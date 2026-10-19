@@ -9,9 +9,9 @@
 |---|---|---|
 | Git 2.55 | Guardar el historial de cambios del código | ✅ Instalado y configurado (Alejo Warner) |
 | Node.js 24 (LTS) | Ejecutar JavaScript fuera del navegador | ✅ Instalado |
-| VS Code 1.139 | Editor de código | ✅ Instalado (faltan extensiones) |
+| VS Code 1.139 | Editor de código | ✅ Instalado, con extensiones ESLint, Prettier, Tailwind y español |
 | Virtualización | Necesaria para Docker | ✅ Activada en la BIOS |
-| pnpm | Instalar librerías (como npm, pero más rápido y ordenado) | ❌ Falta → Paso 1 |
+| pnpm 12.14 | Instalar librerías (como npm, pero más rápido y ordenado) | ✅ Instalado |
 | WSL 2 | Un Linux pequeño dentro de Windows; Docker lo necesita | ❌ Falta → Paso 2 |
 | Docker Desktop | Corre "contenedores": aquí, la base de datos Supabase en tu PC | ❌ Falta → Paso 2 |
 | Supabase CLI | Controla Supabase desde la terminal | ⏭ Se instala dentro del proyecto en F0 (no hace falta ahora) |
@@ -109,7 +109,7 @@ code --install-extension MS-CEINTL.vscode-language-pack-es
 **Qué es Git:** un diario de campaña del código. Cada **commit** es una entrada: una "foto" de cómo estaban los archivos, con un mensaje que explica qué cambió. Si algo se rompe, puedes volver a cualquier foto anterior.
 **Qué es GitHub:** la biblioteca en internet donde se guarda ese diario (copia de seguridad, y desde ahí Vercel publicará la web).
 
-### 4a. Crear el repositorio local
+### 4a. Crear el repositorio local ✅ (hecho: primer commit `docs: add initial project documentation`)
 
 Abre la carpeta del proyecto en la terminal:
 
@@ -176,8 +176,8 @@ Cuando llegues a este paso, avísame y lo hacemos juntos: te explico cada etique
 
 ## Al terminar la F00
 
-- [ ] `pnpm --version` responde un número
+- [x] `pnpm --version` responde un número
 - [ ] `docker run hello-world` dice "Hello from Docker!"
-- [ ] Las 3 extensiones aparecen en VS Code (icono de cuadraditos en la barra izquierda)
+- [x] Las 3 extensiones aparecen en VS Code (icono de cuadraditos en la barra izquierda)
 - [ ] El repositorio `wiki-rol` en GitHub muestra los documentos
 - [ ] Ejercicio 1 terminado (y los ejercicios 2–4 de [LEARNING §3](../LEARNING.md))
