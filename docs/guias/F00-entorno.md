@@ -1,0 +1,183 @@
+# Guía F00 — Preparar tu PC
+
+> Objetivo de la fase: tener todas las herramientas instaladas, guardar el proyecto en GitHub y hacer el primer ejercicio.
+> Ve paso a paso. Al terminar cada paso, cuéntame qué salió (o pega el error si algo falló).
+
+## Estado de tu PC (revisado el 2026-10-19)
+
+| Herramienta | Para qué sirve | Estado |
+|---|---|---|
+| Git 2.55 | Guardar el historial de cambios del código | ✅ Instalado y configurado (Alejo Warner) |
+| Node.js 24 (LTS) | Ejecutar JavaScript fuera del navegador | ✅ Instalado |
+| VS Code 1.139 | Editor de código | ✅ Instalado (faltan extensiones) |
+| Virtualización | Necesaria para Docker | ✅ Activada en la BIOS |
+| pnpm | Instalar librerías (como npm, pero más rápido y ordenado) | ❌ Falta → Paso 1 |
+| WSL 2 | Un Linux pequeño dentro de Windows; Docker lo necesita | ❌ Falta → Paso 2 |
+| Docker Desktop | Corre "contenedores": aquí, la base de datos Supabase en tu PC | ❌ Falta → Paso 2 |
+| Supabase CLI | Controla Supabase desde la terminal | ⏭ Se instala dentro del proyecto en F0 (no hace falta ahora) |
+
+---
+
+## ¿Qué es la terminal?
+
+Es una ventana donde le das órdenes al PC escribiendo en vez de hacer clic. Cada orden es un **comando**: escribes, pulsas Enter y el PC responde.
+En Windows usaremos **PowerShell**. Para abrirla: tecla Windows → escribe `PowerShell` → Enter.
+En esta app también tienes un panel de **Terminal**, y VS Code trae la suya (menú *Terminal → New Terminal*).
+
+---
+
+## Paso 1 — Instalar pnpm
+
+**Qué es:** las apps modernas usan cientos de "librerías" (código que escribieron otros: el editor de texto, los mapas…). `pnpm` las descarga y las ordena. Viene a ser el intendente que trae el equipo a la aventura.
+
+```bash
+npm install -g pnpm
+```
+
+`npm` ya vino con Node.js; le pedimos que instale `pnpm` de forma global (`-g` = para todo el PC).
+
+**Comprobar:** cierra y vuelve a abrir la terminal, y escribe:
+
+```bash
+pnpm --version
+```
+
+Debe responder un número (por ejemplo `10.x.x`).
+
+---
+
+## Paso 2 — Instalar WSL 2 y Docker Desktop
+
+**Qué es Docker:** en vez de instalar la base de datos directamente en Windows, Docker la mete en una "caja" (contenedor) con todo lo que necesita. Se enciende y se apaga sin ensuciar tu PC. Supabase local son varias cajas de esas.
+
+### 2a. WSL (requiere PowerShell **como administrador**)
+
+Tecla Windows → escribe `PowerShell` → clic derecho → **Ejecutar como administrador**. Ahí:
+
+```bash
+wsl --install
+```
+
+Al terminar, **reinicia el PC**. Tras reiniciar puede abrirse una ventana de Ubuntu pidiendo un usuario y contraseña de Linux: elige unos simples (son solo de ese Linux, no de ninguna web).
+
+### 2b. Docker Desktop (PowerShell normal)
+
+```bash
+winget install -e --id Docker.DockerDesktop
+```
+
+Después abre **Docker Desktop** desde el menú Inicio, acepta sus condiciones (eso lo haces tú) y puedes saltar el inicio de sesión ("Continue without signing in").
+
+**Comprobar:**
+
+```bash
+docker run hello-world
+```
+
+Debe aparecer un texto que empieza con *"Hello from Docker!"*.
+
+> Docker Desktop consume memoria mientras está abierto. Ciérralo cuando no estés programando.
+
+---
+
+## Paso 3 — Extensiones de VS Code
+
+**Qué son:** complementos que hacen a VS Code más listo: marcan errores al escribir (ESLint), ordenan el código solo (Prettier) y autocompletan estilos (Tailwind).
+
+```bash
+code --install-extension dbaeumer.vscode-eslint
+```
+
+```bash
+code --install-extension esbenp.prettier-vscode
+```
+
+```bash
+code --install-extension bradlc.vscode-tailwindcss
+```
+
+Opcional, para tener VS Code en español:
+
+```bash
+code --install-extension MS-CEINTL.vscode-language-pack-es
+```
+
+---
+
+## Paso 4 — Tu primer commit y subir el proyecto a GitHub
+
+**Qué es Git:** un diario de campaña del código. Cada **commit** es una entrada: una "foto" de cómo estaban los archivos, con un mensaje que explica qué cambió. Si algo se rompe, puedes volver a cualquier foto anterior.
+**Qué es GitHub:** la biblioteca en internet donde se guarda ese diario (copia de seguridad, y desde ahí Vercel publicará la web).
+
+### 4a. Crear el repositorio local
+
+Abre la carpeta del proyecto en la terminal:
+
+```bash
+cd D:\Ale\Wiki_Rol
+```
+
+Dile a Git que empiece a vigilar esta carpeta (se hace una sola vez):
+
+```bash
+git init -b main
+```
+
+Mira qué archivos ve Git (aparecerán en rojo: aún no están guardados):
+
+```bash
+git status
+```
+
+Prepara todos los archivos para la foto:
+
+```bash
+git add .
+```
+
+Saca la foto con un mensaje:
+
+```bash
+git commit -m "docs: add initial project documentation"
+```
+
+### 4b. Crear el repositorio en GitHub
+
+1. Entra en github.com → botón **New** (o el **+** arriba a la derecha → *New repository*).
+2. Nombre: `wiki-rol` · Visibilidad: **Private** · **No** marques "Add a README" (ya tenemos uno).
+3. Pulsa **Create repository**. GitHub te mostrará una dirección como `https://github.com/TU-USUARIO/wiki-rol.git`.
+
+### 4c. Conectar y subir
+
+Cambia `TU-USUARIO` por tu usuario de GitHub:
+
+```bash
+git remote add origin https://github.com/TU-USUARIO/wiki-rol.git
+```
+
+```bash
+git push -u origin main
+```
+
+La primera vez se abrirá una ventana para iniciar sesión en GitHub: eso lo haces tú en el navegador.
+
+**Comprobar:** recarga la página del repositorio en GitHub: deben aparecer el `README.md` y la carpeta `docs`.
+
+---
+
+## Paso 5 — Ejercicio 1: la ficha de tu personaje en HTML
+
+**Qué aprendes:** HTML es el esqueleto de toda página web (títulos, párrafos, tablas) y CSS su aspecto (colores, bordes, fuentes). Todo lo que hagamos en la wiki termina siendo HTML + CSS.
+
+Este ejercicio va en una carpeta **aparte** del proyecto: `D:\Ale\practica-rol\01-ficha-html`.
+Cuando llegues a este paso, avísame y lo hacemos juntos: te explico cada etiqueta y tú escribes la ficha de un personaje inventado, con una Infobox a la derecha estilo wiki.
+
+---
+
+## Al terminar la F00
+
+- [ ] `pnpm --version` responde un número
+- [ ] `docker run hello-world` dice "Hello from Docker!"
+- [ ] Las 3 extensiones aparecen en VS Code (icono de cuadraditos en la barra izquierda)
+- [ ] El repositorio `wiki-rol` en GitHub muestra los documentos
+- [ ] Ejercicio 1 terminado (y los ejercicios 2–4 de [LEARNING §3](../LEARNING.md))

@@ -1,0 +1,276 @@
+# STRUCTURE — Arquitectura y estructura del repositorio
+
+> Cómo está construido el sistema. Las decisiones importantes se registran como **ADR** al final de este documento.
+> Modelo de datos: [DATA_MODEL.md](DATA_MODEL.md) · Seguridad: [PERMISSIONS.md](PERMISSIONS.md).
+
+---
+
+## 1. Stack
+
+| Capa | Tecnología | Motivo |
+|---|---|---|
+| Lenguaje | **TypeScript** (strict) | Tipos compartidos entre front, server y tipos generados de la BD. |
+| Framework web | **Next.js** (App Router, React Server Components) | Pedido en la spec; layouts persistentes (reproductor de audio), SSR para lectura rápida. |
+| Estilos | **Tailwind CSS** + **CSS custom properties** | Tailwind para la UI de la app; variables CSS para el tema de cada mundo. |
+| Componentes UI | **shadcn/ui** (Radix UI) | Accesibles, copiados al repo (personalizables), sin dependencia de un tema fijo. |
+| Editor de texto | **TipTap** (ProseMirror) dentro de cada bloque de texto | Marcas, menciones y nodos inline (botón de tirada) personalizados. Ver ADR-001. |
+| Drag & drop | **dnd-kit** | Árbol de bloques, árbol lateral, columnas de tabla. |
+| Estado cliente | **Zustand** (estado de UI, editor, reproductor de audio) + **TanStack Query** (caché de datos del servidor) | |
+| Validación | **Zod** | En toda frontera: Server Actions, Route Handlers, JSON de bloques. |
+| Backend | **Supabase** (plan gratuito): PostgreSQL, Auth (Google), Realtime, **Storage** (archivos) | Pedido en la spec. Todo en un solo servicio (A-11). Ver ADR-007. |
+| Tablas | **TanStack Table** + **TanStack Virtual** | Vista Tabla con miles de filas. |
+| Grafo | **Cytoscape.js** (alternativa: Sigma.js si > 5 000 nodos) | Etiquetas en aristas, posiciones fijas, layouts de fuerza. |
+| Mapas | **Leaflet** con `CRS.Simple` (react-leaflet) | Mapas de imagen con zoom, capas y marcadores. |
+| Editor de imagen | **Konva** (react-konva) | Capas, pinceles, máscaras (niebla), filtros. |
+| Línea de tiempo | **Componente propio** (SVG + virtualización) | Ninguna librería soporta calendarios ficticios. Ver ADR-005. |
+| Búsqueda | **PostgreSQL Full-Text Search** (`tsvector`, `unaccent`, `pg_trgm`) | Respeta RLS de forma natural. Ver ADR-004. |
+| Tests | **Vitest** (unit), **Playwright** (e2e), **pgTAP** (RLS y funciones SQL) | |
+| Paquetes | **pnpm** | |
+| Hosting | **Vercel Hobby** (gratuito, uso personal) | Despliegue automático desde GitHub. |
+
+---
+
+## 2. Vista general
+
+```
+┌────────────────────────── Navegador ──────────────────────────┐
+│  Next.js (Client Components)                                  │
+│  ┌──────────┐ ┌──────────────┐ ┌──────────┐ ┌──────────────┐  │
+│  │ Editor   │ │ Vistas (tabla│ │ Mapas /  │ │ AudioPlayer  │  │
+│  │ bloques  │ │ galería, TL) │ │ Imagen   │ │ (layout raíz)│  │
+│  └────┬─────┘ └──────┬───────┘ └────┬─────┘ └──────────────┘  │
+│       │ supabase-js (JWT del usuario)  │  Realtime (roll log,  │
+│       │                                │  visibilidad, fichas) │
+└───────┼────────────────────────────────┼──────────────────────┘
+        │                                │
+┌───────▼──────── Next.js server ────────▼──────────────────────┐
+│  Server Components (lectura) · Server Actions (escritura)     │
+│  Usa SIEMPRE el JWT del usuario → RLS se aplica               │
+└───────┬───────────────────────────────────────────────────────┘
+        │
+┌───────▼──────────────────── Supabase ─────────────────────────┐
+│  PostgreSQL + RLS (fuente única de permisos)                  │
+│  RPCs: search(), graph(), roll_dice(), join_playthrough(), …     │
+│  Realtime (postgres_changes filtrado por RLS + broadcast)     │
+│  Storage (bucket privado, URLs firmadas tras comprobar RLS)   │
+└───────────────────────────────────────────────────────────────┘
+```
+
+**Regla de oro:** el código de la app **nunca** usa la `service_role` key para leer datos en nombre de un usuario.
+La `service_role` solo existe en tareas administrativas aisladas (migraciones, jobs) y está prohibida en `src/` salvo en
+`src/server/admin/` (revisión obligatoria en PR).
+
+---
+
+## 3. Estructura de carpetas
+
+```
+wiki-rol/
+├── docs/                         # Esta documentación
+├── supabase/
+│   ├── config.toml
+│   ├── migrations/               # SQL versionado (único modo de cambiar el esquema)
+│   ├── seed.sql                  # Mundo demo: 2 campañas, 3 partidas, GM, 2 jugadores, secretos
+│   └── tests/                    # pgTAP: rls_*.test.sql, functions_*.test.sql
+├── src/
+│   ├── app/                      # Rutas Next.js (App Router)
+│   │   ├── layout.tsx            # Raíz: providers, <AudioPlayerHost/>
+│   │   ├── (auth)/               # login, registro, callback
+│   │   ├── join/[code]/          # Unirse por invitación
+│   │   └── w/[worldSlug]/        # Todo lo de un mundo
+│   │       ├── layout.tsx        # Shell: sidebar, topbar, tema, roll log
+│   │       ├── page.tsx          # Portada del mundo
+│   │       ├── p/[pageId]/       # Página (lienzo + infobox)
+│   │       ├── db/[collectionId]/# Colección con sus vistas
+│   │       ├── map/[mapId]/
+│   │       ├── timeline/[timelineId]/
+│   │       ├── graph/
+│   │       ├── campaigns/[campaignId]/        # Campaña: descripción y sus partidas
+│   │       ├── play/[playthroughId]/          # Partida: grupo, sesiones, roll log, notas
+│   │       │   ├── sessions/[sessionId]/
+│   │       │   └── journal/[participationId]/ # Diario de un personaje en esa partida
+│   │       ├── characters/[characterId]/      # Identidad + sus fichas de partida
+│   │       ├── expansions/[expansionId]/      # Expansión (DLC): contenido y en qué partidas está activa
+│   │       ├── templates/
+│   │       └── settings/         # miembros, invitaciones, personajes, tema, calendarios
+│   ├── components/
+│   │   ├── ui/                   # shadcn/ui (primitivos genéricos)
+│   │   └── shell/                # Sidebar, Topbar, Breadcrumbs, CommandPalette
+│   ├── features/                 # Un directorio por dominio (vertical slices)
+│   │   ├── editor/               # Árbol de bloques, registro de tipos, DnD, slash menu
+│   │   │   ├── blocks/           # Un archivo/carpeta por tipo de bloque
+│   │   │   └── inline/           # Marcas TipTap: mention, dice-button, …
+│   │   ├── infobox/
+│   │   ├── pages/                # Árbol, CRUD, breadcrumbs
+│   │   ├── collections/          # Propiedades, vistas tabla/galería
+│   │   ├── templates/
+│   │   ├── theme/
+│   │   ├── links/                # Menciones, backlinks
+│   │   ├── search/
+│   │   ├── graph/
+│   │   ├── timeline/
+│   │   ├── visibility/           # Selector de visibilidad, badges, "ver como"
+│   │   ├── worlds/               # Mundo, miembros, participación activa
+│   │   ├── campaigns/            # Campañas
+│   │   ├── playthroughs/         # Partidas, invitaciones, participaciones, copiar ficha
+│   │   ├── characters/           # Identidad de personajes
+│   │   ├── expansions/           # Expansiones (DLC): crear, activar/desactivar por partida
+│   │   ├── sessions/             # Sesiones de juego (iniciar/terminar, resumen)
+│   │   ├── journal/
+│   │   ├── sheets/               # Contadores, barras, estados
+│   │   ├── dice/                 # Botón de tirada, panel de modificadores, bandeja, roll log
+│   │   ├── maps/
+│   │   ├── image-editor/
+│   │   └── audio/                # Bloque de audio + store + reproductor flotante
+│   ├── engines/                  # Lógica PURA (sin React, sin Supabase) → 100% testeable
+│   │   ├── dice/                 # parser + evaluador de notación de dados
+│   │   ├── formula/              # parser + evaluador de fórmulas y grafo de dependencias
+│   │   ├── calendar/             # conversión día absoluto ↔ fecha de calendario
+│   │   └── ordering/             # índices fraccionales para posiciones
+│   ├── server/                   # Solo servidor ("server-only")
+│   │   ├── supabase.ts           # createServerClient con cookies del usuario
+│   │   ├── queries/              # Lecturas tipadas por dominio
+│   │   ├── actions/              # Server Actions (escrituras) con Zod
+│   │   ├── storage/              # Único módulo que habla con Supabase Storage (URLs firmadas)
+│   │   └── admin/                # Único lugar con service_role (restringido)
+│   ├── lib/                      # Utilidades compartidas (cliente y servidor)
+│   │   ├── supabase-browser.ts
+│   │   └── database.types.ts     # Generado: `supabase gen types`
+│   ├── stores/                   # Zustand globales (audio, ui, rollLog)
+│   └── styles/
+│       ├── globals.css
+│       └── theme-tokens.css      # Variables CSS por defecto (ver DESIGN.md)
+├── tests/
+│   └── e2e/                      # Playwright (incluye tests de fuga desde la UI)
+├── .env.example
+├── package.json
+└── README.md
+```
+
+**Reglas de dependencia** (verificadas con `eslint-plugin-boundaries` o `dependency-cruiser`):
+
+```
+app  →  features  →  components/ui, engines, lib, stores
+features  →  server   (solo vía Server Actions / queries importadas en Server Components)
+engines   →  (nada del proyecto; solo TS puro)
+features/X  ↛  features/Y internos  (solo a través de features/Y/index.ts)
+```
+
+---
+
+## 4. Editor de bloques
+
+### 4.1 Modelo
+- Cada bloque = **una fila** en `blocks` (ver DATA_MODEL). El árbol se reconstruye con `parent_block_id` + `position`.
+- Un **registro de tipos** (`features/editor/blocks/registry.ts`) define para cada tipo: esquema Zod de `content`,
+  si es contenedor, a qué tipos puede transformarse, componente de render, componente de edición, ícono y entrada del slash menu.
+- Los bloques de texto contienen un documento TipTap (JSON) **de un solo párrafo/encabezado/item**, no un documento entero.
+
+### 4.2 Guardado
+- El editor emite **operaciones** por bloque: `insert`, `update(content)`, `move(parent, position)`, `delete`, `setVisibility`.
+- Las operaciones se agrupan (debounce) y se envían a una Server Action `applyBlockOps(pageId, ops[])` que las ejecuta en una transacción.
+- **Nunca** se reemplaza el documento completo: así, un usuario que no ve ciertos bloques no puede borrarlos al guardar (ver PERMISSIONS §5).
+- Posiciones con **índices fraccionales** (strings ordenables) para mover sin reescribir hermanos.
+
+### 4.3 Extracción de enlaces
+- Al guardar un bloque o propiedad, un **trigger SQL** recorre el JSON buscando nodos `mention` y reescribe sus filas en `links`
+  (`source_block_id`, `target_page_id`). Así backlinks y grafo nunca quedan desincronizados con el contenido.
+
+### 4.4 Concurrencia (v1, E-01: como máximo 2 editores a la vez, normalmente GM + 1 jugador en un diario)
+- Presencia por página (Realtime presence): se muestra quién está viendo/editando.
+- Bloqueo suave: un bloque que otro usuario está editando se marca como ocupado.
+- Conflicto: último en escribir gana a nivel de bloque, con `updated_at` como control optimista (si cambió, se avisa y se recarga el bloque).
+
+---
+
+## 5. Tiempo real
+
+| Canal | Mecanismo | Contenido |
+|---|---|---|
+| Roll log | `postgres_changes` en `roll_log` (RLS filtra tiradas ocultas) | Nuevas tiradas |
+| Fichas | `postgres_changes` en `blocks` / `page_property_values` de la página abierta | Vida, contadores |
+| Visibilidad | `broadcast` "invalidate" por mundo al cambiar visibilidad → el cliente re-pide datos | Revelaciones (no se envía el dato en el broadcast) |
+| Presencia | `presence` por página | Quién está aquí |
+| Niebla de guerra | `broadcast` "fog-updated" → el cliente pide la nueva imagen compuesta | |
+| Audio sincronizado ❓ | `broadcast` con comando play/pause/seek | |
+
+> Los mensajes `broadcast` **nunca** llevan contenido secreto: solo señales de "algo cambió, vuelve a pedirlo".
+> El dato siempre se obtiene por una consulta sujeta a RLS.
+
+---
+
+## 6. Archivos (Supabase Storage)
+
+- Bucket **privado** `world-assets` con rutas `/{world_id}/{asset_id}.{ext}`. Cada archivo tiene fila en `assets`.
+- **Descarga:** el servidor genera URLs firmadas (caducidad corta) solo para assets referenciados por objetos que el usuario ve (comprobado con RLS). Ver PERMISSIONS §6.
+- **Subida:** el navegador pide una URL firmada de subida a una Server Action y sube directo a Storage (no pasa por Vercel, que limita el tamaño de las peticiones).
+- **Todo el acceso a archivos pasa por `src/server/storage/`**: si algún día el plan gratuito se queda corto, se cambia de proveedor tocando solo ese módulo (ADR-007).
+
+### 6.1 Cuidar el plan gratuito
+
+El plan gratuito de Supabase tiene poco espacio de archivos (~1 GB) y un límite mensual de transferencia (~5 GB/mes; las cifras varían según la fuente, se confirman al crear el proyecto). Medidas:
+
+| Medida | Efecto |
+|---|---|
+| Imágenes → **WebP** en el navegador antes de subir (máx. 2 560 px de lado, mapas hasta 8 000 px) | Una imagen de 5 MB queda en ~300–600 KB |
+| Audio: se recomienda **OGG/MP3 a 96–128 kbps** y se avisa si un archivo pesa > 10 MB | ~1 MB por minuto de música |
+| **Caché en el navegador** (`Cache-Control` largo; los assets nunca cambian, uno nuevo = id nuevo) + service worker para audio y mapas | Una canción o un mapa se descarga una vez por dispositivo, no en cada sesión |
+| **Miniaturas** generadas al subir para galerías y árbol | Las vistas de galería no descargan imágenes completas |
+| Límites por archivo: imagen 10 MB, audio 20 MB, mapa 30 MB | Evita sustos |
+| **Panel de uso** en Ajustes con aviso al 80 % | Saber cuándo limpiar o pasar a un plan de pago |
+
+## 7. Reproductor de audio persistente
+
+- `<AudioPlayerHost/>` vive en `app/layout.tsx` (el layout raíz no se desmonta al navegar).
+- Contiene el único `<audio>` global. Estado en `stores/audio.ts` (Zustand): pista actual, origen (página/bloque), tiempo, volumen, bucle.
+- Un bloque de audio, al pulsar play, **no** reproduce localmente: llama a `audioStore.play(track, origin)`.
+  Si la página de origen está visible, el bloque muestra los controles "conectados" al reproductor global;
+  al salir de la página, aparece el mini-reproductor flotante.
+
+---
+
+## 8. Entornos
+
+| Entorno | Web | Base de datos | Archivos |
+|---|---|---|---|
+| Local | `pnpm dev` | `supabase start` (Docker Desktop, A-10) + `seed.sql` | Storage local de Supabase |
+| Producción | Vercel Hobby | Proyecto Supabase gratuito | Storage del mismo proyecto |
+
+- Sin entorno de "preview" separado: el plan gratuito de Supabase permite 2 proyectos y el branching es de pago. El segundo proyecto gratuito queda libre como respaldo de pruebas.
+- **Anti-pausa:** Supabase gratuito pausa el proyecto tras 7 días sin actividad. Un workflow programado de GitHub Actions hace una consulta ligera cada 3 días.
+- Variables: ver `.env.example` (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`). Las claves sin `NEXT_PUBLIC_` solo existen en el servidor.
+
+---
+
+## 9. Decisiones de arquitectura (ADR)
+
+### ADR-001 — Árbol de bloques propio + TipTap por bloque (en vez de un único documento)
+- **Contexto:** la visibilidad es por bloque y debe aplicarse en el servidor (RLS). Un documento único (JSON) no puede filtrarse con RLS.
+- **Decisión:** cada bloque es una fila. El editor gestiona el árbol (DnD, contenedores, transformaciones) y usa TipTap solo para el texto enriquecido dentro de cada bloque.
+- **Alternativas descartadas:** BlockNote (columnas en paquete con licencia GPL/comercial; documento único), Lexical (mismo problema de documento único), Plate.
+- **Consecuencia:** la selección de texto entre varios bloques es más limitada (se resuelve con selección de bloques, como Notion).
+
+### ADR-002 — Visibilidad efectiva materializada
+- **Decisión:** cada objeto guarda su visibilidad declarada **y** su visibilidad efectiva (intersección con la de sus ancestros), calculada por triggers. Las políticas RLS solo leen la efectiva → consultas rápidas y sin recursión. Detalle en PERMISSIONS §3.
+
+### ADR-003 — Escrituras por operaciones, nunca por reemplazo de documento
+- Ver §4.2. Evita que un cliente con vista parcial destruya datos que no ve.
+
+### ADR-004 — Búsqueda en PostgreSQL
+- **Decisión:** `tsvector` por bloque/propiedad/página, configuración `spanish` + `unaccent`, `pg_trgm` para títulos. Una RPC `search()` con `SECURITY INVOKER` → RLS se aplica sola.
+- **Alternativa descartada (por ahora):** Meilisearch/Typesense (habría que replicar permisos en el índice, riesgo de fuga).
+
+### ADR-005 — Fechas como día absoluto
+- **Decisión:** toda fecha de mundo es un `bigint` (día absoluto respecto a la época del calendario). El calendario solo formatea/parsea. Permite ordenar y comparar con SQL y cambiar nombres de meses sin migrar datos.
+
+### ADR-006 — Dados en el servidor
+- **Decisión:** el cliente resuelve variables (`@fuerza` → 3) y envía la expresión ya numérica + etiqueta + modificadores a la Server Action `rollDice()`.
+  Esta verifica la membresía con el JWT del usuario, parsea y tira con `engines/dice` usando `crypto.randomInt` (CSPRNG) y guarda el resultado
+  en `roll_log` mediante `src/server/admin/` (los usuarios **no** tienen permiso de `INSERT` en `roll_log`, así no pueden inventar tiradas).
+- **Consecuencia:** un único parser TS (cliente para validar/previsualizar, servidor para tirar).
+
+### ADR-007 — Todo en Supabase, archivos incluidos (A-05, A-11)
+- **Contexto:** uso personal con presupuesto cero y sin registrar tarjetas en otros servicios.
+- **Decisión:** base de datos, login, tiempo real y **archivos** en Supabase gratuito; web en Vercel Hobby. Se cuida el espacio con las medidas de §6.1.
+- **Consecuencias:** límite de ~1 GB de archivos y de transferencia mensual. El acceso a archivos queda aislado en `src/server/storage/` para poder migrar.
+- **Si se queda corto (en este orden):** limpiar archivos sin uso desde el panel → Supabase Pro (25 USD/mes, 100 GB) → mover solo los archivos a otro proveedor (Cloudflare R2, Backblaze B2) cambiando ese módulo.

@@ -1,0 +1,301 @@
+# PERMISSIONS — Modo Secreto, roles y seguridad
+
+> Este es el documento más crítico del proyecto. Un fallo aquí arruina partidas (spoilers).
+> Toda PR que toque tablas, RLS, RPCs, archivos (Storage) o Realtime debe revisar la [lista de fugas (§7)](#7-catálogo-de-fugas-y-mitigaciones).
+
+---
+
+## 1. Principios
+
+1. **El secreto nunca viaja.** El filtrado ocurre en PostgreSQL (RLS). Nunca se oculta en el cliente algo que ya se envió.
+2. **Denegar por defecto.** RLS activado en todas las tablas; sin política = sin acceso. Todo contenido nuevo del GM nace oculto (`gm`, R-06).
+3. **Un hijo nunca es más visible que su padre** (dentro de una página). Se calcula una visibilidad *efectiva* (§3).
+4. **Las señales no llevan datos.** Realtime/broadcast solo dice "algo cambió"; el dato se vuelve a pedir pasando por RLS.
+5. **El conocimiento es de cada personaje en cada partida.** Lo que Lyra sabe en "Los Lobos" no lo sabe automáticamente en su partida en solitario.
+6. **Probado, no supuesto.** Cada tabla tiene tests pgTAP de lectura/escritura por rol, y un test e2e "canario" (§9).
+
+---
+
+## 2. Roles y matriz de capacidades
+
+| Acción | GM | Jugador | No miembro |
+|---|---|---|---|
+| Ver lore del mundo | ✅ (todo) | Lo revelado a alguna de sus participaciones | ❌ |
+| Ver campañas, partidas y quién juega en ellas | ✅ | ✅ todas (W-06) | ❌ |
+| Ver sesiones de juego | ✅ | ✅ de cualquier partida (W-06) | ❌ |
+| Ver roll log y niebla de mapas | ✅ | Solo de sus partidas (W-10) | ❌ |
+| Ver notas y resúmenes de partida | ✅ | Lo que el GM revele (nacen ocultos) | ❌ |
+| Crear/editar/borrar páginas y bloques del mundo | ✅ | ❌ (R-04) | ❌ |
+| Editar su ficha de partida (valores, bloques visibles) | ✅ | ✅ | ❌ |
+| Editar la página de identidad de su personaje | ✅ | ✅ solo de **sus** personajes (W-08) | ❌ |
+| Cambiar estructura de la ficha (añadir/quitar bloques) | ✅ | ❓ R-05 (por defecto: añadir propios, no borrar los del GM) | ❌ |
+| Copiar una ficha de otra partida a una nueva participación | ✅ | ❌ (lo hace el GM al crearla) | ❌ |
+| Elegir participación activa | — | ✅ | ❌ |
+| Escribir en su diario | ✅ (ve todos) | ✅ (solo el de sus participaciones) | ❌ |
+| Cambiar visibilidad | ✅ (todo) | Solo pública/privada en su diario | ❌ |
+| Plantillas, temas (mundo y campañas), calendarios, colecciones (esquema), expansiones | ✅ | ❌ | ❌ |
+| Habilitar expansiones por campaña y activarlas por partida | ✅ | ❌ | ❌ |
+| Ver misiones de su partida (diario de misiones) | ✅ | Las reveladas (nacen ocultas) | ❌ |
+| Campañas, partidas, invitaciones, personajes, participaciones | ✅ | ❌ | ❌ |
+| Tirar dados / ver roll log de la partida | ✅ (incl. ocultas) | ✅ (sin ocultas ajenas) | ❌ |
+| Mapas: pines, capas, niebla | ✅ | Ver lo visible + la niebla de su partida (❓ M-04 pines propios) | ❌ |
+| Iniciar/terminar sesión de juego de una partida | ✅ | ❌ | ❌ |
+| "Ver como" participación/jugador | ✅ | ❌ | ❌ |
+
+**Un solo GM por mundo** (R-01): el creador (`worlds.owner_id`). Se garantiza con un índice único parcial en `world_members (world_id) where role = 'gm'`.
+
+---
+
+## 3. Modelo de visibilidad
+
+### 3.1 Niveles
+
+| `visibility` | Quién ve |
+|---|---|
+| `gm` | Solo el GM ("Oculto", **valor por defecto**) |
+| `all` | Todos los miembros del mundo (también en contenido de una partida: p. ej. una entrada de diario pública la leen todos, W-07). |
+| `custom` | GM + las **audiencias** de `visible_to` (§3.2) |
+| `private` | GM + `owner_user_id` (diarios) |
+
+### 3.2 Audiencias (W-05)
+
+**Revelar** = hacer visible para alguien algo que estaba oculto. Como todo nace oculto, el GM va revelando a medida que los personajes descubren cosas en el juego.
+Al elegir "Revelar a…", el GM puede combinar varias audiencias. Todas son ids que se guardan en `visible_to`:
+
+| Audiencia | Significa | Ejemplo |
+|---|---|---|
+| **Campaña** | Todos los personajes en todas las partidas de esa campaña (incluidas partidas futuras) | Lore del arco "La guerra del norte" |
+| **Partida** | Todo el grupo de esa partida | Lo que descubrieron "Los Lobos" en la sesión 4 |
+| **Personaje** | Ese personaje en **todas** sus partidas (presentes y futuras) | Un secreto de su trasfondo |
+| **Personaje en partida** (participación) | Solo ese personaje en esa partida | Lo que Lyra oyó a escondidas en "Los Lobos" |
+
+### 3.3 Expansión a participaciones
+
+Para que RLS sea simple y rápida, `eff_visible_to` **siempre contiene ids de participaciones**:
+
+```
+expand(campaña C)       = participaciones de todas las partidas de C
+expand(partida P)       = participaciones de P
+expand(personaje X)     = participaciones de X
+expand(participación Q) = { Q }
+eff_visible_to          = (⋃ expand(audiencia)) ∩ eff_visible_to del padre
+```
+
+- Si un personaje se une **después** a una partida, el trigger de `participations` re-expande los objetos cuyo `visible_to` contenga su partida, su campaña o su personaje (índice GIN sobre `visible_to`). Así hereda lo que "ya sabía" su grupo o su personaje.
+- La UI del GM muestra las audiencias **declaradas** (`visible_to`), no la expansión.
+
+### 3.4 Funciones auxiliares
+
+```
+my_participation_ids()        → uuid[]  -- TODAS las participaciones del usuario (en todos sus mundos)
+my_active_participation_ids() → uuid[]  -- la participación activa de cada mundo (world_members.active_participation_id)
+my_world_ids()                → uuid[]  -- mundos de los que es miembro
+my_gm_world_ids()             → uuid[]  -- mundos donde es GM
+my_playthrough_ids()          → uuid[]  -- partidas en las que participa
+active_playthrough_id()       → uuid    -- partida de la participación activa (en el mundo del objeto)
+active_campaign_id()          → uuid    -- campaña de esa partida
+```
+
+- **Frontera de seguridad (RLS)** = la **unión** de todas las participaciones del jugador: lo que no conoce ninguna nunca viaja.
+- **Participación activa** (R-02) = capa de presentación encima: decide qué se marca con "¡El personaje no sabe esto!" (§3.8).
+
+### 3.5 Visibilidad efectiva (intersección con ancestros)
+
+**Las páginas no heredan de su página/carpeta padre** (S-01): cada página es su propia raíz de visibilidad.
+
+```
+page            ← (ninguno: independiente)
+block           ← block padre ← page
+infobox_image   ← page
+property_def    ← (collection) | page
+property_value  ← property_def ∩ page
+link (mention)  ← bloque/valor de origen
+link (manual)   ← propia ∩ página origen ∩ página destino
+map_pin         ← capa ← mapa   (la página destino se trata como una mención: `???` si está oculta)
+timeline_event  ← timeline      (ídem)
+```
+
+Regla de combinación `combine(padre, hijo)`:
+
+| padre \ hijo | `all` | `custom(B)` | `gm` | `private(u)` |
+|---|---|---|---|---|
+| `all` | all | custom(B) | gm | private(u) |
+| `custom(A)` | custom(A) | custom(A∩B) → `gm` si vacío | gm | private(u) si `u` tiene alguna participación en A, si no `gm` |
+| `gm` | gm | gm | gm | gm |
+| `private(u)` | private(u) | private(u) | gm | private(u) |
+
+(A y B ya expandidos a participaciones.)
+
+### 3.6 Objetos de partida
+
+Las campañas, partidas, participaciones y sesiones son visibles para todos los miembros del mundo (W-06). Solo `roll_log` y `map_fog` se limitan a las partidas propias (W-10) con esta condición:
+
+```
+playthrough_id = any ((select my_playthrough_ids()))  or  world_id = any ((select my_gm_world_ids()))
+```
+
+### 3.7 Política de lectura
+
+```sql
+-- Esbozo. Las funciones auxiliares van envueltas en (select ...) para que Postgres
+-- las evalúe una vez por consulta (initPlan) y no una vez por fila.
+create policy blocks_select on blocks for select to authenticated using (
+  world_id = any ((select my_world_ids()))
+  and deleted_at is null
+  and (
+        world_id = any ((select my_gm_world_ids()))
+     or eff_visibility = 'all'
+     or (eff_visibility = 'custom'  and eff_visible_to && (select my_participation_ids()))
+     or (eff_visibility = 'private' and owner_user_id = (select auth.uid()))
+  )
+);
+```
+
+La misma expresión se encapsula en `can_see(world_id, eff_visibility, eff_visible_to, owner_user_id)` (`stable`), usada en todas las tablas ocultables.
+
+### 3.8 "¡El personaje no sabe esto!" (R-02)
+
+Para cada objeto que el jugador **sí** puede ver, el servidor calcula:
+
+```
+known_by_active = (
+                     eff_visibility = 'all'
+                  or (eff_visibility = 'custom'  and eff_visible_to && my_active_participation_ids())
+                  or (eff_visibility = 'private' and owner_user_id = auth.uid())
+                  )
+                  -- PERM-10: lo que pertenece a otra partida u otra campaña tampoco lo sabe
+                  and (playthrough_id is null or playthrough_id = active_playthrough_id())
+                  and (campaign_id    is null or campaign_id    = active_campaign_id())
+```
+
+- Si `known_by_active = false`, la UI muestra la advertencia **"¡El personaje no sabe esto!"** (DESIGN §4.1).
+  Ejemplo: Ana juega a Lyra en "Los Lobos" y en "Solo de Ana". Con "Lyra · Solo de Ana" activa, lo revelado solo a "Los Lobos" aparece con la advertencia.
+- El cliente del jugador recibe **solo el booleano**, nunca los arrays `visible_to` / `eff_visible_to` (revelarían qué *otros* personajes o partidas conocen el secreto → F-21). Se implementa con vistas o RPCs de lectura que exponen `known_by_active` y omiten esas columnas; el GM obtiene los arrays mediante una RPC que verifica que es GM.
+- Cambiar de participación activa = actualizar `world_members.active_participation_id` y volver a pedir los datos.
+
+### 3.9 Expansiones (DLC, W-03)
+
+Un objeto con `expansion_id` solo existe para las partidas que tienen esa expansión **activa** (`playthrough_expansions.active`):
+
+```
+participaciones_con(E) = participaciones de las partidas con la expansión E activa
+eff_visible_to (objeto de E) = eff_visible_to normal ∩ participaciones_con(E)
+eff_visibility `all` en un objeto de E  →  se convierte en custom(participaciones_con(E))
+```
+
+- Activar o desactivar una expansión en una partida dispara el recálculo de todos los objetos de esa expansión.
+- Una expansión solo puede activarse en partidas de campañas donde está **habilitada** (`campaign_expansions`, X-04).
+- Dentro de las partidas activas, cada objeto sigue su propia visibilidad (nace oculto, X-02).
+- Un jugador con una partida que tiene la expansión y otra que no: ve el contenido (unión) con "¡El personaje no sabe esto!" cuando su participación activa está en la partida sin la expansión.
+- Las plantillas y propiedades de ficha de una expansión solo se ofrecen/muestran en partidas donde está activa.
+
+---
+
+## 4. Jerarquía de páginas (S-01)
+
+- Cada página tiene **visibilidad propia**, independiente de su carpeta/página padre. Como todo nace oculto (R-06), en la práctica todo está oculto hasta que el GM revela una página concreta.
+- Revelar una carpeta **no** revela su contenido, y revelar una página **no** revela sus ancestros.
+- **Árbol del jugador:** una página visible cuyo padre está oculto cuelga del **ancestro visible más cercano** (o de la raíz). El servidor devuelve `visible_parent_id` ya calculado; nunca el `parent_id` real.
+- **Breadcrumbs:** los ancestros ocultos se muestran como `???` (S-02). Varios ancestros ocultos seguidos se colapsan en un único `???`. Nunca se envía el título ni el ID del ancestro oculto.
+- Dentro de una página, **los bloques sí heredan** de su contenedor (LAY-07).
+
+---
+
+## 5. Escrituras
+
+| Regla | Implementación |
+|---|---|
+| Un jugador solo escribe en su diario y su ficha (R-04) | Políticas `INSERT`/`UPDATE`/`DELETE` para jugadores limitadas a páginas `character_sheet`/`journal`/`journal_entry` cuya `participation_id` sea suya y a la `character_identity` de **sus** personajes (W-08), y a sus bloques/valores. |
+| Un jugador no puede tocar lo que no ve | Políticas `UPDATE`/`DELETE` incluyen el mismo `can_see` + reglas de propiedad. |
+| Contenido nuevo del GM nace oculto (R-06) | `default 'gm'` en todas las columnas `visibility`. |
+| Un jugador no puede cambiar visibilidad (salvo diario) | Trigger `BEFORE UPDATE` rechaza cambios en `visibility`/`visible_to` si no es GM; en su diario solo puede elegir pública (`all`, todo el mundo, W-07) o privada. |
+| Un jugador no puede borrar bloques ocultos al guardar | Escritura por operaciones por bloque (ADR-003); nunca reemplazo del documento. |
+| Audiencias válidas | Trigger: cada id de `visible_to` debe ser una campaña, partida, personaje o participación **del mismo mundo**. |
+| Mover un bloque a otro padre | Recalcula `eff_*` (puede volverse más oculto, nunca más visible que el nuevo padre). |
+| Tiradas | Sin `INSERT` para `authenticated` en `roll_log` (ADR-006); el servidor verifica que la participación es del usuario y pertenece a la partida. |
+| Unirse a una partida | Solo RPC `join_playthrough(code)`; sin `INSERT` directo en `world_members` ni `participations`. |
+
+---
+
+## 6. Archivos (Supabase Storage, ver STRUCTURE ADR-007)
+
+- Bucket **privado** `world-assets`, sin acceso público.
+- El servidor Next.js consulta el objeto que referencia el asset **con el cliente Supabase del usuario** (RLS aplica); solo si lo devuelve, genera una **URL firmada** (TTL corto, p. ej. 1 h).
+- Subidas: el servidor verifica que el usuario puede escribir en el objeto destino y entrega una URL firmada de subida con tamaño y tipo limitados.
+- Rutas `/{world_id}/{asset_id}.{ext}`: nunca el título ni el nombre original del archivo (podría contener spoilers, p. ej. `traidor_final.png`).
+- Un asset referenciado tanto por un objeto visible como por uno oculto es visible.
+
+---
+
+## 7. Catálogo de fugas y mitigaciones
+
+| # | Vector de fuga | Mitigación |
+|---|---|---|
+| F-01 | Título de página oculta en una **mención** dentro de un bloque visible | La mención guarda solo `page_id`; si el destino no es visible se muestra **`???`** sin enlace (S-02). El nodo no guarda texto propio. |
+| F-02 | **Backlinks** desde bloques ocultos | `links` tiene visibilidad efectiva copiada de su origen. |
+| F-03 | **Búsqueda**: fragmentos de bloques/propiedades ocultos | RPC `search()` `SECURITY INVOKER` sobre tablas con RLS. Prohibido `SECURITY DEFINER` en búsqueda. |
+| F-04 | **Breadcrumbs** con ancestros ocultos | El servidor devuelve la ruta ya filtrada; ancestros no visibles → `???` (§4). |
+| F-05 | **Grafo**: aristas que revelan relaciones | Nodos y aristas salen de `pages` y `links` con RLS. Posiciones solo de páginas visibles. |
+| F-06 | **Fórmulas** que dependen de valores ocultos | El cliente no recibe el valor oculto → 🔒 (S-03). |
+| F-07 | **Columnas ocultas** de colecciones (y ordenar/filtrar por ellas) | Las vistas se consultan con RLS; filtros sobre columnas no visibles se ignoran en servidor. |
+| F-08 | **Conteos** ("Personajes (14)") que revelan existencia | Conteos siempre con RLS. |
+| F-09 | **Realtime** enviando filas ocultas | `postgres_changes` respeta RLS; los broadcast no llevan datos (principio 4). |
+| F-10 | **Archivos** accesibles por URL | §6. |
+| F-11 | **Historial/papelera** con contenido oculto | Papelera solo para GM. |
+| F-12 | **Niebla de guerra** retirable con DevTools | **Riesgo aceptado** (S-05): niebla solo visual. |
+| F-13 | **Metadatos** (`updated_at`, `position`, IDs secuenciales) | UUIDs aleatorios; no exponer `updated_at` de objetos padres ocultos. |
+| F-14 | **Plantillas** con contenido secreto | Tabla `templates` solo GM. |
+| F-15 | **Tirada oculta del GM** en el roll log | `roll_log.visibility = 'gm'` filtrado por RLS. |
+| F-16 | **Vista previa al hover** de una mención | Misma consulta con RLS que la página. |
+| F-17 | **`<title>` / metadatos** de la página | Generados en Server Components con el cliente del usuario (RLS). `noindex`. |
+| F-18 | **Caché** de Next.js compartida entre usuarios | Prohibido cachear datos de mundo entre usuarios (ver CODESTYLE). |
+| F-19 | Mapas: **pin** hacia página oculta | El pin se muestra como `???` sin enlace ni preview (❓ S-06). |
+| F-20 | Mensajes de **error** que revelan existencia | Siempre "no encontrado" (404) a quien no tiene acceso. |
+| F-21 | Arrays `visible_to` que revelan **qué otros personajes/partidas** conocen un secreto | El jugador solo recibe `known_by_active` (§3.8). |
+| F-22 | Árbol con `parent_id` real que revela **carpetas ocultas** | El servidor envía `visible_parent_id` (§4). |
+| F-23 | Archivo accesible tras ocultar el objeto | URLs firmadas caducan (≤ 1 h); margen aceptado. |
+| F-24 | **Otras partidas** | No son secretas (W-06): se ven nombres, jugadores y sesiones. Las notas/resúmenes de partida nacen ocultos como todo. Roll log y niebla filtrados por `my_playthrough_ids()` (§3.6). |
+| F-26 | Contenido de una **expansión** apareciendo en partidas sin ella (árbol, búsqueda, colecciones, plantillas, propiedades de ficha) | Visibilidad efectiva intersectada con las partidas activas (§3.9); las plantillas y propiedades se consultan con la misma regla. |
+| F-25 | **Ficha copiada** que arrastra notas o secretos de la partida original | `copy_sheet` re-mapea las audiencias: "participación origen" → "participación destino"; las audiencias de la **partida origen** pasan a `gm` (ocultas) y aparecen en una lista "Revisar al copiar" para que el GM decida. |
+
+---
+
+## 8. "Ver como…" (GM)
+
+- El GM activa "Ver como Lyra · Los Lobos" (una participación) o "Ver como Ana" (un jugador) en la barra superior.
+- El cliente envía la cabecera `x-view-as-participation: <id>` o `x-view-as-player: <id>` en las peticiones a Supabase.
+- Las funciones de §3.4 leen `current_setting('request.headers')`: si la cabecera está presente **y** el usuario es GM de ese mundo, devuelven *no GM* y las participaciones simuladas (con su participación activa).
+- Solo puede **reducir** privilegios, nunca ampliarlos. En modo "ver como" las escrituras están deshabilitadas (UI + RLS).
+
+---
+
+## 9. Pruebas obligatorias
+
+### 9.1 pgTAP (`supabase/tests/rls_*.test.sql`)
+
+Seed: mundo *Eldoria*, campaña *La guerra del norte* con partidas *Los Lobos* (Ana como Lyra, Bruno como Tork) y *Solo de Ana* (Ana como Lyra); campaña *El desierto* con partida *Arena* (Bruno como Kael). Usuarios: `gm`, `ana`, `bruno`, `intruso`.
+
+Para **cada** tabla ocultable, casos mínimos:
+
+- `all` → todos los miembros del mundo ven; `intruso` no.
+- `gm` → solo `gm`.
+- `custom[Los Lobos]` → `ana` y `bruno` ven; con "Lyra · Solo de Ana" activa, `ana` lo ve con `known_by_active = false`.
+- `custom[Lyra · Los Lobos]` → `ana` sí, `bruno` no.
+- `custom[personaje Lyra]` → `ana` lo ve con `known_by_active = true` en ambas partidas.
+- `custom[campaña La guerra del norte]` → `ana` y `bruno` (Tork) sí; una participación nueva en esa campaña lo ve sin que el GM haga nada.
+- Bloque hijo `all` dentro de un panel `gm` → solo `gm`.
+- Página `all` dentro de carpeta `gm` → `ana` la ve, con `visible_parent_id` = ancestro visible y breadcrumb `???`.
+- Sesiones de *Arena* → `ana` las ve; tiradas y niebla de *Arena* → no.
+- Entrada de diario pública de Tork (*Los Lobos*) → `ana` la ve; con "Lyra · Solo de Ana" activa, con `known_by_active = false` (PERM-10).
+- Página de la expansión *Magia oscura* (`all`), activa solo en *Los Lobos* → `ana` y `bruno` la ven; con "Kael · Arena" activo, `bruno` la ve con `known_by_active = false`; un jugador que solo juega en *Arena* no la ve.
+- `ana` edita la página de identidad de Lyra → ok; la de Tork → error (W-08).
+- `ana` intenta crear/editar una página del mundo → error (R-04). `ana` intenta `UPDATE visibility` → error.
+- `ana` intenta `DELETE` de un bloque oculto → 0 filas.
+- "Ver como Lyra · Los Lobos" desde `gm` → mismo resultado que `ana` con esa participación activa.
+
+### 9.2 Test canario e2e (Playwright)
+1. El seed incluye textos `CANARIO-<uuid>` en: bloque oculto, propiedad oculta, columna oculta, título de página oculta, diario privado, tirada oculta, nombre de archivo oculto, tirada de una partida ajena, contenido de una expansión no activa en ninguna partida del usuario.
+2. Se navega por toda la app como `ana` (árbol, páginas, búsqueda con el término, grafo, colecciones, mapas, timeline, roll log, cambio de participación activa).
+3. Se interceptan **todas** las respuestas de red y el HTML; el test falla si aparece cualquier `CANARIO-`.
+
+Este test corre en CI en cada PR.

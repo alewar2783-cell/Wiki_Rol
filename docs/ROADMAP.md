@@ -1,0 +1,130 @@
+# ROADMAP — Plan de desarrollo por fases
+
+> Cada fase entrega algo **usable** y termina con su "Definición de terminado" (DoD).
+> Los IDs remiten a [SPECS.md](SPECS.md). El orden prioriza: seguridad primero → contenido → interacción de mesa → multimedia.
+>
+> **Cómo trabajamos (A-02):** lo construimos entre los dos y tú estás aprendiendo desde cero. Por eso las estimaciones son
+> holgadas e incluyen tiempo para entender cada pieza. Cada fase indica **qué aprenderás**; el detalle está en [LEARNING.md](LEARNING.md).
+
+```
+F00 Entorno y bases ─► F0 Fundaciones ─► F1 Mundos+Árbol ─► F2 Editor ─► F3 Enlaces+Búsqueda ─► [MVP: wiki con secretos]
+     ─► F4 Colecciones+Plantillas ─► F5 Fichas+Dados+Sesiones ─► F6 Diarios ─► [v1.0: herramienta de mesa]
+     ─► F7 Tema ─► F8 Audio+Mapas ─► F9 Editor de imagen ─► F10 Grafo ─► F11 Calendario+Línea de tiempo ─► F12 Pulido
+```
+
+---
+
+## F00 — Entorno y bases (≈ 2–3 semanas)
+- Instalar herramientas: Git, Node.js LTS, pnpm, VS Code, Docker Desktop. Crear cuentas: Supabase, Google Cloud (para el login con Google), Vercel. GitHub ya está.
+- Mini-proyectos de práctica fuera del repo (ver LEARNING §3): una página HTML, un componente React, una tabla en Supabase.
+- **Aprendes:** terminal, Git, qué es frontend/backend/base de datos, primeros pasos con JavaScript/TypeScript y React.
+
+**DoD:** puedes clonar un repo, ejecutar `pnpm dev`, hacer un commit y un push.
+
+## F0 — Fundaciones (≈ 2–3 semanas)
+- Repo, Next.js + TypeScript strict, Tailwind, shadcn/ui, ESLint/Prettier.
+- Supabase local, primera migración, generación de tipos, `seed.sql` con usuarios de prueba.
+- CI (GitHub Actions): lint, typecheck, Vitest, pgTAP, build. Workflow anti-pausa de Supabase.
+- Login **con Google** (ROLE-01), tabla `profiles`.
+- Bucket de Supabase Storage y Server Action de URL firmada (prueba con una imagen), con compresión WebP.
+- Tokens de diseño base y shell vacío (sidebar, topbar, lienzo, columna de Infobox, navegación inferior móvil).
+- Despliegue en Vercel.
+
+**Aprendes:** estructura de un proyecto Next.js, componentes, rutas, variables de entorno, migraciones SQL, CI.
+**DoD:** entras con tu cuenta de Google en la web publicada y ves un dashboard vacío; CI verde.
+
+## F1 — Mundos, roles y árbol de páginas (≈ 3–5 semanas)
+- Jerarquía: `worlds`, `campaigns`, `playthroughs`, `characters`, `participations`, `world_members` (un solo GM), `playthrough_invites` + RPC `join_playthrough`. (HIER-01..08, ROLE-02..05)
+- Crear ficha de partida desde plantilla o **copiando** la de otra partida (HIER-05).
+- Participación activa ("Lyra · Los Lobos"): selector y `active_participation_id`. Selector de **partida en curso** para el GM. (ROLE-07, HIER-09)
+- Ajustes: miembros, invitaciones, personajes.
+- `pages` con árbol, carpetas, DnD en sidebar, breadcrumbs con `???`, papelera. (TREE-01..07)
+- **Infraestructura de visibilidad**: enum, audiencias (campaña/partida/personaje/participación) y su expansión, columnas `eff_*`, triggers, `can_see`, `known_by_active`, selector "Revelar a…", todo nace oculto. (PERM-01..03, ROLE-07b)
+- Tests pgTAP de la matriz para `pages`. Test canario e2e (versión inicial).
+
+**Aprendes:** relaciones entre tablas, RLS, triggers, Server Actions, tests.
+**DoD:** creas un mundo con 2 campañas y 3 partidas; un jugador juega el mismo personaje en 2 partidas (con ficha copiada); revelas una página solo a una partida y el test canario confirma que nada más viaja, y que en la otra partida aparece "¡El personaje no sabe esto!".
+
+## F2 — Editor de bloques e Infobox (≈ 6–10 semanas) — *la fase más grande*
+- Spike inicial (1–2 semanas): árbol de bloques + DnD + TipTap por bloque.
+- Tabla `blocks`, registro de tipos, render y edición, `applyBlockOps`, autoguardado, deshacer. (ED-01..06, ED-11, ED-13, ED-14)
+- Slash menu, transformaciones, DnD de bloques.
+- Contenedores: columnas, paneles, desplegable. (LAY-01, LAY-02, LAY-05..08)
+- Imágenes en Supabase Storage (compresión WebP y miniaturas al subir).
+- Infobox: pestañas de imagen + propiedades ad-hoc (texto, número, select, checkbox, imagen). (PG-01..05, DB-04)
+- Visibilidad por bloque y por propiedad, indicadores del GM y advertencia "¡El personaje no sabe esto!". (PERM-04, PERM-05, PERM-07)
+- "Ver como…" (ROLE-08).
+
+**Aprendes:** estado en React, componentes complejos, drag & drop, JSON, editores de texto.
+**DoD:** una página de NPC con 2 columnas, un panel "Trasfondo oscuro" oculto y una propiedad "Verdadera lealtad" visible solo para un personaje; los jugadores ven lo que les toca (con advertencia cuando corresponde) y no reciben lo oculto.
+
+## F3 — Enlaces, backlinks y búsqueda (≈ 3–4 semanas) → **MVP**
+- Menciones `@` / `[[`, selector rápido, crear página al vuelo, alias, `???` para páginas ocultas. (NAV-01, NAV-02, NAV-04, NAV-08)
+- Trigger de extracción a `links`, sección de backlinks. (NAV-03)
+- Tarjetas de vista previa al hover (en móvil: pulsación larga).
+- Búsqueda global Ctrl+K con fragmentos y ruta completa, filtrada por RLS. (NAV-05, NAV-06)
+
+**DoD (MVP):** el mundo real que estás preparando puede vivir en la app y usarse como wiki con secretos durante una sesión.
+
+## F4 — Colecciones, plantillas y expansiones (≈ 5–7 semanas)
+- `collections`, `property_definitions`, `page_property_values`, tipos de propiedad (incluida Relación). (DB-01..03, DB-06)
+- Vista Tabla editable y virtualizada; Vista Galería; vistas guardadas; columnas ocultas. (DB-07, DB-08, DB-10, DB-11, PERM-06)
+- Bloque de vista de colección incrustada (ED-09).
+- Motor de plantillas: crear, guardar página como plantilla, instanciar, plantilla por defecto de colección. (TPL-01..04)
+- **Expansiones (DLC)**: crear, asignar contenido, habilitar por campaña, activar/desactivar por partida, propiedades de ficha de expansión. (EXP-01..08)
+- Lore de campaña (páginas con ámbito de campaña). (HIER-10)
+
+**DoD:** un bestiario de 300 criaturas editable en tabla y visible como galería; nuevas criaturas salen de una plantilla; una expansión con 20 criaturas nuevas solo aparece en la partida donde la activaste.
+
+## F5 — Fichas, fórmulas, dados y sesiones (≈ 4–6 semanas)
+- `engines/formula` (parser, dependencias, ciclos) y `engines/dice` (cualquier dN, `kh`/`kl`, desglose) con cobertura de tests ≥ 95 %.
+- Bloques contador, barra, estados, fórmula; variables de página; candado 🔒 para fórmulas con datos ocultos. (ED-07, SHEET-01..05, SHEET-07)
+- Botón de tirada inline + micro-panel de modificadores + bandeja libre con botones rápidos. (DICE-01..06)
+- `roll_log` + Server Action `rollDice` + panel en tiempo real + tiradas ocultas del GM. (LOG-01, LOG-02, LOG-05)
+- **Sesiones de juego** por partida: iniciar/terminar, página de resumen, tiradas agrupadas. (SES-01..03)
+- Sincronización en tiempo real de fichas (SHEET-08). Ficha usable cómodamente en el móvil.
+
+**DoD:** en una sesión (presencial u online), los jugadores tiran desde sus fichas en el móvil y todos ven el registro al instante, agrupado bajo "Sesión N"; el GM tira en secreto.
+
+## F6 — Diarios de jugador (≈ 2–3 semanas) → **v1.0**
+- Diario por participación (personaje en partida), entradas públicas (grupo de la partida)/privadas asociadas a la sesión, backlinks con privacidad dual. (DIA-01..04)
+
+**DoD v1.0:** cubre la wiki + la mesa de juego para una partida real durante un mes sin incidencias de secretos.
+
+## F7 — Theming Engine (≈ 2–3 semanas)
+- Editor de tema con vista previa, paleta, fondo, tipografías, validador de contraste, íconos inline. (THEME-02..05, THEME-07)
+- **Tema por campaña** encima del tema del mundo, aplicado según el contexto. (THEME-01, THEME-01b)
+
+## F8 — Audio persistente y mapas (≈ 4–6 semanas)
+- Bloque/propiedad de audio (caché en el navegador para no gastar transferencia), reproductor global de una pista en el layout raíz, mini-reproductor flotante. (AUD-01..04)
+- Mapas Leaflet: subida, capas, pines con preview, visibilidad, mapas anidados, bloque de mapa. (MAP-01..06)
+
+## F9 — Editor de imágenes y niebla de guerra (≈ 4–5 semanas)
+- Konva: anotación y formas, filtros no destructivos, exportar. (IMG-01, IMG-02, IMG-05, IMG-06)
+- Niebla de guerra visual **por partida** con revelado en tiempo real. (IMG-03, IMG-04)
+
+## F10 — Grafo de conexiones (≈ 2–3 semanas)
+- RPC `graph()` con RLS, Cytoscape, conexiones manuales con etiqueta, posiciones fijas, filtros, grafo local. (GR-01..07)
+
+## F11 — Calendarios y línea de tiempo (≈ 3–4 semanas)
+- `engines/calendar` (meses y días configurables, lunas con fases, eras, años negativos), editor de calendarios, vista de línea de tiempo con carriles, zoom y enlaces. (TL-01..09, DB-09)
+- **Inicio de campaña**, eventos de partida después del inicio, vista por partida, sección "En tu partida…" en las páginas. (TL-10..14, PG-08)
+- **Misiones / eventos predeterminados** con estado por partida y diario de misiones. (QST-01..06)
+
+## F12 — Pulido y extras (continuo)
+- Rendimiento (NFR-02/03), accesibilidad, PWA instalable (NFR-04b), exportación completa de mundo (NFR-07), CSV (DB-12), presets de tema, plantillas de ejemplo (TPL-05), otras notaciones de dados (DICE-02b), audio para todos (AUD-05), relaciones bidireccionales (DB-05), vista de sesión (SES-04).
+- **Importador de Obsidian** (IMP-01).
+- Expansiones que cambian información existente (EXP-09).
+
+---
+
+## Riesgos principales
+
+| Riesgo | Impacto | Mitigación |
+|---|---|---|
+| Curva de aprendizaje (empiezas desde cero) | Alto | F00 dedicada a bases; cada fase en pasos pequeños que entiendes antes de seguir; Claude explica cada archivo nuevo. Ver LEARNING. |
+| Complejidad del editor de bloques con contenedores | Alto (retrasa todo) | Spike al inicio de F2; decidir antes de construir encima. |
+| Fugas de secretos | Crítico | PERMISSIONS §9 desde F1; test canario en CI. |
+| Rendimiento de RLS con muchas filas | Medio | Visibilidad materializada (ADR-002), funciones en initPlan, índices GIN; benchmark con seed de 5 000 páginas en F3. |
+| Alcance enorme | Alto | MVP en F3; a partir de F7 cada fase es independiente y se puede reordenar o saltar. |
+| Límites de los planes gratuitos | Medio | Compresión, caché y miniaturas (STRUCTURE §6.1), módulo de archivos aislado para poder migrar (ADR-007), ping anti-pausa de Supabase; panel de uso de almacenamiento. |

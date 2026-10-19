@@ -1,0 +1,299 @@
+# DESIGN — Diseño de interfaz y sistema visual
+
+> Dos capas visuales conviven:
+> 1. **Chrome de la app** (sidebar, topbar, menús, diálogos): consistente entre mundos, sobria.
+> 2. **Contenido de mundo** (lienzo, paneles, Infobox, tablas, enlaces): 100 % controlado por el **tema** de cada mundo.
+>
+> Ambas consumen **tokens** (variables CSS). Ningún componente de contenido usa colores o fuentes literales.
+
+---
+
+## 1. Layout principal
+
+```
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ Topbar: [☰] Mundo ▾ │ Mundo › Continente › Ciudad   [🔍 Ctrl+K] [👁 Ver como▾] [🎲] [👤] │
+├──────────────┬───────────────────────────────────────────────┬───────────────┤
+│ Sidebar      │  [Portada opcional]                            │  INFOBOX      │
+│ ───────────  │  🗡  Título de la página                        │ ┌───────────┐ │
+│ ★ Favoritos  │  ───────────────────────────────────────────    │ │[Fase1|F2] │ │
+│ 📁 Mundo     │  ┌─────────────────┐ ┌─────────────────┐       │ │  imagen   │ │
+│   📁 Reinos  │  │ Panel           │ │ Panel           │       │ └───────────┘ │
+│   📄 Aldric  │  │ texto…          │ │ texto…          │       │ Raza   Elfo  │
+│ 📚 Bestiario │  └─────────────────┘ └─────────────────┘       │ Facción  @… │
+│ 🗺 Mapas     │  ┆🔒 Trasfondo oscuro (solo GM)       ┆          │ 🔒 Lealtad … │
+│ ⏳ Cronología│  └┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘          │               │
+│ 🕸 Grafo     │                                                 │               │
+│ 📓 Diario    │  ── Páginas que mencionan esto (5) ──           │               │
+│ ⚙ Ajustes   │                                                 │               │
+├──────────────┴───────────────────────────────────────────────┴───────────────┤
+│                                              [♪ Tema de la taberna ▮▮ 🔁 ─●── ✕] │ ← mini-reproductor
+└──────────────────────────────────────────────────────────────────────────────┘
+                                                    Roll log: cajón lateral derecho
+                                                    (se superpone a la Infobox) ↗
+```
+
+| Zona | Escritorio (≥ 1280) | Tablet (768–1279) | Móvil (< 768) |
+|---|---|---|---|
+| Sidebar | Fija, redimensionable (220–400 px), colapsable | Overlay | Drawer |
+| Lienzo | Ancho máx. 900 px (o "ancho completo" por página) | Fluido | Fluido |
+| Infobox | Columna derecha 300–340 px, sticky | Debajo del título, colapsable | Arriba, colapsada por defecto |
+| Roll log | Cajón derecho | Cajón | Hoja inferior |
+| Reproductor | Esquina inferior derecha | Igual | Barra compacta encima de la navegación inferior |
+
+**Barra superior, elementos por rol:**
+- Jugador: selector de **participación activa** `🧝 Lyra · Los Lobos ▾` (R-02), agrupado por campaña y partida; siempre visible (en móvil, junto al menú).
+- GM: selector de **partida en curso** `⚔ Los Lobos ▾` (HIER-09), indicador de sesión `● Sesión 12 · 1:42 h` con botón **Iniciar / Terminar sesión** (D-07) y selector "Ver como…".
+
+### 1.1 Móvil (A-07: los jugadores lo usan durante la sesión)
+
+```
+┌───────────────────────────┐
+│ ☰  Lyra · Los Lobos ▾ 🔍 👤 │
+├───────────────────────────┤
+│  (contenido)              │
+│                           │
+│                           │
+├───────────────────────────┤
+│ ♪ Taberna  ▮▮  ✕          │  ← mini-reproductor (si suena algo)
+├─────┬─────┬─────┬────┬────┤
+│ 📖  │ 🧾  │ 🎲  │ 📜 │ 📓 │
+│Wiki │Ficha│Dados│Log │Diario│
+└─────┴─────┴─────┴────┴────┘
+```
+
+- **Navegación inferior** fija con lo que se usa en sesión: Wiki, Ficha (de la participación activa), Dados (bandeja como hoja inferior), Log, Diario.
+- Objetivos táctiles ≥ 44 px; botones ± de contadores y barras grandes.
+- Modificadores de tirada: **mantener pulsado** el botón de tirada (400 ms) abre el micro-panel como hoja inferior.
+- La Infobox va arriba, colapsada (imagen + 3 propiedades), con "Ver todo".
+- Edición avanzada (columnas, plantillas, tema, editor de imagen) se ofrece en escritorio; en móvil se puede leer pero no reorganizar layouts.
+
+---
+
+## 2. Tokens de diseño
+
+Definidos en `src/styles/theme-tokens.css` (valores por defecto) y sobrescritos con un `<style>` en `w/[slug]/layout.tsx` en dos capas (W-09): **tema base del mundo** + **tema de la campaña del contexto** (la de la participación activa del jugador o la partida en curso del GM). Así la misma página de lore común se ve con el estilo de cada campaña.
+
+### 2.1 Color (tema de mundo)
+
+| Token | Uso | Defecto (tema "Fantasía oscura") |
+|---|---|---|
+| `--wiki-bg` | Fondo de página (detrás del lienzo) | `#14161c` |
+| `--wiki-bg-image` | Textura/imagen de fondo | `none` |
+| `--wiki-canvas` | Fondo del lienzo | `#1b1e26` |
+| `--wiki-panel-bg` | Fondo de paneles e Infobox | `#232733` |
+| `--wiki-panel-border` | Borde de paneles | `#3b4256` |
+| `--wiki-panel-header-bg` | Cabeceras de panel/tabla/Infobox | `#2e3446` |
+| `--wiki-panel-header-fg` | Texto de cabeceras | `#e8d9a8` |
+| `--wiki-text` | Texto principal | `#e6e6eb` |
+| `--wiki-text-muted` | Texto secundario | `#9aa0ae` |
+| `--wiki-link` | Enlaces/menciones | `#7fb4ff` |
+| `--wiki-link-missing` | Mención a página inexistente | `#ff8a7a` |
+| `--wiki-accent` | Acento (botones de dados, foco) | `#d4a24c` |
+| `--wiki-success` / `--wiki-warning` / `--wiki-danger` | Callouts, críticos/pifias | `#5fbf77` / `#e0b341` / `#e0605a` |
+| `--wiki-selection` | Selección de bloques | acento al 25 % |
+
+Variantes de **panel** (`panel`, `callout`): `default`, `highlight`, `danger`, `note` → cada una con `-bg`, `-border`, `-header-bg`.
+
+### 2.2 Color (chrome de la app)
+Paleta neutra fija (`--app-*`), modo claro y oscuro según preferencia del sistema/usuario. No la modifica el tema de mundo,
+salvo el acento opcional.
+
+### 2.3 Tipografía
+
+| Token | Defecto | Uso |
+|---|---|---|
+| `--font-display` | "Cinzel" | Título de página, H1, cabeceras de Infobox |
+| `--font-body` | "Inter" | Texto |
+| `--font-mono` | "JetBrains Mono" | Código, fórmulas, notación de dados |
+
+Escala (rem): `0.75 · 0.875 · 1 (base 16 px) · 1.125 · 1.25 · 1.5 · 1.875 · 2.25`. Interlineado de cuerpo 1.6.
+Ancho de línea máximo ~75 caracteres en el lienzo.
+
+### 2.4 Forma y espacio
+- Espaciado base 4 px (`--space-1` … `--space-12`).
+- `--wiki-radius` (defecto 6 px), `--wiki-border-width` (1 px), `--wiki-shadow` (sutil).
+- Marco ornamental opcional (`--wiki-panel-frame`: imagen 9-slice) — THEME-06.
+
+---
+
+## 3. Componentes de contenido
+
+### 3.1 Bloques
+- Al pasar el cursor: handle `⋮⋮` a la izquierda (arrastrar / menú) y `+` para insertar debajo.
+- Selección de bloque: fondo `--wiki-selection`. Selección múltiple con Shift/arrastre.
+- Indicador de soltar: línea horizontal de acento (o vertical para crear columnas al soltar en el borde lateral).
+- **Panel**: cabecera opcional con fondo `--wiki-panel-header-bg`, cuerpo `--wiki-panel-bg`, borde `--wiki-panel-border` (estilo Terraria Wiki).
+- **Callout**: ícono + borde izquierdo grueso del color de la variante.
+
+### 3.2 Infobox
+- Título (nombre de la página) en `--font-display` sobre `--wiki-panel-header-bg`.
+- Pestañas de imagen como "chips" sobre la imagen; imagen con ratio libre, máx. 400 px de alto, clic → lightbox.
+- Tabla de propiedades: etiqueta en negrita a la izquierda (40 %), valor a la derecha; secciones con subcabecera.
+- Valores de relación como menciones con ícono inline; números con botón de tirada si el tipo es `roll`.
+
+### 3.3 Menciones y enlaces
+- `[ícono inline 16px] Texto` en `--wiki-link`, sin subrayado; subrayado al hover.
+- Hover (300 ms) → tarjeta de vista previa (imagen, primeras líneas, 3 propiedades).
+- Página inexistente: `--wiki-link-missing` con clic → "Crear página".
+- Página no visible para el jugador: **`???`** en texto plano, sin estilo de enlace ni preview (S-02). Mismo tratamiento en breadcrumbs con ancestros ocultos.
+
+### 3.4 Botones de tirada
+- Píldora con borde `--wiki-accent`: `🎲 Ataque con Espada`. Tooltip con la fórmula (`1d20 + @fuerza` → `1d20 + 3`).
+- Clic: tira. Clic derecho / mantener pulsado (móvil, 400 ms) / ícono ⚙ al hover: **micro-panel**:
+  ```
+  ┌ Ataque con Espada ─────────── 1d20 + 3 ┐
+  │ [+] [−] [×]  [ 3 ]  etiqueta: [ventaja táctica] │
+  │ + 3  ventaja táctica             ✕             │
+  │ ☐ Tirada oculta (GM)    Repetir: [1]           │
+  │                     [ Tirar 1d20 + 3 + 3 ]     │
+  └────────────────────────────────────────────────┘
+  ```
+- Resultado: toast breve junto al botón + entrada en el roll log.
+
+### 3.5 Roll log
+Cada entrada:
+```
+🧝 Lyra (Ana) · Ataque con Espada · 21:04
+1d20 [17] + 3 + 3 (ventaja táctica)            = 23
+```
+Críticos/pifias resaltados con `--wiki-success`/`--wiki-danger`. Tiradas ocultas del GM: fondo rayado + 🔒 (solo GM).
+
+### 3.6 Bloques de ficha
+- **Barra**: altura 20 px, relleno de color configurable, texto `actual / máx` centrado; clic → editar número; botones ± al hover.
+- **Contador**: `[−] 12 [+]`, clic en número para escribir.
+- **Estados**: chips activables (Envenenado, Aturdido…), activo = fondo de color.
+
+---
+
+## 4. Modo Secreto: lenguaje visual (solo GM)
+
+| Visibilidad | Indicador en bloques/filas | Color |
+|---|---|---|
+| `all` | ninguno | — |
+| `gm` | borde izquierdo punteado + 🔒 + fondo tenue rayado | rojo apagado `--vis-gm` |
+| `custom` | borde punteado + 👁 + avatares de personajes (máx. 3 + "+N") | ámbar `--vis-custom` |
+| `private` | 🗝 + "Privado" | violeta `--vis-private` |
+| (jugador) desconocido para la participación activa | ⚠ "¡El personaje no sabe esto!" (§4.1) | naranja `--vis-unknown` |
+| Heredada | el indicador aparece en el contenedor, los hijos muestran un ícono pequeño "hereda" | gris |
+
+- El selector de visibilidad está en el menú de cada bloque, cada fila de Infobox y cabecera de columna, y en la cabecera de página:
+
+```
+┌ Visibilidad ─────────────────────────────┐
+│ ○ Oculto (solo GM)                        │
+│ ○ Todos                                   │
+│ ● Revelar a…                              │
+│   [⚔ Los Lobos ✕] [🧝 Lyra · Solo ✕] [+]  │
+│   + Campaña · Partida · Personaje ·       │
+│     Personaje en partida                  │
+│ ─────────────────────────────────────────│
+│ ⚡ Revelar a la partida en curso (Los Lobos)│
+└───────────────────────────────────────────┘
+```
+- Las audiencias se muestran como chips con ícono: 📜 campaña, ⚔ partida, 🧝 personaje (todas sus partidas), 🧝· personaje en partida.
+- **"Ver como…"**: banda superior de color fija `Viendo como Lyra (Ana) — [Salir]`; edición deshabilitada.
+- Para jugadores no existe ningún indicador de que haya algo oculto (nada de "contenido oculto aquí"), salvo los `???` de menciones y breadcrumbs (S-02).
+
+### 4.1 "¡El personaje no sabe esto!" (R-02)
+
+Cuando el jugador ve algo gracias a otra de sus participaciones (otro personaje, o el mismo personaje en otra partida), pero **no** gracias a la participación activa:
+
+```
+┌ ⚠ ¡El personaje no sabe esto! ───────────────────┐
+│  (contenido con opacidad 70 %)                   │
+└───────────────────────────────────────────────────┘
+```
+- Bloques/paneles: borde y etiqueta superior en `--vis-unknown` (ámbar/naranja), contenido atenuado.
+- Filas de Infobox y celdas: ícono ⚠ al lado con tooltip "¡El personaje no sabe esto!".
+- Menciones, backlinks, resultados de búsqueda, pines: ícono ⚠ pequeño.
+- Página entera desconocida para el activo: banda superior con el mensaje.
+- Si el jugador tiene una sola participación, nunca aparece.
+
+---
+
+## 5. Theming Engine (pantalla de ajustes)
+
+```
+┌ Temas ───────────────────────────────────────────────────────────────┐
+│ [Mundo (base)] [La guerra del norte] [El desierto]   ← una pestaña por campaña │
+│ En una campaña, cada control muestra "heredado del mundo" o "cambiado".       │
+│ Presets: [Fantasía oscura] [Pergamino] [Sci-fi] [Terror] [Pixel]      │
+│ ┌ Controles ──────────────┐  ┌ Vista previa en vivo ──────────────┐   │
+│ │ Colores  ▸ Fondo  ■     │  │  página de ejemplo con panel,       │   │
+│ │          ▸ Paneles ■    │  │  infobox, tabla, mención, callout,  │   │
+│ │ Fondo    [subir imagen] │  │  botón de dados                     │   │
+│ │ Fuentes  Títulos ▾      │  │                                     │   │
+│ │          Cuerpo ▾       │  │  ⚠ Contraste texto/panel: 3.9:1     │   │
+│ │ Forma    radio ─●──     │  │                                     │   │
+│ └─────────────────────────┘  └─────────────────────────────────────┘   │
+│                              [Restablecer] [Exportar] [Guardar]       │
+└──────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 5b. Expansiones, línea de tiempo y "En tu partida…"
+
+- **Insignia de expansión:** el contenido que viene de una expansión lleva un pequeño sello con su ícono y nombre (`🧩 Magia oscura`) en el título de la página, en tarjetas de galería y en filas de tabla.
+- **Panel de la partida (GM):** sección "Expansiones" con interruptores por expansión (activar/desactivar), fecha y sesión de activación, y el botón opcional "Revelar todo lo público de la expansión".
+- **Línea de tiempo:**
+  ```
+  ───●──────●───────────┃▶ Inicio: La guerra del norte ┃──◆────◆──────●(hoy, Los Lobos)
+   historia común         ┃                              eventos de Los Lobos
+  ```
+  - El **inicio de campaña** es una línea vertical gruesa con el color de acento del tema de esa campaña.
+  - A la izquierda, eventos comunes (círculos); a la derecha, eventos de la partida (rombos) y el marcador "hoy" de esa partida.
+  - El GM tiene un selector "Ver partida: Los Lobos ▾ / Todas" para comparar partidas en carriles paralelos.
+- **"En tu partida…" (PG-08):** caja al final de la página, encima de los backlinks, con estilo de panel `note`:
+  ```
+  ┌ En tu partida (Los Lobos) ───────────────────────┐
+  │ Año 1203 · Los Lobos mataron al rey en el asedio │
+  │ Año 1204 · La corona pasó a @Aldric II            │
+  └───────────────────────────────────────────────────┘
+  ```
+
+---
+
+## 6. Iconografía
+
+- **UI de la app:** Lucide.
+- **Contenido de rol:** set de íconos temáticos ❓ (propuesta: game-icons.net, CC BY 3.0, con atribución en "Acerca de") + emojis + imágenes subidas.
+- Íconos inline de páginas: 16 px (texto), 24 px (árbol), 64 px (tarjetas de galería, fallback si no hay imagen).
+
+---
+
+## 7. Interacción y atajos
+
+| Atajo | Acción |
+|---|---|
+| `Ctrl/⌘ + K` | Búsqueda global / paleta de comandos |
+| `/` | Slash menu (en bloque vacío o tras espacio) |
+| `@` o `[[` | Insertar mención |
+| `Ctrl/⌘ + D` | Duplicar bloque |
+| `Ctrl/⌘ + Shift + ↑/↓` | Mover bloque |
+| `Ctrl/⌘ + Shift + H` | Alternar visibilidad oculto/visible del bloque (GM) |
+| `Ctrl/⌘ + Shift + R` | Abrir bandeja de dados |
+| `Ctrl/⌘ + Shift + L` | Abrir/cerrar roll log |
+| `Esc` | Salir de edición / seleccionar bloque actual |
+
+Microinteracciones: transiciones ≤ 150 ms, respetar `prefers-reduced-motion`.
+
+---
+
+## 8. Accesibilidad
+
+- Contraste AA garantizado en el tema por defecto; el editor de tema avisa cuando no se cumple (no bloquea).
+- Foco visible siempre (anillo `--wiki-accent`).
+- Editor de bloques operable por teclado (mover, abrir menú, cambiar visibilidad).
+- Imágenes con texto alternativo (campo `caption`/`alt`).
+- Resultados de tiradas anunciados con `aria-live="polite"`.
+
+---
+
+## 9. Estados vacíos y de error
+
+- Mundo nuevo: guía de 3 pasos (crear primera página, invitar jugadores, elegir tema).
+- Página vacía: placeholder "Escribe `/` para insertar un bloque o elige una plantilla" + lista de plantillas.
+- Error al guardar: banda roja persistente en el bloque con "Reintentar"; nunca perder el texto local.
+- Página no encontrada / sin acceso: misma pantalla 404 (PERMISSIONS F-20).

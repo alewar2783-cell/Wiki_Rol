@@ -1,0 +1,29 @@
+# Dependencias (las descarga pnpm, no se guardan en Git)
+node_modules/
+
+# Archivos generados por Next.js al compilar
+.next/
+out/
+build/
+
+# Variables de entorno: contienen claves secretas, NUNCA se suben
+.env
+.env.*
+!.env.example
+
+# Supabase local
+supabase/.branches/
+supabase/.temp/
+
+# Pruebas
+coverage/
+playwright-report/
+test-results/
+
+# Sistema operativo y editor
+.DS_Store
+Thumbs.db
+*.log
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json

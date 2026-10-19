@@ -1,0 +1,139 @@
+# QUESTIONS — Decisiones abiertas
+
+> Cada pregunta tiene una **propuesta por defecto** (lo que se asume en el resto de la documentación, marcado con ❓).
+> Al responder, se mueve la decisión a la sección "Resueltas" y se actualizan los documentos afectados.
+> 🔴 = bloquea el inicio (F0–F2) · 🟡 = bloquea una fase posterior · 🟢 = detalle
+
+---
+
+## Abiertas
+
+### X. Expansiones (seguimiento)
+
+| ID | Pregunta | Propuesta por defecto | |
+|---|---|---|---|
+| X-07 | Expansiones que **cambian** información (futuro): ¿qué tipo de cambios imaginas? (reemplazar un texto/panel de una página, cambiar una estadística de una criatura, ocultar algo del juego base…) | Reemplazar o añadir bloques y valores de propiedades de páginas existentes mientras la expansión está activa. | 🟢 |
+
+### Q. Misiones / eventos predeterminados (nuevas, a partir de T-04)
+
+| ID | Pregunta | Propuesta por defecto | |
+|---|---|---|---|
+| Q-01 | ¿Los jugadores ven las misiones como un **diario de misiones** (lista con estado: disponible, en curso, completada, fallida)? | Sí, pero cada misión nace oculta y la revelas tú cuando el grupo se entera de ella. | 🟡 |
+| Q-02 | ¿Las misiones pueden **depender** unas de otras ("B solo aparece si A se completó")? ¿Lo controla la app automáticamente o tú a mano? | Se pueden anotar requisitos y enlazar misiones, pero el cambio de estado lo haces tú a mano (sin automatismos en v1). | 🟡 |
+| Q-03 | Una misión que nunca ocurre en una partida (el grupo se fue por otro lado), ¿se marca como "no ocurrió" o simplemente queda pendiente? | Queda pendiente; puedes marcarla "descartada". | 🟢 |
+
+### A. Alcance y contexto
+
+| ID | Pregunta | Propuesta por defecto | |
+|---|---|---|---|
+| A-04 | Escala: ¿cuántos jugadores por partida y cuántas páginas calculas por mundo? | 1–8 jugadores, < 5 000 páginas por mundo. | 🟢 |
+| A-08 | Idioma de la interfaz: ¿solo español? | Solo español, con textos centralizados por si acaso. | 🟢 |
+
+### R. Roles y permisos
+
+| ID | Pregunta | Propuesta por defecto | |
+|---|---|---|---|
+| R-03 | ¿Los personajes (y su entrada en una partida) los crea **el GM** o **el jugador** (con aprobación del GM)? | El jugador entra a la partida con un código y el GM le asigna un personaje existente o crea uno nuevo. | 🟡 |
+| R-05 | En su ficha de partida, ¿el jugador puede **cambiar la estructura** (añadir/quitar bloques) o solo los **valores**? | Valores + añadir bloques propios; no puede borrar ni mover los del GM. | 🟡 |
+| R-08 | ¿Hace falta un rol **espectador** (solo lectura, sin personaje)? | No. | 🟢 |
+
+### S. Modo Secreto
+
+| ID | Pregunta | Propuesta por defecto | |
+|---|---|---|---|
+| S-04 | Al **revelar** algo, ¿notificar a los jugadores ("Nueva información sobre @Aldric")? | Sí, notificación discreta; el GM puede revelar en silencio. | 🟡 |
+| S-06 | Pin de mapa que enlaza a una página oculta: ¿se oculta el pin, o se ve el pin como `???`? | Pin visible como `???`; el GM puede ocultar el pin por separado. | 🟢 |
+| S-07 | ¿Historial de revelaciones (qué se reveló, a quién y cuándo)? | Sí, registro simple solo para el GM. | 🟢 |
+
+### E. Editor y contenido
+
+| ID | Pregunta | Propuesta por defecto | |
+|---|---|---|---|
+| E-02 | **Plantillas**: al cambiar una plantilla, ¿deben actualizarse las páginas ya creadas con ella? | No (como Notion). Las colecciones sí comparten esquema de propiedades. | 🟡 |
+| E-03 | ¿**Historial de versiones** por página? | No en v1; papelera sí. | 🟡 |
+| E-04 | Papelera: ¿cuánto tiempo se guardan los borrados? | 30 días. | 🟢 |
+| E-05 | Tipografías del tema: ¿lista curada de Google Fonts, o también **subir fuentes propias**? | Lista curada. Subir fuentes gasta almacenamiento (A-11). | 🟢 |
+| E-06 | Íconos de rol: ¿te sirve el set de game-icons.net (miles de íconos, licencia CC BY con atribución)? | Sí. | 🟢 |
+
+### D. Fichas y dados
+
+| ID | Pregunta | Propuesta por defecto | |
+|---|---|---|---|
+| D-02b | ¿Otras notaciones: dados que explotan (`1d6!`), contar éxitos (`5d10>=7`), repetir unos (`1d20r1`)? | Solo si tu sistema las usa; en F12. | 🟢 |
+| D-03 | Tiradas ocultas del GM: ¿los jugadores ven "El GM tiró en secreto" o **nada**? | "El GM tiró en secreto" (sin resultado). | 🟢 |
+| D-04 | ¿Los jugadores pueden hacer tiradas **privadas** (solo ellos + GM)? | Sí. | 🟢 |
+| D-05 | ¿Las fórmulas deben leer **valores de otras páginas** (p. ej. el daño del arma equipada)? | No en v1; sí en F12 (`@[Espada].daño`). | 🟡 |
+| D-06 | ¿**Dados 3D** animados o basta un resultado animado simple? | Animación simple. | 🟢 |
+| D-08 | ¿Necesitas **tracker de iniciativa/combate**? | Fuera de alcance; reconsiderar tras v1. | 🟢 |
+
+### M. Multimedia y mapas
+
+| ID | Pregunta | Propuesta por defecto | |
+|---|---|---|---|
+| M-03 | ¿De qué **tamaño** son tus mapas (px / MB)? | < 8 000 px y < 10 MB (WebP), sin teselado en v1. | 🟢 |
+| M-04 | ¿Los jugadores pueden **poner pines o dibujar** en los mapas? | Pines personales privados en F12. | 🟢 |
+
+### T. Calendario
+
+| ID | Pregunta | Propuesta por defecto | |
+|---|---|---|---|
+| T-02 | ¿Necesitas precisión de **horas** en eventos? | No; año/mes/día. | 🟢 |
+| T-03 | ¿Hacen falta **semanas** con días con nombre ("Lunadía, Fuegodía…")? | Opcionales en el calendario. | 🟢 |
+
+### H. Técnico
+
+| ID | Pregunta | Propuesta por defecto | |
+|---|---|---|---|
+| H-01 | Código en inglés, interfaz/comentarios/docs en español: ¿de acuerdo? | Sí. | 🟢 |
+| H-02 | ¿Exportar/respaldar todo el mundo (JSON + archivos)? | Sí, en F12. | 🟢 |
+| H-03 | ¿Dominio propio? | Subdominio gratuito de Vercel. | 🟢 |
+
+---
+
+## Resueltas
+
+| ID | Decisión | Fecha | Documentos actualizados |
+|---|---|---|---|
+| A-01 | **Uso personal.** Un solo GM (el dueño) por mundo; puede tener muchos mundos. Sin producto público. | 2026-10-19 | SPECS, PERMISSIONS, DATA_MODEL, STRUCTURE |
+| A-02 | Desarrollo **entre el usuario y Claude**. El usuario **no tiene experiencia** y quiere aprender → [LEARNING.md](LEARNING.md) y estimaciones holgadas. | 2026-10-19 | ROADMAP, LEARNING |
+| A-03 | Sistema **completamente homebrew** → todo agnóstico. | 2026-10-19 | SPECS |
+| A-05 / A-11 | Coste cero **solo con Supabase** (sin Cloudflare): Supabase gratuito para BD, login, tiempo real **y archivos**, + Vercel Hobby. Compresión al subir, caché en el navegador, panel de uso. El acceso a archivos va aislado en un módulo para poder cambiar de proveedor más adelante. Ping anti-pausa. | 2026-10-19 | STRUCTURE (ADR-007), DATA_MODEL, PERMISSIONS, ROADMAP, LEARNING |
+| A-06 | La bóveda de Obsidian es de otro juego y **no** es referencia esencial. Importador de Obsidian en F12. | 2026-10-19 | SPECS, ROADMAP |
+| A-07 | **Presencial y online**, con **móvil** en sesión → ficha, dados, roll log y diario pensados primero para móvil. | 2026-10-19 | SPECS, DESIGN |
+| A-09 | Tiene **cuenta de GitHub** → repo privado allí. | 2026-10-19 | ROADMAP |
+| A-10 | **16 GB de RAM** → Supabase en local con Docker Desktop. | 2026-10-19 | STRUCTURE, LEARNING |
+| R-01 | **Sin co-GMs.** | 2026-10-19 | PERMISSIONS, DATA_MODEL |
+| R-02 | El jugador elige con qué **personaje en qué partida** está jugando. Ve todo lo que conoce alguno de sus personajes/partidas; lo que el activo no conoce se marca con **"¡El personaje no sabe esto!"**. Confirmado. | 2026-10-19 | SPECS, PERMISSIONS, DATA_MODEL, DESIGN |
+| R-04 | Los jugadores **solo** editan su diario y su ficha. | 2026-10-19 | SPECS, PERMISSIONS |
+| R-06 | Todo contenido nuevo del GM **nace oculto**. | 2026-10-19 | SPECS, PERMISSIONS |
+| R-07 | Login **solo con Google**. | 2026-10-19 | SPECS, ROADMAP |
+| R-10 | El diario es de cada **personaje en cada partida** (lo que vive en una partida es distinto de lo de otra). | 2026-10-19 | SPECS, DATA_MODEL |
+| S-01 | **Sin herencia entre páginas**; los bloques sí heredan de su contenedor. | 2026-10-19 | SPECS, PERMISSIONS |
+| S-02 | Mención a página oculta → **`???`** sin enlace. Carpetas/páginas ocultas en la ruta (breadcrumbs) → **`???`**. Confirmado. | 2026-10-19 | SPECS, PERMISSIONS, DESIGN |
+| S-03 | Fórmula con valores ocultos → **candado 🔒**. | 2026-10-19 | SPECS, PERMISSIONS |
+| S-05 | Niebla de guerra **solo visual**. | 2026-10-19 | SPECS, PERMISSIONS, DATA_MODEL |
+| E-01 | **Sin edición colaborativa en tiempo real** (máx. 2 editores). | 2026-10-19 | STRUCTURE |
+| D-01 | **Cualquier dN** (2 a 1000); la lista del usuario son botones rápidos. | 2026-10-19 | SPECS |
+| D-02 | **Ventaja/desventaja con cualquier cantidad de dados**: `NdXkhK` / `NdXklK` (p. ej. `3d20kh1`, `4d6kh3`). | 2026-10-19 | SPECS |
+| D-07 | **Sesiones de juego**, ahora dentro de cada **partida**. | 2026-10-19 | SPECS, DATA_MODEL, ROADMAP |
+| M-01 / M-02 | **Una sola pista**; música "para todos" queda como implementación futura (F12). | 2026-10-19 | SPECS |
+| T-01 | Calendario: cantidad de meses, días por mes y **lunas**. Sin bisiestos. | 2026-10-19 | SPECS, DATA_MODEL |
+| H-04 | Jerarquía **Mundo → Campañas → Partidas → Personajes**. Un mismo personaje puede estar en varias partidas; cada una tiene su propia **ficha de partida** (que puede crearse copiando otra), diario, sesiones, tiradas, niebla y conocimientos. | 2026-10-19 | todos |
+| W-01 | Cada mundo es la **raíz** de su historia; la app permite **varios mundos** independientes. Confirmado. | 2026-10-19 | SPECS, DATA_MODEL |
+| W-02 | El **lore del mundo es común**. Cada **campaña marca su inicio** en la línea de tiempo: lo anterior es historia común; **todo lo que el GM añade después del inicio pertenece a una partida**. Lo que cambia (p. ej. la muerte del rey) se registra como evento de esa partida, y la página del rey muestra "En tu partida…" con esos eventos. | 2026-10-19 | SPECS, DATA_MODEL, DESIGN |
+| W-03 | Común a todas las partidas de una campaña: la historia del **mundo** y de la **campaña**. Del personaje: nombre, retrato y trasfondo. Propio de cada partida: ficha, diario, conocimientos y las **expansiones (DLC)** activadas al inicio o durante la partida. | 2026-10-19 | SPECS, DATA_MODEL, PERMISSIONS, ROADMAP |
+| W-04 | Un personaje **puede** jugar en campañas distintas del mismo mundo. No hay problema de ficha duplicada: la identidad es una sola y cada partida tiene su ficha (copiable). | 2026-10-19 | SPECS |
+| W-05 | Audiencias para revelar: Todos, Campaña, Partida, Personaje, Personaje en partida. Confirmado. | 2026-10-19 | SPECS, PERMISSIONS |
+| W-06 | **No se ocultan** otras campañas ni partidas ni quién juega en ellas. | 2026-10-19 | SPECS, PERMISSIONS |
+| W-07 | Entrada de diario **pública = visible para todos** los jugadores del mundo. | 2026-10-19 | SPECS, PERMISSIONS |
+| W-08 | El jugador **puede editar** la página de identidad, solo de **sus** personajes. | 2026-10-19 | SPECS, PERMISSIONS |
+| W-09 | **Cada campaña tiene su propio tema** (parte del tema del mundo y lo modifica). | 2026-10-19 | SPECS, DATA_MODEL, DESIGN, ROADMAP |
+| X-01 | Una expansión puede contener **cualquier cosa** (lore, colecciones, plantillas, propiedades de ficha, mapas, eventos). | 2026-10-19 | SPECS |
+| X-02 | Al activarla, cada elemento sigue naciendo oculto; botón opcional "Revelar todo lo público de la expansión". | 2026-10-19 | SPECS, PERMISSIONS |
+| X-03 | Se puede **desactivar** a mitad de partida; los valores de las fichas se conservan ocultos por si se reactiva. | 2026-10-19 | SPECS |
+| X-04 | La expansión es **del mundo**, pero se **habilita por campaña, una por una** (nunca para todas a la vez). | 2026-10-19 | SPECS, DATA_MODEL, PERMISSIONS |
+| X-05 | Por ahora las expansiones **solo añaden**. Que puedan **cambiar** información existente queda como mejora futura (EXP-09). | 2026-10-19 | SPECS, ROADMAP |
+| T-04 | Eventos planeados se crean en **varias partidas** (una copia por partida). Además: **eventos predeterminados / misiones** que aparecen en las partidas y ocurren antes o después según lo que pase en cada una. | 2026-10-19 | SPECS, DATA_MODEL, ROADMAP |
+| T-05 | "Convertir en historia del mundo" manual, decidido por el GM. | 2026-10-19 | SPECS |
+| W-10 | Roll log y niebla de mapas: **solo de las partidas propias**. | 2026-10-19 | SPECS, PERMISSIONS |
+| X-06 | Activación en **dos pasos**: habilitar la expansión en una campaña (una por una) y luego **activarla partida por partida**, al inicio o durante el juego. **Nunca** se activa en varias partidas o campañas de golpe. | 2026-10-19 | SPECS |

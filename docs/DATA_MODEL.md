@@ -1,0 +1,367 @@
+# DATA_MODEL — Modelo de datos (PostgreSQL / Supabase)
+
+> Esquema conceptual. La fuente de verdad ejecutable son las migraciones en `supabase/migrations/`.
+> Convenciones SQL en [CODESTYLE.md](CODESTYLE.md#sql). Reglas de acceso en [PERMISSIONS.md](PERMISSIONS.md).
+
+---
+
+## 1. Convenciones
+
+- PK `id uuid default gen_random_uuid()`.
+- Toda tabla de contenido tiene `world_id uuid not null` (aunque sea deducible) → RLS simple e índices por tenant.
+- `created_at`, `updated_at timestamptz` (trigger `set_updated_at`), `created_by uuid`.
+- Borrado lógico con `deleted_at timestamptz` en `pages` y `blocks`; el resto, borrado físico en cascada.
+- Orden de hermanos: `position text` (índice fraccional, `collate "C"`).
+- Columnas de visibilidad (en todo objeto "ocultable"):
+
+| Columna | Tipo | Descripción |
+|---|---|---|
+| `visibility` | `visibility_level` enum: `gm`, `all`, `custom`, `private` | Declarada. **Por defecto `gm`** (R-06). |
+| `visible_to` | `uuid[]` | Solo si `custom`. **Audiencias** declaradas: ids de `campaigns`, `playthroughs`, `characters` y/o `participations` (W-05). |
+| `eff_visibility` | `visibility_level` | **Efectiva** (intersección con ancestros). Calculada por trigger. |
+| `eff_visible_to` | `uuid[]` | Efectiva y **expandida a ids de `participations`**. Calculada por trigger. Índice GIN. |
+| `owner_user_id` | `uuid` | Autor, para `private` (diarios) |
+
+- `expansion_id → expansions` (nullable) en todo objeto que pueda pertenecer a una **expansión (DLC)**: `pages`, `blocks`, `property_definitions`, `templates`, `maps`, `map_layers`, `map_pins`, `timeline_events`. Si no es nulo, el objeto solo existe para las partidas que tienen la expansión activa (PERMISSIONS §3.9).
+
+Ver PERMISSIONS §3 para la expansión de audiencias.
+
+---
+
+## 2. Jerarquía y diagrama
+
+```
+                         worlds  (raíz, tenant; dueño = único GM)
+          ┌────────────────┼──────────────────────────────────────────────┐
+          │                │                                              │
+     campaigns        characters (identidad: nombre, retrato,     Lore común del mundo:
+          │            trasfondo; player_user_id)                  pages, blocks, collections,
+     playthroughs ──┐      │                                       templates, maps, calendars,
+          │         └──< participations >──┘                       timelines, themes, expansions
+          │              (personaje en partida:
+          │               ficha de partida, diario,
+          │               conocimientos)
+          ├──< game_sessions
+          ├──< roll_log
+          ├──< map_fog          (niebla por partida)
+          ├──< timeline_events  (eventos posteriores al inicio de la campaña)
+          ├──< playthrough_expansions >── expansions (DLC)
+          └──< playthrough_invites
+
+profiles ──< world_members (role: gm | player, active_participation_id)
+```
+
+Contenido del mundo (detalle):
+
+```
+pages (árbol: parent_id) ──< blocks (árbol: parent_block_id)
+   │  │  └──< page_property_values >── property_definitions ──< collections ──< collection_views
+   │  └─────< infobox_images
+   ├──< links (source: block | property | manual) >── pages
+   ├──< graph_positions
+   ├──< map_pins >── map_layers ──< maps
+   └──< timeline_events >── timelines ── calendars
+assets (Supabase Storage) ◄── referenciado por blocks, infobox, maps, …
+```
+
+---
+
+## 3. Tablas
+
+### 3.1 Identidad, mundos y miembros
+
+**`profiles`** — 1:1 con `auth.users`
+`id (pk = auth.users.id)`, `display_name`, `avatar_url`, `created_at`.
+
+**`worlds`** — raíz de una historia (W-01)
+`id`, `name`, `slug (unique)`, `description`, `cover_asset_id`, `owner_id → profiles`, `settings jsonb`, `created_at`.
+El dueño es el **único GM** (R-01).
+
+**`world_members`**
+`world_id`, `user_id`, `role member_role` (`gm` | `player`), `active_participation_id → participations` (R-02), `joined_at`.
+PK `(world_id, user_id)`. Índice único parcial `(world_id) where role = 'gm'` → un solo GM.
+Un jugador se vuelve miembro del mundo al entrar a su primera partida. Check (trigger): `active_participation_id` debe ser una participación de ese jugador en ese mundo.
+
+### 3.2 Campañas, partidas y personajes
+
+**`campaigns`** — un arco de la historia del mundo
+`id`, `world_id`, `name`, `description`, `page_id → pages` (página de la campaña en la wiki, opcional), `position`, `status` (`planned` | `active` | `finished`),
+`calendar_id → calendars`, `start_day bigint` (**inicio de la campaña** en la línea de tiempo, W-02), `created_at`.
+Su tema visual está en `themes` (W-09).
+
+**`playthroughs`** — partida: un grupo jugando una campaña
+| Columna | Notas |
+|---|---|
+| `id`, `world_id`, `campaign_id` | |
+| `name` | "Los Lobos", "Solo de Ana" |
+| `status` | `active` \| `paused` \| `finished` |
+| `current_day bigint` | fecha actual del mundo **para esta partida** (TL-08) |
+| `calendar_id → calendars` | calendario con el que se muestra la fecha |
+| `notes_page_id → pages` | carpeta "Notas de la partida" (resúmenes de sesión, notas del GM) |
+| `created_at` | |
+
+**`characters`** — identidad del personaje, común a todas sus partidas (W-03)
+`id`, `world_id`, `name`, `player_user_id → profiles`, `identity_page_id → pages` (nombre, retrato, trasfondo), `status` (`active` | `retired` | `dead`), `created_at`.
+
+**`participations`** — personaje en una partida
+| Columna | Notas |
+|---|---|
+| `id`, `world_id`, `playthrough_id`, `character_id` | unique `(playthrough_id, character_id)` |
+| `sheet_page_id → pages` | **ficha de partida** (stats, vida, inventario, estados) |
+| `journal_page_id → pages` | diario de esta participación (R-10) |
+| `copied_from_participation_id` | si la ficha se creó copiando otra (informativo) |
+| `status` | `active` \| `left` \| `dead` |
+| `joined_at` | |
+
+Al crear una participación (trigger), se re-expanden las audiencias de los objetos cuyo `visible_to` contenga su partida, su campaña o su personaje (PERMISSIONS §3.4).
+
+**`playthrough_invites`**
+`id`, `world_id`, `playthrough_id`, `code text unique` (8–10 chars sin 0/O/1/I), `expires_at`, `max_uses`, `uses`, `revoked_at`, `created_by`.
+Unirse solo vía RPC `join_playthrough(code)` (`SECURITY DEFINER`, valida y suma uso de forma atómica); el GM luego asigna o crea el personaje (❓ R-03).
+
+### 3.2b Expansiones (DLC, W-03)
+
+**`expansions`**
+`id`, `world_id`, `name`, `description`, `cover_asset_id`, `created_at`. Solo GM.
+
+**`campaign_expansions`** — en qué campañas está habilitada (X-04: una por una)
+`campaign_id`, `expansion_id`, `enabled_at`. PK `(campaign_id, expansion_id)`.
+
+**`playthrough_expansions`** — qué expansiones tiene activas cada partida
+`playthrough_id`, `expansion_id`, `active bool`, `activated_at`, `activated_session_id → game_sessions` (en qué sesión se activó), `deactivated_at`.
+PK `(playthrough_id, expansion_id)`. Check (trigger): la expansión debe estar habilitada en la campaña de la partida. Al activar/desactivar, un trigger recalcula la visibilidad efectiva de los objetos con ese `expansion_id` (PERMISSIONS §3.9).
+
+### 3.3 Páginas y bloques
+
+**`pages`**
+
+| Columna | Notas |
+|---|---|
+| `id`, `world_id` | |
+| `campaign_id → campaigns` | página de **lore de campaña** (común a las partidas de esa campaña, HIER-10) |
+| `playthrough_id → playthroughs` | página **de partida** (notas, resúmenes, diario, ficha de partida) |
+| `expansion_id → expansions` | si pertenece a una expansión (DLC) |
+| `parent_id → pages` | null = raíz |
+| `kind` | `page` \| `folder` |
+| `role` | `lore` \| `character_identity` \| `character_sheet` \| `journal` \| `journal_entry` \| `session_summary` \| `playthrough_notes` |
+| `participation_id` | para `character_sheet`, `journal`, `journal_entry` |
+| `title`, `aliases text[]` | |
+| `icon` | emoji o `asset:<id>` |
+| `inline_icon_asset_id` | ícono miniatura para enlaces (THEME-05) |
+| `cover_asset_id` | |
+| `collection_id → collections` | null si no es entrada de colección |
+| `template_id → templates` | origen (informativo) |
+| `session_id → game_sessions` | sesión en la que se escribió (diario, resúmenes) |
+| `position` | orden entre hermanos |
+| `search_tsv tsvector` | título + alias (generada) |
+| visibilidad (§1) | |
+| `deleted_at`, timestamps | |
+
+Índices: `(world_id, parent_id, position)`, `(campaign_id)`, `(playthrough_id)`, `(expansion_id)`, GIN `eff_visible_to`, GIN `search_tsv`, trigram en `title`.
+Ámbito de una página: mundo (ambos nulos), campaña (`campaign_id`) o partida (`playthrough_id`). Check: como máximo uno de los dos.
+
+Las páginas **no heredan** visibilidad de su padre (S-01). Para jugadores, el árbol se sirve con una RPC que devuelve `visible_parent_id` (ancestro visible más cercano) en lugar de `parent_id`.
+
+**`blocks`**
+
+| Columna | Notas |
+|---|---|
+| `id`, `world_id`, `page_id` | |
+| `parent_block_id → blocks` | null = nivel raíz del lienzo |
+| `type text` | ver catálogo §4 |
+| `content jsonb` | según tipo (validado con Zod en app + `jsonb` check básico) |
+| `props jsonb` | estilo/configuración (color de callout, nº de columnas, ancho…) |
+| `position` | |
+| `search_text text`, `search_tsv tsvector` | texto plano extraído (trigger) |
+| visibilidad (§1) | |
+| `updated_by`, `deleted_at`, timestamps | |
+
+Índices: `(page_id, parent_block_id, position)`, GIN `search_tsv`, GIN `eff_visible_to`.
+
+### 3.4 Propiedades, Infobox y colecciones
+
+**`collections`**
+`id`, `world_id`, `name`, `icon`, `root_page_id → pages` (carpeta donde viven las entradas), `default_template_id`.
+
+**`property_definitions`** — definición de una propiedad/columna
+
+| Columna | Notas |
+|---|---|
+| `id`, `world_id` | |
+| `collection_id` | si pertenece a una colección (columna) |
+| `page_id` | si es propiedad ad-hoc de una sola página |
+| `key` | identificador para fórmulas (`fuerza`), único por colección/página |
+| `label` | nombre visible |
+| `type` | `text`, `number`, `select`, `multi_select`, `relation`, `formula`, `image`, `audio`, `checkbox`, `world_date`, `roll` |
+| `config jsonb` | opciones de select, colección destino de relación, expresión de fórmula, formato numérico… |
+| `section` | subtítulo de grupo en la Infobox |
+| `position` | |
+| visibilidad (§1) | **Nivel columna** |
+
+Check: exactamente uno de `collection_id` / `page_id` no nulo.
+
+**`page_property_values`** — valor de una propiedad en una página
+
+`id`, `world_id`, `page_id`, `property_id`, `value jsonb`, visibilidad (§1, **nivel celda/fila de Infobox**; su efectiva = intersección con la de la página y la de la definición).
+Unique `(page_id, property_id)`.
+Formato de `value` por tipo: `{ "text": TipTapJSON }`, `{ "number": 16 }`, `{ "option_ids": [...] }`, `{ "page_ids": [...] }`,
+`{ "asset_id": "..." }`, `{ "checked": true }`, `{ "day": -12034, "precision": "month" }`, `{ "formula": "1d20+@fuerza" }`.
+Las fórmulas no guardan valor (se calculan).
+
+**`infobox_images`**
+`id`, `world_id`, `page_id`, `label` ("Fase 1"), `asset_id`, `caption`, `position`, visibilidad (§1).
+
+**`collection_views`**
+`id`, `collection_id`, `name`, `kind` (`table` | `gallery` | `timeline`), `config jsonb` (columnas visibles y anchos, filtros, orden, agrupación, propiedades en tarjeta, tamaño de tarjeta), `position`.
+Las vistas no tienen visibilidad propia: un jugador ve las vistas pero solo con las filas/columnas que puede ver.
+
+### 3.5 Enlaces y grafo
+
+**`links`**
+
+| Columna | Notas |
+|---|---|
+| `id`, `world_id` | |
+| `kind` | `mention` \| `relation` \| `manual` |
+| `source_page_id` | siempre |
+| `source_block_id` | si `mention` en bloque |
+| `source_property_value_id` | si `mention`/`relation` en propiedad |
+| `target_page_id` | |
+| `label`, `color`, `directed` | solo `manual` |
+| visibilidad efectiva | `mention`/`relation`: copiada de la fuente (trigger). `manual`: propia ∩ origen ∩ destino. |
+
+Las filas `mention`/`relation` las mantienen **triggers** (nunca la app).
+
+**`graph_positions`** — `world_id`, `page_id`, `x`, `y`, `pinned bool`. Solo el GM escribe.
+
+### 3.6 Plantillas y tema
+
+**`templates`**
+`id`, `world_id`, `name`, `description`, `icon`, `collection_id (opcional)`, `role` (para qué tipo de página sirve: lore, ficha de partida, identidad…),
+`blocks jsonb` (árbol con tipos, contenido, props y visibilidad relativa), `infobox jsonb` (propiedades, pestañas de imagen),
+`created_by`. Solo GM.
+
+**`themes`** (W-09)
+`id`, `world_id`, `campaign_id` (null = tema base del mundo), `tokens jsonb` (colores, radios, sombras), `fonts jsonb`, `background jsonb`, `updated_at`. Sin CSS libre.
+Unique `(world_id, campaign_id)`. El tema de una campaña guarda **solo lo que cambia**; se mezcla encima del tema del mundo. El tema mostrado depende de la campaña del contexto (participación activa del jugador o partida en curso del GM).
+
+### 3.7 Fichas, dados y sesiones
+
+Contadores, barras y estados son **bloques** (`counter`, `progress`, `status_list`) dentro de la **ficha de partida** con su valor en `content`.
+Se exponen como variables por su `content.key`.
+
+**Copiar una ficha de partida** (HIER-05): RPC `copy_sheet(from_participation_id, to_participation_id)` duplica la página
+`sheet_page_id` con sus bloques, propiedades e imágenes (las imágenes se **referencian**, no se duplican los archivos).
+Es una copia única: después cada ficha evoluciona por separado.
+
+**`game_sessions`** (D-07)
+`id`, `world_id`, `playthrough_id`, `number int` (automático, único por partida), `title`, `started_at`, `ended_at` (null = en curso),
+`world_day bigint` (fecha del mundo en esa sesión, opcional), `summary_page_id → pages`.
+Índice único parcial `(playthrough_id) where ended_at is null` → una sola sesión activa por partida. Lectura: participantes de la partida y GM; escritura: GM.
+
+**`roll_log`**
+
+| Columna | Notas |
+|---|---|
+| `id`, `world_id`, `playthrough_id`, `created_at` | las tiradas son **de una partida** |
+| `user_id`, `participation_id` | quién (null en `participation_id` si tira el GM) |
+| `session_id → game_sessions` | sesión activa al tirar |
+| `source_label` | "Ataque con Espada" |
+| `source_page_id`, `source_block_id` | desde dónde (nullable si bandeja libre) |
+| `expression` | fórmula ya resuelta (`3d20kh1 + 3`) |
+| `original_formula` | tal como estaba en la ficha (`3d20kh1 + @fuerza`) |
+| `modifiers jsonb` | `[{ "op": "+", "value": 3, "label": "ventaja táctica" }, { "op": "*", "value": 2, "label": "crítico" }]` |
+| `breakdown jsonb` | `[{ "die": 20, "results": [17, 4, 9], "kept": [17] }, { "const": 3 }]` |
+| `total numeric` | |
+| `visibility` | `all` (la partida) \| `gm` (oculta) \| `private` (autor + GM) |
+
+Sin `INSERT` para `authenticated`; solo el servidor (ver ADR-006).
+
+### 3.8 Archivos
+
+**`assets`** — metadatos; el archivo vive en **Supabase Storage** (ADR-007)
+`id`, `world_id`, `storage_path` (`{world_id}/{asset_id}.{ext}`), `kind` (`image` | `audio` | `map` | `other`), `mime`, `size_bytes`,
+`width`, `height`, `duration_s`, `uploaded_by`, `created_at`.
+Vista `world_storage_usage` (suma de `size_bytes` por mundo) para el panel de uso.
+
+**`image_edits`** (no destructivo)
+`asset_id (pk)`, `annotations jsonb` (formas Konva), `filters jsonb`, `updated_at`.
+
+### 3.9 Mapas
+
+**`maps`** — `id`, `world_id`, `page_id (opcional)`, `name`, `base_asset_id`, `width`, `height`, visibilidad.
+**`map_layers`** — `id`, `map_id`, `name`, `kind` (`image` | `annotations`), `asset_id`, `position`, `opacity`, visibilidad.
+**`map_fog`** — `(map_id, playthrough_id)` pk, `mask jsonb` (formas reveladas) o `mask_asset_id` (PNG), `updated_at`.
+**Una niebla por partida**: cada grupo ha explorado zonas distintas. Solo visual (S-05).
+**`map_pins`** — `id`, `map_id`, `layer_id`, `x`, `y`, `label`, `icon`, `color`, `target_page_id`, `target_map_id`, visibilidad (se puede revelar a una partida concreta).
+
+### 3.9b Misiones / eventos predeterminados (T-04)
+
+**`quests`** — biblioteca de la campaña
+`id`, `world_id`, `campaign_id`, `title`, `page_id → pages` (descripción), `requirements text`, `rewards text`, `suggested_start_day`, `suggested_end_day` (ventana opcional), `expansion_id`, `position`, `created_at`. Solo GM.
+
+**`quest_links`** — `from_quest_id`, `to_quest_id`, `kind` (`unlocks` | `requires`). Solo ayuda visual (❓ Q-02).
+
+**`playthrough_quests`** — estado de cada misión en cada partida
+`playthrough_id`, `quest_id`, `status` (`hidden` | `available` | `active` | `completed` | `failed` | `discarded`), `timeline_event_id → timeline_events` (dónde quedó en la línea de tiempo de la partida), `updated_at`, visibilidad (nace oculta; revelarla la muestra en el diario de misiones).
+PK `(playthrough_id, quest_id)`. Se crean filas automáticamente para cada partida de la campaña.
+
+### 3.10 Calendarios y líneas de tiempo
+
+**`calendars`** (T-01)
+`id`, `world_id`, `name`, `config jsonb`:
+```json
+{
+  "months": [{ "name": "Albor", "days": 30 }, { "name": "Brumal", "days": 28 }],
+  "moons": [
+    { "name": "Selene", "cycle_days": 29, "offset_days": 3, "color": "#d8d8ff" },
+    { "name": "Ira",    "cycle_days": 41, "offset_days": 0, "color": "#ff9a7a" }
+  ],
+  "weekdays": ["Lunadía", "Fuegodía", "..."],
+  "eras": [{ "name": "Antes del Cataclismo", "abbr": "a.C.", "backwards": true },
+           { "name": "Era de Hierro", "abbr": "E.H.", "start_year": 1 }]
+}
+```
+- Cantidad de meses por año = `months.length`; días por año = suma de `months[].days`. Sin años bisiestos.
+- Fase de una luna en el día `d` = `((d - offset_days) mod cycle_days) / cycle_days` (0 = luna nueva, 0,5 = llena).
+- `weekdays` es opcional (❓ T-03).
+- La "fecha actual" no está aquí: es `playthroughs.current_day` (cada partida va por su momento).
+
+**`timelines`** — `id`, `world_id`, `calendar_id`, `name`, `lanes jsonb`, visibilidad.
+**`timeline_events`** — `id`, `timeline_id`, `world_id`, `playthrough_id` (null = **historia común**; si no, evento **de esa partida**), `source_event_id` (si se creó como copia en varias partidas, ❓ T-04), `title`, `page_id`, `start_day bigint`, `end_day bigint null`, `precision` (`year`|`month`|`day`), `lane`, `color`, `expansion_id`, visibilidad.
+
+Reglas (W-02):
+- Un evento **posterior al `start_day` de una campaña** que el GM crea en el contexto de esa campaña debe tener `playthrough_id` (pertenece a una partida). La UI lo pide al crearlo.
+- Vista del jugador: eventos comunes con `start_day < campaigns.start_day` de su campaña + eventos de su partida.
+- "Convertir en historia del mundo" (❓ T-05) pone `playthrough_id = null`.
+- La sección "En tu partida…" de una página (PG-08) lista los eventos de la partida activa cuyo `page_id` o cuyas menciones apuntan a esa página.
+
+---
+
+## 4. Catálogo de tipos de bloque (`blocks.type`)
+
+| Tipo | Contenedor | `content` |
+|---|---|---|
+| `paragraph`, `heading_1..3`, `quote` | no | `{ rich: TipTapJSON }` |
+| `bulleted_item`, `numbered_item`, `todo_item` | sí (sub-items) | `{ rich, checked? }` |
+| `callout` | sí | `{ icon, variant }` |
+| `code` | no | `{ code, language }` |
+| `divider` | no | `{}` |
+| `image` | no | `{ asset_id, caption, width }` |
+| `audio` | no | `{ asset_id, title, cover_asset_id, loop }` |
+| `columns` → `column` | sí | `{ widths: [0.5, 0.5] }` |
+| `panel` | sí | `{ title, variant }` |
+| `grid` → `grid_cell` | sí | `{ columns: 3 }` |
+| `toggle` | sí | `{ rich }` |
+| `tabs` → `tab` | sí | `{ label }` |
+| `table` | no | `{ rows: TipTapJSON[][] , header_row: bool }` |
+| `collection_view` | no | `{ collection_id, view_id }` |
+| `counter` | no | `{ key, label, value, min, max, step }` |
+| `progress` | no | `{ key, label, value, max, max_formula?, color }` |
+| `status_list` | no | `{ items: [{ key, label, on }] }` |
+| `formula` | no | `{ key?, label, expression }` |
+| `math` | no | `{ latex }` |
+| `map_embed` | no | `{ map_id }` |
+
+Nodos **inline** dentro de `TipTapJSON`: `mention { page_id }`, `dice_button { label, formula }`, `variable { key }`.
+El nodo `mention` **no guarda texto**: el título se resuelve al leer, o se muestra `???` si la página destino está oculta (S-02).
