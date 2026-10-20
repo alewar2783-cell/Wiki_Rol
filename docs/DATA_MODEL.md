@@ -257,6 +257,7 @@ Es una copia única: después cada ficha evoluciona por separado.
 **`game_sessions`** (D-07)
 `id`, `world_id`, `playthrough_id`, `number int` (automático, único por partida), `title`, `started_at`, `ended_at` (null = en curso),
 `world_day bigint` (fecha del mundo en esa sesión, opcional), `summary_page_id → pages`.
+`auto_created bool` (sesión automática, AUDIT-05), `last_activity_at`.
 Índice único parcial `(playthrough_id) where ended_at is null` → una sola sesión activa por partida. Lectura: participantes de la partida y GM; escritura: GM.
 
 **`roll_log`**
@@ -281,7 +282,7 @@ Sin `INSERT` para `authenticated`; solo el servidor (ver ADR-006).
 
 **`assets`** — metadatos; el archivo vive en **Supabase Storage** (ADR-007)
 `id`, `world_id`, `storage_path` (`{world_id}/{asset_id}.{ext}`), `kind` (`image` | `audio` | `map` | `other`), `mime`, `size_bytes`,
-`width`, `height`, `duration_s`, `uploaded_by`, `created_at`.
+`width`, `height`, `duration_s`, `uploaded_by`, `created_at`, `deleted_at` (papelera 30 días, ROLL-02).
 Vista `world_storage_usage` (suma de `size_bytes` por mundo) para el panel de uso.
 
 **`image_edits`** (no destructivo)
@@ -335,6 +336,39 @@ Reglas (W-02):
 - Vista del jugador: eventos comunes con `start_day < campaigns.start_day` de su campaña + eventos de su partida.
 - "Convertir en historia del mundo" (❓ T-05) pone `playthrough_id = null`.
 - La sección "En tu partida…" de una página (PG-08) lista los eventos de la partida activa cuyo `page_id` o cuyas menciones apuntan a esa página.
+
+### 3.11 Auditoría y recuperación
+
+**`change_batches`** — un lote de cambios que se deshace junto (AUDIT-02)
+`id`, `world_id`, `actor_user_id`, `via` (`web` | `ai` | `system` | `restore`), `agent_connection_id`, `label` ("Guardado de la ficha de Lyra", "Conversación de Claude de Ana"), `playthrough_id`, `session_id`, `created_at`, `reverted_by_batch_id`.
+
+**`audit_log`** — solo se añade, nunca se modifica ni se borra (salvo la compactación de AUDIT-07)
+| Columna | Notas |
+|---|---|
+| `id bigint` (identity), `world_id`, `at` | |
+| `batch_id → change_batches` | |
+| `actor_user_id`, `via`, `agent_connection_id` | quién y por dónde |
+| `table_name`, `row_id`, `op` (`insert` \| `update` \| `delete`) | qué |
+| `old_row jsonb`, `new_row jsonb` | antes y después (null tras compactar) |
+| `playthrough_id`, `session_id` | contexto |
+
+Lo escribe un trigger genérico `audit_row()` en **todas** las tablas de contenido. El lote llega a la transacción con `set_config('app.batch_id', …)` desde la Server Action. Índices: `(world_id, at)`, `(table_name, row_id, at)`, `(batch_id)`.
+
+**`backup_runs`** — `id`, `started_at`, `finished_at`, `status` (`ok` | `failed`), `size_bytes`, `location`, `error`. Lo escribe el robot de respaldo (BAK-04).
+
+### 3.12 Agentes de IA y propuestas
+
+**`agent_connections`**
+`id`, `world_id`, `user_id`, `name` ("Claude de Ana"), `client` (claude | chatgpt | codex | antigravity | otro), `scopes text[]` (`read`, `propose_sheet`, `propose_journal`, `propose_wiki`, `draft_requests`), `token_hash` (nunca el token en claro), `expires_at`, `revoked_at`, `last_used_at`, `created_at`.
+
+**`proposals`** — cambios propuestos por una IA que esperan revisión (AI-03)
+`id`, `world_id`, `author_user_id`, `agent_connection_id`, `target_page_id`, `summary`, `ops jsonb` (mismas operaciones que `applyBlockOps`, sin aplicar), `status` (`pending` | `approved` | `partially_approved` | `rejected`), `reviewed_by`, `reviewed_at`, `applied_batch_id → change_batches`, `created_at`.
+El contenido **nuevo** creado por IA también existe como filas normales con `visibility = 'gm'`/`private` y la marca `ai_pending_review = true` (columna en `pages` y `blocks`).
+
+### 3.13 Solicitudes de conocimiento (REQ)
+
+**`knowledge_requests`**
+`id`, `world_id`, `participation_id`, `page_id`, `source_block_id` (si se pidió desde una mención `???`), `message`, `evidence_page_ids uuid[]` (entradas de diario), `drafted_by_agent_id` (si la redactó una IA), `status` (`pending` | `approved` | `partially_approved` | `rejected`), `gm_message`, `revealed jsonb` (qué se reveló), `resolved_by`, `resolved_at`, `created_at`.
 
 ---
 

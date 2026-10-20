@@ -66,6 +66,7 @@ La `service_role` solo existe en tareas administrativas aisladas (migraciones, j
 
 ```
 wiki-rol/
+├── .github/workflows/            # Robots de GitHub: CI, respaldo diario, anti-pausa
 ├── docs/                         # Esta documentación
 ├── supabase/
 │   ├── config.toml
@@ -115,6 +116,10 @@ wiki-rol/
 │   │   ├── playthroughs/         # Partidas, invitaciones, participaciones, copiar ficha
 │   │   ├── characters/           # Identidad de personajes
 │   │   ├── expansions/           # Expansiones (DLC): crear, activar/desactivar por partida
+│   │   ├── audit/                # Historial, panel de auditoría, restaurar, papelera
+│   │   ├── proposals/            # Propuestas de IA: revisar, aprobar, rechazar
+│   │   ├── agents/               # Conectar IAs, tokens, permisos
+│   │   ├── requests/             # Solicitudes de conocimiento
 │   │   ├── sessions/             # Sesiones de juego (iniciar/terminar, resumen)
 │   │   ├── journal/
 │   │   ├── sheets/               # Contadores, barras, estados
@@ -274,3 +279,23 @@ El plan gratuito de Supabase tiene poco espacio de archivos (~1 GB) y un límite
 - **Decisión:** base de datos, login, tiempo real y **archivos** en Supabase gratuito; web en Vercel Hobby. Se cuida el espacio con las medidas de §6.1.
 - **Consecuencias:** límite de ~1 GB de archivos y de transferencia mensual. El acceso a archivos queda aislado en `src/server/storage/` para poder migrar.
 - **Si se queda corto (en este orden):** limpiar archivos sin uso desde el panel → Supabase Pro (25 USD/mes, 100 GB) → mover solo los archivos a otro proveedor (Cloudflare R2, Backblaze B2) cambiando ese módulo.
+
+### ADR-008 — Preparados para agentes de IA (propuesta, SPECS §7.2)
+- **Decisión:** la lógica de lectura/escritura vive en `src/server/queries` y `src/server/actions`, que reciben el cliente Supabase **del usuario**. Un futuro servidor MCP (`app/api/mcp/`, transporte HTTP) y el exportador Markdown reutilizan esas mismas funciones en vez de hablar directo con la base de datos.
+- **Consecuencia:** el agente hereda los permisos (RLS) de quien lo conecta; ningún secreto le llega si no se lo daría la web. Prohibido conectar agentes con la `service_role` o con el MCP oficial de Supabase en producción (acceso directo a la BD sin las reglas de la app).
+- **Pieza compartida:** un convertidor `blocks → Markdown` (en `src/engines/markdown/`) sirve para exportar, para el MCP y para el respaldo (NFR-07).
+
+### ADR-009 — Auditoría en la base de datos
+- **Decisión:** un trigger genérico registra toda escritura de contenido en `audit_log` con antes/después, agrupada en lotes (`change_batches`). Restaurar = aplicar las operaciones inversas de un lote o volver una fila a su `old_row`, como un lote nuevo (también deshacible).
+- **Por qué en la BD y no en la app:** no se puede "olvidar" registrar nada, ni desde la web ni desde el MCP ni desde un script.
+- **Coste:** la tabla crece; se compacta a los 180 días (AUDIT-07) y se vigila el tamaño (límite gratuito de 500 MB).
+
+### ADR-010 — Respaldos propios con GitHub Actions
+- **Contexto:** no nos apoyamos en las copias del plan gratuito de Supabase.
+- **Decisión:** un workflow programado (`.github/workflows/backup.yml`) ejecuta cada día `supabase db dump` contra producción, comprime, **cifra** con la contraseña del GM y lo guarda como artefacto del repositorio privado durante 30 días. Registra el resultado en `backup_runs`. El mismo robot hace el ping anti-pausa.
+- **Archivos:** inmutables + papelera de 30 días; respaldo completo manual mensual desde la web (BAK-02).
+- **Prueba:** restaurar un respaldo en el Supabase local forma parte del DoD de F1.
+
+### ADR-011 — IA por propuestas y MCP remoto
+- **Decisión:** servidor MCP en `app/api/mcp/` (transporte HTTP estándar, autorización por conexión/token) que reutiliza `src/server/queries` y `src/server/actions` con la identidad del usuario. Las herramientas de escritura solo crean `proposals` o contenido oculto marcado "🤖 Pendiente de revisión".
+- **Consecuencia:** cualquier cliente MCP sirve (Claude, ChatGPT, Codex, Antigravity…) y ninguno puede hacer más que su usuario ni saltarse la revisión.

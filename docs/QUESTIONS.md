@@ -80,6 +80,36 @@
 | T-02 | ¿Necesitas precisión de **horas** en eventos? | No; año/mes/día. | 🟢 |
 | T-03 | ¿Hacen falta **semanas** con días con nombre ("Lunadía, Fuegodía…")? | Opcionales en el calendario. | 🟢 |
 
+### I. Agentes de IA (seguimiento)
+
+| ID | Pregunta | Propuesta por defecto | |
+|---|---|---|---|
+| I-05 | **Suscripción vs. chat integrado** (explicado abajo). ¿Te basta con que cada uno use su propia IA conectada por MCP? | Sí: cada uno usa la IA que ya tiene; la web no paga nada. | 🟢 |
+| P-01 | Cuando la IA de un jugador propone un cambio en **su ficha**, ¿lo aprueba solo el jugador, o también tienes que verlo tú? | Lo aprueba el jugador; tú ves todo en la auditoría y puedes deshacerlo. | 🟡 |
+
+> **I-05 explicado.** Hay dos formas de "tener IA" en la wiki:
+> - **A. Cada uno trae su IA (MCP).** Tú usas tu Claude o ChatGPT; un jugador, el suyo. Su IA se conecta a la wiki como si fuera él. **La wiki no paga nada**: cada uno usa la suscripción que ya tiene (o la versión gratuita, si la permite).
+> - **B. Chat dentro de la web.** Una cajita de chat en la propia wiki. Para eso, la wiki tiene que pagarle a la empresa de IA **por cada mensaje** de cualquier usuario (pago por uso de su API). Cuantos más jugadores pregunten, más pagas tú.
+> Propuesta: solo A.
+
+### B. Auditoría y respaldos (nuevas)
+
+| ID | Pregunta | Propuesta por defecto | |
+|---|---|---|---|
+| B-01 | Respaldo automático **una vez al día**, guardado **30 días**, en tu repositorio privado de GitHub (como "artefacto" del robot de GitHub). ¿Te sirve? | Sí. | 🟡 |
+| B-02 | Los respaldos se **cifran** con una contraseña que guardas tú (en un gestor de contraseñas). Si la pierdes, los respaldos no se pueden abrir. ¿De acuerdo? | Sí. | 🟡 |
+| B-03 | Historial detallado (con el antes/después) durante **180 días**; después solo queda quién/cuándo/qué. ¿Suficiente? | Sí (la base de datos gratuita tiene 500 MB). | 🟢 |
+| B-04 | ¿Solo tú puedes **restaurar**? Si los jugadores pudieran restaurar su ficha, podrían "volver" a tener la vida llena después de un combate. | Solo el GM restaura; los jugadores ven el historial y te piden la restauración. | 🟡 |
+
+### K. Solicitudes de conocimiento (nuevas)
+
+| ID | Pregunta | Propuesta por defecto | |
+|---|---|---|---|
+| K-01 | ¿Desde dónde se puede pedir información? | Desde cualquier página visible, menciones `???`, pines de mapa y eventos de la línea de tiempo. | 🟢 |
+| K-02 | Al aprobar, ¿se revela solo al personaje que lo pidió o a toda su partida? | Solo al personaje que lo pidió, con una casilla "revelar a toda la partida". | 🟢 |
+| K-03 | ¿Límite de solicitudes pendientes por jugador? | 5 a la vez. | 🟢 |
+| K-04 | ¿Los demás jugadores ven las solicitudes de sus compañeros? | No. | 🟢 |
+
 ### H. Técnico
 
 | ID | Pregunta | Propuesta por defecto | |
@@ -137,3 +167,11 @@
 | T-05 | "Convertir en historia del mundo" manual, decidido por el GM. | 2026-10-19 | SPECS |
 | W-10 | Roll log y niebla de mapas: **solo de las partidas propias**. | 2026-10-19 | SPECS, PERMISSIONS |
 | X-06 | Activación en **dos pasos**: habilitar la expansión en una campaña (una por una) y luego **activarla partida por partida**, al inicio o durante el juego. **Nunca** se activa en varias partidas o campañas de golpe. | 2026-10-19 | SPECS |
+| H-05 | Todos los jugadores usan **Android** → móvil objetivo: Chrome en Android. | 2026-10-20 | SPECS |
+| I-01 | La IA sirve para **todo**: crear contenido, revisar coherencia del lore, resumir sesiones, rellenar colecciones, proponer misiones, responder sobre el lore. | 2026-10-20 | SPECS |
+| I-02 | La usan **el GM y los jugadores** (cada uno ve solo lo suyo). | 2026-10-20 | SPECS, PERMISSIONS |
+| I-03 | La IA escribe solo **con permiso previo** del jugador/GM, como **propuesta** con el cartel "🤖 Pendiente de revisión"; nace oculta. | 2026-10-20 | SPECS, PERMISSIONS, DATA_MODEL |
+| I-04 | **Universal** vía MCP estándar; objetivo: Claude, ChatGPT, Codex y Antigravity. | 2026-10-20 | SPECS, STRUCTURE |
+| I-06 | Exportación Markdown **manual** (.zip). | 2026-10-20 | SPECS |
+| I-07 | La exportación **excluye los secretos**. | 2026-10-20 | SPECS |
+| I-08 | Primero **MCP**, después Markdown. | 2026-10-20 | SPECS, ROADMAP |

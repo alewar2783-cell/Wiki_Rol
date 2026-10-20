@@ -41,6 +41,12 @@
 | Mapas: pines, capas, niebla | ✅ | Ver lo visible + la niebla de su partida (❓ M-04 pines propios) | ❌ |
 | Iniciar/terminar sesión de juego de una partida | ✅ | ❌ | ❌ |
 | "Ver como" participación/jugador | ✅ | ❌ | ❌ |
+| Ver auditoría completa | ✅ | ❌ (solo el historial de sus fichas y diario) | ❌ |
+| Restaurar versiones / deshacer lotes | ✅ | ❌ (❓ B-04) | ❌ |
+| Conectar una IA propia | ✅ (permisos de GM) | ✅ (solo leer, proponer en su ficha/diario, redactar solicitudes) | ❌ |
+| Aprobar propuestas de IA | ✅ (wiki y todas) | Las de su ficha y diario (❓ P-01) | ❌ |
+| Solicitar conocimiento | — | ✅ para sus participaciones | ❌ |
+| Resolver solicitudes | ✅ | ❌ | ❌ |
 
 **Un solo GM por mundo** (R-01): el creador (`worlds.owner_id`). Se garantiza con un índice único parcial en `world_members (world_id) where role = 'gm'`.
 
@@ -215,6 +221,24 @@ eff_visibility `all` en un objeto de E  →  se convierte en custom(participacio
 | Tiradas | Sin `INSERT` para `authenticated` en `roll_log` (ADR-006); el servidor verifica que la participación es del usuario y pertenece a la partida. |
 | Unirse a una partida | Solo RPC `join_playthrough(code)`; sin `INSERT` directo en `world_members` ni `participations`. |
 
+### 5.1 Agentes de IA
+
+- Un agente actúa **con la identidad de quien lo conectó** y con los permisos (scopes) de su conexión, que solo pueden **reducir** lo que ese usuario puede hacer.
+- El agente **nunca** escribe directamente: crea `proposals` o contenido nuevo oculto con `ai_pending_review = true`. Las RPC del MCP rechazan cambios de visibilidad, borrados definitivos y aprobaciones.
+- Freno: máximo de operaciones por conversación; si una propuesta borra más de N bloques de una página, queda marcada como "⚠ borrado grande".
+- Tokens: se guarda solo su hash; caducan; se revocan desde Ajustes; uno por mundo.
+
+### 5.2 Auditoría
+
+- `audit_log` es **solo GM**: guarda valores antiguos, incluidos secretos.
+- El historial que ve un jugador sale de una RPC que devuelve solo cambios de **sus** fichas/diario y solo los campos que **hoy** puede ver; nunca `old_row` de un bloque oculto.
+- Nadie puede modificar ni borrar filas de `audit_log` (sin políticas de `UPDATE`/`DELETE`; los triggers escriben con `SECURITY DEFINER`).
+
+### 5.3 Solicitudes de conocimiento
+
+- El jugador crea solicitudes solo para sus participaciones y sobre páginas que ve o menciones `???` de bloques que ve.
+- La respuesta al jugador nunca incluye el título ni el contenido de la página: solo el estado y el mensaje del GM. Lo aprobado se ve porque **se revela** con el sistema normal.
+
 ---
 
 ## 6. Archivos (Supabase Storage, ver STRUCTURE ADR-007)
@@ -255,8 +279,12 @@ eff_visibility `all` en un objeto de E  →  se convierte en custom(participacio
 | F-22 | Árbol con `parent_id` real que revela **carpetas ocultas** | El servidor envía `visible_parent_id` (§4). |
 | F-23 | Archivo accesible tras ocultar el objeto | URLs firmadas caducan (≤ 1 h); margen aceptado. |
 | F-24 | **Otras partidas** | No son secretas (W-06): se ven nombres, jugadores y sesiones. Las notas/resúmenes de partida nacen ocultos como todo. Roll log y niebla filtrados por `my_playthrough_ids()` (§3.6). |
-| F-26 | Contenido de una **expansión** apareciendo en partidas sin ella (árbol, búsqueda, colecciones, plantillas, propiedades de ficha) | Visibilidad efectiva intersectada con las partidas activas (§3.9); las plantillas y propiedades se consultan con la misma regla. |
 | F-25 | **Ficha copiada** que arrastra notas o secretos de la partida original | `copy_sheet` re-mapea las audiencias: "participación origen" → "participación destino"; las audiencias de la **partida origen** pasan a `gm` (ocultas) y aparecen en una lista "Revisar al copiar" para que el GM decida. |
+| F-26 | Contenido de una **expansión** apareciendo en partidas sin ella (árbol, búsqueda, colecciones, plantillas, propiedades de ficha) | Visibilidad efectiva intersectada con las partidas activas (§3.9); las plantillas y propiedades se consultan con la misma regla. |
+| F-27 | **Auditoría** con valores antiguos de secretos | Solo GM; historial del jugador filtrado (§5.2). |
+| F-28 | **Solicitud** que devuelve el título de una página `???` | La respuesta solo lleva estado y mensaje (§5.3). |
+| F-29 | **Token de IA** robado | Hash, caducidad, revocación, scopes mínimos; el agente nunca supera los permisos de su usuario. |
+| F-30 | **Respaldos** con todos los secretos | Cifrados con contraseña del GM, en repositorio privado (STRUCTURE ADR-010). |
 
 ---
 

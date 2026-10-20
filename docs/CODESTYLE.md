@@ -71,7 +71,7 @@ Un componente por archivo. Cada `features/<x>/` expone su API pública en `index
 
 - Migraciones con `supabase migration new <descripcion_en_snake_case>`; nunca editar una migración ya aplicada en `main`.
 - `snake_case`, tablas en plural (`pages`), PK `id`, FK `<entidad>_id`.
-- Toda tabla nueva: `enable row level security` + políticas + tests pgTAP **en la misma PR**.
+- Toda tabla nueva: `enable row level security` + políticas + **trigger de auditoría** + tests pgTAP **en la misma PR**.
 - Índices para toda FK usada en filtros y para `world_id`.
 - Funciones auxiliares de RLS marcadas `stable` y usadas como `(select fn())`.
 - Triggers nombrados `<tabla>_<momento>_<propósito>` (`blocks_before_write_eff_visibility`).

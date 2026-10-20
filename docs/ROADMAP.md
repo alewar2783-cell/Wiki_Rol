@@ -29,6 +29,7 @@ F00 Entorno y bases ─► F0 Fundaciones ─► F1 Mundos+Árbol ─► F2 Edit
 - Bucket de Supabase Storage y Server Action de URL firmada (prueba con una imagen), con compresión WebP.
 - Tokens de diseño base y shell vacío (sidebar, topbar, lienzo, columna de Infobox, navegación inferior móvil).
 - Despliegue en Vercel.
+- **Respaldo diario cifrado** + anti-pausa con GitHub Actions. (BAK-01, BAK-04)
 
 **Aprendes:** estructura de un proyecto Next.js, componentes, rutas, variables de entorno, migraciones SQL, CI.
 **DoD:** entras con tu cuenta de Google en la web publicada y ves un dashboard vacío; CI verde.
@@ -40,7 +41,9 @@ F00 Entorno y bases ─► F0 Fundaciones ─► F1 Mundos+Árbol ─► F2 Edit
 - Ajustes: miembros, invitaciones, personajes.
 - `pages` con árbol, carpetas, DnD en sidebar, breadcrumbs con `???`, papelera. (TREE-01..07)
 - **Infraestructura de visibilidad**: enum, audiencias (campaña/partida/personaje/participación) y su expansión, columnas `eff_*`, triggers, `can_see`, `known_by_active`, selector "Revelar a…", todo nace oculto. (PERM-01..03, ROLE-07b)
+- **Auditoría desde el día uno**: `audit_log`, lotes y trigger genérico en cada tabla nueva; papelera. (AUDIT-01, AUDIT-02, ROLL-02)
 - Tests pgTAP de la matriz para `pages`. Test canario e2e (versión inicial).
+- **Prueba de restauración**: restaurar un respaldo en el Supabase local. (BAK-03)
 
 **Aprendes:** relaciones entre tablas, RLS, triggers, Server Actions, tests.
 **DoD:** creas un mundo con 2 campañas y 3 partidas; un jugador juega el mismo personaje en 2 partidas (con ficha copiada); revelas una página solo a una partida y el test canario confirma que nada más viaja, y que en la otra partida aparece "¡El personaje no sabe esto!".
@@ -54,6 +57,7 @@ F00 Entorno y bases ─► F0 Fundaciones ─► F1 Mundos+Árbol ─► F2 Edit
 - Infobox: pestañas de imagen + propiedades ad-hoc (texto, número, select, checkbox, imagen). (PG-01..05, DB-04)
 - Visibilidad por bloque y por propiedad, indicadores del GM y advertencia "¡El personaje no sabe esto!". (PERM-04, PERM-05, PERM-07)
 - "Ver como…" (ROLE-08).
+- Historial de página/ficha y **restaurar** versiones, borrado protegido. (AUDIT-04, ROLL-01, ROLL-03)
 
 **Aprendes:** estado en React, componentes complejos, drag & drop, JSON, editores de texto.
 **DoD:** una página de NPC con 2 columnas, un panel "Trasfondo oscuro" oculto y una propiedad "Verdadera lealtad" visible solo para un personaje; los jugadores ven lo que les toca (con advertencia cuando corresponde) y no reciben lo oculto.
@@ -82,7 +86,8 @@ F00 Entorno y bases ─► F0 Fundaciones ─► F1 Mundos+Árbol ─► F2 Edit
 - Botón de tirada inline + micro-panel de modificadores + bandeja libre con botones rápidos. (DICE-01..06)
 - `roll_log` + Server Action `rollDice` + panel en tiempo real + tiradas ocultas del GM. (LOG-01, LOG-02, LOG-05)
 - **Sesiones de juego** por partida: iniciar/terminar, página de resumen, tiradas agrupadas. (SES-01..03)
-- Sincronización en tiempo real de fichas (SHEET-08). Ficha usable cómodamente en el móvil.
+- Sincronización en tiempo real de fichas (SHEET-08).
+- **Sesiones automáticas** e **informe de sesión**; panel de auditoría. (AUDIT-03, AUDIT-05, AUDIT-06) Ficha usable cómodamente en el móvil.
 
 **DoD:** en una sesión (presencial u online), los jugadores tiran desde sus fichas en el móvil y todos ven el registro al instante, agrupado bajo "Sesión N"; el GM tira en secreto.
 
@@ -90,6 +95,8 @@ F00 Entorno y bases ─► F0 Fundaciones ─► F1 Mundos+Árbol ─► F2 Edit
 - Diario por participación (personaje en partida), entradas públicas (grupo de la partida)/privadas asociadas a la sesión, backlinks con privacidad dual. (DIA-01..04)
 
 **DoD v1.0:** cubre la wiki + la mesa de juego para una partida real durante un mes sin incidencias de secretos.
+
+- **Solicitudes de conocimiento** con aprobación total o parcial. (REQ-01..06)
 
 ## F7 — Theming Engine (≈ 2–3 semanas)
 - Editor de tema con vista previa, paleta, fondo, tipografías, validador de contraste, íconos inline. (THEME-02..05, THEME-07)
@@ -116,6 +123,12 @@ F00 Entorno y bases ─► F0 Fundaciones ─► F1 Mundos+Árbol ─► F2 Edit
 - **Importador de Obsidian** (IMP-01).
 - Expansiones que cambian información existente (EXP-09).
 
+## F13 — Integración con IA (≈ 4–6 semanas)
+- Conectar una IA (conexiones, tokens, permisos) y **MCP de lectura**. (AI-01, AI-02)
+- **Propuestas** con "🤖 Pendiente de revisión", pantalla de revisión antes/después, frenos de seguridad. (AI-03..06)
+- Instrucciones/skill para IAs y redacción de solicitudes de conocimiento. (AI-07, REQ-07)
+- Exportación a bóveda Markdown/Obsidian. (AI-08)
+
 ---
 
 ## Riesgos principales
@@ -124,6 +137,7 @@ F00 Entorno y bases ─► F0 Fundaciones ─► F1 Mundos+Árbol ─► F2 Edit
 |---|---|---|
 | Curva de aprendizaje (empiezas desde cero) | Alto | F00 dedicada a bases; cada fase en pasos pequeños que entiendes antes de seguir; Claude explica cada archivo nuevo. Ver LEARNING. |
 | Complejidad del editor de bloques con contenedores | Alto (retrasa todo) | Spike al inicio de F2; decidir antes de construir encima. |
+| Pérdida de datos (borrado accidental, IA, error) | Alto | Auditoría con restauración desde F1, papelera, respaldo diario cifrado y probado (ADR-009, ADR-010). |
 | Fugas de secretos | Crítico | PERMISSIONS §9 desde F1; test canario en CI. |
 | Rendimiento de RLS con muchas filas | Medio | Visibilidad materializada (ADR-002), funciones en initPlan, índices GIN; benchmark con seed de 5 000 páginas en F3. |
 | Alcance enorme | Alto | MVP en F3; a partir de F7 cada fase es independiente y se puede reordenar o saltar. |
