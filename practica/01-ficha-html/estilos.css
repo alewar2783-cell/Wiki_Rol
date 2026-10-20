@@ -1,0 +1,157 @@
+/*
+  CSS = el "aspecto" de la página: colores, tamaños, bordes, posiciones.
+
+  Cada regla tiene esta forma:
+      selector {
+        propiedad: valor;
+      }
+  El SELECTOR dice a qué elementos se aplica:
+      body        → a la etiqueta <body>
+      .infobox    → a todo lo que tenga class="infobox" (el punto significa "clase")
+*/
+
+/* ---------- Variables de color ----------
+   Igual que el "tema" de la wiki: se definen una vez y se usan en todas partes.
+   Si cambias un valor aquí, cambia en toda la página. ¡Pruébalo! */
+:root {
+  --fondo: #14161c;
+  --lienzo: #1b1e26;
+  --panel: #232733;
+  --borde: #3b4256;
+  --cabecera-panel: #2e3446;
+  --texto: #e6e6eb;
+  --texto-suave: #9aa0ae;
+  --acento: #d4a24c;
+}
+
+/* Toda la página */
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: Georgia, "Times New Roman", serif;
+  line-height: 1.6; /* espacio entre líneas */
+}
+
+/* Cabecera con el título */
+.cabecera {
+  max-width: 1100px;
+  margin: 0 auto; /* "auto" a los lados = centrado */
+  padding: 24px 16px 0;
+}
+
+.ruta {
+  margin: 0;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+h1 {
+  margin: 4px 0 16px;
+  color: var(--acento);
+  font-size: 2.2rem;
+}
+
+/* ---------- Diseño en dos columnas ----------
+   "grid" divide el espacio en columnas: el lienzo ocupa todo lo que sobra (1fr)
+   y la Infobox mide 300px. */
+.pagina {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 16px 40px;
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  gap: 24px;
+  align-items: start;
+}
+
+.lienzo {
+  background: var(--lienzo);
+  border-radius: 8px;
+  padding: 8px 24px 24px;
+}
+
+h2 {
+  border-bottom: 1px solid var(--borde);
+  padding-bottom: 4px;
+}
+
+/* Panel con borde (estilo Terraria Wiki) */
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  margin-top: 24px;
+  overflow: hidden; /* que la cabecera respete las esquinas redondeadas */
+}
+
+.panel-titulo {
+  margin: 0;
+  padding: 8px 16px;
+  background: var(--cabecera-panel);
+  color: var(--acento);
+  font-size: 1rem;
+}
+
+.panel ul {
+  margin: 12px 0;
+}
+
+/* ---------- Infobox ---------- */
+.infobox {
+  background: var(--panel);
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  overflow: hidden;
+  position: sticky; /* se queda fija al bajar con el scroll */
+  top: 16px;
+}
+
+.infobox-titulo {
+  margin: 0;
+  padding: 10px;
+  background: var(--cabecera-panel);
+  color: var(--acento);
+  text-align: center;
+  font-size: 1.2rem;
+  border-bottom: none;
+}
+
+.infobox-imagen {
+  display: block;
+  width: 100%;
+  max-height: 300px;
+  object-fit: contain; /* que la imagen entre entera sin deformarse */
+  background: var(--cabecera-panel);
+}
+
+.infobox-tabla {
+  width: 100%;
+  border-collapse: collapse; /* une los bordes de las celdas */
+}
+
+.infobox-tabla th,
+.infobox-tabla td {
+  padding: 8px 12px;
+  border-top: 1px solid var(--borde);
+  text-align: left;
+}
+
+.infobox-tabla th {
+  width: 40%;
+  color: var(--texto-suave);
+}
+
+/* ---------- Móvil ----------
+   "@media" aplica estas reglas solo si la pantalla mide menos de 700px:
+   la Infobox pasa arriba y todo queda en una sola columna. */
+@media (max-width: 700px) {
+  .pagina {
+    grid-template-columns: 1fr;
+  }
+
+  .infobox {
+    position: static;
+    order: -1; /* la sube antes que el lienzo */
+  }
+}

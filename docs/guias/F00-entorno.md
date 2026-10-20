@@ -12,8 +12,8 @@
 | VS Code 1.139 | Editor de código | ✅ Instalado, con extensiones ESLint, Prettier, Tailwind y español |
 | Virtualización | Necesaria para Docker | ✅ Activada en la BIOS |
 | pnpm 12.14 | Instalar librerías (como npm, pero más rápido y ordenado) | ✅ Instalado |
-| WSL 2 | Un Linux pequeño dentro de Windows; Docker lo necesita | ❌ Falta → Paso 2 |
-| Docker Desktop | Corre "contenedores": aquí, la base de datos Supabase en tu PC | ❌ Falta → Paso 2 |
+| WSL 2 | Un Linux pequeño dentro de Windows; Docker lo necesita | ✅ Instalado |
+| Docker Desktop 4.95 (motor 29.8) | Corre "contenedores": aquí, la base de datos Supabase en tu PC | ✅ Instalado, `hello-world` funciona (8 GB de RAM asignados) |
 | Supabase CLI | Controla Supabase desde la terminal | ⏭ Se instala dentro del proyecto en F0 (no hace falta ahora) |
 
 ---
@@ -169,7 +169,7 @@ La primera vez se abrirá una ventana para iniciar sesión en GitHub: eso lo hac
 
 **Qué aprendes:** HTML es el esqueleto de toda página web (títulos, párrafos, tablas) y CSS su aspecto (colores, bordes, fuentes). Todo lo que hagamos en la wiki termina siendo HTML + CSS.
 
-Este ejercicio va en una carpeta **aparte** del proyecto: `D:\Ale\practica-rol\01-ficha-html`.
+Este ejercicio va en la carpeta `practica/01-ficha-html/` del repositorio (separada del código de la app, pero guardada en Git para que quede tu progreso).
 Cuando llegues a este paso, avísame y lo hacemos juntos: te explico cada etiqueta y tú escribes la ficha de un personaje inventado, con una Infobox a la derecha estilo wiki.
 
 ---
@@ -177,7 +177,7 @@ Cuando llegues a este paso, avísame y lo hacemos juntos: te explico cada etique
 ## Al terminar la F00
 
 - [x] `pnpm --version` responde un número
-- [ ] `docker run hello-world` dice "Hello from Docker!"
+- [x] `docker run hello-world` dice "Hello from Docker!"
 - [x] Las 3 extensiones aparecen en VS Code (icono de cuadraditos en la barra izquierda)
-- [ ] El repositorio `wiki-rol` en GitHub muestra los documentos
+- [x] El repositorio en GitHub muestra los documentos (`alewar2783-cell/Wiki_Rol`)
 - [ ] Ejercicio 1 terminado (y los ejercicios 2–4 de [LEARNING §3](../LEARNING.md))

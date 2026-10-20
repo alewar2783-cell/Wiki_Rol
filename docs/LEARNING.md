@@ -62,7 +62,7 @@ Reglas prácticas:
 | F5 | Parsers (leer `2d8 + 1d14 + 4`), recursión, tiempo real (Realtime) | Dados, fórmulas, roll log |
 | F7+ | Variables CSS, canvas, mapas, audio en el navegador, grafos | Tema, mapas, editor de imagen, audio |
 
-Ejercicios de F00 (en una carpeta aparte, no en el proyecto):
+Ejercicios de F00 (en la carpeta `practica/` del repositorio, separada del código de la app):
 1. Una página HTML con tu personaje favorito y su ficha con estilo.
 2. Un botón en JavaScript que tire un d20 y muestre el resultado.
 3. El mismo tirador de dados como componente React.

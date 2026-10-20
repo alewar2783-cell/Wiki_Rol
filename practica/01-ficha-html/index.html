@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<!--
+  EJERCICIO 1 — La ficha de un personaje en HTML
+
+  Esto es un COMENTARIO: el navegador lo ignora. Sirve para dejar notas.
+
+  HTML funciona con ETIQUETAS. Casi todas vienen en pareja:
+      <etiqueta> contenido </etiqueta>
+  La primera abre y la segunda (con /) cierra. Lo que queda en medio es el contenido.
+-->
+<html lang="es">
+  <!-- <head>: información SOBRE la página. No se ve en pantalla (salvo el título de la pestaña). -->
+  <head>
+    <meta charset="utf-8" />
+    <!-- Hace que la página se vea bien en el móvil -->
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lyra Vientoalto — Wiki de Eldoria</title>
+    <!-- Conecta este HTML con el archivo de estilos (el "aspecto") -->
+    <link rel="stylesheet" href="estilos.css" />
+  </head>
+
+  <!-- <body>: todo lo que SÍ se ve en pantalla. -->
+  <body>
+    <!-- <header>: la cabecera de la página -->
+    <header class="cabecera">
+      <!-- Ruta jerárquica (breadcrumbs), como tendrá la wiki -->
+      <p class="ruta">Eldoria › Personajes › Lyra Vientoalto</p>
+      <!-- <h1>: el título principal. Solo debe haber uno por página. -->
+      <h1>Lyra Vientoalto</h1>
+    </header>
+
+    <!-- <main>: el contenido principal. Dentro va el lienzo (izquierda) y la Infobox (derecha). -->
+    <main class="pagina">
+      <!-- <article>: el texto del artículo -->
+      <article class="lienzo">
+        <!-- <p>: un párrafo. <strong>: texto en negrita. -->
+        <p>
+          <strong>Lyra Vientoalto</strong> es una exploradora elfa nacida en los bosques de Sylvar.
+          Recorre los caminos del norte buscando a su hermano desaparecido.
+        </p>
+
+        <!-- <h2>: un subtítulo (segundo nivel) -->
+        <h2>Historia</h2>
+        <p>
+          Creció entre los vigías del bosque, donde aprendió a moverse sin ser vista.
+          A los diecinueve años abandonó su hogar tras encontrar un mapa con la letra de su hermano.
+        </p>
+
+        <!-- Un "panel" con borde, como las cajas de la Terraria Wiki -->
+        <section class="panel">
+          <h3 class="panel-titulo">Habilidades</h3>
+          <!-- <ul>: lista con viñetas. Cada <li> es un elemento de la lista. -->
+          <ul>
+            <li>Arco largo élfico</li>
+            <li>Rastreo en el bosque</li>
+            <li>Hablar con los animales pequeños</li>
+          </ul>
+        </section>
+      </article>
+
+      <!-- <aside>: contenido "al costado". Aquí va la Infobox. -->
+      <aside class="infobox">
+        <h2 class="infobox-titulo">Lyra Vientoalto</h2>
+
+        <!--
+          <img>: una imagen. No tiene etiqueta de cierre.
+          src = de dónde sale la imagen; alt = texto que la describe (para lectores de pantalla o si no carga).
+          Esta imagen es un "placeholder": un dibujo de relleno generado en el propio archivo.
+        -->
+        <img
+          class="infobox-imagen"
+          src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 300'><rect width='300' height='300' fill='%232e3446'/><circle cx='150' cy='115' r='55' fill='%23d4a24c'/><rect x='70' y='185' width='160' height='90' rx='40' fill='%23d4a24c'/></svg>"
+          alt="Retrato de Lyra Vientoalto"
+        />
+
+        <!-- <table>: una tabla. <tr> = fila, <th> = celda de título, <td> = celda normal. -->
+        <table class="infobox-tabla">
+          <tr>
+            <th>Raza</th>
+            <td>Elfa</td>
+          </tr>
+          <tr>
+            <th>Clase</th>
+            <td>Exploradora</td>
+          </tr>
+          <tr>
+            <th>Facción</th>
+            <td>Vigías de Sylvar</td>
+          </tr>
+          <tr>
+            <th>Ubicación</th>
+            <td>Caminos del norte</td>
+          </tr>
+        </table>
+      </aside>
+    </main>
+  </body>
+</html>
