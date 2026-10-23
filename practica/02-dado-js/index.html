@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<!--
+  EJERCICIO 2 — Un botón que tira un d20
+
+  HTML (el esqueleto) y CSS (el aspecto) ya los conoces del Ejercicio 1.
+  Lo nuevo es JAVASCRIPT: el COMPORTAMIENTO. Está en el archivo dado.js.
+-->
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bandeja de dados</title>
+    <link rel="stylesheet" href="estilos.css" />
+  </head>
+
+  <body>
+    <main class="bandeja">
+      <h1>Bandeja de dados</h1>
+
+      <!--
+        id="..." es un NOMBRE ÚNICO para un elemento.
+        JavaScript lo usa para encontrarlo: "dame el elemento que se llama resultado".
+      -->
+      <div id="resultado" class="resultado">–</div>
+      <p id="mensaje" class="mensaje">Pulsa el botón para tirar</p>
+
+      <button id="boton-tirar" class="boton">🎲 Tirar d20</button>
+
+      <!-- RETOS: un botón por cada reto. Cada uno tiene su propio id. -->
+      <div class="botonera">
+        <button id="boton-d6" class="boton boton-secundario">Reto 1 · d6</button>
+        <button id="boton-d14" class="boton boton-secundario">Reto 2 · d14</button>
+        <button id="boton-modificador" class="boton boton-secundario">Reto 3 · d20 + 3</button>
+        <button id="boton-ventaja" class="boton boton-secundario">Reto 4 · Ventaja</button>
+      </div>
+
+      <h2>Últimas tiradas</h2>
+      <!-- Lista vacía: JavaScript irá añadiendo una línea por cada tirada -->
+      <ol id="historial" class="historial"></ol>
+    </main>
+
+    <!--
+      <script>: conecta el archivo de JavaScript.
+      Va al final del <body> para que, cuando se ejecute, los botones ya existan.
+    -->
+    <script src="dado.js"></script>
+  </body>
+</html>

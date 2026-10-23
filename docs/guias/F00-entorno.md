@@ -180,4 +180,6 @@ Cuando llegues a este paso, avísame y lo hacemos juntos: te explico cada etique
 - [x] `docker run hello-world` dice "Hello from Docker!"
 - [x] Las 3 extensiones aparecen en VS Code (icono de cuadraditos en la barra izquierda)
 - [x] El repositorio en GitHub muestra los documentos (`alewar2783-cell/Wiki_Rol`)
-- [ ] Ejercicio 1 terminado (y los ejercicios 2–4 de [LEARNING §3](../LEARNING.md))
+- [x] Ejercicio 1: ficha en HTML/CSS (`practica/01-ficha-html/`)
+- [x] Ejercicio 2: tirador de dados en JavaScript, con d6, d14, modificador y ventaja (`practica/02-dado-js/`)
+- [ ] Ejercicios 3–4 de [LEARNING §3](../LEARNING.md): el dado como componente React y leer una tabla de Supabase

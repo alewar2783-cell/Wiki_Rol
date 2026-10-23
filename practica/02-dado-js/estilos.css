@@ -1,0 +1,119 @@
+/* Mismos colores que la ficha del Ejercicio 1 */
+:root {
+  --fondo: #14161c;
+  --panel: #232733;
+  --borde: #3b4256;
+  --texto: #e6e6eb;
+  --texto-suave: #9aa0ae;
+  --acento: #d4a24c;
+  --exito: #5fbf77;
+  --peligro: #e0605a;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: Georgia, "Times New Roman", serif;
+  display: flex;
+  justify-content: center; /* centrado horizontal */
+  align-items: flex-start;
+  padding: 32px 16px;
+  box-sizing: border-box;
+}
+
+.bandeja {
+  width: 100%;
+  max-width: 360px;
+  background: var(--panel);
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  padding: 24px;
+  text-align: center;
+}
+
+h1 {
+  margin: 0 0 20px;
+  color: var(--acento);
+  font-size: 1.6rem;
+}
+
+/* El número grande dentro de un círculo */
+.resultado {
+  width: 120px;
+  height: 120px;
+  margin: 0 auto;
+  border: 3px solid var(--acento);
+  border-radius: 50%; /* 50% de redondeo = círculo */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 3rem;
+  font-weight: bold;
+}
+
+/* Clases que añade JavaScript según la tirada */
+.resultado.critico {
+  border-color: var(--exito);
+  color: var(--exito);
+}
+
+.resultado.pifia {
+  border-color: var(--peligro);
+  color: var(--peligro);
+}
+
+.mensaje {
+  min-height: 1.5em;
+  color: var(--texto-suave);
+}
+
+.boton {
+  width: 100%;
+  padding: 14px; /* grande: cómodo de pulsar en el móvil */
+  border: none;
+  border-radius: 8px;
+  background: var(--acento);
+  color: #1b1e26;
+  font-size: 1.1rem;
+  font-weight: bold;
+  cursor: pointer; /* la manito al pasar el mouse */
+}
+
+.boton:hover {
+  filter: brightness(1.1);
+}
+
+.boton:active {
+  transform: scale(0.97); /* efecto de "hundirse" al pulsar */
+}
+
+/* RETOS: los botones extra, en una cuadrícula de 2 columnas */
+.botonera {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.boton-secundario {
+  padding: 10px;
+  font-size: 0.95rem;
+  background: transparent;
+  color: var(--acento);
+  border: 2px solid var(--acento);
+}
+
+h2 {
+  margin: 24px 0 8px;
+  font-size: 1rem;
+  color: var(--texto-suave);
+  text-align: left;
+}
+
+.historial {
+  margin: 0;
+  padding-left: 1.5em;
+  text-align: left;
+}
