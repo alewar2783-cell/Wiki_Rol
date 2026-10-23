@@ -8,7 +8,18 @@ export const es = {
   },
   auth: {
     signInWithGoogle: "Entrar con Google",
-    comingSoon: "El inicio de sesión llega en el siguiente paso de la F0.",
+    signOut: "Cerrar sesión",
+    privacyNote: "Solo usamos tu nombre, tu foto y tu email de Google.",
+    errorTitle: "No se pudo iniciar sesión",
+    errorBody: "Algo falló al volver de Google. Prueba otra vez en unos segundos.",
+    backHome: "Volver a la portada",
+  },
+  panel: {
+    title: "Tu panel",
+    loading: "Cargando tu perfil…",
+    greeting: "Hola,",
+    worldsTitle: "Tus mundos",
+    worldsEmpty: "Todavía no tienes mundos. Crear mundos y unirse a partidas llega en la F1.",
   },
   home: {
     previewLink: "Ver la vista previa del diseño",

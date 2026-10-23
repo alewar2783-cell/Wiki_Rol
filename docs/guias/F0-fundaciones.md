@@ -9,7 +9,7 @@
 | Paso | Qué | Quién | Estado |
 |---|---|---|---|
 | 1 | Proyecto Next.js + TypeScript, calidad, base de datos local, diseño base, CI | Claude | ✅ |
-| 2 | **Login con Google** | Tú creas las credenciales en Google Cloud · Claude escribe el código | ⏳ siguiente |
+| 2 | **Login con Google** | Tú creas las credenciales en Google Cloud · Claude escribe el código | 🔧 código listo, faltan tus credenciales |
 | 3 | **Supabase en la nube** (base de datos de verdad) | Tú creas la cuenta y el proyecto · Claude conecta | ⏳ |
 | 4 | **Publicar en Vercel** | Tú conectas tu GitHub con Vercel · Claude prepara la configuración | ⏳ |
 | 5 | **Respaldo diario cifrado** + anti-pausa | Tú generas y guardas la llave · Claude escribe el robot | ⏳ |
@@ -61,16 +61,82 @@ Abre `http://localhost:3000` (portada) y `http://localhost:3000/demo` (vista pre
 
 ---
 
-## Paso 2 — Login con Google (te toca crear las credenciales)
+## Paso 2 — Login con Google
 
-Google necesita saber que nuestra web puede pedirle "¿quién es esta persona?". Para eso se crea un **cliente OAuth** (un permiso con nombre y dirección de vuelta).
-Lo hacemos juntos cuando llegues aquí; resumen:
+**Qué es:** Google necesita saber que nuestra web puede preguntarle "¿quién es esta persona?". Para eso se crea un **cliente OAuth**: un permiso con nombre, que dice a qué dirección puede volver Google después del login.
 
-1. Entra en `console.cloud.google.com` con tu cuenta de Google y crea un proyecto llamado `wiki-rol`.
-2. *APIs y servicios → Pantalla de consentimiento de OAuth*: tipo **Externo**, nombre "Wiki Rol", tu email.
-3. *Credenciales → Crear credenciales → ID de cliente OAuth* → tipo **Aplicación web**.
-4. En **URI de redireccionamiento autorizados** añade la dirección que te daré (la de Supabase).
-5. Google te mostrará un **ID de cliente** y un **secreto de cliente**. **No me los pegues en el chat**: los guardas tú en el archivo `.env.local` (y más adelante en Supabase), siguiendo las instrucciones del paso.
+**Lo que ya hizo Claude:** el botón "Entrar con Google", la vuelta desde Google (`/auth/callback`), el panel `/panel` con tu nombre y foto, "Cerrar sesión", la renovación automática de la sesión (`src/proxy.ts`) y la configuración de Supabase local. Probado hasta llegar a Google con credenciales de prueba.
+
+**Lo que te toca:** crear las credenciales reales. La consola de Google puede estar en español o en inglés; pongo los dos nombres.
+
+### 2.1 Crear el proyecto en Google Cloud
+
+1. Entra en `https://console.cloud.google.com` con tu cuenta de Google.
+2. Arriba a la izquierda, en el selector de proyectos → **Proyecto nuevo** (*New project*).
+3. Nombre: `wiki-rol` → **Crear**. Cuando termine, asegúrate de que está **seleccionado** en el selector de arriba.
+
+### 2.2 Pantalla de consentimiento (lo que ves al elegir tu cuenta)
+
+1. Menú ☰ → **APIs y servicios** → **Pantalla de consentimiento de OAuth** (*OAuth consent screen*). Te llevará a la **Plataforma de autenticación de Google** (*Google Auth Platform*) → **Comenzar** (*Get started*).
+2. **Información de la app:** nombre `Wiki Rol` y tu email como correo de asistencia.
+3. **Público** (*Audience*): **Externo** (*External*).
+4. **Información de contacto:** tu email.
+5. Acepta la política de datos de Google (esto lo aceptas tú) → **Crear**.
+
+### 2.3 Usuarios de prueba
+
+Mientras la app está "en prueba", **solo pueden entrar las cuentas que añadas aquí** (hasta 100). Para un grupo de amigos es perfecto.
+
+1. En la Plataforma de autenticación → **Público** (*Audience*) → **Usuarios de prueba** (*Test users*) → **Agregar usuarios** (*Add users*).
+2. Añade tu Gmail. Más adelante añadirás los Gmail de tus jugadores.
+
+### 2.4 Crear el cliente OAuth
+
+1. En la Plataforma de autenticación → **Clientes** (*Clients*) → **Crear cliente** (*Create client*).
+2. Tipo de aplicación: **Aplicación web** (*Web application*). Nombre: `Wiki Rol`.
+3. En **URI de redireccionamiento autorizados** (*Authorized redirect URIs*) → **Agregar URI** y pega exactamente:
+
+   ```
+   http://127.0.0.1:54321/auth/v1/callback
+   ```
+
+   (Es la dirección de tu Supabase local. En el paso 3 añadiremos aquí la de Supabase en la nube.)
+4. **Crear**. Aparece una ventana con el **ID de cliente** (*Client ID*) y el **Secreto del cliente** (*Client secret*). **No cierres la ventana todavía**: puede que el secreto no se vuelva a mostrar. Si hay botón **Descargar JSON**, descárgalo como respaldo y guárdalo en tu gestor de contraseñas.
+
+### 2.5 Poner las credenciales en tu PC
+
+**Nunca las pegues en el chat ni en GitHub.** Van en un archivo que Git ignora.
+
+1. Abre el archivo de credenciales locales en VS Code:
+
+   ```bash
+   code D:\Ale\Wiki_Rol\supabase\.env.local
+   ```
+
+2. Ya tiene dos líneas con valores de prueba (`prueba-id-de-cliente`, `prueba-secreto`). Reemplázalos por los tuyos, sin comillas ni espacios:
+
+   ```
+   SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID=lo-que-te-dio-google.apps.googleusercontent.com
+   SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET=el-secreto-que-te-dio-google
+   ```
+
+3. Guarda (Ctrl+S) y reinicia la base de datos para que lea los valores nuevos (desde `D:\Ale\Wiki_Rol`):
+
+   ```bash
+   pnpm db:stop
+   ```
+
+   ```bash
+   pnpm db:start
+   ```
+
+### 2.6 Probar
+
+1. Con `pnpm dev` corriendo, abre `http://localhost:3000` → **Entrar con Google**.
+2. Elige tu cuenta. Google puede avisar "Google no verificó esta app": es normal en modo prueba → **Continuar**.
+3. Debes llegar a **Tu panel** con tu nombre, tu foto y tu email. **Cerrar sesión** te devuelve a la portada.
+
+Si algo falla: copia el texto del error (sin claves) y me lo pasas.
 
 ## Paso 3 — Supabase en la nube
 

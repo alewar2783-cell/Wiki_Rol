@@ -15,7 +15,7 @@ const properties: [string, string][] = [
 // Todo es estático; en F2 el contenido saldrá del editor de bloques.
 export default function DemoPage() {
   return (
-    <AppShell>
+    <AppShell worldName={es.shell.sidebarTitle}>
       <p className="border-wiki-warning text-wiki-warning rounded-wiki mb-4 border border-dashed px-3 py-1 text-xs">
         {es.demo.badge}
       </p>
