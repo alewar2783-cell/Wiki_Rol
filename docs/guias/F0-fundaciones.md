@@ -69,6 +69,18 @@ Abre `http://localhost:3000` (portada) y `http://localhost:3000/demo` (vista pre
 
 **Lo que te toca:** crear las credenciales reales. La consola de Google puede estar en español o en inglés; pongo los dos nombres.
 
+### 2.0 Costo cero: qué usamos y qué NO tocar
+
+De Google Cloud **solo** usamos la *Plataforma de autenticación de Google* (pantalla de consentimiento + cliente OAuth). Es gratis, no cobra por usuario y **no necesita cuenta de facturación ni tarjeta**.
+
+**No toques** (todo esto puede pedir tarjeta o cobrar):
+- El botón/banner **"Prueba gratuita" / "Free trial" de 300 USD** → pide tarjeta. Ignóralo.
+- **Facturación** (*Billing*) y "Vincular cuenta de facturación".
+- **Identity Platform** (es otro producto de Google, de pago a partir de cierto uso; no es lo que usamos).
+- Activar APIs como Maps, Gemini/Vertex AI, Compute Engine…
+
+**Regla:** si en algún momento Google te pide una tarjeta, **para y avísame**: significa que entraste en una sección que no necesitamos. Sin un medio de pago registrado, nadie te puede cobrar nada.
+
 ### 2.1 Crear el proyecto en Google Cloud
 
 1. Entra en `https://console.cloud.google.com` con tu cuenta de Google.

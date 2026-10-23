@@ -28,6 +28,7 @@
 |---|---|---|---|
 | A-04 | Escala: ¿cuántos jugadores por partida y cuántas páginas calculas por mundo? | 1–8 jugadores, < 5 000 páginas por mundo. | 🟢 |
 | A-08 | Idioma de la interfaz: ¿solo español? | Solo español, con textos centralizados por si acaso. | 🟢 |
+| A-12 | ¿Añadir **Discord** como segunda forma de entrar (además de Google)? Es gratis y muchos jugadores de rol lo usan. | Más adelante, si algún jugador no quiere usar Google. | 🟢 |
 
 ### R. Roles y permisos
 
@@ -176,3 +177,4 @@
 > - **Llave pública = candado abierto.** Se la damos al robot: con ella puede **cerrar** (cifrar) cada respaldo, pero **no puede abrirlo**.
 > - **Llave privada = la única llave.** La guardas tú. Solo con ella se abren los respaldos.
 > Así, aunque alguien entrara a tu GitHub, vería respaldos cerrados con candado y sin la llave. La llave privada es un archivo de texto corto: la guardas en un gestor de contraseñas (Bitwarden o KeePassXC) y una copia en papel. **Si la pierdes, los respaldos no se pueden abrir**, por eso las dos copias.
+| A-13 | **Costo cero estricto**: ningún servicio con tarjeta registrada. Solo planes gratuitos (Google OAuth, Supabase Free, Vercel Hobby, GitHub Free); si uno pide tarjeta, se busca otra vía. | 2026-10-23 | F0-fundaciones |
