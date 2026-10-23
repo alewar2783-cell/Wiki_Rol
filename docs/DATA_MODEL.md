@@ -340,7 +340,8 @@ Reglas (W-02):
 ### 3.11 Auditoría y recuperación
 
 **`change_batches`** — un lote de cambios que se deshace junto (AUDIT-02)
-`id`, `world_id`, `actor_user_id`, `via` (`web` | `ai` | `system` | `restore`), `agent_connection_id`, `label` ("Guardado de la ficha de Lyra", "Conversación de Claude de Ana"), `playthrough_id`, `session_id`, `created_at`, `reverted_by_batch_id`.
+`id`, `world_id`, `actor_user_id`, `via` (`web` | `ai` | `system` | `restore`), `agent_connection_id`, `kind` (`checkpoint` = punto de guardado · `proposal` · `ai_conversation` · `restore` · `system`), `label` ("Antes del combate", "Conversación de Claude de Ana"), `page_id` (página principal afectada), `playthrough_id`, `session_id`, `created_at`, `reverted_by_batch_id`.
+Los autoguardados entre dos puntos de guardado pertenecen a un lote abierto que se cierra al pulsar "Guardar" (o tras 30 min sin cambios); sus entradas de `audit_log` se compactan por fila (AUDIT-08).
 
 **`audit_log`** — solo se añade, nunca se modifica ni se borra (salvo la compactación de AUDIT-07)
 | Columna | Notas |
@@ -354,7 +355,7 @@ Reglas (W-02):
 
 Lo escribe un trigger genérico `audit_row()` en **todas** las tablas de contenido. El lote llega a la transacción con `set_config('app.batch_id', …)` desde la Server Action. Índices: `(world_id, at)`, `(table_name, row_id, at)`, `(batch_id)`.
 
-**`backup_runs`** — `id`, `started_at`, `finished_at`, `status` (`ok` | `failed`), `size_bytes`, `location`, `error`. Lo escribe el robot de respaldo (BAK-04).
+**`backup_runs`** — `id`, `trigger` (`daily` | `session_end` | `manual`), `started_at`, `finished_at`, `status` (`ok` | `failed`), `size_bytes`, `location`, `error`. Lo escribe el robot de respaldo (BAK-04).
 
 ### 3.12 Agentes de IA y propuestas
 
@@ -362,13 +363,17 @@ Lo escribe un trigger genérico `audit_row()` en **todas** las tablas de conteni
 `id`, `world_id`, `user_id`, `name` ("Claude de Ana"), `client` (claude | chatgpt | codex | antigravity | otro), `scopes text[]` (`read`, `propose_sheet`, `propose_journal`, `propose_wiki`, `draft_requests`), `token_hash` (nunca el token en claro), `expires_at`, `revoked_at`, `last_used_at`, `created_at`.
 
 **`proposals`** — cambios propuestos por una IA que esperan revisión (AI-03)
-`id`, `world_id`, `author_user_id`, `agent_connection_id`, `target_page_id`, `summary`, `ops jsonb` (mismas operaciones que `applyBlockOps`, sin aplicar), `status` (`pending` | `approved` | `partially_approved` | `rejected`), `reviewed_by`, `reviewed_at`, `applied_batch_id → change_batches`, `created_at`.
+`id`, `world_id`, `author_user_id`, `agent_connection_id`, `target_page_id`, `summary`, `ops jsonb` (mismas operaciones que `applyBlockOps`, sin aplicar), `status` (`pending` | `approved` | `partially_approved` | `rejected`), `reviewed_by`, `reviewed_at`, `applied_batch_id → change_batches`, `gm_verified_by`, `gm_verified_at` (verificación del GM tras la aprobación del jugador, P-01), `created_at`.
 El contenido **nuevo** creado por IA también existe como filas normales con `visibility = 'gm'`/`private` y la marca `ai_pending_review = true` (columna en `pages` y `blocks`).
 
 ### 3.13 Solicitudes de conocimiento (REQ)
 
 **`knowledge_requests`**
-`id`, `world_id`, `participation_id`, `page_id`, `source_block_id` (si se pidió desde una mención `???`), `message`, `evidence_page_ids uuid[]` (entradas de diario), `drafted_by_agent_id` (si la redactó una IA), `status` (`pending` | `approved` | `partially_approved` | `rejected`), `gm_message`, `revealed jsonb` (qué se reveló), `resolved_by`, `resolved_at`, `created_at`.
+`id`, `world_id`, `participation_id`, `page_id`, `target_block_id` (si la mención apuntaba a un bloque concreto), `source_block_id` (bloque desde donde se pidió: la mención `???` o la parte seleccionada), `message`, `evidence_page_ids uuid[]` (entradas de diario), `drafted_by_agent_id` (si la redactó una IA), `status` (`pending` | `approved` | `partially_approved` | `rejected`), `gm_message`, `revealed jsonb` (qué se reveló), `resolved_by`, `resolved_at`, `created_at`.
+
+### 3.14 Notificaciones
+
+**`notifications`** — `id`, `world_id`, `user_id` (destinatario), `kind` (`ai_sheet_change` | `knowledge_request` | `request_resolved` | `revealed` | `self_undo` | `backup_failed` | `proposal_pending`), `payload jsonb` (solo ids y textos que el destinatario puede ver), `read_at`, `created_at`. Cada usuario lee solo las suyas (RLS).
 
 ---
 
@@ -397,5 +402,5 @@ El contenido **nuevo** creado por IA también existe como filas normales con `vi
 | `math` | no | `{ latex }` |
 | `map_embed` | no | `{ map_id }` |
 
-Nodos **inline** dentro de `TipTapJSON`: `mention { page_id }`, `dice_button { label, formula }`, `variable { key }`.
+Nodos **inline** dentro de `TipTapJSON`: `mention { page_id, block_id? }` (NAV-09), `dice_button { label, formula }`, `variable { key }`.
 El nodo `mention` **no guarda texto**: el título se resuelve al leer, o se muestra `???` si la página destino está oculta (S-02).

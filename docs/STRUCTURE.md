@@ -288,11 +288,15 @@ El plan gratuito de Supabase tiene poco espacio de archivos (~1 GB) y un límite
 ### ADR-009 — Auditoría en la base de datos
 - **Decisión:** un trigger genérico registra toda escritura de contenido en `audit_log` con antes/después, agrupada en lotes (`change_batches`). Restaurar = aplicar las operaciones inversas de un lote o volver una fila a su `old_row`, como un lote nuevo (también deshacible).
 - **Por qué en la BD y no en la app:** no se puede "olvidar" registrar nada, ni desde la web ni desde el MCP ni desde un script.
-- **Coste:** la tabla crece; se compacta a los 180 días (AUDIT-07) y se vigila el tamaño (límite gratuito de 500 MB).
+- **Coste:** la tabla crece. Para que no pese: los autoguardados se compactan por fila entre puntos de guardado (AUDIT-08), a los 180 días se quitan los valores (AUDIT-07) y se vigila el tamaño (límite gratuito de 500 MB). Estimación: unos pocos MB al mes para un grupo de juego normal.
+- **Restaurar "últimos 2" (jugadores) y "cualquiera" (GM)** usan el mismo mecanismo; solo cambia el límite. No añade peso.
 
 ### ADR-010 — Respaldos propios con GitHub Actions
 - **Contexto:** no nos apoyamos en las copias del plan gratuito de Supabase.
-- **Decisión:** un workflow programado (`.github/workflows/backup.yml`) ejecuta cada día `supabase db dump` contra producción, comprime, **cifra** con la contraseña del GM y lo guarda como artefacto del repositorio privado durante 30 días. Registra el resultado en `backup_runs`. El mismo robot hace el ping anti-pausa.
+- **Decisión:** un workflow (`.github/workflows/backup.yml`) ejecuta `supabase db dump` contra producción, comprime, **cifra con `age`** y lo guarda como artefacto del repositorio privado durante 30 días. Registra el resultado en `backup_runs`. El mismo robot hace el ping anti-pausa.
+- **Cuándo** (B-01): cada día a las 05:00; **al terminar una sesión de juego** (la Server Action que cierra la sesión dispara el workflow con `repository_dispatch` usando un token de GitHub que solo vive en el servidor); y con el botón "Respaldar ahora". Si se piden varios seguidos, se agrupan (máximo uno cada 15 min).
+- **Por qué no un respaldo por cada "Guardar":** un respaldo completo tarda un minuto y gasta minutos gratuitos de GitHub; el **historial** (ADR-009) ya guarda cada punto de guardado al instante, que es lo que sirve para deshacer un error. El respaldo completo es para catástrofes.
+- **Cifrado con par de llaves:** GitHub solo guarda la llave **pública** (secreto `BACKUP_AGE_RECIPIENT`): puede cifrar pero no descifrar. La llave **privada** la guarda el GM fuera de GitHub (gestor de contraseñas + papel).
 - **Archivos:** inmutables + papelera de 30 días; respaldo completo manual mensual desde la web (BAK-02).
 - **Prueba:** restaurar un respaldo en el Supabase local forma parte del DoD de F1.
 

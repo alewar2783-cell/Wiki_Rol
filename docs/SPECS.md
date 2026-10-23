@@ -73,6 +73,7 @@ Ver [PERMISSIONS.md](PERMISSIONS.md).
 | ED-11 | Deshacer/rehacer (Ctrl+Z / Ctrl+Shift+Z) a nivel de sesión de edición. | P0 |
 | ED-12 | Copiar/pegar bloques dentro de la app y pegar Markdown/HTML desde fuera convirtiéndolo en bloques. | P1 |
 | ED-13 | Autoguardado (debounce ~1 s) con indicador de estado ("Guardando…", "Guardado", "Error"). | P0 |
+| ED-13b | **Botón "Guardar"** (y Ctrl+S): crea un **punto de guardado** con nombre opcional ("Antes del combate"). El autoguardado sigue protegiendo el texto mientras escribes, pero solo los puntos de guardado aparecen como versiones a las que volver (B-01). Indicador "Cambios sin guardar" mientras haya ediciones desde el último punto. | P0 |
 | ED-14 | Cada bloque tiene un menú contextual (⋮⋮ handle): duplicar, eliminar, transformar, **cambiar visibilidad**, copiar enlace al bloque. | P0 |
 | ED-15 | Enlaces profundos a un bloque concreto (`/p/<page>#b-<block>`), con scroll y resaltado. | P1 |
 
@@ -205,6 +206,7 @@ Ver [PERMISSIONS.md](PERMISSIONS.md).
 | NAV-06 | La búsqueda se ejecuta en el servidor y filtra bloques, propiedades y páginas no visibles. Insensible a mayúsculas y tildes. | P0 |
 | NAV-07 | Filtros de búsqueda: por colección, por tipo (página/bloque/propiedad), por carpeta. | P2 |
 | NAV-08 | Mención de una página que el usuario no puede ver: se muestra **`???`** como texto plano sin enlace (S-02). El título real nunca llega al cliente. | P0 |
+| NAV-09 | Una mención puede apuntar a una **página** o a un **bloque concreto** de una página (`@Aldric › Trasfondo`). Para quien no ve el destino, ambos casos se muestran como `???`. | P1 |
 
 ### 3.1 Grafo de conexiones
 
@@ -306,13 +308,14 @@ Los jugadores piden acceso a información que su personaje debería conocer (vie
 
 | ID | Requisito | Prio |
 |---|---|---|
-| REQ-01 | Desde una página visible o desde una mención `???`, el jugador pulsa **"Solicitar información"**: queda asociada a su participación activa, escribe por qué su personaje debería saberlo y puede adjuntar entradas de su diario como prueba. | P1 |
+| REQ-01 | El jugador pide información de tres formas (K-01): (a) botón **"Solicitar información"** en una página visible; (b) **seleccionar una parte** (un bloque o párrafo que ve) y pedir "más sobre esto"; (c) **clic derecho** (o **mantener pulsado** en Android) sobre un enlace desconocido `???` → "Solicitar información". La solicitud queda asociada a su participación activa, con un motivo y, si quiere, entradas de su diario como prueba. | P1 |
 | REQ-02 | El GM tiene una **bandeja de solicitudes**. Al abrir una, ve la página completa marcando lo que ese personaje aún no ve, y elige: **revelar todo** · **revelar solo algunos bloques/propiedades** (parcial) · **rechazar** (con mensaje opcional). | P1 |
 | REQ-03 | Aprobar = revelar a esa participación (o a toda su partida, si el GM lo marca, ❓ K-02). Usa el mismo sistema de visibilidad: no existen permisos nuevos. | P1 |
 | REQ-04 | **Seguridad**: pedir no revela nada. El jugador no sabe qué bloques están ocultos ni el título de una página `???`; solo pide "más sobre esto". La respuesta llega únicamente como lo que el GM decida revelar. | P1 |
 | REQ-05 | El jugador ve el estado de sus solicitudes (pendiente · aprobada · aprobada en parte · rechazada) y recibe aviso cuando cambia. | P1 |
 | REQ-06 | Máximo de solicitudes pendientes por jugador para no saturar al GM (❓ K-03). | P2 |
 | REQ-07 | **Skill de IA**: con permiso del jugador, su IA lee sus notas y diario, detecta cosas que su personaje probablemente sabe y **redacta** solicitudes con pruebas. El jugador las revisa y las envía; la IA nunca concede acceso. | P2 |
+| REQ-08 | En la bandeja del GM, una solicitud hecha desde un `???` muestra el **enlace real** a la página o bloque de destino (el GM nunca ve `???`), junto al bloque desde donde se pidió. | P1 |
 
 ---
 
@@ -437,12 +440,12 @@ Orden acordado (I-08): primero MCP, después Markdown.
 | AI-01 | **MCP de lectura**: la IA puede buscar, leer páginas, colecciones, línea de tiempo, misiones, roll log e informes de sesión. Entra con la identidad de quien la conecta: un jugador solo ve lo que ve su personaje (RLS) (I-02: GM y jugadores). | P2 |
 | AI-02 | **Conectar una IA**: pantalla en Ajustes donde cada usuario autoriza a su IA y elige permisos: *solo leer* · *proponer cambios en mi ficha y diario* (jugador) · *proponer cambios en la wiki* (GM) · *redactar solicitudes de conocimiento* (REQ-07). Cada conexión tiene nombre ("Claude de Ana"), caduca y se revoca con un clic. | P2 |
 | AI-03 | **La IA nunca cambia nada directamente** (I-03): todo lo que escribe es una **propuesta** con el cartel **"🤖 Pendiente de revisión"**. Contenido nuevo: se crea **oculto** y marcado. Cambios o borrados de contenido existente: quedan **en espera**, sin aplicarse, hasta que alguien los apruebe. Así una IA no puede borrar una ficha "por accidente". | P2 |
-| AI-04 | **Revisión**: el dueño ve el antes/después de cada propuesta y puede aprobar todo, aprobar por partes o rechazar. Jugador: su ficha y diario. GM: la wiki (❓ P-01: si el GM también revisa lo de las fichas). | P2 |
+| AI-04 | **Revisión** (P-01): las propuestas sobre la **ficha o el diario** de un jugador las aprueba **ese jugador**; al aprobarse, el GM recibe una **notificación** "🤖 La IA cambió la ficha de Lyra" y las verifica después (marca **"Verificado por el GM"** o deshace). Las propuestas sobre la wiki las aprueba el GM. | P2 |
 | AI-05 | La IA **no puede**: revelar ni cambiar visibilidad, borrar definitivamente, aprobar propuestas, gestionar conexiones ni tocar ajustes. Freno de seguridad: máximo de operaciones por conversación y bloqueo si intenta borrar mucho de golpe. | P2 |
 | AI-06 | Todo lo que hace una IA queda en la **auditoría** (AUDIT-01) marcado con el nombre de la conexión y agrupado por conversación, para **deshacerlo entero** (ROLL-01). | P2 |
 | AI-07 | **Instrucciones para IA ("skill")**: archivo descargable con cómo usar la wiki (herramientas, reglas: proponer en vez de cambiar, pedir conocimiento, no inventar lore como si fuera canon). Formatos para Claude y para las demás IAs. | P2 |
 | AI-08 | **Exportar a bóveda Markdown estilo Obsidian**, manual (.zip) (I-06): carpetas = árbol, un `.md` por página, propiedades en el *frontmatter*, menciones como `[[enlaces]]`, imágenes en `adjuntos/`. **Sin secretos** (I-07): solo lo visible para todos, o lo que ve una participación concreta si la exporta un jugador. | P2 |
-| AI-09 | Chat de IA **dentro** de la web: fuera de alcance por ahora (pago por uso, ❓ I-05). | — |
+| AI-09 | Chat de IA **dentro** de la web: descartado (I-05): cada uno usa su propia IA vía MCP y la web no paga nada. | — |
 
 ### 7.3 Auditoría, historial, respaldos y recuperación
 
@@ -451,19 +454,31 @@ Tres redes de seguridad, de la más fina a la más gruesa: **historial** (deshac
 | ID | Requisito | Prio |
 |---|---|---|
 | AUDIT-01 | **Registro automático** de toda creación, cambio y borrado de contenido, hecho por la propia base de datos (no depende de que nadie se acuerde): quién, cuándo, **vía** (web · IA "nombre de la conexión" · sistema · restauración), partida y sesión activas, y valores **antes y después**. | P0 |
-| AUDIT-02 | **Lotes**: un guardado del editor, una propuesta aprobada o una conversación de IA forman un lote, para poder deshacerlo de una vez. | P0 |
+| AUDIT-02 | **Lotes**: cada **punto de guardado** (ED-13b), propuesta aprobada o conversación de IA forma un lote, para poder deshacerlo de una vez. | P0 |
 | AUDIT-03 | **Panel de auditoría** (GM): filtros por persona, partida, sesión, página, vía (p. ej. "todo lo que hizo una IA ayer") y tipo de cambio. | P1 |
 | AUDIT-04 | **Historial** de cada página y ficha: lista de cambios con antes/después. El jugador ve el historial de sus fichas y su diario (solo de lo que puede ver). | P1 |
 | AUDIT-05 | **Sesión automática**: si en una partida se tiran dados o se cambian fichas sin sesión iniciada, se crea "Sesión sin registrar (fecha)", que se cierra sola tras 3 h sin actividad. El GM puede renombrarla o unirla a otra. | P1 |
 | AUDIT-06 | **Informe de sesión** generado con la auditoría + el roll log: tiradas, cambios de vida y estados, objetos ganados o perdidos, revelaciones y páginas creadas. Sirve de base para el resumen (a mano, o una IA como propuesta). | P1 |
 | AUDIT-07 | Retención: detalle completo 180 días; después se compacta (queda quién/cuándo/qué, sin los valores) para no llenar la base de datos (❓ B-03). | P2 |
-| ROLL-01 | **Restaurar** (solo GM, ❓ B-04): un bloque o propiedad a una versión anterior; una página o ficha entera a un momento ("como estaba el sábado a las 18:00"); o deshacer un lote completo (p. ej. todo lo que hizo una IA). Restaurar también queda registrado y se puede deshacer. | P1 |
+| AUDIT-08 | **Compactar autoguardados**: los autoguardados de un mismo bloque entre dos puntos de guardado se juntan en una sola entrada (primer "antes", último "después"). Así el historial no crece con cada tecla. | P0 |
+| ROLL-01 | **Restaurar (GM)**: el GM puede volver **cualquier** bloque, propiedad, página o ficha a **cualquier** punto de guardado anterior, o deshacer un lote completo (p. ej. todo lo que hizo una IA). Restaurar también queda registrado y se puede deshacer. | P1 |
 | ROLL-02 | **Papelera**: páginas, bloques y archivos borrados se guardan 30 días antes de borrarse de verdad. | P1 |
 | ROLL-03 | **Borrado protegido**: borrar una ficha o una página grande pide escribir su nombre para confirmar. | P1 |
-| BAK-01 | **Respaldo automático diario** de la base de datos, **cifrado** con una contraseña que solo tiene el GM, guardado 30 días (❓ B-01, B-02). | P0 |
+| ROLL-04 | **Deshacer propio (todos)** (B-04): cualquier usuario puede deshacer sus **últimos 2 puntos de guardado** en lo que él mismo puede editar (jugador: su ficha y su diario). Solo deshace **sus propios** cambios: nunca los del GM ni los de otros (p. ej. el daño que el GM aplicó a su vida). El GM recibe una notificación. | P1 |
+| BAK-01 | **Respaldo automático** de la base de datos: **cada día**, **al terminar cada sesión de juego** y con un botón **"Respaldar ahora"** para el GM (B-01). Cifrado con **par de llaves** (❓ B-02, ver STRUCTURE ADR-010) y guardado 30 días. | P0 |
 | BAK-02 | Archivos: nunca se sobrescriben (cada subida es un archivo nuevo) y los borrados pasan por la papelera. Botón **"Descargar respaldo completo"** (base de datos + archivos), recomendado una vez al mes. | P1 |
 | BAK-03 | **Restaurar desde respaldo**: guía paso a paso para el caso grave, y restauración de un solo mundo desde su exportación (NFR-07). Se prueba de verdad al menos una vez (un respaldo que nunca se probó no es un respaldo). | P1 |
 | BAK-04 | Panel **Respaldos** en Ajustes: fecha del último respaldo y aviso si falló o tiene más de 2 días. | P1 |
+
+### 7.4 Notificaciones
+
+| ID | Requisito | Prio |
+|---|---|---|
+| NOTIF-01 | **Campana de notificaciones** dentro de la web, con contador y lista. | P1 |
+| NOTIF-02 | Avisos al **GM**: la IA cambió la ficha de un jugador (AI-04), nueva solicitud de conocimiento (REQ-02), un jugador deshizo un guardado (ROLL-04), falló un respaldo (BAK-04). | P1 |
+| NOTIF-03 | Avisos al **jugador**: su solicitud cambió de estado (REQ-05), nueva información revelada (❓ S-04), una IA dejó una propuesta para revisar. | P1 |
+| NOTIF-04 | El texto de un aviso se arma solo con lo que el destinatario puede ver (nunca un título de página oculta). | P1 |
+| NOTIF-05 | Avisos **push** en el móvil Android (web instalada como app) (❓ N-01). | P2 |
 
 ---
 

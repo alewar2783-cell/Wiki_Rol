@@ -29,7 +29,7 @@ F00 Entorno y bases ─► F0 Fundaciones ─► F1 Mundos+Árbol ─► F2 Edit
 - Bucket de Supabase Storage y Server Action de URL firmada (prueba con una imagen), con compresión WebP.
 - Tokens de diseño base y shell vacío (sidebar, topbar, lienzo, columna de Infobox, navegación inferior móvil).
 - Despliegue en Vercel.
-- **Respaldo diario cifrado** + anti-pausa con GitHub Actions. (BAK-01, BAK-04)
+- **Respaldo diario cifrado con `age`** + anti-pausa con GitHub Actions. Generar el par de llaves y guardar la privada. (BAK-01, BAK-04)
 
 **Aprendes:** estructura de un proyecto Next.js, componentes, rutas, variables de entorno, migraciones SQL, CI.
 **DoD:** entras con tu cuenta de Google en la web publicada y ves un dashboard vacío; CI verde.
@@ -57,7 +57,8 @@ F00 Entorno y bases ─► F0 Fundaciones ─► F1 Mundos+Árbol ─► F2 Edit
 - Infobox: pestañas de imagen + propiedades ad-hoc (texto, número, select, checkbox, imagen). (PG-01..05, DB-04)
 - Visibilidad por bloque y por propiedad, indicadores del GM y advertencia "¡El personaje no sabe esto!". (PERM-04, PERM-05, PERM-07)
 - "Ver como…" (ROLE-08).
-- Historial de página/ficha y **restaurar** versiones, borrado protegido. (AUDIT-04, ROLL-01, ROLL-03)
+- Botón **Guardar** y puntos de guardado, compactación de autoguardados. (ED-13b, AUDIT-08)
+- Historial de página/ficha, **restaurar** (GM) y **deshacer mis últimos 2 guardados** (todos), borrado protegido. (AUDIT-04, ROLL-01, ROLL-03, ROLL-04)
 
 **Aprendes:** estado en React, componentes complejos, drag & drop, JSON, editores de texto.
 **DoD:** una página de NPC con 2 columnas, un panel "Trasfondo oscuro" oculto y una propiedad "Verdadera lealtad" visible solo para un personaje; los jugadores ven lo que les toca (con advertencia cuando corresponde) y no reciben lo oculto.
@@ -87,7 +88,7 @@ F00 Entorno y bases ─► F0 Fundaciones ─► F1 Mundos+Árbol ─► F2 Edit
 - `roll_log` + Server Action `rollDice` + panel en tiempo real + tiradas ocultas del GM. (LOG-01, LOG-02, LOG-05)
 - **Sesiones de juego** por partida: iniciar/terminar, página de resumen, tiradas agrupadas. (SES-01..03)
 - Sincronización en tiempo real de fichas (SHEET-08).
-- **Sesiones automáticas** e **informe de sesión**; panel de auditoría. (AUDIT-03, AUDIT-05, AUDIT-06) Ficha usable cómodamente en el móvil.
+- **Sesiones automáticas** e **informe de sesión**; panel de auditoría; **respaldo al terminar cada sesión**. (AUDIT-03, AUDIT-05, AUDIT-06, BAK-01) Ficha usable cómodamente en el móvil.
 
 **DoD:** en una sesión (presencial u online), los jugadores tiran desde sus fichas en el móvil y todos ven el registro al instante, agrupado bajo "Sesión N"; el GM tira en secreto.
 
@@ -96,7 +97,8 @@ F00 Entorno y bases ─► F0 Fundaciones ─► F1 Mundos+Árbol ─► F2 Edit
 
 **DoD v1.0:** cubre la wiki + la mesa de juego para una partida real durante un mes sin incidencias de secretos.
 
-- **Solicitudes de conocimiento** con aprobación total o parcial. (REQ-01..06)
+- **Solicitudes de conocimiento** (botón, selección de una parte, clic derecho/mantener pulsado sobre `???`) con aprobación total o parcial; menciones a bloques. (REQ-01..06, REQ-08, NAV-09)
+- **Campana de notificaciones**. (NOTIF-01..04)
 
 ## F7 — Theming Engine (≈ 2–3 semanas)
 - Editor de tema con vista previa, paleta, fondo, tipografías, validador de contraste, íconos inline. (THEME-02..05, THEME-07)

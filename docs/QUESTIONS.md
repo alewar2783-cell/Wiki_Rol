@@ -84,28 +84,31 @@
 
 | ID | Pregunta | Propuesta por defecto | |
 |---|---|---|---|
-| I-05 | **Suscripción vs. chat integrado** (explicado abajo). ¿Te basta con que cada uno use su propia IA conectada por MCP? | Sí: cada uno usa la IA que ya tiene; la web no paga nada. | 🟢 |
-| P-01 | Cuando la IA de un jugador propone un cambio en **su ficha**, ¿lo aprueba solo el jugador, o también tienes que verlo tú? | Lo aprueba el jugador; tú ves todo en la auditoría y puedes deshacerlo. | 🟡 |
 
-> **I-05 explicado.** Hay dos formas de "tener IA" en la wiki:
+> **I-05 (resuelta) explicado.** Hay dos formas de "tener IA" en la wiki:
 > - **A. Cada uno trae su IA (MCP).** Tú usas tu Claude o ChatGPT; un jugador, el suyo. Su IA se conecta a la wiki como si fuera él. **La wiki no paga nada**: cada uno usa la suscripción que ya tiene (o la versión gratuita, si la permite).
 > - **B. Chat dentro de la web.** Una cajita de chat en la propia wiki. Para eso, la wiki tiene que pagarle a la empresa de IA **por cada mensaje** de cualquier usuario (pago por uso de su API). Cuantos más jugadores pregunten, más pagas tú.
 > Propuesta: solo A.
 
-### B. Auditoría y respaldos (nuevas)
+### B. Auditoría y respaldos
+
+> **B-02 explicado: candado y llave.** En vez de una contraseña que el robot de GitHub tenga que conocer, se usan dos piezas (herramienta `age`):
+> - **Llave pública = candado abierto.** Se la damos al robot: con ella puede **cerrar** (cifrar) cada respaldo, pero **no puede abrirlo**.
+> - **Llave privada = la única llave.** La guardas tú. Solo con ella se abren los respaldos.
+> Así, aunque alguien entrara a tu GitHub, vería respaldos cerrados con candado y sin la llave. La llave privada es un archivo de texto corto: la guardas en un gestor de contraseñas (Bitwarden o KeePassXC) y una copia en papel. **Si la pierdes, los respaldos no se pueden abrir**, por eso las dos copias.
+
 
 | ID | Pregunta | Propuesta por defecto | |
 |---|---|---|---|
-| B-01 | Respaldo automático **una vez al día**, guardado **30 días**, en tu repositorio privado de GitHub (como "artefacto" del robot de GitHub). ¿Te sirve? | Sí. | 🟡 |
-| B-02 | Los respaldos se **cifran** con una contraseña que guardas tú (en un gestor de contraseñas). Si la pierdes, los respaldos no se pueden abrir. ¿De acuerdo? | Sí. | 🟡 |
+| B-02 | Respaldos cifrados con un **par de llaves** (explicado abajo): GitHub solo guarda el **candado** (llave pública); la **llave** (privada) la guardas tú en un gestor de contraseñas (Bitwarden o KeePassXC, gratuitos), protegida por una frase de 5–6 palabras al azar, más una copia en papel en un lugar seguro. ¿De acuerdo? | Sí. | 🟡 |
 | B-03 | Historial detallado (con el antes/después) durante **180 días**; después solo queda quién/cuándo/qué. ¿Suficiente? | Sí (la base de datos gratuita tiene 500 MB). | 🟢 |
-| B-04 | ¿Solo tú puedes **restaurar**? Si los jugadores pudieran restaurar su ficha, podrían "volver" a tener la vida llena después de un combate. | Solo el GM restaura; los jugadores ven el historial y te piden la restauración. | 🟡 |
+| B-05 | Respaldo al terminar cada sesión: ¿también cuando una **sesión automática** (sin registrar) se cierra sola? | Sí. | 🟢 |
+| N-01 | ¿Quieres **avisos en el móvil** (notificaciones push en Android) o basta con la campana dentro de la web? | Campana primero; push más adelante. | 🟢 |
 
 ### K. Solicitudes de conocimiento (nuevas)
 
 | ID | Pregunta | Propuesta por defecto | |
 |---|---|---|---|
-| K-01 | ¿Desde dónde se puede pedir información? | Desde cualquier página visible, menciones `???`, pines de mapa y eventos de la línea de tiempo. | 🟢 |
 | K-02 | Al aprobar, ¿se revela solo al personaje que lo pidió o a toda su partida? | Solo al personaje que lo pidió, con una casilla "revelar a toda la partida". | 🟢 |
 | K-03 | ¿Límite de solicitudes pendientes por jugador? | 5 a la vez. | 🟢 |
 | K-04 | ¿Los demás jugadores ven las solicitudes de sus compañeros? | No. | 🟢 |
@@ -175,3 +178,8 @@
 | I-06 | Exportación Markdown **manual** (.zip). | 2026-10-20 | SPECS |
 | I-07 | La exportación **excluye los secretos**. | 2026-10-20 | SPECS |
 | I-08 | Primero **MCP**, después Markdown. | 2026-10-20 | SPECS, ROADMAP |
+| B-01 | Respaldo completo **cada día**, **al terminar cada sesión** y con botón **"Respaldar ahora"**. Además, botón **"Guardar"** que crea **puntos de guardado** (versiones): no hace falta un respaldo completo por cada guardado porque el historial ya guarda cada versión. | 2026-10-22 | SPECS, STRUCTURE |
+| B-04 | **Todos** pueden deshacer sus **últimos 2 guardados propios**; el **GM** puede restaurar **cualquier** cambio a cualquier versión anterior. No es pesado si se compactan los autoguardados (AUDIT-08). | 2026-10-22 | SPECS, PERMISSIONS |
+| K-01 | Pedir información desde una página, **seleccionando una parte**, o con **clic derecho / mantener pulsado** sobre un enlace `???`. El GM ve el **enlace real** en vez de `???`. | 2026-10-22 | SPECS, DATA_MODEL |
+| P-01 | Cambios de IA en la ficha de un jugador: **los aprueba el jugador** y el GM recibe una **notificación** para verificarlos. | 2026-10-22 | SPECS, PERMISSIONS, DATA_MODEL |
+| I-05 | Sin chat integrado: **cada uno usa su propia IA** vía MCP. | 2026-10-22 | SPECS |

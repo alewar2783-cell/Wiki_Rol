@@ -42,9 +42,10 @@
 | Iniciar/terminar sesión de juego de una partida | ✅ | ❌ | ❌ |
 | "Ver como" participación/jugador | ✅ | ❌ | ❌ |
 | Ver auditoría completa | ✅ | ❌ (solo el historial de sus fichas y diario) | ❌ |
-| Restaurar versiones / deshacer lotes | ✅ | ❌ (❓ B-04) | ❌ |
+| Restaurar versiones / deshacer lotes | ✅ cualquier cambio a cualquier versión | Solo deshacer sus **últimos 2 guardados propios** en su ficha/diario (B-04) | ❌ |
 | Conectar una IA propia | ✅ (permisos de GM) | ✅ (solo leer, proponer en su ficha/diario, redactar solicitudes) | ❌ |
-| Aprobar propuestas de IA | ✅ (wiki y todas) | Las de su ficha y diario (❓ P-01) | ❌ |
+| Aprobar propuestas de IA | ✅ (wiki y todas) | Las de su ficha y diario; el GM recibe aviso y verifica (P-01) | ❌ |
+| Verificar cambios de IA ya aprobados por un jugador | ✅ | ❌ | ❌ |
 | Solicitar conocimiento | — | ✅ para sus participaciones | ❌ |
 | Resolver solicitudes | ✅ | ❌ | ❌ |
 
@@ -234,10 +235,15 @@ eff_visibility `all` en un objeto de E  →  se convierte en custom(participacio
 - El historial que ve un jugador sale de una RPC que devuelve solo cambios de **sus** fichas/diario y solo los campos que **hoy** puede ver; nunca `old_row` de un bloque oculto.
 - Nadie puede modificar ni borrar filas de `audit_log` (sin políticas de `UPDATE`/`DELETE`; los triggers escriben con `SECURITY DEFINER`).
 
+### 5.2b Deshacer propio (ROLL-04)
+
+- RPC `undo_my_last_save(page_id)`: solo revierte lotes `checkpoint` cuyo `actor_user_id` es el propio usuario, los 2 más recientes de esa página, y **solo las filas que ese lote cambió**. Si después otro usuario (p. ej. el GM) cambió las mismas filas, el deshacer se rechaza y se le sugiere pedírselo al GM.
+- Cada deshacer propio genera una notificación al GM (NOTIF-02).
+
 ### 5.3 Solicitudes de conocimiento
 
 - El jugador crea solicitudes solo para sus participaciones y sobre páginas que ve o menciones `???` de bloques que ve.
-- La respuesta al jugador nunca incluye el título ni el contenido de la página: solo el estado y el mensaje del GM. Lo aprobado se ve porque **se revela** con el sistema normal.
+- La respuesta al jugador nunca incluye el título ni el contenido de la página: solo el estado y el mensaje del GM. El GM, en cambio, ve el enlace real al destino (REQ-08). Lo aprobado se ve porque **se revela** con el sistema normal.
 
 ---
 
@@ -285,6 +291,7 @@ eff_visibility `all` en un objeto de E  →  se convierte en custom(participacio
 | F-28 | **Solicitud** que devuelve el título de una página `???` | La respuesta solo lleva estado y mensaje (§5.3). |
 | F-29 | **Token de IA** robado | Hash, caducidad, revocación, scopes mínimos; el agente nunca supera los permisos de su usuario. |
 | F-30 | **Respaldos** con todos los secretos | Cifrados con contraseña del GM, en repositorio privado (STRUCTURE ADR-010). |
+| F-31 | **Notificación** que menciona algo oculto | El texto se arma con datos visibles para el destinatario (NOTIF-04). |
 
 ---
 
