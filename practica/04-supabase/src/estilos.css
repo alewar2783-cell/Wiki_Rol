@@ -1,0 +1,106 @@
+/* Mismos colores que los ejercicios anteriores */
+:root {
+  --fondo: #14161c;
+  --panel: #232733;
+  --cabecera-panel: #2e3446;
+  --borde: #3b4256;
+  --texto: #e6e6eb;
+  --texto-suave: #9aa0ae;
+  --acento: #d4a24c;
+  --peligro: #e0605a;
+}
+
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.pagina {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 24px 16px 40px;
+}
+
+h1 {
+  margin: 0;
+  color: var(--acento);
+}
+
+.subtitulo {
+  margin: 4px 0 20px;
+  color: var(--texto-suave);
+}
+
+/* Galería: tantas tarjetas por fila como quepan (mínimo 220px cada una) */
+.galeria {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.tarjeta {
+  background: var(--panel);
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  padding: 16px;
+}
+
+.retrato {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 8px;
+  border-radius: 50%;
+  background: var(--cabecera-panel);
+  border: 2px solid var(--acento);
+  color: var(--acento);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.8rem;
+  font-weight: bold;
+}
+
+.tarjeta h2 {
+  margin: 0 0 10px;
+  font-size: 1.1rem;
+  text-align: center;
+  color: var(--acento);
+}
+
+.tarjeta table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.tarjeta th,
+.tarjeta td {
+  padding: 4px 6px;
+  border-top: 1px solid var(--borde);
+  text-align: left;
+}
+
+.tarjeta th {
+  width: 40%;
+  color: var(--texto-suave);
+  font-weight: normal;
+}
+
+.descripcion {
+  margin: 10px 0 0;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.aviso {
+  max-width: 600px;
+  margin: 40px auto;
+  padding: 0 16px;
+  text-align: center;
+  color: var(--texto-suave);
+}
+
+.aviso-error {
+  color: var(--peligro);
+}

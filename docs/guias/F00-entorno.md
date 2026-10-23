@@ -183,7 +183,7 @@ Cuando llegues a este paso, avísame y lo hacemos juntos: te explico cada etique
 - [x] Ejercicio 1: ficha en HTML/CSS (`practica/01-ficha-html/`)
 - [x] Ejercicio 2: tirador de dados en JavaScript, con d6, d14, modificador y ventaja (`practica/02-dado-js/`)
 - [x] Ejercicio 3: el dado como componentes de React con Vite (`practica/03-dado-react/`)
-- [ ] Ejercicio 4: leer una tabla de Supabase
+- [x] Ejercicio 4: Supabase en tu PC (Docker), tabla `personajes` con RLS y página React que la lee (`practica/04-supabase/`)
 
 ### Cómo arrancar el Ejercicio 3
 
@@ -206,3 +206,45 @@ pnpm dev
 ```
 
 Abre en el navegador la dirección que aparece (`http://localhost:5173`). Si cambias un archivo y guardas, la página se actualiza sola. Para apagar el servidor: **Ctrl+C** en la terminal.
+
+### Cómo arrancar el Ejercicio 4
+
+Necesita **Docker Desktop abierto** (la base de datos corre dentro de Docker).
+
+```bash
+cd D:\Ale\Wiki_Rol\practica\04-supabase
+```
+
+Solo la primera vez: descargar las librerías y crear tu archivo de configuración local.
+
+```bash
+pnpm install
+```
+
+```bash
+copy .env.example .env.local
+```
+
+Encender la base de datos (la primera vez descarga varias "cajas" de Docker y tarda unos minutos):
+
+```bash
+pnpm db:start
+```
+
+Ese comando muestra una lista de datos. Copia el valor de `PUBLISHABLE_KEY` dentro de `.env.local` (si no lo ves, `pnpm db:status` lo muestra otra vez). Después arranca la página:
+
+```bash
+pnpm dev
+```
+
+Y abre `http://localhost:5174`.
+
+**Para explorar:** `http://127.0.0.1:54323` abre **Supabase Studio**, un panel para ver y editar la base de datos con el ratón. En *Table Editor → personajes* puedes añadir un personaje, recargar la página y verlo aparecer.
+
+**Para apagar:** Ctrl+C detiene la página; la base de datos se apaga con:
+
+```bash
+pnpm db:stop
+```
+
+Con esto, **la F00 está completa**. La siguiente fase es la **F0 — Fundaciones**: el proyecto real de la wiki.

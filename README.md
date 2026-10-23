@@ -8,7 +8,7 @@ en tiempo real, mapas con niebla de guerra y música persistente.
 
 Uso personal: un GM, varios mundos homebrew organizados en **Mundo → Campañas → Partidas → Personajes**, jugadores en persona y online (con el móvil).
 
-> Estado: **F00 — preparando el entorno**. Aún no hay código de la app.
+> Estado: **F00 completa** (entorno listo y 4 ejercicios de práctica en `practica/`). Siguiente: **F0 — Fundaciones**. Aún no hay código de la app.
 
 ## Documentación
 
