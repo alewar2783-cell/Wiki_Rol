@@ -1,0 +1,2 @@
+-- Datos de prueba para el desarrollo local (se cargan con: pnpm db:reset).
+-- En F1: mundo demo con GM, dos jugadores y secretos de prueba (PERMISSIONS §9).

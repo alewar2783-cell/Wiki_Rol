@@ -1,0 +1,37 @@
+/*
+  Tokens de diseño (DESIGN.md §2). Valores por defecto = tema "Fantasía oscura".
+  Cada mundo y cada campaña podrán sobrescribirlos (THEME-01, W-09).
+  Regla: los componentes de contenido NUNCA usan colores literales, solo estos tokens.
+*/
+:root {
+  /* Contenido de la wiki (lo cambia el tema de cada mundo/campaña) */
+  --wiki-bg: #14161c;
+  --wiki-canvas: #1b1e26;
+  --wiki-panel-bg: #232733;
+  --wiki-panel-border: #3b4256;
+  --wiki-panel-header-bg: #2e3446;
+  --wiki-panel-header-fg: #e8d9a8;
+  --wiki-text: #e6e6eb;
+  --wiki-text-muted: #9aa0ae;
+  --wiki-link: #7fb4ff;
+  --wiki-link-missing: #ff8a7a;
+  --wiki-accent: #d4a24c;
+  --wiki-success: #5fbf77;
+  --wiki-warning: #e0b341;
+  --wiki-danger: #e0605a;
+
+  /* Modo Secreto (solo los ve el GM) — DESIGN §4 */
+  --vis-gm: #b5524c;
+  --vis-custom: #d49a3a;
+  --vis-private: #8f6bd1;
+  --vis-unknown: #e08a3a;
+
+  /* Forma */
+  --wiki-radius: 6px;
+  --wiki-border-width: 1px;
+
+  /* Medidas del layout */
+  --sidebar-width: 260px;
+  --infobox-width: 320px;
+  --canvas-max-width: 900px;
+}

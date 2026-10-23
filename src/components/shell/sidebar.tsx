@@ -1,0 +1,91 @@
+import {
+  BookOpen,
+  CalendarClock,
+  ChevronDown,
+  FileText,
+  Folder,
+  Map,
+  NotebookPen,
+  Settings,
+  Share2,
+  Star,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { es } from "@/i18n/es";
+
+type TreeItem = { label: string; kind: "folder" | "page"; depth: number };
+
+// Árbol de ejemplo (en F1 saldrá de la base de datos, filtrado por permisos)
+const demoTree: TreeItem[] = [
+  { label: "Eldoria", kind: "folder", depth: 0 },
+  { label: "Reinos", kind: "folder", depth: 1 },
+  { label: "Aldric III", kind: "page", depth: 2 },
+  { label: "Ciudad de Varn", kind: "page", depth: 2 },
+  { label: "Bestiario", kind: "folder", depth: 1 },
+  { label: "Historia", kind: "page", depth: 1 },
+];
+
+const sections: { label: string; icon: LucideIcon }[] = [
+  { label: es.nav.maps, icon: Map },
+  { label: es.nav.timeline, icon: CalendarClock },
+  { label: es.nav.graph, icon: Share2 },
+  { label: es.nav.journal, icon: NotebookPen },
+  { label: es.nav.settings, icon: Settings },
+];
+
+// Panel lateral (TREE-03). Solo en escritorio; en el móvil se usa la navegación inferior.
+export function Sidebar() {
+  return (
+    <aside
+      aria-label={es.shell.navigation}
+      className="border-wiki-border bg-wiki-canvas sticky top-14 hidden h-[calc(100vh-3.5rem)] w-[var(--sidebar-width)] shrink-0 overflow-y-auto border-r p-3 text-sm md:block"
+    >
+      <p className="text-wiki-muted mb-1 flex items-center gap-2 px-2 text-xs tracking-wide uppercase">
+        <Star size={12} /> {es.shell.favorites}
+      </p>
+      <a
+        className="hover:bg-wiki-panel rounded-wiki mb-4 flex items-center gap-2 px-2 py-1"
+        href="#"
+      >
+        <BookOpen size={14} /> Aldric III
+      </a>
+
+      <ul>
+        {demoTree.map((item) => (
+          <li key={item.label}>
+            <a
+              href="#"
+              className="hover:bg-wiki-panel rounded-wiki flex items-center gap-2 py-1 pr-2"
+              style={{ paddingLeft: `${0.5 + item.depth * 1}rem` }}
+            >
+              {item.kind === "folder" ? (
+                <>
+                  <ChevronDown size={14} className="text-wiki-muted" />
+                  <Folder size={14} className="text-wiki-accent" />
+                </>
+              ) : (
+                <FileText size={14} className="text-wiki-muted ml-[18px]" />
+              )}
+              <span className="truncate">{item.label}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+
+      <hr className="border-wiki-border my-3" />
+
+      <ul>
+        {sections.map(({ label, icon: Icon }) => (
+          <li key={label}>
+            <a
+              href="#"
+              className="hover:bg-wiki-panel rounded-wiki flex items-center gap-2 px-2 py-1"
+            >
+              <Icon size={14} className="text-wiki-muted" /> {label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </aside>
+  );
+}

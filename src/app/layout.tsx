@@ -1,0 +1,27 @@
+import type { Metadata } from "next";
+import { Cinzel, Inter, JetBrains_Mono } from "next/font/google";
+import { es } from "@/i18n/es";
+import "./globals.css";
+
+// Tipografías por defecto (DESIGN §2.3). Cada mundo podrá elegir las suyas (THEME-04).
+const cinzel = Cinzel({ variable: "--font-cinzel", subsets: ["latin"] });
+const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
+const jetbrainsMono = JetBrains_Mono({ variable: "--font-jetbrains-mono", subsets: ["latin"] });
+
+export const metadata: Metadata = {
+  title: es.app.name,
+  description: es.app.tagline,
+  // Las wikis de campaña nunca deben aparecer en buscadores (PERMISSIONS F-17)
+  robots: { index: false, follow: false },
+};
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html
+      lang="es"
+      className={`${cinzel.variable} ${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
+    >
+      <body className="min-h-full">{children}</body>
+    </html>
+  );
+}

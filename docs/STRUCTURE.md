@@ -303,3 +303,8 @@ El plan gratuito de Supabase tiene poco espacio de archivos (~1 GB) y un límite
 ### ADR-011 — IA por propuestas y MCP remoto
 - **Decisión:** servidor MCP en `app/api/mcp/` (transporte HTTP estándar, autorización por conexión/token) que reutiliza `src/server/queries` y `src/server/actions` con la identidad del usuario. Las herramientas de escritura solo crean `proposals` o contenido oculto marcado "🤖 Pendiente de revisión".
 - **Consecuencia:** cualquier cliente MCP sirve (Claude, ChatGPT, Codex, Antigravity…) y ninguno puede hacer más que su usuario ni saltarse la revisión.
+
+### ADR-012 — Next.js 16 con Cache Components
+- **Contexto:** Next.js 16 trae cambios grandes respecto a versiones anteriores (`middleware` pasa a llamarse `proxy`, APIs de petición asíncronas, Turbopack por defecto). La documentación de la versión instalada está en `node_modules/next/dist/docs/` y hay que leerla antes de escribir código (ver `AGENTS.md`).
+- **Decisión:** se usa con `cacheComponents` activado. Todo es dinámico salvo que se marque con `"use cache"`. Leer la sesión (cookies) solo puede hacerse dentro de un `<Suspense>`.
+- **Regla de seguridad (F-18):** prohibido `"use cache"` / `"use cache: remote"` con datos de un mundo; si hace falta caché por usuario, `"use cache: private"` (vive solo en el navegador de ese usuario).

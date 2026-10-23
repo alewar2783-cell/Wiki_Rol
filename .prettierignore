@@ -1,0 +1,7 @@
+.next
+node_modules
+pnpm-lock.yaml
+practica
+supabase/.temp
+src/lib/database.types.ts
+docs

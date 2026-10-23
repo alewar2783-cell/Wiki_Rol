@@ -1,0 +1,15 @@
+# Finales de línea: siempre LF (estilo Linux) en el repositorio y en tu PC.
+# Evita los avisos "LF will be replaced by CRLF" y diferencias falsas entre Windows y el servidor.
+* text=auto eol=lf
+
+# Archivos binarios: Git no debe tocarlos
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.mp3 binary
+*.ogg binary

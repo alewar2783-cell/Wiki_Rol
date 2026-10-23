@@ -1,0 +1,53 @@
+@import "tailwindcss";
+@import "../styles/theme-tokens.css";
+
+/*
+  Conecta los tokens con Tailwind: así se puede escribir "bg-wiki-panel" o "text-wiki-accent"
+  en vez de colores sueltos. "inline" hace que Tailwind lea la variable en vivo,
+  para que el tema de cada mundo pueda cambiarla.
+*/
+@theme inline {
+  --color-wiki-bg: var(--wiki-bg);
+  --color-wiki-canvas: var(--wiki-canvas);
+  --color-wiki-panel: var(--wiki-panel-bg);
+  --color-wiki-border: var(--wiki-panel-border);
+  --color-wiki-header: var(--wiki-panel-header-bg);
+  --color-wiki-header-fg: var(--wiki-panel-header-fg);
+  --color-wiki-text: var(--wiki-text);
+  --color-wiki-muted: var(--wiki-text-muted);
+  --color-wiki-link: var(--wiki-link);
+  --color-wiki-accent: var(--wiki-accent);
+  --color-wiki-success: var(--wiki-success);
+  --color-wiki-warning: var(--wiki-warning);
+  --color-wiki-danger: var(--wiki-danger);
+
+  --radius-wiki: var(--wiki-radius);
+
+  --font-display: var(--font-cinzel);
+  --font-sans: var(--font-inter);
+  --font-mono: var(--font-jetbrains-mono);
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  background: var(--wiki-bg);
+  color: var(--wiki-text);
+  font-family: var(--font-inter), system-ui, sans-serif;
+  line-height: 1.6;
+}
+
+/* Foco visible siempre (DESIGN §8) */
+:focus-visible {
+  outline: 2px solid var(--wiki-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
