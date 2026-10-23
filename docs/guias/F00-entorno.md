@@ -182,4 +182,27 @@ Cuando llegues a este paso, avísame y lo hacemos juntos: te explico cada etique
 - [x] El repositorio en GitHub muestra los documentos (`alewar2783-cell/Wiki_Rol`)
 - [x] Ejercicio 1: ficha en HTML/CSS (`practica/01-ficha-html/`)
 - [x] Ejercicio 2: tirador de dados en JavaScript, con d6, d14, modificador y ventaja (`practica/02-dado-js/`)
-- [ ] Ejercicios 3–4 de [LEARNING §3](../LEARNING.md): el dado como componente React y leer una tabla de Supabase
+- [x] Ejercicio 3: el dado como componentes de React con Vite (`practica/03-dado-react/`)
+- [ ] Ejercicio 4: leer una tabla de Supabase
+
+### Cómo arrancar el Ejercicio 3
+
+Es un proyecto "de verdad": tiene librerías que hay que descargar y un servidor que lo muestra mientras programas.
+
+```bash
+cd D:\Ale\Wiki_Rol\practica\03-dado-react
+```
+
+Descarga las librerías (solo la primera vez; quedan en la carpeta `node_modules`, que Git ignora):
+
+```bash
+pnpm install
+```
+
+Arranca el servidor de desarrollo:
+
+```bash
+pnpm dev
+```
+
+Abre en el navegador la dirección que aparece (`http://localhost:5173`). Si cambias un archivo y guardas, la página se actualiza sola. Para apagar el servidor: **Ctrl+C** en la terminal.

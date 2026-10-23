@@ -1,0 +1,127 @@
+/* Mismos colores que los ejercicios 1 y 2 */
+:root {
+  --fondo: #14161c;
+  --panel: #232733;
+  --panel-claro: #2e3446;
+  --borde: #3b4256;
+  --texto: #e6e6eb;
+  --texto-suave: #9aa0ae;
+  --acento: #d4a24c;
+  --exito: #5fbf77;
+  --peligro: #e0605a;
+}
+
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.bandeja {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 24px 16px 40px;
+}
+
+h1 {
+  margin: 0 0 20px;
+  color: var(--acento);
+  text-align: center;
+}
+
+/* Cuadrícula de dados: tantas columnas como quepan (mínimo 150px cada una).
+   En el móvil quedan 2 por fila; en el PC, 5. */
+.dados {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.dado {
+  background: var(--panel);
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  padding: 16px 12px;
+  text-align: center;
+}
+
+.dado h2 {
+  margin: 0 0 12px;
+  font-size: 1rem;
+  color: var(--texto-suave);
+  min-height: 2.4em; /* que los títulos largos no descuadren las tarjetas */
+}
+
+.resultado {
+  width: 80px;
+  height: 80px;
+  margin: 0 auto 12px;
+  border: 3px solid var(--acento);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  font-weight: bold;
+  animation: salto 250ms ease-out;
+}
+
+.resultado.critico {
+  border-color: var(--exito);
+  color: var(--exito);
+}
+
+.resultado.pifia {
+  border-color: var(--peligro);
+  color: var(--peligro);
+}
+
+/* La animación: empieza pequeño y girado, termina normal */
+@keyframes salto {
+  from {
+    transform: scale(0.6) rotate(-20deg);
+  }
+  to {
+    transform: scale(1) rotate(0);
+  }
+}
+
+.boton {
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: 8px;
+  background: var(--acento);
+  color: #1b1e26;
+  font-size: 1rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.boton:hover {
+  filter: brightness(1.1);
+}
+
+.boton:active {
+  transform: scale(0.97);
+}
+
+.titulo-historial {
+  margin: 28px 0 8px;
+  font-size: 1.1rem;
+  color: var(--texto-suave);
+}
+
+.vacio {
+  color: var(--texto-suave);
+}
+
+.historial {
+  margin: 0;
+  padding-left: 1.5em;
+}
+
+.detalle {
+  color: var(--texto-suave);
+}

@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "ejercicio-3-dado-react",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--dir", "practica/03-dado-react", "dev", "--port", "5173", "--strictPort"],
+      "port": 5173
+    }
+  ]
+}
