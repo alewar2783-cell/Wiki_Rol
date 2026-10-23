@@ -310,10 +310,10 @@ Los jugadores piden acceso a información que su personaje debería conocer (vie
 |---|---|---|
 | REQ-01 | El jugador pide información de tres formas (K-01): (a) botón **"Solicitar información"** en una página visible; (b) **seleccionar una parte** (un bloque o párrafo que ve) y pedir "más sobre esto"; (c) **clic derecho** (o **mantener pulsado** en Android) sobre un enlace desconocido `???` → "Solicitar información". La solicitud queda asociada a su participación activa, con un motivo y, si quiere, entradas de su diario como prueba. | P1 |
 | REQ-02 | El GM tiene una **bandeja de solicitudes**. Al abrir una, ve la página completa marcando lo que ese personaje aún no ve, y elige: **revelar todo** · **revelar solo algunos bloques/propiedades** (parcial) · **rechazar** (con mensaje opcional). | P1 |
-| REQ-03 | Aprobar = revelar a esa participación (o a toda su partida, si el GM lo marca, ❓ K-02). Usa el mismo sistema de visibilidad: no existen permisos nuevos. | P1 |
+| REQ-03 | Al aprobar, el GM elige a quién revelar (K-02): **solo al personaje que lo pidió** (por defecto) · **a toda su partida** · **a ciertos personajes de esa partida** (p. ej. 2 de los 4 que la juegan). Usa el mismo sistema de visibilidad: no existen permisos nuevos. | P1 |
 | REQ-04 | **Seguridad**: pedir no revela nada. El jugador no sabe qué bloques están ocultos ni el título de una página `???`; solo pide "más sobre esto". La respuesta llega únicamente como lo que el GM decida revelar. | P1 |
 | REQ-05 | El jugador ve el estado de sus solicitudes (pendiente · aprobada · aprobada en parte · rechazada) y recibe aviso cuando cambia. | P1 |
-| REQ-06 | Máximo de solicitudes pendientes por jugador para no saturar al GM (❓ K-03). | P2 |
+| REQ-06 | Máximo **5 solicitudes pendientes** por jugador a la vez (K-03). Los jugadores no ven las solicitudes de sus compañeros (K-04). | P1 |
 | REQ-07 | **Skill de IA**: con permiso del jugador, su IA lee sus notas y diario, detecta cosas que su personaje probablemente sabe y **redacta** solicitudes con pruebas. El jugador las revisa y las envía; la IA nunca concede acceso. | P2 |
 | REQ-08 | En la bandeja del GM, una solicitud hecha desde un `???` muestra el **enlace real** a la página o bloque de destino (el GM nunca ve `???`), junto al bloque desde donde se pidió. | P1 |
 
@@ -464,8 +464,8 @@ Tres redes de seguridad, de la más fina a la más gruesa: **historial** (deshac
 | ROLL-01 | **Restaurar (GM)**: el GM puede volver **cualquier** bloque, propiedad, página o ficha a **cualquier** punto de guardado anterior, o deshacer un lote completo (p. ej. todo lo que hizo una IA). Restaurar también queda registrado y se puede deshacer. | P1 |
 | ROLL-02 | **Papelera**: páginas, bloques y archivos borrados se guardan 30 días antes de borrarse de verdad. | P1 |
 | ROLL-03 | **Borrado protegido**: borrar una ficha o una página grande pide escribir su nombre para confirmar. | P1 |
-| ROLL-04 | **Deshacer propio (todos)** (B-04): cualquier usuario puede deshacer sus **últimos 2 puntos de guardado** en lo que él mismo puede editar (jugador: su ficha y su diario). Solo deshace **sus propios** cambios: nunca los del GM ni los de otros (p. ej. el daño que el GM aplicó a su vida). El GM recibe una notificación. | P1 |
-| BAK-01 | **Respaldo automático** de la base de datos: **cada día**, **al terminar cada sesión de juego** y con un botón **"Respaldar ahora"** para el GM (B-01). Cifrado con **par de llaves** (❓ B-02, ver STRUCTURE ADR-010) y guardado 30 días. | P0 |
+| ROLL-04 | **Deshacer propio (todos)** (B-04): cualquier usuario puede deshacer sus **últimos 5 puntos de guardado** en lo que él mismo puede editar (jugador: su ficha y su diario). Solo deshace **sus propios** cambios: nunca los del GM ni los de otros (p. ej. el daño que el GM aplicó a su vida). El GM recibe una notificación. | P1 |
+| BAK-01 | **Respaldo automático** de la base de datos: **cada día**, **al terminar cada sesión de juego** y con un botón **"Respaldar ahora"** para el GM (B-01). También cuando se **cierra sola una sesión automática** (B-05). Cifrado con **candado y llave** (`age`, B-02, ver STRUCTURE ADR-010) y guardado 30 días. | P0 |
 | BAK-02 | Archivos: nunca se sobrescriben (cada subida es un archivo nuevo) y los borrados pasan por la papelera. Botón **"Descargar respaldo completo"** (base de datos + archivos), recomendado una vez al mes. | P1 |
 | BAK-03 | **Restaurar desde respaldo**: guía paso a paso para el caso grave, y restauración de un solo mundo desde su exportación (NFR-07). Se prueba de verdad al menos una vez (un respaldo que nunca se probó no es un respaldo). | P1 |
 | BAK-04 | Panel **Respaldos** en Ajustes: fecha del último respaldo y aviso si falló o tiene más de 2 días. | P1 |
@@ -478,7 +478,7 @@ Tres redes de seguridad, de la más fina a la más gruesa: **historial** (deshac
 | NOTIF-02 | Avisos al **GM**: la IA cambió la ficha de un jugador (AI-04), nueva solicitud de conocimiento (REQ-02), un jugador deshizo un guardado (ROLL-04), falló un respaldo (BAK-04). | P1 |
 | NOTIF-03 | Avisos al **jugador**: su solicitud cambió de estado (REQ-05), nueva información revelada (❓ S-04), una IA dejó una propuesta para revisar. | P1 |
 | NOTIF-04 | El texto de un aviso se arma solo con lo que el destinatario puede ver (nunca un título de página oculta). | P1 |
-| NOTIF-05 | Avisos **push** en el móvil Android (web instalada como app) (❓ N-01). | P2 |
+| NOTIF-05 | Avisos **push** en el móvil Android (web instalada como app). Por ahora basta con la campana (N-01); queda preparado para añadirlo más adelante. | P2 |
 
 ---
 

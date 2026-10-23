@@ -42,7 +42,7 @@
 | Iniciar/terminar sesión de juego de una partida | ✅ | ❌ | ❌ |
 | "Ver como" participación/jugador | ✅ | ❌ | ❌ |
 | Ver auditoría completa | ✅ | ❌ (solo el historial de sus fichas y diario) | ❌ |
-| Restaurar versiones / deshacer lotes | ✅ cualquier cambio a cualquier versión | Solo deshacer sus **últimos 2 guardados propios** en su ficha/diario (B-04) | ❌ |
+| Restaurar versiones / deshacer lotes | ✅ cualquier cambio a cualquier versión | Solo deshacer sus **últimos 5 guardados propios** en su ficha/diario (B-04) | ❌ |
 | Conectar una IA propia | ✅ (permisos de GM) | ✅ (solo leer, proponer en su ficha/diario, redactar solicitudes) | ❌ |
 | Aprobar propuestas de IA | ✅ (wiki y todas) | Las de su ficha y diario; el GM recibe aviso y verifica (P-01) | ❌ |
 | Verificar cambios de IA ya aprobados por un jugador | ✅ | ❌ | ❌ |
@@ -237,7 +237,7 @@ eff_visibility `all` en un objeto de E  →  se convierte en custom(participacio
 
 ### 5.2b Deshacer propio (ROLL-04)
 
-- RPC `undo_my_last_save(page_id)`: solo revierte lotes `checkpoint` cuyo `actor_user_id` es el propio usuario, los 2 más recientes de esa página, y **solo las filas que ese lote cambió**. Si después otro usuario (p. ej. el GM) cambió las mismas filas, el deshacer se rechaza y se le sugiere pedírselo al GM.
+- RPC `undo_my_last_save(page_id)`: solo revierte lotes `checkpoint` cuyo `actor_user_id` es el propio usuario, los 5 más recientes de esa página, y **solo las filas que ese lote cambió**. Si después otro usuario (p. ej. el GM) cambió las mismas filas, el deshacer se rechaza y se le sugiere pedírselo al GM.
 - Cada deshacer propio genera una notificación al GM (NOTIF-02).
 
 ### 5.3 Solicitudes de conocimiento

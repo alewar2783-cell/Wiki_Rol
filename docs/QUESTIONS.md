@@ -80,38 +80,11 @@
 | T-02 | ¿Necesitas precisión de **horas** en eventos? | No; año/mes/día. | 🟢 |
 | T-03 | ¿Hacen falta **semanas** con días con nombre ("Lunadía, Fuegodía…")? | Opcionales en el calendario. | 🟢 |
 
-### I. Agentes de IA (seguimiento)
-
-| ID | Pregunta | Propuesta por defecto | |
-|---|---|---|---|
-
-> **I-05 (resuelta) explicado.** Hay dos formas de "tener IA" en la wiki:
-> - **A. Cada uno trae su IA (MCP).** Tú usas tu Claude o ChatGPT; un jugador, el suyo. Su IA se conecta a la wiki como si fuera él. **La wiki no paga nada**: cada uno usa la suscripción que ya tiene (o la versión gratuita, si la permite).
-> - **B. Chat dentro de la web.** Una cajita de chat en la propia wiki. Para eso, la wiki tiene que pagarle a la empresa de IA **por cada mensaje** de cualquier usuario (pago por uso de su API). Cuantos más jugadores pregunten, más pagas tú.
-> Propuesta: solo A.
-
 ### B. Auditoría y respaldos
 
-> **B-02 explicado: candado y llave.** En vez de una contraseña que el robot de GitHub tenga que conocer, se usan dos piezas (herramienta `age`):
-> - **Llave pública = candado abierto.** Se la damos al robot: con ella puede **cerrar** (cifrar) cada respaldo, pero **no puede abrirlo**.
-> - **Llave privada = la única llave.** La guardas tú. Solo con ella se abren los respaldos.
-> Así, aunque alguien entrara a tu GitHub, vería respaldos cerrados con candado y sin la llave. La llave privada es un archivo de texto corto: la guardas en un gestor de contraseñas (Bitwarden o KeePassXC) y una copia en papel. **Si la pierdes, los respaldos no se pueden abrir**, por eso las dos copias.
-
-
 | ID | Pregunta | Propuesta por defecto | |
 |---|---|---|---|
-| B-02 | Respaldos cifrados con un **par de llaves** (explicado abajo): GitHub solo guarda el **candado** (llave pública); la **llave** (privada) la guardas tú en un gestor de contraseñas (Bitwarden o KeePassXC, gratuitos), protegida por una frase de 5–6 palabras al azar, más una copia en papel en un lugar seguro. ¿De acuerdo? | Sí. | 🟡 |
 | B-03 | Historial detallado (con el antes/después) durante **180 días**; después solo queda quién/cuándo/qué. ¿Suficiente? | Sí (la base de datos gratuita tiene 500 MB). | 🟢 |
-| B-05 | Respaldo al terminar cada sesión: ¿también cuando una **sesión automática** (sin registrar) se cierra sola? | Sí. | 🟢 |
-| N-01 | ¿Quieres **avisos en el móvil** (notificaciones push en Android) o basta con la campana dentro de la web? | Campana primero; push más adelante. | 🟢 |
-
-### K. Solicitudes de conocimiento (nuevas)
-
-| ID | Pregunta | Propuesta por defecto | |
-|---|---|---|---|
-| K-02 | Al aprobar, ¿se revela solo al personaje que lo pidió o a toda su partida? | Solo al personaje que lo pidió, con una casilla "revelar a toda la partida". | 🟢 |
-| K-03 | ¿Límite de solicitudes pendientes por jugador? | 5 a la vez. | 🟢 |
-| K-04 | ¿Los demás jugadores ven las solicitudes de sus compañeros? | No. | 🟢 |
 
 ### H. Técnico
 
@@ -179,7 +152,27 @@
 | I-07 | La exportación **excluye los secretos**. | 2026-10-20 | SPECS |
 | I-08 | Primero **MCP**, después Markdown. | 2026-10-20 | SPECS, ROADMAP |
 | B-01 | Respaldo completo **cada día**, **al terminar cada sesión** y con botón **"Respaldar ahora"**. Además, botón **"Guardar"** que crea **puntos de guardado** (versiones): no hace falta un respaldo completo por cada guardado porque el historial ya guarda cada versión. | 2026-10-22 | SPECS, STRUCTURE |
-| B-04 | **Todos** pueden deshacer sus **últimos 2 guardados propios**; el **GM** puede restaurar **cualquier** cambio a cualquier versión anterior. No es pesado si se compactan los autoguardados (AUDIT-08). | 2026-10-22 | SPECS, PERMISSIONS |
+| B-04 | **Todos** pueden deshacer sus **últimos 5 guardados propios**; el **GM** puede restaurar **cualquier** cambio a cualquier versión anterior. No es pesado si se compactan los autoguardados (AUDIT-08). | 2026-10-23 | SPECS, PERMISSIONS, ROADMAP |
 | K-01 | Pedir información desde una página, **seleccionando una parte**, o con **clic derecho / mantener pulsado** sobre un enlace `???`. El GM ve el **enlace real** en vez de `???`. | 2026-10-22 | SPECS, DATA_MODEL |
 | P-01 | Cambios de IA en la ficha de un jugador: **los aprueba el jugador** y el GM recibe una **notificación** para verificarlos. | 2026-10-22 | SPECS, PERMISSIONS, DATA_MODEL |
 | I-05 | Sin chat integrado: **cada uno usa su propia IA** vía MCP. | 2026-10-22 | SPECS |
+| B-02 | Respaldos cifrados con **candado y llave** (`age`): GitHub solo tiene la llave pública; la privada, el GM (gestor de contraseñas + papel). | 2026-10-23 | SPECS, STRUCTURE |
+| B-05 | También se hace respaldo cuando **se cierra sola una sesión automática**. | 2026-10-23 | SPECS, STRUCTURE |
+| N-01 | Basta la **campana** dentro de la web; las notificaciones push en el móvil quedan abiertas para el futuro. | 2026-10-23 | SPECS |
+| K-02 | Al aprobar una solicitud: solo al personaje que la pidió (por defecto), a toda su partida, o **a ciertos personajes de la partida**. | 2026-10-23 | SPECS |
+| K-03 | Máximo **5** solicitudes pendientes por jugador. | 2026-10-23 | SPECS |
+| K-04 | Los jugadores **no** ven las solicitudes de sus compañeros. | 2026-10-23 | SPECS |
+
+---
+
+## Explicaciones de decisiones
+
+> **I-05 (resuelta) explicado.** Hay dos formas de "tener IA" en la wiki:
+> - **A. Cada uno trae su IA (MCP).** Tú usas tu Claude o ChatGPT; un jugador, el suyo. Su IA se conecta a la wiki como si fuera él. **La wiki no paga nada**: cada uno usa la suscripción que ya tiene (o la versión gratuita, si la permite).
+> - **B. Chat dentro de la web.** Una cajita de chat en la propia wiki. Para eso, la wiki tiene que pagarle a la empresa de IA **por cada mensaje** de cualquier usuario (pago por uso de su API). Cuantos más jugadores pregunten, más pagas tú.
+> Propuesta: solo A.
+
+> **B-02 (resuelta) explicado: candado y llave.** En vez de una contraseña que el robot de GitHub tenga que conocer, se usan dos piezas (herramienta `age`):
+> - **Llave pública = candado abierto.** Se la damos al robot: con ella puede **cerrar** (cifrar) cada respaldo, pero **no puede abrirlo**.
+> - **Llave privada = la única llave.** La guardas tú. Solo con ella se abren los respaldos.
+> Así, aunque alguien entrara a tu GitHub, vería respaldos cerrados con candado y sin la llave. La llave privada es un archivo de texto corto: la guardas en un gestor de contraseñas (Bitwarden o KeePassXC) y una copia en papel. **Si la pierdes, los respaldos no se pueden abrir**, por eso las dos copias.

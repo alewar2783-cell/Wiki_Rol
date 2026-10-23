@@ -58,7 +58,7 @@ F00 Entorno y bases ─► F0 Fundaciones ─► F1 Mundos+Árbol ─► F2 Edit
 - Visibilidad por bloque y por propiedad, indicadores del GM y advertencia "¡El personaje no sabe esto!". (PERM-04, PERM-05, PERM-07)
 - "Ver como…" (ROLE-08).
 - Botón **Guardar** y puntos de guardado, compactación de autoguardados. (ED-13b, AUDIT-08)
-- Historial de página/ficha, **restaurar** (GM) y **deshacer mis últimos 2 guardados** (todos), borrado protegido. (AUDIT-04, ROLL-01, ROLL-03, ROLL-04)
+- Historial de página/ficha, **restaurar** (GM) y **deshacer mis últimos 5 guardados** (todos), borrado protegido. (AUDIT-04, ROLL-01, ROLL-03, ROLL-04)
 
 **Aprendes:** estado en React, componentes complejos, drag & drop, JSON, editores de texto.
 **DoD:** una página de NPC con 2 columnas, un panel "Trasfondo oscuro" oculto y una propiedad "Verdadera lealtad" visible solo para un personaje; los jugadores ven lo que les toca (con advertencia cuando corresponde) y no reciben lo oculto.
