@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { BlockEditor } from "@/components/editor/block-editor";
+import { BlockView } from "@/components/editor/block-view";
 import { CreatePageForm } from "@/components/pages/create-page-form";
 import { MovePageForm } from "@/components/pages/move-page-form";
 import { RenamePageForm } from "@/components/pages/rename-page-form";
@@ -15,6 +17,7 @@ import {
   getWorldTree,
   type TreeNode,
 } from "@/server/queries/pages";
+import { getPageBlocks } from "@/server/queries/blocks";
 import { getWorldContext } from "@/server/queries/worlds";
 
 export const metadata: Metadata = { title: es.app.name };
@@ -58,9 +61,10 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
   if (!world || !page || page.worldId !== world.id) notFound();
 
   const isGm = world.myRole === "gm";
-  const [tree, audienceOptions] = await Promise.all([
+  const [tree, audienceOptions, blocks] = await Promise.all([
     getWorldTree(world.id),
     isGm ? getAudienceOptions(world.id) : Promise.resolve(null),
+    page.kind === "page" ? getPageBlocks(page.id) : Promise.resolve([]),
   ]);
   const node = findNode(tree, page.id);
   const children = node?.children ?? [];
@@ -121,9 +125,13 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
         </div>
       )}
 
-      <p className="border-wiki-border text-wiki-muted rounded-wiki border border-dashed p-6 text-center text-sm">
-        {es.pages.contentSoon}
-      </p>
+      {/* El lienzo (las carpetas solo agrupan, TREE-02) */}
+      {page.kind === "page" &&
+        (isGm ? (
+          <BlockEditor key={page.id} pageId={page.id} initialBlocks={blocks} />
+        ) : (
+          <BlockView blocks={blocks} />
+        ))}
 
       {(children.length > 0 || page.kind === "folder") && (
         <section className="flex flex-col gap-2">
