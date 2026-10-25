@@ -2,39 +2,99 @@ import { es } from "@/i18n/es";
 import type { BlockType } from "./schema";
 
 // Los bloques que se pueden insertar con el menú "/" (ED-04) y a los que se puede convertir uno
-// de texto (ED-03). Los contenedores, imágenes, etc. se suman en las próximas partes de la F2.
+// de texto (ED-03). Imágenes y demás se suman en las próximas partes de la F2.
 
-export type CatalogItem = { type: BlockType; label: string; keywords: string[] };
+export type CatalogItem = {
+  /** Identificador de la opción (hay dos de columnas: 2 y 3). */
+  key: string;
+  type: BlockType;
+  label: string;
+  keywords: string[];
+  /** Solo para columnas: cuántas. */
+  columns?: number;
+};
 
 export const blockCatalog: CatalogItem[] = [
-  { type: "paragraph", label: es.blocks.types.paragraph!, keywords: ["texto", "parrafo", "p"] },
   {
+    key: "paragraph",
+    type: "paragraph",
+    label: es.blocks.types.paragraph!,
+    keywords: ["texto", "parrafo", "p"],
+  },
+  {
+    key: "heading_1",
     type: "heading_1",
     label: es.blocks.types.heading_1!,
     keywords: ["h1", "titulo", "encabezado"],
   },
-  { type: "heading_2", label: es.blocks.types.heading_2!, keywords: ["h2", "titulo", "subtitulo"] },
-  { type: "heading_3", label: es.blocks.types.heading_3!, keywords: ["h3", "titulo"] },
   {
+    key: "heading_2",
+    type: "heading_2",
+    label: es.blocks.types.heading_2!,
+    keywords: ["h2", "titulo", "subtitulo"],
+  },
+  {
+    key: "heading_3",
+    type: "heading_3",
+    label: es.blocks.types.heading_3!,
+    keywords: ["h3", "titulo"],
+  },
+  {
+    key: "bulleted_item",
     type: "bulleted_item",
     label: es.blocks.types.bulleted_item!,
     keywords: ["lista", "vinetas", "ul"],
   },
   {
+    key: "numbered_item",
     type: "numbered_item",
     label: es.blocks.types.numbered_item!,
     keywords: ["lista", "numerada", "ol"],
   },
   {
+    key: "todo_item",
     type: "todo_item",
     label: es.blocks.types.todo_item!,
     keywords: ["tarea", "todo", "casilla", "check"],
   },
-  { type: "quote", label: es.blocks.types.quote!, keywords: ["cita", "quote"] },
+  { key: "quote", type: "quote", label: es.blocks.types.quote!, keywords: ["cita", "quote"] },
   {
+    key: "divider",
     type: "divider",
     label: es.blocks.types.divider!,
     keywords: ["separador", "linea", "divisor", "hr"],
+  },
+  {
+    key: "callout",
+    type: "callout",
+    label: es.blocks.types.callout!,
+    keywords: ["aviso", "callout", "alerta", "nota"],
+  },
+  {
+    key: "toggle",
+    type: "toggle",
+    label: es.blocks.types.toggle!,
+    keywords: ["desplegable", "toggle", "plegable"],
+  },
+  {
+    key: "panel",
+    type: "panel",
+    label: es.blocks.types.panel!,
+    keywords: ["panel", "caja", "recuadro"],
+  },
+  {
+    key: "columns_2",
+    type: "columns",
+    label: es.blocks.types.columns_2!,
+    keywords: ["columnas", "2"],
+    columns: 2,
+  },
+  {
+    key: "columns_3",
+    type: "columns",
+    label: es.blocks.types.columns_3!,
+    keywords: ["columnas", "3"],
+    columns: 3,
   },
 ];
 
@@ -45,13 +105,23 @@ const normalize = (text: string) =>
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "");
 
-/** Lo que muestra el menú "/" para lo que se escribió después de la barra. */
+/**
+ * Lo que muestra el menú "/" para lo que se escribió después de la barra. Primero lo que
+ * empieza igual ("2" → "2 columnas"), luego por palabra clave, y al final lo que solo lo contiene.
+ */
 export function filterCatalog(query: string): CatalogItem[] {
   const wanted = normalize(query.trim());
   if (!wanted) return blockCatalog;
-  return blockCatalog.filter(
-    (item) =>
-      normalize(item.label).includes(wanted) ||
-      item.keywords.some((keyword) => keyword.startsWith(wanted)),
-  );
+  const rank = (item: CatalogItem) => {
+    const label = normalize(item.label);
+    if (label.startsWith(wanted)) return 0;
+    if (item.keywords.some((keyword) => keyword.startsWith(wanted))) return 1;
+    if (label.includes(wanted)) return 2;
+    return 3;
+  };
+  return blockCatalog
+    .map((item) => ({ item, score: rank(item) }))
+    .filter(({ score }) => score < 3)
+    .sort((a, b) => a.score - b.score)
+    .map(({ item }) => item);
 }

@@ -1,63 +1,117 @@
 import { renderToReactElement } from "@tiptap/static-renderer/pm/react";
 import { AlertTriangle } from "lucide-react";
+import type { ReactNode } from "react";
 import { es } from "@/i18n/es";
 import { docOf, richTextExtensions } from "@/lib/blocks/rich-text";
 import {
   blockRowSpacing,
+  calloutVariantClass,
   isTextBlock,
   listNumbers,
+  panelVariantClass,
   textBlockClass,
 } from "@/lib/blocks/text-blocks";
 import type { BlockNode } from "@/server/queries/blocks";
 
 // El lienzo de una página en solo lectura (jugadores). Se dibuja en el servidor: al navegador
-// solo llega HTML, y solo de los bloques que PostgreSQL dejó pasar.
+// solo llega HTML, y solo de los bloques que PostgreSQL dejó pasar (un panel oculto ni llega,
+// con todo lo que tiene dentro).
 export function BlockView({ blocks }: { blocks: BlockNode[] }) {
   if (blocks.length === 0) {
     return <p className="text-wiki-muted text-sm">{es.blocks.emptyPage}</p>;
   }
-  const numbers = listNumbers(blocks.map((block) => block.type));
+  return <div className="flex flex-col gap-1">{renderList(blocks)}</div>;
+}
 
-  return (
-    <div className="flex flex-col gap-1">
-      {blocks.map((block, index) => (
-        <div
-          key={block.id}
-          className={`flex items-start gap-2 ${blockRowSpacing[block.type] ?? ""}`}
-        >
-          <Marker
-            type={block.type}
-            number={numbers[index] ?? null}
-            checked={block.content.checked === true}
-          />
-          <div
-            className={`min-w-0 flex-1 ${textBlockClass[block.type] ?? ""} ${
-              block.type === "todo_item" && block.content.checked === true
-                ? "text-wiki-muted line-through"
-                : ""
-            }`}
-          >
-            {isTextBlock(block.type) ? (
-              renderToReactElement({
-                content: docOf(block.content),
-                extensions: richTextExtensions,
-              })
-            ) : (
-              <p className="text-wiki-muted text-xs">{es.blocks.soon(block.type)}</p>
-            )}
-          </div>
-          {/* R-02: lo ves por otro de tus personajes, no por el activo */}
-          {!block.knownByActive && (
-            <AlertTriangle
-              size={14}
-              className="mt-1 shrink-0 text-[var(--vis-unknown)]"
-              aria-label={es.pages.unknownBanner}
-            />
-          )}
-        </div>
-      ))}
+const rich = (block: BlockNode) =>
+  renderToReactElement({ content: docOf(block.content), extensions: richTextExtensions });
+
+function renderList(blocks: BlockNode[]): ReactNode {
+  const numbers = listNumbers(blocks.map((block) => block.type));
+  return blocks.map((block, index) => (
+    <div key={block.id} className={`flex items-start gap-2 ${blockRowSpacing[block.type] ?? ""}`}>
+      <Marker
+        type={block.type}
+        number={numbers[index] ?? null}
+        checked={block.content.checked === true}
+      />
+      <div
+        className={`min-w-0 flex-1 ${textBlockClass[block.type] ?? ""} ${
+          block.type === "todo_item" && block.content.checked === true
+            ? "text-wiki-muted line-through"
+            : ""
+        }`}
+      >
+        {body(block)}
+      </div>
+      {/* R-02: lo ves por otro de tus personajes, no por el activo */}
+      {!block.knownByActive && (
+        <AlertTriangle
+          size={14}
+          className="mt-1 shrink-0 text-[var(--vis-unknown)]"
+          aria-label={es.pages.unknownBanner}
+        />
+      )}
     </div>
-  );
+  ));
+}
+
+function body(block: BlockNode): ReactNode {
+  switch (block.type) {
+    case "divider":
+      return <hr className="border-wiki-border my-3" />;
+    case "callout":
+      return (
+        <div
+          className={`bg-wiki-panel rounded-wiki flex gap-2 border-l-4 p-3 ${
+            calloutVariantClass[String(block.content.variant)] ?? calloutVariantClass.info
+          }`}
+        >
+          <span aria-hidden>{String(block.content.icon ?? "💡")}</span>
+          <div className="min-w-0 flex-1">{rich(block)}</div>
+        </div>
+      );
+    case "toggle":
+      return (
+        <details>
+          <summary className="cursor-pointer font-bold [&_p]:inline">{rich(block)}</summary>
+          <div className="mt-1 flex flex-col gap-1 pl-5">{renderList(block.children)}</div>
+        </details>
+      );
+    case "panel":
+      return (
+        <section
+          className={`rounded-wiki flex flex-col gap-2 border p-3 ${
+            panelVariantClass[String(block.content.variant)] ?? panelVariantClass.normal
+          }`}
+        >
+          {typeof block.content.title === "string" && block.content.title !== "" && (
+            <h3 className="text-wiki-header-fg font-bold">{block.content.title}</h3>
+          )}
+          <div className="flex flex-col gap-1">{renderList(block.children)}</div>
+        </section>
+      );
+    case "columns":
+      return (
+        // LAY-08: en pantallas estrechas las columnas se apilan solas
+        <div
+          className="grid gap-4"
+          style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 12rem), 1fr))" }}
+        >
+          {block.children.map((column) => (
+            <div key={column.id} className="flex min-w-0 flex-col gap-1">
+              {renderList(column.children)}
+            </div>
+          ))}
+        </div>
+      );
+    default:
+      return isTextBlock(block.type) ? (
+        rich(block)
+      ) : (
+        <p className="text-wiki-muted text-xs">{es.blocks.soon(block.type)}</p>
+      );
+  }
 }
 
 function Marker({

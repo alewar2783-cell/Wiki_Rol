@@ -28,7 +28,7 @@ export function SlashMenu({
       ) : (
         items.map((item, index) => (
           <button
-            key={item.type}
+            key={item.key}
             type="button"
             role="option"
             aria-selected={index === selected}

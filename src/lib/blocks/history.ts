@@ -1,15 +1,11 @@
 import type { BlockOp, BlockType } from "./schema";
+import { depthOf, type FlatBlock } from "./tree";
 
 // Historial del editor (ED-11). Antes de cada cambio se guarda una "foto" de los bloques;
 // deshacer = volver a la foto anterior. Para eso basta comparar la página de ahora con la foto
 // y mandar solo las operaciones que faltan: así funciona igual para texto, tipos, orden y borrados.
 
-export type SnapshotBlock = {
-  id: string;
-  type: string;
-  content: Record<string, unknown>;
-  position: string;
-};
+export type SnapshotBlock = FlatBlock;
 
 export const HISTORY_LIMIT = 100;
 
@@ -25,13 +21,15 @@ export function diffOps(
   const wanted = new Set(target.map((block) => block.id));
   const ops: BlockOp[] = [];
 
-  for (const block of target) {
+  // Los contenedores antes que lo que tienen dentro
+  const ordered = [...target].sort((a, b) => depthOf(target, a.id) - depthOf(target, b.id));
+  for (const block of ordered) {
     const existing = now.get(block.id);
     if (!existing) {
       ops.push({
         op: "restore",
         id: block.id,
-        parent_id: null,
+        parent_id: block.parentId,
         type: block.type as BlockType,
         content: block.content,
         position: block.position,
@@ -46,17 +44,20 @@ export function diffOps(
         content: block.content,
       });
     }
-    if (existing.position !== block.position) {
-      ops.push({ op: "move", id: block.id, parent_id: null, position: block.position });
+    if (existing.position !== block.position || existing.parentId !== block.parentId) {
+      ops.push({ op: "move", id: block.id, parent_id: block.parentId, position: block.position });
     }
   }
-  for (const block of current) {
-    if (!wanted.has(block.id)) ops.push({ op: "delete", id: block.id });
-  }
+
+  // Borrar de lo más profundo a lo más cercano: así ningún borrado encuentra su bloque ya borrado
+  const removed = current
+    .filter((block) => !wanted.has(block.id))
+    .sort((a, b) => depthOf(current, b.id) - depthOf(current, a.id));
+  for (const block of removed) ops.push({ op: "delete", id: block.id });
   return ops;
 }
 
-/** Ids de los bloques cuyo texto (o tipo) cambia entre dos fotos: sus editores hay que refrescarlos. */
+/** Ids de los bloques cuyo contenido cambia entre dos fotos: sus editores hay que refrescarlos. */
 export function changedBlockIds(
   current: readonly SnapshotBlock[],
   target: readonly SnapshotBlock[],
