@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { Crown, Plus } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AvatarUploader } from "@/components/profile/avatar-uploader";
@@ -7,6 +9,7 @@ import { AppShell } from "@/components/shell/app-shell";
 import { es } from "@/i18n/es";
 import { signOut } from "@/server/actions/auth";
 import { getCurrentProfile } from "@/server/queries/profile";
+import { listMyWorlds } from "@/server/queries/worlds";
 
 export const metadata: Metadata = { title: `${es.panel.title} — ${es.app.name}` };
 
@@ -66,12 +69,53 @@ async function Welcome() {
         </form>
       </section>
 
-      <section>
-        <h2 className="mb-2 text-lg font-bold">{es.panel.worldsTitle}</h2>
-        <p className="border-wiki-border text-wiki-muted rounded-wiki border border-dashed p-6 text-center">
-          {es.panel.worldsEmpty}
-        </p>
+      <section className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-lg font-bold">{es.panel.worldsTitle}</h2>
+          <Link
+            href="/mundos/nuevo"
+            className="bg-wiki-accent text-wiki-bg rounded-wiki flex items-center gap-1 px-3 py-2 text-sm font-bold hover:brightness-110"
+          >
+            <Plus size={16} />
+            {es.worlds.create}
+          </Link>
+        </div>
+        <WorldList />
       </section>
     </div>
+  );
+}
+
+async function WorldList() {
+  const worlds = await listMyWorlds();
+  if (worlds.length === 0) {
+    return (
+      <p className="border-wiki-border text-wiki-muted rounded-wiki border border-dashed p-6 text-center">
+        {es.panel.worldsEmpty}
+      </p>
+    );
+  }
+  return (
+    <ul className="grid gap-3 sm:grid-cols-2">
+      {worlds.map((world) => (
+        <li key={world.id}>
+          <Link
+            href={`/w/${world.slug}`}
+            className="border-wiki-border bg-wiki-panel rounded-wiki hover:border-wiki-accent flex h-full flex-col gap-1 border p-4"
+          >
+            <span className="flex items-center justify-between gap-2">
+              <span className="font-display text-wiki-accent text-lg font-bold">{world.name}</span>
+              <span className="text-wiki-muted flex items-center gap-1 text-xs">
+                {world.myRole === "gm" && <Crown size={12} className="text-wiki-accent" />}
+                {world.myRole === "gm" ? es.worlds.roleGm : es.worlds.rolePlayer}
+              </span>
+            </span>
+            {world.description && (
+              <span className="text-wiki-muted line-clamp-2 text-sm">{world.description}</span>
+            )}
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }

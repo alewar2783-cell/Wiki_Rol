@@ -7,18 +7,22 @@ type AppShellProps = {
   children: ReactNode;
   /** Si se indica, estamos dentro de un mundo: se muestran el árbol y la navegación de sesión. */
   worldName?: string;
+  /** Dirección de la portada del mundo (/w/slug). */
+  worldHref?: string;
+  /** Solo para la vista previa del diseño: datos de ejemplo en el árbol y la barra. */
+  demo?: boolean;
 };
 
 // Estructura general de la app (DESIGN §1):
 // barra superior · panel lateral (escritorio) · contenido · navegación inferior (móvil).
-export function AppShell({ children, worldName }: AppShellProps) {
+export function AppShell({ children, worldName, worldHref, demo = false }: AppShellProps) {
   const insideWorld = worldName !== undefined;
 
   return (
     <div className="flex min-h-screen flex-col">
-      <Topbar worldName={worldName} />
+      <Topbar worldName={worldName} worldHref={worldHref} demo={demo} />
       <div className="flex flex-1">
-        {insideWorld && <Sidebar />}
+        {insideWorld && <Sidebar worldHref={worldHref} demo={demo} />}
         {/* pb-24 en móvil: deja sitio para la navegación inferior */}
         <main
           className={`min-w-0 flex-1 px-4 pt-6 md:px-8 md:pb-10 ${insideWorld ? "pb-24" : "pb-10"}`}
