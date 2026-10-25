@@ -21,7 +21,7 @@ create function pg_temp.tree_titles() returns text language sql as $$
 $$;
 
 insert into public.worlds (id, name, slug, owner_id)
-  values ('a0000000-0000-0000-0000-000000000000', 'Eldoria', 'eldoria', '11111111-1111-1111-1111-111111111111');
+  values ('a0000000-0000-0000-0000-000000000000', 'Eldoria', 'eldoria-test', '11111111-1111-1111-1111-111111111111');
 insert into public.world_members (world_id, user_id) values
   ('a0000000-0000-0000-0000-000000000000', '22222222-2222-2222-2222-222222222222');
 

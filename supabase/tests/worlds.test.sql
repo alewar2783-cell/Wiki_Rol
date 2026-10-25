@@ -19,7 +19,7 @@ select pg_temp.act_as('11111111-1111-1111-1111-111111111111');
 
 select lives_ok(
   $$ insert into public.worlds (id, name, slug, owner_id)
-     values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Eldoria', 'eldoria', '11111111-1111-1111-1111-111111111111') $$,
+     values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Eldoria', 'eldoria-test', '11111111-1111-1111-1111-111111111111') $$,
   'cualquiera con sesión puede crear un mundo'
 );
 

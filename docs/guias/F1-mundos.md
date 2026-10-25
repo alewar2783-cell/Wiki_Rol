@@ -18,7 +18,19 @@ Todo se hace **en local** (decisión 2026-10-25). Cada parte se prueba (tests + 
 | **F1.4** | Personajes, participaciones, invitaciones por código (`join_playthrough`) y selector de participación activa + 19 tests | ✅ |
 | **F1.5** | Páginas: tabla `pages` (árbol, carpetas), **infraestructura de visibilidad** (audiencias, `eff_*`, `can_see`, `known_by_active`, `visible_parent_id`), crear/renombrar páginas, árbol lateral real, breadcrumbs con `???`, editor "¿Quién puede ver esta página?" y mandar a la papelera + 29 tests | ✅ |
 | **F1.6** | Mover páginas arrastrando (drag & drop) o con "Mover a…", carpeta ↔ página y pantalla de papelera (restaurar, borrar, vaciar) + 18 tests | ✅ |
-| **F1.7** | Mundo demo en el seed (Eldoria, 2 campañas, 3 partidas), matriz completa de tests pgTAP (PERMISSIONS §9) y **test canario** e2e con Playwright | ⏳ siguiente |
+| **F1.7** | Mundo demo en el seed (Eldoria, 2 campañas, 3 partidas, Lyra en 2 partidas), matriz pgTAP de `pages` (PERMISSIONS §9.1) y **test canario** e2e con Playwright, también en CI | ✅ |
+| **F1.8** | Selector de **partida en curso** para el GM (HIER-09) y página de **Ajustes** del mundo (miembros, invitaciones, personajes) | ⏳ siguiente |
+
+**Movido a otras fases** (dependen de cosas que aún no existen):
+- "Ficha copiada" al jugar el mismo personaje en otra partida (HIER-05) → **F5**, cuando existan las fichas.
+- Prueba de restaurar un respaldo (BAK-03) → **FP**, junto con los respaldos cifrados.
+
+## Mundo demo y test canario (F1.7)
+
+- `pnpm db:reset` carga el mundo **Eldoria** de PERMISSIONS §9.1: GM, Ana (Lyra en *Los Lobos* y en *Solo de Ana*), Bruno (Tork en *Los Lobos*, Kael en *Arena*) e Intruso (sin mundo). Contraseña de todos: `wiki-local-1234` (solo en tu PC).
+- Las páginas que Ana **nunca** debe recibir llevan `CANARIO-…` en el título (oculta, de *Arena*, de Tork, carpeta oculta, papelera).
+- `pnpm e2e` abre un navegador real, entra como Ana, recorre el árbol, cambia de personaje y prueba URLs ocultas. Lee **cada respuesta** del servidor: si aparece un `CANARIO-`, falla y dice dónde. Un segundo test entra como GM y comprueba que sí los ve (así sabemos que el detector funciona).
+- Los tests pgTAP crean su propio mundo (`eldoria-test`) y cuentan solo sus filas, así no les afectan los datos del seed.
 
 ## Decisiones aplicadas
 

@@ -41,3 +41,39 @@ jobs:
       # Solo arranca PostgreSQL (más rápido) y aplica todas las migraciones
       - run: supabase db start
       - run: supabase test db
+
+  e2e:
+    name: Test canario (e2e con Playwright, PERMISSIONS §9.2)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.121.0
+      - run: pnpm install --frozen-lockfile
+      # Supabase con login y API (y el mundo demo del seed), sin lo que la app no usa
+      - run: supabase start -x studio,postgres-meta,imgproxy,realtime,mailpit,edge-runtime,logflare,vector,supavisor
+      # Las claves de la base local de CI son públicas y fijas; no son secretos
+      - name: Variables de entorno de la app
+        run: |
+          eval "$(supabase status -o env)"
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
+            echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY"
+            echo "NEXT_PUBLIC_SITE_URL=http://localhost:3000"
+            echo "NEXT_PUBLIC_AUTH_GOOGLE_ENABLED=false"
+          } >> "$GITHUB_ENV"
+      - run: pnpm build
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm exec playwright test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-resultados
+          path: test-results/
+          retention-days: 7

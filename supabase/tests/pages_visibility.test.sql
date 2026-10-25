@@ -5,7 +5,7 @@
 --   Campaña "Desierto" → partida  "Arena" (Kael de Bruno)
 -- Intruso: no es miembro.
 begin;
-select plan(29);
+select plan(30);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('11111111-1111-1111-1111-111111111111', 'gm@test.local', '{"full_name": "GM"}'),
@@ -30,7 +30,7 @@ $$;
 
 -- ── Estructura del mundo (como administrador) ─────────────────────────
 insert into public.worlds (id, name, slug, owner_id)
-  values ('a0000000-0000-0000-0000-000000000000', 'Eldoria', 'eldoria', '11111111-1111-1111-1111-111111111111');
+  values ('a0000000-0000-0000-0000-000000000000', 'Eldoria', 'eldoria-test', '11111111-1111-1111-1111-111111111111');
 insert into public.world_members (world_id, user_id) values
   ('a0000000-0000-0000-0000-000000000000', '22222222-2222-2222-2222-222222222222'),
   ('a0000000-0000-0000-0000-000000000000', '33333333-3333-3333-3333-333333333333'),
@@ -152,6 +152,13 @@ select throws_ok(
   'un jugador no puede crear páginas del mundo (R-04)'
 );
 update public.pages set visibility = 'all' where id = 'b0000000-0000-0000-0000-000000000002';
+update public.pages set title = 'Hackeada', visibility = 'gm' where id = 'b0000000-0000-0000-0000-000000000001';
+delete from public.pages where id = 'b0000000-0000-0000-0000-000000000001';
+select is(
+  (select title from public.pages where id = 'b0000000-0000-0000-0000-000000000001'),
+  'Todos',
+  'un jugador no puede editar, ocultar ni borrar una página que ve (R-04)'
+);
 
 -- ── Bruno (Tork en Los Lobos, Kael en Arena) ─────────────────────────
 select pg_temp.act_as('33333333-3333-3333-3333-333333333333');
@@ -209,7 +216,8 @@ select is(
   'lo revelado a la campaña Norte se expande a sus 4 participaciones'
 );
 select is(
-  (select count(*)::int from public.audit_log where table_name = 'pages' and op = 'insert'),
+  (select count(*)::int from public.audit_log where table_name = 'pages' and op = 'insert'
+     and world_id = 'a0000000-0000-0000-0000-000000000000'),
   10,
   'la creación de páginas queda en la auditoría'
 );
