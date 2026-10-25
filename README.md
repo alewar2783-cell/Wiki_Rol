@@ -4,11 +4,11 @@ Wiki colaborativa para campañas de rol: editor por bloques estilo Notion, panel
 enlaces y grafo estilo Obsidian, secretos granulares por personaje estilo Kanka, fichas con fórmulas y dados con registro
 en tiempo real, mapas con niebla de guerra y música persistente.
 
-**Stack:** Next.js (App Router) · TypeScript · Tailwind · Supabase (PostgreSQL + RLS, Auth con Google, Realtime, Storage) · Vercel.
+**Stack:** Next.js (App Router) · TypeScript · Tailwind · Supabase (PostgreSQL + RLS, Auth, Realtime, Storage) · Vercel.
 
 Uso personal: un GM, varios mundos homebrew organizados en **Mundo → Campañas → Partidas → Personajes**, jugadores en persona y online (con el móvil).
 
-> Estado: **F0 — Fundaciones, en curso** (paso 1 de 6 hecho: proyecto, base de datos local, diseño base y CI). Ver [la guía F0](docs/guias/F0-fundaciones.md).
+> Estado: **F0 — Fundaciones, en curso** (en local: proyecto, base de datos, diseño base, CI y login con email y contraseña). La publicación en internet queda para la fase FP. Ver [la guía F0](docs/guias/F0-fundaciones.md).
 
 ## Documentación
 

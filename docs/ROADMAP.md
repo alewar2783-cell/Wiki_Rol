@@ -32,7 +32,7 @@ F00 Entorno y bases ─► F0 Fundaciones ─► F1 Mundos+Árbol ─► F2 Edit
 - **Respaldo diario cifrado con `age`** + anti-pausa con GitHub Actions. Generar el par de llaves y guardar la privada. (BAK-01, BAK-04)
 
 **Aprendes:** estructura de un proyecto Next.js, componentes, rutas, variables de entorno, migraciones SQL, CI.
-**DoD:** entras con tu cuenta de Google en la web publicada y ves un dashboard vacío; CI verde.
+**DoD (en local, 2026-10-25):** entras con email y contraseña en tu PC y ves tu panel; CI verde. Lo de producción (Google, Supabase en la nube, Vercel, respaldos) pasa a **FP**.
 
 ## F1 — Mundos, roles y árbol de páginas (≈ 3–5 semanas)
 - Jerarquía: `worlds`, `campaigns`, `playthroughs`, `characters`, `participations`, `world_members` (un solo GM), `playthrough_invites` + RPC `join_playthrough`. (HIER-01..08, ROLE-02..05)
@@ -70,6 +70,16 @@ F00 Entorno y bases ─► F0 Fundaciones ─► F1 Mundos+Árbol ─► F2 Edit
 - Búsqueda global Ctrl+K con fragmentos y ruta completa, filtrada por RLS. (NAV-05, NAV-06)
 
 **DoD (MVP):** el mundo real que estás preparando puede vivir en la app y usarse como wiki con secretos durante una sesión.
+
+## FP — Publicación (cuando quieras jugar con tus jugadores)
+Se hace cuando la wiki sea útil para una sesión real (lo natural: después del MVP de F3). Hasta entonces, todo vive en tu PC.
+- **Login con Google**: Google Cloud pide un depósito de 50 USD reembolsable para activar la cuenta (decisión del usuario: hacerlo más adelante). Instrucciones guardadas en el anexo de la guía F0. Alternativa gratis si no: Discord (A-12).
+- **Supabase en la nube** (proyecto gratuito), migraciones aplicadas, sin cuentas de prueba.
+- **Vercel Hobby** conectado a GitHub, variables de entorno de producción.
+- **Respaldo diario cifrado con `age`** + robot anti-pausa (BAK-01..04).
+- Revisar que el registro libre (crear cuenta) quede cerrado o limitado a invitaciones.
+
+**DoD:** tus jugadores entran desde su móvil a la web publicada y ven lo que les corresponde.
 
 ## F4 — Colecciones, plantillas y expansiones (≈ 5–7 semanas)
 - `collections`, `property_definitions`, `page_property_values`, tipos de propiedad (incluida Relación). (DB-01..03, DB-06)

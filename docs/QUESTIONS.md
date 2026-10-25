@@ -113,7 +113,7 @@
 | R-02 | El jugador elige con qué **personaje en qué partida** está jugando. Ve todo lo que conoce alguno de sus personajes/partidas; lo que el activo no conoce se marca con **"¡El personaje no sabe esto!"**. Confirmado. | 2026-10-19 | SPECS, PERMISSIONS, DATA_MODEL, DESIGN |
 | R-04 | Los jugadores **solo** editan su diario y su ficha. | 2026-10-19 | SPECS, PERMISSIONS |
 | R-06 | Todo contenido nuevo del GM **nace oculto**. | 2026-10-19 | SPECS, PERMISSIONS |
-| R-07 | Login **solo con Google**. | 2026-10-19 | SPECS, ROADMAP |
+| R-07 | Producción: login **con Google**. Desarrollo local: **email y contraseña** con cuentas de prueba. Google se activa en la fase FP (Google Cloud pide un depósito de 50 USD reembolsable; se hará más adelante). | 2026-10-25 | SPECS, ROADMAP, F0-fundaciones |
 | R-10 | El diario es de cada **personaje en cada partida** (lo que vive en una partida es distinto de lo de otra). | 2026-10-19 | SPECS, DATA_MODEL |
 | S-01 | **Sin herencia entre páginas**; los bloques sí heredan de su contenedor. | 2026-10-19 | SPECS, PERMISSIONS |
 | S-02 | Mención a página oculta → **`???`** sin enlace. Carpetas/páginas ocultas en la ruta (breadcrumbs) → **`???`**. Confirmado. | 2026-10-19 | SPECS, PERMISSIONS, DESIGN |

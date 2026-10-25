@@ -1,19 +1,19 @@
 # Guía F0 — Fundaciones
 
-> Objetivo de la fase: el proyecto real de la wiki funcionando en tu PC y publicado en internet,
-> con login con Google, base de datos, respaldo cifrado y un robot que revisa cada cambio.
-> **DoD (cuándo está terminada):** entras con tu cuenta de Google en la web publicada y ves un panel vacío; el robot de GitHub (CI) da ✅.
+> Objetivo de la fase: el proyecto real de la wiki funcionando **en tu PC**, con login, base de datos,
+> diseño base y un robot que revisa cada cambio.
+> **DoD (cuándo está terminada):** entras con email y contraseña en tu PC y ves tu panel; el robot de GitHub (CI) da ✅.
+>
+> **Decisión (2026-10-25):** todo se desarrolla **en local** por ahora. Google Cloud pide un depósito de 50 USD (reembolsable) para activar la cuenta, así que el login con Google, Supabase en la nube, Vercel y los respaldos pasan a la fase **FP — Publicación**, más adelante (ver ROADMAP).
 
 ## Progreso
 
 | Paso | Qué | Quién | Estado |
 |---|---|---|---|
 | 1 | Proyecto Next.js + TypeScript, calidad, base de datos local, diseño base, CI | Claude | ✅ |
-| 2 | **Login con Google** | Tú creas las credenciales en Google Cloud · Claude escribe el código | 🔧 código listo, faltan tus credenciales |
-| 3 | **Supabase en la nube** (base de datos de verdad) | Tú creas la cuenta y el proyecto · Claude conecta | ⏳ |
-| 4 | **Publicar en Vercel** | Tú conectas tu GitHub con Vercel · Claude prepara la configuración | ⏳ |
-| 5 | **Respaldo diario cifrado** + anti-pausa | Tú generas y guardas la llave · Claude escribe el robot | ⏳ |
-| 6 | **Subir una imagen de prueba** (Storage + WebP) | Claude | ⏳ |
+| 2 | **Login local con email y contraseña** + cuentas de prueba | Claude | ✅ |
+| 3 | **Subir una imagen de prueba** (Storage + WebP) | Claude | ⏳ siguiente |
+| — | Login con Google, Supabase en la nube, Vercel, respaldos | Tú + Claude | ⏸ movido a la fase **FP — Publicación** |
 
 ---
 
@@ -61,13 +61,38 @@ Abre `http://localhost:3000` (portada) y `http://localhost:3000/demo` (vista pre
 
 ---
 
-## Paso 2 — Login con Google
+## Paso 2 — Login local con email y contraseña ✅
 
-**Qué es:** Google necesita saber que nuestra web puede preguntarle "¿quién es esta persona?". Para eso se crea un **cliente OAuth**: un permiso con nombre, que dice a qué dirección puede volver Google después del login.
+Mientras desarrollamos en tu PC se entra con **email y contraseña**. El código de Google ya está escrito y apagado: se activará en la fase de publicación (`NEXT_PUBLIC_AUTH_GOOGLE_ENABLED=true`).
 
-**Lo que ya hizo Claude:** el botón "Entrar con Google", la vuelta desde Google (`/auth/callback`), el panel `/panel` con tu nombre y foto, "Cerrar sesión", la renovación automática de la sesión (`src/proxy.ts`) y la configuración de Supabase local. Probado hasta llegar a Google con credenciales de prueba.
+**Cuentas de prueba** (se crean solas con `pnpm db:reset`; solo existen en tu PC):
 
-**Lo que te toca:** crear las credenciales reales. La consola de Google puede estar en español o en inglés; pongo los dos nombres.
+| Email | Papel previsto | Contraseña |
+|---|---|---|
+| `gm@wiki.local` | GM / Creador | `wiki-local-1234` |
+| `ana@wiki.local` | Jugadora | `wiki-local-1234` |
+| `bruno@wiki.local` | Jugador | `wiki-local-1234` |
+
+También puedes pulsar **"¿No tienes cuenta? Crear una"** en la portada y crear otras.
+
+**Qué hace cada pieza:**
+
+| Archivo | Qué hace |
+|---|---|
+| `src/components/auth/password-auth-form.tsx` | El formulario de Entrar / Crear cuenta, con mensajes de error en español |
+| `src/server/actions/auth.ts` | Entrar, crear cuenta y cerrar sesión (y Google, apagado) |
+| `src/server/supabase.ts` | El cliente de Supabase del servidor, con la sesión de cada persona |
+| `src/proxy.ts` | Renueva la sesión antes de que caduque |
+| `src/app/panel/page.tsx` | Tu panel (solo con sesión iniciada) |
+| `supabase/seed.sql` | Las cuentas de prueba |
+
+> **Para desarrolladores:** con Cache Components, cualquier código que use la hora actual (`Date.now`) debe ir después de `await connection()`. Por eso `createSupabaseServerClient()` lo llama al principio (ADR-012).
+
+---
+
+## Anexo — Login con Google (para la fase FP — Publicación)
+
+Estas instrucciones quedan guardadas para cuando actives Google Cloud.
 
 ### 2.0 Costo cero: qué usamos y qué NO tocar
 
@@ -125,7 +150,7 @@ Mientras la app está "en prueba", **solo pueden entrar las cuentas que añadas 
    code D:\Ale\Wiki_Rol\supabase\.env.local
    ```
 
-2. Ya tiene dos líneas con valores de prueba (`prueba-id-de-cliente`, `prueba-secreto`). Reemplázalos por los tuyos, sin comillas ni espacios:
+2. Si no existe, créalo copiando `supabase/.env.example`. Pon tus valores, sin comillas ni espacios:
 
    ```
    SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID=lo-que-te-dio-google.apps.googleusercontent.com
@@ -142,6 +167,8 @@ Mientras la app está "en prueba", **solo pueden entrar las cuentas que añadas 
    pnpm db:start
    ```
 
+4. Activa Google: en `supabase/config.toml`, sección `[auth.external.google]`, cambia `enabled = false` por `enabled = true`; y en `.env.local` pon `NEXT_PUBLIC_AUTH_GOOGLE_ENABLED=true`. Después `pnpm db:stop` y `pnpm db:start`.
+
 ### 2.6 Probar
 
 1. Con `pnpm dev` corriendo, abre `http://localhost:3000` → **Entrar con Google**.
@@ -150,19 +177,19 @@ Mientras la app está "en prueba", **solo pueden entrar las cuentas que añadas 
 
 Si algo falla: copia el texto del error (sin claves) y me lo pasas.
 
-## Paso 3 — Supabase en la nube
+### Supabase en la nube (FP)
 
 1. Crea una cuenta en `supabase.com` (puedes entrar con GitHub).
 2. *New project* → nombre `wiki-rol`, región **São Paulo** (la más cercana a Sudamérica), plan **Free**.
 3. Te pedirá una **contraseña de la base de datos**: usa una generada por tu gestor de contraseñas y guárdala ahí.
 
-## Paso 4 — Publicar en Vercel
+### Publicar en Vercel (FP)
 
 1. Crea una cuenta en `vercel.com` entrando **con tu GitHub**.
 2. *Add New → Project* → importa el repositorio `Wiki_Rol`.
 3. Antes de publicar, añadimos juntos las variables de entorno (direcciones y llaves públicas de Supabase).
 
-## Paso 5 — Respaldo cifrado (candado y llave)
+### Respaldo cifrado — candado y llave (FP)
 
 1. Instalaremos `age` y generaremos el par de llaves.
 2. La **llave privada** va a tu gestor de contraseñas y a una copia en papel. Nunca a GitHub ni al chat.

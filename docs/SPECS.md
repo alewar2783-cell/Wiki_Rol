@@ -250,7 +250,7 @@ Mundo "Eldoria"  (lore común: wiki, mapas, calendarios, plantillas, tema)
 
 | ID | Requisito | Prio |
 |---|---|---|
-| ROLE-01 | Login **solo con Google** (Supabase Auth, R-07). | P0 |
+| ROLE-01 | Login **con Google** en producción (Supabase Auth, R-07). En desarrollo local, **email y contraseña** con cuentas de prueba. | P0 |
 | ROLE-02 | Quien crea un mundo es su **único GM** (R-01). Cualquier usuario puede unirse a partidas de mundos ajenos como jugador. | P0 |
 | ROLE-03 | **Invitación a una partida** por código/enlace generado por el GM, con caducidad y número máximo de usos opcionales, revocable. | P0 |
 | ROLE-04 | El GM puede expulsar jugadores y regenerar códigos. | P0 |
