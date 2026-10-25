@@ -1,0 +1,38 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Suspense } from "react";
+import { AppShell } from "@/components/shell/app-shell";
+import { CreateWorldForm } from "@/components/worlds/create-world-form";
+import { es } from "@/i18n/es";
+import { getCurrentProfile } from "@/server/queries/profile";
+
+export const metadata: Metadata = { title: `${es.worlds.createTitle} — ${es.app.name}` };
+
+export default function NewWorldPage() {
+  return (
+    <AppShell>
+      <div className="mx-auto flex max-w-lg flex-col gap-4">
+        <Link href="/panel" className="text-wiki-link text-sm underline-offset-4 hover:underline">
+          ← {es.worlds.backToPanel}
+        </Link>
+        <h1 className="font-display text-wiki-accent text-3xl font-bold">
+          {es.worlds.createTitle}
+        </h1>
+        <p className="text-wiki-muted">{es.worlds.createIntro}</p>
+        {/* Comprobar la sesión lee cookies: va dentro de Suspense (ADR-012) */}
+        <Suspense fallback={null}>
+          <RequireSession>
+            <CreateWorldForm />
+          </RequireSession>
+        </Suspense>
+      </div>
+    </AppShell>
+  );
+}
+
+async function RequireSession({ children }: { children: React.ReactNode }) {
+  const profile = await getCurrentProfile();
+  if (!profile) redirect("/");
+  return children;
+}

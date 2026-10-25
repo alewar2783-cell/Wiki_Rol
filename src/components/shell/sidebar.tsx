@@ -4,6 +4,7 @@ import {
   ChevronDown,
   FileText,
   Folder,
+  Home,
   Map,
   NotebookPen,
   Settings,
@@ -11,11 +12,12 @@ import {
   Star,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import Link from "next/link";
 import { es } from "@/i18n/es";
 
 type TreeItem = { label: string; kind: "folder" | "page"; depth: number };
 
-// Árbol de ejemplo (en F1 saldrá de la base de datos, filtrado por permisos)
+// Árbol de ejemplo solo para la vista previa /demo (el árbol real llega en F1.5)
 const demoTree: TreeItem[] = [
   { label: "Eldoria", kind: "folder", depth: 0 },
   { label: "Reinos", kind: "folder", depth: 1 },
@@ -33,56 +35,75 @@ const sections: { label: string; icon: LucideIcon }[] = [
   { label: es.nav.settings, icon: Settings },
 ];
 
+type SidebarProps = {
+  /** Dirección de la portada del mundo (/w/slug). */
+  worldHref?: string | undefined;
+  /** true solo en la vista previa del diseño: muestra un árbol de ejemplo. */
+  demo?: boolean | undefined;
+};
+
 // Panel lateral (TREE-03). Solo en escritorio; en el móvil se usa la navegación inferior.
-export function Sidebar() {
+export function Sidebar({ worldHref, demo = false }: SidebarProps) {
   return (
     <aside
       aria-label={es.shell.navigation}
       className="border-wiki-border bg-wiki-canvas sticky top-14 hidden h-[calc(100vh-3.5rem)] w-[var(--sidebar-width)] shrink-0 overflow-y-auto border-r p-3 text-sm md:block"
     >
-      <p className="text-wiki-muted mb-1 flex items-center gap-2 px-2 text-xs tracking-wide uppercase">
-        <Star size={12} /> {es.shell.favorites}
-      </p>
-      <a
-        className="hover:bg-wiki-panel rounded-wiki mb-4 flex items-center gap-2 px-2 py-1"
-        href="#"
-      >
-        <BookOpen size={14} /> Aldric III
-      </a>
+      {worldHref && (
+        <Link
+          href={worldHref}
+          className="hover:bg-wiki-panel rounded-wiki mb-3 flex items-center gap-2 px-2 py-1 font-bold"
+        >
+          <Home size={14} className="text-wiki-accent" /> {es.shell.worldHome}
+        </Link>
+      )}
 
-      <ul>
-        {demoTree.map((item) => (
-          <li key={item.label}>
-            <a
-              href="#"
-              className="hover:bg-wiki-panel rounded-wiki flex items-center gap-2 py-1 pr-2"
-              style={{ paddingLeft: `${0.5 + item.depth * 1}rem` }}
-            >
-              {item.kind === "folder" ? (
-                <>
-                  <ChevronDown size={14} className="text-wiki-muted" />
-                  <Folder size={14} className="text-wiki-accent" />
-                </>
-              ) : (
-                <FileText size={14} className="text-wiki-muted ml-[18px]" />
-              )}
-              <span className="truncate">{item.label}</span>
-            </a>
-          </li>
-        ))}
-      </ul>
+      {demo ? (
+        <>
+          <p className="text-wiki-muted mb-1 flex items-center gap-2 px-2 text-xs tracking-wide uppercase">
+            <Star size={12} /> {es.shell.favorites}
+          </p>
+          <a
+            className="hover:bg-wiki-panel rounded-wiki mb-4 flex items-center gap-2 px-2 py-1"
+            href="#"
+          >
+            <BookOpen size={14} /> Aldric III
+          </a>
+
+          <ul>
+            {demoTree.map((item) => (
+              <li key={item.label}>
+                <a
+                  href="#"
+                  className="hover:bg-wiki-panel rounded-wiki flex items-center gap-2 py-1 pr-2"
+                  style={{ paddingLeft: `${0.5 + item.depth * 1}rem` }}
+                >
+                  {item.kind === "folder" ? (
+                    <>
+                      <ChevronDown size={14} className="text-wiki-muted" />
+                      <Folder size={14} className="text-wiki-accent" />
+                    </>
+                  ) : (
+                    <FileText size={14} className="text-wiki-muted ml-[18px]" />
+                  )}
+                  <span className="truncate">{item.label}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p className="text-wiki-muted px-2 text-xs">{es.worlds.pagesSoon}</p>
+      )}
 
       <hr className="border-wiki-border my-3" />
 
       <ul>
         {sections.map(({ label, icon: Icon }) => (
           <li key={label}>
-            <a
-              href="#"
-              className="hover:bg-wiki-panel rounded-wiki flex items-center gap-2 px-2 py-1"
-            >
-              <Icon size={14} className="text-wiki-muted" /> {label}
-            </a>
+            <span className="text-wiki-muted flex cursor-not-allowed items-center gap-2 px-2 py-1 opacity-60">
+              <Icon size={14} /> {label}
+            </span>
           </li>
         ))}
       </ul>

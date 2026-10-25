@@ -5,7 +5,13 @@ import { es } from "@/i18n/es";
 // Barra superior (DESIGN §1). Dentro de un mundo muestra buscador, participación activa y dados;
 // fuera (p. ej. en el panel) solo el nombre de la app y la cuenta.
 // En F0 los botones del mundo aún no hacen nada.
-export function Topbar({ worldName }: { worldName?: string | undefined }) {
+type TopbarProps = {
+  worldName?: string | undefined;
+  worldHref?: string | undefined;
+  demo?: boolean | undefined;
+};
+
+export function Topbar({ worldName, worldHref, demo = false }: TopbarProps) {
   const insideWorld = worldName !== undefined;
 
   return (
@@ -21,9 +27,12 @@ export function Topbar({ worldName }: { worldName?: string | undefined }) {
       )}
 
       {insideWorld ? (
-        <span className="font-display text-wiki-accent truncate text-lg font-bold">
+        <Link
+          href={worldHref ?? "/panel"}
+          className="font-display text-wiki-accent truncate text-lg font-bold"
+        >
           {worldName}
-        </span>
+        </Link>
       ) : (
         <Link href="/panel" className="font-display text-wiki-accent truncate text-lg font-bold">
           {es.app.name}
@@ -46,10 +55,12 @@ export function Topbar({ worldName }: { worldName?: string | undefined }) {
             <Search size={20} />
           </button>
 
-          {/* Participación activa (R-02): con qué personaje y en qué partida juegas */}
-          <span className="border-wiki-accent text-wiki-accent hidden rounded-full border px-3 py-1 text-sm sm:inline">
-            🧝 Lyra · Los Lobos ▾
-          </span>
+          {/* Participación activa (R-02). Por ahora solo en la vista previa; real en F1.4 */}
+          {demo && (
+            <span className="border-wiki-accent text-wiki-accent hidden rounded-full border px-3 py-1 text-sm sm:inline">
+              🧝 Lyra · Los Lobos ▾
+            </span>
+          )}
 
           <button
             type="button"
