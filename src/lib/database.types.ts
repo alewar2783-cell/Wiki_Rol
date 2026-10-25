@@ -333,6 +333,9 @@ isOneToOne: false
 "can_see":
 { Args: { "p_eff_visibility": Database["public"]['Enums']["visibility_level"],"p_eff_visible_to": (string)[],"p_owner_user_id": string,"p_world_id": string }; Returns: boolean
                            },
+"empty_trash":
+{ Args: { "p_world_id": string }; Returns: undefined
+                           },
 "expand_audiences":
 { Args: { "p_audiences": (string)[],"p_world_id": string }; Returns: (string)[]
                            },
@@ -362,6 +365,11 @@ isOneToOne: false
 "known_by_active":
 { Args: { "p_campaign_id": string,"p_eff_visibility": Database["public"]['Enums']["visibility_level"],"p_eff_visible_to": (string)[],"p_owner_user_id": string,"p_playthrough_id": string,"p_world_id": string }; Returns: boolean
                            },
+"list_trash":
+{ Args: { "p_world_id": string }; Returns: {
+              "deleted_at": string,"id": string,"inner_count": number,"kind": Database["public"]['Enums']["page_kind"],"purge_at": string,"title": string
+            }[]
+                           },
 "my_active_participation":
 { Args: { "p_world_id": string }; Returns: string
                            },
@@ -377,11 +385,23 @@ isOneToOne: false
 "my_world_ids":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
                            },
+"purge_expired_trash":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"purge_page":
+{ Args: { "p_page_id": string }; Returns: undefined
+                           },
+"restore_page":
+{ Args: { "p_page_id": string }; Returns: undefined
+                           },
 "set_active_participation":
 { Args: { "p_participation_id": string }; Returns: undefined
                            },
 "start_change_batch":
 { Args: { "p_kind"?: string,"p_label"?: string,"p_world_id": string }; Returns: string
+                           },
+"trash_page":
+{ Args: { "p_page_id": string }; Returns: undefined
                            }
           }
           Enums: {

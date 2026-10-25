@@ -1,5 +1,6 @@
 "use server";
 
+import { generateKeyBetween } from "fractional-indexing";
 import { refresh, revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { es } from "@/i18n/es";
@@ -13,6 +14,21 @@ function text(formData: FormData, field: string): string {
 
 const VISIBILITIES = ["gm", "all", "custom"] as const;
 type EditableVisibility = (typeof VISIBILITIES)[number];
+
+type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>;
+
+/** Posición para quedar al final de los hermanos (orden por "índice fraccionario"). */
+async function endPosition(supabase: Supabase, worldId: string, parentId: string | null) {
+  let query = supabase
+    .from("pages")
+    .select("position")
+    .eq("world_id", worldId)
+    .order("position", { ascending: false })
+    .limit(1);
+  query = parentId ? query.eq("parent_id", parentId) : query.is("parent_id", null);
+  const { data } = await query;
+  return generateKeyBetween(data?.[0]?.position ?? null, null);
+}
 
 function pageError(code: string | undefined): string {
   switch (code) {
@@ -36,9 +52,10 @@ export async function createPage(_previous: FormState, formData: FormData): Prom
 
   const supabase = await createSupabaseServerClient();
   const id = crypto.randomUUID();
+  const position = await endPosition(supabase, worldId, parentId);
   const { error } = await supabase
     .from("pages")
-    .insert({ id, world_id: worldId, title, kind, parent_id: parentId });
+    .insert({ id, world_id: worldId, title, kind, parent_id: parentId, position });
   if (error) return { error: pageError(error.code) };
 
   // El árbol vive en el layout del mundo: sin esto, la redirección reutiliza el árbol viejo
@@ -92,14 +109,70 @@ export async function setPageVisibility(
   return { error: null };
 }
 
-/** El GM manda una página a la papelera (se puede recuperar; ROLL-02). */
+/** El GM manda una página (y lo que tiene dentro) a la papelera (TREE-05). */
 export async function trashPage(formData: FormData): Promise<void> {
   const supabase = await createSupabaseServerClient();
-  await supabase
-    .from("pages")
-    .update({ deleted_at: new Date().toISOString() })
-    .eq("id", text(formData, "pageId"));
+  await supabase.rpc("trash_page", { p_page_id: text(formData, "pageId") });
   const worldSlug = text(formData, "worldSlug");
   revalidatePath(`/w/${worldSlug}`, "layout");
   redirect(`/w/${worldSlug}`);
+}
+
+/**
+ * Mover una página al soltarla en el árbol (TREE-04). La posición la calcula el árbol
+ * con índices fraccionarios: así no hay que renumerar a los hermanos.
+ */
+export async function movePage(
+  pageId: string,
+  parentId: string | null,
+  position: string,
+): Promise<FormState> {
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase
+    .from("pages")
+    .update({ parent_id: parentId, position })
+    .eq("id", pageId);
+  if (error)
+    return { error: error.code === "23514" ? es.pages.errors.badMove : pageError(error.code) };
+  refresh();
+  return { error: null };
+}
+
+/** "Mover a…" desde la página (sirve también en el móvil): la deja al final del destino. */
+export async function movePageTo(_previous: FormState, formData: FormData): Promise<FormState> {
+  const supabase = await createSupabaseServerClient();
+  const parentId = text(formData, "parentId") || null;
+  const position = await endPosition(supabase, text(formData, "worldId"), parentId);
+  return movePage(text(formData, "pageId"), parentId, position);
+}
+
+/** Convertir una carpeta en página o al revés (TREE-02). */
+export async function setPageKind(formData: FormData): Promise<void> {
+  const supabase = await createSupabaseServerClient();
+  await supabase
+    .from("pages")
+    .update({ kind: text(formData, "kind") === "folder" ? "folder" : "page" })
+    .eq("id", text(formData, "pageId"));
+  refresh();
+}
+
+/** Sacar algo de la papelera (vuelve con lo que tenía dentro). */
+export async function restorePage(formData: FormData): Promise<void> {
+  const supabase = await createSupabaseServerClient();
+  await supabase.rpc("restore_page", { p_page_id: text(formData, "pageId") });
+  revalidatePath(`/w/${text(formData, "worldSlug")}`, "layout");
+}
+
+/** Borrar para siempre una entrada de la papelera. */
+export async function purgePage(formData: FormData): Promise<void> {
+  const supabase = await createSupabaseServerClient();
+  await supabase.rpc("purge_page", { p_page_id: text(formData, "pageId") });
+  refresh();
+}
+
+/** Vaciar la papelera del mundo. */
+export async function emptyTrash(formData: FormData): Promise<void> {
+  const supabase = await createSupabaseServerClient();
+  await supabase.rpc("empty_trash", { p_world_id: text(formData, "worldId") });
+  refresh();
 }

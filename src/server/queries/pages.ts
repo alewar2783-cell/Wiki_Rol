@@ -13,6 +13,8 @@ export type TreeNode = {
   kind: PageKind;
   title: string;
   icon: string | null;
+  /** Clave de orden entre hermanos (índice fraccionario). */
+  position: string;
   knownByActive: boolean;
   /** Solo llega al GM. */
   visibility: Visibility | null;
@@ -32,6 +34,7 @@ export async function getWorldTree(worldId: string): Promise<TreeNode[]> {
       kind: row.kind,
       title: row.title,
       icon: row.icon,
+      position: row.page_position,
       knownByActive: row.known_by_active,
       visibility: row.visibility,
       children: [],
@@ -126,4 +129,27 @@ export async function getAudienceOptions(worldId: string): Promise<AudienceOptio
       }))
       .sort((a, b) => a.label.localeCompare(b.label, "es")),
   };
+}
+
+export type TrashItem = {
+  id: string;
+  kind: PageKind;
+  title: string;
+  deletedAt: string;
+  purgeAt: string;
+  innerCount: number;
+};
+
+/** La papelera de un mundo (solo el GM recibe filas; F-11). */
+export async function getTrash(worldId: string): Promise<TrashItem[]> {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase.rpc("list_trash", { p_world_id: worldId });
+  return (data ?? []).map((row) => ({
+    id: row.id,
+    kind: row.kind,
+    title: row.title,
+    deletedAt: row.deleted_at,
+    purgeAt: row.purge_at,
+    innerCount: Number(row.inner_count),
+  }));
 }
