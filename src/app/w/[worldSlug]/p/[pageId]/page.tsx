@@ -4,10 +4,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CreatePageForm } from "@/components/pages/create-page-form";
+import { MovePageForm } from "@/components/pages/move-page-form";
 import { RenamePageForm } from "@/components/pages/rename-page-form";
 import { VisibilityEditor } from "@/components/pages/visibility-editor";
 import { es } from "@/i18n/es";
-import { trashPage } from "@/server/actions/pages";
+import { setPageKind, trashPage } from "@/server/actions/pages";
 import {
   getAudienceOptions,
   getPageView,
@@ -36,6 +37,20 @@ function findNode(nodes: TreeNode[], id: string): TreeNode | undefined {
   return undefined;
 }
 
+/** Destinos para "Mover a…": todo el árbol menos la propia página y su rama, con sangría. */
+function moveTargets(
+  nodes: TreeNode[],
+  skipId: string,
+  depth = 0,
+): { id: string; label: string }[] {
+  return nodes
+    .filter((node) => node.id !== skipId)
+    .flatMap((node) => [
+      { id: node.id, label: `${"— ".repeat(depth)}${node.title}` },
+      ...moveTargets(node.children, skipId, depth + 1),
+    ]);
+}
+
 async function PageContent({ params }: { params: Promise<{ worldSlug: string; pageId: string }> }) {
   const { worldSlug, pageId } = await params;
   const [world, page] = await Promise.all([getWorldContext(worldSlug), getPageView(pageId)]);
@@ -47,7 +62,8 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
     getWorldTree(world.id),
     isGm ? getAudienceOptions(world.id) : Promise.resolve(null),
   ]);
-  const children = findNode(tree, page.id)?.children ?? [];
+  const node = findNode(tree, page.id);
+  const children = node?.children ?? [];
 
   return (
     <article className="mx-auto flex max-w-[var(--canvas-max-width)] flex-col gap-6">
@@ -141,6 +157,12 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
             options={audienceOptions}
           />
           <RenamePageForm key={page.title} pageId={page.id} title={page.title} />
+          <MovePageForm
+            worldId={world.id}
+            pageId={page.id}
+            currentParentId={node?.parentId ?? null}
+            targets={moveTargets(tree, page.id)}
+          />
           <div className="flex flex-wrap items-center justify-between gap-3">
             <CreatePageForm
               worldId={world.id}
@@ -148,6 +170,13 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
               parentId={page.id}
               label={es.pages.newSubpage}
             />
+            <form action={setPageKind}>
+              <input type="hidden" name="pageId" value={page.id} />
+              <input type="hidden" name="kind" value={page.kind === "folder" ? "page" : "folder"} />
+              <button type="submit" className="text-wiki-link text-xs hover:underline">
+                {page.kind === "folder" ? es.pages.toPage : es.pages.toFolder}
+              </button>
+            </form>
             <form action={trashPage}>
               <input type="hidden" name="pageId" value={page.id} />
               <input type="hidden" name="worldSlug" value={world.slug} />

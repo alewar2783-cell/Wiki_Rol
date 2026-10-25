@@ -1,3 +1,5 @@
+import { Trash2 } from "lucide-react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { CreatePageForm } from "@/components/pages/create-page-form";
@@ -50,7 +52,16 @@ async function WorldFrame({
           </p>
           <PageTree nodes={tree} worldSlug={world.slug} isGm={isGm} />
           {isGm && (
-            <CreatePageForm worldId={world.id} worldSlug={world.slug} label={es.pages.newPage} />
+            <>
+              <CreatePageForm worldId={world.id} worldSlug={world.slug} label={es.pages.newPage} />
+              <p className="text-wiki-muted px-2 text-[11px]">{es.pages.dragHint}</p>
+              <Link
+                href={`/w/${world.slug}/papelera`}
+                className="text-wiki-muted hover:text-wiki-text flex items-center gap-1 px-2 py-1 text-xs"
+              >
+                <Trash2 size={12} /> {es.pages.trashTitle}
+              </Link>
+            </>
           )}
         </nav>
       }

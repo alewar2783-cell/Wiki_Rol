@@ -17,8 +17,8 @@ Todo se hace **en local** (decisión 2026-10-25). Cada parte se prueba (tests + 
 | **F1.3** | Pantallas: crear mundo, "Tus mundos" en el panel, portada del mundo `/w/[slug]`, crear campañas y partidas (GM) | ✅ |
 | **F1.4** | Personajes, participaciones, invitaciones por código (`join_playthrough`) y selector de participación activa + 19 tests | ✅ |
 | **F1.5** | Páginas: tabla `pages` (árbol, carpetas), **infraestructura de visibilidad** (audiencias, `eff_*`, `can_see`, `known_by_active`, `visible_parent_id`), crear/renombrar páginas, árbol lateral real, breadcrumbs con `???`, editor "¿Quién puede ver esta página?" y mandar a la papelera + 29 tests | ✅ |
-| **F1.6** | Mover páginas arrastrando (drag & drop) y pantalla de papelera (ver y recuperar) | ⏳ siguiente |
-| **F1.7** | Mundo demo en el seed (Eldoria, 2 campañas, 3 partidas), matriz completa de tests pgTAP (PERMISSIONS §9) y **test canario** e2e con Playwright | ⏳ |
+| **F1.6** | Mover páginas arrastrando (drag & drop) o con "Mover a…", carpeta ↔ página y pantalla de papelera (restaurar, borrar, vaciar) + 18 tests | ✅ |
+| **F1.7** | Mundo demo en el seed (Eldoria, 2 campañas, 3 partidas), matriz completa de tests pgTAP (PERMISSIONS §9) y **test canario** e2e con Playwright | ⏳ siguiente |
 
 ## Decisiones aplicadas
 
@@ -43,3 +43,11 @@ Todo se hace **en local** (decisión 2026-10-25). Cada parte se prueba (tests + 
 - Si una página visible está dentro de una carpeta oculta, el jugador la ve colgada del primer antepasado visible, y en la ruta aparece `???`.
 - **"¡El personaje no sabe esto!"**: si ves una página gracias a otro de tus personajes, pero no al que tienes activo arriba, aparece el aviso (R-02) y un triángulo en el árbol.
 - Probado en el navegador con GM, Ana (dos personajes en dos partidas) y Bruno: cada uno ve justo su parte y una URL ajena da 404.
+
+## Cómo funcionan mover y la papelera (F1.6)
+
+- **Orden con "índices fraccionarios"**: cada página guarda una clave de texto (`a0`, `a1`…). Para meter una entre dos, se inventa una clave que cae en medio (`a0V`), así que mover una página no obliga a renumerar a sus hermanas. La columna usa `collate "C"` para ordenar letra por letra.
+- **Arrastrar** (solo el GM, en el ordenador): el cuarto de arriba de una fila = poner encima; el centro = meter dentro; el cuarto de abajo = poner debajo. En el móvil se usa **"Mover a…"** en la página.
+- La base de datos impide meter una página **dentro de sí misma** o dentro de algo que está en la papelera (trigger `pages_check_parent`).
+- **Papelera**: mandar una carpeta se lleva todo lo que tiene dentro con la misma hora; restaurar devuelve ese grupo junto. Si su carpeta sigue en la papelera, vuelve a la raíz.
+- Lo borrado se guarda **30 días** (`purge_expired_trash()`, que el servidor lanzará con un cron en la fase FP). "Borrar para siempre" y "Vaciar papelera" piden confirmación.

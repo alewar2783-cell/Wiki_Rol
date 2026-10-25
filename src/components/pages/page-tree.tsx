@@ -3,15 +3,35 @@
 import { AlertTriangle, Eye, FileText, Folder, Lock } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { type DragEvent, useState, useTransition } from "react";
 import { es } from "@/i18n/es";
+import { computeMove, type DropZone, zoneAt } from "@/lib/tree-move";
+import { movePage } from "@/server/actions/pages";
 import type { TreeNode } from "@/server/queries/pages";
 
 type Props = { nodes: TreeNode[]; worldSlug: string; isGm: boolean };
 
+type Drop = { id: string; zone: DropZone };
+
+/** Lo que necesitan las filas para arrastrar y soltar (solo el GM). */
+type DragApi = {
+  dragId: string | null;
+  drop: Drop | null;
+  start: (id: string) => void;
+  over: (event: DragEvent<HTMLElement>, id: string) => void;
+  release: (id: string) => void;
+  end: () => void;
+};
+
 // Árbol de páginas del panel lateral (TREE-03). Ya llega filtrado por permisos desde el servidor;
-// aquí solo se dibuja y se resalta la página abierta.
+// aquí se dibuja, se resalta la página abierta y el GM puede arrastrar para mover (TREE-04).
 export function PageTree({ nodes, worldSlug, isGm }: Props) {
   const pathname = usePathname();
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [drop, setDrop] = useState<Drop | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
   if (nodes.length === 0) {
     return (
       <p className="text-wiki-muted px-2 text-xs">
@@ -19,7 +39,64 @@ export function PageTree({ nodes, worldSlug, isGm }: Props) {
       </p>
     );
   }
-  return <TreeList nodes={nodes} worldSlug={worldSlug} pathname={pathname} depth={0} />;
+
+  const end = () => {
+    setDragId(null);
+    setDrop(null);
+  };
+
+  const dnd: DragApi | null = isGm
+    ? {
+        dragId,
+        drop,
+        start: (id) => {
+          setError(null);
+          setDragId(id);
+        },
+        over: (event, id) => {
+          if (!dragId) return;
+          event.preventDefault();
+          const rect = event.currentTarget.getBoundingClientRect();
+          const zone = zoneAt(event.clientY - rect.top, rect.height);
+          if (drop?.id !== id || drop.zone !== zone) setDrop({ id, zone });
+        },
+        release: (id) => {
+          const zone = drop?.id === id ? drop.zone : "inside";
+          const pageId = dragId;
+          end();
+          if (!pageId) return;
+          let move;
+          try {
+            move = computeMove(nodes, pageId, id, zone);
+          } catch {
+            setError(es.pages.errors.badMove);
+            return;
+          }
+          if (!move) return;
+          const { parentId, position } = move;
+          startTransition(async () => {
+            const result = await movePage(pageId, parentId, position);
+            setError(result.error);
+          });
+        },
+        end,
+      }
+    : null;
+
+  return (
+    <div className={pending ? "opacity-60" : undefined}>
+      <TreeList nodes={nodes} worldSlug={worldSlug} pathname={pathname} depth={0} dnd={dnd} />
+      {error && <p className="text-wiki-danger px-2 pt-1 text-xs">{error}</p>}
+    </div>
+  );
+}
+
+function dropClass(dnd: DragApi | null, id: string): string {
+  if (!dnd?.drop || dnd.drop.id !== id || dnd.dragId === id) return "";
+  if (dnd.drop.zone === "inside") return "ring-wiki-accent ring-1";
+  return dnd.drop.zone === "before"
+    ? "shadow-[inset_0_2px_0_var(--wiki-accent)]"
+    : "shadow-[inset_0_-2px_0_var(--wiki-accent)]";
 }
 
 function TreeList({
@@ -27,11 +104,13 @@ function TreeList({
   worldSlug,
   pathname,
   depth,
+  dnd,
 }: {
   nodes: TreeNode[];
   worldSlug: string;
   pathname: string;
   depth: number;
+  dnd: DragApi | null;
 }) {
   return (
     <ul>
@@ -43,9 +122,29 @@ function TreeList({
             <Link
               href={href}
               aria-current={active ? "page" : undefined}
+              draggable={dnd !== null}
+              onDragStart={
+                dnd
+                  ? (event) => {
+                      event.dataTransfer.effectAllowed = "move";
+                      event.dataTransfer.setData("text/plain", node.id);
+                      dnd.start(node.id);
+                    }
+                  : undefined
+              }
+              onDragOver={dnd ? (event) => dnd.over(event, node.id) : undefined}
+              onDrop={
+                dnd
+                  ? (event) => {
+                      event.preventDefault();
+                      dnd.release(node.id);
+                    }
+                  : undefined
+              }
+              onDragEnd={dnd?.end}
               className={`rounded-wiki flex items-center gap-2 py-1 pr-2 ${
                 active ? "bg-wiki-panel text-wiki-accent" : "hover:bg-wiki-panel"
-              }`}
+              } ${dnd?.dragId === node.id ? "opacity-50" : ""} ${dropClass(dnd, node.id)}`}
               style={{ paddingLeft: `${0.5 + depth * 0.9}rem` }}
             >
               {node.kind === "folder" ? (
@@ -84,6 +183,7 @@ function TreeList({
                 worldSlug={worldSlug}
                 pathname={pathname}
                 depth={depth + 1}
+                dnd={dnd}
               />
             )}
           </li>
