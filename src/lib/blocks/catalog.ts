@@ -65,6 +65,12 @@ export const blockCatalog: CatalogItem[] = [
     keywords: ["separador", "linea", "divisor", "hr"],
   },
   {
+    key: "image",
+    type: "image",
+    label: es.blocks.types.image!,
+    keywords: ["imagen", "foto", "dibujo"],
+  },
+  {
     key: "callout",
     type: "callout",
     label: es.blocks.types.callout!,

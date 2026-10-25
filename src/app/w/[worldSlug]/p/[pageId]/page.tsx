@@ -17,6 +17,7 @@ import {
   getWorldTree,
   type TreeNode,
 } from "@/server/queries/pages";
+import { getImageUrls, imageAssetIds } from "@/server/queries/assets";
 import { getPageBlocks } from "@/server/queries/blocks";
 import { getWorldContext } from "@/server/queries/worlds";
 
@@ -66,6 +67,8 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
     isGm ? getAudienceOptions(world.id) : Promise.resolve(null),
     page.kind === "page" ? getPageBlocks(page.id) : Promise.resolve([]),
   ]);
+  // URLs firmadas de las imágenes, pedidas con la sesión del usuario (PERMISSIONS §6)
+  const images = await getImageUrls(imageAssetIds(blocks));
   const node = findNode(tree, page.id);
   const children = node?.children ?? [];
 
@@ -128,9 +131,15 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
       {/* El lienzo (las carpetas solo agrupan, TREE-02) */}
       {page.kind === "page" &&
         (isGm ? (
-          <BlockEditor key={page.id} pageId={page.id} initialBlocks={blocks} />
+          <BlockEditor
+            key={page.id}
+            worldId={world.id}
+            pageId={page.id}
+            initialBlocks={blocks}
+            initialImages={images}
+          />
         ) : (
-          <BlockView blocks={blocks} />
+          <BlockView blocks={blocks} images={images} />
         ))}
 
       {(children.length > 0 || page.kind === "folder") && (
