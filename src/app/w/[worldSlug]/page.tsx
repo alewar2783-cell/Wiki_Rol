@@ -3,10 +3,14 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AppShell } from "@/components/shell/app-shell";
+import { CopyLinkButton } from "@/components/worlds/copy-link-button";
 import { InlineCreateForm } from "@/components/worlds/inline-create-form";
+import { ParticipationSwitcher } from "@/components/worlds/participation-switcher";
 import { es } from "@/i18n/es";
+import { getPublicEnv } from "@/lib/env";
+import { createInvite, revokeInvite } from "@/server/actions/invites";
 import { createCampaign, createPlaythrough } from "@/server/actions/worlds";
-import { getWorldBySlug, type WorldDetail } from "@/server/queries/worlds";
+import { getWorldBySlug, type PlaythroughDetail, type WorldDetail } from "@/server/queries/worlds";
 
 export const metadata: Metadata = { title: es.app.name };
 
@@ -29,7 +33,16 @@ async function WorldContent({ params }: { params: Promise<{ worldSlug: string }>
   const isGm = world.myRole === "gm";
 
   return (
-    <AppShell worldName={world.name} worldHref={`/w/${world.slug}`}>
+    <AppShell
+      worldName={world.name}
+      worldHref={`/w/${world.slug}`}
+      topbarExtra={
+        <ParticipationSwitcher
+          participations={world.myParticipations}
+          activeId={world.activeParticipationId}
+        />
+      }
+    >
       <div className="mx-auto flex max-w-4xl flex-col gap-8">
         <header className="flex flex-col gap-2">
           <h1 className="font-display text-wiki-accent text-3xl font-bold md:text-4xl">
@@ -60,7 +73,7 @@ function Campaigns({ world, isGm }: { world: WorldDetail; isGm: boolean }) {
         </p>
       )}
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="flex flex-col gap-4">
         {world.campaigns.map((campaign) => (
           <article
             key={campaign.id}
@@ -79,23 +92,16 @@ function Campaigns({ world, isGm }: { world: WorldDetail; isGm: boolean }) {
               {campaign.playthroughs.length === 0 ? (
                 <p className="text-wiki-muted text-sm">{es.worlds.playthroughsEmpty}</p>
               ) : (
-                <ul className="flex flex-col gap-1">
+                <div className="grid gap-3 md:grid-cols-2">
                   {campaign.playthroughs.map((playthrough) => (
-                    <li
+                    <PlaythroughCard
                       key={playthrough.id}
-                      className="flex items-center justify-between gap-2 text-sm"
-                    >
-                      <span className="flex items-center gap-2">
-                        <Swords size={14} className="text-wiki-accent" />
-                        {playthrough.name}
-                      </span>
-                      <span className="text-wiki-muted text-xs">
-                        {es.worlds.participants(playthrough.participants)} ·{" "}
-                        {es.worlds.playthroughStatus[playthrough.status]}
-                      </span>
-                    </li>
+                      worldId={world.id}
+                      playthrough={playthrough}
+                      isGm={isGm}
+                    />
                   ))}
-                </ul>
+                </div>
               )}
               {isGm && (
                 <InlineCreateForm
@@ -119,6 +125,94 @@ function Campaigns({ world, isGm }: { world: WorldDetail; isGm: boolean }) {
         />
       )}
     </section>
+  );
+}
+
+function PlaythroughCard({
+  worldId,
+  playthrough,
+  isGm,
+}: {
+  worldId: string;
+  playthrough: PlaythroughDetail;
+  isGm: boolean;
+}) {
+  return (
+    <div className="border-wiki-border bg-wiki-canvas rounded-wiki flex flex-col gap-2 border p-3">
+      <div className="flex items-center justify-between gap-2">
+        <span className="flex items-center gap-2 font-bold">
+          <Swords size={14} className="text-wiki-accent" />
+          {playthrough.name}
+        </span>
+        <span className="text-wiki-muted text-xs">
+          {es.worlds.playthroughStatus[playthrough.status]}
+        </span>
+      </div>
+
+      {playthrough.participants.length === 0 ? (
+        <p className="text-wiki-muted text-xs">{es.invites.participantsEmpty}</p>
+      ) : (
+        <ul className="flex flex-col gap-0.5 text-sm">
+          {playthrough.participants.map((participant) => (
+            <li key={participant.participationId}>
+              🧝 {participant.characterName}
+              {participant.playerName && (
+                <span className="text-wiki-muted text-xs">
+                  {" "}
+                  · {participant.isMine ? es.invites.you : participant.playerName}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {isGm && <InvitePanel worldId={worldId} playthrough={playthrough} />}
+    </div>
+  );
+}
+
+function InvitePanel({
+  worldId,
+  playthrough,
+}: {
+  worldId: string;
+  playthrough: PlaythroughDetail;
+}) {
+  if (!playthrough.invite) {
+    return (
+      <form action={createInvite}>
+        <input type="hidden" name="worldId" value={worldId} />
+        <input type="hidden" name="playthroughId" value={playthrough.id} />
+        <button type="submit" className="text-wiki-link text-xs underline-offset-4 hover:underline">
+          + {es.invites.createLink}
+        </button>
+      </form>
+    );
+  }
+
+  const url = `${getPublicEnv().siteUrl}/unirse/${playthrough.invite.code}`;
+  return (
+    <div className="border-wiki-border flex flex-col gap-1 border-t pt-2">
+      <p className="text-wiki-muted text-xs">{es.invites.inviteTitle}</p>
+      <code className="bg-wiki-bg rounded-wiki overflow-x-auto px-2 py-1 text-xs">{url}</code>
+      <div className="flex items-center gap-2">
+        <CopyLinkButton value={url} />
+        <form action={revokeInvite}>
+          <input type="hidden" name="inviteId" value={playthrough.invite.id} />
+          <button
+            type="submit"
+            className="text-wiki-danger rounded-wiki px-2 py-1 text-xs hover:underline"
+          >
+            {es.invites.revoke}
+          </button>
+        </form>
+        <span className="text-wiki-muted ml-auto text-xs">
+          {es.invites.uses(playthrough.invite.uses)}
+        </span>
+      </div>
+      <p className="text-wiki-muted text-xs">{es.invites.linkHint}</p>
+    </div>
   );
 }
 

@@ -34,7 +34,6 @@
 
 | ID | Pregunta | Propuesta por defecto | |
 |---|---|---|---|
-| R-03 | ¿Los personajes (y su entrada en una partida) los crea **el GM** o **el jugador** (con aprobación del GM)? | El jugador entra a la partida con un código y el GM le asigna un personaje existente o crea uno nuevo. | 🟡 |
 | R-05 | En su ficha de partida, ¿el jugador puede **cambiar la estructura** (añadir/quitar bloques) o solo los **valores**? | Valores + añadir bloques propios; no puede borrar ni mover los del GM. | 🟡 |
 | R-08 | ¿Hace falta un rol **espectador** (solo lectura, sin personaje)? | No. | 🟢 |
 
@@ -178,3 +177,5 @@
 > - **Llave privada = la única llave.** La guardas tú. Solo con ella se abren los respaldos.
 > Así, aunque alguien entrara a tu GitHub, vería respaldos cerrados con candado y sin la llave. La llave privada es un archivo de texto corto: la guardas en un gestor de contraseñas (Bitwarden o KeePassXC) y una copia en papel. **Si la pierdes, los respaldos no se pueden abrir**, por eso las dos copias.
 | A-13 | **Costo cero estricto**: ningún servicio con tarjeta registrada. Solo planes gratuitos (Google OAuth, Supabase Free, Vercel Hobby, GitHub Free); si uno pide tarjeta, se busca otra vía. | 2026-10-23 | F0-fundaciones |
+| R-03 | Al usar el enlace de invitación, **el jugador elige** uno de sus personajes de ese mundo o **crea uno nuevo**; el GM puede cambiarlo después. (Aplicado en F1.4 por ser más simple que esperar a que el GM lo asigne; se puede cambiar si prefieres lo contrario.) | 2026-10-25 | F1-mundos |
+| I-09 | Los enlaces de invitación **no caducan**; el GM puede **anularlos** cuando quiera. | 2026-10-25 | F1-mundos, DATA_MODEL |

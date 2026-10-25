@@ -14,15 +14,36 @@ export type WorldSummary = {
   myRole: MemberRole;
 };
 
+export type Participant = {
+  participationId: string;
+  characterName: string;
+  playerName: string | null;
+  isMine: boolean;
+};
+
+export type PlaythroughDetail = {
+  id: string;
+  name: string;
+  status: PlaythroughStatus;
+  participants: Participant[];
+  /** Solo para el GM: la invitación vigente de la partida (si hay). */
+  invite: { id: string; code: string; uses: number } | null;
+};
+
+export type MyParticipation = { id: string; label: string };
+
 export type WorldDetail = WorldSummary & {
   campaigns: {
     id: string;
     name: string;
     description: string | null;
     status: CampaignStatus;
-    playthroughs: { id: string; name: string; status: PlaythroughStatus; participants: number }[];
+    playthroughs: PlaythroughDetail[];
   }[];
   members: { userId: string; displayName: string; role: MemberRole }[];
+  /** Las participaciones del usuario en este mundo ("Lyra · Los Lobos"). */
+  myParticipations: MyParticipation[];
+  activeParticipationId: string | null;
 };
 
 /** Los mundos de los que el usuario es miembro (como GM o como jugador). */
@@ -55,7 +76,7 @@ export async function listMyWorlds(): Promise<WorldSummary[]> {
 }
 
 /**
- * Un mundo con sus campañas, partidas y miembros.
+ * Un mundo con sus campañas, partidas, participantes y miembros.
  * Devuelve null si no existe O si el usuario no es miembro: RLS lo oculta y,
  * para no revelar que existe, ambos casos se tratan igual (PERMISSIONS F-20).
  */
@@ -73,11 +94,13 @@ export async function getWorldBySlug(slug: string): Promise<WorldDetail | null> 
     .maybeSingle();
   if (!world) return null;
 
-  const [campaignsResult, membersResult] = await Promise.all([
+  const [campaignsResult, membersResult, invitesResult] = await Promise.all([
     supabase
       .from("campaigns")
       .select(
-        "id, name, description, status, playthroughs(id, name, status, created_at, participations(count))",
+        `id, name, description, status,
+         playthroughs(id, name, status, created_at,
+           participations(id, characters(name, player_user_id, profiles(display_name))))`,
       )
       .eq("world_id", world.id)
       .order("position")
@@ -85,9 +108,16 @@ export async function getWorldBySlug(slug: string): Promise<WorldDetail | null> 
       .order("created_at", { referencedTable: "playthroughs" }),
     supabase
       .from("world_members")
-      .select("user_id, role, profiles(display_name)")
+      .select("user_id, role, active_participation_id, profiles(display_name)")
       .eq("world_id", world.id)
       .order("joined_at"),
+    // RLS: solo el GM ve invitaciones; para un jugador esto devuelve una lista vacía
+    supabase
+      .from("playthrough_invites")
+      .select("id, playthrough_id, code, uses, created_at")
+      .eq("world_id", world.id)
+      .is("revoked_at", null)
+      .order("created_at", { ascending: false }),
   ]);
 
   const members = (membersResult.data ?? []).map((member) => ({
@@ -95,24 +125,88 @@ export async function getWorldBySlug(slug: string): Promise<WorldDetail | null> 
     displayName: member.profiles?.display_name ?? "—",
     role: member.role,
   }));
-  const myRole = members.find((member) => member.userId === user.id)?.role;
-  if (!myRole) return null;
+  const me = (membersResult.data ?? []).find((member) => member.user_id === user.id);
+  if (!me) return null;
 
-  return {
-    ...world,
-    myRole,
-    members,
-    campaigns: (campaignsResult.data ?? []).map((campaign) => ({
-      id: campaign.id,
-      name: campaign.name,
-      description: campaign.description,
-      status: campaign.status,
-      playthroughs: campaign.playthroughs.map((playthrough) => ({
+  const inviteByPlaythrough = new Map<string, { id: string; code: string; uses: number }>();
+  for (const invite of invitesResult.data ?? []) {
+    if (!inviteByPlaythrough.has(invite.playthrough_id)) {
+      inviteByPlaythrough.set(invite.playthrough_id, {
+        id: invite.id,
+        code: invite.code,
+        uses: invite.uses,
+      });
+    }
+  }
+
+  const myParticipations: MyParticipation[] = [];
+  const campaigns = (campaignsResult.data ?? []).map((campaign) => ({
+    id: campaign.id,
+    name: campaign.name,
+    description: campaign.description,
+    status: campaign.status,
+    playthroughs: campaign.playthroughs.map((playthrough) => {
+      const participants = playthrough.participations.map((participation) => {
+        const isMine = participation.characters?.player_user_id === user.id;
+        const characterName = participation.characters?.name ?? "—";
+        if (isMine) {
+          myParticipations.push({
+            id: participation.id,
+            label: `${characterName} · ${playthrough.name}`,
+          });
+        }
+        return {
+          participationId: participation.id,
+          characterName,
+          playerName: participation.characters?.profiles?.display_name ?? null,
+          isMine,
+        };
+      });
+      return {
         id: playthrough.id,
         name: playthrough.name,
         status: playthrough.status,
-        participants: playthrough.participations[0]?.count ?? 0,
-      })),
-    })),
+        participants,
+        invite: inviteByPlaythrough.get(playthrough.id) ?? null,
+      };
+    }),
+  }));
+
+  return {
+    ...world,
+    myRole: me.role,
+    members,
+    campaigns,
+    myParticipations,
+    activeParticipationId: me.active_participation_id,
+  };
+}
+
+export type InvitePreview = {
+  worldName: string;
+  worldSlug: string;
+  campaignName: string;
+  playthroughName: string;
+  isGm: boolean;
+  alreadyInPlaythrough: boolean;
+  myCharacters: { id: string; name: string }[];
+};
+
+/** A qué invita un código (o null si no es válido). Funciona aunque aún no seas miembro. */
+export async function getInvitePreview(code: string): Promise<InvitePreview | null> {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase.rpc("get_invite_preview", { p_code: code });
+  const row = data?.[0];
+  if (!row) return null;
+  return {
+    worldName: row.world_name,
+    worldSlug: row.world_slug,
+    campaignName: row.campaign_name,
+    playthroughName: row.playthrough_name,
+    isGm: row.is_gm,
+    alreadyInPlaythrough: row.already_in_playthrough,
+    myCharacters: Array.isArray(row.my_characters)
+      ? (row.my_characters as { id: string; name: string }[])
+      : [],
   };
 }
