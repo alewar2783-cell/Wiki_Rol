@@ -1,0 +1,31 @@
+# Guía F2 — Editor de bloques e Infobox
+
+> Objetivo (ROADMAP F2): que cada página tenga contenido de verdad, armado con **bloques** (como Notion) y una
+> **Infobox** a la derecha (como las wikis de Fandom), con secretos por bloque y por propiedad.
+> **DoD:** una página de NPC con 2 columnas, un panel "Trasfondo oscuro" oculto y una propiedad
+> "Verdadera lealtad" visible solo para un personaje; los jugadores ven lo que les toca (con advertencia cuando
+> corresponde) y no reciben lo oculto.
+
+Es la fase más grande. Como en F1, se hace **en local** y cada parte se prueba (tests + navegador + canario) antes de seguir.
+
+## Partes
+
+| Parte | Qué | Estado |
+|---|---|---|
+| **F2.1** | Tabla `blocks` (árbol con `parent_block_id`), visibilidad **heredada** del bloque padre y de la página (PERMISSIONS §3.5), RLS, lectura filtrada (`get_page_blocks`) y escritura por **operaciones** en una transacción (`apply_block_ops`, ADR-003) + tests pgTAP | ⏳ siguiente |
+| **F2.2** | Editor básico: TipTap dentro de cada bloque de texto (párrafo, títulos, cita, listas), Enter/Backspace entre bloques, **autoguardado** con indicador | ⏳ |
+| **F2.3** | Menú `/`, transformar bloques, menú ⋮⋮ (duplicar, borrar, transformar), arrastrar bloques, deshacer/rehacer | ⏳ |
+| **F2.4** | Contenedores: columnas, panel, desplegable, callout; en el móvil se apilan | ⏳ |
+| **F2.5** | Imágenes en Supabase Storage (WebP y miniaturas al subir) y bloque de imagen | ⏳ |
+| **F2.6** | Infobox: pestañas de imagen y propiedades sueltas (texto, número, select, casilla, imagen), cada una con su visibilidad | ⏳ |
+| **F2.7** | Visibilidad por bloque y por propiedad en la UI, indicadores del GM, aviso "¡El personaje no sabe esto!" por bloque y **"Ver como…"** | ⏳ |
+| **F2.8** | Botón **Guardar** y puntos de guardado, historial, restaurar (GM) y "deshacer mis últimos 5 guardados" | ⏳ |
+| **F2.9** | Página de NPC del DoD en el mundo demo y canario ampliado a bloques y propiedades | ⏳ |
+
+## Decisiones aplicadas
+
+- **Un bloque = una fila** (ADR-001): así PostgreSQL puede esconder un bloque concreto; un documento único no se puede filtrar.
+- **Se guarda por operaciones** (`insert`, `update`, `move`, `delete`, `setVisibility`), nunca reemplazando la página entera (ADR-003): quien no ve un bloque no puede borrarlo sin querer al guardar.
+- **Los bloques nacen "como su página"** (`all` = la misma visibilidad que la página). Como la página nace oculta (R-06), el contenido nuevo sigue naciendo oculto, pero el GM no tiene que revelar párrafo por párrafo. Para esconder un bloque concreto se le pone `gm` o `custom`.
+- **Un hijo nunca es más visible que su padre** (LAY-07): la visibilidad efectiva de un bloque es la combinación de la suya, la de su bloque padre y la de la página (regla `combine`, PERMISSIONS §3.5).
+- Solo el GM edita bloques en las páginas del mundo (R-04); los jugadores escribirán en fichas y diarios (F5, F6).
