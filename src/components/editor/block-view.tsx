@@ -2,7 +2,12 @@ import { renderToReactElement } from "@tiptap/static-renderer/pm/react";
 import { AlertTriangle } from "lucide-react";
 import { es } from "@/i18n/es";
 import { docOf, richTextExtensions } from "@/lib/blocks/rich-text";
-import { isTextBlock, listNumbers, textBlockClass } from "@/lib/blocks/text-blocks";
+import {
+  blockRowSpacing,
+  isTextBlock,
+  listNumbers,
+  textBlockClass,
+} from "@/lib/blocks/text-blocks";
 import type { BlockNode } from "@/server/queries/blocks";
 
 // El lienzo de una página en solo lectura (jugadores). Se dibuja en el servidor: al navegador
@@ -16,7 +21,10 @@ export function BlockView({ blocks }: { blocks: BlockNode[] }) {
   return (
     <div className="flex flex-col gap-1">
       {blocks.map((block, index) => (
-        <div key={block.id} className="flex items-start gap-2">
+        <div
+          key={block.id}
+          className={`flex items-start gap-2 ${blockRowSpacing[block.type] ?? ""}`}
+        >
           <Marker
             type={block.type}
             number={numbers[index] ?? null}

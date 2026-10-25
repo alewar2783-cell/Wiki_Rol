@@ -24,7 +24,7 @@ export const richTextExtensions = [
     dropcursor: false,
     gapcursor: false,
     trailingNode: false,
-    // Ctrl+Z dentro del bloque; el deshacer de la página entera llega en F2.3
+    undoRedo: false, // el historial es de la página entera (F2.3, src/lib/blocks/history.ts)
     link: { openOnClick: false, autolink: true, protocols: ["http", "https"] },
   }),
 ];

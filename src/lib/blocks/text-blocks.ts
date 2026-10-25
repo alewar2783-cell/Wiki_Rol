@@ -37,13 +37,20 @@ export function typeAfterEnter(type: string): BlockType {
 /** Clases de estilo de cada tipo de bloque de texto. */
 export const textBlockClass: Record<string, string> = {
   paragraph: "",
-  heading_1: "font-display text-wiki-accent text-3xl font-bold mt-4",
-  heading_2: "font-display text-wiki-accent text-2xl font-bold mt-3",
-  heading_3: "text-xl font-bold mt-2",
+  heading_1: "font-display text-wiki-accent text-3xl font-bold",
+  heading_2: "font-display text-wiki-accent text-2xl font-bold",
+  heading_3: "text-xl font-bold",
   quote: "border-wiki-accent border-l-4 pl-3 italic text-wiki-muted",
   bulleted_item: "",
   numbered_item: "",
   todo_item: "",
+};
+
+/** Aire encima de los títulos (va en la fila, para que el asa ⋮⋮ quede a la altura del texto). */
+export const blockRowSpacing: Record<string, string> = {
+  heading_1: "mt-4",
+  heading_2: "mt-3",
+  heading_3: "mt-2",
 };
 
 /** Número de cada elemento de una lista numerada (cuenta los consecutivos). */

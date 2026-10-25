@@ -69,6 +69,16 @@ export const blockOpSchema = z.discriminatedUnion("op", [
     content: z.record(z.string(), z.unknown()).optional(),
     props: props.optional(),
   }),
+  // Deshacer (F2.3): vuelve a poner un bloque como estaba en la foto (o lo crea)
+  z.object({
+    op: z.literal("restore"),
+    id,
+    parent_id: id.nullable().optional(),
+    type: z.enum(blockTypes as [BlockType, ...BlockType[]]),
+    content: z.record(z.string(), z.unknown()).default({}),
+    props: props.optional(),
+    position,
+  }),
   z.object({ op: z.literal("move"), id, parent_id: id.nullable(), position }),
   z.object({ op: z.literal("delete"), id }),
   z.object({
@@ -92,7 +102,11 @@ export function parseBlockOps(
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "invalid" };
 
   for (const op of parsed.data) {
-    if ((op.op === "insert" || op.op === "update") && op.type && op.content) {
+    if (
+      (op.op === "insert" || op.op === "restore" || op.op === "update") &&
+      op.type &&
+      op.content
+    ) {
       const content = blockContentSchemas[op.type].safeParse(op.content);
       if (!content.success) {
         return { ok: false, error: `${op.type}: ${content.error.issues[0]?.message ?? "invalid"}` };

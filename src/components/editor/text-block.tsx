@@ -10,6 +10,8 @@ import { type BlockKeyHandlers, BlockKeys } from "./block-keys";
 type Props = {
   id: string;
   content: Record<string, unknown>;
+  /** Sube cuando el contenido cambia desde fuera (deshacer/rehacer): el editor lo recarga. */
+  revision: number;
   placeholder: string;
   handlers: BlockKeyHandlers;
   onChange: (doc: JSONContent) => void;
@@ -18,13 +20,23 @@ type Props = {
 };
 
 // Un bloque de texto: un TipTap pequeño con un solo párrafo (ADR-001).
-export function TextBlock({ id, content, placeholder, handlers, onChange, onReady }: Props) {
+export function TextBlock({
+  id,
+  content,
+  revision,
+  placeholder,
+  handlers,
+  onChange,
+  onReady,
+}: Props) {
   // Refs para que el editor (que se crea una sola vez) use siempre lo último
   const handlersRef = useRef<BlockKeyHandlers | null>(handlers);
   const onChangeRef = useRef(onChange);
+  const contentRef = useRef(content);
   useLayoutEffect(() => {
     handlersRef.current = handlers;
     onChangeRef.current = onChange;
+    contentRef.current = content;
   });
 
   const editor = useEditor(
@@ -48,6 +60,13 @@ export function TextBlock({ id, content, placeholder, handlers, onChange, onRead
     onReady(id, editor);
     return () => onReady(id, null);
   }, [editor, id, onReady]);
+
+  // Deshacer/rehacer cambió el texto desde fuera: se recarga sin avisar de un cambio nuevo
+  useEffect(() => {
+    if (editor && revision > 0) {
+      editor.commands.setContent(docOf(contentRef.current), { emitUpdate: false });
+    }
+  }, [editor, revision]);
 
   return <EditorContent editor={editor} />;
 }
