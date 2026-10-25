@@ -15,6 +15,8 @@ type AppShellProps = {
   topbarExtra?: ReactNode;
   /** Contenido del panel lateral (el árbol de páginas del mundo). */
   sidebarContent?: ReactNode;
+  /** Dirección de los ajustes del mundo (solo el GM). */
+  settingsHref?: string | undefined;
 };
 
 // Estructura general de la app (DESIGN §1):
@@ -26,6 +28,7 @@ export function AppShell({
   demo = false,
   topbarExtra,
   sidebarContent,
+  settingsHref,
 }: AppShellProps) {
   const insideWorld = worldName !== undefined;
 
@@ -34,7 +37,7 @@ export function AppShell({
       <Topbar worldName={worldName} worldHref={worldHref} demo={demo} extra={topbarExtra} />
       <div className="flex flex-1">
         {insideWorld && (
-          <Sidebar worldHref={worldHref} demo={demo}>
+          <Sidebar worldHref={worldHref} demo={demo} settingsHref={settingsHref}>
             {sidebarContent}
           </Sidebar>
         )}

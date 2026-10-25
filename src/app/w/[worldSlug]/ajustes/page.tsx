@@ -1,0 +1,139 @@
+import { Crown, Settings, Swords } from "lucide-react";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { ConfirmButton } from "@/components/pages/confirm-button";
+import { CharacterForm } from "@/components/settings/character-form";
+import { StatusSelect } from "@/components/settings/status-select";
+import { WorldSettingsForm } from "@/components/settings/world-settings-form";
+import { es } from "@/i18n/es";
+import { removeMember, setCampaignStatus, setPlaythroughStatus } from "@/server/actions/settings";
+import { getWorldBySlug, listWorldCharacters } from "@/server/queries/worlds";
+
+export const metadata: Metadata = { title: `${es.settings.title} — ${es.app.name}` };
+
+const campaignOptions = (["planned", "active", "finished"] as const).map((value) => ({
+  value,
+  label: es.worlds.campaignStatus[value],
+}));
+const playthroughOptions = (["active", "paused", "finished"] as const).map((value) => ({
+  value,
+  label: es.worlds.playthroughStatus[value],
+}));
+
+// Ajustes del mundo (solo el GM): el mundo, campañas y partidas, personajes y miembros.
+export default function SettingsPage(props: PageProps<"/w/[worldSlug]/ajustes">) {
+  return (
+    <Suspense fallback={<p className="text-wiki-muted">{es.panel.loading}</p>}>
+      <SettingsContent params={props.params} />
+    </Suspense>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="border-wiki-border bg-wiki-panel rounded-wiki flex flex-col gap-3 border p-4">
+      <h2 className="text-wiki-header-fg font-bold">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+async function SettingsContent({ params }: { params: Promise<{ worldSlug: string }> }) {
+  const { worldSlug } = await params;
+  const world = await getWorldBySlug(worldSlug);
+  if (!world || world.myRole !== "gm") notFound();
+  const characters = await listWorldCharacters(world.id);
+
+  return (
+    <div className="mx-auto flex max-w-[var(--canvas-max-width)] flex-col gap-6">
+      <h1 className="font-display text-wiki-accent flex items-center gap-3 text-3xl font-bold">
+        <Settings size={28} /> {es.settings.title}
+      </h1>
+
+      <Section title={es.settings.worldSection}>
+        <WorldSettingsForm worldId={world.id} name={world.name} description={world.description} />
+      </Section>
+
+      <Section title={es.settings.statusSection}>
+        <p className="text-wiki-muted text-xs">{es.settings.statusHint}</p>
+        <ul className="flex flex-col gap-3">
+          {world.campaigns.map((campaign) => (
+            <li key={campaign.id} className="flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-bold">{campaign.name}</span>
+                <StatusSelect
+                  action={setCampaignStatus}
+                  id={campaign.id}
+                  value={campaign.status}
+                  options={campaignOptions}
+                  label={`${campaign.name}: estado`}
+                />
+              </div>
+              <ul className="border-wiki-border flex flex-col gap-1 border-l pl-4">
+                {campaign.playthroughs.map((playthrough) => (
+                  <li key={playthrough.id} className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-2 text-sm">
+                      <Swords size={12} className="text-wiki-accent" /> {playthrough.name}
+                    </span>
+                    <StatusSelect
+                      action={setPlaythroughStatus}
+                      id={playthrough.id}
+                      value={playthrough.status}
+                      options={playthroughOptions}
+                      label={`${playthrough.name}: estado`}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ul>
+        <p className="text-wiki-muted text-xs">{es.settings.invitesHint}</p>
+      </Section>
+
+      <Section title={es.settings.charactersSection}>
+        {characters.length === 0 ? (
+          <p className="text-wiki-muted text-sm">{es.settings.charactersEmpty}</p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {characters.map((character) => (
+              <li key={character.id}>
+                <CharacterForm
+                  key={`${character.name}-${character.status}`}
+                  character={character}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+
+      <Section title={es.settings.membersSection}>
+        <ul className="divide-wiki-border flex flex-col divide-y">
+          {world.members.map((member) => (
+            <li key={member.userId} className="flex items-center gap-2 py-2 text-sm">
+              {member.role === "gm" && <Crown size={12} className="text-wiki-accent" />}
+              <span className="flex-1">{member.displayName}</span>
+              <span className="text-wiki-muted text-xs">
+                {member.role === "gm" ? es.worlds.roleGm : es.worlds.rolePlayer}
+              </span>
+              {member.role === "player" && (
+                <form action={removeMember}>
+                  <input type="hidden" name="worldId" value={world.id} />
+                  <input type="hidden" name="userId" value={member.userId} />
+                  <ConfirmButton
+                    message={es.settings.confirmRemove(member.displayName)}
+                    className="text-wiki-danger text-xs hover:underline"
+                  >
+                    {es.settings.removeMember}
+                  </ConfirmButton>
+                </form>
+              )}
+            </li>
+          ))}
+        </ul>
+      </Section>
+    </div>
+  );
+}

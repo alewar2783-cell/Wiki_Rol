@@ -28,12 +28,12 @@ const demoTree: TreeItem[] = [
   { label: "Historia", kind: "page", depth: 1 },
 ];
 
-const sections: { label: string; icon: LucideIcon }[] = [
+const sections: { label: string; icon: LucideIcon; settings?: true }[] = [
   { label: es.nav.maps, icon: Map },
   { label: es.nav.timeline, icon: CalendarClock },
   { label: es.nav.graph, icon: Share2 },
   { label: es.nav.journal, icon: NotebookPen },
-  { label: es.nav.settings, icon: Settings },
+  { label: es.nav.settings, icon: Settings, settings: true },
 ];
 
 type SidebarProps = {
@@ -43,10 +43,12 @@ type SidebarProps = {
   demo?: boolean | undefined;
   /** El árbol de páginas real del mundo. */
   children?: ReactNode;
+  /** Dirección de los ajustes del mundo (solo el GM); sin ella, "Ajustes" sale deshabilitado. */
+  settingsHref?: string | undefined;
 };
 
 // Panel lateral (TREE-03). Solo en escritorio; en el móvil se usa la navegación inferior.
-export function Sidebar({ worldHref, demo = false, children }: SidebarProps) {
+export function Sidebar({ worldHref, demo = false, children, settingsHref }: SidebarProps) {
   return (
     <aside
       aria-label={es.shell.navigation}
@@ -102,11 +104,20 @@ export function Sidebar({ worldHref, demo = false, children }: SidebarProps) {
       <hr className="border-wiki-border my-3" />
 
       <ul>
-        {sections.map(({ label, icon: Icon }) => (
+        {sections.map(({ label, icon: Icon, settings }) => (
           <li key={label}>
-            <span className="text-wiki-muted flex cursor-not-allowed items-center gap-2 px-2 py-1 opacity-60">
-              <Icon size={14} /> {label}
-            </span>
+            {settings && settingsHref ? (
+              <Link
+                href={settingsHref}
+                className="hover:bg-wiki-panel rounded-wiki flex items-center gap-2 px-2 py-1"
+              >
+                <Icon size={14} /> {label}
+              </Link>
+            ) : (
+              <span className="text-wiki-muted flex cursor-not-allowed items-center gap-2 px-2 py-1 opacity-60">
+                <Icon size={14} /> {label}
+              </span>
+            )}
           </li>
         ))}
       </ul>

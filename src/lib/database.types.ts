@@ -271,14 +271,14 @@ isOneToOne: false
                   ]
                 },"world_members": {
                   Row: {
-                    "active_participation_id": string | null,"joined_at": string,"role": Database["public"]['Enums']["member_role"],"user_id": string,"world_id": string
+                    "active_participation_id": string | null,"current_playthrough_id": string | null,"joined_at": string,"role": Database["public"]['Enums']["member_role"],"user_id": string,"world_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "active_participation_id"?: string | null,"joined_at"?: string,"role"?: Database["public"]['Enums']["member_role"],"user_id": string,"world_id": string
+                    "active_participation_id"?: string | null,"current_playthrough_id"?: string | null,"joined_at"?: string,"role"?: Database["public"]['Enums']["member_role"],"user_id": string,"world_id": string
                   }
                   Update: {
-                    "active_participation_id"?: string | null,"joined_at"?: string,"role"?: Database["public"]['Enums']["member_role"],"user_id"?: string,"world_id"?: string
+                    "active_participation_id"?: string | null,"current_playthrough_id"?: string | null,"joined_at"?: string,"role"?: Database["public"]['Enums']["member_role"],"user_id"?: string,"world_id"?: string
                   }
                   Relationships: [
                     {
@@ -286,6 +286,12 @@ isOneToOne: false
       columns: ["active_participation_id","world_id"]
 isOneToOne: false
       referencedRelation: "participations"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "world_members_current_playthrough_fkey"
+      columns: ["current_playthrough_id","world_id"]
+isOneToOne: false
+      referencedRelation: "playthroughs"
       referencedColumns: ["id","world_id"]
     },{
       foreignKeyName: "world_members_user_id_fkey"
@@ -396,6 +402,9 @@ isOneToOne: false
                            },
 "set_active_participation":
 { Args: { "p_participation_id": string }; Returns: undefined
+                           },
+"set_current_playthrough":
+{ Args: { "p_playthrough_id"?: string,"p_world_id": string }; Returns: undefined
                            },
 "start_change_batch":
 { Args: { "p_kind"?: string,"p_label"?: string,"p_world_id": string }; Returns: string

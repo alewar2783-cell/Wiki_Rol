@@ -1,5 +1,6 @@
 "use client";
 
+import { Zap } from "lucide-react";
 import { useActionState, useState } from "react";
 import { es } from "@/i18n/es";
 import { setPageVisibility } from "@/server/actions/pages";
@@ -11,90 +12,146 @@ type Props = {
   visibility: Visibility;
   visibleTo: string[];
   options: AudienceOptions;
+  /** Partida en curso del GM (HIER-09): habilita el atajo "Revelar a la partida en curso". */
+  currentPlaythrough: { id: string; name: string } | null;
 };
 
 const initialState: FormState = { error: null };
 
 // Editor de "¿Quién puede ver esta página?" (PERMISSIONS §3, DESIGN §4). Solo para el GM.
-export function VisibilityEditor({ pageId, visibility, visibleTo, options }: Props) {
+export function VisibilityEditor({
+  pageId,
+  visibility,
+  visibleTo,
+  options,
+  currentPlaythrough,
+}: Props) {
   const [state, formAction, pending] = useActionState(setPageVisibility, initialState);
   const [mode, setMode] = useState<Visibility>(visibility === "private" ? "gm" : visibility);
   const [saved, setSaved] = useState(false);
   const selected = new Set(visibleTo);
 
   return (
-    <form
-      action={(formData) => {
-        setSaved(false);
-        formAction(formData);
-        setSaved(true);
-      }}
-      className="flex flex-col gap-3"
-    >
-      <input type="hidden" name="pageId" value={pageId} />
-      <fieldset className="flex flex-col gap-1 text-sm">
-        <legend className="mb-1 font-bold">{es.pages.visibilityTitle}</legend>
-        {(
-          [
-            ["gm", es.pages.visibilityGm],
-            ["all", es.pages.visibilityAll],
-            ["custom", es.pages.visibilityCustom],
-          ] as const
-        ).map(([value, label]) => (
-          <label key={value} className="flex items-center gap-2">
-            <input
-              type="radio"
-              name="visibility"
-              value={value}
-              checked={mode === value}
-              onChange={() => setMode(value)}
+    <div className="flex flex-col gap-3">
+      <form
+        action={(formData) => {
+          setSaved(false);
+          formAction(formData);
+          setSaved(true);
+        }}
+        className="flex flex-col gap-3"
+      >
+        <input type="hidden" name="pageId" value={pageId} />
+        <fieldset className="flex flex-col gap-1 text-sm">
+          <legend className="mb-1 font-bold">{es.pages.visibilityTitle}</legend>
+          {(
+            [
+              ["gm", es.pages.visibilityGm],
+              ["all", es.pages.visibilityAll],
+              ["custom", es.pages.visibilityCustom],
+            ] as const
+          ).map(([value, label]) => (
+            <label key={value} className="flex items-center gap-2">
+              <input
+                type="radio"
+                name="visibility"
+                value={value}
+                checked={mode === value}
+                onChange={() => setMode(value)}
+              />
+              {label}
+            </label>
+          ))}
+        </fieldset>
+
+        {mode === "custom" && (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <AudienceGroup
+              title={es.pages.audienceCampaigns}
+              items={options.campaigns}
+              selected={selected}
             />
-            {label}
-          </label>
-        ))}
-      </fieldset>
+            <AudienceGroup
+              title={es.pages.audiencePlaythroughs}
+              items={options.playthroughs}
+              selected={selected}
+            />
+            <AudienceGroup
+              title={es.pages.audienceCharacters}
+              items={options.characters}
+              selected={selected}
+            />
+            <AudienceGroup
+              title={es.pages.audienceParticipations}
+              items={options.participations}
+              selected={selected}
+            />
+          </div>
+        )}
 
-      {mode === "custom" && (
-        <div className="grid gap-3 sm:grid-cols-2">
-          <AudienceGroup
-            title={es.pages.audienceCampaigns}
-            items={options.campaigns}
-            selected={selected}
-          />
-          <AudienceGroup
-            title={es.pages.audiencePlaythroughs}
-            items={options.playthroughs}
-            selected={selected}
-          />
-          <AudienceGroup
-            title={es.pages.audienceCharacters}
-            items={options.characters}
-            selected={selected}
-          />
-          <AudienceGroup
-            title={es.pages.audienceParticipations}
-            items={options.participations}
-            selected={selected}
-          />
+        <div className="flex items-center gap-3">
+          <button
+            type="submit"
+            disabled={pending}
+            className="bg-wiki-accent text-wiki-bg rounded-wiki px-3 py-1.5 text-sm font-bold disabled:opacity-60"
+          >
+            {pending ? es.pages.saving : es.pages.save}
+          </button>
+          <p aria-live="polite" className="text-sm">
+            {state.error ? (
+              <span className="text-wiki-danger">{state.error}</span>
+            ) : (
+              saved && !pending && <span className="text-wiki-success">{es.pages.saved}</span>
+            )}
+          </p>
         </div>
+      </form>
+      {currentPlaythrough && visibility !== "all" && (
+        <RevealToCurrent
+          pageId={pageId}
+          playthrough={currentPlaythrough}
+          current={visibility === "custom" ? visibleTo : []}
+          formAction={formAction}
+          pending={pending}
+        />
       )}
+    </div>
+  );
+}
 
-      <div className="flex items-center gap-3">
-        <button
-          type="submit"
-          disabled={pending}
-          className="bg-wiki-accent text-wiki-bg rounded-wiki px-3 py-1.5 text-sm font-bold disabled:opacity-60"
-        >
-          {pending ? es.pages.saving : es.pages.save}
-        </button>
-        <p aria-live="polite" className="text-sm">
-          {state.error ? (
-            <span className="text-wiki-danger">{state.error}</span>
-          ) : (
-            saved && !pending && <span className="text-wiki-success">{es.pages.saved}</span>
-          )}
-        </p>
-      </div>
+// Atajo PERM-01b: suma la partida en curso a quien ya puede ver la página.
+function RevealToCurrent({
+  pageId,
+  playthrough,
+  current,
+  formAction,
+  pending,
+}: {
+  pageId: string;
+  playthrough: { id: string; name: string };
+  current: string[];
+  formAction: (formData: FormData) => void;
+  pending: boolean;
+}) {
+  if (current.includes(playthrough.id)) {
+    return (
+      <p className="text-wiki-muted text-xs">{es.settings.alreadyRevealed(playthrough.name)}</p>
+    );
+  }
+  return (
+    <form action={formAction}>
+      <input type="hidden" name="pageId" value={pageId} />
+      <input type="hidden" name="visibility" value="custom" />
+      {[...current, playthrough.id].map((id) => (
+        <input key={id} type="hidden" name="audience" value={id} />
+      ))}
+      <button
+        type="submit"
+        disabled={pending}
+        className="text-wiki-accent flex items-center gap-1 text-sm font-bold hover:underline disabled:opacity-60"
+      >
+        <Zap size={14} /> {es.settings.revealToCurrent(playthrough.name)}
+      </button>
     </form>
   );
 }

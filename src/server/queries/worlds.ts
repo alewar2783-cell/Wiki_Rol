@@ -218,6 +218,10 @@ export type WorldContext = {
   myRole: MemberRole;
   myParticipations: MyParticipation[];
   activeParticipationId: string | null;
+  /** Partida en curso del GM (HIER-09); null para jugadores o si no eligió ninguna. */
+  currentPlaythrough: { id: string; name: string } | null;
+  /** Todas las partidas del mundo, para el selector del GM ("Campaña · Partida"). */
+  playthroughOptions: { id: string; label: string }[];
 };
 
 /**
@@ -238,10 +242,10 @@ export async function getWorldContext(slug: string): Promise<WorldContext | null
     .maybeSingle();
   if (!world) return null;
 
-  const [memberResult, participationsResult] = await Promise.all([
+  const [memberResult, participationsResult, playthroughsResult] = await Promise.all([
     supabase
       .from("world_members")
-      .select("role, active_participation_id")
+      .select("role, active_participation_id, current_playthrough_id")
       .eq("world_id", world.id)
       .eq("user_id", user.id)
       .maybeSingle(),
@@ -250,8 +254,20 @@ export async function getWorldContext(slug: string): Promise<WorldContext | null
       .select("id, characters!inner(name, player_user_id), playthroughs(name)")
       .eq("world_id", world.id)
       .eq("characters.player_user_id", user.id),
+    supabase
+      .from("playthroughs")
+      .select("id, name, campaigns(name, position)")
+      .eq("world_id", world.id)
+      .order("name"),
   ]);
   if (!memberResult.data) return null;
+
+  const member = memberResult.data;
+  const isGm = member.role === "gm";
+  const playthroughs = playthroughsResult.data ?? [];
+  const current = isGm
+    ? playthroughs.find((row) => row.id === member.current_playthrough_id)
+    : undefined;
 
   return {
     ...world,
@@ -263,5 +279,34 @@ export async function getWorldContext(slug: string): Promise<WorldContext | null
         label: `${row.characters.name} · ${row.playthroughs?.name ?? "—"}`,
       }))
       .sort((a, b) => a.label.localeCompare(b.label, "es")),
+    currentPlaythrough: current ? { id: current.id, name: current.name } : null,
+    playthroughOptions: isGm
+      ? playthroughs
+          .map((row) => ({ id: row.id, label: `${row.campaigns?.name ?? "—"} · ${row.name}` }))
+          .sort((a, b) => a.label.localeCompare(b.label, "es"))
+      : [],
   };
+}
+
+export type CharacterSummary = {
+  id: string;
+  name: string;
+  status: Database["public"]["Enums"]["character_status"];
+  playerName: string | null;
+};
+
+/** Los personajes del mundo, para los ajustes del GM. */
+export async function listWorldCharacters(worldId: string): Promise<CharacterSummary[]> {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("characters")
+    .select("id, name, status, profiles(display_name)")
+    .eq("world_id", worldId)
+    .order("name");
+  return (data ?? []).map((row) => ({
+    id: row.id,
+    name: row.name,
+    status: row.status,
+    playerName: row.profiles?.display_name ?? null,
+  }));
 }

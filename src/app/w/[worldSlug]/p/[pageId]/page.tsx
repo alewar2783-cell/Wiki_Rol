@@ -155,6 +155,7 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
             visibility={page.visibility ?? "gm"}
             visibleTo={page.visibleTo}
             options={audienceOptions}
+            currentPlaythrough={world.currentPlaythrough}
           />
           <RenamePageForm key={page.title} pageId={page.id} title={page.title} />
           <MovePageForm
