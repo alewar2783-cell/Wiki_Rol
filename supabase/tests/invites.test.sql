@@ -15,7 +15,7 @@ $$;
 -- El GM arma el mundo: una campaña con dos partidas, y una invitación para cada una
 select pg_temp.act_as('11111111-1111-1111-1111-111111111111');
 insert into public.worlds (id, name, slug, owner_id)
-  values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Eldoria', 'eldoria', '11111111-1111-1111-1111-111111111111');
+  values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Eldoria', 'eldoria-test', '11111111-1111-1111-1111-111111111111');
 insert into public.campaigns (id, world_id, name)
   values ('cccccccc-cccc-cccc-cccc-cccccccccccc', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Norte');
 insert into public.playthroughs (id, world_id, campaign_id, name) values
@@ -55,7 +55,7 @@ select is(
 -- Ana entra a Los Lobos creando a Lyra
 select is(
   (select world_slug from public.join_playthrough('LOBOS234', null, 'Lyra')),
-  'eldoria',
+  'eldoria-test',
   'Ana se une con un personaje nuevo'
 );
 select is((select count(*)::int from public.worlds), 1, 'ahora Ana ve el mundo');

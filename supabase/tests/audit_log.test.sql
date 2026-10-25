@@ -15,7 +15,7 @@ $$;
 -- El GM crea un mundo con una campaña y añade a Ana
 select pg_temp.act_as('11111111-1111-1111-1111-111111111111');
 insert into public.worlds (id, name, slug, owner_id)
-  values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Eldoria', 'eldoria', '11111111-1111-1111-1111-111111111111');
+  values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Eldoria', 'eldoria-test', '11111111-1111-1111-1111-111111111111');
 insert into public.world_members (world_id, user_id)
   values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '22222222-2222-2222-2222-222222222222');
 insert into public.campaigns (id, world_id, name)
@@ -103,7 +103,7 @@ select is(
   'un lote ajeno en la cabecera se ignora (el cambio de Ana queda sin lote)'
 );
 select is(
-  (select count(*)::int from public.audit_log where table_name = 'campaigns'),
+  (select count(*)::int from public.audit_log where table_name = 'campaigns' and world_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
   3,
   'el intento de borrar el historial no borró nada'
 );
