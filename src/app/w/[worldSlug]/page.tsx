@@ -2,19 +2,20 @@ import { Crown, Swords, Users } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { AppShell } from "@/components/shell/app-shell";
+import { CreatePageForm } from "@/components/pages/create-page-form";
+import { PageTree } from "@/components/pages/page-tree";
 import { CopyLinkButton } from "@/components/worlds/copy-link-button";
 import { InlineCreateForm } from "@/components/worlds/inline-create-form";
-import { ParticipationSwitcher } from "@/components/worlds/participation-switcher";
 import { es } from "@/i18n/es";
 import { getPublicEnv } from "@/lib/env";
 import { createInvite, revokeInvite } from "@/server/actions/invites";
 import { createCampaign, createPlaythrough } from "@/server/actions/worlds";
+import { getWorldTree } from "@/server/queries/pages";
 import { getWorldBySlug, type PlaythroughDetail, type WorldDetail } from "@/server/queries/worlds";
 
 export const metadata: Metadata = { title: es.app.name };
 
-// Portada de un mundo: campañas con sus partidas y los miembros.
+// Portada de un mundo: campañas con sus partidas y los miembros (el marco lo pone layout.tsx).
 // El slug de la dirección es dato de la petición: todo va dentro de Suspense (ADR-012).
 export default function WorldPage(props: PageProps<"/w/[worldSlug]">) {
   return (
@@ -31,34 +32,35 @@ async function WorldContent({ params }: { params: Promise<{ worldSlug: string }>
   if (!world) notFound();
 
   const isGm = world.myRole === "gm";
+  const tree = await getWorldTree(world.id);
 
   return (
-    <AppShell
-      worldName={world.name}
-      worldHref={`/w/${world.slug}`}
-      topbarExtra={
-        <ParticipationSwitcher
-          participations={world.myParticipations}
-          activeId={world.activeParticipationId}
-        />
-      }
-    >
-      <div className="mx-auto flex max-w-4xl flex-col gap-8">
-        <header className="flex flex-col gap-2">
-          <h1 className="font-display text-wiki-accent text-3xl font-bold md:text-4xl">
-            {world.name}
-          </h1>
-          {world.description && <p className="text-wiki-muted">{world.description}</p>}
-          <p className="text-wiki-muted flex items-center gap-1 text-sm">
-            {isGm ? <Crown size={14} className="text-wiki-accent" /> : <Users size={14} />}
-            {isGm ? es.worlds.youAreGm : es.worlds.youArePlayer}
-          </p>
-        </header>
+    <div className="mx-auto flex max-w-4xl flex-col gap-8">
+      <header className="flex flex-col gap-2">
+        <h1 className="font-display text-wiki-accent text-3xl font-bold md:text-4xl">
+          {world.name}
+        </h1>
+        {world.description && <p className="text-wiki-muted">{world.description}</p>}
+        <p className="text-wiki-muted flex items-center gap-1 text-sm">
+          {isGm ? <Crown size={14} className="text-wiki-accent" /> : <Users size={14} />}
+          {isGm ? es.worlds.youAreGm : es.worlds.youArePlayer}
+        </p>
+      </header>
 
-        <Campaigns world={world} isGm={isGm} />
-        <Members world={world} />
-      </div>
-    </AppShell>
+      {/* En el móvil no hay panel lateral: el árbol de páginas se muestra aquí */}
+      <section className="flex flex-col gap-2 md:hidden">
+        <h2 className="text-xl font-bold">{es.pages.treeTitle}</h2>
+        <div className="border-wiki-border bg-wiki-panel rounded-wiki border p-2 text-sm">
+          <PageTree nodes={tree} worldSlug={world.slug} isGm={isGm} />
+          {isGm && (
+            <CreatePageForm worldId={world.id} worldSlug={world.slug} label={es.pages.newPage} />
+          )}
+        </div>
+      </section>
+
+      <Campaigns world={world} isGm={isGm} />
+      <Members world={world} />
+    </div>
   );
 }
 

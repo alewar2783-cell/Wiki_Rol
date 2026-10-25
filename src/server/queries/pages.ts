@@ -1,0 +1,129 @@
+import "server-only";
+import type { Database } from "@/lib/database.types";
+import { createSupabaseServerClient } from "@/server/supabase";
+
+export type Visibility = Database["public"]["Enums"]["visibility_level"];
+export type PageKind = Database["public"]["Enums"]["page_kind"];
+
+/** Un nodo del árbol de páginas, ya filtrado por permisos (get_world_tree). */
+export type TreeNode = {
+  id: string;
+  /** El ancestro visible más cercano (nunca el padre real si está oculto, PERMISSIONS §4). */
+  parentId: string | null;
+  kind: PageKind;
+  title: string;
+  icon: string | null;
+  knownByActive: boolean;
+  /** Solo llega al GM. */
+  visibility: Visibility | null;
+  children: TreeNode[];
+};
+
+/** El árbol de páginas que el usuario puede ver en un mundo, ya anidado. */
+export async function getWorldTree(worldId: string): Promise<TreeNode[]> {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase.rpc("get_world_tree", { p_world_id: worldId });
+
+  const nodes = new Map<string, TreeNode>();
+  for (const row of data ?? []) {
+    nodes.set(row.id, {
+      id: row.id,
+      parentId: row.visible_parent_id,
+      kind: row.kind,
+      title: row.title,
+      icon: row.icon,
+      knownByActive: row.known_by_active,
+      visibility: row.visibility,
+      children: [],
+    });
+  }
+  const roots: TreeNode[] = [];
+  for (const node of nodes.values()) {
+    const parent = node.parentId ? nodes.get(node.parentId) : undefined;
+    if (parent) parent.children.push(node);
+    else roots.push(node);
+  }
+  return roots;
+}
+
+export type Breadcrumb = { id: string; title: string } | { hidden: true };
+
+export type PageView = {
+  id: string;
+  worldId: string;
+  kind: PageKind;
+  title: string;
+  icon: string | null;
+  breadcrumbs: Breadcrumb[];
+  knownByActive: boolean;
+  /** Solo para el GM. */
+  visibility: Visibility | null;
+  visibleTo: string[];
+};
+
+/** Una página con su ruta (los ancestros ocultos llegan como "???"). Null si no se puede ver. */
+export async function getPageView(pageId: string): Promise<PageView | null> {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase.rpc("get_page_view", { p_page_id: pageId });
+  const row = data?.[0];
+  if (!row) return null;
+  return {
+    id: row.id,
+    worldId: row.world_id,
+    kind: row.kind,
+    title: row.title,
+    icon: row.icon,
+    breadcrumbs: Array.isArray(row.breadcrumbs) ? (row.breadcrumbs as Breadcrumb[]) : [],
+    knownByActive: row.known_by_active,
+    visibility: row.visibility,
+    visibleTo: row.visible_to ?? [],
+  };
+}
+
+export type AudienceOption = { id: string; label: string };
+export type AudienceOptions = {
+  campaigns: AudienceOption[];
+  playthroughs: AudienceOption[];
+  characters: AudienceOption[];
+  participations: AudienceOption[];
+};
+
+/** Para el GM: a quién se puede revelar algo en este mundo (W-05). */
+export async function getAudienceOptions(worldId: string): Promise<AudienceOptions> {
+  const supabase = await createSupabaseServerClient();
+  const [campaigns, playthroughs, characters, participations] = await Promise.all([
+    supabase.from("campaigns").select("id, name").eq("world_id", worldId).order("name"),
+    supabase
+      .from("playthroughs")
+      .select("id, name, campaigns(name)")
+      .eq("world_id", worldId)
+      .order("name"),
+    supabase
+      .from("characters")
+      .select("id, name, profiles(display_name)")
+      .eq("world_id", worldId)
+      .order("name"),
+    supabase
+      .from("participations")
+      .select("id, characters(name), playthroughs(name)")
+      .eq("world_id", worldId),
+  ]);
+
+  return {
+    campaigns: (campaigns.data ?? []).map((row) => ({ id: row.id, label: row.name })),
+    playthroughs: (playthroughs.data ?? []).map((row) => ({
+      id: row.id,
+      label: row.campaigns ? `${row.name} (${row.campaigns.name})` : row.name,
+    })),
+    characters: (characters.data ?? []).map((row) => ({
+      id: row.id,
+      label: row.profiles ? `${row.name} (${row.profiles.display_name})` : row.name,
+    })),
+    participations: (participations.data ?? [])
+      .map((row) => ({
+        id: row.id,
+        label: `${row.characters?.name ?? "—"} · ${row.playthroughs?.name ?? "—"}`,
+      }))
+      .sort((a, b) => a.label.localeCompare(b.label, "es")),
+  };
+}

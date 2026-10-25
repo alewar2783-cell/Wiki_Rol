@@ -1,0 +1,166 @@
+import { AlertTriangle, Eye, FileText, Folder, Lock, Trash2 } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { CreatePageForm } from "@/components/pages/create-page-form";
+import { RenamePageForm } from "@/components/pages/rename-page-form";
+import { VisibilityEditor } from "@/components/pages/visibility-editor";
+import { es } from "@/i18n/es";
+import { trashPage } from "@/server/actions/pages";
+import {
+  getAudienceOptions,
+  getPageView,
+  getWorldTree,
+  type TreeNode,
+} from "@/server/queries/pages";
+import { getWorldContext } from "@/server/queries/worlds";
+
+export const metadata: Metadata = { title: es.app.name };
+
+// Una página de la wiki. El marco (barra y árbol) lo pone el layout del mundo.
+export default function WikiPage(props: PageProps<"/w/[worldSlug]/p/[pageId]">) {
+  return (
+    <Suspense fallback={<p className="text-wiki-muted">{es.panel.loading}</p>}>
+      <PageContent params={props.params} />
+    </Suspense>
+  );
+}
+
+function findNode(nodes: TreeNode[], id: string): TreeNode | undefined {
+  for (const node of nodes) {
+    if (node.id === id) return node;
+    const found = findNode(node.children, id);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+async function PageContent({ params }: { params: Promise<{ worldSlug: string; pageId: string }> }) {
+  const { worldSlug, pageId } = await params;
+  const [world, page] = await Promise.all([getWorldContext(worldSlug), getPageView(pageId)]);
+  // No existe, no es de este mundo o no se puede ver: misma respuesta (F-20)
+  if (!world || !page || page.worldId !== world.id) notFound();
+
+  const isGm = world.myRole === "gm";
+  const [tree, audienceOptions] = await Promise.all([
+    getWorldTree(world.id),
+    isGm ? getAudienceOptions(world.id) : Promise.resolve(null),
+  ]);
+  const children = findNode(tree, page.id)?.children ?? [];
+
+  return (
+    <article className="mx-auto flex max-w-[var(--canvas-max-width)] flex-col gap-6">
+      {/* Ruta: los ancestros ocultos aparecen como ??? (S-02, PERMISSIONS §4) */}
+      <nav aria-label="Ruta" className="text-wiki-muted flex flex-wrap items-center gap-1 text-sm">
+        <Link href={`/w/${world.slug}`} className="hover:text-wiki-text">
+          {world.name}
+        </Link>
+        {page.breadcrumbs.map((crumb, index) => (
+          <span key={"id" in crumb ? crumb.id : `hidden-${index}`} className="flex gap-1">
+            <span>›</span>
+            {"id" in crumb ? (
+              <Link href={`/w/${world.slug}/p/${crumb.id}`} className="hover:text-wiki-text">
+                {crumb.title}
+              </Link>
+            ) : (
+              <span>{es.pages.hiddenCrumb}</span>
+            )}
+          </span>
+        ))}
+      </nav>
+
+      <header className="flex items-center gap-3">
+        {page.kind === "folder" ? (
+          <Folder size={28} className="text-wiki-accent" />
+        ) : (
+          <FileText size={28} className="text-wiki-muted" />
+        )}
+        <h1 className="font-display text-wiki-accent text-3xl font-bold md:text-4xl">
+          {page.title}
+        </h1>
+        {page.visibility === "gm" && (
+          <span className="flex items-center gap-1 rounded-full border border-[var(--vis-gm)] px-2 py-0.5 text-xs text-[var(--vis-gm)]">
+            <Lock size={12} /> {es.pages.badgeGm}
+          </span>
+        )}
+        {page.visibility === "custom" && (
+          <span className="flex items-center gap-1 rounded-full border border-[var(--vis-custom)] px-2 py-0.5 text-xs text-[var(--vis-custom)]">
+            <Eye size={12} /> {es.pages.badgeCustom}
+          </span>
+        )}
+      </header>
+
+      {/* DESIGN §4.1: el personaje activo no conoce esta página */}
+      {!page.knownByActive && (
+        <div
+          role="note"
+          className="rounded-wiki flex gap-3 border border-[var(--vis-unknown)] bg-[var(--wiki-panel-bg)] p-3"
+        >
+          <AlertTriangle size={20} className="shrink-0 text-[var(--vis-unknown)]" />
+          <div>
+            <p className="font-bold text-[var(--vis-unknown)]">{es.pages.unknownBanner}</p>
+            <p className="text-wiki-muted text-sm">{es.pages.unknownHint}</p>
+          </div>
+        </div>
+      )}
+
+      <p className="border-wiki-border text-wiki-muted rounded-wiki border border-dashed p-6 text-center text-sm">
+        {es.pages.contentSoon}
+      </p>
+
+      {(children.length > 0 || page.kind === "folder") && (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-lg font-bold">{es.pages.childrenTitle}</h2>
+          {children.length > 0 && (
+            <ul className="flex flex-col gap-1">
+              {children.map((child) => (
+                <li key={child.id}>
+                  <Link
+                    href={`/w/${world.slug}/p/${child.id}`}
+                    className="text-wiki-link flex items-center gap-2 hover:underline"
+                  >
+                    {child.kind === "folder" ? <Folder size={14} /> : <FileText size={14} />}
+                    {child.title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {isGm && audienceOptions && (
+        <section className="border-wiki-border bg-wiki-panel rounded-wiki flex flex-col gap-5 border p-4">
+          <h2 className="text-wiki-header-fg font-bold">{es.pages.gmTools}</h2>
+          <VisibilityEditor
+            key={`${page.visibility}-${page.visibleTo.join(",")}`}
+            pageId={page.id}
+            visibility={page.visibility ?? "gm"}
+            visibleTo={page.visibleTo}
+            options={audienceOptions}
+          />
+          <RenamePageForm key={page.title} pageId={page.id} title={page.title} />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <CreatePageForm
+              worldId={world.id}
+              worldSlug={world.slug}
+              parentId={page.id}
+              label={es.pages.newSubpage}
+            />
+            <form action={trashPage}>
+              <input type="hidden" name="pageId" value={page.id} />
+              <input type="hidden" name="worldSlug" value={world.slug} />
+              <button
+                type="submit"
+                className="text-wiki-danger flex items-center gap-1 text-xs hover:underline"
+              >
+                <Trash2 size={12} /> {es.pages.trash}
+              </button>
+            </form>
+          </div>
+        </section>
+      )}
+    </article>
+  );
+}

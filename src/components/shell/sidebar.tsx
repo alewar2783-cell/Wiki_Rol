@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { es } from "@/i18n/es";
 
 type TreeItem = { label: string; kind: "folder" | "page"; depth: number };
@@ -40,10 +41,12 @@ type SidebarProps = {
   worldHref?: string | undefined;
   /** true solo en la vista previa del diseño: muestra un árbol de ejemplo. */
   demo?: boolean | undefined;
+  /** El árbol de páginas real del mundo. */
+  children?: ReactNode;
 };
 
 // Panel lateral (TREE-03). Solo en escritorio; en el móvil se usa la navegación inferior.
-export function Sidebar({ worldHref, demo = false }: SidebarProps) {
+export function Sidebar({ worldHref, demo = false, children }: SidebarProps) {
   return (
     <aside
       aria-label={es.shell.navigation}
@@ -93,7 +96,7 @@ export function Sidebar({ worldHref, demo = false }: SidebarProps) {
           </ul>
         </>
       ) : (
-        <p className="text-wiki-muted px-2 text-xs">{es.worlds.pagesSoon}</p>
+        children
       )}
 
       <hr className="border-wiki-border my-3" />
