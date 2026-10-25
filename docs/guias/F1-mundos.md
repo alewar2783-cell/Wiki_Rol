@@ -19,7 +19,9 @@ Todo se hace **en local** (decisión 2026-10-25). Cada parte se prueba (tests + 
 | **F1.5** | Páginas: tabla `pages` (árbol, carpetas), **infraestructura de visibilidad** (audiencias, `eff_*`, `can_see`, `known_by_active`, `visible_parent_id`), crear/renombrar páginas, árbol lateral real, breadcrumbs con `???`, editor "¿Quién puede ver esta página?" y mandar a la papelera + 29 tests | ✅ |
 | **F1.6** | Mover páginas arrastrando (drag & drop) o con "Mover a…", carpeta ↔ página y pantalla de papelera (restaurar, borrar, vaciar) + 18 tests | ✅ |
 | **F1.7** | Mundo demo en el seed (Eldoria, 2 campañas, 3 partidas, Lyra en 2 partidas), matriz pgTAP de `pages` (PERMISSIONS §9.1) y **test canario** e2e con Playwright, también en CI | ✅ |
-| **F1.8** | Selector de **partida en curso** para el GM (HIER-09) y página de **Ajustes** del mundo (miembros, invitaciones, personajes) | ⏳ siguiente |
+| **F1.8** | Selector de **partida en curso** para el GM (HIER-09), atajo "Revelar a la partida en curso" (PERM-01b) y página de **Ajustes** del mundo (nombre, estados, personajes, miembros) + 9 tests | ✅ |
+
+**F1 terminada** (2026-10-25). Siguiente fase: **F2 — Editor de bloques e Infobox**.
 
 **Movido a otras fases** (dependen de cosas que aún no existen):
 - "Ficha copiada" al jugar el mismo personaje en otra partida (HIER-05) → **F5**, cuando existan las fichas.
@@ -63,3 +65,10 @@ Todo se hace **en local** (decisión 2026-10-25). Cada parte se prueba (tests + 
 - La base de datos impide meter una página **dentro de sí misma** o dentro de algo que está en la papelera (trigger `pages_check_parent`).
 - **Papelera**: mandar una carpeta se lleva todo lo que tiene dentro con la misma hora; restaurar devuelve ese grupo junto. Si su carpeta sigue en la papelera, vuelve a la raíz.
 - Lo borrado se guarda **30 días** (`purge_expired_trash()`, que el servidor lanzará con un cron en la fase FP). "Borrar para siempre" y "Vaciar papelera" piden confirmación.
+
+## Partida en curso y Ajustes (F1.8)
+
+- El GM elige arriba la **partida en curso** (`⚔ La guerra del norte · Los Lobos`). Se guarda en `world_members.current_playthrough_id`; si la partida se borra, queda vacía sola.
+- En cada página oculta o revelada a algunos aparece **⚡ Revelar a la partida en curso**: suma esa partida a quien ya la veía (no quita a nadie).
+- **Ajustes** (`/w/[slug]/ajustes`, solo el GM): nombre y descripción del mundo, estado de campañas y partidas, nombre y estado de los personajes, y **quitar a un jugador** del mundo (sus personajes se quedan). El GM no se puede quitar a sí mismo: lo impide la base de datos.
+- Las invitaciones siguen en cada partida de la portada, donde se ve quién juega.

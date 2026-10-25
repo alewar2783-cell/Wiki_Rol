@@ -5,6 +5,7 @@ import { Suspense, type ReactNode } from "react";
 import { CreatePageForm } from "@/components/pages/create-page-form";
 import { PageTree } from "@/components/pages/page-tree";
 import { AppShell } from "@/components/shell/app-shell";
+import { CurrentPlaythroughSwitcher } from "@/components/worlds/current-playthrough-switcher";
 import { ParticipationSwitcher } from "@/components/worlds/participation-switcher";
 import { es } from "@/i18n/es";
 import { getWorldTree } from "@/server/queries/pages";
@@ -39,11 +40,20 @@ async function WorldFrame({
     <AppShell
       worldName={world.name}
       worldHref={`/w/${world.slug}`}
+      settingsHref={isGm ? `/w/${world.slug}/ajustes` : undefined}
       topbarExtra={
-        <ParticipationSwitcher
-          participations={world.myParticipations}
-          activeId={world.activeParticipationId}
-        />
+        isGm ? (
+          <CurrentPlaythroughSwitcher
+            worldId={world.id}
+            options={world.playthroughOptions}
+            currentId={world.currentPlaythrough?.id ?? null}
+          />
+        ) : (
+          <ParticipationSwitcher
+            participations={world.myParticipations}
+            activeId={world.activeParticipationId}
+          />
+        )
       }
       sidebarContent={
         <nav aria-label={es.pages.treeTitle} className="flex flex-col gap-1">

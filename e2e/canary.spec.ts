@@ -87,8 +87,8 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   await expect(page.getByText("¡El personaje no sabe esto!")).toBeVisible();
   await playAs(page, "Lyra · Los Lobos"); // deja la base como estaba
 
-  // Escribir a mano la URL de algo oculto o de la papelera del GM: 404
-  for (const path of [...HIDDEN_PAGES, "/w/eldoria/papelera"]) {
+  // Escribir a mano la URL de algo oculto, la papelera o los ajustes del GM: 404
+  for (const path of [...HIDDEN_PAGES, "/w/eldoria/papelera", "/w/eldoria/ajustes"]) {
     await page.goto(path);
     // soft: si falla, sigue hasta el final para listar también qué se filtró
     await expect.soft(page.getByText("Página no encontrada"), path).toBeVisible();
