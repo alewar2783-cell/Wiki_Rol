@@ -12,8 +12,8 @@ Es la fase más grande. Como en F1, se hace **en local** y cada parte se prueba 
 
 | Parte | Qué | Estado |
 |---|---|---|
-| **F2.1** | Tabla `blocks` (árbol con `parent_block_id`), visibilidad **heredada** del bloque padre y de la página (PERMISSIONS §3.5), RLS, lectura filtrada (`get_page_blocks`) y escritura por **operaciones** en una transacción (`apply_block_ops`, ADR-003) + tests pgTAP | ⏳ siguiente |
-| **F2.2** | Editor básico: TipTap dentro de cada bloque de texto (párrafo, títulos, cita, listas), Enter/Backspace entre bloques, **autoguardado** con indicador | ⏳ |
+| **F2.1** | Tabla `blocks` (árbol con `parent_block_id`), visibilidad **heredada** del bloque padre y de la página (PERMISSIONS §3.5), RLS, lectura filtrada (`get_page_blocks`) y escritura por **operaciones** en una transacción (`apply_block_ops`, ADR-003), validadas con Zod + 24 tests pgTAP | ✅ |
+| **F2.2** | Editor básico: TipTap dentro de cada bloque de texto (párrafo, títulos, cita, listas), Enter/Backspace entre bloques, **autoguardado** con indicador | ⏳ siguiente |
 | **F2.3** | Menú `/`, transformar bloques, menú ⋮⋮ (duplicar, borrar, transformar), arrastrar bloques, deshacer/rehacer | ⏳ |
 | **F2.4** | Contenedores: columnas, panel, desplegable, callout; en el móvil se apilan | ⏳ |
 | **F2.5** | Imágenes en Supabase Storage (WebP y miniaturas al subir) y bloque de imagen | ⏳ |
@@ -29,3 +29,10 @@ Es la fase más grande. Como en F1, se hace **en local** y cada parte se prueba 
 - **Los bloques nacen "como su página"** (`all` = la misma visibilidad que la página). Como la página nace oculta (R-06), el contenido nuevo sigue naciendo oculto, pero el GM no tiene que revelar párrafo por párrafo. Para esconder un bloque concreto se le pone `gm` o `custom`.
 - **Un hijo nunca es más visible que su padre** (LAY-07): la visibilidad efectiva de un bloque es la combinación de la suya, la de su bloque padre y la de la página (regla `combine`, PERMISSIONS §3.5).
 - Solo el GM edita bloques en las páginas del mundo (R-04); los jugadores escribirán en fichas y diarios (F5, F6).
+
+## Cómo funcionan los bloques por dentro (F2.1)
+
+- Cada bloque guarda su visibilidad **declarada** (`visibility`, `visible_to`) y la **efectiva** (`eff_*`), que calcula un trigger combinando la del bloque padre (o la página) con la suya.
+- Si cambia la visibilidad de una página o de un bloque, sus hijos se recalculan **en cascada**: esconder un panel esconde todo lo que tiene dentro, hasta el último nieto.
+- El editor nunca manda "la página entera": manda una lista de operaciones y `apply_block_ops` las ejecuta **todas o ninguna** (transacción). Si una falla (por ejemplo, otro borró ese bloque), no se aplica nada a medias.
+- Antes de llegar a la base, Zod comprueba cada operación y que el contenido corresponda al tipo de bloque (`src/lib/blocks/schema.ts`).
