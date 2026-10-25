@@ -11,16 +11,24 @@ type AppShellProps = {
   worldHref?: string;
   /** Solo para la vista previa del diseño: datos de ejemplo en el árbol y la barra. */
   demo?: boolean;
+  /** Contenido extra en la barra superior (p. ej. el selector de participación activa). */
+  topbarExtra?: ReactNode;
 };
 
 // Estructura general de la app (DESIGN §1):
 // barra superior · panel lateral (escritorio) · contenido · navegación inferior (móvil).
-export function AppShell({ children, worldName, worldHref, demo = false }: AppShellProps) {
+export function AppShell({
+  children,
+  worldName,
+  worldHref,
+  demo = false,
+  topbarExtra,
+}: AppShellProps) {
   const insideWorld = worldName !== undefined;
 
   return (
     <div className="flex min-h-screen flex-col">
-      <Topbar worldName={worldName} worldHref={worldHref} demo={demo} />
+      <Topbar worldName={worldName} worldHref={worldHref} demo={demo} extra={topbarExtra} />
       <div className="flex flex-1">
         {insideWorld && <Sidebar worldHref={worldHref} demo={demo} />}
         {/* pb-24 en móvil: deja sitio para la navegación inferior */}

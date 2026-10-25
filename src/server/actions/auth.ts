@@ -15,6 +15,15 @@ function text(formData: FormData, field: string): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
+/**
+ * A dónde ir después de entrar. Solo se aceptan rutas internas ("/unirse/ABC"),
+ * nunca otra web ("//sitio-malo.com" o "https://…"): evita redirecciones abiertas.
+ */
+function safeNext(formData: FormData): string {
+  const next = text(formData, "next");
+  return next.startsWith("/") && !next.startsWith("//") ? next : "/panel";
+}
+
 /** Traduce los códigos de error de Supabase Auth a mensajes claros en español. */
 function authErrorMessage(code: string | undefined): string {
   switch (code) {
@@ -50,7 +59,7 @@ export async function signInWithPassword(
     // Devolvemos el email para que el formulario no lo borre (la contraseña sí se borra)
     return { error: authErrorMessage(error.code), email };
   }
-  redirect("/panel");
+  redirect(safeNext(formData));
 }
 
 /** Crear una cuenta nueva con nombre, email y contraseña. */
@@ -82,7 +91,7 @@ export async function signUpWithPassword(
     // Pasa si Supabase exige confirmar el email (no ocurre en local)
     return { error: es.auth.errors.confirmEmail, email };
   }
-  redirect("/panel");
+  redirect(safeNext(formData));
 }
 
 /** Empieza el login con Google: pide a Supabase la dirección de Google y nos manda allí. */

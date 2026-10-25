@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { PasswordAuthForm } from "@/components/auth/password-auth-form";
 import { es } from "@/i18n/es";
 import { signInWithGoogle } from "@/server/actions/auth";
@@ -16,7 +17,10 @@ export default function HomePage() {
         <p className="text-wiki-muted">{es.app.tagline}</p>
       </div>
 
-      <PasswordAuthForm />
+      {/* Suspense: el formulario lee ?next= de la dirección (useSearchParams) */}
+      <Suspense fallback={null}>
+        <PasswordAuthForm />
+      </Suspense>
 
       {googleEnabled && (
         <>

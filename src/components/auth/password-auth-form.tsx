@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useActionState, useState } from "react";
 import { es } from "@/i18n/es";
 import { signInWithPassword, signUpWithPassword, type AuthFormState } from "@/server/actions/auth";
@@ -22,6 +23,8 @@ export function PasswordAuthForm() {
     initialState,
   );
 
+  // ?next=/unirse/CODIGO: a dónde volver después de entrar (p. ej. desde una invitación)
+  const next = useSearchParams().get("next") ?? "";
   const isSignUp = mode === "signUp";
   const state = isSignUp ? signUpState : signInState;
   const pending = isSignUp ? signUpPending : signInPending;
@@ -29,6 +32,7 @@ export function PasswordAuthForm() {
   return (
     <div className="flex w-full flex-col gap-3 text-left">
       <form action={isSignUp ? signUpAction : signInAction} className="flex flex-col gap-3">
+        <input type="hidden" name="next" value={next} />
         {isSignUp && (
           <label className="flex flex-col gap-1 text-sm">
             {es.auth.nameLabel}

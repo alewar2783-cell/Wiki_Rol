@@ -159,6 +159,32 @@ isOneToOne: false
       referencedColumns: ["id","world_id"]
     }
                   ]
+                },"playthrough_invites": {
+                  Row: {
+                    "code": string,"created_at": string,"created_by": string | null,"expires_at": string | null,"id": string,"max_uses": number | null,"playthrough_id": string,"revoked_at": string | null,"uses": number,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code"?: string,"created_at"?: string,"created_by"?: string | null,"expires_at"?: string | null,"id"?: string,"max_uses"?: number | null,"playthrough_id": string,"revoked_at"?: string | null,"uses"?: number,"world_id": string
+                  }
+                  Update: {
+                    "code"?: string,"created_at"?: string,"created_by"?: string | null,"expires_at"?: string | null,"id"?: string,"max_uses"?: number | null,"playthrough_id"?: string,"revoked_at"?: string | null,"uses"?: number,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "playthrough_invites_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "playthrough_invites_playthrough_id_world_id_fkey"
+      columns: ["playthrough_id","world_id"]
+isOneToOne: false
+      referencedRelation: "playthroughs"
+      referencedColumns: ["id","world_id"]
+    }
+                  ]
                 },"playthroughs": {
                   Row: {
                     "campaign_id": string,"created_at": string,"current_day": number | null,"id": string,"name": string,"status": Database["public"]['Enums']["playthrough_status"],"updated_at": string,"world_id": string
@@ -251,7 +277,20 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "my_gm_world_ids":
+            "generate_invite_code":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"get_invite_preview":
+{ Args: { "p_code": string }; Returns: {
+              "already_in_playthrough": boolean,"campaign_name": string,"is_gm": boolean,"my_characters": Json,"playthrough_name": string,"world_name": string,"world_slug": string
+            }[]
+                           },
+"join_playthrough":
+{ Args: { "p_character_id"?: string,"p_character_name"?: string,"p_code": string }; Returns: {
+              "participation_id": string,"world_slug": string
+            }[]
+                           },
+"my_gm_world_ids":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
                            },
 "my_participation_ids":
@@ -262,6 +301,9 @@ isOneToOne: false
                            },
 "my_world_ids":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
+                           },
+"set_active_participation":
+{ Args: { "p_participation_id": string }; Returns: undefined
                            },
 "start_change_batch":
 { Args: { "p_kind"?: string,"p_label"?: string,"p_world_id": string }; Returns: string

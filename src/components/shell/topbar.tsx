@@ -1,5 +1,6 @@
 import { Dices, Menu, ScrollText, Search, UserCircle } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { es } from "@/i18n/es";
 
 // Barra superior (DESIGN §1). Dentro de un mundo muestra buscador, participación activa y dados;
@@ -9,9 +10,10 @@ type TopbarProps = {
   worldName?: string | undefined;
   worldHref?: string | undefined;
   demo?: boolean | undefined;
+  extra?: ReactNode;
 };
 
-export function Topbar({ worldName, worldHref, demo = false }: TopbarProps) {
+export function Topbar({ worldName, worldHref, demo = false, extra }: TopbarProps) {
   const insideWorld = worldName !== undefined;
 
   return (
@@ -55,7 +57,8 @@ export function Topbar({ worldName, worldHref, demo = false }: TopbarProps) {
             <Search size={20} />
           </button>
 
-          {/* Participación activa (R-02). Por ahora solo en la vista previa; real en F1.4 */}
+          {extra}
+          {/* Participación activa de ejemplo, solo en la vista previa del diseño */}
           {demo && (
             <span className="border-wiki-accent text-wiki-accent hidden rounded-full border px-3 py-1 text-sm sm:inline">
               🧝 Lyra · Los Lobos ▾
