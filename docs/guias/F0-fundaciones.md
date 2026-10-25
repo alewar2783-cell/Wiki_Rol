@@ -12,7 +12,7 @@
 |---|---|---|---|
 | 1 | Proyecto Next.js + TypeScript, calidad, base de datos local, diseño base, CI | Claude | ✅ |
 | 2 | **Login local con email y contraseña** + cuentas de prueba | Claude | ✅ |
-| 3 | **Subir una imagen de prueba** (Storage + WebP) | Claude | ⏳ siguiente |
+| 3 | **Foto de perfil**: primera subida a Storage, comprimida a WebP | Claude | ✅ |
 | — | Login con Google, Supabase en la nube, Vercel, respaldos | Tú + Claude | ⏸ movido a la fase **FP — Publicación** |
 
 ---
@@ -87,6 +87,22 @@ También puedes pulsar **"¿No tienes cuenta? Crear una"** en la portada y crear
 | `supabase/seed.sql` | Las cuentas de prueba |
 
 > **Para desarrolladores:** con Cache Components, cualquier código que use la hora actual (`Date.now`) debe ir después de `await connection()`. Por eso `createSupabaseServerClient()` lo llama al principio (ADR-012).
+
+## Paso 3 — Foto de perfil (Storage + WebP) ✅
+
+En **Tu panel** → **Cambiar foto**. Es la primera vez que la wiki guarda archivos:
+
+1. El navegador **reduce** la imagen a 512 px y la **convierte a WebP** (`src/lib/images/`). Una foto de 2,6 MB quedó en 3 KB.
+2. La sube al bucket **privado** `avatars`, en la carpeta del usuario (`avatars/{id}/avatar.webp`).
+3. Para mostrarla, el servidor pide una **URL firmada** que caduca en 1 hora.
+
+**Seguridad comprobada:** cada usuario solo puede subir y ver su propia carpeta (6 tests pgTAP nuevos), la foto no es accesible por URL pública, y otro usuario no puede pedir una URL firmada de ella.
+
+---
+
+## F0 completa (en local) 🎉
+
+Entras con email y contraseña, ves tu panel con tu foto, la base de datos tiene sus reglas de seguridad probadas (12 tests) y el robot de GitHub revisa cada cambio. Lo siguiente es la **F1 — Mundos, campañas, partidas y personajes**.
 
 ---
 

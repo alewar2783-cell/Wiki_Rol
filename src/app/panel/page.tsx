@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { AvatarUploader } from "@/components/profile/avatar-uploader";
 import { AppShell } from "@/components/shell/app-shell";
 import { es } from "@/i18n/es";
 import { signOut } from "@/server/actions/auth";
@@ -35,12 +36,14 @@ async function Welcome() {
     <div className="flex flex-col gap-6">
       <section className="border-wiki-border bg-wiki-panel rounded-wiki flex items-center gap-4 border p-4">
         {profile.avatarUrl ? (
+          // unoptimized: las fotos vienen con URL firmada temporal; no pasan por el optimizador
           <Image
             src={profile.avatarUrl}
             alt=""
             width={56}
             height={56}
-            className="border-wiki-accent rounded-full border-2"
+            unoptimized
+            className="border-wiki-accent size-14 rounded-full border-2 object-cover"
           />
         ) : (
           <div className="border-wiki-accent bg-wiki-header text-wiki-accent flex size-14 items-center justify-center rounded-full border-2 text-2xl font-bold">
@@ -51,6 +54,7 @@ async function Welcome() {
           <p className="text-wiki-muted text-sm">{es.panel.greeting}</p>
           <p className="truncate text-xl font-bold">{profile.displayName}</p>
           {profile.email && <p className="text-wiki-muted truncate text-sm">{profile.email}</p>}
+          <AvatarUploader />
         </div>
         <form action={signOut}>
           <button

@@ -8,6 +8,8 @@ export type CurrentProfile = {
   email: string | null;
 };
 
+const SIGNED_URL_SECONDS = 60 * 60; // las URLs firmadas caducan en 1 h (PERMISSIONS §6)
+
 /**
  * El perfil del usuario con sesión iniciada, o null si no hay sesión.
  * getUser() valida la sesión contra Supabase (no se fía solo de la cookie).
@@ -25,17 +27,27 @@ export async function getCurrentProfile(): Promise<CurrentProfile | null> {
   // RLS (profiles_select_own) garantiza que solo puede leer su propio perfil
   const { data } = await supabase
     .from("profiles")
-    .select("id, display_name, avatar_url")
+    .select("id, display_name, avatar_url, avatar_path")
     .eq("id", user.id)
     .maybeSingle();
   if (!data) {
     return null;
   }
 
+  // La foto subida tiene prioridad sobre la de Google. El bucket es privado:
+  // se genera una URL firmada temporal (también pasa por las reglas de Storage).
+  let avatarUrl = data.avatar_url;
+  if (data.avatar_path) {
+    const { data: signed } = await supabase.storage
+      .from("avatars")
+      .createSignedUrl(data.avatar_path, SIGNED_URL_SECONDS);
+    avatarUrl = signed?.signedUrl ?? avatarUrl;
+  }
+
   return {
     id: data.id,
     displayName: data.display_name,
-    avatarUrl: data.avatar_url,
+    avatarUrl,
     email: user.email ?? null,
   };
 }

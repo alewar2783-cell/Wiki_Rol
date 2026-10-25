@@ -8,7 +8,7 @@ en tiempo real, mapas con niebla de guerra y música persistente.
 
 Uso personal: un GM, varios mundos homebrew organizados en **Mundo → Campañas → Partidas → Personajes**, jugadores en persona y online (con el móvil).
 
-> Estado: **F0 — Fundaciones, en curso** (en local: proyecto, base de datos, diseño base, CI y login con email y contraseña). La publicación en internet queda para la fase FP. Ver [la guía F0](docs/guias/F0-fundaciones.md).
+> Estado: **F0 completa en local** (proyecto, base de datos con seguridad probada, login, foto de perfil, diseño base y CI). Siguiente: **F1 — Mundos, campañas, partidas y personajes**. La publicación en internet queda para la fase FP.
 
 ## Documentación
 

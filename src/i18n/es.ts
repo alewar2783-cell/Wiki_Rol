@@ -43,6 +43,18 @@ export const es = {
     worldsTitle: "Tus mundos",
     worldsEmpty: "Todavía no tienes mundos. Crear mundos y unirse a partidas llega en la F1.",
   },
+  profile: {
+    changePhoto: "Cambiar foto",
+    uploading: "Subiendo…",
+    errors: {
+      noFile: "Elige una imagen.",
+      wrongType: "La foto debe convertirse a WebP antes de subirla.",
+      tooBig: "La foto pesa demasiado (máximo 1 MB después de comprimir).",
+      notSignedIn: "Tu sesión caducó. Vuelve a entrar.",
+      uploadFailed: "No se pudo guardar la foto. Prueba otra vez.",
+      unreadable: "No se pudo leer esa imagen. Prueba con otra (JPG, PNG o WebP).",
+    },
+  },
   home: {
     previewLink: "Ver la vista previa del diseño",
   },
