@@ -1,0 +1,60 @@
+import type { BlockType } from "./schema";
+
+// Bloques de texto (los que llevan un TipTap dentro) y cómo se comportan al escribir.
+
+export const textBlockTypes: ReadonlySet<string> = new Set<BlockType>([
+  "paragraph",
+  "heading_1",
+  "heading_2",
+  "heading_3",
+  "quote",
+  "bulleted_item",
+  "numbered_item",
+  "todo_item",
+]);
+
+export const isTextBlock = (type: string) => textBlockTypes.has(type);
+
+/** Atajos tipo Markdown al principio de un bloque: "# " → título, "- " → lista… */
+export const markdownShortcuts: ReadonlyArray<{ prefix: string; type: BlockType }> = [
+  { prefix: "###", type: "heading_3" },
+  { prefix: "##", type: "heading_2" },
+  { prefix: "#", type: "heading_1" },
+  { prefix: "-", type: "bulleted_item" },
+  { prefix: "*", type: "bulleted_item" },
+  { prefix: "1.", type: "numbered_item" },
+  { prefix: "[]", type: "todo_item" },
+  { prefix: ">", type: "quote" },
+];
+
+/** El tipo del bloque que se crea al pulsar Enter: las listas siguen siendo listas. */
+export function typeAfterEnter(type: string): BlockType {
+  return type === "bulleted_item" || type === "numbered_item" || type === "todo_item"
+    ? type
+    : "paragraph";
+}
+
+/** Clases de estilo de cada tipo de bloque de texto. */
+export const textBlockClass: Record<string, string> = {
+  paragraph: "",
+  heading_1: "font-display text-wiki-accent text-3xl font-bold mt-4",
+  heading_2: "font-display text-wiki-accent text-2xl font-bold mt-3",
+  heading_3: "text-xl font-bold mt-2",
+  quote: "border-wiki-accent border-l-4 pl-3 italic text-wiki-muted",
+  bulleted_item: "",
+  numbered_item: "",
+  todo_item: "",
+};
+
+/** Número de cada elemento de una lista numerada (cuenta los consecutivos). */
+export function listNumbers(types: readonly string[]): (number | null)[] {
+  let count = 0;
+  return types.map((type) => {
+    if (type !== "numbered_item") {
+      count = 0;
+      return null;
+    }
+    count += 1;
+    return count;
+  });
+}

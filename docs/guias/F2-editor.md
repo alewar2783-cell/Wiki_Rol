@@ -13,8 +13,8 @@ Es la fase más grande. Como en F1, se hace **en local** y cada parte se prueba 
 | Parte | Qué | Estado |
 |---|---|---|
 | **F2.1** | Tabla `blocks` (árbol con `parent_block_id`), visibilidad **heredada** del bloque padre y de la página (PERMISSIONS §3.5), RLS, lectura filtrada (`get_page_blocks`) y escritura por **operaciones** en una transacción (`apply_block_ops`, ADR-003), validadas con Zod + 24 tests pgTAP | ✅ |
-| **F2.2** | Editor básico: TipTap dentro de cada bloque de texto (párrafo, títulos, cita, listas), Enter/Backspace entre bloques, **autoguardado** con indicador | ⏳ siguiente |
-| **F2.3** | Menú `/`, transformar bloques, menú ⋮⋮ (duplicar, borrar, transformar), arrastrar bloques, deshacer/rehacer | ⏳ |
+| **F2.2** | Editor básico: TipTap dentro de cada bloque de texto (párrafo, títulos, cita, listas), Enter/Backspace entre bloques, atajos Markdown, **autoguardado** con indicador; vista estática para jugadores | ✅ |
+| **F2.3** | Menú `/`, transformar bloques, menú ⋮⋮ (duplicar, borrar, transformar), arrastrar bloques, deshacer/rehacer | ⏳ siguiente |
 | **F2.4** | Contenedores: columnas, panel, desplegable, callout; en el móvil se apilan | ⏳ |
 | **F2.5** | Imágenes en Supabase Storage (WebP y miniaturas al subir) y bloque de imagen | ⏳ |
 | **F2.6** | Infobox: pestañas de imagen y propiedades sueltas (texto, número, select, casilla, imagen), cada una con su visibilidad | ⏳ |
@@ -36,3 +36,12 @@ Es la fase más grande. Como en F1, se hace **en local** y cada parte se prueba 
 - Si cambia la visibilidad de una página o de un bloque, sus hijos se recalculan **en cascada**: esconder un panel esconde todo lo que tiene dentro, hasta el último nieto.
 - El editor nunca manda "la página entera": manda una lista de operaciones y `apply_block_ops` las ejecuta **todas o ninguna** (transacción). Si una falla (por ejemplo, otro borró ese bloque), no se aplica nada a medias.
 - Antes de llegar a la base, Zod comprueba cada operación y que el contenido corresponda al tipo de bloque (`src/lib/blocks/schema.ts`).
+
+## Cómo funciona el editor (F2.2)
+
+- Cada bloque de texto tiene su **propio TipTap** con un solo párrafo (negrita `Ctrl+B`, cursiva `Ctrl+I`, subrayado `Ctrl+U`, salto de línea `Shift+Enter`). Títulos, listas, tareas y citas son **tipos de bloque**.
+- Teclas entre bloques: **Enter** parte el bloque (en una lista vacía, sale de la lista); **Backspace** al principio quita el formato y, si ya es párrafo, lo une al de arriba; las **flechas** saltan de bloque.
+- Atajos al principio de un bloque: `# ` `## ` `### ` títulos · `- ` lista · `1. ` numerada · `[] ` tarea · `> ` cita.
+- **Autoguardado** ~1 s después de dejar de escribir. Arriba a la derecha: "Cambios sin guardar" → "Guardando…" → "Guardado". Si falla, aparece "Reintentar" y no se pierde nada (lo que falló vuelve a la cola). Cerrar la pestaña con cambios pendientes pide confirmación.
+- La **cola** junta las operaciones: diez cambios seguidos al mismo bloque viajan como una sola (`src/lib/blocks/op-queue.ts`, con tests).
+- Los **jugadores** ven la página dibujada en el servidor (`renderToReactElement` de TipTap): no reciben el editor, solo HTML de los bloques que pueden ver, con ⚠ en los que su personaje activo no conoce.

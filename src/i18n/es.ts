@@ -190,6 +190,16 @@ export const es = {
     },
   },
   blocks: {
+    placeholder: "Escribe algo…  (# título · - lista · [] tarea · > cita)",
+    saving: "Guardando…",
+    pending: "Cambios sin guardar",
+    saved: "Guardado",
+    saveFailed: "No se pudo guardar.",
+    retry: "Reintentar",
+    writeAtEnd: "Escribir al final de la página",
+    todoToggle: "Marcar tarea",
+    emptyPage: "Esta página todavía no tiene contenido.",
+    soon: (type: string) => `Bloque «${type}»: se podrá editar en una próxima parte.`,
     errors: {
       invalid: "El contenido no es válido; no se guardó.",
       notFound: "Alguien cambió esta página mientras editabas. Recárgala.",
