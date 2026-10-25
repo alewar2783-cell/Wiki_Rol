@@ -18,7 +18,9 @@ export function ParticipationSwitcher({ participations, activeId }: Props) {
       <label className="sr-only" htmlFor="active-participation">
         {es.invites.playingAs}
       </label>
+      {/* key: React reinicia el formulario tras la acción; así el select toma el valor nuevo */}
       <select
+        key={activeId}
         id="active-participation"
         name="participationId"
         defaultValue={activeId ?? participations[0]?.id}

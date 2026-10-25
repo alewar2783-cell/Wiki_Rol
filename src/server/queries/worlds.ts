@@ -210,3 +210,58 @@ export async function getInvitePreview(code: string): Promise<InvitePreview | nu
       : [],
   };
 }
+
+export type WorldContext = {
+  id: string;
+  name: string;
+  slug: string;
+  myRole: MemberRole;
+  myParticipations: MyParticipation[];
+  activeParticipationId: string | null;
+};
+
+/**
+ * Lo mínimo para el marco de un mundo (barra superior, árbol lateral):
+ * nombre, rol y participaciones del usuario. Null si no existe o no es miembro (F-20).
+ */
+export async function getWorldContext(slug: string): Promise<WorldContext | null> {
+  const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return null;
+
+  const { data: world } = await supabase
+    .from("worlds")
+    .select("id, name, slug")
+    .eq("slug", slug)
+    .maybeSingle();
+  if (!world) return null;
+
+  const [memberResult, participationsResult] = await Promise.all([
+    supabase
+      .from("world_members")
+      .select("role, active_participation_id")
+      .eq("world_id", world.id)
+      .eq("user_id", user.id)
+      .maybeSingle(),
+    supabase
+      .from("participations")
+      .select("id, characters!inner(name, player_user_id), playthroughs(name)")
+      .eq("world_id", world.id)
+      .eq("characters.player_user_id", user.id),
+  ]);
+  if (!memberResult.data) return null;
+
+  return {
+    ...world,
+    myRole: memberResult.data.role,
+    activeParticipationId: memberResult.data.active_participation_id,
+    myParticipations: (participationsResult.data ?? [])
+      .map((row) => ({
+        id: row.id,
+        label: `${row.characters.name} · ${row.playthroughs?.name ?? "—"}`,
+      }))
+      .sort((a, b) => a.label.localeCompare(b.label, "es")),
+  };
+}

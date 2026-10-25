@@ -1,0 +1,61 @@
+import { notFound } from "next/navigation";
+import { Suspense, type ReactNode } from "react";
+import { CreatePageForm } from "@/components/pages/create-page-form";
+import { PageTree } from "@/components/pages/page-tree";
+import { AppShell } from "@/components/shell/app-shell";
+import { ParticipationSwitcher } from "@/components/worlds/participation-switcher";
+import { es } from "@/i18n/es";
+import { getWorldTree } from "@/server/queries/pages";
+import { getWorldContext } from "@/server/queries/worlds";
+
+// Marco común de todo lo que hay dentro de un mundo: barra superior con la participación
+// activa y panel lateral con el árbol de páginas. Las páginas hijas solo dibujan su contenido.
+export default function WorldLayout(props: LayoutProps<"/w/[worldSlug]">) {
+  return (
+    <Suspense fallback={<p className="text-wiki-muted p-8">{es.panel.loading}</p>}>
+      <WorldFrame params={props.params}>{props.children}</WorldFrame>
+    </Suspense>
+  );
+}
+
+async function WorldFrame({
+  params,
+  children,
+}: {
+  params: Promise<{ worldSlug: string }>;
+  children: ReactNode;
+}) {
+  const { worldSlug } = await params;
+  const world = await getWorldContext(worldSlug);
+  // No existe o no eres miembro: misma respuesta (PERMISSIONS F-20)
+  if (!world) notFound();
+
+  const isGm = world.myRole === "gm";
+  const tree = await getWorldTree(world.id);
+
+  return (
+    <AppShell
+      worldName={world.name}
+      worldHref={`/w/${world.slug}`}
+      topbarExtra={
+        <ParticipationSwitcher
+          participations={world.myParticipations}
+          activeId={world.activeParticipationId}
+        />
+      }
+      sidebarContent={
+        <nav aria-label={es.pages.treeTitle} className="flex flex-col gap-1">
+          <p className="text-wiki-muted px-2 text-xs tracking-wide uppercase">
+            {es.pages.treeTitle}
+          </p>
+          <PageTree nodes={tree} worldSlug={world.slug} isGm={isGm} />
+          {isGm && (
+            <CreatePageForm worldId={world.id} worldSlug={world.slug} label={es.pages.newPage} />
+          )}
+        </nav>
+      }
+    >
+      {children}
+    </AppShell>
+  );
+}

@@ -16,8 +16,8 @@ Todo se hace **en local** (decisión 2026-10-25). Cada parte se prueba (tests + 
 | **F1.2** | Auditoría desde el día uno: `change_batches`, `audit_log` y trigger en cada tabla (AUDIT-01/02/08) + 12 tests | ✅ |
 | **F1.3** | Pantallas: crear mundo, "Tus mundos" en el panel, portada del mundo `/w/[slug]`, crear campañas y partidas (GM) | ✅ |
 | **F1.4** | Personajes, participaciones, invitaciones por código (`join_playthrough`) y selector de participación activa + 19 tests | ✅ |
-| **F1.5** | Páginas: tabla `pages` (árbol, carpetas), **infraestructura de visibilidad** (audiencias, `eff_*`, `can_see`, `known_by_active`, `visible_parent_id`), crear/renombrar páginas, árbol lateral real y breadcrumbs con `???` | ⏳ siguiente |
-| **F1.6** | Mover páginas arrastrando (drag & drop) y papelera | ⏳ |
+| **F1.5** | Páginas: tabla `pages` (árbol, carpetas), **infraestructura de visibilidad** (audiencias, `eff_*`, `can_see`, `known_by_active`, `visible_parent_id`), crear/renombrar páginas, árbol lateral real, breadcrumbs con `???`, editor "¿Quién puede ver esta página?" y mandar a la papelera + 29 tests | ✅ |
+| **F1.6** | Mover páginas arrastrando (drag & drop) y pantalla de papelera (ver y recuperar) | ⏳ siguiente |
 | **F1.7** | Mundo demo en el seed (Eldoria, 2 campañas, 3 partidas), matriz completa de tests pgTAP (PERMISSIONS §9) y **test canario** e2e con Playwright | ⏳ |
 
 ## Decisiones aplicadas
@@ -33,3 +33,13 @@ Todo se hace **en local** (decisión 2026-10-25). Cada parte se prueba (tests + 
 - Un **lote** (`change_batches`) agrupa cambios para deshacerlos juntos. La app abre uno con `start_change_batch()` y manda su id en la cabecera `x-batch-id`. Si alguien falsifica esa cabecera con un lote ajeno, se ignora.
 - Dentro de un lote, varios cambios seguidos a la misma fila quedan en **una** entrada (primer "antes", último "después"): así el historial no crece con cada autoguardado.
 - Solo el GM lee el historial de su mundo; nadie puede escribirlo ni borrarlo a mano.
+
+## Cómo funciona la visibilidad (F1.5)
+
+- Toda página **nace oculta** (`gm`, R-06) y **no hereda** de su carpeta (S-01): revelar una carpeta no revela lo de adentro.
+- El GM elige en la página: **Oculta**, **Todos los jugadores** o **Revelar a…** campañas, partidas, personajes o "personaje en una partida concreta".
+- Lo que el GM elige se guarda en `visibility` + `visible_to`. Un trigger lo traduce a una lista de **participaciones** (`eff_visible_to`); si alguien se une después a esa partida, la lista se recalcula sola.
+- **El secreto nunca viaja**: PostgreSQL (RLS + `get_world_tree` / `get_page_view`) filtra antes de mandar nada. Un jugador no recibe ni el título de lo que no puede ver, ni las columnas de visibilidad.
+- Si una página visible está dentro de una carpeta oculta, el jugador la ve colgada del primer antepasado visible, y en la ruta aparece `???`.
+- **"¡El personaje no sabe esto!"**: si ves una página gracias a otro de tus personajes, pero no al que tienes activo arriba, aparece el aviso (R-02) y un triángulo en el árbol.
+- Probado en el navegador con GM, Ana (dos personajes en dos partidas) y Bruno: cada uno ve justo su parte y una URL ajena da 404.
