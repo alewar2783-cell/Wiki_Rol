@@ -2,8 +2,12 @@ import { type Editor, Extension, InputRule } from "@tiptap/core";
 import type { BlockType } from "@/lib/blocks/schema";
 import { markdownShortcuts } from "@/lib/blocks/text-blocks";
 
+export type MenuKey = "up" | "down" | "enter" | "escape";
+
 /** Lo que hace el lienzo cuando, dentro de un bloque, se pulsan teclas "de bloque". */
 export type BlockKeyHandlers = {
+  /** Si el menú "/" está abierto, se queda con las flechas, Enter y Escape. */
+  menuKey: (key: MenuKey) => boolean;
   /** Enter: partir el bloque en dos (o salir de una lista vacía). */
   enter: (editor: Editor) => boolean;
   /** Backspace con el cursor al principio: quitar el formato o unir con el bloque de arriba. */
@@ -13,6 +17,12 @@ export type BlockKeyHandlers = {
   arrowDown: (editor: Editor) => boolean;
   /** "# ", "- ", "[] "… al principio: convertir el bloque. */
   shortcut: (type: BlockType) => void;
+  /** Ctrl+Z / Ctrl+Shift+Z: el historial es de la página entera (ED-11). */
+  undo: () => boolean;
+  redo: () => boolean;
+  /** Ctrl+Shift+↑/↓: mover el bloque sin ratón (ED-02). */
+  moveUp: () => boolean;
+  moveDown: () => boolean;
 };
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -21,6 +31,7 @@ const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&
 // de cada tecla, así usa siempre los del último render sin recrear el editor.
 export const BlockKeys = Extension.create<{ getHandlers: () => BlockKeyHandlers | null }>({
   name: "blockKeys",
+  priority: 1000, // antes que los atajos de TipTap
 
   addOptions() {
     return { getHandlers: () => null };
@@ -28,17 +39,26 @@ export const BlockKeys = Extension.create<{ getHandlers: () => BlockKeyHandlers 
 
   addKeyboardShortcuts() {
     const handlers = () => this.options.getHandlers();
+    const menu = (key: MenuKey) => handlers()?.menuKey(key) ?? false;
     return {
-      Enter: ({ editor }) => handlers()?.enter(editor) ?? false,
+      Enter: ({ editor }) => menu("enter") || (handlers()?.enter(editor) ?? false),
+      Escape: () => menu("escape"),
       Backspace: ({ editor }) => {
         const { empty, from } = editor.state.selection;
         if (!empty || from !== 1) return false; // 1 = justo al principio del párrafo
         return handlers()?.backspaceAtStart(editor) ?? false;
       },
       ArrowUp: ({ editor }) =>
-        editor.view.endOfTextblock("up") ? (handlers()?.arrowUp(editor) ?? false) : false,
+        menu("up") ||
+        (editor.view.endOfTextblock("up") ? (handlers()?.arrowUp(editor) ?? false) : false),
       ArrowDown: ({ editor }) =>
-        editor.view.endOfTextblock("down") ? (handlers()?.arrowDown(editor) ?? false) : false,
+        menu("down") ||
+        (editor.view.endOfTextblock("down") ? (handlers()?.arrowDown(editor) ?? false) : false),
+      "Mod-z": () => handlers()?.undo() ?? false,
+      "Mod-Shift-z": () => handlers()?.redo() ?? false,
+      "Mod-y": () => handlers()?.redo() ?? false,
+      "Mod-Shift-ArrowUp": () => handlers()?.moveUp() ?? false,
+      "Mod-Shift-ArrowDown": () => handlers()?.moveDown() ?? false,
     };
   },
 
