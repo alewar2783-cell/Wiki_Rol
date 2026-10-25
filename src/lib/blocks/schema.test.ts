@@ -1,0 +1,54 @@
+import { describe, expect, it } from "vitest";
+import { parseBlockOps } from "./schema";
+
+const A = "00000000-0000-4000-8000-0000000000a1";
+const B = "00000000-0000-4000-8000-0000000000a2";
+
+describe("parseBlockOps", () => {
+  it("acepta una tanda válida de operaciones", () => {
+    const result = parseBlockOps([
+      {
+        op: "insert",
+        id: A,
+        type: "paragraph",
+        content: { rich: { type: "doc" } },
+        position: "a0",
+      },
+      {
+        op: "insert",
+        id: B,
+        parent_id: null,
+        type: "panel",
+        content: { title: "Trasfondo" },
+        position: "a1",
+      },
+      { op: "move", id: A, parent_id: B, position: "a0" },
+      { op: "setVisibility", id: B, visibility: "gm", visible_to: [] },
+      { op: "delete", id: A },
+    ]);
+    expect(result.ok).toBe(true);
+  });
+
+  it("rechaza tipos de bloque desconocidos", () => {
+    const result = parseBlockOps([{ op: "insert", id: A, type: "script", position: "a0" }]);
+    expect(result.ok).toBe(false);
+  });
+
+  it("rechaza contenido que no corresponde al tipo", () => {
+    const result = parseBlockOps([
+      { op: "insert", id: A, type: "panel", content: { variant: "rosa" }, position: "a0" },
+    ]);
+    expect(result).toMatchObject({ ok: false });
+  });
+
+  it("no deja poner visibilidad privada a un bloque ni ids inventados", () => {
+    expect(
+      parseBlockOps([{ op: "setVisibility", id: A, visibility: "private", visible_to: [] }]).ok,
+    ).toBe(false);
+    expect(parseBlockOps([{ op: "delete", id: "1; drop table blocks" }]).ok).toBe(false);
+  });
+
+  it("rechaza tandas vacías", () => {
+    expect(parseBlockOps([]).ok).toBe(false);
+  });
+});

@@ -55,6 +55,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"blocks": {
+                  Row: {
+                    "content": NonNullable<Json>,"created_at": string,"deleted_at": string | null,"eff_owner_user_id": string | null,"eff_visibility": Database["public"]['Enums']["visibility_level"],"eff_visible_to": (string)[],"id": string,"page_id": string,"parent_block_id": string | null,"position": string,"props": NonNullable<Json>,"type": string,"updated_at": string,"updated_by": string | null,"visibility": Database["public"]['Enums']["visibility_level"],"visible_to": (string)[],"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "content"?: NonNullable<Json>,"created_at"?: string,"deleted_at"?: string | null,"eff_owner_user_id"?: string | null,"eff_visibility"?: Database["public"]['Enums']["visibility_level"],"eff_visible_to"?: (string)[],"id"?: string,"page_id": string,"parent_block_id"?: string | null,"position"?: string,"props"?: NonNullable<Json>,"type": string,"updated_at"?: string,"updated_by"?: string | null,"visibility"?: Database["public"]['Enums']["visibility_level"],"visible_to"?: (string)[],"world_id": string
+                  }
+                  Update: {
+                    "content"?: NonNullable<Json>,"created_at"?: string,"deleted_at"?: string | null,"eff_owner_user_id"?: string | null,"eff_visibility"?: Database["public"]['Enums']["visibility_level"],"eff_visible_to"?: (string)[],"id"?: string,"page_id"?: string,"parent_block_id"?: string | null,"position"?: string,"props"?: NonNullable<Json>,"type"?: string,"updated_at"?: string,"updated_by"?: string | null,"visibility"?: Database["public"]['Enums']["visibility_level"],"visible_to"?: (string)[],"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "blocks_page_id_world_id_fkey"
+      columns: ["page_id","world_id"]
+isOneToOne: false
+      referencedRelation: "pages"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "blocks_parent_block_id_page_id_fkey"
+      columns: ["parent_block_id","page_id"]
+isOneToOne: false
+      referencedRelation: "blocks"
+      referencedColumns: ["id","page_id"]
+    },{
+      foreignKeyName: "blocks_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"campaigns": {
                   Row: {
                     "created_at": string,"description": string | null,"id": string,"name": string,"position": string,"start_day": number | null,"status": Database["public"]['Enums']["campaign_status"],"updated_at": string,"world_id": string
@@ -333,11 +365,17 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "audiences_belong_to_world":
+            "apply_block_ops":
+{ Args: { "p_ops": Json,"p_page_id": string }; Returns: undefined
+                           },
+"audiences_belong_to_world":
 { Args: { "p_audiences": (string)[],"p_world_id": string }; Returns: boolean
                            },
 "can_see":
 { Args: { "p_eff_visibility": Database["public"]['Enums']["visibility_level"],"p_eff_visible_to": (string)[],"p_owner_user_id": string,"p_world_id": string }; Returns: boolean
+                           },
+"combine_visibility":
+{ Args: { "p_child_to": (string)[],"p_child_visibility": Database["public"]['Enums']["visibility_level"],"p_parent_owner": string,"p_parent_to": (string)[],"p_parent_visibility": Database["public"]['Enums']["visibility_level"] }; Returns: Record<string, unknown>
                            },
 "empty_trash":
 { Args: { "p_world_id": string }; Returns: undefined
@@ -351,6 +389,11 @@ isOneToOne: false
 "get_invite_preview":
 { Args: { "p_code": string }; Returns: {
               "already_in_playthrough": boolean,"campaign_name": string,"is_gm": boolean,"my_characters": Json,"playthrough_name": string,"world_name": string,"world_slug": string
+            }[]
+                           },
+"get_page_blocks":
+{ Args: { "p_page_id": string }; Returns: {
+              "block_position": string,"content": Json,"id": string,"known_by_active": boolean,"parent_block_id": string,"props": Json,"type": string,"updated_at": string,"visibility": Database["public"]['Enums']["visibility_level"],"visible_to": (string)[]
             }[]
                            },
 "get_page_view":
@@ -390,6 +433,9 @@ isOneToOne: false
                            },
 "my_world_ids":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
+                           },
+"page_is_live":
+{ Args: { "p_page_id": string }; Returns: boolean
                            },
 "purge_expired_trash":
 { Args: Record<PropertyKey, never>; Returns: number

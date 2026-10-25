@@ -1,0 +1,54 @@
+import "server-only";
+import type { Visibility } from "@/server/queries/pages";
+import { createSupabaseServerClient } from "@/server/supabase";
+
+/** Un bloque del lienzo, ya filtrado por permisos (get_page_blocks), con sus hijos. */
+export type BlockNode = {
+  id: string;
+  type: string;
+  content: Record<string, unknown>;
+  props: Record<string, unknown>;
+  position: string;
+  knownByActive: boolean;
+  /** Solo llegan al GM. */
+  visibility: Visibility | null;
+  visibleTo: string[];
+  updatedAt: string;
+  children: BlockNode[];
+};
+
+const asObject = (value: unknown): Record<string, unknown> =>
+  value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+
+/** Los bloques de una página que el usuario puede ver, ya anidados y en orden. */
+export async function getPageBlocks(pageId: string): Promise<BlockNode[]> {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase.rpc("get_page_blocks", { p_page_id: pageId });
+
+  const nodes = new Map<string, BlockNode & { parentId: string | null }>();
+  for (const row of data ?? []) {
+    nodes.set(row.id, {
+      id: row.id,
+      parentId: row.parent_block_id,
+      type: row.type,
+      content: asObject(row.content),
+      props: asObject(row.props),
+      position: row.block_position,
+      knownByActive: row.known_by_active,
+      visibility: row.visibility,
+      visibleTo: row.visible_to ?? [],
+      updatedAt: row.updated_at,
+      children: [],
+    });
+  }
+  const roots: BlockNode[] = [];
+  for (const node of nodes.values()) {
+    // Si el padre no llegó (está oculto), el bloque tampoco debería haber llegado: herencia.
+    const parent = node.parentId ? nodes.get(node.parentId) : undefined;
+    if (parent) parent.children.push(node);
+    else if (!node.parentId) roots.push(node);
+  }
+  return roots;
+}

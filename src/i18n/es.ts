@@ -189,6 +189,13 @@ export const es = {
       badMove: "No se puede mover ahí (dentro de sí misma o de algo en la papelera).",
     },
   },
+  blocks: {
+    errors: {
+      invalid: "El contenido no es válido; no se guardó.",
+      notFound: "Alguien cambió esta página mientras editabas. Recárgala.",
+      badMove: "No se puede mover un bloque dentro de sí mismo.",
+    },
+  },
   settings: {
     title: "Ajustes del mundo",
     link: "Ajustes",
