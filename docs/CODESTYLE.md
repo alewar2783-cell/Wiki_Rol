@@ -73,7 +73,7 @@ Un componente por archivo. Cada `features/<x>/` expone su API pública en `index
 - `snake_case`, tablas en plural (`pages`), PK `id`, FK `<entidad>_id`.
 - Toda tabla nueva: `enable row level security` + políticas + **trigger de auditoría** + tests pgTAP **en la misma PR**.
 - Índices para toda FK usada en filtros y para `world_id`.
-- Funciones auxiliares de RLS marcadas `stable` y usadas como `(select fn())`.
+- Funciones auxiliares de RLS marcadas `stable` y usadas como `(select fn())`. Si devuelven un array, compararlo con `= any ((select fn())::uuid[])`: sin el `::uuid[]`, Postgres lo trata como subconsulta y falla (`uuid = uuid[]`).
 - Triggers nombrados `<tabla>_<momento>_<propósito>` (`blocks_before_write_eff_visibility`).
 - Enums con `create type ... as enum`; añadir valores, nunca renombrar/borrar sin migración de datos.
 

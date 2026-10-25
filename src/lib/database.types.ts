@@ -23,7 +23,99 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "profiles": {
+            "campaigns": {
+                  Row: {
+                    "created_at": string,"description": string | null,"id": string,"name": string,"position": string,"start_day": number | null,"status": Database["public"]['Enums']["campaign_status"],"updated_at": string,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"description"?: string | null,"id"?: string,"name": string,"position"?: string,"start_day"?: number | null,"status"?: Database["public"]['Enums']["campaign_status"],"updated_at"?: string,"world_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"description"?: string | null,"id"?: string,"name"?: string,"position"?: string,"start_day"?: number | null,"status"?: Database["public"]['Enums']["campaign_status"],"updated_at"?: string,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "campaigns_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"characters": {
+                  Row: {
+                    "created_at": string,"id": string,"name": string,"player_user_id": string | null,"status": Database["public"]['Enums']["character_status"],"updated_at": string,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"name": string,"player_user_id"?: string | null,"status"?: Database["public"]['Enums']["character_status"],"updated_at"?: string,"world_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"name"?: string,"player_user_id"?: string | null,"status"?: Database["public"]['Enums']["character_status"],"updated_at"?: string,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "characters_player_user_id_fkey"
+      columns: ["player_user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "characters_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"participations": {
+                  Row: {
+                    "character_id": string,"id": string,"joined_at": string,"playthrough_id": string,"status": Database["public"]['Enums']["participation_status"],"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "character_id": string,"id"?: string,"joined_at"?: string,"playthrough_id": string,"status"?: Database["public"]['Enums']["participation_status"],"world_id": string
+                  }
+                  Update: {
+                    "character_id"?: string,"id"?: string,"joined_at"?: string,"playthrough_id"?: string,"status"?: Database["public"]['Enums']["participation_status"],"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "participations_character_id_world_id_fkey"
+      columns: ["character_id","world_id"]
+isOneToOne: false
+      referencedRelation: "characters"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "participations_playthrough_id_world_id_fkey"
+      columns: ["playthrough_id","world_id"]
+isOneToOne: false
+      referencedRelation: "playthroughs"
+      referencedColumns: ["id","world_id"]
+    }
+                  ]
+                },"playthroughs": {
+                  Row: {
+                    "campaign_id": string,"created_at": string,"current_day": number | null,"id": string,"name": string,"status": Database["public"]['Enums']["playthrough_status"],"updated_at": string,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "campaign_id": string,"created_at"?: string,"current_day"?: number | null,"id"?: string,"name": string,"status"?: Database["public"]['Enums']["playthrough_status"],"updated_at"?: string,"world_id": string
+                  }
+                  Update: {
+                    "campaign_id"?: string,"created_at"?: string,"current_day"?: number | null,"id"?: string,"name"?: string,"status"?: Database["public"]['Enums']["playthrough_status"],"updated_at"?: string,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "playthroughs_campaign_id_world_id_fkey"
+      columns: ["campaign_id","world_id"]
+isOneToOne: false
+      referencedRelation: "campaigns"
+      referencedColumns: ["id","world_id"]
+    }
+                  ]
+                },"profiles": {
                   Row: {
                     "avatar_path": string | null,"avatar_url": string | null,"created_at": string,"display_name": string,"id": string,"updated_at": string
                   }
@@ -37,16 +129,79 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"world_members": {
+                  Row: {
+                    "active_participation_id": string | null,"joined_at": string,"role": Database["public"]['Enums']["member_role"],"user_id": string,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active_participation_id"?: string | null,"joined_at"?: string,"role"?: Database["public"]['Enums']["member_role"],"user_id": string,"world_id": string
+                  }
+                  Update: {
+                    "active_participation_id"?: string | null,"joined_at"?: string,"role"?: Database["public"]['Enums']["member_role"],"user_id"?: string,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "world_members_active_participation_id_world_id_fkey"
+      columns: ["active_participation_id","world_id"]
+isOneToOne: false
+      referencedRelation: "participations"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "world_members_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "world_members_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"worlds": {
+                  Row: {
+                    "created_at": string,"description": string | null,"id": string,"name": string,"owner_id": string,"settings": NonNullable<Json>,"slug": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"description"?: string | null,"id"?: string,"name": string,"owner_id": string,"settings"?: NonNullable<Json>,"slug": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"description"?: string | null,"id"?: string,"name"?: string,"owner_id"?: string,"settings"?: NonNullable<Json>,"slug"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "worlds_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "my_gm_world_ids":
+{ Args: Record<PropertyKey, never>; Returns: (string)[]
+                           },
+"my_participation_ids":
+{ Args: Record<PropertyKey, never>; Returns: (string)[]
+                           },
+"my_playthrough_ids":
+{ Args: Record<PropertyKey, never>; Returns: (string)[]
+                           },
+"my_world_ids":
+{ Args: Record<PropertyKey, never>; Returns: (string)[]
+                           }
           }
           Enums: {
-            [_ in never]: never
+            "campaign_status": "planned"|"active"|"finished","character_status": "active"|"retired"|"dead","member_role": "gm"|"player","participation_status": "active"|"left"|"dead","playthrough_status": "active"|"paused"|"finished"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -166,7 +321,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            
+            "campaign_status": ["planned", "active", "finished"],"character_status": ["active", "retired", "dead"],"member_role": ["gm", "player"],"participation_status": ["active", "left", "dead"],"playthrough_status": ["active", "paused", "finished"]
           }
         }
 } as const

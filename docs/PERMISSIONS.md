@@ -138,7 +138,7 @@ Regla de combinación `combine(padre, hijo)`:
 Las campañas, partidas, participaciones y sesiones son visibles para todos los miembros del mundo (W-06). Solo `roll_log` y `map_fog` se limitan a las partidas propias (W-10) con esta condición:
 
 ```
-playthrough_id = any ((select my_playthrough_ids()))  or  world_id = any ((select my_gm_world_ids()))
+playthrough_id = any ((select my_playthrough_ids())::uuid[])  or  world_id = any ((select my_gm_world_ids())::uuid[])
 ```
 
 ### 3.7 Política de lectura
@@ -147,10 +147,10 @@ playthrough_id = any ((select my_playthrough_ids()))  or  world_id = any ((selec
 -- Esbozo. Las funciones auxiliares van envueltas en (select ...) para que Postgres
 -- las evalúe una vez por consulta (initPlan) y no una vez por fila.
 create policy blocks_select on blocks for select to authenticated using (
-  world_id = any ((select my_world_ids()))
+  world_id = any ((select my_world_ids())::uuid[])
   and deleted_at is null
   and (
-        world_id = any ((select my_gm_world_ids()))
+        world_id = any ((select my_gm_world_ids())::uuid[])
      or eff_visibility = 'all'
      or (eff_visibility = 'custom'  and eff_visible_to && (select my_participation_ids()))
      or (eff_visibility = 'private' and owner_user_id = (select auth.uid()))
