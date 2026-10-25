@@ -23,7 +23,39 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "campaigns": {
+            "audit_log": {
+                  Row: {
+                    "actor_user_id": string | null,"at": string,"batch_id": string | null,"id": number,"new_row": Json | null,"old_row": Json | null,"op": string,"row_id": string | null,"table_name": string,"via": string,"world_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_user_id"?: string | null,"at"?: string,"batch_id"?: string | null,"id"?: never,"new_row"?: Json | null,"old_row"?: Json | null,"op": string,"row_id"?: string | null,"table_name": string,"via"?: string,"world_id"?: string | null
+                  }
+                  Update: {
+                    "actor_user_id"?: string | null,"at"?: string,"batch_id"?: string | null,"id"?: never,"new_row"?: Json | null,"old_row"?: Json | null,"op"?: string,"row_id"?: string | null,"table_name"?: string,"via"?: string,"world_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "audit_log_actor_user_id_fkey"
+      columns: ["actor_user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "audit_log_batch_id_fkey"
+      columns: ["batch_id"]
+isOneToOne: false
+      referencedRelation: "change_batches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "audit_log_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"campaigns": {
                   Row: {
                     "created_at": string,"description": string | null,"id": string,"name": string,"position": string,"start_day": number | null,"status": Database["public"]['Enums']["campaign_status"],"updated_at": string,"world_id": string
                   }
@@ -37,6 +69,38 @@ export type Database = {
                   Relationships: [
                     {
       foreignKeyName: "campaigns_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"change_batches": {
+                  Row: {
+                    "actor_user_id": string | null,"created_at": string,"id": string,"kind": string,"label": string | null,"playthrough_id": string | null,"reverted_by_batch_id": string | null,"via": string,"world_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_user_id"?: string | null,"created_at"?: string,"id"?: string,"kind"?: string,"label"?: string | null,"playthrough_id"?: string | null,"reverted_by_batch_id"?: string | null,"via"?: string,"world_id"?: string | null
+                  }
+                  Update: {
+                    "actor_user_id"?: string | null,"created_at"?: string,"id"?: string,"kind"?: string,"label"?: string | null,"playthrough_id"?: string | null,"reverted_by_batch_id"?: string | null,"via"?: string,"world_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "change_batches_actor_user_id_fkey"
+      columns: ["actor_user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "change_batches_reverted_by_batch_id_fkey"
+      columns: ["reverted_by_batch_id"]
+isOneToOne: false
+      referencedRelation: "change_batches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "change_batches_world_id_fkey"
       columns: ["world_id"]
 isOneToOne: false
       referencedRelation: "worlds"
@@ -198,6 +262,9 @@ isOneToOne: false
                            },
 "my_world_ids":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
+                           },
+"start_change_batch":
+{ Args: { "p_kind"?: string,"p_label"?: string,"p_world_id": string }; Returns: string
                            }
           }
           Enums: {
