@@ -2,21 +2,42 @@
 
 import type { Editor, JSONContent } from "@tiptap/core";
 import { generateKeyBetween } from "fractional-indexing";
-import { Check, CloudOff, Loader2, Redo2, Undo2 } from "lucide-react";
-import { type DragEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Check, ChevronDown, ChevronRight, CloudOff, Loader2, Redo2, Undo2 } from "lucide-react";
+import {
+  type DragEvent,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { es } from "@/i18n/es";
 import { type CatalogItem, filterCatalog } from "@/lib/blocks/catalog";
-import { changedBlockIds, diffOps, HISTORY_LIMIT, type SnapshotBlock } from "@/lib/blocks/history";
+import { changedBlockIds, diffOps, HISTORY_LIMIT } from "@/lib/blocks/history";
 import { queueOp } from "@/lib/blocks/op-queue";
 import { docOf, plainText } from "@/lib/blocks/rich-text";
 import type { BlockOp, BlockType } from "@/lib/blocks/schema";
 import {
   blockRowSpacing,
+  calloutVariantClass,
+  calloutVariants,
   isTextBlock,
   listNumbers,
+  panelVariantClass,
+  panelVariants,
   textBlockClass,
   typeAfterEnter,
 } from "@/lib/blocks/text-blocks";
+import {
+  childrenMap,
+  descendantsDeepestFirst,
+  type FlatBlock,
+  flattenTree,
+  isInside,
+  readingOrder,
+  siblingsOf,
+} from "@/lib/blocks/tree";
 import { applyBlockOps } from "@/server/actions/blocks";
 import type { BlockNode } from "@/server/queries/blocks";
 import { BlockMenu } from "./block-menu";
@@ -24,25 +45,27 @@ import type { BlockKeyHandlers } from "./block-keys";
 import { SlashMenu } from "./slash-menu";
 import { TextBlock } from "./text-block";
 
-type EditorBlock = SnapshotBlock;
+type EditorBlock = FlatBlock;
 type SaveStatus = "saved" | "pending" | "saving" | "error";
 type FocusTarget = { id: string; where: "start" | "end" | number };
 type Slash = { blockId: string; query: string; selected: number };
-type DropTarget = { id: string; side: "before" | "after" };
+type DropTarget = { id: string; side: "before" | "after" | "inside" };
 
 const SAVE_DELAY_MS = 1000; // autoguardado ~1 s después de dejar de escribir (ED-13)
 const TYPING_BURST_MS = 1000; // escribir seguido en un bloque = un solo paso de deshacer
 const SAME_GESTURE_MS = 50; // cambios encadenados de una misma acción (Enter, "/"…) = un paso
 
-const toEditorBlock = (block: BlockNode): EditorBlock => ({
-  id: block.id,
-  type: block.type,
-  content: block.content,
-  position: block.position,
-});
+const toEditorBlocks = (nodes: BlockNode[]): EditorBlock[] =>
+  flattenTree(nodes).map(({ id, parentId, type, content, position }) => ({
+    id,
+    parentId,
+    type,
+    content,
+    position,
+  }));
 
-// El lienzo de una página para el GM (F2.2–F2.3): bloques de texto, teclas entre bloques,
-// menú "/", menú ⋮⋮, arrastrar, deshacer/rehacer y autoguardado.
+// El lienzo de una página para el GM (F2.2–F2.4): bloques de texto y contenedores (columnas,
+// panel, desplegable, aviso), menú "/", menú ⋮⋮, arrastrar, deshacer/rehacer y autoguardado.
 // Cada cambio se convierte en una operación (ADR-003); la cola las junta y las manda en tandas.
 export function BlockEditor({
   pageId,
@@ -53,10 +76,11 @@ export function BlockEditor({
 }) {
   const [blocks, setBlocks] = useState<EditorBlock[]>(() =>
     initialBlocks.length > 0
-      ? initialBlocks.map(toEditorBlock)
+      ? toEditorBlocks(initialBlocks)
       : [
           {
             id: crypto.randomUUID(),
+            parentId: null,
             type: "paragraph",
             content: {},
             position: generateKeyBetween(null, null),
@@ -70,6 +94,7 @@ export function BlockEditor({
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
   const [drop, setDrop] = useState<DropTarget | null>(null);
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const [historySize, setHistorySize] = useState({ past: 0, future: 0 });
 
   // Copias siempre al día (varios cambios pueden llegar en el mismo instante y cada uno
@@ -84,8 +109,9 @@ export function BlockEditor({
     slashRef.current = next;
     setSlash(next);
   }, []);
+  const find = (id: string) => blocksRef.current.find((item) => item.id === id);
 
-  const persisted = useRef(new Set(initialBlocks.map((block) => block.id)));
+  const persisted = useRef(new Set(toEditorBlocks(initialBlocks).map((block) => block.id)));
   const editors = useRef(new Map<string, Editor>());
   const pendingFocus = useRef<FocusTarget | null>(null);
   const queue = useRef<BlockOp[]>([]);
@@ -236,7 +262,7 @@ export function BlockEditor({
       push({
         op: "insert",
         id: block.id,
-        parent_id: null,
+        parent_id: block.parentId,
         type: block.type as BlockType,
         content: block.content,
         position: block.position,
@@ -245,9 +271,11 @@ export function BlockEditor({
     [push],
   );
 
-  const onReady = useCallback((id: string, editor: Editor | null) => {
-    if (!editor) {
-      editors.current.delete(id);
+  const onReady = useCallback((id: string, editor: Editor, alive: boolean) => {
+    if (!alive) {
+      // Si el bloque cambió de contenedor, React crea su editor nuevo antes de que el viejo
+      // termine de irse: solo se borra el registro si sigue siendo el viejo
+      if (editors.current.get(id) === editor) editors.current.delete(id);
       return;
     }
     editors.current.set(id, editor);
@@ -257,15 +285,22 @@ export function BlockEditor({
     }
   }, []);
 
-  /** Cambia el tipo y/o parte del contenido de un bloque (el resto del contenido se conserva). */
+  /**
+   * Cambia el tipo y/o el contenido de un bloque. Por defecto el contenido nuevo se mezcla con el
+   * que había; con `replace` lo sustituye (al convertir en un contenedor).
+   */
   const updateBlock = useCallback(
-    (id: string, change: { type?: string; content?: Record<string, unknown> }) => {
+    (id: string, change: { type?: string; content?: Record<string, unknown> }, replace = false) => {
       const block = blocksRef.current.find((item) => item.id === id);
       if (!block) return;
       const next: EditorBlock = {
         ...block,
         type: change.type ?? block.type,
-        content: change.content ? { ...block.content, ...change.content } : block.content,
+        content: change.content
+          ? replace
+            ? change.content
+            : { ...block.content, ...change.content }
+          : block.content,
       };
       commit(blocksRef.current.map((item) => (item.id === id ? next : item)));
       if (!persisted.current.has(id)) {
@@ -282,60 +317,157 @@ export function BlockEditor({
     [commit, ensurePersisted, push],
   );
 
-  /** Crea un bloque nuevo debajo de `afterId` y pone el cursor en él. */
-  const insertAfter = useCallback(
-    (afterId: string, type: BlockType, content: Record<string, unknown>) => {
-      const list = blocksRef.current;
-      const index = list.findIndex((item) => item.id === afterId);
-      const position = generateKeyBetween(
-        list[index]?.position ?? null,
-        list[index + 1]?.position ?? null,
-      );
-      const block: EditorBlock = { id: crypto.randomUUID(), type, content, position };
-      commit([...list.slice(0, index + 1), block, ...list.slice(index + 1)]);
+  /** Crea un bloque en `parentId`, entre dos posiciones. */
+  const createBlock = useCallback(
+    (
+      parentId: string | null,
+      between: [string | null, string | null],
+      type: BlockType,
+      content: Record<string, unknown>,
+    ) => {
+      const block: EditorBlock = {
+        id: crypto.randomUUID(),
+        parentId,
+        type,
+        content,
+        position: generateKeyBetween(between[0], between[1]),
+      };
+      commit([...blocksRef.current, block]);
       persisted.current.add(block.id);
-      push({ op: "insert", id: block.id, parent_id: null, type, content, position });
-      if (isTextBlock(type)) focus({ id: block.id, where: "start" });
+      push({
+        op: "insert",
+        id: block.id,
+        parent_id: parentId,
+        type,
+        content,
+        position: block.position,
+      });
       return block.id;
-    },
-    [commit, focus, push],
-  );
-
-  const removeBlock = useCallback(
-    (id: string) => {
-      commit(blocksRef.current.filter((item) => item.id !== id));
-      if (persisted.current.has(id)) push({ op: "delete", id });
-      persisted.current.delete(id);
     },
     [commit, push],
   );
 
-  /** Pone un bloque en otro lugar de la lista (arrastrar o Ctrl+Shift+↑/↓). */
-  const moveBlock = useCallback(
-    (id: string, targetId: string, side: "before" | "after") => {
-      if (id === targetId) return false;
-      const rest = blocksRef.current.filter((item) => item.id !== id);
+  /** Crea un bloque debajo de `afterId` (mismo contenedor) y pone el cursor en él. */
+  const insertAfter = useCallback(
+    (afterId: string, type: BlockType, content: Record<string, unknown>) => {
+      const siblings = siblingsOf(blocksRef.current, afterId);
+      const index = siblings.findIndex((item) => item.id === afterId);
+      const after = siblings[index];
+      const id = createBlock(
+        after?.parentId ?? null,
+        [after?.position ?? null, siblings[index + 1]?.position ?? null],
+        type,
+        content,
+      );
+      if (isTextBlock(type)) focus({ id, where: "start" });
+      return id;
+    },
+    [createBlock, focus],
+  );
+
+  /** Crea un bloque dentro de un contenedor, al principio o al final. */
+  const insertChild = useCallback(
+    (
+      parentId: string,
+      type: BlockType,
+      content: Record<string, unknown>,
+      at: "start" | "end" = "end",
+    ) => {
+      const children = childrenMap(blocksRef.current).get(parentId) ?? [];
+      const between: [string | null, string | null] =
+        at === "start"
+          ? [null, children[0]?.position ?? null]
+          : [children.at(-1)?.position ?? null, null];
+      const id = createBlock(parentId, between, type, content);
+      if (isTextBlock(type)) focus({ id, where: "start" });
+      return id;
+    },
+    [createBlock, focus],
+  );
+
+  /** Quita un bloque y todo lo que tiene dentro (se borra de lo más profundo hacia fuera). */
+  const removeBlock = useCallback(
+    (id: string) => {
+      const doomed = [...descendantsDeepestFirst(blocksRef.current, id).map((b) => b.id), id];
+      const gone = new Set(doomed);
+      commit(blocksRef.current.filter((item) => !gone.has(item.id)));
+      for (const doomedId of doomed) {
+        if (persisted.current.has(doomedId)) push({ op: "delete", id: doomedId });
+        persisted.current.delete(doomedId);
+      }
+    },
+    [commit, push],
+  );
+
+  /** Mueve un bloque a un sitio nuevo (padre + posición). No deja meter un bloque en sí mismo. */
+  const relocate = useCallback(
+    (id: string, parentId: string | null, between: [string | null, string | null]) => {
       const moving = blocksRef.current.find((item) => item.id === id);
-      const at = rest.findIndex((item) => item.id === targetId);
-      if (!moving || at < 0) return false;
-      const insertAt = side === "before" ? at : at + 1;
+      if (!moving || moving.type === "column") return false;
+      if (parentId && isInside(blocksRef.current, parentId, id)) return false;
       let position: string;
       try {
-        position = generateKeyBetween(
-          rest[insertAt - 1]?.position ?? null,
-          rest[insertAt]?.position ?? null,
-        );
+        position = generateKeyBetween(between[0], between[1]);
       } catch {
         return false; // posiciones desordenadas (no debería pasar con bloques del editor)
       }
       record("structure");
-      const moved = { ...moving, position };
-      commit([...rest.slice(0, insertAt), moved, ...rest.slice(insertAt)]);
-      if (persisted.current.has(id)) push({ op: "move", id, parent_id: null, position });
+      // Al cambiar de contenedor, el bloque se vuelve a crear en pantalla: su editor actual va a
+      // desaparecer, así que el foco tiene que esperar al nuevo
+      if (moving.parentId !== parentId) editors.current.delete(id);
+      const moved = { ...moving, parentId, position };
+      commit(blocksRef.current.map((item) => (item.id === id ? moved : item)));
+      if (persisted.current.has(id)) push({ op: "move", id, parent_id: parentId, position });
       else ensurePersisted(moved);
       return true;
     },
     [commit, ensurePersisted, push, record],
+  );
+
+  /** Pone un bloque encima o debajo de otro (en el contenedor de ese otro). */
+  const moveBlock = useCallback(
+    (id: string, targetId: string, side: "before" | "after") => {
+      if (id === targetId) return false;
+      const target = blocksRef.current.find((item) => item.id === targetId);
+      if (!target) return false;
+      const rest = siblingsOf(blocksRef.current, targetId).filter((item) => item.id !== id);
+      const at = rest.findIndex((item) => item.id === targetId);
+      const insertAt = side === "before" ? at : at + 1;
+      return relocate(id, target.parentId, [
+        rest[insertAt - 1]?.position ?? null,
+        rest[insertAt]?.position ?? null,
+      ]);
+    },
+    [relocate],
+  );
+
+  /** Mete un bloque al final de un contenedor (soltar en un hueco vacío). */
+  const moveInto = useCallback(
+    (id: string, containerId: string) => {
+      if (id === containerId) return false;
+      const children = (childrenMap(blocksRef.current).get(containerId) ?? []).filter(
+        (item) => item.id !== id,
+      );
+      return relocate(id, containerId, [children.at(-1)?.position ?? null, null]);
+    },
+    [relocate],
+  );
+
+  /** Copia un bloque con todo lo que tiene dentro, debajo del original. */
+  const duplicateTree = useCallback(
+    (id: string) => {
+      const source = blocksRef.current.find((item) => item.id === id);
+      if (!source) return;
+      const copyId = insertAfter(id, source.type as BlockType, source.content);
+      const copyChildren = (from: string, to: string) => {
+        for (const child of childrenMap(blocksRef.current).get(from) ?? []) {
+          const childCopy = insertChild(to, child.type as BlockType, child.content);
+          copyChildren(child.id, childCopy);
+        }
+      };
+      copyChildren(id, copyId);
+    },
+    [insertAfter, insertChild],
   );
 
   // ── Menú "/" (ED-04) ──────────────────────────────────────────────
@@ -346,15 +478,42 @@ export function BlockEditor({
       record("structure");
       commitSlash(null);
       editors.current.get(blockId)?.commands.clearContent(true); // quita el "/texto"
-      if (item.type === "divider") {
-        updateBlock(blockId, { type: "divider" });
-        insertAfter(blockId, "paragraph", {});
-      } else {
-        updateBlock(blockId, { type: item.type });
-        focus({ id: blockId, where: "start" });
+      switch (item.type) {
+        case "divider":
+          updateBlock(blockId, { type: "divider", content: {} }, true);
+          insertAfter(blockId, "paragraph", {});
+          break;
+        case "callout":
+          updateBlock(blockId, { type: "callout", content: { icon: "💡", variant: "info" } });
+          focus({ id: blockId, where: "start" });
+          break;
+        case "toggle":
+          updateBlock(blockId, { type: "toggle" });
+          insertChild(blockId, "paragraph", {});
+          focus({ id: blockId, where: "start" });
+          break;
+        case "panel":
+          updateBlock(blockId, { type: "panel", content: { title: "", variant: "normal" } }, true);
+          insertChild(blockId, "paragraph", {});
+          break;
+        case "columns": {
+          const count = item.columns ?? 2;
+          updateBlock(blockId, { type: "columns", content: {} }, true);
+          let first: string | null = null;
+          for (let index = 0; index < count; index += 1) {
+            const column = insertChild(blockId, "column", {});
+            const paragraph = insertChild(column, "paragraph", {});
+            first ??= paragraph;
+          }
+          if (first) focus({ id: first, where: "start" });
+          break;
+        }
+        default:
+          updateBlock(blockId, { type: item.type });
+          focus({ id: blockId, where: "start" });
       }
     },
-    [commitSlash, focus, insertAfter, record, updateBlock],
+    [commitSlash, focus, insertAfter, insertChild, record, updateBlock],
   );
 
   const onTextChange = (id: string, doc: JSONContent) => {
@@ -375,6 +534,17 @@ export function BlockEditor({
   };
 
   // ── Teclas entre bloques ──────────────────────────────────────────
+  /** Bloques de texto en orden de lectura (para moverse con las flechas). */
+  const textInReadingOrder = () =>
+    readingOrder(blocksRef.current).filter((item) => isTextBlock(item.type));
+
+  /** El contenedor del que "sale" un bloque (de una columna se sale de todas las columnas). */
+  const exitTarget = (block: EditorBlock) => {
+    const parent = block.parentId ? find(block.parentId) : undefined;
+    if (!parent) return undefined;
+    return parent.type === "column" && parent.parentId ? find(parent.parentId) : parent;
+  };
+
   const handlersFor = (id: string): BlockKeyHandlers => ({
     menuKey: (key) => {
       const open = slashRef.current;
@@ -393,14 +563,28 @@ export function BlockEditor({
       return true;
     },
     enter: (editor) => {
-      const block = blocksRef.current.find((item) => item.id === id);
+      const block = find(id);
       if (!block) return false;
       record("structure");
       if (!editor.state.selection.empty) editor.commands.deleteSelection();
+      const empty = plainText(editor.getJSON()) === "";
+      // Enter en el título de un desplegable: escribir dentro, al principio
+      if (block.type === "toggle") {
+        setCollapsed((current) => new Set([...current].filter((item) => item !== id)));
+        insertChild(id, "paragraph", {}, "start");
+        return true;
+      }
       // En una lista vacía, Enter sale de la lista (como en Notion)
-      const isList = typeAfterEnter(block.type) !== "paragraph";
-      if (isList && plainText(editor.getJSON()) === "") {
+      if (typeAfterEnter(block.type) !== "paragraph" && empty) {
         updateBlock(id, { type: "paragraph" });
+        return true;
+      }
+      // Párrafo vacío al final de un contenedor: Enter lo saca del contenedor
+      const container = exitTarget(block);
+      const siblings = siblingsOf(blocksRef.current, id);
+      if (container && empty && block.type === "paragraph" && siblings.at(-1)?.id === id) {
+        moveBlock(id, container.id, "after");
+        focus({ id, where: "start" });
         return true;
       }
       const { doc, selection } = editor.state;
@@ -411,25 +595,29 @@ export function BlockEditor({
       return true;
     },
     backspaceAtStart: (editor) => {
-      const list = blocksRef.current;
-      const index = list.findIndex((item) => item.id === id);
-      const block = list[index];
+      const block = find(id);
       if (!block) return false;
-      // Primero quita el formato (título, lista, cita…) y deja un párrafo
+      const children = childrenMap(blocksRef.current).get(id) ?? [];
+      // Un desplegable con cosas dentro no se deshace con Backspace (se perderían de vista)
+      if (block.type === "toggle" && children.length > 0) return true;
+      // Primero quita el formato (título, lista, cita, aviso…) y deja un párrafo
       if (block.type !== "paragraph") {
         record("structure");
         updateBlock(id, { type: "paragraph" });
         return true;
       }
-      const previous = list[index - 1];
+      const siblings = siblingsOf(blocksRef.current, id);
+      const previous = siblings[siblings.findIndex((item) => item.id === id) - 1];
       if (!previous) return true;
       // Un separador justo encima: se borra el separador
-      if (!isTextBlock(previous.type)) {
+      if (previous.type === "divider") {
         record("structure");
         removeBlock(previous.id);
         return true;
       }
-      const previousEditor = editors.current.get(previous.id);
+      const previousEditor = isTextBlock(previous.type)
+        ? editors.current.get(previous.id)
+        : undefined;
       if (!previousEditor) return true;
       // Une este bloque al final del de arriba
       record("structure");
@@ -441,22 +629,15 @@ export function BlockEditor({
       return true;
     },
     arrowUp: () => {
-      const list = blocksRef.current;
-      const previous = list
-        .slice(
-          0,
-          list.findIndex((item) => item.id === id),
-        )
-        .findLast((item) => isTextBlock(item.type));
+      const order = textInReadingOrder();
+      const previous = order[order.findIndex((item) => item.id === id) - 1];
       if (!previous) return false;
       focus({ id: previous.id, where: "end" });
       return true;
     },
     arrowDown: () => {
-      const list = blocksRef.current;
-      const next = list
-        .slice(list.findIndex((item) => item.id === id) + 1)
-        .find((item) => isTextBlock(item.type));
+      const order = textInReadingOrder();
+      const next = order[order.findIndex((item) => item.id === id) + 1];
       if (!next) return false;
       focus({ id: next.id, where: "start" });
       return true;
@@ -468,14 +649,14 @@ export function BlockEditor({
     undo,
     redo,
     moveUp: () => {
-      const list = blocksRef.current;
-      const previous = list[list.findIndex((item) => item.id === id) - 1];
+      const siblings = siblingsOf(blocksRef.current, id);
+      const previous = siblings[siblings.findIndex((item) => item.id === id) - 1];
       if (previous) moveBlock(id, previous.id, "before");
       return true;
     },
     moveDown: () => {
-      const list = blocksRef.current;
-      const next = list[list.findIndex((item) => item.id === id) + 1];
+      const siblings = siblingsOf(blocksRef.current, id);
+      const next = siblings[siblings.findIndex((item) => item.id === id) + 1];
       if (next) moveBlock(id, next.id, "after");
       return true;
     },
@@ -488,12 +669,15 @@ export function BlockEditor({
     updateBlock(id, { type });
     focus({ id, where: "end" });
   };
+  const setVariant = (id: string, variant: string) => {
+    setMenuFor(null);
+    record("structure");
+    updateBlock(id, { content: { variant } });
+  };
   const duplicate = (id: string) => {
     setMenuFor(null);
-    const block = blocksRef.current.find((item) => item.id === id);
-    if (!block) return;
     record("structure");
-    insertAfter(id, block.type as BlockType, block.content);
+    duplicateTree(id);
   };
   const deleteFromMenu = (id: string) => {
     setMenuFor(null);
@@ -504,20 +688,34 @@ export function BlockEditor({
   const onDragOverRow = (event: DragEvent<HTMLDivElement>, id: string) => {
     if (!dragId) return;
     event.preventDefault();
+    event.stopPropagation(); // el bloque más interno es el destino, no su contenedor
     const rect = event.currentTarget.getBoundingClientRect();
     const side = event.clientY - rect.top < rect.height / 2 ? "before" : "after";
     if (drop?.id !== id || drop.side !== side) setDrop({ id, side });
   };
-  const onDropRow = (event: DragEvent<HTMLDivElement>, id: string) => {
+  const onDragOverEmpty = (event: DragEvent<HTMLElement>, containerId: string) => {
+    if (!dragId) return;
     event.preventDefault();
-    if (dragId && drop?.id === id) moveBlock(dragId, id, drop.side);
+    event.stopPropagation();
+    if (drop?.id !== containerId || drop.side !== "inside") {
+      setDrop({ id: containerId, side: "inside" });
+    }
+  };
+  const onDropHere = (event: DragEvent<HTMLElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (dragId && drop) {
+      if (drop.side === "inside") moveInto(dragId, drop.id);
+      else moveBlock(dragId, drop.id, drop.side);
+    }
     setDragId(null);
     setDrop(null);
   };
 
   // Clic debajo del último bloque: escribir al final
   const writeAtEnd = () => {
-    const last = blocksRef.current.at(-1);
+    const roots = childrenMap(blocksRef.current).get("") ?? [];
+    const last = roots.at(-1);
     if (last && isTextBlock(last.type) && plainText(docOf(last.content)) === "") {
       focus({ id: last.id, where: "end" });
     } else if (last) {
@@ -526,7 +724,227 @@ export function BlockEditor({
     }
   };
 
-  const numbers = listNumbers(blocks.map((block) => block.type));
+  // ── Dibujo ────────────────────────────────────────────────────────
+  const children = childrenMap(blocks);
+
+  const emptySlot = (containerId: string) => (
+    <button
+      type="button"
+      onClick={() => {
+        record("structure");
+        insertChild(containerId, "paragraph", {});
+      }}
+      onDragOver={(event) => onDragOverEmpty(event, containerId)}
+      onDrop={onDropHere}
+      className={`text-wiki-muted rounded-wiki w-full border border-dashed px-2 py-2 text-left text-xs ${
+        drop?.id === containerId && drop.side === "inside"
+          ? "border-wiki-accent"
+          : "border-wiki-border"
+      }`}
+    >
+      {es.blocks.emptyContainer}
+    </button>
+  );
+
+  const textBlock = (block: EditorBlock) => (
+    <TextBlock
+      id={block.id}
+      content={block.content}
+      revision={revisions[block.id] ?? 0}
+      placeholder={block.parentId ? es.blocks.placeholderShort : es.blocks.placeholder}
+      handlers={handlersFor(block.id)}
+      onChange={(doc) => onTextChange(block.id, doc)}
+      onReady={onReady}
+    />
+  );
+
+  /**
+   * Bloques con texto (párrafo, títulos, listas, aviso, desplegable…). Todos comparten la misma
+   * estructura, con huecos vacíos donde no hay flecha o ícono: así, al convertir un bloque en
+   * aviso o en desplegable, su editor sigue siendo el mismo (no se pierde el cursor).
+   */
+  const textLike = (block: EditorBlock, depth: number): ReactNode => {
+    const isCallout = block.type === "callout";
+    const isToggle = block.type === "toggle";
+    const open = isToggle && !collapsed.has(block.id);
+    const inner = children.get(block.id) ?? [];
+    return (
+      <div
+        className={
+          isCallout
+            ? `bg-wiki-panel rounded-wiki border-l-4 p-3 ${
+                calloutVariantClass[String(block.content.variant)] ?? calloutVariantClass.info
+              }`
+            : ""
+        }
+      >
+        <div className="flex items-start gap-2">
+          {isToggle ? (
+            <button
+              type="button"
+              aria-label={open ? es.blocks.toggleClose : es.blocks.toggleOpen}
+              aria-expanded={open}
+              onClick={() =>
+                setCollapsed((current) => {
+                  const next = new Set(current);
+                  if (open) next.add(block.id);
+                  else next.delete(block.id);
+                  return next;
+                })
+              }
+              className="text-wiki-muted hover:text-wiki-text mt-0.5"
+            >
+              {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+            </button>
+          ) : null}
+          {isCallout ? <span aria-hidden>{String(block.content.icon ?? "💡")}</span> : null}
+          <div className={`min-w-0 flex-1 ${isToggle ? "font-bold" : ""}`}>{textBlock(block)}</div>
+        </div>
+        {open ? (
+          <div className="mt-1 flex flex-col gap-1 pl-5">
+            {renderList(block.id, depth + 1)}
+            {inner.length === 0 && emptySlot(block.id)}
+          </div>
+        ) : null}
+      </div>
+    );
+  };
+
+  const renderList = (parentId: string, depth: number): ReactNode => {
+    const list = children.get(parentId) ?? [];
+    const numbers = listNumbers(list.map((block) => block.type));
+    return list.map((block, index) => renderBlock(block, numbers[index] ?? null, depth));
+  };
+
+  const body = (block: EditorBlock, depth: number): ReactNode => {
+    const inner = children.get(block.id) ?? [];
+    switch (block.type) {
+      case "divider":
+        return <hr className="border-wiki-border my-3" />;
+      case "panel":
+        return (
+          <section
+            className={`rounded-wiki flex flex-col gap-2 border p-3 ${
+              panelVariantClass[String(block.content.variant)] ?? panelVariantClass.normal
+            }`}
+          >
+            <input
+              value={String(block.content.title ?? "")}
+              onChange={(event) => {
+                record("text", block.id);
+                updateBlock(block.id, { content: { title: event.target.value } });
+              }}
+              placeholder={es.blocks.panelTitlePlaceholder}
+              aria-label={es.blocks.panelTitlePlaceholder}
+              className="text-wiki-header-fg placeholder:text-wiki-muted bg-transparent font-bold outline-none"
+            />
+            <div className="flex flex-col gap-1">
+              {renderList(block.id, depth + 1)}
+              {inner.length === 0 && emptySlot(block.id)}
+            </div>
+          </section>
+        );
+      case "columns":
+        return (
+          // LAY-08: en pantallas estrechas las columnas se apilan solas
+          <div
+            className="grid gap-4"
+            style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 12rem), 1fr))" }}
+          >
+            {inner.map((column) => (
+              <div key={column.id} className="flex min-w-0 flex-col gap-1">
+                {renderList(column.id, depth + 1)}
+                {(children.get(column.id) ?? []).length === 0 && emptySlot(column.id)}
+              </div>
+            ))}
+          </div>
+        );
+      default:
+        return isTextBlock(block.type) ? (
+          textLike(block, depth)
+        ) : (
+          <p className="border-wiki-border text-wiki-muted rounded-wiki border border-dashed p-2 text-xs">
+            {es.blocks.soon(block.type)}
+          </p>
+        );
+    }
+  };
+
+  const renderBlock = (block: EditorBlock, number: number | null, depth: number): ReactNode => {
+    const variants =
+      block.type === "panel"
+        ? panelVariants
+        : block.type === "callout"
+          ? calloutVariants
+          : undefined;
+    return (
+      <div
+        key={block.id}
+        onDragOver={(event) => onDragOverRow(event, block.id)}
+        onDrop={onDropHere}
+        className={`group relative flex items-start gap-2 ${depth === 0 ? "md:-ml-7" : ""} ${
+          blockRowSpacing[block.type] ?? ""
+        } ${dragId === block.id ? "opacity-40" : ""} ${
+          drop?.id === block.id && drop.side !== "inside"
+            ? drop.side === "before"
+              ? "shadow-[inset_0_2px_0_var(--wiki-accent)]"
+              : "shadow-[inset_0_-2px_0_var(--wiki-accent)]"
+            : ""
+        }`}
+      >
+        <BlockMenu
+          type={block.type}
+          open={menuFor === block.id}
+          onToggle={() => setMenuFor((current) => (current === block.id ? null : block.id))}
+          onTurnInto={(type) => turnInto(block.id, type)}
+          {...(variants
+            ? {
+                variants,
+                variant: String(block.content.variant ?? variants[0]),
+                onVariant: (variant: string) => setVariant(block.id, variant),
+              }
+            : {})}
+          onDuplicate={() => duplicate(block.id)}
+          onDelete={() => deleteFromMenu(block.id)}
+          onDragStart={(event) => {
+            event.dataTransfer.effectAllowed = "move";
+            event.dataTransfer.setData("text/plain", block.id);
+            setMenuFor(null);
+            setDragId(block.id);
+          }}
+          onDragEnd={() => {
+            setDragId(null);
+            setDrop(null);
+          }}
+        />
+        <ListMarker
+          type={block.type}
+          number={number}
+          checked={block.content.checked === true}
+          onToggle={() => {
+            record("structure");
+            updateBlock(block.id, { content: { checked: block.content.checked !== true } });
+          }}
+        />
+        <div
+          className={`relative min-w-0 flex-1 ${textBlockClass[block.type] ?? ""} ${
+            block.type === "todo_item" && block.content.checked === true
+              ? "text-wiki-muted line-through"
+              : ""
+          }`}
+        >
+          {body(block, depth)}
+          {slash?.blockId === block.id && (
+            <SlashMenu
+              items={slashItems}
+              selected={slash.selected}
+              onPick={(item) => pickFromSlash(block.id, item)}
+            />
+          )}
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div className="flex flex-col">
@@ -541,82 +959,7 @@ export function BlockEditor({
           </IconButton>
         </div>
       </div>
-      <div className="flex flex-col gap-1">
-        {blocks.map((block, index) => (
-          <div
-            key={block.id}
-            onDragOver={(event) => onDragOverRow(event, block.id)}
-            onDrop={(event) => onDropRow(event, block.id)}
-            className={`group relative flex items-start gap-2 md:-ml-7 ${blockRowSpacing[block.type] ?? ""} ${dragId === block.id ? "opacity-40" : ""} ${
-              drop?.id === block.id
-                ? drop.side === "before"
-                  ? "shadow-[inset_0_2px_0_var(--wiki-accent)]"
-                  : "shadow-[inset_0_-2px_0_var(--wiki-accent)]"
-                : ""
-            }`}
-          >
-            <BlockMenu
-              type={block.type}
-              open={menuFor === block.id}
-              onToggle={() => setMenuFor((current) => (current === block.id ? null : block.id))}
-              onTurnInto={(type) => turnInto(block.id, type)}
-              onDuplicate={() => duplicate(block.id)}
-              onDelete={() => deleteFromMenu(block.id)}
-              onDragStart={(event) => {
-                event.dataTransfer.effectAllowed = "move";
-                event.dataTransfer.setData("text/plain", block.id);
-                setMenuFor(null);
-                setDragId(block.id);
-              }}
-              onDragEnd={() => {
-                setDragId(null);
-                setDrop(null);
-              }}
-            />
-            <ListMarker
-              type={block.type}
-              number={numbers[index] ?? null}
-              checked={block.content.checked === true}
-              onToggle={() => {
-                record("structure");
-                updateBlock(block.id, { content: { checked: block.content.checked !== true } });
-              }}
-            />
-            <div
-              className={`relative min-w-0 flex-1 ${textBlockClass[block.type] ?? ""} ${
-                block.type === "todo_item" && block.content.checked === true
-                  ? "text-wiki-muted line-through"
-                  : ""
-              }`}
-            >
-              {isTextBlock(block.type) ? (
-                <TextBlock
-                  id={block.id}
-                  content={block.content}
-                  revision={revisions[block.id] ?? 0}
-                  placeholder={es.blocks.placeholder}
-                  handlers={handlersFor(block.id)}
-                  onChange={(doc) => onTextChange(block.id, doc)}
-                  onReady={onReady}
-                />
-              ) : block.type === "divider" ? (
-                <hr className="border-wiki-border my-3" />
-              ) : (
-                <p className="border-wiki-border text-wiki-muted rounded-wiki border border-dashed p-2 text-xs">
-                  {es.blocks.soon(block.type)}
-                </p>
-              )}
-              {slash?.blockId === block.id && (
-                <SlashMenu
-                  items={slashItems}
-                  selected={slash.selected}
-                  onPick={(item) => pickFromSlash(block.id, item)}
-                />
-              )}
-            </div>
-          </div>
-        ))}
-      </div>
+      <div className="flex flex-col gap-1">{renderList("", 0)}</div>
       <button
         type="button"
         aria-label={es.blocks.writeAtEnd}
@@ -636,7 +979,7 @@ function IconButton({
   label: string;
   disabled: boolean;
   onClick: () => void;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   return (
     <button

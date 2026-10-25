@@ -18,6 +18,11 @@ describe("filterCatalog", () => {
     expect(types("check")).toEqual(["todo_item"]);
   });
 
+  it("pone primero lo que empieza igual", () => {
+    expect(types("2")[0]).toBe("columns");
+    expect(types("col")).toEqual(["columns", "columns"]);
+  });
+
   it("si nada coincide, la lista queda vacía", () => {
     expect(types("dragon")).toEqual([]);
   });

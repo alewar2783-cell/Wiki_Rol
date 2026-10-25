@@ -4,13 +4,15 @@ import { changedBlockIds, diffOps, type SnapshotBlock } from "./history";
 const A = "00000000-0000-4000-8000-0000000000a1";
 const B = "00000000-0000-4000-8000-0000000000a2";
 const C = "00000000-0000-4000-8000-0000000000a3";
+const P = "00000000-0000-4000-8000-0000000000f1";
 
-const block = (id: string, text: string, position: string, type = "paragraph"): SnapshotBlock => ({
-  id,
-  type,
-  content: { text },
-  position,
-});
+const block = (
+  id: string,
+  text: string,
+  position: string,
+  type = "paragraph",
+  parentId: string | null = null,
+): SnapshotBlock => ({ id, parentId, type, content: { text }, position });
 
 describe("diffOps", () => {
   it("dos fotos iguales: nada que mandar", () => {
@@ -52,6 +54,25 @@ describe("diffOps", () => {
     );
     expect(ops).toEqual([
       { op: "update", id: A, type: "paragraph", content: { text: "uno" } },
+      { op: "move", id: A, parent_id: null, position: "a0" },
+    ]);
+  });
+
+  it("deshacer el borrado de un panel: primero el panel, luego lo de dentro", () => {
+    const ops = diffOps(
+      [],
+      [block(C, "dentro", "a0", "paragraph", P), block(P, "", "a0", "panel")],
+    );
+    expect(ops.map((op) => `${op.op}:${op.id}`)).toEqual([`restore:${P}`, `restore:${C}`]);
+  });
+
+  it("deshacer la creación de un panel: borra primero lo de dentro", () => {
+    const ops = diffOps([block(P, "", "a0", "panel"), block(C, "x", "a0", "paragraph", P)], []);
+    expect(ops.map((op) => `${op.op}:${op.id}`)).toEqual([`delete:${C}`, `delete:${P}`]);
+  });
+
+  it("sacar un bloque de un contenedor también es un move (cambia el padre)", () => {
+    expect(diffOps([block(A, "x", "a0", "paragraph", P)], [block(A, "x", "a0")])).toEqual([
       { op: "move", id: A, parent_id: null, position: "a0" },
     ]);
   });

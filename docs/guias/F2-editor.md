@@ -15,8 +15,8 @@ Es la fase más grande. Como en F1, se hace **en local** y cada parte se prueba 
 | **F2.1** | Tabla `blocks` (árbol con `parent_block_id`), visibilidad **heredada** del bloque padre y de la página (PERMISSIONS §3.5), RLS, lectura filtrada (`get_page_blocks`) y escritura por **operaciones** en una transacción (`apply_block_ops`, ADR-003), validadas con Zod + 24 tests pgTAP | ✅ |
 | **F2.2** | Editor básico: TipTap dentro de cada bloque de texto (párrafo, títulos, cita, listas), Enter/Backspace entre bloques, atajos Markdown, **autoguardado** con indicador; vista estática para jugadores | ✅ |
 | **F2.3** | Menú `/`, separador, transformar bloques, menú ⋮⋮ (duplicar, borrar, convertir), arrastrar y Ctrl+Shift+↑/↓, deshacer/rehacer de la página + 6 tests pgTAP | ✅ |
-| **F2.4** | Contenedores: columnas, panel, desplegable, callout; en el móvil se apilan | ⏳ siguiente |
-| **F2.5** | Imágenes en Supabase Storage (WebP y miniaturas al subir) y bloque de imagen | ⏳ |
+| **F2.4** | Contenedores: columnas (2 y 3), panel con título y estilo, desplegable, aviso destacado; arrastrar dentro y fuera; en el móvil se apilan | ✅ |
+| **F2.5** | Imágenes en Supabase Storage (WebP y miniaturas al subir) y bloque de imagen | ⏳ siguiente |
 | **F2.6** | Infobox: pestañas de imagen y propiedades sueltas (texto, número, select, casilla, imagen), cada una con su visibilidad | ⏳ |
 | **F2.7** | Visibilidad por bloque y por propiedad en la UI, indicadores del GM, aviso "¡El personaje no sabe esto!" por bloque y **"Ver como…"** | ⏳ |
 | **F2.8** | Botón **Guardar** y puntos de guardado, historial, restaurar (GM) y "deshacer mis últimos 5 guardados" | ⏳ |
@@ -51,3 +51,12 @@ Es la fase más grande. Como en F1, se hace **en local** y cada parte se prueba 
 - **Menú `/`**: en un bloque vacío escribe `/` y, si quieres, parte del nombre (`/tit`, `/tarea`, `/sep`). Se elige con ↑/↓ y Enter (o con el ratón); Escape lo cierra. Busca sin importar tildes.
 - **Asa ⋮⋮** a la izquierda de cada bloque (en el ordenador aparece al pasar el ratón): clic → *Convertir en*, *Duplicar*, *Eliminar*; arrastrar → mover el bloque (una línea marca dónde caerá). Sin ratón: **Ctrl+Shift+↑/↓**.
 - **Deshacer / rehacer** (Ctrl+Z, Ctrl+Shift+Z o los botones ↶ ↷): el historial es de **toda la página**, no de un bloque. Antes de cada cambio se guarda una "foto"; escribir seguido en un mismo bloque cuenta como un solo paso. Deshacer compara la página con la foto anterior y manda solo lo necesario (`src/lib/blocks/history.ts`, con tests); un bloque borrado vuelve con su **mismo id** gracias a la operación `restore`.
+
+## Contenedores (F2.4)
+
+- Desde el menú `/`: **2 columnas**, **3 columnas**, **Panel**, **Desplegable** y **Aviso destacado**. El panel tiene título opcional y estilo (normal, destacado, peligro, nota); el aviso, estilo (información, advertencia, peligro, éxito). El estilo se cambia en el menú ⋮⋮.
+- Para **salir** de un contenedor: Enter en un renglón vacío al final. En un desplegable, Enter en el título escribe dentro.
+- **Arrastrar** sirve también para meter un bloque en un contenedor o sacarlo; si un contenedor queda vacío aparece un hueco "Vacío" donde soltar o hacer clic.
+- En el móvil las columnas se apilan solas (LAY-08). Los jugadores ven el desplegable cerrado y lo abren con un clic (funciona sin JavaScript).
+- Por dentro el editor guarda la página como **árbol** (`src/lib/blocks/tree.ts`, con tests): cada bloque sabe quién es su padre. Deshacer también entiende el árbol: restaura primero el contenedor y después lo de dentro, y borra de dentro hacia fuera.
+- Pendiente para más adelante: ancho de columnas ajustable (LAY-01), grilla (LAY-03) y pestañas (LAY-04).

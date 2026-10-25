@@ -11,6 +11,21 @@ export const textBlockTypes: ReadonlySet<string> = new Set<BlockType>([
   "bulleted_item",
   "numbered_item",
   "todo_item",
+  "callout",
+  "toggle", // el título del desplegable se escribe como un párrafo
+]);
+
+/** A qué se puede convertir un bloque de texto desde el menú ⋮⋮ (el desplegable tiene hijos: no). */
+export const turnIntoTypes: ReadonlySet<string> = new Set<BlockType>([
+  "paragraph",
+  "heading_1",
+  "heading_2",
+  "heading_3",
+  "quote",
+  "bulleted_item",
+  "numbered_item",
+  "todo_item",
+  "callout",
 ]);
 
 export const isTextBlock = (type: string) => textBlockTypes.has(type);
@@ -44,6 +59,8 @@ export const textBlockClass: Record<string, string> = {
   bulleted_item: "",
   numbered_item: "",
   todo_item: "",
+  callout: "",
+  toggle: "",
 };
 
 /** Aire encima de los títulos (va en la fila, para que el asa ⋮⋮ quede a la altura del texto). */
@@ -65,3 +82,22 @@ export function listNumbers(types: readonly string[]): (number | null)[] {
     return count;
   });
 }
+
+/** Estilos de los paneles (LAY-02): todos salen del tema (W-09). */
+export const panelVariantClass: Record<string, string> = {
+  normal: "border-wiki-border bg-wiki-panel",
+  highlight: "border-wiki-accent bg-wiki-panel",
+  danger: "border-wiki-danger bg-wiki-panel",
+  note: "border-wiki-border border-dashed",
+};
+
+/** Estilos de los avisos destacados (callout). */
+export const calloutVariantClass: Record<string, string> = {
+  info: "border-wiki-link",
+  warning: "border-wiki-warning",
+  danger: "border-wiki-danger",
+  success: "border-wiki-success",
+};
+
+export const panelVariants = ["normal", "highlight", "danger", "note"] as const;
+export const calloutVariants = ["info", "warning", "danger", "success"] as const;

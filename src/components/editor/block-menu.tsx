@@ -5,13 +5,17 @@ import type { DragEvent } from "react";
 import { es } from "@/i18n/es";
 import { blockCatalog } from "@/lib/blocks/catalog";
 import type { BlockType } from "@/lib/blocks/schema";
-import { isTextBlock } from "@/lib/blocks/text-blocks";
+import { turnIntoTypes } from "@/lib/blocks/text-blocks";
 
 type Props = {
   type: string;
   open: boolean;
   onToggle: () => void;
   onTurnInto: (type: BlockType) => void;
+  /** Estilos posibles (panel, aviso) y el actual. */
+  variants?: readonly string[];
+  variant?: string;
+  onVariant?: (variant: string) => void;
   onDuplicate: () => void;
   onDelete: () => void;
   onDragStart: (event: DragEvent<HTMLButtonElement>) => void;
@@ -24,12 +28,15 @@ export function BlockMenu({
   open,
   onToggle,
   onTurnInto,
+  variants,
+  variant,
+  onVariant,
   onDuplicate,
   onDelete,
   onDragStart,
   onDragEnd,
 }: Props) {
-  const targets = blockCatalog.filter((item) => isTextBlock(item.type));
+  const targets = blockCatalog.filter((item) => turnIntoTypes.has(item.key));
 
   return (
     <div className="relative">
@@ -54,14 +61,14 @@ export function BlockMenu({
             role="menu"
             className="border-wiki-border bg-wiki-panel rounded-wiki absolute top-full left-0 z-20 mt-1 w-56 border p-1 text-sm shadow-lg"
           >
-            {isTextBlock(type) && (
+            {turnIntoTypes.has(type) && (
               <>
                 <p className="text-wiki-muted px-2 py-1 text-xs tracking-wide uppercase">
                   {es.blocks.turnInto}
                 </p>
                 {targets.map((item) => (
                   <button
-                    key={item.type}
+                    key={item.key}
                     type="button"
                     role="menuitem"
                     onClick={() => onTurnInto(item.type)}
@@ -70,6 +77,27 @@ export function BlockMenu({
                     }`}
                   >
                     {item.label}
+                  </button>
+                ))}
+                <hr className="border-wiki-border my-1" />
+              </>
+            )}
+            {variants && onVariant && (
+              <>
+                <p className="text-wiki-muted px-2 py-1 text-xs tracking-wide uppercase">
+                  {es.blocks.style}
+                </p>
+                {variants.map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    role="menuitem"
+                    onClick={() => onVariant(option)}
+                    className={`rounded-wiki hover:bg-wiki-canvas block w-full px-2 py-1 text-left ${
+                      option === variant ? "text-wiki-accent" : ""
+                    }`}
+                  >
+                    {es.blocks.variants[option] ?? option}
                   </button>
                 ))}
                 <hr className="border-wiki-border my-1" />
