@@ -481,8 +481,14 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "apply_block_ops":
+            "acts_as_gm":
+{ Args: { "p_world_id": string }; Returns: boolean
+                           },
+"apply_block_ops":
 { Args: { "p_ops": Json,"p_page_id": string }; Returns: undefined
+                           },
+"apply_view_as":
+{ Args: { "p_participation_id": string,"p_world_id": string }; Returns: undefined
                            },
 "audiences_belong_to_world":
 { Args: { "p_audiences": (string)[],"p_world_id": string }; Returns: boolean
@@ -514,20 +520,20 @@ isOneToOne: false
             }[]
                            },
 "get_page_blocks":
-{ Args: { "p_page_id": string }; Returns: {
+{ Args: { "p_as_participation"?: string,"p_page_id": string }; Returns: {
               "block_position": string,"content": Json,"id": string,"known_by_active": boolean,"parent_block_id": string,"props": Json,"type": string,"updated_at": string,"visibility": Database["public"]['Enums']["visibility_level"],"visible_to": (string)[]
             }[]
                            },
 "get_page_infobox":
-{ Args: { "p_page_id": string }; Returns: Json
+{ Args: { "p_as_participation"?: string,"p_page_id": string }; Returns: Json
                            },
 "get_page_view":
-{ Args: { "p_page_id": string }; Returns: {
+{ Args: { "p_as_participation"?: string,"p_page_id": string }; Returns: {
               "breadcrumbs": Json,"icon": string,"id": string,"kind": Database["public"]['Enums']["page_kind"],"known_by_active": boolean,"title": string,"visibility": Database["public"]['Enums']["visibility_level"],"visible_to": (string)[],"world_id": string
             }[]
                            },
 "get_world_tree":
-{ Args: { "p_world_id": string }; Returns: {
+{ Args: { "p_as_participation"?: string,"p_world_id": string }; Returns: {
               "icon": string,"id": string,"kind": Database["public"]['Enums']["page_kind"],"known_by_active": boolean,"page_position": string,"title": string,"visibility": Database["public"]['Enums']["visibility_level"],"visible_parent_id": string,"visible_to": (string)[]
             }[]
                            },
@@ -585,6 +591,15 @@ isOneToOne: false
                            },
 "trash_page":
 { Args: { "p_page_id": string }; Returns: undefined
+                           },
+"view_as_participation":
+{ Args: { "p_world_id": string }; Returns: string
+                           },
+"view_as_parts":
+{ Args: { "p_world_id": string }; Returns: (string)[]
+                           },
+"view_as_user":
+{ Args: { "p_world_id": string }; Returns: string
                            }
           }
           Enums: {

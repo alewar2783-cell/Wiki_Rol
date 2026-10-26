@@ -222,6 +222,8 @@ export type WorldContext = {
   currentPlaythrough: { id: string; name: string } | null;
   /** Todas las partidas del mundo, para el selector del GM ("Campaña · Partida"). */
   playthroughOptions: { id: string; label: string }[];
+  /** Personajes en partidas, para "Ver como…" del GM ("Lyra · Los Lobos (Ana)"). */
+  viewAsOptions: { id: string; label: string }[];
 };
 
 /**
@@ -242,24 +244,29 @@ export async function getWorldContext(slug: string): Promise<WorldContext | null
     .maybeSingle();
   if (!world) return null;
 
-  const [memberResult, participationsResult, playthroughsResult] = await Promise.all([
-    supabase
-      .from("world_members")
-      .select("role, active_participation_id, current_playthrough_id")
-      .eq("world_id", world.id)
-      .eq("user_id", user.id)
-      .maybeSingle(),
-    supabase
-      .from("participations")
-      .select("id, characters!inner(name, player_user_id), playthroughs(name)")
-      .eq("world_id", world.id)
-      .eq("characters.player_user_id", user.id),
-    supabase
-      .from("playthroughs")
-      .select("id, name, campaigns(name, position)")
-      .eq("world_id", world.id)
-      .order("name"),
-  ]);
+  const [memberResult, participationsResult, playthroughsResult, allParticipations] =
+    await Promise.all([
+      supabase
+        .from("world_members")
+        .select("role, active_participation_id, current_playthrough_id")
+        .eq("world_id", world.id)
+        .eq("user_id", user.id)
+        .maybeSingle(),
+      supabase
+        .from("participations")
+        .select("id, characters!inner(name, player_user_id), playthroughs(name)")
+        .eq("world_id", world.id)
+        .eq("characters.player_user_id", user.id),
+      supabase
+        .from("playthroughs")
+        .select("id, name, campaigns(name, position)")
+        .eq("world_id", world.id)
+        .order("name"),
+      supabase
+        .from("participations")
+        .select("id, characters(name, profiles(display_name)), playthroughs(name)")
+        .eq("world_id", world.id),
+    ]);
   if (!memberResult.data) return null;
 
   const member = memberResult.data;
@@ -280,6 +287,15 @@ export async function getWorldContext(slug: string): Promise<WorldContext | null
       }))
       .sort((a, b) => a.label.localeCompare(b.label, "es")),
     currentPlaythrough: current ? { id: current.id, name: current.name } : null,
+    viewAsOptions: isGm
+      ? (allParticipations.data ?? [])
+          .map((row) => {
+            const player = row.characters?.profiles?.display_name;
+            const label = `${row.characters?.name ?? "—"} · ${row.playthroughs?.name ?? "—"}`;
+            return { id: row.id, label: player ? `${label} (${player})` : label };
+          })
+          .sort((a, b) => a.label.localeCompare(b.label, "es"))
+      : [],
     playthroughOptions: isGm
       ? playthroughs
           .map((row) => ({ id: row.id, label: `${row.campaigns?.name ?? "—"} · ${row.name}` }))

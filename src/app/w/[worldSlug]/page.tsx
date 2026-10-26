@@ -11,7 +11,13 @@ import { getPublicEnv } from "@/lib/env";
 import { createInvite, revokeInvite } from "@/server/actions/invites";
 import { createCampaign, createPlaythrough } from "@/server/actions/worlds";
 import { getWorldTree } from "@/server/queries/pages";
-import { getWorldBySlug, type PlaythroughDetail, type WorldDetail } from "@/server/queries/worlds";
+import { getViewAs } from "@/server/queries/view-as";
+import {
+  getWorldBySlug,
+  getWorldContext,
+  type PlaythroughDetail,
+  type WorldDetail,
+} from "@/server/queries/worlds";
 
 export const metadata: Metadata = { title: es.app.name };
 
@@ -32,7 +38,10 @@ async function WorldContent({ params }: { params: Promise<{ worldSlug: string }>
   if (!world) notFound();
 
   const isGm = world.myRole === "gm";
-  const tree = await getWorldTree(world.id);
+  // "Ver como…" (ROLE-08): el árbol del móvil también se ve como ese personaje
+  const context = isGm ? await getWorldContext(worldSlug) : null;
+  const viewAs = context ? await getViewAs(context) : null;
+  const tree = await getWorldTree(world.id, viewAs?.id);
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-8">
@@ -51,8 +60,8 @@ async function WorldContent({ params }: { params: Promise<{ worldSlug: string }>
       <section className="flex flex-col gap-2 md:hidden">
         <h2 className="text-xl font-bold">{es.pages.treeTitle}</h2>
         <div className="border-wiki-border bg-wiki-panel rounded-wiki border p-2 text-sm">
-          <PageTree nodes={tree} worldSlug={world.slug} isGm={isGm} />
-          {isGm && (
+          <PageTree nodes={tree} worldSlug={world.slug} isGm={isGm && !viewAs} />
+          {isGm && !viewAs && (
             <CreatePageForm worldId={world.id} worldSlug={world.slug} label={es.pages.newPage} />
           )}
         </div>
