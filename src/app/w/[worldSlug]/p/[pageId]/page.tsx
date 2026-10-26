@@ -1,18 +1,20 @@
-import { AlertTriangle, Eye, FileText, Folder, Lock, Trash2 } from "lucide-react";
+import { AlertTriangle, Eye, FileText, Folder, Lock } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { BlockEditor } from "@/components/editor/block-editor";
 import { BlockView } from "@/components/editor/block-view";
+import { PageHistoryPanel } from "@/components/history/page-history";
 import { InfoboxEditor } from "@/components/infobox/infobox-editor";
 import { InfoboxView } from "@/components/infobox/infobox-view";
 import { CreatePageForm } from "@/components/pages/create-page-form";
 import { MovePageForm } from "@/components/pages/move-page-form";
 import { RenamePageForm } from "@/components/pages/rename-page-form";
+import { TrashPageButton } from "@/components/pages/trash-page-button";
 import { VisibilityEditor } from "@/components/pages/visibility-editor";
 import { es } from "@/i18n/es";
-import { setPageKind, trashPage } from "@/server/actions/pages";
+import { setPageKind } from "@/server/actions/pages";
 import {
   getAudienceOptions,
   getPageView,
@@ -22,10 +24,21 @@ import {
 import { getImageUrls, imageAssetIds } from "@/server/queries/assets";
 import { getPageBlocks } from "@/server/queries/blocks";
 import { getPageInfobox, infoboxAssetIds } from "@/server/queries/infobox";
+import { getPageHistory } from "@/server/queries/save-points";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
 
 const emptyAudiences = { campaigns: [], playthroughs: [], characters: [], participations: [] };
+const noHistory = { hasUnsaved: false, points: [] };
+/** A partir de cuántos bloques una página es "grande" y borrarla pide escribir su nombre (ROLL-03). */
+const PROTECTED_BLOCKS = 15;
+
+function countBlocks(nodes: { children: unknown[] }[]): number {
+  return nodes.reduce(
+    (total, node) => total + 1 + countBlocks(node.children as { children: unknown[] }[]),
+    0,
+  );
+}
 
 export const metadata: Metadata = { title: es.app.name };
 
@@ -81,16 +94,19 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
   }
 
   const isPage = page.kind === "page";
-  const [tree, audienceOptions, blocks, infobox] = await Promise.all([
+  const [tree, audienceOptions, blocks, infobox, history] = await Promise.all([
     getWorldTree(world.id, viewAs?.id),
     editing ? getAudienceOptions(world.id) : Promise.resolve(null),
     isPage ? getPageBlocks(page.id, viewAs?.id) : Promise.resolve([]),
     isPage ? getPageInfobox(page.id, viewAs?.id) : Promise.resolve({ images: [], properties: [] }),
+    editing && isPage ? getPageHistory(page.id) : Promise.resolve(noHistory),
   ]);
   // URLs firmadas de las imágenes, pedidas con la sesión del usuario (PERMISSIONS §6)
   const images = await getImageUrls([...imageAssetIds(blocks), ...infoboxAssetIds(infobox)]);
   const node = findNode(tree, page.id);
   const children = node?.children ?? [];
+  // Tras restaurar una versión, el editor empieza de cero con lo que trae el servidor
+  const lastRestore = history.points.find((point) => point.kind === "restore")?.id ?? "";
 
   return (
     <article
@@ -173,12 +189,13 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
           <div className="min-w-0 lg:col-start-1 lg:row-start-1">
             {editing ? (
               <BlockEditor
-                key={page.id}
+                key={`${page.id}:${lastRestore}`}
                 worldId={world.id}
                 pageId={page.id}
                 initialBlocks={blocks}
                 initialImages={images}
                 audiences={audienceOptions ?? emptyAudiences}
+                hasUnsaved={history.hasUnsaved}
               />
             ) : (
               <BlockView blocks={blocks} images={images} />
@@ -240,17 +257,14 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
                 {page.kind === "folder" ? es.pages.toPage : es.pages.toFolder}
               </button>
             </form>
-            <form action={trashPage}>
-              <input type="hidden" name="pageId" value={page.id} />
-              <input type="hidden" name="worldSlug" value={world.slug} />
-              <button
-                type="submit"
-                className="text-wiki-danger flex items-center gap-1 text-xs hover:underline"
-              >
-                <Trash2 size={12} /> {es.pages.trash}
-              </button>
-            </form>
+            <TrashPageButton
+              pageId={page.id}
+              worldSlug={world.slug}
+              title={page.title}
+              protect={children.length > 0 || countBlocks(blocks) >= PROTECTED_BLOCKS}
+            />
           </div>
+          {isPage && <PageHistoryPanel history={history} />}
         </section>
       )}
     </article>

@@ -340,7 +340,7 @@ Reglas (W-02):
 ### 3.11 Auditoría y recuperación
 
 **`change_batches`** — un lote de cambios que se deshace junto (AUDIT-02)
-`id`, `world_id`, `actor_user_id`, `via` (`web` | `ai` | `system` | `restore`), `agent_connection_id`, `kind` (`checkpoint` = punto de guardado · `proposal` · `ai_conversation` · `restore` · `system`), `label` ("Antes del combate", "Conversación de Claude de Ana"), `page_id` (página principal afectada), `playthrough_id`, `session_id`, `created_at`, `reverted_by_batch_id`.
+`id`, `world_id`, `actor_user_id`, `via` (`web` | `ai` | `system` | `restore`), `agent_connection_id`, `kind` (`checkpoint` = punto de guardado · `proposal` · `ai_conversation` · `restore` · `system`), `label` ("Antes del combate", "Conversación de Claude de Ana"), `page_id` (página principal afectada), `snapshot jsonb` (foto de la página en un punto de guardado: bloques, Infobox y título; solo la leen las funciones del GM), `playthrough_id`, `session_id`, `created_at`, `reverted_by_batch_id`.
 Los autoguardados entre dos puntos de guardado pertenecen a un lote abierto que se cierra al pulsar "Guardar" (o tras 30 min sin cambios); sus entradas de `audit_log` se compactan por fila (AUDIT-08).
 
 **`audit_log`** — solo se añade, nunca se modifica ni se borra (salvo la compactación de AUDIT-07)
@@ -348,6 +348,7 @@ Los autoguardados entre dos puntos de guardado pertenecen a un lote abierto que 
 |---|---|
 | `id bigint` (identity), `world_id`, `at` | |
 | `batch_id → change_batches` | |
+| `page_id` | página de la fila (para el historial de cada página); lo llena el trigger |
 | `actor_user_id`, `via`, `agent_connection_id` | quién y por dónde |
 | `table_name`, `row_id`, `op` (`insert` \| `update` \| `delete`) | qué |
 | `old_row jsonb`, `new_row jsonb` | antes y después (null tras compactar) |
