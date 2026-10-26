@@ -257,6 +257,14 @@ export const es = {
       badMove: "No se puede mover un bloque dentro de sí mismo.",
     },
   },
+  viewAs: {
+    label: "Ver como",
+    asGm: "Ver como GM",
+    banner: "Estás viendo la wiki como",
+    bannerHint: "Ves exactamente lo que le llega a ese jugador; no puedes editar.",
+    exit: "Volver a ver como GM",
+    notVisible: (label: string) => `${label} no ve esta página.`,
+  },
   visibility: {
     title: "¿Quién puede verlo?",
     menu: "¿Quién lo ve?",

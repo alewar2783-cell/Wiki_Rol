@@ -19,8 +19,8 @@ Es la fase más grande. Como en F1, se hace **en local** y cada parte se prueba 
 | **F2.5** | Imágenes en Supabase Storage (WebP y miniatura al subir), bloque de imagen con pie y URLs firmadas según permisos + 14 tests pgTAP | ✅ |
 | **F2.6** | Infobox: pestañas de imagen y propiedades sueltas (texto, número, opciones, casilla, imagen) agrupadas por sección; cada fila con visibilidad heredada en la base + 17 tests pgTAP | ✅ |
 | **F2.7a** | Visibilidad por bloque (menú ⋮⋮, deshacer incluido), por fila y por pestaña de la Infobox; indicadores del GM (borde punteado + candado/ojo con a quién se reveló) | ✅ |
-| **F2.7b** | **"Ver como…"**: el GM ve la página y el árbol como los vería un personaje en una partida | ⏳ siguiente |
-| **F2.8** | Botón **Guardar** y puntos de guardado, historial, restaurar (GM) y "deshacer mis últimos 5 guardados" | ⏳ |
+| **F2.7b** | **"Ver como…"**: el GM ve el árbol, las páginas y la Infobox como los vería un personaje en una partida (lo decide la base) + 13 tests pgTAP | ✅ |
+| **F2.8** | Botón **Guardar** y puntos de guardado, historial, restaurar (GM) y "deshacer mis últimos 5 guardados" | ⏳ siguiente |
 | **F2.9** | Página de NPC del DoD en el mundo demo y canario ampliado a bloques y propiedades | ⏳ |
 
 ## Decisiones aplicadas
@@ -84,3 +84,10 @@ Es la fase más grande. Como en F1, se hace **en local** y cada parte se prueba 
 - **Infobox**: en cada fila, "⋯" → el mismo selector (oculta el nombre y el valor); en cada pestaña de imagen, *¿Quién lo ve?* debajo del pie.
 - **Indicadores del GM** (PERM-07): un bloque oculto lleva un **borde punteado** del color de "oculto" y un **candado**; uno revelado a algunos, el color de "revelado" y un **ojo**. Al pasar el ratón por el ícono se ve a quién se reveló ("Revelado a: Lyra · Los Lobos"). En la Infobox, el ícono va junto a la fila o la pestaña.
 - Recuerda la regla: lo de dentro nunca es más visible que lo que lo contiene (un párrafo "como su contenedor" dentro de un panel oculto queda oculto).
+
+## "Ver como…" (F2.7b)
+
+- Arriba, el GM tiene **👁 Ver como…**: elige un personaje en una partida ("Lyra · Los Lobos (Ana)") y la wiki se muestra como la vería ese jugador: árbol, páginas, Infobox, imágenes y avisos "¡El personaje no sabe esto!". Un aviso arriba recuerda que está puesto, con el botón **Volver a ver como GM**. Mientras tanto no se puede editar.
+- Si ese personaje no ve una página, en vez de un 404 aparece "… no ve esta página".
+- **Lo decide la base de datos**, no la pantalla: las funciones de lectura reciben "ver como", comprueban que quien pide es el GM del mundo y calculan lo que vería el jugador con todos sus personajes (el aviso "no lo sabe" usa el personaje elegido). Un jugador no puede usarlo, y escribir la nota a mano no le da nada.
+- La elección se guarda en una cookie del navegador del GM (dura un día).

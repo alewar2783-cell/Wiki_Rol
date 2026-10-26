@@ -38,9 +38,13 @@ const ids = (value: unknown) =>
   Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
 
 /** La Infobox de una página, con solo lo que el usuario puede ver (get_page_infobox). */
-export async function getPageInfobox(pageId: string): Promise<Infobox> {
+/** `viewAs`: id de una participación para que el GM vea como ese personaje (ROLE-08). */
+export async function getPageInfobox(pageId: string, viewAs?: string | null): Promise<Infobox> {
   const supabase = await createSupabaseServerClient();
-  const { data } = await supabase.rpc("get_page_infobox", { p_page_id: pageId });
+  const { data } = await supabase.rpc("get_page_infobox", {
+    p_page_id: pageId,
+    ...(viewAs ? { p_as_participation: viewAs } : {}),
+  });
   const box = (data ?? {}) as { images?: Raw[]; properties?: Raw[] };
 
   return {

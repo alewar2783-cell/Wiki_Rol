@@ -22,9 +22,13 @@ export type TreeNode = {
 };
 
 /** El árbol de páginas que el usuario puede ver en un mundo, ya anidado. */
-export async function getWorldTree(worldId: string): Promise<TreeNode[]> {
+/** `viewAs`: id de una participación para que el GM vea como ese personaje (ROLE-08). */
+export async function getWorldTree(worldId: string, viewAs?: string | null): Promise<TreeNode[]> {
   const supabase = await createSupabaseServerClient();
-  const { data } = await supabase.rpc("get_world_tree", { p_world_id: worldId });
+  const { data } = await supabase.rpc("get_world_tree", {
+    p_world_id: worldId,
+    ...(viewAs ? { p_as_participation: viewAs } : {}),
+  });
 
   const nodes = new Map<string, TreeNode>();
   for (const row of data ?? []) {
@@ -65,9 +69,16 @@ export type PageView = {
 };
 
 /** Una página con su ruta (los ancestros ocultos llegan como "???"). Null si no se puede ver. */
-export async function getPageView(pageId: string): Promise<PageView | null> {
+/** `viewAs`: id de una participación para que el GM vea como ese personaje (ROLE-08). */
+export async function getPageView(
+  pageId: string,
+  viewAs?: string | null,
+): Promise<PageView | null> {
   const supabase = await createSupabaseServerClient();
-  const { data } = await supabase.rpc("get_page_view", { p_page_id: pageId });
+  const { data } = await supabase.rpc("get_page_view", {
+    p_page_id: pageId,
+    ...(viewAs ? { p_as_participation: viewAs } : {}),
+  });
   const row = data?.[0];
   if (!row) return null;
   return {

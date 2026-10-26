@@ -22,6 +22,7 @@ import {
 import { getImageUrls, imageAssetIds } from "@/server/queries/assets";
 import { getPageBlocks } from "@/server/queries/blocks";
 import { getPageInfobox, infoboxAssetIds } from "@/server/queries/infobox";
+import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
 
 const emptyAudiences = { campaigns: [], playthroughs: [], characters: [], participations: [] };
@@ -62,17 +63,29 @@ function moveTargets(
 
 async function PageContent({ params }: { params: Promise<{ worldSlug: string; pageId: string }> }) {
   const { worldSlug, pageId } = await params;
-  const [world, page] = await Promise.all([getWorldContext(worldSlug), getPageView(pageId)]);
+  const [world, ownPage] = await Promise.all([getWorldContext(worldSlug), getPageView(pageId)]);
   // No existe, no es de este mundo o no se puede ver: misma respuesta (F-20)
-  if (!world || !page || page.worldId !== world.id) notFound();
+  if (!world || !ownPage || ownPage.worldId !== world.id) notFound();
 
   const isGm = world.myRole === "gm";
+  // "Ver como…" (ROLE-08): todo se pide como ese personaje y se muestra como a un jugador
+  const viewAs = await getViewAs(world);
+  const editing = isGm && !viewAs;
+  const page = viewAs ? await getPageView(pageId, viewAs.id) : ownPage;
+  if (!page) {
+    return (
+      <p className="border-wiki-border text-wiki-muted rounded-wiki mx-auto max-w-[var(--canvas-max-width)] border border-dashed p-6 text-center">
+        {es.viewAs.notVisible(viewAs?.label ?? "")}
+      </p>
+    );
+  }
+
   const isPage = page.kind === "page";
   const [tree, audienceOptions, blocks, infobox] = await Promise.all([
-    getWorldTree(world.id),
-    isGm ? getAudienceOptions(world.id) : Promise.resolve(null),
-    isPage ? getPageBlocks(page.id) : Promise.resolve([]),
-    isPage ? getPageInfobox(page.id) : Promise.resolve({ images: [], properties: [] }),
+    getWorldTree(world.id, viewAs?.id),
+    editing ? getAudienceOptions(world.id) : Promise.resolve(null),
+    isPage ? getPageBlocks(page.id, viewAs?.id) : Promise.resolve([]),
+    isPage ? getPageInfobox(page.id, viewAs?.id) : Promise.resolve({ images: [], properties: [] }),
   ]);
   // URLs firmadas de las imágenes, pedidas con la sesión del usuario (PERMISSIONS §6)
   const images = await getImageUrls([...imageAssetIds(blocks), ...infoboxAssetIds(infobox)]);
@@ -144,7 +157,7 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
       {isPage && (
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
           <div className="lg:col-start-2 lg:row-start-1">
-            {isGm ? (
+            {editing ? (
               <InfoboxEditor
                 worldId={world.id}
                 pageId={page.id}
@@ -158,7 +171,7 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
             )}
           </div>
           <div className="min-w-0 lg:col-start-1 lg:row-start-1">
-            {isGm ? (
+            {editing ? (
               <BlockEditor
                 key={page.id}
                 worldId={world.id}
@@ -195,7 +208,7 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
         </section>
       )}
 
-      {isGm && audienceOptions && (
+      {editing && audienceOptions && (
         <section className="border-wiki-border bg-wiki-panel rounded-wiki flex flex-col gap-5 border p-4">
           <h2 className="text-wiki-header-fg font-bold">{es.pages.gmTools}</h2>
           <VisibilityEditor

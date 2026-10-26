@@ -7,8 +7,11 @@ import { PageTree } from "@/components/pages/page-tree";
 import { AppShell } from "@/components/shell/app-shell";
 import { CurrentPlaythroughSwitcher } from "@/components/worlds/current-playthrough-switcher";
 import { ParticipationSwitcher } from "@/components/worlds/participation-switcher";
+import { ViewAsBanner } from "@/components/worlds/view-as-banner";
+import { ViewAsSwitcher } from "@/components/worlds/view-as-switcher";
 import { es } from "@/i18n/es";
 import { getWorldTree } from "@/server/queries/pages";
+import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
 
 // Marco común de todo lo que hay dentro de un mundo: barra superior con la participación
@@ -34,7 +37,10 @@ async function WorldFrame({
   if (!world) notFound();
 
   const isGm = world.myRole === "gm";
-  const tree = await getWorldTree(world.id);
+  // "Ver como…" (ROLE-08): el GM ve el árbol como ese personaje y sin herramientas de edición
+  const viewAs = await getViewAs(world);
+  const editing = isGm && !viewAs;
+  const tree = await getWorldTree(world.id, viewAs?.id);
 
   return (
     <AppShell
@@ -43,11 +49,18 @@ async function WorldFrame({
       settingsHref={isGm ? `/w/${world.slug}/ajustes` : undefined}
       topbarExtra={
         isGm ? (
-          <CurrentPlaythroughSwitcher
-            worldId={world.id}
-            options={world.playthroughOptions}
-            currentId={world.currentPlaythrough?.id ?? null}
-          />
+          <>
+            <ViewAsSwitcher
+              worldId={world.id}
+              options={world.viewAsOptions}
+              currentId={viewAs?.id ?? null}
+            />
+            <CurrentPlaythroughSwitcher
+              worldId={world.id}
+              options={world.playthroughOptions}
+              currentId={world.currentPlaythrough?.id ?? null}
+            />
+          </>
         ) : (
           <ParticipationSwitcher
             participations={world.myParticipations}
@@ -60,8 +73,8 @@ async function WorldFrame({
           <p className="text-wiki-muted px-2 text-xs tracking-wide uppercase">
             {es.pages.treeTitle}
           </p>
-          <PageTree nodes={tree} worldSlug={world.slug} isGm={isGm} />
-          {isGm && (
+          <PageTree nodes={tree} worldSlug={world.slug} isGm={editing} />
+          {editing && (
             <>
               <CreatePageForm worldId={world.id} worldSlug={world.slug} label={es.pages.newPage} />
               <p className="text-wiki-muted px-2 text-[11px]">{es.pages.dragHint}</p>
@@ -76,6 +89,7 @@ async function WorldFrame({
         </nav>
       }
     >
+      {viewAs && <ViewAsBanner worldId={world.id} label={viewAs.label} />}
       {children}
     </AppShell>
   );
