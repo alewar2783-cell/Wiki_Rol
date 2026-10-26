@@ -34,10 +34,12 @@ import {
   descendantsDeepestFirst,
   type FlatBlock,
   flattenTree,
+  type NestedBlock,
   isInside,
   readingOrder,
   siblingsOf,
 } from "@/lib/blocks/tree";
+import type { AudienceGroups, VisibilityValue } from "@/lib/visibility";
 import { applyBlockOps } from "@/server/actions/blocks";
 import type { ImageInfo } from "@/server/queries/assets";
 import type { BlockNode } from "@/server/queries/blocks";
@@ -46,6 +48,7 @@ import { ImageBlock } from "./image-block";
 import type { BlockKeyHandlers } from "./block-keys";
 import { SlashMenu } from "./slash-menu";
 import { TextBlock } from "./text-block";
+import { VisibilityBadge } from "../visibility/visibility-picker";
 
 type EditorBlock = FlatBlock;
 type SaveStatus = "saved" | "pending" | "saving" | "error";
@@ -57,14 +60,19 @@ const SAVE_DELAY_MS = 1000; // autoguardado ~1 s después de dejar de escribir (
 const TYPING_BURST_MS = 1000; // escribir seguido en un bloque = un solo paso de deshacer
 const SAME_GESTURE_MS = 50; // cambios encadenados de una misma acción (Enter, "/"…) = un paso
 
-const toEditorBlocks = (nodes: BlockNode[]): EditorBlock[] =>
-  flattenTree(nodes).map(({ id, parentId, type, content, position }) => ({
-    id,
-    parentId,
-    type,
-    content,
-    position,
+/** Bloques del servidor → árbol del editor (la visibilidad solo llega al GM, que es quien edita). */
+const toNested = (nodes: BlockNode[]): NestedBlock[] =>
+  nodes.map((node) => ({
+    id: node.id,
+    type: node.type,
+    content: node.content,
+    position: node.position,
+    visibility: node.visibility === "gm" || node.visibility === "custom" ? node.visibility : "all",
+    visibleTo: node.visibleTo,
+    children: toNested(node.children),
   }));
+
+const toEditorBlocks = (nodes: BlockNode[]): EditorBlock[] => flattenTree(toNested(nodes));
 
 // El lienzo de una página para el GM (F2.2–F2.4): bloques de texto y contenedores (columnas,
 // panel, desplegable, aviso), menú "/", menú ⋮⋮, arrastrar, deshacer/rehacer y autoguardado.
@@ -74,10 +82,13 @@ export function BlockEditor({
   pageId,
   initialBlocks,
   initialImages,
+  audiences,
 }: {
   worldId: string;
   pageId: string;
   initialBlocks: BlockNode[];
+  /** Campañas, partidas y personajes a los que se puede revelar un bloque. */
+  audiences: AudienceGroups;
   /** URLs firmadas de las imágenes de la página (las calcula el servidor). */
   initialImages: Record<string, ImageInfo>;
 }) {
@@ -323,6 +334,29 @@ export function BlockEditor({
       });
     },
     [commit, ensurePersisted, push],
+  );
+
+  /** Quién puede ver un bloque (PERM-04). Lo de dentro nunca es más visible (LAY-07). */
+  const setBlockVisibility = useCallback(
+    (id: string, value: VisibilityValue) => {
+      const block = blocksRef.current.find((item) => item.id === id);
+      if (!block) return;
+      record("structure");
+      const next: EditorBlock = {
+        ...block,
+        visibility: value.visibility,
+        visibleTo: value.visibleTo,
+      };
+      commit(blocksRef.current.map((item) => (item.id === id ? next : item)));
+      ensurePersisted(next); // el bloque tiene que existir antes de cambiarle la visibilidad
+      push({
+        op: "setVisibility",
+        id,
+        visibility: value.visibility,
+        visible_to: value.visibility === "custom" ? value.visibleTo : [],
+      });
+    },
+    [commit, ensurePersisted, push, record],
   );
 
   /** Crea un bloque en `parentId`, entre dos posiciones. */
@@ -903,6 +937,18 @@ export function BlockEditor({
   };
 
   const renderBlock = (block: EditorBlock, number: number | null, depth: number): ReactNode => {
+    const ownVisibility: VisibilityValue = {
+      visibility: block.visibility ?? "all",
+      visibleTo: block.visibleTo ?? [],
+    };
+    const inheritLabel = block.parentId ? es.visibility.asContainer : es.visibility.asPage;
+    // PERM-07: borde punteado del color del tipo de visibilidad
+    const restrictedClass =
+      ownVisibility.visibility === "gm"
+        ? "rounded-wiki outline outline-1 outline-offset-2 outline-dashed outline-[var(--vis-gm)]"
+        : ownVisibility.visibility === "custom"
+          ? "rounded-wiki outline outline-1 outline-offset-2 outline-dashed outline-[var(--vis-custom)]"
+          : "";
     const variants =
       block.type === "panel"
         ? panelVariants
@@ -916,7 +962,7 @@ export function BlockEditor({
         onDrop={onDropHere}
         className={`group relative flex items-start gap-2 ${depth === 0 ? "md:-ml-7" : ""} ${
           blockRowSpacing[block.type] ?? ""
-        } ${dragId === block.id ? "opacity-40" : ""} ${
+        } ${restrictedClass} ${dragId === block.id ? "opacity-40" : ""} ${
           drop?.id === block.id && drop.side !== "inside"
             ? drop.side === "before"
               ? "shadow-[inset_0_2px_0_var(--wiki-accent)]"
@@ -936,6 +982,12 @@ export function BlockEditor({
                 onVariant: (variant: string) => setVariant(block.id, variant),
               }
             : {})}
+          visibility={{
+            value: ownVisibility,
+            groups: audiences,
+            inheritLabel: inheritLabel,
+            onChange: (value) => setBlockVisibility(block.id, value),
+          }}
           onDuplicate={() => duplicate(block.id)}
           onDelete={() => deleteFromMenu(block.id)}
           onDragStart={(event) => {
@@ -966,6 +1018,15 @@ export function BlockEditor({
           }`}
         >
           {body(block, depth)}
+          {ownVisibility.visibility !== "all" && (
+            <span className="absolute -top-2 right-0">
+              <VisibilityBadge
+                value={ownVisibility}
+                groups={audiences}
+                inheritLabel={inheritLabel}
+              />
+            </span>
+          )}
           {slash?.blockId === block.id && (
             <SlashMenu
               items={slashItems}

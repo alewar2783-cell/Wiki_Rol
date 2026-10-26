@@ -78,6 +78,26 @@ describe("diffOps", () => {
   });
 });
 
+describe("diffOps con visibilidad", () => {
+  it("deshacer un 'ocultar' vuelve a la visibilidad de antes", () => {
+    const hidden = { ...block(A, "x", "a0"), visibility: "gm" as const };
+    expect(diffOps([hidden], [block(A, "x", "a0")])).toEqual([
+      { op: "setVisibility", id: A, visibility: "all", visible_to: [] },
+    ]);
+  });
+
+  it("un bloque restaurado recupera su visibilidad", () => {
+    const secret = { ...block(B, "s", "a1"), visibility: "custom" as const, visibleTo: [P] };
+    expect(diffOps([], [secret]).map((op) => op.op)).toEqual(["restore", "setVisibility"]);
+  });
+
+  it("el orden de las audiencias no cuenta como cambio", () => {
+    const one = { ...block(A, "x", "a0"), visibility: "custom" as const, visibleTo: [B, C] };
+    const two = { ...block(A, "x", "a0"), visibility: "custom" as const, visibleTo: [C, B] };
+    expect(diffOps([one], [two])).toEqual([]);
+  });
+});
+
 describe("changedBlockIds", () => {
   it("lista solo los bloques cuyo contenido cambia", () => {
     expect(

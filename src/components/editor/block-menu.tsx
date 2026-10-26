@@ -6,6 +6,8 @@ import { es } from "@/i18n/es";
 import { blockCatalog } from "@/lib/blocks/catalog";
 import type { BlockType } from "@/lib/blocks/schema";
 import { turnIntoTypes } from "@/lib/blocks/text-blocks";
+import type { AudienceGroups, VisibilityValue } from "@/lib/visibility";
+import { VisibilityPicker } from "../visibility/visibility-picker";
 
 type Props = {
   type: string;
@@ -16,6 +18,13 @@ type Props = {
   variants?: readonly string[];
   variant?: string;
   onVariant?: (variant: string) => void;
+  /** "¿Quién lo ve?" (PERM-04). */
+  visibility: {
+    value: VisibilityValue;
+    groups: AudienceGroups;
+    inheritLabel: string;
+    onChange: (value: VisibilityValue) => void;
+  };
   onDuplicate: () => void;
   onDelete: () => void;
   onDragStart: (event: DragEvent<HTMLButtonElement>) => void;
@@ -31,6 +40,7 @@ export function BlockMenu({
   variants,
   variant,
   onVariant,
+  visibility,
   onDuplicate,
   onDelete,
   onDragStart,
@@ -59,8 +69,17 @@ export function BlockMenu({
           <div className="fixed inset-0 z-10" onClick={onToggle} aria-hidden />
           <div
             role="menu"
-            className="border-wiki-border bg-wiki-panel rounded-wiki absolute top-full left-0 z-20 mt-1 w-56 border p-1 text-sm shadow-lg"
+            className="border-wiki-border bg-wiki-panel rounded-wiki absolute top-full left-0 z-20 mt-1 w-64 border p-1 text-sm shadow-lg"
           >
+            <div className="px-2 py-1">
+              <VisibilityPicker
+                value={visibility.value}
+                groups={visibility.groups}
+                inheritLabel={visibility.inheritLabel}
+                onChange={visibility.onChange}
+              />
+            </div>
+            <hr className="border-wiki-border my-1" />
             {turnIntoTypes.has(type) && (
               <>
                 <p className="text-wiki-muted px-2 py-1 text-xs tracking-wide uppercase">

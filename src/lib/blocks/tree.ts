@@ -7,6 +7,9 @@ export type FlatBlock = {
   type: string;
   content: Record<string, unknown>;
   position: string;
+  /** Visibilidad propia (solo la conoce el GM); sin ella = "como su contenedor". */
+  visibility?: "gm" | "all" | "custom";
+  visibleTo?: string[];
 };
 
 /** Un bloque con sus hijos ya anidados (lo que devuelve el servidor). */

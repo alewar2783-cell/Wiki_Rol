@@ -11,6 +11,7 @@ import {
   propertyTypes,
   type PropertyType,
 } from "@/lib/infobox/schema";
+import { visibilityValueSchema } from "@/lib/visibility";
 import { createSupabaseServerClient } from "@/server/supabase";
 import type { FormState } from "@/server/actions/worlds";
 
@@ -177,5 +178,25 @@ export async function updateImageTab(
 export async function deleteImageTab(id: string): Promise<FormState> {
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.from("infobox_images").delete().eq("id", id);
+  return error ? fail(error.code) : done();
+}
+
+/** Quién ve una fila de la Infobox (nombre y valor) o una pestaña de imagen (PERM-05). */
+export async function setInfoboxVisibility(
+  target: "property" | "image",
+  id: string,
+  input: unknown,
+): Promise<FormState> {
+  const parsed = visibilityValueSchema.safeParse(input);
+  if (!parsed.success) return { error: es.infobox.errors.invalid };
+  const change = {
+    visibility: parsed.data.visibility,
+    visible_to: parsed.data.visibility === "custom" ? parsed.data.visibleTo : [],
+  };
+  const supabase = await createSupabaseServerClient();
+  const { error } =
+    target === "property"
+      ? await supabase.from("property_definitions").update(change).eq("id", id)
+      : await supabase.from("infobox_images").update(change).eq("id", id);
   return error ? fail(error.code) : done();
 }

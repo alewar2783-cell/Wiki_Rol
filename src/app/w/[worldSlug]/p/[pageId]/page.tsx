@@ -24,6 +24,8 @@ import { getPageBlocks } from "@/server/queries/blocks";
 import { getPageInfobox, infoboxAssetIds } from "@/server/queries/infobox";
 import { getWorldContext } from "@/server/queries/worlds";
 
+const emptyAudiences = { campaigns: [], playthroughs: [], characters: [], participations: [] };
+
 export const metadata: Metadata = { title: es.app.name };
 
 // Una página de la wiki. El marco (barra y árbol) lo pone el layout del mundo.
@@ -149,6 +151,7 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
                 title={page.title}
                 infobox={infobox}
                 images={images}
+                audiences={audienceOptions ?? emptyAudiences}
               />
             ) : (
               <InfoboxView title={page.title} infobox={infobox} images={images} />
@@ -162,6 +165,7 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
                 pageId={page.id}
                 initialBlocks={blocks}
                 initialImages={images}
+                audiences={audienceOptions ?? emptyAudiences}
               />
             ) : (
               <BlockView blocks={blocks} images={images} />

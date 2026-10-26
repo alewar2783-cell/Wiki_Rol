@@ -18,7 +18,8 @@ Es la fase más grande. Como en F1, se hace **en local** y cada parte se prueba 
 | **F2.4** | Contenedores: columnas (2 y 3), panel con título y estilo, desplegable, aviso destacado; arrastrar dentro y fuera; en el móvil se apilan | ✅ |
 | **F2.5** | Imágenes en Supabase Storage (WebP y miniatura al subir), bloque de imagen con pie y URLs firmadas según permisos + 14 tests pgTAP | ✅ |
 | **F2.6** | Infobox: pestañas de imagen y propiedades sueltas (texto, número, opciones, casilla, imagen) agrupadas por sección; cada fila con visibilidad heredada en la base + 17 tests pgTAP | ✅ |
-| **F2.7** | Visibilidad por bloque y por propiedad en la UI, indicadores del GM, aviso "¡El personaje no sabe esto!" por bloque y **"Ver como…"** | ⏳ siguiente |
+| **F2.7a** | Visibilidad por bloque (menú ⋮⋮, deshacer incluido), por fila y por pestaña de la Infobox; indicadores del GM (borde punteado + candado/ojo con a quién se reveló) | ✅ |
+| **F2.7b** | **"Ver como…"**: el GM ve la página y el árbol como los vería un personaje en una partida | ⏳ siguiente |
 | **F2.8** | Botón **Guardar** y puntos de guardado, historial, restaurar (GM) y "deshacer mis últimos 5 guardados" | ⏳ |
 | **F2.9** | Página de NPC del DoD en el mundo demo y canario ampliado a bloques y propiedades | ⏳ |
 
@@ -75,4 +76,11 @@ Es la fase más grande. Como en F1, se hace **en local** y cada parte se prueba 
 - El GM añade propiedades de cinco tipos: **texto, número, opciones** (se crean desde el propio desplegable con "Nueva opción…"), **casilla** (sí/no) e **imagen**. Cada cambio se guarda al salir del campo. Con "⋯" se cambia la sección o se elimina.
 - Cada propiedad tiene una **clave** sacada de su nombre ("Verdadera lealtad" → `verdadera_lealtad`) para las fórmulas de más adelante.
 - **Seguridad**: cada fila (definición), su valor y cada pestaña tienen visibilidad propia, heredada como los bloques: si la página se oculta, toda su Infobox también. Un valor oculto no viaja aunque su fila se vea, y una fila oculta no deja ver ni su nombre. Las imágenes de pestañas y propiedades siguen la regla de las imágenes (F2.5).
-- Los controles para ocultar o revelar cada fila llegan en F2.7; por ahora todo nace "como la página".
+- Lo nuevo nace "como la página"; para ocultar o revelar una fila, ver F2.7a.
+
+## Ocultar y revelar dentro de la página (F2.7a)
+
+- **Bloques**: menú ⋮⋮ → *¿Quién puede verlo?* → **Como la página** (o "como lo que lo contiene"), **Oculto** o **Revelar a…** partidas, personajes en una partida, personajes o campañas. Se aplica al momento y se puede deshacer con Ctrl+Z.
+- **Infobox**: en cada fila, "⋯" → el mismo selector (oculta el nombre y el valor); en cada pestaña de imagen, *¿Quién lo ve?* debajo del pie.
+- **Indicadores del GM** (PERM-07): un bloque oculto lleva un **borde punteado** del color de "oculto" y un **candado**; uno revelado a algunos, el color de "revelado" y un **ojo**. Al pasar el ratón por el ícono se ve a quién se reveló ("Revelado a: Lyra · Los Lobos"). En la Infobox, el ícono va junto a la fila o la pestaña.
+- Recuerda la regla: lo de dentro nunca es más visible que lo que lo contiene (un párrafo "como su contenedor" dentro de un panel oculto queda oculto).
