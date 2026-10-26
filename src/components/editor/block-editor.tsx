@@ -39,8 +39,10 @@ import {
   siblingsOf,
 } from "@/lib/blocks/tree";
 import { applyBlockOps } from "@/server/actions/blocks";
+import type { ImageInfo } from "@/server/queries/assets";
 import type { BlockNode } from "@/server/queries/blocks";
 import { BlockMenu } from "./block-menu";
+import { ImageBlock } from "./image-block";
 import type { BlockKeyHandlers } from "./block-keys";
 import { SlashMenu } from "./slash-menu";
 import { TextBlock } from "./text-block";
@@ -68,11 +70,16 @@ const toEditorBlocks = (nodes: BlockNode[]): EditorBlock[] =>
 // panel, desplegable, aviso), menú "/", menú ⋮⋮, arrastrar, deshacer/rehacer y autoguardado.
 // Cada cambio se convierte en una operación (ADR-003); la cola las junta y las manda en tandas.
 export function BlockEditor({
+  worldId,
   pageId,
   initialBlocks,
+  initialImages,
 }: {
+  worldId: string;
   pageId: string;
   initialBlocks: BlockNode[];
+  /** URLs firmadas de las imágenes de la página (las calcula el servidor). */
+  initialImages: Record<string, ImageInfo>;
 }) {
   const [blocks, setBlocks] = useState<EditorBlock[]>(() =>
     initialBlocks.length > 0
@@ -96,6 +103,7 @@ export function BlockEditor({
   const [drop, setDrop] = useState<DropTarget | null>(null);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const [historySize, setHistorySize] = useState({ past: 0, future: 0 });
+  const [images, setImages] = useState<Record<string, ImageInfo>>(initialImages);
 
   // Copias siempre al día (varios cambios pueden llegar en el mismo instante y cada uno
   // debe partir del anterior; los manejadores de teclas leen de aquí)
@@ -483,6 +491,9 @@ export function BlockEditor({
           updateBlock(blockId, { type: "divider", content: {} }, true);
           insertAfter(blockId, "paragraph", {});
           break;
+        case "image":
+          updateBlock(blockId, { type: "image", content: {} }, true);
+          break;
         case "callout":
           updateBlock(blockId, { type: "callout", content: { icon: "💡", variant: "info" } });
           focus({ id: blockId, where: "start" });
@@ -821,6 +832,27 @@ export function BlockEditor({
     switch (block.type) {
       case "divider":
         return <hr className="border-wiki-border my-3" />;
+      case "image": {
+        const assetId =
+          typeof block.content.asset_id === "string" ? block.content.asset_id : undefined;
+        return (
+          <ImageBlock
+            worldId={worldId}
+            caption={typeof block.content.caption === "string" ? block.content.caption : ""}
+            image={assetId ? images[assetId] : undefined}
+            missing={assetId !== undefined && !images[assetId]}
+            onUploaded={(newAssetId, info) => {
+              setImages((current) => ({ ...current, [newAssetId]: info }));
+              record("structure");
+              updateBlock(block.id, { content: { asset_id: newAssetId } });
+            }}
+            onCaption={(caption) => {
+              record("text", block.id);
+              updateBlock(block.id, { content: { caption } });
+            }}
+          />
+        );
+      }
       case "panel":
         return (
           <section

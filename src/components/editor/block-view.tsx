@@ -11,22 +11,30 @@ import {
   panelVariantClass,
   textBlockClass,
 } from "@/lib/blocks/text-blocks";
+import type { ImageInfo } from "@/server/queries/assets";
 import type { BlockNode } from "@/server/queries/blocks";
 
 // El lienzo de una página en solo lectura (jugadores). Se dibuja en el servidor: al navegador
 // solo llega HTML, y solo de los bloques que PostgreSQL dejó pasar (un panel oculto ni llega,
 // con todo lo que tiene dentro).
-export function BlockView({ blocks }: { blocks: BlockNode[] }) {
+export function BlockView({
+  blocks,
+  images,
+}: {
+  blocks: BlockNode[];
+  /** URLs firmadas (solo de las imágenes que este usuario puede ver). */
+  images: Record<string, ImageInfo>;
+}) {
   if (blocks.length === 0) {
     return <p className="text-wiki-muted text-sm">{es.blocks.emptyPage}</p>;
   }
-  return <div className="flex flex-col gap-1">{renderList(blocks)}</div>;
+  return <div className="flex flex-col gap-1">{renderList(blocks, images)}</div>;
 }
 
 const rich = (block: BlockNode) =>
   renderToReactElement({ content: docOf(block.content), extensions: richTextExtensions });
 
-function renderList(blocks: BlockNode[]): ReactNode {
+function renderList(blocks: BlockNode[], images: Record<string, ImageInfo>): ReactNode {
   const numbers = listNumbers(blocks.map((block) => block.type));
   return blocks.map((block, index) => (
     <div key={block.id} className={`flex items-start gap-2 ${blockRowSpacing[block.type] ?? ""}`}>
@@ -42,7 +50,7 @@ function renderList(blocks: BlockNode[]): ReactNode {
             : ""
         }`}
       >
-        {body(block)}
+        {body(block, images)}
       </div>
       {/* R-02: lo ves por otro de tus personajes, no por el activo */}
       {!block.knownByActive && (
@@ -56,7 +64,7 @@ function renderList(blocks: BlockNode[]): ReactNode {
   ));
 }
 
-function body(block: BlockNode): ReactNode {
+function body(block: BlockNode, images: Record<string, ImageInfo>): ReactNode {
   switch (block.type) {
     case "divider":
       return <hr className="border-wiki-border my-3" />;
@@ -75,9 +83,32 @@ function body(block: BlockNode): ReactNode {
       return (
         <details>
           <summary className="cursor-pointer font-bold [&_p]:inline">{rich(block)}</summary>
-          <div className="mt-1 flex flex-col gap-1 pl-5">{renderList(block.children)}</div>
+          <div className="mt-1 flex flex-col gap-1 pl-5">{renderList(block.children, images)}</div>
         </details>
       );
+    case "image": {
+      const image =
+        typeof block.content.asset_id === "string" ? images[block.content.asset_id] : undefined;
+      if (!image) return null;
+      const caption = typeof block.content.caption === "string" ? block.content.caption : "";
+      return (
+        <figure className="flex flex-col gap-1">
+          {/* URL firmada que caduca en 1 h: next/image no la puede optimizar ni guardar en caché */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={image.url}
+            alt={caption}
+            width={image.width ?? undefined}
+            height={image.height ?? undefined}
+            loading="lazy"
+            className="rounded-wiki h-auto max-w-full"
+          />
+          {caption && (
+            <figcaption className="text-wiki-muted text-center text-sm">{caption}</figcaption>
+          )}
+        </figure>
+      );
+    }
     case "panel":
       return (
         <section
@@ -88,7 +119,7 @@ function body(block: BlockNode): ReactNode {
           {typeof block.content.title === "string" && block.content.title !== "" && (
             <h3 className="text-wiki-header-fg font-bold">{block.content.title}</h3>
           )}
-          <div className="flex flex-col gap-1">{renderList(block.children)}</div>
+          <div className="flex flex-col gap-1">{renderList(block.children, images)}</div>
         </section>
       );
     case "columns":
@@ -100,7 +131,7 @@ function body(block: BlockNode): ReactNode {
         >
           {block.children.map((column) => (
             <div key={column.id} className="flex min-w-0 flex-col gap-1">
-              {renderList(column.children)}
+              {renderList(column.children, images)}
             </div>
           ))}
         </div>

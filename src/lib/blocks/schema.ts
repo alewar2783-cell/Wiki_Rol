@@ -30,6 +30,10 @@ export const blockContentSchemas = {
     variant: z.enum(["normal", "highlight", "danger", "note"]).optional(),
   }),
   toggle: textContent,
+  image: z.object({
+    asset_id: z.uuid().optional(),
+    caption: z.string().max(500).optional(),
+  }),
 } as const;
 
 export type BlockType = keyof typeof blockContentSchemas;

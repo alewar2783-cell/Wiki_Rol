@@ -1,8 +1,13 @@
 // Comprime una imagen a WebP EN EL NAVEGADOR antes de subirla (STRUCTURE §6.1).
 // Una foto de móvil de 4 MB queda en unos pocos KB.
-import { fitWithin } from "./fit-within";
+import { fitWithin, type Size } from "./fit-within";
 
-export async function compressToWebp(file: File, maxSide: number, quality = 0.85): Promise<Blob> {
+/** Reduce la imagen para que quepa en `maxSide` px y la convierte a WebP. Devuelve también sus medidas. */
+export async function compressImage(
+  file: File,
+  maxSide: number,
+  quality = 0.85,
+): Promise<Size & { blob: Blob }> {
   // createImageBitmap lee la imagen (JPG, PNG, WebP…) y respeta la orientación de la foto
   const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
   try {
@@ -16,14 +21,19 @@ export async function compressToWebp(file: File, maxSide: number, quality = 0.85
     }
     context.drawImage(bitmap, 0, 0, width, height);
 
-    return await new Promise<Blob>((resolve, reject) => {
+    const blob = await new Promise<Blob>((resolve, reject) => {
       canvas.toBlob(
-        (blob) => (blob ? resolve(blob) : reject(new Error("No se pudo convertir a WebP"))),
+        (result) => (result ? resolve(result) : reject(new Error("No se pudo convertir a WebP"))),
         "image/webp",
         quality,
       );
     });
+    return { blob, width, height };
   } finally {
     bitmap.close();
   }
+}
+
+export async function compressToWebp(file: File, maxSide: number, quality = 0.85): Promise<Blob> {
+  return (await compressImage(file, maxSide, quality)).blob;
 }

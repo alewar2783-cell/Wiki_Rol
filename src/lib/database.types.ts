@@ -23,7 +23,33 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "audit_log": {
+            "assets": {
+                  Row: {
+                    "created_at": string,"deleted_at": string | null,"height": number | null,"id": string,"kind": Database["public"]['Enums']["asset_kind"],"mime": string,"size_bytes": number,"storage_path": string,"thumb_path": string | null,"uploaded_by": string | null,"width": number | null,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"deleted_at"?: string | null,"height"?: number | null,"id"?: string,"kind"?: Database["public"]['Enums']["asset_kind"],"mime": string,"size_bytes": number,"storage_path": string,"thumb_path"?: string | null,"uploaded_by"?: string | null,"width"?: number | null,"world_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"deleted_at"?: string | null,"height"?: number | null,"id"?: string,"kind"?: Database["public"]['Enums']["asset_kind"],"mime"?: string,"size_bytes"?: number,"storage_path"?: string,"thumb_path"?: string | null,"uploaded_by"?: string | null,"width"?: number | null,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "assets_uploaded_by_fkey"
+      columns: ["uploaded_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "assets_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"audit_log": {
                   Row: {
                     "actor_user_id": string | null,"at": string,"batch_id": string | null,"id": number,"new_row": Json | null,"old_row": Json | null,"op": string,"row_id": string | null,"table_name": string,"via": string,"world_id": string | null
                   }
@@ -371,6 +397,12 @@ isOneToOne: false
 "audiences_belong_to_world":
 { Args: { "p_audiences": (string)[],"p_world_id": string }; Returns: boolean
                            },
+"can_read_asset":
+{ Args: { "p_asset_id": string }; Returns: boolean
+                           },
+"can_read_world_object":
+{ Args: { "p_name": string }; Returns: boolean
+                           },
 "can_see":
 { Args: { "p_eff_visibility": Database["public"]['Enums']["visibility_level"],"p_eff_visible_to": (string)[],"p_owner_user_id": string,"p_world_id": string }; Returns: boolean
                            },
@@ -405,6 +437,9 @@ isOneToOne: false
 { Args: { "p_world_id": string }; Returns: {
               "icon": string,"id": string,"kind": Database["public"]['Enums']["page_kind"],"known_by_active": boolean,"page_position": string,"title": string,"visibility": Database["public"]['Enums']["visibility_level"],"visible_parent_id": string,"visible_to": (string)[]
             }[]
+                           },
+"is_gm_world_folder":
+{ Args: { "p_name": string }; Returns: boolean
                            },
 "join_playthrough":
 { Args: { "p_character_id"?: string,"p_character_name"?: string,"p_code": string }; Returns: {
@@ -460,7 +495,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "campaign_status": "planned"|"active"|"finished","character_status": "active"|"retired"|"dead","member_role": "gm"|"player","page_kind": "page"|"folder","participation_status": "active"|"left"|"dead","playthrough_status": "active"|"paused"|"finished","visibility_level": "gm"|"all"|"custom"|"private"
+            "asset_kind": "image"|"audio"|"map"|"other","campaign_status": "planned"|"active"|"finished","character_status": "active"|"retired"|"dead","member_role": "gm"|"player","page_kind": "page"|"folder","participation_status": "active"|"left"|"dead","playthrough_status": "active"|"paused"|"finished","visibility_level": "gm"|"all"|"custom"|"private"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -580,7 +615,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "campaign_status": ["planned", "active", "finished"],"character_status": ["active", "retired", "dead"],"member_role": ["gm", "player"],"page_kind": ["page", "folder"],"participation_status": ["active", "left", "dead"],"playthrough_status": ["active", "paused", "finished"],"visibility_level": ["gm", "all", "custom", "private"]
+            "asset_kind": ["image", "audio", "map", "other"],"campaign_status": ["planned", "active", "finished"],"character_status": ["active", "retired", "dead"],"member_role": ["gm", "player"],"page_kind": ["page", "folder"],"participation_status": ["active", "left", "dead"],"playthrough_status": ["active", "paused", "finished"],"visibility_level": ["gm", "all", "custom", "private"]
           }
         }
 } as const
