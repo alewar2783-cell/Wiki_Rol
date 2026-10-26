@@ -16,8 +16,8 @@ Es la fase más grande. Como en F1, se hace **en local** y cada parte se prueba 
 | **F2.2** | Editor básico: TipTap dentro de cada bloque de texto (párrafo, títulos, cita, listas), Enter/Backspace entre bloques, atajos Markdown, **autoguardado** con indicador; vista estática para jugadores | ✅ |
 | **F2.3** | Menú `/`, separador, transformar bloques, menú ⋮⋮ (duplicar, borrar, convertir), arrastrar y Ctrl+Shift+↑/↓, deshacer/rehacer de la página + 6 tests pgTAP | ✅ |
 | **F2.4** | Contenedores: columnas (2 y 3), panel con título y estilo, desplegable, aviso destacado; arrastrar dentro y fuera; en el móvil se apilan | ✅ |
-| **F2.5** | Imágenes en Supabase Storage (WebP y miniaturas al subir) y bloque de imagen | ⏳ siguiente |
-| **F2.6** | Infobox: pestañas de imagen y propiedades sueltas (texto, número, select, casilla, imagen), cada una con su visibilidad | ⏳ |
+| **F2.5** | Imágenes en Supabase Storage (WebP y miniatura al subir), bloque de imagen con pie y URLs firmadas según permisos + 14 tests pgTAP | ✅ |
+| **F2.6** | Infobox: pestañas de imagen y propiedades sueltas (texto, número, select, casilla, imagen), cada una con su visibilidad | ⏳ siguiente |
 | **F2.7** | Visibilidad por bloque y por propiedad en la UI, indicadores del GM, aviso "¡El personaje no sabe esto!" por bloque y **"Ver como…"** | ⏳ |
 | **F2.8** | Botón **Guardar** y puntos de guardado, historial, restaurar (GM) y "deshacer mis últimos 5 guardados" | ⏳ |
 | **F2.9** | Página de NPC del DoD en el mundo demo y canario ampliado a bloques y propiedades | ⏳ |
@@ -60,3 +60,11 @@ Es la fase más grande. Como en F1, se hace **en local** y cada parte se prueba 
 - En el móvil las columnas se apilan solas (LAY-08). Los jugadores ven el desplegable cerrado y lo abren con un clic (funciona sin JavaScript).
 - Por dentro el editor guarda la página como **árbol** (`src/lib/blocks/tree.ts`, con tests): cada bloque sabe quién es su padre. Deshacer también entiende el árbol: restaura primero el contenedor y después lo de dentro, y borra de dentro hacia fuera.
 - Pendiente para más adelante: ancho de columnas ajustable (LAY-01), grilla (LAY-03) y pestañas (LAY-04).
+
+## Imágenes (F2.5)
+
+- `/imagen` crea un bloque de imagen: eliges un archivo (JPG, PNG, WebP…) y el **navegador** lo reduce a 1920 px y lo convierte a WebP, más una miniatura de 480 px. Una foto de 2,6 MB queda en unos 16 KB: así el plan gratuito (1 GB) dura mucho.
+- Se guarda en el bucket privado `world-assets` como `{mundo}/{id}.webp`: **nunca** con el nombre original del archivo (podría ser un spoiler, como `traidor_final.png`).
+- La tabla `assets` guarda los datos (tamaño, medidas, quién la subió). Solo el GM sube.
+- **Quién puede ver una imagen**: el GM siempre; un jugador solo si algún bloque **visible para él** la usa. Si el bloque, su panel o su página se ocultan (o van a la papelera), la imagen deja de poder leerse. Si la usan un bloque visible y otro oculto, se ve.
+- El servidor pide las URLs **con la sesión del usuario** y caducan en 1 hora: si PostgreSQL no le deja leer el archivo, no hay URL. (Una URL ya entregada sigue sirviendo hasta que caduca: margen aceptado, F-23.)
