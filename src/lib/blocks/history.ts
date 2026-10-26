@@ -12,6 +12,17 @@ export const HISTORY_LIMIT = 100;
 const sameContent = (a: Record<string, unknown>, b: Record<string, unknown>) =>
   JSON.stringify(a) === JSON.stringify(b);
 
+const visibilityOf = (block: SnapshotBlock) => block.visibility ?? "all";
+const audienceKey = (block: SnapshotBlock) => [...(block.visibleTo ?? [])].sort().join(",");
+const sameVisibility = (a: SnapshotBlock, b: SnapshotBlock) =>
+  visibilityOf(a) === visibilityOf(b) && audienceKey(a) === audienceKey(b);
+const setVisibility = (block: SnapshotBlock): BlockOp => ({
+  op: "setVisibility",
+  id: block.id,
+  visibility: visibilityOf(block),
+  visible_to: visibilityOf(block) === "custom" ? (block.visibleTo ?? []) : [],
+});
+
 /** Operaciones que convierten la página `current` en la página `target`. */
 export function diffOps(
   current: readonly SnapshotBlock[],
@@ -34,6 +45,8 @@ export function diffOps(
         content: block.content,
         position: block.position,
       });
+      // un bloque restaurado vuelve también con su visibilidad
+      if (visibilityOf(block) !== "all") ops.push(setVisibility(block));
       continue;
     }
     if (existing.type !== block.type || !sameContent(existing.content, block.content)) {
@@ -47,6 +60,7 @@ export function diffOps(
     if (existing.position !== block.position || existing.parentId !== block.parentId) {
       ops.push({ op: "move", id: block.id, parent_id: block.parentId, position: block.position });
     }
+    if (!sameVisibility(existing, block)) ops.push(setVisibility(block));
   }
 
   // Borrar de lo más profundo a lo más cercano: así ningún borrado encuentra su bloque ya borrado

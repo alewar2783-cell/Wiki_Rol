@@ -4,11 +4,13 @@ import { ImagePlus, Loader2, MoreHorizontal, Plus, Trash2 } from "lucide-react";
 import { useState, useTransition } from "react";
 import { es } from "@/i18n/es";
 import { propertyTypes } from "@/lib/infobox/schema";
+import type { AudienceGroups, VisibilityValue } from "@/lib/visibility";
 import {
   addImageTab,
   addProperty,
   deleteImageTab,
   deleteProperty,
+  setInfoboxVisibility,
   setPropertyValue,
   updateImageTab,
   updateProperty,
@@ -17,9 +19,19 @@ import type { FormState } from "@/server/actions/worlds";
 import type { ImageInfo } from "@/server/queries/assets";
 import type { Infobox, InfoboxImage, InfoboxProperty } from "@/server/queries/infobox";
 import { useImageUpload } from "../editor/use-image-upload";
+import { VisibilityBadge, VisibilityPicker } from "../visibility/visibility-picker";
 import { bySection, InfoboxFrame } from "./infobox-view";
 
 type Run = (action: () => Promise<FormState>) => void;
+
+/** La visibilidad propia de una fila o pestaña (la conoce solo el GM). */
+const visibilityOf = (item: {
+  visibility: string | null;
+  visibleTo: string[];
+}): VisibilityValue => ({
+  visibility: item.visibility === "gm" || item.visibility === "custom" ? item.visibility : "all",
+  visibleTo: item.visibleTo,
+});
 
 const inputClass =
   "border-wiki-border bg-wiki-bg rounded-wiki min-w-0 border px-2 py-0.5 text-sm w-full";
@@ -32,12 +44,14 @@ export function InfoboxEditor({
   title,
   infobox,
   images,
+  audiences,
 }: {
   worldId: string;
   pageId: string;
   title: string;
   infobox: Infobox;
   images: Record<string, ImageInfo>;
+  audiences: AudienceGroups;
 }) {
   const [uploaded, setUploaded] = useState<Record<string, ImageInfo>>({});
   const [error, setError] = useState<string | null>(null);
@@ -60,6 +74,7 @@ export function InfoboxEditor({
           pageId={pageId}
           tabs={infobox.images}
           images={allImages}
+          audiences={audiences}
           run={run}
           onUploaded={remember}
         />
@@ -78,6 +93,7 @@ export function InfoboxEditor({
                   pageId={pageId}
                   property={property}
                   images={allImages}
+                  audiences={audiences}
                   run={run}
                   onUploaded={remember}
                 />
@@ -101,6 +117,7 @@ function ImageTabsEditor({
   pageId,
   tabs,
   images,
+  audiences,
   run,
   onUploaded,
 }: {
@@ -108,6 +125,7 @@ function ImageTabsEditor({
   pageId: string;
   tabs: InfoboxImage[];
   images: Record<string, ImageInfo>;
+  audiences: AudienceGroups;
   run: Run;
   onUploaded: (assetId: string, image: ImageInfo) => void;
 }) {
@@ -141,7 +159,14 @@ function ImageTabsEditor({
                 : "bg-wiki-canvas text-wiki-muted hover:text-wiki-text"
             }`}
           >
-            {tab.label}
+            <span className="flex items-center gap-1">
+              {tab.label}
+              <VisibilityBadge
+                value={visibilityOf(tab)}
+                groups={audiences}
+                inheritLabel={es.visibility.asPage}
+              />
+            </span>
           </button>
         ))}
         {adding ? (
@@ -245,6 +270,17 @@ function ImageTabsEditor({
             }}
             className={`${inputClass} text-center text-xs`}
           />
+          <details className="text-xs">
+            <summary className="text-wiki-muted cursor-pointer">{es.visibility.menu}</summary>
+            <div className="pt-1">
+              <VisibilityPicker
+                value={visibilityOf(current)}
+                groups={audiences}
+                inheritLabel={es.visibility.asPage}
+                onChange={(value) => run(() => setInfoboxVisibility("image", current.id, value))}
+              />
+            </div>
+          </details>
         </div>
       )}
     </div>
@@ -257,6 +293,7 @@ function PropertyRow({
   pageId,
   property,
   images,
+  audiences,
   run,
   onUploaded,
 }: {
@@ -264,6 +301,7 @@ function PropertyRow({
   pageId: string;
   property: InfoboxProperty;
   images: Record<string, ImageInfo>;
+  audiences: AudienceGroups;
   run: Run;
   onUploaded: (assetId: string, image: ImageInfo) => void;
 }) {
@@ -275,7 +313,7 @@ function PropertyRow({
 
   return (
     <div className="flex flex-col gap-1">
-      <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto] items-center gap-1">
+      <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto_auto] items-center gap-1">
         <input
           key={`label-${property.label}`}
           defaultValue={property.label}
@@ -296,6 +334,11 @@ function PropertyRow({
           save={save}
           run={run}
           onUploaded={onUploaded}
+        />
+        <VisibilityBadge
+          value={visibilityOf(property)}
+          groups={audiences}
+          inheritLabel={es.visibility.asPage}
         />
         <button
           type="button"
@@ -333,6 +376,16 @@ function PropertyRow({
           >
             <Trash2 size={12} /> {es.infobox.delete}
           </button>
+        </div>
+      )}
+      {more && (
+        <div className="pl-2">
+          <VisibilityPicker
+            value={visibilityOf(property)}
+            groups={audiences}
+            inheritLabel={es.visibility.asPage}
+            onChange={(value) => run(() => setInfoboxVisibility("property", property.id, value))}
+          />
         </div>
       )}
     </div>
