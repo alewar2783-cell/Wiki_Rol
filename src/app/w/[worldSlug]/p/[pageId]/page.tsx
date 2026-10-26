@@ -5,6 +5,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { BlockEditor } from "@/components/editor/block-editor";
 import { BlockView } from "@/components/editor/block-view";
+import { InfoboxEditor } from "@/components/infobox/infobox-editor";
+import { InfoboxView } from "@/components/infobox/infobox-view";
 import { CreatePageForm } from "@/components/pages/create-page-form";
 import { MovePageForm } from "@/components/pages/move-page-form";
 import { RenamePageForm } from "@/components/pages/rename-page-form";
@@ -19,6 +21,7 @@ import {
 } from "@/server/queries/pages";
 import { getImageUrls, imageAssetIds } from "@/server/queries/assets";
 import { getPageBlocks } from "@/server/queries/blocks";
+import { getPageInfobox, infoboxAssetIds } from "@/server/queries/infobox";
 import { getWorldContext } from "@/server/queries/worlds";
 
 export const metadata: Metadata = { title: es.app.name };
@@ -62,18 +65,24 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
   if (!world || !page || page.worldId !== world.id) notFound();
 
   const isGm = world.myRole === "gm";
-  const [tree, audienceOptions, blocks] = await Promise.all([
+  const isPage = page.kind === "page";
+  const [tree, audienceOptions, blocks, infobox] = await Promise.all([
     getWorldTree(world.id),
     isGm ? getAudienceOptions(world.id) : Promise.resolve(null),
-    page.kind === "page" ? getPageBlocks(page.id) : Promise.resolve([]),
+    isPage ? getPageBlocks(page.id) : Promise.resolve([]),
+    isPage ? getPageInfobox(page.id) : Promise.resolve({ images: [], properties: [] }),
   ]);
   // URLs firmadas de las imágenes, pedidas con la sesión del usuario (PERMISSIONS §6)
-  const images = await getImageUrls(imageAssetIds(blocks));
+  const images = await getImageUrls([...imageAssetIds(blocks), ...infoboxAssetIds(infobox)]);
   const node = findNode(tree, page.id);
   const children = node?.children ?? [];
 
   return (
-    <article className="mx-auto flex max-w-[var(--canvas-max-width)] flex-col gap-6">
+    <article
+      className={`mx-auto flex flex-col gap-6 ${
+        isPage ? "max-w-[calc(var(--canvas-max-width)+20rem)]" : "max-w-[var(--canvas-max-width)]"
+      }`}
+    >
       {/* Ruta: los ancestros ocultos aparecen como ??? (S-02, PERMISSIONS §4) */}
       <nav aria-label="Ruta" className="text-wiki-muted flex flex-wrap items-center gap-1 text-sm">
         <Link href={`/w/${world.slug}`} className="hover:text-wiki-text">
@@ -128,19 +137,38 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
         </div>
       )}
 
-      {/* El lienzo (las carpetas solo agrupan, TREE-02) */}
-      {page.kind === "page" &&
-        (isGm ? (
-          <BlockEditor
-            key={page.id}
-            worldId={world.id}
-            pageId={page.id}
-            initialBlocks={blocks}
-            initialImages={images}
-          />
-        ) : (
-          <BlockView blocks={blocks} images={images} />
-        ))}
+      {/* El lienzo y la Infobox (las carpetas solo agrupan, TREE-02). En el móvil la Infobox va
+          arriba; en pantallas anchas, a la derecha (PG-02) */}
+      {isPage && (
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+          <div className="lg:col-start-2 lg:row-start-1">
+            {isGm ? (
+              <InfoboxEditor
+                worldId={world.id}
+                pageId={page.id}
+                title={page.title}
+                infobox={infobox}
+                images={images}
+              />
+            ) : (
+              <InfoboxView title={page.title} infobox={infobox} images={images} />
+            )}
+          </div>
+          <div className="min-w-0 lg:col-start-1 lg:row-start-1">
+            {isGm ? (
+              <BlockEditor
+                key={page.id}
+                worldId={world.id}
+                pageId={page.id}
+                initialBlocks={blocks}
+                initialImages={images}
+              />
+            ) : (
+              <BlockView blocks={blocks} images={images} />
+            )}
+          </div>
+        </div>
+      )}
 
       {(children.length > 0 || page.kind === "folder") && (
         <section className="flex flex-col gap-2">

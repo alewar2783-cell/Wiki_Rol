@@ -191,6 +191,70 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"infobox_images": {
+                  Row: {
+                    "asset_id": string | null,"caption": string | null,"created_at": string,"eff_owner_user_id": string | null,"eff_visibility": Database["public"]['Enums']["visibility_level"],"eff_visible_to": (string)[],"id": string,"label": string,"page_id": string,"position": string,"updated_at": string,"visibility": Database["public"]['Enums']["visibility_level"],"visible_to": (string)[],"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "asset_id"?: string | null,"caption"?: string | null,"created_at"?: string,"eff_owner_user_id"?: string | null,"eff_visibility"?: Database["public"]['Enums']["visibility_level"],"eff_visible_to"?: (string)[],"id"?: string,"label": string,"page_id": string,"position"?: string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility_level"],"visible_to"?: (string)[],"world_id": string
+                  }
+                  Update: {
+                    "asset_id"?: string | null,"caption"?: string | null,"created_at"?: string,"eff_owner_user_id"?: string | null,"eff_visibility"?: Database["public"]['Enums']["visibility_level"],"eff_visible_to"?: (string)[],"id"?: string,"label"?: string,"page_id"?: string,"position"?: string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility_level"],"visible_to"?: (string)[],"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "infobox_images_asset_id_world_id_fkey"
+      columns: ["asset_id","world_id"]
+isOneToOne: false
+      referencedRelation: "assets"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "infobox_images_page_id_world_id_fkey"
+      columns: ["page_id","world_id"]
+isOneToOne: false
+      referencedRelation: "pages"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "infobox_images_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"page_property_values": {
+                  Row: {
+                    "eff_owner_user_id": string | null,"eff_visibility": Database["public"]['Enums']["visibility_level"],"eff_visible_to": (string)[],"id": string,"page_id": string,"property_id": string,"updated_at": string,"value": NonNullable<Json>,"visibility": Database["public"]['Enums']["visibility_level"],"visible_to": (string)[],"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "eff_owner_user_id"?: string | null,"eff_visibility"?: Database["public"]['Enums']["visibility_level"],"eff_visible_to"?: (string)[],"id"?: string,"page_id": string,"property_id": string,"updated_at"?: string,"value"?: NonNullable<Json>,"visibility"?: Database["public"]['Enums']["visibility_level"],"visible_to"?: (string)[],"world_id": string
+                  }
+                  Update: {
+                    "eff_owner_user_id"?: string | null,"eff_visibility"?: Database["public"]['Enums']["visibility_level"],"eff_visible_to"?: (string)[],"id"?: string,"page_id"?: string,"property_id"?: string,"updated_at"?: string,"value"?: NonNullable<Json>,"visibility"?: Database["public"]['Enums']["visibility_level"],"visible_to"?: (string)[],"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "page_property_values_page_id_world_id_fkey"
+      columns: ["page_id","world_id"]
+isOneToOne: false
+      referencedRelation: "pages"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "page_property_values_property_id_page_id_fkey"
+      columns: ["property_id","page_id"]
+isOneToOne: false
+      referencedRelation: "property_definitions"
+      referencedColumns: ["id","page_id"]
+    },{
+      foreignKeyName: "page_property_values_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"pages": {
                   Row: {
                     "campaign_id": string | null,"created_at": string,"created_by": string | null,"deleted_at": string | null,"eff_visibility": Database["public"]['Enums']["visibility_level"],"eff_visible_to": (string)[],"icon": string | null,"id": string,"kind": Database["public"]['Enums']["page_kind"],"owner_user_id": string | null,"parent_id": string | null,"playthrough_id": string | null,"position": string,"title": string,"updated_at": string,"visibility": Database["public"]['Enums']["visibility_level"],"visible_to": (string)[],"world_id": string
@@ -327,6 +391,32 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"property_definitions": {
+                  Row: {
+                    "config": NonNullable<Json>,"created_at": string,"eff_owner_user_id": string | null,"eff_visibility": Database["public"]['Enums']["visibility_level"],"eff_visible_to": (string)[],"id": string,"key": string,"label": string,"page_id": string,"position": string,"section": string | null,"type": Database["public"]['Enums']["property_type"],"updated_at": string,"visibility": Database["public"]['Enums']["visibility_level"],"visible_to": (string)[],"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "config"?: NonNullable<Json>,"created_at"?: string,"eff_owner_user_id"?: string | null,"eff_visibility"?: Database["public"]['Enums']["visibility_level"],"eff_visible_to"?: (string)[],"id"?: string,"key": string,"label": string,"page_id": string,"position"?: string,"section"?: string | null,"type": Database["public"]['Enums']["property_type"],"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility_level"],"visible_to"?: (string)[],"world_id": string
+                  }
+                  Update: {
+                    "config"?: NonNullable<Json>,"created_at"?: string,"eff_owner_user_id"?: string | null,"eff_visibility"?: Database["public"]['Enums']["visibility_level"],"eff_visible_to"?: (string)[],"id"?: string,"key"?: string,"label"?: string,"page_id"?: string,"position"?: string,"section"?: string | null,"type"?: Database["public"]['Enums']["property_type"],"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility_level"],"visible_to"?: (string)[],"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "property_definitions_page_id_world_id_fkey"
+      columns: ["page_id","world_id"]
+isOneToOne: false
+      referencedRelation: "pages"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "property_definitions_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"world_members": {
                   Row: {
                     "active_participation_id": string | null,"current_playthrough_id": string | null,"joined_at": string,"role": Database["public"]['Enums']["member_role"],"user_id": string,"world_id": string
@@ -428,6 +518,9 @@ isOneToOne: false
               "block_position": string,"content": Json,"id": string,"known_by_active": boolean,"parent_block_id": string,"props": Json,"type": string,"updated_at": string,"visibility": Database["public"]['Enums']["visibility_level"],"visible_to": (string)[]
             }[]
                            },
+"get_page_infobox":
+{ Args: { "p_page_id": string }; Returns: Json
+                           },
 "get_page_view":
 { Args: { "p_page_id": string }; Returns: {
               "breadcrumbs": Json,"icon": string,"id": string,"kind": Database["public"]['Enums']["page_kind"],"known_by_active": boolean,"title": string,"visibility": Database["public"]['Enums']["visibility_level"],"visible_to": (string)[],"world_id": string
@@ -495,7 +588,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "asset_kind": "image"|"audio"|"map"|"other","campaign_status": "planned"|"active"|"finished","character_status": "active"|"retired"|"dead","member_role": "gm"|"player","page_kind": "page"|"folder","participation_status": "active"|"left"|"dead","playthrough_status": "active"|"paused"|"finished","visibility_level": "gm"|"all"|"custom"|"private"
+            "asset_kind": "image"|"audio"|"map"|"other","campaign_status": "planned"|"active"|"finished","character_status": "active"|"retired"|"dead","member_role": "gm"|"player","page_kind": "page"|"folder","participation_status": "active"|"left"|"dead","playthrough_status": "active"|"paused"|"finished","property_type": "text"|"number"|"select"|"checkbox"|"image","visibility_level": "gm"|"all"|"custom"|"private"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -615,7 +708,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "asset_kind": ["image", "audio", "map", "other"],"campaign_status": ["planned", "active", "finished"],"character_status": ["active", "retired", "dead"],"member_role": ["gm", "player"],"page_kind": ["page", "folder"],"participation_status": ["active", "left", "dead"],"playthrough_status": ["active", "paused", "finished"],"visibility_level": ["gm", "all", "custom", "private"]
+            "asset_kind": ["image", "audio", "map", "other"],"campaign_status": ["planned", "active", "finished"],"character_status": ["active", "retired", "dead"],"member_role": ["gm", "player"],"page_kind": ["page", "folder"],"participation_status": ["active", "left", "dead"],"playthrough_status": ["active", "paused", "finished"],"property_type": ["text", "number", "select", "checkbox", "image"],"visibility_level": ["gm", "all", "custom", "private"]
           }
         }
 } as const
