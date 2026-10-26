@@ -1,0 +1,547 @@
+"use client";
+
+import { ImagePlus, Loader2, MoreHorizontal, Plus, Trash2 } from "lucide-react";
+import { useState, useTransition } from "react";
+import { es } from "@/i18n/es";
+import { propertyTypes } from "@/lib/infobox/schema";
+import {
+  addImageTab,
+  addProperty,
+  deleteImageTab,
+  deleteProperty,
+  setPropertyValue,
+  updateImageTab,
+  updateProperty,
+} from "@/server/actions/infobox";
+import type { FormState } from "@/server/actions/worlds";
+import type { ImageInfo } from "@/server/queries/assets";
+import type { Infobox, InfoboxImage, InfoboxProperty } from "@/server/queries/infobox";
+import { useImageUpload } from "../editor/use-image-upload";
+import { bySection, InfoboxFrame } from "./infobox-view";
+
+type Run = (action: () => Promise<FormState>) => void;
+
+const inputClass =
+  "border-wiki-border bg-wiki-bg rounded-wiki min-w-0 border px-2 py-0.5 text-sm w-full";
+
+// La Infobox del GM (PG-02..05, DB-04): pestañas de imagen y propiedades sueltas.
+// Cada cambio se guarda al salir del campo; la página se refresca con lo que guarda la base.
+export function InfoboxEditor({
+  worldId,
+  pageId,
+  title,
+  infobox,
+  images,
+}: {
+  worldId: string;
+  pageId: string;
+  title: string;
+  infobox: Infobox;
+  images: Record<string, ImageInfo>;
+}) {
+  const [uploaded, setUploaded] = useState<Record<string, ImageInfo>>({});
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const allImages = { ...images, ...uploaded };
+
+  const run: Run = (action) =>
+    startTransition(async () => {
+      const result = await action();
+      setError(result.error);
+    });
+  const remember = (assetId: string, image: ImageInfo) =>
+    setUploaded((current) => ({ ...current, [assetId]: image }));
+
+  return (
+    <InfoboxFrame title={title}>
+      <div className={pending ? "opacity-70" : undefined}>
+        <ImageTabsEditor
+          worldId={worldId}
+          pageId={pageId}
+          tabs={infobox.images}
+          images={allImages}
+          run={run}
+          onUploaded={remember}
+        />
+        <div className="mt-3 flex flex-col gap-3">
+          {bySection(infobox.properties).map(([section, rows]) => (
+            <section key={section ?? "_"} className="flex flex-col gap-1">
+              {section && (
+                <h3 className="bg-wiki-header text-wiki-header-fg rounded-wiki px-2 py-0.5 text-center text-xs font-bold tracking-wide uppercase">
+                  {section}
+                </h3>
+              )}
+              {rows.map((property) => (
+                <PropertyRow
+                  key={property.id}
+                  worldId={worldId}
+                  pageId={pageId}
+                  property={property}
+                  images={allImages}
+                  run={run}
+                  onUploaded={remember}
+                />
+              ))}
+            </section>
+          ))}
+          {infobox.properties.length === 0 && infobox.images.length === 0 && (
+            <p className="text-wiki-muted text-center text-xs">{es.infobox.empty}</p>
+          )}
+          <AddProperty worldId={worldId} pageId={pageId} run={run} />
+        </div>
+        {error && <p className="text-wiki-danger mt-2 text-xs">{error}</p>}
+      </div>
+    </InfoboxFrame>
+  );
+}
+
+// ── Pestañas de imagen ──────────────────────────────────────────────
+function ImageTabsEditor({
+  worldId,
+  pageId,
+  tabs,
+  images,
+  run,
+  onUploaded,
+}: {
+  worldId: string;
+  pageId: string;
+  tabs: InfoboxImage[];
+  images: Record<string, ImageInfo>;
+  run: Run;
+  onUploaded: (assetId: string, image: ImageInfo) => void;
+}) {
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const { upload, uploading, error } = useImageUpload(worldId);
+  const current = tabs.find((tab) => tab.id === activeId) ?? tabs[0];
+  const image = current?.assetId ? images[current.assetId] : undefined;
+
+  const pick = async (file: File | undefined) => {
+    if (!current) return;
+    const result = await upload(file);
+    if (!result) return;
+    onUploaded(result.assetId, result);
+    run(() => updateImageTab(current.id, { assetId: result.assetId }));
+  };
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div role="tablist" className="flex flex-wrap items-center gap-1">
+        {tabs.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={tab.id === current?.id}
+            onClick={() => setActiveId(tab.id)}
+            className={`rounded-wiki px-2 py-0.5 text-xs ${
+              tab.id === current?.id
+                ? "bg-wiki-accent text-wiki-bg font-bold"
+                : "bg-wiki-canvas text-wiki-muted hover:text-wiki-text"
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+        {adding ? (
+          <form
+            className="flex w-full gap-1"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const label = String(new FormData(event.currentTarget).get("label") ?? "");
+              setAdding(false);
+              run(() => addImageTab({ worldId, pageId, label }));
+            }}
+          >
+            <input
+              name="label"
+              required
+              autoFocus
+              placeholder={es.infobox.newTabLabel}
+              className={inputClass}
+            />
+            <button type="submit" className="text-wiki-accent text-xs font-bold">
+              {es.infobox.add}
+            </button>
+          </form>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setAdding(true)}
+            className="text-wiki-link flex items-center gap-1 text-xs hover:underline"
+          >
+            <Plus size={12} /> {es.infobox.addImageTab}
+          </button>
+        )}
+      </div>
+
+      {current && (
+        <div className="flex flex-col gap-1">
+          {image ? (
+            // eslint-disable-next-line @next/next/no-img-element -- URL firmada que caduca
+            <img
+              src={image.url}
+              alt={current.caption ?? current.label}
+              className="rounded-wiki w-full"
+            />
+          ) : null}
+          <label
+            className={`text-wiki-muted hover:text-wiki-text flex cursor-pointer items-center justify-center gap-2 text-xs ${
+              image ? "" : "border-wiki-border rounded-wiki border border-dashed p-6"
+            } ${uploading ? "pointer-events-none opacity-60" : ""}`}
+          >
+            {uploading ? <Loader2 size={14} className="animate-spin" /> : <ImagePlus size={14} />}
+            {uploading
+              ? es.blocks.imageUploading
+              : image
+                ? es.infobox.changeImage
+                : es.infobox.noImage}
+            <input
+              type="file"
+              accept="image/*"
+              className="sr-only"
+              onChange={(event) => void pick(event.target.files?.[0])}
+            />
+          </label>
+          {error && <p className="text-wiki-danger text-xs">{error}</p>}
+          <div className="flex gap-1">
+            <input
+              key={`label-${current.id}-${current.label}`}
+              defaultValue={current.label}
+              aria-label={es.infobox.rename}
+              onBlur={(event) => {
+                if (event.target.value !== current.label) {
+                  const label = event.target.value;
+                  run(() => updateImageTab(current.id, { label }));
+                }
+              }}
+              className={inputClass}
+            />
+            <button
+              type="button"
+              aria-label={es.infobox.deleteTab(current.label)}
+              title={es.infobox.deleteTab(current.label)}
+              onClick={() => {
+                if (window.confirm(`${es.infobox.deleteTab(current.label)}?`)) {
+                  run(() => deleteImageTab(current.id));
+                }
+              }}
+              className="text-wiki-danger px-1"
+            >
+              <Trash2 size={14} />
+            </button>
+          </div>
+          <input
+            key={`caption-${current.id}-${current.caption ?? ""}`}
+            defaultValue={current.caption ?? ""}
+            placeholder={es.infobox.caption}
+            aria-label={es.infobox.caption}
+            onBlur={(event) => {
+              if (event.target.value !== (current.caption ?? "")) {
+                const caption = event.target.value;
+                run(() => updateImageTab(current.id, { caption }));
+              }
+            }}
+            className={`${inputClass} text-center text-xs`}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Una propiedad ───────────────────────────────────────────────────
+function PropertyRow({
+  worldId,
+  pageId,
+  property,
+  images,
+  run,
+  onUploaded,
+}: {
+  worldId: string;
+  pageId: string;
+  property: InfoboxProperty;
+  images: Record<string, ImageInfo>;
+  run: Run;
+  onUploaded: (assetId: string, image: ImageInfo) => void;
+}) {
+  const [more, setMore] = useState(false);
+  const save = (value: Record<string, unknown>) =>
+    run(() =>
+      setPropertyValue({ worldId, pageId, propertyId: property.id, type: property.type, value }),
+    );
+
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto] items-center gap-1">
+        <input
+          key={`label-${property.label}`}
+          defaultValue={property.label}
+          aria-label={es.infobox.rename}
+          onBlur={(event) => {
+            if (event.target.value !== property.label) {
+              const label = event.target.value;
+              run(() => updateProperty(property.id, { label }));
+            }
+          }}
+          className={`${inputClass} text-wiki-muted font-bold`}
+        />
+        <ValueEditor
+          worldId={worldId}
+          pageId={pageId}
+          property={property}
+          images={images}
+          save={save}
+          run={run}
+          onUploaded={onUploaded}
+        />
+        <button
+          type="button"
+          aria-label={es.infobox.moreOptions(property.label)}
+          aria-expanded={more}
+          onClick={() => setMore((value) => !value)}
+          className="text-wiki-muted hover:text-wiki-text"
+        >
+          <MoreHorizontal size={14} />
+        </button>
+      </div>
+      {more && (
+        <div className="flex items-center gap-1 pl-2">
+          <input
+            key={`section-${property.section ?? ""}`}
+            defaultValue={property.section ?? ""}
+            placeholder={es.infobox.newSection}
+            aria-label={es.infobox.section}
+            onBlur={(event) => {
+              if (event.target.value !== (property.section ?? "")) {
+                const section = event.target.value;
+                run(() => updateProperty(property.id, { section }));
+              }
+            }}
+            className={`${inputClass} text-xs`}
+          />
+          <button
+            type="button"
+            onClick={() => {
+              if (window.confirm(`${es.infobox.deleteProperty(property.label)}?`)) {
+                run(() => deleteProperty(property.id));
+              }
+            }}
+            className="text-wiki-danger flex shrink-0 items-center gap-1 text-xs"
+          >
+            <Trash2 size={12} /> {es.infobox.delete}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ValueEditor({
+  worldId,
+  pageId,
+  property,
+  images,
+  save,
+  run,
+  onUploaded,
+}: {
+  worldId: string;
+  pageId: string;
+  property: InfoboxProperty;
+  images: Record<string, ImageInfo>;
+  save: (value: Record<string, unknown>) => void;
+  run: Run;
+  onUploaded: (assetId: string, image: ImageInfo) => void;
+}) {
+  const value = property.value ?? {};
+  const [newOption, setNewOption] = useState(false);
+  const { upload, uploading } = useImageUpload(worldId);
+
+  switch (property.type) {
+    case "number":
+      return (
+        <input
+          key={`n-${String(value.number)}`}
+          type="number"
+          defaultValue={typeof value.number === "number" ? value.number : ""}
+          aria-label={property.label}
+          onBlur={(event) => {
+            const raw = event.target.value;
+            const number = raw === "" ? null : Number(raw);
+            if (number !== (value.number ?? null)) save({ number });
+          }}
+          className={inputClass}
+        />
+      );
+    case "checkbox":
+      return (
+        <input
+          type="checkbox"
+          checked={value.checked === true}
+          aria-label={property.label}
+          onChange={(event) => save({ checked: event.target.checked })}
+          className="accent-wiki-accent justify-self-start"
+        />
+      );
+    case "select":
+      return newOption ? (
+        <input
+          autoFocus
+          placeholder={es.infobox.newOption}
+          aria-label={es.infobox.newOption}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") setNewOption(false);
+            if (event.key !== "Enter") return;
+            event.preventDefault();
+            const label = event.currentTarget.value.trim();
+            setNewOption(false);
+            if (!label) return;
+            const option = { id: crypto.randomUUID().slice(0, 8), label };
+            run(async () => {
+              const result = await updateProperty(property.id, {
+                options: [...property.options, option],
+              });
+              return result.error
+                ? result
+                : setPropertyValue({
+                    worldId,
+                    pageId,
+                    propertyId: property.id,
+                    type: "select",
+                    value: { option_id: option.id },
+                  });
+            });
+          }}
+          onBlur={() => setNewOption(false)}
+          className={inputClass}
+        />
+      ) : (
+        <select
+          value={typeof value.option_id === "string" ? value.option_id : ""}
+          aria-label={property.label}
+          onChange={(event) => {
+            if (event.target.value === "__new__") setNewOption(true);
+            else save({ option_id: event.target.value || null });
+          }}
+          className={inputClass}
+        >
+          <option value="">{es.infobox.chooseOption}</option>
+          {property.options.map((option) => (
+            <option key={option.id} value={option.id}>
+              {option.label}
+            </option>
+          ))}
+          <option value="__new__">{es.infobox.newOption}</option>
+        </select>
+      );
+    case "image": {
+      const image = typeof value.asset_id === "string" ? images[value.asset_id] : undefined;
+      return (
+        <label className="text-wiki-muted hover:text-wiki-text flex cursor-pointer items-center gap-2 text-xs">
+          {image ? (
+            // eslint-disable-next-line @next/next/no-img-element -- URL firmada que caduca
+            <img src={image.thumbUrl} alt={property.label} className="rounded-wiki max-h-16" />
+          ) : uploading ? (
+            <Loader2 size={14} className="animate-spin" />
+          ) : (
+            <ImagePlus size={14} />
+          )}
+          {!image && (uploading ? es.blocks.imageUploading : es.infobox.noImage)}
+          <input
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            onChange={async (event) => {
+              const result = await upload(event.target.files?.[0]);
+              if (!result) return;
+              onUploaded(result.assetId, result);
+              save({ asset_id: result.assetId });
+            }}
+          />
+        </label>
+      );
+    }
+    default:
+      return (
+        <input
+          key={`t-${String(value.text)}`}
+          defaultValue={typeof value.text === "string" ? value.text : ""}
+          aria-label={property.label}
+          onBlur={(event) => {
+            if (event.target.value !== (value.text ?? "")) save({ text: event.target.value });
+          }}
+          className={inputClass}
+        />
+      );
+  }
+}
+
+// ── Añadir una propiedad ────────────────────────────────────────────
+function AddProperty({ worldId, pageId, run }: { worldId: string; pageId: string; run: Run }) {
+  const [open, setOpen] = useState(false);
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="text-wiki-link flex items-center gap-1 self-start text-xs hover:underline"
+      >
+        <Plus size={12} /> {es.infobox.addProperty}
+      </button>
+    );
+  }
+  return (
+    <form
+      className="border-wiki-border rounded-wiki flex flex-col gap-1 border p-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        setOpen(false);
+        run(() =>
+          addProperty({
+            worldId,
+            pageId,
+            label: String(data.get("label") ?? ""),
+            type: String(data.get("type") ?? "text"),
+            section: String(data.get("section") ?? ""),
+          }),
+        );
+      }}
+    >
+      <input
+        name="label"
+        required
+        autoFocus
+        placeholder={es.infobox.newPropertyLabel}
+        className={inputClass}
+      />
+      <select
+        name="type"
+        defaultValue="text"
+        aria-label={es.infobox.addProperty}
+        className={inputClass}
+      >
+        {propertyTypes.map((type) => (
+          <option key={type} value={type}>
+            {es.infobox.types[type]}
+          </option>
+        ))}
+      </select>
+      <input name="section" placeholder={es.infobox.newSection} className={inputClass} />
+      <div className="flex gap-2">
+        <button
+          type="submit"
+          className="bg-wiki-accent text-wiki-bg rounded-wiki px-2 py-0.5 text-xs font-bold"
+        >
+          {es.infobox.add}
+        </button>
+        <button type="button" onClick={() => setOpen(false)} className="text-wiki-muted text-xs">
+          {es.infobox.cancel}
+        </button>
+      </div>
+    </form>
+  );
+}
