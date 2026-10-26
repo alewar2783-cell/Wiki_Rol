@@ -41,10 +41,12 @@ import {
 } from "@/lib/blocks/tree";
 import type { AudienceGroups, VisibilityValue } from "@/lib/visibility";
 import { applyBlockOps } from "@/server/actions/blocks";
+import { createSavePoint } from "@/server/actions/save-points";
 import type { ImageInfo } from "@/server/queries/assets";
 import type { BlockNode } from "@/server/queries/blocks";
 import { BlockMenu } from "./block-menu";
 import { ImageBlock } from "./image-block";
+import { SaveButton } from "./save-button";
 import type { BlockKeyHandlers } from "./block-keys";
 import { SlashMenu } from "./slash-menu";
 import { TextBlock } from "./text-block";
@@ -83,9 +85,12 @@ export function BlockEditor({
   initialBlocks,
   initialImages,
   audiences,
+  hasUnsaved,
 }: {
   worldId: string;
   pageId: string;
+  /** El servidor ve cambios desde el último punto de guardado (p. ej. en la Infobox). */
+  hasUnsaved: boolean;
   initialBlocks: BlockNode[];
   /** Campañas, partidas y personajes a los que se puede revelar un bloque. */
   audiences: AudienceGroups;
@@ -115,6 +120,9 @@ export function BlockEditor({
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const [historySize, setHistorySize] = useState({ past: 0, future: 0 });
   const [images, setImages] = useState<Record<string, ImageInfo>>(initialImages);
+  // Ediciones desde el último punto de guardado hechas en esta pestaña (ED-13b)
+  const [localDirty, setLocalDirty] = useState(false);
+  const [saveShortcut, setSaveShortcut] = useState(0);
 
   // Copias siempre al día (varios cambios pueden llegar en el mismo instante y cada uno
   // debe partir del anterior; los manejadores de teclas leen de aquí)
@@ -135,6 +143,8 @@ export function BlockEditor({
   const pendingFocus = useRef<FocusTarget | null>(null);
   const queue = useRef<BlockOp[]>([]);
   const saving = useRef(false);
+  const inflight = useRef<Promise<unknown> | null>(null);
+  const editCount = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // El guardado se reprograma a sí mismo: la ref apunta siempre a la última versión
   const flushRef = useRef<() => Promise<void>>(async () => {});
@@ -146,7 +156,10 @@ export function BlockEditor({
     queue.current = [];
     saving.current = true;
     setStatus("saving");
-    const result = await applyBlockOps(pageId, ops);
+    const request = applyBlockOps(pageId, ops);
+    inflight.current = request;
+    const result = await request;
+    inflight.current = null;
     saving.current = false;
     if (result.error) {
       // Lo que falló vuelve a la cola, delante de lo que se escribió mientras tanto
@@ -170,12 +183,46 @@ export function BlockEditor({
   const push = useCallback(
     (op: BlockOp) => {
       queue.current = queueOp(queue.current, op);
+      editCount.current += 1;
+      setLocalDirty(true);
       setStatus((current) => (current === "error" ? current : "pending"));
       clearTimeout(timer.current);
       timer.current = setTimeout(() => void flush(), SAVE_DELAY_MS);
     },
     [flush],
   );
+
+  // ── Punto de guardado (ED-13b) ────────────────────────────────────
+  // Primero se manda lo que quede del autoguardado; luego se crea el punto en el servidor.
+  const savePoint = useCallback(
+    async (label: string): Promise<string | null> => {
+      clearTimeout(timer.current);
+      for (let attempt = 0; attempt < 3; attempt++) {
+        if (inflight.current) await inflight.current;
+        if (queue.current.length === 0) break;
+        await flushRef.current();
+      }
+      if (inflight.current || queue.current.length > 0) return es.savePoints.failed;
+      const editsBefore = editCount.current;
+      const result = await createSavePoint(pageId, label);
+      if (result.error) return result.error;
+      // Si se escribió algo mientras se guardaba, eso sigue sin guardar
+      if (editCount.current === editsBefore) setLocalDirty(false);
+      return null;
+    },
+    [pageId],
+  );
+
+  // Ctrl+S guarda un punto (también con el cursor dentro de un bloque)
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "s") return;
+      event.preventDefault(); // que el navegador no intente "guardar la página web"
+      if (!event.repeat) setSaveShortcut((count) => count + 1);
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, []);
 
   // Avisa antes de cerrar la pestaña con cambios sin guardar
   useEffect(() => {
@@ -1043,6 +1090,11 @@ export function BlockEditor({
     <div className="flex flex-col">
       <div className="mb-2 flex h-6 items-center justify-end gap-3">
         <SaveIndicator status={status} error={saveError} onRetry={() => void flush()} />
+        <SaveButton
+          unsaved={localDirty || hasUnsaved}
+          onSave={savePoint}
+          shortcutSignal={saveShortcut}
+        />
         <div className="flex gap-1">
           <IconButton label={es.blocks.undo} disabled={historySize.past === 0} onClick={undo}>
             <Undo2 size={14} />

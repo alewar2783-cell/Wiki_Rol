@@ -51,14 +51,14 @@ isOneToOne: false
                   ]
                 },"audit_log": {
                   Row: {
-                    "actor_user_id": string | null,"at": string,"batch_id": string | null,"id": number,"new_row": Json | null,"old_row": Json | null,"op": string,"row_id": string | null,"table_name": string,"via": string,"world_id": string | null
+                    "actor_user_id": string | null,"at": string,"batch_id": string | null,"id": number,"new_row": Json | null,"old_row": Json | null,"op": string,"page_id": string | null,"row_id": string | null,"table_name": string,"via": string,"world_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "actor_user_id"?: string | null,"at"?: string,"batch_id"?: string | null,"id"?: never,"new_row"?: Json | null,"old_row"?: Json | null,"op": string,"row_id"?: string | null,"table_name": string,"via"?: string,"world_id"?: string | null
+                    "actor_user_id"?: string | null,"at"?: string,"batch_id"?: string | null,"id"?: never,"new_row"?: Json | null,"old_row"?: Json | null,"op": string,"page_id"?: string | null,"row_id"?: string | null,"table_name": string,"via"?: string,"world_id"?: string | null
                   }
                   Update: {
-                    "actor_user_id"?: string | null,"at"?: string,"batch_id"?: string | null,"id"?: never,"new_row"?: Json | null,"old_row"?: Json | null,"op"?: string,"row_id"?: string | null,"table_name"?: string,"via"?: string,"world_id"?: string | null
+                    "actor_user_id"?: string | null,"at"?: string,"batch_id"?: string | null,"id"?: never,"new_row"?: Json | null,"old_row"?: Json | null,"op"?: string,"page_id"?: string | null,"row_id"?: string | null,"table_name"?: string,"via"?: string,"world_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -135,14 +135,14 @@ isOneToOne: false
                   ]
                 },"change_batches": {
                   Row: {
-                    "actor_user_id": string | null,"created_at": string,"id": string,"kind": string,"label": string | null,"playthrough_id": string | null,"reverted_by_batch_id": string | null,"via": string,"world_id": string | null
+                    "actor_user_id": string | null,"created_at": string,"id": string,"kind": string,"label": string | null,"page_id": string | null,"playthrough_id": string | null,"reverted_by_batch_id": string | null,"snapshot": Json | null,"via": string,"world_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "actor_user_id"?: string | null,"created_at"?: string,"id"?: string,"kind"?: string,"label"?: string | null,"playthrough_id"?: string | null,"reverted_by_batch_id"?: string | null,"via"?: string,"world_id"?: string | null
+                    "actor_user_id"?: string | null,"created_at"?: string,"id"?: string,"kind"?: string,"label"?: string | null,"page_id"?: string | null,"playthrough_id"?: string | null,"reverted_by_batch_id"?: string | null,"snapshot"?: Json | null,"via"?: string,"world_id"?: string | null
                   }
                   Update: {
-                    "actor_user_id"?: string | null,"created_at"?: string,"id"?: string,"kind"?: string,"label"?: string | null,"playthrough_id"?: string | null,"reverted_by_batch_id"?: string | null,"via"?: string,"world_id"?: string | null
+                    "actor_user_id"?: string | null,"created_at"?: string,"id"?: string,"kind"?: string,"label"?: string | null,"page_id"?: string | null,"playthrough_id"?: string | null,"reverted_by_batch_id"?: string | null,"snapshot"?: Json | null,"via"?: string,"world_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -150,6 +150,12 @@ isOneToOne: false
       columns: ["actor_user_id"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "change_batches_page_id_fkey"
+      columns: ["page_id"]
+isOneToOne: false
+      referencedRelation: "pages"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "change_batches_reverted_by_batch_id_fkey"
@@ -490,6 +496,9 @@ isOneToOne: false
 "apply_view_as":
 { Args: { "p_participation_id": string,"p_world_id": string }; Returns: undefined
                            },
+"assert_page_gm":
+{ Args: { "p_page_id": string }; Returns: string
+                           },
 "audiences_belong_to_world":
 { Args: { "p_audiences": (string)[],"p_world_id": string }; Returns: boolean
                            },
@@ -504,6 +513,9 @@ isOneToOne: false
                            },
 "combine_visibility":
 { Args: { "p_child_to": (string)[],"p_child_visibility": Database["public"]['Enums']["visibility_level"],"p_parent_owner": string,"p_parent_to": (string)[],"p_parent_visibility": Database["public"]['Enums']["visibility_level"] }; Returns: Record<string, unknown>
+                           },
+"create_save_point":
+{ Args: { "p_kind"?: string,"p_label"?: string,"p_page_id": string }; Returns: string
                            },
 "empty_trash":
 { Args: { "p_world_id": string }; Returns: undefined
@@ -523,6 +535,9 @@ isOneToOne: false
 { Args: { "p_as_participation"?: string,"p_page_id": string }; Returns: {
               "block_position": string,"content": Json,"id": string,"known_by_active": boolean,"parent_block_id": string,"props": Json,"type": string,"updated_at": string,"visibility": Database["public"]['Enums']["visibility_level"],"visible_to": (string)[]
             }[]
+                           },
+"get_page_history":
+{ Args: { "p_limit"?: number,"p_page_id": string }; Returns: Json
                            },
 "get_page_infobox":
 { Args: { "p_as_participation"?: string,"p_page_id": string }; Returns: Json
@@ -568,8 +583,14 @@ isOneToOne: false
 "my_world_ids":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
                            },
+"page_has_unsaved_changes":
+{ Args: { "p_page_id": string }; Returns: boolean
+                           },
 "page_is_live":
 { Args: { "p_page_id": string }; Returns: boolean
+                           },
+"page_snapshot":
+{ Args: { "p_page_id": string }; Returns: Json
                            },
 "purge_expired_trash":
 { Args: Record<PropertyKey, never>; Returns: number
@@ -579,6 +600,9 @@ isOneToOne: false
                            },
 "restore_page":
 { Args: { "p_page_id": string }; Returns: undefined
+                           },
+"restore_save_point":
+{ Args: { "p_batch_id": string }; Returns: string
                            },
 "set_active_participation":
 { Args: { "p_participation_id": string }; Returns: undefined

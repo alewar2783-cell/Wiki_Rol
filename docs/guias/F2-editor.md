@@ -20,8 +20,8 @@ Es la fase más grande. Como en F1, se hace **en local** y cada parte se prueba 
 | **F2.6** | Infobox: pestañas de imagen y propiedades sueltas (texto, número, opciones, casilla, imagen) agrupadas por sección; cada fila con visibilidad heredada en la base + 17 tests pgTAP | ✅ |
 | **F2.7a** | Visibilidad por bloque (menú ⋮⋮, deshacer incluido), por fila y por pestaña de la Infobox; indicadores del GM (borde punteado + candado/ojo con a quién se reveló) | ✅ |
 | **F2.7b** | **"Ver como…"**: el GM ve el árbol, las páginas y la Infobox como los vería un personaje en una partida (lo decide la base) + 13 tests pgTAP | ✅ |
-| **F2.8** | Botón **Guardar** y puntos de guardado, historial, restaurar (GM) y "deshacer mis últimos 5 guardados" | ⏳ siguiente |
-| **F2.9** | Página de NPC del DoD en el mundo demo y canario ampliado a bloques y propiedades | ⏳ |
+| **F2.8** | Botón **Guardar** (y Ctrl+S) con nombre opcional, autoguardados compactados, historial de versiones con antes/después, **restaurar** (GM, deshacible) y borrado protegido + 17 tests pgTAP | ✅ |
+| **F2.9** | Página de NPC del DoD en el mundo demo y canario ampliado a bloques y propiedades | ⏳ siguiente |
 
 ## Decisiones aplicadas
 
@@ -91,3 +91,13 @@ Es la fase más grande. Como en F1, se hace **en local** y cada parte se prueba 
 - Si ese personaje no ve una página, en vez de un 404 aparece "… no ve esta página".
 - **Lo decide la base de datos**, no la pantalla: las funciones de lectura reciben "ver como", comprueban que quien pide es el GM del mundo y calculan lo que vería el jugador con todos sus personajes (el aviso "no lo sabe" usa el personaje elegido). Un jugador no puede usarlo, y escribir la nota a mano no le da nada.
 - La elección se guarda en una cookie del navegador del GM (dura un día).
+
+## Guardar, versiones y restaurar (F2.8)
+
+- **Dos niveles de guardado.** El **autoguardado** (cada ~1 s) protege lo que escribes: nunca se pierde nada. El botón **Guardar** (o **Ctrl+S**) crea un **punto de guardado**, una versión a la que se puede volver. Al pulsar el botón se le puede poner nombre ("Antes del combate"); Ctrl+S guarda sin preguntar.
+- Junto al botón, **● Cambios sin guardar** avisa que hay ediciones (en los bloques, la Infobox o el título) desde el último punto.
+- **Compactar (AUDIT-08):** al guardar, todos los autoguardados de la página desde el punto anterior pasan a ser de este punto, y se juntan **una entrada por fila** (primer "antes", último "después"). Lo que se creó y se borró antes de guardar no cuenta. Así el historial no crece con cada tecla.
+- **Versiones** (en Herramientas del GM): cada punto con fecha, autor y sus cambios legibles ("Cambiado · Texto: ~~hola~~ → adiós"). Solo el GM lo ve: el antes/después puede tener secretos, así que la base no se lo da a nadie más.
+- **Volver a esta versión (ROLL-01):** cada punto guarda una **foto** de la página (bloques, Infobox y título). Restaurar deja la página como en la foto. Si había algo sin guardar, antes se guarda solo en un punto **"Antes de restaurar"**, y la restauración queda como un punto más: **todo se puede deshacer**.
+- **Borrado protegido (ROLL-03):** mandar a la papelera una página con subpáginas o con 15 bloques o más pide escribir su nombre.
+- **Pendiente para más adelante:** "deshacer mis últimos 5 guardados" para jugadores (ROLL-04) llega con las fichas y el diario (F5/F6), que es donde los jugadores editan; cerrar el lote solo tras 30 min sin cambios queda para cuando haya varios editores a la vez.
