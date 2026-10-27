@@ -1,6 +1,6 @@
 -- Tests pgTAP de F2.8: puntos de guardado, historial compactado y restaurar.
 begin;
-select plan(17);
+select plan(18);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('11111111-1111-1111-1111-111111111111', 'gm@test.local', '{"full_name": "GM"}'),
@@ -84,6 +84,14 @@ select is(pg_temp.texts(), 'adios,nuevo', 'volviendo a "Antes de restaurar"');
 select public.restore_save_point((pg_temp.history() -> 0 ->> 'id')::uuid);
 select is(jsonb_array_length(pg_temp.history()), 6,
   'volver al último punto sin nada pendiente no crea puntos vacíos');
+
+-- un cambio que se deshace a mano antes de restaurar no deja un "Antes de restaurar" vacío
+select pg_temp.op('[{"op":"update","id":"00000000-0000-0000-0000-0000000000a1","content":{"k":"x"}}]');
+select pg_temp.op('[{"op":"update","id":"00000000-0000-0000-0000-0000000000a1","content":{"k":"adios"}}]');
+select public.restore_save_point(
+  (select (h ->> 'id')::uuid from jsonb_array_elements(pg_temp.history()) h where h ->> 'label' = 'Primera versión'));
+select is(pg_temp.history() -> 1 ->> 'label', 'Restaurado: Antes de restaurar',
+  'si lo pendiente se anula al compactar, no queda un punto vacío');
 
 -- ── Solo el GM ───────────────────────────────────────────────────────
 select pg_temp.act_as('22222222-2222-2222-2222-222222222222');

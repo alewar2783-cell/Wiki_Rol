@@ -1,9 +1,24 @@
 "use client";
 
-import { AlertTriangle, Eye, FileText, Folder, Lock } from "lucide-react";
+import {
+  AlertTriangle,
+  ChevronDown,
+  ChevronRight,
+  Eye,
+  FileText,
+  Folder,
+  Lock,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { type DragEvent, useState, useTransition } from "react";
+import {
+  type DragEvent,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  useTransition,
+} from "react";
 import { es } from "@/i18n/es";
 import { computeMove, type DropZone, zoneAt } from "@/lib/tree-move";
 import { movePage } from "@/server/actions/pages";
@@ -12,6 +27,52 @@ import type { TreeNode } from "@/server/queries/pages";
 type Props = { nodes: TreeNode[]; worldSlug: string; isGm: boolean };
 
 type Drop = { id: string; zone: DropZone };
+
+// Las ramas plegadas se recuerdan en el navegador, por mundo (es solo una preferencia de vista)
+const COLLAPSED_EVENT = "wiki:tree-collapsed";
+const collapsedKey = (worldSlug: string) => `wiki-tree-collapsed:${worldSlug}`;
+
+function readCollapsed(worldSlug: string): string {
+  try {
+    return localStorage.getItem(collapsedKey(worldSlug)) ?? "";
+  } catch {
+    return ""; // navegador sin almacenamiento (p. ej. modo privado estricto)
+  }
+}
+
+const parseCollapsed = (raw: string) => new Set(raw.split(",").filter(Boolean));
+
+function subscribeCollapsed(onChange: () => void) {
+  window.addEventListener("storage", onChange);
+  window.addEventListener(COLLAPSED_EVENT, onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener(COLLAPSED_EVENT, onChange);
+  };
+}
+
+function writeCollapsed(worldSlug: string, ids: ReadonlySet<string>) {
+  try {
+    localStorage.setItem(collapsedKey(worldSlug), [...ids].join(","));
+  } catch {
+    // sin almacenamiento: el árbol sigue funcionando, solo que no lo recuerda
+  }
+  window.dispatchEvent(new Event(COLLAPSED_EVENT));
+}
+
+/** Ids de las páginas por encima de la abierta (para desplegar su camino). */
+function ancestorsOf(nodes: TreeNode[], href: (id: string) => string, pathname: string): string[] {
+  for (const node of nodes) {
+    if (href(node.id) === pathname) return [];
+    const below = ancestorsOf(node.children, href, pathname);
+    if (below.length > 0 || node.children.some((child) => href(child.id) === pathname))
+      return [node.id, ...below];
+  }
+  return [];
+}
+
+/** Plegar y desplegar ramas (TREE-03). */
+type FoldApi = { collapsed: ReadonlySet<string>; toggle: (id: string) => void };
 
 /** Lo que necesitan las filas para arrastrar y soltar (solo el GM). */
 type DragApi = {
@@ -31,6 +92,35 @@ export function PageTree({ nodes, worldSlug, isGm }: Props) {
   const [drop, setDrop] = useState<Drop | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+
+  const stored = useSyncExternalStore(
+    subscribeCollapsed,
+    () => readCollapsed(worldSlug),
+    () => "",
+  );
+  const fold = useMemo<FoldApi>(
+    () => ({
+      collapsed: parseCollapsed(stored),
+      toggle: (id) => {
+        // Se lee de nuevo: dos clics seguidos no deben pisarse
+        const next = parseCollapsed(readCollapsed(worldSlug));
+        if (next.has(id)) next.delete(id);
+        else next.add(id);
+        writeCollapsed(worldSlug, next);
+      },
+    }),
+    [stored, worldSlug],
+  );
+
+  // Al abrir una página, se despliega el camino hasta ella (si estaba plegado)
+  useEffect(() => {
+    const saved = parseCollapsed(readCollapsed(worldSlug));
+    const path = ancestorsOf(nodes, (id) => `/w/${worldSlug}/p/${id}`, pathname);
+    if (path.some((id) => saved.has(id))) {
+      path.forEach((id) => saved.delete(id));
+      writeCollapsed(worldSlug, saved);
+    }
+  }, [nodes, worldSlug, pathname]);
 
   if (nodes.length === 0) {
     return (
@@ -85,7 +175,14 @@ export function PageTree({ nodes, worldSlug, isGm }: Props) {
 
   return (
     <div className={pending ? "opacity-60" : undefined}>
-      <TreeList nodes={nodes} worldSlug={worldSlug} pathname={pathname} depth={0} dnd={dnd} />
+      <TreeList
+        nodes={nodes}
+        worldSlug={worldSlug}
+        pathname={pathname}
+        depth={0}
+        dnd={dnd}
+        fold={fold}
+      />
       {error && <p className="text-wiki-danger px-2 pt-1 text-xs">{error}</p>}
     </div>
   );
@@ -105,85 +202,104 @@ function TreeList({
   pathname,
   depth,
   dnd,
+  fold,
 }: {
   nodes: TreeNode[];
   worldSlug: string;
   pathname: string;
   depth: number;
   dnd: DragApi | null;
+  fold: FoldApi;
 }) {
   return (
     <ul>
       {nodes.map((node) => {
         const href = `/w/${worldSlug}/p/${node.id}`;
         const active = pathname === href;
+        const hasChildren = node.children.length > 0;
+        const open = hasChildren && !fold.collapsed.has(node.id);
         return (
           <li key={node.id}>
-            <Link
-              href={href}
-              aria-current={active ? "page" : undefined}
-              draggable={dnd !== null}
-              onDragStart={
-                dnd
-                  ? (event) => {
-                      event.dataTransfer.effectAllowed = "move";
-                      event.dataTransfer.setData("text/plain", node.id);
-                      dnd.start(node.id);
-                    }
-                  : undefined
-              }
-              onDragOver={dnd ? (event) => dnd.over(event, node.id) : undefined}
-              onDrop={
-                dnd
-                  ? (event) => {
-                      event.preventDefault();
-                      dnd.release(node.id);
-                    }
-                  : undefined
-              }
-              onDragEnd={dnd?.end}
-              className={`rounded-wiki flex items-center gap-2 py-1 pr-2 ${
-                active ? "bg-wiki-panel text-wiki-accent" : "hover:bg-wiki-panel"
-              } ${dnd?.dragId === node.id ? "opacity-50" : ""} ${dropClass(dnd, node.id)}`}
-              style={{ paddingLeft: `${0.5 + depth * 0.9}rem` }}
-            >
-              {node.kind === "folder" ? (
-                <Folder size={14} className="text-wiki-accent shrink-0" />
+            <div className="flex items-center" style={{ paddingLeft: `${depth * 0.9}rem` }}>
+              {hasChildren ? (
+                <button
+                  type="button"
+                  onClick={() => fold.toggle(node.id)}
+                  aria-expanded={open}
+                  aria-label={open ? es.pages.collapse(node.title) : es.pages.expand(node.title)}
+                  className="text-wiki-muted hover:text-wiki-text flex h-6 w-5 shrink-0 items-center justify-center"
+                >
+                  {open ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+                </button>
               ) : (
-                <FileText size={14} className="text-wiki-muted shrink-0" />
+                <span className="w-5 shrink-0" />
               )}
-              <span className="min-w-0 flex-1 truncate">{node.title}</span>
-              {/* Indicadores para el GM (DESIGN §4) */}
-              {node.visibility === "gm" && (
-                <Lock
-                  size={12}
-                  className="shrink-0 text-[var(--vis-gm)]"
-                  aria-label={es.pages.badgeGm}
-                />
-              )}
-              {node.visibility === "custom" && (
-                <Eye
-                  size={12}
-                  className="shrink-0 text-[var(--vis-custom)]"
-                  aria-label={es.pages.badgeCustom}
-                />
-              )}
-              {/* Para el jugador: el personaje activo no conoce esta página (R-02) */}
-              {!node.knownByActive && (
-                <AlertTriangle
-                  size={12}
-                  className="shrink-0 text-[var(--vis-unknown)]"
-                  aria-label={es.pages.unknownBanner}
-                />
-              )}
-            </Link>
-            {node.children.length > 0 && (
+              <Link
+                href={href}
+                aria-current={active ? "page" : undefined}
+                draggable={dnd !== null}
+                onDragStart={
+                  dnd
+                    ? (event) => {
+                        event.dataTransfer.effectAllowed = "move";
+                        event.dataTransfer.setData("application/x-wiki-page", node.id); // no "text/plain": el editor lo pegaría como texto
+                        dnd.start(node.id);
+                      }
+                    : undefined
+                }
+                onDragOver={dnd ? (event) => dnd.over(event, node.id) : undefined}
+                onDrop={
+                  dnd
+                    ? (event) => {
+                        event.preventDefault();
+                        dnd.release(node.id);
+                      }
+                    : undefined
+                }
+                onDragEnd={dnd?.end}
+                className={`rounded-wiki flex min-w-0 flex-1 items-center gap-2 py-1 pr-2 pl-1 ${
+                  active ? "bg-wiki-panel text-wiki-accent" : "hover:bg-wiki-panel"
+                } ${dnd?.dragId === node.id ? "opacity-50" : ""} ${dropClass(dnd, node.id)}`}
+              >
+                {node.kind === "folder" ? (
+                  <Folder size={14} className="text-wiki-accent shrink-0" />
+                ) : (
+                  <FileText size={14} className="text-wiki-muted shrink-0" />
+                )}
+                <span className="min-w-0 flex-1 truncate">{node.title}</span>
+                {/* Indicadores para el GM (DESIGN §4) */}
+                {node.visibility === "gm" && (
+                  <Lock
+                    size={12}
+                    className="shrink-0 text-[var(--vis-gm)]"
+                    aria-label={es.pages.badgeGm}
+                  />
+                )}
+                {node.visibility === "custom" && (
+                  <Eye
+                    size={12}
+                    className="shrink-0 text-[var(--vis-custom)]"
+                    aria-label={es.pages.badgeCustom}
+                  />
+                )}
+                {/* Para el jugador: el personaje activo no conoce esta página (R-02) */}
+                {!node.knownByActive && (
+                  <AlertTriangle
+                    size={12}
+                    className="shrink-0 text-[var(--vis-unknown)]"
+                    aria-label={es.pages.unknownBanner}
+                  />
+                )}
+              </Link>
+            </div>
+            {open && (
               <TreeList
                 nodes={node.children}
                 worldSlug={worldSlug}
                 pathname={pathname}
                 depth={depth + 1}
                 dnd={dnd}
+                fold={fold}
               />
             )}
           </li>

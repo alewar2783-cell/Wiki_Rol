@@ -44,6 +44,7 @@ import { applyBlockOps } from "@/server/actions/blocks";
 import { createSavePoint } from "@/server/actions/save-points";
 import type { ImageInfo } from "@/server/queries/assets";
 import type { BlockNode } from "@/server/queries/blocks";
+import { BLOCK_DRAG_TYPE, SETTLE_AUTOSAVE_EVENT } from "./editor-events";
 import { BlockMenu } from "./block-menu";
 import { ImageBlock } from "./image-block";
 import { SaveButton } from "./save-button";
@@ -193,16 +194,31 @@ export function BlockEditor({
   );
 
   // ── Punto de guardado (ED-13b) ────────────────────────────────────
+  // Manda ya lo que quede del autoguardado y espera a que llegue. Devuelve si quedó todo enviado.
+  const settle = useCallback(async () => {
+    clearTimeout(timer.current);
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (inflight.current) await inflight.current;
+      if (queue.current.length === 0) break;
+      await flushRef.current();
+    }
+    return !inflight.current && queue.current.length === 0;
+  }, []);
+
+  // Antes de restaurar una versión, el historial pide terminar el autoguardado: si no, algo
+  // escrito justo antes llegaría después y pisaría la versión restaurada
+  useEffect(() => {
+    const onSettle = (event: Event) => {
+      (event as CustomEvent<Promise<unknown>[]>).detail.push(settle());
+    };
+    window.addEventListener(SETTLE_AUTOSAVE_EVENT, onSettle);
+    return () => window.removeEventListener(SETTLE_AUTOSAVE_EVENT, onSettle);
+  }, [settle]);
+
   // Primero se manda lo que quede del autoguardado; luego se crea el punto en el servidor.
   const savePoint = useCallback(
     async (label: string): Promise<string | null> => {
-      clearTimeout(timer.current);
-      for (let attempt = 0; attempt < 3; attempt++) {
-        if (inflight.current) await inflight.current;
-        if (queue.current.length === 0) break;
-        await flushRef.current();
-      }
-      if (inflight.current || queue.current.length > 0) return es.savePoints.failed;
+      if (!(await settle())) return es.savePoints.failed;
       const editsBefore = editCount.current;
       const result = await createSavePoint(pageId, label);
       if (result.error) return result.error;
@@ -210,7 +226,7 @@ export function BlockEditor({
       if (editCount.current === editsBefore) setLocalDirty(false);
       return null;
     },
-    [pageId],
+    [pageId, settle],
   );
 
   // Ctrl+S guarda un punto (también con el cursor dentro de un bloque)
@@ -1039,7 +1055,7 @@ export function BlockEditor({
           onDelete={() => deleteFromMenu(block.id)}
           onDragStart={(event) => {
             event.dataTransfer.effectAllowed = "move";
-            event.dataTransfer.setData("text/plain", block.id);
+            event.dataTransfer.setData(BLOCK_DRAG_TYPE, block.id);
             setMenuFor(null);
             setDragId(block.id);
           }}
