@@ -164,3 +164,47 @@ test("Bruno ve lo de Tork en la página de NPC, pero no lo de Lyra ni lo oculto"
   await expect(page.getByText("Trasfondo oscuro")).toHaveCount(0);
   expect(await leaksSoFar()).toEqual([]);
 });
+
+test("ordenador compartido: tras cerrar sesión el GM no deja secretos en la pestaña", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const secretPage = "/w/eldoria/p/e1d00000-0000-4000-8000-000000000112";
+  // Cuenta los CANARIO del documento (si justo está navegando, espera y lo vuelve a leer)
+  const canariesInPage = async (): Promise<number> => {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return ((await page.content()).match(/CANARIO-/g) ?? []).length;
+      } catch (error) {
+        if (attempt >= 10) throw error;
+        await page.waitForLoadState();
+        await page.waitForTimeout(200);
+      }
+    }
+  };
+
+  // El GM recorre páginas secretas navegando dentro de la app (sin recargar)
+  await signIn(page, "gm@wiki.local");
+  await page.locator('a[href="/w/eldoria"]').first().click();
+  await page.locator(`a[href="${secretPage}"]`).first().click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("CANARIO-");
+  await page.locator('a[href="/panel"]').first().click();
+  await page.waitForURL("**/panel");
+
+  // Al salir se recarga el documento: Next ya no guarda escondidas las pantallas del GM
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
+  await page.waitForURL((url) => url.pathname === "/");
+  await expect(page.getByLabel("Email")).toBeVisible();
+  expect(await canariesInPage()).toBe(0);
+
+  // Ana entra en la misma pestaña y va "Atrás" por el historial que dejó el GM: en ningún paso
+  // aparece un secreto (cuántos pasos hay depende de cómo Next resuelva cada navegación)
+  await signIn(page, "ana@wiki.local");
+  expect(await canariesInPage()).toBe(0);
+  for (let step = 0; step < 8 && !page.url().endsWith(secretPage); step++) {
+    // Algunos pasos atrás los resuelve Next dentro de la app y el navegador "aborta" la carga
+    await page.goBack({ waitUntil: "commit" }).catch(() => null);
+    await page.waitForLoadState();
+    expect(await canariesInPage(), page.url()).toBe(0);
+  }
+});

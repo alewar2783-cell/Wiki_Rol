@@ -4,10 +4,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { SignOutButton } from "@/components/auth/sign-out-button";
 import { AvatarUploader } from "@/components/profile/avatar-uploader";
 import { AppShell } from "@/components/shell/app-shell";
 import { es } from "@/i18n/es";
-import { signOut } from "@/server/actions/auth";
 import { getCurrentProfile } from "@/server/queries/profile";
 import { listMyWorlds } from "@/server/queries/worlds";
 
@@ -59,14 +59,7 @@ async function Welcome() {
           {profile.email && <p className="text-wiki-muted truncate text-sm">{profile.email}</p>}
           <AvatarUploader />
         </div>
-        <form action={signOut}>
-          <button
-            type="submit"
-            className="border-wiki-border text-wiki-muted hover:text-wiki-text rounded-wiki border px-3 py-2 text-sm"
-          >
-            {es.auth.signOut}
-          </button>
-        </form>
+        <SignOutButton />
       </section>
 
       <section className="flex flex-col gap-3">
