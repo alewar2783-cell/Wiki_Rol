@@ -96,3 +96,66 @@ insert into public.pages (id, world_id, parent_id, kind, title, visibility, visi
 -- Una página para todos, pero en la papelera
 insert into public.pages (id, world_id, kind, title, visibility, position, created_by, deleted_at) values
   ('e1d00000-0000-4000-8000-000000000114', 'e1d00000-0000-4000-8000-000000000001', 'page', 'Borrador CANARIO-f40a6c13-papelera', 'all', 'a5', 'aaaaaaaa-0000-4000-8000-000000000001', now());
+
+-- ── Página de NPC del DoD de la F2 (docs/guias/F2-editor.md, F2.9) ────
+-- "Capitana Vesna": bloques en 2 columnas, un panel "Trasfondo oscuro" oculto y una propiedad
+-- "Verdadera lealtad" revelada solo a Lyra · Los Lobos. Ana ve lo suyo (con ⚠ en lo que conoce
+-- por "Solo de Ana"); lo que no le toca lleva CANARIO-… para el test canario.
+insert into public.pages (id, world_id, parent_id, kind, title, visibility, visible_to, position, created_by) values
+  ('e1d00000-0000-4000-8000-000000000115', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000105', 'page', 'Capitana Vesna', 'all', '{}', 'a3', 'aaaaaaaa-0000-4000-8000-000000000001');
+
+-- Contenido de un bloque de texto: documento de TipTap con un solo párrafo (src/lib/blocks/rich-text.ts)
+create function pg_temp.rich(p_text text)
+returns jsonb
+language sql
+as $$
+  select jsonb_build_object('rich', jsonb_build_object('type', 'doc', 'content', jsonb_build_array(
+    jsonb_build_object('type', 'paragraph', 'content', jsonb_build_array(
+      jsonb_build_object('type', 'text', 'text', p_text))))));
+$$;
+
+-- Los bloques van por niveles: el trigger calcula la visibilidad efectiva con la del padre
+insert into public.blocks (id, world_id, page_id, parent_block_id, type, content, position, visibility, visible_to) values
+  ('e1d00000-0000-4000-8000-000000000b01', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000115', null, 'paragraph',
+   pg_temp.rich('Capitana de la guardia de Puerto Niebla. Todo el puerto la conoce por su voz de trueno.'), 'a0', 'all', '{}'),
+  ('e1d00000-0000-4000-8000-000000000b02', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000115', null, 'columns', '{}', 'a1', 'all', '{}'),
+  ('e1d00000-0000-4000-8000-000000000b0b', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000115', null, 'panel',
+   '{"title": "Trasfondo oscuro CANARIO-3f6b8d21-panel", "variant": "danger"}', 'a2', 'gm', '{}');
+insert into public.blocks (id, world_id, page_id, parent_block_id, type, content, position, visibility, visible_to) values
+  ('e1d00000-0000-4000-8000-000000000b03', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000115', 'e1d00000-0000-4000-8000-000000000b02', 'column', '{}', 'a0', 'all', '{}'),
+  ('e1d00000-0000-4000-8000-000000000b04', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000115', 'e1d00000-0000-4000-8000-000000000b02', 'column', '{}', 'a1', 'all', '{}'),
+  -- "como su panel": queda oculto con él (un hijo nunca es más visible que su padre)
+  ('e1d00000-0000-4000-8000-000000000b0c', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000115', 'e1d00000-0000-4000-8000-000000000b0b', 'paragraph',
+   pg_temp.rich('CANARIO-9c41e7a0-trasfondo Fue espía del Imperio y vendió a su propio hermano.'), 'a0', 'all', '{}');
+insert into public.blocks (id, world_id, page_id, parent_block_id, type, content, position, visibility, visible_to) values
+  ('e1d00000-0000-4000-8000-000000000b05', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000115', 'e1d00000-0000-4000-8000-000000000b03', 'heading_2',
+   pg_temp.rich('Apariencia'), 'a0', 'all', '{}'),
+  ('e1d00000-0000-4000-8000-000000000b06', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000115', 'e1d00000-0000-4000-8000-000000000b03', 'paragraph',
+   pg_temp.rich('Alta, pelo gris recogido y una cicatriz que le cruza la mejilla.'), 'a1', 'all', '{}'),
+  ('e1d00000-0000-4000-8000-000000000b07', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000115', 'e1d00000-0000-4000-8000-000000000b04', 'heading_2',
+   pg_temp.rich('Lo que se rumorea'), 'a0', 'all', '{}'),
+  ('e1d00000-0000-4000-8000-000000000b08', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000115', 'e1d00000-0000-4000-8000-000000000b04', 'paragraph',
+   pg_temp.rich('Dicen que nunca ha perdido un duelo.'), 'a1', 'all', '{}'),
+  ('e1d00000-0000-4000-8000-000000000b09', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000115', 'e1d00000-0000-4000-8000-000000000b04', 'paragraph',
+   pg_temp.rich('Lyra la vio salir de la cueva de noche, con un mapa del puerto.'), 'a2', 'custom', '{e1d00000-0000-4000-8000-0000000000f2}'), -- Lyra · Solo de Ana
+  ('e1d00000-0000-4000-8000-000000000b0a', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000115', 'e1d00000-0000-4000-8000-000000000b04', 'paragraph',
+   pg_temp.rich('CANARIO-52d0a9f3-tork Tork le debe una mano de cartas que nunca pagó.'), 'a3', 'custom', '{e1d00000-0000-4000-8000-0000000000f3}'); -- Tork · Los Lobos
+
+-- Infobox: propiedades por sección y una pestaña de imagen oculta
+insert into public.property_definitions (id, world_id, page_id, key, label, type, section, position, visibility, visible_to) values
+  ('e1d00000-0000-4000-8000-000000000e01', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000115', 'raza', 'Raza', 'text', 'Datos', 'a0', 'all', '{}'),
+  ('e1d00000-0000-4000-8000-000000000e02', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000115', 'cargo', 'Cargo', 'text', 'Datos', 'a1', 'all', '{}'),
+  ('e1d00000-0000-4000-8000-000000000e03', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000115', 'nombre_real', 'Nombre real', 'text', 'Datos', 'a2', 'all', '{}'),
+  ('e1d00000-0000-4000-8000-000000000e04', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000115', 'verdadera_lealtad', 'Verdadera lealtad', 'text', 'Secretos', 'a3', 'custom', '{e1d00000-0000-4000-8000-0000000000f1}'), -- Lyra · Los Lobos
+  ('e1d00000-0000-4000-8000-000000000e05', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000115', 'deuda', 'Deuda CANARIO-c8e1f064-tork', 'text', 'Secretos', 'a4', 'custom', '{e1d00000-0000-4000-8000-0000000000a2}'), -- Tork
+  ('e1d00000-0000-4000-8000-000000000e06', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000115', 'plan', 'Plan CANARIO-0b7d3e95-oculta', 'text', 'Secretos', 'a5', 'gm', '{}');
+insert into public.page_property_values (world_id, page_id, property_id, value, visibility) values
+  ('e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000115', 'e1d00000-0000-4000-8000-000000000e01', '{"text": "Humana"}', 'all'),
+  ('e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000115', 'e1d00000-0000-4000-8000-000000000e02', '{"text": "Capitana de la guardia"}', 'all'),
+  -- La fila se ve, pero el valor oculto no viaja
+  ('e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000115', 'e1d00000-0000-4000-8000-000000000e03', '{"text": "Vesna Draskova CANARIO-6a2f5b17-valor"}', 'gm'),
+  ('e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000115', 'e1d00000-0000-4000-8000-000000000e04', '{"text": "Sirve en secreto a la Resistencia del Norte"}', 'all'),
+  ('e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000115', 'e1d00000-0000-4000-8000-000000000e05', '{"text": "100 coronas CANARIO-d4a09c2b-tork"}', 'all'),
+  ('e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000115', 'e1d00000-0000-4000-8000-000000000e06', '{"text": "Abrir la puerta del puerto CANARIO-e7f15a38-oculta"}', 'all');
+insert into public.infobox_images (id, world_id, page_id, label, caption, position, visibility) values
+  ('e1d00000-0000-4000-8000-000000000e21', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000115', 'Forma real CANARIO-1f8c', 'CANARIO-a93e6d02-pestana Su cara sin el disfraz', 'a0', 'gm');
