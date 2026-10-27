@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { es } from "@/i18n/es";
 import { getPublicEnv } from "@/lib/env";
@@ -7,6 +8,14 @@ import { createSupabaseServerClient } from "@/server/supabase";
 
 /** Resultado que la pantalla de login muestra debajo del formulario. */
 export type AuthFormState = { error: string | null; email?: string };
+
+/**
+ * Cambió quién está conectado: se vacía la memoria del navegador (la caché del cliente de Next).
+ * Si no, en la misma pestaña, Ana podría ver páginas que le llegaron al GM antes de salir.
+ */
+function forgetPreviousUser() {
+  revalidatePath("/", "layout");
+}
 
 const MIN_PASSWORD_LENGTH = 6; // igual que minimum_password_length en supabase/config.toml
 
@@ -59,6 +68,7 @@ export async function signInWithPassword(
     // Devolvemos el email para que el formulario no lo borre (la contraseña sí se borra)
     return { error: authErrorMessage(error.code), email };
   }
+  forgetPreviousUser();
   redirect(safeNext(formData));
 }
 
@@ -91,6 +101,7 @@ export async function signUpWithPassword(
     // Pasa si Supabase exige confirmar el email (no ocurre en local)
     return { error: es.auth.errors.confirmEmail, email };
   }
+  forgetPreviousUser();
   redirect(safeNext(formData));
 }
 
@@ -110,9 +121,9 @@ export async function signInWithGoogle() {
   redirect(data.url);
 }
 
-/** Cierra la sesión y vuelve a la portada. */
-export async function signOut() {
+/** Cierra la sesión. El botón luego recarga la página entera (ver SignOutButton). */
+export async function signOut(): Promise<void> {
   const supabase = await createSupabaseServerClient();
   await supabase.auth.signOut();
-  redirect("/");
+  forgetPreviousUser();
 }
