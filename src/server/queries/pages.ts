@@ -94,6 +94,13 @@ export async function getPageView(
   };
 }
 
+/** Los alias de una página (NAV-04). Solo los pide el GM, para editarlos. */
+export async function getPageAliases(pageId: string): Promise<string[]> {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase.from("pages").select("aliases").eq("id", pageId).maybeSingle();
+  return data?.aliases ?? [];
+}
+
 export type AudienceOption = { id: string; label: string };
 export type AudienceOptions = {
   campaigns: AudienceOption[];

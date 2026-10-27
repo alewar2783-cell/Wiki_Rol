@@ -69,3 +69,27 @@ body {
 .tiptap:focus-visible {
   outline: none;
 }
+
+/* Menciones (F3.2): enlace con el título actual de la página, o ??? si no la puedes ver */
+.mention,
+.tiptap a.mention,
+.wiki-rich a.mention {
+  color: var(--wiki-link);
+  text-decoration: none;
+  border-radius: var(--wiki-radius);
+  padding: 0 0.2em;
+  background: color-mix(in srgb, var(--wiki-link) 12%, transparent);
+}
+a.mention:hover {
+  text-decoration: underline;
+}
+.mention.mention-hidden {
+  color: var(--wiki-link-missing);
+  background: transparent;
+  border: 1px dashed var(--wiki-panel-border);
+  cursor: default;
+}
+.mention.mention-trashed {
+  text-decoration: line-through;
+  opacity: 0.7;
+}
