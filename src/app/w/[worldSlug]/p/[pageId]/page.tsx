@@ -7,6 +7,7 @@ import { BlockEditor } from "@/components/editor/block-editor";
 import { BlockView } from "@/components/editor/block-view";
 import { PageHistoryPanel } from "@/components/history/page-history";
 import { InfoboxEditor } from "@/components/infobox/infobox-editor";
+import { Backlinks } from "@/components/links/backlinks";
 import { InfoboxView } from "@/components/infobox/infobox-view";
 import { AliasesForm } from "@/components/pages/aliases-form";
 import { CreatePageForm } from "@/components/pages/create-page-form";
@@ -25,6 +26,7 @@ import {
 } from "@/server/queries/pages";
 import { getImageUrls, imageAssetIds } from "@/server/queries/assets";
 import { getPageBlocks } from "@/server/queries/blocks";
+import { getPageBacklinks } from "@/server/queries/links";
 import { getPageInfobox, infoboxAssetIds } from "@/server/queries/infobox";
 import { getPageHistory } from "@/server/queries/save-points";
 import { getViewAs } from "@/server/queries/view-as";
@@ -96,13 +98,14 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
   }
 
   const isPage = page.kind === "page";
-  const [tree, audienceOptions, blocks, infobox, history, aliases] = await Promise.all([
+  const [tree, audienceOptions, blocks, infobox, history, aliases, backlinks] = await Promise.all([
     getWorldTree(world.id, viewAs?.id),
     editing ? getAudienceOptions(world.id) : Promise.resolve(null),
     isPage ? getPageBlocks(page.id, viewAs?.id) : Promise.resolve([]),
     isPage ? getPageInfobox(page.id, viewAs?.id) : Promise.resolve({ images: [], properties: [] }),
     editing && isPage ? getPageHistory(page.id) : Promise.resolve(noHistory),
     editing ? getPageAliases(page.id) : Promise.resolve([]),
+    getPageBacklinks(page.id, viewAs?.id),
   ]);
   // URLs firmadas de las imágenes, pedidas con la sesión del usuario (PERMISSIONS §6)
   const images = await getImageUrls([...imageAssetIds(blocks), ...infoboxAssetIds(infobox)]);
@@ -228,6 +231,9 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
           )}
         </section>
       )}
+
+      {/* PG-06: quién menciona esta página (solo lo que quien lee puede ver) */}
+      <Backlinks groups={backlinks} worldSlug={world.slug} />
 
       {editing && audienceOptions && (
         <section className="border-wiki-border bg-wiki-panel rounded-wiki flex flex-col gap-5 border p-4">

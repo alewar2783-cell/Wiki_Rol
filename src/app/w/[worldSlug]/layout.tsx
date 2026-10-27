@@ -2,6 +2,7 @@ import { Trash2 } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
+import { MentionPreview } from "@/components/links/mention-preview";
 import { CreatePageForm } from "@/components/pages/create-page-form";
 import { PageTree } from "@/components/pages/page-tree";
 import { AppShell } from "@/components/shell/app-shell";
@@ -91,6 +92,7 @@ async function WorldFrame({
     >
       {viewAs && <ViewAsBanner worldId={world.id} label={viewAs.label} />}
       {children}
+      <MentionPreview worldSlug={world.slug} />
     </AppShell>
   );
 }

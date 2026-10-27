@@ -599,6 +599,9 @@ isOneToOne: false
 "get_page_infobox":
 { Args: { "p_as_participation"?: string,"p_page_id": string }; Returns: Json
                            },
+"get_page_preview":
+{ Args: { "p_as_participation"?: string,"p_page_id": string }; Returns: Json
+                           },
 "get_page_view":
 { Args: { "p_as_participation"?: string,"p_page_id": string }; Returns: {
               "breadcrumbs": Json,"icon": string,"id": string,"kind": Database["public"]['Enums']["page_kind"],"known_by_active": boolean,"title": string,"visibility": Database["public"]['Enums']["visibility_level"],"visible_to": (string)[],"world_id": string
