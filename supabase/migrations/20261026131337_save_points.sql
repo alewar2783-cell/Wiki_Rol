@@ -303,6 +303,7 @@ declare
   v_restore uuid;
   v_headers text := current_setting('request.headers', true);
   v_item jsonb;
+  v_before uuid;
 begin
   select id, page_id, label, created_at, snapshot into v_batch
   from public.change_batches where id = p_batch_id and page_id is not null;
@@ -322,8 +323,11 @@ begin
   end if;
 
   -- Lo que hubiera sin guardar no se pierde: queda en un punto "Antes de restaurar"
+  -- (si al compactar no queda nada, p. ej. algo que se movió y se volvió a dejar igual, no se guarda)
   if public.page_has_unsaved_changes(v_batch.page_id) then
-    perform public.create_save_point(v_batch.page_id, 'Antes de restaurar');
+    v_before := public.create_save_point(v_batch.page_id, 'Antes de restaurar');
+    delete from public.change_batches b
+    where b.id = v_before and not exists (select 1 from public.audit_log a where a.batch_id = v_before);
   end if;
 
   -- Los cambios de la restauración van a su propio lote (el trigger lo lee de la cabecera)

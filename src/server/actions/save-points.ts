@@ -28,10 +28,19 @@ export async function createSavePoint(pageId: string, label: string): Promise<Fo
 }
 
 /** Volver la página a un punto de guardado (ROLL-01, solo el GM). */
-export async function restoreSavePoint(formData: FormData): Promise<void> {
-  const batchId = formData.get("batchId");
-  if (typeof batchId !== "string") return;
+export async function restoreSavePoint(
+  batchId: string,
+): Promise<{ error: string | null; unchanged: boolean }> {
   const supabase = await createSupabaseServerClient();
-  await supabase.rpc("restore_save_point", { p_batch_id: batchId });
+  const { data, error } = await supabase.rpc("restore_save_point", { p_batch_id: batchId });
+  if (error) {
+    return {
+      error: error.code === "42501" ? es.worlds.errors.onlyGm : es.savePoints.restoreFailed,
+      unchanged: false,
+    };
+  }
+  // Si devuelve el mismo punto, la página ya estaba así (no se creó nada nuevo)
+  if (data === batchId) return { error: null, unchanged: true };
   refresh();
+  return { error: null, unchanged: false };
 }

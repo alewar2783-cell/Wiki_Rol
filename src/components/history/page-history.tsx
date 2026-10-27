@@ -1,9 +1,8 @@
-import { History, RotateCcw } from "lucide-react";
-import { ConfirmButton } from "@/components/pages/confirm-button";
+import { History } from "lucide-react";
 import { es } from "@/i18n/es";
 import { type ChangeSummary, summarizeChanges } from "@/lib/history/summary";
-import { restoreSavePoint } from "@/server/actions/save-points";
 import type { PageHistory } from "@/server/queries/save-points";
+import { RestoreButton } from "./restore-button";
 
 const dateFormat = new Intl.DateTimeFormat("es", { dateStyle: "medium", timeStyle: "short" });
 
@@ -51,15 +50,7 @@ export function PageHistoryPanel({ history }: { history: PageHistory }) {
                       </ul>
                     )}
                     {/* También en el más reciente: sirve para descartar lo que no se guardó */}
-                    <form action={restoreSavePoint}>
-                      <input type="hidden" name="batchId" value={point.id} />
-                      <ConfirmButton
-                        message={es.savePoints.restoreConfirm(name)}
-                        className="text-wiki-link flex items-center gap-1 text-xs hover:underline"
-                      >
-                        <RotateCcw size={12} /> {es.savePoints.restore}
-                      </ConfirmButton>
-                    </form>
+                    <RestoreButton batchId={point.id} name={name} />
                   </div>
                 </details>
               </li>

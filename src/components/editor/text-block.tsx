@@ -7,6 +7,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { docOf, richTextExtensions } from "@/lib/blocks/rich-text";
 import { useHydrated } from "@/lib/use-hydrated";
 import { type BlockKeyHandlers, BlockKeys } from "./block-keys";
+import { BLOCK_DRAG_TYPE } from "./editor-events";
 
 type Props = {
   id: string;
@@ -54,7 +55,11 @@ export function TextBlock({
       content: docOf(content),
       immediatelyRender: hydrated,
       onUpdate: ({ editor }) => onChangeRef.current(editor.getJSON()),
-      editorProps: { attributes: { class: "outline-none min-h-[1.5em]" } },
+      editorProps: {
+        attributes: { class: "outline-none min-h-[1.5em]" },
+        // Un bloque arrastrado no es texto para pegar: lo mueve el lienzo (block-editor)
+        handleDrop: (_view, event) => event.dataTransfer?.types.includes(BLOCK_DRAG_TYPE) ?? false,
+      },
     },
     [],
   );

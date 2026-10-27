@@ -153,6 +153,8 @@ export const es = {
     save: "Guardar",
     saving: "Guardando…",
     trash: "Mandar a la papelera",
+    collapse: (title: string) => `Plegar «${title}»`,
+    expand: (title: string) => `Desplegar «${title}»`,
     trashProtected: (title: string) =>
       `Es una página grande o con subpáginas. Escribe «${title}» para confirmar:`,
     trashTypeName: "Nombre de la página",
@@ -282,8 +284,12 @@ export const es = {
     changes: (count: number) => (count === 1 ? "1 cambio" : `${count} cambios`),
     noChanges: "Sin cambios respecto al anterior",
     restore: "Volver a esta versión",
-    restoreConfirm: (label: string) =>
-      `¿Volver la página a «${label}»? Lo que no esté guardado se guardará antes, así que podrás deshacerlo.`,
+    restoreAsk: (label: string) =>
+      `¿Volver la página a «${label}»? Lo que no esté guardado se guarda antes, así que se puede deshacer.`,
+    restoreYes: "Sí, volver",
+    restoring: "Restaurando…",
+    restored: "Listo: la página volvió a esta versión.",
+    restoreUnchanged: "La página ya está igual que en este punto: no había nada que cambiar.",
     restoreFailed: "No se pudo restaurar. Recarga la página y prueba otra vez.",
     beforeRestore: "Antes de restaurar",
     targets: {
