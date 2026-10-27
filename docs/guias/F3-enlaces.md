@@ -1,0 +1,51 @@
+# Guía F3 — Enlaces, backlinks y búsqueda
+
+> Objetivo (ROADMAP F3): que las páginas se **enlacen** entre sí como en una wiki de verdad, que cada página
+> muestre **quién la menciona** y que se pueda **buscar** en todo el mundo con Ctrl+K. Con esto la wiki llega al **MVP**.
+> **DoD (MVP):** el mundo que estás preparando puede vivir en la app y usarse como wiki con secretos durante una sesión.
+
+Como en F1 y F2, todo se hace **en local** y cada parte se prueba (tests + navegador + canario) antes de seguir.
+
+## Partes
+
+| Parte | Qué | Estado |
+|---|---|---|
+| **F3.1** | Base de datos: tabla `links` que un **trigger** llena con las menciones de cada bloque, el nodo `mention` guarda solo el id de la página, `get_page_blocks` pone el **título actual** o **`???`**, alias de página, selector de páginas (`find_pages`) y backlinks (`get_page_backlinks`) filtrados por permisos + 30 tests pgTAP | ✅ |
+| **F3.2** | Menciones en el editor: `@` y `[[` abren el selector, "Crear página «X»" al vuelo, alias en Herramientas del GM, `???` sin enlace para quien no ve el destino; menciones en el mundo demo y canario ampliado | ⏳ |
+| **F3.3** | Sección **"Páginas que mencionan esto"** al final de cada página y **tarjeta de vista previa** al pasar el ratón por una mención (en el móvil, pulsación larga) | ⏳ |
+| **F3.4** | **Búsqueda global (Ctrl+K)**: títulos, alias, texto de los bloques y valores de la Infobox, con fragmento resaltado y ruta completa; sin tildes ni mayúsculas; filtrada en la base; canario de búsqueda | ⏳ |
+
+## Decisiones
+
+- **La mención no guarda texto** (DATA_MODEL §4, PERMISSIONS F-01): dentro del bloque solo queda
+  `{"type": "mention", "attrs": {"page_id": "…"}}`. El título se pone **al leer**. Así, si renombras la página,
+  todas sus menciones cambian solas, y si la página está oculta para alguien, su título nunca viaja.
+- **Quien no ve la página destino recibe `???`** sin enlace y **sin el id** de la página: la base de datos cambia el
+  nodo por `{"hidden": true}` antes de enviarlo. Así un jugador ni siquiera puede saber si dos `???` son la misma página.
+- **Los enlaces los mantiene la base** (STRUCTURE §5): cada vez que se guarda un bloque, un trigger lee sus menciones y
+  reescribe sus filas en `links`. La app nunca escribe en `links`, así que backlinks y contenido no se desincronizan.
+- **Un backlink solo aparece si ves el bloque que menciona** (NAV-03). Si el párrafo que menciona a Aldric está oculto
+  para ti, en la página de Aldric no aparece nada.
+- **Los alias** ("Rey Aldric" ↔ "Aldric III") sirven para encontrar la página en el selector y en la búsqueda; la mención
+  siempre muestra el título actual (NAV-02, NAV-04).
+- **Una página creada desde una mención** nace oculta (R-06), como todas, y en la misma carpeta que la página que estás
+  editando. Luego la puedes mover o revelar.
+- **Pendiente para más adelante:** menciones dentro de valores de la Infobox (llegan con las propiedades enriquecidas, F4),
+  mencionar un bloque concreto (`@Aldric › Trasfondo`, NAV-09) y pedir información desde un `???` (REQ-01, F5).
+
+## Cómo funcionan los enlaces por dentro (F3.1)
+
+- **Guardar:** cuando el editor guarda un bloque, PostgreSQL hace dos cosas solo (con *triggers*):
+  1. **limpia** cada mención para que quede solo `page_id` (si el editor mandó el título, se descarta);
+  2. **reescribe** las filas de ese bloque en `links` (`source_block_id` → `target_page_id`). Una mención a una página de
+     otro mundo no crea enlace.
+- **Leer:** `get_page_blocks` recorre las menciones y pone el **título actual** (y el ícono) de cada página. Si quien lee no
+  ve la página destino, la mención llega como `{"hidden": true}`: ni título ni id. El GM ve también las páginas de la papelera
+  (marcadas como `trashed`).
+- **Backlinks:** `get_page_backlinks(página)` junta `links` con los bloques y páginas de origen y deja solo los que quien
+  pregunta puede ver (con `can_see`, la misma regla de siempre, y "Ver como…" incluido). Trae el texto del bloque, con
+  cada mención leída como su título o `???`.
+- **Selector:** `find_pages(mundo, texto)` busca por título y alias sin tildes ni mayúsculas: primero lo que es igual,
+  luego lo que empieza igual, luego lo que contiene el texto y, con 4 letras o más, lo que **se parece** (erratas como
+  "aldirc" → "Aldric", gracias a la extensión `pg_trgm`). Devuelve también la ruta, con `???` en las carpetas ocultas.
+- La tabla `links` **no se puede leer directamente**: diría qué páginas ocultas existen. Solo se usa a través de esas funciones.
