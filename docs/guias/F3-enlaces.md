@@ -11,7 +11,7 @@ Como en F1 y F2, todo se hace **en local** y cada parte se prueba (tests + naveg
 | Parte | Qué | Estado |
 |---|---|---|
 | **F3.1** | Base de datos: tabla `links` que un **trigger** llena con las menciones de cada bloque, el nodo `mention` guarda solo el id de la página, `get_page_blocks` pone el **título actual** o **`???`**, alias de página, selector de páginas (`find_pages`) y backlinks (`get_page_backlinks`) filtrados por permisos + 30 tests pgTAP | ✅ |
-| **F3.2** | Menciones en el editor: `@` y `[[` abren el selector, "Crear página «X»" al vuelo, alias en Herramientas del GM, `???` sin enlace para quien no ve el destino; menciones en el mundo demo y canario ampliado | ⏳ |
+| **F3.2** | Menciones en el editor: `@` y `[[` abren el selector, "Crear página «X»" al vuelo, alias en Herramientas del GM, `???` sin enlace para quien no ve el destino; menciones en el mundo demo y canario ampliado | ✅ |
 | **F3.3** | Sección **"Páginas que mencionan esto"** al final de cada página y **tarjeta de vista previa** al pasar el ratón por una mención (en el móvil, pulsación larga) | ⏳ |
 | **F3.4** | **Búsqueda global (Ctrl+K)**: títulos, alias, texto de los bloques y valores de la Infobox, con fragmento resaltado y ruta completa; sin tildes ni mayúsculas; filtrada en la base; canario de búsqueda | ⏳ |
 
@@ -49,3 +49,19 @@ Como en F1 y F2, todo se hace **en local** y cada parte se prueba (tests + naveg
   luego lo que empieza igual, luego lo que contiene el texto y, con 4 letras o más, lo que **se parece** (erratas como
   "aldirc" → "Aldric", gracias a la extensión `pg_trgm`). Devuelve también la ruta, con `???` en las carpetas ocultas.
 - La tabla `links` **no se puede leer directamente**: diría qué páginas ocultas existen. Solo se usa a través de esas funciones.
+
+## Menciones en el editor (F3.2)
+
+- En cualquier bloque de texto escribe **`@`** (al principio o después de un espacio) o **`[[`** (en cualquier sitio, y
+  admite espacios: `[[Puerto Niebla`). Aparece el **selector**: busca por título y alias, sin tildes, y tolera erratas.
+  Se elige con ↑/↓ y Enter (o con el ratón); Escape lo cierra.
+- Cada opción muestra la **ruta** de la página (`Lugares › …`) y, si la encontró por un alias, cuál ("alias: Rey Aldric").
+- Si ninguna página se llama exactamente así, la última opción es **Crear página «X»**: se crea al momento (oculta, en la
+  misma carpeta que la página que editas), aparece en el árbol y queda enlazada.
+- La mención se ve como un enlace con el título actual. Para quien no puede ver la página, es **`???`** gris, sin enlace.
+- **Alias**: en Herramientas del GM, debajo de Renombrar, escribe otros nombres separados por comas ("Rey Aldric, El Viejo").
+- En el mundo demo (`pnpm db:reset`): la Capitana Vesna menciona a **Puerto Niebla** (todos lo ven) y a **El traidor**
+  (oculto: Ana ve `???`); Puerto Niebla menciona a Vesna, y Aldric III la menciona en un párrafo oculto con un texto
+  `CANARIO-…`. Aldric tiene el alias "Rey Aldric" y Vesna, "La Capitana".
+- Detalle técnico: los datos de TipTap no son objetos "normales" de JavaScript y React no los sabía enviar al servidor
+  (salían como `"$T"`). Ahora el editor manda una copia en JSON puro; esto arreglaba también los enlaces externos.

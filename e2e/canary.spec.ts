@@ -97,6 +97,9 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   const infobox = shown(page).getByRole("complementary", { name: "Infobox" });
   const warnings = shown(page).getByLabel(UNKNOWN);
   await expect(page.getByText("Todo el puerto la conoce por su voz de trueno.")).toBeVisible();
+  // F3: la mención a Puerto Niebla es un enlace; la de una página oculta, ??? sin enlace (NAV-08)
+  await expect(shown(page).getByRole("link", { name: "Puerto Niebla" })).toBeVisible();
+  await expect(shown(page).locator("[data-mention-hidden]")).toHaveText("???");
   await expect(page.getByText("Apariencia", { exact: true })).toBeVisible();
   await expect(page.getByText("Lo que se rumorea", { exact: true })).toBeVisible();
   await expect(page.getByText("Lyra la vio salir de la cueva")).toBeVisible();

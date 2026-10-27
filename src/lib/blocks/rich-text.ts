@@ -1,4 +1,4 @@
-import type { JSONContent } from "@tiptap/core";
+import { type JSONContent, Node } from "@tiptap/core";
 import Document from "@tiptap/extension-document";
 import StarterKit from "@tiptap/starter-kit";
 
@@ -9,8 +9,87 @@ import StarterKit from "@tiptap/starter-kit";
 
 const SingleParagraphDocument = Document.extend({ content: "paragraph" });
 
-export const richTextExtensions = [
+/** Lo que ve quien no puede ver la página mencionada (S-02). */
+export const HIDDEN_LABEL = "???";
+
+/** Datos de una mención tal como llegan del servidor (get_page_blocks, F3.1). */
+export type MentionAttrs = {
+  page_id: string | null;
+  /** Título e ícono actuales: los pone el servidor al leer; nunca se guardan. */
+  title: string | null;
+  icon: string | null;
+  /** Quien lee no ve la página: llega sin id ni título y se muestra "???" (NAV-08). */
+  hidden: boolean | null;
+  /** Solo el GM: la página está en la papelera. */
+  trashed: boolean | null;
+};
+
+/** Un atributo que se lee del servidor pero no se escribe en el HTML. */
+const quietAttribute = (parse: (element: HTMLElement) => unknown = () => null) => ({
+  default: null,
+  parseHTML: parse,
+  renderHTML: () => ({}),
+});
+
+/**
+ * Mención a otra página (NAV-01, NAV-02, NAV-08): un nodo inline que guarda SOLO `page_id`
+ * (la base descarta lo demás al guardar). Se dibuja como enlace con el título actual, o como
+ * "???" sin enlace si quien lee no ve la página.
+ */
+export const Mention = Node.create<{ worldSlug: string }>({
+  name: "mention",
+  group: "inline",
+  inline: true,
+  atom: true,
+
+  addOptions() {
+    return { worldSlug: "" };
+  },
+
+  addAttributes() {
+    return {
+      page_id: quietAttribute((element) => element.getAttribute("data-mention-id")),
+      title: quietAttribute((element) => element.getAttribute("data-mention-title")),
+      icon: quietAttribute(),
+      hidden: quietAttribute((element) =>
+        element.hasAttribute("data-mention-hidden") ? true : null,
+      ),
+      trashed: quietAttribute(),
+    };
+  },
+
+  parseHTML() {
+    return [{ tag: "a[data-mention-id]" }, { tag: "span[data-mention-hidden]" }];
+  },
+
+  renderHTML({ node }) {
+    const attrs = node.attrs as MentionAttrs;
+    if (attrs.hidden || !attrs.page_id) {
+      return ["span", { class: "mention mention-hidden", "data-mention-hidden": "" }, HIDDEN_LABEL];
+    }
+    const title = attrs.title ?? HIDDEN_LABEL;
+    return [
+      "a",
+      {
+        class: attrs.trashed ? "mention mention-trashed" : "mention",
+        href: `/w/${this.options.worldSlug}/p/${attrs.page_id}`,
+        "data-mention-id": attrs.page_id,
+        "data-mention-title": title,
+      },
+      attrs.icon ? `${attrs.icon} ${title}` : title,
+    ];
+  },
+
+  renderText({ node }) {
+    const attrs = node.attrs as MentionAttrs;
+    return attrs.hidden ? HIDDEN_LABEL : `@${attrs.title ?? ""}`;
+  },
+});
+
+/** Las extensiones del texto de un bloque; las menciones enlazan dentro de ese mundo. */
+export const richTextExtensions = (worldSlug: string) => [
   SingleParagraphDocument,
+  Mention.configure({ worldSlug }),
   StarterKit.configure({
     document: false,
     blockquote: false,
@@ -37,8 +116,12 @@ export function docOf(content: Record<string, unknown>): JSONContent {
   return rich?.type === "doc" ? rich : emptyDoc;
 }
 
-/** Texto plano de un documento (para saber si un bloque está vacío). */
+/** Texto plano de un documento (para saber si un bloque está vacío). Una mención cuenta como texto. */
 export function plainText(doc: JSONContent): string {
   if (typeof doc.text === "string") return doc.text;
+  if (doc.type === "mention") {
+    const attrs = (doc.attrs ?? {}) as Partial<MentionAttrs>;
+    return attrs.hidden ? HIDDEN_LABEL : `@${attrs.title ?? "…"}`;
+  }
   return (doc.content ?? []).map(plainText).join("");
 }

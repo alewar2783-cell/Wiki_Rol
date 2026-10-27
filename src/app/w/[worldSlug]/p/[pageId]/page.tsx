@@ -8,6 +8,7 @@ import { BlockView } from "@/components/editor/block-view";
 import { PageHistoryPanel } from "@/components/history/page-history";
 import { InfoboxEditor } from "@/components/infobox/infobox-editor";
 import { InfoboxView } from "@/components/infobox/infobox-view";
+import { AliasesForm } from "@/components/pages/aliases-form";
 import { CreatePageForm } from "@/components/pages/create-page-form";
 import { MovePageForm } from "@/components/pages/move-page-form";
 import { RenamePageForm } from "@/components/pages/rename-page-form";
@@ -17,6 +18,7 @@ import { es } from "@/i18n/es";
 import { setPageKind } from "@/server/actions/pages";
 import {
   getAudienceOptions,
+  getPageAliases,
   getPageView,
   getWorldTree,
   type TreeNode,
@@ -94,12 +96,13 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
   }
 
   const isPage = page.kind === "page";
-  const [tree, audienceOptions, blocks, infobox, history] = await Promise.all([
+  const [tree, audienceOptions, blocks, infobox, history, aliases] = await Promise.all([
     getWorldTree(world.id, viewAs?.id),
     editing ? getAudienceOptions(world.id) : Promise.resolve(null),
     isPage ? getPageBlocks(page.id, viewAs?.id) : Promise.resolve([]),
     isPage ? getPageInfobox(page.id, viewAs?.id) : Promise.resolve({ images: [], properties: [] }),
     editing && isPage ? getPageHistory(page.id) : Promise.resolve(noHistory),
+    editing ? getPageAliases(page.id) : Promise.resolve([]),
   ]);
   // URLs firmadas de las imágenes, pedidas con la sesión del usuario (PERMISSIONS §6)
   const images = await getImageUrls([...imageAssetIds(blocks), ...infoboxAssetIds(infobox)]);
@@ -191,6 +194,7 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
               <BlockEditor
                 key={`${page.id}:${lastRestore}`}
                 worldId={world.id}
+                worldSlug={world.slug}
                 pageId={page.id}
                 initialBlocks={blocks}
                 initialImages={images}
@@ -198,7 +202,7 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
                 hasUnsaved={history.hasUnsaved}
               />
             ) : (
-              <BlockView blocks={blocks} images={images} />
+              <BlockView blocks={blocks} images={images} worldSlug={world.slug} />
             )}
           </div>
         </div>
@@ -237,6 +241,7 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
             currentPlaythrough={world.currentPlaythrough}
           />
           <RenamePageForm key={page.title} pageId={page.id} title={page.title} />
+          <AliasesForm key={aliases.join("|")} pageId={page.id} aliases={aliases} />
           <MovePageForm
             worldId={world.id}
             pageId={page.id}

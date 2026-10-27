@@ -82,6 +82,7 @@ const toEditorBlocks = (nodes: BlockNode[]): EditorBlock[] => flattenTree(toNest
 // Cada cambio se convierte en una operación (ADR-003); la cola las junta y las manda en tandas.
 export function BlockEditor({
   worldId,
+  worldSlug,
   pageId,
   initialBlocks,
   initialImages,
@@ -89,6 +90,8 @@ export function BlockEditor({
   hasUnsaved,
 }: {
   worldId: string;
+  /** Para los enlaces de las menciones (F3.2). */
+  worldSlug: string;
   pageId: string;
   /** El servidor ve cambios desde el último punto de guardado (p. ej. en la Infobox). */
   hasUnsaved: boolean;
@@ -157,7 +160,9 @@ export function BlockEditor({
     queue.current = [];
     saving.current = true;
     setStatus("saving");
-    const request = applyBlockOps(pageId, ops);
+    // Copia en JSON puro: los attrs de TipTap (menciones, enlaces) no son objetos "normales" y
+    // React no los sabría mandar al servidor
+    const request = applyBlockOps(pageId, JSON.parse(JSON.stringify(ops)) as BlockOp[]);
     inflight.current = request;
     const result = await request;
     inflight.current = null;
@@ -863,6 +868,9 @@ export function BlockEditor({
       handlers={handlersFor(block.id)}
       onChange={(doc) => onTextChange(block.id, doc)}
       onReady={onReady}
+      worldId={worldId}
+      worldSlug={worldSlug}
+      pageId={pageId}
     />
   );
 

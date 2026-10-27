@@ -114,10 +114,28 @@ as $$
       jsonb_build_object('type', 'text', 'text', p_text))))));
 $$;
 
+-- Lo mismo con varios nodos inline (texto y menciones, F3)
+create function pg_temp.rich_nodes(p_nodes jsonb)
+returns jsonb
+language sql
+as $$
+  select jsonb_build_object('rich', jsonb_build_object('type', 'doc', 'content', jsonb_build_array(
+    jsonb_build_object('type', 'paragraph', 'content', p_nodes))));
+$$;
+create function pg_temp.txt(p_text text) returns jsonb language sql as $$
+  select jsonb_build_object('type', 'text', 'text', p_text);
+$$;
+-- Mención a una página: solo guarda su id (el título se pone al leer, F3.1)
+create function pg_temp.mention(p_page uuid) returns jsonb language sql as $$
+  select jsonb_build_object('type', 'mention', 'attrs', jsonb_build_object('page_id', p_page));
+$$;
+
 -- Los bloques van por niveles: el trigger calcula la visibilidad efectiva con la del padre
 insert into public.blocks (id, world_id, page_id, parent_block_id, type, content, position, visibility, visible_to) values
   ('e1d00000-0000-4000-8000-000000000b01', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000115', null, 'paragraph',
-   pg_temp.rich('Capitana de la guardia de Puerto Niebla. Todo el puerto la conoce por su voz de trueno.'), 'a0', 'all', '{}'),
+   pg_temp.rich_nodes(jsonb_build_array(pg_temp.txt('Capitana de la guardia de '),
+     pg_temp.mention('e1d00000-0000-4000-8000-000000000102'),
+     pg_temp.txt('. Todo el puerto la conoce por su voz de trueno.'))), 'a0', 'all', '{}'),
   ('e1d00000-0000-4000-8000-000000000b02', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000115', null, 'columns', '{}', 'a1', 'all', '{}'),
   ('e1d00000-0000-4000-8000-000000000b0b', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000115', null, 'panel',
    '{"title": "Trasfondo oscuro CANARIO-3f6b8d21-panel", "variant": "danger"}', 'a2', 'gm', '{}');
@@ -136,10 +154,27 @@ insert into public.blocks (id, world_id, page_id, parent_block_id, type, content
    pg_temp.rich('Lo que se rumorea'), 'a0', 'all', '{}'),
   ('e1d00000-0000-4000-8000-000000000b08', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000115', 'e1d00000-0000-4000-8000-000000000b04', 'paragraph',
    pg_temp.rich('Dicen que nunca ha perdido un duelo.'), 'a1', 'all', '{}'),
+  -- F3: un párrafo que todos ven con una mención a una página oculta → Ana ve "???"
+  ('e1d00000-0000-4000-8000-000000000b0d', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000115', 'e1d00000-0000-4000-8000-000000000b04', 'paragraph',
+   pg_temp.rich_nodes(jsonb_build_array(pg_temp.txt('La han visto hablando con '),
+     pg_temp.mention('e1d00000-0000-4000-8000-000000000112'), pg_temp.txt(' en el muelle.'))), 'a15', 'all', '{}'),
   ('e1d00000-0000-4000-8000-000000000b09', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000115', 'e1d00000-0000-4000-8000-000000000b04', 'paragraph',
    pg_temp.rich('Lyra la vio salir de la cueva de noche, con un mapa del puerto.'), 'a2', 'custom', '{e1d00000-0000-4000-8000-0000000000f2}'), -- Lyra · Solo de Ana
   ('e1d00000-0000-4000-8000-000000000b0a', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000115', 'e1d00000-0000-4000-8000-000000000b04', 'paragraph',
    pg_temp.rich('CANARIO-52d0a9f3-tork Tork le debe una mano de cartas que nunca pagó.'), 'a3', 'custom', '{e1d00000-0000-4000-8000-0000000000f3}'); -- Tork · Los Lobos
+
+-- ── Enlaces del DoD de la F3 (docs/guias/F3-enlaces.md) ───────────────
+-- Puerto Niebla menciona a Vesna (backlink que todos ven); Aldric la menciona en un bloque
+-- oculto (backlink que Ana NO debe recibir). Alias para el selector y la búsqueda.
+insert into public.blocks (id, world_id, page_id, parent_block_id, type, content, position, visibility, visible_to) values
+  ('e1d00000-0000-4000-8000-000000000b0e', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000102', null, 'paragraph',
+   pg_temp.rich_nodes(jsonb_build_array(pg_temp.txt('La guardia del puerto la manda '),
+     pg_temp.mention('e1d00000-0000-4000-8000-000000000115'), pg_temp.txt(', desde la torre del faro.'))), 'a0', 'all', '{}'),
+  ('e1d00000-0000-4000-8000-000000000b0f', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000106', null, 'paragraph',
+   pg_temp.rich_nodes(jsonb_build_array(pg_temp.txt('CANARIO-7e2c94b1-backlink El rey planea deshacerse de '),
+     pg_temp.mention('e1d00000-0000-4000-8000-000000000115'), pg_temp.txt(' antes del invierno.'))), 'a0', 'gm', '{}');
+update public.pages set aliases = '{Rey Aldric}' where id = 'e1d00000-0000-4000-8000-000000000106';
+update public.pages set aliases = '{La Capitana}' where id = 'e1d00000-0000-4000-8000-000000000115';
 
 -- Infobox: propiedades por sección y una pestaña de imagen oculta
 insert into public.property_definitions (id, world_id, page_id, key, label, type, section, position, visibility, visible_to) values
