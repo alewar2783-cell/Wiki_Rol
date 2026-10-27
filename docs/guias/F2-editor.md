@@ -21,7 +21,7 @@ Es la fase más grande. Como en F1, se hace **en local** y cada parte se prueba 
 | **F2.7a** | Visibilidad por bloque (menú ⋮⋮, deshacer incluido), por fila y por pestaña de la Infobox; indicadores del GM (borde punteado + candado/ojo con a quién se reveló) | ✅ |
 | **F2.7b** | **"Ver como…"**: el GM ve el árbol, las páginas y la Infobox como los vería un personaje en una partida (lo decide la base) + 13 tests pgTAP | ✅ |
 | **F2.8** | Botón **Guardar** (y Ctrl+S) con nombre opcional, autoguardados compactados, historial de versiones con antes/después, **restaurar** (GM, deshacible) y borrado protegido + 17 tests pgTAP | ✅ |
-| **F2.9** | Página de NPC del DoD en el mundo demo y canario ampliado a bloques y propiedades | ⏳ siguiente |
+| **F2.9** | Página de NPC del DoD en el mundo demo ("Capitana Vesna") y canario ampliado a bloques, propiedades y pestañas de imagen, con Ana y Bruno | ✅ |
 
 ## Decisiones aplicadas
 
@@ -101,3 +101,21 @@ Es la fase más grande. Como en F1, se hace **en local** y cada parte se prueba 
 - **Volver a esta versión (ROLL-01):** cada punto guarda una **foto** de la página (bloques, Infobox y título). Restaurar deja la página como en la foto. Si había algo sin guardar, antes se guarda solo en un punto **"Antes de restaurar"**, y la restauración queda como un punto más: **todo se puede deshacer**.
 - **Borrado protegido (ROLL-03):** mandar a la papelera una página con subpáginas o con 15 bloques o más pide escribir su nombre.
 - **Pendiente para más adelante:** "deshacer mis últimos 5 guardados" para jugadores (ROLL-04) llega con las fichas y el diario (F5/F6), que es donde los jugadores editan; cerrar el lote solo tras 30 min sin cambios queda para cuando haya varios editores a la vez.
+
+## La página de NPC del DoD (F2.9)
+
+- En el mundo demo (`pnpm db:reset`) está **Personajes › Capitana Vesna**, armada en `supabase/seed.sql`:
+  - un párrafo de presentación y debajo **2 columnas** ("Apariencia" y "Lo que se rumorea");
+  - en la columna derecha, un párrafo revelado a **Lyra · Solo de Ana** y otro a **Tork · Los Lobos**;
+  - un panel **"Trasfondo oscuro" oculto** (`gm`) con un párrafo dentro que queda oculto por herencia;
+  - una Infobox con sección **Datos** (Raza, Cargo y "Nombre real" con el valor oculto) y sección **Secretos**: **"Verdadera lealtad"** revelada solo a Lyra · Los Lobos, una deuda revelada a Tork y un plan oculto; más una pestaña de imagen oculta.
+- **Qué ve cada uno** (probado en el navegador y en `e2e/canary.spec.ts`):
+  - **GM**: todo, con los bordes punteados y los íconos de candado y ojo.
+  - **Ana** jugando con Lyra · Los Lobos: las 2 columnas, la "Verdadera lealtad" y el párrafo de la cueva con ⚠ (lo sabe por "Solo de Ana"). Si cambia a Lyra · Solo de Ana, el ⚠ pasa a la "Verdadera lealtad". Ve la fila "Nombre real", pero sin valor.
+  - **Bruno** (Tork): lo de Tork (párrafo y deuda), pero ni la lealtad de Lyra ni el párrafo de la cueva.
+  - **Nadie más que el GM** recibe el panel oculto, el plan, el nombre real ni la pestaña oculta: todo eso lleva textos `CANARIO-…` y el test canario falla si alguno llega al navegador de Ana.
+- Como el contenido viene del seed y no del editor, al abrirla el GM ve **● Cambios sin guardar** hasta que pulse Guardar por primera vez.
+
+## F2 completa (en local) 🎉
+
+Las páginas tienen contenido de verdad: bloques con columnas, paneles e imágenes, una Infobox con propiedades, secretos por bloque y por propiedad que **PostgreSQL filtra antes de enviar**, "Ver como…", puntos de guardado e historial. El DoD se cumple con la Capitana Vesna y lo vigila el test canario. Lo siguiente es la **F3 — Enlaces, backlinks y búsqueda**, que cierra el MVP.

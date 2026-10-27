@@ -61,7 +61,7 @@ F00 Entorno y bases ─► F0 Fundaciones ─► F1 Mundos+Árbol ─► F2 Edit
 - Historial de página/ficha, **restaurar** (GM) y **deshacer mis últimos 5 guardados** (todos), borrado protegido. (AUDIT-04, ROLL-01, ROLL-03, ROLL-04)
 
 **Aprendes:** estado en React, componentes complejos, drag & drop, JSON, editores de texto.
-**DoD:** una página de NPC con 2 columnas, un panel "Trasfondo oscuro" oculto y una propiedad "Verdadera lealtad" visible solo para un personaje; los jugadores ven lo que les toca (con advertencia cuando corresponde) y no reciben lo oculto.
+**DoD (en local, 2026-10-27) ✅:** una página de NPC con 2 columnas, un panel "Trasfondo oscuro" oculto y una propiedad "Verdadera lealtad" visible solo para un personaje; los jugadores ven lo que les toca (con advertencia cuando corresponde) y no reciben lo oculto. Es la "Capitana Vesna" del mundo demo y la vigila el test canario ([guía F2](guias/F2-editor.md)). "Deshacer mis últimos 5 guardados" (ROLL-04) pasa a F5/F6, donde editan los jugadores.
 
 ## F3 — Enlaces, backlinks y búsqueda (≈ 3–4 semanas) → **MVP**
 - Menciones `@` / `[[`, selector rápido, crear página al vuelo, alias, `???` para páginas ocultas. (NAV-01, NAV-02, NAV-04, NAV-08)

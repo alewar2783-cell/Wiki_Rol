@@ -11,12 +11,16 @@ const HIDDEN_PAGES = ["104", "108", "111", "112", "114"].map(
   (suffix) => `/w/eldoria/p/e1d00000-0000-4000-8000-000000000${suffix}`,
 );
 
+// La página de NPC del DoD de la F2 (seed: "Capitana Vesna")
+const NPC_PAGE = "/w/eldoria/p/e1d00000-0000-4000-8000-000000000115";
+const UNKNOWN = "¡El personaje no sabe esto!";
+
 /**
- * Apunta todas las respuestas que contengan un canario (se revisan al final).
+ * Apunta todas las respuestas que contengan alguno de los textos vigilados (se revisan al final).
  * Se leen al terminar cada petición: así el cuerpo ya llegó entero (las respuestas en
  * streaming que el navegador corta al navegar nunca "terminan" y no se pueden leer).
  */
-function watchLeaks(page: Page) {
+function watchLeaks(page: Page, markers: string[] = [CANARY]) {
   const leaks: string[] = [];
   const reads: Promise<void>[] = [];
   page.on("requestfinished", (request) => {
@@ -26,7 +30,8 @@ function watchLeaks(page: Page) {
         // de revisar antes. Sin el catch, el error sale fuera del test y lo marca como fallido.
         const response = await request.response().catch(() => null);
         const body = await response?.text().catch(() => ""); // redirecciones: sin cuerpo
-        if (body?.includes(CANARY)) leaks.push(`${response?.status()} ${request.url()}`);
+        if (markers.some((marker) => body?.includes(marker)))
+          leaks.push(`${response?.status()} ${request.url()}`);
       })(),
     );
   });
@@ -45,6 +50,9 @@ async function signIn(page: Page, email: string) {
 }
 
 const tree = (page: Page) => page.getByRole("navigation", { name: "Páginas" });
+
+/** La página abierta. (Next guarda las anteriores ocultas en el HTML para volver rápido.) */
+const shown = (page: Page) => page.locator("article").filter({ visible: true });
 
 /** Elige la participación activa y espera a que el servidor la guarde. */
 async function playAs(page: Page, label: string) {
@@ -81,12 +89,34 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
 
   // Con Lyra · Los Lobos activa, lo de "Solo de Ana" lleva el aviso (R-02)…
   await tree(page).getByRole("link", { name: "La cueva de Lyra" }).click();
-  await expect(page.getByText("¡El personaje no sabe esto!")).toBeVisible();
+  await expect(shown(page).getByText(UNKNOWN)).toBeVisible();
+
+  // La página de NPC (DoD de la F2): Ana ve las 2 columnas y la "Verdadera lealtad" (revelada a
+  // Lyra · Los Lobos); el párrafo que sabe por "Solo de Ana" lleva ⚠. El panel oculto no llega.
+  await tree(page).getByRole("link", { name: "Capitana Vesna" }).click();
+  const infobox = shown(page).getByRole("complementary", { name: "Infobox" });
+  const warnings = shown(page).getByLabel(UNKNOWN);
+  await expect(page.getByText("Todo el puerto la conoce por su voz de trueno.")).toBeVisible();
+  await expect(page.getByText("Apariencia", { exact: true })).toBeVisible();
+  await expect(page.getByText("Lo que se rumorea", { exact: true })).toBeVisible();
+  await expect(page.getByText("Lyra la vio salir de la cueva")).toBeVisible();
+  await expect(infobox.getByText("Verdadera lealtad")).toBeVisible();
+  await expect(infobox.getByText("Sirve en secreto a la Resistencia del Norte")).toBeVisible();
+  await expect(infobox.getByText("Nombre real")).toBeVisible(); // la fila sí; su valor, no
+  await expect(page.getByText("Trasfondo oscuro")).toHaveCount(0);
+  await expect(warnings).toHaveCount(1); // solo el párrafo de "Solo de Ana"
+  await expect(infobox.getByLabel(UNKNOWN)).toHaveCount(0);
 
   // …y al cambiar a Lyra · Solo de Ana, el aviso pasa a lo de Los Lobos
   await playAs(page, "Lyra · Solo de Ana");
   await tree(page).getByRole("link", { name: "Fortaleza de Hierro" }).click();
-  await expect(page.getByText("¡El personaje no sabe esto!")).toBeVisible();
+  await expect(shown(page).getByText(UNKNOWN)).toBeVisible();
+  await tree(page).getByRole("link", { name: "Capitana Vesna" }).click();
+  await expect(shown(page).locator("h1")).toHaveText("Capitana Vesna");
+  await expect(
+    infobox.locator("dt", { hasText: "Verdadera lealtad" }).getByLabel(UNKNOWN),
+  ).toHaveCount(1);
+  await expect(warnings).toHaveCount(1); // ahora es la lealtad, no el párrafo
   await playAs(page, "Lyra · Los Lobos"); // deja la base como estaba
 
   // Escribir a mano la URL de algo oculto, la papelera o los ajustes del GM: 404
@@ -104,5 +134,33 @@ test("control: el GM sí recibe los CANARIO (el detector funciona)", async ({ pa
   await signIn(page, "gm@wiki.local");
   await page.goto("/w/eldoria");
   await expect(tree(page)).toContainText("El traidor");
-  expect((await leaksSoFar()).length).toBeGreaterThan(0);
+  // …y también los de la página de NPC (bloques, propiedades y la pestaña de imagen ocultas)
+  await page.goto(NPC_PAGE);
+  await expect(page.getByRole("heading", { name: "Capitana Vesna", level: 1 })).toBeVisible();
+  const leaks = await leaksSoFar();
+  expect(leaks.length).toBeGreaterThan(0);
+  expect(leaks.some((leak) => leak.includes("000000000115"))).toBe(true);
+});
+
+test("Bruno ve lo de Tork en la página de NPC, pero no lo de Lyra ni lo oculto", async ({
+  page,
+}) => {
+  // Bruno sí puede recibir los CANARIO de Tork: aquí se vigila lo que es de Lyra o del GM.
+  // (Los nombres "Verdadera lealtad" y "Trasfondo oscuro" salen también en el código de la app,
+  // así que esos se comprueban en la pantalla.)
+  const leaksSoFar = watchLeaks(page, [
+    "Resistencia del Norte", // valor de la "Verdadera lealtad"
+    "Lyra la vio salir", // párrafo revelado a Lyra · Solo de Ana
+    "CANARIO-3f6b8d21", // título del panel oculto
+    "CANARIO-9c41e7a0", // el párrafo dentro del panel oculto
+  ]);
+  await signIn(page, "bruno@wiki.local");
+  await page.goto(NPC_PAGE);
+  const infobox = page.getByRole("complementary", { name: "Infobox" });
+  await expect(page.getByText("Todo el puerto la conoce por su voz de trueno.")).toBeVisible();
+  await expect(page.getByText("Tork le debe una mano de cartas")).toBeVisible();
+  await expect(infobox).toContainText("100 coronas");
+  await expect(infobox.getByText("Verdadera lealtad")).toHaveCount(0);
+  await expect(page.getByText("Trasfondo oscuro")).toHaveCount(0);
+  expect(await leaksSoFar()).toEqual([]);
 });
