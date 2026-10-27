@@ -12,7 +12,7 @@ Como en F1 y F2, todo se hace **en local** y cada parte se prueba (tests + naveg
 |---|---|---|
 | **F3.1** | Base de datos: tabla `links` que un **trigger** llena con las menciones de cada bloque, el nodo `mention` guarda solo el id de la página, `get_page_blocks` pone el **título actual** o **`???`**, alias de página, selector de páginas (`find_pages`) y backlinks (`get_page_backlinks`) filtrados por permisos + 30 tests pgTAP | ✅ |
 | **F3.2** | Menciones en el editor: `@` y `[[` abren el selector, "Crear página «X»" al vuelo, alias en Herramientas del GM, `???` sin enlace para quien no ve el destino; menciones en el mundo demo y canario ampliado | ✅ |
-| **F3.3** | Sección **"Páginas que mencionan esto"** al final de cada página y **tarjeta de vista previa** al pasar el ratón por una mención (en el móvil, pulsación larga) | ⏳ |
+| **F3.3** | Sección **"Páginas que mencionan esto"** al final de cada página y **tarjeta de vista previa** al pasar el ratón por una mención (en el móvil, pulsación larga) + 8 tests pgTAP | ✅ |
 | **F3.4** | **Búsqueda global (Ctrl+K)**: títulos, alias, texto de los bloques y valores de la Infobox, con fragmento resaltado y ruta completa; sin tildes ni mayúsculas; filtrada en la base; canario de búsqueda | ⏳ |
 
 ## Decisiones
@@ -65,3 +65,16 @@ Como en F1 y F2, todo se hace **en local** y cada parte se prueba (tests + naveg
   `CANARIO-…`. Aldric tiene el alias "Rey Aldric" y Vesna, "La Capitana".
 - Detalle técnico: los datos de TipTap no son objetos "normales" de JavaScript y React no los sabía enviar al servidor
   (salían como `"$T"`). Ahora el editor manda una copia en JSON puro; esto arreglaba también los enlaces externos.
+
+## Backlinks y vista previa (F3.3)
+
+- Al final de cada página, **"Páginas que mencionan esto"** (PG-06): cada página que la menciona, con el texto del
+  párrafo desde donde lo hace (las menciones de ese texto también salen como título o `???`). Solo aparecen los párrafos
+  que tú puedes ver; el GM ve todos, y con "Ver como…" ve los del personaje elegido.
+- **Tarjeta de vista previa**: pasa el ratón por una mención (o por un backlink) y, tras un instante, aparece una tarjeta
+  con la imagen de la Infobox, el título, la ruta, el primer párrafo que puedes ver y hasta 4 propiedades. En el **móvil**,
+  mantén pulsada la mención medio segundo. Los `???` no tienen tarjeta.
+- La tarjeta la arma la base con `get_page_preview` (título, ruta y resumen filtrados) más `get_page_infobox` (imagen y
+  propiedades, ya filtradas desde F2.6). Si no puedes ver la página, no hay tarjeta.
+- Hacer clic en una mención **navega dentro de la app**, sin recargar. En el editor del GM el clic solo pone el cursor;
+  para ir a la página usa "Abrir página" en la tarjeta.

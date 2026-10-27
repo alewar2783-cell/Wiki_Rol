@@ -98,8 +98,16 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   const warnings = shown(page).getByLabel(UNKNOWN);
   await expect(page.getByText("Todo el puerto la conoce por su voz de trueno.")).toBeVisible();
   // F3: la mención a Puerto Niebla es un enlace; la de una página oculta, ??? sin enlace (NAV-08)
-  await expect(shown(page).getByRole("link", { name: "Puerto Niebla" })).toBeVisible();
+  const mentionLink = shown(page).locator("a.mention", { hasText: "Puerto Niebla" });
+  await expect(mentionLink).toBeVisible();
   await expect(shown(page).locator("[data-mention-hidden]")).toHaveText("???");
+  // F3.3: solo el backlink de Puerto Niebla (el párrafo oculto de Aldric III no aparece)…
+  const backlinks = shown(page).getByRole("region", { name: "Páginas que mencionan esto" });
+  await expect(backlinks.getByRole("link")).toHaveText(["Puerto Niebla"]);
+  // …y la tarjeta de vista previa al pasar el ratón por la mención
+  await mentionLink.hover();
+  await expect(page.getByRole("dialog", { name: "Puerto Niebla" })).toContainText("Lugares");
+  await page.keyboard.press("Escape");
   await expect(page.getByText("Apariencia", { exact: true })).toBeVisible();
   await expect(page.getByText("Lo que se rumorea", { exact: true })).toBeVisible();
   await expect(page.getByText("Lyra la vio salir de la cueva")).toBeVisible();

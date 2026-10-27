@@ -208,6 +208,11 @@ export const es = {
     aliasesLabel: "Alias",
     aliasesHint: "Otros nombres para encontrarla al buscar o al mencionarla, separados por comas.",
     aliasesTooMany: "Como máximo 20 alias de hasta 100 letras.",
+    backlinksTitle: "Páginas que mencionan esto",
+    backlinksEmpty: "Ninguna página que puedas ver menciona esta todavía.",
+    previewLoading: "Cargando…",
+    previewOpen: "Abrir página",
+    previewUnavailable: "No hay vista previa.",
   },
   blocks: {
     placeholder: "Escribe algo…  (# título · - lista · [] tarea · > cita · @ enlace)",
