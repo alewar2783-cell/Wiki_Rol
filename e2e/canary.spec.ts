@@ -22,7 +22,9 @@ function watchLeaks(page: Page) {
   page.on("requestfinished", (request) => {
     reads.push(
       (async () => {
-        const response = await request.response();
+        // Si el navegador ya se cerró (fin del test), esa respuesta ya no cuenta: el test terminó
+        // de revisar antes. Sin el catch, el error sale fuera del test y lo marca como fallido.
+        const response = await request.response().catch(() => null);
         const body = await response?.text().catch(() => ""); // redirecciones: sin cuerpo
         if (body?.includes(CANARY)) leaks.push(`${response?.status()} ${request.url()}`);
       })(),
