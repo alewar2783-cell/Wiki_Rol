@@ -10,21 +10,12 @@ import {
   Lock,
   MoreHorizontal,
   Plus,
-  Search,
 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useMemo, useRef, useState, useTransition } from "react";
 import { es } from "@/i18n/es";
-import {
-  canGroupBy,
-  type Column,
-  type ColumnFilter,
-  type Entry,
-  filterEntries,
-  groupEntries,
-  type Sort,
-  sortEntries,
-} from "@/lib/collections/table";
+import { type Column, type Entry, groupEntries } from "@/lib/collections/table";
+import type { ViewState } from "@/lib/collections/views";
 import { propertyTypes } from "@/lib/infobox/schema";
 import type { AudienceGroups } from "@/lib/visibility";
 import { addColumn, createEntry, setEntriesVisibility } from "@/server/actions/collections";
@@ -49,31 +40,41 @@ type Row =
 const inputClass = "border-wiki-border bg-wiki-bg rounded-wiki min-w-0 border px-2 py-1 text-sm";
 
 // Vista Tabla de una colección (DB-07). Llega ya filtrada por la base: el jugador solo recibe
-// las filas y columnas que puede ver. Ordenar, filtrar y agrupar es local; el GM además edita
-// celdas, columnas y varias filas a la vez.
+// las filas y columnas que puede ver. Las entradas llegan ya buscadas, filtradas y ordenadas
+// (CollectionView); aquí se agrupan y se dibujan. El GM además edita celdas, columnas y varias
+// filas a la vez.
 export function CollectionTable({
   worldId,
   worldSlug,
   data,
+  columns,
+  entries,
+  state,
+  onState,
   images,
   editing,
   audiences,
   collections,
+  embedded = false,
 }: {
   worldId: string;
   worldSlug: string;
   data: CollectionData;
+  /** Las columnas que se muestran (sin las escondidas en esta vista). */
+  columns: Column[];
+  /** Las entradas que pasan la búsqueda y los filtros, ya ordenadas. */
+  entries: Entry[];
+  state: ViewState;
+  onState: (change: Partial<ViewState>) => void;
   images: Record<string, ImageInfo>;
   /** El GM (sin "Ver como…"). */
   editing: boolean;
   audiences: AudienceGroups | null;
   collections: { id: string; title: string }[];
+  /** Dentro de otra página: la caja es más baja. */
+  embedded?: boolean;
 }) {
-  const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<ColumnFilter>({ columnId: "", value: "" });
-  const [sort, setSort] = useState<Sort | null>(null);
-  const [groupBy, setGroupBy] = useState("");
-  const [widths, setWidths] = useState<Record<string, number>>({});
+  const { sort, widths } = state;
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [editingCell, setEditingCell] = useState<{ entryId: string; columnId: string } | null>(
     null,
@@ -95,13 +96,8 @@ export function CollectionTable({
   const closeEditor = useCallback(() => setEditingCell(null), []);
   const closeMenu = useCallback(() => setMenu(null), []);
 
-  const { columns } = data;
-  const filtered = useMemo(
-    () => filterEntries(data.entries, columns, query, filter.columnId ? [filter] : []),
-    [data.entries, columns, query, filter],
-  );
-  const sorted = useMemo(() => sortEntries(filtered, columns, sort), [filtered, columns, sort]);
-  const groupColumn = columns.find((column) => column.id === groupBy && canGroupBy(column));
+  const sorted = entries;
+  const groupColumn = columns.find((column) => column.id === state.groupBy);
   const rows: Row[] = useMemo(() => {
     if (!groupColumn) return sorted.map((entry) => ({ kind: "entry", entry }));
     return groupEntries(sorted, groupColumn, [es.infobox.yes, es.infobox.no]).flatMap((group) => [
@@ -125,19 +121,18 @@ export function CollectionTable({
   ].join(" ");
 
   const toggleSort = (by: string) =>
-    setSort((current) =>
-      current?.by !== by ? { by, dir: "asc" } : current.dir === "asc" ? { by, dir: "desc" } : null,
-    );
+    onState({
+      sort: sort?.by !== by ? { by, dir: "asc" } : sort.dir === "asc" ? { by, dir: "desc" } : null,
+    });
   const resize = (id: string) => (event: React.PointerEvent) => {
     event.preventDefault();
     event.stopPropagation();
     const startX = event.clientX;
     const startWidth = widthOf(id);
     const onMove = (move: PointerEvent) =>
-      setWidths((current) => ({
-        ...current,
-        [id]: Math.max(MIN_WIDTH, startWidth + move.clientX - startX),
-      }));
+      onState({
+        widths: { ...widths, [id]: Math.max(MIN_WIDTH, startWidth + move.clientX - startX) },
+      });
     const onUp = () => {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
@@ -155,97 +150,14 @@ export function CollectionTable({
         value,
       }),
     );
-  const filterColumn = columns.find((column) => column.id === filter.columnId);
   const allShownSelected = sorted.length > 0 && sorted.every((entry) => selected.has(entry.id));
 
   return (
-    <section aria-label={es.collections.table} className="flex flex-col gap-3">
-      {/* Barra: buscar, filtrar por una columna y agrupar */}
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="relative flex min-w-48 flex-1 items-center">
-          <Search size={14} className="text-wiki-muted absolute left-2" />
-          <input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={es.collections.searchPlaceholder}
-            aria-label={es.collections.searchPlaceholder}
-            className={`${inputClass} w-full pl-7`}
-          />
-        </label>
-        <select
-          value={filter.columnId}
-          onChange={(event) => setFilter({ columnId: event.target.value, value: "" })}
-          aria-label={es.collections.filterBy}
-          className={inputClass}
-        >
-          <option value="">{es.collections.filterBy}</option>
-          {columns
-            .filter((column) => column.type !== "image")
-            .map((column) => (
-              <option key={column.id} value={column.id}>
-                {column.label}
-              </option>
-            ))}
-        </select>
-        {filterColumn &&
-          (filterColumn.type === "select" ||
-          filterColumn.type === "multi_select" ||
-          filterColumn.type === "checkbox" ? (
-            <select
-              value={filter.value}
-              onChange={(event) => setFilter({ ...filter, value: event.target.value })}
-              aria-label={es.collections.filterValue(filterColumn.label)}
-              className={inputClass}
-            >
-              <option value="">{es.collections.any}</option>
-              {filterColumn.type === "checkbox" ? (
-                <>
-                  <option value="true">{es.infobox.yes}</option>
-                  <option value="false">{es.infobox.no}</option>
-                </>
-              ) : (
-                filterColumn.options.map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {option.label}
-                  </option>
-                ))
-              )}
-            </select>
-          ) : (
-            <input
-              value={filter.value}
-              onChange={(event) => setFilter({ ...filter, value: event.target.value })}
-              placeholder={
-                filterColumn.type === "number" ? es.collections.numberHint : es.collections.contains
-              }
-              aria-label={es.collections.filterValue(filterColumn.label)}
-              className={`${inputClass} w-32`}
-            />
-          ))}
-        <select
-          value={groupBy}
-          onChange={(event) => setGroupBy(event.target.value)}
-          aria-label={es.collections.groupBy}
-          className={inputClass}
-        >
-          <option value="">{es.collections.noGroup}</option>
-          {columns.filter(canGroupBy).map((column) => (
-            <option key={column.id} value={column.id}>
-              {es.collections.groupByColumn(column.label)}
-            </option>
-          ))}
-        </select>
-        <span className="text-wiki-muted text-sm" aria-live="polite">
-          {sorted.length === data.entries.length
-            ? es.collections.entryCount(data.entries.length)
-            : es.collections.shownOf(sorted.length, data.entries.length)}
-        </span>
-      </div>
-
+    <div className="flex flex-col gap-3">
       {editing && selected.size > 0 && (
         <BulkBar
           worldId={worldId}
-          columns={columns}
+          columns={data.columns}
           pageIds={[...selected]}
           run={run}
           onClear={() => setSelected(new Set())}
@@ -259,7 +171,7 @@ export function CollectionTable({
         role="table"
         aria-label={data.title}
         aria-rowcount={sorted.length + 1}
-        className={`border-wiki-border bg-wiki-panel rounded-wiki relative max-h-[70vh] overflow-auto border ${
+        className={`border-wiki-border bg-wiki-panel rounded-wiki relative overflow-auto border ${embedded ? "max-h-96" : "max-h-[70vh]"} ${
           pending ? "opacity-80" : ""
         }`}
       >
@@ -313,7 +225,7 @@ export function CollectionTable({
                   <ColumnMenu
                     at={menu}
                     column={column}
-                    columns={columns}
+                    columns={data.columns}
                     audiences={audiences}
                     collections={collections}
                     run={run}
@@ -469,7 +381,7 @@ export function CollectionTable({
 
       {editing && <NewEntry worldId={worldId} data={data} onError={setError} />}
       {error && <p className="text-wiki-danger text-sm">{error}</p>}
-    </section>
+    </div>
   );
 }
 

@@ -1,5 +1,6 @@
 import "server-only";
 import type { Column, Entry } from "@/lib/collections/table";
+import { parseViewConfig, type SavedView, type ViewKind } from "@/lib/collections/views";
 import type { PropertyType } from "@/lib/infobox/schema";
 import { readConfig } from "@/server/queries/infobox";
 import { createSupabaseServerClient } from "@/server/supabase";
@@ -11,6 +12,7 @@ export type CollectionData = {
   icon: string | null;
   columns: Column[];
   entries: Entry[];
+  views: SavedView[];
 };
 
 type Raw = Record<string, unknown>;
@@ -32,7 +34,7 @@ export async function getCollection(
     ...(viewAs ? { p_as_participation: viewAs } : {}),
   });
   if (!data || typeof data !== "object") return null;
-  const raw = data as { collection?: Raw; columns?: Raw[]; entries?: Raw[] };
+  const raw = data as { collection?: Raw; columns?: Raw[]; entries?: Raw[]; views?: Raw[] };
   const collection = object(raw.collection);
 
   return {
@@ -58,17 +60,26 @@ export async function getCollection(
       visibility: text(row.visibility),
       cells: object(row.cells) as Entry["cells"],
       cellVisibility: object(row.cell_visibility) as Entry["cellVisibility"],
+      cover: text(row.cover),
+    })),
+    views: (raw.views ?? []).map((row) => ({
+      id: String(row.id),
+      name: String(row.name),
+      kind: (row.kind === "gallery" ? "gallery" : "table") as ViewKind,
+      position: String(row.position),
+      config: parseViewConfig(row.config),
     })),
   };
 }
 
-/** Las imágenes que usan las celdas de tipo imagen (para pedir sus URLs firmadas). */
+/** Las imágenes que usan las portadas y las celdas de tipo imagen (para sus URLs firmadas). */
 export function collectionAssetIds(data: CollectionData): string[] {
   const imageColumns = data.columns.filter((column) => column.type === "image");
-  return data.entries.flatMap((entry) =>
-    imageColumns.flatMap((column) => {
+  return data.entries.flatMap((entry) => [
+    ...(entry.cover ? [entry.cover] : []),
+    ...imageColumns.flatMap((column) => {
       const id = entry.cells[column.id]?.asset_id;
       return typeof id === "string" ? [id] : [];
     }),
-  );
+  ]);
 }

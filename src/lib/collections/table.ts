@@ -29,6 +29,8 @@ export type Entry = {
   cells: Record<string, Record<string, unknown>>;
   /** Solo para el GM: las celdas que no son "como la entrada" (gm o custom). */
   cellVisibility: Record<string, string>;
+  /** La primera imagen de su Infobox que se puede ver (portada en la galería). */
+  cover?: string | null;
 };
 
 /** "title" ordena por el nombre de la entrada. */

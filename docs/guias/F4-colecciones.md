@@ -14,7 +14,7 @@ Como en las fases anteriores, todo se hace **en local** y cada parte se prueba (
 |---|---|---|
 | **F4.1** | Base de datos de colecciones: tabla `collections`, columnas (`property_definitions` de colección), tipos nuevos **Etiquetas** (multi-select) y **Relación**, visibilidad de columna y de celda, enlaces de relación (backlinks), `get_collection_entries` filtrada por permisos; bestiario de 300 criaturas en el mundo demo + 34 tests pgTAP | ✅ |
 | **F4.2** | **Vista Tabla**: la carpeta de la colección muestra la tabla; editar celdas en línea, ordenar, filtrar, agrupar, cambiar varias filas a la vez, añadir/renombrar/ocultar columnas, crear entradas; solo se dibujan las filas que se ven (virtualizada) + 7 tests pgTAP | ✅ |
-| **F4.3** | **Vista Galería**, **vistas guardadas** (nombre, filtros, orden, columnas) y el **bloque "vista de colección"** para incrustar una tabla o galería dentro de cualquier página | ⏳ |
+| **F4.3** | **Vista Galería**, **vistas guardadas** (nombre, filtros, orden, columnas) y el **bloque "vista de colección"** para incrustar una tabla o galería dentro de cualquier página + 10 tests pgTAP | ✅ |
 | **F4.4** | **Plantillas**: crear, "Guardar página como plantilla", "Nueva página desde plantilla" y plantilla por defecto de una colección | ⏳ |
 | **F4.5** | **Expansiones (DLC)**: crear, asignarles páginas, columnas y plantillas, habilitar por campaña, activar/desactivar por partida, insignia; su contenido no existe para las demás partidas | ⏳ |
 | **F4.6** | **Lore de campaña** (ámbito de una página: mundo, campaña o partida), expansión de 20 criaturas en el mundo demo, canario ampliado y comprobación del DoD | ⏳ |
@@ -100,3 +100,22 @@ Como en las fases anteriores, todo se hace **en local** y cada parte se prueba (
   hacer scroll se cambian. Por eso va igual de fluida con 300 que con 3 000.
 - **El jugador** recibe la tabla ya recortada por la base: sin las entradas, columnas ni celdas que no puede ver. El test
   canario abre el Bestiario como Ana y comprueba que llegan 288 criaturas y no la columna "Debilidad secreta".
+
+## Galería, vistas guardadas y bloque incrustado (F4.3)
+
+- **Tabla o galería:** los botones **Tabla / Galería** de la barra cambian cómo se ve la colección. Cada tarjeta muestra
+  la imagen de la entrada (la primera pestaña de imagen de su Infobox que puedes ver o, si no hay, la primera columna de
+  tipo imagen; si no, su ícono), su nombre y hasta **3 propiedades**. En **Columnas** eliges qué propiedades salen en las
+  tarjetas y su tamaño (pequeñas, medianas, grandes). En la tabla, **Columnas** sirve para esconder columnas en esa vista.
+- **Vistas guardadas:** arriba aparecen las pestañas **Todas** y las vistas que guardó el GM. Una vista recuerda tabla o
+  galería, filtro, orden, agrupación, columnas escondidas, anchos y tarjetas (no la búsqueda de texto, que es del momento).
+  El GM crea una con **Guardar como vista…**, guarda cambios con **Guardar cambios** (aparece cuando cambias algo) y la borra
+  con la papelera. Todos pueden usar las vistas; cada uno puede ordenar y filtrar para sí sin guardarlo.
+- **Seguridad (DB-11):** el GM podría guardar un filtro sobre una columna oculta (por ejemplo "Debilidad contiene plata").
+  Por eso la configuración de las vistas **no se puede leer directamente**: llega con la colección y, a quien no es GM,
+  **recortada** a las columnas que ve (`view_config_for`). En el mundo demo, la vista "Notas del GM" hace eso; Ana la ve
+  sin el filtro (le salen las 288) y el canario comprueba que el texto del filtro nunca le llega.
+- **Bloque "Vista de colección" (ED-09):** en el editor escribe `/colección` y elige la colección (y, si tiene, con qué
+  vista empieza). Muestra la tabla o la galería dentro de la página, en una caja más baja, con un enlace a la colección. No
+  se edita ahí: para eso se abre la colección. Se carga con la sesión de quien lee: si no ve la carpeta de la colección,
+  ve `???`. En el mundo demo, **Puerto Niebla** tiene incrustada la vista "Criaturas del puerto".

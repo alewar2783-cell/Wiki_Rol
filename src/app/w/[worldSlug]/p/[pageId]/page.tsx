@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { CollectionTable } from "@/components/collections/collection-table";
+import { CollectionView } from "@/components/collections/collection-view";
 import { CollectionToggle } from "@/components/collections/collection-toggle";
 import { BlockEditor } from "@/components/editor/block-editor";
 import { BlockView } from "@/components/editor/block-view";
@@ -227,6 +227,7 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
                 initialImages={images}
                 audiences={audienceOptions ?? emptyAudiences}
                 hasUnsaved={history.hasUnsaved}
+                collections={collectionsOf(tree)}
               />
             ) : (
               <BlockView blocks={blocks} images={images} worldSlug={world.slug} />
@@ -236,7 +237,7 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
       )}
 
       {collection && (
-        <CollectionTable
+        <CollectionView
           worldId={world.id}
           worldSlug={world.slug}
           data={collection}

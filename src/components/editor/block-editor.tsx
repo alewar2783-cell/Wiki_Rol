@@ -47,6 +47,7 @@ import type { BlockNode } from "@/server/queries/blocks";
 import { BLOCK_DRAG_TYPE, SETTLE_AUTOSAVE_EVENT } from "./editor-events";
 import { BlockMenu } from "./block-menu";
 import { ImageBlock } from "./image-block";
+import { CollectionEmbed } from "../collections/collection-embed";
 import { SaveButton } from "./save-button";
 import type { BlockKeyHandlers } from "./block-keys";
 import { SlashMenu } from "./slash-menu";
@@ -88,6 +89,7 @@ export function BlockEditor({
   initialImages,
   audiences,
   hasUnsaved,
+  collections = [],
 }: {
   worldId: string;
   /** Para los enlaces de las menciones (F3.2). */
@@ -100,6 +102,8 @@ export function BlockEditor({
   audiences: AudienceGroups;
   /** URLs firmadas de las imágenes de la página (las calcula el servidor). */
   initialImages: Record<string, ImageInfo>;
+  /** Colecciones del mundo, para el bloque "vista de colección" (ED-09). */
+  collections?: { id: string; title: string }[];
 }) {
   const [blocks, setBlocks] = useState<EditorBlock[]>(() =>
     initialBlocks.length > 0
@@ -596,6 +600,9 @@ export function BlockEditor({
         case "image":
           updateBlock(blockId, { type: "image", content: {} }, true);
           break;
+        case "collection_view":
+          updateBlock(blockId, { type: "collection_view", content: {} }, true);
+          break;
         case "callout":
           updateBlock(blockId, { type: "callout", content: { icon: "💡", variant: "info" } });
           focus({ id: blockId, where: "start" });
@@ -956,6 +963,53 @@ export function BlockEditor({
               updateBlock(block.id, { content: { caption } });
             }}
           />
+        );
+      }
+      case "collection_view": {
+        const collectionId =
+          typeof block.content.collection_id === "string" ? block.content.collection_id : "";
+        return (
+          <div className="flex flex-col gap-2">
+            <select
+              value={collectionId}
+              aria-label={es.collections.embedPick}
+              onChange={(event) => {
+                record("structure");
+                updateBlock(
+                  block.id,
+                  { content: event.target.value ? { collection_id: event.target.value } : {} },
+                  true,
+                );
+              }}
+              className="border-wiki-border bg-wiki-bg rounded-wiki self-start border px-2 py-1 text-sm"
+            >
+              <option value="">{es.collections.embedPick}</option>
+              {collections.map((collection) => (
+                <option key={collection.id} value={collection.id}>
+                  {collection.title}
+                </option>
+              ))}
+            </select>
+            {collectionId && (
+              <CollectionEmbed
+                worldSlug={worldSlug}
+                collectionId={collectionId}
+                viewId={typeof block.content.view_id === "string" ? block.content.view_id : null}
+                onPickView={(viewId) => {
+                  record("structure");
+                  updateBlock(
+                    block.id,
+                    {
+                      content: viewId
+                        ? { collection_id: collectionId, view_id: viewId }
+                        : { collection_id: collectionId },
+                    },
+                    true,
+                  );
+                }}
+              />
+            )}
+          </div>
         );
       }
       case "panel":
