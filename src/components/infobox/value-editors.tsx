@@ -22,6 +22,7 @@ export function MultiSelectEditor({
   onChange,
   onCreateOption,
   className = "",
+  open = false,
 }: {
   label: string;
   options: SelectOption[];
@@ -30,11 +31,13 @@ export function MultiSelectEditor({
   /** Crear una opción nueva y marcarla. */
   onCreateOption?: (label: string) => void;
   className?: string;
+  /** Empieza abierto (al editar una celda de la tabla). */
+  open?: boolean;
 }) {
   const chosen = optionIds(value);
   const labels = options.filter((option) => chosen.includes(option.id)).map((o) => o.label);
   return (
-    <details className={`group relative ${className}`}>
+    <details open={open || undefined} className={`group relative ${className}`}>
       <summary
         aria-label={label}
         className="border-wiki-border bg-wiki-bg rounded-wiki cursor-pointer list-none truncate border px-2 py-0.5 text-sm"
@@ -90,13 +93,16 @@ export function RelationEditor({
   collectionId,
   multiple,
   onChange,
+  autoFocus = false,
 }: {
   worldId: string;
   label: string;
   value: Record<string, unknown> | null;
   collectionId: string | null;
   multiple: boolean;
-  onChange: (pageIds: string[]) => void;
+  /** `picked`: la página recién elegida (para quien necesite su título). */
+  onChange: (pageIds: string[], picked?: { id: string; title: string }) => void;
+  autoFocus?: boolean;
 }) {
   const pages = relatedPages(value);
   const ids = pages.flatMap((page) => ("id" in page ? [page.id] : []));
@@ -116,7 +122,7 @@ export function RelationEditor({
     }, SEARCH_DELAY_MS);
   };
   const pick = (page: PageOption) => {
-    onChange(multiple ? [...ids, page.id] : [page.id]);
+    onChange(multiple ? [...ids, page.id] : [page.id], { id: page.id, title: page.title });
     setQuery("");
     setResults([]);
     setOpen(false);
@@ -153,6 +159,7 @@ export function RelationEditor({
       )}
       {(multiple || pages.length === 0) && (
         <input
+          autoFocus={autoFocus}
           value={query}
           placeholder={es.infobox.addRelated}
           aria-label={`${label}: ${es.infobox.addRelated}`}

@@ -13,7 +13,7 @@ Como en las fases anteriores, todo se hace **en local** y cada parte se prueba (
 | Parte | Qué | Estado |
 |---|---|---|
 | **F4.1** | Base de datos de colecciones: tabla `collections`, columnas (`property_definitions` de colección), tipos nuevos **Etiquetas** (multi-select) y **Relación**, visibilidad de columna y de celda, enlaces de relación (backlinks), `get_collection_entries` filtrada por permisos; bestiario de 300 criaturas en el mundo demo + 34 tests pgTAP | ✅ |
-| **F4.2** | **Vista Tabla**: la carpeta de la colección muestra la tabla; editar celdas en línea, ordenar, filtrar, agrupar, cambiar varias filas a la vez, añadir/renombrar/ocultar columnas, crear entradas; solo se dibujan las filas que se ven (virtualizada) | ⏳ |
+| **F4.2** | **Vista Tabla**: la carpeta de la colección muestra la tabla; editar celdas en línea, ordenar, filtrar, agrupar, cambiar varias filas a la vez, añadir/renombrar/ocultar columnas, crear entradas; solo se dibujan las filas que se ven (virtualizada) + 7 tests pgTAP | ✅ |
 | **F4.3** | **Vista Galería**, **vistas guardadas** (nombre, filtros, orden, columnas) y el **bloque "vista de colección"** para incrustar una tabla o galería dentro de cualquier página | ⏳ |
 | **F4.4** | **Plantillas**: crear, "Guardar página como plantilla", "Nueva página desde plantilla" y plantilla por defecto de una colección | ⏳ |
 | **F4.5** | **Expansiones (DLC)**: crear, asignarles páginas, columnas y plantillas, habilitar por campaña, activar/desactivar por partida, insignia; su contenido no existe para las demás partidas | ⏳ |
@@ -73,3 +73,30 @@ Como en las fases anteriores, todo se hace **en local** y cada parte se prueba (
 - **Mundo demo:** la carpeta **Bestiario** tiene 300 criaturas (288 visibles para los jugadores). La columna "Debilidad
   secreta" solo la ve el GM, y la celda "Notas" de "Lobo de hielo" está oculta. Cada criatura "Aparece en" Puerto Niebla,
   la Fortaleza de Hierro (solo Los Lobos) o el Oasis de Sal (solo Arena → Ana ve `???`).
+
+## La vista Tabla (F4.2)
+
+- **Dónde está:** al abrir la carpeta de una colección (por ejemplo **Bestiario**) aparece la tabla en lugar de la lista de
+  subpáginas. Para crear una colección: en una carpeta, **Herramientas del GM → Convertir en colección** (sus subpáginas
+  pasan a ser entradas). "Dejar de ser colección" la deshace (las páginas se quedan; las columnas y sus valores se borran).
+- **Todos (GM y jugadores):** buscar en la colección (en el nombre y en todas las celdas, sin tildes), **filtrar** por una
+  columna (una opción, una etiqueta, Sí/No, o números como `>5`, `<=3` o `3-8`), **agrupar** por una columna de opciones,
+  etiquetas o casilla, **ordenar** pulsando el nombre de una columna (sube, baja, sin orden) y **cambiar el ancho**
+  arrastrando el borde de la cabecera. Nada de esto se guarda (las vistas guardadas llegan en F4.3).
+- **Solo el GM:**
+  - **Editar una celda:** clic en ella. Texto y número se guardan con Enter o al salir (Escape cancela); opciones,
+    etiquetas y relaciones, con cada cambio; la casilla se marca con un clic. Las imágenes se cambian en la página.
+  - **Columnas:** el botón **+** de la cabecera añade una; el **⋯** de cada columna abre su menú: nombre, opciones,
+    a qué colección enlaza una relación y si admite varias, **quién la ve** (ocultarla o revelarla a algunos), moverla
+    a izquierda/derecha y borrarla.
+  - **Varias filas a la vez:** marca las casillas de la izquierda (o la de la cabecera para todas las que se ven) y aparece
+    una barra para poner el mismo valor en una columna, **Revelar a todos** u **Ocultar**. Lo hacen dos funciones de la base
+    (`set_cell_values` y `set_pages_visibility`) que se ejecutan con tus permisos: si un jugador las llamara, las reglas
+    RLS no le dejarían cambiar nada.
+  - **Nueva entrada:** el campo de debajo de la tabla crea una página dentro de la colección. Nace oculta, como todas.
+  - Indicadores: candado en las entradas ocultas, ojo en las reveladas a algunos, candado pequeño en las celdas ocultas
+    y un ojo tachado en las columnas ocultas.
+- **Virtualizada:** de 300 filas solo se dibujan las ~40 que caben en la caja (más unas pocas por arriba y por abajo); al
+  hacer scroll se cambian. Por eso va igual de fluida con 300 que con 3 000.
+- **El jugador** recibe la tabla ya recortada por la base: sin las entradas, columnas ni celdas que no puede ver. El test
+  canario abre el Bestiario como Ana y comprueba que llegan 288 criaturas y no la columna "Debilidad secreta".
