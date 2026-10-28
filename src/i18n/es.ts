@@ -353,6 +353,29 @@ export const es = {
     characters: "Personajes (en todas sus partidas)",
     campaigns: "Campañas",
   },
+  templates: {
+    title: "Plantillas",
+    fromTemplate: "Desde plantilla",
+    blank: "En blanco",
+    saveAs: "Guardar como plantilla",
+    saveAsHint:
+      "Copia sus bloques (con quién ve cada uno), su Infobox y los valores de sus columnas. Si ya hay una plantilla con ese nombre, la reemplaza.",
+    nameLabel: "Nombre de la plantilla",
+    saved: "Plantilla guardada.",
+    defaultForCollection: "Plantilla para las entradas nuevas",
+    none: "Ninguna (en blanco)",
+    empty:
+      "Todavía no hay plantillas. Se crean desde una página: Herramientas del GM → Guardar como plantilla.",
+    settingsHint:
+      "Las páginas creadas con una plantilla son independientes: cambiarla o borrarla no las cambia.",
+    rename: "Nombre",
+    delete: (name: string) => `¿Eliminar la plantilla «${name}»?`,
+    deleteLabel: "Eliminar plantilla",
+    errors: {
+      invalid: "Revisa el nombre (hasta 80 letras).",
+      duplicate: "Ya hay una plantilla con ese nombre.",
+    },
+  },
   collections: {
     entryCount: (count: number) => `${count} ${count === 1 ? "entrada" : "entradas"}`,
     shownOf: (shown: number, total: number) => `${shown} de ${total}`,

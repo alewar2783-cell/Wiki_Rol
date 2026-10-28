@@ -15,7 +15,7 @@ Como en las fases anteriores, todo se hace **en local** y cada parte se prueba (
 | **F4.1** | Base de datos de colecciones: tabla `collections`, columnas (`property_definitions` de colección), tipos nuevos **Etiquetas** (multi-select) y **Relación**, visibilidad de columna y de celda, enlaces de relación (backlinks), `get_collection_entries` filtrada por permisos; bestiario de 300 criaturas en el mundo demo + 34 tests pgTAP | ✅ |
 | **F4.2** | **Vista Tabla**: la carpeta de la colección muestra la tabla; editar celdas en línea, ordenar, filtrar, agrupar, cambiar varias filas a la vez, añadir/renombrar/ocultar columnas, crear entradas; solo se dibujan las filas que se ven (virtualizada) + 7 tests pgTAP | ✅ |
 | **F4.3** | **Vista Galería**, **vistas guardadas** (nombre, filtros, orden, columnas) y el **bloque "vista de colección"** para incrustar una tabla o galería dentro de cualquier página + 10 tests pgTAP | ✅ |
-| **F4.4** | **Plantillas**: crear, "Guardar página como plantilla", "Nueva página desde plantilla" y plantilla por defecto de una colección | ⏳ |
+| **F4.4** | **Plantillas**: crear, "Guardar página como plantilla", "Nueva página desde plantilla" y plantilla por defecto de una colección + 18 tests pgTAP | ✅ |
 | **F4.5** | **Expansiones (DLC)**: crear, asignarles páginas, columnas y plantillas, habilitar por campaña, activar/desactivar por partida, insignia; su contenido no existe para las demás partidas | ⏳ |
 | **F4.6** | **Lore de campaña** (ámbito de una página: mundo, campaña o partida), expansión de 20 criaturas en el mundo demo, canario ampliado y comprobación del DoD | ⏳ |
 
@@ -119,3 +119,21 @@ Como en las fases anteriores, todo se hace **en local** y cada parte se prueba (
   vista empieza). Muestra la tabla o la galería dentro de la página, en una caja más baja, con un enlace a la colección. No
   se edita ahí: para eso se abre la colección. Se carga con la sesión de quien lee: si no ve la carpeta de la colección,
   ve `???`. En el mundo demo, **Puerto Niebla** tiene incrustada la vista "Criaturas del puerto".
+
+## Plantillas (F4.4)
+
+- **Crear una plantilla:** en cualquier página, **Herramientas del GM → Guardar como plantilla** (por defecto con el nombre
+  de la página). Se copia tal como está: los bloques (con quién ve cada uno), las propiedades sueltas con su valor (que pasa
+  a ser el valor por defecto), las pestañas de imagen **vacías** y, si es una entrada de una colección, los valores de sus
+  columnas. Si ya hay una plantilla con ese nombre, se reemplaza. Para hacer una "desde cero", crea una página nueva,
+  prepárala y guárdala como plantilla.
+- **Usarla:** al crear una página (en el árbol o en "Nueva subpágina") aparece **Desde plantilla**. La página nueva nace
+  **oculta** como todas, con ids nuevos para cada bloque, y es **independiente**: cambiar o borrar la plantilla no la cambia.
+- **Plantilla por defecto de una colección (TPL-04):** en la carpeta de la colección, Herramientas del GM → **Plantilla
+  para las entradas nuevas**. Desde entonces, "Nueva entrada…" en la tabla usa esa plantilla (los valores de columnas se
+  copian por la clave de la columna, así que una plantilla sirve también para otra colección con columnas iguales).
+- **Gestionarlas:** en **Ajustes del mundo → Plantillas** se cambia el nombre o se borran.
+- **Por dentro:** la tabla `templates` guarda la copia en JSON (`blocks`, `infobox`). La copian y la usan dos funciones de
+  la base (`save_page_as_template`, `create_page_from_template`) que comprueban que quien llama es el GM. Los jugadores no
+  pueden leer la tabla ni llamar a esas funciones. Si una partida o un personaje al que se reveló algo ya no existe, esa
+  audiencia se descarta al copiar.

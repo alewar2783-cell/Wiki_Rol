@@ -16,6 +16,8 @@ import { CreatePageForm } from "@/components/pages/create-page-form";
 import { MovePageForm } from "@/components/pages/move-page-form";
 import { RenamePageForm } from "@/components/pages/rename-page-form";
 import { TrashPageButton } from "@/components/pages/trash-page-button";
+import { DefaultTemplateSelect } from "@/components/templates/default-template-select";
+import { SaveAsTemplate } from "@/components/templates/save-as-template";
 import { VisibilityEditor } from "@/components/pages/visibility-editor";
 import { es } from "@/i18n/es";
 import { setPageKind } from "@/server/actions/pages";
@@ -32,6 +34,7 @@ import { collectionAssetIds, getCollection } from "@/server/queries/collections"
 import { getPageBacklinks } from "@/server/queries/links";
 import { getPageInfobox, infoboxAssetIds } from "@/server/queries/infobox";
 import { getPageHistory } from "@/server/queries/save-points";
+import { getDefaultTemplateId, getTemplates } from "@/server/queries/templates";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
 
@@ -124,7 +127,11 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
   // Una carpeta que es colección muestra su tabla; sus entradas no se listan como subpáginas
   const collectionId = node?.ownCollectionId ?? null;
   const collection = collectionId ? await getCollection(collectionId, viewAs?.id) : null;
-  const collectionImages = collection ? await getImageUrls(collectionAssetIds(collection)) : {};
+  const [collectionImages, templates, defaultTemplateId] = await Promise.all([
+    collection ? getImageUrls(collectionAssetIds(collection)) : Promise.resolve({}),
+    editing ? getTemplates(world.id) : Promise.resolve([]),
+    editing && collectionId ? getDefaultTemplateId(collectionId) : Promise.resolve(null),
+  ]);
   const children = (node?.children ?? []).filter(
     (child) => !collectionId || child.collectionId !== collectionId,
   );
@@ -288,6 +295,15 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
           {!node?.collectionId && (
             <CollectionToggle worldId={world.id} pageId={page.id} collectionId={collectionId} />
           )}
+          {collectionId && (
+            <DefaultTemplateSelect
+              key={defaultTemplateId ?? ""}
+              collectionId={collectionId}
+              value={defaultTemplateId}
+              templates={templates}
+            />
+          )}
+          {isPage && <SaveAsTemplate pageId={page.id} title={page.title} />}
           <MovePageForm
             worldId={world.id}
             pageId={page.id}
@@ -299,6 +315,7 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
               worldId={world.id}
               worldSlug={world.slug}
               parentId={page.id}
+              templates={templates}
               label={es.pages.newSubpage}
             />
             <form action={setPageKind}>
