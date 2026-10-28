@@ -47,6 +47,7 @@ async function WorldFrame({
     <AppShell
       worldName={world.name}
       worldHref={`/w/${world.slug}`}
+      worldSlug={world.slug}
       settingsHref={isGm ? `/w/${world.slug}/ajustes` : undefined}
       topbarExtra={
         isGm ? (

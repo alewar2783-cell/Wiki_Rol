@@ -81,6 +81,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"block_search": {
+                  Row: {
+                    "block_id": string,"tsv": unknown,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "block_id": string,"tsv": unknown,"world_id": string
+                  }
+                  Update: {
+                    "block_id"?: string,"tsv"?: unknown,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "block_search_block_id_fkey"
+      columns: ["block_id"]
+isOneToOne: true
+      referencedRelation: "blocks"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "block_search_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"blocks": {
                   Row: {
                     "content": NonNullable<Json>,"created_at": string,"deleted_at": string | null,"eff_owner_user_id": string | null,"eff_visibility": Database["public"]['Enums']["visibility_level"],"eff_visible_to": (string)[],"id": string,"page_id": string,"parent_block_id": string | null,"position": string,"props": NonNullable<Json>,"type": string,"updated_at": string,"updated_by": string | null,"visibility": Database["public"]['Enums']["visibility_level"],"visible_to": (string)[],"world_id": string
@@ -626,10 +652,16 @@ isOneToOne: false
 "known_by_active":
 { Args: { "p_campaign_id": string,"p_eff_visibility": Database["public"]['Enums']["visibility_level"],"p_eff_visible_to": (string)[],"p_owner_user_id": string,"p_playthrough_id": string,"p_world_id": string }; Returns: boolean
                            },
+"like_escape":
+{ Args: { "p_text": string }; Returns: string
+                           },
 "list_trash":
 { Args: { "p_world_id": string }; Returns: {
               "deleted_at": string,"id": string,"inner_count": number,"kind": Database["public"]['Enums']["page_kind"],"purge_at": string,"title": string
             }[]
+                           },
+"match_score":
+{ Args: { "p_normalized": string,"p_query": string }; Returns: number
                            },
 "mentioned_page_ids":
 { Args: { "p_content": Json }; Returns: (string)[]
@@ -685,6 +717,17 @@ isOneToOne: false
 "rich_plain_text":
 { Args: { "p_node": Json,"p_resolve"?: boolean,"p_world_id": string }; Returns: string
                            },
+"scope_sees":
+{ Args: { "p_member": boolean,"p_owner": string,"p_parts": (string)[],"p_sees_all": boolean,"p_viewer": string,"p_visibility": Database["public"]['Enums']["visibility_level"],"p_visible_to": (string)[] }; Returns: boolean
+                           },
+"search_tsquery":
+{ Args: { "p_query": string }; Returns: unknown
+                           },
+"search_world":
+{ Args: { "p_as_participation"?: string,"p_limit"?: number,"p_query": string,"p_world_id": string }; Returns: {
+              "block_id": string,"crumbs": Json,"icon": string,"kind": string,"page_id": string,"rank": number,"snippet": string,"title": string
+            }[]
+                           },
 "set_active_participation":
 { Args: { "p_participation_id": string }; Returns: undefined
                            },
@@ -697,6 +740,11 @@ isOneToOne: false
 "text_match_score":
 { Args: { "p_query": string,"p_text": string }; Returns: number
                            },
+"title_hits":
+{ Args: { "p_query": string,"p_world_id": string }; Returns: {
+              "matched_alias": string,"page_id": string,"score": number
+            }[]
+                           },
 "trash_page":
 { Args: { "p_page_id": string }; Returns: undefined
                            },
@@ -708,6 +756,9 @@ isOneToOne: false
                            },
 "view_as_user":
 { Args: { "p_world_id": string }; Returns: string
+                           },
+"viewer_scope":
+{ Args: { "p_world_id": string }; Returns: Record<string, unknown>
                            },
 "visible_page_title":
 { Args: { "p_page_id": string,"p_world_id": string }; Returns: string

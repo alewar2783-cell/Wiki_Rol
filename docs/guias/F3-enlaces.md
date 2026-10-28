@@ -13,7 +13,7 @@ Como en F1 y F2, todo se hace **en local** y cada parte se prueba (tests + naveg
 | **F3.1** | Base de datos: tabla `links` que un **trigger** llena con las menciones de cada bloque, el nodo `mention` guarda solo el id de la página, `get_page_blocks` pone el **título actual** o **`???`**, alias de página, selector de páginas (`find_pages`) y backlinks (`get_page_backlinks`) filtrados por permisos + 30 tests pgTAP | ✅ |
 | **F3.2** | Menciones en el editor: `@` y `[[` abren el selector, "Crear página «X»" al vuelo, alias en Herramientas del GM, `???` sin enlace para quien no ve el destino; menciones en el mundo demo y canario ampliado | ✅ |
 | **F3.3** | Sección **"Páginas que mencionan esto"** al final de cada página y **tarjeta de vista previa** al pasar el ratón por una mención (en el móvil, pulsación larga) + 8 tests pgTAP | ✅ |
-| **F3.4** | **Búsqueda global (Ctrl+K)**: títulos, alias, texto de los bloques y valores de la Infobox, con fragmento resaltado y ruta completa; sin tildes ni mayúsculas; filtrada en la base; canario de búsqueda | ⏳ |
+| **F3.4** | **Búsqueda global (Ctrl+K)**: títulos, alias, texto de los bloques y valores de la Infobox, con fragmento resaltado y ruta completa; sin tildes ni mayúsculas; filtrada en la base; prueba de rendimiento con 5 000 páginas; canario de búsqueda + 20 tests pgTAP | ✅ |
 
 ## Decisiones
 
@@ -78,3 +78,32 @@ Como en F1 y F2, todo se hace **en local** y cada parte se prueba (tests + naveg
   propiedades, ya filtradas desde F2.6). Si no puedes ver la página, no hay tarjeta.
 - Hacer clic en una mención **navega dentro de la app**, sin recargar. En el editor del GM el clic solo pone el cursor;
   para ir a la página usa "Abrir página" en la tarjeta.
+
+## Búsqueda global (F3.4)
+
+- **Ctrl+K** (⌘K en Mac) o clic en "Buscar en el mundo…" (en el móvil, la lupa) abre el buscador. Los resultados
+  aparecen mientras escribes: ↑/↓ para elegir, Enter para abrir, Escape para cerrar.
+- Busca en **títulos y alias** (tolera erratas), en el **texto de los bloques** y en la **Infobox** (nombre y valor de
+  cada propiedad). Sin tildes ni mayúsculas, y cada palabra cuenta como principio ("drag" encuentra "dragón";
+  "dragones" también, porque usa la raíz de las palabras en español).
+- Cada resultado dice si es una **Página**, un **Texto** o una propiedad de la **Infobox**, muestra la **ruta completa**
+  (`Eldoria › Lugares › Puerto Niebla`, con `???` en las carpetas ocultas) y el **fragmento** con lo encontrado resaltado.
+- **Seguridad:** la búsqueda se hace en la base (`search_world`) y descarta todo lo que no puedes ver: páginas, bloques,
+  propiedades y valores ocultos, y la papelera. El índice de texto **no guarda los títulos de las menciones**: si los
+  guardara, buscar "traidor" encontraría el párrafo que menciona a "El traidor" y delataría que esa página existe.
+  En los fragmentos, las menciones salen como título o `???`, como en la página. Con "Ver como…", el GM busca como ese
+  personaje.
+- **Rendimiento** (ROADMAP: benchmark con 5 000 páginas y 20 000 bloques): la primera versión tardaba ~5 s por búsqueda.
+  Dos causas: comprobar permisos llamando a una función en cada fila, y funciones con `set search_path` que PostgreSQL no
+  puede "copiar" dentro de la consulta (y que buscaban el diccionario de tildes en cada llamada). Ahora los permisos de
+  quien busca se calculan **una vez** (`viewer_scope` + `scope_sees`, la misma regla que `can_see`), los títulos candidatos
+  salen del **índice de trigramas** y la puntuación se copia dentro de la consulta. Resultado: **5–25 ms** en búsquedas
+  normales y ~190 ms en el peor caso (miles de títulos casi iguales). El selector de menciones usa lo mismo.
+
+## F3 completa (en local) 🎉 — MVP
+
+La wiki ya funciona como una wiki de verdad: las páginas se enlazan con `@` y `[[`, cada página dice quién la menciona,
+las menciones muestran una tarjeta al pasar el ratón y Ctrl+K busca en todo el mundo. Y todo respeta los secretos:
+quien no ve una página solo ve `???`, sin título ni id, y ni los backlinks ni la búsqueda dejan pasar nada oculto
+(lo vigilan 58 tests pgTAP nuevos y el test canario). Lo siguiente es **FP (publicar)** cuando quieras jugar con tus
+jugadores, o la **F4 — Colecciones y plantillas**.
