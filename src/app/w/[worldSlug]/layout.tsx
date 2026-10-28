@@ -12,6 +12,7 @@ import { ViewAsBanner } from "@/components/worlds/view-as-banner";
 import { ViewAsSwitcher } from "@/components/worlds/view-as-switcher";
 import { es } from "@/i18n/es";
 import { getWorldTree } from "@/server/queries/pages";
+import { getTemplates } from "@/server/queries/templates";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
 
@@ -41,7 +42,10 @@ async function WorldFrame({
   // "Ver como…" (ROLE-08): el GM ve el árbol como ese personaje y sin herramientas de edición
   const viewAs = await getViewAs(world);
   const editing = isGm && !viewAs;
-  const tree = await getWorldTree(world.id, viewAs?.id);
+  const [tree, templates] = await Promise.all([
+    getWorldTree(world.id, viewAs?.id),
+    editing ? getTemplates(world.id) : Promise.resolve([]),
+  ]);
 
   return (
     <AppShell
@@ -78,7 +82,12 @@ async function WorldFrame({
           <PageTree nodes={tree} worldSlug={world.slug} isGm={editing} />
           {editing && (
             <>
-              <CreatePageForm worldId={world.id} worldSlug={world.slug} label={es.pages.newPage} />
+              <CreatePageForm
+                worldId={world.id}
+                worldSlug={world.slug}
+                label={es.pages.newPage}
+                templates={templates}
+              />
               <p className="text-wiki-muted px-2 text-[11px]">{es.pages.dragHint}</p>
               <Link
                 href={`/w/${world.slug}/papelera`}

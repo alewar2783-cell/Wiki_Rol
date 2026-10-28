@@ -6,8 +6,10 @@ import { ConfirmButton } from "@/components/pages/confirm-button";
 import { CharacterForm } from "@/components/settings/character-form";
 import { StatusSelect } from "@/components/settings/status-select";
 import { WorldSettingsForm } from "@/components/settings/world-settings-form";
+import { TemplatesList } from "@/components/templates/templates-list";
 import { es } from "@/i18n/es";
 import { removeMember, setCampaignStatus, setPlaythroughStatus } from "@/server/actions/settings";
+import { getTemplates } from "@/server/queries/templates";
 import { getWorldBySlug, listWorldCharacters } from "@/server/queries/worlds";
 
 export const metadata: Metadata = { title: `${es.settings.title} — ${es.app.name}` };
@@ -43,7 +45,10 @@ async function SettingsContent({ params }: { params: Promise<{ worldSlug: string
   const { worldSlug } = await params;
   const world = await getWorldBySlug(worldSlug);
   if (!world || world.myRole !== "gm") notFound();
-  const characters = await listWorldCharacters(world.id);
+  const [characters, templates] = await Promise.all([
+    listWorldCharacters(world.id),
+    getTemplates(world.id),
+  ]);
 
   return (
     <div className="mx-auto flex max-w-[var(--canvas-max-width)] flex-col gap-6">
@@ -90,6 +95,11 @@ async function SettingsContent({ params }: { params: Promise<{ worldSlug: string
           ))}
         </ul>
         <p className="text-wiki-muted text-xs">{es.settings.invitesHint}</p>
+      </Section>
+
+      <Section title={es.templates.title}>
+        <p className="text-wiki-muted text-xs">{es.templates.settingsHint}</p>
+        <TemplatesList templates={templates} />
       </Section>
 
       <Section title={es.settings.charactersSection}>

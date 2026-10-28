@@ -41,22 +41,37 @@ function pageError(code: string | undefined): string {
   }
 }
 
-/** El GM crea una página o carpeta. Nace oculta (R-06). Lleva a la página nueva. */
+/**
+ * El GM crea una página o carpeta, en blanco o desde una plantilla (TPL-03). Nace oculta (R-06).
+ * Lleva a la página nueva.
+ */
 export async function createPage(_previous: FormState, formData: FormData): Promise<FormState> {
   const worldId = text(formData, "worldId");
   const worldSlug = text(formData, "worldSlug");
   const title = text(formData, "title");
   const kind = text(formData, "kind") === "folder" ? "folder" : "page";
   const parentId = text(formData, "parentId") || null;
+  const templateId = text(formData, "templateId") || null;
   if (!title) return { error: es.worlds.errors.missingName };
 
   const supabase = await createSupabaseServerClient();
-  const id = crypto.randomUUID();
+  let id = crypto.randomUUID();
   const position = await endPosition(supabase, worldId, parentId);
-  const { error } = await supabase
-    .from("pages")
-    .insert({ id, world_id: worldId, title, kind, parent_id: parentId, position });
-  if (error) return { error: pageError(error.code) };
+  if (templateId) {
+    const { data, error } = await supabase.rpc("create_page_from_template", {
+      p_template_id: templateId,
+      p_title: title,
+      ...(parentId ? { p_parent_id: parentId } : {}),
+      p_position: position,
+    });
+    if (error || !data) return { error: pageError(error?.code) };
+    id = data;
+  } else {
+    const { error } = await supabase
+      .from("pages")
+      .insert({ id, world_id: worldId, title, kind, parent_id: parentId, position });
+    if (error) return { error: pageError(error.code) };
+  }
 
   // El árbol vive en el layout del mundo: sin esto, la redirección reutiliza el árbol viejo
   revalidatePath(`/w/${worldSlug}`, "layout");

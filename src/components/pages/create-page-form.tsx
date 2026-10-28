@@ -12,13 +12,17 @@ type Props = {
   parentId?: string;
   /** Texto del botón que abre el formulario. */
   label: string;
+  /** Plantillas del mundo (TPL-03): "Nueva página desde plantilla". */
+  templates?: { id: string; name: string; icon: string | null }[];
 };
 
 const initialState: FormState = { error: null };
 
-// Formulario plegable para que el GM cree una página o carpeta (nace oculta).
-export function CreatePageForm({ worldId, worldSlug, parentId, label }: Props) {
+// Formulario plegable para que el GM cree una página o carpeta (nace oculta), en blanco o
+// desde una plantilla.
+export function CreatePageForm({ worldId, worldSlug, parentId, label, templates = [] }: Props) {
   const [open, setOpen] = useState(false);
+  const [templateId, setTemplateId] = useState("");
   const [state, formAction, pending] = useActionState(createPage, initialState);
 
   if (!open) {
@@ -47,14 +51,35 @@ export function CreatePageForm({ worldId, worldSlug, parentId, label }: Props) {
         placeholder={es.pages.titlePlaceholder}
         className="border-wiki-border bg-wiki-bg rounded-wiki placeholder:text-wiki-muted border px-2 py-1"
       />
-      <div className="flex items-center gap-3 text-xs">
-        <label className="flex items-center gap-1">
-          <input type="radio" name="kind" value="page" defaultChecked /> {es.pages.kindPage}
+      {templates.length > 0 && (
+        <label className="flex flex-col gap-1 text-xs">
+          <span className="text-wiki-muted">{es.templates.fromTemplate}</span>
+          <select
+            name="templateId"
+            value={templateId}
+            onChange={(event) => setTemplateId(event.target.value)}
+            className="border-wiki-border bg-wiki-bg rounded-wiki border px-2 py-1 text-sm"
+          >
+            <option value="">{es.templates.blank}</option>
+            {templates.map((template) => (
+              <option key={template.id} value={template.id}>
+                {template.icon ? `${template.icon} ` : ""}
+                {template.name}
+              </option>
+            ))}
+          </select>
         </label>
-        <label className="flex items-center gap-1">
-          <input type="radio" name="kind" value="folder" /> {es.pages.kindFolder}
-        </label>
-      </div>
+      )}
+      {!templateId && (
+        <div className="flex items-center gap-3 text-xs">
+          <label className="flex items-center gap-1">
+            <input type="radio" name="kind" value="page" defaultChecked /> {es.pages.kindPage}
+          </label>
+          <label className="flex items-center gap-1">
+            <input type="radio" name="kind" value="folder" /> {es.pages.kindFolder}
+          </label>
+        </div>
+      )}
       {state.error && <p className="text-wiki-danger text-xs">{state.error}</p>}
       <div className="flex gap-2">
         <button

@@ -19,6 +19,7 @@ import {
   collectionAssetIds,
   getCollection,
 } from "@/server/queries/collections";
+import { getDefaultTemplateId } from "@/server/queries/templates";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
 import { createSupabaseServerClient } from "@/server/supabase";
@@ -155,7 +156,10 @@ export async function setRelationConfig(
   return error ? fail(error.code) : done();
 }
 
-/** Nueva entrada: una página dentro de la carpeta de la colección. Nace oculta (R-06). */
+/**
+ * Nueva entrada: una página dentro de la carpeta de la colección, desde su plantilla por defecto
+ * si tiene (TPL-04). Nace oculta (R-06).
+ */
 export async function createEntry(input: {
   worldId: string;
   collectionId: string;
@@ -171,6 +175,19 @@ export async function createEntry(input: {
     .eq("parent_id", input.rootPageId)
     .order("position", { ascending: false })
     .limit(1);
+  const position = generateKeyBetween(last?.[0]?.position ?? null, null);
+  const templateId = await getDefaultTemplateId(input.collectionId);
+  if (templateId) {
+    const { data, error } = await supabase.rpc("create_page_from_template", {
+      p_template_id: templateId,
+      p_title: title,
+      p_collection_id: input.collectionId,
+      p_position: position,
+    });
+    if (error || !data) return { error: fail(error?.code).error ?? es.worlds.errors.generic };
+    refresh();
+    return { id: data };
+  }
   const pageId = crypto.randomUUID();
   const { error } = await supabase.from("pages").insert({
     id: pageId,
@@ -178,7 +195,7 @@ export async function createEntry(input: {
     parent_id: input.rootPageId,
     collection_id: input.collectionId,
     title,
-    position: generateKeyBetween(last?.[0]?.position ?? null, null),
+    position,
   });
   if (error) return { error: fail(error.code).error ?? es.worlds.errors.generic };
   refresh();
