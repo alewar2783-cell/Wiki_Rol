@@ -223,6 +223,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"collection_views": {
+                  Row: {
+                    "collection_id": string,"config": NonNullable<Json>,"created_at": string,"id": string,"kind": string,"name": string,"position": string,"updated_at": string,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "collection_id": string,"config"?: NonNullable<Json>,"created_at"?: string,"id"?: string,"kind"?: string,"name": string,"position"?: string,"updated_at"?: string,"world_id": string
+                  }
+                  Update: {
+                    "collection_id"?: string,"config"?: NonNullable<Json>,"created_at"?: string,"id"?: string,"kind"?: string,"name"?: string,"position"?: string,"updated_at"?: string,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "collection_views_collection_id_world_id_fkey"
+      columns: ["collection_id","world_id"]
+isOneToOne: false
+      referencedRelation: "collections"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "collection_views_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"collections": {
                   Row: {
                     "created_at": string,"id": string,"root_page_id": string,"updated_at": string,"world_id": string
@@ -622,6 +648,9 @@ isOneToOne: false
 "can_see":
 { Args: { "p_eff_visibility": Database["public"]['Enums']["visibility_level"],"p_eff_visible_to": (string)[],"p_owner_user_id": string,"p_world_id": string }; Returns: boolean
                            },
+"can_see_collection":
+{ Args: { "p_collection_id": string }; Returns: boolean
+                           },
 "can_see_page":
 { Args: { "p_page_id": string }; Returns: boolean
                            },
@@ -818,6 +847,9 @@ isOneToOne: false
                            },
 "view_as_user":
 { Args: { "p_world_id": string }; Returns: string
+                           },
+"view_config_for":
+{ Args: { "p_columns": (string)[],"p_config": Json }; Returns: Json
                            },
 "viewer_scope":
 { Args: { "p_world_id": string }; Returns: Record<string, unknown>

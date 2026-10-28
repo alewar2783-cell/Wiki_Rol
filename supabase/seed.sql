@@ -230,9 +230,10 @@ select n,
        gen_random_uuid() as id
 from generate_series(0, 299) as n;
 
-insert into public.pages (id, world_id, parent_id, collection_id, title, visibility, position, created_by)
+insert into public.pages (id, world_id, parent_id, collection_id, title, icon, visibility, position, created_by)
 select b.id, 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000201', 'e1d00000-0000-4000-8000-000000000c01',
        case when b.n = 299 then 'Devorador CANARIO-7b5d2c90-bestiario' else b.title end,
+       (array['🐾', '🐉', '💀', '👁', '🪓', '🔥'])[array_position(array['bestia', 'dragon', 'no_muerto', 'aberracion', 'humanoide', 'elemental'], b.tipo)],
        case when b.n % 25 = 24 then 'gm' else 'all' end::public.visibility_level,
        'a0', 'aaaaaaaa-0000-4000-8000-000000000001'
 from bestiary b;
@@ -256,3 +257,21 @@ cross join lateral (values
      case when b.n = 0 then 'gm' else 'all' end::public.visibility_level),
   ('e1d00000-0000-4000-8000-000000000c17', jsonb_build_object('text', 'Teme a la plata CANARIO-5f0b8d13-debilidad'), 'all')
 ) as x(property_id, value, visibility);
+
+-- ── Vistas y bloque incrustado del DoD de la F4 (F4.3) ───────────────
+-- "Dragones" (galería) y "Criaturas del puerto" (tabla) las ven todos. "Notas del GM" filtra por
+-- la columna oculta: a Ana le llega sin ese filtro (su valor lleva CANARIO-… para el canario).
+insert into public.collection_views (id, world_id, collection_id, name, kind, config, position) values
+  ('e1d00000-0000-4000-8000-000000000c21', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000c01', 'Dragones', 'gallery',
+   '{"filter": {"columnId": "e1d00000-0000-4000-8000-000000000c11", "value": "dragon"},
+     "sort": {"by": "e1d00000-0000-4000-8000-000000000c12", "dir": "desc"},
+     "cardColumns": ["e1d00000-0000-4000-8000-000000000c12", "e1d00000-0000-4000-8000-000000000c13"]}', 'a0'),
+  ('e1d00000-0000-4000-8000-000000000c22', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000c01', 'Criaturas del puerto', 'table',
+   '{"filter": {"columnId": "e1d00000-0000-4000-8000-000000000c15", "value": "Puerto Niebla"},
+     "hidden": ["e1d00000-0000-4000-8000-000000000c16"]}', 'a1'),
+  ('e1d00000-0000-4000-8000-000000000c23', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000c01', 'Notas del GM', 'table',
+   '{"filter": {"columnId": "e1d00000-0000-4000-8000-000000000c17", "value": "plata CANARIO-2d71b5e8-vista"},
+     "groupBy": "e1d00000-0000-4000-8000-000000000c11"}', 'a2');
+insert into public.blocks (id, world_id, page_id, parent_block_id, type, content, position, visibility, visible_to) values
+  ('e1d00000-0000-4000-8000-000000000b10', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000102', null, 'collection_view',
+   '{"collection_id": "e1d00000-0000-4000-8000-000000000c01", "view_id": "e1d00000-0000-4000-8000-000000000c22"}', 'a5', 'all', '{}');

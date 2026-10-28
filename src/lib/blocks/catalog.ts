@@ -71,6 +71,12 @@ export const blockCatalog: CatalogItem[] = [
     keywords: ["imagen", "foto", "dibujo"],
   },
   {
+    key: "collection_view",
+    type: "collection_view",
+    label: es.blocks.types.collection_view!,
+    keywords: ["coleccion", "tabla", "galeria", "base de datos", "bestiario"],
+  },
+  {
     key: "callout",
     type: "callout",
     label: es.blocks.types.callout!,

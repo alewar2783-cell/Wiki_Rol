@@ -155,6 +155,26 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   await shown(page).getByRole("textbox", { name: "Buscar en la colección…" }).fill("lobo de hielo");
   await table.getByRole("link", { name: "Lobo de hielo" }).click();
   await expect(shown(page).getByRole("complementary", { name: "Infobox" })).toContainText("Notas");
+  // F4.3: vistas guardadas (la de "Notas del GM" llega sin su filtro secreto) y galería
+  await tree(page).getByRole("link", { name: "Bestiario" }).click();
+  // (Next conserva el estado de la página al volver: se vacía la búsqueda de antes)
+  await shown(page).getByRole("textbox", { name: "Buscar en la colección…" }).fill("");
+  const views = shown(page).getByRole("tablist", { name: "Vistas" });
+  await expect(views.getByRole("tab")).toHaveText([
+    "Todas",
+    "Dragones",
+    "Criaturas del puerto",
+    "Notas del GM",
+  ]);
+  await views.getByRole("tab", { name: "Dragones" }).click();
+  await expect(shown(page).getByText("30 de 288")).toBeVisible();
+  await expect(shown(page).getByRole("link", { name: "Hidra de cristal" })).toBeVisible();
+  await views.getByRole("tab", { name: "Notas del GM" }).click();
+  await expect(shown(page).getByText("288 entradas")).toBeVisible(); // sin el filtro oculto
+  // F4.3: la tabla incrustada en Puerto Niebla (bloque "vista de colección")
+  await tree(page).getByRole("link", { name: "Puerto Niebla" }).click();
+  await expect(shown(page).getByRole("table", { name: "Bestiario" })).toBeVisible();
+  await expect(shown(page).getByText(/^\d+ de 288$/)).toBeVisible();
 
   // F3.4: la búsqueda (Ctrl+K) encuentra lo que Ana ve y nada de lo oculto
   await page.keyboard.press("Control+k");

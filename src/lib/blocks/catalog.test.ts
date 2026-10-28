@@ -20,7 +20,8 @@ describe("filterCatalog", () => {
 
   it("pone primero lo que empieza igual", () => {
     expect(types("2")[0]).toBe("columns");
-    expect(types("col")).toEqual(["columns", "columns"]);
+    expect(types("colum")).toEqual(["columns", "columns"]);
+    expect(types("colec")).toEqual(["collection_view"]);
   });
 
   it("si nada coincide, la lista queda vacía", () => {

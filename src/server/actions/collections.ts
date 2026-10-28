@@ -12,6 +12,15 @@ import {
   propertyTypes,
   type PropertyType,
 } from "@/lib/infobox/schema";
+import { viewConfigSchema, viewKinds } from "@/lib/collections/views";
+import { type ImageInfo, getImageUrls } from "@/server/queries/assets";
+import {
+  type CollectionData,
+  collectionAssetIds,
+  getCollection,
+} from "@/server/queries/collections";
+import { getViewAs } from "@/server/queries/view-as";
+import { getWorldContext } from "@/server/queries/worlds";
 import { createSupabaseServerClient } from "@/server/supabase";
 import type { FormState } from "@/server/actions/worlds";
 
@@ -213,4 +222,83 @@ export async function setEntriesVisibility(
     p_visibility: visibility,
   });
   return error ? fail(error.code) : done();
+}
+
+const viewInput = z.object({
+  name: z.string().trim().min(1).max(60),
+  kind: z.enum(viewKinds),
+  config: viewConfigSchema,
+});
+
+/** Guarda cómo se está mirando la colección como una vista nueva (DB-10). */
+export async function createView(input: {
+  worldId: string;
+  collectionId: string;
+  name: string;
+  kind: string;
+  config: unknown;
+}): Promise<{ id: string } | { error: string }> {
+  const parsed = viewInput.safeParse(input);
+  if (!parsed.success) return { error: es.collections.errors.viewName };
+  const supabase = await createSupabaseServerClient();
+  const { data: last } = await supabase
+    .from("collection_views")
+    .select("position")
+    .eq("collection_id", input.collectionId)
+    .order("position", { ascending: false })
+    .limit(1);
+  const viewId = crypto.randomUUID();
+  const { error } = await supabase.from("collection_views").insert({
+    id: viewId,
+    world_id: input.worldId,
+    collection_id: input.collectionId,
+    name: parsed.data.name,
+    kind: parsed.data.kind,
+    config: parsed.data.config as JsonObject,
+    position: generateKeyBetween(last?.[0]?.position ?? null, null),
+  });
+  if (error) return { error: fail(error.code).error ?? es.worlds.errors.generic };
+  refresh();
+  return { id: viewId };
+}
+
+/** Guarda los cambios de una vista (o le cambia el nombre). */
+export async function updateView(
+  viewId: string,
+  change: { name?: string; kind?: string; config?: unknown },
+): Promise<FormState> {
+  const parsed = viewInput.partial().safeParse(change);
+  if (!parsed.success) return { error: es.collections.errors.viewName };
+  const update: { name?: string; kind?: string; config?: JsonObject } = {};
+  if (parsed.data.name !== undefined) update.name = parsed.data.name;
+  if (parsed.data.kind !== undefined) update.kind = parsed.data.kind;
+  if (parsed.data.config !== undefined) update.config = parsed.data.config as JsonObject;
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.from("collection_views").update(update).eq("id", viewId);
+  return error ? fail(error.code) : done();
+}
+
+export async function deleteView(viewId: string): Promise<FormState> {
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.from("collection_views").delete().eq("id", viewId);
+  return error ? fail(error.code) : done();
+}
+
+export type CollectionEmbedData = { data: CollectionData; images: Record<string, ImageInfo> };
+
+/**
+ * Una colección para mostrarla dentro de otra página (ED-09), filtrada como la vería quien lee
+ * ("Ver como…" incluido). null si no existe o no ve su carpeta.
+ */
+export async function loadCollectionEmbed(
+  worldSlug: string,
+  collectionId: string,
+): Promise<CollectionEmbedData | null> {
+  if (!id.safeParse(collectionId).success) return null;
+  const world = await getWorldContext(worldSlug);
+  if (!world) return null;
+  const viewAs = await getViewAs(world);
+  const data = await getCollection(collectionId, viewAs?.id);
+  if (!data) return null;
+  return { data, images: await getImageUrls(collectionAssetIds(data)) };
 }

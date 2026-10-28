@@ -34,6 +34,11 @@ export const blockContentSchemas = {
     asset_id: z.uuid().optional(),
     caption: z.string().max(500).optional(),
   }),
+  // ED-09: una tabla o galería de una colección (y con qué vista guardada empieza)
+  collection_view: z.object({
+    collection_id: z.uuid().optional(),
+    view_id: z.uuid().optional(),
+  }),
 } as const;
 
 export type BlockType = keyof typeof blockContentSchemas;

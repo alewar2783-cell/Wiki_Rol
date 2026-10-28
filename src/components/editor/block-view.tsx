@@ -1,6 +1,7 @@
 import { renderToReactElement } from "@tiptap/static-renderer/pm/react";
 import { AlertTriangle } from "lucide-react";
 import type { ReactNode } from "react";
+import { CollectionEmbed } from "@/components/collections/collection-embed";
 import { es } from "@/i18n/es";
 import { docOf, richTextExtensions } from "@/lib/blocks/rich-text";
 import {
@@ -34,12 +35,17 @@ export function BlockView({
   const extensions = richTextExtensions(worldSlug);
   const rich = (block: BlockNode) =>
     renderToReactElement({ content: docOf(block.content), extensions });
-  return <div className="flex flex-col gap-1">{renderList(blocks, images, rich)}</div>;
+  return <div className="flex flex-col gap-1">{renderList(blocks, images, rich, worldSlug)}</div>;
 }
 
 type Rich = (block: BlockNode) => ReactNode;
 
-function renderList(blocks: BlockNode[], images: Record<string, ImageInfo>, rich: Rich): ReactNode {
+function renderList(
+  blocks: BlockNode[],
+  images: Record<string, ImageInfo>,
+  rich: Rich,
+  worldSlug: string,
+): ReactNode {
   const numbers = listNumbers(blocks.map((block) => block.type));
   return blocks.map((block, index) => (
     <div key={block.id} className={`flex items-start gap-2 ${blockRowSpacing[block.type] ?? ""}`}>
@@ -55,7 +61,7 @@ function renderList(blocks: BlockNode[], images: Record<string, ImageInfo>, rich
             : ""
         }`}
       >
-        {body(block, images, rich)}
+        {body(block, images, rich, worldSlug)}
       </div>
       {/* R-02: lo ves por otro de tus personajes, no por el activo */}
       {!block.knownByActive && (
@@ -69,7 +75,12 @@ function renderList(blocks: BlockNode[], images: Record<string, ImageInfo>, rich
   ));
 }
 
-function body(block: BlockNode, images: Record<string, ImageInfo>, rich: Rich): ReactNode {
+function body(
+  block: BlockNode,
+  images: Record<string, ImageInfo>,
+  rich: Rich,
+  worldSlug: string,
+): ReactNode {
   switch (block.type) {
     case "divider":
       return <hr className="border-wiki-border my-3" />;
@@ -89,10 +100,18 @@ function body(block: BlockNode, images: Record<string, ImageInfo>, rich: Rich): 
         <details>
           <summary className="cursor-pointer font-bold [&_p]:inline">{rich(block)}</summary>
           <div className="mt-1 flex flex-col gap-1 pl-5">
-            {renderList(block.children, images, rich)}
+            {renderList(block.children, images, rich, worldSlug)}
           </div>
         </details>
       );
+    case "collection_view":
+      return typeof block.content.collection_id === "string" ? (
+        <CollectionEmbed
+          worldSlug={worldSlug}
+          collectionId={block.content.collection_id}
+          viewId={typeof block.content.view_id === "string" ? block.content.view_id : null}
+        />
+      ) : null;
     case "image": {
       const image =
         typeof block.content.asset_id === "string" ? images[block.content.asset_id] : undefined;
@@ -126,7 +145,9 @@ function body(block: BlockNode, images: Record<string, ImageInfo>, rich: Rich): 
           {typeof block.content.title === "string" && block.content.title !== "" && (
             <h3 className="text-wiki-header-fg font-bold">{block.content.title}</h3>
           )}
-          <div className="flex flex-col gap-1">{renderList(block.children, images, rich)}</div>
+          <div className="flex flex-col gap-1">
+            {renderList(block.children, images, rich, worldSlug)}
+          </div>
         </section>
       );
     case "columns":
@@ -138,7 +159,7 @@ function body(block: BlockNode, images: Record<string, ImageInfo>, rich: Rich): 
         >
           {block.children.map((column) => (
             <div key={column.id} className="flex min-w-0 flex-col gap-1">
-              {renderList(column.children, images, rich)}
+              {renderList(column.children, images, rich, worldSlug)}
             </div>
           ))}
         </div>
