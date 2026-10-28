@@ -130,6 +130,32 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   await expect(warnings).toHaveCount(1); // ahora es la lealtad, no el párrafo
   await playAs(page, "Lyra · Los Lobos"); // deja la base como estaba
 
+  // F4: el bestiario (colección) en tabla: Ana recibe 288 de 300 criaturas, sin la columna
+  // oculta; la criatura con la celda "Notas" oculta y la relación a una página de Arena (???)
+  await tree(page).getByRole("link", { name: "Bestiario" }).click();
+  const table = shown(page).getByRole("table", { name: "Bestiario" });
+  await expect(shown(page).getByText("288 entradas")).toBeVisible();
+  await expect(table.getByRole("columnheader")).toHaveText([
+    "Nombre",
+    "Tipo",
+    "Nivel",
+    "Hábitat",
+    "Peligrosa",
+    "Aparece en",
+    "Notas",
+  ]);
+  await shown(page)
+    .getByRole("textbox", { name: "Buscar en la colección…" })
+    .fill("grifo de las cenizas");
+  await expect(table.getByRole("row")).toHaveCount(2); // cabecera + la criatura
+  await expect(table.getByText("???")).toBeVisible(); // aparece en el Oasis de Sal (Arena)
+  await table.getByRole("link", { name: "Grifo de las cenizas" }).click();
+  await expect(shown(page).locator("h1")).toHaveText("Grifo de las cenizas");
+  await tree(page).getByRole("link", { name: "Bestiario" }).click();
+  await shown(page).getByRole("textbox", { name: "Buscar en la colección…" }).fill("lobo de hielo");
+  await table.getByRole("link", { name: "Lobo de hielo" }).click();
+  await expect(shown(page).getByRole("complementary", { name: "Infobox" })).toContainText("Notas");
+
   // F3.4: la búsqueda (Ctrl+K) encuentra lo que Ana ve y nada de lo oculto
   await page.keyboard.press("Control+k");
   const search = page.getByRole("dialog", { name: "Buscar en el mundo" });

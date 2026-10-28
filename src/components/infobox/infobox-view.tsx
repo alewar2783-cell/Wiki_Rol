@@ -47,14 +47,19 @@ export function plainValue(
 export function RelatedPages({
   value,
   worldSlug,
+  compact = false,
 }: {
   value: Record<string, unknown> | null;
   worldSlug: string;
+  /** En una sola línea (celdas de la tabla). */
+  compact?: boolean;
 }) {
   const pages = relatedPages(value);
   if (pages.length === 0) return <>{es.infobox.noValue}</>;
   return (
-    <span className="flex flex-wrap gap-x-2 gap-y-0.5">
+    <span
+      className={`flex gap-x-2 gap-y-0.5 ${compact ? "flex-nowrap overflow-hidden whitespace-nowrap" : "flex-wrap"}`}
+    >
       {pages.map((page, index) =>
         "id" in page ? (
           <Link

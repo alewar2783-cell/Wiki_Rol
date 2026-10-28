@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { CollectionTable } from "@/components/collections/collection-table";
+import { CollectionToggle } from "@/components/collections/collection-toggle";
 import { BlockEditor } from "@/components/editor/block-editor";
 import { BlockView } from "@/components/editor/block-view";
 import { PageHistoryPanel } from "@/components/history/page-history";
@@ -26,6 +28,7 @@ import {
 } from "@/server/queries/pages";
 import { getImageUrls, imageAssetIds } from "@/server/queries/assets";
 import { getPageBlocks } from "@/server/queries/blocks";
+import { collectionAssetIds, getCollection } from "@/server/queries/collections";
 import { getPageBacklinks } from "@/server/queries/links";
 import { getPageInfobox, infoboxAssetIds } from "@/server/queries/infobox";
 import { getPageHistory } from "@/server/queries/save-points";
@@ -62,6 +65,14 @@ function findNode(nodes: TreeNode[], id: string): TreeNode | undefined {
     if (found) return found;
   }
   return undefined;
+}
+
+/** Las colecciones del mundo (sus carpetas), para restringir una relación. */
+function collectionsOf(nodes: TreeNode[]): { id: string; title: string }[] {
+  return nodes.flatMap((node) => [
+    ...(node.ownCollectionId ? [{ id: node.ownCollectionId, title: node.title }] : []),
+    ...collectionsOf(node.children),
+  ]);
 }
 
 /** Destinos para "Mover a…": todo el árbol menos la propia página y su rama, con sangría. */
@@ -110,14 +121,22 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
   // URLs firmadas de las imágenes, pedidas con la sesión del usuario (PERMISSIONS §6)
   const images = await getImageUrls([...imageAssetIds(blocks), ...infoboxAssetIds(infobox)]);
   const node = findNode(tree, page.id);
-  const children = node?.children ?? [];
+  // Una carpeta que es colección muestra su tabla; sus entradas no se listan como subpáginas
+  const collectionId = node?.ownCollectionId ?? null;
+  const collection = collectionId ? await getCollection(collectionId, viewAs?.id) : null;
+  const collectionImages = collection ? await getImageUrls(collectionAssetIds(collection)) : {};
+  const children = (node?.children ?? []).filter(
+    (child) => !collectionId || child.collectionId !== collectionId,
+  );
   // Tras restaurar una versión, el editor empieza de cero con lo que trae el servidor
   const lastRestore = history.points.find((point) => point.kind === "restore")?.id ?? "";
 
   return (
     <article
       className={`mx-auto flex flex-col gap-6 ${
-        isPage ? "max-w-[calc(var(--canvas-max-width)+20rem)]" : "max-w-[var(--canvas-max-width)]"
+        isPage || collection
+          ? "max-w-[calc(var(--canvas-max-width)+20rem)]"
+          : "max-w-[var(--canvas-max-width)]"
       }`}
     >
       {/* Ruta: los ancestros ocultos aparecen como ??? (S-02, PERMISSIONS §4) */}
@@ -216,7 +235,19 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
         </div>
       )}
 
-      {(children.length > 0 || page.kind === "folder") && (
+      {collection && (
+        <CollectionTable
+          worldId={world.id}
+          worldSlug={world.slug}
+          data={collection}
+          images={collectionImages}
+          editing={editing}
+          audiences={audienceOptions}
+          collections={collectionsOf(tree)}
+        />
+      )}
+
+      {(children.length > 0 || (page.kind === "folder" && !collection)) && (
         <section className="flex flex-col gap-2">
           <h2 className="text-lg font-bold">{es.pages.childrenTitle}</h2>
           {children.length > 0 && (
@@ -253,6 +284,9 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
           />
           <RenamePageForm key={page.title} pageId={page.id} title={page.title} />
           <AliasesForm key={aliases.join("|")} pageId={page.id} aliases={aliases} />
+          {!node?.collectionId && (
+            <CollectionToggle worldId={world.id} pageId={page.id} collectionId={collectionId} />
+          )}
           <MovePageForm
             worldId={world.id}
             pageId={page.id}

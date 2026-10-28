@@ -787,8 +787,14 @@ isOneToOne: false
 "set_active_participation":
 { Args: { "p_participation_id": string }; Returns: undefined
                            },
+"set_cell_values":
+{ Args: { "p_page_ids": (string)[],"p_property_id": string,"p_value": Json }; Returns: number
+                           },
 "set_current_playthrough":
 { Args: { "p_playthrough_id"?: string,"p_world_id": string }; Returns: undefined
+                           },
+"set_pages_visibility":
+{ Args: { "p_page_ids": (string)[],"p_visibility": Database["public"]['Enums']["visibility_level"] }; Returns: number
                            },
 "start_change_batch":
 { Args: { "p_kind"?: string,"p_label"?: string,"p_world_id": string }; Returns: string
