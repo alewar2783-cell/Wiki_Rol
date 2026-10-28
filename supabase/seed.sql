@@ -194,3 +194,65 @@ insert into public.page_property_values (world_id, page_id, property_id, value, 
   ('e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000115', 'e1d00000-0000-4000-8000-000000000e06', '{"text": "Abrir la puerta del puerto CANARIO-e7f15a38-oculta"}', 'all');
 insert into public.infobox_images (id, world_id, page_id, label, caption, position, visibility) values
   ('e1d00000-0000-4000-8000-000000000e21', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000115', 'Forma real CANARIO-1f8c', 'CANARIO-a93e6d02-pestana Su cara sin el disfraz', 'a0', 'gm');
+
+-- ── Bestiario del DoD de la F4 (docs/guias/F4-colecciones.md) ─────────
+-- La carpeta "Bestiario" es una colección con 300 criaturas generadas (20 tipos × 15 apellidos).
+-- Una de cada 25 está oculta; la columna "Debilidad secreta" solo la ve el GM y la celda
+-- "Notas" de la primera criatura también está oculta (CANARIO-… para el test canario).
+insert into public.pages (id, world_id, kind, title, icon, visibility, position, created_by) values
+  ('e1d00000-0000-4000-8000-000000000201', 'e1d00000-0000-4000-8000-000000000001', 'folder', 'Bestiario', '🐉', 'all', 'a6', 'aaaaaaaa-0000-4000-8000-000000000001');
+insert into public.collections (id, world_id, root_page_id) values
+  ('e1d00000-0000-4000-8000-000000000c01', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000201');
+insert into public.property_definitions (id, world_id, collection_id, key, label, type, config, position, visibility) values
+  ('e1d00000-0000-4000-8000-000000000c11', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000c01', 'tipo', 'Tipo', 'select',
+   '{"options": [{"id": "bestia", "label": "Bestia"}, {"id": "dragon", "label": "Dragón"}, {"id": "no_muerto", "label": "No muerto"},
+                 {"id": "aberracion", "label": "Aberración"}, {"id": "humanoide", "label": "Humanoide"}, {"id": "elemental", "label": "Elemental"}]}', 'a0', 'all'),
+  ('e1d00000-0000-4000-8000-000000000c12', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000c01', 'nivel', 'Nivel', 'number', '{}', 'a1', 'all'),
+  ('e1d00000-0000-4000-8000-000000000c13', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000c01', 'habitat', 'Hábitat', 'multi_select',
+   '{"options": [{"id": "bosque", "label": "Bosque"}, {"id": "montana", "label": "Montaña"}, {"id": "pantano", "label": "Pantano"},
+                 {"id": "costa", "label": "Costa"}, {"id": "subterraneo", "label": "Subterráneo"}, {"id": "desierto", "label": "Desierto"}]}', 'a2', 'all'),
+  ('e1d00000-0000-4000-8000-000000000c14', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000c01', 'peligrosa', 'Peligrosa', 'checkbox', '{}', 'a3', 'all'),
+  ('e1d00000-0000-4000-8000-000000000c15', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000c01', 'aparece_en', 'Aparece en', 'relation', '{}', 'a4', 'all'),
+  ('e1d00000-0000-4000-8000-000000000c16', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000c01', 'notas', 'Notas', 'text', '{}', 'a5', 'all'),
+  ('e1d00000-0000-4000-8000-000000000c17', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000c01', 'debilidad', 'Debilidad secreta CANARIO-3e8a0f61-columna', 'text', '{}', 'a6', 'gm');
+
+-- Las 300 criaturas: n = 0..299 → tipo base (n % 20) y apellido (n / 20)
+create temporary table bestiary as
+select n,
+       (array['Lobo', 'Oso', 'Araña', 'Serpiente', 'Cuervo', 'Jabalí', 'Grifo', 'Wyvern', 'Esqueleto', 'Espectro',
+              'Gólem', 'Trasgo', 'Ogro', 'Troll', 'Basilisco', 'Mantícora', 'Quimera', 'Hidra', 'Elemental', 'Murciélago'])[n % 20 + 1]
+       || ' ' ||
+       (array['de hielo', 'de las cenizas', 'de pantano', 'de las dunas', 'de cristal', 'de tormenta', 'de hierro', 'de la niebla',
+              'del abismo', 'de fuego', 'de piedra', 'de sangre', 'del norte', 'de las cavernas', 'de plata'])[n / 20 + 1] as title,
+       (array['bestia', 'bestia', 'bestia', 'bestia', 'bestia', 'bestia', 'aberracion', 'dragon', 'no_muerto', 'no_muerto',
+              'elemental', 'humanoide', 'humanoide', 'humanoide', 'aberracion', 'aberracion', 'aberracion', 'dragon', 'elemental', 'bestia'])[n % 20 + 1] as tipo,
+       (n * 7) % 20 + 1 as nivel,
+       gen_random_uuid() as id
+from generate_series(0, 299) as n;
+
+insert into public.pages (id, world_id, parent_id, collection_id, title, visibility, position, created_by)
+select b.id, 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000201', 'e1d00000-0000-4000-8000-000000000c01',
+       case when b.n = 299 then 'Devorador CANARIO-7b5d2c90-bestiario' else b.title end,
+       case when b.n % 25 = 24 then 'gm' else 'all' end::public.visibility_level,
+       'a0', 'aaaaaaaa-0000-4000-8000-000000000001'
+from bestiary b;
+
+insert into public.page_property_values (world_id, page_id, property_id, value, visibility)
+select 'e1d00000-0000-4000-8000-000000000001', b.id, x.property_id, x.value, x.visibility
+from bestiary b
+cross join lateral (values
+  ('e1d00000-0000-4000-8000-000000000c11'::uuid, jsonb_build_object('option_id', b.tipo), 'all'::public.visibility_level),
+  ('e1d00000-0000-4000-8000-000000000c12', jsonb_build_object('number', b.nivel), 'all'),
+  ('e1d00000-0000-4000-8000-000000000c13', jsonb_build_object('option_ids',
+     case when b.n % 3 = 0 then jsonb_build_array((array['bosque', 'montana', 'pantano', 'costa', 'subterraneo', 'desierto'])[b.n % 6 + 1])
+          else jsonb_build_array((array['bosque', 'montana', 'pantano', 'costa', 'subterraneo', 'desierto'])[b.n % 6 + 1],
+                                 (array['bosque', 'montana', 'pantano', 'costa', 'subterraneo', 'desierto'])[(b.n + 2) % 6 + 1]) end), 'all'),
+  ('e1d00000-0000-4000-8000-000000000c14', jsonb_build_object('checked', b.nivel > 12), 'all'),
+  -- Puerto Niebla (todos), Fortaleza de Hierro (solo Los Lobos) u Oasis de Sal (solo Arena → ??? para Ana)
+  ('e1d00000-0000-4000-8000-000000000c15', jsonb_build_object('page_ids', jsonb_build_array(
+     (array['e1d00000-0000-4000-8000-000000000102', 'e1d00000-0000-4000-8000-000000000103', 'e1d00000-0000-4000-8000-000000000104'])[b.n % 3 + 1])), 'all'),
+  ('e1d00000-0000-4000-8000-000000000c16',
+     jsonb_build_object('text', case when b.n = 0 then 'Es el espía del rey CANARIO-91c4e7a2-celda' else 'Suele cazar en grupo.' end),
+     case when b.n = 0 then 'gm' else 'all' end::public.visibility_level),
+  ('e1d00000-0000-4000-8000-000000000c17', jsonb_build_object('text', 'Teme a la plata CANARIO-5f0b8d13-debilidad'), 'all')
+) as x(property_id, value, visibility);

@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { formatValue } from "@/components/infobox/infobox-view";
+import { plainValue } from "@/components/infobox/infobox-view";
 import type { Crumb } from "@/lib/links/mentions";
 import { getImageUrls } from "@/server/queries/assets";
 import { getPageInfobox } from "@/server/queries/infobox";
@@ -54,7 +54,7 @@ export async function getPagePreview(
   const properties = infobox.properties
     .filter((property) => property.value && property.type !== "image")
     .slice(0, MAX_PROPERTIES)
-    .map((property) => ({ label: property.label, value: String(formatValue(property, {})) }));
+    .map((property) => ({ label: property.label, value: plainValue(property) ?? "" }));
 
   return {
     id: pageId,

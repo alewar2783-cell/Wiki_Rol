@@ -1,6 +1,9 @@
 import { AlertTriangle } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { es } from "@/i18n/es";
+import { HIDDEN_LABEL } from "@/lib/blocks/rich-text";
+import { relatedPages, valueText } from "@/lib/infobox/values";
 import type { ImageInfo } from "@/server/queries/assets";
 import type { Infobox, InfoboxProperty } from "@/server/queries/infobox";
 import { ImageTabs } from "./image-tabs";
@@ -30,27 +33,61 @@ export function InfoboxFrame({ title, children }: { title: string; children: Rea
   );
 }
 
-/** El valor de una propiedad como texto para leer (jugadores y vista previa). */
+/** El valor de una propiedad o celda como texto plano (vista previa, ordenar, filtrar). */
+export function plainValue(
+  property: Pick<InfoboxProperty, "type" | "options" | "value">,
+): string | null {
+  return valueText(property.type, property.options, property.value, [
+    es.infobox.yes,
+    es.infobox.no,
+  ]);
+}
+
+/** Las páginas de una relación: enlaces (con vista previa) o ??? si no las ves (DB-06). */
+export function RelatedPages({
+  value,
+  worldSlug,
+}: {
+  value: Record<string, unknown> | null;
+  worldSlug: string;
+}) {
+  const pages = relatedPages(value);
+  if (pages.length === 0) return <>{es.infobox.noValue}</>;
+  return (
+    <span className="flex flex-wrap gap-x-2 gap-y-0.5">
+      {pages.map((page, index) =>
+        "id" in page ? (
+          <Link
+            key={page.id}
+            href={`/w/${worldSlug}/p/${page.id}`}
+            data-mention-id={page.id}
+            data-mention-title={page.title}
+            className="mention"
+          >
+            {page.icon && <span aria-hidden>{page.icon} </span>}
+            {page.title}
+          </Link>
+        ) : (
+          <span key={`hidden-${index}`} className="mention mention-hidden" data-mention-hidden="">
+            {HIDDEN_LABEL}
+          </span>
+        ),
+      )}
+    </span>
+  );
+}
+
+/** El valor de una propiedad para leer (jugadores). */
 export function formatValue(
   property: InfoboxProperty,
   images: Record<string, ImageInfo>,
+  worldSlug: string,
 ): ReactNode {
   const value = property.value;
   if (!value) return es.infobox.noValue;
   switch (property.type) {
-    case "text":
-      return typeof value.text === "string" && value.text ? value.text : es.infobox.noValue;
-    case "number":
-      return typeof value.number === "number"
-        ? value.number.toLocaleString("es")
-        : es.infobox.noValue;
-    case "checkbox":
-      return value.checked === true ? es.infobox.yes : es.infobox.no;
-    case "select":
-      return (
-        property.options.find((option) => option.id === value.option_id)?.label ??
-        es.infobox.noValue
-      );
+    case "relation":
+      return <RelatedPages value={value} worldSlug={worldSlug} />;
     case "image": {
       const image = typeof value.asset_id === "string" ? images[value.asset_id] : undefined;
       if (!image) return es.infobox.noValue;
@@ -59,6 +96,8 @@ export function formatValue(
         <img src={image.thumbUrl} alt={property.label} className="rounded-wiki max-h-24" />
       );
     }
+    default:
+      return plainValue(property) ?? es.infobox.noValue;
   }
 }
 
@@ -78,10 +117,12 @@ export function InfoboxView({
   title,
   infobox,
   images,
+  worldSlug,
 }: {
   title: string;
   infobox: Infobox;
   images: Record<string, ImageInfo>;
+  worldSlug: string;
 }) {
   if (infobox.images.length === 0 && infobox.properties.length === 0) return null;
   return (
@@ -114,7 +155,7 @@ export function InfoboxView({
                     />
                   )}
                 </dt>
-                <dd className="min-w-0 break-words">{formatValue(property, images)}</dd>
+                <dd className="min-w-0 break-words">{formatValue(property, images, worldSlug)}</dd>
               </div>
             ))}
           </dl>

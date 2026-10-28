@@ -136,8 +136,9 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   const searchBox = search.getByRole("combobox");
   await searchBox.fill("vesna");
   await expect(search.getByRole("option").first()).toContainText("Capitana Vesna");
-  // canario, título de una página oculta, panel oculto, página de Tork y valor oculto
-  for (const text of ["canario", "traidor", "trasfondo", "deuda", "draskova"]) {
+  // canario, título de una página oculta, panel oculto, página de Tork, valor oculto y criatura
+  // oculta del bestiario ("trasfondo" a secas encontraría "Trasgo…" por parecido de letras)
+  for (const text of ["canario", "traidor", "trasfondo oscuro", "deuda", "draskova", "devorador"]) {
     await searchBox.fill(text);
     await expect(search.getByText("No hay nada con ese texto que puedas ver."), text).toBeVisible();
   }

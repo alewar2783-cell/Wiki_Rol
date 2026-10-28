@@ -210,6 +210,7 @@ export const es = {
     aliasesTooMany: "Como máximo 20 alias de hasta 100 letras.",
     backlinksTitle: "Páginas que mencionan esto",
     backlinksEmpty: "Ninguna página que puedas ver menciona esta todavía.",
+    viaRelation: (label: string) => `La enlaza en su propiedad «${label}»`,
     previewLoading: "Cargando…",
     previewOpen: "Abrir página",
     previewUnavailable: "No hay vista previa.",
@@ -351,6 +352,9 @@ export const es = {
     characters: "Personajes (en todas sus partidas)",
     campaigns: "Campañas",
   },
+  collections: {
+    entryCount: (count: number) => `${count} ${count === 1 ? "entrada" : "entradas"}`,
+  },
   infobox: {
     title: "Infobox",
     show: "Mostrar Infobox",
@@ -376,12 +380,18 @@ export const es = {
     noValue: "—",
     chooseOption: "Elige…",
     newOption: "Nueva opción…",
+    addRelated: "Enlazar una página…",
+    removeRelated: (title: string) => `Quitar «${title}»`,
+    collectionColumn: "Columna de la colección (se cambia desde la tabla)",
+    asEntry: "Como la entrada",
     types: {
       text: "Texto",
       number: "Número",
       select: "Opciones",
+      multi_select: "Etiquetas (varias opciones)",
       checkbox: "Casilla (sí/no)",
       image: "Imagen",
+      relation: "Relación (enlaza páginas)",
     } as Record<string, string>,
     errors: {
       missingLabel: "Ponle un nombre.",
