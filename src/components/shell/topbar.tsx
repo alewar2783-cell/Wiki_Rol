@@ -1,19 +1,22 @@
 import { Dices, Menu, ScrollText, Search, UserCircle } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { SearchDialog } from "@/components/search/search-dialog";
 import { es } from "@/i18n/es";
 
 // Barra superior (DESIGN §1). Dentro de un mundo muestra buscador, participación activa y dados;
 // fuera (p. ej. en el panel) solo el nombre de la app y la cuenta.
-// En F0 los botones del mundo aún no hacen nada.
+// El buscador funciona desde F3.4; los dados y el registro llegan en F5.
 type TopbarProps = {
   worldName?: string | undefined;
   worldHref?: string | undefined;
+  /** Para el buscador (Ctrl+K). Sin él (vista previa del diseño) el buscador es solo de adorno. */
+  worldSlug?: string | undefined;
   demo?: boolean | undefined;
   extra?: ReactNode;
 };
 
-export function Topbar({ worldName, worldHref, demo = false, extra }: TopbarProps) {
+export function Topbar({ worldName, worldHref, worldSlug, demo = false, extra }: TopbarProps) {
   const insideWorld = worldName !== undefined;
 
   return (
@@ -44,18 +47,24 @@ export function Topbar({ worldName, worldHref, demo = false, extra }: TopbarProp
       {insideWorld && (
         <>
           {/* Buscador global (NAV-05). En el móvil solo se ve la lupa. */}
-          <div className="border-wiki-border bg-wiki-bg text-wiki-muted rounded-wiki ml-auto hidden w-72 items-center gap-2 border px-3 py-1.5 text-sm md:flex">
-            <Search size={16} />
-            <span className="flex-1">{es.shell.searchPlaceholder}</span>
-            <kbd className="font-mono text-xs">{es.shell.searchShortcut}</kbd>
-          </div>
-          <button
-            type="button"
-            aria-label={es.shell.searchPlaceholder}
-            className="text-wiki-muted rounded-wiki ml-auto p-2 md:hidden"
-          >
-            <Search size={20} />
-          </button>
+          {worldSlug && worldName ? (
+            <SearchDialog worldSlug={worldSlug} worldName={worldName} />
+          ) : (
+            <>
+              <div className="border-wiki-border bg-wiki-bg text-wiki-muted rounded-wiki ml-auto hidden w-72 items-center gap-2 border px-3 py-1.5 text-sm md:flex">
+                <Search size={16} />
+                <span className="flex-1">{es.shell.searchPlaceholder}</span>
+                <kbd className="font-mono text-xs">{es.shell.searchShortcut}</kbd>
+              </div>
+              <button
+                type="button"
+                aria-label={es.shell.searchPlaceholder}
+                className="text-wiki-muted rounded-wiki ml-auto p-2 md:hidden"
+              >
+                <Search size={20} />
+              </button>
+            </>
+          )}
 
           {extra}
           {/* Participación activa de ejemplo, solo en la vista previa del diseño */}

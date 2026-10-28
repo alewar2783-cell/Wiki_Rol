@@ -9,6 +9,8 @@ type AppShellProps = {
   worldName?: string;
   /** Dirección de la portada del mundo (/w/slug). */
   worldHref?: string;
+  /** Identificador del mundo en la URL (para el buscador). */
+  worldSlug?: string;
   /** Solo para la vista previa del diseño: datos de ejemplo en el árbol y la barra. */
   demo?: boolean;
   /** Contenido extra en la barra superior (p. ej. el selector de participación activa). */
@@ -25,6 +27,7 @@ export function AppShell({
   children,
   worldName,
   worldHref,
+  worldSlug,
   demo = false,
   topbarExtra,
   sidebarContent,
@@ -34,7 +37,13 @@ export function AppShell({
 
   return (
     <div className="flex min-h-screen flex-col">
-      <Topbar worldName={worldName} worldHref={worldHref} demo={demo} extra={topbarExtra} />
+      <Topbar
+        worldName={worldName}
+        worldHref={worldHref}
+        worldSlug={worldSlug}
+        demo={demo}
+        extra={topbarExtra}
+      />
       <div className="flex flex-1">
         {insideWorld && (
           <Sidebar worldHref={worldHref} demo={demo} settingsHref={settingsHref}>

@@ -130,6 +130,20 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   await expect(warnings).toHaveCount(1); // ahora es la lealtad, no el párrafo
   await playAs(page, "Lyra · Los Lobos"); // deja la base como estaba
 
+  // F3.4: la búsqueda (Ctrl+K) encuentra lo que Ana ve y nada de lo oculto
+  await page.keyboard.press("Control+k");
+  const search = page.getByRole("dialog", { name: "Buscar en el mundo" });
+  const searchBox = search.getByRole("combobox");
+  await searchBox.fill("vesna");
+  await expect(search.getByRole("option").first()).toContainText("Capitana Vesna");
+  // canario, título de una página oculta, panel oculto, página de Tork y valor oculto
+  for (const text of ["canario", "traidor", "trasfondo", "deuda", "draskova"]) {
+    await searchBox.fill(text);
+    await expect(search.getByText("No hay nada con ese texto que puedas ver."), text).toBeVisible();
+  }
+  await page.keyboard.press("Escape");
+  await expect(search).toHaveCount(0);
+
   // Escribir a mano la URL de algo oculto, la papelera o los ajustes del GM: 404
   for (const path of [...HIDDEN_PAGES, "/w/eldoria/papelera", "/w/eldoria/ajustes"]) {
     await page.goto(path);

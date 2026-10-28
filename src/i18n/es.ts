@@ -420,6 +420,18 @@ export const es = {
   home: {
     previewLink: "Ver la vista previa del diseño",
   },
+  search: {
+    title: "Buscar en el mundo",
+    hint: "Busca por título, alias, texto de las páginas o valores de la Infobox. Sin tildes ni mayúsculas.",
+    searching: "Buscando…",
+    empty: "No hay nada con ese texto que puedas ver.",
+    results: "Resultados",
+    close: "Cerrar el buscador",
+    kindPage: "Página",
+    kindBlock: "Texto",
+    kindProperty: "Infobox",
+    alias: "alias:",
+  },
   shell: {
     searchPlaceholder: "Buscar en el mundo…",
     searchShortcut: "Ctrl K",
