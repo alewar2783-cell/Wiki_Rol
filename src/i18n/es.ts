@@ -380,6 +380,15 @@ export const es = {
       notEnabled: "Primero habilita la expansión en la campaña de esa partida.",
     },
   },
+  scope: {
+    label: "Ámbito",
+    hint: "No cambia quién la ve. Lo de otra campaña u otra partida sale con «¡El personaje no sabe esto!».",
+    world: "Todo el mundo (común)",
+    campaign: (name: string) => `Lore de la campaña ${name}`,
+    playthrough: (name: string) => `De la partida ${name}`,
+    campaignsGroup: "Campañas",
+    playthroughsGroup: "Partidas",
+  },
   templates: {
     title: "Plantillas",
     fromTemplate: "Desde plantilla",

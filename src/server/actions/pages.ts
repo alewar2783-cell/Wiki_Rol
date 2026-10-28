@@ -78,6 +78,25 @@ export async function createPage(_previous: FormState, formData: FormData): Prom
   redirect(`/w/${worldSlug}/p/${id}`);
 }
 
+/**
+ * Ámbito de una página (HIER-10): "world" (común a todo), "campaign:<id>" (lore de una campaña)
+ * o "playthrough:<id>" (de una partida). No cambia quién la ve, sino lo que sabe cada personaje.
+ */
+export async function setPageScope(pageId: string, scope: string): Promise<FormState> {
+  const [kind, scopeId] = scope.split(":");
+  const change =
+    kind === "campaign" && scopeId
+      ? { campaign_id: scopeId, playthrough_id: null }
+      : kind === "playthrough" && scopeId
+        ? { campaign_id: null, playthrough_id: scopeId }
+        : { campaign_id: null, playthrough_id: null };
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.from("pages").update(change).eq("id", pageId);
+  if (error) return { error: pageError(error.code === "23503" ? "23514" : error.code) };
+  refresh();
+  return { error: null };
+}
+
 /** El GM cambia el título de una página. */
 export async function renamePage(_previous: FormState, formData: FormData): Promise<FormState> {
   const title = text(formData, "title");

@@ -62,21 +62,41 @@ export async function getExpansionsAdmin(worldId: string): Promise<ExpansionAdmi
   }));
 }
 
-/** La insignia de expansión de una página (EXP-08), si quien lee la ve. */
-export async function getPageExpansion(
-  pageId: string,
-  viewAs?: string | null,
-): Promise<{ id: string; name: string; icon: string | null } | null> {
+export type PageBadges = {
+  /** De qué expansión es (EXP-08). */
+  expansion: { id: string; name: string; icon: string | null } | null;
+  /** Su ámbito si no es común a todo el mundo (HIER-10): lore de una campaña o de una partida. */
+  scope: { kind: "campaign" | "playthrough"; id: string; name: string } | null;
+};
+
+/** Las insignias de una página (get_page_badges), si quien lee la ve. */
+export async function getPageBadges(pageId: string, viewAs?: string | null): Promise<PageBadges> {
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase.rpc("get_page_badges", {
     p_page_id: pageId,
     ...(viewAs ? { p_as_participation: viewAs } : {}),
   });
-  const expansion = (data as { expansion?: Record<string, unknown> } | null)?.expansion;
-  if (!expansion || typeof expansion.id !== "string") return null;
+  const raw = (data ?? {}) as {
+    expansion?: Record<string, unknown>;
+    scope?: Record<string, unknown>;
+  };
+  const { expansion, scope } = raw;
   return {
-    id: expansion.id,
-    name: String(expansion.name),
-    icon: typeof expansion.icon === "string" ? expansion.icon : null,
+    expansion:
+      expansion && typeof expansion.id === "string"
+        ? {
+            id: expansion.id,
+            name: String(expansion.name),
+            icon: typeof expansion.icon === "string" ? expansion.icon : null,
+          }
+        : null,
+    scope:
+      scope && typeof scope.id === "string"
+        ? {
+            kind: scope.kind === "playthrough" ? "playthrough" : "campaign",
+            id: scope.id,
+            name: String(scope.name),
+          }
+        : null,
   };
 }

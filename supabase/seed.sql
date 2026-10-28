@@ -323,3 +323,8 @@ insert into public.pages (id, world_id, parent_id, collection_id, expansion_id, 
   ('e1d00000-0000-4000-8000-000000000202', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000201',
    'e1d00000-0000-4000-8000-000000000c01', 'e1d00000-0000-4000-8000-0000000000e2', 'Horror del abismo CANARIO-a1f3c5e9-abismo',
    '🕳', 'all', 'a0', 'aaaaaaaa-0000-4000-8000-000000000001');
+
+-- ── Lore de campaña (F4.6, HIER-10) ───────────────────────────────────
+-- "Rumores de la guerra" es lore de La guerra del norte: común a sus partidas.
+update public.pages set campaign_id = 'e1d00000-0000-4000-8000-0000000000c1'
+  where id = 'e1d00000-0000-4000-8000-000000000109';
