@@ -275,3 +275,51 @@ insert into public.collection_views (id, world_id, collection_id, name, kind, co
 insert into public.blocks (id, world_id, page_id, parent_block_id, type, content, position, visibility, visible_to) values
   ('e1d00000-0000-4000-8000-000000000b10', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000102', null, 'collection_view',
    '{"collection_id": "e1d00000-0000-4000-8000-000000000c01", "view_id": "e1d00000-0000-4000-8000-000000000c22"}', 'a5', 'all', '{}');
+
+-- ── Expansiones del DoD de la F4 (F4.5) ──────────────────────────────
+-- "Magia oscura": habilitada en La guerra del norte y activa solo en Los Lobos. Trae 20 criaturas
+-- nuevas al Bestiario y la columna "Corrupción". Ana y Bruno las ven (con ⚠ si su personaje
+-- activo juega en otra partida); quien solo juega en Arena, no.
+-- "El abismo": habilitada en El desierto y activa solo en Arena. Ana no juega en Arena: no debe
+-- recibir ni su nombre ni su criatura (CANARIO-… para el test canario).
+insert into public.expansions (id, world_id, name, description, icon) values
+  ('e1d00000-0000-4000-8000-0000000000e1', 'e1d00000-0000-4000-8000-000000000001', 'Magia oscura',
+   'No muertos y rituales prohibidos.', '🌑'),
+  ('e1d00000-0000-4000-8000-0000000000e2', 'e1d00000-0000-4000-8000-000000000001', 'El abismo CANARIO-4c9e1a77-expansion',
+   'Lo que vive bajo las dunas.', '🕳');
+insert into public.campaign_expansions (campaign_id, expansion_id, world_id) values
+  ('e1d00000-0000-4000-8000-0000000000c1', 'e1d00000-0000-4000-8000-0000000000e1', 'e1d00000-0000-4000-8000-000000000001'),
+  ('e1d00000-0000-4000-8000-0000000000c2', 'e1d00000-0000-4000-8000-0000000000e2', 'e1d00000-0000-4000-8000-000000000001');
+insert into public.playthrough_expansions (playthrough_id, expansion_id, world_id) values
+  ('e1d00000-0000-4000-8000-0000000000d1', 'e1d00000-0000-4000-8000-0000000000e1', 'e1d00000-0000-4000-8000-000000000001'),
+  ('e1d00000-0000-4000-8000-0000000000d3', 'e1d00000-0000-4000-8000-0000000000e2', 'e1d00000-0000-4000-8000-000000000001');
+
+insert into public.property_definitions (id, world_id, collection_id, key, label, type, config, position, visibility, expansion_id) values
+  ('e1d00000-0000-4000-8000-000000000c18', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000c01',
+   'corrupcion', 'Corrupción', 'number', '{}', 'a7', 'all', 'e1d00000-0000-4000-8000-0000000000e1');
+
+create temporary table dark as
+select n,
+       (array['Liche', 'Sombra', 'Necrófago', 'Espectro', 'Banshee', 'Ghoul', 'Momia', 'Vampiro', 'Caballero', 'Gárgola'])[n % 10 + 1]
+       || ' ' || (array['del eclipse', 'de la noche eterna'])[n / 10 + 1] as title,
+       gen_random_uuid() as id
+from generate_series(0, 19) as n;
+
+insert into public.pages (id, world_id, parent_id, collection_id, expansion_id, title, icon, visibility, position, created_by)
+select d.id, 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000201',
+       'e1d00000-0000-4000-8000-000000000c01', 'e1d00000-0000-4000-8000-0000000000e1', d.title, '💀', 'all', 'a0',
+       'aaaaaaaa-0000-4000-8000-000000000001'
+from dark d;
+insert into public.page_property_values (world_id, page_id, property_id, value)
+select 'e1d00000-0000-4000-8000-000000000001', d.id, x.property_id, x.value
+from dark d
+cross join lateral (values
+  ('e1d00000-0000-4000-8000-000000000c11'::uuid, '{"option_id": "no_muerto"}'::jsonb),
+  ('e1d00000-0000-4000-8000-000000000c12', jsonb_build_object('number', d.n % 10 + 8)),
+  ('e1d00000-0000-4000-8000-000000000c18', jsonb_build_object('number', (d.n * 3) % 10 + 1))
+) as x(property_id, value);
+
+insert into public.pages (id, world_id, parent_id, collection_id, expansion_id, title, icon, visibility, position, created_by) values
+  ('e1d00000-0000-4000-8000-000000000202', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000201',
+   'e1d00000-0000-4000-8000-000000000c01', 'e1d00000-0000-4000-8000-0000000000e2', 'Horror del abismo CANARIO-a1f3c5e9-abismo',
+   '🕳', 'all', 'a0', 'aaaaaaaa-0000-4000-8000-000000000001');

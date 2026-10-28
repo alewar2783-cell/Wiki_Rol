@@ -61,6 +61,7 @@ export async function getCollection(
       cells: object(row.cells) as Entry["cells"],
       cellVisibility: object(row.cell_visibility) as Entry["cellVisibility"],
       cover: text(row.cover),
+      expansion: text(row.expansion),
     })),
     views: (raw.views ?? []).map((row) => ({
       id: String(row.id),

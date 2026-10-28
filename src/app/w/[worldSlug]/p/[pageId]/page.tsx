@@ -16,6 +16,7 @@ import { CreatePageForm } from "@/components/pages/create-page-form";
 import { MovePageForm } from "@/components/pages/move-page-form";
 import { RenamePageForm } from "@/components/pages/rename-page-form";
 import { TrashPageButton } from "@/components/pages/trash-page-button";
+import { ExpansionBadge, ExpansionSelect } from "@/components/expansions/expansion-select";
 import { DefaultTemplateSelect } from "@/components/templates/default-template-select";
 import { SaveAsTemplate } from "@/components/templates/save-as-template";
 import { VisibilityEditor } from "@/components/pages/visibility-editor";
@@ -35,6 +36,8 @@ import { getPageBacklinks } from "@/server/queries/links";
 import { getPageInfobox, infoboxAssetIds } from "@/server/queries/infobox";
 import { getPageHistory } from "@/server/queries/save-points";
 import { getDefaultTemplateId, getTemplates } from "@/server/queries/templates";
+import { getExpansions, getPageExpansion } from "@/server/queries/expansions";
+import { createSupabaseServerClient } from "@/server/supabase";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
 
@@ -68,6 +71,17 @@ function findNode(nodes: TreeNode[], id: string): TreeNode | undefined {
     if (found) return found;
   }
   return undefined;
+}
+
+/** De qué expansión es cada columna de una colección (solo lo pide el GM). */
+async function getColumnExpansions(collectionId: string): Promise<Record<string, string>> {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("property_definitions")
+    .select("id, expansion_id")
+    .eq("collection_id", collectionId)
+    .not("expansion_id", "is", null);
+  return Object.fromEntries((data ?? []).map((row) => [row.id, row.expansion_id as string]));
 }
 
 /** Las colecciones del mundo (sus carpetas), para restringir una relación. */
@@ -127,11 +141,15 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
   // Una carpeta que es colección muestra su tabla; sus entradas no se listan como subpáginas
   const collectionId = node?.ownCollectionId ?? null;
   const collection = collectionId ? await getCollection(collectionId, viewAs?.id) : null;
-  const [collectionImages, templates, defaultTemplateId] = await Promise.all([
-    collection ? getImageUrls(collectionAssetIds(collection)) : Promise.resolve({}),
-    editing ? getTemplates(world.id) : Promise.resolve([]),
-    editing && collectionId ? getDefaultTemplateId(collectionId) : Promise.resolve(null),
-  ]);
+  const [collectionImages, templates, defaultTemplateId, expansion, expansions, columnExpansions] =
+    await Promise.all([
+      collection ? getImageUrls(collectionAssetIds(collection)) : Promise.resolve({}),
+      editing ? getTemplates(world.id) : Promise.resolve([]),
+      editing && collectionId ? getDefaultTemplateId(collectionId) : Promise.resolve(null),
+      getPageExpansion(page.id, viewAs?.id),
+      editing ? getExpansions(world.id) : Promise.resolve([]),
+      editing && collectionId ? getColumnExpansions(collectionId) : Promise.resolve({}),
+    ]);
   const children = (node?.children ?? []).filter(
     (child) => !collectionId || child.collectionId !== collectionId,
   );
@@ -184,6 +202,8 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
             <Eye size={12} /> {es.pages.badgeCustom}
           </span>
         )}
+        {/* EXP-08: contenido de una expansión */}
+        {expansion && <ExpansionBadge name={expansion.name} icon={expansion.icon} />}
       </header>
 
       {/* DESIGN §4.1: el personaje activo no conoce esta página */}
@@ -252,6 +272,8 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
           editing={editing}
           audiences={audienceOptions}
           collections={collectionsOf(tree)}
+          expansions={expansions}
+          columnExpansions={columnExpansions}
         />
       )}
 
@@ -303,6 +325,13 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
               templates={templates}
             />
           )}
+          <ExpansionSelect
+            key={expansion?.id ?? ""}
+            target="page"
+            targetId={page.id}
+            value={expansion?.id ?? null}
+            expansions={expansions}
+          />
           {isPage && <SaveAsTemplate pageId={page.id} title={page.title} />}
           <MovePageForm
             worldId={world.id}

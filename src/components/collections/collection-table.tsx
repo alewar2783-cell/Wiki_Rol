@@ -10,6 +10,7 @@ import {
   Lock,
   MoreHorizontal,
   Plus,
+  Puzzle,
 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useMemo, useRef, useState, useTransition } from "react";
@@ -23,6 +24,7 @@ import { setPropertyValue } from "@/server/actions/infobox";
 import type { FormState } from "@/server/actions/worlds";
 import type { ImageInfo } from "@/server/queries/assets";
 import type { CollectionData } from "@/server/queries/collections";
+import type { ExpansionOption } from "@/server/queries/expansions";
 import { BulkBar } from "./bulk-bar";
 import { ColumnMenu } from "./column-menu";
 import { CellDisplay, CellEditor, editableInCell } from "./table-cell";
@@ -56,6 +58,8 @@ export function CollectionTable({
   audiences,
   collections,
   embedded = false,
+  expansions = [],
+  columnExpansions = {},
 }: {
   worldId: string;
   worldSlug: string;
@@ -73,6 +77,8 @@ export function CollectionTable({
   collections: { id: string; title: string }[];
   /** Dentro de otra página: la caja es más baja. */
   embedded?: boolean;
+  expansions?: ExpansionOption[];
+  columnExpansions?: Record<string, string>;
 }) {
   const { sort, widths } = state;
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -228,6 +234,8 @@ export function CollectionTable({
                     columns={data.columns}
                     audiences={audiences}
                     collections={collections}
+                    expansions={expansions}
+                    expansionId={columnExpansions[column.id] ?? null}
                     run={run}
                     onClose={closeMenu}
                   />
@@ -313,6 +321,13 @@ export function CollectionTable({
                           size={12}
                           className="shrink-0 text-[var(--vis-custom)]"
                           aria-label={es.pages.badgeCustom}
+                        />
+                      )}
+                      {entry.expansion && (
+                        <Puzzle
+                          size={12}
+                          className="text-wiki-accent shrink-0"
+                          aria-label={es.expansions.badge(entry.expansion)}
                         />
                       )}
                       {!entry.knownByActive && (

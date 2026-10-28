@@ -2,6 +2,7 @@
 
 import { ArrowLeft, ArrowRight, Trash2, X } from "lucide-react";
 import { useEffect, useRef } from "react";
+import { ExpansionSelect } from "@/components/expansions/expansion-select";
 import { VisibilityPicker } from "@/components/visibility/visibility-picker";
 import { es } from "@/i18n/es";
 import type { Column } from "@/lib/collections/table";
@@ -9,6 +10,7 @@ import type { AudienceGroups, VisibilityValue } from "@/lib/visibility";
 import { moveColumn, setRelationConfig } from "@/server/actions/collections";
 import { deleteProperty, setInfoboxVisibility, updateProperty } from "@/server/actions/infobox";
 import type { FormState } from "@/server/actions/worlds";
+import type { ExpansionOption } from "@/server/queries/expansions";
 
 type Run = (action: () => Promise<FormState>) => void;
 
@@ -25,6 +27,8 @@ export function ColumnMenu({
   columns,
   audiences,
   collections,
+  expansions,
+  expansionId,
   run,
   onClose,
 }: {
@@ -36,6 +40,9 @@ export function ColumnMenu({
   audiences: AudienceGroups;
   /** Colecciones del mundo, para restringir una relación. */
   collections: { id: string; title: string }[];
+  /** Expansiones del mundo y de cuál es esta columna (EXP-02). */
+  expansions: ExpansionOption[];
+  expansionId: string | null;
   run: Run;
   onClose: () => void;
 }) {
@@ -203,6 +210,14 @@ export function ColumnMenu({
           </label>
         </div>
       )}
+
+      <ExpansionSelect
+        key={expansionId ?? ""}
+        target="column"
+        targetId={column.id}
+        value={expansionId}
+        expansions={expansions}
+      />
 
       <VisibilityPicker
         value={visibility}
