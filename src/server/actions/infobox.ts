@@ -4,6 +4,7 @@ import { generateKeyBetween } from "fractional-indexing";
 import { refresh } from "next/cache";
 import { es } from "@/i18n/es";
 import type { Json } from "@/lib/database.types";
+import type { Crumb, PageOption } from "@/lib/links/mentions";
 import {
   parsePropertyValue,
   propertyConfigSchema,
@@ -14,6 +15,7 @@ import {
 import { visibilityValueSchema } from "@/lib/visibility";
 import { createSupabaseServerClient } from "@/server/supabase";
 import type { FormState } from "@/server/actions/worlds";
+import { z } from "zod";
 
 // Edición de la Infobox (solo el GM: lo deciden las reglas RLS de la base, R-04).
 // Cada acción guarda y refresca la página, que vuelve a pedir la Infobox filtrada.
@@ -199,4 +201,76 @@ export async function setInfoboxVisibility(
       ? await supabase.from("property_definitions").update(change).eq("id", id)
       : await supabase.from("infobox_images").update(change).eq("id", id);
   return error ? fail(error.code) : done();
+}
+
+/**
+ * Quién ve una celda de una columna de colección en esta entrada (PERM-06). Si la celda aún no
+ * tiene valor, se crea vacía para poder guardarle la visibilidad.
+ */
+export async function setCellVisibility(
+  cell: { worldId: string; pageId: string; propertyId: string },
+  input: unknown,
+): Promise<FormState> {
+  const parsed = visibilityValueSchema.safeParse(input);
+  if (!parsed.success) return { error: es.infobox.errors.invalid };
+  const change = {
+    visibility: parsed.data.visibility,
+    visible_to: parsed.data.visibility === "custom" ? parsed.data.visibleTo : [],
+  };
+  const supabase = await createSupabaseServerClient();
+  const { data: existing } = await supabase
+    .from("page_property_values")
+    .select("id")
+    .eq("page_id", cell.pageId)
+    .eq("property_id", cell.propertyId)
+    .maybeSingle();
+  const { error } = existing
+    ? await supabase.from("page_property_values").update(change).eq("id", existing.id)
+    : await supabase.from("page_property_values").insert({
+        world_id: cell.worldId,
+        page_id: cell.pageId,
+        property_id: cell.propertyId,
+        value: {},
+        ...change,
+      });
+  return error ? fail(error.code) : done();
+}
+
+/**
+ * Selector de una relación: páginas que quien edita puede ver, por título y alias; si la
+ * columna solo admite una colección, solo sus entradas.
+ */
+export async function findPagesForRelation(
+  worldId: string,
+  query: string,
+  collectionId: string | null,
+): Promise<PageOption[]> {
+  if (!z.uuid().safeParse(worldId).success) return [];
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase.rpc("find_pages", {
+    p_world_id: worldId,
+    p_query: query.slice(0, 200),
+    p_limit: collectionId ? 50 : 8,
+  });
+  let rows = (data ?? []).filter((row) => row.kind === "page");
+  if (collectionId && rows.length > 0) {
+    const { data: entries } = await supabase
+      .from("pages")
+      .select("id")
+      .eq("collection_id", collectionId)
+      .in(
+        "id",
+        rows.map((row) => row.id),
+      );
+    const allowed = new Set((entries ?? []).map((entry) => entry.id));
+    rows = rows.filter((row) => allowed.has(row.id));
+  }
+  return rows.slice(0, 8).map((row) => ({
+    id: row.id,
+    title: row.title,
+    icon: row.icon,
+    pageKind: row.kind,
+    matchedAlias: row.matched_alias,
+    crumbs: (Array.isArray(row.crumbs) ? row.crumbs : []) as Crumb[],
+  }));
 }

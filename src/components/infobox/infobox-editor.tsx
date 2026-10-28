@@ -1,15 +1,17 @@
 "use client";
 
-import { ImagePlus, Loader2, MoreHorizontal, Plus, Trash2 } from "lucide-react";
+import { ImagePlus, Loader2, MoreHorizontal, Plus, Table2, Trash2 } from "lucide-react";
 import { useState, useTransition } from "react";
 import { es } from "@/i18n/es";
 import { propertyTypes } from "@/lib/infobox/schema";
+import { optionIds } from "@/lib/infobox/values";
 import type { AudienceGroups, VisibilityValue } from "@/lib/visibility";
 import {
   addImageTab,
   addProperty,
   deleteImageTab,
   deleteProperty,
+  setCellVisibility,
   setInfoboxVisibility,
   setPropertyValue,
   updateImageTab,
@@ -21,6 +23,7 @@ import type { Infobox, InfoboxImage, InfoboxProperty } from "@/server/queries/in
 import { useImageUpload } from "../editor/use-image-upload";
 import { VisibilityBadge, VisibilityPicker } from "../visibility/visibility-picker";
 import { bySection, InfoboxFrame } from "./infobox-view";
+import { MultiSelectEditor, RelationEditor } from "./value-editors";
 
 type Run = (action: () => Promise<FormState>) => void;
 
@@ -36,8 +39,9 @@ const visibilityOf = (item: {
 const inputClass =
   "border-wiki-border bg-wiki-bg rounded-wiki min-w-0 border px-2 py-0.5 text-sm w-full";
 
-// La Infobox del GM (PG-02..05, DB-04): pestañas de imagen y propiedades sueltas.
-// Cada cambio se guarda al salir del campo; la página se refresca con lo que guarda la base.
+// La Infobox del GM (PG-02..05, DB-03, DB-04): pestañas de imagen, columnas de la colección (si
+// la página es una entrada) y propiedades sueltas. Cada cambio se guarda al salir del campo; la
+// página se refresca con lo que guarda la base.
 export function InfoboxEditor({
   worldId,
   pageId,
@@ -310,22 +314,41 @@ function PropertyRow({
     run(() =>
       setPropertyValue({ worldId, pageId, propertyId: property.id, type: property.type, value }),
     );
+  // En una columna de colección se elige quién ve la CELDA de esta entrada (PERM-06)
+  const inheritLabel = property.collection ? es.infobox.asEntry : es.visibility.asPage;
+  const changeVisibility = (value: VisibilityValue) =>
+    run(() =>
+      property.collection
+        ? setCellVisibility({ worldId, pageId, propertyId: property.id }, value)
+        : setInfoboxVisibility("property", property.id, value),
+    );
 
   return (
     <div className="flex flex-col gap-1">
       <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto_auto] items-center gap-1">
-        <input
-          key={`label-${property.label}`}
-          defaultValue={property.label}
-          aria-label={es.infobox.rename}
-          onBlur={(event) => {
-            if (event.target.value !== property.label) {
-              const label = event.target.value;
-              run(() => updateProperty(property.id, { label }));
-            }
-          }}
-          className={`${inputClass} text-wiki-muted font-bold`}
-        />
+        {property.collection ? (
+          // El nombre de una columna se cambia desde la tabla: es de todas las entradas
+          <span
+            title={es.infobox.collectionColumn}
+            className="text-wiki-muted flex min-w-0 items-center gap-1 px-2 text-sm font-bold"
+          >
+            <Table2 size={12} className="shrink-0" aria-label={es.infobox.collectionColumn} />
+            <span className="truncate">{property.label}</span>
+          </span>
+        ) : (
+          <input
+            key={`label-${property.label}`}
+            defaultValue={property.label}
+            aria-label={es.infobox.rename}
+            onBlur={(event) => {
+              if (event.target.value !== property.label) {
+                const label = event.target.value;
+                run(() => updateProperty(property.id, { label }));
+              }
+            }}
+            className={`${inputClass} text-wiki-muted font-bold`}
+          />
+        )}
         <ValueEditor
           worldId={worldId}
           pageId={pageId}
@@ -338,7 +361,7 @@ function PropertyRow({
         <VisibilityBadge
           value={visibilityOf(property)}
           groups={audiences}
-          inheritLabel={es.visibility.asPage}
+          inheritLabel={inheritLabel}
         />
         <button
           type="button"
@@ -350,7 +373,7 @@ function PropertyRow({
           <MoreHorizontal size={14} />
         </button>
       </div>
-      {more && (
+      {more && !property.collection && (
         <div className="flex items-center gap-1 pl-2">
           <input
             key={`section-${property.section ?? ""}`}
@@ -383,8 +406,8 @@ function PropertyRow({
           <VisibilityPicker
             value={visibilityOf(property)}
             groups={audiences}
-            inheritLabel={es.visibility.asPage}
-            onChange={(value) => run(() => setInfoboxVisibility("property", property.id, value))}
+            inheritLabel={inheritLabel}
+            onChange={changeVisibility}
           />
         </div>
       )}
@@ -489,6 +512,43 @@ function ValueEditor({
           ))}
           <option value="__new__">{es.infobox.newOption}</option>
         </select>
+      );
+    case "multi_select":
+      return (
+        <MultiSelectEditor
+          label={property.label}
+          options={property.options}
+          value={property.value}
+          onChange={(option_ids) => save({ option_ids })}
+          onCreateOption={(label) => {
+            const option = { id: crypto.randomUUID().slice(0, 8), label };
+            run(async () => {
+              const result = await updateProperty(property.id, {
+                options: [...property.options, option],
+              });
+              return result.error
+                ? result
+                : setPropertyValue({
+                    worldId,
+                    pageId,
+                    propertyId: property.id,
+                    type: "multi_select",
+                    value: { option_ids: [...optionIds(property.value), option.id] },
+                  });
+            });
+          }}
+        />
+      );
+    case "relation":
+      return (
+        <RelationEditor
+          worldId={worldId}
+          label={property.label}
+          value={property.value}
+          collectionId={property.relation.collectionId}
+          multiple={property.relation.multiple}
+          onChange={(page_ids) => save({ page_ids })}
+        />
       );
     case "image": {
       const image = typeof value.asset_id === "string" ? images[value.asset_id] : undefined;

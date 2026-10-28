@@ -18,6 +18,10 @@ export type TreeNode = {
   knownByActive: boolean;
   /** Solo llega al GM. */
   visibility: Visibility | null;
+  /** Es una entrada de esta colección (F4). */
+  collectionId: string | null;
+  /** Es la carpeta de esta colección. */
+  ownCollectionId: string | null;
   children: TreeNode[];
 };
 
@@ -41,6 +45,8 @@ export async function getWorldTree(worldId: string, viewAs?: string | null): Pro
       position: row.page_position,
       knownByActive: row.known_by_active,
       visibility: row.visibility,
+      collectionId: row.collection_id,
+      ownCollectionId: row.own_collection_id,
       children: [],
     });
   }

@@ -1,0 +1,75 @@
+# Guía F4 — Colecciones, plantillas y expansiones
+
+> Objetivo (ROADMAP F4): que el GM pueda tener **listas grandes de cosas parecidas** (un bestiario, un catálogo de
+> objetos, las facciones…) y verlas como **tabla** o como **galería**; que las páginas nuevas salgan de **plantillas**;
+> y que haya **expansiones** (DLC) cuyo contenido solo existe en las partidas donde las activas.
+> **DoD:** un bestiario de 300 criaturas editable en tabla y visible como galería; nuevas criaturas salen de una
+> plantilla; una expansión con 20 criaturas nuevas solo aparece en la partida donde la activaste.
+
+Como en las fases anteriores, todo se hace **en local** y cada parte se prueba (tests + navegador + canario) antes de seguir.
+
+## Partes
+
+| Parte | Qué | Estado |
+|---|---|---|
+| **F4.1** | Base de datos de colecciones: tabla `collections`, columnas (`property_definitions` de colección), tipos nuevos **Etiquetas** (multi-select) y **Relación**, visibilidad de columna y de celda, enlaces de relación (backlinks), `get_collection_entries` filtrada por permisos; bestiario de 300 criaturas en el mundo demo + 34 tests pgTAP | ✅ |
+| **F4.2** | **Vista Tabla**: la carpeta de la colección muestra la tabla; editar celdas en línea, ordenar, filtrar, agrupar, cambiar varias filas a la vez, añadir/renombrar/ocultar columnas, crear entradas; solo se dibujan las filas que se ven (virtualizada) | ⏳ |
+| **F4.3** | **Vista Galería**, **vistas guardadas** (nombre, filtros, orden, columnas) y el **bloque "vista de colección"** para incrustar una tabla o galería dentro de cualquier página | ⏳ |
+| **F4.4** | **Plantillas**: crear, "Guardar página como plantilla", "Nueva página desde plantilla" y plantilla por defecto de una colección | ⏳ |
+| **F4.5** | **Expansiones (DLC)**: crear, asignarles páginas, columnas y plantillas, habilitar por campaña, activar/desactivar por partida, insignia; su contenido no existe para las demás partidas | ⏳ |
+| **F4.6** | **Lore de campaña** (ámbito de una página: mundo, campaña o partida), expansión de 20 criaturas en el mundo demo, canario ampliado y comprobación del DoD | ⏳ |
+
+## Decisiones
+
+- **Una colección vive en una carpeta.** Al convertir una carpeta en colección, esa carpeta pasa a mostrar la tabla o la
+  galería en lugar de la lista de subpáginas. Cada entrada es una **página completa** (con su lienzo y su Infobox, DB-01) y
+  pertenece como mucho a una colección. En el árbol de la izquierda las entradas no se listan una por una (con 300
+  criaturas no se podría usar): aparece la carpeta con el número de entradas.
+- **Las columnas son propiedades compartidas.** Una columna es una `property_definition` de la colección (en lugar de una
+  página). Aparece sola en la Infobox de cada entrada (DB-03), junto a sus propiedades sueltas, que siguen funcionando igual.
+- **Quién ve una celda** = quien ve la entrada **y** la columna **y** la propia celda (PERM-06). Ejemplo: la columna
+  "Debilidad secreta" oculta solo la ve el GM; una celda concreta ("Debilidad" del Dragón) se puede ocultar aunque la
+  columna se vea. Lo oculto **no viaja**: la base no manda esa columna o ese valor, así que el jugador tampoco puede
+  ordenar ni filtrar por ella (DB-11).
+- **Tipos nuevos en F4:** **Etiquetas** (varias opciones a la vez) y **Relación** (enlaza con otras páginas, opcionalmente
+  solo de una colección; una o varias). Las relaciones crean enlaces como las menciones: aparecen en "Páginas que mencionan
+  esto" y, si la página enlazada está oculta para ti, ves `???` (DB-06). Fórmula y Tirada llegan con los dados (F5),
+  Fecha con los calendarios (F11) y Audio con el audio (F8).
+- **Ordenar, filtrar y agrupar se hace en el navegador**, con lo que ya llegó filtrado por la base. Para cientos o pocos
+  miles de filas es instantáneo y no hay riesgo: lo que no puedes ver nunca llegó.
+- **Solo el GM cambia colecciones, vistas y plantillas** (PERMISSIONS §2). Los jugadores ven las vistas con las filas y
+  columnas que les tocan, y pueden ordenar o filtrar para ellos sin guardar.
+- **Las plantillas copian, no enlazan** (TPL-03, E-02): cambiar una plantilla no cambia las páginas ya creadas con ella.
+- **Expansiones:** se siguen PERMISSIONS §3.9. Una página, columna o plantilla con expansión solo existe para las
+  participaciones de las partidas donde está **activa**: la base recorta su visibilidad efectiva a esas participaciones.
+  Dentro de esas partidas, cada cosa sigue naciendo oculta (X-02). Activar o desactivar recalcula la visibilidad sola.
+- **Pendiente para más adelante:** bloques sueltos de expansión dentro de páginas del juego base y expansiones que
+  **cambian** información (EXP-09, X-07), propiedades de ficha de expansión (EXP-05, llega con las fichas en F5),
+  relaciones bidireccionales automáticas (DB-05), importar/exportar CSV (DB-12) y plantillas de ejemplo (TPL-05).
+
+## Cómo funcionan las colecciones por dentro (F4.1)
+
+- **Tablas nuevas:** `collections` (una fila por colección, apunta a su carpeta con `root_page_id`). Las páginas tienen
+  `collection_id` (de qué colección son entrada) y las propiedades pueden ser de una página (`page_id`) **o** de una
+  colección (`collection_id`), nunca de las dos.
+- **Una celda** es una fila de `page_property_values` (página + columna). Un trigger comprueba que la columna sea de la
+  colección de esa página. Si una página sale de la colección, sus celdas se borran.
+- **Visibilidad efectiva de una celda** = la de la página ∩ la de la columna ∩ la suya (se calcula sola con triggers, como
+  en los bloques). Si cambias quién ve una entrada o una columna, sus celdas se recalculan.
+- **Relaciones:** se guardan como `{"page_ids": [...]}`. Antes de guardar, la base las limpia (solo páginas del mismo mundo,
+  sin repetir, sin apuntarse a sí misma, de la colección destino si la columna lo pide, y una sola si la columna es "de una
+  sola página"). Después, un trigger escribe un enlace `relation` por cada página en `links`.
+- **Leer:** `get_collection_entries(colección)` devuelve las columnas que quien lee puede ver y las entradas que puede ver,
+  cada una con sus celdas visibles. Una relación llega como `{"pages": [{"id", "title"}, {"hidden": true}]}`: la página
+  oculta llega sin id ni título. Para ir rápido (300 entradas en ~150 ms) usa la misma regla que `can_see` calculada una
+  sola vez (`viewer_scope`/`scope_sees`, como la búsqueda de F3).
+- **Infobox:** `get_page_infobox` añade arriba las columnas de la colección (marcadas `collection`). En una columna, el GM
+  elige quién ve la **celda** de esa entrada; el nombre y quién ve la columna entera se cambian desde la tabla (F4.2).
+- **Backlinks y búsqueda:** las relaciones salen en "Páginas que mencionan esto" ("La enlaza en su propiedad «Aparece en»")
+  solo si ves esa celda. La búsqueda encuentra el texto de las celdas (y el nombre de las opciones y etiquetas), pero no el
+  nombre de la columna: si no, buscar "nivel" devolvería todo el bestiario.
+- **Árbol:** las entradas no se listan en el árbol de la izquierda; la carpeta de la colección muestra un ícono de tabla y
+  el número de entradas que puedes ver.
+- **Mundo demo:** la carpeta **Bestiario** tiene 300 criaturas (288 visibles para los jugadores). La columna "Debilidad
+  secreta" solo la ve el GM, y la celda "Notas" de "Lobo de hielo" está oculta. Cada criatura "Aparece en" Puerto Niebla,
+  la Fortaleza de Hierro (solo Los Lobos) o el Oasis de Sal (solo Arena → Ana ve `???`).

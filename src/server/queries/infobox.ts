@@ -1,5 +1,5 @@
 import "server-only";
-import type { PropertyType, SelectOption } from "@/lib/infobox/schema";
+import type { PropertyConfig, PropertyType, SelectOption } from "@/lib/infobox/schema";
 import type { Visibility } from "@/server/queries/pages";
 import { createSupabaseServerClient } from "@/server/supabase";
 
@@ -21,13 +21,20 @@ export type InfoboxProperty = {
   label: string;
   type: PropertyType;
   options: SelectOption[];
+  /** Relación: colección destino y si admite varias páginas. */
+  relation: { collectionId: string | null; multiple: boolean };
   section: string | null;
   position: string;
+  /** Columna de la colección de la página (compartida por todas sus entradas, F4). */
+  collection: boolean;
   /** null si no tiene valor o si el valor está oculto para este usuario. */
   value: Record<string, unknown> | null;
   knownByActive: boolean;
+  /** Solo llegan al GM. En una columna de colección, son los de la CELDA de esta página. */
   visibility: Visibility | null;
   visibleTo: string[];
+  /** Solo para el GM y en columnas: quién ve la columna entera. */
+  columnVisibility: Visibility | null;
 };
 
 export type Infobox = { images: InfoboxImage[]; properties: InfoboxProperty[] };
@@ -59,13 +66,13 @@ export async function getPageInfobox(pageId: string, viewAs?: string | null): Pr
       visibleTo: ids(row.visible_to),
     })),
     properties: (box.properties ?? []).map((row) => {
-      const config = (row.config ?? {}) as { options?: SelectOption[] };
       return {
         id: String(row.id),
         key: String(row.key),
         label: String(row.label),
         type: row.type as PropertyType,
-        options: Array.isArray(config.options) ? config.options : [],
+        ...readConfig(row.config),
+        collection: row.collection === true,
         section: text(row.section),
         position: String(row.position),
         value:
@@ -75,8 +82,21 @@ export async function getPageInfobox(pageId: string, viewAs?: string | null): Pr
         knownByActive: row.known_by_active !== false,
         visibility: text(row.visibility) as Visibility | null,
         visibleTo: ids(row.visible_to),
+        columnVisibility: text(row.column_visibility) as Visibility | null,
       };
     }),
+  };
+}
+
+/** Las opciones (select y etiquetas) y la configuración de una relación. */
+export function readConfig(raw: unknown): Pick<InfoboxProperty, "options" | "relation"> {
+  const config = (raw ?? {}) as PropertyConfig;
+  return {
+    options: Array.isArray(config.options) ? config.options : [],
+    relation: {
+      collectionId: typeof config.collection_id === "string" ? config.collection_id : null,
+      multiple: config.multiple !== false,
+    },
   };
 }
 

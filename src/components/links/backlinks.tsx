@@ -33,12 +33,16 @@ export function Backlinks({ groups, worldSlug }: { groups: BacklinkGroup[]; worl
                 {group.icon ? <span aria-hidden>{group.icon}</span> : <FileText size={14} />}
                 {group.title}
               </Link>
-              {group.mentions.map((mention) => (
+              {group.mentions.map((mention, index) => (
                 <p
-                  key={mention.blockId}
+                  key={mention.blockId ?? `relation-${index}`}
                   className="text-wiki-muted border-wiki-border flex gap-2 border-l-2 pl-3 text-sm"
                 >
-                  <span className="min-w-0 flex-1">{shorten(mention.snippet)}</span>
+                  <span className="min-w-0 flex-1">
+                    {mention.blockId
+                      ? shorten(mention.snippet)
+                      : es.mentions.viaRelation(mention.snippet)}
+                  </span>
                   {/* R-02: lo ves por otro de tus personajes, no por el activo */}
                   {!mention.knownByActive && (
                     <AlertTriangle

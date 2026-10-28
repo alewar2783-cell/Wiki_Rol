@@ -24,10 +24,17 @@ describe("parsePropertyValue", () => {
     expect(parsePropertyValue("number", { number: 16 }).success).toBe(true);
     expect(parsePropertyValue("checkbox", { checked: true }).success).toBe(true);
     expect(parsePropertyValue("text", { text: "Rey" }).success).toBe(true);
+    expect(parsePropertyValue("multi_select", { option_ids: ["a", "b"] }).success).toBe(true);
+    expect(
+      parsePropertyValue("relation", { page_ids: ["e1d00000-0000-4000-8000-000000000102"] })
+        .success,
+    ).toBe(true);
   });
 
   it("rechaza valores que no corresponden al tipo", () => {
     expect(parsePropertyValue("number", { number: "dieciséis" }).success).toBe(false);
     expect(parsePropertyValue("image", { asset_id: "no-es-un-id" }).success).toBe(false);
+    expect(parsePropertyValue("relation", { page_ids: ["no-es-un-id"] }).success).toBe(false);
+    expect(parsePropertyValue("multi_select", { option_id: "a" }).success).toBe(false);
   });
 });

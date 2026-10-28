@@ -8,6 +8,7 @@ import {
   FileText,
   Folder,
   Lock,
+  Table2,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -216,7 +217,12 @@ function TreeList({
       {nodes.map((node) => {
         const href = `/w/${worldSlug}/p/${node.id}`;
         const active = pathname === href;
-        const hasChildren = node.children.length > 0;
+        // Las entradas de una colección no se listan una por una: se ven en su tabla (F4)
+        const children = node.ownCollectionId
+          ? node.children.filter((child) => child.collectionId !== node.ownCollectionId)
+          : node.children;
+        const entries = node.children.length - children.length;
+        const hasChildren = children.length > 0;
         const open = hasChildren && !fold.collapsed.has(node.id);
         return (
           <li key={node.id}>
@@ -261,12 +267,22 @@ function TreeList({
                   active ? "bg-wiki-panel text-wiki-accent" : "hover:bg-wiki-panel"
                 } ${dnd?.dragId === node.id ? "opacity-50" : ""} ${dropClass(dnd, node.id)}`}
               >
-                {node.kind === "folder" ? (
+                {node.ownCollectionId ? (
+                  <Table2 size={14} className="text-wiki-accent shrink-0" />
+                ) : node.kind === "folder" ? (
                   <Folder size={14} className="text-wiki-accent shrink-0" />
                 ) : (
                   <FileText size={14} className="text-wiki-muted shrink-0" />
                 )}
                 <span className="min-w-0 flex-1 truncate">{node.title}</span>
+                {entries > 0 && (
+                  <span
+                    className="text-wiki-muted shrink-0 text-xs"
+                    aria-label={es.collections.entryCount(entries)}
+                  >
+                    {entries}
+                  </span>
+                )}
                 {/* Indicadores para el GM (DESIGN §4) */}
                 {node.visibility === "gm" && (
                   <Lock
@@ -294,7 +310,7 @@ function TreeList({
             </div>
             {open && (
               <TreeList
-                nodes={node.children}
+                nodes={children}
                 worldSlug={worldSlug}
                 pathname={pathname}
                 depth={depth + 1}

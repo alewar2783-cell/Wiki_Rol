@@ -1,8 +1,11 @@
 import "server-only";
 import { createSupabaseServerClient } from "@/server/supabase";
 
-/** Un bloque que menciona a la página, con su texto (las menciones ya leídas como título o ???). */
-export type Backlink = { blockId: string; snippet: string; knownByActive: boolean };
+/**
+ * Un bloque que menciona a la página, con su texto (las menciones ya leídas como título o ???),
+ * o una relación de la Infobox (blockId null; el texto es el nombre de la propiedad).
+ */
+export type Backlink = { blockId: string | null; snippet: string; knownByActive: boolean };
 
 /** Una página que menciona a esta, con los bloques desde donde lo hace (NAV-03). */
 export type BacklinkGroup = {

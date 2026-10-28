@@ -189,7 +189,12 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
                 audiences={audienceOptions ?? emptyAudiences}
               />
             ) : (
-              <InfoboxView title={page.title} infobox={infobox} images={images} />
+              <InfoboxView
+                title={page.title}
+                infobox={infobox}
+                images={images}
+                worldSlug={world.slug}
+              />
             )}
           </div>
           <div className="min-w-0 lg:col-start-1 lg:row-start-1">
