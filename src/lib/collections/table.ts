@@ -31,6 +31,8 @@ export type Entry = {
   cellVisibility: Record<string, string>;
   /** La primera imagen de su Infobox que se puede ver (portada en la galería). */
   cover?: string | null;
+  /** Nombre de su expansión, si es de una (EXP-08). */
+  expansion?: string | null;
 };
 
 /** "title" ordena por el nombre de la entrada. */

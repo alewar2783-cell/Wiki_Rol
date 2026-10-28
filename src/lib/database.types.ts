@@ -139,6 +139,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"campaign_expansions": {
+                  Row: {
+                    "campaign_id": string,"enabled_at": string,"expansion_id": string,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "campaign_id": string,"enabled_at"?: string,"expansion_id": string,"world_id": string
+                  }
+                  Update: {
+                    "campaign_id"?: string,"enabled_at"?: string,"expansion_id"?: string,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "campaign_expansions_campaign_id_world_id_fkey"
+      columns: ["campaign_id","world_id"]
+isOneToOne: false
+      referencedRelation: "campaigns"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "campaign_expansions_expansion_id_world_id_fkey"
+      columns: ["expansion_id","world_id"]
+isOneToOne: false
+      referencedRelation: "expansions"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "campaign_expansions_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"campaigns": {
                   Row: {
                     "created_at": string,"description": string | null,"id": string,"name": string,"position": string,"start_day": number | null,"status": Database["public"]['Enums']["campaign_status"],"updated_at": string,"world_id": string
@@ -281,6 +313,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"expansions": {
+                  Row: {
+                    "created_at": string,"description": string | null,"icon": string | null,"id": string,"name": string,"updated_at": string,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"description"?: string | null,"icon"?: string | null,"id"?: string,"name": string,"updated_at"?: string,"world_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"description"?: string | null,"icon"?: string | null,"id"?: string,"name"?: string,"updated_at"?: string,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "expansions_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"infobox_images": {
                   Row: {
                     "asset_id": string | null,"caption": string | null,"created_at": string,"eff_owner_user_id": string | null,"eff_visibility": Database["public"]['Enums']["visibility_level"],"eff_visible_to": (string)[],"id": string,"label": string,"page_id": string,"position": string,"updated_at": string,"visibility": Database["public"]['Enums']["visibility_level"],"visible_to": (string)[],"world_id": string
@@ -391,14 +443,14 @@ isOneToOne: false
                   ]
                 },"pages": {
                   Row: {
-                    "aliases": (string)[],"campaign_id": string | null,"collection_id": string | null,"created_at": string,"created_by": string | null,"deleted_at": string | null,"eff_visibility": Database["public"]['Enums']["visibility_level"],"eff_visible_to": (string)[],"icon": string | null,"id": string,"kind": Database["public"]['Enums']["page_kind"],"owner_user_id": string | null,"parent_id": string | null,"playthrough_id": string | null,"position": string,"template_id": string | null,"title": string,"updated_at": string,"visibility": Database["public"]['Enums']["visibility_level"],"visible_to": (string)[],"world_id": string
+                    "aliases": (string)[],"campaign_id": string | null,"collection_id": string | null,"created_at": string,"created_by": string | null,"deleted_at": string | null,"eff_visibility": Database["public"]['Enums']["visibility_level"],"eff_visible_to": (string)[],"expansion_id": string | null,"icon": string | null,"id": string,"kind": Database["public"]['Enums']["page_kind"],"owner_user_id": string | null,"parent_id": string | null,"playthrough_id": string | null,"position": string,"template_id": string | null,"title": string,"updated_at": string,"visibility": Database["public"]['Enums']["visibility_level"],"visible_to": (string)[],"world_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "aliases"?: (string)[],"campaign_id"?: string | null,"collection_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"eff_visibility"?: Database["public"]['Enums']["visibility_level"],"eff_visible_to"?: (string)[],"icon"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["page_kind"],"owner_user_id"?: string | null,"parent_id"?: string | null,"playthrough_id"?: string | null,"position"?: string,"template_id"?: string | null,"title": string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility_level"],"visible_to"?: (string)[],"world_id": string
+                    "aliases"?: (string)[],"campaign_id"?: string | null,"collection_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"eff_visibility"?: Database["public"]['Enums']["visibility_level"],"eff_visible_to"?: (string)[],"expansion_id"?: string | null,"icon"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["page_kind"],"owner_user_id"?: string | null,"parent_id"?: string | null,"playthrough_id"?: string | null,"position"?: string,"template_id"?: string | null,"title": string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility_level"],"visible_to"?: (string)[],"world_id": string
                   }
                   Update: {
-                    "aliases"?: (string)[],"campaign_id"?: string | null,"collection_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"eff_visibility"?: Database["public"]['Enums']["visibility_level"],"eff_visible_to"?: (string)[],"icon"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["page_kind"],"owner_user_id"?: string | null,"parent_id"?: string | null,"playthrough_id"?: string | null,"position"?: string,"template_id"?: string | null,"title"?: string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility_level"],"visible_to"?: (string)[],"world_id"?: string
+                    "aliases"?: (string)[],"campaign_id"?: string | null,"collection_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"eff_visibility"?: Database["public"]['Enums']["visibility_level"],"eff_visible_to"?: (string)[],"expansion_id"?: string | null,"icon"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["page_kind"],"owner_user_id"?: string | null,"parent_id"?: string | null,"playthrough_id"?: string | null,"position"?: string,"template_id"?: string | null,"title"?: string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility_level"],"visible_to"?: (string)[],"world_id"?: string
                   }
                   Relationships: [
                     {
@@ -419,6 +471,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "pages_expansion_fkey"
+      columns: ["expansion_id","world_id"]
+isOneToOne: false
+      referencedRelation: "expansions"
+      referencedColumns: ["id","world_id"]
     },{
       foreignKeyName: "pages_owner_user_id_fkey"
       columns: ["owner_user_id"]
@@ -475,6 +533,38 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "playthroughs"
       referencedColumns: ["id","world_id"]
+    }
+                  ]
+                },"playthrough_expansions": {
+                  Row: {
+                    "activated_at": string,"active": boolean,"deactivated_at": string | null,"expansion_id": string,"playthrough_id": string,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "activated_at"?: string,"active"?: boolean,"deactivated_at"?: string | null,"expansion_id": string,"playthrough_id": string,"world_id": string
+                  }
+                  Update: {
+                    "activated_at"?: string,"active"?: boolean,"deactivated_at"?: string | null,"expansion_id"?: string,"playthrough_id"?: string,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "playthrough_expansions_expansion_id_world_id_fkey"
+      columns: ["expansion_id","world_id"]
+isOneToOne: false
+      referencedRelation: "expansions"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "playthrough_expansions_playthrough_id_world_id_fkey"
+      columns: ["playthrough_id","world_id"]
+isOneToOne: false
+      referencedRelation: "playthroughs"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "playthrough_expansions_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
     }
                   ]
                 },"playthrough_invites": {
@@ -539,14 +629,14 @@ isOneToOne: false
                   ]
                 },"property_definitions": {
                   Row: {
-                    "collection_id": string | null,"config": NonNullable<Json>,"created_at": string,"eff_owner_user_id": string | null,"eff_visibility": Database["public"]['Enums']["visibility_level"],"eff_visible_to": (string)[],"id": string,"key": string,"label": string,"page_id": string | null,"position": string,"section": string | null,"type": Database["public"]['Enums']["property_type"],"updated_at": string,"visibility": Database["public"]['Enums']["visibility_level"],"visible_to": (string)[],"world_id": string
+                    "collection_id": string | null,"config": NonNullable<Json>,"created_at": string,"eff_owner_user_id": string | null,"eff_visibility": Database["public"]['Enums']["visibility_level"],"eff_visible_to": (string)[],"expansion_id": string | null,"id": string,"key": string,"label": string,"page_id": string | null,"position": string,"section": string | null,"type": Database["public"]['Enums']["property_type"],"updated_at": string,"visibility": Database["public"]['Enums']["visibility_level"],"visible_to": (string)[],"world_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "collection_id"?: string | null,"config"?: NonNullable<Json>,"created_at"?: string,"eff_owner_user_id"?: string | null,"eff_visibility"?: Database["public"]['Enums']["visibility_level"],"eff_visible_to"?: (string)[],"id"?: string,"key": string,"label": string,"page_id"?: string | null,"position"?: string,"section"?: string | null,"type": Database["public"]['Enums']["property_type"],"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility_level"],"visible_to"?: (string)[],"world_id": string
+                    "collection_id"?: string | null,"config"?: NonNullable<Json>,"created_at"?: string,"eff_owner_user_id"?: string | null,"eff_visibility"?: Database["public"]['Enums']["visibility_level"],"eff_visible_to"?: (string)[],"expansion_id"?: string | null,"id"?: string,"key": string,"label": string,"page_id"?: string | null,"position"?: string,"section"?: string | null,"type": Database["public"]['Enums']["property_type"],"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility_level"],"visible_to"?: (string)[],"world_id": string
                   }
                   Update: {
-                    "collection_id"?: string | null,"config"?: NonNullable<Json>,"created_at"?: string,"eff_owner_user_id"?: string | null,"eff_visibility"?: Database["public"]['Enums']["visibility_level"],"eff_visible_to"?: (string)[],"id"?: string,"key"?: string,"label"?: string,"page_id"?: string | null,"position"?: string,"section"?: string | null,"type"?: Database["public"]['Enums']["property_type"],"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility_level"],"visible_to"?: (string)[],"world_id"?: string
+                    "collection_id"?: string | null,"config"?: NonNullable<Json>,"created_at"?: string,"eff_owner_user_id"?: string | null,"eff_visibility"?: Database["public"]['Enums']["visibility_level"],"eff_visible_to"?: (string)[],"expansion_id"?: string | null,"id"?: string,"key"?: string,"label"?: string,"page_id"?: string | null,"position"?: string,"section"?: string | null,"type"?: Database["public"]['Enums']["property_type"],"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility_level"],"visible_to"?: (string)[],"world_id"?: string
                   }
                   Relationships: [
                     {
@@ -554,6 +644,12 @@ isOneToOne: false
       columns: ["collection_id","world_id"]
 isOneToOne: false
       referencedRelation: "collections"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "property_definitions_expansion_fkey"
+      columns: ["expansion_id","world_id"]
+isOneToOne: false
+      referencedRelation: "expansions"
       referencedColumns: ["id","world_id"]
     },{
       foreignKeyName: "property_definitions_page_id_world_id_fkey"
@@ -571,14 +667,14 @@ isOneToOne: false
                   ]
                 },"templates": {
                   Row: {
-                    "blocks": NonNullable<Json>,"collection_id": string | null,"created_at": string,"created_by": string | null,"icon": string | null,"id": string,"infobox": NonNullable<Json>,"name": string,"updated_at": string,"world_id": string
+                    "blocks": NonNullable<Json>,"collection_id": string | null,"created_at": string,"created_by": string | null,"expansion_id": string | null,"icon": string | null,"id": string,"infobox": NonNullable<Json>,"name": string,"updated_at": string,"world_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "blocks"?: NonNullable<Json>,"collection_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"icon"?: string | null,"id"?: string,"infobox"?: NonNullable<Json>,"name": string,"updated_at"?: string,"world_id": string
+                    "blocks"?: NonNullable<Json>,"collection_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"expansion_id"?: string | null,"icon"?: string | null,"id"?: string,"infobox"?: NonNullable<Json>,"name": string,"updated_at"?: string,"world_id": string
                   }
                   Update: {
-                    "blocks"?: NonNullable<Json>,"collection_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"icon"?: string | null,"id"?: string,"infobox"?: NonNullable<Json>,"name"?: string,"updated_at"?: string,"world_id"?: string
+                    "blocks"?: NonNullable<Json>,"collection_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"expansion_id"?: string | null,"icon"?: string | null,"id"?: string,"infobox"?: NonNullable<Json>,"name"?: string,"updated_at"?: string,"world_id"?: string
                   }
                   Relationships: [
                     {
@@ -593,6 +689,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "templates_expansion_fkey"
+      columns: ["expansion_id","world_id"]
+isOneToOne: false
+      referencedRelation: "expansions"
+      referencedColumns: ["id","world_id"]
     },{
       foreignKeyName: "templates_world_id_fkey"
       columns: ["world_id"]
@@ -716,6 +818,9 @@ isOneToOne: false
 "expand_audiences":
 { Args: { "p_audiences": (string)[],"p_world_id": string }; Returns: (string)[]
                            },
+"expansion_parts":
+{ Args: { "p_expansion_id": string }; Returns: (string)[]
+                           },
 "f_unaccent":
 { Args: { "p_text": string }; Returns: string
                            },
@@ -739,6 +844,9 @@ isOneToOne: false
 { Args: { "p_as_participation"?: string,"p_page_id": string }; Returns: {
               "block_id": string,"known_by_active": boolean,"snippet": string,"source_icon": string,"source_page_id": string,"source_title": string
             }[]
+                           },
+"get_page_badges":
+{ Args: { "p_as_participation"?: string,"p_page_id": string }; Returns: Json
                            },
 "get_page_blocks":
 { Args: { "p_as_participation"?: string,"p_page_id": string }; Returns: {
@@ -781,6 +889,9 @@ isOneToOne: false
 "like_escape":
 { Args: { "p_text": string }; Returns: string
                            },
+"limit_to_expansion":
+{ Args: { "eff_visibility": Database["public"]['Enums']["visibility_level"],"eff_visible_to": (string)[],"p_expansion_id": string }; Returns: Record<string, unknown>
+                           },
 "list_trash":
 { Args: { "p_world_id": string }; Returns: {
               "deleted_at": string,"id": string,"inner_count": number,"kind": Database["public"]['Enums']["page_kind"],"purge_at": string,"title": string
@@ -791,6 +902,9 @@ isOneToOne: false
                            },
 "mentioned_page_ids":
 { Args: { "p_content": Json }; Returns: (string)[]
+                           },
+"my_active_expansion_ids":
+{ Args: Record<PropertyKey, never>; Returns: (string)[]
                            },
 "my_active_participation":
 { Args: { "p_world_id": string }; Returns: string
@@ -834,6 +948,9 @@ isOneToOne: false
 "purge_page":
 { Args: { "p_page_id": string }; Returns: undefined
                            },
+"refresh_expansion":
+{ Args: { "p_expansion_id": string }; Returns: undefined
+                           },
 "resolve_mentions":
 { Args: { "p_node": Json,"p_world_id": string }; Returns: Json
                            },
@@ -845,6 +962,9 @@ isOneToOne: false
                            },
 "restore_save_point":
 { Args: { "p_batch_id": string }; Returns: string
+                           },
+"reveal_expansion_pages":
+{ Args: { "p_expansion_id": string }; Returns: number
                            },
 "rich_plain_text":
 { Args: { "p_node": Json,"p_resolve"?: boolean,"p_world_id": string }; Returns: string

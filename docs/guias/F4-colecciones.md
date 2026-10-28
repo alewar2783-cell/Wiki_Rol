@@ -16,7 +16,7 @@ Como en las fases anteriores, todo se hace **en local** y cada parte se prueba (
 | **F4.2** | **Vista Tabla**: la carpeta de la colección muestra la tabla; editar celdas en línea, ordenar, filtrar, agrupar, cambiar varias filas a la vez, añadir/renombrar/ocultar columnas, crear entradas; solo se dibujan las filas que se ven (virtualizada) + 7 tests pgTAP | ✅ |
 | **F4.3** | **Vista Galería**, **vistas guardadas** (nombre, filtros, orden, columnas) y el **bloque "vista de colección"** para incrustar una tabla o galería dentro de cualquier página + 10 tests pgTAP | ✅ |
 | **F4.4** | **Plantillas**: crear, "Guardar página como plantilla", "Nueva página desde plantilla" y plantilla por defecto de una colección + 18 tests pgTAP | ✅ |
-| **F4.5** | **Expansiones (DLC)**: crear, asignarles páginas, columnas y plantillas, habilitar por campaña, activar/desactivar por partida, insignia; su contenido no existe para las demás partidas | ⏳ |
+| **F4.5** | **Expansiones (DLC)**: crear, asignarles páginas, columnas y plantillas, habilitar por campaña, activar/desactivar por partida, insignia; su contenido no existe para las demás partidas + 29 tests pgTAP | ✅ |
 | **F4.6** | **Lore de campaña** (ámbito de una página: mundo, campaña o partida), expansión de 20 criaturas en el mundo demo, canario ampliado y comprobación del DoD | ⏳ |
 
 ## Decisiones
@@ -137,3 +137,30 @@ Como en las fases anteriores, todo se hace **en local** y cada parte se prueba (
   la base (`save_page_as_template`, `create_page_from_template`) que comprueban que quien llama es el GM. Los jugadores no
   pueden leer la tabla ni llamar a esas funciones. Si una partida o un personaje al que se reveló algo ya no existe, esa
   audiencia se descarta al copiar.
+
+## Expansiones (F4.5)
+
+- **Crear y gestionar:** **Ajustes del mundo → Expansiones**. Cada expansión tiene nombre, ícono y descripción. Debajo
+  salen las campañas: marca **una** para habilitarla ahí y, dentro, marca las partidas donde quieres **activarla**, de una
+  en una (nunca todas de golpe, X-04/X-06). Desmarcar una partida la **desactiva**: su contenido deja de verse ahí, pero no
+  se borra nada (aparece "desactivada, se conserva todo") y al volver a marcarla todo vuelve (X-03). Deshabilitarla en la
+  campaña la quita de sus partidas.
+- **Qué es de una expansión:** en una página, **Herramientas del GM → Expansión** (o en el menú ⋯ de una columna de
+  colección). Una página creada con una plantilla de la expansión también es de la expansión.
+- **Quién ve el contenido:** solo los personajes de las partidas donde está **activa**. Dentro de esas partidas, cada cosa
+  sigue su propia visibilidad: una página oculta sigue oculta (X-02). El botón **Revelar sus páginas ocultas** las pasa a
+  "todos los de esas partidas"; lo oculto dentro de cada página (bloques, propiedades) sigue oculto.
+- **Si juegas en varias partidas:** Ana juega con Lyra en "Los Lobos" (con Magia oscura) y en "Solo de Ana" (sin ella). Ve
+  las criaturas de Magia oscura, pero con Lyra · Solo de Ana activa salen con **"¡El personaje no sabe esto!"**.
+- **Insignia (EXP-08):** las páginas de una expansión muestran su nombre e ícono junto al título, y en la tabla de una
+  colección llevan una pieza de puzle. Un jugador solo ve el nombre de las expansiones activas en alguna de sus partidas:
+  el de una expansión que todavía no ha llegado a su mesa es secreto.
+- **Por dentro (PERMISSIONS §3.9):** al calcular la visibilidad efectiva de una página o columna con `expansion_id`, la base
+  la recorta a las participaciones de las partidas con la expansión activa (`limit_to_expansion`): "todos" pasa a "esas
+  participaciones" y "revelado a algunos" se queda con los que además estén en ellas. Activar, desactivar o que alguien se
+  una a una de esas partidas recalcula todo solo (y baja a bloques y celdas por las cascadas de siempre).
+- **Mundo demo:** "Magia oscura" 🌑 (activa solo en Los Lobos) trae **20 criaturas** al Bestiario y la columna
+  "Corrupción". "El abismo" (activa solo en Arena) tiene una criatura y un nombre con CANARIO: Ana no debe recibir ninguno
+  de los dos, y el canario lo vigila.
+- **Pendiente:** propiedades de ficha de una expansión (EXP-05, con las fichas en F5), registrar en qué sesión se activó
+  (con las sesiones, F5) y bloques sueltos de expansión dentro de páginas del juego base.

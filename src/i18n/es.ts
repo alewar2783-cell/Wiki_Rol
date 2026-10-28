@@ -353,6 +353,33 @@ export const es = {
     characters: "Personajes (en todas sus partidas)",
     campaigns: "Campañas",
   },
+  expansions: {
+    title: "Expansiones",
+    hint: "Su contenido solo existe en las partidas donde la actives. Primero se habilita en una campaña y luego se activa partida por partida.",
+    empty: "Todavía no hay expansiones.",
+    create: "Nueva expansión",
+    nameLabel: "Nombre",
+    descriptionLabel: "Descripción (opcional)",
+    iconLabel: "Ícono",
+    enabledIn: "Habilitada en la campaña",
+    activeIn: "Activa en la partida",
+    deactivated: "desactivada (se conserva todo)",
+    reveal: "Revelar sus páginas ocultas",
+    revealConfirm:
+      "Las páginas ocultas de la expansión pasarán a verse en las partidas donde está activa. Lo oculto dentro de cada página sigue oculto. ¿Seguir?",
+    revealed: (count: number) =>
+      `${count} ${count === 1 ? "página revelada" : "páginas reveladas"}.`,
+    delete: (name: string) =>
+      `¿Eliminar la expansión «${name}»? Su contenido no se borra: pasa a ser del juego base (y lo verá quien pueda verlo).`,
+    deleteLabel: "Eliminar expansión",
+    contentLabel: "Expansión",
+    none: "Juego base (ninguna)",
+    badge: (name: string) => `De la expansión «${name}»`,
+    errors: {
+      invalid: "Revisa el nombre (hasta 80 letras).",
+      notEnabled: "Primero habilita la expansión en la campaña de esa partida.",
+    },
+  },
   templates: {
     title: "Plantillas",
     fromTemplate: "Desde plantilla",

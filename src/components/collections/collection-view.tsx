@@ -15,6 +15,7 @@ import {
 import type { AudienceGroups } from "@/lib/visibility";
 import { createView, deleteView, updateView } from "@/server/actions/collections";
 import type { ImageInfo } from "@/server/queries/assets";
+import type { ExpansionOption } from "@/server/queries/expansions";
 import type { CollectionData } from "@/server/queries/collections";
 import { CollectionGallery, cardColumnsOf } from "./collection-gallery";
 import { CollectionTable } from "./collection-table";
@@ -34,6 +35,8 @@ export function CollectionView({
   collections,
   initialViewId = null,
   embedded = false,
+  expansions = [],
+  columnExpansions = {},
 }: {
   worldId: string;
   worldSlug: string;
@@ -47,6 +50,9 @@ export function CollectionView({
   initialViewId?: string | null;
   /** Dentro de otra página (ED-09): más compacta. */
   embedded?: boolean;
+  /** Para el GM: expansiones del mundo y de cuál es cada columna (EXP-02). */
+  expansions?: ExpansionOption[];
+  columnExpansions?: Record<string, string>;
 }) {
   const [viewId, setViewId] = useState<string | null>(
     data.views.some((view) => view.id === initialViewId) ? initialViewId : null,
@@ -406,6 +412,8 @@ export function CollectionView({
           audiences={audiences}
           collections={collections}
           embedded={embedded}
+          expansions={expansions}
+          columnExpansions={columnExpansions}
         />
       )}
       {error && <p className="text-wiki-danger text-sm">{error}</p>}

@@ -130,11 +130,12 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   await expect(warnings).toHaveCount(1); // ahora es la lealtad, no el párrafo
   await playAs(page, "Lyra · Los Lobos"); // deja la base como estaba
 
-  // F4: el bestiario (colección) en tabla: Ana recibe 288 de 300 criaturas, sin la columna
+  // F4: el bestiario (colección) en tabla: Ana recibe 288 de 300 criaturas + las 20 de la expansión
+  // "Magia oscura" (activa en Los Lobos), pero no la de "El abismo" (solo Arena), sin la columna
   // oculta; la criatura con la celda "Notas" oculta y la relación a una página de Arena (???)
   await tree(page).getByRole("link", { name: "Bestiario" }).click();
   const table = shown(page).getByRole("table", { name: "Bestiario" });
-  await expect(shown(page).getByText("288 entradas")).toBeVisible();
+  await expect(shown(page).getByText("308 entradas")).toBeVisible();
   await expect(table.getByRole("columnheader")).toHaveText([
     "Nombre",
     "Tipo",
@@ -143,6 +144,7 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
     "Peligrosa",
     "Aparece en",
     "Notas",
+    "Corrupción", // columna de la expansión Magia oscura
   ]);
   await shown(page)
     .getByRole("textbox", { name: "Buscar en la colección…" })
@@ -167,14 +169,24 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
     "Notas del GM",
   ]);
   await views.getByRole("tab", { name: "Dragones" }).click();
-  await expect(shown(page).getByText("30 de 288")).toBeVisible();
+  await expect(shown(page).getByText("30 de 308")).toBeVisible();
   await expect(shown(page).getByRole("link", { name: "Hidra de cristal" })).toBeVisible();
   await views.getByRole("tab", { name: "Notas del GM" }).click();
-  await expect(shown(page).getByText("288 entradas")).toBeVisible(); // sin el filtro oculto
+  await expect(shown(page).getByText("308 entradas")).toBeVisible(); // sin el filtro oculto
+  // F4.5: una criatura de la expansión lleva su insignia; con Lyra · Solo de Ana (partida sin la
+  // expansión) se ve con el aviso "¡El personaje no sabe esto!"
+  await views.getByRole("tab", { name: "Todas" }).click();
+  await shown(page).getByRole("textbox", { name: "Buscar en la colección…" }).fill("liche");
+  await shown(page).getByRole("link", { name: "Liche del eclipse" }).click();
+  await expect(shown(page).getByTitle("De la expansión «Magia oscura»")).toBeVisible();
+  await playAs(page, "Lyra · Solo de Ana");
+  await expect(shown(page).getByText(UNKNOWN)).toBeVisible();
+  await playAs(page, "Lyra · Los Lobos");
+
   // F4.3: la tabla incrustada en Puerto Niebla (bloque "vista de colección")
   await tree(page).getByRole("link", { name: "Puerto Niebla" }).click();
   await expect(shown(page).getByRole("table", { name: "Bestiario" })).toBeVisible();
-  await expect(shown(page).getByText(/^\d+ de 288$/)).toBeVisible();
+  await expect(shown(page).getByText(/^\d+ de 308$/)).toBeVisible();
 
   // F3.4: la búsqueda (Ctrl+K) encuentra lo que Ana ve y nada de lo oculto
   await page.keyboard.press("Control+k");

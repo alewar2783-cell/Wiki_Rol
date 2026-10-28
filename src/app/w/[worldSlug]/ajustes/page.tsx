@@ -6,9 +6,11 @@ import { ConfirmButton } from "@/components/pages/confirm-button";
 import { CharacterForm } from "@/components/settings/character-form";
 import { StatusSelect } from "@/components/settings/status-select";
 import { WorldSettingsForm } from "@/components/settings/world-settings-form";
+import { ExpansionsManager } from "@/components/expansions/expansions-manager";
 import { TemplatesList } from "@/components/templates/templates-list";
 import { es } from "@/i18n/es";
 import { removeMember, setCampaignStatus, setPlaythroughStatus } from "@/server/actions/settings";
+import { getExpansionsAdmin } from "@/server/queries/expansions";
 import { getTemplates } from "@/server/queries/templates";
 import { getWorldBySlug, listWorldCharacters } from "@/server/queries/worlds";
 
@@ -45,9 +47,10 @@ async function SettingsContent({ params }: { params: Promise<{ worldSlug: string
   const { worldSlug } = await params;
   const world = await getWorldBySlug(worldSlug);
   if (!world || world.myRole !== "gm") notFound();
-  const [characters, templates] = await Promise.all([
+  const [characters, templates, expansions] = await Promise.all([
     listWorldCharacters(world.id),
     getTemplates(world.id),
+    getExpansionsAdmin(world.id),
   ]);
 
   return (
@@ -95,6 +98,22 @@ async function SettingsContent({ params }: { params: Promise<{ worldSlug: string
           ))}
         </ul>
         <p className="text-wiki-muted text-xs">{es.settings.invitesHint}</p>
+      </Section>
+
+      <Section title={es.expansions.title}>
+        <p className="text-wiki-muted text-xs">{es.expansions.hint}</p>
+        <ExpansionsManager
+          worldId={world.id}
+          expansions={expansions}
+          campaigns={world.campaigns.map((campaign) => ({
+            id: campaign.id,
+            name: campaign.name,
+            playthroughs: campaign.playthroughs.map((playthrough) => ({
+              id: playthrough.id,
+              name: playthrough.name,
+            })),
+          }))}
+        />
       </Section>
 
       <Section title={es.templates.title}>
