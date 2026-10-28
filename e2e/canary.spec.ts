@@ -183,6 +183,10 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   await expect(shown(page).getByText(UNKNOWN)).toBeVisible();
   await playAs(page, "Lyra · Los Lobos");
 
+  // F4.6: lore de campaña: "Rumores de la guerra" lleva la insignia de su campaña
+  await tree(page).getByRole("link", { name: "Rumores de la guerra" }).click();
+  await expect(shown(page).getByText("Lore de la campaña La guerra del norte")).toBeVisible();
+
   // F4.3: la tabla incrustada en Puerto Niebla (bloque "vista de colección")
   await tree(page).getByRole("link", { name: "Puerto Niebla" }).click();
   await expect(shown(page).getByRole("table", { name: "Bestiario" })).toBeVisible();

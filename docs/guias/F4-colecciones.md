@@ -17,7 +17,7 @@ Como en las fases anteriores, todo se hace **en local** y cada parte se prueba (
 | **F4.3** | **Vista Galería**, **vistas guardadas** (nombre, filtros, orden, columnas) y el **bloque "vista de colección"** para incrustar una tabla o galería dentro de cualquier página + 10 tests pgTAP | ✅ |
 | **F4.4** | **Plantillas**: crear, "Guardar página como plantilla", "Nueva página desde plantilla" y plantilla por defecto de una colección + 18 tests pgTAP | ✅ |
 | **F4.5** | **Expansiones (DLC)**: crear, asignarles páginas, columnas y plantillas, habilitar por campaña, activar/desactivar por partida, insignia; su contenido no existe para las demás partidas + 29 tests pgTAP | ✅ |
-| **F4.6** | **Lore de campaña** (ámbito de una página: mundo, campaña o partida), expansión de 20 criaturas en el mundo demo, canario ampliado y comprobación del DoD | ⏳ |
+| **F4.6** | **Lore de campaña** (ámbito de una página: mundo, campaña o partida), expansión de 20 criaturas en el mundo demo, canario ampliado y comprobación del DoD + 7 tests pgTAP | ✅ |
 
 ## Decisiones
 
@@ -164,3 +164,26 @@ Como en las fases anteriores, todo se hace **en local** y cada parte se prueba (
   de los dos, y el canario lo vigila.
 - **Pendiente:** propiedades de ficha de una expansión (EXP-05, con las fichas en F5), registrar en qué sesión se activó
   (con las sesiones, F5) y bloques sueltos de expansión dentro de páginas del juego base.
+
+## Lore de campaña (F4.6)
+
+- **Ámbito de una página (HIER-10):** en **Herramientas del GM → Ámbito** eliges si la página es de **todo el mundo**
+  (común), **lore de una campaña** (común a sus partidas) o **de una partida**. Junto al título aparece la insignia
+  ("Lore de la campaña La guerra del norte").
+- **El ámbito no decide quién la ve** (eso lo decide su visibilidad, como siempre). Decide **qué sabe cada personaje**: si un
+  jugador ve una página de otra campaña u otra partida (porque se la revelaste), con ese personaje activo sale
+  **"¡El personaje no sabe esto!"** (PERM-10).
+- **Mundo demo:** "Rumores de la guerra" es lore de La guerra del norte.
+
+## DoD de la F4 ✅ (en local)
+
+| Lo que pedía el ROADMAP | Dónde se ve |
+|---|---|
+| Un bestiario de **300 criaturas editable en tabla** | Carpeta **Bestiario**: tabla virtualizada, edición en línea y en bloque (F4.2) |
+| **Visible como galería** | Botón **Galería** o la vista guardada **Dragones** (F4.3) |
+| **Nuevas criaturas salen de una plantilla** | Guarda una criatura como plantilla y elígela en **Plantilla para las entradas nuevas** del Bestiario: "Nueva entrada…" la usa (F4.4) |
+| **Una expansión con 20 criaturas nuevas solo aparece en la partida donde la activaste** | **Magia oscura** (activa solo en Los Lobos): Ana ve 308 criaturas; quien solo juega en Arena, 288 y ni su nombre. Lo comprueban los tests pgTAP y el canario (F4.5) |
+
+**F4 completa (en local) 🎉** — Siguen pendientes, para fases futuras: propiedades de ficha de expansión y sesiones (F5),
+relaciones bidireccionales automáticas (DB-05), importar/exportar CSV (DB-12), plantillas de ejemplo (TPL-05) y la vista
+de línea de tiempo (DB-09, con los calendarios en F11).

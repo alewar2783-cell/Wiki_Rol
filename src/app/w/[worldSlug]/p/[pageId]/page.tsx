@@ -1,4 +1,4 @@
-import { AlertTriangle, Eye, FileText, Folder, Lock } from "lucide-react";
+import { AlertTriangle, Eye, FileText, Flag, Folder, Lock } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -17,6 +17,7 @@ import { MovePageForm } from "@/components/pages/move-page-form";
 import { RenamePageForm } from "@/components/pages/rename-page-form";
 import { TrashPageButton } from "@/components/pages/trash-page-button";
 import { ExpansionBadge, ExpansionSelect } from "@/components/expansions/expansion-select";
+import { ScopeSelect } from "@/components/pages/scope-select";
 import { DefaultTemplateSelect } from "@/components/templates/default-template-select";
 import { SaveAsTemplate } from "@/components/templates/save-as-template";
 import { VisibilityEditor } from "@/components/pages/visibility-editor";
@@ -36,7 +37,7 @@ import { getPageBacklinks } from "@/server/queries/links";
 import { getPageInfobox, infoboxAssetIds } from "@/server/queries/infobox";
 import { getPageHistory } from "@/server/queries/save-points";
 import { getDefaultTemplateId, getTemplates } from "@/server/queries/templates";
-import { getExpansions, getPageExpansion } from "@/server/queries/expansions";
+import { getExpansions, getPageBadges } from "@/server/queries/expansions";
 import { createSupabaseServerClient } from "@/server/supabase";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
@@ -141,15 +142,16 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
   // Una carpeta que es colección muestra su tabla; sus entradas no se listan como subpáginas
   const collectionId = node?.ownCollectionId ?? null;
   const collection = collectionId ? await getCollection(collectionId, viewAs?.id) : null;
-  const [collectionImages, templates, defaultTemplateId, expansion, expansions, columnExpansions] =
+  const [collectionImages, templates, defaultTemplateId, badges, expansions, columnExpansions] =
     await Promise.all([
       collection ? getImageUrls(collectionAssetIds(collection)) : Promise.resolve({}),
       editing ? getTemplates(world.id) : Promise.resolve([]),
       editing && collectionId ? getDefaultTemplateId(collectionId) : Promise.resolve(null),
-      getPageExpansion(page.id, viewAs?.id),
+      getPageBadges(page.id, viewAs?.id),
       editing ? getExpansions(world.id) : Promise.resolve([]),
       editing && collectionId ? getColumnExpansions(collectionId) : Promise.resolve({}),
     ]);
+  const expansion = badges.expansion;
   const children = (node?.children ?? []).filter(
     (child) => !collectionId || child.collectionId !== collectionId,
   );
@@ -204,6 +206,15 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
         )}
         {/* EXP-08: contenido de una expansión */}
         {expansion && <ExpansionBadge name={expansion.name} icon={expansion.icon} />}
+        {/* HIER-10: lore de una campaña o de una partida */}
+        {badges.scope && (
+          <span className="border-wiki-border text-wiki-muted flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs">
+            <Flag size={12} aria-hidden />
+            {badges.scope.kind === "campaign"
+              ? es.scope.campaign(badges.scope.name)
+              : es.scope.playthrough(badges.scope.name)}
+          </span>
+        )}
       </header>
 
       {/* DESIGN §4.1: el personaje activo no conoce esta página */}
@@ -325,6 +336,13 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
               templates={templates}
             />
           )}
+          <ScopeSelect
+            key={badges.scope ? `${badges.scope.kind}:${badges.scope.id}` : "world"}
+            pageId={page.id}
+            value={badges.scope ? `${badges.scope.kind}:${badges.scope.id}` : "world"}
+            campaigns={audienceOptions.campaigns}
+            playthroughs={audienceOptions.playthroughs}
+          />
           <ExpansionSelect
             key={expansion?.id ?? ""}
             target="page"

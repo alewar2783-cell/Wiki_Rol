@@ -90,6 +90,7 @@ Se hace cuando la wiki sea útil para una sesión real (lo natural: después del
 - Lore de campaña (páginas con ámbito de campaña). (HIER-10)
 
 **DoD:** un bestiario de 300 criaturas editable en tabla y visible como galería; nuevas criaturas salen de una plantilla; una expansión con 20 criaturas nuevas solo aparece en la partida donde la activaste.
+**Hecho (en local, 2026-10-28) ✅:** es el Bestiario del mundo demo, con la expansión "Magia oscura" activa solo en Los Lobos ([guía F4](guias/F4-colecciones.md)). Quedan para más adelante: propiedades de ficha de expansión (EXP-05) y registrar la sesión de activación (con F5), relaciones bidireccionales (DB-05), CSV (DB-12), plantillas de ejemplo (TPL-05) y la vista de línea de tiempo (DB-09, F11).
 
 ## F5 — Fichas, fórmulas, dados y sesiones (≈ 4–6 semanas)
 - `engines/formula` (parser, dependencias, ciclos) y `engines/dice` (cualquier dN, `kh`/`kl`, desglose) con cobertura de tests ≥ 95 %.
