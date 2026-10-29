@@ -1,9 +1,10 @@
-// Motor de dados (versión mínima de F0). Lógica pura: sin React, sin Supabase.
+// Un dado (F0; F5.1 añade las tiradas completas en roll.ts). Lógica pura: sin React, sin Supabase.
 // La aleatoriedad se inyecta (`rng`) para que los tests sean deterministas (CODESTYLE §7).
 // DICE-01: cualquier dado de 2 a 1000 caras.
 
-export const MIN_SIDES = 2;
-export const MAX_SIDES = 1000;
+import { MAX_SIDES, MIN_SIDES } from "../formula/parse";
+
+export { MAX_SIDES, MIN_SIDES };
 
 /** Devuelve un número decimal entre 0 (incluido) y 1 (excluido), como Math.random. */
 export type Rng = () => number;
