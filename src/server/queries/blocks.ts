@@ -56,3 +56,24 @@ export async function getPageBlocks(pageId: string, viewAs?: string | null): Pro
   }
   return roots;
 }
+
+/**
+ * Las variables de la página que usan las fórmulas que el usuario ve pero que están ocultas para
+ * él (F5.2, SHEET-07): esas fórmulas muestran 🔒. Los valores ocultos nunca llegan.
+ */
+export async function getLockedVariables(
+  pageId: string,
+  viewAs?: string | null,
+): Promise<string[]> {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase.rpc("get_page_locked_variables", {
+    p_page_id: pageId,
+    ...(viewAs ? { p_as_participation: viewAs } : {}),
+  });
+  return data ?? [];
+}
+
+/** Todos los bloques de un árbol, en una lista (para reunir las variables de la página). */
+export function flattenBlocks(nodes: BlockNode[]): BlockNode[] {
+  return nodes.flatMap((node) => [node, ...flattenBlocks(node.children)]);
+}

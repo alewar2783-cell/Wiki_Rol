@@ -48,6 +48,20 @@ describe("evaluateVariables", () => {
     });
   });
 
+  it("el problema propio de una variable se explica igual en quien la usa", () => {
+    const results = evaluateVariables({
+      carisma: { error: "@carisma no tiene valor." },
+      bonus: { formula: "@carisma + 1" },
+    });
+    const expected = {
+      ok: false,
+      error: { code: "variable", message: "@carisma no tiene valor." },
+    };
+    expect(results.carisma).toEqual(expected);
+    expect(results.bonus).toEqual(expected);
+    expect(evaluateWith("@carisma * 2", results)).toEqual(expected);
+  });
+
   it("lo que depende de algo oculto queda en 🔒", () => {
     const results = evaluateVariables({
       lealtad: { locked: true },

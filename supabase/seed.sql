@@ -195,6 +195,35 @@ insert into public.page_property_values (world_id, page_id, property_id, value, 
 insert into public.infobox_images (id, world_id, page_id, label, caption, position, visibility) values
   ('e1d00000-0000-4000-8000-000000000e21', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000115', 'Forma real CANARIO-1f8c', 'CANARIO-a93e6d02-pestana Su cara sin el disfraz', 'a0', 'gm');
 
+-- ── Ficha de la F5.2 (docs/guias/F5-fichas-dados.md) ─────────────────
+-- "Ficha de Lyra": contadores, barra con máximo calculado, casillas y fórmulas que usan las
+-- variables de la página (y "Nivel" de la Infobox). "Corrupción" está oculta: Ana ve 🔒 en la
+-- fórmula que la usa, y nunca su valor ni su nombre (CANARIO-…).
+insert into public.pages (id, world_id, parent_id, kind, title, visibility, visible_to, position, created_by) values
+  ('e1d00000-0000-4000-8000-000000000116', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000105', 'page', 'Ficha de Lyra', 'all', '{}', 'a4', 'aaaaaaaa-0000-4000-8000-000000000001');
+insert into public.blocks (id, world_id, page_id, parent_block_id, type, content, position, visibility, visible_to) values
+  ('e1d00000-0000-4000-8000-000000000d01', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000116', null, 'heading_2', pg_temp.rich('Características'), 'a0', 'all', '{}'),
+  ('e1d00000-0000-4000-8000-000000000d02', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000116', null, 'counter',
+   '{"key": "fuerza", "label": "Fuerza", "value": 16, "min": 1, "max": 30, "step": 1}', 'a1', 'all', '{}'),
+  ('e1d00000-0000-4000-8000-000000000d03', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000116', null, 'formula',
+   '{"key": "mod_fuerza", "label": "Modificador de Fuerza", "expression": "floor((@fuerza - 10) / 2)"}', 'a2', 'all', '{}'),
+  ('e1d00000-0000-4000-8000-000000000d04', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000116', null, 'progress',
+   '{"key": "vida", "label": "Vida", "value": 9, "max": 10, "max_formula": "10 + @mod_fuerza * 2", "color": "red"}', 'a3', 'all', '{}'),
+  ('e1d00000-0000-4000-8000-000000000d05', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000116', null, 'formula',
+   '{"label": "Ataque con espada", "expression": "@nivel + @mod_fuerza"}', 'a4', 'all', '{}'),
+  ('e1d00000-0000-4000-8000-000000000d06', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000116', null, 'counter',
+   '{"key": "monedas", "label": "Monedas de oro", "value": 23, "min": 0, "step": 1}', 'a5', 'all', '{}'),
+  ('e1d00000-0000-4000-8000-000000000d07', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000116', null, 'status_list',
+   '{"items": [{"key": "envenenada", "label": "Envenenada", "on": true}, {"key": "cegada", "label": "Cegada", "on": false}, {"key": "inspirada", "label": "Inspirada", "on": false}]}', 'a6', 'all', '{}'),
+  ('e1d00000-0000-4000-8000-000000000d08', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000116', null, 'counter',
+   '{"key": "corrupcion", "label": "Corrupción CANARIO-4b8e2f19-ficha", "value": 4, "min": 0, "max": 10}', 'a7', 'gm', '{}'),
+  ('e1d00000-0000-4000-8000-000000000d09', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000116', null, 'formula',
+   '{"label": "Resistencia a la oscuridad", "expression": "10 - @corrupcion"}', 'a8', 'all', '{}');
+insert into public.property_definitions (id, world_id, page_id, key, label, type, section, position, visibility, visible_to) values
+  ('e1d00000-0000-4000-8000-000000000e07', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000116', 'nivel', 'Nivel', 'number', 'Datos', 'a0', 'all', '{}');
+insert into public.page_property_values (world_id, page_id, property_id, value, visibility) values
+  ('e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000116', 'e1d00000-0000-4000-8000-000000000e07', '{"number": 3}', 'all');
+
 -- ── Bestiario del DoD de la F4 (docs/guias/F4-colecciones.md) ─────────
 -- La carpeta "Bestiario" es una colección con 300 criaturas generadas (20 tipos × 15 apellidos).
 -- Una de cada 25 está oculta; la columna "Debilidad secreta" solo la ve el GM y la celda

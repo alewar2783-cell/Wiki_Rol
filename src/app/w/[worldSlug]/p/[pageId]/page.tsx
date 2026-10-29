@@ -31,7 +31,8 @@ import {
   type TreeNode,
 } from "@/server/queries/pages";
 import { getImageUrls, imageAssetIds } from "@/server/queries/assets";
-import { getPageBlocks } from "@/server/queries/blocks";
+import { flattenBlocks, getLockedVariables, getPageBlocks } from "@/server/queries/blocks";
+import { pageVariables } from "@/lib/sheet/sheet";
 import { collectionAssetIds, getCollection } from "@/server/queries/collections";
 import { getPageBacklinks } from "@/server/queries/links";
 import { getPageInfobox, infoboxAssetIds } from "@/server/queries/infobox";
@@ -136,8 +137,16 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
     editing ? getPageAliases(page.id) : Promise.resolve([]),
     getPageBacklinks(page.id, viewAs?.id),
   ]);
+  // Variables de las fórmulas de la ficha (F5.2): lo que el usuario ve, y 🔒 en lo que la base
+  // dice que existe pero está oculto para él (el GM editando lo ve todo)
+  const flatBlocks = flattenBlocks(blocks);
+  const sheetProperties = infobox.properties.map(({ key, type, value }) => ({ key, type, value }));
+  const usesFormulas = flatBlocks.some((block) => ["formula", "progress"].includes(block.type));
   // URLs firmadas de las imágenes, pedidas con la sesión del usuario (PERMISSIONS §6)
-  const images = await getImageUrls([...imageAssetIds(blocks), ...infoboxAssetIds(infobox)]);
+  const [images, locked] = await Promise.all([
+    getImageUrls([...imageAssetIds(blocks), ...infoboxAssetIds(infobox)]),
+    !editing && usesFormulas ? getLockedVariables(page.id, viewAs?.id) : Promise.resolve([]),
+  ]);
   const node = findNode(tree, page.id);
   // Una carpeta que es colección muestra su tabla; sus entradas no se listan como subpáginas
   const collectionId = node?.ownCollectionId ?? null;
@@ -266,9 +275,15 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
                 audiences={audienceOptions ?? emptyAudiences}
                 hasUnsaved={history.hasUnsaved}
                 collections={collectionsOf(tree)}
+                properties={sheetProperties}
               />
             ) : (
-              <BlockView blocks={blocks} images={images} worldSlug={world.slug} />
+              <BlockView
+                blocks={blocks}
+                images={images}
+                worldSlug={world.slug}
+                variables={pageVariables(flatBlocks, sheetProperties, locked)}
+              />
             )}
           </div>
         </div>
@@ -324,7 +339,7 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
             currentPlaythrough={world.currentPlaythrough}
           />
           <RenamePageForm key={page.title} pageId={page.id} title={page.title} />
-          <AliasesForm key={aliases.join("|")} pageId={page.id} aliases={aliases} />
+          <AliasesForm key={`aliases:${aliases.join("|")}`} pageId={page.id} aliases={aliases} />
           {!node?.collectionId && (
             <CollectionToggle worldId={world.id} pageId={page.id} collectionId={collectionId} />
           )}
@@ -344,7 +359,7 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
             playthroughs={audienceOptions.playthroughs}
           />
           <ExpansionSelect
-            key={expansion?.id ?? ""}
+            key={`expansion:${expansion?.id ?? ""}`}
             target="page"
             targetId={page.id}
             value={expansion?.id ?? null}

@@ -2,6 +2,13 @@ import { renderToReactElement } from "@tiptap/static-renderer/pm/react";
 import { AlertTriangle } from "lucide-react";
 import type { ReactNode } from "react";
 import { CollectionEmbed } from "@/components/collections/collection-embed";
+import {
+  CounterBlock,
+  FormulaBlock,
+  ProgressBlock,
+  StatusListBlock,
+} from "@/components/sheet/sheet-blocks";
+import type { VariableResult } from "@/engines/formula/variables";
 import { es } from "@/i18n/es";
 import { docOf, richTextExtensions } from "@/lib/blocks/rich-text";
 import {
@@ -12,6 +19,14 @@ import {
   panelVariantClass,
   textBlockClass,
 } from "@/lib/blocks/text-blocks";
+import {
+  counterOf,
+  formulaOf,
+  formulaResult,
+  progressMax,
+  progressOf,
+  statusItemsOf,
+} from "@/lib/sheet/sheet";
 import type { ImageInfo } from "@/server/queries/assets";
 import type { BlockNode } from "@/server/queries/blocks";
 
@@ -22,8 +37,11 @@ export function BlockView({
   blocks,
   images,
   worldSlug,
+  variables = {},
 }: {
   blocks: BlockNode[];
+  /** Variables de la página para las fórmulas, con 🔒 en lo oculto (F5.2). */
+  variables?: Record<string, VariableResult>;
   /** Para los enlaces de las menciones (F3.2). */
   worldSlug: string;
   /** URLs firmadas (solo de las imágenes que este usuario puede ver). */
@@ -35,17 +53,18 @@ export function BlockView({
   const extensions = richTextExtensions(worldSlug);
   const rich = (block: BlockNode) =>
     renderToReactElement({ content: docOf(block.content), extensions });
-  return <div className="flex flex-col gap-1">{renderList(blocks, images, rich, worldSlug)}</div>;
+  const context: Context = { images, rich, worldSlug, variables };
+  return <div className="flex flex-col gap-1">{renderList(blocks, context)}</div>;
 }
 
-type Rich = (block: BlockNode) => ReactNode;
+type Context = {
+  images: Record<string, ImageInfo>;
+  rich: (block: BlockNode) => ReactNode;
+  worldSlug: string;
+  variables: Record<string, VariableResult>;
+};
 
-function renderList(
-  blocks: BlockNode[],
-  images: Record<string, ImageInfo>,
-  rich: Rich,
-  worldSlug: string,
-): ReactNode {
+function renderList(blocks: BlockNode[], context: Context): ReactNode {
   const numbers = listNumbers(blocks.map((block) => block.type));
   return blocks.map((block, index) => (
     <div key={block.id} className={`flex items-start gap-2 ${blockRowSpacing[block.type] ?? ""}`}>
@@ -61,7 +80,7 @@ function renderList(
             : ""
         }`}
       >
-        {body(block, images, rich, worldSlug)}
+        {body(block, context)}
       </div>
       {/* R-02: lo ves por otro de tus personajes, no por el activo */}
       {!block.knownByActive && (
@@ -75,13 +94,27 @@ function renderList(
   ));
 }
 
-function body(
-  block: BlockNode,
-  images: Record<string, ImageInfo>,
-  rich: Rich,
-  worldSlug: string,
-): ReactNode {
+function body(block: BlockNode, context: Context): ReactNode {
+  const { images, rich, worldSlug, variables } = context;
   switch (block.type) {
+    case "counter":
+      return <CounterBlock counter={counterOf(block.content)} />;
+    case "progress": {
+      const progress = progressOf(block.content);
+      return <ProgressBlock progress={progress} max={progressMax(progress, variables)} />;
+    }
+    case "status_list":
+      return <StatusListBlock items={statusItemsOf(block.content)} />;
+    case "formula": {
+      const formula = formulaOf(block.content);
+      return (
+        <FormulaBlock
+          label={formula.label}
+          variable={formula.key}
+          result={formulaResult(formula, variables)}
+        />
+      );
+    }
     case "divider":
       return <hr className="border-wiki-border my-3" />;
     case "callout":
@@ -99,9 +132,7 @@ function body(
       return (
         <details>
           <summary className="cursor-pointer font-bold [&_p]:inline">{rich(block)}</summary>
-          <div className="mt-1 flex flex-col gap-1 pl-5">
-            {renderList(block.children, images, rich, worldSlug)}
-          </div>
+          <div className="mt-1 flex flex-col gap-1 pl-5">{renderList(block.children, context)}</div>
         </details>
       );
     case "collection_view":
@@ -145,9 +176,7 @@ function body(
           {typeof block.content.title === "string" && block.content.title !== "" && (
             <h3 className="text-wiki-header-fg font-bold">{block.content.title}</h3>
           )}
-          <div className="flex flex-col gap-1">
-            {renderList(block.children, images, rich, worldSlug)}
-          </div>
+          <div className="flex flex-col gap-1">{renderList(block.children, context)}</div>
         </section>
       );
     case "columns":
@@ -159,7 +188,7 @@ function body(
         >
           {block.children.map((column) => (
             <div key={column.id} className="flex min-w-0 flex-col gap-1">
-              {renderList(column.children, images, rich, worldSlug)}
+              {renderList(column.children, context)}
             </div>
           ))}
         </div>

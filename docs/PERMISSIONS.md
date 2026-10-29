@@ -266,7 +266,7 @@ eff_visibility `all` en un objeto de E  →  se convierte en custom(participacio
 | F-03 | **Búsqueda**: fragmentos de bloques/propiedades ocultos | RPC `search()` `SECURITY INVOKER` sobre tablas con RLS. Prohibido `SECURITY DEFINER` en búsqueda. |
 | F-04 | **Breadcrumbs** con ancestros ocultos | El servidor devuelve la ruta ya filtrada; ancestros no visibles → `???` (§4). |
 | F-05 | **Grafo**: aristas que revelan relaciones | Nodos y aristas salen de `pages` y `links` con RLS. Posiciones solo de páginas visibles. |
-| F-06 | **Fórmulas** que dependen de valores ocultos | El cliente no recibe el valor oculto → 🔒 (S-03). |
+| F-06 | **Fórmulas** que dependen de valores ocultos | El cliente no recibe el valor oculto → 🔒 (S-03). `get_page_locked_variables` solo dice qué variables usadas por sus fórmulas visibles están ocultas (ni valores ni otros nombres); test `sheet_blocks.test.sql`. |
 | F-07 | **Columnas ocultas** de colecciones (y ordenar/filtrar por ellas) | Las vistas se consultan con RLS; filtros sobre columnas no visibles se ignoran en servidor. |
 | F-08 | **Conteos** ("Personajes (14)") que revelan existencia | Conteos siempre con RLS. |
 | F-09 | **Realtime** enviando filas ocultas | `postgres_changes` respeta RLS; los broadcast no llevan datos (principio 4). |
