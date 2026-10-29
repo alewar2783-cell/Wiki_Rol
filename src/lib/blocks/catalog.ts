@@ -76,6 +76,31 @@ export const blockCatalog: CatalogItem[] = [
     label: es.blocks.types.collection_view!,
     keywords: ["coleccion", "tabla", "galeria", "base de datos", "bestiario"],
   },
+  // F5.2: bloques de ficha (ED-07)
+  {
+    key: "counter",
+    type: "counter",
+    label: es.blocks.types.counter!,
+    keywords: ["contador", "numero", "ficha", "puntos"],
+  },
+  {
+    key: "progress",
+    type: "progress",
+    label: es.blocks.types.progress!,
+    keywords: ["barra", "vida", "mana", "cordura", "progreso", "ficha"],
+  },
+  {
+    key: "status_list",
+    type: "status_list",
+    label: es.blocks.types.status_list!,
+    keywords: ["estados", "condiciones", "casillas", "envenenado", "ficha"],
+  },
+  {
+    key: "formula",
+    type: "formula",
+    label: es.blocks.types.formula!,
+    keywords: ["formula", "calculo", "modificador", "ficha", "variable"],
+  },
   {
     key: "callout",
     type: "callout",

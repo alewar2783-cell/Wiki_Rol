@@ -9,6 +9,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -39,6 +40,13 @@ import {
   readingOrder,
   siblingsOf,
 } from "@/lib/blocks/tree";
+import {
+  isSheetBlock,
+  newSheetContent,
+  pageVariables,
+  type SheetPropertyInput,
+  sheetBlockKeys,
+} from "@/lib/sheet/sheet";
 import type { AudienceGroups, VisibilityValue } from "@/lib/visibility";
 import { applyBlockOps } from "@/server/actions/blocks";
 import { createSavePoint } from "@/server/actions/save-points";
@@ -48,6 +56,7 @@ import { BLOCK_DRAG_TYPE, SETTLE_AUTOSAVE_EVENT } from "./editor-events";
 import { BlockMenu } from "./block-menu";
 import { ImageBlock } from "./image-block";
 import { CollectionEmbed } from "../collections/collection-embed";
+import { SheetBlockEditor } from "../sheet/sheet-block-editor";
 import { SaveButton } from "./save-button";
 import type { BlockKeyHandlers } from "./block-keys";
 import { SlashMenu } from "./slash-menu";
@@ -81,6 +90,8 @@ const toEditorBlocks = (nodes: BlockNode[]): EditorBlock[] => flattenTree(toNest
 // El lienzo de una página para el GM (F2.2–F2.4): bloques de texto y contenedores (columnas,
 // panel, desplegable, aviso), menú "/", menú ⋮⋮, arrastrar, deshacer/rehacer y autoguardado.
 // Cada cambio se convierte en una operación (ADR-003); la cola las junta y las manda en tandas.
+const noProperties: SheetPropertyInput[] = [];
+
 export function BlockEditor({
   worldId,
   worldSlug,
@@ -90,6 +101,7 @@ export function BlockEditor({
   audiences,
   hasUnsaved,
   collections = [],
+  properties = noProperties,
 }: {
   worldId: string;
   /** Para los enlaces de las menciones (F3.2). */
@@ -104,6 +116,8 @@ export function BlockEditor({
   initialImages: Record<string, ImageInfo>;
   /** Colecciones del mundo, para el bloque "vista de colección" (ED-09). */
   collections?: { id: string; title: string }[];
+  /** Propiedades de la Infobox: las numéricas y las casillas son variables de fórmula (SHEET-03). */
+  properties?: SheetPropertyInput[];
 }) {
   const [blocks, setBlocks] = useState<EditorBlock[]>(() =>
     initialBlocks.length > 0
@@ -603,6 +617,27 @@ export function BlockEditor({
         case "collection_view":
           updateBlock(blockId, { type: "collection_view", content: {} }, true);
           break;
+        case "counter":
+        case "progress":
+        case "status_list":
+        case "formula": {
+          const taken = blocksRef.current.flatMap((block) =>
+            sheetBlockKeys(block.type, block.content),
+          );
+          updateBlock(
+            blockId,
+            {
+              type: item.type,
+              content: newSheetContent(item.type, [
+                ...taken,
+                ...properties.map((property) => property.key),
+              ]),
+            },
+            true,
+          );
+          insertAfter(blockId, "paragraph", {});
+          break;
+        }
         case "callout":
           updateBlock(blockId, { type: "callout", content: { icon: "💡", variant: "info" } });
           focus({ id: blockId, where: "start" });
@@ -633,7 +668,7 @@ export function BlockEditor({
           focus({ id: blockId, where: "start" });
       }
     },
-    [commitSlash, focus, insertAfter, insertChild, record, updateBlock],
+    [commitSlash, focus, insertAfter, insertChild, properties, record, updateBlock],
   );
 
   const onTextChange = (id: string, doc: JSONContent) => {
@@ -846,6 +881,15 @@ export function BlockEditor({
 
   // ── Dibujo ────────────────────────────────────────────────────────
   const children = childrenMap(blocks);
+  // F5.2: las variables de la página se recalculan con cada cambio (el GM lo ve todo: sin 🔒)
+  const variables = useMemo(() => pageVariables(blocks, properties), [blocks, properties]);
+  const takenKeys = useMemo(
+    () => [
+      ...properties.map((property) => property.key),
+      ...blocks.flatMap((block) => sheetBlockKeys(block.type, block.content)),
+    ],
+    [blocks, properties],
+  );
 
   const emptySlot = (containerId: string) => (
     <button
@@ -1051,6 +1095,20 @@ export function BlockEditor({
           </div>
         );
       default:
+        if (isSheetBlock(block.type)) {
+          return (
+            <SheetBlockEditor
+              type={block.type}
+              content={block.content}
+              variables={variables}
+              takenKeys={takenKeys}
+              onChange={(patch, kind) => {
+                record(kind === "typing" ? "text" : "structure", block.id);
+                updateBlock(block.id, { content: patch });
+              }}
+            />
+          );
+        }
         return isTextBlock(block.type) ? (
           textLike(block, depth)
         ) : (

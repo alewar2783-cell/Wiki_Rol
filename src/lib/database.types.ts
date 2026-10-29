@@ -829,6 +829,9 @@ isOneToOne: false
               "crumbs": Json,"icon": string,"id": string,"kind": Database["public"]['Enums']["page_kind"],"matched_alias": string,"title": string
             }[]
                            },
+"formula_refs":
+{ Args: { "p_expression": string }; Returns: (string)[]
+                           },
 "generate_invite_code":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
@@ -858,6 +861,9 @@ isOneToOne: false
                            },
 "get_page_infobox":
 { Args: { "p_as_participation"?: string,"p_page_id": string }; Returns: Json
+                           },
+"get_page_locked_variables":
+{ Args: { "p_as_participation"?: string,"p_page_id": string }; Returns: (string)[]
                            },
 "get_page_preview":
 { Args: { "p_as_participation"?: string,"p_page_id": string }; Returns: Json
@@ -994,6 +1000,9 @@ isOneToOne: false
                            },
 "set_pages_visibility":
 { Args: { "p_page_ids": (string)[],"p_visibility": Database["public"]['Enums']["visibility_level"] }; Returns: number
+                           },
+"sheet_block_keys":
+{ Args: { "p_content": Json,"p_type": string }; Returns: (string)[]
                            },
 "start_change_batch":
 { Args: { "p_kind"?: string,"p_label"?: string,"p_world_id": string }; Returns: string

@@ -24,6 +24,12 @@ describe("filterCatalog", () => {
     expect(types("colec")).toEqual(["collection_view"]);
   });
 
+  it("encuentra los bloques de ficha", () => {
+    expect(types("vida")).toEqual(["progress"]);
+    expect(types("ficha")).toEqual(["counter", "progress", "status_list", "formula"]);
+    expect(types("fórmula")[0]).toBe("formula");
+  });
+
   it("si nada coincide, la lista queda vacía", () => {
     expect(types("dragon")).toEqual([]);
   });

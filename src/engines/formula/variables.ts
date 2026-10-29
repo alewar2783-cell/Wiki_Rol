@@ -5,8 +5,12 @@ import { fail, type FormulaError, ok, parseFormula, type Result, variablesOf } f
 // una variable (@fuerza), y una variable puede ser una fórmula que usa otras. Aquí se calculan
 // todas en el orden correcto y se detectan los ciclos (@a usa @b y @b usa @a).
 
-/** Una variable de la página: un número, una fórmula, u oculta para quien mira (🔒). */
-export type VariableDefinition = { value: number } | { formula: string } | { locked: true };
+/**
+ * Una variable de la página: un número, una fórmula, oculta para quien mira (🔒) o con un
+ * problema propio (una propiedad vacía, una clave repetida…), que se muestra tal cual.
+ */
+export type VariableDefinition =
+  { value: number } | { formula: string } | { locked: true } | { error: string };
 
 export type VariableResult =
   { ok: true; value: number } | { ok: true; value: Locked } | { ok: false; error: FormulaError };
@@ -25,6 +29,7 @@ export function evaluateVariables(
     if (!definition) return undefined;
     if ("value" in definition) return (results[key] = ok(definition.value));
     if ("locked" in definition) return (results[key] = ok(LOCKED));
+    if ("error" in definition) return (results[key] = fail("variable", definition.error));
 
     if (visiting.has(key)) {
       const cycle = [...path.slice(path.indexOf(key)), key].map((name) => `@${name}`).join(" → ");
@@ -38,10 +43,9 @@ export function evaluateVariables(
     for (const name of variablesOf(parsed.value)) {
       const dependency = resolve(name, [...path, key]);
       if (dependency && !dependency.ok) {
-        problem =
-          dependency.error.code === "cycle"
-            ? dependency
-            : fail("dependency", `Usa @${name}, que tiene un error.`);
+        problem = passesThrough(dependency.error)
+          ? dependency
+          : fail("dependency", `Usa @${name}, que tiene un error.`);
         break;
       }
     }
@@ -60,6 +64,9 @@ export function evaluateVariables(
   return results;
 }
 
+/** Un ciclo o un problema de la variable se explica igual en quien la usa ("@vida no tiene valor."). */
+const passesThrough = (error: FormulaError) => error.code === "cycle" || error.code === "variable";
+
 /** Calcula una fórmula suelta (un bloque de fórmula) con las variables ya calculadas. */
 export function evaluateWith(
   formula: string,
@@ -69,7 +76,11 @@ export function evaluateWith(
   if (!parsed.ok) return parsed;
   for (const name of variablesOf(parsed.value)) {
     const value = variables[name];
-    if (value && !value.ok) return fail("dependency", `Usa @${name}, que tiene un error.`);
+    if (value && !value.ok) {
+      return passesThrough(value.error)
+        ? value
+        : fail("dependency", `Usa @${name}, que tiene un error.`);
+    }
   }
   return evaluate(parsed.value, {
     variable: (name) => {

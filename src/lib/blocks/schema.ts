@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_FORMULA_LENGTH } from "@/engines/formula/parse";
 
 // Tipos de bloque y lo que guarda cada uno en `content` (DATA_MODEL §4).
 // Todo JSON que va a `blocks.content` / `props` se valida aquí antes de llegar a la base (CODESTYLE).
@@ -7,6 +8,14 @@ import { z } from "zod";
 const richText = z.object({ type: z.literal("doc"), content: z.array(z.unknown()).optional() });
 
 const textContent = z.object({ rich: richText.optional() });
+
+/** Clave de una variable de ficha (@fuerza): como la deja variableKey; vacía = sin variable. */
+const variableKeySchema = z.string().regex(/^[a-z0-9_]{0,40}$/);
+const sheetLabel = z.string().max(100).optional();
+const sheetNumber = z.number().finite();
+
+/** Colores de una barra de progreso (SHEET-02). */
+export const progressColors = ["red", "green", "blue", "yellow", "purple"] as const;
 
 export const blockContentSchemas = {
   paragraph: textContent,
@@ -38,6 +47,35 @@ export const blockContentSchemas = {
   collection_view: z.object({
     collection_id: z.uuid().optional(),
     view_id: z.uuid().optional(),
+  }),
+  // F5.2: bloques de ficha (ED-07, SHEET-02). Su valor es una variable de la página (SHEET-03)
+  counter: z.object({
+    key: variableKeySchema.optional(),
+    label: sheetLabel,
+    value: sheetNumber.optional(),
+    min: sheetNumber.nullable().optional(),
+    max: sheetNumber.nullable().optional(),
+    step: sheetNumber.positive().optional(),
+  }),
+  progress: z.object({
+    key: variableKeySchema.optional(),
+    label: sheetLabel,
+    value: sheetNumber.optional(),
+    max: sheetNumber.optional(),
+    /** Si está, el máximo se calcula (p. ej. "10 + @constitucion"). */
+    max_formula: z.string().max(MAX_FORMULA_LENGTH).optional(),
+    color: z.enum(progressColors).optional(),
+  }),
+  status_list: z.object({
+    items: z
+      .array(z.object({ key: variableKeySchema, label: z.string().max(60), on: z.boolean() }))
+      .max(30)
+      .optional(),
+  }),
+  formula: z.object({
+    key: variableKeySchema.optional(),
+    label: sheetLabel,
+    expression: z.string().max(MAX_FORMULA_LENGTH).optional(),
   }),
 } as const;
 

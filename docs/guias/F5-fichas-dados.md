@@ -14,7 +14,7 @@ me digas.
 | Parte | Qué | Estado |
 |---|---|---|
 | **F5.1** | **Motores** (lógica pura, sin pantallas): el de **fórmulas** (`floor((@fuerza - 10) / 2)`, funciones, comparaciones, variables, ciclos, 🔒) y el de **dados** (`2d8 + 1d14 + 4`, cualquier dado de 2 a 1000 caras, `4d6kh3`, `2d20kl1`, desglose). Tests con cobertura ≥ 95 % (98 %) | ✅ |
-| **F5.2** | **Bloques de ficha**: contador (− valor +), barra (actual/máx), casillas de estado y bloque de fórmula; **variables de página** (`@fuerza`) y 🔒 cuando una fórmula depende de algo oculto | ⏳ |
+| **F5.2** | **Bloques de ficha**: contador (− valor +), barra (actual/máx), casillas de estado y bloque de fórmula; **variables de página** (`@fuerza`) y 🔒 cuando una fórmula depende de algo oculto | ✅ |
 | **F5.3** | **Tiradas**: se tira en el **servidor** (azar seguro), botón de tirada en el texto (`[Ataque: 1d20 + @fuerza]`), bandeja de dados con botones rápidos, micro-panel (ventaja, +N, ×2, oculta), **registro de tiradas** en tiempo real y tiradas secretas del GM | ⏳ |
 | **F5.4** | **Sesiones de juego** por partida: iniciar/terminar, "Sesión N", página de resumen y tiradas agrupadas por sesión | ⏳ |
 | **F5.5** | **Fichas de los jugadores**: ficha de partida de cada personaje que su jugador puede usar (vida, contadores), cambios en tiempo real y cómoda en el móvil | ⏳ |
@@ -29,6 +29,11 @@ me digas.
   y funciones; los dados solo añaden `NdX`. Así una fórmula de ficha y una tirada se escriben igual.
 - **Errores como valores:** una fórmula mal escrita no rompe la página; devuelve un error con un mensaje claro en español
   que se muestra en el bloque (SHEET-05).
+- **Las fichas son bloques normales** (F5.2): contador, barra, casillas y fórmula guardan su valor en el bloque, así que
+  heredan todo lo que ya tienen los bloques (visibilidad, deshacer, puntos de guardado, plantillas). No hay tabla nueva.
+- **Las fórmulas se calculan con lo que ya llegó** (F5.2): quien mira solo recibe los bloques y la Infobox que puede ver.
+  La base de datos solo añade la lista de variables que **usan sus fórmulas** y están ocultas para él, para mostrar 🔒.
+  El valor oculto nunca viaja, y el nombre de una variable oculta que ninguna fórmula visible usa, tampoco.
 
 ## Los motores (F5.1)
 
@@ -66,3 +71,28 @@ Todavía no se ven en la app: son las piezas que usarán las fichas y las tirada
 - Límites: como mucho 100 dados por término y 500 por tirada. `0d6`, `1d1` o `3d6kh4` dan un error que explica por qué.
 - El azar se le pasa desde fuera: en el servidor será un azar seguro (F5.3), y en los tests uno fijo para comprobar cada caso.
 - Los tests de los motores tienen que cubrir al menos el **95 %** del código (ahora 98 %): si baja, `pnpm test` falla.
+
+## Bloques de ficha (F5.2)
+
+Se insertan con el menú **/** (escribe "contador", "barra", "vida", "estados", "fórmula" o "ficha"). Cada uno tiene una
+rueda ⚙ a la derecha para sus ajustes: nombre, **variable** (la clave para usarlo en fórmulas) y lo propio de cada tipo.
+
+| Bloque | Qué hace | Variables que crea |
+|---|---|---|
+| **Contador** | − valor +, con mínimo, máximo y paso (Fuerza, monedas…) | `@fuerza` |
+| **Barra** | actual / máximo, con color. Clic en la barra = poner ese valor. El máximo puede ser una fórmula (`10 + @mod_fuerza * 2`) | `@vida` y `@vida_max` |
+| **Casillas de estado** | Envenenada, Cegada… marcadas o no | una por casilla: 1 si está marcada, 0 si no |
+| **Fórmula** | muestra lo que da una fórmula, recalculado al momento | `@clave` si le pones una (opcional) |
+
+- **Variables de la Infobox:** las propiedades **Número** y **Casilla** también son variables, con su clave (`@nivel`).
+  Una propiedad Número vacía avisa: "@nivel no tiene valor."
+- **Claves repetidas:** si dos cosas usan la misma clave, las fórmulas lo dicen ("Hay dos variables @nivel…").
+- **🔒 (SHEET-07):** si una fórmula usa una variable que el jugador no puede ver (un bloque oculto, una propiedad o un
+  valor ocultos), el jugador ve 🔒 y no el número. Ejemplo en el mundo demo: la **Ficha de Lyra** tiene "Corrupción"
+  oculta; el GM ve "Resistencia a la oscuridad = 6", Ana ve 🔒.
+- **Quién toca qué:** por ahora solo el GM cambia valores (en su editor). Los jugadores verán su ficha y podrán usar
+  vida y contadores en la F5.5, con cambios en tiempo real.
+
+**Qué puedes probar:** entra como GM en *Personajes › Ficha de Lyra*, sube la Fuerza con **+** y mira cómo cambian el
+modificador, el máximo de la Vida y el Ataque. Abre la ⚙ de una fórmula y escribe algo mal (`@fuerza / 0`, `@a` que use
+`@a`…) para ver los avisos. Luego usa **Ver como… Lyra · Los Lobos**: "Corrupción" no aparece y su fórmula sale con 🔒.

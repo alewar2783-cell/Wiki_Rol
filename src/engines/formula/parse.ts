@@ -39,6 +39,7 @@ export type FormulaErrorCode =
   | "math"
   | "cycle"
   | "dependency"
+  | "variable"
   | "locked";
 
 /** Un error esperado, con un mensaje para mostrar tal cual en el bloque (SHEET-05). */

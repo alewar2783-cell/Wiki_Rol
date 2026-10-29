@@ -192,6 +192,24 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   await expect(shown(page).getByRole("table", { name: "Bestiario" })).toBeVisible();
   await expect(shown(page).getByText(/^\d+ de 308$/)).toBeVisible();
 
+  // F5.2: la ficha de Lyra. Las fórmulas se calculan con lo que Ana ve (contadores, barra,
+  // "Nivel" de la Infobox); la que usa la "Corrupción" oculta sale con 🔒, sin su valor ni su
+  // nombre (lleva CANARIO-…)
+  await tree(page).getByRole("link", { name: "Ficha de Lyra" }).click();
+  const sheet = shown(page);
+  await expect(sheet.getByRole("group", { name: "Fuerza", exact: true })).toContainText("16");
+  await expect(sheet.getByRole("group", { name: "Modificador de Fuerza" })).toContainText("3");
+  await expect(sheet.getByRole("group", { name: "Vida", exact: true })).toContainText("9 / 16");
+  await expect(sheet.getByRole("group", { name: "Ataque con espada" })).toContainText("6");
+  await expect(
+    sheet
+      .getByRole("group", { name: "Resistencia a la oscuridad" })
+      .getByLabel("Depende de algo que no puedes ver"),
+  ).toBeVisible();
+  await expect(sheet.getByRole("checkbox", { name: /Envenenada/ })).toBeChecked();
+  await expect(sheet.getByText("Corrupción")).toHaveCount(0);
+  await expect(sheet.getByRole("button", { name: "Sumar a Fuerza" })).toHaveCount(0);
+
   // F3.4: la búsqueda (Ctrl+K) encuentra lo que Ana ve y nada de lo oculto
   await page.keyboard.press("Control+k");
   const search = page.getByRole("dialog", { name: "Buscar en el mundo" });
@@ -225,6 +243,11 @@ test("control: el GM sí recibe los CANARIO (el detector funciona)", async ({ pa
   // …y también los de la página de NPC (bloques, propiedades y la pestaña de imagen ocultas)
   await page.goto(NPC_PAGE);
   await expect(page.getByRole("heading", { name: "Capitana Vesna", level: 1 })).toBeVisible();
+  // F5.2: el GM ve la ficha entera, y la fórmula con la Corrupción calculada (10 − 4)
+  await page.goto("/w/eldoria/p/e1d00000-0000-4000-8000-000000000116");
+  await expect(
+    page.getByRole("group", { name: "Resistencia a la oscuridad" }).filter({ visible: true }),
+  ).toContainText("6");
   const leaks = await leaksSoFar();
   expect(leaks.length).toBeGreaterThan(0);
   expect(leaks.some((leak) => leak.includes("000000000115"))).toBe(true);
