@@ -268,11 +268,14 @@ El plan gratuito de Supabase tiene poco espacio de archivos (~1 GB) y un límite
 ### ADR-005 — Fechas como día absoluto
 - **Decisión:** toda fecha de mundo es un `bigint` (día absoluto respecto a la época del calendario). El calendario solo formatea/parsea. Permite ordenar y comparar con SQL y cambiar nombres de meses sin migrar datos.
 
-### ADR-006 — Dados en el servidor
-- **Decisión:** el cliente resuelve variables (`@fuerza` → 3) y envía la expresión ya numérica + etiqueta + modificadores a la Server Action `rollDice()`.
-  Esta verifica la membresía con el JWT del usuario, parsea y tira con `engines/dice` usando `crypto.randomInt` (CSPRNG) y guarda el resultado
-  en `roll_log` mediante `src/server/admin/` (los usuarios **no** tienen permiso de `INSERT` en `roll_log`, así no pueden inventar tiradas).
-- **Consecuencia:** un único parser TS (cliente para validar/previsualizar, servidor para tirar).
+### ADR-006 — Dados en el servidor (actualizado en F5.3)
+- **Decisión:** la Server Action `rollDice()` resuelve las variables (`@fuerza` → 3) con la sesión del usuario (solo lo que él ve; 🔒 impide tirar),
+  aplica los modificadores y valida la fórmula con `engines/dice`. Los **dados los tira PostgreSQL**: la RPC `roll_dice` (security definer) saca cada
+  dado con `gen_random_bytes` (CSPRNG, sin sesgo) y guarda la tirada en `roll_log`. Los usuarios **no** tienen `INSERT` ni `SELECT` en `roll_log`
+  (se lee con `get_roll_log`), así que no pueden inventar tiradas. El total y el desglose se calculan al leer, reproduciendo los dados guardados
+  con el mismo motor TS.
+- **Por qué no `src/server/admin/` con la clave secreta:** así no hay ninguna clave de servidor que guardar en local, en CI ni en Vercel.
+- **Consecuencia:** un único parser TS; la base solo lee los términos `NdX` (`dice_terms`) para saber cuántos dados tirar.
 
 ### ADR-007 — Todo en Supabase, archivos incluidos (A-05, A-11)
 - **Contexto:** uso personal con presupuesto cero y sin registrar tarjetas en otros servicios.

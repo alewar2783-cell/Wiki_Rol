@@ -56,8 +56,8 @@ jobs:
         with:
           version: 2.121.0
       - run: pnpm install --frozen-lockfile
-      # Supabase con login y API (y el mundo demo del seed), sin lo que la app no usa
-      - run: supabase start -x studio,postgres-meta,imgproxy,realtime,mailpit,edge-runtime,logflare,vector,supavisor
+      # Supabase con login, API y tiempo real (y el mundo demo del seed), sin lo que la app no usa
+      - run: supabase start -x studio,postgres-meta,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor
       # Las claves de la base local de CI son públicas y fijas; no son secretos
       - name: Variables de entorno de la app
         run: |

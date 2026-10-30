@@ -30,7 +30,7 @@ export type PlaythroughDetail = {
   invite: { id: string; code: string; uses: number } | null;
 };
 
-export type MyParticipation = { id: string; label: string };
+export type MyParticipation = { id: string; label: string; playthroughId?: string };
 
 export type WorldDetail = WorldSummary & {
   campaigns: {
@@ -254,7 +254,7 @@ export async function getWorldContext(slug: string): Promise<WorldContext | null
         .maybeSingle(),
       supabase
         .from("participations")
-        .select("id, characters!inner(name, player_user_id), playthroughs(name)")
+        .select("id, playthrough_id, characters!inner(name, player_user_id), playthroughs(name)")
         .eq("world_id", world.id)
         .eq("characters.player_user_id", user.id),
       supabase
@@ -284,6 +284,7 @@ export async function getWorldContext(slug: string): Promise<WorldContext | null
       .map((row) => ({
         id: row.id,
         label: `${row.characters.name} · ${row.playthroughs?.name ?? "—"}`,
+        playthroughId: row.playthrough_id,
       }))
       .sort((a, b) => a.label.localeCompare(b.label, "es")),
     currentPlaythrough: current ? { id: current.id, name: current.name } : null,

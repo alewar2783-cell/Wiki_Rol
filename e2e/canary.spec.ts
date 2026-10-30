@@ -209,6 +209,22 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   await expect(sheet.getByRole("checkbox", { name: /Envenenada/ })).toBeChecked();
   await expect(sheet.getByText("Corrupción")).toHaveCount(0);
   await expect(sheet.getByRole("button", { name: "Sumar a Fuerza" })).toHaveCount(0);
+  // F5.3: el botón de tirada del texto tira con sus variables (1d20 + Nivel 3 + Mod. 3) en el
+  // servidor; en el registro, la tirada secreta del GM llega sin nada ("El GM tiró en secreto")
+  await sheet
+    .getByRole("button", { name: "Ataque con espada: 1d20 + @nivel + @mod_fuerza" })
+    .click();
+  const dice = page.getByRole("complementary", { name: "Dados" });
+  const result = dice.getByRole("status");
+  await expect(result).toContainText("Ataque con espada");
+  const total = Number(await result.locator("strong").first().textContent());
+  expect(total).toBeGreaterThanOrEqual(7);
+  expect(total).toBeLessThanOrEqual(26);
+  const log = dice.getByRole("region", { name: "Registro de la partida" });
+  await expect(log.getByText("El GM tiró en secreto")).toBeVisible();
+  await expect(log.getByText("Romper la puerta")).toBeVisible();
+  await expect(log.getByText("1d20 + @nivel + @mod_fuerza → 1d20 + 3 + 3").first()).toBeVisible();
+  await dice.getByRole("button", { name: "Cerrar los dados" }).click();
 
   // F3.4: la búsqueda (Ctrl+K) encuentra lo que Ana ve y nada de lo oculto
   await page.keyboard.press("Control+k");
@@ -233,6 +249,35 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   }
 
   expect(await leaksSoFar()).toEqual([]);
+});
+
+test("las tiradas llegan al instante a toda la partida (tiempo real)", async ({ browser }) => {
+  const ana = await browser.newPage();
+  const bruno = await browser.newPage();
+  await signIn(ana, "ana@wiki.local");
+  await signIn(bruno, "bruno@wiki.local");
+  await bruno.goto("/w/eldoria");
+  await playAs(bruno, "Tork · Los Lobos");
+  await bruno.getByRole("button", { name: "Registro de tiradas" }).click();
+  const brunoLog = bruno
+    .getByRole("complementary", { name: "Dados" })
+    .getByRole("region", { name: "Registro de la partida" });
+  await expect(brunoLog.getByText("Romper la puerta")).toBeVisible();
+  // El aviso de tiempo real ya está conectado ("En directo")
+  await expect(brunoLog.getByText("En directo")).toBeVisible({ timeout: 15_000 });
+
+  await ana.goto("/w/eldoria");
+  await playAs(ana, "Lyra · Los Lobos");
+  await ana.getByRole("button", { name: "Dados", exact: true }).click();
+  const anaDice = ana.getByRole("complementary", { name: "Dados" });
+  await anaDice.getByLabel("Fórmula").fill("3d7 + 2");
+  await anaDice.getByRole("button", { name: "Tirar", exact: true }).click();
+  await expect(anaDice.getByRole("status")).toContainText("3d7");
+  // Bruno no recarga nada: el aviso de tiempo real trae la tirada de Ana
+  await expect(brunoLog.getByText("3d7 + 2").first()).toBeVisible({ timeout: 15_000 });
+  await expect(brunoLog.getByText("Lyra (Ana)").first()).toBeVisible();
+  await ana.close();
+  await bruno.close();
 });
 
 test("control: el GM sí recibe los CANARIO (el detector funciona)", async ({ page }) => {

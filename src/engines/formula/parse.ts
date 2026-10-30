@@ -23,7 +23,8 @@ export type DiceTerm = {
 export type Node =
   | { type: "number"; value: number }
   | { type: "variable"; name: string }
-  | ({ type: "dice" } & DiceTerm)
+  /** `index`: su posición entre los dados de la fórmula (0, 1, 2…), para reproducir una tirada. */
+  | ({ type: "dice"; index: number } & DiceTerm)
   | { type: "negate"; arg: Node }
   | { type: "binary"; op: BinaryOp; left: Node; right: Node }
   | { type: "call"; name: FunctionName; args: Node[] };
@@ -210,6 +211,7 @@ export function parseFormula(text: string, options: { dice?: boolean } = {}): Re
 
   let pos = 0;
   let totalDice = 0;
+  let diceIndex = 0;
   const peek = () => tokens[pos];
   const isOp = (...ops: BinaryOp[]) => {
     const token = peek();
@@ -298,7 +300,7 @@ export function parseFormula(text: string, options: { dice?: boolean } = {}): Re
         if (totalDice > MAX_DICE_TOTAL) {
           return fail("dice", `Como mucho ${MAX_DICE_TOTAL} dados en una tirada.`);
         }
-        return ok({ type: "dice", ...term.value });
+        return ok({ type: "dice", index: diceIndex++, ...term.value });
       }
       case "(": {
         const inner = comparison();
@@ -386,4 +388,20 @@ export function variablesOf(node: Node): string[] {
   };
   walk(node);
   return [...found];
+}
+
+/** Los términos de dados de una fórmula ya leída, en el orden en que aparecen. */
+export function diceTermsOf(node: Node): DiceTerm[] {
+  switch (node.type) {
+    case "dice":
+      return [{ count: node.count, sides: node.sides, keep: node.keep }];
+    case "negate":
+      return diceTermsOf(node.arg);
+    case "binary":
+      return [...diceTermsOf(node.left), ...diceTermsOf(node.right)];
+    case "call":
+      return node.args.flatMap(diceTermsOf);
+    default:
+      return [];
+  }
 }

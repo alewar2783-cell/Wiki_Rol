@@ -74,8 +74,10 @@ export function Topbar({ worldName, worldHref, worldSlug, demo = false, extra }:
             </span>
           )}
 
+          {/* Abren el panel de dados del mundo (src/components/dice, F5.3) */}
           <button
             type="button"
+            data-open-dice=""
             aria-label={es.nav.dice}
             className="text-wiki-muted hover:text-wiki-text rounded-wiki hidden p-2 md:block"
           >
@@ -83,6 +85,7 @@ export function Topbar({ worldName, worldHref, worldSlug, demo = false, extra }:
           </button>
           <button
             type="button"
+            data-open-dice=""
             aria-label={es.shell.rollLog}
             className="text-wiki-muted hover:text-wiki-text rounded-wiki hidden p-2 md:block"
           >

@@ -16,7 +16,7 @@ export type EvaluateContext = {
   /** El valor de una variable; LOCKED si está oculta; undefined si no existe. */
   variable: (name: string) => number | Locked | undefined;
   /** Tira un término de dados (solo en tiradas). */
-  dice?: (term: DiceTerm) => number;
+  dice?: (term: DiceTerm & { index: number }) => number;
 };
 
 /**

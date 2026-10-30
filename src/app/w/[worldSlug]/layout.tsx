@@ -2,6 +2,7 @@ import { Trash2 } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
+import { DicePanel } from "@/components/dice/dice-panel";
 import { MentionPreview } from "@/components/links/mention-preview";
 import { CreatePageForm } from "@/components/pages/create-page-form";
 import { PageTree } from "@/components/pages/page-tree";
@@ -42,6 +43,23 @@ async function WorldFrame({
   // "Ver como…" (ROLE-08): el GM ve el árbol como ese personaje y sin herramientas de edición
   const viewAs = await getViewAs(world);
   const editing = isGm && !viewAs;
+  // Los dados (F5.3): con qué partida y como quién se tira, o por qué no se puede ahora
+  const active = world.myParticipations.find((part) => part.id === world.activeParticipationId);
+  const dice = viewAs
+    ? { playthroughId: null, rollingAs: null, blockedReason: es.dice.errors.viewAs }
+    : isGm
+      ? {
+          playthroughId: world.currentPlaythrough?.id ?? null,
+          rollingAs: world.currentPlaythrough
+            ? es.dice.rollingAsGm(world.currentPlaythrough.name)
+            : null,
+          blockedReason: world.currentPlaythrough ? null : es.dice.errors.noCurrent,
+        }
+      : {
+          playthroughId: active?.playthroughId ?? null,
+          rollingAs: active ? es.dice.rollingAs(active.label) : null,
+          blockedReason: active ? null : es.dice.errors.noActive,
+        };
   const [tree, templates] = await Promise.all([
     getWorldTree(world.id, viewAs?.id),
     editing ? getTemplates(world.id) : Promise.resolve([]),
@@ -103,6 +121,13 @@ async function WorldFrame({
       {viewAs && <ViewAsBanner worldId={world.id} label={viewAs.label} />}
       {children}
       <MentionPreview worldSlug={world.slug} />
+      {/* Al cambiar de partida (o de personaje) el panel empieza de cero con su registro */}
+      <DicePanel
+        key={`${dice.playthroughId ?? "none"}:${viewAs?.id ?? ""}`}
+        worldSlug={world.slug}
+        isGm={isGm}
+        {...dice}
+      />
     </AppShell>
   );
 }

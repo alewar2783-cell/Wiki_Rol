@@ -224,6 +224,23 @@ insert into public.property_definitions (id, world_id, page_id, key, label, type
 insert into public.page_property_values (world_id, page_id, property_id, value, visibility) values
   ('e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000116', 'e1d00000-0000-4000-8000-000000000e07', '{"number": 3}', 'all');
 
+-- F5.3: botones de tirada en el texto de la ficha (usan sus variables) y un registro de tiradas
+-- en Los Lobos con una tirada pública de Tork y una secreta del GM (Ana solo ve "El GM tiró en
+-- secreto": su etiqueta lleva CANARIO-…)
+insert into public.blocks (id, world_id, page_id, parent_block_id, type, content, position, visibility, visible_to) values
+  ('e1d00000-0000-4000-8000-000000000d0a', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000116', null, 'paragraph',
+   pg_temp.rich_nodes(jsonb_build_array(pg_temp.txt('En combate: '),
+     '{"type": "dice_button", "attrs": {"label": "Ataque con espada", "formula": "1d20 + @nivel + @mod_fuerza"}}'::jsonb,
+     pg_temp.txt(' y luego '),
+     '{"type": "dice_button", "attrs": {"label": "Daño", "formula": "1d8 + @mod_fuerza"}}'::jsonb,
+     pg_temp.txt('.'))), 'a9', 'all', '{}');
+insert into public.roll_log (world_id, playthrough_id, user_id, participation_id, source_label, expression,
+                             original_formula, modifiers, dice, visibility, created_at) values
+  ('e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-0000000000d1', 'aaaaaaaa-0000-4000-8000-000000000003',
+   'e1d00000-0000-4000-8000-0000000000f3', 'Romper la puerta', '1d20 + 4', '1d20 + 4', '[]', '[[15]]', 'all', now() - interval '5 minutes'),
+  ('e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-0000000000d1', 'aaaaaaaa-0000-4000-8000-000000000001',
+   null, 'Emboscada CANARIO-6d3a9e57-tirada', '2d6 + 1', '2d6 + 1', '[]', '[[3, 5]]', 'gm', now() - interval '2 minutes');
+
 -- ── Bestiario del DoD de la F4 (docs/guias/F4-colecciones.md) ─────────
 -- La carpeta "Bestiario" es una colección con 300 criaturas generadas (20 tipos × 15 apellidos).
 -- Una de cada 25 está oculta; la columna "Debilidad secreta" solo la ve el GM y la celda

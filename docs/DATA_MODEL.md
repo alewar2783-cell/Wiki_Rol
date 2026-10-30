@@ -272,11 +272,14 @@ Es una copia única: después cada ficha evoluciona por separado.
 | `expression` | fórmula ya resuelta (`3d20kh1 + 3`) |
 | `original_formula` | tal como estaba en la ficha (`3d20kh1 + @fuerza`) |
 | `modifiers jsonb` | `[{ "op": "+", "value": 3, "label": "ventaja táctica" }, { "op": "*", "value": 2, "label": "crítico" }]` |
-| `breakdown jsonb` | `[{ "die": 20, "results": [17, 4, 9], "kept": [17] }, { "const": 3 }]` |
-| `total numeric` | |
+| `dice jsonb` | los dados que salieron, por término y en orden: `[[17, 4, 9], [3]]` (el total y el desglose se calculan al leer, ADR-006) |
 | `visibility` | `all` (la partida) \| `gm` (oculta) \| `private` (autor + GM) |
 
-Sin `INSERT` para `authenticated`; solo el servidor (ver ADR-006).
+Sin `INSERT` ni `SELECT` para `authenticated`: se escribe con la RPC `roll_dice` (que tira los dados) y se lee con `get_roll_log` (ADR-006).
+`session_id` llega con las sesiones de juego (F5.4).
+
+**`roll_events`** — aviso de tiempo real "hay una tirada nueva en la partida" (`world_id`, `playthrough_id`, `created_at`), sin datos de la
+tirada; está en la publicación `supabase_realtime` y lo leen los participantes de la partida y el GM.
 
 ### 3.8 Archivos
 

@@ -219,7 +219,7 @@ eff_visibility `all` en un objeto de E  →  se convierte en custom(participacio
 | Un jugador no puede borrar bloques ocultos al guardar | Escritura por operaciones por bloque (ADR-003); nunca reemplazo del documento. |
 | Audiencias válidas | Trigger: cada id de `visible_to` debe ser una campaña, partida, personaje o participación **del mismo mundo**. |
 | Mover un bloque a otro padre | Recalcula `eff_*` (puede volverse más oculto, nunca más visible que el nuevo padre). |
-| Tiradas | Sin `INSERT` para `authenticated` en `roll_log` (ADR-006); el servidor verifica que la participación es del usuario y pertenece a la partida. |
+| Tiradas | Sin `INSERT` ni `SELECT` para `authenticated` en `roll_log` (ADR-006): se escribe con `roll_dice`, que tira los dados en PostgreSQL y usa la participación activa del jugador (o la partida en curso del GM), y se lee con `get_roll_log`. Test `roll_log.test.sql`. |
 | Unirse a una partida | Solo RPC `join_playthrough(code)`; sin `INSERT` directo en `world_members` ni `participations`. |
 
 ### 5.1 Agentes de IA
@@ -269,13 +269,13 @@ eff_visibility `all` en un objeto de E  →  se convierte en custom(participacio
 | F-06 | **Fórmulas** que dependen de valores ocultos | El cliente no recibe el valor oculto → 🔒 (S-03). `get_page_locked_variables` solo dice qué variables usadas por sus fórmulas visibles están ocultas (ni valores ni otros nombres); test `sheet_blocks.test.sql`. |
 | F-07 | **Columnas ocultas** de colecciones (y ordenar/filtrar por ellas) | Las vistas se consultan con RLS; filtros sobre columnas no visibles se ignoran en servidor. |
 | F-08 | **Conteos** ("Personajes (14)") que revelan existencia | Conteos siempre con RLS. |
-| F-09 | **Realtime** enviando filas ocultas | `postgres_changes` respeta RLS; los broadcast no llevan datos (principio 4). |
+| F-09 | **Realtime** enviando filas ocultas | `postgres_changes` respeta RLS; los avisos no llevan datos (principio 4): `roll_events` solo dice "hay una tirada nueva en la partida X" y cada uno vuelve a pedir `get_roll_log`. |
 | F-10 | **Archivos** accesibles por URL | §6. |
 | F-11 | **Historial/papelera** con contenido oculto | Papelera solo para GM. |
 | F-12 | **Niebla de guerra** retirable con DevTools | **Riesgo aceptado** (S-05): niebla solo visual. |
 | F-13 | **Metadatos** (`updated_at`, `position`, IDs secuenciales) | UUIDs aleatorios; no exponer `updated_at` de objetos padres ocultos. |
 | F-14 | **Plantillas** con contenido secreto | Tabla `templates` solo GM. |
-| F-15 | **Tirada oculta del GM** en el roll log | `roll_log.visibility = 'gm'` filtrado por RLS. |
+| F-15 | **Tirada oculta del GM** en el roll log | `get_roll_log` la devuelve a los jugadores sin etiqueta, fórmula, modificadores ni dados ("El GM tiró en secreto", D-03); las privadas de otro jugador no llegan (D-04). Canario: la tirada secreta del seed lleva `CANARIO-`. |
 | F-16 | **Vista previa al hover** de una mención | Misma consulta con RLS que la página. |
 | F-17 | **`<title>` / metadatos** de la página | Generados en Server Components con el cliente del usuario (RLS). `noindex`. |
 | F-18 | **Caché** de Next.js compartida entre usuarios | Prohibido cachear datos de mundo entre usuarios (ver CODESTYLE). |

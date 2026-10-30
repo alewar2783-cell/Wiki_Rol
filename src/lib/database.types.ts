@@ -665,6 +665,76 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"roll_events": {
+                  Row: {
+                    "created_at": string,"id": number,"playthrough_id": string,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: never,"playthrough_id": string,"world_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: never,"playthrough_id"?: string,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "roll_events_playthrough_id_fkey"
+      columns: ["playthrough_id"]
+isOneToOne: false
+      referencedRelation: "playthroughs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "roll_events_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"roll_log": {
+                  Row: {
+                    "created_at": string,"dice": NonNullable<Json>,"expression": string,"id": string,"modifiers": NonNullable<Json>,"original_formula": string | null,"participation_id": string | null,"playthrough_id": string,"source_label": string | null,"source_page_id": string | null,"user_id": string,"visibility": Database["public"]['Enums']["roll_visibility"],"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"dice": NonNullable<Json>,"expression": string,"id"?: string,"modifiers"?: NonNullable<Json>,"original_formula"?: string | null,"participation_id"?: string | null,"playthrough_id": string,"source_label"?: string | null,"source_page_id"?: string | null,"user_id": string,"visibility"?: Database["public"]['Enums']["roll_visibility"],"world_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"dice"?: NonNullable<Json>,"expression"?: string,"id"?: string,"modifiers"?: NonNullable<Json>,"original_formula"?: string | null,"participation_id"?: string | null,"playthrough_id"?: string,"source_label"?: string | null,"source_page_id"?: string | null,"user_id"?: string,"visibility"?: Database["public"]['Enums']["roll_visibility"],"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "roll_log_participation_id_fkey"
+      columns: ["participation_id"]
+isOneToOne: false
+      referencedRelation: "participations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "roll_log_playthrough_id_world_id_fkey"
+      columns: ["playthrough_id","world_id"]
+isOneToOne: false
+      referencedRelation: "playthroughs"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "roll_log_source_page_id_fkey"
+      columns: ["source_page_id"]
+isOneToOne: false
+      referencedRelation: "pages"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "roll_log_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "roll_log_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"templates": {
                   Row: {
                     "blocks": NonNullable<Json>,"collection_id": string | null,"created_at": string,"created_by": string | null,"expansion_id": string | null,"icon": string | null,"id": string,"infobox": NonNullable<Json>,"name": string,"updated_at": string,"world_id": string
@@ -812,6 +882,11 @@ isOneToOne: false
 "create_save_point":
 { Args: { "p_kind"?: string,"p_label"?: string,"p_page_id": string }; Returns: string
                            },
+"dice_terms":
+{ Args: { "p_expression": string }; Returns: {
+              "count": number,"ord": number,"sides": number
+            }[]
+                           },
 "empty_trash":
 { Args: { "p_world_id": string }; Returns: undefined
                            },
@@ -871,6 +946,11 @@ isOneToOne: false
 "get_page_view":
 { Args: { "p_as_participation"?: string,"p_page_id": string }; Returns: {
               "breadcrumbs": Json,"icon": string,"id": string,"kind": Database["public"]['Enums']["page_kind"],"known_by_active": boolean,"title": string,"visibility": Database["public"]['Enums']["visibility_level"],"visible_to": (string)[],"world_id": string
+            }[]
+                           },
+"get_roll_log":
+{ Args: { "p_as_participation"?: string,"p_limit"?: number,"p_playthrough_id"?: string,"p_world_id": string }; Returns: {
+              "by_gm": boolean,"character_name": string,"created_at": string,"dice": Json,"expression": string,"id": string,"mine": boolean,"modifiers": Json,"original_formula": string,"player_name": string,"playthrough_id": string,"secret": boolean,"source_label": string,"visibility": Database["public"]['Enums']["roll_visibility"]
             }[]
                            },
 "get_world_tree":
@@ -954,6 +1034,9 @@ isOneToOne: false
 "purge_page":
 { Args: { "p_page_id": string }; Returns: undefined
                            },
+"random_die":
+{ Args: { "p_sides": number }; Returns: number
+                           },
 "refresh_expansion":
 { Args: { "p_expansion_id": string }; Returns: undefined
                            },
@@ -974,6 +1057,9 @@ isOneToOne: false
                            },
 "rich_plain_text":
 { Args: { "p_node": Json,"p_resolve"?: boolean,"p_world_id": string }; Returns: string
+                           },
+"roll_dice":
+{ Args: { "p_expression": string,"p_modifiers"?: Json,"p_original_formula"?: string,"p_source_label"?: string,"p_source_page_id"?: string,"p_visibility"?: Database["public"]['Enums']["roll_visibility"],"p_world_id": string }; Returns: Json
                            },
 "save_page_as_template":
 { Args: { "p_name": string,"p_page_id": string }; Returns: string
@@ -1041,7 +1127,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "asset_kind": "image"|"audio"|"map"|"other","campaign_status": "planned"|"active"|"finished","character_status": "active"|"retired"|"dead","member_role": "gm"|"player","page_kind": "page"|"folder","participation_status": "active"|"left"|"dead","playthrough_status": "active"|"paused"|"finished","property_type": "text"|"number"|"select"|"checkbox"|"image"|"multi_select"|"relation","visibility_level": "gm"|"all"|"custom"|"private"
+            "asset_kind": "image"|"audio"|"map"|"other","campaign_status": "planned"|"active"|"finished","character_status": "active"|"retired"|"dead","member_role": "gm"|"player","page_kind": "page"|"folder","participation_status": "active"|"left"|"dead","playthrough_status": "active"|"paused"|"finished","property_type": "text"|"number"|"select"|"checkbox"|"image"|"multi_select"|"relation","roll_visibility": "all"|"private"|"gm","visibility_level": "gm"|"all"|"custom"|"private"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1161,7 +1247,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "asset_kind": ["image", "audio", "map", "other"],"campaign_status": ["planned", "active", "finished"],"character_status": ["active", "retired", "dead"],"member_role": ["gm", "player"],"page_kind": ["page", "folder"],"participation_status": ["active", "left", "dead"],"playthrough_status": ["active", "paused", "finished"],"property_type": ["text", "number", "select", "checkbox", "image", "multi_select", "relation"],"visibility_level": ["gm", "all", "custom", "private"]
+            "asset_kind": ["image", "audio", "map", "other"],"campaign_status": ["planned", "active", "finished"],"character_status": ["active", "retired", "dead"],"member_role": ["gm", "player"],"page_kind": ["page", "folder"],"participation_status": ["active", "left", "dead"],"playthrough_status": ["active", "paused", "finished"],"property_type": ["text", "number", "select", "checkbox", "image", "multi_select", "relation"],"roll_visibility": ["all", "private", "gm"],"visibility_level": ["gm", "all", "custom", "private"]
           }
         }
 } as const
