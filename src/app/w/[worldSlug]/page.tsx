@@ -1,16 +1,20 @@
-import { Crown, Swords, Users } from "lucide-react";
+import { Crown, ScrollText, Swords, Users } from "lucide-react";
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CreatePageForm } from "@/components/pages/create-page-form";
 import { PageTree } from "@/components/pages/page-tree";
+import { SessionControls } from "@/components/sessions/session-controls";
 import { CopyLinkButton } from "@/components/worlds/copy-link-button";
 import { InlineCreateForm } from "@/components/worlds/inline-create-form";
 import { es } from "@/i18n/es";
+import { sessionName } from "@/lib/dice/log";
 import { getPublicEnv } from "@/lib/env";
 import { createInvite, revokeInvite } from "@/server/actions/invites";
 import { createCampaign, createPlaythrough } from "@/server/actions/worlds";
-import { getWorldTree } from "@/server/queries/pages";
+import { getWorldTree, type TreeNode } from "@/server/queries/pages";
+import { type GameSession, listWorldSessions } from "@/server/queries/sessions";
 import { getTemplates } from "@/server/queries/templates";
 import { getViewAs } from "@/server/queries/view-as";
 import {
@@ -42,10 +46,13 @@ async function WorldContent({ params }: { params: Promise<{ worldSlug: string }>
   // "Ver como…" (ROLE-08): el árbol del móvil también se ve como ese personaje
   const context = isGm ? await getWorldContext(worldSlug) : null;
   const viewAs = context ? await getViewAs(context) : null;
-  const [tree, templates] = await Promise.all([
+  const [tree, templates, allSessions] = await Promise.all([
     getWorldTree(world.id, viewAs?.id),
     isGm && !viewAs ? getTemplates(world.id) : Promise.resolve([]),
+    listWorldSessions(world.id),
   ]);
+  // En "Ver como…", el enlace al resumen solo sale si ese personaje puede ver la página
+  const sessions = viewAs ? hideUnseenSummaries(allSessions, tree) : allSessions;
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-8">
@@ -76,13 +83,24 @@ async function WorldContent({ params }: { params: Promise<{ worldSlug: string }>
         </div>
       </section>
 
-      <Campaigns world={world} isGm={isGm} />
+      <Campaigns world={world} isGm={isGm} sessions={sessions} manageSessions={isGm && !viewAs} />
       <Members world={world} />
     </div>
   );
 }
 
-function Campaigns({ world, isGm }: { world: WorldDetail; isGm: boolean }) {
+function Campaigns({
+  world,
+  isGm,
+  sessions,
+  manageSessions,
+}: {
+  world: WorldDetail;
+  isGm: boolean;
+  sessions: Map<string, GameSession[]>;
+  /** El GM inicia y termina sesiones (no mientras "Ve como…"). */
+  manageSessions: boolean;
+}) {
   return (
     <section className="flex flex-col gap-3">
       <h2 className="text-xl font-bold">{es.worlds.campaignsTitle}</h2>
@@ -117,7 +135,10 @@ function Campaigns({ world, isGm }: { world: WorldDetail; isGm: boolean }) {
                     <PlaythroughCard
                       key={playthrough.id}
                       worldId={world.id}
+                      worldSlug={world.slug}
                       playthrough={playthrough}
+                      sessions={sessions.get(playthrough.id) ?? []}
+                      manageSessions={manageSessions}
                       isGm={isGm}
                     />
                   ))}
@@ -150,11 +171,17 @@ function Campaigns({ world, isGm }: { world: WorldDetail; isGm: boolean }) {
 
 function PlaythroughCard({
   worldId,
+  worldSlug,
   playthrough,
+  sessions,
+  manageSessions,
   isGm,
 }: {
   worldId: string;
+  worldSlug: string;
   playthrough: PlaythroughDetail;
+  sessions: GameSession[];
+  manageSessions: boolean;
   isGm: boolean;
 }) {
   return (
@@ -187,8 +214,94 @@ function PlaythroughCard({
         </ul>
       )}
 
+      <Sessions
+        worldSlug={worldSlug}
+        playthroughId={playthrough.id}
+        sessions={sessions}
+        manage={manageSessions}
+      />
+
       {isGm && <InvitePanel worldId={worldId} playthrough={playthrough} />}
     </div>
+  );
+}
+
+function hideUnseenSummaries(
+  sessions: Map<string, GameSession[]>,
+  tree: TreeNode[],
+): Map<string, GameSession[]> {
+  const seen = new Set<string>();
+  const walk = (nodes: TreeNode[]) =>
+    nodes.forEach((node) => {
+      seen.add(node.id);
+      walk(node.children);
+    });
+  walk(tree);
+  return new Map(
+    [...sessions].map(([playthroughId, list]) => [
+      playthroughId,
+      list.map((session) =>
+        session.summaryPageId && !seen.has(session.summaryPageId)
+          ? { ...session, summaryPageId: null }
+          : session,
+      ),
+    ]),
+  );
+}
+
+const shortDate = (iso: string) =>
+  new Date(iso).toLocaleDateString("es", { day: "numeric", month: "short", year: "numeric" });
+
+/** Las sesiones de juego de una partida (SES-01, SES-03), la más nueva arriba. */
+function Sessions({
+  worldSlug,
+  playthroughId,
+  sessions,
+  manage,
+}: {
+  worldSlug: string;
+  playthroughId: string;
+  sessions: GameSession[];
+  manage: boolean;
+}) {
+  return (
+    <section
+      aria-label={es.sessions.title}
+      className="border-wiki-border flex flex-col gap-1 border-t pt-2"
+    >
+      <h4 className="text-wiki-muted text-xs">{es.sessions.title}</h4>
+      {sessions.length === 0 ? (
+        <p className="text-wiki-muted text-xs">{es.sessions.none}</p>
+      ) : (
+        <ol className="flex flex-col gap-0.5 text-sm">
+          {sessions.map((session) => (
+            <li key={session.id} className="flex flex-wrap items-baseline gap-x-2">
+              <span className={session.endedAt ? "" : "font-bold"}>{sessionName(session)}</span>
+              <span className="text-wiki-muted text-xs">
+                {session.endedAt
+                  ? es.sessions.dates(shortDate(session.startedAt), shortDate(session.endedAt))
+                  : `${shortDate(session.startedAt)} · ${es.sessions.inProgress}`}
+              </span>
+              {session.summaryPageId && (
+                <Link
+                  href={`/w/${worldSlug}/p/${session.summaryPageId}`}
+                  className="text-wiki-link flex items-center gap-0.5 text-xs hover:underline"
+                >
+                  <ScrollText size={12} aria-hidden /> {es.sessions.summary}
+                </Link>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+      {manage && (
+        <SessionControls
+          worldSlug={worldSlug}
+          playthroughId={playthroughId}
+          active={sessions.some((session) => !session.endedAt)}
+        />
+      )}
+    </section>
   );
 }
 

@@ -220,6 +220,7 @@ eff_visibility `all` en un objeto de E  →  se convierte en custom(participacio
 | Audiencias válidas | Trigger: cada id de `visible_to` debe ser una campaña, partida, personaje o participación **del mismo mundo**. |
 | Mover un bloque a otro padre | Recalcula `eff_*` (puede volverse más oculto, nunca más visible que el nuevo padre). |
 | Tiradas | Sin `INSERT` ni `SELECT` para `authenticated` en `roll_log` (ADR-006): se escribe con `roll_dice`, que tira los dados en PostgreSQL y usa la participación activa del jugador (o la partida en curso del GM), y se lee con `get_roll_log`. Test `roll_log.test.sql`. |
+| Sesiones de juego | `game_sessions` solo tiene `SELECT` (miembros del mundo, W-06); se escribe con `start_game_session` / `end_game_session` (solo GM). La página de resumen y su carpeta nacen ocultas (R-06): la lista de sesiones solo enlaza el resumen si quien mira puede verlo (en "Ver como…", si ese personaje puede). `clear_roll_log`: solo GM. Test `game_sessions.test.sql`. |
 | Unirse a una partida | Solo RPC `join_playthrough(code)`; sin `INSERT` directo en `world_members` ni `participations`. |
 
 ### 5.1 Agentes de IA

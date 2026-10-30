@@ -16,7 +16,7 @@ me digas.
 | **F5.1** | **Motores** (lógica pura, sin pantallas): el de **fórmulas** (`floor((@fuerza - 10) / 2)`, funciones, comparaciones, variables, ciclos, 🔒) y el de **dados** (`2d8 + 1d14 + 4`, cualquier dado de 2 a 1000 caras, `4d6kh3`, `2d20kl1`, desglose). Tests con cobertura ≥ 95 % (98 %) | ✅ |
 | **F5.2** | **Bloques de ficha**: contador (− valor +), barra (actual/máx), casillas de estado y bloque de fórmula; **variables de página** (`@fuerza`) y 🔒 cuando una fórmula depende de algo oculto | ✅ |
 | **F5.3** | **Tiradas**: se tira en el **servidor** (azar seguro), botón de tirada en el texto (`[Ataque: 1d20 + @fuerza]`), bandeja de dados con botones rápidos, micro-panel (ventaja, +N, ×2, oculta), **registro de tiradas** en tiempo real y tiradas secretas del GM | ✅ |
-| **F5.4** | **Sesiones de juego** por partida: iniciar/terminar, "Sesión N", página de resumen y tiradas agrupadas por sesión | ⏳ |
+| **F5.4** | **Sesiones de juego** por partida: iniciar/terminar, "Sesión N", página de resumen y tiradas agrupadas por sesión | ✅ |
 | **F5.5** | **Fichas de los jugadores**: ficha de partida de cada personaje que su jugador puede usar (vida, contadores), cambios en tiempo real y cómoda en el móvil | ⏳ |
 | **F5.6** | Sesiones automáticas, informe de sesión, panel de auditoría y comprobación del DoD | ⏳ |
 
@@ -133,4 +133,39 @@ nada de la tirada: cada uno vuelve a pedir el registro y la base de datos le da 
 Fuerza). Haz clic derecho en **🎲 Daño** y tira con ventaja y ×2. En el registro verás la tirada de Tork y "El GM tiró en
 secreto". Como GM, elige **Los Lobos** arriba y tira con "Secreta": tú ves el resultado; Ana, solo el aviso.
 
-**Pendiente para la F5.4:** agrupar el registro por **sesión de juego** y que el GM pueda limpiarlo (LOG-05).
+## Sesiones de juego (F5.4)
+
+Una **sesión de juego** es una tarde de juego: pertenece a una **partida**, tiene número automático (**Sesión 1, 2,
+3…**), un título opcional y la fecha real en que empezó y terminó (SES-01).
+
+- **Iniciar y terminar (solo el GM):** en la portada del mundo, cada partida tiene su lista de **Sesiones** con el botón
+  **Iniciar sesión** (con un título opcional, p. ej. "La cripta") o **Terminar sesión**. Lo mismo sale en el panel de
+  dados, para la partida en curso. Solo puede haber **una sesión en curso por partida**.
+- **Las tiradas se apuntan en la sesión en curso (SES-02):** la base de datos lo hace sola al tirar. Las tiradas sin
+  sesión quedan en **"Fuera de sesión"**.
+- **Página de resumen (SES-03):** al iniciar una sesión se crea su página "Sesión N: título" dentro de la carpeta
+  **🎲 Sesiones · \<partida\>** (se crea la primera vez). Las dos **nacen ocultas**: escribe el resumen y revélalo cuando
+  quieras. En la lista de sesiones sale un enlace **Resumen** para quien pueda ver esa página.
+- **Las sesiones no son secretas (W-06):** todos los miembros ven las sesiones de todas las partidas, con su número,
+  título y fechas. Por eso el título lo ven todos; lo secreto va en el resumen.
+
+**El registro, agrupado (LOG-05):** en el panel de dados, el registro sale **agrupado por sesión** ("Sesión 2: La
+emboscada", "Sesión 1…", "Fuera de sesión") y arriba dice qué sesión está en curso. Muestra las 50 tiradas más nuevas;
+**Ver tiradas anteriores** trae 50 más. Cuando el GM inicia o termina una sesión, los paneles abiertos se actualizan
+solos (el mismo aviso de tiempo real que las tiradas).
+
+**Limpiar el registro (solo el GM):** cada grupo tiene **Borrar estas tiradas** y al final está **Limpiar todo el
+registro**. Las dos piden confirmación ("¿Seguro? No se puede deshacer.") y borran de verdad.
+
+**Qué puedes probar:** el seed trae la **Sesión 1: El camino al norte** de Los Lobos, ya terminada y con su resumen
+revelado. Como GM, en la portada pulsa **Iniciar sesión** en Los Lobos con el título "La cripta": aparecen la Sesión 2
+y su resumen oculto en el árbol. Elige Los Lobos arriba, abre los dados y tira: la tirada sale bajo "Sesión 2: La
+cripta". Como Ana verás la lista de sesiones y el enlace al resumen de la Sesión 1, pero no la carpeta ni el resumen
+nuevo.
+
+**Arreglo del tiempo real:** el navegador a veces se conectaba al tiempo real antes de leer la sesión del usuario; entraba
+como anónimo y la base de datos rechazaba la suscripción, aunque el panel dijera "En directo". Ahora espera a la sesión
+antes de suscribirse, y "En directo" solo se enciende cuando la base de datos confirma la suscripción.
+
+**Pendiente para la F5.6:** sesiones automáticas (si el GM se olvida de iniciarla), informe de sesión y respaldo al
+terminar.

@@ -7,6 +7,9 @@ import { describeModifier, type Modifier, modifierSchema, type RollVisibility } 
 export type RollRow = {
   id: string;
   created_at: string;
+  session_id: string | null;
+  session_number: number | null;
+  session_title: string | null;
   player_name: string;
   character_name: string | null;
   by_gm: boolean;
@@ -20,9 +23,14 @@ export type RollRow = {
   dice: unknown;
 };
 
+/** Una sesión de juego (F5.4): "Sesión 3: La cripta". */
+export type SessionRef = { id: string; number: number; title: string | null };
+
 export type RollEntry = {
   id: string;
   createdAt: string;
+  /** La sesión de juego en la que se tiró (null: fuera de sesión). */
+  session: SessionRef | null;
   /** "Lyra (Ana)", o "GM". */
   who: { player: string; character: string | null; gm: boolean };
   mine: boolean;
@@ -55,6 +63,10 @@ export function toRollEntry(row: RollRow): RollEntry {
   return {
     id: row.id,
     createdAt: row.created_at,
+    session:
+      row.session_id && row.session_number !== null
+        ? { id: row.session_id, number: row.session_number, title: row.session_title }
+        : null,
     who: { player: row.player_name, character: row.character_name, gm: row.by_gm },
     mine: row.mine,
     visibility: row.visibility,
@@ -65,4 +77,27 @@ export function toRollEntry(row: RollRow): RollEntry {
     modifiers,
     result: rolled?.ok ? rolled.value : null,
   };
+}
+
+/** "Sesión 3: La cripta" o "Sesión 3". */
+export const sessionName = (session: Pick<SessionRef, "number" | "title">) =>
+  `Sesión ${session.number}${session.title ? `: ${session.title}` : ""}`;
+
+export type RollGroup = { session: SessionRef | null; entries: RollEntry[] };
+
+/**
+ * El registro agrupado por sesión de juego (LOG-05), en el mismo orden (lo más nuevo primero):
+ * cada racha de tiradas seguidas de la misma sesión (o de fuera de sesión) es un grupo.
+ */
+export function groupBySession(entries: readonly RollEntry[]): RollGroup[] {
+  const groups: RollGroup[] = [];
+  for (const entry of entries) {
+    const last = groups.at(-1);
+    if (last && (last.session?.id ?? null) === (entry.session?.id ?? null)) {
+      last.entries.push(entry);
+    } else {
+      groups.push({ session: entry.session, entries: [entry] });
+    }
+  }
+  return groups;
 }

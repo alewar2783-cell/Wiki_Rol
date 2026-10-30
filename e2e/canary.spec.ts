@@ -224,7 +224,25 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   await expect(log.getByText("El GM tiró en secreto")).toBeVisible();
   await expect(log.getByText("Romper la puerta")).toBeVisible();
   await expect(log.getByText("1d20 + @nivel + @mod_fuerza → 1d20 + 3 + 3").first()).toBeVisible();
+  // F5.4: el registro va agrupado por sesión; sin sesión en curso, la tirada de Ana queda fuera
+  await expect(log.getByRole("region", { name: "Sesión 1: El camino al norte" })).toContainText(
+    "Romper la puerta",
+  );
+  await expect(log.getByRole("region", { name: "Fuera de sesión" })).toContainText(
+    "Ataque con espada",
+  );
+  await expect(dice.getByRole("button", { name: "Iniciar sesión" })).toHaveCount(0);
+  await expect(dice.getByText("Borrar estas tiradas")).toHaveCount(0);
   await dice.getByRole("button", { name: "Cerrar los dados" }).click();
+  // Las sesiones se ven en la portada; el resumen revelado tiene enlace, la carpeta oculta no sale
+  await page.goto("/w/eldoria");
+  // (las partidas del seed se crean a la vez: su orden en la portada puede cambiar)
+  const sessions = page
+    .getByRole("region", { name: "Sesiones" })
+    .filter({ hasText: "Sesión 1: El camino al norte" });
+  await expect(sessions).toHaveCount(1);
+  await expect(sessions.getByRole("link", { name: "Resumen" })).toBeVisible();
+  await expect(tree(page)).not.toContainText("Sesiones · Los Lobos");
 
   // F3.4: la búsqueda (Ctrl+K) encuentra lo que Ana ve y nada de lo oculto
   await page.keyboard.press("Control+k");
@@ -277,6 +295,54 @@ test("las tiradas llegan al instante a toda la partida (tiempo real)", async ({ 
   await expect(brunoLog.getByText("3d7 + 2").first()).toBeVisible({ timeout: 15_000 });
   await expect(brunoLog.getByText("Lyra (Ana)").first()).toBeVisible();
   await ana.close();
+  await bruno.close();
+});
+
+test("el GM inicia y termina la sesión y la partida lo ve al instante", async ({ browser }) => {
+  const gm = await browser.newPage();
+  const bruno = await browser.newPage();
+  await signIn(gm, "gm@wiki.local");
+  await signIn(bruno, "bruno@wiki.local");
+  await bruno.goto("/w/eldoria");
+  await playAs(bruno, "Tork · Los Lobos");
+  await bruno.getByRole("button", { name: "Registro de tiradas" }).click();
+  const brunoDice = bruno.getByRole("complementary", { name: "Dados" });
+  const brunoLog = brunoDice.getByRole("region", { name: "Registro de la partida" });
+  await expect(brunoLog.getByText("En directo")).toBeVisible({ timeout: 15_000 });
+
+  await gm.goto("/w/eldoria");
+  const current = gm.getByLabel("Partida en curso");
+  if (!(await current.locator("option:checked").textContent())?.includes("Los Lobos")) {
+    await Promise.all([
+      gm.waitForResponse((response) => response.request().method() === "POST"),
+      current.selectOption({ label: "⚔ La guerra del norte · Los Lobos" }),
+    ]);
+    // El panel de dados vuelve a empezar al cambiar de partida: se abre con la página ya al día
+    await gm.reload();
+  }
+  await gm.getByRole("button", { name: "Registro de tiradas" }).click();
+  const gmDice = gm.getByRole("complementary", { name: "Dados" });
+  // (si un intento anterior dejó una sesión abierta, se cierra primero)
+  const end = gmDice.getByRole("button", { name: "Terminar sesión" });
+  await expect(gmDice.getByText(/en curso|Sin sesión en curso/).first()).toBeVisible();
+  if (await end.isVisible()) await end.click();
+  await gmDice.getByLabel("Título (opcional)").fill("La emboscada");
+  await gmDice.getByRole("button", { name: "Iniciar sesión" }).click();
+  await expect(gmDice.getByText(/Sesión \d+: La emboscada · en curso/)).toBeVisible();
+
+  // Bruno lo ve sin recargar, y su tirada queda en la sesión nueva
+  await expect(brunoLog.getByText(/Sesión \d+: La emboscada · en curso/)).toBeVisible({
+    timeout: 15_000,
+  });
+  await brunoDice.getByRole("button", { name: "Tirar 1d12" }).click();
+  await expect(brunoDice.getByRole("status")).toContainText("1d12");
+  await expect(brunoLog.getByRole("region", { name: /Sesión \d+: La emboscada/ })).toContainText(
+    "1d12",
+  );
+
+  await gmDice.getByRole("button", { name: "Terminar sesión" }).click();
+  await expect(brunoLog.getByText("Sin sesión en curso")).toBeVisible({ timeout: 15_000 });
+  await gm.close();
   await bruno.close();
 });
 

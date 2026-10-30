@@ -333,6 +333,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"game_sessions": {
+                  Row: {
+                    "created_by": string | null,"ended_at": string | null,"id": string,"number": number,"playthrough_id": string,"started_at": string,"summary_page_id": string | null,"title": string | null,"world_day": number | null,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_by"?: string | null,"ended_at"?: string | null,"id"?: string,"number": number,"playthrough_id": string,"started_at"?: string,"summary_page_id"?: string | null,"title"?: string | null,"world_day"?: number | null,"world_id": string
+                  }
+                  Update: {
+                    "created_by"?: string | null,"ended_at"?: string | null,"id"?: string,"number"?: number,"playthrough_id"?: string,"started_at"?: string,"summary_page_id"?: string | null,"title"?: string | null,"world_day"?: number | null,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "game_sessions_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "game_sessions_playthrough_id_world_id_fkey"
+      columns: ["playthrough_id","world_id"]
+isOneToOne: false
+      referencedRelation: "playthroughs"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "game_sessions_summary_page_id_fkey"
+      columns: ["summary_page_id"]
+isOneToOne: false
+      referencedRelation: "pages"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "game_sessions_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"infobox_images": {
                   Row: {
                     "asset_id": string | null,"caption": string | null,"created_at": string,"eff_owner_user_id": string | null,"eff_visibility": Database["public"]['Enums']["visibility_level"],"eff_visible_to": (string)[],"id": string,"label": string,"page_id": string,"position": string,"updated_at": string,"visibility": Database["public"]['Enums']["visibility_level"],"visible_to": (string)[],"world_id": string
@@ -595,14 +633,14 @@ isOneToOne: false
                   ]
                 },"playthroughs": {
                   Row: {
-                    "campaign_id": string,"created_at": string,"current_day": number | null,"id": string,"name": string,"status": Database["public"]['Enums']["playthrough_status"],"updated_at": string,"world_id": string
+                    "campaign_id": string,"created_at": string,"current_day": number | null,"id": string,"name": string,"sessions_folder_id": string | null,"status": Database["public"]['Enums']["playthrough_status"],"updated_at": string,"world_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "campaign_id": string,"created_at"?: string,"current_day"?: number | null,"id"?: string,"name": string,"status"?: Database["public"]['Enums']["playthrough_status"],"updated_at"?: string,"world_id": string
+                    "campaign_id": string,"created_at"?: string,"current_day"?: number | null,"id"?: string,"name": string,"sessions_folder_id"?: string | null,"status"?: Database["public"]['Enums']["playthrough_status"],"updated_at"?: string,"world_id": string
                   }
                   Update: {
-                    "campaign_id"?: string,"created_at"?: string,"current_day"?: number | null,"id"?: string,"name"?: string,"status"?: Database["public"]['Enums']["playthrough_status"],"updated_at"?: string,"world_id"?: string
+                    "campaign_id"?: string,"created_at"?: string,"current_day"?: number | null,"id"?: string,"name"?: string,"sessions_folder_id"?: string | null,"status"?: Database["public"]['Enums']["playthrough_status"],"updated_at"?: string,"world_id"?: string
                   }
                   Relationships: [
                     {
@@ -611,6 +649,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "campaigns"
       referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "playthroughs_sessions_folder_id_fkey"
+      columns: ["sessions_folder_id"]
+isOneToOne: false
+      referencedRelation: "pages"
+      referencedColumns: ["id"]
     }
                   ]
                 },"profiles": {
@@ -693,14 +737,14 @@ isOneToOne: false
                   ]
                 },"roll_log": {
                   Row: {
-                    "created_at": string,"dice": NonNullable<Json>,"expression": string,"id": string,"modifiers": NonNullable<Json>,"original_formula": string | null,"participation_id": string | null,"playthrough_id": string,"source_label": string | null,"source_page_id": string | null,"user_id": string,"visibility": Database["public"]['Enums']["roll_visibility"],"world_id": string
+                    "created_at": string,"dice": NonNullable<Json>,"expression": string,"id": string,"modifiers": NonNullable<Json>,"original_formula": string | null,"participation_id": string | null,"playthrough_id": string,"session_id": string | null,"source_label": string | null,"source_page_id": string | null,"user_id": string,"visibility": Database["public"]['Enums']["roll_visibility"],"world_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"dice": NonNullable<Json>,"expression": string,"id"?: string,"modifiers"?: NonNullable<Json>,"original_formula"?: string | null,"participation_id"?: string | null,"playthrough_id": string,"source_label"?: string | null,"source_page_id"?: string | null,"user_id": string,"visibility"?: Database["public"]['Enums']["roll_visibility"],"world_id": string
+                    "created_at"?: string,"dice": NonNullable<Json>,"expression": string,"id"?: string,"modifiers"?: NonNullable<Json>,"original_formula"?: string | null,"participation_id"?: string | null,"playthrough_id": string,"session_id"?: string | null,"source_label"?: string | null,"source_page_id"?: string | null,"user_id": string,"visibility"?: Database["public"]['Enums']["roll_visibility"],"world_id": string
                   }
                   Update: {
-                    "created_at"?: string,"dice"?: NonNullable<Json>,"expression"?: string,"id"?: string,"modifiers"?: NonNullable<Json>,"original_formula"?: string | null,"participation_id"?: string | null,"playthrough_id"?: string,"source_label"?: string | null,"source_page_id"?: string | null,"user_id"?: string,"visibility"?: Database["public"]['Enums']["roll_visibility"],"world_id"?: string
+                    "created_at"?: string,"dice"?: NonNullable<Json>,"expression"?: string,"id"?: string,"modifiers"?: NonNullable<Json>,"original_formula"?: string | null,"participation_id"?: string | null,"playthrough_id"?: string,"session_id"?: string | null,"source_label"?: string | null,"source_page_id"?: string | null,"user_id"?: string,"visibility"?: Database["public"]['Enums']["roll_visibility"],"world_id"?: string
                   }
                   Relationships: [
                     {
@@ -715,6 +759,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "playthroughs"
       referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "roll_log_session_id_fkey"
+      columns: ["session_id"]
+isOneToOne: false
+      referencedRelation: "game_sessions"
+      referencedColumns: ["id"]
     },{
       foreignKeyName: "roll_log_source_page_id_fkey"
       columns: ["source_page_id"]
@@ -873,6 +923,9 @@ isOneToOne: false
 "canonical_mentions":
 { Args: { "p_node": Json }; Returns: Json
                            },
+"clear_roll_log":
+{ Args: { "p_all"?: boolean,"p_playthrough_id": string,"p_session_id"?: string,"p_world_id": string }; Returns: number
+                           },
 "combine_visibility":
 { Args: { "p_child_to": (string)[],"p_child_visibility": Database["public"]['Enums']["visibility_level"],"p_parent_owner": string,"p_parent_to": (string)[],"p_parent_visibility": Database["public"]['Enums']["visibility_level"] }; Returns: Record<string, unknown>
                            },
@@ -889,6 +942,9 @@ isOneToOne: false
                            },
 "empty_trash":
 { Args: { "p_world_id": string }; Returns: undefined
+                           },
+"end_game_session":
+{ Args: { "p_playthrough_id": string,"p_world_id": string }; Returns: string
                            },
 "expand_audiences":
 { Args: { "p_audiences": (string)[],"p_world_id": string }; Returns: (string)[]
@@ -949,8 +1005,8 @@ isOneToOne: false
             }[]
                            },
 "get_roll_log":
-{ Args: { "p_as_participation"?: string,"p_limit"?: number,"p_playthrough_id"?: string,"p_world_id": string }; Returns: {
-              "by_gm": boolean,"character_name": string,"created_at": string,"dice": Json,"expression": string,"id": string,"mine": boolean,"modifiers": Json,"original_formula": string,"player_name": string,"playthrough_id": string,"secret": boolean,"source_label": string,"visibility": Database["public"]['Enums']["roll_visibility"]
+{ Args: { "p_as_participation"?: string,"p_before"?: string,"p_limit"?: number,"p_playthrough_id"?: string,"p_world_id": string }; Returns: {
+              "by_gm": boolean,"character_name": string,"created_at": string,"dice": Json,"expression": string,"id": string,"mine": boolean,"modifiers": Json,"original_formula": string,"player_name": string,"playthrough_id": string,"secret": boolean,"session_id": string,"session_number": number,"session_title": string,"source_label": string,"visibility": Database["public"]['Enums']["roll_visibility"]
             }[]
                            },
 "get_world_tree":
@@ -1092,6 +1148,9 @@ isOneToOne: false
                            },
 "start_change_batch":
 { Args: { "p_kind"?: string,"p_label"?: string,"p_world_id": string }; Returns: string
+                           },
+"start_game_session":
+{ Args: { "p_folder_position"?: string,"p_page_position"?: string,"p_playthrough_id": string,"p_title"?: string,"p_world_id": string }; Returns: string
                            },
 "template_audiences":
 { Args: { "p_ids": Json,"p_world_id": string }; Returns: (string)[]

@@ -234,12 +234,28 @@ insert into public.blocks (id, world_id, page_id, parent_block_id, type, content
      pg_temp.txt(' y luego '),
      '{"type": "dice_button", "attrs": {"label": "Daño", "formula": "1d8 + @mod_fuerza"}}'::jsonb,
      pg_temp.txt('.'))), 'a9', 'all', '{}');
+-- F5.4: Los Lobos ya jugaron la "Sesión 1: El camino al norte" (terminada), y esas dos tiradas
+-- son de ella. Su resumen está revelado a todos; la carpeta de sesiones sigue oculta.
+insert into public.pages (id, world_id, playthrough_id, parent_id, kind, title, icon, visibility, position, created_by) values
+  ('e1d00000-0000-4000-8000-000000000120', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-0000000000d1',
+   null, 'folder', 'Sesiones · Los Lobos', '🎲', 'gm', 'a7', 'aaaaaaaa-0000-4000-8000-000000000001'),
+  ('e1d00000-0000-4000-8000-000000000121', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-0000000000d1',
+   'e1d00000-0000-4000-8000-000000000120', 'page', 'Sesión 1: El camino al norte', '📜', 'all', 'a0', 'aaaaaaaa-0000-4000-8000-000000000001');
+update public.playthroughs set sessions_folder_id = 'e1d00000-0000-4000-8000-000000000120'
+  where id = 'e1d00000-0000-4000-8000-0000000000d1';
+insert into public.game_sessions (id, world_id, playthrough_id, number, title, started_at, ended_at, summary_page_id, created_by) values
+  ('e1d00000-0000-4000-8000-0000000005a1', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-0000000000d1',
+   1, 'El camino al norte', now() - interval '3 hours', now() - interval '1 minute',
+   'e1d00000-0000-4000-8000-000000000121', 'aaaaaaaa-0000-4000-8000-000000000001');
+
 insert into public.roll_log (world_id, playthrough_id, user_id, participation_id, source_label, expression,
-                             original_formula, modifiers, dice, visibility, created_at) values
+                             original_formula, modifiers, dice, visibility, created_at, session_id) values
   ('e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-0000000000d1', 'aaaaaaaa-0000-4000-8000-000000000003',
-   'e1d00000-0000-4000-8000-0000000000f3', 'Romper la puerta', '1d20 + 4', '1d20 + 4', '[]', '[[15]]', 'all', now() - interval '5 minutes'),
+   'e1d00000-0000-4000-8000-0000000000f3', 'Romper la puerta', '1d20 + 4', '1d20 + 4', '[]', '[[15]]', 'all', now() - interval '5 minutes',
+   'e1d00000-0000-4000-8000-0000000005a1'),
   ('e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-0000000000d1', 'aaaaaaaa-0000-4000-8000-000000000001',
-   null, 'Emboscada CANARIO-6d3a9e57-tirada', '2d6 + 1', '2d6 + 1', '[]', '[[3, 5]]', 'gm', now() - interval '2 minutes');
+   null, 'Emboscada CANARIO-6d3a9e57-tirada', '2d6 + 1', '2d6 + 1', '[]', '[[3, 5]]', 'gm', now() - interval '2 minutes',
+   'e1d00000-0000-4000-8000-0000000005a1');
 
 -- ── Bestiario del DoD de la F4 (docs/guias/F4-colecciones.md) ─────────
 -- La carpeta "Bestiario" es una colección con 300 criaturas generadas (20 tipos × 15 apellidos).
