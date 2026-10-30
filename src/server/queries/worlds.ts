@@ -16,7 +16,12 @@ export type WorldSummary = {
 
 export type Participant = {
   participationId: string;
+  characterId: string | null;
   characterName: string;
+  /** Su ficha de partida (F5.5), si existe y quien mira puede verla. */
+  sheetPageId: string | null;
+  /** Para el GM: ya tiene ficha (aunque esté en la papelera no cuenta). */
+  hasSheet: boolean;
   playerName: string | null;
   isMine: boolean;
 };
@@ -30,7 +35,13 @@ export type PlaythroughDetail = {
   invite: { id: string; code: string; uses: number } | null;
 };
 
-export type MyParticipation = { id: string; label: string; playthroughId?: string };
+export type MyParticipation = {
+  id: string;
+  label: string;
+  playthroughId?: string;
+  /** Su ficha de partida (F5.5), si tiene. */
+  sheetPageId?: string | null;
+};
 
 export type WorldDetail = WorldSummary & {
   campaigns: {
@@ -100,7 +111,9 @@ export async function getWorldBySlug(slug: string): Promise<WorldDetail | null> 
       .select(
         `id, name, description, status,
          playthroughs(id, name, status, created_at,
-           participations(id, characters(name, player_user_id, profiles(display_name))))`,
+           participations(id, character_id, sheet_page_id,
+             pages!participations_sheet_page_id_fkey(id),
+             characters(name, player_user_id, profiles(display_name))))`,
       )
       .eq("world_id", world.id)
       .order("position")
@@ -157,7 +170,11 @@ export async function getWorldBySlug(slug: string): Promise<WorldDetail | null> 
         }
         return {
           participationId: participation.id,
+          characterId: participation.character_id,
           characterName,
+          // RLS: la página solo llega si quien mira puede verla
+          sheetPageId: participation.pages?.id ?? null,
+          hasSheet: participation.sheet_page_id !== null,
           playerName: participation.characters?.profiles?.display_name ?? null,
           isMine,
         };
@@ -254,7 +271,9 @@ export async function getWorldContext(slug: string): Promise<WorldContext | null
         .maybeSingle(),
       supabase
         .from("participations")
-        .select("id, playthrough_id, characters!inner(name, player_user_id), playthroughs(name)")
+        .select(
+          "id, playthrough_id, pages!participations_sheet_page_id_fkey(id), characters!inner(name, player_user_id), playthroughs(name)",
+        )
         .eq("world_id", world.id)
         .eq("characters.player_user_id", user.id),
       supabase
@@ -285,6 +304,7 @@ export async function getWorldContext(slug: string): Promise<WorldContext | null
         id: row.id,
         label: `${row.characters.name} · ${row.playthroughs?.name ?? "—"}`,
         playthroughId: row.playthrough_id,
+        sheetPageId: row.pages?.id ?? null,
       }))
       .sort((a, b) => a.label.localeCompare(b.label, "es")),
     currentPlaythrough: current ? { id: current.id, name: current.name } : null,

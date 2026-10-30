@@ -220,6 +220,7 @@ eff_visibility `all` en un objeto de E  →  se convierte en custom(participacio
 | Audiencias válidas | Trigger: cada id de `visible_to` debe ser una campaña, partida, personaje o participación **del mismo mundo**. |
 | Mover un bloque a otro padre | Recalcula `eff_*` (puede volverse más oculto, nunca más visible que el nuevo padre). |
 | Tiradas | Sin `INSERT` ni `SELECT` para `authenticated` en `roll_log` (ADR-006): se escribe con `roll_dice`, que tira los dados en PostgreSQL y usa la participación activa del jugador (o la partida en curso del GM), y se lee con `get_roll_log`. Test `roll_log.test.sql`. |
+| Fichas de partida (F5.5) | El jugador no escribe en `blocks`: usa `use_sheet_block`, que exige que la página sea el `sheet_page_id` de una participación de **su** personaje, que vea el bloque (`can_see`) y que sea contador, barra o casillas; los valores se acotan a su mínimo/máximo. Solo el GM crea fichas (`create_participation_sheet`) o cambia `participations.sheet_page_id`. Los avisos `sheet_events` solo llegan a quien ve la página. Test `player_sheets.test.sql`. |
 | Sesiones de juego | `game_sessions` solo tiene `SELECT` (miembros del mundo, W-06); se escribe con `start_game_session` / `end_game_session` (solo GM). La página de resumen y su carpeta nacen ocultas (R-06): la lista de sesiones solo enlaza el resumen si quien mira puede verlo (en "Ver como…", si ese personaje puede). `clear_roll_log`: solo GM. Test `game_sessions.test.sql`. |
 | Unirse a una partida | Solo RPC `join_playthrough(code)`; sin `INSERT` directo en `world_members` ni `participations`. |
 
@@ -286,7 +287,7 @@ eff_visibility `all` en un objeto de E  →  se convierte en custom(participacio
 | F-22 | Árbol con `parent_id` real que revela **carpetas ocultas** | El servidor envía `visible_parent_id` (§4). |
 | F-23 | Archivo accesible tras ocultar el objeto | URLs firmadas caducan (≤ 1 h); margen aceptado. |
 | F-24 | **Otras partidas** | No son secretas (W-06): se ven nombres, jugadores y sesiones. Las notas/resúmenes de partida nacen ocultos como todo. Roll log y niebla filtrados por `my_playthrough_ids()` (§3.6). |
-| F-25 | **Ficha copiada** que arrastra notas o secretos de la partida original | `copy_sheet` re-mapea las audiencias: "participación origen" → "participación destino"; las audiencias de la **partida origen** pasan a `gm` (ocultas) y aparecen en una lista "Revisar al copiar" para que el GM decida. |
+| F-25 | **Ficha copiada** que arrastra notas o secretos de la partida original | `create_participation_sheet` (al copiar) re-mapea las audiencias: "participación origen" → "participación destino"; lo revelado a la **partida origen** pasa a `gm` (oculto) para que el GM decida. La lista "Revisar al copiar" queda pendiente. Test `player_sheets.test.sql`. |
 | F-26 | Contenido de una **expansión** apareciendo en partidas sin ella (árbol, búsqueda, colecciones, plantillas, propiedades de ficha) | Visibilidad efectiva intersectada con las partidas activas (§3.9); las plantillas y propiedades se consultan con la misma regla. |
 | F-27 | **Auditoría** con valores antiguos de secretos | Solo GM; historial del jugador filtrado (§5.2). |
 | F-28 | **Solicitud** que devuelve el título de una página `???` | La respuesta solo lleva estado y mensaje (§5.3). |

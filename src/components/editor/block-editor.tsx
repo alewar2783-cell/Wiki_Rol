@@ -50,12 +50,14 @@ import {
 import type { AudienceGroups, VisibilityValue } from "@/lib/visibility";
 import { applyBlockOps } from "@/server/actions/blocks";
 import { createSavePoint } from "@/server/actions/save-points";
+import { fetchSheetValues } from "@/server/actions/sheets";
 import type { ImageInfo } from "@/server/queries/assets";
 import type { BlockNode } from "@/server/queries/blocks";
 import { BLOCK_DRAG_TYPE, SETTLE_AUTOSAVE_EVENT } from "./editor-events";
 import { BlockMenu } from "./block-menu";
 import { ImageBlock } from "./image-block";
 import { CollectionEmbed } from "../collections/collection-embed";
+import { useSheetEvents } from "../sheet/live-sheet";
 import { SheetBlockEditor } from "../sheet/sheet-block-editor";
 import { SaveButton } from "./save-button";
 import type { BlockKeyHandlers } from "./block-keys";
@@ -215,6 +217,26 @@ export function BlockEditor({
     },
     [flush],
   );
+
+  // ── Valores de la ficha en tiempo real (F5.5, SHEET-08) ──────────
+  // Cuando un jugador cambia un contador de su ficha, aquí se pone al día ese valor. Lo que
+  // esta pestaña aún no ha terminado de guardar manda: no se pisa.
+  const syncSheetValues = useCallback(async () => {
+    const values = await fetchSheetValues(pageId);
+    if (saving.current) return; // al terminar de guardar llega otro aviso
+    const pending = new Set(queue.current.map((op) => op.id));
+    const fresh = new Map(values.map((value) => [value.id, value.content]));
+    let changed = false;
+    const next = blocksRef.current.map((block) => {
+      const content = fresh.get(block.id);
+      if (!content || pending.has(block.id)) return block;
+      if (JSON.stringify(content) === JSON.stringify(block.content)) return block;
+      changed = true;
+      return { ...block, content };
+    });
+    if (changed) commit(next);
+  }, [commit, pageId]);
+  useSheetEvents(pageId, syncSheetValues);
 
   // ── Punto de guardado (ED-13b) ────────────────────────────────────
   // Manda ya lo que quede del autoguardado y espera a que llegue. Devuelve si quedó todo enviado.

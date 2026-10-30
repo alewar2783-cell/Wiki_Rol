@@ -1,4 +1,4 @@
-import { Dices, Menu, ScrollText, Search, UserCircle } from "lucide-react";
+import { Dices, Menu, ScrollText, Search, UserCircle, UserSquare } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { SearchDialog } from "@/components/search/search-dialog";
@@ -14,9 +14,18 @@ type TopbarProps = {
   worldSlug?: string | undefined;
   demo?: boolean | undefined;
   extra?: ReactNode;
+  /** La ficha del personaje activo (F5.5). */
+  sheetHref?: string | undefined;
 };
 
-export function Topbar({ worldName, worldHref, worldSlug, demo = false, extra }: TopbarProps) {
+export function Topbar({
+  worldName,
+  worldHref,
+  worldSlug,
+  demo = false,
+  extra,
+  sheetHref,
+}: TopbarProps) {
   const insideWorld = worldName !== undefined;
 
   return (
@@ -74,6 +83,16 @@ export function Topbar({ worldName, worldHref, worldSlug, demo = false, extra }:
             </span>
           )}
 
+          {sheetHref && (
+            <Link
+              href={sheetHref}
+              aria-label={es.playerSheets.mySheet}
+              title={es.playerSheets.mySheet}
+              className="text-wiki-muted hover:text-wiki-text rounded-wiki hidden p-2 md:block"
+            >
+              <UserSquare size={20} />
+            </Link>
+          )}
           {/* Abren el panel de dados del mundo (src/components/dice, F5.3) */}
           <button
             type="button"

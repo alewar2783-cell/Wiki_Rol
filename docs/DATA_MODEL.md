@@ -250,9 +250,16 @@ Unique `(world_id, campaign_id)`. El tema de una campaña guarda **solo lo que c
 Contadores, barras y estados son **bloques** (`counter`, `progress`, `status_list`) dentro de la **ficha de partida** con su valor en `content`.
 Se exponen como variables por su `content.key`.
 
-**Copiar una ficha de partida** (HIER-05): RPC `copy_sheet(from_participation_id, to_participation_id)` duplica la página
-`sheet_page_id` con sus bloques, propiedades e imágenes (las imágenes se **referencian**, no se duplican los archivos).
-Es una copia única: después cada ficha evoluciona por separado.
+**Crear una ficha de partida** (HIER-05, F5.5): RPC del GM `create_participation_sheet(participation, template?, copy_from?)`.
+Crea la página (de la partida, revelada a esa participación) dentro de la carpeta `playthroughs.sheets_folder_id` y la
+enlaza en `participations.sheet_page_id`: en blanco, desde una plantilla o **copiando** la ficha de otra participación del
+mismo personaje (bloques, propiedades e imágenes; las imágenes se **referencian**, no se duplican los archivos; audiencias
+re-mapeadas según F-25). Es una copia única: después cada ficha evoluciona por separado.
+
+**Usar la ficha** (F5.5): el jugador cambia valores con `use_sheet_block(block, change)` (contador/barra `{value}`, casillas
+`{index, on}`), solo en la ficha de **su** participación y en bloques que ve. Un trigger en `blocks` deja un aviso en
+**`sheet_events`** (`world_id`, `page_id`, sin datos; en `supabase_realtime`; lo lee quien puede ver la página) cada vez que
+cambia el valor de un contador, barra o casillas.
 
 **`game_sessions`** (D-07)
 `id`, `world_id`, `playthrough_id`, `number int` (automático, único por partida), `title`, `started_at`, `ended_at` (null = en curso),

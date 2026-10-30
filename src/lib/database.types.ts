@@ -549,14 +549,14 @@ isOneToOne: false
                   ]
                 },"participations": {
                   Row: {
-                    "character_id": string,"id": string,"joined_at": string,"playthrough_id": string,"status": Database["public"]['Enums']["participation_status"],"world_id": string
+                    "character_id": string,"id": string,"joined_at": string,"playthrough_id": string,"sheet_page_id": string | null,"status": Database["public"]['Enums']["participation_status"],"world_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "character_id": string,"id"?: string,"joined_at"?: string,"playthrough_id": string,"status"?: Database["public"]['Enums']["participation_status"],"world_id": string
+                    "character_id": string,"id"?: string,"joined_at"?: string,"playthrough_id": string,"sheet_page_id"?: string | null,"status"?: Database["public"]['Enums']["participation_status"],"world_id": string
                   }
                   Update: {
-                    "character_id"?: string,"id"?: string,"joined_at"?: string,"playthrough_id"?: string,"status"?: Database["public"]['Enums']["participation_status"],"world_id"?: string
+                    "character_id"?: string,"id"?: string,"joined_at"?: string,"playthrough_id"?: string,"sheet_page_id"?: string | null,"status"?: Database["public"]['Enums']["participation_status"],"world_id"?: string
                   }
                   Relationships: [
                     {
@@ -571,6 +571,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "playthroughs"
       referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "participations_sheet_page_id_fkey"
+      columns: ["sheet_page_id"]
+isOneToOne: true
+      referencedRelation: "pages"
+      referencedColumns: ["id"]
     }
                   ]
                 },"playthrough_expansions": {
@@ -633,14 +639,14 @@ isOneToOne: false
                   ]
                 },"playthroughs": {
                   Row: {
-                    "campaign_id": string,"created_at": string,"current_day": number | null,"id": string,"name": string,"sessions_folder_id": string | null,"status": Database["public"]['Enums']["playthrough_status"],"updated_at": string,"world_id": string
+                    "campaign_id": string,"created_at": string,"current_day": number | null,"id": string,"name": string,"sessions_folder_id": string | null,"sheets_folder_id": string | null,"status": Database["public"]['Enums']["playthrough_status"],"updated_at": string,"world_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "campaign_id": string,"created_at"?: string,"current_day"?: number | null,"id"?: string,"name": string,"sessions_folder_id"?: string | null,"status"?: Database["public"]['Enums']["playthrough_status"],"updated_at"?: string,"world_id": string
+                    "campaign_id": string,"created_at"?: string,"current_day"?: number | null,"id"?: string,"name": string,"sessions_folder_id"?: string | null,"sheets_folder_id"?: string | null,"status"?: Database["public"]['Enums']["playthrough_status"],"updated_at"?: string,"world_id": string
                   }
                   Update: {
-                    "campaign_id"?: string,"created_at"?: string,"current_day"?: number | null,"id"?: string,"name"?: string,"sessions_folder_id"?: string | null,"status"?: Database["public"]['Enums']["playthrough_status"],"updated_at"?: string,"world_id"?: string
+                    "campaign_id"?: string,"created_at"?: string,"current_day"?: number | null,"id"?: string,"name"?: string,"sessions_folder_id"?: string | null,"sheets_folder_id"?: string | null,"status"?: Database["public"]['Enums']["playthrough_status"],"updated_at"?: string,"world_id"?: string
                   }
                   Relationships: [
                     {
@@ -652,6 +658,12 @@ isOneToOne: false
     },{
       foreignKeyName: "playthroughs_sessions_folder_id_fkey"
       columns: ["sessions_folder_id"]
+isOneToOne: false
+      referencedRelation: "pages"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "playthroughs_sheets_folder_id_fkey"
+      columns: ["sheets_folder_id"]
 isOneToOne: false
       referencedRelation: "pages"
       referencedColumns: ["id"]
@@ -779,6 +791,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     },{
       foreignKeyName: "roll_log_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"sheet_events": {
+                  Row: {
+                    "created_at": string,"id": number,"page_id": string,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: never,"page_id": string,"world_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: never,"page_id"?: string,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sheet_events_page_id_fkey"
+      columns: ["page_id"]
+isOneToOne: false
+      referencedRelation: "pages"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sheet_events_world_id_fkey"
       columns: ["world_id"]
 isOneToOne: false
       referencedRelation: "worlds"
@@ -929,8 +967,17 @@ isOneToOne: false
 "combine_visibility":
 { Args: { "p_child_to": (string)[],"p_child_visibility": Database["public"]['Enums']["visibility_level"],"p_parent_owner": string,"p_parent_to": (string)[],"p_parent_visibility": Database["public"]['Enums']["visibility_level"] }; Returns: Record<string, unknown>
                            },
+"copied_audiences":
+{ Args: { "p_from_participation": string,"p_to_participation": string,"p_visible_to": (string)[] }; Returns: (string)[]
+                           },
+"copied_visibility":
+{ Args: { "p_from_playthrough": string,"p_visibility": Database["public"]['Enums']["visibility_level"],"p_visible_to": (string)[] }; Returns: Database["public"]['Enums']["visibility_level"]
+                           },
 "create_page_from_template":
 { Args: { "p_collection_id"?: string,"p_parent_id"?: string,"p_position"?: string,"p_template_id": string,"p_title": string }; Returns: string
+                           },
+"create_participation_sheet":
+{ Args: { "p_copy_from"?: string,"p_folder_position"?: string,"p_page_position"?: string,"p_participation_id": string,"p_template_id"?: string }; Returns: string
                            },
 "create_save_point":
 { Args: { "p_kind"?: string,"p_label"?: string,"p_page_id": string }; Returns: string
@@ -1165,6 +1212,9 @@ isOneToOne: false
                            },
 "trash_page":
 { Args: { "p_page_id": string }; Returns: undefined
+                           },
+"use_sheet_block":
+{ Args: { "p_block_id": string,"p_change": Json }; Returns: Json
                            },
 "view_as_participation":
 { Args: { "p_world_id": string }; Returns: string

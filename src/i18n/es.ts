@@ -297,6 +297,28 @@ export const es = {
       generic: "No se pudo. Prueba otra vez.",
     },
   },
+  // F5.5: fichas de partida de los jugadores (HIER-05, SHEET-08)
+  playerSheets: {
+    sheet: "Ficha",
+    mySheet: "Mi ficha",
+    noSheet: "sin ficha",
+    create: "Crear ficha",
+    creating: "Creando…",
+    source: "Cómo empieza la ficha",
+    blank: "En blanco",
+    template: (name: string) => `Plantilla: ${name}`,
+    copy: (label: string) => `Copiar de ${label}`,
+    createHint: "La ficha la ve solo ese personaje en esta partida (y tú).",
+    youCanUse: "Es tu ficha: puedes cambiar sus contadores, barras y casillas.",
+    saving: "Guardando…",
+    errors: {
+      onlyGm: "Solo el GM puede crear fichas.",
+      exists: "Este personaje ya tiene ficha en esta partida.",
+      notYours: "Solo puedes cambiar tu propia ficha.",
+      invalid: "Ese valor no es válido.",
+      generic: "No se pudo. Prueba otra vez.",
+    },
+  },
   // F5.2: bloques de ficha (SHEET-02..05)
   sheet: {
     decrease: (label: string) => `Restar a ${label}`,

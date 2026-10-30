@@ -7,6 +7,7 @@ import { CollectionView } from "@/components/collections/collection-view";
 import { CollectionToggle } from "@/components/collections/collection-toggle";
 import { BlockEditor } from "@/components/editor/block-editor";
 import { BlockView } from "@/components/editor/block-view";
+import { LiveSheet } from "@/components/sheet/live-sheet";
 import { PageHistoryPanel } from "@/components/history/page-history";
 import { InfoboxEditor } from "@/components/infobox/infobox-editor";
 import { Backlinks } from "@/components/links/backlinks";
@@ -142,6 +143,12 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
   const flatBlocks = flattenBlocks(blocks);
   const sheetProperties = infobox.properties.map(({ key, type, value }) => ({ key, type, value }));
   const usesFormulas = flatBlocks.some((block) => ["formula", "progress"].includes(block.type));
+  // F5.5: es la ficha de partida de quien mira (un jugador, sin "Ver como…"): puede usarla
+  const usable =
+    !isGm && world.myParticipations.some((participation) => participation.sheetPageId === page.id);
+  const hasSheetBlocks = flatBlocks.some((block) =>
+    ["counter", "progress", "status_list"].includes(block.type),
+  );
   // URLs firmadas de las imágenes, pedidas con la sesión del usuario (PERMISSIONS §6)
   const [images, locked] = await Promise.all([
     getImageUrls([...imageAssetIds(blocks), ...infoboxAssetIds(infobox)]),
@@ -279,12 +286,20 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
                 properties={sheetProperties}
               />
             ) : (
-              <BlockView
-                blocks={blocks}
-                images={images}
-                worldSlug={world.slug}
-                variables={pageVariables(flatBlocks, sheetProperties, locked)}
-              />
+              <>
+                {usable && hasSheetBlocks && (
+                  <p className="text-wiki-muted mb-2 text-xs">{es.playerSheets.youCanUse}</p>
+                )}
+                <BlockView
+                  blocks={blocks}
+                  images={images}
+                  worldSlug={world.slug}
+                  variables={pageVariables(flatBlocks, sheetProperties, locked)}
+                  usable={usable}
+                />
+                {/* Los valores de la ficha llegan al instante (SHEET-08) */}
+                {hasSheetBlocks && <LiveSheet pageId={page.id} />}
+              </>
             )}
           </div>
         </div>

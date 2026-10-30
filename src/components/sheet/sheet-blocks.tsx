@@ -64,7 +64,7 @@ function StepButton({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="border-wiki-border hover:border-wiki-accent rounded-wiki flex size-8 items-center justify-center border disabled:opacity-40"
+      className="border-wiki-border hover:border-wiki-accent rounded-wiki flex size-10 items-center justify-center border disabled:opacity-40 md:size-8"
     >
       {children}
     </button>
