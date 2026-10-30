@@ -1,0 +1,135 @@
+import { describe, expect, it } from "vitest";
+import { LOCKED } from "@/engines/formula/evaluate";
+import { type RollRow, toRollEntry } from "./log";
+import { applyModifiers, describeModifier, resolveVariables } from "./roll-input";
+
+const variables = {
+  fuerza: { ok: true as const, value: 3 },
+  penalizacion: { ok: true as const, value: -2 },
+  verdadera_lealtad: { ok: true as const, value: 5 },
+  secreto: { ok: true as const, value: LOCKED },
+  mala: {
+    ok: false as const,
+    error: { code: "math" as const, message: "No se puede dividir entre cero." },
+  },
+};
+
+describe("resolveVariables", () => {
+  it("pone los valores de la ficha en lugar de @variable", () => {
+    expect(resolveVariables("1d20 + @fuerza", variables)).toEqual({ ok: true, value: "1d20 + 3" });
+    expect(resolveVariables("1d20 + @Penalizacion", variables)).toEqual({
+      ok: true,
+      value: "1d20 + (-2)",
+    });
+    expect(resolveVariables("@{Verdadera Lealtad}d6", variables)).toEqual({
+      ok: true,
+      value: "5d6",
+    });
+  });
+
+  it("no tira si una variable está oculta, no existe o tiene un error", () => {
+    expect(resolveVariables("1d20 + @secreto", variables)).toEqual({
+      ok: false,
+      error: { code: "locked", message: "Esta tirada usa un valor que no puedes ver." },
+    });
+    expect(resolveVariables("1d20 + @destreza", variables)).toEqual({
+      ok: false,
+      error: { code: "unknown-variable", message: "No existe la variable @destreza." },
+    });
+    expect(resolveVariables("@mala + @destreza", variables)).toEqual({
+      ok: false,
+      error: { code: "math", message: "No se puede dividir entre cero." },
+    });
+  });
+});
+
+describe("applyModifiers", () => {
+  it("ventaja y desventaja en el primer dado", () => {
+    expect(applyModifiers("1d20 + 3", [{ op: "adv", value: 1 }])).toEqual({
+      ok: true,
+      value: "2d20kh1 + 3",
+    });
+    expect(applyModifiers("d20+1d6", [{ op: "dis", value: 2 }])).toEqual({
+      ok: true,
+      value: "3d20kl1+1d6",
+    });
+    expect(applyModifiers("4d6kh3", [{ op: "adv", value: 1 }])).toEqual({
+      ok: true,
+      value: "5d6kh3",
+    });
+    expect(applyModifiers("round(2d8)", [{ op: "adv", value: 1 }])).toEqual({
+      ok: true,
+      value: "round(3d8kh2)",
+    });
+  });
+
+  it("+N y ×N en orden, sin tocar la fórmula original", () => {
+    expect(
+      applyModifiers("1d8 + 2", [
+        { op: "+", value: 3, label: "ventaja táctica" },
+        { op: "*", value: 2, label: "crítico" },
+        { op: "+", value: -1 },
+      ]),
+    ).toEqual({ ok: true, value: "(1d8 + 2 + 3) * 2 - 1" });
+  });
+
+  it("sin dados no hay ventaja", () => {
+    expect(applyModifiers("5", [{ op: "adv", value: 1 }]).ok).toBe(false);
+  });
+
+  it("se describen para el registro", () => {
+    expect(describeModifier({ op: "+", value: 3, label: "ventaja táctica" })).toBe(
+      "+3 ventaja táctica",
+    );
+    expect(describeModifier({ op: "+", value: -2 })).toBe("−2");
+    expect(describeModifier({ op: "*", value: 2, label: "crítico" })).toBe("×2 crítico");
+    expect(describeModifier({ op: "adv", value: 1 })).toBe("Ventaja (+1 dado)");
+    expect(describeModifier({ op: "dis", value: 2 })).toBe("Desventaja (+2 dados)");
+  });
+});
+
+describe("toRollEntry", () => {
+  const row: RollRow = {
+    id: "r1",
+    created_at: "2026-10-30T10:00:00Z",
+    player_name: "Ana",
+    character_name: "Lyra",
+    by_gm: false,
+    mine: true,
+    secret: false,
+    visibility: "all",
+    source_label: "Ataque",
+    expression: "2d20kh1 + 3",
+    original_formula: "1d20 + @fuerza",
+    modifiers: [{ op: "adv", value: 1 }, { op: "nada" }],
+    dice: [[4, 17]],
+  };
+
+  it("calcula el total y el desglose con los dados guardados", () => {
+    const entry = toRollEntry(row);
+    expect(entry.result?.total).toBe(20);
+    expect(entry.modifiers).toEqual(["Ventaja (+1 dado)"]);
+    expect(entry.who).toEqual({ player: "Ana", character: "Lyra", gm: false });
+  });
+
+  it("una tirada secreta del GM no trae nada que calcular", () => {
+    const entry = toRollEntry({
+      ...row,
+      secret: true,
+      by_gm: true,
+      visibility: "gm",
+      source_label: null,
+      expression: null,
+      modifiers: null,
+      dice: null,
+    });
+    expect(entry.result).toBeNull();
+    expect(entry.secret).toBe(true);
+    expect(entry.modifiers).toEqual([]);
+  });
+
+  it("si los dados no cuadran, no inventa un total", () => {
+    expect(toRollEntry({ ...row, dice: [[25, 1]] }).result).toBeNull();
+    expect(toRollEntry({ ...row, dice: "x" }).result).toBeNull();
+  });
+});

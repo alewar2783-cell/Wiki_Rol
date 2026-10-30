@@ -2,11 +2,12 @@ import { BookOpen, Dices, NotebookPen, ScrollText, UserSquare } from "lucide-rea
 import type { LucideIcon } from "lucide-react";
 import { es } from "@/i18n/es";
 
-const items: { label: string; icon: LucideIcon; active?: boolean }[] = [
+const items: { label: string; icon: LucideIcon; active?: boolean; dice?: boolean }[] = [
   { label: es.nav.wiki, icon: BookOpen, active: true },
   { label: es.nav.sheet, icon: UserSquare },
-  { label: es.nav.dice, icon: Dices },
-  { label: es.nav.log, icon: ScrollText },
+  // Abren el panel de dados del mundo (F5.3)
+  { label: es.nav.dice, icon: Dices, dice: true },
+  { label: es.nav.log, icon: ScrollText, dice: true },
   { label: es.nav.journal, icon: NotebookPen },
 ];
 
@@ -17,10 +18,11 @@ export function MobileNav() {
       aria-label={es.shell.navigation}
       className="border-wiki-border bg-wiki-canvas fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t md:hidden"
     >
-      {items.map(({ label, icon: Icon, active }) => (
+      {items.map(({ label, icon: Icon, active, dice }) => (
         <a
           key={label}
           href="#"
+          data-open-dice={dice ? "" : undefined}
           aria-current={active ? "page" : undefined}
           // min-h-14: objetivo táctil cómodo (≥ 44 px)
           className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs ${

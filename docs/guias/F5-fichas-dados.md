@@ -15,7 +15,7 @@ me digas.
 |---|---|---|
 | **F5.1** | **Motores** (lógica pura, sin pantallas): el de **fórmulas** (`floor((@fuerza - 10) / 2)`, funciones, comparaciones, variables, ciclos, 🔒) y el de **dados** (`2d8 + 1d14 + 4`, cualquier dado de 2 a 1000 caras, `4d6kh3`, `2d20kl1`, desglose). Tests con cobertura ≥ 95 % (98 %) | ✅ |
 | **F5.2** | **Bloques de ficha**: contador (− valor +), barra (actual/máx), casillas de estado y bloque de fórmula; **variables de página** (`@fuerza`) y 🔒 cuando una fórmula depende de algo oculto | ✅ |
-| **F5.3** | **Tiradas**: se tira en el **servidor** (azar seguro), botón de tirada en el texto (`[Ataque: 1d20 + @fuerza]`), bandeja de dados con botones rápidos, micro-panel (ventaja, +N, ×2, oculta), **registro de tiradas** en tiempo real y tiradas secretas del GM | ⏳ |
+| **F5.3** | **Tiradas**: se tira en el **servidor** (azar seguro), botón de tirada en el texto (`[Ataque: 1d20 + @fuerza]`), bandeja de dados con botones rápidos, micro-panel (ventaja, +N, ×2, oculta), **registro de tiradas** en tiempo real y tiradas secretas del GM | ✅ |
 | **F5.4** | **Sesiones de juego** por partida: iniciar/terminar, "Sesión N", página de resumen y tiradas agrupadas por sesión | ⏳ |
 | **F5.5** | **Fichas de los jugadores**: ficha de partida de cada personaje que su jugador puede usar (vida, contadores), cambios en tiempo real y cómoda en el móvil | ⏳ |
 | **F5.6** | Sesiones automáticas, informe de sesión, panel de auditoría y comprobación del DoD | ⏳ |
@@ -23,8 +23,11 @@ me digas.
 ## Decisiones
 
 - **Los motores son lógica pura** (`src/engines/`): no saben de React ni de la base de datos. Reciben texto y devuelven un
-  resultado; el azar se les pasa desde fuera. Así se prueban a fondo y el servidor los usa con un azar seguro
-  (`crypto.randomInt`), para que nadie pueda falsificar una tirada desde su navegador (DICE-05).
+  resultado; el azar se les pasa desde fuera. Así se prueban a fondo.
+- **Los dados los tira la base de datos** (F5.3, DICE-05): `roll_dice` saca cada dado con el azar seguro de PostgreSQL
+  (`gen_random_bytes`) y lo guarda; nadie puede escribir en el registro directamente. La app manda la fórmula ya resuelta
+  y, al leer, el motor reproduce esos dados para calcular el total y el desglose. Así nadie puede inventarse un
+  resultado y no hace falta guardar ninguna clave secreta de servidor (ADR-006).
 - **Un solo lenguaje para fórmulas y dados.** Las dos cosas comparten números, `+ − × ÷ ^`, paréntesis, variables `@fuerza`
   y funciones; los dados solo añaden `NdX`. Así una fórmula de ficha y una tirada se escriben igual.
 - **Errores como valores:** una fórmula mal escrita no rompe la página; devuelve un error con un mensaje claro en español
@@ -96,3 +99,38 @@ rueda ⚙ a la derecha para sus ajustes: nombre, **variable** (la clave para usa
 **Qué puedes probar:** entra como GM en *Personajes › Ficha de Lyra*, sube la Fuerza con **+** y mira cómo cambian el
 modificador, el máximo de la Vida y el Ataque. Abre la ⚙ de una fórmula y escribe algo mal (`@fuerza / 0`, `@a` que use
 `@a`…) para ver los avisos. Luego usa **Ver como… Lyra · Los Lobos**: "Corrupción" no aparece y su fórmula sale con 🔒.
+
+## Tiradas (F5.3)
+
+**Dónde se tira:** los botones **Dados** y **Registro de tiradas** de la barra de arriba (en el móvil, los de la barra de
+abajo) abren el panel de dados en cualquier pantalla del mundo:
+
+- **Bandeja:** escribe una fórmula (`2d8 + 1d14 + 4`) y pulsa **Tirar**, o usa los **dados rápidos** (d2 … d30 y d100).
+- **Botones de tirada en el texto (DICE-03):** escribe `[Ataque con espada: 1d20 + @fuerza]` en un bloque de texto y se
+  convierte en un botón 🎲. **Clic = tirar** con las variables de esa página. **Clic derecho** (o mantener pulsado en el
+  móvil) = abrir los **modificadores** con esa tirada.
+- **Modificadores (DICE-04):** ventaja o desventaja con 1–3 dados extra (`1d20` → `2d20kh1`), sumar/restar N y
+  multiplicar ×2/×3/×4 (con etiqueta: "+2 bendición", "×2 crítico"), repetir varias veces y **quién la ve**. No cambian
+  la fórmula del botón; se vacían después de tirar.
+
+**Con qué partida se tira:** un jugador, con su personaje activo (selector de arriba); el GM, en la **partida en curso**
+que elija arriba. Sin eso, el panel explica qué falta. En "Ver como…" solo se mira (no se tira).
+
+**Quién ve cada tirada:**
+
+| Visibilidad | La ve | Los demás ven |
+|---|---|---|
+| Toda la partida | todos los de esa partida | — |
+| Privada (jugador) | quien tiró y el GM (D-04) | nada |
+| Secreta (GM) | solo el GM | "El GM tiró en secreto", sin resultado (D-03) |
+
+**Registro (LOG-01):** quién tiró (personaje y jugador, o GM), desde qué botón, la fórmula original y la resuelta
+(`1d20 + @fuerza → 1d20 + 3`), el desglose por dado (los descartados, tachados), los modificadores, el total y la hora.
+Se actualiza **solo** cuando alguien de la partida tira (tiempo real: "En directo"). El aviso de tiempo real no lleva
+nada de la tirada: cada uno vuelve a pedir el registro y la base de datos le da solo lo que puede ver.
+
+**Qué puedes probar:** como Ana, en *Ficha de Lyra* pulsa **🎲 Ataque con espada** (1d20 + Nivel + Modificador de
+Fuerza). Haz clic derecho en **🎲 Daño** y tira con ventaja y ×2. En el registro verás la tirada de Tork y "El GM tiró en
+secreto". Como GM, elige **Los Lobos** arriba y tira con "Secreta": tú ves el resultado; Ana, solo el aviso.
+
+**Pendiente para la F5.4:** agrupar el registro por **sesión de juego** y que el GM pueda limpiarlo (LOG-05).

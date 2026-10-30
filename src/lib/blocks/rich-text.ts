@@ -1,4 +1,4 @@
-import { type JSONContent, Node } from "@tiptap/core";
+import { InputRule, type JSONContent, Node } from "@tiptap/core";
 import Document from "@tiptap/extension-document";
 import StarterKit from "@tiptap/starter-kit";
 
@@ -86,10 +86,84 @@ export const Mention = Node.create<{ worldSlug: string }>({
   },
 });
 
+/** Datos de un botón de tirada (DICE-03). */
+export type DiceButtonAttrs = { label: string; formula: string };
+
+/** "[Ataque con espada: 1d20 + @fuerza]" escrito en el texto → botón de tirada. */
+export const DICE_BUTTON_RULE = /\[([^[\]:]{1,60}):\s*([^[\]]{1,200})\]$/;
+
+/**
+ * Botón de tirada dentro del texto (DICE-03): `[Ataque con espada: 1d20 + @fuerza]`. Se dibuja
+ * como un botón con su etiqueta; al pulsarlo tira (lo escucha el panel de dados de la página,
+ * src/components/dice). Las variables se leen de la página donde está (SHEET-09).
+ */
+export const DiceButton = Node.create({
+  name: "dice_button",
+  group: "inline",
+  inline: true,
+  atom: true,
+
+  addAttributes() {
+    return {
+      label: {
+        default: "",
+        parseHTML: (element) => element.getAttribute("data-dice-label") ?? "",
+        renderHTML: () => ({}),
+      },
+      formula: {
+        default: "",
+        parseHTML: (element) => element.getAttribute("data-dice-formula") ?? "",
+        renderHTML: () => ({}),
+      },
+    };
+  },
+
+  parseHTML() {
+    return [{ tag: "button[data-dice-formula]" }];
+  },
+
+  renderHTML({ node }) {
+    const { label, formula } = node.attrs as DiceButtonAttrs;
+    return [
+      "button",
+      {
+        type: "button",
+        class: "dice-button",
+        "data-dice-label": label,
+        "data-dice-formula": formula,
+        "aria-label": `${label}: ${formula}`,
+        title: formula,
+      },
+      `🎲 ${label}`,
+    ];
+  },
+
+  renderText({ node }) {
+    const { label, formula } = node.attrs as DiceButtonAttrs;
+    return `[${label}: ${formula}]`;
+  },
+
+  addInputRules() {
+    return [
+      // (nodeInputRule solo cambiaría el primer grupo; aquí se cambia el [ … ] entero)
+      new InputRule({
+        find: DICE_BUTTON_RULE,
+        handler: ({ state, range, match }) => {
+          const label = match[1]?.trim();
+          const formula = match[2]?.trim();
+          if (!label || !formula) return null;
+          state.tr.replaceWith(range.from, range.to, this.type.create({ label, formula }));
+        },
+      }),
+    ];
+  },
+});
+
 /** Las extensiones del texto de un bloque; las menciones enlazan dentro de ese mundo. */
 export const richTextExtensions = (worldSlug: string) => [
   SingleParagraphDocument,
   Mention.configure({ worldSlug }),
+  DiceButton,
   StarterKit.configure({
     document: false,
     blockquote: false,
@@ -119,6 +193,10 @@ export function docOf(content: Record<string, unknown>): JSONContent {
 /** Texto plano de un documento (para saber si un bloque está vacío). Una mención cuenta como texto. */
 export function plainText(doc: JSONContent): string {
   if (typeof doc.text === "string") return doc.text;
+  if (doc.type === "dice_button") {
+    const attrs = (doc.attrs ?? {}) as Partial<DiceButtonAttrs>;
+    return `[${attrs.label ?? ""}: ${attrs.formula ?? ""}]`;
+  }
   if (doc.type === "mention") {
     const attrs = (doc.attrs ?? {}) as Partial<MentionAttrs>;
     return attrs.hidden ? HIDDEN_LABEL : `@${attrs.title ?? "…"}`;

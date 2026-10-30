@@ -169,6 +169,7 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
 
   return (
     <article
+      data-page-id={page.id}
       className={`mx-auto flex flex-col gap-6 ${
         isPage || collection
           ? "max-w-[calc(var(--canvas-max-width)+20rem)]"

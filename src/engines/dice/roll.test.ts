@@ -107,3 +107,29 @@ describe("rollTerm y notationOf", () => {
     expect(term.subtotal).toBe(4);
   });
 });
+
+describe("reproducir una tirada guardada", () => {
+  it("usa los dados que salieron en el servidor, término a término", () => {
+    const result = rollFormula("2d20kh1 + 1d6 + 3", { rolled: [[4, 17], [5]] });
+    expect(result.ok && result.value.total).toBe(25);
+    expect(result.ok && describeTerms(result.value.terms)).toBe(
+      "2d20kh1 [~4~, 17] = 17 · 1d6 [5] = 5",
+    );
+  });
+
+  it("un dado de una rama de if que no se usa no descoloca a los demás", () => {
+    const result = rollFormula("if(0, 1d4, 1d8) + 1d6", { rolled: [[2], [7], [3]] });
+    expect(result.ok && result.value.total).toBe(10);
+  });
+
+  it("si los dados no cuadran con la fórmula, lo dice", () => {
+    const wrong = {
+      ok: false,
+      error: { code: "dice", message: "Esta tirada no cuadra con sus dados." },
+    };
+    expect(rollFormula("1d20", { rolled: [[21]] })).toEqual(wrong);
+    expect(rollFormula("1d20", { rolled: [[3, 4]] })).toEqual(wrong);
+    expect(rollFormula("1d20 + 1d6", { rolled: [[3]] })).toEqual(wrong);
+    expect(rollFormula("1d20", { rolled: [[2.5]] })).toEqual(wrong);
+  });
+});

@@ -1,5 +1,5 @@
 import { evaluate, LOCKED, type Locked } from "../formula/evaluate";
-import { type DiceTerm, fail, ok, parseFormula, type Result } from "../formula/parse";
+import { type DiceTerm, diceTermsOf, fail, ok, parseFormula, type Result } from "../formula/parse";
 import { rollDie, type Rng } from "./roll-die";
 
 // Tiradas (DICE-01, DICE-02): "2d8 + 1d14 + 4", "4d6kh3", "2d20kl1 + @destreza".
@@ -29,7 +29,14 @@ export function notationOf(term: DiceTerm): string {
 
 /** Tira un término: todos los dados y, si hay kh/kl, marca cuáles cuentan. */
 export function rollTerm(term: DiceTerm, rng: Rng): RolledTerm {
-  const values = Array.from({ length: term.count }, () => rollDie(term.sides, rng));
+  return termFrom(
+    term,
+    Array.from({ length: term.count }, () => rollDie(term.sides, rng)),
+  );
+}
+
+/** Un término con sus dados ya tirados (los que salieron en el servidor, por ejemplo). */
+function termFrom(term: DiceTerm, values: number[]): RolledTerm {
   const kept = new Set<number>(values.map((_, index) => index));
   if (term.keep) {
     // Orden por valor (y por posición si empatan) para decidir cuáles se quedan
@@ -58,18 +65,30 @@ export function rollTerm(term: DiceTerm, rng: Rng): RolledTerm {
  */
 export function rollFormula(
   formula: string,
-  options: { variables?: Record<string, number | Locked>; rng?: Rng } = {},
+  options: {
+    variables?: Record<string, number | Locked>;
+    rng?: Rng;
+    /**
+     * Los dados que ya salieron, por término y en orden ([[17, 4], [3]]): la tirada se
+     * reproduce en vez de tirarse (el registro guarda los dados que tiró la base de datos).
+     */
+    rolled?: readonly (readonly number[])[];
+  } = {},
 ): Result<RollResult> {
   const parsed = parseFormula(formula, { dice: true });
   if (!parsed.ok) return parsed;
+  const { rolled } = options;
+  if (rolled && !matches(diceTermsOf(parsed.value), rolled)) {
+    return fail("dice", "Esta tirada no cuadra con sus dados.");
+  }
   const terms: RolledTerm[] = [];
   const rng = options.rng ?? Math.random;
   const result = evaluate(parsed.value, {
     variable: (name) => options.variables?.[name],
     dice: (term) => {
-      const rolled = rollTerm(term, rng);
-      terms.push(rolled);
-      return rolled.subtotal;
+      const done = rolled ? termFrom(term, [...(rolled[term.index] ?? [])]) : rollTerm(term, rng);
+      terms.push(done);
+      return done.subtotal;
     },
   });
   if (!result.ok) return result;
@@ -77,6 +96,20 @@ export function rollFormula(
     return fail("locked", "Esta tirada usa un valor que no puedes ver.");
   }
   return ok({ total: result.value, terms });
+}
+
+/** ¿Los dados guardados son los que pide la fórmula (cantidad y caras de cada término)? */
+function matches(terms: DiceTerm[], rolled: readonly (readonly number[])[]): boolean {
+  return (
+    terms.length === rolled.length &&
+    terms.every((term, index) => {
+      const values = rolled[index] ?? [];
+      return (
+        values.length === term.count &&
+        values.every((value) => Number.isInteger(value) && value >= 1 && value <= term.sides)
+      );
+    })
+  );
 }
 
 /** El desglose en texto: "4d6kh3 [6, 5, ~2~, 4] = 15". Los descartados van entre ~. */
