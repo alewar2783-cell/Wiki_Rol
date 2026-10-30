@@ -5,7 +5,7 @@ import { type RolledTerm, rollFormula } from "@/engines/dice/roll";
 import { parseFormula, variablesOf } from "@/engines/formula/parse";
 import { es } from "@/i18n/es";
 import type { Json } from "@/lib/database.types";
-import { type RollEntry, type RollRow, toRollEntry } from "@/lib/dice/log";
+import { type RollEntry, type RollRow, type SessionRef, toRollEntry } from "@/lib/dice/log";
 import {
   applyModifiers,
   modifierSchema,
@@ -15,6 +15,7 @@ import {
 import { pageVariables } from "@/lib/sheet/sheet";
 import { flattenBlocks, getLockedVariables, getPageBlocks } from "@/server/queries/blocks";
 import { getPageInfobox } from "@/server/queries/infobox";
+import { getActiveSession } from "@/server/queries/sessions";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
 import { createSupabaseServerClient } from "@/server/supabase";
@@ -103,16 +104,59 @@ export async function rollDice(raw: RollInput): Promise<RollOutcome> {
   return { ok: true, rolls };
 }
 
-/** El registro de tiradas de la partida (como lo ve el usuario, o como el personaje de "Ver como…"). */
-export async function fetchRollLog(worldSlug: string): Promise<RollEntry[]> {
+export type RollLog = {
+  entries: RollEntry[];
+  /** Hay tiradas más antiguas que pedir ("Ver tiradas anteriores"). */
+  hasMore: boolean;
+  /** La partida del registro y su sesión de juego en curso (F5.4). */
+  playthroughId: string | null;
+  activeSession: SessionRef | null;
+};
+
+const PAGE_SIZE = 50;
+
+/**
+ * El registro de tiradas de la partida (como lo ve el usuario, o como el personaje de "Ver
+ * como…"), por páginas de 50: `before` pide las anteriores a esa hora (LOG-05).
+ */
+export async function fetchRollLog(worldSlug: string, before?: string): Promise<RollLog> {
+  const empty: RollLog = { entries: [], hasMore: false, playthroughId: null, activeSession: null };
   const world = await getWorldContext(worldSlug);
-  if (!world) return [];
+  if (!world) return empty;
   const viewAs = await getViewAs(world);
   const supabase = await createSupabaseServerClient();
+  const beforeTime = before && !Number.isNaN(Date.parse(before)) ? before : undefined;
   const { data } = await supabase.rpc("get_roll_log", {
     p_world_id: world.id,
-    p_limit: 50,
+    p_limit: PAGE_SIZE + 1,
     ...(viewAs ? { p_as_participation: viewAs.id } : {}),
+    ...(beforeTime ? { p_before: beforeTime } : {}),
   });
-  return ((data ?? []) as RollRow[]).map(toRollEntry);
+  const rows = (data ?? []) as RollRow[];
+
+  // La partida del registro: la del personaje de "Ver como…", la partida en curso del GM o la
+  // del personaje activo del jugador (la misma que elige get_roll_log)
+  let playthroughId: string | null = null;
+  if (viewAs) {
+    const { data: participation } = await supabase
+      .from("participations")
+      .select("playthrough_id")
+      .eq("id", viewAs.id)
+      .maybeSingle();
+    playthroughId = participation?.playthrough_id ?? null;
+  } else if (world.myRole === "gm") {
+    playthroughId = world.currentPlaythrough?.id ?? null;
+  } else {
+    playthroughId =
+      world.myParticipations.find((part) => part.id === world.activeParticipationId)
+        ?.playthroughId ?? null;
+  }
+  const active = playthroughId ? await getActiveSession(playthroughId) : null;
+
+  return {
+    entries: rows.slice(0, PAGE_SIZE).map(toRollEntry),
+    hasMore: rows.length > PAGE_SIZE,
+    playthroughId,
+    activeSession: active ? { id: active.id, number: active.number, title: active.title } : null,
+  };
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { LOCKED } from "@/engines/formula/evaluate";
-import { type RollRow, toRollEntry } from "./log";
+import { groupBySession, type RollRow, sessionName, toRollEntry } from "./log";
 import { applyModifiers, describeModifier, resolveVariables } from "./roll-input";
 
 const variables = {
@@ -92,6 +92,9 @@ describe("toRollEntry", () => {
   const row: RollRow = {
     id: "r1",
     created_at: "2026-10-30T10:00:00Z",
+    session_id: null,
+    session_number: null,
+    session_title: null,
     player_name: "Ana",
     character_name: "Lyra",
     by_gm: false,
@@ -131,5 +134,61 @@ describe("toRollEntry", () => {
   it("si los dados no cuadran, no inventa un total", () => {
     expect(toRollEntry({ ...row, dice: [[25, 1]] }).result).toBeNull();
     expect(toRollEntry({ ...row, dice: "x" }).result).toBeNull();
+  });
+});
+
+describe("sesiones de juego en el registro", () => {
+  const base: RollRow = {
+    id: "r",
+    created_at: "2026-10-30T10:00:00Z",
+    session_id: null,
+    session_number: null,
+    session_title: null,
+    player_name: "Ana",
+    character_name: "Lyra",
+    by_gm: false,
+    mine: true,
+    secret: false,
+    visibility: "all",
+    source_label: null,
+    expression: "1d6",
+    original_formula: null,
+    modifiers: [],
+    dice: [[3]],
+  };
+  const inSession = (id: string, number: number, title: string | null = null): RollRow => ({
+    ...base,
+    id: `${id}-${number}`,
+    session_id: `s${number}`,
+    session_number: number,
+    session_title: title,
+  });
+
+  it("cada tirada sabe en qué sesión se hizo", () => {
+    expect(toRollEntry(inSession("a", 3, "La cripta")).session).toEqual({
+      id: "s3",
+      number: 3,
+      title: "La cripta",
+    });
+    expect(toRollEntry(base).session).toBeNull();
+  });
+
+  it("nombra la sesión con o sin título", () => {
+    expect(sessionName({ number: 3, title: "La cripta" })).toBe("Sesión 3: La cripta");
+    expect(sessionName({ number: 4, title: null })).toBe("Sesión 4");
+  });
+
+  it("agrupa las tiradas seguidas de la misma sesión, sin cambiar el orden", () => {
+    const groups = groupBySession(
+      [inSession("a", 2), inSession("b", 2), { ...base, id: "fuera" }, inSession("c", 1)].map(
+        toRollEntry,
+      ),
+    );
+    expect(groups.map((group) => [group.session?.number ?? null, group.entries.length])).toEqual([
+      [2, 2],
+      [null, 1],
+      [1, 1],
+    ]);
+    expect(groupBySession([])).toEqual([]);
   });
 });

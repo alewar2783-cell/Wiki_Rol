@@ -17,3 +17,17 @@ export function getSupabaseBrowserClient() {
   }
   return client;
 }
+
+/**
+ * El cliente listo para el tiempo real: con la sesión del usuario ya puesta. Si se suscribe antes
+ * de leerla, entra como anónimo y la base de datos rechaza la suscripción (no hay permiso para
+ * leer roll_events), aunque el canal diga "conectado".
+ */
+export async function getRealtimeClient() {
+  const supabase = getSupabaseBrowserClient();
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  if (session) await supabase.realtime.setAuth(session.access_token);
+  return supabase;
+}

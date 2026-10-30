@@ -1,19 +1,23 @@
 "use client";
 
-import { Lock, X } from "lucide-react";
+import { Clapperboard, Lock, X } from "lucide-react";
 import { type FormEvent, useCallback, useEffect, useRef, useState, useTransition } from "react";
 import type { RolledTerm } from "@/engines/dice/roll";
 import { es } from "@/i18n/es";
-import type { RollEntry } from "@/lib/dice/log";
+import { groupBySession, type RollEntry, type SessionRef, sessionName } from "@/lib/dice/log";
 import { type Modifier, quickDice, type RollVisibility } from "@/lib/dice/roll-input";
-import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
+import { getRealtimeClient } from "@/lib/supabase-browser";
+import { ConfirmButton, SessionControls } from "@/components/sessions/session-controls";
 import { fetchRollLog, type RolledResult, rollDice } from "@/server/actions/dice";
+import { clearRollLog } from "@/server/actions/sessions";
 
 // Los dados de la mesa (F5.3), en cualquier pantalla del mundo (DICE-06): los botones "Dados" y
 // "Registro de tiradas" de la barra (data-open-dice) abren la bandeja (fórmula libre y dados rápidos), los modificadores al vuelo (DICE-04) y el
 // registro de la partida, que se actualiza solo cuando alguien tira (LOG-01, tiempo real).
 // Los botones de tirada del texto ([Ataque: 1d20 + @fuerza], DICE-03) se escuchan desde aquí:
 // clic = tirar; clic derecho o mantener pulsado = abrir los modificadores con esa tirada.
+// F5.4: el registro va agrupado por sesión de juego, se pide por páginas, y el GM inicia y
+// termina la sesión y puede borrar tiradas (LOG-05, SES-01).
 
 type Pending = { formula: string; label: string; sourcePageId?: string };
 
@@ -80,6 +84,13 @@ export function DicePanel({
   const [extras, setExtras] = useState<Extras>(noExtras);
   const [visibility, setVisibility] = useState<RollVisibility>("all");
   const [entries, setEntries] = useState<RollEntry[]>([]);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, startLoadingMore] = useTransition();
+  /** La partida del registro y su sesión en curso (las dice el servidor). */
+  const [session, setSession] = useState<{
+    playthroughId: string | null;
+    active: SessionRef | null;
+  }>({ playthroughId: null, active: null });
   const [last, setLast] = useState<{ label: string; rolls: RolledResult[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [rolling, startRolling] = useTransition();
@@ -91,8 +102,33 @@ export function DicePanel({
   }, [open]);
 
   const reload = useCallback(async () => {
-    setEntries(await fetchRollLog(worldSlug));
+    const log = await fetchRollLog(worldSlug);
+    setEntries(log.entries);
+    setHasMore(log.hasMore);
+    setSession({ playthroughId: log.playthroughId, active: log.activeSession });
   }, [worldSlug]);
+
+  // "Ver tiradas anteriores": la página siguiente, desde la más antigua que ya se ve
+  const loadMore = () =>
+    startLoadingMore(async () => {
+      const oldest = entries.at(-1);
+      if (!oldest) return;
+      const log = await fetchRollLog(worldSlug, oldest.createdAt);
+      setEntries((current) => [...current, ...log.entries]);
+      setHasMore(log.hasMore);
+    });
+
+  const clear = (what: "all" | string | null) => {
+    if (!session.playthroughId) return;
+    const playthroughId = session.playthroughId;
+    startRolling(async () => {
+      const outcome = await clearRollLog({ worldSlug, playthroughId, what });
+      if (!outcome.ok) setError(outcome.error);
+      await reload();
+    });
+  };
+  // El GM gestiona la sesión y el registro de su partida en curso (no en "Ver como…")
+  const manages = isGm && !blockedReason && !!session.playthroughId;
 
   // El registro se pide al abrir, y cada vez que llega un aviso de tirada nueva de la partida
   const show = useCallback(() => {
@@ -101,25 +137,38 @@ export function DicePanel({
   }, [reload]);
   useEffect(() => {
     if (!playthroughId) return;
-    const supabase = getSupabaseBrowserClient();
-    const channel = supabase
-      .channel(`rolls:${playthroughId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "roll_events",
-          filter: `playthrough_id=eq.${playthroughId}`,
-        },
-        () => {
-          if (openRef.current) void reload();
-        },
-      )
-      .subscribe((status) => setLive(status === "SUBSCRIBED"));
+    let stop = false;
+    let unsubscribe = () => {};
+    void getRealtimeClient().then((supabase) => {
+      if (stop) return;
+      const channel = supabase
+        .channel(`rolls:${playthroughId}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "INSERT",
+            schema: "public",
+            table: "roll_events",
+            filter: `playthrough_id=eq.${playthroughId}`,
+          },
+          () => {
+            if (openRef.current) void reload();
+          },
+        )
+        // "En directo" solo cuando la base de datos confirma la suscripción (no basta con que el
+        // canal se conecte: si la rechaza, el canal sigue abierto pero no llega ningún aviso)
+        .on("system", {}, (message: { extension?: string; status?: string }) => {
+          if (message.extension === "postgres_changes") setLive(message.status === "ok");
+        })
+        .subscribe((status) => {
+          if (status !== "SUBSCRIBED") setLive(false);
+        });
+      unsubscribe = () => void supabase.removeChannel(channel);
+    });
     return () => {
+      stop = true;
       setLive(false);
-      void supabase.removeChannel(channel);
+      unsubscribe();
     };
   }, [playthroughId, reload]);
 
@@ -326,14 +375,74 @@ export function DicePanel({
                   </span>
                 )}
               </h3>
+              {/* La sesión de juego en curso (F5.4) */}
+              <div
+                data-session={session.active ? session.active.number : "none"}
+                className="border-wiki-border rounded-wiki flex flex-col gap-2 border px-3 py-2 text-xs"
+              >
+                <p className="flex items-center gap-1">
+                  <Clapperboard size={14} aria-hidden className="text-wiki-accent" />
+                  {session.active ? (
+                    <strong>{es.sessions.activeNow(sessionName(session.active))}</strong>
+                  ) : (
+                    <span className="text-wiki-muted">{es.sessions.noneActive}</span>
+                  )}
+                </p>
+                {manages && session.playthroughId && (
+                  <SessionControls
+                    worldSlug={worldSlug}
+                    playthroughId={session.playthroughId}
+                    active={!!session.active}
+                    onChange={() => void reload()}
+                  />
+                )}
+              </div>
+
               {entries.length === 0 ? (
                 <p className="text-wiki-muted text-sm">{es.dice.logEmpty}</p>
               ) : (
-                <ol className="flex flex-col gap-2">
-                  {entries.map((entry) => (
-                    <RollItem key={entry.id} entry={entry} />
-                  ))}
-                </ol>
+                groupBySession(entries).map((group) => (
+                  <section
+                    key={`${group.session?.id ?? "none"}:${group.entries[0]?.id}`}
+                    aria-label={group.session ? sessionName(group.session) : es.sessions.outside}
+                    className="flex flex-col gap-2"
+                  >
+                    <h4 className="text-wiki-muted border-wiki-border flex items-center gap-2 border-b pb-0.5 text-[11px] font-bold tracking-wide uppercase">
+                      <span className="min-w-0 flex-1">
+                        {group.session ? sessionName(group.session) : es.sessions.outside}
+                      </span>
+                      {manages && (
+                        <ConfirmButton
+                          label={es.sessions.clearGroup}
+                          disabled={rolling}
+                          onConfirm={() => clear(group.session?.id ?? null)}
+                        />
+                      )}
+                    </h4>
+                    <ol className="flex flex-col gap-2">
+                      {group.entries.map((entry) => (
+                        <RollItem key={entry.id} entry={entry} />
+                      ))}
+                    </ol>
+                  </section>
+                ))
+              )}
+              {hasMore && (
+                <button
+                  type="button"
+                  disabled={loadingMore}
+                  onClick={loadMore}
+                  className="text-wiki-link self-start text-xs hover:underline disabled:opacity-50"
+                >
+                  {loadingMore ? es.sessions.loading : es.sessions.loadMore}
+                </button>
+              )}
+              {manages && entries.length > 0 && (
+                <ConfirmButton
+                  label={es.sessions.clearAll}
+                  disabled={rolling}
+                  onConfirm={() => clear("all")}
+                />
               )}
               <p className="text-wiki-muted text-[11px]">{es.dice.hintButtons}</p>
             </section>

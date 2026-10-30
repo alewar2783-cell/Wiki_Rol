@@ -257,8 +257,10 @@ Es una copia única: después cada ficha evoluciona por separado.
 **`game_sessions`** (D-07)
 `id`, `world_id`, `playthrough_id`, `number int` (automático, único por partida), `title`, `started_at`, `ended_at` (null = en curso),
 `world_day bigint` (fecha del mundo en esa sesión, opcional), `summary_page_id → pages`.
-`auto_created bool` (sesión automática, AUDIT-05), `last_activity_at`.
-Índice único parcial `(playthrough_id) where ended_at is null` → una sola sesión activa por partida. Lectura: participantes de la partida y GM; escritura: GM.
+`auto_created bool` (sesión automática, AUDIT-05) y `last_activity_at` llegan con la F5.6.
+Índice único parcial `(playthrough_id) where ended_at is null` → una sola sesión activa por partida. Lectura: todos los miembros del mundo (W-06);
+escritura: solo con las RPC del GM `start_game_session` (número automático, crea la página de resumen oculta dentro de la carpeta
+`playthroughs.sessions_folder_id`, que se crea la primera vez) y `end_game_session`.
 
 **`roll_log`**
 
@@ -276,9 +278,11 @@ Es una copia única: después cada ficha evoluciona por separado.
 | `visibility` | `all` (la partida) \| `gm` (oculta) \| `private` (autor + GM) |
 
 Sin `INSERT` ni `SELECT` para `authenticated`: se escribe con la RPC `roll_dice` (que tira los dados) y se lee con `get_roll_log` (ADR-006).
-`session_id` llega con las sesiones de juego (F5.4).
+`roll_dice` apunta la tirada en la sesión en curso de la partida (`session_id`). `get_roll_log` devuelve el número y el título de la
+sesión de cada tirada y se pide por páginas (`p_before`). El GM borra tiradas con `clear_roll_log` (todo, una sesión o las de fuera
+de sesión; LOG-05).
 
-**`roll_events`** — aviso de tiempo real "hay una tirada nueva en la partida" (`world_id`, `playthrough_id`, `created_at`), sin datos de la
+**`roll_events`** — aviso de tiempo real "el registro de la partida cambió" (tirada nueva, sesión iniciada o terminada, tiradas borradas) (`world_id`, `playthrough_id`, `created_at`), sin datos de la
 tirada; está en la publicación `supabase_realtime` y lo leen los participantes de la partida y el GM.
 
 ### 3.8 Archivos
