@@ -208,7 +208,12 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   ).toBeVisible();
   await expect(sheet.getByRole("checkbox", { name: /Envenenada/ })).toBeChecked();
   await expect(sheet.getByText("Corrupción")).toHaveCount(0);
-  await expect(sheet.getByRole("button", { name: "Sumar a Fuerza" })).toHaveCount(0);
+  // F5.5: es la ficha de partida de Lyra en Los Lobos: Ana puede usarla (no la Corrupción oculta)
+  await sheet.getByRole("button", { name: "Sumar a Fuerza" }).click();
+  await expect(sheet.getByRole("group", { name: "Fuerza", exact: true })).toContainText("17");
+  await sheet.getByRole("button", { name: "Restar a Fuerza" }).click();
+  await expect(sheet.getByRole("group", { name: "Fuerza", exact: true })).toContainText("16");
+  await expect(sheet.getByRole("button", { name: /Corrupción/ })).toHaveCount(0);
   // F5.3: el botón de tirada del texto tira con sus variables (1d20 + Nivel 3 + Mod. 3) en el
   // servidor; en el registro, la tirada secreta del GM llega sin nada ("El GM tiró en secreto")
   await sheet
@@ -344,6 +349,62 @@ test("el GM inicia y termina la sesión y la partida lo ve al instante", async (
   await expect(brunoLog.getByText("Sin sesión en curso")).toBeVisible({ timeout: 15_000 });
   await gm.close();
   await bruno.close();
+});
+
+test("Ana usa su ficha y Bruno lo ve en directo; el GM crea la ficha de Tork", async ({
+  browser,
+}) => {
+  test.setTimeout(90_000); // tres personas a la vez y esperas de tiempo real
+  const sheetPage = "/w/eldoria/p/e1d00000-0000-4000-8000-000000000116";
+  const ana = await browser.newPage();
+  const bruno = await browser.newPage();
+  const gm = await browser.newPage();
+  await signIn(ana, "ana@wiki.local");
+  await signIn(bruno, "bruno@wiki.local");
+  await signIn(gm, "gm@wiki.local");
+
+  // Bruno mira la ficha de Lyra (está revelada a todos), pero no puede tocarla
+  await bruno.goto(sheetPage);
+  const brunoVida = shown(bruno).getByRole("group", { name: "Vida", exact: true });
+  await expect(brunoVida).toContainText("9 / 16");
+  await expect(shown(bruno).getByRole("button", { name: "Restar a Vida" })).toHaveCount(0);
+  await expect(bruno.locator('[data-live-sheet="on"]')).toHaveCount(1, { timeout: 15_000 });
+
+  // Ana pierde un punto de vida: Bruno lo ve sin recargar
+  await ana.goto(sheetPage);
+  const anaVida = shown(ana).getByRole("group", { name: "Vida", exact: true });
+  await anaVida.getByRole("button", { name: "Restar a Vida" }).click();
+  await expect(anaVida).toContainText("8 / 16");
+  await expect(brunoVida).toContainText("8 / 16", { timeout: 15_000 });
+  await anaVida.getByRole("button", { name: "Sumar a Vida" }).click();
+  await expect(brunoVida).toContainText("9 / 16", { timeout: 15_000 });
+
+  // El GM crea la ficha de Tork en Los Lobos desde la portada (si un intento anterior no lo hizo)
+  await gm.goto("/w/eldoria");
+  // (la fila de Tork en su partida, no "La deuda de Tork" del árbol)
+  const torkRow = (page: Page) =>
+    page
+      .getByRole("main")
+      .getByRole("listitem")
+      .filter({ hasText: /🧝 Tork/ })
+      .first();
+  const tork = torkRow(gm);
+  const create = tork.getByRole("button", { name: /Crear ficha/ });
+  if (await create.isVisible()) await create.click();
+  await expect(tork.getByRole("link", { name: "Ficha", exact: true })).toBeVisible();
+
+  // Bruno la ve en su partida y en "Mi ficha"; Ana no ve la de Tork
+  await bruno.goto("/w/eldoria");
+  await playAs(bruno, "Tork · Los Lobos");
+  await bruno.getByRole("link", { name: "Mi ficha" }).click();
+  await expect(
+    bruno.getByRole("heading", { name: "Ficha de Tork · Los Lobos", level: 1 }),
+  ).toBeVisible();
+  await ana.goto("/w/eldoria");
+  await expect(torkRow(ana).getByRole("link", { name: "Ficha", exact: true })).toHaveCount(0);
+  await ana.close();
+  await bruno.close();
+  await gm.close();
 });
 
 test("control: el GM sí recibe los CANARIO (el detector funciona)", async ({ page }) => {

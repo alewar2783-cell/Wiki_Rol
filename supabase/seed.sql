@@ -224,6 +224,12 @@ insert into public.property_definitions (id, world_id, page_id, key, label, type
 insert into public.page_property_values (world_id, page_id, property_id, value, visibility) values
   ('e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000116', 'e1d00000-0000-4000-8000-000000000e07', '{"number": 3}', 'all');
 
+-- F5.5: "Ficha de Lyra" es la ficha de partida de Lyra en Los Lobos: Ana puede cambiar sus
+-- contadores, barra y casillas (no la Corrupción oculta). Está revelada a todos, así que Bruno la
+-- ve cambiar en directo sin poder tocarla. Tork aún no tiene ficha: la crea el GM.
+update public.participations set sheet_page_id = 'e1d00000-0000-4000-8000-000000000116'
+  where id = 'e1d00000-0000-4000-8000-0000000000f1';
+
 -- F5.3: botones de tirada en el texto de la ficha (usan sus variables) y un registro de tiradas
 -- en Los Lobos con una tirada pública de Tork y una secreta del GM (Ana solo ve "El GM tiró en
 -- secreto": su etiqueta lleva CANARIO-…)

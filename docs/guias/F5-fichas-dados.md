@@ -17,7 +17,7 @@ me digas.
 | **F5.2** | **Bloques de ficha**: contador (− valor +), barra (actual/máx), casillas de estado y bloque de fórmula; **variables de página** (`@fuerza`) y 🔒 cuando una fórmula depende de algo oculto | ✅ |
 | **F5.3** | **Tiradas**: se tira en el **servidor** (azar seguro), botón de tirada en el texto (`[Ataque: 1d20 + @fuerza]`), bandeja de dados con botones rápidos, micro-panel (ventaja, +N, ×2, oculta), **registro de tiradas** en tiempo real y tiradas secretas del GM | ✅ |
 | **F5.4** | **Sesiones de juego** por partida: iniciar/terminar, "Sesión N", página de resumen y tiradas agrupadas por sesión | ✅ |
-| **F5.5** | **Fichas de los jugadores**: ficha de partida de cada personaje que su jugador puede usar (vida, contadores), cambios en tiempo real y cómoda en el móvil | ⏳ |
+| **F5.5** | **Fichas de los jugadores**: ficha de partida de cada personaje que su jugador puede usar (vida, contadores), cambios en tiempo real y cómoda en el móvil | ✅ |
 | **F5.6** | Sesiones automáticas, informe de sesión, panel de auditoría y comprobación del DoD | ⏳ |
 
 ## Decisiones
@@ -166,6 +166,32 @@ nuevo.
 **Arreglo del tiempo real:** el navegador a veces se conectaba al tiempo real antes de leer la sesión del usuario; entraba
 como anónimo y la base de datos rechazaba la suscripción, aunque el panel dijera "En directo". Ahora espera a la sesión
 antes de suscribirse, y "En directo" solo se enciende cuando la base de datos confirma la suscripción.
+
+## Fichas de los jugadores (F5.5)
+
+Cada personaje tiene una **ficha de partida** en cada partida en la que juega ("Ficha de Lyra · Los Lobos"). Es una
+página normal de la wiki, enlazada a esa participación (ROLE-06).
+
+- **Crearla (solo el GM, HIER-05):** en la portada del mundo, junto a cada personaje sin ficha, sale **+ Crear ficha**
+  con un selector: **en blanco**, desde una **plantilla** o **copiando** la ficha que ese personaje ya tiene en otra
+  partida. La ficha nueva va a la carpeta **📋 Fichas · \<partida\>** (oculta) y la ve **solo ese personaje en esa
+  partida** (y el GM).
+- **Al copiar (F-25):** se copian los bloques, la Infobox y las imágenes (la misma imagen, sin duplicar el archivo). Lo
+  revelado al personaje en la partida de origen pasa a la de destino; lo revelado a **toda la partida de origen**
+  queda **oculto**, para que el GM decida.
+- **Usarla (el jugador, ROLE-09):** en **su** ficha, el jugador puede pulsar − / + en los contadores, cambiar la barra
+  (también tocándola) y marcar casillas de estado. Solo eso: el texto, los bloques y la visibilidad siguen siendo del
+  GM (R-04). Lo hace la función `use_sheet_block`, que comprueba que la ficha es suya, que ve ese bloque y que el valor
+  está dentro de su mínimo y máximo. Un contador oculto no se puede tocar (ni se sabe que existe).
+- **En directo (SHEET-08):** cada cambio de valor deja un aviso sin datos (`sheet_events`). Quien está mirando esa
+  ficha la vuelve a pedir (las fórmulas se recalculan solas), y el editor del GM pone al día ese valor sin pisar lo que
+  él esté escribiendo. También al revés: si el GM cambia un contador, el jugador lo ve al momento.
+- **Mi ficha:** el jugador llega a la ficha de su personaje activo con el botón **Mi ficha** de la barra de arriba (en
+  el móvil, **Ficha** en la barra de abajo). Los botones − / + miden 40 px en el móvil (32 px en el ordenador) y la barra se puede tocar en cualquier punto.
+
+**Qué puedes probar:** como Ana, abre **Mi ficha** (Ficha de Lyra): sube la Fuerza y verás cambiar el Modificador y el
+Ataque. A la vez, como Bruno (otra ventana), mira la Ficha de Lyra: ves los cambios al instante, sin botones. Como GM,
+en la portada, pulsa **+ Crear ficha** junto a Tork; luego, como Bruno con Tork activo, **Mi ficha** te lleva a ella.
 
 **Pendiente para la F5.6:** sesiones automáticas (si el GM se olvida de iniciarla), informe de sesión y respaldo al
 terminar.

@@ -8,6 +8,11 @@ import {
   ProgressBlock,
   StatusListBlock,
 } from "@/components/sheet/sheet-blocks";
+import {
+  UsableCounter,
+  UsableProgress,
+  UsableStatusList,
+} from "@/components/sheet/usable-sheet-blocks";
 import type { VariableResult } from "@/engines/formula/variables";
 import { es } from "@/i18n/es";
 import { docOf, richTextExtensions } from "@/lib/blocks/rich-text";
@@ -38,8 +43,11 @@ export function BlockView({
   images,
   worldSlug,
   variables = {},
+  usable = false,
 }: {
   blocks: BlockNode[];
+  /** Es la ficha de partida de quien mira: puede cambiar sus valores (F5.5). */
+  usable?: boolean;
   /** Variables de la página para las fórmulas, con 🔒 en lo oculto (F5.2). */
   variables?: Record<string, VariableResult>;
   /** Para los enlaces de las menciones (F3.2). */
@@ -53,7 +61,7 @@ export function BlockView({
   const extensions = richTextExtensions(worldSlug);
   const rich = (block: BlockNode) =>
     renderToReactElement({ content: docOf(block.content), extensions });
-  const context: Context = { images, rich, worldSlug, variables };
+  const context: Context = { images, rich, worldSlug, variables, usable };
   return <div className="flex flex-col gap-1">{renderList(blocks, context)}</div>;
 }
 
@@ -62,6 +70,7 @@ type Context = {
   rich: (block: BlockNode) => ReactNode;
   worldSlug: string;
   variables: Record<string, VariableResult>;
+  usable: boolean;
 };
 
 function renderList(blocks: BlockNode[], context: Context): ReactNode {
@@ -95,16 +104,48 @@ function renderList(blocks: BlockNode[], context: Context): ReactNode {
 }
 
 function body(block: BlockNode, context: Context): ReactNode {
-  const { images, rich, worldSlug, variables } = context;
+  const { images, rich, worldSlug, variables, usable } = context;
+  // En la ficha de quien mira, los valores se pueden cambiar; la key hace que el bloque empiece
+  // de nuevo con el valor guardado cuando el servidor vuelve a dibujar la página
+  const usableKey = `${block.id}:${JSON.stringify(block.content)}`;
   switch (block.type) {
     case "counter":
-      return <CounterBlock counter={counterOf(block.content)} />;
+      return usable ? (
+        <UsableCounter
+          key={usableKey}
+          worldSlug={worldSlug}
+          blockId={block.id}
+          counter={counterOf(block.content)}
+        />
+      ) : (
+        <CounterBlock counter={counterOf(block.content)} />
+      );
     case "progress": {
       const progress = progressOf(block.content);
-      return <ProgressBlock progress={progress} max={progressMax(progress, variables)} />;
+      const max = progressMax(progress, variables);
+      return usable ? (
+        <UsableProgress
+          key={usableKey}
+          worldSlug={worldSlug}
+          blockId={block.id}
+          progress={progress}
+          max={max}
+        />
+      ) : (
+        <ProgressBlock progress={progress} max={max} />
+      );
     }
     case "status_list":
-      return <StatusListBlock items={statusItemsOf(block.content)} />;
+      return usable ? (
+        <UsableStatusList
+          key={usableKey}
+          worldSlug={worldSlug}
+          blockId={block.id}
+          items={statusItemsOf(block.content)}
+        />
+      ) : (
+        <StatusListBlock items={statusItemsOf(block.content)} />
+      );
     case "formula": {
       const formula = formulaOf(block.content);
       return (

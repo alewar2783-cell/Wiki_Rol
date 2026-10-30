@@ -19,6 +19,8 @@ type AppShellProps = {
   sidebarContent?: ReactNode;
   /** Dirección de los ajustes del mundo (solo el GM). */
   settingsHref?: string | undefined;
+  /** La ficha de partida del personaje activo (F5.5), si tiene. */
+  sheetHref?: string | undefined;
 };
 
 // Estructura general de la app (DESIGN §1):
@@ -32,6 +34,7 @@ export function AppShell({
   topbarExtra,
   sidebarContent,
   settingsHref,
+  sheetHref,
 }: AppShellProps) {
   const insideWorld = worldName !== undefined;
 
@@ -43,6 +46,7 @@ export function AppShell({
         worldSlug={worldSlug}
         demo={demo}
         extra={topbarExtra}
+        sheetHref={sheetHref}
       />
       <div className="flex flex-1">
         {insideWorld && (
@@ -57,7 +61,7 @@ export function AppShell({
           {children}
         </main>
       </div>
-      {insideWorld && <MobileNav />}
+      {insideWorld && <MobileNav sheetHref={sheetHref} />}
     </div>
   );
 }

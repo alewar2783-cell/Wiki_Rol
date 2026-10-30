@@ -1,4 +1,4 @@
-import { Crown, ScrollText, Swords, Users } from "lucide-react";
+import { Crown, ScrollText, Swords, UserSquare, Users } from "lucide-react";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { CreatePageForm } from "@/components/pages/create-page-form";
 import { PageTree } from "@/components/pages/page-tree";
 import { SessionControls } from "@/components/sessions/session-controls";
+import { CreateSheetForm } from "@/components/sheet/create-sheet-form";
 import { CopyLinkButton } from "@/components/worlds/copy-link-button";
 import { InlineCreateForm } from "@/components/worlds/inline-create-form";
 import { es } from "@/i18n/es";
@@ -51,8 +52,10 @@ async function WorldContent({ params }: { params: Promise<{ worldSlug: string }>
     isGm && !viewAs ? getTemplates(world.id) : Promise.resolve([]),
     listWorldSessions(world.id),
   ]);
-  // En "Ver como…", el enlace al resumen solo sale si ese personaje puede ver la página
-  const sessions = viewAs ? hideUnseenSummaries(allSessions, tree) : allSessions;
+  // En "Ver como…", los enlaces a resúmenes y fichas solo salen si ese personaje puede verlos
+  const seen = viewAs ? treeIds(tree) : null;
+  const sessions = seen ? hideUnseenSummaries(allSessions, seen) : allSessions;
+  const shownWorld = seen ? hideUnseenSheets(world, seen) : world;
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-8">
@@ -83,7 +86,13 @@ async function WorldContent({ params }: { params: Promise<{ worldSlug: string }>
         </div>
       </section>
 
-      <Campaigns world={world} isGm={isGm} sessions={sessions} manageSessions={isGm && !viewAs} />
+      <Campaigns
+        world={shownWorld}
+        isGm={isGm}
+        sessions={sessions}
+        manageSessions={isGm && !viewAs}
+        templates={templates}
+      />
       <Members world={world} />
     </div>
   );
@@ -94,13 +103,31 @@ function Campaigns({
   isGm,
   sessions,
   manageSessions,
+  templates,
 }: {
   world: WorldDetail;
   isGm: boolean;
   sessions: Map<string, GameSession[]>;
-  /** El GM inicia y termina sesiones (no mientras "Ve como…"). */
+  /** El GM inicia y termina sesiones y crea fichas (no mientras "Ve como…"). */
   manageSessions: boolean;
+  /** Plantillas del mundo, para crear fichas (solo el GM). */
+  templates: { id: string; name: string }[];
 }) {
+  // Las fichas que se pueden copiar: las de cada personaje en sus otras partidas (HIER-05)
+  const sheetsByCharacter = new Map<string, { participationId: string; label: string }[]>();
+  for (const campaign of world.campaigns) {
+    for (const playthrough of campaign.playthroughs) {
+      for (const participant of playthrough.participants) {
+        if (!participant.characterId || !participant.hasSheet) continue;
+        const list = sheetsByCharacter.get(participant.characterId) ?? [];
+        list.push({
+          participationId: participant.participationId,
+          label: `${participant.characterName} · ${playthrough.name}`,
+        });
+        sheetsByCharacter.set(participant.characterId, list);
+      }
+    }
+  }
   return (
     <section className="flex flex-col gap-3">
       <h2 className="text-xl font-bold">{es.worlds.campaignsTitle}</h2>
@@ -139,6 +166,8 @@ function Campaigns({
                       playthrough={playthrough}
                       sessions={sessions.get(playthrough.id) ?? []}
                       manageSessions={manageSessions}
+                      templates={templates}
+                      sheetsByCharacter={sheetsByCharacter}
                       isGm={isGm}
                     />
                   ))}
@@ -175,6 +204,8 @@ function PlaythroughCard({
   playthrough,
   sessions,
   manageSessions,
+  templates,
+  sheetsByCharacter,
   isGm,
 }: {
   worldId: string;
@@ -182,6 +213,8 @@ function PlaythroughCard({
   playthrough: PlaythroughDetail;
   sessions: GameSession[];
   manageSessions: boolean;
+  templates: { id: string; name: string }[];
+  sheetsByCharacter: Map<string, { participationId: string; label: string }[]>;
   isGm: boolean;
 }) {
   return (
@@ -201,13 +234,39 @@ function PlaythroughCard({
       ) : (
         <ul className="flex flex-col gap-0.5 text-sm">
           {playthrough.participants.map((participant) => (
-            <li key={participant.participationId}>
-              🧝 {participant.characterName}
-              {participant.playerName && (
-                <span className="text-wiki-muted text-xs">
-                  {" "}
-                  · {participant.isMine ? es.invites.you : participant.playerName}
-                </span>
+            <li
+              key={participant.participationId}
+              className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5"
+            >
+              <span>
+                🧝 {participant.characterName}
+                {participant.playerName && (
+                  <span className="text-wiki-muted text-xs">
+                    {" "}
+                    · {participant.isMine ? es.invites.you : participant.playerName}
+                  </span>
+                )}
+              </span>
+              {/* Su ficha de partida (F5.5): el enlace solo sale si quien mira puede verla */}
+              {participant.sheetPageId ? (
+                <Link
+                  href={`/w/${worldSlug}/p/${participant.sheetPageId}`}
+                  className="text-wiki-link flex items-center gap-0.5 text-xs hover:underline"
+                >
+                  <UserSquare size={12} aria-hidden /> {es.playerSheets.sheet}
+                </Link>
+              ) : (
+                manageSessions &&
+                !participant.hasSheet && (
+                  <CreateSheetForm
+                    worldSlug={worldSlug}
+                    participationId={participant.participationId}
+                    templates={templates}
+                    copies={(sheetsByCharacter.get(participant.characterId ?? "") ?? []).filter(
+                      (copy) => copy.participationId !== participant.participationId,
+                    )}
+                  />
+                )
               )}
             </li>
           ))}
@@ -226,10 +285,8 @@ function PlaythroughCard({
   );
 }
 
-function hideUnseenSummaries(
-  sessions: Map<string, GameSession[]>,
-  tree: TreeNode[],
-): Map<string, GameSession[]> {
+/** Las páginas que se ven en el árbol (en "Ver como…", las que ve ese personaje). */
+function treeIds(tree: TreeNode[]): Set<string> {
   const seen = new Set<string>();
   const walk = (nodes: TreeNode[]) =>
     nodes.forEach((node) => {
@@ -237,6 +294,13 @@ function hideUnseenSummaries(
       walk(node.children);
     });
   walk(tree);
+  return seen;
+}
+
+function hideUnseenSummaries(
+  sessions: Map<string, GameSession[]>,
+  seen: Set<string>,
+): Map<string, GameSession[]> {
   return new Map(
     [...sessions].map(([playthroughId, list]) => [
       playthroughId,
@@ -247,6 +311,24 @@ function hideUnseenSummaries(
       ),
     ]),
   );
+}
+
+/** Lo mismo con las fichas de partida (F5.5). */
+function hideUnseenSheets(world: WorldDetail, seen: Set<string>): WorldDetail {
+  return {
+    ...world,
+    campaigns: world.campaigns.map((campaign) => ({
+      ...campaign,
+      playthroughs: campaign.playthroughs.map((playthrough) => ({
+        ...playthrough,
+        participants: playthrough.participants.map((participant) =>
+          participant.sheetPageId && !seen.has(participant.sheetPageId)
+            ? { ...participant, sheetPageId: null }
+            : participant,
+        ),
+      })),
+    })),
+  };
 }
 
 const shortDate = (iso: string) =>
