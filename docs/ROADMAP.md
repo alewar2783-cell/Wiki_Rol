@@ -102,6 +102,7 @@ Se hace cuando la wiki sea útil para una sesión real (lo natural: después del
 - **Sesiones automáticas** e **informe de sesión**; panel de auditoría; **respaldo al terminar cada sesión**. (AUDIT-03, AUDIT-05, AUDIT-06, BAK-01) Ficha usable cómodamente en el móvil.
 
 **DoD:** en una sesión (presencial u online), los jugadores tiran desde sus fichas en el móvil y todos ven el registro al instante, agrupado bajo "Sesión N"; el GM tira en secreto.
+**Hecho (en local, 2026-10-31) ✅:** lo comprueba el test e2e "DoD F5" ([guía F5](guias/F5-fichas-dados.md)). Quedan para más adelante: el respaldo al terminar cada sesión (BAK-01, con FP), la lista "Revisar al copiar" (F-25), propiedades de la Infobox editables por el jugador, deshacer los propios guardados (ROLL-04, F6), resaltar críticos (LOG-04) y la vista de sesión para jugadores (SES-04).
 
 ## F6 — Diarios de jugador (≈ 2–3 semanas) → **v1.0**
 - Diario por participación (personaje en partida), entradas públicas (grupo de la partida)/privadas asociadas a la sesión, backlinks con privacidad dual. (DIA-01..04)

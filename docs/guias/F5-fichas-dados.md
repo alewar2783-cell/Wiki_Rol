@@ -18,7 +18,7 @@ me digas.
 | **F5.3** | **Tiradas**: se tira en el **servidor** (azar seguro), botón de tirada en el texto (`[Ataque: 1d20 + @fuerza]`), bandeja de dados con botones rápidos, micro-panel (ventaja, +N, ×2, oculta), **registro de tiradas** en tiempo real y tiradas secretas del GM | ✅ |
 | **F5.4** | **Sesiones de juego** por partida: iniciar/terminar, "Sesión N", página de resumen y tiradas agrupadas por sesión | ✅ |
 | **F5.5** | **Fichas de los jugadores**: ficha de partida de cada personaje que su jugador puede usar (vida, contadores), cambios en tiempo real y cómoda en el móvil | ✅ |
-| **F5.6** | Sesiones automáticas, informe de sesión, panel de auditoría y comprobación del DoD | ⏳ |
+| **F5.6** | Sesiones automáticas, informe de sesión, panel de auditoría y comprobación del DoD | ✅ |
 
 ## Decisiones
 
@@ -193,5 +193,62 @@ página normal de la wiki, enlazada a esa participación (ROLE-06).
 Ataque. A la vez, como Bruno (otra ventana), mira la Ficha de Lyra: ves los cambios al instante, sin botones. Como GM,
 en la portada, pulsa **+ Crear ficha** junto a Tork; luego, como Bruno con Tork activo, **Mi ficha** te lleva a ella.
 
-**Pendiente para la F5.6:** sesiones automáticas (si el GM se olvida de iniciarla), informe de sesión y respaldo al
-terminar.
+## Sesiones automáticas, informe y auditoría (F5.6)
+
+**Sesión automática (AUDIT-05):** si en una partida alguien **tira dados**, o un **jugador mueve su ficha**, sin sesión
+en curso, se abre sola una sesión **"Sesión N: Sin registrar"** (la fecha se ve junto a ella) (con la etiqueta *automática*). Así ninguna
+tirada se queda suelta aunque el GM se olvide de iniciar la sesión.
+
+- Se **cierra sola tras 3 horas sin actividad**. La base de datos la cierra la próxima vez que pasa algo en esa
+  partida (con la hora de su última actividad); la app ya la muestra cerrada antes.
+- Si el GM **inicia una sesión de verdad**, la automática que estuviera abierta se cierra.
+- El GM tocando una ficha (desde el editor o con − / +) no abre sesiones: así preparar la partida no crea sesiones
+  vacías.
+- En el **informe** de una sesión, el GM puede **renombrarla** (deja de ser automática y ya no se cierra sola; si tiene
+  resumen, también se renombra) o **unirla a otra** sesión de la misma partida (sus tiradas pasan a la otra y esta
+  desaparece).
+
+**Informe de sesión (AUDIT-06, solo el GM):** en la portada, cada sesión tiene el enlace **Informe**. Lo que pasó
+mientras duró, sacado de las tiradas y del historial de cambios:
+
+- **Tiradas:** quién, qué, el total (y si fue secreta).
+- **Cambios en las fichas:** "Lyra · Vida: 10 → 7 (Ana)", "Lyra · Envenenada: sí".
+- **Revelaciones:** páginas a las que se les cambió quién las ve ("oculta → todos").
+- **Páginas creadas.**
+
+Con **Copiar el informe** se copia como texto, para pegarlo en el resumen de la sesión (o dárselo a una IA más
+adelante). **Ver todos los cambios de la sesión** abre la auditoría filtrada por esa sesión. Las revelaciones y las
+páginas creadas son de todo el mundo durante esas horas (una revelación no dice para qué partida era).
+
+**Panel de auditoría (AUDIT-03, solo el GM):** en el panel lateral, **Auditoría**. Todo lo que se ha creado, cambiado
+o borrado en el mundo, lo más nuevo arriba: quién, qué, en qué página, por qué vía y cuándo, con los campos que
+cambiaron (antes → después). Se filtra por **persona**, **partida**, **sesión**, **vía** (web, IA, sistema,
+restauración) y **tipo de cambio**; pulsando el nombre de una página, solo esa página. Los filtros van en la dirección,
+así que se pueden guardar o enlazar. "Ver más antiguos" trae 50 más.
+
+**Detalles:**
+- El historial guarda ahora la hora real de cada cambio (`clock_timestamp()`), para que el informe sepa qué pasó
+  dentro de cada sesión.
+- Que una sesión siga viva (cada tirada la mantiene abierta) no se apunta en el historial; abrirla y cerrarla, sí.
+- El **respaldo al terminar cada sesión** (BAK-01) llega con la publicación (fase **FP**): en local no hay a dónde
+  mandarlo.
+
+**Qué puedes probar:** como Ana, tira dados sin que haya sesión: en el registro aparece "Sesión 2: Sin registrar". Como GM, en la portada, abre su **Informe**, cámbiale el nombre o únela a la Sesión 1. Mira la **Auditoría**
+y filtra por Ana.
+
+## DoD de la F5 ✅ (en local)
+
+| Lo que pedía el ROADMAP | Dónde se ve |
+|---|---|
+| **Los jugadores tiran desde sus fichas en el móvil** | Ana, en tamaño móvil: **Ficha** en la barra de abajo y el botón 🎲 **Ataque con espada** de su ficha (F5.3, F5.5) |
+| **Todos ven el registro al instante** | El registro "En directo" del panel de dados: Bruno ve la tirada de Ana sin recargar (F5.3) |
+| **Agrupado bajo "Sesión N"** | El GM inicia "La noche del DoD" y las tiradas salen bajo ese título; sin sesión, se abre una automática (F5.4, F5.6) |
+| **El GM tira en secreto** | Con "Secreta (solo tú)", los jugadores solo ven "El GM tiró en secreto" (F5.3) |
+
+Lo comprueba entero el test e2e **"DoD F5"** (Ana en un navegador de móvil, Bruno y el GM a la vez), que además abre el
+informe de la sesión y la auditoría.
+
+**F5 completa (en local) 🎉** — Quedan para más adelante: el respaldo al terminar cada sesión (BAK-01, con la
+publicación), la lista "Revisar al copiar" de las fichas copiadas (F-25), que el jugador cambie propiedades de la
+Infobox de su ficha, deshacer los propios guardados (ROLL-04, con los diarios en F6), resaltar críticos (LOG-04) y la
+vista de sesión para los jugadores (SES-04).

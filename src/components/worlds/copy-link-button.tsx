@@ -4,8 +4,16 @@ import { Check, Copy } from "lucide-react";
 import { useState } from "react";
 import { es } from "@/i18n/es";
 
-// Botón que copia un texto (el enlace de invitación) al portapapeles.
-export function CopyLinkButton({ value }: { value: string }) {
+// Botón que copia un texto (el enlace de invitación, el informe de una sesión) al portapapeles.
+export function CopyLinkButton({
+  value,
+  label = es.invites.copy,
+  copiedLabel = es.invites.copied,
+}: {
+  value: string;
+  label?: string;
+  copiedLabel?: string;
+}) {
   const [copied, setCopied] = useState(false);
 
   async function copy() {
@@ -14,7 +22,7 @@ export function CopyLinkButton({ value }: { value: string }) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Algunos navegadores bloquean el portapapeles: el enlace sigue visible para copiarlo a mano
+      // Algunos navegadores bloquean el portapapeles: el texto sigue visible para copiarlo a mano
     }
   }
 
@@ -25,7 +33,7 @@ export function CopyLinkButton({ value }: { value: string }) {
       className="border-wiki-border text-wiki-muted hover:text-wiki-text rounded-wiki flex items-center gap-1 border px-2 py-1 text-xs"
     >
       {copied ? <Check size={14} className="text-wiki-success" /> : <Copy size={14} />}
-      {copied ? es.invites.copied : es.invites.copy}
+      {copied ? copiedLabel : label}
     </button>
   );
 }
