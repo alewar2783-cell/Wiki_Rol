@@ -256,6 +256,12 @@ enlaza en `participations.sheet_page_id`: en blanco, desde una plantilla o **cop
 mismo personaje (bloques, propiedades e imágenes; las imágenes se **referencian**, no se duplican los archivos; audiencias
 re-mapeadas según F-25). Es una copia única: después cada ficha evoluciona por separado.
 
+**Diario de viaje** (F6.1, DIA-01/02): una carpeta por participación (`participations.journal_page_id`) dentro de la carpeta
+"Diarios" del mundo (`worlds.journals_folder_id`); sus entradas son páginas con `journal_participation_id`, `owner_user_id`
+del jugador, `visibility` `all` (pública, W-07) o `private`, y `session_id` (sesión en curso al crearla, SES-02). Se crean y
+cambian con `open_journal`, `create_journal_entry`, `update_journal_entry` y `trash_journal_entry`; el jugador escribe sus
+bloques con `apply_block_ops` gracias a la regla `blocks_write_journal`.
+
 **Usar la ficha** (F5.5): el jugador cambia valores con `use_sheet_block(block, change)` (contador/barra `{value}`, casillas
 `{index, on}`), solo en la ficha de **su** participación y en bloques que ve. Un trigger en `blocks` deja un aviso en
 **`sheet_events`** (`world_id`, `page_id`, sin datos; en `supabase_realtime`; lo lee quien puede ver la página) cada vez que

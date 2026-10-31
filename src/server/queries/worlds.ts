@@ -41,6 +41,8 @@ export type MyParticipation = {
   playthroughId?: string;
   /** Su ficha de partida (F5.5), si tiene. */
   sheetPageId?: string | null;
+  /** Su diario de viaje (F6.1), si ya se abrió. */
+  journalPageId?: string | null;
 };
 
 export type WorldDetail = WorldSummary & {
@@ -272,7 +274,7 @@ export async function getWorldContext(slug: string): Promise<WorldContext | null
       supabase
         .from("participations")
         .select(
-          "id, playthrough_id, pages!participations_sheet_page_id_fkey(id), characters!inner(name, player_user_id), playthroughs(name)",
+          "id, playthrough_id, pages!participations_sheet_page_id_fkey(id), journal:pages!participations_journal_page_id_fkey(id), characters!inner(name, player_user_id), playthroughs(name)",
         )
         .eq("world_id", world.id)
         .eq("characters.player_user_id", user.id),
@@ -305,6 +307,7 @@ export async function getWorldContext(slug: string): Promise<WorldContext | null
         label: `${row.characters.name} · ${row.playthroughs?.name ?? "—"}`,
         playthroughId: row.playthrough_id,
         sheetPageId: row.pages?.id ?? null,
+        journalPageId: row.journal?.id ?? null,
       }))
       .sort((a, b) => a.label.localeCompare(b.label, "es")),
     currentPlaythrough: current ? { id: current.id, name: current.name } : null,

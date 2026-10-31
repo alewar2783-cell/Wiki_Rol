@@ -94,6 +94,9 @@ const toEditorBlocks = (nodes: BlockNode[]): EditorBlock[] => flattenTree(toNest
 // Cada cambio se convierte en una operación (ADR-003); la cola las junta y las manda en tandas.
 const noProperties: SheetPropertyInput[] = [];
 
+/** Bloques que un jugador no puede usar en su diario (necesitan permisos de GM). */
+const PLAYER_HIDDEN_TYPES = new Set(["image", "collection_view"]);
+
 export function BlockEditor({
   worldId,
   worldSlug,
@@ -104,6 +107,7 @@ export function BlockEditor({
   hasUnsaved,
   collections = [],
   properties = noProperties,
+  playerMode = false,
 }: {
   worldId: string;
   /** Para los enlaces de las menciones (F3.2). */
@@ -120,7 +124,17 @@ export function BlockEditor({
   collections?: { id: string; title: string }[];
   /** Propiedades de la Infobox: las numéricas y las casillas son variables de fórmula (SHEET-03). */
   properties?: SheetPropertyInput[];
+  /**
+   * Un jugador escribiendo en su diario (F6.1): sin "¿Quién lo ve?" (la entrada es pública o
+   * privada entera), sin puntos de guardado (son del GM) y sin bloques que necesitan permisos
+   * de GM (imágenes, vistas de colección).
+   */
+  playerMode?: boolean;
 }) {
+  const catalog = (query: string) =>
+    playerMode
+      ? filterCatalog(query).filter((item) => !PLAYER_HIDDEN_TYPES.has(item.key))
+      : filterCatalog(query);
   const [blocks, setBlocks] = useState<EditorBlock[]>(() =>
     initialBlocks.length > 0
       ? toEditorBlocks(initialBlocks)
@@ -281,9 +295,10 @@ export function BlockEditor({
       event.preventDefault(); // que el navegador no intente "guardar la página web"
       if (!event.repeat) setSaveShortcut((count) => count + 1);
     };
+    if (playerMode) return; // los puntos de guardado son del GM
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, []);
+  }, [playerMode]);
 
   // Avisa antes de cerrar la pestaña con cambios sin guardar
   useEffect(() => {
@@ -621,7 +636,7 @@ export function BlockEditor({
   );
 
   // ── Menú "/" (ED-04) ──────────────────────────────────────────────
-  const slashItems = slash ? filterCatalog(slash.query) : [];
+  const slashItems = slash ? catalog(slash.query) : [];
 
   const pickFromSlash = useCallback(
     (blockId: string, item: CatalogItem) => {
@@ -726,7 +741,7 @@ export function BlockEditor({
     menuKey: (key) => {
       const open = slashRef.current;
       if (!open || open.blockId !== id) return false;
-      const items = filterCatalog(open.query);
+      const items = catalog(open.query);
       if (key === "escape") commitSlash(null);
       else if (key === "up" || key === "down") {
         const step = key === "up" ? -1 : 1;
@@ -1187,12 +1202,16 @@ export function BlockEditor({
                 onVariant: (variant: string) => setVariant(block.id, variant),
               }
             : {})}
-          visibility={{
-            value: ownVisibility,
-            groups: audiences,
-            inheritLabel: inheritLabel,
-            onChange: (value) => setBlockVisibility(block.id, value),
-          }}
+          {...(playerMode
+            ? {}
+            : {
+                visibility: {
+                  value: ownVisibility,
+                  groups: audiences,
+                  inheritLabel: inheritLabel,
+                  onChange: (value: VisibilityValue) => setBlockVisibility(block.id, value),
+                },
+              })}
           onDuplicate={() => duplicate(block.id)}
           onDelete={() => deleteFromMenu(block.id)}
           onDragStart={(event) => {
@@ -1248,11 +1267,13 @@ export function BlockEditor({
     <div className="flex flex-col">
       <div className="mb-2 flex h-6 items-center justify-end gap-3">
         <SaveIndicator status={status} error={saveError} onRetry={() => void flush()} />
-        <SaveButton
-          unsaved={localDirty || hasUnsaved}
-          onSave={savePoint}
-          shortcutSignal={saveShortcut}
-        />
+        {!playerMode && (
+          <SaveButton
+            unsaved={localDirty || hasUnsaved}
+            onSave={savePoint}
+            shortcutSignal={saveShortcut}
+          />
+        )}
         <div className="flex gap-1">
           <IconButton label={es.blocks.undo} disabled={historySize.past === 0} onClick={undo}>
             <Undo2 size={14} />

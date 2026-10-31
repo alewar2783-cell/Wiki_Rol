@@ -7,7 +7,9 @@ import { CollectionView } from "@/components/collections/collection-view";
 import { CollectionToggle } from "@/components/collections/collection-toggle";
 import { BlockEditor } from "@/components/editor/block-editor";
 import { BlockView } from "@/components/editor/block-view";
+import { EntryControls, NewEntryForm } from "@/components/journals/journal-forms";
 import { LiveSheet } from "@/components/sheet/live-sheet";
+import { getMyJournalPage } from "@/server/queries/journals";
 import { PageHistoryPanel } from "@/components/history/page-history";
 import { InfoboxEditor } from "@/components/infobox/infobox-editor";
 import { Backlinks } from "@/components/links/backlinks";
@@ -129,6 +131,9 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
   }
 
   const isPage = page.kind === "page";
+  // F6.1: si es parte de MI diario (un jugador), puedo escribir en mis entradas
+  const myJournal = !isGm ? await getMyJournalPage(page.id) : null;
+  const writingEntry = myJournal?.kind === "page";
   const [tree, audienceOptions, blocks, infobox, history, aliases, backlinks] = await Promise.all([
     getWorldTree(world.id, viewAs?.id),
     editing ? getAudienceOptions(world.id) : Promise.resolve(null),
@@ -152,7 +157,9 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
   // URLs firmadas de las imágenes, pedidas con la sesión del usuario (PERMISSIONS §6)
   const [images, locked] = await Promise.all([
     getImageUrls([...imageAssetIds(blocks), ...infoboxAssetIds(infobox)]),
-    !editing && usesFormulas ? getLockedVariables(page.id, viewAs?.id) : Promise.resolve([]),
+    !editing && !writingEntry && usesFormulas
+      ? getLockedVariables(page.id, viewAs?.id)
+      : Promise.resolve([]),
   ]);
   const node = findNode(tree, page.id);
   // Una carpeta que es colección muestra su tabla; sus entradas no se listan como subpáginas
@@ -234,6 +241,26 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
         )}
       </header>
 
+      {/* F6.1: mi diario. En la carpeta, escribir una entrada nueva; en una entrada, sus ajustes */}
+      {myJournal?.kind === "folder" && (
+        <NewEntryForm
+          worldSlug={world.slug}
+          participationId={myJournal.participationId}
+          folderId={myJournal.folderId}
+        />
+      )}
+      {myJournal?.kind === "page" && (
+        <EntryControls
+          // Al guardar, el título nuevo llega del servidor y el formulario empieza de nuevo
+          key={`${page.title}:${myJournal.isPublic}`}
+          worldSlug={world.slug}
+          pageId={page.id}
+          folderId={myJournal.folderId}
+          title={page.title}
+          isPublic={myJournal.isPublic}
+        />
+      )}
+
       {/* DESIGN §4.1: el personaje activo no conoce esta página */}
       {!page.knownByActive && (
         <div
@@ -284,6 +311,19 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
                 hasUnsaved={history.hasUnsaved}
                 collections={collectionsOf(tree)}
                 properties={sheetProperties}
+              />
+            ) : writingEntry ? (
+              // Mi entrada del diario: la escribo yo (sin "¿Quién lo ve?" ni puntos de guardado)
+              <BlockEditor
+                worldId={world.id}
+                worldSlug={world.slug}
+                pageId={page.id}
+                initialBlocks={blocks}
+                initialImages={images}
+                audiences={emptyAudiences}
+                hasUnsaved={false}
+                properties={sheetProperties}
+                playerMode
               />
             ) : (
               <>

@@ -1,0 +1,81 @@
+# Guía F6 — Diarios, solicitudes de conocimiento y avisos → v1.0
+
+> Objetivo (ROADMAP F6): que cada personaje lleve su **diario de viaje** en cada partida, que los jugadores puedan
+> **pedir información** al GM sin descubrir nada por pedirla, y que todos se enteren de lo nuevo con una **campana de
+> avisos**.
+> **DoD v1.0:** cubre la wiki + la mesa de juego para una partida real durante un mes sin incidencias de secretos.
+
+Como la F5, esta fase va **por partes pequeñas**: al terminar cada una te cuento qué hay y qué puedes probar, y seguimos
+cuando me digas.
+
+## Partes
+
+| Parte | Qué | Estado |
+|---|---|---|
+| **F6.1** | **Diario de viaje** por participación: el jugador crea entradas **públicas** (las lee todo el mundo, W-07) o **privadas** (él y el GM), las escribe con el editor de bloques y quedan apuntadas en la sesión en curso (DIA-01, DIA-02, SES-02) | ✅ |
+| **F6.2** | **Privacidad de las menciones del diario**: los enlaces desde una entrada privada solo los ven su autor y el GM; bloques privados dentro de una entrada pública (DIA-02, DIA-03, DIA-04) | ⏳ |
+| **F6.3** | **Solicitudes de conocimiento (jugador)**: botón "Solicitar información", pedir "más sobre esto" de una parte, estado de sus solicitudes, máximo 5 pendientes (REQ-01, REQ-04..06) | ⏳ |
+| **F6.4** | **Bandeja del GM**: ver lo que el personaje aún no sabe, revelar todo, una parte o rechazar, y a quién (REQ-02, REQ-03) | ⏳ |
+| **F6.5** | **Menciones a bloques** (`@Aldric › Trasfondo`) y pedir información desde un `???` (NAV-09, REQ-01c, REQ-08) | ⏳ |
+| **F6.6** | **Campana de avisos**: solicitudes, revelaciones y cambios, con textos que nunca dicen lo que el destinatario no puede ver (NOTIF-01..04) | ⏳ |
+| **F6.7** | Comprobación del **DoD v1.0** (canario ampliado con diarios y solicitudes) | ⏳ |
+
+## Decisiones
+
+- **El diario es de cada personaje en cada partida** (R-10): "Diario de Lyra · Los Lobos" y "Diario de Lyra · Solo de
+  Ana" son distintos.
+- **Un diario es una carpeta de páginas normales.** Cada entrada es una página de la wiki dentro de la carpeta del
+  diario, así hereda todo: bloques, menciones, búsqueda, historial. No hay un editor aparte.
+- **El jugador escribe solo en lo suyo** (R-04, ROLE-09): puede editar los bloques de **sus** entradas, nada más. La base
+  de datos lo hace cumplir con una regla de RLS en `blocks`; las páginas del diario se crean, renombran y borran con
+  funciones que comprueban que el diario es suyo.
+- **Pública o privada, nada más.** En su diario el jugador no tiene el selector "Revelar a…": una entrada es **pública**
+  (la lee todo el mundo, W-07) o **privada** (él y el GM). Sus bloques no pueden tener otra visibilidad.
+
+## El diario (F6.1)
+
+**Dónde está:** el jugador llega a su diario con **Mi diario** (barra de arriba), **Diario** (panel lateral) o
+**Diario** (barra de abajo del móvil). Es el del **personaje activo**. La primera vez sale **Abrir mi diario**, que crea
+la carpeta "📔 Diario de Lyra · Los Lobos" dentro de la carpeta **Diarios** del mundo. Las dos las ve todo el mundo: que
+un diario exista no es secreto, lo que lleva dentro sí puede serlo.
+
+**Escribir una entrada:** en la carpeta del diario, **Nueva entrada**:
+- un título;
+- **Pública** (la lee todo el mundo, también quien juega otras partidas, W-07) o **Privada** (solo tú y el GM).
+
+La entrada es una página normal. Se escribe con el mismo editor de bloques que usa el GM (texto, títulos, listas,
+menciones `@`, botones de tirada…) y **se guarda sola**. En modo jugador el editor no tiene:
+- "¿Quién lo ve?" en los bloques: lo decide la entrada entera;
+- puntos de guardado (son del GM);
+- imágenes ni vistas de colección (necesitan permisos de GM).
+
+Arriba de la entrada, el autor puede cambiarle el **título**, hacerla **pública o privada** y **borrarla** (va a la
+papelera: el GM puede recuperarla durante 30 días).
+
+**Sesión:** si hay una sesión de juego en curso en esa partida, la entrada queda apuntada en ella (SES-02). Escribir el
+diario no abre una sesión automática.
+
+**Quién hace qué (lo comprueba la base de datos):**
+
+| | Su jugador | Otro jugador | GM |
+|---|---|---|---|
+| Abrir el diario | ✅ | ❌ | ✅ |
+| Crear, renombrar, publicar/ocultar y borrar entradas | ✅ | ❌ | (con sus herramientas de siempre) |
+| Escribir en los bloques de sus entradas | ✅ (sin cambiar su visibilidad) | ❌ | ✅ |
+| Leer una entrada pública | ✅ | ✅ (aunque juegue otra partida) | ✅ |
+| Leer una entrada privada | ✅ | ❌ (ni sabe que existe) | ✅ |
+
+**Por dentro:**
+- `pages.journal_participation_id` dice de qué participación es una página del diario.
+- `participations.journal_page_id` apunta a su carpeta, y `worlds.journals_folder_id` a la carpeta "Diarios".
+- El jugador escribe los bloques con el `apply_block_ops` de siempre: una regla de RLS (`blocks_write_journal`) le deja
+  hacerlo solo en **sus** entradas vivas y sin cambiar la visibilidad.
+- Las páginas del diario se crean y cambian con `open_journal`, `create_journal_entry`, `update_journal_entry` y
+  `trash_journal_entry`.
+- `my_journal_page` le dice a la pantalla si una página es de tu diario (y nada de las ajenas).
+
+**Qué puedes probar:**
+- Como Ana, pulsa **Mi diario** → **Abrir mi diario** y escribe una entrada pública y otra privada.
+- Como Bruno, en **Diarios → Diario de Lyra · Los Lobos**, verás solo la pública, sin poder escribir en ella.
+- Como Ana, en **Diarios → Diario de Tork · Los Lobos**, verás "La puerta de la fortaleza" pero no la privada de Tork:
+  lleva un CANARIO y el test canario vigila que nunca llegue.
