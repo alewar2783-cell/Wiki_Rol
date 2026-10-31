@@ -1,12 +1,18 @@
 "use client";
 
 import { Clapperboard, Lock, X } from "lucide-react";
+import { usePathname } from "next/navigation";
 import { type FormEvent, useCallback, useEffect, useRef, useState, useTransition } from "react";
 import type { RolledTerm } from "@/engines/dice/roll";
 import { es } from "@/i18n/es";
 import { groupBySession, type RollEntry, type SessionRef, sessionName } from "@/lib/dice/log";
 import { type Modifier, quickDice, type RollVisibility } from "@/lib/dice/roll-input";
 import { getRealtimeClient } from "@/lib/supabase-browser";
+import {
+  DICE_PANEL_EVENT,
+  type DicePanelState,
+  type PanelMode,
+} from "@/components/dice/dice-events";
 import { ConfirmButton, SessionControls } from "@/components/sessions/session-controls";
 import { fetchRollLog, type RolledResult, rollDice } from "@/server/actions/dice";
 import { clearRollLog } from "@/server/actions/sessions";
@@ -79,6 +85,15 @@ export function DicePanel({
   blockedReason: string | null;
 }) {
   const [open, setOpen] = useState(false);
+  /** "dice": la bandeja para tirar; "log": solo el registro (botón "Registro"). */
+  const [mode, setMode] = useState<PanelMode>("dice");
+  // Al ir a otra página (p. ej. "Ficha" en la barra de abajo) el panel se cierra y deja verla
+  const pathname = usePathname();
+  const [seenPath, setSeenPath] = useState(pathname);
+  if (seenPath !== pathname) {
+    setSeenPath(pathname);
+    setOpen(false);
+  }
   const [formula, setFormula] = useState("");
   const [pending, setPending] = useState<Pending | null>(null);
   const [extras, setExtras] = useState<Extras>(noExtras);
@@ -99,9 +114,15 @@ export function DicePanel({
   /** El aviso de tiradas nuevas está conectado (tiempo real). */
   const [live, setLive] = useState(false);
   const openRef = useRef(open);
+  const modeRef = useRef(mode);
   useEffect(() => {
     openRef.current = open;
-  }, [open]);
+    modeRef.current = mode;
+    // La barra de abajo del móvil marca "Dados" o "Registro" mientras el panel está abierto
+    window.dispatchEvent(
+      new CustomEvent<DicePanelState>(DICE_PANEL_EVENT, { detail: { open, mode } }),
+    );
+  }, [open, mode]);
 
   const reload = useCallback(async () => {
     const log = await fetchRollLog(worldSlug);
@@ -133,10 +154,14 @@ export function DicePanel({
   const manages = isGm && !blockedReason && !!session.playthroughId;
 
   // El registro se pide al abrir, y cada vez que llega un aviso de tirada nueva de la partida
-  const show = useCallback(() => {
-    setOpen(true);
-    void reload();
-  }, [reload]);
+  const show = useCallback(
+    (what: PanelMode = "dice") => {
+      setMode(what);
+      setOpen(true);
+      void reload();
+    },
+    [reload],
+  );
   useEffect(() => {
     if (!playthroughId) return;
     let stop = false;
@@ -187,6 +212,7 @@ export function DicePanel({
           visibility,
           repeat: chosen.repeat,
         });
+        setMode("dice");
         setOpen(true);
         if (!outcome.ok) {
           setError(outcome.error);
@@ -210,9 +236,13 @@ export function DicePanel({
       sourcePageId: pageIdOf(button),
     });
     const onClick = (event: MouseEvent) => {
-      if ((event.target as Element | null)?.closest("[data-open-dice]")) {
+      const opener = (event.target as Element | null)?.closest<HTMLElement>("[data-open-dice]");
+      if (opener) {
         event.preventDefault();
-        show();
+        const wanted: PanelMode = opener.dataset.openDice === "log" ? "log" : "dice";
+        // Pulsar otra vez el mismo botón lo cierra
+        if (openRef.current && modeRef.current === wanted) setOpen(false);
+        else show(wanted);
         return;
       }
       const button = buttonOf(event);
@@ -252,10 +282,12 @@ export function DicePanel({
       {open && (
         <aside
           aria-label={es.dice.title}
-          className="border-wiki-border bg-wiki-canvas fixed inset-x-0 bottom-0 z-40 flex max-h-[85vh] flex-col border-t shadow-2xl sm:inset-x-auto sm:top-14 sm:right-0 sm:max-h-none sm:w-96 sm:border-t-0 sm:border-l"
+          className="border-wiki-border bg-wiki-canvas fixed inset-x-0 bottom-14 z-40 flex max-h-[calc(85vh-3.5rem)] flex-col border-t shadow-2xl sm:inset-x-auto sm:top-14 sm:right-0 sm:max-h-none sm:w-96 sm:border-t-0 sm:border-l md:bottom-0"
         >
           <header className="border-wiki-border flex items-center justify-between border-b px-4 py-2">
-            <h2 className="font-display text-wiki-accent text-lg font-bold">{es.dice.title}</h2>
+            <h2 className="font-display text-wiki-accent text-lg font-bold">
+              {mode === "log" ? es.shell.rollLog : es.dice.title}
+            </h2>
             <button
               type="button"
               aria-label={es.dice.close}
@@ -273,94 +305,98 @@ export function DicePanel({
               rollingAs && <p className="text-wiki-muted text-xs">{rollingAs}</p>
             )}
 
-            {/* Bandeja (DICE-06) */}
-            <form onSubmit={submit} className="flex flex-col gap-2">
-              {pending ? (
-                <div className="border-wiki-accent rounded-wiki flex items-center gap-2 border px-3 py-2 text-sm">
-                  <span className="min-w-0 flex-1">
-                    <span className="text-wiki-muted block text-xs">{es.dice.fromButton}</span>
-                    <strong>{pending.label}</strong>{" "}
-                    <code className="text-wiki-muted">{pending.formula}</code>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setPending(null)}
-                    className="text-wiki-link text-xs hover:underline"
-                  >
-                    {es.dice.clearButton}
-                  </button>
-                </div>
-              ) : (
-                <label className="flex flex-col gap-1 text-xs">
-                  {es.dice.formula}
-                  <input
-                    value={formula}
-                    onChange={(event) => setFormula(event.target.value)}
-                    placeholder={es.dice.formulaPlaceholder}
-                    className="border-wiki-border bg-wiki-bg rounded-wiki border px-2 py-1.5 font-mono text-sm"
-                    spellCheck={false}
+            {mode === "dice" && (
+              <>
+                {/* Bandeja (DICE-06) */}
+                <form onSubmit={submit} className="flex flex-col gap-2">
+                  {pending ? (
+                    <div className="border-wiki-accent rounded-wiki flex items-center gap-2 border px-3 py-2 text-sm">
+                      <span className="min-w-0 flex-1">
+                        <span className="text-wiki-muted block text-xs">{es.dice.fromButton}</span>
+                        <strong>{pending.label}</strong>{" "}
+                        <code className="text-wiki-muted">{pending.formula}</code>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setPending(null)}
+                        className="text-wiki-link text-xs hover:underline"
+                      >
+                        {es.dice.clearButton}
+                      </button>
+                    </div>
+                  ) : (
+                    <label className="flex flex-col gap-1 text-xs">
+                      {es.dice.formula}
+                      <input
+                        value={formula}
+                        onChange={(event) => setFormula(event.target.value)}
+                        placeholder={es.dice.formulaPlaceholder}
+                        className="border-wiki-border bg-wiki-bg rounded-wiki border px-2 py-1.5 font-mono text-sm"
+                        spellCheck={false}
+                      />
+                    </label>
+                  )}
+
+                  <Modifiers
+                    // Con clic derecho en un botón de tirada, los modificadores salen ya abiertos
+                    key={pending ? `button:${pending.formula}` : "tray"}
+                    expanded={!!pending}
+                    extras={extras}
+                    onChange={setExtras}
+                    visibility={visibility}
+                    onVisibility={setVisibility}
+                    isGm={isGm}
                   />
-                </label>
-              )}
 
-              <Modifiers
-                // Con clic derecho en un botón de tirada, los modificadores salen ya abiertos
-                key={pending ? `button:${pending.formula}` : "tray"}
-                expanded={!!pending}
-                extras={extras}
-                onChange={setExtras}
-                visibility={visibility}
-                onVisibility={setVisibility}
-                isGm={isGm}
-              />
-
-              <button
-                type="submit"
-                disabled={rolling || !!blockedReason || (!pending && !formula.trim())}
-                className="bg-wiki-accent text-wiki-bg rounded-wiki px-3 py-2 font-bold disabled:opacity-50"
-              >
-                {rolling ? es.dice.rolling : es.dice.roll}
-              </button>
-            </form>
-
-            <div className="flex flex-col gap-1">
-              <p className="text-wiki-muted text-xs">{es.dice.quick}</p>
-              <div className="flex flex-wrap gap-1">
-                {quickDice.map((sides) => (
                   <button
-                    key={sides}
-                    type="button"
-                    aria-label={es.dice.quickDie(sides)}
-                    disabled={rolling || !!blockedReason}
-                    onClick={() => roll({ formula: `1d${sides}`, label: "" }, extras)}
-                    className="border-wiki-border hover:border-wiki-accent rounded-wiki min-w-11 border px-1.5 py-1 text-sm disabled:opacity-50"
+                    type="submit"
+                    disabled={rolling || !!blockedReason || (!pending && !formula.trim())}
+                    className="bg-wiki-accent text-wiki-bg rounded-wiki px-3 py-2 font-bold disabled:opacity-50"
                   >
-                    d{sides}
+                    {rolling ? es.dice.rolling : es.dice.roll}
                   </button>
-                ))}
-              </div>
-            </div>
+                </form>
 
-            {error && (
-              <p role="alert" className="text-wiki-danger text-sm">
-                {error}
-              </p>
-            )}
-            {last && !error && (
-              <div
-                role="status"
-                className="border-wiki-accent bg-wiki-panel rounded-wiki flex flex-col gap-1 border p-3"
-              >
-                <span className="text-wiki-muted text-xs">{last.label}</span>
-                {last.rolls.map((result, index) => (
-                  <span key={index} className="flex items-baseline gap-2">
-                    <strong className="text-wiki-accent text-2xl tabular-nums">
-                      {result.total}
-                    </strong>
-                    <Breakdown terms={result.terms} />
-                  </span>
-                ))}
-              </div>
+                <div className="flex flex-col gap-1">
+                  <p className="text-wiki-muted text-xs">{es.dice.quick}</p>
+                  <div className="flex flex-wrap gap-1">
+                    {quickDice.map((sides) => (
+                      <button
+                        key={sides}
+                        type="button"
+                        aria-label={es.dice.quickDie(sides)}
+                        disabled={rolling || !!blockedReason}
+                        onClick={() => roll({ formula: `1d${sides}`, label: "" }, extras)}
+                        className="border-wiki-border hover:border-wiki-accent rounded-wiki min-w-11 border px-1.5 py-1 text-sm disabled:opacity-50"
+                      >
+                        d{sides}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {error && (
+                  <p role="alert" className="text-wiki-danger text-sm">
+                    {error}
+                  </p>
+                )}
+                {last && !error && (
+                  <div
+                    role="status"
+                    className="border-wiki-accent bg-wiki-panel rounded-wiki flex flex-col gap-1 border p-3"
+                  >
+                    <span className="text-wiki-muted text-xs">{last.label}</span>
+                    {last.rolls.map((result, index) => (
+                      <span key={index} className="flex items-baseline gap-2">
+                        <strong className="text-wiki-accent text-2xl tabular-nums">
+                          {result.total}
+                        </strong>
+                        <Breakdown terms={result.terms} />
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </>
             )}
 
             <section

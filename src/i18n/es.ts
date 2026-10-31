@@ -936,6 +936,7 @@ export const es = {
     worldHome: "Portada del mundo",
     navigation: "Navegación",
     openMenu: "Abrir menú",
+    closeMenu: "Cerrar menú",
     rollLog: "Registro de tiradas",
     account: "Cuenta",
   },

@@ -1,55 +1,97 @@
+"use client";
+
 import { BookOpen, Dices, NotebookPen, ScrollText, UserSquare } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import {
+  DICE_PANEL_EVENT,
+  type DicePanelState,
+  type PanelMode,
+} from "@/components/dice/dice-events";
 import { es } from "@/i18n/es";
 
-const items: {
+type Item = {
+  key: "wiki" | "sheet" | PanelMode | "journal";
   label: string;
   icon: LucideIcon;
-  active?: boolean;
-  dice?: boolean;
-  sheet?: boolean;
-  journal?: boolean;
-}[] = [
-  { label: es.nav.wiki, icon: BookOpen, active: true },
+};
+
+const items: Item[] = [
+  { key: "wiki", label: es.nav.wiki, icon: BookOpen },
   // La ficha del personaje activo (F5.5)
-  { label: es.nav.sheet, icon: UserSquare, sheet: true },
-  // Abren el panel de dados del mundo (F5.3)
-  { label: es.nav.dice, icon: Dices, dice: true },
-  { label: es.nav.log, icon: ScrollText, dice: true },
+  { key: "sheet", label: es.nav.sheet, icon: UserSquare },
+  // Abren el panel de dados del mundo (F5.3): la bandeja o solo el registro
+  { key: "dice", label: es.nav.dice, icon: Dices },
+  { key: "log", label: es.nav.log, icon: ScrollText },
   // El diario del personaje activo (F6.1)
-  { label: es.nav.journal, icon: NotebookPen, journal: true },
+  { key: "journal", label: es.nav.journal, icon: NotebookPen },
 ];
 
 // Navegación inferior del móvil (DESIGN §1.1): lo que se usa durante la sesión.
+// Marca dónde estás: la ficha o el diario por la dirección, y "Dados" / "Registro" mientras
+// su panel está abierto (lo avisa el panel de dados).
 export function MobileNav({
+  worldHref,
   sheetHref,
   journalHref,
 }: {
+  worldHref?: string | undefined;
   sheetHref?: string | undefined;
   journalHref?: string | undefined;
 }) {
+  const pathname = usePathname();
+  const [panel, setPanel] = useState<DicePanelState>({ open: false, mode: "dice" });
+
+  useEffect(() => {
+    const onPanel = (event: Event) => setPanel((event as CustomEvent<DicePanelState>).detail);
+    window.addEventListener(DICE_PANEL_EVENT, onPanel);
+    return () => window.removeEventListener(DICE_PANEL_EVENT, onPanel);
+  }, []);
+
+  const current: Item["key"] = panel.open
+    ? panel.mode
+    : sheetHref && pathname === sheetHref
+      ? "sheet"
+      : journalHref && pathname === journalHref
+        ? "journal"
+        : "wiki";
+
   return (
     <nav
       aria-label={es.shell.navigation}
       className="border-wiki-border bg-wiki-canvas fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t md:hidden"
     >
-      {items.map(({ label, icon: Icon, active, dice, sheet, journal }) => {
+      {items.map(({ key, label, icon: Icon }) => {
+        const active = current === key;
         // min-h-14: objetivo táctil cómodo (≥ 44 px)
         const className = `flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs ${
           active ? "text-wiki-accent" : "text-wiki-muted"
         }`;
-        const href = sheet ? sheetHref : journal ? journalHref : undefined;
+        const href =
+          key === "wiki"
+            ? worldHref
+            : key === "sheet"
+              ? sheetHref
+              : key === "journal"
+                ? journalHref
+                : undefined;
         return href ? (
-          <Link key={label} href={href} className={className}>
+          <Link
+            key={key}
+            href={href}
+            aria-current={active ? "page" : undefined}
+            className={className}
+          >
             <Icon size={20} />
             {label}
           </Link>
         ) : (
           <a
-            key={label}
+            key={key}
             href="#"
-            data-open-dice={dice ? "" : undefined}
+            data-open-dice={key === "dice" || key === "log" ? key : undefined}
             aria-current={active ? "page" : undefined}
             className={className}
           >
