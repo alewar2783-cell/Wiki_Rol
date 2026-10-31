@@ -98,7 +98,9 @@ export function BlockMenu({
                   />
                   <span>
                     {es.journals.privateBlockToggle}
-                    <span className="text-wiki-muted block text-xs">{es.journals.privateBlockHint}</span>
+                    <span className="text-wiki-muted block text-xs">
+                      {es.journals.privateBlockHint}
+                    </span>
                   </span>
                 </label>
                 <hr className="border-wiki-border my-1" />
