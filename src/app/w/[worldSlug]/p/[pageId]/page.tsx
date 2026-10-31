@@ -9,7 +9,8 @@ import { BlockEditor } from "@/components/editor/block-editor";
 import { BlockView } from "@/components/editor/block-view";
 import { EntryControls, NewEntryForm } from "@/components/journals/journal-forms";
 import { LiveSheet } from "@/components/sheet/live-sheet";
-import { getMyJournalPage } from "@/server/queries/journals";
+import { RequestInfo } from "@/components/requests/request-info";
+import { getJournalEntries, getMyJournalPage } from "@/server/queries/journals";
 import { PageHistoryPanel } from "@/components/history/page-history";
 import { InfoboxEditor } from "@/components/infobox/infobox-editor";
 import { Backlinks } from "@/components/links/backlinks";
@@ -134,15 +135,24 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
   // F6.1: si es parte de MI diario (un jugador), puedo escribir en mis entradas
   const myJournal = !isGm ? await getMyJournalPage(page.id) : null;
   const writingEntry = myJournal?.kind === "page";
-  const [tree, audienceOptions, blocks, infobox, history, aliases, backlinks] = await Promise.all([
-    getWorldTree(world.id, viewAs?.id),
-    editing ? getAudienceOptions(world.id) : Promise.resolve(null),
-    isPage ? getPageBlocks(page.id, viewAs?.id) : Promise.resolve([]),
-    isPage ? getPageInfobox(page.id, viewAs?.id) : Promise.resolve({ images: [], properties: [] }),
-    editing && isPage ? getPageHistory(page.id) : Promise.resolve(noHistory),
-    editing ? getPageAliases(page.id) : Promise.resolve([]),
-    getPageBacklinks(page.id, viewAs?.id),
-  ]);
+  // F6.3: un jugador (con personaje activo) pide información sobre una página que ve. No en
+  // su propio diario (ahí todo es suyo) ni en "Ver como…"
+  const canRequest = !isGm && !viewAs && !myJournal && !!world.activeParticipationId;
+  const [tree, audienceOptions, blocks, infobox, history, aliases, backlinks, journalEntries] =
+    await Promise.all([
+      getWorldTree(world.id, viewAs?.id),
+      editing ? getAudienceOptions(world.id) : Promise.resolve(null),
+      isPage ? getPageBlocks(page.id, viewAs?.id) : Promise.resolve([]),
+      isPage
+        ? getPageInfobox(page.id, viewAs?.id)
+        : Promise.resolve({ images: [], properties: [] }),
+      editing && isPage ? getPageHistory(page.id) : Promise.resolve(noHistory),
+      editing ? getPageAliases(page.id) : Promise.resolve([]),
+      getPageBacklinks(page.id, viewAs?.id),
+      canRequest && world.activeParticipationId
+        ? getJournalEntries(world.activeParticipationId)
+        : Promise.resolve([]),
+    ]);
   // Variables de las fórmulas de la ficha (F5.2): lo que el usuario ve, y 🔒 en lo que la base
   // dice que existe pero está oculto para él (el GM editando lo ve todo)
   const flatBlocks = flattenBlocks(blocks);
@@ -241,6 +251,10 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
         )}
       </header>
 
+      {canRequest && (
+        <RequestInfo worldSlug={world.slug} pageId={page.id} journalEntries={journalEntries} />
+      )}
+
       {/* F6.1: mi diario. En la carpeta, escribir una entrada nueva; en una entrada, sus ajustes */}
       {myJournal?.kind === "folder" && (
         <NewEntryForm
@@ -337,6 +351,7 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
                   worldSlug={world.slug}
                   variables={pageVariables(flatBlocks, sheetProperties, locked)}
                   usable={usable}
+                  askable={canRequest}
                 />
                 {/* Los valores de la ficha llegan al instante (SHEET-08) */}
                 {hasSheetBlocks && <LiveSheet pageId={page.id} />}

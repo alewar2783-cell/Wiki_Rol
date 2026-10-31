@@ -428,3 +428,11 @@ insert into public.pages (id, world_id, parent_id, collection_id, expansion_id, 
 -- "Rumores de la guerra" es lore de La guerra del norte: común a sus partidas.
 update public.pages set campaign_id = 'e1d00000-0000-4000-8000-0000000000c1'
   where id = 'e1d00000-0000-4000-8000-000000000109';
+
+-- ── Solicitudes de conocimiento (F6.3, REQ) ──────────────────────────
+-- Bruno (Tork · Los Lobos) pidió más sobre la Capitana Vesna. Ana nunca ve las solicitudes de
+-- sus compañeros (K-04): el motivo lleva CANARIO-… para el test canario.
+insert into public.knowledge_requests (id, world_id, participation_id, requester_user_id, page_id, message) values
+  ('e1d00000-0000-4000-8000-000000000a01', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-0000000000f3',
+   'aaaaaaaa-0000-4000-8000-000000000003', 'e1d00000-0000-4000-8000-000000000115',
+   'CANARIO-2b9f6d41-solicitud Tork la vio pagar a unos contrabandistas en el muelle.');

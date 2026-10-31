@@ -14,7 +14,7 @@ cuando me digas.
 |---|---|---|
 | **F6.1** | **Diario de viaje** por participación: el jugador crea entradas **públicas** (las lee todo el mundo, W-07) o **privadas** (él y el GM), las escribe con el editor de bloques y quedan apuntadas en la sesión en curso (DIA-01, DIA-02, SES-02) | ✅ |
 | **F6.2** | **Privacidad de las menciones del diario**: los enlaces desde una entrada privada solo los ven su autor y el GM; bloques privados dentro de una entrada pública (DIA-02, DIA-03, DIA-04) | ✅ |
-| **F6.3** | **Solicitudes de conocimiento (jugador)**: botón "Solicitar información", pedir "más sobre esto" de una parte, estado de sus solicitudes, máximo 5 pendientes (REQ-01, REQ-04..06) | ⏳ |
+| **F6.3** | **Solicitudes de conocimiento (jugador)**: botón "Solicitar información", pedir "más sobre esto" de una parte, estado de sus solicitudes, máximo 5 pendientes (REQ-01, REQ-04..06) | ✅ |
 | **F6.4** | **Bandeja del GM**: ver lo que el personaje aún no sabe, revelar todo, una parte o rechazar, y a quién (REQ-02, REQ-03) | ⏳ |
 | **F6.5** | **Menciones a bloques** (`@Aldric › Trasfondo`) y pedir información desde un `???` (NAV-09, REQ-01c, REQ-08) | ⏳ |
 | **F6.6** | **Campana de avisos**: solicitudes, revelaciones y cambios, con textos que nunca dicen lo que el destinatario no puede ver (NOTIF-01..04) | ⏳ |
@@ -118,3 +118,41 @@ con una **firma** (`ref`): el id del bloque y un código HMAC hecho con una clav
 - Como Bruno, abre esa entrada: verás el resto, pero no ese párrafo.
 - En **Diarios → Diario de Tork · Los Lobos → La puerta de la fortaleza** hay un párrafo privado de Tork que menciona a
   la Capitana Vesna: Bruno y el GM lo ven (y su backlink en la página de Vesna); Ana no ve ni el párrafo ni el backlink.
+
+## Solicitudes de conocimiento: el jugador (F6.3)
+
+**Pedir información:** en cualquier página que ves (menos tu propio diario) hay un botón **Solicitar información**. Se
+abre un formulario con:
+- **¿Por qué tu personaje lo sabría?** (obligatorio): el motivo, para que el GM decida;
+- **Pruebas de tu diario** (opcional): hasta 5 entradas del diario del personaje activo.
+
+**Pedir más sobre una parte:** junto a cada párrafo que ves aparece **❓ Pedir más sobre esto** (en el ordenador, al
+pasar el ratón). Abre el mismo formulario citando ese párrafo.
+
+La solicitud queda en tu **personaje activo** (el de "Jugando como"). Pedir **no te enseña nada** (REQ-04): solo puedes
+pedir sobre lo que ya ves, y lo que el GM apruebe lo verás porque te lo **revela**, con el sistema de siempre.
+
+**Mis solicitudes** (panel lateral → **Solicitudes**): cada una con su estado (**Pendiente**, **Aprobada**, **Aprobada en
+parte**, **Rechazada**), la página, la parte citada, tu motivo, tus pruebas y, cuando llegue, la respuesta del GM.
+Las pendientes se pueden **retirar**.
+
+**Reglas (las comprueba la base de datos):**
+- Máximo **5 pendientes** por jugador en cada mundo (K-03). Retirar una deja sitio.
+- No se puede pedir dos veces lo mismo mientras está pendiente.
+- Solo ves **tus** solicitudes (K-04): ni las de tus compañeros ni que existan.
+- Si el GM oculta después la página, tu solicitud sigue ahí, pero como **???** (sin título ni la parte citada).
+- El GM no pide información (la responde, en la F6.4).
+
+**Por dentro:**
+- Tabla `knowledge_requests` (DATA_MODEL §3.13) **sin acceso directo**: `page_id` podrá ser una página oculta para
+  quien pidió (F6.5).
+- Funciones `create_knowledge_request`, `withdraw_knowledge_request` y `my_knowledge_requests` (esta devuelve solo
+  lo que hoy ves: título o nada, nunca texto oculto).
+- Test pgTAP `knowledge_requests.test.sql`. En el mundo demo, Bruno tiene una solicitud pendiente sobre la Capitana
+  Vesna con un CANARIO: el test canario vigila que Ana nunca la reciba.
+
+**Qué puedes probar:**
+- Como Ana, en **Capitana Vesna**, pasa el ratón por "Dicen que nunca ha perdido un duelo." y pulsa ❓. Escribe un
+  motivo y envía.
+- Abre **Solicitudes** en el panel lateral: verás la tuya **Pendiente**; puedes retirarla.
+- Envía 5 y prueba una sexta: te avisará de que esperes al GM.
