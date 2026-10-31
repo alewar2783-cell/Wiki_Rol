@@ -5,9 +5,9 @@ import { expect, type Page, test } from "@playwright/test";
 const CANARY = "CANARIO-";
 const PASSWORD = "wiki-local-1234"; // solo existe en la base local (supabase/seed.sql)
 
-// Páginas del mundo demo que Ana no puede ver: oculta al GM, de Arena, de Tork, carpeta oculta
-// y papelera. Abrirlas escribiendo la URL tiene que dar 404 sin filtrar nada.
-const HIDDEN_PAGES = ["104", "108", "111", "112", "114"].map(
+// Páginas del mundo demo que Ana no puede ver: oculta al GM, de Arena, de Tork, carpeta oculta,
+// papelera y la entrada privada del diario de Tork (F6.1). Abrirlas escribiendo la URL tiene que dar 404 sin filtrar nada.
+const HIDDEN_PAGES = ["104", "108", "111", "112", "114", "133"].map(
   (suffix) => `/w/eldoria/p/e1d00000-0000-4000-8000-000000000${suffix}`,
 );
 
@@ -502,6 +502,55 @@ test("DoD F5: en el móvil, Ana tira desde su ficha y todos lo ven bajo «Sesió
   await gm.close();
   await bruno.close();
   await phone.close();
+});
+
+test("Ana escribe su diario: Bruno lee lo público y no sabe nada de lo privado", async ({
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  const ana = await browser.newPage();
+  const bruno = await browser.newPage();
+  await signIn(ana, "ana@wiki.local");
+  await signIn(bruno, "bruno@wiki.local");
+
+  // Ana abre su diario (la primera vez se crea) y escribe una entrada pública y otra privada
+  await ana.goto("/w/eldoria");
+  await playAs(ana, "Lyra · Los Lobos");
+  await ana.goto("/w/eldoria/diario");
+  const open = ana.getByRole("button", { name: "Abrir mi diario" });
+  if (await open.isVisible()) await open.click();
+  await expect(
+    ana.getByRole("heading", { name: "Diario de Lyra · Los Lobos", level: 1 }),
+  ).toBeVisible();
+  const folderUrl = ana.url();
+
+  const write = async (title: string, visibility: "Pública" | "Privada", text: string) => {
+    await ana.goto(folderUrl);
+    const form = ana.getByRole("form", { name: "Nueva entrada" });
+    await form.getByLabel("Título").fill(title);
+    await form.getByLabel(visibility).check();
+    await form.getByRole("button", { name: "Escribir" }).click();
+    await expect(ana.getByRole("heading", { name: title, level: 1 })).toBeVisible();
+    await shown(ana).locator("[contenteditable=true]").first().click();
+    await ana.keyboard.type(text);
+    await expect(shown(ana).getByText("Autoguardado", { exact: true })).toBeVisible();
+    return ana.url();
+  };
+  const publicUrl = await write("Lyra, día 1", "Pública", "Hoy conocimos a la Capitana Vesna.");
+  const privateUrl = await write("Lo que Lyra calla", "Privada", "No me fío de Tork.");
+
+  // Bruno lee la pública (sin poder escribir en ella) y no ve la privada ni por la dirección
+  await bruno.goto(folderUrl);
+  await expect(shown(bruno).getByRole("link", { name: "Lyra, día 1" })).toBeVisible();
+  await expect(shown(bruno).getByText("Lo que Lyra calla")).toHaveCount(0);
+  await bruno.goto(publicUrl);
+  await expect(shown(bruno).getByText("Hoy conocimos a la Capitana Vesna.")).toBeVisible();
+  await expect(shown(bruno).locator("[contenteditable=true]")).toHaveCount(0);
+  await expect(bruno.getByRole("form", { name: "Nueva entrada" })).toHaveCount(0);
+  await bruno.goto(privateUrl);
+  await expect(bruno.getByText("Página no encontrada")).toBeVisible();
+  await ana.close();
+  await bruno.close();
 });
 
 test("control: el GM sí recibe los CANARIO (el detector funciona)", async ({ page }) => {

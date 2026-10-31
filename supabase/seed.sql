@@ -230,6 +230,32 @@ insert into public.page_property_values (world_id, page_id, property_id, value, 
 update public.participations set sheet_page_id = 'e1d00000-0000-4000-8000-000000000116'
   where id = 'e1d00000-0000-4000-8000-0000000000f1';
 
+-- F6.1: el diario de Tork en Los Lobos (dentro de la carpeta "Diarios" del mundo), con una
+-- entrada pública (la lee todo el mundo) y una privada (solo Bruno y el GM: lleva CANARIO-…).
+-- Lyra aún no tiene diario: Ana lo abre con "Mi diario".
+insert into public.pages (id, world_id, playthrough_id, parent_id, kind, title, icon, visibility, owner_user_id,
+                          journal_participation_id, position, created_by) values
+  ('e1d00000-0000-4000-8000-000000000130', 'e1d00000-0000-4000-8000-000000000001', null, null,
+   'folder', 'Diarios', '📔', 'all', null, null, 'a8', 'aaaaaaaa-0000-4000-8000-000000000001'),
+  ('e1d00000-0000-4000-8000-000000000131', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-0000000000d1',
+   'e1d00000-0000-4000-8000-000000000130', 'folder', 'Diario de Tork · Los Lobos', '📔', 'all',
+   'aaaaaaaa-0000-4000-8000-000000000003', 'e1d00000-0000-4000-8000-0000000000f3', 'a0', 'aaaaaaaa-0000-4000-8000-000000000003'),
+  ('e1d00000-0000-4000-8000-000000000132', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-0000000000d1',
+   'e1d00000-0000-4000-8000-000000000131', 'page', 'La puerta de la fortaleza', null, 'all',
+   'aaaaaaaa-0000-4000-8000-000000000003', 'e1d00000-0000-4000-8000-0000000000f3', 'a0', 'aaaaaaaa-0000-4000-8000-000000000003'),
+  ('e1d00000-0000-4000-8000-000000000133', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-0000000000d1',
+   'e1d00000-0000-4000-8000-000000000131', 'page', 'Lo que no le cuento a nadie', null, 'private',
+   'aaaaaaaa-0000-4000-8000-000000000003', 'e1d00000-0000-4000-8000-0000000000f3', 'a1', 'aaaaaaaa-0000-4000-8000-000000000003');
+update public.worlds set journals_folder_id = 'e1d00000-0000-4000-8000-000000000130'
+  where id = 'e1d00000-0000-4000-8000-000000000001';
+update public.participations set journal_page_id = 'e1d00000-0000-4000-8000-000000000131'
+  where id = 'e1d00000-0000-4000-8000-0000000000f3';
+insert into public.blocks (id, world_id, page_id, parent_block_id, type, content, position, visibility, visible_to) values
+  ('e1d00000-0000-4000-8000-000000000d20', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000132', null, 'paragraph',
+   pg_temp.rich('Rompí la puerta de un golpe. Lyra dice que fue suerte.'), 'a0', 'all', '{}'),
+  ('e1d00000-0000-4000-8000-000000000d21', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000133', null, 'paragraph',
+   pg_temp.rich('CANARIO-5e8b3f61-diario Le debo dinero al gremio y no se lo he dicho a nadie.'), 'a0', 'all', '{}');
+
 -- F5.3: botones de tirada en el texto de la ficha (usan sus variables) y un registro de tiradas
 -- en Los Lobos con una tirada pública de Tork y una secreta del GM (Ana solo ve "El GM tiró en
 -- secreto": su etiqueta lleva CANARIO-…)

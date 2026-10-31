@@ -18,8 +18,8 @@ type Props = {
   variants?: readonly string[];
   variant?: string;
   onVariant?: (variant: string) => void;
-  /** "¿Quién lo ve?" (PERM-04). */
-  visibility: {
+  /** "¿Quién lo ve?" (PERM-04). Sin él (diario de un jugador), no se muestra. */
+  visibility?: {
     value: VisibilityValue;
     groups: AudienceGroups;
     inheritLabel: string;
@@ -71,15 +71,19 @@ export function BlockMenu({
             role="menu"
             className="border-wiki-border bg-wiki-panel rounded-wiki absolute top-full left-0 z-20 mt-1 w-64 border p-1 text-sm shadow-lg"
           >
-            <div className="px-2 py-1">
-              <VisibilityPicker
-                value={visibility.value}
-                groups={visibility.groups}
-                inheritLabel={visibility.inheritLabel}
-                onChange={visibility.onChange}
-              />
-            </div>
-            <hr className="border-wiki-border my-1" />
+            {visibility && (
+              <>
+                <div className="px-2 py-1">
+                  <VisibilityPicker
+                    value={visibility.value}
+                    groups={visibility.groups}
+                    inheritLabel={visibility.inheritLabel}
+                    onChange={visibility.onChange}
+                  />
+                </div>
+                <hr className="border-wiki-border my-1" />
+              </>
+            )}
             {turnIntoTypes.has(type) && (
               <>
                 <p className="text-wiki-muted px-2 py-1 text-xs tracking-wide uppercase">

@@ -72,6 +72,7 @@ async function WorldFrame({
       worldSlug={world.slug}
       settingsHref={isGm ? `/w/${world.slug}/ajustes` : undefined}
       sheetHref={active?.sheetPageId ? `/w/${world.slug}/p/${active.sheetPageId}` : undefined}
+      journalHref={isGm ? undefined : `/w/${world.slug}/diario`}
       topbarExtra={
         isGm ? (
           <>

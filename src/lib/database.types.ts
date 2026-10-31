@@ -481,14 +481,14 @@ isOneToOne: false
                   ]
                 },"pages": {
                   Row: {
-                    "aliases": (string)[],"campaign_id": string | null,"collection_id": string | null,"created_at": string,"created_by": string | null,"deleted_at": string | null,"eff_visibility": Database["public"]['Enums']["visibility_level"],"eff_visible_to": (string)[],"expansion_id": string | null,"icon": string | null,"id": string,"kind": Database["public"]['Enums']["page_kind"],"owner_user_id": string | null,"parent_id": string | null,"playthrough_id": string | null,"position": string,"template_id": string | null,"title": string,"updated_at": string,"visibility": Database["public"]['Enums']["visibility_level"],"visible_to": (string)[],"world_id": string
+                    "aliases": (string)[],"campaign_id": string | null,"collection_id": string | null,"created_at": string,"created_by": string | null,"deleted_at": string | null,"eff_visibility": Database["public"]['Enums']["visibility_level"],"eff_visible_to": (string)[],"expansion_id": string | null,"icon": string | null,"id": string,"journal_participation_id": string | null,"kind": Database["public"]['Enums']["page_kind"],"owner_user_id": string | null,"parent_id": string | null,"playthrough_id": string | null,"position": string,"session_id": string | null,"template_id": string | null,"title": string,"updated_at": string,"visibility": Database["public"]['Enums']["visibility_level"],"visible_to": (string)[],"world_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "aliases"?: (string)[],"campaign_id"?: string | null,"collection_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"eff_visibility"?: Database["public"]['Enums']["visibility_level"],"eff_visible_to"?: (string)[],"expansion_id"?: string | null,"icon"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["page_kind"],"owner_user_id"?: string | null,"parent_id"?: string | null,"playthrough_id"?: string | null,"position"?: string,"template_id"?: string | null,"title": string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility_level"],"visible_to"?: (string)[],"world_id": string
+                    "aliases"?: (string)[],"campaign_id"?: string | null,"collection_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"eff_visibility"?: Database["public"]['Enums']["visibility_level"],"eff_visible_to"?: (string)[],"expansion_id"?: string | null,"icon"?: string | null,"id"?: string,"journal_participation_id"?: string | null,"kind"?: Database["public"]['Enums']["page_kind"],"owner_user_id"?: string | null,"parent_id"?: string | null,"playthrough_id"?: string | null,"position"?: string,"session_id"?: string | null,"template_id"?: string | null,"title": string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility_level"],"visible_to"?: (string)[],"world_id": string
                   }
                   Update: {
-                    "aliases"?: (string)[],"campaign_id"?: string | null,"collection_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"eff_visibility"?: Database["public"]['Enums']["visibility_level"],"eff_visible_to"?: (string)[],"expansion_id"?: string | null,"icon"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["page_kind"],"owner_user_id"?: string | null,"parent_id"?: string | null,"playthrough_id"?: string | null,"position"?: string,"template_id"?: string | null,"title"?: string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility_level"],"visible_to"?: (string)[],"world_id"?: string
+                    "aliases"?: (string)[],"campaign_id"?: string | null,"collection_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"eff_visibility"?: Database["public"]['Enums']["visibility_level"],"eff_visible_to"?: (string)[],"expansion_id"?: string | null,"icon"?: string | null,"id"?: string,"journal_participation_id"?: string | null,"kind"?: Database["public"]['Enums']["page_kind"],"owner_user_id"?: string | null,"parent_id"?: string | null,"playthrough_id"?: string | null,"position"?: string,"session_id"?: string | null,"template_id"?: string | null,"title"?: string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility_level"],"visible_to"?: (string)[],"world_id"?: string
                   }
                   Relationships: [
                     {
@@ -516,6 +516,12 @@ isOneToOne: false
       referencedRelation: "expansions"
       referencedColumns: ["id","world_id"]
     },{
+      foreignKeyName: "pages_journal_participation_id_fkey"
+      columns: ["journal_participation_id"]
+isOneToOne: false
+      referencedRelation: "participations"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "pages_owner_user_id_fkey"
       columns: ["owner_user_id"]
 isOneToOne: false
@@ -534,6 +540,12 @@ isOneToOne: false
       referencedRelation: "playthroughs"
       referencedColumns: ["id","world_id"]
     },{
+      foreignKeyName: "pages_session_id_fkey"
+      columns: ["session_id"]
+isOneToOne: false
+      referencedRelation: "game_sessions"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "pages_template_id_fkey"
       columns: ["template_id"]
 isOneToOne: false
@@ -549,14 +561,14 @@ isOneToOne: false
                   ]
                 },"participations": {
                   Row: {
-                    "character_id": string,"id": string,"joined_at": string,"playthrough_id": string,"sheet_page_id": string | null,"status": Database["public"]['Enums']["participation_status"],"world_id": string
+                    "character_id": string,"id": string,"joined_at": string,"journal_page_id": string | null,"playthrough_id": string,"sheet_page_id": string | null,"status": Database["public"]['Enums']["participation_status"],"world_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "character_id": string,"id"?: string,"joined_at"?: string,"playthrough_id": string,"sheet_page_id"?: string | null,"status"?: Database["public"]['Enums']["participation_status"],"world_id": string
+                    "character_id": string,"id"?: string,"joined_at"?: string,"journal_page_id"?: string | null,"playthrough_id": string,"sheet_page_id"?: string | null,"status"?: Database["public"]['Enums']["participation_status"],"world_id": string
                   }
                   Update: {
-                    "character_id"?: string,"id"?: string,"joined_at"?: string,"playthrough_id"?: string,"sheet_page_id"?: string | null,"status"?: Database["public"]['Enums']["participation_status"],"world_id"?: string
+                    "character_id"?: string,"id"?: string,"joined_at"?: string,"journal_page_id"?: string | null,"playthrough_id"?: string,"sheet_page_id"?: string | null,"status"?: Database["public"]['Enums']["participation_status"],"world_id"?: string
                   }
                   Relationships: [
                     {
@@ -565,6 +577,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "characters"
       referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "participations_journal_page_id_fkey"
+      columns: ["journal_page_id"]
+isOneToOne: true
+      referencedRelation: "pages"
+      referencedColumns: ["id"]
     },{
       foreignKeyName: "participations_playthrough_id_world_id_fkey"
       columns: ["playthrough_id","world_id"]
@@ -901,17 +919,23 @@ isOneToOne: false
                   ]
                 },"worlds": {
                   Row: {
-                    "created_at": string,"description": string | null,"id": string,"name": string,"owner_id": string,"settings": NonNullable<Json>,"slug": string,"updated_at": string
+                    "created_at": string,"description": string | null,"id": string,"journals_folder_id": string | null,"name": string,"owner_id": string,"settings": NonNullable<Json>,"slug": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"description"?: string | null,"id"?: string,"name": string,"owner_id": string,"settings"?: NonNullable<Json>,"slug": string,"updated_at"?: string
+                    "created_at"?: string,"description"?: string | null,"id"?: string,"journals_folder_id"?: string | null,"name": string,"owner_id": string,"settings"?: NonNullable<Json>,"slug": string,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"description"?: string | null,"id"?: string,"name"?: string,"owner_id"?: string,"settings"?: NonNullable<Json>,"slug"?: string,"updated_at"?: string
+                    "created_at"?: string,"description"?: string | null,"id"?: string,"journals_folder_id"?: string | null,"name"?: string,"owner_id"?: string,"settings"?: NonNullable<Json>,"slug"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "worlds_journals_folder_id_fkey"
+      columns: ["journals_folder_id"]
+isOneToOne: false
+      referencedRelation: "pages"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "worlds_owner_id_fkey"
       columns: ["owner_id"]
 isOneToOne: false
@@ -975,6 +999,9 @@ isOneToOne: false
                            },
 "copied_visibility":
 { Args: { "p_from_playthrough": string,"p_visibility": Database["public"]['Enums']["visibility_level"],"p_visible_to": (string)[] }; Returns: Database["public"]['Enums']["visibility_level"]
+                           },
+"create_journal_entry":
+{ Args: { "p_participation_id": string,"p_position"?: string,"p_public"?: boolean,"p_title": string }; Returns: string
                            },
 "create_page_from_template":
 { Args: { "p_collection_id"?: string,"p_parent_id"?: string,"p_position"?: string,"p_template_id": string,"p_title": string }; Returns: string
@@ -1075,6 +1102,9 @@ isOneToOne: false
 "is_gm_world_folder":
 { Args: { "p_name": string }; Returns: boolean
                            },
+"is_my_journal_entry":
+{ Args: { "p_page_id": string }; Returns: boolean
+                           },
 "is_uuid":
 { Args: { "p_text": string }; Returns: boolean
                            },
@@ -1083,6 +1113,14 @@ isOneToOne: false
               "participation_id": string,"world_slug": string
             }[]
                            },
+"journal_participation":
+{ Args: { "p_owner_only": boolean,"p_participation_id": string }; Returns: Database["public"]['CompositeTypes']["journal_owner"]
+                          SetofOptions: {
+        from: "*"
+        to: "journal_owner"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "known_by_active":
 { Args: { "p_campaign_id": string,"p_eff_visibility": Database["public"]['Enums']["visibility_level"],"p_eff_visible_to": (string)[],"p_owner_user_id": string,"p_playthrough_id": string,"p_world_id": string }; Returns: boolean
                            },
@@ -1115,6 +1153,9 @@ isOneToOne: false
 "my_gm_world_ids":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
                            },
+"my_journal_page":
+{ Args: { "p_page_id": string }; Returns: Json
+                           },
 "my_participation_ids":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
                            },
@@ -1126,6 +1167,9 @@ isOneToOne: false
                            },
 "normalize_text":
 { Args: { "p_text": string }; Returns: string
+                           },
+"open_journal":
+{ Args: { "p_folder_position"?: string,"p_participation_id": string,"p_root_position"?: string }; Returns: string
                            },
 "page_crumbs":
 { Args: { "p_page_id": string }; Returns: Json
@@ -1230,8 +1274,14 @@ isOneToOne: false
 "touch_game_session":
 { Args: { "p_create": boolean,"p_playthrough_id": string,"p_world_id": string }; Returns: string
                            },
+"trash_journal_entry":
+{ Args: { "p_page_id": string }; Returns: undefined
+                           },
 "trash_page":
 { Args: { "p_page_id": string }; Returns: undefined
+                           },
+"update_journal_entry":
+{ Args: { "p_page_id": string,"p_public": boolean,"p_title": string }; Returns: undefined
                            },
 "use_sheet_block":
 { Args: { "p_block_id": string,"p_change": Json }; Returns: Json
@@ -1259,7 +1309,9 @@ isOneToOne: false
             "asset_kind": "image"|"audio"|"map"|"other","campaign_status": "planned"|"active"|"finished","character_status": "active"|"retired"|"dead","member_role": "gm"|"player","page_kind": "page"|"folder","participation_status": "active"|"left"|"dead","playthrough_status": "active"|"paused"|"finished","property_type": "text"|"number"|"select"|"checkbox"|"image"|"multi_select"|"relation","roll_visibility": "all"|"private"|"gm","visibility_level": "gm"|"all"|"custom"|"private"
           }
           CompositeTypes: {
-            [_ in never]: never
+            "journal_owner": {
+                        "id": string | null,"world_id": string | null,"playthrough_id": string | null,"player_user_id": string | null,"character_name": string | null,"playthrough_name": string | null,"journal_page_id": string | null
+                      }
           }
         }
 }

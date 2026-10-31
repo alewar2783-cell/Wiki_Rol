@@ -1,4 +1,4 @@
-import { Dices, Menu, ScrollText, Search, UserCircle, UserSquare } from "lucide-react";
+import { Dices, Menu, NotebookPen, ScrollText, Search, UserCircle, UserSquare } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { SearchDialog } from "@/components/search/search-dialog";
@@ -16,6 +16,8 @@ type TopbarProps = {
   extra?: ReactNode;
   /** La ficha del personaje activo (F5.5). */
   sheetHref?: string | undefined;
+  /** "Mi diario" (F6.1). */
+  journalHref?: string | undefined;
 };
 
 export function Topbar({
@@ -25,6 +27,7 @@ export function Topbar({
   demo = false,
   extra,
   sheetHref,
+  journalHref,
 }: TopbarProps) {
   const insideWorld = worldName !== undefined;
 
@@ -91,6 +94,16 @@ export function Topbar({
               className="text-wiki-muted hover:text-wiki-text rounded-wiki hidden p-2 md:block"
             >
               <UserSquare size={20} />
+            </Link>
+          )}
+          {journalHref && (
+            <Link
+              href={journalHref}
+              aria-label={es.journals.myJournal}
+              title={es.journals.myJournal}
+              className="text-wiki-muted hover:text-wiki-text rounded-wiki hidden p-2 md:block"
+            >
+              <NotebookPen size={20} />
             </Link>
           )}
           {/* Abren el panel de dados del mundo (src/components/dice, F5.3) */}

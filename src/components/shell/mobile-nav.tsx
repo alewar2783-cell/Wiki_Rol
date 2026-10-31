@@ -9,6 +9,7 @@ const items: {
   active?: boolean;
   dice?: boolean;
   sheet?: boolean;
+  journal?: boolean;
 }[] = [
   { label: es.nav.wiki, icon: BookOpen, active: true },
   // La ficha del personaje activo (F5.5)
@@ -16,23 +17,31 @@ const items: {
   // Abren el panel de dados del mundo (F5.3)
   { label: es.nav.dice, icon: Dices, dice: true },
   { label: es.nav.log, icon: ScrollText, dice: true },
-  { label: es.nav.journal, icon: NotebookPen },
+  // El diario del personaje activo (F6.1)
+  { label: es.nav.journal, icon: NotebookPen, journal: true },
 ];
 
 // Navegación inferior del móvil (DESIGN §1.1): lo que se usa durante la sesión.
-export function MobileNav({ sheetHref }: { sheetHref?: string | undefined }) {
+export function MobileNav({
+  sheetHref,
+  journalHref,
+}: {
+  sheetHref?: string | undefined;
+  journalHref?: string | undefined;
+}) {
   return (
     <nav
       aria-label={es.shell.navigation}
       className="border-wiki-border bg-wiki-canvas fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t md:hidden"
     >
-      {items.map(({ label, icon: Icon, active, dice, sheet }) => {
+      {items.map(({ label, icon: Icon, active, dice, sheet, journal }) => {
         // min-h-14: objetivo táctil cómodo (≥ 44 px)
         const className = `flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs ${
           active ? "text-wiki-accent" : "text-wiki-muted"
         }`;
-        return sheet && sheetHref ? (
-          <Link key={label} href={sheetHref} className={className}>
+        const href = sheet ? sheetHref : journal ? journalHref : undefined;
+        return href ? (
+          <Link key={label} href={href} className={className}>
             <Icon size={20} />
             {label}
           </Link>

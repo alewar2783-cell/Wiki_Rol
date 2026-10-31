@@ -21,6 +21,8 @@ type AppShellProps = {
   settingsHref?: string | undefined;
   /** La ficha de partida del personaje activo (F5.5), si tiene. */
   sheetHref?: string | undefined;
+  /** "Mi diario" (F6.1), para los jugadores. */
+  journalHref?: string | undefined;
 };
 
 // Estructura general de la app (DESIGN §1):
@@ -35,6 +37,7 @@ export function AppShell({
   sidebarContent,
   settingsHref,
   sheetHref,
+  journalHref,
 }: AppShellProps) {
   const insideWorld = worldName !== undefined;
 
@@ -47,10 +50,16 @@ export function AppShell({
         demo={demo}
         extra={topbarExtra}
         sheetHref={sheetHref}
+        journalHref={journalHref}
       />
       <div className="flex flex-1">
         {insideWorld && (
-          <Sidebar worldHref={worldHref} demo={demo} settingsHref={settingsHref}>
+          <Sidebar
+            worldHref={worldHref}
+            demo={demo}
+            settingsHref={settingsHref}
+            journalHref={journalHref}
+          >
             {sidebarContent}
           </Sidebar>
         )}
@@ -61,7 +70,7 @@ export function AppShell({
           {children}
         </main>
       </div>
-      {insideWorld && <MobileNav sheetHref={sheetHref} />}
+      {insideWorld && <MobileNav sheetHref={sheetHref} journalHref={journalHref} />}
     </div>
   );
 }
