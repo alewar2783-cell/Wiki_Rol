@@ -1160,6 +1160,35 @@ isOneToOne: false
               "collection_id": string,"icon": string,"id": string,"kind": Database["public"]['Enums']["page_kind"],"known_by_active": boolean,"own_collection_id": string,"page_position": string,"title": string,"visibility": Database["public"]['Enums']["visibility_level"],"visible_parent_id": string,"visible_to": (string)[]
             }[]
                            },
+"gm_knowledge_requests":
+{ Args: { "p_world_id": string }; Returns: {
+              "created_at": string,"gm_message": string,"id": string,"message": string,"page_id": string,"page_title": string,"participation_label": string,"player_name": string,"resolved_at": string,"status": Database["public"]['Enums']["request_status"]
+            }[]
+                           },
+"gm_request":
+{ Args: { "p_request_id": string }; Returns: {
+              "created_at": string,
+"evidence_page_ids": (string)[],
+"gm_message": string | null,
+"id": string,
+"message": string,
+"page_id": string,
+"participation_id": string,
+"requester_user_id": string,
+"resolved_at": string | null,
+"resolved_by": string | null,
+"revealed": Json | null,
+"source_block_id": string | null,
+"status": Database["public"]['Enums']["request_status"],
+"target_block_id": string | null,
+"world_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "knowledge_requests"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "is_gm_world_folder":
 { Args: { "p_name": string }; Returns: boolean
                            },
@@ -1182,6 +1211,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"knowledge_request_review":
+{ Args: { "p_request_id": string }; Returns: Json
+                           },
 "known_by_active":
 { Args: { "p_campaign_id": string,"p_eff_visibility": Database["public"]['Enums']["visibility_level"],"p_eff_visible_to": (string)[],"p_owner_user_id": string,"p_playthrough_id": string,"p_world_id": string }; Returns: boolean
                            },
@@ -1264,6 +1296,12 @@ isOneToOne: false
 "page_snapshot":
 { Args: { "p_page_id": string }; Returns: Json
                            },
+"participation_knows":
+{ Args: { "p_eff_visibility": Database["public"]['Enums']["visibility_level"],"p_eff_visible_to": (string)[],"p_owner_user_id": string,"p_participation_id": string }; Returns: boolean
+                           },
+"pin_unchosen":
+{ Args: { "p_chosen": (string)[],"p_page_id": string,"p_parent_block_id": string,"p_part": string,"p_visibility": Database["public"]['Enums']["visibility_level"],"p_visible_to": (string)[] }; Returns: undefined
+                           },
 "property_value_text":
 { Args: { "p_config": Json,"p_type": Database["public"]['Enums']["property_type"],"p_value": Json }; Returns: string
                            },
@@ -1284,6 +1322,9 @@ isOneToOne: false
                            },
 "resolve_block_mentions":
 { Args: { "p_block_id": string,"p_node": Json,"p_seen": Json,"p_world_id": string }; Returns: Record<string, unknown>
+                           },
+"resolve_knowledge_request":
+{ Args: { "p_approve": boolean,"p_audience"?: (string)[],"p_block_ids"?: (string)[],"p_gm_message"?: string,"p_image_ids"?: (string)[],"p_property_ids"?: (string)[],"p_request_id": string }; Returns: Database["public"]['Enums']["request_status"]
                            },
 "resolve_mentions":
 { Args: { "p_node": Json,"p_world_id": string }; Returns: Json
@@ -1387,6 +1428,9 @@ isOneToOne: false
                            },
 "visible_page_title":
 { Args: { "p_page_id": string,"p_world_id": string }; Returns: string
+                           },
+"with_audience":
+{ Args: { "p_audience": (string)[],"p_visibility": Database["public"]['Enums']["visibility_level"],"p_visible_to": (string)[] }; Returns: Record<string, unknown>
                            },
 "withdraw_knowledge_request":
 { Args: { "p_request_id": string }; Returns: undefined
