@@ -179,10 +179,10 @@ select is(pg_temp.stored('b1000000-0000-0000-0000-000000000006'), array['9a00000
 -- Un ref auténtico, pero de un bloque oculto del GM (Ana no lo ve)
 select pg_temp.as_admin();
 create temp table gm_ref as select public.mention_ref('b9000000-0000-0000-0000-000000000001',
-  '9a000000-0000-0000-0000-000000000002', 1) as ref;
+  '9a000000-0000-0000-0000-000000000002', 1) as ref; -- (F6.5: firma "página" o "página#bloque")
 grant select on gm_ref to authenticated;
 select set_config('request.jwt.claims', '{"sub": "11111111-1111-1111-1111-111111111111"}', true); -- el GM, con permisos de admin
-select is(public.mention_ref_page((select ref from gm_ref), 'a0000000-0000-0000-0000-000000000000'),
+select is(public.mention_ref_target((select ref from gm_ref), 'a0000000-0000-0000-0000-000000000000'),
   '9a000000-0000-0000-0000-000000000002', '(control: el ref de ese bloque del GM es válido)');
 select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
 select lives_ok(format($$ select public.apply_block_ops(%L, %L) $$, pg_temp.entry('Lo que callo'),

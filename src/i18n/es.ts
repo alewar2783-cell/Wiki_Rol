@@ -202,6 +202,9 @@ export const es = {
     create: (title: string) => `Crear página «${title}»`,
     createHint: "Nace oculta, en esta misma carpeta",
     alias: (alias: string) => `alias: ${alias}`,
+    // F6.5: menciones a bloques (NAV-09)
+    blockHint: "Escribe › o > después del nombre para enlazar una parte de la página.",
+    inPage: (title: string) => `en ${title}`,
     createFailed: "No se pudo crear la página.",
     hidden: "Una página que no puedes ver",
     trashed: "Esta página está en la papelera",
@@ -434,6 +437,9 @@ export const es = {
     hint: "Cuéntale al GM por qué tu personaje debería saber más. Pedir no te enseña nada: verás lo que el GM decida revelarte.",
     about: "Sobre esta parte:",
     wholePage: "Sobre toda la página",
+    // F6.5: desde un "???" (REQ-01c)
+    unknownLink: "Enlace desconocido",
+    aboutUnknown: "Sobre el enlace desconocido (???) de esta frase:",
     reason: "¿Por qué tu personaje lo sabría?",
     reasonPlaceholder: "Ej.: Lyra creció en el puerto y conoce a los contrabandistas.",
     evidence: "Pruebas de tu diario (opcional)",
@@ -467,6 +473,8 @@ export const es = {
     review: "Revisar",
     reviewTitle: (who: string) => `Solicitud de ${who}`,
     askedAbout: "Pidió sobre esta parte:",
+    askedFromUnknown: "Lo pidió desde un enlace desconocido (???) en",
+    targetBlock: "Apunta a la parte:",
     theirReason: "Su motivo:",
     openPage: "Abrir la página",
     whatToReveal: (who: string) => `Lo que ${who} aún no ve`,

@@ -390,7 +390,7 @@ El contenido **nuevo** creado por IA también existe como filas normales con `vi
 ### 3.13 Solicitudes de conocimiento (REQ)
 
 **`knowledge_requests`**
-`id`, `world_id`, `participation_id`, `requester_user_id` (el jugador, para el máximo de 5 pendientes, K-03), `page_id`, `target_block_id` (si la mención apuntaba a un bloque concreto), `source_block_id` (bloque desde donde se pidió: la mención `???` o la parte seleccionada), `message`, `evidence_page_ids uuid[]` (entradas de diario), `drafted_by_agent_id` (si la redactó una IA), `status` (`pending` | `approved` | `partially_approved` | `rejected`), `gm_message`, `revealed jsonb` (qué se reveló), `resolved_by`, `resolved_at`, `created_at`. Sin acceso directo (F6.3): se usa con `create_knowledge_request`, `withdraw_knowledge_request` y `my_knowledge_requests`.
+`id`, `world_id`, `participation_id`, `requester_user_id` (el jugador, para el máximo de 5 pendientes, K-03), `page_id`, `target_block_id` (si la mención apuntaba a un bloque concreto), `source_block_id` (bloque desde donde se pidió: la mención `???` o la parte seleccionada), `message`, `evidence_page_ids uuid[]` (entradas de diario), `drafted_by_agent_id` (si la redactó una IA), `status` (`pending` | `approved` | `partially_approved` | `rejected`), `gm_message`, `revealed jsonb` (qué se reveló), `resolved_by`, `resolved_at`, `created_at`. Desde un `???` (F6.5): `create_knowledge_request_from_mention` con la firma del `???`. Sin acceso directo (F6.3): se usa con `create_knowledge_request`, `withdraw_knowledge_request` y `my_knowledge_requests`.
 
 ### 3.14 Notificaciones
 

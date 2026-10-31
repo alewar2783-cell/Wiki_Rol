@@ -27,6 +27,15 @@ export type MentionAttrs = {
   ref: string | null;
   /** Solo el GM: la página está en la papelera. */
   trashed: boolean | null;
+  /** Si apunta a un bloque concreto (NAV-09): su id y su texto actual ("Trasfondo"). */
+  block_id: string | null;
+  block_label: string | null;
+};
+
+/** "Aldric" o "Aldric › Trasfondo". */
+const mentionLabel = (attrs: MentionAttrs) => {
+  const title = attrs.title ?? HIDDEN_LABEL;
+  return attrs.block_label ? `${title} › ${attrs.block_label}` : title;
 };
 
 /** Un atributo que se lee del servidor pero no se escribe en el HTML. */
@@ -60,6 +69,8 @@ export const Mention = Node.create<{ worldSlug: string }>({
         element.hasAttribute("data-mention-hidden") ? true : null,
       ),
       ref: quietAttribute((element) => element.getAttribute("data-mention-ref")),
+      block_id: quietAttribute((element) => element.getAttribute("data-mention-block")),
+      block_label: quietAttribute((element) => element.getAttribute("data-mention-block-label")),
       trashed: quietAttribute(),
     };
   },
@@ -83,21 +94,31 @@ export const Mention = Node.create<{ worldSlug: string }>({
       ];
     }
     const title = attrs.title ?? HIDDEN_LABEL;
+    const label = mentionLabel(attrs);
     return [
       "a",
       {
         class: attrs.trashed ? "mention mention-trashed" : "mention",
-        href: `/w/${this.options.worldSlug}/p/${attrs.page_id}`,
+        // una mención a un bloque lleva a ese bloque dentro de la página (NAV-09)
+        href: `/w/${this.options.worldSlug}/p/${attrs.page_id}${
+          attrs.block_id ? `#b-${attrs.block_id}` : ""
+        }`,
         "data-mention-id": attrs.page_id,
         "data-mention-title": title,
+        ...(attrs.block_id
+          ? {
+              "data-mention-block": attrs.block_id,
+              "data-mention-block-label": attrs.block_label ?? "",
+            }
+          : {}),
       },
-      attrs.icon ? `${attrs.icon} ${title}` : title,
+      attrs.icon ? `${attrs.icon} ${label}` : label,
     ];
   },
 
   renderText({ node }) {
     const attrs = node.attrs as MentionAttrs;
-    return attrs.hidden ? HIDDEN_LABEL : `@${attrs.title ?? ""}`;
+    return attrs.hidden ? HIDDEN_LABEL : `@${mentionLabel(attrs)}`;
   },
 });
 
@@ -214,7 +235,8 @@ export function plainText(doc: JSONContent): string {
   }
   if (doc.type === "mention") {
     const attrs = (doc.attrs ?? {}) as Partial<MentionAttrs>;
-    return attrs.hidden ? HIDDEN_LABEL : `@${attrs.title ?? "…"}`;
+    if (attrs.hidden) return HIDDEN_LABEL;
+    return `@${attrs.title ?? "…"}${attrs.block_label ? ` › ${attrs.block_label}` : ""}`;
   }
   return (doc.content ?? []).map(plainText).join("");
 }

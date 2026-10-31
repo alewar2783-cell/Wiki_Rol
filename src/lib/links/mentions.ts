@@ -16,8 +16,32 @@ export type PageOption = {
   crumbs: Crumb[];
 };
 
-/** Una opción del selector: mencionar una página que existe o crear una nueva. */
-export type MentionItem = ({ kind: "page" } & PageOption) | { kind: "create"; title: string };
+/** Un bloque de una página que se puede mencionar (NAV-09): "@Aldric › Trasfondo". */
+export type BlockOption = {
+  pageId: string;
+  pageTitle: string;
+  pageIcon: string | null;
+  blockId: string;
+  label: string;
+};
+
+/** Una opción del selector: mencionar una página, un bloque de una página o crear una nueva. */
+export type MentionItem =
+  | ({ kind: "page" } & PageOption)
+  | ({ kind: "block" } & BlockOption)
+  | { kind: "create"; title: string };
+
+/**
+ * "Aldric › Trasf" o "Aldric>Trasf": se busca la página "Aldric" y, en ella, los bloques que
+ * coinciden con "Trasf" (F6.5). Sin "›" ni ">", null (se buscan páginas).
+ */
+export function splitBlockQuery(raw: string): { page: string; block: string } | null {
+  const query = mentionQuery(raw);
+  const at = query.search(/[›>]/);
+  if (at < 0) return null;
+  const page = query.slice(0, at).trim();
+  return page ? { page, block: query.slice(at + 1).trim() } : null;
+}
 
 const MAX_TITLE = 200;
 

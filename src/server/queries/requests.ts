@@ -117,6 +117,20 @@ const valueText = (value: unknown): string | null => {
   return null;
 };
 
+/**
+ * El bloque desde donde se pidió, con su página real (REQ-08). Puede estar en otra página que
+ * la pedida: el "???" estaba en otro sitio (F6.5). Solo para el GM.
+ */
+export async function getRequestSource(
+  requestId: string,
+): Promise<{ pageId: string; pageTitle: string; text: string } | null> {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase.rpc("knowledge_request_source", { p_request_id: requestId });
+  if (!data || typeof data !== "object") return null;
+  const row = data as { page_id: string; page_title: string; text: string | null };
+  return { pageId: row.page_id, pageTitle: row.page_title, text: row.text ?? "" };
+}
+
 /** Lo que devuelve knowledge_request_review (columnas en snake_case). */
 type RawReview = {
   request: {

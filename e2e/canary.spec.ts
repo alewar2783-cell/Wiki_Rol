@@ -679,6 +679,58 @@ test("el GM revisa en su bandeja lo que Lyra aún no sabe y rechaza la solicitud
   await gm.close();
 });
 
+test("Ana sigue una mención a un bloque y pide información desde un ??? (clic derecho)", async ({
+  browser,
+}) => {
+  // F6.5 (NAV-09, REQ-01c, REQ-08): Puerto Niebla menciona «Capitana Vesna › Apariencia» (Ana la
+  // ve) y el panel oculto «Trasfondo oscuro» (Ana ve ???, sin su título con CANARIO-…)
+  test.setTimeout(60_000);
+  const ana = await browser.newPage();
+  const gm = await browser.newPage();
+  const leaksSoFar = watchLeaks(ana);
+  await signIn(ana, "ana@wiki.local");
+  await signIn(gm, "gm@wiki.local");
+  await ana.goto("/w/eldoria");
+  await playAs(ana, "Lyra · Los Lobos");
+  await ana.goto("/w/eldoria/p/e1d00000-0000-4000-8000-000000000102");
+  const sentence = shown(ana).locator("[id^='b-']", { hasText: "Su aspecto:" });
+  const toBlock = sentence.locator("a.mention", { hasText: "Capitana Vesna › Apariencia" });
+  await expect(toBlock).toHaveAttribute("href", /\/p\/e1d00000-0000-4000-8000-000000000115#b-/);
+  const unknown = sentence.locator("[data-mention-hidden]");
+  await expect(unknown).toHaveText("???");
+
+  // Clic derecho sobre el ??? → "Solicitar información"
+  await unknown.click({ button: "right" });
+  await ana.getByRole("menu", { name: "Enlace desconocido" }).getByRole("menuitem").click();
+  const form = ana.getByRole("form", { name: "Pedir información al GM" });
+  await expect(form).toContainText("Sobre el enlace desconocido (???)");
+  const reason = `Lyra oyó hablar de su pasado (${Date.now().toString(36)})`;
+  await form.getByLabel("¿Por qué tu personaje lo sabría?").fill(reason);
+  await form.getByRole("button", { name: "Enviar solicitud" }).click();
+  await expect(ana.getByRole("status")).toContainText("Solicitud enviada");
+  await ana.goto("/w/eldoria/solicitudes");
+  const mine = ana.getByRole("listitem").filter({ hasText: reason });
+  await expect(mine).toContainText("???"); // ni el título de la página pedida
+  await expect(mine).toContainText("Su aspecto: Capitana Vesna");
+  await expect(mine.getByRole("link", { name: "Capitana Vesna" })).toHaveCount(0);
+
+  // El GM ve el enlace real y desde dónde se pidió (REQ-08)
+  await gm.goto("/w/eldoria/solicitudes");
+  await gm.getByRole("link").filter({ hasText: reason }).click();
+  await expect(gm.getByText("Lo pidió desde un enlace desconocido (???) en")).toBeVisible();
+  const detail = gm.getByRole("main");
+  await expect(detail.getByRole("link", { name: "Puerto Niebla", exact: true })).toBeVisible();
+  await expect(detail.getByText("Apunta a la parte:")).toBeVisible();
+  await expect(detail.getByRole("link", { name: /Trasfondo oscuro/ })).toBeVisible();
+
+  // (deja la base como estaba)
+  await mine.getByRole("button", { name: "Retirar" }).click();
+  await expect(mine).toHaveCount(0);
+  expect(await leaksSoFar()).toEqual([]);
+  await ana.close();
+  await gm.close();
+});
+
 test("control: el GM sí recibe los CANARIO (el detector funciona)", async ({ page }) => {
   const leaksSoFar = watchLeaks(page);
   await signIn(page, "gm@wiki.local");

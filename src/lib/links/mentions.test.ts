@@ -7,6 +7,7 @@ import {
   normalize,
   type PageOption,
   parseAliases,
+  splitBlockQuery,
 } from "./mentions";
 
 const page = (title: string, extra: Partial<PageOption> = {}): PageOption => ({
@@ -79,5 +80,34 @@ describe("plainText con menciones", () => {
 
   it("una mención oculta se lee como ???", () => {
     expect(plainText(doc({ hidden: true }))).toBe("???");
+  });
+});
+
+describe("menciones a bloques (F6.5, NAV-09)", () => {
+  it("«Aldric › Trasf» o «Aldric>Trasf»: busca bloques de esa página", () => {
+    expect(splitBlockQuery("Aldric › Trasf")).toEqual({ page: "Aldric", block: "Trasf" });
+    expect(splitBlockQuery("Aldric>")).toEqual({ page: "Aldric", block: "" });
+    expect(splitBlockQuery("Rey Aldric > La guerra]]")).toEqual({
+      page: "Rey Aldric",
+      block: "La guerra",
+    });
+  });
+
+  it("sin › ni >, o sin página delante, busca páginas", () => {
+    expect(splitBlockQuery("Aldric")).toBeNull();
+    expect(splitBlockQuery("> Trasfondo")).toBeNull();
+  });
+
+  it("su texto es «@Aldric › Trasfondo»", () => {
+    const doc = {
+      type: "doc",
+      content: [
+        {
+          type: "mention",
+          attrs: { page_id: "p", title: "Aldric", block_id: "b", block_label: "Trasfondo" },
+        },
+      ],
+    };
+    expect(plainText(doc)).toBe("@Aldric › Trasfondo");
   });
 });

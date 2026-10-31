@@ -4,7 +4,7 @@ import { generateKeyBetween } from "fractional-indexing";
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { es } from "@/i18n/es";
-import { type Crumb, type PageOption, parseAliases } from "@/lib/links/mentions";
+import { type BlockOption, type Crumb, type PageOption, parseAliases } from "@/lib/links/mentions";
 import { createSupabaseServerClient } from "@/server/supabase";
 
 const id = z.uuid();
@@ -26,6 +26,38 @@ export async function findPagesForMention(worldId: string, query: string): Promi
     pageKind: row.kind,
     matchedAlias: row.matched_alias,
     crumbs: (Array.isArray(row.crumbs) ? row.crumbs : []) as Crumb[],
+  }));
+}
+
+/**
+ * Menciones a bloques (NAV-09): la página que mejor coincide con `pageQuery` y, en ella, los
+ * bloques que quien escribe ve y coinciden con `blockQuery` (los títulos primero).
+ */
+export async function findBlocksForMention(
+  worldId: string,
+  pageQuery: string,
+  blockQuery: string,
+): Promise<BlockOption[]> {
+  if (!id.safeParse(worldId).success) return [];
+  const supabase = await createSupabaseServerClient();
+  const { data: pages } = await supabase.rpc("find_pages", {
+    p_world_id: worldId,
+    p_query: pageQuery.slice(0, 200),
+    p_limit: 1,
+  });
+  const page = pages?.[0];
+  if (!page || page.kind !== "page") return [];
+  const { data } = await supabase.rpc("find_page_blocks", {
+    p_page_id: page.id,
+    p_query: blockQuery.slice(0, 200),
+    p_limit: 8,
+  });
+  return (data ?? []).map((row) => ({
+    pageId: page.id,
+    pageTitle: page.title,
+    pageIcon: page.icon,
+    blockId: row.id,
+    label: row.label.slice(0, 60),
   }));
 }
 

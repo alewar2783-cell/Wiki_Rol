@@ -1206,6 +1206,7 @@ export function BlockEditor({
     return (
       <div
         key={block.id}
+        id={`b-${block.id}`}
         onDragOver={(event) => onDragOverRow(event, block.id)}
         onDrop={onDropHere}
         className={`group relative flex items-start gap-2 ${depth === 0 ? "md:-ml-7" : ""} ${

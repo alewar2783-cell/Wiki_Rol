@@ -7,9 +7,18 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { es } from "@/i18n/es";
 import { docOf, richTextExtensions } from "@/lib/blocks/rich-text";
-import { mentionItems, mentionQuery, type MentionItem } from "@/lib/links/mentions";
+import {
+  mentionItems,
+  mentionQuery,
+  type MentionItem,
+  splitBlockQuery,
+} from "@/lib/links/mentions";
 import { useHydrated } from "@/lib/use-hydrated";
-import { createPageFromMention, findPagesForMention } from "@/server/actions/mentions";
+import {
+  createPageFromMention,
+  findBlocksForMention,
+  findPagesForMention,
+} from "@/server/actions/mentions";
 import { type BlockKeyHandlers, BlockKeys, type MenuKey } from "./block-keys";
 import { BLOCK_DRAG_TYPE } from "./editor-events";
 import { MentionMenu } from "./mention-menu";
@@ -32,8 +41,24 @@ type Props = {
 };
 
 /** El nodo que se inserta al elegir una página (el servidor solo guarda page_id). */
-const mentionNodes = (page: { id: string; title: string; icon?: string | null }) => [
-  { type: "mention", attrs: { page_id: page.id, title: page.title, icon: page.icon ?? null } },
+const mentionNodes = (page: {
+  id: string;
+  title: string;
+  icon?: string | null;
+  blockId?: string;
+  blockLabel?: string;
+}) => [
+  {
+    type: "mention",
+    attrs: {
+      page_id: page.id,
+      title: page.title,
+      icon: page.icon ?? null,
+      // NAV-09: "@Aldric › Trasfondo"
+      block_id: page.blockId ?? null,
+      block_label: page.blockLabel ?? null,
+    },
+  },
   { type: "text", text: " " },
 ];
 
@@ -81,6 +106,17 @@ export function TextBlock({
   const pick = async (editor: Editor, range: Range, item: MentionItem) => {
     if (item.kind === "page") {
       editor.chain().focus().insertContentAt(range, mentionNodes(item)).run();
+      return;
+    }
+    if (item.kind === "block") {
+      const node = {
+        id: item.pageId,
+        title: item.pageTitle,
+        icon: item.pageIcon,
+        blockId: item.blockId,
+        blockLabel: item.label,
+      };
+      editor.chain().focus().insertContentAt(range, mentionNodes(node)).run();
       return;
     }
     // Crear la página primero y enlazarla después: así el enlace nunca apunta a una que no existe
@@ -145,11 +181,22 @@ export function TextBlock({
         }),
         MentionSuggestions.configure({
           getCallbacks: () => ({
-            search: async (raw) =>
-              mentionItems(
+            search: async (raw) => {
+              // "Aldric › Trasf": los bloques de esa página (F6.5, NAV-09)
+              const split = splitBlockQuery(raw);
+              if (split) {
+                const blocks = await findBlocksForMention(
+                  placeRef.current.worldId,
+                  split.page,
+                  split.block,
+                );
+                return blocks.map((block) => ({ kind: "block" as const, ...block }));
+              }
+              return mentionItems(
                 await findPagesForMention(placeRef.current.worldId, mentionQuery(raw)),
                 raw,
-              ),
+              );
+            },
             show: showMenu,
             pick: (editor, range, item) => void pick(editor, range, item),
           }),
