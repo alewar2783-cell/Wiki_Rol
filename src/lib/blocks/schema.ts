@@ -131,7 +131,8 @@ export const blockOpSchema = z.discriminatedUnion("op", [
   z.object({
     op: z.literal("setVisibility"),
     id,
-    visibility: z.enum(["gm", "all", "custom"]),
+    // "private" solo existe en el diario (F6.2): la base lo rechaza en cualquier otra página
+    visibility: z.enum(["gm", "all", "custom", "private"]),
     visible_to: z.array(id).max(50),
   }),
 ]);

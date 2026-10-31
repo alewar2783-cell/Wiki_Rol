@@ -324,6 +324,7 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
                 hasUnsaved={false}
                 properties={sheetProperties}
                 playerMode
+                privateBlocks={myJournal?.isPublic}
               />
             ) : (
               <>

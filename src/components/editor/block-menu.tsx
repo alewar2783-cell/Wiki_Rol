@@ -25,6 +25,8 @@ type Props = {
     inheritLabel: string;
     onChange: (value: VisibilityValue) => void;
   };
+  /** En una entrada pública del diario: "Privado: solo tú y el GM" (F6.2). */
+  privateToggle?: { value: boolean; onChange: (on: boolean) => void };
   onDuplicate: () => void;
   onDelete: () => void;
   onDragStart: (event: DragEvent<HTMLButtonElement>) => void;
@@ -41,6 +43,7 @@ export function BlockMenu({
   variant,
   onVariant,
   visibility,
+  privateToggle,
   onDuplicate,
   onDelete,
   onDragStart,
@@ -81,6 +84,23 @@ export function BlockMenu({
                     onChange={visibility.onChange}
                   />
                 </div>
+                <hr className="border-wiki-border my-1" />
+              </>
+            )}
+            {privateToggle && (
+              <>
+                <label className="flex items-start gap-2 px-2 py-1">
+                  <input
+                    type="checkbox"
+                    className="mt-1"
+                    checked={privateToggle.value}
+                    onChange={(event) => privateToggle.onChange(event.target.checked)}
+                  />
+                  <span>
+                    {es.journals.privateBlockToggle}
+                    <span className="text-wiki-muted block text-xs">{es.journals.privateBlockHint}</span>
+                  </span>
+                </label>
                 <hr className="border-wiki-border my-1" />
               </>
             )}

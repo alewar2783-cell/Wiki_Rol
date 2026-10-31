@@ -20,6 +20,11 @@ export type MentionAttrs = {
   icon: string | null;
   /** Quien lee no ve la página: llega sin id ni título y se muestra "???" (NAV-08). */
   hidden: boolean | null;
+  /**
+   * Con "???": una firma opaca que solo el servidor sabe traducir a su página (F6.2). Así el
+   * "???" sigue ahí al guardar el bloque, sin que el navegador sepa nunca qué página es.
+   */
+  ref: string | null;
   /** Solo el GM: la página está en la papelera. */
   trashed: boolean | null;
 };
@@ -54,6 +59,7 @@ export const Mention = Node.create<{ worldSlug: string }>({
       hidden: quietAttribute((element) =>
         element.hasAttribute("data-mention-hidden") ? true : null,
       ),
+      ref: quietAttribute((element) => element.getAttribute("data-mention-ref")),
       trashed: quietAttribute(),
     };
   },
@@ -65,7 +71,16 @@ export const Mention = Node.create<{ worldSlug: string }>({
   renderHTML({ node }) {
     const attrs = node.attrs as MentionAttrs;
     if (attrs.hidden || !attrs.page_id) {
-      return ["span", { class: "mention mention-hidden", "data-mention-hidden": "" }, HIDDEN_LABEL];
+      return [
+        "span",
+        {
+          class: "mention mention-hidden",
+          "data-mention-hidden": "",
+          // al copiar y pegar dentro del editor, la firma viaja con el "???"
+          ...(attrs.ref ? { "data-mention-ref": attrs.ref } : {}),
+        },
+        HIDDEN_LABEL,
+      ];
     }
     const title = attrs.title ?? HIDDEN_LABEL;
     return [
