@@ -436,3 +436,17 @@ insert into public.knowledge_requests (id, world_id, participation_id, requester
   ('e1d00000-0000-4000-8000-000000000a01', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-0000000000f3',
    'aaaaaaaa-0000-4000-8000-000000000003', 'e1d00000-0000-4000-8000-000000000115',
    'CANARIO-2b9f6d41-solicitud Tork la vio pagar a unos contrabandistas en el muelle.');
+
+-- ── Menciones a bloques (F6.5, NAV-09) ───────────────────────────────
+-- En Puerto Niebla, una mención a la parte «Apariencia» de la Capitana Vesna (todos la ven) y otra
+-- a su panel oculto «Trasfondo oscuro»: Ana ve "???" (su título lleva CANARIO-…) y desde ahí
+-- puede pedir información con clic derecho (REQ-01c).
+insert into public.blocks (id, world_id, page_id, parent_block_id, type, content, position, visibility, visible_to) values
+  ('e1d00000-0000-4000-8000-000000000b20', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000102', null, 'paragraph',
+   pg_temp.rich_nodes(jsonb_build_array(pg_temp.txt('Su aspecto: '),
+     jsonb_build_object('type', 'mention', 'attrs', jsonb_build_object('page_id', 'e1d00000-0000-4000-8000-000000000115',
+       'block_id', 'e1d00000-0000-4000-8000-000000000b05')),
+     pg_temp.txt('. Su pasado: '),
+     jsonb_build_object('type', 'mention', 'attrs', jsonb_build_object('page_id', 'e1d00000-0000-4000-8000-000000000115',
+       'block_id', 'e1d00000-0000-4000-8000-000000000b0b')),
+     pg_temp.txt('.'))), 'a2', 'all', '{}');

@@ -1,6 +1,6 @@
 "use client";
 
-import { FilePlus2, FileText, Folder } from "lucide-react";
+import { FilePlus2, FileText, Folder, Pilcrow } from "lucide-react";
 import { es } from "@/i18n/es";
 import { crumbsLabel, type MentionItem } from "@/lib/links/mentions";
 
@@ -35,7 +35,7 @@ export function MentionMenu({
       )}
       {items.map((item, index) => (
         <button
-          key={item.kind === "page" ? item.id : "create"}
+          key={item.kind === "page" ? item.id : item.kind === "block" ? item.blockId : "create"}
           type="button"
           role="option"
           aria-selected={index === selected}
@@ -48,7 +48,17 @@ export function MentionMenu({
             index === selected ? "bg-wiki-canvas text-wiki-accent" : "hover:bg-wiki-canvas"
           }`}
         >
-          {item.kind === "page" ? (
+          {item.kind === "block" ? (
+            <>
+              <Pilcrow size={14} className="text-wiki-muted mt-0.5 shrink-0" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate">{item.label}</span>
+                <span className="text-wiki-muted block truncate text-xs">
+                  {es.mentions.inPage(item.pageTitle)}
+                </span>
+              </span>
+            </>
+          ) : item.kind === "page" ? (
             <>
               <span className="text-wiki-muted mt-0.5 shrink-0">
                 {item.icon ?? <PageIcon folder={item.pageKind === "folder"} />}
@@ -78,6 +88,9 @@ export function MentionMenu({
           )}
         </button>
       ))}
+      {items.some((item) => item.kind === "page") && (
+        <p className="text-wiki-muted px-2 pt-1 text-xs">{es.mentions.blockHint}</p>
+      )}
     </div>
   );
 }

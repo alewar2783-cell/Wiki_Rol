@@ -59,6 +59,32 @@ export async function createKnowledgeRequest(
   return { ok: true };
 }
 
+const mentionInput = z.object({
+  worldSlug: z.string().min(1).max(100),
+  // "<bloque>:<código>": la firma opaca del "???" (F6.2); el servidor sabe adónde apunta
+  ref: z.string().regex(/^[0-9a-f-]{36}:[0-9a-f]{32}$/i),
+  message: z.string().trim().min(1).max(1000),
+  evidence: z.array(z.uuid()).max(5),
+});
+
+/** Pide información sobre un enlace desconocido "???" (F6.5, REQ-01c). */
+export async function createKnowledgeRequestFromMention(
+  raw: z.input<typeof mentionInput>,
+): Promise<RequestOutcome> {
+  const parsed = mentionInput.safeParse(raw);
+  if (!parsed.success) return failure(es.requests.errors.reason);
+  const { worldSlug, ref, message, evidence } = parsed.data;
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("create_knowledge_request_from_mention", {
+    p_ref: ref,
+    p_message: message,
+    p_evidence_page_ids: evidence,
+  });
+  if (error) return failure(requestError(error));
+  revalidatePath(`/w/${worldSlug}/solicitudes`);
+  return { ok: true };
+}
+
 const withdrawInput = z.object({ worldSlug: z.string().min(1).max(100), requestId: z.uuid() });
 
 /** Retira una solicitud pendiente. */

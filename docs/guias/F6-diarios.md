@@ -16,7 +16,7 @@ cuando me digas.
 | **F6.2** | **Privacidad de las menciones del diario**: los enlaces desde una entrada privada solo los ven su autor y el GM; bloques privados dentro de una entrada pública (DIA-02, DIA-03, DIA-04) | ✅ |
 | **F6.3** | **Solicitudes de conocimiento (jugador)**: botón "Solicitar información", pedir "más sobre esto" de una parte, estado de sus solicitudes, máximo 5 pendientes (REQ-01, REQ-04..06) | ✅ |
 | **F6.4** | **Bandeja del GM**: ver lo que el personaje aún no sabe, revelar todo, una parte o rechazar, y a quién (REQ-02, REQ-03) | ✅ |
-| **F6.5** | **Menciones a bloques** (`@Aldric › Trasfondo`) y pedir información desde un `???` (NAV-09, REQ-01c, REQ-08) | ⏳ |
+| **F6.5** | **Menciones a bloques** (`@Aldric › Trasfondo`) y pedir información desde un `???` (NAV-09, REQ-01c, REQ-08) | ✅ |
 | **F6.6** | **Campana de avisos**: solicitudes, revelaciones y cambios, con textos que nunca dicen lo que el destinatario no puede ver (NOTIF-01..04) | ⏳ |
 | **F6.7** | Comprobación del **DoD v1.0** (canario ampliado con diarios y solicitudes) | ⏳ |
 
@@ -199,3 +199,36 @@ oculto, **Aprobada en parte**. El jugador lo ve en **Mis solicitudes**, con tu m
   párrafo de dentro (el panel se marca solo), elige **Solo a Lyra · Los Lobos**, escribe un mensaje y **Revelar lo
   marcado**.
 - Como Ana, abre la Capitana Vesna: ya ves el panel y ese párrafo. Como Bruno, nada cambió.
+
+## Menciones a bloques y pedir desde un `???` (F6.5)
+
+**Mencionar una parte de una página (NAV-09):** al escribir una mención, pon **›** o **>** después del nombre de la
+página: `[[Capitana Vesna > Apar` (o `@Vesna>Apar`, sin espacios). El selector ofrece las partes de esa página que ves
+(primero los títulos). La mención se lee **Capitana Vesna › Apariencia** y lleva directamente a esa parte de la página.
+Si quien lee no ve la página **o esa parte**, ve `???` (S-02), igual que con cualquier mención.
+
+**Pedir desde un `???` (REQ-01c):** **clic derecho** sobre un `???` (o **mantener pulsado** en el móvil) →
+**Solicitar información**. Se abre el formulario de siempre, citando la frase donde está el `???`.
+- El navegador nunca sabe adónde apunta: solo envía la **firma** del `???` (F6.2) y la base la traduce.
+- En **Mis solicitudes** sale como **???**, con la frase donde estaba; nunca el título. Tampoco si el `???` apuntaba a una
+  parte oculta de una página que sí ves (diría dónde está el secreto).
+- No avisa de "ya lo pediste": eso diría si dos `???` son lo mismo.
+
+**Lo que ve el GM (REQ-08):** en la bandeja, la página **real**; en la revisión, "Lo pidió desde un enlace desconocido
+(???) en **Puerto Niebla**" con la frase (y la mención ya resuelta), y "Apunta a la parte: …" con el enlace al bloque.
+
+**Por dentro:**
+- La mención guarda `page_id` y, si apunta a un bloque, `block_id`. `get_page_blocks` le pone título y texto del bloque
+  (`block_label`) solo si quien lee ve los dos; `find_page_blocks` alimenta el selector.
+- Las firmas firman "página" o "página#bloque"; `create_knowledge_request_from_mention` crea la solicitud con
+  `page_id` y `target_block_id` del destino y `source_block_id` del bloque donde estaba el `???`.
+- `knowledge_request_source` (solo GM) da el bloque de origen con su página.
+- Test pgTAP `block_mentions.test.sql`. En el mundo demo, Puerto Niebla menciona **Capitana Vesna › Apariencia** y el
+  panel oculto "Trasfondo oscuro" (Ana ve `???`; su título lleva CANARIO).
+
+**Qué puedes probar:**
+- Como Ana, abre **Puerto Niebla**: "Su aspecto: **Capitana Vesna › Apariencia**" (pulsa: te lleva a esa parte) y "Su
+  pasado: ???".
+- Clic derecho sobre ese `???` → **Solicitar información** → envía. En **Solicitudes** sale "???".
+- Como GM, ábrela en **Solicitudes**: verás que se pidió desde Puerto Niebla y que apunta a "Trasfondo oscuro".
+- En tu diario, escribe `[[Capitana Vesna > Apar` y elige **Apariencia**.

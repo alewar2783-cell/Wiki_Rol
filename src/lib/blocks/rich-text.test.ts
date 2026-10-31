@@ -17,6 +17,12 @@ describe("mención", () => {
     );
   });
 
+  it("una mención a un bloque enlaza a ese bloque: «Aldric › Trasfondo» (F6.5)", () => {
+    const out = html({ page_id: "p1", title: "Aldric", block_id: "b1", block_label: "Trasfondo" });
+    expect(out).toContain('href="/w/eldoria/p/p1#b-b1"');
+    expect(out).toContain(">Aldric › Trasfondo<");
+  });
+
   it("un ??? lleva su firma opaca para no perderse al copiar y guardar (F6.2)", () => {
     const out = html({ hidden: true, ref: "b1:abc" });
     expect(out).toContain('data-mention-hidden="" data-mention-ref="b1:abc"');

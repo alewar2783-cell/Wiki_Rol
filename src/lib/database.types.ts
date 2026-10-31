@@ -1064,6 +1064,9 @@ isOneToOne: false
 "create_knowledge_request":
 { Args: { "p_evidence_page_ids"?: (string)[],"p_message": string,"p_page_id": string,"p_source_block_id"?: string }; Returns: string
                            },
+"create_knowledge_request_from_mention":
+{ Args: { "p_evidence_page_ids"?: (string)[],"p_message": string,"p_ref": string }; Returns: string
+                           },
 "create_page_from_template":
 { Args: { "p_collection_id"?: string,"p_parent_id"?: string,"p_position"?: string,"p_template_id": string,"p_title": string }; Returns: string
                            },
@@ -1092,6 +1095,11 @@ isOneToOne: false
                            },
 "f_unaccent":
 { Args: { "p_text": string }; Returns: string
+                           },
+"find_page_blocks":
+{ Args: { "p_limit"?: number,"p_page_id": string,"p_query": string }; Returns: {
+              "id": string,"label": string,"type": string
+            }[]
                            },
 "find_pages":
 { Args: { "p_limit"?: number,"p_query": string,"p_world_id": string }; Returns: {
@@ -1214,6 +1222,9 @@ isOneToOne: false
 "knowledge_request_review":
 { Args: { "p_request_id": string }; Returns: Json
                            },
+"knowledge_request_source":
+{ Args: { "p_request_id": string }; Returns: Json
+                           },
 "known_by_active":
 { Args: { "p_campaign_id": string,"p_eff_visibility": Database["public"]['Enums']["visibility_level"],"p_eff_visible_to": (string)[],"p_owner_user_id": string,"p_playthrough_id": string,"p_world_id": string }; Returns: boolean
                            },
@@ -1237,10 +1248,13 @@ isOneToOne: false
 "mention_ids_in_order":
 { Args: { "p_node": Json }; Returns: (string)[]
                            },
-"mention_ref":
-{ Args: { "p_block_id": string,"p_occurrence": number,"p_page_id": string }; Returns: string
+"mention_key":
+{ Args: { "p_attrs": Json }; Returns: string
                            },
-"mention_ref_page":
+"mention_ref":
+{ Args: { "p_block_id": string,"p_key": string,"p_occurrence": number }; Returns: string
+                           },
+"mention_ref_target":
 { Args: { "p_ref": string,"p_world_id": string }; Returns: string
                            },
 "mentioned_page_ids":

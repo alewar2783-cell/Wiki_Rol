@@ -138,6 +138,8 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
   // F6.3: un jugador (con personaje activo) pide información sobre una página que ve. No en
   // su propio diario (ahí todo es suyo) ni en "Ver como…"
   const canRequest = !isGm && !viewAs && !myJournal && !!world.activeParticipationId;
+  // F6.5: desde un "???" se puede pedir también en su propio diario
+  const canAskUnknown = !isGm && !viewAs && !!world.activeParticipationId;
   const [tree, audienceOptions, blocks, infobox, history, aliases, backlinks, journalEntries] =
     await Promise.all([
       getWorldTree(world.id, viewAs?.id),
@@ -149,7 +151,7 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
       editing && isPage ? getPageHistory(page.id) : Promise.resolve(noHistory),
       editing ? getPageAliases(page.id) : Promise.resolve([]),
       getPageBacklinks(page.id, viewAs?.id),
-      canRequest && world.activeParticipationId
+      canAskUnknown && world.activeParticipationId
         ? getJournalEntries(world.activeParticipationId)
         : Promise.resolve([]),
     ]);
@@ -251,8 +253,13 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
         )}
       </header>
 
-      {canRequest && (
-        <RequestInfo worldSlug={world.slug} pageId={page.id} journalEntries={journalEntries} />
+      {canAskUnknown && (
+        <RequestInfo
+          worldSlug={world.slug}
+          pageId={page.id}
+          journalEntries={journalEntries}
+          showButton={canRequest}
+        />
       )}
 
       {/* F6.1: mi diario. En la carpeta, escribir una entrada nueva; en una entrada, sus ajustes */}

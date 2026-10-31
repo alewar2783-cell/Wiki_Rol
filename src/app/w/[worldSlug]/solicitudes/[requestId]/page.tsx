@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ReviewForm } from "@/components/requests/review-form";
 import { es } from "@/i18n/es";
-import { getRequestReview } from "@/server/queries/requests";
+import { getRequestReview, getRequestSource } from "@/server/queries/requests";
 import { getWorldContext } from "@/server/queries/worlds";
 
 export const metadata: Metadata = { title: `${es.requests.inbox} — ${es.app.name}` };
@@ -31,13 +31,18 @@ async function ReviewContent({
   const world = await getWorldContext(worldSlug);
   // Un jugador (o una solicitud de otro mundo) recibe lo mismo que si no existiera
   if (!world || world.myRole !== "gm") notFound();
-  const review = await getRequestReview(requestId);
+  const [review, source] = await Promise.all([
+    getRequestReview(requestId),
+    getRequestSource(requestId),
+  ]);
   if (!review) notFound();
   const { request, page } = review;
   const who = request.participationLabel;
   const date = new Intl.DateTimeFormat("es", { dateStyle: "medium", timeStyle: "short" });
-  const source = request.sourceBlockId
-    ? review.blocks.find((block) => block.id === request.sourceBlockId)
+  // F6.5: se pidió desde un "???" de otra página (REQ-08: el GM ve el enlace real)
+  const fromElsewhere = source && source.pageId !== page.id;
+  const target = request.targetBlockId
+    ? review.blocks.find((block) => block.id === request.targetBlockId)
     : undefined;
 
   return (
@@ -59,9 +64,29 @@ async function ReviewContent({
             {page.title}
           </Link>
         </p>
+        {target && (
+          <p>
+            <span className="text-wiki-muted">{es.requests.targetBlock}</span>{" "}
+            <Link href={`/w/${world.slug}/p/${page.id}#b-${target.id}`} className="text-wiki-link">
+              {target.text || page.title}
+            </Link>
+          </p>
+        )}
         {source && (
           <div>
-            <p className="text-wiki-muted">{es.requests.askedAbout}</p>
+            <p className="text-wiki-muted">
+              {fromElsewhere ? (
+                <>
+                  {es.requests.askedFromUnknown}{" "}
+                  <Link href={`/w/${world.slug}/p/${source.pageId}`} className="text-wiki-link">
+                    {source.pageTitle}
+                  </Link>
+                  :
+                </>
+              ) : (
+                es.requests.askedAbout
+              )}
+            </p>
             <blockquote className="border-wiki-accent border-l-2 pl-2 italic">
               {source.text}
             </blockquote>

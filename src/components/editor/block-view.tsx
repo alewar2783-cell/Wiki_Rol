@@ -87,7 +87,9 @@ function renderList(blocks: BlockNode[], context: Context): ReactNode {
   return blocks.map((block, index) => (
     <div
       key={block.id}
-      className={`group flex items-start gap-2 ${blockRowSpacing[block.type] ?? ""}`}
+      // ancla para las menciones a un bloque: /p/…#b-<id> (NAV-09)
+      id={`b-${block.id}`}
+      className={`group flex scroll-mt-20 items-start gap-2 ${blockRowSpacing[block.type] ?? ""}`}
     >
       <Marker
         type={block.type}
