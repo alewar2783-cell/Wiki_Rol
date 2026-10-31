@@ -405,6 +405,11 @@ export const es = {
     private: "Privada",
     publicHint: "La lee todo el mundo (también quien juega otras partidas).",
     privateHint: "Solo la lees tú y el GM.",
+    // F6.2: bloques privados dentro de una entrada pública
+    privateBlockToggle: "🔒 Privado",
+    privateBlockHint: "Solo lo lees tú y el GM.",
+    privateBlock: "Privado: solo lo lees tú y el GM",
+    privateBlockGm: "Privado: solo lo leen su autor y tú",
     write: "Escribir",
     creating: "Creando…",
     yourEntry: "Es una entrada de tu diario: escribe abajo. Se guarda sola.",
@@ -416,6 +421,7 @@ export const es = {
     cancel: "Cancelar",
     errors: {
       notYours: "Solo puedes escribir en tu propio diario.",
+      hiddenMention: "Solo puedes mencionar páginas que ves.",
       title: "La entrada necesita un título.",
       generic: "No se pudo. Prueba otra vez.",
     },

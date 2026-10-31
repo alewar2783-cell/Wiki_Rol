@@ -91,6 +91,16 @@ describe("diffOps con visibilidad", () => {
     expect(diffOps([], [secret]).map((op) => op.op)).toEqual(["restore", "setVisibility"]);
   });
 
+  it("un bloque privado del diario se restaura privado (F6.2)", () => {
+    const mine = { ...block(B, "s", "a1"), visibility: "private" as const };
+    expect(diffOps([], [mine]).at(-1)).toEqual({
+      op: "setVisibility",
+      id: B,
+      visibility: "private",
+      visible_to: [],
+    });
+  });
+
   it("el orden de las audiencias no cuenta como cambio", () => {
     const one = { ...block(A, "x", "a0"), visibility: "custom" as const, visibleTo: [B, C] };
     const two = { ...block(A, "x", "a0"), visibility: "custom" as const, visibleTo: [C, B] };

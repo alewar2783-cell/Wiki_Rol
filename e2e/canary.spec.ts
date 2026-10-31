@@ -14,6 +14,8 @@ const HIDDEN_PAGES = ["104", "108", "111", "112", "114", "133"].map(
 // La página de NPC del DoD de la F2 (seed: "Capitana Vesna")
 const NPC_PAGE = "/w/eldoria/p/e1d00000-0000-4000-8000-000000000115";
 const UNKNOWN = "¡El personaje no sabe esto!";
+// La entrada pública del diario de Tork, con un bloque privado dentro (F6.2)
+const TORK_PUBLIC_ENTRY = "/w/eldoria/p/e1d00000-0000-4000-8000-000000000132";
 
 /**
  * Apunta todas las respuestas que contengan alguno de los textos vigilados (se revisan al final).
@@ -250,6 +252,12 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   await expect(sessions.getByRole("link", { name: "Resumen" })).toBeVisible();
   await expect(tree(page)).not.toContainText("Sesiones · Los Lobos");
 
+  // F6.2: la entrada pública del diario de Tork tiene un bloque privado (solo Bruno y el GM) que
+  // menciona a la Capitana Vesna: ni el bloque ni su backlink (página de NPC, arriba) le llegan
+  await page.goto(TORK_PUBLIC_ENTRY);
+  await expect(shown(page).getByText("Rompí la puerta de un golpe.")).toBeVisible();
+  await expect(shown(page).getByText("me reconoció")).toHaveCount(0);
+
   // F3.4: la búsqueda (Ctrl+K) encuentra lo que Ana ve y nada de lo oculto
   await page.keyboard.press("Control+k");
   const search = page.getByRole("dialog", { name: "Buscar en el mundo" });
@@ -258,7 +266,16 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   await expect(search.getByRole("option").first()).toContainText("Capitana Vesna");
   // canario, título de una página oculta, panel oculto, página de Tork, valor oculto y criatura
   // oculta del bestiario ("trasfondo" a secas encontraría "Trasgo…" por parecido de letras)
-  for (const text of ["canario", "traidor", "trasfondo oscuro", "deuda", "draskova", "devorador"]) {
+  // y el bloque privado del diario de Tork
+  for (const text of [
+    "canario",
+    "traidor",
+    "trasfondo oscuro",
+    "deuda",
+    "draskova",
+    "devorador",
+    "reconocio",
+  ]) {
     await searchBox.fill(text);
     await expect(search.getByText("No hay nada con ese texto que puedas ver."), text).toBeVisible();
   }
@@ -526,6 +543,8 @@ test("Ana escribe su diario: Bruno lee lo público y no sabe nada de lo privado"
   await expect(journal).toBeVisible({ timeout: 15_000 });
   const folderUrl = ana.url();
 
+  // (títulos únicos: en la base local quedan las entradas de otras ejecuciones)
+  const run = Date.now().toString(36);
   const write = async (title: string, visibility: "Pública" | "Privada", text: string) => {
     await ana.goto(folderUrl);
     const form = ana.getByRole("form", { name: "Nueva entrada" });
@@ -538,15 +557,34 @@ test("Ana escribe su diario: Bruno lee lo público y no sabe nada de lo privado"
     await expect(shown(ana).getByText("Autoguardado", { exact: true })).toBeVisible();
     return ana.url();
   };
-  const publicUrl = await write("Lyra, día 1", "Pública", "Hoy conocimos a la Capitana Vesna.");
-  const privateUrl = await write("Lo que Lyra calla", "Privada", "No me fío de Tork.");
+  const publicUrl = await write(
+    `Lyra, día 1 (${run})`,
+    "Pública",
+    "Hoy conocimos a la Capitana Vesna.",
+  );
+  // F6.2: en la entrada pública, un segundo párrafo privado (⋮⋮ → 🔒 Privado)
+  await ana.keyboard.press("Enter");
+  await ana.keyboard.type("Pero me da miedo.");
+  const rows = shown(ana).getByRole("button", {
+    name: "Opciones del bloque (arrastra para mover)",
+  });
+  await rows.nth(1).click();
+  await ana
+    .getByRole("menu")
+    .getByRole("checkbox", { name: /Privado/ })
+    .check();
+  await ana.mouse.click(1, 1); // fuera del menú: se cierra
+  await expect(shown(ana).getByLabel("Privado: solo lo lees tú y el GM")).toHaveCount(1);
+  await expect(shown(ana).getByText("Autoguardado", { exact: true })).toBeVisible();
+  const privateUrl = await write(`Lo que Lyra calla (${run})`, "Privada", "No me fío de Tork.");
 
   // Bruno lee la pública (sin poder escribir en ella) y no ve la privada ni por la dirección
   await bruno.goto(folderUrl);
-  await expect(shown(bruno).getByRole("link", { name: "Lyra, día 1" })).toBeVisible();
-  await expect(shown(bruno).getByText("Lo que Lyra calla")).toHaveCount(0);
+  await expect(shown(bruno).getByRole("link", { name: `Lyra, día 1 (${run})` })).toBeVisible();
+  await expect(shown(bruno).getByText(`Lo que Lyra calla (${run})`)).toHaveCount(0);
   await bruno.goto(publicUrl);
   await expect(shown(bruno).getByText("Hoy conocimos a la Capitana Vesna.")).toBeVisible();
+  await expect(shown(bruno).getByText("Pero me da miedo.")).toHaveCount(0);
   await expect(shown(bruno).locator("[contenteditable=true]")).toHaveCount(0);
   await expect(bruno.getByRole("form", { name: "Nueva entrada" })).toHaveCount(0);
   await bruno.goto(privateUrl);
@@ -591,6 +629,10 @@ test("Bruno ve lo de Tork en la página de NPC, pero no lo de Lyra ni lo oculto"
   await expect(page.getByText("Todo el puerto la conoce por su voz de trueno.")).toBeVisible();
   await expect(page.getByText("Tork le debe una mano de cartas")).toBeVisible();
   await expect(infobox).toContainText("100 coronas");
+  // F6.2: el backlink desde el bloque privado de su diario, Bruno sí lo ve (es suyo)
+  await expect(page.getByRole("region", { name: "Páginas que mencionan esto" })).toContainText(
+    "La puerta de la fortaleza",
+  );
   await expect(infobox.getByText("Verdadera lealtad")).toHaveCount(0);
   await expect(page.getByText("Trasfondo oscuro")).toHaveCount(0);
   expect(await leaksSoFar()).toEqual([]);

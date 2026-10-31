@@ -23,7 +23,12 @@ export async function applyBlockOps(pageId: string, ops: unknown): Promise<FormS
   if (!error) return { error: null };
   switch (error.code) {
     case "42501":
-      return { error: es.worlds.errors.onlyGm };
+      // DIA-04: un jugador solo menciona páginas que ve (la base dice cuál fue el problema)
+      return {
+        error: error.message.includes("mencionar")
+          ? es.journals.errors.hiddenMention
+          : es.worlds.errors.onlyGm,
+      };
     case "P0002":
       return { error: es.blocks.errors.notFound };
     case "23514":

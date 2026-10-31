@@ -7,8 +7,11 @@ export type FlatBlock = {
   type: string;
   content: Record<string, unknown>;
   position: string;
-  /** Visibilidad propia (solo la conoce el GM); sin ella = "como su contenedor". */
-  visibility?: "gm" | "all" | "custom";
+  /**
+   * Visibilidad propia (solo la conoce el GM; el autor de una entrada del diario conoce la de sus
+   * bloques); sin ella = "como su contenedor". "private" = solo el autor y el GM (F6.2).
+   */
+  visibility?: "gm" | "all" | "custom" | "private";
   visibleTo?: string[];
 };
 

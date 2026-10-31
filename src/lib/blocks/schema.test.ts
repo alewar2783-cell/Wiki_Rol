@@ -41,9 +41,12 @@ describe("parseBlockOps", () => {
     expect(result).toMatchObject({ ok: false });
   });
 
-  it("no deja poner visibilidad privada a un bloque ni ids inventados", () => {
+  it("acepta bloques privados (diario, F6.2; la base los limita) pero no ids inventados", () => {
     expect(
       parseBlockOps([{ op: "setVisibility", id: A, visibility: "private", visible_to: [] }]).ok,
+    ).toBe(true);
+    expect(
+      parseBlockOps([{ op: "setVisibility", id: A, visibility: "secret", visible_to: [] }]).ok,
     ).toBe(false);
     expect(parseBlockOps([{ op: "delete", id: "1; drop table blocks" }]).ok).toBe(false);
   });

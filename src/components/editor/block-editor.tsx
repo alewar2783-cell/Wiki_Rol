@@ -2,7 +2,16 @@
 
 import type { Editor, JSONContent } from "@tiptap/core";
 import { generateKeyBetween } from "fractional-indexing";
-import { Check, ChevronDown, ChevronRight, CloudOff, Loader2, Redo2, Undo2 } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  ChevronRight,
+  CloudOff,
+  Loader2,
+  Lock,
+  Redo2,
+  Undo2,
+} from "lucide-react";
 import {
   type DragEvent,
   type ReactNode,
@@ -47,7 +56,7 @@ import {
   type SheetPropertyInput,
   sheetBlockKeys,
 } from "@/lib/sheet/sheet";
-import type { AudienceGroups, VisibilityValue } from "@/lib/visibility";
+import { type AudienceGroups, inheritedVisibility, type VisibilityValue } from "@/lib/visibility";
 import { applyBlockOps } from "@/server/actions/blocks";
 import { createSavePoint } from "@/server/actions/save-points";
 import { fetchSheetValues } from "@/server/actions/sheets";
@@ -82,7 +91,10 @@ const toNested = (nodes: BlockNode[]): NestedBlock[] =>
     type: node.type,
     content: node.content,
     position: node.position,
-    visibility: node.visibility === "gm" || node.visibility === "custom" ? node.visibility : "all",
+    visibility:
+      node.visibility === "gm" || node.visibility === "custom" || node.visibility === "private"
+        ? node.visibility
+        : "all",
     visibleTo: node.visibleTo,
     children: toNested(node.children),
   }));
@@ -108,6 +120,7 @@ export function BlockEditor({
   collections = [],
   properties = noProperties,
   playerMode = false,
+  privateBlocks = false,
 }: {
   worldId: string;
   /** Para los enlaces de las menciones (F3.2). */
@@ -130,6 +143,8 @@ export function BlockEditor({
    * de GM (imágenes, vistas de colección).
    */
   playerMode?: boolean;
+  /** En una entrada pública de su diario, el jugador puede hacer privado un bloque (F6.2). */
+  privateBlocks?: boolean;
 }) {
   const catalog = (query: string) =>
     playerMode
@@ -461,7 +476,7 @@ export function BlockEditor({
 
   /** Quién puede ver un bloque (PERM-04). Lo de dentro nunca es más visible (LAY-07). */
   const setBlockVisibility = useCallback(
-    (id: string, value: VisibilityValue) => {
+    (id: string, value: VisibilityValue | { visibility: "private"; visibleTo: [] }) => {
       const block = blocksRef.current.find((item) => item.id === id);
       if (!block) return;
       record("structure");
@@ -482,13 +497,18 @@ export function BlockEditor({
     [commit, ensurePersisted, push, record],
   );
 
-  /** Crea un bloque en `parentId`, entre dos posiciones. */
+  /**
+   * Crea un bloque en `parentId`, entre dos posiciones. `privateLike`: nace privado como el
+   * bloque del que sale (Intro o duplicar en el diario, F6.2): lo privado nunca se hace público
+   * sin querer.
+   */
   const createBlock = useCallback(
     (
       parentId: string | null,
       between: [string | null, string | null],
       type: BlockType,
       content: Record<string, unknown>,
+      privateLike = false,
     ) => {
       const block: EditorBlock = {
         id: crypto.randomUUID(),
@@ -496,6 +516,7 @@ export function BlockEditor({
         type,
         content,
         position: generateKeyBetween(between[0], between[1]),
+        ...(privateLike ? { visibility: "private" as const } : {}),
       };
       commit([...blocksRef.current, block]);
       persisted.current.add(block.id);
@@ -507,6 +528,8 @@ export function BlockEditor({
         content,
         position: block.position,
       });
+      if (privateLike)
+        push({ op: "setVisibility", id: block.id, visibility: "private", visible_to: [] });
       return block.id;
     },
     [commit, push],
@@ -523,6 +546,7 @@ export function BlockEditor({
         [after?.position ?? null, siblings[index + 1]?.position ?? null],
         type,
         content,
+        after?.visibility === "private",
       );
       if (isTextBlock(type)) focus({ id, where: "start" });
       return id;
@@ -1157,10 +1181,12 @@ export function BlockEditor({
   };
 
   const renderBlock = (block: EditorBlock, number: number | null, depth: number): ReactNode => {
-    const ownVisibility: VisibilityValue = {
-      visibility: block.visibility ?? "all",
-      visibleTo: block.visibleTo ?? [],
-    };
+    // Un bloque privado del diario (F6.2): solo su autor y el GM
+    const isPrivate = block.visibility === "private";
+    const ownVisibility: VisibilityValue =
+      block.visibility === "private" || !block.visibility
+        ? inheritedVisibility
+        : { visibility: block.visibility, visibleTo: block.visibleTo ?? [] };
     const inheritLabel = block.parentId ? es.visibility.asContainer : es.visibility.asPage;
     // PERM-07: borde punteado del color del tipo de visibilidad
     const restrictedClass =
@@ -1168,7 +1194,9 @@ export function BlockEditor({
         ? "rounded-wiki outline outline-1 outline-offset-2 outline-dashed outline-[var(--vis-gm)]"
         : ownVisibility.visibility === "custom"
           ? "rounded-wiki outline outline-1 outline-offset-2 outline-dashed outline-[var(--vis-custom)]"
-          : "";
+          : isPrivate
+            ? "rounded-wiki outline outline-1 outline-offset-2 outline-dashed outline-[var(--vis-private)]"
+            : "";
     const variants =
       block.type === "panel"
         ? panelVariants
@@ -1203,7 +1231,18 @@ export function BlockEditor({
               }
             : {})}
           {...(playerMode
-            ? {}
+            ? privateBlocks
+              ? {
+                  privateToggle: {
+                    value: isPrivate,
+                    onChange: (on: boolean) =>
+                      setBlockVisibility(
+                        block.id,
+                        on ? { visibility: "private", visibleTo: [] } : inheritedVisibility,
+                      ),
+                  },
+                }
+              : {}
             : {
                 visibility: {
                   value: ownVisibility,
@@ -1242,6 +1281,15 @@ export function BlockEditor({
           }`}
         >
           {body(block, depth)}
+          {isPrivate && (
+            <span
+              className="absolute -top-2 right-0 text-[var(--vis-private)]"
+              title={playerMode ? es.journals.privateBlock : es.journals.privateBlockGm}
+              aria-label={playerMode ? es.journals.privateBlock : es.journals.privateBlockGm}
+            >
+              <Lock size={12} />
+            </span>
+          )}
           {ownVisibility.visibility !== "all" && (
             <span className="absolute -top-2 right-0">
               <VisibilityBadge

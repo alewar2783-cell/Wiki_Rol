@@ -13,7 +13,7 @@ cuando me digas.
 | Parte | Qué | Estado |
 |---|---|---|
 | **F6.1** | **Diario de viaje** por participación: el jugador crea entradas **públicas** (las lee todo el mundo, W-07) o **privadas** (él y el GM), las escribe con el editor de bloques y quedan apuntadas en la sesión en curso (DIA-01, DIA-02, SES-02) | ✅ |
-| **F6.2** | **Privacidad de las menciones del diario**: los enlaces desde una entrada privada solo los ven su autor y el GM; bloques privados dentro de una entrada pública (DIA-02, DIA-03, DIA-04) | ⏳ |
+| **F6.2** | **Privacidad de las menciones del diario**: los enlaces desde una entrada privada solo los ven su autor y el GM; bloques privados dentro de una entrada pública (DIA-02, DIA-03, DIA-04) | ✅ |
 | **F6.3** | **Solicitudes de conocimiento (jugador)**: botón "Solicitar información", pedir "más sobre esto" de una parte, estado de sus solicitudes, máximo 5 pendientes (REQ-01, REQ-04..06) | ⏳ |
 | **F6.4** | **Bandeja del GM**: ver lo que el personaje aún no sabe, revelar todo, una parte o rechazar, y a quién (REQ-02, REQ-03) | ⏳ |
 | **F6.5** | **Menciones a bloques** (`@Aldric › Trasfondo`) y pedir información desde un `???` (NAV-09, REQ-01c, REQ-08) | ⏳ |
@@ -30,7 +30,9 @@ cuando me digas.
   de datos lo hace cumplir con una regla de RLS en `blocks`; las páginas del diario se crean, renombran y borran con
   funciones que comprueban que el diario es suyo.
 - **Pública o privada, nada más.** En su diario el jugador no tiene el selector "Revelar a…": una entrada es **pública**
-  (la lee todo el mundo, W-07) o **privada** (él y el GM). Sus bloques no pueden tener otra visibilidad.
+  (la lee todo el mundo, W-07) o **privada** (él y el GM). Dentro de una pública, cada bloque puede ser **como la
+  entrada** o **privado** (F6.2); nunca "oculto" ni "revelado a…".
+- **Un `???` nunca dice qué es**, ni siquiera al guardarlo: viaja con una firma opaca (F6.2).
 
 ## El diario (F6.1)
 
@@ -79,3 +81,40 @@ diario no abre una sesión automática.
 - Como Bruno, en **Diarios → Diario de Lyra · Los Lobos**, verás solo la pública, sin poder escribir en ella.
 - Como Ana, en **Diarios → Diario de Tork · Los Lobos**, verás "La puerta de la fortaleza" pero no la privada de Tork:
   lleva un CANARIO y el test canario vigila que nunca llegue.
+
+## Privacidad de las menciones (F6.2)
+
+**Bloques privados:** en una entrada **pública**, el menú ⋮⋮ de cada bloque tiene **🔒 Privado**. Un bloque privado solo
+lo leen su autor y el GM (y lo que tenga dentro, igual). Se ve con un borde punteado violeta y un candado. Si pulsas
+Intro al final de un bloque privado, o lo duplicas, el nuevo también nace privado: lo privado nunca se hace público
+sin querer. Fuera del diario no hay bloques privados (ni para el GM: la base lo rechaza).
+
+**Backlinks con privacidad dual (DIA-03):** una mención `@Capitana Vesna` en un bloque público deja un backlink en la
+página de Vesna que ve todo el mundo; desde un bloque o una entrada privada, solo lo ven su autor y el GM. No hizo falta
+nada nuevo: los backlinks ya exigen poder ver el **bloque** que menciona.
+
+**Solo mencionas lo que ves (DIA-04):** el selector `@` ya solo ofrecía páginas visibles; ahora además la base de datos
+rechaza guardar una mención a cualquier otra página ("Solo puedes mencionar páginas que ves"), aunque alguien
+conozca su id. Una página que no existe da el mismo error: no se puede usar para averiguar nada.
+
+**Un `???` no se pierde:** si el GM oculta una página que Ana mencionó en su diario, Ana ve `???`. Antes, al seguir
+escribiendo en ese bloque, el guardado fallaba (el navegador no sabía a qué página apuntaba). Ahora cada `???` llega
+con una **firma** (`ref`): el id del bloque y un código HMAC hecho con una clave que solo tiene PostgreSQL
+(`mention_ref_key`, que nadie puede leer). Al guardar, la base traduce la firma otra vez a su página. La firma:
+- no dice qué página es, ni si dos `???` son la misma (cambia con cada aparición);
+- solo se traduce si quien guarda ve el bloque de donde salió (copiar un `???` de un bloque ajeno oculto no sirve);
+- sobrevive a partir el bloque con Intro o a copiar y pegar; una inventada simplemente desaparece.
+
+**Por dentro:**
+- `blocks.visibility = 'private'` solo en páginas del diario; `blocks_compute_visibility` le pone como dueño al autor
+  de la entrada. La regla `blocks_write_journal` deja al jugador elegir `all` o `private`.
+- `get_page_blocks` le devuelve al autor la visibilidad de los bloques de **su** entrada (a nadie más) y pone la
+  firma en cada `???` (`resolve_block_mentions`); `blocks_canonical_mentions` las traduce al guardar
+  (`restore_hidden_mentions`) y comprueba las menciones nuevas.
+- Test pgTAP `journal_privacy.test.sql`.
+
+**Qué puedes probar:**
+- Como Ana, en una entrada **pública** de su diario, abre el ⋮⋮ de un párrafo y marca **🔒 Privado**.
+- Como Bruno, abre esa entrada: verás el resto, pero no ese párrafo.
+- En **Diarios → Diario de Tork · Los Lobos → La puerta de la fortaleza** hay un párrafo privado de Tork que menciona a
+  la Capitana Vesna: Bruno y el GM lo ven (y su backlink en la página de Vesna); Ana no ve ni el párrafo ni el backlink.

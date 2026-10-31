@@ -24,9 +24,10 @@ $$;
 create function pg_temp.mention(p_page uuid) returns jsonb language sql as $$
   select jsonb_build_object('type', 'mention', 'attrs', jsonb_build_object('page_id', p_page));
 $$;
--- Los attrs de las menciones de un bloque tal como los devuelve get_page_blocks
+-- Los attrs de las menciones de un bloque tal como los devuelve get_page_blocks (sin la firma
+-- "ref" de los ???, F6.2: se prueba en journal_privacy.test.sql)
 create function pg_temp.mentions(p_block uuid, p_as uuid default null) returns text language sql as $$
-  select string_agg(m::text, ' ' order by m::text collate "C")
+  select string_agg((m - 'ref')::text, ' ' order by (m - 'ref')::text collate "C")
   from public.get_page_blocks('b0000000-0000-0000-0000-000000000001', p_as) b,
        jsonb_path_query(b.content, 'strict $.** ? (@.type == "mention").attrs') as m
   where b.id = p_block;
