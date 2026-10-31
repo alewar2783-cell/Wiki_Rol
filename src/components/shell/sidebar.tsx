@@ -57,9 +57,11 @@ type SidebarProps = {
   journalHref?: string | undefined;
   /** Solicitudes de conocimiento (F6.3); sin ella, sale deshabilitado. */
   requestsHref?: string | undefined;
+  /** true: dentro del cajón del móvil (MobileDrawer) en vez de la columna del escritorio. */
+  drawer?: boolean | undefined;
 };
 
-// Panel lateral (TREE-03). Solo en escritorio; en el móvil se usa la navegación inferior.
+// Panel lateral (TREE-03). En escritorio, una columna fija; en el móvil, el cajón del botón ☰.
 export function Sidebar({
   worldHref,
   demo = false,
@@ -67,11 +69,17 @@ export function Sidebar({
   settingsHref,
   journalHref,
   requestsHref,
+  drawer = false,
 }: SidebarProps) {
+  const Container = drawer ? "div" : "aside";
   return (
-    <aside
-      aria-label={es.shell.navigation}
-      className="border-wiki-border bg-wiki-canvas sticky top-14 hidden h-[calc(100vh-3.5rem)] w-[var(--sidebar-width)] shrink-0 overflow-y-auto border-r p-3 text-sm md:block"
+    <Container
+      aria-label={drawer ? undefined : es.shell.navigation}
+      className={
+        drawer
+          ? "p-3 text-sm"
+          : "border-wiki-border bg-wiki-canvas sticky top-14 hidden h-[calc(100vh-3.5rem)] w-[var(--sidebar-width)] shrink-0 overflow-y-auto border-r p-3 text-sm md:block"
+      }
     >
       {worldHref && (
         <Link
@@ -149,6 +157,6 @@ export function Sidebar({
           );
         })}
       </ul>
-    </aside>
+    </Container>
   );
 }

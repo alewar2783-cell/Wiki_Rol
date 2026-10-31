@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { MobileDrawer } from "./mobile-drawer";
 import { MobileNav } from "./mobile-nav";
 import { Sidebar } from "./sidebar";
 import { Topbar } from "./topbar";
@@ -74,7 +75,23 @@ export function AppShell({
           {children}
         </main>
       </div>
-      {insideWorld && <MobileNav sheetHref={sheetHref} journalHref={journalHref} />}
+      {insideWorld && (
+        <MobileDrawer>
+          <Sidebar
+            drawer
+            worldHref={worldHref}
+            demo={demo}
+            settingsHref={settingsHref}
+            journalHref={journalHref}
+            requestsHref={requestsHref}
+          >
+            {sidebarContent}
+          </Sidebar>
+        </MobileDrawer>
+      )}
+      {insideWorld && (
+        <MobileNav worldHref={worldHref} sheetHref={sheetHref} journalHref={journalHref} />
+      )}
     </div>
   );
 }

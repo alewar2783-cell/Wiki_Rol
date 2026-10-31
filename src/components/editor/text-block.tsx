@@ -209,6 +209,18 @@ export function TextBlock({
         attributes: { class: "outline-none min-h-[1.5em]" },
         // Un bloque arrastrado no es texto para pegar: lo mueve el lienzo (block-editor)
         handleDrop: (_view, event) => event.dataTransfer?.types.includes(BLOCK_DRAG_TYPE) ?? false,
+        // En el móvil el teclado "compone" la palabra antes de entregarla: mientras tanto el
+        // bloque parece vacío y el texto guía se dibujaría encima de lo que escribes
+        handleDOMEvents: {
+          compositionstart: (view) => {
+            view.dom.setAttribute("data-composing", "");
+            return false;
+          },
+          compositionend: (view) => {
+            view.dom.removeAttribute("data-composing");
+            return false;
+          },
+        },
       },
     },
     [],

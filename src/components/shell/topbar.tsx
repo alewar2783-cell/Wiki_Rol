@@ -1,9 +1,10 @@
-import { Dices, Menu, NotebookPen, ScrollText, Search, UserCircle, UserSquare } from "lucide-react";
+import { Dices, NotebookPen, ScrollText, Search, UserCircle, UserSquare } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { SearchDialog } from "@/components/search/search-dialog";
 import { es } from "@/i18n/es";
+import { MenuButton } from "./mobile-drawer";
 
 // Barra superior (DESIGN §1). Dentro de un mundo muestra buscador, participación activa y dados;
 // fuera (p. ej. en el panel) solo el nombre de la app y la cuenta.
@@ -34,15 +35,7 @@ export function Topbar({
 
   return (
     <header className="border-wiki-border bg-wiki-canvas sticky top-0 z-20 flex h-14 items-center gap-3 border-b px-3 md:px-4">
-      {insideWorld && (
-        <button
-          type="button"
-          aria-label={es.shell.openMenu}
-          className="text-wiki-muted hover:text-wiki-text rounded-wiki p-2 md:hidden"
-        >
-          <Menu size={20} />
-        </button>
-      )}
+      {insideWorld && <MenuButton />}
 
       {insideWorld ? (
         <Link
@@ -110,7 +103,7 @@ export function Topbar({
           {/* Abren el panel de dados del mundo (src/components/dice, F5.3) */}
           <button
             type="button"
-            data-open-dice=""
+            data-open-dice="dice"
             aria-label={es.nav.dice}
             className="text-wiki-muted hover:text-wiki-text rounded-wiki hidden p-2 md:block"
           >
@@ -118,7 +111,7 @@ export function Topbar({
           </button>
           <button
             type="button"
-            data-open-dice=""
+            data-open-dice="log"
             aria-label={es.shell.rollLog}
             className="text-wiki-muted hover:text-wiki-text rounded-wiki hidden p-2 md:block"
           >
