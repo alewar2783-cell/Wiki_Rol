@@ -6,6 +6,7 @@ import {
   Folder,
   Home,
   Map,
+  MessageCircleQuestion,
   NotebookPen,
   Settings,
   Share2,
@@ -28,11 +29,18 @@ const demoTree: TreeItem[] = [
   { label: "Historia", kind: "page", depth: 1 },
 ];
 
-const sections: { label: string; icon: LucideIcon; settings?: true; journal?: true }[] = [
+const sections: {
+  label: string;
+  icon: LucideIcon;
+  settings?: true;
+  journal?: true;
+  requests?: true;
+}[] = [
   { label: es.nav.maps, icon: Map },
   { label: es.nav.timeline, icon: CalendarClock },
   { label: es.nav.graph, icon: Share2 },
   { label: es.nav.journal, icon: NotebookPen, journal: true },
+  { label: es.nav.requests, icon: MessageCircleQuestion, requests: true },
   { label: es.nav.settings, icon: Settings, settings: true },
 ];
 
@@ -47,6 +55,8 @@ type SidebarProps = {
   settingsHref?: string | undefined;
   /** "Mi diario" (F6.1, jugadores); sin ella, "Diario" sale deshabilitado. */
   journalHref?: string | undefined;
+  /** Solicitudes de conocimiento (F6.3); sin ella, sale deshabilitado. */
+  requestsHref?: string | undefined;
 };
 
 // Panel lateral (TREE-03). Solo en escritorio; en el móvil se usa la navegación inferior.
@@ -56,6 +66,7 @@ export function Sidebar({
   children,
   settingsHref,
   journalHref,
+  requestsHref,
 }: SidebarProps) {
   return (
     <aside
@@ -112,8 +123,14 @@ export function Sidebar({
       <hr className="border-wiki-border my-3" />
 
       <ul>
-        {sections.map(({ label, icon: Icon, settings, journal }) => {
-          const href = settings ? settingsHref : journal ? journalHref : undefined;
+        {sections.map(({ label, icon: Icon, settings, journal, requests }) => {
+          const href = settings
+            ? settingsHref
+            : journal
+              ? journalHref
+              : requests
+                ? requestsHref
+                : undefined;
           return (
             <li key={label}>
               {href ? (

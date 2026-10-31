@@ -27,3 +27,18 @@ export async function getMyJournalPage(pageId: string): Promise<MyJournalPage | 
     isPublic: row.is_public,
   };
 }
+
+/** Las entradas vivas del diario de una participación (para usarlas como prueba, F6.3). */
+export async function getJournalEntries(
+  participationId: string,
+): Promise<{ id: string; title: string }[]> {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("pages")
+    .select("id, title")
+    .eq("journal_participation_id", participationId)
+    .eq("kind", "page") // (las borradas ya no llegan: RLS)
+    .order("created_at", { ascending: false })
+    .limit(50);
+  return data ?? [];
+}

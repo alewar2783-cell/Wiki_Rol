@@ -2,6 +2,7 @@ import { renderToReactElement } from "@tiptap/static-renderer/pm/react";
 import { AlertTriangle } from "lucide-react";
 import type { ReactNode } from "react";
 import { CollectionEmbed } from "@/components/collections/collection-embed";
+import { AskAboutButton } from "@/components/requests/ask-about-button";
 import {
   CounterBlock,
   FormulaBlock,
@@ -15,7 +16,7 @@ import {
 } from "@/components/sheet/usable-sheet-blocks";
 import type { VariableResult } from "@/engines/formula/variables";
 import { es } from "@/i18n/es";
-import { docOf, richTextExtensions } from "@/lib/blocks/rich-text";
+import { docOf, plainText, richTextExtensions } from "@/lib/blocks/rich-text";
 import {
   blockRowSpacing,
   calloutVariantClass,
@@ -44,8 +45,11 @@ export function BlockView({
   worldSlug,
   variables = {},
   usable = false,
+  askable = false,
 }: {
   blocks: BlockNode[];
+  /** Un jugador puede pedir "más sobre esto" de cada parte (F6.3, REQ-01b). */
+  askable?: boolean;
   /** Es la ficha de partida de quien mira: puede cambiar sus valores (F5.5). */
   usable?: boolean;
   /** Variables de la página para las fórmulas, con 🔒 en lo oculto (F5.2). */
@@ -61,7 +65,7 @@ export function BlockView({
   const extensions = richTextExtensions(worldSlug);
   const rich = (block: BlockNode) =>
     renderToReactElement({ content: docOf(block.content), extensions });
-  const context: Context = { images, rich, worldSlug, variables, usable };
+  const context: Context = { images, rich, worldSlug, variables, usable, askable };
   return <div className="flex flex-col gap-1">{renderList(blocks, context)}</div>;
 }
 
@@ -71,12 +75,20 @@ type Context = {
   worldSlug: string;
   variables: Record<string, VariableResult>;
   usable: boolean;
+  askable: boolean;
 };
+
+/** El texto de un bloque de texto, para citarlo en una solicitud (vacío si no tiene). */
+const snippetOf = (block: BlockNode) =>
+  isTextBlock(block.type) ? plainText(docOf(block.content)).trim().slice(0, 160) : "";
 
 function renderList(blocks: BlockNode[], context: Context): ReactNode {
   const numbers = listNumbers(blocks.map((block) => block.type));
   return blocks.map((block, index) => (
-    <div key={block.id} className={`flex items-start gap-2 ${blockRowSpacing[block.type] ?? ""}`}>
+    <div
+      key={block.id}
+      className={`group flex items-start gap-2 ${blockRowSpacing[block.type] ?? ""}`}
+    >
       <Marker
         type={block.type}
         number={numbers[index] ?? null}
@@ -98,6 +110,9 @@ function renderList(blocks: BlockNode[], context: Context): ReactNode {
           className="mt-1 shrink-0 text-[var(--vis-unknown)]"
           aria-label={es.pages.unknownBanner}
         />
+      )}
+      {context.askable && snippetOf(block) !== "" && (
+        <AskAboutButton blockId={block.id} snippet={snippetOf(block)} />
       )}
     </div>
   ));

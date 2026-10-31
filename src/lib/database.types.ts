@@ -403,6 +403,50 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"knowledge_requests": {
+                  Row: {
+                    "created_at": string,"evidence_page_ids": (string)[],"gm_message": string | null,"id": string,"message": string,"page_id": string,"participation_id": string,"requester_user_id": string,"resolved_at": string | null,"resolved_by": string | null,"revealed": Json | null,"source_block_id": string | null,"status": Database["public"]['Enums']["request_status"],"target_block_id": string | null,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"evidence_page_ids"?: (string)[],"gm_message"?: string | null,"id"?: string,"message": string,"page_id": string,"participation_id": string,"requester_user_id": string,"resolved_at"?: string | null,"resolved_by"?: string | null,"revealed"?: Json | null,"source_block_id"?: string | null,"status"?: Database["public"]['Enums']["request_status"],"target_block_id"?: string | null,"world_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"evidence_page_ids"?: (string)[],"gm_message"?: string | null,"id"?: string,"message"?: string,"page_id"?: string,"participation_id"?: string,"requester_user_id"?: string,"resolved_at"?: string | null,"resolved_by"?: string | null,"revealed"?: Json | null,"source_block_id"?: string | null,"status"?: Database["public"]['Enums']["request_status"],"target_block_id"?: string | null,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "knowledge_requests_page_id_fkey"
+      columns: ["page_id"]
+isOneToOne: false
+      referencedRelation: "pages"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "knowledge_requests_participation_id_fkey"
+      columns: ["participation_id"]
+isOneToOne: false
+      referencedRelation: "participations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "knowledge_requests_source_block_id_fkey"
+      columns: ["source_block_id"]
+isOneToOne: false
+      referencedRelation: "blocks"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "knowledge_requests_target_block_id_fkey"
+      columns: ["target_block_id"]
+isOneToOne: false
+      referencedRelation: "blocks"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "knowledge_requests_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"links": {
                   Row: {
                     "created_at": string,"id": number,"kind": string,"source_block_id": string | null,"source_page_id": string,"source_property_value_id": string | null,"target_page_id": string,"world_id": string
@@ -446,6 +490,20 @@ isOneToOne: false
       referencedRelation: "worlds"
       referencedColumns: ["id"]
     }
+                  ]
+                },"mention_ref_key": {
+                  Row: {
+                    "id": boolean,"key": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: boolean,"key": string
+                  }
+                  Update: {
+                    "id"?: boolean,"key"?: string
+                  }
+                  Relationships: [
+                    
                   ]
                 },"page_property_values": {
                   Row: {
@@ -1003,6 +1061,9 @@ isOneToOne: false
 "create_journal_entry":
 { Args: { "p_participation_id": string,"p_position"?: string,"p_public"?: boolean,"p_title": string }; Returns: string
                            },
+"create_knowledge_request":
+{ Args: { "p_evidence_page_ids"?: (string)[],"p_message": string,"p_page_id": string,"p_source_block_id"?: string }; Returns: string
+                           },
 "create_page_from_template":
 { Args: { "p_collection_id"?: string,"p_parent_id"?: string,"p_position"?: string,"p_template_id": string,"p_title": string }; Returns: string
                            },
@@ -1138,6 +1199,18 @@ isOneToOne: false
 "match_score":
 { Args: { "p_normalized": string,"p_query": string }; Returns: number
                            },
+"max_pending_requests":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"mention_ids_in_order":
+{ Args: { "p_node": Json }; Returns: (string)[]
+                           },
+"mention_ref":
+{ Args: { "p_block_id": string,"p_occurrence": number,"p_page_id": string }; Returns: string
+                           },
+"mention_ref_page":
+{ Args: { "p_ref": string,"p_world_id": string }; Returns: string
+                           },
 "mentioned_page_ids":
 { Args: { "p_content": Json }; Returns: (string)[]
                            },
@@ -1155,6 +1228,11 @@ isOneToOne: false
                            },
 "my_journal_page":
 { Args: { "p_page_id": string }; Returns: Json
+                           },
+"my_knowledge_requests":
+{ Args: { "p_world_id": string }; Returns: {
+              "created_at": string,"evidence": Json,"gm_message": string,"id": string,"message": string,"page_id": string,"page_title": string,"participation_label": string,"resolved_at": string,"source_snippet": string,"status": Database["public"]['Enums']["request_status"]
+            }[]
                            },
 "my_participation_ids":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
@@ -1204,11 +1282,17 @@ isOneToOne: false
 "rename_game_session":
 { Args: { "p_session_id": string,"p_title": string }; Returns: undefined
                            },
+"resolve_block_mentions":
+{ Args: { "p_block_id": string,"p_node": Json,"p_seen": Json,"p_world_id": string }; Returns: Record<string, unknown>
+                           },
 "resolve_mentions":
 { Args: { "p_node": Json,"p_world_id": string }; Returns: Json
                            },
 "resolve_relation":
 { Args: { "p_value": Json,"p_world_id": string }; Returns: Json
+                           },
+"restore_hidden_mentions":
+{ Args: { "p_node": Json,"p_world_id": string }; Returns: Json
                            },
 "restore_page":
 { Args: { "p_page_id": string }; Returns: undefined
@@ -1303,10 +1387,13 @@ isOneToOne: false
                            },
 "visible_page_title":
 { Args: { "p_page_id": string,"p_world_id": string }; Returns: string
+                           },
+"withdraw_knowledge_request":
+{ Args: { "p_request_id": string }; Returns: undefined
                            }
           }
           Enums: {
-            "asset_kind": "image"|"audio"|"map"|"other","campaign_status": "planned"|"active"|"finished","character_status": "active"|"retired"|"dead","member_role": "gm"|"player","page_kind": "page"|"folder","participation_status": "active"|"left"|"dead","playthrough_status": "active"|"paused"|"finished","property_type": "text"|"number"|"select"|"checkbox"|"image"|"multi_select"|"relation","roll_visibility": "all"|"private"|"gm","visibility_level": "gm"|"all"|"custom"|"private"
+            "asset_kind": "image"|"audio"|"map"|"other","campaign_status": "planned"|"active"|"finished","character_status": "active"|"retired"|"dead","member_role": "gm"|"player","page_kind": "page"|"folder","participation_status": "active"|"left"|"dead","playthrough_status": "active"|"paused"|"finished","property_type": "text"|"number"|"select"|"checkbox"|"image"|"multi_select"|"relation","request_status": "pending"|"approved"|"partially_approved"|"rejected","roll_visibility": "all"|"private"|"gm","visibility_level": "gm"|"all"|"custom"|"private"
           }
           CompositeTypes: {
             "journal_owner": {
@@ -1428,7 +1515,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "asset_kind": ["image", "audio", "map", "other"],"campaign_status": ["planned", "active", "finished"],"character_status": ["active", "retired", "dead"],"member_role": ["gm", "player"],"page_kind": ["page", "folder"],"participation_status": ["active", "left", "dead"],"playthrough_status": ["active", "paused", "finished"],"property_type": ["text", "number", "select", "checkbox", "image", "multi_select", "relation"],"roll_visibility": ["all", "private", "gm"],"visibility_level": ["gm", "all", "custom", "private"]
+            "asset_kind": ["image", "audio", "map", "other"],"campaign_status": ["planned", "active", "finished"],"character_status": ["active", "retired", "dead"],"member_role": ["gm", "player"],"page_kind": ["page", "folder"],"participation_status": ["active", "left", "dead"],"playthrough_status": ["active", "paused", "finished"],"property_type": ["text", "number", "select", "checkbox", "image", "multi_select", "relation"],"request_status": ["pending", "approved", "partially_approved", "rejected"],"roll_visibility": ["all", "private", "gm"],"visibility_level": ["gm", "all", "custom", "private"]
           }
         }
 } as const

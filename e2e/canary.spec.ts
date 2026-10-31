@@ -228,7 +228,8 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   expect(total).toBeGreaterThanOrEqual(7);
   expect(total).toBeLessThanOrEqual(26);
   const log = dice.getByRole("region", { name: "Registro de la partida" });
-  await expect(log.getByText("El GM tiró en secreto")).toBeVisible();
+  // (.first(): en la base local se acumulan las tiradas secretas de otras ejecuciones)
+  await expect(log.getByText("El GM tiró en secreto").first()).toBeVisible();
   await expect(log.getByText("Romper la puerta")).toBeVisible();
   await expect(log.getByText("1d20 + @nivel + @mod_fuerza → 1d20 + 3 + 3").first()).toBeVisible();
   // F5.4: el registro va agrupado por sesión. F5.6: sin sesión en curso, la tirada de Ana abre
@@ -281,6 +282,10 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   }
   await page.keyboard.press("Escape");
   await expect(search).toHaveCount(0);
+
+  // F6.3: sus solicitudes (la de Bruno del seed, con CANARIO-…, no le llega)
+  await page.goto("/w/eldoria/solicitudes");
+  await expect(page.getByRole("heading", { name: "Mis solicitudes", level: 1 })).toBeVisible();
 
   // Escribir a mano la URL de algo oculto, la papelera o los ajustes del GM: 404
   for (const path of [...HIDDEN_PAGES, "/w/eldoria/papelera", "/w/eldoria/ajustes"]) {
@@ -462,9 +467,11 @@ test("DoD F5: en el móvil, Ana tira desde su ficha y todos lo ven bajo «Sesió
     await end.click();
     await expect(gmDice.getByText("Sin sesión en curso")).toBeVisible();
   }
-  await gmDice.getByLabel("Título (opcional)").fill("La noche del DoD");
+  // (título único: en la base local quedan las sesiones de otras ejecuciones)
+  const night = `La noche del DoD ${Date.now().toString(36)}`;
+  await gmDice.getByLabel("Título (opcional)").fill(night);
   await gmDice.getByRole("button", { name: "Iniciar sesión" }).click();
-  await expect(gmDice.getByText(/Sesión \d+: La noche del DoD · en curso/)).toBeVisible();
+  await expect(gmDice.getByText(`: ${night} · en curso`)).toBeVisible();
 
   // Bruno mira el registro en directo
   await bruno.goto("/w/eldoria");
@@ -474,7 +481,7 @@ test("DoD F5: en el móvil, Ana tira desde su ficha y todos lo ven bajo «Sesió
     .getByRole("complementary", { name: "Dados" })
     .getByRole("region", { name: "Registro de la partida" });
   await expect(brunoLog.getByText("En directo")).toBeVisible({ timeout: 15_000 });
-  const tonight = brunoLog.getByRole("region", { name: /Sesión \d+: La noche del DoD/ });
+  const tonight = brunoLog.getByRole("region", { name: night });
 
   // Ana, en el móvil: "Ficha" en la barra de abajo y el botón de tirada de su ficha
   await ana.goto("/w/eldoria");
@@ -504,7 +511,7 @@ test("DoD F5: en el móvil, Ana tira desde su ficha y todos lo ven bajo «Sesió
   await gm
     .getByRole("main")
     .getByRole("listitem")
-    .filter({ hasText: "La noche del DoD" })
+    .filter({ hasText: night })
     .getByRole("link", { name: "Informe" })
     .click();
   const report = gm.getByRole("region", { name: /Tiradas \(2\)/ });
@@ -591,6 +598,42 @@ test("Ana escribe su diario: Bruno lee lo público y no sabe nada de lo privado"
   await expect(bruno.getByText("Página no encontrada")).toBeVisible();
   await ana.close();
   await bruno.close();
+});
+
+test("Ana pide más sobre una parte de la Capitana Vesna, lo ve pendiente y lo retira", async ({
+  page,
+}) => {
+  // F6.3 (REQ-01b, REQ-05, K-04): pedir no revela nada y las solicitudes de Bruno (seed, con
+  // CANARIO-…) nunca le llegan
+  const leaksSoFar = watchLeaks(page);
+  await signIn(page, "ana@wiki.local");
+  await page.goto("/w/eldoria");
+  await playAs(page, "Lyra · Los Lobos");
+  await page.goto(NPC_PAGE);
+  const paragraph = shown(page).getByText("Dicen que nunca ha perdido un duelo.");
+  await paragraph.hover();
+  await paragraph
+    .locator("xpath=ancestor::div[contains(@class, 'group')][1]")
+    .getByRole("button", { name: "Pedir más sobre esto" })
+    .click();
+  const form = page.getByRole("form", { name: "Pedir información al GM" });
+  await expect(form).toContainText("Dicen que nunca ha perdido un duelo.");
+  const reason = `Lyra la retó a un duelo de práctica (${Date.now().toString(36)})`;
+  await form.getByLabel("¿Por qué tu personaje lo sabría?").fill(reason);
+  await form.getByRole("button", { name: "Enviar solicitud" }).click();
+  await expect(page.getByRole("status")).toContainText("Solicitud enviada");
+
+  await page.getByRole("link", { name: "Ver mis solicitudes" }).click();
+  await expect(page.getByRole("heading", { name: "Mis solicitudes", level: 1 })).toBeVisible();
+  const mine = page.getByRole("listitem").filter({ hasText: reason });
+  await expect(mine).toContainText("Pendiente");
+  await expect(mine).toContainText("Capitana Vesna");
+  await expect(mine).toContainText("Dicen que nunca ha perdido un duelo.");
+  await expect(page.getByText("contrabandistas")).toHaveCount(0);
+  // (deja la base como estaba: máximo 5 pendientes)
+  await mine.getByRole("button", { name: "Retirar" }).click();
+  await expect(mine).toHaveCount(0);
+  expect(await leaksSoFar()).toEqual([]);
 });
 
 test("control: el GM sí recibe los CANARIO (el detector funciona)", async ({ page }) => {

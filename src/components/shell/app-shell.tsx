@@ -23,6 +23,8 @@ type AppShellProps = {
   sheetHref?: string | undefined;
   /** "Mi diario" (F6.1), para los jugadores. */
   journalHref?: string | undefined;
+  /** Solicitudes de conocimiento (F6.3). */
+  requestsHref?: string | undefined;
 };
 
 // Estructura general de la app (DESIGN §1):
@@ -38,6 +40,7 @@ export function AppShell({
   settingsHref,
   sheetHref,
   journalHref,
+  requestsHref,
 }: AppShellProps) {
   const insideWorld = worldName !== undefined;
 
@@ -59,6 +62,7 @@ export function AppShell({
             demo={demo}
             settingsHref={settingsHref}
             journalHref={journalHref}
+            requestsHref={requestsHref}
           >
             {sidebarContent}
           </Sidebar>
