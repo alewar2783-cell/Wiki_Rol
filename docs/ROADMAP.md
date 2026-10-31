@@ -112,6 +112,14 @@ Se hace cuando la wiki sea útil para una sesión real (lo natural: después del
 - **Solicitudes de conocimiento** (botón, selección de una parte, clic derecho/mantener pulsado sobre `???`) con aprobación total o parcial; menciones a bloques. (REQ-01..06, REQ-08, NAV-09)
 - **Campana de notificaciones**. (NOTIF-01..04)
 
+**Hecho (en local, 2026-10-31) ✅ → v1.0:** lo comprueba el test e2e "DoD v1.0" (una noche de partida: el GM prepara
+una página con un secreto y abre la sesión; Ana escribe su diario con un párrafo privado y pide información; el GM se
+entera por la campana y le revela el secreto solo a ella; Bruno, de la misma partida, nunca recibe ni el secreto, ni lo
+privado del diario, ni la solicitud), junto con el canario ampliado a diarios, solicitudes y avisos
+([guía F6](guias/F6-diarios.md)). El "mes de partida real sin incidencias" se comprueba jugando. Quedan para más
+adelante: fecha de calendario en las entradas (DIA-05), la skill de IA que redacta solicitudes (REQ-07), avisos push
+(NOTIF-05) y los avisos de IA, deshacer propio y respaldos (NOTIF-02/03, con sus fases).
+
 ## F7 — Theming Engine (≈ 2–3 semanas)
 - Editor de tema con vista previa, paleta, fondo, tipografías, validador de contraste, íconos inline. (THEME-02..05, THEME-07)
 - **Tema por campaña** encima del tema del mundo, aplicado según el contexto. (THEME-01, THEME-01b)

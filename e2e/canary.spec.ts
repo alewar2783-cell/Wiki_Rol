@@ -301,7 +301,13 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   await page.keyboard.press("Escape");
 
   // Escribir a mano la URL de algo oculto, la papelera o los ajustes del GM: 404
-  for (const path of [...HIDDEN_PAGES, "/w/eldoria/papelera", "/w/eldoria/ajustes"]) {
+  // (F6.7: también la revisión de una solicitud de Bruno, que es solo para el GM)
+  for (const path of [
+    ...HIDDEN_PAGES,
+    "/w/eldoria/papelera",
+    "/w/eldoria/ajustes",
+    "/w/eldoria/solicitudes/e1d00000-0000-4000-8000-000000000a01",
+  ]) {
     await page.goto(path);
     // soft: si falla, sigue hasta el final para listar también qué se filtró
     await expect.soft(page.getByText("Página no encontrada"), path).toBeVisible();
@@ -593,7 +599,7 @@ test("Ana escribe su diario: Bruno lee lo público y no sabe nada de lo privado"
     .getByRole("menu")
     .getByRole("checkbox", { name: /Privado/ })
     .check();
-  await ana.mouse.click(1, 1); // fuera del menú: se cierra
+  await ana.mouse.click(1200, 700); // fuera del menú (en el contenido): se cierra
   await expect(shown(ana).getByLabel("Privado: solo lo lees tú y el GM")).toHaveCount(1);
   await expect(shown(ana).getByText("Autoguardado", { exact: true })).toBeVisible();
   const privateUrl = await write(`Lo que Lyra calla (${run})`, "Privada", "No me fío de Tork.");
@@ -761,6 +767,175 @@ test("Ana sigue una mención a un bloque y pide información desde un ??? (clic 
   await gm.close();
 });
 
+test("DoD v1.0: una noche de partida con diario, solicitudes y avisos, sin fugas de secretos", async ({
+  browser,
+}) => {
+  // DoD v1.0 (ROADMAP F6): la wiki y la mesa de juego para una partida real. El GM prepara una
+  // página con un secreto, abre la sesión; Ana escribe su diario (con un párrafo privado) y pide
+  // información; el GM se entera por la campana y le revela el secreto SOLO a ella. Bruno, de la
+  // misma partida, nunca recibe ni el secreto, ni lo privado del diario, ni la solicitud de Ana.
+  test.setTimeout(180_000);
+  const run = Date.now().toString(36);
+  const tower = `La torre del faro ${run}`;
+  const secret = `SECRETO-${run} La llave está bajo la tercera losa.`;
+  const diaryPrivate = `PRIVADO-${run} Creo que Tork esconde algo.`;
+  const reason = `MOTIVO-${run} Lyra contó los cerrojos y vio una losa suelta.`;
+  const gm = await browser.newPage();
+  const ana = await browser.newPage();
+  const bruno = await browser.newPage();
+  const anaLeaks = watchLeaks(ana);
+  // (Bruno sí puede recibir los CANARIO de Tork: aquí se vigila lo de Ana y el secreto)
+  const brunoLeaks = watchLeaks(bruno, [`SECRETO-${run}`, `PRIVADO-${run}`, `MOTIVO-${run}`]);
+  await signIn(gm, "gm@wiki.local");
+  await signIn(ana, "ana@wiki.local");
+  await signIn(bruno, "bruno@wiki.local");
+  await ana.goto("/w/eldoria");
+  await playAs(ana, "Lyra · Los Lobos");
+  await bruno.goto("/w/eldoria");
+  await playAs(bruno, "Tork · Los Lobos");
+
+  // 1. El GM juega en Los Lobos y abre la sesión
+  await gm.goto("/w/eldoria");
+  const current = gm.getByLabel("Partida en curso");
+  if (!(await current.locator("option:checked").textContent())?.includes("Los Lobos")) {
+    await Promise.all([
+      gm.waitForResponse((response) => response.request().method() === "POST"),
+      current.selectOption({ label: "⚔ La guerra del norte · Los Lobos" }),
+    ]);
+    await gm.reload();
+  }
+  await gm.getByRole("button", { name: "Registro de tiradas" }).click();
+  const gmDice = gm.getByRole("complementary", { name: "Dados" });
+  const end = gmDice.getByRole("button", { name: "Terminar sesión" });
+  await expect(gmDice.getByText(/en curso|Sin sesión en curso/).first()).toBeVisible();
+  if (await end.isVisible()) {
+    await end.click();
+    await expect(gmDice.getByText("Sin sesión en curso")).toBeVisible();
+  }
+  await gmDice.getByLabel("Título (opcional)").fill(`Noche del DoD v1.0 ${run}`);
+  await gmDice.getByRole("button", { name: "Iniciar sesión" }).click();
+  await expect(gmDice.getByText(`Noche del DoD v1.0 ${run} · en curso`)).toBeVisible();
+  await gmDice.getByRole("button", { name: "Cerrar los dados" }).click();
+
+  // 2. Prepara una página nueva (nace oculta, R-06): un párrafo para el grupo y un secreto oculto
+  await tree(gm).getByRole("button", { name: "Nueva página" }).click();
+  await tree(gm).getByLabel("Título").fill(tower);
+  await tree(gm).getByRole("button", { name: "Crear" }).click();
+  await expect(gm.getByRole("heading", { name: tower, level: 1 })).toBeVisible();
+  const towerUrl = gm.url();
+  await shown(gm).locator("[contenteditable=true]").first().click();
+  await gm.keyboard.type("La puerta está cerrada con tres cerrojos.");
+  await gm.keyboard.press("Enter");
+  await gm.keyboard.type(secret);
+  await shown(gm)
+    .getByRole("button", { name: "Opciones del bloque (arrastra para mover)" })
+    .nth(1)
+    .click();
+  await gm.getByRole("menu").getByRole("radio", { name: "Oculto (solo tú)" }).check();
+  await gm.mouse.click(1200, 700); // fuera del menú (en el contenido): se cierra
+  await expect(shown(gm).getByText("Autoguardado", { exact: true })).toBeVisible();
+  await gm.getByRole("button", { name: "Revelar a la partida en curso (Los Lobos)" }).click();
+  await expect(gm.getByText("Ya está revelada a Los Lobos")).toBeVisible();
+
+  // 3. Bruno y Ana ven la página, pero no el secreto
+  for (const player of [ana, bruno]) {
+    await player.goto(towerUrl);
+    await expect(
+      shown(player).getByText("La puerta está cerrada con tres cerrojos."),
+    ).toBeVisible();
+    await expect(shown(player).getByText(/SECRETO-/)).toHaveCount(0);
+  }
+
+  // 4. Ana escribe su diario de la noche: público, con un párrafo privado
+  await ana.goto("/w/eldoria/diario");
+  const open = ana.getByRole("button", { name: "Abrir mi diario" });
+  const journal = ana.getByRole("heading", { name: "Diario de Lyra · Los Lobos", level: 1 });
+  await expect(open.or(journal)).toBeVisible();
+  await ana.waitForLoadState("networkidle");
+  if (await open.isVisible()) await open.click();
+  await expect(journal).toBeVisible({ timeout: 15_000 });
+  const entryForm = ana.getByRole("form", { name: "Nueva entrada" });
+  await entryForm.getByLabel("Título").fill(`Noche del faro ${run}`);
+  await entryForm.getByLabel("Pública").check();
+  await entryForm.getByRole("button", { name: "Escribir" }).click();
+  await expect(ana.getByRole("heading", { name: `Noche del faro ${run}`, level: 1 })).toBeVisible();
+  const entryUrl = ana.url();
+  await shown(ana).locator("[contenteditable=true]").first().click();
+  await ana.keyboard.type("Subimos a la torre del faro.");
+  await ana.keyboard.press("Enter");
+  await ana.keyboard.type(diaryPrivate);
+  await shown(ana)
+    .getByRole("button", { name: "Opciones del bloque (arrastra para mover)" })
+    .nth(1)
+    .click();
+  await ana
+    .getByRole("menu")
+    .getByRole("checkbox", { name: /Privado/ })
+    .check();
+  await ana.mouse.click(1200, 700);
+  await expect(shown(ana).getByLabel("Privado: solo lo lees tú y el GM")).toHaveCount(1);
+  await expect(shown(ana).getByText("Autoguardado", { exact: true })).toBeVisible();
+
+  // 5. Ana pide más sobre la puerta
+  await ana.goto(towerUrl);
+  const door = shown(ana).getByText("La puerta está cerrada con tres cerrojos.");
+  await door.hover();
+  await door
+    .locator("xpath=ancestor::div[contains(@class, 'group')][1]")
+    .getByRole("button", { name: "Pedir más sobre esto" })
+    .click();
+  await ana.getByLabel("¿Por qué tu personaje lo sabría?").fill(reason);
+  await ana.getByRole("button", { name: "Enviar solicitud" }).click();
+  await expect(ana.getByRole("status")).toContainText("Solicitud enviada");
+
+  // 6. El GM se entera por la campana y revela el secreto solo a Lyra
+  await gm.goto("/w/eldoria");
+  await gm.getByRole("button", { name: /^Avisos: \d+ sin leer/ }).click();
+  await gm
+    .getByRole("dialog", { name: "Avisos" })
+    .getByText(`Lyra · Los Lobos pidió información sobre «${tower}»`)
+    .click();
+  await expect(gm.getByRole("heading", { name: "Solicitud de Lyra · Los Lobos" })).toBeVisible();
+  const review = gm.getByRole("form", { name: "Lo que Lyra · Los Lobos aún no ve" });
+  await review.getByRole("checkbox", { name: /SECRETO-/ }).check();
+  await review.getByLabel("Mensaje para el jugador (opcional)").fill("Bien visto.");
+  await review.getByRole("button", { name: "Revelar lo marcado" }).click();
+  await expect(gm.getByText("Resuelta: Aprobada")).toBeVisible();
+
+  // 7. Ana recibe el aviso y ve el secreto; Bruno sigue sin verlo
+  await ana.goto("/w/eldoria");
+  await ana.getByRole("button", { name: /^Avisos: \d+ sin leer/ }).click();
+  await expect(
+    ana
+      .getByRole("dialog", { name: "Avisos" })
+      .getByText(`Tu solicitud sobre «${tower}» fue aprobada`),
+  ).toBeVisible();
+  await ana.goto(towerUrl);
+  await expect(shown(ana).getByText(secret)).toBeVisible();
+  await bruno.goto(towerUrl);
+  await expect(shown(bruno).getByText("La puerta está cerrada con tres cerrojos.")).toBeVisible();
+  await expect(shown(bruno).getByText(/SECRETO-/)).toHaveCount(0);
+  await bruno.getByRole("button", { name: /^Avisos/ }).click();
+  await expect(bruno.getByRole("dialog", { name: "Avisos" }).getByText(tower)).toHaveCount(0);
+  await bruno.keyboard.press("Escape");
+  // …y lee el diario público de Ana sin su párrafo privado
+  await bruno.goto(entryUrl);
+  await expect(shown(bruno).getByText("Subimos a la torre del faro.")).toBeVisible();
+  await expect(shown(bruno).getByText(/PRIVADO-/)).toHaveCount(0);
+
+  // 8. Fin de la sesión
+  await gm.goto("/w/eldoria");
+  await gm.getByRole("button", { name: "Registro de tiradas" }).click();
+  await gmDice.getByRole("button", { name: "Terminar sesión" }).click();
+  await expect(gmDice.getByText("Sin sesión en curso")).toBeVisible();
+
+  expect(await brunoLeaks()).toEqual([]);
+  expect(await anaLeaks()).toEqual([]);
+  await gm.close();
+  await ana.close();
+  await bruno.close();
+});
+
 test("control: el GM sí recibe los CANARIO (el detector funciona)", async ({ page }) => {
   const leaksSoFar = watchLeaks(page);
   await signIn(page, "gm@wiki.local");
@@ -790,6 +965,9 @@ test("Bruno ve lo de Tork en la página de NPC, pero no lo de Lyra ni lo oculto"
     "Lyra la vio salir", // párrafo revelado a Lyra · Solo de Ana
     "CANARIO-3f6b8d21", // título del panel oculto
     "CANARIO-9c41e7a0", // el párrafo dentro del panel oculto
+    // F6.7: la solicitud de Ana (rechazada) y la respuesta del GM: Bruno nunca las ve (K-04)
+    "Lyra vio a Vesna hablar",
+    "Estaba demasiado lejos",
   ]);
   await signIn(page, "bruno@wiki.local");
   await page.goto(NPC_PAGE);
@@ -803,6 +981,12 @@ test("Bruno ve lo de Tork en la página de NPC, pero no lo de Lyra ni lo oculto"
   );
   await expect(infobox.getByText("Verdadera lealtad")).toHaveCount(0);
   await expect(page.getByText("Trasfondo oscuro")).toHaveCount(0);
+  // F6.7: en sus solicitudes ve la suya (seed) y nada de Ana; su campana, nada de Ana
+  await page.goto("/w/eldoria/solicitudes");
+  await expect(page.getByRole("listitem").filter({ hasText: "contrabandistas" })).toBeVisible();
+  await page.getByRole("button", { name: /^Avisos/ }).click();
+  await expect(page.getByRole("dialog", { name: "Avisos" })).toBeVisible();
+  await page.keyboard.press("Escape");
   expect(await leaksSoFar()).toEqual([]);
 });
 

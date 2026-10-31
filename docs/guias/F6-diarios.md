@@ -18,7 +18,7 @@ cuando me digas.
 | **F6.4** | **Bandeja del GM**: ver lo que el personaje aún no sabe, revelar todo, una parte o rechazar, y a quién (REQ-02, REQ-03) | ✅ |
 | **F6.5** | **Menciones a bloques** (`@Aldric › Trasfondo`) y pedir información desde un `???` (NAV-09, REQ-01c, REQ-08) | ✅ |
 | **F6.6** | **Campana de avisos**: solicitudes, revelaciones y cambios, con textos que nunca dicen lo que el destinatario no puede ver (NOTIF-01..04) | ✅ |
-| **F6.7** | Comprobación del **DoD v1.0** (canario ampliado con diarios y solicitudes) | ⏳ |
+| **F6.7** | Comprobación del **DoD v1.0** (canario ampliado con diarios y solicitudes) | ✅ |
 
 ## Decisiones
 
@@ -272,3 +272,37 @@ respuestas a sus solicitudes se avisan siempre. (Es la propuesta por defecto de 
 - Como Ana, pide información sobre la Capitana Vesna. Como GM, la campana muestra el aviso: púlsalo y resuélvela.
 - Como Ana, la campana dice cómo quedó.
 - Como GM, revela a Los Lobos una página oculta: Ana y Bruno reciben «Nueva información en …».
+
+## DoD v1.0 (F6.7)
+
+> **DoD v1.0:** cubre la wiki + la mesa de juego para una partida real durante un mes sin incidencias de secretos.
+
+Lo comprueba el test e2e **"DoD v1.0"** (`e2e/canary.spec.ts`), con tres navegadores a la vez:
+
+1. El **GM** juega en Los Lobos y abre la sesión "Noche del DoD v1.0".
+2. Crea la página **"La torre del faro"** (nace oculta), escribe un párrafo para el grupo y otro con un **secreto**, oculta
+   el secreto y revela la página a Los Lobos.
+3. **Ana** y **Bruno** ven la página, pero no el secreto.
+4. Ana escribe en su **diario** una entrada pública con un **párrafo privado**.
+5. Ana pide **"más sobre esto"** de la puerta.
+6. El GM se entera por la **campana**, abre la solicitud y revela el secreto **solo a Lyra**.
+7. Ana recibe el aviso **"aprobada"** y ve el secreto. Bruno sigue sin verlo, no recibe ningún aviso de la torre y lee el
+   diario de Ana sin su párrafo privado.
+8. El GM termina la sesión.
+
+Durante toda la prueba se leen **todas** las respuestas que le llegan a Bruno: el test falla si aparece el secreto, lo
+privado del diario o el motivo de la solicitud de Ana. A Ana se le vigila que no le llegue ningún CANARIO.
+
+**El canario, ampliado a la F6** (además de lo de siempre):
+- bloque **privado** dentro de la entrada pública de Tork, y su backlink en la Capitana Vesna;
+- la **solicitud** de Bruno (Ana nunca la ve) y la de Ana (Bruno nunca la ve), y la revisión de una solicitud, que solo
+  abre el GM;
+- una **mención a un bloque oculto** (`???` en Puerto Niebla);
+- **avisos**: la solicitud de Ana desde un `???` sale como «???» y el «nueva información» de una página que ya no ve no
+  aparece.
+
+El "mes de partida real sin incidencias" ya no lo puede comprobar un test: se comprueba jugando. Si aparece cualquier
+fuga, se añade al canario antes de arreglarla.
+
+**Pendiente para después de v1.0:** fecha de calendario en las entradas (DIA-05), la skill de IA que redacta solicitudes
+(REQ-07), avisos push en Android (NOTIF-05) y los avisos de IA, deshacer propio y respaldos (llegan con sus fases).
