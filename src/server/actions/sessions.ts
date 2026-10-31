@@ -111,3 +111,43 @@ export async function clearRollLog(raw: z.input<typeof clearInput>): Promise<Ses
   if (error) return failure(sessionError(error.code, error.message));
   return { ok: true };
 }
+
+const renameInput = z.object({
+  worldSlug: z.string().min(1).max(100),
+  sessionId: z.uuid(),
+  title: z.string().trim().max(120),
+});
+
+/** El GM renombra una sesión (y su resumen). Una automática renombrada ya no se cierra sola. */
+export async function renameSession(raw: z.input<typeof renameInput>): Promise<SessionOutcome> {
+  const parsed = renameInput.safeParse(raw);
+  if (!parsed.success) return failure(es.sessions.errors.generic);
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("rename_game_session", {
+    p_session_id: parsed.data.sessionId,
+    p_title: parsed.data.title,
+  });
+  if (error) return failure(sessionError(error.code, error.message));
+  revalidatePath(`/w/${parsed.data.worldSlug}`, "layout");
+  return { ok: true };
+}
+
+const mergeInput = z.object({
+  worldSlug: z.string().min(1).max(100),
+  from: z.uuid(),
+  into: z.uuid(),
+});
+
+/** El GM une una sesión a otra de la misma partida: sus tiradas pasan a la otra (AUDIT-05). */
+export async function mergeSession(raw: z.input<typeof mergeInput>): Promise<SessionOutcome> {
+  const parsed = mergeInput.safeParse(raw);
+  if (!parsed.success) return failure(es.sessions.errors.generic);
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("merge_game_session", {
+    p_from: parsed.data.from,
+    p_into: parsed.data.into,
+  });
+  if (error) return failure(sessionError(error.code, error.message));
+  revalidatePath(`/w/${parsed.data.worldSlug}`, "layout");
+  return { ok: true };
+}

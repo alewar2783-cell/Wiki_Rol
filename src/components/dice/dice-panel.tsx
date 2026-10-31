@@ -90,7 +90,9 @@ export function DicePanel({
   const [session, setSession] = useState<{
     playthroughId: string | null;
     active: SessionRef | null;
-  }>({ playthroughId: null, active: null });
+    /** Ya llegó del servidor (hasta entonces no se dice nada de la sesión). */
+    loaded: boolean;
+  }>({ playthroughId: null, active: null, loaded: false });
   const [last, setLast] = useState<{ label: string; rolls: RolledResult[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [rolling, startRolling] = useTransition();
@@ -105,7 +107,7 @@ export function DicePanel({
     const log = await fetchRollLog(worldSlug);
     setEntries(log.entries);
     setHasMore(log.hasMore);
-    setSession({ playthroughId: log.playthroughId, active: log.activeSession });
+    setSession({ playthroughId: log.playthroughId, active: log.activeSession, loaded: true });
   }, [worldSlug]);
 
   // "Ver tiradas anteriores": la página siguiente, desde la más antigua que ya se ve
@@ -376,27 +378,29 @@ export function DicePanel({
                 )}
               </h3>
               {/* La sesión de juego en curso (F5.4) */}
-              <div
-                data-session={session.active ? session.active.number : "none"}
-                className="border-wiki-border rounded-wiki flex flex-col gap-2 border px-3 py-2 text-xs"
-              >
-                <p className="flex items-center gap-1">
-                  <Clapperboard size={14} aria-hidden className="text-wiki-accent" />
-                  {session.active ? (
-                    <strong>{es.sessions.activeNow(sessionName(session.active))}</strong>
-                  ) : (
-                    <span className="text-wiki-muted">{es.sessions.noneActive}</span>
+              {session.loaded && (
+                <div
+                  data-session={session.active ? session.active.number : "none"}
+                  className="border-wiki-border rounded-wiki flex flex-col gap-2 border px-3 py-2 text-xs"
+                >
+                  <p className="flex items-center gap-1">
+                    <Clapperboard size={14} aria-hidden className="text-wiki-accent" />
+                    {session.active ? (
+                      <strong>{es.sessions.activeNow(sessionName(session.active))}</strong>
+                    ) : (
+                      <span className="text-wiki-muted">{es.sessions.noneActive}</span>
+                    )}
+                  </p>
+                  {manages && session.playthroughId && (
+                    <SessionControls
+                      worldSlug={worldSlug}
+                      playthroughId={session.playthroughId}
+                      active={!!session.active}
+                      onChange={() => void reload()}
+                    />
                   )}
-                </p>
-                {manages && session.playthroughId && (
-                  <SessionControls
-                    worldSlug={worldSlug}
-                    playthroughId={session.playthroughId}
-                    active={!!session.active}
-                    onChange={() => void reload()}
-                  />
-                )}
-              </div>
+                </div>
+              )}
 
               {entries.length === 0 ? (
                 <p className="text-wiki-muted text-sm">{es.dice.logEmpty}</p>

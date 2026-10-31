@@ -264,7 +264,7 @@ cambia el valor de un contador, barra o casillas.
 **`game_sessions`** (D-07)
 `id`, `world_id`, `playthrough_id`, `number int` (automático, único por partida), `title`, `started_at`, `ended_at` (null = en curso),
 `world_day bigint` (fecha del mundo en esa sesión, opcional), `summary_page_id → pages`.
-`auto_created bool` (sesión automática, AUDIT-05) y `last_activity_at` llegan con la F5.6.
+`auto_created bool` (sesión automática, AUDIT-05: la abre `touch_game_session` al tirar dados o al mover un jugador su ficha sin sesión; se cierra sola tras 3 h sin actividad) y `last_activity_at`. El GM las ordena con `rename_game_session` y `merge_game_session`; el informe sale de `get_session_report` y el panel de auditoría de `get_audit_log` (los dos solo GM).
 Índice único parcial `(playthrough_id) where ended_at is null` → una sola sesión activa por partida. Lectura: todos los miembros del mundo (W-06);
 escritura: solo con las RPC del GM `start_game_session` (número automático, crea la página de resumen oculta dentro de la carpeta
 `playthroughs.sessions_folder_id`, que se crea la primera vez) y `end_game_session`.

@@ -59,8 +59,12 @@ update public.world_members set current_playthrough_id = 'd1000000-0000-0000-000
   where user_id = '11111111-1111-1111-1111-111111111111';
 
 -- ── Antes de la primera sesión ────────────────────────────────────────
+-- Una tirada antigua, de antes de que hubiera sesiones (desde la F5.6, tirar sin sesión abre una
+-- automática: eso se prueba en auto_sessions.test.sql)
+insert into public.roll_log (world_id, playthrough_id, user_id, participation_id, source_label, expression, dice)
+values ('a0000000-0000-0000-0000-000000000000', 'd1000000-0000-0000-0000-000000000000',
+        '22222222-2222-2222-2222-222222222222', 'f1000000-0000-0000-0000-000000000000', 'Antes', '1d20', '[[7]]');
 select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
-select public.roll_dice('a0000000-0000-0000-0000-000000000000', '1d20', null, 'Antes');
 select throws_ok($$
   select public.start_game_session('a0000000-0000-0000-0000-000000000000', 'd1000000-0000-0000-0000-000000000000')
 $$, '42501', null, 'un jugador no puede iniciar una sesión');
@@ -133,7 +137,11 @@ select is(public.end_game_session('a0000000-0000-0000-0000-000000000000', 'd1000
   (select id from s1), 'el GM termina la Sesión 1');
 select is(public.end_game_session('a0000000-0000-0000-0000-000000000000', 'd1000000-0000-0000-0000-000000000000'),
   null, 'terminar sin sesión en curso no hace nada');
-select public.roll_dice('a0000000-0000-0000-0000-000000000000', '1d4', null, 'Descanso');
+select pg_temp.as_admin();
+insert into public.roll_log (world_id, playthrough_id, user_id, source_label, expression, dice)
+values ('a0000000-0000-0000-0000-000000000000', 'd1000000-0000-0000-0000-000000000000',
+        '11111111-1111-1111-1111-111111111111', 'Descanso', '1d4', '[[2]]');
+select pg_temp.act_as('11111111-1111-1111-1111-111111111111');
 select public.start_game_session('a0000000-0000-0000-0000-000000000000', 'd1000000-0000-0000-0000-000000000000', '', 'zz', 'a1');
 select is(pg_temp.lobos_sessions(), '1:La cripta:false,2::true', 'la siguiente es la Sesión 2 (número automático)');
 select is((select count(*)::int from public.pages where parent_id =

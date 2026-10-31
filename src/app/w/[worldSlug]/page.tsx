@@ -1,4 +1,4 @@
-import { Crown, ScrollText, Swords, UserSquare, Users } from "lucide-react";
+import { Clapperboard, Crown, ScrollText, Swords, UserSquare, Users } from "lucide-react";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -359,6 +359,14 @@ function Sessions({
           {sessions.map((session) => (
             <li key={session.id} className="flex flex-wrap items-baseline gap-x-2">
               <span className={session.endedAt ? "" : "font-bold"}>{sessionName(session)}</span>
+              {session.auto && (
+                <span
+                  title={es.sessions.autoHint}
+                  className="border-wiki-border text-wiki-muted rounded-full border px-1.5 text-[10px]"
+                >
+                  {es.sessions.auto}
+                </span>
+              )}
               <span className="text-wiki-muted text-xs">
                 {session.endedAt
                   ? es.sessions.dates(shortDate(session.startedAt), shortDate(session.endedAt))
@@ -370,6 +378,15 @@ function Sessions({
                   className="text-wiki-link flex items-center gap-0.5 text-xs hover:underline"
                 >
                   <ScrollText size={12} aria-hidden /> {es.sessions.summary}
+                </Link>
+              )}
+              {/* El informe sale de la auditoría: solo el GM (AUDIT-06) */}
+              {manage && (
+                <Link
+                  href={`/w/${worldSlug}/sesiones/${session.id}`}
+                  className="text-wiki-link flex items-center gap-0.5 text-xs hover:underline"
+                >
+                  <Clapperboard size={12} aria-hidden /> {es.sessions.report}
                 </Link>
               )}
             </li>

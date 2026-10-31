@@ -335,14 +335,14 @@ isOneToOne: false
                   ]
                 },"game_sessions": {
                   Row: {
-                    "created_by": string | null,"ended_at": string | null,"id": string,"number": number,"playthrough_id": string,"started_at": string,"summary_page_id": string | null,"title": string | null,"world_day": number | null,"world_id": string
+                    "auto_created": boolean,"created_by": string | null,"ended_at": string | null,"id": string,"last_activity_at": string,"number": number,"playthrough_id": string,"started_at": string,"summary_page_id": string | null,"title": string | null,"world_day": number | null,"world_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_by"?: string | null,"ended_at"?: string | null,"id"?: string,"number": number,"playthrough_id": string,"started_at"?: string,"summary_page_id"?: string | null,"title"?: string | null,"world_day"?: number | null,"world_id": string
+                    "auto_created"?: boolean,"created_by"?: string | null,"ended_at"?: string | null,"id"?: string,"last_activity_at"?: string,"number": number,"playthrough_id": string,"started_at"?: string,"summary_page_id"?: string | null,"title"?: string | null,"world_day"?: number | null,"world_id": string
                   }
                   Update: {
-                    "created_by"?: string | null,"ended_at"?: string | null,"id"?: string,"number"?: number,"playthrough_id"?: string,"started_at"?: string,"summary_page_id"?: string | null,"title"?: string | null,"world_day"?: number | null,"world_id"?: string
+                    "auto_created"?: boolean,"created_by"?: string | null,"ended_at"?: string | null,"id"?: string,"last_activity_at"?: string,"number"?: number,"playthrough_id"?: string,"started_at"?: string,"summary_page_id"?: string | null,"title"?: string | null,"world_day"?: number | null,"world_id"?: string
                   }
                   Relationships: [
                     {
@@ -964,6 +964,9 @@ isOneToOne: false
 "clear_roll_log":
 { Args: { "p_all"?: boolean,"p_playthrough_id": string,"p_session_id"?: string,"p_world_id": string }; Returns: number
                            },
+"close_idle_sessions":
+{ Args: { "p_playthrough_id": string }; Returns: undefined
+                           },
 "combine_visibility":
 { Args: { "p_child_to": (string)[],"p_child_visibility": Database["public"]['Enums']["visibility_level"],"p_parent_owner": string,"p_parent_to": (string)[],"p_parent_visibility": Database["public"]['Enums']["visibility_level"] }; Returns: Record<string, unknown>
                            },
@@ -1013,6 +1016,11 @@ isOneToOne: false
 "generate_invite_code":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"get_audit_log":
+{ Args: { "p_actor"?: string,"p_before"?: number,"p_limit"?: number,"p_op"?: string,"p_page_id"?: string,"p_playthrough_id"?: string,"p_session_id"?: string,"p_via"?: string,"p_world_id": string }; Returns: {
+              "actor_name": string,"at": string,"id": number,"new_row": Json,"old_row": Json,"op": string,"page_id": string,"page_title": string,"row_id": string,"table_name": string,"via": string
+            }[]
+                           },
 "get_collection_entries":
 { Args: { "p_as_participation"?: string,"p_collection_id": string }; Returns: Json
                            },
@@ -1056,6 +1064,9 @@ isOneToOne: false
               "by_gm": boolean,"character_name": string,"created_at": string,"dice": Json,"expression": string,"id": string,"mine": boolean,"modifiers": Json,"original_formula": string,"player_name": string,"playthrough_id": string,"secret": boolean,"session_id": string,"session_number": number,"session_title": string,"source_label": string,"visibility": Database["public"]['Enums']["roll_visibility"]
             }[]
                            },
+"get_session_report":
+{ Args: { "p_session_id": string }; Returns: Json
+                           },
 "get_world_tree":
 { Args: { "p_as_participation"?: string,"p_world_id": string }; Returns: {
               "collection_id": string,"icon": string,"id": string,"kind": Database["public"]['Enums']["page_kind"],"known_by_active": boolean,"own_collection_id": string,"page_position": string,"title": string,"visibility": Database["public"]['Enums']["visibility_level"],"visible_parent_id": string,"visible_to": (string)[]
@@ -1091,6 +1102,9 @@ isOneToOne: false
                            },
 "mentioned_page_ids":
 { Args: { "p_content": Json }; Returns: (string)[]
+                           },
+"merge_game_session":
+{ Args: { "p_from": string,"p_into": string }; Returns: undefined
                            },
 "my_active_expansion_ids":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
@@ -1142,6 +1156,9 @@ isOneToOne: false
                            },
 "refresh_expansion":
 { Args: { "p_expansion_id": string }; Returns: undefined
+                           },
+"rename_game_session":
+{ Args: { "p_session_id": string,"p_title": string }; Returns: undefined
                            },
 "resolve_mentions":
 { Args: { "p_node": Json,"p_world_id": string }; Returns: Json
@@ -1209,6 +1226,9 @@ isOneToOne: false
 { Args: { "p_query": string,"p_world_id": string }; Returns: {
               "matched_alias": string,"page_id": string,"score": number
             }[]
+                           },
+"touch_game_session":
+{ Args: { "p_create": boolean,"p_playthrough_id": string,"p_world_id": string }; Returns: string
                            },
 "trash_page":
 { Args: { "p_page_id": string }; Returns: undefined

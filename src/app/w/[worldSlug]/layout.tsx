@@ -1,4 +1,4 @@
-import { Trash2 } from "lucide-react";
+import { History, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
@@ -113,6 +113,13 @@ async function WorldFrame({
                 className="text-wiki-muted hover:text-wiki-text flex items-center gap-1 px-2 py-1 text-xs"
               >
                 <Trash2 size={12} /> {es.pages.trashTitle}
+              </Link>
+              {/* Panel de auditoría (F5.6, AUDIT-03) */}
+              <Link
+                href={`/w/${world.slug}/auditoria`}
+                className="text-wiki-muted hover:text-wiki-text flex items-center gap-1 px-2 py-1 text-xs"
+              >
+                <History size={12} /> {es.audit.title}
               </Link>
             </>
           )}
