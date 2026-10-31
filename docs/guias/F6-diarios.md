@@ -17,7 +17,7 @@ cuando me digas.
 | **F6.3** | **Solicitudes de conocimiento (jugador)**: botón "Solicitar información", pedir "más sobre esto" de una parte, estado de sus solicitudes, máximo 5 pendientes (REQ-01, REQ-04..06) | ✅ |
 | **F6.4** | **Bandeja del GM**: ver lo que el personaje aún no sabe, revelar todo, una parte o rechazar, y a quién (REQ-02, REQ-03) | ✅ |
 | **F6.5** | **Menciones a bloques** (`@Aldric › Trasfondo`) y pedir información desde un `???` (NAV-09, REQ-01c, REQ-08) | ✅ |
-| **F6.6** | **Campana de avisos**: solicitudes, revelaciones y cambios, con textos que nunca dicen lo que el destinatario no puede ver (NOTIF-01..04) | ⏳ |
+| **F6.6** | **Campana de avisos**: solicitudes, revelaciones y cambios, con textos que nunca dicen lo que el destinatario no puede ver (NOTIF-01..04) | ✅ |
 | **F6.7** | Comprobación del **DoD v1.0** (canario ampliado con diarios y solicitudes) | ⏳ |
 
 ## Decisiones
@@ -232,3 +232,43 @@ Si quien lee no ve la página **o esa parte**, ve `???` (S-02), igual que con cu
 - Clic derecho sobre ese `???` → **Solicitar información** → envía. En **Solicitudes** sale "???".
 - Como GM, ábrela en **Solicitudes**: verás que se pidió desde Puerto Niebla y que apunta a "Trasfondo oscuro".
 - En tu diario, escribe `[[Capitana Vesna > Apar` y elige **Apariencia**.
+
+## La campana de avisos (F6.6)
+
+**Dónde está:** la **campana** de la barra de arriba (también en el móvil), con un número cuando hay avisos sin leer.
+Al abrirla ves los últimos avisos; al pulsar uno vas a lo que trata y queda leído. **Marcar todo como leído** los limpia.
+El número se actualiza solo cada medio minuto y al volver a la pestaña.
+
+**Qué avisos hay:**
+
+| Para | Aviso | Lleva a |
+|---|---|---|
+| GM | «Lyra · Los Lobos pidió información sobre «Capitana Vesna»» | la solicitud en la bandeja |
+| Jugador | «Tu solicitud sobre «Capitana Vesna» fue aprobada / aprobada en parte / rechazada» | Mis solicitudes |
+| Jugador | «Nueva información en «Puerto Niebla»» (cuando el GM le revela algo de esa página, S-04) | la página |
+
+**Nunca dicen lo que no puedes ver (NOTIF-04):** un aviso guarda solo ids y el texto se arma **cuando lo lees**, con lo
+que ves en ese momento:
+- si la página ya no la ves, sale **«???»** («Tu solicitud sobre «???» fue rechazada»);
+- un «Nueva información» de una página que el GM volvió a ocultar **desaparece**.
+
+**Sin ruido:** revelar varias partes de la misma página da **un solo** aviso hasta que lo leas; quien pidió algo recibe
+«tu solicitud fue aprobada» (no además «nueva información»); el GM no se avisa a sí mismo; publicar una entrada del
+diario o unirse a una partida no avisa a nadie.
+
+**Revelar en silencio (S-04):** en **Ajustes → Avisos**, apaga «Avisar a los jugadores cuando les revelas algo». Las
+respuestas a sus solicitudes se avisan siempre. (Es la propuesta por defecto de la duda S-04 de QUESTIONS.)
+
+**Por dentro:**
+- Tabla `notifications` (DATA_MODEL §3.14) **sin acceso directo**: los avisos los crean triggers (al crear y resolver
+  una solicitud, y `notify_reveal` cuando cambia la visibilidad efectiva de una página, bloque, propiedad o pestaña y lo
+  hace el GM) y se leen con `my_notifications`, `my_unread_notifications` y `mark_notifications_read`.
+- Los avisos no viajan solos por tiempo real (F-09): la campana pregunta al servidor.
+- Test pgTAP `notifications.test.sql`. En el mundo demo Ana tiene una solicitud rechazada sobre el `???` de la Capitana
+  Vesna y un «nueva información» de una página que ya no ve: el canario vigila que su título (con CANARIO) no llegue.
+
+**Qué puedes probar:**
+- Como Ana, abre la campana: «Tu solicitud sobre «???» fue rechazada».
+- Como Ana, pide información sobre la Capitana Vesna. Como GM, la campana muestra el aviso: púlsalo y resuélvela.
+- Como Ana, la campana dice cómo quedó.
+- Como GM, revela a Los Lobos una página oculta: Ana y Bruno reciben «Nueva información en …».

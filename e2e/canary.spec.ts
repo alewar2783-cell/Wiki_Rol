@@ -283,9 +283,22 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   await page.keyboard.press("Escape");
   await expect(search).toHaveCount(0);
 
-  // F6.3: sus solicitudes (la de Bruno del seed, con CANARIO-…, no le llega)
+  // F6.3: sus solicitudes (la de Bruno del seed, con CANARIO-…, no le llega). F6.5: la que pidió
+  // desde el ??? de la Capitana Vesna sale como ???, rechazada, con la respuesta del GM
   await page.goto("/w/eldoria/solicitudes");
   await expect(page.getByRole("heading", { name: "Mis solicitudes", level: 1 })).toBeVisible();
+  const fromUnknown = page.getByRole("listitem").filter({ hasText: "Lyra vio a Vesna hablar" });
+  await expect(fromUnknown).toContainText("Rechazada");
+  await expect(fromUnknown).toContainText("La han visto hablando con ??? en el muelle.");
+  await expect(fromUnknown).toContainText("Estaba demasiado lejos");
+
+  // F6.6: la campana dice «Tu solicitud sobre «???» fue rechazada» y no muestra la "nueva
+  // información" de una página que ya no ve (su título lleva CANARIO-…)
+  await page.getByRole("button", { name: /^Avisos/ }).click();
+  const bell = page.getByRole("dialog", { name: "Avisos" });
+  await expect(bell.getByText("Tu solicitud sobre «???» fue rechazada").first()).toBeVisible();
+  await expect(bell.getByText(/Nueva información en «El traidor/)).toHaveCount(0);
+  await page.keyboard.press("Escape");
 
   // Escribir a mano la URL de algo oculto, la papelera o los ajustes del GM: 404
   for (const path of [...HIDDEN_PAGES, "/w/eldoria/papelera", "/w/eldoria/ajustes"]) {
@@ -656,6 +669,15 @@ test("el GM revisa en su bandeja lo que Lyra aún no sabe y rechaza la solicitud
   await ana.getByRole("button", { name: "Enviar solicitud" }).click();
   await expect(ana.getByRole("status")).toContainText("Solicitud enviada");
 
+  // F6.6: al GM le llega el aviso a la campana
+  await gm.goto("/w/eldoria");
+  await gm.getByRole("button", { name: /^Avisos: \d+ sin leer/ }).click();
+  await expect(
+    gm
+      .getByRole("dialog", { name: "Avisos" })
+      .getByText("Lyra · Los Lobos pidió información sobre «Capitana Vesna»")
+      .first(),
+  ).toBeVisible();
   await gm.goto("/w/eldoria/solicitudes");
   await expect(gm.getByRole("heading", { name: "Solicitudes de los jugadores" })).toBeVisible();
   await gm.getByRole("link").filter({ hasText: reason }).click();
@@ -674,6 +696,14 @@ test("el GM revisa en su bandeja lo que Lyra aún no sabe y rechaza la solicitud
   await expect(mine).toContainText("Rechazada");
   await expect(mine).toContainText("Lyra nunca entró allí.");
   await expect(mine.getByRole("button", { name: "Retirar" })).toHaveCount(0);
+  // F6.6: y el aviso en su campana
+  await ana.getByRole("button", { name: /^Avisos: \d+ sin leer/ }).click();
+  await expect(
+    ana
+      .getByRole("dialog", { name: "Avisos" })
+      .getByText("Tu solicitud sobre «Capitana Vesna» fue rechazada")
+      .first(),
+  ).toBeVisible();
   expect(await leaksSoFar()).toEqual([]);
   await ana.close();
   await gm.close();

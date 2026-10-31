@@ -394,7 +394,7 @@ El contenido **nuevo** creado por IA también existe como filas normales con `vi
 
 ### 3.14 Notificaciones
 
-**`notifications`** — `id`, `world_id`, `user_id` (destinatario), `kind` (`ai_sheet_change` | `knowledge_request` | `request_resolved` | `revealed` | `self_undo` | `backup_failed` | `proposal_pending`), `payload jsonb` (solo ids y textos que el destinatario puede ver), `read_at`, `created_at`. Cada usuario lee solo las suyas (RLS).
+**`notifications`** — `id`, `world_id`, `user_id` (destinatario), `kind` (F6.6: `knowledge_request` | `request_resolved` | `revealed`; más adelante `ai_sheet_change`, `self_undo`, `backup_failed`, `proposal_pending`), `request_id`, `page_id` (solo ids: el texto se arma al leer con lo que el destinatario ve, NOTIF-04), `read_at`, `created_at`. Sin acceso directo: `my_notifications`, `my_unread_notifications`, `mark_notifications_read`. `worlds.notify_reveals` apaga los avisos de revelación (S-04).
 
 ---
 

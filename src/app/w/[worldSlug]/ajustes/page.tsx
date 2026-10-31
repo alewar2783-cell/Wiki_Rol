@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ConfirmButton } from "@/components/pages/confirm-button";
 import { CharacterForm } from "@/components/settings/character-form";
+import { NotifyRevealsToggle } from "@/components/settings/notify-reveals-toggle";
 import { StatusSelect } from "@/components/settings/status-select";
 import { WorldSettingsForm } from "@/components/settings/world-settings-form";
 import { ExpansionsManager } from "@/components/expansions/expansions-manager";
@@ -12,7 +13,7 @@ import { es } from "@/i18n/es";
 import { removeMember, setCampaignStatus, setPlaythroughStatus } from "@/server/actions/settings";
 import { getExpansionsAdmin } from "@/server/queries/expansions";
 import { getTemplates } from "@/server/queries/templates";
-import { getWorldBySlug, listWorldCharacters } from "@/server/queries/worlds";
+import { getNotifyReveals, getWorldBySlug, listWorldCharacters } from "@/server/queries/worlds";
 
 export const metadata: Metadata = { title: `${es.settings.title} — ${es.app.name}` };
 
@@ -47,10 +48,11 @@ async function SettingsContent({ params }: { params: Promise<{ worldSlug: string
   const { worldSlug } = await params;
   const world = await getWorldBySlug(worldSlug);
   if (!world || world.myRole !== "gm") notFound();
-  const [characters, templates, expansions] = await Promise.all([
+  const [characters, templates, expansions, notifyReveals] = await Promise.all([
     listWorldCharacters(world.id),
     getTemplates(world.id),
     getExpansionsAdmin(world.id),
+    getNotifyReveals(world.id),
   ]);
 
   return (
@@ -61,6 +63,10 @@ async function SettingsContent({ params }: { params: Promise<{ worldSlug: string
 
       <Section title={es.settings.worldSection}>
         <WorldSettingsForm worldId={world.id} name={world.name} description={world.description} />
+      </Section>
+
+      <Section title={es.notifications.settingsSection}>
+        <NotifyRevealsToggle worldId={world.id} value={notifyReveals} />
       </Section>
 
       <Section title={es.settings.statusSection}>

@@ -1,6 +1,7 @@
 import { Dices, Menu, NotebookPen, ScrollText, Search, UserCircle, UserSquare } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 import { SearchDialog } from "@/components/search/search-dialog";
 import { es } from "@/i18n/es";
 
@@ -126,6 +127,8 @@ export function Topbar({
         </>
       )}
 
+      {/* F6.6: la campana de avisos (también en el móvil) */}
+      {insideWorld && worldSlug && !demo && <NotificationBell worldSlug={worldSlug} />}
       <Link
         href="/panel"
         aria-label={es.shell.account}

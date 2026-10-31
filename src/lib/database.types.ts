@@ -505,6 +505,38 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"notifications": {
+                  Row: {
+                    "created_at": string,"id": string,"kind": string,"page_id": string | null,"read_at": string | null,"request_id": string | null,"user_id": string,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"kind": string,"page_id"?: string | null,"read_at"?: string | null,"request_id"?: string | null,"user_id": string,"world_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"kind"?: string,"page_id"?: string | null,"read_at"?: string | null,"request_id"?: string | null,"user_id"?: string,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notifications_page_id_fkey"
+      columns: ["page_id"]
+isOneToOne: false
+      referencedRelation: "pages"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notifications_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: false
+      referencedRelation: "knowledge_requests"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notifications_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"page_property_values": {
                   Row: {
                     "eff_owner_user_id": string | null,"eff_visibility": Database["public"]['Enums']["visibility_level"],"eff_visible_to": (string)[],"id": string,"page_id": string,"property_id": string,"updated_at": string,"value": NonNullable<Json>,"visibility": Database["public"]['Enums']["visibility_level"],"visible_to": (string)[],"world_id": string
@@ -977,14 +1009,14 @@ isOneToOne: false
                   ]
                 },"worlds": {
                   Row: {
-                    "created_at": string,"description": string | null,"id": string,"journals_folder_id": string | null,"name": string,"owner_id": string,"settings": NonNullable<Json>,"slug": string,"updated_at": string
+                    "created_at": string,"description": string | null,"id": string,"journals_folder_id": string | null,"name": string,"notify_reveals": boolean,"owner_id": string,"settings": NonNullable<Json>,"slug": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"description"?: string | null,"id"?: string,"journals_folder_id"?: string | null,"name": string,"owner_id": string,"settings"?: NonNullable<Json>,"slug": string,"updated_at"?: string
+                    "created_at"?: string,"description"?: string | null,"id"?: string,"journals_folder_id"?: string | null,"name": string,"notify_reveals"?: boolean,"owner_id": string,"settings"?: NonNullable<Json>,"slug": string,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"description"?: string | null,"id"?: string,"journals_folder_id"?: string | null,"name"?: string,"owner_id"?: string,"settings"?: NonNullable<Json>,"slug"?: string,"updated_at"?: string
+                    "created_at"?: string,"description"?: string | null,"id"?: string,"journals_folder_id"?: string | null,"name"?: string,"notify_reveals"?: boolean,"owner_id"?: string,"settings"?: NonNullable<Json>,"slug"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1239,6 +1271,9 @@ isOneToOne: false
               "deleted_at": string,"id": string,"inner_count": number,"kind": Database["public"]['Enums']["page_kind"],"purge_at": string,"title": string
             }[]
                            },
+"mark_notifications_read":
+{ Args: { "p_ids"?: (string)[],"p_world_id": string }; Returns: undefined
+                           },
 "match_score":
 { Args: { "p_normalized": string,"p_query": string }; Returns: number
                            },
@@ -1280,11 +1315,19 @@ isOneToOne: false
               "created_at": string,"evidence": Json,"gm_message": string,"id": string,"message": string,"page_id": string,"page_title": string,"participation_label": string,"resolved_at": string,"source_snippet": string,"status": Database["public"]['Enums']["request_status"]
             }[]
                            },
+"my_notifications":
+{ Args: { "p_limit"?: number,"p_world_id": string }; Returns: {
+              "created_at": string,"id": string,"kind": string,"page_id": string,"page_title": string,"read": boolean,"request_id": string,"status": Database["public"]['Enums']["request_status"],"who": string
+            }[]
+                           },
 "my_participation_ids":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
                            },
 "my_playthrough_ids":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
+                           },
+"my_unread_notifications":
+{ Args: { "p_world_id": string }; Returns: number
                            },
 "my_world_ids":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
@@ -1312,6 +1355,9 @@ isOneToOne: false
                            },
 "participation_knows":
 { Args: { "p_eff_visibility": Database["public"]['Enums']["visibility_level"],"p_eff_visible_to": (string)[],"p_owner_user_id": string,"p_participation_id": string }; Returns: boolean
+                           },
+"parts_seeing":
+{ Args: { "p_eff_visibility": Database["public"]['Enums']["visibility_level"],"p_eff_visible_to": (string)[],"p_world_id": string }; Returns: (string)[]
                            },
 "pin_unchosen":
 { Args: { "p_chosen": (string)[],"p_page_id": string,"p_parent_block_id": string,"p_part": string,"p_visibility": Database["public"]['Enums']["visibility_level"],"p_visible_to": (string)[] }; Returns: undefined
