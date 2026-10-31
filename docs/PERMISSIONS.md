@@ -338,8 +338,10 @@ Para **cada** tabla ocultable, casos mínimos:
 - "Ver como Lyra · Los Lobos" desde `gm` → mismo resultado que `ana` con esa participación activa.
 
 ### 9.2 Test canario e2e (Playwright)
-1. El seed incluye textos `CANARIO-<uuid>` en: bloque oculto, propiedad oculta, columna oculta, título de página oculta, diario privado, tirada oculta, nombre de archivo oculto, tirada de una partida ajena, contenido de una expansión no activa en ninguna partida del usuario.
+1. El seed incluye textos `CANARIO-<uuid>` en: bloque oculto, propiedad oculta, columna oculta, título de página oculta, diario privado, tirada oculta, nombre de archivo oculto, tirada de una partida ajena, contenido de una expansión no activa en ninguna partida del usuario. F6: bloque privado dentro de una entrada pública de otro jugador (y su backlink), solicitud de otro jugador, mención a un bloque oculto (`???`), y el título de la página oculta de una solicitud desde un `???` y de un aviso de "nueva información" que ya no se ve.
 2. Se navega por toda la app como `ana` (árbol, páginas, búsqueda con el término, grafo, colecciones, mapas, timeline, roll log, cambio de participación activa).
 3. Se interceptan **todas** las respuestas de red y el HTML; el test falla si aparece cualquier `CANARIO-`.
+
+4. **DoD v1.0** (F6.7): una noche de partida con tres navegadores (GM, Ana, Bruno): página nueva con un secreto, sesión, diario con un párrafo privado, solicitud, campana y revelación solo a Lyra. Se vigila que Bruno no reciba nunca el secreto, lo privado del diario ni la solicitud de Ana.
 
 Este test corre en CI en cada PR.
