@@ -518,10 +518,12 @@ test("Ana escribe su diario: Bruno lee lo público y no sabe nada de lo privado"
   await playAs(ana, "Lyra · Los Lobos");
   await ana.goto("/w/eldoria/diario");
   const open = ana.getByRole("button", { name: "Abrir mi diario" });
+  const journal = ana.getByRole("heading", { name: "Diario de Lyra · Los Lobos", level: 1 });
+  // (la página llega por partes: se espera a que salga el botón o, si ya existe, el diario)
+  await expect(open.or(journal)).toBeVisible();
+  await ana.waitForLoadState("networkidle"); // el botón ya responde
   if (await open.isVisible()) await open.click();
-  await expect(
-    ana.getByRole("heading", { name: "Diario de Lyra · Los Lobos", level: 1 }),
-  ).toBeVisible();
+  await expect(journal).toBeVisible({ timeout: 15_000 });
   const folderUrl = ana.url();
 
   const write = async (title: string, visibility: "Pública" | "Privada", text: string) => {
