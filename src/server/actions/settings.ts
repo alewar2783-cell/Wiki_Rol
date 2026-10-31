@@ -40,6 +40,16 @@ export async function updateWorld(_previous: FormState, formData: FormData): Pro
   return { error: null };
 }
 
+/** Avisar (o no) a los jugadores cuando el GM les revela algo (F6.6, S-04). */
+export async function setNotifyReveals(formData: FormData): Promise<void> {
+  const supabase = await createSupabaseServerClient();
+  await supabase
+    .from("worlds")
+    .update({ notify_reveals: formData.get("notifyReveals") === "on" })
+    .eq("id", text(formData, "worldId"));
+  refresh();
+}
+
 const CAMPAIGN_STATUSES = ["planned", "active", "finished"] as const;
 const PLAYTHROUGH_STATUSES = ["active", "paused", "finished"] as const;
 const CHARACTER_STATUSES = ["active", "retired", "dead"] as const;

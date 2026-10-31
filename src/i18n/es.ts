@@ -514,6 +514,22 @@ export const es = {
       generic: "No se pudo. Prueba otra vez.",
     },
   },
+  // F6.6: campana de avisos (NOTIF-01..04)
+  notifications: {
+    bell: "Avisos",
+    bellUnread: (n: number) => (n === 1 ? "Avisos: 1 sin leer" : `Avisos: ${n} sin leer`),
+    title: "Avisos",
+    loading: "Cargando…",
+    empty: "No tienes avisos.",
+    markAll: "Marcar todo como leído",
+    newRequest: (who: string, title: string) => `${who} pidió información sobre «${title}»`,
+    resolved: (title: string, status: string) => `Tu solicitud sobre «${title}» fue ${status}`,
+    revealed: (title: string) => `Nueva información en «${title}»`,
+    settingsSection: "Avisos",
+    notifyReveals: "Avisar a los jugadores cuando les revelas algo",
+    notifyRevealsHint:
+      "Apágalo para revelar en silencio. Las respuestas a sus solicitudes se avisan siempre.",
+  },
   // F5.2: bloques de ficha (SHEET-02..05)
   sheet: {
     decrease: (label: string) => `Restar a ${label}`,

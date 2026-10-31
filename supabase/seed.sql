@@ -450,3 +450,18 @@ insert into public.blocks (id, world_id, page_id, parent_block_id, type, content
      jsonb_build_object('type', 'mention', 'attrs', jsonb_build_object('page_id', 'e1d00000-0000-4000-8000-000000000115',
        'block_id', 'e1d00000-0000-4000-8000-000000000b0b')),
      pg_temp.txt('.'))), 'a2', 'all', '{}');
+
+-- ── Avisos (F6.6, NOTIF) ──────────────────────────────────────────────
+-- Ana pidió información desde el "???" de la Capitana Vesna (apunta a «El traidor», oculta) y el
+-- GM la rechazó: su aviso dice «Tu solicitud sobre «???» fue rechazada», nunca el título
+-- (lleva CANARIO-…). Y un "nueva información" de esa página (revelada y vuelta a ocultar): no se
+-- muestra. El GM tiene los avisos de las solicitudes nuevas (los crea el trigger).
+insert into public.knowledge_requests (id, world_id, participation_id, requester_user_id, page_id, source_block_id, message) values
+  ('e1d00000-0000-4000-8000-000000000a02', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-0000000000f1',
+   'aaaaaaaa-0000-4000-8000-000000000002', 'e1d00000-0000-4000-8000-000000000112', 'e1d00000-0000-4000-8000-000000000b0d',
+   'Lyra vio a Vesna hablar con alguien en el muelle.');
+update public.knowledge_requests set status = 'rejected', gm_message = 'Estaba demasiado lejos para verle la cara.',
+  resolved_by = 'aaaaaaaa-0000-4000-8000-000000000001', resolved_at = now()
+  where id = 'e1d00000-0000-4000-8000-000000000a02';
+insert into public.notifications (world_id, user_id, kind, page_id) values
+  ('e1d00000-0000-4000-8000-000000000001', 'aaaaaaaa-0000-4000-8000-000000000002', 'revealed', 'e1d00000-0000-4000-8000-000000000112');

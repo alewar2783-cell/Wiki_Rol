@@ -350,3 +350,14 @@ export async function listWorldCharacters(worldId: string): Promise<CharacterSum
     playerName: row.profiles?.display_name ?? null,
   }));
 }
+
+/** ¿Se avisa a los jugadores cuando el GM les revela algo? (F6.6, S-04) */
+export async function getNotifyReveals(worldId: string): Promise<boolean> {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("worlds")
+    .select("notify_reveals")
+    .eq("id", worldId)
+    .maybeSingle();
+  return data?.notify_reveals ?? true;
+}
