@@ -15,7 +15,7 @@ cuando me digas.
 | **F6.1** | **Diario de viaje** por participación: el jugador crea entradas **públicas** (las lee todo el mundo, W-07) o **privadas** (él y el GM), las escribe con el editor de bloques y quedan apuntadas en la sesión en curso (DIA-01, DIA-02, SES-02) | ✅ |
 | **F6.2** | **Privacidad de las menciones del diario**: los enlaces desde una entrada privada solo los ven su autor y el GM; bloques privados dentro de una entrada pública (DIA-02, DIA-03, DIA-04) | ✅ |
 | **F6.3** | **Solicitudes de conocimiento (jugador)**: botón "Solicitar información", pedir "más sobre esto" de una parte, estado de sus solicitudes, máximo 5 pendientes (REQ-01, REQ-04..06) | ✅ |
-| **F6.4** | **Bandeja del GM**: ver lo que el personaje aún no sabe, revelar todo, una parte o rechazar, y a quién (REQ-02, REQ-03) | ⏳ |
+| **F6.4** | **Bandeja del GM**: ver lo que el personaje aún no sabe, revelar todo, una parte o rechazar, y a quién (REQ-02, REQ-03) | ✅ |
 | **F6.5** | **Menciones a bloques** (`@Aldric › Trasfondo`) y pedir información desde un `???` (NAV-09, REQ-01c, REQ-08) | ⏳ |
 | **F6.6** | **Campana de avisos**: solicitudes, revelaciones y cambios, con textos que nunca dicen lo que el destinatario no puede ver (NOTIF-01..04) | ⏳ |
 | **F6.7** | Comprobación del **DoD v1.0** (canario ampliado con diarios y solicitudes) | ⏳ |
@@ -156,3 +156,46 @@ Las pendientes se pueden **retirar**.
   motivo y envía.
 - Abre **Solicitudes** en el panel lateral: verás la tuya **Pendiente**; puedes retirarla.
 - Envía 5 y prueba una sexta: te avisará de que esperes al GM.
+
+## La bandeja del GM (F6.4)
+
+**Dónde está:** panel lateral → **Solicitudes**. El GM ve todas las solicitudes del mundo, las **pendientes primero**,
+con quién la pidió ("Lyra · Los Lobos (Ana)"), la página y el motivo.
+
+**Revisar una:** al abrirla ves el motivo, las pruebas del diario y la parte sobre la que preguntó. Debajo, **la página
+entera en orden** (bloques, Infobox y pestañas de imagen):
+- lo que ese personaje **ya ve** sale en gris con ✓;
+- lo que **no ve** tiene una casilla; la parte por la que preguntó va resaltada ("← lo pidió aquí");
+- si no ve ni la página, arriba sale **La página «…»**.
+
+**Qué revelar:**
+- **Revelar lo marcado:** solo lo que marques. Para ver algo hay que ver lo que lo contiene: si marcas un párrafo de un
+  panel oculto, el panel se marca solo (y la página, si no la veía).
+- **Revelar todo:** todo lo que ese personaje aún no ve de esa página.
+- **Rechazar:** no cambia nada.
+En los tres casos puedes dejarle un **mensaje** ("Lo recuerdas de tu infancia en el puerto").
+
+**A quién (K-02):** **solo a quien lo pidió** (por defecto), **a toda su partida** o **a algunos personajes** de esa
+partida. Nunca fuera de ella, y siempre incluye a quien lo pidió.
+
+**Lo que no marcas se queda como estaba.** Revelar usa la visibilidad de siempre (añade a quien elegiste a "¿Quién lo
+ve?"). Lo que estaba "como su contenedor" y no marcaste se **fija** con la visibilidad que tenía el contenedor antes:
+así, si revelas el panel pero no uno de sus párrafos, ese párrafo sigue oculto para todos los que no lo veían.
+
+**Estado:** si después de revelar ese personaje ya ve toda la página, la solicitud queda **Aprobada**; si queda algo
+oculto, **Aprobada en parte**. El jugador lo ve en **Mis solicitudes**, con tu mensaje.
+
+**Por dentro:**
+- `gm_knowledge_requests` (la bandeja), `knowledge_request_review` (la página marcando lo que no ve:
+  `participation_knows` mira lo que ve **ese personaje en esa partida**, no su jugador con todos sus personajes) y
+  `resolve_knowledge_request` (revela con `with_audience` y fija lo no elegido con `pin_unchosen`). Solo el GM; un
+  jugador recibe "no encontrada".
+- Una columna oculta de una colección no se revela desde aquí (cambiaría todas sus entradas): sale marcada.
+- Test pgTAP `request_inbox.test.sql`.
+
+**Qué puedes probar:**
+- Como Ana, pide información sobre la **Capitana Vesna**.
+- Como GM, en **Solicitudes**, ábrela: verás "Trasfondo oscuro" con casilla y lo que Lyra ya ve con ✓. Marca solo el
+  párrafo de dentro (el panel se marca solo), elige **Solo a Lyra · Los Lobos**, escribe un mensaje y **Revelar lo
+  marcado**.
+- Como Ana, abre la Capitana Vesna: ya ves el panel y ese párrafo. Como Bruno, nada cambió.

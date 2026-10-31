@@ -357,19 +357,19 @@ test("el GM inicia y termina la sesión y la partida lo ve al instante", async (
     await end.click();
     await expect(gmDice.getByText("Sin sesión en curso")).toBeVisible();
   }
-  await gmDice.getByLabel("Título (opcional)").fill("La emboscada");
+  // (título único: en la base local quedan las sesiones de otras ejecuciones)
+  const ambush = `La emboscada ${Date.now().toString(36)}`;
+  await gmDice.getByLabel("Título (opcional)").fill(ambush);
   await gmDice.getByRole("button", { name: "Iniciar sesión" }).click();
-  await expect(gmDice.getByText(/Sesión \d+: La emboscada · en curso/)).toBeVisible();
+  await expect(gmDice.getByText(`: ${ambush} · en curso`)).toBeVisible();
 
   // Bruno lo ve sin recargar, y su tirada queda en la sesión nueva
-  await expect(brunoLog.getByText(/Sesión \d+: La emboscada · en curso/)).toBeVisible({
+  await expect(brunoLog.getByText(`: ${ambush} · en curso`)).toBeVisible({
     timeout: 15_000,
   });
   await brunoDice.getByRole("button", { name: "Tirar 1d12" }).click();
   await expect(brunoDice.getByRole("status")).toContainText("1d12");
-  await expect(brunoLog.getByRole("region", { name: /Sesión \d+: La emboscada/ })).toContainText(
-    "1d12",
-  );
+  await expect(brunoLog.getByRole("region", { name: ambush })).toContainText("1d12");
 
   await gmDice.getByRole("button", { name: "Terminar sesión" }).click();
   await expect(brunoLog.getByText("Sin sesión en curso")).toBeVisible({ timeout: 15_000 });
@@ -634,6 +634,49 @@ test("Ana pide más sobre una parte de la Capitana Vesna, lo ve pendiente y lo r
   await mine.getByRole("button", { name: "Retirar" }).click();
   await expect(mine).toHaveCount(0);
   expect(await leaksSoFar()).toEqual([]);
+});
+
+test("el GM revisa en su bandeja lo que Lyra aún no sabe y rechaza la solicitud", async ({
+  browser,
+}) => {
+  // F6.4 (REQ-02): el GM ve la página entera marcando lo que ese personaje no ve; Ana solo
+  // recibe el estado y el mensaje (revelar de verdad lo prueba request_inbox.test.sql)
+  test.setTimeout(60_000);
+  const ana = await browser.newPage();
+  const gm = await browser.newPage();
+  const leaksSoFar = watchLeaks(ana);
+  await signIn(ana, "ana@wiki.local");
+  await signIn(gm, "gm@wiki.local");
+  await ana.goto("/w/eldoria");
+  await playAs(ana, "Lyra · Los Lobos");
+  await ana.goto(NPC_PAGE);
+  await shown(ana).getByRole("button", { name: "Solicitar información" }).click();
+  const reason = `Lyra estuvo en el cuartel (${Date.now().toString(36)})`;
+  await ana.getByLabel("¿Por qué tu personaje lo sabría?").fill(reason);
+  await ana.getByRole("button", { name: "Enviar solicitud" }).click();
+  await expect(ana.getByRole("status")).toContainText("Solicitud enviada");
+
+  await gm.goto("/w/eldoria/solicitudes");
+  await expect(gm.getByRole("heading", { name: "Solicitudes de los jugadores" })).toBeVisible();
+  await gm.getByRole("link").filter({ hasText: reason }).click();
+  await expect(gm.getByRole("heading", { name: "Solicitud de Lyra · Los Lobos" })).toBeVisible();
+  const form = gm.getByRole("form", { name: "Lo que Lyra · Los Lobos aún no ve" });
+  // El panel oculto "Trasfondo oscuro" se puede marcar; lo que ya ve sale con ✓
+  await expect(form.getByRole("checkbox", { name: /Trasfondo oscuro/ })).toBeVisible();
+  await expect(form.getByText("Todo el puerto la conoce por su voz de trueno.")).toBeVisible();
+  await expect(form.getByRole("checkbox", { name: /voz de trueno/ })).toHaveCount(0);
+  await form.getByLabel("Mensaje para el jugador (opcional)").fill("Lyra nunca entró allí.");
+  await form.getByRole("button", { name: "Rechazar" }).click();
+  await expect(gm.getByText("Resuelta: Rechazada")).toBeVisible();
+
+  await ana.goto("/w/eldoria/solicitudes");
+  const mine = ana.getByRole("listitem").filter({ hasText: reason });
+  await expect(mine).toContainText("Rechazada");
+  await expect(mine).toContainText("Lyra nunca entró allí.");
+  await expect(mine.getByRole("button", { name: "Retirar" })).toHaveCount(0);
+  expect(await leaksSoFar()).toEqual([]);
+  await ana.close();
+  await gm.close();
 });
 
 test("control: el GM sí recibe los CANARIO (el detector funciona)", async ({ page }) => {

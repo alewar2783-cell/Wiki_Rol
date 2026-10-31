@@ -38,3 +38,164 @@ export async function getMyRequests(worldId: string): Promise<MyRequest[]> {
     evidence: Array.isArray(row.evidence) ? (row.evidence as { id: string; title: string }[]) : [],
   }));
 }
+
+// ── Bandeja del GM (F6.4) ───────────────────────────────────────────────
+
+export type GmRequest = {
+  id: string;
+  status: RequestStatus;
+  message: string;
+  gmMessage: string | null;
+  createdAt: string;
+  resolvedAt: string | null;
+  participationLabel: string;
+  playerName: string | null;
+  page: { id: string; title: string };
+};
+
+/** Todas las solicitudes del mundo (la base solo se las da al GM). Pendientes primero. */
+export async function getGmRequests(worldId: string): Promise<GmRequest[]> {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase.rpc("gm_knowledge_requests", { p_world_id: worldId });
+  return (data ?? []).map((row) => ({
+    id: row.id,
+    status: row.status,
+    message: row.message,
+    gmMessage: row.gm_message,
+    createdAt: row.created_at,
+    resolvedAt: row.resolved_at,
+    participationLabel: row.participation_label,
+    playerName: row.player_name,
+    page: { id: row.page_id, title: row.page_title },
+  }));
+}
+
+export type ReviewBlock = {
+  id: string;
+  parentId: string | null;
+  type: string;
+  depth: number;
+  text: string;
+  known: boolean;
+};
+
+export type RequestReview = {
+  request: {
+    id: string;
+    status: RequestStatus;
+    message: string;
+    gmMessage: string | null;
+    createdAt: string;
+    resolvedAt: string | null;
+    participationId: string;
+    participationLabel: string;
+    playerName: string | null;
+    sourceBlockId: string | null;
+    targetBlockId: string | null;
+    evidence: { id: string; title: string }[];
+  };
+  page: { id: string; title: string; known: boolean; deleted: boolean };
+  playthrough: { id: string; name: string };
+  participations: { id: string; label: string }[];
+  blocks: ReviewBlock[];
+  properties: {
+    id: string;
+    label: string;
+    value: string | null;
+    known: boolean;
+    revealable: boolean;
+  }[];
+  images: { id: string; label: string; known: boolean }[];
+};
+
+const valueText = (value: unknown): string | null => {
+  if (!value || typeof value !== "object") return null;
+  const record = value as Record<string, unknown>;
+  for (const key of ["text", "number", "option_id", "checked"]) {
+    if (record[key] !== undefined && record[key] !== null) return String(record[key]);
+  }
+  return null;
+};
+
+/** Lo que devuelve knowledge_request_review (columnas en snake_case). */
+type RawReview = {
+  request: {
+    id: string;
+    status: RequestStatus;
+    message: string;
+    gm_message: string | null;
+    created_at: string;
+    resolved_at: string | null;
+    participation_id: string;
+    participation_label: string;
+    player_name: string | null;
+    source_block_id: string | null;
+    target_block_id: string | null;
+    evidence: { id: string; title: string }[] | null;
+  };
+  page: RequestReview["page"];
+  playthrough: RequestReview["playthrough"];
+  participations: RequestReview["participations"] | null;
+  blocks: {
+    id: string;
+    parent_id: string | null;
+    type: string;
+    depth: number;
+    text: string | null;
+    known: boolean;
+  }[];
+  properties: {
+    id: string;
+    label: string;
+    value: unknown;
+    known: boolean;
+    revealable: boolean;
+  }[];
+  images: RequestReview["images"] | null;
+};
+
+/** Una solicitud con la página entera, marcando lo que ese personaje aún no ve (REQ-02). */
+export async function getRequestReview(requestId: string): Promise<RequestReview | null> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("knowledge_request_review", {
+    p_request_id: requestId,
+  });
+  if (error || !data || typeof data !== "object") return null;
+  const raw = data as unknown as RawReview;
+  const { request } = raw;
+  return {
+    request: {
+      id: request.id,
+      status: request.status,
+      message: request.message,
+      gmMessage: request.gm_message,
+      createdAt: request.created_at,
+      resolvedAt: request.resolved_at,
+      participationId: request.participation_id,
+      participationLabel: request.participation_label,
+      playerName: request.player_name,
+      sourceBlockId: request.source_block_id,
+      targetBlockId: request.target_block_id,
+      evidence: request.evidence ?? [],
+    },
+    page: raw.page,
+    playthrough: raw.playthrough,
+    participations: raw.participations ?? [],
+    blocks: (raw.blocks ?? []).map((block) => ({
+      id: block.id,
+      parentId: block.parent_id,
+      type: block.type,
+      depth: block.depth,
+      text: block.text ?? "",
+      known: block.known,
+    })),
+    properties: (raw.properties ?? []).map((property) => ({
+      id: property.id,
+      label: property.label,
+      value: valueText(property.value),
+      known: property.known,
+      revealable: property.revealable,
+    })),
+    images: raw.images ?? [],
+  };
+}

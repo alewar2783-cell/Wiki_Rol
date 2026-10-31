@@ -75,3 +75,46 @@ export async function withdrawKnowledgeRequest(
   revalidatePath(`/w/${parsed.data.worldSlug}/solicitudes`);
   return { ok: true };
 }
+
+const resolveInput = z.object({
+  worldSlug: z.string().min(1).max(100),
+  requestId: z.uuid(),
+  approve: z.boolean(),
+  gmMessage: z.string().trim().max(1000),
+  blockIds: z.array(z.uuid()).max(500),
+  propertyIds: z.array(z.uuid()).max(200),
+  imageIds: z.array(z.uuid()).max(50),
+  audience: z.array(z.uuid()).max(50),
+});
+
+/**
+ * El GM resuelve una solicitud (F6.4, REQ-02/03): revela lo marcado a quien elija (usando la
+ * visibilidad de siempre) o la rechaza. La base añade lo que contiene a lo marcado y deja como
+ * estaba lo que no se marcó.
+ */
+export async function resolveKnowledgeRequest(
+  raw: z.input<typeof resolveInput>,
+): Promise<RequestOutcome> {
+  const parsed = resolveInput.safeParse(raw);
+  if (!parsed.success) return failure(es.requests.errors.generic);
+  const { worldSlug, requestId, approve, gmMessage, blockIds, propertyIds, imageIds, audience } =
+    parsed.data;
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("resolve_knowledge_request", {
+    p_request_id: requestId,
+    p_approve: approve,
+    p_gm_message: gmMessage,
+    p_block_ids: blockIds,
+    p_property_ids: propertyIds,
+    p_image_ids: imageIds,
+    p_audience: audience,
+  });
+  if (error) {
+    if (error.message === "nothing_chosen") return failure(es.requests.errors.nothingChosen);
+    if (error.message === "already_resolved") return failure(es.requests.errors.alreadyResolved);
+    if (error.code === "22023") return failure(es.requests.errors.audience);
+    return failure(requestError(error));
+  }
+  revalidatePath(`/w/${worldSlug}`, "layout");
+  return { ok: true };
+}
