@@ -73,13 +73,15 @@ F00 Entorno y bases ─► F0 Fundaciones ─► F1 Mundos+Árbol ─► F2 Edit
 
 ## FP — Publicación (cuando quieras jugar con tus jugadores)
 Se hace cuando la wiki sea útil para una sesión real (lo natural: después del MVP de F3). Hasta entonces, todo vive en tu PC.
-- **Login con Google**: Google Cloud pide un depósito de 50 USD reembolsable para activar la cuenta (decisión del usuario: hacerlo más adelante). Instrucciones guardadas en el anexo de la guía F0. Alternativa gratis si no: Discord (A-12).
+- **Login con Google** (ya configurado en local, sin depósito ni tarjeta: solo la *Google Auth Platform*). En la web publicada **solo Google**: crear cuenta con email queda apagado (2026-10-31). Alternativa gratis si algún jugador no quiere Google: Discord (A-12).
 - **Supabase en la nube** (proyecto gratuito), migraciones aplicadas, sin cuentas de prueba.
 - **Vercel Hobby** conectado a GitHub, variables de entorno de producción.
 - **Respaldo diario cifrado con `age`** + robot anti-pausa (BAK-01..04).
 - Revisar que el registro libre (crear cuenta) quede cerrado o limitado a invitaciones.
 
 **DoD:** tus jugadores entran desde su móvil a la web publicada y ven lo que les corresponde.
+
+**En curso (2026-10-31):** código listo (solo Google en la web publicada, invitaciones que sobreviven al login, robot de respaldo diario con anti-pausa). Faltan los pasos con tus cuentas: [guía FP](guias/FP-publicacion.md).
 
 ## F4 — Colecciones, plantillas y expansiones (≈ 5–7 semanas)
 - `collections`, `property_definitions`, `page_property_values`, tipos de propiedad (incluida Relación). (DB-01..03, DB-06)

@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { GoogleSignInForm } from "@/components/auth/google-sign-in-form";
 import { PasswordAuthForm } from "@/components/auth/password-auth-form";
 import { es } from "@/i18n/es";
-import { signInWithGoogle } from "@/server/actions/auth";
+import { getAuthMethods } from "@/lib/env";
 
-// Google se activa cuando esté configurado para producción (ver docs/guias/F0-fundaciones.md).
-const googleEnabled = process.env.NEXT_PUBLIC_AUTH_GOOGLE_ENABLED === "true";
+// En tu PC: email y contraseña (y Google si lo configuraste). Publicada: solo Google (guía FP).
+const authMethods = getAuthMethods();
 const isLocalDev = process.env.NODE_ENV === "development";
 
 // Portada: presentación + entrar / crear cuenta.
@@ -17,24 +18,21 @@ export default function HomePage() {
         <p className="text-wiki-muted">{es.app.tagline}</p>
       </div>
 
-      {/* Suspense: el formulario lee ?next= de la dirección (useSearchParams) */}
-      <Suspense fallback={null}>
-        <PasswordAuthForm />
-      </Suspense>
+      {/* Suspense: los formularios leen ?next= de la dirección (useSearchParams) */}
+      {authMethods.password && (
+        <Suspense fallback={null}>
+          <PasswordAuthForm />
+        </Suspense>
+      )}
 
-      {googleEnabled && (
-        <>
-          <p className="text-wiki-muted text-sm">{es.auth.or}</p>
-          <form action={signInWithGoogle} className="flex w-full flex-col gap-2">
-            <button
-              type="submit"
-              className="border-wiki-border rounded-wiki w-full border px-4 py-3 font-bold hover:bg-wiki-panel"
-            >
-              {es.auth.signInWithGoogle}
-            </button>
-            <p className="text-wiki-muted text-xs">{es.auth.privacyNote}</p>
-          </form>
-        </>
+      {authMethods.password && authMethods.google && (
+        <p className="text-wiki-muted text-sm">{es.auth.or}</p>
+      )}
+
+      {authMethods.google && (
+        <Suspense fallback={null}>
+          <GoogleSignInForm />
+        </Suspense>
       )}
 
       {isLocalDev && (
