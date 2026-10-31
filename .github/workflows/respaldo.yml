@@ -1,0 +1,65 @@
+# Respaldo diario (BAK-01) + robot anti-pausa (FP).
+# Cada noche copia la base de datos de Supabase en la nube, la cierra con candado (`age`, ADR-010)
+# y la guarda 30 días como "artifact" de esta acción. Solo se abre con tu llave privada.
+# Al conectarse cada día, también evita que Supabase pause el proyecto gratuito por inactividad.
+# Configuración (secretos de GitHub): ver docs/guias/FP-publicacion.md, paso 6.
+name: Respaldo diario
+
+on:
+  schedule:
+    - cron: "17 6 * * *" # 03:17 en Argentina (06:17 UTC)
+  workflow_dispatch: # botón "Run workflow" para respaldar ahora
+
+permissions:
+  contents: read
+
+jobs:
+  respaldo:
+    name: Copiar, cerrar con candado y guardar
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      AGE_RECIPIENT: ${{ secrets.AGE_RECIPIENT }}
+    steps:
+      - name: ¿Está configurado?
+        id: config
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$AGE_RECIPIENT" ]; then
+            echo "::warning::Faltan los secretos SUPABASE_DB_URL y AGE_RECIPIENT (guía FP, paso 6). No se respalda nada."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.config.outputs.ok == 'true'
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.121.0
+
+      - if: steps.config.outputs.ok == 'true'
+        name: Instalar age (el candado)
+        run: sudo apt-get update -q && sudo apt-get install -y -q age
+
+      - if: steps.config.outputs.ok == 'true'
+        name: Copiar la base de datos
+        run: |
+          mkdir respaldo
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f respaldo/roles.sql --role-only
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f respaldo/esquema.sql
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f respaldo/datos.sql --use-copy --data-only
+
+      - if: steps.config.outputs.ok == 'true'
+        name: Cerrar con candado
+        run: |
+          nombre="wiki-rol-$(date -u +%Y-%m-%d).tar.gz.age"
+          tar -czf - respaldo | age -r "$AGE_RECIPIENT" -o "$nombre"
+          rm -rf respaldo
+          echo "NOMBRE=$nombre" >> "$GITHUB_ENV"
+
+      - if: steps.config.outputs.ok == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NOMBRE }}
+          path: ${{ env.NOMBRE }}
+          retention-days: 30
+          if-no-files-found: error

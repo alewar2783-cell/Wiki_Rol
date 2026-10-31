@@ -28,6 +28,7 @@ export const es = {
       rateLimited: "Demasiados intentos seguidos. Espera un momento y prueba otra vez.",
       confirmEmail: "Revisa tu email para confirmar la cuenta.",
       generic: "Algo salió mal. Prueba otra vez en unos segundos.",
+      passwordDisabled: "Aquí se entra con Google.",
     },
     signInWithGoogle: "Entrar con Google",
     signOut: "Cerrar sesión",

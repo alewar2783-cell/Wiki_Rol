@@ -20,3 +20,15 @@ export function getPublicEnv() {
     siteUrl: required("NEXT_PUBLIC_SITE_URL", process.env.NEXT_PUBLIC_SITE_URL),
   };
 }
+
+/**
+ * Formas de entrar (FP). En tu PC: email y contraseña (y Google si lo configuraste).
+ * En la web publicada: solo Google; el email se apaga con NEXT_PUBLIC_AUTH_PASSWORD_ENABLED=false
+ * (y también en el panel de Supabase, que es quien de verdad lo impide).
+ */
+export function getAuthMethods() {
+  return {
+    google: process.env.NEXT_PUBLIC_AUTH_GOOGLE_ENABLED === "true",
+    password: process.env.NEXT_PUBLIC_AUTH_PASSWORD_ENABLED !== "false",
+  };
+}

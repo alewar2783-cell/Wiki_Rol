@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { es } from "@/i18n/es";
-import { getPublicEnv } from "@/lib/env";
+import { safeNextPath } from "@/lib/auth/next-path";
+import { getAuthMethods, getPublicEnv } from "@/lib/env";
 import { createSupabaseServerClient } from "@/server/supabase";
 
 /** Resultado que la pantalla de login muestra debajo del formulario. */
@@ -24,13 +25,9 @@ function text(formData: FormData, field: string): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
-/**
- * A dónde ir después de entrar. Solo se aceptan rutas internas ("/unirse/ABC"),
- * nunca otra web ("//sitio-malo.com" o "https://…"): evita redirecciones abiertas.
- */
+/** A dónde ir después de entrar (solo rutas internas, ver safeNextPath). */
 function safeNext(formData: FormData): string {
-  const next = text(formData, "next");
-  return next.startsWith("/") && !next.startsWith("//") ? next : "/panel";
+  return safeNextPath(text(formData, "next"));
 }
 
 /** Traduce los códigos de error de Supabase Auth a mensajes claros en español. */
@@ -51,11 +48,12 @@ function authErrorMessage(code: string | undefined): string {
   }
 }
 
-/** Entrar con email y contraseña (desarrollo local; en producción se usará Google). */
+/** Entrar con email y contraseña (desarrollo local; en producción se usa Google). */
 export async function signInWithPassword(
   _previous: AuthFormState,
   formData: FormData,
 ): Promise<AuthFormState> {
+  if (!getAuthMethods().password) return { error: es.auth.errors.passwordDisabled };
   const email = text(formData, "email");
   const password = formData.get("password");
   if (!email || typeof password !== "string" || !password) {
@@ -77,6 +75,7 @@ export async function signUpWithPassword(
   _previous: AuthFormState,
   formData: FormData,
 ): Promise<AuthFormState> {
+  if (!getAuthMethods().password) return { error: es.auth.errors.passwordDisabled };
   const name = text(formData, "name");
   const email = text(formData, "email");
   const password = formData.get("password");
@@ -105,14 +104,20 @@ export async function signUpWithPassword(
   redirect(safeNext(formData));
 }
 
-/** Empieza el login con Google: pide a Supabase la dirección de Google y nos manda allí. */
-export async function signInWithGoogle() {
+/**
+ * Empieza el login con Google: pide a Supabase la dirección de Google y nos manda allí.
+ * Al volver, /auth/callback lleva a "next" (p. ej. la invitación que abrió el jugador).
+ */
+export async function signInWithGoogle(formData: FormData) {
   const supabase = await createSupabaseServerClient();
   const { siteUrl } = getPublicEnv();
+  const callback = new URL("/auth/callback", siteUrl);
+  const next = safeNext(formData);
+  if (next !== "/panel") callback.searchParams.set("next", next);
 
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
-    options: { redirectTo: `${siteUrl}/auth/callback` },
+    options: { redirectTo: callback.toString() },
   });
 
   if (error || !data.url) {
