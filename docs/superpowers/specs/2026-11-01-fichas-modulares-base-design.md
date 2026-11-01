@@ -1,6 +1,6 @@
 # Fichas modulares — Parte 1: Base
 
-Fecha: 2026-11-01. Estado: pendiente de revisión.
+Fecha: 2026-11-01. Estado: aprobada.
 
 ## Objetivo
 
