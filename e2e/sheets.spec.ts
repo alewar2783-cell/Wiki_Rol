@@ -35,11 +35,17 @@ async function openLive(page: Page, href: string) {
   await expect(page.locator("[data-live-sheet=on]")).toBeAttached({ timeout: 15_000 });
 }
 
-/** Cambia un número como lo hace una persona, y deja la base como estaba al terminar el test. */
+/** Espera a que lleguen a la base los cambios en camino: cerrar la página antes los cancelaría. */
+async function saved(page: Page) {
+  await expect(page.locator("[data-sheet-saving=no]")).toBeAttached();
+}
+
+/** Cambia un número como lo hace una persona. */
 async function setNumber(page: Page, label: string, text: string) {
   const box = page.getByLabel(label, { exact: true });
   await box.fill(text);
   await box.blur();
+  await saved(page);
 }
 
 test.describe.configure({ mode: "serial" });
@@ -83,6 +89,7 @@ test("Ana corrige un valor calculado y quita la corrección", async ({ page }) =
   await expect(page.getByLabel("Mod. STR", { exact: true })).toHaveValue("9");
   await page.getByRole("button", { name: "Quitar corrección" }).click();
   await expect(page.getByLabel("Mod. STR", { exact: true })).toHaveValue("3");
+  await saved(page);
 });
 
 test("Ana tira desde su ficha", async ({ page }) => {
@@ -117,6 +124,7 @@ test("Bruno ve solo los módulos públicos de Lyra", async ({ browser }) => {
   await expect(bruno.getByText("8/10")).toBeVisible();
   await ana.getByLabel("Sumar a Vida").click();
   await expect(bruno.getByText("9/10")).toBeVisible();
+  await saved(ana);
   await bruno.context().close();
   await ana.context().close();
 });
@@ -188,7 +196,7 @@ test("Ana escribe una nota y el GM la lee", async ({ browser }) => {
   await ana.keyboard.press("Control+End");
   await ana.keyboard.press("Enter");
   await ana.keyboard.type(stamp);
-  await expect(notes.getByText("Guardado").first()).toBeVisible({ timeout: 15_000 });
+  await expect(notes.getByText("Autoguardado", { exact: true })).toBeVisible({ timeout: 15_000 });
 
   const gm = await (await browser.newContext()).newPage();
   await signIn(gm, "gm@wiki.local");
@@ -200,6 +208,27 @@ test("Ana escribe una nota y el GM la lee", async ({ browser }) => {
   await expect(gm.getByRole("tabpanel", { name: "Notas" }).getByText(stamp)).toBeVisible();
   await gm.context().close();
   await ana.context().close();
+});
+
+test("Ana sube su retrato y lo ve en el HUD", async ({ page }) => {
+  await signIn(page, "ana@wiki.local");
+  const href = await lyraSheet(page);
+  await openLive(page, href);
+  await page.getByLabel("Cambiar retrato").setInputFiles({
+    name: "secreto-del-final.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEUlEQVR4nGM4Mc0IjhiI4wAAk7IZAVNpIBEAAAAASUVORK5CYII=",
+      "base64",
+    ),
+  });
+  const portrait = page.getByRole("img", { name: "Retrato de Lyra" });
+  await expect(portrait).toBeVisible({ timeout: 15_000 });
+  await openLive(page, href);
+  await expect(portrait).toBeVisible();
+  await expect(portrait).not.toHaveJSProperty("naturalWidth", 0);
+  // Nunca con el nombre original: podría ser un spoiler
+  expect(await portrait.getAttribute("src")).not.toContain("secreto");
 });
 
 test("agregar un recurso propio", async ({ page }) => {

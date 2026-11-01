@@ -336,6 +336,8 @@ export const es = {
     title: "Ficha",
     open: "Abrir ficha",
     playedBy: (name: string) => `Juega ${name}`,
+    portrait: (name: string) => `Retrato de ${name}`,
+    changePortrait: "Cambiar retrato",
     locked: "Depende de un valor que no puedes ver",
     hidden: "Oculto para el jugador",
     public: "Público",

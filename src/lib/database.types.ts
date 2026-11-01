@@ -1399,6 +1399,12 @@ isOneToOne: false
 "is_my_journal_entry":
 { Args: { "p_page_id": string }; Returns: boolean
                            },
+"is_my_portrait_path":
+{ Args: { "p_name": string }; Returns: boolean
+                           },
+"is_my_sheet_page":
+{ Args: { "p_page_id": string }; Returns: boolean
+                           },
 "is_uuid":
 { Args: { "p_text": string }; Returns: boolean
                            },
@@ -1648,6 +1654,9 @@ isOneToOne: false
                            },
 "set_cell_values":
 { Args: { "p_page_ids": (string)[],"p_property_id": string,"p_value": Json }; Returns: number
+                           },
+"set_character_portrait":
+{ Args: { "p_asset_id": string,"p_character_id": string }; Returns: undefined
                            },
 "set_current_playthrough":
 { Args: { "p_playthrough_id"?: string,"p_world_id": string }; Returns: undefined

@@ -8,18 +8,24 @@ import {
   type SheetModule,
   type SheetView,
 } from "@/lib/sheets/variables";
+import type { ImageInfo } from "@/server/queries/assets";
+import { Portrait } from "./portrait";
 import { type ModuleContext, SheetModuleView } from "./sheet-module";
 
 // Lo que siempre está a la vista: identidad, recursos, estados y stats principales. En el celular,
 // al hacer scroll, queda una barra fija con los recursos.
 
 export function SheetHud({
+  worldSlug,
   sheet,
+  portrait,
   modules,
   fieldsOf,
   context,
 }: {
+  worldSlug: string;
   sheet: SheetView;
+  portrait: ImageInfo | null;
   modules: SheetModule[];
   fieldsOf: (moduleId: string) => SheetField[];
   context: ModuleContext;
@@ -75,6 +81,14 @@ export function SheetHud({
         className="border-wiki-border bg-wiki-canvas rounded-wiki flex flex-col gap-3 border p-3"
       >
         <div className="flex flex-wrap items-start gap-3">
+          <Portrait
+            worldId={sheet.worldId}
+            worldSlug={worldSlug}
+            participationId={sheet.participationId}
+            name={sheet.character.name}
+            image={portrait}
+            canEdit={context.canEdit}
+          />
           <div className="min-w-0 flex-1">
             <h1 className="font-display text-wiki-accent text-2xl font-bold">
               {sheet.character.name}

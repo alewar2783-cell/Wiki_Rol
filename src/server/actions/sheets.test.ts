@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("next/cache", () => ({ refresh: vi.fn(), revalidatePath: vi.fn() }));
 vi.mock("@/server/queries/blocks", () => ({ getPageBlocks: vi.fn() }));
+vi.mock("@/server/upload-image", () => ({ storeWebpImage: vi.fn() }));
 vi.mock("@/server/queries/view-as", () => ({ getViewAs: mocks.getViewAs }));
 vi.mock("@/server/queries/worlds", () => ({ getWorldContext: mocks.getWorldContext }));
 vi.mock("@/server/supabase", () => ({

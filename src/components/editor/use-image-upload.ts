@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { es } from "@/i18n/es";
 import { compressImage } from "@/lib/images/compress-to-webp";
-import { uploadImage } from "@/server/actions/assets";
+import { uploadImage, type UploadImageResult } from "@/server/actions/assets";
 import type { ImageInfo } from "@/server/queries/assets";
 
 const MAIN_SIDE = 1920; // tamaño máximo de la imagen (ahorra espacio del plan gratuito)
@@ -15,7 +15,10 @@ export type UploadedImage = ImageInfo & { assetId: string };
  * Subir una imagen del mundo: se comprime a WebP EN EL NAVEGADOR (más una miniatura) y se manda
  * al servidor. Devuelve la imagen subida, o null si falló (el error queda en `error`).
  */
-export function useImageUpload(worldId: string) {
+export function useImageUpload(
+  worldId: string,
+  send: (formData: FormData) => Promise<UploadImageResult> = uploadImage,
+) {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -38,7 +41,7 @@ export function useImageUpload(worldId: string) {
       formData.set("thumb", new File([thumb.blob], "thumb.webp", { type: "image/webp" }));
       formData.set("width", String(main.width));
       formData.set("height", String(main.height));
-      const result = await uploadImage(formData);
+      const result = await send(formData);
       if (result.image) return result.image;
       setError(result.error);
       return null;

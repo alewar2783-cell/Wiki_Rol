@@ -15,6 +15,7 @@ import {
   type SheetOutcome,
   updateSheetField,
 } from "@/server/actions/sheets";
+import type { ImageInfo } from "@/server/queries/assets";
 import type { FieldActions, FieldPatch } from "./sheet-field";
 import { SheetHud } from "./sheet-hud";
 import { type ModuleContext, SheetModuleView } from "./sheet-module";
@@ -33,6 +34,7 @@ function without<T>(all: Record<string, T>, key: string): Record<string, T> {
 export function SheetScreen({
   worldSlug,
   sheet,
+  portrait,
   locked,
   canEdit,
   isGm,
@@ -41,6 +43,7 @@ export function SheetScreen({
 }: {
   worldSlug: string;
   sheet: SheetView;
+  portrait: ImageInfo | null;
   locked: string[];
   canEdit: boolean;
   isGm: boolean;
@@ -167,14 +170,25 @@ export function SheetScreen({
   return (
     <div data-page-id={sheet.pageId} className="mx-auto flex max-w-5xl flex-col gap-4">
       {/* Marca invisible: los tests esperan a que el aviso esté conectado antes de cambiar nada */}
-      <span hidden data-live-sheet={live ? "on" : "off"} />
+      <span
+        hidden
+        data-live-sheet={live ? "on" : "off"}
+        data-sheet-saving={Object.keys(pending).length > 0 ? "yes" : "no"}
+      />
       {!canEdit && isGm && <p className="text-wiki-warning text-sm">{es.sheets.viewAsReadOnly}</p>}
       {generalError && (
         <p role="alert" className="text-wiki-danger text-sm">
           {generalError}
         </p>
       )}
-      <SheetHud sheet={sheet} modules={sheet.modules} fieldsOf={fieldsOf} context={context} />
+      <SheetHud
+        worldSlug={worldSlug}
+        sheet={sheet}
+        portrait={portrait}
+        modules={sheet.modules}
+        fieldsOf={fieldsOf}
+        context={context}
+      />
       <SheetTabs
         sheetId={sheet.id}
         journalHref={journalHref}

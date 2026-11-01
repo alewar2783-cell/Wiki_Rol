@@ -52,11 +52,16 @@ async function SheetContent({
     gmEditor ? getAudienceOptions(world.id) : Promise.resolve(null),
     gmEditor ? getPageHistory(sheet.pageId) : Promise.resolve({ hasUnsaved: false }),
   ]);
-  const images = await getImageUrls(imageAssetIds(blocks));
+  const portraitId = sheet.character.portraitAssetId;
+  const images = await getImageUrls([
+    ...imageAssetIds(blocks),
+    ...(portraitId ? [portraitId] : []),
+  ]);
   return (
     <SheetScreen
       worldSlug={world.slug}
       sheet={sheet}
+      portrait={(portraitId && images[portraitId]) || null}
       locked={locked}
       canEdit={canEdit}
       isGm={isGm}

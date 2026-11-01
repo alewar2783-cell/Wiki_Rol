@@ -1,0 +1,82 @@
+"use client";
+
+import { ImagePlus } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { useImageUpload } from "@/components/editor/use-image-upload";
+import { es } from "@/i18n/es";
+import { uploadSheetPortrait } from "@/server/actions/sheets";
+import type { ImageInfo } from "@/server/queries/assets";
+
+/** El retrato del personaje; quien puede editar la ficha lo cambia con un clic. */
+export function Portrait({
+  worldId,
+  worldSlug,
+  participationId,
+  name,
+  image,
+  canEdit,
+}: {
+  worldId: string;
+  worldSlug: string;
+  participationId: string;
+  name: string;
+  image: ImageInfo | null;
+  canEdit: boolean;
+}) {
+  const router = useRouter();
+  const { upload, uploading, error } = useImageUpload(worldId, (formData) => {
+    formData.set("worldSlug", worldSlug);
+    formData.set("participationId", participationId);
+    return uploadSheetPortrait(formData);
+  });
+  const [uploaded, setUploaded] = useState<ImageInfo | null>(null);
+  const shown = uploaded ?? image;
+
+  const picture = shown ? (
+    // URL firmada que caduca en 1 h: next/image no la puede optimizar ni guardar en caché
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={shown.thumbUrl} alt={es.sheets.portrait(name)} className="size-full object-cover" />
+  ) : (
+    <span aria-hidden className="font-display text-wiki-muted text-3xl">
+      {name.charAt(0)}
+    </span>
+  );
+  const frame =
+    "border-wiki-border bg-wiki-bg rounded-wiki flex size-20 shrink-0 items-center justify-center overflow-hidden border";
+
+  if (!canEdit) return <div className={frame}>{picture}</div>;
+  return (
+    <div className="flex flex-col gap-1">
+      <label
+        title={es.sheets.changePortrait}
+        className={`${frame} group relative cursor-pointer ${uploading ? "opacity-50" : ""}`}
+      >
+        {picture}
+        <span className="bg-wiki-canvas/80 absolute right-0 bottom-0 rounded-tl p-0.5">
+          <ImagePlus size={14} aria-hidden />
+        </span>
+        <input
+          type="file"
+          accept="image/*"
+          aria-label={es.sheets.changePortrait}
+          disabled={uploading}
+          className="sr-only"
+          onChange={async (event) => {
+            const result = await upload(event.target.files?.[0]);
+            event.target.value = "";
+            if (result) {
+              setUploaded(result);
+              router.refresh();
+            }
+          }}
+        />
+      </label>
+      {error && (
+        <p role="alert" className="text-wiki-danger w-20 text-xs">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}

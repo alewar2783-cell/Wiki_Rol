@@ -8,6 +8,7 @@ import type { Json } from "@/lib/database.types";
 import { uniqueKey } from "@/lib/sheet/sheet";
 import { fieldValueSchema, sheetFieldKinds } from "@/lib/sheets/definition";
 import { getPageBlocks } from "@/server/queries/blocks";
+import { storeWebpImage, type UploadImageResult } from "@/server/upload-image";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
 import { createSupabaseServerClient } from "@/server/supabase";
@@ -60,6 +61,53 @@ const sheetFailure = (code: string | undefined): SheetOutcome => {
   if (code === "23505") return failure(es.sheets.errors.duplicate);
   return failure(es.sheets.errors.generic);
 };
+
+/**
+ * Sube el retrato del personaje de esta participación a la carpeta de quien lo sube, y lo pone.
+ * Antes de guardar nada mira que pueda: un archivo rechazado después quedaría huérfano.
+ */
+export async function uploadSheetPortrait(formData: FormData): Promise<UploadImageResult> {
+  const input = z
+    .object({ worldSlug: z.string().min(1).max(100), participationId: z.uuid() })
+    .safeParse({
+      worldSlug: formData.get("worldSlug"),
+      participationId: formData.get("participationId"),
+    });
+  if (!input.success) return { error: es.sheets.errors.invalid };
+  const world = await getWorldContext(input.data.worldSlug);
+  if (!world) return { error: es.sheets.errors.notYours };
+  if (await getViewAs(world)) return { error: es.dice.errors.viewAs };
+
+  const supabase = await createSupabaseServerClient();
+  const [
+    {
+      data: { user },
+    },
+    { data: participation },
+  ] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase
+      .from("participations")
+      .select("world_id, character_id, characters ( player_user_id )")
+      .eq("id", input.data.participationId)
+      .maybeSingle(),
+  ]);
+  const userId = user?.id;
+  const canSet =
+    userId &&
+    participation?.world_id === world.id &&
+    (world.myRole === "gm" || participation.characters?.player_user_id === userId);
+  if (!canSet) return { error: es.sheets.errors.notYours };
+
+  formData.set("worldId", world.id);
+  const stored = await storeWebpImage(formData, (worldId) => `${worldId}/portraits/${userId}`);
+  if (!stored.image) return stored;
+  const { error } = await supabase.rpc("set_character_portrait", {
+    p_character_id: participation.character_id,
+    p_asset_id: stored.image.assetId,
+  });
+  return error ? { error: es.sheets.errors.generic } : stored;
+}
 
 /** Quién escribe: "Ver como…" es para mirar, así que ahí nada llega a la base. */
 async function blockedWriter(worldSlug: string): Promise<SheetOutcome | null> {
