@@ -23,9 +23,10 @@ insert into public.campaigns (id, world_id, name)
 
 select is(
   (select count(*)::int from public.audit_log
-    where world_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' and op = 'insert'),
+    where world_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' and op = 'insert'
+      and table_name <> 'sheet_templates'),
   4,
-  'se registran las altas: mundo, GM automático, Ana y la campaña'
+  'se registran las altas: mundo, GM automático, Ana y la campaña (sin los moldes de fábrica)'
 );
 
 select is(
