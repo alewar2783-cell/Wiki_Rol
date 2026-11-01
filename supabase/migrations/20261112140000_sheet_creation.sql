@@ -89,7 +89,10 @@ begin
   if v_part.id is null then
     raise exception 'Esa participación no existe' using errcode = '22023';
   end if;
-  if v_part.sheet_page_id is not null and public.page_is_live(v_part.sheet_page_id) then
+  -- (una página de ficha de antes, hecha con bloques y sin ficha modular, no cuenta: queda como
+  -- página normal y la nueva ocupa su lugar)
+  if v_part.sheet_page_id is not null and public.page_is_live(v_part.sheet_page_id)
+     and exists (select 1 from public.character_sheets where participation_id = v_part.id) then
     raise exception 'sheet_exists' using errcode = 'P0001',
       hint = 'Este personaje ya tiene ficha en esta partida.';
   end if;

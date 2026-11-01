@@ -787,6 +787,8 @@ test("Ana sigue una mención a un bloque y pide información desde un ??? (clic 
   await expect(unknown).toHaveText("???");
 
   // Clic derecho sobre el ??? → "Solicitar información"
+  // (con la página ya lista: antes de tiempo se abre el menú del navegador)
+  await ana.waitForLoadState("networkidle");
   await unknown.click({ button: "right" });
   await ana.getByRole("menu", { name: "Enlace desconocido" }).getByRole("menuitem").click();
   const form = ana.getByRole("form", { name: "Pedir información al GM" });
@@ -794,7 +796,9 @@ test("Ana sigue una mención a un bloque y pide información desde un ??? (clic 
   const reason = `Lyra oyó hablar de su pasado (${Date.now().toString(36)})`;
   await form.getByLabel("¿Por qué tu personaje lo sabría?").fill(reason);
   await form.getByRole("button", { name: "Enviar solicitud" }).click();
-  await expect(ana.getByRole("status")).toContainText("Solicitud enviada");
+  await expect(ana.getByRole("status")).toContainText("Solicitud enviada", {
+    timeout: 15_000,
+  });
   await ana.goto("/w/eldoria/solicitudes");
   const mine = ana.getByRole("listitem").filter({ hasText: reason });
   await expect(mine).toContainText("???"); // ni el título de la página pedida

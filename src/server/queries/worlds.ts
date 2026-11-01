@@ -182,7 +182,7 @@ export async function getWorldBySlug(slug: string): Promise<WorldDetail | null> 
           // RLS: la ficha y su página solo llegan si quien mira puede verlas
           sheetId: participation.character_sheets[0]?.id ?? null,
           sheetPageId: participation.pages?.id ?? null,
-          hasSheet: participation.sheet_page_id !== null,
+          hasSheet: participation.character_sheets.length > 0,
           playerName: participation.characters?.profiles?.display_name ?? null,
           isMine,
         };
