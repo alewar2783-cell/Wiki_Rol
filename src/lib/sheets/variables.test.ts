@@ -128,6 +128,14 @@ describe("parseNumberInput", () => {
     expect(parseNumberInput("   ")).toEqual({ ok: true, value: null });
   });
 
+  test("entiende el punto de los miles", () => {
+    expect(parseNumberInput("10.000")).toEqual({ ok: true, value: 10000 });
+    expect(parseNumberInput("1.000.000")).toEqual({ ok: true, value: 1000000 });
+    expect(parseNumberInput("1.5")).toEqual({ ok: true, value: 1.5 });
+    expect(parseNumberInput("3,5")).toEqual({ ok: true, value: 3.5 });
+    expect(parseNumberInput("abc")).toEqual({ ok: false });
+  });
+
   test("rechaza lo que no es un número", () => {
     expect(parseNumberInput("hola")).toEqual({ ok: false });
     expect(parseNumberInput("1,2,3")).toEqual({ ok: false });

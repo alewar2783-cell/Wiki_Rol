@@ -197,6 +197,8 @@ export function sheetDiceNotations(fields: readonly SheetField[]): Record<string
 export function parseNumberInput(text: string): { ok: true; value: number | null } | { ok: false } {
   const clean = text.trim();
   if (clean === "") return { ok: true, value: null };
+  // "10.000" son miles; "1.5" es un decimal
+  if (/^\d{1,3}(\.\d{3})+$/.test(clean)) return { ok: true, value: Number(clean.replaceAll(".", "")) };
   if (!/^[+-]?(\d+[.,]?\d*|[.,]\d+)$/.test(clean)) return { ok: false };
   const value = Number(clean.replace(",", "."));
   return Number.isFinite(value) ? { ok: true, value } : { ok: false };
