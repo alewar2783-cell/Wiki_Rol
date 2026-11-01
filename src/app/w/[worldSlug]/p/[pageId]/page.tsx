@@ -1,4 +1,4 @@
-import { AlertTriangle, Eye, FileText, Flag, Folder, Lock } from "lucide-react";
+import { AlertTriangle, Eye, FileText, Flag, Folder, Lock, NotebookPen } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -7,10 +7,16 @@ import { CollectionView } from "@/components/collections/collection-view";
 import { CollectionToggle } from "@/components/collections/collection-toggle";
 import { BlockEditor } from "@/components/editor/block-editor";
 import { BlockView } from "@/components/editor/block-view";
-import { EntryControls, NewEntryForm } from "@/components/journals/journal-forms";
+import { SectionControls } from "@/components/journals/journal-forms";
+import { JournalNotebook } from "@/components/journals/journal-notebook";
 import { LiveSheet } from "@/components/sheet/live-sheet";
 import { RequestInfo } from "@/components/requests/request-info";
-import { getJournalEntries, getMyJournalPage } from "@/server/queries/journals";
+import {
+  getJournalCompanions,
+  getJournalEntries,
+  getJournalPageInfo,
+  getSectionSharedWith,
+} from "@/server/queries/journals";
 import { PageHistoryPanel } from "@/components/history/page-history";
 import { InfoboxEditor } from "@/components/infobox/infobox-editor";
 import { Backlinks } from "@/components/links/backlinks";
@@ -68,7 +74,7 @@ export const metadata: Metadata = { title: es.app.name };
 export default function WikiPage(props: PageProps<"/w/[worldSlug]/p/[pageId]">) {
   return (
     <Suspense fallback={<p className="text-wiki-muted">{es.panel.loading}</p>}>
-      <PageContent params={props.params} />
+      <PageContent params={props.params} searchParams={props.searchParams} />
     </Suspense>
   );
 }
@@ -115,8 +121,19 @@ function moveTargets(
     ]);
 }
 
-async function PageContent({ params }: { params: Promise<{ worldSlug: string; pageId: string }> }) {
-  const { worldSlug, pageId: segment } = await params;
+/** Un parámetro de la dirección como texto (o null). */
+function param(value: string | string[] | undefined): string | null {
+  return typeof value === "string" ? value : null;
+}
+
+async function PageContent({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ worldSlug: string; pageId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [{ worldSlug, pageId: segment }, query] = await Promise.all([params, searchParams]);
   // La dirección trae el título legible y el id corto (o el id completo, en enlaces viejos)
   const pageId = await resolvePageSegment(worldSlug, segment);
   if (!pageId) notFound();
@@ -138,29 +155,44 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
   }
 
   const isPage = page.kind === "page";
-  // F6.1: si es parte de MI diario (un jugador), puedo escribir en mis entradas
-  const myJournal = !isGm ? await getMyJournalPage(page.id) : null;
+  // F6.1/FP.5: un cuaderno o una de sus secciones. Si es MÍO (un jugador), escribo en él
+  const journal = await getJournalPageInfo(page.id);
+  const myJournal = journal?.mine && !isGm && !viewAs ? journal : null;
   const writingEntry = myJournal?.kind === "page";
   // F6.3: un jugador (con personaje activo) pide información sobre una página que ve. No en
-  // su propio diario (ahí todo es suyo) ni en "Ver como…"
-  const canRequest = !isGm && !viewAs && !myJournal && !!world.activeParticipationId;
+  // un diario (lo escribe un jugador, no el GM) ni en "Ver como…"
+  const canRequest = !isGm && !viewAs && !journal && !!world.activeParticipationId;
   // F6.5: desde un "???" se puede pedir también en su propio diario
   const canAskUnknown = !isGm && !viewAs && !!world.activeParticipationId;
-  const [tree, audienceOptions, blocks, infobox, history, aliases, backlinks, journalEntries] =
-    await Promise.all([
-      getWorldTree(world.id, viewAs?.id),
-      editing ? getAudienceOptions(world.id) : Promise.resolve(null),
-      isPage ? getPageBlocks(page.id, viewAs?.id) : Promise.resolve([]),
-      isPage
-        ? getPageInfobox(page.id, viewAs?.id)
-        : Promise.resolve({ images: [], properties: [] }),
-      editing && isPage ? getPageHistory(page.id) : Promise.resolve(noHistory),
-      editing ? getPageAliases(page.id) : Promise.resolve([]),
-      getPageBacklinks(page.id, viewAs?.id),
-      canAskUnknown && world.activeParticipationId
-        ? getJournalEntries(world.activeParticipationId)
-        : Promise.resolve([]),
-    ]);
+  const [
+    tree,
+    audienceOptions,
+    blocks,
+    infobox,
+    history,
+    aliases,
+    backlinks,
+    journalEntries,
+    sectionSharing,
+  ] = await Promise.all([
+    getWorldTree(world.id, viewAs?.id),
+    editing ? getAudienceOptions(world.id) : Promise.resolve(null),
+    isPage ? getPageBlocks(page.id, viewAs?.id) : Promise.resolve([]),
+    isPage ? getPageInfobox(page.id, viewAs?.id) : Promise.resolve({ images: [], properties: [] }),
+    editing && isPage ? getPageHistory(page.id) : Promise.resolve(noHistory),
+    editing ? getPageAliases(page.id) : Promise.resolve([]),
+    getPageBacklinks(page.id, viewAs?.id),
+    canAskUnknown && world.activeParticipationId
+      ? getJournalEntries(world.activeParticipationId)
+      : Promise.resolve([]),
+    // FP.5: en una sección mía, con quién la comparto (y con quién podría)
+    writingEntry && myJournal
+      ? Promise.all([
+          getSectionSharedWith(page.id),
+          getJournalCompanions(myJournal.participationId),
+        ])
+      : Promise.resolve(null),
+  ]);
   // Variables de las fórmulas de la ficha (F5.2): lo que el usuario ve, y 🔒 en lo que la base
   // dice que existe pero está oculto para él (el GM editando lo ve todo)
   const flatBlocks = flattenBlocks(blocks);
@@ -232,12 +264,17 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
       </nav>
 
       <header className="flex items-center gap-3">
-        {page.kind === "folder" ? (
+        {journal ? (
+          <NotebookPen size={28} className="text-wiki-accent" />
+        ) : page.kind === "folder" ? (
           <Folder size={28} className="text-wiki-accent" />
         ) : (
           <FileText size={28} className="text-wiki-muted" />
         )}
-        <h1 className="font-display text-wiki-accent text-3xl font-bold md:text-4xl">
+        {/* El diario, con la letra de siempre (Cinzel lo pone todo en mayúsculas) */}
+        <h1
+          className={`${journal ? "" : "font-display "}text-wiki-accent text-3xl font-bold md:text-4xl`}
+        >
           {page.title}
         </h1>
         {page.visibility === "gm" && (
@@ -272,23 +309,52 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
         />
       )}
 
-      {/* F6.1: mi diario. En la carpeta, escribir una entrada nueva; en una entrada, sus ajustes */}
-      {myJournal?.kind === "folder" && (
-        <NewEntryForm
-          worldSlug={world.slug}
-          participationId={myJournal.participationId}
-          folderId={myJournal.folderId}
-        />
-      )}
-      {myJournal?.kind === "page" && (
-        <EntryControls
-          // Al guardar, el título nuevo llega del servidor y el formulario empieza de nuevo
-          key={`${page.title}:${myJournal.isPublic}`}
+      {/* FP.5: en una sección mía, su título, con quién la comparto y borrarla */}
+      {writingEntry && myJournal && sectionSharing && (
+        <SectionControls
+          // Al guardar, lo nuevo llega del servidor y el formulario empieza de nuevo
+          key={`${page.title}:${sectionSharing[0].join(",")}`}
           worldSlug={world.slug}
           pageId={page.id}
           folderId={myJournal.folderId}
+          folderHref={`${pageHref(world.slug, myJournal.folderId)}?s=${page.id}#s-${page.id}`}
           title={page.title}
-          isPublic={myJournal.isPublic}
+          companions={sectionSharing[1].map((companion) => ({
+            participationId: companion.participationId,
+            label: companion.playerName
+              ? `${companion.characterName} (${companion.playerName})`
+              : companion.characterName,
+          }))}
+          sharedWith={sectionSharing[0]}
+          sharedNames={sectionSharing[0].map(
+            (id) =>
+              sectionSharing[1].find((companion) => companion.participationId === id)
+                ?.characterName ?? "—",
+          )}
+        />
+      )}
+      {/* Una sección ajena (compartida conmigo, o el GM): volver a su cuaderno */}
+      {journal?.kind === "page" && !writingEntry && (
+        <Link
+          href={`${pageHref(world.slug, journal.folderId)}#s-${page.id}`}
+          className="text-wiki-link self-start text-sm hover:underline"
+        >
+          ← {es.journals.backToNotebook}
+        </Link>
+      )}
+
+      {/* FP.5: la carpeta de un diario es un cuaderno continuo */}
+      {journal?.kind === "folder" && (
+        <JournalNotebook
+          worldId={world.id}
+          worldSlug={world.slug}
+          folderId={page.id}
+          participationId={journal.participationId}
+          writer={!!myJournal}
+          isGm={isGm}
+          viewAs={viewAs?.id ?? null}
+          selected={param(query.s)}
+          stamp={param(query.n)}
         />
       )}
 
@@ -355,7 +421,7 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
                 hasUnsaved={false}
                 properties={sheetProperties}
                 playerMode
-                privateBlocks={myJournal?.isPublic}
+                privateBlocks
               />
             ) : (
               <>
@@ -392,7 +458,7 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
         />
       )}
 
-      {(children.length > 0 || (page.kind === "folder" && !collection)) && (
+      {!journal && (children.length > 0 || (page.kind === "folder" && !collection)) && (
         <section className="flex flex-col gap-2">
           <h2 className="text-lg font-bold">{es.pages.childrenTitle}</h2>
           {children.length > 0 && (

@@ -124,13 +124,14 @@ select pg_temp.act_as('11111111-1111-1111-1111-111111111111');
 update public.worlds set notify_reveals = true where id = 'a0000000-0000-0000-0000-000000000000';
 update public.pages set visibility = 'gm' where id = '9a000000-0000-0000-0000-000000000002';
 
--- Un jugador que publica su diario no avisa a nadie
+-- Un jugador que comparte su diario no genera avisos «el GM te reveló…»
 select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
 select public.open_journal('f1000000-0000-0000-0000-000000000000');
-select public.create_journal_entry('f1000000-0000-0000-0000-000000000000', 'Mi entrada', false);
-select public.update_journal_entry((select id from public.pages where title = 'Mi entrada'), 'Mi entrada', true);
-select pg_temp.act_as('55555555-5555-5555-5555-555555555555');
-select is(pg_temp.bell(), '', 'publicar una entrada del diario no genera avisos');
+select public.create_journal_entry('f1000000-0000-0000-0000-000000000000', 'Mi entrada');
+select public.share_journal_entry((select id from public.pages where title = 'Mi entrada'),
+  array['f2000000-0000-0000-0000-000000000000'::uuid]);
+select pg_temp.act_as('33333333-3333-3333-3333-333333333333');
+select is(pg_temp.bell(), '', 'compartir una sección del diario con Tork no genera avisos');
 
 -- ── Una solicitud desde un ??? resuelta: el aviso no dice el título ───
 select pg_temp.as_admin();

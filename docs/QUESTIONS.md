@@ -131,7 +131,7 @@
 | W-04 | Un personaje **puede** jugar en campañas distintas del mismo mundo. No hay problema de ficha duplicada: la identidad es una sola y cada partida tiene su ficha (copiable). | 2026-10-19 | SPECS |
 | W-05 | Audiencias para revelar: Todos, Campaña, Partida, Personaje, Personaje en partida. Confirmado. | 2026-10-19 | SPECS, PERMISSIONS |
 | W-06 | **No se ocultan** otras campañas ni partidas ni quién juega en ellas. | 2026-10-19 | SPECS, PERMISSIONS |
-| W-07 | Entrada de diario **pública = visible para todos** los jugadores del mundo. | 2026-10-19 | SPECS, PERMISSIONS |
+| W-07 | ~~Entrada de diario **pública = visible para todos** los jugadores del mundo.~~ **Cambiada (2026-10-31, feedback de un jugador):** el diario es **siempre privado** (jugador + GM); su autor puede **compartir secciones** con compañeros elegidos de su partida, y dentro de ellas dejar bloques privados. Ver FP.5. | 2026-10-19 | SPECS, PERMISSIONS |
 | W-08 | El jugador **puede editar** la página de identidad, solo de **sus** personajes. | 2026-10-19 | SPECS, PERMISSIONS |
 | W-09 | **Cada campaña tiene su propio tema** (parte del tema del mundo y lo modifica). | 2026-10-19 | SPECS, DATA_MODEL, DESIGN, ROADMAP |
 | X-01 | Una expansión puede contener **cualquier cosa** (lore, colecciones, plantillas, propiedades de ficha, mapas, eventos). | 2026-10-19 | SPECS |

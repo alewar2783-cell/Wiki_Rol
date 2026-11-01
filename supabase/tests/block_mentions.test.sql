@@ -80,7 +80,7 @@ insert into public.blocks (id, world_id, page_id, type, content, position, visib
 
 select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
 select public.open_journal('f1000000-0000-0000-0000-000000000000');
-select public.create_journal_entry('f1000000-0000-0000-0000-000000000000', 'Día 1', true);
+select public.create_journal_entry('f1000000-0000-0000-0000-000000000000', 'Día 1');
 
 -- ── Menciones a bloques (NAV-09) ──────────────────────────────────────
 select lives_ok(format($$ select public.apply_block_ops(%L, %L) $$, pg_temp.entry(),

@@ -62,7 +62,7 @@ insert into public.blocks (id, world_id, page_id, type, content, position, visib
 select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
 select public.open_journal('f1000000-0000-0000-0000-000000000000');
 create temp table evidence as
-  select public.create_journal_entry('f1000000-0000-0000-0000-000000000000', 'Lo que vi', false) as id;
+  select public.create_journal_entry('f1000000-0000-0000-0000-000000000000', 'Lo que vi') as id;
 grant select on evidence to authenticated;
 select lives_ok($$ select public.create_knowledge_request('9a000000-0000-0000-0000-000000000001',
   'Lyra creció en el puerto', 'b9000000-0000-0000-0000-000000000001', array[(select id from evidence)]) $$,

@@ -9,8 +9,9 @@ import { getWorldContext } from "@/server/queries/worlds";
 import { createSupabaseServerClient } from "@/server/supabase";
 import { pageHref } from "@/lib/page-path";
 
-// El diario de viaje (F6.1, DIA-01, DIA-02). Quién puede qué lo decide la base de datos
-// (open_journal, create_journal_entry…): el jugador solo escribe en su propio diario.
+// El diario de viaje (F6.1, DIA-01, DIA-02), un cuaderno continuo y privado desde FP.5. Quién
+// puede qué lo decide la base de datos (open_journal, create_journal_entry…): el jugador solo
+// escribe en su propio diario y solo comparte con compañeros de su partida.
 
 export type JournalOutcome = { ok: true } | { ok: false; error: string };
 
@@ -65,51 +66,101 @@ export async function openJournal(raw: z.input<typeof openInput>): Promise<Journ
   redirect(pageHref(worldSlug, data));
 }
 
-const entryInput = z.object({
+/** Dónde está una sección dentro de su cuaderno (abierta y lista para escribir). */
+function sectionHref(worldSlug: string, folderId: string, sectionId: string) {
+  return `${pageHref(worldSlug, folderId)}?s=${sectionId}#s-${sectionId}`;
+}
+
+const sectionInput = z.object({
   worldSlug: z.string().min(1).max(100),
   participationId: z.uuid(),
   folderId: z.uuid(),
   title: z.string().trim().min(1).max(200),
-  isPublic: z.boolean(),
 });
 
-/** El jugador escribe una entrada nueva en su diario (pública o privada) y va a ella. */
-export async function createJournalEntry(raw: z.input<typeof entryInput>): Promise<JournalOutcome> {
-  const parsed = entryInput.safeParse(raw);
+/** El jugador abre una sección nueva al final de su cuaderno (siempre privada) y va a ella. */
+export async function createJournalSection(
+  raw: z.input<typeof sectionInput>,
+): Promise<JournalOutcome> {
+  const parsed = sectionInput.safeParse(raw);
   if (!parsed.success) return failure(es.journals.errors.title);
-  const { worldSlug, participationId, folderId, title, isPublic } = parsed.data;
-  const world = await getWorldContext(worldSlug);
-  if (!world) return failure(es.journals.errors.notYours);
+  const { worldSlug, participationId, folderId, title } = parsed.data;
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.rpc("create_journal_entry", {
     p_participation_id: participationId,
     p_title: title,
-    p_public: isPublic,
-    p_position: await endOf(supabase, world.id, folderId),
   });
   if (error || !data) return failure(journalError(error?.code));
   revalidatePath(`/w/${worldSlug}`, "layout");
-  redirect(pageHref(worldSlug, data));
+  redirect(sectionHref(worldSlug, folderId, data));
 }
 
-const updateInput = z.object({
+const noteInput = z.object({
+  worldSlug: z.string().min(1).max(100),
+  participationId: z.uuid(),
+  text: z.string().trim().min(1).max(5000),
+  newTitle: z.string().trim().min(1).max(200),
+});
+
+export type NoteOutcome = { ok: true; sectionId: string } | { ok: false; error: string };
+
+/**
+ * Nota rápida: va al final de la sección de la sesión en curso (o de las últimas horas); si no
+ * hay, abre una sección nueva con `newTitle`. Devuelve la sección donde quedó.
+ */
+export async function addJournalNote(raw: z.input<typeof noteInput>): Promise<NoteOutcome> {
+  const parsed = noteInput.safeParse(raw);
+  if (!parsed.success) return { ok: false, error: es.journals.errors.note };
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("add_journal_note", {
+    p_participation_id: parsed.data.participationId,
+    p_text: parsed.data.text,
+    p_new_title: parsed.data.newTitle,
+  });
+  if (error || !data) return { ok: false, error: journalError(error?.code) };
+  revalidatePath(`/w/${parsed.data.worldSlug}`, "layout");
+  return { ok: true, sectionId: data };
+}
+
+const renameInput = z.object({
   worldSlug: z.string().min(1).max(100),
   pageId: z.uuid(),
   title: z.string().trim().min(1).max(200),
-  isPublic: z.boolean(),
 });
 
-/** El autor cambia el título de su entrada o la hace pública/privada. */
-export async function updateJournalEntry(
-  raw: z.input<typeof updateInput>,
+/** El autor cambia el título de su sección. */
+export async function renameJournalSection(
+  raw: z.input<typeof renameInput>,
 ): Promise<JournalOutcome> {
-  const parsed = updateInput.safeParse(raw);
+  const parsed = renameInput.safeParse(raw);
   if (!parsed.success) return failure(es.journals.errors.title);
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.rpc("update_journal_entry", {
+  const { error } = await supabase.rpc("rename_journal_entry", {
     p_page_id: parsed.data.pageId,
     p_title: parsed.data.title,
-    p_public: parsed.data.isPublic,
+  });
+  if (error) return failure(journalError(error.code));
+  revalidatePath(`/w/${parsed.data.worldSlug}`, "layout");
+  refresh();
+  return { ok: true };
+}
+
+const shareInput = z.object({
+  worldSlug: z.string().min(1).max(100),
+  pageId: z.uuid(),
+  with: z.array(z.uuid()).max(50),
+});
+
+/** El autor comparte su sección con compañeros de su partida (sin nadie: vuelve a ser privada). */
+export async function shareJournalSection(
+  raw: z.input<typeof shareInput>,
+): Promise<JournalOutcome> {
+  const parsed = shareInput.safeParse(raw);
+  if (!parsed.success) return failure(es.journals.errors.generic);
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("share_journal_entry", {
+    p_page_id: parsed.data.pageId,
+    p_with: parsed.data.with,
   });
   if (error) return failure(journalError(error.code));
   revalidatePath(`/w/${parsed.data.worldSlug}`, "layout");
@@ -123,7 +174,7 @@ const trashInput = z.object({
   folderId: z.uuid(),
 });
 
-/** El autor manda su entrada a la papelera (el GM puede recuperarla) y vuelve al diario. */
+/** El autor manda su sección a la papelera (el GM puede recuperarla) y vuelve al cuaderno. */
 export async function trashJournalEntry(raw: z.input<typeof trashInput>): Promise<JournalOutcome> {
   const parsed = trashInput.safeParse(raw);
   if (!parsed.success) return failure(es.journals.errors.generic);

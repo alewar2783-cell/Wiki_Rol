@@ -268,11 +268,17 @@ sin permiso para `authenticated`); `create_participation_sheet` y `create_page_f
 se busca con `resolve_page_short_id(world_slug, short_id)` (security invoker: respeta RLS; índice `pages_short_id_idx`).
 Las direcciones con el id completo siguen funcionando.
 
-**Diario de viaje** (F6.1, DIA-01/02): una carpeta por participación (`participations.journal_page_id`) dentro de la carpeta
-"Diarios" del mundo (`worlds.journals_folder_id`); sus entradas son páginas con `journal_participation_id`, `owner_user_id`
-del jugador, `visibility` `all` (pública, W-07) o `private`, y `session_id` (sesión en curso al crearla, SES-02). Se crean y
-cambian con `open_journal`, `create_journal_entry`, `update_journal_entry` y `trash_journal_entry`; el jugador escribe sus
-bloques con `apply_block_ops` gracias a la regla `blocks_write_journal`.
+**Diario de viaje** (F6.1, DIA-01/02; cuaderno privado desde FP.5): una carpeta por participación
+(`participations.journal_page_id`) dentro de la carpeta "Diarios" del mundo (`worlds.journals_folder_id`); sus secciones
+son páginas con `journal_participation_id`, `owner_user_id` del jugador, `visibility` `private` (autor + GM) o `custom`
+(compartida: `visible_to` = la participación del autor + compañeros de su partida; el check
+`pages_journal_entry_not_public` impide `all`), y `session_id` (sesión en curso al crearla, SES-02). Se crean y cambian con
+`open_journal`, `create_journal_entry` (al final, siempre privada), `rename_journal_entry`, `share_journal_entry(página,
+participaciones[])` (vacío = privada), `add_journal_note(participación, texto, título)` (nota rápida: a la sección de la
+sesión en curso o de las últimas 12 h, o a una nueva) y `trash_journal_entry`. El cuaderno se lee con
+`journal_notebook(carpeta)` (secciones visibles en orden, con su última escritura y, solo para el autor y el GM, con quién
+se comparten); `journal_companions(participación)` da los compañeros y `journal_page_info(página)` si una página es un
+cuaderno o una sección. El jugador escribe sus bloques con `apply_block_ops` gracias a la regla `blocks_write_journal`.
 
 **Usar la ficha** (F5.5): el jugador cambia valores con `use_sheet_block(block, change)` (contador/barra `{value}`, casillas
 `{index, on}`), solo en la ficha de **su** participación y en bloques que ve. Un trigger en `blocks` deja un aviso en

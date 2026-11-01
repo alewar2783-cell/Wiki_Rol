@@ -1048,6 +1048,9 @@ isOneToOne: false
             "acts_as_gm":
 { Args: { "p_world_id": string }; Returns: boolean
                            },
+"add_journal_note":
+{ Args: { "p_new_title": string,"p_participation_id": string,"p_text": string }; Returns: string
+                           },
 "apply_block_ops":
 { Args: { "p_ops": Json,"p_page_id": string }; Returns: undefined
                            },
@@ -1100,7 +1103,7 @@ isOneToOne: false
 { Args: { "p_from_playthrough": string,"p_visibility": Database["public"]['Enums']["visibility_level"],"p_visible_to": (string)[] }; Returns: Database["public"]['Enums']["visibility_level"]
                            },
 "create_journal_entry":
-{ Args: { "p_participation_id": string,"p_position"?: string,"p_public"?: boolean,"p_title": string }; Returns: string
+{ Args: { "p_participation_id": string,"p_position"?: string,"p_title": string }; Returns: string
                            },
 "create_knowledge_request":
 { Args: { "p_evidence_page_ids"?: (string)[],"p_message": string,"p_page_id": string,"p_source_block_id"?: string }; Returns: string
@@ -1258,6 +1261,22 @@ isOneToOne: false
               "participation_id": string,"world_slug": string
             }[]
                            },
+"journal_companions":
+{ Args: { "p_participation_id": string }; Returns: {
+              "character_name": string,"participation_id": string,"player_name": string
+            }[]
+                           },
+"journal_end_position":
+{ Args: { "p_folder_id": string }; Returns: string
+                           },
+"journal_notebook":
+{ Args: { "p_folder_id": string }; Returns: {
+              "created_at": string,"id": string,"last_written_at": string,"session_title": string,"shared_with": (string)[],"title": string
+            }[]
+                           },
+"journal_page_info":
+{ Args: { "p_page_id": string }; Returns: Json
+                           },
 "journal_participation":
 { Args: { "p_owner_only": boolean,"p_participation_id": string }; Returns: Database["public"]['CompositeTypes']["journal_owner"]
                           SetofOptions: {
@@ -1331,9 +1350,6 @@ isOneToOne: false
                            },
 "my_gm_world_ids":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
-                           },
-"my_journal_page":
-{ Args: { "p_page_id": string }; Returns: Json
                            },
 "my_knowledge_requests":
 { Args: { "p_world_id": string }; Returns: {
@@ -1414,6 +1430,9 @@ isOneToOne: false
 "rename_game_session":
 { Args: { "p_session_id": string,"p_title": string }; Returns: undefined
                            },
+"rename_journal_entry":
+{ Args: { "p_page_id": string,"p_title": string }; Returns: undefined
+                           },
 "resolve_block_mentions":
 { Args: { "p_block_id": string,"p_node": Json,"p_seen": Json,"p_world_id": string }; Returns: Record<string, unknown>
                            },
@@ -1482,6 +1501,9 @@ isOneToOne: false
 "set_pages_visibility":
 { Args: { "p_page_ids": (string)[],"p_visibility": Database["public"]['Enums']["visibility_level"] }; Returns: number
                            },
+"share_journal_entry":
+{ Args: { "p_page_id": string,"p_with": (string)[] }; Returns: undefined
+                           },
 "sheet_block_keys":
 { Args: { "p_content": Json,"p_type": string }; Returns: (string)[]
                            },
@@ -1522,9 +1544,6 @@ isOneToOne: false
                            },
 "trash_world":
 { Args: { "p_world_id": string }; Returns: undefined
-                           },
-"update_journal_entry":
-{ Args: { "p_page_id": string,"p_public": boolean,"p_title": string }; Returns: undefined
                            },
 "use_sheet_block":
 { Args: { "p_block_id": string,"p_change": Json }; Returns: Json

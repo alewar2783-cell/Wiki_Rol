@@ -1,0 +1,141 @@
+"use client";
+
+import { ChevronRight, Search } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { es } from "@/i18n/es";
+
+// El cuaderno (FP.5): todas las secciones en una sola página, plegables. Abre con una sección
+// desplegada (la última escrita, o la elegida) y se puede buscar o desplegar todo para leerlo.
+
+export type NotebookEntry = {
+  id: string;
+  title: string;
+  /** Fecha y sesión. */
+  meta: string;
+  /** "Privada" / "Compartida con…" (solo para su autor y el GM). */
+  badge?: ReactNode;
+  /** Botones de la sección (escribir aquí, compartir, abrir sola). */
+  tools?: ReactNode;
+  /** El texto plano de sus bloques, para buscar. */
+  searchText: string;
+  body: ReactNode;
+};
+
+/** Sin tildes ni mayúsculas, como la búsqueda de la wiki. */
+function normalize(text: string) {
+  return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+}
+
+export function Notebook({
+  entries,
+  initialOpenId,
+}: {
+  entries: NotebookEntry[];
+  initialOpenId: string | null;
+}) {
+  const [open, setOpen] = useState<Set<string>>(
+    () => new Set(initialOpenId ? [initialOpenId] : []),
+  );
+  const [query, setQuery] = useState("");
+
+  // Lleva a la sección abierta (o a la del enlace #s-…), como un cuaderno abierto por la página
+  useEffect(() => {
+    const target = window.location.hash.startsWith("#s-")
+      ? window.location.hash.slice(1)
+      : initialOpenId && entries.length > 3
+        ? `s-${initialOpenId}`
+        : null;
+    if (target) document.getElementById(target)?.scrollIntoView({ block: "start" });
+  }, [initialOpenId, entries.length]);
+
+  const needle = normalize(query.trim());
+  const shown = needle
+    ? entries.filter((entry) => normalize(`${entry.title} ${entry.searchText}`).includes(needle))
+    : entries;
+  const toggle = (id: string) =>
+    setOpen((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  return (
+    <div className="flex flex-col gap-3">
+      {entries.length > 1 && (
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="border-wiki-border bg-wiki-bg rounded-wiki flex min-w-48 flex-1 items-center gap-2 border px-2 py-1">
+            <Search size={14} className="text-wiki-muted shrink-0" aria-hidden />
+            <span className="sr-only">{es.journals.search}</span>
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={es.journals.searchPlaceholder}
+              className="min-w-0 flex-1 bg-transparent text-sm outline-none"
+            />
+          </label>
+          <button
+            type="button"
+            onClick={() => setOpen(new Set(entries.map((entry) => entry.id)))}
+            className="text-wiki-link text-sm hover:underline"
+          >
+            {es.journals.expandAll}
+          </button>
+          <button
+            type="button"
+            onClick={() => setOpen(new Set())}
+            className="text-wiki-link text-sm hover:underline"
+          >
+            {es.journals.collapseAll}
+          </button>
+        </div>
+      )}
+      {needle && shown.length === 0 && (
+        <p className="text-wiki-muted text-sm">{es.journals.noMatches}</p>
+      )}
+      <div className="flex flex-col">
+        {entries.map((entry) => {
+          // Al buscar, lo que coincide se despliega; lo demás se esconde
+          const visible = !needle || shown.includes(entry);
+          const isOpen = needle ? visible : open.has(entry.id);
+          return (
+            <section
+              key={entry.id}
+              id={`s-${entry.id}`}
+              hidden={!visible}
+              className="border-wiki-border scroll-mt-20 border-b py-3 first:border-t"
+            >
+              <h2>
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  onClick={() => toggle(entry.id)}
+                  className="hover:text-wiki-accent flex w-full items-center gap-2 text-left text-lg font-bold"
+                >
+                  <ChevronRight
+                    size={18}
+                    aria-hidden
+                    className={`text-wiki-muted shrink-0 transition-transform ${isOpen ? "rotate-90" : ""}`}
+                  />
+                  {entry.title}
+                </button>
+              </h2>
+              <div className="text-wiki-muted flex flex-wrap items-center gap-x-3 gap-y-1 pl-7 text-xs">
+                <span>{entry.meta}</span>
+                {entry.badge}
+              </div>
+              {/* Plegada sigue montada (y oculta): el editor no pierde lo que se está guardando */}
+              <div hidden={!isOpen} className="flex flex-col gap-3 pt-3 md:pl-7">
+                {entry.tools && (
+                  <div className="flex flex-wrap items-center gap-3">{entry.tools}</div>
+                )}
+                {entry.body}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

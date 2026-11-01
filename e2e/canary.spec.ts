@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 
 // Test canario (PERMISSIONS §9.2): el seed esconde textos "CANARIO-…" en todo lo que Ana no
 // debe ver. Se navega como Ana y se lee CADA respuesta que le llega; si aparece uno, hay una fuga.
@@ -6,7 +6,7 @@ const CANARY = "CANARIO-";
 const PASSWORD = "wiki-local-1234"; // solo existe en la base local (supabase/seed.sql)
 
 // Páginas del mundo demo que Ana no puede ver: oculta al GM, de Arena, de Tork, carpeta oculta,
-// papelera y la entrada privada del diario de Tork (F6.1). Abrirlas escribiendo la URL tiene que dar 404 sin filtrar nada.
+// papelera y la sección privada del diario de Tork (F6.1). Abrirlas escribiendo la URL tiene que dar 404 sin filtrar nada.
 const HIDDEN_PAGES = ["104", "108", "111", "112", "114", "133"].map(
   (suffix) => `/w/eldoria/p/e1d00000-0000-4000-8000-000000000${suffix}`,
 );
@@ -14,8 +14,8 @@ const HIDDEN_PAGES = ["104", "108", "111", "112", "114", "133"].map(
 // La página de NPC del DoD de la F2 (seed: "Capitana Vesna")
 const NPC_PAGE = "/w/eldoria/p/e1d00000-0000-4000-8000-000000000115";
 const UNKNOWN = "¡El personaje no sabe esto!";
-// La entrada pública del diario de Tork, con un bloque privado dentro (F6.2)
-const TORK_PUBLIC_ENTRY = "/w/eldoria/p/e1d00000-0000-4000-8000-000000000132";
+// La sección del diario de Tork que Bruno comparte con Lyra, con un bloque privado dentro (F6.2, FP.5)
+const TORK_SHARED_ENTRY = "/w/eldoria/p/e1d00000-0000-4000-8000-000000000132";
 
 /**
  * Apunta todas las respuestas que contengan alguno de los textos vigilados (se revisan al final).
@@ -55,6 +55,48 @@ const tree = (page: Page) => page.getByRole("navigation", { name: "Páginas" });
 
 /** La página abierta. (Next guarda las anteriores ocultas en el HTML para volver rápido.) */
 const shown = (page: Page) => page.locator("article").filter({ visible: true });
+
+/** Abre una sección nueva al final del cuaderno y escribe en ella (FP.5). Devuelve la sección. */
+async function newSection(page: Page, folderUrl: string, title: string, text: string) {
+  await page.goto(folderUrl);
+  await page.getByRole("button", { name: "+ Nueva sección" }).click();
+  const form = page.getByRole("form", { name: "Nueva sección" });
+  await form.getByRole("textbox").fill(title);
+  await form.getByRole("button", { name: "Crear" }).click();
+  const section = shown(page)
+    .locator("section")
+    .filter({ visible: true })
+    .filter({ has: page.getByRole("heading", { name: title, exact: true }) });
+  await expect(section.getByText("Escribes aquí. Se guarda solo.")).toBeVisible();
+  await section.locator("[contenteditable=true]").first().click();
+  await page.keyboard.type(text);
+  await expect(section.getByText("Autoguardado", { exact: true })).toBeVisible();
+  return section;
+}
+
+/** El segundo párrafo de una sección pasa a ser privado (⋮⋮ → 🔒 Privado, F6.2). */
+async function makeSecondPrivate(page: Page, section: Locator) {
+  await section
+    .getByRole("button", { name: "Opciones del bloque (arrastra para mover)" })
+    .nth(1)
+    .click();
+  await page
+    .getByRole("menu")
+    .getByRole("checkbox", { name: /Privado/ })
+    .check();
+  await page.mouse.click(1200, 700); // fuera del menú (y del cuaderno): se cierra
+  await expect(section.getByLabel("Privado: solo lo lees tú y el GM")).toHaveCount(1);
+  await expect(section.getByText("Autoguardado", { exact: true })).toBeVisible();
+}
+
+/** Comparte una sección con Tork, el compañero de Lyra (FP.5). */
+async function shareWithTork(section: Locator) {
+  await section.getByRole("button", { name: "Compartir" }).click();
+  const share = section.getByRole("form", { name: "¿Con quién la compartes?" });
+  await share.getByLabel(/Tork/).check();
+  await share.getByRole("button", { name: "Guardar" }).click();
+  await expect(section.getByText("Compartida con Tork")).toBeVisible();
+}
 
 /** Elige la participación activa y espera a que el servidor la guarde. */
 async function playAs(page: Page, label: string) {
@@ -253,9 +295,9 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   await expect(sessions.getByRole("link", { name: "Resumen" })).toBeVisible();
   await expect(tree(page)).not.toContainText("Sesiones · Los Lobos");
 
-  // F6.2: la entrada pública del diario de Tork tiene un bloque privado (solo Bruno y el GM) que
-  // menciona a la Capitana Vesna: ni el bloque ni su backlink (página de NPC, arriba) le llegan
-  await page.goto(TORK_PUBLIC_ENTRY);
+  // F6.2/FP.5: la sección que Bruno comparte con Lyra tiene un bloque privado (solo Bruno y el
+  // GM) que menciona a la Capitana Vesna: ni el bloque ni su backlink (página de NPC) le llegan
+  await page.goto(TORK_SHARED_ENTRY);
   await expect(shown(page).getByText("Rompí la puerta de un golpe.")).toBeVisible();
   await expect(shown(page).getByText("me reconoció")).toHaveCount(0);
 
@@ -549,7 +591,7 @@ test("DoD F5: en el móvil, Ana tira desde su ficha y todos lo ven bajo «Sesió
   await phone.close();
 });
 
-test("Ana escribe su diario: Bruno lee lo público y no sabe nada de lo privado", async ({
+test("Ana escribe su cuaderno: Bruno lee solo lo que ella comparte con Tork", async ({
   browser,
 }) => {
   test.setTimeout(90_000);
@@ -558,7 +600,7 @@ test("Ana escribe su diario: Bruno lee lo público y no sabe nada de lo privado"
   await signIn(ana, "ana@wiki.local");
   await signIn(bruno, "bruno@wiki.local");
 
-  // Ana abre su diario (la primera vez se crea) y escribe una entrada pública y otra privada
+  // Ana abre su diario (la primera vez se crea): un cuaderno de secciones, todas privadas (FP.5)
   await ana.goto("/w/eldoria");
   await playAs(ana, "Lyra · Los Lobos");
   await ana.goto("/w/eldoria/diario");
@@ -569,53 +611,47 @@ test("Ana escribe su diario: Bruno lee lo público y no sabe nada de lo privado"
   await ana.waitForLoadState("networkidle"); // el botón ya responde
   if (await open.isVisible()) await open.click();
   await expect(journal).toBeVisible({ timeout: 15_000 });
-  const folderUrl = ana.url();
+  const folderUrl = new URL(ana.url()).pathname;
 
-  // (títulos únicos: en la base local quedan las entradas de otras ejecuciones)
+  // (títulos únicos: en la base local quedan las secciones de otras ejecuciones)
   const run = Date.now().toString(36);
-  const write = async (title: string, visibility: "Pública" | "Privada", text: string) => {
-    await ana.goto(folderUrl);
-    const form = ana.getByRole("form", { name: "Nueva entrada" });
-    await form.getByLabel("Título").fill(title);
-    await form.getByLabel(visibility).check();
-    await form.getByRole("button", { name: "Escribir" }).click();
-    await expect(ana.getByRole("heading", { name: title, level: 1 })).toBeVisible();
-    await shown(ana).locator("[contenteditable=true]").first().click();
-    await ana.keyboard.type(text);
-    await expect(shown(ana).getByText("Autoguardado", { exact: true })).toBeVisible();
-    return ana.url();
-  };
-  const publicUrl = await write(
-    `Lyra, día 1 (${run})`,
-    "Pública",
+  const sharedTitle = `Lyra, día 1 (${run})`;
+  const shared = await newSection(
+    ana,
+    folderUrl,
+    sharedTitle,
     "Hoy conocimos a la Capitana Vesna.",
   );
-  // F6.2: en la entrada pública, un segundo párrafo privado (⋮⋮ → 🔒 Privado)
+  // F6.2: un segundo párrafo privado, que sigue siendo solo de Ana aunque comparta la sección
   await ana.keyboard.press("Enter");
   await ana.keyboard.type("Pero me da miedo.");
-  const rows = shown(ana).getByRole("button", {
-    name: "Opciones del bloque (arrastra para mover)",
-  });
-  await rows.nth(1).click();
-  await ana
-    .getByRole("menu")
-    .getByRole("checkbox", { name: /Privado/ })
-    .check();
-  await ana.mouse.click(1200, 700); // fuera del menú (en el contenido): se cierra
-  await expect(shown(ana).getByLabel("Privado: solo lo lees tú y el GM")).toHaveCount(1);
-  await expect(shown(ana).getByText("Autoguardado", { exact: true })).toBeVisible();
-  const privateUrl = await write(`Lo que Lyra calla (${run})`, "Privada", "No me fío de Tork.");
+  await makeSecondPrivate(ana, shared);
+  await shareWithTork(shared);
+  const sharedUrl = await shared.getByRole("link", { name: "Abrir sola" }).getAttribute("href");
 
-  // Bruno lee la pública (sin poder escribir en ella) y no ve la privada ni por la dirección
+  const privateTitle = `Lo que Lyra calla (${run})`;
+  const hidden = await newSection(ana, folderUrl, privateTitle, "No me fío de Tork.");
+  await expect(hidden.getByText("Privada", { exact: true })).toBeVisible();
+  const privateUrl = await hidden.getByRole("link", { name: "Abrir sola" }).getAttribute("href");
+
+  // Una nota rápida va a la sección de hoy (sin pensar en títulos)
+  const note = ana.getByRole("form", { name: "Nota rápida" });
+  await note.getByRole("textbox").fill(`Nota rápida ${run}`);
+  await note.getByRole("button", { name: "Anotar" }).click();
+  await expect(ana).toHaveURL(/[?&]n=/);
+  await expect(shown(ana).getByText(`Nota rápida ${run}`)).toBeVisible();
+
+  // Bruno ve en el cuaderno de Ana solo lo compartido, sin poder escribir, y nada de lo privado
   await bruno.goto(folderUrl);
-  await expect(shown(bruno).getByRole("link", { name: `Lyra, día 1 (${run})` })).toBeVisible();
-  await expect(shown(bruno).getByText(`Lo que Lyra calla (${run})`)).toHaveCount(0);
-  await bruno.goto(publicUrl);
+  await expect(shown(bruno).getByRole("heading", { name: sharedTitle, exact: true })).toBeVisible();
+  await expect(shown(bruno).getByText(privateTitle)).toHaveCount(0);
+  await expect(shown(bruno).getByText(`Nota rápida ${run}`)).toHaveCount(0);
+  await expect(bruno.getByRole("form", { name: "Nota rápida" })).toHaveCount(0);
+  await bruno.goto(sharedUrl!);
   await expect(shown(bruno).getByText("Hoy conocimos a la Capitana Vesna.")).toBeVisible();
   await expect(shown(bruno).getByText("Pero me da miedo.")).toHaveCount(0);
   await expect(shown(bruno).locator("[contenteditable=true]")).toHaveCount(0);
-  await expect(bruno.getByRole("form", { name: "Nueva entrada" })).toHaveCount(0);
-  await bruno.goto(privateUrl);
+  await bruno.goto(privateUrl!);
   await expect(bruno.getByText("Página no encontrada")).toBeVisible();
   await ana.close();
   await bruno.close();
@@ -848,7 +884,7 @@ test("DoD v1.0: una noche de partida con diario, solicitudes y avisos, sin fugas
     await expect(shown(player).getByText(/SECRETO-/)).toHaveCount(0);
   }
 
-  // 4. Ana escribe su diario de la noche: público, con un párrafo privado
+  // 4. Ana escribe su diario de la noche: lo comparte con Tork, con un párrafo privado
   await ana.goto("/w/eldoria/diario");
   const open = ana.getByRole("button", { name: "Abrir mi diario" });
   const journal = ana.getByRole("heading", { name: "Diario de Lyra · Los Lobos", level: 1 });
@@ -856,27 +892,17 @@ test("DoD v1.0: una noche de partida con diario, solicitudes y avisos, sin fugas
   await ana.waitForLoadState("networkidle");
   if (await open.isVisible()) await open.click();
   await expect(journal).toBeVisible({ timeout: 15_000 });
-  const entryForm = ana.getByRole("form", { name: "Nueva entrada" });
-  await entryForm.getByLabel("Título").fill(`Noche del faro ${run}`);
-  await entryForm.getByLabel("Pública").check();
-  await entryForm.getByRole("button", { name: "Escribir" }).click();
-  await expect(ana.getByRole("heading", { name: `Noche del faro ${run}`, level: 1 })).toBeVisible();
-  const entryUrl = ana.url();
-  await shown(ana).locator("[contenteditable=true]").first().click();
-  await ana.keyboard.type("Subimos a la torre del faro.");
+  const night = await newSection(
+    ana,
+    new URL(ana.url()).pathname,
+    `Noche del faro ${run}`,
+    "Subimos a la torre del faro.",
+  );
   await ana.keyboard.press("Enter");
   await ana.keyboard.type(diaryPrivate);
-  await shown(ana)
-    .getByRole("button", { name: "Opciones del bloque (arrastra para mover)" })
-    .nth(1)
-    .click();
-  await ana
-    .getByRole("menu")
-    .getByRole("checkbox", { name: /Privado/ })
-    .check();
-  await ana.mouse.click(1200, 700);
-  await expect(shown(ana).getByLabel("Privado: solo lo lees tú y el GM")).toHaveCount(1);
-  await expect(shown(ana).getByText("Autoguardado", { exact: true })).toBeVisible();
+  await makeSecondPrivate(ana, night);
+  await shareWithTork(night);
+  const entryUrl = await night.getByRole("link", { name: "Abrir sola" }).getAttribute("href");
 
   // 5. Ana pide más sobre la puerta
   await ana.goto(towerUrl);
@@ -920,8 +946,8 @@ test("DoD v1.0: una noche de partida con diario, solicitudes y avisos, sin fugas
   await bruno.getByRole("button", { name: /^Avisos/ }).click();
   await expect(bruno.getByRole("dialog", { name: "Avisos" }).getByText(tower)).toHaveCount(0);
   await bruno.keyboard.press("Escape");
-  // …y lee el diario público de Ana sin su párrafo privado
-  await bruno.goto(entryUrl);
+  // …y lee lo que Ana compartió con Tork, sin su párrafo privado
+  await bruno.goto(entryUrl!);
   await expect(shown(bruno).getByText("Subimos a la torre del faro.")).toBeVisible();
   await expect(shown(bruno).getByText(/PRIVADO-/)).toHaveCount(0);
 
