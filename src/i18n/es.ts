@@ -915,6 +915,10 @@ export const es = {
     descriptionLabel: "Descripción",
     statusSection: "Campañas y partidas",
     statusHint: "Las partidas terminadas siguen guardadas; solo cambian de estado.",
+    sheetTemplate: "Ficha de los que se unen",
+    sheetTemplateBlank: "En blanco",
+    sheetTemplateHint:
+      "Quien se une a una partida recibe su ficha al instante (solo la ven esa persona y el GM). Elige con qué plantilla nace en cada campaña.",
     charactersSection: "Personajes",
     charactersEmpty: "Todavía no hay personajes. Los crean los jugadores al unirse con un enlace.",
     playerOf: (name: string) => `de ${name}`,

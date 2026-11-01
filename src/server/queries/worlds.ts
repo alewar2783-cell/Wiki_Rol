@@ -51,6 +51,8 @@ export type WorldDetail = WorldSummary & {
     name: string;
     description: string | null;
     status: CampaignStatus;
+    /** Plantilla con la que nace la ficha de quien se une a una partida (FP.4). */
+    sheetTemplateId: string | null;
     playthroughs: PlaythroughDetail[];
   }[];
   members: { userId: string; displayName: string; role: MemberRole }[];
@@ -111,7 +113,7 @@ export async function getWorldBySlug(slug: string): Promise<WorldDetail | null> 
     supabase
       .from("campaigns")
       .select(
-        `id, name, description, status,
+        `id, name, description, status, sheet_template_id,
          playthroughs(id, name, status, created_at,
            participations(id, character_id, sheet_page_id,
              pages!participations_sheet_page_id_fkey(id),
@@ -160,6 +162,7 @@ export async function getWorldBySlug(slug: string): Promise<WorldDetail | null> 
     name: campaign.name,
     description: campaign.description,
     status: campaign.status,
+    sheetTemplateId: campaign.sheet_template_id,
     playthroughs: campaign.playthroughs.map((playthrough) => {
       const participants = playthrough.participations.map((participation) => {
         const isMine = participation.characters?.player_user_id === user.id;

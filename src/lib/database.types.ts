@@ -173,17 +173,23 @@ isOneToOne: false
                   ]
                 },"campaigns": {
                   Row: {
-                    "created_at": string,"deleted_at": string | null,"description": string | null,"id": string,"name": string,"position": string,"start_day": number | null,"status": Database["public"]['Enums']["campaign_status"],"updated_at": string,"world_id": string
+                    "created_at": string,"deleted_at": string | null,"description": string | null,"id": string,"name": string,"position": string,"sheet_template_id": string | null,"start_day": number | null,"status": Database["public"]['Enums']["campaign_status"],"updated_at": string,"world_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"deleted_at"?: string | null,"description"?: string | null,"id"?: string,"name": string,"position"?: string,"start_day"?: number | null,"status"?: Database["public"]['Enums']["campaign_status"],"updated_at"?: string,"world_id": string
+                    "created_at"?: string,"deleted_at"?: string | null,"description"?: string | null,"id"?: string,"name": string,"position"?: string,"sheet_template_id"?: string | null,"start_day"?: number | null,"status"?: Database["public"]['Enums']["campaign_status"],"updated_at"?: string,"world_id": string
                   }
                   Update: {
-                    "created_at"?: string,"deleted_at"?: string | null,"description"?: string | null,"id"?: string,"name"?: string,"position"?: string,"start_day"?: number | null,"status"?: Database["public"]['Enums']["campaign_status"],"updated_at"?: string,"world_id"?: string
+                    "created_at"?: string,"deleted_at"?: string | null,"description"?: string | null,"id"?: string,"name"?: string,"position"?: string,"sheet_template_id"?: string | null,"start_day"?: number | null,"status"?: Database["public"]['Enums']["campaign_status"],"updated_at"?: string,"world_id"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "campaigns_sheet_template_fkey"
+      columns: ["sheet_template_id","world_id"]
+isOneToOne: false
+      referencedRelation: "templates"
+      referencedColumns: ["id","world_id"]
+    },{
       foreignKeyName: "campaigns_world_id_fkey"
       columns: ["world_id"]
 isOneToOne: false
@@ -1057,6 +1063,9 @@ isOneToOne: false
 "block_plain_text":
 { Args: { "p_content": Json,"p_resolve"?: boolean,"p_world_id": string }; Returns: string
                            },
+"build_participation_sheet":
+{ Args: { "p_copy_from"?: string,"p_folder_position"?: string,"p_page_position"?: string,"p_participation_id": string,"p_template_id"?: string }; Returns: string
+                           },
 "can_read_asset":
 { Args: { "p_asset_id": string }; Returns: boolean
                            },
@@ -1232,6 +1241,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"instantiate_template":
+{ Args: { "p_collection_id"?: string,"p_parent_id"?: string,"p_position"?: string,"p_template_id": string,"p_title": string }; Returns: string
+                           },
 "is_gm_world_folder":
 { Args: { "p_name": string }; Returns: boolean
                            },
@@ -1410,6 +1422,9 @@ isOneToOne: false
                            },
 "resolve_mentions":
 { Args: { "p_node": Json,"p_world_id": string }; Returns: Json
+                           },
+"resolve_page_short_id":
+{ Args: { "p_short_id": string,"p_world_slug": string }; Returns: string
                            },
 "resolve_relation":
 { Args: { "p_value": Json,"p_world_id": string }; Returns: Json
