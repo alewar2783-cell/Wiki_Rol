@@ -109,7 +109,7 @@ select is((select count(*)::int || ':' || bool_and(auto_created)
            from public.game_sessions where playthrough_id = 'd1000000-0000-0000-0000-000000000000' and ended_at is null),
   '1:true', 'cambiar la ficha sin sesión abre una automática');
 select is((select count(*)::int from public.audit_log
-           where table_name = 'sheet_fields' and op = 'update' and row_id = pg_temp.field('fuerza')), 1,
+           where table_name = 'sheet_fields' and op = 'update' and row_id = pg_temp.field('fuerza')::text), 1,
   'el cambio queda en el historial');
 
 -- ── Otro jugador ─────────────────────────────────────────────────────
