@@ -130,19 +130,19 @@ select is((select string_agg(coalesce(content ->> 'value', content ->> 'text', '
   '0:custom:, 10:custom:, casillas:custom:, 4:gm:, Notas:custom:, Para Lyra:custom:f3000000-0000-0000-0000-000000000000, Para Los Lobos:gm:',
   'con sus valores; lo de Lyra en Los Lobos pasa a Lyra en Solo de Ana y lo de la partida Los Lobos queda oculto (F-25)');
 
--- ── Desde una plantilla ───────────────────────────────────────────────
+-- ── Desde un molde ────────────────────────────────────────────────────
 select pg_temp.act_as('11111111-1111-1111-1111-111111111111');
-select public.save_page_as_template(pg_temp.sheet('f1000000-0000-0000-0000-000000000000'), 'Ficha básica');
 select lives_ok($$
   select public.create_participation_sheet('f2000000-0000-0000-0000-000000000000',
-    (select id from public.templates where name = 'Ficha básica'))
-$$, 'la ficha de Tork sale de una plantilla');
+    (select id from public.sheet_templates where world_id = 'a0000000-0000-0000-0000-000000000000' and preset = 'rolleandou'))
+$$, 'la ficha de Tork sale de un molde');
 select pg_temp.as_admin();
-select is((select (select count(*) from public.blocks b where b.page_id = p.id)::text || '|'
+select is((select (select count(*) from public.sheet_fields f join public.character_sheets s on s.id = f.sheet_id
+                   where s.page_id = p.id and f.key = 'mana')::text || '|'
                   || p.eff_visibility || '|' || array_to_string(p.eff_visible_to, ',') || '|' || p.playthrough_id
            from public.pages p where p.id = pg_temp.sheet('f2000000-0000-0000-0000-000000000000')),
-  '7|custom|f2000000-0000-0000-0000-000000000000|d1000000-0000-0000-0000-000000000000',
-  'con los bloques de la plantilla y revelada solo a Tork en Los Lobos');
+  '1|custom|f2000000-0000-0000-0000-000000000000|d1000000-0000-0000-0000-000000000000',
+  'con los campos del molde y revelada solo a Tork en Los Lobos');
 
 select * from finish();
 rollback;

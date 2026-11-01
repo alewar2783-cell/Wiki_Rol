@@ -18,7 +18,9 @@ export type Participant = {
   participationId: string;
   characterId: string | null;
   characterName: string;
-  /** Su ficha de partida (F5.5), si existe y quien mira puede verla. */
+  /** Su ficha de partida, si existe y quien mira puede verla. */
+  sheetId: string | null;
+  /** La página de esa ficha (sus notas). */
   sheetPageId: string | null;
   /** Para el GM: ya tiene ficha (aunque esté en la papelera no cuenta). */
   hasSheet: boolean;
@@ -39,7 +41,9 @@ export type MyParticipation = {
   id: string;
   label: string;
   playthroughId?: string;
-  /** Su ficha de partida (F5.5), si tiene. */
+  /** Su ficha de partida, si tiene. */
+  sheetId?: string | null;
+  /** La página de esa ficha (sus notas). */
   sheetPageId?: string | null;
   /** Su diario de viaje (F6.1), si ya se abrió. */
   journalPageId?: string | null;
@@ -51,8 +55,6 @@ export type WorldDetail = WorldSummary & {
     name: string;
     description: string | null;
     status: CampaignStatus;
-    /** Plantilla con la que nace la ficha de quien se une a una partida (FP.4). */
-    sheetTemplateId: string | null;
     playthroughs: PlaythroughDetail[];
   }[];
   members: { userId: string; displayName: string; role: MemberRole }[];
@@ -113,10 +115,11 @@ export async function getWorldBySlug(slug: string): Promise<WorldDetail | null> 
     supabase
       .from("campaigns")
       .select(
-        `id, name, description, status, sheet_template_id,
+        `id, name, description, status,
          playthroughs(id, name, status, created_at,
            participations(id, character_id, sheet_page_id,
              pages!participations_sheet_page_id_fkey(id),
+             character_sheets(id),
              characters(name, player_user_id, profiles(display_name))))`,
       )
       .eq("world_id", world.id)
@@ -162,7 +165,6 @@ export async function getWorldBySlug(slug: string): Promise<WorldDetail | null> 
     name: campaign.name,
     description: campaign.description,
     status: campaign.status,
-    sheetTemplateId: campaign.sheet_template_id,
     playthroughs: campaign.playthroughs.map((playthrough) => {
       const participants = playthrough.participations.map((participation) => {
         const isMine = participation.characters?.player_user_id === user.id;
@@ -177,7 +179,8 @@ export async function getWorldBySlug(slug: string): Promise<WorldDetail | null> 
           participationId: participation.id,
           characterId: participation.character_id,
           characterName,
-          // RLS: la página solo llega si quien mira puede verla
+          // RLS: la ficha y su página solo llegan si quien mira puede verlas
+          sheetId: participation.character_sheets[0]?.id ?? null,
           sheetPageId: participation.pages?.id ?? null,
           hasSheet: participation.sheet_page_id !== null,
           playerName: participation.characters?.profiles?.display_name ?? null,
@@ -277,7 +280,7 @@ export async function getWorldContext(slug: string): Promise<WorldContext | null
       supabase
         .from("participations")
         .select(
-          "id, playthrough_id, pages!participations_sheet_page_id_fkey(id), journal:pages!participations_journal_page_id_fkey(id), characters!inner(name, player_user_id), playthroughs(name)",
+          "id, playthrough_id, pages!participations_sheet_page_id_fkey(id), character_sheets(id), journal:pages!participations_journal_page_id_fkey(id), characters!inner(name, player_user_id), playthroughs(name)",
         )
         .eq("world_id", world.id)
         .eq("characters.player_user_id", user.id),
@@ -309,6 +312,7 @@ export async function getWorldContext(slug: string): Promise<WorldContext | null
         id: row.id,
         label: `${row.characters.name} · ${row.playthroughs?.name ?? "—"}`,
         playthroughId: row.playthrough_id,
+        sheetId: row.character_sheets[0]?.id ?? null,
         sheetPageId: row.pages?.id ?? null,
         journalPageId: row.journal?.id ?? null,
       }))

@@ -195,40 +195,28 @@ insert into public.page_property_values (world_id, page_id, property_id, value, 
 insert into public.infobox_images (id, world_id, page_id, label, caption, position, visibility) values
   ('e1d00000-0000-4000-8000-000000000e21', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000115', 'Forma real CANARIO-1f8c', 'CANARIO-a93e6d02-pestana Su cara sin el disfraz', 'a0', 'gm');
 
--- ── Ficha de la F5.2 (docs/guias/F5-fichas-dados.md) ─────────────────
--- "Ficha de Lyra": contadores, barra con máximo calculado, casillas y fórmulas que usan las
--- variables de la página (y "Nivel" de la Infobox). "Corrupción" está oculta: Ana ve 🔒 en la
--- fórmula que la usa, y nunca su valor ni su nombre (CANARIO-…).
-insert into public.pages (id, world_id, parent_id, kind, title, visibility, visible_to, position, created_by) values
-  ('e1d00000-0000-4000-8000-000000000116', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000105', 'page', 'Ficha de Lyra', 'all', '{}', 'a4', 'aaaaaaaa-0000-4000-8000-000000000001');
-insert into public.blocks (id, world_id, page_id, parent_block_id, type, content, position, visibility, visible_to) values
-  ('e1d00000-0000-4000-8000-000000000d01', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000116', null, 'heading_2', pg_temp.rich('Características'), 'a0', 'all', '{}'),
-  ('e1d00000-0000-4000-8000-000000000d02', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000116', null, 'counter',
-   '{"key": "fuerza", "label": "Fuerza", "value": 16, "min": 1, "max": 30, "step": 1}', 'a1', 'all', '{}'),
-  ('e1d00000-0000-4000-8000-000000000d03', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000116', null, 'formula',
-   '{"key": "mod_fuerza", "label": "Modificador de Fuerza", "expression": "floor((@fuerza - 10) / 2)"}', 'a2', 'all', '{}'),
-  ('e1d00000-0000-4000-8000-000000000d04', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000116', null, 'progress',
-   '{"key": "vida", "label": "Vida", "value": 9, "max": 10, "max_formula": "10 + @mod_fuerza * 2", "color": "red"}', 'a3', 'all', '{}'),
-  ('e1d00000-0000-4000-8000-000000000d05', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000116', null, 'formula',
-   '{"label": "Ataque con espada", "expression": "@nivel + @mod_fuerza"}', 'a4', 'all', '{}'),
-  ('e1d00000-0000-4000-8000-000000000d06', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000116', null, 'counter',
-   '{"key": "monedas", "label": "Monedas de oro", "value": 23, "min": 0, "step": 1}', 'a5', 'all', '{}'),
-  ('e1d00000-0000-4000-8000-000000000d07', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000116', null, 'status_list',
-   '{"items": [{"key": "envenenada", "label": "Envenenada", "on": true}, {"key": "cegada", "label": "Cegada", "on": false}, {"key": "inspirada", "label": "Inspirada", "on": false}]}', 'a6', 'all', '{}'),
-  ('e1d00000-0000-4000-8000-000000000d08', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000116', null, 'counter',
-   '{"key": "corrupcion", "label": "Corrupción CANARIO-4b8e2f19-ficha", "value": 4, "min": 0, "max": 10}', 'a7', 'gm', '{}'),
-  ('e1d00000-0000-4000-8000-000000000d09', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000116', null, 'formula',
-   '{"label": "Resistencia a la oscuridad", "expression": "10 - @corrupcion"}', 'a8', 'all', '{}');
-insert into public.property_definitions (id, world_id, page_id, key, label, type, section, position, visibility, visible_to) values
-  ('e1d00000-0000-4000-8000-000000000e07', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000116', 'nivel', 'Nivel', 'number', 'Datos', 'a0', 'all', '{}');
-insert into public.page_property_values (world_id, page_id, property_id, value, visibility) values
-  ('e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000116', 'e1d00000-0000-4000-8000-000000000e07', '{"number": 3}', 'all');
-
--- F5.5: "Ficha de Lyra" es la ficha de partida de Lyra en Los Lobos: Ana puede cambiar sus
--- contadores, barra y casillas (no la Corrupción oculta). Está revelada a todos, así que Bruno la
--- ve cambiar en directo sin poder tocarla. Tork aún no tiene ficha: la crea el GM.
-update public.participations set sheet_page_id = 'e1d00000-0000-4000-8000-000000000116'
-  where id = 'e1d00000-0000-4000-8000-0000000000f1';
+-- ── Ficha modular de Lyra en Los Lobos (molde D&D Simplificado del mundo) ─
+-- Ana cambia sus valores; "Recursos" es público, así que Bruno ve su vida cambiar en directo y el
+-- resto no. "Corrupción" está oculta: Ana ve 🔒 en la fórmula que la usa, y nunca su valor ni su
+-- nombre (CANARIO-…). Tork aún no tiene ficha: la crea el GM.
+select public.build_participation_sheet('e1d00000-0000-4000-8000-0000000000f1');
+update public.sheet_fields f set value = x.value::jsonb
+  from public.character_sheets s,
+       (values ('nivel', '{"number": 3}'), ('fuerza', '{"number": 16}'),
+               ('vida', '{"current": 9, "max": 10}'), ('envenenado', '{"on": true}')) as x (key, value)
+  where s.participation_id = 'e1d00000-0000-4000-8000-0000000000f1' and f.sheet_id = s.id and f.key = x.key;
+update public.sheet_modules m set is_public = true
+  from public.character_sheets s
+  where s.participation_id = 'e1d00000-0000-4000-8000-0000000000f1' and m.sheet_id = s.id and m.key = 'recursos';
+insert into public.sheet_fields (world_id, sheet_id, page_id, module_id, key, label, kind, value, formula, origin, is_hidden, position)
+select s.world_id, s.id, s.page_id, m.id, x.key, x.label, 'number', x.value::jsonb, x.formula, 'player', x.hidden, x.position
+from public.character_sheets s
+join public.sheet_modules m on m.sheet_id = s.id and m.key = 'atributos'
+cross join (values
+  ('corrupcion', 'Corrupción CANARIO-4b8e2f19-ficha', '{"number": 4}', null, true, 'b0'),
+  ('resistencia_oscuridad', 'Resistencia a la oscuridad', '{}', '10 - @corrupcion', false, 'b1')
+) as x (key, label, value, formula, hidden, position)
+where s.participation_id = 'e1d00000-0000-4000-8000-0000000000f1';
 
 -- F6.1: el diario de Tork en Los Lobos (dentro de la carpeta "Diarios" del mundo), con una
 -- sección compartida con Lyra (FP.5) y una privada (solo Bruno y el GM: lleva CANARIO-…).
@@ -270,7 +258,8 @@ insert into public.blocks (id, world_id, page_id, parent_block_id, type, content
 -- en Los Lobos con una tirada pública de Tork y una secreta del GM (Ana solo ve "El GM tiró en
 -- secreto": su etiqueta lleva CANARIO-…)
 insert into public.blocks (id, world_id, page_id, parent_block_id, type, content, position, visibility, visible_to) values
-  ('e1d00000-0000-4000-8000-000000000d0a', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000116', null, 'paragraph',
+  ('e1d00000-0000-4000-8000-000000000d0a', 'e1d00000-0000-4000-8000-000000000001',
+   (select sheet_page_id from public.participations where id = 'e1d00000-0000-4000-8000-0000000000f1'), null, 'paragraph',
    pg_temp.rich_nodes(jsonb_build_array(pg_temp.txt('En combate: '),
      '{"type": "dice_button", "attrs": {"label": "Ataque con espada", "formula": "1d20 + @nivel + @mod_fuerza"}}'::jsonb,
      pg_temp.txt(' y luego '),

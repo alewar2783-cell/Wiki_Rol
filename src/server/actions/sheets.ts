@@ -55,7 +55,7 @@ export async function changeSheetValue(raw: z.input<typeof changeInput>): Promis
 const createInput = z.object({
   worldSlug: z.string().min(1).max(100),
   participationId: z.uuid(),
-  /** "blank", "template:<id>" o "copy:<participación>". */
+  /** "template:<id>" o "copy:<participación>". */
   source: z.string().max(100),
 });
 
@@ -68,7 +68,9 @@ export async function createSheet(raw: z.input<typeof createInput>): Promise<She
   if (!world || world.myRole !== "gm") return failure(es.playerSheets.errors.onlyGm);
   const [kind, id] = source.split(":");
   const sourceId = id && z.uuid().safeParse(id).success ? id : null;
-  if (kind !== "blank" && !sourceId) return failure(es.playerSheets.errors.generic);
+  if (!sourceId || (kind !== "template" && kind !== "copy")) {
+    return failure(es.playerSheets.errors.generic);
+  }
 
   // Dónde caen en el árbol: la carpeta de fichas al final del árbol (si hay que crearla) y la
   // ficha al final de la carpeta
@@ -97,8 +99,7 @@ export async function createSheet(raw: z.input<typeof createInput>): Promise<She
 
   const { error } = await supabase.rpc("create_participation_sheet", {
     p_participation_id: participationId,
-    ...(kind === "template" && sourceId ? { p_template_id: sourceId } : {}),
-    ...(kind === "copy" && sourceId ? { p_copy_from: sourceId } : {}),
+    ...(kind === "template" ? { p_template_id: sourceId } : { p_copy_from: sourceId }),
     p_folder_position: folderPosition,
     p_page_position: pagePosition,
   });

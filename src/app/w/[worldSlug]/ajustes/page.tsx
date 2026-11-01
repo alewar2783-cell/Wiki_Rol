@@ -13,7 +13,6 @@ import { TemplatesList } from "@/components/templates/templates-list";
 import { es } from "@/i18n/es";
 import {
   removeMember,
-  setCampaignSheetTemplate,
   setCampaignStatus,
   setPlaythroughStatus,
 } from "@/server/actions/settings";
@@ -78,7 +77,7 @@ async function SettingsContent({ params }: { params: Promise<{ worldSlug: string
 
       <Section title={es.settings.statusSection}>
         <p className="text-wiki-muted text-xs">
-          {es.settings.statusHint} {es.settings.sheetTemplateHint}
+          {es.settings.statusHint}
         </p>
         <ul className="flex flex-col gap-3">
           {world.campaigns.map((campaign) => (
@@ -100,23 +99,6 @@ async function SettingsContent({ params }: { params: Promise<{ worldSlug: string
                     action={trashCampaign}
                   />
                 </span>
-              </div>
-              <div className="text-wiki-muted flex flex-wrap items-center gap-2 text-xs">
-                {es.settings.sheetTemplate}
-                <StatusSelect
-                  action={setCampaignSheetTemplate}
-                  id={campaign.id}
-                  name="template"
-                  value={campaign.sheetTemplateId ?? ""}
-                  options={[
-                    { value: "", label: es.settings.sheetTemplateBlank },
-                    ...templates.map((template) => ({
-                      value: template.id,
-                      label: `${template.icon ?? "📄"} ${template.name}`,
-                    })),
-                  ]}
-                  label={`${campaign.name}: ${es.settings.sheetTemplate}`}
-                />
               </div>
               <ul className="border-wiki-border flex flex-col gap-1 border-l pl-4">
                 {campaign.playthroughs.map((playthrough) => (

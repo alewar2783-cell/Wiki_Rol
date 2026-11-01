@@ -173,23 +173,17 @@ isOneToOne: false
                   ]
                 },"campaigns": {
                   Row: {
-                    "created_at": string,"deleted_at": string | null,"description": string | null,"id": string,"name": string,"position": string,"sheet_template_id": string | null,"start_day": number | null,"status": Database["public"]['Enums']["campaign_status"],"updated_at": string,"world_id": string
+                    "created_at": string,"deleted_at": string | null,"description": string | null,"id": string,"name": string,"position": string,"start_day": number | null,"status": Database["public"]['Enums']["campaign_status"],"updated_at": string,"world_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"deleted_at"?: string | null,"description"?: string | null,"id"?: string,"name": string,"position"?: string,"sheet_template_id"?: string | null,"start_day"?: number | null,"status"?: Database["public"]['Enums']["campaign_status"],"updated_at"?: string,"world_id": string
+                    "created_at"?: string,"deleted_at"?: string | null,"description"?: string | null,"id"?: string,"name": string,"position"?: string,"start_day"?: number | null,"status"?: Database["public"]['Enums']["campaign_status"],"updated_at"?: string,"world_id": string
                   }
                   Update: {
-                    "created_at"?: string,"deleted_at"?: string | null,"description"?: string | null,"id"?: string,"name"?: string,"position"?: string,"sheet_template_id"?: string | null,"start_day"?: number | null,"status"?: Database["public"]['Enums']["campaign_status"],"updated_at"?: string,"world_id"?: string
+                    "created_at"?: string,"deleted_at"?: string | null,"description"?: string | null,"id"?: string,"name"?: string,"position"?: string,"start_day"?: number | null,"status"?: Database["public"]['Enums']["campaign_status"],"updated_at"?: string,"world_id"?: string
                   }
                   Relationships: [
                     {
-      foreignKeyName: "campaigns_sheet_template_fkey"
-      columns: ["sheet_template_id","world_id"]
-isOneToOne: false
-      referencedRelation: "templates"
-      referencedColumns: ["id","world_id"]
-    },{
       foreignKeyName: "campaigns_world_id_fkey"
       columns: ["world_id"]
 isOneToOne: false
@@ -1039,7 +1033,7 @@ isOneToOne: false
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"definition"?: NonNullable<Json>,"id"?: string,"name": string,"preset"?: string | null,"updated_at"?: string,"version"?: number,"world_id": string
+                    "created_at"?: string,"definition": NonNullable<Json>,"id"?: string,"name": string,"preset"?: string | null,"updated_at"?: string,"version"?: number,"world_id": string
                   }
                   Update: {
                     "created_at"?: string,"definition"?: NonNullable<Json>,"id"?: string,"name"?: string,"preset"?: string | null,"updated_at"?: string,"version"?: number,"world_id"?: string
@@ -1369,6 +1363,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"install_sheet_presets":
+{ Args: { "p_world_id": string }; Returns: undefined
+                           },
 "instantiate_template":
 { Args: { "p_collection_id"?: string,"p_parent_id"?: string,"p_position"?: string,"p_template_id": string,"p_title": string }; Returns: string
                            },
@@ -1629,11 +1626,23 @@ isOneToOne: false
 "share_journal_entry":
 { Args: { "p_page_id": string,"p_with": (string)[] }; Returns: undefined
                            },
+"sheet_add_from_definition":
+{ Args: { "p_definition": Json,"p_sheet_id": string }; Returns: undefined
+                           },
 "sheet_block_keys":
 { Args: { "p_content": Json,"p_type": string }; Returns: (string)[]
                            },
+"sheet_definition_is_valid":
+{ Args: { "p_definition": Json }; Returns: boolean
+                           },
 "sheet_has_public_module":
 { Args: { "p_sheet_id": string }; Returns: boolean
+                           },
+"sheet_position":
+{ Args: { "p_index": number }; Returns: string
+                           },
+"sheet_preset_definition":
+{ Args: { "p_preset": string }; Returns: Json
                            },
 "sheet_row_readable":
 { Args: { "p_is_hidden": boolean,"p_is_public": boolean,"p_sheet_id": string }; Returns: boolean
