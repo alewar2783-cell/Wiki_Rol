@@ -7,6 +7,7 @@ import { z } from "zod";
 import { es } from "@/i18n/es";
 import { getWorldContext } from "@/server/queries/worlds";
 import { createSupabaseServerClient } from "@/server/supabase";
+import { pageHref } from "@/lib/page-path";
 
 // El diario de viaje (F6.1, DIA-01, DIA-02). Quién puede qué lo decide la base de datos
 // (open_journal, create_journal_entry…): el jugador solo escribe en su propio diario.
@@ -61,7 +62,7 @@ export async function openJournal(raw: z.input<typeof openInput>): Promise<Journ
   });
   if (error || !data) return failure(journalError(error?.code));
   revalidatePath(`/w/${worldSlug}`, "layout");
-  redirect(`/w/${worldSlug}/p/${data}`);
+  redirect(pageHref(worldSlug, data));
 }
 
 const entryInput = z.object({
@@ -88,7 +89,7 @@ export async function createJournalEntry(raw: z.input<typeof entryInput>): Promi
   });
   if (error || !data) return failure(journalError(error?.code));
   revalidatePath(`/w/${worldSlug}`, "layout");
-  redirect(`/w/${worldSlug}/p/${data}`);
+  redirect(pageHref(worldSlug, data));
 }
 
 const updateInput = z.object({
@@ -130,5 +131,5 @@ export async function trashJournalEntry(raw: z.input<typeof trashInput>): Promis
   const { error } = await supabase.rpc("trash_journal_entry", { p_page_id: parsed.data.pageId });
   if (error) return failure(journalError(error.code));
   revalidatePath(`/w/${parsed.data.worldSlug}`, "layout");
-  redirect(`/w/${parsed.data.worldSlug}/p/${parsed.data.folderId}`);
+  redirect(pageHref(parsed.data.worldSlug, parsed.data.folderId));
 }

@@ -29,6 +29,7 @@ import { BulkBar } from "./bulk-bar";
 import { ColumnMenu } from "./column-menu";
 import { CellDisplay, CellEditor, editableInCell } from "./table-cell";
 import { useVirtualRows } from "./use-virtual-rows";
+import { pageHref } from "@/lib/page-path";
 
 const ROW_HEIGHT = 36;
 const TITLE_WIDTH = 240;
@@ -303,7 +304,7 @@ export function CollectionTable({
                         <FileText size={14} className="text-wiki-muted shrink-0" />
                       )}
                       <Link
-                        href={`/w/${worldSlug}/p/${entry.id}`}
+                        href={pageHref(worldSlug, entry.id, entry.title)}
                         data-mention-id={entry.id}
                         className="text-wiki-link min-w-0 truncate hover:underline"
                       >

@@ -11,6 +11,7 @@ import {
   type PanelMode,
 } from "@/components/dice/dice-events";
 import { es } from "@/i18n/es";
+import { samePagePath as samePage } from "@/lib/page-path";
 
 type Item = {
   key: "wiki" | "sheet" | PanelMode | "journal";
@@ -52,9 +53,9 @@ export function MobileNav({
 
   const current: Item["key"] = panel.open
     ? panel.mode
-    : sheetHref && pathname === sheetHref
+    : sheetHref && samePage(pathname, sheetHref)
       ? "sheet"
-      : journalHref && pathname === journalHref
+      : journalHref && samePage(pathname, journalHref)
         ? "journal"
         : "wiki";
 

@@ -7,6 +7,7 @@ import { relatedPages, valueText } from "@/lib/infobox/values";
 import type { ImageInfo } from "@/server/queries/assets";
 import type { Infobox, InfoboxProperty } from "@/server/queries/infobox";
 import { ImageTabs } from "./image-tabs";
+import { pageHref } from "@/lib/page-path";
 
 /**
  * Marco de la Infobox (PG-02): a la derecha y fija al hacer scroll en el ordenador; arriba y
@@ -64,7 +65,7 @@ export function RelatedPages({
         "id" in page ? (
           <Link
             key={page.id}
-            href={`/w/${worldSlug}/p/${page.id}`}
+            href={pageHref(worldSlug, page.id, page.title)}
             data-mention-id={page.id}
             data-mention-title={page.title}
             className="mention"

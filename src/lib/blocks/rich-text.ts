@@ -1,6 +1,7 @@
 import { InputRule, type JSONContent, Node } from "@tiptap/core";
 import Document from "@tiptap/extension-document";
 import StarterKit from "@tiptap/starter-kit";
+import { pageHref } from "@/lib/page-path";
 
 // Texto enriquecido DENTRO de un bloque (ADR-001): un único párrafo con marcas inline
 // (negrita, cursiva, subrayado, tachado, código, enlace) y saltos de línea con Shift+Enter.
@@ -100,7 +101,7 @@ export const Mention = Node.create<{ worldSlug: string }>({
       {
         class: attrs.trashed ? "mention mention-trashed" : "mention",
         // una mención a un bloque lleva a ese bloque dentro de la página (NAV-09)
-        href: `/w/${this.options.worldSlug}/p/${attrs.page_id}${
+        href: `${pageHref(this.options.worldSlug, attrs.page_id)}${
           attrs.block_id ? `#b-${attrs.block_id}` : ""
         }`,
         "data-mention-id": attrs.page_id,

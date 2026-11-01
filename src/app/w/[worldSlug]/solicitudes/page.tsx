@@ -12,6 +12,7 @@ import {
   type RequestStatus,
 } from "@/server/queries/requests";
 import { getWorldContext } from "@/server/queries/worlds";
+import { pageHref } from "@/lib/page-path";
 
 export const metadata: Metadata = { title: `${es.nav.requests} — ${es.app.name}` };
 
@@ -67,7 +68,7 @@ async function RequestsContent({ params }: { params: Promise<{ worldSlug: string
               </span>
               {request.page ? (
                 <Link
-                  href={`/w/${world.slug}/p/${request.page.id}`}
+                  href={pageHref(world.slug, request.page.id, request.page.title)}
                   className="text-wiki-link font-bold hover:underline"
                 >
                   {request.page.title}
@@ -100,7 +101,7 @@ async function RequestsContent({ params }: { params: Promise<{ worldSlug: string
                   <span key={entry.id}>
                     {index > 0 && ", "}
                     <Link
-                      href={`/w/${world.slug}/p/${entry.id}`}
+                      href={pageHref(world.slug, entry.id, entry.title)}
                       className="text-wiki-link hover:underline"
                     >
                       {entry.title}

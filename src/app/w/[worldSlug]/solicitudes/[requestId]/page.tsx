@@ -7,6 +7,7 @@ import { ReviewForm } from "@/components/requests/review-form";
 import { es } from "@/i18n/es";
 import { getRequestReview, getRequestSource } from "@/server/queries/requests";
 import { getWorldContext } from "@/server/queries/worlds";
+import { pageHref } from "@/lib/page-path";
 
 export const metadata: Metadata = { title: `${es.requests.inbox} — ${es.app.name}` };
 
@@ -60,14 +61,20 @@ async function ReviewContent({
         </p>
         <p>
           <span className="text-wiki-muted">{es.requests.page}:</span>{" "}
-          <Link href={`/w/${world.slug}/p/${page.id}`} className="text-wiki-link font-bold">
+          <Link
+            href={pageHref(world.slug, page.id, page.title)}
+            className="text-wiki-link font-bold"
+          >
             {page.title}
           </Link>
         </p>
         {target && (
           <p>
             <span className="text-wiki-muted">{es.requests.targetBlock}</span>{" "}
-            <Link href={`/w/${world.slug}/p/${page.id}#b-${target.id}`} className="text-wiki-link">
+            <Link
+              href={`${pageHref(world.slug, page.id, page.title)}#b-${target.id}`}
+              className="text-wiki-link"
+            >
               {target.text || page.title}
             </Link>
           </p>
@@ -78,7 +85,7 @@ async function ReviewContent({
               {fromElsewhere ? (
                 <>
                   {es.requests.askedFromUnknown}{" "}
-                  <Link href={`/w/${world.slug}/p/${source.pageId}`} className="text-wiki-link">
+                  <Link href={pageHref(world.slug, source.pageId)} className="text-wiki-link">
                     {source.pageTitle}
                   </Link>
                   :
@@ -101,7 +108,7 @@ async function ReviewContent({
             {request.evidence.map((entry, index) => (
               <span key={entry.id}>
                 {index > 0 && ", "}
-                <Link href={`/w/${world.slug}/p/${entry.id}`} className="text-wiki-link">
+                <Link href={pageHref(world.slug, entry.id, entry.title)} className="text-wiki-link">
                   {entry.title}
                 </Link>
               </span>

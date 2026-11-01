@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { es } from "@/i18n/es";
 import { resultPath, type SearchResult, snippetParts } from "@/lib/search/results";
 import { searchWorld } from "@/server/actions/search";
+import { pageHref } from "@/lib/page-path";
 
 const SEARCH_DELAY_MS = 150; // espera a que se deje de escribir un momento
 
@@ -61,7 +62,7 @@ export function SearchDialog({ worldSlug, worldName }: { worldSlug: string; worl
 
   const go = (result: SearchResult) => {
     setOpen(false);
-    router.push(`/w/${worldSlug}/p/${result.pageId}`);
+    router.push(pageHref(worldSlug, result.pageId, result.title));
   };
 
   const kindLabel = (kind: SearchResult["kind"]) =>

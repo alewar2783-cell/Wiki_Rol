@@ -90,6 +90,7 @@ Un jugador se vuelve miembro del mundo al entrar a su primera partida. Check (tr
 `calendar_id → calendars`, `start_day bigint` (**inicio de la campaña** en la línea de tiempo, W-02), `created_at`.
 Su tema visual está en `themes` (W-09).
 `deleted_at` (FP.3): en la papelera junto con sus partidas y las páginas de su ámbito, todas con la misma hora (así vuelven juntas con `restore_campaign`). Invisible para todos mientras tanto.
+`sheet_template_id → templates` (FP.4): plantilla con la que nace la ficha de quien se une a una de sus partidas (vacío: en blanco).
 
 **`playthroughs`** — partida: un grupo jugando una campaña
 | Columna | Notas |
@@ -258,6 +259,14 @@ Crea la página (de la partida, revelada a esa participación) dentro de la carp
 enlaza en `participations.sheet_page_id`: en blanco, desde una plantilla o **copiando** la ficha de otra participación del
 mismo personaje (bloques, propiedades e imágenes; las imágenes se **referencian**, no se duplican los archivos; audiencias
 re-mapeadas según F-25). Es una copia única: después cada ficha evoluciona por separado.
+
+**Ficha automática al unirse** (FP.4): `join_playthrough` crea la ficha de la participación (si no tiene una viva) con
+`campaigns.sheet_template_id`. La parte que hace la página es interna (`build_participation_sheet`, `instantiate_template`,
+sin permiso para `authenticated`); `create_participation_sheet` y `create_page_from_template` comprueban que seas GM y la llaman.
+
+**Direcciones de página** (FP.4): `/w/<mundo>/p/<título>-<8 últimos caracteres del id>`. El título es decorativo; la página
+se busca con `resolve_page_short_id(world_slug, short_id)` (security invoker: respeta RLS; índice `pages_short_id_idx`).
+Las direcciones con el id completo siguen funcionando.
 
 **Diario de viaje** (F6.1, DIA-01/02): una carpeta por participación (`participations.journal_page_id`) dentro de la carpeta
 "Diarios" del mundo (`worlds.journals_folder_id`); sus entradas son páginas con `journal_participation_id`, `owner_user_id`

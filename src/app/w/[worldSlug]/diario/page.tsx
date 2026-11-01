@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { OpenJournalButton } from "@/components/journals/journal-forms";
 import { es } from "@/i18n/es";
 import { getWorldContext } from "@/server/queries/worlds";
+import { pageHref } from "@/lib/page-path";
 
 export const metadata: Metadata = { title: `${es.journals.myJournal} — ${es.app.name}` };
 
@@ -22,7 +23,7 @@ async function JournalContent({ params }: { params: Promise<{ worldSlug: string 
   const world = await getWorldContext(worldSlug);
   if (!world) notFound();
   const active = world.myParticipations.find((part) => part.id === world.activeParticipationId);
-  if (active?.journalPageId) redirect(`/w/${world.slug}/p/${active.journalPageId}`);
+  if (active?.journalPageId) redirect(pageHref(world.slug, active.journalPageId));
 
   return (
     <div className="mx-auto flex max-w-[var(--canvas-max-width)] flex-col gap-4">

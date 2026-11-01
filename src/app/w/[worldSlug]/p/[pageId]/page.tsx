@@ -32,6 +32,7 @@ import {
   getPageAliases,
   getPageView,
   getWorldTree,
+  resolvePageSegment,
   type TreeNode,
 } from "@/server/queries/pages";
 import { getImageUrls, imageAssetIds } from "@/server/queries/assets";
@@ -46,6 +47,8 @@ import { getExpansions, getPageBadges } from "@/server/queries/expansions";
 import { createSupabaseServerClient } from "@/server/supabase";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
+import { pageHref } from "@/lib/page-path";
+import { CanonicalPagePath } from "@/components/pages/canonical-page-path";
 
 const emptyAudiences = { campaigns: [], playthroughs: [], characters: [], participations: [] };
 const noHistory = { hasUnsaved: false, points: [] };
@@ -113,7 +116,10 @@ function moveTargets(
 }
 
 async function PageContent({ params }: { params: Promise<{ worldSlug: string; pageId: string }> }) {
-  const { worldSlug, pageId } = await params;
+  const { worldSlug, pageId: segment } = await params;
+  // La dirección trae el título legible y el id corto (o el id completo, en enlaces viejos)
+  const pageId = await resolvePageSegment(worldSlug, segment);
+  if (!pageId) notFound();
   const [world, ownPage] = await Promise.all([getWorldContext(worldSlug), getPageView(pageId)]);
   // No existe, no es de este mundo o no se puede ver: misma respuesta (F-20)
   if (!world || !ownPage || ownPage.worldId !== world.id) notFound();
@@ -202,6 +208,7 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
           : "max-w-[var(--canvas-max-width)]"
       }`}
     >
+      <CanonicalPagePath href={pageHref(world.slug, page.id, page.title)} />
       {/* Ruta: los ancestros ocultos aparecen como ??? (S-02, PERMISSIONS §4) */}
       <nav aria-label="Ruta" className="text-wiki-muted flex flex-wrap items-center gap-1 text-sm">
         <Link href={`/w/${world.slug}`} className="hover:text-wiki-text">
@@ -211,7 +218,10 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
           <span key={"id" in crumb ? crumb.id : `hidden-${index}`} className="flex gap-1">
             <span>›</span>
             {"id" in crumb ? (
-              <Link href={`/w/${world.slug}/p/${crumb.id}`} className="hover:text-wiki-text">
+              <Link
+                href={pageHref(world.slug, crumb.id, crumb.title)}
+                className="hover:text-wiki-text"
+              >
                 {crumb.title}
               </Link>
             ) : (
@@ -390,7 +400,7 @@ async function PageContent({ params }: { params: Promise<{ worldSlug: string; pa
               {children.map((child) => (
                 <li key={child.id}>
                   <Link
-                    href={`/w/${world.slug}/p/${child.id}`}
+                    href={pageHref(world.slug, child.id, child.title)}
                     className="text-wiki-link flex items-center gap-2 hover:underline"
                   >
                     {child.kind === "folder" ? <Folder size={14} /> : <FileText size={14} />}

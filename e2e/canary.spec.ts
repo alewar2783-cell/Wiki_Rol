@@ -352,7 +352,8 @@ test("el GM inicia y termina la sesión y la partida lo ve al instante", async (
   await signIn(bruno, "bruno@wiki.local");
   await bruno.goto("/w/eldoria");
   await playAs(bruno, "Tork · Los Lobos");
-  await bruno.getByRole("button", { name: "Registro de tiradas" }).click();
+  // (para tirar hace falta el panel de Dados: "Registro de tiradas" solo muestra el registro)
+  await bruno.getByRole("button", { name: "Dados", exact: true }).click();
   const brunoDice = bruno.getByRole("complementary", { name: "Dados" });
   const brunoLog = brunoDice.getByRole("region", { name: "Registro de la partida" });
   await expect(brunoLog.getByText("En directo")).toBeVisible({ timeout: 15_000 });
@@ -478,7 +479,8 @@ test("DoD F5: en el móvil, Ana tira desde su ficha y todos lo ven bajo «Sesió
     ]);
     await gm.reload();
   }
-  await gm.getByRole("button", { name: "Registro de tiradas" }).click();
+  // (para tirar hace falta el panel de Dados: "Registro de tiradas" solo muestra el registro)
+  await gm.getByRole("button", { name: "Dados", exact: true }).click();
   const gmDice = gm.getByRole("complementary", { name: "Dados" });
   await expect(gmDice.getByText(/en curso|Sin sesión en curso/).first()).toBeVisible();
   const end = gmDice.getByRole("button", { name: "Terminar sesión" });
@@ -731,7 +733,7 @@ test("Ana sigue una mención a un bloque y pide información desde un ??? (clic 
   await ana.goto("/w/eldoria/p/e1d00000-0000-4000-8000-000000000102");
   const sentence = shown(ana).locator("[id^='b-']", { hasText: "Su aspecto:" });
   const toBlock = sentence.locator("a.mention", { hasText: "Capitana Vesna › Apariencia" });
-  await expect(toBlock).toHaveAttribute("href", /\/p\/e1d00000-0000-4000-8000-000000000115#b-/);
+  await expect(toBlock).toHaveAttribute("href", /\/p\/00000115#b-/);
   const unknown = sentence.locator("[data-mention-hidden]");
   await expect(unknown).toHaveText("???");
 
@@ -994,7 +996,8 @@ test("ordenador compartido: tras cerrar sesión el GM no deja secretos en la pes
   page,
 }) => {
   test.setTimeout(120_000);
-  const secretPage = "/w/eldoria/p/e1d00000-0000-4000-8000-000000000112";
+  // (los enlaces llevan el título y los 8 últimos caracteres del id: /p/el-traidor-…-00000112)
+  const secretId = "00000112";
   // Cuenta los CANARIO del documento (si justo está navegando, espera y lo vuelve a leer)
   const canariesInPage = async (): Promise<number> => {
     for (let attempt = 0; ; attempt++) {
@@ -1011,7 +1014,7 @@ test("ordenador compartido: tras cerrar sesión el GM no deja secretos en la pes
   // El GM recorre páginas secretas navegando dentro de la app (sin recargar)
   await signIn(page, "gm@wiki.local");
   await page.locator('a[href="/w/eldoria"]').first().click();
-  await page.locator(`a[href="${secretPage}"]`).first().click();
+  await page.locator(`a[href$="${secretId}"]`).first().click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("CANARIO-");
   await page.locator('a[href="/panel"]').first().click();
   await page.waitForURL("**/panel");
@@ -1026,7 +1029,7 @@ test("ordenador compartido: tras cerrar sesión el GM no deja secretos en la pes
   // aparece un secreto (cuántos pasos hay depende de cómo Next resuelva cada navegación)
   await signIn(page, "ana@wiki.local");
   expect(await canariesInPage()).toBe(0);
-  for (let step = 0; step < 8 && !page.url().endsWith(secretPage); step++) {
+  for (let step = 0; step < 8 && !page.url().endsWith(secretId); step++) {
     // Algunos pasos atrás los resuelve Next dentro de la app y el navegador "aborta" la carga
     await page.goBack({ waitUntil: "commit" }).catch(() => null);
     await page.waitForLoadState();

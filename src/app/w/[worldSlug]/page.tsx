@@ -24,6 +24,7 @@ import {
   type PlaythroughDetail,
   type WorldDetail,
 } from "@/server/queries/worlds";
+import { pageHref } from "@/lib/page-path";
 
 export const metadata: Metadata = { title: es.app.name };
 
@@ -250,7 +251,7 @@ function PlaythroughCard({
               {/* Su ficha de partida (F5.5): el enlace solo sale si quien mira puede verla */}
               {participant.sheetPageId ? (
                 <Link
-                  href={`/w/${worldSlug}/p/${participant.sheetPageId}`}
+                  href={pageHref(worldSlug, participant.sheetPageId)}
                   className="text-wiki-link flex items-center gap-0.5 text-xs hover:underline"
                 >
                   <UserSquare size={12} aria-hidden /> {es.playerSheets.sheet}
@@ -374,7 +375,7 @@ function Sessions({
               </span>
               {session.summaryPageId && (
                 <Link
-                  href={`/w/${worldSlug}/p/${session.summaryPageId}`}
+                  href={pageHref(worldSlug, session.summaryPageId)}
                   className="text-wiki-link flex items-center gap-0.5 text-xs hover:underline"
                 >
                   <ScrollText size={12} aria-hidden /> {es.sessions.summary}

@@ -11,6 +11,7 @@ import {
   markNotificationsRead,
   type Notification,
 } from "@/server/actions/notifications";
+import { pageHref } from "@/lib/page-path";
 
 const REFRESH_MS = 30_000;
 
@@ -35,7 +36,7 @@ function hrefOf(worldSlug: string, notification: Notification): string {
   if (notification.kind === "knowledge_request" && notification.requestId)
     return `/w/${worldSlug}/solicitudes/${notification.requestId}`;
   if (notification.kind === "revealed" && notification.pageId)
-    return `/w/${worldSlug}/p/${notification.pageId}`;
+    return pageHref(worldSlug, notification.pageId);
   return `/w/${worldSlug}/solicitudes`;
 }
 
