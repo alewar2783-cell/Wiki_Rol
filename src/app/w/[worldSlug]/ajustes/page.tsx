@@ -6,11 +6,13 @@ import { ConfirmButton } from "@/components/pages/confirm-button";
 import { CharacterForm } from "@/components/settings/character-form";
 import { NotifyRevealsToggle } from "@/components/settings/notify-reveals-toggle";
 import { StatusSelect } from "@/components/settings/status-select";
+import { TrashByName } from "@/components/settings/trash-by-name";
 import { WorldSettingsForm } from "@/components/settings/world-settings-form";
 import { ExpansionsManager } from "@/components/expansions/expansions-manager";
 import { TemplatesList } from "@/components/templates/templates-list";
 import { es } from "@/i18n/es";
 import { removeMember, setCampaignStatus, setPlaythroughStatus } from "@/server/actions/settings";
+import { trashCampaign, trashPlaythrough, trashWorld } from "@/server/actions/trash";
 import { getExpansionsAdmin } from "@/server/queries/expansions";
 import { getTemplates } from "@/server/queries/templates";
 import { getNotifyReveals, getWorldBySlug, listWorldCharacters } from "@/server/queries/worlds";
@@ -74,29 +76,48 @@ async function SettingsContent({ params }: { params: Promise<{ worldSlug: string
         <ul className="flex flex-col gap-3">
           {world.campaigns.map((campaign) => (
             <li key={campaign.id} className="flex flex-col gap-2">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-bold">{campaign.name}</span>
-                <StatusSelect
-                  action={setCampaignStatus}
-                  id={campaign.id}
-                  value={campaign.status}
-                  options={campaignOptions}
-                  label={`${campaign.name}: estado`}
-                />
+                <span className="flex flex-wrap items-center justify-end gap-3">
+                  <StatusSelect
+                    action={setCampaignStatus}
+                    id={campaign.id}
+                    value={campaign.status}
+                    options={campaignOptions}
+                    label={`${campaign.name}: estado`}
+                  />
+                  <TrashByName
+                    id={campaign.id}
+                    name={campaign.name}
+                    warning={es.trash.campaignWarning}
+                    action={trashCampaign}
+                  />
+                </span>
               </div>
               <ul className="border-wiki-border flex flex-col gap-1 border-l pl-4">
                 {campaign.playthroughs.map((playthrough) => (
-                  <li key={playthrough.id} className="flex items-center justify-between gap-2">
+                  <li
+                    key={playthrough.id}
+                    className="flex flex-wrap items-center justify-between gap-2"
+                  >
                     <span className="flex items-center gap-2 text-sm">
                       <Swords size={12} className="text-wiki-accent" /> {playthrough.name}
                     </span>
-                    <StatusSelect
-                      action={setPlaythroughStatus}
-                      id={playthrough.id}
-                      value={playthrough.status}
-                      options={playthroughOptions}
-                      label={`${playthrough.name}: estado`}
-                    />
+                    <span className="flex flex-wrap items-center justify-end gap-3">
+                      <StatusSelect
+                        action={setPlaythroughStatus}
+                        id={playthrough.id}
+                        value={playthrough.status}
+                        options={playthroughOptions}
+                        label={`${playthrough.name}: estado`}
+                      />
+                      <TrashByName
+                        id={playthrough.id}
+                        name={playthrough.name}
+                        warning={es.trash.playthroughWarning}
+                        action={trashPlaythrough}
+                      />
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -168,6 +189,18 @@ async function SettingsContent({ params }: { params: Promise<{ worldSlug: string
             </li>
           ))}
         </ul>
+      </Section>
+
+      <Section title={es.trash.dangerZone}>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+          <span>{world.name}</span>
+          <TrashByName
+            id={world.id}
+            name={world.name}
+            warning={es.trash.worldWarning}
+            action={trashWorld}
+          />
+        </div>
       </Section>
     </div>
   );
