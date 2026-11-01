@@ -30,13 +30,24 @@ export type TreeNode = {
 /** `viewAs`: id de una participación para que el GM vea como ese personaje (ROLE-08). */
 export async function getWorldTree(worldId: string, viewAs?: string | null): Promise<TreeNode[]> {
   const supabase = await createSupabaseServerClient();
-  const { data } = await supabase.rpc("get_world_tree", {
-    p_world_id: worldId,
-    ...(viewAs ? { p_as_participation: viewAs } : {}),
-  });
+  const [{ data }, { data: sections }] = await Promise.all([
+    supabase.rpc("get_world_tree", {
+      p_world_id: worldId,
+      ...(viewAs ? { p_as_participation: viewAs } : {}),
+    }),
+    // FP.5: las secciones de un diario se leen en su cuaderno, no llenan el árbol
+    supabase
+      .from("pages")
+      .select("id")
+      .eq("world_id", worldId)
+      .eq("kind", "page")
+      .not("journal_participation_id", "is", null),
+  ]);
+  const hidden = new Set((sections ?? []).map((row) => row.id));
 
   const nodes = new Map<string, TreeNode>();
   for (const row of data ?? []) {
+    if (hidden.has(row.id)) continue;
     nodes.set(row.id, {
       id: row.id,
       parentId: row.visible_parent_id,

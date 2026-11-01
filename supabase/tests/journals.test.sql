@@ -1,8 +1,8 @@
--- Tests pgTAP de F6.1: diario de viaje (DIA-01, DIA-02, R-04, R-10, W-07, SES-02).
+-- Tests pgTAP del diario de viaje (F6.1, y el cuaderno privado de FP.5): DIA-01, DIA-02, R-04, R-10, W-07, SES-02.
 --
 -- Los Lobos (Lyra de Ana, Tork de Bruno), Solo de Ana (Lyra otra vez) y Arena (Zara de Carla).
 begin;
-select plan(29);
+select plan(44);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('11111111-1111-1111-1111-111111111111', 'gm@test.local', '{"full_name": "GM"}'),
@@ -77,33 +77,35 @@ select is(public.open_journal('f1000000-0000-0000-0000-000000000000'), (select i
 select is((select count(*)::int from public.pages where title = 'Diarios'), 1,
   'y la carpeta «Diarios» es una sola para todos los diarios');
 
--- ── Entradas ──────────────────────────────────────────────────────────
+-- ── Secciones (FP.5: siempre privadas) ───────────────────────────────
 select throws_ok($$ select public.create_journal_entry('f1000000-0000-0000-0000-000000000000', 'Del GM') $$, '42501', null,
-  'ni el GM escribe entradas en el diario de un jugador');
+  'ni el GM escribe secciones en el diario de un jugador');
 select pg_temp.act_as('33333333-3333-3333-3333-333333333333');
 select throws_ok($$ select public.create_journal_entry('f1000000-0000-0000-0000-000000000000', 'Intruso') $$, '42501', null,
   'ni Bruno');
-select public.create_journal_entry('f2000000-0000-0000-0000-000000000000', 'Diario de Tork, día 1', true);
+select public.create_journal_entry('f2000000-0000-0000-0000-000000000000', 'Diario de Tork, día 1');
 
 select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
 select throws_ok($$ select public.create_journal_entry('f3000000-0000-0000-0000-000000000000', 'Sin abrir') $$, 'P0001', 'no_journal',
   'en un diario que aún no se abrió, no');
-select public.create_journal_entry('f1000000-0000-0000-0000-000000000000', 'Llegada a Puerto Niebla', true);
-select public.create_journal_entry('f1000000-0000-0000-0000-000000000000', 'Lo que sospecho', false);
+select public.create_journal_entry('f1000000-0000-0000-0000-000000000000', 'Llegada a Puerto Niebla');
+select public.create_journal_entry('f1000000-0000-0000-0000-000000000000', 'Lo que sospecho');
 select pg_temp.as_admin();
 select is((select string_agg(title || ':' || eff_visibility || ':' || (owner_user_id = '22222222-2222-2222-2222-222222222222')
-                             || ':' || (playthrough_id = 'd1000000-0000-0000-0000-000000000000'), ', ' order by title)
+                             || ':' || (playthrough_id = 'd1000000-0000-0000-0000-000000000000'), ', ' order by position)
            from public.pages where parent_id = (select id from lyra)),
-  'Llegada a Puerto Niebla:all:true:true, Lo que sospecho:private:true:true',
-  'una pública y una privada, de Ana y de la partida');
+  'Llegada a Puerto Niebla:private:true:true, Lo que sospecho:private:true:true',
+  'dos secciones privadas, de Ana y de la partida, una tras otra');
+select throws_ok(format($$ update public.pages set visibility = 'all' where id = %L $$, pg_temp.entry('Lo que sospecho')),
+  '23514', null, 'una sección nunca es pública, ni a mano');
 
--- Durante una sesión, la entrada queda apuntada en ella (SES-02)
+-- Durante una sesión, la sección queda apuntada en ella (SES-02)
 select pg_temp.act_as('11111111-1111-1111-1111-111111111111');
 select public.start_game_session('a0000000-0000-0000-0000-000000000000', 'd1000000-0000-0000-0000-000000000000', 'La cripta');
 select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
-select public.create_journal_entry('f1000000-0000-0000-0000-000000000000', 'En la cripta', true);
+select public.create_journal_entry('f1000000-0000-0000-0000-000000000000', 'En la cripta');
 select is((select gs.title from public.pages p join public.game_sessions gs on gs.id = p.session_id
-           where p.id = pg_temp.entry('En la cripta')), 'La cripta', 'la entrada nueva queda en la sesión en curso');
+           where p.id = pg_temp.entry('En la cripta')), 'La cripta', 'la sección nueva queda en la sesión en curso');
 select is((select session_id from public.pages where id = pg_temp.entry('Llegada a Puerto Niebla')), null,
   'las de antes, sin sesión');
 
@@ -111,34 +113,48 @@ select is((select session_id from public.pages where id = pg_temp.entry('Llegada
 select lives_ok(format($$ select public.apply_block_ops(%L, '[{"op": "insert", "id": "b2000000-0000-0000-0000-000000000001",
   "type": "paragraph", "content": {"text": "El capitán miente. CANARIO-9c1d7e42-diario"}, "position": "a0"}]') $$,
   pg_temp.entry('Lo que sospecho')),
-  'Ana escribe en su entrada privada');
+  'Ana escribe en su sección');
 select lives_ok(format($$ select public.apply_block_ops(%L, '[{"op": "insert", "id": "b2000000-0000-0000-0000-000000000002",
   "type": "paragraph", "content": {"text": "Llegamos al puerto."}, "position": "a0"},
   {"op": "update", "id": "b2000000-0000-0000-0000-000000000002", "content": {"text": "Llegamos al puerto al alba."}}]') $$,
   pg_temp.entry('Llegada a Puerto Niebla')),
-  'y en la pública (crear y cambiar bloques)');
+  'y en otra (crear y cambiar bloques)');
 select throws_ok(format($$ select public.apply_block_ops(%L, '[{"op": "setVisibility", "id": "b2000000-0000-0000-0000-000000000002",
   "visibility": "gm", "visible_to": []}]') $$, pg_temp.entry('Llegada a Puerto Niebla')),
-  '42501', null, 'pero no puede cambiarle la visibilidad a un bloque');
+  '42501', null, 'pero no puede ocultar un bloque «solo al GM»');
 select throws_ok($$ select public.apply_block_ops('9a000000-0000-0000-0000-000000000001', '[{"op": "insert",
   "id": "b2000000-0000-0000-0000-000000000003", "type": "paragraph", "content": {}, "position": "a0"}]') $$,
   '42501', null, 'ni escribir en una página de lore');
 select throws_ok(format($$ select public.apply_block_ops(%L, '[{"op": "insert",
   "id": "b2000000-0000-0000-0000-000000000004", "type": "paragraph", "content": {}, "position": "a0"}]') $$,
   pg_temp.entry('Diario de Tork, día 1')),
-  '42501', null, 'ni en el diario de Tork');
+  'P0002', 'page not found', 'ni en el diario de Tork (que ni siquiera ve)');
 select throws_ok($$
   insert into public.pages (world_id, title) values ('a0000000-0000-0000-0000-000000000000', 'Página pirata')
 $$, '42501', null, 'ni crear páginas por su cuenta');
 
--- ── Quién lee qué (W-07) ──────────────────────────────────────────────
+-- ── Compartir con compañeros ──────────────────────────────────────────
+select is((select string_agg(character_name || ' (' || player_name || ')', ', ')
+           from public.journal_companions('f1000000-0000-0000-0000-000000000000')),
+  'Tork (Bruno)', 'Ana puede compartir con Tork, su compañero de partida (y con nadie más)');
+select throws_ok(format($$ select public.share_journal_entry(%L, array['f5000000-0000-0000-0000-000000000000'::uuid]) $$,
+  pg_temp.entry('Llegada a Puerto Niebla')), '22023', null, 'no con Zara, de otra partida');
+select throws_ok(format($$ select public.share_journal_entry(%L, array['f3000000-0000-0000-0000-000000000000'::uuid]) $$,
+  pg_temp.entry('Llegada a Puerto Niebla')), '22023', null, 'ni con su propia Lyra de otra partida');
+select public.share_journal_entry(pg_temp.entry('Llegada a Puerto Niebla'), array['f2000000-0000-0000-0000-000000000000'::uuid]);
 select pg_temp.act_as('33333333-3333-3333-3333-333333333333');
-select is(pg_temp.blocks_seen(pg_temp.entry('Llegada a Puerto Niebla')), 1, 'Bruno lee la entrada pública de Lyra');
+select throws_ok($$ select public.journal_companions('f1000000-0000-0000-0000-000000000000') $$, '42501', null,
+  'Bruno no puede preguntar con quién comparte Ana');
+select throws_ok(format($$ select public.share_journal_entry(%L, '{}') $$, pg_temp.entry('Llegada a Puerto Niebla')),
+  '42501', null, 'ni compartir (o dejar de compartir) una sección de Ana');
+
+-- ── Quién lee qué (W-07, cambiada en FP.5) ────────────────────────────
+select is(pg_temp.blocks_seen(pg_temp.entry('Llegada a Puerto Niebla')), 1, 'Bruno lee la sección que Ana compartió con él');
 select is(pg_temp.blocks_seen(pg_temp.entry('Lo que sospecho')), 0, 'pero no la privada');
 select is((select count(*)::int from public.pages where title = 'Lo que sospecho'), 0, 'ni sabe que existe');
 select pg_temp.act_as('55555555-5555-5555-5555-555555555555');
-select is(pg_temp.blocks_seen(pg_temp.entry('Llegada a Puerto Niebla')), 1,
-  'Carla, que juega en otra partida, también lee la pública (W-07)');
+select is((select count(*)::int from public.pages where title = 'Llegada a Puerto Niebla'), 0,
+  'Carla, que juega en otra partida, ya no la ve');
 select pg_temp.act_as('11111111-1111-1111-1111-111111111111');
 select is(pg_temp.blocks_seen(pg_temp.entry('Lo que sospecho')), 1, 'el GM lee también la privada');
 select is(pg_temp.blocks_seen(pg_temp.entry('Lo que sospecho'), 'f2000000-0000-0000-0000-000000000000'), 0,
@@ -146,23 +162,55 @@ select is(pg_temp.blocks_seen(pg_temp.entry('Lo que sospecho'), 'f2000000-0000-0
 select is(pg_temp.blocks_seen(pg_temp.entry('Lo que sospecho'), 'f3000000-0000-0000-0000-000000000000'), 1,
   '«Ver como» Lyra en Solo de Ana, sí (es de su jugadora)');
 
--- ── Lo que la pantalla sabe de mi diario ──────────────────────────────
+-- ── El cuaderno ───────────────────────────────────────────────────────
 select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
-select is(public.my_journal_page(pg_temp.entry('Lo que sospecho')) - 'folder_id',
-  '{"kind": "page", "is_public": false, "participation_id": "f1000000-0000-0000-0000-000000000000"}'::jsonb,
-  'Ana sabe que «Lo que sospecho» es una entrada privada de su diario');
+select is((select string_agg(title || ':' || cardinality(shared_with) || ':' || coalesce(session_title, '-'), ', ')
+           from public.journal_notebook((select id from lyra))),
+  'Llegada a Puerto Niebla:1:-, Lo que sospecho:0:-, En la cripta:0:La cripta',
+  'Ana ve sus secciones en orden, con quién comparte cada una y su sesión');
+select is(public.journal_page_info(pg_temp.entry('Lo que sospecho')) - 'folder_id',
+  '{"kind": "page", "mine": true, "participation_id": "f1000000-0000-0000-0000-000000000000"}'::jsonb,
+  'y sabe que «Lo que sospecho» es una sección suya');
 select pg_temp.act_as('33333333-3333-3333-3333-333333333333');
-select is(public.my_journal_page(pg_temp.entry('Llegada a Puerto Niebla')), null,
-  'para Bruno, la entrada de Ana no es «suya» (y no le dice nada más)');
+select is((select string_agg(title || ':' || coalesce(cardinality(shared_with)::text, '-'), ', ')
+           from public.journal_notebook((select id from lyra))),
+  'Llegada a Puerto Niebla:-', 'Bruno ve en ese cuaderno solo lo compartido, sin saber con quién más');
+select is(public.journal_page_info(pg_temp.entry('Llegada a Puerto Niebla')) ->> 'mine', 'false',
+  'y sabe que no es suya');
+
+-- ── Nota rápida ───────────────────────────────────────────────────────
+select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
+select is(public.add_journal_note('f1000000-0000-0000-0000-000000000000', E'Vimos un fantasma\n\n  Y huimos  ', 'Notas'),
+  pg_temp.entry('En la cripta'), 'durante la sesión, la nota va a la sección de la sesión');
+select is((select jsonb_path_query_array(content, 'strict $.rich.content[*].content[0].text') from public.blocks
+           where page_id = pg_temp.entry('En la cripta')),
+  '["Vimos un fantasma", "Y huimos"]'::jsonb, 'un párrafo por línea escrita');
+select pg_temp.act_as('11111111-1111-1111-1111-111111111111');
+select public.end_game_session('a0000000-0000-0000-0000-000000000000', 'd1000000-0000-0000-0000-000000000000');
+select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
+select is(public.add_journal_note('f1000000-0000-0000-0000-000000000000', 'Ya fuera', 'Notas'),
+  pg_temp.entry('En la cripta'), 'sin sesión, va a la última sección si es de hace poco');
+select pg_temp.as_admin();
+update public.pages set created_at = now() - interval '1 day' where parent_id = (select id from lyra);
+select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
+select public.add_journal_note('f1000000-0000-0000-0000-000000000000', 'Otro día', 'Notas sueltas');
+select is((select title from public.journal_notebook((select id from lyra)) offset 3),
+  'Notas sueltas', 'si es vieja, abre una sección nueva al final');
+select throws_ok($$ select public.add_journal_note('f1000000-0000-0000-0000-000000000000', '   ', 'x') $$, '22023', null,
+  'una nota vacía no se guarda');
+select pg_temp.act_as('33333333-3333-3333-3333-333333333333');
+select throws_ok($$ select public.add_journal_note('f1000000-0000-0000-0000-000000000000', 'Hola', 'x') $$, '42501', null,
+  'Bruno no escribe notas en el diario de Ana');
 
 -- ── Cambiar y borrar ──────────────────────────────────────────────────
-select pg_temp.act_as('33333333-3333-3333-3333-333333333333');
-select throws_ok(format($$ select public.update_journal_entry(%L, 'Hackeada', true) $$, pg_temp.entry('Lo que sospecho')),
-  '42501', null, 'Bruno no puede cambiar la entrada de Ana');
+select throws_ok(format($$ select public.rename_journal_entry(%L, 'Hackeada') $$, pg_temp.entry('Llegada a Puerto Niebla')),
+  '42501', null, 'Bruno no puede renombrar la sección de Ana (aunque la lea)');
 select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
-select public.update_journal_entry(pg_temp.entry('Lo que sospecho'), 'Lo que ya sé', true);
+select public.rename_journal_entry(pg_temp.entry('Lo que sospecho'), 'Lo que ya sé');
+select is((select count(*)::int from public.pages where title = 'Lo que ya sé'), 1, 'Ana renombra la suya');
+select public.share_journal_entry(pg_temp.entry('Llegada a Puerto Niebla'), '{}');
 select pg_temp.act_as('33333333-3333-3333-3333-333333333333');
-select is(pg_temp.blocks_seen(pg_temp.entry('Lo que ya sé')), 1, 'Ana la hace pública y la renombra: Bruno ya la lee');
+select is(pg_temp.blocks_seen(pg_temp.entry('Llegada a Puerto Niebla')), 0, 'Ana deja de compartirla: Bruno ya no la lee');
 select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
 select public.trash_journal_entry(pg_temp.entry('Lo que ya sé'));
 select throws_ok($$ select public.apply_block_ops((select id from public.pages where title = 'Lo que ya sé'),

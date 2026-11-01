@@ -80,17 +80,18 @@ insert into public.blocks (id, world_id, page_id, type, content, position, visib
 
 select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
 select public.open_journal('f1000000-0000-0000-0000-000000000000');
-select public.create_journal_entry('f1000000-0000-0000-0000-000000000000', 'Día 1', true);
-select public.create_journal_entry('f1000000-0000-0000-0000-000000000000', 'Lo que callo', false);
+select public.create_journal_entry('f1000000-0000-0000-0000-000000000000', 'Día 1');
+select public.share_journal_entry(pg_temp.entry('Día 1'), array['f2000000-0000-0000-0000-000000000000'::uuid]);
+select public.create_journal_entry('f1000000-0000-0000-0000-000000000000', 'Lo que callo');
 
--- ── Bloques privados en una entrada pública (DIA-02) ──────────────────
+-- ── Bloques privados en una sección compartida con Tork (DIA-02) ──────────────────
 select lives_ok(format($$ select public.apply_block_ops(%L, %L) $$, pg_temp.entry('Día 1'),
   pg_temp.insert_op('b1000000-0000-0000-0000-000000000001',
     pg_temp.para('Llegamos a ', pg_temp.mention('9a000000-0000-0000-0000-000000000001')))
   || pg_temp.insert_op('b1000000-0000-0000-0000-000000000002',
     pg_temp.para('Creo que el capitán miente sobre ', pg_temp.mention('9a000000-0000-0000-0000-000000000001')))
   || '[{"op": "setVisibility", "id": "b1000000-0000-0000-0000-000000000002", "visibility": "private", "visible_to": []}]'::jsonb),
-  'Ana escribe en su entrada pública un bloque público y otro privado');
+  'Ana escribe en su sección compartida un bloque compartido y otro privado');
 select lives_ok(format($$ select public.apply_block_ops(%L, %L) $$, pg_temp.entry('Día 1'),
   pg_temp.insert_op('b1000000-0000-0000-0000-000000000003', pg_temp.para('Y lo sigo pensando.'),
                     'b1000000-0000-0000-0000-000000000002')),
@@ -106,7 +107,7 @@ select throws_ok(format($$ select public.apply_block_ops(%L,
 select pg_temp.act_as('33333333-3333-3333-3333-333333333333');
 select is(array[pg_temp.seen('b1000000-0000-0000-0000-000000000001'), pg_temp.seen('b1000000-0000-0000-0000-000000000002'),
                 pg_temp.seen('b1000000-0000-0000-0000-000000000003')],
-  array[true, false, false], 'Bruno lee el bloque público, pero no el privado ni lo que tiene dentro');
+  array[true, false, false], 'Bruno lee el bloque compartido, pero no el privado ni lo que tiene dentro');
 select is((select count(*)::int from public.blocks where page_id = pg_temp.entry('Día 1')), 1,
   'tampoco leyendo la tabla directamente');
 select is((select visibility::text from public.get_page_blocks(pg_temp.entry('Día 1')) limit 1), null,
@@ -114,7 +115,7 @@ select is((select visibility::text from public.get_page_blocks(pg_temp.entry('D�
 select pg_temp.act_as('11111111-1111-1111-1111-111111111111');
 select is((select count(*)::int from public.get_page_blocks(pg_temp.entry('Día 1'))), 3, 'el GM lee los tres');
 select is((select count(*)::int from public.get_page_blocks(pg_temp.entry('Día 1'), 'f2000000-0000-0000-0000-000000000000')), 1,
-  '«Ver como» Tork, solo el público');
+  '«Ver como» Tork, solo el compartido');
 select throws_ok($$ select public.apply_block_ops('9a000000-0000-0000-0000-000000000001',
   '[{"op": "setVisibility", "id": "b9000000-0000-0000-0000-000000000001", "visibility": "private", "visible_to": []}]') $$,
   '23514', null, 'fuera del diario no hay bloques privados (ni para el GM)');
@@ -131,7 +132,7 @@ select lives_ok(format($$ select public.apply_block_ops(%L, %L) $$, pg_temp.entr
 select is(pg_temp.backlinks(), 3, 'en Puerto Niebla, Ana ve los tres backlinks de su diario');
 select pg_temp.act_as('33333333-3333-3333-3333-333333333333');
 select is((select string_agg(source_title, ',') from public.get_page_backlinks('9a000000-0000-0000-0000-000000000001')),
-  'Día 1', 'Bruno solo el del bloque público');
+  'Día 1', 'Bruno solo el del bloque compartido');
 select pg_temp.act_as('11111111-1111-1111-1111-111111111111');
 select is(pg_temp.backlinks(), 3, 'el GM, los tres');
 

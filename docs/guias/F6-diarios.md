@@ -29,10 +29,27 @@ cuando me digas.
 - **El jugador escribe solo en lo suyo** (R-04, ROLE-09): puede editar los bloques de **sus** entradas, nada más. La base
   de datos lo hace cumplir con una regla de RLS en `blocks`; las páginas del diario se crean, renombran y borran con
   funciones que comprueban que el diario es suyo.
-- **Pública o privada, nada más.** En su diario el jugador no tiene el selector "Revelar a…": una entrada es **pública**
-  (la lee todo el mundo, W-07) o **privada** (él y el GM). Dentro de una pública, cada bloque puede ser **como la
-  entrada** o **privado** (F6.2); nunca "oculto" ni "revelado a…".
+- **Privado, salvo lo que compartes** (desde FP.5). Una sección del diario es **privada** (el jugador y el GM) o
+  **compartida** con compañeros elegidos de su partida. Dentro de una compartida, cada bloque puede ser **como la
+  sección** o **privado** (F6.2); nunca "oculto" ni "revelado a…". (Antes de FP.5 había entradas **públicas**, que leía
+  todo el mundo: ya no existen.)
 - **Un `???` nunca dice qué es**, ni siquiera al guardarlo: viaja con una firma opaca (F6.2).
+
+## El cuaderno (FP.5)
+
+Tras el primer feedback de un jugador, el diario pasó a ser **un cuaderno continuo y privado**:
+
+- La carpeta del diario muestra **todas las secciones en una sola página**, en orden, cada una **plegable**. Abre con la
+  **última escrita** desplegada y lista para escribir; **Escribir aquí** cambia a otra (una a la vez).
+- **Buscar en el cuaderno** filtra las secciones por título y texto; **Expandir todo / Contraer todo** para leerlo
+  entero o ver solo los títulos.
+- **Nota rápida** (abajo): escribes y pulsas **Anotar** (o Ctrl+Intro). Va al final de la sección de la **sesión en
+  curso**, o de la última si es de las últimas 12 horas; si no, abre una sección nueva ("Notas del 31 de octubre").
+- **+ Nueva sección** para empezar un capítulo con título.
+- **Compartir** en cada sección: eliges compañeros de tu partida; ellos la leen (sin poder escribir) en tu cuaderno.
+  Sin nadie marcado vuelve a ser privada. El GM lo lee todo.
+- **Abrir sola** lleva a la sección como página (para renombrarla o borrarla); **← Ver en el cuaderno** vuelve.
+- Las secciones ya no salen en el árbol de páginas, y los títulos del diario usan la letra normal (no Cinzel).
 
 ## El diario (F6.1)
 
@@ -64,7 +81,7 @@ diario no abre una sesión automática.
 | Abrir el diario | ✅ | ❌ | ✅ |
 | Crear, renombrar, publicar/ocultar y borrar entradas | ✅ | ❌ | (con sus herramientas de siempre) |
 | Escribir en los bloques de sus entradas | ✅ (sin cambiar su visibilidad) | ❌ | ✅ |
-| Leer una entrada pública | ✅ | ✅ (aunque juegue otra partida) | ✅ |
+| Leer una sección compartida (FP.5) | ✅ | ✅ si es su compañero y se la compartió | ✅ |
 | Leer una entrada privada | ✅ | ❌ (ni sabe que existe) | ✅ |
 
 **Por dentro:**
@@ -72,19 +89,20 @@ diario no abre una sesión automática.
 - `participations.journal_page_id` apunta a su carpeta, y `worlds.journals_folder_id` a la carpeta "Diarios".
 - El jugador escribe los bloques con el `apply_block_ops` de siempre: una regla de RLS (`blocks_write_journal`) le deja
   hacerlo solo en **sus** entradas vivas y sin cambiar la visibilidad.
-- Las páginas del diario se crean y cambian con `open_journal`, `create_journal_entry`, `update_journal_entry` y
-  `trash_journal_entry`.
-- `my_journal_page` le dice a la pantalla si una página es de tu diario (y nada de las ajenas).
+- Las páginas del diario se crean y cambian con `open_journal`, `create_journal_entry`, `rename_journal_entry`,
+  `share_journal_entry`, `add_journal_note` y `trash_journal_entry` (FP.5).
+- `journal_page_info` le dice a la pantalla si una página es un cuaderno o una sección, y si es tuya.
 
 **Qué puedes probar:**
-- Como Ana, pulsa **Mi diario** → **Abrir mi diario** y escribe una entrada pública y otra privada.
-- Como Bruno, en **Diarios → Diario de Lyra · Los Lobos**, verás solo la pública, sin poder escribir en ella.
-- Como Ana, en **Diarios → Diario de Tork · Los Lobos**, verás "La puerta de la fortaleza" pero no la privada de Tork:
+- Como Ana, pulsa **Mi diario** → **Abrir mi diario**, escribe dos secciones y comparte una con Tork.
+- Como Bruno, en **Diarios → Diario de Lyra · Los Lobos**, verás solo la compartida, sin poder escribir en ella.
+- Como Ana, en **Diarios → Diario de Tork · Los Lobos**, verás "La puerta de la fortaleza" (Bruno la comparte con Lyra)
+  pero no la privada de Tork:
   lleva un CANARIO y el test canario vigila que nunca llegue.
 
 ## Privacidad de las menciones (F6.2)
 
-**Bloques privados:** en una entrada **pública**, el menú ⋮⋮ de cada bloque tiene **🔒 Privado**. Un bloque privado solo
+**Bloques privados:** en una sección (útil sobre todo en una **compartida**), el menú ⋮⋮ de cada bloque tiene **🔒 Privado**. Un bloque privado solo
 lo leen su autor y el GM (y lo que tenga dentro, igual). Se ve con un borde punteado violeta y un candado. Si pulsas
 Intro al final de un bloque privado, o lo duplicas, el nuevo también nace privado: lo privado nunca se hace público
 sin querer. Fuera del diario no hay bloques privados (ni para el GM: la base lo rechaza).
@@ -283,7 +301,7 @@ Lo comprueba el test e2e **"DoD v1.0"** (`e2e/canary.spec.ts`), con tres navegad
 2. Crea la página **"La torre del faro"** (nace oculta), escribe un párrafo para el grupo y otro con un **secreto**, oculta
    el secreto y revela la página a Los Lobos.
 3. **Ana** y **Bruno** ven la página, pero no el secreto.
-4. Ana escribe en su **diario** una entrada pública con un **párrafo privado**.
+4. Ana escribe en su **diario** una sección que comparte con Tork, con un **párrafo privado**.
 5. Ana pide **"más sobre esto"** de la puerta.
 6. El GM se entera por la **campana**, abre la solicitud y revela el secreto **solo a Lyra**.
 7. Ana recibe el aviso **"aprobada"** y ve el secreto. Bruno sigue sin verlo, no recibe ningún aviso de la torre y lee el
@@ -294,7 +312,7 @@ Durante toda la prueba se leen **todas** las respuestas que le llegan a Bruno: e
 privado del diario o el motivo de la solicitud de Ana. A Ana se le vigila que no le llegue ningún CANARIO.
 
 **El canario, ampliado a la F6** (además de lo de siempre):
-- bloque **privado** dentro de la entrada pública de Tork, y su backlink en la Capitana Vesna;
+- bloque **privado** dentro de la sección que Tork comparte con Lyra, y su backlink en la Capitana Vesna;
 - la **solicitud** de Bruno (Ana nunca la ve) y la de Ana (Bruno nunca la ve), y la revisión de una solicitud, que solo
   abre el GM;
 - una **mención a un bloque oculto** (`???` en Puerto Niebla);

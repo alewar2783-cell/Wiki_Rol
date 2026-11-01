@@ -283,7 +283,7 @@ Mundo "Eldoria"  (lore común: wiki, mapas, calendarios, plantillas, tema)
 | ID | Requisito | Prio |
 |---|---|---|
 | DIA-01 | Cada **participación** (personaje en partida) tiene su **diario de viaje**: colección de entradas escritas por su jugador (R-10). | P1 |
-| DIA-02 | Al crear una entrada o bloque, el jugador elige **Pública** (visible para **todos** los jugadores del mundo, W-07) o **Privada** (jugador + GM). | P1 |
+| DIA-02 | El diario es **privado** (jugador + GM). Su autor puede **compartir una sección** con compañeros elegidos de su partida y, dentro de ella, dejar **bloques privados** (W-07, cambiada en FP.5). | P1 |
 | DIA-03 | Una mención `@NPC` en un bloque público genera backlink visible para todos en la página del NPC (con la advertencia de PERM-10 para quien juega en otra partida); en un bloque privado, solo el autor y el GM ven ese backlink. | P1 |
 | DIA-04 | El jugador solo puede mencionar páginas que él mismo puede ver. | P1 |
 | DIA-05 | Fecha de sesión y fecha de calendario del mundo en cada entrada (opcional). | P2 |
