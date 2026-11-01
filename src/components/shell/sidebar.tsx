@@ -7,6 +7,7 @@ import {
   Home,
   Map,
   MessageCircleQuestion,
+  ClipboardList,
   NotebookPen,
   Settings,
   Share2,
@@ -33,12 +34,14 @@ const sections: {
   label: string;
   icon: LucideIcon;
   settings?: true;
+  sheets?: true;
   journal?: true;
   requests?: true;
 }[] = [
   { label: es.nav.maps, icon: Map },
   { label: es.nav.timeline, icon: CalendarClock },
   { label: es.nav.graph, icon: Share2 },
+  { label: es.nav.sheets, icon: ClipboardList, sheets: true },
   { label: es.nav.journal, icon: NotebookPen, journal: true },
   { label: es.nav.requests, icon: MessageCircleQuestion, requests: true },
   { label: es.nav.settings, icon: Settings, settings: true },
@@ -53,6 +56,8 @@ type SidebarProps = {
   children?: ReactNode;
   /** Dirección de los ajustes del mundo (solo el GM); sin ella, "Ajustes" sale deshabilitado. */
   settingsHref?: string | undefined;
+  /** La lista de fichas (solo el GM); sin ella, "Fichas" no aparece. */
+  sheetsHref?: string | undefined;
   /** "Mi diario" (F6.1, jugadores); sin ella, "Diario" sale deshabilitado. */
   journalHref?: string | undefined;
   /** Solicitudes de conocimiento (F6.3); sin ella, sale deshabilitado. */
@@ -67,6 +72,7 @@ export function Sidebar({
   demo = false,
   children,
   settingsHref,
+  sheetsHref,
   journalHref,
   requestsHref,
   drawer = false,
@@ -131,14 +137,17 @@ export function Sidebar({
       <hr className="border-wiki-border my-3" />
 
       <ul>
-        {sections.map(({ label, icon: Icon, settings, journal, requests }) => {
+        {sections.map(({ label, icon: Icon, settings, sheets, journal, requests }) => {
+          if (sheets && !sheetsHref) return null;
           const href = settings
             ? settingsHref
-            : journal
-              ? journalHref
-              : requests
-                ? requestsHref
-                : undefined;
+            : sheets
+              ? sheetsHref
+              : journal
+                ? journalHref
+                : requests
+                  ? requestsHref
+                  : undefined;
           return (
             <li key={label}>
               {href ? (

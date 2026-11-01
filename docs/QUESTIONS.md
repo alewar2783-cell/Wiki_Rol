@@ -34,7 +34,6 @@
 
 | ID | Pregunta | Propuesta por defecto | |
 |---|---|---|---|
-| R-05 | En su ficha de partida, ¿el jugador puede **cambiar la estructura** (añadir/quitar bloques) o solo los **valores**? | Valores + añadir bloques propios; no puede borrar ni mover los del GM. | 🟡 |
 | R-08 | ¿Hace falta un rol **espectador** (solo lectura, sin personaje)? | No. | 🟢 |
 
 ### S. Modo Secreto
@@ -49,7 +48,6 @@
 
 | ID | Pregunta | Propuesta por defecto | |
 |---|---|---|---|
-| E-02 | **Plantillas**: al cambiar una plantilla, ¿deben actualizarse las páginas ya creadas con ella? | No (como Notion). Las colecciones sí comparten esquema de propiedades. | 🟡 |
 | E-03 | ¿**Historial de versiones** por página? | No en v1; papelera sí. | 🟡 |
 | E-04 | Papelera: ¿cuánto tiempo se guardan los borrados? | 30 días. | 🟢 |
 | E-05 | Tipografías del tema: ¿lista curada de Google Fonts, o también **subir fuentes propias**? | Lista curada. Subir fuentes gasta almacenamiento (A-11). | 🟢 |
@@ -100,6 +98,8 @@
 
 | ID | Decisión | Fecha | Documentos actualizados |
 |---|---|---|---|
+| R-05 | **El jugador cambia valores y agrega campos propios** en su ficha, y los puede renombrar o borrar. Los campos del molde, lo oculto y lo público solo los cambia el GM. | 2026-11-01 | SPECS, PERMISSIONS, DATA_MODEL |
+| E-02 | **Las páginas creadas con una plantilla no cambian** (como Notion). En los **moldes de ficha, el master elige**: revisa una vista previa y aplica el cambio a las fichas, sin pisar valores. | 2026-11-01 | SPECS, DATA_MODEL |
 | A-01 | **Uso personal.** Un solo GM (el dueño) por mundo; puede tener muchos mundos. Sin producto público. | 2026-10-19 | SPECS, PERMISSIONS, DATA_MODEL, STRUCTURE |
 | A-02 | Desarrollo **entre el usuario y Claude**. El usuario **no tiene experiencia** y quiere aprender → [LEARNING.md](LEARNING.md) y estimaciones holgadas. | 2026-10-19 | ROADMAP, LEARNING |
 | A-03 | Sistema **completamente homebrew** → todo agnóstico. | 2026-10-19 | SPECS |

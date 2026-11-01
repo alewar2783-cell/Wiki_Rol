@@ -1,4 +1,13 @@
-import { AlertTriangle, Eye, FileText, Flag, Folder, Lock, NotebookPen } from "lucide-react";
+import {
+  AlertTriangle,
+  Eye,
+  FileText,
+  Flag,
+  Folder,
+  Lock,
+  NotebookPen,
+  UserSquare,
+} from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -44,6 +53,7 @@ import {
 import { getImageUrls, imageAssetIds } from "@/server/queries/assets";
 import { flattenBlocks, getLockedVariables, getPageBlocks } from "@/server/queries/blocks";
 import { pageVariables } from "@/lib/sheet/sheet";
+import { getSheetIdOfPage } from "@/server/queries/sheets";
 import { collectionAssetIds, getCollection } from "@/server/queries/collections";
 import { getPageBacklinks } from "@/server/queries/links";
 import { getPageInfobox, infoboxAssetIds } from "@/server/queries/infobox";
@@ -211,6 +221,7 @@ async function PageContent({
       ? getLockedVariables(page.id, viewAs?.id)
       : Promise.resolve([]),
   ]);
+  const sheetId = await getSheetIdOfPage(page.id);
   const node = findNode(tree, page.id);
   // Una carpeta que es colección muestra su tabla; sus entradas no se listan como subpáginas
   const collectionId = node?.ownCollectionId ?? null;
@@ -437,6 +448,14 @@ async function PageContent({
                   askable={canRequest}
                 />
                 {/* Los valores de la ficha llegan al instante (SHEET-08) */}
+                {sheetId && (
+                  <Link
+                    href={`/w/${world.slug}/fichas/${sheetId}`}
+                    className="text-wiki-link flex items-center gap-1 text-sm hover:underline"
+                  >
+                    <UserSquare size={14} aria-hidden /> {es.sheets.open}
+                  </Link>
+                )}
                 {hasSheetBlocks && <LiveSheet pageId={page.id} />}
               </>
             )}

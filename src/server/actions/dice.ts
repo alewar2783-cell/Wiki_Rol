@@ -13,9 +13,11 @@ import {
   rollVisibilities,
 } from "@/lib/dice/roll-input";
 import { pageVariables } from "@/lib/sheet/sheet";
+import { sheetDiceNotations, sheetVariables } from "@/lib/sheets/variables";
 import { flattenBlocks, getLockedVariables, getPageBlocks } from "@/server/queries/blocks";
 import { getPageInfobox } from "@/server/queries/infobox";
 import { getActiveSession } from "@/server/queries/sessions";
+import { getSheet, getSheetIdOfPage, getSheetLockedVariables } from "@/server/queries/sheets";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
 import { createSupabaseServerClient } from "@/server/supabase";
@@ -30,6 +32,8 @@ const rollInput = z.object({
   label: z.string().trim().max(100).optional(),
   /** La página del botón: de ahí salen los valores de @fuerza (SHEET-09). */
   sourcePageId: z.uuid().optional(),
+  /** La ficha del botón: sus campos son las variables, y la tirada queda en su página. */
+  sourceSheetId: z.uuid().optional(),
   modifiers: z.array(modifierSchema).max(10).default([]),
   visibility: z.enum(rollVisibilities).default("all"),
   /** Repetir la tirada N veces (DICE-04). */
@@ -45,7 +49,8 @@ const failure = (error: string): RollOutcome => ({ ok: false, error });
 export async function rollDice(raw: RollInput): Promise<RollOutcome> {
   const parsed = rollInput.safeParse(raw);
   if (!parsed.success) return failure(es.dice.errors.invalid);
-  const { worldSlug, formula, label, sourcePageId, modifiers, visibility, repeat } = parsed.data;
+  const { worldSlug, formula, label, sourcePageId, sourceSheetId, modifiers, visibility, repeat } =
+    parsed.data;
 
   const world = await getWorldContext(worldSlug);
   if (!world) return failure(es.dice.errors.notMember);
@@ -55,21 +60,36 @@ export async function rollDice(raw: RollInput): Promise<RollOutcome> {
   const read = parseFormula(formula, { dice: true });
   if (!read.ok) return failure(read.error.message);
 
-  // Los valores de @fuerza: los de la página del botón, tal como los ve quien tira (🔒 incluido)
+  // De qué ficha salen los valores: la del botón, o aquella cuya página de notas es la del botón
+  const sheetId = sourceSheetId ?? (sourcePageId ? await getSheetIdOfPage(sourcePageId) : null);
+  const sheet = sheetId ? await getSheet(sheetId) : null;
+  if (sourceSheetId && !sheet) return failure(es.dice.errors.noSheet);
+  const pageId = sheet?.pageId ?? sourcePageId;
+
+  // Los valores de @fuerza: los de la ficha y la página del botón, tal como los ve quien tira
+  // (🔒 incluido)
   let expression = formula;
   if (variablesOf(read.value).length > 0) {
-    if (!sourcePageId) return failure(es.dice.errors.noSheet);
-    const [blocks, infobox, locked] = await Promise.all([
-      getPageBlocks(sourcePageId),
-      getPageInfobox(sourcePageId),
-      getLockedVariables(sourcePageId),
+    if (!pageId) return failure(es.dice.errors.noSheet);
+    const [blocks, infobox, locked, sheetLocked] = await Promise.all([
+      getPageBlocks(pageId),
+      getPageInfobox(pageId),
+      getLockedVariables(pageId),
+      sheet ? getSheetLockedVariables(sheet.id) : Promise.resolve([]),
     ]);
-    const variables = pageVariables(
-      flattenBlocks(blocks),
-      infobox.properties.map(({ key, type, value }) => ({ key, type, value })),
-      locked,
+    const variables = {
+      ...pageVariables(
+        flattenBlocks(blocks),
+        infobox.properties.map(({ key, type, value }) => ({ key, type, value })),
+        locked,
+      ),
+      ...(sheet ? sheetVariables(sheet.fields, sheetLocked) : {}),
+    };
+    const resolved = resolveVariables(
+      formula,
+      variables,
+      sheet ? sheetDiceNotations(sheet.fields) : {},
     );
-    const resolved = resolveVariables(formula, variables);
     if (!resolved.ok) return failure(resolved.error.message);
     expression = resolved.value;
   }
@@ -88,7 +108,7 @@ export async function rollDice(raw: RollInput): Promise<RollOutcome> {
       p_original_formula: formula,
       p_source_label: label ?? "",
       p_modifiers: modifiers as unknown as Json,
-      ...(sourcePageId ? { p_source_page_id: sourcePageId } : {}),
+      ...(pageId ? { p_source_page_id: pageId } : {}),
       p_visibility: visibility,
     });
     if (error) {

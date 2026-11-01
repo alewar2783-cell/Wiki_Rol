@@ -123,6 +123,8 @@ wiki-rol/
 │   │   ├── sessions/             # Sesiones de juego (iniciar/terminar, resumen)
 │   │   ├── journal/
 │   │   ├── sheets/               # Contadores, barras, estados
+│   │   ├── character-sheet/      # Ficha modular: HUD, módulos, campos, pestañas, notas
+│   │   ├── sheet-templates/      # Editor de moldes y aplicar a fichas
 │   │   ├── dice/                 # Botón de tirada, panel de modificadores, bandeja, roll log
 │   │   ├── maps/
 │   │   ├── image-editor/
@@ -193,7 +195,7 @@ features/X  ↛  features/Y internos  (solo a través de features/Y/index.ts)
 | Canal | Mecanismo | Contenido |
 |---|---|---|
 | Roll log | `postgres_changes` en `roll_log` (RLS filtra tiradas ocultas) | Nuevas tiradas |
-| Fichas | `postgres_changes` en `blocks` / `page_property_values` de la página abierta | Vida, contadores |
+| Fichas | `postgres_changes` en `sheet_events` de la ficha abierta (aviso sin datos; se vuelve a pedir lo visible) | Vida, stats, campos |
 | Visibilidad | `broadcast` "invalidate" por mundo al cambiar visibilidad → el cliente re-pide datos | Revelaciones (no se envía el dato en el broadcast) |
 | Presencia | `presence` por página | Quién está aquí |
 | Niebla de guerra | `broadcast` "fog-updated" → el cliente pide la nueva imagen compuesta | |

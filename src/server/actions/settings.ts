@@ -1,7 +1,6 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { z } from "zod";
 import { es } from "@/i18n/es";
 import { createSupabaseServerClient } from "@/server/supabase";
 import type { FormState } from "@/server/actions/worlds";
@@ -65,17 +64,6 @@ export async function setCampaignStatus(formData: FormData): Promise<void> {
   await supabase
     .from("campaigns")
     .update({ status: pick(CAMPAIGN_STATUSES, text(formData, "status"), "planned") })
-    .eq("id", text(formData, "id"));
-  refresh();
-}
-
-/** La plantilla con la que nace la ficha de quien se une a una partida de la campaña (FP.4). */
-export async function setCampaignSheetTemplate(formData: FormData): Promise<void> {
-  const supabase = await createSupabaseServerClient();
-  const template = text(formData, "template");
-  await supabase
-    .from("campaigns")
-    .update({ sheet_template_id: z.uuid().safeParse(template).success ? template : null })
     .eq("id", text(formData, "id"));
   refresh();
 }

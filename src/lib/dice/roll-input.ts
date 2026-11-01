@@ -32,17 +32,32 @@ const VARIABLE = /@\{([^}]*)\}|@([\p{L}_][\p{L}\p{N}_]*)/gu;
 // Un término de dados que no esté pegado a una palabra (como lo lee el motor y la base)
 const FIRST_DICE = /(^|[^\p{L}\p{N}_@])(\d*)[dD](\d+)(?:[kK]([hHlL])(\d+))?/u;
 
-/** Cambia @fuerza por su valor. Si alguna está oculta (🔒), no existe o tiene un error, no se tira. */
+/** "D34" → "1d34"; una tirada con más términos va entre paréntesis ("(2d6 + 1)"). */
+function diceTerm(notation: string): string {
+  const text = notation.trim().replace(/(^|[^\p{L}\p{N}_@])[dD](\d+)/gu, "$11d$2");
+  return /^\d+d\d+(k[hl]\d+)?$/i.test(text) ? text : `(${text})`;
+}
+
+/**
+ * Cambia @fuerza por su valor, y @dado por su tirada (`dice`: los dados de una ficha). Si alguna
+ * está oculta (🔒), no existe o tiene un error, no se tira.
+ */
 export function resolveVariables(
   formula: string,
   variables: Record<string, VariableResult>,
+  dice: Record<string, string> = {},
 ): Result<string> {
   let problem: ReturnType<typeof fail> | null = null;
   const text = formula.replace(VARIABLE, (written, braced?: string, bare?: string) => {
     const name = variableKey(braced ?? bare ?? "");
     const value = variables[name];
     if (problem) return written;
-    if (!value) problem = fail("unknown-variable", `No existe la variable @${name}.`);
+    const notation = dice[name];
+    if (!value && notation) {
+      const resolved = resolveVariables(notation, variables);
+      if (resolved.ok) return diceTerm(resolved.value);
+      problem = resolved;
+    } else if (!value) problem = fail("unknown-variable", `No existe la variable @${name}.`);
     else if (!value.ok) problem = value;
     else if (value.value === LOCKED) {
       problem = fail("locked", "Esta tirada usa un valor que no puedes ver.");

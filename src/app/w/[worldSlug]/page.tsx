@@ -16,6 +16,7 @@ import { createInvite, revokeInvite } from "@/server/actions/invites";
 import { createCampaign, createPlaythrough } from "@/server/actions/worlds";
 import { getWorldTree, type TreeNode } from "@/server/queries/pages";
 import { type GameSession, listWorldSessions } from "@/server/queries/sessions";
+import { getSheetTemplateOptions } from "@/server/queries/sheets";
 import { getTemplates } from "@/server/queries/templates";
 import { getViewAs } from "@/server/queries/view-as";
 import {
@@ -48,9 +49,10 @@ async function WorldContent({ params }: { params: Promise<{ worldSlug: string }>
   // "Ver como…" (ROLE-08): el árbol del móvil también se ve como ese personaje
   const context = isGm ? await getWorldContext(worldSlug) : null;
   const viewAs = context ? await getViewAs(context) : null;
-  const [tree, templates, allSessions] = await Promise.all([
+  const [tree, templates, sheetTemplates, allSessions] = await Promise.all([
     getWorldTree(world.id, viewAs?.id),
     isGm && !viewAs ? getTemplates(world.id) : Promise.resolve([]),
+    isGm && !viewAs ? getSheetTemplateOptions(world.id) : Promise.resolve([]),
     listWorldSessions(world.id),
   ]);
   // En "Ver como…", los enlaces a resúmenes y fichas solo salen si ese personaje puede verlos
@@ -92,7 +94,7 @@ async function WorldContent({ params }: { params: Promise<{ worldSlug: string }>
         isGm={isGm}
         sessions={sessions}
         manageSessions={isGm && !viewAs}
-        templates={templates}
+        sheetTemplates={sheetTemplates}
       />
       <Members world={world} />
     </div>
@@ -104,15 +106,15 @@ function Campaigns({
   isGm,
   sessions,
   manageSessions,
-  templates,
+  sheetTemplates,
 }: {
   world: WorldDetail;
   isGm: boolean;
   sessions: Map<string, GameSession[]>;
   /** El GM inicia y termina sesiones y crea fichas (no mientras "Ve como…"). */
   manageSessions: boolean;
-  /** Plantillas del mundo, para crear fichas (solo el GM). */
-  templates: { id: string; name: string }[];
+  /** Moldes del mundo, para crear fichas (solo el GM). */
+  sheetTemplates: { id: string; name: string }[];
 }) {
   // Las fichas que se pueden copiar: las de cada personaje en sus otras partidas (HIER-05)
   const sheetsByCharacter = new Map<string, { participationId: string; label: string }[]>();
@@ -167,7 +169,7 @@ function Campaigns({
                       playthrough={playthrough}
                       sessions={sessions.get(playthrough.id) ?? []}
                       manageSessions={manageSessions}
-                      templates={templates}
+                      sheetTemplates={sheetTemplates}
                       sheetsByCharacter={sheetsByCharacter}
                       isGm={isGm}
                     />
@@ -205,7 +207,7 @@ function PlaythroughCard({
   playthrough,
   sessions,
   manageSessions,
-  templates,
+  sheetTemplates,
   sheetsByCharacter,
   isGm,
 }: {
@@ -214,7 +216,7 @@ function PlaythroughCard({
   playthrough: PlaythroughDetail;
   sessions: GameSession[];
   manageSessions: boolean;
-  templates: { id: string; name: string }[];
+  sheetTemplates: { id: string; name: string }[];
   sheetsByCharacter: Map<string, { participationId: string; label: string }[]>;
   isGm: boolean;
 }) {
@@ -249,9 +251,9 @@ function PlaythroughCard({
                 )}
               </span>
               {/* Su ficha de partida (F5.5): el enlace solo sale si quien mira puede verla */}
-              {participant.sheetPageId ? (
+              {participant.sheetId ? (
                 <Link
-                  href={pageHref(worldSlug, participant.sheetPageId)}
+                  href={`/w/${worldSlug}/fichas/${participant.sheetId}`}
                   className="text-wiki-link flex items-center gap-0.5 text-xs hover:underline"
                 >
                   <UserSquare size={12} aria-hidden /> {es.playerSheets.sheet}
@@ -262,7 +264,7 @@ function PlaythroughCard({
                   <CreateSheetForm
                     worldSlug={worldSlug}
                     participationId={participant.participationId}
-                    templates={templates}
+                    templates={sheetTemplates}
                     copies={(sheetsByCharacter.get(participant.characterId ?? "") ?? []).filter(
                       (copy) => copy.participationId !== participant.participationId,
                     )}
@@ -324,7 +326,7 @@ function hideUnseenSheets(world: WorldDetail, seen: Set<string>): WorldDetail {
         ...playthrough,
         participants: playthrough.participants.map((participant) =>
           participant.sheetPageId && !seen.has(participant.sheetPageId)
-            ? { ...participant, sheetPageId: null }
+            ? { ...participant, sheetId: null, sheetPageId: null }
             : participant,
         ),
       })),

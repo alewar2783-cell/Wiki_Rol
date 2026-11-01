@@ -20,6 +20,8 @@ type AppShellProps = {
   sidebarContent?: ReactNode;
   /** Dirección de los ajustes del mundo (solo el GM). */
   settingsHref?: string | undefined;
+  /** La lista de fichas del mundo (solo el GM). */
+  sheetsHref?: string | undefined;
   /** La ficha de partida del personaje activo (F5.5), si tiene. */
   sheetHref?: string | undefined;
   /** "Mi diario" (F6.1), para los jugadores. */
@@ -39,6 +41,7 @@ export function AppShell({
   topbarExtra,
   sidebarContent,
   settingsHref,
+  sheetsHref,
   sheetHref,
   journalHref,
   requestsHref,
@@ -62,6 +65,7 @@ export function AppShell({
             worldHref={worldHref}
             demo={demo}
             settingsHref={settingsHref}
+            sheetsHref={sheetsHref}
             journalHref={journalHref}
             requestsHref={requestsHref}
           >
@@ -82,6 +86,7 @@ export function AppShell({
             worldHref={worldHref}
             demo={demo}
             settingsHref={settingsHref}
+            sheetsHref={sheetsHref}
             journalHref={journalHref}
             requestsHref={requestsHref}
           >

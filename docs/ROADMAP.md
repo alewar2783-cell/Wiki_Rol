@@ -88,7 +88,13 @@ Se hace cuando la wiki sea útil para una sesión real (lo natural: después del
 - FP.3 ✅ papelera de mundos, campañas y partidas (30 días; hay que escribir el nombre para confirmar).
 - FP.4 ✅ ficha automática al unirse a una partida (con la plantilla de ficha de la campaña, en Ajustes; solo la ven el jugador y el GM). Además: la sesión se recuerda al volver a abrir la web (la portada te lleva a tu panel) y las páginas tienen direcciones legibles (`/p/la-cueva-de-lyra-f5270756`).
 - FP.5 ✅ el diario es un cuaderno continuo y privado: todas las secciones en una página, plegables, abre en lo último escrito, búsqueda, expandir/contraer todo, nota rápida (va a la sección de hoy), compartir secciones con compañeros elegidos de la partida (con bloques que siguen privados), títulos sin mayúsculas forzadas y las secciones ya no llenan el árbol.
-- Pendiente de referencias: mejorar fichas e inventarios según tu sistema de juego.
+
+**Fichas modulares ([guía FM](guias/FM-fichas-modulares.md)):**
+- Parte 1, Base ✅ (2026-11-01): moldes por mundo (D&D Simplificado, Rolleandou, En blanco), ficha por partida, campos, HUD, pestañas, identidad, trasfondo, stats, recursos, estados y notas.
+- Parte 2, Inventario: objetos, catálogo del mundo, panel lateral, economía y espacios de equipo.
+- Parte 3, Efectos: modificadores numéricos del equipo con desglose; el resto queda como texto visible.
+- Parte 4, Habilidades y magia: categorías, hechizos, costos y botón **Usar**.
+- Parte 5, Mini-fichas: invocaciones y objetos con stats propias, como fichas compactas.
 
 ## F4 — Colecciones, plantillas y expansiones (≈ 5–7 semanas)
 - `collections`, `property_definitions`, `page_property_values`, tipos de propiedad (incluida Relación). (DB-01..03, DB-06)

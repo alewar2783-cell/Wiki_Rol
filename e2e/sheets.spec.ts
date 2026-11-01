@@ -1,0 +1,551 @@
+import { expect, type Page, test } from "@playwright/test";
+
+// Fichas modulares: lo que hace una persona con su ficha, con los usuarios del seed. Ana juega a
+// Lyra (dueña de la ficha), Bruno a Tork (compañero: solo módulos públicos), y el GM ve todo.
+const PASSWORD = "wiki-local-1234"; // solo existe en la base local (supabase/seed.sql)
+
+async function signIn(page: Page, email: string) {
+  await page.goto("/");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Contraseña").fill(PASSWORD);
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await page.waitForURL("**/panel");
+}
+
+/** La dirección de la ficha de Lyra: la del enlace "Ficha" de Ana. */
+async function lyraSheet(page: Page): Promise<string> {
+  await page.goto("/w/eldoria");
+  const select = page.getByLabel("Jugando como");
+  if (!(await select.locator("option:checked").textContent())?.includes("Lyra")) {
+    await Promise.all([
+      page.waitForResponse((response) => response.request().method() === "POST"),
+      select.selectOption({ label: "🧝 Lyra · Los Lobos" }),
+    ]);
+  }
+  const href = await page
+    .getByRole("link", { name: "Ficha", exact: true })
+    .first()
+    .getAttribute("href");
+  expect(href).toMatch(/\/w\/eldoria\/fichas\//);
+  return href as string;
+}
+
+async function openLive(page: Page, href: string) {
+  await page.goto(href);
+  await expect(page.locator("[data-live-sheet=on]")).toBeAttached({ timeout: 15_000 });
+}
+
+/** Espera a que lleguen a la base los cambios en camino: cerrar la página antes los cancelaría. */
+async function saved(page: Page) {
+  await expect(page.locator("[data-sheet-saving=no]")).toBeAttached();
+}
+
+/** Cambia un número como lo hace una persona. */
+async function setNumber(page: Page, label: string, text: string) {
+  const box = page.getByLabel(label, { exact: true });
+  await box.fill(text);
+  await box.blur();
+  await saved(page);
+}
+
+test.describe.configure({ mode: "serial" });
+
+test("Ana usa su ficha y el GM lo ve al instante", async ({ browser }) => {
+  const ana = await (await browser.newContext()).newPage();
+  await signIn(ana, "ana@wiki.local");
+  const href = await lyraSheet(ana);
+  await openLive(ana, href);
+
+  const gm = await (await browser.newContext()).newPage();
+  await signIn(gm, "gm@wiki.local");
+  await openLive(gm, href);
+  // Si una corrida anterior quedó a medias, la base puede venir con otro valor
+  await setNumber(ana, "STR", "16");
+  await expect(gm.getByLabel("STR", { exact: true })).toHaveValue("16");
+
+  await setNumber(ana, "STR", "17");
+  await expect(ana.getByLabel("Mod. STR", { exact: true })).toHaveValue("3");
+  await expect(gm.getByLabel("STR", { exact: true })).toHaveValue("17");
+
+  // Lo oculto no le llega, y la fórmula que lo usa se ve con candado
+  await expect(ana.getByText("CANARIO-")).toHaveCount(0);
+  await expect(gm.getByText(/^Corrupción/).first()).toBeVisible();
+  await expect(
+    ana
+      .getByRole("region", { name: "Atributos" })
+      .getByLabel("Depende de un valor que no puedes ver"),
+  ).toBeVisible();
+
+  await setNumber(ana, "STR", "16");
+  await gm.context().close();
+  await ana.context().close();
+});
+
+test("Ana corrige un valor calculado y quita la corrección", async ({ page }) => {
+  await signIn(page, "ana@wiki.local");
+  await openLive(page, await lyraSheet(page));
+  await setNumber(page, "Mod. STR", "9");
+  await expect(page.getByRole("button", { name: "Quitar corrección" })).toBeVisible();
+  await expect(page.getByLabel("Mod. STR", { exact: true })).toHaveValue("9");
+  await page.getByRole("button", { name: "Quitar corrección" }).click();
+  await expect(page.getByLabel("Mod. STR", { exact: true })).toHaveValue("3");
+  await saved(page);
+});
+
+test("Ana tira desde su ficha", async ({ page }) => {
+  await signIn(page, "ana@wiki.local");
+  await openLive(page, await lyraSheet(page));
+  await page.getByRole("button", { name: "Tirar STR" }).first().click();
+  await page.getByRole("button", { name: "Registro de tiradas" }).click();
+  const log = page
+    .getByRole("complementary", { name: "Dados" })
+    .getByRole("region", { name: "Registro de la partida" });
+  await expect(log.getByText("Tirar STR").first()).toBeVisible();
+  await expect(log.getByText("1d20 + 3").first()).toBeVisible();
+});
+
+test("Bruno ve solo los módulos públicos de Lyra", async ({ browser }) => {
+  const ana = await (await browser.newContext()).newPage();
+  await signIn(ana, "ana@wiki.local");
+  const href = await lyraSheet(ana);
+  await openLive(ana, href);
+
+  const bruno = await (await browser.newContext()).newPage();
+  await signIn(bruno, "bruno@wiki.local");
+  await openLive(bruno, href);
+
+  await expect(bruno.getByRole("region", { name: "Recursos" }).getByText("Vida")).toBeVisible();
+  await expect(bruno.getByRole("region", { name: "Atributos" })).toHaveCount(0);
+  await expect(bruno.getByLabel("Sumar a Vida")).toHaveCount(0);
+  await expect(bruno.getByText("9/10")).toBeVisible();
+
+  // Le llega el cambio en vivo
+  await ana.getByLabel("Restar a Vida").click();
+  await expect(bruno.getByText("8/10")).toBeVisible();
+  await ana.getByLabel("Sumar a Vida").click();
+  await expect(bruno.getByText("9/10")).toBeVisible();
+  await saved(ana);
+  await bruno.context().close();
+  await ana.context().close();
+});
+
+test("Ver como es solo lectura", async ({ browser, page }) => {
+  const ana = await (await browser.newContext()).newPage();
+  await signIn(ana, "ana@wiki.local");
+  const href = await lyraSheet(ana);
+  await ana.context().close();
+
+  await signIn(page, "gm@wiki.local");
+  await page.goto("/w/eldoria");
+  const viewAs = page.getByLabel("Ver como");
+  const lyra = await viewAs
+    .locator("option", { hasText: "Lyra · Los Lobos" })
+    .getAttribute("value");
+  await Promise.all([
+    page.waitForResponse((response) => response.request().method() === "POST"),
+    viewAs.selectOption(lyra as string),
+  ]);
+  await expect(page.getByText("Estás viendo la wiki como")).toBeVisible();
+  await page.goto(href);
+  await expect(page.getByRole("region", { name: "Atributos" })).toBeVisible();
+  await expect(page.getByLabel("Sumar a Vida")).toHaveCount(0);
+  await expect(page.getByLabel("STR", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("CANARIO-")).toHaveCount(0);
+});
+
+test("las pestañas se recuerdan y se dividen en PC", async ({ page }) => {
+  await signIn(page, "ana@wiki.local");
+  await openLive(page, await lyraSheet(page));
+  const access = page.getByRole("navigation", { name: "Subpáginas de la ficha" });
+  await access.getByRole("button", { name: "Notas" }).click();
+  await access.getByRole("button", { name: "Trasfondo" }).click();
+  await expect(page.getByRole("tabpanel", { name: "Trasfondo" })).toBeVisible();
+  await expect(page.getByRole("tabpanel", { name: "Stats" })).toBeHidden();
+
+  await page.reload();
+  await expect(page.getByRole("tab", { name: "Notas" })).toBeVisible();
+  await expect(page.getByRole("tabpanel", { name: "Trasfondo" })).toBeVisible();
+
+  // Dos paneles a la vez en PC
+  await page.getByRole("button", { name: "Ver Notas al lado" }).click();
+  await expect(page.getByRole("tabpanel", { name: "Trasfondo" })).toBeVisible();
+  await expect(page.getByRole("tabpanel", { name: "Notas" })).toBeVisible();
+
+  // En el celular se ve uno por vez, y no se ofrece dividir
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect(page.getByRole("tabpanel", { name: "Trasfondo" })).toBeHidden();
+  await expect(page.getByRole("tabpanel", { name: "Notas" })).toBeVisible();
+  await page.getByRole("tab", { name: "Stats" }).click();
+  await expect(page.getByRole("tabpanel", { name: "Stats" })).toBeVisible();
+  await expect(page.getByRole("tabpanel", { name: "Notas" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Ver Notas al lado" })).toBeHidden();
+});
+
+test("Ana escribe una nota y el GM la lee", async ({ browser }) => {
+  const stamp = `Nota ${Date.now()}`;
+  const ana = await (await browser.newContext()).newPage();
+  await signIn(ana, "ana@wiki.local");
+  const href = await lyraSheet(ana);
+  await openLive(ana, href);
+  await ana
+    .getByRole("navigation", { name: "Subpáginas de la ficha" })
+    .getByRole("button", { name: "Notas" })
+    .click();
+  const notes = ana.getByRole("tabpanel", { name: "Notas" });
+  await notes.locator("[contenteditable=true]").last().click();
+  await ana.keyboard.press("Control+End");
+  await ana.keyboard.press("Enter");
+  await ana.keyboard.type(stamp);
+  await expect(notes.getByText("Autoguardado", { exact: true })).toBeVisible({ timeout: 15_000 });
+
+  const gm = await (await browser.newContext()).newPage();
+  await signIn(gm, "gm@wiki.local");
+  await openLive(gm, href);
+  await gm
+    .getByRole("navigation", { name: "Subpáginas de la ficha" })
+    .getByRole("button", { name: "Notas" })
+    .click();
+  await expect(gm.getByRole("tabpanel", { name: "Notas" }).getByText(stamp)).toBeVisible();
+  await gm.context().close();
+  await ana.context().close();
+});
+
+test("Ana sube su retrato y lo ve en el HUD", async ({ page }) => {
+  await signIn(page, "ana@wiki.local");
+  const href = await lyraSheet(page);
+  await openLive(page, href);
+  await page.getByLabel("Cambiar retrato").setInputFiles({
+    name: "secreto-del-final.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEUlEQVR4nGM4Mc0IjhiI4wAAk7IZAVNpIBEAAAAASUVORK5CYII=",
+      "base64",
+    ),
+  });
+  const portrait = page.getByRole("img", { name: "Retrato de Lyra" });
+  await expect(portrait).toBeVisible({ timeout: 15_000 });
+  await openLive(page, href);
+  await expect(portrait).toBeVisible();
+  await expect(portrait).not.toHaveJSProperty("naturalWidth", 0);
+  // Nunca con el nombre original: podría ser un spoiler
+  expect(await portrait.getAttribute("src")).not.toContain("secreto");
+});
+
+test("El GM agrega Agilidad al molde, revisa la vista previa y la aplica", async ({ page }) => {
+  test.setTimeout(90_000);
+  const stamp = Date.now();
+  const agilidad = `Agilidad ${stamp}`;
+  await signIn(page, "gm@wiki.local");
+  await page.goto("/w/eldoria/ajustes");
+
+  // El molde predeterminado es el de la ficha de Lyra. El nombre cambia en cada corrida.
+  const row = page.getByRole("listitem").filter({ hasText: "Predeterminado" }).first();
+  await row.getByRole("button", { name: /^Editar / }).click();
+  await row.getByLabel("Nombre del molde", { exact: true }).fill(`D&D ${stamp}`);
+  const attributes = row.getByRole("region", { name: "Módulo Atributos" });
+  await attributes.getByLabel("Campo nuevo en Atributos", { exact: true }).fill(agilidad);
+  await attributes.getByRole("button", { name: "Agregar campo a Atributos" }).click();
+
+  // Las claves ya guardadas no se cambian; las nuevas, sí
+  await expect(attributes.getByLabel("Clave de STR")).toBeDisabled();
+  await expect(attributes.getByLabel(`Clave de ${agilidad}`)).toBeEnabled();
+
+  // Una clave repetida no se guarda, y dice dónde
+  await attributes.getByLabel(`Clave de ${agilidad}`).fill("fuerza");
+  await row.getByRole("button", { name: "Guardar molde" }).click();
+  await expect(attributes.getByText("Hay dos campos con la clave fuerza.")).toBeVisible();
+  await attributes.getByLabel(`Clave de ${agilidad}`).fill(`agilidad_${stamp}`);
+  await row.getByRole("button", { name: "Guardar molde" }).click();
+  await expect(row.getByText("Guardado. Las fichas no cambian")).toBeVisible();
+
+  // La lista avisa que quedó desactualizada
+  await page.goto("/w/eldoria/fichas");
+  const lyra = page
+    .getByRole("region", { name: "Los Lobos" })
+    .getByRole("row")
+    .filter({ hasText: "Lyra" });
+  await expect(lyra.getByText("Desactualizada")).toBeVisible();
+
+  // Vista previa y aplicar
+  await page.goto("/w/eldoria/ajustes");
+  const again = page.getByRole("listitem").filter({ hasText: `D&D ${stamp}` });
+  await again.getByRole("button", { name: /^Aplicar .* a fichas$/ }).click();
+  const dialog = again.getByRole("group", { name: /^Aplicar / });
+  await dialog.getByRole("button", { name: "Ver qué cambia" }).click();
+  await expect(dialog.getByText(agilidad).first()).toBeVisible();
+  await dialog.getByRole("button", { name: /^Aplicar a \d+ fichas?$/ }).click();
+  await expect(dialog.getByText("Listo: el molde ya está aplicado.")).toBeVisible();
+
+  // Ya no está desactualizada, Lyra conserva sus valores y tiene el campo nuevo
+  await page.goto("/w/eldoria/fichas");
+  await expect(lyra.getByText("Desactualizada")).toHaveCount(0);
+  await lyra.getByRole("link", { name: "Lyra" }).click();
+  await expect(page.getByLabel("STR", { exact: true })).toHaveValue("16");
+  await expect(page.getByLabel(agilidad, { exact: true })).toBeVisible();
+});
+
+test("agregar un recurso propio", async ({ page }) => {
+  await signIn(page, "ana@wiki.local");
+  await openLive(page, await lyraSheet(page));
+  const resources = page.getByRole("region", { name: "Recursos" });
+  await resources.getByRole("button", { name: "Agregar campo a Recursos" }).click();
+  await resources.getByLabel("Nombre").fill("Poder Demoníaco");
+  await resources.getByLabel("Tipo").selectOption("resource");
+  await resources.getByLabel("Cómo se muestra").selectOption("pips");
+  await resources.getByRole("button", { name: "Agregar", exact: true }).click();
+  await setNumber(page, "Máximo de Poder Demoníaco", "5");
+  await setNumber(page, "Poder Demoníaco", "5");
+  await expect(page.getByRole("checkbox", { name: "Poder Demoníaco: casilla 5" })).toBeChecked();
+  await page.getByRole("checkbox", { name: "Poder Demoníaco: casilla 5" }).click();
+  await expect(page.getByLabel("Poder Demoníaco", { exact: true })).toHaveValue("4");
+
+  // Lo propio también se puede quitar
+  await page.getByLabel("Opciones de Poder Demoníaco").click();
+  await page.getByRole("button", { name: "Quitar Poder Demoníaco" }).click();
+  await expect(page.getByLabel("Poder Demoníaco", { exact: true })).toHaveCount(0);
+});
+
+test("escribir 3,5 lo guarda; escribir texto muestra error y vuelve al valor", async ({ page }) => {
+  await signIn(page, "ana@wiki.local");
+  const href = await lyraSheet(page);
+  await openLive(page, href);
+  await setNumber(page, "Armadura", "3,5");
+  await expect(page.getByLabel("Armadura", { exact: true })).toHaveValue("3,5");
+  await openLive(page, href);
+  await expect(page.getByLabel("Armadura", { exact: true })).toHaveValue("3,5");
+
+  await setNumber(page, "Armadura", "hola");
+  await expect(page.getByRole("alert").filter({ hasText: "no es válido" })).toBeVisible();
+  await expect(page.getByLabel("Armadura", { exact: true })).toHaveValue("3,5");
+});
+
+test("el máximo calculado de un recurso muestra candado o error, no un número viejo", async ({
+  browser,
+}) => {
+  const ana = await (await browser.newContext()).newPage();
+  await signIn(ana, "ana@wiki.local");
+  const href = await lyraSheet(ana);
+  const gm = await (await browser.newContext()).newPage();
+  await signIn(gm, "gm@wiki.local");
+  await openLive(gm, href);
+  await openLive(ana, href);
+
+  const resources = gm.getByRole("region", { name: "Recursos" });
+  await resources.getByRole("button", { name: "Agregar campo a Recursos" }).click();
+  await resources.getByLabel("Nombre", { exact: true }).filter({ visible: true }).fill("Aguante");
+  await resources.getByLabel("Tipo").filter({ visible: true }).selectOption("resource");
+  await resources.getByRole("button", { name: "Agregar", exact: true }).click();
+  await setNumber(gm, "Máximo de Aguante", "7");
+
+  const setFormula = async (formula: string) => {
+    const tools = gm.locator("details", { has: gm.getByLabel("Opciones de Aguante") });
+    if ((await tools.getAttribute("open")) === null)
+      await gm.getByLabel("Opciones de Aguante").click();
+    await tools.getByLabel("Fórmula del máximo").fill(formula);
+    await tools.getByRole("button", { name: "Guardar", exact: true }).click();
+  };
+
+  // Depende de la Corrupción oculta: el GM ve 8, y Ana un candado y ninguna barra con el 7 viejo
+  await setFormula("@corrupcion * 2");
+  await expect(resources.getByRole("progressbar", { name: "Aguante" })).toHaveAttribute(
+    "aria-valuemax",
+    "8",
+  );
+  const anaResources = ana.getByRole("region", { name: "Recursos" });
+  await expect(anaResources.getByLabel("Depende de un valor que no puedes ver")).toBeVisible();
+  await expect(anaResources.getByRole("progressbar", { name: "Aguante" })).toHaveCount(0);
+
+  // Una fórmula que no se puede calcular avisa a los dos
+  await setFormula("@no_existe + 1");
+  await expect(resources.getByRole("alert")).toBeVisible();
+  await expect(resources.getByRole("progressbar", { name: "Aguante" })).toHaveCount(0);
+  await expect(anaResources.getByRole("alert")).toBeVisible();
+
+  await gm.getByRole("button", { name: "Quitar Aguante" }).click();
+  await expect(gm.getByLabel("Aguante", { exact: true })).toHaveCount(0);
+  await gm.context().close();
+  await ana.context().close();
+});
+
+test("dos toques seguidos no pierden ninguno, aunque la ficha tarde en volver", async ({
+  page,
+}) => {
+  await signIn(page, "ana@wiki.local");
+  const href = await lyraSheet(page);
+  await openLive(page, href);
+  const life = page.getByRole("region", { name: "Recursos" }).getByRole("textbox", {
+    name: "Vida",
+    exact: true,
+  });
+  const before = Number(await life.inputValue());
+
+  // La ficha actualizada tarda: guardar ya terminó, pero la nueva queda retenida hasta soltarla
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  await page.route(
+    (url) => url.pathname === href,
+    async (route) => {
+      if (route.request().method() === "GET" && route.request().headers()["rsc"]) await held;
+      await route.continue().catch(() => {});
+    },
+  );
+  const firstSave = page.waitForResponse((response) => response.request().method() === "POST");
+  await page.getByLabel("Restar a Vida").click();
+  await firstSave;
+  await expect(life).toHaveValue(String(before - 1));
+  await page.getByLabel("Restar a Vida").click();
+  await expect(life).toHaveValue(String(before - 2));
+  release();
+  await saved(page);
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+
+  await openLive(page, href);
+  await expect(life).toHaveValue(String(before - 2));
+  await life.fill(String(before));
+  await life.blur();
+  await saved(page);
+});
+
+test("DoD Base: del unirse a la partida al molde aplicado", async ({ browser }) => {
+  test.setTimeout(240_000);
+  const run = Date.now().toString(36);
+  const character = `Kira ${run}`;
+
+  const gm = await (await browser.newContext()).newPage();
+  await signIn(gm, "gm@wiki.local");
+  await gm.goto("/w/eldoria");
+  // (la tarjeta de esa partida: la de la campaña tiene también la otra partida)
+  const lobos = gm
+    .getByRole("main")
+    .locator("div")
+    .filter({ has: gm.getByText("Los Lobos", { exact: true }) })
+    .filter({ hasText: /Crear enlace de invitación|\/unirse\// })
+    .last();
+  await gm.waitForLoadState("networkidle");
+  const create = lobos.getByRole("button", { name: /Crear enlace de invitación/ });
+  if (await create.isVisible()) await create.click();
+  const link = (await lobos.locator("code").first().textContent()) as string;
+  const code = link.split("/unirse/")[1] as string;
+
+  // 1. Alguien nuevo se une y recibe su ficha, con los valores por defecto
+  const player = await (await browser.newContext()).newPage();
+  await player.goto(`/unirse/${code}`);
+  await player.getByRole("link", { name: "Entrar o crear cuenta" }).click();
+  await player.getByRole("button", { name: "¿No tienes cuenta? Crear una" }).click();
+  await player.getByLabel("Tu nombre").fill(`Jugadora ${run}`);
+  await player.getByLabel("Email").fill(`nueva-${run}@wiki.local`);
+  await player.getByLabel("Contraseña").fill(PASSWORD);
+  await player.getByRole("button", { name: "Crear cuenta", exact: true }).click();
+  await player.waitForURL(`**/unirse/${code}`);
+  await player.getByLabel("Nombre del personaje").fill(character);
+  await player.getByRole("button", { name: "Unirme" }).click();
+  await player.waitForURL("**/w/eldoria**");
+  const href = (await player
+    .getByRole("link", { name: "Mi ficha" })
+    .first()
+    .getAttribute("href")) as string;
+  await openLive(player, href);
+  await expect(player.getByRole("heading", { name: character, level: 1 })).toBeVisible();
+  await expect(player.getByLabel("Nivel", { exact: true })).toHaveValue("1");
+  await expect(player.getByLabel("STR", { exact: true })).toHaveValue("10");
+  await expect(player.getByLabel("Mod. STR", { exact: true })).toHaveValue("0");
+
+  // 2. Cambia sus stats y el GM lo ve sin recargar
+  await gm.goto("/w/eldoria/fichas");
+  await gm.getByRole("link", { name: character, exact: true }).click();
+  await expect(gm.locator("[data-live-sheet=on]")).toBeAttached({ timeout: 15_000 });
+  await setNumber(player, "STR", "14");
+  await expect(gm.getByLabel("STR", { exact: true })).toHaveValue("14");
+
+  // 3. Modificador y salvación se recalculan; la corrección se pone y se quita
+  await expect(player.getByLabel("Mod. STR", { exact: true })).toHaveValue("2");
+  await expect(player.getByLabel("Salv. STR", { exact: true })).toHaveValue("2");
+  await setNumber(player, "Mod. STR", "5");
+  await expect(player.getByLabel("Salv. STR", { exact: true })).toHaveValue("5");
+  await player.getByRole("button", { name: "Quitar corrección" }).click();
+  await expect(player.getByLabel("Mod. STR", { exact: true })).toHaveValue("2");
+  await saved(player);
+
+  // 4. Tira usando un stat, y queda en el registro
+  await player.getByRole("button", { name: "Tirar STR" }).first().click();
+  await player.getByRole("button", { name: "Registro de tiradas" }).click();
+  const log = player
+    .getByRole("complementary", { name: "Dados" })
+    .getByRole("region", { name: "Registro de la partida" });
+  await expect(log.getByText("Tirar STR").first()).toBeVisible();
+  await expect(log.getByText("1d20 + 2").first()).toBeVisible();
+  await player.getByRole("button", { name: "Cerrar los dados" }).click();
+
+  // 5. Lo oculto no le llega, y una fórmula que lo usa se ve con candado
+  const attributes = gm.getByRole("region", { name: "Atributos" });
+  const addToAttributes = async (label: string) => {
+    await attributes.getByRole("button", { name: "Agregar campo a Atributos" }).click();
+    await attributes.getByLabel("Nombre", { exact: true }).filter({ visible: true }).fill(label);
+    await attributes.getByRole("button", { name: "Agregar", exact: true }).click();
+    await expect(gm.getByLabel(label, { exact: true })).toBeVisible();
+  };
+  await addToAttributes("Maldad");
+  await setNumber(gm, "Maldad", "4");
+  await addToAttributes("Pureza");
+  await gm.getByLabel("Opciones de Pureza").click();
+  await gm.getByLabel("Fórmula", { exact: true }).filter({ visible: true }).fill("10 - @maldad");
+  await gm.getByRole("button", { name: "Guardar", exact: true }).click();
+  await expect(gm.getByLabel("Pureza", { exact: true })).toHaveValue("6");
+  await gm.getByLabel("Opciones de Maldad").click();
+  await gm.getByRole("button", { name: "Ocultar Maldad" }).click();
+  await expect(gm.getByLabel("Oculto para el jugador")).toBeVisible();
+
+  const playerAttributes = player.getByRole("region", { name: "Atributos" });
+  await expect(playerAttributes.getByText("Pureza", { exact: true }).first()).toBeVisible();
+  await expect(player.getByText("Maldad")).toHaveCount(0);
+  await expect(playerAttributes.getByLabel("Depende de un valor que no puedes ver")).toBeVisible();
+
+  // 6. Un módulo público llega a otro jugador de la partida; el resto, no
+  const bruno = await (await browser.newContext()).newPage();
+  await signIn(bruno, "bruno@wiki.local");
+  await gm.getByRole("checkbox", { name: "Público: Recursos" }).click();
+  await expect(gm.getByRole("checkbox", { name: "Público: Recursos" })).toBeChecked();
+  await openLive(bruno, href);
+  await expect(bruno.getByRole("region", { name: "Recursos" })).toBeVisible();
+  await expect(bruno.getByRole("region", { name: "Atributos" })).toHaveCount(0);
+  await expect(bruno.getByLabel("STR", { exact: true })).toHaveCount(0);
+  await bruno.context().close();
+
+  // 7. El GM agrega un campo al molde, mira la vista previa, lo aplica y no se pisa ningún valor
+  const destino = `Destino ${run}`;
+  await gm.goto("/w/eldoria/ajustes");
+  const row = gm.getByRole("listitem").filter({ hasText: "Predeterminado" }).first();
+  await row.getByRole("button", { name: /^Editar / }).click();
+  const templateAttributes = row.getByRole("region", { name: "Módulo Atributos" });
+  await templateAttributes.getByLabel("Campo nuevo en Atributos", { exact: true }).fill(destino);
+  await templateAttributes.getByRole("button", { name: "Agregar campo a Atributos" }).click();
+  await row.getByRole("button", { name: "Guardar molde" }).click();
+  await expect(row.getByText("Guardado. Las fichas no cambian")).toBeVisible();
+  await gm.goto("/w/eldoria/ajustes");
+  const applyRow = gm.getByRole("listitem").filter({ hasText: "Predeterminado" }).first();
+  await applyRow.getByRole("button", { name: /^Aplicar .* a fichas$/ }).click();
+  const dialog = applyRow.getByRole("group", { name: /^Aplicar / });
+  await dialog.getByRole("button", { name: "Ver qué cambia" }).click();
+  await expect(dialog.getByText(destino).first()).toBeVisible();
+  await dialog.getByRole("button", { name: /^Aplicar a \d+ fichas?$/ }).click();
+  await expect(dialog.getByText("Listo: el molde ya está aplicado.")).toBeVisible();
+  await openLive(player, href);
+  await expect(player.getByLabel(destino, { exact: true })).toBeVisible();
+  await expect(player.getByLabel("STR", { exact: true })).toHaveValue("14");
+  await expect(player.getByText("Maldad")).toHaveCount(0);
+
+  // 8. Las pestañas se abren, se recuerdan y se dividen en PC; en el celular se ve una por vez
+  const access = player.getByRole("navigation", { name: "Subpáginas de la ficha" });
+  await access.getByRole("button", { name: "Notas" }).click();
+  await openLive(player, href);
+  await expect(player.getByRole("tabpanel", { name: "Notas" })).toBeVisible();
+  await player.getByRole("button", { name: "Ver Stats al lado" }).click();
+  await expect(player.getByRole("tabpanel", { name: "Stats" })).toBeVisible();
+  await expect(player.getByRole("tabpanel", { name: "Notas" })).toBeVisible();
+  await player.setViewportSize({ width: 375, height: 812 });
+  await expect(player.getByRole("tabpanel", { name: "Notas" })).toBeHidden();
+  await expect(player.getByRole("tabpanel", { name: "Stats" })).toBeVisible();
+
+  await gm.context().close();
+  await player.context().close();
+});

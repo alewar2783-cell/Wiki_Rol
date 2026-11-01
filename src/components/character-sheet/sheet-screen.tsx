@@ -1,0 +1,220 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { type ReactNode, useCallback, useMemo, useRef, useState, useTransition } from "react";
+import { useSheetEvents } from "@/components/sheet/live-sheet";
+import { es } from "@/i18n/es";
+import type { ResourceDisplay, SheetFieldKind } from "@/lib/sheets/definition";
+import { type SheetField, type SheetView, sheetVariables } from "@/lib/sheets/variables";
+import {
+  addSheetField,
+  changeSheetField,
+  deleteSheetField,
+  setSheetFieldHidden,
+  setSheetModulePublic,
+  type SheetOutcome,
+  updateSheetField,
+} from "@/server/actions/sheets";
+import type { ImageInfo } from "@/server/queries/assets";
+import type { FieldActions, FieldPatch } from "./sheet-field";
+import { SheetHud } from "./sheet-hud";
+import { type ModuleContext, SheetModuleView } from "./sheet-module";
+import { SheetTabs } from "./sheet-tabs";
+
+// La pantalla de una ficha. Cada cambio se ve al instante y se guarda solo; si la base lo rechaza,
+// el campo vuelve al valor anterior y dice por qué. Los cambios de los demás llegan por el aviso en
+// tiempo real (sin datos): se vuelve a pedir la ficha y la base da solo lo que quien mira puede ver.
+
+function without<T>(all: Record<string, T>, key: string): Record<string, T> {
+  const copy = { ...all };
+  delete copy[key];
+  return copy;
+}
+
+export function SheetScreen({
+  worldSlug,
+  sheet,
+  portrait,
+  locked,
+  canEdit,
+  isGm,
+  journalHref,
+  notes,
+}: {
+  worldSlug: string;
+  sheet: SheetView;
+  portrait: ImageInfo | null;
+  locked: string[];
+  canEdit: boolean;
+  isGm: boolean;
+  journalHref: string | null;
+  /** Las notas, si quien mira las puede leer. */
+  notes: ReactNode;
+}) {
+  const router = useRouter();
+  const [live, setLive] = useState(false);
+  useSheetEvents(sheet.pageId, router.refresh, setLive);
+
+  const [pending, setPending] = useState<Record<string, FieldPatch>>({});
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [generalError, setGeneralError] = useState<string | null>(null);
+  const [, startTransition] = useTransition();
+  // Con − − − seguidos hay varios guardados en camino: lo optimista se quita con el último
+  const inFlight = useRef(new Map<string, number>());
+  // Ya guardados, pero sin la ficha nueva todavía: otro − ahora contaría desde el valor viejo
+  const [settled, setSettled] = useState<string[]>([]);
+  const [seenFields, setSeenFields] = useState(sheet.fields);
+  if (seenFields !== sheet.fields) {
+    setSeenFields(sheet.fields);
+    if (settled.length > 0) {
+      setSettled([]);
+      setPending((all) =>
+        Object.fromEntries(Object.entries(all).filter(([id]) => !settled.includes(id))),
+      );
+    }
+  }
+
+  const fields: SheetField[] = useMemo(
+    () =>
+      sheet.fields.map((field) => {
+        const patch = pending[field.id];
+        return patch ? { ...field, value: { ...field.value, ...patch } } : field;
+      }),
+    [sheet.fields, pending],
+  );
+  const variables = useMemo(() => sheetVariables(fields, locked), [fields, locked]);
+
+  const setError = useCallback((fieldId: string, message: string | null) => {
+    setErrors((all) => (message ? { ...all, [fieldId]: message } : without(all, fieldId)));
+  }, []);
+
+  const onChange = useCallback(
+    (fieldId: string, patch: FieldPatch) => {
+      setError(fieldId, null);
+      setPending((all) => ({ ...all, [fieldId]: { ...all[fieldId], ...patch } }));
+      setSettled((all) => all.filter((id) => id !== fieldId));
+      inFlight.current.set(fieldId, (inFlight.current.get(fieldId) ?? 0) + 1);
+      startTransition(async () => {
+        const outcome = await changeSheetField({ worldSlug, fieldId, value: patch });
+        if (outcome.ok) router.refresh();
+        else setError(fieldId, outcome.error);
+        const left = (inFlight.current.get(fieldId) ?? 1) - 1;
+        inFlight.current.set(fieldId, left);
+        if (left > 0) return;
+        if (outcome.ok) setSettled((all) => [...all, fieldId]);
+        else setPending((all) => without(all, fieldId));
+      });
+    },
+    [router, setError, worldSlug],
+  );
+
+  // Lo que no es un valor: se espera a la respuesta y se vuelve a pedir la ficha
+  const run = useCallback(
+    (task: () => Promise<SheetOutcome>, fieldId?: string) => {
+      setGeneralError(null);
+      startTransition(async () => {
+        const outcome = await task();
+        if (outcome.ok) router.refresh();
+        else if (fieldId) setError(fieldId, outcome.error);
+        else setGeneralError(outcome.error);
+      });
+    },
+    [router, setError],
+  );
+
+  const actions: FieldActions = useMemo(
+    () => ({
+      onChange,
+      onError: setError,
+      onHide: (fieldId, isHidden) =>
+        run(() => setSheetFieldHidden({ worldSlug, fieldId, isHidden }), fieldId),
+      onDelete: (fieldId) => run(() => deleteSheetField({ worldSlug, fieldId }), fieldId),
+      onUpdate: (fieldId, label, formula) =>
+        run(
+          () =>
+            updateSheetField({
+              worldSlug,
+              fieldId,
+              label,
+              ...(formula !== undefined ? { formula } : {}),
+            }),
+          fieldId,
+        ),
+    }),
+    [onChange, run, setError, worldSlug],
+  );
+
+  const context: ModuleContext = {
+    variables,
+    canEdit,
+    isGm,
+    errors,
+    actions,
+    onPublic: (moduleId, isPublic) =>
+      run(() => setSheetModulePublic({ worldSlug, moduleId, isPublic })),
+    onAdd: (moduleId, label, kind: SheetFieldKind, display: ResourceDisplay | null) =>
+      run(() =>
+        addSheetField({
+          worldSlug,
+          moduleId,
+          label,
+          kind,
+          ...(display ? { config: { display } } : {}),
+        }),
+      ),
+  };
+
+  const fieldsOf = (moduleId: string) => fields.filter((field) => field.moduleId === moduleId);
+  const moduleGrid = (group: "stats" | "trasfondo") => {
+    const modules = sheet.modules.filter((module) => module.group === group && !module.hud);
+    return modules.length > 0 ? (
+      <div className="grid gap-4 xl:grid-cols-2">
+        {modules.map((module) => (
+          <SheetModuleView
+            key={module.id}
+            module={module}
+            fields={fieldsOf(module.id)}
+            context={context}
+          />
+        ))}
+      </div>
+    ) : null;
+  };
+  const trasfondo = moduleGrid("trasfondo");
+
+  return (
+    <div data-page-id={sheet.pageId} className="mx-auto flex max-w-5xl flex-col gap-4">
+      {/* Marca invisible: los tests esperan a que el aviso esté conectado antes de cambiar nada */}
+      <span
+        hidden
+        data-live-sheet={live ? "on" : "off"}
+        data-sheet-saving={Object.keys(pending).length > 0 ? "yes" : "no"}
+      />
+      {!canEdit && isGm && <p className="text-wiki-warning text-sm">{es.sheets.viewAsReadOnly}</p>}
+      {generalError && (
+        <p role="alert" className="text-wiki-danger text-sm">
+          {generalError}
+        </p>
+      )}
+      <SheetHud
+        worldSlug={worldSlug}
+        sheet={sheet}
+        portrait={portrait}
+        modules={sheet.modules}
+        fieldsOf={fieldsOf}
+        context={context}
+      />
+      <SheetTabs
+        sheetId={sheet.id}
+        journalHref={journalHref}
+        panels={{
+          ...(trasfondo ? { trasfondo } : {}),
+          stats: moduleGrid("stats") ?? (
+            <p className="text-wiki-muted text-sm">{es.sheets.tabs.noStats}</p>
+          ),
+          ...(notes ? { notas: notes } : {}),
+        }}
+      />
+    </div>
+  );
+}

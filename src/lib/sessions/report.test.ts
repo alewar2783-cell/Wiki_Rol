@@ -25,6 +25,25 @@ describe("sessionEnd", () => {
 });
 
 describe("describeSheetChange", () => {
+  it("campos de ficha: antes → después, según su tipo", () => {
+    const field = (kind: string, value: unknown) => ({ label: "Campo", kind, value });
+    const change = (kind: string, from: unknown, to: unknown) =>
+      describeSheetChange("sheet_field", field(kind, from), field(kind, to));
+    expect(change("number", { number: 16 }, { number: 17 })).toEqual(["Campo: 16 → 17"]);
+    expect(change("number", {}, { number: 2.5 })).toEqual(["Campo: — → 2,5"]);
+    expect(change("number", { number: 1 }, { number: 1, override: 9 })).toEqual(["Campo: 1 → 9"]);
+    expect(change("resource", { current: 9, max: 10 }, { current: 8, max: 10 })).toEqual([
+      "Campo: 9/10 → 8/10",
+    ]);
+    expect(change("training", { current: 0, target: null }, { current: 1, target: null })).toEqual([
+      "Campo: 0/? → 1/?",
+    ]);
+    expect(change("status", { on: false }, { on: true })).toEqual(["Campo: sí"]);
+    expect(change("checkbox", { checked: true }, { checked: false })).toEqual(["Campo: no"]);
+    expect(change("text", { text: "a" }, { text: "b" })).toEqual(["Campo: a → b"]);
+    expect(change("dice", {}, { notation: "D34" })).toEqual(["Campo: — → D34"]);
+  });
+
   it("contadores y barras: antes → después", () => {
     expect(
       describeSheetChange("counter", { label: "Vida", value: 10 }, { label: "Vida", value: 7 }),
