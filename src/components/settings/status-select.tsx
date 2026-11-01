@@ -8,17 +8,19 @@ type Props = {
   value: string;
   options: { value: string; label: string }[];
   label: string;
+  /** El campo que se envía (por defecto "status"). */
+  name?: string;
 };
 
-// Selector de estado que se guarda solo al cambiarlo (campañas y partidas).
-export function StatusSelect({ action, id, value, options, label }: Props) {
+// Selector que se guarda solo al cambiarlo (estado de campañas y partidas, plantilla de ficha).
+export function StatusSelect({ action, id, value, options, label, name = "status" }: Props) {
   const formRef = useRef<HTMLFormElement>(null);
   return (
     <form ref={formRef} action={action}>
       <input type="hidden" name="id" value={id} />
       <select
         key={value}
-        name="status"
+        name={name}
         defaultValue={value}
         aria-label={label}
         onChange={() => formRef.current?.requestSubmit()}
