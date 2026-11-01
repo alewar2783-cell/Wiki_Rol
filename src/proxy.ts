@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { safeNextPath } from "@/lib/auth/next-path";
 import { getPublicEnv } from "@/lib/env";
 
 /**
@@ -33,7 +34,17 @@ export async function proxy(request: NextRequest) {
   });
 
   // Debe ir antes de devolver la respuesta: dispara la renovación si hace falta
-  await supabase.auth.getClaims();
+  const { data } = await supabase.auth.getClaims();
+
+  // Si ya entraste, la portada (el botón de entrar) no tiene sentido: vas a tu panel,
+  // o a donde ibas (?next=). Así, al volver a abrir la web, sigues dentro.
+  if (data?.claims && request.nextUrl.pathname === "/") {
+    const target = safeNextPath(request.nextUrl.searchParams.get("next"));
+    const redirect = NextResponse.redirect(new URL(target, request.url));
+    for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
+    redirect.headers.set("Cache-Control", "private, no-store");
+    return redirect;
+  }
 
   return response;
 }
