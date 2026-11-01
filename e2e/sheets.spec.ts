@@ -318,3 +318,147 @@ test("escribir 3,5 lo guarda; escribir texto muestra error y vuelve al valor", a
   await expect(page.getByRole("alert").filter({ hasText: "no es válido" })).toBeVisible();
   await expect(page.getByLabel("Armadura", { exact: true })).toHaveValue("3,5");
 });
+
+test("DoD Base: del unirse a la partida al molde aplicado", async ({ browser }) => {
+  test.setTimeout(240_000);
+  const run = Date.now().toString(36);
+  const character = `Kira ${run}`;
+
+  const gm = await (await browser.newContext()).newPage();
+  await signIn(gm, "gm@wiki.local");
+  await gm.goto("/w/eldoria");
+  // (la tarjeta de esa partida: la de la campaña tiene también la otra partida)
+  const lobos = gm
+    .getByRole("main")
+    .locator("div")
+    .filter({ has: gm.getByText("Los Lobos", { exact: true }) })
+    .filter({ hasText: /Crear enlace de invitación|\/unirse\// })
+    .last();
+  await gm.waitForLoadState("networkidle");
+  const create = lobos.getByRole("button", { name: /Crear enlace de invitación/ });
+  if (await create.isVisible()) await create.click();
+  const link = (await lobos.locator("code").first().textContent()) as string;
+  const code = link.split("/unirse/")[1] as string;
+
+  // 1. Alguien nuevo se une y recibe su ficha, con los valores por defecto
+  const player = await (await browser.newContext()).newPage();
+  await player.goto(`/unirse/${code}`);
+  await player.getByRole("link", { name: "Entrar o crear cuenta" }).click();
+  await player.getByRole("button", { name: "¿No tienes cuenta? Crear una" }).click();
+  await player.getByLabel("Tu nombre").fill(`Jugadora ${run}`);
+  await player.getByLabel("Email").fill(`nueva-${run}@wiki.local`);
+  await player.getByLabel("Contraseña").fill(PASSWORD);
+  await player.getByRole("button", { name: "Crear cuenta", exact: true }).click();
+  await player.waitForURL(`**/unirse/${code}`);
+  await player.getByLabel("Nombre del personaje").fill(character);
+  await player.getByRole("button", { name: "Unirme" }).click();
+  await player.waitForURL("**/w/eldoria**");
+  const href = (await player
+    .getByRole("link", { name: "Mi ficha" })
+    .first()
+    .getAttribute("href")) as string;
+  await openLive(player, href);
+  await expect(player.getByRole("heading", { name: character, level: 1 })).toBeVisible();
+  await expect(player.getByLabel("Nivel", { exact: true })).toHaveValue("1");
+  await expect(player.getByLabel("STR", { exact: true })).toHaveValue("10");
+  await expect(player.getByLabel("Mod. STR", { exact: true })).toHaveValue("0");
+
+  // 2. Cambia sus stats y el GM lo ve sin recargar
+  await gm.goto("/w/eldoria/fichas");
+  await gm.getByRole("link", { name: character, exact: true }).click();
+  await expect(gm.locator("[data-live-sheet=on]")).toBeAttached({ timeout: 15_000 });
+  await setNumber(player, "STR", "14");
+  await expect(gm.getByLabel("STR", { exact: true })).toHaveValue("14");
+
+  // 3. Modificador y salvación se recalculan; la corrección se pone y se quita
+  await expect(player.getByLabel("Mod. STR", { exact: true })).toHaveValue("2");
+  await expect(player.getByLabel("Salv. STR", { exact: true })).toHaveValue("2");
+  await setNumber(player, "Mod. STR", "5");
+  await expect(player.getByLabel("Salv. STR", { exact: true })).toHaveValue("5");
+  await player.getByRole("button", { name: "Quitar corrección" }).click();
+  await expect(player.getByLabel("Mod. STR", { exact: true })).toHaveValue("2");
+  await saved(player);
+
+  // 4. Tira usando un stat, y queda en el registro
+  await player.getByRole("button", { name: "Tirar STR" }).first().click();
+  await player.getByRole("button", { name: "Registro de tiradas" }).click();
+  const log = player
+    .getByRole("complementary", { name: "Dados" })
+    .getByRole("region", { name: "Registro de la partida" });
+  await expect(log.getByText("Tirar STR").first()).toBeVisible();
+  await expect(log.getByText("1d20 + 2").first()).toBeVisible();
+  await player.getByRole("button", { name: "Cerrar los dados" }).click();
+
+  // 5. Lo oculto no le llega, y una fórmula que lo usa se ve con candado
+  const attributes = gm.getByRole("region", { name: "Atributos" });
+  const addToAttributes = async (label: string) => {
+    await attributes.getByRole("button", { name: "Agregar campo a Atributos" }).click();
+    await attributes.getByLabel("Nombre", { exact: true }).filter({ visible: true }).fill(label);
+    await attributes.getByRole("button", { name: "Agregar", exact: true }).click();
+    await expect(gm.getByLabel(label, { exact: true })).toBeVisible();
+  };
+  await addToAttributes("Maldad");
+  await setNumber(gm, "Maldad", "4");
+  await addToAttributes("Pureza");
+  await gm.getByLabel("Opciones de Pureza").click();
+  await gm.getByLabel("Fórmula", { exact: true }).filter({ visible: true }).fill("10 - @maldad");
+  await gm.getByRole("button", { name: "Guardar", exact: true }).click();
+  await expect(gm.getByLabel("Pureza", { exact: true })).toHaveValue("6");
+  await gm.getByLabel("Opciones de Maldad").click();
+  await gm.getByRole("button", { name: "Ocultar Maldad" }).click();
+  await expect(gm.getByLabel("Oculto para el jugador")).toBeVisible();
+
+  const playerAttributes = player.getByRole("region", { name: "Atributos" });
+  await expect(playerAttributes.getByText("Pureza", { exact: true }).first()).toBeVisible();
+  await expect(player.getByText("Maldad")).toHaveCount(0);
+  await expect(playerAttributes.getByLabel("Depende de un valor que no puedes ver")).toBeVisible();
+
+  // 6. Un módulo público llega a otro jugador de la partida; el resto, no
+  const bruno = await (await browser.newContext()).newPage();
+  await signIn(bruno, "bruno@wiki.local");
+  await gm.getByRole("checkbox", { name: "Público: Recursos" }).click();
+  await expect(gm.getByRole("checkbox", { name: "Público: Recursos" })).toBeChecked();
+  await openLive(bruno, href);
+  await expect(bruno.getByRole("region", { name: "Recursos" })).toBeVisible();
+  await expect(bruno.getByRole("region", { name: "Atributos" })).toHaveCount(0);
+  await expect(bruno.getByLabel("STR", { exact: true })).toHaveCount(0);
+  await bruno.context().close();
+
+  // 7. El GM agrega un campo al molde, mira la vista previa, lo aplica y no se pisa ningún valor
+  const destino = `Destino ${run}`;
+  await gm.goto("/w/eldoria/ajustes");
+  const row = gm.getByRole("listitem").filter({ hasText: "Predeterminado" }).first();
+  await row.getByRole("button", { name: /^Editar / }).click();
+  const templateAttributes = row.getByRole("region", { name: "Módulo Atributos" });
+  await templateAttributes.getByLabel("Campo nuevo en Atributos", { exact: true }).fill(destino);
+  await templateAttributes.getByRole("button", { name: "Agregar campo a Atributos" }).click();
+  await row.getByRole("button", { name: "Guardar molde" }).click();
+  await expect(row.getByText("Guardado. Las fichas no cambian")).toBeVisible();
+  await gm.goto("/w/eldoria/ajustes");
+  const applyRow = gm.getByRole("listitem").filter({ hasText: "Predeterminado" }).first();
+  await applyRow.getByRole("button", { name: /^Aplicar .* a fichas$/ }).click();
+  const dialog = applyRow.getByRole("group", { name: /^Aplicar / });
+  await dialog.getByRole("button", { name: "Ver qué cambia" }).click();
+  await expect(dialog.getByText(destino).first()).toBeVisible();
+  await dialog.getByRole("button", { name: /^Aplicar a \d+ fichas?$/ }).click();
+  await expect(dialog.getByText("Listo: el molde ya está aplicado.")).toBeVisible();
+  await openLive(player, href);
+  await expect(player.getByLabel(destino, { exact: true })).toBeVisible();
+  await expect(player.getByLabel("STR", { exact: true })).toHaveValue("14");
+  await expect(player.getByText("Maldad")).toHaveCount(0);
+
+  // 8. Las pestañas se abren, se recuerdan y se dividen en PC; en el celular se ve una por vez
+  const access = player.getByRole("navigation", { name: "Subpáginas de la ficha" });
+  await access.getByRole("button", { name: "Notas" }).click();
+  await openLive(player, href);
+  await expect(player.getByRole("tabpanel", { name: "Notas" })).toBeVisible();
+  await player.getByRole("button", { name: "Ver Stats al lado" }).click();
+  await expect(player.getByRole("tabpanel", { name: "Stats" })).toBeVisible();
+  await expect(player.getByRole("tabpanel", { name: "Notas" })).toBeVisible();
+  await player.setViewportSize({ width: 375, height: 812 });
+  await expect(player.getByRole("tabpanel", { name: "Notas" })).toBeHidden();
+  await expect(player.getByRole("tabpanel", { name: "Stats" })).toBeVisible();
+
+  await gm.context().close();
+  await player.context().close();
+});

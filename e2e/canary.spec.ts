@@ -236,31 +236,34 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   await expect(shown(page).getByRole("table", { name: "Bestiario" })).toBeVisible();
   await expect(shown(page).getByText(/^\d+ de 308$/)).toBeVisible();
 
-  // F5.2: la ficha de Lyra. Las fórmulas se calculan con lo que Ana ve (contadores, barra,
-  // "Nivel" de la Infobox); la que usa la "Corrupción" oculta sale con 🔒, sin su valor ni su
-  // nombre (lleva CANARIO-…)
-  await tree(page).getByRole("link", { name: "Ficha de Lyra" }).click();
-  const sheet = shown(page);
-  await expect(sheet.getByRole("group", { name: "Fuerza", exact: true })).toContainText("16");
-  await expect(sheet.getByRole("group", { name: "Modificador de Fuerza" })).toContainText("3");
-  await expect(sheet.getByRole("group", { name: "Vida", exact: true })).toContainText("9 / 16");
-  await expect(sheet.getByRole("group", { name: "Ataque con espada" })).toContainText("6");
+  // F5.2: la ficha de Lyra. Las fórmulas se calculan con lo que Ana ve; la que usa la "Corrupción"
+  // oculta sale con 🔒, sin su valor ni su nombre (lleva CANARIO-…)
+  await page.getByRole("link", { name: "Mi ficha" }).first().click();
+  await page.waitForURL("**/fichas/**");
+  await expect(page.locator('[data-live-sheet="on"]')).toBeAttached({ timeout: 15_000 });
+  const stat = (label: string) => page.getByLabel(label, { exact: true }).filter({ visible: true });
+  const resources = page.getByRole("region", { name: "Recursos" });
+  await expect(stat("STR")).toHaveValue("16");
+  await expect(stat("Mod. STR")).toHaveValue("3");
+  const life = resources.getByRole("textbox", { name: "Vida", exact: true });
+  await expect(life).toHaveValue("9");
   await expect(
-    sheet
-      .getByRole("group", { name: "Resistencia a la oscuridad" })
-      .getByLabel("Depende de algo que no puedes ver"),
+    page
+      .getByRole("region", { name: "Atributos" })
+      .getByLabel("Depende de un valor que no puedes ver"),
   ).toBeVisible();
-  await expect(sheet.getByRole("checkbox", { name: /Envenenada/ })).toBeChecked();
-  await expect(sheet.getByText("Corrupción")).toHaveCount(0);
+  await expect(page.getByRole("checkbox", { name: "Envenenado" })).toBeChecked();
+  await expect(page.getByText("Corrupción").filter({ visible: true })).toHaveCount(0);
   // F5.5: es la ficha de partida de Lyra en Los Lobos: Ana puede usarla (no la Corrupción oculta)
-  await sheet.getByRole("button", { name: "Sumar a Fuerza" }).click();
-  await expect(sheet.getByRole("group", { name: "Fuerza", exact: true })).toContainText("17");
-  await sheet.getByRole("button", { name: "Restar a Fuerza" }).click();
-  await expect(sheet.getByRole("group", { name: "Fuerza", exact: true })).toContainText("16");
-  await expect(sheet.getByRole("button", { name: /Corrupción/ })).toHaveCount(0);
+  await resources.getByRole("button", { name: "Restar a Vida" }).click();
+  await expect(life).toHaveValue("8");
+  await resources.getByRole("button", { name: "Sumar a Vida" }).click();
+  await expect(life).toHaveValue("9");
+  await expect(page.locator('[data-sheet-saving="no"]')).toBeAttached();
   // F5.3: el botón de tirada del texto tira con sus variables (1d20 + Nivel 3 + Mod. 3) en el
   // servidor; en el registro, la tirada secreta del GM llega sin nada ("El GM tiró en secreto")
-  await sheet
+  await tree(page).getByRole("link", { name: "Ficha de Lyra" }).click();
+  await shown(page)
     .getByRole("button", { name: "Ataque con espada: 1d20 + @nivel + @mod_fuerza" })
     .click();
   const dice = page.getByRole("complementary", { name: "Dados" });
@@ -401,6 +404,8 @@ test("el GM inicia y termina la sesión y la partida lo ve al instante", async (
   await expect(brunoLog.getByText("En directo")).toBeVisible({ timeout: 15_000 });
 
   await gm.goto("/w/eldoria");
+  // (con la página ya lista: elegir antes de tiempo no llega a guardarse)
+  await gm.waitForLoadState("networkidle");
   const current = gm.getByLabel("Partida en curso");
   if (!(await current.locator("option:checked").textContent())?.includes("Los Lobos")) {
     await Promise.all([
@@ -443,7 +448,6 @@ test("Ana usa su ficha y Bruno lo ve en directo; el GM crea la ficha de Tork", a
   browser,
 }) => {
   test.setTimeout(90_000); // tres personas a la vez y esperas de tiempo real
-  const sheetPage = "/w/eldoria/p/e1d00000-0000-4000-8000-000000000116";
   const ana = await browser.newPage();
   const bruno = await browser.newPage();
   const gm = await browser.newPage();
@@ -451,21 +455,30 @@ test("Ana usa su ficha y Bruno lo ve en directo; el GM crea la ficha de Tork", a
   await signIn(bruno, "bruno@wiki.local");
   await signIn(gm, "gm@wiki.local");
 
-  // Bruno mira la ficha de Lyra (está revelada a todos), pero no puede tocarla
+  await ana.goto("/w/eldoria");
+  await playAs(ana, "Lyra · Los Lobos");
+  const sheetPage = (await ana
+    .getByRole("link", { name: "Mi ficha" })
+    .first()
+    .getAttribute("href")) as string;
+
+  // Bruno mira la ficha de Lyra (sus "Recursos" son públicos), pero no puede tocarla
   await bruno.goto(sheetPage);
-  const brunoVida = shown(bruno).getByRole("group", { name: "Vida", exact: true });
-  await expect(brunoVida).toContainText("9 / 16");
-  await expect(shown(bruno).getByRole("button", { name: "Restar a Vida" })).toHaveCount(0);
+  const brunoVida = bruno.getByRole("region", { name: "Recursos" });
+  await expect(brunoVida).toContainText("9/10");
+  await expect(bruno.getByRole("button", { name: "Restar a Vida" })).toHaveCount(0);
   await expect(bruno.locator('[data-live-sheet="on"]')).toHaveCount(1, { timeout: 15_000 });
 
   // Ana pierde un punto de vida: Bruno lo ve sin recargar
   await ana.goto(sheetPage);
-  const anaVida = shown(ana).getByRole("group", { name: "Vida", exact: true });
+  await expect(ana.locator('[data-live-sheet="on"]')).toHaveCount(1, { timeout: 15_000 });
+  const anaVida = ana.getByRole("region", { name: "Recursos" });
   await anaVida.getByRole("button", { name: "Restar a Vida" }).click();
-  await expect(anaVida).toContainText("8 / 16");
-  await expect(brunoVida).toContainText("8 / 16", { timeout: 15_000 });
+  await expect(anaVida.getByRole("textbox", { name: "Vida", exact: true })).toHaveValue("8");
+  await expect(brunoVida).toContainText("8/10", { timeout: 15_000 });
   await anaVida.getByRole("button", { name: "Sumar a Vida" }).click();
-  await expect(brunoVida).toContainText("9 / 16", { timeout: 15_000 });
+  await expect(brunoVida).toContainText("9/10", { timeout: 15_000 });
+  await expect(ana.locator('[data-sheet-saving="no"]')).toBeAttached();
 
   // El GM crea la ficha de Tork en Los Lobos desde la portada (si un intento anterior no lo hizo)
   await gm.goto("/w/eldoria");
@@ -489,9 +502,7 @@ test("Ana usa su ficha y Bruno lo ve en directo; el GM crea la ficha de Tork", a
   await bruno.goto("/w/eldoria");
   await playAs(bruno, "Tork · Los Lobos");
   await bruno.getByRole("link", { name: "Mi ficha" }).click();
-  await expect(
-    bruno.getByRole("heading", { name: "Ficha de Tork · Los Lobos", level: 1 }),
-  ).toBeVisible();
+  await expect(bruno.getByRole("heading", { name: "Tork", level: 1 })).toBeVisible();
   await ana.goto("/w/eldoria");
   await expect(torkRow(ana).getByRole("link", { name: "Ficha", exact: true })).toHaveCount(0);
   await ana.close();
@@ -513,6 +524,8 @@ test("DoD F5: en el móvil, Ana tira desde su ficha y todos lo ven bajo «Sesió
 
   // El GM empieza la sesión de esta noche en Los Lobos (cerrando la que hubiera abierta)
   await gm.goto("/w/eldoria");
+  // (con la página ya lista: elegir antes de tiempo no llega a guardarse)
+  await gm.waitForLoadState("networkidle");
   const current = gm.getByLabel("Partida en curso");
   if (!(await current.locator("option:checked").textContent())?.includes("Los Lobos")) {
     await Promise.all([
@@ -553,13 +566,13 @@ test("DoD F5: en el móvil, Ana tira desde su ficha y todos lo ven bajo «Sesió
     .getByRole("navigation", { name: "Navegación" })
     .getByRole("link", { name: "Ficha" })
     .tap();
-  await shown(ana)
-    .getByRole("button", { name: "Ataque con espada: 1d20 + @nivel + @mod_fuerza" })
-    .tap();
+  await ana.waitForURL("**/fichas/**");
+  await expect(ana.locator('[data-live-sheet="on"]')).toBeAttached({ timeout: 15_000 });
+  await ana.getByRole("button", { name: "Tirar STR" }).first().tap();
   await expect(ana.getByRole("complementary", { name: "Dados" }).getByRole("status")).toContainText(
-    "Ataque con espada",
+    "Tirar STR",
   );
-  await expect(tonight).toContainText("Ataque con espada", { timeout: 15_000 });
+  await expect(tonight).toContainText("Tirar STR", { timeout: 15_000 });
 
   // El GM tira en secreto: Bruno solo sabe que tiró
   await gmDice.locator("summary", { hasText: "Modificadores" }).click();
@@ -578,7 +591,7 @@ test("DoD F5: en el móvil, Ana tira desde su ficha y todos lo ven bajo «Sesió
     .getByRole("link", { name: "Informe" })
     .click();
   const report = gm.getByRole("region", { name: /Tiradas \(2\)/ });
-  await expect(report).toContainText("Lyra (Ana) · Ataque con espada");
+  await expect(report).toContainText("Lyra (Ana) · Tirar STR");
   await expect(report).toContainText("(Secreta)");
   await gm.getByRole("link", { name: "Ver todos los cambios de la sesión" }).click();
   await expect(gm.getByRole("heading", { name: "Auditoría", level: 1 })).toBeVisible();
@@ -834,6 +847,8 @@ test("DoD v1.0: una noche de partida con diario, solicitudes y avisos, sin fugas
 
   // 1. El GM juega en Los Lobos y abre la sesión
   await gm.goto("/w/eldoria");
+  // (con la página ya lista: elegir antes de tiempo no llega a guardarse)
+  await gm.waitForLoadState("networkidle");
   const current = gm.getByLabel("Partida en curso");
   if (!(await current.locator("option:checked").textContent())?.includes("Los Lobos")) {
     await Promise.all([
@@ -973,10 +988,11 @@ test("control: el GM sí recibe los CANARIO (el detector funciona)", async ({ pa
   await page.goto(NPC_PAGE);
   await expect(page.getByRole("heading", { name: "Capitana Vesna", level: 1 })).toBeVisible();
   // F5.2: el GM ve la ficha entera, y la fórmula con la Corrupción calculada (10 − 4)
-  await page.goto("/w/eldoria/p/e1d00000-0000-4000-8000-000000000116");
+  await page.goto("/w/eldoria/fichas");
+  await page.getByRole("region", { name: "Los Lobos" }).getByRole("link", { name: "Lyra" }).click();
   await expect(
-    page.getByRole("group", { name: "Resistencia a la oscuridad" }).filter({ visible: true }),
-  ).toContainText("6");
+    page.getByLabel("Resistencia a la oscuridad", { exact: true }).filter({ visible: true }),
+  ).toHaveValue("6");
   const leaks = await leaksSoFar();
   expect(leaks.length).toBeGreaterThan(0);
   expect(leaks.some((leak) => leak.includes("000000000115"))).toBe(true);

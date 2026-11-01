@@ -306,7 +306,7 @@ function FieldTools({
   const [formula, setFormula] = useState(field.formula ?? "");
   const hasFormula = field.kind === "number" || field.kind === "resource";
   return (
-    <details className="relative">
+    <details name="sheet-field-tools" className="relative">
       <summary aria-label={es.sheets.fieldTools(field.label)} className={`${iconButton} list-none`}>
         <Settings2 size={14} aria-hidden />
       </summary>
