@@ -1173,11 +1173,17 @@ isOneToOne: false
 "apply_block_ops":
 { Args: { "p_ops": Json,"p_page_id": string }; Returns: undefined
                            },
+"apply_sheet_template":
+{ Args: { "p_sheet_ids": (string)[],"p_template_id": string }; Returns: number
+                           },
 "apply_view_as":
 { Args: { "p_participation_id": string,"p_world_id": string }; Returns: undefined
                            },
 "assert_page_gm":
 { Args: { "p_page_id": string }; Returns: string
+                           },
+"assert_sheet_template_gm":
+{ Args: { "p_template_id": string }; Returns: string
                            },
 "audiences_belong_to_world":
 { Args: { "p_audiences": (string)[],"p_world_id": string }; Returns: boolean
@@ -1242,8 +1248,14 @@ isOneToOne: false
 "create_save_point":
 { Args: { "p_kind"?: string,"p_label"?: string,"p_page_id": string }; Returns: string
                            },
+"create_sheet_template":
+{ Args: { "p_from_template"?: string,"p_name": string,"p_world_id": string }; Returns: string
+                           },
 "delete_sheet_field":
 { Args: { "p_field_id": string }; Returns: undefined
+                           },
+"delete_sheet_template":
+{ Args: { "p_template_id": string }; Returns: undefined
                            },
 "dice_terms":
 { Args: { "p_expression": string }; Returns: {
@@ -1537,6 +1549,11 @@ isOneToOne: false
 "pin_unchosen":
 { Args: { "p_chosen": (string)[],"p_page_id": string,"p_parent_block_id": string,"p_part": string,"p_visibility": Database["public"]['Enums']["visibility_level"],"p_visible_to": (string)[] }; Returns: undefined
                            },
+"preview_sheet_template_apply":
+{ Args: { "p_sheet_ids": (string)[],"p_template_id": string }; Returns: {
+              "added": (string)[],"archived": (string)[],"conflicts": (string)[],"restored": (string)[],"sheet_id": string,"updated": (string)[]
+            }[]
+                           },
 "property_value_text":
 { Args: { "p_config": Json,"p_type": Database["public"]['Enums']["property_type"],"p_value": Json }; Returns: string
                            },
@@ -1612,6 +1629,9 @@ isOneToOne: false
 "save_page_as_template":
 { Args: { "p_name": string,"p_page_id": string }; Returns: string
                            },
+"save_sheet_template":
+{ Args: { "p_definition": Json,"p_name": string,"p_template_id": string }; Returns: number
+                           },
 "scope_sees":
 { Args: { "p_member": boolean,"p_owner": string,"p_parts": (string)[],"p_sees_all": boolean,"p_viewer": string,"p_visibility": Database["public"]['Enums']["visibility_level"],"p_visible_to": (string)[] }; Returns: boolean
                            },
@@ -1631,6 +1651,9 @@ isOneToOne: false
                            },
 "set_current_playthrough":
 { Args: { "p_playthrough_id"?: string,"p_world_id": string }; Returns: undefined
+                           },
+"set_default_sheet_template":
+{ Args: { "p_template_id": string,"p_world_id": string }; Returns: undefined
                            },
 "set_pages_visibility":
 { Args: { "p_page_ids": (string)[],"p_visibility": Database["public"]['Enums']["visibility_level"] }; Returns: number
@@ -1673,6 +1696,11 @@ isOneToOne: false
                            },
 "sheet_row_readable":
 { Args: { "p_is_hidden": boolean,"p_is_public": boolean,"p_sheet_id": string }; Returns: boolean
+                           },
+"sheet_template_plan":
+{ Args: { "p_definition": Json,"p_sheet_id": string }; Returns: {
+              "action": string,"body": Json,"key": string,"module_key": string,"position": string,"scope": string
+            }[]
                            },
 "sheet_touch_session":
 { Args: { "p_sheet_id": string }; Returns: undefined

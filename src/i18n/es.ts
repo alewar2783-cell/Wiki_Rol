@@ -338,6 +338,10 @@ export const es = {
       invalid: "Ese valor no es válido para este campo.",
       duplicate: "Ya hay un campo con esa clave.",
       generic: "No se pudo guardar. Prueba de nuevo.",
+      onlyGm: "Solo el GM puede cambiar los moldes.",
+      kindConflict:
+        "Un campo que ya está en las fichas no puede cambiar de tipo. Agrega otro campo.",
+      invalidTemplate: "El molde no es válido. Revisa lo marcado.",
     },
   },
   playerSheets: {
