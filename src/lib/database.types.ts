@@ -235,16 +235,54 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"characters": {
+                },"character_sheets": {
                   Row: {
-                    "created_at": string,"id": string,"name": string,"player_user_id": string | null,"status": Database["public"]['Enums']["character_status"],"updated_at": string,"world_id": string
+                    "applied_version": number,"created_at": string,"id": string,"page_id": string,"participation_id": string,"template_id": string | null,"updated_at": string,"world_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"name": string,"player_user_id"?: string | null,"status"?: Database["public"]['Enums']["character_status"],"updated_at"?: string,"world_id": string
+                    "applied_version"?: number,"created_at"?: string,"id"?: string,"page_id": string,"participation_id": string,"template_id"?: string | null,"updated_at"?: string,"world_id": string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"name"?: string,"player_user_id"?: string | null,"status"?: Database["public"]['Enums']["character_status"],"updated_at"?: string,"world_id"?: string
+                    "applied_version"?: number,"created_at"?: string,"id"?: string,"page_id"?: string,"participation_id"?: string,"template_id"?: string | null,"updated_at"?: string,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "character_sheets_page_id_fkey"
+      columns: ["page_id"]
+isOneToOne: true
+      referencedRelation: "pages"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "character_sheets_participation_id_world_id_fkey"
+      columns: ["participation_id","world_id"]
+isOneToOne: false
+      referencedRelation: "participations"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "character_sheets_template_id_world_id_fkey"
+      columns: ["template_id","world_id"]
+isOneToOne: false
+      referencedRelation: "sheet_templates"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "character_sheets_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"characters": {
+                  Row: {
+                    "created_at": string,"id": string,"name": string,"player_user_id": string | null,"portrait_asset_id": string | null,"status": Database["public"]['Enums']["character_status"],"updated_at": string,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"name": string,"player_user_id"?: string | null,"portrait_asset_id"?: string | null,"status"?: Database["public"]['Enums']["character_status"],"updated_at"?: string,"world_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"name"?: string,"player_user_id"?: string | null,"portrait_asset_id"?: string | null,"status"?: Database["public"]['Enums']["character_status"],"updated_at"?: string,"world_id"?: string
                   }
                   Relationships: [
                     {
@@ -253,6 +291,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "characters_portrait_fkey"
+      columns: ["portrait_asset_id","world_id"]
+isOneToOne: false
+      referencedRelation: "assets"
+      referencedColumns: ["id","world_id"]
     },{
       foreignKeyName: "characters_world_id_fkey"
       columns: ["world_id"]
@@ -937,6 +981,78 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"sheet_fields": {
+                  Row: {
+                    "archived_at": string | null,"config": NonNullable<Json>,"created_at": string,"formula": string | null,"id": string,"is_hidden": boolean,"key": string,"kind": Database["public"]['Enums']["sheet_field_kind"],"label": string,"module_id": string,"origin": Database["public"]['Enums']["sheet_field_origin"],"page_id": string | null,"position": string,"sheet_id": string,"updated_at": string,"updated_by": string | null,"value": NonNullable<Json>,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"config"?: NonNullable<Json>,"created_at"?: string,"formula"?: string | null,"id"?: string,"is_hidden"?: boolean,"key": string,"kind": Database["public"]['Enums']["sheet_field_kind"],"label": string,"module_id": string,"origin"?: Database["public"]['Enums']["sheet_field_origin"],"page_id"?: string | null,"position"?: string,"sheet_id": string,"updated_at"?: string,"updated_by"?: string | null,"value"?: NonNullable<Json>,"world_id": string
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"config"?: NonNullable<Json>,"created_at"?: string,"formula"?: string | null,"id"?: string,"is_hidden"?: boolean,"key"?: string,"kind"?: Database["public"]['Enums']["sheet_field_kind"],"label"?: string,"module_id"?: string,"origin"?: Database["public"]['Enums']["sheet_field_origin"],"page_id"?: string | null,"position"?: string,"sheet_id"?: string,"updated_at"?: string,"updated_by"?: string | null,"value"?: NonNullable<Json>,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sheet_fields_module_id_sheet_id_fkey"
+      columns: ["module_id","sheet_id"]
+isOneToOne: false
+      referencedRelation: "sheet_modules"
+      referencedColumns: ["id","sheet_id"]
+    },{
+      foreignKeyName: "sheet_fields_sheet_id_world_id_fkey"
+      columns: ["sheet_id","world_id"]
+isOneToOne: false
+      referencedRelation: "character_sheets"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "sheet_fields_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"sheet_modules": {
+                  Row: {
+                    "archived_at": string | null,"created_at": string,"group": string,"hud": boolean,"id": string,"is_public": boolean,"key": string,"label": string,"page_id": string | null,"position": string,"sheet_id": string,"updated_at": string,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"created_at"?: string,"group": string,"hud"?: boolean,"id"?: string,"is_public"?: boolean,"key": string,"label": string,"page_id"?: string | null,"position"?: string,"sheet_id": string,"updated_at"?: string,"world_id": string
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"created_at"?: string,"group"?: string,"hud"?: boolean,"id"?: string,"is_public"?: boolean,"key"?: string,"label"?: string,"page_id"?: string | null,"position"?: string,"sheet_id"?: string,"updated_at"?: string,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sheet_modules_sheet_id_world_id_fkey"
+      columns: ["sheet_id","world_id"]
+isOneToOne: false
+      referencedRelation: "character_sheets"
+      referencedColumns: ["id","world_id"]
+    }
+                  ]
+                },"sheet_templates": {
+                  Row: {
+                    "created_at": string,"definition": NonNullable<Json>,"id": string,"name": string,"preset": string | null,"updated_at": string,"version": number,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"definition"?: NonNullable<Json>,"id"?: string,"name": string,"preset"?: string | null,"updated_at"?: string,"version"?: number,"world_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"definition"?: NonNullable<Json>,"id"?: string,"name"?: string,"preset"?: string | null,"updated_at"?: string,"version"?: number,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sheet_templates_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"templates": {
                   Row: {
                     "blocks": NonNullable<Json>,"collection_id": string | null,"created_at": string,"created_by": string | null,"expansion_id": string | null,"icon": string | null,"id": string,"infobox": NonNullable<Json>,"name": string,"updated_at": string,"world_id": string
@@ -1015,17 +1131,23 @@ isOneToOne: false
                   ]
                 },"worlds": {
                   Row: {
-                    "created_at": string,"deleted_at": string | null,"description": string | null,"id": string,"journals_folder_id": string | null,"name": string,"notify_reveals": boolean,"owner_id": string,"settings": NonNullable<Json>,"slug": string,"updated_at": string
+                    "created_at": string,"default_sheet_template_id": string | null,"deleted_at": string | null,"description": string | null,"id": string,"journals_folder_id": string | null,"name": string,"notify_reveals": boolean,"owner_id": string,"settings": NonNullable<Json>,"slug": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"deleted_at"?: string | null,"description"?: string | null,"id"?: string,"journals_folder_id"?: string | null,"name": string,"notify_reveals"?: boolean,"owner_id": string,"settings"?: NonNullable<Json>,"slug": string,"updated_at"?: string
+                    "created_at"?: string,"default_sheet_template_id"?: string | null,"deleted_at"?: string | null,"description"?: string | null,"id"?: string,"journals_folder_id"?: string | null,"name": string,"notify_reveals"?: boolean,"owner_id": string,"settings"?: NonNullable<Json>,"slug": string,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"deleted_at"?: string | null,"description"?: string | null,"id"?: string,"journals_folder_id"?: string | null,"name"?: string,"notify_reveals"?: boolean,"owner_id"?: string,"settings"?: NonNullable<Json>,"slug"?: string,"updated_at"?: string
+                    "created_at"?: string,"default_sheet_template_id"?: string | null,"deleted_at"?: string | null,"description"?: string | null,"id"?: string,"journals_folder_id"?: string | null,"name"?: string,"notify_reveals"?: boolean,"owner_id"?: string,"settings"?: NonNullable<Json>,"slug"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "worlds_default_sheet_template_fkey"
+      columns: ["default_sheet_template_id","id"]
+isOneToOne: false
+      referencedRelation: "sheet_templates"
+      referencedColumns: ["id","world_id"]
+    },{
       foreignKeyName: "worlds_journals_folder_id_fkey"
       columns: ["journals_folder_id"]
 isOneToOne: false
@@ -1209,6 +1331,9 @@ isOneToOne: false
                            },
 "get_session_report":
 { Args: { "p_session_id": string }; Returns: Json
+                           },
+"get_sheet":
+{ Args: { "p_as_participation"?: string,"p_sheet_id": string }; Returns: Json
                            },
 "get_world_tree":
 { Args: { "p_as_participation"?: string,"p_world_id": string }; Returns: {
@@ -1507,6 +1632,15 @@ isOneToOne: false
 "sheet_block_keys":
 { Args: { "p_content": Json,"p_type": string }; Returns: (string)[]
                            },
+"sheet_has_public_module":
+{ Args: { "p_sheet_id": string }; Returns: boolean
+                           },
+"sheet_row_readable":
+{ Args: { "p_is_hidden": boolean,"p_is_public": boolean,"p_sheet_id": string }; Returns: boolean
+                           },
+"sheet_viewer":
+{ Args: { "p_as_participation"?: string,"p_sheet_id": string }; Returns: string
+                           },
 "start_change_batch":
 { Args: { "p_kind"?: string,"p_label"?: string,"p_world_id": string }; Returns: string
                            },
@@ -1574,7 +1708,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "asset_kind": "image"|"audio"|"map"|"other","campaign_status": "planned"|"active"|"finished","character_status": "active"|"retired"|"dead","member_role": "gm"|"player","page_kind": "page"|"folder","participation_status": "active"|"left"|"dead","playthrough_status": "active"|"paused"|"finished","property_type": "text"|"number"|"select"|"checkbox"|"image"|"multi_select"|"relation","request_status": "pending"|"approved"|"partially_approved"|"rejected","roll_visibility": "all"|"private"|"gm","visibility_level": "gm"|"all"|"custom"|"private"
+            "asset_kind": "image"|"audio"|"map"|"other","campaign_status": "planned"|"active"|"finished","character_status": "active"|"retired"|"dead","member_role": "gm"|"player","page_kind": "page"|"folder","participation_status": "active"|"left"|"dead","playthrough_status": "active"|"paused"|"finished","property_type": "text"|"number"|"select"|"checkbox"|"image"|"multi_select"|"relation","request_status": "pending"|"approved"|"partially_approved"|"rejected","roll_visibility": "all"|"private"|"gm","sheet_field_kind": "number"|"dice"|"text"|"checkbox"|"resource"|"training"|"status","sheet_field_origin": "template"|"player","visibility_level": "gm"|"all"|"custom"|"private"
           }
           CompositeTypes: {
             "journal_owner": {
@@ -1696,7 +1830,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "asset_kind": ["image", "audio", "map", "other"],"campaign_status": ["planned", "active", "finished"],"character_status": ["active", "retired", "dead"],"member_role": ["gm", "player"],"page_kind": ["page", "folder"],"participation_status": ["active", "left", "dead"],"playthrough_status": ["active", "paused", "finished"],"property_type": ["text", "number", "select", "checkbox", "image", "multi_select", "relation"],"request_status": ["pending", "approved", "partially_approved", "rejected"],"roll_visibility": ["all", "private", "gm"],"visibility_level": ["gm", "all", "custom", "private"]
+            "asset_kind": ["image", "audio", "map", "other"],"campaign_status": ["planned", "active", "finished"],"character_status": ["active", "retired", "dead"],"member_role": ["gm", "player"],"page_kind": ["page", "folder"],"participation_status": ["active", "left", "dead"],"playthrough_status": ["active", "paused", "finished"],"property_type": ["text", "number", "select", "checkbox", "image", "multi_select", "relation"],"request_status": ["pending", "approved", "partially_approved", "rejected"],"roll_visibility": ["all", "private", "gm"],"sheet_field_kind": ["number", "dice", "text", "checkbox", "resource", "training", "status"],"sheet_field_origin": ["template", "player"],"visibility_level": ["gm", "all", "custom", "private"]
           }
         }
 } as const
