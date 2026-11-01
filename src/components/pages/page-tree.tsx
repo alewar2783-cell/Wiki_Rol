@@ -24,6 +24,7 @@ import { es } from "@/i18n/es";
 import { computeMove, type DropZone, zoneAt } from "@/lib/tree-move";
 import { movePage } from "@/server/actions/pages";
 import type { TreeNode } from "@/server/queries/pages";
+import { isPagePath, pageHref } from "@/lib/page-path";
 
 type Props = { nodes: TreeNode[]; worldSlug: string; isGm: boolean };
 
@@ -62,11 +63,11 @@ function writeCollapsed(worldSlug: string, ids: ReadonlySet<string>) {
 }
 
 /** Ids de las páginas por encima de la abierta (para desplegar su camino). */
-function ancestorsOf(nodes: TreeNode[], href: (id: string) => string, pathname: string): string[] {
+function ancestorsOf(nodes: TreeNode[], isOpen: (id: string) => boolean): string[] {
   for (const node of nodes) {
-    if (href(node.id) === pathname) return [];
-    const below = ancestorsOf(node.children, href, pathname);
-    if (below.length > 0 || node.children.some((child) => href(child.id) === pathname))
+    if (isOpen(node.id)) return [];
+    const below = ancestorsOf(node.children, isOpen);
+    if (below.length > 0 || node.children.some((child) => isOpen(child.id)))
       return [node.id, ...below];
   }
   return [];
@@ -116,7 +117,7 @@ export function PageTree({ nodes, worldSlug, isGm }: Props) {
   // Al abrir una página, se despliega el camino hasta ella (si estaba plegado)
   useEffect(() => {
     const saved = parseCollapsed(readCollapsed(worldSlug));
-    const path = ancestorsOf(nodes, (id) => `/w/${worldSlug}/p/${id}`, pathname);
+    const path = ancestorsOf(nodes, (id) => isPagePath(pathname, worldSlug, id));
     if (path.some((id) => saved.has(id))) {
       path.forEach((id) => saved.delete(id));
       writeCollapsed(worldSlug, saved);
@@ -215,8 +216,8 @@ function TreeList({
   return (
     <ul>
       {nodes.map((node) => {
-        const href = `/w/${worldSlug}/p/${node.id}`;
-        const active = pathname === href;
+        const href = pageHref(worldSlug, node.id, node.title);
+        const active = isPagePath(pathname, worldSlug, node.id);
         // Las entradas de una colección no se listan una por una: se ven en su tabla (F4)
         const children = node.ownCollectionId
           ? node.children.filter((child) => child.collectionId !== node.ownCollectionId)

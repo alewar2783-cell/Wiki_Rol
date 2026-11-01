@@ -2,6 +2,7 @@ import { AlertTriangle, FileText } from "lucide-react";
 import Link from "next/link";
 import { es } from "@/i18n/es";
 import type { BacklinkGroup } from "@/server/queries/links";
+import { pageHref } from "@/lib/page-path";
 
 const MAX_SNIPPET = 200;
 
@@ -26,7 +27,7 @@ export function Backlinks({ groups, worldSlug }: { groups: BacklinkGroup[]; worl
           {groups.map((group) => (
             <li key={group.pageId} className="flex flex-col gap-1">
               <Link
-                href={`/w/${worldSlug}/p/${group.pageId}`}
+                href={pageHref(worldSlug, group.pageId, group.title)}
                 data-mention-id={group.pageId}
                 className="text-wiki-link flex items-center gap-2 font-bold hover:underline"
               >

@@ -1,5 +1,6 @@
 import "server-only";
 import type { Database } from "@/lib/database.types";
+import { parsePageSegment } from "@/lib/page-path";
 import { createSupabaseServerClient } from "@/server/supabase";
 
 export type Visibility = Database["public"]["Enums"]["visibility_level"];
@@ -73,6 +74,25 @@ export type PageView = {
   visibility: Visibility | null;
   visibleTo: string[];
 };
+
+/**
+ * De la dirección de una página (/p/la-cueva-de-lyra-f5270756, o el id completo de antes) a
+ * su id. Con el id corto se busca entre las páginas que ves de ese mundo; null si no hay.
+ */
+export async function resolvePageSegment(
+  worldSlug: string,
+  segment: string,
+): Promise<string | null> {
+  const parsed = parsePageSegment(segment);
+  if (!parsed) return null;
+  if ("fullId" in parsed) return parsed.fullId;
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase.rpc("resolve_page_short_id", {
+    p_world_slug: worldSlug,
+    p_short_id: parsed.shortId,
+  });
+  return data ?? null;
+}
 
 /** Una página con su ruta (los ancestros ocultos llegan como "???"). Null si no se puede ver. */
 /** `viewAs`: id de una participación para que el GM vea como ese personaje (ROLE-08). */

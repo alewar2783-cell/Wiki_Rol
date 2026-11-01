@@ -10,6 +10,7 @@ import { type RollEntry, sessionName } from "@/lib/dice/log";
 import { describeSheetChange, type ReportLine, reportText } from "@/lib/sessions/report";
 import { getSession, getSessionReport, listWorldSessions } from "@/server/queries/sessions";
 import { getWorldContext } from "@/server/queries/worlds";
+import { pageHref } from "@/lib/page-path";
 
 export const metadata: Metadata = { title: `${es.sessions.report} — ${es.app.name}` };
 
@@ -149,7 +150,7 @@ async function ReportContent({
                   <li key={at} className="flex gap-3 px-3 py-2">
                     <span className="text-wiki-muted shrink-0 tabular-nums">{line.time}</span>
                     {pageId ? (
-                      <Link href={`/w/${world.slug}/p/${pageId}`} className="hover:underline">
+                      <Link href={pageHref(world.slug, pageId)} className="hover:underline">
                         {line.text}
                       </Link>
                     ) : (

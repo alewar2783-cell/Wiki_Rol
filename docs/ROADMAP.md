@@ -86,7 +86,7 @@ Se hace cuando la wiki sea útil para una sesión real (lo natural: después del
 **Primer feedback de un jugador (2026-10-31):**
 - FP.2 ✅ móvil: menú lateral, menú inferior que marca dónde estás, Dados y Registro separados, texto de ayuda que ya no se superpone, servidor en São Paulo.
 - FP.3 ✅ papelera de mundos, campañas y partidas (30 días; hay que escribir el nombre para confirmar).
-- FP.4 ficha automática al unirse a una partida (con la plantilla de la campaña; solo la ven el jugador y el GM).
+- FP.4 ✅ ficha automática al unirse a una partida (con la plantilla de ficha de la campaña, en Ajustes; solo la ven el jugador y el GM). Además: la sesión se recuerda al volver a abrir la web (la portada te lleva a tu panel) y las páginas tienen direcciones legibles (`/p/la-cueva-de-lyra-f5270756`).
 - FP.5 diario como cuaderno continuo y privado (secciones plegables, abre en lo último, búsqueda, compartir bloques con jugadores elegidos).
 - Pendiente de referencias: mejorar fichas e inventarios según tu sistema de juego.
 

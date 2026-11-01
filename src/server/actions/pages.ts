@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { es } from "@/i18n/es";
 import { createSupabaseServerClient } from "@/server/supabase";
 import type { FormState } from "@/server/actions/worlds";
+import { pageHref } from "@/lib/page-path";
 
 function text(formData: FormData, field: string): string {
   const value = formData.get(field);
@@ -75,7 +76,7 @@ export async function createPage(_previous: FormState, formData: FormData): Prom
 
   // El árbol vive en el layout del mundo: sin esto, la redirección reutiliza el árbol viejo
   revalidatePath(`/w/${worldSlug}`, "layout");
-  redirect(`/w/${worldSlug}/p/${id}`);
+  redirect(pageHref(worldSlug, id));
 }
 
 /**

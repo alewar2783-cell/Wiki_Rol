@@ -7,6 +7,7 @@ import { type Column, type Entry, groupEntries } from "@/lib/collections/table";
 import type { ViewState } from "@/lib/collections/views";
 import type { ImageInfo } from "@/server/queries/assets";
 import { CellDisplay } from "./table-cell";
+import { pageHref } from "@/lib/page-path";
 
 const CARD_WIDTH = { s: "9rem", m: "12rem", l: "16rem" } as const;
 const MAX_CARD_PROPERTIES = 3;
@@ -82,7 +83,7 @@ export function CollectionGallery({
                   className="border-wiki-border bg-wiki-panel rounded-wiki flex flex-col overflow-hidden border"
                 >
                   <Link
-                    href={`/w/${worldSlug}/p/${entry.id}`}
+                    href={pageHref(worldSlug, entry.id, entry.title)}
                     tabIndex={-1}
                     aria-hidden
                     className="bg-wiki-canvas flex aspect-[4/3] items-center justify-center"
@@ -108,7 +109,7 @@ export function CollectionGallery({
                   <div className="flex min-w-0 flex-col gap-1 p-2">
                     <span className="flex min-w-0 items-center gap-1">
                       <Link
-                        href={`/w/${worldSlug}/p/${entry.id}`}
+                        href={pageHref(worldSlug, entry.id, entry.title)}
                         data-mention-id={entry.id}
                         className="text-wiki-link min-w-0 truncate font-bold hover:underline"
                       >

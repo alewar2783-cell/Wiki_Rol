@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { es } from "@/i18n/es";
 import { crumbsLabel } from "@/lib/links/mentions";
 import { getPagePreview, type PagePreview } from "@/server/actions/links";
+import { pageHref } from "@/lib/page-path";
 
 const SHOW_DELAY_MS = 350; // pasar el ratón de largo por un enlace no abre nada
 const HIDE_DELAY_MS = 200; // margen para mover el ratón del enlace a la tarjeta
@@ -215,7 +216,7 @@ export function MentionPreview({ worldSlug }: { worldSlug: string }) {
           <div className="flex flex-col gap-2 p-3">
             <div>
               <Link
-                href={`/w/${worldSlug}/p/${preview.id}`}
+                href={pageHref(worldSlug, preview.id, preview.title)}
                 className="font-display text-wiki-accent flex items-center gap-2 text-lg font-bold hover:underline"
               >
                 {preview.icon ? <span aria-hidden>{preview.icon}</span> : <FileText size={16} />}
@@ -242,7 +243,7 @@ export function MentionPreview({ worldSlug }: { worldSlug: string }) {
               </dl>
             )}
             <Link
-              href={`/w/${worldSlug}/p/${preview.id}`}
+              href={pageHref(worldSlug, preview.id, preview.title)}
               className="text-wiki-link self-start text-xs hover:underline"
             >
               {es.mentions.previewOpen} →

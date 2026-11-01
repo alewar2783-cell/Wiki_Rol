@@ -16,6 +16,7 @@ import { getWorldTree } from "@/server/queries/pages";
 import { getTemplates } from "@/server/queries/templates";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
+import { pageHref } from "@/lib/page-path";
 
 // Marco común de todo lo que hay dentro de un mundo: barra superior con la participación
 // activa y panel lateral con el árbol de páginas. Las páginas hijas solo dibujan su contenido.
@@ -71,12 +72,12 @@ async function WorldFrame({
       worldHref={`/w/${world.slug}`}
       worldSlug={world.slug}
       settingsHref={isGm ? `/w/${world.slug}/ajustes` : undefined}
-      sheetHref={active?.sheetPageId ? `/w/${world.slug}/p/${active.sheetPageId}` : undefined}
+      sheetHref={active?.sheetPageId ? pageHref(world.slug, active.sheetPageId) : undefined}
       journalHref={
         isGm
           ? undefined
           : active?.journalPageId
-            ? `/w/${world.slug}/p/${active.journalPageId}`
+            ? pageHref(world.slug, active.journalPageId)
             : `/w/${world.slug}/diario`
       }
       requestsHref={`/w/${world.slug}/solicitudes`}
