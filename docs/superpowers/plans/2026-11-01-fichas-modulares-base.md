@@ -43,7 +43,8 @@
 | `supabase/migrations/20261112140000_sheet_creation.sql` | Creación, unión a partida, copia |
 | `supabase/migrations/20261112150000_sheet_writes.sql` | RPC de escritura, sesiones, informe |
 | `supabase/migrations/20261112160000_sheet_template_apply.sql` | Guardar, previsualizar y aplicar moldes |
-| `supabase/migrations/20261112170000_sheet_notes_portrait.sql` | Notas del jugador y retrato |
+| `supabase/migrations/20261112170000_sheet_notes.sql` | Notas del jugador |
+| `supabase/migrations/20261112180000_sheet_portrait.sql` | Retrato |
 | `src/lib/sheets/definition.ts` | Zod de `definition` y de valores por tipo |
 | `src/lib/sheets/variables.ts` | `sheetVariables`, valor visible de un campo |
 | `src/lib/sheets/tabs.ts` | Lógica pura de pestañas |
@@ -183,7 +184,7 @@ select is(pg_temp.presets_of(seed_world), 3, 'los mundos existentes también los
 - Produces:
   - `build_participation_sheet(p_participation_id uuid, p_template_id uuid default null, p_copy_from uuid default null, p_folder_position text default null, p_page_position text default null) returns uuid`, que ahora devuelve el **id de `character_sheets`**. `p_template_id` apunta a `sheet_templates`; si es nulo y no hay copia, usa el predeterminado del mundo.
   - `create_participation_sheet` con la misma firma y comprobación de GM.
-  - `MyParticipation.sheetId: string | null` y `participant.sheetId` en `worlds.ts`, reemplazando `sheetPageId`. Ruta: `/w/{slug}/fichas/{sheetId}`.
+  - `MyParticipation.sheetId: string | null` y `participant.sheetId` en `worlds.ts`, además de `sheetPageId`, que sigue identificando la página vinculada. Ruta: `/w/{slug}/fichas/{sheetId}`.
 
 - [ ] **Step 1: Reescribir `auto_sheet_on_join.test.sql`**
 
@@ -263,7 +264,9 @@ select ok(report_has_sheet_change, 'el informe de sesión lista el cambio');
   - `type SheetField`, `type SheetModule`, `type SheetView` (reflejan `get_sheet`).
   - `sheetVariables(fields: readonly SheetField[], locked?: readonly string[]): Record<string, VariableResult>`.
   - `fieldDisplay(field: SheetField, variables: Record<string, VariableResult>): { kind: "value"; text: string; number: number | null; fromFormula: boolean; overridden: boolean } | { kind: "locked" } | { kind: "error"; message: string }`.
+  - `sheetDiceNotations(fields: readonly SheetField[]): Record<string, string>`.
   - `parseNumberInput(text: string): { ok: true; value: number | null } | { ok: false }` (coma decimal; vacío = null).
+  - `applyIncomingValue(focused: boolean, draft: string, incoming: string): string`.
   - `getSheet(sheetId: string, asParticipation?: string): Promise<SheetView | null>`, `getSheetLockedVariables(sheetId, asParticipation?)`.
   - `rollDice` admite `sourceSheetId?: string`.
 
@@ -285,7 +288,7 @@ expect(fieldDisplay(rango, vars)).toMatchObject({ text: "2t" });
 expect(fieldDisplay(entrenoSinObjetivo, vars)).toMatchObject({ text: "0/?" });
 ```
 
-Un dado (`D34`) no entra en `sheetVariables`. `resolveVariables` de tiradas sustituye `@clave` por su notación: agregar el caso a `src/lib/dice/roll-input.ts` con test `1d20 + @velocidad_dado → 1d20 + D34`, expresando la notación con el formato que el parser acepte (`1d34`).
+Un dado (`D34`) no entra en `sheetVariables`. `resolveVariables` de `src/lib/dice/roll-input.ts` suma un tercer parámetro opcional `dice: Record<string, string>`, que sale de `sheetDiceNotations`. Test: `1d20 + @dado_vel` con `{ dado_vel: "D34" }` da `1d20 + 1d34`.
 
 - [ ] **Step 2: Correr** `pnpm exec vitest run src/lib/sheets/variables.test.ts` → FAIL.
 - [ ] **Step 3: Implementar.** En `rollDice`, si llega `sourceSheetId`, usar `sheetVariables` y pasar `pageId` de la ficha como `p_source_page_id`. Si `sourcePageId` es la página de notas de una ficha, sumar las variables de esa ficha a las de sus bloques (SHEET-09).
@@ -309,7 +312,6 @@ Un dado (`D34`) no entra en `sheetVariables`. `resolveVariables` de tiradas sust
   - `deleteSheetField({ worldSlug, fieldId })`
   - `setSheetModulePublic({ worldSlug, moduleId, isPublic })`
   - `setSheetFieldHidden({ worldSlug, fieldId, isHidden })`
-  - `fetchSheetView(sheetId: string): Promise<SheetView | null>`
   - `createSheet` sigue, con fuentes `template:<id>` y `copy:<participación>`.
   - Se conservan `changeSheetValue` y `fetchSheetValues`, usadas por los bloques.
 
@@ -373,12 +375,12 @@ select is(batches_of_apply, 1, 'todo en un lote del historial');
 ### Task 8: Pantalla de ficha con HUD
 
 **Files:**
-- Create: `src/app/w/[worldSlug]/fichas/[sheetId]/page.tsx`, `src/components/character-sheet/sheet-screen.tsx`, `sheet-hud.tsx`, `sheet-module.tsx`, `sheet-field.tsx`, `sheet-field.test.tsx`, `add-field-form.tsx`, `e2e/sheets.spec.ts`
+- Create: `src/app/w/[worldSlug]/fichas/[sheetId]/page.tsx`, `src/components/character-sheet/sheet-screen.tsx`, `sheet-hud.tsx`, `sheet-module.tsx`, `sheet-field.tsx`, `add-field-form.tsx`, `e2e/sheets.spec.ts`
 - Modify: `src/app/w/[worldSlug]/layout.tsx`, `src/components/shell/topbar.tsx` (si cambia el destino), `src/app/w/[worldSlug]/p/[pageId]/page.tsx`, `src/i18n/es.ts`
 
 **Interfaces:**
 - Consumes: `getSheet`, `getSheetLockedVariables`, `sheetVariables`, `fieldDisplay`, `parseNumberInput`, acciones de Task 6, `useSheetEvents`.
-- Produces: `SheetScreen({ worldSlug, sheet, locked, images, canEdit, isGm, notes })`, `SheetFieldView({ field, display, canEdit, onChange })`.
+- Produces: `SheetScreen({ worldSlug, sheet, locked, canEdit, isGm })`, `SheetFieldView({ field, display, canEdit, onChange })`. Las tareas 9 y 10 suman `notes` y `portraitUrl`. Los avisos en tiempo real llaman a `router.refresh`, como `LiveSheet`.
 
 **Comportamiento:**
 - Guardado optimista por campo: si falla, vuelve al valor anterior y muestra el error.
@@ -391,7 +393,7 @@ select is(batches_of_apply, 1, 'todo en un lote del historial');
 - `sheetHref` (layout) y el enlace **Abrir ficha** de la página vinculada apuntan a `/w/{slug}/fichas/{sheetId}`.
 - Sin Equipo activo en esta parte.
 
-- [ ] **Step 1: Escribir `sheet-field.test.tsx`** (entorno de Vitest con React si existe; si no, extraer `applyIncomingValue(focused, draft, incoming)` a `src/lib/sheets/variables.ts` y testear esa función pura):
+- [ ] **Step 1: Sumar a `variables.test.ts`**, porque el repo no tiene pruebas de componentes:
 
 ```ts
 expect(applyIncomingValue(true, "17", "16")).toBe("17");   // Review Focus 1
@@ -421,7 +423,7 @@ test("escribir 3,5 lo guarda; escribir texto muestra error y vuelve al valor", .
 ### Task 9: Subpáginas, pestañas y notas
 
 **Files:**
-- Create: `src/lib/sheets/tabs.ts`, `src/lib/sheets/tabs.test.ts`, `src/components/character-sheet/sheet-tabs.tsx`, `sheet-notes.tsx`, `supabase/migrations/20261112170000_sheet_notes_portrait.sql`, `supabase/tests/sheet_notes.test.sql`
+- Create: `src/lib/sheets/tabs.ts`, `src/lib/sheets/tabs.test.ts`, `src/components/character-sheet/sheet-tabs.tsx`, `sheet-notes.tsx`, `supabase/migrations/20261112170000_sheet_notes.sql`, `supabase/tests/sheet_notes.test.sql`
 - Modify: `src/components/character-sheet/sheet-screen.tsx`, `src/app/w/[worldSlug]/fichas/[sheetId]/page.tsx`, `e2e/sheets.spec.ts`
 
 **Interfaces:**
@@ -456,8 +458,8 @@ expect(splitTab(state2, "notas").panes).toEqual(["stats", "notas"]);
 ### Task 10: Retrato
 
 **Files:**
-- Modify: `supabase/migrations/20261112170000_sheet_notes_portrait.sql` (si Task 9 aún no se mergeó), `src/server/actions/sheets.ts`, `src/components/character-sheet/sheet-hud.tsx`, `src/i18n/es.ts`
-- Create: `src/components/character-sheet/portrait.tsx`, `supabase/tests/sheet_portrait.test.sql`
+- Modify: `src/server/actions/sheets.ts`, `src/components/character-sheet/sheet-hud.tsx`, `src/i18n/es.ts`
+- Create: `supabase/migrations/20261112180000_sheet_portrait.sql`, `src/components/character-sheet/portrait.tsx`, `supabase/tests/sheet_portrait.test.sql`
 
 **Interfaces:**
 - Produces:
