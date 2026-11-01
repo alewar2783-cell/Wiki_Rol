@@ -71,6 +71,7 @@ Mundo ──1:N──► world_items ──página opcional──► pages (kind
   la ficha no tiene tabla. No admite campos.
 - Un campo `slot` no entra en fórmulas ni en tiradas. El jugador no puede cambiarlo, ni agregar uno propio.
 - Una moneda sí entra en fórmulas, como cualquier número.
+- `coin_value` solo se define en el molde. Un número propio que agregue el jugador no es moneda y no se puede convertir.
 - `change_sheet_field` deja a un `slot` cambiar solo por el GM. Cambiarlo en una ficha es el "límite por jugador". Aplicar
   un molde conserva ese valor, como cualquier otro.
 
@@ -211,7 +212,8 @@ Se aplican en la base. `sheet_items` y `world_items` no se escriben directo: se 
 
 - **"Ver como…"** es solo lectura.
 - **Historial:** `audit_row` en `sheet_items` y `world_items`.
-- **Tiempo real:** un trigger de `sheet_items` avisa por `sheet_events`, sin datos, igual que `sheet_fields`.
+- **Tiempo real:** un trigger de `sheet_items` avisa por `sheet_events`, sin datos, igual que `sheet_fields`. El catálogo no
+  es en tiempo real: se actualiza al abrirlo o recargarlo.
 
 ## Pantallas
 
