@@ -373,6 +373,17 @@ export const es = {
       status: "Estado",
     },
     displays: { bar: "Barra", pips: "Casillas", counter: "Contador" },
+    tabs: {
+      access: "Subpáginas de la ficha",
+      open: "Pestañas abiertas",
+      names: { trasfondo: "Trasfondo", stats: "Stats", notas: "Notas" },
+      journal: "Diario",
+      split: (name: string) => `Ver ${name} al lado`,
+      unsplit: "Ver una sola",
+      close: (name: string) => `Cerrar ${name}`,
+      noNotes: "Todavía no hay notas.",
+      noStats: "No hay nada que ver acá.",
+    },
     errors: {
       notYours: "Solo puedes cambiar tu propia ficha.",
       invalid: "Ese valor no es válido para este campo.",

@@ -2,8 +2,14 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
+import { SheetNotes } from "@/components/character-sheet/sheet-notes";
 import { SheetScreen } from "@/components/character-sheet/sheet-screen";
 import { es } from "@/i18n/es";
+import { sheetVariables } from "@/lib/sheets/variables";
+import { getImageUrls, imageAssetIds } from "@/server/queries/assets";
+import { getPageBlocks } from "@/server/queries/blocks";
+import { getAudienceOptions } from "@/server/queries/pages";
+import { getPageHistory } from "@/server/queries/save-points";
 import { getSheet, getSheetLockedVariables } from "@/server/queries/sheets";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
@@ -38,6 +44,15 @@ async function SheetContent({
 
   const isGm = world.myRole === "gm";
   const canEdit = !viewAs && (sheet.viewer === "gm" || sheet.viewer === "owner");
+  // Las notas viven en una página que el compañero de partida no ve
+  const showNotes = sheet.viewer !== "mate";
+  const gmEditor = isGm && !viewAs;
+  const [blocks, audiences, history] = await Promise.all([
+    showNotes ? getPageBlocks(sheet.pageId, viewAs?.id) : Promise.resolve([]),
+    gmEditor ? getAudienceOptions(world.id) : Promise.resolve(null),
+    gmEditor ? getPageHistory(sheet.pageId) : Promise.resolve({ hasUnsaved: false }),
+  ]);
+  const images = await getImageUrls(imageAssetIds(blocks));
   return (
     <SheetScreen
       worldSlug={world.slug}
@@ -45,6 +60,22 @@ async function SheetContent({
       locked={locked}
       canEdit={canEdit}
       isGm={isGm}
+      journalHref={sheet.viewer === "owner" ? `/w/${world.slug}/diario` : null}
+      notes={
+        showNotes ? (
+          <SheetNotes
+            worldId={world.id}
+            worldSlug={world.slug}
+            pageId={sheet.pageId}
+            blocks={blocks}
+            images={images}
+            variables={sheetVariables(sheet.fields, locked)}
+            mode={canEdit ? (gmEditor ? "gm" : "owner") : "read"}
+            audiences={audiences}
+            hasUnsaved={history.hasUnsaved}
+          />
+        ) : null
+      }
     />
   );
 }

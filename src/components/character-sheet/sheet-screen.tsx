@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useMemo, useRef, useState, useTransition } from "react";
+import { type ReactNode, useCallback, useMemo, useRef, useState, useTransition } from "react";
 import { useSheetEvents } from "@/components/sheet/live-sheet";
 import { es } from "@/i18n/es";
 import type { ResourceDisplay, SheetFieldKind } from "@/lib/sheets/definition";
@@ -18,6 +18,7 @@ import {
 import type { FieldActions, FieldPatch } from "./sheet-field";
 import { SheetHud } from "./sheet-hud";
 import { type ModuleContext, SheetModuleView } from "./sheet-module";
+import { SheetTabs } from "./sheet-tabs";
 
 // La pantalla de una ficha. Cada cambio se ve al instante y se guarda solo; si la base lo rechaza,
 // el campo vuelve al valor anterior y dice por qué. Los cambios de los demás llegan por el aviso en
@@ -35,12 +36,17 @@ export function SheetScreen({
   locked,
   canEdit,
   isGm,
+  journalHref,
+  notes,
 }: {
   worldSlug: string;
   sheet: SheetView;
   locked: string[];
   canEdit: boolean;
   isGm: boolean;
+  journalHref: string | null;
+  /** Las notas, si quien mira las puede leer. */
+  notes: ReactNode;
 }) {
   const router = useRouter();
   const [live, setLive] = useState(false);
@@ -141,7 +147,22 @@ export function SheetScreen({
   };
 
   const fieldsOf = (moduleId: string) => fields.filter((field) => field.moduleId === moduleId);
-  const below = sheet.modules.filter((module) => module.group !== "hud" && !module.hud);
+  const moduleGrid = (group: "stats" | "trasfondo") => {
+    const modules = sheet.modules.filter((module) => module.group === group && !module.hud);
+    return modules.length > 0 ? (
+      <div className="grid gap-4 xl:grid-cols-2">
+        {modules.map((module) => (
+          <SheetModuleView
+            key={module.id}
+            module={module}
+            fields={fieldsOf(module.id)}
+            context={context}
+          />
+        ))}
+      </div>
+    ) : null;
+  };
+  const trasfondo = moduleGrid("trasfondo");
 
   return (
     <div data-page-id={sheet.pageId} className="mx-auto flex max-w-5xl flex-col gap-4">
@@ -154,16 +175,17 @@ export function SheetScreen({
         </p>
       )}
       <SheetHud sheet={sheet} modules={sheet.modules} fieldsOf={fieldsOf} context={context} />
-      <div className="grid gap-4 md:grid-cols-2">
-        {below.map((module) => (
-          <SheetModuleView
-            key={module.id}
-            module={module}
-            fields={fieldsOf(module.id)}
-            context={context}
-          />
-        ))}
-      </div>
+      <SheetTabs
+        sheetId={sheet.id}
+        journalHref={journalHref}
+        panels={{
+          ...(trasfondo ? { trasfondo } : {}),
+          stats: moduleGrid("stats") ?? (
+            <p className="text-wiki-muted text-sm">{es.sheets.tabs.noStats}</p>
+          ),
+          ...(notes ? { notas: notes } : {}),
+        }}
+      />
     </div>
   );
 }

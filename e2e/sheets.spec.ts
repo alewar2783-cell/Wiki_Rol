@@ -145,6 +145,63 @@ test("Ver como es solo lectura", async ({ browser, page }) => {
   await expect(page.getByText("CANARIO-")).toHaveCount(0);
 });
 
+test("las pestañas se recuerdan y se dividen en PC", async ({ page }) => {
+  await signIn(page, "ana@wiki.local");
+  await openLive(page, await lyraSheet(page));
+  const access = page.getByRole("navigation", { name: "Subpáginas de la ficha" });
+  await access.getByRole("button", { name: "Notas" }).click();
+  await access.getByRole("button", { name: "Trasfondo" }).click();
+  await expect(page.getByRole("tabpanel", { name: "Trasfondo" })).toBeVisible();
+  await expect(page.getByRole("tabpanel", { name: "Stats" })).toBeHidden();
+
+  await page.reload();
+  await expect(page.getByRole("tab", { name: "Notas" })).toBeVisible();
+  await expect(page.getByRole("tabpanel", { name: "Trasfondo" })).toBeVisible();
+
+  // Dos paneles a la vez en PC
+  await page.getByRole("button", { name: "Ver Notas al lado" }).click();
+  await expect(page.getByRole("tabpanel", { name: "Trasfondo" })).toBeVisible();
+  await expect(page.getByRole("tabpanel", { name: "Notas" })).toBeVisible();
+
+  // En el celular se ve uno por vez, y no se ofrece dividir
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect(page.getByRole("tabpanel", { name: "Trasfondo" })).toBeHidden();
+  await expect(page.getByRole("tabpanel", { name: "Notas" })).toBeVisible();
+  await page.getByRole("tab", { name: "Stats" }).click();
+  await expect(page.getByRole("tabpanel", { name: "Stats" })).toBeVisible();
+  await expect(page.getByRole("tabpanel", { name: "Notas" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Ver Notas al lado" })).toBeHidden();
+});
+
+test("Ana escribe una nota y el GM la lee", async ({ browser }) => {
+  const stamp = `Nota ${Date.now()}`;
+  const ana = await (await browser.newContext()).newPage();
+  await signIn(ana, "ana@wiki.local");
+  const href = await lyraSheet(ana);
+  await openLive(ana, href);
+  await ana
+    .getByRole("navigation", { name: "Subpáginas de la ficha" })
+    .getByRole("button", { name: "Notas" })
+    .click();
+  const notes = ana.getByRole("tabpanel", { name: "Notas" });
+  await notes.locator("[contenteditable=true]").last().click();
+  await ana.keyboard.press("Control+End");
+  await ana.keyboard.press("Enter");
+  await ana.keyboard.type(stamp);
+  await expect(notes.getByText("Guardado").first()).toBeVisible({ timeout: 15_000 });
+
+  const gm = await (await browser.newContext()).newPage();
+  await signIn(gm, "gm@wiki.local");
+  await openLive(gm, href);
+  await gm
+    .getByRole("navigation", { name: "Subpáginas de la ficha" })
+    .getByRole("button", { name: "Notas" })
+    .click();
+  await expect(gm.getByRole("tabpanel", { name: "Notas" }).getByText(stamp)).toBeVisible();
+  await gm.context().close();
+  await ana.context().close();
+});
+
 test("agregar un recurso propio", async ({ page }) => {
   await signIn(page, "ana@wiki.local");
   await openLive(page, await lyraSheet(page));
