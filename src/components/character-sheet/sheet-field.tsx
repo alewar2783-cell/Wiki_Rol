@@ -202,7 +202,8 @@ function ResourceControl({
   const max = asNumber(field.value.max);
   const shownMax =
     display.kind === "value" ? Number(display.text.split("/")[1]?.replace(",", ".")) : NaN;
-  const limit = Number.isFinite(shownMax) ? shownMax : (max ?? 0);
+  // Un máximo calculado que no se puede mostrar no cae en el número guardado: sería uno viejo
+  const limit = Number.isFinite(shownMax) ? shownMax : field.formula ? 0 : (max ?? 0);
   const invalid = () => actions.onError(field.id, es.sheets.errors.invalid);
   const way = field.config.display ?? "bar";
   return (
@@ -226,8 +227,12 @@ function ResourceControl({
               onInvalid={invalid}
             />
             <span className="text-wiki-muted">/</span>
-            {field.formula ? (
-              <span className="tabular-nums">{numberText(limit)}</span>
+            {display.kind === "locked" ? (
+              <Lock size={12} aria-label={es.sheets.locked} />
+            ) : field.formula ? (
+              <span className="tabular-nums">
+                {display.kind === "value" ? numberText(limit) : "—"}
+              </span>
             ) : (
               <NumberBox
                 label={es.sheets.maxOf(field.label)}
@@ -240,11 +245,9 @@ function ResourceControl({
           </span>
         ) : (
           <span className="text-sm tabular-nums">
-            {display.kind === "value" ? (
-              display.text
-            ) : (
-              <Lock size={12} aria-label={es.sheets.locked} />
-            )}
+            {display.kind === "value" && display.text}
+            {display.kind === "locked" && <Lock size={12} aria-label={es.sheets.locked} />}
+            {display.kind === "error" && "—"}
           </span>
         )}
       </div>
@@ -286,6 +289,7 @@ function ResourceControl({
           })}
         </div>
       )}
+      {display.kind === "error" && <FieldError message={display.message} />}
     </div>
   );
 }

@@ -61,6 +61,18 @@ export function SheetScreen({
   const [, startTransition] = useTransition();
   // Con − − − seguidos hay varios guardados en camino: lo optimista se quita con el último
   const inFlight = useRef(new Map<string, number>());
+  // Ya guardados, pero sin la ficha nueva todavía: otro − ahora contaría desde el valor viejo
+  const [settled, setSettled] = useState<string[]>([]);
+  const [seenFields, setSeenFields] = useState(sheet.fields);
+  if (seenFields !== sheet.fields) {
+    setSeenFields(sheet.fields);
+    if (settled.length > 0) {
+      setSettled([]);
+      setPending((all) =>
+        Object.fromEntries(Object.entries(all).filter(([id]) => !settled.includes(id))),
+      );
+    }
+  }
 
   const fields: SheetField[] = useMemo(
     () =>
@@ -80,6 +92,7 @@ export function SheetScreen({
     (fieldId: string, patch: FieldPatch) => {
       setError(fieldId, null);
       setPending((all) => ({ ...all, [fieldId]: { ...all[fieldId], ...patch } }));
+      setSettled((all) => all.filter((id) => id !== fieldId));
       inFlight.current.set(fieldId, (inFlight.current.get(fieldId) ?? 0) + 1);
       startTransition(async () => {
         const outcome = await changeSheetField({ worldSlug, fieldId, value: patch });
@@ -87,7 +100,9 @@ export function SheetScreen({
         else setError(fieldId, outcome.error);
         const left = (inFlight.current.get(fieldId) ?? 1) - 1;
         inFlight.current.set(fieldId, left);
-        if (left === 0) setPending((all) => without(all, fieldId));
+        if (left > 0) return;
+        if (outcome.ok) setSettled((all) => [...all, fieldId]);
+        else setPending((all) => without(all, fieldId));
       });
     },
     [router, setError, worldSlug],

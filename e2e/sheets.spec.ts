@@ -319,6 +319,93 @@ test("escribir 3,5 lo guarda; escribir texto muestra error y vuelve al valor", a
   await expect(page.getByLabel("Armadura", { exact: true })).toHaveValue("3,5");
 });
 
+test("el máximo calculado de un recurso muestra candado o error, no un número viejo", async ({
+  browser,
+}) => {
+  const ana = await (await browser.newContext()).newPage();
+  await signIn(ana, "ana@wiki.local");
+  const href = await lyraSheet(ana);
+  const gm = await (await browser.newContext()).newPage();
+  await signIn(gm, "gm@wiki.local");
+  await openLive(gm, href);
+  await openLive(ana, href);
+
+  const resources = gm.getByRole("region", { name: "Recursos" });
+  await resources.getByRole("button", { name: "Agregar campo a Recursos" }).click();
+  await resources.getByLabel("Nombre", { exact: true }).filter({ visible: true }).fill("Aguante");
+  await resources.getByLabel("Tipo").filter({ visible: true }).selectOption("resource");
+  await resources.getByRole("button", { name: "Agregar", exact: true }).click();
+  await setNumber(gm, "Máximo de Aguante", "7");
+
+  const setFormula = async (formula: string) => {
+    const tools = gm.locator("details", { has: gm.getByLabel("Opciones de Aguante") });
+    if ((await tools.getAttribute("open")) === null)
+      await gm.getByLabel("Opciones de Aguante").click();
+    await tools.getByLabel("Fórmula del máximo").fill(formula);
+    await tools.getByRole("button", { name: "Guardar", exact: true }).click();
+  };
+
+  // Depende de la Corrupción oculta: el GM ve 8, y Ana un candado y ninguna barra con el 7 viejo
+  await setFormula("@corrupcion * 2");
+  await expect(resources.getByRole("progressbar", { name: "Aguante" })).toHaveAttribute(
+    "aria-valuemax",
+    "8",
+  );
+  const anaResources = ana.getByRole("region", { name: "Recursos" });
+  await expect(anaResources.getByLabel("Depende de un valor que no puedes ver")).toBeVisible();
+  await expect(anaResources.getByRole("progressbar", { name: "Aguante" })).toHaveCount(0);
+
+  // Una fórmula que no se puede calcular avisa a los dos
+  await setFormula("@no_existe + 1");
+  await expect(resources.getByRole("alert")).toBeVisible();
+  await expect(resources.getByRole("progressbar", { name: "Aguante" })).toHaveCount(0);
+  await expect(anaResources.getByRole("alert")).toBeVisible();
+
+  await gm.getByRole("button", { name: "Quitar Aguante" }).click();
+  await expect(gm.getByLabel("Aguante", { exact: true })).toHaveCount(0);
+  await gm.context().close();
+  await ana.context().close();
+});
+
+test("dos toques seguidos no pierden ninguno, aunque la ficha tarde en volver", async ({
+  page,
+}) => {
+  await signIn(page, "ana@wiki.local");
+  const href = await lyraSheet(page);
+  await openLive(page, href);
+  const life = page.getByRole("region", { name: "Recursos" }).getByRole("textbox", {
+    name: "Vida",
+    exact: true,
+  });
+  const before = Number(await life.inputValue());
+
+  // La ficha actualizada tarda: guardar ya terminó, pero la nueva queda retenida hasta soltarla
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  await page.route(
+    (url) => url.pathname === href,
+    async (route) => {
+      if (route.request().method() === "GET" && route.request().headers()["rsc"]) await held;
+      await route.continue().catch(() => {});
+    },
+  );
+  const firstSave = page.waitForResponse((response) => response.request().method() === "POST");
+  await page.getByLabel("Restar a Vida").click();
+  await firstSave;
+  await expect(life).toHaveValue(String(before - 1));
+  await page.getByLabel("Restar a Vida").click();
+  await expect(life).toHaveValue(String(before - 2));
+  release();
+  await saved(page);
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+
+  await openLive(page, href);
+  await expect(life).toHaveValue(String(before - 2));
+  await life.fill(String(before));
+  await life.blur();
+  await saved(page);
+});
+
 test("DoD Base: del unirse a la partida al molde aplicado", async ({ browser }) => {
   test.setTimeout(240_000);
   const run = Date.now().toString(36);
