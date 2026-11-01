@@ -1167,6 +1167,9 @@ isOneToOne: false
 "add_journal_note":
 { Args: { "p_new_title": string,"p_participation_id": string,"p_text": string }; Returns: string
                            },
+"add_sheet_field":
+{ Args: { "p_config"?: Json,"p_key": string,"p_kind": Database["public"]['Enums']["sheet_field_kind"],"p_label": string,"p_module_id": string }; Returns: string
+                           },
 "apply_block_ops":
 { Args: { "p_ops": Json,"p_page_id": string }; Returns: undefined
                            },
@@ -1203,6 +1206,9 @@ isOneToOne: false
 "canonical_mentions":
 { Args: { "p_node": Json }; Returns: Json
                            },
+"change_sheet_field":
+{ Args: { "p_field_id": string,"p_value": Json }; Returns: Json
+                           },
 "clear_roll_log":
 { Args: { "p_all"?: boolean,"p_playthrough_id": string,"p_session_id"?: string,"p_world_id": string }; Returns: number
                            },
@@ -1235,6 +1241,9 @@ isOneToOne: false
                            },
 "create_save_point":
 { Args: { "p_kind"?: string,"p_label"?: string,"p_page_id": string }; Returns: string
+                           },
+"delete_sheet_field":
+{ Args: { "p_field_id": string }; Returns: undefined
                            },
 "dice_terms":
 { Args: { "p_expression": string }; Returns: {
@@ -1328,6 +1337,9 @@ isOneToOne: false
                            },
 "get_sheet":
 { Args: { "p_as_participation"?: string,"p_sheet_id": string }; Returns: Json
+                           },
+"get_sheet_locked_variables":
+{ Args: { "p_as_participation"?: string,"p_sheet_id": string }; Returns: (string)[]
                            },
 "get_world_tree":
 { Args: { "p_as_participation"?: string,"p_world_id": string }; Returns: {
@@ -1623,6 +1635,12 @@ isOneToOne: false
 "set_pages_visibility":
 { Args: { "p_page_ids": (string)[],"p_visibility": Database["public"]['Enums']["visibility_level"] }; Returns: number
                            },
+"set_sheet_field_hidden":
+{ Args: { "p_field_id": string,"p_hidden": boolean }; Returns: undefined
+                           },
+"set_sheet_module_public":
+{ Args: { "p_module_id": string,"p_public": boolean }; Returns: undefined
+                           },
 "share_journal_entry":
 { Args: { "p_page_id": string,"p_with": (string)[] }; Returns: undefined
                            },
@@ -1632,11 +1650,20 @@ isOneToOne: false
 "sheet_block_keys":
 { Args: { "p_content": Json,"p_type": string }; Returns: (string)[]
                            },
+"sheet_config_for":
+{ Args: { "p_config": Json,"p_kind": Database["public"]['Enums']["sheet_field_kind"] }; Returns: Json
+                           },
 "sheet_definition_is_valid":
 { Args: { "p_definition": Json }; Returns: boolean
                            },
 "sheet_has_public_module":
 { Args: { "p_sheet_id": string }; Returns: boolean
+                           },
+"sheet_notify":
+{ Args: { "p_sheet_id": string }; Returns: undefined
+                           },
+"sheet_number_is_valid":
+{ Args: { "p_value": Json }; Returns: boolean
                            },
 "sheet_position":
 { Args: { "p_index": number }; Returns: string
@@ -1646,6 +1673,12 @@ isOneToOne: false
                            },
 "sheet_row_readable":
 { Args: { "p_is_hidden": boolean,"p_is_public": boolean,"p_sheet_id": string }; Returns: boolean
+                           },
+"sheet_touch_session":
+{ Args: { "p_sheet_id": string }; Returns: undefined
+                           },
+"sheet_value_is_valid":
+{ Args: { "p_kind": Database["public"]['Enums']["sheet_field_kind"],"p_value": Json }; Returns: boolean
                            },
 "sheet_viewer":
 { Args: { "p_as_participation"?: string,"p_sheet_id": string }; Returns: string
@@ -1687,6 +1720,9 @@ isOneToOne: false
                            },
 "trash_world":
 { Args: { "p_world_id": string }; Returns: undefined
+                           },
+"update_sheet_field":
+{ Args: { "p_config"?: Json,"p_field_id": string,"p_formula"?: string,"p_label": string }; Returns: undefined
                            },
 "use_sheet_block":
 { Args: { "p_block_id": string,"p_change": Json }; Returns: Json

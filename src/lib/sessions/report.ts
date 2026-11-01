@@ -26,10 +26,37 @@ type Content = Record<string, unknown>;
 const asContent = (value: unknown): Content =>
   value && typeof value === "object" && !Array.isArray(value) ? (value as Content) : {};
 
+/** El valor de un campo de ficha modular, en palabras. */
+function fieldValueText(kind: unknown, value: unknown): string {
+  const read = asContent(value);
+  const number = (raw: unknown) => (typeof raw === "number" ? formatResult(raw) : null);
+  switch (kind) {
+    case "number":
+      return number(read.override) ?? number(read.number) ?? "—";
+    case "resource":
+      return `${number(read.current) ?? "—"}/${number(read.max) ?? "—"}`;
+    case "training":
+      return `${number(read.current) ?? "—"}/${number(read.target) ?? "?"}`;
+    case "dice":
+      return typeof read.notation === "string" && read.notation ? read.notation : "—";
+    case "text":
+      return typeof read.text === "string" && read.text ? read.text : "—";
+    default:
+      return "—";
+  }
+}
+
 /** Un cambio de valor de una ficha, en palabras: "Vida: 10 → 7", "Envenenada: sí". */
 export function describeSheetChange(type: string, before: unknown, after: unknown): string[] {
   const old = asContent(before);
   const now = asContent(after);
+  if (type === "sheet_field") {
+    const label = now.label ?? old.label ?? "?";
+    const value = asContent(now.value);
+    if (now.kind === "status") return [`${label}: ${value.on ? "sí" : "no"}`];
+    if (now.kind === "checkbox") return [`${label}: ${value.checked ? "sí" : "no"}`];
+    return [`${label}: ${fieldValueText(old.kind, old.value)} → ${fieldValueText(now.kind, value)}`];
+  }
   if (type === "counter" || type === "progress") {
     const read = type === "counter" ? counterOf : progressOf;
     const from = read(old);
