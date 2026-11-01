@@ -1,0 +1,169 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useCallback, useMemo, useRef, useState, useTransition } from "react";
+import { useSheetEvents } from "@/components/sheet/live-sheet";
+import { es } from "@/i18n/es";
+import type { ResourceDisplay, SheetFieldKind } from "@/lib/sheets/definition";
+import { type SheetField, type SheetView, sheetVariables } from "@/lib/sheets/variables";
+import {
+  addSheetField,
+  changeSheetField,
+  deleteSheetField,
+  setSheetFieldHidden,
+  setSheetModulePublic,
+  type SheetOutcome,
+  updateSheetField,
+} from "@/server/actions/sheets";
+import type { FieldActions, FieldPatch } from "./sheet-field";
+import { SheetHud } from "./sheet-hud";
+import { type ModuleContext, SheetModuleView } from "./sheet-module";
+
+// La pantalla de una ficha. Cada cambio se ve al instante y se guarda solo; si la base lo rechaza,
+// el campo vuelve al valor anterior y dice por qué. Los cambios de los demás llegan por el aviso en
+// tiempo real (sin datos): se vuelve a pedir la ficha y la base da solo lo que quien mira puede ver.
+
+function without<T>(all: Record<string, T>, key: string): Record<string, T> {
+  const copy = { ...all };
+  delete copy[key];
+  return copy;
+}
+
+export function SheetScreen({
+  worldSlug,
+  sheet,
+  locked,
+  canEdit,
+  isGm,
+}: {
+  worldSlug: string;
+  sheet: SheetView;
+  locked: string[];
+  canEdit: boolean;
+  isGm: boolean;
+}) {
+  const router = useRouter();
+  const [live, setLive] = useState(false);
+  useSheetEvents(sheet.pageId, router.refresh, setLive);
+
+  const [pending, setPending] = useState<Record<string, FieldPatch>>({});
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [generalError, setGeneralError] = useState<string | null>(null);
+  const [, startTransition] = useTransition();
+  // Con − − − seguidos hay varios guardados en camino: lo optimista se quita con el último
+  const inFlight = useRef(new Map<string, number>());
+
+  const fields: SheetField[] = useMemo(
+    () =>
+      sheet.fields.map((field) => {
+        const patch = pending[field.id];
+        return patch ? { ...field, value: { ...field.value, ...patch } } : field;
+      }),
+    [sheet.fields, pending],
+  );
+  const variables = useMemo(() => sheetVariables(fields, locked), [fields, locked]);
+
+  const setError = useCallback((fieldId: string, message: string | null) => {
+    setErrors((all) => (message ? { ...all, [fieldId]: message } : without(all, fieldId)));
+  }, []);
+
+  const onChange = useCallback(
+    (fieldId: string, patch: FieldPatch) => {
+      setError(fieldId, null);
+      setPending((all) => ({ ...all, [fieldId]: { ...all[fieldId], ...patch } }));
+      inFlight.current.set(fieldId, (inFlight.current.get(fieldId) ?? 0) + 1);
+      startTransition(async () => {
+        const outcome = await changeSheetField({ worldSlug, fieldId, value: patch });
+        if (outcome.ok) router.refresh();
+        else setError(fieldId, outcome.error);
+        const left = (inFlight.current.get(fieldId) ?? 1) - 1;
+        inFlight.current.set(fieldId, left);
+        if (left === 0) setPending((all) => without(all, fieldId));
+      });
+    },
+    [router, setError, worldSlug],
+  );
+
+  // Lo que no es un valor: se espera a la respuesta y se vuelve a pedir la ficha
+  const run = useCallback(
+    (task: () => Promise<SheetOutcome>, fieldId?: string) => {
+      setGeneralError(null);
+      startTransition(async () => {
+        const outcome = await task();
+        if (outcome.ok) router.refresh();
+        else if (fieldId) setError(fieldId, outcome.error);
+        else setGeneralError(outcome.error);
+      });
+    },
+    [router, setError],
+  );
+
+  const actions: FieldActions = useMemo(
+    () => ({
+      onChange,
+      onError: setError,
+      onHide: (fieldId, isHidden) =>
+        run(() => setSheetFieldHidden({ worldSlug, fieldId, isHidden }), fieldId),
+      onDelete: (fieldId) => run(() => deleteSheetField({ worldSlug, fieldId }), fieldId),
+      onUpdate: (fieldId, label, formula) =>
+        run(
+          () =>
+            updateSheetField({
+              worldSlug,
+              fieldId,
+              label,
+              ...(formula !== undefined ? { formula } : {}),
+            }),
+          fieldId,
+        ),
+    }),
+    [onChange, run, setError, worldSlug],
+  );
+
+  const context: ModuleContext = {
+    variables,
+    canEdit,
+    isGm,
+    errors,
+    actions,
+    onPublic: (moduleId, isPublic) =>
+      run(() => setSheetModulePublic({ worldSlug, moduleId, isPublic })),
+    onAdd: (moduleId, label, kind: SheetFieldKind, display: ResourceDisplay | null) =>
+      run(() =>
+        addSheetField({
+          worldSlug,
+          moduleId,
+          label,
+          kind,
+          ...(display ? { config: { display } } : {}),
+        }),
+      ),
+  };
+
+  const fieldsOf = (moduleId: string) => fields.filter((field) => field.moduleId === moduleId);
+  const below = sheet.modules.filter((module) => module.group !== "hud" && !module.hud);
+
+  return (
+    <div data-page-id={sheet.pageId} className="mx-auto flex max-w-5xl flex-col gap-4">
+      {/* Marca invisible: los tests esperan a que el aviso esté conectado antes de cambiar nada */}
+      <span hidden data-live-sheet={live ? "on" : "off"} />
+      {!canEdit && isGm && <p className="text-wiki-warning text-sm">{es.sheets.viewAsReadOnly}</p>}
+      {generalError && (
+        <p role="alert" className="text-wiki-danger text-sm">
+          {generalError}
+        </p>
+      )}
+      <SheetHud sheet={sheet} modules={sheet.modules} fieldsOf={fieldsOf} context={context} />
+      <div className="grid gap-4 md:grid-cols-2">
+        {below.map((module) => (
+          <SheetModuleView
+            key={module.id}
+            module={module}
+            fields={fieldsOf(module.id)}
+            context={context}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}

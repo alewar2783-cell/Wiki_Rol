@@ -1,0 +1,608 @@
+"use client";
+
+import { Dices, EyeOff, Lock, Minus, Plus, Settings2, Trash2 } from "lucide-react";
+import { type KeyboardEvent, useRef, useState } from "react";
+import { es } from "@/i18n/es";
+import {
+  applyIncomingValue,
+  type FieldDisplay,
+  parseNumberInput,
+  type SheetField,
+} from "@/lib/sheets/variables";
+
+// Un campo de la ficha. Se edita en el lugar y se guarda solo al salir del campo (o con − y +).
+// Mientras alguien escribe, un aviso en tiempo real no pisa lo que está escribiendo.
+
+export type FieldPatch = Record<string, unknown>;
+
+export type FieldActions = {
+  onChange: (fieldId: string, patch: FieldPatch) => void;
+  onError: (fieldId: string, message: string) => void;
+  onHide: (fieldId: string, hidden: boolean) => void;
+  onDelete: (fieldId: string) => void;
+  onUpdate: (fieldId: string, label: string, formula: string | undefined) => void;
+};
+
+const numberText = (value: unknown) =>
+  typeof value === "number" ? String(value).replace(".", ",") : "";
+const asNumber = (value: unknown) => (typeof value === "number" ? value : null);
+
+const box =
+  "border-wiki-border bg-wiki-bg rounded-wiki border px-1.5 py-0.5 text-sm disabled:opacity-60";
+const iconButton =
+  "text-wiki-muted hover:text-wiki-text hover:bg-wiki-hover rounded-wiki p-1 disabled:opacity-40";
+
+function NumberBox({
+  label,
+  value,
+  disabled,
+  onCommit,
+  onInvalid,
+}: {
+  label: string;
+  value: unknown;
+  disabled: boolean;
+  onCommit: (value: number | null) => void;
+  onInvalid: () => void;
+}) {
+  const incoming = numberText(value);
+  const [focused, setFocused] = useState(false);
+  const [draft, setDraft] = useState(incoming);
+  const cancelled = useRef(false);
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Enter") event.currentTarget.blur();
+    if (event.key === "Escape") {
+      cancelled.current = true;
+      event.currentTarget.blur();
+    }
+  };
+  return (
+    <input
+      aria-label={label}
+      inputMode="decimal"
+      disabled={disabled}
+      value={applyIncomingValue(focused, draft, incoming)}
+      onFocus={() => {
+        setDraft(incoming);
+        setFocused(true);
+      }}
+      onChange={(event) => setDraft(event.target.value)}
+      onKeyDown={onKeyDown}
+      onBlur={() => {
+        setFocused(false);
+        if (cancelled.current) {
+          cancelled.current = false;
+          return;
+        }
+        if (draft === incoming) return;
+        const parsed = parseNumberInput(draft);
+        if (parsed.ok) onCommit(parsed.value);
+        else onInvalid();
+      }}
+      className={`${box} w-16 text-right tabular-nums`}
+    />
+  );
+}
+
+function TextBox({
+  label,
+  value,
+  disabled,
+  multiline,
+  onCommit,
+}: {
+  label: string;
+  value: string;
+  disabled: boolean;
+  multiline: boolean;
+  onCommit: (value: string) => void;
+}) {
+  const [focused, setFocused] = useState(false);
+  const [draft, setDraft] = useState(value);
+  const shared = {
+    "aria-label": label,
+    disabled,
+    value: applyIncomingValue(focused, draft, value),
+    onFocus: () => {
+      setDraft(value);
+      setFocused(true);
+    },
+    onBlur: () => {
+      setFocused(false);
+      if (draft !== value) onCommit(draft);
+    },
+  };
+  return multiline ? (
+    <textarea
+      {...shared}
+      rows={4}
+      onChange={(event) => setDraft(event.target.value)}
+      className={`${box} w-full resize-y`}
+    />
+  ) : (
+    <input
+      {...shared}
+      onChange={(event) => setDraft(event.target.value)}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") event.currentTarget.blur();
+      }}
+      className={`${box} w-full min-w-0 sm:w-44`}
+    />
+  );
+}
+
+function Stepper({
+  label,
+  disabled,
+  current,
+  step,
+  onStep,
+}: {
+  label: string;
+  disabled: boolean;
+  current: number | null;
+  step: number;
+  onStep: (value: number) => void;
+}) {
+  const go = (direction: 1 | -1) =>
+    onStep(Math.round(((current ?? 0) + direction * step) * 1e6) / 1e6);
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={es.sheets.decrease(label)}
+        disabled={disabled}
+        onClick={() => go(-1)}
+        className={iconButton}
+      >
+        <Minus size={14} aria-hidden />
+      </button>
+      <button
+        type="button"
+        aria-label={es.sheets.increase(label)}
+        disabled={disabled}
+        onClick={() => go(1)}
+        className={iconButton}
+      >
+        <Plus size={14} aria-hidden />
+      </button>
+    </>
+  );
+}
+
+function RollButton({ label, formula }: { label: string; formula: string }) {
+  return (
+    <button
+      type="button"
+      data-dice-formula={formula}
+      data-dice-label={es.sheets.roll(label)}
+      aria-label={es.sheets.roll(label)}
+      title={es.sheets.rollHint}
+      className={iconButton}
+    >
+      <Dices size={14} aria-hidden />
+    </button>
+  );
+}
+
+const MAX_PIPS = 40;
+
+function ResourceControl({
+  field,
+  display,
+  canEdit,
+  actions,
+}: {
+  field: SheetField;
+  display: FieldDisplay;
+  canEdit: boolean;
+  actions: FieldActions;
+}) {
+  const current = asNumber(field.value.current);
+  const max = asNumber(field.value.max);
+  const shownMax =
+    display.kind === "value" ? Number(display.text.split("/")[1]?.replace(",", ".")) : NaN;
+  const limit = Number.isFinite(shownMax) ? shownMax : (max ?? 0);
+  const invalid = () => actions.onError(field.id, es.sheets.errors.invalid);
+  const way = field.config.display ?? "bar";
+  return (
+    <div className="flex w-full flex-col gap-1">
+      <div className="flex items-center justify-between gap-1">
+        <span className="text-sm">{field.label}</span>
+        {canEdit ? (
+          <span className="flex items-center gap-1">
+            <Stepper
+              label={field.label}
+              disabled={false}
+              current={current}
+              step={field.config.step ?? 1}
+              onStep={(value) => actions.onChange(field.id, { current: value })}
+            />
+            <NumberBox
+              label={field.label}
+              value={current}
+              disabled={false}
+              onCommit={(value) => actions.onChange(field.id, { current: value })}
+              onInvalid={invalid}
+            />
+            <span className="text-wiki-muted">/</span>
+            {field.formula ? (
+              <span className="tabular-nums">{numberText(limit)}</span>
+            ) : (
+              <NumberBox
+                label={es.sheets.maxOf(field.label)}
+                value={max}
+                disabled={false}
+                onCommit={(value) => actions.onChange(field.id, { max: value })}
+                onInvalid={invalid}
+              />
+            )}
+          </span>
+        ) : (
+          <span className="text-sm tabular-nums">
+            {display.kind === "value" ? (
+              display.text
+            ) : (
+              <Lock size={12} aria-label={es.sheets.locked} />
+            )}
+          </span>
+        )}
+      </div>
+      {way === "bar" && limit > 0 && (
+        <div
+          role="progressbar"
+          aria-label={field.label}
+          aria-valuemin={0}
+          aria-valuemax={limit}
+          aria-valuenow={current ?? 0}
+          className="bg-wiki-hover h-1.5 overflow-hidden rounded-full"
+        >
+          <div
+            className="bg-wiki-accent h-full"
+            style={{ width: `${Math.min(100, Math.max(0, ((current ?? 0) / limit) * 100))}%` }}
+          />
+        </div>
+      )}
+      {way === "pips" && limit > 0 && (
+        <div className="flex flex-wrap gap-1">
+          {Array.from({ length: Math.min(limit, MAX_PIPS) }, (_, index) => {
+            const on = index < (current ?? 0);
+            return (
+              <button
+                key={index}
+                type="button"
+                role="checkbox"
+                aria-checked={on}
+                aria-label={es.sheets.pip(field.label, index + 1)}
+                disabled={!canEdit}
+                onClick={() =>
+                  actions.onChange(field.id, {
+                    current: on && index + 1 === current ? index : index + 1,
+                  })
+                }
+                className={`border-wiki-border size-4 rounded-full border ${on ? "bg-wiki-accent" : "bg-wiki-bg"}`}
+              />
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Nombre, fórmula, ocultar y quitar: lo que no se toca durante la partida. */
+function FieldTools({
+  field,
+  isGm,
+  canManage,
+  actions,
+}: {
+  field: SheetField;
+  isGm: boolean;
+  canManage: boolean;
+  actions: FieldActions;
+}) {
+  const [label, setLabel] = useState(field.label);
+  const [formula, setFormula] = useState(field.formula ?? "");
+  const hasFormula = field.kind === "number" || field.kind === "resource";
+  return (
+    <details className="relative">
+      <summary aria-label={es.sheets.fieldTools(field.label)} className={`${iconButton} list-none`}>
+        <Settings2 size={14} aria-hidden />
+      </summary>
+      <div className="border-wiki-border bg-wiki-canvas rounded-wiki absolute right-0 z-20 mt-1 flex w-60 flex-col gap-2 border p-2 text-sm shadow-md">
+        {canManage && (
+          <form
+            className="flex flex-col gap-1"
+            onSubmit={(event) => {
+              event.preventDefault();
+              actions.onUpdate(field.id, label, hasFormula ? formula : undefined);
+            }}
+          >
+            <label className="flex flex-col gap-0.5">
+              {es.sheets.fieldName}
+              <input
+                value={label}
+                onChange={(event) => setLabel(event.target.value)}
+                className={box}
+              />
+            </label>
+            {hasFormula && (
+              <label className="flex flex-col gap-0.5">
+                {field.kind === "resource" ? es.sheets.maxFormula : es.sheets.formula}
+                <input
+                  value={formula}
+                  onChange={(event) => setFormula(event.target.value)}
+                  placeholder="@fuerza + 1"
+                  className={box}
+                />
+              </label>
+            )}
+            <p className="text-wiki-muted text-xs">@{field.key}</p>
+            <button type="submit" className="text-wiki-link self-start hover:underline">
+              {es.sheets.save}
+            </button>
+          </form>
+        )}
+        {isGm && (
+          <button
+            type="button"
+            onClick={() => actions.onHide(field.id, !field.isHidden)}
+            className="text-wiki-link self-start hover:underline"
+          >
+            {field.isHidden ? es.sheets.show(field.label) : es.sheets.hide(field.label)}
+          </button>
+        )}
+        {canManage && (
+          <button
+            type="button"
+            onClick={() => actions.onDelete(field.id)}
+            className="text-wiki-danger flex items-center gap-1 self-start hover:underline"
+          >
+            <Trash2 size={12} aria-hidden /> {es.sheets.remove(field.label)}
+          </button>
+        )}
+      </div>
+    </details>
+  );
+}
+
+export function SheetFieldView({
+  field,
+  display,
+  canEdit,
+  isGm,
+  rollFormula,
+  multiline,
+  error,
+  actions,
+}: {
+  field: SheetField;
+  display: FieldDisplay;
+  canEdit: boolean;
+  isGm: boolean;
+  /** La tirada de un stat; null si no se tira. */
+  rollFormula: string | null;
+  /** El texto va en un cuadro grande (trasfondo). */
+  multiline: boolean;
+  error: string | undefined;
+  actions: FieldActions;
+}) {
+  const invalid = () => actions.onError(field.id, es.sheets.errors.invalid);
+  // El dueño cambia lo propio; lo del molde, solo el GM
+  const canManage = canEdit && (isGm || field.origin === "player");
+  const tools =
+    canEdit && (canManage || isGm) ? (
+      <FieldTools field={field} isGm={isGm} canManage={canManage} actions={actions} />
+    ) : null;
+
+  let control;
+  switch (field.kind) {
+    case "number": {
+      const fromFormula = Boolean(field.formula);
+      const patch = (value: number | null) =>
+        fromFormula ? { override: value } : { number: value };
+      const unit = field.config.unit;
+      const overridden = display.kind === "value" && display.overridden;
+      const shown = display.kind === "value" ? display.number : null;
+      control =
+        display.kind === "locked" ? (
+          <Lock size={14} aria-label={es.sheets.locked} className="text-wiki-muted" />
+        ) : canEdit ? (
+          <span className="flex items-center gap-1">
+            {overridden && (
+              <button
+                type="button"
+                onClick={() => actions.onChange(field.id, { override: null })}
+                className="text-wiki-link text-xs hover:underline"
+              >
+                {es.sheets.removeOverride}
+              </button>
+            )}
+            {fromFormula && !overridden && (
+              <span title={field.formula ?? ""} className="text-wiki-muted text-xs">
+                ƒ
+              </span>
+            )}
+            <Stepper
+              label={field.label}
+              disabled={false}
+              current={shown}
+              step={field.config.step ?? 1}
+              onStep={(value) => actions.onChange(field.id, patch(value))}
+            />
+            <NumberBox
+              label={field.label}
+              value={shown}
+              disabled={false}
+              onCommit={(value) => actions.onChange(field.id, patch(value))}
+              onInvalid={invalid}
+            />
+            {unit && <span className="text-wiki-muted text-xs">{unit}</span>}
+            {rollFormula && !unit && <RollButton label={field.label} formula={rollFormula} />}
+          </span>
+        ) : (
+          <span className="text-sm tabular-nums">
+            {display.kind === "value" ? display.text : ""}
+          </span>
+        );
+      break;
+    }
+    case "resource":
+      return (
+        <div className="flex items-start gap-1 py-1">
+          <ResourceControl field={field} display={display} canEdit={canEdit} actions={actions} />
+          {tools}
+          {error && <FieldError message={error} />}
+        </div>
+      );
+    case "training": {
+      const current = asNumber(field.value.current);
+      const target = asNumber(field.value.target);
+      const ready = target !== null && current !== null && current >= target;
+      control = canEdit ? (
+        <span className="flex items-center gap-1">
+          {ready && (
+            <span role="status" className="text-wiki-warning text-xs">
+              {es.sheets.trainingReady}
+            </span>
+          )}
+          <NumberBox
+            label={field.label}
+            value={current}
+            disabled={false}
+            onCommit={(value) => actions.onChange(field.id, { current: value })}
+            onInvalid={invalid}
+          />
+          <span className="text-wiki-muted">/</span>
+          <NumberBox
+            label={es.sheets.targetOf(field.label)}
+            value={target}
+            disabled={false}
+            onCommit={(value) => actions.onChange(field.id, { target: value })}
+            onInvalid={invalid}
+          />
+        </span>
+      ) : (
+        <span className="text-sm tabular-nums">{display.kind === "value" ? display.text : ""}</span>
+      );
+      break;
+    }
+    case "dice": {
+      const notation = typeof field.value.notation === "string" ? field.value.notation : "";
+      control = (
+        <span className="flex items-center gap-1">
+          {canEdit ? (
+            <TextBox
+              label={field.label}
+              value={notation}
+              disabled={false}
+              multiline={false}
+              onCommit={(value) => actions.onChange(field.id, { notation: value })}
+            />
+          ) : (
+            <span className="text-sm">{notation}</span>
+          )}
+          {canEdit && notation && <RollButton label={field.label} formula={`@${field.key}`} />}
+        </span>
+      );
+      break;
+    }
+    case "text": {
+      const text = typeof field.value.text === "string" ? field.value.text : "";
+      if (multiline) {
+        return (
+          <div className="flex flex-col gap-1 py-1">
+            <span className="flex items-center justify-between text-sm">
+              {field.label} {tools}
+            </span>
+            {canEdit ? (
+              <TextBox
+                label={field.label}
+                value={text}
+                disabled={false}
+                multiline
+                onCommit={(value) => actions.onChange(field.id, { text: value })}
+              />
+            ) : (
+              <p className="text-sm whitespace-pre-wrap">{text}</p>
+            )}
+            {error && <FieldError message={error} />}
+          </div>
+        );
+      }
+      control = canEdit ? (
+        <TextBox
+          label={field.label}
+          value={text}
+          disabled={false}
+          multiline={false}
+          onCommit={(value) => actions.onChange(field.id, { text: value })}
+        />
+      ) : (
+        <span className="text-sm">{text}</span>
+      );
+      break;
+    }
+    case "checkbox":
+      control = (
+        <input
+          type="checkbox"
+          aria-label={field.label}
+          disabled={!canEdit}
+          checked={field.value.checked === true}
+          onChange={(event) => actions.onChange(field.id, { checked: event.target.checked })}
+        />
+      );
+      break;
+    case "status": {
+      const on = field.value.on === true;
+      return (
+        <div className="inline-flex items-center gap-0.5 py-0.5">
+          <button
+            type="button"
+            role="checkbox"
+            aria-checked={on}
+            aria-label={field.label}
+            disabled={!canEdit}
+            onClick={() => actions.onChange(field.id, { on: !on })}
+            className={`border-wiki-border rounded-full border px-2 py-0.5 text-xs ${
+              on ? "bg-wiki-accent text-wiki-bg" : "bg-wiki-bg text-wiki-muted"
+            }`}
+          >
+            {field.label}
+          </button>
+          {tools}
+          {error && <FieldError message={error} />}
+        </div>
+      );
+    }
+  }
+
+  return (
+    <div className="flex flex-col py-0.5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="flex min-w-0 items-center gap-1 text-sm">
+          {field.label}
+          {field.isHidden && (
+            <EyeOff size={12} aria-label={es.sheets.hidden} className="text-wiki-muted" />
+          )}
+        </span>
+        <span className="flex items-center gap-1">
+          {control}
+          {tools}
+        </span>
+      </div>
+      {display.kind === "error" && <FieldError message={display.message} />}
+      {error && <FieldError message={error} />}
+    </div>
+  );
+}
+
+function FieldError({ message }: { message: string }) {
+  return (
+    <p role="alert" className="text-wiki-danger text-xs">
+      {message}
+    </p>
+  );
+}

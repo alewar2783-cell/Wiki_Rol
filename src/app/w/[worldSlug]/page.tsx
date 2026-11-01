@@ -251,9 +251,9 @@ function PlaythroughCard({
                 )}
               </span>
               {/* Su ficha de partida (F5.5): el enlace solo sale si quien mira puede verla */}
-              {participant.sheetPageId ? (
+              {participant.sheetId ? (
                 <Link
-                  href={pageHref(worldSlug, participant.sheetPageId)}
+                  href={`/w/${worldSlug}/fichas/${participant.sheetId}`}
                   className="text-wiki-link flex items-center gap-0.5 text-xs hover:underline"
                 >
                   <UserSquare size={12} aria-hidden /> {es.playerSheets.sheet}
@@ -326,7 +326,7 @@ function hideUnseenSheets(world: WorldDetail, seen: Set<string>): WorldDetail {
         ...playthrough,
         participants: playthrough.participants.map((participant) =>
           participant.sheetPageId && !seen.has(participant.sheetPageId)
-            ? { ...participant, sheetPageId: null }
+            ? { ...participant, sheetId: null, sheetPageId: null }
             : participant,
         ),
       })),

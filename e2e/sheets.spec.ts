@@ -1,0 +1,181 @@
+import { expect, type Page, test } from "@playwright/test";
+
+// Fichas modulares: lo que hace una persona con su ficha, con los usuarios del seed. Ana juega a
+// Lyra (dueña de la ficha), Bruno a Tork (compañero: solo módulos públicos), y el GM ve todo.
+const PASSWORD = "wiki-local-1234"; // solo existe en la base local (supabase/seed.sql)
+
+async function signIn(page: Page, email: string) {
+  await page.goto("/");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Contraseña").fill(PASSWORD);
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await page.waitForURL("**/panel");
+}
+
+/** La dirección de la ficha de Lyra: la del enlace "Ficha" de Ana. */
+async function lyraSheet(page: Page): Promise<string> {
+  await page.goto("/w/eldoria");
+  const select = page.getByLabel("Jugando como");
+  if (!(await select.locator("option:checked").textContent())?.includes("Lyra")) {
+    await Promise.all([
+      page.waitForResponse((response) => response.request().method() === "POST"),
+      select.selectOption({ label: "🧝 Lyra · Los Lobos" }),
+    ]);
+  }
+  const href = await page
+    .getByRole("link", { name: "Ficha", exact: true })
+    .first()
+    .getAttribute("href");
+  expect(href).toMatch(/\/w\/eldoria\/fichas\//);
+  return href as string;
+}
+
+async function openLive(page: Page, href: string) {
+  await page.goto(href);
+  await expect(page.locator("[data-live-sheet=on]")).toBeAttached({ timeout: 15_000 });
+}
+
+/** Cambia un número como lo hace una persona, y deja la base como estaba al terminar el test. */
+async function setNumber(page: Page, label: string, text: string) {
+  const box = page.getByLabel(label, { exact: true });
+  await box.fill(text);
+  await box.blur();
+}
+
+test.describe.configure({ mode: "serial" });
+
+test("Ana usa su ficha y el GM lo ve al instante", async ({ browser }) => {
+  const ana = await (await browser.newContext()).newPage();
+  await signIn(ana, "ana@wiki.local");
+  const href = await lyraSheet(ana);
+  await openLive(ana, href);
+
+  const gm = await (await browser.newContext()).newPage();
+  await signIn(gm, "gm@wiki.local");
+  await openLive(gm, href);
+  // Si una corrida anterior quedó a medias, la base puede venir con otro valor
+  await setNumber(ana, "STR", "16");
+  await expect(gm.getByLabel("STR", { exact: true })).toHaveValue("16");
+
+  await setNumber(ana, "STR", "17");
+  await expect(ana.getByLabel("Mod. STR", { exact: true })).toHaveValue("3");
+  await expect(gm.getByLabel("STR", { exact: true })).toHaveValue("17");
+
+  // Lo oculto no le llega, y la fórmula que lo usa se ve con candado
+  await expect(ana.getByText("CANARIO-")).toHaveCount(0);
+  await expect(gm.getByText(/^Corrupción/).first()).toBeVisible();
+  await expect(
+    ana
+      .getByRole("region", { name: "Atributos" })
+      .getByLabel("Depende de un valor que no puedes ver"),
+  ).toBeVisible();
+
+  await setNumber(ana, "STR", "16");
+  await gm.context().close();
+  await ana.context().close();
+});
+
+test("Ana corrige un valor calculado y quita la corrección", async ({ page }) => {
+  await signIn(page, "ana@wiki.local");
+  await openLive(page, await lyraSheet(page));
+  await setNumber(page, "Mod. STR", "9");
+  await expect(page.getByRole("button", { name: "Quitar corrección" })).toBeVisible();
+  await expect(page.getByLabel("Mod. STR", { exact: true })).toHaveValue("9");
+  await page.getByRole("button", { name: "Quitar corrección" }).click();
+  await expect(page.getByLabel("Mod. STR", { exact: true })).toHaveValue("3");
+});
+
+test("Ana tira desde su ficha", async ({ page }) => {
+  await signIn(page, "ana@wiki.local");
+  await openLive(page, await lyraSheet(page));
+  await page.getByRole("button", { name: "Tirar STR" }).first().click();
+  await page.getByRole("button", { name: "Registro de tiradas" }).click();
+  const log = page
+    .getByRole("complementary", { name: "Dados" })
+    .getByRole("region", { name: "Registro de la partida" });
+  await expect(log.getByText("Tirar STR").first()).toBeVisible();
+  await expect(log.getByText("1d20 + 3").first()).toBeVisible();
+});
+
+test("Bruno ve solo los módulos públicos de Lyra", async ({ browser }) => {
+  const ana = await (await browser.newContext()).newPage();
+  await signIn(ana, "ana@wiki.local");
+  const href = await lyraSheet(ana);
+  await openLive(ana, href);
+
+  const bruno = await (await browser.newContext()).newPage();
+  await signIn(bruno, "bruno@wiki.local");
+  await openLive(bruno, href);
+
+  await expect(bruno.getByRole("region", { name: "Recursos" }).getByText("Vida")).toBeVisible();
+  await expect(bruno.getByRole("region", { name: "Atributos" })).toHaveCount(0);
+  await expect(bruno.getByLabel("Sumar a Vida")).toHaveCount(0);
+  await expect(bruno.getByText("9/10")).toBeVisible();
+
+  // Le llega el cambio en vivo
+  await ana.getByLabel("Restar a Vida").click();
+  await expect(bruno.getByText("8/10")).toBeVisible();
+  await ana.getByLabel("Sumar a Vida").click();
+  await expect(bruno.getByText("9/10")).toBeVisible();
+  await bruno.context().close();
+  await ana.context().close();
+});
+
+test("Ver como es solo lectura", async ({ browser, page }) => {
+  const ana = await (await browser.newContext()).newPage();
+  await signIn(ana, "ana@wiki.local");
+  const href = await lyraSheet(ana);
+  await ana.context().close();
+
+  await signIn(page, "gm@wiki.local");
+  await page.goto("/w/eldoria");
+  const viewAs = page.getByLabel("Ver como");
+  const lyra = await viewAs
+    .locator("option", { hasText: "Lyra · Los Lobos" })
+    .getAttribute("value");
+  await Promise.all([
+    page.waitForResponse((response) => response.request().method() === "POST"),
+    viewAs.selectOption(lyra as string),
+  ]);
+  await expect(page.getByText("Estás viendo la wiki como")).toBeVisible();
+  await page.goto(href);
+  await expect(page.getByRole("region", { name: "Atributos" })).toBeVisible();
+  await expect(page.getByLabel("Sumar a Vida")).toHaveCount(0);
+  await expect(page.getByLabel("STR", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("CANARIO-")).toHaveCount(0);
+});
+
+test("agregar un recurso propio", async ({ page }) => {
+  await signIn(page, "ana@wiki.local");
+  await openLive(page, await lyraSheet(page));
+  const resources = page.getByRole("region", { name: "Recursos" });
+  await resources.getByRole("button", { name: "Agregar campo a Recursos" }).click();
+  await resources.getByLabel("Nombre").fill("Poder Demoníaco");
+  await resources.getByLabel("Tipo").selectOption("resource");
+  await resources.getByLabel("Cómo se muestra").selectOption("pips");
+  await resources.getByRole("button", { name: "Agregar", exact: true }).click();
+  await setNumber(page, "Máximo de Poder Demoníaco", "5");
+  await setNumber(page, "Poder Demoníaco", "5");
+  await expect(page.getByRole("checkbox", { name: "Poder Demoníaco: casilla 5" })).toBeChecked();
+  await page.getByRole("checkbox", { name: "Poder Demoníaco: casilla 5" }).click();
+  await expect(page.getByLabel("Poder Demoníaco", { exact: true })).toHaveValue("4");
+
+  // Lo propio también se puede quitar
+  await page.getByLabel("Opciones de Poder Demoníaco").click();
+  await page.getByRole("button", { name: "Quitar Poder Demoníaco" }).click();
+  await expect(page.getByLabel("Poder Demoníaco", { exact: true })).toHaveCount(0);
+});
+
+test("escribir 3,5 lo guarda; escribir texto muestra error y vuelve al valor", async ({ page }) => {
+  await signIn(page, "ana@wiki.local");
+  const href = await lyraSheet(page);
+  await openLive(page, href);
+  await setNumber(page, "Armadura", "3,5");
+  await expect(page.getByLabel("Armadura", { exact: true })).toHaveValue("3,5");
+  await openLive(page, href);
+  await expect(page.getByLabel("Armadura", { exact: true })).toHaveValue("3,5");
+
+  await setNumber(page, "Armadura", "hola");
+  await expect(page.getByRole("alert").filter({ hasText: "no es válido" })).toBeVisible();
+  await expect(page.getByLabel("Armadura", { exact: true })).toHaveValue("3,5");
+});
