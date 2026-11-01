@@ -55,7 +55,9 @@ export function describeSheetChange(type: string, before: unknown, after: unknow
     const value = asContent(now.value);
     if (now.kind === "status") return [`${label}: ${value.on ? "sí" : "no"}`];
     if (now.kind === "checkbox") return [`${label}: ${value.checked ? "sí" : "no"}`];
-    return [`${label}: ${fieldValueText(old.kind, old.value)} → ${fieldValueText(now.kind, value)}`];
+    return [
+      `${label}: ${fieldValueText(old.kind, old.value)} → ${fieldValueText(now.kind, value)}`,
+    ];
   }
   if (type === "counter" || type === "progress") {
     const read = type === "counter" ? counterOf : progressOf;
