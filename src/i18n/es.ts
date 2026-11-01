@@ -332,6 +332,14 @@ export const es = {
     },
   },
   // F5.5: fichas de partida de los jugadores (HIER-05, SHEET-08)
+  sheets: {
+    errors: {
+      notYours: "Solo puedes cambiar tu propia ficha.",
+      invalid: "Ese valor no es válido para este campo.",
+      duplicate: "Ya hay un campo con esa clave.",
+      generic: "No se pudo guardar. Prueba de nuevo.",
+    },
+  },
   playerSheets: {
     sheet: "Ficha",
     mySheet: "Mi ficha",
