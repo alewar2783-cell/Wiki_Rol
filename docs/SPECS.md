@@ -241,7 +241,7 @@ Mundo "Eldoria"  (lore común: wiki, mapas, calendarios, plantillas, tema)
 | HIER-02 | El GM crea **partidas** dentro de una campaña (nombre, estado, fecha actual del mundo para esa partida). | P0 |
 | HIER-03 | Un **personaje** pertenece a un jugador y a un mundo, y tiene una **página de identidad** común a todas sus partidas (nombre, retrato, trasfondo) (W-03). | P0 |
 | HIER-04 | Una **participación** une un personaje con una partida. Un mismo personaje puede tener varias participaciones (en la misma campaña o en otras del mismo mundo, W-04). Cada participación tiene su **ficha de partida**, su **diario** y sus **conocimientos**. | P0 |
-| HIER-05 | Al crear una participación, la ficha de partida se crea **desde una plantilla** o **copiando la ficha de otra participación** del mismo personaje. La copia es única: después cada ficha evoluciona por separado. Las imágenes se reutilizan, no se duplican. | P1 |
+| HIER-05 | Al crear una participación, la ficha de partida se crea **desde un molde del mundo** o **copiando la ficha de otra participación** del mismo personaje. La copia es única: después cada ficha evoluciona por separado. Las imágenes se reutilizan, no se duplican. | P1 |
 | HIER-06 | Pertenecen a una **partida**: sesiones de juego, roll log, diarios, notas de partida, niebla de guerra de cada mapa, fecha actual del mundo, eventos posteriores al inicio de la campaña y **expansiones activadas**. | P0 |
 | HIER-07 | Lo **común** a todas las partidas de una campaña es la historia del **mundo** y la de **esa campaña** (W-03). Lo que cambia en cada partida vive en su espacio: eventos de partida, resúmenes, notas y diarios (W-02). | P0 |
 | HIER-10 | **Lore de campaña**: una página puede pertenecer al mundo (común a todo) o a una **campaña** (común a sus partidas). | P1 |
@@ -255,11 +255,11 @@ Mundo "Eldoria"  (lore común: wiki, mapas, calendarios, plantillas, tema)
 | ROLE-03 | **Invitación a una partida** por código/enlace generado por el GM, con caducidad y número máximo de usos opcionales, revocable. | P0 |
 | ROLE-04 | El GM puede expulsar jugadores y regenerar códigos. | P0 |
 | ROLE-05 | **Personajes y participaciones**: tras entrar con el código, el GM asigna al jugador un personaje existente o crea uno nuevo para esa partida (❓ R-03). Un jugador puede tener varios personajes y un personaje varias participaciones. | P0 |
-| ROLE-06 | La ficha de partida es una página (con plantilla) enlazada a la participación (HIER-05). | P1 |
+| ROLE-06 | La ficha de partida sale de un molde del mundo y queda enlazada a la participación (HIER-05). Sus notas son una página de bloques. | P1 |
 | ROLE-07 | Los permisos de lectura se otorgan a **participaciones** (personaje en partida). El jugador elige su **participación activa**, p. ej. "Lyra · Los Lobos" (selector en la barra superior; se recuerda entre visitas). | P0 |
 | ROLE-07b | Si el jugador puede ver algo gracias a **otra** de sus participaciones (otro personaje, o el mismo en otra partida) pero la activa no lo conoce, se muestra con la advertencia **"¡El personaje no sabe esto!"** (en bloques, filas de Infobox, celdas, backlinks, resultados de búsqueda y pines). El cálculo se hace en el servidor (PERMISSIONS §3.6). | P0 |
 | ROLE-08 | **"Ver como…"**: el GM puede previsualizar cualquier página/árbol/búsqueda como lo vería una participación ("Lyra · Los Lobos") o un jugador concreto. | P1 |
-| ROLE-09 | Los jugadores **solo** pueden escribir en su **diario** y en sus **fichas** (de partida y la página de identidad, siempre que sean **de sus personajes**, W-08) (R-04). Todo lo demás es solo lectura. | P0 |
+| ROLE-09 | Los jugadores **solo** pueden escribir en su **diario** y en sus **fichas** (valores, campos propios y notas de la ficha de partida, y la página de identidad, siempre que sean **de sus personajes**, W-08) (R-04). Todo lo demás es solo lectura. | P0 |
 
 ### 4.1 Modo Secreto (ver detalle técnico en [PERMISSIONS.md](PERMISSIONS.md))
 
@@ -325,7 +325,7 @@ Los jugadores piden acceso a información que su personaje debería conocer (vie
 
 | ID | Requisito | Prio |
 |---|---|---|
-| SHEET-01 | Las fichas son páginas normales construidas con plantillas (bloques + Infobox). No hay formularios rígidos. Cada personaje tiene una **página de identidad** (común) y una **ficha de partida** por cada partida en la que juega (HIER-03..05). | P1 |
+| SHEET-01 | Las fichas de partida se construyen con **moldes por mundo** (módulos y campos con tipo), no con bloques; D&D Simplificado, Rolleandou y En blanco vienen de fábrica. El texto libre va en la pestaña Notas, una página de bloques enlazada. Cada personaje tiene una **página de identidad** (común) y una **ficha de partida** por cada partida en la que juega (HIER-03..05). | P1 |
 | SHEET-02 | Bloques de ficha: **contador** (− valor +, con mín/máx), **barra de progreso** (actual/máx, color, editable con clic), **casillas de estado** (lista de condiciones on/off), **tabla de equipamiento** (tabla con relaciones a objetos). | P1 |
 | SHEET-03 | **Variables de página**: cada propiedad numérica tiene una clave (`fuerza`) referenciable como `@fuerza` (o `@{Verdadera Lealtad}` si contiene espacios). Los contadores/barras también exponen su valor como variable. | P1 |
 | SHEET-04 | **Fórmulas**: `+ − × ÷ ^ ( )`, funciones `floor, ceil, round, min, max, abs, if(cond, a, b)`, comparadores. Ej.: `floor((@fuerza - 10) / 2)`. | P1 |
@@ -333,7 +333,7 @@ Los jugadores piden acceso a información que su personaje debería conocer (vie
 | SHEET-06 | Referencias a otras páginas (`@[Espada larga].daño`): ❓ | P2 |
 | SHEET-07 | Si una fórmula depende de un valor que el usuario no puede ver, el resultado se muestra como 🔒 y no se calcula (S-03). | P1 |
 | SHEET-08 | Cambios en valores de la ficha (vida, contadores) se sincronizan en tiempo real con el GM y otros espectadores. | P1 |
-| SHEET-09 | Las variables `@fuerza` de un botón de tirada se leen de la **ficha de partida de la participación activa**. | P1 |
+| SHEET-09 | Las variables `@fuerza` de un botón de tirada se leen de los campos de la **ficha de partida de la participación activa** (o de la ficha de la página desde donde se tira). | P1 |
 
 ### 5.2 Motor de dados
 

@@ -90,7 +90,6 @@ Un jugador se vuelve miembro del mundo al entrar a su primera partida. Check (tr
 `calendar_id → calendars`, `start_day bigint` (**inicio de la campaña** en la línea de tiempo, W-02), `created_at`.
 Su tema visual está en `themes` (W-09).
 `deleted_at` (FP.3): en la papelera junto con sus partidas y las páginas de su ámbito, todas con la misma hora (así vuelven juntas con `restore_campaign`). Invisible para todos mientras tanto.
-`sheet_template_id → templates` (FP.4): plantilla con la que nace la ficha de quien se une a una de sus partidas (vacío: en blanco).
 
 **`playthroughs`** — partida: un grupo jugando una campaña
 | Columna | Notas |
@@ -251,7 +250,21 @@ Unique `(world_id, campaign_id)`. El tema de una campaña guarda **solo lo que c
 
 ### 3.7 Fichas, dados y sesiones
 
-Contadores, barras y estados son **bloques** (`counter`, `progress`, `status_list`) dentro de la **ficha de partida** con su valor en `content`.
+**Fichas modulares** (guía FM): la ficha de partida guarda sus datos exactos en tablas propias, no en bloques.
+
+| Tabla | Qué guarda |
+|---|---|
+| `sheet_templates` | Moldes por mundo: `name`, `preset` (`dnd_simplificado` \| `rolleandou` \| `blank`), `definition` (módulos y campos en JSON), `version`. `worlds.default_sheet_template_id` dice cuál reciben las fichas nuevas. |
+| `character_sheets` | Una por participación (`participation_id` único): `page_id` (la página de sus Notas), `template_id`, `applied_version`. |
+| `sheet_modules` | Módulos de cada ficha: `key`, `group` (`hud` \| `trasfondo` \| `stats`), `is_public`, archivado. |
+| `sheet_fields` | Campos de cada módulo: `key`, `label`, `kind`, `value` (con la corrección manual dentro, `override`), `formula`, `origin` (molde o jugador), `is_hidden`, archivado. |
+
+Se leen con `get_sheet` (sin lo oculto para el jugador) y `get_sheet_locked_variables` (solo los nombres que necesita el 🔒).
+Se escriben con `change_sheet_field`, `add_sheet_field`, `update_sheet_field`, `delete_sheet_field`, `set_sheet_field_hidden` y
+`set_sheet_module_public`. Los moldes se editan con `save_sheet_template` y se aplican con `preview_sheet_template_apply` y
+`apply_sheet_template`. El retrato es del personaje: `set_character_portrait`.
+
+Los bloques `counter`, `progress`, `status_list` y fórmula siguen disponibles en cualquier página, con su valor en `content`.
 Se exponen como variables por su `content.key`.
 
 **Crear una ficha de partida** (HIER-05, F5.5): RPC del GM `create_participation_sheet(participation, template?, copy_from?)`.
