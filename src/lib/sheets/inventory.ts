@@ -1,3 +1,120 @@
+import type { SheetField } from "./variables";
+
+export type SheetItem = {
+  id: string;
+  sheetId: string;
+  name: string;
+  equipped: boolean;
+  quantity: number;
+  uses: number | null;
+  types: string[];
+  rarity: string | null;
+  slotKey: string | null;
+  slotCost: number;
+  description: string;
+  pageId: string | null;
+  position: string;
+};
+export type IncomingItem = Pick<SheetItem, "id" | "name" | "quantity" | "types" | "rarity"> & {
+  fromCharacter: string;
+};
+export type OutgoingItem = Pick<SheetItem, "id" | "name" | "quantity"> & { toCharacter: string };
+export type SheetInventory = {
+  items: SheetItem[];
+  deleted: SheetItem[];
+  incoming: IncomingItem[];
+  outgoing: OutgoingItem[];
+  options: { types: string[]; rarities: string[] };
+  mates: { sheetId: string; characterName: string }[];
+};
+export type SlotUsage = {
+  fieldId: string;
+  moduleId: string;
+  key: string;
+  label: string;
+  used: number;
+  capacity: number;
+  over: boolean;
+  items: SheetItem[];
+};
+export type CatalogItem = Omit<SheetItem, "sheetId" | "equipped"> & { isPublic: boolean };
+export type ItemFilter = { search: string; type: string | null; rarity: string | null };
+export type ItemSort = {
+  column: "name" | "quantity" | "uses" | "rarity" | "equipped";
+  direction: "asc" | "desc";
+};
+
+/** Cuánto ocupa cada espacio. Un objeto cuenta una vez, sea cual sea su cantidad. */
+export function slotUsage(fields: readonly SheetField[], items: readonly SheetItem[]): SlotUsage[] {
+  return fields
+    .filter((field) => field.kind === "slot")
+    .map((field) => {
+      const inSlot = items.filter((item) => item.equipped && item.slotKey === field.key);
+      const used = inSlot.reduce((total, item) => total + item.slotCost, 0);
+      const capacity = typeof field.value.capacity === "number" ? field.value.capacity : 0;
+      return {
+        fieldId: field.id,
+        moduleId: field.moduleId,
+        key: field.key,
+        label: field.label,
+        used,
+        capacity,
+        over: used > capacity,
+        items: inSlot,
+      };
+    });
+}
+
+/** Lo equipado que no está en ningún espacio de esta ficha: no tiene límite. */
+export function unslottedEquipped(
+  fields: readonly SheetField[],
+  items: readonly SheetItem[],
+): SheetItem[] {
+  const slots = new Set(fields.filter((field) => field.kind === "slot").map((field) => field.key));
+  return items.filter((item) => item.equipped && (!item.slotKey || !slots.has(item.slotKey)));
+}
+
+function folded(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
+/** Lo vacío (sin usos, sin rareza) queda siempre al final. */
+function compareValues(a: string | number | null, b: string | number | null): number | null {
+  if (a === null && b === null) return 0;
+  if (a === null || b === null) return null;
+  if (typeof a === "number" && typeof b === "number") return a - b;
+  return String(a).localeCompare(String(b), "es");
+}
+
+/** Lo que muestra la tabla: con la búsqueda, los filtros y el orden. */
+export function visibleItems<T extends SheetItem | CatalogItem>(
+  items: readonly T[],
+  filter: ItemFilter,
+  sort: ItemSort,
+): T[] {
+  const search = folded(filter.search.trim());
+  const sign = sort.direction === "asc" ? 1 : -1;
+  const read = (item: T): string | number | null => {
+    if (sort.column === "equipped") return "equipped" in item && item.equipped ? 1 : 0;
+    return item[sort.column];
+  };
+  return items
+    .filter(
+      (item) =>
+        folded(item.name).includes(search) &&
+        (filter.type === null || item.types.includes(filter.type)) &&
+        (filter.rarity === null || item.rarity === filter.rarity),
+    )
+    .sort((a, b) => {
+      const compared = compareValues(read(a), read(b));
+      if (compared === null) return read(a) === null ? 1 : -1;
+      return compared * sign || a.position.localeCompare(b.position);
+    });
+}
+
 /**
  * Cuánto se usa y cuánto se recibe al convertir monedas. Con BigInt, porque los valores llegan a
  * 1.000.000.000.000 y sus productos ya no entran en un número común.

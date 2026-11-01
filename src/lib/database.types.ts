@@ -1007,6 +1007,50 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"sheet_items": {
+                  Row: {
+                    "catalog_item_id": string | null,"created_at": string,"deleted_at": string | null,"description": string,"equipped": boolean,"id": string,"name": string,"page_id": string | null,"pending_to_sheet_id": string | null,"position": string,"quantity": number,"rarity": string | null,"sheet_id": string,"slot_cost": number,"slot_key": string | null,"split_from_item_id": string | null,"types": (string)[],"updated_at": string,"updated_by": string | null,"uses": number | null,"world_id": string,"sheet_item_assert_live": undefined | null
+                  }
+                  ComputedFields: "sheet_item_assert_live"
+                  Insert: {
+                    "catalog_item_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"description"?: string,"equipped"?: boolean,"id"?: string,"name": string,"page_id"?: string | null,"pending_to_sheet_id"?: string | null,"position"?: string,"quantity"?: number,"rarity"?: string | null,"sheet_id": string,"slot_cost"?: number,"slot_key"?: string | null,"split_from_item_id"?: string | null,"types"?: (string)[],"updated_at"?: string,"updated_by"?: string | null,"uses"?: number | null,"world_id": string
+                  }
+                  Update: {
+                    "catalog_item_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"description"?: string,"equipped"?: boolean,"id"?: string,"name"?: string,"page_id"?: string | null,"pending_to_sheet_id"?: string | null,"position"?: string,"quantity"?: number,"rarity"?: string | null,"sheet_id"?: string,"slot_cost"?: number,"slot_key"?: string | null,"split_from_item_id"?: string | null,"types"?: (string)[],"updated_at"?: string,"updated_by"?: string | null,"uses"?: number | null,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sheet_items_page_id_fkey"
+      columns: ["page_id"]
+isOneToOne: false
+      referencedRelation: "pages"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sheet_items_pending_to_sheet_id_world_id_fkey"
+      columns: ["pending_to_sheet_id","world_id"]
+isOneToOne: false
+      referencedRelation: "character_sheets"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "sheet_items_sheet_id_world_id_fkey"
+      columns: ["sheet_id","world_id"]
+isOneToOne: false
+      referencedRelation: "character_sheets"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "sheet_items_split_from_item_id_fkey"
+      columns: ["split_from_item_id"]
+isOneToOne: false
+      referencedRelation: "sheet_items"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sheet_items_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"sheet_modules": {
                   Row: {
                     "archived_at": string | null,"created_at": string,"group": string,"hud": boolean,"id": string,"is_public": boolean,"key": string,"label": string,"page_id": string | null,"position": string,"sheet_id": string,"updated_at": string,"world_id": string
@@ -1224,6 +1268,9 @@ isOneToOne: false
 "combine_visibility":
 { Args: { "p_child_to": (string)[],"p_child_visibility": Database["public"]['Enums']["visibility_level"],"p_parent_owner": string,"p_parent_to": (string)[],"p_parent_visibility": Database["public"]['Enums']["visibility_level"] }; Returns: Record<string, unknown>
                            },
+"convert_sheet_currency":
+{ Args: { "p_amount": number,"p_from": string,"p_sheet_id": string,"p_to": string }; Returns: Json
+                           },
 "copied_audiences":
 { Args: { "p_from_participation": string,"p_to_participation": string,"p_visible_to": (string)[] }; Returns: (string)[]
                            },
@@ -1248,11 +1295,17 @@ isOneToOne: false
 "create_save_point":
 { Args: { "p_kind"?: string,"p_label"?: string,"p_page_id": string }; Returns: string
                            },
+"create_sheet_item":
+{ Args: { "p_name": string,"p_sheet_id": string }; Returns: string
+                           },
 "create_sheet_template":
 { Args: { "p_from_template"?: string,"p_name": string,"p_world_id": string }; Returns: string
                            },
 "delete_sheet_field":
 { Args: { "p_field_id": string }; Returns: undefined
+                           },
+"delete_sheet_item":
+{ Args: { "p_item_id": string }; Returns: undefined
                            },
 "delete_sheet_template":
 { Args: { "p_template_id": string }; Returns: undefined
@@ -1348,6 +1401,9 @@ isOneToOne: false
 { Args: { "p_session_id": string }; Returns: Json
                            },
 "get_sheet":
+{ Args: { "p_as_participation"?: string,"p_sheet_id": string }; Returns: Json
+                           },
+"get_sheet_items":
 { Args: { "p_as_participation"?: string,"p_sheet_id": string }; Returns: Json
                            },
 "get_sheet_locked_variables":
@@ -1620,6 +1676,9 @@ isOneToOne: false
 "restore_save_point":
 { Args: { "p_batch_id": string }; Returns: string
                            },
+"restore_sheet_item":
+{ Args: { "p_item_id": string }; Returns: undefined
+                           },
 "restore_world":
 { Args: { "p_world_id": string }; Returns: undefined
                            },
@@ -1670,6 +1729,9 @@ isOneToOne: false
 "set_sheet_field_hidden":
 { Args: { "p_field_id": string,"p_hidden": boolean }; Returns: undefined
                            },
+"set_sheet_item_equipped":
+{ Args: { "p_equipped": boolean,"p_item_id": string }; Returns: undefined
+                           },
 "set_sheet_module_public":
 { Args: { "p_module_id": string,"p_public": boolean }; Returns: undefined
                            },
@@ -1681,6 +1743,9 @@ isOneToOne: false
                            },
 "sheet_block_keys":
 { Args: { "p_content": Json,"p_type": string }; Returns: (string)[]
+                           },
+"sheet_coin_is_valid":
+{ Args: { "p_value": Json }; Returns: boolean
                            },
 "sheet_config_for":
 { Args: { "p_config": Json,"p_kind": Database["public"]['Enums']["sheet_field_kind"] }; Returns: Json
@@ -1694,6 +1759,54 @@ isOneToOne: false
 "sheet_inventory_definition":
 { Args: { "p_preset": string }; Returns: Json
                            },
+"sheet_item_assert_fits":
+{ Args: { "p_item": Omit<Database["public"]['Tables']["sheet_items"]['Row'], Database["public"]['Tables']["sheet_items"]['ComputedFields']>,"p_slot_cost": number,"p_slot_key": string }; Returns: undefined
+                           },
+"sheet_item_assert_live":
+{ Args: { "p_item": Omit<Database["public"]['Tables']["sheet_items"]['Row'], Database["public"]['Tables']["sheet_items"]['ComputedFields']> }; Returns: undefined
+                           },
+"sheet_item_assert_writer":
+{ Args: { "p_sheet_id": string }; Returns: undefined
+                           },
+"sheet_item_json":
+{ Args: { "p_item": Omit<Database["public"]['Tables']["sheet_items"]['Row'], Database["public"]['Tables']["sheet_items"]['ComputedFields']>,"p_with_page"?: boolean }; Returns: Json
+                           },
+"sheet_item_lock":
+{ Args: { "p_item_id": string }; Returns: {
+              "catalog_item_id": string | null,
+"created_at": string,
+"deleted_at": string | null,
+"description": string,
+"equipped": boolean,
+"id": string,
+"name": string,
+"page_id": string | null,
+"pending_to_sheet_id": string | null,
+"position": string,
+"quantity": number,
+"rarity": string | null,
+"sheet_id": string,
+"slot_cost": number,
+"slot_key": string | null,
+"split_from_item_id": string | null,
+"types": (string)[],
+"updated_at": string,
+"updated_by": string | null,
+"uses": number | null,
+"world_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "sheet_items"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"sheet_item_patch_is_valid":
+{ Args: { "p_patch": Json }; Returns: boolean
+                           },
+"sheet_items_readable":
+{ Args: { "p_sheet_id": string }; Returns: boolean
+                           },
 "sheet_merge_inventory":
 { Args: { "p_definition": Json,"p_preset": string }; Returns: Json
                            },
@@ -1702,6 +1815,9 @@ isOneToOne: false
                            },
 "sheet_number_is_valid":
 { Args: { "p_value": Json }; Returns: boolean
+                           },
+"sheet_objects_public":
+{ Args: { "p_sheet_id": string }; Returns: boolean
                            },
 "sheet_position":
 { Args: { "p_index": number }; Returns: string
@@ -1769,6 +1885,9 @@ isOneToOne: false
                            },
 "update_sheet_field":
 { Args: { "p_config"?: Json,"p_field_id": string,"p_formula"?: string,"p_label": string }; Returns: undefined
+                           },
+"update_sheet_item":
+{ Args: { "p_item_id": string,"p_patch": Json }; Returns: undefined
                            },
 "use_sheet_block":
 { Args: { "p_block_id": string,"p_change": Json }; Returns: Json
