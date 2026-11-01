@@ -10,7 +10,7 @@
 - PK `id uuid default gen_random_uuid()`.
 - Toda tabla de contenido tiene `world_id uuid not null` (aunque sea deducible) → RLS simple e índices por tenant.
 - `created_at`, `updated_at timestamptz` (trigger `set_updated_at`), `created_by uuid`.
-- Borrado lógico con `deleted_at timestamptz` en `pages` y `blocks`; el resto, borrado físico en cascada.
+- Borrado lógico con `deleted_at timestamptz` en `pages`, `blocks`, `worlds`, `campaigns` y `playthroughs` (papelera 30 días; FP.3); el resto, borrado físico en cascada.
 - Orden de hermanos: `position text` (índice fraccional, `collate "C"`).
 - Columnas de visibilidad (en todo objeto "ocultable"):
 
@@ -76,6 +76,7 @@ assets (Supabase Storage) ◄── referenciado por blocks, infobox, maps, …
 **`worlds`** — raíz de una historia (W-01)
 `id`, `name`, `slug (unique)`, `description`, `cover_asset_id`, `owner_id → profiles`, `settings jsonb`, `created_at`.
 El dueño es el **único GM** (R-01).
+`deleted_at` (FP.3): en la papelera. Mientras tanto nadie lo ve (`my_world_ids` / `my_gm_world_ids` lo dejan fuera); solo su dueño lo recupera (`restore_world`) desde su panel.
 
 **`world_members`**
 `world_id`, `user_id`, `role member_role` (`gm` | `player`), `active_participation_id → participations` (R-02), `joined_at`.
@@ -88,6 +89,7 @@ Un jugador se vuelve miembro del mundo al entrar a su primera partida. Check (tr
 `id`, `world_id`, `name`, `description`, `page_id → pages` (página de la campaña en la wiki, opcional), `position`, `status` (`planned` | `active` | `finished`),
 `calendar_id → calendars`, `start_day bigint` (**inicio de la campaña** en la línea de tiempo, W-02), `created_at`.
 Su tema visual está en `themes` (W-09).
+`deleted_at` (FP.3): en la papelera junto con sus partidas y las páginas de su ámbito, todas con la misma hora (así vuelven juntas con `restore_campaign`). Invisible para todos mientras tanto.
 
 **`playthroughs`** — partida: un grupo jugando una campaña
 | Columna | Notas |
@@ -98,6 +100,7 @@ Su tema visual está en `themes` (W-09).
 | `current_day bigint` | fecha actual del mundo **para esta partida** (TL-08) |
 | `calendar_id → calendars` | calendario con el que se muestra la fecha |
 | `notes_page_id → pages` | carpeta "Notas de la partida" (resúmenes de sesión, notas del GM) |
+| `deleted_at` | FP.3: en la papelera con las páginas de su ámbito (misma hora). Sus participaciones dejan de verse y nadie la tiene ya como activa o en curso. |
 | `created_at` | |
 
 **`characters`** — identidad del personaje, común a todas sus partidas (W-03)

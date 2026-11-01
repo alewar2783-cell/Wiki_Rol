@@ -634,6 +634,25 @@ export const es = {
       badMove: "No se puede mover un bloque dentro de sí mismo.",
     },
   },
+  // FP.3: mundos, campañas y partidas a la papelera (30 días)
+  trash: {
+    toTrash: "Mandar a la papelera",
+    confirm: "Sí, a la papelera",
+    typeName: (name: string) => `Para confirmar, escribe «${name}»:`,
+    typeNameLabel: "Nombre para confirmar",
+    worldWarning:
+      "El mundo entero desaparece para todos (también para ti) durante 30 días. Lo puedes recuperar desde Tu panel; después se borra del todo.",
+    campaignWarning:
+      "Se van también sus partidas, su lore y los diarios y fichas de esas partidas. Lo puedes recuperar desde la papelera durante 30 días.",
+    playthroughWarning:
+      "Se van también su lore y los diarios y fichas de esta partida. Lo puedes recuperar desde la papelera durante 30 días.",
+    dangerZone: "Zona de peligro",
+    scopesTitle: "Campañas y partidas",
+    campaign: "Campaña",
+    playthrough: "Partida",
+    worldsTitle: "Mundos en la papelera",
+    confirmPurgeAll: "¿Borrar para siempre, con todo lo que tiene dentro? No se puede deshacer.",
+  },
   savePoints: {
     save: "Guardar",
     saveHint: "Guardar un punto al que poder volver (Ctrl+S)",

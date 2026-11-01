@@ -2,6 +2,7 @@
 # Cada noche copia la base de datos de Supabase en la nube, la cierra con candado (`age`, ADR-010)
 # y la guarda 30 días como "artifact" de esta acción. Solo se abre con tu llave privada.
 # Al conectarse cada día, también evita que Supabase pause el proyecto gratuito por inactividad.
+# Después del respaldo (nunca antes) vacía lo que lleva más de 30 días en la papelera (FP.3).
 # Configuración (secretos de GitHub): ver docs/guias/FP-publicacion.md, paso 6.
 name: Respaldo diario
 
@@ -63,3 +64,7 @@ jobs:
           path: ${{ env.NOMBRE }}
           retention-days: 30
           if-no-files-found: error
+
+      - if: steps.config.outputs.ok == 'true'
+        name: Vaciar la papelera vieja (más de 30 días)
+        run: psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -c "select public.purge_expired_trash();"

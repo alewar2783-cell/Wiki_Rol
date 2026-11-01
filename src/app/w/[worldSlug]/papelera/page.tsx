@@ -1,11 +1,18 @@
-import { FileText, Folder, RotateCcw, Trash2 } from "lucide-react";
+import { BookMarked, FileText, Folder, RotateCcw, Swords, Trash2 } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ConfirmButton } from "@/components/pages/confirm-button";
 import { es } from "@/i18n/es";
 import { emptyTrash, purgePage, restorePage } from "@/server/actions/pages";
+import {
+  purgeCampaign,
+  purgePlaythrough,
+  restoreCampaign,
+  restorePlaythrough,
+} from "@/server/actions/trash";
 import { getTrash } from "@/server/queries/pages";
+import { getTrashedScopes } from "@/server/queries/trash";
 import { getWorldContext } from "@/server/queries/worlds";
 
 export const metadata: Metadata = { title: `${es.pages.trashTitle} — ${es.app.name}` };
@@ -25,7 +32,7 @@ async function TrashContent({ params }: { params: Promise<{ worldSlug: string }>
   const { worldSlug } = await params;
   const world = await getWorldContext(worldSlug);
   if (!world || world.myRole !== "gm") notFound();
-  const items = await getTrash(world.id);
+  const [items, scopes] = await Promise.all([getTrash(world.id), getTrashedScopes(world.id)]);
 
   return (
     <div className="mx-auto flex max-w-[var(--canvas-max-width)] flex-col gap-6">
@@ -35,6 +42,51 @@ async function TrashContent({ params }: { params: Promise<{ worldSlug: string }>
         </h1>
         <p className="text-wiki-muted text-sm">{es.pages.trashIntro}</p>
       </header>
+
+      {/* FP.3: campañas y partidas (vuelven con todo lo suyo) */}
+      {scopes.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h2 className="font-bold">{es.trash.scopesTitle}</h2>
+          <ul className="border-wiki-border bg-wiki-panel rounded-wiki divide-wiki-border divide-y border">
+            {scopes.map((scope) => (
+              <li key={scope.id} className="flex flex-wrap items-center gap-3 p-3">
+                {scope.kind === "campaign" ? (
+                  <BookMarked size={16} className="text-wiki-accent shrink-0" />
+                ) : (
+                  <Swords size={16} className="text-wiki-accent shrink-0" />
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-bold">{scope.name}</p>
+                  <p className="text-wiki-muted text-xs">
+                    {scope.kind === "campaign"
+                      ? es.trash.campaign
+                      : `${es.trash.playthrough} · ${scope.campaignName ?? ""}`}
+                    {` · ${es.pages.trashPurgeOn} ${dateFormat.format(new Date(scope.purgeAt))}`}
+                  </p>
+                </div>
+                <form action={scope.kind === "campaign" ? restoreCampaign : restorePlaythrough}>
+                  <input type="hidden" name="id" value={scope.id} />
+                  <button
+                    type="submit"
+                    className="border-wiki-accent text-wiki-accent rounded-wiki flex items-center gap-1 border px-2 py-1 text-xs font-bold"
+                  >
+                    <RotateCcw size={12} /> {es.pages.restore}
+                  </button>
+                </form>
+                <form action={scope.kind === "campaign" ? purgeCampaign : purgePlaythrough}>
+                  <input type="hidden" name="id" value={scope.id} />
+                  <ConfirmButton
+                    message={es.trash.confirmPurgeAll}
+                    className="text-wiki-danger text-xs hover:underline"
+                  >
+                    {es.pages.purge}
+                  </ConfirmButton>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {items.length === 0 ? (
         <p className="border-wiki-border text-wiki-muted rounded-wiki border border-dashed p-6 text-center text-sm">

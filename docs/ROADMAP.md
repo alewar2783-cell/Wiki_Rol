@@ -83,6 +83,13 @@ Se hace cuando la wiki sea útil para una sesión real (lo natural: después del
 
 **En curso (2026-10-31):** código listo (solo Google en la web publicada, invitaciones que sobreviven al login, robot de respaldo diario con anti-pausa). Faltan los pasos con tus cuentas: [guía FP](guias/FP-publicacion.md).
 
+**Primer feedback de un jugador (2026-10-31):**
+- FP.2 ✅ móvil: menú lateral, menú inferior que marca dónde estás, Dados y Registro separados, texto de ayuda que ya no se superpone, servidor en São Paulo.
+- FP.3 ✅ papelera de mundos, campañas y partidas (30 días; hay que escribir el nombre para confirmar).
+- FP.4 ficha automática al unirse a una partida (con la plantilla de la campaña; solo la ven el jugador y el GM).
+- FP.5 diario como cuaderno continuo y privado (secciones plegables, abre en lo último, búsqueda, compartir bloques con jugadores elegidos).
+- Pendiente de referencias: mejorar fichas e inventarios según tu sistema de juego.
+
 ## F4 — Colecciones, plantillas y expansiones (≈ 5–7 semanas)
 - `collections`, `property_definitions`, `page_property_values`, tipos de propiedad (incluida Relación). (DB-01..03, DB-06)
 - Vista Tabla editable y virtualizada; Vista Galería; vistas guardadas; columnas ocultas. (DB-07, DB-08, DB-10, DB-11, PERM-06)
