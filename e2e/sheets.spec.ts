@@ -231,6 +231,59 @@ test("Ana sube su retrato y lo ve en el HUD", async ({ page }) => {
   expect(await portrait.getAttribute("src")).not.toContain("secreto");
 });
 
+test("El GM agrega Agilidad al molde, revisa la vista previa y la aplica", async ({ page }) => {
+  test.setTimeout(90_000);
+  const stamp = Date.now();
+  const agilidad = `Agilidad ${stamp}`;
+  await signIn(page, "gm@wiki.local");
+  await page.goto("/w/eldoria/ajustes");
+
+  // El molde predeterminado es el de la ficha de Lyra. El nombre cambia en cada corrida.
+  const row = page.getByRole("listitem").filter({ hasText: "Predeterminado" }).first();
+  await row.getByRole("button", { name: /^Editar / }).click();
+  await row.getByLabel("Nombre del molde", { exact: true }).fill(`D&D ${stamp}`);
+  const attributes = row.getByRole("region", { name: "Módulo Atributos" });
+  await attributes.getByLabel("Campo nuevo en Atributos", { exact: true }).fill(agilidad);
+  await attributes.getByRole("button", { name: "Agregar campo a Atributos" }).click();
+
+  // Las claves ya guardadas no se cambian; las nuevas, sí
+  await expect(attributes.getByLabel("Clave de STR")).toBeDisabled();
+  await expect(attributes.getByLabel(`Clave de ${agilidad}`)).toBeEnabled();
+
+  // Una clave repetida no se guarda, y dice dónde
+  await attributes.getByLabel(`Clave de ${agilidad}`).fill("fuerza");
+  await row.getByRole("button", { name: "Guardar molde" }).click();
+  await expect(attributes.getByText("Hay dos campos con la clave fuerza.")).toBeVisible();
+  await attributes.getByLabel(`Clave de ${agilidad}`).fill(`agilidad_${stamp}`);
+  await row.getByRole("button", { name: "Guardar molde" }).click();
+  await expect(row.getByText("Guardado. Las fichas no cambian")).toBeVisible();
+
+  // La lista avisa que quedó desactualizada
+  await page.goto("/w/eldoria/fichas");
+  const lyra = page
+    .getByRole("region", { name: "Los Lobos" })
+    .getByRole("row")
+    .filter({ hasText: "Lyra" });
+  await expect(lyra.getByText("Desactualizada")).toBeVisible();
+
+  // Vista previa y aplicar
+  await page.goto("/w/eldoria/ajustes");
+  const again = page.getByRole("listitem").filter({ hasText: `D&D ${stamp}` });
+  await again.getByRole("button", { name: /^Aplicar .* a fichas$/ }).click();
+  const dialog = again.getByRole("group", { name: /^Aplicar / });
+  await dialog.getByRole("button", { name: "Ver qué cambia" }).click();
+  await expect(dialog.getByText(agilidad).first()).toBeVisible();
+  await dialog.getByRole("button", { name: /^Aplicar a \d+ fichas?$/ }).click();
+  await expect(dialog.getByText("Listo: el molde ya está aplicado.")).toBeVisible();
+
+  // Ya no está desactualizada, Lyra conserva sus valores y tiene el campo nuevo
+  await page.goto("/w/eldoria/fichas");
+  await expect(lyra.getByText("Desactualizada")).toHaveCount(0);
+  await lyra.getByRole("link", { name: "Lyra" }).click();
+  await expect(page.getByLabel("STR", { exact: true })).toHaveValue("16");
+  await expect(page.getByLabel(agilidad, { exact: true })).toBeVisible();
+});
+
 test("agregar un recurso propio", async ({ page }) => {
   await signIn(page, "ana@wiki.local");
   await openLive(page, await lyraSheet(page));

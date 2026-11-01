@@ -134,16 +134,42 @@ export async function previewTemplateApply(
     p_sheet_ids: parsed.data.sheetIds,
   });
   if (error) return databaseFailure(error) as { ok: false; error: string };
+
+  // La base responde con claves; al GM le mostramos los nombres
+  const [{ data: template }, { data: fields }] = await Promise.all([
+    supabase
+      .from("sheet_templates")
+      .select("definition")
+      .eq("id", parsed.data.templateId)
+      .maybeSingle(),
+    supabase
+      .from("sheet_fields")
+      .select("sheet_id, key, label")
+      .in("sheet_id", parsed.data.sheetIds),
+  ]);
+  const definition = sheetDefinitionSchema.safeParse(template?.definition);
+  const newLabels = new Map(
+    (definition.success ? definition.data.modules : [])
+      .flatMap((module) => module.fields)
+      .map((field) => [field.key, field.label]),
+  );
+  const sheetLabels = new Map(
+    (fields ?? []).map((field) => [`${field.sheet_id}:${field.key}`, field.label]),
+  );
   return {
     ok: true,
-    preview: (data ?? []).map((row) => ({
-      sheetId: row.sheet_id,
-      added: row.added,
-      updated: row.updated,
-      archived: row.archived,
-      restored: row.restored,
-      conflicts: row.conflicts,
-    })),
+    preview: (data ?? []).map((row) => {
+      const labels = (keys: string[]) =>
+        keys.map((key) => newLabels.get(key) ?? sheetLabels.get(`${row.sheet_id}:${key}`) ?? key);
+      return {
+        sheetId: row.sheet_id,
+        added: labels(row.added),
+        updated: labels(row.updated),
+        archived: labels(row.archived),
+        restored: labels(row.restored),
+        conflicts: labels(row.conflicts),
+      };
+    }),
   };
 }
 

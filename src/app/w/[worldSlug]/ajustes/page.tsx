@@ -10,12 +10,10 @@ import { TrashByName } from "@/components/settings/trash-by-name";
 import { WorldSettingsForm } from "@/components/settings/world-settings-form";
 import { ExpansionsManager } from "@/components/expansions/expansions-manager";
 import { TemplatesList } from "@/components/templates/templates-list";
+import { TemplateList } from "@/components/sheet-templates/template-list";
 import { es } from "@/i18n/es";
-import {
-  removeMember,
-  setCampaignStatus,
-  setPlaythroughStatus,
-} from "@/server/actions/settings";
+import { getSheetTemplates, getWorldSheetList } from "@/server/queries/sheets";
+import { removeMember, setCampaignStatus, setPlaythroughStatus } from "@/server/actions/settings";
 import { trashCampaign, trashPlaythrough, trashWorld } from "@/server/actions/trash";
 import { getExpansionsAdmin } from "@/server/queries/expansions";
 import { getTemplates } from "@/server/queries/templates";
@@ -54,12 +52,15 @@ async function SettingsContent({ params }: { params: Promise<{ worldSlug: string
   const { worldSlug } = await params;
   const world = await getWorldBySlug(worldSlug);
   if (!world || world.myRole !== "gm") notFound();
-  const [characters, templates, expansions, notifyReveals] = await Promise.all([
-    listWorldCharacters(world.id),
-    getTemplates(world.id),
-    getExpansionsAdmin(world.id),
-    getNotifyReveals(world.id),
-  ]);
+  const [characters, templates, expansions, notifyReveals, sheetTemplates, sheets] =
+    await Promise.all([
+      listWorldCharacters(world.id),
+      getTemplates(world.id),
+      getExpansionsAdmin(world.id),
+      getNotifyReveals(world.id),
+      getSheetTemplates(world.id),
+      getWorldSheetList(world.id),
+    ]);
 
   return (
     <div className="mx-auto flex max-w-[var(--canvas-max-width)] flex-col gap-6">
@@ -76,9 +77,7 @@ async function SettingsContent({ params }: { params: Promise<{ worldSlug: string
       </Section>
 
       <Section title={es.settings.statusSection}>
-        <p className="text-wiki-muted text-xs">
-          {es.settings.statusHint}
-        </p>
+        <p className="text-wiki-muted text-xs">{es.settings.statusHint}</p>
         <ul className="flex flex-col gap-3">
           {world.campaigns.map((campaign) => (
             <li key={campaign.id} className="flex flex-col gap-2">
@@ -147,6 +146,10 @@ async function SettingsContent({ params }: { params: Promise<{ worldSlug: string
             })),
           }))}
         />
+      </Section>
+
+      <Section title={es.sheets.templates.title}>
+        <TemplateList worldSlug={world.slug} templates={sheetTemplates} sheets={sheets} />
       </Section>
 
       <Section title={es.templates.title}>
