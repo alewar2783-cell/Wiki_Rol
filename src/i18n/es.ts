@@ -373,6 +373,7 @@ export const es = {
       resource: "Recurso",
       training: "Entrenamiento",
       status: "Estado",
+      slot: "Espacio",
     },
     displays: { bar: "Barra", pips: "Casillas", counter: "Contador" },
     list: {
@@ -405,7 +406,7 @@ export const es = {
       moduleNamed: (label: string) => `Módulo ${label}`,
       moduleName: "Nombre del módulo",
       moduleGroup: (label: string) => `Dónde va ${label}`,
-      groups: { hud: "HUD", trasfondo: "Trasfondo", stats: "Stats" },
+      groups: { hud: "HUD", trasfondo: "Trasfondo", stats: "Stats", inventario: "Inventario" },
       enabled: "Activo",
       hud: "En el HUD",
       publicAtStart: "Público al crear",

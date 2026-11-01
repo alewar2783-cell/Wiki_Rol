@@ -28,7 +28,7 @@ function moved<T>(list: readonly T[], from: number, to: number): T[] {
 }
 
 export function moveModule(draft: SheetDefinition, from: number, to: number): SheetDefinition {
-  return { modules: moved(draft.modules, from, to) };
+  return { ...draft, modules: moved(draft.modules, from, to) };
 }
 
 export type FieldPlace = { module: number; field: number };
@@ -60,6 +60,7 @@ function updateModule(
   change: (fields: SheetFieldDefinition[]) => SheetFieldDefinition[],
 ): SheetDefinition {
   return {
+    ...draft,
     modules: draft.modules.map((module, index) =>
       index === moduleIndex ? { ...module, fields: change(module.fields) } : module,
     ),

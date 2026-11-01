@@ -89,6 +89,7 @@ export function sheetVariables(
         break;
       case "text":
       case "dice":
+      case "slot":
         break;
     }
   }
@@ -176,6 +177,8 @@ export function fieldDisplay(
       return plain(typeof field.value.notation === "string" ? field.value.notation : "");
     case "text":
       return plain(typeof field.value.text === "string" ? field.value.text : "");
+    case "slot":
+      return plain(blank(asNumber(field.value.capacity)), asNumber(field.value.capacity));
   }
 }
 

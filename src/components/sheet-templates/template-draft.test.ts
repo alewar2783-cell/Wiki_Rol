@@ -25,6 +25,23 @@ const draft: SheetDefinition = {
 const keys = (definition: SheetDefinition) =>
   definition.modules.flatMap((module) => module.fields.map((field) => field.key));
 
+describe("itemOptions", () => {
+  const options = { types: ["Arma"], rarities: ["Raro"] };
+  const withOptions: SheetDefinition = { ...draft, itemOptions: options };
+
+  it("mover, agregar y quitar campos conservan las listas de objetos", () => {
+    const place = { module: 1, field: 0 };
+    const results = [
+      moveModule(withOptions, 0, 1),
+      moveField(withOptions, place, { module: 1, field: 1 }),
+      moveField(withOptions, place, { module: 0, field: 0 }),
+      addField(withOptions, 0, "Nuevo", "text"),
+      removeField(withOptions, 1, 0),
+    ];
+    for (const result of results) expect(result.itemOptions).toEqual(options);
+  });
+});
+
 describe("issuesOf", () => {
   it("un molde correcto no tiene problemas", () => {
     expect(issuesOf(draft)).toEqual([]);

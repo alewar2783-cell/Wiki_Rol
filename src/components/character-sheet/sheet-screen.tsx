@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { type ReactNode, useCallback, useMemo, useRef, useState, useTransition } from "react";
 import { useSheetEvents } from "@/components/sheet/live-sheet";
 import { es } from "@/i18n/es";
-import type { ResourceDisplay, SheetFieldKind } from "@/lib/sheets/definition";
+import type { PlayerFieldKind, ResourceDisplay } from "@/lib/sheets/definition";
 import { type SheetField, type SheetView, sheetVariables } from "@/lib/sheets/variables";
 import {
   addSheetField,
@@ -152,7 +152,7 @@ export function SheetScreen({
     actions,
     onPublic: (moduleId, isPublic) =>
       run(() => setSheetModulePublic({ worldSlug, moduleId, isPublic })),
-    onAdd: (moduleId, label, kind: SheetFieldKind, display: ResourceDisplay | null) =>
+    onAdd: (moduleId, label, kind: PlayerFieldKind, display: ResourceDisplay | null) =>
       run(() =>
         addSheetField({
           worldSlug,

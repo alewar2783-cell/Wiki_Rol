@@ -1,7 +1,7 @@
 "use client";
 
 import { es } from "@/i18n/es";
-import type { ResourceDisplay, SheetFieldKind } from "@/lib/sheets/definition";
+import type { PlayerFieldKind, ResourceDisplay } from "@/lib/sheets/definition";
 import {
   fieldDisplay,
   type SheetField,
@@ -21,7 +21,7 @@ export type ModuleContext = {
   onAdd: (
     moduleId: string,
     label: string,
-    kind: SheetFieldKind,
+    kind: PlayerFieldKind,
     display: ResourceDisplay | null,
   ) => void;
 };
