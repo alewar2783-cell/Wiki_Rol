@@ -21,7 +21,7 @@ export function ItemPage({
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [busy, startTransition] = useTransition();
-  if (pageId) return <>{children}</>;
+  if (pageId) return <div data-item-page={pageId}>{children}</div>;
   if (!ensure) return null;
   return (
     <div className="flex flex-col gap-1">

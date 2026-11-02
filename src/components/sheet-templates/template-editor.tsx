@@ -575,6 +575,7 @@ export function TemplateEditor({
             <label key={list} className="flex flex-col gap-0.5 text-sm">
               {list === "types" ? t.itemTypes : t.itemRarities}
               <textarea
+                aria-label={list === "types" ? t.itemTypes : t.itemRarities}
                 rows={5}
                 defaultValue={(draft.itemOptions?.[list] ?? []).join("\n")}
                 onBlur={(event) =>
