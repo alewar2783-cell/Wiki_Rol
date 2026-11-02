@@ -146,9 +146,9 @@ select is((select count(*) from public.sheet_items where name = 'Flecha' and qua
   1::bigint, 'vuelve como fila propia');
 
 -- ── Rechazos ─────────────────────────────────────────────────────────
-select throws_ok($$ select public.send_sheet_item(pg_temp.item('Poción'), pg_temp.mira(), 1) $$, '22023', null, 'solo a la misma partida');
-select throws_ok($$ select public.send_sheet_item(pg_temp.item('Poción'), pg_temp.lyra(), 1) $$, '22023', null, 'no a sí misma');
-select throws_ok($$ select public.send_sheet_item(pg_temp.item('Poción'), pg_temp.nada(), 1) $$, '22023', null, 'ni a una ficha sin tabla de objetos');
+select throws_ok($$ select public.send_sheet_item(pg_temp.item('Poción'), pg_temp.mira(), 1) $$, 'P0001', null, 'solo a la misma partida');
+select throws_ok($$ select public.send_sheet_item(pg_temp.item('Poción'), pg_temp.lyra(), 1) $$, 'P0001', null, 'no a sí misma');
+select throws_ok($$ select public.send_sheet_item(pg_temp.item('Poción'), pg_temp.nada(), 1) $$, 'P0001', null, 'ni a una ficha sin tabla de objetos');
 select throws_ok($$ select public.send_sheet_item(pg_temp.item('Poción'), pg_temp.tork(), 99) $$, 'P0001', null, 'no más de lo que tiene');
 select throws_ok($$ select public.send_sheet_item(pg_temp.item('Poción'), pg_temp.tork(), 0) $$, '22023', null, 'al menos 1');
 select pg_temp.as_bruno();

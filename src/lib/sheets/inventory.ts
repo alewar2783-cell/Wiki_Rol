@@ -66,7 +66,7 @@ export function catalogTakeTarget(role: string, activeSheetId: string | null): s
   return role === "gm" ? "choose" : activeSheetId;
 }
 
-/** Una moneda o una cantidad: borrar el número deja 0, y nunca queda en negativo. */
+/** Una moneda o una cantidad: borrar el número deja 0, y − no baja de 0. */
 export function atLeastZero(value: number | null): number {
   return Math.max(value ?? 0, 0);
 }

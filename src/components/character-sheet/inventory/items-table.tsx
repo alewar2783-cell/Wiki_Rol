@@ -127,6 +127,7 @@ export function ItemsTable({
       label={t.quantityOf(item.name)}
       value={item.quantity}
       disabled={false}
+      min={0}
       onCommit={(value) => change(item.id, { quantity: atLeastZero(value) })}
       onInvalid={() => invalid(item.id)}
     />
@@ -197,6 +198,7 @@ export function ItemsTable({
                         label={t.usesOf(item.name)}
                         value={item.uses}
                         disabled={false}
+                        min={0}
                         onCommit={(value) =>
                           change(item.id, { uses: value === null ? null : atLeastZero(value) })
                         }

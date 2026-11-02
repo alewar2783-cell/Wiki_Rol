@@ -204,6 +204,18 @@ export function parseNumberInput(text: string): { ok: true; value: number | null
   return Number.isFinite(value) ? { ok: true, value } : { ok: false };
 }
 
+/** Lo escrito en una moneda o una cantidad: un negativo no es "gastar", así que no vale. */
+export function parseAtLeast(
+  text: string,
+  min: number | undefined,
+): { ok: true; value: number | null } | { ok: false } {
+  const parsed = parseNumberInput(text);
+  if (parsed.ok && min !== undefined && parsed.value !== null && parsed.value < min) {
+    return { ok: false };
+  }
+  return parsed;
+}
+
 /** Un aviso en tiempo real no pisa lo que alguien está escribiendo en ese campo. */
 export function applyIncomingValue(focused: boolean, draft: string, incoming: string): string {
   return focused ? draft : incoming;

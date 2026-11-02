@@ -453,7 +453,9 @@ begin
       join public.participations other_pa on other_pa.playthrough_id = pa.playthrough_id and other_pa.id <> pa.id
       join public.character_sheets other on other.participation_id = other_pa.id
       join public.characters c on c.id = other_pa.character_id
-      where s.id = p_sheet_id and public.page_is_live(other.page_id)), '[]') end);
+      where s.id = p_sheet_id and public.page_is_live(other.page_id)
+        and exists (select 1 from public.sheet_modules m
+                    where m.sheet_id = other.id and m.key = 'objetos' and m.archived_at is null)), '[]') end);
 end;
 $$;
 

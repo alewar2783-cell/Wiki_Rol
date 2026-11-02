@@ -94,7 +94,8 @@ $$;
 
 -- Sus bloques son siempre "como la página". Lo que el GM dejó oculto no se puede tocar a ciegas.
 create policy blocks_write_item_page on public.blocks for all to authenticated
-  using (public.is_my_item_page(page_id) and visibility = 'all')
+  using (public.is_my_item_page(page_id) and visibility = 'all'
+         and public.can_see(world_id, eff_visibility, eff_visible_to, eff_owner_user_id))
   with check (public.is_my_item_page(page_id) and visibility = 'all' and visible_to = '{}');
 
 -- El título sigue al nombre del objeto

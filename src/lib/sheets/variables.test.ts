@@ -5,6 +5,7 @@ import { resolveVariables } from "@/lib/dice/roll-input";
 import {
   applyIncomingValue,
   fieldDisplay,
+  parseAtLeast,
   parseNumberInput,
   type SheetField,
   sheetDiceNotations,
@@ -257,5 +258,19 @@ describe("tiradas con dados de la ficha", () => {
       ok: true,
       value: "(1d6 + 3)",
     });
+  });
+});
+
+describe("parseAtLeast", () => {
+  test("por debajo del mínimo no vale: escribir -50 no es gastar 50", () => {
+    expect(parseAtLeast("-50", 0)).toEqual({ ok: false });
+    expect(parseAtLeast("0", 0)).toEqual({ ok: true, value: 0 });
+    expect(parseAtLeast("10.000", 0)).toEqual({ ok: true, value: 10000 });
+    expect(parseAtLeast("", 0)).toEqual({ ok: true, value: null });
+    expect(parseAtLeast("hola", 0)).toEqual({ ok: false });
+  });
+
+  test("sin mínimo, un negativo vale", () => {
+    expect(parseAtLeast("-3", undefined)).toEqual({ ok: true, value: -3 });
   });
 });

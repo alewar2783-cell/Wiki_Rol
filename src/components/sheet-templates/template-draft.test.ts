@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { SheetDefinition } from "@/lib/sheets/definition";
+import type { SheetDefinition, SheetFieldDefinition } from "@/lib/sheets/definition";
 import {
   addField,
   addObjectsModule,
@@ -8,6 +8,7 @@ import {
   moveModule,
   removeField,
   setItemOptions,
+  withCoinValue,
   withFieldKind,
 } from "./template-draft";
 
@@ -175,6 +176,17 @@ describe("inventario", () => {
     expect(issuesOf(whole)).toEqual([]);
     expect(issuesOf(withSlot)).toEqual([]);
     expect(issuesOf(addObjectsModule(withSlot))).toEqual([]);
+  });
+
+  it("una moneda con valor inválido se marca, y no se cambia sola", () => {
+    const whole: SheetDefinition = { modules: [...draft.modules, ...inventory.modules] };
+    const last = whole.modules.length - 1;
+    const coin = addField(whole, last, "Cobre", "coin").modules[last]?.fields[0] as SheetFieldDefinition;
+    expect(withCoinValue(coin, 0).config?.coin_value).toBe(0);
+    expect(withCoinValue(coin, 500).config?.coin_value).toBe(500);
+    const bad = addField(whole, last, "Cobre", "coin");
+    (bad.modules[last] as SheetDefinition["modules"][number]).fields[0] = withCoinValue(coin, 0);
+    expect(issuesOf(bad).length).toBeGreaterThan(0);
   });
 
   it("una moneda fuera de Inventario se marca", () => {

@@ -43,6 +43,7 @@ export function ItemForm({
   const [badNumber, setBadNumber] = useState(false);
   const number = (commit: (value: number | null) => void) => ({
     disabled: false,
+    min: 0,
     onCommit: (value: number | null) => {
       setBadNumber(false);
       commit(value);

@@ -7,7 +7,11 @@ import { es } from "@/i18n/es";
 import { catalogTakeTarget, panelState } from "@/lib/sheets/inventory";
 import { getImageUrls, imageAssetIds } from "@/server/queries/assets";
 import { getPageBlocks } from "@/server/queries/blocks";
-import { getCatalogItems, getCatalogOptions } from "@/server/queries/inventory";
+import {
+  getCatalogItems,
+  getCatalogOptions,
+  getSheetIdsWithObjects,
+} from "@/server/queries/inventory";
 import { getAudienceOptions } from "@/server/queries/pages";
 import { getPageHistory } from "@/server/queries/save-points";
 import { getWorldSheetList } from "@/server/queries/sheets";
@@ -38,13 +42,15 @@ async function CatalogContent({
   if (!world) notFound();
   const viewAs = await getViewAs(world);
   const gmEditor = world.myRole === "gm" && !viewAs;
-  const [all, options, sheetList] = await Promise.all([
+  const [all, options, sheetList, withObjects] = await Promise.all([
     getCatalogItems(world.id),
     getCatalogOptions(world.id),
     gmEditor ? getWorldSheetList(world.id) : Promise.resolve([]),
+    getSheetIdsWithObjects(world.id),
   ]);
   const items = gmEditor ? all : all.filter((item) => item.isPublic);
   const active = world.myParticipations.find((part) => part.id === world.activeParticipationId);
+  const activeSheet = active?.sheetId && withObjects.has(active.sheetId) ? active.sheetId : null;
   const panel = panelState(typeof query.objeto === "string" ? query.objeto : undefined, items);
   const pageId = panel.kind === "open" ? panel.item.pageId : null;
   const [blocks, audiences, history] = await Promise.all([
@@ -59,8 +65,8 @@ async function CatalogContent({
       items={items}
       options={options}
       isGm={gmEditor}
-      takeTarget={viewAs ? null : catalogTakeTarget(world.myRole, active?.sheetId ?? null)}
-      sheets={sheetList.map((sheet) => ({
+      takeTarget={viewAs ? null : catalogTakeTarget(world.myRole, activeSheet)}
+      sheets={sheetList.filter((sheet) => withObjects.has(sheet.sheetId)).map((sheet) => ({
         sheetId: sheet.sheetId,
         label: `${sheet.characterName} · ${sheet.playthroughName}`,
       }))}

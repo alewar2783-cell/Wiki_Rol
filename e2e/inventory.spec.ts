@@ -1,11 +1,9 @@
-import { type Browser, expect as baseExpect, type Page, test } from "@playwright/test";
+import { type Browser, expect, type Page, test } from "@playwright/test";
 
 // El Inventario de punta a punta, con los usuarios del seed: Ana juega a Lyra, Bruno a Tork y el GM
 // administra. Cada corrida usa nombres propios y borra lo suyo; si una queda a medias, `pnpm db:reset`.
 const PASSWORD = "wiki-local-1234"; // solo existe en la base local (supabase/seed.sql)
 const run = Date.now().toString(36);
-// Con varias personas a la vez, el servidor de desarrollo puede tardar segundos en volver a pedir la ficha
-const expect = baseExpect.configure({ timeout: 20_000 });
 
 async function signIn(page: Page, email: string) {
   await page.goto("/");
@@ -653,4 +651,110 @@ test("Ver como no deja tocar el inventario, y el catálogo filtra lo oculto", as
   await deleteItem(ana, name);
   await gm.context().close();
   await ana.context().close();
+});
+
+test("escribir un negativo no borra lo que hay: avisa y no guarda", async ({ page }) => {
+  const name = `Oro falso ${run}`;
+  await signIn(page, "ana@wiki.local");
+  await openInventory(page, lyra);
+  const oro = tab(page).getByLabel("Oro", { exact: true });
+  await oro.fill("1200");
+  await oro.blur();
+  await saved(page);
+
+  await oro.fill("-50");
+  await oro.blur();
+  await expect(tab(page).getByRole("alert").filter({ hasText: "no es válido" })).toBeVisible();
+  await expect(oro).toHaveValue("1200");
+  await openInventory(page, lyra);
+  await expect(oro).toHaveValue("1200");
+
+  await addItem(page, name);
+  await setQuantity(page, name, "7");
+  await quantity(page, name).fill("-3");
+  await quantity(page, name).blur();
+  await expect(tab(page).getByRole("alert").filter({ hasText: "no es válido" })).toBeVisible();
+  await expect(quantity(page, name)).toHaveValue("7");
+  await deleteItem(page, name);
+});
+
+test("tocar una casilla sin escribir no deshace lo que cambió otro", async ({ browser }) => {
+  const name = `Clavos ${run}`;
+  const ana = await person(browser, "ana@wiki.local");
+  const gm = await person(browser, "gm@wiki.local");
+  await openInventory(ana, lyra);
+  await openInventory(gm, lyra);
+  await addItem(ana, name);
+  await setQuantity(ana, name, "7");
+  await expect(quantity(gm, name)).toHaveValue("7");
+
+  // El GM deja el cursor en la cantidad, y mientras tanto Ana usa uno
+  await quantity(gm, name).focus();
+  await setQuantity(ana, name, "6");
+  const uses = (page: Page) =>
+    tab(page).getByRole("textbox", { name: `Usos de ${name}`, exact: true });
+  await uses(ana).fill("2");
+  await uses(ana).blur();
+  await saved(ana);
+  await expect(uses(gm)).toHaveValue("2");
+  await quantity(gm, name).blur();
+  await saved(gm);
+  await expect(quantity(gm, name)).toHaveValue("6");
+
+  await openInventory(ana, lyra);
+  await expect(quantity(ana, name)).toHaveValue("6");
+  await deleteItem(ana, name);
+  await gm.context().close();
+  await ana.context().close();
+});
+
+test("un compañero ve las monedas públicas aunque los objetos sean privados", async ({ browser }) => {
+  const gm = await person(browser, "gm@wiki.local");
+  await openInventory(gm, lyra);
+  const economy = gm.getByRole("checkbox", { name: "Público: Economía" });
+  await economy.click();
+  await expect(economy).toBeChecked();
+  await saved(gm);
+
+  const bruno = await person(browser, "bruno@wiki.local");
+  await openInventory(bruno, lyra);
+  await expect(tab(bruno).getByText("Cobre", { exact: true })).toBeVisible();
+  await expect(tab(bruno).getByRole("button", { name: "Convertir" })).toHaveCount(0);
+  await expect(tab(bruno).getByRole("region", { name: "Objetos" })).toHaveCount(0);
+
+  await economy.click();
+  await expect(economy).not.toBeChecked();
+  await saved(gm);
+  await bruno.context().close();
+  await gm.context().close();
+});
+
+test("mover una moneda en el molde no le cambia el valor a otra", async ({ page }) => {
+  await signIn(page, "gm@wiki.local");
+  await page.goto("/w/eldoria/ajustes");
+  await page.waitForLoadState("networkidle");
+  const row = page.getByRole("listitem").filter({ hasText: "Predeterminado" }).first();
+  await row.getByRole("button", { name: /^Editar / }).click();
+  const economy = row.getByRole("region", { name: "Módulo Economía" });
+  await expect(economy.getByLabel("Valor de Cobre", { exact: true })).toHaveValue("1");
+  await expect(economy.getByLabel("Valor de Plata", { exact: true })).toHaveValue("10");
+  await economy.getByLabel("Tipo de Plata").locator("xpath=..").dragTo(
+    economy.getByLabel("Tipo de Cobre").locator("xpath=.."),
+    { sourcePosition: { x: 4, y: 12 }, targetPosition: { x: 4, y: 4 } },
+  );
+  await expect(economy.getByLabel(/^Valor de /).first()).toHaveAttribute(
+    "aria-label",
+    "Valor de Plata",
+  );
+  await expect(economy.getByLabel("Valor de Plata", { exact: true })).toHaveValue("10");
+  await expect(economy.getByLabel("Valor de Cobre", { exact: true })).toHaveValue("1");
+
+  // Un valor inválido no se convierte en otro: se marca, y no se guarda
+  const plata = economy.getByLabel("Valor de Plata", { exact: true });
+  await plata.fill("0");
+  await plata.blur();
+  await expect(plata).toHaveValue("0");
+  await row.getByRole("button", { name: "Guardar molde" }).click();
+  await expect(economy.getByRole("alert")).toBeVisible();
+  await expect(row.getByText("Guardado. Las fichas no cambian")).toHaveCount(0);
 });

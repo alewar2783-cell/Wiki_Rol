@@ -76,6 +76,7 @@ export function EquippedSlots({
                           label={es.inventory.limitOf(slot.label)}
                           value={slot.capacity}
                           disabled={false}
+                          min={0}
                           onCommit={(value) =>
                             context.actions.onChange(slot.fieldId, { capacity: atLeastZero(value) })
                           }

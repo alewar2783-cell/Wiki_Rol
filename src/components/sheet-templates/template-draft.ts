@@ -92,6 +92,11 @@ export function withFieldKind(
   };
 }
 
+/** Tal como se escribió: si no vale, lo dice la validación del molde. */
+export function withCoinValue(field: SheetFieldDefinition, coinValue: number): SheetFieldDefinition {
+  return { ...field, config: { ...field.config, coin_value: coinValue } };
+}
+
 /** Agrega un campo al final del módulo; la clave sale del nombre, y es única en todo el molde. */
 export function addField(
   draft: SheetDefinition,

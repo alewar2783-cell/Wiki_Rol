@@ -1,4 +1,5 @@
 import "server-only";
+import { OBJECTS_MODULE } from "@/lib/sheets/definition";
 import type { CatalogItem, CatalogOptions, SheetInventory } from "@/lib/sheets/inventory";
 import { createSupabaseServerClient } from "@/server/supabase";
 
@@ -38,6 +39,18 @@ export async function getCatalogItems(worldId: string): Promise<CatalogItem[]> {
     position: row.position,
     isPublic: row.is_public,
   }));
+}
+
+/** Las fichas con tabla de objetos: a las demás no se les ofrece tomar. Lo aplica el GM desde el molde. */
+export async function getSheetIdsWithObjects(worldId: string): Promise<Set<string>> {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("sheet_modules")
+    .select("sheet_id")
+    .eq("world_id", worldId)
+    .eq("key", OBJECTS_MODULE)
+    .is("archived_at", null);
+  return new Set((data ?? []).map((row) => row.sheet_id));
 }
 
 /** Las listas de tipos y rarezas y los espacios del molde predeterminado del mundo. */

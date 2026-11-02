@@ -31,6 +31,15 @@ import { SheetTabs } from "./sheet-tabs";
 // tiempo real (sin datos): se vuelve a pedir la ficha y la base da solo lo que quien mira puede ver.
 
 const NO_ITEMS: SheetItem[] = [];
+// A un compañero sin Objetos públicos no le llegan objetos, pero sí las monedas y espacios públicos
+const NO_INVENTORY: SheetInventory = {
+  items: NO_ITEMS,
+  deleted: [],
+  incoming: [],
+  outgoing: [],
+  options: { types: [], rarities: [] },
+  mates: [],
+};
 
 function without<T>(all: Record<string, T>, key: string): Record<string, T> {
   const copy = { ...all };
@@ -247,7 +256,7 @@ export function SheetScreen({
           stats: moduleGrid("stats") ?? (
             <p className="text-wiki-muted text-sm">{es.sheets.tabs.noStats}</p>
           ),
-          ...(inventory && inventoryModules.length > 0
+          ...(inventoryModules.length > 0
             ? {
                 inventario: (
                   <InventoryTab
@@ -255,7 +264,7 @@ export function SheetScreen({
                     sheetId={sheet.id}
                     modules={inventoryModules}
                     fields={fields}
-                    inventory={inventory}
+                    inventory={inventory ?? NO_INVENTORY}
                     items={itemChanges.items}
                     catalog={catalog}
                     itemErrors={itemChanges.errors}

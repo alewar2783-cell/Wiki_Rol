@@ -6,7 +6,6 @@ import { es } from "@/i18n/es";
 import { uniqueKey } from "@/lib/sheet/sheet";
 import {
   IDENTITY_MODULE,
-  MAX_COIN,
   OBJECTS_MODULE,
   resourceDisplays,
   type ResourceDisplay,
@@ -30,6 +29,7 @@ import {
   removeField,
   setItemOptions,
   type TemplateFieldKind,
+  withCoinValue,
   withFieldKind,
 } from "./template-draft";
 
@@ -466,6 +466,8 @@ export function TemplateEditor({
                   />
                   {isCoin && (
                     <input
+                      // Las filas van por posición: sin esto, al mover una se vería el valor de otra
+                      key={field.key}
                       aria-label={t.coinValue(field.label)}
                       title={t.coinValueHint}
                       placeholder={t.coinValueHint}
@@ -473,14 +475,12 @@ export function TemplateEditor({
                       defaultValue={String(field.config?.coin_value ?? 1)}
                       onBlur={(event) => {
                         const parsed = parseNumberInput(event.target.value);
-                        const coin_value =
-                          parsed.ok && parsed.value !== null
-                            ? Math.min(Math.max(parsed.value, 1), MAX_COIN)
-                            : 1;
-                        setField(moduleIndex, fieldIndex, (old) => ({
-                          ...old,
-                          config: { ...old.config, coin_value },
-                        }));
+                        if (parsed.ok && parsed.value !== null) {
+                          const coinValue = parsed.value;
+                          setField(moduleIndex, fieldIndex, (old) => withCoinValue(old, coinValue));
+                        } else {
+                          event.target.value = String(field.config?.coin_value ?? 1);
+                        }
                       }}
                       className={`${input} w-24`}
                     />

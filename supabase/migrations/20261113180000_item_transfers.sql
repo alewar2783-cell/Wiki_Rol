@@ -54,7 +54,8 @@ begin
        where s.id = p_to_sheet_id and pa.playthrough_id = v_from.playthrough_id
          and public.page_is_live(s.page_id)
          and m.key = 'objetos' and m.archived_at is null) then
-    raise exception 'Solo se da a otro personaje de la partida con tabla de objetos' using errcode = '22023';
+    raise exception 'Solo se da a otro personaje de la partida con tabla de objetos' using errcode = 'P0001',
+      hint = 'Ese personaje no puede recibirlo: tiene que estar en tu partida y tener tabla de objetos.';
   end if;
   if p_quantity is null or p_quantity < 1 then
     raise exception 'Esa cantidad no es válida' using errcode = '22023';

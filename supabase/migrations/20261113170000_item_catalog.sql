@@ -201,7 +201,8 @@ begin
   end if;
   if not exists (select 1 from public.sheet_modules m
                  where m.sheet_id = p_sheet_id and m.key = 'objetos' and m.archived_at is null) then
-    raise exception 'Esta ficha no tiene tabla de objetos' using errcode = '22023';
+    raise exception 'Esta ficha no tiene tabla de objetos' using errcode = 'P0001',
+      hint = 'Esta ficha todavía no tiene tabla de objetos. El GM la agrega aplicando el molde.';
   end if;
 
   if v_source.page_id is not null then
