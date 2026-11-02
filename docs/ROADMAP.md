@@ -91,7 +91,7 @@ Se hace cuando la wiki sea útil para una sesión real (lo natural: después del
 
 **Fichas modulares ([guía FM](guias/FM-fichas-modulares.md)):**
 - Parte 1, Base ✅ (2026-11-01): moldes por mundo (D&D Simplificado, Rolleandou, En blanco), ficha por partida, campos, HUD, pestañas, identidad, trasfondo, stats, recursos, estados y notas.
-- Parte 2, Inventario: objetos, catálogo del mundo, panel lateral, economía y espacios de equipo.
+- Parte 2, Inventario ✅ (2026-11-01): objetos, catálogo del mundo, panel lateral con página propia, monedas con conversión, espacios de equipo con límite, **Equipo activo** en el HUD y **Dar** con aceptación.
 - Parte 3, Efectos: modificadores numéricos del equipo con desglose; el resto queda como texto visible.
 - Parte 4, Habilidades y magia: categorías, hechizos, costos y botón **Usar**.
 - Parte 5, Mini-fichas: invocaciones y objetos con stats propias, como fichas compactas.

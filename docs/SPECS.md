@@ -334,6 +334,11 @@ Los jugadores piden acceso a información que su personaje debería conocer (vie
 | SHEET-07 | Si una fórmula depende de un valor que el usuario no puede ver, el resultado se muestra como 🔒 y no se calcula (S-03). | P1 |
 | SHEET-08 | Cambios en valores de la ficha (vida, contadores) se sincronizan en tiempo real con el GM y otros espectadores. | P1 |
 | SHEET-09 | Las variables `@fuerza` de un botón de tirada se leen de los campos de la **ficha de partida de la participación activa** (o de la ficha de la página desde donde se tira). | P1 |
+| SHEET-10 | **Inventario**: cada ficha tiene una tabla de objetos (nombre, cantidad, usos, tipos, rareza, espacio, descripción y una página de bloques opcional que no aparece en el árbol ni en la búsqueda). Un objeto borrado se puede restaurar. | P1 |
+| SHEET-11 | **Monedas**: campos numéricos con valor relativo definidos por el molde. Convertir usa lo que alcanza para monedas enteras, y lo que sobra queda donde estaba. | P1 |
+| SHEET-12 | **Espacios de equipo**: el molde define espacios con un límite, que el GM puede cambiar en cada ficha sin que aplicar el molde lo pise. Lo que supera el límite no se equipa; un objeto sin espacio se equipa sin límite. Lo equipado se ve en **Equipo activo**, en el HUD. | P1 |
+| SHEET-13 | **Catálogo del mundo**: el GM crea objetos y decide cuáles ven los jugadores. Tomar uno crea una copia independiente en la ficha. | P1 |
+| SHEET-14 | **Dar**: un jugador ofrece objetos a otro personaje de su partida; se mueven recién cuando el otro acepta, y se pueden rechazar o cancelar. | P1 |
 
 ### 5.2 Motor de dados
 

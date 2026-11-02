@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useCallback, useMemo, useRef, useState, useTransition } from "react";
 import { useSheetEvents } from "@/components/sheet/live-sheet";
 import { es } from "@/i18n/es";
-import type { ResourceDisplay, SheetFieldKind } from "@/lib/sheets/definition";
+import type { PlayerFieldKind, ResourceDisplay } from "@/lib/sheets/definition";
+import type { CatalogItem, panelState, SheetInventory, SheetItem } from "@/lib/sheets/inventory";
 import { type SheetField, type SheetView, sheetVariables } from "@/lib/sheets/variables";
 import {
   addSheetField,
@@ -16,6 +18,9 @@ import {
   updateSheetField,
 } from "@/server/actions/sheets";
 import type { ImageInfo } from "@/server/queries/assets";
+import { InventoryTab } from "./inventory/inventory-tab";
+import { useItemChanges } from "./inventory/item-changes";
+import { SheetItemPanel } from "./inventory/item-panel";
 import type { FieldActions, FieldPatch } from "./sheet-field";
 import { SheetHud } from "./sheet-hud";
 import { type ModuleContext, SheetModuleView } from "./sheet-module";
@@ -24,6 +29,17 @@ import { SheetTabs } from "./sheet-tabs";
 // La pantalla de una ficha. Cada cambio se ve al instante y se guarda solo; si la base lo rechaza,
 // el campo vuelve al valor anterior y dice por qué. Los cambios de los demás llegan por el aviso en
 // tiempo real (sin datos): se vuelve a pedir la ficha y la base da solo lo que quien mira puede ver.
+
+const NO_ITEMS: SheetItem[] = [];
+// A un compañero sin Objetos públicos no le llegan objetos, pero sí las monedas y espacios públicos
+const NO_INVENTORY: SheetInventory = {
+  items: NO_ITEMS,
+  deleted: [],
+  incoming: [],
+  outgoing: [],
+  options: { types: [], rarities: [] },
+  mates: [],
+};
 
 function without<T>(all: Record<string, T>, key: string): Record<string, T> {
   const copy = { ...all };
@@ -40,6 +56,10 @@ export function SheetScreen({
   isGm,
   journalHref,
   notes,
+  inventory,
+  catalog,
+  panel,
+  itemPage,
 }: {
   worldSlug: string;
   sheet: SheetView;
@@ -50,6 +70,14 @@ export function SheetScreen({
   journalHref: string | null;
   /** Las notas, si quien mira las puede leer. */
   notes: ReactNode;
+  /** Los objetos, si quien mira los puede ver. */
+  inventory: SheetInventory | null;
+  /** Lo que se puede tomar del catálogo. */
+  catalog: CatalogItem[];
+  /** Qué objeto pide abrir la dirección. */
+  panel: ReturnType<typeof panelState<SheetItem>>;
+  /** Los bloques del objeto abierto, si tiene página y quien mira la puede leer. */
+  itemPage: ReactNode;
 }) {
   const router = useRouter();
   const [live, setLive] = useState(false);
@@ -83,6 +111,7 @@ export function SheetScreen({
     [sheet.fields, pending],
   );
   const variables = useMemo(() => sheetVariables(fields, locked), [fields, locked]);
+  const itemChanges = useItemChanges(inventory?.items ?? NO_ITEMS, worldSlug);
 
   const setError = useCallback((fieldId: string, message: string | null) => {
     setErrors((all) => (message ? { ...all, [fieldId]: message } : without(all, fieldId)));
@@ -152,7 +181,7 @@ export function SheetScreen({
     actions,
     onPublic: (moduleId, isPublic) =>
       run(() => setSheetModulePublic({ worldSlug, moduleId, isPublic })),
-    onAdd: (moduleId, label, kind: SheetFieldKind, display: ResourceDisplay | null) =>
+    onAdd: (moduleId, label, kind: PlayerFieldKind, display: ResourceDisplay | null) =>
       run(() =>
         addSheetField({
           worldSlug,
@@ -181,6 +210,12 @@ export function SheetScreen({
     ) : null;
   };
   const trasfondo = moduleGrid("trasfondo");
+  const inventoryModules = sheet.modules.filter((module) => module.group === "inventario");
+  const sheetHref = `/w/${worldSlug}/fichas/${sheet.id}`;
+  const openItem =
+    panel.kind === "open"
+      ? (itemChanges.items.find((item) => item.id === panel.item.id) ?? panel.item)
+      : null;
 
   return (
     <div data-page-id={sheet.pageId} className="mx-auto flex max-w-5xl flex-col gap-4">
@@ -188,9 +223,17 @@ export function SheetScreen({
       <span
         hidden
         data-live-sheet={live ? "on" : "off"}
-        data-sheet-saving={Object.keys(pending).length > 0 ? "yes" : "no"}
+        data-sheet-saving={Object.keys(pending).length > 0 || itemChanges.saving ? "yes" : "no"}
       />
       {!canEdit && isGm && <p className="text-wiki-warning text-sm">{es.sheets.viewAsReadOnly}</p>}
+      {panel.kind === "gone" && (
+        <p role="status" className="text-wiki-warning text-sm">
+          {es.inventory.form.gone}{" "}
+          <Link href={sheetHref} scroll={false} className="text-wiki-link hover:underline">
+            {es.inventory.form.backToSheet}
+          </Link>
+        </p>
+      )}
       {generalError && (
         <p role="alert" className="text-wiki-danger text-sm">
           {generalError}
@@ -202,6 +245,7 @@ export function SheetScreen({
         portrait={portrait}
         modules={sheet.modules}
         fieldsOf={fieldsOf}
+        equipped={itemChanges.items.filter((item) => item.equipped)}
         context={context}
       />
       <SheetTabs
@@ -212,9 +256,45 @@ export function SheetScreen({
           stats: moduleGrid("stats") ?? (
             <p className="text-wiki-muted text-sm">{es.sheets.tabs.noStats}</p>
           ),
+          ...(inventoryModules.length > 0
+            ? {
+                inventario: (
+                  <InventoryTab
+                    worldSlug={worldSlug}
+                    sheetId={sheet.id}
+                    modules={inventoryModules}
+                    fields={fields}
+                    inventory={inventory ?? NO_INVENTORY}
+                    items={itemChanges.items}
+                    catalog={catalog}
+                    itemErrors={itemChanges.errors}
+                    change={itemChanges.change}
+                    invalid={itemChanges.invalid}
+                    context={context}
+                  />
+                ),
+              }
+            : {}),
           ...(notes ? { notas: notes } : {}),
         }}
       />
+      {openItem && inventory && (
+        <SheetItemPanel
+          key={openItem.id}
+          worldSlug={worldSlug}
+          item={openItem}
+          closeHref={sheetHref}
+          canEdit={canEdit}
+          isGm={isGm}
+          showPage={sheet.viewer !== "mate"}
+          options={inventory.options}
+          mates={inventory.mates}
+          slots={fields.filter((field) => field.kind === "slot")}
+          change={itemChanges.change}
+          error={itemChanges.errors[openItem.id]}
+          page={itemPage}
+        />
+      )}
     </div>
   );
 }

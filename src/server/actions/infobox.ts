@@ -269,7 +269,7 @@ export async function findPagesForRelation(
     id: row.id,
     title: row.title,
     icon: row.icon,
-    pageKind: row.kind,
+    pageKind: row.kind === "folder" ? "folder" : "page",
     matchedAlias: row.matched_alias,
     crumbs: (Array.isArray(row.crumbs) ? row.crumbs : []) as Crumb[],
   }));

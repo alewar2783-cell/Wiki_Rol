@@ -6,8 +6,8 @@ import { es } from "@/i18n/es";
 import {
   type ResourceDisplay,
   resourceDisplays,
-  type SheetFieldKind,
-  sheetFieldKinds,
+  type PlayerFieldKind,
+  playerFieldKinds,
 } from "@/lib/sheets/definition";
 
 // El jugador (o el GM) agrega un campo propio al final de un módulo.
@@ -17,11 +17,11 @@ export function AddFieldForm({
   onAdd,
 }: {
   moduleLabel: string;
-  onAdd: (label: string, kind: SheetFieldKind, display: ResourceDisplay | null) => void;
+  onAdd: (label: string, kind: PlayerFieldKind, display: ResourceDisplay | null) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [label, setLabel] = useState("");
-  const [kind, setKind] = useState<SheetFieldKind>("number");
+  const [kind, setKind] = useState<PlayerFieldKind>("number");
   const [display, setDisplay] = useState<ResourceDisplay>("bar");
   const field = "border-wiki-border bg-wiki-bg rounded-wiki min-w-0 border px-1.5 py-0.5 text-sm";
   if (!open) {
@@ -57,10 +57,10 @@ export function AddFieldForm({
       <select
         aria-label={es.sheets.fieldKind}
         value={kind}
-        onChange={(event) => setKind(event.target.value as SheetFieldKind)}
+        onChange={(event) => setKind(event.target.value as PlayerFieldKind)}
         className={field}
       >
-        {sheetFieldKinds.map((option) => (
+        {playerFieldKinds.map((option) => (
           <option key={option} value={option}>
             {es.sheets.kinds[option]}
           </option>

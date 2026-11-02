@@ -1,7 +1,7 @@
 "use client";
 
 import { es } from "@/i18n/es";
-import type { ResourceDisplay, SheetFieldKind } from "@/lib/sheets/definition";
+import type { PlayerFieldKind, ResourceDisplay } from "@/lib/sheets/definition";
 import {
   fieldDisplay,
   type SheetField,
@@ -21,7 +21,7 @@ export type ModuleContext = {
   onAdd: (
     moduleId: string,
     label: string,
-    kind: SheetFieldKind,
+    kind: PlayerFieldKind,
     display: ResourceDisplay | null,
   ) => void;
 };
@@ -32,17 +32,42 @@ function rollFormula(field: SheetField, fields: SheetField[]) {
   return `1d20 + @${fields.some((other) => other.key === modifier) ? modifier : field.key}`;
 }
 
+/** El título de un módulo y, para el GM, si los compañeros de partida lo ven. */
+export function ModuleHeader({ module, context }: { module: SheetModule; context: ModuleContext }) {
+  return (
+    <header className="border-wiki-border flex items-center justify-between gap-2 border-b pb-0.5">
+      <h3 className="text-wiki-muted text-xs font-semibold tracking-wide uppercase">
+        {module.label}
+      </h3>
+      {context.isGm && context.canEdit && (
+        <label className="text-wiki-muted flex items-center gap-1 text-xs">
+          <input
+            type="checkbox"
+            aria-label={es.sheets.publicModule(module.label)}
+            checked={module.isPublic}
+            onChange={(event) => context.onPublic(module.id, event.target.checked)}
+          />
+          {es.sheets.public}
+        </label>
+      )}
+    </header>
+  );
+}
+
 /** Un módulo de la ficha: su título, sus campos y (si se puede) agregar uno propio. */
 export function SheetModuleView({
   module,
   fields,
   context,
+  allowAdd = true,
 }: {
   module: SheetModule;
   fields: SheetField[];
   context: ModuleContext;
+  /** Los espacios los pone el molde: ahí no se agregan campos propios. */
+  allowAdd?: boolean;
 }) {
-  const { variables, canEdit, isGm, errors, actions, onPublic, onAdd } = context;
+  const { variables, canEdit, isGm, errors, actions, onAdd } = context;
   const statuses = fields.filter((field) => field.kind === "status");
   const others = fields.filter((field) => field.kind !== "status");
   const row = (field: SheetField) => (
@@ -60,25 +85,10 @@ export function SheetModuleView({
   );
   return (
     <section aria-label={module.label} className="flex flex-col gap-1">
-      <header className="border-wiki-border flex items-center justify-between gap-2 border-b pb-0.5">
-        <h3 className="text-wiki-muted text-xs font-semibold tracking-wide uppercase">
-          {module.label}
-        </h3>
-        {isGm && canEdit && (
-          <label className="text-wiki-muted flex items-center gap-1 text-xs">
-            <input
-              type="checkbox"
-              aria-label={es.sheets.publicModule(module.label)}
-              checked={module.isPublic}
-              onChange={(event) => onPublic(module.id, event.target.checked)}
-            />
-            {es.sheets.public}
-          </label>
-        )}
-      </header>
+      <ModuleHeader module={module} context={context} />
       {statuses.length > 0 && <div className="flex flex-wrap gap-1">{statuses.map(row)}</div>}
       {others.map(row)}
-      {canEdit && (
+      {canEdit && allowAdd && (
         <AddFieldForm
           moduleLabel={module.label}
           onAdd={(label, kind, display) => onAdd(module.id, label, kind, display)}

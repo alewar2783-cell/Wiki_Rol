@@ -3,10 +3,11 @@
 import { Dices, EyeOff, Lock, Minus, Plus, Settings2, Trash2 } from "lucide-react";
 import { type KeyboardEvent, useRef, useState } from "react";
 import { es } from "@/i18n/es";
+import { atLeastZero } from "@/lib/sheets/inventory";
 import {
   applyIncomingValue,
   type FieldDisplay,
-  parseNumberInput,
+  parseAtLeast,
   type SheetField,
 } from "@/lib/sheets/variables";
 
@@ -32,22 +33,27 @@ const box =
 const iconButton =
   "text-wiki-muted hover:text-wiki-text hover:bg-wiki-hover rounded-wiki p-1 disabled:opacity-40";
 
-function NumberBox({
+export function NumberBox({
   label,
   value,
   disabled,
+  min,
   onCommit,
   onInvalid,
 }: {
   label: string;
   value: unknown;
   disabled: boolean;
+  /** Lo que se escribe por debajo es un error, y no se guarda. */
+  min?: number;
   onCommit: (value: number | null) => void;
   onInvalid: () => void;
 }) {
   const incoming = numberText(value);
   const [focused, setFocused] = useState(false);
   const [draft, setDraft] = useState(incoming);
+  // Solo se guarda lo que la persona cambió: entrar y salir no deshace lo que cambió otro mientras
+  const [atFocus, setAtFocus] = useState(incoming);
   const cancelled = useRef(false);
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Enter") event.currentTarget.blur();
@@ -64,6 +70,7 @@ function NumberBox({
       value={applyIncomingValue(focused, draft, incoming)}
       onFocus={() => {
         setDraft(incoming);
+        setAtFocus(incoming);
         setFocused(true);
       }}
       onChange={(event) => setDraft(event.target.value)}
@@ -74,8 +81,8 @@ function NumberBox({
           cancelled.current = false;
           return;
         }
-        if (draft === incoming) return;
-        const parsed = parseNumberInput(draft);
+        if (draft === atFocus) return;
+        const parsed = parseAtLeast(draft, min);
         if (parsed.ok) onCommit(parsed.value);
         else onInvalid();
       }}
@@ -84,7 +91,7 @@ function NumberBox({
   );
 }
 
-function TextBox({
+export function TextBox({
   label,
   value,
   disabled,
@@ -99,17 +106,19 @@ function TextBox({
 }) {
   const [focused, setFocused] = useState(false);
   const [draft, setDraft] = useState(value);
+  const [atFocus, setAtFocus] = useState(value);
   const shared = {
     "aria-label": label,
     disabled,
     value: applyIncomingValue(focused, draft, value),
     onFocus: () => {
       setDraft(value);
+      setAtFocus(value);
       setFocused(true);
     },
     onBlur: () => {
       setFocused(false);
-      if (draft !== value) onCommit(draft);
+      if (draft !== atFocus) onCommit(draft);
     },
   };
   return multiline ? (
@@ -131,7 +140,7 @@ function TextBox({
   );
 }
 
-function Stepper({
+export function Stepper({
   label,
   disabled,
   current,
@@ -404,8 +413,13 @@ export function SheetFieldView({
   switch (field.kind) {
     case "number": {
       const fromFormula = Boolean(field.formula);
+      const isCoin = field.config.coin_value !== undefined;
       const patch = (value: number | null) =>
-        fromFormula ? { override: value } : { number: value };
+        isCoin
+          ? { number: atLeastZero(value) }
+          : fromFormula
+            ? { override: value }
+            : { number: value };
       const unit = field.config.unit;
       const overridden = display.kind === "value" && display.overridden;
       const shown = display.kind === "value" ? display.number : null;
@@ -439,6 +453,7 @@ export function SheetFieldView({
               label={field.label}
               value={shown}
               disabled={false}
+              min={isCoin ? 0 : undefined}
               onCommit={(value) => actions.onChange(field.id, patch(value))}
               onInvalid={invalid}
             />
@@ -548,6 +563,11 @@ export function SheetFieldView({
       );
       break;
     }
+    case "slot":
+      control = (
+        <span className="text-sm tabular-nums">{display.kind === "value" ? display.text : ""}</span>
+      );
+      break;
     case "checkbox":
       control = (
         <input

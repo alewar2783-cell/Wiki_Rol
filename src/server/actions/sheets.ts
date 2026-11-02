@@ -6,7 +6,7 @@ import { z } from "zod";
 import { es } from "@/i18n/es";
 import type { Json } from "@/lib/database.types";
 import { uniqueKey } from "@/lib/sheet/sheet";
-import { fieldValueSchema, sheetFieldKinds } from "@/lib/sheets/definition";
+import { fieldValueSchema, playerFieldKinds } from "@/lib/sheets/definition";
 import { getPageBlocks } from "@/server/queries/blocks";
 import { storeWebpImage, type UploadImageResult } from "@/server/upload-image";
 import { getViewAs } from "@/server/queries/view-as";
@@ -151,7 +151,7 @@ const addFieldInput = z.object({
   worldSlug: worldSlugSchema,
   moduleId: z.uuid(),
   label: labelSchema,
-  kind: z.enum(sheetFieldKinds),
+  kind: z.enum(playerFieldKinds),
   config: configSchema.optional(),
 });
 

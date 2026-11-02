@@ -1,0 +1,135 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useCallback, useMemo, useState, useTransition } from "react";
+import { es } from "@/i18n/es";
+import type { SheetItem } from "@/lib/sheets/inventory";
+import { type ItemPatch, setSheetItemEquipped, updateSheetItem } from "@/server/actions/inventory";
+import type { SheetOutcome } from "@/server/actions/sheets";
+
+// Los cambios de un objeto se ven al instante y se guardan solos, como los campos de la ficha: si
+// la base los rechaza, el objeto vuelve al valor anterior y dice por qué.
+
+export type ItemChange = Partial<Omit<SheetItem, "id" | "sheetId" | "pageId">>;
+
+export type ItemChanges = {
+  pending: Record<string, Partial<SheetItem>>;
+  /** Con − − − seguidos hay varios guardados en camino: lo optimista se quita con el último. */
+  inFlight: Record<string, number>;
+  /** Ya guardados, pero sin la ficha nueva todavía: otro − ahora contaría desde el valor viejo. */
+  settled: string[];
+};
+
+export const noChanges: ItemChanges = { pending: {}, inFlight: {}, settled: [] };
+
+function without<T>(all: Record<string, T>, key: string): Record<string, T> {
+  const copy = { ...all };
+  delete copy[key];
+  return copy;
+}
+
+export function changeStarted(
+  state: ItemChanges,
+  id: string,
+  patch: Partial<SheetItem>,
+): ItemChanges {
+  return {
+    pending: { ...state.pending, [id]: { ...state.pending[id], ...patch } },
+    inFlight: { ...state.inFlight, [id]: (state.inFlight[id] ?? 0) + 1 },
+    settled: state.settled.filter((other) => other !== id),
+  };
+}
+
+export function changeFinished(state: ItemChanges, id: string, ok: boolean): ItemChanges {
+  const left = (state.inFlight[id] ?? 1) - 1;
+  if (left > 0) return { ...state, inFlight: { ...state.inFlight, [id]: left } };
+  const inFlight = without(state.inFlight, id);
+  return ok
+    ? { ...state, inFlight, settled: [...state.settled, id] }
+    : { ...state, inFlight, pending: without(state.pending, id) };
+}
+
+export function itemsArrived(state: ItemChanges): ItemChanges {
+  if (state.settled.length === 0) return state;
+  return {
+    ...state,
+    pending: Object.fromEntries(
+      Object.entries(state.pending).filter(([id]) => !state.settled.includes(id)),
+    ),
+    settled: [],
+  };
+}
+
+export function withPending<T extends { id: string }>(
+  items: readonly T[],
+  state: ItemChanges,
+): T[] {
+  return items.map((item) => {
+    const patch = state.pending[item.id];
+    return patch ? { ...item, ...patch } : item;
+  });
+}
+
+/** La pantalla habla de slotKey; la base, de slot_key. */
+export function toItemPatch(change: ItemChange): ItemPatch {
+  const { slotKey, slotCost, ...rest } = change;
+  delete rest.equipped;
+  return {
+    ...rest,
+    ...(slotKey !== undefined ? { slot_key: slotKey } : {}),
+    ...(slotCost !== undefined ? { slot_cost: slotCost } : {}),
+  };
+}
+
+/** Lo optimista de una lista de objetos: de una ficha o del catálogo. */
+export function useItemSaver<T extends { id: string }>(
+  items: readonly T[],
+  save: (id: string, patch: ItemChange) => Promise<SheetOutcome>,
+) {
+  const router = useRouter();
+  const [state, setState] = useState(noChanges);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [, startTransition] = useTransition();
+  const [seen, setSeen] = useState(items);
+  if (seen !== items) {
+    setSeen(items);
+    setState(itemsArrived);
+  }
+
+  const change = useCallback(
+    (id: string, patch: ItemChange) => {
+      setErrors((all) => without(all, id));
+      setState((current) => changeStarted(current, id, patch));
+      startTransition(async () => {
+        const outcome = await save(id, patch);
+        if (outcome.ok) router.refresh();
+        else setErrors((all) => ({ ...all, [id]: outcome.error }));
+        setState((current) => changeFinished(current, id, outcome.ok));
+      });
+    },
+    [router, save],
+  );
+
+  const invalid = useCallback((id: string) => {
+    setErrors((all) => ({ ...all, [id]: es.sheets.errors.invalid }));
+  }, []);
+
+  return {
+    items: useMemo(() => withPending(items, state), [items, state]),
+    change,
+    invalid,
+    errors,
+    saving: Object.keys(state.pending).length > 0,
+  };
+}
+
+export function useItemChanges(items: readonly SheetItem[], worldSlug: string) {
+  const save = useCallback(
+    (itemId: string, change: ItemChange) =>
+      change.equipped !== undefined
+        ? setSheetItemEquipped({ worldSlug, itemId, equipped: change.equipped })
+        : updateSheetItem({ worldSlug, itemId, patch: toItemPatch(change) }),
+    [worldSlug],
+  );
+  return useItemSaver(items, save);
+}

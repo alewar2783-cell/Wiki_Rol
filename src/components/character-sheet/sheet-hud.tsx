@@ -1,7 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { es } from "@/i18n/es";
+import { OBJECTS_MODULE } from "@/lib/sheets/definition";
+import { openItemHref, type SheetItem } from "@/lib/sheets/inventory";
 import {
   fieldDisplay,
   type SheetField,
@@ -11,9 +14,47 @@ import {
 import type { ImageInfo } from "@/server/queries/assets";
 import { Portrait } from "./portrait";
 import { type ModuleContext, SheetModuleView } from "./sheet-module";
+import { showSheetTab } from "./sheet-tabs";
 
 // Lo que siempre está a la vista: identidad, recursos, estados y stats principales. En el celular,
 // al hacer scroll, queda una barra fija con los recursos.
+
+const MAX_ACTIVE_GEAR = 8;
+
+/** Lo que el personaje lleva puesto: tocar uno abre su panel. */
+function ActiveGear({ sheetId, items }: { sheetId: string; items: SheetItem[] }) {
+  if (items.length === 0) return null;
+  const hidden = items.length - MAX_ACTIVE_GEAR;
+  const chip = "border-wiki-border hover:bg-wiki-hover rounded-full border px-2 py-0.5 text-xs";
+  return (
+    <section aria-label={es.inventory.activeGear} className="flex flex-col gap-1">
+      <h3 className="text-wiki-muted border-wiki-border border-b pb-0.5 text-xs font-semibold tracking-wide uppercase">
+        {es.inventory.activeGear}
+      </h3>
+      <ul className="flex flex-wrap gap-1">
+        {items.slice(0, MAX_ACTIVE_GEAR).map((item) => (
+          <li key={item.id}>
+            <Link href={openItemHref(item.id)} scroll={false} className={`${chip} block`}>
+              {item.name}
+            </Link>
+          </li>
+        ))}
+        {hidden > 0 && (
+          <li>
+            <button
+              type="button"
+              aria-label={es.inventory.moreGearLabel(hidden)}
+              onClick={() => showSheetTab(sheetId, "inventario")}
+              className={chip}
+            >
+              {es.inventory.moreGear(hidden)}
+            </button>
+          </li>
+        )}
+      </ul>
+    </section>
+  );
+}
 
 export function SheetHud({
   worldSlug,
@@ -21,6 +62,7 @@ export function SheetHud({
   portrait,
   modules,
   fieldsOf,
+  equipped,
   context,
 }: {
   worldSlug: string;
@@ -28,6 +70,7 @@ export function SheetHud({
   portrait: ImageInfo | null;
   modules: SheetModule[];
   fieldsOf: (moduleId: string) => SheetField[];
+  equipped: SheetItem[];
   context: ModuleContext;
 }) {
   const end = useRef<HTMLDivElement>(null);
@@ -41,7 +84,9 @@ export function SheetHud({
     return () => observer.disconnect();
   }, []);
 
-  const inHud = modules.filter((module) => module.group === "hud" || module.hud);
+  const inHud = modules.filter(
+    (module) => (module.group === "hud" || module.hud) && module.key !== OBJECTS_MODULE,
+  );
   const identity = inHud.find((module) => module.key === "identidad");
   const rest = inHud.filter((module) => module !== identity);
   const vitals = rest.filter((module) => module.group === "hud");
@@ -55,6 +100,7 @@ export function SheetHud({
       module={module}
       fields={fieldsOf(module.id)}
       context={context}
+      allowAdd={!fieldsOf(module.id).some((field) => field.kind === "slot")}
     />
   );
 
@@ -108,6 +154,7 @@ export function SheetHud({
         <div className="grid gap-3 md:grid-cols-2">{vitals.map(moduleView)}</div>
         <div ref={end} aria-hidden className="h-px" />
         <div className="grid gap-3 md:grid-cols-2">{stats.map(moduleView)}</div>
+        <ActiveGear sheetId={sheet.id} items={equipped} />
       </div>
     </>
   );

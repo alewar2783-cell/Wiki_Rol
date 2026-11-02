@@ -89,6 +89,7 @@ export function sheetVariables(
         break;
       case "text":
       case "dice":
+      case "slot":
         break;
     }
   }
@@ -176,6 +177,8 @@ export function fieldDisplay(
       return plain(typeof field.value.notation === "string" ? field.value.notation : "");
     case "text":
       return plain(typeof field.value.text === "string" ? field.value.text : "");
+    case "slot":
+      return plain(blank(asNumber(field.value.capacity)), asNumber(field.value.capacity));
   }
 }
 
@@ -194,9 +197,24 @@ export function sheetDiceNotations(fields: readonly SheetField[]): Record<string
 export function parseNumberInput(text: string): { ok: true; value: number | null } | { ok: false } {
   const clean = text.trim();
   if (clean === "") return { ok: true, value: null };
+  // "10.000" son miles; "1.5" es un decimal
+  if (/^\d{1,3}(\.\d{3})+$/.test(clean))
+    return { ok: true, value: Number(clean.replaceAll(".", "")) };
   if (!/^[+-]?(\d+[.,]?\d*|[.,]\d+)$/.test(clean)) return { ok: false };
   const value = Number(clean.replace(",", "."));
   return Number.isFinite(value) ? { ok: true, value } : { ok: false };
+}
+
+/** Lo escrito en una moneda o una cantidad: un negativo no es "gastar", así que no vale. */
+export function parseAtLeast(
+  text: string,
+  min: number | undefined,
+): { ok: true; value: number | null } | { ok: false } {
+  const parsed = parseNumberInput(text);
+  if (parsed.ok && min !== undefined && parsed.value !== null && parsed.value < min) {
+    return { ok: false };
+  }
+  return parsed;
 }
 
 /** Un aviso en tiempo real no pisa lo que alguien está escribiendo en ese campo. */

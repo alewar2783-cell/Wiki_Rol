@@ -195,6 +195,7 @@ test("Ana escribe una nota y el GM la lee", async ({ browser }) => {
   await notes.locator("[contenteditable=true]").last().click();
   await ana.keyboard.press("Control+End");
   await ana.keyboard.press("Enter");
+  await expect(ana.locator("[contenteditable=true]:focus")).toHaveText("");
   await ana.keyboard.type(stamp);
   await expect(notes.getByText("Autoguardado", { exact: true })).toBeVisible({ timeout: 15_000 });
 

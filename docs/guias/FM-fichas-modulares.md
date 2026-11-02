@@ -12,7 +12,7 @@ Las fichas modulares se hacen **en cinco partes**, cada una con su propia spec y
 | Parte | Qué | Estado |
 |---|---|---|
 | **1. Base** | Moldes, ficha, campos, HUD, pestañas, identidad, trasfondo, stats, recursos, estados y notas | ✅ |
-| 2. Inventario | Objetos, catálogo del mundo, panel lateral, economía y espacios de equipo | Pendiente |
+| **2. Inventario** | Objetos, catálogo del mundo, panel lateral, economía y espacios de equipo | ✅ |
 | 3. Efectos | Modificadores numéricos del equipo con desglose; el resto queda como texto visible | Pendiente |
 | 4. Habilidades y magia | Categorías, hechizos, costos y botón **Usar** | Pendiente |
 | 5. Mini-fichas | Invocaciones y objetos con stats propias, como fichas compactas | Pendiente |
@@ -42,6 +42,27 @@ Las fichas modulares se hacen **en cinco partes**, cada una con su propia spec y
 - **Lunaria no está en el repositorio.** El repo está en GitHub, así que se cargó a mano solo en la base local. Las pruebas y
   el seed usan personajes inventados.
 
+## Inventario
+
+Diseño completo: [spec del Inventario](../superpowers/specs/2026-11-01-fichas-modulares-inventario-design.md).
+
+- **Monedas.** Son campos del molde con un valor: en D&D, 1 de plata vale 10 de cobre. **Convertir** muestra antes cuánto se
+  usa y cuánto se recibe, y lo que no alcanza para una moneda entera queda donde estaba.
+- **Espacios.** También vienen del molde, como Armadura con lugar para 1. Un objeto dice qué espacio ocupa y cuánto. Si no
+  entra, no se equipa y se explica por qué. El GM puede subir el límite en una sola ficha, y aplicar el molde no lo pisa.
+  Un objeto sin espacio se equipa sin límite y aparece en **Sin espacio**.
+- **Objetos.** Se ven en una tabla, con búsqueda, filtros y orden. Al tocar uno se abre un panel a un costado (en el celular,
+  a pantalla completa) con sus datos y una página para escribir. Esa página no aparece en el árbol ni en la búsqueda. Lo
+  borrado queda en **Objetos borrados** y se puede restaurar.
+- **Catálogo.** El GM carga objetos en **Catálogo** y decide cuáles ven los jugadores. Tomar uno hace una copia: si después
+  cambia o se borra el original, la copia de la ficha no se toca.
+- **Dar.** Desde el panel de un objeto se elige a quién y cuánto. El objeto se mueve recién cuando el otro acepta. Mientras
+  tanto, quien lo dio lo ve como **Esperando a…** y lo puede cancelar. Si el otro rechaza, vuelve.
+- **Quién ve qué.** Los objetos de una ficha los ven su jugador y el GM. Si el GM marca **Público: Objetos**, los compañeros
+  ven la lista, pero nunca la página.
+- **Moldes.** En Ajustes, el selector de tipo suma **Moneda** y **Espacio**. La sección **Listas de objetos** define tipos y
+  rarezas, una opción por línea. **Agregar tabla de objetos** suma la tabla a un molde que no la tenga.
+
 ## Qué probar
 
 Con `pnpm db:reset` y `pnpm dev`, y las cuentas de prueba del seed:
@@ -58,3 +79,17 @@ Con `pnpm db:reset` y `pnpm dev`, y las cuentas de prueba del seed:
 8. **Pestañas:** abrí **Notas**, recargá y sigue abierta. Tocá **Ver Stats al lado** en PC. En el celular se ve una por vez.
 
 Las pruebas automáticas de estos pasos están en `e2e/sheets.spec.ts`, en "DoD Base: del unirse a la partida al molde aplicado".
+
+Para el Inventario, abrí la pestaña **Inventario** de una ficha:
+
+1. **Objeto:** creá uno y sumale cantidad. El GM lo ve sin recargar.
+2. **Monedas:** poné 15 de cobre y convertí 15 a plata. Quedan 5 de cobre y 1 de plata.
+3. **Límite:** equipá dos objetos con el espacio Escudo. El segundo no entra y dice por qué. Como GM, subí **Límite de Escudo**
+   a 2 y probá de nuevo.
+4. **Panel:** tocá un objeto y escribí en su página. Volvé a la portada y buscalo: la página no aparece.
+5. **Catálogo:** como GM, creá dos objetos y marcá uno como visible. Como jugador, solo ves ese. Tomalo.
+6. **Dar:** para esto, Tork necesita ficha (el GM la crea en la portada del mundo). Dale 3 de 7 a Tork, y como Bruno aceptá.
+   Probá también rechazar y cancelar.
+7. **Público:** como GM, marcá **Público: Objetos**. Bruno ve la lista de Lyra, pero no la página de cada objeto.
+
+Las pruebas automáticas están en `e2e/inventory.spec.ts`.

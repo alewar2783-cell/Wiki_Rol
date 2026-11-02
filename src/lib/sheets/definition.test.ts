@@ -1,15 +1,18 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
-import { fieldValueSchema, sheetDefinitionSchema, sheetFieldKinds } from "./definition";
+import {
+  fieldValueSchema,
+  OBJECTS_MODULE,
+  playerFieldKinds,
+  sheetDefinitionSchema,
+  sheetFieldKinds,
+} from "./definition";
 
 const identidad = { key: "identidad", label: "Identidad", group: "hud", fields: [] };
 
-function presets(): unknown[] {
-  const sql = readFileSync(
-    join(process.cwd(), "supabase/migrations/20261112130000_sheet_presets.sql"),
-    "utf8",
-  );
+function presets(file = "20261112130000_sheet_presets.sql"): unknown[] {
+  const sql = readFileSync(join(process.cwd(), "supabase/migrations", file), "utf8");
   return [...sql.matchAll(/\$json\$([\s\S]*?)\$json\$/g)].map((match) =>
     JSON.parse(match[1] as string),
   );
@@ -74,6 +77,92 @@ describe("sheetDefinitionSchema", () => {
       modules: [{ ...identidad, fields: [{ key: "Mi Campo", label: "A", kind: "text" }] }],
     });
     expect(result.success).toBe(false);
+  });
+});
+
+describe("inventario en el molde", () => {
+  const withModule = (module: unknown, extra: object = {}) => ({
+    modules: [identidad, module],
+    ...extra,
+  });
+  const economia = (field: object, group = "inventario") =>
+    withModule({ key: "economia", label: "Economía", group, fields: [field] });
+  const parses = (definition: unknown) => sheetDefinitionSchema.safeParse(definition).success;
+  const coin = (coin_value: unknown, extra: object = {}) => ({
+    key: "oro",
+    label: "Oro",
+    kind: "number",
+    config: { coin_value },
+    ...extra,
+  });
+
+  test("una moneda es un número con coin_value entero, sin fórmula, en un módulo de inventario", () => {
+    expect(parses(economia(coin(100)))).toBe(true);
+    expect(parses(economia(coin(1_000_000_000_000)))).toBe(true);
+    for (const value of [0, 1.5, 1_000_000_000_001, "10"]) {
+      expect(parses(economia(coin(value)))).toBe(false);
+    }
+    expect(parses(economia(coin(10, { formula: "1 + 1" })))).toBe(false);
+    expect(parses(economia(coin(10, { kind: "text" })))).toBe(false);
+    expect(parses(economia(coin(10), "stats"))).toBe(false);
+  });
+
+  test("un espacio guarda capacity entera de 0 a 999 y vive en un módulo de inventario", () => {
+    const slot = (capacity: unknown) => ({
+      key: "esp_anillos",
+      label: "Anillos",
+      kind: "slot",
+      default: { capacity },
+    });
+    expect(parses(economia(slot(20)))).toBe(true);
+    expect(parses(economia(slot(0)))).toBe(true);
+    expect(parses(economia(slot(1000)))).toBe(false);
+    expect(parses(economia(slot(1.5)))).toBe(false);
+    expect(parses(economia(slot(-1)))).toBe(false);
+    expect(parses(economia(slot(20), "stats"))).toBe(false);
+  });
+
+  test("el módulo objetos tiene grupo inventario y ningún campo", () => {
+    const objetos = { key: OBJECTS_MODULE, label: "Objetos", group: "inventario", fields: [] };
+    expect(parses(withModule(objetos))).toBe(true);
+    expect(parses(withModule({ ...objetos, group: "stats" }))).toBe(false);
+    expect(
+      parses(withModule({ ...objetos, fields: [{ key: "a", label: "A", kind: "text" }] })),
+    ).toBe(false);
+  });
+
+  test("itemOptions admite hasta 40 opciones de hasta 60 caracteres", () => {
+    const options = (types: string[]) => ({
+      modules: [identidad],
+      itemOptions: { types, rarities: ["Común"] },
+    });
+    expect(parses(options(["Arma"]))).toBe(true);
+    expect(parses(options(Array.from({ length: 40 }, (_, index) => `T${index}`)))).toBe(true);
+    expect(parses(options(Array.from({ length: 41 }, (_, index) => `T${index}`)))).toBe(false);
+    expect(parses(options(["x".repeat(61)]))).toBe(false);
+    expect(parses(options([""]))).toBe(false);
+  });
+
+  test("los presets, unidos a sus módulos de inventario, cumplen el esquema", () => {
+    const base = presets() as { modules: unknown[] }[];
+    const inventory = presets("20261113130000_inventory_presets.sql") as {
+      modules: unknown[];
+      itemOptions: unknown;
+    }[];
+    expect(inventory).toHaveLength(3);
+    base.forEach((preset, index) => {
+      const extra = inventory[index];
+      const result = sheetDefinitionSchema.safeParse({
+        modules: [...preset.modules, ...(extra?.modules ?? [])],
+        itemOptions: extra?.itemOptions,
+      });
+      expect(result.error?.issues ?? []).toEqual([]);
+    });
+  });
+
+  test("playerFieldKinds no incluye espacios", () => {
+    expect(playerFieldKinds).not.toContain("slot");
+    expect(playerFieldKinds).toContain("number");
   });
 });
 

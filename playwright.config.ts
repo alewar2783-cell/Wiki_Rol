@@ -9,6 +9,8 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? "github" : "list",
+  // Con varias personas a la vez, la app puede tardar unos segundos en volver a pedir una ficha
+  expect: { timeout: 20_000 },
   use: {
     baseURL: "http://localhost:3000",
     trace: "retain-on-failure",

@@ -41,6 +41,8 @@ function fieldValueText(kind: unknown, value: unknown): string {
       return typeof read.notation === "string" && read.notation ? read.notation : "—";
     case "text":
       return typeof read.text === "string" && read.text ? read.text : "—";
+    case "slot":
+      return number(read.capacity) ?? "—";
     default:
       return "—";
   }

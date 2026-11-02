@@ -4,7 +4,8 @@ import { MAX_FORMULA_LENGTH, parseFormula } from "@/engines/formula/parse";
 // Forma de un molde de ficha y de los valores de sus campos. La base comprueba lo mismo en
 // sheet_definition_is_valid y al escribir cada valor: esto es para avisar antes y mejor.
 
-export const sheetFieldKinds = [
+/** Lo que alguien puede agregar a una ficha: un espacio de equipo solo viene del molde. */
+export const playerFieldKinds = [
   "number",
   "dice",
   "text",
@@ -13,9 +14,11 @@ export const sheetFieldKinds = [
   "training",
   "status",
 ] as const;
+export type PlayerFieldKind = (typeof playerFieldKinds)[number];
+export const sheetFieldKinds = [...playerFieldKinds, "slot"] as const;
 export type SheetFieldKind = (typeof sheetFieldKinds)[number];
 
-export const sheetModuleGroups = ["hud", "trasfondo", "stats"] as const;
+export const sheetModuleGroups = ["hud", "trasfondo", "stats", "inventario"] as const;
 export type SheetModuleGroup = (typeof sheetModuleGroups)[number];
 
 export const resourceDisplays = ["bar", "pips", "counter"] as const;
@@ -23,6 +26,9 @@ export type ResourceDisplay = (typeof resourceDisplays)[number];
 
 /** El módulo que toda ficha tiene y que no se puede apagar. */
 export const IDENTITY_MODULE = "identidad";
+/** El módulo que representa la tabla de objetos: no tiene campos, y decide si es pública. */
+export const OBJECTS_MODULE = "objetos";
+export const MAX_COIN = 1_000_000_000_000;
 
 const keySchema = z.string().regex(/^[a-z0-9_]{1,40}$/, "Solo minúsculas, números y guion bajo.");
 const labelSchema = z.string().trim().min(1, "Falta el nombre.").max(120);
@@ -43,6 +49,7 @@ const valueSchemas = {
   resource: z.strictObject({ current: numberOrEmpty, max: numberOrEmpty }),
   training: z.strictObject({ current: numberOrEmpty, target: numberOrEmpty }),
   status: z.strictObject({ on: z.boolean().optional() }),
+  slot: z.strictObject({ capacity: z.number().int().min(0).max(999).optional() }),
 } satisfies Record<SheetFieldKind, z.ZodType>;
 
 /** Qué forma tiene el valor de un campo de este tipo. */
@@ -55,6 +62,7 @@ const fieldConfigSchema = z.looseObject({
   min: z.number().optional(),
   step: z.number().positive().optional(),
   display: z.enum(resourceDisplays).optional(),
+  coin_value: z.number().int().min(1).max(MAX_COIN).optional(),
 });
 export type SheetFieldConfig = z.infer<typeof fieldConfigSchema>;
 
@@ -86,19 +94,60 @@ const fieldSchema = z
   });
 export type SheetFieldDefinition = z.infer<typeof fieldSchema>;
 
-const moduleSchema = z.strictObject({
-  key: keySchema,
-  label: labelSchema,
-  group: z.enum(sheetModuleGroups),
-  enabled: z.boolean().optional(),
-  hud: z.boolean().optional(),
-  public: z.boolean().optional(),
-  fields: z.array(fieldSchema),
-});
+const moduleSchema = z
+  .strictObject({
+    key: keySchema,
+    label: labelSchema,
+    group: z.enum(sheetModuleGroups),
+    enabled: z.boolean().optional(),
+    hud: z.boolean().optional(),
+    public: z.boolean().optional(),
+    fields: z.array(fieldSchema),
+  })
+  .superRefine((module, context) => {
+    if (module.key === OBJECTS_MODULE && (module.group !== "inventario" || module.fields.length)) {
+      context.addIssue({
+        code: "custom",
+        path: ["key"],
+        message: "La tabla de objetos va en Inventario y no tiene campos.",
+      });
+    }
+    module.fields.forEach((field, index) => {
+      const coin = field.config?.coin_value !== undefined;
+      if (module.group !== "inventario" && (coin || field.kind === "slot")) {
+        context.addIssue({
+          code: "custom",
+          path: ["fields", index, "kind"],
+          message: "Monedas y espacios van en un módulo de Inventario.",
+        });
+      }
+      if (coin && (field.kind !== "number" || field.formula)) {
+        context.addIssue({
+          code: "custom",
+          path: ["fields", index, "config"],
+          message: "Una moneda es un número sin fórmula.",
+        });
+      }
+      if (field.kind === "slot" && field.formula) {
+        context.addIssue({
+          code: "custom",
+          path: ["fields", index, "formula"],
+          message: "Un espacio no lleva fórmula.",
+        });
+      }
+    });
+  });
 export type SheetModuleDefinition = z.infer<typeof moduleSchema>;
 
+const itemOption = z.string().trim().min(1).max(60);
+const itemOptionsSchema = z.strictObject({
+  types: z.array(itemOption).max(40),
+  rarities: z.array(itemOption).max(40),
+});
+export type ItemOptions = z.infer<typeof itemOptionsSchema>;
+
 export const sheetDefinitionSchema = z
-  .strictObject({ modules: z.array(moduleSchema) })
+  .strictObject({ modules: z.array(moduleSchema), itemOptions: itemOptionsSchema.optional() })
   .superRefine((definition, context) => {
     const moduleKeys = new Set<string>();
     const fieldKeys = new Set<string>();

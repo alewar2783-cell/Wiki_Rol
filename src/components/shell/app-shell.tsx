@@ -22,6 +22,8 @@ type AppShellProps = {
   settingsHref?: string | undefined;
   /** La lista de fichas del mundo (solo el GM). */
   sheetsHref?: string | undefined;
+  /** El catálogo del mundo, para todos los miembros. */
+  catalogHref?: string | undefined;
   /** La ficha de partida del personaje activo (F5.5), si tiene. */
   sheetHref?: string | undefined;
   /** "Mi diario" (F6.1), para los jugadores. */
@@ -42,6 +44,7 @@ export function AppShell({
   sidebarContent,
   settingsHref,
   sheetsHref,
+  catalogHref,
   sheetHref,
   journalHref,
   requestsHref,
@@ -66,6 +69,7 @@ export function AppShell({
             demo={demo}
             settingsHref={settingsHref}
             sheetsHref={sheetsHref}
+            catalogHref={catalogHref}
             journalHref={journalHref}
             requestsHref={requestsHref}
           >
@@ -87,6 +91,7 @@ export function AppShell({
             demo={demo}
             settingsHref={settingsHref}
             sheetsHref={sheetsHref}
+            catalogHref={catalogHref}
             journalHref={journalHref}
             requestsHref={requestsHref}
           >
