@@ -5,6 +5,7 @@ import { z } from "zod";
 import { SheetNotes } from "@/components/character-sheet/sheet-notes";
 import { SheetScreen } from "@/components/character-sheet/sheet-screen";
 import { es } from "@/i18n/es";
+import { panelState } from "@/lib/sheets/inventory";
 import { sheetVariables } from "@/lib/sheets/variables";
 import { getImageUrls, imageAssetIds } from "@/server/queries/assets";
 import { getPageBlocks } from "@/server/queries/blocks";
@@ -22,17 +23,19 @@ export const metadata: Metadata = { title: `${es.sheets.title} — ${es.app.name
 export default function SheetPage(props: PageProps<"/w/[worldSlug]/fichas/[sheetId]">) {
   return (
     <Suspense fallback={<p className="text-wiki-muted">{es.panel.loading}</p>}>
-      <SheetContent params={props.params} />
+      <SheetContent params={props.params} searchParams={props.searchParams} />
     </Suspense>
   );
 }
 
 async function SheetContent({
   params,
+  searchParams,
 }: {
   params: Promise<{ worldSlug: string; sheetId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { worldSlug, sheetId } = await params;
+  const [{ worldSlug, sheetId }, query] = await Promise.all([params, searchParams]);
   if (!z.uuid().safeParse(sheetId).success) notFound();
   const world = await getWorldContext(worldSlug);
   if (!world) notFound();
@@ -49,16 +52,27 @@ async function SheetContent({
   // Las notas viven en una página que el compañero de partida no ve
   const showNotes = sheet.viewer !== "mate";
   const gmEditor = isGm && !viewAs;
-  const [blocks, audiences, history] = await Promise.all([
+  const panel = panelState(
+    typeof query.objeto === "string" ? query.objeto : undefined,
+    inventory?.items ?? [],
+  );
+  // La página de un objeto tampoco la ve un compañero
+  const itemPageId = panel.kind === "open" && showNotes ? panel.item.pageId : null;
+  const [blocks, audiences, history, itemBlocks, itemHistory] = await Promise.all([
     showNotes ? getPageBlocks(sheet.pageId, viewAs?.id) : Promise.resolve([]),
     gmEditor ? getAudienceOptions(world.id) : Promise.resolve(null),
     gmEditor ? getPageHistory(sheet.pageId) : Promise.resolve({ hasUnsaved: false }),
+    itemPageId ? getPageBlocks(itemPageId, viewAs?.id) : Promise.resolve([]),
+    gmEditor && itemPageId ? getPageHistory(itemPageId) : Promise.resolve({ hasUnsaved: false }),
   ]);
   const portraitId = sheet.character.portraitAssetId;
   const images = await getImageUrls([
     ...imageAssetIds(blocks),
+    ...imageAssetIds(itemBlocks),
     ...(portraitId ? [portraitId] : []),
   ]);
+  const variables = sheetVariables(sheet.fields, locked);
+  const mode = canEdit ? (gmEditor ? "gm" : "owner") : "read";
   return (
     <SheetScreen
       worldSlug={world.slug}
@@ -69,7 +83,23 @@ async function SheetContent({
       isGm={isGm}
       journalHref={sheet.viewer === "owner" ? `/w/${world.slug}/diario` : null}
       inventory={inventory}
-      itemPanel={null}
+      panel={panel}
+      itemPage={
+        itemPageId ? (
+          <SheetNotes
+            key={itemPageId}
+            worldId={world.id}
+            worldSlug={world.slug}
+            pageId={itemPageId}
+            blocks={itemBlocks}
+            images={images}
+            variables={variables}
+            mode={mode}
+            audiences={audiences}
+            hasUnsaved={itemHistory.hasUnsaved}
+          />
+        ) : null
+      }
       notes={
         showNotes ? (
           <SheetNotes
@@ -78,8 +108,8 @@ async function SheetContent({
             pageId={sheet.pageId}
             blocks={blocks}
             images={images}
-            variables={sheetVariables(sheet.fields, locked)}
-            mode={canEdit ? (gmEditor ? "gm" : "owner") : "read"}
+            variables={variables}
+            mode={mode}
             audiences={audiences}
             hasUnsaved={history.hasUnsaved}
           />

@@ -3,6 +3,7 @@ import {
   atLeastZero,
   coinConversion,
   openItemHref,
+  panelState,
   slotUsage,
   unslottedEquipped,
   visibleItems,
@@ -161,5 +162,23 @@ describe("atLeastZero", () => {
 describe("openItemHref", () => {
   test("abre el objeto sin salir de la ficha", () => {
     expect(openItemHref("abc")).toBe("?objeto=abc");
+  });
+});
+
+describe("panelState", () => {
+  const anillo = item("Anillo", { id: "11111111-1111-4111-8111-111111111111" });
+  const items = [anillo];
+
+  test("sin parámetro o con uno que no es un id, está cerrado", () => {
+    expect(panelState(undefined, items)).toEqual({ kind: "closed" });
+    expect(panelState("no-es-uuid", items)).toEqual({ kind: "closed" });
+  });
+
+  test("un objeto de la ficha se abre", () => {
+    expect(panelState(anillo.id, items)).toEqual({ kind: "open", item: anillo });
+  });
+
+  test("uno borrado o entregado ya no está", () => {
+    expect(panelState("22222222-2222-4222-8222-222222222222", items)).toEqual({ kind: "gone" });
   });
 });

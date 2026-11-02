@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { SheetField } from "./variables";
 
 export type SheetItem = {
@@ -47,6 +48,16 @@ export type ItemSort = {
 /** El panel de un objeto se abre en la misma ficha. */
 export function openItemHref(itemId: string): string {
   return `?objeto=${itemId}`;
+}
+
+/** Qué muestra el panel según la dirección: lo que ya no está en la lista avisa, en vez de romperse. */
+export function panelState<T extends { id: string }>(
+  param: string | undefined,
+  items: readonly T[],
+): { kind: "closed" } | { kind: "open"; item: T } | { kind: "gone" } {
+  if (!z.uuid().safeParse(param).success) return { kind: "closed" };
+  const item = items.find((one) => one.id === param);
+  return item ? { kind: "open", item } : { kind: "gone" };
 }
 
 /** Una moneda o una cantidad: borrar el número deja 0, y nunca queda en negativo. */

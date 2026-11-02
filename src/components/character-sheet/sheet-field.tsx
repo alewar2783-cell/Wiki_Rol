@@ -85,7 +85,7 @@ export function NumberBox({
   );
 }
 
-function TextBox({
+export function TextBox({
   label,
   value,
   disabled,

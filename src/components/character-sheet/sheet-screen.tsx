@@ -1,11 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useCallback, useMemo, useRef, useState, useTransition } from "react";
 import { useSheetEvents } from "@/components/sheet/live-sheet";
 import { es } from "@/i18n/es";
 import type { PlayerFieldKind, ResourceDisplay } from "@/lib/sheets/definition";
-import type { SheetInventory, SheetItem } from "@/lib/sheets/inventory";
+import type { panelState, SheetInventory, SheetItem } from "@/lib/sheets/inventory";
 import { type SheetField, type SheetView, sheetVariables } from "@/lib/sheets/variables";
 import {
   addSheetField,
@@ -19,6 +20,7 @@ import {
 import type { ImageInfo } from "@/server/queries/assets";
 import { InventoryTab } from "./inventory/inventory-tab";
 import { useItemChanges } from "./inventory/item-changes";
+import { SheetItemPanel } from "./inventory/item-panel";
 import type { FieldActions, FieldPatch } from "./sheet-field";
 import { SheetHud } from "./sheet-hud";
 import { type ModuleContext, SheetModuleView } from "./sheet-module";
@@ -46,7 +48,8 @@ export function SheetScreen({
   journalHref,
   notes,
   inventory,
-  itemPanel,
+  panel,
+  itemPage,
 }: {
   worldSlug: string;
   sheet: SheetView;
@@ -59,8 +62,10 @@ export function SheetScreen({
   notes: ReactNode;
   /** Los objetos, si quien mira los puede ver. */
   inventory: SheetInventory | null;
-  /** El panel del objeto abierto. */
-  itemPanel: ReactNode;
+  /** Qué objeto pide abrir la dirección. */
+  panel: ReturnType<typeof panelState<SheetItem>>;
+  /** Los bloques del objeto abierto, si tiene página y quien mira la puede leer. */
+  itemPage: ReactNode;
 }) {
   const router = useRouter();
   const [live, setLive] = useState(false);
@@ -194,6 +199,11 @@ export function SheetScreen({
   };
   const trasfondo = moduleGrid("trasfondo");
   const inventoryModules = sheet.modules.filter((module) => module.group === "inventario");
+  const sheetHref = `/w/${worldSlug}/fichas/${sheet.id}`;
+  const openItem =
+    panel.kind === "open"
+      ? (itemChanges.items.find((item) => item.id === panel.item.id) ?? panel.item)
+      : null;
 
   return (
     <div data-page-id={sheet.pageId} className="mx-auto flex max-w-5xl flex-col gap-4">
@@ -204,6 +214,14 @@ export function SheetScreen({
         data-sheet-saving={Object.keys(pending).length > 0 || itemChanges.saving ? "yes" : "no"}
       />
       {!canEdit && isGm && <p className="text-wiki-warning text-sm">{es.sheets.viewAsReadOnly}</p>}
+      {panel.kind === "gone" && (
+        <p role="status" className="text-wiki-warning text-sm">
+          {es.inventory.form.gone}{" "}
+          <Link href={sheetHref} scroll={false} className="text-wiki-link hover:underline">
+            {es.inventory.form.backToSheet}
+          </Link>
+        </p>
+      )}
       {generalError && (
         <p role="alert" className="text-wiki-danger text-sm">
           {generalError}
@@ -247,7 +265,21 @@ export function SheetScreen({
           ...(notes ? { notas: notes } : {}),
         }}
       />
-      {itemPanel}
+      {openItem && inventory && (
+        <SheetItemPanel
+          key={openItem.id}
+          worldSlug={worldSlug}
+          item={openItem}
+          closeHref={sheetHref}
+          canEdit={canEdit}
+          showPage={sheet.viewer !== "mate"}
+          options={inventory.options}
+          slots={fields.filter((field) => field.kind === "slot")}
+          change={itemChanges.change}
+          error={itemChanges.errors[openItem.id]}
+          page={itemPage}
+        />
+      )}
     </div>
   );
 }
