@@ -6,11 +6,12 @@ import { es } from "@/i18n/es";
 import { uniqueKey } from "@/lib/sheet/sheet";
 import {
   IDENTITY_MODULE,
+  MAX_COIN,
+  OBJECTS_MODULE,
   resourceDisplays,
   type ResourceDisplay,
   type SheetDefinition,
   type SheetFieldDefinition,
-  type SheetFieldKind,
   sheetFieldKinds,
   type SheetModuleDefinition,
   type SheetModuleGroup,
@@ -21,11 +22,15 @@ import { saveSheetTemplate } from "@/server/actions/sheet-templates";
 import type { SheetTemplate } from "@/server/queries/sheets";
 import {
   addField,
+  addObjectsModule,
   type FieldPlace,
   issuesOf,
   moveField,
   moveModule,
   removeField,
+  setItemOptions,
+  type TemplateFieldKind,
+  withFieldKind,
 } from "./template-draft";
 
 // El editor de un molde. Guardarlo no cambia ninguna ficha: se aplica aparte. La clave y el tipo de
@@ -34,6 +39,8 @@ import {
 const input =
   "border-wiki-border bg-wiki-bg rounded-wiki min-w-0 border px-1.5 py-0.5 text-sm disabled:opacity-60";
 const iconButton = "text-wiki-muted hover:text-wiki-text rounded-wiki p-1 disabled:opacity-30";
+
+const fieldKindOptions: TemplateFieldKind[] = [...sheetFieldKinds, "coin"];
 
 type Dragging = { type: "module"; index: number } | ({ type: "field" } & FieldPlace);
 
@@ -77,6 +84,8 @@ function DefaultValue({
       );
     case "training":
       return number("target", t.defaultTarget);
+    case "slot":
+      return number("capacity", t.slotCapacity);
     case "text":
     case "dice": {
       const key = field.kind === "text" ? "text" : "notation";
@@ -112,10 +121,10 @@ function AddField({
   onAdd,
 }: {
   moduleLabel: string;
-  onAdd: (label: string, kind: SheetFieldKind) => void;
+  onAdd: (label: string, kind: TemplateFieldKind) => void;
 }) {
   const [label, setLabel] = useState("");
-  const [kind, setKind] = useState<SheetFieldKind>("number");
+  const [kind, setKind] = useState<TemplateFieldKind>("number");
   return (
     <div className="flex flex-wrap items-center gap-1">
       <input
@@ -128,10 +137,10 @@ function AddField({
       <select
         aria-label={es.sheets.templates.newFieldKind(moduleLabel)}
         value={kind}
-        onChange={(event) => setKind(event.target.value as SheetFieldKind)}
+        onChange={(event) => setKind(event.target.value as TemplateFieldKind)}
         className={input}
       >
-        {sheetFieldKinds.map((option) => (
+        {fieldKindOptions.map((option) => (
           <option key={option} value={option}>
             {es.sheets.kinds[option]}
           </option>
@@ -205,6 +214,7 @@ export function TemplateEditor({
   };
   const setModule = (index: number, patch: Partial<SheetModuleDefinition>) =>
     change({
+      ...draft,
       modules: draft.modules.map((module, i) => (i === index ? { ...module, ...patch } : module)),
     });
   const setField = (
@@ -280,6 +290,7 @@ export function TemplateEditor({
 
       {draft.modules.map((module, moduleIndex) => {
         const isIdentity = module.key === IDENTITY_MODULE;
+        const isObjects = module.key === OBJECTS_MODULE;
         return (
           <section
             key={module.key}
@@ -297,6 +308,7 @@ export function TemplateEditor({
               />
               <select
                 aria-label={t.moduleGroup(module.label)}
+                disabled={isObjects}
                 value={module.group}
                 onChange={(event) =>
                   setModule(moduleIndex, { group: event.target.value as SheetModuleGroup })
@@ -358,7 +370,7 @@ export function TemplateEditor({
                     type="button"
                     aria-label={es.sheets.remove(module.label)}
                     onClick={() =>
-                      change({ modules: draft.modules.filter((_, i) => i !== moduleIndex) })
+                      change({ ...draft, modules: draft.modules.filter((_, i) => i !== moduleIndex) })
                     }
                     className={iconButton}
                   >
@@ -370,10 +382,12 @@ export function TemplateEditor({
             {problem(`modules.${moduleIndex}.label`)}
             {problem(`modules.${moduleIndex}.key`)}
 
+            {isObjects && <p className="text-wiki-muted text-xs">{t.objectsHint}</p>}
             {module.fields.map((field, fieldIndex) => {
               const place = `${moduleIndex}:${fieldIndex}`;
               const locked = savedKeys.has(field.key) && firstPlaceOf.get(field.key) === place;
               const path = `modules.${moduleIndex}.fields.${fieldIndex}`;
+              const isCoin = field.config?.coin_value !== undefined;
               return (
                 <div
                   // Por posición: la clave se edita acá mismo, y cambiarla no debe perder el foco
@@ -406,21 +420,14 @@ export function TemplateEditor({
                     aria-label={t.fieldKind(field.label)}
                     title={locked ? t.lockedHint : undefined}
                     disabled={locked}
-                    value={field.kind}
+                    value={isCoin ? "coin" : field.kind}
                     onChange={(event) => {
-                      const kind = event.target.value as SheetFieldKind;
-                      setField(moduleIndex, fieldIndex, (old) => {
-                        const next = { ...old, kind };
-                        delete next.default;
-                        delete next.config;
-                        return kind === "resource"
-                          ? { ...next, config: { display: "bar" as const } }
-                          : next;
-                      });
+                      const kind = event.target.value as TemplateFieldKind;
+                      setField(moduleIndex, fieldIndex, (old) => withFieldKind(old, kind));
                     }}
                     className={input}
                   >
-                    {sheetFieldKinds.map((option) => (
+                    {fieldKindOptions.map((option) => (
                       <option key={option} value={option}>
                         {es.sheets.kinds[option]}
                       </option>
@@ -457,7 +464,28 @@ export function TemplateEditor({
                       })
                     }
                   />
-                  {(field.kind === "number" || field.kind === "resource") && (
+                  {isCoin && (
+                    <input
+                      aria-label={t.coinValue(field.label)}
+                      title={t.coinValueHint}
+                      placeholder={t.coinValueHint}
+                      inputMode="numeric"
+                      defaultValue={String(field.config?.coin_value ?? 1)}
+                      onBlur={(event) => {
+                        const parsed = parseNumberInput(event.target.value);
+                        const coin_value =
+                          parsed.ok && parsed.value !== null
+                            ? Math.min(Math.max(parsed.value, 1), MAX_COIN)
+                            : 1;
+                        setField(moduleIndex, fieldIndex, (old) => ({
+                          ...old,
+                          config: { ...old.config, coin_value },
+                        }));
+                      }}
+                      className={`${input} w-24`}
+                    />
+                  )}
+                  {!isCoin && (field.kind === "number" || field.kind === "resource") && (
                     <input
                       aria-label={t.fieldFormula(field.label)}
                       placeholder={es.sheets.formula}
@@ -496,10 +524,12 @@ export function TemplateEditor({
                 </div>
               );
             })}
-            <AddField
-              moduleLabel={module.label}
-              onAdd={(label, kind) => change(addField(draft, moduleIndex, label, kind))}
-            />
+            {!isObjects && (
+              <AddField
+                moduleLabel={module.label}
+                onAdd={(label, kind) => change(addField(draft, moduleIndex, label, kind))}
+              />
+            )}
           </section>
         );
       })}
@@ -508,6 +538,7 @@ export function TemplateEditor({
         type="button"
         onClick={() =>
           change({
+            ...draft,
             modules: [
               ...draft.modules,
               {
@@ -526,6 +557,42 @@ export function TemplateEditor({
       >
         <Plus size={14} aria-hidden /> {t.addModule}
       </button>
+      {!draft.modules.some((module) => module.key === OBJECTS_MODULE) && (
+        <button
+          type="button"
+          onClick={() => change(addObjectsModule(draft))}
+          className="text-wiki-link flex items-center gap-1 self-start text-sm hover:underline"
+        >
+          <Plus size={14} aria-hidden /> {t.addObjects}
+        </button>
+      )}
+
+      <section aria-label={t.itemLists} className="flex flex-col gap-1">
+        <h3 className="text-sm font-semibold">{t.itemLists}</h3>
+        <p className="text-wiki-muted text-xs">{t.itemListsHint}</p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {(["types", "rarities"] as const).map((list) => (
+            <label key={list} className="flex flex-col gap-0.5 text-sm">
+              {list === "types" ? t.itemTypes : t.itemRarities}
+              <textarea
+                rows={5}
+                defaultValue={(draft.itemOptions?.[list] ?? []).join("\n")}
+                onBlur={(event) =>
+                  change(
+                    setItemOptions(draft, {
+                      types: draft.itemOptions?.types ?? [],
+                      rarities: draft.itemOptions?.rarities ?? [],
+                      [list]: event.target.value.split("\n"),
+                    }),
+                  )
+                }
+                className={`${input} resize-y`}
+              />
+            </label>
+          ))}
+        </div>
+        {problem("itemOptions")}
+      </section>
 
       {error && (
         <p role="alert" className="text-wiki-danger text-sm">

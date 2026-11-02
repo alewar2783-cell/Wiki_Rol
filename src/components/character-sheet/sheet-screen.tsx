@@ -279,6 +279,7 @@ export function SheetScreen({
           isGm={isGm}
           showPage={sheet.viewer !== "mate"}
           options={inventory.options}
+          mates={inventory.mates}
           slots={fields.filter((field) => field.kind === "slot")}
           change={itemChanges.change}
           error={itemChanges.errors[openItem.id]}

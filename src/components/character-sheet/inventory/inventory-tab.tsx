@@ -10,6 +10,7 @@ import { DeletedItems } from "./deleted-items";
 import { EquippedSlots } from "./equipped-slots";
 import type { ItemChange } from "./item-changes";
 import { ItemsTable } from "./items-table";
+import { Transfers } from "./transfers";
 
 // La pestaña Inventario: economía, lo equipado, la tabla y lo borrado. Quien mira recibe solo los
 // módulos que puede ver: si `objetos` no es público para un compañero, la tabla no se dibuja.
@@ -54,6 +55,12 @@ export function InventoryTab({
 
   return (
     <div className="flex flex-col gap-6">
+      <Transfers
+        worldSlug={worldSlug}
+        incoming={inventory.incoming}
+        outgoing={inventory.outgoing}
+        canEdit={context.canEdit}
+      />
       {economy.length > 0 && (
         <section aria-label={es.inventory.economy} className="flex flex-col gap-2">
           <div className="grid gap-4 xl:grid-cols-2">

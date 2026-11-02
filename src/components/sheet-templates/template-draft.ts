@@ -1,5 +1,8 @@
 import { uniqueKey } from "@/lib/sheet/sheet";
+import { es } from "@/i18n/es";
 import {
+  type ItemOptions,
+  OBJECTS_MODULE,
   type SheetDefinition,
   sheetDefinitionSchema,
   type SheetFieldDefinition,
@@ -67,21 +70,66 @@ function updateModule(
   };
 }
 
+/** Lo que se elige en el editor: una moneda es un número con valor. */
+export type TemplateFieldKind = SheetFieldKind | "coin";
+
+/** El campo con otro tipo: deja lo que ese tipo necesita y quita lo demás. */
+export function withFieldKind(
+  field: SheetFieldDefinition,
+  kind: TemplateFieldKind,
+): SheetFieldDefinition {
+  const next = { ...field };
+  delete next.default;
+  delete next.config;
+  if (kind === "coin") delete next.formula;
+  if (kind === "coin") {
+    return { ...next, kind: "number", config: { coin_value: 1 }, default: { number: 0 } };
+  }
+  return {
+    ...next,
+    kind,
+    ...(kind === "resource" ? { config: { display: "bar" as const } } : {}),
+  };
+}
+
 /** Agrega un campo al final del módulo; la clave sale del nombre, y es única en todo el molde. */
 export function addField(
   draft: SheetDefinition,
   moduleIndex: number,
   label: string,
-  kind: SheetFieldKind,
+  kind: TemplateFieldKind,
 ): SheetDefinition {
   const taken = draft.modules.flatMap((module) => module.fields.map((field) => field.key));
-  const field: SheetFieldDefinition = {
-    key: uniqueKey(label, taken),
-    label,
-    kind,
-    ...(kind === "resource" ? { config: { display: "bar" as const } } : {}),
-  };
+  const field = withFieldKind({ key: uniqueKey(label, taken), label, kind: "text" }, kind);
   return updateModule(draft, moduleIndex, (fields) => [...fields, field]);
+}
+
+function cleanList(list: readonly string[]): string[] {
+  return [...new Set(list.map((option) => option.trim()).filter(Boolean))];
+}
+
+export function setItemOptions(draft: SheetDefinition, options: ItemOptions): SheetDefinition {
+  return {
+    ...draft,
+    itemOptions: { types: cleanList(options.types), rarities: cleanList(options.rarities) },
+  };
+}
+
+/** La tabla de objetos de la ficha. Es una sola: si ya está, no hace nada. */
+export function addObjectsModule(draft: SheetDefinition): SheetDefinition {
+  if (draft.modules.some((module) => module.key === OBJECTS_MODULE)) return draft;
+  return {
+    ...draft,
+    modules: [
+      ...draft.modules,
+      {
+        key: OBJECTS_MODULE,
+        label: es.sheets.templates.objectsModule,
+        group: "inventario",
+        fields: [],
+      },
+    ],
+  };
 }
 
 export function removeField(

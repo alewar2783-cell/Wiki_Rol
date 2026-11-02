@@ -5,8 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useState, useTransition } from "react";
 import { es } from "@/i18n/es";
-import type { SheetItem } from "@/lib/sheets/inventory";
+import type { SheetInventory, SheetItem } from "@/lib/sheets/inventory";
 import { deleteSheetItem, ensureItemPage, saveItemToCatalog } from "@/server/actions/inventory";
+import { GiveForm } from "./give-form";
 import type { ItemChange } from "./item-changes";
 import { ItemForm } from "./item-form";
 import { ItemPage } from "./item-page";
@@ -157,6 +158,7 @@ export function SheetItemPanel({
   showPage,
   options,
   slots,
+  mates,
   change,
   error,
   page,
@@ -169,6 +171,7 @@ export function SheetItemPanel({
   showPage: boolean;
   options: { types: string[]; rarities: string[] };
   slots: { key: string; label: string }[];
+  mates: SheetInventory["mates"];
   change: (id: string, patch: ItemChange) => void;
   error: string | undefined;
   /** Los bloques de la página, si ya tiene una. */
@@ -212,6 +215,7 @@ export function SheetItemPanel({
       actions={
         canEdit ? (
           <>
+            <GiveForm worldSlug={worldSlug} item={item} mates={mates} closeHref={closeHref} />
             {isGm && <SaveToCatalog worldSlug={worldSlug} itemId={item.id} />}
             <DeleteItem worldSlug={worldSlug} item={item} closeHref={closeHref} />
           </>
