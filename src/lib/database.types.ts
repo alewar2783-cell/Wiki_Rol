@@ -1020,6 +1020,12 @@ isOneToOne: false
                   }
                   Relationships: [
                     {
+      foreignKeyName: "sheet_items_catalog_item_fkey"
+      columns: ["catalog_item_id"]
+isOneToOne: false
+      referencedRelation: "world_items"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "sheet_items_page_id_fkey"
       columns: ["page_id"]
 isOneToOne: false
@@ -1123,6 +1129,38 @@ isOneToOne: false
       referencedColumns: ["id","world_id"]
     },{
       foreignKeyName: "templates_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"world_items": {
+                  Row: {
+                    "created_at": string,"description": string,"id": string,"is_public": boolean,"name": string,"page_id": string | null,"position": string,"quantity": number,"rarity": string | null,"slot_cost": number,"slot_key": string | null,"types": (string)[],"updated_at": string,"updated_by": string | null,"uses": number | null,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"description"?: string,"id"?: string,"is_public"?: boolean,"name": string,"page_id"?: string | null,"position"?: string,"quantity"?: number,"rarity"?: string | null,"slot_cost"?: number,"slot_key"?: string | null,"types"?: (string)[],"updated_at"?: string,"updated_by"?: string | null,"uses"?: number | null,"world_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"description"?: string,"id"?: string,"is_public"?: boolean,"name"?: string,"page_id"?: string | null,"position"?: string,"quantity"?: number,"rarity"?: string | null,"slot_cost"?: number,"slot_key"?: string | null,"types"?: (string)[],"updated_at"?: string,"updated_by"?: string | null,"uses"?: number | null,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "world_items_page_id_fkey"
+      columns: ["page_id"]
+isOneToOne: false
+      referencedRelation: "pages"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "world_items_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "world_items_world_id_fkey"
       columns: ["world_id"]
 isOneToOne: false
       referencedRelation: "worlds"
@@ -1256,6 +1294,9 @@ isOneToOne: false
 "canonical_mentions":
 { Args: { "p_node": Json }; Returns: Json
                            },
+"catalog_assert_gm":
+{ Args: { "p_world_id": string }; Returns: undefined
+                           },
 "change_sheet_field":
 { Args: { "p_field_id": string,"p_value": Json }; Returns: Json
                            },
@@ -1276,6 +1317,12 @@ isOneToOne: false
                            },
 "copied_visibility":
 { Args: { "p_from_playthrough": string,"p_visibility": Database["public"]['Enums']["visibility_level"],"p_visible_to": (string)[] }; Returns: Database["public"]['Enums']["visibility_level"]
+                           },
+"copy_item_page":
+{ Args: { "p_playthrough_id": string,"p_source_page": string,"p_title": string,"p_visibility": Database["public"]['Enums']["visibility_level"],"p_visible_to": (string)[],"p_world_id": string }; Returns: string
+                           },
+"create_catalog_item":
+{ Args: { "p_name": string,"p_world_id": string }; Returns: string
                            },
 "create_journal_entry":
 { Args: { "p_participation_id": string,"p_position"?: string,"p_title": string }; Returns: string
@@ -1301,6 +1348,9 @@ isOneToOne: false
 "create_sheet_template":
 { Args: { "p_from_template"?: string,"p_name": string,"p_world_id": string }; Returns: string
                            },
+"delete_catalog_item":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
 "delete_sheet_field":
 { Args: { "p_field_id": string }; Returns: undefined
                            },
@@ -1320,6 +1370,12 @@ isOneToOne: false
                            },
 "end_game_session":
 { Args: { "p_playthrough_id": string,"p_world_id": string }; Returns: string
+                           },
+"ensure_catalog_page":
+{ Args: { "p_id": string }; Returns: string
+                           },
+"ensure_item_page":
+{ Args: { "p_item_id": string }; Returns: string
                            },
 "expand_audiences":
 { Args: { "p_audiences": (string)[],"p_world_id": string }; Returns: (string)[]
@@ -1353,6 +1409,9 @@ isOneToOne: false
 { Args: { "p_actor"?: string,"p_before"?: number,"p_limit"?: number,"p_op"?: string,"p_page_id"?: string,"p_playthrough_id"?: string,"p_session_id"?: string,"p_via"?: string,"p_world_id": string }; Returns: {
               "actor_name": string,"at": string,"id": number,"new_row": Json,"old_row": Json,"op": string,"page_id": string,"page_title": string,"row_id": string,"table_name": string,"via": string
             }[]
+                           },
+"get_catalog_options":
+{ Args: { "p_world_id": string }; Returns: Json
                            },
 "get_collection_entries":
 { Args: { "p_as_participation"?: string,"p_collection_id": string }; Returns: Json
@@ -1451,6 +1510,9 @@ isOneToOne: false
                            },
 "is_gm_world_folder":
 { Args: { "p_name": string }; Returns: boolean
+                           },
+"is_my_item_page":
+{ Args: { "p_page_id": string }; Returns: boolean
                            },
 "is_my_journal_entry":
 { Args: { "p_page_id": string }; Returns: boolean
@@ -1691,6 +1753,9 @@ isOneToOne: false
 "roll_dice":
 { Args: { "p_expression": string,"p_modifiers"?: Json,"p_original_formula"?: string,"p_source_label"?: string,"p_source_page_id"?: string,"p_visibility"?: Database["public"]['Enums']["roll_visibility"],"p_world_id": string }; Returns: Json
                            },
+"save_item_to_catalog":
+{ Args: { "p_item_id": string }; Returns: string
+                           },
 "save_page_as_template":
 { Args: { "p_name": string,"p_page_id": string }; Returns: string
                            },
@@ -1710,6 +1775,9 @@ isOneToOne: false
                            },
 "set_active_participation":
 { Args: { "p_participation_id": string }; Returns: undefined
+                           },
+"set_catalog_item_public":
+{ Args: { "p_id": string,"p_public": boolean }; Returns: undefined
                            },
 "set_cell_values":
 { Args: { "p_page_ids": (string)[],"p_property_id": string,"p_value": Json }; Returns: number
@@ -1851,6 +1919,9 @@ isOneToOne: false
 "start_game_session":
 { Args: { "p_folder_position"?: string,"p_page_position"?: string,"p_playthrough_id": string,"p_title"?: string,"p_world_id": string }; Returns: string
                            },
+"take_catalog_item":
+{ Args: { "p_item_id": string,"p_quantity": number,"p_sheet_id": string }; Returns: string
+                           },
 "template_audiences":
 { Args: { "p_ids": Json,"p_world_id": string }; Returns: (string)[]
                            },
@@ -1882,6 +1953,9 @@ isOneToOne: false
                            },
 "trash_world":
 { Args: { "p_world_id": string }; Returns: undefined
+                           },
+"update_catalog_item":
+{ Args: { "p_id": string,"p_patch": Json }; Returns: undefined
                            },
 "update_sheet_field":
 { Args: { "p_config"?: Json,"p_field_id": string,"p_formula"?: string,"p_label": string }; Returns: undefined
