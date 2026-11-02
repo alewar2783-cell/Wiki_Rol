@@ -264,13 +264,13 @@ begin
   v_from_balance := coalesce((v_from.value ->> 'number')::numeric, 0);
   v_to_balance := coalesce((v_to.value ->> 'number')::numeric, 0);
   if v_received = 0 then
-    raise exception 'Esa cantidad no alcanza para una moneda de %', v_to.label;
+    raise exception 'coin_too_few' using hint = format('Esa cantidad no alcanza para una moneda de %s.', v_to.label);
   end if;
   if v_used > v_from_balance then
-    raise exception 'No tienes suficiente %', v_from.label;
+    raise exception 'coin_no_balance' using hint = format('No tienes suficiente %s.', v_from.label);
   end if;
   if v_to_balance + v_received > 1000000000000 then
-    raise exception 'Esa cantidad supera el máximo de %', v_to.label;
+    raise exception 'coin_too_many' using hint = format('Esa cantidad supera el máximo de %s.', v_to.label);
   end if;
 
   select s.world_id into v_world from public.character_sheets s where s.id = p_sheet_id;
