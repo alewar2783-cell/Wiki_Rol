@@ -1009,9 +1009,9 @@ isOneToOne: false
                   ]
                 },"sheet_items": {
                   Row: {
-                    "catalog_item_id": string | null,"created_at": string,"deleted_at": string | null,"description": string,"equipped": boolean,"id": string,"name": string,"page_id": string | null,"pending_to_sheet_id": string | null,"position": string,"quantity": number,"rarity": string | null,"sheet_id": string,"slot_cost": number,"slot_key": string | null,"split_from_item_id": string | null,"types": (string)[],"updated_at": string,"updated_by": string | null,"uses": number | null,"world_id": string,"sheet_item_assert_live": undefined | null
+                    "catalog_item_id": string | null,"created_at": string,"deleted_at": string | null,"description": string,"equipped": boolean,"id": string,"name": string,"page_id": string | null,"pending_to_sheet_id": string | null,"position": string,"quantity": number,"rarity": string | null,"sheet_id": string,"slot_cost": number,"slot_key": string | null,"split_from_item_id": string | null,"types": (string)[],"updated_at": string,"updated_by": string | null,"uses": number | null,"world_id": string,"return_sheet_item": undefined | null,"sheet_item_assert_live": undefined | null
                   }
-                  ComputedFields: "sheet_item_assert_live"
+                  ComputedFields: "return_sheet_item" | "sheet_item_assert_live"
                   Insert: {
                     "catalog_item_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"description"?: string,"equipped"?: boolean,"id"?: string,"name": string,"page_id"?: string | null,"pending_to_sheet_id"?: string | null,"position"?: string,"quantity"?: number,"rarity"?: string | null,"sheet_id": string,"slot_cost"?: number,"slot_key"?: string | null,"split_from_item_id"?: string | null,"types"?: (string)[],"updated_at"?: string,"updated_by"?: string | null,"uses"?: number | null,"world_id": string
                   }
@@ -1243,7 +1243,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "acts_as_gm":
+            "accept_sheet_item":
+{ Args: { "p_item_id": string }; Returns: undefined
+                           },
+"acts_as_gm":
 { Args: { "p_world_id": string }; Returns: boolean
                            },
 "add_journal_note":
@@ -1290,6 +1293,9 @@ isOneToOne: false
                            },
 "can_see_page":
 { Args: { "p_page_id": string }; Returns: boolean
+                           },
+"cancel_sheet_item":
+{ Args: { "p_item_id": string }; Returns: undefined
                            },
 "canonical_mentions":
 { Args: { "p_node": Json }; Returns: Json
@@ -1702,6 +1708,9 @@ isOneToOne: false
 "refresh_expansion":
 { Args: { "p_expansion_id": string }; Returns: undefined
                            },
+"reject_sheet_item":
+{ Args: { "p_item_id": string }; Returns: undefined
+                           },
 "rename_game_session":
 { Args: { "p_session_id": string,"p_title": string }; Returns: undefined
                            },
@@ -1744,6 +1753,9 @@ isOneToOne: false
 "restore_world":
 { Args: { "p_world_id": string }; Returns: undefined
                            },
+"return_sheet_item":
+{ Args: { "p_item": Omit<Database["public"]['Tables']["sheet_items"]['Row'], Database["public"]['Tables']["sheet_items"]['ComputedFields']> }; Returns: undefined
+                           },
 "reveal_expansion_pages":
 { Args: { "p_expansion_id": string }; Returns: number
                            },
@@ -1772,6 +1784,9 @@ isOneToOne: false
 { Args: { "p_as_participation"?: string,"p_limit"?: number,"p_query": string,"p_world_id": string }; Returns: {
               "block_id": string,"crumbs": Json,"icon": string,"kind": string,"page_id": string,"rank": number,"snippet": string,"title": string
             }[]
+                           },
+"send_sheet_item":
+{ Args: { "p_item_id": string,"p_quantity": number,"p_to_sheet_id": string }; Returns: string
                            },
 "set_active_participation":
 { Args: { "p_participation_id": string }; Returns: undefined
@@ -1841,6 +1856,36 @@ isOneToOne: false
                            },
 "sheet_item_lock":
 { Args: { "p_item_id": string }; Returns: {
+              "catalog_item_id": string | null,
+"created_at": string,
+"deleted_at": string | null,
+"description": string,
+"equipped": boolean,
+"id": string,
+"name": string,
+"page_id": string | null,
+"pending_to_sheet_id": string | null,
+"position": string,
+"quantity": number,
+"rarity": string | null,
+"sheet_id": string,
+"slot_cost": number,
+"slot_key": string | null,
+"split_from_item_id": string | null,
+"types": (string)[],
+"updated_at": string,
+"updated_by": string | null,
+"uses": number | null,
+"world_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "sheet_items"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"sheet_item_lock_transfer":
+{ Args: { "p_as_receiver": boolean,"p_item_id": string }; Returns: {
               "catalog_item_id": string | null,
 "created_at": string,
 "deleted_at": string | null,
