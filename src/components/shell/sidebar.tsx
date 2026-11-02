@@ -9,6 +9,7 @@ import {
   MessageCircleQuestion,
   ClipboardList,
   NotebookPen,
+  Package,
   Settings,
   Share2,
   Star,
@@ -35,6 +36,7 @@ const sections: {
   icon: LucideIcon;
   settings?: true;
   sheets?: true;
+  catalog?: true;
   journal?: true;
   requests?: true;
 }[] = [
@@ -42,6 +44,7 @@ const sections: {
   { label: es.nav.timeline, icon: CalendarClock },
   { label: es.nav.graph, icon: Share2 },
   { label: es.nav.sheets, icon: ClipboardList, sheets: true },
+  { label: es.nav.catalog, icon: Package, catalog: true },
   { label: es.nav.journal, icon: NotebookPen, journal: true },
   { label: es.nav.requests, icon: MessageCircleQuestion, requests: true },
   { label: es.nav.settings, icon: Settings, settings: true },
@@ -58,6 +61,8 @@ type SidebarProps = {
   settingsHref?: string | undefined;
   /** La lista de fichas (solo el GM); sin ella, "Fichas" no aparece. */
   sheetsHref?: string | undefined;
+  /** El catálogo del mundo, para todos los miembros; sin ella, "Catálogo" no aparece. */
+  catalogHref?: string | undefined;
   /** "Mi diario" (F6.1, jugadores); sin ella, "Diario" sale deshabilitado. */
   journalHref?: string | undefined;
   /** Solicitudes de conocimiento (F6.3); sin ella, sale deshabilitado. */
@@ -73,6 +78,7 @@ export function Sidebar({
   children,
   settingsHref,
   sheetsHref,
+  catalogHref,
   journalHref,
   requestsHref,
   drawer = false,
@@ -137,17 +143,19 @@ export function Sidebar({
       <hr className="border-wiki-border my-3" />
 
       <ul>
-        {sections.map(({ label, icon: Icon, settings, sheets, journal, requests }) => {
-          if (sheets && !sheetsHref) return null;
+        {sections.map(({ label, icon: Icon, settings, sheets, catalog, journal, requests }) => {
+          if ((sheets && !sheetsHref) || (catalog && !catalogHref)) return null;
           const href = settings
             ? settingsHref
             : sheets
               ? sheetsHref
-              : journal
-                ? journalHref
-                : requests
-                  ? requestsHref
-                  : undefined;
+              : catalog
+                ? catalogHref
+                : journal
+                  ? journalHref
+                  : requests
+                    ? requestsHref
+                    : undefined;
           return (
             <li key={label}>
               {href ? (

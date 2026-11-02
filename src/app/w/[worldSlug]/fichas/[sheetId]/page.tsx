@@ -9,7 +9,7 @@ import { panelState } from "@/lib/sheets/inventory";
 import { sheetVariables } from "@/lib/sheets/variables";
 import { getImageUrls, imageAssetIds } from "@/server/queries/assets";
 import { getPageBlocks } from "@/server/queries/blocks";
-import { getSheetInventory } from "@/server/queries/inventory";
+import { getCatalogItems, getSheetInventory } from "@/server/queries/inventory";
 import { getAudienceOptions } from "@/server/queries/pages";
 import { getPageHistory } from "@/server/queries/save-points";
 import { getSheet, getSheetLockedVariables } from "@/server/queries/sheets";
@@ -58,12 +58,13 @@ async function SheetContent({
   );
   // La página de un objeto tampoco la ve un compañero
   const itemPageId = panel.kind === "open" && showNotes ? panel.item.pageId : null;
-  const [blocks, audiences, history, itemBlocks, itemHistory] = await Promise.all([
+  const [blocks, audiences, history, itemBlocks, itemHistory, catalog] = await Promise.all([
     showNotes ? getPageBlocks(sheet.pageId, viewAs?.id) : Promise.resolve([]),
     gmEditor ? getAudienceOptions(world.id) : Promise.resolve(null),
     gmEditor ? getPageHistory(sheet.pageId) : Promise.resolve({ hasUnsaved: false }),
     itemPageId ? getPageBlocks(itemPageId, viewAs?.id) : Promise.resolve([]),
     gmEditor && itemPageId ? getPageHistory(itemPageId) : Promise.resolve({ hasUnsaved: false }),
+    canEdit ? getCatalogItems(world.id) : Promise.resolve([]),
   ]);
   const portraitId = sheet.character.portraitAssetId;
   const images = await getImageUrls([
@@ -83,6 +84,7 @@ async function SheetContent({
       isGm={isGm}
       journalHref={sheet.viewer === "owner" ? `/w/${world.slug}/diario` : null}
       inventory={inventory}
+      catalog={catalog}
       panel={panel}
       itemPage={
         itemPageId ? (

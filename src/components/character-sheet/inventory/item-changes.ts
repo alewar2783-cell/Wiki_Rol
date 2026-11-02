@@ -5,6 +5,7 @@ import { useCallback, useMemo, useState, useTransition } from "react";
 import { es } from "@/i18n/es";
 import type { SheetItem } from "@/lib/sheets/inventory";
 import { type ItemPatch, setSheetItemEquipped, updateSheetItem } from "@/server/actions/inventory";
+import type { SheetOutcome } from "@/server/actions/sheets";
 
 // Los cambios de un objeto se ven al instante y se guardan solos, como los campos de la ficha: si
 // la base los rechaza, el objeto vuelve al valor anterior y dice por qué.
@@ -55,7 +56,7 @@ export function itemsArrived(state: ItemChanges): ItemChanges {
   };
 }
 
-export function withPending(items: readonly SheetItem[], state: ItemChanges): SheetItem[] {
+export function withPending<T extends { id: string }>(items: readonly T[], state: ItemChanges): T[] {
   return items.map((item) => {
     const patch = state.pending[item.id];
     return patch ? { ...item, ...patch } : item;
@@ -63,7 +64,9 @@ export function withPending(items: readonly SheetItem[], state: ItemChanges): Sh
 }
 
 /** La pantalla habla de slotKey; la base, de slot_key. */
-export function toItemPatch({ slotKey, slotCost, ...rest }: Omit<ItemChange, "equipped">): ItemPatch {
+export function toItemPatch(change: ItemChange): ItemPatch {
+  const { slotKey, slotCost, ...rest } = change;
+  delete rest.equipped;
   return {
     ...rest,
     ...(slotKey !== undefined ? { slot_key: slotKey } : {}),
@@ -71,7 +74,11 @@ export function toItemPatch({ slotKey, slotCost, ...rest }: Omit<ItemChange, "eq
   };
 }
 
-export function useItemChanges(items: readonly SheetItem[], worldSlug: string) {
+/** Lo optimista de una lista de objetos: de una ficha o del catálogo. */
+export function useItemSaver<T extends { id: string }>(
+  items: readonly T[],
+  save: (id: string, patch: ItemChange) => Promise<SheetOutcome>,
+) {
   const router = useRouter();
   const [state, setState] = useState(noChanges);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -87,16 +94,13 @@ export function useItemChanges(items: readonly SheetItem[], worldSlug: string) {
       setErrors((all) => without(all, id));
       setState((current) => changeStarted(current, id, patch));
       startTransition(async () => {
-        const { equipped, ...rest } = patch;
-        const outcome = await (equipped !== undefined
-          ? setSheetItemEquipped({ worldSlug, itemId: id, equipped })
-          : updateSheetItem({ worldSlug, itemId: id, patch: toItemPatch(rest) }));
+        const outcome = await save(id, patch);
         if (outcome.ok) router.refresh();
         else setErrors((all) => ({ ...all, [id]: outcome.error }));
         setState((current) => changeFinished(current, id, outcome.ok));
       });
     },
-    [router, worldSlug],
+    [router, save],
   );
 
   const invalid = useCallback((id: string) => {
@@ -110,4 +114,15 @@ export function useItemChanges(items: readonly SheetItem[], worldSlug: string) {
     errors,
     saving: Object.keys(state.pending).length > 0,
   };
+}
+
+export function useItemChanges(items: readonly SheetItem[], worldSlug: string) {
+  const save = useCallback(
+    (itemId: string, change: ItemChange) =>
+      change.equipped !== undefined
+        ? setSheetItemEquipped({ worldSlug, itemId, equipped: change.equipped })
+        : updateSheetItem({ worldSlug, itemId, patch: toItemPatch(change) }),
+    [worldSlug],
+  );
+  return useItemSaver(items, save);
 }

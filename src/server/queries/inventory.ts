@@ -1,5 +1,5 @@
 import "server-only";
-import type { CatalogItem, SheetInventory } from "@/lib/sheets/inventory";
+import type { CatalogItem, CatalogOptions, SheetInventory } from "@/lib/sheets/inventory";
 import { createSupabaseServerClient } from "@/server/supabase";
 
 /** Los objetos de una ficha, según quién mira. Null si no los puede ver. */
@@ -40,9 +40,9 @@ export async function getCatalogItems(worldId: string): Promise<CatalogItem[]> {
   }));
 }
 
-/** Las listas de tipos y rarezas del molde predeterminado del mundo. */
-export async function getCatalogOptions(worldId: string): Promise<SheetInventory["options"]> {
+/** Las listas de tipos y rarezas y los espacios del molde predeterminado del mundo. */
+export async function getCatalogOptions(worldId: string): Promise<CatalogOptions> {
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase.rpc("get_catalog_options", { p_world_id: worldId });
-  return (data as unknown as SheetInventory["options"] | null) ?? { types: [], rarities: [] };
+  return (data as unknown as CatalogOptions | null) ?? { types: [], rarities: [], slots: [] };
 }

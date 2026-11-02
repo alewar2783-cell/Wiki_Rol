@@ -2,7 +2,7 @@
 
 import { es } from "@/i18n/es";
 import { OBJECTS_MODULE } from "@/lib/sheets/definition";
-import type { SheetInventory, SheetItem } from "@/lib/sheets/inventory";
+import type { CatalogItem, SheetInventory, SheetItem } from "@/lib/sheets/inventory";
 import type { SheetField, SheetModule } from "@/lib/sheets/variables";
 import { type ModuleContext, SheetModuleView } from "../sheet-module";
 import { ConvertForm } from "./convert-form";
@@ -21,6 +21,7 @@ export function InventoryTab({
   fields,
   inventory,
   items,
+  catalog,
   itemErrors,
   change,
   invalid,
@@ -34,6 +35,7 @@ export function InventoryTab({
   inventory: SheetInventory;
   /** Los objetos con lo que se está guardando. */
   items: SheetItem[];
+  catalog: CatalogItem[];
   itemErrors: Record<string, string>;
   change: (id: string, patch: ItemChange) => void;
   invalid: (id: string) => void;
@@ -77,6 +79,7 @@ export function InventoryTab({
           module={objects}
           items={items}
           options={inventory.options}
+          catalog={catalog}
           context={context}
           change={change}
           invalid={invalid}

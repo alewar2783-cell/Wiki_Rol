@@ -2,7 +2,7 @@
 --
 -- Partida Los Lobos: Lyra (Ana) y Tork (Bruno). En el catálogo: una Poción pública y una Espada oculta.
 begin;
-select plan(26);
+select plan(27);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('11111111-1111-1111-1111-111111111111', 'gm@test.local', '{"full_name": "GM"}'),
@@ -105,6 +105,7 @@ select is(pg_temp.catalog_names(), 'Poción', 'un jugador ve solo lo público');
 select is(pg_temp.visible_blocks(pg_temp.catalog('Espada secreta')), 0::bigint, 'un jugador no lee la página de un objeto oculto');
 select is(pg_temp.visible_blocks(pg_temp.catalog('Poción')), 1::bigint, 'sí la de uno público');
 select is(public.get_catalog_options(pg_temp.world()) -> 'rarities' ->> 0, 'Común', 'las listas le llegan a cualquier miembro');
+select is(public.get_catalog_options(pg_temp.world()) -> 'slots' -> 0 ->> 'key', 'esp_armadura', 'y también los espacios del molde');
 select pg_temp.act_as('44444444-4444-4444-4444-444444444444');
 select is(pg_temp.catalog_names(), '', 'alguien de afuera no ve nada');
 select is(public.get_catalog_options(pg_temp.world()) -> 'rarities', '[]'::jsonb, 'ni las listas');

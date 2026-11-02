@@ -73,7 +73,7 @@ describe("los cambios de un objeto", () => {
   });
 
   test("toItemPatch traduce las claves a las de la base", () => {
-    expect(toItemPatch({ slotKey: "esp_a", slotCost: 2, quantity: 1, uses: null })).toEqual({
+    expect(toItemPatch({ slotKey: "esp_a", slotCost: 2, quantity: 1, uses: null, equipped: true })).toEqual({
       slot_key: "esp_a",
       slot_cost: 2,
       quantity: 1,

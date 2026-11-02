@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
   atLeastZero,
+  catalogTakeTarget,
   coinConversion,
   openItemHref,
   panelState,
@@ -180,5 +181,31 @@ describe("panelState", () => {
 
   test("uno borrado o entregado ya no está", () => {
     expect(panelState("22222222-2222-4222-8222-222222222222", items)).toEqual({ kind: "gone" });
+  });
+});
+
+describe("el catálogo", () => {
+  test("visibleItems también ordena y filtra objetos del catálogo", () => {
+    const catalog = [
+      { ...item("Poción", { types: ["Consumible"] }), isPublic: true },
+      { ...item("Daga", { types: ["Arma"] }), isPublic: false },
+    ];
+    const shown = visibleItems(
+      catalog,
+      { search: "", type: null, rarity: null },
+      { column: "name", direction: "asc" },
+    );
+    expect(shown.map((one) => one.name)).toEqual(["Daga", "Poción"]);
+    expect(
+      visibleItems(catalog, { search: "", type: "Arma", rarity: null }, { column: "name", direction: "asc" })[0]
+        ?.isPublic,
+    ).toBe(false);
+  });
+
+  test("catalogTakeTarget: el GM elige la ficha; el jugador toma para la suya, si tiene", () => {
+    expect(catalogTakeTarget("gm", null)).toBe("choose");
+    expect(catalogTakeTarget("gm", "ficha")).toBe("choose");
+    expect(catalogTakeTarget("player", "ficha")).toBe("ficha");
+    expect(catalogTakeTarget("player", null)).toBeNull();
   });
 });

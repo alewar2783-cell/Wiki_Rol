@@ -6,7 +6,7 @@ import { type ReactNode, useCallback, useMemo, useRef, useState, useTransition }
 import { useSheetEvents } from "@/components/sheet/live-sheet";
 import { es } from "@/i18n/es";
 import type { PlayerFieldKind, ResourceDisplay } from "@/lib/sheets/definition";
-import type { panelState, SheetInventory, SheetItem } from "@/lib/sheets/inventory";
+import type { CatalogItem, panelState, SheetInventory, SheetItem } from "@/lib/sheets/inventory";
 import { type SheetField, type SheetView, sheetVariables } from "@/lib/sheets/variables";
 import {
   addSheetField,
@@ -48,6 +48,7 @@ export function SheetScreen({
   journalHref,
   notes,
   inventory,
+  catalog,
   panel,
   itemPage,
 }: {
@@ -62,6 +63,8 @@ export function SheetScreen({
   notes: ReactNode;
   /** Los objetos, si quien mira los puede ver. */
   inventory: SheetInventory | null;
+  /** Lo que se puede tomar del catálogo. */
+  catalog: CatalogItem[];
   /** Qué objeto pide abrir la dirección. */
   panel: ReturnType<typeof panelState<SheetItem>>;
   /** Los bloques del objeto abierto, si tiene página y quien mira la puede leer. */
@@ -254,6 +257,7 @@ export function SheetScreen({
                     fields={fields}
                     inventory={inventory}
                     items={itemChanges.items}
+                    catalog={catalog}
                     itemErrors={itemChanges.errors}
                     change={itemChanges.change}
                     invalid={itemChanges.invalid}
@@ -272,6 +276,7 @@ export function SheetScreen({
           item={openItem}
           closeHref={sheetHref}
           canEdit={canEdit}
+          isGm={isGm}
           showPage={sheet.viewer !== "mate"}
           options={inventory.options}
           slots={fields.filter((field) => field.kind === "slot")}

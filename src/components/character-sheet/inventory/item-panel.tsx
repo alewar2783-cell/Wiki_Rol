@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useState, useTransition } from "react";
 import { es } from "@/i18n/es";
 import type { SheetItem } from "@/lib/sheets/inventory";
-import { deleteSheetItem, ensureItemPage } from "@/server/actions/inventory";
+import { deleteSheetItem, ensureItemPage, saveItemToCatalog } from "@/server/actions/inventory";
 import type { ItemChange } from "./item-changes";
 import { ItemForm } from "./item-form";
 import { ItemPage } from "./item-page";
@@ -112,12 +112,48 @@ function DeleteItem({
   );
 }
 
+/** Una copia independiente en el catálogo del mundo, para usarla en otras fichas. */
+function SaveToCatalog({ worldSlug, itemId }: { worldSlug: string; itemId: string }) {
+  const t = es.inventory.catalog;
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [busy, startTransition] = useTransition();
+  return (
+    <>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => {
+          setMessage(null);
+          startTransition(async () => {
+            const outcome = await saveItemToCatalog({ worldSlug, itemId });
+            setMessage(
+              outcome.ok ? { ok: true, text: t.saved } : { ok: false, text: outcome.error },
+            );
+          });
+        }}
+        className="text-wiki-link text-sm hover:underline disabled:opacity-50"
+      >
+        {t.saveTo}
+      </button>
+      {message && (
+        <p
+          role={message.ok ? "status" : "alert"}
+          className={`text-xs ${message.ok ? "text-wiki-muted" : "text-wiki-danger"}`}
+        >
+          {message.text}
+        </p>
+      )}
+    </>
+  );
+}
+
 /** Un objeto de una ficha: sus datos y debajo su página. Un compañero ve solo los datos. */
 export function SheetItemPanel({
   worldSlug,
   item,
   closeHref,
   canEdit,
+  isGm,
   showPage,
   options,
   slots,
@@ -129,6 +165,7 @@ export function SheetItemPanel({
   item: SheetItem;
   closeHref: string;
   canEdit: boolean;
+  isGm: boolean;
   showPage: boolean;
   options: { types: string[]; rarities: string[] };
   slots: { key: string; label: string }[];
@@ -173,7 +210,12 @@ export function SheetItemPanel({
         ) : null
       }
       actions={
-        canEdit ? <DeleteItem worldSlug={worldSlug} item={item} closeHref={closeHref} /> : null
+        canEdit ? (
+          <>
+            {isGm && <SaveToCatalog worldSlug={worldSlug} itemId={item.id} />}
+            <DeleteItem worldSlug={worldSlug} item={item} closeHref={closeHref} />
+          </>
+        ) : null
       }
     />
   );

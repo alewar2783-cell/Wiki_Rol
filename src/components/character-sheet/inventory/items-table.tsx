@@ -5,29 +5,21 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { es } from "@/i18n/es";
-import {
-  atLeastZero,
-  type ItemSort,
-  openItemHref,
-  type SheetItem,
-  visibleItems,
-} from "@/lib/sheets/inventory";
+import { atLeastZero, type CatalogItem, openItemHref, type SheetItem } from "@/lib/sheets/inventory";
 import type { SheetModule } from "@/lib/sheets/variables";
-import { createSheetItem } from "@/server/actions/inventory";
+import { createSheetItem, type InventoryOutcome } from "@/server/actions/inventory";
 import { NumberBox, Stepper } from "../sheet-field";
 import { type ModuleContext, ModuleHeader } from "../sheet-module";
+import { CatalogDialog } from "./catalog-dialog";
 import type { ItemChange } from "./item-changes";
+import { useItemFilters } from "./item-filters";
 
 // La tabla de objetos: búsqueda, filtros y orden, que no se recuerdan. En el celular son filas con
 // lo que se toca durante la partida: nombre, cantidad y casilla.
 
 const input = "border-wiki-border bg-wiki-bg rounded-wiki min-w-0 border px-1.5 py-0.5 text-sm";
 
-function union(listed: readonly string[], present: readonly string[]): string[] {
-  return [...new Set([...listed, ...present])].sort((a, b) => a.localeCompare(b, "es"));
-}
-
-function NewItemForm({ worldSlug, sheetId }: { worldSlug: string; sheetId: string }) {
+export function NewItemForm({ create }: { create: (name: string) => Promise<InventoryOutcome> }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
@@ -51,7 +43,7 @@ function NewItemForm({ worldSlug, sheetId }: { worldSlug: string; sheetId: strin
         event.preventDefault();
         setError(null);
         startTransition(async () => {
-          const outcome = await createSheetItem({ worldSlug, sheetId, name });
+          const outcome = await create(name);
           if (!outcome.ok) {
             setError(outcome.error);
             return;
@@ -99,6 +91,7 @@ export function ItemsTable({
   module,
   items,
   options,
+  catalog,
   context,
   change,
   invalid,
@@ -109,6 +102,8 @@ export function ItemsTable({
   module: SheetModule;
   items: SheetItem[];
   options: { types: string[]; rarities: string[] };
+  /** Lo que se puede tomar del catálogo. */
+  catalog: CatalogItem[];
   context: ModuleContext;
   change: (id: string, patch: ItemChange) => void;
   invalid: (id: string) => void;
@@ -116,40 +111,8 @@ export function ItemsTable({
 }) {
   const t = es.inventory;
   const { canEdit } = context;
-  const [search, setSearch] = useState("");
-  const [type, setType] = useState<string | null>(null);
-  const [rarity, setRarity] = useState<string | null>(null);
-  const [sort, setSort] = useState<ItemSort>({ column: "name", direction: "asc" });
+  const { shown, bar, sortable } = useItemFilters(items, options);
 
-  const types = union(options.types, items.flatMap((item) => item.types));
-  const rarities = union(
-    options.rarities,
-    items.flatMap((item) => (item.rarity ? [item.rarity] : [])),
-  );
-  const shown = visibleItems(items, { search, type, rarity }, sort);
-
-  const sortable = (column: ItemSort["column"], label: string) => (
-    <th
-      scope="col"
-      aria-sort={
-        sort.column === column ? (sort.direction === "asc" ? "ascending" : "descending") : "none"
-      }
-      className="px-1.5 py-1 text-left font-semibold"
-    >
-      <button
-        type="button"
-        onClick={() =>
-          setSort({
-            column,
-            direction: sort.column === column && sort.direction === "asc" ? "desc" : "asc",
-          })
-        }
-        className="hover:underline"
-      >
-        {label}
-      </button>
-    </th>
-  );
   const equip = (item: SheetItem) => (
     <input
       type="checkbox"
@@ -185,39 +148,16 @@ export function ItemsTable({
     <section aria-label={module.label} className="flex flex-col gap-2">
       <ModuleHeader module={module} context={context} />
       <div className="flex flex-wrap items-center gap-2">
-        <input
-          type="search"
-          aria-label={t.search}
-          placeholder={t.search}
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          className={`${input} w-full sm:w-auto`}
-        />
-        <select
-          aria-label={t.filterType}
-          value={type ?? ""}
-          onChange={(event) => setType(event.target.value || null)}
-          className={input}
-        >
-          <option value="">{t.anyType}</option>
-          {types.map((option) => (
-            <option key={option}>{option}</option>
-          ))}
-        </select>
-        <select
-          aria-label={t.filterRarity}
-          value={rarity ?? ""}
-          onChange={(event) => setRarity(event.target.value || null)}
-          className={input}
-        >
-          <option value="">{t.anyRarity}</option>
-          {rarities.map((option) => (
-            <option key={option}>{option}</option>
-          ))}
-        </select>
+        {bar}
         {canEdit && (
-          <span className="ml-auto">
-            <NewItemForm worldSlug={worldSlug} sheetId={sheetId} />
+          <span className="ml-auto flex flex-wrap items-center gap-3">
+            <NewItemForm create={(name) => createSheetItem({ worldSlug, sheetId, name })} />
+            <CatalogDialog
+              worldSlug={worldSlug}
+              sheetId={sheetId}
+              items={catalog}
+              options={options}
+            />
           </span>
         )}
       </div>

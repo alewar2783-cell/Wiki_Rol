@@ -255,13 +255,20 @@ stable
 security definer
 set search_path = ''
 as $$
-  select jsonb_build_object('types', coalesce(o.options -> 'types', '[]'),
-                            'rarities', coalesce(o.options -> 'rarities', '[]'))
+  select jsonb_build_object(
+    'types', coalesce(o.definition -> 'itemOptions' -> 'types', '[]'),
+    'rarities', coalesce(o.definition -> 'itemOptions' -> 'rarities', '[]'),
+    'slots', coalesce((
+      select jsonb_agg(jsonb_build_object('key', f ->> 'key', 'label', f ->> 'label'))
+      from jsonb_array_elements(o.definition -> 'modules') m
+      cross join jsonb_array_elements(m -> 'fields') f
+      where f ->> 'kind' = 'slot' and coalesce((m ->> 'enabled')::boolean, true)
+    ), '[]'))
   from (
-    select (select t.definition -> 'itemOptions'
+    select (select t.definition
             from public.worlds w
             join public.sheet_templates t on t.id = w.default_sheet_template_id
-            where w.id = p_world_id and w.id = any (public.my_world_ids())) as options
+            where w.id = p_world_id and w.id = any (public.my_world_ids())) as definition
   ) o;
 $$;
 

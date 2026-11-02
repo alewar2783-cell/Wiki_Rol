@@ -39,6 +39,7 @@ export type SlotUsage = {
   items: SheetItem[];
 };
 export type CatalogItem = Omit<SheetItem, "sheetId" | "equipped"> & { isPublic: boolean };
+export type CatalogOptions = SheetInventory["options"] & { slots: { key: string; label: string }[] };
 export type ItemFilter = { search: string; type: string | null; rarity: string | null };
 export type ItemSort = {
   column: "name" | "quantity" | "uses" | "rarity" | "equipped";
@@ -58,6 +59,11 @@ export function panelState<T extends { id: string }>(
   if (!z.uuid().safeParse(param).success) return { kind: "closed" };
   const item = items.find((one) => one.id === param);
   return item ? { kind: "open", item } : { kind: "gone" };
+}
+
+/** Para quién se toma del catálogo: el GM elige la ficha; un jugador, la de su personaje activo. */
+export function catalogTakeTarget(role: string, activeSheetId: string | null): string | null {
+  return role === "gm" ? "choose" : activeSheetId;
 }
 
 /** Una moneda o una cantidad: borrar el número deja 0, y nunca queda en negativo. */
