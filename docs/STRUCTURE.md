@@ -91,6 +91,7 @@ wiki-rol/
 │   │       │   ├── sessions/[sessionId]/
 │   │       │   └── journal/[participationId]/ # Diario de un personaje en esa partida
 │   │       ├── characters/[characterId]/      # Identidad + sus fichas de partida
+│   │       ├── catalogo/                      # Catálogo de objetos del mundo
 │   │       ├── expansions/[expansionId]/      # Expansión (DLC): contenido y en qué partidas está activa
 │   │       ├── templates/
 │   │       └── settings/         # miembros, invitaciones, personajes, tema, calendarios
@@ -123,7 +124,8 @@ wiki-rol/
 │   │   ├── sessions/             # Sesiones de juego (iniciar/terminar, resumen)
 │   │   ├── journal/
 │   │   ├── sheets/               # Contadores, barras, estados
-│   │   ├── character-sheet/      # Ficha modular: HUD, módulos, campos, pestañas, notas
+│   │   ├── character-sheet/      # Ficha modular: HUD, módulos, campos, pestañas, notas e inventory/
+│   │   ├── catalog/              # Pantalla y lista del catálogo de objetos
 │   │   ├── sheet-templates/      # Editor de moldes y aplicar a fichas
 │   │   ├── dice/                 # Botón de tirada, panel de modificadores, bandeja, roll log
 │   │   ├── maps/

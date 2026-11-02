@@ -256,10 +256,16 @@ Unique `(world_id, campaign_id)`. El tema de una campaña guarda **solo lo que c
 |---|---|
 | `sheet_templates` | Moldes por mundo: `name`, `preset` (`dnd_simplificado` \| `rolleandou` \| `blank`), `definition` (módulos y campos en JSON), `version`. `worlds.default_sheet_template_id` dice cuál reciben las fichas nuevas. |
 | `character_sheets` | Una por participación (`participation_id` único): `page_id` (la página de sus Notas), `template_id`, `applied_version`. |
-| `sheet_modules` | Módulos de cada ficha: `key`, `group` (`hud` \| `trasfondo` \| `stats`), `is_public`, archivado. |
-| `sheet_fields` | Campos de cada módulo: `key`, `label`, `kind`, `value` (con la corrección manual dentro, `override`), `formula`, `origin` (molde o jugador), `is_hidden`, archivado. |
+| `sheet_modules` | Módulos de cada ficha: `key`, `group` (`hud` \| `trasfondo` \| `stats` \| `inventario`), `is_public`, archivado. El módulo `objetos` representa la tabla de objetos: no tiene campos, y su `is_public` decide si un compañero la ve. |
+| `sheet_fields` | Campos de cada módulo: `key`, `label`, `kind`, `value` (con la corrección manual dentro, `override`), `formula`, `origin` (molde o jugador), `is_hidden`, archivado. Las monedas son campos `number` con `config.coin_value`, y los espacios son `kind = slot` con `{capacity}`. |
+| `sheet_items` | Objetos de una ficha: `name`, `quantity`, `uses`, `types`, `rarity`, `equipped`, `slot_key`, `slot_cost`, `description`, `page_id` opcional, `pending_to_sheet_id` mientras se ofrece a otra ficha, y borrado suave. |
+| `world_items` | Catálogo del mundo: los mismos datos, más `is_public`. Lo que se toma es una copia independiente. |
 
 Se leen con `get_sheet` (sin lo oculto para el jugador) y `get_sheet_locked_variables` (solo los nombres que necesita el 🔒).
+El inventario se lee y se escribe solo con funciones: objetos (`create_sheet_item`, `set_sheet_item_equipped`…), monedas
+(`convert_sheet_currency`), catálogo y entregas (`send_sheet_item`, `accept_sheet_item`, `reject_sheet_item`,
+`cancel_sheet_item`). La página de un objeto es `pages.kind = 'item'`, nace cuando alguien va a escribir, y queda fuera de
+las listas de la wiki. `definition.itemOptions` guarda las listas de tipos y rarezas del molde.
 Se escriben con `change_sheet_field`, `add_sheet_field`, `update_sheet_field`, `delete_sheet_field`, `set_sheet_field_hidden` y
 `set_sheet_module_public`. Los moldes se editan con `save_sheet_template` y se aplican con `preview_sheet_template_apply` y
 `apply_sheet_template`. El retrato es del personaje: `set_character_portrait`.

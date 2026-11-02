@@ -1,6 +1,6 @@
 # Fichas modulares — Parte 2: Inventario
 
-Fecha: 2026-11-01. Estado: en revisión.
+Fecha: 2026-11-01. Estado: aprobada.
 
 Sigue a la [Parte 1: Base](2026-11-01-fichas-modulares-base-design.md).
 
