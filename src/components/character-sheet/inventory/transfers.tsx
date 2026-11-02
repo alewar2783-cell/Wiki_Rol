@@ -50,12 +50,17 @@ export function Transfers({
   );
 
   return (
-    <section aria-label={t.pending} className="border-wiki-border rounded-wiki flex flex-col gap-1 border p-2">
+    <section
+      aria-label={t.pending}
+      className="border-wiki-border rounded-wiki flex flex-col gap-1 border p-2"
+    >
       <h3 className="text-wiki-muted text-xs font-semibold tracking-wide uppercase">{t.pending}</h3>
       <ul className="flex flex-col gap-1 text-sm">
         {incoming.map((item) => (
           <li key={item.id} className="flex flex-wrap items-center justify-between gap-2">
-            <span className="min-w-0">{t.incoming(item.fromCharacter, item.quantity, item.name)}</span>
+            <span className="min-w-0">
+              {t.incoming(item.fromCharacter, item.quantity, item.name)}
+            </span>
             {canEdit && (
               <span className="flex gap-3">
                 {action(t.accept, item.name, () =>

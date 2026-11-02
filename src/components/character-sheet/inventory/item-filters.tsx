@@ -2,7 +2,12 @@
 
 import { useState } from "react";
 import { es } from "@/i18n/es";
-import { type CatalogItem, type ItemSort, type SheetItem, visibleItems } from "@/lib/sheets/inventory";
+import {
+  type CatalogItem,
+  type ItemSort,
+  type SheetItem,
+  visibleItems,
+} from "@/lib/sheets/inventory";
 
 // Búsqueda, filtros y orden de una lista de objetos. No se recuerdan: al volver, se ve todo.
 
@@ -22,7 +27,10 @@ export function useItemFilters<T extends SheetItem | CatalogItem>(
   const [rarity, setRarity] = useState<string | null>(null);
   const [sort, setSort] = useState<ItemSort>({ column: "name", direction: "asc" });
 
-  const types = union(options.types, items.flatMap((item) => item.types));
+  const types = union(
+    options.types,
+    items.flatMap((item) => item.types),
+  );
   const rarities = union(
     options.rarities,
     items.flatMap((item) => (item.rarity ? [item.rarity] : [])),

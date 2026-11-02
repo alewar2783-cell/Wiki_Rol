@@ -28,7 +28,11 @@ function without<T>(all: Record<string, T>, key: string): Record<string, T> {
   return copy;
 }
 
-export function changeStarted(state: ItemChanges, id: string, patch: Partial<SheetItem>): ItemChanges {
+export function changeStarted(
+  state: ItemChanges,
+  id: string,
+  patch: Partial<SheetItem>,
+): ItemChanges {
   return {
     pending: { ...state.pending, [id]: { ...state.pending[id], ...patch } },
     inFlight: { ...state.inFlight, [id]: (state.inFlight[id] ?? 0) + 1 },
@@ -56,7 +60,10 @@ export function itemsArrived(state: ItemChanges): ItemChanges {
   };
 }
 
-export function withPending<T extends { id: string }>(items: readonly T[], state: ItemChanges): T[] {
+export function withPending<T extends { id: string }>(
+  items: readonly T[],
+  state: ItemChanges,
+): T[] {
   return items.map((item) => {
     const patch = state.pending[item.id];
     return patch ? { ...item, ...patch } : item;

@@ -637,6 +637,7 @@ test("Ana escribe su cuaderno: Bruno lee solo lo que ella comparte con Tork", as
   );
   // F6.2: un segundo párrafo privado, que sigue siendo solo de Ana aunque comparta la sección
   await ana.keyboard.press("Enter");
+  await expect(ana.locator("[contenteditable=true]:focus")).toHaveText("");
   await ana.keyboard.type("Pero me da miedo.");
   await makeSecondPrivate(ana, shared);
   await shareWithTork(shared);
@@ -883,6 +884,7 @@ test("DoD v1.0: una noche de partida con diario, solicitudes y avisos, sin fugas
   await shown(gm).locator("[contenteditable=true]").first().click();
   await gm.keyboard.type("La puerta está cerrada con tres cerrojos.");
   await gm.keyboard.press("Enter");
+  await expect(gm.locator("[contenteditable=true]:focus")).toHaveText("");
   await gm.keyboard.type(secret);
   await shown(gm)
     .getByRole("button", { name: "Opciones del bloque (arrastra para mover)" })
@@ -918,6 +920,7 @@ test("DoD v1.0: una noche de partida con diario, solicitudes y avisos, sin fugas
     "Subimos a la torre del faro.",
   );
   await ana.keyboard.press("Enter");
+  await expect(ana.locator("[contenteditable=true]:focus")).toHaveText("");
   await ana.keyboard.type(diaryPrivate);
   await makeSecondPrivate(ana, night);
   await shareWithTork(night);
@@ -962,8 +965,11 @@ test("DoD v1.0: una noche de partida con diario, solicitudes y avisos, sin fugas
   await bruno.goto(towerUrl);
   await expect(shown(bruno).getByText("La puerta está cerrada con tres cerrojos.")).toBeVisible();
   await expect(shown(bruno).getByText(/SECRETO-/)).toHaveCount(0);
+  // Le avisaron de la página que se reveló a la partida, y de la solicitud de Ana no sabe nada
   await bruno.getByRole("button", { name: /^Avisos/ }).click();
-  await expect(bruno.getByRole("dialog", { name: "Avisos" }).getByText(tower)).toHaveCount(0);
+  const brunoBell = bruno.getByRole("dialog", { name: "Avisos" });
+  await expect(brunoBell.getByText(`Nueva información en «${tower}»`)).toBeVisible();
+  await expect(brunoBell.getByText(`Tu solicitud sobre «${tower}»`)).toHaveCount(0);
   await bruno.keyboard.press("Escape");
   // …y lee lo que Ana compartió con Tork, sin su párrafo privado
   await bruno.goto(entryUrl!);

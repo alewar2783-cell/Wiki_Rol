@@ -47,18 +47,19 @@ export function ConvertForm({
   const parsed = parseNumberInput(amount);
   const value = parsed.ok ? parsed.value : null;
   const preview =
-    source && target && source !== target && value !== null && Number.isSafeInteger(value) && value >= 1
+    source &&
+    target &&
+    source !== target &&
+    value !== null &&
+    Number.isSafeInteger(value) &&
+    value >= 1
       ? coinConversion(value, source.config.coin_value ?? 0, target.config.coin_value ?? 0)
       : null;
 
   const coinSelect = (label: string, current: string, onPick: (key: string) => void) => (
     <label className="flex items-center gap-1 text-sm">
       {label}
-      <select
-        value={current}
-        onChange={(event) => onPick(event.target.value)}
-        className={input}
-      >
+      <select value={current} onChange={(event) => onPick(event.target.value)} className={input}>
         {coins.map((coin) => (
           <option key={coin.key} value={coin.key}>
             {coin.label}
@@ -77,7 +78,13 @@ export function ConvertForm({
         if (!preview || value === null) return;
         setError(null);
         startTransition(async () => {
-          const outcome = await convertSheetCurrency({ worldSlug, sheetId, from, to, amount: value });
+          const outcome = await convertSheetCurrency({
+            worldSlug,
+            sheetId,
+            from,
+            to,
+            amount: value,
+          });
           if (!outcome.ok) {
             setError(outcome.error);
             return;

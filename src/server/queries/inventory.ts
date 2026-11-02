@@ -21,7 +21,9 @@ export async function getCatalogItems(worldId: string): Promise<CatalogItem[]> {
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase
     .from("world_items")
-    .select("id, name, quantity, uses, types, rarity, slot_key, slot_cost, description, page_id, position, is_public")
+    .select(
+      "id, name, quantity, uses, types, rarity, slot_key, slot_cost, description, page_id, position, is_public",
+    )
     .eq("world_id", worldId)
     .order("position")
     .order("id");

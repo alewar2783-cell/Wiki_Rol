@@ -370,7 +370,10 @@ export function TemplateEditor({
                     type="button"
                     aria-label={es.sheets.remove(module.label)}
                     onClick={() =>
-                      change({ ...draft, modules: draft.modules.filter((_, i) => i !== moduleIndex) })
+                      change({
+                        ...draft,
+                        modules: draft.modules.filter((_, i) => i !== moduleIndex),
+                      })
                     }
                     className={iconButton}
                   >

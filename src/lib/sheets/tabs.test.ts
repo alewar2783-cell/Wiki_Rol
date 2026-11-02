@@ -28,7 +28,10 @@ describe("readTabs", () => {
   it("inventario es una pestaña, y lo guardado sin ella sigue valiendo", () => {
     const saved: SheetTabsState = { open: ["stats", "inventario"], panes: ["inventario"] };
     expect(readTabs(JSON.stringify(saved))).toEqual(saved);
-    expect(readTabs('{"open":["notas"],"panes":["notas"]}')).toEqual({ open: ["notas"], panes: ["notas"] });
+    expect(readTabs('{"open":["notas"],"panes":["notas"]}')).toEqual({
+      open: ["notas"],
+      panes: ["notas"],
+    });
   });
 
   it("si la ficha no ofrece inventario, se ignora", () => {

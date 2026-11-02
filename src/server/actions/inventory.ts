@@ -56,7 +56,9 @@ async function runForId(
   const result = await write(worldSlug, rpc);
   if ("blocked" in result) return result.blocked;
   if (result.error) return itemFailure(result.error);
-  return typeof result.data === "string" ? { ok: true, id: result.data } : failure(es.sheets.errors.generic);
+  return typeof result.data === "string"
+    ? { ok: true, id: result.data }
+    : failure(es.sheets.errors.generic);
 }
 
 const worldSlugSchema = z.string().min(1).max(100);
@@ -95,20 +97,33 @@ const convertInput = z.object({
 });
 
 /** Convierte de una moneda a otra; lo que no alcanza para una moneda queda donde estaba. */
-export async function convertSheetCurrency(raw: z.input<typeof convertInput>): Promise<SheetOutcome> {
+export async function convertSheetCurrency(
+  raw: z.input<typeof convertInput>,
+): Promise<SheetOutcome> {
   const parsed = convertInput.safeParse(raw);
   if (!parsed.success) return invalid();
   const { worldSlug, sheetId, from, to, amount } = parsed.data;
   return run(worldSlug, (supabase) =>
-    supabase.rpc("convert_sheet_currency", { p_sheet_id: sheetId, p_from: from, p_to: to, p_amount: amount }),
+    supabase.rpc("convert_sheet_currency", {
+      p_sheet_id: sheetId,
+      p_from: from,
+      p_to: to,
+      p_amount: amount,
+    }),
   );
 }
 
 // ── Objetos de una ficha ───────────────────────────────────────────────
 
-const createItemInput = z.object({ worldSlug: worldSlugSchema, sheetId: z.uuid(), name: nameSchema });
+const createItemInput = z.object({
+  worldSlug: worldSlugSchema,
+  sheetId: z.uuid(),
+  name: nameSchema,
+});
 
-export async function createSheetItem(raw: z.input<typeof createItemInput>): Promise<InventoryOutcome> {
+export async function createSheetItem(
+  raw: z.input<typeof createItemInput>,
+): Promise<InventoryOutcome> {
   const parsed = createItemInput.safeParse(raw);
   if (!parsed.success) return invalid();
   const { worldSlug, sheetId, name } = parsed.data;
@@ -128,7 +143,9 @@ export async function updateSheetItem(raw: z.input<typeof updateItemInput>): Pro
 
 const equippedInput = itemInput.extend({ equipped: z.boolean() });
 
-export async function setSheetItemEquipped(raw: z.input<typeof equippedInput>): Promise<SheetOutcome> {
+export async function setSheetItemEquipped(
+  raw: z.input<typeof equippedInput>,
+): Promise<SheetOutcome> {
   const parsed = equippedInput.safeParse(raw);
   if (!parsed.success) return invalid();
   const { worldSlug, itemId, equipped } = parsed.data;
@@ -171,7 +188,11 @@ export async function sendSheetItem(raw: z.input<typeof sendInput>): Promise<Inv
   if (!parsed.success) return invalid();
   const { worldSlug, itemId, toSheetId, quantity } = parsed.data;
   return runForId(worldSlug, (supabase) =>
-    supabase.rpc("send_sheet_item", { p_item_id: itemId, p_to_sheet_id: toSheetId, p_quantity: quantity }),
+    supabase.rpc("send_sheet_item", {
+      p_item_id: itemId,
+      p_to_sheet_id: toSheetId,
+      p_quantity: quantity,
+    }),
   );
 }
 
@@ -203,7 +224,9 @@ export async function cancelSheetItem(raw: z.input<typeof itemInput>): Promise<S
 
 const createCatalogInput = z.object({ worldSlug: worldSlugSchema, name: nameSchema });
 
-export async function createCatalogItem(raw: z.input<typeof createCatalogInput>): Promise<InventoryOutcome> {
+export async function createCatalogItem(
+  raw: z.input<typeof createCatalogInput>,
+): Promise<InventoryOutcome> {
   const parsed = createCatalogInput.safeParse(raw);
   if (!parsed.success) return invalid();
   return runForId(parsed.data.worldSlug, (supabase, worldId) =>
@@ -211,7 +234,9 @@ export async function createCatalogItem(raw: z.input<typeof createCatalogInput>)
   );
 }
 
-export async function updateCatalogItem(raw: z.input<typeof updateItemInput>): Promise<SheetOutcome> {
+export async function updateCatalogItem(
+  raw: z.input<typeof updateItemInput>,
+): Promise<SheetOutcome> {
   const parsed = updateItemInput.safeParse(raw);
   if (!parsed.success) return invalid();
   const { worldSlug, itemId, patch } = parsed.data;
@@ -222,7 +247,9 @@ export async function updateCatalogItem(raw: z.input<typeof updateItemInput>): P
 
 const catalogPublicInput = itemInput.extend({ isPublic: z.boolean() });
 
-export async function setCatalogItemPublic(raw: z.input<typeof catalogPublicInput>): Promise<SheetOutcome> {
+export async function setCatalogItemPublic(
+  raw: z.input<typeof catalogPublicInput>,
+): Promise<SheetOutcome> {
   const parsed = catalogPublicInput.safeParse(raw);
   if (!parsed.success) return invalid();
   const { worldSlug, itemId, isPublic } = parsed.data;
@@ -255,7 +282,11 @@ export async function takeCatalogItem(raw: z.input<typeof takeInput>): Promise<I
   if (!parsed.success) return invalid();
   const { worldSlug, sheetId, itemId, quantity } = parsed.data;
   return runForId(worldSlug, (supabase) =>
-    supabase.rpc("take_catalog_item", { p_sheet_id: sheetId, p_item_id: itemId, p_quantity: quantity }),
+    supabase.rpc("take_catalog_item", {
+      p_sheet_id: sheetId,
+      p_item_id: itemId,
+      p_quantity: quantity,
+    }),
   );
 }
 

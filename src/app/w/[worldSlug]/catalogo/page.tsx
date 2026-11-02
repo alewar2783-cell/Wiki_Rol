@@ -66,10 +66,12 @@ async function CatalogContent({
       options={options}
       isGm={gmEditor}
       takeTarget={viewAs ? null : catalogTakeTarget(world.myRole, activeSheet)}
-      sheets={sheetList.filter((sheet) => withObjects.has(sheet.sheetId)).map((sheet) => ({
-        sheetId: sheet.sheetId,
-        label: `${sheet.characterName} · ${sheet.playthroughName}`,
-      }))}
+      sheets={sheetList
+        .filter((sheet) => withObjects.has(sheet.sheetId))
+        .map((sheet) => ({
+          sheetId: sheet.sheetId,
+          label: `${sheet.characterName} · ${sheet.playthroughName}`,
+        }))}
       panel={panel}
       itemPage={
         pageId ? (

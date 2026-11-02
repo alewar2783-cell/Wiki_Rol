@@ -39,7 +39,9 @@ export type SlotUsage = {
   items: SheetItem[];
 };
 export type CatalogItem = Omit<SheetItem, "sheetId" | "equipped"> & { isPublic: boolean };
-export type CatalogOptions = SheetInventory["options"] & { slots: { key: string; label: string }[] };
+export type CatalogOptions = SheetInventory["options"] & {
+  slots: { key: string; label: string }[];
+};
 export type ItemFilter = { search: string; type: string | null; rarity: string | null };
 export type ItemSort = {
   column: "name" | "quantity" | "uses" | "rarity" | "equipped";

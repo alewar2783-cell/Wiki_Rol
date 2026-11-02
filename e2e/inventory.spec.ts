@@ -216,7 +216,9 @@ test("3 y 4. el límite de un espacio bloquea, el GM lo sube y aplicar el molde 
   await saved(ana);
   await expect(equip(ana, first)).toBeChecked();
   await equip(ana, second).click();
-  await expect(tab(ana).getByRole("alert").filter({ hasText: "Escudo está lleno (1/1)." })).toBeVisible();
+  await expect(
+    tab(ana).getByRole("alert").filter({ hasText: "Escudo está lleno (1/1)." }),
+  ).toBeVisible();
   await expect(equip(ana, second)).not.toBeChecked();
 
   // 4. El GM sube el límite solo en esta ficha, y el jugador equipa
@@ -271,7 +273,10 @@ test("3 y 4. el límite de un espacio bloquea, el GM lo sube y aplicar el molde 
   await expect(row.getByText("Guardado. Las fichas no cambian")).toBeVisible();
   await gm.goto("/w/eldoria/ajustes");
   await gm.waitForLoadState("networkidle");
-  await applyDefaultTemplate(gm, gm.getByRole("listitem").filter({ hasText: "Predeterminado" }).first());
+  await applyDefaultTemplate(
+    gm,
+    gm.getByRole("listitem").filter({ hasText: "Predeterminado" }).first(),
+  );
 
   await openInventory(ana, lyra);
   await expect(tab(ana).locator("[data-sheet-slot=esp_escudo]")).toContainText("2/2");
@@ -309,7 +314,9 @@ test("5 y 10. sin espacio se equipa sin límite, y se ve en el HUD; borrar y res
   await deleteItem(page, name);
   await expect(gear.getByRole("link", { name, exact: true })).toHaveCount(0);
   await tab(page).getByText("Objetos borrados").click();
-  await tab(page).getByRole("button", { name: `Restaurar ${name}` }).click();
+  await tab(page)
+    .getByRole("button", { name: `Restaurar ${name}` })
+    .click();
   await expect(itemLink(page, name)).toBeVisible();
   await expect(equip(page, name)).not.toBeChecked();
   await deleteItem(page, name);
@@ -434,7 +441,9 @@ test("8. un jugador da 3 de 7: el otro acepta, y también se puede rechazar y ca
   await expect(quantity(ana, name)).toHaveValue("4");
   await openInventory(bruno, tork);
   await expect(tab(bruno).getByText(`Lyra te da 3 × ${name}`)).toBeVisible();
-  await tab(bruno).getByRole("button", { name: `Aceptar: ${name}` }).click();
+  await tab(bruno)
+    .getByRole("button", { name: `Aceptar: ${name}` })
+    .click();
   await expect(quantity(bruno, name)).toHaveValue("3");
   await expect(tab(bruno).getByText(`Lyra te da 3 × ${name}`)).toHaveCount(0);
 
@@ -444,7 +453,9 @@ test("8. un jugador da 3 de 7: el otro acepta, y también se puede rechazar y ca
   await give(ana, name, "1");
   await expect(quantity(ana, name)).toHaveValue("3");
   await openInventory(bruno, tork);
-  await tab(bruno).getByRole("button", { name: `Rechazar: ${name}` }).click();
+  await tab(bruno)
+    .getByRole("button", { name: `Rechazar: ${name}` })
+    .click();
   await expect(tab(bruno).getByText(`Lyra te da 1 × ${name}`)).toHaveCount(0);
   await expect(quantity(bruno, name)).toHaveValue("3");
   await openInventory(ana, lyra);
@@ -453,7 +464,9 @@ test("8. un jugador da 3 de 7: el otro acepta, y también se puede rechazar y ca
   // Cancelar: y si el otro todavía miraba la entrega, se le avisa que ya no está
   await give(ana, name, "2");
   await openInventory(bruno, tork);
-  await tab(ana).getByRole("button", { name: `Cancelar: ${name}` }).click();
+  await tab(ana)
+    .getByRole("button", { name: `Cancelar: ${name}` })
+    .click();
   await expect(quantity(ana, name)).toHaveValue("4");
   const late = tab(bruno).getByRole("button", { name: `Aceptar: ${name}` });
   if (await late.isVisible()) {
@@ -485,7 +498,9 @@ test("9. un compañero ve la lista solo si el módulo es público, y nunca la p�
   await expect(editor).toBeVisible({ timeout: 15_000 });
   await editor.click();
   await ana.keyboard.type(text);
-  await expect(anaPanel.getByText("Autoguardado", { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(anaPanel.getByText("Autoguardado", { exact: true })).toBeVisible({
+    timeout: 15_000,
+  });
   await closePanel(ana, name);
 
   // Mientras no sea público, nada: ni la tabla ni el HUD
@@ -545,7 +560,9 @@ test("doble toque en equipar con un solo lugar libre deja uno equipado", async (
     [`Equipar ${first}`, `Equipar ${second}`],
   );
   await saved(page);
-  await expect(tab(page).getByRole("alert").filter({ hasText: "Armadura está lleno" })).toBeVisible();
+  await expect(
+    tab(page).getByRole("alert").filter({ hasText: "Armadura está lleno" }),
+  ).toBeVisible();
 
   await openInventory(page, lyra);
   const on = [await equip(page, first).isChecked(), await equip(page, second).isChecked()];
@@ -556,7 +573,9 @@ test("doble toque en equipar con un solo lugar libre deja uno equipado", async (
   await deleteItem(page, second);
 });
 
-test("escribir en la cantidad no se pisa con un aviso en tiempo real del GM", async ({ browser }) => {
+test("escribir en la cantidad no se pisa con un aviso en tiempo real del GM", async ({
+  browser,
+}) => {
   const name = `Flechas ${run}`;
   const ana = await person(browser, "ana@wiki.local");
   const gm = await person(browser, "gm@wiki.local");
@@ -612,7 +631,9 @@ test("en móvil: panel a pantalla completa, y sumar cantidad en la fila", async 
   await expect(panel).toHaveCount(0, { timeout: 15_000 });
 });
 
-test("Ver como no deja tocar el inventario, y el catálogo filtra lo oculto", async ({ browser }) => {
+test("Ver como no deja tocar el inventario, y el catálogo filtra lo oculto", async ({
+  browser,
+}) => {
   const name = `Linterna ${run}`;
   const ana = await person(browser, "ana@wiki.local");
   await openInventory(ana, lyra);
@@ -708,7 +729,9 @@ test("tocar una casilla sin escribir no deshace lo que cambió otro", async ({ b
   await ana.context().close();
 });
 
-test("un compañero ve las monedas públicas aunque los objetos sean privados", async ({ browser }) => {
+test("un compañero ve las monedas públicas aunque los objetos sean privados", async ({
+  browser,
+}) => {
   const gm = await person(browser, "gm@wiki.local");
   await openInventory(gm, lyra);
   const economy = gm.getByRole("checkbox", { name: "Público: Economía" });
@@ -738,10 +761,13 @@ test("mover una moneda en el molde no le cambia el valor a otra", async ({ page 
   const economy = row.getByRole("region", { name: "Módulo Economía" });
   await expect(economy.getByLabel("Valor de Cobre", { exact: true })).toHaveValue("1");
   await expect(economy.getByLabel("Valor de Plata", { exact: true })).toHaveValue("10");
-  await economy.getByLabel("Tipo de Plata").locator("xpath=..").dragTo(
-    economy.getByLabel("Tipo de Cobre").locator("xpath=.."),
-    { sourcePosition: { x: 4, y: 12 }, targetPosition: { x: 4, y: 4 } },
-  );
+  await economy
+    .getByLabel("Tipo de Plata")
+    .locator("xpath=..")
+    .dragTo(economy.getByLabel("Tipo de Cobre").locator("xpath=.."), {
+      sourcePosition: { x: 4, y: 12 },
+      targetPosition: { x: 4, y: 4 },
+    });
   await expect(economy.getByLabel(/^Valor de /).first()).toHaveAttribute(
     "aria-label",
     "Valor de Plata",

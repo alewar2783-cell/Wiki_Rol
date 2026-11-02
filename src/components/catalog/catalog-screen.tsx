@@ -61,7 +61,10 @@ export function CatalogScreen({
   const open =
     panel.kind === "open" ? (shown.find((item) => item.id === panel.item.id) ?? panel.item) : null;
 
-  const run = (task: () => Promise<{ ok: true } | { ok: false; error: string }>, then?: () => void) => {
+  const run = (
+    task: () => Promise<{ ok: true } | { ok: false; error: string }>,
+    then?: () => void,
+  ) => {
     setError(null);
     startTransition(async () => {
       const outcome = await task();
@@ -97,9 +100,7 @@ export function CatalogScreen({
         options={options}
         linked
         toolbar={
-          isGm ? (
-            <NewItemForm create={(name) => createCatalogItem({ worldSlug, name })} />
-          ) : null
+          isGm ? <NewItemForm create={(name) => createCatalogItem({ worldSlug, name })} /> : null
         }
         visibleToggle={
           isGm

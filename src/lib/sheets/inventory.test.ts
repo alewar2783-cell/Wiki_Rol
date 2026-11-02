@@ -91,7 +91,9 @@ describe("visibleItems", () => {
   const byName = { column: "name", direction: "asc" } as const;
 
   test("busca sin mayúsculas ni acentos", () => {
-    expect(names(visibleItems(list, { ...noFilter, search: " POCION " }, byName))).toEqual(["Poción"]);
+    expect(names(visibleItems(list, { ...noFilter, search: " POCION " }, byName))).toEqual([
+      "Poción",
+    ]);
   });
 
   test("filtra por tipo y rareza", () => {
@@ -101,7 +103,9 @@ describe("visibleItems", () => {
 
   test("ordena en las dos direcciones", () => {
     expect(names(visibleItems(list, noFilter, byName))).toEqual(["Anillo", "Espada", "Poción"]);
-    expect(names(visibleItems(list, noFilter, { column: "quantity", direction: "desc" }))[0]).toBe("Poción");
+    expect(names(visibleItems(list, noFilter, { column: "quantity", direction: "desc" }))[0]).toBe(
+      "Poción",
+    );
   });
 
   test("lo vacío queda al final en las dos direcciones", () => {
@@ -118,7 +122,9 @@ describe("visibleItems", () => {
   });
 
   test("ordena por equipado y no cambia la lista original", () => {
-    expect(names(visibleItems(list, noFilter, { column: "equipped", direction: "desc" }))[0]).toBe("Espada");
+    expect(names(visibleItems(list, noFilter, { column: "equipped", direction: "desc" }))[0]).toBe(
+      "Espada",
+    );
     expect(names(list)).toEqual(["Poción", "Espada", "Anillo"]);
   });
 });
@@ -197,8 +203,11 @@ describe("el catálogo", () => {
     );
     expect(shown.map((one) => one.name)).toEqual(["Daga", "Poción"]);
     expect(
-      visibleItems(catalog, { search: "", type: "Arma", rarity: null }, { column: "name", direction: "asc" })[0]
-        ?.isPublic,
+      visibleItems(
+        catalog,
+        { search: "", type: "Arma", rarity: null },
+        { column: "name", direction: "asc" },
+      )[0]?.isPublic,
     ).toBe(false);
   });
 

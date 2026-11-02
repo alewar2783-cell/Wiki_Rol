@@ -181,7 +181,8 @@ describe("inventario", () => {
   it("una moneda con valor inválido se marca, y no se cambia sola", () => {
     const whole: SheetDefinition = { modules: [...draft.modules, ...inventory.modules] };
     const last = whole.modules.length - 1;
-    const coin = addField(whole, last, "Cobre", "coin").modules[last]?.fields[0] as SheetFieldDefinition;
+    const coin = addField(whole, last, "Cobre", "coin").modules[last]
+      ?.fields[0] as SheetFieldDefinition;
     expect(withCoinValue(coin, 0).config?.coin_value).toBe(0);
     expect(withCoinValue(coin, 500).config?.coin_value).toBe(500);
     const bad = addField(whole, last, "Cobre", "coin");

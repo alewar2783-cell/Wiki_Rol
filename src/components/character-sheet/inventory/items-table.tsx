@@ -5,7 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { es } from "@/i18n/es";
-import { atLeastZero, type CatalogItem, openItemHref, type SheetItem } from "@/lib/sheets/inventory";
+import {
+  atLeastZero,
+  type CatalogItem,
+  openItemHref,
+  type SheetItem,
+} from "@/lib/sheets/inventory";
 import type { SheetModule } from "@/lib/sheets/variables";
 import { createSheetItem, type InventoryOutcome } from "@/server/actions/inventory";
 import { NumberBox, Stepper } from "../sheet-field";

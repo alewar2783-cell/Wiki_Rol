@@ -534,7 +534,8 @@ export const es = {
       description: "Descripción",
       writeHere: "Escribe acá…",
       delete: "Borrar",
-      deleteConfirm: (name: string) => `¿Borrar ${name}? Queda en Objetos borrados y se puede restaurar.`,
+      deleteConfirm: (name: string) =>
+        `¿Borrar ${name}? Queda en Objetos borrados y se puede restaurar.`,
       gone: "Ese objeto ya no está en esta ficha.",
       backToSheet: "Volver a la ficha",
     },
@@ -566,7 +567,8 @@ export const es = {
       confirm: "Enviar",
       howMany: (most: number) => `Puedes dar entre 1 y ${most}.`,
       pending: "Entregas pendientes",
-      incoming: (from: string, quantity: number, name: string) => `${from} te da ${quantity} × ${name}`,
+      incoming: (from: string, quantity: number, name: string) =>
+        `${from} te da ${quantity} × ${name}`,
       outgoing: (to: string, quantity: number, name: string) =>
         `Esperando a ${to}: ${quantity} × ${name}`,
       accept: "Aceptar",
@@ -576,7 +578,9 @@ export const es = {
     activeGear: "Equipo activo",
     moreGear: (count: number) => `+${count}`,
     moreGearLabel: (count: number) =>
-      count === 1 ? "Ver 1 objeto más en el inventario" : `Ver ${count} objetos más en el inventario`,
+      count === 1
+        ? "Ver 1 objeto más en el inventario"
+        : `Ver ${count} objetos más en el inventario`,
   },
   playerSheets: {
     sheet: "Ficha",

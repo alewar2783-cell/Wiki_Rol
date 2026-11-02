@@ -21,7 +21,11 @@ function ItemLinks({ items }: { items: SheetItem[] }) {
     <ul className="flex flex-col">
       {items.map((item) => (
         <li key={item.id} className="min-w-0 truncate">
-          <Link href={openItemHref(item.id)} scroll={false} className="text-wiki-link text-sm hover:underline">
+          <Link
+            href={openItemHref(item.id)}
+            scroll={false}
+            className="text-wiki-link text-sm hover:underline"
+          >
             {item.name}
           </Link>
         </li>
@@ -50,7 +54,9 @@ export function EquippedSlots({
   const canChangeLimit = context.isGm && context.canEdit;
   return (
     <section aria-label={es.inventory.equipped} className="flex flex-col gap-3">
-      <h2 className="font-display text-wiki-accent text-lg font-semibold">{es.inventory.equipped}</h2>
+      <h2 className="font-display text-wiki-accent text-lg font-semibold">
+        {es.inventory.equipped}
+      </h2>
       {groups.map(({ module, slots }) => (
         <section key={module.id} aria-label={module.label} className="flex flex-col gap-1">
           <ModuleHeader module={module} context={context} />

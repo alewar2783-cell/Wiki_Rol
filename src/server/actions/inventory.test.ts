@@ -37,14 +37,28 @@ beforeEach(() => {
 
 describe("entradas", () => {
   test.each([
-    ["una cantidad negativa", () => updateSheetItem({ worldSlug, itemId, patch: { quantity: -1 } })],
-    ["una clave desconocida", () => updateSheetItem({ worldSlug, itemId, patch: { hola: 1 } as never })],
-    ["un id que no es un UUID", () => setSheetItemEquipped({ worldSlug, itemId: "x", equipped: true })],
+    [
+      "una cantidad negativa",
+      () => updateSheetItem({ worldSlug, itemId, patch: { quantity: -1 } }),
+    ],
+    [
+      "una clave desconocida",
+      () => updateSheetItem({ worldSlug, itemId, patch: { hola: 1 } as never }),
+    ],
+    [
+      "un id que no es un UUID",
+      () => setSheetItemEquipped({ worldSlug, itemId: "x", equipped: true }),
+    ],
     ["un nombre vacío", () => createSheetItem({ worldSlug, sheetId, name: "   " })],
-    ["un espacio con otra forma", () => updateCatalogItem({ worldSlug, itemId, patch: { slot_key: "No Vale" } })],
+    [
+      "un espacio con otra forma",
+      () => updateCatalogItem({ worldSlug, itemId, patch: { slot_key: "No Vale" } }),
+    ],
     ["dar cero", () => sendSheetItem({ worldSlug, itemId, toSheetId: sheetId, quantity: 0 })],
-    ["convertir un decimal", () =>
-      convertSheetCurrency({ worldSlug, sheetId, from: "cobre", to: "plata", amount: 1.5 })],
+    [
+      "convertir un decimal",
+      () => convertSheetCurrency({ worldSlug, sheetId, from: "cobre", to: "plata", amount: 1.5 }),
+    ],
     ["tomar de más", () => takeCatalogItem({ worldSlug, sheetId, itemId, quantity: 1_000_001 })],
   ])("rechaza %s sin llamar a la base", async (_name, call) => {
     expect(await call()).toEqual({ ok: false, error: es.sheets.errors.invalid });
@@ -95,18 +109,30 @@ describe("errores de la base", () => {
 
 describe("lo que sale bien", () => {
   test("crear devuelve el id, con el nombre sin espacios de más", async () => {
-    expect(await createSheetItem({ worldSlug, sheetId, name: "  Anillo " })).toEqual({ ok: true, id: itemId });
-    expect(mocks.rpc).toHaveBeenCalledWith("create_sheet_item", { p_sheet_id: sheetId, p_name: "Anillo" });
+    expect(await createSheetItem({ worldSlug, sheetId, name: "  Anillo " })).toEqual({
+      ok: true,
+      id: itemId,
+    });
+    expect(mocks.rpc).toHaveBeenCalledWith("create_sheet_item", {
+      p_sheet_id: sheetId,
+      p_name: "Anillo",
+    });
   });
 
   test("el catálogo pasa el mundo del contexto, no uno que venga de afuera", async () => {
     await createCatalogItem({ worldSlug, name: "Poción" });
-    expect(mocks.rpc).toHaveBeenCalledWith("create_catalog_item", { p_world_id: "w", p_name: "Poción" });
+    expect(mocks.rpc).toHaveBeenCalledWith("create_catalog_item", {
+      p_world_id: "w",
+      p_name: "Poción",
+    });
   });
 
   test("el parche llega como está", async () => {
     const patch = { quantity: 3, uses: null, slot_key: "esp_a", types: ["Arma"] };
     expect(await updateSheetItem({ worldSlug, itemId, patch })).toEqual({ ok: true });
-    expect(mocks.rpc).toHaveBeenCalledWith("update_sheet_item", { p_item_id: itemId, p_patch: patch });
+    expect(mocks.rpc).toHaveBeenCalledWith("update_sheet_item", {
+      p_item_id: itemId,
+      p_patch: patch,
+    });
   });
 });

@@ -115,7 +115,9 @@ export function ItemForm({
                 aria-checked={on}
                 onClick={() =>
                   onChange({
-                    types: on ? item.types.filter((other) => other !== type) : [...item.types, type],
+                    types: on
+                      ? item.types.filter((other) => other !== type)
+                      : [...item.types, type],
                   })
                 }
                 className={`border-wiki-border rounded-full border px-2 py-0.5 text-xs ${
