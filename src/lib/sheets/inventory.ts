@@ -44,6 +44,16 @@ export type ItemSort = {
   direction: "asc" | "desc";
 };
 
+/** El panel de un objeto se abre en la misma ficha. */
+export function openItemHref(itemId: string): string {
+  return `?objeto=${itemId}`;
+}
+
+/** Una moneda o una cantidad: borrar el número deja 0, y nunca queda en negativo. */
+export function atLeastZero(value: number | null): number {
+  return Math.max(value ?? 0, 0);
+}
+
 /** Cuánto ocupa cada espacio. Un objeto cuenta una vez, sea cual sea su cantidad. */
 export function slotUsage(fields: readonly SheetField[], items: readonly SheetItem[]): SlotUsage[] {
   return fields

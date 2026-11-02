@@ -3,6 +3,7 @@
 import { Dices, EyeOff, Lock, Minus, Plus, Settings2, Trash2 } from "lucide-react";
 import { type KeyboardEvent, useRef, useState } from "react";
 import { es } from "@/i18n/es";
+import { atLeastZero } from "@/lib/sheets/inventory";
 import {
   applyIncomingValue,
   type FieldDisplay,
@@ -32,7 +33,7 @@ const box =
 const iconButton =
   "text-wiki-muted hover:text-wiki-text hover:bg-wiki-hover rounded-wiki p-1 disabled:opacity-40";
 
-function NumberBox({
+export function NumberBox({
   label,
   value,
   disabled,
@@ -131,7 +132,7 @@ function TextBox({
   );
 }
 
-function Stepper({
+export function Stepper({
   label,
   disabled,
   current,
@@ -404,8 +405,13 @@ export function SheetFieldView({
   switch (field.kind) {
     case "number": {
       const fromFormula = Boolean(field.formula);
+      const isCoin = field.config.coin_value !== undefined;
       const patch = (value: number | null) =>
-        fromFormula ? { override: value } : { number: value };
+        isCoin
+          ? { number: atLeastZero(value) }
+          : fromFormula
+            ? { override: value }
+            : { number: value };
       const unit = field.config.unit;
       const overridden = display.kind === "value" && display.overridden;
       const shown = display.kind === "value" ? display.number : null;
@@ -548,6 +554,11 @@ export function SheetFieldView({
       );
       break;
     }
+    case "slot":
+      control = (
+        <span className="text-sm tabular-nums">{display.kind === "value" ? display.text : ""}</span>
+      );
+      break;
     case "checkbox":
       control = (
         <input

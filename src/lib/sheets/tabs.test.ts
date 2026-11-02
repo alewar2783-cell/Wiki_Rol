@@ -17,12 +17,25 @@ describe("readTabs", () => {
   it("vuelve a Stats si lo guardado no se entiende", () => {
     expect(readTabs(null)).toEqual(DEFAULT_TABS);
     expect(readTabs("{roto")).toEqual(DEFAULT_TABS);
-    expect(readTabs('{"open":["inventario"],"panes":["inventario"]}')).toEqual(DEFAULT_TABS);
+    expect(readTabs('{"open":["otra"],"panes":["otra"]}')).toEqual(DEFAULT_TABS);
     expect(readTabs('{"open":[],"panes":[]}')).toEqual(DEFAULT_TABS);
   });
 
   it("no acepta un panel que no esté abierto", () => {
     expect(readTabs('{"open":["stats"],"panes":["notas"]}')).toEqual(DEFAULT_TABS);
+  });
+
+  it("inventario es una pestaña, y lo guardado sin ella sigue valiendo", () => {
+    const saved: SheetTabsState = { open: ["stats", "inventario"], panes: ["inventario"] };
+    expect(readTabs(JSON.stringify(saved))).toEqual(saved);
+    expect(readTabs('{"open":["notas"],"panes":["notas"]}')).toEqual({ open: ["notas"], panes: ["notas"] });
+  });
+
+  it("si la ficha no ofrece inventario, se ignora", () => {
+    const saved: SheetTabsState = { open: ["stats", "inventario"], panes: ["inventario"] };
+    expect(onlyAvailable(saved, ["stats", "notas"])).toEqual(DEFAULT_TABS);
+    const split: SheetTabsState = { open: ["stats", "inventario"], panes: ["stats", "inventario"] };
+    expect(onlyAvailable(split, ["stats"])).toEqual({ open: ["stats"], panes: ["stats"] });
   });
 
   it("recupera lo guardado", () => {

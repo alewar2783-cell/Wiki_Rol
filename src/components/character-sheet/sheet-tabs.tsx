@@ -31,6 +31,20 @@ function readStored(sheetId: string): string | null {
   }
 }
 
+function saveTabs(sheetId: string, next: SheetTabsState) {
+  try {
+    localStorage.setItem(tabsStorageKey(sheetId), JSON.stringify(next));
+  } catch {
+    // sin almacenamiento no hay memoria, y por lo tanto tampoco se cambia de pestaña
+  }
+  window.dispatchEvent(new Event(TABS_EVENT));
+}
+
+/** Abre una pestaña desde afuera de las pestañas. */
+export function showSheetTab(sheetId: string, tab: SheetTabKey) {
+  saveTabs(sheetId, openTab(readTabs(readStored(sheetId)), tab));
+}
+
 function subscribe(onChange: () => void) {
   window.addEventListener(TABS_EVENT, onChange);
   window.addEventListener("storage", onChange);
@@ -58,17 +72,7 @@ export function SheetTabs({
   const available = useMemo(() => sheetTabKeys.filter((tab) => tab in panels), [panels]);
   const state = onlyAvailable(readTabs(raw), available);
 
-  const save = useCallback(
-    (next: SheetTabsState) => {
-      try {
-        localStorage.setItem(tabsStorageKey(sheetId), JSON.stringify(next));
-      } catch {
-        // sin almacenamiento no hay memoria, y por lo tanto tampoco se cambia de pestaña
-      }
-      window.dispatchEvent(new Event(TABS_EVENT));
-    },
-    [sheetId],
-  );
+  const save = useCallback((next: SheetTabsState) => saveTabs(sheetId, next), [sheetId]);
 
   const [first, second] = state.panes;
   return (

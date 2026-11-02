@@ -8,6 +8,7 @@ import { es } from "@/i18n/es";
 import { sheetVariables } from "@/lib/sheets/variables";
 import { getImageUrls, imageAssetIds } from "@/server/queries/assets";
 import { getPageBlocks } from "@/server/queries/blocks";
+import { getSheetInventory } from "@/server/queries/inventory";
 import { getAudienceOptions } from "@/server/queries/pages";
 import { getPageHistory } from "@/server/queries/save-points";
 import { getSheet, getSheetLockedVariables } from "@/server/queries/sheets";
@@ -36,9 +37,10 @@ async function SheetContent({
   const world = await getWorldContext(worldSlug);
   if (!world) notFound();
   const viewAs = await getViewAs(world);
-  const [sheet, locked] = await Promise.all([
+  const [sheet, locked, inventory] = await Promise.all([
     getSheet(sheetId, viewAs?.id),
     getSheetLockedVariables(sheetId, viewAs?.id),
+    getSheetInventory(sheetId, viewAs?.id),
   ]);
   if (!sheet || sheet.worldId !== world.id) notFound();
 
@@ -66,6 +68,8 @@ async function SheetContent({
       canEdit={canEdit}
       isGm={isGm}
       journalHref={sheet.viewer === "owner" ? `/w/${world.slug}/diario` : null}
+      inventory={inventory}
+      itemPanel={null}
       notes={
         showNotes ? (
           <SheetNotes

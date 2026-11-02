@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vitest";
 import {
+  atLeastZero,
   coinConversion,
+  openItemHref,
   slotUsage,
   unslottedEquipped,
   visibleItems,
@@ -145,5 +147,19 @@ describe("coinConversion", () => {
 
   test("una cantidad que no es un entero no convierte", () => {
     expect(coinConversion(1.5, 1, 10)).toEqual({ used: 0, received: 0 });
+  });
+});
+
+describe("atLeastZero", () => {
+  test("lo vacío es 0, lo negativo también, y lo demás queda igual", () => {
+    expect(atLeastZero(null)).toBe(0);
+    expect(atLeastZero(-3)).toBe(0);
+    expect(atLeastZero(5)).toBe(5);
+  });
+});
+
+describe("openItemHref", () => {
+  test("abre el objeto sin salir de la ficha", () => {
+    expect(openItemHref("abc")).toBe("?objeto=abc");
   });
 });
