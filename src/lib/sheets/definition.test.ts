@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import {
+  ABILITIES_MODULE,
   fieldValueSchema,
   OBJECTS_MODULE,
   playerFieldKinds,
@@ -129,6 +130,46 @@ describe("inventario en el molde", () => {
     expect(
       parses(withModule({ ...objetos, fields: [{ key: "a", label: "A", kind: "text" }] })),
     ).toBe(false);
+  });
+
+  test("el módulo habilidades tiene grupo habilidades y ningún campo", () => {
+    const habilidades = {
+      key: ABILITIES_MODULE,
+      label: "Habilidades",
+      group: "habilidades",
+      fields: [],
+    };
+    expect(parses(withModule(habilidades))).toBe(true);
+    expect(parses(withModule({ ...habilidades, group: "stats" }))).toBe(false);
+    expect(
+      parses(withModule({ ...habilidades, fields: [{ key: "a", label: "A", kind: "text" }] })),
+    ).toBe(false);
+  });
+
+  test("abilityOptions admite hasta 40 categorías de 1 a 40 letras, sin repetir", () => {
+    const options = (categories: string[]) => ({
+      modules: [identidad],
+      abilityOptions: { categories },
+    });
+    expect(parses(options(["Hechizos"]))).toBe(true);
+    expect(parses(options(Array.from({ length: 40 }, (_, index) => `C${index}`)))).toBe(true);
+    expect(parses(options(Array.from({ length: 41 }, (_, index) => `C${index}`)))).toBe(false);
+    expect(parses(options([""]))).toBe(false);
+    expect(parses(options(["x".repeat(41)]))).toBe(false);
+    expect(parses(options(["Hechizos", "Hechizos"]))).toBe(false);
+  });
+
+  test("config.negative solo va en un recurso", () => {
+    const field = (kind: string, config: object) => ({
+      key: "mana",
+      label: "Maná",
+      kind,
+      config,
+    });
+    const stats = (f: unknown) =>
+      withModule({ key: "stats", label: "Stats", group: "stats", fields: [f] });
+    expect(parses(stats(field("resource", { display: "bar", negative: true })))).toBe(true);
+    expect(parses(stats(field("number", { negative: true })))).toBe(false);
   });
 
   test("itemOptions admite hasta 40 opciones de hasta 60 caracteres", () => {
