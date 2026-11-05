@@ -2091,6 +2091,9 @@ isOneToOne: false
 "start_game_session":
 { Args: { "p_folder_position"?: string,"p_page_position"?: string,"p_playthrough_id": string,"p_title"?: string,"p_world_id": string }; Returns: string
                            },
+"status_effects_are_valid":
+{ Args: { "p_effects": Json }; Returns: boolean
+                           },
 "take_catalog_item":
 { Args: { "p_item_id": string,"p_quantity": number,"p_sheet_id": string }; Returns: string
                            },
