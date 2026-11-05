@@ -21,6 +21,10 @@ export type RollRow = {
   original_formula: string | null;
   modifiers: unknown;
   dice: unknown;
+  /** `use`: un aviso de que alguien usó una habilidad (sin dados). */
+  kind?: "roll" | "use";
+  message?: string | null;
+  undone_at?: string | null;
 };
 
 /** Una sesión de juego (F5.4): "Sesión 3: La cripta". */
@@ -43,6 +47,11 @@ export type RollEntry = {
   modifiers: string[];
   /** null si la tirada no cuadra (no debería pasar: los dados los pone la base). */
   result: { total: number; terms: RolledTerm[] } | null;
+  kind: "roll" | "use";
+  /** El texto de un aviso de uso («Lyra usó Bola de fuego»). */
+  message: string | null;
+  /** Cuándo se deshizo el uso, si se deshizo: se muestra tachado. */
+  undoneAt: string | null;
 };
 
 const isDice = (value: unknown): value is number[][] =>
@@ -76,6 +85,9 @@ export function toRollEntry(row: RollRow): RollEntry {
     originalFormula: row.original_formula,
     modifiers,
     result: rolled?.ok ? rolled.value : null,
+    kind: row.kind ?? "roll",
+    message: row.message ?? null,
+    undoneAt: row.undone_at ?? null,
   };
 }
 

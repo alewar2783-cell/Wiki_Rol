@@ -7,7 +7,9 @@ import {
   ensureAbilityPage,
   restoreAbility,
   setAbilityHidden,
+  undoAbilityUse,
   updateAbility,
+  useAbility,
 } from "./abilities";
 
 const mocks = vi.hoisted(() => ({
@@ -91,5 +93,71 @@ describe("la base", () => {
       error: es.dice.errors.viewAs,
     });
     expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+});
+
+describe("usar y deshacer", () => {
+  test("un uso que se pudo devuelve el mensaje", async () => {
+    mocks.rpc.mockResolvedValue({ data: { status: "used", message: "Usaste Bola." }, error: null });
+    expect(await useAbility({ worldSlug, id, maxes: { mana: 100 } })).toEqual({
+      ok: true,
+      message: "Usaste Bola.",
+    });
+    expect(mocks.rpc).toHaveBeenCalledWith("use_sheet_ability", {
+      p_id: id,
+      p_confirm: false,
+      p_maxes: { mana: 100 },
+    });
+  });
+
+  test("«confirm» de la base pide confirmar, sin ser un error", async () => {
+    mocks.rpc.mockResolvedValue({
+      data: { status: "confirm", message: "Quedaría en −2/100." },
+      error: null,
+    });
+    expect(await useAbility({ worldSlug, id, maxes: {} })).toEqual({
+      ok: false,
+      confirm: true,
+      message: "Quedaría en −2/100.",
+    });
+  });
+
+  test("confirmar lo manda a la base", async () => {
+    mocks.rpc.mockResolvedValue({ data: { status: "used", message: "ok" }, error: null });
+    await useAbility({ worldSlug, id, maxes: {}, confirm: true });
+    expect(mocks.rpc).toHaveBeenCalledWith("use_sheet_ability", {
+      p_id: id,
+      p_confirm: true,
+      p_maxes: {},
+    });
+  });
+
+  test("un costo que no alcanza muestra su pista", async () => {
+    mocks.rpc.mockResolvedValue({
+      data: null,
+      error: { code: "P0001", hint: "Faltan 2 de Maná." },
+    });
+    expect(await useAbility({ worldSlug, id, maxes: {} })).toEqual({
+      ok: false,
+      error: "Faltan 2 de Maná.",
+    });
+  });
+
+  test.each([
+    ["un máximo negativo", () => useAbility({ worldSlug, id, maxes: { mana: -1 } })],
+    ["una clave con mayúsculas", () => useAbility({ worldSlug, id, maxes: { Mana: 1 } })],
+    ["un id que no es UUID", () => useAbility({ worldSlug, id: "x", maxes: {} })],
+    ["deshacer con una ficha que no es UUID", () => undoAbilityUse({ worldSlug, sheetId: "x" })],
+  ])("%s se rechaza sin llamar a la base", async (_name, call) => {
+    expect(await call()).toEqual({ ok: false, error: es.sheets.errors.invalid });
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  test("deshacer devuelve el mensaje", async () => {
+    mocks.rpc.mockResolvedValue({ data: { message: "Se deshizo el uso de Bola." }, error: null });
+    expect(await undoAbilityUse({ worldSlug, sheetId })).toEqual({
+      ok: true,
+      message: "Se deshizo el uso de Bola.",
+    });
   });
 });

@@ -4,7 +4,7 @@
 -- Partida Los Lobos: Lyra (Ana) y Tork (Bruno). Lyra tiene «mana» (puede quedar en negativo, 10/100),
 -- «aliento» (10/100, sin la marca), «vigor» (con fórmula, 2) y un objeto «Poción» (cantidad 2).
 begin;
-select plan(41);
+select plan(42);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('11111111-1111-1111-1111-111111111111', 'gm@test.local', '{"full_name": "GM"}'),
@@ -144,6 +144,8 @@ select is(pg_temp.hint_of('Cargas'), 'No quedan usos.', 'el segundo toque se blo
 -- ── Negativos con confirmación ──────────────────────────────────────────
 select is(pg_temp.use('Gran') ->> 'message', 'Quedaría en −5/100.', 'bajo 0 pide confirmar y dice cuánto quedaría');
 select is(pg_temp.use('Gran') ->> 'status', 'confirm', 'con el estado «confirm»');
+select is(pg_temp.use('Gran', false, '{"mana": 200}') ->> 'message', 'Quedaría en −5/200.',
+  'y con el máximo que calculó la app (efectos incluidos) también en un recurso sin fórmula');
 select is(pg_temp.current_of('mana'), 7::numeric, 'y no cambió nada');
 select is(pg_temp.use('Gran', true) ->> 'status', 'used', 'confirmado, se usa');
 select is(pg_temp.current_of('mana'), -5::numeric, 'y el Maná queda en −5');
