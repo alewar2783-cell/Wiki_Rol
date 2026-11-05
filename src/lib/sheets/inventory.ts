@@ -46,6 +46,8 @@ export type CatalogItem = Omit<SheetItem, "sheetId" | "equipped"> & {
 };
 export type CatalogOptions = SheetInventory["options"] & {
   slots: { key: string; label: string }[];
+  /** Las categorías de habilidades del molde predeterminado. */
+  abilityCategories?: string[];
 };
 export type ItemFilter = { search: string; type: string | null; rarity: string | null };
 export type ItemSort = {

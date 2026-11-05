@@ -8,6 +8,7 @@ import { es } from "@/i18n/es";
 import {
   abilityCategories,
   type AbilitySummary,
+  type CatalogAbility,
   type CostContext,
   costSummary,
   groupAbilities,
@@ -15,7 +16,7 @@ import {
   type SheetAbility,
 } from "@/lib/sheets/abilities";
 import type { SheetModule } from "@/lib/sheets/variables";
-import { createAbility } from "@/server/actions/abilities";
+import { createAbility, takeCatalogAbility } from "@/server/actions/abilities";
 import { type ModuleContext, ModuleHeader } from "../sheet-module";
 import { DeletedAbilities } from "./deleted-abilities";
 import { StarToggle } from "./favorite-abilities";
@@ -100,6 +101,79 @@ function NewAbilityForm({
   );
 }
 
+/** «Del catálogo»: las habilidades que el mundo ofrece, para sumarlas a esta ficha como una copia propia. */
+function CatalogPicker({
+  worldSlug,
+  sheetId,
+  catalog,
+}: {
+  worldSlug: string;
+  sheetId: string;
+  catalog: CatalogAbility[];
+}) {
+  const t = es.abilities.catalog;
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [, startTransition] = useTransition();
+  return (
+    <div className="flex flex-col items-end gap-1">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className="text-wiki-link text-sm hover:underline"
+      >
+        {t.fromCatalog}
+      </button>
+      {open && (
+        <div className="border-wiki-border bg-wiki-canvas rounded-wiki flex w-full max-w-sm flex-col gap-1 border p-2">
+          <p className="text-wiki-muted text-xs">{catalog.length === 0 ? t.none : t.pick}</p>
+          <ul className="flex flex-col gap-0.5">
+            {catalog.map((ability) => (
+              <li key={ability.id} className="flex items-center justify-between gap-2 text-sm">
+                <span className="min-w-0 truncate">{ability.name}</span>
+                <button
+                  type="button"
+                  aria-label={t.takeAbility(ability.name)}
+                  disabled={busyId !== null}
+                  onClick={() => {
+                    setError(null);
+                    setBusyId(ability.id);
+                    startTransition(async () => {
+                      const outcome = await takeCatalogAbility({
+                        worldSlug,
+                        sheetId,
+                        abilityId: ability.id,
+                      });
+                      setBusyId(null);
+                      if (!outcome.ok) {
+                        setError(outcome.error);
+                        return;
+                      }
+                      setOpen(false);
+                      router.refresh();
+                    });
+                  }}
+                  className="text-wiki-link text-xs hover:underline disabled:opacity-50"
+                >
+                  {t.take}
+                </button>
+              </li>
+            ))}
+          </ul>
+          {error && (
+            <p role="alert" className="text-wiki-danger text-xs">
+              {error}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function AbilityRow({
   ability,
   href,
@@ -161,6 +235,7 @@ export function AbilitiesTab({
   costContext,
   use,
   onStar = null,
+  catalog = null,
   initialQuery = "",
 }: {
   worldSlug: string;
@@ -177,6 +252,8 @@ export function AbilitiesTab({
   use: AbilityUse | null;
   /** Marca o quita de las favoritas; nulo si quien mira no puede. */
   onStar?: ((id: string, starred: boolean) => void) | null;
+  /** Las habilidades del catálogo del mundo que esta ficha puede tomar; nulo si no hay catálogo a la vista. */
+  catalog?: CatalogAbility[] | null;
   initialQuery?: string;
 }) {
   const [query, setQuery] = useState(initialQuery);
@@ -207,6 +284,9 @@ export function AbilitiesTab({
             >
               {es.abilities.undo}
             </button>
+          )}
+          {context.canEdit && catalog && (
+            <CatalogPicker worldSlug={worldSlug} sheetId={sheetId} catalog={catalog} />
           )}
           {context.canEdit && (
             <NewAbilityForm worldSlug={worldSlug} sheetId={sheetId} sheetHref={sheetHref} />

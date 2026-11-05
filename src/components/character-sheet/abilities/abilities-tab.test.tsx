@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
-import type { SheetAbilities, SheetAbility } from "@/lib/sheets/abilities";
+import type { CatalogAbility, SheetAbilities, SheetAbility } from "@/lib/sheets/abilities";
 import type { SheetModule } from "@/lib/sheets/variables";
 import type { ModuleContext } from "../sheet-module";
 import { AbilitiesTab } from "./abilities-tab";
@@ -18,6 +18,8 @@ vi.mock("@/server/actions/abilities", () => ({
   setAbilityHidden: vi.fn(),
   addAbilityCategory: vi.fn(),
   ensureAbilityPage: vi.fn(),
+  takeCatalogAbility: vi.fn(),
+  saveAbilityToCatalog: vi.fn(),
 }));
 
 const ability = (
@@ -71,7 +73,13 @@ const data = (over: Partial<SheetAbilities> = {}): SheetAbilities => ({
   ...over,
 });
 
-function tab(props: { data: SheetAbilities; canEdit?: boolean; isGm?: boolean; query?: string }) {
+function tab(props: {
+  data: SheetAbilities;
+  canEdit?: boolean;
+  isGm?: boolean;
+  query?: string;
+  catalog?: CatalogAbility[] | null;
+}) {
   return renderToStaticMarkup(
     <AbilitiesTab
       worldSlug="eldoria"
@@ -84,6 +92,7 @@ function tab(props: { data: SheetAbilities; canEdit?: boolean; isGm?: boolean; q
       errors={{}}
       costContext={{ fields: [], items: [] }}
       use={null}
+      catalog={props.catalog ?? null}
       initialQuery={props.query ?? ""}
     />,
   );
@@ -111,6 +120,19 @@ describe("AbilitiesTab", () => {
     const html = tab({ data: data({ abilities: list }), canEdit: false });
     expect(html).not.toContain("Nueva habilidad");
     expect(tab({ data: data({ abilities: list }) })).toContain("Nueva habilidad");
+  });
+
+  test("Del catálogo aparece solo si hay un catálogo y se puede editar", () => {
+    const catalog = [
+      {
+        ...ability("Rayo", "Hechizos"),
+        usesCurrent: undefined,
+        isPublic: true,
+      } as unknown as CatalogAbility,
+    ];
+    expect(tab({ data: data(), catalog })).toContain("Del catálogo");
+    expect(tab({ data: data() })).not.toContain("Del catálogo");
+    expect(tab({ data: data(), catalog, canEdit: false })).not.toContain("Del catálogo");
   });
 
   test("lo borrado se puede restaurar", () => {
@@ -144,5 +166,10 @@ describe("AbilityPanel", () => {
   test("solo el GM ve Ocultar al jugador", () => {
     expect(panel(true)).toContain("Ocultar al jugador");
     expect(panel(false)).not.toContain("Ocultar al jugador");
+  });
+
+  test("solo el GM ve Guardar en el catálogo", () => {
+    expect(panel(true)).toContain("Guardar en el catálogo");
+    expect(panel(false)).not.toContain("Guardar en el catálogo");
   });
 });

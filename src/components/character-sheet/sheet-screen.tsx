@@ -16,6 +16,7 @@ import {
 import {
   abilityCategories,
   type AbilitySummary,
+  type CatalogAbility,
   type SheetAbilities,
   type SheetAbility,
 } from "@/lib/sheets/abilities";
@@ -88,6 +89,7 @@ export function SheetScreen({
   panel,
   itemPage,
   abilities,
+  catalogAbilities,
   abilityPanel,
   abilityPage,
 }: {
@@ -112,6 +114,8 @@ export function SheetScreen({
   itemPage: ReactNode;
   /** Las habilidades, si quien mira las puede ver. */
   abilities: SheetAbilities | null;
+  /** Las habilidades del catálogo del mundo que se pueden tomar; nulo si quien mira no puede. */
+  catalogAbilities: CatalogAbility[] | null;
   /** Qué habilidad pide abrir la dirección. */
   abilityPanel: ReturnType<typeof panelState<AbilitySummary | SheetAbility>>;
   /** Los bloques de la habilidad abierta, si tiene página y quien mira la puede leer. */
@@ -427,6 +431,7 @@ export function SheetScreen({
                     errors={abilityChanges.errors}
                     costContext={{ fields, items: itemChanges.items }}
                     use={canEdit ? abilityUse : null}
+                    catalog={catalogAbilities}
                     onStar={
                       canEdit ? (id, starred) => abilityChanges.change(id, { starred }) : null
                     }

@@ -5,7 +5,12 @@ import { useRouter } from "next/navigation";
 import { type ReactNode, useState, useTransition } from "react";
 import { es } from "@/i18n/es";
 import type { AbilitySummary, CostContext, SheetAbility } from "@/lib/sheets/abilities";
-import { deleteAbility, ensureAbilityPage, setAbilityHidden } from "@/server/actions/abilities";
+import {
+  deleteAbility,
+  ensureAbilityPage,
+  saveAbilityToCatalog,
+  setAbilityHidden,
+} from "@/server/actions/abilities";
 import { ItemPage } from "../inventory/item-page";
 import { ItemPanel } from "../inventory/item-panel";
 import type { EffectTarget } from "@/lib/sheets/effects";
@@ -83,6 +88,41 @@ function DeleteAbility({
       {error && (
         <p role="alert" className="text-wiki-danger text-xs">
           {error}
+        </p>
+      )}
+    </>
+  );
+}
+
+/** El camino inverso al catálogo, solo para el GM: queda oculta hasta que la publique. */
+function SaveToCatalog({ worldSlug, id }: { worldSlug: string; id: string }) {
+  const t = es.abilities.catalog;
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [busy, startTransition] = useTransition();
+  return (
+    <>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => {
+          setMessage(null);
+          startTransition(async () => {
+            const outcome = await saveAbilityToCatalog({ worldSlug, id });
+            setMessage(
+              outcome.ok ? { ok: true, text: t.saved } : { ok: false, text: outcome.error },
+            );
+          });
+        }}
+        className="text-wiki-link text-sm hover:underline disabled:opacity-50"
+      >
+        {t.saveTo}
+      </button>
+      {message && (
+        <p
+          role={message.ok ? "status" : "alert"}
+          className={`text-xs ${message.ok ? "text-wiki-muted" : "text-wiki-danger"}`}
+        >
+          {message.text}
         </p>
       )}
     </>
@@ -233,6 +273,7 @@ export function AbilityPanel({
         canEdit && full ? (
           <>
             {isGm && <HideAbility worldSlug={worldSlug} ability={full} />}
+            {isGm && <SaveToCatalog worldSlug={worldSlug} id={full.id} />}
             <DeleteAbility worldSlug={worldSlug} ability={full} closeHref={closeHref} />
           </>
         ) : null

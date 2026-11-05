@@ -58,8 +58,8 @@ select is((select s.applied_version from public.character_sheets s
    where w.id = 'a0000000-0000-0000-0000-000000000000'),
   'queda anotada la versión del molde');
 select is((select count(*)::int from public.sheet_modules
-           where sheet_id = pg_temp.sheet_of('Lyra', 'd0000000-0000-0000-0000-000000000001')), 11,
-  'con todos los módulos del molde');
+           where sheet_id = pg_temp.sheet_of('Lyra', 'd0000000-0000-0000-0000-000000000001')), 12,
+  'con todos los módulos del molde (el de habilidades incluido)');
 
 -- ── Bruno se une a la misma partida ──────────────────────────────────
 select pg_temp.act_as('33333333-3333-3333-3333-333333333333');

@@ -1,5 +1,6 @@
 import "server-only";
-import type { SheetAbilities } from "@/lib/sheets/abilities";
+import type { CatalogAbility, SheetAbilities } from "@/lib/sheets/abilities";
+import { ABILITIES_MODULE } from "@/lib/sheets/definition";
 import { createSupabaseServerClient } from "@/server/supabase";
 
 /** Las habilidades de una ficha, según quién mira. Null si no las puede ver. */
@@ -24,4 +25,23 @@ export async function getAbilityUsePolicy(worldId: string): Promise<"warn" | "bl
     .eq("id", worldId)
     .maybeSingle();
   return data?.ability_use_policy === "block" ? "block" : "warn";
+}
+
+/** El catálogo de habilidades del mundo: el GM recibe todas; un jugador, solo las públicas. */
+export async function getCatalogAbilities(worldId: string): Promise<CatalogAbility[]> {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase.rpc("get_world_abilities", { p_world_id: worldId });
+  return Array.isArray(data) ? (data as unknown as CatalogAbility[]) : [];
+}
+
+/** Las fichas con módulo de habilidades: a las demás no se les ofrece tomar del catálogo. */
+export async function getSheetIdsWithAbilities(worldId: string): Promise<Set<string>> {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("sheet_modules")
+    .select("sheet_id")
+    .eq("world_id", worldId)
+    .eq("key", ABILITIES_MODULE)
+    .is("archived_at", null);
+  return new Set((data ?? []).map((row) => row.sheet_id));
 }
