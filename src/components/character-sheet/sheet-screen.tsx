@@ -15,6 +15,7 @@ import {
 } from "@/lib/sheets/effects";
 import type { CatalogItem, panelState, SheetInventory, SheetItem } from "@/lib/sheets/inventory";
 import type { SheetField, SheetView } from "@/lib/sheets/variables";
+import { setEffectLines } from "@/server/actions/effects";
 import {
   addSheetField,
   changeSheetField,
@@ -125,6 +126,21 @@ export function SheetScreen({
   const itemChanges = useItemChanges(inventory?.items ?? NO_ITEMS, worldSlug);
   // Equipar o prender un estado cambia los números al instante, sin esperar al servidor
   const targets = useMemo(() => effectTargets(fields), [fields]);
+  // Los renglones de cada origen: la misma lista mientras el servidor no mande otra
+  const linesBySource = useMemo(() => {
+    const map = new Map<string, EffectLine[]>();
+    for (const line of effects?.lines ?? []) {
+      if (!line.sourceKind || !line.sourceId) continue;
+      const key = `${line.sourceKind}:${line.sourceId}`;
+      map.set(key, [...(map.get(key) ?? []), line]);
+    }
+    return map;
+  }, [effects]);
+  const linesOf = useCallback(
+    (kind: "item" | "status" | "temp", id: string) =>
+      linesBySource.get(`${kind}:${id}`) ?? NO_LINES,
+    [linesBySource],
+  );
   const resolved = useMemo(
     () => resolveSheetEffects(fields, locked, effects, itemChanges.items),
     [fields, locked, effects, itemChanges.items],
@@ -199,6 +215,13 @@ export function SheetScreen({
     effects,
     breakdowns: resolved.breakdowns,
     onOpenBreakdown: (breakdown: Breakdown) => setOpenKey(breakdown.key),
+    targets,
+    linesOf,
+    onSaveEffects: async (kind, id, lines) => {
+      const outcome = await setEffectLines({ worldSlug, sourceKind: kind, sourceId: id, lines });
+      if (outcome.ok) router.refresh();
+      return outcome;
+    },
     liveLines: resolved.lines,
     canEdit,
     isGm,
@@ -243,13 +266,7 @@ export function SheetScreen({
       : null;
   // Los renglones del objeto abierto (los anónimos no son de nadie: no entran)
   const openItemId = openItem?.id ?? null;
-  const openItemLines = useMemo(
-    () =>
-      effects && openItemId
-        ? effects.lines.filter((line) => line.sourceKind === "item" && line.sourceId === openItemId)
-        : NO_LINES,
-    [effects, openItemId],
-  );
+  const openItemLines = openItemId ? linesOf("item", openItemId) : NO_LINES;
 
   return (
     <div data-page-id={sheet.pageId} className="mx-auto flex max-w-5xl flex-col gap-4">

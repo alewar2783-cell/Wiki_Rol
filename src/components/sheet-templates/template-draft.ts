@@ -7,6 +7,7 @@ import {
   sheetDefinitionSchema,
   type SheetFieldDefinition,
   type SheetFieldKind,
+  type StatusEffect,
 } from "@/lib/sheets/definition";
 
 // El borrador de un molde mientras el GM lo edita. Cada cambio devuelve un borrador nuevo.
@@ -147,5 +148,26 @@ export function removeField(
 ): SheetDefinition {
   return updateModule(draft, moduleIndex, (fields) =>
     fields.filter((_, index) => index !== fieldIndex),
+  );
+}
+
+/** Los efectos de un estado del molde. Vacío los quita (y la configuración, si solo tenía eso). */
+export function setStatusEffects(
+  draft: SheetDefinition,
+  moduleIndex: number,
+  fieldIndex: number,
+  effects: readonly StatusEffect[],
+): SheetDefinition {
+  if (draft.modules[moduleIndex]?.fields[fieldIndex]?.kind !== "status") return draft;
+  return updateModule(draft, moduleIndex, (fields) =>
+    fields.map((field, index) => {
+      if (index !== fieldIndex) return field;
+      const rest = { ...field.config };
+      delete rest.effects;
+      const config = effects.length > 0 ? { ...rest, effects: [...effects] } : rest;
+      const next = { ...field };
+      delete next.config;
+      return Object.keys(config).length > 0 ? { ...next, config } : next;
+    }),
   );
 }

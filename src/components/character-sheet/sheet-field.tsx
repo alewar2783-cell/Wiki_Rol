@@ -3,7 +3,9 @@
 import { Dices, EyeOff, Lock, Minus, Plus, Settings2, Trash2 } from "lucide-react";
 import { type KeyboardEvent, useRef, useState } from "react";
 import { es } from "@/i18n/es";
-import { type Breakdown, effectNumberText } from "@/lib/sheets/effects";
+import type { EffectRecipe } from "@/lib/sheets/effects-recipe";
+import type { EffectOutcome } from "@/server/actions/effects";
+import { type Breakdown, type EffectTarget, effectNumberText } from "@/lib/sheets/effects";
 import { atLeastZero } from "@/lib/sheets/inventory";
 import {
   applyIncomingValue,
@@ -11,12 +13,22 @@ import {
   parseAtLeast,
   type SheetField,
 } from "@/lib/sheets/variables";
+import type { EditableLine, EffectLineInput } from "./effects/effect-lines-model";
 import { EffectMark } from "./effects/effect-mark";
+import { SheetStatusEffects, templateEffectsOf } from "./effects/status-effects";
 
 // Un campo de la ficha. Se edita en el lugar y se guarda solo al salir del campo (o con − y +).
 // Mientras alguien escribe, un aviso en tiempo real no pisa lo que está escribiendo.
 
 export type FieldPatch = Record<string, unknown>;
+
+/** Los efectos de un estado en la ficha: lo suyo en esta ficha y con qué se editan. */
+export type StatusEffectsProps = {
+  lines: readonly EditableLine[];
+  targets: readonly EffectTarget[];
+  recipe: EffectRecipe;
+  onSave: (lines: EffectLineInput[]) => Promise<EffectOutcome>;
+};
 
 export type FieldActions = {
   onChange: (fieldId: string, patch: FieldPatch) => void;
@@ -325,11 +337,13 @@ function FieldTools({
   isGm,
   canManage,
   actions,
+  statusEffects,
 }: {
   field: SheetField;
   isGm: boolean;
   canManage: boolean;
   actions: FieldActions;
+  statusEffects: StatusEffectsProps | null;
 }) {
   const [label, setLabel] = useState(field.label);
   const [formula, setFormula] = useState(field.formula ?? "");
@@ -339,7 +353,11 @@ function FieldTools({
       <summary aria-label={es.sheets.fieldTools(field.label)} className={`${iconButton} list-none`}>
         <Settings2 size={14} aria-hidden />
       </summary>
-      <div className="border-wiki-border bg-wiki-canvas rounded-wiki absolute right-0 z-20 mt-1 flex w-60 flex-col gap-2 border p-2 text-sm shadow-md">
+      <div
+        className={`border-wiki-border bg-wiki-canvas rounded-wiki absolute right-0 z-20 mt-1 flex flex-col gap-2 border p-2 text-sm shadow-md ${
+          statusEffects ? "w-80 max-w-[90vw]" : "w-60"
+        }`}
+      >
         {canManage && (
           <form
             className="flex flex-col gap-1"
@@ -372,6 +390,16 @@ function FieldTools({
               {es.sheets.save}
             </button>
           </form>
+        )}
+        {statusEffects && (
+          <SheetStatusEffects
+            templateEffects={templateEffectsOf(field.config)}
+            lines={statusEffects.lines}
+            targets={statusEffects.targets}
+            recipe={statusEffects.recipe}
+            isGm={isGm}
+            onSave={statusEffects.onSave}
+          />
         )}
         {isGm && (
           <button
@@ -408,6 +436,7 @@ export function SheetFieldView({
   breakdown,
   maxBreakdown,
   onOpenBreakdown,
+  statusEffects,
 }: {
   field: SheetField;
   display: FieldDisplay;
@@ -424,13 +453,22 @@ export function SheetFieldView({
   /** Lo mismo para el máximo de un recurso. */
   maxBreakdown: Breakdown | null;
   onOpenBreakdown: (breakdown: Breakdown) => void;
+  /** Solo un estado: sus efectos en esta ficha. */
+  statusEffects: StatusEffectsProps | null;
 }) {
   const invalid = () => actions.onError(field.id, es.sheets.errors.invalid);
   // El dueño cambia lo propio; lo del molde, solo el GM
   const canManage = canEdit && (isGm || field.origin === "player");
+  // Los efectos de un estado también los suma el dueño, aunque el estado sea del molde
   const tools =
-    canEdit && (canManage || isGm) ? (
-      <FieldTools field={field} isGm={isGm} canManage={canManage} actions={actions} />
+    canEdit && (canManage || isGm || statusEffects) ? (
+      <FieldTools
+        field={field}
+        isGm={isGm}
+        canManage={canManage}
+        actions={actions}
+        statusEffects={statusEffects}
+      />
     ) : null;
 
   let control;

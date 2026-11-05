@@ -12,6 +12,7 @@ import { ExpansionsManager } from "@/components/expansions/expansions-manager";
 import { TemplatesList } from "@/components/templates/templates-list";
 import { TemplateList } from "@/components/sheet-templates/template-list";
 import { es } from "@/i18n/es";
+import { getWorldEffectRecipe } from "@/server/queries/effects";
 import { getSheetTemplates, getWorldSheetList } from "@/server/queries/sheets";
 import { removeMember, setCampaignStatus, setPlaythroughStatus } from "@/server/actions/settings";
 import { trashCampaign, trashPlaythrough, trashWorld } from "@/server/actions/trash";
@@ -52,7 +53,7 @@ async function SettingsContent({ params }: { params: Promise<{ worldSlug: string
   const { worldSlug } = await params;
   const world = await getWorldBySlug(worldSlug);
   if (!world || world.myRole !== "gm") notFound();
-  const [characters, templates, expansions, notifyReveals, sheetTemplates, sheets] =
+  const [characters, templates, expansions, notifyReveals, sheetTemplates, sheets, effectRecipe] =
     await Promise.all([
       listWorldCharacters(world.id),
       getTemplates(world.id),
@@ -60,6 +61,7 @@ async function SettingsContent({ params }: { params: Promise<{ worldSlug: string
       getNotifyReveals(world.id),
       getSheetTemplates(world.id),
       getWorldSheetList(world.id),
+      getWorldEffectRecipe(world.id),
     ]);
 
   return (
@@ -149,7 +151,12 @@ async function SettingsContent({ params }: { params: Promise<{ worldSlug: string
       </Section>
 
       <Section title={es.sheets.templates.title}>
-        <TemplateList worldSlug={world.slug} templates={sheetTemplates} sheets={sheets} />
+        <TemplateList
+          worldSlug={world.slug}
+          templates={sheetTemplates}
+          sheets={sheets}
+          recipe={effectRecipe}
+        />
       </Section>
 
       <Section title={es.templates.title}>
