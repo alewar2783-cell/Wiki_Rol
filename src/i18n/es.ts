@@ -479,6 +479,13 @@ export const es = {
       invalidTemplate: "El molde no es válido. Revisa lo marcado.",
     },
   },
+  effects: {
+    errors: {
+      notYours: "Solo puedes cambiar tu propia ficha.",
+      invalid: "Revisa los efectos: algún dato no es válido.",
+      generic: "No se pudo guardar el efecto. Prueba otra vez.",
+    },
+  },
   inventory: {
     economy: "Economía",
     equipped: "Equipado",

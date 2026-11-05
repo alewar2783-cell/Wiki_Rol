@@ -1,6 +1,7 @@
 import "server-only";
 import { OBJECTS_MODULE } from "@/lib/sheets/definition";
 import type { CatalogItem, CatalogOptions, SheetInventory } from "@/lib/sheets/inventory";
+import { getCatalogEffectLines } from "@/server/queries/effects";
 import { createSupabaseServerClient } from "@/server/supabase";
 
 /** Los objetos de una ficha, según quién mira. Null si no los puede ver. */
@@ -19,14 +20,17 @@ export async function getSheetInventory(
 /** El catálogo del mundo: RLS deja solo lo que quien mira puede ver. */
 export async function getCatalogItems(worldId: string): Promise<CatalogItem[]> {
   const supabase = await createSupabaseServerClient();
-  const { data } = await supabase
-    .from("world_items")
-    .select(
-      "id, name, quantity, uses, types, rarity, slot_key, slot_cost, description, page_id, position, is_public",
-    )
-    .eq("world_id", worldId)
-    .order("position")
-    .order("id");
+  const [{ data }, effects] = await Promise.all([
+    supabase
+      .from("world_items")
+      .select(
+        "id, name, quantity, uses, types, rarity, slot_key, slot_cost, description, page_id, position, is_public",
+      )
+      .eq("world_id", worldId)
+      .order("position")
+      .order("id"),
+    getCatalogEffectLines(worldId),
+  ]);
   return (data ?? []).map((row) => ({
     id: row.id,
     name: row.name,
@@ -40,6 +44,7 @@ export async function getCatalogItems(worldId: string): Promise<CatalogItem[]> {
     pageId: row.page_id,
     position: row.position,
     isPublic: row.is_public,
+    effects: effects[row.id] ?? [],
   }));
 }
 

@@ -6,8 +6,9 @@ import { type ReactNode, useCallback, useMemo, useRef, useState, useTransition }
 import { useSheetEvents } from "@/components/sheet/live-sheet";
 import { es } from "@/i18n/es";
 import type { PlayerFieldKind, ResourceDisplay } from "@/lib/sheets/definition";
+import { resolveSheetEffects, type SheetEffects } from "@/lib/sheets/effects";
 import type { CatalogItem, panelState, SheetInventory, SheetItem } from "@/lib/sheets/inventory";
-import { type SheetField, type SheetView, sheetVariables } from "@/lib/sheets/variables";
+import type { SheetField, SheetView } from "@/lib/sheets/variables";
 import {
   addSheetField,
   changeSheetField,
@@ -57,6 +58,7 @@ export function SheetScreen({
   journalHref,
   notes,
   inventory,
+  effects,
   catalog,
   panel,
   itemPage,
@@ -72,6 +74,8 @@ export function SheetScreen({
   notes: ReactNode;
   /** Los objetos, si quien mira los puede ver. */
   inventory: SheetInventory | null;
+  /** Los efectos (receta, renglones y temporales), si quien mira los puede ver. */
+  effects: SheetEffects | null;
   /** Lo que se puede tomar del catálogo. */
   catalog: CatalogItem[];
   /** Qué objeto pide abrir la dirección. */
@@ -110,8 +114,13 @@ export function SheetScreen({
       }),
     [sheet.fields, pending],
   );
-  const variables = useMemo(() => sheetVariables(fields, locked), [fields, locked]);
   const itemChanges = useItemChanges(inventory?.items ?? NO_ITEMS, worldSlug);
+  // Equipar o prender un estado cambia los números al instante, sin esperar al servidor
+  const resolved = useMemo(
+    () => resolveSheetEffects(fields, locked, effects, itemChanges.items),
+    [fields, locked, effects, itemChanges.items],
+  );
+  const variables = resolved.variables;
 
   const setError = useCallback((fieldId: string, message: string | null) => {
     setErrors((all) => (message ? { ...all, [fieldId]: message } : without(all, fieldId)));
@@ -175,6 +184,9 @@ export function SheetScreen({
 
   const context: ModuleContext = {
     variables,
+    effects,
+    breakdowns: resolved.breakdowns,
+    liveLines: resolved.lines,
     canEdit,
     isGm,
     errors,

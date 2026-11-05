@@ -2,6 +2,7 @@
 
 import { es } from "@/i18n/es";
 import type { PlayerFieldKind, ResourceDisplay } from "@/lib/sheets/definition";
+import type { Breakdown, EffectLine, SheetEffects } from "@/lib/sheets/effects";
 import {
   fieldDisplay,
   type SheetField,
@@ -13,6 +14,12 @@ import { type FieldActions, SheetFieldView } from "./sheet-field";
 
 export type ModuleContext = {
   variables: ReturnType<typeof sheetVariables>;
+  /** Los efectos de la ficha, según quién mira (nulo si no los ve). */
+  effects: SheetEffects | null;
+  /** El desglose de cada número que un efecto cambia, por clave. */
+  breakdowns: Record<string, Breakdown>;
+  /** Los renglones tal como están ahora (lo equipado y lo prendido, al instante). */
+  liveLines: EffectLine[];
   canEdit: boolean;
   isGm: boolean;
   errors: Record<string, string>;

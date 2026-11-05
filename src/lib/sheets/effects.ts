@@ -6,7 +6,12 @@ import {
   type VariableResult,
 } from "@/engines/formula/variables";
 import { baseVariableDefinitions } from "./base-variables";
-import { type EffectJoin, type EffectRecipe, stepFormulaProblem } from "./effects-recipe";
+import {
+  defaultEffectRecipe,
+  type EffectJoin,
+  type EffectRecipe,
+  stepFormulaProblem,
+} from "./effects-recipe";
 import type { SheetField } from "./variables";
 
 // Los efectos (FM parte 3): renglones «FUE, sumar, 2» que cambian los números de la ficha según la
@@ -43,6 +48,15 @@ export type SheetEffects = {
   ownRecipe: boolean;
   lines: EffectLine[];
   temps: TempEffect[];
+};
+
+/** Un renglón de un objeto del catálogo (el GM ve todos; un jugador solo los que no están ocultos). */
+export type CatalogEffectLine = {
+  id: string;
+  target: string;
+  step: string;
+  value: number;
+  hidden: boolean;
 };
 
 export type IgnoredLine = { line: EffectLine; reason: "no-target" | "no-step" };
@@ -362,4 +376,31 @@ export function sheetBreakdowns(
     effects,
   );
   return { breakdowns, diceBonus, ignored };
+}
+
+/**
+ * Todo lo que una pantalla o una tirada necesita de los efectos de una ficha, en una sola pasada:
+ * los renglones tal como están ahora (lo equipado y lo prendido manda sobre lo que dijo el
+ * servidor), las variables con los efectos, el desglose de cada número y el bono de cada dado.
+ * Sin efectos del servidor (null) rige la receta de fábrica y solo cuentan los efectos de los
+ * estados del molde.
+ */
+export function resolveSheetEffects(
+  fields: readonly SheetField[],
+  locked: readonly string[],
+  effects: SheetEffects | null,
+  items: readonly { id: string; equipped: boolean }[],
+): EffectsResult & { lines: EffectLine[]; recipe: EffectRecipe } {
+  const base: SheetEffects = effects ?? {
+    recipe: defaultEffectRecipe(),
+    ownRecipe: false,
+    lines: [],
+    temps: [],
+  };
+  const lines = liveEffectLines(base, { fields, items });
+  const result = computeEffects(baseVariableDefinitions(fields, locked), fields, locked, {
+    lines,
+    recipe: base.recipe,
+  });
+  return { ...result, lines, recipe: base.recipe };
 }

@@ -5,10 +5,11 @@ import { z } from "zod";
 import { SheetNotes } from "@/components/character-sheet/sheet-notes";
 import { SheetScreen } from "@/components/character-sheet/sheet-screen";
 import { es } from "@/i18n/es";
+import { resolveSheetEffects } from "@/lib/sheets/effects";
 import { panelState } from "@/lib/sheets/inventory";
-import { sheetVariables } from "@/lib/sheets/variables";
 import { getImageUrls, imageAssetIds } from "@/server/queries/assets";
 import { getPageBlocks } from "@/server/queries/blocks";
+import { getSheetEffects } from "@/server/queries/effects";
 import { getCatalogItems, getSheetInventory } from "@/server/queries/inventory";
 import { getAudienceOptions } from "@/server/queries/pages";
 import { getPageHistory } from "@/server/queries/save-points";
@@ -40,10 +41,11 @@ async function SheetContent({
   const world = await getWorldContext(worldSlug);
   if (!world) notFound();
   const viewAs = await getViewAs(world);
-  const [sheet, locked, inventory] = await Promise.all([
+  const [sheet, locked, inventory, effects] = await Promise.all([
     getSheet(sheetId, viewAs?.id),
     getSheetLockedVariables(sheetId, viewAs?.id),
     getSheetInventory(sheetId, viewAs?.id),
+    getSheetEffects(sheetId, viewAs?.id),
   ]);
   if (!sheet || sheet.worldId !== world.id) notFound();
 
@@ -72,7 +74,8 @@ async function SheetContent({
     ...imageAssetIds(itemBlocks),
     ...(portraitId ? [portraitId] : []),
   ]);
-  const variables = sheetVariables(sheet.fields, locked);
+  // Los números ya con los efectos de lo equipado y lo prendido
+  const { variables } = resolveSheetEffects(sheet.fields, locked, effects, inventory?.items ?? []);
   const mode = canEdit ? (gmEditor ? "gm" : "owner") : "read";
   return (
     <SheetScreen
@@ -84,6 +87,7 @@ async function SheetContent({
       isGm={isGm}
       journalHref={sheet.viewer === "owner" ? `/w/${world.slug}/diario` : null}
       inventory={inventory}
+      effects={effects}
       catalog={catalog}
       panel={panel}
       itemPage={
