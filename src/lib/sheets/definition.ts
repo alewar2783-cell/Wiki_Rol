@@ -57,7 +57,18 @@ export function fieldValueSchema(kind: SheetFieldKind) {
   return valueSchemas[kind];
 }
 
+export const MAX_STATUS_EFFECTS = 20;
+
+/** Un efecto de un estado: cambia el número `target` con el paso `step` de la receta. */
+export const statusEffectSchema = z.strictObject({
+  target: z.string().regex(/^[a-z0-9_]{1,60}$/),
+  step: z.string().regex(/^[a-z0-9_]{1,30}$/),
+  value: z.number().min(-1_000_000).max(1_000_000),
+});
+export type StatusEffect = z.infer<typeof statusEffectSchema>;
+
 const fieldConfigSchema = z.looseObject({
+  effects: z.array(statusEffectSchema).max(MAX_STATUS_EFFECTS).optional(),
   unit: z.string().max(20).optional(),
   min: z.number().optional(),
   step: z.number().positive().optional(),
@@ -82,6 +93,13 @@ const fieldSchema = z
         code: "custom",
         path: ["config", "display"],
         message: "Un recurso se muestra como barra, casillas o contador.",
+      });
+    }
+    if (field.config?.effects !== undefined && field.kind !== "status") {
+      context.addIssue({
+        code: "custom",
+        path: ["config", "effects"],
+        message: "Los efectos solo van en un estado.",
       });
     }
     if (field.default && !fieldValueSchema(field.kind).safeParse(field.default).success) {

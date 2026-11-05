@@ -11,6 +11,7 @@ import {
 } from "@/server/actions/sheet-templates";
 import type { SheetTemplate, WorldSheetItem } from "@/server/queries/sheets";
 import { ApplyTemplateDialog } from "./apply-template-dialog";
+import type { EffectRecipe } from "@/lib/sheets/effects-recipe";
 import { TemplateEditor } from "./template-editor";
 
 /** Los moldes de ficha del mundo, en Ajustes. */
@@ -18,10 +19,13 @@ export function TemplateList({
   worldSlug,
   templates,
   sheets,
+  recipe,
 }: {
   worldSlug: string;
   templates: SheetTemplate[];
   sheets: WorldSheetItem[];
+  /** La receta de efectos del mundo: los tipos de efecto que se pueden elegir. */
+  recipe: EffectRecipe;
 }) {
   const t = es.sheets.templates;
   const router = useRouter();
@@ -110,6 +114,7 @@ export function TemplateList({
                 key={`${template.id}:${template.version}`}
                 worldSlug={worldSlug}
                 template={template}
+                recipe={recipe}
                 onClose={close}
               />
             )}

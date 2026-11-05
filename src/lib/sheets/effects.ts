@@ -6,6 +6,7 @@ import {
   type VariableResult,
 } from "@/engines/formula/variables";
 import { baseVariableDefinitions } from "./base-variables";
+import type { SheetDefinition } from "./definition";
 import {
   defaultEffectRecipe,
   type EffectJoin,
@@ -408,4 +409,31 @@ export function resolveSheetEffects(
     recipe: base.recipe,
   });
   return { ...result, lines, recipe: base.recipe };
+}
+
+/**
+ * Lo que un efecto puede cambiar según un molde: sus números (no las monedas), los máximos de sus
+ * recursos y sus dados, de los módulos que están prendidos. Sirve al catálogo y al editor del molde,
+ * que no tienen una ficha.
+ */
+export function definitionEffectTargets(definition: SheetDefinition): EffectTarget[] {
+  return effectTargets(
+    definition.modules
+      .filter((module) => module.enabled !== false)
+      .flatMap((module) =>
+        module.fields.map((field): SheetField => ({
+          id: field.key,
+          moduleId: module.key,
+          key: field.key,
+          label: field.label,
+          kind: field.kind,
+          config: field.config ?? {},
+          value: {},
+          formula: field.formula ?? null,
+          origin: "template",
+          isHidden: false,
+          position: "",
+        })),
+      ),
+  );
 }

@@ -2,7 +2,9 @@
 
 import { es } from "@/i18n/es";
 import type { PlayerFieldKind, ResourceDisplay } from "@/lib/sheets/definition";
-import type { Breakdown, EffectLine, SheetEffects } from "@/lib/sheets/effects";
+import type { Breakdown, EffectLine, EffectTarget, SheetEffects } from "@/lib/sheets/effects";
+import type { EffectLineInput } from "./effects/effect-lines-model";
+import type { EffectOutcome } from "@/server/actions/effects";
 import {
   fieldDisplay,
   type SheetField,
@@ -20,6 +22,16 @@ export type ModuleContext = {
   breakdowns: Record<string, Breakdown>;
   /** Abre el desglose de un número. */
   onOpenBreakdown: (breakdown: Breakdown) => void;
+  /** Los números que un efecto puede cambiar en esta ficha. */
+  targets: EffectTarget[];
+  /** Los renglones de un origen (un estado, un objeto…), tal como los mandó el servidor; la misma lista mientras no cambien. */
+  linesOf: (kind: "item" | "status" | "temp", id: string) => EffectLine[];
+  /** Guarda los renglones de un origen. */
+  onSaveEffects: (
+    kind: "item" | "status" | "temp",
+    id: string,
+    lines: EffectLineInput[],
+  ) => Promise<EffectOutcome>;
   /** Los renglones tal como están ahora (lo equipado y lo prendido, al instante). */
   liveLines: EffectLine[];
   canEdit: boolean;
@@ -93,6 +105,16 @@ export function SheetModuleView({
       breakdown={context.breakdowns[field.key] ?? null}
       maxBreakdown={context.breakdowns[`${field.key}_max`] ?? null}
       onOpenBreakdown={context.onOpenBreakdown}
+      statusEffects={
+        field.kind === "status" && context.effects
+          ? {
+              lines: context.linesOf("status", field.id),
+              targets: context.targets,
+              recipe: context.effects.recipe,
+              onSave: (lines) => context.onSaveEffects("status", field.id, lines),
+            }
+          : null
+      }
     />
   );
   return (

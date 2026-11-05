@@ -15,8 +15,12 @@ import {
   type SheetModuleDefinition,
   type SheetModuleGroup,
   sheetModuleGroups,
+  type StatusEffect,
 } from "@/lib/sheets/definition";
+import { definitionEffectTargets } from "@/lib/sheets/effects";
+import type { EffectRecipe } from "@/lib/sheets/effects-recipe";
 import { parseNumberInput } from "@/lib/sheets/variables";
+import { TemplateStatusEffects } from "@/components/character-sheet/effects/status-effects";
 import { saveSheetTemplate } from "@/server/actions/sheet-templates";
 import type { SheetTemplate } from "@/server/queries/sheets";
 import {
@@ -28,6 +32,7 @@ import {
   moveModule,
   removeField,
   setItemOptions,
+  setStatusEffects,
   type TemplateFieldKind,
   withCoinValue,
   withFieldKind,
@@ -41,6 +46,7 @@ const input =
 const iconButton = "text-wiki-muted hover:text-wiki-text rounded-wiki p-1 disabled:opacity-30";
 
 const fieldKindOptions: TemplateFieldKind[] = [...sheetFieldKinds, "coin"];
+const NO_EFFECTS: StatusEffect[] = [];
 
 type Dragging = { type: "module"; index: number } | ({ type: "field" } & FieldPlace);
 
@@ -165,10 +171,13 @@ function AddField({
 export function TemplateEditor({
   worldSlug,
   template,
+  recipe,
   onClose,
 }: {
   worldSlug: string;
   template: SheetTemplate;
+  /** La receta de efectos del mundo. */
+  recipe: EffectRecipe;
   onClose: () => void;
 }) {
   const t = es.sheets.templates;
@@ -197,6 +206,8 @@ export function TemplateEditor({
     return places;
   }, [draft]);
   const issues = useMemo(() => (showIssues ? issuesOf(draft) : []), [draft, showIssues]);
+  // Lo que un efecto puede cambiar, según el borrador (se actualiza al agregar o quitar campos)
+  const effectTargets = useMemo(() => definitionEffectTargets(draft), [draft]);
   const problem = (path: string) => {
     const found = issues.filter(
       (issue) => issue.path === path || issue.path.startsWith(`${path}.`),
@@ -523,6 +534,16 @@ export function TemplateEditor({
                   >
                     <Trash2 size={12} aria-hidden />
                   </button>
+                  {field.kind === "status" && (
+                    <TemplateStatusEffects
+                      effects={field.config?.effects ?? NO_EFFECTS}
+                      targets={effectTargets}
+                      recipe={recipe}
+                      onChange={(effects) =>
+                        change(setStatusEffects(draft, moduleIndex, fieldIndex, effects))
+                      }
+                    />
+                  )}
                   {problem(path)}
                 </div>
               );

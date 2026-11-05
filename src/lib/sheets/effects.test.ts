@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { LOCKED } from "@/engines/formula/evaluate";
 import type { VariableResult } from "@/engines/formula/variables";
+import type { SheetDefinition } from "./definition";
 import {
+  definitionEffectTargets,
   effectTargets,
   type EffectLine,
   liveEffectLines,
@@ -387,5 +389,43 @@ describe("resolveSheetEffects", () => {
   it("is the same as the plain variables when there is nothing to apply", () => {
     const fields = [strength(), field("mod", "number", {}, { formula: "@fuerza + 1" })];
     expect(resolveSheetEffects(fields, [], null, []).variables).toEqual(sheetVariables(fields, []));
+  });
+});
+
+describe("definitionEffectTargets", () => {
+  it("lists what an effect can change in a template: numbers, resource maximums and dice, but no coins or disabled modules", () => {
+    const definition: SheetDefinition = {
+      modules: [
+        {
+          key: "atributos",
+          label: "Atributos",
+          group: "stats",
+          fields: [
+            { key: "fuerza", label: "Fuerza", kind: "number" },
+            { key: "vida", label: "Vida", kind: "resource", config: { display: "bar" } },
+            { key: "dano", label: "Daño", kind: "dice" },
+            { key: "nota", label: "Nota", kind: "text" },
+          ],
+        },
+        {
+          key: "economia",
+          label: "Economía",
+          group: "inventario",
+          fields: [{ key: "oro", label: "Oro", kind: "number", config: { coin_value: 1 } }],
+        },
+        {
+          key: "apagado",
+          label: "Apagado",
+          group: "stats",
+          enabled: false,
+          fields: [{ key: "luck", label: "Suerte", kind: "number" }],
+        },
+      ],
+    };
+    expect(definitionEffectTargets(definition)).toEqual([
+      { key: "fuerza", label: "Fuerza", kind: "number" },
+      { key: "vida_max", label: "Vida (máximo)", kind: "resource_max" },
+      { key: "dano", label: "Daño", kind: "dice" },
+    ]);
   });
 });

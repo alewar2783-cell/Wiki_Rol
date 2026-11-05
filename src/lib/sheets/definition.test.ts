@@ -196,3 +196,55 @@ describe("fieldValueSchema", () => {
     expect(fieldValueSchema("status").safeParse({ on: true, extra: 1 }).success).toBe(false);
   });
 });
+
+describe("efectos de un estado", () => {
+  const withField = (field: Record<string, unknown>) => ({
+    modules: [
+      { ...identidad, fields: [] },
+      { key: "estados", label: "Estados", group: "stats", fields: [field] },
+    ],
+  });
+  const status = (effects: unknown) => ({
+    key: "furia",
+    label: "Furia",
+    kind: "status",
+    config: { effects },
+  });
+  const effect = (patch: Record<string, unknown> = {}) => ({
+    target: "fuerza",
+    step: "sumar",
+    value: 2,
+    ...patch,
+  });
+
+  test("un estado acepta hasta 20 efectos", () => {
+    expect(sheetDefinitionSchema.safeParse(withField(status([effect()]))).success).toBe(true);
+    const twenty = Array.from({ length: 20 }, () => effect());
+    expect(sheetDefinitionSchema.safeParse(withField(status(twenty))).success).toBe(true);
+  });
+
+  test("rechaza 21 efectos", () => {
+    const tooMany = Array.from({ length: 21 }, () => effect());
+    expect(sheetDefinitionSchema.safeParse(withField(status(tooMany))).success).toBe(false);
+  });
+
+  test.each([
+    ["un valor fuera de rango", effect({ value: 1_000_001 })],
+    ["un valor que no es número", effect({ value: "mucho" })],
+    ["un objetivo con mayúsculas", effect({ target: "Fuerza" })],
+    ["un paso vacío", effect({ step: "" })],
+    ["una clave de más", effect({ hidden: true })],
+  ])("rechaza %s", (_name, bad) => {
+    expect(sheetDefinitionSchema.safeParse(withField(status([bad]))).success).toBe(false);
+  });
+
+  test("rechaza efectos en un campo que no es un estado", () => {
+    const number = {
+      key: "fuerza",
+      label: "Fuerza",
+      kind: "number",
+      config: { effects: [effect()] },
+    };
+    expect(sheetDefinitionSchema.safeParse(withField(number)).success).toBe(false);
+  });
+});

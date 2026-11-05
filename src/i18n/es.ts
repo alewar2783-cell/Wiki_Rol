@@ -508,6 +508,12 @@ export const es = {
       itemMark: "Tiene efectos",
       itemMarkOff: "Tiene efectos (se aplican al equiparlo)",
     },
+    status: {
+      title: "Efectos",
+      fromTemplate: "Del molde",
+      own: "En esta ficha",
+      templateHint: "Mientras el estado esté prendido, la ficha aplica estos efectos.",
+    },
     breakdown: {
       title: (label: string) => `Cómo se calcula ${label}`,
       open: (label: string) => `Ver cómo se calcula ${label}`,

@@ -2,8 +2,8 @@ import "server-only";
 import { sheetDefinitionSchema } from "@/lib/sheets/definition";
 import {
   type CatalogEffectLine,
+  definitionEffectTargets,
   type EffectTarget,
-  effectTargets,
   type SheetEffects,
 } from "@/lib/sheets/effects";
 import {
@@ -62,23 +62,5 @@ export async function getWorldEffectTargets(worldId: string): Promise<EffectTarg
     .maybeSingle();
   const parsed = sheetDefinitionSchema.safeParse(template?.definition);
   if (!parsed.success) return [];
-  return effectTargets(
-    parsed.data.modules
-      .filter((module) => module.enabled !== false)
-      .flatMap((module) =>
-        module.fields.map((field) => ({
-          id: field.key,
-          moduleId: module.key,
-          key: field.key,
-          label: field.label,
-          kind: field.kind,
-          config: field.config ?? {},
-          value: {},
-          formula: field.formula ?? null,
-          origin: "template" as const,
-          isHidden: false,
-          position: "",
-        })),
-      ),
-  );
+  return definitionEffectTargets(parsed.data);
 }

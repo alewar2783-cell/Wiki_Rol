@@ -8,6 +8,7 @@ import {
   moveModule,
   removeField,
   setItemOptions,
+  setStatusEffects,
   withCoinValue,
   withFieldKind,
 } from "./template-draft";
@@ -195,5 +196,80 @@ describe("inventario", () => {
     expect(issuesOf(outside).map((issue) => issue.message)).toContain(
       "Monedas y espacios van en un módulo de Inventario.",
     );
+  });
+});
+
+describe("efectos de un estado", () => {
+  const withStatus: SheetDefinition = {
+    modules: [
+      draft.modules[0]!,
+      {
+        key: "estados",
+        label: "Estados",
+        group: "stats",
+        fields: [
+          { key: "furia", label: "Furia", kind: "status" },
+          {
+            key: "miedo",
+            label: "Miedo",
+            kind: "status",
+            config: { effects: [{ target: "fuerza", step: "techo", value: 5 }] },
+          },
+        ],
+      },
+    ],
+  };
+
+  it("agrega, cambia y quita un efecto sin tocar los otros campos", () => {
+    const added = setStatusEffects(withStatus, 1, 0, [
+      { target: "fuerza", step: "sumar", value: 2 },
+    ]);
+    expect(added.modules[1]!.fields[0]!.config).toEqual({
+      effects: [{ target: "fuerza", step: "sumar", value: 2 }],
+    });
+    expect(added.modules[1]!.fields[1]).toEqual(withStatus.modules[1]!.fields[1]);
+    expect(added.modules[0]).toEqual(withStatus.modules[0]);
+
+    const changed = setStatusEffects(added, 1, 0, [{ target: "fuerza", step: "sumar", value: 4 }]);
+    expect(changed.modules[1]!.fields[0]!.config?.effects).toEqual([
+      { target: "fuerza", step: "sumar", value: 4 },
+    ]);
+
+    const removed = setStatusEffects(changed, 1, 0, []);
+    expect(removed.modules[1]!.fields[0]).toEqual({ key: "furia", label: "Furia", kind: "status" });
+    expect(issuesOf(removed)).toEqual([]);
+  });
+
+  it("conserva el resto de la configuración del campo", () => {
+    const base: SheetDefinition = {
+      modules: [
+        draft.modules[0]!,
+        {
+          key: "estados",
+          label: "Estados",
+          group: "stats",
+          fields: [{ key: "furia", label: "Furia", kind: "status", config: { unit: "x" } }],
+        },
+      ],
+    };
+    const next = setStatusEffects(base, 1, 0, [{ target: "fuerza", step: "sumar", value: 1 }]);
+    expect(next.modules[1]!.fields[0]!.config).toEqual({
+      unit: "x",
+      effects: [{ target: "fuerza", step: "sumar", value: 1 }],
+    });
+    const back = setStatusEffects(next, 1, 0, []);
+    expect(back.modules[1]!.fields[0]!.config).toEqual({ unit: "x" });
+  });
+
+  it("cambiar el tipo de un estado quita sus efectos", () => {
+    const field = withStatus.modules[1]!.fields[1]!;
+    expect(withFieldKind(field, "number").config).toBeUndefined();
+  });
+
+  it("no hace nada si el campo no es un estado o no existe", () => {
+    expect(setStatusEffects(withStatus, 0, 0, [{ target: "x", step: "sumar", value: 1 }])).toEqual(
+      withStatus,
+    );
+    expect(setStatusEffects(withStatus, 9, 0, [])).toEqual(withStatus);
   });
 });
