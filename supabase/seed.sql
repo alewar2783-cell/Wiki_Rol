@@ -218,6 +218,16 @@ cross join (values
 ) as x (key, label, value, formula, hidden, position)
 where s.participation_id = 'e1d00000-0000-4000-8000-0000000000f1';
 
+-- FM parte 3 (Efectos): lo oculto de los efectos. Un estado oculto de Lyra, apagado, con un efecto
+-- sobre su Fuerza (todo inventado): Ana y Bruno nunca reciben ni el campo ni su nombre (CANARIO-…);
+-- a lo sumo, un renglón anónimo. Apagado, no cambia ningún número de la ficha.
+insert into public.sheet_fields (world_id, sheet_id, page_id, module_id, key, label, kind, config, value, origin, is_hidden, position)
+select s.world_id, s.id, s.page_id, m.id, 'maldito', 'Maldito CANARIO-a7d2e1f5-efecto', 'status',
+       '{"effects": [{"target": "fuerza", "step": "sumar", "value": 2}]}'::jsonb, '{"on": false}'::jsonb, 'player', true, 'z0'
+from public.character_sheets s
+join public.sheet_modules m on m.sheet_id = s.id and m.key = 'estados'
+where s.participation_id = 'e1d00000-0000-4000-8000-0000000000f1';
+
 -- F6.1: el diario de Tork en Los Lobos (dentro de la carpeta "Diarios" del mundo), con una
 -- sección compartida con Lyra (FP.5) y una privada (solo Bruno y el GM: lleva CANARIO-…).
 -- La compartida tiene además un bloque privado (F6.2).
