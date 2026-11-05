@@ -290,7 +290,7 @@ test("agregar un recurso propio", async ({ page }) => {
   await openLive(page, await lyraSheet(page));
   const resources = page.getByRole("region", { name: "Recursos" });
   await resources.getByRole("button", { name: "Agregar campo a Recursos" }).click();
-  await resources.getByLabel("Nombre").fill("Poder Demoníaco");
+  await resources.getByPlaceholder("Nombre").fill("Poder Demoníaco");
   await resources.getByLabel("Tipo").selectOption("resource");
   await resources.getByLabel("Cómo se muestra").selectOption("pips");
   await resources.getByRole("button", { name: "Agregar", exact: true }).click();

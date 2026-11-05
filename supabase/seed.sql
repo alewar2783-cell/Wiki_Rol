@@ -228,6 +228,32 @@ from public.character_sheets s
 join public.sheet_modules m on m.sheet_id = s.id and m.key = 'estados'
 where s.participation_id = 'e1d00000-0000-4000-8000-0000000000f1';
 
+-- FM parte 4 (Habilidades), todo inventado: un recurso «Maná» de Lyra (puede quedar en negativo) y dos habilidades.
+-- «Chispa» es visible y cuesta 1 de Maná. La otra la oculta el GM: su nombre (CANARIO-…) no puede llegarles a Ana ni a
+-- Bruno, y al usarla (la usa el GM) deja un efecto temporal que no la nombra. Apagada, su efecto pasivo no cambia
+-- ningún número de la ficha.
+insert into public.sheet_fields (world_id, sheet_id, page_id, module_id, key, label, kind, config, value, origin, is_hidden, position)
+select s.world_id, s.id, s.page_id, m.id, 'mana', 'Maná', 'resource', '{"display": "bar", "negative": true}'::jsonb,
+       '{"current": 10, "max": 10}'::jsonb, 'player', false, 'z1'
+from public.character_sheets s
+join public.sheet_modules m on m.sheet_id = s.id and m.key = 'recursos'
+where s.participation_id = 'e1d00000-0000-4000-8000-0000000000f1';
+insert into public.sheet_abilities (world_id, sheet_id, name, category, description, costs, is_hidden, is_active, use_kind,
+                                    use_rounds, use_mode, position)
+select s.world_id, s.id, x.name, 'Hechizos', x.description, x.costs::jsonb, x.hidden, not x.hidden, x.use_kind, x.use_rounds,
+       'renew', x.position
+from public.character_sheets s
+cross join (values
+  ('Chispa', 'Una chispa que ilumina.', '[{"kind": "resource", "key": "mana", "amount": 1}]', false, null, null, 'a0'),
+  ('Susurro CANARIO-d3f7a1c8-habilidad', 'Un susurro que solo oye el GM.', '[]', true, 'rounds', 2, 'a1')
+) as x (name, description, costs, hidden, use_kind, use_rounds, position)
+where s.participation_id = 'e1d00000-0000-4000-8000-0000000000f1';
+insert into public.effect_lines (world_id, ability_id, ability_part, target, step, value, is_hidden, position)
+select a.world_id, a.id, p.part, 'fuerza', 'sumar', 1, false, 'a0'
+from public.sheet_abilities a
+cross join (values ('passive'), ('use')) as p (part)
+where a.name = 'Susurro CANARIO-d3f7a1c8-habilidad';
+
 -- F6.1: el diario de Tork en Los Lobos (dentro de la carpeta "Diarios" del mundo), con una
 -- sección compartida con Lyra (FP.5) y una privada (solo Bruno y el GM: lleva CANARIO-…).
 -- La compartida tiene además un bloque privado (F6.2).
