@@ -6,7 +6,13 @@ import { type ReactNode, useCallback, useMemo, useRef, useState, useTransition }
 import { useSheetEvents } from "@/components/sheet/live-sheet";
 import { es } from "@/i18n/es";
 import type { PlayerFieldKind, ResourceDisplay } from "@/lib/sheets/definition";
-import { type Breakdown, resolveSheetEffects, type SheetEffects } from "@/lib/sheets/effects";
+import {
+  type Breakdown,
+  type EffectLine,
+  effectTargets,
+  resolveSheetEffects,
+  type SheetEffects,
+} from "@/lib/sheets/effects";
 import type { CatalogItem, panelState, SheetInventory, SheetItem } from "@/lib/sheets/inventory";
 import type { SheetField, SheetView } from "@/lib/sheets/variables";
 import {
@@ -33,6 +39,7 @@ import { SheetTabs } from "./sheet-tabs";
 // tiempo real (sin datos): se vuelve a pedir la ficha y la base da solo lo que quien mira puede ver.
 
 const NO_ITEMS: SheetItem[] = [];
+const NO_LINES: EffectLine[] = [];
 // A un compañero sin Objetos públicos no le llegan objetos, pero sí las monedas y espacios públicos
 const NO_INVENTORY: SheetInventory = {
   items: NO_ITEMS,
@@ -117,6 +124,7 @@ export function SheetScreen({
   );
   const itemChanges = useItemChanges(inventory?.items ?? NO_ITEMS, worldSlug);
   // Equipar o prender un estado cambia los números al instante, sin esperar al servidor
+  const targets = useMemo(() => effectTargets(fields), [fields]);
   const resolved = useMemo(
     () => resolveSheetEffects(fields, locked, effects, itemChanges.items),
     [fields, locked, effects, itemChanges.items],
@@ -233,6 +241,15 @@ export function SheetScreen({
     panel.kind === "open"
       ? (itemChanges.items.find((item) => item.id === panel.item.id) ?? panel.item)
       : null;
+  // Los renglones del objeto abierto (los anónimos no son de nadie: no entran)
+  const openItemId = openItem?.id ?? null;
+  const openItemLines = useMemo(
+    () =>
+      effects && openItemId
+        ? effects.lines.filter((line) => line.sourceKind === "item" && line.sourceId === openItemId)
+        : NO_LINES,
+    [effects, openItemId],
+  );
 
   return (
     <div data-page-id={sheet.pageId} className="mx-auto flex max-w-5xl flex-col gap-4">
@@ -313,6 +330,15 @@ export function SheetScreen({
           change={itemChanges.change}
           error={itemChanges.errors[openItem.id]}
           page={itemPage}
+          effects={
+            effects
+              ? {
+                  lines: openItemLines,
+                  targets,
+                  recipe: effects.recipe,
+                }
+              : null
+          }
         />
       )}
     </div>

@@ -5,8 +5,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useState, useTransition } from "react";
 import { es } from "@/i18n/es";
+import type { EffectLine, EffectTarget } from "@/lib/sheets/effects";
+import type { EffectRecipe } from "@/lib/sheets/effects-recipe";
 import type { SheetInventory, SheetItem } from "@/lib/sheets/inventory";
+import { setEffectLines } from "@/server/actions/effects";
 import { deleteSheetItem, ensureItemPage, saveItemToCatalog } from "@/server/actions/inventory";
+import { EffectLinesEditor } from "../effects/effect-lines-editor";
+import { visibleLines } from "../effects/effect-lines-model";
 import { GiveForm } from "./give-form";
 import type { ItemChange } from "./item-changes";
 import { ItemForm } from "./item-form";
@@ -164,6 +169,7 @@ export function SheetItemPanel({
   change,
   error,
   page,
+  effects,
 }: {
   worldSlug: string;
   item: SheetItem;
@@ -178,7 +184,10 @@ export function SheetItemPanel({
   error: string | undefined;
   /** Los bloques de la página, si ya tiene una. */
   page: ReactNode;
+  /** Sus efectos: sus renglones, los números que pueden cambiar y la receta. Nulo si quien mira no los ve. */
+  effects: { lines: EffectLine[]; targets: EffectTarget[]; recipe: EffectRecipe } | null;
 }) {
+  const router = useRouter();
   return (
     <ItemPanel
       title={item.name}
@@ -202,6 +211,30 @@ export function SheetItemPanel({
             onChange={(patch) => change(item.id, patch)}
             errors={error}
           />
+          {effects && (canEdit || visibleLines(effects.lines).length > 0) && (
+            <section aria-label={es.effects.editor.title} className="flex flex-col gap-1">
+              <h3 className="text-wiki-muted text-xs font-semibold tracking-wide uppercase">
+                {es.effects.editor.title}
+              </h3>
+              <EffectLinesEditor
+                lines={effects.lines}
+                targets={effects.targets}
+                recipe={effects.recipe}
+                canHide={isGm}
+                readOnly={!canEdit}
+                onSave={async (lines) => {
+                  const outcome = await setEffectLines({
+                    worldSlug,
+                    sourceKind: "item",
+                    sourceId: item.id,
+                    lines,
+                  });
+                  if (outcome.ok) router.refresh();
+                  return outcome;
+                }}
+              />
+            </section>
+          )}
         </>
       }
       page={
