@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   defaultEffectRecipe,
@@ -26,6 +27,12 @@ describe("defaultEffectRecipe", () => {
       "piso",
       "techo",
     ]);
+  });
+
+  it("is the same as default_effect_recipe() in the database", () => {
+    const sql = readFileSync("supabase/migrations/20261114120000_effect_recipes.sql", "utf8");
+    const json = /\$json\$([\s\S]*?)\$json\$/.exec(sql)?.[1] ?? "";
+    expect(JSON.parse(json)).toEqual(defaultEffectRecipe());
   });
 
   it("returns a fresh copy every time", () => {
