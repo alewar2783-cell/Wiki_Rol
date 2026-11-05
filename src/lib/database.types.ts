@@ -1199,17 +1199,23 @@ isOneToOne: false
                   ]
                 },"sheet_temp_effects": {
                   Row: {
-                    "created_at": string,"duration_kind": string,"id": string,"is_active": boolean,"name": string,"position": string,"rounds_left": number | null,"sheet_id": string,"updated_at": string,"updated_by": string | null,"world_id": string
+                    "ability_id": string | null,"created_at": string,"duration_kind": string,"id": string,"is_active": boolean,"name": string,"position": string,"rounds_left": number | null,"sheet_id": string,"updated_at": string,"updated_by": string | null,"world_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"duration_kind": string,"id"?: string,"is_active"?: boolean,"name": string,"position"?: string,"rounds_left"?: number | null,"sheet_id": string,"updated_at"?: string,"updated_by"?: string | null,"world_id": string
+                    "ability_id"?: string | null,"created_at"?: string,"duration_kind": string,"id"?: string,"is_active"?: boolean,"name": string,"position"?: string,"rounds_left"?: number | null,"sheet_id": string,"updated_at"?: string,"updated_by"?: string | null,"world_id": string
                   }
                   Update: {
-                    "created_at"?: string,"duration_kind"?: string,"id"?: string,"is_active"?: boolean,"name"?: string,"position"?: string,"rounds_left"?: number | null,"sheet_id"?: string,"updated_at"?: string,"updated_by"?: string | null,"world_id"?: string
+                    "ability_id"?: string | null,"created_at"?: string,"duration_kind"?: string,"id"?: string,"is_active"?: boolean,"name"?: string,"position"?: string,"rounds_left"?: number | null,"sheet_id"?: string,"updated_at"?: string,"updated_by"?: string | null,"world_id"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "sheet_temp_effects_ability_id_fkey"
+      columns: ["ability_id"]
+isOneToOne: false
+      referencedRelation: "sheet_abilities"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "sheet_temp_effects_sheet_id_world_id_fkey"
       columns: ["sheet_id","world_id"]
 isOneToOne: false
