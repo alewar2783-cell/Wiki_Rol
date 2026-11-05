@@ -33,3 +33,6 @@ next-env.d.ts
 *.tsbuildinfo
 .vercel
 *.pem
+
+# Espacio de trabajo temporal de los planes (superpowers)
+.superpowers/
