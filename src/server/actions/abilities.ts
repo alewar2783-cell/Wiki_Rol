@@ -1,0 +1,163 @@
+"use server";
+
+import { z } from "zod";
+import { es } from "@/i18n/es";
+import type { Json } from "@/lib/database.types";
+import { getViewAs } from "@/server/queries/view-as";
+import { getWorldContext } from "@/server/queries/worlds";
+import { createSupabaseServerClient } from "@/server/supabase";
+
+// Habilidades de una ficha. Quién puede qué lo decide la base de datos; aquí solo se preparan los
+// datos. La pantalla se refresca sola, con el aviso de la ficha.
+
+export type AbilityOutcome = { ok: true; id?: string } | { ok: false; error: string };
+
+type RpcError = { code?: string; hint?: string | null };
+type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>;
+type RpcResult = { data?: unknown; error: RpcError | null };
+
+const failure = (error: string) => ({ ok: false as const, error });
+const invalid = () => failure(es.sheets.errors.invalid);
+
+/** Los errores con un mensaje para mostrar traen su texto en el hint: "Esa habilidad ya no está." */
+function abilityFailure(error: RpcError) {
+  if (error.code === "P0001" && error.hint) return failure(error.hint);
+  if (error.code === "42501") return failure(es.sheets.errors.notYours);
+  if (error.code === "22023" || error.code === "23514") return invalid();
+  return failure(es.sheets.errors.generic);
+}
+
+/** Ejecuta una escritura, salvo en "Ver como…", que es para mirar. */
+async function run(
+  worldSlug: string,
+  rpc: (supabase: Supabase) => PromiseLike<RpcResult>,
+  withId = false,
+): Promise<AbilityOutcome> {
+  const world = await getWorldContext(worldSlug);
+  if (!world) return failure(es.sheets.errors.notYours);
+  if (await getViewAs(world)) return failure(es.dice.errors.viewAs);
+  const result = await rpc(await createSupabaseServerClient());
+  if (result.error) return abilityFailure(result.error);
+  if (!withId) return { ok: true };
+  return typeof result.data === "string"
+    ? { ok: true, id: result.data }
+    : failure(es.sheets.errors.generic);
+}
+
+const worldSlugSchema = z.string().min(1).max(100);
+const nameSchema = z.string().trim().min(1).max(120);
+
+const abilityCostSchema = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("resource"),
+    key: z.string().regex(/^[a-z0-9_]{1,40}$/),
+    amount: z.number().int().min(1).max(1_000_000),
+  }),
+  z.strictObject({
+    kind: z.literal("item"),
+    itemId: z.uuid(),
+    amount: z.number().int().min(1).max(1_000_000),
+  }),
+]);
+
+/** Lo que se puede cambiar de una habilidad. */
+const abilityPatch = z.strictObject({
+  name: nameSchema.optional(),
+  category: z.string().trim().min(1).max(40).nullable().optional(),
+  level: z.number().int().min(0).max(9999).nullable().optional(),
+  rangeText: z.string().max(120).nullable().optional(),
+  description: z.string().max(2000).optional(),
+  costs: z.array(abilityCostSchema).max(5).optional(),
+  usesMax: z.number().int().min(1).max(9999).nullable().optional(),
+  usesCurrent: z.number().int().min(0).max(9999).optional(),
+  recovery: z.enum(["rest", "round", "manual"]).optional(),
+  isActive: z.boolean().optional(),
+  starred: z.boolean().optional(),
+  notify: z.enum(["all", "gm"]).optional(),
+  useName: z.string().trim().min(1).max(80).nullable().optional(),
+  useKind: z.enum(["rounds", "rest"]).nullable().optional(),
+  useRounds: z.number().int().min(0).max(9999).nullable().optional(),
+  useMode: z.enum(["renew", "stack", "accumulate"]).optional(),
+  position: z.string().min(1).max(200).optional(),
+});
+export type AbilityPatch = z.input<typeof abilityPatch>;
+
+const abilityInput = z.object({ worldSlug: worldSlugSchema, id: z.uuid() });
+const createInput = z.object({ worldSlug: worldSlugSchema, sheetId: z.uuid(), name: nameSchema });
+const updateInput = abilityInput.extend({ patch: abilityPatch });
+const hiddenInput = abilityInput.extend({ hidden: z.boolean() });
+const categoryInput = z.object({
+  worldSlug: worldSlugSchema,
+  sheetId: z.uuid(),
+  category: z.string().trim().min(1).max(40),
+});
+
+export async function createAbility(raw: z.input<typeof createInput>): Promise<AbilityOutcome> {
+  const parsed = createInput.safeParse(raw);
+  if (!parsed.success) return invalid();
+  const { worldSlug, sheetId, name } = parsed.data;
+  return run(
+    worldSlug,
+    (supabase) => supabase.rpc("create_sheet_ability", { p_sheet_id: sheetId, p_name: name }),
+    true,
+  );
+}
+
+export async function updateAbility(raw: z.input<typeof updateInput>): Promise<AbilityOutcome> {
+  const parsed = updateInput.safeParse(raw);
+  if (!parsed.success) return invalid();
+  const { worldSlug, id, patch } = parsed.data;
+  return run(worldSlug, (supabase) =>
+    supabase.rpc("update_sheet_ability", { p_id: id, p_patch: patch as unknown as Json }),
+  );
+}
+
+export async function deleteAbility(raw: z.input<typeof abilityInput>): Promise<AbilityOutcome> {
+  const parsed = abilityInput.safeParse(raw);
+  if (!parsed.success) return invalid();
+  return run(parsed.data.worldSlug, (supabase) =>
+    supabase.rpc("delete_sheet_ability", { p_id: parsed.data.id }),
+  );
+}
+
+export async function restoreAbility(raw: z.input<typeof abilityInput>): Promise<AbilityOutcome> {
+  const parsed = abilityInput.safeParse(raw);
+  if (!parsed.success) return invalid();
+  return run(parsed.data.worldSlug, (supabase) =>
+    supabase.rpc("restore_sheet_ability", { p_id: parsed.data.id }),
+  );
+}
+
+/** Ocultar una habilidad al jugador: solo el GM (la base lo comprueba). */
+export async function setAbilityHidden(raw: z.input<typeof hiddenInput>): Promise<AbilityOutcome> {
+  const parsed = hiddenInput.safeParse(raw);
+  if (!parsed.success) return invalid();
+  const { worldSlug, id, hidden } = parsed.data;
+  return run(worldSlug, (supabase) =>
+    supabase.rpc("set_sheet_ability_hidden", { p_id: id, p_hidden: hidden }),
+  );
+}
+
+export async function addAbilityCategory(
+  raw: z.input<typeof categoryInput>,
+): Promise<AbilityOutcome> {
+  const parsed = categoryInput.safeParse(raw);
+  if (!parsed.success) return invalid();
+  const { worldSlug, sheetId, category } = parsed.data;
+  return run(worldSlug, (supabase) =>
+    supabase.rpc("add_sheet_ability_category", { p_sheet_id: sheetId, p_category: category }),
+  );
+}
+
+/** La página de bloques de la habilidad: se crea la primera vez que se quiere escribir en ella. */
+export async function ensureAbilityPage(
+  raw: z.input<typeof abilityInput>,
+): Promise<AbilityOutcome> {
+  const parsed = abilityInput.safeParse(raw);
+  if (!parsed.success) return invalid();
+  return run(
+    parsed.data.worldSlug,
+    (supabase) => supabase.rpc("ensure_ability_page", { p_id: parsed.data.id }),
+    true,
+  );
+}
