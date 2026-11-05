@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { es } from "@/i18n/es";
 import type { TempEffect } from "@/lib/sheets/effects";
 import { ActiveEffects } from "./active-effects";
-import { splitTemps, validateTempEffect } from "./temp-effects-model";
+import { advanceNotice, restNotice, splitTemps, validateTempEffect } from "./temp-effects-model";
 
 const t = es.effects.active;
 
@@ -167,5 +167,26 @@ describe("validateTempEffect", () => {
   it("rejects a name longer than 80 letters", () => {
     expect(validateTempEffect({ ...ok, name: "a".repeat(81) }).ok).toBe(false);
     expect(validateTempEffect({ ...ok, name: "a".repeat(80) }).ok).toBe(true);
+  });
+});
+
+describe("the notices of a round and a rest", () => {
+  it("tells what ended and how many uses were recovered after a round", () => {
+    expect(advanceNotice([], 0)).toBeNull();
+    expect(advanceNotice(["Bendición"], 0)).toBe(t.ended(["Bendición"]));
+    expect(advanceNotice([], 1)).toBe(t.recovered(1));
+    expect(advanceNotice(["Bendición"], 2)).toBe(`${t.ended(["Bendición"])} ${t.recovered(2)}`);
+  });
+
+  it("tells how many effects turned off and how many uses were recovered after a rest", () => {
+    expect(restNotice(0, 0)).toBeNull();
+    expect(restNotice(1, 0)).toBe(t.restEnded(1));
+    expect(restNotice(0, 3)).toBe(t.recovered(3));
+    expect(restNotice(2, 3)).toBe(`${t.restEnded(2)} ${t.recovered(3)}`);
+  });
+
+  it("speaks in the singular for one use", () => {
+    expect(t.recovered(1)).toBe("Se recuperó 1 uso.");
+    expect(t.recovered(2)).toBe("Se recuperaron 2 usos.");
   });
 });

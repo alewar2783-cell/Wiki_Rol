@@ -36,6 +36,7 @@ import {
 } from "@/server/actions/sheets";
 import type { ImageInfo } from "@/server/queries/assets";
 import { AbilitiesTab } from "./abilities/abilities-tab";
+import { FavoriteAbilities } from "./abilities/favorite-abilities";
 import { useAbilityUse } from "./abilities/use-ability";
 import { UseConfirmDialog } from "./abilities/use-confirm-dialog";
 import { AbilityPanel, type AbilityChange } from "./abilities/ability-panel";
@@ -371,6 +372,19 @@ export function SheetScreen({
         fieldsOf={fieldsOf}
         equipped={itemChanges.items.filter((item) => item.equipped)}
         context={context}
+        favorites={
+          abilitiesModule && abilities ? (
+            <FavoriteAbilities
+              abilities={abilityChanges.items}
+              canEdit={canEdit}
+              pending={abilityUse.busy}
+              onUse={abilityUse.use}
+              onUndo={abilityUse.undo}
+              lastUse={abilities.lastUse}
+              hrefOf={(id) => `${sheetHref}?habilidad=${id}`}
+            />
+          ) : null
+        }
       />
       <SheetTabs
         sheetId={sheet.id}
@@ -413,6 +427,9 @@ export function SheetScreen({
                     errors={abilityChanges.errors}
                     costContext={{ fields, items: itemChanges.items }}
                     use={canEdit ? abilityUse : null}
+                    onStar={
+                      canEdit ? (id, starred) => abilityChanges.change(id, { starred }) : null
+                    }
                   />
                 ),
               }

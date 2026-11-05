@@ -18,6 +18,7 @@ import type { SheetModule } from "@/lib/sheets/variables";
 import { createAbility } from "@/server/actions/abilities";
 import { type ModuleContext, ModuleHeader } from "../sheet-module";
 import { DeletedAbilities } from "./deleted-abilities";
+import { StarToggle } from "./favorite-abilities";
 import type { AbilityUse } from "./use-ability";
 import { UseButton } from "./use-button";
 
@@ -104,17 +105,28 @@ function AbilityRow({
   href,
   costContext,
   use,
+  onStar,
 }: {
   ability: AbilitySummary | SheetAbility;
   href: string;
   costContext: CostContext;
   /** Quien puede usar; nulo si no (un compañero, o «Ver como…»). */
   use: AbilityUse | null;
+  /** Marca o quita de las favoritas; nulo si quien mira no puede. */
+  onStar: ((id: string, starred: boolean) => void) | null;
 }) {
   const full = isFull(ability) ? ability : null;
   const costs = full ? costSummary(full.costs, costContext) : "";
   return (
     <li className="flex items-center gap-1">
+      {full && onStar && (
+        <StarToggle
+          name={full.name}
+          starred={full.starred}
+          disabled={false}
+          onToggle={() => onStar(full.id, !full.starred)}
+        />
+      )}
       <Link
         href={href}
         scroll={false}
@@ -148,6 +160,7 @@ export function AbilitiesTab({
   abilities,
   costContext,
   use,
+  onStar = null,
   initialQuery = "",
 }: {
   worldSlug: string;
@@ -162,6 +175,8 @@ export function AbilitiesTab({
   costContext: CostContext;
   /** Usar y deshacer; nulo si quien mira no puede. */
   use: AbilityUse | null;
+  /** Marca o quita de las favoritas; nulo si quien mira no puede. */
+  onStar?: ((id: string, starred: boolean) => void) | null;
   initialQuery?: string;
 }) {
   const [query, setQuery] = useState(initialQuery);
@@ -216,6 +231,7 @@ export function AbilitiesTab({
                 href={`${sheetHref}?habilidad=${ability.id}`}
                 costContext={costContext}
                 use={use}
+                onStar={onStar}
               />
             ))}
           </ul>

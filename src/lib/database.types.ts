@@ -1414,7 +1414,7 @@ isOneToOne: false
 { Args: { "p_duration_kind": string,"p_lines"?: Json,"p_name": string,"p_rounds": number,"p_sheet_id": string }; Returns: string
                            },
 "advance_sheet_round":
-{ Args: { "p_sheet_id": string }; Returns: (string)[]
+{ Args: { "p_sheet_id": string }; Returns: Json
                            },
 "apply_block_ops":
 { Args: { "p_ops": Json,"p_page_id": string }; Returns: undefined
@@ -1920,6 +1920,9 @@ isOneToOne: false
 "random_die":
 { Args: { "p_sides": number }; Returns: number
                            },
+"recover_ability_uses":
+{ Args: { "p_recoveries": (string)[],"p_sheet_id": string,"p_viewer": string }; Returns: number
+                           },
 "refresh_expansion":
 { Args: { "p_expansion_id": string }; Returns: undefined
                            },
@@ -1951,7 +1954,7 @@ isOneToOne: false
 { Args: { "p_value": Json,"p_world_id": string }; Returns: Json
                            },
 "rest_sheet":
-{ Args: { "p_sheet_id": string }; Returns: number
+{ Args: { "p_sheet_id": string }; Returns: Json
                            },
 "restore_campaign":
 { Args: { "p_campaign_id": string }; Returns: undefined

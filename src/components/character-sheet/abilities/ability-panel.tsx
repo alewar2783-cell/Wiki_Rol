@@ -12,6 +12,7 @@ import type { EffectTarget } from "@/lib/sheets/effects";
 import type { EffectRecipe } from "@/lib/sheets/effects-recipe";
 import { AbilityEffects } from "./ability-effects";
 import { AbilityForm, type AbilityFormValues } from "./ability-form";
+import { StarToggle } from "./favorite-abilities";
 import { AbilityRules } from "./ability-rules";
 import type { AbilityUse } from "./use-ability";
 import { UseButton } from "./use-button";
@@ -181,9 +182,19 @@ export function AbilityPanel({
             onChange={(patch) => change(ability.id, patch)}
             error={error}
           />
-          {full && use && (
+          {full && (use || canEdit) && (
             <div className="flex items-center gap-2">
-              <UseButton ability={full} pending={use.busy} onUse={() => use.use(full.id)} />
+              {canEdit && (
+                <StarToggle
+                  name={full.name}
+                  starred={full.starred}
+                  disabled={false}
+                  onToggle={() => change(full.id, { starred: !full.starred })}
+                />
+              )}
+              {use && (
+                <UseButton ability={full} pending={use.busy} onUse={() => use.use(full.id)} />
+              )}
             </div>
           )}
           {full && (
