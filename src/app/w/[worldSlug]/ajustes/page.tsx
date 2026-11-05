@@ -10,6 +10,7 @@ import { TrashByName } from "@/components/settings/trash-by-name";
 import { WorldSettingsForm } from "@/components/settings/world-settings-form";
 import { ExpansionsManager } from "@/components/expansions/expansions-manager";
 import { TemplatesList } from "@/components/templates/templates-list";
+import { WorldRecipe } from "@/components/effects/world-recipe";
 import { TemplateList } from "@/components/sheet-templates/template-list";
 import { es } from "@/i18n/es";
 import { getWorldEffectRecipe } from "@/server/queries/effects";
@@ -157,6 +158,10 @@ async function SettingsContent({ params }: { params: Promise<{ worldSlug: string
           sheets={sheets}
           recipe={effectRecipe}
         />
+      </Section>
+
+      <Section title={es.effects.recipe.title}>
+        <WorldRecipe worldSlug={world.slug} recipe={effectRecipe} />
       </Section>
 
       <Section title={es.templates.title}>
