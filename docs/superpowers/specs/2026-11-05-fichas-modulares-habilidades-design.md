@@ -1,6 +1,6 @@
 # Fichas modulares — Parte 4: Habilidades y magia
 
-Fecha: 2026-11-05. Estado: borrador para revisar.
+Fecha: 2026-11-05. Estado: aprobada e implementada.
 
 ## Objetivo
 

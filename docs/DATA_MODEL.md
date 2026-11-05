@@ -262,6 +262,9 @@ Unique `(world_id, campaign_id)`. El tema de una campaña guarda **solo lo que c
 | `world_items` | Catálogo del mundo: los mismos datos, más `is_public`. Lo que se toma es una copia independiente. |
 | `effect_lines` | Renglones de efecto `{target, step, value}` de un objeto (`sheet_items`), de un objeto del catálogo (`world_items`) o de un estado, con `is_hidden` (lo decide el GM). Sin acceso directo. |
 | `sheet_temp_effects` | Efectos temporales de una ficha: nombre, renglones, `rounds` o «hasta descansar», `active`. Sin acceso directo. |
+| `sheet_abilities` | Habilidades de una ficha: `name`, `category`, `level`, `range_text`, `description`, `costs` (hasta 5: recurso u objeto), `uses_max`/`uses_current`/`recovery`, `is_active` (pasivas), `starred`, `is_hidden`, `notify`, efecto al usar (`use_name`, `use_kind`, `use_rounds`, `use_mode`), `catalog_ability_id`, `page_id` opcional y borrado suave. Sin acceso directo. |
+| `sheet_ability_uses` | Cada uso, con lo que cambió (`deltas`: recursos, objetos, usos y efecto) para poder deshacer el último. Sin acceso directo. |
+| `world_abilities` | Catálogo de habilidades del mundo: los mismos datos sin los usos que quedan, más `is_public` y su página. Sin acceso directo. |
 
 Se leen con `get_sheet` (sin lo oculto para el jugador) y `get_sheet_locked_variables` (solo los nombres que necesita el 🔒).
 El inventario se lee y se escribe solo con funciones: objetos (`create_sheet_item`, `set_sheet_item_equipped`…), monedas
@@ -273,6 +276,16 @@ Los efectos van por funciones: `set_effect_lines`, `set_effect_line_hidden`, `ge
 (pasos `{key, label, join, formula}`) está en `worlds.effect_recipe` (`get_world_effect_recipe` / `set_world_effect_recipe`) y,
 si la ficha tiene la suya, en `character_sheets.effect_recipe` (`set_sheet_effect_recipe`). Los efectos de un estado viven en
 `config.effects` de su campo. El cálculo (`resolveSheetEffects`) es código puro y no guarda nada.
+Las habilidades también van por funciones: `get_sheet_abilities`, `create_sheet_ability`, `update_sheet_ability`,
+`set_sheet_ability_hidden`, `delete_sheet_ability` y `restore_sheet_ability`, `use_sheet_ability` y `undo_sheet_ability_use` (un
+uso es atómico), y para el catálogo `get_world_abilities`, `create_world_ability`, `update_world_ability`,
+`set_world_ability_public`, `delete_world_ability`, `take_world_ability` y `save_sheet_ability_to_catalog`. `effect_lines` suma
+`ability_id`, `catalog_ability_id` y `ability_part` (`passive` o `use`): los renglones pasivos entran en `get_sheet_effects` con
+origen «habilidad»; los de «al usar» viven en el efecto temporal que se crea (`sheet_temp_effects.ability_id`).
+`advance_sheet_round` y `rest_sheet` también recuperan usos. El aviso de un uso es una entrada de `roll_log` con
+`kind = 'use'`. En el mundo, `worlds.ability_use_policy` (`warn` o `block`); en la ficha,
+`character_sheets.extra_ability_categories`; en el molde, `definition.abilityOptions.categories`. Un recurso con
+`config.negative` baja hasta `1 − su máximo` (`sheet_resource_floor`).
 Se escriben con `change_sheet_field`, `add_sheet_field`, `update_sheet_field`, `delete_sheet_field`, `set_sheet_field_hidden` y
 `set_sheet_module_public`. Los moldes se editan con `save_sheet_template` y se aplican con `preview_sheet_template_apply` y
 `apply_sheet_template`. El retrato es del personaje: `set_character_portrait`.

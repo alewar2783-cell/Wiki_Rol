@@ -93,7 +93,7 @@ Se hace cuando la wiki sea útil para una sesión real (lo natural: después del
 - Parte 1, Base ✅ (2026-11-01): moldes por mundo (D&D Simplificado, Rolleandou, En blanco), ficha por partida, campos, HUD, pestañas, identidad, trasfondo, stats, recursos, estados y notas.
 - Parte 2, Inventario ✅ (2026-11-01): objetos, catálogo del mundo, panel lateral con página propia, monedas con conversión, espacios de equipo con límite, **Equipo activo** en el HUD y **Dar** con aceptación.
 - Parte 3, Efectos ✅ (2026-11-05): efectos de objetos equipados, estados y temporales (rondas o hasta descansar), receta de cálculo editable por mundo y por ficha, desglose de cada número, tiradas con bono y origen oculto solo para el GM. La lista de fichas del GM aún muestra valores sin efectos.
-- Parte 4, Habilidades y magia: categorías, hechizos, costos y botón **Usar**.
+- Parte 4, Habilidades y magia ✅ (2026-11-05): hechizos, habilidades, pasivas y competencias por categoría; costos de recursos u objetos y usos propios; **Usar** con aviso en el registro y **Deshacer**; barras que pueden quedar en negativo (con confirmación o bloqueo por mundo); efectos pasivos y al usar (renovar, apilar, acumular); favoritas en el HUD; recuperación con **Descansé** y **Pasó una ronda**; catálogo del mundo; habilidades ocultas.
 - Parte 5, Mini-fichas: invocaciones y objetos con stats propias, como fichas compactas.
 
 ## F4 — Colecciones, plantillas y expansiones (≈ 5–7 semanas)
