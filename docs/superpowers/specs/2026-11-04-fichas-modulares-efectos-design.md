@@ -98,7 +98,6 @@ Un renglón es un efecto: «FUE, sumar, 2».
 | `step` | Clave del paso de la receta (el tipo). 1 a 30 caracteres |
 | `value` | Número finito, entre −1.000.000 y 1.000.000 |
 | `is_hidden` | Oculto para el dueño. Solo lo cambia el GM |
-| `origin` | `template` o `player`: de dónde salió (solo importa en estados) |
 | `position`, `updated_by`, marcas de tiempo | Orden y autoría |
 
 - **No lleva `sheet_id`.** La ficha sale del objeto, el estado o el temporal. Así **Dar** un objeto no tiene que mover sus
@@ -123,19 +122,21 @@ Un renglón es un efecto: «FUE, sumar, 2».
 
 ### Estados
 
-Un campo `status` puede tener renglones. El molde los define: la definición del campo suma una lista opcional `effects`
-(`target`, `step`, `value`, `hidden` inicial), validada con Zod y con la base. Al crear una ficha o **Aplicar a fichas**, esos
-renglones se copian con `origin = 'template'` y **reemplazan** a los de origen `template` del campo; los `player` no se tocan.
-La vista previa del aplicado avisa cuántos renglones cambian. Si el GM había escondido un renglón de origen `template`, al
-aplicar vuelve al valor inicial del molde (la vista previa también lo avisa). El jugador y el GM pueden sumar renglones
-propios a un estado de la ficha, y esos no se tocan.
+Un campo `status` tiene dos fuentes de renglones:
+
+- **Los del molde:** `config.effects`, una lista de `{ target, step, value }` dentro de la configuración del campo (máximo
+  20). Viajan con el campo, así que **Aplicar a fichas** y copiar una ficha ya los llevan, y no hace falta otra tabla. Son
+  de solo lectura en la ficha, y **no se pueden ocultar**: un estado como «Envenenada: −2 a ataques» es una regla visible.
+  La forma se comprueba con Zod y en `sheet_definition_is_valid`.
+- **Los de la ficha:** filas de `effect_lines` con `field_id`. Los suma el jugador o el GM solo en esa ficha, y el GM puede
+  ocultarlos.
 
 ### Cuándo un renglón está activo
 
 | Origen | Activo cuando |
 |---|---|
 | Objeto de ficha | `equipped`, sin borrar y sin estar en camino a otra ficha (Dar) |
-| Estado | el campo `status` está en `on` |
+| Estado (del molde o de la ficha) | el campo `status` está en `on` |
 | Temporal | `is_active` |
 | Objeto del catálogo | nunca: solo se copia |
 
@@ -149,8 +150,8 @@ Lógica pura en `src/lib/sheets/effects.ts`, sin React ni Supabase, en el estilo
    con el `join` en `@x`, y el paso da el nuevo `@v`.
 3. El resultado es el **valor real** del campo. Para dárselo a las fórmulas, el cálculo no toca el motor: cada objetivo
    se convierte en una cadena de variables internas, una por paso (la primera es el valor original; la última toma el nombre
-   del campo), y `evaluateVariables` las resuelve. Así `@mod_fuerza` ve la FUE ya cambiada. Los nombres internos se
-   verifican contra la gramática de variables al escribir el plan.
+   del campo), y `evaluateVariables` las resuelve. Así `@mod_fuerza` ve la FUE ya cambiada. Los nombres internos
+   (`<clave>__e<n>`) se alargan si chocan con la clave de un campo, y no salen en el resultado.
 4. Un paso cuya fórmula falla se reemplaza por «pasar `@v`» y se marca.
 5. El desglose de cada objetivo: `{ base, pasos: [{ clave, nombre, x, antes, despues, orígenes, estado }], resultado, ignorados }`.
    Un renglón oculto no lleva origen.
@@ -158,19 +159,18 @@ Lógica pura en `src/lib/sheets/effects.ts`, sin React ni Supabase, en el estilo
 
 ## Quién ve qué
 
-Lo decide la base de datos. `get_sheet_effects(ficha, ver_como)` devuelve solo los renglones **activos** que aplican, ya
-filtrados:
+Lo decide la base de datos. `get_sheet_effects(ficha, ver_como)` devuelve la receta que rige la ficha, sus efectos
+temporales y los renglones de lo que quien mira puede ver, ya filtrados. Cada renglón lleva `active`; así la pantalla puede
+recalcular al instante cuando el jugador equipa un objeto o prende un estado, sin esperar al servidor.
 
 | Quién mira | Recibe |
 |---|---|
 | GM | Todos, con origen (tipo y nombre del objeto, estado o temporal) y `is_hidden` |
 | Dueño de la ficha | Los suyos con origen; los **ocultos sin origen** (solo `target`, `step`, `value`) |
-| Compañero de la partida | Solo renglones cuyo `target` está en un **módulo público** y no oculto, **sin origen** |
+| Compañero de la partida | Solo renglones **activos** cuyo `target` está en un **módulo público** y no oculto, **sin origen**; sin temporales |
 | Otro | Nada |
 
 - Un renglón cuyo objetivo es un campo **oculto** no le llega al jugador: el número sigue mostrando el 🔒 de siempre.
-- La lista **completa** de renglones de un objeto, estado o temporal (para editarlos) la ve quien ve ese objeto, y **solo
-  sin los ocultos** si es el dueño. Ya no depende de `get_sheet_effects`.
 - **El jugador no toca lo oculto.** Al guardar los renglones de un objeto, la función reemplaza solo los visibles para quien
   guarda y conserva los ocultos tal cual. Para el GM todos son visibles.
 - **Catálogo.** Los jugadores que ven un objeto público del catálogo ven sus renglones **no ocultos**; los ocultos solo los ve
@@ -184,10 +184,9 @@ fijan en el plan.
 
 | Función | Qué hace | Quién |
 |---|---|---|
-| `get_sheet_effects` | Renglones activos que aplican, filtrados por quien mira (tabla de arriba) | Quien ve la ficha |
-| `get_effect_lines` | Renglones de un objeto, estado o temporal, para editarlos | Dueño, GM |
-| `set_effect_lines` (objeto, estado, temporal) | Reemplaza los renglones visibles; valida objetivo, paso y valor; conserva los ocultos | Dueño, GM |
-| `set_catalog_effect_lines` | Igual, para un objeto del catálogo | GM |
+| `get_sheet_effects` | Receta efectiva, temporales y renglones, filtrados por quien mira (tabla de arriba). Un renglón oculto llega al dueño sin `id` ni origen | Quien ve la ficha |
+| `set_effect_lines` (objeto, estado, temporal o catálogo) | Reemplaza los renglones visibles; valida objetivo, paso y valor; conserva los ocultos. En el catálogo, solo el GM | Dueño, GM |
+| `get_catalog_effect_lines` | Renglones de los objetos del catálogo: el GM todos; un jugador solo los no ocultos de objetos públicos | Miembros |
 | `set_effect_line_hidden` | Oculta o muestra un renglón | GM |
 | `add_temp_effect`, `update_temp_effect`, `remove_temp_effect` | Crea, cambia (nombre, duración, rondas, activo) y quita un temporal | Dueño, GM |
 | `advance_sheet_round` | Descuenta 1 a los temporales de rondas activos; los que llegan a 0 se apagan. Devuelve los nombres de los que terminaron | Dueño, GM |
