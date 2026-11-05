@@ -22,20 +22,28 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
+/** Lo que este panel necesita de una habilidad: la del catálogo no tiene usos que queden. */
+export type RulesAbility = Pick<SheetAbility, "costs" | "usesMax" | "recovery" | "notify"> & {
+  usesCurrent?: number | null;
+};
+
 export function AbilityRules({
   ability,
   costContext,
   canEdit,
   change,
+  catalog = false,
 }: {
-  ability: SheetAbility;
+  ability: RulesAbility;
   costContext: CostContext;
   canEdit: boolean;
   change: (patch: AbilityChange) => void;
+  /** Es una habilidad del catálogo: tiene usos máximos, pero no los que quedan. */
+  catalog?: boolean;
 }) {
   const t = es.abilities;
   const [bad, setBad] = useState(false);
-  const withUses = ability.usesMax !== null && ability.usesCurrent !== null;
+  const withUses = ability.usesMax !== null && (catalog || (ability.usesCurrent ?? null) !== null);
   const setUses = (value: number) =>
     change({ usesCurrent: Math.min(Math.max(value, 0), ability.usesMax ?? 0) });
 
@@ -75,33 +83,35 @@ export function AbilityRules({
         </Row>
         {withUses && (
           <>
-            <Row label={t.rules.usesLeft}>
-              <button
-                type="button"
-                aria-label={t.rules.decrease}
-                onClick={() => setUses((ability.usesCurrent ?? 0) - 1)}
-                className={iconButton}
-              >
-                <Minus size={14} aria-hidden />
-              </button>
-              <span className="tabular-nums">
-                {ability.usesCurrent}/{ability.usesMax}
-              </span>
-              <button
-                type="button"
-                aria-label={t.rules.increase}
-                onClick={() => setUses((ability.usesCurrent ?? 0) + 1)}
-                className={iconButton}
-              >
-                <Plus size={14} aria-hidden />
-              </button>
-            </Row>
+            {!catalog && (
+              <Row label={t.rules.usesLeft}>
+                <button
+                  type="button"
+                  aria-label={t.rules.decrease}
+                  onClick={() => setUses((ability.usesCurrent ?? 0) - 1)}
+                  className={iconButton}
+                >
+                  <Minus size={14} aria-hidden />
+                </button>
+                <span className="tabular-nums">
+                  {ability.usesCurrent}/{ability.usesMax}
+                </span>
+                <button
+                  type="button"
+                  aria-label={t.rules.increase}
+                  onClick={() => setUses((ability.usesCurrent ?? 0) + 1)}
+                  className={iconButton}
+                >
+                  <Plus size={14} aria-hidden />
+                </button>
+              </Row>
+            )}
             <Row label={t.rules.recovery}>
               <select
                 aria-label={t.rules.recovery}
                 value={ability.recovery}
                 onChange={(event) =>
-                  change({ recovery: event.target.value as SheetAbility["recovery"] })
+                  change({ recovery: event.target.value as RulesAbility["recovery"] })
                 }
                 className={select}
               >
@@ -120,7 +130,7 @@ export function AbilityRules({
         <select
           aria-label={t.rules.notify}
           value={ability.notify}
-          onChange={(event) => change({ notify: event.target.value as SheetAbility["notify"] })}
+          onChange={(event) => change({ notify: event.target.value as RulesAbility["notify"] })}
           className={select}
         >
           {(["all", "gm"] as const).map((who) => (

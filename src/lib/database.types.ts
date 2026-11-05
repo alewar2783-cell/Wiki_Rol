@@ -2140,6 +2140,9 @@ isOneToOne: false
 "sheet_ability_costs_shape_is_valid":
 { Args: { "p_costs": Json }; Returns: boolean
                            },
+"sheet_ability_definition":
+{ Args: { "p_preset": string }; Returns: Json
+                           },
 "sheet_ability_json":
 { Args: { "p_ability": Omit<Database["public"]['Tables']["sheet_abilities"]['Row'], Database["public"]['Tables']["sheet_abilities"]['ComputedFields']>,"p_viewer": string }; Returns: Json
                            },
@@ -2290,6 +2293,9 @@ isOneToOne: false
 "sheet_items_readable":
 { Args: { "p_sheet_id": string }; Returns: boolean
                            },
+"sheet_merge_abilities":
+{ Args: { "p_definition": Json,"p_preset": string }; Returns: Json
+                           },
 "sheet_merge_inventory":
 { Args: { "p_definition": Json,"p_preset": string }; Returns: Json
                            },
@@ -2309,6 +2315,9 @@ isOneToOne: false
 { Args: { "p_preset": string }; Returns: Json
                            },
 "sheet_preset_definition":
+{ Args: { "p_preset": string }; Returns: Json
+                           },
+"sheet_preset_inventory_definition":
 { Args: { "p_preset": string }; Returns: Json
                            },
 "sheet_resource_floor":

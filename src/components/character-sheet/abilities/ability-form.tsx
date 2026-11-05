@@ -29,6 +29,7 @@ export function AbilityForm({
   canEdit,
   onChange,
   error,
+  allowNewCategory = true,
 }: {
   worldSlug: string;
   sheetId: string;
@@ -38,6 +39,8 @@ export function AbilityForm({
   canEdit: boolean;
   onChange: (patch: Partial<AbilityFormValues>) => void;
   error: string | undefined;
+  /** En el catálogo las categorías son las del molde: no se suman por ficha. */
+  allowNewCategory?: boolean;
 }) {
   const t = es.abilities.form;
   const [badNumber, setBadNumber] = useState(false);
@@ -98,24 +101,26 @@ export function AbilityForm({
           ))}
         </select>
       </Row>
-      <div className="flex items-center justify-end gap-1">
-        <input
-          aria-label={t.newCategory}
-          placeholder={t.newCategory}
-          value={newCategory}
-          maxLength={40}
-          onChange={(event) => setNewCategory(event.target.value)}
-          className={input}
-        />
-        <button
-          type="button"
-          disabled={busy || newCategory.trim() === ""}
-          onClick={addCategory}
-          className="text-wiki-link text-sm hover:underline disabled:opacity-50"
-        >
-          {t.addCategory}
-        </button>
-      </div>
+      {allowNewCategory && (
+        <div className="flex items-center justify-end gap-1">
+          <input
+            aria-label={t.newCategory}
+            placeholder={t.newCategory}
+            value={newCategory}
+            maxLength={40}
+            onChange={(event) => setNewCategory(event.target.value)}
+            className={input}
+          />
+          <button
+            type="button"
+            disabled={busy || newCategory.trim() === ""}
+            onClick={addCategory}
+            className="text-wiki-link text-sm hover:underline disabled:opacity-50"
+          >
+            {t.addCategory}
+          </button>
+        </div>
+      )}
       {categoryError && (
         <p role="alert" className="text-wiki-danger text-xs">
           {categoryError}

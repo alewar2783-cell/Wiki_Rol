@@ -52,10 +52,11 @@ insert into public.participations (id, world_id, playthrough_id, character_id) v
 select public.build_participation_sheet('f1000000-0000-0000-0000-000000000000');
 select public.build_participation_sheet('f2000000-0000-0000-0000-000000000000');
 
--- El módulo de habilidades y un recurso «mana» en la ficha de Lyra; un objeto en cada ficha
+-- El módulo de habilidades (el molde de fábrica ya lo trae) y un recurso «mana» en la ficha de Lyra; un objeto en cada ficha
 insert into public.sheet_modules (world_id, sheet_id, key, label, "group", position)
 select s.world_id, s.id, 'habilidades', 'Habilidades', 'habilidades', 'z9'
-from public.character_sheets s where s.id in (pg_temp.lyra(), pg_temp.tork());
+from public.character_sheets s where s.id in (pg_temp.lyra(), pg_temp.tork())
+on conflict (sheet_id, key) do nothing;
 insert into public.sheet_fields (world_id, sheet_id, page_id, module_id, key, label, kind, config, value, origin, position)
 select s.world_id, s.id, s.page_id, m.id, 'mana', 'Maná', 'resource', '{"display": "bar"}',
        '{"current": 10, "max": 100}', 'template', 'z1'

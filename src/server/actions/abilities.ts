@@ -236,3 +236,107 @@ export async function setAbilityUsePolicy(
     supabase.rpc("set_world_ability_policy", { p_world_id: worldId, p_policy: policy }),
   );
 }
+
+// ── Catálogo de habilidades del mundo ──────────────────────────────────
+
+const resourceCostSchema = z.strictObject({
+  kind: z.literal("resource"),
+  key: z.string().regex(/^[a-z0-9_]{1,40}$/),
+  amount: z.number().int().min(1).max(1_000_000),
+});
+
+/** Lo que se puede cambiar de una habilidad del catálogo: sin lo que es de cada ficha y sin costos de objeto. */
+const catalogPatch = abilityPatch
+  .omit({ usesCurrent: true, isActive: true, starred: true })
+  .extend({ costs: z.array(resourceCostSchema).max(5).optional() });
+export type CatalogAbilityPatch = z.input<typeof catalogPatch>;
+
+const createCatalogInput = z.object({ worldSlug: worldSlugSchema, name: nameSchema });
+const updateCatalogInput = abilityInput.extend({ patch: catalogPatch });
+const publicInput = abilityInput.extend({ isPublic: z.boolean() });
+const takeInput = z.object({ worldSlug: worldSlugSchema, sheetId: z.uuid(), abilityId: z.uuid() });
+
+export async function createCatalogAbility(
+  raw: z.input<typeof createCatalogInput>,
+): Promise<AbilityOutcome> {
+  const parsed = createCatalogInput.safeParse(raw);
+  if (!parsed.success) return invalid();
+  const { worldSlug, name } = parsed.data;
+  return run(
+    worldSlug,
+    (supabase, worldId) =>
+      supabase.rpc("create_world_ability", { p_world_id: worldId, p_name: name }),
+    true,
+  );
+}
+
+export async function updateCatalogAbility(
+  raw: z.input<typeof updateCatalogInput>,
+): Promise<AbilityOutcome> {
+  const parsed = updateCatalogInput.safeParse(raw);
+  if (!parsed.success) return invalid();
+  const { worldSlug, id, patch } = parsed.data;
+  return run(worldSlug, (supabase) =>
+    supabase.rpc("update_world_ability", { p_id: id, p_patch: patch as unknown as Json }),
+  );
+}
+
+/** Publicar una habilidad del catálogo: los jugadores la ven (y su página) y pueden tomarla. */
+export async function setCatalogAbilityPublic(
+  raw: z.input<typeof publicInput>,
+): Promise<AbilityOutcome> {
+  const parsed = publicInput.safeParse(raw);
+  if (!parsed.success) return invalid();
+  const { worldSlug, id, isPublic } = parsed.data;
+  return run(worldSlug, (supabase) =>
+    supabase.rpc("set_world_ability_public", { p_id: id, p_public: isPublic }),
+  );
+}
+
+export async function deleteCatalogAbility(
+  raw: z.input<typeof abilityInput>,
+): Promise<AbilityOutcome> {
+  const parsed = abilityInput.safeParse(raw);
+  if (!parsed.success) return invalid();
+  return run(parsed.data.worldSlug, (supabase) =>
+    supabase.rpc("delete_world_ability", { p_id: parsed.data.id }),
+  );
+}
+
+export async function ensureCatalogAbilityPage(
+  raw: z.input<typeof abilityInput>,
+): Promise<AbilityOutcome> {
+  const parsed = abilityInput.safeParse(raw);
+  if (!parsed.success) return invalid();
+  return run(
+    parsed.data.worldSlug,
+    (supabase) => supabase.rpc("ensure_world_ability_page", { p_id: parsed.data.id }),
+    true,
+  );
+}
+
+/** Tomar una habilidad del catálogo: la ficha recibe una copia independiente. */
+export async function takeCatalogAbility(raw: z.input<typeof takeInput>): Promise<AbilityOutcome> {
+  const parsed = takeInput.safeParse(raw);
+  if (!parsed.success) return invalid();
+  const { worldSlug, sheetId, abilityId } = parsed.data;
+  return run(
+    worldSlug,
+    (supabase) =>
+      supabase.rpc("take_world_ability", { p_sheet_id: sheetId, p_ability_id: abilityId }),
+    true,
+  );
+}
+
+/** Guardar una habilidad de la ficha en el catálogo (solo el GM): queda oculta hasta que la publique. */
+export async function saveAbilityToCatalog(
+  raw: z.input<typeof abilityInput>,
+): Promise<AbilityOutcome> {
+  const parsed = abilityInput.safeParse(raw);
+  if (!parsed.success) return invalid();
+  return run(
+    parsed.data.worldSlug,
+    (supabase) => supabase.rpc("save_sheet_ability_to_catalog", { p_ability_id: parsed.data.id }),
+    true,
+  );
+}

@@ -1,3 +1,4 @@
+import type { EffectTarget } from "./effects";
 import type { SheetField } from "./variables";
 
 // Las habilidades de una ficha (hechizos, técnicas, pasivas, competencias): tipos y ayudas puras. Quién
@@ -69,6 +70,28 @@ export type CatalogAbility = Omit<
   SheetAbility,
   "usesCurrent" | "isActive" | "starred" | "isHidden" | "pageId"
 > & { pageId: string | null; isPublic: boolean };
+
+/**
+ * Los recursos que un costo del catálogo puede apuntar: el catálogo no tiene una ficha, pero sabe qué números
+ * puede cambiar un efecto, y de cada recurso sale su máximo (`vida_max`).
+ */
+export function resourceFieldsFromTargets(targets: readonly EffectTarget[]): SheetField[] {
+  return targets
+    .filter((target) => target.kind === "resource_max")
+    .map((target) => ({
+      id: target.key,
+      moduleId: "",
+      key: target.key.replace(/_max$/, ""),
+      label: target.label.replace(/ \(máximo\)$/, ""),
+      kind: "resource" as const,
+      config: {},
+      value: {},
+      formula: null,
+      origin: "template" as const,
+      isHidden: false,
+      position: "",
+    }));
+}
 
 export type CostContext = {
   fields: readonly SheetField[];

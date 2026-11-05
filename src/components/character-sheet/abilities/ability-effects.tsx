@@ -19,6 +19,12 @@ const select = "border-wiki-border bg-wiki-bg rounded-wiki min-w-0 border px-1.5
 const heading = "text-wiki-muted text-xs font-semibold tracking-wide uppercase";
 const MODES: AbilityUseMode[] = ["renew", "stack", "accumulate"];
 
+/** Lo que este panel necesita de una habilidad: la del catálogo no tiene interruptor de activa. */
+export type EffectsAbility = Pick<
+  SheetAbility,
+  "id" | "passiveLines" | "useLines" | "useName" | "useKind" | "useRounds" | "useMode"
+> & { isActive?: boolean };
+
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-2 text-sm">
@@ -36,24 +42,26 @@ export function AbilityEffects({
   canEdit,
   isGm,
   change,
+  catalog = false,
 }: {
   worldSlug: string;
-  ability: SheetAbility;
+  ability: EffectsAbility;
   targets: readonly EffectTarget[];
   recipe: EffectRecipe;
   canEdit: boolean;
   isGm: boolean;
   change: (patch: AbilityChange) => void;
+  /** Es una habilidad del catálogo del mundo: sin interruptor, y sus renglones son del catálogo. */
+  catalog?: boolean;
 }) {
   const t = es.abilities.effects;
   const router = useRouter();
   const [bad, setBad] = useState(false);
   const save =
-    (part: "ability_passive" | "ability_use") =>
-    async (lines: Parameters<typeof setEffectLines>[0]["lines"]) => {
+    (part: "passive" | "use") => async (lines: Parameters<typeof setEffectLines>[0]["lines"]) => {
       const outcome = await setEffectLines({
         worldSlug,
-        sourceKind: part,
+        sourceKind: `${catalog ? "catalog_ability" : "ability"}_${part}` as const,
         sourceId: ability.id,
         lines,
       });
@@ -72,15 +80,17 @@ export function AbilityEffects({
 
   return (
     <div className="flex flex-col gap-3">
-      <label className="flex items-center gap-1 text-sm">
-        <input
-          type="checkbox"
-          disabled={!canEdit}
-          checked={ability.isActive}
-          onChange={(event) => change({ isActive: event.target.checked })}
-        />
-        {t.active}
-      </label>
+      {!catalog && (
+        <label className="flex items-center gap-1 text-sm">
+          <input
+            type="checkbox"
+            disabled={!canEdit}
+            checked={ability.isActive ?? true}
+            onChange={(event) => change({ isActive: event.target.checked })}
+          />
+          {t.active}
+        </label>
+      )}
 
       {showPassive && (
         <section aria-label={t.passiveTitle} className="flex flex-col gap-1">
@@ -91,7 +101,7 @@ export function AbilityEffects({
             recipe={recipe}
             canHide={isGm}
             readOnly={!canEdit}
-            onSave={save("ability_passive")}
+            onSave={save("passive")}
           />
         </section>
       )}
@@ -168,7 +178,7 @@ export function AbilityEffects({
                     recipe={recipe}
                     canHide={isGm}
                     readOnly={false}
-                    onSave={save("ability_use")}
+                    onSave={save("use")}
                   />
                 </>
               )}
@@ -181,7 +191,7 @@ export function AbilityEffects({
               recipe={recipe}
               canHide={false}
               readOnly
-              onSave={save("ability_use")}
+              onSave={save("use")}
             />
           )}
         </section>

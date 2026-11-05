@@ -3,12 +3,19 @@ import { es } from "@/i18n/es";
 import {
   addAbilityCategory,
   createAbility,
+  createCatalogAbility,
   deleteAbility,
+  deleteCatalogAbility,
   ensureAbilityPage,
+  ensureCatalogAbilityPage,
   restoreAbility,
+  saveAbilityToCatalog,
   setAbilityHidden,
+  setCatalogAbilityPublic,
+  takeCatalogAbility,
   undoAbilityUse,
   updateAbility,
+  updateCatalogAbility,
   activateAbility,
 } from "./abilities";
 
@@ -158,6 +165,77 @@ describe("usar y deshacer", () => {
     expect(await undoAbilityUse({ worldSlug, sheetId })).toEqual({
       ok: true,
       message: "Se deshizo el uso de Bola.",
+    });
+  });
+});
+
+describe("catálogo", () => {
+  test("crea, cambia, publica y borra con las funciones del catálogo", async () => {
+    expect(await createCatalogAbility({ worldSlug, name: "Rayo" })).toEqual({ ok: true, id });
+    expect(mocks.rpc).toHaveBeenLastCalledWith("create_world_ability", {
+      p_world_id: "w",
+      p_name: "Rayo",
+    });
+    await updateCatalogAbility({ worldSlug, id, patch: { name: "Rayo mayor", usesMax: 3 } });
+    expect(mocks.rpc).toHaveBeenLastCalledWith("update_world_ability", {
+      p_id: id,
+      p_patch: { name: "Rayo mayor", usesMax: 3 },
+    });
+    await setCatalogAbilityPublic({ worldSlug, id, isPublic: true });
+    expect(mocks.rpc).toHaveBeenLastCalledWith("set_world_ability_public", {
+      p_id: id,
+      p_public: true,
+    });
+    await deleteCatalogAbility({ worldSlug, id });
+    expect(mocks.rpc).toHaveBeenLastCalledWith("delete_world_ability", { p_id: id });
+    await ensureCatalogAbilityPage({ worldSlug, id });
+    expect(mocks.rpc).toHaveBeenLastCalledWith("ensure_world_ability_page", { p_id: id });
+  });
+
+  test("tomar y guardar en el catálogo", async () => {
+    expect(await takeCatalogAbility({ worldSlug, sheetId, abilityId: id })).toEqual({
+      ok: true,
+      id,
+    });
+    expect(mocks.rpc).toHaveBeenLastCalledWith("take_world_ability", {
+      p_sheet_id: sheetId,
+      p_ability_id: id,
+    });
+    await saveAbilityToCatalog({ worldSlug, id });
+    expect(mocks.rpc).toHaveBeenLastCalledWith("save_sheet_ability_to_catalog", {
+      p_ability_id: id,
+    });
+  });
+
+  test.each([
+    [
+      "un costo de objeto en el catálogo",
+      () =>
+        updateCatalogAbility({
+          worldSlug,
+          id,
+          patch: { costs: [{ kind: "item", itemId: id, amount: 1 }] as never },
+        }),
+    ],
+    [
+      "los usos que quedan en el catálogo",
+      () => updateCatalogAbility({ worldSlug, id, patch: { usesCurrent: 1 } as never }),
+    ],
+    ["un nombre vacío", () => createCatalogAbility({ worldSlug, name: "  " })],
+    [
+      "tomar con una ficha que no es UUID",
+      () => takeCatalogAbility({ worldSlug, sheetId: "x", abilityId: id }),
+    ],
+  ])("%s se rechaza sin llamar a la base", async (_name, call) => {
+    expect(await call()).toEqual({ ok: false, error: es.sheets.errors.invalid });
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  test("una habilidad privada responde como si no existiera", async () => {
+    mocks.rpc.mockResolvedValue({ data: null, error: { code: "42501" } });
+    expect(await takeCatalogAbility({ worldSlug, sheetId, abilityId: id })).toEqual({
+      ok: false,
+      error: es.sheets.errors.notYours,
     });
   });
 });

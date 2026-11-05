@@ -5,6 +5,7 @@ import {
   costSummary,
   costText,
   groupAbilities,
+  resourceFieldsFromTargets,
 } from "./abilities";
 import type { SheetField } from "./variables";
 
@@ -93,5 +94,18 @@ describe("groupAbilities", () => {
 describe("abilityCategories", () => {
   test("no repite una categoría", () => {
     expect(abilityCategories(["A", "B"], ["B", "C"])).toEqual(["A", "B", "C"]);
+  });
+});
+
+describe("resourceFieldsFromTargets", () => {
+  test("saca los recursos de los máximos que un efecto puede cambiar", () => {
+    const fields = resourceFieldsFromTargets([
+      { key: "fuerza", label: "Fuerza", kind: "number" },
+      { key: "vida_max", label: "Vida (máximo)", kind: "resource_max" },
+      { key: "d20", label: "d20", kind: "dice" },
+    ]);
+    expect(fields.map((field) => [field.key, field.label, field.kind])).toEqual([
+      ["vida", "Vida", "resource"],
+    ]);
   });
 });

@@ -201,6 +201,40 @@ describe("inventario en el molde", () => {
     });
   });
 
+  test("los presets, unidos a inventario y habilidades, cumplen el esquema", () => {
+    const base = presets() as { modules: unknown[] }[];
+    const inventory = presets("20261113130000_inventory_presets.sql") as {
+      modules: unknown[];
+      itemOptions: unknown;
+    }[];
+    const abilities = presets("20261115200000_ability_presets.sql") as {
+      modules: unknown[];
+      abilityOptions?: { categories: string[] };
+    }[];
+    expect(abilities).toHaveLength(3);
+    base.forEach((preset, index) => {
+      const withInventory = inventory[index];
+      const extra = abilities[index];
+      const result = sheetDefinitionSchema.safeParse({
+        modules: [...preset.modules, ...(withInventory?.modules ?? []), ...(extra?.modules ?? [])],
+        itemOptions: withInventory?.itemOptions,
+        ...(extra?.abilityOptions ? { abilityOptions: extra.abilityOptions } : {}),
+      });
+      expect(result.error?.issues ?? []).toEqual([]);
+    });
+    // D&D Simplificado y Rolleandou traen el módulo y las cuatro categorías; En blanco no cambia
+    for (const index of [0, 1]) {
+      expect(abilities[index]?.modules).toHaveLength(1);
+      expect(abilities[index]?.abilityOptions?.categories).toEqual([
+        "Hechizos",
+        "Técnicas",
+        "Pasivas",
+        "Competencias",
+      ]);
+    }
+    expect(abilities[2]?.modules).toEqual([]);
+  });
+
   test("playerFieldKinds no incluye espacios", () => {
     expect(playerFieldKinds).not.toContain("slot");
     expect(playerFieldKinds).toContain("number");

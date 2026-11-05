@@ -9,7 +9,7 @@ import type { AbilitySummary, SheetAbility } from "@/lib/sheets/abilities";
 import { resolveSheetEffects } from "@/lib/sheets/effects";
 import { panelState } from "@/lib/sheets/inventory";
 import { getImageUrls, imageAssetIds } from "@/server/queries/assets";
-import { getSheetAbilities } from "@/server/queries/abilities";
+import { getCatalogAbilities, getSheetAbilities } from "@/server/queries/abilities";
 import { getPageBlocks } from "@/server/queries/blocks";
 import { getSheetEffects } from "@/server/queries/effects";
 import { getCatalogItems, getSheetInventory } from "@/server/queries/inventory";
@@ -82,6 +82,7 @@ async function SheetContent({
     catalog,
     abilityBlocks,
     abilityHistory,
+    catalogAbilities,
   ] = await Promise.all([
     showNotes ? getPageBlocks(sheet.pageId, viewAs?.id) : Promise.resolve([]),
     gmEditor ? getAudienceOptions(world.id) : Promise.resolve(null),
@@ -93,6 +94,7 @@ async function SheetContent({
     gmEditor && abilityPageId
       ? getPageHistory(abilityPageId)
       : Promise.resolve({ hasUnsaved: false }),
+    canEdit && abilities ? getCatalogAbilities(world.id) : Promise.resolve(null),
   ]);
   const portraitId = sheet.character.portraitAssetId;
   const images = await getImageUrls([
@@ -117,6 +119,7 @@ async function SheetContent({
       effects={effects}
       catalog={catalog}
       abilities={abilities}
+      catalogAbilities={catalogAbilities}
       abilityPanel={abilityPanel}
       abilityPage={
         abilityPageId ? (

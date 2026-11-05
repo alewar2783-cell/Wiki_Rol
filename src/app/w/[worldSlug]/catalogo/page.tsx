@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { CatalogAbilities } from "@/components/catalog/catalog-abilities";
 import { CatalogScreen } from "@/components/catalog/catalog-screen";
 import { SheetNotes } from "@/components/character-sheet/sheet-notes";
 import { es } from "@/i18n/es";
 import { catalogTakeTarget, panelState } from "@/lib/sheets/inventory";
+import { getCatalogAbilities, getSheetIdsWithAbilities } from "@/server/queries/abilities";
 import { getImageUrls, imageAssetIds } from "@/server/queries/assets";
 import { getPageBlocks } from "@/server/queries/blocks";
 import { getWorldEffectRecipe, getWorldEffectTargets } from "@/server/queries/effects";
@@ -43,27 +45,80 @@ async function CatalogContent({
   if (!world) notFound();
   const viewAs = await getViewAs(world);
   const gmEditor = world.myRole === "gm" && !viewAs;
-  const [all, options, sheetList, withObjects, effectTargets, recipe] = await Promise.all([
-    getCatalogItems(world.id),
-    getCatalogOptions(world.id),
-    gmEditor ? getWorldSheetList(world.id) : Promise.resolve([]),
-    getSheetIdsWithObjects(world.id),
-    getWorldEffectTargets(world.id),
-    getWorldEffectRecipe(world.id),
-  ]);
+  const tab = query.tab === "habilidades" ? "habilidades" : "objetos";
+  const [all, options, sheetList, withObjects, effectTargets, recipe, abilities, withAbilities] =
+    await Promise.all([
+      getCatalogItems(world.id),
+      getCatalogOptions(world.id),
+      gmEditor ? getWorldSheetList(world.id) : Promise.resolve([]),
+      getSheetIdsWithObjects(world.id),
+      getWorldEffectTargets(world.id),
+      getWorldEffectRecipe(world.id),
+      tab === "habilidades" ? getCatalogAbilities(world.id) : Promise.resolve([]),
+      tab === "habilidades"
+        ? getSheetIdsWithAbilities(world.id)
+        : Promise.resolve(new Set<string>()),
+    ]);
   const items = gmEditor ? all : all.filter((item) => item.isPublic);
   const active = world.myParticipations.find((part) => part.id === world.activeParticipationId);
   const activeSheet = active?.sheetId && withObjects.has(active.sheetId) ? active.sheetId : null;
+  const activeAbilitySheet =
+    active?.sheetId && withAbilities.has(active.sheetId) ? active.sheetId : null;
   const panel = panelState(typeof query.objeto === "string" ? query.objeto : undefined, items);
-  const pageId = panel.kind === "open" ? panel.item.pageId : null;
+  const openAbility =
+    tab === "habilidades" && typeof query.habilidad === "string"
+      ? (abilities.find((ability) => ability.id === query.habilidad) ?? null)
+      : null;
+  const pageId =
+    tab === "habilidades"
+      ? (openAbility?.pageId ?? null)
+      : panel.kind === "open"
+        ? panel.item.pageId
+        : null;
   const [blocks, audiences, history] = await Promise.all([
     pageId ? getPageBlocks(pageId, viewAs?.id) : Promise.resolve([]),
     gmEditor && pageId ? getAudienceOptions(world.id) : Promise.resolve(null),
     gmEditor && pageId ? getPageHistory(pageId) : Promise.resolve({ hasUnsaved: false }),
   ]);
   const images = await getImageUrls(imageAssetIds(blocks));
+  const notes = pageId ? (
+    <SheetNotes
+      key={pageId}
+      worldId={world.id}
+      worldSlug={world.slug}
+      pageId={pageId}
+      blocks={blocks}
+      images={images}
+      variables={{}}
+      mode={gmEditor ? "gm" : "read"}
+      audiences={audiences}
+      hasUnsaved={history.hasUnsaved}
+    />
+  ) : null;
   return (
     <CatalogScreen
+      tab={tab}
+      abilitiesView={
+        tab === "habilidades" ? (
+          <CatalogAbilities
+            worldSlug={world.slug}
+            abilities={abilities}
+            categories={options.abilityCategories ?? []}
+            effectTargets={effectTargets}
+            recipe={recipe}
+            isGm={gmEditor}
+            takeTarget={viewAs ? null : catalogTakeTarget(world.myRole, activeAbilitySheet)}
+            sheets={sheetList
+              .filter((sheet) => withAbilities.has(sheet.sheetId))
+              .map((sheet) => ({
+                sheetId: sheet.sheetId,
+                label: `${sheet.characterName} · ${sheet.playthroughName}`,
+              }))}
+            openId={openAbility?.id ?? null}
+            page={notes}
+          />
+        ) : null
+      }
       worldSlug={world.slug}
       items={items}
       options={options}
@@ -78,22 +133,7 @@ async function CatalogContent({
           label: `${sheet.characterName} · ${sheet.playthroughName}`,
         }))}
       panel={panel}
-      itemPage={
-        pageId ? (
-          <SheetNotes
-            key={pageId}
-            worldId={world.id}
-            worldSlug={world.slug}
-            pageId={pageId}
-            blocks={blocks}
-            images={images}
-            variables={{}}
-            mode={gmEditor ? "gm" : "read"}
-            audiences={audiences}
-            hasUnsaved={history.hasUnsaved}
-          />
-        ) : null
-      }
+      itemPage={notes}
     />
   );
 }

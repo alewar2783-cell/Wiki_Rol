@@ -42,6 +42,8 @@ export function CatalogScreen({
   sheets,
   panel,
   itemPage,
+  tab = "objetos",
+  abilitiesView = null,
 }: {
   worldSlug: string;
   items: CatalogItem[];
@@ -56,6 +58,10 @@ export function CatalogScreen({
   sheets: SheetChoice[];
   panel: ReturnType<typeof panelState<CatalogItem>>;
   itemPage: ReactNode;
+  /** Qué pestaña se muestra: los objetos o las habilidades del catálogo. */
+  tab?: "objetos" | "habilidades";
+  /** La pestaña de habilidades, ya armada. */
+  abilitiesView?: ReactNode;
 }) {
   const t = es.inventory.catalog;
   const router = useRouter();
@@ -92,7 +98,24 @@ export function CatalogScreen({
       <h1 className="font-display text-wiki-accent flex items-center gap-3 text-3xl font-bold">
         <Package size={28} aria-hidden /> {es.nav.catalog}
       </h1>
-      {panel.kind === "gone" && (
+      <nav aria-label={es.nav.catalog} className="border-wiki-border flex gap-4 border-b text-sm">
+        {(["objetos", "habilidades"] as const).map((one) => (
+          <Link
+            key={one}
+            href={one === "objetos" ? closeHref : `${closeHref}?tab=habilidades`}
+            aria-current={tab === one ? "page" : undefined}
+            className={`-mb-px border-b-2 px-1 py-1 ${
+              tab === one
+                ? "border-wiki-accent text-wiki-accent font-semibold"
+                : "text-wiki-muted hover:text-wiki-text border-transparent"
+            }`}
+          >
+            {one === "objetos" ? es.abilities.catalog.tabItems : es.abilities.catalog.tabAbilities}
+          </Link>
+        ))}
+      </nav>
+      {tab === "habilidades" && abilitiesView}
+      {tab === "objetos" && panel.kind === "gone" && (
         <p role="status" className="text-wiki-warning text-sm">
           {t.gone}{" "}
           <Link href={closeHref} scroll={false} className="text-wiki-link hover:underline">
@@ -100,43 +123,45 @@ export function CatalogScreen({
           </Link>
         </p>
       )}
-      {error && (
+      {tab === "objetos" && error && (
         <p role="alert" className="text-wiki-danger text-sm">
           {error}
         </p>
       )}
-      <CatalogList
-        items={shown}
-        options={options}
-        linked
-        toolbar={
-          isGm ? <NewItemForm create={(name) => createCatalogItem({ worldSlug, name })} /> : null
-        }
-        visibleToggle={
-          isGm
-            ? (item) => (
-                <input
-                  type="checkbox"
-                  aria-label={t.visibleOf(item.name)}
-                  disabled={busy}
-                  checked={item.isPublic}
-                  onChange={(event) => {
-                    const isPublic = event.target.checked;
-                    run(() => setCatalogItemPublic({ worldSlug, itemId: item.id, isPublic }));
-                  }}
-                />
-              )
-            : null
-        }
-        action={
-          takeTarget
-            ? (item) => (
-                <TakeForm worldSlug={worldSlug} item={item} target={takeTarget} sheets={sheets} />
-              )
-            : null
-        }
-      />
-      {open && (
+      {tab === "objetos" && (
+        <CatalogList
+          items={shown}
+          options={options}
+          linked
+          toolbar={
+            isGm ? <NewItemForm create={(name) => createCatalogItem({ worldSlug, name })} /> : null
+          }
+          visibleToggle={
+            isGm
+              ? (item) => (
+                  <input
+                    type="checkbox"
+                    aria-label={t.visibleOf(item.name)}
+                    disabled={busy}
+                    checked={item.isPublic}
+                    onChange={(event) => {
+                      const isPublic = event.target.checked;
+                      run(() => setCatalogItemPublic({ worldSlug, itemId: item.id, isPublic }));
+                    }}
+                  />
+                )
+              : null
+          }
+          action={
+            takeTarget
+              ? (item) => (
+                  <TakeForm worldSlug={worldSlug} item={item} target={takeTarget} sheets={sheets} />
+                )
+              : null
+          }
+        />
+      )}
+      {tab === "objetos" && open && (
         <ItemPanel
           key={open.id}
           title={open.name}
