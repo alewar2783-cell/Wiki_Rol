@@ -86,11 +86,11 @@ select is(pg_temp.line_count('@.sourceKind == "temp" && @.sourceName == "Bendici
   'y su renglón llega con el origen, activo');
 
 -- ── Las rondas ────────────────────────────────────────────────────────
-select is(public.advance_sheet_round(pg_temp.lyra()), '{}'::text[], 'la primera ronda no vence nada');
+select is(public.advance_sheet_round(pg_temp.lyra()) -> 'expired', '[]'::jsonb, 'la primera ronda no vence nada');
 select is(pg_temp.temp_row('Bendición'), '1/true', 'le queda una ronda');
-select is(public.advance_sheet_round(pg_temp.lyra()), array['Bendición'], 'la segunda lo vence y devuelve su nombre');
+select is(public.advance_sheet_round(pg_temp.lyra()) -> 'expired', '["Bendición"]'::jsonb, 'la segunda lo vence y devuelve su nombre');
 select is(pg_temp.temp_row('Bendición'), '0/false', 'queda en 0 y apagado');
-select is(public.advance_sheet_round(pg_temp.lyra()), '{}'::text[], 'una tercera ronda no lo vuelve a nombrar');
+select is(public.advance_sheet_round(pg_temp.lyra()) -> 'expired', '[]'::jsonb, 'una tercera ronda no lo vuelve a nombrar');
 select is(pg_temp.temp_row('Bendición'), '0/false', 'y nunca baja de 0');
 select is(pg_temp.line_count('@.sourceName == "Bendición" && @.active == false'), 1::bigint,
   'su renglón sigue ahí pero inactivo');
@@ -100,10 +100,10 @@ select public.add_temp_effect(pg_temp.lyra(), 'Furia', 'rest', 5, '[]');
 select is(pg_temp.temp_row('Furia'), 'null/true', 'un efecto hasta descansar no lleva rondas (se ignora el 5)');
 select public.advance_sheet_round(pg_temp.lyra());
 select is(pg_temp.temp_row('Furia'), 'null/true', 'las rondas no lo tocan');
-select is(public.rest_sheet(pg_temp.lyra()), 1, 'descansar apaga uno');
+select is((public.rest_sheet(pg_temp.lyra()) ->> 'ended')::integer, 1, 'descansar apaga uno');
 select is(pg_temp.temp_row('Furia'), 'null/false', 'el de hasta descansar');
 select is(pg_temp.temp_row('Bendición'), '0/false', 'y no toca a los de rondas');
-select is(public.rest_sheet(pg_temp.lyra()), 0, 'descansar otra vez no apaga nada');
+select is((public.rest_sheet(pg_temp.lyra()) ->> 'ended')::integer, 0, 'descansar otra vez no apaga nada');
 
 -- ── Cambiar un temporal ───────────────────────────────────────────────
 select lives_ok($$ select public.update_temp_effect(pg_temp.temp('Bendición'),

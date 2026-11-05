@@ -544,6 +544,11 @@ export const es = {
       decrease: "Un uso menos",
       increase: "Un uso más",
     },
+    favorites: {
+      title: "Habilidades favoritas",
+      star: (name: string) => `Marcar ${name} como favorita`,
+      unstar: (name: string) => `Quitar ${name} de las favoritas`,
+    },
     effects: {
       active: "Activa",
       passiveTitle: "Efectos pasivos",
@@ -673,6 +678,10 @@ export const es = {
       lines: "Efectos",
       ended: (names: string[]) =>
         names.length === 1 ? `Terminó: ${names[0]}.` : `Terminaron: ${names.join(", ")}.`,
+      restEnded: (count: number) =>
+        count === 1 ? "Se apagó 1 efecto." : `Se apagaron ${count} efectos.`,
+      recovered: (count: number) =>
+        count === 1 ? "Se recuperó 1 uso." : `Se recuperaron ${count} usos.`,
       form: {
         name: "Nombre del efecto",
         duration: "Duración",

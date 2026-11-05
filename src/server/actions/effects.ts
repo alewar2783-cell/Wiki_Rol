@@ -161,35 +161,52 @@ export async function removeTempEffect(
 
 const sheetInput = z.object({ worldSlug: worldSlugSchema, sheetId: z.uuid() });
 
-/** Pasa una ronda: los temporales por rondas pierden una; devuelve los nombres de los que vencieron. */
+/** Un número entero que viene de la base; cualquier otra cosa cuenta como 0. */
+const countOf = (value: unknown) => (typeof value === "number" && value > 0 ? value : 0);
+const objectOf = (data: unknown): Record<string, unknown> =>
+  typeof data === "object" && data !== null && !Array.isArray(data)
+    ? (data as Record<string, unknown>)
+    : {};
+
+/**
+ * Pasa una ronda: los temporales por rondas pierden una y las habilidades «cada ronda» recuperan sus usos.
+ * Devuelve los nombres de los que vencieron y cuántos usos se recuperaron.
+ */
 export async function advanceRound(
   raw: z.input<typeof sheetInput>,
-): Promise<EffectOutcome<{ expired: string[] }>> {
+): Promise<EffectOutcome<{ expired: string[]; recovered: number }>> {
   const parsed = sheetInput.safeParse(raw);
   if (!parsed.success) return invalid();
   const { worldSlug, sheetId } = parsed.data;
   return run(
     worldSlug,
     (supabase) => supabase.rpc("advance_sheet_round", { p_sheet_id: sheetId }),
-    (data) => ({
-      expired: Array.isArray(data)
-        ? data.filter((name): name is string => typeof name === "string")
-        : [],
-    }),
+    (data) => {
+      const { expired, recovered } = objectOf(data);
+      return {
+        expired: Array.isArray(expired)
+          ? expired.filter((name): name is string => typeof name === "string")
+          : [],
+        recovered: countOf(recovered),
+      };
+    },
   );
 }
 
-/** Descansar: apaga los temporales «hasta descansar». Devuelve cuántos. */
+/** Descansar: apaga los temporales «hasta descansar» y recupera usos. Devuelve cuántos de cada cosa. */
 export async function restSheet(
   raw: z.input<typeof sheetInput>,
-): Promise<EffectOutcome<{ count: number }>> {
+): Promise<EffectOutcome<{ ended: number; recovered: number }>> {
   const parsed = sheetInput.safeParse(raw);
   if (!parsed.success) return invalid();
   const { worldSlug, sheetId } = parsed.data;
   return run(
     worldSlug,
     (supabase) => supabase.rpc("rest_sheet", { p_sheet_id: sheetId }),
-    (data) => ({ count: typeof data === "number" ? data : 0 }),
+    (data) => {
+      const { ended, recovered } = objectOf(data);
+      return { ended: countOf(ended), recovered: countOf(recovered) };
+    },
   );
 }
 

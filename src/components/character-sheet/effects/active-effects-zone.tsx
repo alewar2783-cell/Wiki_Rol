@@ -14,6 +14,7 @@ import {
 import type { ModuleContext } from "../sheet-module";
 import { ActiveEffects, type TempPatch } from "./active-effects";
 import { EffectLinesEditor } from "./effect-lines-editor";
+import { advanceNotice, restNotice } from "./temp-effects-model";
 import { TempEffectForm } from "./temp-effect-form";
 
 /**
@@ -71,12 +72,15 @@ export function ActiveEffectsZone({
       onAdvance={() =>
         run(
           () => advanceRound({ worldSlug, sheetId }),
-          ({ expired }) => {
-            if (expired.length > 0) setNotice(t.ended(expired));
-          },
+          ({ expired, recovered }) => setNotice(advanceNotice(expired, recovered)),
         )
       }
-      onRest={() => run(() => restSheet({ worldSlug, sheetId }))}
+      onRest={() =>
+        run(
+          () => restSheet({ worldSlug, sheetId }),
+          ({ ended, recovered }) => setNotice(restNotice(ended, recovered)),
+        )
+      }
       onUpdate={(id: string, patch: TempPatch) =>
         run(() => updateTempEffect({ worldSlug, id, patch }))
       }

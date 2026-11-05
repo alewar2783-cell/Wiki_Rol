@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { es } from "@/i18n/es";
 import { OBJECTS_MODULE } from "@/lib/sheets/definition";
 import { openItemHref, type SheetItem } from "@/lib/sheets/inventory";
@@ -65,6 +65,7 @@ export function SheetHud({
   fieldsOf,
   equipped,
   context,
+  favorites,
 }: {
   worldSlug: string;
   sheet: SheetView;
@@ -73,6 +74,8 @@ export function SheetHud({
   fieldsOf: (moduleId: string) => SheetField[];
   equipped: SheetItem[];
   context: ModuleContext;
+  /** La zona «Habilidades favoritas» (nula si no hay módulo de habilidades). */
+  favorites?: ReactNode;
 }) {
   const end = useRef<HTMLDivElement>(null);
   const [compact, setCompact] = useState(false);
@@ -157,6 +160,7 @@ export function SheetHud({
         <div className="grid gap-3 md:grid-cols-2">{stats.map(moduleView)}</div>
         <div className="flex flex-wrap gap-x-6 gap-y-3">
           <ActiveGear sheetId={sheet.id} items={equipped} />
+          {favorites}
           <ActiveEffectsZone worldSlug={worldSlug} sheetId={sheet.id} context={context} />
         </div>
       </div>

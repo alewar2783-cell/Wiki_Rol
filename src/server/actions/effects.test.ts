@@ -211,17 +211,28 @@ describe("llamadas a la base", () => {
     });
   });
 
-  test("pasar la ronda devuelve los efectos que vencieron", async () => {
-    mocks.rpc.mockResolvedValue({ data: ["Bendición"], error: null });
+  test("pasar la ronda devuelve los efectos que vencieron y los usos recuperados", async () => {
+    mocks.rpc.mockResolvedValue({ data: { expired: ["Bendición"], recovered: 2 }, error: null });
     expect(await advanceRound({ worldSlug, sheetId })).toEqual({
       ok: true,
       expired: ["Bendición"],
+      recovered: 2,
     });
   });
 
-  test("descansar devuelve cuántos se apagaron", async () => {
-    mocks.rpc.mockResolvedValue({ data: 2, error: null });
-    expect(await restSheet({ worldSlug, sheetId })).toEqual({ ok: true, count: 2 });
+  test("descansar devuelve cuántos se apagaron y los usos recuperados", async () => {
+    mocks.rpc.mockResolvedValue({ data: { ended: 2, recovered: 3 }, error: null });
+    expect(await restSheet({ worldSlug, sheetId })).toEqual({ ok: true, ended: 2, recovered: 3 });
+  });
+
+  test("una respuesta rara cuenta como nada recuperado", async () => {
+    mocks.rpc.mockResolvedValue({ data: null, error: null });
+    expect(await restSheet({ worldSlug, sheetId })).toEqual({ ok: true, ended: 0, recovered: 0 });
+    expect(await advanceRound({ worldSlug, sheetId })).toEqual({
+      ok: true,
+      expired: [],
+      recovered: 0,
+    });
   });
 
   test("borrar un temporal y cambiar la receta de la ficha", async () => {
