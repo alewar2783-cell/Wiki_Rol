@@ -3,6 +3,7 @@
 import { Dices, EyeOff, Lock, Minus, Plus, Settings2, Trash2 } from "lucide-react";
 import { type KeyboardEvent, useRef, useState } from "react";
 import { es } from "@/i18n/es";
+import { type Breakdown, effectNumberText } from "@/lib/sheets/effects";
 import { atLeastZero } from "@/lib/sheets/inventory";
 import {
   applyIncomingValue,
@@ -10,6 +11,7 @@ import {
   parseAtLeast,
   type SheetField,
 } from "@/lib/sheets/variables";
+import { EffectMark } from "./effects/effect-mark";
 
 // Un campo de la ficha. Se edita en el lugar y se guarda solo al salir del campo (o con − y +).
 // Mientras alguien escribe, un aviso en tiempo real no pisa lo que está escribiendo.
@@ -201,11 +203,16 @@ function ResourceControl({
   display,
   canEdit,
   actions,
+  maxBreakdown,
+  onOpenBreakdown,
 }: {
   field: SheetField;
   display: FieldDisplay;
   canEdit: boolean;
   actions: FieldActions;
+  /** Cómo cambian los efectos el máximo, si lo cambian. */
+  maxBreakdown: Breakdown | null;
+  onOpenBreakdown: (breakdown: Breakdown) => void;
 }) {
   const current = asNumber(field.value.current);
   const max = asNumber(field.value.max);
@@ -245,18 +252,27 @@ function ResourceControl({
             ) : (
               <NumberBox
                 label={es.sheets.maxOf(field.label)}
-                value={max}
+                value={maxBreakdown ? maxBreakdown.base : max}
                 disabled={false}
                 onCommit={(value) => actions.onChange(field.id, { max: value })}
                 onInvalid={invalid}
               />
             )}
+            {maxBreakdown && (
+              <>
+                <span className="text-sm tabular-nums">
+                  → {effectNumberText(maxBreakdown.result)}
+                </span>
+                <EffectMark breakdown={maxBreakdown} onOpen={onOpenBreakdown} />
+              </>
+            )}
           </span>
         ) : (
-          <span className="text-sm tabular-nums">
+          <span className="flex items-center gap-1 text-sm tabular-nums">
             {display.kind === "value" && display.text}
             {display.kind === "locked" && <Lock size={12} aria-label={es.sheets.locked} />}
             {display.kind === "error" && "—"}
+            {maxBreakdown && <EffectMark breakdown={maxBreakdown} onOpen={onOpenBreakdown} />}
           </span>
         )}
       </div>
@@ -389,6 +405,9 @@ export function SheetFieldView({
   multiline,
   error,
   actions,
+  breakdown,
+  maxBreakdown,
+  onOpenBreakdown,
 }: {
   field: SheetField;
   display: FieldDisplay;
@@ -400,6 +419,11 @@ export function SheetFieldView({
   multiline: boolean;
   error: string | undefined;
   actions: FieldActions;
+  /** Cómo cambian los efectos este número (un dado: su bono), si lo cambian. */
+  breakdown: Breakdown | null;
+  /** Lo mismo para el máximo de un recurso. */
+  maxBreakdown: Breakdown | null;
+  onOpenBreakdown: (breakdown: Breakdown) => void;
 }) {
   const invalid = () => actions.onError(field.id, es.sheets.errors.invalid);
   // El dueño cambia lo propio; lo del molde, solo el GM
@@ -422,7 +446,8 @@ export function SheetFieldView({
             : { number: value };
       const unit = field.config.unit;
       const overridden = display.kind === "value" && display.overridden;
-      const shown = display.kind === "value" ? display.number : null;
+      // Con efectos, lo que se edita es la base; el resultado se muestra aparte, con su marca
+      const shown = breakdown ? breakdown.base : display.kind === "value" ? display.number : null;
       control =
         display.kind === "locked" ? (
           <Lock size={14} aria-label={es.sheets.locked} className="text-wiki-muted" />
@@ -457,12 +482,19 @@ export function SheetFieldView({
               onCommit={(value) => actions.onChange(field.id, patch(value))}
               onInvalid={invalid}
             />
+            {breakdown && (
+              <>
+                <span className="text-sm tabular-nums">→ {effectNumberText(breakdown.result)}</span>
+                <EffectMark breakdown={breakdown} onOpen={onOpenBreakdown} />
+              </>
+            )}
             {unit && <span className="text-wiki-muted text-xs">{unit}</span>}
             {rollFormula && !unit && <RollButton label={field.label} formula={rollFormula} />}
           </span>
         ) : (
-          <span className="text-sm tabular-nums">
+          <span className="flex items-center gap-1 text-sm tabular-nums">
             {display.kind === "value" ? display.text : ""}
+            {breakdown && <EffectMark breakdown={breakdown} onOpen={onOpenBreakdown} />}
           </span>
         );
       break;
@@ -470,7 +502,14 @@ export function SheetFieldView({
     case "resource":
       return (
         <div className="flex items-start gap-1 py-1">
-          <ResourceControl field={field} display={display} canEdit={canEdit} actions={actions} />
+          <ResourceControl
+            field={field}
+            display={display}
+            canEdit={canEdit}
+            actions={actions}
+            maxBreakdown={maxBreakdown}
+            onOpenBreakdown={onOpenBreakdown}
+          />
           {tools}
           {error && <FieldError message={error} />}
         </div>
@@ -521,6 +560,15 @@ export function SheetFieldView({
             />
           ) : (
             <span className="text-sm">{notation}</span>
+          )}
+          {breakdown && (
+            <>
+              <span className="text-sm tabular-nums">
+                {breakdown.result < 0 ? "−" : "+"}
+                {effectNumberText(Math.abs(breakdown.result))}
+              </span>
+              <EffectMark breakdown={breakdown} onOpen={onOpenBreakdown} />
+            </>
           )}
           {canEdit && notation && <RollButton label={field.label} formula={`@${field.key}`} />}
         </span>

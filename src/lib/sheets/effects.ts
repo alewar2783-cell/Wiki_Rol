@@ -50,6 +50,11 @@ export type SheetEffects = {
   temps: TempEffect[];
 };
 
+/** Un número como se escribe en la ficha: coma decimal y sin el ruido de la coma flotante. */
+export function effectNumberText(value: number): string {
+  return String(Math.round(value * 1e6) / 1e6).replace(".", ",");
+}
+
 /** Un renglón de un objeto del catálogo (el GM ve todos; un jugador solo los que no están ocultos). */
 export type CatalogEffectLine = {
   id: string;

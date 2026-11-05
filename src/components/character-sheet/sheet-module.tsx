@@ -18,6 +18,8 @@ export type ModuleContext = {
   effects: SheetEffects | null;
   /** El desglose de cada número que un efecto cambia, por clave. */
   breakdowns: Record<string, Breakdown>;
+  /** Abre el desglose de un número. */
+  onOpenBreakdown: (breakdown: Breakdown) => void;
   /** Los renglones tal como están ahora (lo equipado y lo prendido, al instante). */
   liveLines: EffectLine[];
   canEdit: boolean;
@@ -88,6 +90,9 @@ export function SheetModuleView({
       multiline={module.group === "trasfondo"}
       error={errors[field.id]}
       actions={actions}
+      breakdown={context.breakdowns[field.key] ?? null}
+      maxBreakdown={context.breakdowns[`${field.key}_max`] ?? null}
+      onOpenBreakdown={context.onOpenBreakdown}
     />
   );
   return (

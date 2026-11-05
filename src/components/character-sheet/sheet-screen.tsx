@@ -6,7 +6,7 @@ import { type ReactNode, useCallback, useMemo, useRef, useState, useTransition }
 import { useSheetEvents } from "@/components/sheet/live-sheet";
 import { es } from "@/i18n/es";
 import type { PlayerFieldKind, ResourceDisplay } from "@/lib/sheets/definition";
-import { resolveSheetEffects, type SheetEffects } from "@/lib/sheets/effects";
+import { type Breakdown, resolveSheetEffects, type SheetEffects } from "@/lib/sheets/effects";
 import type { CatalogItem, panelState, SheetInventory, SheetItem } from "@/lib/sheets/inventory";
 import type { SheetField, SheetView } from "@/lib/sheets/variables";
 import {
@@ -19,6 +19,7 @@ import {
   updateSheetField,
 } from "@/server/actions/sheets";
 import type { ImageInfo } from "@/server/queries/assets";
+import { BreakdownDialog } from "./effects/breakdown-dialog";
 import { InventoryTab } from "./inventory/inventory-tab";
 import { useItemChanges } from "./inventory/item-changes";
 import { SheetItemPanel } from "./inventory/item-panel";
@@ -121,6 +122,9 @@ export function SheetScreen({
     [fields, locked, effects, itemChanges.items],
   );
   const variables = resolved.variables;
+  // El desglose abierto se busca por clave: si un efecto cambia mientras se mira, se actualiza solo
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const openBreakdown = openKey ? (resolved.breakdowns[openKey] ?? null) : null;
 
   const setError = useCallback((fieldId: string, message: string | null) => {
     setErrors((all) => (message ? { ...all, [fieldId]: message } : without(all, fieldId)));
@@ -186,6 +190,7 @@ export function SheetScreen({
     variables,
     effects,
     breakdowns: resolved.breakdowns,
+    onOpenBreakdown: (breakdown: Breakdown) => setOpenKey(breakdown.key),
     liveLines: resolved.lines,
     canEdit,
     isGm,
@@ -290,6 +295,9 @@ export function SheetScreen({
           ...(notes ? { notas: notes } : {}),
         }}
       />
+      {openBreakdown && (
+        <BreakdownDialog breakdown={openBreakdown} onClose={() => setOpenKey(null)} />
+      )}
       {openItem && inventory && (
         <SheetItemPanel
           key={openItem.id}
