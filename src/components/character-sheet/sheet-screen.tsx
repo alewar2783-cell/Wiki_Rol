@@ -156,7 +156,14 @@ export function SheetScreen({
     abilities?.abilities ?? NO_ABILITIES,
     saveAbility,
   );
-  // Equipar o prender un estado cambia los números al instante, sin esperar al servidor
+  // Prender una habilidad pasiva, como equipar o prender un estado, cambia los números al instante
+  const abilityStates = useMemo(
+    () =>
+      abilityChanges.items.flatMap((one) =>
+        "isActive" in one ? [{ id: one.id, isActive: one.isActive }] : [],
+      ),
+    [abilityChanges.items],
+  );
   const targets = useMemo(() => effectTargets(fields), [fields]);
   // Los renglones de cada origen: la misma lista mientras el servidor no mande otra
   const linesBySource = useMemo(() => {
@@ -174,8 +181,8 @@ export function SheetScreen({
     [linesBySource],
   );
   const resolved = useMemo(
-    () => resolveSheetEffects(fields, locked, effects, itemChanges.items),
-    [fields, locked, effects, itemChanges.items],
+    () => resolveSheetEffects(fields, locked, effects, itemChanges.items, abilityStates),
+    [fields, locked, effects, itemChanges.items, abilityStates],
   );
   const variables = resolved.variables;
   const maxes = useMemo(() => resourceMaxes(fields, variables), [fields, variables]);
@@ -440,6 +447,7 @@ export function SheetScreen({
           page={abilityPage}
           costContext={{ fields, items: itemChanges.items }}
           use={canEdit ? abilityUse : null}
+          effects={{ targets, recipe: resolved.recipe }}
         />
       )}
       {openItem && inventory && (

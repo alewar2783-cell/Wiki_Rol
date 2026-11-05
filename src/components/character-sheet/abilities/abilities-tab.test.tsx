@@ -5,6 +5,7 @@ import type { SheetModule } from "@/lib/sheets/variables";
 import type { ModuleContext } from "../sheet-module";
 import { AbilitiesTab } from "./abilities-tab";
 import { AbilityPanel } from "./ability-panel";
+import { defaultEffectRecipe } from "@/lib/sheets/effects-recipe";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {}, push: () => {} }) }));
 vi.mock("@/server/actions/inventory", () => ({}));
@@ -136,6 +137,7 @@ describe("AbilityPanel", () => {
         page={null}
         costContext={{ fields: [], items: [] }}
         use={null}
+        effects={{ targets: [], recipe: defaultEffectRecipe() }}
       />,
     );
 

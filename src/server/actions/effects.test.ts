@@ -72,6 +72,16 @@ describe("entradas", () => {
         }),
     ],
     [
+      "21 renglones «al usar» de una habilidad",
+      () =>
+        setEffectLines({
+          worldSlug,
+          sourceKind: "ability_use",
+          sourceId: id,
+          lines: Array.from({ length: 21 }, () => line),
+        }),
+    ],
+    [
       "un objetivo con mayúsculas",
       () =>
         setEffectLines({
@@ -151,6 +161,22 @@ describe("Ver como", () => {
 });
 
 describe("llamadas a la base", () => {
+  test.each([
+    "ability_passive",
+    "ability_use",
+    "catalog_ability_passive",
+    "catalog_ability_use",
+  ] as const)("guarda los renglones del origen %s", async (sourceKind) => {
+    expect(await setEffectLines({ worldSlug, sourceKind, sourceId: id, lines: [line] })).toEqual({
+      ok: true,
+    });
+    expect(mocks.rpc).toHaveBeenCalledWith("set_effect_lines", {
+      p_source_kind: sourceKind,
+      p_source_id: id,
+      p_lines: [line],
+    });
+  });
+
   test("guarda los renglones y manda lo oculto como lo dijo el GM", async () => {
     expect(
       await setEffectLines({

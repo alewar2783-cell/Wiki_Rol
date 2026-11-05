@@ -24,7 +24,7 @@ import type { SheetField } from "./variables";
 export type EffectLine = {
   /** Nulo en un renglón oculto que llega al dueño (anónimo) y en los del molde. */
   id: string | null;
-  sourceKind: "item" | "status" | "temp" | null;
+  sourceKind: "item" | "status" | "temp" | "ability" | null;
   sourceId: string | null;
   /** Nulo: «Efecto oculto». */
   sourceName: string | null;
@@ -133,6 +133,8 @@ export function liveEffectLines(
   state: {
     fields: readonly SheetField[];
     items: readonly { id: string; equipped: boolean }[];
+    /** Las habilidades como están ahora (prendidas o apagadas); sin ellas rige lo que dijo el servidor. */
+    abilities?: readonly { id: string; isActive: boolean }[];
   },
 ): EffectLine[] {
   const equipped = new Map(state.items.map((item) => [item.id, item.equipped]));
@@ -142,12 +144,16 @@ export function liveEffectLines(
       .map((field) => [field.id, field.value.on === true]),
   );
   const tempOn = new Map(effects.temps.map((temp) => [temp.id, temp.isActive]));
+  const abilityOn = new Map(
+    (state.abilities ?? []).map((ability) => [ability.id, ability.isActive]),
+  );
   const live = (line: EffectLine): boolean => {
     const id = line.sourceId;
     if (id === null) return line.active;
     if (line.sourceKind === "item") return equipped.get(id) ?? line.active;
     if (line.sourceKind === "status") return statusOn.get(id) ?? line.active;
     if (line.sourceKind === "temp") return tempOn.get(id) ?? line.active;
+    if (line.sourceKind === "ability") return abilityOn.get(id) ?? line.active;
     return line.active;
   };
   const fromTemplate = state.fields
@@ -396,6 +402,7 @@ export function resolveSheetEffects(
   locked: readonly string[],
   effects: SheetEffects | null,
   items: readonly { id: string; equipped: boolean }[],
+  abilities: readonly { id: string; isActive: boolean }[] = [],
 ): EffectsResult & { lines: EffectLine[]; recipe: EffectRecipe } {
   const base: SheetEffects = effects ?? {
     recipe: defaultEffectRecipe(),
@@ -403,7 +410,7 @@ export function resolveSheetEffects(
     lines: [],
     temps: [],
   };
-  const lines = liveEffectLines(base, { fields, items });
+  const lines = liveEffectLines(base, { fields, items, abilities });
   const result = computeEffects(baseVariableDefinitions(fields, locked), fields, locked, {
     lines,
     recipe: base.recipe,
