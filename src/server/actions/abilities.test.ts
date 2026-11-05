@@ -9,7 +9,7 @@ import {
   setAbilityHidden,
   undoAbilityUse,
   updateAbility,
-  useAbility,
+  activateAbility,
 } from "./abilities";
 
 const mocks = vi.hoisted(() => ({
@@ -99,7 +99,7 @@ describe("la base", () => {
 describe("usar y deshacer", () => {
   test("un uso que se pudo devuelve el mensaje", async () => {
     mocks.rpc.mockResolvedValue({ data: { status: "used", message: "Usaste Bola." }, error: null });
-    expect(await useAbility({ worldSlug, id, maxes: { mana: 100 } })).toEqual({
+    expect(await activateAbility({ worldSlug, id, maxes: { mana: 100 } })).toEqual({
       ok: true,
       message: "Usaste Bola.",
     });
@@ -115,7 +115,7 @@ describe("usar y deshacer", () => {
       data: { status: "confirm", message: "Quedaría en −2/100." },
       error: null,
     });
-    expect(await useAbility({ worldSlug, id, maxes: {} })).toEqual({
+    expect(await activateAbility({ worldSlug, id, maxes: {} })).toEqual({
       ok: false,
       confirm: true,
       message: "Quedaría en −2/100.",
@@ -124,7 +124,7 @@ describe("usar y deshacer", () => {
 
   test("confirmar lo manda a la base", async () => {
     mocks.rpc.mockResolvedValue({ data: { status: "used", message: "ok" }, error: null });
-    await useAbility({ worldSlug, id, maxes: {}, confirm: true });
+    await activateAbility({ worldSlug, id, maxes: {}, confirm: true });
     expect(mocks.rpc).toHaveBeenCalledWith("use_sheet_ability", {
       p_id: id,
       p_confirm: true,
@@ -137,16 +137,16 @@ describe("usar y deshacer", () => {
       data: null,
       error: { code: "P0001", hint: "Faltan 2 de Maná." },
     });
-    expect(await useAbility({ worldSlug, id, maxes: {} })).toEqual({
+    expect(await activateAbility({ worldSlug, id, maxes: {} })).toEqual({
       ok: false,
       error: "Faltan 2 de Maná.",
     });
   });
 
   test.each([
-    ["un máximo negativo", () => useAbility({ worldSlug, id, maxes: { mana: -1 } })],
-    ["una clave con mayúsculas", () => useAbility({ worldSlug, id, maxes: { Mana: 1 } })],
-    ["un id que no es UUID", () => useAbility({ worldSlug, id: "x", maxes: {} })],
+    ["un máximo negativo", () => activateAbility({ worldSlug, id, maxes: { mana: -1 } })],
+    ["una clave con mayúsculas", () => activateAbility({ worldSlug, id, maxes: { Mana: 1 } })],
+    ["un id que no es UUID", () => activateAbility({ worldSlug, id: "x", maxes: {} })],
     ["deshacer con una ficha que no es UUID", () => undoAbilityUse({ worldSlug, sheetId: "x" })],
   ])("%s se rechaza sin llamar a la base", async (_name, call) => {
     expect(await call()).toEqual({ ok: false, error: es.sheets.errors.invalid });

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ConfirmButton } from "@/components/pages/confirm-button";
 import { CharacterForm } from "@/components/settings/character-form";
+import { AbilityPolicySetting } from "@/components/settings/ability-policy-setting";
 import { NotifyRevealsToggle } from "@/components/settings/notify-reveals-toggle";
 import { StatusSelect } from "@/components/settings/status-select";
 import { TrashByName } from "@/components/settings/trash-by-name";
@@ -19,6 +20,7 @@ import { removeMember, setCampaignStatus, setPlaythroughStatus } from "@/server/
 import { trashCampaign, trashPlaythrough, trashWorld } from "@/server/actions/trash";
 import { getExpansionsAdmin } from "@/server/queries/expansions";
 import { getTemplates } from "@/server/queries/templates";
+import { getAbilityUsePolicy } from "@/server/queries/abilities";
 import { getNotifyReveals, getWorldBySlug, listWorldCharacters } from "@/server/queries/worlds";
 
 export const metadata: Metadata = { title: `${es.settings.title} — ${es.app.name}` };
@@ -54,16 +56,25 @@ async function SettingsContent({ params }: { params: Promise<{ worldSlug: string
   const { worldSlug } = await params;
   const world = await getWorldBySlug(worldSlug);
   if (!world || world.myRole !== "gm") notFound();
-  const [characters, templates, expansions, notifyReveals, sheetTemplates, sheets, effectRecipe] =
-    await Promise.all([
-      listWorldCharacters(world.id),
-      getTemplates(world.id),
-      getExpansionsAdmin(world.id),
-      getNotifyReveals(world.id),
-      getSheetTemplates(world.id),
-      getWorldSheetList(world.id),
-      getWorldEffectRecipe(world.id),
-    ]);
+  const [
+    characters,
+    templates,
+    expansions,
+    notifyReveals,
+    sheetTemplates,
+    sheets,
+    effectRecipe,
+    abilityPolicy,
+  ] = await Promise.all([
+    listWorldCharacters(world.id),
+    getTemplates(world.id),
+    getExpansionsAdmin(world.id),
+    getNotifyReveals(world.id),
+    getSheetTemplates(world.id),
+    getWorldSheetList(world.id),
+    getWorldEffectRecipe(world.id),
+    getAbilityUsePolicy(world.id),
+  ]);
 
   return (
     <div className="mx-auto flex max-w-[var(--canvas-max-width)] flex-col gap-6">
@@ -77,6 +88,10 @@ async function SettingsContent({ params }: { params: Promise<{ worldSlug: string
 
       <Section title={es.notifications.settingsSection}>
         <NotifyRevealsToggle worldId={world.id} value={notifyReveals} />
+      </Section>
+
+      <Section title={es.abilities.policy.title}>
+        <AbilityPolicySetting worldSlug={world.slug} value={abilityPolicy} />
       </Section>
 
       <Section title={es.settings.statusSection}>

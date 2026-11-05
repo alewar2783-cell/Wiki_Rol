@@ -82,6 +82,7 @@ function tab(props: { data: SheetAbilities; canEdit?: boolean; isGm?: boolean; q
       abilities={props.data.abilities}
       errors={{}}
       costContext={{ fields: [], items: [] }}
+      use={null}
       initialQuery={props.query ?? ""}
     />,
   );
@@ -133,6 +134,8 @@ describe("AbilityPanel", () => {
         change={() => {}}
         error={undefined}
         page={null}
+        costContext={{ fields: [], items: [] }}
+        use={null}
       />,
     );
 

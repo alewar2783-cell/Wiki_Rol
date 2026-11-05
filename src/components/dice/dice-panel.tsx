@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { type FormEvent, useCallback, useEffect, useRef, useState, useTransition } from "react";
 import type { RolledTerm } from "@/engines/dice/roll";
 import { es } from "@/i18n/es";
+import { UseEntry } from "./use-entry";
 import { groupBySession, type RollEntry, type SessionRef, sessionName } from "@/lib/dice/log";
 import { type Modifier, quickDice, type RollVisibility } from "@/lib/dice/roll-input";
 import { getRealtimeClient } from "@/lib/supabase-browser";
@@ -625,6 +626,7 @@ function Modifiers({
 }
 
 function RollItem({ entry }: { entry: RollEntry }) {
+  if (entry.kind === "use") return <UseEntry entry={entry} />;
   const time = new Date(entry.createdAt).toLocaleTimeString("es", {
     hour: "2-digit",
     minute: "2-digit",

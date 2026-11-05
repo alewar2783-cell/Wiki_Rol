@@ -19,6 +19,7 @@ import {
   type SheetAbilities,
   type SheetAbility,
 } from "@/lib/sheets/abilities";
+import { resourceMaxes } from "@/lib/sheets/ability-use";
 import { ABILITIES_MODULE } from "@/lib/sheets/definition";
 import type { CatalogItem, panelState, SheetInventory, SheetItem } from "@/lib/sheets/inventory";
 import type { SheetField, SheetView } from "@/lib/sheets/variables";
@@ -35,6 +36,8 @@ import {
 } from "@/server/actions/sheets";
 import type { ImageInfo } from "@/server/queries/assets";
 import { AbilitiesTab } from "./abilities/abilities-tab";
+import { useAbilityUse } from "./abilities/use-ability";
+import { UseConfirmDialog } from "./abilities/use-confirm-dialog";
 import { AbilityPanel, type AbilityChange } from "./abilities/ability-panel";
 import { SheetRecipe } from "./effects/sheet-recipe";
 import { BreakdownDialog } from "./effects/breakdown-dialog";
@@ -175,6 +178,8 @@ export function SheetScreen({
     [fields, locked, effects, itemChanges.items],
   );
   const variables = resolved.variables;
+  const maxes = useMemo(() => resourceMaxes(fields, variables), [fields, variables]);
+  const abilityUse = useAbilityUse({ worldSlug, sheetId: sheet.id, maxes });
   // El desglose abierto se busca por clave: si un efecto cambia mientras se mira, se actualiza solo
   const [openKey, setOpenKey] = useState<string | null>(null);
   const openBreakdown = openKey ? (resolved.breakdowns[openKey] ?? null) : null;
@@ -331,6 +336,21 @@ export function SheetScreen({
           </Link>
         </p>
       )}
+      {abilityUse.notice && (
+        <p
+          role={abilityUse.notice.ok ? "status" : "alert"}
+          className={`text-sm ${abilityUse.notice.ok ? "text-wiki-muted" : "text-wiki-danger"}`}
+        >
+          {abilityUse.notice.text}
+        </p>
+      )}
+      {abilityUse.confirm && (
+        <UseConfirmDialog
+          message={abilityUse.confirm.message}
+          onConfirm={abilityUse.confirmUse}
+          onCancel={abilityUse.cancelUse}
+        />
+      )}
       {generalError && (
         <p role="alert" className="text-wiki-danger text-sm">
           {generalError}
@@ -385,6 +405,7 @@ export function SheetScreen({
                     abilities={abilityChanges.items}
                     errors={abilityChanges.errors}
                     costContext={{ fields, items: itemChanges.items }}
+                    use={canEdit ? abilityUse : null}
                   />
                 ),
               }
@@ -417,6 +438,8 @@ export function SheetScreen({
           change={abilityChanges.change}
           error={abilityChanges.errors[openAbility.id]}
           page={abilityPage}
+          costContext={{ fields, items: itemChanges.items }}
+          use={canEdit ? abilityUse : null}
         />
       )}
       {openItem && inventory && (

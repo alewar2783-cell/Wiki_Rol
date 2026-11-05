@@ -18,6 +18,8 @@ import type { SheetModule } from "@/lib/sheets/variables";
 import { createAbility } from "@/server/actions/abilities";
 import { type ModuleContext, ModuleHeader } from "../sheet-module";
 import { DeletedAbilities } from "./deleted-abilities";
+import type { AbilityUse } from "./use-ability";
+import { UseButton } from "./use-button";
 
 // La pestaña Habilidades: filas agrupadas por categoría. Tocar una abre su panel (?habilidad=<id>).
 
@@ -101,19 +103,22 @@ function AbilityRow({
   ability,
   href,
   costContext,
+  use,
 }: {
   ability: AbilitySummary | SheetAbility;
   href: string;
   costContext: CostContext;
+  /** Quien puede usar; nulo si no (un compañero, o «Ver como…»). */
+  use: AbilityUse | null;
 }) {
   const full = isFull(ability) ? ability : null;
   const costs = full ? costSummary(full.costs, costContext) : "";
   return (
-    <li>
+    <li className="flex items-center gap-1">
       <Link
         href={href}
         scroll={false}
-        className="hover:bg-wiki-hover rounded-wiki flex items-center justify-between gap-2 px-1 py-1 text-sm"
+        className="hover:bg-wiki-hover rounded-wiki flex min-w-0 flex-1 items-center justify-between gap-2 px-1 py-1 text-sm"
       >
         <span className="min-w-0 truncate font-medium">{ability.name}</span>
         <span className="text-wiki-muted flex shrink-0 items-center gap-2 text-xs">
@@ -126,6 +131,9 @@ function AbilityRow({
           )}
         </span>
       </Link>
+      {full && use && (
+        <UseButton ability={full} pending={use.busy} onUse={() => use.use(full.id)} />
+      )}
     </li>
   );
 }
@@ -139,6 +147,7 @@ export function AbilitiesTab({
   data,
   abilities,
   costContext,
+  use,
   initialQuery = "",
 }: {
   worldSlug: string;
@@ -151,6 +160,8 @@ export function AbilitiesTab({
   abilities: (AbilitySummary | SheetAbility)[];
   errors?: Record<string, string>;
   costContext: CostContext;
+  /** Usar y deshacer; nulo si quien mira no puede. */
+  use: AbilityUse | null;
   initialQuery?: string;
 }) {
   const [query, setQuery] = useState(initialQuery);
@@ -171,9 +182,21 @@ export function AbilitiesTab({
           onChange={(event) => setQuery(event.target.value)}
           className={input}
         />
-        {context.canEdit && (
-          <NewAbilityForm worldSlug={worldSlug} sheetId={sheetId} sheetHref={sheetHref} />
-        )}
+        <span className="flex flex-wrap items-center gap-3">
+          {use && (
+            <button
+              type="button"
+              disabled={use.busy || !data.lastUse}
+              onClick={use.undo}
+              className="text-wiki-link text-sm hover:underline disabled:opacity-50"
+            >
+              {es.abilities.undo}
+            </button>
+          )}
+          {context.canEdit && (
+            <NewAbilityForm worldSlug={worldSlug} sheetId={sheetId} sheetHref={sheetHref} />
+          )}
+        </span>
       </div>
       {groups.length === 0 && (
         <p className="text-wiki-muted text-sm">
@@ -192,6 +215,7 @@ export function AbilitiesTab({
                 ability={ability}
                 href={`${sheetHref}?habilidad=${ability.id}`}
                 costContext={costContext}
+                use={use}
               />
             ))}
           </ul>
