@@ -260,12 +260,19 @@ Unique `(world_id, campaign_id)`. El tema de una campaña guarda **solo lo que c
 | `sheet_fields` | Campos de cada módulo: `key`, `label`, `kind`, `value` (con la corrección manual dentro, `override`), `formula`, `origin` (molde o jugador), `is_hidden`, archivado. Las monedas son campos `number` con `config.coin_value`, y los espacios son `kind = slot` con `{capacity}`. |
 | `sheet_items` | Objetos de una ficha: `name`, `quantity`, `uses`, `types`, `rarity`, `equipped`, `slot_key`, `slot_cost`, `description`, `page_id` opcional, `pending_to_sheet_id` mientras se ofrece a otra ficha, y borrado suave. |
 | `world_items` | Catálogo del mundo: los mismos datos, más `is_public`. Lo que se toma es una copia independiente. |
+| `effect_lines` | Renglones de efecto `{target, step, value}` de un objeto (`sheet_items`), de un objeto del catálogo (`world_items`) o de un estado, con `is_hidden` (lo decide el GM). Sin acceso directo. |
+| `sheet_temp_effects` | Efectos temporales de una ficha: nombre, renglones, `rounds` o «hasta descansar», `active`. Sin acceso directo. |
 
 Se leen con `get_sheet` (sin lo oculto para el jugador) y `get_sheet_locked_variables` (solo los nombres que necesita el 🔒).
 El inventario se lee y se escribe solo con funciones: objetos (`create_sheet_item`, `set_sheet_item_equipped`…), monedas
 (`convert_sheet_currency`), catálogo y entregas (`send_sheet_item`, `accept_sheet_item`, `reject_sheet_item`,
 `cancel_sheet_item`). La página de un objeto es `pages.kind = 'item'`, nace cuando alguien va a escribir, y queda fuera de
 las listas de la wiki. `definition.itemOptions` guarda las listas de tipos y rarezas del molde.
+Los efectos van por funciones: `set_effect_lines`, `set_effect_line_hidden`, `get_sheet_effects`, `get_catalog_effect_lines`,
+`add_temp_effect`, `update_temp_effect`, `remove_temp_effect`, `advance_sheet_round` y `rest_sheet`. La receta de cálculo
+(pasos `{key, label, join, formula}`) está en `worlds.effect_recipe` (`get_world_effect_recipe` / `set_world_effect_recipe`) y,
+si la ficha tiene la suya, en `character_sheets.effect_recipe` (`set_sheet_effect_recipe`). Los efectos de un estado viven en
+`config.effects` de su campo. El cálculo (`resolveSheetEffects`) es código puro y no guarda nada.
 Se escriben con `change_sheet_field`, `add_sheet_field`, `update_sheet_field`, `delete_sheet_field`, `set_sheet_field_hidden` y
 `set_sheet_module_public`. Los moldes se editan con `save_sheet_template` y se aplican con `preview_sheet_template_apply` y
 `apply_sheet_template`. El retrato es del personaje: `set_character_portrait`.
