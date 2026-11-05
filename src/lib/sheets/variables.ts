@@ -1,10 +1,9 @@
 import { LOCKED } from "@/engines/formula/evaluate";
-import {
-  evaluateVariables,
-  type VariableDefinition,
-  type VariableResult,
-} from "@/engines/formula/variables";
+import { evaluateVariables, type VariableResult } from "@/engines/formula/variables";
 import { formatResult } from "@/lib/sheet/sheet";
+import { asNumber, baseVariableDefinitions } from "./base-variables";
+import { computeEffects, type EffectLine } from "./effects";
+import type { EffectRecipe } from "./effects-recipe";
 import type { SheetFieldConfig, SheetFieldKind, SheetModuleGroup } from "./definition";
 
 // Lo que llega de get_sheet y cómo se calcula: cada campo es una variable (@fuerza) con las mismas
@@ -48,62 +47,16 @@ export type SheetView = {
   fields: SheetField[];
 };
 
-const asNumber = (value: unknown): number | null => (typeof value === "number" ? value : null);
-
 /** Las variables de una ficha, tal como las ve quien mira (`locked`: las que no puede ver). */
 export function sheetVariables(
   fields: readonly SheetField[],
   locked: readonly string[] = [],
+  effects?: { lines: readonly EffectLine[]; recipe: EffectRecipe },
 ): Record<string, VariableResult> {
-  const found: [string, VariableDefinition][] = [];
-  const numberOrEmpty = (key: string, value: unknown): VariableDefinition => {
-    const number = asNumber(value);
-    return number === null ? { error: `@${key} no tiene valor.` } : { value: number };
-  };
-  for (const field of fields) {
-    switch (field.kind) {
-      case "number": {
-        const override = asNumber(field.value.override);
-        if (override !== null) found.push([field.key, { value: override }]);
-        else if (field.formula) found.push([field.key, { formula: field.formula }]);
-        else found.push([field.key, numberOrEmpty(field.key, field.value.number)]);
-        break;
-      }
-      case "resource":
-        found.push([field.key, numberOrEmpty(field.key, field.value.current)]);
-        found.push([
-          `${field.key}_max`,
-          field.formula
-            ? { formula: field.formula }
-            : numberOrEmpty(`${field.key}_max`, field.value.max),
-        ]);
-        break;
-      case "training":
-        found.push([field.key, numberOrEmpty(field.key, field.value.current)]);
-        break;
-      case "checkbox":
-        found.push([field.key, { value: field.value.checked === true ? 1 : 0 }]);
-        break;
-      case "status":
-        found.push([field.key, { value: field.value.on === true ? 1 : 0 }]);
-        break;
-      case "text":
-      case "dice":
-      case "slot":
-        break;
-    }
-  }
-
-  const definitions: Record<string, VariableDefinition> = {};
-  const seen = new Set<string>();
-  for (const [key, definition] of found) {
-    definitions[key] = seen.has(key)
-      ? { error: `Hay dos variables @${key}: cambia la clave de una.` }
-      : definition;
-    seen.add(key);
-  }
-  for (const key of locked) definitions[key] = { locked: true };
-  return evaluateVariables(definitions);
+  const definitions = baseVariableDefinitions(fields, locked);
+  return effects
+    ? computeEffects(definitions, fields, locked, effects).variables
+    : evaluateVariables(definitions);
 }
 
 export type FieldDisplay =
@@ -182,13 +135,22 @@ export function fieldDisplay(
   }
 }
 
-/** Los dados de la ficha: no entran en fórmulas, pero sí en tiradas como @clave. */
-export function sheetDiceNotations(fields: readonly SheetField[]): Record<string, string> {
+/** Los dados de la ficha: no entran en fórmulas, pero sí en tiradas como @clave (con su bono de efectos). */
+export function sheetDiceNotations(
+  fields: readonly SheetField[],
+  diceBonus: Record<string, number> = {},
+): Record<string, string> {
   const notations: Record<string, string> = {};
   for (const field of fields) {
     if (field.kind !== "dice") continue;
     const notation = field.value.notation;
-    if (typeof notation === "string" && notation.trim()) notations[field.key] = notation.trim();
+    if (typeof notation !== "string" || !notation.trim()) continue;
+    // (sin el ruido de la coma flotante: 0.1 + 0.2 no es 0.30000000000000004)
+    const bonus = Math.round((diceBonus[field.key] ?? 0) * 1e6) / 1e6;
+    notations[field.key] =
+      bonus === 0
+        ? notation.trim()
+        : `${notation.trim()} ${bonus > 0 ? "+" : "-"} ${Math.abs(bonus)}`;
   }
   return notations;
 }
