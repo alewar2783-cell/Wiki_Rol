@@ -13,8 +13,10 @@ import {
   rollVisibilities,
 } from "@/lib/dice/roll-input";
 import { pageVariables } from "@/lib/sheet/sheet";
-import { sheetDiceNotations, sheetVariables } from "@/lib/sheets/variables";
+import { resolveSheetEffects } from "@/lib/sheets/effects";
+import { sheetDiceNotations } from "@/lib/sheets/variables";
 import { flattenBlocks, getLockedVariables, getPageBlocks } from "@/server/queries/blocks";
+import { getSheetEffects } from "@/server/queries/effects";
 import { getPageInfobox } from "@/server/queries/infobox";
 import { getActiveSession } from "@/server/queries/sessions";
 import { getSheet, getSheetIdOfPage, getSheetLockedVariables } from "@/server/queries/sheets";
@@ -71,24 +73,27 @@ export async function rollDice(raw: RollInput): Promise<RollOutcome> {
   let expression = formula;
   if (variablesOf(read.value).length > 0) {
     if (!pageId) return failure(es.dice.errors.noSheet);
-    const [blocks, infobox, locked, sheetLocked] = await Promise.all([
+    const [blocks, infobox, locked, sheetLocked, effects] = await Promise.all([
       getPageBlocks(pageId),
       getPageInfobox(pageId),
       getLockedVariables(pageId),
       sheet ? getSheetLockedVariables(sheet.id) : Promise.resolve([]),
+      sheet ? getSheetEffects(sheet.id) : Promise.resolve(null),
     ]);
+    // Los efectos de lo equipado cambian @fuerza y suman su bono a los dados (@dano → 1d8 + 2)
+    const withEffects = sheet ? resolveSheetEffects(sheet.fields, sheetLocked, effects, []) : null;
     const variables = {
       ...pageVariables(
         flattenBlocks(blocks),
         infobox.properties.map(({ key, type, value }) => ({ key, type, value })),
         locked,
       ),
-      ...(sheet ? sheetVariables(sheet.fields, sheetLocked) : {}),
+      ...(withEffects?.variables ?? {}),
     };
     const resolved = resolveVariables(
       formula,
       variables,
-      sheet ? sheetDiceNotations(sheet.fields) : {},
+      sheet ? sheetDiceNotations(sheet.fields, withEffects?.diceBonus) : {},
     );
     if (!resolved.ok) return failure(resolved.error.message);
     expression = resolved.value;

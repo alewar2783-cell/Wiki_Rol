@@ -5,6 +5,7 @@ import {
   effectTargets,
   type EffectLine,
   liveEffectLines,
+  resolveSheetEffects,
   type SheetEffects,
   sheetBreakdowns,
 } from "./effects";
@@ -337,5 +338,54 @@ describe("liveEffectLines", () => {
       lines: [line({ id: null, sourceKind: null, sourceId: null, sourceName: null, hidden: true })],
     });
     expect(liveEffectLines(anonymous, { fields: [], items: [] })[0]?.active).toBe(true);
+  });
+});
+
+describe("resolveSheetEffects", () => {
+  const effects = (patch: Partial<SheetEffects> = {}): SheetEffects => ({
+    recipe,
+    ownRecipe: false,
+    lines: [],
+    temps: [],
+    ...patch,
+  });
+  const ring = line({ sourceKind: "item", sourceId: "anillo", active: false });
+  const tree = (extra: Partial<SheetEffects> = {}) => effects({ lines: [ring], ...extra });
+
+  it("uses the equipped state of the items right now, not the server's", () => {
+    const fields = [strength()];
+    const off = resolveSheetEffects(fields, [], tree(), [{ id: "anillo", equipped: false }]);
+    expect(numberOf(off.variables, "fuerza")).toBe(12);
+    const on = resolveSheetEffects(fields, [], tree(), [{ id: "anillo", equipped: true }]);
+    expect(numberOf(on.variables, "fuerza")).toBe(14);
+    expect(on.breakdowns.fuerza?.result).toBe(14);
+    expect(on.lines).toHaveLength(1);
+  });
+
+  it("gives the bonus of a dice field so a roll carries it", () => {
+    const fields = [field("dano", "dice", { notation: "D34" })];
+    const bonus = tree({ lines: [line({ target: "dano", active: true })] });
+    const result = resolveSheetEffects(fields, [], bonus, []);
+    expect(sheetDiceNotations(fields, result.diceBonus).dano).toBe("D34 + 2");
+  });
+
+  it("without effects from the server it still applies the effects of the template's statuses", () => {
+    const fields = [
+      strength(),
+      field(
+        "furia",
+        "status",
+        { on: true },
+        { config: { effects: [{ target: "fuerza", step: "sumar", value: 4 }] } },
+      ),
+    ];
+    const result = resolveSheetEffects(fields, [], null, []);
+    expect(numberOf(result.variables, "fuerza")).toBe(16);
+    expect(result.recipe).toEqual(defaultEffectRecipe());
+  });
+
+  it("is the same as the plain variables when there is nothing to apply", () => {
+    const fields = [strength(), field("mod", "number", {}, { formula: "@fuerza + 1" })];
+    expect(resolveSheetEffects(fields, [], null, []).variables).toEqual(sheetVariables(fields, []));
   });
 });

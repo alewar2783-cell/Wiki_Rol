@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { CatalogEffectLine } from "./effects";
 import type { SheetField } from "./variables";
 
 export type SheetItem = {
@@ -38,7 +39,11 @@ export type SlotUsage = {
   over: boolean;
   items: SheetItem[];
 };
-export type CatalogItem = Omit<SheetItem, "sheetId" | "equipped"> & { isPublic: boolean };
+export type CatalogItem = Omit<SheetItem, "sheetId" | "equipped"> & {
+  isPublic: boolean;
+  /** Sus efectos al equiparlo (los ocultos solo los ve el GM). */
+  effects: CatalogEffectLine[];
+};
 export type CatalogOptions = SheetInventory["options"] & {
   slots: { key: string; label: string }[];
 };
