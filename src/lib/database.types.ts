@@ -359,17 +359,23 @@ isOneToOne: false
                   ]
                 },"effect_lines": {
                   Row: {
-                    "catalog_item_id": string | null,"created_at": string,"field_id": string | null,"id": string,"is_hidden": boolean,"item_id": string | null,"position": string,"step": string,"target": string,"temp_id": string | null,"updated_at": string,"updated_by": string | null,"value": number,"world_id": string
+                    "ability_id": string | null,"ability_part": string | null,"catalog_item_id": string | null,"created_at": string,"field_id": string | null,"id": string,"is_hidden": boolean,"item_id": string | null,"position": string,"step": string,"target": string,"temp_id": string | null,"updated_at": string,"updated_by": string | null,"value": number,"world_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "catalog_item_id"?: string | null,"created_at"?: string,"field_id"?: string | null,"id"?: string,"is_hidden"?: boolean,"item_id"?: string | null,"position"?: string,"step": string,"target": string,"temp_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"value": number,"world_id": string
+                    "ability_id"?: string | null,"ability_part"?: string | null,"catalog_item_id"?: string | null,"created_at"?: string,"field_id"?: string | null,"id"?: string,"is_hidden"?: boolean,"item_id"?: string | null,"position"?: string,"step": string,"target": string,"temp_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"value": number,"world_id": string
                   }
                   Update: {
-                    "catalog_item_id"?: string | null,"created_at"?: string,"field_id"?: string | null,"id"?: string,"is_hidden"?: boolean,"item_id"?: string | null,"position"?: string,"step"?: string,"target"?: string,"temp_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"value"?: number,"world_id"?: string
+                    "ability_id"?: string | null,"ability_part"?: string | null,"catalog_item_id"?: string | null,"created_at"?: string,"field_id"?: string | null,"id"?: string,"is_hidden"?: boolean,"item_id"?: string | null,"position"?: string,"step"?: string,"target"?: string,"temp_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"value"?: number,"world_id"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "effect_lines_ability_fk"
+      columns: ["ability_id","world_id"]
+isOneToOne: false
+      referencedRelation: "sheet_abilities"
+      referencedColumns: ["id","world_id"]
+    },{
       foreignKeyName: "effect_lines_catalog_item_id_world_id_fkey"
       columns: ["catalog_item_id","world_id"]
 isOneToOne: false
@@ -1532,8 +1538,11 @@ isOneToOne: false
 "effect_assert_source":
 { Args: { "p_id": string,"p_kind": string }; Returns: Record<string, unknown>
                            },
+"effect_line_is_of":
+{ Args: { "p_id": string,"p_kind": string,"p_line": Omit<Database["public"]['Tables']["effect_lines"]['Row'], Database["public"]['Tables']["effect_lines"]['ComputedFields']> }; Returns: boolean
+                           },
 "effect_line_sheet":
-{ Args: { "p_field": string,"p_item": string,"p_temp": string }; Returns: string
+{ Args: { "p_ability": string,"p_field": string,"p_item": string,"p_temp": string }; Returns: string
                            },
 "effect_lines_shape_is_valid":
 { Args: { "p_lines": Json }; Returns: boolean
@@ -2065,6 +2074,9 @@ isOneToOne: false
                            },
 "sheet_ability_last_use":
 { Args: { "p_sheet_id": string,"p_viewer": string }; Returns: Json
+                           },
+"sheet_ability_lines":
+{ Args: { "p_ability": Omit<Database["public"]['Tables']["sheet_abilities"]['Row'], Database["public"]['Tables']["sheet_abilities"]['ComputedFields']>,"p_part": string,"p_viewer": string }; Returns: Json
                            },
 "sheet_ability_lock":
 { Args: { "p_id": string }; Returns: {
