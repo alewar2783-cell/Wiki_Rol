@@ -508,6 +508,38 @@ export const es = {
       itemMark: "Tiene efectos",
       itemMarkOff: "Tiene efectos (se aplican al equiparlo)",
     },
+    recipe: {
+      title: "Efectos",
+      sheetTitle: "Receta de esta ficha",
+      worldHint:
+        "La receta dice en qué orden y cómo se aplican los efectos a un número. Es la de todo el mundo; cada ficha puede tener la suya.",
+      sheetHint:
+        "Esta receta solo rige en esta ficha. Si no la cambias, la ficha sigue la receta del mundo.",
+      stepsHint:
+        "Cada paso junta los efectos de su tipo en @x y cambia el valor @v. @base es el número antes de los efectos. Quitar un paso deja sin efecto a los renglones de ese tipo.",
+      probe: "Probar con",
+      probeOf: (name: string) => `Valor de ejemplo de @${name}`,
+      stepName: (label: string) => `Nombre del paso ${label}`,
+      stepJoin: (label: string) => `Cómo se juntan los efectos de ${label}`,
+      stepFormula: (label: string) => `Fórmula de ${label}`,
+      joins: {
+        sum: "Se suman",
+        product: "Se multiplican",
+        max: "Vale el mayor",
+        min: "Vale el menor",
+      },
+      moveUp: (label: string) => `Subir ${label}`,
+      moveDown: (label: string) => `Bajar ${label}`,
+      removeStep: (label: string) => `Quitar ${label}`,
+      addStep: "Agregar un paso",
+      newStep: "Paso nuevo",
+      result: "Resultado",
+      restoreFactory: "Restaurar la de fábrica",
+      backToWorld: "Volver a la del mundo",
+      save: "Guardar",
+      saved: "Receta guardada.",
+      ownMark: "propia",
+    },
     active: {
       title: "Efectos activos",
       none: "Sin efectos temporales.",

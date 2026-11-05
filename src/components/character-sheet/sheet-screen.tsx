@@ -26,6 +26,7 @@ import {
   updateSheetField,
 } from "@/server/actions/sheets";
 import type { ImageInfo } from "@/server/queries/assets";
+import { SheetRecipe } from "./effects/sheet-recipe";
 import { BreakdownDialog } from "./effects/breakdown-dialog";
 import { InventoryTab } from "./inventory/inventory-tab";
 import { useItemChanges } from "./inventory/item-changes";
@@ -329,6 +330,14 @@ export function SheetScreen({
           ...(notes ? { notas: notes } : {}),
         }}
       />
+      {canEdit && effects && (
+        <SheetRecipe
+          worldSlug={worldSlug}
+          sheetId={sheet.id}
+          recipe={effects.recipe}
+          own={effects.ownRecipe}
+        />
+      )}
       {openBreakdown && (
         <BreakdownDialog breakdown={openBreakdown} onClose={() => setOpenKey(null)} />
       )}
