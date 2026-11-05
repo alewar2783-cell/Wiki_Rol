@@ -13,8 +13,16 @@ import {
   resolveSheetEffects,
   type SheetEffects,
 } from "@/lib/sheets/effects";
+import {
+  abilityCategories,
+  type AbilitySummary,
+  type SheetAbilities,
+  type SheetAbility,
+} from "@/lib/sheets/abilities";
+import { ABILITIES_MODULE } from "@/lib/sheets/definition";
 import type { CatalogItem, panelState, SheetInventory, SheetItem } from "@/lib/sheets/inventory";
 import type { SheetField, SheetView } from "@/lib/sheets/variables";
+import { updateAbility } from "@/server/actions/abilities";
 import { setEffectLines } from "@/server/actions/effects";
 import {
   addSheetField,
@@ -26,10 +34,12 @@ import {
   updateSheetField,
 } from "@/server/actions/sheets";
 import type { ImageInfo } from "@/server/queries/assets";
+import { AbilitiesTab } from "./abilities/abilities-tab";
+import { AbilityPanel, type AbilityChange } from "./abilities/ability-panel";
 import { SheetRecipe } from "./effects/sheet-recipe";
 import { BreakdownDialog } from "./effects/breakdown-dialog";
 import { InventoryTab } from "./inventory/inventory-tab";
-import { useItemChanges } from "./inventory/item-changes";
+import { useItemChanges, useItemSaver } from "./inventory/item-changes";
 import { SheetItemPanel } from "./inventory/item-panel";
 import type { FieldActions, FieldPatch } from "./sheet-field";
 import { SheetHud } from "./sheet-hud";
@@ -42,6 +52,7 @@ import { SheetTabs } from "./sheet-tabs";
 
 const NO_ITEMS: SheetItem[] = [];
 const NO_LINES: EffectLine[] = [];
+const NO_ABILITIES: (AbilitySummary | SheetAbility)[] = [];
 // A un compañero sin Objetos públicos no le llegan objetos, pero sí las monedas y espacios públicos
 const NO_INVENTORY: SheetInventory = {
   items: NO_ITEMS,
@@ -72,6 +83,9 @@ export function SheetScreen({
   catalog,
   panel,
   itemPage,
+  abilities,
+  abilityPanel,
+  abilityPage,
 }: {
   worldSlug: string;
   sheet: SheetView;
@@ -92,6 +106,12 @@ export function SheetScreen({
   panel: ReturnType<typeof panelState<SheetItem>>;
   /** Los bloques del objeto abierto, si tiene página y quien mira la puede leer. */
   itemPage: ReactNode;
+  /** Las habilidades, si quien mira las puede ver. */
+  abilities: SheetAbilities | null;
+  /** Qué habilidad pide abrir la dirección. */
+  abilityPanel: ReturnType<typeof panelState<AbilitySummary | SheetAbility>>;
+  /** Los bloques de la habilidad abierta, si tiene página y quien mira la puede leer. */
+  abilityPage: ReactNode;
 }) {
   const router = useRouter();
   const [live, setLive] = useState(false);
@@ -125,6 +145,14 @@ export function SheetScreen({
     [sheet.fields, pending],
   );
   const itemChanges = useItemChanges(inventory?.items ?? NO_ITEMS, worldSlug);
+  const saveAbility = useCallback(
+    (id: string, patch: AbilityChange) => updateAbility({ worldSlug, id, patch }),
+    [worldSlug],
+  );
+  const abilityChanges = useItemSaver<AbilitySummary | SheetAbility, AbilityChange>(
+    abilities?.abilities ?? NO_ABILITIES,
+    saveAbility,
+  );
   // Equipar o prender un estado cambia los números al instante, sin esperar al servidor
   const targets = useMemo(() => effectTargets(fields), [fields]);
   // Los renglones de cada origen: la misma lista mientras el servidor no mande otra
@@ -268,6 +296,11 @@ export function SheetScreen({
   // Los renglones del objeto abierto (los anónimos no son de nadie: no entran)
   const openItemId = openItem?.id ?? null;
   const openItemLines = openItemId ? linesOf("item", openItemId) : NO_LINES;
+  const abilitiesModule = sheet.modules.find((module) => module.key === ABILITIES_MODULE);
+  const openAbility =
+    abilityPanel.kind === "open"
+      ? (abilityChanges.items.find((one) => one.id === abilityPanel.item.id) ?? abilityPanel.item)
+      : null;
 
   return (
     <div data-page-id={sheet.pageId} className="mx-auto flex max-w-5xl flex-col gap-4">
@@ -275,7 +308,11 @@ export function SheetScreen({
       <span
         hidden
         data-live-sheet={live ? "on" : "off"}
-        data-sheet-saving={Object.keys(pending).length > 0 || itemChanges.saving ? "yes" : "no"}
+        data-sheet-saving={
+          Object.keys(pending).length > 0 || itemChanges.saving || abilityChanges.saving
+            ? "yes"
+            : "no"
+        }
       />
       {!canEdit && isGm && <p className="text-wiki-warning text-sm">{es.sheets.viewAsReadOnly}</p>}
       {panel.kind === "gone" && (
@@ -283,6 +320,14 @@ export function SheetScreen({
           {es.inventory.form.gone}{" "}
           <Link href={sheetHref} scroll={false} className="text-wiki-link hover:underline">
             {es.inventory.form.backToSheet}
+          </Link>
+        </p>
+      )}
+      {abilityPanel.kind === "gone" && (
+        <p role="status" className="text-wiki-warning text-sm">
+          {es.abilities.form.gone}{" "}
+          <Link href={sheetHref} scroll={false} className="text-wiki-link hover:underline">
+            {es.abilities.form.backToSheet}
           </Link>
         </p>
       )}
@@ -327,6 +372,23 @@ export function SheetScreen({
                 ),
               }
             : {}),
+          ...(abilities && abilitiesModule
+            ? {
+                habilidades: (
+                  <AbilitiesTab
+                    worldSlug={worldSlug}
+                    sheetId={sheet.id}
+                    sheetHref={sheetHref}
+                    module={abilitiesModule}
+                    context={context}
+                    data={abilities}
+                    abilities={abilityChanges.items}
+                    errors={abilityChanges.errors}
+                    costContext={{ fields, items: itemChanges.items }}
+                  />
+                ),
+              }
+            : {}),
           ...(notes ? { notas: notes } : {}),
         }}
       />
@@ -340,6 +402,22 @@ export function SheetScreen({
       )}
       {openBreakdown && (
         <BreakdownDialog breakdown={openBreakdown} onClose={() => setOpenKey(null)} />
+      )}
+      {openAbility && abilities && (
+        <AbilityPanel
+          key={openAbility.id}
+          worldSlug={worldSlug}
+          sheetId={sheet.id}
+          ability={openAbility}
+          closeHref={sheetHref}
+          canEdit={canEdit}
+          isGm={isGm}
+          showPage={sheet.viewer !== "mate"}
+          categories={abilityCategories(abilities.categories, abilities.extraCategories)}
+          change={abilityChanges.change}
+          error={abilityChanges.errors[openAbility.id]}
+          page={abilityPage}
+        />
       )}
       {openItem && inventory && (
         <SheetItemPanel

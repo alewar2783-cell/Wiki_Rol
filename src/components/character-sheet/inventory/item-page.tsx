@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState, useTransition } from "react";
 import { es } from "@/i18n/es";
-import type { InventoryOutcome } from "@/server/actions/inventory";
+type EnsureOutcome = { ok: true } | { ok: false; error: string };
 
 /**
  * La página de bloques de un objeto. Casi ninguno la necesita, así que se crea recién cuando alguien
@@ -15,7 +15,7 @@ export function ItemPage({
   children,
 }: {
   pageId: string | null;
-  ensure: (() => Promise<InventoryOutcome>) | null;
+  ensure: (() => Promise<EnsureOutcome>) | null;
   children: ReactNode;
 }) {
   const router = useRouter();
