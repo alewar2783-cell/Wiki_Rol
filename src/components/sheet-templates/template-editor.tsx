@@ -6,6 +6,7 @@ import { es } from "@/i18n/es";
 import { uniqueKey } from "@/lib/sheet/sheet";
 import {
   IDENTITY_MODULE,
+  ABILITIES_MODULE,
   OBJECTS_MODULE,
   resourceDisplays,
   type ResourceDisplay,
@@ -25,7 +26,10 @@ import { saveSheetTemplate } from "@/server/actions/sheet-templates";
 import type { SheetTemplate } from "@/server/queries/sheets";
 import {
   addField,
+  addAbilitiesModule,
   addObjectsModule,
+  setAbilityCategories,
+  withNegative,
   type FieldPlace,
   issuesOf,
   moveField,
@@ -302,6 +306,7 @@ export function TemplateEditor({
       {draft.modules.map((module, moduleIndex) => {
         const isIdentity = module.key === IDENTITY_MODULE;
         const isObjects = module.key === OBJECTS_MODULE;
+        const isAbilities = module.key === ABILITIES_MODULE;
         return (
           <section
             key={module.key}
@@ -319,7 +324,7 @@ export function TemplateEditor({
               />
               <select
                 aria-label={t.moduleGroup(module.label)}
-                disabled={isObjects}
+                disabled={isObjects || isAbilities}
                 value={module.group}
                 onChange={(event) =>
                   setModule(moduleIndex, { group: event.target.value as SheetModuleGroup })
@@ -397,6 +402,7 @@ export function TemplateEditor({
             {problem(`modules.${moduleIndex}.key`)}
 
             {isObjects && <p className="text-wiki-muted text-xs">{t.objectsHint}</p>}
+            {isAbilities && <p className="text-wiki-muted text-xs">{t.abilitiesHint}</p>}
             {module.fields.map((field, fieldIndex) => {
               const place = `${moduleIndex}:${fieldIndex}`;
               const locked = savedKeys.has(field.key) && firstPlaceOf.get(field.key) === place;
@@ -466,6 +472,21 @@ export function TemplateEditor({
                         </option>
                       ))}
                     </select>
+                  )}
+                  {field.kind === "resource" && (
+                    <label className="flex items-center gap-1 text-xs">
+                      <input
+                        type="checkbox"
+                        aria-label={`${t.negativeResource}: ${field.label}`}
+                        checked={field.config?.negative === true}
+                        onChange={(event) =>
+                          setField(moduleIndex, fieldIndex, (old) =>
+                            withNegative(old, event.target.checked),
+                          )
+                        }
+                      />
+                      {t.negativeResource}
+                    </label>
                   )}
                   <DefaultValue
                     key={field.key}
@@ -548,7 +569,7 @@ export function TemplateEditor({
                 </div>
               );
             })}
-            {!isObjects && (
+            {!isObjects && !isAbilities && (
               <AddField
                 moduleLabel={module.label}
                 onAdd={(label, kind) => change(addField(draft, moduleIndex, label, kind))}
@@ -590,6 +611,29 @@ export function TemplateEditor({
           <Plus size={14} aria-hidden /> {t.addObjects}
         </button>
       )}
+
+      {!draft.modules.some((module) => module.key === ABILITIES_MODULE) && (
+        <button
+          type="button"
+          onClick={() => change(addAbilitiesModule(draft))}
+          className="text-wiki-link flex items-center gap-1 self-start text-sm hover:underline"
+        >
+          <Plus size={14} aria-hidden /> {t.addAbilities}
+        </button>
+      )}
+
+      <section aria-label={t.abilityCategories} className="flex flex-col gap-1">
+        <h3 className="text-sm font-semibold">{t.abilityCategories}</h3>
+        <p className="text-wiki-muted text-xs">{t.abilityCategoriesHint}</p>
+        <textarea
+          aria-label={t.abilityCategories}
+          rows={4}
+          defaultValue={(draft.abilityOptions?.categories ?? []).join("\n")}
+          onBlur={(event) => change(setAbilityCategories(draft, event.target.value.split("\n")))}
+          className={`${input} resize-y`}
+        />
+        {problem("abilityOptions")}
+      </section>
 
       <section aria-label={t.itemLists} className="flex flex-col gap-1">
         <h3 className="text-sm font-semibold">{t.itemLists}</h3>

@@ -2,6 +2,7 @@ import { uniqueKey } from "@/lib/sheet/sheet";
 import { es } from "@/i18n/es";
 import {
   type ItemOptions,
+  ABILITIES_MODULE,
   OBJECTS_MODULE,
   type SheetDefinition,
   sheetDefinitionSchema,
@@ -139,6 +140,38 @@ export function addObjectsModule(draft: SheetDefinition): SheetDefinition {
       },
     ],
   };
+}
+
+/** Las categorías de las habilidades del molde. */
+export function setAbilityCategories(
+  draft: SheetDefinition,
+  categories: readonly string[],
+): SheetDefinition {
+  return { ...draft, abilityOptions: { categories: cleanList(categories) } };
+}
+
+/** El módulo de habilidades de la ficha. Es uno solo: si ya está, no hace nada. */
+export function addAbilitiesModule(draft: SheetDefinition): SheetDefinition {
+  if (draft.modules.some((module) => module.key === ABILITIES_MODULE)) return draft;
+  return {
+    ...draft,
+    modules: [
+      ...draft.modules,
+      {
+        key: ABILITIES_MODULE,
+        label: es.sheets.templates.abilitiesModule,
+        group: "habilidades",
+        fields: [],
+      },
+    ],
+  };
+}
+
+/** Un recurso que puede quedar bajo 0 (hasta 1 − su máximo). */
+export function withNegative(field: SheetFieldDefinition, negative: boolean): SheetFieldDefinition {
+  const config = { ...field.config };
+  delete config.negative;
+  return { ...field, config: negative ? { ...config, negative: true } : config };
 }
 
 export function removeField(
