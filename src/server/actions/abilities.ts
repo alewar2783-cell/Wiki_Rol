@@ -35,13 +35,13 @@ function abilityFailure(error: RpcError) {
 /** Ejecuta una escritura, salvo en "Ver como…", que es para mirar. */
 async function run(
   worldSlug: string,
-  rpc: (supabase: Supabase) => PromiseLike<RpcResult>,
+  rpc: (supabase: Supabase, worldId: string) => PromiseLike<RpcResult>,
   withId = false,
 ): Promise<AbilityOutcome> {
   const world = await getWorldContext(worldSlug);
   if (!world) return failure(es.sheets.errors.notYours);
   if (await getViewAs(world)) return failure(es.dice.errors.viewAs);
-  const result = await rpc(await createSupabaseServerClient());
+  const result = await rpc(await createSupabaseServerClient(), world.id);
   if (result.error) return abilityFailure(result.error);
   if (!withId) return { ok: true };
   return typeof result.data === "string"
@@ -198,7 +198,7 @@ async function runUse(
 }
 
 /** Usa la habilidad: descuenta lo que cueste, avisa a la mesa y aplica lo que corresponda. */
-export async function useAbility(raw: z.input<typeof useInput>): Promise<UseOutcome> {
+export async function activateAbility(raw: z.input<typeof useInput>): Promise<UseOutcome> {
   const parsed = useInput.safeParse(raw);
   if (!parsed.success) return invalid();
   const { worldSlug, id, confirm, maxes } = parsed.data;
@@ -218,5 +218,21 @@ export async function undoAbilityUse(raw: z.input<typeof undoInput>): Promise<Us
   const { worldSlug, sheetId } = parsed.data;
   return runUse(worldSlug, (supabase) =>
     supabase.rpc("undo_sheet_ability_use", { p_sheet_id: sheetId }),
+  );
+}
+
+// ── Política del mundo ─────────────────────────────────────────────────
+
+const policyInput = z.object({ worldSlug: worldSlugSchema, policy: z.enum(["warn", "block"]) });
+
+/** Qué pasa si no alcanza el costo y la barra queda bajo 0: avisar o bloquear. Solo el GM. */
+export async function setAbilityUsePolicy(
+  raw: z.input<typeof policyInput>,
+): Promise<AbilityOutcome> {
+  const parsed = policyInput.safeParse(raw);
+  if (!parsed.success) return invalid();
+  const { worldSlug, policy } = parsed.data;
+  return run(worldSlug, (supabase, worldId) =>
+    supabase.rpc("set_world_ability_policy", { p_world_id: worldId, p_policy: policy }),
   );
 }

@@ -16,6 +16,7 @@ import {
 import type { EditableLine, EffectLineInput } from "./effects/effect-lines-model";
 import { EffectMark } from "./effects/effect-mark";
 import { SheetStatusEffects, templateEffectsOf } from "./effects/status-effects";
+import { NegativeMark } from "./abilities/negative-mark";
 
 // Un campo de la ficha. Se edita en el lugar y se guarda solo al salir del campo (o con − y +).
 // Mientras alguien escribe, un aviso en tiempo real no pisa lo que está escribiendo.
@@ -278,12 +279,14 @@ function ResourceControl({
                 <EffectMark breakdown={maxBreakdown} onOpen={onOpenBreakdown} />
               </>
             )}
+            <NegativeMark current={current} />
           </span>
         ) : (
           <span className="flex items-center gap-1 text-sm tabular-nums">
             {display.kind === "value" && display.text}
             {display.kind === "locked" && <Lock size={12} aria-label={es.sheets.locked} />}
             {display.kind === "error" && "—"}
+            <NegativeMark current={current} />
             {maxBreakdown && <EffectMark breakdown={maxBreakdown} onOpen={onOpenBreakdown} />}
           </span>
         )}

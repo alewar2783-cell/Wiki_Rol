@@ -4,11 +4,14 @@ import { Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState, useTransition } from "react";
 import { es } from "@/i18n/es";
-import type { AbilitySummary, SheetAbility } from "@/lib/sheets/abilities";
+import type { AbilitySummary, CostContext, SheetAbility } from "@/lib/sheets/abilities";
 import { deleteAbility, ensureAbilityPage, setAbilityHidden } from "@/server/actions/abilities";
 import { ItemPage } from "../inventory/item-page";
 import { ItemPanel } from "../inventory/item-panel";
 import { AbilityForm, type AbilityFormValues } from "./ability-form";
+import { AbilityRules } from "./ability-rules";
+import type { AbilityUse } from "./use-ability";
+import { UseButton } from "./use-button";
 
 // El panel de una habilidad, sin salir de la ficha: la dirección suma ?habilidad=<id>, para poder recargar
 // o compartir el enlace. En PC ocupa un costado; en el celular, toda la pantalla.
@@ -134,6 +137,8 @@ export function AbilityPanel({
   change,
   error,
   page,
+  costContext,
+  use,
   children,
 }: {
   worldSlug: string;
@@ -148,7 +153,11 @@ export function AbilityPanel({
   error: string | undefined;
   /** Los bloques de la página, si ya tiene una. */
   page: ReactNode;
-  /** Lo que las tareas siguientes suman al panel (costos, usos, efectos). */
+  /** Los recursos y objetos que una habilidad puede gastar. */
+  costContext: CostContext;
+  /** Usar y deshacer; nulo si quien mira no puede. */
+  use: AbilityUse | null;
+  /** Lo que las tareas siguientes suman al panel (efectos). */
   children?: ReactNode;
 }) {
   const full = isFull(ability) ? ability : null;
@@ -167,6 +176,19 @@ export function AbilityPanel({
             onChange={(patch) => change(ability.id, patch)}
             error={error}
           />
+          {full && use && (
+            <div className="flex items-center gap-2">
+              <UseButton ability={full} pending={use.busy} onUse={() => use.use(full.id)} />
+            </div>
+          )}
+          {full && (
+            <AbilityRules
+              ability={full}
+              costContext={costContext}
+              canEdit={canEdit}
+              change={(patch) => change(full.id, patch)}
+            />
+          )}
           {children}
         </>
       }

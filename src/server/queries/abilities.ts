@@ -14,3 +14,14 @@ export async function getSheetAbilities(
   });
   return (data as unknown as SheetAbilities | null) ?? null;
 }
+
+/** Qué hace el mundo si no alcanza el costo de una habilidad. */
+export async function getAbilityUsePolicy(worldId: string): Promise<"warn" | "block"> {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("worlds")
+    .select("ability_use_policy")
+    .eq("id", worldId)
+    .maybeSingle();
+  return data?.ability_use_policy === "block" ? "block" : "warn";
+}
