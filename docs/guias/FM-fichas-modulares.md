@@ -14,7 +14,7 @@ Las fichas modulares se hacen **en cinco partes**, cada una con su propia spec y
 | **1. Base** | Moldes, ficha, campos, HUD, pestañas, identidad, trasfondo, stats, recursos, estados y notas | ✅ |
 | **2. Inventario** | Objetos, catálogo del mundo, panel lateral, economía y espacios de equipo | ✅ |
 | **3. Efectos** | Modificadores numéricos del equipo, los estados y los efectos temporales, con receta de cálculo y desglose | ✅ |
-| 4. Habilidades y magia | Categorías, hechizos, costos y botón **Usar** | Pendiente |
+| **4. Habilidades y magia** | Categorías, hechizos, costos, botón **Usar**, efectos propios y catálogo | ✅ |
 | 5. Mini-fichas | Invocaciones y objetos con stats propias, como fichas compactas | Pendiente |
 
 ## Decisiones
@@ -89,6 +89,36 @@ Diseño completo: [spec de los Efectos](../superpowers/specs/2026-11-04-fichas-m
 - **Límite conocido.** La lista de fichas del GM (**Fichas**) todavía muestra los valores **sin** efectos; el resultado se ve
   al abrir la ficha.
 
+## Habilidades
+
+Diseño completo: [spec de las Habilidades](../superpowers/specs/2026-11-05-fichas-modulares-habilidades-design.md).
+
+- **Qué es.** Hechizos, habilidades, pasivas y competencias son lo mismo con distintos datos. Viven en la pestaña
+  **Habilidades** de la ficha, agrupadas por categoría. Las categorías salen del molde (Ajustes) y cada ficha puede sumar las
+  suyas. Una competencia no tiene costo, usos ni efectos, así que no muestra el botón **Usar**.
+- **Costos y usos.** Hasta 5 costos por habilidad: un **recurso** (Maná, Energía…) o una **cantidad de un objeto**. Además puede
+  tener **usos propios** (3 por descanso) que se recuperan con **Descansé**, con **Pasó una ronda** o a mano.
+- **Usar.** Descuenta todo junto, avisa en el **Registro de tiradas** («Lyra usó Bola de fuego») y se puede **Deshacer último
+  uso**: devuelve los costos y el efecto, y el aviso queda tachado como «deshecho». No tira dados.
+- **Barras en negativo.** Un recurso marcado «Puede quedar en negativo» baja hasta `1 − su máximo`. Si un uso lo deja bajo 0,
+  la app pide confirmar y dice cuánto quedaría. Si falta un uso, un objeto o se pasa del mínimo, se bloquea y dice qué falta.
+  En **Ajustes → Habilidades**, el GM puede elegir «Bloquear siempre que no alcance».
+- **Efectos.** Una **pasiva** aplica sus renglones (los de la parte 3) mientras esté **Activa**. Una habilidad también puede
+  crear un **efecto al usar**, por rondas o hasta descansar. Si se usa con el efecto ya activo, el modo decide: **Renovar**
+  (un solo efecto, vuelve a empezar), **Apilar** (otro efecto aparte, hasta 50 por ficha) o **Acumular** (se suman las rondas y
+  los valores).
+- **Favoritas.** La estrella deja la habilidad en la barra de la ficha (**Habilidades favoritas**) con su botón **Usar**.
+- **Oculto.** Solo el GM oculta una habilidad: el jugador nunca la recibe, y sus efectos le llegan sin origen. Si se usa, el
+  aviso del registro y el efecto temporal tampoco la nombran (el temporal se ve como «Efecto»). Una habilidad puede avisar
+  **solo al GM**.
+- **Compañeros.** Si el GM marca el módulo como público, ven nombre, categoría, nivel, alcance y descripción de las no ocultas;
+  nunca la página, los costos, los usos ni los efectos.
+- **Catálogo.** En **Catálogo → Habilidades** el GM carga habilidades y decide cuáles ven los jugadores. **Del catálogo** (en la
+  ficha) las toma como una **copia independiente** (sin los costos de objetos, que son de cada ficha). Desde una habilidad de
+  una ficha, el GM puede **Guardar en el catálogo**.
+- **Moldes.** D&D Simplificado y Rolleandou traen ahora el módulo **Habilidades** y las categorías Hechizos, Técnicas,
+  Pasivas y Competencias; los moldes que ya existían las reciben al aplicar el molde, con la vista previa de siempre.
+
 ## Qué probar
 
 Con `pnpm db:reset` y `pnpm dev`, y las cuentas de prueba del seed:
@@ -134,3 +164,20 @@ Para los Efectos, abrí la ficha de Lyra (o la tuya) con la cuenta de Ana:
 7. **Oculto:** como GM, ocultá un renglón. El jugador sigue viendo el número, pero el desglose dice **Efecto oculto**.
 
 Las pruebas automáticas están en `e2e/effects.spec.ts` (los flujos y el canario de lo oculto).
+
+Para las Habilidades, con la cuenta de Ana en la ficha de Lyra (en el seed tiene un recurso **Maná** 10/10 que admite negativo):
+
+1. **Hechizo:** en **Habilidades** tocá **Nueva habilidad**, «Bola de fuego», y en **Costos** agregá 3 de Maná. Tocá **Usar**: el
+   Maná baja a 7. Bruno ve «Lyra usó Bola de fuego» en el registro. **Deshacer último uso** lo devuelve y tacha el aviso.
+2. **Negativo:** con un costo de 12, **Usar** pide confirmar («Quedaría en −2/10»). Como GM, en **Ajustes → Habilidades** elegí
+   «Bloquear siempre que no alcance» y probá de nuevo: no deja.
+3. **Pasiva:** creá «Piel de roca» con «STR · Sumar · 2» en **Efectos pasivos**: STR muestra **→ 18**. Destildá **Activa** y vuelve.
+4. **Efecto al usar:** en **Al usar** poné 3 rondas y «STR · Sumar · 1». Usala dos veces con cada modo (**Renovar**, **Apilar**,
+   **Acumular**) y mirá **Efectos activos**.
+5. **Favorita y descanso:** con 2 usos que se recuperan al descansar, marcá la estrella, usala dos veces desde la barra y tocá
+   **Descansé**.
+6. **Catálogo:** como GM, en **Catálogo → Habilidades** creá una y marcá **Visible para jugadores**. Ana la toma con **Del
+   catálogo**, y borrar la original no toca su copia.
+7. **Oculta:** como GM, ocultá una habilidad. Ana no la ve; si el GM la usa, Ana ve el efecto como «Efecto», sin nombre.
+
+Las pruebas automáticas están en `e2e/abilities.spec.ts`, con un canario que vigila que la habilidad oculta no llegue a Ana ni a Bruno.
