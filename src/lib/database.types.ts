@@ -231,14 +231,14 @@ isOneToOne: false
                   ]
                 },"character_sheets": {
                   Row: {
-                    "applied_version": number,"created_at": string,"effect_recipe": Json | null,"id": string,"page_id": string,"participation_id": string,"template_id": string | null,"updated_at": string,"world_id": string
+                    "applied_version": number,"created_at": string,"effect_recipe": Json | null,"extra_ability_categories": (string)[],"id": string,"page_id": string,"participation_id": string,"template_id": string | null,"updated_at": string,"world_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "applied_version"?: number,"created_at"?: string,"effect_recipe"?: Json | null,"id"?: string,"page_id": string,"participation_id": string,"template_id"?: string | null,"updated_at"?: string,"world_id": string
+                    "applied_version"?: number,"created_at"?: string,"effect_recipe"?: Json | null,"extra_ability_categories"?: (string)[],"id"?: string,"page_id": string,"participation_id": string,"template_id"?: string | null,"updated_at"?: string,"world_id": string
                   }
                   Update: {
-                    "applied_version"?: number,"created_at"?: string,"effect_recipe"?: Json | null,"id"?: string,"page_id"?: string,"participation_id"?: string,"template_id"?: string | null,"updated_at"?: string,"world_id"?: string
+                    "applied_version"?: number,"created_at"?: string,"effect_recipe"?: Json | null,"extra_ability_categories"?: (string)[],"id"?: string,"page_id"?: string,"participation_id"?: string,"template_id"?: string | null,"updated_at"?: string,"world_id"?: string
                   }
                   Relationships: [
                     {
@@ -993,6 +993,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"sheet_abilities": {
+                  Row: {
+                    "catalog_ability_id": string | null,"category": string | null,"costs": NonNullable<Json>,"created_at": string,"deleted_at": string | null,"description": string,"id": string,"is_active": boolean,"is_hidden": boolean,"level": number | null,"name": string,"notify": string,"page_id": string | null,"position": string,"range_text": string | null,"recovery": string,"sheet_id": string,"starred": boolean,"updated_at": string,"updated_by": string | null,"use_kind": string | null,"use_mode": string,"use_name": string | null,"use_rounds": number | null,"uses_current": number | null,"uses_max": number | null,"world_id": string,"sheet_ability_assert_live": undefined | null
+                  }
+                  ComputedFields: "sheet_ability_assert_live"
+                  Insert: {
+                    "catalog_ability_id"?: string | null,"category"?: string | null,"costs"?: NonNullable<Json>,"created_at"?: string,"deleted_at"?: string | null,"description"?: string,"id"?: string,"is_active"?: boolean,"is_hidden"?: boolean,"level"?: number | null,"name": string,"notify"?: string,"page_id"?: string | null,"position"?: string,"range_text"?: string | null,"recovery"?: string,"sheet_id": string,"starred"?: boolean,"updated_at"?: string,"updated_by"?: string | null,"use_kind"?: string | null,"use_mode"?: string,"use_name"?: string | null,"use_rounds"?: number | null,"uses_current"?: number | null,"uses_max"?: number | null,"world_id": string
+                  }
+                  Update: {
+                    "catalog_ability_id"?: string | null,"category"?: string | null,"costs"?: NonNullable<Json>,"created_at"?: string,"deleted_at"?: string | null,"description"?: string,"id"?: string,"is_active"?: boolean,"is_hidden"?: boolean,"level"?: number | null,"name"?: string,"notify"?: string,"page_id"?: string | null,"position"?: string,"range_text"?: string | null,"recovery"?: string,"sheet_id"?: string,"starred"?: boolean,"updated_at"?: string,"updated_by"?: string | null,"use_kind"?: string | null,"use_mode"?: string,"use_name"?: string | null,"use_rounds"?: number | null,"uses_current"?: number | null,"uses_max"?: number | null,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sheet_abilities_page_id_fkey"
+      columns: ["page_id"]
+isOneToOne: false
+      referencedRelation: "pages"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sheet_abilities_sheet_id_world_id_fkey"
+      columns: ["sheet_id","world_id"]
+isOneToOne: false
+      referencedRelation: "character_sheets"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "sheet_abilities_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"sheet_events": {
                   Row: {
                     "created_at": string,"id": number,"page_id": string,"world_id": string
@@ -1322,6 +1354,9 @@ isOneToOne: false
 "add_journal_note":
 { Args: { "p_new_title": string,"p_participation_id": string,"p_text": string }; Returns: string
                            },
+"add_sheet_ability_category":
+{ Args: { "p_category": string,"p_sheet_id": string }; Returns: undefined
+                           },
 "add_sheet_field":
 { Args: { "p_config"?: Json,"p_key": string,"p_kind": Database["public"]['Enums']["sheet_field_kind"],"p_label": string,"p_module_id": string }; Returns: string
                            },
@@ -1424,6 +1459,9 @@ isOneToOne: false
 "create_save_point":
 { Args: { "p_kind"?: string,"p_label"?: string,"p_page_id": string }; Returns: string
                            },
+"create_sheet_ability":
+{ Args: { "p_name": string,"p_sheet_id": string }; Returns: string
+                           },
 "create_sheet_item":
 { Args: { "p_name": string,"p_sheet_id": string }; Returns: string
                            },
@@ -1434,6 +1472,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "delete_catalog_item":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
+"delete_sheet_ability":
 { Args: { "p_id": string }; Returns: undefined
                            },
 "delete_sheet_field":
@@ -1470,6 +1511,9 @@ isOneToOne: false
                            },
 "effect_target_is_valid":
 { Args: { "p_sheet_id": string,"p_target": string,"p_visible_only": boolean }; Returns: boolean
+                           },
+"effect_target_is_valid_public":
+{ Args: { "p_sheet_id": string,"p_target": string }; Returns: boolean
                            },
 "empty_trash":
 { Args: { "p_world_id": string }; Returns: undefined
@@ -1569,6 +1613,9 @@ isOneToOne: false
 { Args: { "p_session_id": string }; Returns: Json
                            },
 "get_sheet":
+{ Args: { "p_as_participation"?: string,"p_sheet_id": string }; Returns: Json
+                           },
+"get_sheet_abilities":
 { Args: { "p_as_participation"?: string,"p_sheet_id": string }; Returns: Json
                            },
 "get_sheet_effects":
@@ -1862,6 +1909,9 @@ isOneToOne: false
 "restore_save_point":
 { Args: { "p_batch_id": string }; Returns: string
                            },
+"restore_sheet_ability":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
 "restore_sheet_item":
 { Args: { "p_item_id": string }; Returns: undefined
                            },
@@ -1930,6 +1980,9 @@ isOneToOne: false
 "set_pages_visibility":
 { Args: { "p_page_ids": (string)[],"p_visibility": Database["public"]['Enums']["visibility_level"] }; Returns: number
                            },
+"set_sheet_ability_hidden":
+{ Args: { "p_hidden": boolean,"p_id": string }; Returns: undefined
+                           },
 "set_sheet_effect_recipe":
 { Args: { "p_recipe": Json,"p_sheet_id": string }; Returns: undefined
                            },
@@ -1947,6 +2000,66 @@ isOneToOne: false
                            },
 "share_journal_entry":
 { Args: { "p_page_id": string,"p_with": (string)[] }; Returns: undefined
+                           },
+"sheet_abilities_public":
+{ Args: { "p_sheet_id": string }; Returns: boolean
+                           },
+"sheet_ability_assert_live":
+{ Args: { "p_ability": Omit<Database["public"]['Tables']["sheet_abilities"]['Row'], Database["public"]['Tables']["sheet_abilities"]['ComputedFields']> }; Returns: undefined
+                           },
+"sheet_ability_costs_are_valid":
+{ Args: { "p_costs": Json,"p_is_gm": boolean,"p_sheet_id": string }; Returns: boolean
+                           },
+"sheet_ability_costs_shape_is_valid":
+{ Args: { "p_costs": Json }; Returns: boolean
+                           },
+"sheet_ability_json":
+{ Args: { "p_ability": Omit<Database["public"]['Tables']["sheet_abilities"]['Row'], Database["public"]['Tables']["sheet_abilities"]['ComputedFields']>,"p_viewer": string }; Returns: Json
+                           },
+"sheet_ability_last_use":
+{ Args: { "p_sheet_id": string,"p_viewer": string }; Returns: Json
+                           },
+"sheet_ability_lock":
+{ Args: { "p_id": string }; Returns: {
+              "catalog_ability_id": string | null,
+"category": string | null,
+"costs": NonNullable<Json>,
+"created_at": string,
+"deleted_at": string | null,
+"description": string,
+"id": string,
+"is_active": boolean,
+"is_hidden": boolean,
+"level": number | null,
+"name": string,
+"notify": string,
+"page_id": string | null,
+"position": string,
+"range_text": string | null,
+"recovery": string,
+"sheet_id": string,
+"starred": boolean,
+"updated_at": string,
+"updated_by": string | null,
+"use_kind": string | null,
+"use_mode": string,
+"use_name": string | null,
+"use_rounds": number | null,
+"uses_current": number | null,
+"uses_max": number | null,
+"world_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "sheet_abilities"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"sheet_ability_patch_is_valid":
+{ Args: { "p_patch": Json }; Returns: boolean
+                           },
+"sheet_ability_policy":
+{ Args: { "p_world_id": string }; Returns: string
                            },
 "sheet_add_from_definition":
 { Args: { "p_definition": Json,"p_sheet_id": string }; Returns: undefined
@@ -2091,6 +2204,9 @@ isOneToOne: false
 "start_game_session":
 { Args: { "p_folder_position"?: string,"p_page_position"?: string,"p_playthrough_id": string,"p_title"?: string,"p_world_id": string }; Returns: string
                            },
+"status_config_for_viewer":
+{ Args: { "p_config": Json,"p_sheet_id": string,"p_viewer": string }; Returns: Json
+                           },
 "status_effects_are_valid":
 { Args: { "p_effects": Json }; Returns: boolean
                            },
@@ -2132,6 +2248,9 @@ isOneToOne: false
 "update_catalog_item":
 { Args: { "p_id": string,"p_patch": Json }; Returns: undefined
                            },
+"update_sheet_ability":
+{ Args: { "p_id": string,"p_patch": Json }; Returns: undefined
+                           },
 "update_sheet_field":
 { Args: { "p_config"?: Json,"p_field_id": string,"p_formula"?: string,"p_label": string }; Returns: undefined
                            },
@@ -2170,7 +2289,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "asset_kind": "image"|"audio"|"map"|"other","campaign_status": "planned"|"active"|"finished","character_status": "active"|"retired"|"dead","member_role": "gm"|"player","page_kind": "page"|"folder"|"item","participation_status": "active"|"left"|"dead","playthrough_status": "active"|"paused"|"finished","property_type": "text"|"number"|"select"|"checkbox"|"image"|"multi_select"|"relation","request_status": "pending"|"approved"|"partially_approved"|"rejected","roll_visibility": "all"|"private"|"gm","sheet_field_kind": "number"|"dice"|"text"|"checkbox"|"resource"|"training"|"status"|"slot","sheet_field_origin": "template"|"player","visibility_level": "gm"|"all"|"custom"|"private"
+            "asset_kind": "image"|"audio"|"map"|"other","campaign_status": "planned"|"active"|"finished","character_status": "active"|"retired"|"dead","member_role": "gm"|"player","page_kind": "page"|"folder"|"item"|"ability","participation_status": "active"|"left"|"dead","playthrough_status": "active"|"paused"|"finished","property_type": "text"|"number"|"select"|"checkbox"|"image"|"multi_select"|"relation","request_status": "pending"|"approved"|"partially_approved"|"rejected","roll_visibility": "all"|"private"|"gm","sheet_field_kind": "number"|"dice"|"text"|"checkbox"|"resource"|"training"|"status"|"slot","sheet_field_origin": "template"|"player","visibility_level": "gm"|"all"|"custom"|"private"
           }
           CompositeTypes: {
             "journal_owner": {
@@ -2292,7 +2411,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "asset_kind": ["image", "audio", "map", "other"],"campaign_status": ["planned", "active", "finished"],"character_status": ["active", "retired", "dead"],"member_role": ["gm", "player"],"page_kind": ["page", "folder", "item"],"participation_status": ["active", "left", "dead"],"playthrough_status": ["active", "paused", "finished"],"property_type": ["text", "number", "select", "checkbox", "image", "multi_select", "relation"],"request_status": ["pending", "approved", "partially_approved", "rejected"],"roll_visibility": ["all", "private", "gm"],"sheet_field_kind": ["number", "dice", "text", "checkbox", "resource", "training", "status", "slot"],"sheet_field_origin": ["template", "player"],"visibility_level": ["gm", "all", "custom", "private"]
+            "asset_kind": ["image", "audio", "map", "other"],"campaign_status": ["planned", "active", "finished"],"character_status": ["active", "retired", "dead"],"member_role": ["gm", "player"],"page_kind": ["page", "folder", "item", "ability"],"participation_status": ["active", "left", "dead"],"playthrough_status": ["active", "paused", "finished"],"property_type": ["text", "number", "select", "checkbox", "image", "multi_select", "relation"],"request_status": ["pending", "approved", "partially_approved", "rejected"],"roll_visibility": ["all", "private", "gm"],"sheet_field_kind": ["number", "dice", "text", "checkbox", "resource", "training", "status", "slot"],"sheet_field_origin": ["template", "player"],"visibility_level": ["gm", "all", "custom", "private"]
           }
         }
 } as const
