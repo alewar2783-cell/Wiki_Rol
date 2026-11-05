@@ -18,7 +18,13 @@ export type PlayerFieldKind = (typeof playerFieldKinds)[number];
 export const sheetFieldKinds = [...playerFieldKinds, "slot"] as const;
 export type SheetFieldKind = (typeof sheetFieldKinds)[number];
 
-export const sheetModuleGroups = ["hud", "trasfondo", "stats", "inventario"] as const;
+export const sheetModuleGroups = [
+  "hud",
+  "trasfondo",
+  "stats",
+  "inventario",
+  "habilidades",
+] as const;
 export type SheetModuleGroup = (typeof sheetModuleGroups)[number];
 
 export const resourceDisplays = ["bar", "pips", "counter"] as const;
@@ -28,6 +34,8 @@ export type ResourceDisplay = (typeof resourceDisplays)[number];
 export const IDENTITY_MODULE = "identidad";
 /** El módulo que representa la tabla de objetos: no tiene campos, y decide si es pública. */
 export const OBJECTS_MODULE = "objetos";
+/** El módulo de las habilidades: no tiene campos, y decide si los compañeros ven la lista. */
+export const ABILITIES_MODULE = "habilidades";
 export const MAX_COIN = 1_000_000_000_000;
 
 const keySchema = z.string().regex(/^[a-z0-9_]{1,40}$/, "Solo minúsculas, números y guion bajo.");
@@ -74,6 +82,8 @@ const fieldConfigSchema = z.looseObject({
   step: z.number().positive().optional(),
   display: z.enum(resourceDisplays).optional(),
   coin_value: z.number().int().min(1).max(MAX_COIN).optional(),
+  /** Un recurso que puede quedar bajo 0 (hasta 1 − su máximo), como un maná que se pide prestado. */
+  negative: z.boolean().optional(),
 });
 export type SheetFieldConfig = z.infer<typeof fieldConfigSchema>;
 
@@ -93,6 +103,13 @@ const fieldSchema = z
         code: "custom",
         path: ["config", "display"],
         message: "Un recurso se muestra como barra, casillas o contador.",
+      });
+    }
+    if (field.config?.negative !== undefined && field.kind !== "resource") {
+      context.addIssue({
+        code: "custom",
+        path: ["config", "negative"],
+        message: "Solo un recurso puede quedar en negativo.",
       });
     }
     if (field.config?.effects !== undefined && field.kind !== "status") {
@@ -130,6 +147,16 @@ const moduleSchema = z
         message: "La tabla de objetos va en Inventario y no tiene campos.",
       });
     }
+    if (
+      module.key === ABILITIES_MODULE &&
+      (module.group !== "habilidades" || module.fields.length)
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["key"],
+        message: "Las habilidades van en su propio grupo y no tienen campos.",
+      });
+    }
     module.fields.forEach((field, index) => {
       const coin = field.config?.coin_value !== undefined;
       if (module.group !== "inventario" && (coin || field.kind === "slot")) {
@@ -164,8 +191,22 @@ const itemOptionsSchema = z.strictObject({
 });
 export type ItemOptions = z.infer<typeof itemOptionsSchema>;
 
+export const MAX_ABILITY_CATEGORIES = 40;
+const abilityCategory = z.string().trim().min(1).max(40);
+const abilityOptionsSchema = z.strictObject({
+  categories: z
+    .array(abilityCategory)
+    .max(MAX_ABILITY_CATEGORIES)
+    .refine((list) => new Set(list).size === list.length, "Hay categorías repetidas."),
+});
+export type AbilityOptions = z.infer<typeof abilityOptionsSchema>;
+
 export const sheetDefinitionSchema = z
-  .strictObject({ modules: z.array(moduleSchema), itemOptions: itemOptionsSchema.optional() })
+  .strictObject({
+    modules: z.array(moduleSchema),
+    itemOptions: itemOptionsSchema.optional(),
+    abilityOptions: abilityOptionsSchema.optional(),
+  })
   .superRefine((definition, context) => {
     const moduleKeys = new Set<string>();
     const fieldKeys = new Set<string>();

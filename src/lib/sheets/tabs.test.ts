@@ -25,6 +25,11 @@ describe("readTabs", () => {
     expect(readTabs('{"open":["stats"],"panes":["notas"]}')).toEqual(DEFAULT_TABS);
   });
 
+  it("habilidades es una pestaña", () => {
+    const saved: SheetTabsState = { open: ["stats", "habilidades"], panes: ["habilidades"] };
+    expect(readTabs(JSON.stringify(saved))).toEqual(saved);
+  });
+
   it("inventario es una pestaña, y lo guardado sin ella sigue valiendo", () => {
     const saved: SheetTabsState = { open: ["stats", "inventario"], panes: ["inventario"] };
     expect(readTabs(JSON.stringify(saved))).toEqual(saved);
