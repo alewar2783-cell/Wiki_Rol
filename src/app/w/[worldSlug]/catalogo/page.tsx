@@ -7,6 +7,7 @@ import { es } from "@/i18n/es";
 import { catalogTakeTarget, panelState } from "@/lib/sheets/inventory";
 import { getImageUrls, imageAssetIds } from "@/server/queries/assets";
 import { getPageBlocks } from "@/server/queries/blocks";
+import { getWorldEffectRecipe, getWorldEffectTargets } from "@/server/queries/effects";
 import {
   getCatalogItems,
   getCatalogOptions,
@@ -42,11 +43,13 @@ async function CatalogContent({
   if (!world) notFound();
   const viewAs = await getViewAs(world);
   const gmEditor = world.myRole === "gm" && !viewAs;
-  const [all, options, sheetList, withObjects] = await Promise.all([
+  const [all, options, sheetList, withObjects, effectTargets, recipe] = await Promise.all([
     getCatalogItems(world.id),
     getCatalogOptions(world.id),
     gmEditor ? getWorldSheetList(world.id) : Promise.resolve([]),
     getSheetIdsWithObjects(world.id),
+    getWorldEffectTargets(world.id),
+    getWorldEffectRecipe(world.id),
   ]);
   const items = gmEditor ? all : all.filter((item) => item.isPublic);
   const active = world.myParticipations.find((part) => part.id === world.activeParticipationId);
@@ -64,6 +67,8 @@ async function CatalogContent({
       worldSlug={world.slug}
       items={items}
       options={options}
+      effectTargets={effectTargets}
+      recipe={recipe}
       isGm={gmEditor}
       takeTarget={viewAs ? null : catalogTakeTarget(world.myRole, activeSheet)}
       sheets={sheetList

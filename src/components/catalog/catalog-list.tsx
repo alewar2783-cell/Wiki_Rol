@@ -178,6 +178,16 @@ export function CatalogList({
                   ) : (
                     item.name
                   )}
+                  {item.effects.length > 0 && (
+                    <span
+                      role="img"
+                      aria-label={es.effects.editor.itemMark}
+                      title={es.effects.editor.itemMark}
+                      className="ml-1"
+                    >
+                      ✨
+                    </span>
+                  )}
                 </td>
                 <td className="hidden px-1.5 py-1 tabular-nums md:table-cell">{item.quantity}</td>
                 <td className="hidden px-1.5 py-1 tabular-nums md:table-cell">{item.uses}</td>

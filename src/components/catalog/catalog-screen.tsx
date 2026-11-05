@@ -12,9 +12,13 @@ import {
 import { ItemForm } from "@/components/character-sheet/inventory/item-form";
 import { ItemPage } from "@/components/character-sheet/inventory/item-page";
 import { ItemPanel } from "@/components/character-sheet/inventory/item-panel";
+import { EffectLinesEditor } from "@/components/character-sheet/effects/effect-lines-editor";
 import { NewItemForm } from "@/components/character-sheet/inventory/items-table";
 import { es } from "@/i18n/es";
+import type { EffectTarget } from "@/lib/sheets/effects";
+import type { EffectRecipe } from "@/lib/sheets/effects-recipe";
 import type { CatalogItem, panelState } from "@/lib/sheets/inventory";
+import { setEffectLines } from "@/server/actions/effects";
 import {
   createCatalogItem,
   deleteCatalogItem,
@@ -31,6 +35,8 @@ export function CatalogScreen({
   worldSlug,
   items,
   options,
+  effectTargets,
+  recipe,
   isGm,
   takeTarget,
   sheets,
@@ -40,6 +46,10 @@ export function CatalogScreen({
   worldSlug: string;
   items: CatalogItem[];
   options: { types: string[]; rarities: string[]; slots: { key: string; label: string }[] };
+  /** Los números que un efecto puede cambiar (los del molde predeterminado). */
+  effectTargets: EffectTarget[];
+  /** La receta de efectos del mundo. */
+  recipe: EffectRecipe;
   isGm: boolean;
   /** La ficha para la que se toma, "choose" para elegirla, o null si no se puede. */
   takeTarget: string | null;
@@ -132,14 +142,40 @@ export function CatalogScreen({
           title={open.name}
           closeHref={closeHref}
           data={
-            <ItemForm
-              item={open}
-              options={options}
-              slots={options.slots}
-              canEdit={isGm}
-              onChange={(patch) => change(open.id, patch)}
-              errors={errors[open.id]}
-            />
+            <>
+              <ItemForm
+                item={open}
+                options={options}
+                slots={options.slots}
+                canEdit={isGm}
+                onChange={(patch) => change(open.id, patch)}
+                errors={errors[open.id]}
+              />
+              {(isGm || open.effects.length > 0) && (
+                <section aria-label={es.effects.editor.title} className="flex flex-col gap-1">
+                  <h3 className="text-wiki-muted text-xs font-semibold tracking-wide uppercase">
+                    {es.effects.editor.title}
+                  </h3>
+                  <EffectLinesEditor
+                    lines={open.effects}
+                    targets={effectTargets}
+                    recipe={recipe}
+                    canHide={isGm}
+                    readOnly={!isGm}
+                    onSave={async (lines) => {
+                      const outcome = await setEffectLines({
+                        worldSlug,
+                        sourceKind: "catalog",
+                        sourceId: open.id,
+                        lines,
+                      });
+                      if (outcome.ok) router.refresh();
+                      return outcome;
+                    }}
+                  />
+                </section>
+              )}
+            </>
           }
           page={
             <ItemPage

@@ -15,6 +15,7 @@ import type { SheetModule } from "@/lib/sheets/variables";
 import { createSheetItem, type InventoryOutcome } from "@/server/actions/inventory";
 import { NumberBox, Stepper } from "../sheet-field";
 import { type ModuleContext, ModuleHeader } from "../sheet-module";
+import { itemHasEffects } from "../effects/effect-lines-model";
 import { CatalogDialog } from "./catalog-dialog";
 import type { ItemChange } from "./item-changes";
 import { useItemFilters } from "./item-filters";
@@ -142,6 +143,16 @@ export function ItemsTable({
       <Link href={openItemHref(item.id)} scroll={false} className="text-wiki-link hover:underline">
         {item.name}
       </Link>
+      {itemHasEffects(context.liveLines, item.id) && (
+        <span
+          role="img"
+          aria-label={item.equipped ? es.effects.editor.itemMark : es.effects.editor.itemMarkOff}
+          title={item.equipped ? es.effects.editor.itemMark : es.effects.editor.itemMarkOff}
+          className={`ml-1 ${item.equipped ? "" : "opacity-30 grayscale"}`}
+        >
+          ✨
+        </span>
+      )}
       {errors[item.id] && (
         <p role="alert" className="text-wiki-danger text-xs">
           {errors[item.id]}
