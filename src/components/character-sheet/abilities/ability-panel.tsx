@@ -1,0 +1,193 @@
+"use client";
+
+import { Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { type ReactNode, useState, useTransition } from "react";
+import { es } from "@/i18n/es";
+import type { AbilitySummary, SheetAbility } from "@/lib/sheets/abilities";
+import { deleteAbility, ensureAbilityPage, setAbilityHidden } from "@/server/actions/abilities";
+import { ItemPage } from "../inventory/item-page";
+import { ItemPanel } from "../inventory/item-panel";
+import { AbilityForm, type AbilityFormValues } from "./ability-form";
+
+// El panel de una habilidad, sin salir de la ficha: la dirección suma ?habilidad=<id>, para poder recargar
+// o compartir el enlace. En PC ocupa un costado; en el celular, toda la pantalla.
+
+export type AbilityChange = Partial<
+  Pick<
+    SheetAbility,
+    | "name"
+    | "category"
+    | "level"
+    | "rangeText"
+    | "description"
+    | "costs"
+    | "usesMax"
+    | "recovery"
+    | "isActive"
+    | "starred"
+    | "notify"
+    | "useName"
+    | "useKind"
+    | "useRounds"
+    | "useMode"
+  >
+> & { usesCurrent?: number };
+
+function isFull(ability: AbilitySummary | SheetAbility): ability is SheetAbility {
+  return "costs" in ability;
+}
+
+/** Borrar lleva la habilidad a Habilidades borradas: se puede restaurar. */
+function DeleteAbility({
+  worldSlug,
+  ability,
+  closeHref,
+}: {
+  worldSlug: string;
+  ability: AbilitySummary;
+  closeHref: string;
+}) {
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [busy, startTransition] = useTransition();
+  return (
+    <>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => {
+          if (!window.confirm(es.abilities.form.deleteConfirm(ability.name))) return;
+          setError(null);
+          startTransition(async () => {
+            const outcome = await deleteAbility({ worldSlug, id: ability.id });
+            if (!outcome.ok) {
+              setError(outcome.error);
+              return;
+            }
+            router.replace(closeHref, { scroll: false });
+            router.refresh();
+          });
+        }}
+        className="text-wiki-danger flex items-center gap-1 text-sm hover:underline disabled:opacity-50"
+      >
+        <Trash2 size={14} aria-hidden /> {es.abilities.form.delete}
+      </button>
+      {error && (
+        <p role="alert" className="text-wiki-danger text-xs">
+          {error}
+        </p>
+      )}
+    </>
+  );
+}
+
+/** Solo el GM oculta una habilidad: el jugador no la recibe nunca. */
+function HideAbility({ worldSlug, ability }: { worldSlug: string; ability: SheetAbility }) {
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [busy, startTransition] = useTransition();
+  return (
+    <div className="flex flex-col gap-0.5">
+      <label className="flex items-center gap-1 text-sm">
+        <input
+          type="checkbox"
+          disabled={busy}
+          checked={ability.isHidden}
+          onChange={(event) => {
+            setError(null);
+            startTransition(async () => {
+              const outcome = await setAbilityHidden({
+                worldSlug,
+                id: ability.id,
+                hidden: event.target.checked,
+              });
+              if (outcome.ok) router.refresh();
+              else setError(outcome.error);
+            });
+          }}
+        />
+        {es.abilities.form.hide}
+      </label>
+      {ability.isHidden && (
+        <p className="text-wiki-muted text-xs">{es.abilities.form.hiddenNote}</p>
+      )}
+      {error && (
+        <p role="alert" className="text-wiki-danger text-xs">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Una habilidad de una ficha: sus datos y debajo su página. Un compañero ve solo los datos. */
+export function AbilityPanel({
+  worldSlug,
+  sheetId,
+  ability,
+  closeHref,
+  canEdit,
+  isGm,
+  showPage,
+  categories,
+  change,
+  error,
+  page,
+  children,
+}: {
+  worldSlug: string;
+  sheetId: string;
+  ability: AbilitySummary | SheetAbility;
+  closeHref: string;
+  canEdit: boolean;
+  isGm: boolean;
+  showPage: boolean;
+  categories: string[];
+  change: (id: string, patch: AbilityChange) => void;
+  error: string | undefined;
+  /** Los bloques de la página, si ya tiene una. */
+  page: ReactNode;
+  /** Lo que las tareas siguientes suman al panel (costos, usos, efectos). */
+  children?: ReactNode;
+}) {
+  const full = isFull(ability) ? ability : null;
+  return (
+    <ItemPanel
+      title={ability.name}
+      closeHref={closeHref}
+      data={
+        <>
+          <AbilityForm
+            worldSlug={worldSlug}
+            sheetId={sheetId}
+            ability={ability as AbilityFormValues}
+            categories={categories}
+            canEdit={canEdit}
+            onChange={(patch) => change(ability.id, patch)}
+            error={error}
+          />
+          {children}
+        </>
+      }
+      page={
+        showPage && full ? (
+          <ItemPage
+            pageId={full.pageId}
+            ensure={canEdit ? () => ensureAbilityPage({ worldSlug, id: full.id }) : null}
+          >
+            {page}
+          </ItemPage>
+        ) : null
+      }
+      actions={
+        canEdit && full ? (
+          <>
+            {isGm && <HideAbility worldSlug={worldSlug} ability={full} />}
+            <DeleteAbility worldSlug={worldSlug} ability={full} closeHref={closeHref} />
+          </>
+        ) : null
+      }
+    />
+  );
+}

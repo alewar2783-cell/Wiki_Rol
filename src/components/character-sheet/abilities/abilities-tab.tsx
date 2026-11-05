@@ -1,0 +1,203 @@
+"use client";
+
+import { Plus } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import { es } from "@/i18n/es";
+import {
+  abilityCategories,
+  type AbilitySummary,
+  type CostContext,
+  costSummary,
+  groupAbilities,
+  type SheetAbilities,
+  type SheetAbility,
+} from "@/lib/sheets/abilities";
+import type { SheetModule } from "@/lib/sheets/variables";
+import { createAbility } from "@/server/actions/abilities";
+import { type ModuleContext, ModuleHeader } from "../sheet-module";
+import { DeletedAbilities } from "./deleted-abilities";
+
+// La pestaña Habilidades: filas agrupadas por categoría. Tocar una abre su panel (?habilidad=<id>).
+
+const input = "border-wiki-border bg-wiki-bg rounded-wiki min-w-0 border px-1.5 py-0.5 text-sm";
+
+function isFull(ability: AbilitySummary | SheetAbility): ability is SheetAbility {
+  return "costs" in ability;
+}
+
+function NewAbilityForm({
+  worldSlug,
+  sheetId,
+  sheetHref,
+}: {
+  worldSlug: string;
+  sheetId: string;
+  sheetHref: string;
+}) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, startTransition] = useTransition();
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="text-wiki-link flex items-center gap-1 text-sm hover:underline"
+      >
+        <Plus size={14} aria-hidden /> {es.abilities.newAbility}
+      </button>
+    );
+  }
+  return (
+    <form
+      className="flex flex-wrap items-center gap-1"
+      onSubmit={(event) => {
+        event.preventDefault();
+        setError(null);
+        startTransition(async () => {
+          const outcome = await createAbility({ worldSlug, sheetId, name });
+          if (!outcome.ok) {
+            setError(outcome.error);
+            return;
+          }
+          setName("");
+          setOpen(false);
+          // La habilidad nueva se abre para completarla
+          router.push(`${sheetHref}?habilidad=${outcome.id}`, { scroll: false });
+          router.refresh();
+        });
+      }}
+    >
+      <input
+        autoFocus
+        aria-label={es.abilities.newAbilityName}
+        placeholder={es.abilities.newAbilityName}
+        value={name}
+        maxLength={120}
+        onChange={(event) => setName(event.target.value)}
+        className={input}
+      />
+      <button
+        type="submit"
+        disabled={busy || name.trim() === ""}
+        className="text-wiki-link text-sm hover:underline disabled:opacity-50"
+      >
+        {es.abilities.create}
+      </button>
+      {error && (
+        <p role="alert" className="text-wiki-danger text-xs">
+          {error}
+        </p>
+      )}
+    </form>
+  );
+}
+
+function AbilityRow({
+  ability,
+  href,
+  costContext,
+}: {
+  ability: AbilitySummary | SheetAbility;
+  href: string;
+  costContext: CostContext;
+}) {
+  const full = isFull(ability) ? ability : null;
+  const costs = full ? costSummary(full.costs, costContext) : "";
+  return (
+    <li>
+      <Link
+        href={href}
+        scroll={false}
+        className="hover:bg-wiki-hover rounded-wiki flex items-center justify-between gap-2 px-1 py-1 text-sm"
+      >
+        <span className="min-w-0 truncate font-medium">{ability.name}</span>
+        <span className="text-wiki-muted flex shrink-0 items-center gap-2 text-xs">
+          {ability.level !== null && <span>{es.abilities.level(ability.level)}</span>}
+          {costs && <span>{costs}</span>}
+          {full && full.usesMax !== null && full.usesCurrent !== null && (
+            <span className="tabular-nums">
+              {es.abilities.uses(full.usesCurrent, full.usesMax)}
+            </span>
+          )}
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+export function AbilitiesTab({
+  worldSlug,
+  sheetId,
+  sheetHref,
+  module,
+  context,
+  data,
+  abilities,
+  costContext,
+  initialQuery = "",
+}: {
+  worldSlug: string;
+  sheetId: string;
+  sheetHref: string;
+  module: SheetModule;
+  context: ModuleContext;
+  data: SheetAbilities;
+  /** Las habilidades con lo que se está guardando. */
+  abilities: (AbilitySummary | SheetAbility)[];
+  errors?: Record<string, string>;
+  costContext: CostContext;
+  initialQuery?: string;
+}) {
+  const [query, setQuery] = useState(initialQuery);
+  const groups = groupAbilities(
+    abilities,
+    abilityCategories(data.categories, data.extraCategories),
+    query,
+  );
+  return (
+    <section aria-label={es.abilities.title} className="flex flex-col gap-3">
+      <ModuleHeader module={module} context={context} />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <input
+          type="search"
+          aria-label={es.abilities.search}
+          placeholder={es.abilities.search}
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          className={input}
+        />
+        {context.canEdit && (
+          <NewAbilityForm worldSlug={worldSlug} sheetId={sheetId} sheetHref={sheetHref} />
+        )}
+      </div>
+      {groups.length === 0 && (
+        <p className="text-wiki-muted text-sm">
+          {abilities.length === 0 ? es.abilities.empty : es.abilities.noResults}
+        </p>
+      )}
+      {groups.map((group) => (
+        <details key={group.category ?? "-"} open className="flex flex-col gap-0.5">
+          <summary className="text-wiki-muted cursor-pointer text-xs font-semibold tracking-wide uppercase">
+            {group.category ?? es.abilities.noCategory}
+          </summary>
+          <ul className="mt-0.5 flex flex-col">
+            {group.abilities.map((ability) => (
+              <AbilityRow
+                key={ability.id}
+                ability={ability}
+                href={`${sheetHref}?habilidad=${ability.id}`}
+                costContext={costContext}
+              />
+            ))}
+          </ul>
+        </details>
+      ))}
+      <DeletedAbilities worldSlug={worldSlug} abilities={data.deleted} canEdit={context.canEdit} />
+    </section>
+  );
+}

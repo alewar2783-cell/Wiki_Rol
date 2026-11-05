@@ -13,7 +13,7 @@ import type { SheetOutcome } from "@/server/actions/sheets";
 export type ItemChange = Partial<Omit<SheetItem, "id" | "sheetId" | "pageId">>;
 
 export type ItemChanges = {
-  pending: Record<string, Partial<SheetItem>>;
+  pending: Record<string, Record<string, unknown>>;
   /** Con − − − seguidos hay varios guardados en camino: lo optimista se quita con el último. */
   inFlight: Record<string, number>;
   /** Ya guardados, pero sin la ficha nueva todavía: otro − ahora contaría desde el valor viejo. */
@@ -31,7 +31,7 @@ function without<T>(all: Record<string, T>, key: string): Record<string, T> {
 export function changeStarted(
   state: ItemChanges,
   id: string,
-  patch: Partial<SheetItem>,
+  patch: Record<string, unknown>,
 ): ItemChanges {
   return {
     pending: { ...state.pending, [id]: { ...state.pending[id], ...patch } },
@@ -66,7 +66,7 @@ export function withPending<T extends { id: string }>(
 ): T[] {
   return items.map((item) => {
     const patch = state.pending[item.id];
-    return patch ? { ...item, ...patch } : item;
+    return patch ? ({ ...item, ...patch } as T) : item;
   });
 }
 
@@ -81,11 +81,11 @@ export function toItemPatch(change: ItemChange): ItemPatch {
   };
 }
 
-/** Lo optimista de una lista de objetos: de una ficha o del catálogo. */
-export function useItemSaver<T extends { id: string }>(
-  items: readonly T[],
-  save: (id: string, patch: ItemChange) => Promise<SheetOutcome>,
-) {
+/** Lo optimista de una lista (objetos de una ficha o del catálogo, habilidades): `P` es lo que se puede cambiar. */
+export function useItemSaver<
+  T extends { id: string },
+  P extends Record<string, unknown> = ItemChange,
+>(items: readonly T[], save: (id: string, patch: P) => Promise<SheetOutcome>) {
   const router = useRouter();
   const [state, setState] = useState(noChanges);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -97,7 +97,7 @@ export function useItemSaver<T extends { id: string }>(
   }
 
   const change = useCallback(
-    (id: string, patch: ItemChange) => {
+    (id: string, patch: P) => {
       setErrors((all) => without(all, id));
       setState((current) => changeStarted(current, id, patch));
       startTransition(async () => {

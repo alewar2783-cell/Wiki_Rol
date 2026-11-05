@@ -5,9 +5,11 @@ import { z } from "zod";
 import { SheetNotes } from "@/components/character-sheet/sheet-notes";
 import { SheetScreen } from "@/components/character-sheet/sheet-screen";
 import { es } from "@/i18n/es";
+import type { AbilitySummary, SheetAbility } from "@/lib/sheets/abilities";
 import { resolveSheetEffects } from "@/lib/sheets/effects";
 import { panelState } from "@/lib/sheets/inventory";
 import { getImageUrls, imageAssetIds } from "@/server/queries/assets";
+import { getSheetAbilities } from "@/server/queries/abilities";
 import { getPageBlocks } from "@/server/queries/blocks";
 import { getSheetEffects } from "@/server/queries/effects";
 import { getCatalogItems, getSheetInventory } from "@/server/queries/inventory";
@@ -41,11 +43,12 @@ async function SheetContent({
   const world = await getWorldContext(worldSlug);
   if (!world) notFound();
   const viewAs = await getViewAs(world);
-  const [sheet, locked, inventory, effects] = await Promise.all([
+  const [sheet, locked, inventory, effects, abilities] = await Promise.all([
     getSheet(sheetId, viewAs?.id),
     getSheetLockedVariables(sheetId, viewAs?.id),
     getSheetInventory(sheetId, viewAs?.id),
     getSheetEffects(sheetId, viewAs?.id),
+    getSheetAbilities(sheetId, viewAs?.id),
   ]);
   if (!sheet || sheet.worldId !== world.id) notFound();
 
@@ -60,18 +63,42 @@ async function SheetContent({
   );
   // La página de un objeto tampoco la ve un compañero
   const itemPageId = panel.kind === "open" && showNotes ? panel.item.pageId : null;
-  const [blocks, audiences, history, itemBlocks, itemHistory, catalog] = await Promise.all([
+  const abilityList: (AbilitySummary | SheetAbility)[] = abilities?.abilities ?? [];
+  const abilityPanel = panelState(
+    typeof query.habilidad === "string" ? query.habilidad : undefined,
+    abilityList,
+  );
+  // La página de una habilidad tampoco la ve un compañero (ni existe en su resumen)
+  const abilityPageId =
+    abilityPanel.kind === "open" && showNotes && "pageId" in abilityPanel.item
+      ? abilityPanel.item.pageId
+      : null;
+  const [
+    blocks,
+    audiences,
+    history,
+    itemBlocks,
+    itemHistory,
+    catalog,
+    abilityBlocks,
+    abilityHistory,
+  ] = await Promise.all([
     showNotes ? getPageBlocks(sheet.pageId, viewAs?.id) : Promise.resolve([]),
     gmEditor ? getAudienceOptions(world.id) : Promise.resolve(null),
     gmEditor ? getPageHistory(sheet.pageId) : Promise.resolve({ hasUnsaved: false }),
     itemPageId ? getPageBlocks(itemPageId, viewAs?.id) : Promise.resolve([]),
     gmEditor && itemPageId ? getPageHistory(itemPageId) : Promise.resolve({ hasUnsaved: false }),
     canEdit ? getCatalogItems(world.id) : Promise.resolve([]),
+    abilityPageId ? getPageBlocks(abilityPageId, viewAs?.id) : Promise.resolve([]),
+    gmEditor && abilityPageId
+      ? getPageHistory(abilityPageId)
+      : Promise.resolve({ hasUnsaved: false }),
   ]);
   const portraitId = sheet.character.portraitAssetId;
   const images = await getImageUrls([
     ...imageAssetIds(blocks),
     ...imageAssetIds(itemBlocks),
+    ...imageAssetIds(abilityBlocks),
     ...(portraitId ? [portraitId] : []),
   ]);
   // Los números ya con los efectos de lo equipado y lo prendido
@@ -89,6 +116,24 @@ async function SheetContent({
       inventory={inventory}
       effects={effects}
       catalog={catalog}
+      abilities={abilities}
+      abilityPanel={abilityPanel}
+      abilityPage={
+        abilityPageId ? (
+          <SheetNotes
+            key={abilityPageId}
+            worldId={world.id}
+            worldSlug={world.slug}
+            pageId={abilityPageId}
+            blocks={abilityBlocks}
+            images={images}
+            variables={variables}
+            mode={mode}
+            audiences={audiences}
+            hasUnsaved={abilityHistory.hasUnsaved}
+          />
+        ) : null
+      }
       panel={panel}
       itemPage={
         itemPageId ? (
