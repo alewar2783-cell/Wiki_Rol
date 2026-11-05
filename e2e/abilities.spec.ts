@@ -341,7 +341,7 @@ test("Habilidades 4. «Escudo mágico» crea un efecto temporal y se comporta se
   await saved(ana);
   await closePanel(ana, name);
 
-  const use = () => ana.getByRole("button", { name: `Usar ${name}`, exact: true });
+  const tapUse = () => ana.getByRole("button", { name: `Usar ${name}`, exact: true });
   const temps = () => active(ana).getByLabel(`Rondas de ${effect}`);
   const setMode = async (mode: "Renovar" | "Apilar" | "Acumular") => {
     await showTab(ana, "Habilidades");
@@ -363,14 +363,14 @@ test("Habilidades 4. «Escudo mágico» crea un efecto temporal y se comporta se
 
   try {
     // Renovar (el modo por defecto): el segundo uso vuelve a empezar la duración y no suma nada
-    await use().click();
+    await tapUse().click();
     await showTab(ana, "Stats");
     await expect(temps()).toHaveValue("3");
     await expect(attributes(ana).getByText("→ 17")).toBeVisible();
     await active(ana).getByRole("button", { name: "Pasó una ronda" }).click();
     await expect(temps()).toHaveValue("2");
     await showTab(ana, "Habilidades");
-    await use().click();
+    await tapUse().click();
     await showTab(ana, "Stats");
     await expect(temps()).toHaveCount(1);
     await expect(temps()).toHaveValue("3");
@@ -379,9 +379,9 @@ test("Habilidades 4. «Escudo mágico» crea un efecto temporal y se comporta se
 
     // Apilar: cada uso crea otro efecto aparte
     await setMode("Apilar");
-    await use().click();
+    await tapUse().click();
     await expect(ana.getByRole("status").filter({ hasText: `Usaste ${name}` })).toBeVisible();
-    await use().click();
+    await tapUse().click();
     await showTab(ana, "Stats");
     await expect(temps()).toHaveCount(2);
     await expect(attributes(ana).getByText("→ 18")).toBeVisible();
@@ -389,9 +389,9 @@ test("Habilidades 4. «Escudo mágico» crea un efecto temporal y se comporta se
 
     // Acumular: el segundo uso suma al que ya estaba
     await setMode("Acumular");
-    await use().click();
+    await tapUse().click();
     await expect(ana.getByRole("status").filter({ hasText: `Usaste ${name}` })).toBeVisible();
-    await use().click();
+    await tapUse().click();
     await showTab(ana, "Stats");
     await expect(temps()).toHaveCount(1);
     await expect(attributes(ana).getByText("→ 18")).toBeVisible();
