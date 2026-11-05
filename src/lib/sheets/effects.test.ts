@@ -429,3 +429,60 @@ describe("definitionEffectTargets", () => {
     ]);
   });
 });
+
+describe("abilities", () => {
+  const skin = line({
+    id: "p1",
+    sourceKind: "ability",
+    sourceId: "piel",
+    sourceName: "Piel de roca",
+    active: false,
+  });
+  const withSkin = (patch: Partial<SheetEffects> = {}): SheetEffects => ({
+    recipe,
+    ownRecipe: false,
+    lines: [skin],
+    temps: [],
+    ...patch,
+  });
+
+  it("turns a passive ability on and off right away, and the breakdown names it", () => {
+    const fields = [strength()];
+    const off = resolveSheetEffects(fields, [], withSkin(), [], [{ id: "piel", isActive: false }]);
+    expect(numberOf(off.variables, "fuerza")).toBe(12);
+    const on = resolveSheetEffects(fields, [], withSkin(), [], [{ id: "piel", isActive: true }]);
+    expect(numberOf(on.variables, "fuerza")).toBe(14);
+    expect(on.breakdowns.fuerza?.steps[0]?.sources).toEqual(["Piel de roca"]);
+    const again = resolveSheetEffects(
+      fields,
+      [],
+      withSkin(),
+      [],
+      [{ id: "piel", isActive: false }],
+    );
+    expect(numberOf(again.variables, "fuerza")).toBe(12);
+  });
+
+  it("trusts the server when the ability is not in the list it is given", () => {
+    const fields = [strength()];
+    const server = resolveSheetEffects(
+      fields,
+      [],
+      withSkin({ lines: [{ ...skin, active: true }] }),
+      [],
+    );
+    expect(numberOf(server.variables, "fuerza")).toBe(14);
+  });
+
+  it("shows the line of a hidden ability as null in the breakdown", () => {
+    const hidden = line({
+      id: null,
+      sourceKind: null,
+      sourceId: null,
+      sourceName: null,
+      hidden: true,
+    });
+    const resolved = resolveSheetEffects([strength()], [], withSkin({ lines: [hidden] }), []);
+    expect(resolved.breakdowns.fuerza?.steps[0]?.sources).toEqual([null]);
+  });
+});

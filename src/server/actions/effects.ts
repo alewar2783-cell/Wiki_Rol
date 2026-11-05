@@ -57,12 +57,21 @@ const nameSchema = z.string().trim().min(1).max(80);
 
 const setLinesInput = z.object({
   worldSlug: worldSlugSchema,
-  sourceKind: z.enum(["item", "status", "temp", "catalog"]),
+  sourceKind: z.enum([
+    "item",
+    "status",
+    "temp",
+    "catalog",
+    "ability_passive",
+    "ability_use",
+    "catalog_ability_passive",
+    "catalog_ability_use",
+  ]),
   sourceId: z.uuid(),
   lines: linesSchema,
 });
 
-/** Reemplaza los renglones de un objeto, estado, temporal u objeto del catálogo. */
+/** Reemplaza los renglones de un objeto, estado, temporal, habilidad u objeto o habilidad del catálogo. */
 export async function setEffectLines(raw: z.input<typeof setLinesInput>): Promise<EffectOutcome> {
   const parsed = setLinesInput.safeParse(raw);
   if (!parsed.success) return invalid();

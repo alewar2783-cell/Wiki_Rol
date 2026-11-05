@@ -8,6 +8,9 @@ import type { AbilitySummary, CostContext, SheetAbility } from "@/lib/sheets/abi
 import { deleteAbility, ensureAbilityPage, setAbilityHidden } from "@/server/actions/abilities";
 import { ItemPage } from "../inventory/item-page";
 import { ItemPanel } from "../inventory/item-panel";
+import type { EffectTarget } from "@/lib/sheets/effects";
+import type { EffectRecipe } from "@/lib/sheets/effects-recipe";
+import { AbilityEffects } from "./ability-effects";
 import { AbilityForm, type AbilityFormValues } from "./ability-form";
 import { AbilityRules } from "./ability-rules";
 import type { AbilityUse } from "./use-ability";
@@ -139,6 +142,7 @@ export function AbilityPanel({
   page,
   costContext,
   use,
+  effects,
   children,
 }: {
   worldSlug: string;
@@ -157,7 +161,8 @@ export function AbilityPanel({
   costContext: CostContext;
   /** Usar y deshacer; nulo si quien mira no puede. */
   use: AbilityUse | null;
-  /** Lo que las tareas siguientes suman al panel (efectos). */
+  /** Lo que un efecto puede cambiar y cómo (la receta de la ficha). */
+  effects: { targets: readonly EffectTarget[]; recipe: EffectRecipe };
   children?: ReactNode;
 }) {
   const full = isFull(ability) ? ability : null;
@@ -186,6 +191,17 @@ export function AbilityPanel({
               ability={full}
               costContext={costContext}
               canEdit={canEdit}
+              change={(patch) => change(full.id, patch)}
+            />
+          )}
+          {full && (
+            <AbilityEffects
+              worldSlug={worldSlug}
+              ability={full}
+              targets={effects.targets}
+              recipe={effects.recipe}
+              canEdit={canEdit}
+              isGm={isGm}
               change={(patch) => change(full.id, patch)}
             />
           )}

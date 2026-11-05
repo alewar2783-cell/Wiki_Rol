@@ -544,6 +544,31 @@ export const es = {
       decrease: "Un uso menos",
       increase: "Un uso más",
     },
+    effects: {
+      active: "Activa",
+      passiveTitle: "Efectos pasivos",
+      onUseTitle: "Al usar",
+      noOnUse: "Al usarla no crea ningún efecto.",
+      useName: "Nombre del efecto",
+      duration: "Dura",
+      durationOptions: { none: "No crea efecto", rounds: "Rondas", rest: "Hasta descansar" },
+      rounds: "Cantidad de rondas",
+      mode: "Si ya está activo",
+      modes: {
+        renew: {
+          label: "Renovar",
+          hint: "Si ya está activo, vuelve a empezar su duración: no se suma nada.",
+        },
+        stack: {
+          label: "Apilar",
+          hint: "Cada uso crea otro efecto aparte, con su propia duración (hasta 50 por ficha).",
+        },
+        accumulate: {
+          label: "Acumular",
+          hint: "Si ya está activo, suma las rondas y los valores a los que tiene.",
+        },
+      },
+    },
     policy: {
       title: "Habilidades",
       label: "Si no alcanza el costo",
