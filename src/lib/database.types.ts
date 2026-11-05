@@ -1025,6 +1025,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"sheet_ability_uses": {
+                  Row: {
+                    "ability_id": string,"created_at": string,"created_by": string | null,"deltas": NonNullable<Json>,"id": string,"log_id": string | null,"sheet_id": string,"undone_at": string | null,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ability_id": string,"created_at"?: string,"created_by"?: string | null,"deltas": NonNullable<Json>,"id"?: string,"log_id"?: string | null,"sheet_id": string,"undone_at"?: string | null,"world_id": string
+                  }
+                  Update: {
+                    "ability_id"?: string,"created_at"?: string,"created_by"?: string | null,"deltas"?: NonNullable<Json>,"id"?: string,"log_id"?: string | null,"sheet_id"?: string,"undone_at"?: string | null,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sheet_ability_uses_ability_id_world_id_fkey"
+      columns: ["ability_id","world_id"]
+isOneToOne: false
+      referencedRelation: "sheet_abilities"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "sheet_ability_uses_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sheet_ability_uses_log_id_fkey"
+      columns: ["log_id"]
+isOneToOne: false
+      referencedRelation: "roll_log"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sheet_ability_uses_sheet_id_world_id_fkey"
+      columns: ["sheet_id","world_id"]
+isOneToOne: false
+      referencedRelation: "character_sheets"
+      referencedColumns: ["id","world_id"]
+    }
+                  ]
                 },"sheet_events": {
                   Row: {
                     "created_at": string,"id": number,"page_id": string,"world_id": string
@@ -2257,6 +2295,9 @@ isOneToOne: false
 "trash_world":
 { Args: { "p_world_id": string }; Returns: undefined
                            },
+"undo_sheet_ability_use":
+{ Args: { "p_sheet_id": string }; Returns: Json
+                           },
 "update_catalog_item":
 { Args: { "p_id": string,"p_patch": Json }; Returns: undefined
                            },
@@ -2271,6 +2312,9 @@ isOneToOne: false
                            },
 "update_temp_effect":
 { Args: { "p_id": string,"p_patch": Json }; Returns: undefined
+                           },
+"use_sheet_ability":
+{ Args: { "p_confirm"?: boolean,"p_id": string,"p_maxes"?: Json }; Returns: Json
                            },
 "use_sheet_block":
 { Args: { "p_block_id": string,"p_change": Json }; Returns: Json
