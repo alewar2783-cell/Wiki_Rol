@@ -150,7 +150,14 @@ async function PageContent({
   const [world, ownPage] = await Promise.all([getWorldContext(worldSlug), getPageView(pageId)]);
   // No existe, no es de este mundo o no se puede ver: misma respuesta (F-20).
   // La página de un objeto solo se abre desde el objeto.
-  if (!world || !ownPage || ownPage.worldId !== world.id || ownPage.kind === "item") notFound();
+  if (
+    !world ||
+    !ownPage ||
+    ownPage.worldId !== world.id ||
+    ownPage.kind === "item" ||
+    ownPage.kind === "ability"
+  )
+    notFound();
 
   const isGm = world.myRole === "gm";
   // "Ver como…" (ROLE-08): todo se pide como ese personaje y se muestra como a un jugador

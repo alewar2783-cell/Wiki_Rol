@@ -1521,6 +1521,9 @@ isOneToOne: false
 "end_game_session":
 { Args: { "p_playthrough_id": string,"p_world_id": string }; Returns: string
                            },
+"ensure_ability_page":
+{ Args: { "p_id": string }; Returns: string
+                           },
 "ensure_catalog_page":
 { Args: { "p_id": string }; Returns: string
                            },
@@ -1672,6 +1675,9 @@ isOneToOne: false
                            },
 "is_gm_world_folder":
 { Args: { "p_name": string }; Returns: boolean
+                           },
+"is_my_ability_page":
+{ Args: { "p_page_id": string }; Returns: boolean
                            },
 "is_my_item_page":
 { Args: { "p_page_id": string }; Returns: boolean
