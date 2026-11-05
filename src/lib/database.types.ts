@@ -945,14 +945,14 @@ isOneToOne: false
                   ]
                 },"roll_log": {
                   Row: {
-                    "created_at": string,"dice": NonNullable<Json>,"expression": string,"id": string,"modifiers": NonNullable<Json>,"original_formula": string | null,"participation_id": string | null,"playthrough_id": string,"session_id": string | null,"source_label": string | null,"source_page_id": string | null,"user_id": string,"visibility": Database["public"]['Enums']["roll_visibility"],"world_id": string
+                    "created_at": string,"dice": Json | null,"expression": string | null,"id": string,"kind": string,"message": string | null,"modifiers": NonNullable<Json>,"original_formula": string | null,"participation_id": string | null,"playthrough_id": string,"session_id": string | null,"source_label": string | null,"source_page_id": string | null,"undone_at": string | null,"user_id": string,"visibility": Database["public"]['Enums']["roll_visibility"],"world_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"dice": NonNullable<Json>,"expression": string,"id"?: string,"modifiers"?: NonNullable<Json>,"original_formula"?: string | null,"participation_id"?: string | null,"playthrough_id": string,"session_id"?: string | null,"source_label"?: string | null,"source_page_id"?: string | null,"user_id": string,"visibility"?: Database["public"]['Enums']["roll_visibility"],"world_id": string
+                    "created_at"?: string,"dice"?: Json | null,"expression"?: string | null,"id"?: string,"kind"?: string,"message"?: string | null,"modifiers"?: NonNullable<Json>,"original_formula"?: string | null,"participation_id"?: string | null,"playthrough_id": string,"session_id"?: string | null,"source_label"?: string | null,"source_page_id"?: string | null,"undone_at"?: string | null,"user_id": string,"visibility"?: Database["public"]['Enums']["roll_visibility"],"world_id": string
                   }
                   Update: {
-                    "created_at"?: string,"dice"?: NonNullable<Json>,"expression"?: string,"id"?: string,"modifiers"?: NonNullable<Json>,"original_formula"?: string | null,"participation_id"?: string | null,"playthrough_id"?: string,"session_id"?: string | null,"source_label"?: string | null,"source_page_id"?: string | null,"user_id"?: string,"visibility"?: Database["public"]['Enums']["roll_visibility"],"world_id"?: string
+                    "created_at"?: string,"dice"?: Json | null,"expression"?: string | null,"id"?: string,"kind"?: string,"message"?: string | null,"modifiers"?: NonNullable<Json>,"original_formula"?: string | null,"participation_id"?: string | null,"playthrough_id"?: string,"session_id"?: string | null,"source_label"?: string | null,"source_page_id"?: string | null,"undone_at"?: string | null,"user_id"?: string,"visibility"?: Database["public"]['Enums']["roll_visibility"],"world_id"?: string
                   }
                   Relationships: [
                     {
@@ -1309,14 +1309,14 @@ isOneToOne: false
                   ]
                 },"worlds": {
                   Row: {
-                    "created_at": string,"default_sheet_template_id": string | null,"deleted_at": string | null,"description": string | null,"effect_recipe": NonNullable<Json>,"id": string,"journals_folder_id": string | null,"name": string,"notify_reveals": boolean,"owner_id": string,"settings": NonNullable<Json>,"slug": string,"updated_at": string
+                    "ability_use_policy": string,"created_at": string,"default_sheet_template_id": string | null,"deleted_at": string | null,"description": string | null,"effect_recipe": NonNullable<Json>,"id": string,"journals_folder_id": string | null,"name": string,"notify_reveals": boolean,"owner_id": string,"settings": NonNullable<Json>,"slug": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"default_sheet_template_id"?: string | null,"deleted_at"?: string | null,"description"?: string | null,"effect_recipe"?: NonNullable<Json>,"id"?: string,"journals_folder_id"?: string | null,"name": string,"notify_reveals"?: boolean,"owner_id": string,"settings"?: NonNullable<Json>,"slug": string,"updated_at"?: string
+                    "ability_use_policy"?: string,"created_at"?: string,"default_sheet_template_id"?: string | null,"deleted_at"?: string | null,"description"?: string | null,"effect_recipe"?: NonNullable<Json>,"id"?: string,"journals_folder_id"?: string | null,"name": string,"notify_reveals"?: boolean,"owner_id": string,"settings"?: NonNullable<Json>,"slug": string,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"default_sheet_template_id"?: string | null,"deleted_at"?: string | null,"description"?: string | null,"effect_recipe"?: NonNullable<Json>,"id"?: string,"journals_folder_id"?: string | null,"name"?: string,"notify_reveals"?: boolean,"owner_id"?: string,"settings"?: NonNullable<Json>,"slug"?: string,"updated_at"?: string
+                    "ability_use_policy"?: string,"created_at"?: string,"default_sheet_template_id"?: string | null,"deleted_at"?: string | null,"description"?: string | null,"effect_recipe"?: NonNullable<Json>,"id"?: string,"journals_folder_id"?: string | null,"name"?: string,"notify_reveals"?: boolean,"owner_id"?: string,"settings"?: NonNullable<Json>,"slug"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1609,7 +1609,7 @@ isOneToOne: false
                            },
 "get_roll_log":
 { Args: { "p_as_participation"?: string,"p_before"?: string,"p_limit"?: number,"p_playthrough_id"?: string,"p_world_id": string }; Returns: {
-              "by_gm": boolean,"character_name": string,"created_at": string,"dice": Json,"expression": string,"id": string,"mine": boolean,"modifiers": Json,"original_formula": string,"player_name": string,"playthrough_id": string,"secret": boolean,"session_id": string,"session_number": number,"session_title": string,"source_label": string,"visibility": Database["public"]['Enums']["roll_visibility"]
+              "by_gm": boolean,"character_name": string,"created_at": string,"dice": Json,"expression": string,"id": string,"kind": string,"message": string,"mine": boolean,"modifiers": Json,"original_formula": string,"player_name": string,"playthrough_id": string,"secret": boolean,"session_id": string,"session_number": number,"session_title": string,"source_label": string,"undone_at": string,"visibility": Database["public"]['Enums']["roll_visibility"]
             }[]
                            },
 "get_session_report":
@@ -2001,6 +2001,9 @@ isOneToOne: false
 "set_sheet_module_public":
 { Args: { "p_module_id": string,"p_public": boolean }; Returns: undefined
                            },
+"set_world_ability_policy":
+{ Args: { "p_policy": string,"p_world_id": string }; Returns: undefined
+                           },
 "set_world_effect_recipe":
 { Args: { "p_recipe": Json,"p_world_id": string }; Returns: undefined
                            },
@@ -2186,6 +2189,9 @@ isOneToOne: false
                            },
 "sheet_preset_definition":
 { Args: { "p_preset": string }; Returns: Json
+                           },
+"sheet_resource_floor":
+{ Args: { "p_config": Json,"p_max_hint"?: number,"p_value": Json }; Returns: number
                            },
 "sheet_row_readable":
 { Args: { "p_is_hidden": boolean,"p_is_public": boolean,"p_sheet_id": string }; Returns: boolean
