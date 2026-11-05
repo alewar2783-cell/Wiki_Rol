@@ -1,14 +1,17 @@
 import { describe, expect, it } from "vitest";
 import type { SheetDefinition, SheetFieldDefinition } from "@/lib/sheets/definition";
 import {
+  addAbilitiesModule,
   addField,
   addObjectsModule,
   issuesOf,
   moveField,
   moveModule,
   removeField,
+  setAbilityCategories,
   setItemOptions,
   setStatusEffects,
+  withNegative,
   withCoinValue,
   withFieldKind,
 } from "./template-draft";
@@ -271,5 +274,47 @@ describe("efectos de un estado", () => {
       withStatus,
     );
     expect(setStatusEffects(withStatus, 9, 0, [])).toEqual(withStatus);
+  });
+});
+
+describe("habilidades en el molde", () => {
+  it("el módulo se agrega una sola vez y sin campos", () => {
+    const once = addAbilitiesModule(draft);
+    const added = once.modules.at(-1)!;
+    expect(added).toEqual({
+      key: "habilidades",
+      label: "Habilidades",
+      group: "habilidades",
+      fields: [],
+    });
+    expect(addAbilitiesModule(once)).toBe(once);
+    expect(issuesOf(once)).toEqual([]);
+  });
+
+  it("las categorías se limpian y solo cambian eso", () => {
+    const next = setAbilityCategories(draft, [" Hechizos ", "", "Técnicas", "Hechizos"]);
+    expect(next.abilityOptions).toEqual({ categories: ["Hechizos", "Técnicas"] });
+    expect(next.modules).toEqual(draft.modules);
+  });
+
+  it("con 41 categorías el borrador no se puede guardar", () => {
+    const many = setAbilityCategories(
+      draft,
+      Array.from({ length: 41 }, (_, index) => `C${index}`),
+    );
+    expect(issuesOf(many).some((issue) => issue.path.startsWith("abilityOptions"))).toBe(true);
+  });
+
+  it("marcar un recurso como negativo cambia solo eso, y cambiar el tipo lo quita", () => {
+    const resource: SheetFieldDefinition = {
+      key: "mana",
+      label: "Maná",
+      kind: "resource",
+      config: { display: "bar" },
+    };
+    const on = withNegative(resource, true);
+    expect(on.config).toEqual({ display: "bar", negative: true });
+    expect(withNegative(on, false).config).toEqual({ display: "bar" });
+    expect(withFieldKind(on, "number").config).toBeUndefined();
   });
 });
