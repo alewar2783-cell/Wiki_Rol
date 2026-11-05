@@ -44,16 +44,20 @@ language sql
 immutable
 set search_path = ''
 as $$
-  with preset as (select public.sheet_ability_definition(p_preset) as abilities)
-  select p_definition
-    || jsonb_build_object('modules', (p_definition -> 'modules') || coalesce((
-         select jsonb_agg(m.value order by m.ordinality)
-         from jsonb_array_elements(preset.abilities -> 'modules') with ordinality as m
-         where not exists (select 1 from jsonb_array_elements(p_definition -> 'modules') as e
-                           where e ->> 'key' = m.value ->> 'key')), '[]'))
-    || case when p_definition ? 'abilityOptions' or preset.abilities -> 'abilityOptions' is null then '{}'::jsonb
-            else jsonb_build_object('abilityOptions', preset.abilities -> 'abilityOptions') end
-  from preset;
+  with preset as (select public.sheet_ability_definition(p_preset) as abilities),
+  merged as (
+    select p_definition
+      || jsonb_build_object('modules', (p_definition -> 'modules') || coalesce((
+           select jsonb_agg(m.value order by m.ordinality)
+           from jsonb_array_elements(preset.abilities -> 'modules') with ordinality as m
+           where not exists (select 1 from jsonb_array_elements(p_definition -> 'modules') as e
+                             where e ->> 'key' = m.value ->> 'key')), '[]'))
+      || case when p_definition ? 'abilityOptions' or preset.abilities -> 'abilityOptions' is null then '{}'::jsonb
+              else jsonb_build_object('abilityOptions', preset.abilities -> 'abilityOptions') end as definition
+    from preset)
+  -- Un molde que ya tiene su propio módulo «habilidades» (de otro grupo o con campos) quedaría inválido: se deja como estaba
+  select case when public.sheet_definition_is_valid(merged.definition) then merged.definition else p_definition end
+  from merged;
 $$;
 
 revoke all on function public.sheet_preset_inventory_definition(text), public.sheet_ability_definition(text),
