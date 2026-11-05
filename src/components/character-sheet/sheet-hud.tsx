@@ -12,6 +12,7 @@ import {
   type SheetView,
 } from "@/lib/sheets/variables";
 import type { ImageInfo } from "@/server/queries/assets";
+import { ActiveEffectsZone } from "./effects/active-effects-zone";
 import { Portrait } from "./portrait";
 import { type ModuleContext, SheetModuleView } from "./sheet-module";
 import { showSheetTab } from "./sheet-tabs";
@@ -154,7 +155,10 @@ export function SheetHud({
         <div className="grid gap-3 md:grid-cols-2">{vitals.map(moduleView)}</div>
         <div ref={end} aria-hidden className="h-px" />
         <div className="grid gap-3 md:grid-cols-2">{stats.map(moduleView)}</div>
-        <ActiveGear sheetId={sheet.id} items={equipped} />
+        <div className="flex flex-wrap gap-x-6 gap-y-3">
+          <ActiveGear sheetId={sheet.id} items={equipped} />
+          <ActiveEffectsZone worldSlug={worldSlug} sheetId={sheet.id} context={context} />
+        </div>
       </div>
     </>
   );
