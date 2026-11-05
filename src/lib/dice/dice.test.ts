@@ -131,6 +131,23 @@ describe("toRollEntry", () => {
     expect(entry.modifiers).toEqual([]);
   });
 
+  it("un aviso de uso trae su mensaje y no tiene dados", () => {
+    const entry = toRollEntry({
+      ...row,
+      kind: "use",
+      message: "Lyra usó Bola de fuego",
+      undone_at: "2026-10-30T10:05:00Z",
+      expression: null,
+      modifiers: [],
+      dice: null,
+    });
+    expect(entry.kind).toBe("use");
+    expect(entry.message).toBe("Lyra usó Bola de fuego");
+    expect(entry.undoneAt).toBe("2026-10-30T10:05:00Z");
+    expect(entry.result).toBeNull();
+    expect(toRollEntry(row).kind).toBe("roll");
+  });
+
   it("si los dados no cuadran, no inventa un total", () => {
     expect(toRollEntry({ ...row, dice: [[25, 1]] }).result).toBeNull();
     expect(toRollEntry({ ...row, dice: "x" }).result).toBeNull();

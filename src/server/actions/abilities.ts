@@ -11,6 +11,11 @@ import { createSupabaseServerClient } from "@/server/supabase";
 // datos. La pantalla se refresca sola, con el aviso de la ficha.
 
 export type AbilityOutcome = { ok: true; id?: string } | { ok: false; error: string };
+/** Usar: se pudo, hace falta confirmar (quedaría bajo 0), o no se pudo. */
+export type UseOutcome =
+  | { ok: true; message: string }
+  | { ok: false; error: string }
+  | { ok: false; confirm: true; message: string };
 
 type RpcError = { code?: string; hint?: string | null };
 type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>;
@@ -159,5 +164,59 @@ export async function ensureAbilityPage(
     parsed.data.worldSlug,
     (supabase) => supabase.rpc("ensure_ability_page", { p_id: parsed.data.id }),
     true,
+  );
+}
+
+// ── Usar y deshacer ────────────────────────────────────────────────────
+
+const useInput = abilityInput.extend({
+  confirm: z.boolean().optional(),
+  /** El máximo calculado de cada recurso con fórmula o efectos. */
+  maxes: z.record(z.string().regex(/^[a-z0-9_]{1,40}$/), z.number().finite().min(0).max(1_000_000)),
+});
+const undoInput = z.object({ worldSlug: worldSlugSchema, sheetId: z.uuid() });
+
+const answer = z.object({ status: z.enum(["used", "confirm"]).optional(), message: z.string() });
+
+async function runUse(
+  worldSlug: string,
+  rpc: (supabase: Supabase) => PromiseLike<RpcResult>,
+): Promise<UseOutcome> {
+  let data: unknown = null;
+  const outcome = await run(worldSlug, async (supabase) => {
+    const result = await rpc(supabase);
+    data = result.data;
+    return result;
+  });
+  if (!outcome.ok) return outcome;
+  const parsed = answer.safeParse(data);
+  if (!parsed.success) return failure(es.sheets.errors.generic);
+  if (parsed.data.status === "confirm") {
+    return { ok: false, confirm: true, message: parsed.data.message };
+  }
+  return { ok: true, message: parsed.data.message };
+}
+
+/** Usa la habilidad: descuenta lo que cueste, avisa a la mesa y aplica lo que corresponda. */
+export async function useAbility(raw: z.input<typeof useInput>): Promise<UseOutcome> {
+  const parsed = useInput.safeParse(raw);
+  if (!parsed.success) return invalid();
+  const { worldSlug, id, confirm, maxes } = parsed.data;
+  return runUse(worldSlug, (supabase) =>
+    supabase.rpc("use_sheet_ability", {
+      p_id: id,
+      p_confirm: confirm ?? false,
+      p_maxes: maxes as unknown as Json,
+    }),
+  );
+}
+
+/** Deshace el último uso de la ficha. */
+export async function undoAbilityUse(raw: z.input<typeof undoInput>): Promise<UseOutcome> {
+  const parsed = undoInput.safeParse(raw);
+  if (!parsed.success) return invalid();
+  const { worldSlug, sheetId } = parsed.data;
+  return runUse(worldSlug, (supabase) =>
+    supabase.rpc("undo_sheet_ability_use", { p_sheet_id: sheetId }),
   );
 }

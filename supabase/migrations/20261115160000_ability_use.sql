@@ -105,8 +105,8 @@ begin
       end if;
       v_current := coalesce((v_running ->> v_field.id::text)::numeric,
                             (v_field.value ->> 'current')::numeric, 0);
-      -- Con fórmula, el máximo lo calcula la app: se usa lo que mandó, dentro de 0 a 1.000.000
-      v_hint := case when v_field.formula is not null and jsonb_typeof(p_maxes -> v_field.key) = 'number'
+      -- El máximo con fórmulas y efectos lo calcula la app: se usa lo que mandó, dentro de 0 a 1.000.000
+      v_hint := case when jsonb_typeof(p_maxes -> v_field.key) = 'number'
                      then least(greatest((p_maxes ->> v_field.key)::numeric, 0), 1000000) end;
       v_floor := public.sheet_resource_floor(v_field.config, v_field.value, v_hint);
       v_max := coalesce(v_hint, case when jsonb_typeof(v_field.value -> 'max') = 'number'
