@@ -231,14 +231,14 @@ isOneToOne: false
                   ]
                 },"character_sheets": {
                   Row: {
-                    "applied_version": number,"created_at": string,"id": string,"page_id": string,"participation_id": string,"template_id": string | null,"updated_at": string,"world_id": string
+                    "applied_version": number,"created_at": string,"effect_recipe": Json | null,"id": string,"page_id": string,"participation_id": string,"template_id": string | null,"updated_at": string,"world_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "applied_version"?: number,"created_at"?: string,"id"?: string,"page_id": string,"participation_id": string,"template_id"?: string | null,"updated_at"?: string,"world_id": string
+                    "applied_version"?: number,"created_at"?: string,"effect_recipe"?: Json | null,"id"?: string,"page_id": string,"participation_id": string,"template_id"?: string | null,"updated_at"?: string,"world_id": string
                   }
                   Update: {
-                    "applied_version"?: number,"created_at"?: string,"id"?: string,"page_id"?: string,"participation_id"?: string,"template_id"?: string | null,"updated_at"?: string,"world_id"?: string
+                    "applied_version"?: number,"created_at"?: string,"effect_recipe"?: Json | null,"id"?: string,"page_id"?: string,"participation_id"?: string,"template_id"?: string | null,"updated_at"?: string,"world_id"?: string
                   }
                   Relationships: [
                     {
@@ -1207,14 +1207,14 @@ isOneToOne: false
                   ]
                 },"worlds": {
                   Row: {
-                    "created_at": string,"default_sheet_template_id": string | null,"deleted_at": string | null,"description": string | null,"id": string,"journals_folder_id": string | null,"name": string,"notify_reveals": boolean,"owner_id": string,"settings": NonNullable<Json>,"slug": string,"updated_at": string
+                    "created_at": string,"default_sheet_template_id": string | null,"deleted_at": string | null,"description": string | null,"effect_recipe": NonNullable<Json>,"id": string,"journals_folder_id": string | null,"name": string,"notify_reveals": boolean,"owner_id": string,"settings": NonNullable<Json>,"slug": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"default_sheet_template_id"?: string | null,"deleted_at"?: string | null,"description"?: string | null,"id"?: string,"journals_folder_id"?: string | null,"name": string,"notify_reveals"?: boolean,"owner_id": string,"settings"?: NonNullable<Json>,"slug": string,"updated_at"?: string
+                    "created_at"?: string,"default_sheet_template_id"?: string | null,"deleted_at"?: string | null,"description"?: string | null,"effect_recipe"?: NonNullable<Json>,"id"?: string,"journals_folder_id"?: string | null,"name": string,"notify_reveals"?: boolean,"owner_id": string,"settings"?: NonNullable<Json>,"slug": string,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"default_sheet_template_id"?: string | null,"deleted_at"?: string | null,"description"?: string | null,"id"?: string,"journals_folder_id"?: string | null,"name"?: string,"notify_reveals"?: boolean,"owner_id"?: string,"settings"?: NonNullable<Json>,"slug"?: string,"updated_at"?: string
+                    "created_at"?: string,"default_sheet_template_id"?: string | null,"deleted_at"?: string | null,"description"?: string | null,"effect_recipe"?: NonNullable<Json>,"id"?: string,"journals_folder_id"?: string | null,"name"?: string,"notify_reveals"?: boolean,"owner_id"?: string,"settings"?: NonNullable<Json>,"slug"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1354,6 +1354,9 @@ isOneToOne: false
 "create_sheet_template":
 { Args: { "p_from_template"?: string,"p_name": string,"p_world_id": string }; Returns: string
                            },
+"default_effect_recipe":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "delete_catalog_item":
 { Args: { "p_id": string }; Returns: undefined
                            },
@@ -1370,6 +1373,9 @@ isOneToOne: false
 { Args: { "p_expression": string }; Returns: {
               "count": number,"ord": number,"sides": number
             }[]
+                           },
+"effect_recipe_is_valid":
+{ Args: { "p_recipe": Json }; Returns: boolean
                            },
 "empty_trash":
 { Args: { "p_world_id": string }; Returns: undefined
@@ -1473,6 +1479,9 @@ isOneToOne: false
                            },
 "get_sheet_locked_variables":
 { Args: { "p_as_participation"?: string,"p_sheet_id": string }; Returns: (string)[]
+                           },
+"get_world_effect_recipe":
+{ Args: { "p_world_id": string }; Returns: Json
                            },
 "get_world_tree":
 { Args: { "p_as_participation"?: string,"p_world_id": string }; Returns: {
@@ -1809,6 +1818,9 @@ isOneToOne: false
 "set_pages_visibility":
 { Args: { "p_page_ids": (string)[],"p_visibility": Database["public"]['Enums']["visibility_level"] }; Returns: number
                            },
+"set_sheet_effect_recipe":
+{ Args: { "p_recipe": Json,"p_sheet_id": string }; Returns: undefined
+                           },
 "set_sheet_field_hidden":
 { Args: { "p_field_id": string,"p_hidden": boolean }; Returns: undefined
                            },
@@ -1817,6 +1829,9 @@ isOneToOne: false
                            },
 "set_sheet_module_public":
 { Args: { "p_module_id": string,"p_public": boolean }; Returns: undefined
+                           },
+"set_world_effect_recipe":
+{ Args: { "p_recipe": Json,"p_world_id": string }; Returns: undefined
                            },
 "share_journal_entry":
 { Args: { "p_page_id": string,"p_with": (string)[] }; Returns: undefined
