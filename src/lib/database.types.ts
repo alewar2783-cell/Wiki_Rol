@@ -1325,6 +1325,12 @@ isOneToOne: false
 "add_sheet_field":
 { Args: { "p_config"?: Json,"p_key": string,"p_kind": Database["public"]['Enums']["sheet_field_kind"],"p_label": string,"p_module_id": string }; Returns: string
                            },
+"add_temp_effect":
+{ Args: { "p_duration_kind": string,"p_lines"?: Json,"p_name": string,"p_rounds": number,"p_sheet_id": string }; Returns: string
+                           },
+"advance_sheet_round":
+{ Args: { "p_sheet_id": string }; Returns: (string)[]
+                           },
 "apply_block_ops":
 { Args: { "p_ops": Json,"p_page_id": string }; Returns: undefined
                            },
@@ -1814,6 +1820,9 @@ isOneToOne: false
 "reject_sheet_item":
 { Args: { "p_item_id": string }; Returns: undefined
                            },
+"remove_temp_effect":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
 "rename_game_session":
 { Args: { "p_session_id": string,"p_title": string }; Returns: undefined
                            },
@@ -1834,6 +1843,9 @@ isOneToOne: false
                            },
 "resolve_relation":
 { Args: { "p_value": Json,"p_world_id": string }; Returns: Json
+                           },
+"rest_sheet":
+{ Args: { "p_sheet_id": string }; Returns: number
                            },
 "restore_campaign":
 { Args: { "p_campaign_id": string }; Returns: undefined
@@ -2122,6 +2134,9 @@ isOneToOne: false
                            },
 "update_sheet_item":
 { Args: { "p_item_id": string,"p_patch": Json }; Returns: undefined
+                           },
+"update_temp_effect":
+{ Args: { "p_id": string,"p_patch": Json }; Returns: undefined
                            },
 "use_sheet_block":
 { Args: { "p_block_id": string,"p_change": Json }; Returns: Json
