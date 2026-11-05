@@ -13,7 +13,7 @@ Las fichas modulares se hacen **en cinco partes**, cada una con su propia spec y
 |---|---|---|
 | **1. Base** | Moldes, ficha, campos, HUD, pestañas, identidad, trasfondo, stats, recursos, estados y notas | ✅ |
 | **2. Inventario** | Objetos, catálogo del mundo, panel lateral, economía y espacios de equipo | ✅ |
-| 3. Efectos | Modificadores numéricos del equipo con desglose; el resto queda como texto visible | Pendiente |
+| **3. Efectos** | Modificadores numéricos del equipo, los estados y los efectos temporales, con receta de cálculo y desglose | ✅ |
 | 4. Habilidades y magia | Categorías, hechizos, costos y botón **Usar** | Pendiente |
 | 5. Mini-fichas | Invocaciones y objetos con stats propias, como fichas compactas | Pendiente |
 
@@ -63,6 +63,32 @@ Diseño completo: [spec del Inventario](../superpowers/specs/2026-11-01-fichas-m
 - **Moldes.** En Ajustes, el selector de tipo suma **Moneda** y **Espacio**. La sección **Listas de objetos** define tipos y
   rarezas, una opción por línea. **Agregar tabla de objetos** suma la tabla a un molde que no la tenga.
 
+## Efectos
+
+Diseño completo: [spec de los Efectos](../superpowers/specs/2026-11-04-fichas-modulares-efectos-design.md).
+
+- **Renglones.** Un efecto es una lista de renglones «qué número cambia · de qué tipo · cuánto» (por ejemplo, STR · Sumar · 2).
+  Los dan los **objetos equipados**, los **estados prendidos** y los **efectos temporales**. En el panel de un objeto (y en el
+  de un objeto del catálogo) hay una sección **Efectos**; en el molde, cada estado tiene los suyos y cada ficha puede sumar otros.
+- **Receta.** Dice en qué orden y cómo se aplican los tipos de efecto a un número: de fábrica, Sumar, Fijar, Multiplicar,
+  Porcentaje y Piso/techo. Cada paso tiene su fórmula (`@v` es el valor que va quedando, `@base` el número sin efectos y `@x`
+  lo que juntan los renglones de ese tipo). El GM edita la del mundo en **Ajustes → Efectos**, y cada jugador puede tener la
+  suya en su ficha; **Volver a la del mundo** la quita. Una fórmula que no se puede leer no se guarda, y el probador muestra el
+  resultado de cada paso con números de ejemplo.
+- **Qué cambia.** Un campo de número muestra su valor base y, si tiene efectos, **→ resultado**. Los modificadores, las
+  fórmulas y las tiradas usan el resultado. Si el destino es un dado, el efecto se suma como bono plano (`D34 + 2`). Un recurso
+  también puede subir su máximo.
+- **Desglose.** El botón **Ver cómo se calcula …** de cada número muestra la base, cada paso con su origen y el resultado, y
+  los renglones que no se aplicaron (por ejemplo, porque el destino ya no existe).
+- **Temporales.** En **Efectos activos** (HUD) se crea un efecto con nombre, renglones y duración: **por rondas** o **hasta
+  descansar**. **Pasó una ronda** baja el contador de todos y avisa cuáles terminaron; **Descansé** apaga los de «hasta
+  descansar». Los terminados quedan en **Terminados**, se pueden reactivar o quitar.
+- **Oculto.** Solo el GM puede ocultar un renglón: el jugador sigue viendo el efecto y su resultado, pero sin el origen (en el
+  desglose, **Efecto oculto**). Los renglones de un campo oculto nunca le llegan. Un compañero ve solo los efectos activos de
+  los módulos públicos, sin origen y sin temporales.
+- **Límite conocido.** La lista de fichas del GM (**Fichas**) todavía muestra los valores **sin** efectos; el resultado se ve
+  al abrir la ficha.
+
 ## Qué probar
 
 Con `pnpm db:reset` y `pnpm dev`, y las cuentas de prueba del seed:
@@ -93,3 +119,18 @@ Para el Inventario, abrí la pestaña **Inventario** de una ficha:
 7. **Público:** como GM, marcá **Público: Objetos**. Bruno ve la lista de Lyra, pero no la página de cada objeto.
 
 Las pruebas automáticas están en `e2e/inventory.spec.ts`.
+
+Para los Efectos, abrí la ficha de Lyra (o la tuya) con la cuenta de Ana:
+
+1. **Anillo:** en **Inventario** creá un objeto, abrí su panel y en **Efectos** agregá «STR · Sumar · 2». Sin equipar no cambia
+   nada; al equiparlo, STR muestra **→ 18** y su modificador sube. Al desequiparlo, vuelve.
+2. **Desglose:** tocá **Ver cómo se calcula STR**: aparecen la base, el anillo y el resultado.
+3. **Estado:** como GM, en el molde dale a un estado un efecto; al prender ese estado en la ficha, el número cambia.
+4. **Temporal:** en **Efectos activos** tocá **Nuevo efecto temporal**, 2 rondas, «STR · Sumar · 3». Tocá **Pasó una ronda**
+   dos veces: avisa **Terminó** y pasa a **Terminados**. Probá también «hasta descansar» con **Descansé**.
+5. **Receta del mundo:** como GM, en **Ajustes → Efectos** cambiá la fórmula de Sumar a `@v + @x * 2` y guardá; el anillo
+   suma el doble. Tocá **Restaurar la de fábrica** y guardá para dejarlo como estaba.
+6. **Receta propia:** en la ficha, abrí **Receta de esta ficha**, cambiá un paso y guardá; **Volver a la del mundo** la quita.
+7. **Oculto:** como GM, ocultá un renglón. El jugador sigue viendo el número, pero el desglose dice **Efecto oculto**.
+
+Las pruebas automáticas están en `e2e/effects.spec.ts` (los flujos y el canario de lo oculto).

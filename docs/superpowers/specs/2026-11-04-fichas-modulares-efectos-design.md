@@ -1,6 +1,6 @@
 # Fichas modulares — Parte 3: Efectos
 
-Fecha: 2026-11-04. Estado: borrador para revisar.
+Fecha: 2026-11-04. Estado: aprobada e implementada (2026-11-05).
 
 Sigue a la [Parte 1: Base](2026-11-01-fichas-modulares-base-design.md) y a la [Parte 2: Inventario](2026-11-01-fichas-modulares-inventario-design.md).
 
