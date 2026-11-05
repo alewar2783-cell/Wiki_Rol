@@ -133,7 +133,7 @@ export function EffectLinesEditor({
     ) : (
       <ul className="flex flex-col gap-0.5 text-sm">
         {rows.map((line, index) => (
-          <li key={line.id ?? index}>
+          <li key={index}>
             {targetLabel(line.target)} · {stepLabel(line.step)} · {sign(line.value)}
           </li>
         ))}
@@ -153,7 +153,7 @@ export function EffectLinesEditor({
       {rows.map((line, index) => {
         const problems = rowProblems(line, targets, recipe);
         return (
-          <div key={line.id ?? index} className="flex flex-col gap-0.5">
+          <div key={index} className="flex flex-col gap-0.5">
             <div className="flex flex-wrap items-center gap-1">
               <select
                 aria-label={t.targetOf(targetLabel(line.target))}
