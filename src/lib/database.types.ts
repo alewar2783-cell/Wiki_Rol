@@ -1713,6 +1713,9 @@ isOneToOne: false
               "already_in_playthrough": boolean,"campaign_name": string,"is_gm": boolean,"my_characters": Json,"playthrough_name": string,"world_name": string,"world_slug": string
             }[]
                            },
+"get_owned_minis":
+{ Args: { "p_as_participation"?: string,"p_sheet_id": string }; Returns: Json
+                           },
 "get_page_backlinks":
 { Args: { "p_as_participation"?: string,"p_page_id": string }; Returns: {
               "block_id": string,"known_by_active": boolean,"snippet": string,"source_icon": string,"source_page_id": string,"source_title": string
@@ -1742,6 +1745,9 @@ isOneToOne: false
 { Args: { "p_as_participation"?: string,"p_page_id": string }; Returns: {
               "breadcrumbs": Json,"icon": string,"id": string,"kind": Database["public"]['Enums']["page_kind"],"known_by_active": boolean,"title": string,"visibility": Database["public"]['Enums']["visibility_level"],"visible_to": (string)[],"world_id": string
             }[]
+                           },
+"get_playthrough_minis":
+{ Args: { "p_playthrough_id": string }; Returns: Json
                            },
 "get_roll_log":
 { Args: { "p_as_participation"?: string,"p_before"?: string,"p_limit"?: number,"p_playthrough_id"?: string,"p_world_id": string }; Returns: {
@@ -1924,6 +1930,9 @@ isOneToOne: false
                            },
 "mini_assert_manager":
 { Args: { "p_sheet_id": string }; Returns: undefined
+                           },
+"mini_card":
+{ Args: { "p_role": string,"p_sheet_id": string }; Returns: Json
                            },
 "mini_lock":
 { Args: { "p_sheet_id": string }; Returns: {
