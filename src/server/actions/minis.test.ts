@@ -8,19 +8,23 @@ import {
   releaseMini,
   restoreMini,
   updateMini,
+  uploadMiniPortrait,
 } from "./minis";
 
 const mocks = vi.hoisted(() => ({
   getViewAs: vi.fn(),
   getWorldContext: vi.fn(),
   rpc: vi.fn(),
+  getUser: vi.fn(),
+  storeWebpImage: vi.fn(),
 }));
 
 vi.mock("@/server/queries/view-as", () => ({ getViewAs: mocks.getViewAs }));
 vi.mock("@/server/queries/worlds", () => ({ getWorldContext: mocks.getWorldContext }));
 vi.mock("@/server/supabase", () => ({
-  createSupabaseServerClient: async () => ({ rpc: mocks.rpc }),
+  createSupabaseServerClient: async () => ({ rpc: mocks.rpc, auth: { getUser: mocks.getUser } }),
 }));
+vi.mock("@/server/upload-image", () => ({ storeWebpImage: mocks.storeWebpImage }));
 
 const id = "11111111-1111-4111-8111-111111111111";
 const playthroughId = "22222222-2222-4222-8222-222222222222";
@@ -160,5 +164,59 @@ describe("«Ver como…»", () => {
       error: es.sheets.errors.notYours,
     });
     expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+});
+
+describe("el retrato", () => {
+  const form = (sheet = id) => {
+    const data = new FormData();
+    data.set("worldSlug", worldSlug);
+    data.set("sheetId", sheet);
+    return data;
+  };
+  const stored = { image: { assetId: "asset-1" } };
+
+  beforeEach(() => {
+    mocks.getUser.mockResolvedValue({ data: { user: { id: "user-1" } } });
+    mocks.storeWebpImage.mockResolvedValue(stored);
+    mocks.rpc.mockImplementation((name: string) =>
+      Promise.resolve({ data: name === "sheet_viewer" ? "owner" : null, error: null }),
+    );
+  });
+
+  test("un id que no es un UUID se rechaza", async () => {
+    expect(await uploadMiniPortrait(form("x"))).toEqual({ error: es.sheets.errors.invalid });
+    expect(mocks.storeWebpImage).not.toHaveBeenCalled();
+  });
+
+  test("en «Ver como…» no sube nada", async () => {
+    mocks.getViewAs.mockResolvedValue({ participationId: ownerId });
+    expect(await uploadMiniPortrait(form())).toEqual({ error: es.dice.errors.viewAs });
+    expect(mocks.storeWebpImage).not.toHaveBeenCalled();
+  });
+
+  test("quien no maneja la mini-ficha no sube nada", async () => {
+    mocks.rpc.mockResolvedValue({ data: null, error: null });
+    expect(await uploadMiniPortrait(form())).toEqual({ error: es.sheets.errors.notYours });
+    expect(mocks.storeWebpImage).not.toHaveBeenCalled();
+  });
+
+  test("el dueño sube el retrato y queda guardado en la mini-ficha", async () => {
+    expect(await uploadMiniPortrait(form())).toBe(stored);
+    expect(mocks.rpc).toHaveBeenCalledWith("set_mini_portrait", {
+      p_sheet_id: id,
+      p_asset_id: "asset-1",
+    });
+  });
+
+  test("si la base lo rechaza, es un error genérico", async () => {
+    mocks.rpc.mockImplementation((name: string) =>
+      Promise.resolve(
+        name === "sheet_viewer"
+          ? { data: "gm", error: null }
+          : { data: null, error: { code: "22023" } },
+      ),
+    );
+    expect(await uploadMiniPortrait(form())).toEqual({ error: es.sheets.errors.generic });
   });
 });

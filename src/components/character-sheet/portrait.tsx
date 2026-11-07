@@ -5,21 +5,26 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useImageUpload } from "@/components/editor/use-image-upload";
 import { es } from "@/i18n/es";
+import { uploadMiniPortrait } from "@/server/actions/minis";
 import { uploadSheetPortrait } from "@/server/actions/sheets";
 import type { ImageInfo } from "@/server/queries/assets";
 
-/** El retrato del personaje; quien puede editar la ficha lo cambia con un clic. */
+/** De quién es el retrato: de un personaje (por su participación) o de una mini-ficha (por su ficha). */
+export type PortraitTarget =
+  { kind: "character"; participationId: string } | { kind: "mini"; sheetId: string };
+
+/** El retrato del personaje o de la mini-ficha; quien puede editar la ficha lo cambia con un clic. */
 export function Portrait({
   worldId,
   worldSlug,
-  participationId,
+  target,
   name,
   image,
   canEdit,
 }: {
   worldId: string;
   worldSlug: string;
-  participationId: string;
+  target: PortraitTarget;
   name: string;
   image: ImageInfo | null;
   canEdit: boolean;
@@ -27,7 +32,11 @@ export function Portrait({
   const router = useRouter();
   const { upload, uploading, error } = useImageUpload(worldId, (formData) => {
     formData.set("worldSlug", worldSlug);
-    formData.set("participationId", participationId);
+    if (target.kind === "mini") {
+      formData.set("sheetId", target.sheetId);
+      return uploadMiniPortrait(formData);
+    }
+    formData.set("participationId", target.participationId);
     return uploadSheetPortrait(formData);
   });
   const [uploaded, setUploaded] = useState<ImageInfo | null>(null);

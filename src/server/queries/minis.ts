@@ -35,3 +35,50 @@ export async function getMiniTemplates(worldId: string): Promise<MiniTemplateOpt
     .order("name");
   return data ?? [];
 }
+
+/** Qué mira la pantalla de una mini-ficha además de la ficha: a dónde vuelve y a quién la puede asignar el GM. */
+export type MiniScreenInfo = {
+  ownerSheetId: string | null;
+  participations: { id: string; name: string }[];
+};
+
+export async function getMiniScreenInfo(
+  playthroughId: string,
+  ownerParticipationId: string | null,
+  isGm: boolean,
+): Promise<MiniScreenInfo> {
+  const supabase = await createSupabaseServerClient();
+  const [owner, participations] = await Promise.all([
+    ownerParticipationId
+      ? supabase
+          .from("character_sheets")
+          .select("id")
+          .eq("participation_id", ownerParticipationId)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+    isGm
+      ? supabase
+          .from("participations")
+          .select("id, characters(name)")
+          .eq("playthrough_id", playthroughId)
+      : Promise.resolve({ data: [] }),
+  ]);
+  return {
+    ownerSheetId: owner.data?.id ?? null,
+    participations: (participations.data ?? [])
+      .map((one) => ({ id: one.id, name: one.characters?.name ?? "" }))
+      .filter((one) => one.name)
+      .sort((a, b) => a.name.localeCompare(b.name)),
+  };
+}
+
+/** El nombre de una mini-ficha o modelo (para la pestaña del navegador); null si es un personaje o no se ve. */
+export async function getMiniTitle(sheetId: string): Promise<string | null> {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("character_sheets")
+    .select("kind, name")
+    .eq("id", sheetId)
+    .maybeSingle();
+  return data && data.kind !== "character" ? data.name : null;
+}

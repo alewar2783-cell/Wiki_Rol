@@ -92,6 +92,7 @@ export function SheetScreen({
   catalogAbilities,
   abilityPanel,
   abilityPage,
+  header,
 }: {
   worldSlug: string;
   sheet: SheetView;
@@ -120,6 +121,8 @@ export function SheetScreen({
   abilityPanel: ReturnType<typeof panelState<AbilitySummary | SheetAbility>>;
   /** Los bloques de la habilidad abierta, si tiene página y quien mira la puede leer. */
   abilityPage: ReactNode;
+  /** Lo de arriba de una mini-ficha (volver, duración y acciones); nulo en una ficha de personaje. */
+  header?: ReactNode;
 }) {
   const router = useRouter();
   const [live, setLive] = useState(false);
@@ -363,6 +366,7 @@ export function SheetScreen({
           onCancel={abilityUse.cancelUse}
         />
       )}
+      {header}
       {generalError && (
         <p role="alert" className="text-wiki-danger text-sm">
           {generalError}

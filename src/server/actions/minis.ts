@@ -7,6 +7,7 @@ import { MINI_NAME_MAX } from "@/lib/sheets/minis";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
 import { createSupabaseServerClient } from "@/server/supabase";
+import { storeWebpImage, type UploadImageResult } from "@/server/upload-image";
 
 // Mini-fichas: crear, asignar, soltar, despedir, traer de vuelta, borrar y editar. Quién puede qué lo decide la base de
 // datos; aquí solo se preparan los datos. La pantalla se refresca sola, con el aviso de la ficha.
@@ -139,4 +140,41 @@ export async function updateMini(raw: z.input<typeof updateInput>): Promise<Mini
   return run(worldSlug, (supabase) =>
     supabase.rpc("update_mini_sheet", { p_sheet_id: id, p_patch: patch as unknown as Json }),
   );
+}
+
+/**
+ * Sube el retrato de una mini-ficha (o de un modelo) y lo guarda. Solo su dueño o el GM; antes de guardar nada mira
+ * que pueda: un archivo rechazado después quedaría huérfano.
+ */
+export async function uploadMiniPortrait(formData: FormData): Promise<UploadImageResult> {
+  const input = z
+    .object({ worldSlug: worldSlugSchema, sheetId: z.uuid() })
+    .safeParse({ worldSlug: formData.get("worldSlug"), sheetId: formData.get("sheetId") });
+  if (!input.success) return { error: es.sheets.errors.invalid };
+  const world = await getWorldContext(input.data.worldSlug);
+  if (!world) return { error: es.sheets.errors.notYours };
+  if (await getViewAs(world)) return { error: es.dice.errors.viewAs };
+
+  const supabase = await createSupabaseServerClient();
+  const [
+    {
+      data: { user },
+    },
+    { data: viewer },
+  ] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.rpc("sheet_viewer", { p_sheet_id: input.data.sheetId }),
+  ]);
+  if (!user || (viewer !== "gm" && viewer !== "owner")) {
+    return { error: es.sheets.errors.notYours };
+  }
+
+  formData.set("worldId", world.id);
+  const stored = await storeWebpImage(formData, (worldId) => `${worldId}/portraits/${user.id}`);
+  if (!stored.image) return stored;
+  const { error } = await supabase.rpc("set_mini_portrait", {
+    p_sheet_id: input.data.sheetId,
+    p_asset_id: stored.image.assetId,
+  });
+  return error ? { error: es.sheets.errors.generic } : stored;
 }

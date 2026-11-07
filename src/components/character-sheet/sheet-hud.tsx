@@ -134,18 +134,36 @@ export function SheetHud({
           <Portrait
             worldId={sheet.worldId}
             worldSlug={worldSlug}
-            participationId={sheet.participationId ?? ""}
+            target={
+              sheet.kind === "character"
+                ? { kind: "character", participationId: sheet.participationId ?? "" }
+                : { kind: "mini", sheetId: sheet.id }
+            }
             name={sheet.character.name}
             image={portrait}
-            canEdit={context.canEdit && sheet.participationId !== null}
+            canEdit={
+              context.canEdit && (sheet.kind !== "character" || sheet.participationId !== null)
+            }
           />
           <div className="min-w-0 flex-1">
             <h1 className="font-display text-wiki-accent text-2xl font-bold">
               {sheet.character.name}
             </h1>
-            {sheet.character.playerName && (
+            {sheet.kind === "character" && sheet.character.playerName && (
               <p className="text-wiki-muted text-sm">
                 {es.sheets.playedBy(sheet.character.playerName)}
+              </p>
+            )}
+            {sheet.mini && (
+              <p data-testid="mini-subtitle" className="text-wiki-muted text-sm">
+                {[
+                  sheet.mini.templateName,
+                  sheet.mini.ownerCharacterName
+                    ? es.minis.hud.of(sheet.mini.ownerCharacterName)
+                    : es.minis.hud.loose,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
               </p>
             )}
           </div>
