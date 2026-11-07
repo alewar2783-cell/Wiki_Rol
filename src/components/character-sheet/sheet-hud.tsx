@@ -134,10 +134,10 @@ export function SheetHud({
           <Portrait
             worldId={sheet.worldId}
             worldSlug={worldSlug}
-            participationId={sheet.participationId}
+            participationId={sheet.participationId ?? ""}
             name={sheet.character.name}
             image={portrait}
-            canEdit={context.canEdit}
+            canEdit={context.canEdit && sheet.participationId !== null}
           />
           <div className="min-w-0 flex-1">
             <h1 className="font-display text-wiki-accent text-2xl font-bold">

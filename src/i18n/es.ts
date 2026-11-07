@@ -498,6 +498,11 @@ export const es = {
       invalidTemplate: "El molde no es válido. Revisa lo marcado.",
     },
   },
+  minis: {
+    errors: {
+      limit: "Se llegó al límite de mini-fichas: 40 vivas por partida y 20 por personaje.",
+    },
+  },
   abilities: {
     title: "Habilidades",
     newAbility: "Nueva habilidad",
