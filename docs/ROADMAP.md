@@ -94,7 +94,7 @@ Se hace cuando la wiki sea útil para una sesión real (lo natural: después del
 - Parte 2, Inventario ✅ (2026-11-01): objetos, catálogo del mundo, panel lateral con página propia, monedas con conversión, espacios de equipo con límite, **Equipo activo** en el HUD y **Dar** con aceptación.
 - Parte 3, Efectos ✅ (2026-11-05): efectos de objetos equipados, estados y temporales (rondas o hasta descansar), receta de cálculo editable por mundo y por ficha, desglose de cada número, tiradas con bono y origen oculto solo para el GM. La lista de fichas del GM aún muestra valores sin efectos.
 - Parte 4, Habilidades y magia ✅ (2026-11-05): hechizos, habilidades, pasivas y competencias por categoría; costos de recursos u objetos y usos propios; **Usar** con aviso en el registro y **Deshacer**; barras que pueden quedar en negativo (con confirmación o bloqueo por mundo); efectos pasivos y al usar (renovar, apilar, acumular); favoritas en el HUD; recuperación con **Descansé** y **Pasó una ronda**; catálogo del mundo; habilidades ocultas.
-- Parte 5, Mini-fichas: invocaciones y objetos con stats propias, como fichas compactas.
+- Parte 5, Mini-fichas ✅ (2026-11-07): invocaciones, compañeros, objetos vivos y aliados como fichas compactas que se arman con un molde, se asignan a un personaje y se abren en su propia pantalla; estrella para fijarlas arriba, duración en rondas o hasta descansar (se despiden solas), despedir y traer de vuelta, catálogo de modelos del mundo y mini-fichas sueltas del GM.
 
 ## F4 — Colecciones, plantillas y expansiones (≈ 5–7 semanas)
 - `collections`, `property_definitions`, `page_property_values`, tipos de propiedad (incluida Relación). (DB-01..03, DB-06)

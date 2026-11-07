@@ -265,6 +265,7 @@ Unique `(world_id, campaign_id)`. El tema de una campaña guarda **solo lo que c
 | `sheet_abilities` | Habilidades de una ficha: `name`, `category`, `level`, `range_text`, `description`, `costs` (hasta 5: recurso u objeto), `uses_max`/`uses_current`/`recovery`, `is_active` (pasivas), `starred`, `is_hidden`, `notify`, efecto al usar (`use_name`, `use_kind`, `use_rounds`, `use_mode`), `catalog_ability_id`, `page_id` opcional y borrado suave. Sin acceso directo. |
 | `sheet_ability_uses` | Cada uso, con lo que cambió (`deltas`: recursos, objetos, usos y efecto) para poder deshacer el último. Sin acceso directo. |
 | `world_abilities` | Catálogo de habilidades del mundo: los mismos datos sin los usos que quedan, más `is_public` y su página. Sin acceso directo. |
+| `character_sheets` (mini-fichas) | La misma tabla de las fichas, con `kind` (`character`, `mini` o `model`), `playthrough_id`, `owner_participation_id` (nulo si está suelta), `name`, `portrait_asset_id`, `duration_kind` (`rounds` o `rest`) y `rounds_left`, `starred`, `position`, `dismissed_at` (despedida), `is_public` (solo un modelo) y `source_model_id`. `participation_id` es nulo salvo en un personaje. |
 
 Se leen con `get_sheet` (sin lo oculto para el jugador) y `get_sheet_locked_variables` (solo los nombres que necesita el 🔒).
 El inventario se lee y se escribe solo con funciones: objetos (`create_sheet_item`, `set_sheet_item_equipped`…), monedas
@@ -286,6 +287,14 @@ origen «habilidad»; los de «al usar» viven en el efecto temporal que se crea
 `kind = 'use'`. En el mundo, `worlds.ability_use_policy` (`warn` o `block`); en la ficha,
 `character_sheets.extra_ability_categories`; en el molde, `definition.abilityOptions.categories`. Un recurso con
 `config.negative` baja hasta `1 − su máximo` (`sheet_resource_floor`).
+Las mini-fichas van por funciones: `create_mini_sheet`, `update_mini_sheet`, `dismiss_mini_sheet`, `restore_mini_sheet`,
+`release_mini_sheet`, `assign_mini_sheet` (solo GM), `delete_mini_sheet`, `set_mini_portrait`, `get_owned_minis` y
+`get_playthrough_minis` (tarjetas ya filtradas por quien mira, con `mini_card`), y para el catálogo `get_world_minis`,
+`create_world_mini`, `set_world_mini_public`, `delete_world_mini`, `take_world_mini` y `save_mini_as_model`. Los moldes
+tienen `sheet_templates.kind` (`character` o `mini`) y cuatro de fábrica (`mini_invocacion`, `mini_companero`, `mini_objeto`,
+`mini_aliado`); `worlds.mini_models_folder_id` guarda la carpeta oculta de los modelos. Los límites son 40 mini-fichas vivas
+por partida, 20 por personaje y 100 modelos por mundo (error `mini_limit`). `advance_sheet_round` y `rest_sheet` también
+descuentan la duración de las mini-fichas del personaje y devuelven cuáles se despidieron (`minisEnded`).
 Se escriben con `change_sheet_field`, `add_sheet_field`, `update_sheet_field`, `delete_sheet_field`, `set_sheet_field_hidden` y
 `set_sheet_module_public`. Los moldes se editan con `save_sheet_template` y se aplican con `preview_sheet_template_apply` y
 `apply_sheet_template`. El retrato es del personaje: `set_character_portrait`.
