@@ -1,6 +1,6 @@
 -- Tests pgTAP de las tarjetas de mini-fichas (FM parte 5): lo que ve el dueño, un compañero y el GM.
 begin;
-select plan(19);
+select plan(20);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('11111111-1111-1111-1111-111111111111', 'gm@test.local', '{"full_name": "GM"}'),
@@ -102,7 +102,13 @@ select is(public.get_owned_minis(pg_temp.lyra_sheet()), '[]'::jsonb, 'sin el mó
 select pg_temp.as_admin();
 update public.sheet_modules set is_public = true where sheet_id = pg_temp.lyra_sheet() and key = 'minifichas';
 select pg_temp.as_bruno();
-select is(jsonb_array_length(public.get_owned_minis(pg_temp.lyra_sheet())), 2, 'con el módulo público ve las dos tarjetas');
+select is(public.get_owned_minis(pg_temp.lyra_sheet()), '[]'::jsonb,
+  'con el módulo público, pero sin módulos públicos en las mini-fichas, tampoco ve ninguna');
+select pg_temp.as_admin();
+update public.sheet_modules set is_public = true
+where sheet_id in (pg_temp.sheet('Lobo'), pg_temp.sheet('Búho')) and key = 'estadisticas';
+select pg_temp.as_bruno();
+select is(jsonb_array_length(public.get_owned_minis(pg_temp.lyra_sheet())), 2, 'con un módulo público en cada una, ve las dos tarjetas');
 select is(pg_temp.card(public.get_owned_minis(pg_temp.lyra_sheet()), 'Lobo') -> 'primaryResource', 'null'::jsonb,
   'pero sin la vida: su módulo no es público');
 select pg_temp.as_admin();

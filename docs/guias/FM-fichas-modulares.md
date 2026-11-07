@@ -141,7 +141,7 @@ Diseño completo: [spec de las Mini-fichas](../superpowers/specs/2026-11-07-fich
   compañero ve las tarjetas del personaje solo si el GM hizo público el módulo **Mini-fichas**.
 - **Catálogo.** En **Catálogo → Mini-fichas** el GM crea **modelos** y decide cuáles ven los jugadores. Quien **invoca** un
   modelo recibe una copia independiente (asignada a su personaje, o suelta si la saca el GM). Desde una mini-ficha, el GM puede
-  **Guardar como modelo**.
+  **Guardar como modelo**. Las notas de un modelo se copian con él: lo que no deba leer quien lo invoque, marcalo «solo GM».
 - **Límites.** 40 mini-fichas vivas por partida, 20 por personaje y 100 modelos por mundo.
 - **Fuera de esta parte.** Fórmulas que lean números del dueño, varios dueños, dar objetos a una mini-ficha, mini-fichas dentro
   de mini-fichas y deshacer un borrado.
