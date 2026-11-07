@@ -5,6 +5,7 @@ import { asNumber, baseVariableDefinitions } from "./base-variables";
 import { computeEffects, type EffectLine } from "./effects";
 import type { EffectRecipe } from "./effects-recipe";
 import type { SheetFieldConfig, SheetFieldKind, SheetModuleGroup } from "./definition";
+import type { MiniDurationKind } from "./minis";
 
 // Lo que llega de get_sheet y cómo se calcula: cada campo es una variable (@fuerza) con las mismas
 // reglas que las de una página (claves repetidas, ciclos, 🔒). Lógica pura: sin React ni Supabase.
@@ -33,10 +34,25 @@ export type SheetModule = {
   position: string;
 };
 
+/** Lo propio de una mini-ficha (o de un modelo): nulo en las fichas de personaje. */
+export type SheetMiniInfo = {
+  name: string;
+  ownerParticipationId: string | null;
+  ownerCharacterName: string | null;
+  durationKind: MiniDurationKind | null;
+  roundsLeft: number | null;
+  dismissed: boolean;
+  starred: boolean;
+  templateName: string | null;
+};
+
 export type SheetView = {
   id: string;
   worldId: string;
-  participationId: string;
+  kind: "character" | "mini" | "model";
+  /** Solo las fichas de personaje tienen participación. */
+  participationId: string | null;
+  mini: SheetMiniInfo | null;
   playthroughId: string;
   pageId: string;
   templateId: string | null;
