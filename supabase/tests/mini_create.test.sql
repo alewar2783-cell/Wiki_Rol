@@ -1,6 +1,8 @@
 -- Tests pgTAP de crear una mini-ficha (FM parte 5): permisos, molde, nombre y límites.
 begin;
 select plan(17);
+-- El seed trae mini-fichas y un modelo de ejemplo (para los e2e): este test cuenta y busca por nombre, así que parte sin ellos
+delete from public.character_sheets where kind in ('mini', 'model');
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('11111111-1111-1111-1111-111111111111', 'gm@test.local', '{"full_name": "GM"}'),

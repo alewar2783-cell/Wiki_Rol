@@ -1,6 +1,8 @@
 -- Tests pgTAP del catálogo de modelos de mini-ficha (FM parte 5): crear, publicar, invocar y guardar como modelo.
 begin;
 select plan(35);
+-- El seed trae mini-fichas y un modelo de ejemplo (para los e2e): este test cuenta y busca por nombre, así que parte sin ellos
+delete from public.character_sheets where kind in ('mini', 'model');
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('11111111-1111-1111-1111-111111111111', 'gm@test.local', '{"full_name": "GM"}'),
