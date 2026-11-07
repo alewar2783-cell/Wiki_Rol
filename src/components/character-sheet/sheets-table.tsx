@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { es } from "@/i18n/es";
 import type { WorldSheets } from "@/server/queries/sheets";
 
@@ -6,9 +7,12 @@ import type { WorldSheets } from "@/server/queries/sheets";
 export function SheetsTable({
   worldSlug,
   playthroughs,
+  extras,
 }: {
   worldSlug: string;
   playthroughs: WorldSheets[];
+  /** Lo que va debajo de la tabla de cada partida (sus mini-fichas), por id de partida. */
+  extras?: Record<string, ReactNode>;
 }) {
   const t = es.sheets.list;
   if (playthroughs.length === 0) return <p className="text-wiki-muted">{t.empty}</p>;
@@ -72,6 +76,7 @@ export function SheetsTable({
               </tbody>
             </table>
           </div>
+          {extras?.[playthrough.playthroughId]}
         </section>
       ))}
     </div>

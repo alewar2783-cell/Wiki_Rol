@@ -1584,7 +1584,7 @@ isOneToOne: false
 { Args: { "p_name": string,"p_sheet_id": string }; Returns: string
                            },
 "create_sheet_template":
-{ Args: { "p_from_template"?: string,"p_name": string,"p_world_id": string }; Returns: string
+{ Args: { "p_from_template"?: string,"p_kind"?: string,"p_name": string,"p_world_id": string }; Returns: string
                            },
 "create_world_ability":
 { Args: { "p_name": string,"p_world_id": string }; Returns: string

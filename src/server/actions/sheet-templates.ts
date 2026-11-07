@@ -34,6 +34,8 @@ const createInput = z.object({
   worldSlug: worldSlugSchema,
   name: nameSchema,
   fromTemplate: z.uuid().optional(),
+  /** Un molde de mini-ficha parte siempre de otro de mini-ficha. */
+  kind: z.enum(["character", "mini"]).optional(),
 });
 
 export async function createSheetTemplate(
@@ -48,6 +50,7 @@ export async function createSheetTemplate(
     p_world_id: world.id,
     p_name: parsed.data.name,
     ...(parsed.data.fromTemplate ? { p_from_template: parsed.data.fromTemplate } : {}),
+    ...(parsed.data.kind ? { p_kind: parsed.data.kind } : {}),
   });
   if (error) return databaseFailure(error);
   refresh();
