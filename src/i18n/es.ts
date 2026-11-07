@@ -534,6 +534,9 @@ export const es = {
       removeConfirm: (name: string) =>
         `¿Borrar «${name}» para siempre? Se va con sus notas, sus objetos y sus habilidades.`,
     },
+    // «Terminó: Lobo gris.», en el aviso de «Pasó una ronda» o «Descansé»
+    ended: (names: string[]) =>
+      names.length === 1 ? `Terminó: ${names[0]}.` : `Terminaron: ${names.join(", ")}.`,
     // La pestaña «Mini-fichas» de un personaje y la barra de fijadas
     tab: {
       empty: "Todavía no hay mini-fichas.",

@@ -178,6 +178,15 @@ describe("the notices of a round and a rest", () => {
     expect(advanceNotice(["Bendición"], 2)).toBe(`${t.ended(["Bendición"])} ${t.recovered(2)}`);
   });
 
+  it("also tells which minis ended", () => {
+    expect(advanceNotice([], 0, ["Lobo gris"])).toBe(es.minis.ended(["Lobo gris"]));
+    expect(advanceNotice(["Bendición"], 1, ["Lobo gris"])).toBe(
+      `${t.ended(["Bendición"])} ${t.recovered(1)} ${es.minis.ended(["Lobo gris"])}`,
+    );
+    expect(restNotice(0, 0, ["Piedra"])).toBe(es.minis.ended(["Piedra"]));
+    expect(restNotice(1, 0, ["Piedra"])).toBe(`${t.restEnded(1)} ${es.minis.ended(["Piedra"])}`);
+  });
+
   it("tells how many effects turned off and how many uses were recovered after a rest", () => {
     expect(restNotice(0, 0)).toBeNull();
     expect(restNotice(1, 0)).toBe(t.restEnded(1));

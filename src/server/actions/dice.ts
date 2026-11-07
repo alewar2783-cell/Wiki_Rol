@@ -14,6 +14,7 @@ import {
 } from "@/lib/dice/roll-input";
 import { pageVariables } from "@/lib/sheet/sheet";
 import { resolveSheetEffects } from "@/lib/sheets/effects";
+import { miniRollLabel } from "@/lib/sheets/minis";
 import { sheetDiceNotations } from "@/lib/sheets/variables";
 import { flattenBlocks, getLockedVariables, getPageBlocks } from "@/server/queries/blocks";
 import { getSheetEffects } from "@/server/queries/effects";
@@ -111,7 +112,10 @@ export async function rollDice(raw: RollInput): Promise<RollOutcome> {
       p_world_id: world.id,
       p_expression: modified.value,
       p_original_formula: formula,
-      p_source_label: label ?? "",
+      // Desde una mini-ficha, la tirada dice cuál es y de quién
+      p_source_label: sheet?.mini
+        ? miniRollLabel(sheet.mini.name, sheet.mini.ownerCharacterName, label ?? "")
+        : (label ?? ""),
       p_modifiers: modifiers as unknown as Json,
       ...(pageId ? { p_source_page_id: pageId } : {}),
       p_visibility: visibility,

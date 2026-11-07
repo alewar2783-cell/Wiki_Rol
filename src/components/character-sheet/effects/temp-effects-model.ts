@@ -17,21 +17,31 @@ export function splitTemps(temps: readonly TempEffect[]): {
 }
 
 /** El aviso de «Pasó una ronda»: qué terminó y cuántos usos se recuperaron (nada: sin aviso). */
-export function advanceNotice(expired: readonly string[], recovered: number): string | null {
+export function advanceNotice(
+  expired: readonly string[],
+  recovered: number,
+  minisEnded: readonly string[] = [],
+): string | null {
   const t = es.effects.active;
   const parts = [
     ...(expired.length > 0 ? [t.ended([...expired])] : []),
     ...(recovered > 0 ? [t.recovered(recovered)] : []),
+    ...(minisEnded.length > 0 ? [es.minis.ended([...minisEnded])] : []),
   ];
   return parts.length > 0 ? parts.join(" ") : null;
 }
 
 /** El aviso de «Descansé»: cuántos efectos se apagaron y cuántos usos se recuperaron. */
-export function restNotice(ended: number, recovered: number): string | null {
+export function restNotice(
+  ended: number,
+  recovered: number,
+  minisEnded: readonly string[] = [],
+): string | null {
   const t = es.effects.active;
   const parts = [
     ...(ended > 0 ? [t.restEnded(ended)] : []),
     ...(recovered > 0 ? [t.recovered(recovered)] : []),
+    ...(minisEnded.length > 0 ? [es.minis.ended([...minisEnded])] : []),
   ];
   return parts.length > 0 ? parts.join(" ") : null;
 }

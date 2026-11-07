@@ -1,3 +1,4 @@
+import { es } from "@/i18n/es";
 import { describe, expect, test } from "vitest";
 import {
   durationText,
@@ -7,6 +8,7 @@ import {
   MAX_MODELS_PER_WORLD,
   MINI_NAME_MAX,
   type MiniCard,
+  miniRollLabel,
 } from "./minis";
 
 const card = (name: string, extra: Partial<MiniCard> = {}): MiniCard => ({
@@ -63,5 +65,37 @@ describe("groupMinis", () => {
       card("A", { position: "a0" }),
     ]);
     expect(alive.map((one) => one.name)).toEqual(["C", "A", "B"]);
+  });
+});
+
+describe("es.minis.ended", () => {
+  test("una sola terminó", () => {
+    expect(es.minis.ended(["Lobo gris"])).toBe("Terminó: Lobo gris.");
+  });
+
+  test("varias terminaron", () => {
+    expect(es.minis.ended(["A", "B"])).toBe("Terminaron: A, B.");
+  });
+});
+
+describe("miniRollLabel", () => {
+  test("con dueño dice «de <personaje>»", () => {
+    expect(miniRollLabel("Lobo gris", "Lyra", "Tirar Ataque")).toBe(
+      "Lobo gris (de Lyra) · Tirar Ataque",
+    );
+  });
+
+  test("una suelta lleva solo su nombre", () => {
+    expect(miniRollLabel("Sombra", null, "Tirar Ataque")).toBe("Sombra · Tirar Ataque");
+  });
+
+  test("sin etiqueta queda solo quién tira", () => {
+    expect(miniRollLabel("Lobo gris", "Lyra", "")).toBe("Lobo gris (de Lyra)");
+  });
+
+  test("nunca pasa de las 100 letras del registro", () => {
+    const label = miniRollLabel("x".repeat(80), "y".repeat(60), "Tirar Ataque");
+    expect(label.length).toBeLessThanOrEqual(100);
+    expect(label.endsWith("…")).toBe(true);
   });
 });

@@ -72,13 +72,14 @@ export function ActiveEffectsZone({
       onAdvance={() =>
         run(
           () => advanceRound({ worldSlug, sheetId }),
-          ({ expired, recovered }) => setNotice(advanceNotice(expired, recovered)),
+          ({ expired, recovered, minisEnded }) =>
+            setNotice(advanceNotice(expired, recovered, minisEnded)),
         )
       }
       onRest={() =>
         run(
           () => restSheet({ worldSlug, sheetId }),
-          ({ ended, recovered }) => setNotice(restNotice(ended, recovered)),
+          ({ ended, recovered, minisEnded }) => setNotice(restNotice(ended, recovered, minisEnded)),
         )
       }
       onUpdate={(id: string, patch: TempPatch) =>
