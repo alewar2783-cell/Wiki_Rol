@@ -478,6 +478,7 @@ export const es = {
         stats: "Stats",
         inventario: "Inventario",
         habilidades: "Habilidades",
+        minifichas: "Mini-fichas",
         notas: "Notas",
       },
       journal: "Diario",
@@ -524,6 +525,20 @@ export const es = {
       dismissed: "Despedida: solo se puede mirar. Tráela de vuelta para volver a usarla.",
       removeConfirm: (name: string) =>
         `¿Borrar «${name}» para siempre? Se va con sus notas, sus objetos y sus habilidades.`,
+    },
+    // La pestaña «Mini-fichas» de un personaje y la barra de fijadas
+    tab: {
+      empty: "Todavía no hay mini-fichas.",
+      newTitle: "Nueva mini-ficha",
+      name: "Nombre de la mini-ficha",
+      template: "Molde",
+      create: "Crear",
+      dismissed: (count: number) => `Despedidas (${count})`,
+      restore: "Traer de vuelta",
+      star: (name: string) => `Fijar ${name} arriba`,
+      unstar: (name: string) => `Quitar ${name} de las fijadas`,
+      pinned: "Mini-fichas fijadas",
+      portrait: (name: string) => `Retrato de ${name}`,
     },
     // Lo que se ve bajo el nombre en la ficha de una mini-ficha
     hud: {

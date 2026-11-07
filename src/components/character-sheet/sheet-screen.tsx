@@ -21,11 +21,13 @@ import {
   type SheetAbility,
 } from "@/lib/sheets/abilities";
 import { resourceMaxes } from "@/lib/sheets/ability-use";
-import { ABILITIES_MODULE } from "@/lib/sheets/definition";
+import { ABILITIES_MODULE, MINIS_MODULE } from "@/lib/sheets/definition";
 import type { CatalogItem, panelState, SheetInventory, SheetItem } from "@/lib/sheets/inventory";
+import type { MiniCard } from "@/lib/sheets/minis";
 import type { SheetField, SheetView } from "@/lib/sheets/variables";
 import { updateAbility } from "@/server/actions/abilities";
 import { setEffectLines } from "@/server/actions/effects";
+import { restoreMini, updateMini } from "@/server/actions/minis";
 import {
   addSheetField,
   changeSheetField,
@@ -36,6 +38,7 @@ import {
   updateSheetField,
 } from "@/server/actions/sheets";
 import type { ImageInfo } from "@/server/queries/assets";
+import type { MiniTemplateOption } from "@/server/queries/minis";
 import { AbilitiesTab } from "./abilities/abilities-tab";
 import { FavoriteAbilities } from "./abilities/favorite-abilities";
 import { useAbilityUse } from "./abilities/use-ability";
@@ -44,6 +47,8 @@ import { AbilityPanel, type AbilityChange } from "./abilities/ability-panel";
 import { SheetRecipe } from "./effects/sheet-recipe";
 import { BreakdownDialog } from "./effects/breakdown-dialog";
 import { InventoryTab } from "./inventory/inventory-tab";
+import { MinisTab } from "./minis/minis-tab";
+import { PinnedMinis } from "./minis/pinned-minis";
 import { useItemChanges, useItemSaver } from "./inventory/item-changes";
 import { SheetItemPanel } from "./inventory/item-panel";
 import type { FieldActions, FieldPatch } from "./sheet-field";
@@ -58,6 +63,7 @@ import { SheetTabs } from "./sheet-tabs";
 const NO_ITEMS: SheetItem[] = [];
 const NO_LINES: EffectLine[] = [];
 const NO_ABILITIES: (AbilitySummary | SheetAbility)[] = [];
+const NO_MINIS: MiniCard[] = [];
 // A un compañero sin Objetos públicos no le llegan objetos, pero sí las monedas y espacios públicos
 const NO_INVENTORY: SheetInventory = {
   items: NO_ITEMS,
@@ -93,6 +99,7 @@ export function SheetScreen({
   abilityPanel,
   abilityPage,
   header,
+  minis,
 }: {
   worldSlug: string;
   sheet: SheetView;
@@ -123,6 +130,12 @@ export function SheetScreen({
   abilityPage: ReactNode;
   /** Lo de arriba de una mini-ficha (volver, duración y acciones); nulo en una ficha de personaje. */
   header?: ReactNode;
+  /** Las mini-fichas del personaje, si quien mira las puede ver (nulo si no). */
+  minis?: {
+    cards: MiniCard[];
+    templates: MiniTemplateOption[];
+    images: Record<string, ImageInfo>;
+  } | null;
 }) {
   const router = useRouter();
   const [live, setLive] = useState(false);
@@ -163,6 +176,14 @@ export function SheetScreen({
   const abilityChanges = useItemSaver<AbilitySummary | SheetAbility, AbilityChange>(
     abilities?.abilities ?? NO_ABILITIES,
     saveAbility,
+  );
+  const saveMini = useCallback(
+    (id: string, patch: { starred: boolean }) => updateMini({ worldSlug, id, patch }),
+    [worldSlug],
+  );
+  const miniChanges = useItemSaver<MiniCard, { starred: boolean }>(
+    minis?.cards ?? NO_MINIS,
+    saveMini,
   );
   // Prender una habilidad pasiva, como equipar o prender un estado, cambia los números al instante
   const abilityStates = useMemo(
@@ -317,6 +338,7 @@ export function SheetScreen({
   const openItemId = openItem?.id ?? null;
   const openItemLines = openItemId ? linesOf("item", openItemId) : NO_LINES;
   const abilitiesModule = sheet.modules.find((module) => module.key === ABILITIES_MODULE);
+  const minisModule = sheet.modules.find((module) => module.key === MINIS_MODULE);
   const openAbility =
     abilityPanel.kind === "open"
       ? (abilityChanges.items.find((one) => one.id === abilityPanel.item.id) ?? abilityPanel.item)
@@ -329,7 +351,10 @@ export function SheetScreen({
         hidden
         data-live-sheet={live ? "on" : "off"}
         data-sheet-saving={
-          Object.keys(pending).length > 0 || itemChanges.saving || abilityChanges.saving
+          Object.keys(pending).length > 0 ||
+          itemChanges.saving ||
+          abilityChanges.saving ||
+          miniChanges.saving
             ? "yes"
             : "no"
         }
@@ -372,6 +397,7 @@ export function SheetScreen({
           {generalError}
         </p>
       )}
+      {minis && minisModule && <PinnedMinis worldSlug={worldSlug} cards={miniChanges.items} />}
       <SheetHud
         worldSlug={worldSlug}
         sheet={sheet}
@@ -439,6 +465,23 @@ export function SheetScreen({
                     onStar={
                       canEdit ? (id, starred) => abilityChanges.change(id, { starred }) : null
                     }
+                  />
+                ),
+              }
+            : {}),
+          ...(minis && minisModule
+            ? {
+                minifichas: (
+                  <MinisTab
+                    worldSlug={worldSlug}
+                    sheet={sheet}
+                    cards={miniChanges.items}
+                    templates={minis.templates}
+                    images={minis.images}
+                    errors={miniChanges.errors}
+                    canEdit={canEdit}
+                    onStar={(id, starred) => miniChanges.change(id, { starred })}
+                    onRestore={(id) => run(() => restoreMini({ worldSlug, id }))}
                   />
                 ),
               }
