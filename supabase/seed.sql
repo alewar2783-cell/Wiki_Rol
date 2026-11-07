@@ -254,6 +254,26 @@ from public.sheet_abilities a
 cross join (values ('passive'), ('use')) as p (part)
 where a.name = 'Susurro CANARIO-d3f7a1c8-habilidad';
 
+-- ── FM parte 5 (Mini-fichas), todo inventado ──────────────────────────
+-- «Lobo gris», el compañero de Lyra (molde Compañero) con la vida 12/20 y un campo OCULTO de Instinto cuyo nombre lleva
+-- CANARIO-…: Ana ve a «Lobo gris» sin ese campo. Una mini-ficha SUELTA del GM («Sombra…») y un modelo NO público
+-- («Modelo…»): ni Ana ni Bruno pueden recibir sus nombres. Se crean como el GM, que es quien puede.
+select set_config('request.jwt.claims', '{"sub": "aaaaaaaa-0000-4000-8000-000000000001", "role": "authenticated"}', false);
+select public.create_mini_sheet('e1d00000-0000-4000-8000-0000000000d1', 'Lobo gris',
+  (select id from public.sheet_templates where world_id = 'e1d00000-0000-4000-8000-000000000001' and preset = 'mini_companero'),
+  'e1d00000-0000-4000-8000-0000000000f1');
+select public.create_mini_sheet('e1d00000-0000-4000-8000-0000000000d1', 'Sombra CANARIO-5a1d8f30-suelta',
+  (select id from public.sheet_templates where world_id = 'e1d00000-0000-4000-8000-000000000001' and preset = 'mini_invocacion'), null);
+select public.create_world_mini('e1d00000-0000-4000-8000-000000000001', 'Modelo CANARIO-e4f60b92-modelo',
+  (select id from public.sheet_templates where world_id = 'e1d00000-0000-4000-8000-000000000001' and preset = 'mini_invocacion'));
+select set_config('request.jwt.claims', '', false);
+update public.sheet_fields f set value = '{"current": 12, "max": 20}'::jsonb
+  from public.character_sheets s
+  where s.kind = 'mini' and s.name = 'Lobo gris' and f.sheet_id = s.id and f.key = 'vida';
+update public.sheet_fields f set label = 'Instinto CANARIO-9b2c4e71-campo', is_hidden = true
+  from public.character_sheets s
+  where s.kind = 'mini' and s.name = 'Lobo gris' and f.sheet_id = s.id and f.key = 'instinto';
+
 -- F6.1: el diario de Tork en Los Lobos (dentro de la carpeta "Diarios" del mundo), con una
 -- sección compartida con Lyra (FP.5) y una privada (solo Bruno y el GM: lleva CANARIO-…).
 -- La compartida tiene además un bloque privado (F6.2).
