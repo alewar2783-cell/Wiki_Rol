@@ -250,6 +250,25 @@ describe("inventario en el molde", () => {
     expect(abilities[2]?.modules).toEqual([]);
   });
 
+  test("los moldes de mini-ficha de fábrica y el módulo minifichas cumplen el esquema", () => {
+    const blocks = presets("20261116150000_mini_presets.sql") as {
+      modules: { key: string }[];
+      abilityOptions?: { categories: string[] };
+    }[];
+    // Cuatro moldes de mini-ficha, y después el módulo para D&D, Rolleandou y En blanco
+    expect(blocks).toHaveLength(7);
+    for (const preset of blocks.slice(0, 4)) {
+      const result = sheetDefinitionSchema.safeParse(preset);
+      expect(result.error?.issues ?? []).toEqual([]);
+      expect(preset.modules.map((module) => module.key)).toContain("identidad");
+      expect(preset.modules.map((module) => module.key)).not.toContain(MINIS_MODULE);
+    }
+    const minis = blocks.slice(4);
+    expect(minis[0]?.modules.map((module) => module.key)).toEqual([MINIS_MODULE]);
+    expect(minis[1]?.modules.map((module) => module.key)).toEqual([MINIS_MODULE]);
+    expect(minis[2]?.modules).toEqual([]);
+  });
+
   test("playerFieldKinds no incluye espacios", () => {
     expect(playerFieldKinds).not.toContain("slot");
     expect(playerFieldKinds).toContain("number");
