@@ -1493,6 +1493,9 @@ isOneToOne: false
 "assert_sheet_template_gm":
 { Args: { "p_template_id": string }; Returns: string
                            },
+"assign_mini_sheet":
+{ Args: { "p_owner_participation_id": string,"p_sheet_id": string }; Returns: undefined
+                           },
 "audiences_belong_to_world":
 { Args: { "p_audiences": (string)[],"p_world_id": string }; Returns: boolean
                            },
@@ -1592,6 +1595,9 @@ isOneToOne: false
 "delete_catalog_item":
 { Args: { "p_id": string }; Returns: undefined
                            },
+"delete_mini_sheet":
+{ Args: { "p_sheet_id": string }; Returns: undefined
+                           },
 "delete_sheet_ability":
 { Args: { "p_id": string }; Returns: undefined
                            },
@@ -1611,6 +1617,9 @@ isOneToOne: false
 { Args: { "p_expression": string }; Returns: {
               "count": number,"ord": number,"sides": number
             }[]
+                           },
+"dismiss_mini_sheet":
+{ Args: { "p_sheet_id": string }; Returns: undefined
                            },
 "effect_assert_source":
 { Args: { "p_id": string,"p_kind": string }; Returns: Record<string, unknown>
@@ -1913,8 +1922,45 @@ isOneToOne: false
 "merge_game_session":
 { Args: { "p_from": string,"p_into": string }; Returns: undefined
                            },
+"mini_assert_manager":
+{ Args: { "p_sheet_id": string }; Returns: undefined
+                           },
+"mini_lock":
+{ Args: { "p_sheet_id": string }; Returns: {
+              "applied_version": number,
+"created_at": string,
+"dismissed_at": string | null,
+"duration_kind": string | null,
+"effect_recipe": Json | null,
+"extra_ability_categories": (string)[],
+"id": string,
+"is_public": boolean,
+"kind": string,
+"name": string | null,
+"owner_participation_id": string | null,
+"page_id": string,
+"participation_id": string | null,
+"playthrough_id": string | null,
+"portrait_asset_id": string | null,
+"position": string,
+"rounds_left": number | null,
+"source_model_id": string | null,
+"starred": boolean,
+"template_id": string | null,
+"updated_at": string,
+"world_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "character_sheets"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "mini_notify_owner":
 { Args: { "p_participation_id": string }; Returns: undefined
+                           },
+"mini_sync_pages":
+{ Args: { "p_sheet_id": string }; Returns: undefined
                            },
 "my_active_expansion_ids":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
@@ -2012,6 +2058,9 @@ isOneToOne: false
 "reject_sheet_item":
 { Args: { "p_item_id": string }; Returns: undefined
                            },
+"release_mini_sheet":
+{ Args: { "p_sheet_id": string }; Returns: undefined
+                           },
 "remove_temp_effect":
 { Args: { "p_id": string }; Returns: undefined
                            },
@@ -2044,6 +2093,9 @@ isOneToOne: false
                            },
 "restore_hidden_mentions":
 { Args: { "p_node": Json,"p_world_id": string }; Returns: Json
+                           },
+"restore_mini_sheet":
+{ Args: { "p_sheet_id": string }; Returns: undefined
                            },
 "restore_page":
 { Args: { "p_page_id": string }; Returns: undefined
@@ -2440,6 +2492,9 @@ isOneToOne: false
                            },
 "update_catalog_item":
 { Args: { "p_id": string,"p_patch": Json }; Returns: undefined
+                           },
+"update_mini_sheet":
+{ Args: { "p_patch": Json,"p_sheet_id": string }; Returns: undefined
                            },
 "update_sheet_ability":
 { Args: { "p_id": string,"p_patch": Json }; Returns: undefined
