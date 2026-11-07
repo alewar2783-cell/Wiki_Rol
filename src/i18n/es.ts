@@ -502,6 +502,34 @@ export const es = {
     errors: {
       limit: "Se llegó al límite de mini-fichas: 40 vivas por partida y 20 por personaje.",
     },
+    // Encabezado de la pantalla de una mini-ficha
+    header: {
+      backTo: (name: string) => `Volver a la ficha de ${name}`,
+      backToSheets: "Volver a Fichas",
+      name: "Nombre",
+      star: "Fijar arriba",
+      unstar: "Quitar de las fijadas",
+      duration: "Duración",
+      rounds: "Rondas",
+      rest: "Hasta descansar",
+      noDuration: "Sin duración",
+      roundsCount: "Cantidad de rondas",
+      dismiss: "Despedir",
+      restore: "Traer de vuelta",
+      remove: "Borrar",
+      release: "Soltar",
+      assign: "Asignar a…",
+      assignTo: "Asignar a",
+      assignApply: "Asignar",
+      dismissed: "Despedida: solo se puede mirar. Tráela de vuelta para volver a usarla.",
+      removeConfirm: (name: string) =>
+        `¿Borrar «${name}» para siempre? Se va con sus notas, sus objetos y sus habilidades.`,
+    },
+    // Lo que se ve bajo el nombre en la ficha de una mini-ficha
+    hud: {
+      of: (name: string) => `de ${name}`,
+      loose: "Suelta, sin dueño",
+    },
   },
   abilities: {
     title: "Habilidades",

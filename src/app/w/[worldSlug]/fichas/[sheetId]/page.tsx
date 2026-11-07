@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
+import { MiniHeader } from "@/components/character-sheet/minis/mini-header";
 import { SheetNotes } from "@/components/character-sheet/sheet-notes";
 import { SheetScreen } from "@/components/character-sheet/sheet-screen";
 import { es } from "@/i18n/es";
@@ -13,16 +14,25 @@ import { getCatalogAbilities, getSheetAbilities } from "@/server/queries/abiliti
 import { getPageBlocks } from "@/server/queries/blocks";
 import { getSheetEffects } from "@/server/queries/effects";
 import { getCatalogItems, getSheetInventory } from "@/server/queries/inventory";
+import { getMiniScreenInfo, getMiniTitle } from "@/server/queries/minis";
 import { getAudienceOptions } from "@/server/queries/pages";
 import { getPageHistory } from "@/server/queries/save-points";
 import { getSheet, getSheetLockedVariables } from "@/server/queries/sheets";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
 
-export const metadata: Metadata = { title: `${es.sheets.title} — ${es.app.name}` };
+// El título de la pestaña: «Ficha» o, en una mini-ficha, su nombre
+export async function generateMetadata(
+  props: PageProps<"/w/[worldSlug]/fichas/[sheetId]">,
+): Promise<Metadata> {
+  const { sheetId } = await props.params;
+  const mini = z.uuid().safeParse(sheetId).success ? await getMiniTitle(sheetId) : null;
+  return { title: `${mini ?? es.sheets.title} — ${es.app.name}` };
+}
 
 // La ficha de un personaje en una partida: la ven su jugador y el GM (y, de los módulos públicos,
 // quienes juegan esa partida). "Ver como…" muestra lo que ve ese personaje, sin poder cambiarlo.
+// Una mini-ficha usa la misma pantalla, con su encabezado; un modelo del catálogo solo lo abre el GM.
 export default function SheetPage(props: PageProps<"/w/[worldSlug]/fichas/[sheetId]">) {
   return (
     <Suspense fallback={<p className="text-wiki-muted">{es.panel.loading}</p>}>
@@ -53,7 +63,10 @@ async function SheetContent({
   if (!sheet || sheet.worldId !== world.id) notFound();
 
   const isGm = world.myRole === "gm";
-  const canEdit = !viewAs && (sheet.viewer === "gm" || sheet.viewer === "owner");
+  if (sheet.kind === "model" && !isGm) notFound();
+  // Quien maneja la mini-ficha (fuera de «Ver como…»); una despedida solo se mira
+  const manages = !viewAs && (sheet.viewer === "gm" || sheet.viewer === "owner");
+  const canEdit = manages && !sheet.mini?.dismissed;
   // Las notas viven en una página que el compañero de partida no ve
   const showNotes = sheet.viewer !== "mate";
   const gmEditor = isGm && !viewAs;
@@ -106,6 +119,9 @@ async function SheetContent({
   // Los números ya con los efectos de lo equipado y lo prendido
   const { variables } = resolveSheetEffects(sheet.fields, locked, effects, inventory?.items ?? []);
   const mode = canEdit ? (gmEditor ? "gm" : "owner") : "read";
+  const miniInfo = sheet.mini
+    ? await getMiniScreenInfo(sheet.playthroughId, sheet.mini.ownerParticipationId, gmEditor)
+    : null;
   return (
     <SheetScreen
       worldSlug={world.slug}
@@ -121,6 +137,23 @@ async function SheetContent({
       abilities={abilities}
       catalogAbilities={catalogAbilities}
       abilityPanel={abilityPanel}
+      header={
+        sheet.mini && miniInfo ? (
+          <MiniHeader
+            key={sheet.id}
+            worldSlug={world.slug}
+            sheet={sheet}
+            ownerSheetHref={
+              miniInfo.ownerSheetId
+                ? `/w/${world.slug}/fichas/${miniInfo.ownerSheetId}`
+                : `/w/${world.slug}/fichas`
+            }
+            isGm={gmEditor}
+            canEdit={manages}
+            participations={miniInfo.participations}
+          />
+        ) : null
+      }
       abilityPage={
         abilityPageId ? (
           <SheetNotes
