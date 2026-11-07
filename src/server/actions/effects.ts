@@ -163,6 +163,8 @@ const sheetInput = z.object({ worldSlug: worldSlugSchema, sheetId: z.uuid() });
 
 /** Un número entero que viene de la base; cualquier otra cosa cuenta como 0. */
 const countOf = (value: unknown) => (typeof value === "number" && value > 0 ? value : 0);
+const namesOf = (value: unknown): string[] =>
+  Array.isArray(value) ? value.filter((name): name is string => typeof name === "string") : [];
 const objectOf = (data: unknown): Record<string, unknown> =>
   typeof data === "object" && data !== null && !Array.isArray(data)
     ? (data as Record<string, unknown>)
@@ -170,11 +172,11 @@ const objectOf = (data: unknown): Record<string, unknown> =>
 
 /**
  * Pasa una ronda: los temporales por rondas pierden una y las habilidades «cada ronda» recuperan sus usos.
- * Devuelve los nombres de los que vencieron y cuántos usos se recuperaron.
+ * Devuelve los nombres de los que vencieron, cuántos usos se recuperaron y qué mini-fichas terminaron.
  */
 export async function advanceRound(
   raw: z.input<typeof sheetInput>,
-): Promise<EffectOutcome<{ expired: string[]; recovered: number }>> {
+): Promise<EffectOutcome<{ expired: string[]; recovered: number; minisEnded: string[] }>> {
   const parsed = sheetInput.safeParse(raw);
   if (!parsed.success) return invalid();
   const { worldSlug, sheetId } = parsed.data;
@@ -182,12 +184,11 @@ export async function advanceRound(
     worldSlug,
     (supabase) => supabase.rpc("advance_sheet_round", { p_sheet_id: sheetId }),
     (data) => {
-      const { expired, recovered } = objectOf(data);
+      const { expired, recovered, minisEnded } = objectOf(data);
       return {
-        expired: Array.isArray(expired)
-          ? expired.filter((name): name is string => typeof name === "string")
-          : [],
+        expired: namesOf(expired),
         recovered: countOf(recovered),
+        minisEnded: namesOf(minisEnded),
       };
     },
   );
@@ -196,7 +197,7 @@ export async function advanceRound(
 /** Descansar: apaga los temporales «hasta descansar» y recupera usos. Devuelve cuántos de cada cosa. */
 export async function restSheet(
   raw: z.input<typeof sheetInput>,
-): Promise<EffectOutcome<{ ended: number; recovered: number }>> {
+): Promise<EffectOutcome<{ ended: number; recovered: number; minisEnded: string[] }>> {
   const parsed = sheetInput.safeParse(raw);
   if (!parsed.success) return invalid();
   const { worldSlug, sheetId } = parsed.data;
@@ -204,8 +205,12 @@ export async function restSheet(
     worldSlug,
     (supabase) => supabase.rpc("rest_sheet", { p_sheet_id: sheetId }),
     (data) => {
-      const { ended, recovered } = objectOf(data);
-      return { ended: countOf(ended), recovered: countOf(recovered) };
+      const { ended, recovered, minisEnded } = objectOf(data);
+      return {
+        ended: countOf(ended),
+        recovered: countOf(recovered),
+        minisEnded: namesOf(minisEnded),
+      };
     },
   );
 }

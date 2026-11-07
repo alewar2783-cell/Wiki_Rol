@@ -42,6 +42,16 @@ export function durationText(kind: MiniDurationKind | null, roundsLeft: number |
   return "";
 }
 
+/**
+ * La etiqueta de una tirada hecha desde una mini-ficha: «Lobo gris (de Lyra) · Tirar Ataque» (suelta: solo su nombre).
+ * Nunca pasa de 100 letras, el tope del registro.
+ */
+export function miniRollLabel(name: string, ownerName: string | null, label: string): string {
+  const who = ownerName ? `${name} (de ${ownerName})` : name;
+  const text = label ? `${who} · ${label}` : who;
+  return text.length <= 100 ? text : `${text.slice(0, 99)}…`;
+}
+
 /** Vivas y despedidas; en las vivas, primero las de estrella y después el orden de la ficha. */
 export function groupMinis(cards: MiniCard[]): { alive: MiniCard[]; dismissed: MiniCard[] } {
   const byOrder = (a: MiniCard, b: MiniCard) =>

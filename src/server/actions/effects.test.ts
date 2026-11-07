@@ -212,26 +212,44 @@ describe("llamadas a la base", () => {
   });
 
   test("pasar la ronda devuelve los efectos que vencieron y los usos recuperados", async () => {
-    mocks.rpc.mockResolvedValue({ data: { expired: ["Bendición"], recovered: 2 }, error: null });
+    mocks.rpc.mockResolvedValue({
+      data: { expired: ["Bendición"], recovered: 2, minisEnded: ["Lobo gris"] },
+      error: null,
+    });
     expect(await advanceRound({ worldSlug, sheetId })).toEqual({
       ok: true,
       expired: ["Bendición"],
       recovered: 2,
+      minisEnded: ["Lobo gris"],
     });
   });
 
   test("descansar devuelve cuántos se apagaron y los usos recuperados", async () => {
-    mocks.rpc.mockResolvedValue({ data: { ended: 2, recovered: 3 }, error: null });
-    expect(await restSheet({ worldSlug, sheetId })).toEqual({ ok: true, ended: 2, recovered: 3 });
+    mocks.rpc.mockResolvedValue({
+      data: { ended: 2, recovered: 3, minisEnded: ["Piedra"] },
+      error: null,
+    });
+    expect(await restSheet({ worldSlug, sheetId })).toEqual({
+      ok: true,
+      ended: 2,
+      recovered: 3,
+      minisEnded: ["Piedra"],
+    });
   });
 
   test("una respuesta rara cuenta como nada recuperado", async () => {
     mocks.rpc.mockResolvedValue({ data: null, error: null });
-    expect(await restSheet({ worldSlug, sheetId })).toEqual({ ok: true, ended: 0, recovered: 0 });
+    expect(await restSheet({ worldSlug, sheetId })).toEqual({
+      ok: true,
+      ended: 0,
+      recovered: 0,
+      minisEnded: [],
+    });
     expect(await advanceRound({ worldSlug, sheetId })).toEqual({
       ok: true,
       expired: [],
       recovered: 0,
+      minisEnded: [],
     });
   });
 
