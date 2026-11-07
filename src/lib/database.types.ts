@@ -2116,6 +2116,9 @@ isOneToOne: false
 "set_effect_lines":
 { Args: { "p_lines": Json,"p_source_id": string,"p_source_kind": string }; Returns: undefined
                            },
+"set_mini_portrait":
+{ Args: { "p_asset_id": string,"p_sheet_id": string }; Returns: undefined
+                           },
 "set_pages_visibility":
 { Args: { "p_page_ids": (string)[],"p_visibility": Database["public"]['Enums']["visibility_level"] }; Returns: number
                            },
