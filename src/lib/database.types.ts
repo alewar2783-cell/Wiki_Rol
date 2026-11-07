@@ -1562,6 +1562,9 @@ isOneToOne: false
 "create_knowledge_request_from_mention":
 { Args: { "p_evidence_page_ids"?: (string)[],"p_message": string,"p_ref": string }; Returns: string
                            },
+"create_mini_sheet":
+{ Args: { "p_name": string,"p_owner_participation_id"?: string,"p_playthrough_id": string,"p_template_id"?: string }; Returns: string
+                           },
 "create_page_from_template":
 { Args: { "p_collection_id"?: string,"p_parent_id"?: string,"p_position"?: string,"p_template_id": string,"p_title": string }; Returns: string
                            },
@@ -1909,6 +1912,9 @@ isOneToOne: false
                            },
 "merge_game_session":
 { Args: { "p_from": string,"p_into": string }; Returns: undefined
+                           },
+"mini_notify_owner":
+{ Args: { "p_participation_id": string }; Returns: undefined
                            },
 "my_active_expansion_ids":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
@@ -2375,6 +2381,9 @@ isOneToOne: false
                            },
 "sheet_viewer":
 { Args: { "p_as_participation"?: string,"p_sheet_id": string }; Returns: string
+                           },
+"sheets_folder_for":
+{ Args: { "p_playthrough_id": string }; Returns: string
                            },
 "start_change_batch":
 { Args: { "p_kind"?: string,"p_label"?: string,"p_world_id": string }; Returns: string
