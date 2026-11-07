@@ -9,12 +9,18 @@ import { es } from "@/i18n/es";
 import type { AbilitySummary, SheetAbility } from "@/lib/sheets/abilities";
 import { resolveSheetEffects } from "@/lib/sheets/effects";
 import { panelState } from "@/lib/sheets/inventory";
+import { MINIS_MODULE } from "@/lib/sheets/definition";
 import { getImageUrls, imageAssetIds } from "@/server/queries/assets";
 import { getCatalogAbilities, getSheetAbilities } from "@/server/queries/abilities";
 import { getPageBlocks } from "@/server/queries/blocks";
 import { getSheetEffects } from "@/server/queries/effects";
 import { getCatalogItems, getSheetInventory } from "@/server/queries/inventory";
-import { getMiniScreenInfo, getMiniTitle } from "@/server/queries/minis";
+import {
+  getMiniScreenInfo,
+  getMiniTemplates,
+  getMiniTitle,
+  getOwnedMinis,
+} from "@/server/queries/minis";
 import { getAudienceOptions } from "@/server/queries/pages";
 import { getPageHistory } from "@/server/queries/save-points";
 import { getSheet, getSheetLockedVariables } from "@/server/queries/sheets";
@@ -70,6 +76,9 @@ async function SheetContent({
   // Las notas viven en una página que el compañero de partida no ve
   const showNotes = sheet.viewer !== "mate";
   const gmEditor = isGm && !viewAs;
+  // La pestaña de mini-fichas es de los personajes que tienen ese módulo (un compañero solo lo ve si es público)
+  const hasMinisTab =
+    sheet.kind === "character" && sheet.modules.some((module) => module.key === MINIS_MODULE);
   const panel = panelState(
     typeof query.objeto === "string" ? query.objeto : undefined,
     inventory?.items ?? [],
@@ -96,6 +105,8 @@ async function SheetContent({
     abilityBlocks,
     abilityHistory,
     catalogAbilities,
+    miniCards,
+    miniTemplates,
   ] = await Promise.all([
     showNotes ? getPageBlocks(sheet.pageId, viewAs?.id) : Promise.resolve([]),
     gmEditor ? getAudienceOptions(world.id) : Promise.resolve(null),
@@ -108,6 +119,8 @@ async function SheetContent({
       ? getPageHistory(abilityPageId)
       : Promise.resolve({ hasUnsaved: false }),
     canEdit && abilities ? getCatalogAbilities(world.id) : Promise.resolve(null),
+    hasMinisTab ? getOwnedMinis(sheet.id, viewAs?.id) : Promise.resolve([]),
+    hasMinisTab && gmEditor ? getMiniTemplates(world.id) : Promise.resolve([]),
   ]);
   const portraitId = sheet.character.portraitAssetId;
   const images = await getImageUrls([
@@ -115,6 +128,7 @@ async function SheetContent({
     ...imageAssetIds(itemBlocks),
     ...imageAssetIds(abilityBlocks),
     ...(portraitId ? [portraitId] : []),
+    ...miniCards.flatMap((card) => (card.portraitAssetId ? [card.portraitAssetId] : [])),
   ]);
   // Los números ya con los efectos de lo equipado y lo prendido
   const { variables } = resolveSheetEffects(sheet.fields, locked, effects, inventory?.items ?? []);
@@ -137,6 +151,7 @@ async function SheetContent({
       abilities={abilities}
       catalogAbilities={catalogAbilities}
       abilityPanel={abilityPanel}
+      minis={hasMinisTab ? { cards: miniCards, templates: miniTemplates, images } : null}
       header={
         sheet.mini && miniInfo ? (
           <MiniHeader

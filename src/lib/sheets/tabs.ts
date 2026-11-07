@@ -3,7 +3,14 @@ import { z } from "zod";
 // Las pestañas de una ficha: cuáles están abiertas y cuáles se ven (hasta dos, en PC). Se recuerdan
 // en cada dispositivo; lo guardado puede venir roto o ser de una versión vieja.
 
-export const sheetTabKeys = ["trasfondo", "stats", "inventario", "habilidades", "notas"] as const;
+export const sheetTabKeys = [
+  "trasfondo",
+  "stats",
+  "inventario",
+  "habilidades",
+  "minifichas",
+  "notas",
+] as const;
 export type SheetTabKey = (typeof sheetTabKeys)[number];
 
 export type SheetTabsState = {
