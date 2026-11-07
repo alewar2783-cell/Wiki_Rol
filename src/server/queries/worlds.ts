@@ -119,7 +119,7 @@ export async function getWorldBySlug(slug: string): Promise<WorldDetail | null> 
          playthroughs(id, name, status, created_at,
            participations(id, character_id, sheet_page_id,
              pages!participations_sheet_page_id_fkey(id),
-             character_sheets(id),
+             character_sheets!character_sheets_participation_id_world_id_fkey(id),
              characters(name, player_user_id, profiles(display_name))))`,
       )
       .eq("world_id", world.id)
@@ -280,7 +280,7 @@ export async function getWorldContext(slug: string): Promise<WorldContext | null
       supabase
         .from("participations")
         .select(
-          "id, playthrough_id, pages!participations_sheet_page_id_fkey(id), character_sheets(id), journal:pages!participations_journal_page_id_fkey(id), characters!inner(name, player_user_id), playthroughs(name)",
+          "id, playthrough_id, pages!participations_sheet_page_id_fkey(id), character_sheets!character_sheets_participation_id_world_id_fkey(id), journal:pages!participations_journal_page_id_fkey(id), characters!inner(name, player_user_id), playthroughs(name)",
         )
         .eq("world_id", world.id)
         .eq("characters.player_user_id", user.id),

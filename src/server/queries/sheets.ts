@@ -66,9 +66,10 @@ export async function getWorldSheetList(worldId: string): Promise<WorldSheetItem
     .select(
       `id, template_id, applied_version,
        sheet_templates ( version ),
-       participations ( playthrough_id, playthroughs ( name ), characters ( name ) )`,
+       participations!character_sheets_participation_id_world_id_fkey ( playthrough_id, playthroughs ( name ), characters ( name ) )`,
     )
-    .eq("world_id", worldId);
+    .eq("world_id", worldId)
+    .eq("kind", "character");
   return (data ?? [])
     .map((row) => ({
       sheetId: row.id,
