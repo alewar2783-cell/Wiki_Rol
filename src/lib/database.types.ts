@@ -1968,6 +1968,12 @@ isOneToOne: false
 "mini_notify_owner":
 { Args: { "p_participation_id": string }; Returns: undefined
                            },
+"mini_rest_duration":
+{ Args: { "p_sheet_id": string }; Returns: string
+                           },
+"mini_round_duration":
+{ Args: { "p_sheet_id": string }; Returns: string
+                           },
 "mini_sync_pages":
 { Args: { "p_sheet_id": string }; Returns: undefined
                            },
@@ -2425,6 +2431,12 @@ isOneToOne: false
                            },
 "sheet_resource_floor":
 { Args: { "p_config": Json,"p_max_hint"?: number,"p_value": Json }; Returns: number
+                           },
+"sheet_rest_step":
+{ Args: { "p_sheet_id": string,"p_viewer": string }; Returns: Json
+                           },
+"sheet_round_step":
+{ Args: { "p_sheet_id": string,"p_viewer": string }; Returns: Json
                            },
 "sheet_row_readable":
 { Args: { "p_is_hidden": boolean,"p_is_public": boolean,"p_sheet_id": string }; Returns: boolean

@@ -65,7 +65,7 @@ select public.add_temp_effect(pg_temp.lyra(), 'Bendición', 'rounds', 3, '[]');
 select is(pg_temp.uses(), 'Cura=0 Manual=0 Rayo=0', 'se parte de todo gastado');
 
 -- ── Pasar una ronda ─────────────────────────────────────────────────────
-select is(public.advance_sheet_round(pg_temp.lyra()), '{"expired": [], "recovered": 3}'::jsonb,
+select is(public.advance_sheet_round(pg_temp.lyra()), '{"expired": [], "recovered": 3, "minisEnded": []}'::jsonb,
   'una ronda no vence nada y cuenta los 3 usos recuperados');
 select is(pg_temp.uses(), 'Cura=0 Manual=0 Rayo=3', 'recupera solo las de «cada ronda»');
 select is(pg_temp.temp_rounds('Bendición'), 2, 'y las rondas de los temporales bajan una vez por toque');
@@ -75,7 +75,7 @@ select is(pg_temp.temp_rounds('Bendición'), 1, 'y los temporales siguen bajando
 
 -- ── Descansar ───────────────────────────────────────────────────────────
 select pg_temp.spend_all();
-select is(public.rest_sheet(pg_temp.lyra()), '{"ended": 1, "recovered": 6}'::jsonb,
+select is(public.rest_sheet(pg_temp.lyra()), '{"ended": 1, "recovered": 6, "minisEnded": []}'::jsonb,
   'descansar apaga el «hasta descansar» y recupera los usos de «al descansar» y de «cada ronda»');
 select is(pg_temp.uses(), 'Cura=3 Manual=0 Rayo=3', 'las de «a mano» no cambian');
 select is(public.rest_sheet(pg_temp.lyra()) ->> 'recovered', '0', 'descansar otra vez no suma nada');
