@@ -231,17 +231,23 @@ isOneToOne: false
                   ]
                 },"character_sheets": {
                   Row: {
-                    "applied_version": number,"created_at": string,"effect_recipe": Json | null,"extra_ability_categories": (string)[],"id": string,"page_id": string,"participation_id": string,"template_id": string | null,"updated_at": string,"world_id": string
+                    "applied_version": number,"created_at": string,"dismissed_at": string | null,"duration_kind": string | null,"effect_recipe": Json | null,"extra_ability_categories": (string)[],"id": string,"is_public": boolean,"kind": string,"name": string | null,"owner_participation_id": string | null,"page_id": string,"participation_id": string | null,"playthrough_id": string | null,"portrait_asset_id": string | null,"position": string,"rounds_left": number | null,"source_model_id": string | null,"starred": boolean,"template_id": string | null,"updated_at": string,"world_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "applied_version"?: number,"created_at"?: string,"effect_recipe"?: Json | null,"extra_ability_categories"?: (string)[],"id"?: string,"page_id": string,"participation_id": string,"template_id"?: string | null,"updated_at"?: string,"world_id": string
+                    "applied_version"?: number,"created_at"?: string,"dismissed_at"?: string | null,"duration_kind"?: string | null,"effect_recipe"?: Json | null,"extra_ability_categories"?: (string)[],"id"?: string,"is_public"?: boolean,"kind"?: string,"name"?: string | null,"owner_participation_id"?: string | null,"page_id": string,"participation_id"?: string | null,"playthrough_id"?: string | null,"portrait_asset_id"?: string | null,"position"?: string,"rounds_left"?: number | null,"source_model_id"?: string | null,"starred"?: boolean,"template_id"?: string | null,"updated_at"?: string,"world_id": string
                   }
                   Update: {
-                    "applied_version"?: number,"created_at"?: string,"effect_recipe"?: Json | null,"extra_ability_categories"?: (string)[],"id"?: string,"page_id"?: string,"participation_id"?: string,"template_id"?: string | null,"updated_at"?: string,"world_id"?: string
+                    "applied_version"?: number,"created_at"?: string,"dismissed_at"?: string | null,"duration_kind"?: string | null,"effect_recipe"?: Json | null,"extra_ability_categories"?: (string)[],"id"?: string,"is_public"?: boolean,"kind"?: string,"name"?: string | null,"owner_participation_id"?: string | null,"page_id"?: string,"participation_id"?: string | null,"playthrough_id"?: string | null,"portrait_asset_id"?: string | null,"position"?: string,"rounds_left"?: number | null,"source_model_id"?: string | null,"starred"?: boolean,"template_id"?: string | null,"updated_at"?: string,"world_id"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "character_sheets_owner_fkey"
+      columns: ["owner_participation_id","world_id"]
+isOneToOne: false
+      referencedRelation: "participations"
+      referencedColumns: ["id","world_id"]
+    },{
       foreignKeyName: "character_sheets_page_id_fkey"
       columns: ["page_id"]
 isOneToOne: true
@@ -253,6 +259,18 @@ isOneToOne: true
 isOneToOne: false
       referencedRelation: "participations"
       referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "character_sheets_playthrough_fkey"
+      columns: ["playthrough_id","world_id"]
+isOneToOne: false
+      referencedRelation: "playthroughs"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "character_sheets_portrait_fkey"
+      columns: ["portrait_asset_id"]
+isOneToOne: false
+      referencedRelation: "assets"
+      referencedColumns: ["id"]
     },{
       foreignKeyName: "character_sheets_template_id_world_id_fkey"
       columns: ["template_id","world_id"]
