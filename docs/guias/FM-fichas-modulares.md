@@ -15,7 +15,7 @@ Las fichas modulares se hacen **en cinco partes**, cada una con su propia spec y
 | **2. Inventario** | Objetos, catálogo del mundo, panel lateral, economía y espacios de equipo | ✅ |
 | **3. Efectos** | Modificadores numéricos del equipo, los estados y los efectos temporales, con receta de cálculo y desglose | ✅ |
 | **4. Habilidades y magia** | Categorías, hechizos, costos, botón **Usar**, efectos propios y catálogo | ✅ |
-| 5. Mini-fichas | Invocaciones y objetos con stats propias, como fichas compactas | Pendiente |
+| **5. Mini-fichas** | Invocaciones, compañeros, objetos y aliados como fichas compactas, con catálogo de modelos | ✅ |
 
 ## Decisiones
 
@@ -119,6 +119,33 @@ Diseño completo: [spec de las Habilidades](../superpowers/specs/2026-11-05-fich
 - **Moldes.** D&D Simplificado y Rolleandou traen ahora el módulo **Habilidades** y las categorías Hechizos, Técnicas,
   Pasivas y Competencias; los moldes que ya existían las reciben al aplicar el molde, con la vista previa de siempre.
 
+## Mini-fichas
+
+Diseño completo: [spec de las Mini-fichas](../superpowers/specs/2026-11-07-fichas-modulares-minifichas-design.md).
+
+- **Qué es.** Una ficha compacta para una invocación, un compañero, un objeto con stats o un aliado. Tiene lo mismo que la
+  ficha de un personaje (recursos, stats, tiradas, estados, habilidades con **Usar**, efectos, inventario, retrato y notas),
+  pero existe por sí sola. Se arma con un **molde de mini-ficha** (Invocación, Compañero, Objeto vivo o Aliado, editables en
+  **Ajustes**).
+- **Dónde está.** En la ficha del personaje, la pestaña **Mini-fichas** muestra las tarjetas (nombre, molde, primer recurso,
+  estados y duración). Tocar una la abre en **su propia pantalla**. La estrella la **fija arriba** de la ficha del dueño.
+- **Quién las maneja.** El jugador crea las suyas, ya asignadas a su personaje, y puede **soltarlas**, **despedirlas** o
+  **borrarlas**. **Asignar y reasignar es del GM**, que también las crea sueltas (solo él las ve). El dueño anterior pierde el
+  acceso al instante.
+- **Duración.** Opcionalmente, en **rondas** o **hasta descansar**. **Pasó una ronda** y **Descansé**, en la ficha del dueño,
+  las descuentan, y las que terminan se **despiden solas** con el aviso «Terminó: …». Despedir **archiva** (aparece en
+  **Despedidas**, y se puede **traer de vuelta**); **Borrar** es definitivo y pide confirmar.
+- **Tiradas y avisos.** Lo que se tira o se usa desde una mini-ficha dice cuál es y de quién: «Lobo gris (de Lyra) · Tirar
+  Ataque». Una habilidad puede cobrar de la vida de la propia mini-ficha.
+- **Oculto.** Como en un personaje, el GM oculta campos y habilidades y decide qué módulos son públicos; lo oculto no viaja. Un
+  compañero ve las tarjetas del personaje solo si el GM hizo público el módulo **Mini-fichas**.
+- **Catálogo.** En **Catálogo → Mini-fichas** el GM crea **modelos** y decide cuáles ven los jugadores. Quien **invoca** un
+  modelo recibe una copia independiente (asignada a su personaje, o suelta si la saca el GM). Desde una mini-ficha, el GM puede
+  **Guardar como modelo**.
+- **Límites.** 40 mini-fichas vivas por partida, 20 por personaje y 100 modelos por mundo.
+- **Fuera de esta parte.** Fórmulas que lean números del dueño, varios dueños, dar objetos a una mini-ficha, mini-fichas dentro
+  de mini-fichas y deshacer un borrado.
+
 ## Qué probar
 
 Con `pnpm db:reset` y `pnpm dev`, y las cuentas de prueba del seed:
@@ -181,3 +208,18 @@ Para las Habilidades, con la cuenta de Ana en la ficha de Lyra (en el seed tiene
 7. **Oculta:** como GM, ocultá una habilidad. Ana no la ve; si el GM la usa, Ana ve el efecto como «Efecto», sin nombre.
 
 Las pruebas automáticas están en `e2e/abilities.spec.ts`, con un canario que vigila que la habilidad oculta no llegue a Ana ni a Bruno.
+
+Para las Mini-fichas, con la cuenta de Ana en la ficha de Lyra (el seed trae al **Lobo gris**, su compañero con la vida 12/20):
+
+1. **Crear:** en **Mini-fichas** escribí «Chispa» y tocá **Crear**. Abrila: tiene Vida 10/10. Bajale una y poné **Duración → Rondas**, 2.
+2. **Despedirse sola:** volvé a la ficha de Lyra y tocá **Pasó una ronda** dos veces: avisa «Terminó: Chispa.» y pasa a
+   **Despedidas**, de donde la traés de vuelta.
+3. **Tirar:** en la pantalla de Chispa, **Tirar Ataque**. Bruno ve «Chispa (de Lyra) · Tirar Ataque» en el registro.
+4. **Costo propio:** creale una habilidad con un costo de 2 de Vida: **Usar** descuenta de la vida de Chispa y **Deshacer** la devuelve.
+5. **Reasignar:** como GM, en la pantalla de Chispa elegí a Tork y tocá **Asignar a…**: Ana ya no la encuentra y Bruno sí.
+6. **Catálogo:** como GM, en **Catálogo → Mini-fichas** creá un modelo y marcá **Visible para jugadores**. Ana lo **Invoca del
+   catálogo** y recibe una copia; borrar el modelo no toca la copia.
+7. **Oculto:** el campo **Instinto** del Lobo gris está oculto: Ana ve al lobo, pero ese campo nunca le llega. La «Sombra» suelta
+   del GM y el modelo no público tampoco.
+
+Las pruebas automáticas están en `e2e/minis.spec.ts`, con un canario que vigila que lo oculto de las mini-fichas no llegue a Ana ni a Bruno.

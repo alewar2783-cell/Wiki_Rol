@@ -1,6 +1,6 @@
 # Fichas modulares — Parte 5: Mini-fichas
 
-Fecha: 2026-11-07. Estado: borrador para revisar.
+Fecha: 2026-11-07. Estado: aprobada e implementada.
 
 ## Objetivo
 
