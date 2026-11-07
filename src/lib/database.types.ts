@@ -1261,14 +1261,14 @@ isOneToOne: false
                   ]
                 },"sheet_templates": {
                   Row: {
-                    "created_at": string,"definition": NonNullable<Json>,"id": string,"name": string,"preset": string | null,"updated_at": string,"version": number,"world_id": string
+                    "created_at": string,"definition": NonNullable<Json>,"id": string,"kind": string,"name": string,"preset": string | null,"updated_at": string,"version": number,"world_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"definition": NonNullable<Json>,"id"?: string,"name": string,"preset"?: string | null,"updated_at"?: string,"version"?: number,"world_id": string
+                    "created_at"?: string,"definition": NonNullable<Json>,"id"?: string,"kind"?: string,"name": string,"preset"?: string | null,"updated_at"?: string,"version"?: number,"world_id": string
                   }
                   Update: {
-                    "created_at"?: string,"definition"?: NonNullable<Json>,"id"?: string,"name"?: string,"preset"?: string | null,"updated_at"?: string,"version"?: number,"world_id"?: string
+                    "created_at"?: string,"definition"?: NonNullable<Json>,"id"?: string,"kind"?: string,"name"?: string,"preset"?: string | null,"updated_at"?: string,"version"?: number,"world_id"?: string
                   }
                   Relationships: [
                     {
@@ -1794,6 +1794,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"install_mini_templates":
+{ Args: { "p_world_id": string }; Returns: undefined
+                           },
 "install_sheet_presets":
 { Args: { "p_world_id": string }; Returns: undefined
                            },
@@ -2322,6 +2325,15 @@ isOneToOne: false
                            },
 "sheet_merge_inventory":
 { Args: { "p_definition": Json,"p_preset": string }; Returns: Json
+                           },
+"sheet_merge_minis":
+{ Args: { "p_definition": Json,"p_preset": string }; Returns: Json
+                           },
+"sheet_mini_preset_definition":
+{ Args: { "p_preset": string }; Returns: Json
+                           },
+"sheet_minis_module_definition":
+{ Args: { "p_preset": string }; Returns: Json
                            },
 "sheet_notify":
 { Args: { "p_sheet_id": string }; Returns: undefined
