@@ -24,6 +24,7 @@ export const sheetModuleGroups = [
   "stats",
   "inventario",
   "habilidades",
+  "minifichas",
 ] as const;
 export type SheetModuleGroup = (typeof sheetModuleGroups)[number];
 
@@ -36,6 +37,8 @@ export const IDENTITY_MODULE = "identidad";
 export const OBJECTS_MODULE = "objetos";
 /** El módulo de las habilidades: no tiene campos, y decide si los compañeros ven la lista. */
 export const ABILITIES_MODULE = "habilidades";
+/** El módulo de las mini-fichas: no tiene campos, y decide si los compañeros ven la lista. */
+export const MINIS_MODULE = "minifichas";
 export const MAX_COIN = 1_000_000_000_000;
 
 const keySchema = z.string().regex(/^[a-z0-9_]{1,40}$/, "Solo minúsculas, números y guion bajo.");
@@ -155,6 +158,13 @@ const moduleSchema = z
         code: "custom",
         path: ["key"],
         message: "Las habilidades van en su propio grupo y no tienen campos.",
+      });
+    }
+    if (module.key === MINIS_MODULE && (module.group !== "minifichas" || module.fields.length)) {
+      context.addIssue({
+        code: "custom",
+        path: ["key"],
+        message: "Las mini-fichas van en su propio grupo y no tienen campos.",
       });
     }
     module.fields.forEach((field, index) => {

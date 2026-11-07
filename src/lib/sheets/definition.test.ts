@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import {
   ABILITIES_MODULE,
+  MINIS_MODULE,
   fieldValueSchema,
   OBJECTS_MODULE,
   playerFieldKinds,
@@ -199,6 +200,20 @@ describe("inventario en el molde", () => {
       });
       expect(result.error?.issues ?? []).toEqual([]);
     });
+  });
+
+  test("el módulo minifichas tiene grupo minifichas y ningún campo", () => {
+    const minifichas = {
+      key: MINIS_MODULE,
+      label: "Mini-fichas",
+      group: "minifichas",
+      fields: [],
+    };
+    expect(parses(withModule(minifichas))).toBe(true);
+    expect(parses(withModule({ ...minifichas, group: "stats" }))).toBe(false);
+    expect(
+      parses(withModule({ ...minifichas, fields: [{ key: "a", label: "A", kind: "text" }] })),
+    ).toBe(false);
   });
 
   test("los presets, unidos a inventario y habilidades, cumplen el esquema", () => {

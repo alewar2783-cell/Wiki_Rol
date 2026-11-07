@@ -413,6 +413,7 @@ export const es = {
         stats: "Stats",
         inventario: "Inventario",
         habilidades: "Habilidades",
+        minifichas: "Mini-fichas",
       },
       enabled: "Activo",
       hud: "En el HUD",
