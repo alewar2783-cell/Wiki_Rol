@@ -1421,14 +1421,14 @@ isOneToOne: false
                   ]
                 },"worlds": {
                   Row: {
-                    "ability_use_policy": string,"created_at": string,"default_sheet_template_id": string | null,"deleted_at": string | null,"description": string | null,"effect_recipe": NonNullable<Json>,"id": string,"journals_folder_id": string | null,"name": string,"notify_reveals": boolean,"owner_id": string,"settings": NonNullable<Json>,"slug": string,"updated_at": string
+                    "ability_use_policy": string,"created_at": string,"default_sheet_template_id": string | null,"deleted_at": string | null,"description": string | null,"effect_recipe": NonNullable<Json>,"id": string,"journals_folder_id": string | null,"mini_models_folder_id": string | null,"name": string,"notify_reveals": boolean,"owner_id": string,"settings": NonNullable<Json>,"slug": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "ability_use_policy"?: string,"created_at"?: string,"default_sheet_template_id"?: string | null,"deleted_at"?: string | null,"description"?: string | null,"effect_recipe"?: NonNullable<Json>,"id"?: string,"journals_folder_id"?: string | null,"name": string,"notify_reveals"?: boolean,"owner_id": string,"settings"?: NonNullable<Json>,"slug": string,"updated_at"?: string
+                    "ability_use_policy"?: string,"created_at"?: string,"default_sheet_template_id"?: string | null,"deleted_at"?: string | null,"description"?: string | null,"effect_recipe"?: NonNullable<Json>,"id"?: string,"journals_folder_id"?: string | null,"mini_models_folder_id"?: string | null,"name": string,"notify_reveals"?: boolean,"owner_id": string,"settings"?: NonNullable<Json>,"slug": string,"updated_at"?: string
                   }
                   Update: {
-                    "ability_use_policy"?: string,"created_at"?: string,"default_sheet_template_id"?: string | null,"deleted_at"?: string | null,"description"?: string | null,"effect_recipe"?: NonNullable<Json>,"id"?: string,"journals_folder_id"?: string | null,"name"?: string,"notify_reveals"?: boolean,"owner_id"?: string,"settings"?: NonNullable<Json>,"slug"?: string,"updated_at"?: string
+                    "ability_use_policy"?: string,"created_at"?: string,"default_sheet_template_id"?: string | null,"deleted_at"?: string | null,"description"?: string | null,"effect_recipe"?: NonNullable<Json>,"id"?: string,"journals_folder_id"?: string | null,"mini_models_folder_id"?: string | null,"name"?: string,"notify_reveals"?: boolean,"owner_id"?: string,"settings"?: NonNullable<Json>,"slug"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1440,6 +1440,12 @@ isOneToOne: false
     },{
       foreignKeyName: "worlds_journals_folder_id_fkey"
       columns: ["journals_folder_id"]
+isOneToOne: false
+      referencedRelation: "pages"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "worlds_mini_models_folder_id_fkey"
+      columns: ["mini_models_folder_id"]
 isOneToOne: false
       referencedRelation: "pages"
       referencedColumns: ["id"]
@@ -1589,6 +1595,9 @@ isOneToOne: false
 "create_world_ability":
 { Args: { "p_name": string,"p_world_id": string }; Returns: string
                            },
+"create_world_mini":
+{ Args: { "p_name": string,"p_template_id": string,"p_world_id": string }; Returns: string
+                           },
 "default_effect_recipe":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -1612,6 +1621,9 @@ isOneToOne: false
                            },
 "delete_world_ability":
 { Args: { "p_id": string }; Returns: undefined
+                           },
+"delete_world_mini":
+{ Args: { "p_sheet_id": string }; Returns: undefined
                            },
 "dice_terms":
 { Args: { "p_expression": string }; Returns: {
@@ -1776,6 +1788,9 @@ isOneToOne: false
 { Args: { "p_world_id": string }; Returns: Json
                            },
 "get_world_effect_recipe":
+{ Args: { "p_world_id": string }; Returns: Json
+                           },
+"get_world_minis":
 { Args: { "p_world_id": string }; Returns: Json
                            },
 "get_world_tree":
@@ -1965,6 +1980,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"mini_models_folder_for":
+{ Args: { "p_world_id": string }; Returns: string
+                           },
 "mini_notify_owner":
 { Args: { "p_participation_id": string }; Returns: undefined
                            },
@@ -1977,6 +1995,40 @@ isOneToOne: false
 "mini_sync_pages":
 { Args: { "p_sheet_id": string }; Returns: undefined
                            },
+"model_create_empty":
+{ Args: { "p_name": string,"p_template_id": string,"p_world_id": string }; Returns: string
+                           },
+"model_lock_gm":
+{ Args: { "p_sheet_id": string }; Returns: {
+              "applied_version": number,
+"created_at": string,
+"dismissed_at": string | null,
+"duration_kind": string | null,
+"effect_recipe": Json | null,
+"extra_ability_categories": (string)[],
+"id": string,
+"is_public": boolean,
+"kind": string,
+"name": string | null,
+"owner_participation_id": string | null,
+"page_id": string,
+"participation_id": string | null,
+"playthrough_id": string | null,
+"portrait_asset_id": string | null,
+"position": string,
+"rounds_left": number | null,
+"source_model_id": string | null,
+"starred": boolean,
+"template_id": string | null,
+"updated_at": string,
+"world_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "character_sheets"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "my_active_expansion_ids":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
                            },
@@ -2145,6 +2197,9 @@ isOneToOne: false
 "save_item_to_catalog":
 { Args: { "p_item_id": string }; Returns: string
                            },
+"save_mini_as_model":
+{ Args: { "p_sheet_id": string }; Returns: string
+                           },
 "save_page_as_template":
 { Args: { "p_name": string,"p_page_id": string }; Returns: string
                            },
@@ -2221,6 +2276,9 @@ isOneToOne: false
                            },
 "set_world_effect_recipe":
 { Args: { "p_recipe": Json,"p_world_id": string }; Returns: undefined
+                           },
+"set_world_mini_public":
+{ Args: { "p_public": boolean,"p_sheet_id": string }; Returns: undefined
                            },
 "share_journal_entry":
 { Args: { "p_page_id": string,"p_with": (string)[] }; Returns: undefined
@@ -2475,6 +2533,9 @@ isOneToOne: false
                            },
 "take_world_ability":
 { Args: { "p_ability_id": string,"p_sheet_id": string }; Returns: string
+                           },
+"take_world_mini":
+{ Args: { "p_model_id": string,"p_owner_participation_id"?: string,"p_playthrough_id": string }; Returns: string
                            },
 "template_audiences":
 { Args: { "p_ids": Json,"p_world_id": string }; Returns: (string)[]
