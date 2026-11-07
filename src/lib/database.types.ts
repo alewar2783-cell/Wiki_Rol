@@ -2227,6 +2227,9 @@ isOneToOne: false
 "sheet_config_for":
 { Args: { "p_config": Json,"p_kind": Database["public"]['Enums']["sheet_field_kind"] }; Returns: Json
                            },
+"sheet_copy_content":
+{ Args: { "p_source": string,"p_target": string }; Returns: undefined
+                           },
 "sheet_definition_is_valid":
 { Args: { "p_definition": Json }; Returns: boolean
                            },
