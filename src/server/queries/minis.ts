@@ -1,5 +1,5 @@
 import "server-only";
-import type { MiniCard } from "@/lib/sheets/minis";
+import type { MiniCard, WorldMini } from "@/lib/sheets/minis";
 import { createSupabaseServerClient } from "@/server/supabase";
 
 /** Las mini-fichas de un personaje, según quién mira (vacío si no las puede ver). */
@@ -101,4 +101,11 @@ export async function getParticipationsByPlaythrough(
   for (const list of Object.values(byPlaythrough))
     list.sort((a, b) => a.name.localeCompare(b.name));
   return byPlaythrough;
+}
+
+/** Los modelos del catálogo: el GM recibe todos; un jugador, solo los públicos y su resumen. */
+export async function getWorldMinis(worldId: string): Promise<WorldMini[]> {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase.rpc("get_world_minis", { p_world_id: worldId });
+  return Array.isArray(data) ? (data as unknown as WorldMini[]) : [];
 }

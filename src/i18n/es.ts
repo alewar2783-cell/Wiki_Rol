@@ -530,6 +530,11 @@ export const es = {
       assign: "Asignar a…",
       assignTo: "Asignar a",
       assignApply: "Asignar",
+      saveAsModel: "Guardar como modelo",
+      savedAsModel:
+        "Guardada en el catálogo. Los jugadores no la ven hasta que la marques como visible.",
+      backToCatalog: "Volver al catálogo",
+      model: "Modelo del catálogo: las copias que se invocan son independientes de este modelo.",
       dismissed: "Despedida: solo se puede mirar. Tráela de vuelta para volver a usarla.",
       removeConfirm: (name: string) =>
         `¿Borrar «${name}» para siempre? Se va con sus notas, sus objetos y sus habilidades.`,
@@ -551,6 +556,25 @@ export const es = {
       pinned: "Mini-fichas fijadas",
       portrait: (name: string) => `Retrato de ${name}`,
     },
+    // El catálogo de modelos y «Invocar del catálogo»
+    catalog: {
+      tab: "Mini-fichas",
+      empty: "Todavía no hay modelos.",
+      intro:
+        "Los modelos son plantillas de mini-ficha. Quien invoca uno recibe una copia propia: cambiarla no toca el modelo, ni borrar el modelo toca la copia.",
+      visibleOf: (name: string) => `Visible para jugadores: ${name}`,
+      newTitle: "Nuevo modelo",
+      name: "Nombre del modelo",
+      template: "Molde",
+      create: "Crear modelo",
+      invoke: "Invocar",
+      invokeNamed: (name: string) => `Invocar ${name}`,
+      invokeFrom: "Invocar del catálogo",
+      remove: "Borrar",
+      removeNamed: (name: string) => `Borrar el modelo ${name}`,
+      removeConfirm: (name: string) =>
+        `¿Borrar el modelo «${name}»? Las copias que ya se invocaron no cambian.`,
+    },
     // «Mini-fichas de la partida», en la lista de Fichas del GM
     playthrough: {
       title: "Mini-fichas de la partida",
@@ -563,6 +587,7 @@ export const es = {
     },
     // Lo que se ve bajo el nombre en la ficha de una mini-ficha
     hud: {
+      model: "Modelo del catálogo",
       of: (name: string) => `de ${name}`,
       loose: "Suelta, sin dueño",
     },

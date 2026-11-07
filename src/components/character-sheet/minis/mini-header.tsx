@@ -14,6 +14,7 @@ import {
   type MiniOutcome,
   releaseMini,
   restoreMini,
+  saveMiniAsModel,
   updateMini,
   type MiniPatch,
 } from "@/server/actions/minis";
@@ -50,9 +51,24 @@ export function MiniHeader({
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [ownerChoice, setOwnerChoice] = useState(participations[0]?.id ?? "");
+  const [saved, setSaved] = useState(false);
   const info = sheet.mini;
   if (!info) return null;
   const t = es.minis.header;
+  // Un modelo del catálogo se maneja con la pantalla de ficha; aquí solo se vuelve al catálogo
+  if (sheet.kind === "model") {
+    return (
+      <div data-testid="mini-header" className="flex flex-col gap-1">
+        <Link
+          href={`/w/${worldSlug}/catalogo?tab=minifichas`}
+          className="text-wiki-link text-sm hover:underline"
+        >
+          {t.backToCatalog}
+        </Link>
+        <p className="text-wiki-muted text-sm">{t.model}</p>
+      </div>
+    );
+  }
   const editable = canEdit && !info.dismissed;
 
   const run = (task: () => Promise<MiniOutcome>) => {
@@ -201,6 +217,22 @@ export function MiniHeader({
           >
             {t.remove}
           </button>
+          {isGm && (
+            <button
+              type="button"
+              disabled={pending}
+              className={button}
+              onClick={() =>
+                run(async () => {
+                  const outcome = await saveMiniAsModel({ worldSlug, id: sheet.id });
+                  if (outcome.ok) setSaved(true);
+                  return outcome;
+                })
+              }
+            >
+              {t.saveAsModel}
+            </button>
+          )}
           {isGm && participations.length > 0 && (
             <span className="flex items-center gap-1">
               <select
@@ -230,6 +262,11 @@ export function MiniHeader({
             </span>
           )}
         </div>
+      )}
+      {saved && (
+        <p role="status" className="text-wiki-muted text-sm">
+          {t.savedAsModel}
+        </p>
       )}
       {error && (
         <p role="alert" className="text-wiki-danger text-sm">

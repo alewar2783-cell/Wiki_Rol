@@ -158,9 +158,11 @@ export function SheetHud({
               <p data-testid="mini-subtitle" className="text-wiki-muted text-sm">
                 {[
                   sheet.mini.templateName,
-                  sheet.mini.ownerCharacterName
-                    ? es.minis.hud.of(sheet.mini.ownerCharacterName)
-                    : es.minis.hud.loose,
+                  sheet.kind === "model"
+                    ? es.minis.hud.model
+                    : sheet.mini.ownerCharacterName
+                      ? es.minis.hud.of(sheet.mini.ownerCharacterName)
+                      : es.minis.hud.loose,
                 ]
                   .filter(Boolean)
                   .join(" · ")}

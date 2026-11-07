@@ -3,10 +3,15 @@ import { es } from "@/i18n/es";
 import {
   assignMini,
   createMini,
+  createWorldMini,
   deleteMini,
+  deleteWorldMini,
   dismissMini,
   releaseMini,
   restoreMini,
+  saveMiniAsModel,
+  setWorldMiniPublic,
+  takeWorldMini,
   updateMini,
   uploadMiniPortrait,
 } from "./minis";
@@ -218,5 +223,90 @@ describe("el retrato", () => {
       ),
     );
     expect(await uploadMiniPortrait(form())).toEqual({ error: es.sheets.errors.generic });
+  });
+});
+
+describe("el catálogo de modelos", () => {
+  const templateId = "33333333-3333-4333-8333-333333333333";
+  const playthroughId = "22222222-2222-4222-8222-222222222222";
+
+  test.each([
+    ["un nombre vacío", () => createWorldMini({ worldSlug, name: "  ", templateId })],
+    [
+      "un nombre de 81 letras",
+      () => createWorldMini({ worldSlug, name: "x".repeat(81), templateId }),
+    ],
+    [
+      "un molde que no es un UUID",
+      () => createWorldMini({ worldSlug, name: "Lobo", templateId: "x" }),
+    ],
+    ["un id que no es un UUID", () => deleteWorldMini({ worldSlug, id: "x" })],
+    [
+      "invocar un modelo que no es un UUID",
+      () => takeWorldMini({ worldSlug, playthroughId, modelId: "x" }),
+    ],
+  ])("%s se rechaza sin llamar a la base", async (_name, call) => {
+    expect(await call()).toEqual({ ok: false, error: es.sheets.errors.invalid });
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  test("crear un modelo manda el mundo y el molde, y devuelve el id", async () => {
+    expect(await createWorldMini({ worldSlug, name: " Espíritu ", templateId })).toEqual({
+      ok: true,
+      id,
+    });
+    expect(mocks.rpc).toHaveBeenCalledWith("create_world_mini", {
+      p_world_id: "w",
+      p_name: "Espíritu",
+      p_template_id: templateId,
+    });
+  });
+
+  test("publicar, borrar y guardar como modelo llaman a su función", async () => {
+    await setWorldMiniPublic({ worldSlug, id, isPublic: true });
+    expect(mocks.rpc).toHaveBeenLastCalledWith("set_world_mini_public", {
+      p_sheet_id: id,
+      p_public: true,
+    });
+    await deleteWorldMini({ worldSlug, id });
+    expect(mocks.rpc).toHaveBeenLastCalledWith("delete_world_mini", { p_sheet_id: id });
+    expect(await saveMiniAsModel({ worldSlug, id })).toEqual({ ok: true, id });
+    expect(mocks.rpc).toHaveBeenLastCalledWith("save_mini_as_model", { p_sheet_id: id });
+  });
+
+  test("invocar manda la partida, el modelo y el dueño si lo hay", async () => {
+    expect(
+      await takeWorldMini({ worldSlug, playthroughId, modelId: id, ownerParticipationId: ownerId }),
+    ).toEqual({ ok: true, id });
+    expect(mocks.rpc).toHaveBeenCalledWith("take_world_mini", {
+      p_playthrough_id: playthroughId,
+      p_model_id: id,
+      p_owner_participation_id: ownerId,
+    });
+    await takeWorldMini({ worldSlug, playthroughId, modelId: id });
+    expect(mocks.rpc).toHaveBeenLastCalledWith("take_world_mini", {
+      p_playthrough_id: playthroughId,
+      p_model_id: id,
+    });
+  });
+
+  test("el límite de 100 modelos muestra el aviso de la base", async () => {
+    mocks.rpc.mockResolvedValue({
+      data: null,
+      error: { code: "P0001", message: "model_limit", hint: "El mundo ya tiene 100 modelos." },
+    });
+    expect(await createWorldMini({ worldSlug, name: "Uno más", templateId })).toEqual({
+      ok: false,
+      error: "El mundo ya tiene 100 modelos.",
+    });
+  });
+
+  test("en «Ver como…» no se escribe", async () => {
+    mocks.getViewAs.mockResolvedValue({ participationId: ownerId });
+    expect(await takeWorldMini({ worldSlug, playthroughId, modelId: id })).toEqual({
+      ok: false,
+      error: es.dice.errors.viewAs,
+    });
+    expect(mocks.rpc).not.toHaveBeenCalled();
   });
 });

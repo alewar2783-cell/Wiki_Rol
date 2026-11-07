@@ -118,6 +118,25 @@ describe("MiniHeader", () => {
     expect(html).not.toContain("aria-pressed");
   });
 
+  test("el GM puede guardar la mini-ficha como modelo; el dueño no", () => {
+    expect(render({ isGm: true })).toContain("Guardar como modelo");
+    expect(render({})).not.toContain("Guardar como modelo");
+  });
+
+  test("un modelo solo vuelve al catálogo y no ofrece las acciones de una mini-ficha", () => {
+    const model = {
+      ...sheet({ ownerParticipationId: null, ownerCharacterName: null }),
+      kind: "model",
+    } as SheetView;
+    const html = render({ sheet: model, isGm: true, ownerSheetHref: null });
+    expect(html).toContain("Volver al catálogo");
+    expect(html).toContain('href="/w/eldoria/catalogo?tab=minifichas"');
+    expect(html).not.toContain("Despedir");
+    expect(html).not.toContain("Soltar");
+    expect(html).not.toContain("Borrar");
+    expect(html).not.toContain("Asignar a");
+  });
+
   test("un compañero no ve ninguna acción", () => {
     const html = render({ sheet: sheet({}, "mate"), canEdit: false });
     expect(html).not.toContain("<button");
