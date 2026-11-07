@@ -10,7 +10,12 @@ export type SheetTemplateOption = { id: string; name: string };
 export async function getSheetTemplateOptions(worldId: string): Promise<SheetTemplateOption[]> {
   const supabase = await createSupabaseServerClient();
   const [{ data: templates }, { data: world }] = await Promise.all([
-    supabase.from("sheet_templates").select("id, name").eq("world_id", worldId).order("name"),
+    supabase
+      .from("sheet_templates")
+      .select("id, name")
+      .eq("world_id", worldId)
+      .eq("kind", "character")
+      .order("name"),
     supabase.from("worlds").select("default_sheet_template_id").eq("id", worldId).maybeSingle(),
   ]);
   const list = templates ?? [];
@@ -23,6 +28,8 @@ export type SheetTemplate = {
   id: string;
   name: string;
   preset: string | null;
+  /** De personaje o de mini-ficha. */
+  kind: "character" | "mini";
   version: number;
   isDefault: boolean;
   definition: SheetDefinition;
@@ -33,7 +40,7 @@ export async function getSheetTemplates(worldId: string): Promise<SheetTemplate[
   const [{ data: templates }, { data: world }] = await Promise.all([
     supabase
       .from("sheet_templates")
-      .select("id, name, preset, version, definition")
+      .select("id, name, preset, kind, version, definition")
       .eq("world_id", worldId)
       .order("name"),
     supabase.from("worlds").select("default_sheet_template_id").eq("id", worldId).maybeSingle(),
@@ -42,6 +49,7 @@ export async function getSheetTemplates(worldId: string): Promise<SheetTemplate[
     id: template.id,
     name: template.name,
     preset: template.preset,
+    kind: template.kind === "mini" ? "mini" : "character",
     version: template.version,
     isDefault: template.id === world?.default_sheet_template_id,
     definition: sheetDefinitionSchema.parse(template.definition),

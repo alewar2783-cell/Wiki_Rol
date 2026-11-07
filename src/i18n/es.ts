@@ -398,6 +398,14 @@ export const es = {
       apply: "Aplicar a fichas",
       applyNamed: (name: string) => `Aplicar ${name} a fichas`,
       confirmDelete: (name: string) => `¿Quitar el molde ${name}? Las fichas no cambian.`,
+      characters: "Personajes",
+      minis: "Mini-fichas",
+      minisIntro:
+        "Con estos moldes se crean las mini-fichas (invocaciones, compañeros, objetos vivos, aliados). Un jugador usa «Invocación»; el GM elige el molde al crear.",
+      newMiniName: "Nombre del molde de mini-ficha nuevo",
+      createMini: "Nuevo molde de mini-ficha",
+      minisHint:
+        "Este módulo lista las mini-fichas del personaje; quien la mira decide si el grupo las ve. No tiene campos.",
       newTemplateName: "Nombre del molde nuevo",
       newTemplateBase: "Empezar desde",
       emptyBase: "En blanco",
@@ -539,6 +547,16 @@ export const es = {
       unstar: (name: string) => `Quitar ${name} de las fijadas`,
       pinned: "Mini-fichas fijadas",
       portrait: (name: string) => `Retrato de ${name}`,
+    },
+    // «Mini-fichas de la partida», en la lista de Fichas del GM
+    playthrough: {
+      title: "Mini-fichas de la partida",
+      empty: "Todavía no hay mini-fichas en esta partida.",
+      loose: "Suelta",
+      dismissed: "Despedida",
+      owner: "Dueño",
+      noOwner: "Sin dueño",
+      assignTo: (name: string) => `Asignar ${name} a…`,
     },
     // Lo que se ve bajo el nombre en la ficha de una mini-ficha
     hud: {

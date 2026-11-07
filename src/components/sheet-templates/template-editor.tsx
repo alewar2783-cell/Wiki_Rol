@@ -7,6 +7,7 @@ import { uniqueKey } from "@/lib/sheet/sheet";
 import {
   IDENTITY_MODULE,
   ABILITIES_MODULE,
+  MINIS_MODULE,
   OBJECTS_MODULE,
   resourceDisplays,
   type ResourceDisplay,
@@ -307,6 +308,7 @@ export function TemplateEditor({
         const isIdentity = module.key === IDENTITY_MODULE;
         const isObjects = module.key === OBJECTS_MODULE;
         const isAbilities = module.key === ABILITIES_MODULE;
+        const isMinis = module.key === MINIS_MODULE;
         return (
           <section
             key={module.key}
@@ -324,18 +326,20 @@ export function TemplateEditor({
               />
               <select
                 aria-label={t.moduleGroup(module.label)}
-                disabled={isObjects || isAbilities}
+                disabled={isObjects || isAbilities || isMinis}
                 value={module.group}
                 onChange={(event) =>
                   setModule(moduleIndex, { group: event.target.value as SheetModuleGroup })
                 }
                 className={input}
               >
-                {sheetModuleGroups.map((group) => (
-                  <option key={group} value={group}>
-                    {t.groups[group]}
-                  </option>
-                ))}
+                {sheetModuleGroups
+                  .filter((group) => group !== "minifichas" || isMinis)
+                  .map((group) => (
+                    <option key={group} value={group}>
+                      {t.groups[group]}
+                    </option>
+                  ))}
               </select>
               <label className="flex items-center gap-1 text-xs">
                 <input
@@ -403,6 +407,7 @@ export function TemplateEditor({
 
             {isObjects && <p className="text-wiki-muted text-xs">{t.objectsHint}</p>}
             {isAbilities && <p className="text-wiki-muted text-xs">{t.abilitiesHint}</p>}
+            {isMinis && <p className="text-wiki-muted text-xs">{t.minisHint}</p>}
             {module.fields.map((field, fieldIndex) => {
               const place = `${moduleIndex}:${fieldIndex}`;
               const locked = savedKeys.has(field.key) && firstPlaceOf.get(field.key) === place;
@@ -569,7 +574,7 @@ export function TemplateEditor({
                 </div>
               );
             })}
-            {!isObjects && !isAbilities && (
+            {!isObjects && !isAbilities && !isMinis && (
               <AddField
                 moduleLabel={module.label}
                 onAdd={(label, kind) => change(addField(draft, moduleIndex, label, kind))}

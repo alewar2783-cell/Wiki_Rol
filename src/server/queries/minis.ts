@@ -82,3 +82,23 @@ export async function getMiniTitle(sheetId: string): Promise<string | null> {
     .maybeSingle();
   return data && data.kind !== "character" ? data.name : null;
 }
+
+/** Los personajes de cada partida del mundo (para que el GM asigne mini-fichas): por partida, ordenados por nombre. */
+export async function getParticipationsByPlaythrough(
+  worldId: string,
+): Promise<Record<string, { id: string; name: string }[]>> {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("participations")
+    .select("id, playthrough_id, characters(name)")
+    .eq("world_id", worldId);
+  const byPlaythrough: Record<string, { id: string; name: string }[]> = {};
+  for (const row of data ?? []) {
+    const name = row.characters?.name;
+    if (!name) continue;
+    (byPlaythrough[row.playthrough_id] ??= []).push({ id: row.id, name });
+  }
+  for (const list of Object.values(byPlaythrough))
+    list.sort((a, b) => a.name.localeCompare(b.name));
+  return byPlaythrough;
+}
