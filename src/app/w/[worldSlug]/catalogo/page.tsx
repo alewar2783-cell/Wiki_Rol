@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CatalogAbilities } from "@/components/catalog/catalog-abilities";
+import { CatalogMinis } from "@/components/catalog/catalog-minis";
 import { CatalogScreen } from "@/components/catalog/catalog-screen";
 import { SheetNotes } from "@/components/character-sheet/sheet-notes";
 import { es } from "@/i18n/es";
@@ -9,6 +10,7 @@ import { catalogTakeTarget, panelState } from "@/lib/sheets/inventory";
 import { getCatalogAbilities, getSheetIdsWithAbilities } from "@/server/queries/abilities";
 import { getImageUrls, imageAssetIds } from "@/server/queries/assets";
 import { getPageBlocks } from "@/server/queries/blocks";
+import { getMiniTemplates, getWorldMinis } from "@/server/queries/minis";
 import { getWorldEffectRecipe, getWorldEffectTargets } from "@/server/queries/effects";
 import {
   getCatalogItems,
@@ -45,20 +47,35 @@ async function CatalogContent({
   if (!world) notFound();
   const viewAs = await getViewAs(world);
   const gmEditor = world.myRole === "gm" && !viewAs;
-  const tab = query.tab === "habilidades" ? "habilidades" : "objetos";
-  const [all, options, sheetList, withObjects, effectTargets, recipe, abilities, withAbilities] =
-    await Promise.all([
-      getCatalogItems(world.id),
-      getCatalogOptions(world.id),
-      gmEditor ? getWorldSheetList(world.id) : Promise.resolve([]),
-      getSheetIdsWithObjects(world.id),
-      getWorldEffectTargets(world.id),
-      getWorldEffectRecipe(world.id),
-      tab === "habilidades" ? getCatalogAbilities(world.id) : Promise.resolve([]),
-      tab === "habilidades"
-        ? getSheetIdsWithAbilities(world.id)
-        : Promise.resolve(new Set<string>()),
-    ]);
+  const tab =
+    query.tab === "habilidades"
+      ? "habilidades"
+      : query.tab === "minifichas"
+        ? "minifichas"
+        : "objetos";
+  const [
+    all,
+    options,
+    sheetList,
+    withObjects,
+    effectTargets,
+    recipe,
+    abilities,
+    withAbilities,
+    models,
+    miniTemplates,
+  ] = await Promise.all([
+    getCatalogItems(world.id),
+    getCatalogOptions(world.id),
+    gmEditor ? getWorldSheetList(world.id) : Promise.resolve([]),
+    getSheetIdsWithObjects(world.id),
+    getWorldEffectTargets(world.id),
+    getWorldEffectRecipe(world.id),
+    tab === "habilidades" ? getCatalogAbilities(world.id) : Promise.resolve([]),
+    tab === "habilidades" ? getSheetIdsWithAbilities(world.id) : Promise.resolve(new Set<string>()),
+    tab === "minifichas" ? getWorldMinis(world.id) : Promise.resolve([]),
+    tab === "minifichas" && gmEditor ? getMiniTemplates(world.id) : Promise.resolve([]),
+  ]);
   const items = gmEditor ? all : all.filter((item) => item.isPublic);
   const active = world.myParticipations.find((part) => part.id === world.activeParticipationId);
   const activeSheet = active?.sheetId && withObjects.has(active.sheetId) ? active.sheetId : null;
@@ -95,9 +112,30 @@ async function CatalogContent({
       hasUnsaved={history.hasUnsaved}
     />
   ) : null;
+  // Dónde cae lo que se invoca: un jugador, a su personaje activo; el GM, suelto en la partida en curso
+  const invokeTarget = viewAs
+    ? null
+    : world.myRole === "gm"
+      ? world.currentPlaythrough
+        ? { playthroughId: world.currentPlaythrough.id, ownerParticipationId: null }
+        : null
+      : active?.playthroughId
+        ? { playthroughId: active.playthroughId, ownerParticipationId: active.id }
+        : null;
   return (
     <CatalogScreen
       tab={tab}
+      minisView={
+        tab === "minifichas" ? (
+          <CatalogMinis
+            worldSlug={world.slug}
+            models={models}
+            templates={miniTemplates}
+            isGm={gmEditor}
+            invokeTarget={invokeTarget}
+          />
+        ) : null
+      }
       abilitiesView={
         tab === "habilidades" ? (
           <CatalogAbilities

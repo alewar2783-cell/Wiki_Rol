@@ -35,13 +35,13 @@ function miniFailure(error: RpcError) {
 /** Ejecuta una escritura, salvo en «Ver como…», que es para mirar. */
 async function run(
   worldSlug: string,
-  rpc: (supabase: Supabase) => PromiseLike<RpcResult>,
+  rpc: (supabase: Supabase, worldId: string) => PromiseLike<RpcResult>,
   withId = false,
 ): Promise<MiniOutcome> {
   const world = await getWorldContext(worldSlug);
   if (!world) return failure(es.sheets.errors.notYours);
   if (await getViewAs(world)) return failure(es.dice.errors.viewAs);
-  const result = await rpc(await createSupabaseServerClient());
+  const result = await rpc(await createSupabaseServerClient(), world.id);
   if (result.error) return miniFailure(result.error);
   if (!withId) return { ok: true };
   return typeof result.data === "string"
@@ -139,6 +139,82 @@ export async function updateMini(raw: z.input<typeof updateInput>): Promise<Mini
   const { worldSlug, id, patch } = parsed.data;
   return run(worldSlug, (supabase) =>
     supabase.rpc("update_mini_sheet", { p_sheet_id: id, p_patch: patch as unknown as Json }),
+  );
+}
+
+// El catálogo de modelos del mundo: el GM los crea y los publica; un jugador invoca los públicos.
+
+const createModelInput = z.object({
+  worldSlug: worldSlugSchema,
+  name: nameSchema,
+  templateId: z.uuid(),
+});
+const publicInput = miniInput.extend({ isPublic: z.boolean() });
+const takeInput = z.object({
+  worldSlug: worldSlugSchema,
+  playthroughId: z.uuid(),
+  modelId: z.uuid(),
+  ownerParticipationId: z.uuid().optional(),
+});
+
+export async function createWorldMini(raw: z.input<typeof createModelInput>): Promise<MiniOutcome> {
+  const parsed = createModelInput.safeParse(raw);
+  if (!parsed.success) return invalid();
+  const { worldSlug, name, templateId } = parsed.data;
+  return run(
+    worldSlug,
+    (supabase, worldId) =>
+      supabase.rpc("create_world_mini", {
+        p_world_id: worldId,
+        p_name: name,
+        p_template_id: templateId,
+      }),
+    true,
+  );
+}
+
+export async function setWorldMiniPublic(raw: z.input<typeof publicInput>): Promise<MiniOutcome> {
+  const parsed = publicInput.safeParse(raw);
+  if (!parsed.success) return invalid();
+  const { worldSlug, id, isPublic } = parsed.data;
+  return run(worldSlug, (supabase) =>
+    supabase.rpc("set_world_mini_public", { p_sheet_id: id, p_public: isPublic }),
+  );
+}
+
+export async function deleteWorldMini(raw: z.input<typeof miniInput>): Promise<MiniOutcome> {
+  const parsed = miniInput.safeParse(raw);
+  if (!parsed.success) return invalid();
+  return run(parsed.data.worldSlug, (supabase) =>
+    supabase.rpc("delete_world_mini", { p_sheet_id: parsed.data.id }),
+  );
+}
+
+/** Invocar un modelo: una mini-ficha nueva y propia. Devuelve su id. */
+export async function takeWorldMini(raw: z.input<typeof takeInput>): Promise<MiniOutcome> {
+  const parsed = takeInput.safeParse(raw);
+  if (!parsed.success) return invalid();
+  const { worldSlug, playthroughId, modelId, ownerParticipationId } = parsed.data;
+  return run(
+    worldSlug,
+    (supabase) =>
+      supabase.rpc("take_world_mini", {
+        p_playthrough_id: playthroughId,
+        p_model_id: modelId,
+        ...(ownerParticipationId ? { p_owner_participation_id: ownerParticipationId } : {}),
+      }),
+    true,
+  );
+}
+
+/** Guardar una mini-ficha como modelo (solo el GM). Devuelve el id del modelo. */
+export async function saveMiniAsModel(raw: z.input<typeof miniInput>): Promise<MiniOutcome> {
+  const parsed = miniInput.safeParse(raw);
+  if (!parsed.success) return invalid();
+  return run(
+    parsed.data.worldSlug,
+    (supabase) => supabase.rpc("save_mini_as_model", { p_sheet_id: parsed.data.id }),
+    true,
   );
 }
 

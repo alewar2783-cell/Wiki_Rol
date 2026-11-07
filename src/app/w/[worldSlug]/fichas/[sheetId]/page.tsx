@@ -20,6 +20,7 @@ import {
   getMiniTemplates,
   getMiniTitle,
   getOwnedMinis,
+  getWorldMinis,
 } from "@/server/queries/minis";
 import { getAudienceOptions } from "@/server/queries/pages";
 import { getPageHistory } from "@/server/queries/save-points";
@@ -107,6 +108,7 @@ async function SheetContent({
     catalogAbilities,
     miniCards,
     miniTemplates,
+    miniModels,
   ] = await Promise.all([
     showNotes ? getPageBlocks(sheet.pageId, viewAs?.id) : Promise.resolve([]),
     gmEditor ? getAudienceOptions(world.id) : Promise.resolve(null),
@@ -121,6 +123,7 @@ async function SheetContent({
     canEdit && abilities ? getCatalogAbilities(world.id) : Promise.resolve(null),
     hasMinisTab ? getOwnedMinis(sheet.id, viewAs?.id) : Promise.resolve([]),
     hasMinisTab && gmEditor ? getMiniTemplates(world.id) : Promise.resolve([]),
+    hasMinisTab && canEdit ? getWorldMinis(world.id) : Promise.resolve([]),
   ]);
   const portraitId = sheet.character.portraitAssetId;
   const images = await getImageUrls([
@@ -133,9 +136,10 @@ async function SheetContent({
   // Los números ya con los efectos de lo equipado y lo prendido
   const { variables } = resolveSheetEffects(sheet.fields, locked, effects, inventory?.items ?? []);
   const mode = canEdit ? (gmEditor ? "gm" : "owner") : "read";
-  const miniInfo = sheet.mini
-    ? await getMiniScreenInfo(sheet.playthroughId, sheet.mini.ownerParticipationId, gmEditor)
-    : null;
+  const miniInfo =
+    sheet.kind === "mini" && sheet.mini
+      ? await getMiniScreenInfo(sheet.playthroughId, sheet.mini.ownerParticipationId, gmEditor)
+      : null;
   return (
     <SheetScreen
       worldSlug={world.slug}
@@ -151,9 +155,23 @@ async function SheetContent({
       abilities={abilities}
       catalogAbilities={catalogAbilities}
       abilityPanel={abilityPanel}
-      minis={hasMinisTab ? { cards: miniCards, templates: miniTemplates, images } : null}
+      minis={
+        hasMinisTab
+          ? { cards: miniCards, templates: miniTemplates, images, models: miniModels }
+          : null
+      }
       header={
-        sheet.mini && miniInfo ? (
+        sheet.kind === "model" && sheet.mini ? (
+          <MiniHeader
+            key={sheet.id}
+            worldSlug={world.slug}
+            sheet={sheet}
+            ownerSheetHref={null}
+            isGm={gmEditor}
+            canEdit={manages}
+            participations={[]}
+          />
+        ) : sheet.mini && miniInfo ? (
           <MiniHeader
             key={sheet.id}
             worldSlug={world.slug}

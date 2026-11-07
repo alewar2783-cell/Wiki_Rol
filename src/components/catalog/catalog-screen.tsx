@@ -44,6 +44,7 @@ export function CatalogScreen({
   itemPage,
   tab = "objetos",
   abilitiesView = null,
+  minisView = null,
 }: {
   worldSlug: string;
   items: CatalogItem[];
@@ -59,9 +60,11 @@ export function CatalogScreen({
   panel: ReturnType<typeof panelState<CatalogItem>>;
   itemPage: ReactNode;
   /** Qué pestaña se muestra: los objetos o las habilidades del catálogo. */
-  tab?: "objetos" | "habilidades";
+  tab?: "objetos" | "habilidades" | "minifichas";
   /** La pestaña de habilidades, ya armada. */
   abilitiesView?: ReactNode;
+  /** La pestaña de mini-fichas, ya armada. */
+  minisView?: ReactNode;
 }) {
   const t = es.inventory.catalog;
   const router = useRouter();
@@ -99,10 +102,10 @@ export function CatalogScreen({
         <Package size={28} aria-hidden /> {es.nav.catalog}
       </h1>
       <nav aria-label={es.nav.catalog} className="border-wiki-border flex gap-4 border-b text-sm">
-        {(["objetos", "habilidades"] as const).map((one) => (
+        {(["objetos", "habilidades", "minifichas"] as const).map((one) => (
           <Link
             key={one}
-            href={one === "objetos" ? closeHref : `${closeHref}?tab=habilidades`}
+            href={one === "objetos" ? closeHref : `${closeHref}?tab=${one}`}
             aria-current={tab === one ? "page" : undefined}
             className={`-mb-px border-b-2 px-1 py-1 ${
               tab === one
@@ -110,11 +113,16 @@ export function CatalogScreen({
                 : "text-wiki-muted hover:text-wiki-text border-transparent"
             }`}
           >
-            {one === "objetos" ? es.abilities.catalog.tabItems : es.abilities.catalog.tabAbilities}
+            {one === "objetos"
+              ? es.abilities.catalog.tabItems
+              : one === "habilidades"
+                ? es.abilities.catalog.tabAbilities
+                : es.minis.catalog.tab}
           </Link>
         ))}
       </nav>
       {tab === "habilidades" && abilitiesView}
+      {tab === "minifichas" && minisView}
       {tab === "objetos" && panel.kind === "gone" && (
         <p role="status" className="text-wiki-warning text-sm">
           {t.gone}{" "}

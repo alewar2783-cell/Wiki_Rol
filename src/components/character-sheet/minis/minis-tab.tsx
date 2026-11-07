@@ -1,8 +1,10 @@
 import { es } from "@/i18n/es";
 import { groupMinis, type MiniCard } from "@/lib/sheets/minis";
+import type { WorldMini } from "@/lib/sheets/minis";
 import type { SheetView } from "@/lib/sheets/variables";
 import type { ImageInfo } from "@/server/queries/assets";
 import { MiniCardView } from "./mini-card";
+import { InvokeMini } from "./invoke-mini";
 import { NewMiniForm } from "./new-mini-form";
 
 // La pestaña «Mini-fichas» de un personaje: sus tarjetas (las de estrella primero), crear una nueva y, plegadas, las
@@ -18,6 +20,7 @@ export function MinisTab({
   canEdit,
   onStar,
   onRestore,
+  models = [],
 }: {
   worldSlug: string;
   sheet: SheetView;
@@ -29,6 +32,8 @@ export function MinisTab({
   canEdit: boolean;
   onStar: (id: string, starred: boolean) => void;
   onRestore: (id: string) => void;
+  /** Los modelos del catálogo que se pueden invocar para este personaje. */
+  models?: WorldMini[];
 }) {
   const { alive, dismissed } = groupMinis(cards);
   const view = (card: MiniCard) => (
@@ -50,6 +55,14 @@ export function MinisTab({
           playthroughId={sheet.playthroughId}
           ownerParticipationId={sheet.participationId}
           templates={templates}
+        />
+      )}
+      {canEdit && sheet.participationId && (
+        <InvokeMini
+          worldSlug={worldSlug}
+          playthroughId={sheet.playthroughId}
+          ownerParticipationId={sheet.participationId}
+          models={models}
         />
       )}
       {alive.length === 0 && dismissed.length === 0 && (

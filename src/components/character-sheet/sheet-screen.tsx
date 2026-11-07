@@ -23,7 +23,7 @@ import {
 import { resourceMaxes } from "@/lib/sheets/ability-use";
 import { ABILITIES_MODULE, MINIS_MODULE } from "@/lib/sheets/definition";
 import type { CatalogItem, panelState, SheetInventory, SheetItem } from "@/lib/sheets/inventory";
-import type { MiniCard } from "@/lib/sheets/minis";
+import type { MiniCard, WorldMini } from "@/lib/sheets/minis";
 import type { SheetField, SheetView } from "@/lib/sheets/variables";
 import { updateAbility } from "@/server/actions/abilities";
 import { setEffectLines } from "@/server/actions/effects";
@@ -135,6 +135,7 @@ export function SheetScreen({
     cards: MiniCard[];
     templates: MiniTemplateOption[];
     images: Record<string, ImageInfo>;
+    models: WorldMini[];
   } | null;
 }) {
   const router = useRouter();
@@ -478,6 +479,7 @@ export function SheetScreen({
                     cards={miniChanges.items}
                     templates={minis.templates}
                     images={minis.images}
+                    models={minis.models}
                     errors={miniChanges.errors}
                     canEdit={canEdit}
                     onStar={(id, starred) => miniChanges.change(id, { starred })}

@@ -32,6 +32,17 @@ export type MiniCard = {
   position: string;
 };
 
+/** Un modelo del catálogo de mini-fichas, como lo ve quien mira: el jugador solo recibe el resumen de los públicos. */
+export type WorldMini = {
+  id: string;
+  name: string;
+  templateName: string | null;
+  /** El nombre del primer recurso del molde (Vida, normalmente), sin su valor. */
+  primaryResourceLabel: string | null;
+  /** Solo el GM la recibe: si los jugadores lo ven. */
+  isPublic?: boolean;
+};
+
 /** «3 rondas», «1 ronda», «Hasta descansar» o vacío si no tiene duración. */
 export function durationText(kind: MiniDurationKind | null, roundsLeft: number | null): string {
   if (kind === "rest") return "Hasta descansar";
