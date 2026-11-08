@@ -58,7 +58,7 @@ export function MiniCardView({
     <li
       data-testid="mini-card"
       data-mini-id={card.id}
-      className={`border-wiki-border bg-wiki-canvas rounded-wiki relative flex flex-col gap-2 border p-2 ${
+      className={`border-wiki-border bg-wiki-canvas rounded-wiki wiki-surface relative flex flex-col gap-2 border p-2 ${
         card.dismissed ? "opacity-70" : ""
       }`}
     >

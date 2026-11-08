@@ -178,7 +178,7 @@ export function CollectionTable({
         role="table"
         aria-label={data.title}
         aria-rowcount={sorted.length + 1}
-        className={`border-wiki-border bg-wiki-panel rounded-wiki relative overflow-auto border ${embedded ? "max-h-96" : "max-h-[70vh]"} ${
+        className={`border-wiki-border bg-wiki-panel rounded-wiki wiki-surface relative overflow-auto border ${embedded ? "max-h-96" : "max-h-[70vh]"} ${
           pending ? "opacity-80" : ""
         }`}
       >

@@ -17,7 +17,7 @@ export function InfoboxFrame({ title, children }: { title: string; children: Rea
   return (
     <aside
       aria-label={es.infobox.title}
-      className="border-wiki-border bg-wiki-panel rounded-wiki self-start border lg:sticky lg:top-20"
+      className="border-wiki-border bg-wiki-panel rounded-wiki wiki-surface self-start border lg:sticky lg:top-20"
     >
       <details open className="group">
         <summary className="text-wiki-muted cursor-pointer px-3 py-2 text-xs lg:hidden">

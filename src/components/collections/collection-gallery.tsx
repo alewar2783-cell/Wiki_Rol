@@ -80,7 +80,7 @@ export function CollectionGallery({
               return (
                 <li
                   key={entry.id}
-                  className="border-wiki-border bg-wiki-panel rounded-wiki flex flex-col overflow-hidden border"
+                  className="border-wiki-border bg-wiki-panel rounded-wiki wiki-surface flex flex-col overflow-hidden border"
                 >
                   <Link
                     href={pageHref(worldSlug, entry.id, entry.title)}

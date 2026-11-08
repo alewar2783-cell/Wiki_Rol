@@ -47,7 +47,7 @@ export default function SettingsPage(props: PageProps<"/w/[worldSlug]/ajustes">)
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="border-wiki-border bg-wiki-panel rounded-wiki flex flex-col gap-3 border p-4">
+    <section className="border-wiki-border bg-wiki-panel rounded-wiki wiki-surface flex flex-col gap-3 border p-4">
       <h2 className="text-wiki-header-fg font-bold">{title}</h2>
       {children}
     </section>

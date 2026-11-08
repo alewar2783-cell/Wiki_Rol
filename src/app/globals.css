@@ -55,6 +55,11 @@ body {
   box-shadow: var(--wiki-shadow);
 }
 
+/* Para superficies con un solo borde de acento (el callout): toman la sombra, pero no el grosor del borde */
+.wiki-shadow {
+  box-shadow: var(--wiki-shadow);
+}
+
 /* Foco visible siempre (DESIGN §8) */
 :focus-visible {
   outline: 2px solid var(--wiki-accent);
