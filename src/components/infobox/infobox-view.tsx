@@ -1,6 +1,7 @@
 import { AlertTriangle } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { PropertyAudio } from "@/components/audio/property-audio";
 import { es } from "@/i18n/es";
 import { HIDDEN_LABEL } from "@/lib/blocks/rich-text";
 import { relatedPages, valueText } from "@/lib/infobox/values";
@@ -108,6 +109,17 @@ export function formatValue(
         <img src={image.thumbUrl} alt={property.label} className="rounded-wiki max-h-24" />
       );
     }
+    case "audio":
+      return typeof value.asset_id === "string" ? (
+        <PropertyAudio
+          worldSlug={worldSlug}
+          propertyId={property.id}
+          label={property.label}
+          assetId={value.asset_id}
+        />
+      ) : (
+        es.infobox.noValue
+      );
     default:
       return plainValue(property) ?? es.infobox.noValue;
   }

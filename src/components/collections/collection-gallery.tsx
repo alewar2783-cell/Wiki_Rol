@@ -152,6 +152,7 @@ export function CollectionGallery({
                                 value={entry.cells[column.id] ?? null}
                                 images={images}
                                 worldSlug={worldSlug}
+                                entry={entry}
                               />
                             </dd>
                           </div>
