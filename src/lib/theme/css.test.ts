@@ -26,6 +26,9 @@ describe("buildThemeCss", () => {
     expect(css).toContain(`--wiki-bg-image:url("/w/eldoria/imagen/${ASSET}")`);
     expect(css).toContain("--wiki-bg-repeat:repeat");
     expect(css).toContain("--wiki-bg-attachment:scroll");
+    // sin fijar, la capa del fondo recorre toda la página; fija, cubre la pantalla
+    expect(css).toContain("--wiki-bg-layer:absolute");
+    expect(buildThemeCss(FACTORY_THEME, "eldoria")).toContain("--wiki-bg-layer:fixed");
   });
 
   it("descarta cualquier intento de inyección y deja los valores de fábrica", () => {

@@ -61,6 +61,17 @@ describe("las superficies de contenido siguen la forma del tema", () => {
     });
   }
 
+  test("el fondo del mundo es una capa propia que cubre toda la página, no el fondo del body", () => {
+    const css = readFileSync("src/app/globals.css", "utf8");
+    const layer = /body::before\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(layer).toContain("position: var(--wiki-bg-layer)");
+    expect(layer).toContain("inset: 0");
+    expect(layer).toContain("var(--wiki-bg-image)");
+    // el fondo del body sigue siendo el color liso: una imagen ahí solo cubriría la primera pantalla
+    const body = /\nbody\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(body).not.toContain("background-image");
+  });
+
   test("los estilos globales definen las dos clases", () => {
     const css = readFileSync("src/app/globals.css", "utf8");
     expect(css).toMatch(/\.wiki-surface\s*\{[^}]*border-width:\s*var\(--wiki-border-width\)/);
