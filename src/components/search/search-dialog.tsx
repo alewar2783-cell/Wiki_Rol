@@ -7,6 +7,8 @@ import { es } from "@/i18n/es";
 import { resultPath, type SearchResult, snippetParts } from "@/lib/search/results";
 import { searchWorld } from "@/server/actions/search";
 import { pageHref } from "@/lib/page-path";
+import { PageIconView } from "@/components/pages/page-icon-view";
+import { hasPageIcon } from "@/lib/theme/page-icon";
 
 const SEARCH_DELAY_MS = 150; // espera a que se deje de escribir un momento
 
@@ -167,8 +169,8 @@ export function SearchDialog({ worldSlug, worldName }: { worldSlug: string; worl
                         }`}
                       >
                         <span className="flex items-center gap-2">
-                          {result.icon ? (
-                            <span aria-hidden>{result.icon}</span>
+                          {hasPageIcon(result.icon) ? (
+                            <PageIconView icon={result.icon} worldSlug={worldSlug} />
                           ) : (
                             <FileText size={14} className="text-wiki-muted shrink-0" />
                           )}

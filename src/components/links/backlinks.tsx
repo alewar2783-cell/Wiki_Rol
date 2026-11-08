@@ -3,6 +3,8 @@ import Link from "next/link";
 import { es } from "@/i18n/es";
 import type { BacklinkGroup } from "@/server/queries/links";
 import { pageHref } from "@/lib/page-path";
+import { PageIconView } from "@/components/pages/page-icon-view";
+import { hasPageIcon } from "@/lib/theme/page-icon";
 
 const MAX_SNIPPET = 200;
 
@@ -31,7 +33,11 @@ export function Backlinks({ groups, worldSlug }: { groups: BacklinkGroup[]; worl
                 data-mention-id={group.pageId}
                 className="text-wiki-link flex items-center gap-2 font-bold hover:underline"
               >
-                {group.icon ? <span aria-hidden>{group.icon}</span> : <FileText size={14} />}
+                {hasPageIcon(group.icon) ? (
+                  <PageIconView icon={group.icon} worldSlug={worldSlug} />
+                ) : (
+                  <FileText size={14} />
+                )}
                 {group.title}
               </Link>
               {group.mentions.map((mention, index) => (

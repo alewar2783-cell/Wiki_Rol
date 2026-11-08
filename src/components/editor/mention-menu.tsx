@@ -3,6 +3,8 @@
 import { FilePlus2, FileText, Folder, Pilcrow } from "lucide-react";
 import { es } from "@/i18n/es";
 import { crumbsLabel, type MentionItem } from "@/lib/links/mentions";
+import { PageIconInWorld } from "@/components/pages/page-icon-in-world";
+import { hasPageIcon } from "@/lib/theme/page-icon";
 
 // El selector rápido de páginas que aparece al escribir "@" o "[[" (NAV-01). Se maneja con el
 // teclado desde el propio bloque (flechas, Enter, Escape) o con el ratón.
@@ -61,7 +63,11 @@ export function MentionMenu({
           ) : item.kind === "page" ? (
             <>
               <span className="text-wiki-muted mt-0.5 shrink-0">
-                {item.icon ?? <PageIcon folder={item.pageKind === "folder"} />}
+                {hasPageIcon(item.icon) ? (
+                  <PageIconInWorld icon={item.icon} />
+                ) : (
+                  <PageIcon folder={item.pageKind === "folder"} />
+                )}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate">{item.title}</span>

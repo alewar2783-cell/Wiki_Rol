@@ -115,6 +115,15 @@ body {
 a.mention:hover {
   text-decoration: underline;
 }
+/* El ícono de imagen de una página dentro de una mención (F7) */
+.mention .mention-icon {
+  display: inline-block;
+  width: 1.1em;
+  height: 1.1em;
+  border-radius: 2px;
+  object-fit: cover;
+  vertical-align: -0.2em;
+}
 .mention.mention-hidden {
   color: var(--wiki-link-missing);
   background: transparent;

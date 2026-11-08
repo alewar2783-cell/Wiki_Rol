@@ -8,6 +8,8 @@ import { es } from "@/i18n/es";
 import { type CollectionEmbedData, loadCollectionEmbed } from "@/server/actions/collections";
 import { CollectionView } from "./collection-view";
 import { pageHref } from "@/lib/page-path";
+import { PageIconView } from "@/components/pages/page-icon-view";
+import { hasPageIcon } from "@/lib/theme/page-icon";
 
 // Bloque "vista de colección" (ED-09): una tabla o galería de una colección dentro de otra
 // página. Se pide al servidor con la sesión de quien lee: si no ve la carpeta de la colección,
@@ -58,7 +60,11 @@ export function CollectionEmbed({
         href={pageHref(worldSlug, data.rootPageId, data.title)}
         className="text-wiki-accent flex items-center gap-2 self-start font-bold hover:underline"
       >
-        {data.icon ? <span aria-hidden>{data.icon}</span> : <Table2 size={16} />}
+        {hasPageIcon(data.icon) ? (
+          <PageIconView icon={data.icon} worldSlug={worldSlug} />
+        ) : (
+          <Table2 size={16} />
+        )}
         {data.title}
         <ExternalLink size={12} aria-label={es.collections.openCollection} />
       </Link>

@@ -8,6 +8,8 @@ import { es } from "@/i18n/es";
 import { crumbsLabel } from "@/lib/links/mentions";
 import { getPagePreview, type PagePreview } from "@/server/actions/links";
 import { pageHref } from "@/lib/page-path";
+import { PageIconView } from "@/components/pages/page-icon-view";
+import { hasPageIcon } from "@/lib/theme/page-icon";
 
 const SHOW_DELAY_MS = 350; // pasar el ratón de largo por un enlace no abre nada
 const HIDE_DELAY_MS = 200; // margen para mover el ratón del enlace a la tarjeta
@@ -219,7 +221,11 @@ export function MentionPreview({ worldSlug }: { worldSlug: string }) {
                 href={pageHref(worldSlug, preview.id, preview.title)}
                 className="font-display text-wiki-accent flex items-center gap-2 text-lg font-bold hover:underline"
               >
-                {preview.icon ? <span aria-hidden>{preview.icon}</span> : <FileText size={16} />}
+                {hasPageIcon(preview.icon) ? (
+                  <PageIconView icon={preview.icon} worldSlug={worldSlug} />
+                ) : (
+                  <FileText size={16} />
+                )}
                 <span className="min-w-0 truncate">{preview.title}</span>
               </Link>
               {preview.crumbs.length > 0 && (

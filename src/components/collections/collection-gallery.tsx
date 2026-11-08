@@ -8,6 +8,8 @@ import type { ViewState } from "@/lib/collections/views";
 import type { ImageInfo } from "@/server/queries/assets";
 import { CellDisplay } from "./table-cell";
 import { pageHref } from "@/lib/page-path";
+import { PageIconView } from "@/components/pages/page-icon-view";
+import { hasPageIcon } from "@/lib/theme/page-icon";
 
 const CARD_WIDTH = { s: "9rem", m: "12rem", l: "16rem" } as const;
 const MAX_CARD_PROPERTIES = 3;
@@ -96,8 +98,10 @@ export function CollectionGallery({
                         loading="lazy"
                         className="h-full w-full object-cover"
                       />
-                    ) : entry.icon ? (
-                      <span className="text-4xl">{entry.icon}</span>
+                    ) : hasPageIcon(entry.icon) ? (
+                      <span className="text-4xl">
+                        <PageIconView icon={entry.icon} worldSlug={worldSlug} size="2.5rem" />
+                      </span>
                     ) : (
                       <ImageOff
                         size={24}

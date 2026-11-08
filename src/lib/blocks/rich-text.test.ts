@@ -33,4 +33,27 @@ describe("mención", () => {
   it("un ??? sin firma, igual que antes", () => {
     expect(html({ hidden: true })).not.toContain("data-mention-ref");
   });
+
+  it("con un emoji de ícono sigue siendo «🏰 Título»", () => {
+    expect(html({ page_id: "p1", title: "Puerto Niebla", icon: "🏰" })).toContain(
+      ">🏰 Puerto Niebla<",
+    );
+  });
+
+  it("con una imagen de ícono, un <img> dentro del enlace antes del título", () => {
+    const id = "e1d00000-0000-4000-8000-000000000f77";
+    const out = html({ page_id: "p1", title: "Puerto Niebla", icon: `asset:${id}` });
+    expect(out).toContain("<img ");
+    expect(out).toContain(`src="/w/eldoria/imagen/${id}?t=thumb"`);
+    expect(out).toContain('alt=""');
+    expect(out.indexOf("<img")).toBeLessThan(out.indexOf("Puerto Niebla<"));
+    expect(out).not.toContain("asset:");
+  });
+
+  it("un ??? no lleva ícono ni imagen aunque el dato llegue", () => {
+    const out = html({ hidden: true, icon: "asset:e1d00000-0000-4000-8000-000000000f77" });
+    expect(out).not.toContain("<img");
+    expect(out).not.toContain("asset:");
+    expect(out).toContain(">???<");
+  });
 });
