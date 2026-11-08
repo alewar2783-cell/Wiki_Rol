@@ -139,6 +139,8 @@ adelante: fecha de calendario en las entradas (DIA-05), la skill de IA que redac
 - Editor de tema con vista previa, paleta, fondo, tipografías, validador de contraste, íconos inline. (THEME-02..05, THEME-07)
 - **Tema por campaña** encima del tema del mundo, aplicado según el contexto. (THEME-01, THEME-01b)
 
+**Hecho (en local, 2026-11-08) ✅:** el editor está en Ajustes → Temas (una pestaña por campaña, vista previa en vivo, avisos de contraste), con 9 estilos listos, forma de los paneles (redondeo, borde, sombra), imagen de fondo, exportar/importar JSON (THEME-06 parcial, 08, 09), un interruptor personal para volver al aspecto estándar, y los íconos de página como emoji o imagen. Queda para más adelante el marco ornamental 9-slice y las fuentes subidas ([guía F7](guias/F7-temas.md)).
+
 ## F8 — Audio persistente y mapas (≈ 4–6 semanas)
 - Bloque/propiedad de audio (caché en el navegador para no gastar transferencia), reproductor global de una pista en el layout raíz, mini-reproductor flotante. (AUD-01..04)
 - Mapas Leaflet: subida, capas, pines con preview, visibilidad, mapas anidados, bloque de mapa. (MAP-01..06)

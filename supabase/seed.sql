@@ -514,3 +514,17 @@ update public.knowledge_requests set status = 'rejected', gm_message = 'Estaba d
   where id = 'e1d00000-0000-4000-8000-000000000a02';
 insert into public.notifications (world_id, user_id, kind, page_id) values
   ('e1d00000-0000-4000-8000-000000000001', 'aaaaaaaa-0000-4000-8000-000000000002', 'revealed', 'e1d00000-0000-4000-8000-000000000112');
+
+-- ── Temas e íconos de página (F7, THEME) ──────────────────────────────
+-- El mundo Eldoria tiene un tema con acento dorado (#c9a24a; el resto, de fábrica) y «La guerra del norte» solo cambia
+-- el acento a rojo (#b04a4a) y el redondeo a 2 px. Una imagen falsa (sin archivo en Storage) es el ícono de «El traidor»
+-- (oculta, con una mención en una página visible): Ana y Bruno nunca pueden recibir su id ni pedirla con éxito (canario).
+insert into public.themes (world_id, campaign_id, colors, shape) values
+  ('e1d00000-0000-4000-8000-000000000001', null, '{"accent": "#c9a24a"}', '{}'),
+  ('e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-0000000000c1', '{"accent": "#b04a4a"}', '{"radius": 2}');
+
+insert into public.assets (id, world_id, storage_path, mime, size_bytes, uploaded_by) values
+  ('e1d00000-0000-4000-8000-000000000f77', 'e1d00000-0000-4000-8000-000000000001',
+   'e1d00000-0000-4000-8000-000000000001/CANARIO-icono-oculto.webp', 'image/webp', 10, 'aaaaaaaa-0000-4000-8000-000000000001');
+update public.pages set icon = 'asset:e1d00000-0000-4000-8000-000000000f77'
+  where id = 'e1d00000-0000-4000-8000-000000000112';

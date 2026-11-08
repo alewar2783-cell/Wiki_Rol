@@ -269,6 +269,14 @@ eff_visibility `all` en un objeto de E  →  se convierte en custom(participacio
 
 ---
 
+### 5.4 Temas e íconos de página (F7)
+
+- **Un tema no es secreto:** lo leen todos los miembros del mundo (RLS de `themes`). Solo el GM lo escribe, y solo con `save_theme` / `reset_campaign_theme`, que validan todo (no hay CSS libre).
+- **Imagen de fondo de un tema:** la puede leer cualquier miembro del mundo. **Ícono de imagen de una página:** solo quien puede ver esa página (`can_see`) y si no está borrada; una mención oculta (`???`) nunca lleva ícono. La ruta `/w/<slug>/imagen/<id>` responde 404 si `can_read_asset` no deja leerla.
+- `setPageIcon` solo acepta una imagen **del mismo mundo**.
+
+---
+
 ## 6. Archivos (Supabase Storage, ver STRUCTURE ADR-007)
 
 - Bucket **privado** `world-assets`, sin acceso público.
@@ -356,5 +364,7 @@ Para **cada** tabla ocultable, casos mínimos:
 3. Se interceptan **todas** las respuestas de red y el HTML; el test falla si aparece cualquier `CANARIO-`.
 
 4. **DoD v1.0** (F6.7): una noche de partida con tres navegadores (GM, Ana, Bruno): página nueva con un secreto, sesión, diario con un párrafo privado, solicitud, campana y revelación solo a Lyra. Se vigila que Bruno no reciba nunca el secreto, lo privado del diario ni la solicitud de Ana.
+
+5. **F7 (temas):** la imagen falsa `e1d00000-0000-4000-8000-000000000f77` es el ícono de la página oculta «El traidor»: Ana y Bruno recorren páginas, búsqueda y catálogo, y nunca reciben su id ni pueden pedir `/w/eldoria/imagen/<id>` (404); el GM sí la recibe (control).
 
 Este test corre en CI en cada PR.

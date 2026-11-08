@@ -149,8 +149,7 @@ PK `(playthrough_id, expansion_id)`. Check (trigger): la expansión debe estar h
 | `role` | `lore` \| `character_identity` \| `character_sheet` \| `journal` \| `journal_entry` \| `session_summary` \| `playthrough_notes` |
 | `participation_id` | para `character_sheet`, `journal`, `journal_entry` |
 | `title`, `aliases text[]` | |
-| `icon` | emoji o `asset:<id>` |
-| `inline_icon_asset_id` | ícono miniatura para enlaces (THEME-05) |
+| `icon` | emoji (hasta 16 letras) o `asset:<uuid>` de una imagen del mismo mundo (THEME-05); lo comprueba `pages_icon_check`. Se pide la imagen por `/w/<slug>/imagen/<id>` |
 | `cover_asset_id` | |
 | `collection_id → collections` | null si no es entrada de colección |
 | `template_id → templates` | origen (informativo) |
@@ -245,7 +244,7 @@ Las filas `mention`/`relation` las mantienen **triggers** (nunca la app).
 `created_by`. Solo GM.
 
 **`themes`** (W-09)
-`id`, `world_id`, `campaign_id` (null = tema base del mundo), `tokens jsonb` (colores, radios, sombras), `fonts jsonb`, `background jsonb`, `updated_at`. Sin CSS libre.
+`id`, `world_id`, `campaign_id` (null = tema base del mundo), `colors jsonb` (14 colores `#rrggbb`), `fonts jsonb` (`display`, `body`: ids de la lista curada), `shape jsonb` (`radius`, `borderWidth`, `shadow`), `background jsonb` (`assetId`, `fit`, `veil`, `fixed`), `preset`, `updated_by`, `updated_at`. Sin CSS libre: se escribe solo con `save_theme` (valida todo) y `reset_campaign_theme`. Además `profiles.use_world_themes` (interruptor personal, `set_use_world_themes`).
 Unique `(world_id, campaign_id)`. El tema de una campaña guarda **solo lo que cambia**; se mezcla encima del tema del mundo. El tema mostrado depende de la campaña del contexto (participación activa del jugador o partida en curso del GM).
 
 ### 3.7 Fichas, dados y sesiones

@@ -150,7 +150,7 @@ export function ThemeEditor({
   ];
 
   return (
-    <div className="flex flex-col gap-4">
+    <div data-testid="theme-editor" className="flex flex-col gap-4">
       <p className="text-wiki-muted md:hidden text-sm">{es.theme.desktopOnly}</p>
       <div className="hidden flex-col gap-4 md:flex">
         <p className="text-wiki-muted text-sm">{es.theme.intro}</p>
