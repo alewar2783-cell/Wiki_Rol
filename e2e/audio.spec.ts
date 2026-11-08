@@ -96,3 +96,48 @@ test("Audio: el GM sube un WAV, lo reproduce y al cambiar de página aparece el 
   await mini.getByRole("button", { name: "Cerrar reproductor" }).click();
   await expect(mini).toHaveCount(0);
 });
+
+test("Audio: el service worker guarda el audio una vez y, sin permiso, no lo entrega ni lo conserva", async ({
+  browser,
+}) => {
+  const gm = await person(browser, "gm@wiki.local");
+  // Descargas REALES de Storage. (Los pedidos de «¿hay permiso?» con redirect: manual no descargan nada: solo se
+  // cuentan los que terminaron.)
+  const downloads: string[] = [];
+  gm.context().on("requestfinished", (request) => {
+    if (request.url().includes("/storage/v1/object/sign/")) downloads.push(request.url());
+  });
+  await gm.goto("/w/eldoria");
+  // el worker tiene que estar activo y controlando la pestaña antes de la primera reproducción
+  await gm.evaluate(() => navigator.serviceWorker.ready);
+  await expect
+    .poll(() => gm.evaluate(() => navigator.serviceWorker.controller !== null))
+    .toBe(true);
+
+  const pageTitle = await pageWithAudio(gm, "Canción guardada");
+  const cachedCount = () =>
+    gm.evaluate(async () => (await (await caches.open("wiki-audio-v1")).keys()).length);
+
+  await shown(gm).getByRole("button", { name: "Reproducir" }).click();
+  await expect.poll(cachedCount).toBe(1);
+  expect(downloads).toHaveLength(1);
+  const assetId = await gm.evaluate(() => document.querySelector("audio")!.src.split("/").pop()!);
+
+  // recargar la página y reproducir de nuevo: sale de la caché, sin descargar nada más
+  await gm.reload();
+  await expect(gm.getByRole("heading", { name: pageTitle, level: 1 })).toBeVisible();
+  await shown(gm).getByRole("button", { name: "Reproducir" }).click();
+  await expect.poll(() => gm.evaluate(() => document.querySelector("audio")?.readyState)).toBe(4);
+  expect(downloads).toHaveLength(1);
+
+  // en el mismo dispositivo entra Ana, que no puede leer ese audio (la página nace oculta): 404 y la entrada se borra
+  await gm.context().clearCookies();
+  await signIn(gm, "ana@wiki.local");
+  await gm.goto("/w/eldoria");
+  const status = await gm.evaluate(
+    async (id) => (await fetch(`/w/eldoria/audio/${id}`)).status,
+    assetId,
+  );
+  expect(status).toBe(404);
+  await expect.poll(cachedCount).toBe(0);
+});

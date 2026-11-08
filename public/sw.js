@@ -1,0 +1,111 @@
+/* Service worker de audio (F8a, STRUCTURE §6.1): cada audio se descarga UNA vez por dispositivo.
+
+   Atiende solo GET /w/<mundo>/audio/<id>. Las URLs firmadas de Storage cambian en cada pedido, así que el navegador
+   no podría reusar su caché; esta dirección estable sí. Pero guardar un audio no puede abrir una puerta: ANTES de
+   servir de la caché, el worker le pregunta al servidor si esta sesión tiene permiso (la ruta responde con un
+   redireccionamiento, que casi no pesa). Sin permiso la respuesta es 404 y se borra la entrada guardada.
+   El nombre de la caché también está en src/lib/audio/clear-audio-data.ts (al cerrar sesión se vacía). */
+
+importScripts("/audio-sw-range.js");
+
+var CACHE = "wiki-audio-v1";
+var MAX_ENTRIES = 50;
+var AUDIO_PATH = /^\/w\/[^/]+\/audio\/[0-9a-f-]{36}$/i;
+
+self.addEventListener("install", function () {
+  self.skipWaiting();
+});
+
+self.addEventListener("activate", function (event) {
+  event.waitUntil(
+    caches
+      .keys()
+      .then(function (names) {
+        return Promise.all(
+          names
+            .filter(function (name) {
+              return name.indexOf("wiki-audio-") === 0 && name !== CACHE;
+            })
+            .map(function (name) {
+              return caches.delete(name);
+            }),
+        );
+      })
+      .then(function () {
+        return self.clients.claim();
+      }),
+  );
+});
+
+self.addEventListener("fetch", function (event) {
+  var request = event.request;
+  if (request.method !== "GET") return;
+  var url = new URL(request.url);
+  if (url.origin !== self.location.origin || !AUDIO_PATH.test(url.pathname)) return;
+  event.respondWith(serve(event, request, url.origin + url.pathname));
+});
+
+async function serve(event, request, key) {
+  var cache = await caches.open(CACHE);
+
+  // 1. ¿Hay permiso? La ruta responde con un redireccionamiento si lo hay y con 404 si no.
+  var probe;
+  try {
+    probe = await fetch(key, { redirect: "manual", credentials: "same-origin" });
+  } catch {
+    return Response.error(); // sin conexión: el permiso no se puede comprobar
+  }
+  if (probe.type !== "opaqueredirect") {
+    await cache.delete(key);
+    return probe;
+  }
+
+  // 2. Ya está guardado: se sirve de ahí, con soporte de Range para adelantar y retroceder
+  var cached = await cache.match(key);
+  if (cached) return fromCache(cached, request.headers.get("range"));
+
+  // 3. Primera vez: se baja entero (sin Range), se guarda mientras se reproduce
+  var network;
+  try {
+    network = await fetch(key, { credentials: "same-origin" });
+  } catch {
+    return Response.error();
+  }
+  if (network.ok) event.waitUntil(save(cache, key, network.clone()));
+  return network;
+}
+
+async function save(cache, key, response) {
+  try {
+    await cache.put(key, response);
+    var keys = await cache.keys(); // en orden de guardado: se borran las más viejas
+    for (var i = 0; i < keys.length - MAX_ENTRIES; i += 1) await cache.delete(keys[i]);
+  } catch {
+    // descarga cortada o sin espacio: se vuelve a bajar la próxima vez
+  }
+}
+
+async function fromCache(response, rangeHeader) {
+  var blob = await response.blob();
+  var size = blob.size;
+  var type = response.headers.get("content-type") || "audio/mpeg";
+  var range = self.parseByteRange(rangeHeader, size);
+  if (range === null) {
+    return new Response(blob, {
+      status: 200,
+      headers: { "Content-Type": type, "Content-Length": String(size), "Accept-Ranges": "bytes" },
+    });
+  }
+  if (range === "invalid") {
+    return new Response(null, { status: 416, headers: { "Content-Range": "bytes */" + size } });
+  }
+  return new Response(blob.slice(range.start, range.end + 1), {
+    status: 206,
+    headers: {
+      "Content-Type": type,
+      "Content-Range": "bytes " + range.start + "-" + range.end + "/" + size,
+      "Content-Length": String(range.end - range.start + 1),
+      "Accept-Ranges": "bytes",
+    },
+  });
+}

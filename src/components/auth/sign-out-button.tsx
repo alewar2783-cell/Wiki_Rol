@@ -2,6 +2,7 @@
 
 import { useTransition } from "react";
 import { es } from "@/i18n/es";
+import { clearAudioData } from "@/lib/audio/clear-audio-data";
 import { signOut } from "@/server/actions/auth";
 
 // Cerrar sesión. Después se RECARGA la página entera en vez de navegar dentro de la app:
@@ -15,6 +16,7 @@ export function SignOutButton() {
       disabled={pending}
       onClick={() =>
         startTransition(async () => {
+          await clearAudioData(); // los audios guardados en este dispositivo no son de quien venga después
           await signOut();
           window.location.replace("/");
         })

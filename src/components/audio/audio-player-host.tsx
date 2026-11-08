@@ -56,6 +56,8 @@ export function AudioPlayerHost() {
   useEffect(() => {
     useAudioStore.getState().restore(loadSavedPlayer(storage()));
     restored.current = true;
+    // El service worker guarda cada audio una vez por dispositivo (public/sw.js); sin él todo sigue funcionando
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
   }, []);
 
   // La pista cambió (o se cerró): apuntar el <audio> a su dirección estable
