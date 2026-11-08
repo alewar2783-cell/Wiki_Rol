@@ -1,6 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, test } from "vitest";
 import { FACTORY_THEME } from "./defaults";
-import { applyPresetToTab, inheritFromBase, initialDraft, isDirty, setField } from "./editor-model";
+import {
+  applyPresetToTab,
+  inheritFromBase,
+  initialDraft,
+  isDirty,
+  rebaseOnWorld,
+  setField,
+} from "./editor-model";
 import { presetToTheme, THEME_PRESETS } from "./presets";
 
 const world = {
@@ -57,5 +64,26 @@ describe("applyPresetToTab", () => {
     expect(next.shape.radius).toBe(0);
     expect(next.background.assetId).toBe("e1d00000-0000-4000-8000-000000000f77");
     expect(next.background.fit).toBe(preset.theme.background.fit);
+  });
+});
+
+describe("rebaseOnWorld", () => {
+  const oldWorld = FACTORY_THEME;
+  const newWorld = setField(oldWorld, "colors", "link", "#12ab34");
+
+  test("una campaña que no tocó nada pasa a ser igual al mundo nuevo", () => {
+    expect(rebaseOnWorld(oldWorld, newWorld, oldWorld)).toEqual(newWorld);
+  });
+
+  test("lo que la campaña cambió se conserva y lo demás sigue al mundo nuevo", () => {
+    const campaign = setField(oldWorld, "colors", "accent", "#b04a4a");
+    const rebased = rebaseOnWorld(oldWorld, newWorld, campaign);
+    expect(rebased.colors.accent).toBe("#b04a4a");
+    expect(rebased.colors.link).toBe("#12ab34");
+  });
+
+  test("si la campaña había cambiado lo mismo que cambió el mundo, queda lo suyo", () => {
+    const campaign = setField(oldWorld, "colors", "link", "#ff0000");
+    expect(rebaseOnWorld(oldWorld, newWorld, campaign).colors.link).toBe("#ff0000");
   });
 });

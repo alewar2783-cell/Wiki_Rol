@@ -39,6 +39,12 @@ const PAIRS: [ColorKey, ColorKey, number][] = [
   ["link", "canvas", 4.5],
   ["link", "panel_bg", 4.5],
   ["panel_header_fg", "panel_header_bg", 4.5],
+  ["text", "bg", 4.5],
+  ["text_muted", "bg", 4.5],
+  ["link", "bg", 4.5],
+  ["link_missing", "canvas", 4.5],
+  // el texto de los botones principales (`text-wiki-bg` sobre `bg-wiki-accent`)
+  ["bg", "accent", 4.5],
   ["accent", "canvas", 3],
   ["success", "panel_bg", 3],
   ["warning", "panel_bg", 3],

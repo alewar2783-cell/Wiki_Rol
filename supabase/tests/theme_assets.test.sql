@@ -1,7 +1,7 @@
 -- Tests pgTAP de las imágenes de los temas (F7): quién puede leer el fondo de un tema y el ícono de imagen de una
 -- página, y el formato `asset:<uuid>` de pages.icon.
 begin;
-select plan(12);
+select plan(13);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('11111111-1111-1111-1111-111111111111', 'gm@test.local', '{"full_name": "GM"}'),
@@ -64,6 +64,17 @@ select pg_temp.as_bruno();
 select ok(not pg_temp.can(pg_temp.icon_a()), 'alguien de afuera no lee ningún ícono');
 select pg_temp.as_gm();
 select ok(pg_temp.can(pg_temp.icon_b()), 'el GM lee todo como siempre');
+
+-- ── Un ícono que apunta a la imagen de OTRO mundo no la abre ──────────────
+select pg_temp.as_admin();
+insert into public.worlds (id, name, slug, owner_id) values
+  ('a9000000-0000-0000-0000-000000000000', 'Otro', 'otro-theme-assets', '11111111-1111-1111-1111-111111111111');
+insert into public.assets (id, world_id, storage_path, kind, mime, size_bytes) values
+  ('b5000000-0000-0000-0000-000000000000', 'a9000000-0000-0000-0000-000000000000',
+   'a9000000-0000-0000-0000-000000000000/b5.webp', 'image', 'image/webp', 100);
+update public.pages set icon = 'asset:b5000000-0000-0000-0000-000000000000' where id = 'e1000000-0000-0000-0000-000000000000';
+select pg_temp.as_ana();
+select ok(not pg_temp.can('b5000000-0000-0000-0000-000000000000'), 'la imagen de otro mundo no se lee por el ícono de una página de este');
 
 -- ── El formato de pages.icon ──────────────────────────────────────────────
 select pg_temp.as_admin();

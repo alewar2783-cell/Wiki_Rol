@@ -29,3 +29,11 @@ export function applyPresetToTab(preset: ThemePreset, current: Theme): Theme {
   const theme = presetToTheme(preset);
   return { ...theme, background: { ...theme.background, assetId: current.background.assetId } };
 }
+
+/**
+ * Cuando se guarda el mundo, lo que una campaña hereda cambia: se vuelve a poner encima del mundo nuevo solo lo que ELLA
+ * había cambiado respecto del mundo viejo (así los valores heredados no se vuelven «cambios» falsos).
+ */
+export function rebaseOnWorld(oldWorld: Theme, newWorld: Theme, campaign: Theme): Theme {
+  return mergeTheme(newWorld, diffAgainst(oldWorld, campaign));
+}

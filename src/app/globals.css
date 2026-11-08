@@ -33,7 +33,23 @@
   Sin imagen, la capa es solo el color de fondo.
 */
 body {
+  position: relative;
   background-color: var(--wiki-bg);
+  color: var(--wiki-text);
+  font-family: var(--wiki-font-body), system-ui, sans-serif;
+  line-height: 1.6;
+}
+
+/*
+  La imagen y su capa van en una capa propia detrás de todo: fija a la pantalla o extendida por toda la página (según el
+  tema). Si fueran el fondo del body, solo cubrirían la primera pantalla de una página larga.
+*/
+body::before {
+  content: "";
+  position: var(--wiki-bg-layer);
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background-image:
     linear-gradient(
       color-mix(in srgb, var(--wiki-bg) var(--wiki-bg-veil), transparent),
@@ -43,10 +59,6 @@ body {
   background-size: auto, var(--wiki-bg-size);
   background-repeat: no-repeat, var(--wiki-bg-repeat);
   background-position: center;
-  background-attachment: scroll, var(--wiki-bg-attachment);
-  color: var(--wiki-text);
-  font-family: var(--wiki-font-body), system-ui, sans-serif;
-  line-height: 1.6;
 }
 
 /* Las superficies de contenido (paneles, infobox, tablas, tarjetas) siguen el grosor y la sombra del tema */

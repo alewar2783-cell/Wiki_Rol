@@ -77,6 +77,8 @@ export function themeStyleVars(theme: Theme, worldSlug: string): Record<string, 
     "--wiki-bg-size": fitKey === "cover" ? "cover" : "auto",
     "--wiki-bg-repeat": fitKey === "repeat" ? "repeat" : "no-repeat",
     "--wiki-bg-attachment": raw.background?.fixed === false ? "scroll" : "fixed",
+    // la capa del fondo: fija a la pantalla, o extendida por toda la página para que se desplace con ella
+    "--wiki-bg-layer": raw.background?.fixed === false ? "absolute" : "fixed",
   };
 }
 

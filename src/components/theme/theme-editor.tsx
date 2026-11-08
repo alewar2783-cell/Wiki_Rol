@@ -8,9 +8,9 @@ import {
   inheritFromBase,
   initialDraft,
   isDirty,
+  rebaseOnWorld,
   setField,
 } from "@/lib/theme/editor-model";
-import { diffAgainst, mergeTheme } from "@/lib/theme/merge";
 import type { ThemePreset } from "@/lib/theme/presets";
 import type { ColorKey, Theme, ThemeDiff, ThemeGroup } from "@/lib/theme/schema";
 import { exportTheme, importTheme } from "@/lib/theme/transfer";
@@ -108,7 +108,7 @@ export function ThemeEditor({
           Object.fromEntries(
             Object.entries(all).map(([key, theme]) => [
               key,
-              key === WORLD ? theme : mergeTheme(draft, diffAgainst(from, theme)),
+              key === WORLD ? theme : rebaseOnWorld(from, draft, theme),
             ]),
           );
         setSaved((all) => ({ ...rebase(all, worldTheme), [WORLD]: draft }));
