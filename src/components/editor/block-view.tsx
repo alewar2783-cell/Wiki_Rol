@@ -1,6 +1,7 @@
 import { renderToReactElement } from "@tiptap/static-renderer/pm/react";
 import { AlertTriangle } from "lucide-react";
 import type { ReactNode } from "react";
+import { AudioBlockPlayer } from "@/components/audio/audio-block-player";
 import { CollectionEmbed } from "@/components/collections/collection-embed";
 import { AskAboutButton } from "@/components/requests/ask-about-button";
 import {
@@ -222,6 +223,21 @@ function body(block: BlockNode, context: Context): ReactNode {
             <figcaption className="text-wiki-muted text-center text-sm">{caption}</figcaption>
           )}
         </figure>
+      );
+    }
+    case "audio": {
+      if (typeof block.content.asset_id !== "string") return null;
+      return (
+        <AudioBlockPlayer
+          worldSlug={worldSlug}
+          blockId={block.id}
+          assetId={block.content.asset_id}
+          title={typeof block.content.title === "string" ? block.content.title : ""}
+          coverAssetId={
+            typeof block.content.cover_asset_id === "string" ? block.content.cover_asset_id : null
+          }
+          loop={block.content.loop === true}
+        />
       );
     }
     case "panel":
