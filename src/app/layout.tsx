@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { Cinzel, Inter, JetBrains_Mono } from "next/font/google";
 import { es } from "@/i18n/es";
+import { themeFontClassNames } from "./fonts";
 import "./globals.css";
 
-// Tipografías por defecto (DESIGN §2.3). Cada mundo podrá elegir las suyas (THEME-04).
+// Tipografías por defecto (DESIGN §2.3). Cada mundo elige las suyas entre las de ./fonts (THEME-04).
 const cinzel = Cinzel({ variable: "--font-cinzel", subsets: ["latin"] });
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const jetbrainsMono = JetBrains_Mono({ variable: "--font-jetbrains-mono", subsets: ["latin"] });
@@ -19,7 +20,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="es"
-      className={`${cinzel.variable} ${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${cinzel.variable} ${inter.variable} ${jetbrainsMono.variable} ${themeFontClassNames} h-full antialiased`}
     >
       <body className="min-h-full">{children}</body>
     </html>
