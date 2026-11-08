@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({
   remove: vi.fn(),
   createSignedUrl: vi.fn(),
   insert: vi.fn(),
+  update: vi.fn(),
+  updateEq: vi.fn(),
   maybeSingle: vi.fn(),
 }));
 
@@ -19,6 +21,10 @@ vi.mock("@/server/supabase", () => ({
     for (const method of ["select", "eq", "is"]) query[method] = () => query;
     query.maybeSingle = mocks.maybeSingle;
     query.insert = mocks.insert;
+    query.update = (values: unknown) => {
+      mocks.update(values);
+      return { eq: mocks.updateEq };
+    };
     return {
       from: () => query,
       storage: {
@@ -46,6 +52,7 @@ beforeEach(() => {
   mocks.info.mockResolvedValue({ data: { size: 5 * MB, contentType: "audio/mpeg" }, error: null });
   mocks.remove.mockResolvedValue({ data: [], error: null });
   mocks.insert.mockResolvedValue({ error: null });
+  mocks.updateEq.mockResolvedValue({ error: null });
   mocks.createSignedUrl.mockResolvedValue({
     data: { signedUrl: "https://signed/audio" },
     error: null,
@@ -115,10 +122,14 @@ describe("createAudioUpload", () => {
 });
 
 describe("finalizeAudioUpload", () => {
+  // Storage solo deja LEER un objeto si ya hay una fila en `assets` (can_read_world_object): por eso la fila se
+  // crea primero (con tamaño 0) y recién después se comprueba el objeto real.
   const input = { worldId: WORLD, assetId: ASSET, mime: "audio/mpeg" as const, durationS: 61.5 };
   const path = `${WORLD}/${ASSET}.mp3`;
+  const sizeUpdates = () =>
+    mocks.update.mock.calls.filter(([values]) => "size_bytes" in (values as object));
 
-  test("si el objeto real pesa más de 20 MB lo borra y no registra nada", async () => {
+  test("si el objeto real pesa más de 20 MB lo borra, descarta la fila y no deja el tamaño", async () => {
     mocks.info.mockResolvedValue({
       data: { size: 25 * MB, contentType: "audio/mpeg" },
       error: null,
@@ -126,23 +137,24 @@ describe("finalizeAudioUpload", () => {
     const result = await finalizeAudioUpload(input);
     expect(result).toEqual({ error: es.audio.errors.tooBig });
     expect(mocks.remove).toHaveBeenCalledWith([path]);
-    expect(mocks.insert).not.toHaveBeenCalled();
+    expect(mocks.update).toHaveBeenCalledWith({ deleted_at: expect.any(String) });
+    expect(sizeUpdates()).toHaveLength(0);
   });
 
   test("si el tipo guardado no es el declarado lo borra", async () => {
     mocks.info.mockResolvedValue({ data: { size: 1000, contentType: "audio/ogg" }, error: null });
     expect(await finalizeAudioUpload(input)).toEqual({ error: es.audio.errors.type });
     expect(mocks.remove).toHaveBeenCalledWith([path]);
-    expect(mocks.insert).not.toHaveBeenCalled();
+    expect(mocks.update).toHaveBeenCalledWith({ deleted_at: expect.any(String) });
   });
 
-  test("si el objeto no existe en Storage no registra nada", async () => {
+  test("si el objeto no existe en Storage descarta la fila", async () => {
     mocks.info.mockResolvedValue({ data: null, error: new Error("no existe") });
     expect(await finalizeAudioUpload(input)).toEqual({ error: es.audio.errors.failed });
-    expect(mocks.insert).not.toHaveBeenCalled();
+    expect(mocks.update).toHaveBeenCalledWith({ deleted_at: expect.any(String) });
   });
 
-  test("caso feliz: registra el asset de audio, sin miniatura", async () => {
+  test("caso feliz: registra el asset de audio (sin miniatura) y le pone el tamaño real", async () => {
     expect(await finalizeAudioUpload(input)).toEqual({ error: null, assetId: ASSET });
     expect(mocks.insert).toHaveBeenCalledWith({
       id: ASSET,
@@ -150,9 +162,11 @@ describe("finalizeAudioUpload", () => {
       storage_path: path,
       kind: "audio",
       mime: "audio/mpeg",
-      size_bytes: 5 * MB,
+      size_bytes: 0,
       duration_s: 61.5,
     });
+    expect(mocks.update).toHaveBeenCalledWith({ size_bytes: 5 * MB });
+    expect(mocks.remove).not.toHaveBeenCalled();
   });
 
   test("una duración inválida se guarda como nula", async () => {
@@ -160,10 +174,11 @@ describe("finalizeAudioUpload", () => {
     expect(mocks.insert).toHaveBeenCalledWith(expect.objectContaining({ duration_s: null }));
   });
 
-  test("si el insert falla, borra el objeto", async () => {
+  test("si no se puede crear la fila (no es GM), borra el objeto y no sigue", async () => {
     mocks.insert.mockResolvedValue({ error: new Error("RLS") });
     expect(await finalizeAudioUpload(input)).toEqual({ error: es.audio.errors.failed });
     expect(mocks.remove).toHaveBeenCalledWith([path]);
+    expect(mocks.info).not.toHaveBeenCalled();
   });
 });
 

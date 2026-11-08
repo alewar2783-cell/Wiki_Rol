@@ -48,8 +48,10 @@ export async function createAudioUpload(input: {
 }
 
 /**
- * Después de subir: lee de Storage el tamaño y el tipo REALES del objeto (el navegador podría mentir),
- * lo borra si no cumple y, si cumple, crea la fila de `assets`.
+ * Después de subir: registra el audio y comprueba lo que de verdad quedó guardado (el navegador podría mentir).
+ * Storage solo deja LEER un objeto si ya hay una fila en `assets` (can_read_world_object), así que la fila se crea
+ * primero, con tamaño 0; después se lee el tamaño y el tipo reales del objeto. Si no cumple, se descarta la fila
+ * (queda en la papelera, sin uso) y se borra el objeto; si cumple, la fila recibe el tamaño real.
  */
 export async function finalizeAudioUpload(input: {
   worldId: string;
@@ -68,19 +70,6 @@ export async function finalizeAudioUpload(input: {
   const supabase = await createSupabaseServerClient();
   const bucket = supabase.storage.from(BUCKET);
 
-  const { data: info, error: infoError } = await bucket.info(path);
-  if (infoError || !info) return failed;
-  const stored = info as { size?: number; contentType?: string; content_type?: string };
-  const size = stored.size ?? 0;
-  const contentType = stored.contentType ?? stored.content_type;
-
-  const reject = async (error: string) => {
-    await bucket.remove([path]); // no dejar archivos huérfanos ni pesados
-    return { error };
-  };
-  if (size <= 0 || size > MAX_AUDIO_BYTES) return reject(es.audio.errors.tooBig);
-  if (contentType !== input.mime) return reject(es.audio.errors.type);
-
   const durationS =
     typeof input.durationS === "number" && Number.isFinite(input.durationS) && input.durationS > 0
       ? input.durationS
@@ -91,10 +80,36 @@ export async function finalizeAudioUpload(input: {
     storage_path: path,
     kind: "audio",
     mime: input.mime,
-    size_bytes: size,
+    size_bytes: 0,
     duration_s: durationS,
   });
-  if (insertError) return reject(es.audio.errors.failed);
+  if (insertError) {
+    await bucket.remove([path]); // no es GM de ese mundo (o ya estaba registrado): no dejar el archivo
+    return failed;
+  }
+
+  const discard = async (error: string) => {
+    await supabase
+      .from("assets")
+      .update({ deleted_at: new Date().toISOString() })
+      .eq("id", input.assetId);
+    await bucket.remove([path]);
+    return { error };
+  };
+
+  const { data: info, error: infoError } = await bucket.info(path);
+  if (infoError || !info) return discard(es.audio.errors.failed);
+  const stored = info as { size?: number; contentType?: string; content_type?: string };
+  const size = stored.size ?? 0;
+  const contentType = stored.contentType ?? stored.content_type;
+  if (size <= 0 || size > MAX_AUDIO_BYTES) return discard(es.audio.errors.tooBig);
+  if (contentType !== input.mime) return discard(es.audio.errors.type);
+
+  const { error: sizeError } = await supabase
+    .from("assets")
+    .update({ size_bytes: size })
+    .eq("id", input.assetId);
+  if (sizeError) return discard(es.audio.errors.failed);
   return { error: null, assetId: input.assetId };
 }
 

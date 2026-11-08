@@ -75,9 +75,10 @@ Todo contenido nuevo del GM nace oculto (PERM-02); el audio no tiene visibilidad
    `assetId` y la ruta `{world_id}/{assetId}.{ext}`, y devuelve una **URL firmada de subida** (`createSignedUploadUrl`).
 3. El navegador sube directo a Storage (`uploadToSignedUrl`) mostrando «Subiendo…» (la librería no informa el avance, así
    que no hay barra de progreso).
-4. `confirmAudioUpload({ worldId, assetId, durationS })`: el servidor consulta a Storage el tamaño y el tipo **reales** del
-   objeto (no confía en lo que dijo el navegador), borra el objeto si no cumple, y crea la fila de `assets`
-   (`kind = 'audio'`).
+4. `confirmAudioUpload({ worldId, assetId, mime, durationS })`: Storage solo deja leer un objeto si ya existe su fila en
+   `assets`, así que el servidor **crea primero la fila** (`kind = 'audio'`, tamaño 0), consulta a Storage el tamaño y el tipo
+   **reales** del objeto (no confía en lo que dijo el navegador) y, si cumple, le pone el tamaño real. Si no cumple, borra el
+   objeto y deja la fila en la papelera (`deleted_at`), sin uso.
 5. El bloque o la propiedad guarda el `asset_id`.
 
 Si se corta el paso 3, el objeto queda sin fila en `assets` y nadie lo ve. Limpiar esos huérfanos queda como pendiente.
