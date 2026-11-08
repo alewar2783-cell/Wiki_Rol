@@ -1,0 +1,84 @@
+import { describe, expect, it } from "vitest";
+import { buildThemeCss, colorSchemeOf, themeStyleVars } from "./css";
+import { FACTORY_THEME } from "./defaults";
+import type { Theme } from "./schema";
+
+const ASSET = "e1d00000-0000-4000-8000-000000000f77";
+
+describe("buildThemeCss", () => {
+  it("con la fábrica escribe los colores de siempre", () => {
+    const css = buildThemeCss(FACTORY_THEME, "eldoria");
+    expect(css.startsWith(":root{")).toBe(true);
+    expect(css).toContain("--wiki-accent:#d4a24c");
+    expect(css).toContain("--wiki-bg:#14161c");
+    expect(css).toContain("--wiki-radius:6px");
+    expect(css).toContain("--wiki-font-display:var(--font-cinzel)");
+    expect(css).toContain("--wiki-bg-image:none");
+    expect(css).toContain("color-scheme:dark");
+  });
+
+  it("una imagen de fondo válida usa la ruta estable del mundo", () => {
+    const theme: Theme = {
+      ...FACTORY_THEME,
+      background: { ...FACTORY_THEME.background, assetId: ASSET, fit: "repeat", fixed: false },
+    };
+    const css = buildThemeCss(theme, "eldoria");
+    expect(css).toContain(`--wiki-bg-image:url("/w/eldoria/imagen/${ASSET}")`);
+    expect(css).toContain("--wiki-bg-repeat:repeat");
+    expect(css).toContain("--wiki-bg-attachment:scroll");
+  });
+
+  it("descarta cualquier intento de inyección y deja los valores de fábrica", () => {
+    const evil = {
+      colors: {
+        ...FACTORY_THEME.colors,
+        bg: "#000;}</style><script>alert(1)</script>",
+        accent: "red",
+        desconocido: "#ffffff",
+      },
+      fonts: { display: "x;}", body: "inter" },
+      shape: { radius: 9999, borderWidth: -4, shadow: "0 0 0 red;}" },
+      background: { assetId: 'x") ;}', fit: "cover;}", veil: 500, fixed: true },
+    } as unknown as Theme;
+    const css = buildThemeCss(evil, "eldoria");
+    expect(css).not.toMatch(/[<>]/);
+    expect(css).not.toContain("script");
+    expect(css).not.toContain("red");
+    expect(css).not.toContain("desconocido");
+    expect(css).not.toContain("x;}");
+    expect(css).not.toMatch(/;}/);
+    expect(css.endsWith("}")).toBe(true);
+    expect(css.match(/}/g)).toHaveLength(1);
+    expect(css).toContain("--wiki-bg:#14161c");
+    expect(css).toContain("--wiki-accent:#d4a24c");
+    expect(css).toContain("--wiki-font-display:var(--font-cinzel)");
+    expect(css).toContain("--wiki-radius:6px");
+    expect(css).toContain("--wiki-bg-image:none");
+  });
+
+  it("un slug raro no entra a la dirección del fondo", () => {
+    const theme: Theme = {
+      ...FACTORY_THEME,
+      background: { ...FACTORY_THEME.background, assetId: ASSET },
+    };
+    const css = buildThemeCss(theme, 'x"); background:url(//evil');
+    expect(css).toContain("--wiki-bg-image:none");
+    expect(css).not.toContain("evil");
+  });
+});
+
+describe("themeStyleVars", () => {
+  it("da las mismas variables como objeto de estilo", () => {
+    const vars = themeStyleVars(FACTORY_THEME, "eldoria");
+    expect(vars["--wiki-accent"]).toBe("#d4a24c");
+    expect(vars["--wiki-radius"]).toBe("6px");
+    expect(Object.keys(vars).every((key) => key.startsWith("--"))).toBe(true);
+  });
+});
+
+describe("colorSchemeOf", () => {
+  it("la fábrica es oscura y un pergamino claro es claro", () => {
+    expect(colorSchemeOf(FACTORY_THEME.colors)).toBe("dark");
+    expect(colorSchemeOf({ ...FACTORY_THEME.colors, bg: "#f4ecd8" })).toBe("light");
+  });
+});
