@@ -29,6 +29,17 @@
   /* Forma */
   --wiki-radius: 6px;
   --wiki-border-width: 1px;
+  --wiki-shadow: none;
+
+  /* Tipografías, fondo y esquema de color: el tema de un mundo (F7) las sobrescribe */
+  --wiki-font-display: var(--font-cinzel);
+  --wiki-font-body: var(--font-inter);
+  --wiki-bg-image: none;
+  --wiki-bg-veil: 70%;
+  --wiki-bg-size: cover;
+  --wiki-bg-repeat: no-repeat;
+  --wiki-bg-attachment: fixed;
+  color-scheme: dark;
 
   /* Medidas del layout */
   --sidebar-width: 260px;
