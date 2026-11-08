@@ -594,6 +594,15 @@ export const es = {
   },
   // F7: temas de mundo y de campaña
   theme: {
+    toggle: {
+      on: "Aspecto: tema del mundo",
+      off: "Aspecto: estándar",
+    },
+    errors: {
+      onlyGm: "Solo el GM puede cambiar el tema.",
+      invalid: "El tema no es válido: revisá los colores, las fuentes y las medidas.",
+      generic: "No se pudo guardar el tema. Probá de nuevo.",
+    },
     import: {
       notJson: "Ese archivo no es un tema: no se pudo leer.",
       wrongVersion: "Ese tema es de otra versión de la app y no se puede cargar.",
