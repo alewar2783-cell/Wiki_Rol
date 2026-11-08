@@ -33,6 +33,7 @@ import { InfoboxView } from "@/components/infobox/infobox-view";
 import { AliasesForm } from "@/components/pages/aliases-form";
 import { CreatePageForm } from "@/components/pages/create-page-form";
 import { MovePageForm } from "@/components/pages/move-page-form";
+import { PageIconForm } from "@/components/pages/page-icon-form";
 import { RenamePageForm } from "@/components/pages/rename-page-form";
 import { TrashPageButton } from "@/components/pages/trash-page-button";
 import { ExpansionBadge, ExpansionSelect } from "@/components/expansions/expansion-select";
@@ -521,6 +522,13 @@ async function PageContent({
             currentPlaythrough={world.currentPlaythrough}
           />
           <RenamePageForm key={page.title} pageId={page.id} title={page.title} />
+          <PageIconForm
+            key={page.icon ?? ""}
+            worldId={world.id}
+            worldSlug={world.slug}
+            pageId={page.id}
+            icon={page.icon}
+          />
           <AliasesForm key={`aliases:${aliases.join("|")}`} pageId={page.id} aliases={aliases} />
           {!node?.collectionId && (
             <CollectionToggle worldId={world.id} pageId={page.id} collectionId={collectionId} />

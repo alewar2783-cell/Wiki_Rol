@@ -690,6 +690,20 @@ export const es = {
       callout: "Un aviso importante.",
       dice: "Tirar 1d20",
     },
+    pageIcon: {
+      title: "Ícono de la página",
+      emoji: "Emoji",
+      emojiHint: "Un emoji (hasta 16 letras)",
+      useEmoji: "Poner emoji",
+      upload: "Subir imagen",
+      uploading: "Subiendo…",
+      remove: "Quitar ícono",
+      errors: {
+        onlyGm: "Solo el GM puede cambiar el ícono.",
+        invalid: "Ese ícono no es válido: usá un emoji corto o una imagen de este mundo.",
+        generic: "No se pudo guardar el ícono. Probá de nuevo.",
+      },
+    },
     toggle: {
       on: "Aspecto: tema del mundo",
       off: "Aspecto: estándar",

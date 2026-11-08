@@ -8,6 +8,8 @@ import type { SelectOption } from "@/lib/infobox/schema";
 import { optionIds, relatedPages } from "@/lib/infobox/values";
 import { crumbsLabel, type PageOption } from "@/lib/links/mentions";
 import { findPagesForRelation } from "@/server/actions/infobox";
+import { PageIconInWorld } from "@/components/pages/page-icon-in-world";
+import { hasPageIcon } from "@/lib/theme/page-icon";
 
 const SEARCH_DELAY_MS = 150;
 
@@ -138,7 +140,7 @@ export function RelationEditor({
                 key={page.id}
                 className="bg-wiki-canvas rounded-wiki flex items-center gap-1 px-1.5 text-xs"
               >
-                {page.icon && <span aria-hidden>{page.icon}</span>}
+                {hasPageIcon(page.icon) && <PageIconInWorld icon={page.icon} />}
                 {page.title}
                 <button
                   type="button"
@@ -194,8 +196,8 @@ export function RelationEditor({
                 }}
                 className="hover:bg-wiki-canvas rounded-wiki flex w-full items-start gap-2 px-2 py-1 text-left text-sm"
               >
-                {page.icon ? (
-                  <span aria-hidden>{page.icon}</span>
+                {hasPageIcon(page.icon) ? (
+                  <PageIconInWorld icon={page.icon} />
                 ) : (
                   <FileText size={14} className="mt-0.5" />
                 )}

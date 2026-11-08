@@ -3,7 +3,11 @@
 import { generateKeyBetween } from "fractional-indexing";
 import { refresh, revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { z } from "zod";
 import { es } from "@/i18n/es";
+import { assetIcon, parsePageIcon } from "@/lib/theme/page-icon";
+import { getViewAs } from "@/server/queries/view-as";
+import { getWorldContext } from "@/server/queries/worlds";
 import { createSupabaseServerClient } from "@/server/supabase";
 import type { FormState } from "@/server/actions/worlds";
 import { pageHref } from "@/lib/page-path";
@@ -142,6 +146,58 @@ export async function setPageVisibility(
 
   refresh();
   return { error: null };
+}
+
+const iconInput = z.object({
+  worldSlug: z.string().min(1).max(100),
+  pageId: z.uuid(),
+  icon: z.string().max(80).nullable(),
+});
+
+/**
+ * El GM pone o quita el ícono de una página (F7): un emoji de hasta 16 letras o `asset:<uuid>` de una imagen DE ESE
+ * MUNDO (si no, un GM podría apuntar a la imagen de otro mundo). Nulo o vacío lo quita.
+ */
+export async function setPageIcon(
+  raw: z.input<typeof iconInput>,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const fail = (error: string) => ({ ok: false as const, error });
+  const parsed = iconInput.safeParse(raw);
+  if (!parsed.success) return fail(es.theme.pageIcon.errors.invalid);
+  const { worldSlug, pageId } = parsed.data;
+
+  const world = await getWorldContext(worldSlug);
+  if (!world || world.myRole !== "gm") return fail(es.theme.pageIcon.errors.onlyGm);
+  if (await getViewAs(world)) return fail(es.dice.errors.viewAs);
+
+  const icon = parsePageIcon(parsed.data.icon);
+  const wantsNone = (parsed.data.icon ?? "").trim() === "";
+  if (icon.kind === "none" && !wantsNone) return fail(es.theme.pageIcon.errors.invalid);
+
+  const supabase = await createSupabaseServerClient();
+  if (icon.kind === "image") {
+    const { data } = await supabase
+      .from("assets")
+      .select("id")
+      .eq("id", icon.assetId)
+      .eq("world_id", world.id)
+      .is("deleted_at", null)
+      .maybeSingle();
+    if (!data) return fail(es.theme.pageIcon.errors.invalid);
+  }
+  const value =
+    icon.kind === "emoji" ? icon.text : icon.kind === "image" ? assetIcon(icon.assetId) : null;
+  const { error } = await supabase
+    .from("pages")
+    .update({ icon: value })
+    .eq("id", pageId)
+    .eq("world_id", world.id);
+  if (error)
+    return fail(
+      error.code === "42501" ? es.theme.pageIcon.errors.onlyGm : es.theme.pageIcon.errors.generic,
+    );
+  refresh();
+  return { ok: true };
 }
 
 /** El GM manda una página (y lo que tiene dentro) a la papelera (TREE-05). */

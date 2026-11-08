@@ -30,6 +30,8 @@ import { ColumnMenu } from "./column-menu";
 import { CellDisplay, CellEditor, editableInCell } from "./table-cell";
 import { useVirtualRows } from "./use-virtual-rows";
 import { pageHref } from "@/lib/page-path";
+import { PageIconView } from "@/components/pages/page-icon-view";
+import { hasPageIcon } from "@/lib/theme/page-icon";
 
 const ROW_HEIGHT = 36;
 const TITLE_WIDTH = 240;
@@ -298,8 +300,8 @@ export function CollectionTable({
                       </span>
                     )}
                     <span role="cell" className="flex min-w-0 items-center gap-1.5 px-2">
-                      {entry.icon ? (
-                        <span aria-hidden>{entry.icon}</span>
+                      {hasPageIcon(entry.icon) ? (
+                        <PageIconView icon={entry.icon} worldSlug={worldSlug} />
                       ) : (
                         <FileText size={14} className="text-wiki-muted shrink-0" />
                       )}

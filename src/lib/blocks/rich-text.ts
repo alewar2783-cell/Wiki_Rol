@@ -1,7 +1,9 @@
 import { InputRule, type JSONContent, Node } from "@tiptap/core";
 import Document from "@tiptap/extension-document";
 import StarterKit from "@tiptap/starter-kit";
+import type { DOMOutputSpec } from "@tiptap/pm/model";
 import { pageHref } from "@/lib/page-path";
+import { parsePageIcon } from "@/lib/theme/page-icon";
 
 // Texto enriquecido DENTRO de un bloque (ADR-001): un único párrafo con marcas inline
 // (negrita, cursiva, subrayado, tachado, código, enlace) y saltos de línea con Shift+Enter.
@@ -38,6 +40,36 @@ const mentionLabel = (attrs: MentionAttrs) => {
   const title = attrs.title ?? HIDDEN_LABEL;
   return attrs.block_label ? `${title} › ${attrs.block_label}` : title;
 };
+
+/**
+ * Lo que va dentro del enlace de una mención: «🏰 Título» con emoji, una imagen chica y el título con ícono de imagen
+ * (F7), o solo el título. La base solo manda el ícono de lo que quien lee puede ver.
+ */
+function mentionContent(
+  icon: string | null,
+  label: string,
+  worldSlug: string,
+): (string | DOMOutputSpec)[] {
+  const parsed = parsePageIcon(icon);
+  if (parsed.kind === "emoji") return [`${parsed.text} ${label}`];
+  if (parsed.kind === "image") {
+    return [
+      [
+        "img",
+        {
+          class: "mention-icon",
+          src: `/w/${worldSlug}/imagen/${parsed.assetId}?t=thumb`,
+          alt: "",
+          width: "20",
+          height: "20",
+          loading: "lazy",
+        },
+      ],
+      ` ${label}`,
+    ];
+  }
+  return [label];
+}
 
 /** Un atributo que se lee del servidor pero no se escribe en el HTML. */
 const quietAttribute = (parse: (element: HTMLElement) => unknown = () => null) => ({
@@ -113,7 +145,7 @@ export const Mention = Node.create<{ worldSlug: string }>({
             }
           : {}),
       },
-      attrs.icon ? `${attrs.icon} ${label}` : label,
+      ...mentionContent(attrs.icon, label, this.options.worldSlug),
     ];
   },
 

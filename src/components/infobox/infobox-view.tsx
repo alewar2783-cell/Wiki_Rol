@@ -8,6 +8,8 @@ import type { ImageInfo } from "@/server/queries/assets";
 import type { Infobox, InfoboxProperty } from "@/server/queries/infobox";
 import { ImageTabs } from "./image-tabs";
 import { pageHref } from "@/lib/page-path";
+import { PageIconView } from "@/components/pages/page-icon-view";
+import { hasPageIcon } from "@/lib/theme/page-icon";
 
 /**
  * Marco de la Infobox (PG-02): a la derecha y fija al hacer scroll en el ordenador; arriba y
@@ -70,7 +72,11 @@ export function RelatedPages({
             data-mention-title={page.title}
             className="mention"
           >
-            {page.icon && <span aria-hidden>{page.icon} </span>}
+            {hasPageIcon(page.icon) && (
+              <>
+                <PageIconView icon={page.icon} worldSlug={worldSlug} />{" "}
+              </>
+            )}
             {page.title}
           </Link>
         ) : (
