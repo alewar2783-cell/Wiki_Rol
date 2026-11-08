@@ -61,8 +61,10 @@ fila: se ven con los valores de fábrica, que son los de «Fantasía oscura» de
 
 ### Otros cambios
 
-- `pages.icon_asset_id` (imagen del ícono, opcional). El emoji sigue en `pages.icon`; si hay imagen, manda la imagen. La
-  columna entra en los permisos por columna de `pages`.
+- **Ícono de imagen sin columna nueva:** `pages.icon` ya viaja por todas las funciones que devuelven páginas (menciones, búsqueda,
+  backlinks, colecciones, vista previa) y ya se filtra por quien mira. Se guarda ahí como `asset:<uuid>` (el emoji sigue
+  siendo el texto de siempre) y se relaja el límite de 16 letras para ese formato. Así la imagen llega a todos esos lugares
+  sin tocar ninguna de esas funciones, y se oculta junto con la página.
 - `profiles.use_world_themes boolean not null default true`.
 - `can_read_asset` suma dos casos: la imagen de **fondo** de un tema (la puede leer cualquier miembro de ese mundo, no es
   secreta) y la imagen de **ícono** de una página que la persona **puede ver**.
@@ -97,7 +99,7 @@ fila: se ven con los valores de fábrica, que son los de «Fantasía oscura» de
 
 ## Fuentes
 
-Una lista curada en `src/lib/theme/fonts.ts` (identificador, nombre, categoría) con unas 16 fuentes libres de Google Fonts:
+Una lista curada en `src/lib/theme/fonts.ts` (identificador, nombre, categoría) con 19 fuentes libres de Google Fonts:
 serif de lectura (Lora, EB Garamond, Cormorant Garamond, Merriweather, Playfair Display, Roboto Slab), de fantasía
 (Cinzel, MedievalSharp, Uncial Antiqua, Almendra, IM Fell English), de máquina y sci-fi (Special Elite, Orbitron, Rajdhani),
 manuscrita (Caveat), de terror (Creepster) y de píxeles (Press Start 2P, VT323), más Inter para el cuerpo. Se incorporan con
@@ -124,10 +126,9 @@ Solo escritorio; en el móvil se muestra un aviso (como el resto de la edición 
 
 ## Íconos inline
 
-Cada página puede tener emoji **o** imagen (se elige en la misma pantalla donde hoy se elige el emoji). La imagen se sube
+Cada página puede tener emoji **o** imagen. Hoy no hay pantalla para elegir el ícono (solo viene de plantillas y de la semilla): esta fase agrega un selector en la página (emoji, subir imagen o quitar). La imagen se sube
 como las demás del mundo (se comprime y se guarda su miniatura) y se muestra pequeña (≈ 1.2 em) junto a cada mención y
-enlace hacia esa página: en el texto, las infoboxes, las tablas, los resultados de búsqueda y los backlinks. El plan revisará
-cómo se resuelven hoy los datos de una mención para llevar la imagen hasta ahí.
+enlace hacia esa página: en el texto, las infoboxes, las tablas, los resultados de búsqueda y los backlinks. La imagen se pide por una ruta estable `/w/<mundo>/imagen/<id>` que comprueba el permiso y redirige a una URL firmada corta.
 
 ## Pruebas
 
