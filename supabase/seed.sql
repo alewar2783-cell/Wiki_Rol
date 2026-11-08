@@ -528,3 +528,12 @@ insert into public.assets (id, world_id, storage_path, mime, size_bytes, uploade
    'e1d00000-0000-4000-8000-000000000001/CANARIO-icono-oculto.webp', 'image/webp', 10, 'aaaaaaaa-0000-4000-8000-000000000001');
 update public.pages set icon = 'asset:e1d00000-0000-4000-8000-000000000f77'
   where id = 'e1d00000-0000-4000-8000-000000000112';
+
+-- F8a (audio): un audio OCULTO en la página del NPC (canario). Es un asset falso (sin archivo en Storage): lo que
+-- importa es que Ana y Bruno nunca reciban su título ni su id, y que pedir /w/eldoria/audio/<id> les dé 404.
+insert into public.assets (id, world_id, storage_path, kind, mime, size_bytes, duration_s, uploaded_by) values
+  ('e1d00000-0000-4000-8000-000000000f90', 'e1d00000-0000-4000-8000-000000000001',
+   'e1d00000-0000-4000-8000-000000000001/CANARIO-audio-oculto.mp3', 'audio', 'audio/mpeg', 10, 30, 'aaaaaaaa-0000-4000-8000-000000000001');
+insert into public.blocks (id, world_id, page_id, parent_block_id, type, content, position, visibility, visible_to) values
+  ('e1d00000-0000-4000-8000-000000000b90', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000115', null, 'audio',
+   '{"asset_id": "e1d00000-0000-4000-8000-000000000f90", "title": "CANARIO-audio-oculto"}', 'a3', 'gm', '{}');

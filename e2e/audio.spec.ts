@@ -141,3 +141,113 @@ test("Audio: el service worker guarda el audio una vez y, sin permiso, no lo ent
   expect(status).toBe(404);
   await expect.poll(cachedCount).toBe(0);
 });
+
+test("Audio: reproducir otro audio reemplaza al primero (una sola pista)", async ({ browser }) => {
+  const gm = await person(browser, "gm@wiki.local");
+  await gm.goto("/w/eldoria");
+  await pageWithAudio(gm, "Primera canción");
+  await shown(gm).getByRole("button", { name: "Reproducir" }).click();
+  const first = await gm.evaluate(() => document.querySelector("audio")!.src);
+
+  await pageWithAudio(gm, "Segunda canción");
+  await shown(gm).getByRole("button", { name: "Reproducir" }).click();
+  await expect(shown(gm).getByLabel("Progreso")).toBeVisible();
+  const second = await gm.evaluate(() => document.querySelector("audio")!.src);
+  expect(second).not.toBe(first);
+
+  await tree(gm).getByRole("link", { name: "Capitana Vesna" }).first().click();
+  const mini = gm.getByRole("complementary", { name: "Reproductor" });
+  await expect(mini.getByText("Segunda canción")).toBeVisible();
+  await expect(mini.getByText("Primera canción")).toHaveCount(0);
+});
+
+test("Audio: Ana escucha un audio que el GM reveló a su partida", async ({ browser }) => {
+  const gm = await person(browser, "gm@wiki.local");
+  await gm.goto("/w/eldoria");
+  await pageWithAudio(gm, "Tema de la tormenta", 4);
+  const url = gm.url();
+  await gm.getByRole("button", { name: "Revelar a la partida en curso (Los Lobos)" }).click();
+  await expect(gm.getByText("Ya está revelada a Los Lobos")).toBeVisible();
+
+  const ana = await person(browser, "ana@wiki.local");
+  await ana.goto(url);
+  await expect(shown(ana).getByText("Tema de la tormenta")).toBeVisible();
+  // un jugador no ve las herramientas de edición del bloque
+  await expect(shown(ana).getByLabel("Título del audio (opcional)")).toHaveCount(0);
+  await shown(ana).getByRole("button", { name: "Reproducir" }).click();
+  await expect
+    .poll(() => ana.evaluate(() => document.querySelector("audio")?.currentTime ?? 0))
+    .toBeGreaterThan(0);
+});
+
+test("Audio: la voz de un NPC es una propiedad de audio de la Infobox", async ({ browser }) => {
+  const gm = await person(browser, "gm@wiki.local");
+  await gm.goto("/w/eldoria");
+  const title = `Voz ${Date.now()}`;
+  await tree(gm).getByRole("button", { name: "Nueva página" }).click();
+  await tree(gm).getByLabel("Título").fill(title);
+  await tree(gm).getByRole("button", { name: "Crear" }).click();
+  await expect(gm.getByRole("heading", { name: title, level: 1 })).toBeVisible();
+
+  const infobox = gm.getByRole("complementary", { name: "Infobox" });
+  await infobox.getByRole("button", { name: "Añadir propiedad" }).click();
+  await infobox.getByPlaceholder("Nombre (p. ej. Rango)").fill("Voz");
+  await infobox.locator('select[name="type"]').selectOption("audio");
+  await infobox.getByRole("button", { name: "Añadir", exact: true }).click();
+
+  await infobox
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "voz.wav", mimeType: "audio/wav", buffer: silentWav(3) });
+  await expect(infobox.getByRole("button", { name: "Reproducir" })).toBeVisible();
+  await infobox.getByRole("button", { name: "Reproducir" }).click();
+
+  // la propiedad también pasa por el reproductor global
+  await tree(gm).getByRole("link", { name: "Capitana Vesna" }).first().click();
+  const mini = gm.getByRole("complementary", { name: "Reproductor" });
+  await expect(mini.getByText("Voz", { exact: true })).toBeVisible();
+  await mini.getByRole("link", { name: "Volver al origen" }).click();
+  await expect(gm.getByRole("heading", { name: title, level: 1 })).toBeVisible();
+});
+
+test("Audio (canario): un audio oculto nunca llega a Ana ni a Bruno", async ({ browser }) => {
+  const HIDDEN_AUDIO = "e1d00000-0000-4000-8000-000000000f90";
+  const NPC = "/w/eldoria/p/capitana-vesna-00000115";
+  const watch = (page: Page) => {
+    const leaks: string[] = [];
+    const reads: Promise<void>[] = [];
+    page.on("requestfinished", (request) => {
+      reads.push(
+        (async () => {
+          const response = await request.response().catch(() => null);
+          const body = await response?.text().catch(() => "");
+          if (body?.includes("CANARIO-audio-oculto") || body?.includes(HIDDEN_AUDIO))
+            leaks.push(`${response?.status()} ${request.url()}`);
+        })(),
+      );
+    });
+    return async () => {
+      await Promise.all(reads);
+      return leaks;
+    };
+  };
+
+  const gm = await person(browser, "gm@wiki.local");
+  const gmSeen = watch(gm);
+  await gm.goto(NPC);
+  await expect(gm.getByText("Capitana Vesna").first()).toBeVisible();
+
+  for (const email of ["ana@wiki.local", "bruno@wiki.local"]) {
+    const player = await person(browser, email);
+    const leaks = watch(player);
+    await player.goto(NPC);
+    await expect(player.getByText("Capitana Vesna").first()).toBeVisible();
+    // pedir el archivo directamente tampoco da nada
+    const direct = await player.request.get(`/w/eldoria/audio/${HIDDEN_AUDIO}`, {
+      maxRedirects: 0,
+    });
+    expect(direct.status()).toBe(404);
+    expect(await leaks()).toEqual([]);
+  }
+  // control: el GM sí lo recibe (el detector funciona)
+  expect((await gmSeen()).length).toBeGreaterThan(0);
+});
