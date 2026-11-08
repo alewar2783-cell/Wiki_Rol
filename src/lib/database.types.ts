@@ -897,14 +897,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "avatar_path": string | null,"avatar_url": string | null,"created_at": string,"display_name": string,"id": string,"updated_at": string
+                    "avatar_path": string | null,"avatar_url": string | null,"created_at": string,"display_name": string,"id": string,"updated_at": string,"use_world_themes": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "avatar_path"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"display_name": string,"id": string,"updated_at"?: string
+                    "avatar_path"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"display_name": string,"id": string,"updated_at"?: string,"use_world_themes"?: boolean
                   }
                   Update: {
-                    "avatar_path"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"display_name"?: string,"id"?: string,"updated_at"?: string
+                    "avatar_path"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"display_name"?: string,"id"?: string,"updated_at"?: string,"use_world_themes"?: boolean
                   }
                   Relationships: [
                     
@@ -1311,6 +1311,38 @@ isOneToOne: false
       referencedColumns: ["id","world_id"]
     },{
       foreignKeyName: "templates_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"themes": {
+                  Row: {
+                    "background": NonNullable<Json>,"campaign_id": string | null,"colors": NonNullable<Json>,"created_at": string,"fonts": NonNullable<Json>,"id": string,"preset": string | null,"shape": NonNullable<Json>,"updated_at": string,"updated_by": string | null,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "background"?: NonNullable<Json>,"campaign_id"?: string | null,"colors"?: NonNullable<Json>,"created_at"?: string,"fonts"?: NonNullable<Json>,"id"?: string,"preset"?: string | null,"shape"?: NonNullable<Json>,"updated_at"?: string,"updated_by"?: string | null,"world_id": string
+                  }
+                  Update: {
+                    "background"?: NonNullable<Json>,"campaign_id"?: string | null,"colors"?: NonNullable<Json>,"created_at"?: string,"fonts"?: NonNullable<Json>,"id"?: string,"preset"?: string | null,"shape"?: NonNullable<Json>,"updated_at"?: string,"updated_by"?: string | null,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "themes_campaign_id_world_id_fkey"
+      columns: ["campaign_id","world_id"]
+isOneToOne: false
+      referencedRelation: "campaigns"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "themes_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "themes_world_id_fkey"
       columns: ["world_id"]
 isOneToOne: false
       referencedRelation: "worlds"
@@ -2137,6 +2169,9 @@ isOneToOne: false
 "rename_journal_entry":
 { Args: { "p_page_id": string,"p_title": string }; Returns: undefined
                            },
+"reset_campaign_theme":
+{ Args: { "p_campaign_id": string,"p_world_id": string }; Returns: undefined
+                           },
 "resolve_block_mentions":
 { Args: { "p_block_id": string,"p_node": Json,"p_seen": Json,"p_world_id": string }; Returns: Record<string, unknown>
                            },
@@ -2209,6 +2244,9 @@ isOneToOne: false
 "save_sheet_template":
 { Args: { "p_definition": Json,"p_name": string,"p_template_id": string }; Returns: number
                            },
+"save_theme":
+{ Args: { "p_background": Json,"p_campaign_id": string,"p_colors": Json,"p_fonts": Json,"p_preset"?: string,"p_shape": Json,"p_world_id": string }; Returns: undefined
+                           },
 "scope_sees":
 { Args: { "p_member": boolean,"p_owner": string,"p_parts": (string)[],"p_sees_all": boolean,"p_viewer": string,"p_visibility": Database["public"]['Enums']["visibility_level"],"p_visible_to": (string)[] }; Returns: boolean
                            },
@@ -2267,6 +2305,9 @@ isOneToOne: false
                            },
 "set_sheet_module_public":
 { Args: { "p_module_id": string,"p_public": boolean }; Returns: undefined
+                           },
+"set_use_world_themes":
+{ Args: { "p_enabled": boolean }; Returns: undefined
                            },
 "set_world_ability_policy":
 { Args: { "p_policy": string,"p_world_id": string }; Returns: undefined
@@ -2542,6 +2583,12 @@ isOneToOne: false
                            },
 "text_match_score":
 { Args: { "p_query": string,"p_text": string }; Returns: number
+                           },
+"theme_font_ids":
+{ Args: Record<PropertyKey, never>; Returns: (string)[]
+                           },
+"theme_problem":
+{ Args: { "p_background": Json,"p_colors": Json,"p_fonts": Json,"p_shape": Json,"p_world_id": string }; Returns: string
                            },
 "title_hits":
 { Args: { "p_query": string,"p_world_id": string }; Returns: {
