@@ -71,6 +71,12 @@ export const blockCatalog: CatalogItem[] = [
     keywords: ["imagen", "foto", "dibujo"],
   },
   {
+    key: "audio",
+    type: "audio",
+    label: es.blocks.types.audio!,
+    keywords: ["audio", "musica", "sonido", "voz"],
+  },
+  {
     key: "collection_view",
     type: "collection_view",
     label: es.blocks.types.collection_view!,

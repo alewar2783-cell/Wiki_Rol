@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parsePropertyValue, propertyKey } from "./schema";
+import { parsePropertyValue, propertyKey, propertyTypes } from "./schema";
 
 describe("propertyKey", () => {
   it("convierte el nombre en una clave para fórmulas", () => {
@@ -36,5 +36,16 @@ describe("parsePropertyValue", () => {
     expect(parsePropertyValue("image", { asset_id: "no-es-un-id" }).success).toBe(false);
     expect(parsePropertyValue("relation", { page_ids: ["no-es-un-id"] }).success).toBe(false);
     expect(parsePropertyValue("multi_select", { option_id: "a" }).success).toBe(false);
+  });
+});
+
+describe("propiedad audio", () => {
+  it("es un tipo de propiedad y su valor guarda el asset", () => {
+    expect(propertyTypes).toContain("audio");
+    expect(
+      parsePropertyValue("audio", { asset_id: "e1d00000-0000-4000-8000-000000000f90" }).success,
+    ).toBe(true);
+    expect(parsePropertyValue("audio", { asset_id: null }).success).toBe(true);
+    expect(parsePropertyValue("audio", { asset_id: "x" }).success).toBe(false);
   });
 });

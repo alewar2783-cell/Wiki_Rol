@@ -43,6 +43,13 @@ export const blockContentSchemas = {
     asset_id: z.uuid().optional(),
     caption: z.string().max(500).optional(),
   }),
+  // F8a (AUD-01): un audio con título, portada opcional y bucle
+  audio: z.object({
+    asset_id: z.uuid().optional(),
+    title: z.string().max(200).optional(),
+    cover_asset_id: z.uuid().optional(),
+    loop: z.boolean().optional(),
+  }),
   // ED-09: una tabla o galería de una colección (y con qué vista guardada empieza)
   collection_view: z.object({
     collection_id: z.uuid().optional(),
