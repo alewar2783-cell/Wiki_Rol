@@ -178,7 +178,7 @@ function body(block: BlockNode, context: Context): ReactNode {
     case "callout":
       return (
         <div
-          className={`bg-wiki-panel rounded-wiki flex gap-2 border-l-4 p-3 ${
+          className={`bg-wiki-panel rounded-wiki wiki-shadow flex gap-2 border-l-4 p-3 ${
             calloutVariantClass[String(block.content.variant)] ?? calloutVariantClass.info
           }`}
         >
@@ -227,7 +227,7 @@ function body(block: BlockNode, context: Context): ReactNode {
     case "panel":
       return (
         <section
-          className={`rounded-wiki flex flex-col gap-2 border p-3 ${
+          className={`rounded-wiki wiki-surface flex flex-col gap-2 border p-3 ${
             panelVariantClass[String(block.content.variant)] ?? panelVariantClass.normal
           }`}
         >

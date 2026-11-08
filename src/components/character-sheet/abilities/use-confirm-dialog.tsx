@@ -12,6 +12,9 @@ export function UseConfirmDialog({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  // Los `bg-black/50` de las capas que oscurecen la pantalla detrás de un diálogo (este, los de efectos, catálogo,
+  // búsqueda y el cajón móvil) se quedan fijos a propósito: son un velo, no una superficie, y deben oscurecer igual con
+  // cualquier tema (F7).
   return (
     <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/50 p-3 md:items-center">
       <div
