@@ -1,7 +1,7 @@
 import "server-only";
 import { FACTORY_THEME } from "@/lib/theme/defaults";
 import { mergeTheme } from "@/lib/theme/merge";
-import { parseThemeDiff, type Theme } from "@/lib/theme/schema";
+import { parseThemeDiff, type Theme, type ThemeDiff } from "@/lib/theme/schema";
 import { createSupabaseServerClient } from "@/server/supabase";
 import type { WorldContext } from "@/server/queries/worlds";
 
@@ -65,6 +65,49 @@ export async function getResolvedTheme(worldId: string, campaignId: string | nul
   };
   const world = mergeTheme(FACTORY_THEME, of(null));
   return campaignId ? mergeTheme(world, of(campaignId)) : world;
+}
+
+/**
+ * Lo que necesita el editor del GM: el tema del mundo y, de cada campaña (sin las borradas), lo que cambia respecto de él.
+ * Una campaña sin tema propio trae un diferencial vacío.
+ */
+export async function getThemeAdmin(
+  worldId: string,
+): Promise<{ base: Theme; campaigns: { id: string; name: string; diff: ThemeDiff }[] }> {
+  const supabase = await createSupabaseServerClient();
+  const [base, campaignsResult, themesResult] = await Promise.all([
+    getResolvedTheme(worldId, null),
+    supabase
+      .from("campaigns")
+      .select("id, name")
+      .eq("world_id", worldId)
+      .is("deleted_at", null)
+      .order("position"),
+    supabase
+      .from("themes")
+      .select("campaign_id, colors, fonts, shape, background")
+      .eq("world_id", worldId)
+      .not("campaign_id", "is", null),
+  ]);
+  const diffs = new Map(
+    (themesResult.data ?? []).map((row) => [
+      row.campaign_id,
+      parseThemeDiff({
+        colors: row.colors,
+        fonts: row.fonts,
+        shape: row.shape,
+        background: row.background,
+      }),
+    ]),
+  );
+  return {
+    base,
+    campaigns: (campaignsResult.data ?? []).map((campaign) => ({
+      id: campaign.id,
+      name: campaign.name,
+      diff: diffs.get(campaign.id) ?? {},
+    })),
+  };
 }
 
 /** ¿La persona quiere ver los temas de los mundos? (su interruptor personal; por defecto sí) */
