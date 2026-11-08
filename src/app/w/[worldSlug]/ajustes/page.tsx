@@ -18,7 +18,9 @@ import { getWorldEffectRecipe } from "@/server/queries/effects";
 import { getSheetTemplates, getWorldSheetList } from "@/server/queries/sheets";
 import { removeMember, setCampaignStatus, setPlaythroughStatus } from "@/server/actions/settings";
 import { trashCampaign, trashPlaythrough, trashWorld } from "@/server/actions/trash";
+import { ThemeEditor } from "@/components/theme/theme-editor";
 import { getExpansionsAdmin } from "@/server/queries/expansions";
+import { getThemeAdmin } from "@/server/queries/theme";
 import { getTemplates } from "@/server/queries/templates";
 import { getAbilityUsePolicy } from "@/server/queries/abilities";
 import { getNotifyReveals, getWorldBySlug, listWorldCharacters } from "@/server/queries/worlds";
@@ -65,6 +67,7 @@ async function SettingsContent({ params }: { params: Promise<{ worldSlug: string
     sheets,
     effectRecipe,
     abilityPolicy,
+    themeAdmin,
   ] = await Promise.all([
     listWorldCharacters(world.id),
     getTemplates(world.id),
@@ -74,6 +77,7 @@ async function SettingsContent({ params }: { params: Promise<{ worldSlug: string
     getWorldSheetList(world.id),
     getWorldEffectRecipe(world.id),
     getAbilityUsePolicy(world.id),
+    getThemeAdmin(world.id),
   ]);
 
   return (
@@ -92,6 +96,15 @@ async function SettingsContent({ params }: { params: Promise<{ worldSlug: string
 
       <Section title={es.abilities.policy.title}>
         <AbilityPolicySetting worldSlug={world.slug} value={abilityPolicy} />
+      </Section>
+
+      <Section title={es.theme.title}>
+        <ThemeEditor
+          worldId={world.id}
+          worldSlug={world.slug}
+          base={themeAdmin.base}
+          campaigns={themeAdmin.campaigns}
+        />
       </Section>
 
       <Section title={es.settings.statusSection}>
