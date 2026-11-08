@@ -73,7 +73,8 @@ Todo contenido nuevo del GM nace oculto (PERM-02); el audio no tiene visibilidad
    > 10 MB, con la recomendación OGG/MP3 de 96–128 kbps). La duración se lee con un elemento `<audio>` oculto.
 2. `requestAudioUpload({ worldId, mime, size })` (Server Action): verifica sesión y que sea GM del mundo, genera el
    `assetId` y la ruta `{world_id}/{assetId}.{ext}`, y devuelve una **URL firmada de subida** (`createSignedUploadUrl`).
-3. El navegador sube directo a Storage (`uploadToSignedUrl`) con barra de progreso.
+3. El navegador sube directo a Storage (`uploadToSignedUrl`) mostrando «Subiendo…» (la librería no informa el avance, así
+   que no hay barra de progreso).
 4. `confirmAudioUpload({ worldId, assetId, durationS })`: el servidor consulta a Storage el tamaño y el tipo **reales** del
    objeto (no confía en lo que dijo el navegador), borra el objeto si no cumple, y crea la fila de `assets`
    (`kind = 'audio'`).
