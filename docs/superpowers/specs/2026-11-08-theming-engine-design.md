@@ -1,6 +1,6 @@
 # F7 — Theming Engine (temas de mundo y de campaña)
 
-Fecha: 2026-11-08. Estado: borrador para revisar.
+Fecha: 2026-11-08. Estado: aprobada e implementada (2026-11-08).
 
 ## Objetivo
 

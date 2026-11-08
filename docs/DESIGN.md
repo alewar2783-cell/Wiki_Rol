@@ -218,7 +218,7 @@ Cuando el jugador ve algo gracias a otra de sus participaciones (otro personaje,
 ┌ Temas ───────────────────────────────────────────────────────────────┐
 │ [Mundo (base)] [La guerra del norte] [El desierto]   ← una pestaña por campaña │
 │ En una campaña, cada control muestra "heredado del mundo" o "cambiado".       │
-│ Presets: [Fantasía oscura] [Pergamino] [Sci-fi] [Terror] [Pixel]      │
+│ Estilos listos: Fantasía oscura, Pergamino, Sci-fi, Terror, Pixel, Steampunk, Bosque, Marítimo, Cyberpunk │
 │ ┌ Controles ──────────────┐  ┌ Vista previa en vivo ──────────────┐   │
 │ │ Colores  ▸ Fondo  ■     │  │  página de ejemplo con panel,       │   │
 │ │          ▸ Paneles ■    │  │  infobox, tabla, mención, callout,  │   │
