@@ -592,6 +592,15 @@ export const es = {
       loose: "Suelta, sin dueño",
     },
   },
+  // F7: temas de mundo y de campaña
+  theme: {
+    import: {
+      notJson: "Ese archivo no es un tema: no se pudo leer.",
+      wrongVersion: "Ese tema es de otra versión de la app y no se puede cargar.",
+      invalid:
+        "Ese archivo no tiene un tema válido (revisá los colores, las fuentes y las medidas).",
+    },
+  },
   abilities: {
     title: "Habilidades",
     newAbility: "Nueva habilidad",

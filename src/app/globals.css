@@ -23,20 +23,36 @@
 
   --radius-wiki: var(--wiki-radius);
 
-  --font-display: var(--font-cinzel);
-  --font-sans: var(--font-inter);
+  --font-display: var(--wiki-font-display);
+  --font-sans: var(--wiki-font-body);
   --font-mono: var(--font-jetbrains-mono);
 }
 
-html {
-  color-scheme: dark;
+/*
+  El fondo del mundo (F7): una capa del color de fondo, con la opacidad que elige el GM, sobre su imagen (si hay).
+  Sin imagen, la capa es solo el color de fondo.
+*/
+body {
+  background-color: var(--wiki-bg);
+  background-image:
+    linear-gradient(
+      color-mix(in srgb, var(--wiki-bg) var(--wiki-bg-veil), transparent),
+      color-mix(in srgb, var(--wiki-bg) var(--wiki-bg-veil), transparent)
+    ),
+    var(--wiki-bg-image);
+  background-size: auto, var(--wiki-bg-size);
+  background-repeat: no-repeat, var(--wiki-bg-repeat);
+  background-position: center;
+  background-attachment: scroll, var(--wiki-bg-attachment);
+  color: var(--wiki-text);
+  font-family: var(--wiki-font-body), system-ui, sans-serif;
+  line-height: 1.6;
 }
 
-body {
-  background: var(--wiki-bg);
-  color: var(--wiki-text);
-  font-family: var(--font-inter), system-ui, sans-serif;
-  line-height: 1.6;
+/* Las superficies de contenido (paneles, infobox, tablas, tarjetas) siguen el grosor y la sombra del tema */
+.wiki-surface {
+  border-width: var(--wiki-border-width);
+  box-shadow: var(--wiki-shadow);
 }
 
 /* Foco visible siempre (DESIGN §8) */
