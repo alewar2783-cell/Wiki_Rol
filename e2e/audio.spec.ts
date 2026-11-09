@@ -42,6 +42,32 @@ function silentWav(seconds: number): Buffer {
   return Buffer.concat([header, data]);
 }
 
+/** El GM juega en «Los Lobos» (en una base limpia no hay partida en curso) para poder revelarle cosas. */
+async function playLosLobos(gm: Page) {
+  await gm.goto("/w/eldoria");
+  // (con la página ya lista: elegir antes de tiempo no llega a guardarse)
+  await gm.waitForLoadState("networkidle");
+  const current = gm.getByLabel("Partida en curso");
+  if (!(await current.locator("option:checked").textContent())?.includes("Los Lobos")) {
+    await Promise.all([
+      gm.waitForResponse((response) => response.request().method() === "POST"),
+      current.selectOption({ label: "⚔ La guerra del norte · Los Lobos" }),
+    ]);
+    await gm.reload();
+  }
+}
+
+/** Ana juega a Lyra en «Los Lobos» (en una base limpia puede no tener personaje activo). */
+async function playAsLyra(page: Page) {
+  await page.waitForLoadState("networkidle");
+  const select = page.getByLabel("Jugando como");
+  if ((await select.locator("option:checked").textContent())?.includes("Lyra · Los Lobos")) return;
+  await Promise.all([
+    page.waitForResponse((response) => response.request().method() === "POST"),
+    select.selectOption({ label: "🧝 Lyra · Los Lobos" }),
+  ]);
+}
+
 /** El GM crea una página nueva con un bloque de audio (ya subido) y con ese título. Devuelve el título de la página. */
 async function pageWithAudio(gm: Page, audioTitle: string, seconds = 3): Promise<string> {
   const title = `Audio ${Date.now()}`;
@@ -163,13 +189,15 @@ test("Audio: reproducir otro audio reemplaza al primero (una sola pista)", async
 
 test("Audio: Ana escucha un audio que el GM reveló a su partida", async ({ browser }) => {
   const gm = await person(browser, "gm@wiki.local");
-  await gm.goto("/w/eldoria");
+  await playLosLobos(gm);
   await pageWithAudio(gm, "Tema de la tormenta", 4);
   const url = gm.url();
   await gm.getByRole("button", { name: "Revelar a la partida en curso (Los Lobos)" }).click();
   await expect(gm.getByText("Ya está revelada a Los Lobos")).toBeVisible();
 
   const ana = await person(browser, "ana@wiki.local");
+  await ana.goto("/w/eldoria");
+  await playAsLyra(ana);
   await ana.goto(url);
   await expect(shown(ana).getByText("Tema de la tormenta")).toBeVisible();
   // un jugador no ve las herramientas de edición del bloque
