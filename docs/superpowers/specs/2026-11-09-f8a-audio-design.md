@@ -1,6 +1,6 @@
 # F8a — Audio persistente (bloque, propiedad y mini-reproductor)
 
-Fecha: 2026-11-09. Estado: borrador para revisión.
+Fecha: 2026-11-09. Estado: aprobada e implementada (PR 52, 2026-11-09).
 
 La F8 se parte en dos sub-proyectos, cada uno con su spec, plan y PR: **8a Audio** (este documento) y **8b Mapas**.
 8b reutiliza de 8a la subida directa a Storage, el service worker y las reglas de lectura de assets.

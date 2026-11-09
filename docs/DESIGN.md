@@ -132,6 +132,11 @@ Ancho de línea máximo ~75 caracteres en el lienzo.
 - Tabla de propiedades: etiqueta en negrita a la izquierda (40 %), valor a la derecha; secciones con subcabecera.
 - Valores de relación como menciones con ícono inline; números con botón de tirada si el tipo es `roll`.
 
+### 3.2b Audio y mini-reproductor (F8a)
+- **Bloque y propiedad de audio:** una tarjeta `bg-wiki-panel` con botón de play, título (o «Audio») y, cuando es la pista que suena, barra de progreso, tiempo y bucle conectados al reproductor global. En la Infobox va compacto (solo el botón).
+- **Mini-reproductor:** tarjeta flotante abajo a la izquierda (`wiki-surface`, `wiki-shadow`, `rounded-wiki`); en móvil, ancho completo sobre la barra de navegación. Aparece solo cuando el bloque o propiedad de origen no está a la vista. Portada opcional, título, «Volver al origen», cerrar, play/pausa, progreso, volumen y bucle.
+- Una sola pista a la vez; tras recargar, el mini aparece en pausa con la última pista y su minuto.
+
 ### 3.3 Menciones y enlaces
 - `[ícono inline 16px] Texto` en `--wiki-link`, sin subrayado; subrayado al hover.
 - Hover (300 ms) → tarjeta de vista previa (imagen, primeras líneas, 3 propiedades).

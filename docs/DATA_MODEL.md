@@ -367,7 +367,8 @@ tirada; está en la publicación `supabase_realtime` y lo leen los participantes
 
 **`assets`** — metadatos; el archivo vive en **Supabase Storage** (ADR-007)
 `id`, `world_id`, `storage_path` (`{world_id}/{asset_id}.{ext}`), `kind` (`image` | `audio` | `map` | `other`), `mime`, `size_bytes`,
-`width`, `height`, `duration_s`, `uploaded_by`, `created_at`, `deleted_at` (papelera 30 días, ROLL-02).
+`width`, `height`, `duration_s` (audio, F8a: segundos, > 0 o nulo), `uploaded_by`, `created_at`, `deleted_at` (papelera 30 días, ROLL-02).
+Un audio (`kind = 'audio'`) no tiene miniatura (`thumb_path` nulo) y vive en `{world_id}/{asset_id}.{mp3|ogg|wav|m4a}`. El bucket `world-assets` acepta WebP y los formatos de audio, hasta 20 MiB (8b lo sube a 30 MiB para los mapas).
 Vista `world_storage_usage` (suma de `size_bytes` por mundo) para el panel de uso.
 
 **`image_edits`** (no destructivo)

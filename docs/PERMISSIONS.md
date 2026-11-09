@@ -284,6 +284,8 @@ eff_visibility `all` en un objeto de E  →  se convierte en custom(participacio
 - Subidas: el servidor verifica que el usuario puede escribir en el objeto destino y entrega una URL firmada de subida con tamaño y tipo limitados.
 - Rutas `/{world_id}/{asset_id}.{ext}`: nunca el título ni el nombre original del archivo (podría contener spoilers, p. ej. `traidor_final.png`).
 - Un asset referenciado tanto por un objeto visible como por uno oculto es visible.
+- **Audios (F8a):** un audio no tiene visibilidad propia. `can_read_asset` lo abre si quien pregunta ve el bloque `audio` (el archivo o su portada) o el valor de una propiedad de tipo `audio` que lo usa; el bloque o valor y el asset deben ser **del mismo mundo**, y los bloques o páginas borrados no cuentan. Solo el GM puede crear bloques `audio` (un disparador en `blocks`), y solo el GM recibe permiso de subida a Storage.
+- Se pide siempre por la ruta estable `/w/<slug>/audio/<assetId>` (redirige a una URL firmada nueva; 404 si no hay permiso). El service worker pregunta a esa ruta **antes** de servir un audio guardado en el dispositivo, así que ocultar un audio, o entrar otra persona en el mismo dispositivo, corta el acceso en la siguiente reproducción; lo ya cargado en esa reproducción sigue sonando.
 
 ---
 

@@ -213,7 +213,8 @@ features/X  ↛  features/Y internos  (solo a través de features/Y/index.ts)
 - Bucket **privado** `world-assets` con rutas `/{world_id}/{asset_id}.{ext}`. Cada archivo tiene fila en `assets`.
 - **Descarga:** el servidor genera URLs firmadas (caducidad corta) solo para assets referenciados por objetos que el usuario ve (comprobado con RLS). Ver PERMISSIONS §6.
 - **Subida:** el navegador pide una URL firmada de subida a una Server Action y sube directo a Storage (no pasa por Vercel, que limita el tamaño de las peticiones).
-- **Todo el acceso a archivos pasa por `src/server/storage/`**: si algún día el plan gratuito se queda corto, se cambia de proveedor tocando solo ese módulo (ADR-007).
+- **Todo el acceso a archivos pasa por `src/server/storage/`**: si algún día el plan gratuito se queda corto, se cambia de proveedor tocando solo ese módulo (ADR-007). *Estado (F8a):* la carpeta existe y ya contiene lo del audio (`audio.ts`: permiso de subida, confirmación y URL firmada). El código de las imágenes (`src/server/upload-image.ts`, `src/server/queries/assets.ts`) se mueve ahí más adelante.
+- **Audios (F8a):** el navegador sube **directo** a Storage con una URL firmada de subida (Vercel corta las peticiones de ~4,5 MB) y después `confirmAudioUpload` registra el asset comprobando el tamaño y el tipo reales.
 
 ### 6.1 Cuidar el plan gratuito
 
@@ -232,6 +233,7 @@ El plan gratuito de Supabase tiene poco espacio de archivos (~1 GB) y un límite
 
 - `<AudioPlayerHost/>` vive en `app/layout.tsx` (el layout raíz no se desmonta al navegar).
 - Contiene el único `<audio>` global. Estado en `stores/audio.ts` (Zustand): pista actual, origen (página/bloque), tiempo, volumen, bucle.
+- *Estado (F8a): implementado.* `AudioPlayerHost` (`src/components/audio/`), store en `src/stores/audio.ts`, service worker en `public/sw.js`.
 - Un bloque de audio, al pulsar play, **no** reproduce localmente: llama a `audioStore.play(track, origin)`.
   Si la página de origen está visible, el bloque muestra los controles "conectados" al reproductor global;
   al salir de la página, aparece el mini-reproductor flotante.

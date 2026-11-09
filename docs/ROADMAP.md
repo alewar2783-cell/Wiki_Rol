@@ -142,7 +142,10 @@ adelante: fecha de calendario en las entradas (DIA-05), la skill de IA que redac
 **Hecho (en local, 2026-11-08) ✅:** el editor está en Ajustes → Temas (una pestaña por campaña, vista previa en vivo, avisos de contraste), con 9 estilos listos, forma de los paneles (redondeo, borde, sombra), imagen de fondo, exportar/importar JSON (THEME-06 parcial, 08, 09), un interruptor personal para volver al aspecto estándar, y los íconos de página como emoji o imagen. Queda para más adelante el marco ornamental 9-slice y las fuentes subidas ([guía F7](guias/F7-temas.md)).
 
 ## F8 — Audio persistente y mapas (≈ 4–6 semanas)
+Se hace en dos partes, cada una con su spec, plan y PR: **8a Audio** y **8b Mapas**.
 - Bloque/propiedad de audio (caché en el navegador para no gastar transferencia), reproductor global de una pista en el layout raíz, mini-reproductor flotante. (AUD-01..04)
+
+**Hecho 8a Audio (PR 52, 2026-11-09) ✅:** el GM sube audios (mp3, ogg, wav, m4a; hasta 20 MB, directo a Storage) y los pone en un **bloque** o en una **propiedad** de la Infobox/colecciones. Un solo reproductor para toda la app sigue sonando al navegar, con un **mini-reproductor** abajo a la izquierda (play/pausa, volumen, bucle, progreso, «volver al origen», cerrar) y un **service worker** que guarda cada audio una vez por dispositivo, comprobando siempre el permiso. Queda para después el panel de uso de almacenamiento, limpiar archivos huérfanos y el audio para todos (AUD-05, F12). ([guía F8a](guias/F8a-audio.md))
 - Mapas Leaflet: subida, capas, pines con preview, visibilidad, mapas anidados, bloque de mapa. (MAP-01..06)
 
 ## F9 — Editor de imágenes y niebla de guerra (≈ 4–5 semanas)
