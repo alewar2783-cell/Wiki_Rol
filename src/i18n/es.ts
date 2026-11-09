@@ -1704,6 +1704,8 @@ export const es = {
     done: "Listo",
     warnBig: "Esta imagen pesa más de 10 MB. Consume mucha transferencia: conviene achicarla.",
     expansion: (name: string) => `Expansión: ${name}`,
+    // Insignia de la lista (solo la ve el GM): quién ve el mapa
+    visibilityBadge: { gm: "Oculto", all: "Todos los jugadores", custom: "Revelado a algunos" },
     nameLabel: "Nombre del mapa",
     namePlaceholder: "Nombre del mapa",
     fileLabel: "Imagen del mapa",

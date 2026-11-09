@@ -104,5 +104,11 @@ export function useMapUpload(worldId: string) {
     }
   };
 
-  return { upload, uploading, warning, error };
+  /** Borra el error y el aviso (cuando la persona cambia el archivo o el nombre). */
+  const clear = () => {
+    setError(null);
+    setWarning(null);
+  };
+
+  return { upload, uploading, warning, error, clear };
 }

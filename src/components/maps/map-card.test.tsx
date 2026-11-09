@@ -12,10 +12,11 @@ const map = (extra: Partial<MapSummary> = {}): MapSummary => ({
   ...extra,
 });
 
-const render = (summary: MapSummary) =>
+const render = (summary: MapSummary, visibility?: "gm" | "all" | "custom") =>
   renderToStaticMarkup(
     <MapCard
       map={summary}
+      visibility={visibility}
       href={`/w/eldoria/mapas/${summary.id}`}
       thumbHref={`/w/eldoria/mapa/${summary.baseAssetId}?t=thumb`}
     />,
@@ -32,10 +33,11 @@ describe("MapCard", () => {
     expect(html).toContain('href="/w/eldoria/mapas/11111111-1111-4111-8111-111111111111"');
   });
 
-  it("muestra la miniatura de la ruta estable, con el nombre como texto alternativo", () => {
+  it("muestra la miniatura de la ruta estable (decorativa)", () => {
     const html = render(map());
     expect(html).toContain('src="/w/eldoria/mapa/22222222-2222-4222-8222-222222222222?t=thumb"');
-    expect(html).toContain('alt="Costa de Eldoria"');
+    // El nombre ya está en el texto del enlace: la imagen es decorativa
+    expect(html).toContain('alt=""');
     expect(html).toContain('loading="lazy"');
   });
 
@@ -46,6 +48,23 @@ describe("MapCard", () => {
 
   it("no muestra insignia si el mapa no es de ninguna expansión", () => {
     expect(render(map())).not.toContain("Expansión");
+  });
+
+  describe("insignia de visibilidad (solo la ve el GM)", () => {
+    it("sin la prop (jugadores) no dibuja ninguna insignia", () => {
+      const html = render(map());
+      expect(html).not.toContain(es.maps.visibilityBadge.gm);
+      expect(html).not.toContain(es.maps.visibilityBadge.all);
+      expect(html).not.toContain(es.maps.visibilityBadge.custom);
+    });
+
+    it.each(["gm", "all", "custom"] as const)("con «%s» dibuja su texto", (visibility) => {
+      const html = render(map(), visibility);
+      expect(html).toContain(es.maps.visibilityBadge[visibility]);
+      for (const other of (["gm", "all", "custom"] as const).filter((key) => key !== visibility)) {
+        expect(html).not.toContain(es.maps.visibilityBadge[other]);
+      }
+    });
   });
 
   it("escapa el nombre", () => {

@@ -15,7 +15,7 @@ type Props = { worldId: string; worldSlug: string };
 // crea el mapa; nace oculto.
 export function NewMapForm({ worldId, worldSlug }: Props) {
   const router = useRouter();
-  const { upload, uploading, warning, error: uploadError } = useMapUpload(worldId);
+  const { upload, uploading, warning, error: uploadError, clear } = useMapUpload(worldId);
   const [name, setName] = useState("");
   const [file, setFile] = useState<File | undefined>();
   const [creating, setCreating] = useState(false);
@@ -32,11 +32,16 @@ export function NewMapForm({ worldId, worldSlug }: Props) {
     if (!canSubmit || !chosen) return;
     setCreateError(null);
     setCreating(true);
+    // Si el mapa se crea bien NO se vuelve a habilitar el formulario: se está navegando y un segundo envío crearía otro
+    let created = false;
+    // Esta vuelta subió la imagen (el estado `uploaded` de este render es el de antes)
+    let uploadedNow = false;
     try {
       let image = uploaded && uploaded.file === chosen ? uploaded.image : null;
       if (!image) {
         image = await upload(chosen, { thumb: true });
         if (!image) return; // el error lo muestra `useMapUpload`
+        uploadedNow = true;
         setUploaded({ file: chosen, image });
       }
       const result = await createMap({
@@ -50,14 +55,19 @@ export function NewMapForm({ worldId, worldSlug }: Props) {
         setCreateError(`${result.error ?? es.maps.errors.generic} ${es.maps.retryAfterUpload}`);
         return;
       }
+      created = true;
       router.push(`/w/${worldSlug}/mapas/${result.mapId}`);
     } catch {
-      setCreateError(
-        `${es.maps.errors.generic} ${uploaded ? es.maps.retryAfterUpload : ""}`.trim(),
-      );
+      const retry = uploadedNow || uploaded?.file === chosen;
+      setCreateError(`${es.maps.errors.generic} ${retry ? es.maps.retryAfterUpload : ""}`.trim());
     } finally {
-      setCreating(false);
+      if (!created) setCreating(false);
     }
+  };
+
+  const dismissErrors = () => {
+    setCreateError(null);
+    clear();
   };
 
   const error = createError ?? uploadError;
@@ -72,7 +82,10 @@ export function NewMapForm({ worldId, worldSlug }: Props) {
         <span className="text-wiki-muted">{es.maps.nameLabel}</span>
         <input
           value={name}
-          onChange={(event) => setName(event.target.value)}
+          onChange={(event) => {
+            setName(event.target.value);
+            dismissErrors();
+          }}
           maxLength={MAX_MAP_NAME}
           required
           disabled={busy}
@@ -87,7 +100,10 @@ export function NewMapForm({ worldId, worldSlug }: Props) {
           accept={ACCEPTED_MAP_TYPES.join(",")}
           required
           disabled={busy}
-          onChange={(event) => setFile(event.target.files?.[0])}
+          onChange={(event) => {
+            setFile(event.target.files?.[0]);
+            dismissErrors();
+          }}
           className="text-xs disabled:opacity-60"
         />
         <span className="text-wiki-muted text-xs">{es.maps.fileHint}</span>

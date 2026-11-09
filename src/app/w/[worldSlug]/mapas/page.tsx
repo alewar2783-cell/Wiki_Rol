@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { MapCard } from "@/components/maps/map-card";
 import { NewMapForm } from "@/components/maps/new-map-form";
 import { es } from "@/i18n/es";
-import { getMapList } from "@/server/queries/maps";
+import { getMapGmInfo, getMapList } from "@/server/queries/maps";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
 
@@ -27,6 +27,10 @@ async function MapsContent({ params }: { params: Promise<{ worldSlug: string }> 
   const viewAs = await getViewAs(world);
   const gmEditor = world.myRole === "gm" && !viewAs;
   const maps = await getMapList(world.id);
+  // La insignia de visibilidad es solo del GM: el RPC es por mapa (null = sin insignia)
+  const infos = gmEditor
+    ? await Promise.all(maps.map((map) => getMapGmInfo(map.id)))
+    : maps.map(() => null);
 
   return (
     <div className="flex flex-col gap-6">
@@ -36,12 +40,13 @@ async function MapsContent({ params }: { params: Promise<{ worldSlug: string }> 
         <p className="text-wiki-muted">{es.maps.empty}</p>
       ) : (
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-4">
-          {maps.map((map) => (
+          {maps.map((map, index) => (
             <li key={map.id}>
               <MapCard
                 map={map}
                 href={`/w/${world.slug}/mapas/${map.id}`}
                 thumbHref={`/w/${world.slug}/mapa/${map.baseAssetId}?t=thumb`}
+                visibility={infos[index]?.map.visibility}
               />
             </li>
           ))}
