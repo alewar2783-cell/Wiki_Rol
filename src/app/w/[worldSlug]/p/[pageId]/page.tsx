@@ -400,6 +400,7 @@ async function PageContent({
             {editing ? (
               <InfoboxEditor
                 worldId={world.id}
+                worldSlug={world.slug}
                 pageId={page.id}
                 title={page.title}
                 infobox={infobox}

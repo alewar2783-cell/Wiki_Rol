@@ -65,6 +65,7 @@ export function valueText(
         : null;
     }
     case "image":
+    case "audio":
       return null;
   }
 }

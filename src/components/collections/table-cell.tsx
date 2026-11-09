@@ -2,9 +2,11 @@
 
 import { Check } from "lucide-react";
 import { useEffect, useRef } from "react";
+import { PropertyAudio } from "@/components/audio/property-audio";
 import { RelatedPages } from "@/components/infobox/infobox-view";
 import { MultiSelectEditor, RelationEditor } from "@/components/infobox/value-editors";
 import { es } from "@/i18n/es";
+import { pageHref } from "@/lib/page-path";
 import { type Column, columnText } from "@/lib/collections/table";
 import type { ImageInfo } from "@/server/queries/assets";
 
@@ -16,11 +18,14 @@ export function CellDisplay({
   value,
   images,
   worldSlug,
+  entry,
 }: {
   column: Column;
   value: Value;
   images: Record<string, ImageInfo>;
   worldSlug: string;
+  /** La entrada (página) dueña de la celda: a ella vuelve «Volver al origen» de un audio. */
+  entry?: { id: string; title: string };
 }) {
   switch (column.type) {
     case "checkbox":
@@ -36,6 +41,16 @@ export function CellDisplay({
         <img src={image.thumbUrl} alt="" className="rounded-wiki h-7 w-7 object-cover" />
       ) : null;
     }
+    case "audio":
+      return entry && typeof value?.asset_id === "string" ? (
+        <PropertyAudio
+          worldSlug={worldSlug}
+          propertyId={column.id}
+          label={column.label}
+          assetId={value.asset_id}
+          pageHref={pageHref(worldSlug, entry.id, entry.title)}
+        />
+      ) : null;
     case "number":
       return <span className="block text-right tabular-nums">{columnText(column, value)}</span>;
     default:
@@ -177,4 +192,4 @@ export function CellEditor({
 
 /** Tipos que se editan dentro de la celda (la casilla se marca directamente; la imagen, en la página). */
 export const editableInCell = (column: Column) =>
-  column.type !== "checkbox" && column.type !== "image";
+  column.type !== "checkbox" && column.type !== "image" && column.type !== "audio";

@@ -11,6 +11,7 @@ export const propertyTypes = [
   "multi_select",
   "checkbox",
   "image",
+  "audio",
   "relation",
 ] as const;
 export type PropertyType = (typeof propertyTypes)[number];
@@ -40,6 +41,7 @@ export const propertyValueSchemas = {
   multi_select: z.object({ option_ids: z.array(z.string().max(40)).max(50) }),
   checkbox: z.object({ checked: z.boolean() }),
   image: z.object({ asset_id: z.uuid().nullable() }),
+  audio: z.object({ asset_id: z.uuid().nullable() }),
   // Se guarda la lista de ids; al leer, la base la cambia por títulos o ??? (DB-06)
   relation: z.object({ page_ids: z.array(z.uuid()).max(MAX_RELATED_PAGES) }),
 } satisfies Record<PropertyType, z.ZodType>;

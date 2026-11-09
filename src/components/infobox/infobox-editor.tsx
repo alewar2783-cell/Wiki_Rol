@@ -1,6 +1,6 @@
 "use client";
 
-import { ImagePlus, Loader2, MoreHorizontal, Plus, Table2, Trash2 } from "lucide-react";
+import { ImagePlus, Loader2, MoreHorizontal, Music, Plus, Table2, Trash2 } from "lucide-react";
 import { useState, useTransition } from "react";
 import { es } from "@/i18n/es";
 import { propertyTypes } from "@/lib/infobox/schema";
@@ -20,6 +20,8 @@ import {
 import type { FormState } from "@/server/actions/worlds";
 import type { ImageInfo } from "@/server/queries/assets";
 import type { Infobox, InfoboxImage, InfoboxProperty } from "@/server/queries/infobox";
+import { PropertyAudio } from "@/components/audio/property-audio";
+import { useAudioUpload } from "@/components/audio/use-audio-upload";
 import { useImageUpload } from "../editor/use-image-upload";
 import { VisibilityBadge, VisibilityPicker } from "../visibility/visibility-picker";
 import { bySection, InfoboxFrame } from "./infobox-view";
@@ -44,6 +46,7 @@ const inputClass =
 // página se refresca con lo que guarda la base.
 export function InfoboxEditor({
   worldId,
+  worldSlug,
   pageId,
   title,
   infobox,
@@ -51,6 +54,7 @@ export function InfoboxEditor({
   audiences,
 }: {
   worldId: string;
+  worldSlug: string;
   pageId: string;
   title: string;
   infobox: Infobox;
@@ -94,6 +98,7 @@ export function InfoboxEditor({
                 <PropertyRow
                   key={property.id}
                   worldId={worldId}
+                  worldSlug={worldSlug}
                   pageId={pageId}
                   property={property}
                   images={allImages}
@@ -294,6 +299,7 @@ function ImageTabsEditor({
 // ── Una propiedad ───────────────────────────────────────────────────
 function PropertyRow({
   worldId,
+  worldSlug,
   pageId,
   property,
   images,
@@ -302,6 +308,7 @@ function PropertyRow({
   onUploaded,
 }: {
   worldId: string;
+  worldSlug: string;
   pageId: string;
   property: InfoboxProperty;
   images: Record<string, ImageInfo>;
@@ -351,6 +358,7 @@ function PropertyRow({
         )}
         <ValueEditor
           worldId={worldId}
+          worldSlug={worldSlug}
           pageId={pageId}
           property={property}
           images={images}
@@ -417,6 +425,7 @@ function PropertyRow({
 
 function ValueEditor({
   worldId,
+  worldSlug,
   pageId,
   property,
   images,
@@ -425,6 +434,7 @@ function ValueEditor({
   onUploaded,
 }: {
   worldId: string;
+  worldSlug: string;
   pageId: string;
   property: InfoboxProperty;
   images: Record<string, ImageInfo>;
@@ -435,6 +445,7 @@ function ValueEditor({
   const value = property.value ?? {};
   const [newOption, setNewOption] = useState(false);
   const { upload, uploading } = useImageUpload(worldId);
+  const audio = useAudioUpload(worldId);
 
   switch (property.type) {
     case "number":
@@ -575,6 +586,37 @@ function ValueEditor({
             }}
           />
         </label>
+      );
+    }
+    case "audio": {
+      const assetId = typeof value.asset_id === "string" ? value.asset_id : null;
+      return (
+        <div className="flex flex-col gap-1">
+          {assetId && (
+            <PropertyAudio
+              worldSlug={worldSlug}
+              propertyId={property.id}
+              label={property.label}
+              assetId={assetId}
+            />
+          )}
+          <label className="text-wiki-muted hover:text-wiki-text flex cursor-pointer items-center gap-2 text-xs">
+            {audio.uploading ? <Loader2 size={14} className="animate-spin" /> : <Music size={14} />}
+            {audio.uploading ? es.audio.uploading : assetId ? es.audio.replace : es.audio.pick}
+            <input
+              type="file"
+              accept=".mp3,.ogg,.wav,.m4a,audio/mpeg,audio/ogg,audio/wav,audio/mp4,audio/x-m4a"
+              className="sr-only"
+              disabled={audio.uploading}
+              onChange={async (event) => {
+                const result = await audio.upload(event.target.files?.[0]);
+                if (result) save({ asset_id: result.assetId });
+              }}
+            />
+          </label>
+          {audio.warning && <p className="text-wiki-warning text-xs">{audio.warning}</p>}
+          {audio.error && <p className="text-wiki-danger text-xs">{audio.error}</p>}
+        </div>
       );
     }
     default:

@@ -368,6 +368,7 @@ export function CollectionTable({
                               value={value}
                               images={images}
                               worldSlug={worldSlug}
+                              entry={entry}
                             />
                           </span>
                           {hiddenCell && (

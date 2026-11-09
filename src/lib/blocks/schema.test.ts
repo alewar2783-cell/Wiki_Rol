@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseBlockOps } from "./schema";
+import { blockContentSchemas, parseBlockOps } from "./schema";
 
 const A = "00000000-0000-4000-8000-0000000000a1";
 const B = "00000000-0000-4000-8000-0000000000a2";
@@ -53,5 +53,23 @@ describe("parseBlockOps", () => {
 
   it("rechaza tandas vacías", () => {
     expect(parseBlockOps([]).ok).toBe(false);
+  });
+});
+
+describe("bloque audio", () => {
+  const ID = "00000000-0000-4000-8000-0000000000a3";
+  it("valida asset, titulo, portada y bucle", () => {
+    const ok = blockContentSchemas.audio.safeParse({
+      asset_id: ID,
+      title: "Taberna",
+      cover_asset_id: ID,
+      loop: true,
+    });
+    expect(ok.success).toBe(true);
+  });
+
+  it("rechaza un titulo de mas de 200 letras y un bucle que no es booleano", () => {
+    expect(blockContentSchemas.audio.safeParse({ title: "x".repeat(201) }).success).toBe(false);
+    expect(blockContentSchemas.audio.safeParse({ loop: "si" }).success).toBe(false);
   });
 });

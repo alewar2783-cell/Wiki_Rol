@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "assets": {
                   Row: {
-                    "created_at": string,"deleted_at": string | null,"height": number | null,"id": string,"kind": Database["public"]['Enums']["asset_kind"],"mime": string,"size_bytes": number,"storage_path": string,"thumb_path": string | null,"uploaded_by": string | null,"width": number | null,"world_id": string
+                    "created_at": string,"deleted_at": string | null,"duration_s": number | null,"height": number | null,"id": string,"kind": Database["public"]['Enums']["asset_kind"],"mime": string,"size_bytes": number,"storage_path": string,"thumb_path": string | null,"uploaded_by": string | null,"width": number | null,"world_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"deleted_at"?: string | null,"height"?: number | null,"id"?: string,"kind"?: Database["public"]['Enums']["asset_kind"],"mime": string,"size_bytes": number,"storage_path": string,"thumb_path"?: string | null,"uploaded_by"?: string | null,"width"?: number | null,"world_id": string
+                    "created_at"?: string,"deleted_at"?: string | null,"duration_s"?: number | null,"height"?: number | null,"id"?: string,"kind"?: Database["public"]['Enums']["asset_kind"],"mime": string,"size_bytes": number,"storage_path": string,"thumb_path"?: string | null,"uploaded_by"?: string | null,"width"?: number | null,"world_id": string
                   }
                   Update: {
-                    "created_at"?: string,"deleted_at"?: string | null,"height"?: number | null,"id"?: string,"kind"?: Database["public"]['Enums']["asset_kind"],"mime"?: string,"size_bytes"?: number,"storage_path"?: string,"thumb_path"?: string | null,"uploaded_by"?: string | null,"width"?: number | null,"world_id"?: string
+                    "created_at"?: string,"deleted_at"?: string | null,"duration_s"?: number | null,"height"?: number | null,"id"?: string,"kind"?: Database["public"]['Enums']["asset_kind"],"mime"?: string,"size_bytes"?: number,"storage_path"?: string,"thumb_path"?: string | null,"uploaded_by"?: string | null,"width"?: number | null,"world_id"?: string
                   }
                   Relationships: [
                     {
@@ -2678,7 +2678,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "asset_kind": "image"|"audio"|"map"|"other","campaign_status": "planned"|"active"|"finished","character_status": "active"|"retired"|"dead","member_role": "gm"|"player","page_kind": "page"|"folder"|"item"|"ability","participation_status": "active"|"left"|"dead","playthrough_status": "active"|"paused"|"finished","property_type": "text"|"number"|"select"|"checkbox"|"image"|"multi_select"|"relation","request_status": "pending"|"approved"|"partially_approved"|"rejected","roll_visibility": "all"|"private"|"gm","sheet_field_kind": "number"|"dice"|"text"|"checkbox"|"resource"|"training"|"status"|"slot","sheet_field_origin": "template"|"player","visibility_level": "gm"|"all"|"custom"|"private"
+            "asset_kind": "image"|"audio"|"map"|"other","campaign_status": "planned"|"active"|"finished","character_status": "active"|"retired"|"dead","member_role": "gm"|"player","page_kind": "page"|"folder"|"item"|"ability","participation_status": "active"|"left"|"dead","playthrough_status": "active"|"paused"|"finished","property_type": "text"|"number"|"select"|"checkbox"|"image"|"multi_select"|"relation"|"audio","request_status": "pending"|"approved"|"partially_approved"|"rejected","roll_visibility": "all"|"private"|"gm","sheet_field_kind": "number"|"dice"|"text"|"checkbox"|"resource"|"training"|"status"|"slot","sheet_field_origin": "template"|"player","visibility_level": "gm"|"all"|"custom"|"private"
           }
           CompositeTypes: {
             "journal_owner": {
@@ -2800,7 +2800,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "asset_kind": ["image", "audio", "map", "other"],"campaign_status": ["planned", "active", "finished"],"character_status": ["active", "retired", "dead"],"member_role": ["gm", "player"],"page_kind": ["page", "folder", "item", "ability"],"participation_status": ["active", "left", "dead"],"playthrough_status": ["active", "paused", "finished"],"property_type": ["text", "number", "select", "checkbox", "image", "multi_select", "relation"],"request_status": ["pending", "approved", "partially_approved", "rejected"],"roll_visibility": ["all", "private", "gm"],"sheet_field_kind": ["number", "dice", "text", "checkbox", "resource", "training", "status", "slot"],"sheet_field_origin": ["template", "player"],"visibility_level": ["gm", "all", "custom", "private"]
+            "asset_kind": ["image", "audio", "map", "other"],"campaign_status": ["planned", "active", "finished"],"character_status": ["active", "retired", "dead"],"member_role": ["gm", "player"],"page_kind": ["page", "folder", "item", "ability"],"participation_status": ["active", "left", "dead"],"playthrough_status": ["active", "paused", "finished"],"property_type": ["text", "number", "select", "checkbox", "image", "multi_select", "relation", "audio"],"request_status": ["pending", "approved", "partially_approved", "rejected"],"roll_visibility": ["all", "private", "gm"],"sheet_field_kind": ["number", "dice", "text", "checkbox", "resource", "training", "status", "slot"],"sheet_field_origin": ["template", "player"],"visibility_level": ["gm", "all", "custom", "private"]
           }
         }
 } as const

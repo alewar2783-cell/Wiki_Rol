@@ -64,6 +64,7 @@ import type { ImageInfo } from "@/server/queries/assets";
 import type { BlockNode } from "@/server/queries/blocks";
 import { BLOCK_DRAG_TYPE, SETTLE_AUTOSAVE_EVENT } from "./editor-events";
 import { BlockMenu } from "./block-menu";
+import { AudioBlock } from "./audio-block";
 import { ImageBlock } from "./image-block";
 import { CollectionEmbed } from "../collections/collection-embed";
 import { useSheetEvents } from "../sheet/live-sheet";
@@ -107,7 +108,7 @@ const toEditorBlocks = (nodes: BlockNode[]): EditorBlock[] => flattenTree(toNest
 const noProperties: SheetPropertyInput[] = [];
 
 /** Bloques que un jugador no puede usar en su diario (necesitan permisos de GM). */
-const PLAYER_HIDDEN_TYPES = new Set(["image", "collection_view"]);
+const PLAYER_HIDDEN_TYPES = new Set(["image", "audio", "collection_view"]);
 
 export function BlockEditor({
   worldId,
@@ -675,6 +676,9 @@ export function BlockEditor({
         case "image":
           updateBlock(blockId, { type: "image", content: {} }, true);
           break;
+        case "audio":
+          updateBlock(blockId, { type: "audio", content: {} }, true);
+          break;
         case "collection_view":
           updateBlock(blockId, { type: "collection_view", content: {} }, true);
           break;
@@ -1070,6 +1074,20 @@ export function BlockEditor({
           />
         );
       }
+      case "audio":
+        return (
+          <AudioBlock
+            worldId={worldId}
+            worldSlug={worldSlug}
+            blockId={block.id}
+            content={block.content}
+            onChange={(patch, kind) => {
+              if (kind === "text") record("text", block.id);
+              else record("structure");
+              updateBlock(block.id, { content: patch });
+            }}
+          />
+        );
       case "collection_view": {
         const collectionId =
           typeof block.content.collection_id === "string" ? block.content.collection_id : "";

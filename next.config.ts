@@ -13,6 +13,15 @@ const nextConfig: NextConfig = {
     // para la imagen (máx. 5 MB, límite del bucket) más su miniatura
     serverActions: { bodySizeLimit: "6mb" },
   },
+  async headers() {
+    return [
+      {
+        // El navegador siempre revisa si hay un service worker nuevo
+        source: "/sw.js",
+        headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }],
+      },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {

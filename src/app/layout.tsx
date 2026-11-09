@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Cinzel, Inter, JetBrains_Mono } from "next/font/google";
+import { AudioPlayerHost } from "@/components/audio/audio-player-host";
 import { es } from "@/i18n/es";
 import { themeFontClassNames } from "./fonts";
 import "./globals.css";
@@ -22,7 +23,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="es"
       className={`${cinzel.variable} ${inter.variable} ${jetbrainsMono.variable} ${themeFontClassNames} h-full antialiased`}
     >
-      <body className="min-h-full">{children}</body>
+      <body className="min-h-full">
+        {children}
+        {/* El único reproductor de audio: el layout raíz no se desmonta al navegar (F8a, AUD-03) */}
+        <AudioPlayerHost />
+      </body>
     </html>
   );
 }
