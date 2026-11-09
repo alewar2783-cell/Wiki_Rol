@@ -1,4 +1,4 @@
-import { HIDDEN_LABEL } from "@/lib/blocks/rich-text";
+import { HIDDEN_LABEL } from "@/lib/hidden-label";
 import { parsePageIcon } from "@/lib/theme/page-icon";
 import type { MapPin, PinTarget, RawPin } from "./types";
 
@@ -44,6 +44,7 @@ export const PIN_COLORS = {
   gray: "#8a8a8a",
 } as const satisfies Record<string, string>;
 export type PinColorKey = keyof typeof PIN_COLORS;
+export const PIN_COLOR_KEYS = Object.keys(PIN_COLORS) as [PinColorKey, ...PinColorKey[]];
 
 // Colores claros: el ícono va en oscuro para que se lea
 const DARK_INK: ReadonlySet<PinColorKey> = new Set(["gold", "white", "gray"]);
@@ -80,8 +81,11 @@ const ESCAPES: Record<string, string> = {
 };
 const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (char) => ESCAPES[char] ?? char);
 
-/** Solo direcciones del sitio: «//otro.sitio», «/\otro» y «https://…» llevarían a otra parte. */
-const isSiteHref = (href: string) => /^\/(?![/\\])/.test(href);
+/**
+ * Solo direcciones del sitio: «//otro.sitio», «/\otro» y «https://…» llevarían a otra parte. Tampoco
+ * valen los caracteres de control: el navegador los quita al leer, y «/<tab>/otro.sitio» sería «//otro.sitio».
+ */
+const isSiteHref = (href: string) => /^\/(?![/\\])[^\u0000-\u001f]*$/.test(href);
 
 export type PinHtmlInput = {
   label: string;
@@ -155,10 +159,10 @@ export function maskPins(pins: RawPin[], visible: VisibleTargets): MapPin[] {
     }
 
     if (hidden) {
-      // Tampoco se enseña el ícono de la página ni el color: es un «???» gris
+      // Es un «???» gris con el ícono genérico: ni el ícono ni el color insinúan qué hay detrás
       return {
         ...base,
-        icon: pin.icon === "page" ? "pin" : pin.icon,
+        icon: "pin",
         color: "gray",
         label: HIDDEN_LABEL,
         target: { kind: "hidden" },

@@ -49,6 +49,12 @@ describe("pinInput", () => {
     expect(pinInput.safeParse({ ...valid, y: Number.POSITIVE_INFINITY }).success).toBe(false);
   });
 
+  it("rechaza coordenadas más allá del lado máximo del mapa", () => {
+    expect(pinInput.safeParse({ ...valid, x: MAX_MAP_SIDE }).success).toBe(true);
+    expect(pinInput.safeParse({ ...valid, x: MAX_MAP_SIDE + 1 }).success).toBe(false);
+    expect(pinInput.safeParse({ ...valid, y: MAX_MAP_SIDE + 1 }).success).toBe(false);
+  });
+
   it("rechaza una etiqueta de más de 80 letras", () => {
     expect(pinInput.safeParse({ ...valid, label: "a".repeat(80) }).success).toBe(true);
     expect(pinInput.safeParse({ ...valid, label: "a".repeat(81) }).success).toBe(false);

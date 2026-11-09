@@ -2,6 +2,7 @@ import { InputRule, type JSONContent, Node } from "@tiptap/core";
 import Document from "@tiptap/extension-document";
 import StarterKit from "@tiptap/starter-kit";
 import type { DOMOutputSpec } from "@tiptap/pm/model";
+import { HIDDEN_LABEL } from "@/lib/hidden-label";
 import { pageHref } from "@/lib/page-path";
 import { parsePageIcon } from "@/lib/theme/page-icon";
 
@@ -12,8 +13,8 @@ import { parsePageIcon } from "@/lib/theme/page-icon";
 
 const SingleParagraphDocument = Document.extend({ content: "paragraph" });
 
-/** Lo que ve quien no puede ver la página mencionada (S-02). */
-export const HIDDEN_LABEL = "???";
+/** Lo que ve quien no puede ver la página mencionada (S-02). Vive en su propio archivo (lo usan los mapas). */
+export { HIDDEN_LABEL };
 
 /** Datos de una mención tal como llegan del servidor (get_page_blocks, F3.1). */
 export type MentionAttrs = {

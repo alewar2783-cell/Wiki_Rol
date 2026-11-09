@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { MAX_LAYER_NAME, MAX_MAP_NAME, MAX_PIN_LABEL } from "./limits";
-import { PIN_COLORS, PIN_ICONS } from "./pins";
+import { MAX_LAYER_NAME, MAX_MAP_NAME, MAX_MAP_SIDE, MAX_PIN_LABEL } from "./limits";
+import { PIN_COLOR_KEYS, PIN_ICONS } from "./pins";
 
 // Lo que el GM manda al crear o cambiar un mapa, una capa o un pin (F8b). La base vuelve a
 // comprobarlo todo (en particular que el pin caiga dentro de la imagen, que depende del mapa).
@@ -25,19 +25,18 @@ export type LayerInput = z.infer<typeof layerInput>;
 export const pinInput = z
   .object({
     layerId: id.nullable(),
-    // finito (sin NaN ni infinito) y dentro de la imagen; el máximo lo sabe el mapa, no este esquema
-    x: z.number().finite().min(0),
-    y: z.number().finite().min(0),
+    // z.number() ya rechaza NaN e infinito. El tope exacto (el tamaño del mapa) lo comprueba la base;
+    // acá se corta lo que no cabe en ninguna imagen.
+    x: z.number().min(0).max(MAX_MAP_SIDE),
+    y: z.number().min(0).max(MAX_MAP_SIDE),
     label: z.string().trim().max(MAX_PIN_LABEL),
     icon: z.enum(PIN_ICONS),
-    color: z.enum(
-      Object.keys(PIN_COLORS) as [keyof typeof PIN_COLORS, ...(keyof typeof PIN_COLORS)[]],
-    ),
+    color: z.enum(PIN_COLOR_KEYS),
     targetPageId: id.nullable(),
     targetMapId: id.nullable(),
   })
   .refine((pin) => !(pin.targetPageId && pin.targetMapId), {
-    message: "A pin can point to a page or a map, not both",
+    message: "Un pin lleva a una página o a un mapa, no a los dos",
     path: ["targetMapId"],
   });
 export type PinInput = z.infer<typeof pinInput>;

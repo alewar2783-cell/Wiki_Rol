@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { clampPoint, fromLatLng, maskPins, PIN_COLORS, PIN_ICONS, pinHtml, toLatLng } from "./pins";
+import {
+  clampPoint,
+  fromLatLng,
+  maskPins,
+  PIN_COLOR_KEYS,
+  PIN_COLORS,
+  PIN_ICONS,
+  pinHtml,
+  toLatLng,
+} from "./pins";
 import type { RawPin } from "./types";
 
 describe("coordenadas", () => {
@@ -48,6 +57,11 @@ describe("claves de íconos y colores", () => {
     ]) {
       expect(PIN_ICONS).toContain(key);
     }
+  });
+
+  it("PIN_COLOR_KEYS lista las 8 claves de color", () => {
+    expect([...PIN_COLOR_KEYS].sort()).toEqual(Object.keys(PIN_COLORS).sort());
+    expect(PIN_COLOR_KEYS).toHaveLength(8);
   });
 
   it("hay 8 colores con su hex", () => {
@@ -105,6 +119,15 @@ describe("pinHtml", () => {
     expect(html).not.toContain("<a");
     const proto = pinHtml({ ...base, href: "//malo.example/x" });
     expect(proto).not.toContain("malo.example");
+  });
+
+  it("un href con tabulador o salto de línea tras la «/» no se incrusta (el navegador lo lee como «//»)", () => {
+    for (const href of ["/\t/evil.com", "/\n/evil.com", "/\r/evil.com"]) {
+      const html = pinHtml({ ...base, href, mentionId: "abc" });
+      expect(html).not.toContain("evil.com");
+      expect(html).not.toContain("<a");
+      expect(html).not.toContain("data-mention-id");
+    }
   });
 
   it("escapa el href y el mentionId", () => {
@@ -194,10 +217,16 @@ describe("maskPins", () => {
     expect(masked?.target).toMatchObject({ kind: "page", pageIcon: "🏰" });
   });
 
-  it("un pin enmascarado no enseña el ícono de la página y se vuelve gris", () => {
-    const [masked] = maskPins([pin({ icon: "page", targetPageId: "page-secreta" })], visible);
-    expect(masked?.icon).toBe("pin");
-    expect(masked?.color).toBe("gray");
+  it("un pin enmascarado sale siempre con el ícono «pin» y gris (sin insinuar qué hay detrás)", () => {
+    const [fromPage] = maskPins([pin({ icon: "page", targetPageId: "page-secreta" })], visible);
+    expect(fromPage).toMatchObject({ icon: "pin", color: "gray" });
+    const [castle] = maskPins([pin({ icon: "castle", targetPageId: "page-secreta" })], visible);
+    expect(castle).toMatchObject({ icon: "pin", color: "gray" });
+    const [map] = maskPins(
+      [pin({ icon: "danger", color: "red", targetMapId: "map-secreto" })],
+      visible,
+    );
+    expect(map).toMatchObject({ icon: "pin", color: "gray" });
   });
 
   it("conserva el resto de los campos y el orden", () => {
