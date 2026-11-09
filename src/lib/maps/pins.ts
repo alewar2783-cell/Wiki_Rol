@@ -1,3 +1,4 @@
+import { es } from "@/i18n/es";
 import { HIDDEN_LABEL } from "@/lib/hidden-label";
 import { parsePageIcon } from "@/lib/theme/page-icon";
 import type { MapPin, PinTarget, RawPin } from "./types";
@@ -118,7 +119,9 @@ export function pinHtml(pin: PinHtmlInput): string {
 
   if (pin.href && isSiteHref(pin.href)) {
     const mention = pin.mentionId ? ` data-mention-id="${escapeHtml(pin.mentionId)}"` : "";
-    return `<a class="wiki-map-pin" href="${escapeHtml(pin.href)}"${mention} style="${style}">${inner}</a>`;
+    // Un enlace con solo un SVG no tiene nombre accesible: aria-label con la etiqueta (o un texto genérico)
+    const name = escapeHtml(pin.label || es.maps.pinFallbackLabel);
+    return `<a class="wiki-map-pin" href="${escapeHtml(pin.href)}"${mention} aria-label="${name}" style="${style}">${inner}</a>`;
   }
   return `<span class="wiki-map-pin" style="${style}">${inner}</span>`;
 }

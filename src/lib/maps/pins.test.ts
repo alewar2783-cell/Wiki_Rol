@@ -1,3 +1,4 @@
+import { es } from "@/i18n/es";
 import { describe, expect, it } from "vitest";
 import {
   clampPoint,
@@ -105,6 +106,31 @@ describe("pinHtml", () => {
     expect(html).toContain("<a");
     expect(html).toContain('href="/w/mundo/torre"');
     expect(html).toContain('data-mention-id="abc"');
+  });
+
+  it("el enlace lleva aria-label con la etiqueta (el ícono solo no tiene nombre)", () => {
+    const html = pinHtml({ ...base, href: "/w/mundo/torre", mentionId: "abc" });
+    expect(html).toContain('aria-label="Torre"');
+  });
+
+  it("la etiqueta con HTML o comillas sale escapada también en el aria-label", () => {
+    const html = pinHtml({
+      ...base,
+      label: '"><img src=x onerror=alert(1)>',
+      href: "/w/mundo/torre",
+    });
+    expect(html).toContain('aria-label="&quot;&gt;&lt;img src=x onerror=alert(1)&gt;"');
+    expect(html).not.toContain("<img");
+  });
+
+  it("un enlace sin etiqueta lleva un aria-label genérico", () => {
+    const html = pinHtml({ ...base, label: "", href: "/w/mundo/torre" });
+    expect(html).toContain(`aria-label="${es.maps.pinFallbackLabel}"`);
+  });
+
+  it("el pin sin enlace (span) no lleva aria-label", () => {
+    expect(pinHtml(base)).not.toContain("aria-label");
+    expect(pinHtml({ ...base, label: "" })).not.toContain("aria-label");
   });
 
   it("sin href ni mentionId no hay enlace ni data-mention-id", () => {

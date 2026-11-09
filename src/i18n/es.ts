@@ -1699,6 +1699,7 @@ export const es = {
     page: (title: string) => `Página: ${title}`,
     layers: "Capas",
     mapLabel: (name: string) => `Mapa: ${name}`,
+    pinFallbackLabel: "Pin del mapa",
     edit: "Editar",
     done: "Listo",
     warnBig: "Esta imagen pesa más de 10 MB. Consume mucha transferencia: conviene achicarla.",

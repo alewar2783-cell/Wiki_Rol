@@ -10,6 +10,7 @@ import { clampPoint, fromLatLng, toLatLng } from "@/lib/maps/pins";
 import type { MapData, MapPin } from "@/lib/maps/types";
 import {
   imageBounds,
+  isDragClick,
   isInternalHref,
   isModifiedClick,
   layersOn,
@@ -20,7 +21,6 @@ import {
   pinMarker,
   stackedLayers,
   visiblePins,
-  wasDrag,
   type LeafletBounds,
   type MapEditorHandlers,
 } from "@/lib/maps/viewer";
@@ -172,9 +172,12 @@ export function MapCanvas({ data, worldSlug, editor }: Props) {
         event.target instanceof Element
           ? event.target.closest<HTMLAnchorElement>("a.wiki-map-pin")
           : null;
+      // La pulsación sirve para un solo clic: si no, un Enter de teclado vería una vieja
+      const start = down;
+      down = null;
       if (!anchor) return;
       // Arrastrar el mapa empezando sobre un pin no es un clic en el pin
-      if (wasDrag(down, { x: event.clientX, y: event.clientY })) {
+      if (isDragClick({ start, detail: event.detail, x: event.clientX, y: event.clientY })) {
         event.preventDefault();
         return;
       }

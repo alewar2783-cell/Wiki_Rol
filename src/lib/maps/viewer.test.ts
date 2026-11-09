@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   imageBounds,
+  isDragClick,
   isInternalHref,
   isModifiedClick,
   layersOn,
@@ -10,7 +11,6 @@ import {
   pinMarker,
   stackedLayers,
   visiblePins,
-  wasDrag,
 } from "./viewer";
 import type { MapLayer, MapPin } from "./types";
 
@@ -199,9 +199,23 @@ describe("clics en los pines", () => {
     expect(isInternalHref(null)).toBe(false);
   });
 
-  it("arrastrar el mapa empezando sobre un pin no cuenta como clic", () => {
-    expect(wasDrag({ x: 10, y: 10 }, { x: 11, y: 12 })).toBe(false);
-    expect(wasDrag({ x: 10, y: 10 }, { x: 30, y: 10 })).toBe(true);
-    expect(wasDrag(null, { x: 30, y: 10 })).toBe(false);
+  describe("isDragClick", () => {
+    const start = { x: 10, y: 10 };
+
+    it("un clic de ratón tras mover más de 5 px es un arrastre", () => {
+      expect(isDragClick({ start, detail: 1, x: 30, y: 10 })).toBe(true);
+    });
+
+    it("un clic de ratón casi sin movimiento no es un arrastre", () => {
+      expect(isDragClick({ start, detail: 1, x: 11, y: 12 })).toBe(false);
+    });
+
+    it("sin pulsación previa no es un arrastre", () => {
+      expect(isDragClick({ start: null, detail: 1, x: 30, y: 10 })).toBe(false);
+    });
+
+    it("un clic de teclado (detail 0, coordenadas del centro) tras una pulsación lejana NO es un arrastre", () => {
+      expect(isDragClick({ start, detail: 0, x: 400, y: 300 })).toBe(false);
+    });
   });
 });

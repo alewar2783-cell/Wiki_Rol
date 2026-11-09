@@ -140,12 +140,26 @@ export const isInternalHref = (href: string | null | undefined): href is string 
 
 const DRAG_THRESHOLD_PX = 5;
 
-/** ¿Entre el botón abajo y el clic el puntero se movió lo bastante como para ser un arrastre? */
-export function wasDrag(
-  down: { x: number; y: number } | null,
-  up: { x: number; y: number },
-  threshold: number = DRAG_THRESHOLD_PX,
-): boolean {
-  if (!down) return false;
-  return Math.hypot(up.x - down.x, up.y - down.y) > threshold;
+/**
+ * ¿Este clic es el final de un arrastre del mapa (empezado sobre un pin) y no un clic en el pin?
+ * Un clic de teclado (Enter sobre un enlace enfocado) llega con `detail` 0 y coordenadas que no
+ * dicen nada: nunca es un arrastre aunque antes hubiera una pulsación del ratón.
+ */
+export function isDragClick({
+  start,
+  detail,
+  x,
+  y,
+  threshold = DRAG_THRESHOLD_PX,
+}: {
+  /** Dónde se pulsó el botón por última vez (null si no hubo pulsación desde el último clic). */
+  start: { x: number; y: number } | null;
+  /** `event.detail` del clic: 0 si lo generó el teclado. */
+  detail: number;
+  x: number;
+  y: number;
+  threshold?: number;
+}): boolean {
+  if (!start || detail === 0) return false;
+  return Math.hypot(x - start.x, y - start.y) > threshold;
 }
