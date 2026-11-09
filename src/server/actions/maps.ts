@@ -27,7 +27,14 @@ const failure = (error: string): Outcome => ({ ok: false, error });
 /** Traduce el error de la base. `message` solo se mira para repartir los 23514 (los disparadores hablan en español). */
 function fail(code: string | undefined, message?: string): Outcome {
   if (code === "42501") return failure(es.maps.errors.onlyGm);
-  if (code === "23503") return failure(es.maps.errors.badTarget);
+  if (code === "23503") {
+    // El nombre de la clave foránea viaja en el mensaje de Postgres: permite decir cuál falló
+    if (message?.includes("layer_id")) return failure(es.maps.errors.badLayer);
+    if (message && /target_|asset_id|page_id/.test(message)) {
+      return failure(es.maps.errors.badTarget);
+    }
+    return failure(es.maps.errors.badReference);
+  }
   if (code === "23514") {
     if (message?.includes("capas")) return failure(es.maps.errors.layerLimit(MAX_LAYERS));
     if (message?.includes("pines")) {
@@ -43,6 +50,18 @@ function fail(code: string | undefined, message?: string): Outcome {
 }
 
 const invalid = () => failure(es.maps.errors.invalid);
+
+type Written = { error: { code?: string; message?: string } | null; data: unknown[] | null };
+
+/**
+ * Resultado de un UPDATE o DELETE que pidió `.select("id")`: si no cambió ninguna fila (RLS no lo
+ * deja, o ya no existe) no salió bien, aunque la base no devuelva error.
+ */
+function settle(result: Written): Outcome {
+  if (result.error) return fail(result.error.code, result.error.message);
+  if (!result.data || result.data.length === 0) return failure(es.maps.errors.notFound);
+  return done();
+}
 
 /** Termina bien: refresca la lista de mapas y la pantalla de cada mapa (de todos los mundos: el patrón no lleva slug). */
 function done<T extends object>(extra?: T): Outcome & T {
@@ -136,8 +155,7 @@ export async function updateMap(
   };
   if (Object.keys(update).length === 0) return invalid();
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.from("maps").update(update).eq("id", mapId);
-  return error ? fail(error.code, error.message) : done();
+  return settle(await supabase.from("maps").update(update).eq("id", mapId).select("id"));
 }
 
 /**
@@ -147,8 +165,7 @@ export async function updateMap(
 export async function deleteMap(mapId: string): Promise<Outcome> {
   if (!id.safeParse(mapId).success) return invalid();
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.from("maps").delete().eq("id", mapId);
-  return error ? fail(error.code, error.message) : done();
+  return settle(await supabase.from("maps").delete().eq("id", mapId).select("id"));
 }
 
 // --- Capas -----------------------------------------------------------------------------------------
@@ -204,16 +221,14 @@ export async function updateLayer(
   };
   if (Object.keys(update).length === 0) return invalid();
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.from("map_layers").update(update).eq("id", layerId);
-  return error ? fail(error.code, error.message) : done();
+  return settle(await supabase.from("map_layers").update(update).eq("id", layerId).select("id"));
 }
 
 /** Borra la capa. Ojo: sus pines se borran con ella (cascada). */
 export async function deleteLayer(layerId: string): Promise<Outcome> {
   if (!id.safeParse(layerId).success) return invalid();
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.from("map_layers").delete().eq("id", layerId);
-  return error ? fail(error.code, error.message) : done();
+  return settle(await supabase.from("map_layers").delete().eq("id", layerId).select("id"));
 }
 
 // --- Pines -----------------------------------------------------------------------------------------
@@ -287,15 +302,13 @@ export async function updatePin(
   };
   if (Object.keys(update).length === 0) return invalid();
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.from("map_pins").update(update).eq("id", pinId);
-  return error ? fail(error.code, error.message) : done();
+  return settle(await supabase.from("map_pins").update(update).eq("id", pinId).select("id"));
 }
 
 export async function deletePin(pinId: string): Promise<Outcome> {
   if (!id.safeParse(pinId).success) return invalid();
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.from("map_pins").delete().eq("id", pinId);
-  return error ? fail(error.code, error.message) : done();
+  return settle(await supabase.from("map_pins").delete().eq("id", pinId).select("id"));
 }
 
 // --- Visibilidad y bloque --------------------------------------------------------------------------
@@ -314,13 +327,13 @@ export async function setMapVisibility(
     visible_to: parsed.data.visibility === "custom" ? parsed.data.visibleTo : [],
   };
   const supabase = await createSupabaseServerClient();
-  const result =
+  return settle(
     target === "map"
-      ? await supabase.from("maps").update(change).eq("id", targetId)
+      ? await supabase.from("maps").update(change).eq("id", targetId).select("id")
       : target === "layer"
-        ? await supabase.from("map_layers").update(change).eq("id", targetId)
-        : await supabase.from("map_pins").update(change).eq("id", targetId);
-  return result.error ? fail(result.error.code, result.error.message) : done();
+        ? await supabase.from("map_layers").update(change).eq("id", targetId).select("id")
+        : await supabase.from("map_pins").update(change).eq("id", targetId).select("id"),
+  );
 }
 
 /** Los datos de un mapa para el bloque «Mapa» de una página (null si no se ve: «Mapa no disponible»). */

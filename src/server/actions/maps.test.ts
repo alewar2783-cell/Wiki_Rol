@@ -14,10 +14,24 @@ import {
   updatePin,
 } from "./maps";
 
-type Call = { table: string; op: string; payload?: unknown; filters: string[][] };
+type Call = {
+  table: string;
+  op: string;
+  payload?: unknown;
+  filters: string[][];
+  selected?: string;
+};
 
 const mocks = vi.hoisted(() => ({
-  calls: [] as { table: string; op: string; payload?: unknown; filters: string[][] }[],
+  calls: [] as {
+    table: string;
+    op: string;
+    payload?: unknown;
+    filters: string[][];
+    selected?: string;
+  }[],
+  /** Las filas que devuelve un UPDATE o DELETE con `.select("id")` (vacío: no cambió ninguna). */
+  data: [{ id: "fila" }] as { id: string }[],
   error: null as { code?: string; message?: string } | null,
   revalidatePath: vi.fn(),
   refresh: vi.fn(),
@@ -40,7 +54,12 @@ function chain(table: string) {
     call.filters.push([column, String(value)]);
     return proxy;
   };
-  proxy.then = (resolve: (value: unknown) => void) => resolve({ error: mocks.error });
+  proxy.select = (columns: string) => {
+    call.selected = columns;
+    return proxy;
+  };
+  proxy.then = (resolve: (value: unknown) => void) =>
+    resolve({ error: mocks.error, data: mocks.error ? null : mocks.data });
   return proxy;
 }
 
@@ -72,6 +91,7 @@ const validPin: PinInput = {
 beforeEach(() => {
   mocks.calls = [];
   mocks.error = null;
+  mocks.data = [{ id: "fila" }];
   mocks.revalidatePath.mockClear();
   mocks.refresh.mockClear();
   mocks.getMapData.mockReset();
@@ -104,6 +124,8 @@ describe("createMap", () => {
     expect(row).not.toHaveProperty("visible_to");
     expect(result).toHaveProperty("mapId", row.id);
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/w/[worldSlug]/mapas", "page");
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/w/[worldSlug]/mapas/[mapId]", "page");
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
   });
 
   test.each([
@@ -234,8 +256,12 @@ describe("capas", () => {
     expect((await addLayer(input)).error).toBe("Un mapa tiene como máximo 12 capas.");
   });
 
-  test("una imagen de otro mundo (23503) se explica", async () => {
-    mocks.error = { code: "23503" };
+  test("una imagen de otro mundo (23503 de asset_id) se explica", async () => {
+    mocks.error = {
+      code: "23503",
+      message:
+        'insert or update on table "map_layers" violates foreign key constraint "map_layers_asset_id_world_id_fkey"',
+    };
     expect((await addLayer(input)).error).toBe("El destino o la imagen no es de este mundo.");
   });
 
@@ -320,11 +346,26 @@ describe("pines", () => {
     expect(mocks.calls).toEqual([]);
   });
 
-  test("un destino de otro mundo (23503 de la clave foránea compuesta) se explica", async () => {
-    mocks.error = { code: "23503" };
+  const fk = (constraint: string) => ({
+    code: "23503",
+    message: `insert or update on table "map_pins" violates foreign key constraint "${constraint}"`,
+  });
+
+  test("un destino de otro mundo (23503 de target_page_id) se explica", async () => {
+    mocks.error = fk("map_pins_target_page_id_world_id_fkey");
     const result = await addPin({ ...input, targetPageId: PAGE });
     expect(result.error).toBe("El destino o la imagen no es de este mundo.");
     expect(result).not.toHaveProperty("pinId");
+  });
+
+  test("una capa de otro mapa (23503 de layer_id) tiene su propio mensaje", async () => {
+    mocks.error = fk("map_pins_layer_id_map_id_fkey");
+    expect((await addPin({ ...input, layerId: LAYER })).error).toBe("La capa no es de este mapa.");
+  });
+
+  test("un 23503 que no se reconoce da un aviso neutral", async () => {
+    mocks.error = { code: "23503" };
+    expect((await addPin(input)).error).toBe("El destino, la capa o la imagen no es válido.");
   });
 
   test("pasar de 300 pines se explica con el número", async () => {
@@ -470,4 +511,53 @@ describe("loadMapEmbed", () => {
     mocks.getMapData.mockResolvedValue(null);
     expect(await loadMapEmbed("mundo", MAP)).toBeNull();
   });
+});
+
+describe("update y delete que no cambian ninguna fila", () => {
+  const visibility = { visibility: "all", visibleTo: [] };
+  const actions: [string, string, () => Promise<{ ok: boolean; error: string | null }>][] = [
+    ["updateMap", "maps", () => updateMap(MAP, { name: "Nuevo" })],
+    ["deleteMap", "maps", () => deleteMap(MAP)],
+    ["updateLayer", "map_layers", () => updateLayer(LAYER, { opacity: 0.5 })],
+    ["deleteLayer", "map_layers", () => deleteLayer(LAYER)],
+    ["updatePin", "map_pins", () => updatePin(PIN, { x: 1 })],
+    ["deletePin", "map_pins", () => deletePin(PIN)],
+    ["setMapVisibility (mapa)", "maps", () => setMapVisibility("map", MAP, visibility)],
+    ["setMapVisibility (capa)", "map_layers", () => setMapVisibility("layer", LAYER, visibility)],
+    ["setMapVisibility (pin)", "map_pins", () => setMapVisibility("pin", PIN, visibility)],
+  ];
+
+  test.each(actions)("%s: sin filas cambiadas es un error, no ok", async (_name, table, run) => {
+    mocks.data = [];
+    const result = await run();
+    expect(result).toEqual({
+      ok: false,
+      error: "No se pudo: el elemento ya no existe o no tienes permiso para cambiarlo.",
+    });
+    expect(mocks.calls[0]).toMatchObject({ table, selected: "id" });
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+    expect(mocks.refresh).not.toHaveBeenCalled();
+  });
+
+  test.each(actions)(
+    "%s: con una fila cambiada sale bien y refresca",
+    async (_name, table, run) => {
+      mocks.data = [{ id: "fila" }];
+      expect(await run()).toEqual({ ok: true, error: null });
+      expect(mocks.calls[0]).toMatchObject({ table, selected: "id" });
+      expect(mocks.refresh).toHaveBeenCalledTimes(1);
+      expect(mocks.revalidatePath).toHaveBeenCalledWith("/w/[worldSlug]/mapas", "page");
+    },
+  );
+
+  test.each(actions)(
+    "%s: un error de la base sigue ganando a las filas",
+    async (_name, _table, run) => {
+      mocks.error = { code: "42501" };
+      expect(await run()).toMatchObject({
+        ok: false,
+        error: "Solo el GM del mundo puede hacer esto.",
+      });
+    },
+  );
 });

@@ -66,14 +66,13 @@ export async function getMapData(worldSlug: string, mapId: string): Promise<MapD
       .order("created_at", { ascending: true }),
   ]);
 
-  // `position` es la clave fraccionaria de la base (ya viene en orden de apilado); al navegador le
-  // llega el lugar en esa pila
-  const layers: MapLayer[] = (layersResult.data ?? []).map((row, index) => ({
+  // `position` es la clave fraccionaria de la base, tal cual (la lista ya viene en orden de apilado)
+  const layers: MapLayer[] = (layersResult.data ?? []).map((row) => ({
     id: row.id,
     name: row.name,
     assetId: row.asset_id,
     opacity: Number(row.opacity),
-    position: index,
+    position: row.position,
   }));
   const layerIds = new Set(layers.map((layer) => layer.id));
 

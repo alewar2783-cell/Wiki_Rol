@@ -40,7 +40,8 @@ export type MapLayer = {
   name: string;
   assetId: string;
   opacity: number;
-  position: number;
+  /** Clave de orden fraccionaria (la de la base): sirve para `generateKeyBetween` con las vecinas. */
+  position: string;
 };
 
 export type MapData = {

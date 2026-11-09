@@ -1714,6 +1714,9 @@ export const es = {
       pinOutside: "El pin tiene que caer dentro de la imagen del mapa.",
       sizeMismatch: "El tamaño del mapa no coincide con el de su imagen.",
       badTarget: "El destino o la imagen no es de este mundo.",
+      badLayer: "La capa no es de este mapa.",
+      badReference: "El destino, la capa o la imagen no es válido.",
+      notFound: "No se pudo: el elemento ya no existe o no tienes permiso para cambiarlo.",
     },
   },
   settings: {

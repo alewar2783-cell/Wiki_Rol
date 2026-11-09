@@ -131,8 +131,8 @@ describe("getMapData", () => {
       expansionId: null,
     });
     expect(data?.layers).toEqual([
-      { id: LAYER_A, name: "Rutas", assetId: ID(41), opacity: 0.5, position: 0 },
-      { id: LAYER_B, name: "Nombres", assetId: ID(42), opacity: 1, position: 1 },
+      { id: LAYER_A, name: "Rutas", assetId: ID(41), opacity: 0.5, position: "a0" },
+      { id: LAYER_B, name: "Nombres", assetId: ID(42), opacity: 1, position: "a1" },
     ]);
     expect(calledWith("map_layers", "order", "position")).toBe(true);
   });
@@ -237,10 +237,22 @@ describe("getMapData", () => {
     expect(JSON.stringify(data)).not.toContain(LAYER_B);
   });
 
-  test("las capas ocultas no vienen: solo están las que devolvió la base", async () => {
-    mocks.rows.map_layers = [];
+  test("las capas ocultas no vienen y sus pines tampoco, aunque la base los devolviera", async () => {
+    // La base solo devolvió la capa visible; el pin de la capa oculta (B) y el de una capa
+    // desconocida no pueden salir, y la clave de orden de la visible llega tal cual
+    mocks.rows.map_layers = [
+      { id: LAYER_A, name: "Visible", asset_id: ID(41), opacity: 1, position: "a0V" },
+    ];
+    mocks.rows.map_pins = [
+      pin(1, { layer_id: LAYER_A }),
+      pin(2, { layer_id: LAYER_B, label: "CANARIO-capa-oculta" }),
+      pin(3, { layer_id: ID(12), label: "CANARIO-capa-ajena" }),
+    ];
     const data = await getMapData("mundo", MAP);
-    expect(data?.layers).toEqual([]);
+    expect(data?.layers.map((layer) => layer.id)).toEqual([LAYER_A]);
+    expect(data?.layers[0]?.position).toBe("a0V");
+    expect(data?.pins.map((one) => one.id)).toEqual([ID(101)]);
+    expect(JSON.stringify(data)).not.toContain("CANARIO");
   });
 
   test("un ícono o color desconocido cae a los de por defecto", async () => {
