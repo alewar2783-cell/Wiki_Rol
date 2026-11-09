@@ -1695,6 +1695,7 @@ export const es = {
     hiddenPin: "???",
     unavailable: "Mapa no disponible",
     openMap: "Abrir mapa",
+    embedPick: "Elige qué mapa mostrar",
     backTo: (name: string) => `Volver a ${name}`,
     page: (title: string) => `Página: ${title}`,
     layers: "Capas",

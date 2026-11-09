@@ -56,6 +56,7 @@ import { flattenBlocks, getLockedVariables, getPageBlocks } from "@/server/queri
 import { pageVariables } from "@/lib/sheet/sheet";
 import { getSheetIdOfPage } from "@/server/queries/sheets";
 import { collectionAssetIds, getCollection } from "@/server/queries/collections";
+import { getMapList } from "@/server/queries/maps";
 import { getPageBacklinks } from "@/server/queries/links";
 import { getPageInfobox, infoboxAssetIds } from "@/server/queries/infobox";
 import { getPageHistory } from "@/server/queries/save-points";
@@ -235,15 +236,24 @@ async function PageContent({
   // Una carpeta que es colección muestra su tabla; sus entradas no se listan como subpáginas
   const collectionId = node?.ownCollectionId ?? null;
   const collection = collectionId ? await getCollection(collectionId, viewAs?.id) : null;
-  const [collectionImages, templates, defaultTemplateId, badges, expansions, columnExpansions] =
-    await Promise.all([
-      collection ? getImageUrls(collectionAssetIds(collection)) : Promise.resolve({}),
-      editing ? getTemplates(world.id) : Promise.resolve([]),
-      editing && collectionId ? getDefaultTemplateId(collectionId) : Promise.resolve(null),
-      getPageBadges(page.id, viewAs?.id),
-      editing ? getExpansions(world.id) : Promise.resolve([]),
-      editing && collectionId ? getColumnExpansions(collectionId) : Promise.resolve({}),
-    ]);
+  const [
+    collectionImages,
+    templates,
+    defaultTemplateId,
+    badges,
+    expansions,
+    columnExpansions,
+    mapOptions,
+  ] = await Promise.all([
+    collection ? getImageUrls(collectionAssetIds(collection)) : Promise.resolve({}),
+    editing ? getTemplates(world.id) : Promise.resolve([]),
+    editing && collectionId ? getDefaultTemplateId(collectionId) : Promise.resolve(null),
+    getPageBadges(page.id, viewAs?.id),
+    editing ? getExpansions(world.id) : Promise.resolve([]),
+    editing && collectionId ? getColumnExpansions(collectionId) : Promise.resolve({}),
+    // Solo el GM que edita recibe la lista de mapas (para el bloque «Mapa»): un jugador no la pide
+    editing && isPage ? getMapList(world.id) : Promise.resolve([]),
+  ]);
   const expansion = badges.expansion;
   const children = (node?.children ?? []).filter(
     (child) => !collectionId || child.collectionId !== collectionId,
@@ -428,6 +438,7 @@ async function PageContent({
                 audiences={audienceOptions ?? emptyAudiences}
                 hasUnsaved={history.hasUnsaved}
                 collections={collectionsOf(tree)}
+                maps={mapOptions.map((map) => ({ id: map.id, name: map.name }))}
                 properties={sheetProperties}
               />
             ) : writingEntry ? (
