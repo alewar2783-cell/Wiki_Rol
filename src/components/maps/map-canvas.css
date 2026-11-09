@@ -1,0 +1,80 @@
+/* Pines y fondo del mapa (F8b). El HTML de cada pin sale de `pinHtml` (src/lib/maps/pins.ts). */
+
+.wiki-map .leaflet-container {
+  background: var(--wiki-canvas, #1a1a1a);
+  font: inherit;
+  outline-offset: -2px;
+}
+
+/* El contenedor del `divIcon` mide 0×0 y está justo en la coordenada del pin; el pin se centra en él */
+.wiki-map-pin-wrap {
+  background: none;
+  border: 0;
+}
+
+.leaflet-container .wiki-map-pin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  transform: translate(-50%, -50%);
+  border-radius: 9999px;
+  background: var(--pin-color);
+  color: var(--pin-ink);
+  box-shadow:
+    0 0 0 2px rgb(255 255 255 / 0.9),
+    0 2px 6px rgb(0 0 0 / 0.55);
+  font-size: 1rem;
+  line-height: 1;
+  text-decoration: none;
+  transition: transform 120ms ease;
+}
+
+.leaflet-container a.wiki-map-pin {
+  cursor: pointer;
+}
+
+.leaflet-container span.wiki-map-pin {
+  cursor: default;
+}
+
+.leaflet-container a.wiki-map-pin:hover,
+.leaflet-container a.wiki-map-pin:focus-visible {
+  transform: translate(-50%, -50%) scale(1.12);
+}
+
+.leaflet-container a.wiki-map-pin:focus-visible {
+  outline: 2px solid var(--wiki-accent, #d4a24c);
+  outline-offset: 3px;
+}
+
+.wiki-map-pin__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wiki-map-pin__label {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 6px);
+  transform: translateY(-50%);
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgb(20 20 20 / 0.78);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .leaflet-container .wiki-map-pin {
+    transition: none;
+  }
+}

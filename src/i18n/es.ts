@@ -1698,6 +1698,7 @@ export const es = {
     backTo: (name: string) => `Volver a ${name}`,
     page: (title: string) => `Página: ${title}`,
     layers: "Capas",
+    mapLabel: (name: string) => `Mapa: ${name}`,
     edit: "Editar",
     done: "Listo",
     warnBig: "Esta imagen pesa más de 10 MB. Consume mucha transferencia: conviene achicarla.",
