@@ -50,6 +50,10 @@ export const blockContentSchemas = {
     cover_asset_id: z.uuid().optional(),
     loop: z.boolean().optional(),
   }),
+  // F8b (MAP-01): un mapa del mundo, dibujado en solo lectura
+  map_embed: z.object({
+    map_id: z.uuid().optional(),
+  }),
   // ED-09: una tabla o galería de una colección (y con qué vista guardada empieza)
   collection_view: z.object({
     collection_id: z.uuid().optional(),

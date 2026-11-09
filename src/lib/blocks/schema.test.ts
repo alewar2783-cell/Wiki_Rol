@@ -56,6 +56,30 @@ describe("parseBlockOps", () => {
   });
 });
 
+describe("bloque map_embed", () => {
+  it("acepta un mapa por id (o ninguno todavía)", () => {
+    expect(blockContentSchemas.map_embed.safeParse({ map_id: A }).success).toBe(true);
+    expect(blockContentSchemas.map_embed.safeParse({}).success).toBe(true);
+  });
+
+  it("rechaza un map_id que no es un uuid", () => {
+    expect(blockContentSchemas.map_embed.safeParse({ map_id: "x" }).success).toBe(false);
+  });
+
+  it("pasa por parseBlockOps como cualquier otro tipo", () => {
+    expect(
+      parseBlockOps([
+        { op: "insert", id: A, type: "map_embed", content: { map_id: B }, position: "a0" },
+      ]).ok,
+    ).toBe(true);
+    expect(
+      parseBlockOps([
+        { op: "insert", id: A, type: "map_embed", content: { map_id: "x" }, position: "a0" },
+      ]).ok,
+    ).toBe(false);
+  });
+});
+
 describe("bloque audio", () => {
   const ID = "00000000-0000-4000-8000-0000000000a3";
   it("valida asset, titulo, portada y bucle", () => {

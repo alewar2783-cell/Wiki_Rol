@@ -77,6 +77,12 @@ export const blockCatalog: CatalogItem[] = [
     keywords: ["audio", "musica", "sonido", "voz"],
   },
   {
+    key: "map_embed",
+    type: "map_embed",
+    label: es.blocks.types.map_embed!,
+    keywords: ["mapa", "pines", "region"],
+  },
+  {
     key: "collection_view",
     type: "collection_view",
     label: es.blocks.types.collection_view!,
