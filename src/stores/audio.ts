@@ -24,6 +24,8 @@ type AudioState = {
   volume: number;
   loop: boolean;
   failed: boolean;
+  /** Cuántas veces hay que volver a cargar el archivo (reintento tras un error). */
+  reloads: number;
   /** Un salto pedido (barra de progreso o minuto recordado) que el <audio> todavía no hizo. */
   pendingSeek: number | null;
   /** Cuántas vistas de cada origen hay montadas ahora (clave → cantidad). */
@@ -54,6 +56,7 @@ export const useAudioStore = create<AudioState>()((set, get) => ({
   volume: 1,
   loop: false,
   failed: false,
+  reloads: 0,
   pendingSeek: null,
   views: {},
 
@@ -61,7 +64,12 @@ export const useAudioStore = create<AudioState>()((set, get) => ({
     const { track: current, origin: currentOrigin } = get();
     const same = current?.assetId === track.assetId && currentOrigin?.viewKey === origin.viewKey;
     if (same) {
-      set({ playing: true, failed: false });
+      // Tras un error el <audio> no reintenta solo: hay que pedirle que cargue el archivo de nuevo
+      set((state) => ({
+        playing: true,
+        failed: false,
+        reloads: state.failed ? state.reloads + 1 : state.reloads,
+      }));
       return;
     }
     set({
@@ -72,7 +80,8 @@ export const useAudioStore = create<AudioState>()((set, get) => ({
       duration: 0,
       loop: options?.loop ?? false,
       failed: false,
-      pendingSeek: null,
+      // el mismo audio desde otro bloque no cambia de archivo: se le pide volver al principio
+      pendingSeek: 0,
     });
   },
   toggle: () => {

@@ -174,10 +174,10 @@ describe("finalizeAudioUpload", () => {
     expect(mocks.insert).toHaveBeenCalledWith(expect.objectContaining({ duration_s: null }));
   });
 
-  test("si no se puede crear la fila (no es GM), borra el objeto y no sigue", async () => {
-    mocks.insert.mockResolvedValue({ error: new Error("RLS") });
+  test("si no se puede crear la fila no sigue y NO toca el objeto (puede ser de un audio ya registrado)", async () => {
+    mocks.insert.mockResolvedValue({ error: { code: "23505", message: "ya existe" } });
     expect(await finalizeAudioUpload(input)).toEqual({ error: es.audio.errors.failed });
-    expect(mocks.remove).toHaveBeenCalledWith([path]);
+    expect(mocks.remove).not.toHaveBeenCalled();
     expect(mocks.info).not.toHaveBeenCalled();
   });
 });

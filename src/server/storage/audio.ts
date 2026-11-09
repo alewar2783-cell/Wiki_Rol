@@ -83,10 +83,10 @@ export async function finalizeAudioUpload(input: {
     size_bytes: 0,
     duration_s: durationS,
   });
-  if (insertError) {
-    await bucket.remove([path]); // no es GM de ese mundo (o ya estaba registrado): no dejar el archivo
-    return failed;
-  }
+  // Ojo: si la fila no se pudo crear NO se toca el objeto. Puede ser que ese audio ya esté registrado (una segunda
+  // confirmación con los mismos datos) y borrarlo dejaría rotos los bloques que lo usan. Quien no es GM nunca llega
+  // acá con un archivo: Storage no le da permiso de subida.
+  if (insertError) return failed;
 
   const discard = async (error: string) => {
     await supabase

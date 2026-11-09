@@ -20,7 +20,6 @@ import {
 import type { FormState } from "@/server/actions/worlds";
 import type { ImageInfo } from "@/server/queries/assets";
 import type { Infobox, InfoboxImage, InfoboxProperty } from "@/server/queries/infobox";
-import { pageHref } from "@/lib/page-path";
 import { PropertyAudio } from "@/components/audio/property-audio";
 import { useAudioUpload } from "@/components/audio/use-audio-upload";
 import { useImageUpload } from "../editor/use-image-upload";
@@ -599,12 +598,11 @@ function ValueEditor({
               propertyId={property.id}
               label={property.label}
               assetId={assetId}
-              pageHref={pageHref(worldSlug, pageId)}
             />
           )}
           <label className="text-wiki-muted hover:text-wiki-text flex cursor-pointer items-center gap-2 text-xs">
             {audio.uploading ? <Loader2 size={14} className="animate-spin" /> : <Music size={14} />}
-            {audio.uploading ? es.audio.uploading : assetId ? es.audio.replace : es.audio.noAudio}
+            {audio.uploading ? es.audio.uploading : assetId ? es.audio.replace : es.audio.pick}
             <input
               type="file"
               accept=".mp3,.ogg,.wav,.m4a,audio/mpeg,audio/ogg,audio/wav,audio/mp4,audio/x-m4a"

@@ -49,7 +49,8 @@ function mimeOf(name: string, type: string): AudioMime | null {
   const lower = type.toLowerCase();
   const candidate = ALIAS[lower] ?? lower;
   if (isAudioMime(candidate)) return candidate;
-  if (lower !== "") return null;
+  // Sin tipo (o uno genérico, como en algunos selectores de Android o Linux): se mira la extensión
+  if (lower !== "" && lower !== "application/octet-stream") return null;
   const extension = name.split(".").pop()?.toLowerCase() ?? "";
   return BY_EXTENSION[extension] ?? null;
 }

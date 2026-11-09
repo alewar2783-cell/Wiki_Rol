@@ -41,6 +41,17 @@ describe("loadSavedPlayer", () => {
     });
   });
 
+  it("descarta una pista cuyo origen sale del sitio o cuyo mundo no es un slug", () => {
+    for (const bad of [
+      { ...track, originHref: "//malo.example/x" },
+      { ...track, originHref: "https://malo.example/x" },
+      { ...track, worldSlug: "../otro" },
+    ]) {
+      const saved = loadSavedPlayer(storageWith(JSON.stringify({ volume: 1, track: bad })));
+      expect(saved.track).toBeNull();
+    }
+  });
+
   it("ida y vuelta", () => {
     let stored: string | null = null;
     const saved: SavedPlayer = { volume: 0.7, track };

@@ -1,7 +1,7 @@
 -- Tests pgTAP de F8a: quién puede leer un archivo de audio (y la portada de su bloque) con can_read_asset.
 -- El audio no tiene visibilidad propia: se lee si se ve el bloque `audio` o la propiedad `audio` que lo usa.
 begin;
-select plan(11);
+select plan(14);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('11111111-1111-1111-1111-111111111111', 'gm@test.local', '{"full_name": "GM"}'),
@@ -99,6 +99,34 @@ select throws_ok($$
   insert into public.assets (world_id, storage_path, kind, mime, size_bytes, duration_s)
   values ('a0000000-0000-0000-0000-000000000000', 'a0000000-0000-0000-0000-000000000000/cero.mp3', 'audio', 'audio/mpeg', 10, 0)
 $$, '23514', null, 'la duración no puede ser 0');
+
+
+-- ── Solo el GM pone audios en los bloques (un jugador podría apuntar a un audio oculto cuyo id conoce) ──
+-- Se prueba con el rol de la base (que se salta RLS) y la identidad de Ana: así falla el disparador, no las políticas.
+create function pg_temp.as_ana_unrestricted() returns void language sql as $$
+  select set_config('role', 'postgres', true),
+         set_config('request.jwt.claims', json_build_object('sub', '22222222-2222-2222-2222-222222222222', 'role', 'authenticated')::text, true);
+$$;
+create function pg_temp.as_gm_unrestricted() returns void language sql as $$
+  select set_config('role', 'postgres', true),
+         set_config('request.jwt.claims', json_build_object('sub', '11111111-1111-1111-1111-111111111111', 'role', 'authenticated')::text, true);
+$$;
+select pg_temp.as_ana_unrestricted();
+select throws_ok($$
+  insert into public.blocks (world_id, page_id, type, content, position)
+  values ('a0000000-0000-0000-0000-000000000000', 'e1000000-0000-0000-0000-000000000000', 'audio',
+          jsonb_build_object('asset_id', 'c0000000-0000-0000-0000-000000000003'), 'z0')
+$$, '42501', null, 'un jugador no puede crear un bloque de audio');
+insert into public.blocks (id, world_id, page_id, type, content, position) values
+  (pg_temp.id(300), 'a0000000-0000-0000-0000-000000000000', 'e1000000-0000-0000-0000-000000000000', 'paragraph', '{}', 'z2');
+select throws_ok($$
+  update public.blocks set type = 'audio' where id = 'c0000000-0000-0000-0000-000000000300'
+$$, '42501', null, 'ni convertir uno de texto en audio');
+select pg_temp.as_gm_unrestricted();
+select lives_ok($$
+  insert into public.blocks (world_id, page_id, type, content, position)
+  values ('a0000000-0000-0000-0000-000000000000', 'e1000000-0000-0000-0000-000000000000', 'audio', '{}', 'z1')
+$$, 'el GM sí puede');
 
 select * from finish();
 rollback;

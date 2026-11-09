@@ -113,11 +113,13 @@ export function AudioControls({
 }) {
   useAudioView(origin.viewKey);
   const connected = useAudioStore((state) => isCurrent(state, track.assetId, origin.viewKey));
-  const playing = useAudioStore((state) => state.playing);
-  const time = useAudioStore((state) => state.time);
-  const duration = useAudioStore((state) => state.duration);
-  const storeLoop = useAudioStore((state) => state.loop);
-  const failed = useAudioStore((state) => state.failed);
+  // Solo la vista que suena sigue el tiempo: las demás (p. ej. muchas celdas de audio de una tabla) no se redibujan
+  // con cada tic del reproductor
+  const playing = useAudioStore((state) => connected && state.playing);
+  const time = useAudioStore((state) => (connected ? state.time : 0));
+  const duration = useAudioStore((state) => (connected ? state.duration : 0));
+  const storeLoop = useAudioStore((state) => connected && state.loop);
+  const failed = useAudioStore((state) => connected && state.failed);
 
   return (
     <AudioControlsView

@@ -28,6 +28,15 @@ describe("checkAudioFile", () => {
     });
   });
 
+  it("si el navegador da un tipo genérico, también se infiere de la extensión", () => {
+    expect(
+      checkAudioFile({ name: "voz.mp3", type: "application/octet-stream", size: 1000 }),
+    ).toMatchObject({ ok: true, mime: "audio/mpeg" });
+    expect(
+      checkAudioFile({ name: "voz.exe", type: "application/octet-stream", size: 1000 }),
+    ).toEqual({ ok: false, reason: "type" });
+  });
+
   it("avisa desde 10 MB y rechaza más de 20 MB", () => {
     expect(WARN_AUDIO_BYTES).toBe(10 * MB);
     expect(MAX_AUDIO_BYTES).toBe(20 * MB);

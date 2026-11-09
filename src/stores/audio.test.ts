@@ -55,6 +55,18 @@ describe("play (una sola pista, AUD-04)", () => {
     store().play(A, originB);
     expect(store().time).toBe(0);
     expect(store().origin).toEqual(originB);
+    // el <audio> no cambia de archivo, así que hay que pedirle que vuelva al principio
+    expect(store().pendingSeek).toBe(0);
+  });
+
+  test("tras un error, volver a pulsar play recarga el archivo para reintentar", () => {
+    store().play(A, originA);
+    store().fail();
+    const before = store().reloads;
+    store().play(A, originA);
+    expect(store().failed).toBe(false);
+    expect(store().playing).toBe(true);
+    expect(store().reloads).toBe(before + 1);
   });
 
   test("el bucle del bloque se aplica al empezar y un fallo anterior se borra", () => {

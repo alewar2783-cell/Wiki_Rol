@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { loadSavedPlayer, savePlayer } from "@/lib/audio/persist";
+import { isRealPlayFailure } from "@/lib/audio/play-error";
 import { audioUrl, selectMiniVisible, useAudioStore } from "@/stores/audio";
 import { MiniPlayerView } from "./mini-player";
 
@@ -51,6 +52,7 @@ export function AudioPlayerHost() {
   const volume = useAudioStore((state) => state.volume);
   const loop = useAudioStore((state) => state.loop);
   const pendingSeek = useAudioStore((state) => state.pendingSeek);
+  const reloads = useAudioStore((state) => state.reloads);
 
   // Al cargar la app: recuperar el volumen y la última pista (en pausa)
   useEffect(() => {
@@ -72,16 +74,17 @@ export function AudioPlayerHost() {
       audio.removeAttribute("src");
       audio.load();
     }
-  }, [assetId]);
+  }, [assetId, reloads]);
 
   // Play / pausa
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio || !assetId) return;
     if (playing) {
-      audio.play().catch(() => {
-        // el navegador no dejó (sin gesto) o el archivo no se pudo leer
-        useAudioStore.getState().fail();
+      audio.play().catch((error: unknown) => {
+        // El navegador no dejó (sin gesto) o el archivo no se pudo leer. Un play() interrumpido por una pausa o por
+        // otra pista no es un fallo.
+        if (isRealPlayFailure(error)) useAudioStore.getState().fail();
       });
     } else {
       audio.pause();

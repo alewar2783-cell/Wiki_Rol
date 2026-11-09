@@ -7,11 +7,15 @@ import { z } from "zod";
 const KEY = "wiki.audio.v1";
 
 const savedTrack = z.object({
-  worldSlug: z.string().min(1).max(100),
+  worldSlug: z.string().regex(/^[a-z0-9][a-z0-9-]{0,99}$/),
   assetId: z.uuid(),
   title: z.string().max(200),
   coverAssetId: z.uuid().nullable(),
-  originHref: z.string().startsWith("/").max(500),
+  // una dirección DEL sitio: «//otro.sitio» y «https://…» llevarían a otra parte
+  originHref: z
+    .string()
+    .regex(/^\/(?!\/)/)
+    .max(500),
   originLabel: z.string().max(200),
   viewKey: z.string().min(1).max(200),
   time: z.number().finite().min(0),
