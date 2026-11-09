@@ -1,9 +1,8 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { signIn, watchLeaks } from "./helpers";
 
 // Test canario (PERMISSIONS §9.2): el seed esconde textos "CANARIO-…" en todo lo que Ana no
 // debe ver. Se navega como Ana y se lee CADA respuesta que le llega; si aparece uno, hay una fuga.
-const CANARY = "CANARIO-";
-const PASSWORD = "wiki-local-1234"; // solo existe en la base local (supabase/seed.sql)
 
 // Páginas del mundo demo que Ana no puede ver: oculta al GM, de Arena, de Tork, carpeta oculta,
 // papelera y la sección privada del diario de Tork (F6.1). Abrirlas escribiendo la URL tiene que dar 404 sin filtrar nada.
@@ -14,42 +13,12 @@ const HIDDEN_PAGES = ["104", "108", "111", "112", "114", "133"].map(
 // La página de NPC del DoD de la F2 (seed: "Capitana Vesna")
 const NPC_PAGE = "/w/eldoria/p/e1d00000-0000-4000-8000-000000000115";
 const UNKNOWN = "¡El personaje no sabe esto!";
+// F8b: los mapas del seed. El visible tiene un pin a la Capitana Vesna y dos pines a lo que Ana no ve (una página
+// oculta y el mapa oculto, que lleva CANARIO-…): le llegan como «???». Abrir el mapa oculto escribiendo la URL da 404.
+const VISIBLE_MAP = "/w/eldoria/mapas/e1d00000-0000-4000-8000-000000000e93";
+const HIDDEN_MAP = "/w/eldoria/mapas/e1d00000-0000-4000-8000-000000000e90";
 // La sección del diario de Tork que Bruno comparte con Lyra, con un bloque privado dentro (F6.2, FP.5)
 const TORK_SHARED_ENTRY = "/w/eldoria/p/e1d00000-0000-4000-8000-000000000132";
-
-/**
- * Apunta todas las respuestas que contengan alguno de los textos vigilados (se revisan al final).
- * Se leen al terminar cada petición: así el cuerpo ya llegó entero (las respuestas en
- * streaming que el navegador corta al navegar nunca "terminan" y no se pueden leer).
- */
-function watchLeaks(page: Page, markers: string[] = [CANARY]) {
-  const leaks: string[] = [];
-  const reads: Promise<void>[] = [];
-  page.on("requestfinished", (request) => {
-    reads.push(
-      (async () => {
-        // Si el navegador ya se cerró (fin del test), esa respuesta ya no cuenta: el test terminó
-        // de revisar antes. Sin el catch, el error sale fuera del test y lo marca como fallido.
-        const response = await request.response().catch(() => null);
-        const body = await response?.text().catch(() => ""); // redirecciones: sin cuerpo
-        if (markers.some((marker) => body?.includes(marker)))
-          leaks.push(`${response?.status()} ${request.url()}`);
-      })(),
-    );
-  });
-  return async () => {
-    await Promise.all(reads);
-    return leaks;
-  };
-}
-
-async function signIn(page: Page, email: string) {
-  await page.goto("/");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Contraseña").fill(PASSWORD);
-  await page.getByRole("button", { name: "Entrar", exact: true }).click();
-  await page.waitForURL("**/panel");
-}
 
 const tree = (page: Page) => page.getByRole("navigation", { name: "Páginas" });
 
@@ -345,10 +314,20 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   await expect(bell.getByText(/Nueva información en «El traidor/)).toHaveCount(0);
   await page.keyboard.press("Escape");
 
+  // F8b: la lista de mapas solo trae el visible y el mapa deja los pines ocultos como «???», sin destino
+  await page.goto("/w/eldoria/mapas");
+  await expect(page.getByRole("heading", { name: "Mapas", level: 1 })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Mapa de Eldoria" })).toBeVisible();
+  await page.goto(VISIBLE_MAP);
+  await expect(page.getByRole("region", { name: "Mapa: Mapa de Eldoria" })).toBeVisible();
+  await expect(page.locator(".wiki-map-pin__label", { hasText: "Capitana Vesna" })).toBeVisible();
+  await expect(page.locator(".wiki-map-pin__label", { hasText: "???" })).toHaveCount(2);
+
   // Escribir a mano la URL de algo oculto, la papelera o los ajustes del GM: 404
   // (F6.7: también la revisión de una solicitud de Bruno, que es solo para el GM)
   for (const path of [
     ...HIDDEN_PAGES,
+    HIDDEN_MAP,
     "/w/eldoria/papelera",
     "/w/eldoria/ajustes",
     "/w/eldoria/solicitudes/e1d00000-0000-4000-8000-000000000a01",

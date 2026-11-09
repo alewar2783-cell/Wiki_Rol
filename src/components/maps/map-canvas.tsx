@@ -3,7 +3,7 @@
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ImageOverlay, MapContainer, Marker, Tooltip, useMap, useMapEvents } from "react-leaflet";
 import { es } from "@/i18n/es";
 import { clampPoint, fromLatLng, toLatLng } from "@/lib/maps/pins";
@@ -153,7 +153,7 @@ function PinMarker({
   );
 }
 
-export function MapCanvas({ data, worldSlug, editor }: Props) {
+function MapCanvasView({ data, worldSlug, editor }: Props) {
   const router = useRouter();
   const rootRef = useRef<HTMLDivElement>(null);
   const [off, setOff] = useState<Record<string, boolean>>({});
@@ -262,4 +262,16 @@ export function MapCanvas({ data, worldSlug, editor }: Props) {
       )}
     </div>
   );
+}
+
+/**
+ * Con `cacheComponents` Next deja las pantallas anteriores ocultas (React `Activity`) y las vuelve a mostrar al volver
+ * atrás o seguir un enlace. Al ocultarse, react-leaflet destruye el mapa pero no se entera de que debe crearlo otra
+ * vez: la pantalla reaparecía rota («Map container is being reused»). Los efectos de layout se limpian al ocultarse:
+ * ahí se cambia la `key` y el mapa nace limpio, ya a la vista.
+ */
+export function MapCanvas(props: Props) {
+  const [generation, setGeneration] = useState(0);
+  useLayoutEffect(() => () => setGeneration((current) => current + 1), []);
+  return <MapCanvasView key={generation} {...props} />;
 }
