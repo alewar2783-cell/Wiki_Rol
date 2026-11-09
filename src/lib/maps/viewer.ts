@@ -52,10 +52,15 @@ export type MapEditorHandlers = {
   onMapClick?: (point: { x: number; y: number }) => void;
   /** Clic en un pin. */
   onPinClick?: (pinId: string) => void;
-  /** Un pin arrastrado y soltado en un punto nuevo (solo si `draggablePins`). */
-  onPinMoved?: (pinId: string, point: { x: number; y: number }) => void;
+  /**
+   * Un pin arrastrado y soltado en un punto nuevo (solo si `draggablePins`). Si devuelve una promesa
+   * que se resuelve en `false` (no se pudo guardar), el visor devuelve el pin a donde estaba.
+   */
+  onPinMoved?: (pinId: string, point: { x: number; y: number }) => void | Promise<boolean | void>;
   /** Se pueden arrastrar los pines. Por defecto no. */
   draggablePins?: boolean;
+  /** El pin seleccionado (se dibuja resaltado). */
+  selectedPinId?: string | null;
 };
 
 // --- Capas ------------------------------------------------------------------------------------------
@@ -119,6 +124,10 @@ export function pinMarker(
   });
   return { html, tooltip: target.kind === "map" ? target.mapName : null };
 }
+
+/** La clase del contenedor del `divIcon`: el pin seleccionado del modo edición va resaltado. */
+export const pinWrapClass = (selected: boolean) =>
+  selected ? "wiki-map-pin-wrap is-selected" : "wiki-map-pin-wrap";
 
 // --- Clics ------------------------------------------------------------------------------------------
 

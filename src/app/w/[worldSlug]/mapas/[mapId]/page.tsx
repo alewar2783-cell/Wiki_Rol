@@ -3,16 +3,21 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
-import { MapViewer } from "@/components/maps/map-viewer";
+import type { MapGmTools } from "@/components/maps/map-editor-panel";
+import { MapScreen } from "@/components/maps/map-screen";
 import { es } from "@/i18n/es";
 import { pageHref } from "@/lib/page-path";
-import { getMapData } from "@/server/queries/maps";
+import type { MapData } from "@/lib/maps/types";
+import { getExpansions } from "@/server/queries/expansions";
+import { getMapData, getMapGmInfo, getMapList, getPageTitles } from "@/server/queries/maps";
+import { getAudienceOptions } from "@/server/queries/pages";
+import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
 
 export const metadata: Metadata = { title: `${es.maps.title} — ${es.app.name}` };
 
 // Un mapa del mundo. Si no existe o quien mira no lo ve (RLS), es una página que no existe. `?desde=<mapId>` lo pone
-// un pin de otro mapa: sirve solo para ofrecer «Volver a …». (El modo edición del GM llega con la Tarea 8.)
+// un pin de otro mapa: sirve solo para ofrecer «Volver a …». El modo edición es solo del GM (y no en «Ver como…»).
 export default function MapPage(props: PageProps<"/w/[worldSlug]/mapas/[mapId]">) {
   return (
     <Suspense fallback={<p className="text-wiki-muted">{es.panel.loading}</p>}>
@@ -41,6 +46,11 @@ async function MapContent({
       ? await getMapData(worldSlug, from)
       : null;
 
+  // Las herramientas de edición solo se cargan para el GM, y no en «Ver como…» (como el alta de mapas)
+  const viewAs = await getViewAs(world);
+  const tools: MapGmTools | undefined =
+    world.myRole === "gm" && !viewAs ? await loadTools(world, data) : undefined;
+
   return (
     <div className="flex flex-col gap-3">
       <header className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
@@ -54,11 +64,36 @@ async function MapContent({
           </Link>
         )}
       </header>
-      <MapViewer
+      <MapScreen
         data={data}
         worldSlug={world.slug}
         backTo={origin ? { mapId: origin.id, name: origin.name } : undefined}
+        tools={tools}
       />
     </div>
   );
+}
+
+async function loadTools(
+  world: NonNullable<Awaited<ReturnType<typeof getWorldContext>>>,
+  data: MapData,
+): Promise<MapGmTools | undefined> {
+  const pageIds = data.pins.flatMap((pin) =>
+    pin.target.kind === "page" ? [pin.target.pageId] : [],
+  );
+  const [info, groups, expansions, maps, pageTitles] = await Promise.all([
+    getMapGmInfo(data.id),
+    getAudienceOptions(world.id),
+    getExpansions(world.id),
+    getMapList(world.id),
+    getPageTitles(world.id, pageIds),
+  ]);
+  if (!info) return undefined; // no es el GM del mundo (la base lo comprueba): sin edición
+  return {
+    info,
+    groups,
+    expansions,
+    maps: maps.map((map) => ({ id: map.id, name: map.name })),
+    pageTitles,
+  };
 }

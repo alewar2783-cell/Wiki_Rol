@@ -213,3 +213,22 @@ export async function getMapGmInfo(mapId: string): Promise<MapGmInfo | null> {
     pins: audiences(data.pins),
   };
 }
+
+/**
+ * Los títulos de unas páginas del mundo, por id (el panel de edición del GM muestra a dónde lleva
+ * cada pin). Con el cliente del usuario: lo que RLS no deja ver no aparece.
+ */
+export async function getPageTitles(
+  worldId: string,
+  pageIds: string[],
+): Promise<Record<string, string>> {
+  const ids = [...new Set(pageIds)].filter(isUuid);
+  if (!isUuid(worldId) || ids.length === 0) return {};
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("pages")
+    .select("id, title")
+    .eq("world_id", worldId)
+    .in("id", ids);
+  return Object.fromEntries((data ?? []).map((row) => [row.id, row.title]));
+}

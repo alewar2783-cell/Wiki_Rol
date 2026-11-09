@@ -9,6 +9,7 @@ import {
   maxBoundsFor,
   maxZoomFor,
   pinMarker,
+  pinWrapClass,
   stackedLayers,
   visiblePins,
 } from "./viewer";
@@ -217,5 +218,12 @@ describe("clics en los pines", () => {
     it("un clic de teclado (detail 0, coordenadas del centro) tras una pulsación lejana NO es un arrastre", () => {
       expect(isDragClick({ start, detail: 0, x: 400, y: 300 })).toBe(false);
     });
+  });
+});
+
+describe("pinWrapClass", () => {
+  it("el pin seleccionado lleva la clase de resalte; los demás no", () => {
+    expect(pinWrapClass(false)).toBe("wiki-map-pin-wrap");
+    expect(pinWrapClass(true)).toBe("wiki-map-pin-wrap is-selected");
   });
 });

@@ -78,3 +78,23 @@
     transition: none;
   }
 }
+
+/* Modo edición del GM: el clic en un lugar vacío pone un pin y los pines se arrastran */
+.wiki-map--editing .leaflet-container {
+  cursor: crosshair;
+}
+
+.wiki-map--editing .leaflet-marker-draggable .wiki-map-pin {
+  cursor: grab;
+}
+
+.wiki-map--editing .leaflet-marker-draggable.leaflet-drag-target .wiki-map-pin {
+  cursor: grabbing;
+}
+
+.wiki-map-pin-wrap.is-selected .wiki-map-pin {
+  box-shadow:
+    0 0 0 3px var(--wiki-accent, #d4a24c),
+    0 0 0 5px rgb(255 255 255 / 0.95),
+    0 2px 8px rgb(0 0 0 / 0.6);
+}

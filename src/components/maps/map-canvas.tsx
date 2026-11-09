@@ -19,6 +19,7 @@ import {
   maxBoundsFor,
   maxZoomFor,
   pinMarker,
+  pinWrapClass,
   stackedLayers,
   visiblePins,
   type LeafletBounds,
@@ -105,21 +106,31 @@ function PinMarker({
     () => pinMarker(pin, { worldSlug, mapId, iconSvg: pinIconSvg }),
     [pin, worldSlug, mapId],
   );
+  const selected = editor?.selectedPinId === pin.id;
   // iconSize 0×0: el contenedor es un punto en la coordenada y el CSS dibuja el pin centrado en él
   const icon = useMemo(
-    () => L.divIcon({ html, className: "wiki-map-pin-wrap", iconSize: [0, 0] }),
-    [html],
+    () => L.divIcon({ html, className: pinWrapClass(selected), iconSize: [0, 0] }),
+    [html, selected],
   );
   const draggable = editor?.draggablePins === true;
   const eventHandlers = useMemo(
     () => ({
       click: () => editor?.onPinClick?.(pin.id),
-      dragend: (event: L.LeafletEvent) => {
-        const { lat, lng } = (event.target as L.Marker).getLatLng();
-        editor?.onPinMoved?.(pin.id, clampPoint(fromLatLng([lat, lng], height), { width, height }));
+      dragend: async (event: L.LeafletEvent) => {
+        const marker = event.target as L.Marker;
+        const { lat, lng } = marker.getLatLng();
+        const point = clampPoint(fromLatLng([lat, lng], height), { width, height });
+        // El pin queda dentro de la imagen aunque se soltara fuera (y con un número, si algo falló)
+        if (Number.isFinite(point.x) && Number.isFinite(point.y)) {
+          marker.setLatLng(toLatLng(point, height));
+          const saved = await editor?.onPinMoved?.(pin.id, point);
+          if (saved === false) marker.setLatLng(position); // no se guardó: vuelve a donde estaba
+        } else {
+          marker.setLatLng(position);
+        }
       },
     }),
-    [editor, pin.id, height, width],
+    [editor, pin.id, height, width, position],
   );
 
   return (
@@ -130,6 +141,7 @@ function PinMarker({
       // El foco lo lleva el enlace del pin; el contenedor no necesita su propio tabindex
       keyboard={false}
       riseOnHover
+      zIndexOffset={selected ? 1000 : 0}
       eventHandlers={eventHandlers}
     >
       {tooltip && (
@@ -209,7 +221,7 @@ export function MapCanvas({ data, worldSlug, editor }: Props) {
       ref={rootRef}
       role="region"
       aria-label={es.maps.mapLabel(data.name)}
-      className="wiki-map relative isolate h-full w-full overflow-hidden"
+      className={`wiki-map relative isolate h-full w-full overflow-hidden${editing ? " wiki-map--editing" : ""}`}
     >
       <MapContainer
         // Otra imagen base u otro tamaño: Leaflet vuelve a empezar encajado
