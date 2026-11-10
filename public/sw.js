@@ -1,16 +1,17 @@
-/* Service worker de audio (F8a, STRUCTURE §6.1): cada audio se descarga UNA vez por dispositivo.
+/* Service worker de audio y mapas (F8a, STRUCTURE §6.1; F8b): cada archivo se descarga UNA vez por dispositivo.
 
-   Atiende solo GET /w/<mundo>/audio/<id>. Las URLs firmadas de Storage cambian en cada pedido, así que el navegador
-   no podría reusar su caché; esta dirección estable sí. Pero guardar un audio no puede abrir una puerta: ANTES de
-   servir de la caché, el worker le pregunta al servidor si esta sesión tiene permiso (la ruta responde con un
-   redireccionamiento, que casi no pesa). Sin permiso la respuesta es 404 y se borra la entrada guardada.
+   Atiende solo GET /w/<mundo>/audio/<id> y GET /w/<mundo>/mapa/<id> (la lista de rutas y la clave de caché están en
+   public/sw-routes.js). Las URLs firmadas de Storage cambian en cada pedido, así que el navegador no podría reusar
+   su caché; esta dirección estable sí. Pero guardar un archivo no puede abrir una puerta: ANTES de servir de la
+   caché, el worker le pregunta al servidor si esta sesión tiene permiso (la ruta responde con un redireccionamiento,
+   que casi no pesa). Sin permiso la respuesta es 404 y se borra la entrada guardada.
+   La miniatura de un mapa (?t=thumb) se guarda aparte de la imagen completa (otra clave de caché).
    El nombre de la caché también está en src/lib/audio/clear-audio-data.ts (al cerrar sesión se vacía). */
 
-importScripts("/audio-sw-range.js");
+importScripts("/audio-sw-range.js", "/sw-routes.js");
 
 var CACHE = "wiki-audio-v1";
 var MAX_ENTRIES = 50;
-var AUDIO_PATH = /^\/w\/[^/]+\/audio\/[0-9a-f-]{36}$/i;
 
 self.addEventListener("install", function () {
   self.skipWaiting();
@@ -41,8 +42,8 @@ self.addEventListener("fetch", function (event) {
   var request = event.request;
   if (request.method !== "GET") return;
   var url = new URL(request.url);
-  if (url.origin !== self.location.origin || !AUDIO_PATH.test(url.pathname)) return;
-  event.respondWith(serve(event, request, url.origin + url.pathname));
+  if (url.origin !== self.location.origin || !CACHED_PATH.test(url.pathname)) return;
+  event.respondWith(serve(event, request, cacheKey(url.origin, url.pathname, url.search)));
 });
 
 async function serve(event, request, key) {

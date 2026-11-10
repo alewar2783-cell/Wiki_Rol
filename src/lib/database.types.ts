@@ -609,6 +609,120 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"map_layers": {
+                  Row: {
+                    "asset_id": string,"created_at": string,"eff_owner_user_id": string | null,"eff_visibility": Database["public"]['Enums']["visibility_level"],"eff_visible_to": (string)[],"id": string,"kind": string,"map_id": string,"name": string,"opacity": number,"position": string,"updated_at": string,"visibility": Database["public"]['Enums']["visibility_level"],"visible_to": (string)[],"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "asset_id": string,"created_at"?: string,"eff_owner_user_id"?: string | null,"eff_visibility"?: Database["public"]['Enums']["visibility_level"],"eff_visible_to"?: (string)[],"id"?: string,"kind"?: string,"map_id": string,"name": string,"opacity"?: number,"position"?: string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility_level"],"visible_to"?: (string)[],"world_id": string
+                  }
+                  Update: {
+                    "asset_id"?: string,"created_at"?: string,"eff_owner_user_id"?: string | null,"eff_visibility"?: Database["public"]['Enums']["visibility_level"],"eff_visible_to"?: (string)[],"id"?: string,"kind"?: string,"map_id"?: string,"name"?: string,"opacity"?: number,"position"?: string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility_level"],"visible_to"?: (string)[],"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "map_layers_asset_id_world_id_fkey"
+      columns: ["asset_id","world_id"]
+isOneToOne: false
+      referencedRelation: "assets"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "map_layers_map_id_world_id_fkey"
+      columns: ["map_id","world_id"]
+isOneToOne: false
+      referencedRelation: "maps"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "map_layers_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"map_pins": {
+                  Row: {
+                    "color": string,"created_at": string,"eff_owner_user_id": string | null,"eff_visibility": Database["public"]['Enums']["visibility_level"],"eff_visible_to": (string)[],"icon": string,"id": string,"label": string,"layer_id": string | null,"map_id": string,"target_map_id": string | null,"target_page_id": string | null,"updated_at": string,"visibility": Database["public"]['Enums']["visibility_level"],"visible_to": (string)[],"world_id": string,"x": number,"y": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "color"?: string,"created_at"?: string,"eff_owner_user_id"?: string | null,"eff_visibility"?: Database["public"]['Enums']["visibility_level"],"eff_visible_to"?: (string)[],"icon"?: string,"id"?: string,"label"?: string,"layer_id"?: string | null,"map_id": string,"target_map_id"?: string | null,"target_page_id"?: string | null,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility_level"],"visible_to"?: (string)[],"world_id": string,"x": number,"y": number
+                  }
+                  Update: {
+                    "color"?: string,"created_at"?: string,"eff_owner_user_id"?: string | null,"eff_visibility"?: Database["public"]['Enums']["visibility_level"],"eff_visible_to"?: (string)[],"icon"?: string,"id"?: string,"label"?: string,"layer_id"?: string | null,"map_id"?: string,"target_map_id"?: string | null,"target_page_id"?: string | null,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility_level"],"visible_to"?: (string)[],"world_id"?: string,"x"?: number,"y"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "map_pins_layer_id_map_id_fkey"
+      columns: ["layer_id","map_id"]
+isOneToOne: false
+      referencedRelation: "map_layers"
+      referencedColumns: ["id","map_id"]
+    },{
+      foreignKeyName: "map_pins_map_id_world_id_fkey"
+      columns: ["map_id","world_id"]
+isOneToOne: false
+      referencedRelation: "maps"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "map_pins_target_map_id_world_id_fkey"
+      columns: ["target_map_id","world_id"]
+isOneToOne: false
+      referencedRelation: "maps"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "map_pins_target_page_id_world_id_fkey"
+      columns: ["target_page_id","world_id"]
+isOneToOne: false
+      referencedRelation: "pages"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "map_pins_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"maps": {
+                  Row: {
+                    "base_asset_id": string,"created_at": string,"eff_owner_user_id": string | null,"eff_visibility": Database["public"]['Enums']["visibility_level"],"eff_visible_to": (string)[],"expansion_id": string | null,"height": number,"id": string,"name": string,"page_id": string | null,"updated_at": string,"visibility": Database["public"]['Enums']["visibility_level"],"visible_to": (string)[],"width": number,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "base_asset_id": string,"created_at"?: string,"eff_owner_user_id"?: string | null,"eff_visibility"?: Database["public"]['Enums']["visibility_level"],"eff_visible_to"?: (string)[],"expansion_id"?: string | null,"height": number,"id"?: string,"name": string,"page_id"?: string | null,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility_level"],"visible_to"?: (string)[],"width": number,"world_id": string
+                  }
+                  Update: {
+                    "base_asset_id"?: string,"created_at"?: string,"eff_owner_user_id"?: string | null,"eff_visibility"?: Database["public"]['Enums']["visibility_level"],"eff_visible_to"?: (string)[],"expansion_id"?: string | null,"height"?: number,"id"?: string,"name"?: string,"page_id"?: string | null,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility_level"],"visible_to"?: (string)[],"width"?: number,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "maps_base_asset_id_world_id_fkey"
+      columns: ["base_asset_id","world_id"]
+isOneToOne: false
+      referencedRelation: "assets"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "maps_expansion_id_world_id_fkey"
+      columns: ["expansion_id","world_id"]
+isOneToOne: false
+      referencedRelation: "expansions"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "maps_page_id_world_id_fkey"
+      columns: ["page_id","world_id"]
+isOneToOne: false
+      referencedRelation: "pages"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "maps_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"mention_ref_key": {
                   Row: {
                     "id": boolean,"key": string
@@ -1947,6 +2061,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "deleted_at": string,"id": string,"name": string,"purge_at": string
             }[]
+                           },
+"map_visibility_info":
+{ Args: { "p_map_id": string }; Returns: Json
                            },
 "mark_notifications_read":
 { Args: { "p_ids"?: (string)[],"p_world_id": string }; Returns: undefined

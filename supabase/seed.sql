@@ -537,3 +537,33 @@ insert into public.assets (id, world_id, storage_path, kind, mime, size_bytes, d
 insert into public.blocks (id, world_id, page_id, parent_block_id, type, content, position, visibility, visible_to) values
   ('e1d00000-0000-4000-8000-000000000b90', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000115', null, 'audio',
    '{"asset_id": "e1d00000-0000-4000-8000-000000000f90", "title": "CANARIO-audio-oculto"}', 'a3', 'gm', '{}');
+
+-- F8b (mapas): un mapa OCULTO con una capa y un pin ocultos (canario) y un mapa VISIBLE con tres pines. Los assets son
+-- falsos (sin archivo en Storage, como el audio y el ícono de F7): lo que importa es que Ana y Bruno nunca reciban sus
+-- nombres ni sus ids, y que pedir /w/eldoria/mapa/<id> les dé 404. Los pines visibles prueban el enmascarado: el de la
+-- «Fortaleza» lleva a una página oculta ("Oasis de Sal CANARIO-…") y el último, al mapa oculto: Ana los ve como «???».
+-- Las columnas eff_* las calculan los disparadores.
+insert into public.assets (id, world_id, storage_path, kind, mime, size_bytes, uploaded_by) values
+  ('e1d00000-0000-4000-8000-000000000f93', 'e1d00000-0000-4000-8000-000000000001',
+   'e1d00000-0000-4000-8000-000000000001/CANARIO-mapa-oculto.webp', 'map', 'image/webp', 10, 'aaaaaaaa-0000-4000-8000-000000000001'),
+  ('e1d00000-0000-4000-8000-000000000f94', 'e1d00000-0000-4000-8000-000000000001',
+   'e1d00000-0000-4000-8000-000000000001/CANARIO-capa-oculta.webp', 'map', 'image/webp', 10, 'aaaaaaaa-0000-4000-8000-000000000001'),
+  ('e1d00000-0000-4000-8000-000000000f95', 'e1d00000-0000-4000-8000-000000000001',
+   'e1d00000-0000-4000-8000-000000000001/mapa-de-eldoria.webp', 'map', 'image/webp', 10, 'aaaaaaaa-0000-4000-8000-000000000001');
+insert into public.maps (id, world_id, name, base_asset_id, width, height, visibility) values
+  ('e1d00000-0000-4000-8000-000000000e90', 'e1d00000-0000-4000-8000-000000000001', 'CANARIO-mapa-oculto',
+   'e1d00000-0000-4000-8000-000000000f93', 800, 600, 'gm'),
+  ('e1d00000-0000-4000-8000-000000000e93', 'e1d00000-0000-4000-8000-000000000001', 'Mapa de Eldoria',
+   'e1d00000-0000-4000-8000-000000000f95', 1000, 700, 'all');
+insert into public.map_layers (id, world_id, map_id, name, asset_id, position, visibility) values
+  ('e1d00000-0000-4000-8000-000000000e91', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000e90',
+   'CANARIO-capa-oculta', 'e1d00000-0000-4000-8000-000000000f94', 'a0', 'gm');
+insert into public.map_pins (id, world_id, map_id, layer_id, x, y, label, target_page_id, target_map_id, visibility) values
+  ('e1d00000-0000-4000-8000-000000000e92', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000e90',
+   'e1d00000-0000-4000-8000-000000000e91', 100, 100, 'CANARIO-pin-oculto', null, null, 'gm'),
+  ('e1d00000-0000-4000-8000-000000000e94', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000e93',
+   null, 300, 200, 'Capitana Vesna', 'e1d00000-0000-4000-8000-000000000115', null, 'all'),
+  ('e1d00000-0000-4000-8000-000000000e95', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000e93',
+   null, 600, 350, 'Fortaleza', 'e1d00000-0000-4000-8000-000000000104', null, 'all'),
+  ('e1d00000-0000-4000-8000-000000000e96', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000e93',
+   null, 800, 500, 'Entrada secreta', null, 'e1d00000-0000-4000-8000-000000000e90', 'all');

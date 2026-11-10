@@ -67,6 +67,7 @@ import { BlockMenu } from "./block-menu";
 import { AudioBlock } from "./audio-block";
 import { ImageBlock } from "./image-block";
 import { CollectionEmbed } from "../collections/collection-embed";
+import { MapEmbed } from "../maps/map-embed";
 import { useSheetEvents } from "../sheet/live-sheet";
 import { SheetBlockEditor } from "../sheet/sheet-block-editor";
 import { SaveButton } from "./save-button";
@@ -108,7 +109,7 @@ const toEditorBlocks = (nodes: BlockNode[]): EditorBlock[] => flattenTree(toNest
 const noProperties: SheetPropertyInput[] = [];
 
 /** Bloques que un jugador no puede usar en su diario (necesitan permisos de GM). */
-const PLAYER_HIDDEN_TYPES = new Set(["image", "audio", "collection_view"]);
+const PLAYER_HIDDEN_TYPES = new Set(["image", "audio", "collection_view", "map_embed"]);
 
 export function BlockEditor({
   worldId,
@@ -119,6 +120,7 @@ export function BlockEditor({
   audiences,
   hasUnsaved,
   collections = [],
+  maps = [],
   properties = noProperties,
   playerMode = false,
   privateBlocks = false,
@@ -136,6 +138,8 @@ export function BlockEditor({
   initialImages: Record<string, ImageInfo>;
   /** Colecciones del mundo, para el bloque "vista de colección" (ED-09). */
   collections?: { id: string; title: string }[];
+  /** Mapas del mundo, para el bloque «Mapa» (solo el GM los recibe; vacío para un jugador). */
+  maps?: { id: string; name: string }[];
   /** Propiedades de la Infobox: las numéricas y las casillas son variables de fórmula (SHEET-03). */
   properties?: SheetPropertyInput[];
   /**
@@ -682,6 +686,9 @@ export function BlockEditor({
         case "collection_view":
           updateBlock(blockId, { type: "collection_view", content: {} }, true);
           break;
+        case "map_embed":
+          updateBlock(blockId, { type: "map_embed", content: {} }, true);
+          break;
         case "counter":
         case "progress":
         case "status_list":
@@ -1088,6 +1095,34 @@ export function BlockEditor({
             }}
           />
         );
+      case "map_embed": {
+        const mapId = typeof block.content.map_id === "string" ? block.content.map_id : "";
+        return (
+          <div className="flex flex-col gap-2">
+            <select
+              value={mapId}
+              aria-label={es.maps.embedPick}
+              onChange={(event) => {
+                record("structure");
+                updateBlock(
+                  block.id,
+                  { content: event.target.value ? { map_id: event.target.value } : {} },
+                  true,
+                );
+              }}
+              className="border-wiki-border bg-wiki-bg rounded-wiki self-start border px-2 py-1 text-sm"
+            >
+              <option value="">{es.maps.embedPick}</option>
+              {maps.map((map) => (
+                <option key={map.id} value={map.id}>
+                  {map.name}
+                </option>
+              ))}
+            </select>
+            {mapId && <MapEmbed worldSlug={worldSlug} mapId={mapId} />}
+          </div>
+        );
+      }
       case "collection_view": {
         const collectionId =
           typeof block.content.collection_id === "string" ? block.content.collection_id : "";

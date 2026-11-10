@@ -3,6 +3,7 @@ import { AlertTriangle } from "lucide-react";
 import type { ReactNode } from "react";
 import { AudioBlockPlayer } from "@/components/audio/audio-block-player";
 import { CollectionEmbed } from "@/components/collections/collection-embed";
+import { MapEmbed } from "@/components/maps/map-embed";
 import { AskAboutButton } from "@/components/requests/ask-about-button";
 import {
   CounterBlock,
@@ -201,6 +202,11 @@ function body(block: BlockNode, context: Context): ReactNode {
           collectionId={block.content.collection_id}
           viewId={typeof block.content.view_id === "string" ? block.content.view_id : null}
         />
+      ) : null;
+    case "map_embed":
+      // Sin mapa elegido, nada. Si el mapa ya no se ve para quien lee, el propio bloque dice «Mapa no disponible»
+      return typeof block.content.map_id === "string" ? (
+        <MapEmbed worldSlug={worldSlug} mapId={block.content.map_id} />
       ) : null;
     case "image": {
       const image =

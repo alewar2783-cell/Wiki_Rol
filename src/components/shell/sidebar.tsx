@@ -37,10 +37,11 @@ const sections: {
   settings?: true;
   sheets?: true;
   catalog?: true;
+  maps?: true;
   journal?: true;
   requests?: true;
 }[] = [
-  { label: es.nav.maps, icon: Map },
+  { label: es.nav.maps, icon: Map, maps: true },
   { label: es.nav.timeline, icon: CalendarClock },
   { label: es.nav.graph, icon: Share2 },
   { label: es.nav.sheets, icon: ClipboardList, sheets: true },
@@ -63,6 +64,8 @@ type SidebarProps = {
   sheetsHref?: string | undefined;
   /** El catálogo del mundo, para todos los miembros; sin ella, "Catálogo" no aparece. */
   catalogHref?: string | undefined;
+  /** Los mapas del mundo, para todos los miembros; sin ella, "Mapas" sale deshabilitado. */
+  mapsHref?: string | undefined;
   /** "Mi diario" (F6.1, jugadores); sin ella, "Diario" sale deshabilitado. */
   journalHref?: string | undefined;
   /** Solicitudes de conocimiento (F6.3); sin ella, sale deshabilitado. */
@@ -79,6 +82,7 @@ export function Sidebar({
   settingsHref,
   sheetsHref,
   catalogHref,
+  mapsHref,
   journalHref,
   requestsHref,
   drawer = false,
@@ -143,36 +147,40 @@ export function Sidebar({
       <hr className="border-wiki-border my-3" />
 
       <ul>
-        {sections.map(({ label, icon: Icon, settings, sheets, catalog, journal, requests }) => {
-          if ((sheets && !sheetsHref) || (catalog && !catalogHref)) return null;
-          const href = settings
-            ? settingsHref
-            : sheets
-              ? sheetsHref
-              : catalog
-                ? catalogHref
-                : journal
-                  ? journalHref
-                  : requests
-                    ? requestsHref
-                    : undefined;
-          return (
-            <li key={label}>
-              {href ? (
-                <Link
-                  href={href}
-                  className="hover:bg-wiki-panel rounded-wiki flex items-center gap-2 px-2 py-1"
-                >
-                  <Icon size={14} /> {label}
-                </Link>
-              ) : (
-                <span className="text-wiki-muted flex cursor-not-allowed items-center gap-2 px-2 py-1 opacity-60">
-                  <Icon size={14} /> {label}
-                </span>
-              )}
-            </li>
-          );
-        })}
+        {sections.map(
+          ({ label, icon: Icon, settings, sheets, catalog, maps, journal, requests }) => {
+            if ((sheets && !sheetsHref) || (catalog && !catalogHref)) return null;
+            const href = settings
+              ? settingsHref
+              : sheets
+                ? sheetsHref
+                : catalog
+                  ? catalogHref
+                  : maps
+                    ? mapsHref
+                    : journal
+                      ? journalHref
+                      : requests
+                        ? requestsHref
+                        : undefined;
+            return (
+              <li key={label}>
+                {href ? (
+                  <Link
+                    href={href}
+                    className="hover:bg-wiki-panel rounded-wiki flex items-center gap-2 px-2 py-1"
+                  >
+                    <Icon size={14} /> {label}
+                  </Link>
+                ) : (
+                  <span className="text-wiki-muted flex cursor-not-allowed items-center gap-2 px-2 py-1 opacity-60">
+                    <Icon size={14} /> {label}
+                  </span>
+                )}
+              </li>
+            );
+          },
+        )}
       </ul>
     </Container>
   );

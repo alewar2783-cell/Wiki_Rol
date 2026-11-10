@@ -24,6 +24,8 @@ type AppShellProps = {
   sheetsHref?: string | undefined;
   /** El catálogo del mundo, para todos los miembros. */
   catalogHref?: string | undefined;
+  /** Los mapas del mundo, para todos los miembros (el contenido lo filtra RLS). */
+  mapsHref?: string | undefined;
   /** La ficha de partida del personaje activo (F5.5), si tiene. */
   sheetHref?: string | undefined;
   /** "Mi diario" (F6.1), para los jugadores. */
@@ -45,6 +47,7 @@ export function AppShell({
   settingsHref,
   sheetsHref,
   catalogHref,
+  mapsHref,
   sheetHref,
   journalHref,
   requestsHref,
@@ -70,6 +73,7 @@ export function AppShell({
             settingsHref={settingsHref}
             sheetsHref={sheetsHref}
             catalogHref={catalogHref}
+            mapsHref={mapsHref}
             journalHref={journalHref}
             requestsHref={requestsHref}
           >
@@ -92,6 +96,7 @@ export function AppShell({
             settingsHref={settingsHref}
             sheetsHref={sheetsHref}
             catalogHref={catalogHref}
+            mapsHref={mapsHref}
             journalHref={journalHref}
             requestsHref={requestsHref}
           >

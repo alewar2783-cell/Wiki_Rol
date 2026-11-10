@@ -88,6 +88,7 @@ async function WorldFrame({
         settingsHref={isGm ? `/w/${world.slug}/ajustes` : undefined}
         sheetsHref={isGm ? `/w/${world.slug}/fichas` : undefined}
         catalogHref={`/w/${world.slug}/catalogo`}
+        mapsHref={`/w/${world.slug}/mapas`}
         sheetHref={active?.sheetId ? `/w/${world.slug}/fichas/${active.sheetId}` : undefined}
         journalHref={
           isGm

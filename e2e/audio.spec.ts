@@ -1,26 +1,8 @@
-import { type Browser, expect, type Page, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
+import { person, playAsLyra, playLosLobos, shown, signIn, tree } from "./helpers";
 
 // El audio de la F8a de punta a punta, con los usuarios del seed: el GM sube y pone audios, Ana los escucha.
 // Ojo: cada corrida deja páginas nuevas en la base local (el CI siempre empieza de una base limpia).
-const PASSWORD = "wiki-local-1234"; // solo existe en la base local (supabase/seed.sql)
-
-async function signIn(page: Page, email: string) {
-  await page.goto("/");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Contraseña").fill(PASSWORD);
-  await page.getByRole("button", { name: "Entrar", exact: true }).click();
-  await page.waitForURL("**/panel");
-}
-
-async function person(browser: Browser, email: string): Promise<Page> {
-  const page = await (await browser.newContext()).newPage();
-  await signIn(page, email);
-  return page;
-}
-
-const tree = (page: Page) => page.getByRole("navigation", { name: "Páginas" });
-/** La página abierta. (Next guarda las anteriores ocultas en el HTML para volver rápido.) */
-const shown = (page: Page) => page.locator("article").filter({ visible: true });
 
 /** Un WAV de silencio (mono, 16 bits, 8 kHz): lo bastante real para que el navegador lo reproduzca. */
 function silentWav(seconds: number): Buffer {
@@ -40,32 +22,6 @@ function silentWav(seconds: number): Buffer {
   header.write("data", 36);
   header.writeUInt32LE(data.length, 40);
   return Buffer.concat([header, data]);
-}
-
-/** El GM juega en «Los Lobos» (en una base limpia no hay partida en curso) para poder revelarle cosas. */
-async function playLosLobos(gm: Page) {
-  await gm.goto("/w/eldoria");
-  // (con la página ya lista: elegir antes de tiempo no llega a guardarse)
-  await gm.waitForLoadState("networkidle");
-  const current = gm.getByLabel("Partida en curso");
-  if (!(await current.locator("option:checked").textContent())?.includes("Los Lobos")) {
-    await Promise.all([
-      gm.waitForResponse((response) => response.request().method() === "POST"),
-      current.selectOption({ label: "⚔ La guerra del norte · Los Lobos" }),
-    ]);
-    await gm.reload();
-  }
-}
-
-/** Ana juega a Lyra en «Los Lobos» (en una base limpia puede no tener personaje activo). */
-async function playAsLyra(page: Page) {
-  await page.waitForLoadState("networkidle");
-  const select = page.getByLabel("Jugando como");
-  if ((await select.locator("option:checked").textContent())?.includes("Lyra · Los Lobos")) return;
-  await Promise.all([
-    page.waitForResponse((response) => response.request().method() === "POST"),
-    select.selectOption({ label: "🧝 Lyra · Los Lobos" }),
-  ]);
 }
 
 /** El GM crea una página nueva con un bloque de audio (ya subido) y con ese título. Devuelve el título de la página. */
