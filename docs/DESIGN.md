@@ -137,6 +137,12 @@ Ancho de línea máximo ~75 caracteres en el lienzo.
 - **Mini-reproductor:** tarjeta flotante abajo a la izquierda (`wiki-surface`, `wiki-shadow`, `rounded-wiki`); en móvil, ancho completo sobre la barra de navegación. Aparece solo cuando el bloque o propiedad de origen no está a la vista. Portada opcional, título, «Volver al origen», cerrar, play/pausa, progreso, volumen y bucle.
 - Una sola pista a la vez; tras recargar, el mini aparece en pausa con la última pista y su minuto.
 
+### 3.2c Mapas y pines (F8b)
+- **Pantalla del mapa:** encabezado con el nombre y, si existe, el enlace «Página: …»; debajo el mapa a la altura de la ventana (`calc(100dvh - 12rem)`), con el zoom limitado entre el encaje y 3 niveles más, y un panel de **capas** con casillas arriba a la derecha (solo si hay capas). «← Volver a …» aparece cuando se llegó desde otro mapa (`?desde=`).
+- **Pin:** círculo de color con un ícono Lucide; los de página abren la vista previa al pasar el ratón; los de mapa muestran el nombre en un tooltip; el enmascarado es un «???» gris que no hace nada.
+- **Modo edición (solo GM, escritorio):** botón «Editar»; clic en el mapa pone un pin y abre el panel lateral (pestañas Pin, Capas, Ajustes); los pines se arrastran sin navegar.
+- **Bloque «Mapa»:** el visor de solo lectura a 360 px de alto con el botón «Abrir mapa»; un mapa que no se ve dice «Mapa no disponible».
+
 ### 3.3 Menciones y enlaces
 - `[ícono inline 16px] Texto` en `--wiki-link`, sin subrayado; subrayado al hover.
 - Hover (300 ms) → tarjeta de vista previa (imagen, primeras líneas, 3 propiedades).

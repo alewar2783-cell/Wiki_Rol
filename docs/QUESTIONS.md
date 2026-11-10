@@ -162,6 +162,8 @@
 | K-02 | Al aprobar una solicitud: solo al personaje que la pidió (por defecto), a toda su partida, o **a ciertos personajes de la partida**. | 2026-10-23 | SPECS |
 | K-03 | Máximo **5** solicitudes pendientes por jugador. | 2026-10-23 | SPECS |
 | K-04 | Los jugadores **no** ven las solicitudes de sus compañeros. | 2026-10-23 | SPECS |
+| M-05 | **«Ver como…» en mapas (F8b):** el GM que mira «como» un jugador sigue viendo todos los mapas, capas, pines y destinos; las consultas de mapas todavía no reciben la partida simulada. Hace falta una función en la base con `p_as_participation` (como Infobox o páginas). | 2026-11-10 | guía F8b |
+| M-06 | **Pin del GM hacia una página en la papelera (F8b):** el GM ve el título (no sale «???») porque `deleted_at` no es legible para `authenticated`, igual que las menciones (`resolve_mentions`). A los jugadores la página borrada les sale «???». | 2026-11-10 | guía F8b |
 
 ---
 

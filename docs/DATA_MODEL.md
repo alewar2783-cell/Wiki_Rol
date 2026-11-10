@@ -368,7 +368,8 @@ tirada; está en la publicación `supabase_realtime` y lo leen los participantes
 **`assets`** — metadatos; el archivo vive en **Supabase Storage** (ADR-007)
 `id`, `world_id`, `storage_path` (`{world_id}/{asset_id}.{ext}`), `kind` (`image` | `audio` | `map` | `other`), `mime`, `size_bytes`,
 `width`, `height`, `duration_s` (audio, F8a: segundos, > 0 o nulo), `uploaded_by`, `created_at`, `deleted_at` (papelera 30 días, ROLL-02).
-Un audio (`kind = 'audio'`) no tiene miniatura (`thumb_path` nulo) y vive en `{world_id}/{asset_id}.{mp3|ogg|wav|m4a}`. El bucket `world-assets` acepta WebP y los formatos de audio, hasta 20 MiB (8b lo sube a 30 MiB para los mapas).
+Un audio (`kind = 'audio'`) no tiene miniatura (`thumb_path` nulo) y vive en `{world_id}/{asset_id}.{mp3|ogg|wav|m4a}`. El bucket `world-assets` acepta WebP y los formatos de audio, hasta 30 MiB (F8b; el audio sigue limitado a 20 MB en la app).
+Un mapa (`kind = 'map'`) guarda `width` y `height` reales y, opcionalmente, `thumb_path` (miniatura de 480 px).
 Vista `world_storage_usage` (suma de `size_bytes` por mundo) para el panel de uso.
 
 **`image_edits`** (no destructivo)
@@ -376,11 +377,12 @@ Vista `world_storage_usage` (suma de `size_bytes` por mundo) para el panel de us
 
 ### 3.9 Mapas
 
-**`maps`** — `id`, `world_id`, `page_id (opcional)`, `name`, `base_asset_id`, `width`, `height`, visibilidad.
-**`map_layers`** — `id`, `map_id`, `name`, `kind` (`image` | `annotations`), `asset_id`, `position`, `opacity`, visibilidad.
+**`maps`** (F8b) — `id`, `world_id`, `name` (1–120), `page_id` (opcional, `on delete set null`), `base_asset_id`, `width`, `height` (1–8 000, en píxeles de la imagen), `expansion_id` (opcional: **solo el mapa** puede ser de una expansión; sus capas y pines la heredan), `visibility` (por defecto `gm`; nunca `private`), `visible_to`, `eff_visibility`, `eff_visible_to`, `eff_owner_user_id` (calculadas por disparadores), `created_at`, `updated_at`. Límites: 12 capas y 300 pines por mapa.
+**`map_layers`** (F8b) — `id`, `world_id`, `map_id`, `name` (1–60), `kind` (`image`; `annotations` llega en F9), `asset_id`, `position` (clave fraccionaria de texto, orden de apilado), `opacity` (0–1), visibilidad como el mapa. Borrar un mapa borra sus capas y pines; borrar una capa borra sus pines.
 **`map_fog`** — `(map_id, playthrough_id)` pk, `mask jsonb` (formas reveladas) o `mask_asset_id` (PNG), `updated_at`.
 **Una niebla por partida**: cada grupo ha explorado zonas distintas. Solo visual (S-05).
-**`map_pins`** — `id`, `map_id`, `layer_id`, `x`, `y`, `label`, `icon`, `color`, `target_page_id`, `target_map_id`, visibilidad (se puede revelar a una partida concreta).
+**`map_pins`** (F8b) — `id`, `world_id`, `map_id`, `layer_id` (opcional, de ese mismo mapa: clave foránea compuesta `(layer_id, map_id)`), `x`, `y` (píxeles de la imagen base: `x` hacia la derecha, `y` hacia abajo; un disparador exige que caigan dentro de `width`×`height`), `label` (≤ 80), `icon` (22 íconos de una lista fija + `page` = «ícono de la página»), `color` (8 colores fijos), `target_page_id` o `target_map_id` (como mucho uno), visibilidad como el mapa (se puede revelar a una partida concreta). Un pin sin capa hereda del mapa.
+Las columnas de visibilidad (`visibility`, `visible_to`, `eff_*`) **no son legibles** para `authenticated`: el GM las lee con la función `map_visibility_info(p_map_id)`.
 
 ### 3.9b Misiones / eventos predeterminados (T-04)
 

@@ -1,6 +1,6 @@
 # F8b — Mapas (capas, pines, mapas anidados y bloque de mapa)
 
-Fecha: 2026-11-09. Estado: borrador para revisión.
+Fecha: 2026-11-09. Estado: implementada (PR 53, 2026-11-10).
 
 Segunda mitad de la F8 (la primera, 8a Audio, está en la guía `docs/guias/F8a-audio.md`). Reutiliza de 8a la subida directa a
 Storage, el service worker y el patrón de reglas de lectura de archivos.

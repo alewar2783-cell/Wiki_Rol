@@ -128,7 +128,7 @@ wiki-rol/
 │   │   ├── catalog/              # Pantalla y lista del catálogo de objetos
 │   │   ├── sheet-templates/      # Editor de moldes y aplicar a fichas
 │   │   ├── dice/                 # Botón de tirada, panel de modificadores, bandeja, roll log
-│   │   ├── maps/
+│   │   ├── maps/                 # Visor Leaflet, modo edición, bloque Mapa (F8b) — lógica pura en lib/maps/
 │   │   ├── image-editor/
 │   │   └── audio/                # Bloque de audio + store + reproductor flotante
 │   ├── engines/                  # Lógica PURA (sin React, sin Supabase) → 100% testeable
@@ -214,6 +214,7 @@ features/X  ↛  features/Y internos  (solo a través de features/Y/index.ts)
 - **Descarga:** el servidor genera URLs firmadas (caducidad corta) solo para assets referenciados por objetos que el usuario ve (comprobado con RLS). Ver PERMISSIONS §6.
 - **Subida:** el navegador pide una URL firmada de subida a una Server Action y sube directo a Storage (no pasa por Vercel, que limita el tamaño de las peticiones).
 - **Todo el acceso a archivos pasa por `src/server/storage/`**: si algún día el plan gratuito se queda corto, se cambia de proveedor tocando solo ese módulo (ADR-007). *Estado (F8a):* la carpeta existe y ya contiene lo del audio (`audio.ts`: permiso de subida, confirmación y URL firmada). El código de las imágenes (`src/server/upload-image.ts`, `src/server/queries/assets.ts`) se mueve ahí más adelante.
+- **Mapas (F8b):** igual que el audio, la imagen se sube **directo** a Storage (`src/server/storage/map-images.ts`, acciones en `src/server/actions/map-images.ts`); el registro del asset va primero y después se comprueba el objeto. Rutas: `/w/<slug>/mapas` (lista), `/w/<slug>/mapas/<mapId>` (mapa) y `/w/<slug>/mapa/<assetId>` (archivo). Las consultas y acciones están en `src/server/queries/maps.ts` y `src/server/actions/maps.ts`. El service worker (`public/sw.js` + `public/sw-routes.js`) atiende `audio` y `mapa`.
 - **Audios (F8a):** el navegador sube **directo** a Storage con una URL firmada de subida (Vercel corta las peticiones de ~4,5 MB) y después `confirmAudioUpload` registra el asset comprobando el tamaño y el tipo reales.
 
 ### 6.1 Cuidar el plan gratuito
