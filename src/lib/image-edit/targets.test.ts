@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { editorHref, parseTarget, safeReturnPath, targetQuery } from "./targets";
+import { editorHref, parseTarget, safeReturnPath, singleParam, targetQuery } from "./targets";
 
 const A = "11111111-1111-4111-8111-111111111111";
 const B = "22222222-2222-4222-8222-222222222222";
@@ -36,7 +36,9 @@ describe("targetQuery", () => {
   it("ida y vuelta con parseTarget", () => {
     const t = { kind: "bloque", id: A, pageId: B } as const;
     const params = new URLSearchParams(targetQuery(t));
-    expect(parseTarget(params.get("para") ?? undefined, params.get("pagina") ?? undefined)).toEqual(t);
+    expect(parseTarget(params.get("para") ?? undefined, params.get("pagina") ?? undefined)).toEqual(
+      t,
+    );
   });
 });
 
@@ -68,10 +70,25 @@ describe("editorHref", () => {
   it("arma la ruta del editor con destino y vuelta codificada", () => {
     const back = `/w/eldoria/p/${A}`;
     const href = editorHref("eldoria", A, { kind: "bloque", id: B, pageId: A }, back);
-    expect(href).toBe(`/w/eldoria/imagen/${A}/editar?para=bloque:${B}&pagina=${A}&volver=${encodeURIComponent(back)}`);
+    expect(href).toBe(
+      `/w/eldoria/imagen/${A}/editar?para=bloque:${B}&pagina=${A}&volver=${encodeURIComponent(back)}`,
+    );
   });
   it("mapa", () => {
     const href = editorHref("eldoria", A, { kind: "mapa", id: B }, "/w/eldoria/mapas");
-    expect(href).toBe(`/w/eldoria/imagen/${A}/editar?para=mapa:${B}&volver=${encodeURIComponent("/w/eldoria/mapas")}`);
+    expect(href).toBe(
+      `/w/eldoria/imagen/${A}/editar?para=mapa:${B}&volver=${encodeURIComponent("/w/eldoria/mapas")}`,
+    );
+  });
+});
+
+describe("singleParam", () => {
+  it("una cadena pasa tal cual", () => {
+    expect(singleParam("bloque:x")).toBe("bloque:x");
+  });
+  it("nada, o un parámetro repetido (lista), no es un valor único", () => {
+    expect(singleParam(undefined)).toBeUndefined();
+    expect(singleParam(["a", "b"])).toBeUndefined();
+    expect(singleParam([])).toBeUndefined();
   });
 });

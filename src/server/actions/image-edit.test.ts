@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { es } from "@/i18n/es";
 import { DEFAULT_FILTERS } from "@/lib/image-edit/schema";
-import { applyImageEdit, revertImageEdit } from "./image-edit";
+import { applyImageEdit, getEditedImageInfo, revertImageEdit } from "./image-edit";
 
 type Call = {
   table: string;
@@ -32,6 +32,7 @@ const mocks = vi.hoisted(() => ({
   user: { id: "user-1" } as { id: string } | null,
   revalidatePath: vi.fn(),
   refresh: vi.fn(),
+  getImageUrls: vi.fn(),
 }));
 
 // Un cliente de mentira: anota cada llamada; las lecturas dan lo configurado por tabla
@@ -84,6 +85,7 @@ vi.mock("@/server/supabase", () => ({
     },
   }),
 }));
+vi.mock("@/server/queries/assets", () => ({ getImageUrls: mocks.getImageUrls }));
 vi.mock("@/server/queries/blocks", () => ({
   getPageBlocks: async () => mocks.single.blocks,
   flattenBlocks: (nodes: { children: unknown[] }[]): unknown[] =>
@@ -607,5 +609,35 @@ describe("revertImageEdit", () => {
       ok: false,
       error: es.imageEditor.errors.changed,
     });
+  });
+});
+
+describe("getEditedImageInfo", () => {
+  test("devuelve las URLs y las medidas de una imagen que la sesión puede ver", async () => {
+    mocks.getImageUrls.mockResolvedValue({
+      [NEW]: { url: "http://x/u", thumbUrl: "http://x/t", width: 1200, height: 800 },
+    });
+    expect(await getEditedImageInfo(NEW)).toEqual({
+      url: "http://x/u",
+      thumbUrl: "http://x/t",
+      width: 1200,
+      height: 800,
+    });
+    expect(mocks.getImageUrls).toHaveBeenCalledWith([NEW]);
+  });
+
+  test("null si no hay URL (la sesión no la ve) o faltan las medidas", async () => {
+    mocks.getImageUrls.mockResolvedValue({});
+    expect(await getEditedImageInfo(NEW)).toBeNull();
+    mocks.getImageUrls.mockResolvedValue({
+      [NEW]: { url: "u", thumbUrl: "t", width: null, height: 800 },
+    });
+    expect(await getEditedImageInfo(NEW)).toBeNull();
+  });
+
+  test("un id que no es UUID no llega a la consulta", async () => {
+    mocks.getImageUrls.mockClear();
+    expect(await getEditedImageInfo("no-es-uuid")).toBeNull();
+    expect(mocks.getImageUrls).not.toHaveBeenCalled();
   });
 });

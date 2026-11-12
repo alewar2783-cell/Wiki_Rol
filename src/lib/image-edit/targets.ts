@@ -9,7 +9,10 @@ export type EditTarget =
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Lee `?para=<tipo>:<id>&pagina=<id>`. `null` si falta algo o no es un UUID. */
-export function parseTarget(para: string | undefined, pagina: string | undefined): EditTarget | null {
+export function parseTarget(
+  para: string | undefined,
+  pagina: string | undefined,
+): EditTarget | null {
   if (!para) return null;
   const sep = para.indexOf(":");
   if (sep === -1) return null;
@@ -49,6 +52,16 @@ export function safeReturnPath(raw: string | undefined, worldSlug: string): stri
 }
 
 /** Enlace a la pantalla del editor para una imagen y un destino, con la ruta de vuelta codificada. */
-export function editorHref(worldSlug: string, assetId: string, target: EditTarget, returnTo: string): string {
+export function editorHref(
+  worldSlug: string,
+  assetId: string,
+  target: EditTarget,
+  returnTo: string,
+): string {
   return `/w/${worldSlug}/imagen/${assetId}/editar?${targetQuery(target)}&volver=${encodeURIComponent(returnTo)}`;
+}
+
+/** Un parámetro de la URL de Next (`string | string[] | undefined`) como valor único: una lista (repetido) no vale. */
+export function singleParam(value: string | string[] | undefined): string | undefined {
+  return typeof value === "string" ? value : undefined;
 }

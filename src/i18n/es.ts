@@ -1701,6 +1701,27 @@ export const es = {
       sizeMismatch: "La imagen editada no tiene el mismo tamaño que la original.",
       encode:
         "No se pudo preparar la imagen editada (el navegador no pudo codificarla como WebP). Prueba con otro navegador.",
+      exportFailed: "No se pudo generar la imagen editada. Tu edición sigue aquí: prueba otra vez.",
+      exportTooBig:
+        "La imagen editada sigue pesando más de 30 MB aun comprimida. Prueba con menos cambios.",
+      uploadFailed: "No se pudo subir la imagen editada. Tu edición sigue aquí: prueba otra vez.",
+      loadFailed: "No se pudo cargar la imagen original para editarla.",
+    },
+    screen: {
+      title: "Editar imagen",
+      desktopOnly: "El editor es para escritorio. Ábrelo desde un equipo con pantalla grande.",
+      loading: "Cargando la imagen…",
+      apply: "Aplicar",
+      applying: "Aplicando…",
+      download: "Descargar",
+      cancel: "Cancelar",
+      revert: "Volver a la original",
+      reverting: "Volviendo…",
+      back: "Volver",
+      leaveConfirm: "Tienes cambios sin aplicar. ¿Salir sin guardarlos?",
+      revertConfirm:
+        "La imagen volverá a la original y se perderán las anotaciones y filtros aplicados. ¿Seguir?",
+      downloadName: "imagen-editada.webp",
     },
     tools: {
       label: "Herramientas de dibujo",

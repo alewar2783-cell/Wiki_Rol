@@ -6,6 +6,7 @@ import { es } from "@/i18n/es";
 import type { Json } from "@/lib/database.types";
 import { MAX_EDIT_SIDE, parseDoc } from "@/lib/image-edit/schema";
 import type { EditTarget } from "@/lib/image-edit/targets";
+import { getImageUrls } from "@/server/queries/assets";
 import { readTargetPointer } from "@/server/queries/image-edit-target";
 import { createSupabaseServerClient } from "@/server/supabase";
 
@@ -258,4 +259,18 @@ export async function revertImageEdit(input: {
 
   const moved = await movePointer(supabase, target, pointer, edit.source_asset_id);
   return moved.ok ? done() : moved;
+}
+
+/**
+ * URLs firmadas y medidas de una imagen para que la pantalla de la página la muestre sin esperar al servidor
+ * (se pide justo después de «Aplicar» o «Volver a la original»). Se pide con la sesión de quien llama: si la base
+ * no le deja leer el archivo, no hay URL y la respuesta es `null`.
+ */
+export async function getEditedImageInfo(
+  assetId: string,
+): Promise<{ url: string; thumbUrl: string; width: number; height: number } | null> {
+  if (!z.uuid().safeParse(assetId).success) return null;
+  const info = (await getImageUrls([assetId]))[assetId];
+  if (!info || info.width === null || info.height === null) return null;
+  return { url: info.url, thumbUrl: info.thumbUrl, width: info.width, height: info.height };
 }
