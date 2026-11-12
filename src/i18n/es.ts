@@ -1752,8 +1752,6 @@ export const es = {
     stage: {
       label: "Lienzo del editor de imágenes",
       textLabel: "Texto de la etiqueta",
-      textConfirm: "Poner texto",
-      textCancel: "Cancelar",
       tooMany: "Se llegó al máximo de formas en esta imagen. Borra alguna para seguir dibujando.",
     },
   },
