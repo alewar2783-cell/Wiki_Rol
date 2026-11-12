@@ -63,6 +63,7 @@ beforeEach(() => {
   ];
   mocks.single = {
     assets: { id: ASSET, kind: "image", width: 1200, height: 800 },
+    pages: { id: PAGE },
   };
   mocks.urls = { [ASSET]: info(1200, 800), [SOURCE]: info(1200, 800) };
 });
@@ -88,6 +89,11 @@ describe("loadImageEditor", () => {
     mocks.blocks = [{ id: BLOCK, type: "text", content: { asset_id: ASSET }, children: [] }];
     expect(await loadImageEditor("mundo", ASSET, bloque)).toEqual({ status: "not_found" });
     mocks.blocks = [];
+    expect(await loadImageEditor("mundo", ASSET, bloque)).toEqual({ status: "not_found" });
+  });
+
+  test("un bloque de una página de otro mundo (o borrada) es not_found", async () => {
+    mocks.single.pages = null;
     expect(await loadImageEditor("mundo", ASSET, bloque)).toEqual({ status: "not_found" });
   });
 

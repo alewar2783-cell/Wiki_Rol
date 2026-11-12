@@ -1696,10 +1696,12 @@ export const es = {
     reverting: "Volviendo…",
     revertConfirm:
       "La imagen volverá a la original y se perderán las anotaciones y filtros aplicados. ¿Seguir?",
+    saveBeforeEdit: "No se pudo guardar la página antes de abrir el editor. Prueba otra vez.",
     errors: {
       notAllowed: "Solo el GM del mundo puede editar imágenes.",
       invalid:
         "Las anotaciones o los filtros no son válidos. Revisa la edición e inténtalo de nuevo.",
+      docTooLarge: "Hay demasiadas anotaciones: borra algunas y vuelve a aplicar.",
       changed:
         "La imagen cambió mientras la editabas (otra edición o un cambio en la página). Vuelve a abrir el editor.",
       notFound: "No se encontró la imagen o el lugar donde se usa. Puede que ya no exista.",

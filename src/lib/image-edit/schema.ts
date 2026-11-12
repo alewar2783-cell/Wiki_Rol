@@ -13,6 +13,14 @@ export const MAX_PENCIL_NUMBERS = 2000;
 export const MAX_TEXT = 200;
 /** Grosor máximo de trazo. */
 export const MAX_STROKE = 40;
+/**
+ * Tope de bytes de las anotaciones tal como las guarda la base (`octet_length(annotations::text) < 262144`).
+ * Se deja ~9 % de margen sobre el CHECK de `image_edits` para absorber diferencias menores de formato numérico.
+ * Ojo: el texto de `jsonb` es MÁS largo que `JSON.stringify` (lleva un espacio tras cada `,` y `:`, hasta +50 % en
+ * un trazo de números cortos) y los acentos pesan 2 bytes: por eso se mide con `jsonbTextBytes`, no con `.length`.
+ * Sin este tope el archivo se sube y el INSERT falla con 23514, dejando un archivo huérfano.
+ */
+export const MAX_ANNOTATION_BYTES = 240_000;
 
 /** Color `#rrggbb` en minúsculas. */
 const colorSchema = z.string().regex(/^#[0-9a-f]{6}$/);
@@ -102,9 +110,15 @@ export const filtersSchema = z.object({
   sepia: z.boolean(),
   grayscale: z.boolean(),
   // 0 = apagado; si no, tamaño de bloque 2…40
-  pixelate: z.number().finite().refine((v) => v === 0 || (Number.isInteger(v) && v >= 2 && v <= 40), "0 o 2…40"),
+  pixelate: z
+    .number()
+    .finite()
+    .refine((v) => v === 0 || (Number.isInteger(v) && v >= 2 && v <= 40), "0 o 2…40"),
   // 0 = apagado; si no, niveles 2…32
-  posterize: z.number().finite().refine((v) => v === 0 || (Number.isInteger(v) && v >= 2 && v <= 32), "0 o 2…32"),
+  posterize: z
+    .number()
+    .finite()
+    .refine((v) => v === 0 || (Number.isInteger(v) && v >= 2 && v <= 32), "0 o 2…32"),
   tint: z.object({ color: colorSchema, amount: z.number().finite().min(0).max(1) }).nullable(),
 });
 
@@ -130,49 +144,94 @@ export const DEFAULT_FILTERS: Filters = {
   tint: null,
 };
 
-const clamp = (v: number, max: number) => Math.min(Math.max(v, 0), max);
+/** Redondea a 1 decimal (0,1 px es invisible y recorta mucho el peso de un trazo a mano alzada). */
+const round1 = (v: number) => Math.round(v * 10) / 10;
+const clamp = (v: number, max: number) => round1(Math.min(Math.max(v, 0), max));
 
-/** Recorta cada coordenada de una forma a `[0,width]×[0,height]`. */
+/** Recorta cada coordenada de una forma a `[0,width]×[0,height]` y redondea coordenadas y medidas a 1 decimal. */
 function clipShape(shape: Shape, width: number, height: number): Shape {
   switch (shape.type) {
     case "pencil":
-      return { ...shape, points: shape.points.map((v, i) => clamp(v, i % 2 === 0 ? width : height)) };
+      return {
+        ...shape,
+        strokeWidth: round1(shape.strokeWidth),
+        points: shape.points.map((v, i) => clamp(v, i % 2 === 0 ? width : height)),
+      };
     case "line":
     case "arrow": {
       const [x1, y1, x2, y2] = shape.points;
-      return { ...shape, points: [clamp(x1, width), clamp(y1, height), clamp(x2, width), clamp(y2, height)] };
+      return {
+        ...shape,
+        strokeWidth: round1(shape.strokeWidth),
+        points: [clamp(x1, width), clamp(y1, height), clamp(x2, width), clamp(y2, height)],
+      };
     }
     case "rect": {
-      // El origen y la esquina opuesta quedan dentro; el ancho/alto se recalculan.
+      // El origen y la esquina opuesta quedan dentro; el ancho/alto se recalculan desde las esquinas ya redondeadas
+      // (así x + width nunca se pasa de la imagen por culpa del redondeo).
       const x = clamp(shape.x, width);
       const y = clamp(shape.y, height);
       return {
         ...shape,
+        strokeWidth: round1(shape.strokeWidth),
         x,
         y,
-        width: clamp(shape.x + shape.width, width) - x,
-        height: clamp(shape.y + shape.height, height) - y,
+        width: round1(clamp(shape.x + shape.width, width) - x),
+        height: round1(clamp(shape.y + shape.height, height) - y),
       };
     }
     case "ellipse":
+      return {
+        ...shape,
+        strokeWidth: round1(shape.strokeWidth),
+        x: clamp(shape.x, width),
+        y: clamp(shape.y, height),
+        radiusX: round1(shape.radiusX),
+        radiusY: round1(shape.radiusY),
+      };
     case "text":
-      return { ...shape, x: clamp(shape.x, width), y: clamp(shape.y, height) };
+      return {
+        ...shape,
+        x: clamp(shape.x, width),
+        y: clamp(shape.y, height),
+        fontSize: round1(shape.fontSize),
+      };
   }
 }
 
+/** El texto que Postgres da a un `jsonb` (`::text`): igual que JSON, pero con un espacio tras cada `,` y `:`. */
+function jsonbText(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(jsonbText).join(", ")}]`;
+  if (value !== null && typeof value === "object") {
+    const entries = Object.entries(value as Record<string, unknown>).map(
+      ([k, v]) => `${JSON.stringify(k)}: ${jsonbText(v)}`,
+    );
+    return `{${entries.join(", ")}}`;
+  }
+  return JSON.stringify(value);
+}
+
+/** Bytes (UTF-8) que ocuparía `value` como `jsonb::text`: lo que mide el CHECK de la base. */
+export function jsonbTextBytes(value: unknown): number {
+  return new TextEncoder().encode(jsonbText(value)).length;
+}
+
+/** Por qué falla `parseDoc`: demasiado grande para guardarlo, o mal formado (campo aditivo: quien no lo mira sigue valiendo). */
+export type ParseDocFailure = { ok: false; reason?: "too_large" | "invalid" };
+
 /**
- * Valida un documento del editor (anotaciones + filtros) y recorta las coordenadas a la imagen.
- * No lanza: devuelve `{ ok: false }` ante cualquier forma mal formada.
+ * Valida un documento del editor (anotaciones + filtros), recorta las coordenadas a la imagen y las redondea a 1 decimal.
+ * No lanza: devuelve `{ ok: false, reason }` ante cualquier forma mal formada (`invalid`) o si las anotaciones
+ * no caben en la base (`too_large`, medido sobre el documento ya redondeado).
  */
 export function parseDoc(
   input: unknown,
   size: { width: number; height: number },
-): { ok: true; doc: EditorDoc } | { ok: false } {
+): { ok: true; doc: EditorDoc } | ParseDocFailure {
   const parsed = editorDocSchema.safeParse(input);
-  if (!parsed.success) return { ok: false };
+  if (!parsed.success) return { ok: false, reason: "invalid" };
   const { annotations, filters } = parsed.data;
-  return {
-    ok: true,
-    doc: { annotations: annotations.map((s) => clipShape(s, size.width, size.height)), filters },
-  };
+  const clipped = annotations.map((s) => clipShape(s, size.width, size.height));
+  if (jsonbTextBytes(clipped) > MAX_ANNOTATION_BYTES) return { ok: false, reason: "too_large" };
+  return { ok: true, doc: { annotations: clipped, filters } };
 }

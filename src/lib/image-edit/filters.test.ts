@@ -60,7 +60,11 @@ describe("filterPlan", () => {
   });
 
   it("los parámetros llevan los valores del filtro", () => {
-    const f: Filters = { ...DEFAULT_FILTERS, pixelate: 12, tint: { color: "#336699", amount: 0.4 } };
+    const f: Filters = {
+      ...DEFAULT_FILTERS,
+      pixelate: 12,
+      tint: { color: "#336699", amount: 0.4 },
+    };
     const plan = filterPlan(f);
     expect(plan.find((s) => s.name === "pixelate")?.params).toEqual({ pixelSize: 12 });
     expect(plan.find((s) => s.name === "tint")?.params).toEqual({ color: "#336699", amount: 0.4 });

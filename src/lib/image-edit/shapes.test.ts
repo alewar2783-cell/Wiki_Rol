@@ -5,12 +5,56 @@ import { fitPencil, shapeHit, shapeNode, simplifyPoints, toImagePoint } from "./
 
 const ID = "11111111-1111-4111-8111-111111111111";
 
-const line: Shape = { id: ID, type: "line", color: "#ff0000", strokeWidth: 4, points: [0, 0, 100, 0] };
-const arrow: Shape = { id: ID, type: "arrow", color: "#00ff00", strokeWidth: 6, points: [10, 10, 90, 10] };
-const rect: Shape = { id: ID, type: "rect", color: "#0000ff", strokeWidth: 2, x: 10, y: 20, width: 100, height: 50 };
-const ellipse: Shape = { id: ID, type: "ellipse", color: "#123456", strokeWidth: 3, x: 50, y: 50, radiusX: 30, radiusY: 20 };
-const text: Shape = { id: ID, type: "text", color: "#abcdef", x: 5, y: 6, text: "Hola", fontSize: 20 };
-const pencil: Shape = { id: ID, type: "pencil", color: "#111111", strokeWidth: 5, points: [0, 0, 10, 10, 20, 0] };
+const line: Shape = {
+  id: ID,
+  type: "line",
+  color: "#ff0000",
+  strokeWidth: 4,
+  points: [0, 0, 100, 0],
+};
+const arrow: Shape = {
+  id: ID,
+  type: "arrow",
+  color: "#00ff00",
+  strokeWidth: 6,
+  points: [10, 10, 90, 10],
+};
+const rect: Shape = {
+  id: ID,
+  type: "rect",
+  color: "#0000ff",
+  strokeWidth: 2,
+  x: 10,
+  y: 20,
+  width: 100,
+  height: 50,
+};
+const ellipse: Shape = {
+  id: ID,
+  type: "ellipse",
+  color: "#123456",
+  strokeWidth: 3,
+  x: 50,
+  y: 50,
+  radiusX: 30,
+  radiusY: 20,
+};
+const text: Shape = {
+  id: ID,
+  type: "text",
+  color: "#abcdef",
+  x: 5,
+  y: 6,
+  text: "Hola",
+  fontSize: 20,
+};
+const pencil: Shape = {
+  id: ID,
+  type: "pencil",
+  color: "#111111",
+  strokeWidth: 5,
+  points: [0, 0, 10, 10, 20, 0],
+};
 
 describe("shapeNode", () => {
   it("pencil es una Line suavizada con extremos redondos", () => {
@@ -36,13 +80,25 @@ describe("shapeNode", () => {
   it("arrow es una Arrow con la punta del mismo color", () => {
     const n = shapeNode(arrow);
     expect(n.component).toBe("Arrow");
-    expect(n.props).toMatchObject({ points: [10, 10, 90, 10], stroke: "#00ff00", fill: "#00ff00", strokeWidth: 6 });
+    expect(n.props).toMatchObject({
+      points: [10, 10, 90, 10],
+      stroke: "#00ff00",
+      fill: "#00ff00",
+      strokeWidth: 6,
+    });
   });
 
   it("rect es un Rect sin relleno", () => {
     const n = shapeNode(rect);
     expect(n.component).toBe("Rect");
-    expect(n.props).toMatchObject({ x: 10, y: 20, width: 100, height: 50, stroke: "#0000ff", strokeWidth: 2 });
+    expect(n.props).toMatchObject({
+      x: 10,
+      y: 20,
+      width: 100,
+      height: 50,
+      stroke: "#0000ff",
+      strokeWidth: 2,
+    });
     expect(n.props.fill).toBeUndefined();
   });
 
@@ -55,7 +111,14 @@ describe("shapeNode", () => {
   it("ellipse es una Ellipse con sus radios", () => {
     const n = shapeNode(ellipse);
     expect(n.component).toBe("Ellipse");
-    expect(n.props).toMatchObject({ x: 50, y: 50, radiusX: 30, radiusY: 20, stroke: "#123456", strokeWidth: 3 });
+    expect(n.props).toMatchObject({
+      x: 50,
+      y: 50,
+      radiusX: 30,
+      radiusY: 20,
+      stroke: "#123456",
+      strokeWidth: 3,
+    });
   });
 
   it("text es un Text relleno con el color y el tamaño", () => {

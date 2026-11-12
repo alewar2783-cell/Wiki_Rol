@@ -8,7 +8,8 @@ type Size = { width: number; height: number };
 
 /** ¿Se puede abrir en el editor? Ancho y alto conocidos, enteros, > 0 y ≤ 4096. */
 export function canEdit(width: number | null, height: number | null): boolean {
-  const ok = (v: number | null): v is number => v !== null && Number.isInteger(v) && v > 0 && v <= MAX_EDIT_SIDE;
+  const ok = (v: number | null): v is number =>
+    v !== null && Number.isInteger(v) && v > 0 && v <= MAX_EDIT_SIDE;
   return ok(width) && ok(height);
 }
 

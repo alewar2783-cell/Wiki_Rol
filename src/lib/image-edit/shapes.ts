@@ -57,7 +57,15 @@ export function shapeNode(shape: Shape): ShapeNode {
       const { x, y, width, height } = normalRect(shape);
       return {
         component: "Rect",
-        props: { id: shape.id, x, y, width, height, stroke: shape.color, strokeWidth: shape.strokeWidth },
+        props: {
+          id: shape.id,
+          x,
+          y,
+          width,
+          height,
+          stroke: shape.color,
+          strokeWidth: shape.strokeWidth,
+        },
       };
     }
     case "ellipse":
@@ -76,7 +84,14 @@ export function shapeNode(shape: Shape): ShapeNode {
     case "text":
       return {
         component: "Text",
-        props: { id: shape.id, x: shape.x, y: shape.y, text: shape.text, fontSize: shape.fontSize, fill: shape.color },
+        props: {
+          id: shape.id,
+          x: shape.x,
+          y: shape.y,
+          text: shape.text,
+          fontSize: shape.fontSize,
+          fill: shape.color,
+        },
       };
   }
 }
@@ -92,7 +107,14 @@ function normalRect(r: { x: number; y: number; width: number; height: number }) 
 }
 
 /** Distancia de (px,py) al segmento (x1,y1)-(x2,y2). */
-function distToSegment(px: number, py: number, x1: number, y1: number, x2: number, y2: number): number {
+function distToSegment(
+  px: number,
+  py: number,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+): number {
   const dx = x2 - x1;
   const dy = y2 - y1;
   const len2 = dx * dx + dy * dy;
@@ -120,7 +142,14 @@ export function simplifyPoints(points: number[], tolerance: number): number[] {
     let maxDist = -1;
     let index = -1;
     for (let i = a + 1; i < b; i++) {
-      const d = distToSegment(at(2 * i), at(2 * i + 1), at(2 * a), at(2 * a + 1), at(2 * b), at(2 * b + 1));
+      const d = distToSegment(
+        at(2 * i),
+        at(2 * i + 1),
+        at(2 * a),
+        at(2 * a + 1),
+        at(2 * b),
+        at(2 * b + 1),
+      );
       if (d > maxDist) {
         maxDist = d;
         index = i;
@@ -146,7 +175,12 @@ export function fitPencil(points: number[]): number[] {
     tolerance *= 2;
   }
   // Red de seguridad (no debería llegar): solo los extremos.
-  return [points[0] ?? 0, points[1] ?? 0, points[points.length - 2] ?? 0, points[points.length - 1] ?? 0];
+  return [
+    points[0] ?? 0,
+    points[1] ?? 0,
+    points[points.length - 2] ?? 0,
+    points[points.length - 1] ?? 0,
+  ];
 }
 
 /**
@@ -170,7 +204,9 @@ export function shapeHit(shape: Shape, x: number, y: number, radius: number): bo
     case "rect": {
       const tol = radius + shape.strokeWidth / 2;
       const r = normalRect(shape);
-      return x >= r.x - tol && x <= r.x + r.width + tol && y >= r.y - tol && y <= r.y + r.height + tol;
+      return (
+        x >= r.x - tol && x <= r.x + r.width + tol && y >= r.y - tol && y <= r.y + r.height + tol
+      );
     }
     case "ellipse": {
       const tol = radius + shape.strokeWidth / 2;
@@ -187,7 +223,12 @@ export function shapeHit(shape: Shape, x: number, y: number, radius: number): bo
       const longest = Math.max(...lines.map((l) => l.length), 1);
       const w = longest * shape.fontSize * 0.6;
       const h = lines.length * shape.fontSize;
-      return x >= shape.x - radius && x <= shape.x + w + radius && y >= shape.y - radius && y <= shape.y + h + radius;
+      return (
+        x >= shape.x - radius &&
+        x <= shape.x + w + radius &&
+        y >= shape.y - radius &&
+        y <= shape.y + h + radius
+      );
     }
   }
 }

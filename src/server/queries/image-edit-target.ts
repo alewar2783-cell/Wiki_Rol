@@ -17,7 +17,11 @@ export type TargetPointer = {
 /**
  * Lee a qué imagen apunta el destino (bloque, base de mapa o capa) DENTRO de este mundo.
  * `null` si no existe, no se ve o no apunta a ninguna imagen. Los bloques no se leen directo
- * (`revoke all` sobre la tabla): se pasa por la RPC `get_page_blocks`, que ya filtra por permisos.
+ * (`revoke all` sobre la tabla): se pasa por la RPC `get_page_blocks`, que ya filtra por permisos, pero esa RPC no
+ * mira el mundo: por eso se comprueba primero que la página es de ESTE mundo (igual que el mapa y la capa se
+ * filtran por `world_id`). Ojo: `authenticated` no tiene permiso sobre `pages.deleted_at` (pedirlo da «permission
+ * denied», que `maybeSingle` convierte en «no hay fila»): solo `id` y `world_id`. Si la página está en la papelera,
+ * lo resuelven la RLS y la RPC de bloques.
  */
 export async function readTargetPointer(
   supabase: Supabase,
@@ -25,6 +29,13 @@ export async function readTargetPointer(
   target: EditTarget,
 ): Promise<TargetPointer | null> {
   if (target.kind === "bloque") {
+    const { data: page } = await supabase
+      .from("pages")
+      .select("id")
+      .eq("id", target.pageId)
+      .eq("world_id", worldId)
+      .maybeSingle();
+    if (!page) return null;
     const block = flattenBlocks(await getPageBlocks(target.pageId)).find(
       (node) => node.id === target.id && node.type === "image",
     );

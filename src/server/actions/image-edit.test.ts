@@ -156,6 +156,7 @@ beforeEach(() => {
         children: [],
       },
     ],
+    pages: { id: PAGE },
     maps: { base_asset_id: CURRENT, width: 1200, height: 800 },
     map_layers: { asset_id: CURRENT },
   };
@@ -209,6 +210,23 @@ describe("applyImageEdit", () => {
     expect(await applyImageEdit({ ...baseInput, annotations })).toEqual({
       ok: false,
       error: es.imageEditor.errors.invalid,
+    });
+    expect(mocks.calls).toEqual([]);
+    expect(mocks.rpcCalls).toEqual([]);
+  });
+
+  test("anotaciones que no caben en la base: mensaje propio docTooLarge y no se toca nada", async () => {
+    // 60 trazos de 2000 números pasan el esquema de Zod pero pesan más de lo que admite el CHECK de la base
+    const annotations = Array.from({ length: 60 }, (_, index) => ({
+      id: ID(2000 + index),
+      type: "pencil",
+      color: "#ff0000",
+      strokeWidth: 4,
+      points: Array.from({ length: 2000 }, (_, i) => 100 + (i % 600) + 0.5),
+    }));
+    expect(await applyImageEdit({ ...baseInput, annotations })).toEqual({
+      ok: false,
+      error: es.imageEditor.errors.docTooLarge,
     });
     expect(mocks.calls).toEqual([]);
     expect(mocks.rpcCalls).toEqual([]);

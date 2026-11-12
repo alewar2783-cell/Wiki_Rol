@@ -157,7 +157,7 @@ export async function applyImageEdit(input: {
     { annotations: input.annotations, filters: input.filters },
     { width, height },
   );
-  if (!doc.ok) return failure(errors.invalid);
+  if (!doc.ok) return failure(doc.reason === "too_large" ? errors.docTooLarge : errors.invalid);
 
   const supabase = await createSupabaseServerClient();
   if (!(await isGm(supabase, worldId))) return failure(errors.notAllowed);

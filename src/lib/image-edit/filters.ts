@@ -3,7 +3,8 @@ import type { Filters } from "./schema";
 // F9a (editor de imágenes): plan de filtros. Son solo datos y una función sobre un arreglo;
 // no se importa Konva aquí (toca `window`). El componente del canvas traduce cada paso a un filtro de Konva.
 
-export type FilterName = "brighten" | "contrast" | "hsl" | "sepia" | "grayscale" | "pixelate" | "posterize" | "tint";
+export type FilterName =
+  "brighten" | "contrast" | "hsl" | "sepia" | "grayscale" | "pixelate" | "posterize" | "tint";
 
 export type FilterStep = { name: FilterName; params: Record<string, number | string> };
 
@@ -14,16 +15,20 @@ export type FilterStep = { name: FilterName; params: Record<string, number | str
  */
 export function filterPlan(filters: Filters): FilterStep[] {
   const plan: FilterStep[] = [];
-  if (filters.brightness !== 0) plan.push({ name: "brighten", params: { brightness: filters.brightness } });
-  if (filters.contrast !== 0) plan.push({ name: "contrast", params: { contrast: filters.contrast } });
+  if (filters.brightness !== 0)
+    plan.push({ name: "brighten", params: { brightness: filters.brightness } });
+  if (filters.contrast !== 0)
+    plan.push({ name: "contrast", params: { contrast: filters.contrast } });
   // Konva junta saturación y tono en un único filtro HSL.
   if (filters.saturation !== 0 || filters.hue !== 0) {
     plan.push({ name: "hsl", params: { saturation: filters.saturation, hue: filters.hue } });
   }
   if (filters.sepia) plan.push({ name: "sepia", params: {} });
   if (filters.grayscale) plan.push({ name: "grayscale", params: {} });
-  if (filters.pixelate !== 0) plan.push({ name: "pixelate", params: { pixelSize: filters.pixelate } });
-  if (filters.posterize !== 0) plan.push({ name: "posterize", params: { levels: posterizeLevels(filters.posterize) } });
+  if (filters.pixelate !== 0)
+    plan.push({ name: "pixelate", params: { pixelSize: filters.pixelate } });
+  if (filters.posterize !== 0)
+    plan.push({ name: "posterize", params: { levels: posterizeLevels(filters.posterize) } });
   if (filters.tint && filters.tint.amount > 0) {
     plan.push({ name: "tint", params: { color: filters.tint.color, amount: filters.tint.amount } });
   }
