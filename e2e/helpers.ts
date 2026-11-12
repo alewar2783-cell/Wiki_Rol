@@ -1,6 +1,7 @@
-import { type Browser, type Page } from "@playwright/test";
+import { deflateSync } from "node:zlib";
+import { type Browser, type Dialog, expect, type Locator, type Page } from "@playwright/test";
 
-// Piezas que comparten varios e2e (audio, mapas, canario). Cada archivo `.spec.ts` es independiente: lo que no
+// Piezas que comparten varios e2e (audio, mapas, editor de imágenes, canario). Cada archivo `.spec.ts` es independiente: lo que no
 // se reutiliza fuera de él se queda en el propio archivo.
 export const PASSWORD = "wiki-local-1234"; // solo existe en la base local (supabase/seed.sql)
 
@@ -76,4 +77,116 @@ export function watchLeaks(page: Page, markers: string[] = ["CANARIO-"]) {
     await Promise.all(reads);
     return leaks;
   };
+}
+
+// --- Imágenes -------------------------------------------------------------------------------------------
+
+const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
+  let c = n;
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  return c >>> 0;
+});
+
+function crc32(data: Buffer): number {
+  let c = 0xffffffff;
+  for (const byte of data) c = CRC_TABLE[(c ^ byte) & 0xff]! ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function pngChunk(type: string, data: Buffer): Buffer {
+  const body = Buffer.concat([Buffer.from(type, "ascii"), data]);
+  const length = Buffer.alloc(4);
+  length.writeUInt32BE(data.length);
+  const crc = Buffer.alloc(4);
+  crc.writeUInt32BE(crc32(body));
+  return Buffer.concat([length, body, crc]);
+}
+
+/** Un PNG de un solo color (RGBA, 8 bits): lo bastante real para que el navegador lo decodifique y lo pase a WebP. */
+export function solidPng(
+  width: number,
+  height: number,
+  [r, g, b, a]: [number, number, number, number],
+): Buffer {
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header[8] = 8; // 8 bits por canal
+  header[9] = 6; // RGBA
+  const row = Buffer.alloc(1 + width * 4); // filtro 0 + los píxeles
+  for (let x = 0; x < width; x++) row.set([r, g, b, a], 1 + x * 4);
+  const raw = Buffer.concat(Array.from({ length: height }, () => row));
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    pngChunk("IHDR", header),
+    pngChunk("IDAT", deflateSync(raw)),
+    pngChunk("IEND", Buffer.alloc(0)),
+  ]);
+}
+
+export const MAP_SIZE = { width: 1200, height: 800 };
+export const mapFile = (color: [number, number, number, number] = [60, 110, 90, 255]) => ({
+  name: "mapa.png",
+  mimeType: "image/png",
+  buffer: solidPng(MAP_SIZE.width, MAP_SIZE.height, color),
+});
+
+// --- Piezas de la pantalla --------------------------------------------------------------------------------
+
+export const region = (page: Page | Locator, mapName: string) =>
+  page.getByRole("region", { name: `Mapa: ${mapName}` });
+export const canvas = (page: Page, mapName: string) =>
+  region(page, mapName).locator(".leaflet-container");
+export const editPanel = (page: Page) =>
+  page.getByRole("complementary", { name: "Herramientas de edición del mapa" });
+export const startEditing = (page: Page) =>
+  page.getByRole("button", { name: "Editar", exact: true }).click();
+export const stopEditing = (page: Page) =>
+  page.getByRole("button", { name: "Listo", exact: true }).click();
+
+/** El GM crea un mapa con una imagen (nace oculto) y se queda en su pantalla. Devuelve su id. */
+export async function createMap(gm: Page, name: string): Promise<string> {
+  await gm.goto("/w/eldoria/mapas");
+  const form = gm.getByRole("form", { name: "Nuevo mapa" });
+  await form.getByLabel("Nombre del mapa").fill(name);
+  await form.getByLabel("Imagen del mapa").setInputFiles(mapFile());
+  await form.getByRole("button", { name: "Crear mapa" }).click();
+  await gm.waitForURL(/\/mapas\/[0-9a-f-]{36}$/);
+  await expect(gm.getByRole("heading", { name, level: 1 })).toBeVisible();
+  await expect(region(gm, name)).toBeVisible();
+  return gm.url().split("/").pop()!;
+}
+
+/** En modo edición: un clic en el mapa pone un pin (a `dx`,`dy` píxeles del centro) y se le da etiqueta. */
+export async function placePin(gm: Page, mapName: string, dx: number, dy: number, label: string) {
+  const area = canvas(gm, mapName);
+  // (con la imagen puesta: el mapa ya encajó la imagen y un clic antes de tiempo cae fuera de ella)
+  await expect(area.locator("img.leaflet-image-layer").first()).toBeVisible();
+  const box = (await area.boundingBox())!;
+  await gm.mouse.click(box.x + box.width / 2 + dx, box.y + box.height / 2 + dy);
+  const field = editPanel(gm).getByLabel("Etiqueta");
+  // (el pin nuevo trae la etiqueta vacía: si el panel aún muestra el pin anterior, escribir aquí se lo cambiaría)
+  await expect(field).toHaveValue("");
+  await field.fill(label);
+  await field.press("Enter");
+  await expect(area.locator(".wiki-map-pin__label", { hasText: label })).toBeVisible();
+}
+
+/** El GM borra el mapa que tiene abierto (Ajustes → Borrar el mapa) y vuelve a la lista. */
+export async function removeMap(gm: Page, name: string) {
+  const handle = (dialog: Dialog) =>
+    dialog.type() === "prompt" ? dialog.accept(name) : dialog.accept();
+  gm.on("dialog", handle);
+  if (!(await editPanel(gm).isVisible())) await startEditing(gm);
+  await editPanel(gm).getByRole("tab", { name: "Ajustes" }).click();
+  await editPanel(gm).getByRole("button", { name: "Borrar el mapa" }).click();
+  await gm.waitForURL(/\/mapas$/);
+  gm.off("dialog", handle);
+  await expect(gm.getByRole("link", { name, exact: false })).toHaveCount(0);
+}
+
+/** El centro de un elemento en la pantalla. */
+export async function center(locator: Locator) {
+  const box = (await locator.boundingBox())!;
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
