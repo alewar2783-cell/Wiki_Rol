@@ -1687,6 +1687,20 @@ export const es = {
       failed: "No se pudo subir el audio. Prueba otra vez.",
     },
   },
+  // F9a: editor de imágenes
+  imageEditor: {
+    errors: {
+      notAllowed: "Solo el GM del mundo puede editar imágenes.",
+      invalid:
+        "Las anotaciones o los filtros no son válidos. Revisa la edición e inténtalo de nuevo.",
+      changed:
+        "La imagen cambió mientras la editabas (otra edición o un cambio en la página). Vuelve a abrir el editor.",
+      notFound: "No se encontró la imagen o el lugar donde se usa. Puede que ya no exista.",
+      generic: "No se pudo guardar la edición. Prueba otra vez en unos segundos.",
+      tooBig: "La imagen es demasiado grande para el editor (máximo 4 096 px de lado).",
+      sizeMismatch: "La imagen editada no tiene el mismo tamaño que la original.",
+    },
+  },
   // F8b: mapas, capas y pines (MAP-01..)
   maps: {
     title: "Mapas",

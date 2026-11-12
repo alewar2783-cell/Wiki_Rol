@@ -206,15 +206,18 @@ const updateLayerInput = z.object({
   name: layerInput.shape.name.optional(),
   opacity: z.number().min(0).max(1).optional(),
   position: orderKey.optional(),
+  // F9a: la imagen editada reemplaza a la de la capa (el archivo nuevo es del mismo mundo: lo vigila la base)
+  assetId: id.optional(),
 });
 
 export async function updateLayer(
   layerId: string,
-  change: { name?: string; opacity?: number; position?: string },
+  change: { name?: string; opacity?: number; position?: string; assetId?: string },
 ): Promise<Outcome> {
   const parsed = updateLayerInput.safeParse(change);
   if (!id.safeParse(layerId).success || !parsed.success) return invalid();
   const update = {
+    ...(parsed.data.assetId !== undefined && { asset_id: parsed.data.assetId }),
     ...(parsed.data.name !== undefined && { name: parsed.data.name }),
     ...(parsed.data.opacity !== undefined && { opacity: parsed.data.opacity }),
     ...(parsed.data.position !== undefined && { position: parsed.data.position }),
