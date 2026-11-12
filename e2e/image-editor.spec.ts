@@ -3,6 +3,7 @@ import {
   center,
   createMap,
   editPanel,
+  mapFile,
   person,
   placePin,
   playAsLyra,
@@ -117,11 +118,47 @@ async function openEditor(gm: Page) {
   await expect(stage(gm)).toBeVisible();
 }
 
-/** Aplica y espera a volver a la página. */
+const NOT_FOUND = "Página no encontrada";
+
+/**
+ * Vigila el texto visible de la pantalla desde ahora: si «Página no encontrada» llega a mostrarse aunque sea un
+ * instante (p. ej. la ruta del editor al refrescarse mientras se vuelve a la página), queda apuntado en la ventana.
+ * La navegación de Next no recarga la ventana, así que la marca sobrevive hasta que se lee.
+ */
+const watchNotFound = (page: Page) =>
+  page.evaluate((text) => {
+    const w = window as unknown as { __notFound?: boolean; __nfObserver?: MutationObserver };
+    w.__notFound = false;
+    w.__nfObserver?.disconnect();
+    const check = () => {
+      if (document.body.innerText.includes(text)) w.__notFound = true;
+    };
+    w.__nfObserver = new MutationObserver(check);
+    w.__nfObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
+    check();
+  }, NOT_FOUND);
+const sawNotFound = (page: Page) =>
+  page.evaluate(() => (window as unknown as { __notFound?: boolean }).__notFound === true);
+
+/**
+ * Aplica y espera a volver a la página. Entre pulsar «Aplicar» y llegar a la dirección de la página la pantalla
+ * nunca debe enseñar «Página no encontrada» (el refresco del servidor de la ruta del editor podía hacerlo).
+ */
 async function applyAndReturn(gm: Page, pageUrl: string) {
+  await watchNotFound(gm);
   await apply(gm).click();
   await gm.waitForURL(pageUrl);
   await expect(shown(gm).getByRole("heading", { level: 1 })).toBeVisible();
+  expect(await sawNotFound(gm), "«Página no encontrada» se vio al aplicar").toBe(false);
+}
+
+/** Escribe el pie del bloque de imagen y espera a que el autoguardado lo mande al servidor. */
+async function typeCaption(gm: Page, caption: string) {
+  const field = shown(gm).getByLabel("Pie de imagen (opcional)");
+  const saved = gm.waitForResponse((response) => response.request().method() === "POST");
+  await field.fill(caption);
+  await saved;
+  await expect(shown(gm).getByText("Autoguardado", { exact: true })).toBeVisible();
 }
 
 /** Dónde está un pin dentro de la imagen del mapa: fracción del ancho y del alto (0–1). */
@@ -206,6 +243,130 @@ test("Editor de imágenes: el GM dibuja y aplica sepia en una imagen de bloque, 
   await gm.waitForURL(pageUrl);
 
   await trashPage(gm, pageUrl);
+});
+
+test("Editor de imágenes: escribir el pie tras aplicar no devuelve la imagen vieja, y «Volver a la original» del bloque tampoco se pierde", async ({
+  browser,
+}) => {
+  test.setTimeout(240_000);
+  const gm = await person(browser, GM);
+  const { url: pageUrl } = await pageWithImage(gm, `Pie tras editar ${Date.now().toString(36)}`);
+  const firstFile = fileOf(await blockImage(gm).getAttribute("src"));
+
+  // Aplicar (sepia). La pantalla de la página sigue montada, oculta, mientras se edita
+  await openEditor(gm);
+  await gm.getByRole("switch", { name: "Sepia", exact: true }).check();
+  await applyAndReturn(gm, pageUrl);
+  await expect
+    .poll(async () => fileOf(await blockImage(gm).getAttribute("src")))
+    .not.toBe(firstFile);
+  const editedFile = fileOf(await blockImage(gm).getAttribute("src"));
+
+  // Escribir un pie MANDA el contenido entero del bloque: si la pantalla se hubiera quedado con la imagen vieja,
+  // aquí el servidor volvería a ella. Tras recargar tienen que seguir la imagen editada y el pie
+  await typeCaption(gm, "Pie después de aplicar");
+  await gm.reload();
+  await expect(blockImage(gm)).toBeVisible();
+  expect(fileOf(await blockImage(gm).getAttribute("src"))).toBe(editedFile);
+  await expect(shown(gm).getByLabel("Pie de imagen (opcional)")).toHaveValue(
+    "Pie después de aplicar",
+  );
+
+  // «Volver a la original» desde el propio bloque (no desde el editor): la original, sin recargar…
+  gm.once("dialog", (dialog) => void dialog.accept());
+  await shown(gm).getByRole("button", { name: "Volver a la original" }).click();
+  await expect.poll(async () => fileOf(await blockImage(gm).getAttribute("src"))).toBe(firstFile);
+  await expect(shown(gm).getByRole("button", { name: "Volver a la original" })).toHaveCount(0);
+  await expect(shown(gm).getByLabel("Pie de imagen (opcional)")).toHaveValue(
+    "Pie después de aplicar",
+  );
+
+  // …y otro pie encima no la deshace: tras recargar siguen la original y el pie nuevo
+  await typeCaption(gm, "Pie después de volver");
+  await gm.reload();
+  await expect(blockImage(gm)).toBeVisible();
+  expect(fileOf(await blockImage(gm).getAttribute("src"))).toBe(firstFile);
+  await expect(shown(gm).getByLabel("Pie de imagen (opcional)")).toHaveValue(
+    "Pie después de volver",
+  );
+
+  await trashPage(gm, pageUrl);
+});
+
+test("Editor de imágenes: editar una capa del mapa cambia solo el archivo de esa capa (ni la base ni los pines)", async ({
+  browser,
+}) => {
+  test.setTimeout(240_000);
+  const run = Date.now().toString(36);
+  const name = `Mapa con capa ${run}`;
+  const layer = `Niebla ${run}`;
+  const gm = await person(browser, GM);
+  const mapId = await createMap(gm, name);
+  const mapUrl = `/w/eldoria/mapas/${mapId}`;
+  const images = region(gm, name).locator("img.leaflet-image-layer");
+  /** Los archivos (sin firma) de la base y la capa, en cualquier orden. */
+  const files = async () =>
+    (await images.evaluateAll((els) => els.map((el) => (el as HTMLImageElement).src)))
+      .map((src) => fileOf(src))
+      .sort();
+
+  // Un pin y una capa translúcida
+  await startEditing(gm);
+  await placePin(gm, name, -150, -80, "Atalaya");
+  const panel = editPanel(gm);
+  await panel.getByRole("tab", { name: "Capas" }).click();
+  const form = panel.getByRole("form", { name: "Añadir capa" });
+  await form.getByLabel("Nombre de la capa").fill(layer);
+  await form.getByLabel("Imagen de la capa").setInputFiles(mapFile([200, 200, 255, 128]));
+  await form.getByRole("button", { name: "Añadir capa" }).click();
+  await expect(region(gm, name).getByRole("checkbox", { name: layer })).toBeChecked();
+  await expect(images).toHaveCount(2);
+  const before = await files();
+  expect(new Set(before).size).toBe(2);
+
+  // Editar la capa: sepia y Aplicar
+  await panel.getByRole("link", { name: "Editar imagen", exact: true }).click();
+  await gm.waitForURL(editorUrl);
+  await expect(stage(gm)).toBeVisible();
+  await gm.getByRole("switch", { name: "Sepia", exact: true }).check();
+  await watchNotFound(gm);
+  await apply(gm).click();
+  await gm.waitForURL(mapUrl);
+  await expect(region(gm, name)).toBeVisible();
+  expect(await sawNotFound(gm), "«Página no encontrada» se vio al aplicar").toBe(false);
+
+  // Una de las dos imágenes es otra (la capa) y la otra sigue siendo la misma (la base)
+  const changed = async () => {
+    const after = await files();
+    return { count: after.length, kept: after.filter((file) => before.includes(file)).length };
+  };
+  await expect.poll(changed).toEqual({ count: 2, kept: 1 });
+  if (!(await panel.isVisible())) await startEditing(gm);
+  await panel.getByRole("tab", { name: "Capas" }).click();
+  await expect(panel.getByRole("button", { name: "Volver a la original" })).toBeVisible();
+  await expect(region(gm, name).getByRole("checkbox", { name: layer })).toBeChecked();
+  await expect
+    .poll(() =>
+      images.evaluateAll((els) =>
+        els.map(
+          (el) =>
+            `${(el as HTMLImageElement).naturalWidth}x${(el as HTMLImageElement).naturalHeight}`,
+        ),
+      ),
+    )
+    .toEqual([`${SIZE.width}x${SIZE.height}`, `${SIZE.width}x${SIZE.height}`]);
+
+  // Tras recargar sigue todo igual: los mismos dos archivos, la capa prendida y el pin en su sitio
+  const edited = await files();
+  await gm.reload();
+  await expect(
+    region(gm, name).locator(".wiki-map-pin__label", { hasText: "Atalaya" }),
+  ).toBeVisible();
+  await expect(region(gm, name).getByRole("checkbox", { name: layer })).toBeChecked();
+  await expect(images).toHaveCount(2);
+  expect(await files()).toEqual(edited);
+
+  await removeMap(gm, name);
 });
 
 test("Editor de imágenes: aplicar un filtro a la base de un mapa no mueve los pines ni cambia las medidas", async ({
