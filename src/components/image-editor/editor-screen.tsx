@@ -6,10 +6,10 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import { es } from "@/i18n/es";
 import type { EditTarget } from "@/lib/image-edit/targets";
 import type { EditorData } from "@/server/queries/image-edit";
-import { defaultStrokeWidth, EditorScreenView } from "./editor-screen-view";
+import { defaultStrokeWidth, EditorScreenView, screenKey } from "./editor-screen-view";
 import { FilterPanel } from "./filter-panel";
 import { Toolbar } from "./toolbar";
-import { useEditorState, type EditorState } from "./use-editor-state";
+import { useEditorState } from "./use-editor-state";
 import { useImageApply } from "./use-image-apply";
 
 // F9a: la pantalla del editor de imágenes. Konva toca `window` al importarse: el escenario se carga solo en el
@@ -37,8 +37,8 @@ function useIsDesktop(): boolean {
 
 /**
  * Baja la original (`fetch` → `blob` → `createImageBitmap`): así el lienzo nunca queda «contaminado» por orígenes
- * cruzados y se puede exportar. Solo corre en escritorio. Si `Activity` oculta y vuelve a mostrar la pantalla, el
- * efecto vuelve a correr pero el bitmap ya descargado se conserva.
+ * cruzados y se puede exportar. Solo corre en escritorio. Vive en la parte con estado de la pantalla, que se
+ * remonta en cada visita: la descarga empieza de nuevo y el bitmap anterior se cierra al desmontarse.
  */
 function useOriginalBitmap(data: EditorData, enabled: boolean) {
   const [bitmap, setBitmap] = useState<ImageBitmap | null>(null);
@@ -74,31 +74,16 @@ function useOriginalBitmap(data: EditorData, enabled: boolean) {
     };
   }, [enabled, sourceUrl, width, height]);
 
-  return { bitmap, failed };
-}
-
-/**
- * El escenario con la `key` que lo remonta. Al volver a una pantalla que `Activity` ocultó, react-konva destruyó el
- * escenario pero no sabe crearlo otra vez: los efectos de layout se limpian al ocultarse, ahí se cambia la `key`
- * y el escenario nace limpio, ya a la vista. Solo el escenario se remonta: el documento (dibujos, filtros, historial)
- * vive en `EditorScreen` y no se pierde.
- */
-function KeyedStage({
-  bitmap,
-  width,
-  height,
-  state,
-}: {
-  bitmap: ImageBitmap;
-  width: number;
-  height: number;
-  state: EditorState;
-}) {
-  const [generation, setGeneration] = useState(0);
-  useLayoutEffect(() => () => setGeneration((current) => current + 1), []);
-  return (
-    <EditorStage key={generation} bitmap={bitmap} width={width} height={height} state={state} />
+  // Solo al desmontar (o cuando `Activity` oculta la pantalla): libera la memoria del bitmap
+  useEffect(
+    () => () => {
+      loaded.current?.close();
+      loaded.current = null;
+    },
+    [],
   );
+
+  return { bitmap, failed };
 }
 
 type Props = {
@@ -108,7 +93,11 @@ type Props = {
   backHref: string;
 };
 
-export function EditorScreen({ data, target, backHref }: Props) {
+/**
+ * La parte con estado: el documento (dibujos, filtros, historial), la descarga de la original y el estado de
+ * «Aplicar». Nunca se reutiliza entre visitas: `EditorScreen` la remonta con una `key` nueva.
+ */
+function EditorScreenInner({ data, target, backHref }: Props) {
   const router = useRouter();
   const desktop = useIsDesktop();
   const state = useEditorState(data.doc);
@@ -166,10 +155,23 @@ export function EditorScreen({ data, target, backHref }: Props) {
       toolbar={<Toolbar state={state} />}
       stage={
         bitmap && (
-          <KeyedStage bitmap={bitmap} width={data.width} height={data.height} state={state} />
+          <EditorStage bitmap={bitmap} width={data.width} height={data.height} state={state} />
         )
       }
       filters={<FilterPanel state={state} />}
     />
   );
+}
+
+/**
+ * Next guarda las pantallas que se dejan ocultas con `Activity` y las vuelve a mostrar con su estado. Aquí eso sería
+ * un error: tras aplicar (o cancelar) y volver a abrir el MISMO enlace, la pantalla quedaría con «Aplicando…», los
+ * dibujos viejos y la imagen de antes. Los efectos de layout se limpian al ocultarse: ahí se sube `visit` y toda la
+ * parte con estado nace de cero al volver (también el escenario de Konva, que al ocultarse se destruye y no sabe
+ * crearse solo). Salir del editor siempre descarta lo no aplicado; el aviso de salida y «Cancelar» ya lo advierten.
+ */
+export function EditorScreen(props: Props) {
+  const [visit, setVisit] = useState(0);
+  useLayoutEffect(() => () => setVisit((current) => current + 1), []);
+  return <EditorScreenInner key={screenKey(props.data, visit)} {...props} />;
 }

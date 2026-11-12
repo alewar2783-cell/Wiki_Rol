@@ -6,7 +6,8 @@ export type EditTarget =
   | { kind: "mapa"; id: string }
   | { kind: "capa"; id: string };
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Un UUID en texto (el mismo que se exige en la URL del editor y en la ruta). */
+export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Lee `?para=<tipo>:<id>&pagina=<id>`. `null` si falta algo o no es un UUID. */
 export function parseTarget(

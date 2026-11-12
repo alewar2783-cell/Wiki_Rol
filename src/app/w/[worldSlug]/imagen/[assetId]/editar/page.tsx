@@ -4,8 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { EditorScreen } from "@/components/image-editor/editor-screen";
 import { es } from "@/i18n/es";
-import { parseTarget, safeReturnPath, singleParam } from "@/lib/image-edit/targets";
-import { UUID } from "@/lib/theme/schema";
+import { parseTarget, safeReturnPath, singleParam, UUID } from "@/lib/image-edit/targets";
 import { loadImageEditor } from "@/server/queries/image-edit";
 
 export const metadata: Metadata = { title: `${es.imageEditor.screen.title} — ${es.app.name}` };

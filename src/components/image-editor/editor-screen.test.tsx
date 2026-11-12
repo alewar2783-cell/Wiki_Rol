@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { es } from "@/i18n/es";
-import { defaultStrokeWidth, EditorScreenView } from "./editor-screen-view";
+import { defaultStrokeWidth, EditorScreenView, screenKey } from "./editor-screen-view";
 
 const noop = () => {};
 const base = {
@@ -95,5 +95,17 @@ describe("defaultStrokeWidth", () => {
   });
   it("una medida rara cae en el valor de siempre", () => {
     expect(defaultStrokeWidth(Number.NaN, Number.NaN)).toBe(4);
+  });
+});
+
+describe("screenKey", () => {
+  const data = { currentAssetId: "a", sourceAssetId: "s", edited: false };
+  it("cambia con cada visita y con cualquier cambio de la imagen abierta", () => {
+    const base = screenKey(data, 0);
+    expect(screenKey(data, 0)).toBe(base);
+    expect(screenKey(data, 1)).not.toBe(base);
+    expect(screenKey({ ...data, currentAssetId: "b" }, 0)).not.toBe(base);
+    expect(screenKey({ ...data, sourceAssetId: "t" }, 0)).not.toBe(base);
+    expect(screenKey({ ...data, edited: true }, 0)).not.toBe(base);
   });
 });

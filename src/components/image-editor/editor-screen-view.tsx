@@ -17,6 +17,17 @@ export function defaultStrokeWidth(width: number, height: number): number {
   return Math.min(12, Math.max(2, Math.round(side / 300)));
 }
 
+/**
+ * Clave con la que se (re)monta la parte con estado de la pantalla: una visita nueva o una imagen distinta
+ * (otro destino actual, otra original, editada o no) empiezan de cero.
+ */
+export function screenKey(
+  data: { currentAssetId: string; sourceAssetId: string; edited: boolean },
+  visit: number,
+): string {
+  return `${data.currentAssetId}:${data.sourceAssetId}:${data.edited}:${visit}`;
+}
+
 /** Alto del lienzo: definido (el escenario de Konva mide a su contenedor), con lo que ocupan la cabecera y la barra. */
 export const STAGE_HEIGHT = "calc(100dvh - 15rem)";
 
