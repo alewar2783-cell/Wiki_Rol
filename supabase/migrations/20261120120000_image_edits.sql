@@ -22,12 +22,13 @@ create table public.image_edits (
   -- la original (la raíz): no puede ser a su vez un resultado
   source_asset_id uuid not null,
   annotations jsonb not null default '[]'
-    check (jsonb_typeof(annotations) = 'array'
-           and jsonb_array_length(annotations) <= 400
-           and octet_length(annotations::text) < 262144),
+    check (case when jsonb_typeof(annotations) = 'array'
+                then jsonb_array_length(annotations) <= 400 and octet_length(annotations::text) < 262144
+                else false end),
   filters jsonb not null default '{}'
-    check (jsonb_typeof(filters) = 'object'
-           and octet_length(filters::text) < 4096),
+    check (case when jsonb_typeof(filters) = 'object'
+                then octet_length(filters::text) < 4096
+                else false end),
   -- píxeles del archivo resultante (iguales a los de `assets`, lo vigila un disparador)
   width integer not null check (width between 1 and 4096),
   height integer not null check (height between 1 and 4096),
@@ -53,9 +54,12 @@ comment on table public.image_edits is
 -- ---------------------------------------------------------------------------
 -- 1. Solo el GM del mundo (antes que cualquier otra comprobación, para que un jugador no pueda sondear los
 --    archivos del mundo por los mensajes de error). auth.uid() nulo = el propio servidor (seed, migraciones).
--- 2. La original es la raíz: no es el resultado de otra edición.
+-- 2. La original es la raíz: no es el resultado de otra edición, y el resultado no es la original de otra
+--    (la relación es de un solo nivel en los dos sentidos).
 -- 3. Las medidas coinciden con las del archivo resultante, y este las tiene registradas.
 --    (Si el archivo no existe, se deja pasar: la clave foránea responde con su propio error.)
+-- Las comprobaciones 2 y 3 solo miran archivos y ediciones DE ESTE MUNDO (ya validado el GM): lo de otro mundo
+-- no se cuela en los mensajes de error; la clave foránea responde sin datos del archivo.
 create function public.image_edits_check_insert()
 returns trigger
 language plpgsql
@@ -65,17 +69,25 @@ as $$
 declare
   v_asset record;
 begin
+  -- (con world_id nulo la comparación da NULL: coalesce lo cuenta como «no es GM»)
   if (select auth.uid()) is not null
-     and not (new.world_id = any (public.my_gm_world_ids())) then
+     and not coalesce(new.world_id = any (public.my_gm_world_ids()), false) then
     raise exception 'Solo el GM puede registrar ediciones de imágenes' using errcode = '42501';
   end if;
 
-  if exists (select 1 from public.image_edits e where e.asset_id = new.source_asset_id) then
+  if exists (select 1 from public.image_edits e
+             where e.asset_id = new.source_asset_id and e.world_id = new.world_id) then
     raise exception 'La imagen original de una edición no puede ser, a su vez, el resultado de otra edición'
       using errcode = '23514';
   end if;
+  if exists (select 1 from public.image_edits e
+             where e.source_asset_id = new.asset_id and e.world_id = new.world_id) then
+    raise exception 'El resultado de una edición no puede ser, a su vez, la imagen original de otra edición'
+      using errcode = '23514';
+  end if;
 
-  select a.width, a.height into v_asset from public.assets a where a.id = new.asset_id;
+  select a.width, a.height into v_asset
+  from public.assets a where a.id = new.asset_id and a.world_id = new.world_id;
   if found and (v_asset.width is distinct from new.width or v_asset.height is distinct from new.height) then
     raise exception 'El tamaño de la edición (% × %) no coincide con el de su imagen (% × %)',
       new.width, new.height, v_asset.width, v_asset.height using errcode = '23514';
