@@ -4,7 +4,9 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { VisibilityPicker } from "@/components/visibility/visibility-picker";
 import { es } from "@/i18n/es";
+import type { EditTarget } from "@/lib/image-edit/targets";
 import type { AudienceGroups, VisibilityValue } from "@/lib/visibility";
+import { revertImageEdit } from "@/server/actions/image-edit";
 
 // Piezas compartidas del modo edición del GM (F8b): cómo se corre una acción del servidor (error en
 // español, refresco de la pantalla) y el selector de quién ve un mapa, una capa o un pin.
@@ -41,6 +43,16 @@ export function useEditorRun() {
   };
 
   return { run, error, setError, pending };
+}
+
+/** «Volver a la original» (F9a) con la forma de las demás acciones del modo edición (`useEditorRun().run` refresca). */
+export async function revertToOriginal(input: {
+  worldId: string;
+  target: EditTarget;
+  currentAssetId: string;
+}): Promise<ActionOutcome> {
+  const result = await revertImageEdit(input);
+  return result.ok ? { ok: true, error: null } : { ok: false, error: result.error };
 }
 
 export function ErrorLine({ message }: { message: string | null }) {

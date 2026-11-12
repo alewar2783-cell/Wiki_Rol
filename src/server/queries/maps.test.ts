@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { getMapData, getMapGmInfo, getMapList } from "./maps";
+import { getMapData, getMapEditedFlags, getMapGmInfo, getMapList } from "./maps";
 
 const mocks = vi.hoisted(() => ({
   /** Resultado de las consultas que terminan en `.maybeSingle()`, por tabla. */
@@ -326,5 +326,62 @@ describe("getMapGmInfo", () => {
   test("un id que no es uuid es null sin llamar al RPC", async () => {
     expect(await getMapGmInfo("x")).toBeNull();
     expect(mocks.calls).toEqual([]);
+  });
+});
+
+describe("getMapEditedFlags", () => {
+  const layers = [
+    { id: LAYER_A, assetId: ID(41) },
+    { id: LAYER_B, assetId: ID(42) },
+  ];
+  const sizes = {
+    [LAYER_A]: { width: 1200, height: 800 },
+    [LAYER_B]: { width: 5000, height: 3000 },
+  };
+
+  test("baseEdited y edited salen true solo si hay fila de image_edits para esa imagen", async () => {
+    mocks.rows.image_edits = [
+      { asset_id: ID(40), source_asset_id: ID(50) },
+      { asset_id: ID(42), source_asset_id: ID(51) },
+    ];
+    mocks.rows.assets = [
+      { id: ID(41), width: 1200, height: 800 },
+      { id: ID(42), width: 5000, height: 3000 },
+    ];
+    expect(await getMapEditedFlags({ baseAssetId: ID(40), layers })).toEqual({
+      baseEdited: true,
+      layers: { [LAYER_A]: false, [LAYER_B]: true },
+      layerSizes: sizes,
+    });
+    // Se pregunta por la base y por las capas, con las columnas justas
+    expect(calledWith("image_edits", "select", "asset_id, source_asset_id")).toBe(true);
+    expect(calledWith("image_edits", "in", "asset_id", [ID(40), ID(41), ID(42)].join(","))).toBe(
+      true,
+    );
+    expect(calledWith("assets", "select", "id, width, height")).toBe(true);
+  });
+
+  test("para un jugador (RLS: 0 filas) todo sale false y sin medidas", async () => {
+    mocks.rows.image_edits = [];
+    expect(await getMapEditedFlags({ baseAssetId: ID(40), layers })).toEqual({
+      baseEdited: false,
+      layers: { [LAYER_A]: false, [LAYER_B]: false },
+      layerSizes: {
+        [LAYER_A]: { width: null, height: null },
+        [LAYER_B]: { width: null, height: null },
+      },
+    });
+  });
+
+  test("una fila de otra imagen no marca nada", async () => {
+    mocks.rows.image_edits = [{ asset_id: ID(99), source_asset_id: ID(50) }];
+    const flags = await getMapEditedFlags({ baseAssetId: ID(40), layers });
+    expect(flags.baseEdited).toBe(false);
+    expect(flags.layers).toEqual({ [LAYER_A]: false, [LAYER_B]: false });
+  });
+
+  test("un mapa sin capas no consulta las medidas", async () => {
+    await getMapEditedFlags({ baseAssetId: ID(40), layers: [] });
+    expect(mocks.calls.some((call) => call[0] === "assets")).toBe(false);
   });
 });

@@ -1689,6 +1689,13 @@ export const es = {
   },
   // F9a: editor de imágenes
   imageEditor: {
+    // Puntos de entrada (bloque de imagen, ajustes de la imagen base y capas del mapa)
+    editImage: "Editar imagen",
+    editBaseImage: "Editar imagen base",
+    revertImage: "Volver a la original",
+    reverting: "Volviendo…",
+    revertConfirm:
+      "La imagen volverá a la original y se perderán las anotaciones y filtros aplicados. ¿Seguir?",
     errors: {
       notAllowed: "Solo el GM del mundo puede editar imágenes.",
       invalid:

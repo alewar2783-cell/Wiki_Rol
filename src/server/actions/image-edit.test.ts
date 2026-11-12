@@ -33,6 +33,7 @@ const mocks = vi.hoisted(() => ({
   revalidatePath: vi.fn(),
   refresh: vi.fn(),
   getImageUrls: vi.fn(),
+  getEditedSources: vi.fn(),
 }));
 
 // Un cliente de mentira: anota cada llamada; las lecturas dan lo configurado por tabla
@@ -86,6 +87,7 @@ vi.mock("@/server/supabase", () => ({
   }),
 }));
 vi.mock("@/server/queries/assets", () => ({ getImageUrls: mocks.getImageUrls }));
+vi.mock("@/server/queries/edited-assets", () => ({ getEditedSources: mocks.getEditedSources }));
 vi.mock("@/server/queries/blocks", () => ({
   getPageBlocks: async () => mocks.single.blocks,
   flattenBlocks: (nodes: { children: unknown[] }[]): unknown[] =>
@@ -617,13 +619,24 @@ describe("getEditedImageInfo", () => {
     mocks.getImageUrls.mockResolvedValue({
       [NEW]: { url: "http://x/u", thumbUrl: "http://x/t", width: 1200, height: 800 },
     });
+    mocks.getEditedSources.mockResolvedValue({ [NEW]: SOURCE });
     expect(await getEditedImageInfo(NEW)).toEqual({
       url: "http://x/u",
       thumbUrl: "http://x/t",
       width: 1200,
       height: 800,
+      sourceAssetId: SOURCE,
     });
     expect(mocks.getImageUrls).toHaveBeenCalledWith([NEW]);
+    expect(mocks.getEditedSources).toHaveBeenCalledWith([NEW]);
+  });
+
+  test("una imagen que no salió de una edición (la original) lleva sourceAssetId null", async () => {
+    mocks.getImageUrls.mockResolvedValue({
+      [SOURCE]: { url: "http://x/u", thumbUrl: "http://x/t", width: 1200, height: 800 },
+    });
+    mocks.getEditedSources.mockResolvedValue({});
+    expect(await getEditedImageInfo(SOURCE)).toMatchObject({ sourceAssetId: null });
   });
 
   test("null si no hay URL (la sesión no la ve) o faltan las medidas", async () => {

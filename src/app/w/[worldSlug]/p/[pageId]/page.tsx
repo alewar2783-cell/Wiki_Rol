@@ -52,6 +52,7 @@ import {
   type TreeNode,
 } from "@/server/queries/pages";
 import { getImageUrls, imageAssetIds } from "@/server/queries/assets";
+import { getEditedSources } from "@/server/queries/edited-assets";
 import { flattenBlocks, getLockedVariables, getPageBlocks } from "@/server/queries/blocks";
 import { pageVariables } from "@/lib/sheet/sheet";
 import { getSheetIdOfPage } from "@/server/queries/sheets";
@@ -225,11 +226,13 @@ async function PageContent({
     ["counter", "progress", "status_list"].includes(block.type),
   );
   // URLs firmadas de las imágenes, pedidas con la sesión del usuario (PERMISSIONS §6)
-  const [images, locked] = await Promise.all([
+  const [images, locked, editedSources] = await Promise.all([
     getImageUrls([...imageAssetIds(blocks), ...infoboxAssetIds(infobox)]),
     !editing && !writingEntry && usesFormulas
       ? getLockedVariables(page.id, viewAs?.id)
       : Promise.resolve([]),
+    // F9a: cuáles de las imágenes del bloque salieron del editor (solo el GM que edita; para «Volver a la original»)
+    editing ? getEditedSources(imageAssetIds(blocks)) : Promise.resolve({}),
   ]);
   const sheetId = await getSheetIdOfPage(page.id);
   const node = findNode(tree, page.id);
@@ -435,6 +438,7 @@ async function PageContent({
                 pageId={page.id}
                 initialBlocks={blocks}
                 initialImages={images}
+                editedSources={editedSources}
                 audiences={audienceOptions ?? emptyAudiences}
                 hasUnsaved={history.hasUnsaved}
                 collections={collectionsOf(tree)}

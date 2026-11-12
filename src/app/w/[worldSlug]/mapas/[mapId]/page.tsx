@@ -9,7 +9,13 @@ import { es } from "@/i18n/es";
 import { pageHref } from "@/lib/page-path";
 import type { MapData } from "@/lib/maps/types";
 import { getExpansions } from "@/server/queries/expansions";
-import { getMapData, getMapGmInfo, getMapList, getPageTitles } from "@/server/queries/maps";
+import {
+  getMapData,
+  getMapEditedFlags,
+  getMapGmInfo,
+  getMapList,
+  getPageTitles,
+} from "@/server/queries/maps";
 import { getAudienceOptions } from "@/server/queries/pages";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
@@ -89,8 +95,11 @@ async function loadTools(
     getPageTitles(world.id, pageIds),
   ]);
   if (!info) return undefined; // no es el GM del mundo (la base lo comprueba): sin edición
+  // Solo el GM llega hasta aquí: qué imágenes del mapa salieron del editor de imágenes (F9a)
+  const edited = await getMapEditedFlags(data);
   return {
     info,
+    edited,
     groups,
     expansions,
     maps: maps.map((map) => ({ id: map.id, name: map.name })),

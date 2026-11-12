@@ -7,6 +7,7 @@ import type { Json } from "@/lib/database.types";
 import { MAX_EDIT_SIDE, parseDoc } from "@/lib/image-edit/schema";
 import type { EditTarget } from "@/lib/image-edit/targets";
 import { getImageUrls } from "@/server/queries/assets";
+import { getEditedSources } from "@/server/queries/edited-assets";
 import { readTargetPointer } from "@/server/queries/image-edit-target";
 import { createSupabaseServerClient } from "@/server/supabase";
 
@@ -266,11 +267,23 @@ export async function revertImageEdit(input: {
  * (se pide justo después de «Aplicar» o «Volver a la original»). Se pide con la sesión de quien llama: si la base
  * no le deja leer el archivo, no hay URL y la respuesta es `null`.
  */
-export async function getEditedImageInfo(
-  assetId: string,
-): Promise<{ url: string; thumbUrl: string; width: number; height: number } | null> {
+export async function getEditedImageInfo(assetId: string): Promise<{
+  url: string;
+  thumbUrl: string;
+  width: number;
+  height: number;
+  sourceAssetId: string | null;
+} | null> {
   if (!z.uuid().safeParse(assetId).success) return null;
   const info = (await getImageUrls([assetId]))[assetId];
   if (!info || info.width === null || info.height === null) return null;
-  return { url: info.url, thumbUrl: info.thumbUrl, width: info.width, height: info.height };
+  // De qué original sale (si ya es una edición): el bloque lo necesita para ofrecer «Volver a la original»
+  const sourceAssetId = (await getEditedSources([assetId]))[assetId] ?? null;
+  return {
+    url: info.url,
+    thumbUrl: info.thumbUrl,
+    width: info.width,
+    height: info.height,
+    sourceAssetId,
+  };
 }

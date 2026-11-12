@@ -10,6 +10,11 @@ export type AppliedImage = {
   thumbUrl: string;
   width: number;
   height: number;
+  /**
+   * La original de la que sale esta imagen (si es el resultado de una edición), o `null` si ella misma es la
+   * original. Ausente: quien publicó no lo sabe y el bloque se queda con lo que ya sabía.
+   */
+  sourceAssetId?: string | null;
 };
 
 type AppliedState = {
