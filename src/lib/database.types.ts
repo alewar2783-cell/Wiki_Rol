@@ -489,6 +489,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"image_edits": {
+                  Row: {
+                    "annotations": NonNullable<Json>,"asset_id": string,"created_at": string,"created_by": string | null,"filters": NonNullable<Json>,"height": number,"source_asset_id": string,"width": number,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "annotations"?: NonNullable<Json>,"asset_id": string,"created_at"?: string,"created_by"?: string | null,"filters"?: NonNullable<Json>,"height": number,"source_asset_id": string,"width": number,"world_id": string
+                  }
+                  Update: {
+                    "annotations"?: NonNullable<Json>,"asset_id"?: string,"created_at"?: string,"created_by"?: string | null,"filters"?: NonNullable<Json>,"height"?: number,"source_asset_id"?: string,"width"?: number,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "image_edits_asset_id_world_id_fkey"
+      columns: ["asset_id","world_id"]
+isOneToOne: false
+      referencedRelation: "assets"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "image_edits_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "image_edits_source_asset_id_world_id_fkey"
+      columns: ["source_asset_id","world_id"]
+isOneToOne: false
+      referencedRelation: "assets"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "image_edits_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"infobox_images": {
                   Row: {
                     "asset_id": string | null,"caption": string | null,"created_at": string,"eff_owner_user_id": string | null,"eff_visibility": Database["public"]['Enums']["visibility_level"],"eff_visible_to": (string)[],"id": string,"label": string,"page_id": string,"position": string,"updated_at": string,"visibility": Database["public"]['Enums']["visibility_level"],"visible_to": (string)[],"world_id": string
