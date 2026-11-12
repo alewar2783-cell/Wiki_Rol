@@ -5,6 +5,7 @@ import type { EditTarget } from "@/lib/image-edit/targets";
 import type { EditorData } from "@/server/queries/image-edit";
 import {
   buildApplyInput,
+  checkDoc,
   kindForTarget,
   runApply,
   runRevert,
@@ -99,6 +100,57 @@ describe("buildApplyInput", () => {
   });
 });
 
+describe("checkDoc", () => {
+  test("un documento válido pasa", () => {
+    expect(checkDoc(doc, size).ok).toBe(true);
+  });
+
+  test("un documento inválido da el mensaje genérico", () => {
+    const broken: EditorDoc = {
+      annotations: [{ ...rect, x: Number.NaN }],
+      filters: DEFAULT_FILTERS,
+    };
+    expect(checkDoc(broken, size)).toEqual({ ok: false, error: es.imageEditor.errors.invalid });
+  });
+
+  test("un fallo sin motivo (parseDoc antiguo) se trata como inválido", () => {
+    expect(checkDoc(doc, size, () => ({ ok: false }))).toEqual({
+      ok: false,
+      error: es.imageEditor.errors.invalid,
+    });
+  });
+
+  test("un fallo por tamaño da su propio mensaje", () => {
+    expect(checkDoc(doc, size, () => ({ ok: false, reason: "too_large" }))).toEqual({
+      ok: false,
+      error: es.imageEditor.errors.docTooLarge,
+    });
+    expect(checkDoc(doc, size, () => ({ ok: false, reason: "invalid" }))).toEqual({
+      ok: false,
+      error: es.imageEditor.errors.invalid,
+    });
+  });
+});
+
+describe("runApply: documento demasiado grande", () => {
+  test("avisa del tamaño ANTES de exportar o subir nada", async () => {
+    const log: string[] = [];
+    // (parseDoc real no puede fabricar un documento enorme barato: se prueba el cableado con checkDoc)
+    const result = await runApply(
+      {
+        data,
+        doc,
+        target: bloque,
+        backHref: "/w/x",
+        parse: () => ({ ok: false, reason: "too_large" }),
+      },
+      fakeDeps(log),
+    );
+    expect(result).toEqual({ ok: false, error: es.imageEditor.errors.docTooLarge });
+    expect(log).toEqual([]);
+  });
+});
+
 type Log = string[];
 
 function fakeDeps(log: Log, overrides: Partial<ApplyDeps> = {}): ApplyDeps {
@@ -134,7 +186,8 @@ function fakeDeps(log: Log, overrides: Partial<ApplyDeps> = {}): ApplyDeps {
       log.push(`info:${assetId}`);
       return { url: "u", thumbUrl: "t", width: 1200, height: 800 };
     },
-    publish: (blockId, info) => log.push(`publish:${blockId}:${info.assetId}`),
+    publish: (blockId, info) =>
+      log.push(`publish:${blockId}:${info.assetId}:${info.fromAssetId}:${info.url ?? "-"}`),
     navigate: (href) => log.push(`navigate:${href}`),
     ...overrides,
   };
@@ -156,7 +209,7 @@ describe("runApply", () => {
       "confirm:image:true",
       "apply",
       `info:${NEW}`,
-      `publish:${BLOCK}:${NEW}`,
+      `publish:${BLOCK}:${NEW}:${CURRENT}:u`,
       "navigate:/w/x/p/1",
     ]);
   });
@@ -287,14 +340,52 @@ describe("runApply", () => {
     expect(log).toEqual([]);
   });
 
-  test("si la consulta de la imagen nueva no responde, igual se navega", async () => {
+  test("si la consulta de la imagen nueva no responde, igual se publica el puntero (sin URLs) y se navega", async () => {
     const log: Log = [];
     const result = await runApply(
       { data, doc, target: bloque, backHref: "/w/x" },
-      fakeDeps(log, { getImageInfo: async () => null }),
+      fakeDeps(log, {
+        getImageInfo: async (assetId) => {
+          log.push(`info:${assetId}`);
+          return null;
+        },
+      }),
     );
     expect(result).toEqual({ ok: true });
-    expect(log.some((line) => line.startsWith("publish"))).toBe(false);
+    // Se reintenta una vez y, aun sin URLs, la página se entera de qué imagen tiene ahora el bloque
+    expect(log.filter((line) => line.startsWith("info"))).toHaveLength(2);
+    expect(log).toContain(`publish:${BLOCK}:${NEW}:${CURRENT}:-`);
+    expect(log.at(-1)).toBe("navigate:/w/x");
+  });
+
+  test("si la consulta lanza una vez, el reintento publica con las URLs", async () => {
+    const log: Log = [];
+    let calls = 0;
+    await runApply(
+      { data, doc, target: bloque, backHref: "/w/x" },
+      fakeDeps(log, {
+        getImageInfo: async () => {
+          calls += 1;
+          if (calls === 1) throw new Error("red");
+          return { url: "u2", thumbUrl: "t", width: 1, height: 1 };
+        },
+      }),
+    );
+    expect(log).toContain(`publish:${BLOCK}:${NEW}:${CURRENT}:u2`);
+  });
+
+  test("si la consulta lanza siempre, igual se publica el puntero y se navega", async () => {
+    const log: Log = [];
+    const result = await runApply(
+      { data, doc, target: bloque, backHref: "/w/x" },
+      fakeDeps(log, {
+        getImageInfo: async () => {
+          throw new Error("red");
+        },
+      }),
+    );
+    expect(result).toEqual({ ok: true });
+    expect(log).toContain(`publish:${BLOCK}:${NEW}:${CURRENT}:-`);
     expect(log.at(-1)).toBe("navigate:/w/x");
   });
 
@@ -331,7 +422,8 @@ describe("runRevert", () => {
       log.push(`info:${assetId}`);
       return { url: "u", thumbUrl: "t", width: 1200, height: 800 };
     },
-    publish: (blockId, info) => log.push(`publish:${blockId}:${info.assetId}`),
+    publish: (blockId, info) =>
+      log.push(`publish:${blockId}:${info.assetId}:${info.fromAssetId}:${info.url ?? "-"}`),
     navigate: (href) => log.push(`navigate:${href}`),
     ...overrides,
   });
@@ -343,9 +435,20 @@ describe("runRevert", () => {
     expect(log).toEqual([
       "revert",
       `info:${SOURCE}`,
-      `publish:${BLOCK}:${SOURCE}`,
+      `publish:${BLOCK}:${SOURCE}:${CURRENT}:u`,
       "navigate:/w/x/p/1",
     ]);
+  });
+
+  test("bloque: si no hay URLs de la original, igual se publica el puntero (de la editada a la original)", async () => {
+    const log: Log = [];
+    const result = await runRevert(
+      { data, target: bloque, backHref: "/w/x/p/1" },
+      deps(log, { getImageInfo: async () => null }),
+    );
+    expect(result).toEqual({ ok: true });
+    expect(log).toContain(`publish:${BLOCK}:${SOURCE}:${CURRENT}:-`);
+    expect(log.at(-1)).toBe("navigate:/w/x/p/1");
   });
 
   test("mapa: revierte y navega sin publicar", async () => {

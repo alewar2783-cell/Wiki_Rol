@@ -13,13 +13,23 @@ export type AssetChange = { blockId: string; from: string | null; to: string };
  * Pone la imagen nueva en cada bloque de imagen mencionado (`content.asset_id`, el pie no se toca) y deja
  * su dato (URL, miniatura, medidas) en `images`. No inventa operaciones de guardado: el servidor ya cambió
  * el bloque. Sin cambios devuelve las mismas referencias.
+ *
+ * El puntero solo cambia si el bloque sigue apuntando a `fromAssetId`: un aviso desfasado no pisa nada.
+ * Si faltan las URLs, el puntero cambia igual (si no, el autoguardado siguiente mandaría la imagen vieja al
+ * servidor) y la imagen se lista en `unresolved` para que quien llama pida sus URLs.
  */
 export function applyPublishedImages<B extends BlockLike, I extends ImageLike>(
   blocks: B[],
   images: Record<string, I>,
   taken: Record<string, AppliedImage>,
-): { blocks: B[]; images: Record<string, I | ImageLike>; changes: AssetChange[] } {
+): {
+  blocks: B[];
+  images: Record<string, I | ImageLike>;
+  changes: AssetChange[];
+  unresolved: string[];
+} {
   const changes: AssetChange[] = [];
+  const unresolved = new Set<string>();
   let nextImages: Record<string, I | ImageLike> = images;
   const byId = new Map<string, B>();
   for (const block of blocks) byId.set(block.id, block);
@@ -29,18 +39,26 @@ export function applyPublishedImages<B extends BlockLike, I extends ImageLike>(
     const block = byId.get(blockId);
     if (!block || block.type !== "image") continue;
     const from = typeof block.content.asset_id === "string" ? block.content.asset_id : null;
+    const alreadyThere = from === applied.assetId;
+    // Un aviso desfasado (el bloque apunta a otra imagen que ni la vieja ni la nueva) no se aplica
+    if (!alreadyThere && from !== applied.fromAssetId) continue;
+
     if (!nextImages[applied.assetId]) {
-      nextImages = {
-        ...nextImages,
-        [applied.assetId]: {
-          url: applied.url,
-          thumbUrl: applied.thumbUrl,
-          width: applied.width,
-          height: applied.height,
-        },
-      };
+      if (typeof applied.url === "string" && typeof applied.thumbUrl === "string") {
+        nextImages = {
+          ...nextImages,
+          [applied.assetId]: {
+            url: applied.url,
+            thumbUrl: applied.thumbUrl,
+            width: applied.width ?? null,
+            height: applied.height ?? null,
+          },
+        };
+      } else {
+        unresolved.add(applied.assetId);
+      }
     }
-    if (from === applied.assetId) continue;
+    if (alreadyThere) continue;
     replaced.set(blockId, { ...block, content: { ...block.content, asset_id: applied.assetId } });
     changes.push({ blockId, from, to: applied.assetId });
   }
@@ -49,6 +67,7 @@ export function applyPublishedImages<B extends BlockLike, I extends ImageLike>(
     blocks: replaced.size > 0 ? blocks.map((block) => replaced.get(block.id) ?? block) : blocks,
     images: nextImages,
     changes,
+    unresolved: [...unresolved],
   };
 }
 

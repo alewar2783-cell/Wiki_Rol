@@ -32,6 +32,29 @@ export type ApplyInput = {
   filters: unknown;
 };
 
+type Size = { width: number; height: number };
+/** Lo que se necesita saber de `parseDoc` (el motivo es un campo aditivo: puede no venir). */
+type ParseDoc = (
+  doc: EditorDoc,
+  size: Size,
+) => { ok: true; doc: EditorDoc } | { ok: false; reason?: "too_large" | "invalid" };
+
+/**
+ * Valida el documento (recorta coordenadas, descarta lo que el servidor rechazaría). Si falla da el mensaje:
+ * uno propio si es demasiado grande para guardarlo, el genérico en cualquier otro caso.
+ */
+export function checkDoc(
+  doc: EditorDoc,
+  size: Size,
+  parse: ParseDoc = parseDoc,
+): { ok: true; doc: EditorDoc } | Failure {
+  const parsed = parse(doc, size);
+  if (parsed.ok) return { ok: true, doc: parsed.doc };
+  return failure(
+    "reason" in parsed && parsed.reason === "too_large" ? errors.docTooLarge : errors.invalid,
+  );
+}
+
 /**
  * Arma el cuerpo de `applyImageEdit`. El documento pasa otra vez por `parseDoc` (recorta las coordenadas a la
  * imagen y descarta lo que el servidor rechazaría): `null` si algo es inválido, y entonces no se manda nada.
@@ -43,8 +66,9 @@ export function buildApplyInput(
   size: { width: number; height: number },
   target: EditTarget,
 ): ApplyInput | null {
-  const parsed = parseDoc(doc, size);
-  if (!parsed.ok) return null;
+  const checked = checkDoc(doc, size);
+  if (!checked.ok) return null;
+  const parsed = { doc: checked.doc };
   return {
     worldId: data.worldId,
     target,
@@ -88,7 +112,7 @@ export type ApplyDeps = {
   }) => Promise<{ error: string } | { error: null; assetId: string }>;
   applyEdit: (input: ApplyInput) => Promise<StepResult>;
   /** URLs y medidas de una imagen para mostrarla (`null` si no se puede pedir). */
-  getImageInfo: (assetId: string) => Promise<Omit<AppliedImage, "assetId"> | null>;
+  getImageInfo: (assetId: string) => Promise<Omit<AppliedImage, "assetId" | "fromAssetId"> | null>;
   /** Avisa a la pantalla de la página (que sigue montada y oculta) de que el bloque tiene imagen nueva. */
   publish: (blockId: string, info: AppliedImage) => void;
   navigate: (href: string) => void;
@@ -105,19 +129,37 @@ async function guarded<T>(run: () => Promise<T>, onThrow: string): Promise<Guard
   }
 }
 
-/** Publica la imagen del bloque (si se puede pedir). Un fallo aquí no es un fallo de «Aplicar»: el servidor ya cambió. */
+/** Pide las URLs de una imagen; un fallo (o un `null`) se reintenta una vez. */
+async function fetchInfo(
+  assetId: string,
+  getImageInfo: ApplyDeps["getImageInfo"],
+): Promise<Awaited<ReturnType<ApplyDeps["getImageInfo"]>>> {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const info = await getImageInfo(assetId);
+      if (info) return info;
+    } catch {
+      // se reintenta; si no hay manera, se publica solo el puntero
+    }
+  }
+  return null;
+}
+
+/**
+ * Avisa a la pantalla de la página (que sigue montada) de que el bloque pasó de `fromAssetId` a `assetId`.
+ * El puntero SIEMPRE se publica, aunque no se puedan pedir las URLs: el servidor ya cambió y, si la página se
+ * queda con la imagen vieja, su siguiente autoguardado la devolvería al servidor. Un fallo aquí no es un fallo
+ * de «Aplicar».
+ */
 async function publishBlock(
   target: EditTarget,
   assetId: string,
+  fromAssetId: string,
   deps: Pick<ApplyDeps, "getImageInfo" | "publish">,
 ): Promise<void> {
   if (target.kind !== "bloque") return;
-  try {
-    const info = await deps.getImageInfo(assetId);
-    if (info) deps.publish(target.id, { assetId, ...info });
-  } catch {
-    // La pantalla de la página se actualizará sola con el refresco del servidor.
-  }
+  const info = await fetchInfo(assetId, deps.getImageInfo);
+  deps.publish(target.id, { assetId, fromAssetId, ...(info ?? {}) });
 }
 
 /**
@@ -126,16 +168,21 @@ async function publishBlock(
  * hasta `applyEdit` no cambia nada del mundo (si falla después de registrar, el archivo queda sin usar).
  */
 export async function runApply(
-  args: { data: EditorData; doc: EditorDoc; target: EditTarget; backHref: string },
+  args: {
+    data: EditorData;
+    doc: EditorDoc;
+    target: EditTarget;
+    backHref: string;
+    parse?: ParseDoc;
+  },
   deps: ApplyDeps,
 ): Promise<StepResult> {
-  const { data, doc, target, backHref } = args;
+  const { data, doc, target, backHref, parse } = args;
   const size = { width: data.width, height: data.height };
 
-  // Se valida antes de gastar tiempo y red: un documento inválido nunca sube nada.
-  if (buildApplyInput(data, doc, "00000000-0000-4000-8000-000000000000", size, target) === null) {
-    return failure(errors.invalid);
-  }
+  // Se valida antes de gastar tiempo y red: un documento inválido (o demasiado grande) nunca sube nada.
+  const checked = checkDoc(doc, size, parse);
+  if (!checked.ok) return checked;
 
   const exportedStep = await guarded(() => deps.exportImages(), errors.exportFailed);
   if (exportedStep.threw) return exportedStep.threw;
@@ -183,7 +230,7 @@ export async function runApply(
   if (appliedStep.threw) return appliedStep.threw;
   if (!appliedStep.value.ok) return appliedStep.value;
 
-  await publishBlock(target, confirmed.assetId, deps);
+  await publishBlock(target, confirmed.assetId, data.currentAssetId, deps);
   deps.navigate(backHref);
   return { ok: true };
 }
@@ -211,7 +258,7 @@ export async function runRevert(
   );
   if (revertedStep.threw) return revertedStep.threw;
   if (!revertedStep.value.ok) return revertedStep.value;
-  await publishBlock(target, data.sourceAssetId, deps);
+  await publishBlock(target, data.sourceAssetId, data.currentAssetId, deps);
   deps.navigate(backHref);
   return { ok: true };
 }

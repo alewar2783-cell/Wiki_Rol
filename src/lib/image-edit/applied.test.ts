@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import { applyPublishedImages, retargetSnapshot } from "./applied";
 import type { AppliedImage } from "./pending";
 
-const info = (assetId: string): AppliedImage => ({
+const info = (assetId: string, fromAssetId: string | null = "old"): AppliedImage => ({
   assetId,
+  fromAssetId,
   url: `https://x/${assetId}.webp`,
   thumbUrl: `https://x/${assetId}-t.webp`,
   width: 1200,
@@ -61,7 +62,7 @@ describe("applyPublishedImages", () => {
 
   it("si el bloque ya apunta a esa imagen, solo se asegura de tener su dato", () => {
     const blocks = [img("b1", "new")];
-    const result = applyPublishedImages(blocks, {}, { b1: info("new") });
+    const result = applyPublishedImages(blocks, {}, { b1: info("new", "old") });
     expect(result.blocks).toBe(blocks);
     expect(result.images.new?.url).toBe("https://x/new.webp");
     expect(result.changes).toEqual([]);
@@ -69,16 +70,89 @@ describe("applyPublishedImages", () => {
 
   it("un bloque de imagen sin archivo aún también recibe la imagen (from = null)", () => {
     const blocks = [img("b1", null, { caption: "x" })];
-    const result = applyPublishedImages(blocks, {}, { b1: info("new") });
+    const result = applyPublishedImages(blocks, {}, { b1: info("new", null) });
     expect(result.blocks[0]?.content).toEqual({ asset_id: "new", caption: "x" });
     expect(result.changes).toEqual([{ blockId: "b1", from: null, to: "new" }]);
   });
 
   it("aplica varios bloques a la vez", () => {
     const blocks = [img("b1", "a"), img("b2", "b")];
-    const result = applyPublishedImages(blocks, {}, { b1: info("a2"), b2: info("b2") });
+    const result = applyPublishedImages(blocks, {}, { b1: info("a2", "a"), b2: info("b2", "b") });
     expect(result.blocks.map((block) => block.content.asset_id)).toEqual(["a2", "b2"]);
     expect(result.changes).toHaveLength(2);
+  });
+});
+
+describe("applyPublishedImages: sin datos de la imagen, o aviso desfasado", () => {
+  const bare = (assetId: string, fromAssetId: string | null): AppliedImage => ({
+    assetId,
+    fromAssetId,
+  });
+
+  it("sin URLs igual cambia el puntero (asset_id) y lo marca como sin resolver", () => {
+    const blocks = [img("b1", "old", { caption: "pie" })];
+    const result = applyPublishedImages(blocks, { old: OLD }, { b1: bare("new", "old") });
+    expect(result.blocks[0]?.content).toEqual({ asset_id: "new", caption: "pie" });
+    expect(result.images.new).toBeUndefined();
+    expect(result.changes).toEqual([{ blockId: "b1", from: "old", to: "new" }]);
+    expect(result.unresolved).toEqual(["new"]);
+  });
+
+  it("con datos completos no queda nada sin resolver", () => {
+    const result = applyPublishedImages([img("b1", "old")], {}, { b1: info("new", "old") });
+    expect(result.unresolved).toEqual([]);
+  });
+
+  it("si la imagen ya tenía su dato, tampoco queda sin resolver", () => {
+    const result = applyPublishedImages(
+      [img("b1", "old")],
+      { old: OLD, new: OLD },
+      { b1: bare("new", "old") },
+    );
+    expect(result.blocks[0]?.content.asset_id).toBe("new");
+    expect(result.unresolved).toEqual([]);
+  });
+
+  it("un aviso con otro fromAssetId (el bloque ya apunta a otra imagen) no toca nada", () => {
+    const blocks = [img("b1", "otra")];
+    const images = { otra: OLD };
+    const result = applyPublishedImages(blocks, images, { b1: info("new", "old") });
+    expect(result.blocks).toBe(blocks);
+    expect(result.images).toBe(images);
+    expect(result.changes).toEqual([]);
+    expect(result.unresolved).toEqual([]);
+  });
+
+  it("si el bloque ya apunta a la imagen nueva (remontaje con props frescas) es un no-op", () => {
+    const blocks = [img("b1", "new")];
+    const images = { new: OLD };
+    const result = applyPublishedImages(blocks, images, { b1: bare("new", "old") });
+    expect(result.blocks).toBe(blocks);
+    expect(result.images).toBe(images);
+    expect(result.changes).toEqual([]);
+    expect(result.unresolved).toEqual([]);
+  });
+
+  it("si ya apunta a la nueva pero falta su dato, queda sin resolver", () => {
+    const blocks = [img("b1", "new")];
+    const result = applyPublishedImages(blocks, {}, { b1: bare("new", "old") });
+    expect(result.blocks).toBe(blocks);
+    expect(result.unresolved).toEqual(["new"]);
+  });
+
+  it("un segundo take (aviso repetido) ya no cambia nada", () => {
+    const first = applyPublishedImages([img("b1", "old")], {}, { b1: info("new", "old") });
+    const again = applyPublishedImages(first.blocks, first.images, { b1: info("new", "old") });
+    expect(again.blocks).toBe(first.blocks);
+    expect(again.changes).toEqual([]);
+  });
+
+  it("un bloque sin archivo solo acepta un aviso con fromAssetId null", () => {
+    const blocks = [img("b1", null)];
+    expect(applyPublishedImages(blocks, {}, { b1: bare("new", "old") }).blocks).toBe(blocks);
+    expect(
+      applyPublishedImages(blocks, {}, { b1: bare("new", null) }).blocks[0]?.content.asset_id,
+    ).toBe("new");
   });
 });
 

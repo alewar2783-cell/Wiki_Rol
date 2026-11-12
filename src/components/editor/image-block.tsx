@@ -67,6 +67,11 @@ export function ImageBlock({
     return (
       <div className="flex flex-col gap-1">
         {missing && <p className="text-wiki-muted text-xs">{es.blocks.imageMissing}</p>}
+        {revertError && (
+          <p role="alert" className="text-wiki-danger text-xs">
+            {revertError}
+          </p>
+        )}
         <label
           className={`border-wiki-border bg-wiki-panel rounded-wiki text-wiki-muted hover:text-wiki-text flex cursor-pointer items-center gap-3 border border-dashed p-4 text-sm ${
             uploading ? "pointer-events-none opacity-60" : ""
@@ -107,6 +112,8 @@ export function ImageBlock({
       <input
         value={caption}
         onChange={(event) => onCaption(event.target.value)}
+        // Mientras vuelve a la original, lo que se escriba encolaría un guardado con la imagen vieja
+        readOnly={reverting}
         placeholder={es.blocks.imageCaption}
         aria-label={es.blocks.imageCaption}
         className="text-wiki-muted placeholder:text-wiki-muted/60 bg-transparent text-center text-sm outline-none"

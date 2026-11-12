@@ -3,6 +3,7 @@ import { useAppliedImages } from "./pending";
 
 const info = (n: number) => ({
   assetId: `asset-${n}`,
+  fromAssetId: "asset-0",
   url: `/u/${n}`,
   thumbUrl: `/t/${n}`,
   width: 100 + n,
@@ -32,9 +33,27 @@ describe("useAppliedImages", () => {
     expect(useAppliedImages.getState().take(["nada"])).toEqual({});
   });
 
-  it("publicar otra vez el mismo bloque se queda con lo último", () => {
+  it("publicar otra vez el mismo bloque se queda con lo último, encadenando desde el primer origen", () => {
+    useAppliedImages.getState().publish("a", info(1)); // asset-0 -> asset-1
+    useAppliedImages.getState().publish("a", { ...info(3), fromAssetId: "asset-1" }); // asset-1 -> asset-3
+    expect(useAppliedImages.getState().take(["a"])).toEqual({
+      a: { ...info(3), fromAssetId: "asset-0" },
+    });
+  });
+
+  it("aplicar y volver a la original antes de recoger deja un aviso que ya no cambia nada (de 0 a 0)", () => {
+    useAppliedImages.getState().publish("a", info(1)); // asset-0 -> asset-1
+    useAppliedImages.getState().publish("a", { ...info(0), fromAssetId: "asset-1" }); // asset-1 -> asset-0
+    const taken = useAppliedImages.getState().take(["a"]);
+    expect(taken.a?.assetId).toBe("asset-0");
+    expect(taken.a?.fromAssetId).toBe("asset-0");
+  });
+
+  it("dos publicaciones que no se encadenan: gana la última tal cual", () => {
     useAppliedImages.getState().publish("a", info(1));
-    useAppliedImages.getState().publish("a", info(3));
-    expect(useAppliedImages.getState().take(["a"])).toEqual({ a: info(3) });
+    useAppliedImages.getState().publish("a", { ...info(3), fromAssetId: "asset-9" });
+    expect(useAppliedImages.getState().take(["a"])).toEqual({
+      a: { ...info(3), fromAssetId: "asset-9" },
+    });
   });
 });

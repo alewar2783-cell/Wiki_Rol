@@ -441,9 +441,16 @@ export function BlockEditor({
   // Solo se cambia el estado LOCAL: el servidor ya tiene el cambio, así que no se encola ninguna operación,
   // no se cuenta como paso de deshacer y no se toca el estado de guardado.
   const takeApplied = useAppliedImages((state) => state.take);
+  // Imágenes cuyo puntero ya se cambió pero cuyas URLs no llegaron: se piden aquí, una vez cada vez que se
+  // muestra la página (mientras tanto el bloque enseña «ya no está disponible» en vez de la imagen vieja).
+  const unresolvedRef = useRef(new Set<string>());
   const applyTaken = useCallback(
     (taken: Record<string, AppliedImage>) => {
       const result = applyPublishedImages(blocksRef.current, imagesRef.current, taken);
+      for (const assetId of result.unresolved) unresolvedRef.current.add(assetId);
+      for (const assetId of unresolvedRef.current) {
+        if (result.images[assetId]) unresolvedRef.current.delete(assetId);
+      }
       if (result.images !== imagesRef.current) {
         imagesRef.current = result.images as Record<string, ImageInfo>;
         setImages(imagesRef.current);
@@ -471,11 +478,36 @@ export function BlockEditor({
     .filter((block) => block.type === "image")
     .map((block) => block.id)
     .join(",");
+  /** Pide las URLs que faltaron (una vez por llamada; si fallan se reintenta la próxima vez que se muestre). */
+  const resolveUnresolved = useCallback(async () => {
+    for (const assetId of [...unresolvedRef.current]) {
+      try {
+        const info = await getEditedImageInfo(assetId);
+        if (!info) continue;
+        unresolvedRef.current.delete(assetId);
+        imagesRef.current = {
+          ...imagesRef.current,
+          [assetId]: {
+            url: info.url,
+            thumbUrl: info.thumbUrl,
+            width: info.width,
+            height: info.height,
+          },
+        };
+        setImages(imagesRef.current);
+        const sourceId = info.sourceAssetId;
+        if (sourceId) setSources((current) => ({ ...current, [assetId]: sourceId }));
+      } catch {
+        // se reintenta cuando la página vuelva a mostrarse
+      }
+    }
+  }, []);
   useEffect(() => {
     if (playerMode || imageBlockKey === "") return;
     const taken = takeApplied(imageBlockKey.split(","));
     if (Object.keys(taken).length > 0) applyTaken(taken);
-  }, [playerMode, imageBlockKey, takeApplied, applyTaken]);
+    if (unresolvedRef.current.size > 0) void resolveUnresolved();
+  }, [playerMode, imageBlockKey, takeApplied, applyTaken, resolveUnresolved]);
 
   /** Antes de abrir el editor de imágenes: que lo escrito esté en el servidor (si no, el editor no vería el bloque). */
   const beforeEditImage = useCallback(async () => {
@@ -495,9 +527,19 @@ export function BlockEditor({
         currentAssetId: assetId,
       });
       if (!result.ok) return result.error;
-      const info = await getEditedImageInfo(source);
+      // El servidor ya volvió a la original: primero el puntero local (si no, el siguiente autoguardado
+      // mandaría la imagen editada de vuelta); las URLs se piden después.
+      applyTaken({ [blockId]: { assetId: source, fromAssetId: assetId } });
+      let info: Awaited<ReturnType<typeof getEditedImageInfo>> = null;
+      for (let attempt = 0; attempt < 2 && !info; attempt += 1) {
+        try {
+          info = await getEditedImageInfo(source);
+        } catch {
+          // se reintenta una vez
+        }
+      }
       if (!info) return es.imageEditor.errors.generic;
-      applyTaken({ [blockId]: { assetId: source, ...info } });
+      applyTaken({ [blockId]: { assetId: source, fromAssetId: assetId, ...info } });
       return null;
     },
     [applyTaken, beforeEditImage, pageId, sources, worldId],
