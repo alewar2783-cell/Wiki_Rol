@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { es } from "@/i18n/es";
 import { encodeWithinBudget } from "@/lib/image-edit/export";
 import { useAppliedImages } from "@/lib/image-edit/pending";
@@ -77,8 +77,21 @@ export function useImageApply({ data, target, backHref, bitmap, doc }: Args) {
   const [done, setDone] = useState(false);
   const running = useRef(false); // evita un segundo clic antes de que React pinte `busy`
 
+  // Aplicar tarda (exportar, subir, registrar): si mientras tanto la persona se fue a otra pantalla, ni se la
+  // arrastra de vuelta a la página ni se tocan estados de una pantalla que ya no está (Activity solo la oculta:
+  // al volver a mostrarse el efecto vuelve a marcarla viva)
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+
   const publish = useAppliedImages.getState().publish;
-  const navigate = (href: string) => router.push(href);
+  const navigate = (href: string) => {
+    if (alive.current) router.push(href);
+  };
 
   /**
    * Ejecuta una operación en exclusiva. Si falla, el escenario y los cambios quedan intactos y se muestra el error.
@@ -99,6 +112,10 @@ export function useImageApply({ data, target, backHref, bitmap, doc }: Args) {
       result = await work();
     } catch {
       result = { ok: false, error: es.imageEditor.errors.generic };
+    }
+    if (!alive.current) {
+      running.current = false;
+      return;
     }
     if (result.ok && leaves) {
       setDone(true);

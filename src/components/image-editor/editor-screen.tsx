@@ -168,7 +168,9 @@ function EditorScreenInner({ data, target, backHref }: Props) {
  * un error: tras aplicar (o cancelar) y volver a abrir el MISMO enlace, la pantalla quedaría con «Aplicando…», los
  * dibujos viejos y la imagen de antes. Los efectos de layout se limpian al ocultarse: ahí se sube `visit` y toda la
  * parte con estado nace de cero al volver (también el escenario de Konva, que al ocultarse se destruye y no sabe
- * crearse solo). Salir del editor siempre descarta lo no aplicado; el aviso de salida y «Cancelar» ya lo advierten.
+ * crearse solo). Salir del editor siempre descarta lo no aplicado. El aviso del navegador (cerrar o recargar) y
+ * «Cancelar» lo advierten, pero la navegación dentro de la app (barra lateral, «Atrás») NO: descarta el dibujo sin
+ * avisar. Es una limitación aceptada; no se intercepta la navegación.
  */
 export function EditorScreen(props: Props) {
   const [visit, setVisit] = useState(0);

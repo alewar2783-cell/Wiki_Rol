@@ -43,6 +43,24 @@ describe("ToolbarView", () => {
     expect(pencilButton).toContain('aria-pressed="false"');
   });
 
+  it("la herramienta activa se distingue: fondo de acento y texto de fondo, sin clases de reposo en conflicto", () => {
+    const html = renderToStaticMarkup(<ToolbarView {...base} tool="arrow" />);
+    const classOf = (label: string) => {
+      const tag = html.match(new RegExp(`<button[^>]*aria-label="${label}"[^>]*>`))![0];
+      return tag.match(/class="([^"]*)"/)![1]!.split(" ");
+    };
+    const active = classOf(es.imageEditor.tools.arrow);
+    expect(active).toContain("bg-wiki-accent");
+    expect(active).toContain("text-wiki-bg");
+    expect(active).not.toContain("text-wiki-text");
+    expect(active).not.toContain("hover:bg-wiki-header");
+    const idle = classOf(es.imageEditor.tools.pencil);
+    expect(idle).toContain("text-wiki-text");
+    expect(idle).toContain("hover:bg-wiki-header");
+    expect(idle).not.toContain("bg-wiki-accent");
+    expect(idle).not.toContain("text-wiki-bg");
+  });
+
   it("deshacer y rehacer van desactivados cuando no se puede", () => {
     const html = renderToStaticMarkup(<ToolbarView {...base} canUndo={false} canRedo={false} />);
     const undo = html.match(

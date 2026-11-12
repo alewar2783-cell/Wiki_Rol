@@ -42,8 +42,12 @@ export type ToolbarViewProps = {
   onRedo: () => void;
 };
 
-const iconButton =
-  "border-wiki-border text-wiki-text rounded-wiki inline-flex size-9 items-center justify-center border transition-colors hover:bg-wiki-header disabled:cursor-not-allowed disabled:opacity-40";
+// Las clases de color se arman por estado (no se apilan `text-*`/`bg-*` en conflicto: ganaría la que Tailwind
+// declare después, no la que se quiere). La herramienta activa lleva fondo de acento y NO tiene hover de reposo.
+const iconBase =
+  "rounded-wiki inline-flex size-9 items-center justify-center border transition-colors disabled:cursor-not-allowed disabled:opacity-40";
+const iconIdle = `${iconBase} border-wiki-border text-wiki-text hover:bg-wiki-header`;
+const iconActive = `${iconBase} border-wiki-accent bg-wiki-accent text-wiki-bg`;
 
 // Barra de herramientas del editor de imágenes. Pura: solo dibuja y avisa; el estado vive en `useEditorState`.
 export function ToolbarView({
@@ -74,7 +78,7 @@ export function ToolbarView({
               aria-pressed={active}
               title={label}
               onClick={() => onTool(t)}
-              className={`${iconButton} ${active ? "bg-wiki-accent text-wiki-bg" : ""}`}
+              className={active ? iconActive : iconIdle}
             >
               <Icon size={18} aria-hidden="true" />
             </button>
@@ -127,7 +131,7 @@ export function ToolbarView({
           title={es.imageEditor.toolbar.undo}
           disabled={!canUndo}
           onClick={onUndo}
-          className={iconButton}
+          className={iconIdle}
         >
           <Undo2 size={18} aria-hidden="true" />
         </button>
@@ -137,7 +141,7 @@ export function ToolbarView({
           title={es.imageEditor.toolbar.redo}
           disabled={!canRedo}
           onClick={onRedo}
-          className={iconButton}
+          className={iconIdle}
         >
           <Redo2 size={18} aria-hidden="true" />
         </button>

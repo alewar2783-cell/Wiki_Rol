@@ -3,6 +3,7 @@
 import { Pencil } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { es } from "@/i18n/es";
 import { canEdit } from "@/lib/image-edit/export";
 
@@ -27,6 +28,11 @@ type Props = {
 
 export function EditImageLink({ href, width, height, label, beforeNavigate }: Props) {
   const router = useRouter();
+  const [pending, setPending] = useState(false);
+  const [failed, setFailed] = useState(false);
+  // Activity oculta la página sin desmontarla: al ocultarse se suelta el «ocupado» (si no, al volver el botón
+  // seguiría deshabilitado tras una navegación que sí ocurrió)
+  useEffect(() => () => setPending(false), []);
 
   if (!canEdit(width, height)) {
     return (
@@ -42,22 +48,47 @@ export function EditImageLink({ href, width, height, label, beforeNavigate }: Pr
   }
 
   return (
-    <Link
-      href={href}
-      className={CLASS}
-      onNavigate={
-        beforeNavigate
-          ? (event) => {
-              // Primero se termina de guardar; después se navega (igual que el enlace)
-              event.preventDefault();
-              void beforeNavigate().then((ok) => {
-                if (ok) router.push(href);
-              });
-            }
-          : undefined
-      }
-    >
-      <Pencil size={12} aria-hidden /> {label}
-    </Link>
+    <span className="flex flex-wrap items-center gap-2">
+      <Link
+        href={href}
+        className={`${CLASS} ${pending ? "pointer-events-none opacity-60" : ""}`}
+        aria-disabled={pending || undefined}
+        onNavigate={
+          beforeNavigate
+            ? (event) => {
+                // Primero se termina de guardar; después se navega (igual que el enlace)
+                event.preventDefault();
+                if (pending) return;
+                setPending(true);
+                setFailed(false);
+                // Si guardar falla (devuelve false o lanza) no se navega y se avisa; sin avisar, el clic
+                // parecería no hacer nada
+                let ok = false;
+                void beforeNavigate()
+                  .then((saved) => {
+                    ok = saved;
+                    if (saved) router.push(href);
+                    else setFailed(true);
+                  })
+                  .catch(() => {
+                    setFailed(true);
+                    ok = false;
+                  })
+                  .finally(() => {
+                    // Tras navegar bien se queda ocupado (evita un segundo empujón mientras carga la ruta)
+                    if (!ok) setPending(false);
+                  });
+              }
+            : undefined
+        }
+      >
+        <Pencil size={12} aria-hidden /> {label}
+      </Link>
+      {failed && (
+        <span role="alert" className="text-wiki-danger text-xs">
+          {es.imageEditor.saveBeforeEdit}
+        </span>
+      )}
+    </span>
   );
 }
