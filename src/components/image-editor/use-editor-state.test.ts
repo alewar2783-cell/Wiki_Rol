@@ -12,6 +12,7 @@ import {
   beginShape,
   eraseStep,
   extendShape,
+  filterGesture,
   filtersStep,
   finishShape,
   textFontSize,
@@ -207,5 +208,64 @@ describe("filtersStep", () => {
     expect(c.present.annotations).toBe(emptyDoc.annotations);
     const d = filtersStep(c, { ...DEFAULT_FILTERS, contrast: 20 }, false);
     expect(d.past).toHaveLength(2);
+  });
+});
+
+describe("filtersStep sin cambios", () => {
+  it("un cambio idéntico (p. ej. «Restablecer» con todo en su valor) no abre paso ni toca el historial", () => {
+    const h0 = createHistory(emptyDoc);
+    expect(filtersStep(h0, { ...DEFAULT_FILTERS }, false)).toBe(h0);
+    const a = filtersStep(h0, { ...DEFAULT_FILTERS, sepia: true }, false);
+    expect(filtersStep(a, { ...DEFAULT_FILTERS, sepia: true }, true)).toBe(a);
+  });
+});
+
+describe("filterGesture (qué cambios de filtro forman un solo paso)", () => {
+  const f = DEFAULT_FILTERS;
+  it("el mismo deslizador dentro de la ventana continúa el gesto", () => {
+    const first = filterGesture(null, f, { ...f, brightness: 0.1 }, 1000);
+    expect(first.continuing).toBe(false);
+    const second = filterGesture(
+      first.gesture,
+      { ...f, brightness: 0.1 },
+      { ...f, brightness: 0.2 },
+      1200,
+    );
+    expect(second.continuing).toBe(true);
+  });
+
+  it("otro deslizador (otra clave) abre un paso nuevo aunque sea dentro de la ventana", () => {
+    const first = filterGesture(null, f, { ...f, brightness: 0.1 }, 1000);
+    const other = filterGesture(
+      first.gesture,
+      { ...f, brightness: 0.1 },
+      { ...f, contrast: 10, brightness: 0.1 },
+      1100,
+    );
+    expect(other.continuing).toBe(false);
+  });
+
+  it("pasada la ventana (600 ms) abre un paso nuevo", () => {
+    const first = filterGesture(null, f, { ...f, hue: 5 }, 1000);
+    expect(filterGesture(first.gesture, { ...f, hue: 5 }, { ...f, hue: 6 }, 1601).continuing).toBe(
+      false,
+    );
+    expect(filterGesture(first.gesture, { ...f, hue: 5 }, { ...f, hue: 6 }, 1599).continuing).toBe(
+      true,
+    );
+  });
+
+  it("un cambio de varias claves a la vez (restablecer) nunca continúa ni deja gesto abierto", () => {
+    const first = filterGesture(null, f, { ...f, hue: 5 }, 1000);
+    const reset = filterGesture(first.gesture, { ...f, hue: 5, sepia: true }, f, 1100);
+    expect(reset.continuing).toBe(false);
+    const after = filterGesture(reset.gesture, f, { ...f, hue: 9 }, 1150);
+    expect(after.continuing).toBe(false);
+  });
+
+  it("un gesto de borrador (u otro que no es de filtros) no se mezcla con filtros", () => {
+    expect(filterGesture({ kind: "erase", at: 1000 }, f, { ...f, hue: 5 }, 1050).continuing).toBe(
+      false,
+    );
   });
 });

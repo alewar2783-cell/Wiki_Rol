@@ -212,11 +212,41 @@ export function eraseStep(
 
 /** Cambio de filtros: un paso, o (si `continuing`) sigue el mismo gesto de un deslizador. */
 export function filtersStep(history: History, filters: Filters, continuing: boolean): History {
+  // Mismos valores (p. ej. «Restablecer» con todo ya apagado): no hay nada que registrar.
+  if (JSON.stringify(filters) === JSON.stringify(history.present.filters)) return history;
   const next: EditorDoc = { ...history.present, filters };
   return continuing ? replacePresent(history, next) : commit(history, next);
 }
 
-type Gesture = { kind: "erase" | "filters"; at: number };
+export type Gesture =
+  { kind: "erase"; at: number } | { kind: "filters"; key: keyof Filters | null; at: number };
+
+/** Claves de `Filters` cuyo valor cambió entre `a` y `b`. */
+function changedFilterKeys(a: Filters, b: Filters): Array<keyof Filters> {
+  return (Object.keys(b) as Array<keyof Filters>).filter(
+    (k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]),
+  );
+}
+
+/**
+ * ¿Este cambio de filtros sigue el gesto anterior? Solo si es el MISMO deslizador (una sola clave cambiada y
+ * es la del gesto) y pasó menos de `FILTER_GESTURE_MS`. Devuelve también el gesto que queda abierto.
+ */
+export function filterGesture(
+  gesture: Gesture | null,
+  previous: Filters,
+  next: Filters,
+  now: number,
+): { continuing: boolean; gesture: Gesture } {
+  const changed = changedFilterKeys(previous, next);
+  const key = changed.length === 1 ? (changed[0] ?? null) : null;
+  const continuing =
+    gesture?.kind === "filters" &&
+    key !== null &&
+    gesture.key === key &&
+    now - gesture.at < FILTER_GESTURE_MS;
+  return { continuing, gesture: { kind: "filters", key, at: now } };
+}
 
 /** Estado completo del editor. Task 10 lo crea una vez y se lo pasa a `EditorStage`, `Toolbar` y `FilterPanel`. */
 export function useEditorState(initial: EditorDoc) {
@@ -252,6 +282,7 @@ export function useEditorState(initial: EditorDoc) {
 
   const begin = useCallback(
     (p: Point) => {
+      gestureRef.current = null;
       putDraft(beginShape(tool, p, { color, strokeWidth }));
     },
     [tool, color, strokeWidth, putDraft],
@@ -266,7 +297,7 @@ export function useEditorState(initial: EditorDoc) {
 
   /** Confirma el gesto. `false` solo si la forma se rechazó por el tope de `MAX_SHAPES`. */
   const finish = useCallback((): boolean => {
-    if (gestureRef.current?.kind === "erase") gestureRef.current = null;
+    gestureRef.current = null;
     const draft = draftRef.current;
     if (!draft) return true;
     putDraft(null);
@@ -278,6 +309,7 @@ export function useEditorState(initial: EditorDoc) {
   /** Pone una etiqueta de texto en `p`. `false` si se rechazó por el tope de formas. */
   const addText = useCallback(
     (p: Point, text: string): boolean => {
+      gestureRef.current = null;
       const result = addTextShape(historyRef.current.present, p, text, { color, strokeWidth });
       if (result.status === "added") put(commit(historyRef.current, result.doc));
       return result.status !== "full";
@@ -299,11 +331,17 @@ export function useEditorState(initial: EditorDoc) {
 
   const setFilters = useCallback(
     (filters: Filters) => {
-      const now = Date.now();
-      const g = gestureRef.current;
-      const continuing = g?.kind === "filters" && now - g.at < FILTER_GESTURE_MS;
-      gestureRef.current = { kind: "filters", at: now };
-      put(filtersStep(historyRef.current, filters, continuing));
+      const current = historyRef.current;
+      const { continuing, gesture } = filterGesture(
+        gestureRef.current,
+        current.present.filters,
+        filters,
+        Date.now(),
+      );
+      const next = filtersStep(current, filters, continuing);
+      if (next === current) return;
+      gestureRef.current = gesture;
+      put(next);
     },
     [put],
   );

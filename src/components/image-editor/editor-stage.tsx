@@ -2,6 +2,7 @@
 
 import type Konva from "konva";
 import {
+  memo,
   useDeferredValue,
   useEffect,
   useLayoutEffect,
@@ -37,7 +38,7 @@ type Props = {
 };
 
 /** Una anotación con el descriptor compartido con la exportación (`shapeNode`). Sin eventos: solo se dibuja. */
-function ShapeView({ shape }: { shape: Shape }) {
+const ShapeView = memo(function ShapeView({ shape }: { shape: Shape }) {
   const { component, props } = shapeNode(shape);
   switch (component) {
     case "Line":
@@ -52,7 +53,7 @@ function ShapeView({ shape }: { shape: Shape }) {
       // Texto de Konva: se pinta en el canvas como texto, jamás como HTML.
       return <Text {...(props as Konva.TextConfig)} listening={false} />;
   }
-}
+});
 
 /** Campo flotante para escribir una etiqueta: Enter o salir del campo la pone; Escape la cancela. */
 function TextEntry({
@@ -81,7 +82,8 @@ function TextEntry({
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
       onKeyDown={(e) => {
-        if (e.key === "Enter") settle(e.currentTarget.value);
+        // Mientras un IME compone (acentos, CJK), Enter confirma la composición, no el texto.
+        if (e.key === "Enter" && !e.nativeEvent.isComposing) settle(e.currentTarget.value);
         if (e.key === "Escape") settle(null);
       }}
       onBlur={(e) => settle(e.currentTarget.value)}
@@ -94,7 +96,8 @@ function TextEntry({
 export function EditorStage({ bitmap, width, height, state }: Props) {
   const holderRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<Konva.Image>(null);
-  const drawing = useRef(false);
+  /** `pointerId` del puntero que dibuja ahora (un segundo dedo no abre otro gesto), o `null`. */
+  const drawing = useRef<number | null>(null);
   const [box, setBox] = useState({ width: 0, height: 0 });
   const [textAt, setTextAt] = useState<{ p: Point; left: number; top: number } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -135,7 +138,7 @@ export function EditorStage({ bitmap, width, height, state }: Props) {
   };
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || drawing.current !== null) return;
     // El texto se abre en `onClick` (ver abajo), no aquí.
     if (state.tool === "text") return;
     const p = toPoint(e);
@@ -145,7 +148,7 @@ export function EditorStage({ bitmap, width, height, state }: Props) {
     } catch {
       // Un puntero que ya no está activo no se puede capturar; el gesto sigue sin captura.
     }
-    drawing.current = true;
+    drawing.current = e.pointerId;
     if (state.tool === "eraser") state.erase(p, ERASER_SCREEN_PX / scale);
     else state.begin(p);
   };
@@ -160,15 +163,15 @@ export function EditorStage({ bitmap, width, height, state }: Props) {
   };
 
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!drawing.current) return;
+    if (drawing.current !== e.pointerId) return;
     const p = toPoint(e);
     if (state.tool === "eraser") state.erase(p, ERASER_SCREEN_PX / scale);
     else state.extend(p);
   };
 
   const endGesture = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!drawing.current) return;
-    drawing.current = false;
+    if (drawing.current !== e.pointerId) return;
+    drawing.current = null;
     if (state.tool !== "eraser" && e.type === "pointerup") state.extend(toPoint(e));
     if (!state.finish()) setNotice(es.imageEditor.stage.tooMany);
   };
@@ -200,6 +203,7 @@ export function EditorStage({ bitmap, width, height, state }: Props) {
           onPointerMove={onPointerMove}
           onPointerUp={endGesture}
           onPointerCancel={endGesture}
+          onLostPointerCapture={endGesture}
         >
           <Stage
             width={width * scale}
@@ -215,8 +219,9 @@ export function EditorStage({ bitmap, width, height, state }: Props) {
               {state.doc.annotations.map((shape) => (
                 <ShapeView key={shape.id} shape={shape} />
               ))}
-              {state.draft && <ShapeView shape={state.draft} />}
             </Layer>
+            {/* La forma en curso va en su propia capa: cada movimiento del puntero solo redibuja esta. */}
+            <Layer listening={false}>{state.draft && <ShapeView shape={state.draft} />}</Layer>
           </Stage>
           {textAt && (
             <TextEntry

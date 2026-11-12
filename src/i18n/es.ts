@@ -1699,6 +1699,8 @@ export const es = {
       generic: "No se pudo guardar la edición. Prueba otra vez en unos segundos.",
       tooBig: "La imagen es demasiado grande para el editor (máximo 4 096 px de lado).",
       sizeMismatch: "La imagen editada no tiene el mismo tamaño que la original.",
+      encode:
+        "No se pudo preparar la imagen editada (el navegador no pudo codificarla como WebP). Prueba con otro navegador.",
     },
     tools: {
       label: "Herramientas de dibujo",

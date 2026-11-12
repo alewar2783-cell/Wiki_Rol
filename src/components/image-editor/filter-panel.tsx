@@ -2,6 +2,7 @@
 
 import { es } from "@/i18n/es";
 import { DEFAULT_FILTERS, type Filters } from "@/lib/image-edit/schema";
+import { stepValue } from "./filter-steps";
 import type { PaletteColor } from "./palette";
 import { useThemePalette } from "./use-theme-palette";
 import type { EditorState } from "./use-editor-state";
@@ -80,8 +81,6 @@ function FilterSwitch({
 // Panel de filtros. Pura: recibe los filtros y avisa de cada cambio con el objeto `Filters` completo.
 export function FilterPanelView({ filters, tintColors, onChange, onReset }: FilterPanelViewProps) {
   const set = (patch: Partial<Filters>) => onChange({ ...filters, ...patch });
-  // Pixelado y posterizado: 0 = apagado y el esquema no admite 1, así que 1 se lee como apagado.
-  const steps = (v: number) => (v < 2 ? 0 : v);
   return (
     <section
       aria-label={f.title}
@@ -142,7 +141,7 @@ export function FilterPanelView({ filters, tintColors, onChange, onReset }: Filt
         step={1}
         value={filters.pixelate}
         display={filters.pixelate === 0 ? f.off : String(filters.pixelate)}
-        onChange={(v) => set({ pixelate: steps(v) })}
+        onChange={(v) => set({ pixelate: stepValue(filters.pixelate, v) })}
       />
       <FilterSlider
         label={f.posterize}
@@ -151,7 +150,7 @@ export function FilterPanelView({ filters, tintColors, onChange, onReset }: Filt
         step={1}
         value={filters.posterize}
         display={filters.posterize === 0 ? f.off : String(filters.posterize)}
-        onChange={(v) => set({ posterize: steps(v) })}
+        onChange={(v) => set({ posterize: stepValue(filters.posterize, v) })}
       />
 
       <div role="group" aria-label={f.tintColor} className="flex flex-wrap items-center gap-1">
