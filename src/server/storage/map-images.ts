@@ -17,6 +17,11 @@ const failed = { error: es.maps.errors.failed } as const;
 const imagePath = (worldId: string, assetId: string) => `${worldId}/${assetId}.webp`;
 const thumbPathOf = (worldId: string, assetId: string) => `${worldId}/${assetId}_thumb.webp`;
 
+// Tipo de asset con el que se registra la imagen subida. Por defecto 'map'; el editor de imágenes (F9a) usa 'image'.
+// El tope de lado (MAX_MAP_SIDE) cubre ambos: las imágenes de bloque son ≤1920 y los mapas editados ≤4096.
+const IMAGE_KINDS = ["image", "map"] as const;
+export type ImageKind = (typeof IMAGE_KINDS)[number];
+
 const validSide = (n: unknown): n is number =>
   typeof n === "number" && Number.isInteger(n) && n >= 1 && n <= MAX_MAP_SIDE;
 
@@ -77,7 +82,10 @@ export async function finalizeMapImage(input: {
   width: number;
   height: number;
   withThumb: boolean;
+  kind?: ImageKind;
 }): Promise<{ error: string } | { error: null; assetId: string }> {
+  const kind = input.kind ?? "map";
+  if (!IMAGE_KINDS.includes(kind)) return failed;
   if (!UUID.test(input.worldId) || !UUID.test(input.assetId)) return failed;
   if (!validSide(input.width) || !validSide(input.height)) {
     return { error: es.maps.errors.decode };
@@ -94,7 +102,7 @@ export async function finalizeMapImage(input: {
     id: input.assetId,
     world_id: input.worldId,
     storage_path: path,
-    kind: "map",
+    kind,
     mime: MIME,
     size_bytes: 0,
     width: input.width,
