@@ -70,8 +70,25 @@ async function isGm(supabase: Supabase, worldId: string): Promise<boolean> {
     .select("role")
     .eq("world_id", worldId)
     .eq("user_id", user.id)
+    .eq("role", "gm")
     .maybeSingle();
   return data?.role === "gm";
+}
+
+/** El tamaño de un archivo del mundo que no está en la papelera (`null` si no existe o no se ve). */
+async function readAssetSize(
+  supabase: Supabase,
+  worldId: string,
+  assetId: string,
+): Promise<{ width: number | null; height: number | null } | null> {
+  const { data } = await supabase
+    .from("assets")
+    .select("id, width, height")
+    .eq("id", assetId)
+    .eq("world_id", worldId)
+    .is("deleted_at", null)
+    .maybeSingle();
+  return data ? { width: data.width, height: data.height } : null;
 }
 
 /**
@@ -110,7 +127,9 @@ async function movePointer(
           .eq("asset_id", from.assetId)
           .select("id");
   if (result.error) return fail(result.error.code, result.error.message);
-  if (!result.data || result.data.length === 0) return failure(errors.notFound);
+  // El destino existe (se leyó hace un momento) y quien llama es GM: si no cambió ninguna fila es
+  // porque dejó de apuntar a la imagen de partida, es decir, alguien lo cambió mientras tanto.
+  if (!result.data || result.data.length === 0) return failure(errors.changed);
   return { ok: true };
 }
 
@@ -149,16 +168,13 @@ export async function applyImageEdit(input: {
     return failure(errors.sizeMismatch);
   }
 
-  // La imagen nueva existe, es de este mundo y mide lo mismo
-  const { data: asset } = await supabase
-    .from("assets")
-    .select("id, width, height")
-    .eq("id", newAssetId)
-    .eq("world_id", worldId)
-    .is("deleted_at", null)
-    .maybeSingle();
-  if (!asset) return failure(errors.notFound);
-  if (asset.width !== width || asset.height !== height) return failure(errors.sizeMismatch);
+  // La imagen abierta y la nueva existen, son de este mundo y miden lo que dice la entrada
+  const current = await readAssetSize(supabase, worldId, currentAssetId);
+  if (!current) return failure(errors.notFound);
+  if (current.width !== width || current.height !== height) return failure(errors.sizeMismatch);
+  const created = await readAssetSize(supabase, worldId, newAssetId);
+  if (!created) return failure(errors.notFound);
+  if (created.width !== width || created.height !== height) return failure(errors.sizeMismatch);
 
   // La original es la raíz: la de la edición previa, o la propia imagen abierta si nunca se editó
   const { data: previous } = await supabase
@@ -184,8 +200,14 @@ export async function applyImageEdit(input: {
 
   const moved = await movePointer(supabase, target, pointer, newAssetId);
   if (!moved.ok) {
-    // Compensación: sin apuntador nuevo, la fila de la edición no debe quedar colgando
-    await supabase.from("image_edits").delete().eq("asset_id", newAssetId).select("asset_id");
+    // Compensación: sin apuntador nuevo, la fila de la edición no debe quedar colgando. Si este borrado
+    // también falla se devuelve igualmente el error ORIGINAL: la fila que sobra es inofensiva (solo la lee
+    // el GM, nada apunta a ella y el archivo queda sin uso).
+    try {
+      await supabase.from("image_edits").delete().eq("asset_id", newAssetId).select("asset_id");
+    } catch {
+      // nada más que hacer
+    }
     return moved;
   }
   return done();
@@ -219,19 +241,19 @@ export async function revertImageEdit(input: {
   if (!pointer) return failure(errors.notFound);
   if (pointer.assetId !== currentAssetId) return failure(errors.changed);
 
-  if (pointer.mapSize) {
-    // La base de un mapa conserva su tamaño: la original debe medir lo mismo
-    const { data: source } = await supabase
-      .from("assets")
-      .select("id, width, height")
-      .eq("id", edit.source_asset_id)
-      .eq("world_id", worldId)
-      .is("deleted_at", null)
-      .maybeSingle();
-    if (!source) return failure(errors.notFound);
-    if (source.width !== pointer.mapSize.width || source.height !== pointer.mapSize.height) {
-      return failure(errors.sizeMismatch);
-    }
+  // La actual y la original existen en este mundo, no están en la papelera y miden lo mismo
+  // (la base de un mapa conserva su tamaño: la original debe medir lo del mapa)
+  const current = await readAssetSize(supabase, worldId, currentAssetId);
+  const source = await readAssetSize(supabase, worldId, edit.source_asset_id);
+  if (!current || !source) return failure(errors.notFound);
+  if (source.width !== current.width || source.height !== current.height) {
+    return failure(errors.sizeMismatch);
+  }
+  if (
+    pointer.mapSize &&
+    (source.width !== pointer.mapSize.width || source.height !== pointer.mapSize.height)
+  ) {
+    return failure(errors.sizeMismatch);
   }
 
   const moved = await movePointer(supabase, target, pointer, edit.source_asset_id);

@@ -22,6 +22,8 @@ const mocks = vi.hoisted(() => ({
   rpcCalls: [] as { name: string; args: unknown }[],
   /** Resultado de las lecturas que terminan en `.maybeSingle()`, por tabla. */
   single: {} as Record<string, unknown>,
+  /** Lo que devuelve la lectura de un archivo (`assets`) según su id; si no está aquí, vale `single.assets`. */
+  assets: {} as Record<string, unknown>,
   /** Filas que devuelve una escritura con `.select(...)`, por «tabla.operación» (vacío: no cambió ninguna). */
   written: {} as Record<string, unknown[]>,
   /** Error de una escritura, por «tabla.operación». */
@@ -54,7 +56,14 @@ function chain(table: string) {
       return proxy;
     };
   }
-  proxy.maybeSingle = () => Promise.resolve({ data: mocks.single[table] ?? null, error: null });
+  proxy.maybeSingle = () => {
+    const assetId = call.filters.find(([column]) => column === "id")?.[1];
+    const data =
+      table === "assets" && assetId !== undefined && assetId in mocks.assets
+        ? mocks.assets[assetId]
+        : mocks.single[table];
+    return Promise.resolve({ data: data ?? null, error: null });
+  };
   proxy.then = (resolve: (value: unknown) => void) => {
     const key = `${table}.${call.op}`;
     const error = mocks.errors[key] ?? null;
@@ -126,6 +135,7 @@ beforeEach(() => {
   mocks.calls = [];
   mocks.rpcCalls = [];
   mocks.errors = {};
+  mocks.assets = {};
   mocks.written = {};
   mocks.rpcError = null;
   mocks.user = { id: "user-1" };
@@ -149,13 +159,28 @@ beforeEach(() => {
 
 describe("applyImageEdit", () => {
   test("quien no es GM recibe notAllowed y no se toca nada", async () => {
-    mocks.single.world_members = { role: "player" };
+    // (la consulta filtra por rol «gm»: un jugador no devuelve fila)
+    mocks.single.world_members = null;
     expect(await applyImageEdit(baseInput)).toEqual({
       ok: false,
       error: es.imageEditor.errors.notAllowed,
     });
     expect(writes()).toEqual([]);
     expect(mocks.rpcCalls).toEqual([]);
+  });
+
+  test("la comprobación de GM mira world_members por mundo, usuario y rol gm", async () => {
+    await applyImageEdit(baseInput);
+    const check = mocks.calls.find((call) => call.table === "world_members");
+    expect(check?.filters).toEqual(
+      expect.arrayContaining([
+        ["world_id", WORLD],
+        ["user_id", "user-1"],
+        ["role", "gm"],
+      ]),
+    );
+    // Es lo primero que se lee
+    expect(mocks.calls[0]?.table).toBe("world_members");
   });
 
   test("quien no es miembro, o no ha iniciado sesión, recibe notAllowed", async () => {
@@ -253,18 +278,50 @@ describe("applyImageEdit", () => {
   });
 
   test("la imagen nueva con otras medidas (o que no existe) se rechaza sin insertar", async () => {
-    mocks.single.assets = { id: NEW, width: 1000, height: 800 };
+    mocks.assets[NEW] = { id: NEW, width: 1000, height: 800 };
     expect(await applyImageEdit(baseInput)).toMatchObject({
       ok: false,
       error: es.imageEditor.errors.sizeMismatch,
     });
-    mocks.single.assets = null;
+    mocks.assets[NEW] = null;
     expect(await applyImageEdit(baseInput)).toMatchObject({
       ok: false,
       error: es.imageEditor.errors.notFound,
     });
     expect(writes()).toEqual([]);
   });
+
+  test.each([
+    ["bloque", bloque],
+    ["mapa", mapa],
+    ["capa", capa],
+  ])(
+    "%s: la imagen actual con otras medidas que la entrada, o que no existe, se rechaza sin insertar",
+    async (_name, target) => {
+      mocks.assets[CURRENT] = { id: CURRENT, width: 900, height: 800 };
+      expect(await applyImageEdit({ ...baseInput, target })).toMatchObject({
+        ok: false,
+        error: es.imageEditor.errors.sizeMismatch,
+      });
+      mocks.assets[CURRENT] = null;
+      expect(await applyImageEdit({ ...baseInput, target })).toMatchObject({
+        ok: false,
+        error: es.imageEditor.errors.notFound,
+      });
+      expect(writes()).toEqual([]);
+      expect(mocks.rpcCalls).toEqual([]);
+      // Se lee en ESTE mundo y sin contar las de la papelera
+      const read = mocks.calls.find(
+        (call) => call.table === "assets" && call.filters.some(([, v]) => v === CURRENT),
+      );
+      expect(read?.filters).toEqual(
+        expect.arrayContaining([
+          ["world_id", WORLD],
+          ["deleted_at", "null"],
+        ]),
+      );
+    },
+  );
 
   test("la original no es la raíz de la imagen abierta: changed", async () => {
     // La imagen abierta ya es un resultado cuya original es SOURCE; el cliente dice otra
@@ -327,6 +384,8 @@ describe("applyImageEdit", () => {
     const update = writeTo("maps", "update");
     expect(update?.payload).toEqual({ base_asset_id: NEW });
     expect(update?.filters).toContainEqual(["id", MAP]);
+    // Solo si el mapa sigue usando la imagen abierta
+    expect(update?.filters).toContainEqual(["base_asset_id", CURRENT]);
     expect(update?.selected).toBe("id");
     expect(mocks.rpcCalls).toEqual([]);
   });
@@ -345,6 +404,8 @@ describe("applyImageEdit", () => {
     const update = writeTo("map_layers", "update");
     expect(update?.payload).toEqual({ asset_id: NEW });
     expect(update?.filters).toContainEqual(["id", LAYER]);
+    // Solo si la capa sigue usando la imagen abierta
+    expect(update?.filters).toContainEqual(["asset_id", CURRENT]);
     expect(update?.selected).toBe("id");
   });
 
@@ -360,16 +421,33 @@ describe("applyImageEdit", () => {
     ["un mapa", mapa, "maps"],
     ["una capa", capa, "map_layers"],
   ])(
-    "%s: si el update afecta 0 filas borra la edición nueva y falla",
+    "%s: si el update afecta 0 filas (cambio concurrente) borra la edición nueva y da changed",
     async (_name, target, table) => {
       mocks.written[`${table}.update`] = [];
       const result = await applyImageEdit({ ...baseInput, target });
-      expect(result).toEqual({ ok: false, error: es.imageEditor.errors.notFound });
+      expect(result).toEqual({ ok: false, error: es.imageEditor.errors.changed });
       const removed = writeTo("image_edits", "delete");
       expect(removed?.filters).toContainEqual(["asset_id", NEW]);
       expect(mocks.refresh).not.toHaveBeenCalled();
     },
   );
+
+  test("si el borrado de compensación también falla, se devuelve el error ORIGINAL", async () => {
+    mocks.written["maps.update"] = [];
+    mocks.errors["image_edits.delete"] = { code: "XX000", message: "boom" };
+    expect(await applyImageEdit({ ...baseInput, target: mapa })).toEqual({
+      ok: false,
+      error: es.imageEditor.errors.changed,
+    });
+    expect(writeTo("image_edits", "delete")).toBeDefined();
+
+    mocks.rpcError = { code: "42501", message: "no" };
+    expect(await applyImageEdit(baseInput)).toEqual({
+      ok: false,
+      error: es.imageEditor.errors.notAllowed,
+    });
+    expect(mocks.refresh).not.toHaveBeenCalled();
+  });
 
   test("si la RPC del bloque falla borra la edición nueva y traduce el error", async () => {
     mocks.rpcError = { code: "42501", message: "no" };
@@ -410,11 +488,13 @@ describe("revertImageEdit", () => {
 
   beforeEach(() => {
     mocks.single.image_edits = { source_asset_id: SOURCE };
-    mocks.single.assets = { id: SOURCE, width: 1200, height: 800 };
+    mocks.assets[CURRENT] = { id: CURRENT, width: 1200, height: 800 };
+    mocks.assets[SOURCE] = { id: SOURCE, width: 1200, height: 800 };
   });
 
   test("quien no es GM recibe notAllowed", async () => {
-    mocks.single.world_members = { role: "player" };
+    // (la consulta filtra por rol «gm»: un jugador no devuelve fila)
+    mocks.single.world_members = null;
     expect(await revertImageEdit(input)).toEqual({
       ok: false,
       error: es.imageEditor.errors.notAllowed,
@@ -465,27 +545,67 @@ describe("revertImageEdit", () => {
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/w/[worldSlug]/p/[pageId]", "page");
   });
 
-  test("mapa: reapunta base_asset_id a la original; si el tamaño difiere, no", async () => {
+  test("mapa: reapunta base_asset_id a la original, solo si sigue en la imagen actual", async () => {
     expect(await revertImageEdit({ ...input, target: mapa })).toEqual({ ok: true });
-    expect(writeTo("maps", "update")?.payload).toEqual({ base_asset_id: SOURCE });
+    const update = writeTo("maps", "update");
+    expect(update?.payload).toEqual({ base_asset_id: SOURCE });
+    expect(update?.filters).toContainEqual(["base_asset_id", CURRENT]);
+  });
 
-    mocks.calls = [];
-    mocks.single.assets = { id: SOURCE, width: 900, height: 800 };
-    expect(await revertImageEdit({ ...input, target: mapa })).toMatchObject({
+  test.each([
+    ["bloque", bloque],
+    ["mapa", mapa],
+    ["capa", capa],
+  ])("%s: la original con otras medidas que la actual no se aplica", async (_name, target) => {
+    mocks.assets[SOURCE] = { id: SOURCE, width: 900, height: 800 };
+    expect(await revertImageEdit({ ...input, target })).toMatchObject({
       ok: false,
       error: es.imageEditor.errors.sizeMismatch,
     });
     expect(writes()).toEqual([]);
+    expect(mocks.rpcCalls).toEqual([]);
   });
 
-  test("capa: reapunta asset_id de la capa; 0 filas es fallo", async () => {
+  test.each([
+    ["bloque", bloque],
+    ["mapa", mapa],
+    ["capa", capa],
+  ])("%s: la original borrada o inexistente (o la actual) da notFound", async (_name, target) => {
+    mocks.assets[SOURCE] = null;
+    expect(await revertImageEdit({ ...input, target })).toEqual({
+      ok: false,
+      error: es.imageEditor.errors.notFound,
+    });
+    mocks.assets[SOURCE] = { id: SOURCE, width: 1200, height: 800 };
+    mocks.assets[CURRENT] = null;
+    expect(await revertImageEdit({ ...input, target })).toEqual({
+      ok: false,
+      error: es.imageEditor.errors.notFound,
+    });
+    expect(writes()).toEqual([]);
+    expect(mocks.rpcCalls).toEqual([]);
+    // Se lee en ESTE mundo y sin contar las de la papelera
+    const read = mocks.calls.find(
+      (call) => call.table === "assets" && call.filters.some(([, v]) => v === SOURCE),
+    );
+    expect(read?.filters).toEqual(
+      expect.arrayContaining([
+        ["world_id", WORLD],
+        ["deleted_at", "null"],
+      ]),
+    );
+  });
+
+  test("capa: reapunta asset_id de la capa solo si sigue en la actual; 0 filas es changed", async () => {
     expect(await revertImageEdit({ ...input, target: capa })).toEqual({ ok: true });
-    expect(writeTo("map_layers", "update")?.payload).toEqual({ asset_id: SOURCE });
+    const update = writeTo("map_layers", "update");
+    expect(update?.payload).toEqual({ asset_id: SOURCE });
+    expect(update?.filters).toContainEqual(["asset_id", CURRENT]);
 
     mocks.written["map_layers.update"] = [];
     expect(await revertImageEdit({ ...input, target: capa })).toEqual({
       ok: false,
-      error: es.imageEditor.errors.notFound,
+      error: es.imageEditor.errors.changed,
     });
   });
 });
