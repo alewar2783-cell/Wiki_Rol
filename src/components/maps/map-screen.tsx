@@ -12,6 +12,7 @@ import { addPin, updatePin } from "@/server/actions/maps";
 import { FogPanel, type FogPanelState } from "./fog-panel";
 import { fogHiddenAlpha } from "./fog-state";
 import { useFogEditor } from "./use-fog-editor";
+import { useMediaQuery } from "./use-media-query";
 import { useFogLive, useFogRender } from "./use-fog-live";
 import { type EditorTab, MapEditorPanel, type MapGmTools } from "./map-editor-panel";
 import { DEFAULT_MAP_HEIGHT, type MapEditorHandlers, MapViewer } from "./map-viewer";
@@ -44,10 +45,17 @@ export function MapScreen({ data, worldSlug, backTo, tools, initialFog }: Props)
   });
 
   // Modo «Niebla» (F9b): excluyente con «Editar». Solo el GM (`tools`), nunca en «Ver como…»
-  const fogAvailable = tools !== undefined && fogView.reason !== "view-as";
+  // Solo en escritorio (`md`, 768 px): por debajo no hay panel ni botón, y el mapa vuelve a arrastrarse
+  const desktop = useMediaQuery("(min-width: 768px)");
+  const fogAvailable = tools !== undefined && fogView.reason !== "view-as" && desktop;
   const [fogMode, setFogMode] = useState(false);
-  const fogActive = fogMode && fogAvailable;
   const [asPlayer, setAsPlayer] = useState(false);
+  if (fogMode && !fogAvailable) {
+    // La ventana se achicó (o pasó a «Ver como…»): el modo se apaga; el editor guarda lo pendiente al dejar de estar activo
+    setFogMode(false);
+    setAsPlayer(false);
+  }
+  const fogActive = fogMode && fogAvailable;
   const mapSize = useMemo(() => ({ width, height }), [width, height]);
   const fogEditor = useFogEditor({
     worldId,

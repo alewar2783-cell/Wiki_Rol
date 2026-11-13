@@ -13,6 +13,7 @@ import { cloneMask, fillMask, type FogMask, gridFor, packMask } from "@/lib/fog/
 import { clampPoint } from "@/lib/maps/pins";
 import { disableFog, enableFog, saveFog } from "@/server/actions/map-fog";
 import type { FogData, FogViewer } from "@/server/queries/map-fog";
+import { didSave, initialSync, receive, settle, type SyncState } from "./fog-sync";
 import { fogToMask } from "./fog-state";
 import {
   applyGesture,
@@ -26,7 +27,6 @@ import {
   type FogTool,
   previewMask,
   SAVE_DELAY_MS,
-  shouldAdoptServerMask,
   toolShape,
 } from "./fog-tools";
 
@@ -35,9 +35,6 @@ import {
 // del servidor (los avisos en tiempo real, incluidos los de sus propios guardados) solo reemplazan la
 // máscara de trabajo cuando no hay nada sin guardar (ver `shouldAdoptServerMask`): el GM nunca pierde un
 // trazo porque llegue el eco de un guardado anterior.
-
-/** Cuántos guardados propios se recuerdan para reconocer sus ecos atrasados. */
-const SAVED_KEPT = 6;
 
 type Args = {
   worldId: string;
@@ -93,9 +90,9 @@ export function useFogEditor({ worldId, mapId, size, fog, editable, active, relo
   const chain = useRef<Promise<void>>(Promise.resolve()); // los guardados van de uno en uno
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const frame = useRef<number | null>(null);
-  const known = useRef<string | null>(null); // la máscara (base64) que el servidor tiene, según lo último guardado o leído
-  const saved = useRef<string[]>([]);
+  const sync = useRef<SyncState>(initialSync()); // qué se sabe del servidor (ver fog-sync.ts)
   const playthrough = useRef<string | null>(null);
+  const evaluated = useRef<FogData | null>(null); // la última niebla del servidor que ya se evaluó
 
   // --- Dibujo en vivo: a lo sumo un redibujado por fotograma ------------------------------------
   const draw = useCallback(() => {
@@ -116,8 +113,8 @@ export function useFogEditor({ worldId, mapId, size, fog, editable, active, relo
     timer.current = null;
   }, []);
 
-  // Se define más abajo (necesita `adopt`); los guardados no dependen de ella para empezar
-  const adoptRef = useRef<() => void>(() => {});
+  // Se define más abajo (necesita `settle`); los guardados no dependen de ella para empezar
+  const settleRef = useRef<() => void>(() => {});
 
   const saveNow = useCallback(async (): Promise<void> => {
     const { worldId: world, mapId: map, editable: target } = latest.current;
@@ -145,12 +142,10 @@ export function useFogEditor({ worldId, mapId, size, fog, editable, active, relo
       if (alive.current) setError(message);
       return;
     }
-    saved.current = [...saved.current, packed].slice(-SAVED_KEPT);
-    known.current = packed;
+    // El servidor tiene ahora `packed`: cualquier lectura anterior (la original, el eco de otro guardado) es vieja
+    sync.current = didSave(sync.current, packed);
     if (editSeq.current === seq) dirty.current = false;
     if (alive.current) setError(null);
-    // Si ya no hay nada pendiente, lo que llegó mientras tanto del servidor puede ser más nuevo
-    if (!dirty.current) adoptRef.current();
   }, []);
 
   const flush = useCallback((): Promise<void> => {
@@ -174,16 +169,41 @@ export function useFogEditor({ worldId, mapId, size, fog, editable, active, relo
   }, [clearTimer, flush]);
 
   // --- Lo que llega del servidor ------------------------------------------------------------------
+  // Pone `packed` (una lectura del servidor que `fog-sync` mandó adoptar) como máscara de trabajo
+  const take = useCallback(
+    (packed: string | null) => {
+      const incoming = latest.current.fog;
+      if (packed === null || !incoming || incoming.mask !== packed) return;
+      const mask = fogToMask(incoming);
+      if (!mask) return;
+      working.current = mask;
+      draw();
+    },
+    [draw],
+  );
+
+  // Terminó un gesto sin cambios y no queda nada sin guardar: se mira la lectura aplazada, solo esa
+  const settleNow = useCallback(() => {
+    if (dirty.current || live.current !== null) return;
+    const out = settle(sync.current);
+    sync.current = out.state;
+    take(out.adopt);
+  }, [take]);
+  useEffect(() => {
+    settleRef.current = settleNow;
+  }, [settleNow]);
+
+  // Llega (o cambia) la niebla del servidor: se evalúa UNA vez
   const adopt = useCallback(() => {
     const { fog: incoming, editable: target } = latest.current;
     if (!incoming || !target || incoming.playthroughId !== target.playthroughId) {
       // Sin niebla (se desactivó, o ya no hay partida): no queda nada que editar ni que guardar
+      evaluated.current = null;
       if (working.current !== null || playthrough.current !== null) {
         clearTimer();
         working.current = null;
         history.current = emptyHistory();
-        saved.current = [];
-        known.current = null;
+        sync.current = initialSync();
         playthrough.current = null;
         dirty.current = false;
         setUndoable(false);
@@ -194,28 +214,18 @@ export function useFogEditor({ worldId, mapId, size, fog, editable, active, relo
     if (playthrough.current !== incoming.playthroughId) {
       // Otra partida: lo de antes no vale
       history.current = emptyHistory();
-      saved.current = [];
-      known.current = null;
+      sync.current = initialSync();
       dirty.current = false;
       playthrough.current = incoming.playthroughId;
       setUndoable(false);
     }
-    const adopting = shouldAdoptServerMask({
-      incoming: incoming.mask,
-      current: known.current,
-      dirty: dirty.current || live.current !== null,
-      saved: saved.current,
-    });
-    if (!adopting) return;
-    const mask = fogToMask(incoming);
-    if (!mask) return;
-    working.current = mask;
-    known.current = incoming.mask;
-    draw();
-  }, [clearTimer, draw]);
-  useEffect(() => {
-    adoptRef.current = adopt;
-  }, [adopt]);
+    // Mismo `incoming` que ya se evaluó (cambió otra cosa, p. ej. `editable`): no se vuelve a evaluar
+    if (evaluated.current === incoming) return;
+    evaluated.current = incoming;
+    const out = receive(sync.current, incoming.mask, dirty.current || live.current !== null);
+    sync.current = out.state;
+    take(out.adopt);
+  }, [clearTimer, draw, take]);
 
   useEffect(() => {
     adopt();
@@ -290,12 +300,12 @@ export function useFogEditor({ worldId, mapId, size, fog, editable, active, relo
           // Sin cambios en este gesto: lo anterior sin guardar sigue su camino, y lo que llegó del
           // servidor durante el gesto no se descarta
           if (dirty.current) scheduleSave();
-          adopt();
+          else settleRef.current();
         }
         draw();
       },
     }),
-    [sanePoint, draw, changed, scheduleSave, clearTimer, adopt],
+    [sanePoint, draw, changed, scheduleSave, clearTimer],
   );
 
   // --- Acciones del panel -----------------------------------------------------------------------------
@@ -305,11 +315,12 @@ export function useFogEditor({ worldId, mapId, size, fog, editable, active, relo
     try {
       const message = await action();
       // `null` no borra: un guardado que falló dentro de la acción ya dejó su propio aviso
-      if (message !== null && alive.current) setError(message);
+      if (message !== null) setError(message);
     } catch {
-      if (alive.current) setError(es.maps.fog.errors.generic);
+      setError(es.maps.fog.errors.generic);
     } finally {
-      if (alive.current) setBusy(false);
+      // Sin comprobar `alive`: si Activity ocultó la pantalla mientras tanto, al volver no puede quedar «ocupado»
+      setBusy(false);
     }
   }, []);
 

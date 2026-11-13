@@ -83,7 +83,7 @@ export function FogPanelView(props: ViewProps) {
   return (
     <section
       aria-label={t.panelLabel}
-      className="border-wiki-border bg-wiki-surface rounded-wiki flex h-full flex-col gap-3 overflow-y-auto border p-3 text-sm"
+      className="border-wiki-border bg-wiki-panel rounded-wiki flex h-full flex-col gap-3 overflow-y-auto border p-3 text-sm"
     >
       {state === "no-playthrough" && <p className="text-wiki-muted">{t.noPlaythrough}</p>}
       {state === "view-as" && <p className="text-wiki-muted">{t.viewAs}</p>}

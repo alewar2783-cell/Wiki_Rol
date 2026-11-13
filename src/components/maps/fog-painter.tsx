@@ -74,11 +74,14 @@ export function FogPainter({ height, paint }: Props) {
     container.addEventListener("pointermove", onMove);
     container.addEventListener("pointerup", finish);
     container.addEventListener("pointercancel", finish);
+    // Si el navegador quita la captura sin avisar con un `pointerup` (ventana que pierde el foco, etc.)
+    container.addEventListener("lostpointercapture", finish);
     return () => {
       container.removeEventListener("pointerdown", onDown);
       container.removeEventListener("pointermove", onMove);
       container.removeEventListener("pointerup", finish);
       container.removeEventListener("pointercancel", finish);
+      container.removeEventListener("lostpointercapture", finish);
       // El modo se apagó con el puntero abajo: el trazo que había se da por terminado, no se pierde
       if (pointerId !== null) handlers.current.onEnd(last ?? undefined);
       // Si el mapa ya se destruyó (desmontaje de toda la pantalla) no hay nada que devolver
