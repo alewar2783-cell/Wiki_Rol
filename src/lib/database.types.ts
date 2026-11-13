@@ -647,6 +647,58 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"map_fog": {
+                  Row: {
+                    "cell": number,"cols": number,"map_id": string,"mask": string,"playthrough_id": string,"rows": number,"updated_at": string,"updated_by": string | null,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cell": number,"cols": number,"map_id": string,"mask": string,"playthrough_id": string,"rows": number,"updated_at"?: string,"updated_by"?: string | null,"world_id": string
+                  }
+                  Update: {
+                    "cell"?: number,"cols"?: number,"map_id"?: string,"mask"?: string,"playthrough_id"?: string,"rows"?: number,"updated_at"?: string,"updated_by"?: string | null,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "map_fog_map_id_world_id_fkey"
+      columns: ["map_id","world_id"]
+isOneToOne: false
+      referencedRelation: "maps"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "map_fog_playthrough_id_world_id_fkey"
+      columns: ["playthrough_id","world_id"]
+isOneToOne: false
+      referencedRelation: "playthroughs"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "map_fog_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "map_fog_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"map_fog_events": {
+                  Row: {
+                    "created_at": string,"id": number,"map_id": string,"playthrough_id": string,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: never,"map_id": string,"playthrough_id": string,"world_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: never,"map_id"?: string,"playthrough_id"?: string,"world_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"map_layers": {
                   Row: {
                     "asset_id": string,"created_at": string,"eff_owner_user_id": string | null,"eff_visibility": Database["public"]['Enums']["visibility_level"],"eff_visible_to": (string)[],"id": string,"kind": string,"map_id": string,"name": string,"opacity": number,"position": string,"updated_at": string,"visibility": Database["public"]['Enums']["visibility_level"],"visible_to": (string)[],"world_id": string
