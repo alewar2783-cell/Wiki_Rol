@@ -21,7 +21,7 @@
 | Tablas | **TanStack Table** + **TanStack Virtual** | Vista Tabla con miles de filas. |
 | Grafo | **Cytoscape.js** (alternativa: Sigma.js si > 5 000 nodos) | Etiquetas en aristas, posiciones fijas, layouts de fuerza. |
 | Mapas | **Leaflet** con `CRS.Simple` (react-leaflet) | Mapas de imagen con zoom, capas y marcadores. |
-| Editor de imagen | **Konva** (react-konva) | Capas, pinceles, máscaras (niebla), filtros. |
+| Editor de imagen | **Konva** `10.9.1` + **react-konva** `19.3.2` (F9a, ya instalados, versiones exactas) | Anotaciones, filtros y exportar a WebP; la niebla (9b) los reutilizará. Solo se cargan en el navegador, con `next/dynamic` y `ssr: false`. |
 | Línea de tiempo | **Componente propio** (SVG + virtualización) | Ninguna librería soporta calendarios ficticios. Ver ADR-005. |
 | Búsqueda | **PostgreSQL Full-Text Search** (`tsvector`, `unaccent`, `pg_trgm`) | Respeta RLS de forma natural. Ver ADR-004. |
 | Tests | **Vitest** (unit), **Playwright** (e2e), **pgTAP** (RLS y funciones SQL) | |
@@ -84,6 +84,7 @@ wiki-rol/
 │   │       ├── p/[pageId]/       # Página (lienzo + infobox)
 │   │       ├── db/[collectionId]/# Colección con sus vistas
 │   │       ├── map/[mapId]/
+│       ├── imagen/[assetId]/editar/       # Editor de imágenes (F9a, solo GM; Konva); ../ (sin editar) es el archivo de la imagen
 │   │       ├── timeline/[timelineId]/
 │   │       ├── graph/
 │   │       ├── campaigns/[campaignId]/        # Campaña: descripción y sus partidas
@@ -129,7 +130,7 @@ wiki-rol/
 │   │   ├── sheet-templates/      # Editor de moldes y aplicar a fichas
 │   │   ├── dice/                 # Botón de tirada, panel de modificadores, bandeja, roll log
 │   │   ├── maps/                 # Visor Leaflet, modo edición, bloque Mapa (F8b) — lógica pura en lib/maps/
-│   │   ├── image-editor/
+│   │   ├── image-editor/         # Editor de imágenes (F9a): pantalla, escenario Konva, barra, filtros, «Aplicar» — lógica pura en lib/image-edit/
 │   │   └── audio/                # Bloque de audio + store + reproductor flotante
 │   ├── engines/                  # Lógica PURA (sin React, sin Supabase) → 100% testeable
 │   │   ├── dice/                 # parser + evaluador de notación de dados
@@ -215,6 +216,7 @@ features/X  ↛  features/Y internos  (solo a través de features/Y/index.ts)
 - **Subida:** el navegador pide una URL firmada de subida a una Server Action y sube directo a Storage (no pasa por Vercel, que limita el tamaño de las peticiones).
 - **Todo el acceso a archivos pasa por `src/server/storage/`**: si algún día el plan gratuito se queda corto, se cambia de proveedor tocando solo ese módulo (ADR-007). *Estado (F8a):* la carpeta existe y ya contiene lo del audio (`audio.ts`: permiso de subida, confirmación y URL firmada). El código de las imágenes (`src/server/upload-image.ts`, `src/server/queries/assets.ts`) se mueve ahí más adelante.
 - **Mapas (F8b):** igual que el audio, la imagen se sube **directo** a Storage (`src/server/storage/map-images.ts`, acciones en `src/server/actions/map-images.ts`); el registro del asset va primero y después se comprueba el objeto. Rutas: `/w/<slug>/mapas` (lista), `/w/<slug>/mapas/<mapId>` (mapa) y `/w/<slug>/mapa/<assetId>` (archivo). Las consultas y acciones están en `src/server/queries/maps.ts` y `src/server/actions/maps.ts`. El service worker (`public/sw.js` + `public/sw-routes.js`) atiende `audio` y `mapa`.
+- **Imágenes editadas (F9a):** el resultado de «Aplicar» también usa la subida directa de las imágenes de mapa (`requestMapImageUpload` / `confirmMapImage`), que ahora reciben un `kind` (`image` para un bloque, `map` para la base o una capa; `map` por defecto). El archivo es WebP, de las mismas medidas que la original, y con miniatura de 480 px; nunca pisa un archivo. Ruta del editor: `/w/<slug>/imagen/<assetId>/editar?para=<destino>&volver=<ruta>`, con `para=bloque:<id>&pagina=<pageId>`, `para=mapa:<id>` o `para=capa:<id>` (solo GM; `volver` solo admite rutas relativas del mismo mundo). Piezas: `src/lib/image-edit/` (esquema, historial, filtros, formas, exportación, destinos, mensaje pendiente), `src/components/image-editor/`, `src/server/queries/image-edit.ts` (+ `image-edit-target.ts`, `edited-assets.ts`) y `src/server/actions/image-edit.ts`. La ruta `/w/<slug>/imagen/<assetId>` (sin `editar`) sigue siendo la del archivo de las imágenes de página.
 - **Audios (F8a):** el navegador sube **directo** a Storage con una URL firmada de subida (Vercel corta las peticiones de ~4,5 MB) y después `confirmAudioUpload` registra el asset comprobando el tamaño y el tipo reales.
 
 ### 6.1 Cuidar el plan gratuito
@@ -223,7 +225,7 @@ El plan gratuito de Supabase tiene poco espacio de archivos (~1 GB) y un límite
 
 | Medida | Efecto |
 |---|---|
-| Imágenes → **WebP** en el navegador antes de subir (máx. 2 560 px de lado, mapas hasta 8 000 px) | Una imagen de 5 MB queda en ~300–600 KB |
+| Imágenes → **WebP** en el navegador antes de subir (máx. 2 560 px de lado, mapas hasta 8 000 px; el editor de imágenes solo abre hasta 4 096 px y cada «Aplicar» suma un archivo de ~0,3–1,5 MB) | Una imagen de 5 MB queda en ~300–600 KB |
 | Audio: se recomienda **OGG/MP3 a 96–128 kbps** y se avisa si un archivo pesa > 10 MB | ~1 MB por minuto de música |
 | **Caché en el navegador** (`Cache-Control` largo; los assets nunca cambian, uno nuevo = id nuevo) + service worker para audio y mapas | Una canción o un mapa se descarga una vez por dispositivo, no en cada sesión |
 | **Miniaturas** generadas al subir para galerías y árbol | Las vistas de galería no descargan imágenes completas |

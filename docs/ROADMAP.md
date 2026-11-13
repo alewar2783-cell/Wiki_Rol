@@ -154,6 +154,10 @@ Se hace en dos partes, cada una con su spec, plan y PR: **8a Audio** y **8b Mapa
 - Konva: anotación y formas, filtros no destructivos, exportar. (IMG-01, IMG-02, IMG-05, IMG-06)
 - Niebla de guerra visual **por partida** con revelado en tiempo real. (IMG-03, IMG-04)
 
+Se hace en dos partes, cada una con su spec, plan y PR: **9a Editor de imágenes** y **9b Niebla de guerra**.
+
+**Hecho 9a Editor de imágenes (PR 54, 2026-11-12) ✅:** el GM abre la imagen de un bloque de imagen, de la base de un mapa o de una capa en una pantalla aparte (solo escritorio, con **Konva**), dibuja con pincel, línea, flecha, rectángulo, elipse, texto y borrador (colores, grosores, deshacer y rehacer) y aplica 9 filtros (brillo, contraste, saturación, tono, sepia, blanco y negro, pixelado, posterizado y tinte). **«Aplicar» crea una imagen WebP nueva** con las mismas medidas y el bloque, el mapa o la capa pasan a usarla (los pines no se mueven); la original se conserva, las ediciones se guardan en `image_edits` (solo GM) para seguir editando, «Volver a la original» deshace el cambio y «Descargar» baja el WebP. Tope de edición de 4 096 px de lado. Además se cerró el hueco de la F8: solo el GM puede insertar o cambiar bloques de imagen, y de paso el disparador de audio, mapa e imagen ya no rompe las copias de catálogo ni el deshacer de los jugadores. Queda para después: la **9b Niebla de guerra** (es lo próximo), capas de anotaciones vivas en mapas, retratos, propiedades y galerías, limpiar archivos huérfanos y el panel de almacenamiento. ([guía F9a](guias/F9a-editor-imagenes.md))
+
 ## F10 — Grafo de conexiones (≈ 2–3 semanas)
 - RPC `graph()` con RLS, Cytoscape, conexiones manuales con etiqueta, posiciones fijas, filtros, grafo local. (GR-01..07)
 

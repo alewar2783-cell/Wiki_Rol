@@ -70,6 +70,8 @@
 |---|---|---|---|
 | M-03 | ¿De qué **tamaño** son tus mapas (px / MB)? | < 8 000 px y < 10 MB (WebP), sin teselado en v1. | 🟢 |
 | M-04 | ¿Los jugadores pueden **poner pines o dibujar** en los mapas? | Pines personales privados en F12. | 🟢 |
+| M-15 | ¿Quieres **capas de anotaciones vivas** en los mapas (dibujos del GM que se prenden y apagan como una capa y se revelan por partida), o basta con editar y reemplazar la imagen como en la F9a? (El «Ver como…» en mapas, M-05, seguiría pendiente.) | Basta con la F9a; las capas vivas (`kind = 'annotations'`) se reconsideran con la niebla (9b) o después. | 🟢 |
+| M-16 | ¿Hace falta el editor también para **retratos, propiedades de imagen, galerías y la Infobox**, y **limpiar** los archivos que quedan al reemplazar o aplicar (con un panel de uso de almacenamiento)? | Más adelante (F12); por ahora cada «Aplicar» suma un archivo de ~0,3–1,5 MB. | 🟢 |
 
 ### T. Calendario
 
@@ -164,6 +166,14 @@
 | K-04 | Los jugadores **no** ven las solicitudes de sus compañeros. | 2026-10-23 | SPECS |
 | M-05 | **«Ver como…» en mapas (F8b):** el GM que mira «como» un jugador sigue viendo todos los mapas, capas, pines y destinos; las consultas de mapas todavía no reciben la partida simulada. Hace falta una función en la base con `p_as_participation` (como Infobox o páginas). | 2026-11-10 | guía F8b |
 | M-06 | **Pin del GM hacia una página en la papelera (F8b):** el GM ve el título (no sale «???») porque `deleted_at` no es legible para `authenticated`, igual que las menciones (`resolve_mentions`). A los jugadores la página borrada les sale «???». | 2026-11-10 | guía F8b |
+| M-07 | **F9 se parte en dos (F9a):** **9a Editor de imágenes** y **9b Niebla de guerra**, cada una con su spec, plan y PR. | 2026-11-12 | ROADMAP, guía F9a |
+| M-08 | **A qué imágenes se aplica el editor (F9a):** al bloque de imagen de las páginas y a las imágenes de los mapas (la base y cada capa). Retratos, propiedades de imagen, galerías y la Infobox quedan para más adelante. | 2026-11-12 | ROADMAP, guía F9a |
+| M-09 | **«Aplicar» crea una imagen WebP nueva** y la usa en lugar de la anterior (las páginas cargan una sola imagen liviana). La original se conserva y las anotaciones y filtros se guardan en `image_edits` (solo GM) para seguir editando; «Volver a la original» reapunta a ella. | 2026-11-12 | DATA_MODEL, PERMISSIONS, guía F9a |
+| M-10 | **El editor es una pantalla aparte, solo GM y solo escritorio** (debajo de `md` dice «El editor es para escritorio»); sin borradores: salir sin aplicar descarta, con aviso. | 2026-11-12 | DESIGN, STRUCTURE, guía F9a |
+| M-11 | **Herramientas y filtros de la v1:** pincel, línea, flecha, rectángulo, elipse, texto y borrador (que borra formas, no píxeles), con colores, grosores y deshacer/rehacer, y los 9 filtros de IMG-05. Sin seleccionar, mover ni redimensionar formas, y sin recortar ni rotar. | 2026-11-12 | DESIGN, guía F9a |
+| M-12 | **Mapas: solo se edita y reemplaza la imagen** (base y capas). La capa de anotaciones viva (`map_layers.kind = 'annotations'`) queda reservada para más adelante; el tamaño no cambia, así que los pines no se mueven. | 2026-11-12 | DATA_MODEL, guía F9a |
+| M-13 | **Se cierra el hueco de la F8:** solo el GM inserta o cambia bloques de imagen (como el audio y el mapa); el disparador solo frena las escrituras del cliente y deja pasar las copias de catálogo y el deshacer. | 2026-11-12 | PERMISSIONS, guía F9a |
+| M-14 | **Tope de edición de 4 096 px de lado** (una imagen mayor no se abre en el editor; achicarla movería los pines). Las anotaciones se redondean a 1 decimal y pesan como mucho 240 000 bytes. | 2026-11-12 | DATA_MODEL, guía F9a |
 
 ---
 

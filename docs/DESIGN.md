@@ -143,6 +143,12 @@ Ancho de línea máximo ~75 caracteres en el lienzo.
 - **Modo edición (solo GM, escritorio):** botón «Editar»; clic en el mapa pone un pin y abre el panel lateral (pestañas Pin, Capas, Ajustes); los pines se arrastran sin navegar.
 - **Bloque «Mapa»:** el visor de solo lectura a 360 px de alto con el botón «Abrir mapa»; un mapa que no se ve dice «Mapa no disponible».
 
+### 3.2d Editor de imágenes (F9a)
+- **Entradas (solo GM):** un enlace «Editar imagen» bajo la imagen del bloque de imagen ya guardado, «Editar imagen base» en las Ajustes del mapa y uno por capa en la pestaña Capas. Si la imagen mide más de 4 096 px de lado el botón queda apagado con el aviso «demasiado grande para el editor». Si la imagen ya es una edición se suma «Volver a la original» (pide confirmar). Los jugadores no ven ninguno de los dos.
+- **Pantalla** (`/w/<mundo>/imagen/<id>/editar`, solo escritorio): arriba el título y los botones **Aplicar** (apagado hasta que haya cambios), **Descargar**, **Cancelar** y, si ya está editada, **Volver a la original**; debajo, la **barra de herramientas** (pincel, línea, flecha, rectángulo, elipse, texto y borrador como botones con `aria-pressed`, paleta de 8 colores fijos más los colores del tema, grosor y deshacer/rehacer), el **lienzo** a la izquierda (la foto encajada, nunca agrandada; la altura es `calc(100dvh - 15rem)` con un mínimo de 20 rem) y el **panel de filtros** a la derecha (21 rem: deslizadores de brillo, contraste, saturación, tono, pixelado y posterizado, interruptores de sepia y blanco y negro, tinte con selector de color e intensidad, y «Restablecer»). Pixelado y posterizado dicen «Apagado» en 0.
+- El texto se escribe en un campo flotante sobre el lienzo (no en un `prompt`); lo que se dibuja usa el color y el grosor elegidos. Al llegar a 400 formas aparece un aviso para borrar alguna.
+- **Debajo de `md`** solo dice «El editor es para escritorio». Al aplicar, la pantalla queda ocupada («Aplicando…») hasta volver a la página de origen.
+
 ### 3.3 Menciones y enlaces
 - `[ícono inline 16px] Texto` en `--wiki-link`, sin subrayado; subrayado al hover.
 - Hover (300 ms) → tarjeta de vista previa (imagen, primeras líneas, 3 propiedades).

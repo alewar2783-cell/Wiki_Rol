@@ -1,6 +1,6 @@
 # F9a — Editor de imágenes (anotaciones, filtros y exportar)
 
-Fecha: 2026-11-12. Estado: borrador para revisar.
+Fecha: 2026-11-12. Estado: implementada (PR 54, 2026-11-12).
 
 Primera mitad de la F9 (la segunda, **9b Niebla de guerra**, tendrá su propia spec, plan y PR). Requisitos: IMG-01, IMG-02,
 IMG-05, IMG-06. Reutiliza de la F8b la subida directa a Storage con URL firmada, el patrón de "widget imperativo que se

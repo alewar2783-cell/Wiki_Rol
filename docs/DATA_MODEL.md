@@ -370,16 +370,24 @@ tirada; está en la publicación `supabase_realtime` y lo leen los participantes
 `width`, `height`, `duration_s` (audio, F8a: segundos, > 0 o nulo), `uploaded_by`, `created_at`, `deleted_at` (papelera 30 días, ROLL-02).
 Un audio (`kind = 'audio'`) no tiene miniatura (`thumb_path` nulo) y vive en `{world_id}/{asset_id}.{mp3|ogg|wav|m4a}`. El bucket `world-assets` acepta WebP y los formatos de audio, hasta 30 MiB (F8b; el audio sigue limitado a 20 MB en la app).
 Un mapa (`kind = 'map'`) guarda `width` y `height` reales y, opcionalmente, `thumb_path` (miniatura de 480 px).
+Una imagen **resultado de una edición** (F9a) es un asset nuevo con su propia fila: `kind = 'image'` si la usa un bloque de imagen y `kind = 'map'` si es la base o una capa de un mapa (la subida directa de F8b recibe el `kind`); mismas medidas que la original, WebP y miniatura de 480 px.
 Vista `world_storage_usage` (suma de `size_bytes` por mundo) para el panel de uso.
 
-**`image_edits`** (no destructivo)
-`asset_id (pk)`, `annotations jsonb` (formas Konva), `filters jsonb`, `updated_at`.
+**`image_edits`** (F9a, no destructivo) — una fila por cada imagen **resultante** de una edición; solo el GM la lee y la escribe.
+`asset_id` (pk, el archivo nuevo que salió de «Aplicar»), `world_id`, `source_asset_id` (la **original** sobre la que se aplican las ediciones), `annotations jsonb` (arreglo de formas), `filters jsonb` (objeto de parámetros), `width`, `height`, `created_by` (por defecto `auth.uid()`), `created_at`. No hay `update`: una edición nueva es otra fila con otro `asset_id`.
+- Claves foráneas compuestas `(asset_id, world_id)` y `(source_asset_id, world_id)` a `assets (id, world_id)`: ambos archivos del mismo mundo. Borrar el asset resultado borra la fila (`on delete cascade`); borrar la original no.
+- Checks: `source_asset_id <> asset_id`; `annotations` es un arreglo de **≤ 400** elementos y pesa **< 262 144** bytes (`jsonb::text`); `filters` es un objeto de **< 4 096** bytes; `width` y `height` entre 1 y **4 096**. Las comparaciones usan `case jsonb_typeof(...)` para dar siempre `false` y no un error si el tipo está mal.
+- Disparador `BEFORE INSERT` (`security definer`): primero comprueba que quien escribe sea GM del mundo (`42501`; el servidor sin sesión pasa); la **raíz** es simétrica (la `source` no puede ser a su vez el resultado de otra edición y el `asset_id` no puede ser ya la `source` de otra); `width` y `height` deben coincidir con los de `assets` (un asset sin medidas se rechaza). Las búsquedas en `assets` se limitan al mismo mundo para que los mensajes de error no filtren datos de otro.
+- Formas (validadas con Zod en el navegador y en el servidor, coordenadas recortadas a la imagen y redondeadas a 1 decimal): `pencil` (`points`, ≤ 2 000 números), `line` y `arrow` (4 números), `rect`, `ellipse` y `text` (≤ 200 caracteres); todas con `id`, `color` (`#rrggbb` en minúsculas) y grosor (1–40) o `fontSize` (8–200); hasta **400** formas y **240 000 bytes** en total (`jsonb::text`, medido en el servidor antes de subir).
+- Filtros: `brightness` (−1…1), `contrast` (−100…100), `saturation` (−1…1), `hue` (−180…180), `sepia` y `grayscale` (sí/no), `pixelate` (0 o 2…40), `posterize` (0 o 2…32) y `tint` (`null` o `{ color, amount 0…1 }`).
+- El apuntador es el del destino: `blocks.content.asset_id` (bloque de imagen, conservando el pie), `maps.base_asset_id` (con el mismo `width`/`height`) o `map_layers.asset_id`. «Volver a la original» reapunta a `source_asset_id` sin borrar nada.
+- Auditoría con `audit_row('asset_id')` (la tabla no tiene `id`).
 
 ### 3.9 Mapas
 
 **`maps`** (F8b) — `id`, `world_id`, `name` (1–120), `page_id` (opcional, `on delete set null`), `base_asset_id`, `width`, `height` (1–8 000, en píxeles de la imagen), `expansion_id` (opcional: **solo el mapa** puede ser de una expansión; sus capas y pines la heredan), `visibility` (por defecto `gm`; nunca `private`), `visible_to`, `eff_visibility`, `eff_visible_to`, `eff_owner_user_id` (calculadas por disparadores), `created_at`, `updated_at`. Límites: 12 capas y 300 pines por mapa.
-**`map_layers`** (F8b) — `id`, `world_id`, `map_id`, `name` (1–60), `kind` (`image`; `annotations` llega en F9), `asset_id`, `position` (clave fraccionaria de texto, orden de apilado), `opacity` (0–1), visibilidad como el mapa. Borrar un mapa borra sus capas y pines; borrar una capa borra sus pines.
-**`map_fog`** — `(map_id, playthrough_id)` pk, `mask jsonb` (formas reveladas) o `mask_asset_id` (PNG), `updated_at`.
+**`map_layers`** (F8b) — `id`, `world_id`, `map_id`, `name` (1–60), `kind` (`image`; `annotations` queda reservado: las capas de anotaciones vivas no se hicieron en la F9a), `asset_id`, `position` (clave fraccionaria de texto, orden de apilado), `opacity` (0–1), visibilidad como el mapa. Borrar un mapa borra sus capas y pines; borrar una capa borra sus pines.
+**`map_fog`** (F9b, aún no existe) — `(map_id, playthrough_id)` pk, `mask jsonb` (formas reveladas) o `mask_asset_id` (PNG), `updated_at`.
 **Una niebla por partida**: cada grupo ha explorado zonas distintas. Solo visual (S-05).
 **`map_pins`** (F8b) — `id`, `world_id`, `map_id`, `layer_id` (opcional, de ese mismo mapa: clave foránea compuesta `(layer_id, map_id)`), `x`, `y` (píxeles de la imagen base: `x` hacia la derecha, `y` hacia abajo; un disparador exige que caigan dentro de `width`×`height`), `label` (≤ 80), `icon` (22 íconos de una lista fija + `page` = «ícono de la página»), `color` (8 colores fijos), `target_page_id` o `target_map_id` (como mucho uno), visibilidad como el mapa (se puede revelar a una partida concreta). Un pin sin capa hereda del mapa.
 Las columnas de visibilidad (`visibility`, `visible_to`, `eff_*`) **no son legibles** para `authenticated`: el GM las lee con la función `map_visibility_info(p_map_id)`.
@@ -475,7 +483,7 @@ El contenido **nuevo** creado por IA también existe como filas normales con `vi
 | `callout` | sí | `{ icon, variant }` |
 | `code` | no | `{ code, language }` |
 | `divider` | no | `{}` |
-| `image` | no | `{ asset_id, caption, width }` |
+| `image` | no | `{ asset_id, caption, width }` (F9a: solo el GM lo inserta o le cambia el `asset_id`; un jugador solo puede editar el pie de una copia; «Aplicar» del editor reescribe `asset_id` conservando el pie) |
 | `audio` | no | `{ asset_id, title, cover_asset_id, loop }` |
 | `columns` → `column` | sí | `{ widths: [0.5, 0.5] }` |
 | `panel` | sí | `{ title, variant }` |

@@ -1,5 +1,7 @@
 # F9a — Editor de imágenes: plan de implementación
 
+Estado: implementada (PR 54, 2026-11-12). Guía: `docs/guias/F9a-editor-imagenes.md`.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Que el GM abra la imagen de un bloque o de un mapa (base o capa) en una pantalla de edición con Konva, dibuje y aplique filtros, y que «Aplicar» cree una imagen WebP nueva que reemplace a la anterior, guardando las ediciones para seguir editando.
