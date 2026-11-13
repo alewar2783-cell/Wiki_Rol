@@ -8,7 +8,7 @@
 -- Mapa 1 (1000×800, visible a todos) · mapa 2 (1000×800, oculto) · mapa 3 (5130×800, visible; para cols = 513).
 -- Con celda 100: el mapa 1 es de 10 × 8 = 80 celdas = 10 bytes → 16 caracteres base64.
 begin;
-select plan(40);
+select plan(51);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('11111111-1111-1111-1111-111111111111', 'gm@test.local', '{"full_name": "GM"}'),
@@ -39,16 +39,6 @@ begin
   execute p_sql;
   get diagnostics n = row_count;
   return n;
-end;
-$$;
-
--- el error que da una sentencia, como «código mensaje»
-create function pg_temp.err(p_sql text) returns text language plpgsql as $$
-begin
-  execute p_sql;
-  return 'sin error';
-exception when others then
-  return sqlstate || ' ' || sqlerrm;
 end;
 $$;
 
@@ -133,6 +123,11 @@ select throws_ok(format($$
   insert into public.map_fog (map_id, playthrough_id, world_id, cols, rows, cell, mask)
   values (%L, 'd2000000-0000-0000-0000-000000000000', 'a0000000-0000-0000-0000-000000000000', 10, 8, 100, %L)
 $$, pg_temp.mid(1), pg_temp.mask(10)), '42501', null, 'un jugador no puede activar la niebla');
+-- (con medidas que NO corresponden al mapa: sigue siendo 42501, no 23514; quien no es GM no sondea los mapas)
+select throws_ok(format($$
+  insert into public.map_fog (map_id, playthrough_id, world_id, cols, rows, cell, mask)
+  values (%L, 'd2000000-0000-0000-0000-000000000000', 'a0000000-0000-0000-0000-000000000000', 5, 4, 100, %L)
+$$, pg_temp.mid(1), pg_temp.mask(3)), '42501', null, 'un jugador con medidas erróneas recibe 42501, no 23514');
 select is(pg_temp.changed(format($$ update public.map_fog set mask = %L $$, pg_temp.mask(10))), 0,
   'un jugador no actualiza ninguna niebla');
 select is(pg_temp.changed($$ delete from public.map_fog $$), 0, 'un jugador no borra ninguna niebla');
@@ -147,6 +142,10 @@ select throws_ok(format($$
   insert into public.map_fog (map_id, playthrough_id, world_id, cols, rows, cell, mask)
   values (%L, 'd2000000-0000-0000-0000-000000000000', 'a0000000-0000-0000-0000-000000000000', 10, 8, 100, %L)
 $$, pg_temp.mid(1), pg_temp.mask(10)), '42501', null, 'el GM de otro mundo no puede activar la niebla en Eldoria');
+select throws_ok(format($$
+  insert into public.map_fog (map_id, playthrough_id, world_id, cols, rows, cell, mask)
+  values (%L, 'd2000000-0000-0000-0000-000000000000', 'a0000000-0000-0000-0000-000000000000', 5, 4, 100, %L)
+$$, pg_temp.mid(1), pg_temp.mask(3)), '42501', null, 'el GM de otro mundo con medidas erróneas recibe 42501, no 23514');
 
 -- ── Reglas de la base (como GM) ──────────────────────────────────────────
 select pg_temp.as_gm();
@@ -192,6 +191,16 @@ $$, '42501', null, 'ni al actualizar');
 select throws_ok(format($$
   update public.map_fog set playthrough_id = 'd2000000-0000-0000-0000-000000000000' where map_id = %L
 $$, pg_temp.mid(1)), '42501', null, 'no se cambia de partida (sin permiso de update)');
+
+-- una `cell` fuera de rango la rechaza el CHECK de la columna (23514), no una división por cero (22012) ni un desbordamiento (22003)
+select throws_ok(format($$
+  insert into public.map_fog (map_id, playthrough_id, world_id, cols, rows, cell, mask)
+  values (%L, 'd2000000-0000-0000-0000-000000000000', 'a0000000-0000-0000-0000-000000000000', 10, 8, 0, %L)
+$$, pg_temp.mid(1), pg_temp.mask(10)), '23514', null, 'cell = 0 da 23514 (no divide por cero)');
+select throws_ok(format($$
+  insert into public.map_fog (map_id, playthrough_id, world_id, cols, rows, cell, mask)
+  values (%L, 'd2000000-0000-0000-0000-000000000000', 'a0000000-0000-0000-0000-000000000000', 1, 1, 2147483647, 'AAAA')
+$$, pg_temp.mid(1)), '23514', null, 'una cell enorme da 23514 (no desborda)');
 
 -- ── Avisos: alta, cambio y baja; sin máscara ─────────────────────────────
 -- (hasta aquí, Los Lobos: alta mapa 1, cambio, alta mapa 2, cambio de rejilla = 4 avisos)
@@ -249,6 +258,37 @@ select is((select count(*)::int from public.map_fog where playthrough_id = 'd300
 delete from public.playthroughs where id = 'd3000000-0000-0000-0000-000000000000';
 select is((select count(*)::int from public.map_fog where playthrough_id = 'd3000000-0000-0000-0000-000000000000'), 0,
   'borrar la partida borra su niebla (y el disparador de baja no rompe la cascada)');
+
+-- ── Si la imagen del mapa cambia de medidas, su niebla se borra ──────────
+-- (mapa 2: oculto, 1000×800; el mapa 3 tiene 5130×800 y su archivo también)
+select pg_temp.as_gm();
+insert into public.map_fog (map_id, playthrough_id, world_id, cols, rows, cell, mask)
+values (pg_temp.mid(2), 'd2000000-0000-0000-0000-000000000000', 'a0000000-0000-0000-0000-000000000000', 10, 8, 100, pg_temp.mask(10));
+select pg_temp.as_admin();
+select is((select count(*)::int from public.map_fog where map_id = pg_temp.mid(2)), 1, 'el mapa 2 tiene niebla');
+update public.maps set name = 'Oculto (renombrado)' where id = pg_temp.mid(2);
+select is((select count(*)::int from public.map_fog where map_id = pg_temp.mid(2)), 1,
+  'cambiar otras columnas del mapa no toca la niebla');
+
+-- updated_by: si quien la tocó se borra, queda a null y el disparador no lo «restaura»
+insert into auth.users (id, email, raw_user_meta_data)
+values ('55555555-5555-5555-5555-555555555555', 'efimero@test.local', '{"full_name": "Efimero"}');
+update public.map_fog set updated_by = '55555555-5555-5555-5555-555555555555' where map_id = pg_temp.mid(2);
+select is((select updated_by from public.map_fog where map_id = pg_temp.mid(2)),
+  '55555555-5555-5555-5555-555555555555'::uuid, 'el servidor (sin sesión) conserva el updated_by que pone');
+delete from auth.users where id = '55555555-5555-5555-5555-555555555555';
+select is((select updated_by from public.map_fog where map_id = pg_temp.mid(2)), null,
+  'borrar a quien la tocó deja updated_by a null (el disparador no lo deshace)');
+
+create temp table pg_temp_ev as select coalesce(max(id), 0) as m from public.map_fog_events;
+select lives_ok(format($$
+  update public.maps set base_asset_id = %L, width = 5130, height = 800 where id = %L
+$$, pg_temp.aid(2), pg_temp.mid(2)), 'se cambia la imagen del mapa 2 por otra de otras medidas');
+select is((select count(*)::int from public.map_fog where map_id = pg_temp.mid(2)), 0,
+  'y su niebla se borró (la rejilla ya no correspondía)');
+select is((select count(*)::int from public.map_fog_events
+           where map_id = pg_temp.mid(2) and id > (select m from pg_temp_ev)), 1,
+  'y la baja avisó a los jugadores');
 
 select * from finish();
 rollback;

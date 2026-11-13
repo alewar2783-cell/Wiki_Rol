@@ -5,6 +5,7 @@ import {
   editPanel,
   person,
   placePin,
+  playAs,
   playAsLyra,
   playLosLobos,
   region,
@@ -77,6 +78,12 @@ async function mapForLosLobos(gm: Page, name: string, pins: { label: string; fx:
   const mapId = await createMap(gm, name);
   await startEditing(gm);
   const panel = editPanel(gm);
+  // El modo edición encoge el contenedor del mapa y Leaflet recentra la imagen en el siguiente fotograma
+  // (ResizeObserver → invalidateSize): se espera a que la geometría se asiente antes de medir `imagePoint`.
+  await expect(panel).toBeVisible();
+  await gm.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  );
   for (const { label, fx } of pins) {
     const at = await imagePoint(gm, name, fx, 0.5);
     const box = (await canvas(gm, name).boundingBox())!;
@@ -365,15 +372,24 @@ test("Niebla (canario): la niebla de Arena nunca llega a Ana, y el GM sin partid
 }) => {
   test.setTimeout(240_000);
 
-  // Control: Bruno (Arena) sí recibe su niebla —la capa está y la máscara viaja en la respuesta—: el detector funciona
+  // Control: Bruno (Arena) sí recibe su niebla —la capa está y la máscara viaja en la respuesta—: el detector funciona.
+  // A un jugador solo le llega la niebla de su partida EN CURSO, y el seed lo deja jugando a Tork (Los Lobos): para
+  // el control juega a Kael (Arena) y al terminar vuelve a su estado sembrado, que otras pruebas esperan.
   const bruno = await person(browser, BRUNO);
   const brunoSeen = watchLeaks(bruno, CANARY_MARKERS);
-  await bruno.goto(SEED_MAP_URL);
-  await expect(region(bruno, SEED_MAP)).toBeVisible();
-  await expect(fogLayer(bruno, SEED_MAP)).toHaveCount(1);
-  // (los pines del seed caen en celdas reveladas de la máscara sembrada)
-  await expect(pinLabel(bruno, SEED_MAP, "Capitana Vesna")).toBeVisible();
-  expect((await brunoSeen()).length).toBeGreaterThan(0);
+  await bruno.goto("/w/eldoria");
+  try {
+    await playAs(bruno, "Kael · Arena");
+    await bruno.goto(SEED_MAP_URL);
+    await expect(region(bruno, SEED_MAP)).toBeVisible();
+    await expect(fogLayer(bruno, SEED_MAP)).toHaveCount(1);
+    // (los pines del seed caen en celdas reveladas de la máscara sembrada)
+    await expect(pinLabel(bruno, SEED_MAP, "Capitana Vesna")).toBeVisible();
+    expect((await brunoSeen()).length).toBeGreaterThan(0);
+  } finally {
+    await bruno.goto("/w/eldoria");
+    await playAs(bruno, "Tork · Los Lobos");
+  }
 
   // Ana (Los Lobos) navega por el mapa del seed: sin niebla y sin ni una respuesta ni un HTML con la máscara de Arena
   const ana = await person(browser, ANA);

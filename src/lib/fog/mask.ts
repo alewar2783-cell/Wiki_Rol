@@ -235,13 +235,14 @@ export function applyEllipse(
 
 /**
  * ¿Está revelado el punto (x, y) en píxeles del mapa? Fuera de la grilla (o con valores no finitos)
- * devuelve `true`: la niebla no tapa lo que no existe.
+ * devuelve `true`: la niebla no tapa lo que no existe. El borde derecho/inferior cuenta como dentro
+ * (la base admite un pin con x == ancho): cae en la última columna/fila.
  */
 export function isRevealedAt(mask: FogMask, x: number, y: number): boolean {
   if (!Number.isFinite(x) || !Number.isFinite(y)) return true;
-  const col = Math.floor(x / mask.cell);
-  const row = Math.floor(y / mask.cell);
-  if (col < 0 || row < 0 || col >= mask.cols || row >= mask.rows) return true;
+  if (x < 0 || y < 0 || x > mask.cols * mask.cell || y > mask.rows * mask.cell) return true;
+  const col = Math.min(Math.floor(x / mask.cell), mask.cols - 1);
+  const row = Math.min(Math.floor(y / mask.cell), mask.rows - 1);
   const i = row * mask.cols + col;
   return (((mask.bits[i >> 3] ?? 0) >> (i & 7)) & 1) === 1;
 }

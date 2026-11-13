@@ -2,7 +2,7 @@
 --
 -- Una fila de `map_fog` es la niebla de UN mapa para UNA partida: una rejilla de `cols × rows` celdas de `cell`
 -- píxeles (medidos sobre la imagen base del mapa) y una máscara de bits empaquetada en base64 (un bit por celda,
--- 1 = oculta). Sin fila no hay niebla: el mapa se ve entero, como hasta ahora.
+-- 1 = revelada, 0 = oculta). Sin fila no hay niebla: el mapa se ve entero, como hasta ahora.
 --
 -- Solo el GM escribe. Lee el GM del mundo y quien juega en ESA partida (W-10), y solo si ve el mapa: un jugador de
 -- otra partida nunca recibe la máscara. La máscara es la zona que el GM ha ido revelando, así que es información
@@ -89,7 +89,8 @@ begin
 
   select m.width, m.height into v_map
   from public.maps m where m.id = new.map_id and m.world_id = new.world_id;
-  if found
+  -- (solo con `cell` en rango: si no, se salta la cuenta y responde el CHECK de la columna, sin dividir por cero)
+  if found and new.cell between 1 and 8000
      and (new.cols is distinct from (v_map.width + new.cell - 1) / new.cell
           or new.rows is distinct from (v_map.height + new.cell - 1) / new.cell) then
     raise exception 'La niebla (% × % celdas de % px) no corresponde al mapa de % × % px (% × % celdas)',
@@ -98,8 +99,9 @@ begin
       using errcode = '23514';
   end if;
 
-  if tg_op = 'UPDATE' then
-    new.updated_by := coalesce(v_uid, old.updated_by);
+  -- (sin sesión —el servidor— se deja lo que haya: así el `on delete set null` de quien se borró no se deshace)
+  if tg_op = 'UPDATE' and v_uid is not null then
+    new.updated_by := v_uid;
   end if;
   return new;
 end;
@@ -132,6 +134,27 @@ $$;
 create trigger map_fog_notify_changes
   after insert or update or delete on public.map_fog
   for each row execute function public.map_fog_notify();
+
+-- Si la imagen del mapa cambia de medidas, la rejilla de TODAS sus nieblas deja de corresponder (los jugadores
+-- recibirían una máscara sobre otra rejilla y el GM no podría guardar): se borran, y el disparador de baja avisa
+-- a los jugadores para que vuelvan a pedirlas. El GM la activa de nuevo.
+create function public.maps_drop_fog_on_resize()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  delete from public.map_fog where map_id = new.id;
+  return null;
+end;
+$$;
+
+create trigger maps_after_resize_drop_fog
+  after update of width, height on public.maps
+  for each row
+  when (old.width is distinct from new.width or old.height is distinct from new.height)
+  execute function public.maps_drop_fog_on_resize();
 
 -- ---------------------------------------------------------------------------
 -- RLS y permisos
@@ -172,4 +195,5 @@ grant select on public.map_fog_events to authenticated;
 
 alter publication supabase_realtime add table public.map_fog_events;
 
-revoke execute on function public.map_fog_check_write(), public.map_fog_notify() from public, anon, authenticated;
+revoke execute on function public.map_fog_check_write(), public.map_fog_notify(), public.maps_drop_fog_on_resize()
+  from public, anon, authenticated;

@@ -143,9 +143,14 @@ describe("fog-sync: el editor no revierte sus propios trazos", () => {
     e.stroke(100, 100);
     const x = e.saved();
     e.stroke(300, 100);
-    expect(e.server(x)).toBe(false); // eco de X con cambios pendientes: aplazado
-    e.saved();
+    e.saved(); // el segundo guardado deja X como una máscara ya vista, no como la conocida
+    // Llega el eco atrasado de X mientras hay un gesto en curso: se aplaza…
+    e.setLive(true);
+    expect(e.server(x)).toBe(false);
+    e.setLive(false);
+    // …y al terminar el gesto (sin cambios) se evalúa: X está en `seen`, así que no se adopta
     expect(e.noopGesture()).toBe(false);
+    expect(revealed(e.working, 100, 100)).toBe(true);
     expect(revealed(e.working, 300, 100)).toBe(true);
   });
 });

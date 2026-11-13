@@ -405,13 +405,29 @@ describe("isRevealedAt", () => {
     const m = createMask(GRID, false);
     expect(isRevealedAt(m, -1, 5)).toBe(true);
     expect(isRevealedAt(m, 5, -0.1)).toBe(true);
-    expect(isRevealedAt(m, 100, 5)).toBe(true); // x = cols * cell ya es fuera
-    expect(isRevealedAt(m, 5, 80)).toBe(true);
+    expect(isRevealedAt(m, 100.1, 5)).toBe(true); // pasa del borde derecho de la grilla
+    expect(isRevealedAt(m, 5, 80.1)).toBe(true);
     expect(isRevealedAt(m, 1e9, 1e9)).toBe(true);
     expect(isRevealedAt(m, Number.NaN, 5)).toBe(true);
     expect(isRevealedAt(m, 5, Number.POSITIVE_INFINITY)).toBe(true);
     // Dentro y oculta sigue siendo false.
     expect(isRevealedAt(m, 99.9, 79.9)).toBe(false);
+  });
+
+  it("un punto justo en el borde derecho/inferior cuenta como la última celda (la base admite x == ancho)", () => {
+    // 100 × 80 con celdas de 10: el borde es x = 100, y = 80.
+    const hidden = createMask(GRID, false);
+    expect(isRevealedAt(hidden, 100, 5)).toBe(false); // última columna oculta
+    expect(isRevealedAt(hidden, 5, 80)).toBe(false); // última fila oculta
+    expect(isRevealedAt(hidden, 100, 80)).toBe(false); // esquina
+    const lastCell = createMask(GRID, false);
+    applyRect(lastCell, 90, 70, 100, 80, true); // solo la celda (9,7)
+    expect(isRevealedAt(lastCell, 100, 80)).toBe(true);
+    expect(isRevealedAt(lastCell, 100, 5)).toBe(false);
+    expect(isRevealedAt(createMask(GRID, true), 100, 80)).toBe(true);
+    // Más allá del borde ya es fuera de la grilla.
+    expect(isRevealedAt(hidden, 100.5, 5)).toBe(true);
+    expect(isRevealedAt(hidden, 5, 80.5)).toBe(true);
   });
 });
 
@@ -421,6 +437,7 @@ describe("pinsVisible", () => {
     { id: "b", x: 15, y: 15 }, // celda (1,1)
     { id: "c", x: 500, y: 500 }, // fuera del mapa
   ];
+  const edge = [{ id: "e", x: 100, y: 80 }]; // justo en la esquina inferior derecha
 
   it("sin máscara devuelve todos", () => {
     expect(pinsVisible(pins, null)).toEqual(pins);
@@ -436,6 +453,11 @@ describe("pinsVisible", () => {
   it("con todo oculto solo quedan los que están fuera del mapa; con todo revelado, todos", () => {
     expect(pinsVisible(pins, createMask(GRID, false)).map((p) => p.id)).toEqual(["c"]);
     expect(pinsVisible(pins, createMask(GRID, true))).toHaveLength(3);
+  });
+
+  it("un pin en el borde del mapa se oculta con su última celda y se muestra cuando se revela", () => {
+    expect(pinsVisible(edge, createMask(GRID, false))).toEqual([]);
+    expect(pinsVisible(edge, createMask(GRID, true))).toEqual(edge);
   });
 });
 
