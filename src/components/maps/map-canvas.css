@@ -98,3 +98,12 @@
     0 0 0 5px rgb(255 255 255 / 0.95),
     0 2px 8px rgb(0 0 0 / 0.6);
 }
+
+/* Niebla de guerra (F9b): una imagen de cols × rows píxeles estirada sobre el mapa. `image-rendering: auto`
+   la suaviza al agrandarla (sin escalones de celda) y `blur(1px)` redondea un poco más el borde entre lo
+   revelado y lo oculto sin correrlo más de un par de píxeles. */
+.leaflet-container .wiki-fog-image {
+  image-rendering: auto;
+  filter: blur(1px);
+  pointer-events: none;
+}

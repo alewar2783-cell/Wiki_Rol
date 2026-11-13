@@ -9,6 +9,7 @@ import { es } from "@/i18n/es";
 import { pageHref } from "@/lib/page-path";
 import type { MapData } from "@/lib/maps/types";
 import { getExpansions } from "@/server/queries/expansions";
+import { getFogForViewer } from "@/server/queries/map-fog";
 import {
   getMapData,
   getMapEditedFlags,
@@ -53,7 +54,10 @@ async function MapContent({
       : null;
 
   // Las herramientas de edición solo se cargan para el GM, y no en «Ver como…» (como el alta de mapas)
-  const viewAs = await getViewAs(world);
+  const [viewAs, initialFog] = await Promise.all([
+    getViewAs(world),
+    getFogForViewer(world, mapId), // la niebla de quien mira: la de otras partidas no sale del servidor
+  ]);
   const tools: MapGmTools | undefined =
     world.myRole === "gm" && !viewAs ? await loadTools(world, data) : undefined;
 
@@ -75,6 +79,7 @@ async function MapContent({
         worldSlug={world.slug}
         backTo={origin ? { mapId: origin.id, name: origin.name } : undefined}
         tools={tools}
+        initialFog={initialFog}
       />
     </div>
   );

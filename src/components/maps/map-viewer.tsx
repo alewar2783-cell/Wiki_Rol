@@ -6,6 +6,7 @@ import Link from "next/link";
 import { es } from "@/i18n/es";
 import type { MapData } from "@/lib/maps/types";
 import type { MapEditorHandlers } from "@/lib/maps/viewer";
+import type { FogRender } from "./fog-state";
 
 export type { MapEditorHandlers } from "@/lib/maps/viewer";
 
@@ -27,17 +28,26 @@ type Props = {
   height?: string;
   /** Modo edición (Tarea 8). Sin él, el mapa es de solo lectura. */
   editor?: MapEditorHandlers;
+  /** Niebla de guerra (F9b); sin ella el mapa se ve entero. */
+  fog?: FogRender;
 };
 
 // El mapa interactivo: imagen base, capas que se encienden y apagan, y pines. Un mapa sin capas ni
 // pines es solo la imagen.
-export function MapViewer({ data, worldSlug, backTo, height = DEFAULT_MAP_HEIGHT, editor }: Props) {
+export function MapViewer({
+  data,
+  worldSlug,
+  backTo,
+  height = DEFAULT_MAP_HEIGHT,
+  editor,
+  fog,
+}: Props) {
   return (
     <div
       className="border-wiki-border rounded-wiki relative isolate overflow-hidden border"
       style={{ height }}
     >
-      <MapCanvas data={data} worldSlug={worldSlug} editor={editor} />
+      <MapCanvas data={data} worldSlug={worldSlug} editor={editor} fog={fog} />
       {backTo && (
         <Link
           href={`/w/${worldSlug}/mapas/${backTo.mapId}`}

@@ -6,7 +6,10 @@ import { useEffect, useState } from "react";
 import { es } from "@/i18n/es";
 import type { MapData } from "@/lib/maps/types";
 import { loadMapEmbed } from "@/server/actions/maps";
+import type { FogViewer } from "@/server/queries/map-fog";
+import type { FogRender } from "./fog-state";
 import { MapViewer } from "./map-viewer";
+import { useFogLive, useFogRender } from "./use-fog-live";
 
 export const MAP_EMBED_HEIGHT = "360px";
 
@@ -19,11 +22,19 @@ type ViewProps = {
   mapId: string;
   /** Alto del visor (cualquier valor de CSS). */
   height?: string;
+  /** Niebla de guerra (F9b); sin ella el mapa se ve entero. */
+  fog?: FogRender;
 };
 
 // Solo dibuja el bloque «Mapa» según su estado (se prueba sin red ni Leaflet). Un mapa que quien
 // mira no puede ver se muestra igual que uno borrado: «Mapa no disponible», sin nombre ni id.
-export function MapEmbedView({ state, worldSlug, mapId, height = MAP_EMBED_HEIGHT }: ViewProps) {
+export function MapEmbedView({
+  state,
+  worldSlug,
+  mapId,
+  height = MAP_EMBED_HEIGHT,
+  fog,
+}: ViewProps) {
   if (state.status === "loading") {
     return <p className="text-wiki-muted p-3 text-sm">{es.mentions.previewLoading}</p>;
   }
@@ -36,7 +47,7 @@ export function MapEmbedView({ state, worldSlug, mapId, height = MAP_EMBED_HEIGH
   }
   return (
     <div className="flex flex-col gap-2">
-      <MapViewer data={state.data} worldSlug={worldSlug} height={height} />
+      <MapViewer data={state.data} worldSlug={worldSlug} height={height} fog={fog} />
       <Link
         href={`/w/${worldSlug}/mapas/${mapId}`}
         className="border-wiki-border bg-wiki-panel text-wiki-link rounded-wiki flex items-center gap-1 self-start border px-2 py-1 text-sm hover:underline"
@@ -47,7 +58,34 @@ export function MapEmbedView({ state, worldSlug, mapId, height = MAP_EMBED_HEIGH
   );
 }
 
-type Fetched = { key: string; data: MapData | null };
+type Fetched = { key: string; result: { data: MapData; fog: FogViewer } | null };
+
+// El mapa ya cargado, con su niebla al día en tiempo real (un hook por bloque, solo cuando hay mapa).
+function LiveMapEmbed({
+  worldSlug,
+  mapId,
+  height,
+  data,
+  initialFog,
+}: {
+  worldSlug: string;
+  mapId: string;
+  height?: string;
+  data: MapData;
+  initialFog: FogViewer;
+}) {
+  const { view } = useFogLive({ worldSlug, mapId, initial: initialFog });
+  const fog = useFogRender(view.fog);
+  return (
+    <MapEmbedView
+      state={{ status: "ready", data }}
+      worldSlug={worldSlug}
+      mapId={mapId}
+      height={height}
+      fog={fog}
+    />
+  );
+}
 
 // Bloque «Mapa» de una página: pide el mapa al servidor con la sesión de quien lee (si no lo ve, o
 // si ya no existe, llega null) y lo dibuja en solo lectura. Leaflet sigue cargándose solo en el
@@ -66,12 +104,10 @@ export function MapEmbed({
 
   useEffect(() => {
     let cancelled = false;
-    // (la niebla que viene con el mapa la usa el visor a partir de la Task 5 de F9b)
     loadMapEmbed(worldSlug, mapId)
-      .then((result) => result?.data ?? null)
       .catch(() => null)
-      .then((data) => {
-        if (!cancelled) setFetched({ key, data });
+      .then((result) => {
+        if (!cancelled) setFetched({ key, result });
       });
     return () => {
       cancelled = true;
@@ -79,12 +115,19 @@ export function MapEmbed({
   }, [worldSlug, mapId, key]);
 
   // Si cambió el mapa, lo guardado es de otro: se vuelve a «cargando» sin esperar al efecto
+  if (fetched?.key === key && fetched.result) {
+    return (
+      <LiveMapEmbed
+        worldSlug={worldSlug}
+        mapId={mapId}
+        height={height}
+        data={fetched.result.data}
+        initialFog={fetched.result.fog}
+      />
+    );
+  }
   const state: MapEmbedState =
-    fetched?.key !== key
-      ? { status: "loading" }
-      : fetched.data
-        ? { status: "ready", data: fetched.data }
-        : { status: "unavailable" };
+    fetched?.key !== key ? { status: "loading" } : { status: "unavailable" };
 
   return <MapEmbedView state={state} worldSlug={worldSlug} mapId={mapId} height={height} />;
 }

@@ -25,6 +25,8 @@ import {
   type LeafletBounds,
   type MapEditorHandlers,
 } from "@/lib/maps/viewer";
+import { FogLayer } from "./fog-layer";
+import { type FogRender, fogPins } from "./fog-state";
 import { LayerPanel } from "./layer-panel";
 import "./map-canvas.css";
 import { pinIconSvg } from "./pin-icons";
@@ -37,6 +39,8 @@ type Props = {
   data: MapData;
   worldSlug: string;
   editor?: MapEditorHandlers;
+  /** Niebla de guerra (F9b): sin esto el mapa se ve entero. */
+  fog?: FogRender;
 };
 
 /**
@@ -153,7 +157,7 @@ function PinMarker({
   );
 }
 
-function MapCanvasView({ data, worldSlug, editor }: Props) {
+function MapCanvasView({ data, worldSlug, editor, fog }: Props) {
   const router = useRouter();
   const rootRef = useRef<HTMLDivElement>(null);
   const [off, setOff] = useState<Record<string, boolean>>({});
@@ -165,7 +169,8 @@ function MapCanvasView({ data, worldSlug, editor }: Props) {
   const bounds = useMemo(() => imageBounds(size), [size]);
   const maxBounds = useMemo(() => maxBoundsFor(size), [size]);
   const stacked = useMemo(() => stackedLayers(data.layers, on), [data.layers, on]);
-  const pins = useMemo(() => visiblePins(data.pins, on), [data.pins, on]);
+  // En la vista de jugador los pines bajo una celda oculta no se dibujan (ni el enlace ni la etiqueta)
+  const pins = useMemo(() => fogPins(visiblePins(data.pins, on), fog), [data.pins, on, fog]);
   const editing = editor !== undefined;
 
   // Los enlaces de los pines son HTML crudo dentro de un divIcon, no `next/link`: un clic haría una
@@ -245,6 +250,7 @@ function MapCanvasView({ data, worldSlug, editor }: Props) {
             zIndex={2 + index}
           />
         ))}
+        {fog?.mask && <FogLayer mask={fog.mask} alpha={fog.alpha} size={size} />}
         {pins.map((pin) => (
           <PinMarker key={pin.id} pin={pin} data={data} worldSlug={worldSlug} editor={editor} />
         ))}

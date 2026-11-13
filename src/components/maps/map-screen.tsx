@@ -7,7 +7,9 @@ import { es } from "@/i18n/es";
 import { newPinInput, pinLimitReached, sanitizePoint } from "@/lib/maps/editor";
 import { MAX_PINS } from "@/lib/maps/limits";
 import type { MapData } from "@/lib/maps/types";
+import type { FogViewer } from "@/server/queries/map-fog";
 import { addPin, updatePin } from "@/server/actions/maps";
+import { useFogLive, useFogRender } from "./use-fog-live";
 import { type EditorTab, MapEditorPanel, type MapGmTools } from "./map-editor-panel";
 import { DEFAULT_MAP_HEIGHT, type MapEditorHandlers, MapViewer } from "./map-viewer";
 
@@ -17,11 +19,13 @@ type Props = {
   backTo?: { mapId: string; name: string };
   /** Solo para el GM (y no en «Ver como…»): sin esto no hay botón «Editar». */
   tools?: MapGmTools;
+  /** La niebla que ve quien mira, calculada por el servidor; después se mantiene al día en tiempo real. */
+  initialFog: FogViewer;
 };
 
 // La pantalla de un mapa: el visor y, para el GM en el escritorio, el modo edición (clic = pin nuevo,
 // arrastrar = mover, panel lateral con el pin, las capas y los ajustes).
-export function MapScreen({ data, worldSlug, backTo, tools }: Props) {
+export function MapScreen({ data, worldSlug, backTo, tools, initialFog }: Props) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [tab, setTab] = useState<EditorTab>("pin");
@@ -30,6 +34,9 @@ export function MapScreen({ data, worldSlug, backTo, tools }: Props) {
 
   const { id: mapId, worldId, width, height } = data;
   const pinCount = data.pins.length;
+  const { view: fogView } = useFogLive({ worldSlug, mapId, initial: initialFog });
+  // «Ver como jugador» del GM llega con las herramientas de niebla (aún no hay interruptor): siempre false
+  const fog = useFogRender(fogView.fog, false);
 
   const pickPin = useCallback((pinId: string) => {
     setSelectedPinId(pinId);
@@ -122,7 +129,7 @@ export function MapScreen({ data, worldSlug, backTo, tools }: Props) {
       <div
         className={editing && tools ? "md:grid md:grid-cols-[minmax(0,1fr)_22rem] md:gap-3" : ""}
       >
-        <MapViewer data={data} worldSlug={worldSlug} backTo={backTo} editor={editor} />
+        <MapViewer data={data} worldSlug={worldSlug} backTo={backTo} editor={editor} fog={fog} />
         {editing && tools && (
           <div className="hidden md:block" style={{ height: DEFAULT_MAP_HEIGHT }}>
             <MapEditorPanel
