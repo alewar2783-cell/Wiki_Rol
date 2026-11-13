@@ -9,17 +9,16 @@ const time = (iso: string): number => {
 };
 
 /**
- * La fila de la partida activa; si no hay ninguna que coincida (o no hay partida activa), la de
- * `updatedAt` más reciente (en un empate, la primera de la lista). Una sola fila es siempre la más
- * reciente. Sin filas, `null`.
+ * Con partida activa: solo la fila de esa partida, o `null` si no tiene (sin fila = el mapa está
+ * entero; nunca se muestra la niebla de otra partida). Sin partida activa: la única fila, o la de
+ * `updatedAt` más reciente (en un empate, la primera de la lista). Sin filas, `null`.
  */
 export function chooseFogRow<T extends FogRow>(
   rows: T[],
   activePlaythroughId: string | null,
 ): T | null {
   if (activePlaythroughId !== null) {
-    const active = rows.find((row) => row.playthroughId === activePlaythroughId);
-    if (active) return active;
+    return rows.find((row) => row.playthroughId === activePlaythroughId) ?? null;
   }
   let best: T | null = null;
   for (const row of rows) {

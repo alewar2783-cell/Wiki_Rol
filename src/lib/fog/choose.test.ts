@@ -23,16 +23,16 @@ describe("chooseFogRow", () => {
     expect(chooseFogRow([c], null)).toBe(c);
   });
 
-  it("con partida activa sin fila propia y una sola fila ajena, devuelve esa fila", () => {
-    expect(chooseFogRow([c], "pt-otra")).toBe(c);
+  it("con partida activa sin fila propia y una sola fila ajena, null (el mapa está entero)", () => {
+    expect(chooseFogRow([c], "pt-otra")).toBeNull();
   });
 
   it("sin partida activa y varias filas, la de updatedAt más reciente", () => {
     expect(chooseFogRow([a, b, c], null)).toBe(b);
   });
 
-  it("con varias filas y ninguna coincide con la activa, la más reciente", () => {
-    expect(chooseFogRow([a, c, b], "pt-otra")).toBe(b);
+  it("con varias filas y ninguna coincide con la activa, null: nunca la niebla de otra partida", () => {
+    expect(chooseFogRow([a, c, b], "pt-otra")).toBeNull();
   });
 
   it("en un empate de fecha se queda con la primera de la lista", () => {
