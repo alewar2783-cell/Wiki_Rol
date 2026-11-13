@@ -1,4 +1,4 @@
-import { pinsVisible, unpackMask, type FogMask } from "@/lib/fog/mask";
+import { type FogGrid, type FogMask, pinsVisible, unpackMask } from "@/lib/fog/mask";
 import type { FogData, FogViewer } from "@/server/queries/map-fog";
 
 // F9b (niebla de guerra): la lógica pura de la niebla en el visor. Sin React ni Leaflet, para poder
@@ -66,4 +66,46 @@ export function fogPins<T extends { x: number; y: number }>(
 ): T[] {
   if (!fog || !fog.mask || fog.alpha !== PLAYER_FOG_ALPHA) return pins;
   return pinsVisible(pins, fog.mask);
+}
+
+/**
+ * Dónde va la imagen de la niebla en coordenadas de Leaflet (`[[sur, oeste], [norte, este]]`). La grilla
+ * se mide en celdas de `cell` píxeles y `cols * cell` puede pasarse del ancho del mapa (igual con las
+ * filas y el alto): si la imagen se estirara solo sobre el mapa, el error crecería hacia la derecha y
+ * hacia abajo, y la niebla ya no coincidiría con `isRevealedAt` ni con los pinceles. Se ancla en la
+ * esquina de arriba a la izquierda de la imagen y la grilla se pasa por la derecha y por abajo.
+ * El eje Y va invertido (`lat = alto - y`), por eso el borde de arriba es `height` y el de abajo
+ * `height - rows * cell` (puede quedar bajo 0).
+ */
+export function fogBounds(grid: FogGrid, height: number): [[number, number], [number, number]] {
+  return [
+    [height - grid.rows * grid.cell, 0],
+    [height, grid.cols * grid.cell],
+  ];
+}
+
+const instant = (iso: string): number => new Date(iso).getTime();
+
+/**
+ * La vista tras llegar un `initial` nuevo del servidor (p. ej. tras `router.refresh()`):
+ * - con `failed` no se pisa lo que ya se ve (como en `nextView`);
+ * - un `initial` con la niebla ESTRICTAMENTE más vieja que la actual (misma partida y mismo modo) es una
+ *   carga atrasada: se conserva la niebla actual, que llegó más fresca por tiempo real, y del `initial`
+ *   se toma el resto (`editable`, `reason`);
+ * - en cualquier otro caso manda el `initial`, incluso uno correcto sin niebla (quita la niebla).
+ */
+export function mergeInitial(current: FogViewer, initial: FogViewer): FogViewer {
+  if (initial.failed === true) return current;
+  const have = current.fog;
+  const incoming = initial.fog;
+  if (
+    have &&
+    incoming &&
+    have.playthroughId === incoming.playthroughId &&
+    have.mode === incoming.mode &&
+    instant(incoming.updatedAt) < instant(have.updatedAt)
+  ) {
+    return { ...initial, fog: have };
+  }
+  return initial;
 }

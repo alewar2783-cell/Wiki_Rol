@@ -4,7 +4,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getRealtimeClient } from "@/lib/supabase-browser";
 import { fetchFog } from "@/server/actions/map-fog";
 import type { FogData, FogViewer } from "@/server/queries/map-fog";
-import { acceptResponse, type FogRender, fogHiddenAlpha, fogToMask, nextView } from "./fog-state";
+import {
+  acceptResponse,
+  type FogRender,
+  fogHiddenAlpha,
+  fogToMask,
+  mergeInitial,
+  nextView,
+} from "./fog-state";
 
 // F9b (niebla de guerra): la niebla de un mapa puesta al día en tiempo real. El aviso
 // (`map_fog_events`, un INSERT por cada cambio) no trae datos: ante cada uno se vuelve a pedir la
@@ -18,7 +25,7 @@ let channelSeq = 0;
 type Args = {
   worldSlug: string;
   mapId: string;
-  /** Lo que dibujó el servidor; cuando llega uno nuevo (p. ej. tras `router.refresh()`) sustituye al estado. */
+  /** Lo que dibujó el servidor; cuando llega uno nuevo (p. ej. tras `router.refresh()`) se mezcla con el estado (ver `mergeInitial`). */
   initial: FogViewer;
   enabled?: boolean;
 };
@@ -31,14 +38,11 @@ export function useFogLive({ worldSlug, mapId, initial, enabled = true }: Args):
   const [seenInitial, setSeenInitial] = useState(initial);
   if (seenInitial !== initial) {
     setSeenInitial(initial);
-    setView(initial);
+    // Un `initial` fallido no borra lo que ya se ve, y uno más viejo no pisa lo que llegó en directo
+    setView(mergeInitial(view, initial));
   }
 
   const latestRequest = useRef(0);
-  // Una respuesta que sale ya no puede pisar lo que acaba de llegar del servidor con la página
-  useEffect(() => {
-    latestRequest.current += 1;
-  }, [initial]);
 
   const reload = useCallback(async () => {
     latestRequest.current += 1;
@@ -53,6 +57,15 @@ export function useFogLive({ worldSlug, mapId, initial, enabled = true }: Args):
     if (!acceptResponse(latestRequest.current, request)) return;
     setView((current) => nextView(current, next));
   }, [worldSlug, mapId]);
+
+  // Una respuesta que sale ya no puede pisar lo que acaba de llegar del servidor con la página. Y si
+  // el servidor no pudo leer la niebla (`failed`) se pide otra vez, una sola vez por cada `initial`
+  // fallido: si la reconsulta también falla se conserva lo que había y solo reintentan los avisos, el
+  // foco y la reconexión (el efecto no depende de `view`, así que no hay bucle).
+  useEffect(() => {
+    latestRequest.current += 1;
+    if (initial.failed === true) void reload();
+  }, [initial, reload]);
 
   // Para refrescar cuando el canal vuelve tras una caída o la pantalla se vuelve a mostrar, y no en la
   // primera conexión (que ya viene con el estado del servidor)

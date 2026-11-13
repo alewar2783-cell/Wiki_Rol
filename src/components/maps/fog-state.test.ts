@@ -5,8 +5,10 @@ import {
   acceptResponse,
   fogHiddenAlpha,
   fogPins,
+  fogBounds,
   fogToMask,
   GM_FOG_ALPHA,
+  mergeInitial,
   nextView,
   shouldKeepPrevious,
 } from "./fog-state";
@@ -150,5 +152,87 @@ describe("fogPins", () => {
 
   it("vista del GM (translúcida): ve todos los pines", () => {
     expect(fogPins(pins, { mask, alpha: GM_FOG_ALPHA })).toBe(pins);
+  });
+});
+
+describe("fogBounds", () => {
+  it("mapa que encaja justo en la grilla: coincide con la imagen", () => {
+    // 800 × 600 con celdas de 2 px: 400 × 300 celdas
+    expect(fogBounds({ cols: 400, rows: 300, cell: 2 }, 600)).toEqual([
+      [0, 0],
+      [600, 800],
+    ]);
+  });
+
+  it("mapa que no encaja (4100 × 2050, celda 9): la grilla se pasa por abajo y por la derecha", () => {
+    // cols = ceil(4100 / 9) = 456 → 4104 px; rows = ceil(2050 / 9) = 228 → 2052 px
+    const [[south, west], [north, east]] = fogBounds({ cols: 456, rows: 228, cell: 9 }, 2050);
+    // el borde de arriba y el de la izquierda quedan en el de la imagen (el eje Y va invertido)
+    expect(north).toBe(2050);
+    expect(west).toBe(0);
+    // y la grilla se pasa por la derecha (4104) y por abajo (lat -2 = 2 px bajo la imagen)
+    expect(east).toBe(4104);
+    expect(south).toBe(-2);
+  });
+
+  it("una celda mide `cell` píxeles del mapa en pantalla", () => {
+    const [[south, west], [north, east]] = fogBounds({ cols: 456, rows: 228, cell: 9 }, 2050);
+    expect((east - west) / 456).toBe(9);
+    expect((north - south) / 228).toBe(9);
+  });
+});
+
+describe("mergeInitial", () => {
+  const old = fogOf(false, { updatedAt: "2026-11-12T10:00:00.000Z" });
+  const fresh = fogOf(true, { updatedAt: "2026-11-12T11:00:00.000Z" });
+  const current = viewOf(fresh, { editable: { playthroughId: "pt-1", playthroughName: "A" } });
+
+  it("un initial con failed no pisa la vista actual", () => {
+    expect(mergeInitial(current, viewOf(null, { failed: true }))).toBe(current);
+  });
+
+  it("un initial más viejo (misma partida) no pisa a uno más nuevo llegado en tiempo real", () => {
+    const merged = mergeInitial(current, viewOf(old));
+    expect(merged.fog).toBe(fresh);
+  });
+
+  it("un initial más viejo trae igualmente lo suyo que no es la niebla", () => {
+    const merged = mergeInitial(current, viewOf(old, { reason: "view-as" }));
+    expect(merged.fog).toBe(fresh);
+    expect(merged.reason).toBe("view-as");
+    expect(merged.editable).toBeNull();
+  });
+
+  it("un initial más nuevo reemplaza", () => {
+    const next = viewOf(fogOf(false, { updatedAt: "2026-11-12T12:00:00.000Z" }));
+    expect(mergeInitial(current, next)).toBe(next);
+  });
+
+  it("compara las fechas como instantes, no como texto", () => {
+    const sameInstant = viewOf(fogOf(true, { updatedAt: "2026-11-12T13:00:00+02:00" }));
+    // 13:00+02:00 = 11:00Z = igual que `fresh`: no es más viejo, manda el del servidor
+    expect(mergeInitial(current, sameInstant)).toBe(sameInstant);
+    const older = viewOf(fogOf(true, { updatedAt: "2026-11-12T12:30:00+02:00" }));
+    expect(mergeInitial(current, older).fog).toBe(fresh);
+  });
+
+  it("de otra partida (o de otro modo) manda el initial aunque sea más viejo", () => {
+    const other = viewOf(fogOf(true, { playthroughId: "pt-2", updatedAt: "2026-11-01T00:00:00Z" }));
+    expect(mergeInitial(current, other)).toBe(other);
+  });
+
+  it("de otro modo (GM / jugador) manda el initial aunque sea más viejo", () => {
+    const asGm = viewOf(fogOf(true, { mode: "gm", updatedAt: "2026-11-01T00:00:00Z" }));
+    expect(mergeInitial(current, asGm)).toBe(asGm);
+  });
+
+  it("un initial correcto sin niebla quita la niebla", () => {
+    const empty = viewOf(null);
+    expect(mergeInitial(current, empty)).toBe(empty);
+  });
+
+  it("sin niebla actual, el initial manda", () => {
+    const next = viewOf(old);
+    expect(mergeInitial(viewOf(null), next)).toBe(next);
   });
 });
