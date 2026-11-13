@@ -148,14 +148,21 @@ describe("getFogForViewer: GM", () => {
     expect(select?.[2]).toBe("playthrough_id, cols, rows, cell, mask, updated_at");
   });
 
-  test("un error de la base da una forma estable, conservando lo editable", async () => {
+  test("un error de la base da una forma estable con failed, conservando lo editable", async () => {
     mocks.fogError = { code: "XX000" };
     const result = await getFogForViewer(gmWorld(LOBOS), MAP);
     expect(result).toEqual({
       fog: null,
       editable: { playthroughId: PT_A, playthroughName: "Los Lobos" },
       reason: null,
+      failed: true,
     });
+  });
+
+  test("una lectura que sale bien no lleva la clave failed", async () => {
+    mocks.fogRows = [fogRow(PT_A, "2026-02-01T00:00:00Z")];
+    expect(await getFogForViewer(gmWorld(LOBOS), MAP)).not.toHaveProperty("failed");
+    expect(await getFogForViewer(gmWorld(LOBOS), ID(98))).not.toHaveProperty("failed");
   });
 });
 
@@ -180,6 +187,18 @@ describe("getFogForViewer: GM en «Ver como…»", () => {
       fog: null,
       editable: null,
       reason: "view-as",
+    });
+  });
+
+  test("un error de lectura de la niebla en «Ver como…» marca failed", async () => {
+    mocks.viewAs = { id: PART_B, label: "Lyra · B" };
+    mocks.participation = { playthrough_id: PT_B };
+    mocks.fogError = { code: "XX000" };
+    expect(await getFogForViewer(gmWorld(LOBOS), MAP)).toEqual({
+      fog: null,
+      editable: null,
+      reason: "view-as",
+      failed: true,
     });
   });
 
@@ -238,12 +257,24 @@ describe("getFogForViewer: jugador", () => {
     });
   });
 
-  test("un error de la base da una forma estable", async () => {
+  test("un error de la base da una forma estable con failed", async () => {
     mocks.fogError = { code: "XX000" };
     expect(await getFogForViewer(playerWorld(null), MAP)).toEqual({
       fog: null,
       editable: null,
       reason: null,
+      failed: true,
     });
+  });
+
+  test("la cookie de «Ver como…» no cuenta para un jugador: no se consulta y sale su fila", async () => {
+    mocks.viewAs = { id: PART_B, label: "Lyra · B" };
+    mocks.participation = { playthrough_id: PT_B };
+    mocks.fogRows = [fogRow(PT_A, "2026-01-01T00:00:00Z"), fogRow(PT_B, "2026-05-01T00:00:00Z")];
+    const result = await getFogForViewer(playerWorld(PART_A), MAP);
+    expect(result.fog).toMatchObject({ playthroughId: PT_A, mode: "player" });
+    expect(result.editable).toBeNull();
+    expect(result.reason).toBeNull();
+    expect(mocks.calls.some((c) => c[0] === "participations")).toBe(false);
   });
 });

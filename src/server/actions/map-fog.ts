@@ -170,15 +170,17 @@ export async function disableFog(input: {
 
 /**
  * Vuelve a pedir la niebla de un mapa para quien mira (el cliente la llama al recibir un aviso en
- * tiempo real). Solo lee, bajo RLS. Ante cualquier fallo devuelve «sin niebla» con la forma de siempre.
+ * tiempo real). Solo lee, bajo RLS. Ante cualquier fallo (mundo no resuelto, id inválido, excepción) devuelve «sin niebla» con `failed: true`: el
+ * cliente que ya tenía una máscara debe conservarla (un fallo no es «se quitó la niebla»).
  */
 export async function fetchFog(worldSlug: string, mapId: string): Promise<FogViewer> {
-  if (!id.safeParse(mapId).success) return noFog();
+  const failed = (): FogViewer => ({ ...noFog(), failed: true });
+  if (!id.safeParse(mapId).success) return failed();
   try {
     const world = await getWorldContext(worldSlug);
-    if (!world) return noFog();
+    if (!world) return failed();
     return await getFogForViewer(world, mapId);
   } catch {
-    return noFog();
+    return failed();
   }
 }

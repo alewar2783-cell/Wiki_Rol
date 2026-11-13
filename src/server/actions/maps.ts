@@ -353,5 +353,10 @@ export async function loadMapEmbed(
   if (!data) return null;
   const world = await getWorldContext(worldSlug);
   if (!world) return null;
-  return { data, fog: await getFogForViewer(world, mapId) };
+  // Un fallo de la niebla nunca esconde un mapa que sí se ve: sin niebla, y avisando de que falló
+  try {
+    return { data, fog: await getFogForViewer(world, mapId) };
+  } catch {
+    return { data, fog: { fog: null, editable: null, reason: null, failed: true } };
+  }
 }

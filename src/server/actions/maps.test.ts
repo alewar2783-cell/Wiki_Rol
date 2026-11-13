@@ -543,6 +543,17 @@ describe("loadMapEmbed", () => {
     expect(mocks.getFogForViewer).not.toHaveBeenCalled();
   });
 
+  test("si la niebla falla, el mapa visible se devuelve igual (sin niebla y con failed)", async () => {
+    const data = { id: MAP, name: "Valdoria" };
+    mocks.getMapData.mockResolvedValue(data);
+    mocks.getWorldContext.mockResolvedValue({ id: WORLD, slug: "mundo" });
+    mocks.getFogForViewer.mockRejectedValue(new Error("boom"));
+    expect(await loadMapEmbed("mundo", MAP)).toEqual({
+      data,
+      fog: { fog: null, editable: null, reason: null, failed: true },
+    });
+  });
+
   test("devuelve null si el mundo no se puede leer", async () => {
     mocks.getMapData.mockResolvedValue({ id: MAP });
     mocks.getWorldContext.mockResolvedValue(null);

@@ -26,6 +26,11 @@ export type FogViewer = {
   /** La partida que el GM puede editar ahora; `null` para jugadores, «Ver como…» o sin partida en curso. */
   editable: { playthroughId: string; playthroughName: string } | null;
   reason: "no-playthrough" | "view-as" | null;
+  /**
+   * Solo está (en `true`) cuando falló la lectura de la niebla. Un cliente que ya tenía una máscara
+   * tiene que CONSERVARLA: una lectura fallida no significa «se quitó la niebla».
+   */
+  failed?: true;
 };
 
 const FOG_COLUMNS = "playthrough_id, cols, rows, cell, mask, updated_at";
@@ -68,6 +73,8 @@ async function readFogRow(
   return { row: chooseFogRow(rows, activePlaythroughId), failed: false };
 }
 
+const failedFlag = (failed: boolean): { failed?: true } => (failed ? { failed: true } : {});
+
 const toFog = (row: ChosenRow | null, mode: FogData["mode"]): FogData | null =>
   row ? { ...row, mode } : null;
 
@@ -76,7 +83,8 @@ const toFog = (row: ChosenRow | null, mode: FogData["mode"]): FogData | null =>
  * - GM: la de la partida en curso (con `editable`); sin partida en curso, nada que editar.
  * - GM en «Ver como…»: la de la partida de esa participación, como la vería el jugador (sin `editable`).
  * - Jugador: la de su participación activa; sin activa, la única que tenga o la más reciente.
- * Ante un error de lectura devuelve «sin niebla» (con `editable` si el GM tenía partida en curso).
+ * Ante un error de lectura devuelve «sin niebla» con `failed: true` (y `editable` si el GM tenía partida
+ * en curso): el cliente debe conservar su máscara anterior.
  */
 export async function getFogForViewer(world: WorldContext, mapId: string): Promise<FogViewer> {
   const supabase = await createSupabaseServerClient();
@@ -84,30 +92,47 @@ export async function getFogForViewer(world: WorldContext, mapId: string): Promi
   if (world.myRole === "gm") {
     const viewAs = await getViewAs(world);
     if (viewAs) {
-      const { data: participation } = await supabase
+      const { data: participation, error: participationError } = await supabase
         .from("participations")
         .select("playthrough_id")
         .eq("id", viewAs.id)
         .eq("world_id", world.id)
         .maybeSingle();
+      if (participationError) return { fog: null, editable: null, reason: "view-as", failed: true };
       if (!participation) return { fog: null, editable: null, reason: "view-as" };
-      const { row } = await readFogRow(supabase, world.id, mapId, participation.playthrough_id);
-      return { fog: toFog(row, "player"), editable: null, reason: "view-as" };
+      const { row, failed } = await readFogRow(
+        supabase,
+        world.id,
+        mapId,
+        participation.playthrough_id,
+      );
+      return {
+        fog: toFog(row, "player"),
+        editable: null,
+        reason: "view-as",
+        ...failedFlag(failed),
+      };
     }
 
     const current = world.currentPlaythrough;
     if (!current) return { fog: null, editable: null, reason: "no-playthrough" };
-    const { row } = await readFogRow(supabase, world.id, mapId, current.id);
+    const { row, failed } = await readFogRow(supabase, world.id, mapId, current.id);
     return {
       fog: toFog(row, "gm"),
       editable: { playthroughId: current.id, playthroughName: current.name },
       reason: null,
+      ...failedFlag(failed),
     };
   }
 
   const active = world.myParticipations.find(
     (participation) => participation.id === world.activeParticipationId,
   );
-  const { row } = await readFogRow(supabase, world.id, mapId, active?.playthroughId ?? null);
-  return { fog: toFog(row, "player"), editable: null, reason: null };
+  const { row, failed } = await readFogRow(
+    supabase,
+    world.id,
+    mapId,
+    active?.playthroughId ?? null,
+  );
+  return { fog: toFog(row, "player"), editable: null, reason: null, ...failedFlag(failed) };
 }
