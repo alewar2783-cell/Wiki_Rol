@@ -1840,6 +1840,37 @@ export const es = {
         notFound: "No se pudo: el mapa o la partida ya no existe.",
         generic: "Algo salió mal. Prueba otra vez en unos segundos.",
       },
+      // Modo «Niebla» del GM (escritorio)
+      button: "Niebla",
+      buttonDone: "Listo",
+      hint: "Arrastra sobre el mapa para pintar la niebla. El mapa no se desplaza mientras tanto; la rueda sigue acercando y alejando.",
+      panelLabel: "Herramientas de la niebla",
+      noPlaythrough:
+        "No hay una partida en curso. Inicia una partida en este mundo para usar la niebla de guerra.",
+      viewAs: "Estás viendo el mundo como un jugador. La niebla se edita desde tu vista de GM.",
+      enable: "Activar niebla",
+      enableHint: "El mapa quedará oculto para los jugadores de esta partida hasta que lo reveles.",
+      enabledFor: (name: string) => `Niebla activada para ${name}`,
+      disable: "Desactivar niebla",
+      disableConfirm: (name: string) =>
+        `¿Desactivar la niebla de este mapa para ${name}? El mapa volverá a verse entero y se pierde lo que habías revelado.`,
+      toolsLabel: "Herramienta",
+      reveal: "Revelar",
+      hide: "Ocultar",
+      tools: {
+        "brush-reveal": "Pincel para revelar",
+        "brush-hide": "Pincel para ocultar",
+        "rect-reveal": "Rectángulo para revelar",
+        "rect-hide": "Rectángulo para ocultar",
+        "ellipse-reveal": "Elipse para revelar",
+        "ellipse-hide": "Elipse para ocultar",
+      },
+      brushSize: "Tamaño del pincel",
+      revealAll: "Revelar todo",
+      hideAll: "Ocultar todo",
+      undo: "Deshacer",
+      asPlayer: "Ver como jugador",
+      asPlayerHint: "Muestra la niebla opaca, como la ven los jugadores.",
     },
     // Modo edición del GM (escritorio)
     editor: {

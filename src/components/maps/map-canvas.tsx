@@ -26,7 +26,9 @@ import {
   type MapEditorHandlers,
 } from "@/lib/maps/viewer";
 import { FogLayer } from "./fog-layer";
+import { FogPainter } from "./fog-painter";
 import { type FogRender, fogPins } from "./fog-state";
+import type { FogPaintHandlers } from "./fog-tools";
 import { LayerPanel } from "./layer-panel";
 import "./map-canvas.css";
 import { pinIconSvg } from "./pin-icons";
@@ -41,6 +43,8 @@ type Props = {
   editor?: MapEditorHandlers;
   /** Niebla de guerra (F9b): sin esto el mapa se ve entero. */
   fog?: FogRender;
+  /** Modo «Niebla» del GM: el puntero pinta y el mapa no se arrastra. Sin esto, el mapa se mueve como siempre. */
+  paint?: FogPaintHandlers;
 };
 
 /**
@@ -157,7 +161,7 @@ function PinMarker({
   );
 }
 
-function MapCanvasView({ data, worldSlug, editor, fog }: Props) {
+function MapCanvasView({ data, worldSlug, editor, fog, paint }: Props) {
   const router = useRouter();
   const rootRef = useRef<HTMLDivElement>(null);
   const [off, setOff] = useState<Record<string, boolean>>({});
@@ -172,6 +176,7 @@ function MapCanvasView({ data, worldSlug, editor, fog }: Props) {
   // En la vista de jugador los pines bajo una celda oculta no se dibujan (ni el enlace ni la etiqueta)
   const pins = useMemo(() => fogPins(visiblePins(data.pins, on), fog), [data.pins, on, fog]);
   const editing = editor !== undefined;
+  const painting = paint !== undefined;
 
   // Los enlaces de los pines son HTML crudo dentro de un divIcon, no `next/link`: un clic haría una
   // navegación completa y cortaría el audio persistente. Se intercepta aquí (delegación) y se
@@ -198,8 +203,8 @@ function MapCanvasView({ data, worldSlug, editor, fog }: Props) {
         event.preventDefault();
         return;
       }
-      // En edición el clic selecciona el pin: no se va a ningún lado
-      if (editing) {
+      // En edición el clic selecciona el pin: no se va a ningún lado (y pintando la niebla tampoco)
+      if (editing || painting) {
         event.preventDefault();
         return;
       }
@@ -217,7 +222,7 @@ function MapCanvasView({ data, worldSlug, editor, fog }: Props) {
       root.removeEventListener("pointerdown", onPointerDown, true);
       root.removeEventListener("click", onClick);
     };
-  }, [editing, router]);
+  }, [editing, painting, router]);
 
   return (
     // `isolate`: los z-index de los paneles de Leaflet (hasta 1000) no pueden quedar por encima de
@@ -226,7 +231,7 @@ function MapCanvasView({ data, worldSlug, editor, fog }: Props) {
       ref={rootRef}
       role="region"
       aria-label={es.maps.mapLabel(data.name)}
-      className={`wiki-map relative isolate h-full w-full overflow-hidden${editing ? " wiki-map--editing" : ""}`}
+      className={`wiki-map relative isolate h-full w-full overflow-hidden${editing ? " wiki-map--editing" : ""}${painting ? " wiki-map--fog-painting" : ""}`}
     >
       <MapContainer
         // Otra imagen base u otro tamaño: Leaflet vuelve a empezar encajado
@@ -240,6 +245,7 @@ function MapCanvasView({ data, worldSlug, editor, fog }: Props) {
       >
         <ViewLimits bounds={bounds} maxBounds={maxBounds} />
         {editor && <MapClicks data={data} editor={editor} />}
+        {paint && <FogPainter height={data.height} paint={paint} />}
         <ImageOverlay url={mapImageUrl(worldSlug, data.baseAssetId)} bounds={bounds} zIndex={1} />
         {stacked.map((layer, index) => (
           <ImageOverlay

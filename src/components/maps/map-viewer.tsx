@@ -7,6 +7,7 @@ import { es } from "@/i18n/es";
 import type { MapData } from "@/lib/maps/types";
 import type { MapEditorHandlers } from "@/lib/maps/viewer";
 import type { FogRender } from "./fog-state";
+import type { FogPaintHandlers } from "./fog-tools";
 
 export type { MapEditorHandlers } from "@/lib/maps/viewer";
 
@@ -30,6 +31,8 @@ type Props = {
   editor?: MapEditorHandlers;
   /** Niebla de guerra (F9b); sin ella el mapa se ve entero. */
   fog?: FogRender;
+  /** Modo «Niebla» del GM (F9b): el puntero pinta. */
+  paint?: FogPaintHandlers;
 };
 
 // El mapa interactivo: imagen base, capas que se encienden y apagan, y pines. Un mapa sin capas ni
@@ -41,13 +44,14 @@ export function MapViewer({
   height = DEFAULT_MAP_HEIGHT,
   editor,
   fog,
+  paint,
 }: Props) {
   return (
     <div
       className="border-wiki-border rounded-wiki relative isolate overflow-hidden border"
       style={{ height }}
     >
-      <MapCanvas data={data} worldSlug={worldSlug} editor={editor} fog={fog} />
+      <MapCanvas data={data} worldSlug={worldSlug} editor={editor} fog={fog} paint={paint} />
       {backTo && (
         <Link
           href={`/w/${worldSlug}/mapas/${backTo.mapId}`}

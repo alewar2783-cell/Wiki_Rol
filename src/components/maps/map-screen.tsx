@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil } from "lucide-react";
+import { CloudFog, Pencil } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { es } from "@/i18n/es";
@@ -9,6 +9,9 @@ import { MAX_PINS } from "@/lib/maps/limits";
 import type { MapData } from "@/lib/maps/types";
 import type { FogViewer } from "@/server/queries/map-fog";
 import { addPin, updatePin } from "@/server/actions/maps";
+import { FogPanel, type FogPanelState } from "./fog-panel";
+import { fogHiddenAlpha } from "./fog-state";
+import { useFogEditor } from "./use-fog-editor";
 import { useFogLive, useFogRender } from "./use-fog-live";
 import { type EditorTab, MapEditorPanel, type MapGmTools } from "./map-editor-panel";
 import { DEFAULT_MAP_HEIGHT, type MapEditorHandlers, MapViewer } from "./map-viewer";
@@ -34,9 +37,46 @@ export function MapScreen({ data, worldSlug, backTo, tools, initialFog }: Props)
 
   const { id: mapId, worldId, width, height } = data;
   const pinCount = data.pins.length;
-  const { view: fogView } = useFogLive({ worldSlug, mapId, initial: initialFog });
-  // «Ver como jugador» del GM llega con las herramientas de niebla (aún no hay interruptor): siempre false
-  const fog = useFogRender(fogView.fog, false);
+  const { view: fogView, reload: reloadFog } = useFogLive({
+    worldSlug,
+    mapId,
+    initial: initialFog,
+  });
+
+  // Modo «Niebla» (F9b): excluyente con «Editar». Solo el GM (`tools`), nunca en «Ver como…»
+  const fogAvailable = tools !== undefined && fogView.reason !== "view-as";
+  const [fogMode, setFogMode] = useState(false);
+  const fogActive = fogMode && fogAvailable;
+  const [asPlayer, setAsPlayer] = useState(false);
+  const mapSize = useMemo(() => ({ width, height }), [width, height]);
+  const fogEditor = useFogEditor({
+    worldId,
+    mapId,
+    size: mapSize,
+    fog: fogView.fog,
+    editable: fogView.editable,
+    active: fogActive,
+    reload: reloadFog,
+  });
+  const fogPanelState: FogPanelState = fogView.editable
+    ? fogView.fog
+      ? "on"
+      : "off"
+    : fogView.reason === "view-as"
+      ? "view-as"
+      : "no-playthrough";
+  const fogPainting = fogActive && fogPanelState === "on";
+  // «Ver como jugador» solo cambia la opacidad (y los pines bajo la niebla); la máscara en vivo es la del editor
+  const serverFog = useFogRender(fogView.fog, fogActive && asPlayer);
+  const liveMask = fogEditor.display;
+  const liveMode = fogView.fog?.mode;
+  const fog = useMemo(
+    () =>
+      fogPainting && liveMask && liveMode
+        ? { mask: liveMask, alpha: fogHiddenAlpha(liveMode, asPlayer) }
+        : serverFog,
+    [fogPainting, liveMask, liveMode, asPlayer, serverFog],
+  );
 
   const pickPin = useCallback((pinId: string) => {
     setSelectedPinId(pinId);
@@ -104,6 +144,13 @@ export function MapScreen({ data, worldSlug, backTo, tools, initialFog }: Props)
     [editing, addAt, pickPin, movePin, selectedPinId],
   );
 
+  const toggleFog = () => {
+    setFogMode((current) => !current);
+    setAsPlayer(false);
+    setEditing(false);
+    setError(null);
+  };
+
   return (
     <div className="flex flex-col gap-2">
       {tools && (
@@ -113,6 +160,8 @@ export function MapScreen({ data, worldSlug, backTo, tools, initialFog }: Props)
             aria-pressed={editing}
             onClick={() => {
               setEditing((current) => !current);
+              setFogMode(false);
+              setAsPlayer(false);
               setError(null);
             }}
             className={`rounded-wiki inline-flex items-center gap-1 border px-3 py-1 text-sm ${
@@ -123,13 +172,63 @@ export function MapScreen({ data, worldSlug, backTo, tools, initialFog }: Props)
           >
             <Pencil size={14} aria-hidden /> {editing ? es.maps.done : es.maps.edit}
           </button>
+          {fogAvailable && (
+            <button
+              type="button"
+              aria-pressed={fogActive}
+              onClick={toggleFog}
+              className={`rounded-wiki inline-flex items-center gap-1 border px-3 py-1 text-sm ${
+                fogActive
+                  ? "bg-wiki-accent text-wiki-bg border-wiki-accent font-bold"
+                  : "border-wiki-border bg-wiki-panel hover:bg-wiki-canvas"
+              }`}
+            >
+              <CloudFog size={14} aria-hidden />{" "}
+              {fogActive ? es.maps.fog.buttonDone : es.maps.fog.button}
+            </button>
+          )}
           {editing && <p className="text-wiki-muted text-xs">{es.maps.editor.hint}</p>}
+          {fogPainting && <p className="text-wiki-muted text-xs">{es.maps.fog.hint}</p>}
         </div>
       )}
       <div
-        className={editing && tools ? "md:grid md:grid-cols-[minmax(0,1fr)_22rem] md:gap-3" : ""}
+        className={
+          (editing || fogActive) && tools
+            ? "md:grid md:grid-cols-[minmax(0,1fr)_22rem] md:gap-3"
+            : ""
+        }
       >
-        <MapViewer data={data} worldSlug={worldSlug} backTo={backTo} editor={editor} fog={fog} />
+        <MapViewer
+          data={data}
+          worldSlug={worldSlug}
+          backTo={backTo}
+          editor={editor}
+          fog={fog}
+          paint={fogPainting ? fogEditor.paint : undefined}
+        />
+        {fogActive && tools && (
+          <div className="hidden md:block" style={{ height: DEFAULT_MAP_HEIGHT }}>
+            <FogPanel
+              state={fogPanelState}
+              playthroughName={fogView.editable?.playthroughName ?? null}
+              tool={fogEditor.tool}
+              brushSize={fogEditor.brushSize}
+              bounds={fogEditor.bounds}
+              canUndo={fogEditor.canUndo}
+              asPlayer={asPlayer}
+              busy={fogEditor.busy}
+              error={fogEditor.error}
+              onTool={fogEditor.setTool}
+              onBrushSize={fogEditor.setBrushSize}
+              onEnable={() => void fogEditor.enable()}
+              onDisable={() => void fogEditor.disable()}
+              onRevealAll={() => void fogEditor.revealAll()}
+              onHideAll={() => void fogEditor.hideAll()}
+              onUndo={() => void fogEditor.undo()}
+              onAsPlayer={setAsPlayer}
+            />
+          </div>
+        )}
         {editing && tools && (
           <div className="hidden md:block" style={{ height: DEFAULT_MAP_HEIGHT }}>
             <MapEditorPanel

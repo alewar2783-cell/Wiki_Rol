@@ -107,3 +107,21 @@
   filter: blur(1px);
   pointer-events: none;
 }
+
+/* Modo «Niebla» del GM: el puntero pinta. Los pines no reciben el puntero (el trazo pasa por encima) y
+   el texto no se selecciona al arrastrar. */
+.wiki-map--fog-painting .leaflet-container {
+  cursor: crosshair;
+  user-select: none;
+  touch-action: none;
+}
+
+.wiki-map--fog-painting .leaflet-marker-pane,
+.wiki-map--fog-painting .leaflet-tooltip-pane {
+  pointer-events: none;
+}
+
+.wiki-map--fog-painting .leaflet-marker-icon,
+.wiki-map--fog-painting .wiki-map-pin {
+  pointer-events: none;
+}
