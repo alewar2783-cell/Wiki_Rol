@@ -1832,6 +1832,15 @@ export const es = {
       badReference: "El destino, la capa o la imagen no es válido.",
       notFound: "No se pudo: el elemento ya no existe o no tienes permiso para cambiarlo.",
     },
+    // F9b: niebla de guerra
+    fog: {
+      errors: {
+        notAllowed: "Solo el GM del mundo puede cambiar la niebla.",
+        invalid: "Revisa los datos: alguno no es válido.",
+        notFound: "No se pudo: el mapa o la partida ya no existe.",
+        generic: "Algo salió mal. Prueba otra vez en unos segundos.",
+      },
+    },
     // Modo edición del GM (escritorio)
     editor: {
       panelLabel: "Herramientas de edición del mapa",

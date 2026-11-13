@@ -66,7 +66,9 @@ export function MapEmbed({
 
   useEffect(() => {
     let cancelled = false;
+    // (la niebla que viene con el mapa la usa el visor a partir de la Task 5 de F9b)
     loadMapEmbed(worldSlug, mapId)
+      .then((result) => result?.data ?? null)
       .catch(() => null)
       .then((data) => {
         if (!cancelled) setFetched({ key, data });
