@@ -137,7 +137,9 @@ select is(pg_temp.changed(format($$ update public.map_fog set mask = %L $$, pg_t
   'un jugador no actualiza ninguna niebla');
 select is(pg_temp.changed($$ delete from public.map_fog $$), 0, 'un jugador no borra ninguna niebla');
 select pg_temp.as_admin();
-select is((select count(*)::int from public.map_fog), 2, 'y las filas siguen ahí');
+-- (solo las de este mundo: el seed trae la niebla de Arena en el mundo real)
+select is((select count(*)::int from public.map_fog where world_id = 'a0000000-0000-0000-0000-000000000000'), 2,
+  'y las filas siguen ahí');
 
 -- GM de otro mundo: 42501 al insertar en Eldoria
 select pg_temp.as_carla();

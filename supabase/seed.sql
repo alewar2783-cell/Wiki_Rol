@@ -568,6 +568,28 @@ insert into public.map_pins (id, world_id, map_id, layer_id, x, y, label, target
   ('e1d00000-0000-4000-8000-000000000e96', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000e93',
    null, 800, 500, 'Entrada secreta', null, 'e1d00000-0000-4000-8000-000000000e90', 'all');
 
+-- F9b (niebla de guerra): la niebla de la partida ARENA en el mapa visible (…e93). Es información del GM de esa
+-- partida: Ana (Los Lobos) no debe recibirla jamás (canario). La máscara EMPIEZA con el base64 de
+-- «CANARIO-niebla-de-Arena» (más un byte 0, para que el texto no necesite «=» a mitad de la máscara) y el resto
+-- son ceros (todo oculto), salvo tres bits: la celda de cada uno de los pines del mapa, para que Bruno (Arena) siga
+-- viéndolos como hasta ahora (los e2e de la F8b cuentan sus pines).
+-- La grilla, a mano con `gridFor` (mapa de 1000 × 700): celda = ceil(max(1000, 700) / 512) = 2,
+-- cols = ceil(1000 / 2) = 500, rows = ceil(700 / 2) = 350 → 175000 celdas = 21875 bytes →
+-- 4 × ceil(21875 / 3) = 29168 caracteres base64 (acaba en «=»: 21875 deja resto 2 al dividir entre 3).
+-- Celda de cada pin (índice = fila × 500 + columna; el bit i vive en el byte i >> 3): Capitana Vesna (300, 200) → 50150,
+-- Fortaleza (600, 350) → 87800 y Entrada secreta (800, 500) → 125400.
+-- (`encode` parte el texto en líneas cada 76 caracteres: se quitan los saltos.)
+insert into public.map_fog (map_id, playthrough_id, world_id, cols, rows, cell, mask) values
+  ('e1d00000-0000-4000-8000-000000000e93', 'e1d00000-0000-4000-8000-0000000000d3', 'e1d00000-0000-4000-8000-000000000001',
+   500, 350, 2,
+   replace(
+     encode(
+       set_bit(set_bit(set_bit(
+         overlay(decode(repeat('00', 21875), 'hex') placing 'CANARIO-niebla-de-Arena'::bytea from 1),
+         50150, 1), 87800, 1), 125400, 1),
+       'base64'),
+     E'\n', ''));
+
 -- F9a (editor de imágenes): una edición OCULTA (canario). Dos assets falsos (sin archivo en Storage): el original (…f96) y
 -- el resultado (…f97), con las mismas medidas, y una `image_edits` cuya anotación de texto lleva CANARIO-anotacion-oculta.
 -- Un bloque `image` oculto del GM en la página del NPC apunta al resultado. Solo el GM lee `image_edits`: ni Ana ni Bruno
