@@ -9,6 +9,7 @@ import {
 } from "@/lib/maps/pins";
 import type { MapData, MapLayer, MapSummary, RawPin } from "@/lib/maps/types";
 import { parsePageIcon } from "@/lib/theme/page-icon";
+import { getEditedSources } from "@/server/queries/edited-assets";
 import { createSupabaseServerClient } from "@/server/supabase";
 
 // Lectura de mapas (F8b). Todo va con el cliente del usuario: RLS decide qué mapas, capas, pines y
@@ -231,4 +232,48 @@ export async function getPageTitles(
     .eq("world_id", worldId)
     .in("id", ids);
   return Object.fromEntries((data ?? []).map((row) => [row.id, row.title]));
+}
+
+/** Qué imágenes de un mapa son el resultado de una edición (se puede «volver a la original») y cuánto miden. */
+export type MapEditedFlags = {
+  baseEdited: boolean;
+  /** Por id de capa. */
+  layers: Record<string, boolean>;
+  /** Medidas de la imagen de cada capa (`null`: no se conocen o no se ven); el botón «Editar imagen» las necesita. */
+  layerSizes: Record<string, { width: number | null; height: number | null }>;
+};
+
+/**
+ * Si la imagen base y cada capa salieron del editor de imágenes (F9a), y lo que miden las capas. `image_edits`
+ * es solo del GM: para un jugador RLS devuelve 0 filas y todo sale `false` (la fila, con sus anotaciones,
+ * nunca le llega).
+ */
+export async function getMapEditedFlags(map: {
+  baseAssetId: string;
+  layers: { id: string; assetId: string }[];
+}): Promise<MapEditedFlags> {
+  const layerAssetIds = map.layers.map((layer) => layer.assetId);
+  const [edited, sizes] = await Promise.all([
+    getEditedSources([map.baseAssetId, ...layerAssetIds]),
+    layerAssetIds.length > 0 ? layerAssetSizes(layerAssetIds) : Promise.resolve(new Map()),
+  ]);
+  return {
+    baseEdited: map.baseAssetId in edited,
+    layers: Object.fromEntries(map.layers.map((layer) => [layer.id, layer.assetId in edited])),
+    layerSizes: Object.fromEntries(
+      map.layers.map((layer) => [
+        layer.id,
+        sizes.get(layer.assetId) ?? { width: null, height: null },
+      ]),
+    ),
+  };
+}
+
+async function layerAssetSizes(assetIds: string[]) {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("assets")
+    .select("id, width, height")
+    .in("id", [...new Set(assetIds)]);
+  return new Map((data ?? []).map((row) => [row.id, { width: row.width, height: row.height }]));
 }

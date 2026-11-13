@@ -22,6 +22,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { usePathname } from "next/navigation";
 import { es } from "@/i18n/es";
 import { type CatalogItem, filterCatalog } from "@/lib/blocks/catalog";
 import { changedBlockIds, diffOps, HISTORY_LIMIT } from "@/lib/blocks/history";
@@ -56,8 +57,12 @@ import {
   type SheetPropertyInput,
   sheetBlockKeys,
 } from "@/lib/sheet/sheet";
+import { applyPublishedImages, retargetSnapshot } from "@/lib/image-edit/applied";
+import { type AppliedImage, useAppliedImages } from "@/lib/image-edit/pending";
+import { editorHref } from "@/lib/image-edit/targets";
 import { type AudienceGroups, inheritedVisibility, type VisibilityValue } from "@/lib/visibility";
 import { applyBlockOps } from "@/server/actions/blocks";
+import { getEditedImageInfo, revertImageEdit } from "@/server/actions/image-edit";
 import { createSavePoint } from "@/server/actions/save-points";
 import { fetchSheetValues } from "@/server/actions/sheets";
 import type { ImageInfo } from "@/server/queries/assets";
@@ -107,6 +112,7 @@ const toEditorBlocks = (nodes: BlockNode[]): EditorBlock[] => flattenTree(toNest
 // panel, desplegable, aviso), menú "/", menú ⋮⋮, arrastrar, deshacer/rehacer y autoguardado.
 // Cada cambio se convierte en una operación (ADR-003); la cola las junta y las manda en tandas.
 const noProperties: SheetPropertyInput[] = [];
+const noEditedSources: Record<string, string> = {};
 
 /** Bloques que un jugador no puede usar en su diario (necesitan permisos de GM). */
 const PLAYER_HIDDEN_TYPES = new Set(["image", "audio", "collection_view", "map_embed"]);
@@ -124,6 +130,7 @@ export function BlockEditor({
   properties = noProperties,
   playerMode = false,
   privateBlocks = false,
+  editedSources = noEditedSources,
 }: {
   worldId: string;
   /** Para los enlaces de las menciones (F3.2). */
@@ -150,6 +157,11 @@ export function BlockEditor({
   playerMode?: boolean;
   /** En una entrada pública de su diario, el jugador puede hacer privado un bloque (F6.2). */
   privateBlocks?: boolean;
+  /**
+   * F9a: `{ imagen editada → su original }` de las imágenes de la página (solo el GM las recibe). Con esto el
+   * bloque ofrece «Volver a la original». Vacío: no se ofrece (las ediciones nuevas de esta sesión sí se añaden).
+   */
+  editedSources?: Record<string, string>;
 }) {
   const catalog = (query: string) =>
     playerMode
@@ -178,6 +190,9 @@ export function BlockEditor({
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const [historySize, setHistorySize] = useState({ past: 0, future: 0 });
   const [images, setImages] = useState<Record<string, ImageInfo>>(initialImages);
+  // F9a: de qué original sale cada imagen editada (ofrece «Volver a la original»)
+  const [sources, setSources] = useState<Record<string, string>>(editedSources);
+  const pathname = usePathname();
   // Ediciones desde el último punto de guardado hechas en esta pestaña (ED-13b)
   const [localDirty, setLocalDirty] = useState(false);
   const [saveShortcut, setSaveShortcut] = useState(0);
@@ -185,6 +200,10 @@ export function BlockEditor({
   // Copias siempre al día (varios cambios pueden llegar en el mismo instante y cada uno
   // debe partir del anterior; los manejadores de teclas leen de aquí)
   const blocksRef = useRef(blocks);
+  const imagesRef = useRef(images);
+  useLayoutEffect(() => {
+    imagesRef.current = images;
+  });
   const slashRef = useRef(slash);
   const commit = useCallback((next: EditorBlock[]) => {
     blocksRef.current = next;
@@ -414,6 +433,117 @@ export function BlockEditor({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [redo, undo]);
+
+  // ── Imágenes que dejó el editor de imágenes (F9a) ─────────────────
+  // Este estado se crea una sola vez desde `initialBlocks`, y la pantalla de la página sigue montada (y
+  // oculta) mientras se edita la imagen: cuando el editor cambia el archivo de un bloque en el servidor, aquí
+  // seguiría la imagen vieja. El editor deja un mensaje en memoria (`useAppliedImages`) y aquí se recoge.
+  // Solo se cambia el estado LOCAL: el servidor ya tiene el cambio, así que no se encola ninguna operación,
+  // no se cuenta como paso de deshacer y no se toca el estado de guardado.
+  const takeApplied = useAppliedImages((state) => state.take);
+  // Imágenes cuyo puntero ya se cambió pero cuyas URLs no llegaron: se piden aquí, una vez cada vez que se
+  // muestra la página (mientras tanto el bloque enseña «ya no está disponible» en vez de la imagen vieja).
+  const unresolvedRef = useRef(new Set<string>());
+  const applyTaken = useCallback(
+    (taken: Record<string, AppliedImage>) => {
+      const result = applyPublishedImages(blocksRef.current, imagesRef.current, taken);
+      for (const assetId of result.unresolved) unresolvedRef.current.add(assetId);
+      for (const assetId of unresolvedRef.current) {
+        if (result.images[assetId]) unresolvedRef.current.delete(assetId);
+      }
+      if (result.images !== imagesRef.current) {
+        imagesRef.current = result.images as Record<string, ImageInfo>;
+        setImages(imagesRef.current);
+      }
+      if (result.blocks !== blocksRef.current) {
+        commit(result.blocks);
+        // Las fotos del historial que tenían la imagen vieja pasan a la nueva: así deshacer otro cambio (un
+        // pie de foto…) no devuelve el bloque a la imagen vieja en el servidor. No se añade ni se quita ningún paso.
+        past.current = past.current.map((snapshot) => retargetSnapshot(snapshot, result.changes));
+        future.current = future.current.map((snapshot) =>
+          retargetSnapshot(snapshot, result.changes),
+        );
+      }
+      const known = Object.values(taken).flatMap((applied) =>
+        typeof applied.sourceAssetId === "string" ? [[applied.assetId, applied.sourceAssetId]] : [],
+      );
+      if (known.length > 0) setSources((current) => ({ ...current, ...Object.fromEntries(known) }));
+    },
+    [commit],
+  );
+
+  // Al montar y cada vez que Activity vuelve a mostrar la página (los efectos se destruyen al ocultarla y se
+  // crean de nuevo al mostrarla), se recoge lo que haya dejado el editor para los bloques de imagen de aquí.
+  const imageBlockKey = blocks
+    .filter((block) => block.type === "image")
+    .map((block) => block.id)
+    .join(",");
+  /** Pide las URLs que faltaron (una vez por llamada; si fallan se reintenta la próxima vez que se muestre). */
+  const resolveUnresolved = useCallback(async () => {
+    for (const assetId of [...unresolvedRef.current]) {
+      try {
+        const info = await getEditedImageInfo(assetId);
+        if (!info) continue;
+        unresolvedRef.current.delete(assetId);
+        imagesRef.current = {
+          ...imagesRef.current,
+          [assetId]: {
+            url: info.url,
+            thumbUrl: info.thumbUrl,
+            width: info.width,
+            height: info.height,
+          },
+        };
+        setImages(imagesRef.current);
+        const sourceId = info.sourceAssetId;
+        if (sourceId) setSources((current) => ({ ...current, [assetId]: sourceId }));
+      } catch {
+        // se reintenta cuando la página vuelva a mostrarse
+      }
+    }
+  }, []);
+  useEffect(() => {
+    if (playerMode || imageBlockKey === "") return;
+    const taken = takeApplied(imageBlockKey.split(","));
+    if (Object.keys(taken).length > 0) applyTaken(taken);
+    if (unresolvedRef.current.size > 0) void resolveUnresolved();
+  }, [playerMode, imageBlockKey, takeApplied, applyTaken, resolveUnresolved]);
+
+  /** Antes de abrir el editor de imágenes: que lo escrito esté en el servidor (si no, el editor no vería el bloque). */
+  const beforeEditImage = useCallback(async () => {
+    if (queue.current.length === 0 && !saving.current && !inflight.current) return true;
+    return settle();
+  }, [settle]);
+
+  /** «Volver a la original» desde el bloque: lo hace el servidor y aquí se pone la imagen de vuelta. */
+  const revertBlockImage = useCallback(
+    async (blockId: string, assetId: string): Promise<string | null> => {
+      const source = sources[assetId];
+      if (!source) return es.imageEditor.errors.notFound;
+      if (!(await beforeEditImage())) return es.savePoints.failed;
+      const result = await revertImageEdit({
+        worldId,
+        target: { kind: "bloque", id: blockId, pageId },
+        currentAssetId: assetId,
+      });
+      if (!result.ok) return result.error;
+      // El servidor ya volvió a la original: primero el puntero local (si no, el siguiente autoguardado
+      // mandaría la imagen editada de vuelta); las URLs se piden después.
+      applyTaken({ [blockId]: { assetId: source, fromAssetId: assetId } });
+      let info: Awaited<ReturnType<typeof getEditedImageInfo>> = null;
+      for (let attempt = 0; attempt < 2 && !info; attempt += 1) {
+        try {
+          info = await getEditedImageInfo(source);
+        } catch {
+          // se reintenta una vez
+        }
+      }
+      if (!info) return es.imageEditor.errors.generic;
+      applyTaken({ [blockId]: { assetId: source, fromAssetId: assetId, ...info } });
+      return null;
+    },
+    [applyTaken, beforeEditImage, pageId, sources, worldId],
+  );
 
   // ── Ayudantes ─────────────────────────────────────────────────────
   /** El bloque vacío inicial solo se crea en la base cuando se escribe algo. */
@@ -1078,6 +1208,18 @@ export function BlockEditor({
               record("text", block.id);
               updateBlock(block.id, { content: { caption } });
             }}
+            canEditImage={!playerMode && assetId !== undefined && !!images[assetId]}
+            editHref={
+              assetId
+                ? editorHref(worldSlug, assetId, { kind: "bloque", id: block.id, pageId }, pathname)
+                : null
+            }
+            onBeforeEdit={beforeEditImage}
+            onRevert={
+              !playerMode && assetId && sources[assetId]
+                ? () => revertBlockImage(block.id, assetId)
+                : undefined
+            }
           />
         );
       }

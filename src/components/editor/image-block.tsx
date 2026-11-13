@@ -1,8 +1,10 @@
 "use client";
 
-import { ImagePlus, Loader2 } from "lucide-react";
+import { ImagePlus, Loader2, Undo2 } from "lucide-react";
+import { useState } from "react";
 import { es } from "@/i18n/es";
 import type { ImageInfo } from "@/server/queries/assets";
+import { EditImageLink } from "../image-editor/edit-image-link";
 import { useImageUpload } from "./use-image-upload";
 
 type Props = {
@@ -13,11 +15,48 @@ type Props = {
   missing: boolean;
   onUploaded: (assetId: string, image: ImageInfo) => void;
   onCaption: (caption: string) => void;
+  /** F9a: solo el GM, y con la imagen ya guardada. Sin esto (jugador) no hay botón de edición. */
+  canEditImage: boolean;
+  /** Enlace a la pantalla del editor de imágenes (`editorHref`). */
+  editHref: string | null;
+  /** Se espera antes de abrir el editor (que termine el autoguardado). `false`: no se abre. */
+  onBeforeEdit?: () => Promise<boolean>;
+  /**
+   * La imagen ya salió del editor: vuelve a la original. Devuelve un error en español, o `null` si salió bien.
+   * Solo se pasa si el bloque se puede «volver a la original».
+   */
+  onRevert?: () => Promise<string | null>;
 };
 
 // Bloque de imagen del editor (ED-05): elegir, comprimir a WebP en el navegador, subir y poner pie.
-export function ImageBlock({ worldId, caption, image, missing, onUploaded, onCaption }: Props) {
+export function ImageBlock({
+  worldId,
+  caption,
+  image,
+  missing,
+  onUploaded,
+  onCaption,
+  canEditImage,
+  editHref,
+  onBeforeEdit,
+  onRevert,
+}: Props) {
   const { upload, uploading, error } = useImageUpload(worldId);
+  const [reverting, setReverting] = useState(false);
+  const [revertError, setRevertError] = useState<string | null>(null);
+
+  const revert = async () => {
+    if (!onRevert || !window.confirm(es.imageEditor.revertConfirm)) return;
+    setRevertError(null);
+    setReverting(true);
+    try {
+      setRevertError(await onRevert());
+    } catch {
+      setRevertError(es.imageEditor.errors.generic);
+    } finally {
+      setReverting(false);
+    }
+  };
 
   const pick = async (file: File | undefined) => {
     const uploaded = await upload(file);
@@ -28,6 +67,11 @@ export function ImageBlock({ worldId, caption, image, missing, onUploaded, onCap
     return (
       <div className="flex flex-col gap-1">
         {missing && <p className="text-wiki-muted text-xs">{es.blocks.imageMissing}</p>}
+        {revertError && (
+          <p role="alert" className="text-wiki-danger text-xs">
+            {revertError}
+          </p>
+        )}
         <label
           className={`border-wiki-border bg-wiki-panel rounded-wiki text-wiki-muted hover:text-wiki-text flex cursor-pointer items-center gap-3 border border-dashed p-4 text-sm ${
             uploading ? "pointer-events-none opacity-60" : ""
@@ -68,10 +112,39 @@ export function ImageBlock({ worldId, caption, image, missing, onUploaded, onCap
       <input
         value={caption}
         onChange={(event) => onCaption(event.target.value)}
+        // Mientras vuelve a la original, lo que se escriba encolaría un guardado con la imagen vieja
+        readOnly={reverting}
         placeholder={es.blocks.imageCaption}
         aria-label={es.blocks.imageCaption}
         className="text-wiki-muted placeholder:text-wiki-muted/60 bg-transparent text-center text-sm outline-none"
       />
+      {canEditImage && editHref && (
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <EditImageLink
+            href={editHref}
+            width={image.width}
+            height={image.height}
+            label={es.imageEditor.editImage}
+            beforeNavigate={onBeforeEdit}
+          />
+          {onRevert && (
+            <button
+              type="button"
+              disabled={reverting}
+              onClick={() => void revert()}
+              className="border-wiki-border bg-wiki-panel hover:bg-wiki-canvas rounded-wiki inline-flex items-center gap-1 border px-2 py-1 text-xs disabled:opacity-60"
+            >
+              <Undo2 size={12} aria-hidden />{" "}
+              {reverting ? es.imageEditor.reverting : es.imageEditor.revertImage}
+            </button>
+          )}
+          {revertError && (
+            <p role="alert" className="text-wiki-danger w-full text-center text-xs">
+              {revertError}
+            </p>
+          )}
+        </div>
+      )}
     </figure>
   );
 }

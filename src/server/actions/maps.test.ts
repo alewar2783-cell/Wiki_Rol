@@ -280,6 +280,22 @@ describe("capas", () => {
     expect(mocks.calls[0]?.payload).toEqual({ opacity: 0 });
   });
 
+  test("updateLayer con assetId cambia asset_id (F9a: la capa editada)", async () => {
+    await updateLayer(LAYER, { assetId: ASSET });
+    expect(mocks.calls[0]).toMatchObject({
+      table: "map_layers",
+      op: "update",
+      payload: { asset_id: ASSET },
+      filters: [["id", LAYER]],
+      selected: "id",
+    });
+  });
+
+  test("updateLayer rechaza un assetId que no es UUID sin tocar la base", async () => {
+    expect((await updateLayer(LAYER, { assetId: "no-es-uuid" })).error).toEqual(expect.any(String));
+    expect(mocks.calls).toEqual([]);
+  });
+
   test.each([
     ["opacidad mayor que 1", { opacity: 1.1 }],
     ["opacidad negativa", { opacity: -0.1 }],

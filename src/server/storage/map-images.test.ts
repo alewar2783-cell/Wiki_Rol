@@ -277,6 +277,33 @@ describe("finalizeMapImage", () => {
     expect(mocks.remove).not.toHaveBeenCalled();
   });
 
+  test("sin kind registra el asset como 'map' (las llamadas actuales no cambian)", async () => {
+    await finalizeMapImage(input);
+    const row = mocks.insert.mock.calls[0]?.[0] as Record<string, unknown>;
+    expect(row.kind).toBe("map");
+  });
+
+  test("con kind 'image' registra el asset como 'image'", async () => {
+    expect(await finalizeMapImage({ ...input, kind: "image" })).toEqual({
+      error: null,
+      assetId: ASSET,
+    });
+    const row = mocks.insert.mock.calls[0]?.[0] as Record<string, unknown>;
+    expect(row.kind).toBe("image");
+  });
+
+  test("un kind desconocido ('audio') devuelve error y no toca nada", async () => {
+    const result = await finalizeMapImage({
+      ...input,
+      kind: "audio" as unknown as "image",
+    });
+    expect(result).toEqual({ error: es.maps.errors.failed });
+    expect(mocks.insert).not.toHaveBeenCalled();
+    expect(mocks.info).not.toHaveBeenCalled();
+    expect(mocks.update).not.toHaveBeenCalled();
+    expect(mocks.remove).not.toHaveBeenCalled();
+  });
+
   test("el límite exacto de 8000 px se acepta", async () => {
     expect(await finalizeMapImage({ ...input, width: 8000, height: 1 })).toEqual({
       error: null,

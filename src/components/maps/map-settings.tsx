@@ -1,9 +1,10 @@
 "use client";
 
 import { Trash2 } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { es } from "@/i18n/es";
+import { editorHref } from "@/lib/image-edit/targets";
 import { MAX_MAP_NAME } from "@/lib/maps/limits";
 import type { MapData } from "@/lib/maps/types";
 import { ACCEPTED_MAP_TYPES } from "@/lib/maps/upload";
@@ -11,7 +12,8 @@ import type { AudienceGroups } from "@/lib/visibility";
 import { deleteMap, setMapVisibility, updateMap } from "@/server/actions/maps";
 import type { ExpansionOption } from "@/server/queries/expansions";
 import type { MapGmInfo } from "@/server/queries/maps";
-import { AudienceField, ErrorLine, useEditorRun } from "./editor-parts";
+import { EditImageLink } from "../image-editor/edit-image-link";
+import { AudienceField, ErrorLine, revertToOriginal, useEditorRun } from "./editor-parts";
 import { PageSearch } from "./page-search";
 import { useMapUpload } from "./use-map-upload";
 
@@ -23,13 +25,24 @@ type Props = {
   data: MapData;
   /** Lo que puso el GM: quién ve el mapa y de qué expansión es. */
   info: MapGmInfo["map"];
+  /** F9a: la imagen base salió del editor de imágenes (se puede «volver a la original»). */
+  baseEdited: boolean;
   groups: AudienceGroups;
   expansions: ExpansionOption[];
 };
 
 // Ajustes del mapa: nombre, página asociada, expansión, visibilidad, imagen base y borrado.
-export function MapSettings({ worldId, worldSlug, data, info, groups, expansions }: Props) {
+export function MapSettings({
+  worldId,
+  worldSlug,
+  data,
+  info,
+  baseEdited,
+  groups,
+  expansions,
+}: Props) {
   const router = useRouter();
+  const pathname = usePathname();
   const { run, error, setError, pending } = useEditorRun();
   const { upload, uploading, warning, error: uploadError, clear } = useMapUpload(worldId);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -52,6 +65,17 @@ export function MapSettings({ worldId, worldSlug, data, info, groups, expansions
       updateMap(data.id, { baseAssetId: image.assetId, width: image.width, height: image.height }),
     );
     setFileKey((key) => key + 1);
+  };
+
+  const revertBase = () => {
+    if (!window.confirm(es.imageEditor.revertConfirm)) return;
+    void run(() =>
+      revertToOriginal({
+        worldId,
+        target: { kind: "mapa", id: data.id },
+        currentAssetId: data.baseAssetId,
+      }),
+    );
   };
 
   const removeMap = async () => {
@@ -161,6 +185,24 @@ export function MapSettings({ worldId, worldSlug, data, info, groups, expansions
             className="text-xs disabled:opacity-60"
           />
         </label>
+        <div className="flex flex-wrap items-center gap-2">
+          <EditImageLink
+            href={editorHref(worldSlug, data.baseAssetId, { kind: "mapa", id: data.id }, pathname)}
+            width={data.width}
+            height={data.height}
+            label={es.imageEditor.editBaseImage}
+          />
+          {baseEdited && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={revertBase}
+              className="border-wiki-border bg-wiki-panel hover:bg-wiki-canvas rounded-wiki border px-2 py-1 text-xs disabled:opacity-60"
+            >
+              {pending ? es.imageEditor.reverting : es.imageEditor.revertImage}
+            </button>
+          )}
+        </div>
         {uploading && (
           <p role="status" className="text-wiki-muted text-xs">
             {es.maps.uploading}

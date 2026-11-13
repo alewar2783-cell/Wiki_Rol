@@ -1,8 +1,10 @@
 "use client";
 
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { usePathname } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { es } from "@/i18n/es";
+import { editorHref } from "@/lib/image-edit/targets";
 import {
   canMoveLayer,
   layerLimitReached,
@@ -15,18 +17,24 @@ import type { MapLayer } from "@/lib/maps/types";
 import { ACCEPTED_MAP_TYPES } from "@/lib/maps/upload";
 import type { AudienceGroups } from "@/lib/visibility";
 import { addLayer, deleteLayer, setMapVisibility, updateLayer } from "@/server/actions/maps";
-import type { MapAudience } from "@/server/queries/maps";
-import { AudienceField, ErrorLine, useEditorRun } from "./editor-parts";
+import type { MapAudience, MapEditedFlags } from "@/server/queries/maps";
+import { EditImageLink } from "../image-editor/edit-image-link";
+import { AudienceField, ErrorLine, revertToOriginal, useEditorRun } from "./editor-parts";
 import { useMapUpload } from "./use-map-upload";
 
 const text = es.maps.editor.layers;
 
 type Props = {
   worldId: string;
+  worldSlug: string;
   mapId: string;
   layers: MapLayer[];
   /** Quién ve cada capa (lo que puso el GM). */
   audiences: Record<string, MapAudience>;
+  /** F9a: por capa, si su imagen salió del editor de imágenes (se puede «volver a la original»). */
+  edited: MapEditedFlags["layers"];
+  /** F9a: lo que mide la imagen de cada capa (el editor no abre imágenes de más de 4 096 px). */
+  sizes: MapEditedFlags["layerSizes"];
   groups: AudienceGroups;
 };
 
@@ -68,17 +76,26 @@ function OpacityRange({
 }
 
 function LayerRow({
+  worldId,
+  worldSlug,
   layer,
   layers,
   audience,
+  edited,
+  size,
   groups,
 }: {
+  worldId: string;
+  worldSlug: string;
   layer: MapLayer;
   layers: MapLayer[];
   audience: MapAudience | undefined;
+  edited: boolean;
+  size: { width: number | null; height: number | null };
   groups: AudienceGroups;
 }) {
   const { run, error, setError, pending } = useEditorRun();
+  const pathname = usePathname();
   const move = async (direction: "up" | "down") => {
     const position = movedLayerPosition(layers, layer.id, direction);
     if (position === null) {
@@ -135,6 +152,33 @@ function LayerRow({
         disabled={pending}
         onCommit={(opacity) => void run(() => updateLayer(layer.id, { opacity }))}
       />
+      <div className="flex flex-wrap items-center gap-2">
+        <EditImageLink
+          href={editorHref(worldSlug, layer.assetId, { kind: "capa", id: layer.id }, pathname)}
+          width={size.width}
+          height={size.height}
+          label={es.imageEditor.editImage}
+        />
+        {edited && (
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => {
+              if (!window.confirm(es.imageEditor.revertConfirm)) return;
+              void run(() =>
+                revertToOriginal({
+                  worldId,
+                  target: { kind: "capa", id: layer.id },
+                  currentAssetId: layer.assetId,
+                }),
+              );
+            }}
+            className="border-wiki-border bg-wiki-panel hover:bg-wiki-canvas rounded-wiki border px-2 py-1 text-xs disabled:opacity-60"
+          >
+            {es.imageEditor.revertImage}
+          </button>
+        )}
+      </div>
       <AudienceField
         key={`${layer.id}:${current.visibility}:${current.visibleTo.join(",")}`}
         value={current}
@@ -159,7 +203,16 @@ function LayerRow({
 }
 
 // Las capas de imagen del mapa: alta (subiendo la imagen), orden, opacidad, visibilidad y borrado.
-export function LayerEditor({ worldId, mapId, layers, audiences, groups }: Props) {
+export function LayerEditor({
+  worldId,
+  worldSlug,
+  mapId,
+  layers,
+  audiences,
+  edited,
+  sizes,
+  groups,
+}: Props) {
   const { upload, uploading, warning, error: uploadError, clear } = useMapUpload(worldId);
   const { run, error, setError, pending } = useEditorRun();
   const [name, setName] = useState("");
@@ -218,9 +271,13 @@ export function LayerEditor({ worldId, mapId, layers, audiences, groups }: Props
           {ordered.map((layer) => (
             <LayerRow
               key={layer.id}
+              worldId={worldId}
+              worldSlug={worldSlug}
               layer={layer}
               layers={layers}
               audience={audiences[layer.id]}
+              edited={edited[layer.id] === true}
+              size={sizes[layer.id] ?? { width: null, height: null }}
               groups={groups}
             />
           ))}

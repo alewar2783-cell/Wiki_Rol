@@ -567,3 +567,20 @@ insert into public.map_pins (id, world_id, map_id, layer_id, x, y, label, target
    null, 600, 350, 'Fortaleza', 'e1d00000-0000-4000-8000-000000000104', null, 'all'),
   ('e1d00000-0000-4000-8000-000000000e96', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000e93',
    null, 800, 500, 'Entrada secreta', null, 'e1d00000-0000-4000-8000-000000000e90', 'all');
+
+-- F9a (editor de imágenes): una edición OCULTA (canario). Dos assets falsos (sin archivo en Storage): el original (…f96) y
+-- el resultado (…f97), con las mismas medidas, y una `image_edits` cuya anotación de texto lleva CANARIO-anotacion-oculta.
+-- Un bloque `image` oculto del GM en la página del NPC apunta al resultado. Solo el GM lee `image_edits`: ni Ana ni Bruno
+-- deben recibir ese texto, el id del bloque ni los de los archivos; pedir /w/eldoria/imagen/<id>/editar les da 404.
+insert into public.assets (id, world_id, storage_path, kind, mime, size_bytes, width, height, uploaded_by) values
+  ('e1d00000-0000-4000-8000-000000000f96', 'e1d00000-0000-4000-8000-000000000001',
+   'e1d00000-0000-4000-8000-000000000001/CANARIO-imagen-original.webp', 'image', 'image/webp', 10, 800, 600, 'aaaaaaaa-0000-4000-8000-000000000001'),
+  ('e1d00000-0000-4000-8000-000000000f97', 'e1d00000-0000-4000-8000-000000000001',
+   'e1d00000-0000-4000-8000-000000000001/CANARIO-imagen-editada.webp', 'image', 'image/webp', 10, 800, 600, 'aaaaaaaa-0000-4000-8000-000000000001');
+insert into public.image_edits (asset_id, world_id, source_asset_id, annotations, filters, width, height) values
+  ('e1d00000-0000-4000-8000-000000000f97', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000f96',
+   '[{"id": "e1d00000-0000-4000-8000-000000000f98", "type": "text", "x": 100, "y": 100, "text": "CANARIO-anotacion-oculta", "fontSize": 24, "color": "#ef4444"}]',
+   '{}', 800, 600);
+insert into public.blocks (id, world_id, page_id, parent_block_id, type, content, position, visibility, visible_to) values
+  ('e1d00000-0000-4000-8000-000000000b91', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000115', null, 'image',
+   '{"asset_id": "e1d00000-0000-4000-8000-000000000f97", "caption": "CANARIO-imagen-oculta"}', 'a4', 'gm', '{}');

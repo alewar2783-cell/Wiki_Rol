@@ -3,6 +3,7 @@
 import {
   createMapImageUpload,
   finalizeMapImage,
+  type ImageKind,
   type MapImageUploadTicket,
 } from "@/server/storage/map-images";
 
@@ -22,6 +23,7 @@ export async function confirmMapImage(input: {
   width: number;
   height: number;
   withThumb: boolean;
+  kind?: ImageKind;
 }): Promise<{ error: string } | { error: null; assetId: string }> {
   return finalizeMapImage(input);
 }

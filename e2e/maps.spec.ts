@@ -1,6 +1,23 @@
-import { deflateSync } from "node:zlib";
-import { type Dialog, expect, type Locator, type Page, test } from "@playwright/test";
-import { person, playAsLyra, playLosLobos, shown, signIn, tree, watchLeaks } from "./helpers";
+import { expect, type Locator, type Page, test } from "@playwright/test";
+import {
+  canvas,
+  center,
+  createMap,
+  editPanel,
+  mapFile,
+  person,
+  placePin,
+  playAsLyra,
+  playLosLobos,
+  region,
+  removeMap,
+  shown,
+  signIn,
+  startEditing,
+  stopEditing,
+  tree,
+  watchLeaks,
+} from "./helpers";
 
 // Los mapas de la F8b de punta a punta, con los usuarios del seed: el GM crea mapas con imágenes reales (PNG de un
 // solo color que genera la propia prueba), pone pines y capas, y Ana los ve. Cada prueba crea sus mapas con un nombre
@@ -19,99 +36,7 @@ const HIDDEN_LAYER_ASSET = ID("f94");
 const HIDDEN_PAGE = ID("104");
 const NPC = ID("115"); // Capitana Vesna, visible para todos
 const VISIBLE_MAP_URL = `/w/eldoria/mapas/${VISIBLE_MAP}`;
-
-// --- Imágenes -------------------------------------------------------------------------------------------
-
-const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
-  let c = n;
-  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-  return c >>> 0;
-});
-
-function crc32(data: Buffer): number {
-  let c = 0xffffffff;
-  for (const byte of data) c = CRC_TABLE[(c ^ byte) & 0xff]! ^ (c >>> 8);
-  return (c ^ 0xffffffff) >>> 0;
-}
-
-function pngChunk(type: string, data: Buffer): Buffer {
-  const body = Buffer.concat([Buffer.from(type, "ascii"), data]);
-  const length = Buffer.alloc(4);
-  length.writeUInt32BE(data.length);
-  const crc = Buffer.alloc(4);
-  crc.writeUInt32BE(crc32(body));
-  return Buffer.concat([length, body, crc]);
-}
-
-/** Un PNG de un solo color (RGBA, 8 bits): lo bastante real para que el navegador lo decodifique y lo pase a WebP. */
-function solidPng(
-  width: number,
-  height: number,
-  [r, g, b, a]: [number, number, number, number],
-): Buffer {
-  const header = Buffer.alloc(13);
-  header.writeUInt32BE(width, 0);
-  header.writeUInt32BE(height, 4);
-  header[8] = 8; // 8 bits por canal
-  header[9] = 6; // RGBA
-  const row = Buffer.alloc(1 + width * 4); // filtro 0 + los píxeles
-  for (let x = 0; x < width; x++) row.set([r, g, b, a], 1 + x * 4);
-  const raw = Buffer.concat(Array.from({ length: height }, () => row));
-  return Buffer.concat([
-    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-    pngChunk("IHDR", header),
-    pngChunk("IDAT", deflateSync(raw)),
-    pngChunk("IEND", Buffer.alloc(0)),
-  ]);
-}
-
-const MAP_SIZE = { width: 1200, height: 800 };
-const mapFile = (color: [number, number, number, number] = [60, 110, 90, 255]) => ({
-  name: "mapa.png",
-  mimeType: "image/png",
-  buffer: solidPng(MAP_SIZE.width, MAP_SIZE.height, color),
-});
 const layerFile = () => mapFile([200, 200, 255, 128]);
-
-// --- Piezas de la pantalla --------------------------------------------------------------------------------
-
-const region = (page: Page | Locator, mapName: string) =>
-  page.getByRole("region", { name: `Mapa: ${mapName}` });
-const canvas = (page: Page, mapName: string) => region(page, mapName).locator(".leaflet-container");
-const editPanel = (page: Page) =>
-  page.getByRole("complementary", { name: "Herramientas de edición del mapa" });
-const startEditing = (page: Page) =>
-  page.getByRole("button", { name: "Editar", exact: true }).click();
-const stopEditing = (page: Page) =>
-  page.getByRole("button", { name: "Listo", exact: true }).click();
-
-/** El GM crea un mapa con una imagen (nace oculto) y se queda en su pantalla. Devuelve su id. */
-async function createMap(gm: Page, name: string): Promise<string> {
-  await gm.goto("/w/eldoria/mapas");
-  const form = gm.getByRole("form", { name: "Nuevo mapa" });
-  await form.getByLabel("Nombre del mapa").fill(name);
-  await form.getByLabel("Imagen del mapa").setInputFiles(mapFile());
-  await form.getByRole("button", { name: "Crear mapa" }).click();
-  await gm.waitForURL(/\/mapas\/[0-9a-f-]{36}$/);
-  await expect(gm.getByRole("heading", { name, level: 1 })).toBeVisible();
-  await expect(region(gm, name)).toBeVisible();
-  return gm.url().split("/").pop()!;
-}
-
-/** En modo edición: un clic en el mapa pone un pin (a `dx`,`dy` píxeles del centro) y se le da etiqueta. */
-async function placePin(gm: Page, mapName: string, dx: number, dy: number, label: string) {
-  const area = canvas(gm, mapName);
-  // (con la imagen puesta: el mapa ya encajó la imagen y un clic antes de tiempo cae fuera de ella)
-  await expect(area.locator("img.leaflet-image-layer").first()).toBeVisible();
-  const box = (await area.boundingBox())!;
-  await gm.mouse.click(box.x + box.width / 2 + dx, box.y + box.height / 2 + dy);
-  const field = editPanel(gm).getByLabel("Etiqueta");
-  // (el pin nuevo trae la etiqueta vacía: si el panel aún muestra el pin anterior, escribir aquí se lo cambiaría)
-  await expect(field).toHaveValue("");
-  await field.fill(label);
-  await field.press("Enter");
-  await expect(area.locator(".wiki-map-pin__label", { hasText: label })).toBeVisible();
-}
 
 /** En el panel del pin: elige la página de destino buscándola por su título. */
 async function pointToPage(gm: Page, search: string, title: string) {
@@ -130,25 +55,6 @@ async function revealToLosLobos(scope: Locator) {
   await scope
     .getByRole("checkbox", { name: "Los Lobos (La guerra del norte)", exact: true })
     .check();
-}
-
-/** El GM borra el mapa que tiene abierto (Ajustes → Borrar el mapa) y vuelve a la lista. */
-async function removeMap(gm: Page, name: string) {
-  const handle = (dialog: Dialog) =>
-    dialog.type() === "prompt" ? dialog.accept(name) : dialog.accept();
-  gm.on("dialog", handle);
-  if (!(await editPanel(gm).isVisible())) await startEditing(gm);
-  await editPanel(gm).getByRole("tab", { name: "Ajustes" }).click();
-  await editPanel(gm).getByRole("button", { name: "Borrar el mapa" }).click();
-  await gm.waitForURL(/\/mapas$/);
-  gm.off("dialog", handle);
-  await expect(gm.getByRole("link", { name, exact: false })).toHaveCount(0);
-}
-
-/** El centro de un elemento en la pantalla. */
-async function center(locator: Locator) {
-  const box = (await locator.boundingBox())!;
-  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
 const setMarker = (page: Page) =>

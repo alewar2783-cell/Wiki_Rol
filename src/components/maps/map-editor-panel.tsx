@@ -7,7 +7,7 @@ import type { MapData, MapPin } from "@/lib/maps/types";
 import type { AudienceGroups } from "@/lib/visibility";
 import { deletePin, setMapVisibility, updatePin } from "@/server/actions/maps";
 import type { ExpansionOption } from "@/server/queries/expansions";
-import type { MapGmInfo } from "@/server/queries/maps";
+import type { MapEditedFlags, MapGmInfo } from "@/server/queries/maps";
 import { AudienceField, ErrorLine, useEditorRun } from "./editor-parts";
 import { LayerEditor } from "./layer-editor";
 import { MapSettings } from "./map-settings";
@@ -19,6 +19,8 @@ export type EditorTab = "pin" | "layers" | "settings";
 /** Lo que el servidor le da al modo edición del GM (nada de esto llega a un jugador). */
 export type MapGmTools = {
   info: MapGmInfo;
+  /** F9a: si la imagen base y cada capa salieron del editor de imágenes («Volver a la original»). */
+  edited: MapEditedFlags;
   groups: AudienceGroups;
   expansions: ExpansionOption[];
   /** Todos los mapas del mundo (para elegir destino; el formulario quita el propio). */
@@ -166,9 +168,12 @@ export function MapEditorPanel({
         {tab === "layers" && (
           <LayerEditor
             worldId={data.worldId}
+            worldSlug={worldSlug}
             mapId={data.id}
             layers={data.layers}
             audiences={tools.info.layers}
+            edited={tools.edited.layers}
+            sizes={tools.edited.layerSizes}
             groups={tools.groups}
           />
         )}
@@ -178,6 +183,7 @@ export function MapEditorPanel({
             worldSlug={worldSlug}
             data={data}
             info={tools.info.map}
+            baseEdited={tools.edited.baseEdited}
             groups={tools.groups}
             expansions={tools.expansions}
           />
