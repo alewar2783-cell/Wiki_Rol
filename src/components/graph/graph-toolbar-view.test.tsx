@@ -89,6 +89,15 @@ describe("GraphToolbarView", () => {
     );
   });
 
+  it("los saltos solo aparecen con una página enfocada", () => {
+    const without = render();
+    expect(without).not.toContain(es.graph.hops);
+    expect(without).not.toContain("2 saltos");
+    const withFocus = render({ params: { focus: B } });
+    expect(withFocus).toContain(es.graph.hops);
+    expect(withFocus).toContain("2 saltos");
+  });
+
   it("cambiar de colección no pierde el foco ni los saltos", () => {
     const html = render({ params: { focus: B, hops: 3 } });
     expect(linkWith(html, "Personajes")).toContain(

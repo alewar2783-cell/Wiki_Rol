@@ -35,9 +35,5 @@ export type GraphData = {
   totalNodes: number;
 };
 
-/** Tope de nodos del grafo del mundo entero. */
-export const GRAPH_NODE_CAP = 1500;
-/** Tope de nodos del grafo local (alrededor de una página). */
-export const GRAPH_LOCAL_CAP = 500;
 /** Máximo de saltos del grafo local. */
 export const GRAPH_MAX_HOPS = 3;

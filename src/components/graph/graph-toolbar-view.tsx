@@ -91,23 +91,25 @@ export function GraphToolbarView({
         </div>
       )}
 
-      <div className="flex flex-col gap-1">
-        <span id="graph-hops-label" className="text-wiki-muted text-xs font-bold">
-          {es.graph.hops}
-        </span>
-        <div role="group" aria-labelledby="graph-hops-label" className="flex flex-wrap gap-2">
-          {HOPS.map((hops) => (
-            <Link
-              key={hops}
-              href={graphHref(worldSlug, { ...params, hops })}
-              aria-current={params.hops === hops ? "true" : undefined}
-              className={chipClass(params.hops === hops)}
-            >
-              {es.graph.hopsOption(hops)}
-            </Link>
-          ))}
+      {params.focus && (
+        <div className="flex flex-col gap-1">
+          <span id="graph-hops-label" className="text-wiki-muted text-xs font-bold">
+            {es.graph.hops}
+          </span>
+          <div role="group" aria-labelledby="graph-hops-label" className="flex flex-wrap gap-2">
+            {HOPS.map((hops) => (
+              <Link
+                key={hops}
+                href={graphHref(worldSlug, { ...params, hops })}
+                aria-current={params.hops === hops ? "true" : undefined}
+                className={chipClass(params.hops === hops)}
+              >
+                {es.graph.hopsOption(hops)}
+              </Link>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-1">

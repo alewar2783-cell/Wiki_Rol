@@ -35,10 +35,13 @@ export function GraphScreen({ data: incoming, params, worldSlug }: Props) {
   const [mode, setMode] = useState<Mode>("graph");
 
   // Al volver el foco la página se refresca y llega un objeto `data` nuevo aunque no haya cambiado nada:
-  // se conserva el anterior (misma identidad) para no reacomodar el grafo sin necesidad.
+  // se conserva el anterior (misma identidad) para no reacomodar el grafo sin necesidad. Se compara solo
+  // cuando `incoming` cambia de identidad (no en cada render, p. ej. al pasar el cursor por un nodo).
   const [data, setData] = useState(incoming);
-  if (data !== incoming && JSON.stringify(data) !== JSON.stringify(incoming)) {
-    setData(incoming);
+  const [seen, setSeen] = useState(incoming);
+  if (seen !== incoming) {
+    setSeen(incoming);
+    if (JSON.stringify(data) !== JSON.stringify(incoming)) setData(incoming);
   }
 
   const preview = useGraphPreview(worldSlug, data.nodes);

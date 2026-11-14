@@ -94,7 +94,6 @@ export function collectionColors(
 
 export type EdgeStyle = {
   width: number;
-  lineStyle: "solid";
   /** `muted` = la opacidad atenuada del tema; `normal` = la normal. */
   opacityKey: "muted" | "normal";
   arrow: boolean;
@@ -103,8 +102,8 @@ export type EdgeStyle = {
 /** La mención es fina, gris y sin flecha; la relación es sólida y con flecha. */
 export function edgeStyle(kind: GraphEdgeKind): EdgeStyle {
   return kind === "relation"
-    ? { width: 2, lineStyle: "solid", opacityKey: "normal", arrow: true }
-    : { width: 1, lineStyle: "solid", opacityKey: "muted", arrow: false };
+    ? { width: 2, opacityKey: "normal", arrow: true }
+    : { width: 1, opacityKey: "muted", arrow: false };
 }
 
 // --- Íconos ---

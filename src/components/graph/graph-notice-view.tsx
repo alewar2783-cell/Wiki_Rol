@@ -8,7 +8,7 @@ import type { GraphCollection } from "@/lib/graph/types";
 // filtra que algo está oculto.
 
 type Props = {
-  kind: "empty" | "truncated" | "trimmed" | "notFound";
+  kind: "empty" | "truncated" | "trimmed" | "notFound" | "error";
   worldSlug: string;
   /** Solo `truncated`: cuántas páginas tiene el mundo. */
   totalNodes?: number;
@@ -39,6 +39,15 @@ export function GraphNoticeView({ kind, worldSlug, totalNodes, collections = [] 
     return (
       <p role="status" className={`${box} text-wiki-muted`}>
         {es.graph.notFoundNotice}
+      </p>
+    );
+  }
+
+  // Fallo al armar el grafo (p. ej. tiempo de espera de la base): se avisa sin dar detalles
+  if (kind === "error") {
+    return (
+      <p role="alert" className={`${box} text-wiki-muted`}>
+        {es.graph.errorNotice}
       </p>
     );
   }

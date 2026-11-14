@@ -2086,6 +2086,7 @@ export const es = {
     trimmedNotice:
       "El grafo era demasiado grande: se muestran las páginas más cercanas a la página enfocada.",
     notFoundNotice: "No encontramos esa página, o no tenés acceso a ella.",
+    errorNotice: "No pudimos armar el grafo ahora. Probá de nuevo en un momento.",
     screenLabel: "Grafo de conexiones",
     cardLabel: "Vista previa de la página",
     closeCard: "Cerrar vista previa",

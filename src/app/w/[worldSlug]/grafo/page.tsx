@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { GraphNoticeView } from "@/components/graph/graph-notice-view";
 import { GraphScreen } from "@/components/graph/graph-screen";
 import { es } from "@/i18n/es";
 import { parseGraphParams } from "@/lib/graph/params";
@@ -33,12 +34,17 @@ async function GraphContent({
   const viewAs = await getViewAs(world);
   const graphParams = parseGraphParams(query);
   const data = await getGraph(world.id, graphParams, viewAs?.id);
-  if (!data) notFound();
 
+  // El mundo y la pertenencia ya se resolvieron: `null` acá es un fallo (p. ej. el tiempo de espera de la
+  // base), no una página que no existe.
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-2xl font-bold">{es.graph.title}</h1>
-      <GraphScreen data={data} params={graphParams} worldSlug={world.slug} />
+      {data ? (
+        <GraphScreen data={data} params={graphParams} worldSlug={world.slug} />
+      ) : (
+        <GraphNoticeView kind="error" worldSlug={world.slug} />
+      )}
     </div>
   );
 }

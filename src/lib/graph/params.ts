@@ -36,7 +36,7 @@ export function parseGraphParams(
 
   const rawHops = first(query.saltos);
   const hopsNumber = rawHops !== undefined && /^\d+$/.test(rawHops) ? Number(rawHops) : 1;
-  const hops = (Math.min(Math.max(hopsNumber, 1), GRAPH_MAX_HOPS) || 1) as 1 | 2 | 3;
+  const hops = Math.min(Math.max(hopsNumber, 1), GRAPH_MAX_HOPS) as 1 | 2 | 3;
 
   return { collectionIds, focus: focus ?? null, hops, orphans: first(query.huerfanas) === "1" };
 }

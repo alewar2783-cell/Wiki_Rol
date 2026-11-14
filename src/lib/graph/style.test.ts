@@ -72,7 +72,6 @@ describe("edgeStyle", () => {
     const mention = edgeStyle("mention");
     expect(mention.arrow).toBe(false);
     expect(mention.opacityKey).toBe("muted");
-    expect(mention.lineStyle).toBe("solid");
   });
 
   it("la relación es más gruesa y con flecha", () => {

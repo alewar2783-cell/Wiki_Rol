@@ -53,6 +53,13 @@ describe("GraphNoticeView", () => {
     expect(html).toContain(es.graph.trimmedNotice);
   });
 
+  it("`error` avisa con role=alert y sin detalles", () => {
+    const html = renderToStaticMarkup(<GraphNoticeView kind="error" worldSlug="mi-mundo" />);
+    expect(html).toContain(es.graph.errorNotice);
+    expect(html).toContain('role="alert"');
+    expect(html).not.toContain("<a");
+  });
+
   it("`notFound` no menciona ningún título", () => {
     const html = renderToStaticMarkup(
       <GraphNoticeView
