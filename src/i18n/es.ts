@@ -2057,6 +2057,35 @@ export const es = {
   graph: {
     canvasLabel: (count: number) =>
       count === 1 ? "Grafo de conexiones: 1 página" : `Grafo de conexiones: ${count} páginas`,
+    title: "Grafo",
+    toolbarLabel: "Filtros del grafo",
+    collections: "Colecciones",
+    allCollections: "Todas",
+    hops: "Saltos desde la página enfocada",
+    hopsOption: (count: number) => (count === 1 ? "1 salto" : `${count} saltos`),
+    connections: "Tipos de conexión",
+    kindMention: "Menciones",
+    kindRelation: "Relaciones",
+    showOrphans: "Mostrar páginas sin conexiones",
+    viewAsList: "Ver como lista",
+    listCaption: "Conexiones entre páginas",
+    listSource: "Origen",
+    listConnection: "Conexión",
+    listTarget: "Destino",
+    listEmpty: "No hay conexiones para mostrar con estos filtros.",
+    openPage: "Abrir página",
+    edgeKind: (kind: "mention" | "relation") => (kind === "mention" ? "Mención" : "Relación"),
+    emptyNotice:
+      "No hay nada que mostrar todavía. Cuando las páginas se mencionen o se relacionen, aparecerán acá.",
+    truncatedTitle: (total: number) =>
+      `El mundo tiene ${total} páginas: es demasiado para dibujarlo entero.`,
+    truncatedHelp:
+      "Elegí una colección para ver sus páginas, o abrí una página y usá «Ver en el grafo» para mostrar solo lo que la rodea.",
+    truncatedCollection: (name: string, count: number) =>
+      count === 1 ? `${name} (1 página)` : `${name} (${count} páginas)`,
+    trimmedNotice:
+      "El grafo era demasiado grande: se muestran las páginas más cercanas a la página enfocada.",
+    notFoundNotice: "No encontramos esa página, o no tenés acceso a ella.",
   },
   demo: {
     badge: "Vista previa del diseño (F0) — los datos son de ejemplo",
