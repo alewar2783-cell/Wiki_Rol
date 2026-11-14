@@ -2086,6 +2086,16 @@ export const es = {
     trimmedNotice:
       "El grafo era demasiado grande: se muestran las páginas más cercanas a la página enfocada.",
     notFoundNotice: "No encontramos esa página, o no tenés acceso a ella.",
+    screenLabel: "Grafo de conexiones",
+    cardLabel: "Vista previa de la página",
+    closeCard: "Cerrar vista previa",
+    panelTitle: "Conexiones",
+    panelToggle: "Mostrar u ocultar las conexiones",
+    panelHops: "Saltos",
+    panelLoading: "Cargando las conexiones…",
+    panelError: "No se pudieron cargar las conexiones.",
+    panelEmpty: "Esta página todavía no tiene conexiones.",
+    seeInGraph: "Ver en el grafo",
   },
   demo: {
     badge: "Vista previa del diseño (F0) — los datos son de ejemplo",

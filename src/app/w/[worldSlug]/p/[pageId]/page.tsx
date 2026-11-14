@@ -28,6 +28,7 @@ import {
 } from "@/server/queries/journals";
 import { PageHistoryPanel } from "@/components/history/page-history";
 import { InfoboxEditor } from "@/components/infobox/infobox-editor";
+import { LocalGraphPanel } from "@/components/graph/local-graph-panel";
 import { Backlinks } from "@/components/links/backlinks";
 import { InfoboxView } from "@/components/infobox/infobox-view";
 import { AliasesForm } from "@/components/pages/aliases-form";
@@ -525,6 +526,12 @@ async function PageContent({
 
       {/* PG-06: quién menciona esta página (solo lo que quien lee puede ver) */}
       <Backlinks groups={backlinks} worldSlug={world.slug} />
+
+      {/* F10a: el grafo local de la página (las del diario no son parte del grafo). Cytoscape y los
+          datos se cargan recién al desplegar el panel */}
+      {!journal && (page.kind === "page" || page.kind === "folder") && (
+        <LocalGraphPanel key={page.id} pageId={page.id} worldSlug={world.slug} />
+      )}
 
       {editing && audienceOptions && (
         <section className="border-wiki-border bg-wiki-panel rounded-wiki flex flex-col gap-5 border p-4">
