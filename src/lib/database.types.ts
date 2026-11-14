@@ -1744,6 +1744,9 @@ isOneToOne: false
 "block_plain_text":
 { Args: { "p_content": Json,"p_resolve"?: boolean,"p_world_id": string }; Returns: string
                            },
+"block_restore_is_identical":
+{ Args: { "p_content": Json,"p_id": string,"p_page_id": string,"p_type": string }; Returns: boolean
+                           },
 "build_participation_sheet":
 { Args: { "p_copy_from"?: string,"p_folder_position"?: string,"p_page_position"?: string,"p_participation_id": string,"p_template_id"?: string }; Returns: string
                            },
@@ -1955,6 +1958,9 @@ isOneToOne: false
                            },
 "get_collection_entries":
 { Args: { "p_as_participation"?: string,"p_collection_id": string }; Returns: Json
+                           },
+"get_graph":
+{ Args: { "p_as_participation"?: string,"p_center_page_id"?: string,"p_collection_ids"?: (string)[],"p_hops"?: number,"p_include_orphans"?: boolean,"p_world_id": string }; Returns: Json
                            },
 "get_invite_preview":
 { Args: { "p_code": string }; Returns: {
