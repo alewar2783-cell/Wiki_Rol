@@ -20,7 +20,9 @@ const isUuid = (value: string): boolean => uuid.safeParse(value).success;
 const first = (value: string | string[] | undefined): string | undefined =>
   Array.isArray(value) ? value[0] : value;
 
-export function parseGraphParams(query: Record<string, string | string[] | undefined>): GraphParams {
+export function parseGraphParams(
+  query: Record<string, string | string[] | undefined>,
+): GraphParams {
   const collectionIds = (first(query.c) ?? "")
     .split(",")
     .map((part) => part.trim())
@@ -28,7 +30,9 @@ export function parseGraphParams(query: Record<string, string | string[] | undef
     .slice(0, MAX_COLLECTIONS);
 
   const focusValues = Array.isArray(query.foco) ? query.foco : [query.foco];
-  const focus = focusValues.find((value): value is string => typeof value === "string" && isUuid(value));
+  const focus = focusValues.find(
+    (value): value is string => typeof value === "string" && isUuid(value),
+  );
 
   const rawHops = first(query.saltos);
   const hopsNumber = rawHops !== undefined && /^\d+$/.test(rawHops) ? Number(rawHops) : 1;
@@ -40,7 +44,8 @@ export function parseGraphParams(query: Record<string, string | string[] | undef
 /** La dirección del grafo; omite lo que está en su valor por defecto. */
 export function graphHref(worldSlug: string, params: Partial<GraphParams>): string {
   const parts: string[] = [];
-  if (params.collectionIds?.length) parts.push(`c=${params.collectionIds.map(encodeURIComponent).join(",")}`);
+  if (params.collectionIds?.length)
+    parts.push(`c=${params.collectionIds.map(encodeURIComponent).join(",")}`);
   if (params.focus) parts.push(`foco=${encodeURIComponent(params.focus)}`);
   if (params.hops && params.hops !== 1) parts.push(`saltos=${params.hops}`);
   if (params.orphans) parts.push("huerfanas=1");

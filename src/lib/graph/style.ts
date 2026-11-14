@@ -118,7 +118,8 @@ const escapeXml = (text: string): string =>
  */
 export function nodeIconUrl(icon: string | null, worldSlug: string): string | null {
   const parsed = parsePageIcon(icon);
-  if (parsed.kind === "image") return `/w/${encodeURIComponent(worldSlug)}/imagen/${parsed.assetId}`;
+  if (parsed.kind === "image")
+    return `/w/${encodeURIComponent(worldSlug)}/imagen/${parsed.assetId}`;
   if (parsed.kind === "emoji") {
     const svg =
       `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">` +
