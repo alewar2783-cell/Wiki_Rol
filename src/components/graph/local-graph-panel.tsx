@@ -3,10 +3,15 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { es } from "@/i18n/es";
 import { graphHref } from "@/lib/graph/params";
-import { GRAPH_MAX_HOPS, type GraphData, type GraphEdgeKind } from "@/lib/graph/types";
+import {
+  GRAPH_MAX_HOPS,
+  type GraphData,
+  type GraphEdgeKind,
+  type GraphNode,
+} from "@/lib/graph/types";
 import { loadLocalGraph } from "@/server/actions/graph";
 import { useGraphPreview } from "./graph-preview";
 
@@ -22,8 +27,8 @@ export type LocalGraphStatus = "loading" | "error" | "empty" | "ready";
 const HOPS_OPTIONS = Array.from({ length: GRAPH_MAX_HOPS }, (_, index) => (index + 1) as Hops);
 // En el panel se dibujan siempre los dos tipos de conexión; los interruptores están en la pantalla del grafo.
 const ALL_KINDS: ReadonlySet<GraphEdgeKind> = new Set<GraphEdgeKind>(["mention", "relation"]);
-// Desde este ancho el panel arranca desplegado; por debajo (celular) queda plegado
-const DESKTOP_QUERY = "(min-width: 768px)";
+// Mientras no hay datos el hook de las tarjetas recibe siempre la misma lista (identidad estable)
+const NO_NODES: GraphNode[] = [];
 
 /** Qué mostrar según lo que llegó: sin respuesta = error; sin ninguna arista (solo la página) = vacío. */
 export function localGraphStatus(data: GraphData | null | undefined): LocalGraphStatus {
@@ -46,7 +51,7 @@ type ViewProps = {
   children?: ReactNode;
 };
 
-// La parte visual del panel «Conexiones»: sin hooks, así se prueba con `renderToStaticMarkup`.
+// La parte visual del panel «Conexiones»: sin estado propio, así se prueba con `renderToStaticMarkup`.
 export function LocalGraphPanelView({
   worldSlug,
   pageId,
@@ -59,17 +64,22 @@ export function LocalGraphPanelView({
   children,
 }: ViewProps) {
   const Chevron = open ? ChevronDown : ChevronRight;
+  // Las pantallas anteriores siguen ocultas en el DOM (Activity): los ids no pueden repetirse
+  const uid = useId();
+  const titleId = `${uid}-title`;
+  const bodyId = `${uid}-body`;
+  const hopsLabelId = `${uid}-hops`;
   return (
     <section
-      aria-labelledby="local-graph-title"
+      aria-labelledby={titleId}
       className="border-wiki-border flex flex-col gap-3 border-t pt-4"
     >
-      <h2 id="local-graph-title" className="text-lg font-bold">
+      <h2 id={titleId} className="text-lg font-bold">
         <button
           type="button"
           onClick={onToggle}
           aria-expanded={open}
-          aria-controls="local-graph-body"
+          aria-controls={open ? bodyId : undefined}
           title={es.graph.panelToggle}
           className="hover:text-wiki-accent flex items-center gap-1"
         >
@@ -79,12 +89,12 @@ export function LocalGraphPanelView({
       </h2>
 
       {open && (
-        <div id="local-graph-body" className="flex flex-col gap-3">
+        <div id={bodyId} className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span id="local-graph-hops-label" className="text-wiki-muted text-xs font-bold">
+            <span id={hopsLabelId} className="text-wiki-muted text-xs font-bold">
               {es.graph.panelHops}
             </span>
-            <div role="group" aria-labelledby="local-graph-hops-label" className="flex gap-2">
+            <div role="group" aria-labelledby={hopsLabelId} className="flex gap-2">
               {HOPS_OPTIONS.map((option) => (
                 <button
                   key={option}
@@ -146,52 +156,69 @@ export function LocalGraphPanelView({
   );
 }
 
-const subscribeDesktop = (notify: () => void) => {
-  const media = window.matchMedia(DESKTOP_QUERY);
-  media.addEventListener("change", notify);
-  return () => media.removeEventListener("change", notify);
-};
-const isDesktop = () => window.matchMedia(DESKTOP_QUERY).matches;
-// En el servidor (y al hidratar) se arranca plegado: el celular no paga el costo
-const isDesktopOnServer = () => false;
-
 type Props = {
   pageId: string;
   worldSlug: string;
-  /** Estado inicial: saltos (1 por defecto) y si arranca desplegado (por defecto, según el ancho de la pantalla). */
+  /** Estado inicial: saltos (1 por defecto) y si arranca desplegado (por defecto, plegado en todas las pantallas). */
   initial?: { hops?: Hops; open?: boolean };
 };
 
-// El panel «Conexiones» de cada página (F10a): el grafo local alrededor de la página. Los datos se piden con
-// una server action solo cuando el panel está desplegado, y Cytoscape se carga recién entonces.
+type Loaded = { key: string; data: GraphData | null };
+
+// El panel «Conexiones» de cada página (F10a): el grafo local alrededor de la página. Arranca plegado: los datos
+// se piden con una server action y Cytoscape se carga solo cuando la persona lo despliega. Se vuelven a pedir
+// al desplegar, al cambiar los saltos y al volver el foco a la pestaña; un error se reintenta de la misma forma.
 export function LocalGraphPanel({ pageId, worldSlug, initial }: Props) {
-  const desktop = useSyncExternalStore(subscribeDesktop, isDesktop, isDesktopOnServer);
-  const [userOpen, setUserOpen] = useState<boolean | null>(initial?.open ?? null);
-  const open = userOpen ?? desktop;
+  const [open, setOpen] = useState(initial?.open ?? false);
   const [hops, setHops] = useState<Hops>(initial?.hops ?? 1);
-  const [result, setResult] = useState<{ key: string; data: GraphData | null } | null>(null);
-  const loadedKey = useRef<string | null>(null);
+  const [result, setResult] = useState<Loaded | null>(null);
+  // Cada cambio de `refresh` vuelve a pedir el grafo (al recuperar el foco)
+  const [refresh, setRefresh] = useState(0);
   const key = `${pageId}:${hops}`;
 
+  // Mientras no llegue la respuesta de estos saltos, se muestra «cargando»
+  const current = result?.key === key ? result.data : undefined;
+  const status = localGraphStatus(current);
+  const preview = useGraphPreview(worldSlug, current?.nodes ?? NO_NODES);
+  const { clearCache } = preview;
+
   useEffect(() => {
-    if (!open || loadedKey.current === key) return;
+    if (!open) return;
     let cancelled = false;
     loadLocalGraph(worldSlug, pageId, hops)
       .catch(() => null)
       .then((data) => {
         if (cancelled) return;
-        loadedKey.current = key;
-        setResult({ key, data });
+        setResult((previous) => {
+          if (previous?.key === key && previous.data) {
+            // Si falla el refresco o no cambió nada se conserva lo que ya se dibuja (sin reacomodar)
+            if (!data || JSON.stringify(previous.data) === JSON.stringify(data)) return previous;
+          }
+          return { key, data };
+        });
       });
     return () => {
       cancelled = true;
     };
-  }, [open, key, worldSlug, pageId, hops]);
+  }, [open, key, worldSlug, pageId, hops, refresh]);
 
-  // Mientras no llegue la respuesta de estos saltos, se muestra «cargando»
-  const current = result?.key === key ? result.data : undefined;
-  const status = localGraphStatus(current);
-  const preview = useGraphPreview(worldSlug, current?.nodes ?? []);
+  // Sin canal en vivo: con el panel desplegado, al volver el foco se pide de nuevo
+  useEffect(() => {
+    if (!open) return;
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      clearCache();
+      setRefresh((count) => count + 1);
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [open, clearCache]);
+
+  const toggle = () => {
+    // Al plegar se olvida lo cargado: al desplegar otra vez se pide de nuevo
+    if (open) setResult(null);
+    setOpen(!open);
+  };
 
   return (
     <>
@@ -199,7 +226,7 @@ export function LocalGraphPanel({ pageId, worldSlug, initial }: Props) {
         worldSlug={worldSlug}
         pageId={pageId}
         open={open}
-        onToggle={() => setUserOpen(!open)}
+        onToggle={toggle}
         hops={hops}
         onHopsChange={setHops}
         status={status}

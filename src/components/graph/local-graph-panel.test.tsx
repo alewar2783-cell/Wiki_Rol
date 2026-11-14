@@ -8,7 +8,7 @@ vi.mock("@/server/actions/graph", () => ({ loadLocalGraph: vi.fn() }));
 vi.mock("@/server/actions/links", () => ({ getPagePreview: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
-import { LocalGraphPanelView, localGraphStatus } from "./local-graph-panel";
+import { LocalGraphPanel, LocalGraphPanelView, localGraphStatus } from "./local-graph-panel";
 
 const PAGE = "11111111-1111-4111-8111-111111111111";
 
@@ -60,7 +60,8 @@ describe("LocalGraphPanelView", () => {
     );
     expect(html).toContain(es.graph.panelTitle);
     expect(html).toContain('aria-expanded="false"');
-    expect(html).not.toContain('id="local-graph-body"');
+    expect(html).not.toContain(es.graph.panelLoading);
+    expect(html).not.toContain("aria-controls");
     expect(html).not.toContain(es.graph.seeInGraph);
   });
 
@@ -102,5 +103,37 @@ describe("LocalGraphPanelView", () => {
       <LocalGraphPanelView {...base} open hops={3} status="ready" trimmed />,
     );
     expect(html).toContain(es.graph.trimmedNotice);
+  });
+});
+
+describe("LocalGraphPanel (estado inicial)", () => {
+  it("arranca plegado: ni «cargando» ni lienzo ni selector de saltos", () => {
+    const html = renderToStaticMarkup(<LocalGraphPanel pageId={PAGE} worldSlug="mi-mundo" />);
+    expect(html).toContain(es.graph.panelTitle);
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).not.toContain(es.graph.panelLoading);
+    expect(html).not.toContain(es.graph.hopsOption(1));
+    expect(html).not.toContain("<canvas");
+    expect(html).not.toContain(es.graph.screenLabel);
+  });
+
+  it("con initial.open desplegado muestra «cargando» hasta que lleguen los datos", () => {
+    const html = renderToStaticMarkup(
+      <LocalGraphPanel pageId={PAGE} worldSlug="mi-mundo" initial={{ open: true, hops: 2 }} />,
+    );
+    expect(html).toContain('aria-expanded="true"');
+    expect(html).toContain(es.graph.panelLoading);
+  });
+
+  it("los ids son únicos entre dos paneles (páginas ocultas siguen en el DOM)", () => {
+    const html = renderToStaticMarkup(
+      <>
+        <LocalGraphPanel pageId={PAGE} worldSlug="mi-mundo" />
+        <LocalGraphPanel pageId={PAGE} worldSlug="mi-mundo" />
+      </>,
+    );
+    const ids = [...html.matchAll(/<h2 id="([^"]+)"/g)].map((match) => match[1]);
+    expect(ids).toHaveLength(2);
+    expect(new Set(ids).size).toBe(2);
   });
 });

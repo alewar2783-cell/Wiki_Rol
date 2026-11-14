@@ -119,12 +119,24 @@ export function useGraphPreview(worldSlug: string, nodes: GraphNode[]) {
   useEffect(() => {
     nodesRef.current = nodes;
   });
+  // Llegó otro grafo (p. ej. cambió «Ver como…»): lo cargado antes pudo ser de otra persona
+  useEffect(() => {
+    cache.current.clear();
+  }, [nodes]);
 
   const fetchPreview = useCallback(
     (pageId: string) => {
       let request = cache.current.get(pageId);
       if (!request) {
-        request = getPagePreview(worldSlug, pageId).catch(() => null);
+        const pending = getPagePreview(worldSlug, pageId)
+          .catch(() => null)
+          .then((preview) => {
+            // Un fallo no se recuerda: la próxima vez se vuelve a intentar
+            if (preview === null && cache.current.get(pageId) === pending)
+              cache.current.delete(pageId);
+            return preview;
+          });
+        request = pending;
         cache.current.set(pageId, request);
       }
       return request;
