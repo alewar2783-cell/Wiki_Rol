@@ -149,6 +149,13 @@ Ancho de línea máximo ~75 caracteres en el lienzo.
 - El texto se escribe en un campo flotante sobre el lienzo (no en un `prompt`); lo que se dibuja usa el color y el grosor elegidos. Al llegar a 400 formas aparece un aviso para borrar alguna.
 - **Debajo de `md`** solo dice «El editor es para escritorio». Al aplicar, la pantalla queda ocupada («Aplicando…») hasta volver a la página de origen.
 
+### 3.2e Niebla de guerra (F9b)
+- **Jugadores:** la niebla es **negro opaco** (alfa 255) sobre las celdas ocultas: no se adivina lo que hay debajo. Los **pines** que quedan bajo una celda oculta **no se dibujan**. El borde entre lo revelado y lo oculto es suave: la grilla (≤ 512 celdas por lado) se estira con suavizado y `filter: blur(1px)`.
+- **GM:** la ve **atenuada** (negro con alfa 140 de 255, ≈ 0,55) para saber qué hay debajo, y ve todos los pines. El interruptor **«Ver como jugador»** la pone opaca y oculta los pines tapados, como la ve el grupo.
+- **Capa:** una imagen de Leaflet en un plano propio (`fogPane`) con `z-index` **640**: por encima de los pines (600) y por **debajo** de los tooltips (650) y popups (700), así la etiqueta de un pin visible no queda tapada. No recibe clics. Se dibuja igual en el visor de la pantalla del mapa y en el bloque «Mapa».
+- **Botón «Niebla»** (solo GM, escritorio, junto a «Editar»; no aparece con «Ver como…» ni debajo de `md`): con icono de nube, cambia a **«Listo»** mientras el modo está activo. Mientras tanto el mapa **no se arrastra** (cursor de cruz; la rueda sigue haciendo zoom) y aparece una ayuda en texto pequeño.
+- **Panel «Herramientas de la niebla»** (columna de 22 rem a la derecha del mapa, con los colores del tema: `bg-wiki-panel`, borde `wiki-border`, `rounded-wiki`): estado («Niebla activada para <partida>» con **«Desactivar niebla»**, que pide confirmar, o **«Activar niebla»** con una frase de ayuda); dos filas de herramientas **Revelar** y **Ocultar** (pincel, rectángulo y elipse, como botones con `aria-pressed`); deslizador **«Tamaño del pincel»**; **«Revelar todo»**, **«Ocultar todo»** y **«Deshacer»** (apagado si no hay nada que deshacer); y el interruptor **«Ver como jugador»**. Sin partida en curso solo muestra un mensaje («No hay una partida en curso…»), sin herramientas.
+
 ### 3.3 Menciones y enlaces
 - `[ícono inline 16px] Texto` en `--wiki-link`, sin subrayado; subrayado al hover.
 - Hover (300 ms) → tarjeta de vista previa (imagen, primeras líneas, 3 propiedades).

@@ -21,7 +21,7 @@
 | Tablas | **TanStack Table** + **TanStack Virtual** | Vista Tabla con miles de filas. |
 | Grafo | **Cytoscape.js** (alternativa: Sigma.js si > 5 000 nodos) | Etiquetas en aristas, posiciones fijas, layouts de fuerza. |
 | Mapas | **Leaflet** con `CRS.Simple` (react-leaflet) | Mapas de imagen con zoom, capas y marcadores. |
-| Editor de imagen | **Konva** `10.9.1` + **react-konva** `19.3.2` (F9a, ya instalados, versiones exactas) | Anotaciones, filtros y exportar a WebP; la niebla (9b) los reutilizará. Solo se cargan en el navegador, con `next/dynamic` y `ssr: false`. |
+| Editor de imagen | **Konva** `10.9.1` + **react-konva** `19.3.2` (F9a, ya instalados, versiones exactas) | Anotaciones, filtros y exportar a WebP. La niebla de guerra (9b) **no** los usa: se dibuja como una imagen de Leaflet sobre el mapa. Solo se cargan en el navegador, con `next/dynamic` y `ssr: false`. |
 | Línea de tiempo | **Componente propio** (SVG + virtualización) | Ninguna librería soporta calendarios ficticios. Ver ADR-005. |
 | Búsqueda | **PostgreSQL Full-Text Search** (`tsvector`, `unaccent`, `pg_trgm`) | Respeta RLS de forma natural. Ver ADR-004. |
 | Tests | **Vitest** (unit), **Playwright** (e2e), **pgTAP** (RLS y funciones SQL) | |
@@ -129,7 +129,7 @@ wiki-rol/
 │   │   ├── catalog/              # Pantalla y lista del catálogo de objetos
 │   │   ├── sheet-templates/      # Editor de moldes y aplicar a fichas
 │   │   ├── dice/                 # Botón de tirada, panel de modificadores, bandeja, roll log
-│   │   ├── maps/                 # Visor Leaflet, modo edición, bloque Mapa (F8b) — lógica pura en lib/maps/
+│   │   ├── maps/                 # Visor Leaflet, modo edición, bloque Mapa (F8b) y niebla de guerra (F9b: fog-layer, fog-painter, fog-panel, use-fog-live, use-fog-editor…) — lógica pura en lib/maps/ y lib/fog/
 │   │   ├── image-editor/         # Editor de imágenes (F9a): pantalla, escenario Konva, barra, filtros, «Aplicar» — lógica pura en lib/image-edit/
 │   │   └── audio/                # Bloque de audio + store + reproductor flotante
 │   ├── engines/                  # Lógica PURA (sin React, sin Supabase) → 100% testeable
@@ -144,6 +144,7 @@ wiki-rol/
 │   │   ├── storage/              # Único módulo que habla con Supabase Storage (URLs firmadas)
 │   │   └── admin/                # Único lugar con service_role (restringido)
 │   ├── lib/                      # Utilidades compartidas (cliente y servidor)
+│   │   ├── fog/                  # Niebla de guerra (F9b), lógica pura: máscara (grilla de bits), historial, esquema Zod, elección de partida
 │   │   ├── supabase-browser.ts
 │   │   └── database.types.ts     # Generado: `supabase gen types`
 │   ├── stores/                   # Zustand globales (audio, ui, rollLog)
@@ -201,11 +202,13 @@ features/X  ↛  features/Y internos  (solo a través de features/Y/index.ts)
 | Fichas | `postgres_changes` en `sheet_events` de la ficha abierta (aviso sin datos; se vuelve a pedir lo visible) | Vida, stats, campos |
 | Visibilidad | `broadcast` "invalidate" por mundo al cambiar visibilidad → el cliente re-pide datos | Revelaciones (no se envía el dato en el broadcast) |
 | Presencia | `presence` por página | Quién está aquí |
-| Niebla de guerra | `broadcast` "fog-updated" → el cliente pide la nueva imagen compuesta | |
+| Niebla de guerra (F9b) | `postgres_changes` (INSERT) en `map_fog_events` filtrado por `map_id` (aviso **sin datos**, RLS como `roll_events`); el cliente vuelve a pedir su niebla (`fetchFog`) y además al recuperar el foco y al reconectar | «La niebla de este mapa y esta partida cambió» (nunca la máscara) |
 | Audio sincronizado ❓ | `broadcast` con comando play/pause/seek | |
 
 > Los mensajes `broadcast` **nunca** llevan contenido secreto: solo señales de "algo cambió, vuelve a pedirlo".
 > El dato siempre se obtiene por una consulta sujeta a RLS.
+>
+> **Corrección (F9b):** el diseño inicial decía `broadcast` "fog-updated" para la niebla. Se hizo con una **tabla de avisos sin datos** (`map_fog_events`: un disparador de `map_fog` inserta una fila en cada alta, cambio o baja) y `postgres_changes`, igual que el roll log y las fichas: la RLS decide a quién le llega cada aviso (un jugador de otra partida no recibe ni el aviso), no depende de que el navegador del GM mande nada y ya estaba probado en el repo. Tampoco hay "imagen compuesta" en el servidor: la máscara es una grilla de bits en base64 y el navegador la dibuja.
 
 ---
 
@@ -217,6 +220,7 @@ features/X  ↛  features/Y internos  (solo a través de features/Y/index.ts)
 - **Todo el acceso a archivos pasa por `src/server/storage/`**: si algún día el plan gratuito se queda corto, se cambia de proveedor tocando solo ese módulo (ADR-007). *Estado (F8a):* la carpeta existe y ya contiene lo del audio (`audio.ts`: permiso de subida, confirmación y URL firmada). El código de las imágenes (`src/server/upload-image.ts`, `src/server/queries/assets.ts`) se mueve ahí más adelante.
 - **Mapas (F8b):** igual que el audio, la imagen se sube **directo** a Storage (`src/server/storage/map-images.ts`, acciones en `src/server/actions/map-images.ts`); el registro del asset va primero y después se comprueba el objeto. Rutas: `/w/<slug>/mapas` (lista), `/w/<slug>/mapas/<mapId>` (mapa) y `/w/<slug>/mapa/<assetId>` (archivo). Las consultas y acciones están en `src/server/queries/maps.ts` y `src/server/actions/maps.ts`. El service worker (`public/sw.js` + `public/sw-routes.js`) atiende `audio` y `mapa`.
 - **Imágenes editadas (F9a):** el resultado de «Aplicar» también usa la subida directa de las imágenes de mapa (`requestMapImageUpload` / `confirmMapImage`), que ahora reciben un `kind` (`image` para un bloque, `map` para la base o una capa; `map` por defecto). El archivo es WebP, de las mismas medidas que la original, y con miniatura de 480 px; nunca pisa un archivo. Ruta del editor: `/w/<slug>/imagen/<assetId>/editar?para=<destino>&volver=<ruta>`, con `para=bloque:<id>&pagina=<pageId>`, `para=mapa:<id>` o `para=capa:<id>` (solo GM; `volver` solo admite rutas relativas del mismo mundo). Piezas: `src/lib/image-edit/` (esquema, historial, filtros, formas, exportación, destinos, mensaje pendiente), `src/components/image-editor/`, `src/server/queries/image-edit.ts` (+ `image-edit-target.ts`, `edited-assets.ts`) y `src/server/actions/image-edit.ts`. La ruta `/w/<slug>/imagen/<assetId>` (sin `editar`) sigue siendo la del archivo de las imágenes de página.
+- **Niebla de guerra (F9b):** no usa Storage: la máscara es una grilla de bits de ≤ 512 celdas por lado, en base64, en una columna de `map_fog` (≈ 44 KB como mucho). Piezas: `supabase/migrations/20261121120000_map_fog.sql` (`map_fog` y `map_fog_events`), `src/lib/fog/` (`mask.ts`, `history.ts`, `schema.ts`, `choose.ts`), `src/server/queries/map-fog.ts` (`getFogForViewer`), `src/server/actions/map-fog.ts` (`enableFog`, `saveFog`, `disableFog`, `fetchFog`) y, en `src/components/maps/`, la capa de Leaflet (`fog-layer.tsx`, plano propio con `z-index` 640), el aviso en vivo (`use-fog-live.ts`, `fog-state.ts`) y el modo «Niebla» del GM (`fog-painter.tsx`, `fog-tools.ts`, `fog-panel.tsx`, `use-fog-editor.ts`, `fog-sync.ts`). La pantalla del mapa (`map-screen.tsx`) y el bloque «Mapa» (`map-embed.tsx`, cuyo `loadMapEmbed` devuelve también la niebla) la integran. Tiempo real: ver §5.
 - **Audios (F8a):** el navegador sube **directo** a Storage con una URL firmada de subida (Vercel corta las peticiones de ~4,5 MB) y después `confirmAudioUpload` registra el asset comprobando el tamaño y el tipo reales.
 
 ### 6.1 Cuidar el plan gratuito
