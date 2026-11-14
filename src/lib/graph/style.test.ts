@@ -50,6 +50,16 @@ describe("collectionColors", () => {
     });
   }
 
+  it("con un fondo de tono medio prueba también la otra dirección", () => {
+    const theme = { bg: "#999999", accent: "#7c3aed", text: "#111111" };
+    const colors = collectionColors(collections, theme);
+    for (const color of colors.values()) {
+      expect(contrastRatio(color, theme.bg)).toBeGreaterThanOrEqual(3);
+    }
+    const first = collections.slice(0, 8).map((c) => colors.get(c.id));
+    expect(new Set(first).size).toBe(8);
+  });
+
   it("es determinista", () => {
     expect([...collectionColors(collections, themes[0]!)]).toEqual([
       ...collectionColors(collections, themes[0]!),
@@ -80,6 +90,10 @@ describe("nodeIconUrl", () => {
 
   it("una imagen del mundo pasa a su ruta", () => {
     expect(nodeIconUrl(`asset:${UUID}`, "eldoria")).toBe(`/w/eldoria/imagen/${UUID}`);
+  });
+
+  it("codifica el slug del mundo en la ruta", () => {
+    expect(nodeIconUrl(`asset:${UUID}`, "a/b?x")).toBe(`/w/a%2Fb%3Fx/imagen/${UUID}`);
   });
 
   it("nulo o inválido da null", () => {

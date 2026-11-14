@@ -53,15 +53,23 @@ function hslToHex({ h, s, l }: Hsl): string {
   return `#${channel(0)}${channel(8)}${channel(4)}`;
 }
 
-/** Mueve la luminosidad (hacia lo claro en fondos oscuros y al revés) hasta llegar al contraste mínimo. */
-function withContrast(hue: number, background: string): string | null {
-  const towardsLight = luminance(background) < 0.4;
-  for (let step = 0; step <= 40; step += 1) {
-    const l = towardsLight ? 0.55 + step * 0.01 : 0.5 - step * 0.01;
+/** Mueve la luminosidad en una dirección hasta llegar al contraste mínimo; `null` si no llega. */
+function search(hue: number, background: string, towardsLight: boolean): string | null {
+  for (let step = 0; step <= 45; step += 1) {
+    const l = towardsLight ? 0.5 + step * 0.01 : 0.5 - step * 0.01;
     const color = hslToHex({ h: hue, s: SATURATION, l });
     if (contrastRatio(color, background) >= MIN_CONTRAST) return color;
   }
   return null;
+}
+
+/**
+ * Ajusta la luminosidad hasta cumplir el contraste: primero hacia lo claro en fondos oscuros y hacia lo
+ * oscuro en fondos claros; si no llega (fondos de tono medio), prueba la otra dirección.
+ */
+function withContrast(hue: number, background: string): string | null {
+  const towardsLight = luminance(background) < 0.4;
+  return search(hue, background, towardsLight) ?? search(hue, background, !towardsLight);
 }
 
 /**
@@ -110,7 +118,7 @@ const escapeXml = (text: string): string =>
  */
 export function nodeIconUrl(icon: string | null, worldSlug: string): string | null {
   const parsed = parsePageIcon(icon);
-  if (parsed.kind === "image") return `/w/${worldSlug}/imagen/${parsed.assetId}`;
+  if (parsed.kind === "image") return `/w/${encodeURIComponent(worldSlug)}/imagen/${parsed.assetId}`;
   if (parsed.kind === "emoji") {
     const svg =
       `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">` +

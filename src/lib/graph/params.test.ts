@@ -55,6 +55,20 @@ describe("graphHref", () => {
     );
   });
 
+  it("codifica los valores: un foco con & no añade parámetros", () => {
+    const href = graphHref("eldoria", { focus: "a&b=1" });
+    expect(href).toBe("/w/eldoria/grafo?foco=a%26b%3D1");
+    expect(new URL(href, "http://x").searchParams.get("saltos")).toBeNull();
+    expect([...new URL(href, "http://x").searchParams.keys()]).toEqual(["foco"]);
+  });
+
+  it("codifica el slug y cada colección, pero deja la coma separadora", () => {
+    expect(graphHref("a/b?x", {})).toBe("/w/a%2Fb%3Fx/grafo");
+    expect(graphHref("eldoria", { collectionIds: ["x&saltos=3", "y"] })).toBe(
+      "/w/eldoria/grafo?c=x%26saltos%3D3,y",
+    );
+  });
+
   it("escribe colecciones y huérfanas", () => {
     expect(graphHref("eldoria", { collectionIds: [ID, OTHER], orphans: true })).toBe(
       `/w/eldoria/grafo?c=${ID},${OTHER}&huerfanas=1`,
