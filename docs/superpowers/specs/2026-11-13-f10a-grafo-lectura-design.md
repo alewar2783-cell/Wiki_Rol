@@ -74,7 +74,7 @@ nodo, ni como arista, ni como «???». Es una herramienta de orientación, no de
 - **«Ver como lista»:** un interruptor que muestra las mismas conexiones como una **tabla** (origen → destino, tipo, etiqueta). Es
   la alternativa accesible (el `<canvas>` no se lee con lector de pantalla) y lo que permite probar con Playwright qué llegó a
   cada cuenta.
-- **Panel «Conexiones» en cada página:** junto a «Páginas que mencionan esto»; plegado por defecto en el celular, y el grafo
+- **Panel «Conexiones» en cada página:** junto a «Páginas que mencionan esto»; plegado por defecto en todos los tamaños (se corrigió durante la ejecución), y el grafo
   se carga (con Cytoscape) recién al desplegarlo, para que las páginas no paguen el costo de la librería. Muestra 1 salto con
   selector hasta 3 y un enlace «Ver en el grafo» a la pantalla con `foco` y `saltos`.
 - **Barra lateral:** entrada «Grafo» para todos los miembros (`graphHref`, como `mapsHref`).
