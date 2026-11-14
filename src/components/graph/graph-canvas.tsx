@@ -149,10 +149,15 @@ function GraphCanvasView({ data, enabledKinds, worldSlug, focusId, onHover, onSe
     let cancelled = false;
     let instance: cytoscape.Core | null = null;
     void (async () => {
-      const [{ default: cytoscapeLib }, { default: fcose }] = await Promise.all([
-        import("cytoscape"),
-        import("cytoscape-fcose"),
-      ]);
+      let modules;
+      try {
+        modules = await Promise.all([import("cytoscape"), import("cytoscape-fcose")]);
+      } catch {
+        // Sin las librerías no hay lienzo: queda marcado para quien lo observe
+        if (!cancelled && containerRef.current) containerRef.current.dataset.graphReady = "error";
+        return;
+      }
+      const [{ default: cytoscapeLib }, { default: fcose }] = modules;
       if (cancelled || !containerRef.current) return;
       if (!fcoseRegistered) {
         cytoscapeLib.use(fcose);

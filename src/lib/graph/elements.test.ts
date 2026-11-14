@@ -44,8 +44,9 @@ describe("toElements", () => {
       label: "A",
       color: "#ff0000",
       size: nodeSize(4, 4),
-      icon: null,
     });
+    // Sin ícono la clave no existe (un `null` activaría el selector `node[icon]` de Cytoscape)
+    expect(nodes[0]?.data).not.toHaveProperty("icon");
     expect(nodes[1]?.data.color).toBe("#888888");
     expect(nodes[1]?.data.icon).toMatch(/^data:image\/svg\+xml/);
   });

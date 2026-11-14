@@ -20,23 +20,26 @@ export function toElements(
   const maxDegree = data.nodes.reduce((max, node) => Math.max(max, node.degree), 0);
   const ids = new Set(data.nodes.map((node) => node.id));
 
-  const nodes: ElementDefinition[] = data.nodes.map((node) => ({
-    data: {
-      id: node.id,
-      label: node.title,
-      color:
-        (node.collectionId ? options.colors.get(node.collectionId) : undefined) ??
-        options.fallbackColor,
-      size: nodeSize(node.degree, maxDegree),
-      icon: nodeIconUrl(node.icon, options.worldSlug),
-      kind: node.kind,
-    },
-  }));
+  const nodes: ElementDefinition[] = data.nodes.map((node) => {
+    const icon = nodeIconUrl(node.icon, options.worldSlug);
+    return {
+      data: {
+        id: node.id,
+        label: node.title,
+        color:
+          (node.collectionId ? options.colors.get(node.collectionId) : undefined) ??
+          options.fallbackColor,
+        size: nodeSize(node.degree, maxDegree),
+        // Sin ícono la clave no existe: el selector `node[icon]` de Cytoscape da por presente un `null`
+        ...(icon ? { icon } : {}),
+        kind: node.kind,
+      },
+    };
+  });
 
   const edges: ElementDefinition[] = data.edges
     .filter(
-      (edge) =>
-        options.enabledKinds.has(edge.kind) && ids.has(edge.source) && ids.has(edge.target),
+      (edge) => options.enabledKinds.has(edge.kind) && ids.has(edge.source) && ids.has(edge.target),
     )
     .map((edge) => ({
       data: {
