@@ -51,7 +51,10 @@ async function counts(canvas: Locator) {
 
 async function positionsOf(canvas: Locator): Promise<Record<string, [number, number]>> {
   const raw = await canvas.getAttribute("data-node-positions");
-  expect(raw, "el grafo tiene más de 200 nodos o aún no terminó").not.toBeNull();
+  expect(
+    raw,
+    "sin data-node-positions: el lienzo aún no terminó o el grafo supera los 200 nodos (si el seed creció, acota ese caso con un foco o una colección)",
+  ).not.toBeNull();
   return JSON.parse(raw!);
 }
 
@@ -105,7 +108,8 @@ test("Ana ve menos que el GM: lo oculto no llega ni al lienzo ni a la lista, y �
   const ana = await openAsLyra(browser);
   const gm = await openAsGm(browser);
 
-  // Ana: el mundo entero. Sin Aldric III, ni el Oasis, ni El traidor entre sus nodos
+  // Ana: el mundo entero. Sin Aldric III, ni el Oasis, ni El traidor entre sus nodos. (Depende de que el grafo de Ana tenga
+  // 200 nodos o menos —hoy 195—: por encima el lienzo no publica `data-node-positions`.)
   await ana.page.goto(GRAPH);
   const anaCanvas = await readyCanvas(ana.page);
   const anaCounts = await counts(anaCanvas);
@@ -238,10 +242,18 @@ test("el filtro por colección, las páginas sin conexiones y los avisos de vac�
   const worldCounts = await counts(world);
 
   // Relaciones y menciones se pueden apagar: sin relaciones solo quedan las dos menciones entre Vesna y Puerto Niebla
-  await page.getByRole("checkbox", { name: "Relaciones" }).uncheck();
+  const relations = page.getByRole("checkbox", { name: "Relaciones" });
+  await relations.uncheck();
   await expect(world).toHaveAttribute("data-graph-edges", "2");
   await readyCanvas(page);
-  await page.getByRole("checkbox", { name: "Relaciones" }).check();
+  await relations.check();
+  await expect(world).toHaveAttribute("data-graph-edges", String(worldCounts.edges));
+  await readyCanvas(page);
+
+  // Regresión: apagar y volver a encender SIN esperar entre un cambio y otro (el layout animado quedaba a medias y
+  // `data-graph-ready` se quedaba en «false» para siempre)
+  await relations.uncheck();
+  await relations.check();
   await expect(world).toHaveAttribute("data-graph-edges", String(worldCounts.edges));
   await readyCanvas(page);
 
@@ -320,11 +332,15 @@ test("el panel «Conexiones» de la Capitana Vesna: 1 salto, 2 saltos y «Ver en
     page.getByRole("group", { name: "Filtros del grafo" }).getByRole("link", { name: "2 saltos" }),
   ).toHaveAttribute("aria-current", "true");
 
-  // El GM, en el mismo panel, ve también lo que a Ana no le llega (Aldric III y El traidor)
+  // El GM, en el mismo panel, ve también lo que a Ana no le llega: Aldric III (bloque `gm`) y El traidor (oculta)
   await gm.page.goto(VESNA_PAGE);
   const gmPanel = await openConnections(gm.page);
   const gmLocal = await readyCanvas(gmPanel);
-  expect((await counts(gmLocal)).nodes).toBeGreaterThan(2);
+  expect(await counts(gmLocal)).toEqual({ nodes: 4, edges: 4 }); // ella, Puerto Niebla, Aldric III y El traidor
+  const gmPositions = await positionsOf(gmLocal);
+  for (const visible of [VESNA, PUERTO_NIEBLA, ALDRIC, TRAIDOR]) {
+    expect(gmPositions).toHaveProperty([visible]);
+  }
 
   expect(await ana.leaks()).toEqual([]);
   await ana.page.context().close();

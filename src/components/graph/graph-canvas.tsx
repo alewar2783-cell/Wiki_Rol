@@ -270,12 +270,15 @@ function GraphCanvasView({ data, enabledKinds, worldSlug, focusId, onHover, onSe
     }
 
     const big = nodes.length > BIG_GRAPH;
-    // Las opciones propias de `fcose` no están en los tipos de Cytoscape
+    // Las opciones propias de `fcose` no están en los tipos de Cytoscape.
+    // Sin animación: con `animate: true` el `layoutstop` solo llega cuando terminan las animaciones de los nodos, y si el
+    // efecto se repite antes de que acaben (p. ej. al alternar un tipo de arista dos veces seguidas) los nodos nuevos,
+    // con los mismos ids, nunca se animan y el layout no termina jamás (`data-graph-ready` se quedaba en «false»).
+    // Sin animación el `layoutstop` sale dentro de `layout.run()`.
     const layout = cy.layout({
       name: "fcose",
       quality: big ? "draft" : "default",
-      animate: !big,
-      animationDuration: 500,
+      animate: false,
       randomize: true,
       fit: true,
       padding: 30,

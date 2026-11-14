@@ -78,7 +78,7 @@ async function playAs(page: Page, label: string) {
 }
 
 test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) => {
-  test.setTimeout(120_000); // recorre muchas páginas; en modo desarrollo cada una se compila la 1.ª vez
+  test.setTimeout(180_000); // recorre muchas páginas (y el grafo, que carga Cytoscape); en modo desarrollo cada una se compila la 1.ª vez
   const leaksSoFar = watchLeaks(page);
   await signIn(page, "ana@wiki.local");
 
