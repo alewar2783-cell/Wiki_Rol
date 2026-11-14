@@ -2054,6 +2054,10 @@ export const es = {
     settings: "Ajustes",
     catalog: "Catálogo",
   },
+  graph: {
+    canvasLabel: (count: number) =>
+      count === 1 ? "Grafo de conexiones: 1 página" : `Grafo de conexiones: ${count} páginas`,
+  },
   demo: {
     badge: "Vista previa del diseño (F0) — los datos son de ejemplo",
   },
