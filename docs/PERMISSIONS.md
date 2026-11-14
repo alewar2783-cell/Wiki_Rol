@@ -47,7 +47,8 @@
 | Ver misiones de su partida (diario de misiones) | ✅ | Las reveladas (nacen ocultas) | ❌ |
 | Campañas, partidas, invitaciones, personajes, participaciones | ✅ | ❌ | ❌ |
 | Tirar dados / ver roll log de la partida | ✅ (incl. ocultas) | ✅ (sin ocultas ajenas) | ❌ |
-| Mapas: pines, capas, niebla | ✅ | Ver lo visible + la niebla de su partida (❓ M-04 pines propios) | ❌ |
+| Mapas: pines, capas | ✅ | Ver lo visible (❓ M-04 pines propios) | ❌ |
+| Niebla de guerra (F9b): activar, pintar y desactivar | ✅ | ❌ (ve solo la niebla de **su** partida, ya dibujada; con participación activa, solo la suya) | ❌ |
 | Editor de imágenes (F9a): editar, aplicar y volver a la original; ver las anotaciones y filtros guardados (`image_edits`) | ✅ | ❌ (ve solo la imagen resultante, si ve el bloque, mapa o capa que la usa) | ❌ |
 | Iniciar/terminar sesión de juego de una partida | ✅ | ❌ | ❌ |
 | "Ver como" participación/jugador | ✅ | ❌ | ❌ |
@@ -152,6 +153,14 @@ Las campañas, partidas, participaciones y sesiones son visibles para todos los 
 ```
 playthrough_id = any ((select my_playthrough_ids())::uuid[])  or  world_id = any ((select my_gm_world_ids())::uuid[])
 ```
+
+**Niebla de guerra (F9b, `map_fog` y `map_fog_events`):**
+
+- **Lectura de `map_fog`:** la fila es de una partida **propia** (la condición de arriba, GM del mundo incluido) **y** quien pregunta **ve el mapa** (un `exists` sobre `maps` que pasa por su RLS). Un jugador de otra partida no recibe la máscara; uno que no ve el mapa (oculto) tampoco.
+- **Escritura:** solo el GM del mundo (políticas de insertar, actualizar y borrar, y permisos por columna: no se cambian `world_id`, `map_id` ni `playthrough_id`). Un jugador obtiene `42501` al insertar o al cambiar la niebla (el disparador mira «¿es GM?» antes que cualquier otra cosa, para que no pueda sondear mapas por los mensajes de error) y 0 filas al actualizar o borrar. Las acciones `enableFog`, `saveFog` y `disableFog` comprueban primero que quien llama es GM y tratan 0 filas como fallo.
+- **Qué niebla se entrega:** el servidor elige **una sola** fila (`getFogForViewer`): al GM, la de la partida en curso; al GM con «Ver como…», la de esa participación (opaca, sin herramientas); a un jugador con participación activa, **solo la de esa partida** (nunca la de otra, ni como respaldo); sin participación activa, la única que tenga o la más reciente. La máscara de otra partida no sale ni del servidor.
+- **Avisos de tiempo real (`map_fog_events`):** se leen **como `roll_events`** (partidas propias o GM del mundo) y nadie los escribe directo: los crea un disparador de `map_fog`. **No llevan la máscara**: cada cliente vuelve a pedirla por una consulta sujeta a RLS (principio 4). Un jugador de otra partida no recibe ni el aviso (Realtime respeta la RLS).
+- **Puntos aceptados:** (1) los avisos exponen el `map_id` de mapas ocultos a los jugadores de **esa** partida (un id, sin nombre ni datos; igual que `roll_events` con la partida); (2) una partida en la papelera sigue siendo legible por `my_playthrough_ids()` (como `roll_events`); (3) la posición de los pines tapados sigue viajando al navegador, solo dejan de dibujarse (S-05, F-12).
 
 ### 3.7 Política de lectura
 
@@ -310,7 +319,7 @@ eff_visibility `all` en un objeto de E  →  se convierte en custom(participacio
 | F-09 | **Realtime** enviando filas ocultas | `postgres_changes` respeta RLS; los avisos no llevan datos (principio 4): `roll_events` solo dice "hay una tirada nueva en la partida X" y cada uno vuelve a pedir `get_roll_log`. |
 | F-10 | **Archivos** accesibles por URL | §6. |
 | F-11 | **Historial/papelera** con contenido oculto | Papelera solo para GM. |
-| F-12 | **Niebla de guerra** retirable con DevTools | **Riesgo aceptado** (S-05): niebla solo visual. |
+| F-12 | **Niebla de guerra** retirable con DevTools | **Riesgo aceptado** (S-05): niebla solo visual. Lo que **sí** se blinda: la máscara de otra partida nunca llega a un jugador (RLS de `map_fog` y elección de una sola fila en el servidor; §3.6) y los avisos no llevan datos. Los pines tapados dejan de dibujarse pero su posición viaja al navegador (aceptado). |
 | F-13 | **Metadatos** (`updated_at`, `position`, IDs secuenciales) | UUIDs aleatorios; no exponer `updated_at` de objetos padres ocultos. |
 | F-14 | **Plantillas** con contenido secreto | Tabla `templates` solo GM. |
 | F-15 | **Tirada oculta del GM** en el roll log | `get_roll_log` la devuelve a los jugadores sin etiqueta, fórmula, modificadores ni dados ("El GM tiró en secreto", D-03); las privadas de otro jugador no llegan (D-04). Canario: la tirada secreta del seed lleva `CANARIO-`. |
@@ -376,5 +385,7 @@ Para **cada** tabla ocultable, casos mínimos:
 5. **F7 (temas):** la imagen falsa `e1d00000-0000-4000-8000-000000000f77` es el ícono de la página oculta «El traidor»: Ana y Bruno recorren páginas, búsqueda y catálogo, y nunca reciben su id ni pueden pedir `/w/eldoria/imagen/<id>` (404); el GM sí la recibe (control).
 
 6. **F9a (editor de imágenes):** `CANARIO-anotacion-oculta` es el texto de una anotación en una fila de `image_edits` sembrada (resultado `…f97`, original `…f96`, forma `…f98`), y hay un bloque `image` oculto del GM (`…b91`, pie `CANARIO-imagen-oculta`) en una página de PNJ. Ana y Bruno recorren esa página y la lista de mapas con `watchLeaks` sobre el texto, el id del bloque y los dos archivos, y abren la dirección del editor: nunca aparece nada y ven «Página no encontrada»; el GM sí recibe el pie oculto (control). Los archivos de la semilla no existen en Storage, así que el editor tampoco los abre para el GM: que la tabla `image_edits` no se lee desde un jugador lo prueba pgTAP.
+
+7. **F9b (niebla de guerra):** la semilla trae una niebla de la partida *Arena* en el mapa visible (`…e93`) cuya máscara empieza con el base64 de `CANARIO-niebla-de-Arena` (más un byte 0 y ceros hasta el tamaño exacto, con tres bits revelados para que Bruno siga viendo los pines del mapa). Ana (Lyra · Los Lobos) abre el mapa con `watchLeaks` sobre el texto, su base64 y `page.content()`: **nunca** aparece y no ve capa de niebla; Bruno jugando como «Kael · Arena» sí la recibe (control: el detector funciona) y después se restaura su participación sembrada. El GM sin partida en curso solo ve un mensaje.
 
 Este test corre en CI en cada PR.

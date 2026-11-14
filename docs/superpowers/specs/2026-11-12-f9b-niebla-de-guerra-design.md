@@ -1,6 +1,6 @@
 # F9b — Niebla de guerra
 
-Fecha: 2026-11-12. Estado: borrador para revisar.
+Fecha: 2026-11-12. Estado: implementada (PR 55, 2026-11-13).
 
 Segunda mitad de la F9 (la primera, 9a Editor de imágenes, está en `docs/guias/F9a-editor-imagenes.md`). Requisitos: IMG-03 e
 IMG-04. Reutiliza de la F5 el patrón de "aviso sin datos" del roll log (`roll_events` + `postgres_changes` filtrado por RLS), de la

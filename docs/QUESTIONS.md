@@ -70,8 +70,13 @@
 |---|---|---|---|
 | M-03 | ¿De qué **tamaño** son tus mapas (px / MB)? | < 8 000 px y < 10 MB (WebP), sin teselado en v1. | 🟢 |
 | M-04 | ¿Los jugadores pueden **poner pines o dibujar** en los mapas? | Pines personales privados en F12. | 🟢 |
-| M-15 | ¿Quieres **capas de anotaciones vivas** en los mapas (dibujos del GM que se prenden y apagan como una capa y se revelan por partida), o basta con editar y reemplazar la imagen como en la F9a? (El «Ver como…» en mapas, M-05, seguiría pendiente.) | Basta con la F9a; las capas vivas (`kind = 'annotations'`) se reconsideran con la niebla (9b) o después. | 🟢 |
+| M-15 | ¿Quieres **capas de anotaciones vivas** en los mapas (dibujos del GM que se prenden y apagan como una capa y se revelan por partida), o basta con editar y reemplazar la imagen como en la F9a? (El «Ver como…» en mapas, M-05, seguiría pendiente.) | Basta con la F9a; la niebla (9b) se hizo sin ellas, así que las capas vivas (`kind = 'annotations'`) se reconsideran más adelante. | 🟢 |
 | M-16 | ¿Hace falta el editor también para **retratos, propiedades de imagen, galerías y la Infobox**, y **limpiar** los archivos que quedan al reemplazar o aplicar (con un panel de uso de almacenamiento)? | Más adelante (F12); por ahora cada «Aplicar» suma un archivo de ~0,3–1,5 MB. | 🟢 |
+| M-25 | La **auditoría** de `map_fog` guarda la máscara completa en cada versión (≈ 44 KB × 2 = hasta ≈ 88 KB por guardado) y no tiene retención propia. ¿La excluimos de la auditoría o limitamos cuántas versiones se guardan? | Por ahora se acepta (≈ 90 MB cada 1 000 guardados en el peor caso; el plan gratuito de la base tiene 500 MB). Revisar si se pinta mucho. | 🟡 |
+| M-26 | Si el GM **cierra la pestaña dentro de los 400 ms** posteriores a su último trazo, ese trazo no se guarda (no hay un guardado al cerrar). ¿Hace falta forzarlo (`pagehide`)? | No; es raro y se ve enseguida. | 🟢 |
+| M-27 | ¿Quieres que la niebla se **revele sola** cuando mueves una ficha o un personaje por el mapa (campo de visión)? | No en la 9b: la revela el GM a mano. Reconsiderar con «fichas en el mapa». | 🟢 |
+| M-28 | La niebla tiene **precisión de una celda** (≈ 16 px en un mapa de 8 000 px). ¿Basta, o la quieres más fina (grilla mayor, por zonas)? | Basta para ambientar; se revisa si algún mapa grande se ve «escalonado». | 🟢 |
+| M-29 | ¿Quieres **editar la niebla desde el móvil**? (Hoy los jugadores la ven bien en el móvil, pero pintarla es solo de escritorio.) | No en la 9b; el GM pinta en escritorio. | 🟢 |
 
 ### T. Calendario
 
@@ -164,7 +169,7 @@
 | K-02 | Al aprobar una solicitud: solo al personaje que la pidió (por defecto), a toda su partida, o **a ciertos personajes de la partida**. | 2026-10-23 | SPECS |
 | K-03 | Máximo **5** solicitudes pendientes por jugador. | 2026-10-23 | SPECS |
 | K-04 | Los jugadores **no** ven las solicitudes de sus compañeros. | 2026-10-23 | SPECS |
-| M-05 | **«Ver como…» en mapas (F8b):** el GM que mira «como» un jugador sigue viendo todos los mapas, capas, pines y destinos; las consultas de mapas todavía no reciben la partida simulada. Hace falta una función en la base con `p_as_participation` (como Infobox o páginas). | 2026-11-10 | guía F8b |
+| M-05 | **«Ver como…» en mapas (F8b):** el GM que mira «como» un jugador sigue viendo todos los mapas, capas, pines y destinos; las consultas de mapas todavía no reciben la partida simulada. Hace falta una función en la base con `p_as_participation` (como Infobox o páginas). La **niebla** (F9b) sí respeta «Ver como…» (el GM ve la de la partida de esa participación, opaca y sin herramientas). | 2026-11-10 | guía F8b, guía F9b |
 | M-06 | **Pin del GM hacia una página en la papelera (F8b):** el GM ve el título (no sale «???») porque `deleted_at` no es legible para `authenticated`, igual que las menciones (`resolve_mentions`). A los jugadores la página borrada les sale «???». | 2026-11-10 | guía F8b |
 | M-07 | **F9 se parte en dos (F9a):** **9a Editor de imágenes** y **9b Niebla de guerra**, cada una con su spec, plan y PR. | 2026-11-12 | ROADMAP, guía F9a |
 | M-08 | **A qué imágenes se aplica el editor (F9a):** al bloque de imagen de las páginas y a las imágenes de los mapas (la base y cada capa). Retratos, propiedades de imagen, galerías y la Infobox quedan para más adelante. | 2026-11-12 | ROADMAP, guía F9a |
@@ -174,6 +179,14 @@
 | M-12 | **Mapas: solo se edita y reemplaza la imagen** (base y capas). La capa de anotaciones viva (`map_layers.kind = 'annotations'`) queda reservada para más adelante; el tamaño no cambia, así que los pines no se mueven. | 2026-11-12 | DATA_MODEL, guía F9a |
 | M-13 | **Se cierra el hueco de la F8:** solo el GM inserta o cambia bloques de imagen (como el audio y el mapa); el disparador solo frena las escrituras del cliente y deja pasar las copias de catálogo y el deshacer. | 2026-11-12 | PERMISSIONS, guía F9a |
 | M-14 | **Tope de edición de 4 096 px de lado** (una imagen mayor no se abre en el editor; achicarla movería los pines). Las anotaciones se redondean a 1 decimal y pesan como mucho 240 000 bytes. | 2026-11-12 | DATA_MODEL, guía F9a |
+| M-17 | **Herramientas de la niebla (F9b):** pincel redondo de tamaño ajustable, rectángulo y elipse (cada uno para **revelar** o para **ocultar**), «Revelar todo», «Ocultar todo» y **deshacer** (hasta 20 pasos, solo hacia atrás). | 2026-11-12 | spec F9b, guía F9b |
+| M-18 | **La niebla se activa por mapa y por partida:** sin activarla, la partida ve el mapa entero; al activarla todo empieza oculto; «Desactivar» borra la niebla de esa partida en ese mapa. Sin partida en curso solo hay un mensaje. El botón «Niebla» se muestra al GM (solo escritorio) salvo en «Ver como…». | 2026-11-12 | spec F9b, guía F9b |
+| M-19 | **Aspecto de la niebla:** los jugadores ven **negro opaco** y los pines tapados no se dibujan; el GM la ve atenuada (alfa ≈ 0,55) y tiene el interruptor «Ver como jugador». La capa va en un plano de Leaflet con `z-index` **640** (no 650): los tooltips y popups quedan por encima. | 2026-11-12 | DESIGN, guía F9b |
+| M-20 | **Una niebla por mapa y partida; qué partida ve cada quien:** el GM edita la partida en curso; un jugador con **participación activa ve solo la de esa partida** (si no tiene niebla, ve el mapa entero; nunca la de otra); sin activa, la única o la más reciente. | 2026-11-12 | PERMISSIONS, guía F9b |
+| M-21 | **La máscara es una grilla de bits** de ≤ 512 celdas por lado, en base64, en una columna de `map_fog` (no una lista de formas ni una imagen en Storage): tamaño acotado sin importar los trazos y sin archivos huérfanos. A cambio, precisión de una celda (M-28). | 2026-11-12 | DATA_MODEL, guía F9b |
+| M-22 | **El aviso en vivo es una tabla sin datos** (`map_fog_events` + `postgres_changes`, como `roll_events`), no un `broadcast` (STRUCTURE §5 corregido); además se vuelve a pedir la niebla al recuperar el foco y al reconectar. Los avisos exponen el `map_id` de mapas ocultos a los jugadores de esa partida (aceptado). | 2026-11-12 | STRUCTURE, PERMISSIONS, guía F9b |
+| M-23 | **Si cambia el tamaño de la imagen del mapa, se borra su niebla** (la grilla ya no corresponde); el GM la activa de nuevo. Un «Aplicar» del editor de la 9a no cambia las medidas, así que no la borra. | 2026-11-13 | DATA_MODEL, guía F9b |
+| M-24 | **La niebla es solo visual** (S-05, F-12): la posición de un pin tapado viaja al navegador y solo deja de dibujarse; lo que sí se blinda es que la máscara de otra partida nunca llega a un jugador (canario `CANARIO-niebla-de-Arena`). | 2026-11-12 | PERMISSIONS, guía F9b |
 
 ---
 

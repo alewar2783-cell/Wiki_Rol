@@ -1,5 +1,7 @@
 # F9b — Niebla de guerra: plan de implementación
 
+Estado: implementada (PR 55, 2026-11-13). Guía: `docs/guias/F9b-niebla.md`.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Que el GM active una niebla por (mapa, partida en curso), la revele u oculte con pincel o formas, y que los jugadores de esa partida la vean abrirse en tiempo real sin recibir nunca la de otra partida.
