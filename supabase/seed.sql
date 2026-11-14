@@ -606,3 +606,12 @@ insert into public.image_edits (asset_id, world_id, source_asset_id, annotations
 insert into public.blocks (id, world_id, page_id, parent_block_id, type, content, position, visibility, visible_to) values
   ('e1d00000-0000-4000-8000-000000000b91', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000115', null, 'image',
    '{"asset_id": "e1d00000-0000-4000-8000-000000000f97", "caption": "CANARIO-imagen-oculta"}', 'a4', 'gm', '{}');
+
+-- F10a (grafo de conexiones): no hace falta sembrar nada nuevo; el grafo se arma con los enlaces que ya existen y
+-- cada caso del canario (e2e/graph.spec.ts y e2e/canary.spec.ts) usa una de estas aristas, que Ana y Bruno nunca deben recibir:
+--   · Mención hacia una página oculta: «Capitana Vesna» → «El traidor CANARIO-b27d90e5-oculta» (párrafo visible, destino oculto).
+--   · Relación hacia una página oculta: criaturas del Bestiario → «Oasis de Sal CANARIO-5d1f0c2e-arena» (solo Arena; propiedad «Aparece en»).
+--   · Mención en un bloque `gm` entre dos páginas visibles: «Aldric III» → «Capitana Vesna» (bloque CANARIO-7e2c94b1-backlink;
+--     las dos páginas se ven, pero la arista no debe llegar).
+--   · Nodos que no existen para Ana: la carpeta «Secretos CANARIO-1c9e44b0-carpeta», la papelera «Borrador CANARIO-f40a6c13-papelera»
+--     y la criatura «Devorador CANARIO-7b5d2c90-bestiario»; el diario de Tork (con su bloque privado) no entra en el grafo.

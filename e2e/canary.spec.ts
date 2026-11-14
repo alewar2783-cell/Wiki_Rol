@@ -323,6 +323,36 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   await expect(page.locator(".wiki-map-pin__label", { hasText: "Capitana Vesna" })).toBeVisible();
   await expect(page.locator(".wiki-map-pin__label", { hasText: "???" })).toHaveCount(2);
 
+  // F10a: el grafo del mundo (lienzo y lista) y el panel «Conexiones» de la Capitana Vesna no traen ninguna de las
+  // aristas ocultas del seed (mención a «El traidor», relación al Oasis, mención de un bloque `gm`)…
+  await page.goto("/w/eldoria/grafo");
+  const graphCanvas = page.locator("[data-graph-ready]:visible");
+  await expect(graphCanvas).toHaveAttribute("data-graph-ready", "true", { timeout: 45_000 });
+  await page.getByRole("switch", { name: "Ver como lista" }).check();
+  const graphList = page.getByRole("table", { name: "Conexiones entre páginas" });
+  await expect(graphList).toBeVisible();
+  await expect(graphList).not.toContainText("CANARIO-");
+  await expect(graphList.getByRole("row").filter({ hasText: "Aldric III" })).toHaveCount(0);
+  await page.goto(NPC_PAGE);
+  await page.waitForLoadState("networkidle"); // con la página ya lista: un clic antes de tiempo no llega
+  const connections = page.getByRole("region", { name: "Conexiones", exact: true });
+  await connections.getByRole("button", { name: "Conexiones" }).click();
+  await expect(connections.locator("[data-graph-ready]")).toHaveAttribute(
+    "data-graph-ready",
+    "true",
+    {
+      timeout: 45_000,
+    },
+  );
+  await expect(connections.locator("[data-graph-ready]")).toHaveAttribute("data-graph-nodes", "2");
+  // …y un grafo enfocado en una página oculta da el aviso de «no encontrada», sin ningún título
+  for (const hidden of HIDDEN_PAGES) {
+    await page.goto(`/w/eldoria/grafo?foco=${hidden.split("/").pop()}`);
+    await expect
+      .soft(page.getByText("No encontramos esa página, o no tenés acceso a ella."), hidden)
+      .toBeVisible();
+  }
+
   // Escribir a mano la URL de algo oculto, la papelera o los ajustes del GM: 404
   // (F6.7: también la revisión de una solicitud de Bruno, que es solo para el GM)
   for (const path of [
