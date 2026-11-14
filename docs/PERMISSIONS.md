@@ -48,6 +48,7 @@
 | Campañas, partidas, invitaciones, personajes, participaciones | ✅ | ❌ | ❌ |
 | Tirar dados / ver roll log de la partida | ✅ (incl. ocultas) | ✅ (sin ocultas ajenas) | ❌ |
 | Mapas: pines, capas | ✅ | Ver lo visible (❓ M-04 pines propios) | ❌ |
+| Grafo de conexiones (F10a): ver la pantalla «Grafo» y el panel «Conexiones» | ✅ (todo lo no borrado; con «Ver como…», lo del jugador simulado) | ✅ (solo lo que ve; sin editar) | ❌ |
 | Niebla de guerra (F9b): activar, pintar y desactivar | ✅ | ❌ (ve solo la niebla de **su** partida, ya dibujada; con participación activa, solo la suya) | ❌ |
 | Editor de imágenes (F9a): editar, aplicar y volver a la original; ver las anotaciones y filtros guardados (`image_edits`) | ✅ | ❌ (ve solo la imagen resultante, si ve el bloque, mapa o capa que la usa) | ❌ |
 | Iniciar/terminar sesión de juego de una partida | ✅ | ❌ | ❌ |
@@ -161,6 +162,16 @@ playthrough_id = any ((select my_playthrough_ids())::uuid[])  or  world_id = any
 - **Qué niebla se entrega:** el servidor elige **una sola** fila (`getFogForViewer`): al GM, la de la partida en curso; al GM con «Ver como…», la de esa participación (opaca, sin herramientas); a un jugador con participación activa, **solo la de esa partida** (nunca la de otra, ni como respaldo); sin participación activa, la única que tenga o la más reciente. La máscara de otra partida no sale ni del servidor.
 - **Avisos de tiempo real (`map_fog_events`):** se leen **como `roll_events`** (partidas propias o GM del mundo) y nadie los escribe directo: los crea un disparador de `map_fog`. **No llevan la máscara**: cada cliente vuelve a pedirla por una consulta sujeta a RLS (principio 4). Un jugador de otra partida no recibe ni el aviso (Realtime respeta la RLS).
 - **Puntos aceptados:** (1) los avisos exponen el `map_id` de mapas ocultos a los jugadores de **esa** partida (un id, sin nombre ni datos; igual que `roll_events` con la partida); (2) una partida en la papelera sigue siendo legible por `my_playthrough_ids()` (como `roll_events`); (3) la posición de los pines tapados sigue viajando al navegador, solo dejan de dibujarse (S-05, F-12).
+
+**Grafo de conexiones (F10a, `get_graph`):**
+
+- **Sin RLS directa:** `links` no tiene políticas; la lectura pasa **solo** por `get_graph` (`security definer`, `search_path = ''`, sin `execute` para `public` ni `anon`). Quien no es miembro del mundo recibe `null`.
+- **Nodos:** páginas `page` o `folder`, no borradas (la papelera nunca aparece, tampoco para el GM), que `can_see` deja ver (la visibilidad efectiva ya cubre las expansiones inactivas, EXP-04), sin entradas de diario ni `item` / `ability`. **No hay enmascarado con «???»**: una página oculta no existe.
+- **Aristas:** las mismas reglas que `get_page_backlinks` (mención: origen, bloque y destino visibles; relación: origen, definición de propiedad, valor y destino visibles) y solo si **ambos extremos** salen como nodos.
+- **Grafo local:** se recorre **solo sobre aristas visibles**; si no, el número de saltos filtraría que existe una página oculta. Un centro oculto, borrado, de otro mundo o inexistente devuelve exactamente lo mismo (conjunto vacío).
+- **Conteos:** `degree`, `collections[].count` y `total_nodes` cuentan solo lo visible (F-08). Un nodo cuya colección no se ve sale sin colección. Las páginas ocultas **no cuentan para el tope** de 1 500 (si no, el aviso de «demasiado grande» revelaría cuántas hay).
+- **Ver como…:** `p_as_participation` solo funciona para el GM del mundo (reusa `apply_view_as`); si lo manda un jugador se ignora en silencio.
+- **Puntos aceptados:** (1) `get_graph` puede tardar mucho con miles de relaciones (ver QUESTIONS G-05); un error del servidor se muestra como aviso, no como 404; (2) un jugador ve el título y el ícono de las páginas que ya veía en otras pantallas, nada más.
 
 ### 3.7 Política de lectura
 
@@ -312,7 +323,7 @@ eff_visibility `all` en un objeto de E  →  se convierte en custom(participacio
 | F-02 | **Backlinks** desde bloques ocultos | `links` tiene visibilidad efectiva copiada de su origen. |
 | F-03 | **Búsqueda**: fragmentos de bloques/propiedades ocultos | RPC `search()` `SECURITY INVOKER` sobre tablas con RLS. Prohibido `SECURITY DEFINER` en búsqueda. |
 | F-04 | **Breadcrumbs** con ancestros ocultos | El servidor devuelve la ruta ya filtrada; ancestros no visibles → `???` (§4). |
-| F-05 | **Grafo**: aristas que revelan relaciones | Nodos y aristas salen de `pages` y `links` con RLS. Posiciones solo de páginas visibles. |
+| F-05 | **Grafo**: aristas que revelan relaciones | `get_graph` (F10a, `security definer`) arma nodos y aristas ya filtrados con `can_see` y las reglas de los backlinks; el navegador **nunca** recibe lo oculto, ni como nodo, ni como arista, ni como «???». Un camino por una página oculta no cuenta como salto, y un centro oculto responde igual que uno inexistente. Posiciones (10b) solo de páginas visibles. Ver §3.6 (grafo). |
 | F-06 | **Fórmulas** que dependen de valores ocultos | El cliente no recibe el valor oculto → 🔒 (S-03). `get_page_locked_variables` solo dice qué variables usadas por sus fórmulas visibles están ocultas (ni valores ni otros nombres); test `sheet_blocks.test.sql`. |
 | F-07 | **Columnas ocultas** de colecciones (y ordenar/filtrar por ellas) | Las vistas se consultan con RLS; filtros sobre columnas no visibles se ignoran en servidor. |
 | F-08 | **Conteos** ("Personajes (14)") que revelan existencia | Conteos siempre con RLS. |
@@ -387,5 +398,7 @@ Para **cada** tabla ocultable, casos mínimos:
 6. **F9a (editor de imágenes):** `CANARIO-anotacion-oculta` es el texto de una anotación en una fila de `image_edits` sembrada (resultado `…f97`, original `…f96`, forma `…f98`), y hay un bloque `image` oculto del GM (`…b91`, pie `CANARIO-imagen-oculta`) en una página de PNJ. Ana y Bruno recorren esa página y la lista de mapas con `watchLeaks` sobre el texto, el id del bloque y los dos archivos, y abren la dirección del editor: nunca aparece nada y ven «Página no encontrada»; el GM sí recibe el pie oculto (control). Los archivos de la semilla no existen en Storage, así que el editor tampoco los abre para el GM: que la tabla `image_edits` no se lee desde un jugador lo prueba pgTAP.
 
 7. **F9b (niebla de guerra):** la semilla trae una niebla de la partida *Arena* en el mapa visible (`…e93`) cuya máscara empieza con el base64 de `CANARIO-niebla-de-Arena` (más un byte 0 y ceros hasta el tamaño exacto, con tres bits revelados para que Bruno siga viendo los pines del mapa). Ana (Lyra · Los Lobos) abre el mapa con `watchLeaks` sobre el texto, su base64 y `page.content()`: **nunca** aparece y no ve capa de niebla; Bruno jugando como «Kael · Arena» sí la recibe (control: el detector funciona) y después se restaura su participación sembrada. El GM sin partida en curso solo ve un mensaje.
+
+8. **F10a (grafo):** no hizo falta sembrar nada nuevo; el grafo usa los enlaces del mundo demo y cada caso del canario es una arista que Ana y Bruno nunca deben recibir (el mapa está comentado en `supabase/seed.sql`): la mención de la Capitana Vesna hacia «El traidor CANARIO-b27d90e5-oculta» (destino oculto), la relación del Bestiario hacia «Oasis de Sal CANARIO-5d1f0c2e-arena» (solo Arena), la mención en un bloque del GM entre dos páginas visibles (`CANARIO-7e2c94b1-backlink`), y los nodos que no existen para Ana (la carpeta `CANARIO-1c9e44b0-carpeta`, la papelera `CANARIO-f40a6c13-papelera`, el `CANARIO-7b5d2c90-bestiario` y el diario de Tork). El test principal del canario y `e2e/graph.spec.ts` abren el grafo (lienzo y lista) y el panel «Conexiones» y exigen que no aparezca nada con `CANARIO-`, tampoco con «Ver como…»; el GM sí lo ve (control). Que `anon` y los no miembros no puedan llamar a `get_graph`, que un jugador no use una participación ajena y cada caso de visibilidad (papelera, expansión inactiva, `item`, `ability`, diario, bloque oculto, valor o columna oculta, camino por una página oculta, tope) lo prueba `supabase/tests/graph.test.sql` (76 pruebas).
 
 Este test corre en CI en cada PR.

@@ -234,7 +234,17 @@ Las vistas no tienen visibilidad propia: un jugador ve las vistas pero solo con 
 
 Las filas `mention`/`relation` las mantienen **triggers** (nunca la app).
 
-**`graph_positions`** — `world_id`, `page_id`, `x`, `y`, `pinned bool`. Solo el GM escribe.
+**`graph_positions`** (10b, aún no existe) — `world_id`, `campaign_id` (opcional, hoy siempre nulo: deja abierta una disposición por campaña, p. ej. una campaña 30 años antes que otra), `page_id`, `x`, `y`, `pinned bool`. Solo el GM escribe. Las posiciones de páginas que quien mira no ve no se devuelven.
+
+**Qué hizo la F10a (solo lectura):** no agrega tablas ni columnas. Las migraciones `20261122120000_graph.sql` y `20261122120100_graph_local.sql` suman:
+- Índice **`links_world_idx`** sobre `links (world_id)` (para leer el grafo del mundo entero).
+- Función **`get_graph(p_world_id, p_center_page_id default null, p_hops default 1, p_collection_ids default null, p_include_orphans default false, p_as_participation default null) returns jsonb`**, `security definer` con `search_path = ''`, sin permiso para `public` ni `anon` y con `execute` para `authenticated` (la tabla `links` no tiene políticas: nadie la lee directo). Devuelve `{nodes, edges, collections, truncated, trimmed, total_nodes}`, o **`null` si quien llama no es miembro del mundo**.
+  - **`nodes`** — `id`, `title`, `icon`, `kind` (`page` o `folder`), `collection_id`, `degree`. Son páginas del mundo no borradas, visibles para quien mira (`can_see` sobre la visibilidad efectiva), que no sean de diario (`journal_participation_id` nulo). **Nunca** entran las `item` ni las `ability`, ni la papelera, y los títulos no se enmascaran con «???». Sin conexiones visibles (huérfanas) no salen salvo `p_include_orphans`.
+  - **`edges`** — `id` estable, `kind` (`mention` o `relation`), `source`, `target`, `label` (nombre de la propiedad en las relaciones). Mismas reglas que `get_page_backlinks`: en una mención se ven la página origen, el **bloque** y la página destino; en una relación, la origen, la **definición de propiedad**, el **valor** y la destino. Origen distinto del destino; varias menciones entre dos páginas son una sola arista; en las relaciones el id incluye la propiedad. Solo salen aristas con **ambos extremos** entre los nodos devueltos.
+  - **`collections`** — `id`, `name`, `count`, solo las que quien mira ve. Un nodo cuya colección no se ve sale **sin colección**. `degree`, `count` y `total_nodes` cuentan solo lo visible.
+  - **Tope:** sin página central, si los nodos visibles pasan de **1 500** devuelve `truncated: true`, sin nodos ni aristas, con el total y la lista de colecciones. Con página central devuelve hasta **500** nodos recortados por (distancia, título, id) y marca `trimmed`.
+  - **Grafo local:** `p_center_page_id` + `p_hops` (se acota a 1–3). El recorrido es una consulta recursiva **solo sobre aristas visibles**: un camino por una página oculta no cuenta como salto. Un centro oculto, borrado, de otro mundo o inexistente da **la misma respuesta vacía**.
+  - **Ver como…:** `p_as_participation` solo lo respeta si quien llama es GM del mundo (reusa `apply_view_as`); un jugador que lo mande no cambia nada.
 
 ### 3.6 Plantillas y tema
 

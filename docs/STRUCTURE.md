@@ -19,7 +19,7 @@
 | Validación | **Zod** | En toda frontera: Server Actions, Route Handlers, JSON de bloques. |
 | Backend | **Supabase** (plan gratuito): PostgreSQL, Auth (Google), Realtime, **Storage** (archivos) | Pedido en la spec. Todo en un solo servicio (A-11). Ver ADR-007. |
 | Tablas | **TanStack Table** + **TanStack Virtual** | Vista Tabla con miles de filas. |
-| Grafo | **Cytoscape.js** (alternativa: Sigma.js si > 5 000 nodos) | Etiquetas en aristas, posiciones fijas, layouts de fuerza. |
+| Grafo | **Cytoscape.js** `3.35.0` + **cytoscape-fcose** `2.2.0` (F10a, versiones exactas; alternativa: Sigma.js si > 5 000 nodos) | Etiquetas en aristas, posiciones fijas, layouts de fuerza. Solo se cargan en el navegador (`import()` dinámico) y el lienzo se remonta bajo `Activity`. |
 | Mapas | **Leaflet** con `CRS.Simple` (react-leaflet) | Mapas de imagen con zoom, capas y marcadores. |
 | Editor de imagen | **Konva** `10.9.1` + **react-konva** `19.3.2` (F9a, ya instalados, versiones exactas) | Anotaciones, filtros y exportar a WebP. La niebla de guerra (9b) **no** los usa: se dibuja como una imagen de Leaflet sobre el mapa. Solo se cargan en el navegador, con `next/dynamic` y `ssr: false`. |
 | Línea de tiempo | **Componente propio** (SVG + virtualización) | Ninguna librería soporta calendarios ficticios. Ver ADR-005. |
@@ -86,7 +86,7 @@ wiki-rol/
 │   │       ├── map/[mapId]/
 │       ├── imagen/[assetId]/editar/       # Editor de imágenes (F9a, solo GM; Konva); ../ (sin editar) es el archivo de la imagen
 │   │       ├── timeline/[timelineId]/
-│   │       ├── graph/
+│   │       ├── grafo/                         # Grafo de conexiones (F10a): pantalla y filtros por la dirección
 │   │       ├── campaigns/[campaignId]/        # Campaña: descripción y sus partidas
 │   │       ├── play/[playthroughId]/          # Partida: grupo, sesiones, roll log, notas
 │   │       │   ├── sessions/[sessionId]/
@@ -98,6 +98,7 @@ wiki-rol/
 │   │       └── settings/         # miembros, invitaciones, personajes, tema, calendarios
 │   ├── components/
 │   │   ├── ui/                   # shadcn/ui (primitivos genéricos)
+│   │   ├── graph/                # Grafo (F10a): lienzo Cytoscape, barra de filtros, lista, avisos, vista previa y panel «Conexiones» (partes *View testeables)
 │   │   └── shell/                # Sidebar, Topbar, Breadcrumbs, CommandPalette
 │   ├── features/                 # Un directorio por dominio (vertical slices)
 │   │   ├── editor/               # Árbol de bloques, registro de tipos, DnD, slash menu
@@ -110,7 +111,7 @@ wiki-rol/
 │   │   ├── theme/
 │   │   ├── links/                # Menciones, backlinks
 │   │   ├── search/
-│   │   ├── graph/
+│   │   ├── graph/                # (reservado; el grafo de la F10a vive en components/graph y lib/graph)
 │   │   ├── timeline/
 │   │   ├── visibility/           # Selector de visibilidad, badges, "ver como"
 │   │   ├── worlds/               # Mundo, miembros, participación activa
@@ -144,6 +145,7 @@ wiki-rol/
 │   │   ├── storage/              # Único módulo que habla con Supabase Storage (URLs firmadas)
 │   │   └── admin/                # Único lugar con service_role (restringido)
 │   ├── lib/                      # Utilidades compartidas (cliente y servidor)
+│   │   ├── graph/                # Grafo (F10a), lógica pura: tipos y lectura de la respuesta, parámetros de la dirección, estilo (tamaños, colores con contraste, aristas, íconos) y elementos de Cytoscape
 │   │   ├── fog/                  # Niebla de guerra (F9b), lógica pura: máscara (grilla de bits), historial, esquema Zod, elección de partida
 │   │   ├── supabase-browser.ts
 │   │   └── database.types.ts     # Generado: `supabase gen types`

@@ -78,6 +78,15 @@
 | M-28 | La niebla tiene **precisión de una celda** (≈ 16 px en un mapa de 8 000 px). ¿Basta, o la quieres más fina (grilla mayor, por zonas)? | Basta para ambientar; se revisa si algún mapa grande se ve «escalonado». | 🟢 |
 | M-29 | ¿Quieres **editar la niebla desde el móvil**? (Hoy los jugadores la ven bien en el móvil, pero pintarla es solo de escritorio.) | No en la 9b; el GM pinta en escritorio. | 🟢 |
 
+### G. Grafo
+
+| ID | Pregunta | Propuesta por defecto | |
+|---|---|---|---|
+| G-05 | **Rendimiento de `get_graph`:** cuesta ≈ 0,8 s en el mundo demo y crece con las relaciones (≈ 2,4 ms por valor de propiedad con `can_see`); con ≈ 3 000 relaciones toparía con el límite de 8 s de la base y la pantalla mostraría el aviso de error. ¿Lo optimizamos (evaluar `can_see` solo en filas con ambos extremos visibles; en el grafo local, solo aristas que tocan el recorrido)? | Sí, cuando un mundo real se acerque a 1 000 relaciones o antes de la 10b. | 🟡 |
+| G-06 | ¿Las **entradas de diario** deben aparecer en el grafo? (Hoy no: son un espacio personal.) | No; se suman después si lo pedís. | 🟢 |
+| G-07 | ¿Hace falta **Sigma.js** (WebGL) si un mundo pasa de ~1 500 páginas visibles? Hoy se pide filtrar por colección. | Solo si Cytoscape no alcanza. | 🟢 |
+| G-08 | Al **apagar un tipo de conexión** el grafo se reacomoda (puede saltar). ¿Querés que conserve las posiciones? | Lo resuelven las posiciones fijas de la 10b. | 🟢 |
+
 ### T. Calendario
 
 | ID | Pregunta | Propuesta por defecto | |
@@ -186,6 +195,12 @@
 | M-21 | **La máscara es una grilla de bits** de ≤ 512 celdas por lado, en base64, en una columna de `map_fog` (no una lista de formas ni una imagen en Storage): tamaño acotado sin importar los trazos y sin archivos huérfanos. A cambio, precisión de una celda (M-28). | 2026-11-12 | DATA_MODEL, guía F9b |
 | M-22 | **El aviso en vivo es una tabla sin datos** (`map_fog_events` + `postgres_changes`, como `roll_events`), no un `broadcast` (STRUCTURE §5 corregido); además se vuelve a pedir la niebla al recuperar el foco y al reconectar. Los avisos exponen el `map_id` de mapas ocultos a los jugadores de esa partida (aceptado). | 2026-11-12 | STRUCTURE, PERMISSIONS, guía F9b |
 | M-23 | **Si cambia el tamaño de la imagen del mapa, se borra su niebla** (la grilla ya no corresponde); el GM la activa de nuevo. Un «Aplicar» del editor de la 9a no cambia las medidas, así que no la borra. | 2026-11-13 | DATA_MODEL, guía F9b |
+| G-01 | **F10 se parte en dos:** **10a** datos, seguridad y visor de solo lectura (GR-01, 04, 05, 06) y **10b** conexiones manuales, posiciones fijas y filtro «Manuales» (GR-02, 03, 07), cada una con su spec, plan y PR. | 2026-11-13 | ROADMAP, guía F10a |
+| G-02 | **Dónde vive el grafo:** pantalla «Grafo» para todos los miembros **y** panel «Conexiones» (grafo local de 1 a 3 saltos) en cada página; «Ver como…» solo GM; tope de 1 500 nodos (500 en el local); páginas sin conexiones apagadas por defecto; sin canal en vivo (se vuelve a pedir al abrir y al volver el foco). | 2026-11-13 | DESIGN, PERMISSIONS, guía F10a |
+| G-03 | **Qué es un nodo:** páginas `page` y `folder` visibles; **no** `item`, `ability` ni entradas de diario; sin «???». Nodo = ícono + color de colección + tamaño por conexiones; aristas: mención fina gris, relación sólida con flecha y etiqueta. | 2026-11-13 | DATA_MODEL, DESIGN |
+| G-04 | **Posiciones (10b):** una disposición por mundo, **dejando abierta una por campaña** (`graph_positions.campaign_id`, hoy siempre nulo) porque una campaña puede suceder 30 años antes que otra. Las conexiones manuales nacen **ocultas**. | 2026-11-13 | DATA_MODEL, spec F10a |
+| G-09 | **El panel «Conexiones» nace plegado en todos los tamaños** (el spec decía «plegado en móvil»): abrirlo por defecto cargaba Cytoscape en cada página. Costo: un clic más. | 2026-11-14 | DESIGN, guía F10a |
+| G-10 | **El layout del grafo no se anima** (`animate: false`): con animación, alternar tipos de conexión muy rápido dejaba el grafo «sin terminar». | 2026-11-14 | DESIGN, guía F10a |
 | M-24 | **La niebla es solo visual** (S-05, F-12): la posición de un pin tapado viaja al navegador y solo deja de dibujarse; lo que sí se blinda es que la máscara de otra partida nunca llega a un jugador (canario `CANARIO-niebla-de-Arena`). | 2026-11-12 | PERMISSIONS, guía F9b |
 
 ---
