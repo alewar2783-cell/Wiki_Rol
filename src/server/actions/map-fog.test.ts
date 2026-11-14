@@ -1,0 +1,416 @@
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { createMask, packMask, packedLength } from "@/lib/fog/mask";
+import { disableFog, enableFog, fetchFog, saveFog } from "./map-fog";
+
+type Call = {
+  table: string;
+  op: string;
+  payload?: unknown;
+  filters: string[][];
+  selected?: string;
+};
+
+const mocks = vi.hoisted(() => ({
+  calls: [] as {
+    table: string;
+    op: string;
+    payload?: unknown;
+    filters: string[][];
+    selected?: string;
+  }[],
+  user: { id: "00000000-0000-4000-8000-0000000000aa" } as { id: string } | null,
+  /** Lo que devuelve `maybeSingle()` por tabla. */
+  single: {} as Record<string, unknown>,
+  /** Las filas que devuelve un UPDATE o DELETE con `.select(...)` (vacío: RLS no dejó cambiar ninguna). */
+  data: [{ map_id: "fila" }] as unknown[],
+  error: null as { code?: string; message?: string } | null,
+  revalidatePath: vi.fn(),
+  refresh: vi.fn(),
+  getWorldContext: vi.fn(),
+  getFogForViewer: vi.fn(),
+}));
+
+function chain(table: string) {
+  const call: Call = { table, op: "select", filters: [] };
+  mocks.calls.push(call);
+  const proxy: Record<string, unknown> = {};
+  for (const op of ["insert", "update", "delete"]) {
+    proxy[op] = (payload?: unknown) => {
+      call.op = op;
+      call.payload = payload;
+      return proxy;
+    };
+  }
+  proxy.select = (columns: string) => {
+    call.selected = columns;
+    return proxy;
+  };
+  proxy.eq = (column: string, value: unknown) => {
+    call.filters.push([column, String(value)]);
+    return proxy;
+  };
+  proxy.maybeSingle = () => Promise.resolve({ data: mocks.single[table] ?? null, error: null });
+  proxy.then = (resolve: (value: unknown) => void) =>
+    resolve({ error: mocks.error, data: mocks.error ? null : mocks.data });
+  return proxy;
+}
+
+vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath, refresh: mocks.refresh }));
+vi.mock("@/server/supabase", () => ({
+  createSupabaseServerClient: async () => ({
+    from: chain,
+    auth: { getUser: async () => ({ data: { user: mocks.user } }) },
+  }),
+}));
+vi.mock("@/server/queries/worlds", () => ({ getWorldContext: mocks.getWorldContext }));
+vi.mock("@/server/queries/map-fog", () => ({ getFogForViewer: mocks.getFogForViewer }));
+
+const ID = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const WORLD = ID(1);
+const MAP = ID(2);
+const PT = ID(3);
+const USER = "00000000-0000-4000-8000-0000000000aa";
+
+// Mapa de 100 × 50 px, celdas de 10: grilla de 10 × 5
+const grid = { cols: 10, rows: 5, cell: 10 };
+const goodMask = packMask(createMask(grid, true));
+const saveInput = { worldId: WORLD, mapId: MAP, playthroughId: PT, ...grid, mask: goodMask };
+const target = { worldId: WORLD, mapId: MAP, playthroughId: PT };
+
+const EMPTY = { fog: null, editable: null, reason: null };
+
+/** Todas las llamadas a la base que no son la comprobación de GM ni la lectura del mapa. */
+const writes = () => mocks.calls.filter((c) => c.op !== "select");
+
+beforeEach(() => {
+  mocks.calls = [];
+  mocks.user = { id: USER };
+  mocks.single = { world_members: { role: "gm" }, maps: { width: 100, height: 50 } };
+  mocks.data = [{ map_id: "fila" }];
+  mocks.error = null;
+  mocks.revalidatePath.mockClear();
+  mocks.refresh.mockClear();
+  mocks.getWorldContext.mockReset();
+  mocks.getFogForViewer.mockReset();
+});
+
+function expectRefreshed() {
+  expect(mocks.refresh).toHaveBeenCalledTimes(1);
+  expect(mocks.revalidatePath).toHaveBeenCalledWith("/w/[worldSlug]/mapas/[mapId]", "page");
+  expect(mocks.revalidatePath).toHaveBeenCalledWith("/w/[worldSlug]/p/[pageId]", "page");
+}
+
+const actions: [string, () => Promise<{ ok: boolean; error?: string }>][] = [
+  ["enableFog", () => enableFog(target)],
+  ["saveFog", () => saveFog(saveInput)],
+  ["disableFog", () => disableFog(target)],
+];
+
+describe("comprobación de GM (común a las tres acciones)", () => {
+  test.each(actions)("%s: no GM da notAllowed sin escribir ni revalidar", async (_n, run) => {
+    mocks.single.world_members = null;
+    expect(await run()).toEqual({
+      ok: false,
+      error: "Solo el GM del mundo puede cambiar la niebla.",
+    });
+    expect(writes()).toEqual([]);
+    expect(mocks.calls.some((c) => c.table === "maps")).toBe(false);
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+    expect(mocks.refresh).not.toHaveBeenCalled();
+  });
+
+  test.each(actions)("%s: sin sesión da notAllowed", async (_n, run) => {
+    mocks.user = null;
+    expect(await run()).toMatchObject({ ok: false, error: expect.stringContaining("GM") });
+    expect(mocks.calls).toEqual([]);
+  });
+
+  test.each(actions)("%s: el guard filtra por mundo, usuario y rol gm", async (_n, run) => {
+    await run();
+    const guard = mocks.calls.find((c) => c.table === "world_members");
+    expect(guard?.filters).toEqual([
+      ["world_id", WORLD],
+      ["user_id", USER],
+      ["role", "gm"],
+    ]);
+  });
+});
+
+describe("enableFog", () => {
+  test("crea la fila con todo oculto (ceros) y la longitud exacta", async () => {
+    // 100 × 50 px: lado mayor < 512, celdas de 1 px
+    expect(await enableFog(target)).toEqual({ ok: true });
+    const [insert] = writes();
+    expect(insert).toMatchObject({ table: "map_fog", op: "insert" });
+    const row = insert?.payload as Record<string, unknown>;
+    expect(row).toMatchObject({
+      map_id: MAP,
+      playthrough_id: PT,
+      world_id: WORLD,
+      cols: 100,
+      rows: 50,
+      cell: 1,
+    });
+    const mask = row.mask as string;
+    expect(mask).toBe(packMask(createMask({ cols: 100, rows: 50, cell: 1 }, false)));
+    expect(mask).toHaveLength(packedLength(100, 50));
+    expect(atob(mask)).toBe("\u0000".repeat(Math.ceil(5000 / 8)));
+    expectRefreshed();
+  });
+
+  test("lee el mapa del mundo bajo RLS para calcular la grilla", async () => {
+    mocks.single.maps = { width: 4000, height: 2000 };
+    await enableFog(target);
+    const read = mocks.calls.find((c) => c.table === "maps");
+    expect(read?.filters).toEqual([
+      ["id", MAP],
+      ["world_id", WORLD],
+    ]);
+    const row = writes()[0]?.payload as Record<string, unknown>;
+    expect(row).toMatchObject({ cols: 500, rows: 250, cell: 8 });
+  });
+
+  test("si el mapa no existe o no se ve: notFound sin insertar", async () => {
+    mocks.single.maps = null;
+    expect(await enableFog(target)).toEqual({
+      ok: false,
+      error: "No se pudo: el mapa o la partida ya no existe.",
+    });
+    expect(writes()).toEqual([]);
+  });
+
+  test.each([
+    ["ancho cero", { width: 0, height: 50 }],
+    ["alto cero", { width: 100, height: 0 }],
+  ])("mapa con %s: invalid sin insertar", async (_n, size) => {
+    mocks.single.maps = size;
+    expect(await enableFog(target)).toMatchObject({ ok: false });
+    expect(writes()).toEqual([]);
+  });
+
+  test("si ya había niebla (23505) es ok y no se pisa: idempotente", async () => {
+    mocks.error = { code: "23505" };
+    expect(await enableFog(target)).toEqual({ ok: true });
+    expect(writes()).toHaveLength(1);
+    expectRefreshed();
+  });
+
+  test.each([
+    ["mundo que no es uuid", { worldId: "x" }],
+    ["mapa que no es uuid", { mapId: "x" }],
+    ["partida que no es uuid", { playthroughId: "x" }],
+  ])("rechaza %s sin tocar la base", async (_n, change) => {
+    expect(await enableFog({ ...target, ...change })).toEqual({
+      ok: false,
+      error: "Revisa los datos: alguno no es válido.",
+    });
+    expect(mocks.calls).toEqual([]);
+  });
+
+  test.each([
+    ["42501", "Solo el GM del mundo puede cambiar la niebla."],
+    ["23503", "No se pudo: el mapa o la partida ya no existe."],
+    ["23514", "Revisa los datos: alguno no es válido."],
+    ["XX000", "Algo salió mal. Prueba otra vez en unos segundos."],
+  ])("traduce el error %s", async (code, message) => {
+    mocks.error = { code };
+    expect(await enableFog(target)).toEqual({ ok: false, error: message });
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+  });
+});
+
+describe("saveFog", () => {
+  test("actualiza la máscara y la grilla de esa fila, pidiendo .select", async () => {
+    expect(await saveFog(saveInput)).toEqual({ ok: true });
+    const [update] = writes();
+    expect(update).toMatchObject({
+      table: "map_fog",
+      op: "update",
+      payload: { cols: 10, rows: 5, cell: 10, mask: goodMask },
+      filters: [
+        ["map_id", MAP],
+        ["playthrough_id", PT],
+        ["world_id", WORLD],
+      ],
+    });
+    expect(update?.selected).toEqual(expect.any(String));
+    expectRefreshed();
+  });
+
+  test("no manda campos de más a la base (solo cols, rows, cell y mask)", async () => {
+    await saveFog({ ...saveInput, extra: "x" } as never);
+    expect(Object.keys(writes()[0]?.payload as object).sort()).toEqual([
+      "cell",
+      "cols",
+      "mask",
+      "rows",
+    ]);
+  });
+
+  test("0 filas (RLS o ya no existe): notFound, sin revalidar", async () => {
+    mocks.data = [];
+    expect(await saveFog(saveInput)).toEqual({
+      ok: false,
+      error: "No se pudo: el mapa o la partida ya no existe.",
+    });
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+    expect(mocks.refresh).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ["máscara corta", { mask: goodMask.slice(4) }],
+    ["máscara con caracteres raros", { mask: "!".repeat(goodMask.length) }],
+    ["cols 513", { cols: 513 }],
+    ["cols cero", { cols: 0 }],
+    ["celda fraccionaria", { cell: 1.5 }],
+    ["mapa que no es uuid", { mapId: "x" }],
+    ["partida que no es uuid", { playthroughId: "x" }],
+    ["mundo que no es uuid", { worldId: "x" }],
+  ])("rechaza %s sin tocar la base", async (_n, change) => {
+    expect(await saveFog({ ...saveInput, ...change })).toEqual({
+      ok: false,
+      error: "Revisa los datos: alguno no es válido.",
+    });
+    expect(mocks.calls).toEqual([]);
+  });
+
+  test("la forma mala se rechaza antes de mirar si es GM", async () => {
+    mocks.single.world_members = null;
+    expect(await saveFog({ ...saveInput, cols: 513 })).toMatchObject({
+      error: "Revisa los datos: alguno no es válido.",
+    });
+  });
+
+  test("medidas que no corresponden al mapa: invalid sin escribir", async () => {
+    const other = { cols: 20, rows: 10, cell: 5 };
+    const mask = packMask(createMask(other, true));
+    // (20 × 5 = 100 y 10 × 5 = 50 sí corresponden: se cambia el mapa para que no)
+    mocks.single.maps = { width: 100, height: 60 };
+    expect(await saveFog({ ...saveInput, ...other, mask })).toEqual({
+      ok: false,
+      error: "Revisa los datos: alguno no es válido.",
+    });
+    expect(writes()).toEqual([]);
+  });
+
+  test("máscara con la longitud justa pero sin el relleno '=' que toca: invalid", async () => {
+    // 10 × 5 = 50 celdas = 7 bytes = 12 caracteres con un '=' final. Doce 'A' decodifican a 9 bytes:
+    // el esquema zod la deja pasar (alfabeto y longitud bien), pero no es una máscara de esta grilla.
+    const wrongPadding = "A".repeat(packedLength(10, 5));
+    expect(await saveFog({ ...saveInput, mask: wrongPadding })).toEqual({
+      ok: false,
+      error: "Revisa los datos: alguno no es válido.",
+    });
+    expect(writes()).toEqual([]);
+  });
+
+  test.each([
+    ["ancho cero", { width: 0, height: 50 }],
+    ["alto cero", { width: 100, height: 0 }],
+  ])("mapa con %s: invalid sin escribir", async (_n, size) => {
+    mocks.single.maps = size;
+    expect(await saveFog(saveInput)).toMatchObject({ ok: false });
+    expect(writes()).toEqual([]);
+  });
+
+  test("mapa que no existe o no se ve: notFound sin escribir", async () => {
+    mocks.single.maps = null;
+    expect(await saveFog(saveInput)).toEqual({
+      ok: false,
+      error: "No se pudo: el mapa o la partida ya no existe.",
+    });
+    expect(writes()).toEqual([]);
+  });
+
+  test("un 23514 del disparador (la grilla no corresponde) es invalid", async () => {
+    mocks.error = { code: "23514", message: "La niebla no corresponde al mapa" };
+    expect(await saveFog(saveInput)).toEqual({
+      ok: false,
+      error: "Revisa los datos: alguno no es válido.",
+    });
+  });
+});
+
+describe("disableFog", () => {
+  test("borra la fila de ese mapa y partida, pidiendo .select", async () => {
+    expect(await disableFog(target)).toEqual({ ok: true });
+    const [del] = writes();
+    expect(del).toMatchObject({
+      table: "map_fog",
+      op: "delete",
+      filters: [
+        ["map_id", MAP],
+        ["playthrough_id", PT],
+        ["world_id", WORLD],
+      ],
+    });
+    expect(del?.selected).toEqual(expect.any(String));
+    expectRefreshed();
+  });
+
+  test("0 filas: notFound, sin revalidar", async () => {
+    mocks.data = [];
+    expect(await disableFog(target)).toEqual({
+      ok: false,
+      error: "No se pudo: el mapa o la partida ya no existe.",
+    });
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  test("entrada mala: invalid sin tocar la base", async () => {
+    expect(await disableFog({ ...target, mapId: "x" })).toMatchObject({ ok: false });
+    expect(mocks.calls).toEqual([]);
+  });
+
+  test("un error 42501 de la base: notAllowed", async () => {
+    mocks.error = { code: "42501" };
+    expect(await disableFog(target)).toEqual({
+      ok: false,
+      error: "Solo el GM del mundo puede cambiar la niebla.",
+    });
+  });
+});
+
+describe("fetchFog", () => {
+  const world = { id: WORLD, slug: "mundo" };
+
+  test("pide el contexto del mundo y devuelve lo que calcula getFogForViewer", async () => {
+    const viewer = { fog: null, editable: null, reason: "view-as" };
+    mocks.getWorldContext.mockResolvedValue(world);
+    mocks.getFogForViewer.mockResolvedValue(viewer);
+    expect(await fetchFog("mundo", MAP)).toBe(viewer);
+    expect(mocks.getWorldContext).toHaveBeenCalledWith("mundo");
+    expect(mocks.getFogForViewer).toHaveBeenCalledWith(world, MAP);
+  });
+
+  test("no escribe ni revalida", async () => {
+    mocks.getWorldContext.mockResolvedValue(world);
+    mocks.getFogForViewer.mockResolvedValue(EMPTY);
+    await fetchFog("mundo", MAP);
+    expect(writes()).toEqual([]);
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  test("mundo que no existe o no se puede resolver: forma estable vacía con failed", async () => {
+    mocks.getWorldContext.mockResolvedValue(null);
+    expect(await fetchFog("mundo", MAP)).toEqual({ ...EMPTY, failed: true });
+    expect(mocks.getFogForViewer).not.toHaveBeenCalled();
+  });
+
+  test("mapa que no es uuid: forma estable vacía con failed, sin consultar", async () => {
+    expect(await fetchFog("mundo", "x")).toEqual({ ...EMPTY, failed: true });
+    expect(mocks.getWorldContext).not.toHaveBeenCalled();
+  });
+
+  test("si la consulta revienta: forma estable vacía con failed (el cliente conserva su máscara)", async () => {
+    mocks.getWorldContext.mockRejectedValue(new Error("boom"));
+    expect(await fetchFog("mundo", MAP)).toEqual({ ...EMPTY, failed: true });
+  });
+
+  test("devuelve tal cual el failed de una lectura fallida", async () => {
+    const viewer = { fog: null, editable: null, reason: null, failed: true };
+    mocks.getWorldContext.mockResolvedValue(world);
+    mocks.getFogForViewer.mockResolvedValue(viewer);
+    expect(await fetchFog("mundo", MAP)).toEqual(viewer);
+  });
+});

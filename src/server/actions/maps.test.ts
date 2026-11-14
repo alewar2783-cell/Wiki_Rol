@@ -36,6 +36,8 @@ const mocks = vi.hoisted(() => ({
   revalidatePath: vi.fn(),
   refresh: vi.fn(),
   getMapData: vi.fn(),
+  getWorldContext: vi.fn(),
+  getFogForViewer: vi.fn(),
 }));
 
 // Un cliente de mentira: anota cada escritura y devuelve el error configurado
@@ -68,6 +70,8 @@ vi.mock("@/server/supabase", () => ({
   createSupabaseServerClient: async () => ({ from: chain }),
 }));
 vi.mock("@/server/queries/maps", () => ({ getMapData: mocks.getMapData }));
+vi.mock("@/server/queries/worlds", () => ({ getWorldContext: mocks.getWorldContext }));
+vi.mock("@/server/queries/map-fog", () => ({ getFogForViewer: mocks.getFogForViewer }));
 
 const ID = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const WORLD = ID(1);
@@ -95,6 +99,8 @@ beforeEach(() => {
   mocks.revalidatePath.mockClear();
   mocks.refresh.mockClear();
   mocks.getMapData.mockReset();
+  mocks.getWorldContext.mockReset();
+  mocks.getFogForViewer.mockReset();
 });
 
 describe("createMap", () => {
@@ -516,16 +522,43 @@ describe("setMapVisibility", () => {
 });
 
 describe("loadMapEmbed", () => {
-  test("reutiliza la consulta del mapa", async () => {
+  test("devuelve el mapa y la niebla de quien mira", async () => {
     const data = { id: MAP, name: "Valdoria" };
+    const world = { id: WORLD, slug: "mundo" };
+    const fog = { fog: null, editable: null, reason: null };
     mocks.getMapData.mockResolvedValue(data);
-    expect(await loadMapEmbed("mundo", MAP)).toBe(data);
+    mocks.getWorldContext.mockResolvedValue(world);
+    mocks.getFogForViewer.mockResolvedValue(fog);
+    const result = await loadMapEmbed("mundo", MAP);
+    expect(result).toEqual({ data, fog });
+    expect(result?.data).toBe(data);
     expect(mocks.getMapData).toHaveBeenCalledWith("mundo", MAP);
+    expect(mocks.getWorldContext).toHaveBeenCalledWith("mundo");
+    expect(mocks.getFogForViewer).toHaveBeenCalledWith(world, MAP);
   });
 
-  test("devuelve null si no se ve", async () => {
+  test("devuelve null si el mapa no se ve, sin pedir la niebla", async () => {
     mocks.getMapData.mockResolvedValue(null);
     expect(await loadMapEmbed("mundo", MAP)).toBeNull();
+    expect(mocks.getFogForViewer).not.toHaveBeenCalled();
+  });
+
+  test("si la niebla falla, el mapa visible se devuelve igual (sin niebla y con failed)", async () => {
+    const data = { id: MAP, name: "Valdoria" };
+    mocks.getMapData.mockResolvedValue(data);
+    mocks.getWorldContext.mockResolvedValue({ id: WORLD, slug: "mundo" });
+    mocks.getFogForViewer.mockRejectedValue(new Error("boom"));
+    expect(await loadMapEmbed("mundo", MAP)).toEqual({
+      data,
+      fog: { fog: null, editable: null, reason: null, failed: true },
+    });
+  });
+
+  test("devuelve null si el mundo no se puede leer", async () => {
+    mocks.getMapData.mockResolvedValue({ id: MAP });
+    mocks.getWorldContext.mockResolvedValue(null);
+    expect(await loadMapEmbed("mundo", MAP)).toBeNull();
+    expect(mocks.getFogForViewer).not.toHaveBeenCalled();
   });
 });
 

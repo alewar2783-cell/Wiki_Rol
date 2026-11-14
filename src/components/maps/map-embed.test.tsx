@@ -4,8 +4,9 @@ import { es } from "@/i18n/es";
 import type { MapData } from "@/lib/maps/types";
 import { MapEmbedView } from "./map-embed";
 
-// La acción del servidor trae `server-only`; aquí solo se prueba la vista pura.
+// Las acciones del servidor traen `server-only`; aquí solo se prueba la vista pura.
 vi.mock("@/server/actions/maps", () => ({ loadMapEmbed: async () => null }));
+vi.mock("@/server/actions/map-fog", () => ({ fetchFog: async () => null }));
 
 const MAP_ID = "11111111-1111-4111-8111-111111111111";
 

@@ -9,7 +9,9 @@ import { PIN_COLOR_KEYS, PIN_ICONS } from "@/lib/maps/pins";
 import { layerInput, mapInput, pinInput } from "@/lib/maps/schema";
 import type { MapData } from "@/lib/maps/types";
 import { visibilityValueSchema } from "@/lib/visibility";
+import { type FogViewer, getFogForViewer } from "@/server/queries/map-fog";
 import { getMapData } from "@/server/queries/maps";
+import { getWorldContext } from "@/server/queries/worlds";
 import { createSupabaseServerClient } from "@/server/supabase";
 import type { FormState } from "@/server/actions/worlds";
 
@@ -339,7 +341,22 @@ export async function setMapVisibility(
   );
 }
 
-/** Los datos de un mapa para el bloque «Mapa» de una página (null si no se ve: «Mapa no disponible»). */
-export async function loadMapEmbed(worldSlug: string, mapId: string): Promise<MapData | null> {
-  return getMapData(worldSlug, mapId);
+/**
+ * Los datos de un mapa para el bloque «Mapa» de una página, con la niebla que ve quien mira (F9b).
+ * null si no se ve: «Mapa no disponible».
+ */
+export async function loadMapEmbed(
+  worldSlug: string,
+  mapId: string,
+): Promise<{ data: MapData; fog: FogViewer } | null> {
+  const data = await getMapData(worldSlug, mapId);
+  if (!data) return null;
+  const world = await getWorldContext(worldSlug);
+  if (!world) return null;
+  // Un fallo de la niebla nunca esconde un mapa que sí se ve: sin niebla, y avisando de que falló
+  try {
+    return { data, fog: await getFogForViewer(world, mapId) };
+  } catch {
+    return { data, fog: { fog: null, editable: null, reason: null, failed: true } };
+  }
 }
