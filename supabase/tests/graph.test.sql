@@ -1,12 +1,14 @@
--- Tests pgTAP de F10a: grafo de conexiones, mundo entero (get_graph).
+-- Tests pgTAP de F10a: grafo de conexiones, mundo entero y grafo local (get_graph).
 --
 -- Mundo A (Eldoria), partida Los Lobos (Lyra de Ana, Tork de Bruno). Ana ve como Lyra.
 --   Visibles para Ana: Aldric, Brisa, Cima, Dunas, Lobo, Dragon, Pista (+ huérfanas Sola, Eco, Bestiario).
 --   Ocultas para Ana: Oculta (gm), Hidra (gm), Notas GM (gm), Solo Tork (solo Tork), Gnomo (expansión
 --   sin activar); y fuera del grafo para todos: Papelera, Espada (item), Hechizo (ability), Diario.
--- Mundo B: cadena de 1 501 páginas para probar el tope.
+-- Mundo B: cadena de 1 501 páginas para probar el tope del mundo entero.
+-- Mundo C: una estrella (centro, 100 hijos, 500 nietos) para probar el tope del grafo local.
+-- Mundo F: dos páginas con dos relaciones de la misma etiqueta.
 begin;
-select plan(46);
+select plan(76);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('11111111-1111-1111-1111-111111111111', 'gm@test.local', '{"full_name": "GM"}'),
@@ -60,6 +62,12 @@ create function pg_temp.g(p_participation uuid default null, p_cols uuid[] defau
                           p_world uuid default 'a0000000-0000-0000-0000-000000000000') returns jsonb language sql as $$
   select public.get_graph(p_world, null, 1, p_cols, p_orphans, p_participation);
 $$;
+-- La respuesta de get_graph en modo local (centro y saltos)
+create function pg_temp.gl(p_center uuid, p_hops integer default 1, p_participation uuid default null,
+                           p_world uuid default 'a0000000-0000-0000-0000-000000000000',
+                           p_cols uuid[] default null, p_orphans boolean default false) returns jsonb language sql as $$
+  select public.get_graph(p_world, p_center, p_hops, p_cols, p_orphans, p_participation);
+$$;
 create function pg_temp.nodes(j jsonb) returns text language sql as $$
   select coalesce(string_agg(n ->> 'title', ',' order by n ->> 'title' collate "C"), '')
   from jsonb_array_elements(j -> 'nodes') n;
@@ -95,11 +103,14 @@ $$;
 -- ── Mundo A ───────────────────────────────────────────────────────────────
 insert into public.worlds (id, name, slug, owner_id) values
   ('a0000000-0000-0000-0000-000000000000', 'Eldoria', 'eldoria-test', '11111111-1111-1111-1111-111111111111'),
-  ('a1000000-0000-0000-0000-000000000000', 'Cadena', 'cadena-test', '11111111-1111-1111-1111-111111111111');
+  ('a1000000-0000-0000-0000-000000000000', 'Cadena', 'cadena-test', '11111111-1111-1111-1111-111111111111'),
+  ('a2000000-0000-0000-0000-000000000000', 'Estrella', 'estrella-test', '11111111-1111-1111-1111-111111111111'),
+  ('a3000000-0000-0000-0000-000000000000', 'Pares', 'pares-test', '11111111-1111-1111-1111-111111111111');
 insert into public.world_members (world_id, user_id) values
   ('a0000000-0000-0000-0000-000000000000', '22222222-2222-2222-2222-222222222222'),
   ('a0000000-0000-0000-0000-000000000000', '33333333-3333-3333-3333-333333333333'),
-  ('a1000000-0000-0000-0000-000000000000', '22222222-2222-2222-2222-222222222222');
+  ('a1000000-0000-0000-0000-000000000000', '22222222-2222-2222-2222-222222222222'),
+  ('a2000000-0000-0000-0000-000000000000', '22222222-2222-2222-2222-222222222222');
 insert into public.campaigns (id, world_id, name) values
   ('c1000000-0000-0000-0000-000000000000', 'a0000000-0000-0000-0000-000000000000', 'Norte');
 insert into public.playthroughs (id, world_id, campaign_id, name) values
@@ -160,6 +171,7 @@ select pg_temp.say('Aldric', 'Lobo');
 select pg_temp.say('Aldric', 'Pista');
 select pg_temp.say('Lobo', 'Dragon');
 select pg_temp.say('Eco', 'Eco');                      -- a sí misma
+select pg_temp.say('Oculta', 'Sola');                  -- camino Aldric > Oculta > Sola: pasa por una página oculta
 select pg_temp.say('Papelera', 'Brisa');               -- desde páginas que no son nodos
 select pg_temp.say('Espada', 'Brisa');
 select pg_temp.say('Diario', 'Brisa');
@@ -183,6 +195,42 @@ insert into public.blocks (id, world_id, page_id, type, content, position, visib
 select md5('bloque' || n)::uuid, 'a1000000-0000-0000-0000-000000000000', md5('cadena' || n)::uuid, 'paragraph',
        pg_temp.para('sigue ', pg_temp.mention(md5('cadena' || (n + 1))::uuid)), 'a0', 'all'
 from generate_series(1, 1500) n;
+
+-- ── Mundo C: estrella de 601 páginas (centro, 100 hijos, 500 nietos) ────────────────
+insert into public.pages (id, world_id, title, kind, visibility) values
+  ('b2000000-0000-0000-0000-000000000000', 'a2000000-0000-0000-0000-000000000000', 'Hub', 'page', 'all');
+insert into public.pages (id, world_id, title, kind, visibility)
+select md5('hijo' || n)::uuid, 'a2000000-0000-0000-0000-000000000000', 'Hijo ' || lpad(n::text, 3, '0'), 'page', 'all'
+from generate_series(1, 100) n;
+insert into public.pages (id, world_id, title, kind, visibility)
+select md5('nieto' || n || '_' || k)::uuid, 'a2000000-0000-0000-0000-000000000000',
+       'Nieto ' || lpad(n::text, 3, '0') || '-' || k, 'page', 'all'
+from generate_series(1, 100) n, generate_series(1, 5) k;
+insert into public.blocks (world_id, page_id, type, content, position, visibility)
+select 'a2000000-0000-0000-0000-000000000000', 'b2000000-0000-0000-0000-000000000000', 'paragraph',
+       pg_temp.para('hijo ', pg_temp.mention(md5('hijo' || n)::uuid)), 'a0', 'all'
+from generate_series(1, 100) n;
+insert into public.blocks (world_id, page_id, type, content, position, visibility)
+select 'a2000000-0000-0000-0000-000000000000', md5('hijo' || n)::uuid, 'paragraph',
+       pg_temp.para('nieto ', pg_temp.mention(md5('nieto' || n || '_' || k)::uuid)), 'a0', 'all'
+from generate_series(1, 100) n, generate_series(1, 5) k;
+
+-- ── Mundo F: dos propiedades de relación con la MISMA etiqueta entre el mismo par ────────
+insert into public.pages (id, world_id, title, kind, visibility) values
+  ('b3000000-0000-0000-0000-000000000001', 'a3000000-0000-0000-0000-000000000000', 'X', 'page', 'all'),
+  ('b3000000-0000-0000-0000-000000000002', 'a3000000-0000-0000-0000-000000000000', 'Y', 'page', 'all');
+insert into public.property_definitions (id, world_id, page_id, key, label, type, visibility)
+select md5('par' || n)::uuid, 'a3000000-0000-0000-0000-000000000000', 'b3000000-0000-0000-0000-000000000001',
+       'lazo' || n, 'Lazo', 'relation', 'all'
+from generate_series(1, 2) n;
+insert into public.page_property_values (world_id, page_id, property_id, value, visibility)
+select 'a3000000-0000-0000-0000-000000000000', 'b3000000-0000-0000-0000-000000000001', md5('par' || n)::uuid,
+       jsonb_build_object('page_ids', jsonb_build_array('b3000000-0000-0000-0000-000000000002'::uuid)), 'all'
+from generate_series(1, 2) n;
+
+-- Ids de páginas que Ana no puede leer (su fila no se ve): se guardan antes de cambiar de rol
+create temp table ocultas as select pg_temp.pid('Oculta') as oculta, pg_temp.pid('Papelera') as papelera;
+grant select on ocultas to authenticated;
 
 -- ── Ana (Lyra) ────────────────────────────────────────────────────────────
 select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
@@ -269,12 +317,82 @@ select is(pg_temp.nodes(pg_temp.g(null, array['c0000000-0000-0000-0000-000000000
                                   'a1000000-0000-0000-0000-000000000000')), 'Cadena 1,Cadena 2',
   'eligiendo una colección chica sí recibe datos');
 
+-- ── Grafo local (Ana) ─────────────────────────────────────────────────────
+create temp table ana_local as select pg_temp.gl(pg_temp.pid('Aldric'), 3) as j;
+grant select on ana_local to authenticated;
+
+select is(pg_temp.nodes(pg_temp.gl(pg_temp.pid('Aldric'), 1)), 'Aldric,Brisa,Dunas,Lobo,Pista',
+  'un salto desde Aldric: él y sus vecinos');
+select is(pg_temp.edges(pg_temp.gl(pg_temp.pid('Aldric'), 1)),
+  'Aldric>Brisa:mention|Aldric>Dunas:relation:Aliado|Aldric>Dunas:relation:Amigo|Aldric>Lobo:mention|Aldric>Pista:mention',
+  'y las aristas visibles entre ellos');
+select is(pg_temp.nodes(pg_temp.gl(pg_temp.pid('Aldric'), 2)), 'Aldric,Brisa,Cima,Dragon,Dunas,Lobo,Pista',
+  'dos saltos suman los vecinos de los vecinos');
+select is(pg_temp.nodes(pg_temp.gl(md5('cadena1')::uuid, 9, null, 'a1000000-0000-0000-0000-000000000000')),
+  'Cadena 1,Cadena 2,Cadena 3,Cadena 4', 'p_hops = 9 se trata como 3');
+select is(pg_temp.nodes(pg_temp.gl(md5('cadena1')::uuid, 0, null, 'a1000000-0000-0000-0000-000000000000')),
+  'Cadena 1,Cadena 2', 'p_hops = 0 se trata como 1');
+select is(pg_temp.nodes(pg_temp.gl(pg_temp.pid('Aldric'), 3)), 'Aldric,Brisa,Cima,Dragon,Dunas,Lobo,Pista',
+  'un camino que pasa por una página oculta no cuenta: Ana no llega a Sola por Oculta');
+select is(pg_temp.degrees(pg_temp.gl(pg_temp.pid('Aldric'), 1)), 'Aldric=5,Brisa=1,Dunas=2,Lobo=1,Pista=1',
+  'en el grafo local degree cuenta las aristas devueltas');
+select is((pg_temp.gl(pg_temp.pid('Aldric'), 1) ->> 'truncated') || (pg_temp.gl(pg_temp.pid('Aldric'), 1) ->> 'trimmed')
+          || (pg_temp.gl(pg_temp.pid('Aldric'), 1) ->> 'total_nodes'), 'falsefalse5',
+  'sin recorte: truncated y trimmed en falso, total_nodes = nodos alcanzados');
+select is(pg_temp.nodes(pg_temp.gl(pg_temp.pid('Aldric'), 1, null, 'a0000000-0000-0000-0000-000000000000', null, true)),
+  'Aldric,Brisa,Dunas,Lobo,Pista', 'con centro se ignora p_include_orphans');
+select is(pg_temp.nodes(pg_temp.gl(pg_temp.pid('Aldric'), 1, null, 'a0000000-0000-0000-0000-000000000000',
+          array['c0000000-0000-0000-0000-000000000001']::uuid[])),
+  'Aldric,Brisa,Dunas,Lobo,Pista', 'y se ignora p_collection_ids');
+select is(pg_temp.nodes(pg_temp.gl(pg_temp.pid('Sola'), 3)), 'Sola',
+  'un centro sin aristas visibles devuelve solo el centro (su arista a Oculta no cuenta)');
+
+select is(pg_temp.gl((select oculta from ocultas), 3),
+  '{"nodes":[],"edges":[],"collections":[],"truncated":false,"trimmed":false,"total_nodes":0}'::jsonb,
+  'un centro oculto para Ana devuelve un grafo vacío');
+select is(pg_temp.gl((select papelera from ocultas), 3),
+  '{"nodes":[],"edges":[],"collections":[],"truncated":false,"trimmed":false,"total_nodes":0}'::jsonb,
+  'un centro borrado devuelve exactamente lo mismo');
+select is(pg_temp.gl('99999999-9999-9999-9999-999999999999'::uuid, 3),
+  '{"nodes":[],"edges":[],"collections":[],"truncated":false,"trimmed":false,"total_nodes":0}'::jsonb,
+  'un centro inexistente, también');
+select is(pg_temp.gl(md5('cadena1')::uuid, 3),
+  '{"nodes":[],"edges":[],"collections":[],"truncated":false,"trimmed":false,"total_nodes":0}'::jsonb,
+  'y un centro de otro mundo');
+
+-- Tope local (mundo C): 601 nodos a tres saltos, se recortan a 500 por cercanía
+create temp table estrella as select public.get_graph('a2000000-0000-0000-0000-000000000000',
+  'b2000000-0000-0000-0000-000000000000', 3, null, false, null) as j;
+grant select on estrella to authenticated;
+select is(jsonb_array_length((select j from estrella) -> 'nodes'), 500, 'el grafo local se recorta a 500 nodos');
+select is(((select j from estrella) ->> 'truncated') || ((select j from estrella) ->> 'trimmed')
+          || ((select j from estrella) ->> 'total_nodes'), 'falsetrue601',
+  'trimmed en verdadero, truncated en falso y total_nodes con lo alcanzado antes de recortar');
+select is((select count(*)::int from jsonb_array_elements((select j from estrella) -> 'nodes') n
+           where n ->> 'title' = 'Hub' or n ->> 'title' like 'Hijo %'), 101,
+  'quedan el centro y todos los de distancia 1');
+select is((select count(*)::int from jsonb_array_elements((select j from estrella) -> 'nodes') n
+           where n ->> 'title' like 'Nieto %'), 399, 'y se completa con los más cercanos siguientes');
+select ok(pg_temp.edges((select j from estrella)) not like '%?%',
+  'tras recortar, toda arista une dos nodos devueltos');
+
+-- Las páginas ocultas no cuentan para el tope del mundo entero (mundo B con dos páginas ocultas)
+select pg_temp.as_admin();
+update public.pages set visibility = 'gm' where id in (md5('cadena1500')::uuid, md5('cadena1501')::uuid);
+select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
+select is(pg_temp.g(null, null, false, 'a1000000-0000-0000-0000-000000000000') ->> 'truncated', 'false',
+  'un mundo de más de 1 500 páginas donde Ana ve menos que el tope no se trunca');
+select is((pg_temp.g(null, null, false, 'a1000000-0000-0000-0000-000000000000') ->> 'total_nodes')::int, 1499,
+  'con el total de lo que ve');
+select is(jsonb_array_length(pg_temp.g(null, null, false, 'a1000000-0000-0000-0000-000000000000') -> 'nodes'), 1499,
+  'y recibe sus nodos');
+
 -- ── El GM ─────────────────────────────────────────────────────────────────
 select pg_temp.act_as('11111111-1111-1111-1111-111111111111');
-select is(pg_temp.nodes(pg_temp.g()), 'Aldric,Brisa,Cima,Dragon,Dunas,Gnomo,Lobo,Oculta,Pista,Solo Tork',
+select is(pg_temp.nodes(pg_temp.g()), 'Aldric,Brisa,Cima,Dragon,Dunas,Gnomo,Lobo,Oculta,Pista,Sola,Solo Tork',
   'el GM recibe todas las páginas con conexiones (menos papelera, item, ability y diarios)');
 select is(pg_temp.edges(pg_temp.g()),
-  'Aldric>Brisa:mention|Aldric>Brisa:relation:Rival|Aldric>Cima:mention|Aldric>Cima:relation:Secreto|Aldric>Dunas:relation:Aliado|Aldric>Dunas:relation:Amigo|Aldric>Gnomo:mention|Aldric>Lobo:mention|Aldric>Oculta:mention|Aldric>Oculta:relation:Odia|Aldric>Pista:mention|Aldric>Solo Tork:mention|Brisa>Cima:mention|Lobo>Dragon:mention',
+  'Aldric>Brisa:mention|Aldric>Brisa:relation:Rival|Aldric>Cima:mention|Aldric>Cima:relation:Secreto|Aldric>Dunas:relation:Aliado|Aldric>Dunas:relation:Amigo|Aldric>Gnomo:mention|Aldric>Lobo:mention|Aldric>Oculta:mention|Aldric>Oculta:relation:Odia|Aldric>Pista:mention|Aldric>Solo Tork:mention|Brisa>Cima:mention|Lobo>Dragon:mention|Oculta>Sola:mention',
   'y todas las aristas visibles para él, incluidas las de bloques, columnas y valores ocultos');
 select is(pg_temp.nodes(pg_temp.g(null, null, true)),
   'Aldric,Bestiario,Brisa,Cima,Dragon,Dunas,Eco,Gnomo,Hidra,Lobo,Notas GM,Oculta,Pista,Sola,Solo Tork',
@@ -289,6 +407,25 @@ select is(pg_temp.g('f1000000-0000-0000-0000-000000000000'), (select j from ana)
 select is(pg_temp.nodes(pg_temp.g('f2000000-0000-0000-0000-000000000000')),
   'Aldric,Brisa,Cima,Dragon,Dunas,Lobo,Pista,Solo Tork',
   'viendo como Tork recibe además lo que solo Tork ve');
+
+-- Grafo local (GM)
+select is(pg_temp.nodes(pg_temp.gl(pg_temp.pid('Aldric'), 3)),
+  'Aldric,Brisa,Cima,Dragon,Dunas,Gnomo,Lobo,Oculta,Pista,Sola,Solo Tork',
+  'el GM sí cruza la página oculta: a tres saltos de Aldric llega a Sola');
+select is(pg_temp.edges(pg_temp.gl(pg_temp.pid('Oculta'), 1)),
+  'Aldric>Oculta:mention|Aldric>Oculta:relation:Odia|Oculta>Sola:mention',
+  'el GM puede centrar el grafo en una página oculta');
+select is(pg_temp.edge_count(pg_temp.g(null, null, false, 'a3000000-0000-0000-0000-000000000000'), 'X>Y:relation:Lazo'), 2,
+  'dos propiedades de relación de la misma etiqueta hacia el mismo destino son dos aristas');
+select is((select count(distinct e ->> 'id')::int
+           from jsonb_array_elements(pg_temp.g(null, null, false, 'a3000000-0000-0000-0000-000000000000') -> 'edges') e), 2,
+  'con ids distintos');
+select is(pg_temp.g(null, null, false, 'a1000000-0000-0000-0000-000000000000') ->> 'truncated', 'true',
+  'el GM, que ve las 1 501 páginas, sí recibe el mundo B truncado');
+select is(pg_temp.gl(pg_temp.pid('Aldric'), 3, 'f1000000-0000-0000-0000-000000000000'), (select j from ana_local),
+  'el GM viendo como Lyra recibe en el grafo local exactamente lo mismo que Ana');
+select is(pg_temp.nodes(pg_temp.gl(pg_temp.pid('Aldric'), 1, 'f2000000-0000-0000-0000-000000000000')),
+  'Aldric,Brisa,Dunas,Lobo,Pista,Solo Tork', 'viendo como Tork, el grafo local incluye lo que solo Tork ve');
 
 -- ── Permisos ──────────────────────────────────────────────────────────────
 select pg_temp.as_anon();
