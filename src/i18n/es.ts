@@ -2149,6 +2149,23 @@ export const es = {
       addTitle: "Piso nuevo",
       defaultName: (n: number) => `Piso ${n}`,
     },
+    generate: {
+      open: "Generar piso",
+      title: "Generar piso",
+      intro:
+        "Arma salas y puertas al azar a partir de una semilla: la misma semilla da el mismo piso.",
+      rooms: "Cantidad de salas",
+      seed: "Semilla",
+      random: "Al azar",
+      submit: "Generar",
+      submitting: "Generando…",
+      close: "Cerrar",
+      replaceWarning: "Esto reemplaza todo el contenido de este piso: salas, puertas y pines.",
+      placed: (n: number) => (n === 1 ? "Se colocó 1 sala" : `Se colocaron ${n} salas`),
+      placedOf: (n: number, requested: number) => `Se colocaron ${n} de ${requested} salas`,
+      placedNone: "No entró ninguna sala: la grilla de este piso es muy chica.",
+      seedUsed: (seed: number) => `Semilla usada: ${seed}`,
+    },
     dungeonSettings: {
       title: "Ajustes de la mazmorra",
       name: "Nombre",

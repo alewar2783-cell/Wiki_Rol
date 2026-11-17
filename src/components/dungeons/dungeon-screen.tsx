@@ -1,6 +1,6 @@
 "use client";
 
-import { Minus, Plus } from "lucide-react";
+import { Dices, Minus, Plus } from "lucide-react";
 import { type PointerEvent, useEffect, useRef, useState } from "react";
 import { es } from "@/i18n/es";
 import { canPlace, type Tool } from "@/lib/dungeons/editor";
@@ -20,6 +20,7 @@ import { DoorMenu } from "./door-menu";
 import { DungeonGridView } from "./dungeon-grid";
 import { DungeonSettings, type DungeonInfo } from "./dungeon-settings";
 import { FloorSettings } from "./floor-settings";
+import { GenerateDialog } from "./generate-dialog";
 import { PinForm } from "./pin-form";
 import { RoomForm } from "./room-form";
 import { RoomPinsView, RoomSheetView } from "./room-sheet";
@@ -62,6 +63,7 @@ export function DungeonScreen({ dungeon, floors, floor, content, worldSlug }: Pr
   const [creating, setCreating] = useState<Rect | null>(null);
   const [selectedDoorId, setSelectedDoorId] = useState<string | null>(null);
   const [pinEditor, setPinEditor] = useState<PinEditor | null>(null);
+  const [generating, setGenerating] = useState(false);
   const asideRef = useRef<HTMLElement>(null);
   const { run, error, setError, pending } = useDungeonRun();
   const desktop = useMediaQuery("(min-width: 768px)");
@@ -76,6 +78,7 @@ export function DungeonScreen({ dungeon, floors, floor, content, worldSlug }: Pr
     setCreating(null);
     setSelectedDoorId(null);
     setPinEditor(null);
+    setGenerating(false);
   }
 
   // Lo optimista solo vale mientras el servidor siga con la sala donde estaba: al llegar datos nuevos
@@ -188,6 +191,15 @@ export function DungeonScreen({ dungeon, floors, floor, content, worldSlug }: Pr
     return result.ok;
   };
 
+  // Generar reemplaza todo el contenido del piso: nada de lo que estaba elegido o a medias sigue existiendo
+  const afterGenerate = () => {
+    setSelectedRoomId(null);
+    setOptimistic(null);
+    setCreating(null);
+    setSelectedDoorId(null);
+    setPinEditor(null);
+  };
+
   const zoom = (delta: number) =>
     setCell((value) => Math.min(MAX_CELL, Math.max(MIN_CELL, value + delta)));
   const button = "border-wiki-border bg-wiki-panel rounded-wiki border p-1 disabled:opacity-40";
@@ -255,6 +267,7 @@ export function DungeonScreen({ dungeon, floors, floor, content, worldSlug }: Pr
           setWantsEdit((value) => !value);
           setSelectedDoorId(null);
           setPinEditor(null);
+          setGenerating(false);
           setError(null);
         }}
         onTool={(next) => {
@@ -377,6 +390,25 @@ export function DungeonScreen({ dungeon, floors, floor, content, worldSlug }: Pr
           )}
           {editing && (
             <>
+              {generating ? (
+                <GenerateDialog
+                  key={floor.id}
+                  worldSlug={worldSlug}
+                  floorId={floor.id}
+                  floorIsEmpty={content.rooms.length === 0}
+                  onClose={() => setGenerating(false)}
+                  onGenerated={afterGenerate}
+                />
+              ) : (
+                <button
+                  type="button"
+                  data-generate-open=""
+                  onClick={() => setGenerating(true)}
+                  className="border-wiki-border bg-wiki-bg hover:bg-wiki-canvas rounded-wiki inline-flex items-center gap-1 self-start border px-2 py-1 text-sm"
+                >
+                  <Dices size={14} aria-hidden /> {es.dungeons.generate.open}
+                </button>
+              )}
               <details open className="flex flex-col gap-3">
                 <summary className="cursor-pointer font-bold">
                   {es.dungeons.floorSettings.title}

@@ -1,0 +1,216 @@
+"use client";
+
+import { Dices, X } from "lucide-react";
+import { useState } from "react";
+import { es } from "@/i18n/es";
+import { generateFloorContent } from "@/server/actions/dungeons";
+
+const t = es.dungeons.generate;
+
+const MIN_ROOMS = 3;
+const MAX_ROOMS = 30;
+const MAX_SEED = 2147483647;
+const DEFAULT_ROOMS = 8;
+
+/** Lo que dejó la última generación: cuántas salas entraron, cuántas se pidieron y con qué semilla. */
+export type GenerateResult = { placed: number; requested: number; seed: number };
+
+type ViewProps = {
+  roomCount: string;
+  seed: string;
+  /** El piso no tiene salas: no hay nada que reemplazar, así que no se avisa. */
+  floorIsEmpty: boolean;
+  pending: boolean;
+  error: string | null;
+  result: GenerateResult | null;
+  onRoomCount: (value: string) => void;
+  onSeed: (value: string) => void;
+  onRandom: () => void;
+  onSubmit: () => void;
+  onClose: () => void;
+};
+
+const control = "border-wiki-border bg-wiki-bg rounded-wiki border px-2 py-1 text-sm";
+const label = "text-wiki-muted text-xs tracking-wide uppercase";
+const smallButton =
+  "border-wiki-border bg-wiki-panel hover:bg-wiki-canvas rounded-wiki inline-flex items-center gap-1 border px-2 py-1 text-sm disabled:opacity-40";
+
+const resultText = ({ placed, requested }: GenerateResult) => {
+  if (placed === 0) return t.placedNone;
+  return placed < requested ? t.placedOf(placed, requested) : t.placed(placed);
+};
+
+// El panel para generar un piso (vista pura): cantidad de salas, semilla y el aviso de que se reemplaza lo que hay.
+export function GenerateDialogView({
+  roomCount,
+  seed,
+  floorIsEmpty,
+  pending,
+  error,
+  result,
+  onRoomCount,
+  onSeed,
+  onRandom,
+  onSubmit,
+  onClose,
+}: ViewProps) {
+  return (
+    <section
+      data-generate-dialog=""
+      role="group"
+      aria-label={t.title}
+      className="border-wiki-border bg-wiki-bg rounded-wiki flex flex-col gap-3 border p-3 text-sm"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="font-bold">{t.title}</h3>
+        <button
+          type="button"
+          aria-label={t.close}
+          onClick={onClose}
+          className="text-wiki-muted hover:text-wiki-text"
+        >
+          <X size={16} aria-hidden />
+        </button>
+      </div>
+      <p className="text-wiki-muted text-xs">{t.intro}</p>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          onSubmit();
+        }}
+        className="flex flex-col gap-3"
+      >
+        <label className="flex flex-col gap-1">
+          <span className={label}>{t.rooms}</span>
+          <input
+            data-generate-rooms=""
+            type="number"
+            min={MIN_ROOMS}
+            max={MAX_ROOMS}
+            value={roomCount}
+            onChange={(event) => onRoomCount(event.target.value)}
+            className={control}
+          />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className={label}>{t.seed}</span>
+          <div className="flex gap-2">
+            <input
+              data-generate-seed=""
+              type="number"
+              min={0}
+              max={MAX_SEED}
+              value={seed}
+              onChange={(event) => onSeed(event.target.value)}
+              className={`${control} min-w-0 flex-1`}
+            />
+            <button
+              type="button"
+              data-generate-random=""
+              onClick={onRandom}
+              className={smallButton}
+            >
+              <Dices size={14} aria-hidden /> {t.random}
+            </button>
+          </div>
+        </label>
+        {!floorIsEmpty && (
+          <p role="note" data-generate-warning="" className="text-wiki-warning text-xs">
+            {t.replaceWarning}
+          </p>
+        )}
+        <button
+          type="submit"
+          data-generate-submit=""
+          disabled={pending}
+          className={`${smallButton} self-start`}
+        >
+          {pending ? t.submitting : t.submit}
+        </button>
+      </form>
+      <p role="alert" className="text-wiki-danger text-xs empty:hidden">
+        {error}
+      </p>
+      {result && (
+        <p data-generate-result="" role="status" className="text-xs">
+          {resultText(result)}. {t.seedUsed(result.seed)}
+        </p>
+      )}
+    </section>
+  );
+}
+
+type Props = {
+  worldSlug: string;
+  floorId: string;
+  floorIsEmpty: boolean;
+  onClose: () => void;
+  /** Se llama tras generar bien: lo que la pantalla tenía elegido ya no existe. */
+  onGenerated: () => void;
+};
+
+const randomSeed = () => Math.floor(Math.random() * (MAX_SEED + 1));
+
+// Generar un piso: reemplaza todo su contenido (la acción lo hace en una sola transacción).
+export function GenerateDialog({ worldSlug, floorId, floorIsEmpty, onClose, onGenerated }: Props) {
+  const [roomCount, setRoomCount] = useState(String(DEFAULT_ROOMS));
+  const [seed, setSeed] = useState(() => String(randomSeed()));
+  const [result, setResult] = useState<GenerateResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  const submit = async () => {
+    const requested = Number.parseInt(roomCount, 10);
+    const usedSeed = Number.parseInt(seed, 10);
+    setError(null);
+    if (
+      !Number.isInteger(requested) ||
+      requested < MIN_ROOMS ||
+      requested > MAX_ROOMS ||
+      !Number.isInteger(usedSeed) ||
+      usedSeed < 0 ||
+      usedSeed > MAX_SEED
+    ) {
+      setResult(null);
+      setError(es.dungeons.errors.invalid);
+      return;
+    }
+    setPending(true);
+    try {
+      const outcome = await generateFloorContent({
+        worldSlug,
+        floorId,
+        roomCount: requested,
+        seed: usedSeed,
+      });
+      if (outcome.ok) {
+        setResult({ placed: outcome.placed, requested, seed: usedSeed });
+        onGenerated();
+      } else {
+        setResult(null);
+        setError(outcome.error);
+      }
+    } catch {
+      setResult(null);
+      setError(es.dungeons.errors.failed);
+    } finally {
+      setPending(false);
+    }
+  };
+
+  return (
+    <GenerateDialogView
+      roomCount={roomCount}
+      seed={seed}
+      floorIsEmpty={floorIsEmpty}
+      pending={pending}
+      error={error}
+      result={result}
+      onRoomCount={setRoomCount}
+      onSeed={setSeed}
+      onRandom={() => setSeed(String(randomSeed()))}
+      onSubmit={() => void submit()}
+      onClose={onClose}
+    />
+  );
+}
