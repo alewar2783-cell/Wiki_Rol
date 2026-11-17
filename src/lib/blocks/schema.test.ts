@@ -80,6 +80,36 @@ describe("bloque map_embed", () => {
   });
 });
 
+describe("bloque dungeon_embed", () => {
+  it("acepta una mazmorra por id (o ninguna todavía)", () => {
+    expect(blockContentSchemas.dungeon_embed.safeParse({ dungeon_id: A }).success).toBe(true);
+    expect(blockContentSchemas.dungeon_embed.safeParse({}).success).toBe(true);
+  });
+
+  it("rechaza un dungeon_id que no es un uuid", () => {
+    expect(blockContentSchemas.dungeon_embed.safeParse({ dungeon_id: "x" }).success).toBe(false);
+  });
+
+  it("pasa por parseBlockOps como cualquier otro tipo", () => {
+    expect(
+      parseBlockOps([
+        { op: "insert", id: A, type: "dungeon_embed", content: { dungeon_id: B }, position: "a0" },
+      ]).ok,
+    ).toBe(true);
+    expect(
+      parseBlockOps([
+        {
+          op: "insert",
+          id: A,
+          type: "dungeon_embed",
+          content: { dungeon_id: "x" },
+          position: "a0",
+        },
+      ]).ok,
+    ).toBe(false);
+  });
+});
+
 describe("bloque audio", () => {
   const ID = "00000000-0000-4000-8000-0000000000a3";
   it("valida asset, titulo, portada y bucle", () => {

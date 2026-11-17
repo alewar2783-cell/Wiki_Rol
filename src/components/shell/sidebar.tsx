@@ -4,6 +4,7 @@ import {
   ChevronDown,
   FileText,
   Folder,
+  Castle,
   Home,
   Map,
   MessageCircleQuestion,
@@ -38,11 +39,13 @@ const sections: {
   sheets?: true;
   catalog?: true;
   maps?: true;
+  dungeons?: true;
   graph?: true;
   journal?: true;
   requests?: true;
 }[] = [
   { label: es.nav.maps, icon: Map, maps: true },
+  { label: es.nav.dungeons, icon: Castle, dungeons: true },
   { label: es.nav.timeline, icon: CalendarClock },
   { label: es.nav.graph, icon: Share2, graph: true },
   { label: es.nav.sheets, icon: ClipboardList, sheets: true },
@@ -67,6 +70,8 @@ type SidebarProps = {
   catalogHref?: string | undefined;
   /** Los mapas del mundo, para todos los miembros; sin ella, "Mapas" sale deshabilitado. */
   mapsHref?: string | undefined;
+  /** Las mazmorras (solo el GM); sin ella, "Mazmorras" no aparece. */
+  dungeonsHref?: string | undefined;
   /** El grafo de conexiones (F10a), para todos los miembros; sin ella, "Grafo" sale deshabilitado. */
   graphHref?: string | undefined;
   /** "Mi diario" (F6.1, jugadores); sin ella, "Diario" sale deshabilitado. */
@@ -86,6 +91,7 @@ export function Sidebar({
   sheetsHref,
   catalogHref,
   mapsHref,
+  dungeonsHref,
   graphHref,
   journalHref,
   requestsHref,
@@ -152,8 +158,20 @@ export function Sidebar({
 
       <ul>
         {sections.map(
-          ({ label, icon: Icon, settings, sheets, catalog, maps, graph, journal, requests }) => {
-            if ((sheets && !sheetsHref) || (catalog && !catalogHref)) return null;
+          ({
+            label,
+            icon: Icon,
+            settings,
+            sheets,
+            catalog,
+            maps,
+            dungeons,
+            graph,
+            journal,
+            requests,
+          }) => {
+            if ((sheets && !sheetsHref) || (catalog && !catalogHref) || (dungeons && !dungeonsHref))
+              return null;
             const href = settings
               ? settingsHref
               : sheets
@@ -162,13 +180,15 @@ export function Sidebar({
                   ? catalogHref
                   : maps
                     ? mapsHref
-                    : graph
-                      ? graphHref
-                      : journal
-                        ? journalHref
-                        : requests
-                          ? requestsHref
-                          : undefined;
+                    : dungeons
+                      ? dungeonsHref
+                      : graph
+                        ? graphHref
+                        : journal
+                          ? journalHref
+                          : requests
+                            ? requestsHref
+                            : undefined;
             return (
               <li key={label}>
                 {href ? (

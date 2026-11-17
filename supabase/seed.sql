@@ -615,3 +615,67 @@ insert into public.blocks (id, world_id, page_id, parent_block_id, type, content
 --     las dos páginas se ven, pero la arista no debe llegar).
 --   · Nodos que no existen para Ana: la carpeta «Secretos CANARIO-1c9e44b0-carpeta», la papelera «Borrador CANARIO-f40a6c13-papelera»
 --     y la criatura «Devorador CANARIO-7b5d2c90-bestiario»; el diario de Tork (con su bloque privado) no entra en el grafo.
+
+-- Mazmorras, etapa 1 (editor del GM). Solo el GM las lee: Ana y Bruno no deben recibir nada de esto (canario).
+-- 1) «Cripta de prueba» (…d80): dos pisos, cuatro salas (Entrada, Sala de los sarcófagos, Tesoro y la Guarida del jefe),
+--    un pasillo, dos puertas y pines (enemigos, trampa, botín, un NPC enlazado a «Capitana Vesna» y dos escaleras).
+--    Piso 1 (20 × 14): Entrada (2,2 · 4×4) → puerta → Pasillo (6,3 · 4×2) → puerta → Sarcófagos (10,1 · 6×6); el Tesoro (10,7 · 4×4)
+--    queda pegado a los sarcófagos, sin puerta. Piso 2 (12 × 10): la Guarida (2,2 · 6×5).
+-- 2) Mazmorra CANARIO (…d90): el nombre, el nombre de una sala, sus notas del GM y la etiqueta de un pin llevan
+--    «CANARIO-mazmorra»; ninguna respuesta que llegue a un jugador puede contenerlo y abrir su dirección da 404.
+-- Orden: mazmorra → pisos → salas → puertas → pines (los disparadores revisan que cada fila encaje con las anteriores).
+insert into public.dungeons (id, world_id, name, description) values
+  ('e1d00000-0000-4000-8000-000000000d80', 'e1d00000-0000-4000-8000-000000000001', 'Cripta de prueba',
+   'Una cripta de dos pisos para probar el editor de mazmorras.'),
+  ('e1d00000-0000-4000-8000-000000000d90', 'e1d00000-0000-4000-8000-000000000001', 'CANARIO-mazmorra',
+   'Mazmorra oculta del seed: solo el GM la ve.');
+insert into public.dungeon_floors (id, world_id, dungeon_id, name, position, cols, rows) values
+  ('e1d00000-0000-4000-8000-000000000d81', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000d80',
+   'Planta baja', 'a0', 20, 14),
+  ('e1d00000-0000-4000-8000-000000000d82', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000d80',
+   'Subsuelo', 'a1', 12, 10),
+  ('e1d00000-0000-4000-8000-000000000d91', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000d90',
+   'Piso 1', 'a0', 12, 8);
+insert into public.dungeon_rooms (id, world_id, floor_id, x, y, w, h, name, room_type, danger, light,
+                                  length_text, width_text, height_text, read_aloud, description, gm_notes) values
+  ('e1d00000-0000-4000-8000-000000000d83', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000d81',
+   2, 2, 4, 4, 'Entrada', 'entrance', 'safe', 'dim', '6 m', '6 m', '3 m',
+   'Una escalera de piedra baja a un salón frío; el aire huele a humedad.', 'El vestíbulo de la cripta.', ''),
+  ('e1d00000-0000-4000-8000-000000000d84', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000d81',
+   6, 3, 4, 2, 'Pasillo', 'corridor', 'low', 'dark', '6 m', '3 m', '', '', '', ''),
+  ('e1d00000-0000-4000-8000-000000000d85', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000d81',
+   10, 1, 6, 6, 'Sala de los sarcófagos', 'chamber', 'medium', 'dark', '9 m', '9 m', '4 m',
+   'Seis sarcófagos de piedra, con las tapas corridas.', 'Hay polvo y telarañas por todos lados.', 'Los esqueletos se levantan si alguien toca un sarcófago.'),
+  ('e1d00000-0000-4000-8000-000000000d86', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000d81',
+   10, 7, 4, 4, 'Tesoro', 'treasure', 'low', 'lit', '6 m', '6 m', '3 m', '', 'Una cámara con un cofre.', 'El cofre está cerrado con llave.'),
+  ('e1d00000-0000-4000-8000-000000000d87', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000d82',
+   2, 2, 6, 5, 'Guarida del jefe', 'boss', 'deadly', 'dim', '9 m', '7 m', '5 m',
+   'Una figura encapuchada se vuelve hacia ustedes.', 'La cámara más profunda de la cripta.', 'El liche huye si le quedan menos de 20 puntos de vida.'),
+  ('e1d00000-0000-4000-8000-000000000d92', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000d91',
+   1, 1, 4, 4, 'Sala CANARIO-mazmorra', 'chamber', 'medium', 'dim', '', '', '', '', '', 'Notas del GM: CANARIO-mazmorra'),
+  ('e1d00000-0000-4000-8000-000000000d93', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000d91',
+   5, 1, 4, 4, 'Sala vecina', 'chamber', 'safe', 'dim', '', '', '', '', '', '');
+insert into public.dungeon_doors (id, world_id, floor_id, x, y, side, kind) values
+  ('e1d00000-0000-4000-8000-000000000d88', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000d81',
+   6, 3, 'w', 'normal'), -- Entrada ↔ Pasillo
+  ('e1d00000-0000-4000-8000-000000000d89', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000d81',
+   10, 3, 'w', 'locked'), -- Pasillo ↔ Sala de los sarcófagos
+  ('e1d00000-0000-4000-8000-000000000d94', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000d91',
+   5, 2, 'w', 'secret');
+insert into public.dungeon_pins (id, world_id, room_id, dx, dy, kind, label, quantity, notes, target_page_id, target_floor_id) values
+  ('e1d00000-0000-4000-8000-000000000d8a', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000d83',
+   1, 1, 'npc', 'Capitana Vesna', 1, 'Espera a los aventureros en la entrada.', 'e1d00000-0000-4000-8000-000000000115', null),
+  ('e1d00000-0000-4000-8000-000000000d8b', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000d85',
+   2, 2, 'enemy', 'Esqueletos', 3, 'Se levantan de los sarcófagos.', null, null),
+  ('e1d00000-0000-4000-8000-000000000d8c', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000d85',
+   4, 4, 'trap', 'Trampa de pinchos', 1, 'Prueba de Destreza CD 13.', null, null),
+  ('e1d00000-0000-4000-8000-000000000d8d', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000d85',
+   5, 0, 'stairs', 'Escalera al subsuelo', 1, '', null, 'e1d00000-0000-4000-8000-000000000d82'),
+  ('e1d00000-0000-4000-8000-000000000d8e', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000d86',
+   1, 1, 'loot', 'Cofre antiguo', 1, '120 coronas de plata.', null, null),
+  ('e1d00000-0000-4000-8000-000000000d8f', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000d87',
+   2, 2, 'enemy', 'Liche menor', 1, '', null, null),
+  ('e1d00000-0000-4000-8000-000000000d9a', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000d87',
+   0, 0, 'stairs', 'Escalera de subida', 1, '', null, 'e1d00000-0000-4000-8000-000000000d81'),
+  ('e1d00000-0000-4000-8000-000000000d95', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000d92',
+   1, 1, 'note', 'Pin CANARIO-mazmorra', 1, '', null, null);

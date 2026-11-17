@@ -36,7 +36,7 @@ Ver PERMISSIONS §3 para la expansión de audiencias.
           │                │                                              │
      campaigns        characters (identidad: nombre, retrato,     Lore común del mundo:
           │            trasfondo; player_user_id)                  pages, blocks, collections,
-     playthroughs ──┐      │                                       templates, maps, calendars,
+     playthroughs ──┐      │                                       templates, maps, dungeons, calendars,
           │         └──< participations >──┘                       timelines, themes, expansions
           │              (personaje en partida:
           │               ficha de partida, diario,
@@ -60,7 +60,8 @@ pages (árbol: parent_id) ──< blocks (árbol: parent_block_id)
    ├──< links (source: block | property | manual) >── pages
    ├──< graph_positions
    ├──< map_pins >── map_layers ──< maps
-   └──< timeline_events >── timelines ── calendars
+   ├──< timeline_events >── timelines ── calendars
+   └──< dungeon_pins >── dungeon_rooms >── dungeon_floors >── dungeons   (+ dungeon_doors por piso; solo GM)
 assets (Supabase Storage) ◄── referenciado por blocks, infobox, maps, …
 ```
 
@@ -422,6 +423,45 @@ Las columnas de visibilidad (`visibility`, `visible_to`, `eff_*`) **no son legib
 `playthrough_id`, `quest_id`, `status` (`hidden` | `available` | `active` | `completed` | `failed` | `discarded`), `timeline_event_id → timeline_events` (dónde quedó en la línea de tiempo de la partida), `updated_at`, visibilidad (nace oculta; revelarla la muestra en el diario de misiones).
 PK `(playthrough_id, quest_id)`. Se crean filas automáticamente para cada partida de la campaña.
 
+### 3.9c Mazmorras (etapa 1, editor del GM)
+
+Cinco tablas que **solo lee y escribe el GM del mundo** (sin columnas de visibilidad: la visibilidad en cadena llegará en la etapa 3). Todas llevan `world_id` (con clave foránea al mundo, `on delete cascade`), claves foráneas **compuestas** `(…, world_id)` hacia su padre, `unique (id, world_id)`, `created_at`/`updated_at` y auditoría (`audit_row()`). Migración: `supabase/migrations/20261123120000_dungeons.sql`.
+
+**`dungeons`** — `id`, `world_id`, `name` (1–120, sin contar espacios de los bordes), `description` (≤ 2000, por defecto vacía), `page_id` (opcional: página asociada; clave `(page_id, world_id)` → `pages`, `on delete set null (page_id)`).
+**`dungeon_floors`** — `id`, `world_id`, `dungeon_id` (`on delete cascade`), `name` (1–60), `position` (clave fraccionaria de texto, `collate "C"`, por defecto `a0`: orden de los pisos), `cols`, `rows` (1–60 casillas). También `unique (id, dungeon_id)`.
+**`dungeon_rooms`** — `id`, `world_id`, `floor_id` (`on delete cascade`), `x`, `y` (≥ 0), `w`, `h` (≥ 1), todos en casillas: `x` hacia la derecha, `y` hacia abajo, origen arriba a la izquierda; una sala ocupa `[x, x+w) × [y, y+h)`. `name` (≤ 80; **puede ir vacío** y la pantalla muestra «Sala»), `room_type`, `danger`, `light`, `length_text`, `width_text`, `height_text` (≤ 20 cada uno, texto libre como «6 m»), `read_aloud`, `description`, `gm_notes` (≤ 4000 cada uno). Un pasillo es una sala con `room_type = 'corridor'`.
+**`dungeon_doors`** — `id`, `world_id`, `floor_id` (`on delete cascade`), `x`, `y` (≥ 0), `side` y `kind`. **`(x, y, 'n')` es el borde entre las casillas `(x, y-1)` y `(x, y)`; `(x, y, 'w')` es el borde entre `(x-1, y)` y `(x, y)`**: así cada borde tiene una sola forma de escribirse. Única por `(floor_id, x, y, side)`.
+**`dungeon_pins`** — `id`, `world_id`, `room_id` (`on delete cascade`), `dx`, `dy` (≥ 0: posición **relativa a la esquina de su sala**; los dos o ninguno, `null` = «sin lugar fijo»), `kind`, `label` (≤ 80), `quantity` (1–999, por defecto 1), `notes` (≤ 2000), `target_page_id` (opcional, `on delete set null (target_page_id)`), `target_floor_id` (opcional, **solo si `kind = 'stairs'`**, `on delete set null (target_floor_id)`). Una escalera lleva a una página **o** a un piso; el formulario no deja guardar las dos (la base solo exige que el piso sea de la misma mazmorra).
+
+**Valores cerrados** (`check` en la base, listas en `src/lib/dungeons/types.ts`):
+
+| Columna | Valores |
+|---|---|
+| `room_type` (por defecto `chamber`) | `entrance`, `corridor`, `chamber`, `treasure`, `boss`, `rest`, `other` |
+| `danger` (por defecto `safe`) | `safe`, `low`, `medium`, `high`, `deadly` |
+| `light` (por defecto `dim`) | `dark`, `dim`, `lit` |
+| puerta `side` | `n`, `w` |
+| puerta `kind` (por defecto `normal`) | `normal`, `locked`, `secret` |
+| pin `kind` | `enemy`, `loot`, `trap`, `puzzle`, `npc`, `object`, `note`, `stairs` |
+
+**Límites por conteo** (disparadores `BEFORE INSERT`, que bloquean la fila padre con `for update` para que dos altas a la vez no se cuelen): **20 pisos** por mazmorra, **200 salas** y **400 puertas** por piso, **40 pines** por sala. Todos fallan con `23514`.
+
+**Reglas que hace cumplir la base** (aunque el navegador mande otra cosa; los disparadores y ayudantes (`dungeon_door_is_valid`, `dungeon_*_check_*`, `dungeon_rooms_cleanup_doors`, `dungeon_rooms_reset_pins_outside`) son `security definer` con `search_path` vacío y sin permiso de ejecución para clientes; `dungeon_forbid_column_change` es un disparador común (no `definer`, con `search_path` vacío) y `replace_floor_content` es `security invoker`, descrita abajo):
+- **Superposición:** restricción de exclusión `dungeon_rooms_no_overlap` (`exclude using gist` sobre `floor_id` con `=`, `int4range(x, x+w)` con `&&` e `int4range(y, y+h)` con `&&`). Necesita la extensión **`btree_gist`** (se crea `with schema extensions`). Dos salas pegadas sí pueden estar. Error `23P01`.
+- **Sala dentro de la grilla:** `x + w ≤ cols` e `y + h ≤ rows` (`dungeon_rooms_check_inside`, antes de insertar o de cambiar `x`, `y`, `w`, `h`, `floor_id`).
+- **Achicar la grilla de un piso** (`cols` o `rows`) falla si deja salas afuera.
+- **Puerta válida:** sus dos casillas pertenecen a **dos salas distintas** del mismo piso (función `dungeon_door_is_valid`); se comprueba al insertar o cambiar la puerta.
+- **Limpieza de puertas:** al mover, redimensionar o borrar una sala se borran **todas** las puertas del piso que dejaron de ser válidas (las que siguen siéndolo no se tocan). Crear una sala no invalida nada, por eso no hay disparador de alta.
+- **Pin dentro de su sala:** `dx < w` y `dy < h`. Si la sala se achica, los pines que quedan afuera pasan a `dx = dy = null` (no se borran).
+- **Escalera en la misma mazmorra:** el piso destino pertenece a la misma mazmorra que la sala del pin.
+- **Columnas inmutables** (disparador `dungeon_forbid_column_change`, error `23514`): `world_id` en las cinco tablas, `dungeon_id` de un piso, `floor_id` de una sala o puerta y `room_id` de un pin. Sin esto, mover una fila a otro padre esquivaría la regla de la escalera y los límites por conteo. Para pasar algo a otro padre se borra y se crea de nuevo.
+
+**`replace_floor_content(p_floor_id uuid, p_rooms jsonb, p_doors jsonb)`** — `security invoker`: borra las puertas, las salas (y, en cascada, sus pines) del piso e inserta las nuevas **en una sola transacción**, bloqueando antes la fila del piso. `p_rooms = [{x, y, w, h, name, room_type}]` y `p_doors = [{x, y, side, kind}]` (`name`, `room_type` y `kind` tienen valor por defecto). Lo usa solo el generador, así que **descarta los textos y los pines** del piso. Un jugador, `anon` o un piso inexistente o de otro mundo reciben `42501`; si algo falla, no cambia nada.
+
+**Permisos (RLS):** una política `*_gm` por tabla (`for all to authenticated`, `using` y `with check` con `world_id = any (my_gm_world_ids())`) y `revoke all … from anon, authenticated` seguido de `grant select, insert, update, delete` a `authenticated`. Un jugador o alguien de afuera no lee ninguna fila y, al escribir, obtiene `42501` (insertar) o 0 filas (actualizar o borrar). Ver PERMISSIONS §3.10.
+
+**Errores de la base que la app traduce:** `23P01` (se superpone), `23514` (valor o geometría inválidos, límite superado, columna inmutable), `23503` (página de otro mundo), `42501` (sin permiso).
+
 ### 3.10 Calendarios y líneas de tiempo
 
 **`calendars`** (T-01)
@@ -517,6 +557,7 @@ El contenido **nuevo** creado por IA también existe como filas normales con `vi
 | `formula` | no | `{ key?, label, expression }` |
 | `math` | no | `{ latex }` |
 | `map_embed` | no | `{ map_id }` |
+| `dungeon_embed` | no | `{ dungeon_id }` (mazmorras, etapa 1: solo el GM lo inserta o le cambia el `dungeon_id`, con el mismo disparador que `audio`, `map_embed` e `image`; dibuja el primer piso en solo lectura) |
 
 Nodos **inline** dentro de `TipTapJSON`: `mention { page_id, block_id? }` (NAV-09), `dice_button { label, formula }`, `variable { key }`.
 El nodo `mention` **no guarda texto**: el título se resuelve al leer, o se muestra `???` si la página destino está oculta (S-02).

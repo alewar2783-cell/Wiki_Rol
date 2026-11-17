@@ -83,6 +83,12 @@ export const blockCatalog: CatalogItem[] = [
     keywords: ["mapa", "pines", "region"],
   },
   {
+    key: "dungeon_embed",
+    type: "dungeon_embed",
+    label: es.blocks.types.dungeon_embed!,
+    keywords: ["mazmorra", "dungeon", "salas"],
+  },
+  {
     key: "collection_view",
     type: "collection_view",
     label: es.blocks.types.collection_view!,

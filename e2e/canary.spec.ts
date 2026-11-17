@@ -17,6 +17,10 @@ const UNKNOWN = "¡El personaje no sabe esto!";
 // oculta y el mapa oculto, que lleva CANARIO-…): le llegan como «???». Abrir el mapa oculto escribiendo la URL da 404.
 const VISIBLE_MAP = "/w/eldoria/mapas/e1d00000-0000-4000-8000-000000000e93";
 const HIDDEN_MAP = "/w/eldoria/mapas/e1d00000-0000-4000-8000-000000000e90";
+// Mazmorras (etapa 1): solo las ve el GM. El seed trae una mazmorra cuyo nombre, una sala, sus notas del GM y un pin llevan
+// CANARIO-mazmorra: ni la lista ni la dirección de esa mazmorra pueden mostrarle nada a Ana ni a Bruno (404 sin filtrar nada).
+const DUNGEONS_LIST = "/w/eldoria/mazmorras";
+const CANARY_DUNGEON = "/w/eldoria/mazmorras/e1d00000-0000-4000-8000-000000000d90";
 // La sección del diario de Tork que Bruno comparte con Lyra, con un bloque privado dentro (F6.2, FP.5)
 const TORK_SHARED_ENTRY = "/w/eldoria/p/e1d00000-0000-4000-8000-000000000132";
 
@@ -358,6 +362,8 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   for (const path of [
     ...HIDDEN_PAGES,
     HIDDEN_MAP,
+    DUNGEONS_LIST, // las mazmorras (etapa 1) son solo del GM: ni la lista ni la del canario existen para Ana
+    CANARY_DUNGEON,
     "/w/eldoria/papelera",
     "/w/eldoria/ajustes",
     "/w/eldoria/solicitudes/e1d00000-0000-4000-8000-000000000a01",
@@ -365,6 +371,12 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
     await page.goto(path);
     // soft: si falla, sigue hasta el final para listar también qué se filtró
     await expect.soft(page.getByText("Página no encontrada"), path).toBeVisible();
+  }
+  // (el documento entero, también lo que Next deja escondido en el HTML, sin el texto del canario)
+  for (const path of [DUNGEONS_LIST, CANARY_DUNGEON]) {
+    await page.goto(path);
+    await expect.soft(page.getByText("Página no encontrada"), path).toBeVisible();
+    expect.soft(await page.content(), path).not.toContain("CANARIO-mazmorra");
   }
 
   expect(await leaksSoFar()).toEqual([]);
@@ -1012,9 +1024,13 @@ test("control: el GM sí recibe los CANARIO (el detector funciona)", async ({ pa
   await expect(
     page.getByLabel("Resistencia a la oscuridad", { exact: true }).filter({ visible: true }),
   ).toHaveValue("6");
+  // Mazmorras: el GM sí abre la mazmorra del canario (su nombre, sala, notas y pin llevan CANARIO-mazmorra)
+  await page.goto(CANARY_DUNGEON);
+  await expect(page.getByRole("heading", { name: "CANARIO-mazmorra", level: 1 })).toBeVisible();
   const leaks = await leaksSoFar();
   expect(leaks.length).toBeGreaterThan(0);
   expect(leaks.some((leak) => leak.includes("000000000115"))).toBe(true);
+  expect(leaks.some((leak) => leak.includes("000000000d90"))).toBe(true);
 });
 
 test("Bruno ve lo de Tork en la página de NPC, pero no lo de Lyra ni lo oculto", async ({
@@ -1031,6 +1047,7 @@ test("Bruno ve lo de Tork en la página de NPC, pero no lo de Lyra ni lo oculto"
     // F6.7: la solicitud de Ana (rechazada) y la respuesta del GM: Bruno nunca las ve (K-04)
     "Lyra vio a Vesna hablar",
     "Estaba demasiado lejos",
+    "CANARIO-mazmorra", // la mazmorra del canario (solo del GM)
   ]);
   await signIn(page, "bruno@wiki.local");
   await page.goto(NPC_PAGE);
@@ -1050,6 +1067,11 @@ test("Bruno ve lo de Tork en la página de NPC, pero no lo de Lyra ni lo oculto"
   await page.getByRole("button", { name: /^Avisos/ }).click();
   await expect(page.getByRole("dialog", { name: "Avisos" })).toBeVisible();
   await page.keyboard.press("Escape");
+  // Mazmorras: para Bruno también son 404, sin nada del canario
+  for (const path of [DUNGEONS_LIST, CANARY_DUNGEON]) {
+    await page.goto(path);
+    await expect.soft(page.getByText("Página no encontrada"), path).toBeVisible();
+  }
   expect(await leaksSoFar()).toEqual([]);
 });
 
