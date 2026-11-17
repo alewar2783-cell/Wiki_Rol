@@ -1,0 +1,342 @@
+import { expect, type Locator, type Page, test } from "@playwright/test";
+import { person, playAsLyra, playLosLobos, shown, tree, watchLeaks } from "./helpers";
+
+// Las mazmorras (etapa 1) de punta a punta, con los usuarios del seed: el GM dibuja salas arrastrando sobre el plano,
+// pone puertas y pines, agrega pisos, genera un piso con semilla y las incrusta en una página; Ana no ve nada.
+// Cada prueba crea su mazmorra con un nombre único y la borra al terminar (el CI empieza de una base limpia; en la
+// local no se acumulan). Los selectores buscan la mazmorra por su nombre, así que sobreviven a lo que haya dejado
+// otra corrida o el seed («Cripta de prueba» y la del canario).
+const GM = "gm@wiki.local";
+const CANARY_DUNGEON = "/w/eldoria/mazmorras/e1d00000-0000-4000-8000-000000000d90";
+const SEED_DUNGEON = "/w/eldoria/mazmorras/e1d00000-0000-4000-8000-000000000d80";
+
+// La mazmorra nueva trae un piso de 20 × 15 casillas
+const COLS = 20;
+
+const rooms = (page: Page) => page.locator("[data-room-id]");
+const editToggle = (page: Page) => page.locator("[data-edit-toggle]");
+const useTool = (page: Page, tool: string) => page.locator(`[data-tool="${tool}"]`).click();
+const sheet = (page: Page) => page.getByRole("article", { name: "Ficha de la sala" });
+
+/** El GM crea una mazmorra desde la lista y se queda en su pantalla. Devuelve su dirección. */
+async function createDungeon(gm: Page, name: string): Promise<string> {
+  await gm.goto("/w/eldoria/mazmorras");
+  // (con la página ya lista: escribir antes de hidratar se pierde)
+  await gm.waitForLoadState("networkidle");
+  const form = gm.getByRole("form", { name: "Nueva mazmorra" });
+  await form.getByLabel("Nombre", { exact: true }).fill(name);
+  await expect(form.getByLabel("Nombre", { exact: true })).toHaveValue(name);
+  await form.getByRole("button", { name: "Crear mazmorra" }).click();
+  await gm.waitForURL(/\/mazmorras\/[0-9a-f-]{36}$/);
+  await expect(gm.getByRole("heading", { name, level: 1 })).toBeVisible();
+  return gm.url();
+}
+
+/** Activa el modo edición (solo desde `md`) y espera a que aparezca la barra de herramientas. */
+async function startEditing(gm: Page) {
+  if (!(await editToggle(gm).textContent())?.includes("Listo")) await editToggle(gm).click();
+  await expect(gm.locator('[data-tool="room"]')).toBeVisible();
+}
+
+async function stopEditing(gm: Page) {
+  if ((await editToggle(gm).textContent())?.includes("Listo")) await editToggle(gm).click();
+  await expect(gm.locator('[data-tool="room"]')).toHaveCount(0);
+}
+
+/** El punto de una casilla del plano en la pantalla (`fx`, `fy` = dónde dentro de la casilla: 0.5 es el centro). */
+async function planPoint(page: Page, col: number, row: number, fx = 0.5, fy = 0.5) {
+  const svg = page.locator("[data-dungeon-canvas] > svg");
+  await svg.scrollIntoViewIfNeeded();
+  const box = (await svg.boundingBox())!;
+  const cell = box.width / COLS; // el zoom (por defecto 28 px por casilla) sale del propio plano
+  return { x: box.x + (col + fx) * cell, y: box.y + (row + fy) * cell };
+}
+
+/** Un arrastre del puntero de una casilla a otra (el plano escucha pointerdown/move/up, no «drag»). */
+async function dragOnPlan(page: Page, from: [number, number], to: [number, number]) {
+  const a = await planPoint(page, ...from);
+  const b = await planPoint(page, ...to);
+  await page.mouse.move(a.x, a.y);
+  await page.mouse.down();
+  await page.mouse.move((a.x + b.x) / 2, (a.y + b.y) / 2);
+  await page.mouse.move(b.x, b.y, { steps: 4 });
+  await page.mouse.up();
+}
+
+/** Un toque en una casilla del plano. */
+async function tapPlan(page: Page, col: number, row: number, fx = 0.5, fy = 0.5) {
+  const point = await planPoint(page, col, row, fx, fy);
+  await page.mouse.click(point.x, point.y);
+}
+
+/** Con la herramienta Sala dibuja una sala de la casilla `from` a la `to` y espera a que aparezca. */
+async function drawRoom(page: Page, from: [number, number], to: [number, number]) {
+  const before = await rooms(page).count();
+  await dragOnPlan(page, from, to);
+  await expect(rooms(page)).toHaveCount(before + 1);
+}
+
+/** Borra la mazmorra que tiene abierta (Ajustes → escribir su nombre) y vuelve a la lista. */
+async function removeDungeon(gm: Page, name: string) {
+  await startEditing(gm);
+  await gm.locator("summary", { hasText: "Ajustes de la mazmorra" }).click();
+  await gm.getByLabel("Nombre de la mazmorra para confirmar").fill(name);
+  await gm.locator('[data-dungeon-action="delete"]').click();
+  await gm.waitForURL(/\/mazmorras$/);
+  await gm.reload();
+  await expect(gm.getByRole("link", { name: new RegExp(name) })).toHaveCount(0);
+}
+
+/** Los ids de las salas dibujadas ahora, en orden. */
+const roomIds = (page: Page) =>
+  rooms(page).evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-room-id") ?? ""));
+
+const roomX = async (room: Locator) => Number(await room.getAttribute("x"));
+
+// --- Pruebas ------------------------------------------------------------------------------------------------
+
+test("Mazmorras: el GM dibuja dos salas, pone una puerta y un pin de enemigo enlazado a una página", async ({
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const name = `Cripta e2e ${Date.now().toString(36)}`;
+  const gm = await person(browser, GM);
+  await createDungeon(gm, name);
+
+  // Dos salas pegadas (columnas 2–5 y 6–9): la segunda arranca donde termina la primera
+  await startEditing(gm);
+  await useTool(gm, "room");
+  await drawRoom(gm, [2, 2], [5, 5]);
+  await drawRoom(gm, [6, 2], [9, 5]);
+
+  // Una puerta en el borde común: entre la casilla (5, 3) y la (6, 3), o sea en el lado oeste de la (6, 3)
+  await useTool(gm, "door");
+  const edge = await planPoint(gm, 6, 3, 0, 0.5);
+  await gm.mouse.move(edge.x, edge.y);
+  await expect(gm.locator("[data-door-highlight]")).toBeAttached();
+  await gm.mouse.click(edge.x, edge.y);
+  await expect(gm.locator("[data-door]")).toHaveCount(1);
+
+  // Un pin de enemigo ×3 en la primera sala, enlazado a «Capitana Vesna»
+  await useTool(gm, "pin");
+  await tapPlan(gm, 3, 3);
+  const form = gm.locator("[data-pin-form]");
+  await expect(form).toBeVisible();
+  await form.locator("[data-pin-kind]").selectOption("enemy");
+  await form.locator("[data-pin-label]").fill("Guardias");
+  await form.locator("[data-pin-quantity]").fill("3");
+  await form.getByLabel("Buscar una página").fill("Capitana Vesna");
+  await form
+    .getByRole("list", { name: "Páginas encontradas" })
+    .getByRole("button", { name: "Capitana Vesna", exact: true })
+    .click();
+  await expect(form.getByText("Página: Capitana Vesna")).toBeVisible();
+  await form.locator("[data-pin-save]").click();
+  await expect(form).toHaveCount(0);
+  await expect(gm.locator("[data-pin-id]")).toHaveCount(1);
+
+  // Fuera del modo edición, al tocar la sala la ficha muestra «Enemigo» con total 3 y el enlace a la página
+  await stopEditing(gm);
+  await rooms(gm)
+    .first()
+    .click({ position: { x: 4, y: 4 } });
+  await expect(sheet(gm).getByText(/Enemigo\s*Total: 3/)).toBeVisible();
+  await expect(sheet(gm).getByRole("link", { name: "Guardias" })).toHaveAttribute(
+    "title",
+    "Página: Capitana Vesna",
+  );
+
+  await removeDungeon(gm, name);
+});
+
+test("Mazmorras: una escalera lleva a otro piso y tocarla cambia de piso", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const name = `Pisos e2e ${Date.now().toString(36)}`;
+  const gm = await person(browser, GM);
+  await createDungeon(gm, name);
+  await startEditing(gm);
+  await useTool(gm, "room");
+  await drawRoom(gm, [2, 2], [5, 5]);
+
+  // Un piso nuevo: al crearlo se abre ese piso
+  await gm.locator('[data-floor-action="add"]').click();
+  await gm.waitForURL(/piso=[0-9a-f-]{36}/);
+  const secondFloor = new URL(gm.url()).searchParams.get("piso")!;
+  const tabs = gm.getByRole("navigation", { name: "Pisos de la mazmorra" });
+  await expect(tabs.getByRole("link", { name: "Piso 2" })).toHaveAttribute("aria-current", "page");
+
+  // De vuelta en el piso 1, una escalera en la sala que lleva al piso 2
+  await tabs.getByRole("link", { name: "Piso 1" }).click();
+  await expect(tabs.getByRole("link", { name: "Piso 1" })).toHaveAttribute("aria-current", "page");
+  await expect(rooms(gm)).toHaveCount(1);
+  await useTool(gm, "pin");
+  await tapPlan(gm, 3, 3);
+  const form = gm.locator("[data-pin-form]");
+  await form.locator("[data-pin-kind]").selectOption("stairs");
+  await form.locator("[data-pin-floor]").selectOption({ label: "Piso 2" });
+  await form.locator("[data-pin-label]").fill("Bajada");
+  await form.locator("[data-pin-save]").click();
+  await expect(form).toHaveCount(0);
+  await expect(gm.locator("[data-pin-id]")).toHaveCount(1);
+
+  // Fuera del modo edición la escalera es un enlace: tocarla cambia de piso
+  await stopEditing(gm);
+  await gm.getByRole("link", { name: "Escalera a Piso 2" }).click();
+  await expect(gm).toHaveURL(new RegExp(`piso=${secondFloor}`));
+  await expect(tabs.getByRole("link", { name: "Piso 2" })).toHaveAttribute("aria-current", "page");
+  await expect(rooms(gm)).toHaveCount(0); // el piso 2 está vacío
+
+  await removeDungeon(gm, name);
+});
+
+test("Mazmorras: generar con la misma semilla deja el mismo plano", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const name = `Generada e2e ${Date.now().toString(36)}`;
+  const gm = await person(browser, GM);
+  await createDungeon(gm, name);
+  await startEditing(gm);
+  await gm.locator("[data-generate-open]").click();
+  const dialog = gm.locator("[data-generate-dialog]");
+  await expect(dialog).toBeVisible();
+  // (en un piso vacío no hay nada que reemplazar)
+  await expect(dialog.locator("[data-generate-warning]")).toHaveCount(0);
+
+  const generate = async () => {
+    await dialog.locator("[data-generate-rooms]").fill("6");
+    await dialog.locator("[data-generate-seed]").fill("42");
+    await expect(dialog.locator("[data-generate-seed]")).toHaveValue("42");
+    await dialog.locator("[data-generate-submit]").click();
+  };
+
+  await generate();
+  // Salas y pasillos: el piso se llena (la cuenta de `[data-room-id]` incluye los pasillos, así que no es la del aviso)
+  await expect(rooms(gm)).not.toHaveCount(0);
+  await expect(dialog.locator("[data-generate-result]")).toContainText(
+    /Se colocaron \d+ (de 6 )?salas|Se colocó 1 sala/,
+  );
+  await expect(dialog.locator("[data-generate-result]")).toContainText("Semilla usada: 42");
+  const firstIds = await roomIds(gm);
+  const firstCount = firstIds.length;
+
+  // Con el piso ya lleno avisa que reemplaza; la misma semilla vuelve a dibujar la misma cantidad (otras filas, mismo plano)
+  await expect(dialog.locator("[data-generate-warning]")).toBeVisible();
+  await generate();
+  await expect.poll(async () => (await roomIds(gm)).join(",")).not.toBe(firstIds.join(","));
+  expect(await roomIds(gm)).toHaveLength(firstCount);
+
+  await removeDungeon(gm, name);
+});
+
+test("Mazmorras: arrastrar una sala sobre otra la devuelve a su lugar con el aviso", async ({
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const name = `Choque e2e ${Date.now().toString(36)}`;
+  const gm = await person(browser, GM);
+  await createDungeon(gm, name);
+  await startEditing(gm);
+  await useTool(gm, "room");
+  await drawRoom(gm, [2, 2], [5, 5]); // columnas 2–5
+  await drawRoom(gm, [8, 2], [11, 5]); // columnas 8–11
+  await expect(gm.locator("[data-dungeon-error]")).toHaveCount(0);
+
+  // Con Seleccionar, la segunda sala se arrastra 4 casillas a la izquierda: caería sobre la primera
+  await useTool(gm, "select");
+  const second = rooms(gm).nth(1);
+  const startX = await roomX(second);
+  const secondId = await second.getAttribute("data-room-id");
+  await dragOnPlan(gm, [9, 3], [5, 3]);
+  await expect(gm.locator("[data-dungeon-error]")).toContainText("Esa sala se superpone con otra.");
+  const same = gm.locator(`[data-room-id="${secondId}"]`);
+  await expect.poll(() => roomX(same)).toBe(startX);
+  await expect(rooms(gm)).toHaveCount(2);
+
+  await removeDungeon(gm, name);
+});
+
+test("Mazmorras: Ana no tiene Mazmorras en el menú y sus direcciones dan 404", async ({
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const leaks = (page: Page) => watchLeaks(page, ["CANARIO-mazmorra", "Cripta de prueba"]);
+  // Control: el GM sí la tiene en el menú y puede abrir la del seed (así los «no» de Ana significan algo)
+  const gm = await person(browser, GM);
+  await gm.goto("/w/eldoria");
+  await expect(gm.getByRole("link", { name: "Mazmorras", exact: true }).first()).toBeVisible();
+  await gm.goto(SEED_DUNGEON);
+  await expect(gm.getByRole("heading", { name: "Cripta de prueba", level: 1 })).toBeVisible();
+
+  const ana = await person(browser, "ana@wiki.local");
+  const leaked = leaks(ana);
+  await ana.goto("/w/eldoria");
+  await expect(ana.getByRole("heading", { name: "Eldoria", level: 1 })).toBeVisible();
+  await expect(ana.getByRole("link", { name: "Mazmorras", exact: true })).toHaveCount(0);
+  // (la pantalla se transmite con 200 aunque sea un 404: se comprueba lo que se ve)
+  for (const path of ["/w/eldoria/mazmorras", SEED_DUNGEON, CANARY_DUNGEON]) {
+    await ana.goto(path);
+    await expect(ana.getByText("Página no encontrada"), path).toBeVisible();
+    await expect(ana.locator("svg[aria-label^='Plano del piso']"), path).toHaveCount(0);
+  }
+  expect(await leaked()).toEqual([]);
+});
+
+test("Mazmorras: el bloque «Mazmorra» muestra el plano al GM y «Mazmorra no disponible» a Ana", async ({
+  browser,
+}) => {
+  test.setTimeout(180_000);
+  const run = Date.now().toString(36);
+  const name = `Bloque e2e ${run}`;
+  const title = `Con mazmorra ${run}`;
+  const gm = await person(browser, GM);
+  const dungeonUrl = await createDungeon(gm, name);
+  const dungeonId = dungeonUrl.split("/").pop()!;
+  await startEditing(gm);
+  await useTool(gm, "room");
+  await drawRoom(gm, [2, 2], [5, 5]);
+  await playLosLobos(gm);
+
+  // Una página nueva con el bloque «Mazmorra» de esa mazmorra, revelada a Los Lobos
+  await gm.goto("/w/eldoria");
+  await tree(gm).getByRole("button", { name: "Nueva página" }).click();
+  await tree(gm).getByLabel("Título").fill(title);
+  await tree(gm).getByRole("button", { name: "Crear" }).click();
+  await expect(gm.getByRole("heading", { name: title, level: 1 })).toBeVisible();
+  const pageUrl = gm.url();
+  await shown(gm).locator("[contenteditable=true]").first().click();
+  await gm.keyboard.type("/mazmorra");
+  await gm
+    .getByRole("listbox", { name: "Bloques" })
+    .getByRole("option", { name: "Mazmorra", exact: true })
+    .click();
+  await shown(gm).getByLabel("Elige qué mazmorra mostrar").selectOption({ label: name });
+  const plan = shown(gm).locator("svg[aria-label^='Plano del piso']");
+  await expect(plan).toBeVisible();
+  await expect(plan.locator("[data-room-id]")).toHaveCount(1);
+  await expect(shown(gm).getByRole("link", { name: "Abrir mazmorra" })).toHaveAttribute(
+    "href",
+    `/w/eldoria/mazmorras/${dungeonId}`,
+  );
+  await expect(shown(gm).getByText("Autoguardado", { exact: true })).toBeVisible();
+  await gm.getByRole("button", { name: "Revelar a la partida en curso (Los Lobos)" }).click();
+  await expect(gm.getByText("Ya está revelada a Los Lobos")).toBeVisible();
+
+  // Ana abre la página (revelada): el bloque dice que no está disponible y no trae nada de la mazmorra
+  const ana = await person(browser, "ana@wiki.local");
+  // (el bloque guarda el id de la mazmorra, que le llega; el nombre y lo que contiene, no)
+  const leaked = watchLeaks(ana, [name]);
+  await ana.goto("/w/eldoria");
+  await playAsLyra(ana);
+  await ana.goto(pageUrl);
+  await expect(ana.getByRole("heading", { name: title, level: 1 })).toBeVisible();
+  await expect(shown(ana).getByText("Mazmorra no disponible")).toBeVisible();
+  await expect(ana.locator("svg[aria-label^='Plano del piso']")).toHaveCount(0);
+  await expect(shown(ana).getByRole("link", { name: "Abrir mazmorra" })).toHaveCount(0);
+  expect(await leaked()).toEqual([]);
+
+  // Se limpia: la página a la papelera y la mazmorra borrada
+  await gm.goto(pageUrl);
+  await gm.getByRole("button", { name: "Mandar a la papelera" }).click();
+  await expect(gm).not.toHaveURL(pageUrl);
+  await gm.goto(dungeonUrl);
+  await removeDungeon(gm, name);
+});
