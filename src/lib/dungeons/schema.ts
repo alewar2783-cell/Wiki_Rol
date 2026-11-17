@@ -91,8 +91,16 @@ export const pinInput = z
   });
 export type PinInput = z.infer<typeof pinInput>;
 
+const seed = z.number().int().min(0).max(2147483647);
+
 export const generateInput = z.object({
   roomCount: z.number().int().min(3).max(30),
-  seed: z.number().int().min(0).max(2147483647),
+  seed,
+  /** Rellenar también cada sala con contenido (por defecto sí). */
+  withContent: z.boolean().optional(),
 });
 export type GenerateInput = z.infer<typeof generateInput>;
+
+/** Generar el contenido de una sala: la semilla es opcional (sin ella, la acción sortea una). */
+export const generateRoomInput = z.object({ seed: seed.optional() });
+export type GenerateRoomInput = z.infer<typeof generateRoomInput>;

@@ -4,6 +4,7 @@ import {
   dungeonInput,
   floorInput,
   generateInput,
+  generateRoomInput,
   pinInput,
   roomInput,
   roomRectInput,
@@ -73,6 +74,28 @@ describe("generateInput", () => {
   it("acepta los extremos", () => {
     expect(generateInput.safeParse({ roomCount: 3, seed: 0 }).success).toBe(true);
     expect(generateInput.safeParse({ roomCount: 30, seed: 2147483647 }).success).toBe(true);
+  });
+  it("withContent es opcional y tiene que ser un booleano", () => {
+    expect(generateInput.safeParse({ roomCount: 5, seed: 1 }).success).toBe(true);
+    expect(generateInput.safeParse({ roomCount: 5, seed: 1, withContent: false }).success).toBe(
+      true,
+    );
+    expect(generateInput.safeParse({ roomCount: 5, seed: 1, withContent: "si" }).success).toBe(
+      false,
+    );
+  });
+});
+
+describe("generateRoomInput", () => {
+  it("la semilla es opcional", () => {
+    expect(generateRoomInput.safeParse({}).success).toBe(true);
+    expect(generateRoomInput.safeParse({ seed: 0 }).success).toBe(true);
+    expect(generateRoomInput.safeParse({ seed: 2147483647 }).success).toBe(true);
+  });
+  it("rechaza una semilla negativa, decimal o de más de 2147483647", () => {
+    expect(generateRoomInput.safeParse({ seed: -1 }).success).toBe(false);
+    expect(generateRoomInput.safeParse({ seed: 1.5 }).success).toBe(false);
+    expect(generateRoomInput.safeParse({ seed: 2147483648 }).success).toBe(false);
   });
 });
 
