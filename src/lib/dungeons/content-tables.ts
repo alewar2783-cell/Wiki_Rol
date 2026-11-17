@@ -139,11 +139,11 @@ export const CORRIDOR_ADJECTIVES = {
 export const OPENINGS: Record<RoomType, readonly Phrase[]> = {
   entrance: [
     f("Una {tam} entrada de piedra labrada, desgastada por el paso del tiempo."),
-    m("Un {tam} vestíbulo de techo bajo y paredes ennegrecidas."),
+    m("Un {tam} vestíbulo de techo abovedado y paredes ennegrecidas."),
     f("Una {tam} antesala de muros toscos, con el suelo cubierto de polvo."),
     m("Un {tam} recibidor excavado en la roca, de aire frío y quieto."),
     f("Una {tam} sala de acceso, con marcas de uso por todo el suelo."),
-    m("Un {tam} atrio de columnas gastadas y bóveda baja.", { minArea: 4 }),
+    m("Un {tam} atrio de columnas gastadas y bóveda agrietada.", { minArea: 4 }),
     f("Una {tam} cámara de entrada, con restos de lo que fue una guardia."),
     m("Un {tam} zaguán de adoquines rotos que da paso al interior."),
   ],
@@ -160,7 +160,7 @@ export const OPENINGS: Record<RoomType, readonly Phrase[]> = {
   ],
   corridor: [
     m("Un pasillo {tam} de piedra gastada."),
-    m("Un pasillo {tam} de techo bajo y paredes húmedas."),
+    m("Un pasillo {tam} de techo abovedado y paredes húmedas."),
     f("Una galería {tam} de arcos de piedra, ennegrecida por el humo."),
     m("Un corredor {tam} de suelo desparejo."),
     m("Un pasaje {tam} excavado en la roca viva."),
@@ -186,7 +186,7 @@ export const OPENINGS: Record<RoomType, readonly Phrase[]> = {
     m("Un {tam} santuario profanado, con un altar partido al fondo.", { minArea: 6 }),
     f("Una {tam} arena subterránea de suelo apisonado y marcas de garras.", { minArea: 12 }),
     f("Una {tam} cripta mayor, con tumbas abiertas y huesos esparcidos."),
-    f("Una {tam} sala de rituales, con un círculo grabado en el piso."),
+    f("Una {tam} sala de rituales, con restos de velas y cera sobre el piso."),
   ],
   rest: [
     f("Una {tam} sala tranquila, apartada del resto, con un rincón para descansar."),
@@ -275,7 +275,7 @@ export const DETAILS: Record<RoomType, readonly Phrase[]> = {
     p("Un banco de piedra pegado a un muro sirve para dejar a alguien de guardia.", { minArea: 4 }),
     p("En una pared quedan restos de un cartel o una inscripción casi borrada."),
     p("Un olor a tierra mojada delata que la humedad del exterior llega hasta acá."),
-    p("El techo es tan bajo que los más altos tienen que agachar la cabeza."),
+    p("El techo está ennegrecido por el humo de antorchas que ya nadie enciende."),
     p("Quedan restos de una barricada que alguien intentó levantar.", { minArea: 4 }),
     p("Un viejo pedestal de piedra, sin estatua, marca el centro del lugar.", { minArea: 4 }),
   ],
@@ -293,7 +293,7 @@ export const DETAILS: Record<RoomType, readonly Phrase[]> = {
     p("El eco de cualquier ruido rebota con fuerza en las paredes desnudas."),
   ],
   corridor: [
-    p("En un tramo, el techo baja tanto que hay que avanzar agachado."),
+    p("En un tramo, el techo se descascara y deja caer polvo y piedritas."),
     p("Las paredes tienen soportes de antorcha vacíos a intervalos regulares.", { minArea: 3 }),
     p("El suelo tiene surcos de ruedas, como si por acá pasaran carretas.", { minArea: 3 }),
     p("Una grieta en la pared deja pasar un hilo de aire frío."),

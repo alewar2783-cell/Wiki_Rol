@@ -172,9 +172,9 @@ const OTHER_GROUPS: Record<Danger, readonly (readonly [number, number])[]> = {
   deadly: [[2, 1]],
 };
 
-/** Probabilidad de que una sala con trampas (pasillo, tesoro) tenga una, según su peligro. */
+/** Probabilidad de que un pasillo o un tesoro tenga una trampa, según su peligro (una sala segura no tiene). */
 const TRAP_CHANCE: Record<Danger, number> = {
-  safe: 0.1,
+  safe: 0,
   low: 0.5,
   medium: 0.8,
   high: 1,

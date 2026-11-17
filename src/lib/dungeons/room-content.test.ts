@@ -202,6 +202,13 @@ describe("generateRoomContent", () => {
     }
   });
 
+  it("una sala segura no trae enemigos ni trampas", () => {
+    forEveryCase(({ danger, pins }) => {
+      if (danger !== "safe") return;
+      expect(pins.filter((pin) => pin.kind === "enemy" || pin.kind === "trap")).toEqual([]);
+    });
+  });
+
   it("los enemigos de una cámara escalan con el peligro", () => {
     const groups = (danger: string) => {
       const counts: number[] = [];

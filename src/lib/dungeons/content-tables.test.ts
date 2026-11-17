@@ -90,6 +90,20 @@ describe("tablas de frases", () => {
   }
 });
 
+describe("coherencia con las medidas", () => {
+  it("ninguna frase habla de techos bajos o altos: el alto lo sortea el generador (solo el jefe lo tiene alto)", () => {
+    const claim = /techo (muy |tan )?(bajo|alto)|techo baja|bóveda baja|bóveda alta/;
+    for (const type of ROOM_TYPES) {
+      for (const table of [OPENINGS[type], DETAILS[type], READ_SEEN[type]]) {
+        for (const phrase of table) {
+          if (type === "boss") continue;
+          expect(phrase.text, `${type}: «${phrase.text}»`).not.toMatch(claim);
+        }
+      }
+    }
+  });
+});
+
 describe("tablas de pines", () => {
   it("enemigos por peligro, jefes y esbirros", () => {
     for (const tier of ["low", "medium", "high", "deadly"] as const) {
