@@ -117,4 +117,36 @@ describe("DungeonGridView", () => {
     const html = render({ rooms: [room()] }, 28, "r1");
     expect(html).toMatch(/<rect[^>]*data-room-id="r1"[^>]*data-selected="true"/);
   });
+
+  it("dibuja el rectángulo fantasma, rojo si no es válido", () => {
+    const view = (valid: boolean) =>
+      renderToStaticMarkup(
+        <DungeonGridView
+          floor={floor}
+          content={{ rooms: [], doors: [], pins: [] }}
+          cell={28}
+          selectedRoomId={null}
+          ghost={{ rect: { x: 1, y: 2, w: 3, h: 2 }, valid }}
+        />,
+      );
+    expect(view(true)).toMatch(/<rect[^>]*data-ghost="valid"[^>]*x="28"[^>]*y="56"[^>]*width="84"/);
+    const invalid = view(false);
+    expect(invalid).toContain('data-ghost="invalid"');
+    expect(invalid).toContain("var(--wiki-danger)");
+  });
+
+  it("pone la manija de tamaño solo en la sala elegida y si se pide", () => {
+    const view = (resizeHandle: boolean) =>
+      renderToStaticMarkup(
+        <DungeonGridView
+          floor={floor}
+          content={{ rooms: [room()], doors: [], pins: [] }}
+          cell={28}
+          selectedRoomId="r1"
+          resizeHandle={resizeHandle}
+        />,
+      );
+    expect(view(false)).not.toContain("data-resize-handle");
+    expect(view(true)).toContain("data-resize-handle");
+  });
 });

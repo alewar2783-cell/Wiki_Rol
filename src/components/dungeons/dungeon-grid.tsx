@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { KeyboardEvent } from "react";
 import { es } from "@/i18n/es";
 import { summarizePins, wallSegments } from "@/lib/dungeons/geometry";
-import type { Danger, Door, Floor, FloorContent, Pin, Room } from "@/lib/dungeons/types";
+import type { Danger, Door, Floor, FloorContent, Pin, Rect, Room } from "@/lib/dungeons/types";
 import { PIN_KIND_ICONS, ROOM_TYPE_ICONS } from "./pin-icons";
 
 // El plano de un piso, todo en SVG y sin estado (se prueba con renderToStaticMarkup). Los textos del GM van
@@ -32,9 +32,21 @@ type Props = {
   cell: number;
   selectedRoomId: string | null;
   onRoomClick?: ((roomId: string) => void) | undefined;
+  /** Rectángulo fantasma de un gesto en curso (rojo si no se puede soltar ahí). */
+  ghost?: { rect: Rect; valid: boolean } | undefined;
+  /** Manija de la esquina inferior derecha de la sala elegida, para cambiarle el tamaño (modo edición). */
+  resizeHandle?: boolean | undefined;
 };
 
-export function DungeonGridView({ floor, content, cell, selectedRoomId, onRoomClick }: Props) {
+export function DungeonGridView({
+  floor,
+  content,
+  cell,
+  selectedRoomId,
+  onRoomClick,
+  ghost,
+  resizeHandle,
+}: Props) {
   const { rooms, doors, pins } = content;
   const fontSize = Math.max(9, Math.round(cell * 0.38));
   const walls = wallSegments(rooms);
@@ -137,6 +149,12 @@ export function DungeonGridView({ floor, content, cell, selectedRoomId, onRoomCl
       {selectedRoomId && roomById.has(selectedRoomId) && (
         <SelectionOutline room={roomById.get(selectedRoomId) as Room} cell={cell} />
       )}
+
+      {resizeHandle && selectedRoomId && roomById.has(selectedRoomId) && (
+        <ResizeHandle room={roomById.get(selectedRoomId) as Room} cell={cell} />
+      )}
+
+      {ghost && <GhostRect rect={ghost.rect} valid={ghost.valid} cell={cell} />}
     </svg>
   );
 }
@@ -152,6 +170,41 @@ function SelectionOutline({ room, cell }: { room: Room; cell: number }) {
       stroke="var(--wiki-accent)"
       strokeWidth={3}
       pointerEvents="none"
+    />
+  );
+}
+
+function GhostRect({ rect, valid, cell }: { rect: Rect; valid: boolean; cell: number }) {
+  const color = valid ? "var(--wiki-accent)" : "var(--wiki-danger)";
+  return (
+    <rect
+      data-ghost={valid ? "valid" : "invalid"}
+      x={rect.x * cell}
+      y={rect.y * cell}
+      width={rect.w * cell}
+      height={rect.h * cell}
+      fill={`color-mix(in srgb, ${color} 25%, transparent)`}
+      stroke={color}
+      strokeWidth={2}
+      strokeDasharray="6 4"
+      pointerEvents="none"
+    />
+  );
+}
+
+function ResizeHandle({ room, cell }: { room: Room; cell: number }) {
+  const size = Math.max(10, Math.round(cell * 0.4));
+  return (
+    <rect
+      data-resize-handle=""
+      x={(room.x + room.w) * cell - size}
+      y={(room.y + room.h) * cell - size}
+      width={size}
+      height={size}
+      fill="var(--wiki-accent)"
+      stroke="var(--wiki-bg)"
+      strokeWidth={1}
+      style={{ cursor: "nwse-resize" }}
     />
   );
 }

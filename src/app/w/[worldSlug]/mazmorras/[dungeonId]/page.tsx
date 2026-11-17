@@ -59,7 +59,18 @@ async function DungeonContent({
       {floor && content ? (
         <>
           <FloorTabs floors={dungeon.floors} currentId={floor.id} />
-          <DungeonScreen key={floor.id} floor={floor} content={content} worldSlug={world.slug} />
+          <DungeonScreen
+            dungeon={{
+              id: dungeon.id,
+              name: dungeon.name,
+              description: dungeon.description,
+              page: dungeon.page,
+            }}
+            floors={dungeon.floors}
+            floor={floor}
+            content={content}
+            worldSlug={world.slug}
+          />
         </>
       ) : (
         <p className="text-wiki-muted">{es.dungeons.noFloors}</p>

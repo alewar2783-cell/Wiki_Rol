@@ -1,0 +1,50 @@
+import { insideGrid, normalizeRect, rectsOverlap } from "./geometry";
+import type { Rect } from "./types";
+
+// Cuentas puras del editor de mazmorras: de un gesto del puntero a un rectángulo de casillas.
+
+export type Tool = "select" | "room" | "corridor" | "door" | "pin" | "erase";
+
+type Cell = { x: number; y: number };
+
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+/** Casilla que contiene un punto del plano (en píxeles del SVG). */
+export function cellFromPoint(px: number, py: number, cell: number): Cell {
+  return { x: Math.floor(px / cell), y: Math.floor(py / cell) };
+}
+
+/** Rectángulo de un arrastre entre dos casillas, recortado a la grilla. */
+export function dragToRect(start: Cell, current: Cell, cols: number, rows: number): Rect {
+  const clampCell = (c: Cell): Cell => ({
+    x: clamp(c.x, 0, cols - 1),
+    y: clamp(c.y, 0, rows - 1),
+  });
+  return normalizeRect(clampCell(start), clampCell(current));
+}
+
+/** La sala movida por un desplazamiento de casillas, sin salirse de la grilla. */
+export function moveRect(room: Rect, delta: Cell, cols: number, rows: number): Rect {
+  return {
+    ...room,
+    x: clamp(room.x + delta.x, 0, Math.max(0, cols - room.w)),
+    y: clamp(room.y + delta.y, 0, Math.max(0, rows - room.h)),
+  };
+}
+
+/** La sala con su esquina inferior derecha en la casilla dada (mínimo 1×1). */
+export function resizeRect(room: Rect, corner: Cell): Rect {
+  return {
+    x: room.x,
+    y: room.y,
+    w: Math.max(1, corner.x - room.x + 1),
+    h: Math.max(1, corner.y - room.y + 1),
+  };
+}
+
+/** Un rectángulo se puede poner si cabe en la grilla y no pisa a ninguna otra sala (pegado sí vale). */
+export function canPlace(candidate: Rect, others: Rect[], cols: number, rows: number): boolean {
+  return (
+    insideGrid(candidate, cols, rows) && !others.some((other) => rectsOverlap(candidate, other))
+  );
+}

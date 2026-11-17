@@ -1,0 +1,67 @@
+import { describe, expect, it } from "vitest";
+import { canPlace, cellFromPoint, dragToRect, moveRect, resizeRect } from "./editor";
+
+describe("cellFromPoint", () => {
+  it("convierte píxeles en la casilla que los contiene", () => {
+    expect(cellFromPoint(57, 29, 28)).toEqual({ x: 2, y: 1 });
+    expect(cellFromPoint(0, 0, 28)).toEqual({ x: 0, y: 0 });
+    expect(cellFromPoint(27.9, 28, 28)).toEqual({ x: 0, y: 1 });
+  });
+});
+
+describe("dragToRect", () => {
+  it("arma el rectángulo entre dos casillas, en cualquier dirección", () => {
+    expect(dragToRect({ x: 2, y: 3 }, { x: 4, y: 4 }, 20, 15)).toEqual({ x: 2, y: 3, w: 3, h: 2 });
+    expect(dragToRect({ x: 4, y: 4 }, { x: 2, y: 3 }, 20, 15)).toEqual({ x: 2, y: 3, w: 3, h: 2 });
+  });
+
+  it("recorta el arrastre que sale de la grilla", () => {
+    expect(dragToRect({ x: 8, y: 6 }, { x: 15, y: 12 }, 10, 8)).toEqual({ x: 8, y: 6, w: 2, h: 2 });
+    expect(dragToRect({ x: 2, y: 2 }, { x: -5, y: -3 }, 10, 8)).toEqual({ x: 0, y: 0, w: 3, h: 3 });
+  });
+});
+
+describe("moveRect", () => {
+  const room = { x: 3, y: 2, w: 4, h: 3 };
+
+  it("mueve la sala por el desplazamiento", () => {
+    expect(moveRect(room, { x: 2, y: 1 }, 20, 15)).toEqual({ x: 5, y: 3, w: 4, h: 3 });
+  });
+
+  it("no la deja pasar de los bordes", () => {
+    expect(moveRect(room, { x: -10, y: -10 }, 20, 15)).toEqual({ x: 0, y: 0, w: 4, h: 3 });
+    expect(moveRect(room, { x: 100, y: 100 }, 20, 15)).toEqual({ x: 16, y: 12, w: 4, h: 3 });
+  });
+});
+
+describe("resizeRect", () => {
+  const room = { x: 3, y: 2, w: 4, h: 3 };
+
+  it("lleva la esquina inferior derecha a la casilla dada", () => {
+    expect(resizeRect(room, { x: 8, y: 6 })).toEqual({ x: 3, y: 2, w: 6, h: 5 });
+  });
+
+  it("nunca baja de 1×1", () => {
+    expect(resizeRect(room, { x: 0, y: 0 })).toEqual({ x: 3, y: 2, w: 1, h: 1 });
+    expect(resizeRect(room, { x: 3, y: 2 })).toEqual({ x: 3, y: 2, w: 1, h: 1 });
+  });
+});
+
+describe("canPlace", () => {
+  const others = [{ x: 2, y: 2, w: 3, h: 3 }];
+
+  it("es falso al superponerse con otra sala", () => {
+    expect(canPlace({ x: 4, y: 4, w: 2, h: 2 }, others, 20, 15)).toBe(false);
+  });
+
+  it("es falso al salirse de la grilla", () => {
+    expect(canPlace({ x: 9, y: 0, w: 2, h: 1 }, others, 10, 10)).toBe(false);
+    expect(canPlace({ x: -1, y: 0, w: 2, h: 1 }, others, 10, 10)).toBe(false);
+  });
+
+  it("es verdadero al quedar pegada o lejos", () => {
+    expect(canPlace({ x: 5, y: 2, w: 2, h: 3 }, others, 20, 15)).toBe(true);
+    expect(canPlace({ x: 2, y: 5, w: 3, h: 1 }, others, 20, 15)).toBe(true);
+    expect(canPlace({ x: 10, y: 10, w: 2, h: 2 }, others, 20, 15)).toBe(true);
+  });
+});
