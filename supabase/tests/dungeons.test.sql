@@ -4,7 +4,7 @@
 -- Mundo Eldoria con el GM, Ana (jugadora, miembro) y Bruno (de afuera, no es miembro). Todo se prueba con la
 -- identidad real (rol authenticated), así que cuentan las políticas y los permisos.
 begin;
-select plan(87);
+select plan(98);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('11111111-1111-1111-1111-111111111111', 'gm@test.local', '{"full_name": "GM"}'),
@@ -377,6 +377,32 @@ select lives_ok($$delete from public.pages where id = 'f9000000-0000-0000-0000-0
   '(13) se puede borrar la página asociada');
 select is((select page_id from public.dungeons where id = pg_temp.did(5)), null,
   '(13) borrar la página deja page_id nulo (la mazmorra sigue)');
+
+-- ── (14) Las columnas padre no cambian (no se mueve una fila a otro padre) ──
+select lives_ok($$
+  insert into public.dungeon_rooms (id, world_id, floor_id, x, y, w, h)
+  values (pg_temp.rid(400), 'a0000000-0000-0000-0000-000000000000', pg_temp.fid(9), 0, 0, 2, 2)
+$$, '(14) una sala en el piso de la otra mazmorra');
+select throws_ok($$update public.dungeon_floors set dungeon_id = pg_temp.did(5) where id = pg_temp.fid(9)$$,
+  '23514', null, '(14) un piso no cambia de mazmorra');
+select throws_ok($$update public.dungeon_rooms set floor_id = pg_temp.fid(10) where id = pg_temp.rid(400)$$,
+  '23514', null, '(14) una sala no cambia de piso');
+select throws_ok($$update public.dungeon_doors set floor_id = pg_temp.fid(10) where floor_id = pg_temp.fid(11)$$,
+  '23514', null, '(14) una puerta no cambia de piso');
+select throws_ok($$update public.dungeon_pins set room_id = pg_temp.rid(400) where room_id = pg_temp.rid(300)$$,
+  '23514', null, '(14) un pin no cambia de sala');
+select throws_ok($$update public.dungeons set world_id = 'a1000000-0000-0000-0000-000000000000' where id = pg_temp.did(5)$$,
+  '23514', null, '(14) una mazmorra no cambia de mundo');
+select throws_ok($$update public.dungeon_floors set world_id = 'a1000000-0000-0000-0000-000000000000' where id = pg_temp.fid(9)$$,
+  '23514', null, '(14) un piso no cambia de mundo');
+select throws_ok($$update public.dungeon_rooms set world_id = 'a1000000-0000-0000-0000-000000000000' where id = pg_temp.rid(400)$$,
+  '23514', null, '(14) una sala no cambia de mundo');
+select throws_ok($$update public.dungeon_doors set world_id = 'a1000000-0000-0000-0000-000000000000' where floor_id = pg_temp.fid(11)$$,
+  '23514', null, '(14) una puerta no cambia de mundo');
+select throws_ok($$update public.dungeon_pins set world_id = 'a1000000-0000-0000-0000-000000000000' where room_id = pg_temp.rid(300)$$,
+  '23514', null, '(14) un pin no cambia de mundo');
+select throws_ok($$select public.dungeon_door_is_valid(pg_temp.fid(11), 1, 0, 'w')$$,
+  '42501', null, '(14) un usuario no puede ejecutar a mano una función auxiliar');
 
 select * from finish();
 rollback;

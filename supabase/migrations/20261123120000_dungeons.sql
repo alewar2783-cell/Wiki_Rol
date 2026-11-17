@@ -394,6 +394,41 @@ create trigger dungeon_pins_before_insert_check_limit
   before insert on public.dungeon_pins
   for each row execute function public.dungeon_pins_check_limit();
 
+-- Las columnas que atan una fila a su padre (y el mundo) no cambian nunca: así ni la regla de «escalera dentro de
+-- la misma mazmorra» ni los límites por conteo se esquivan moviendo una fila a otro padre.
+create function public.dungeon_forbid_column_change()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_col text;
+begin
+  foreach v_col in array tg_argv loop
+    if to_jsonb(new) -> v_col is distinct from to_jsonb(old) -> v_col then
+      raise exception 'La columna % de % no se puede cambiar', v_col, tg_table_name using errcode = '23514';
+    end if;
+  end loop;
+  return new;
+end;
+$$;
+
+create trigger dungeons_before_update_immutable
+  before update of world_id on public.dungeons
+  for each row execute function public.dungeon_forbid_column_change('world_id');
+create trigger dungeon_floors_before_update_immutable
+  before update of world_id, dungeon_id on public.dungeon_floors
+  for each row execute function public.dungeon_forbid_column_change('world_id', 'dungeon_id');
+create trigger dungeon_rooms_before_update_immutable
+  before update of world_id, floor_id on public.dungeon_rooms
+  for each row execute function public.dungeon_forbid_column_change('world_id', 'floor_id');
+create trigger dungeon_doors_before_update_immutable
+  before update of world_id, floor_id on public.dungeon_doors
+  for each row execute function public.dungeon_forbid_column_change('world_id', 'floor_id');
+create trigger dungeon_pins_before_update_immutable
+  before update of world_id, room_id on public.dungeon_pins
+  for each row execute function public.dungeon_forbid_column_change('world_id', 'room_id');
+
 -- ---------------------------------------------------------------------------
 -- RLS: solo el GM del mundo lee y escribe
 -- ---------------------------------------------------------------------------
@@ -466,7 +501,8 @@ revoke execute on function public.dungeon_door_is_valid(uuid, integer, integer, 
   public.dungeon_doors_check_valid(), public.dungeon_rooms_cleanup_doors(),
   public.dungeon_rooms_reset_pins_outside(), public.dungeon_pins_check_inside(),
   public.dungeon_pins_check_target_floor(), public.dungeon_floors_check_limit(),
-  public.dungeon_rooms_check_limit(), public.dungeon_doors_check_limit(), public.dungeon_pins_check_limit()
+  public.dungeon_rooms_check_limit(), public.dungeon_doors_check_limit(), public.dungeon_pins_check_limit(),
+  public.dungeon_forbid_column_change()
   from public, anon, authenticated;
 revoke execute on function public.replace_floor_content(uuid, jsonb, jsonb) from public, anon;
 grant execute on function public.replace_floor_content(uuid, jsonb, jsonb) to authenticated;
