@@ -108,6 +108,21 @@
 | H-02 | ¿Exportar/respaldar todo el mundo (JSON + archivos)? | Sí, en F12. | 🟢 |
 | H-03 | ¿Dominio propio? | Subdominio gratuito de Vercel. | 🟢 |
 
+### Z. Mazmorras (nuevas, a partir de la etapa 1; función pedida el 2026-11-17)
+
+| ID | Pregunta | Propuesta por defecto | |
+|---|---|---|---|
+| Z-01 | **Etapa 2, estado por partida:** ¿qué se guarda por partida? (sala visitada, pin resuelto —enemigo derrotado, cofre abierto—, puerta abierta o forzada, ¿notas propias de la partida?) | Sala visitada, pin resuelto y estado de la puerta; todo nace «sin explorar» en cada partida. Notas por partida, solo si las pedís. | 🟡 |
+| Z-02 | **Etapa 2:** al **generar de nuevo un piso** (reemplaza salas, puertas y pines), ¿qué pasa con el estado de las partidas sobre ese piso? | Se borra con el piso (las salas son nuevas), y el diálogo ya avisa que reemplaza todo. | 🟢 |
+| Z-03 | **Etapa 3, qué ven los jugadores:** ¿solo lo que el GM va **revelando** (salas, puertas, pines) o el piso entero con niebla como en los mapas? ¿Qué parte de la ficha de la sala (el texto «para leer en voz alta», la descripción) se les muestra y cuál nunca (las notas del GM)? | Visibilidad en cadena como en mapas (mazmorra ← piso ← sala ← pin), todo nace oculto y se revela por partida; las notas del GM nunca viajan. | 🟡 |
+| Z-04 | **Etapa 3:** un pin que enlaza a una página que el jugador no ve, ¿sale «???» como en los mapas (S-06)? ¿Y el «Ver como…» del GM debería mostrar la mazmorra tal como la ve el jugador (hoy da 404; en los mapas pasa algo parecido, M-05)? | Sí a los dos: «???» sin nombre ni enlace, y «Ver como…» con una función de la base que enmascara por participación. | 🟡 |
+| Z-05 | ¿Querés salas con **forma libre** (en L o en T) además de rectángulos? | No; se arma uniendo rectángulos. Cambiaría qué significa un pin «dentro de la sala». | 🟢 |
+| Z-06 | ¿Querés una **escala** (por ejemplo 1 casilla = 1,5 m) que calcule el largo y el ancho de cada sala en lugar de escribirlos a mano? | No; las medidas son texto libre. | 🟢 |
+| Z-07 | ¿Hace falta una **imagen de fondo** bajo la grilla, **exportar** la mazmorra como imagen y **copiar** o duplicar mazmorras y pisos? | Más adelante; hoy se rehace desde cero (el generador ayuda). | 🟢 |
+| Z-08 | ¿Querés **editar mazmorras desde el móvil**? (Hoy en el móvil se ve el plano y se abren las fichas; dibujar es solo de escritorio.) | No; el GM prepara en escritorio, como con mapas y niebla. | 🟢 |
+| Z-09 | **Teclado y lector de pantalla:** hoy en modo edición no se puede elegir una sala ni poner una puerta o un pin con el teclado, y cada pin y cada puerta es una parada de tabulación. ¿Lo mejoramos? | Sí, pero después de las etapas 2 y 3. | 🟢 |
+| Z-10 | ¿Hace falta una **papelera de mazmorras** (hoy el borrado es definitivo y con confirmación)? | No por ahora; la auditoría guarda los cambios. | 🟢 |
+
 ---
 
 ## Resueltas
@@ -202,6 +217,23 @@
 | G-09 | **El panel «Conexiones» nace plegado en todos los tamaños** (el spec decía «plegado en móvil»): abrirlo por defecto cargaba Cytoscape en cada página. Costo: un clic más. | 2026-11-14 | DESIGN, guía F10a |
 | G-10 | **El layout del grafo no se anima** (`animate: false`): con animación, alternar tipos de conexión muy rápido dejaba el grafo «sin terminar». | 2026-11-14 | DESIGN, guía F10a |
 | M-24 | **La niebla es solo visual** (S-05, F-12): la posición de un pin tapado viaja al navegador y solo deja de dibujarse; lo que sí se blinda es que la máscara de otra partida nunca llega a un jugador (canario `CANARIO-niebla-de-Arena`). | 2026-11-12 | PERMISSIONS, guía F9b |
+| Z-11 | **Mazmorras se hacen en tres etapas**, cada una con su spec, plan y PR: **1) editor del GM**, **2) estado por partida** y **3) vista para jugadores** con revelado y visibilidad. No estaba en el ROADMAP original. | 2026-11-17 | ROADMAP, guía Mazmorras 1 |
+| Z-12 | **Dónde viven:** sección «Mazmorras» en el menú del mundo (lista y una pantalla por mazmorra) y un bloque «Mazmorra» para incrustarla en una página. Pisos con su grilla; un pin de escalera lleva a otro piso. | 2026-11-17 | DESIGN, STRUCTURE, guía Mazmorras 1 |
+| Z-13 | **Solo el GM, por RLS y sin columnas de visibilidad:** las cinco tablas se leen y escriben únicamente si el mundo está en `my_gm_world_ids()`. Costo: la etapa 3 necesita una migración sobre tablas con datos. | 2026-11-17 | DATA_MODEL, PERMISSIONS §3.10, guía Mazmorras 1 |
+| Z-14 | **Salas rectangulares, dibujadas arrastrando y sin escala:** largo, ancho y alto se escriben a mano (texto libre, ≤ 20). Un pasillo es una sala de tipo «Pasillo»; entre dos pasillos que se tocan no se dibuja pared. | 2026-11-17 | DATA_MODEL, DESIGN, guía Mazmorras 1 |
+| Z-15 | **Puerta = borde de una casilla** `(x, y, 'n' o 'w')`, de tipo normal, con llave o secreta, y solo entre dos salas distintas; al mover, achicar o borrar una sala se borran las puertas que dejaron de ser válidas. | 2026-11-17 | DATA_MODEL, guía Mazmorras 1 |
+| Z-16 | **Pines:** ocho tipos (enemigo, loot, trampa, acertijo, NPC, objeto, nota, escalera), con cantidad de 1 a 999; posición **relativa a su sala** (`dx`, `dy`) o «sin lugar fijo». Una escalera lleva a una página **o** a un piso de la misma mazmorra, no a los dos; si una sala se achica, los pines que quedan afuera pasan a «sin lugar fijo». | 2026-11-17 | DATA_MODEL, DESIGN, guía Mazmorras 1 |
+| Z-17 | **Ficha de sala de campos fijos** (nombre, tipo, peligro, luz, medidas, texto para leer en voz alta, descripción y notas del GM); los totales por tipo de pin se calculan, no se guardan. El nombre puede ir vacío y se muestra «Sala». | 2026-11-17 | DATA_MODEL, DESIGN, guía Mazmorras 1 |
+| Z-18 | **Plano SVG propio, sin librerías nuevas:** casilla de 16 a 48 px con botones de zoom, hasta 60 × 60 casillas por piso, y colores de peligro sacados de los tokens del tema (`--wiki-success`, `--wiki-warning`, `--wiki-danger`, `--wiki-panel-bg`), nunca hex fijos. | 2026-11-17 | DESIGN, guía Mazmorras 1 |
+| Z-19 | **La base hace cumplir la geometría:** sala dentro de la grilla, sin superposición (restricción de exclusión con `btree_gist`), puerta entre dos salas distintas, pin dentro de su sala, límites de 20 pisos, 200 salas, 400 puertas y 40 pines, y **columnas de padre inmutables** (para mover algo a otro piso se lo borra y se lo vuelve a crear). Costo: una extensión más y errores que la app tiene que traducir. | 2026-11-17 | DATA_MODEL, guía Mazmorras 1 |
+| Z-20 | **El último piso de una mazmorra no se puede borrar** («No podés borrar el único piso…»): se agrega otro primero o se borra la mazmorra. | 2026-11-17 | DESIGN, guía Mazmorras 1 |
+| Z-21 | **Un gesto inválido no se manda al servidor:** si al soltar una sala pisa a otra o se sale de la grilla, vuelve a su lugar con el aviso «Esa sala se superpone con otra.» y no se hace ninguna llamada. La regla vive también en la base, que es la que manda. | 2026-11-17 | DESIGN, guía Mazmorras 1 |
+| Z-22 | **Generador puro con semilla** (misma semilla = mismo piso; 3 a 30 salas), que reemplaza el piso en **una sola operación** (`replace_floor_content`) y por eso descarta sus textos y pines (el diálogo lo avisa). «Se colocaron N salas» cuenta solo las cámaras; los pasillos que las unen son salas de más. | 2026-11-17 | DATA_MODEL, DESIGN, guía Mazmorras 1 |
+| Z-23 | **Borrado definitivo con confirmación** (mazmorra: escribir el nombre; piso, y sala con pines: confirmar), sin papelera de mazmorras (Z-10). | 2026-11-17 | DESIGN, guía Mazmorras 1 |
+| Z-24 | **Editar es solo de escritorio** (desde `md`, 768 px; en pantallas más chicas el botón «Editar» no existe y se apaga solo); la ficha va al lado del plano desde `lg` y debajo en pantallas más chicas. | 2026-11-17 | DESIGN, guía Mazmorras 1 |
+| Z-25 | **El GM con «Ver como…» recibe 404** en la lista y en la mazmorra (más estricto que las fichas): no hay nada de mazmorras que un jugador pueda ver en esta etapa. Ver Z-04 para la etapa 3. | 2026-11-17 | PERMISSIONS §3.10 y §8, guía Mazmorras 1 |
+| Z-26 | **Bloque «Mazmorra» (`dungeon_embed`, `{ dungeon_id }`):** solo el GM lo inserta o le cambia la mazmorra (el mismo disparador que `audio`, `map_embed` e `image`); el `dungeon_id` **viaja a los jugadores con la página** y solo nombre, pisos, salas, puertas y pines quedan privados; a un jugador le dice «Mazmorra no disponible». El selector usa la lista que ya trae la página (como mapas) y el mensaje del disparador no cambió («audios, mapas e imágenes»). | 2026-11-17 | DATA_MODEL, PERMISSIONS §3.10, guía Mazmorras 1 |
+| Z-27 | **Pin hacia una página sin enmascarado en esta etapa:** el GM ve todas las páginas de su mundo. Hace falta enmascarar («???») en la etapa 3 (Z-04). | 2026-11-17 | PERMISSIONS §3.10, guía Mazmorras 1 |
 
 ---
 
