@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { EmptyDungeon } from "@/components/dungeons/empty-dungeon";
 import { DungeonScreen } from "@/components/dungeons/dungeon-screen";
 import { FloorTabs } from "@/components/dungeons/floor-tabs";
 import { es } from "@/i18n/es";
@@ -73,7 +74,15 @@ async function DungeonContent({
           />
         </>
       ) : (
-        <p className="text-wiki-muted">{es.dungeons.noFloors}</p>
+        <EmptyDungeon
+          worldSlug={world.slug}
+          dungeon={{
+            id: dungeon.id,
+            name: dungeon.name,
+            description: dungeon.description,
+            page: dungeon.page,
+          }}
+        />
       )}
     </div>
   );

@@ -287,16 +287,31 @@ export async function deleteFloor(input: {
 }): Promise<DungeonOutcome> {
   const parsed = deleteFloorInput.safeParse(input);
   if (!parsed.success) return invalid();
-  return run(parsed.data.worldSlug, async (supabase, worldId) =>
-    settle(
+  return run(parsed.data.worldSlug, async (supabase, worldId) => {
+    // Una mazmorra sin pisos no se puede editar: el último no se borra (para eso está borrar la mazmorra)
+    const { data: floor } = await supabase
+      .from("dungeon_floors")
+      .select("dungeon_id")
+      .eq("id", parsed.data.floorId)
+      .eq("world_id", worldId)
+      .maybeSingle();
+    if (!floor) return failure(errors.failed);
+    const { data: siblings, error } = await supabase
+      .from("dungeon_floors")
+      .select("id")
+      .eq("dungeon_id", floor.dungeon_id)
+      .eq("world_id", worldId);
+    if (error) return fail(error);
+    if ((siblings ?? []).length <= 1) return failure(errors.lastFloor);
+    return settle(
       await supabase
         .from("dungeon_floors")
         .delete()
         .eq("id", parsed.data.floorId)
         .eq("world_id", worldId)
         .select("id"),
-    ),
-  );
+    );
+  });
 }
 
 // --- Salas -----------------------------------------------------------------------------------------

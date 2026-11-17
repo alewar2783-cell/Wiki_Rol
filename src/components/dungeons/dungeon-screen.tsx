@@ -76,6 +76,7 @@ export function DungeonScreen({ dungeon, floors, floor, content, worldSlug }: Pr
     onCreate: (rect, roomType) => void create(rect, roomType),
     onChangeRect: (roomId, rect) => void changeRect(roomId, rect),
     onErase: (roomId) => void erase(roomId),
+    onReject: () => setError(es.dungeons.errors.overlap),
   });
 
   const create = async (rect: Rect, roomType: RoomType) => {

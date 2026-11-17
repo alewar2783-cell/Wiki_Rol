@@ -128,13 +128,14 @@ export function FloorSettings({ worldSlug, dungeonId, floors, floor, roomCount }
         <button
           type="button"
           data-floor-action="delete"
-          disabled={pending}
+          disabled={pending || floors.length <= 1}
           onClick={() => void remove()}
           className="border-wiki-danger text-wiki-danger rounded-wiki inline-flex items-center gap-1 border px-2 py-1 text-sm disabled:opacity-40"
         >
           <Trash2 size={14} aria-hidden /> {t.delete}
         </button>
       </div>
+      {floors.length <= 1 && <p className="text-wiki-muted text-xs">{t.onlyFloor}</p>}
       <ErrorLine message={error} />
 
       <NewFloorForm
@@ -151,7 +152,7 @@ export function FloorSettings({ worldSlug, dungeonId, floors, floor, roomCount }
 }
 
 // Un piso nuevo: nombre y tamaño (por defecto, los del piso actual). Al crearlo se abre ese piso.
-function NewFloorForm({
+export function NewFloorForm({
   worldSlug,
   dungeonId,
   defaultName,

@@ -2062,6 +2062,7 @@ export const es = {
       invalid: "Ese cambio no es válido (se sale de la grilla o supera un límite).",
       failed: "No se pudo guardar. Probá de nuevo.",
       nameMismatch: "El nombre no coincide.",
+      lastFloor: "No podés borrar el único piso: agregá otro primero, o borrá la mazmorra.",
     },
     edit: "Editar",
     done: "Listo",
@@ -2105,6 +2106,7 @@ export const es = {
       moveUp: "Subir piso",
       moveDown: "Bajar piso",
       delete: "Borrar piso",
+      onlyFloor: "Es el único piso: para sacarlo, agregá otro o borrá la mazmorra.",
       deleteConfirm: (name: string, rooms: number) =>
         `¿Borrar el piso «${name}» con ${rooms === 1 ? "su sala" : `sus ${rooms} salas`}, puertas y pines? No se puede deshacer.`,
       add: "Agregar piso",

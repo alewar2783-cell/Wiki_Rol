@@ -1,6 +1,6 @@
 "use client";
 
-import { type PointerEvent, useRef, useState } from "react";
+import { type PointerEvent, useEffect, useRef, useState } from "react";
 import {
   canPlace,
   cellFromPoint,
@@ -18,10 +18,11 @@ import type { Rect, RoomType } from "@/lib/dungeons/types";
 
 type Cell = { x: number; y: number };
 
-type Gesture =
+type Gesture = { pointerId: number } & (
   | { kind: "create"; roomType: RoomType; start: Cell; rect: Rect }
   | { kind: "move"; roomId: string; start: Cell; origin: Rect; rect: Rect; moved: boolean }
-  | { kind: "resize"; roomId: string; origin: Rect; rect: Rect };
+  | { kind: "resize"; roomId: string; origin: Rect; rect: Rect }
+);
 
 type Options = {
   /** Con `false` el plano no escucha el puntero. */
@@ -37,6 +38,8 @@ type Options = {
   onCreate: (rect: Rect, roomType: RoomType) => void;
   onChangeRect: (roomId: string, rect: Rect) => void;
   onErase: (roomId: string) => void;
+  /** Se soltó sobre un lugar que no se puede (pisa otra sala): no se guarda nada. */
+  onReject: () => void;
 };
 
 const sameRect = (a: Rect, b: Rect) => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
@@ -51,6 +54,14 @@ export function useRoomDrag(options: Options) {
     setGesture(next);
   };
 
+  // Si se apaga el modo edición a mitad de un gesto, el gesto se descarta
+  useEffect(() => {
+    if (!options.active && current.current) {
+      current.current = null;
+      setGesture(null);
+    }
+  }, [options.active]);
+
   const cellAt = (event: PointerEvent<HTMLElement>): Cell | null => {
     // Se mide el SVG, no el contenedor: el contenedor hace scroll y el plano no
     const svg = event.currentTarget.querySelector("svg");
@@ -63,6 +74,10 @@ export function useRoomDrag(options: Options) {
     if (!options.active || event.button !== 0 || current.current) return;
     const at = cellAt(event);
     if (!at) return;
+    // Un campo del formulario a medio escribir se guarda al perder el foco: se lo suelta antes de que
+    // elegir otra sala cambie el formulario (si no, el texto se perdería sin guardarse)
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    const pointerId = event.pointerId;
     const { tool, cols, rows, rooms } = options;
     const inside = at.x >= 0 && at.y >= 0 && at.x < cols && at.y < rows;
     const hit = rooms[roomAt(rooms, at.x, at.y)];
@@ -70,6 +85,7 @@ export function useRoomDrag(options: Options) {
     if (tool === "room" || tool === "corridor") {
       if (!inside) return;
       update({
+        pointerId,
         kind: "create",
         roomType: tool === "room" ? "chamber" : "corridor",
         start: at,
@@ -79,10 +95,24 @@ export function useRoomDrag(options: Options) {
       const selected = rooms.find((room) => room.id === options.selectedRoomId);
       const onHandle = (event.target as Element).closest("[data-resize-handle]");
       if (onHandle && selected) {
-        update({ kind: "resize", roomId: selected.id, origin: selected, rect: selected });
+        update({
+          pointerId,
+          kind: "resize",
+          roomId: selected.id,
+          origin: selected,
+          rect: selected,
+        });
       } else if (hit) {
         options.onSelect(hit.id);
-        update({ kind: "move", roomId: hit.id, start: at, origin: hit, rect: hit, moved: false });
+        update({
+          pointerId,
+          kind: "move",
+          roomId: hit.id,
+          start: at,
+          origin: hit,
+          rect: hit,
+          moved: false,
+        });
       } else {
         options.onSelect(null);
         return;
@@ -98,7 +128,7 @@ export function useRoomDrag(options: Options) {
 
   const onPointerMove = (event: PointerEvent<HTMLElement>) => {
     const active = current.current;
-    if (!active) return;
+    if (!active || event.pointerId !== active.pointerId) return;
     const at = cellAt(event);
     if (!at) return;
     const { cols, rows } = options;
@@ -119,7 +149,7 @@ export function useRoomDrag(options: Options) {
 
   const finish = (event: PointerEvent<HTMLElement>, commit: boolean) => {
     const active = current.current;
-    if (!active) return;
+    if (!active || event.pointerId !== active.pointerId) return;
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
@@ -146,6 +176,7 @@ export function useRoomDrag(options: Options) {
       onPointerMove,
       onPointerUp: (event: PointerEvent<HTMLElement>) => finish(event, true),
       onPointerCancel: (event: PointerEvent<HTMLElement>) => finish(event, false),
+      onLostPointerCapture: (event: PointerEvent<HTMLElement>) => finish(event, false),
     },
     ghost,
     preview,

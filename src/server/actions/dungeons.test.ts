@@ -150,7 +150,11 @@ beforeEach(() => {
   mocks.calls = [];
   mocks.rows = {
     dungeons: [{ name: "Cripta" }],
-    dungeon_floors: [{ id: floorId, dungeon_id: dungeonId, cols: 20, rows: 15, position: "a0" }],
+    // dos pisos: así borrar uno no es borrar el último
+    dungeon_floors: [
+      { id: floorId, dungeon_id: dungeonId, cols: 20, rows: 15, position: "a0" },
+      { id: ID(99), dungeon_id: dungeonId, cols: 20, rows: 15, position: "a1" },
+    ],
   };
   mocks.seq = {};
   mocks.written = [{ id: "fila" }];
@@ -405,6 +409,23 @@ describe("pisos", () => {
       table: "dungeon_floors",
       op: "update",
       payload: { name: "Sótano", cols: 12, rows: 13 },
+    });
+  });
+
+  describe("deleteFloor", () => {
+    test("no borra el único piso de la mazmorra", async () => {
+      mocks.seq.dungeon_floors = [[{ dungeon_id: dungeonId }], [{ id: floorId }]];
+      expect(await deleteFloor({ worldSlug, floorId })).toEqual({
+        ok: false,
+        error: es.dungeons.errors.lastFloor,
+      });
+      expect(writes()).toEqual([]);
+      expect(mocks.refresh).not.toHaveBeenCalled();
+    });
+
+    test("con otro piso en la mazmorra lo borra", async () => {
+      expect(await deleteFloor({ worldSlug, floorId })).toEqual({ ok: true });
+      expect(writes()[0]).toMatchObject({ table: "dungeon_floors", op: "delete" });
     });
   });
 
