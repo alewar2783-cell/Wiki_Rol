@@ -2530,6 +2530,9 @@ isOneToOne: false
 "replace_floor_content":
 { Args: { "p_doors": Json,"p_floor_id": string,"p_rooms": Json }; Returns: undefined
                            },
+"replace_room_content":
+{ Args: { "p_content": Json,"p_room_id": string }; Returns: undefined
+                           },
 "reset_campaign_theme":
 { Args: { "p_campaign_id": string,"p_world_id": string }; Returns: undefined
                            },

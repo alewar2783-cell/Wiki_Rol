@@ -13,11 +13,13 @@ const render = (extra: Partial<Parameters<typeof GenerateDialogView>[0]> = {}) =
       roomCount="8"
       seed="42"
       floorIsEmpty={false}
+      withContent
       pending={false}
       error={null}
       result={null}
       onRoomCount={noop}
       onSeed={noop}
+      onWithContent={noop}
       onRandom={noop}
       onSubmit={noop}
       onClose={noop}
@@ -96,6 +98,39 @@ describe("GenerateDialogView", () => {
   it("sin resultado no muestra la línea de resultado y muestra el error si hay", () => {
     expect(render()).not.toContain("data-generate-result");
     expect(render({ error: "No se pudo" })).toContain("No se pudo");
+  });
+
+  it("ofrece incluir el contenido de las salas, marcado por defecto", () => {
+    const html = render();
+    const input = html.match(/<input[^>]*data-generate-content[^>]*>/)?.[0] ?? "";
+    expect(input).toContain('type="checkbox"');
+    expect(input).toContain("checked");
+    expect(html).toContain(es.dungeons.generate.withContent);
+    expect(es.dungeons.generate.withContent).toBe("Incluir contenido y descripciones de las salas");
+  });
+
+  it("la casilla de contenido se puede dejar sin marcar", () => {
+    const input = render({ withContent: false }).match(
+      /<input[^>]*data-generate-content[^>]*>/,
+    )?.[0];
+    expect(input).toContain('type="checkbox"');
+    expect(input).not.toContain("checked");
+  });
+
+  it("la casilla de contenido queda dentro del formulario, con su etiqueta", () => {
+    const html = render();
+    const form = html.slice(html.indexOf("<form"), html.indexOf("</form>"));
+    expect(form).toContain("data-generate-content");
+    // el texto va dentro del mismo <label> que la casilla
+    const label = form.match(
+      /<label[^>]*>(?:(?!<\/label>)[\s\S])*data-generate-content[\s\S]*?<\/label>/,
+    )?.[0];
+    expect(label).toContain(es.dungeons.generate.withContent);
+  });
+
+  it("no deja cambiar la casilla de contenido mientras trabaja", () => {
+    const input = render({ pending: true }).match(/<input[^>]*data-generate-content[^>]*>/)?.[0];
+    expect(input).toContain("disabled");
   });
 
   it("no deja generar mientras trabaja", () => {

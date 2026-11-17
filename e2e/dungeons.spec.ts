@@ -227,6 +227,136 @@ test("Mazmorras: generar con la misma semilla deja el mismo plano", async ({ bro
   await removeDungeon(gm, name);
 });
 
+test("Mazmorras: generar un piso con contenido llena las fichas y sin la casilla las deja vacías", async ({
+  browser,
+}) => {
+  test.setTimeout(180_000);
+  const name = `Contenido e2e ${Date.now().toString(36)}`;
+  const gm = await person(browser, GM);
+  await createDungeon(gm, name);
+  await startEditing(gm);
+  await gm.locator("[data-generate-open]").click();
+  const dialog = gm.locator("[data-generate-dialog]");
+  const withContent = dialog.locator("[data-generate-content]");
+  // El contenido viene marcado por defecto
+  await expect(withContent).toBeChecked();
+  const generate = async () => {
+    await dialog.locator("[data-generate-rooms]").fill("6");
+    await dialog.locator("[data-generate-seed]").fill("42");
+    await expect(dialog.locator("[data-generate-seed]")).toHaveValue("42");
+    await dialog.locator("[data-generate-submit]").click();
+    await expect(dialog.locator("[data-generate-result]")).toBeVisible();
+  };
+  await generate();
+  await expect(rooms(gm)).not.toHaveCount(0);
+  await expect(gm.locator("[data-pin-id]").first()).toBeVisible();
+
+  // Fuera del modo edición, la ficha de cada sala trae descripción y texto para leer; la del jefe, enemigos
+  await stopEditing(gm);
+  const count = await rooms(gm).count();
+  const sheets: string[] = [];
+  for (let index = 0; index < count; index++) {
+    const room = rooms(gm).nth(index);
+    await room.click({ position: { x: 2, y: 2 } });
+    // (la ficha cambia en el mismo momento en que la sala queda elegida)
+    await expect(room).toHaveAttribute("data-selected", "true");
+    sheets.push((await sheet(gm).textContent()) ?? "");
+  }
+  expect(sheets.every((text) => text.includes("Descripción"))).toBe(true);
+  expect(sheets.every((text) => text.includes("Para leer en voz alta"))).toBe(true);
+  // las medidas también se completan («6 m», «4,5 m»)
+  expect(sheets.every((text) => /Largo\s*\d+(,5)? m/.test(text))).toBe(true);
+  const boss = sheets.find((text) => /Tipo\s*Jefe/.test(text));
+  expect(boss).toBeDefined();
+  expect(boss).toMatch(/Enemigo\s*Total: \d+/);
+  expect(boss).toMatch(/Loot/);
+
+  // Sin la casilla, generar de nuevo deja salas sin contenido
+  await startEditing(gm);
+  await gm.locator("[data-generate-open]").click();
+  await expect(withContent).toBeChecked();
+  await withContent.uncheck();
+  await generate();
+  await expect(gm.locator("[data-pin-id]")).toHaveCount(0);
+  await stopEditing(gm);
+  await rooms(gm)
+    .first()
+    .click({ position: { x: 2, y: 2 } });
+  await expect(sheet(gm).getByText("Descripción", { exact: true })).toHaveCount(0);
+  await expect(sheet(gm).getByText("Para leer en voz alta")).toHaveCount(0);
+
+  await removeDungeon(gm, name);
+});
+
+test("Mazmorras: «Generar contenido» en una sala la rellena y, si ya tenía algo, pide confirmación", async ({
+  browser,
+}) => {
+  test.setTimeout(180_000);
+  const name = `Sala e2e ${Date.now().toString(36)}`;
+  const gm = await person(browser, GM);
+  const dialogs: string[] = [];
+  gm.on("dialog", (dialog) => {
+    dialogs.push(dialog.message());
+    void dialog.dismiss();
+  });
+  await createDungeon(gm, name);
+  await startEditing(gm);
+  await useTool(gm, "room");
+  await drawRoom(gm, [2, 2], [5, 5]);
+
+  // Una sala de jefe siempre trae enemigos y botín: así hay pines que mirar
+  const description = gm.locator('[data-room-field="description"]');
+  const readAloud = gm.locator('[data-room-field="read_aloud"]');
+  const generateButton = gm.locator("[data-room-generate]");
+  await gm.locator('[data-room-field="room_type"]').selectOption("boss");
+  await expect(gm.locator('[data-room-field="room_type"]')).toHaveValue("boss");
+  await expect(description).toHaveValue("");
+
+  // Vacía: genera sin pedir confirmación
+  await generateButton.click();
+  await expect(description).not.toHaveValue("");
+  await expect(readAloud).not.toHaveValue("");
+  await expect(gm.locator("[data-pin-edit]")).not.toHaveCount(0);
+  await expect(generateButton).toBeEnabled();
+  expect(dialogs).toEqual([]);
+  // (el tipo de sala no se toca)
+  await expect(gm.locator('[data-room-field="room_type"]')).toHaveValue("boss");
+
+  // Con texto propio y un pin propio, pide confirmación; si se cancela no cambia nada
+  await description.fill("Texto mío");
+  await description.blur();
+  await expect(description).toHaveValue("Texto mío");
+  await gm.locator("[data-pin-add-unplaced]").click();
+  const form = gm.locator("[data-pin-form]");
+  await form.locator("[data-pin-kind]").selectOption("note");
+  await form.locator("[data-pin-label]").fill("Pin propio");
+  await form.locator("[data-pin-save]").click();
+  await expect(form).toHaveCount(0);
+  await expect(gm.getByText("Pin propio")).toBeVisible();
+
+  await generateButton.click();
+  await expect.poll(() => dialogs.length).toBe(1);
+  expect(dialogs[0]).toContain("Esto reemplaza la descripción");
+  await expect(description).toHaveValue("Texto mío");
+  await expect(gm.getByText("Pin propio")).toBeVisible();
+
+  // Si se acepta, el texto y los pines propios se reemplazan por lo generado
+  gm.removeAllListeners("dialog");
+  gm.on("dialog", (dialog) => {
+    dialogs.push(dialog.message());
+    void dialog.accept();
+  });
+  await generateButton.click();
+  await expect(description).not.toHaveValue("Texto mío");
+  await expect(description).not.toHaveValue("");
+  await expect(gm.getByText("Pin propio")).toHaveCount(0);
+  await expect(gm.locator("[data-pin-edit]")).not.toHaveCount(0);
+  expect(dialogs).toHaveLength(2);
+  await expect(gm.locator("[data-dungeon-error]")).toHaveCount(0);
+
+  await removeDungeon(gm, name);
+});
+
 test("Mazmorras: arrastrar una sala sobre otra la devuelve a su lugar con el aviso", async ({
   browser,
 }) => {

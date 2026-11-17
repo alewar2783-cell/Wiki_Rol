@@ -8,6 +8,9 @@
 > `docs/superpowers/plans/2026-11-17-mazmorras-1-editor.md`.
 >
 > En esta etapa **solo el GM** ve y edita mazmorras. A los jugadores no les llega ningún dato.
+>
+> **Mazmorras 1b** (2026-11-17, pedida tras probar la etapa 1): el generador también rellena las salas con
+> descripciones, medidas, peligro, luz y pines al azar. Ver la sección «1b — Contenido y descripciones al azar».
 
 ## Qué hay
 
@@ -19,11 +22,13 @@
 | **Lógica del editor** — gestos (dibujar, mover, estirar), qué hacer al soltar, borrador del formulario de pin                  | `src/lib/dungeons/editor.ts`, `pin-draft.ts`                                                                                                                                             |
 | **Tablas y reglas de la base** — cinco tablas, superposición (`btree_gist`), disparadores, `replace_floor_content`, RLS del GM | `supabase/migrations/20261123120000_dungeons.sql`                                                                                                                                        |
 | **Bloque `dungeon_embed` solo del GM**                                                                                         | `supabase/migrations/20261123120100_dungeon_embed_gm_only.sql`                                                                                                                           |
-| **Consultas y acciones** del servidor (16 acciones del GM + `loadDungeonEmbed`)                                                | `src/server/queries/dungeons.ts`, `src/server/actions/dungeons.ts`                                                                                                                       |
+| **Consultas y acciones** del servidor (17 acciones del GM + `loadDungeonEmbed`)                                                | `src/server/queries/dungeons.ts`, `src/server/actions/dungeons.ts`                                                                                                                       |
 | **Pantallas** — lista y mazmorra                                                                                               | `src/app/w/[worldSlug]/mazmorras/page.tsx`, `src/app/w/[worldSlug]/mazmorras/[dungeonId]/page.tsx`, `dungeon-card.tsx`, `new-dungeon-form.tsx`, `floor-tabs.tsx`, `empty-dungeon.tsx` |
 | **Plano SVG** (vista pura `DungeonGridView`) y **ficha de sala**                                                               | `src/components/dungeons/dungeon-grid.tsx`, `room-sheet.tsx`, `pin-icons.tsx`                                                                                                           |
 | **Modo edición** — pantalla, barra de herramientas, gestos, formularios                                                        | `dungeon-screen.tsx`, `tool-bar.tsx`, `use-room-drag.ts`, `use-door-pin-tools.ts`, `room-form.tsx`, `door-menu.tsx`, `pin-form.tsx`, `use-dungeon-run.ts`                               |
 | **Ajustes** de pisos y de la mazmorra                                                                                          | `floor-settings.tsx`, `dungeon-settings.tsx`                                                                                                                                             |
+| **Contenido al azar (1b)** — generador de contenido de una sala, tablas de frases y números con semilla                        | `src/lib/dungeons/room-content.ts`, `content-tables.ts`, `prng.ts`                                                                                                                       |
+| **Base de 1b** — contenido en `replace_floor_content` y `replace_room_content`                                                 | `supabase/migrations/20261124120000_dungeon_generated_content.sql`                                                                                                                       |
 | **Generar piso** (diálogo)                                                                                                     | `src/components/dungeons/generate-dialog.tsx`                                                                                                                                            |
 | **Bloque «Mazmorra»** en páginas                                                                                               | `src/components/dungeons/dungeon-embed.tsx`, `src/components/editor/block-view.tsx`, `block-editor.tsx`, `src/lib/blocks/schema.ts`, `catalog.ts`                                        |
 | **Entrada del menú** (solo GM)                                                                                                 | `src/components/shell/sidebar.tsx`, `app-shell.tsx`, `src/app/w/[worldSlug]/layout.tsx`                                                                                                  |
@@ -106,6 +111,75 @@ Cada decisión dice **qué cuesta si estaba mal**. Las que cambian el significad
   _Si estaba mal:_ un mensaje incompleto que solo ve alguien que escribe directo en la base (la app no lo muestra);
   cambiarlo obliga a tocar esas tres pruebas.
 
+## 1b — Contenido y descripciones al azar
+
+> Pedido el 2026-11-17 tras probar la etapa 1: «faltaría poder generar aleatoriamente contenido y descripciones de
+> salas». La spec está en `docs/superpowers/specs/2026-11-17-mazmorras-1b-contenido-design.md`. Sigue siendo **solo del
+> GM** y no empieza las etapas 2 y 3.
+
+**Qué hace.** Dos cosas nuevas:
+
+1. **Generar piso** puede rellenar cada sala (los pasillos también). Hay una casilla «Incluir contenido y descripciones
+   de las salas» y viene marcada.
+2. En la ficha de una sala, en modo edición, el botón **Generar contenido** rellena solo esa sala.
+
+**Qué se genera en cada sala.** Lo hace `generateRoomContent` (`src/lib/dungeons/room-content.ts`). Es una función
+pura: con la misma entrada da siempre el mismo resultado.
+
+| Campo                       | Cómo sale                                                                                                                      |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Peligro y luz               | Según el tipo de sala, con pesos. La entrada y el descanso son seguros, el jefe es mortal; el resto varía.                     |
+| Medidas                     | **1 casilla = 1,5 m.** Largo = lado mayor, ancho = lado menor («4,5 m»). Alto de 2,5 a 4 m (el jefe, de 5 a 8 m).              |
+| Descripción (para el GM)    | 3 frases: qué es el lugar (y su tamaño), cómo es la luz y un detalle (olor, sonido, mobiliario).                               |
+| Para leer en voz alta       | 1 o 2 frases con lo que los personajes perciben. Nunca nombra trampas ni secretos.                                             |
+| Pines (etiqueta y notas)    | Según el tipo de sala, con tablas de enemigos, botín, trampas, acertijos, PNJ, objetos y notas. Ver abajo.                     |
+
+Qué pines trae cada tipo de sala:
+
+- **Entrada:** a veces una nota. Nunca enemigos.
+- **Pasillo:** a veces una trampa (nunca en un pasillo seguro).
+- **Cámara:** de 0 a 3 grupos de enemigos según el peligro (más peligro, más grupos y más fuertes). A veces botín,
+  acertijo, objeto o PNJ.
+- **Tesoro:** de 1 a 3 botines y a veces una trampa. Si el peligro es alto, también guardianes.
+- **Jefe:** 1 jefe (cantidad 1), esbirros (de 2 a 4) y botín.
+- **Descanso:** 1 o 2 objetos y a veces un PNJ.
+- **Otra:** enemigos según el peligro, algún objeto y a veces botín o una nota.
+
+Cada pin cae en una casilla distinta de la sala. Si no alcanzan las casillas, los que sobran quedan «sin lugar fijo».
+Nunca se generan escaleras (enlazan pisos: las pone la persona). Una sala segura no trae enemigos ni trampas.
+
+**Dónde están los textos.** En `src/lib/dungeons/content-tables.ts`: solo listas de frases y de pines, **sin lógica**.
+Para sumar variedad, agregá una línea a la lista que quieras. Una prueba vigila que las frases no se repitan, que
+terminen en punto, que quepan en los límites y que no hablen del alto del techo (el alto se sortea aparte).
+La lógica está en `room-content.ts`. El generador de números al azar con semilla (`mulberry32`) se movió a
+`src/lib/dungeons/prng.ts` y lo usan `generator.ts` y `room-content.ts`: **los pisos generados no cambiaron**
+(una prueba con semillas conocidas lo vigila).
+
+**Cómo se usa la semilla.** En un piso, cada sala usa una semilla propia que sale de la del piso y del número de la sala
+(`roomSeed`). Así la misma semilla da el mismo piso **con el mismo contenido**. En una sala suelta, la acción sortea una
+semilla al azar (sirve `Math.random` ahí).
+
+**En la base** (migración `20261124120000_dungeon_generated_content.sql`):
+
+- `replace_floor_content` mantiene su firma y acepta claves opcionales en cada sala: `danger`, `light`, `length_text`,
+  `width_text`, `height_text`, `read_aloud`, `description` y `pins`. Con los datos de siempre se comporta igual que antes.
+- `replace_room_content(p_room_id, p_content)` cambia el contenido de **una** sala y reemplaza sus pines, en una sola
+  transacción. Un campo que no viene se queda como estaba; con `pins` ausente los pines no se tocan, y con `pins: []` se
+  borran todos. Nunca toca el nombre, el tipo, las notas del GM ni el rectángulo.
+- Las dos son `security invoker` y solo del GM. Un valor fuera de rango (peligro `x`, 41 pines, cantidad 0) lo rechazan
+  las restricciones de las tablas (`23514`) y no se guarda nada.
+
+**Decisiones de 1b** (qué cuesta si estaba mal):
+
+- **Frases propias, sin IA de pago.** Es gratis y funciona sin internet. _Si estaba mal:_ las descripciones pueden sonar
+  repetitivas; se amplían las listas (no hay que tocar la lógica).
+- **1 casilla = 1,5 m, fija** (decisión mía, a revisar). _Si estaba mal:_ se cambia una constante (`METERS_PER_CELL`);
+  no hay escala configurable por mazmorra (ver QUESTIONS, Z-06).
+- **«Generar contenido» reemplaza sin deshacer.** Si la sala ya tiene pines, textos o medidas, pide confirmación. _Si
+  estaba mal:_ no hay papelera de pines; lo reemplazado no vuelve.
+- **«Generar piso» incluye el contenido por defecto**, pero se puede desmarcar la casilla para tener solo el esqueleto.
+- **Los errores de «Generar contenido»** salen en el aviso de la barra de herramientas (el de siempre), no en la ficha.
+
 ## Qué probar a mano
 
 Entrá como GM (`gm@wiki.local` en local; tu cuenta de Google en la web publicada). Para probar «como un jugador» hace
@@ -175,6 +249,7 @@ prueba» (dos pisos) y la del canario; en la web publicada empezás con la lista
     **Repetí con la misma semilla:** queda exactamente el mismo plano (mismas posiciones; los ids de las filas sí cambian).
     Con otra semilla, otro plano. «Al azar» llena una semilla cualquiera. En una grilla chica con muchas salas dice «Se colocaron
     1 de 30 salas…»; si no entra ninguna, «No entró ninguna sala: la grilla de este piso es muy chica.»
+    Debajo de la semilla está la casilla «Incluir contenido y descripciones de las salas» (marcada por defecto): ver el paso 18.
 14. **El bloque «Mazmorra».** En una página nueva escribí `/mazmorra`, elegí «Mazmorra» y después la mazmorra en el
     selector («Elige qué mazmorra mostrar»).
     _Debería:_ verse el nombre, el plano del **primer piso** en una caja de 360 px de alto con desplazamiento, y el botón
@@ -189,6 +264,23 @@ prueba» (dos pisos) y la del canario; en la web publicada empezás con la lista
     disponible», sin plano, sin nombre y sin botón. La opción «Mazmorra» del menú «/» no existe para jugadores.
 17. **Canario.** En la base reseteada, la mazmorra «CANARIO-mazmorra» (con una sala, notas del GM y un pin que llevan ese
     texto) la abre el GM, pero a Ana y a Bruno ni su nombre, ni sus textos, ni su lista les llegan nunca.
+
+18. **Piso generado con contenido (1b).** Generá un piso con la casilla «Incluir contenido y descripciones de las salas»
+    marcada (por ejemplo 6 salas y semilla 42), salí de «Editar» y tocá cada sala.
+    _Debería:_ cada ficha (también las de los pasillos) traer **descripción** de 3 frases, **texto para leer en voz alta**
+    de 1 o 2 frases y medidas como «4,5 m». La sala de tipo «Jefe» trae un enemigo y botín; la «Entrada», a
+    lo sumo una nota (nunca enemigos). En el plano se ven los íconos de los pines en cada sala. Con la misma semilla queda el mismo
+    contenido. Leé varias descripciones: no deberían hablar de cosas que no encajan (por ejemplo, techos bajos).
+19. **Piso generado sin contenido.** Repetí con la casilla desmarcada.
+    _Debería:_ quedar solo el plano con salas, pasillos y puertas; las fichas sin descripción, sin texto para leer
+    y sin pines (las medidas aparecen como «—»).
+20. **Generar contenido en una sala.** En «Editar», elegí una sala. El botón **Generar contenido** está arriba del
+    formulario «Editar sala».
+    _Debería:_ con una sala vacía, rellenar peligro, luz, medidas, descripción, texto para leer y pines **sin
+    preguntar**; el nombre, el tipo, las notas del GM y el tamaño no cambian. Con una sala que ya tiene algo (escribí
+    una descripción o agregá un pin), preguntar «Esto reemplaza la descripción, el texto para leer, las medidas, el
+    peligro, la luz y los pines de esta sala. ¿Seguir?». Si cancelás, nada cambia; si aceptás, se reemplaza todo, la
+    sala sigue elegida y el botón queda desactivado mientras trabaja. Cada vez sale un contenido distinto.
 
 ### En el móvil (pantalla angosta, tacto)
 
@@ -221,23 +313,34 @@ prueba» (dos pisos) y la del canario; en la web publicada empezás con la lista
   zod, generador (misma semilla = mismo piso; ningún plano con superposición ni puertas inválidas con 200 semillas;
   todo alcanzable por puertas; grillas chicas y topes), lógica del editor (arrastrar, mover, estirar, qué hacer al soltar,
   borde de puerta, borrador del pin), acciones del servidor (con mocks: jugador, sin mundo, «Ver como…», GM, 0 filas, errores
-  de la base, no borrar el último piso) y las vistas puras `*View` con `renderToStaticMarkup` (plano, ficha, barra, menú
-  de puerta, formulario de pin, diálogo del generador, bloque). Los archivos están al lado del código (`*.test.ts` y `*.test.tsx`).
+  de la base, no borrar el último piso; y, en 1b, `generateFloorContent` con y sin contenido y `generateRoomContent` con semilla pedida o sorteada) y las vistas puras `*View` con `renderToStaticMarkup` (plano, ficha, barra, menú
+  de puerta, formulario de pin, diálogo del generador, botón «Generar contenido», bloque). En 1b se suman `prng.test.ts` (y la huella
+  que prueba que los pisos no cambiaron), `content-tables.test.ts` (calidad de las tablas) y `room-content.test.ts`
+  (300 semillas × todos los tipos de sala × tamaños 1×1, 2×2, 6×5 y 1×12: valores cerrados, hasta 40 pines, cantidades de 1 a
+  999, pines dentro de la sala y sin repetir casilla, textos de hasta 4000, medidas «N m» o «N,5 m», el jefe siempre con enemigo
+  y la entrada nunca). Los archivos están al lado del código (`*.test.ts` y `*.test.tsx`).
 - **pgTAP** (`pnpm db:test`, o `pnpm exec supabase test db supabase/tests/dungeons.test.sql`):
   - `dungeons.test.sql` (98 pruebas): el GM lee y escribe; un jugador y alguien de afuera no leen ni escriben nada
     (`42501` al insertar, 0 filas al leer, actualizar o borrar); `anon` no entra; cada regla de la base (superposición
     `23P01`, fuera de la grilla, puerta inválida, limpieza de puertas al mover o borrar una sala, pin fuera de la sala,
     escalera a otra mazmorra, los cuatro límites, achicar la grilla, columnas inmutables) y `replace_floor_content`
     (reemplaza todo o nada; un jugador no puede).
+  - `dungeon_generated_content.test.sql` (59 pruebas, 1b): `replace_floor_content` con las claves nuevas (peligro, luz,
+    medidas, textos y pines) y sin ellas (se comporta como antes), valores inválidos que no cambian nada (peligro `x`,
+    41 pines, cantidad 0 o 1000, pin fuera de la sala, `dx` sin `dy`), `replace_room_content` (reemplaza los pines, no
+    toca nombre, tipo, notas ni rectángulo; claves ausentes; 40 pines pasan y 41 no) y permisos (Ana, Bruno, un anónimo,
+    una sala ajena o inexistente: `42501`).
   - `dungeon_embed_blocks.test.sql` (11 pruebas): un jugador no inserta, convierte ni cambia el `dungeon_id` de un bloque
     `dungeon_embed`; sí puede insertar un párrafo y editar sin tocar el id; el deshacer de un bloque idéntico funciona; el GM
     y el servidor sí insertan.
-- **e2e** (`pnpm e2e e2e/dungeons.spec.ts`, 6 pruebas contra la app real): (a) el GM dibuja dos salas pegadas, pone una puerta y un
+- **e2e** (`pnpm e2e e2e/dungeons.spec.ts`, 8 pruebas contra la app real): (a) el GM dibuja dos salas pegadas, pone una puerta y un
   pin de enemigo ×3 enlazado a una página, y ve el total en la ficha; (b) agrega un piso, una escalera y al tocarla cambia
   de piso; (c) genera con semilla 42 y 6 salas, y repetir deja el mismo número de salas; (d) arrastrar una sala sobre otra la
   devuelve con el aviso; (e) Ana no tiene la entrada y recibe «Página no encontrada» en la lista, en «Cripta de prueba»
-  y en la del canario; (f) el bloque muestra el plano al GM y «Mazmorra no disponible» a Ana. Cada prueba crea su propia
-  mazmorra y la borra al final.
+  y en la del canario; (f) el bloque muestra el plano al GM y «Mazmorra no disponible» a Ana; (g) generar un piso con contenido
+  deja descripción, texto para leer y medidas en cada ficha, enemigos en la sala del jefe, y sin la casilla las fichas quedan
+  vacías; (h) «Generar contenido» en una sala de jefe la rellena sin preguntar, pide confirmación si ya tenía algo (cancelar
+  no cambia nada y aceptar reemplaza texto y pines propios). Cada prueba crea su propia mazmorra y la borra al final.
 - **Canario** (`pnpm e2e e2e/canary.spec.ts`): la mazmorra `CANARIO-mazmorra` (ids `e1d00000-0000-4000-8000-000000000d90…d95`; su
   nombre, el nombre de una sala, las notas del GM y la etiqueta de un pin llevan ese texto) nunca llega a Ana ni a
   Bruno, ni por la red ni en el HTML, y las dos direcciones dan «Página no encontrada»; el GM sí la abre (control: el
@@ -260,6 +363,9 @@ prueba» (dos pisos) y la del canario; en la web publicada empezás con la lista
 
 **Ideas fuera de esta etapa** (ya acordadas como fuera de alcance)
 
+- **De 1b, fuera de esta mejora:** IA de pago, que el contenido dependa de un «nivel» o de monstruos reales de un bestiario
+  de la wiki, escala configurable de metros por casilla, volver a generar solo los pines, deshacer la generación y generar
+  nombres de sala.
 - Salas con forma libre (en L, en T), escala automática de las medidas, imagen de fondo bajo la grilla, exportar la
   mazmorra como imagen, copiar o duplicar mazmorras y pisos, y **editar desde el móvil**.
 

@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { es } from "@/i18n/es";
 import { generateFloor } from "@/lib/dungeons/generator";
+import type { RoomType } from "@/lib/dungeons/types";
+import {
+  addContentToRooms,
+  generateRoomContent as buildRoomContent,
+  roomContentPayload,
+} from "@/lib/dungeons/room-content";
 import {
   createDungeon,
   createFloor,
@@ -11,6 +17,7 @@ import {
   deletePin,
   deleteRoom,
   generateFloorContent,
+  generateRoomContent,
   loadDungeonEmbed,
   moveFloor,
   savePin,
@@ -151,6 +158,7 @@ const actions: [string, () => Promise<{ ok: boolean; error?: string }>][] = [
     "generateFloorContent",
     () => generateFloorContent({ worldSlug, floorId, roomCount: 5, seed: 7 }),
   ],
+  ["generateRoomContent", () => generateRoomContent({ worldSlug, roomId, seed: 7 })],
 ];
 
 beforeEach(() => {
@@ -162,6 +170,7 @@ beforeEach(() => {
       { id: floorId, dungeon_id: dungeonId, cols: 20, rows: 15, position: "a0" },
       { id: ID(99), dungeon_id: dungeonId, cols: 20, rows: 15, position: "a1" },
     ],
+    dungeon_rooms: [{ room_type: "chamber", w: 4, h: 3 }],
   };
   mocks.seq = {};
   mocks.written = [{ id: "fila" }];
@@ -244,6 +253,29 @@ describe("entradas inválidas", () => {
     [
       "generateFloorContent con 2 salas",
       () => generateFloorContent({ worldSlug, floorId, roomCount: 2, seed: 1 }),
+    ],
+    [
+      "generateFloorContent con withContent que no es booleano",
+      () =>
+        generateFloorContent({
+          worldSlug,
+          floorId,
+          roomCount: 5,
+          seed: 1,
+          withContent: 1 as never,
+        }),
+    ],
+    [
+      "generateRoomContent con un id que no es UUID",
+      () => generateRoomContent({ worldSlug, roomId: "x" }),
+    ],
+    [
+      "generateRoomContent con semilla negativa",
+      () => generateRoomContent({ worldSlug, roomId, seed: -1 }),
+    ],
+    [
+      "generateRoomContent con semilla decimal",
+      () => generateRoomContent({ worldSlug, roomId, seed: 1.5 }),
     ],
   ])("%s no llama a la base", async (_n, run) => {
     expect(await run()).toEqual({ ok: false, error: es.dungeons.errors.invalid });
@@ -613,9 +645,18 @@ describe("pines", () => {
 });
 
 describe("generateFloorContent", () => {
-  test("llama a replace_floor_content con lo de generateFloor y devuelve placed", async () => {
+  const doorsOf = (generated: ReturnType<typeof generateFloor>) =>
+    generated.doors.map((d) => ({ x: d.x, y: d.y, side: d.side, kind: d.kind }));
+
+  test("con withContent en false llama a replace_floor_content con lo de generateFloor y nada más", async () => {
     const expected = generateFloor({ cols: 20, rows: 15, roomCount: 5, seed: 7 });
-    const result = await generateFloorContent({ worldSlug, floorId, roomCount: 5, seed: 7 });
+    const result = await generateFloorContent({
+      worldSlug,
+      floorId,
+      roomCount: 5,
+      seed: 7,
+      withContent: false,
+    });
     expect(result).toEqual({ ok: true, placed: expected.placed });
     expect(mocks.rpc).toHaveBeenCalledTimes(1);
     expect(mocks.rpc).toHaveBeenCalledWith("replace_floor_content", {
@@ -628,9 +669,64 @@ describe("generateFloorContent", () => {
         name: r.name,
         room_type: r.roomType,
       })),
-      p_doors: expected.doors.map((d) => ({ x: d.x, y: d.y, side: d.side, kind: d.kind })),
+      p_doors: doorsOf(expected),
     });
     expect(mocks.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  test("por defecto (sin withContent) cada sala, pasillos incluidos, lleva su contenido", async () => {
+    const expected = generateFloor({ cols: 20, rows: 15, roomCount: 5, seed: 7 });
+    const result = await generateFloorContent({ worldSlug, floorId, roomCount: 5, seed: 7 });
+    expect(result).toEqual({ ok: true, placed: expected.placed });
+    expect(mocks.rpc).toHaveBeenCalledTimes(1);
+    expect(mocks.rpc).toHaveBeenCalledWith("replace_floor_content", {
+      p_floor_id: floorId,
+      p_rooms: addContentToRooms(expected.rooms, 7).map(({ content, ...r }) => ({
+        x: r.x,
+        y: r.y,
+        w: r.w,
+        h: r.h,
+        name: r.name,
+        room_type: r.roomType,
+        ...roomContentPayload(content),
+      })),
+      p_doors: doorsOf(expected),
+    });
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  test("withContent en true es lo mismo que no decir nada", async () => {
+    await generateFloorContent({ worldSlug, floorId, roomCount: 5, seed: 7 });
+    const byDefault = mocks.rpc.mock.calls[0];
+    mocks.rpc.mockClear();
+    await generateFloorContent({ worldSlug, floorId, roomCount: 5, seed: 7, withContent: true });
+    expect(mocks.rpc.mock.calls[0]).toEqual(byDefault);
+  });
+
+  test("cada sala lleva las claves que la base espera", async () => {
+    await generateFloorContent({ worldSlug, floorId, roomCount: 5, seed: 7 });
+    const rooms = mocks.rpc.mock.calls[0]?.[1].p_rooms as Record<string, unknown>[];
+    expect(rooms.length).toBeGreaterThan(0);
+    for (const room of rooms) {
+      expect(Object.keys(room).sort()).toEqual(
+        [
+          "danger",
+          "description",
+          "h",
+          "height_text",
+          "length_text",
+          "light",
+          "name",
+          "pins",
+          "read_aloud",
+          "room_type",
+          "w",
+          "width_text",
+          "x",
+          "y",
+        ].sort(),
+      );
+    }
   });
 
   test("un piso que no existe es failed y no llama al RPC", async () => {
@@ -647,6 +743,91 @@ describe("generateFloorContent", () => {
     expect(await generateFloorContent({ worldSlug, floorId, roomCount: 5, seed: 7 })).toEqual({
       ok: false,
       error: es.dungeons.errors.overlap,
+    });
+    expect(mocks.refresh).not.toHaveBeenCalled();
+  });
+});
+
+describe("generateRoomContent", () => {
+  const expectedPayload = (
+    seed: number,
+    room: { roomType: RoomType; w: number; h: number } = { roomType: "chamber", w: 4, h: 3 },
+  ) => roomContentPayload(buildRoomContent({ ...room, seed }));
+
+  test("lee la sala del mundo y reemplaza su contenido con la semilla pedida", async () => {
+    expect(await generateRoomContent({ worldSlug, roomId, seed: 7 })).toEqual({ ok: true });
+    expect(mocks.calls).toHaveLength(1);
+    expect(mocks.calls[0]).toMatchObject({ table: "dungeon_rooms", op: "select" });
+    expect(mocks.calls[0]?.filters).toEqual([
+      ["id", roomId],
+      ["world_id", WORLD],
+    ]);
+    expect(mocks.rpc).toHaveBeenCalledTimes(1);
+    expect(mocks.rpc).toHaveBeenCalledWith("replace_room_content", {
+      p_room_id: roomId,
+      p_content: expectedPayload(7),
+    });
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  test("usa el tipo y el tamaño de la sala guardada", async () => {
+    mocks.rows.dungeon_rooms = [{ room_type: "boss", w: 6, h: 5 }];
+    await generateRoomContent({ worldSlug, roomId, seed: 9 });
+    expect(mocks.rpc).toHaveBeenCalledWith("replace_room_content", {
+      p_room_id: roomId,
+      p_content: expectedPayload(9, { roomType: "boss", w: 6, h: 5 }),
+    });
+  });
+
+  test("sin semilla sortea una (con Math.random) y la usa", async () => {
+    const random = vi.spyOn(Math, "random").mockReturnValue(0.5);
+    try {
+      expect(await generateRoomContent({ worldSlug, roomId })).toEqual({ ok: true });
+    } finally {
+      random.mockRestore();
+    }
+    expect(mocks.rpc).toHaveBeenCalledWith("replace_room_content", {
+      p_room_id: roomId,
+      p_content: expectedPayload(1073741824),
+    });
+  });
+
+  test("dos llamadas sin semilla sortean semillas distintas", async () => {
+    await generateRoomContent({ worldSlug, roomId });
+    await generateRoomContent({ worldSlug, roomId });
+    const [first, second] = mocks.rpc.mock.calls;
+    expect(first?.[1]).not.toEqual(second?.[1]);
+  });
+
+  test("una sala que no se ve (otro mundo o inexistente) es failed y no llama al RPC", async () => {
+    mocks.rows.dungeon_rooms = [];
+    expect(await generateRoomContent({ worldSlug, roomId, seed: 7 })).toEqual({
+      ok: false,
+      error: es.dungeons.errors.failed,
+    });
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    expect(mocks.refresh).not.toHaveBeenCalled();
+  });
+
+  test("un tipo de sala desconocido es failed y no llama al RPC", async () => {
+    mocks.rows.dungeon_rooms = [{ room_type: "zzz", w: 2, h: 2 }];
+    expect(await generateRoomContent({ worldSlug, roomId, seed: 7 })).toEqual({
+      ok: false,
+      error: es.dungeons.errors.failed,
+    });
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  test("el error de la base se traduce y no refresca", async () => {
+    mocks.rpc.mockResolvedValue({ data: null, error: { code: "23514" } });
+    expect(await generateRoomContent({ worldSlug, roomId, seed: 7 })).toEqual({
+      ok: false,
+      error: es.dungeons.errors.invalid,
+    });
+    mocks.rpc.mockResolvedValue({ data: null, error: { code: "42501" } });
+    expect(await generateRoomContent({ worldSlug, roomId, seed: 7 })).toEqual({
+      ok: false,
+      error: es.dungeons.errors.failed,
     });
     expect(mocks.refresh).not.toHaveBeenCalled();
   });

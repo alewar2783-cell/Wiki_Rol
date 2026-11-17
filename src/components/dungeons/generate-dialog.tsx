@@ -24,11 +24,14 @@ type ViewProps = {
   seed: string;
   /** El piso no tiene salas: no hay nada que reemplazar, así que no se avisa. */
   floorIsEmpty: boolean;
+  /** Rellenar también cada sala con contenido (descripción, medidas, pines…). */
+  withContent: boolean;
   pending: boolean;
   error: string | null;
   result: GenerateResult | null;
   onRoomCount: (value: string) => void;
   onSeed: (value: string) => void;
+  onWithContent: (value: boolean) => void;
   onRandom: () => void;
   onSubmit: () => void;
   onClose: () => void;
@@ -49,11 +52,13 @@ export function GenerateDialogView({
   roomCount,
   seed,
   floorIsEmpty,
+  withContent,
   pending,
   error,
   result,
   onRoomCount,
   onSeed,
+  onWithContent,
   onRandom,
   onSubmit,
   onClose,
@@ -122,6 +127,16 @@ export function GenerateDialogView({
             </button>
           </div>
         </div>
+        <label className="flex items-center gap-2">
+          <input
+            data-generate-content=""
+            type="checkbox"
+            checked={withContent}
+            disabled={pending}
+            onChange={(event) => onWithContent(event.target.checked)}
+          />
+          <span>{t.withContent}</span>
+        </label>
         {!floorIsEmpty && (
           <p role="note" data-generate-warning="" className="text-wiki-warning text-xs">
             {t.replaceWarning}
@@ -163,6 +178,7 @@ const randomSeed = () => Math.floor(Math.random() * (MAX_GENERATE_SEED + 1));
 export function GenerateDialog({ worldSlug, floorId, floorIsEmpty, onClose, onGenerated }: Props) {
   const [roomCount, setRoomCount] = useState(String(DEFAULT_ROOMS));
   const [seed, setSeed] = useState(() => String(randomSeed()));
+  const [withContent, setWithContent] = useState(true);
   const [result, setResult] = useState<GenerateResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -183,6 +199,7 @@ export function GenerateDialog({ worldSlug, floorId, floorIsEmpty, onClose, onGe
         floorId,
         roomCount: requested,
         seed: usedSeed,
+        withContent,
       });
       if (outcome.ok) {
         setResult({ placed: outcome.placed, requested, seed: usedSeed });
@@ -204,11 +221,13 @@ export function GenerateDialog({ worldSlug, floorId, floorIsEmpty, onClose, onGe
       roomCount={roomCount}
       seed={seed}
       floorIsEmpty={floorIsEmpty}
+      withContent={withContent}
       pending={pending}
       error={error}
       result={result}
       onRoomCount={setRoomCount}
       onSeed={setSeed}
+      onWithContent={setWithContent}
       onRandom={() => setSeed(String(randomSeed()))}
       onSubmit={() => void submit()}
       onClose={onClose}

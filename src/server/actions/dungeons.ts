@@ -6,10 +6,16 @@ import { z } from "zod";
 import { es } from "@/i18n/es";
 import { generateFloor } from "@/lib/dungeons/generator";
 import {
+  addContentToRooms,
+  generateRoomContent as buildRoomContent,
+  roomContentPayload,
+} from "@/lib/dungeons/room-content";
+import {
   doorInput,
   dungeonInput,
   floorInput,
   generateInput,
+  generateRoomInput,
   pinInput,
   roomInput,
   roomRectInput,
@@ -521,19 +527,22 @@ const generateFloorInput = base.extend({ floorId: id });
 
 /**
  * Reemplaza TODO el contenido de un piso por uno generado con la semilla (salas y puertas; los pines
- * se van con las salas viejas). Es una sola transacción en la base: si algo falla, el piso queda igual.
+ * se van con las salas viejas). Con `withContent` (por defecto sí) cada sala, pasillos incluidos, viene además con
+ * su peligro, luz, medidas, textos y pines (con una semilla por sala derivada de la del piso). Es una sola
+ * transacción en la base: si algo falla, el piso queda igual.
  */
 export async function generateFloorContent(input: {
   worldSlug: string;
   floorId: string;
   roomCount: number;
   seed: number;
+  withContent?: boolean;
 }): Promise<{ ok: true; placed: number } | { ok: false; error: string }> {
   const ids = generateFloorInput.safeParse(input);
   const fields = generateInput.safeParse(input);
   if (!ids.success || !fields.success) return invalid();
   const { worldSlug, floorId } = ids.data;
-  const { roomCount, seed } = fields.data;
+  const { roomCount, seed, withContent = true } = fields.data;
   return run(worldSlug, async (supabase, worldId) => {
     const { data: floor } = await supabase
       .from("dungeon_floors")
@@ -545,13 +554,17 @@ export async function generateFloorContent(input: {
     const generated = generateFloor({ cols: floor.cols, rows: floor.rows, roomCount, seed });
     const { error } = await supabase.rpc("replace_floor_content", {
       p_floor_id: floorId,
-      p_rooms: generated.rooms.map((room) => ({
+      p_rooms: (withContent
+        ? addContentToRooms(generated.rooms, seed)
+        : generated.rooms.map((room) => ({ ...room, content: null }))
+      ).map(({ content, ...room }) => ({
         x: room.x,
         y: room.y,
         w: room.w,
         h: room.h,
         name: room.name,
         room_type: room.roomType,
+        ...(content && roomContentPayload(content)),
       })),
       p_doors: generated.doors.map((door) => ({
         x: door.x,
@@ -563,6 +576,41 @@ export async function generateFloorContent(input: {
     if (error) return fail(error);
     done();
     return { ok: true as const, placed: generated.placed };
+  });
+}
+
+/**
+ * Rellena UNA sala con contenido generado: peligro, luz, medidas, descripción, texto para leer en voz alta y
+ * pines (reemplaza los que tenía). Sin semilla sortea una. Nunca toca el nombre, el tipo, las notas del GM ni el
+ * rectángulo; es una sola transacción en la base.
+ */
+export async function generateRoomContent(input: {
+  worldSlug: string;
+  roomId: string;
+  seed?: number;
+}): Promise<DungeonOutcome> {
+  const ids = roomIdInput.safeParse(input);
+  const fields = generateRoomInput.safeParse(input);
+  if (!ids.success || !fields.success) return invalid();
+  const { worldSlug, roomId } = ids.data;
+  // (acá sí sirve Math.random: la acción no devuelve la semilla, así que cada vez sale un contenido distinto)
+  const seed = fields.data.seed ?? Math.floor(Math.random() * 2147483648);
+  return run(worldSlug, async (supabase, worldId) => {
+    const { data: room } = await supabase
+      .from("dungeon_rooms")
+      .select("room_type, w, h")
+      .eq("id", roomId)
+      .eq("world_id", worldId)
+      .maybeSingle();
+    const roomType = z.enum(ROOM_TYPES).safeParse(room?.room_type);
+    if (!room || !roomType.success) return failure(errors.failed);
+    const { error } = await supabase.rpc("replace_room_content", {
+      p_room_id: roomId,
+      p_content: roomContentPayload(
+        buildRoomContent({ roomType: roomType.data, w: room.w, h: room.h, seed }),
+      ),
+    });
+    return error ? fail(error) : done();
   });
 }
 

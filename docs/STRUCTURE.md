@@ -149,7 +149,7 @@ wiki-rol/
 │   ├── lib/                      # Utilidades compartidas (cliente y servidor)
 │   │   ├── graph/                # Grafo (F10a), lógica pura: tipos y lectura de la respuesta, parámetros de la dirección, estilo (tamaños, colores con contraste, aristas, íconos) y elementos de Cytoscape
 │   │   ├── fog/                  # Niebla de guerra (F9b), lógica pura: máscara (grilla de bits), historial, esquema Zod, elección de partida
-│   │   ├── dungeons/             # Mazmorras (etapa 1), lógica pura: tipos, límites, geometría, esquemas Zod, generador con semilla, gestos del editor y borrador del pin
+│   │   ├── dungeons/             # Mazmorras (etapa 1), lógica pura: tipos, límites, geometría, esquemas Zod, generador con semilla, generador de contenido de salas con sus tablas de frases (1b), gestos del editor y borrador del pin
 │   │   ├── supabase-browser.ts
 │   │   └── database.types.ts     # Generado: `supabase gen types`
 │   ├── stores/                   # Zustand globales (audio, ui, rollLog)
@@ -179,13 +179,13 @@ Función pedida el 2026-11-17 (fuera del ROADMAP original; ver [guía](guias/maz
 | Qué | Dónde |
 |---|---|
 | Pantallas | `src/app/w/[worldSlug]/mazmorras/page.tsx` (lista) y `mazmorras/[dungeonId]/page.tsx` (la mazmorra, con `?piso=`) |
-| Lógica pura (sin React ni Supabase) | `src/lib/dungeons/`: `types.ts` (listas cerradas y tipos), `limits.ts`, `geometry.ts`, `schema.ts` y `generate-input.ts` (zod), `generator.ts` (con semilla), `editor.ts` (gestos) y `pin-draft.ts` (borrador del pin), cada uno con su `*.test.ts` al lado |
-| Componentes | `src/components/dungeons/`: `dungeon-grid.tsx` (plano, vista pura), `room-sheet.tsx` (ficha), `dungeon-screen.tsx` (pantalla con estado), `tool-bar.tsx`, `use-room-drag.ts` y `use-door-pin-tools.ts` (gestos), `room-form.tsx`, `door-menu.tsx`, `pin-form.tsx`, `floor-settings.tsx`, `dungeon-settings.tsx`, `generate-dialog.tsx`, `dungeon-embed.tsx` (bloque), `dungeon-card.tsx`, `new-dungeon-form.tsx`, `floor-tabs.tsx`, `empty-dungeon.tsx`, `pin-icons.tsx`, `use-dungeon-run.ts` |
-| Servidor | `src/server/queries/dungeons.ts` (`listDungeons`, `getDungeon`, `getFloorContent`) y `src/server/actions/dungeons.ts` (16 acciones del GM y `loadDungeonEmbed`) |
+| Lógica pura (sin React ni Supabase) | `src/lib/dungeons/`: `types.ts` (listas cerradas y tipos), `limits.ts`, `geometry.ts`, `schema.ts` y `generate-input.ts` (zod), `generator.ts` (con semilla), `prng.ts` (números al azar con semilla, compartidos), `room-content.ts` y `content-tables.ts` (contenido y descripciones al azar de una sala, 1b: la lógica y las tablas de frases por separado), `editor.ts` (gestos) y `pin-draft.ts` (borrador del pin), cada uno con su `*.test.ts` al lado |
+| Componentes | `src/components/dungeons/`: `dungeon-grid.tsx` (plano, vista pura), `room-sheet.tsx` (ficha), `dungeon-screen.tsx` (pantalla con estado), `tool-bar.tsx`, `use-room-drag.ts` y `use-door-pin-tools.ts` (gestos), `room-form.tsx`, `door-menu.tsx`, `pin-form.tsx`, `floor-settings.tsx`, `dungeon-settings.tsx`, `generate-dialog.tsx`, `room-generate-button.tsx` (botón «Generar contenido»), `dungeon-embed.tsx` (bloque), `dungeon-card.tsx`, `new-dungeon-form.tsx`, `floor-tabs.tsx`, `empty-dungeon.tsx`, `pin-icons.tsx`, `use-dungeon-run.ts` |
+| Servidor | `src/server/queries/dungeons.ts` (`listDungeons`, `getDungeon`, `getFloorContent`) y `src/server/actions/dungeons.ts` (17 acciones del GM y `loadDungeonEmbed`; `generateRoomContent` es de 1b) |
 | Bloque | tipo `dungeon_embed` en `src/lib/blocks/schema.ts` y `catalog.ts`, y su dibujo y selector en `src/components/editor/block-view.tsx` y `block-editor.tsx` |
 | Menú | `dungeonsHref` en `src/components/shell/sidebar.tsx`, `app-shell.tsx` y `src/app/w/[worldSlug]/layout.tsx` (solo se pasa al GM sin «Ver como…») |
-| Base | `supabase/migrations/20261123120000_dungeons.sql` (tablas, reglas, RLS, `replace_floor_content`) y `20261123120100_dungeon_embed_gm_only.sql` (bloque solo del GM); tipos en `src/lib/database.types.ts` |
-| Pruebas | Vitest junto al código; pgTAP `supabase/tests/dungeons.test.sql` y `dungeon_embed_blocks.test.sql`; e2e `e2e/dungeons.spec.ts` y el canario en `e2e/canary.spec.ts`; datos en el final de `supabase/seed.sql` |
+| Base | `supabase/migrations/20261123120000_dungeons.sql` (tablas, reglas, RLS, `replace_floor_content`), `20261123120100_dungeon_embed_gm_only.sql` (bloque solo del GM) y `20261124120000_dungeon_generated_content.sql` (1b: contenido en `replace_floor_content` y `replace_room_content`); tipos en `src/lib/database.types.ts` |
+| Pruebas | Vitest junto al código; pgTAP `supabase/tests/dungeons.test.sql`, `dungeon_embed_blocks.test.sql` y `dungeon_generated_content.test.sql`; e2e `e2e/dungeons.spec.ts` y el canario en `e2e/canary.spec.ts`; datos en el final de `supabase/seed.sql` |
 | Textos | `src/i18n/es.ts` (sección `dungeons`, `nav.dungeons`, `blocks.types.dungeon_embed`) |
 
 **Regla del proyecto que se cumplió acá:** cada pantalla con estado tiene una **vista pura** (`DungeonGridView`, `RoomSheetView`, `PinFormView`, `DungeonEmbedView`, `GenerateDialogView`…) que se prueba con `renderToStaticMarkup`, porque Vitest no trae una librería de DOM.
