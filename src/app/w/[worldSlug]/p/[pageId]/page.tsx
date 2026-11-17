@@ -58,6 +58,7 @@ import { flattenBlocks, getLockedVariables, getPageBlocks } from "@/server/queri
 import { pageVariables } from "@/lib/sheet/sheet";
 import { getSheetIdOfPage } from "@/server/queries/sheets";
 import { collectionAssetIds, getCollection } from "@/server/queries/collections";
+import { listDungeons } from "@/server/queries/dungeons";
 import { getMapList } from "@/server/queries/maps";
 import { getPageBacklinks } from "@/server/queries/links";
 import { getPageInfobox, infoboxAssetIds } from "@/server/queries/infobox";
@@ -248,6 +249,7 @@ async function PageContent({
     expansions,
     columnExpansions,
     mapOptions,
+    dungeonOptions,
   ] = await Promise.all([
     collection ? getImageUrls(collectionAssetIds(collection)) : Promise.resolve({}),
     editing ? getTemplates(world.id) : Promise.resolve([]),
@@ -257,6 +259,8 @@ async function PageContent({
     editing && collectionId ? getColumnExpansions(collectionId) : Promise.resolve({}),
     // Solo el GM que edita recibe la lista de mapas (para el bloque «Mapa»): un jugador no la pide
     editing && isPage ? getMapList(world.id) : Promise.resolve([]),
+    // Y lo mismo con las mazmorras (bloque «Mazmorra»: solo el GM las lee)
+    editing && isPage ? listDungeons(world.id) : Promise.resolve([]),
   ]);
   const expansion = badges.expansion;
   const children = (node?.children ?? []).filter(
@@ -444,6 +448,7 @@ async function PageContent({
                 hasUnsaved={history.hasUnsaved}
                 collections={collectionsOf(tree)}
                 maps={mapOptions.map((map) => ({ id: map.id, name: map.name }))}
+                dungeons={dungeonOptions.map((dungeon) => ({ id: dungeon.id, name: dungeon.name }))}
                 properties={sheetProperties}
               />
             ) : writingEntry ? (

@@ -11,6 +11,7 @@ import {
   deletePin,
   deleteRoom,
   generateFloorContent,
+  loadDungeonEmbed,
   moveFloor,
   savePin,
   setDoor,
@@ -49,6 +50,8 @@ const mocks = vi.hoisted(() => ({
   revalidatePath: vi.fn(),
   getViewAs: vi.fn(),
   getWorldContext: vi.fn(),
+  getDungeon: vi.fn(),
+  getFloorContent: vi.fn(),
 }));
 
 function chain(table: string) {
@@ -86,6 +89,10 @@ function chain(table: string) {
 
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath, refresh: mocks.refresh }));
 vi.mock("@/server/queries/view-as", () => ({ getViewAs: mocks.getViewAs }));
+vi.mock("@/server/queries/dungeons", () => ({
+  getDungeon: mocks.getDungeon,
+  getFloorContent: mocks.getFloorContent,
+}));
 vi.mock("@/server/queries/worlds", () => ({ getWorldContext: mocks.getWorldContext }));
 vi.mock("@/server/supabase", () => ({
   createSupabaseServerClient: async () => ({ from: chain, rpc: mocks.rpc }),
@@ -167,6 +174,8 @@ beforeEach(() => {
   mocks.getViewAs.mockResolvedValue(null);
   mocks.getWorldContext.mockReset();
   mocks.getWorldContext.mockResolvedValue({ id: WORLD, myRole: "gm" });
+  mocks.getDungeon.mockReset();
+  mocks.getFloorContent.mockReset();
 });
 
 /** Las escrituras en orden (tipadas con tres lugares para poder indexar sin `undefined`). */
@@ -640,5 +649,53 @@ describe("generateFloorContent", () => {
       error: es.dungeons.errors.overlap,
     });
     expect(mocks.refresh).not.toHaveBeenCalled();
+  });
+});
+
+describe("loadDungeonEmbed (bloque «Mazmorra» de una página)", () => {
+  const floor = { id: floorId, name: "Piso 1", cols: 20, rows: 15, position: "a0" };
+  const content = { rooms: [], doors: [], pins: [] };
+  const dungeon = { id: dungeonId, name: "Cripta", description: "", page: null, floors: [floor] };
+
+  test("un jugador recibe null sin tocar la base", async () => {
+    mocks.getWorldContext.mockResolvedValue({ id: WORLD, myRole: "player" });
+    expect(await loadDungeonEmbed(worldSlug, dungeonId)).toBeNull();
+    expect(mocks.getDungeon).not.toHaveBeenCalled();
+    expect(mocks.getFloorContent).not.toHaveBeenCalled();
+    expect(mocks.calls).toEqual([]);
+  });
+
+  test("sin mundo o con el GM en «Ver como…» recibe null sin tocar la base", async () => {
+    mocks.getWorldContext.mockResolvedValue(null);
+    expect(await loadDungeonEmbed(worldSlug, dungeonId)).toBeNull();
+    mocks.getWorldContext.mockResolvedValue({ id: WORLD, myRole: "gm" });
+    mocks.getViewAs.mockResolvedValue({ id: ID(9), label: "Ana" });
+    expect(await loadDungeonEmbed(worldSlug, dungeonId)).toBeNull();
+    expect(mocks.getDungeon).not.toHaveBeenCalled();
+  });
+
+  test("el GM recibe el nombre, el primer piso y su contenido", async () => {
+    mocks.getDungeon.mockResolvedValue(dungeon);
+    mocks.getFloorContent.mockResolvedValue(content);
+    expect(await loadDungeonEmbed(worldSlug, dungeonId)).toEqual({
+      name: "Cripta",
+      floor,
+      content,
+    });
+    expect(mocks.getDungeon).toHaveBeenCalledWith(WORLD, dungeonId);
+    expect(mocks.getFloorContent).toHaveBeenCalledWith(WORLD, floorId);
+  });
+
+  test("una mazmorra que no existe o sin pisos es null", async () => {
+    mocks.getDungeon.mockResolvedValue(null);
+    expect(await loadDungeonEmbed(worldSlug, dungeonId)).toBeNull();
+    mocks.getDungeon.mockResolvedValue({ ...dungeon, floors: [] });
+    expect(await loadDungeonEmbed(worldSlug, dungeonId)).toBeNull();
+    expect(mocks.getFloorContent).not.toHaveBeenCalled();
+  });
+
+  test("un fallo de la lectura no se propaga: null", async () => {
+    mocks.getDungeon.mockRejectedValue(new Error("boom"));
+    expect(await loadDungeonEmbed(worldSlug, dungeonId)).toBeNull();
   });
 });

@@ -3,6 +3,7 @@ import { AlertTriangle } from "lucide-react";
 import type { ReactNode } from "react";
 import { AudioBlockPlayer } from "@/components/audio/audio-block-player";
 import { CollectionEmbed } from "@/components/collections/collection-embed";
+import { DungeonEmbed } from "@/components/dungeons/dungeon-embed";
 import { MapEmbed } from "@/components/maps/map-embed";
 import { AskAboutButton } from "@/components/requests/ask-about-button";
 import {
@@ -207,6 +208,11 @@ function body(block: BlockNode, context: Context): ReactNode {
       // Sin mapa elegido, nada. Si el mapa ya no se ve para quien lee, el propio bloque dice «Mapa no disponible»
       return typeof block.content.map_id === "string" ? (
         <MapEmbed worldSlug={worldSlug} mapId={block.content.map_id} />
+      ) : null;
+    case "dungeon_embed":
+      // Sin mazmorra elegida, nada. Para quien no es GM (o si ya no existe) el propio bloque dice «Mazmorra no disponible»
+      return typeof block.content.dungeon_id === "string" ? (
+        <DungeonEmbed worldSlug={worldSlug} dungeonId={block.content.dungeon_id} />
       ) : null;
     case "image": {
       const image =

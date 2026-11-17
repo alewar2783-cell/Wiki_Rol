@@ -14,7 +14,8 @@ import {
   roomInput,
   roomRectInput,
 } from "@/lib/dungeons/schema";
-import { ROOM_TYPES } from "@/lib/dungeons/types";
+import { type Floor, type FloorContent, ROOM_TYPES } from "@/lib/dungeons/types";
+import { getDungeon, getFloorContent } from "@/server/queries/dungeons";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
 import { createSupabaseServerClient } from "@/server/supabase";
@@ -563,4 +564,30 @@ export async function generateFloorContent(input: {
     done();
     return { ok: true as const, placed: generated.placed };
   });
+}
+
+// --- Bloque «Mazmorra» de una página -------------------------------------------------------------------
+
+/**
+ * Los datos de una mazmorra para el bloque «Mazmorra» de una página: su nombre y el primer piso con su contenido.
+ * Solo el GM (y fuera de «Ver como…») recibe algo; para cualquier otro, o si la mazmorra no existe o no tiene pisos,
+ * llega null («Mazmorra no disponible»). Un jugador ni siquiera dispara una lectura.
+ */
+export async function loadDungeonEmbed(
+  worldSlug: string,
+  dungeonId: string,
+): Promise<{ name: string; floor: Floor; content: FloorContent } | null> {
+  if (!worldSlugSchema.safeParse(worldSlug).success || !id.safeParse(dungeonId).success)
+    return null;
+  const world = await getWorldContext(worldSlug);
+  if (!world || world.myRole !== "gm") return null;
+  if (await getViewAs(world)) return null;
+  try {
+    const dungeon = await getDungeon(world.id, dungeonId);
+    const floor = dungeon?.floors[0];
+    if (!dungeon || !floor) return null;
+    return { name: dungeon.name, floor, content: await getFloorContent(world.id, floor.id) };
+  } catch {
+    return null;
+  }
 }

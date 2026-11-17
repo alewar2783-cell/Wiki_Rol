@@ -42,6 +42,8 @@ type Props = {
    * puerta suma una zona de toque más ancha que su trazo. Los clics con el puntero los maneja quien envuelve el plano.
    */
   editing?: boolean | undefined;
+  /** Las escaleras enlazan a su piso (`?piso=`). Un plano incrustado en una página lo apaga para no navegar. */
+  stairLinks?: boolean | undefined;
   /** Borde de casilla resaltado bajo el puntero con la herramienta Puerta (ya validado por quien lo pasa). */
   edgeHighlight?: Edge | null | undefined;
   /** Puerta cuyo menú está abierto. */
@@ -61,6 +63,7 @@ export function DungeonGridView({
   ghost,
   resizeHandle,
   editing,
+  stairLinks = true,
   edgeHighlight,
   selectedDoorId,
   onPinActivate,
@@ -171,6 +174,7 @@ export function DungeonGridView({
             radius={cell * 0.32}
             onClick={onRoomClick ? () => onRoomClick(room.id) : undefined}
             editing={editing === true}
+            stairLinks={stairLinks}
             onActivate={onPinActivate}
           />
         );
@@ -410,6 +414,7 @@ function PinMark({
   radius,
   onClick,
   editing,
+  stairLinks,
   onActivate,
 }: {
   pin: Pin;
@@ -418,6 +423,7 @@ function PinMark({
   radius: number;
   onClick?: (() => void) | undefined;
   editing: boolean;
+  stairLinks: boolean;
   onActivate?: ((pinId: string) => void) | undefined;
 }) {
   const Icon = PIN_KIND_ICONS[pin.kind];
@@ -464,7 +470,7 @@ function PinMark({
       <title>{name}</title>
     </g>
   );
-  if (!editing && pin.kind === "stairs" && pin.target.kind === "floor") {
+  if (!editing && stairLinks && pin.kind === "stairs" && pin.target.kind === "floor") {
     return (
       <Link
         href={`?piso=${pin.target.floorId}`}

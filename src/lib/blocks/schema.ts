@@ -54,6 +54,10 @@ export const blockContentSchemas = {
   map_embed: z.object({
     map_id: z.uuid().optional(),
   }),
+  // Mazmorras: una mazmorra del mundo (solo GM), su primer piso dibujado en solo lectura
+  dungeon_embed: z.object({
+    dungeon_id: z.uuid().optional(),
+  }),
   // ED-09: una tabla o galería de una colección (y con qué vista guardada empieza)
   collection_view: z.object({
     collection_id: z.uuid().optional(),

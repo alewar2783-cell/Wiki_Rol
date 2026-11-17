@@ -72,6 +72,7 @@ import { BlockMenu } from "./block-menu";
 import { AudioBlock } from "./audio-block";
 import { ImageBlock } from "./image-block";
 import { CollectionEmbed } from "../collections/collection-embed";
+import { DungeonEmbed } from "../dungeons/dungeon-embed";
 import { MapEmbed } from "../maps/map-embed";
 import { useSheetEvents } from "../sheet/live-sheet";
 import { SheetBlockEditor } from "../sheet/sheet-block-editor";
@@ -115,7 +116,13 @@ const noProperties: SheetPropertyInput[] = [];
 const noEditedSources: Record<string, string> = {};
 
 /** Bloques que un jugador no puede usar en su diario (necesitan permisos de GM). */
-const PLAYER_HIDDEN_TYPES = new Set(["image", "audio", "collection_view", "map_embed"]);
+const PLAYER_HIDDEN_TYPES = new Set([
+  "image",
+  "audio",
+  "collection_view",
+  "map_embed",
+  "dungeon_embed",
+]);
 
 export function BlockEditor({
   worldId,
@@ -127,6 +134,7 @@ export function BlockEditor({
   hasUnsaved,
   collections = [],
   maps = [],
+  dungeons = [],
   properties = noProperties,
   playerMode = false,
   privateBlocks = false,
@@ -147,6 +155,8 @@ export function BlockEditor({
   collections?: { id: string; title: string }[];
   /** Mapas del mundo, para el bloque «Mapa» (solo el GM los recibe; vacío para un jugador). */
   maps?: { id: string; name: string }[];
+  /** Mazmorras del mundo, para el bloque «Mazmorra» (solo el GM que edita las recibe; vacío para un jugador). */
+  dungeons?: { id: string; name: string }[];
   /** Propiedades de la Infobox: las numéricas y las casillas son variables de fórmula (SHEET-03). */
   properties?: SheetPropertyInput[];
   /**
@@ -819,6 +829,9 @@ export function BlockEditor({
         case "map_embed":
           updateBlock(blockId, { type: "map_embed", content: {} }, true);
           break;
+        case "dungeon_embed":
+          updateBlock(blockId, { type: "dungeon_embed", content: {} }, true);
+          break;
         case "counter":
         case "progress":
         case "status_list":
@@ -1262,6 +1275,35 @@ export function BlockEditor({
               ))}
             </select>
             {mapId && <MapEmbed worldSlug={worldSlug} mapId={mapId} />}
+          </div>
+        );
+      }
+      case "dungeon_embed": {
+        const dungeonId =
+          typeof block.content.dungeon_id === "string" ? block.content.dungeon_id : "";
+        return (
+          <div className="flex flex-col gap-2">
+            <select
+              value={dungeonId}
+              aria-label={es.dungeons.embedPick}
+              onChange={(event) => {
+                record("structure");
+                updateBlock(
+                  block.id,
+                  { content: event.target.value ? { dungeon_id: event.target.value } : {} },
+                  true,
+                );
+              }}
+              className="border-wiki-border bg-wiki-bg rounded-wiki self-start border px-2 py-1 text-sm"
+            >
+              <option value="">{es.dungeons.embedPick}</option>
+              {dungeons.map((dungeon) => (
+                <option key={dungeon.id} value={dungeon.id}>
+                  {dungeon.name}
+                </option>
+              ))}
+            </select>
+            {dungeonId && <DungeonEmbed worldSlug={worldSlug} dungeonId={dungeonId} />}
           </div>
         );
       }

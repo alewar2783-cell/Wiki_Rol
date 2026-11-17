@@ -1339,6 +1339,7 @@ export const es = {
       image: "Imagen",
       audio: "Audio",
       map_embed: "Mapa",
+      dungeon_embed: "Mazmorra",
       collection_view: "Vista de colección",
       toggle: "Desplegable",
       panel: "Panel",
@@ -1987,6 +1988,8 @@ export const es = {
   dungeons: {
     title: "Mazmorras",
     unavailable: "Mazmorra no disponible",
+    openDungeon: "Abrir mazmorra",
+    embedPick: "Elige qué mazmorra mostrar",
     defaultRoomName: "Sala",
     empty: "Todavía no hay mazmorras.",
     newDungeon: "Nueva mazmorra",
