@@ -2097,6 +2097,10 @@ export const es = {
       width: "Ancho",
       height: "Alto",
       measureHint: "Texto libre, por ejemplo «9 m».",
+      generate: "Generar contenido",
+      generating: "Generando…",
+      generateConfirm:
+        "Esto reemplaza la descripción, el texto para leer, las medidas, el peligro, la luz y los pines de esta sala. ¿Seguir?",
       readAloud: "Para leer en voz alta",
       description: "Descripción",
       gmNotes: "Notas del GM",
@@ -2164,6 +2168,7 @@ export const es = {
       submit: "Generar",
       submitting: "Generando…",
       close: "Cerrar",
+      withContent: "Incluir contenido y descripciones de las salas",
       replaceWarning: "Esto reemplaza todo el contenido de este piso: salas, puertas y pines.",
       placed: (n: number) =>
         n === 1 ? "Se colocó 1 sala." : `Se colocaron ${n} salas (más los pasillos que las unen).`,

@@ -11,6 +11,7 @@ import {
   deleteDoor,
   deletePin,
   deleteRoom,
+  generateRoomContent,
   savePin,
   setDoor,
   updateRoomRect,
@@ -151,6 +152,12 @@ export function DungeonScreen({ dungeon, floors, floor, content, worldSlug }: Pr
     }
     const result = await run(() => deleteRoom({ worldSlug, roomId }));
     if (result.ok && selectedRoomId === roomId) setSelectedRoomId(null);
+  };
+
+  // Rellena la sala con contenido generado (la ficha ya pidió confirmación); los errores salen en el aviso de la barra
+  const generateRoom = async (roomId: string) => {
+    const result = await run(() => generateRoomContent({ worldSlug, roomId }));
+    return result.ok;
   };
 
   // Puertas: poner una en un borde (o cambiarle el tipo si ya hay una: el servidor la reemplaza) y quitarla
@@ -377,7 +384,14 @@ export function DungeonScreen({ dungeon, floors, floor, content, worldSlug }: Pr
           {selected ? (
             editing ? (
               <>
-                <RoomForm key={selected.id} room={selected} worldSlug={worldSlug} />
+                <RoomForm
+                  key={selected.id}
+                  room={selected}
+                  worldSlug={worldSlug}
+                  pinCount={content.pins.filter((pin) => pin.roomId === selected.id).length}
+                  pending={pending}
+                  onGenerate={() => generateRoom(selected.id)}
+                />
                 <RoomPinsView
                   pins={content.pins.filter((pin) => pin.roomId === selected.id)}
                   worldSlug={worldSlug}

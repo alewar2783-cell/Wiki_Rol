@@ -26,7 +26,7 @@ import {
 } from "./content-tables";
 import { MAX_PINS_PER_ROOM } from "./limits";
 import { chance, mulberry32, pick, pickMany, randInt, weighted } from "./prng";
-import type { Danger, Light, PinKind, RoomType } from "./types";
+import type { Danger, Light, PinKind, Room, RoomType } from "./types";
 
 // Generador de contenido de una sala con semilla (mazmorras 1b). Puro: sin base ni Math.random, misma
 // entrada → mismo contenido. Los textos salen de las tablas de content-tables.ts.
@@ -350,4 +350,19 @@ export function roomContentPayload(content: RoomContent) {
       notes: pin.notes,
     })),
   };
+}
+
+/** ¿La sala ya tiene algo que «Generar contenido» pisaría? (pines, textos o medidas) */
+export function roomHasContent(
+  room: Pick<Room, "lengthText" | "widthText" | "heightText" | "readAloud" | "description">,
+  pinCount: number,
+): boolean {
+  const texts = [
+    room.lengthText,
+    room.widthText,
+    room.heightText,
+    room.readAloud,
+    room.description,
+  ];
+  return pinCount > 0 || texts.some((text) => text.trim() !== "");
 }

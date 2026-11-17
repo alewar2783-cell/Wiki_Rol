@@ -3,9 +3,11 @@
 import { useRef, useState } from "react";
 import { es } from "@/i18n/es";
 import { MAX_ROOM_DIM_TEXT, MAX_ROOM_NAME, MAX_ROOM_TEXT } from "@/lib/dungeons/limits";
+import { roomHasContent } from "@/lib/dungeons/room-content";
 import { DANGERS, LIGHTS, ROOM_TYPES, type Room } from "@/lib/dungeons/types";
 import { updateRoom } from "@/server/actions/dungeons";
 import { ErrorLine } from "../maps/editor-parts";
+import { RoomGenerateButtonView } from "./room-generate-button";
 import { useDungeonRun } from "./use-dungeon-run";
 
 const t = es.dungeons.roomForm;
@@ -32,9 +34,20 @@ function fieldsOf(room: Room): Omit<RoomFields, "worldSlug" | "roomId"> {
 const control = "border-wiki-border bg-wiki-bg rounded-wiki border px-2 py-1 text-sm";
 const label = "text-wiki-muted text-xs tracking-wide uppercase";
 
+type Props = {
+  room: Room;
+  worldSlug: string;
+  /** Cuántos pines tiene la sala (si tiene, generar pide confirmación). */
+  pinCount: number;
+  /** Hay una acción del plano en curso: «Generar contenido» queda desactivado. */
+  pending: boolean;
+  /** Genera el contenido de la sala; dice si salió bien (los errores los muestra el aviso de la pantalla). */
+  onGenerate: () => Promise<boolean>;
+};
+
 // La ficha fija de la sala elegida, editable. Cada campo se guarda al salir de él (los textos al perder el foco,
 // las listas al cambiar) y solo si cambió. Si el servidor lo rechaza, el campo vuelve a lo guardado.
-export function RoomForm({ room, worldSlug }: { room: Room; worldSlug: string }) {
+export function RoomForm({ room, worldSlug, pinCount, pending, onGenerate }: Props) {
   const { run, error } = useDungeonRun();
   // Sube al fallar un guardado: cambia la `key` de los campos y vuelven al valor guardado
   const [resets, setResets] = useState(0);
@@ -53,6 +66,16 @@ export function RoomForm({ room, worldSlug }: { room: Room; worldSlug: string })
       const rest = { ...requested.current };
       delete rest[field];
       requested.current = rest;
+      setResets((count) => count + 1);
+    }
+  };
+
+  // Generar reemplaza textos, medidas, peligro, luz y pines: avisa antes si la sala ya tenía algo
+  const generate = async () => {
+    if (roomHasContent(room, pinCount) && !window.confirm(t.generateConfirm)) return;
+    if (await onGenerate()) {
+      // Lo guardado cambió por fuera de los campos: se sueltan los pedidos viejos y se rearman los campos
+      requested.current = {};
       setResets((count) => count + 1);
     }
   };
@@ -128,6 +151,7 @@ export function RoomForm({ room, worldSlug }: { room: Room; worldSlug: string })
       className="flex flex-col gap-3"
     >
       <h2 className="text-lg font-bold">{t.title}</h2>
+      <RoomGenerateButtonView pending={pending} onClick={() => void generate()} />
       {text("name", t.name, MAX_ROOM_NAME, { placeholder: t.namePlaceholder })}
       {select("room_type", t.type, ROOM_TYPES, es.dungeons.roomTypes)}
       {select("danger", t.danger, DANGERS, es.dungeons.dangers)}
