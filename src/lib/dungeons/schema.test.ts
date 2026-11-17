@@ -105,6 +105,12 @@ describe("dungeonInput y roomInput", () => {
     };
     expect(roomInput.safeParse(ok).success).toBe(true);
     expect(roomInput.safeParse({ ...ok, room_type: "x" }).success).toBe(false);
+    // el nombre puede quedar vacío (la pantalla muestra «Sala») pero no pasar de 80
+    expect(roomInput.safeParse({ ...ok, name: "  " })).toMatchObject({
+      success: true,
+      data: { name: "" },
+    });
+    expect(roomInput.safeParse({ ...ok, name: "a".repeat(81) }).success).toBe(false);
     expect(roomInput.safeParse({ ...ok, length_text: "a".repeat(21) }).success).toBe(false);
   });
 });

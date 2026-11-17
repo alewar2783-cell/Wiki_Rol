@@ -488,9 +488,9 @@ describe("salas", () => {
     expect((result as { id: string }).id).toBe((writes()[0].payload as { id: string }).id);
   });
 
-  test("createRoom pone el nombre por defecto", async () => {
+  test("createRoom crea la sala sin nombre (la pantalla muestra «Sala»)", async () => {
     await createRoom({ worldSlug, floorId, x: 0, y: 0, w: 2, h: 2 });
-    expect(writes()[0].payload).toMatchObject({ name: es.dungeons.defaultRoomName });
+    expect(writes()[0].payload).toMatchObject({ name: "" });
     expect(writes()[0].payload).not.toHaveProperty("room_type");
   });
 
@@ -510,6 +510,11 @@ describe("salas", () => {
   test("updateRoom manda la ficha sin ids ni rectángulo", async () => {
     await updateRoom({ worldSlug, roomId, ...roomFields });
     expect(writes()[0].payload).toEqual(roomFields);
+  });
+
+  test('updateRoom con nombre vacío escribe name: ""', async () => {
+    expect(await updateRoom({ worldSlug, roomId, ...roomFields, name: " " })).toEqual({ ok: true });
+    expect(writes()[0].payload).toMatchObject({ name: "" });
   });
 
   test("deleteRoom borra la sala", async () => {

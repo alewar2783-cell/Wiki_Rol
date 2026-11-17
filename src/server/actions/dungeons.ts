@@ -306,7 +306,7 @@ const createRoomInput = base.extend({
   room_type: roomInput.shape.room_type.optional(),
 });
 
-/** Dibuja una sala nueva (nombre por defecto «Sala»). Si pisa a otra, la base responde 23P01. */
+/** Dibuja una sala nueva (sin nombre: la pantalla muestra «Sala»). Si pisa a otra, la base responde 23P01. */
 export async function createRoom(input: {
   worldSlug: string;
   floorId: string;
@@ -326,7 +326,7 @@ export async function createRoom(input: {
       world_id: worldId,
       floor_id: ids.data.floorId,
       ...rect.data,
-      name: es.dungeons.defaultRoomName,
+      name: "",
       ...(ids.data.room_type && { room_type: ids.data.room_type }),
     });
     return error ? fail(error) : done(roomId);
@@ -518,7 +518,7 @@ export async function generateFloorContent(input: {
   if (!ids.success || !fields.success) return invalid();
   const { worldSlug, floorId } = ids.data;
   const { roomCount, seed } = fields.data;
-  const result = await run(worldSlug, async (supabase, worldId) => {
+  return run(worldSlug, async (supabase, worldId) => {
     const { data: floor } = await supabase
       .from("dungeon_floors")
       .select("cols, rows")
@@ -548,5 +548,4 @@ export async function generateFloorContent(input: {
     done();
     return { ok: true as const, placed: generated.placed };
   });
-  return result;
 }

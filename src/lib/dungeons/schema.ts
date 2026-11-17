@@ -37,7 +37,8 @@ export type FloorInput = z.infer<typeof floorInput>;
 
 /** La ficha fija de una sala (sin su rectángulo). */
 export const roomInput = z.object({
-  name: z.string().trim().min(1).max(MAX_ROOM_NAME),
+  // puede ir vacío: la pantalla muestra «Sala»
+  name: z.string().trim().max(MAX_ROOM_NAME),
   room_type: z.enum(ROOM_TYPES),
   danger: z.enum(DANGERS),
   light: z.enum(LIGHTS),
