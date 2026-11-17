@@ -65,6 +65,7 @@ export function DungeonScreen({ dungeon, floors, floor, content, worldSlug }: Pr
   const [pinEditor, setPinEditor] = useState<PinEditor | null>(null);
   const [generating, setGenerating] = useState(false);
   const asideRef = useRef<HTMLElement>(null);
+  const currentFloorId = useRef(floor.id);
   const { run, error, setError, pending } = useDungeonRun();
   const desktop = useMediaQuery("(min-width: 768px)");
   const editing = wantsEdit && desktop;
@@ -191,8 +192,14 @@ export function DungeonScreen({ dungeon, floors, floor, content, worldSlug }: Pr
     return result.ok;
   };
 
+  useEffect(() => {
+    currentFloorId.current = floor.id;
+  }, [floor.id]);
+
   // Generar reemplaza todo el contenido del piso: nada de lo que estaba elegido o a medias sigue existiendo
-  const afterGenerate = () => {
+  const afterGenerate = (generatedFloorId: string) => {
+    // Una respuesta tardía de otro piso no toca la selección del piso que se está mirando
+    if (generatedFloorId !== currentFloorId.current) return;
     setSelectedRoomId(null);
     setOptimistic(null);
     setCreating(null);

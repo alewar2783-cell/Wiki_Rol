@@ -2161,8 +2161,10 @@ export const es = {
       submitting: "Generando…",
       close: "Cerrar",
       replaceWarning: "Esto reemplaza todo el contenido de este piso: salas, puertas y pines.",
-      placed: (n: number) => (n === 1 ? "Se colocó 1 sala" : `Se colocaron ${n} salas`),
-      placedOf: (n: number, requested: number) => `Se colocaron ${n} de ${requested} salas`,
+      placed: (n: number) =>
+        n === 1 ? "Se colocó 1 sala." : `Se colocaron ${n} salas (más los pasillos que las unen).`,
+      placedOf: (n: number, requested: number) =>
+        `Se colocaron ${n} de ${requested} salas (más los pasillos que las unen).`,
       placedNone: "No entró ninguna sala: la grilla de este piso es muy chica.",
       seedUsed: (seed: number) => `Semilla usada: ${seed}`,
     },

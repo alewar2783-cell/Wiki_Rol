@@ -36,6 +36,26 @@ describe("GenerateDialogView", () => {
     expect(input).toContain('value="8"');
   });
 
+  it("«Al azar» queda fuera de la etiqueta: el campo se llama solo «Semilla»", () => {
+    const html = render();
+    const label =
+      html
+        .match(/<label[^>]*>[^<]*<\/label>/g)
+        ?.find((one) => one.includes(es.dungeons.generate.seed)) ?? "";
+    expect(label).not.toBe("");
+    expect(label).not.toContain("data-generate-random");
+    // la etiqueta apunta al campo por id
+    const forId = label.match(/for="([^"]+)"/)?.[1];
+    expect(forId).toBeTruthy();
+    expect(html).toContain(`id="${forId}"`);
+    expect(html).toContain("data-generate-random");
+  });
+
+  it("no deja cerrar mientras trabaja", () => {
+    const html = render({ pending: true });
+    expect(html).toMatch(/<button[^>]*aria-label="Cerrar"[^>]*disabled/);
+  });
+
   it("pide la semilla y ofrece «Al azar»", () => {
     const html = render({ seed: "1234" });
     const input = html.match(/<input[^>]*data-generate-seed[^>]*>/)?.[0] ?? "";
@@ -59,13 +79,13 @@ describe("GenerateDialogView", () => {
   it("tras generar dice cuántas salas se colocaron y recuerda la semilla", () => {
     const html = render({ result: { placed: 6, requested: 6, seed: 42 } });
     expect(html).toContain("data-generate-result");
-    expect(html).toContain("Se colocaron 6 salas");
+    expect(html).toContain("Se colocaron 6 salas (más los pasillos que las unen).");
     expect(html).toContain(es.dungeons.generate.seedUsed(42));
   });
 
   it("si entraron menos salas de las pedidas, lo dice", () => {
     const html = render({ result: { placed: 2, requested: 30, seed: 7 } });
-    expect(html).toContain("Se colocaron 2 de 30 salas");
+    expect(html).toContain("Se colocaron 2 de 30 salas (más los pasillos que las unen).");
   });
 
   it("si no entró ninguna, también lo dice", () => {

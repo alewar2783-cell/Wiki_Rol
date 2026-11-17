@@ -3,14 +3,18 @@
 import { Dices, X } from "lucide-react";
 import { useState } from "react";
 import { es } from "@/i18n/es";
+import {
+  MAX_GENERATE_ROOMS,
+  MAX_GENERATE_SEED,
+  MIN_GENERATE_ROOMS,
+  parseGenerateInput,
+} from "@/lib/dungeons/generate-input";
 import { generateFloorContent } from "@/server/actions/dungeons";
 
 const t = es.dungeons.generate;
 
-const MIN_ROOMS = 3;
-const MAX_ROOMS = 30;
-const MAX_SEED = 2147483647;
 const DEFAULT_ROOMS = 8;
+const SEED_ID = "generate-seed";
 
 /** Lo que dejó la última generación: cuántas salas entraron, cuántas se pidieron y con qué semilla. */
 export type GenerateResult = { placed: number; requested: number; seed: number };
@@ -66,8 +70,9 @@ export function GenerateDialogView({
         <button
           type="button"
           aria-label={t.close}
+          disabled={pending}
           onClick={onClose}
-          className="text-wiki-muted hover:text-wiki-text"
+          className="text-wiki-muted hover:text-wiki-text disabled:opacity-40"
         >
           <X size={16} aria-hidden />
         </button>
@@ -85,21 +90,24 @@ export function GenerateDialogView({
           <input
             data-generate-rooms=""
             type="number"
-            min={MIN_ROOMS}
-            max={MAX_ROOMS}
+            min={MIN_GENERATE_ROOMS}
+            max={MAX_GENERATE_ROOMS}
             value={roomCount}
             onChange={(event) => onRoomCount(event.target.value)}
             className={control}
           />
         </label>
-        <label className="flex flex-col gap-1">
-          <span className={label}>{t.seed}</span>
+        <div className="flex flex-col gap-1">
+          <label htmlFor={SEED_ID} className={label}>
+            {t.seed}
+          </label>
           <div className="flex gap-2">
             <input
+              id={SEED_ID}
               data-generate-seed=""
               type="number"
               min={0}
-              max={MAX_SEED}
+              max={MAX_GENERATE_SEED}
               value={seed}
               onChange={(event) => onSeed(event.target.value)}
               className={`${control} min-w-0 flex-1`}
@@ -113,7 +121,7 @@ export function GenerateDialogView({
               <Dices size={14} aria-hidden /> {t.random}
             </button>
           </div>
-        </label>
+        </div>
         {!floorIsEmpty && (
           <p role="note" data-generate-warning="" className="text-wiki-warning text-xs">
             {t.replaceWarning}
@@ -133,7 +141,7 @@ export function GenerateDialogView({
       </p>
       {result && (
         <p data-generate-result="" role="status" className="text-xs">
-          {resultText(result)}. {t.seedUsed(result.seed)}
+          {resultText(result)} {t.seedUsed(result.seed)}
         </p>
       )}
     </section>
@@ -146,10 +154,10 @@ type Props = {
   floorIsEmpty: boolean;
   onClose: () => void;
   /** Se llama tras generar bien: lo que la pantalla tenía elegido ya no existe. */
-  onGenerated: () => void;
+  onGenerated: (floorId: string) => void;
 };
 
-const randomSeed = () => Math.floor(Math.random() * (MAX_SEED + 1));
+const randomSeed = () => Math.floor(Math.random() * (MAX_GENERATE_SEED + 1));
 
 // Generar un piso: reemplaza todo su contenido (la acción lo hace en una sola transacción).
 export function GenerateDialog({ worldSlug, floorId, floorIsEmpty, onClose, onGenerated }: Props) {
@@ -160,21 +168,14 @@ export function GenerateDialog({ worldSlug, floorId, floorIsEmpty, onClose, onGe
   const [pending, setPending] = useState(false);
 
   const submit = async () => {
-    const requested = Number.parseInt(roomCount, 10);
-    const usedSeed = Number.parseInt(seed, 10);
     setError(null);
-    if (
-      !Number.isInteger(requested) ||
-      requested < MIN_ROOMS ||
-      requested > MAX_ROOMS ||
-      !Number.isInteger(usedSeed) ||
-      usedSeed < 0 ||
-      usedSeed > MAX_SEED
-    ) {
+    const parsed = parseGenerateInput(roomCount, seed);
+    if (!parsed.ok) {
       setResult(null);
       setError(es.dungeons.errors.invalid);
       return;
     }
+    const { roomCount: requested, seed: usedSeed } = parsed;
     setPending(true);
     try {
       const outcome = await generateFloorContent({
@@ -185,7 +186,7 @@ export function GenerateDialog({ worldSlug, floorId, floorIsEmpty, onClose, onGe
       });
       if (outcome.ok) {
         setResult({ placed: outcome.placed, requested, seed: usedSeed });
-        onGenerated();
+        onGenerated(floorId);
       } else {
         setResult(null);
         setError(outcome.error);
