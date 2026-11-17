@@ -4,6 +4,7 @@ import { type PointerEvent, useEffect, useRef, useState } from "react";
 import {
   canPlace,
   cellFromPoint,
+  decideCommit,
   dragToRect,
   moveRect,
   resizeRect,
@@ -42,7 +43,6 @@ type Options = {
   onReject: () => void;
 };
 
-const sameRect = (a: Rect, b: Rect) => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 export function useRoomDrag(options: Options) {
@@ -155,8 +155,15 @@ export function useRoomDrag(options: Options) {
     }
     update(null);
     if (!commit) return;
-    if (active.kind === "create") options.onCreate(active.rect, active.roomType);
-    else if (!sameRect(active.rect, active.origin))
+    const others = options.rooms.filter(
+      (room) => active.kind === "create" || room.id !== active.roomId,
+    );
+    const original = active.kind === "create" ? null : active.origin;
+    const decision = decideCommit(active.rect, original, others, options.cols, options.rows);
+    if (decision === "reject") options.onReject();
+    else if (decision === "create" && active.kind === "create")
+      options.onCreate(active.rect, active.roomType);
+    else if (decision === "change" && active.kind !== "create")
       options.onChangeRect(active.roomId, active.rect);
   };
 

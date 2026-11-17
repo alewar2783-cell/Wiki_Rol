@@ -48,3 +48,27 @@ export function canPlace(candidate: Rect, others: Rect[], cols: number, rows: nu
     insideGrid(candidate, cols, rows) && !others.some((other) => rectsOverlap(candidate, other))
   );
 }
+
+/**
+ * Qué hacer al soltar un gesto: `original` es la sala antes del gesto (o null si se dibujó una nueva).
+ * Sin cambios no se hace nada; si no se puede poner (pisa otra sala) se rechaza sin llamar al servidor.
+ */
+export function decideCommit(
+  candidate: Rect,
+  original: Rect | null,
+  others: Rect[],
+  cols: number,
+  rows: number,
+): "create" | "change" | "reject" | "none" {
+  if (
+    original &&
+    candidate.x === original.x &&
+    candidate.y === original.y &&
+    candidate.w === original.w &&
+    candidate.h === original.h
+  ) {
+    return "none";
+  }
+  if (!canPlace(candidate, others, cols, rows)) return "reject";
+  return original ? "change" : "create";
+}

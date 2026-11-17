@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canPlace, cellFromPoint, dragToRect, moveRect, resizeRect } from "./editor";
+import { canPlace, cellFromPoint, decideCommit, dragToRect, moveRect, resizeRect } from "./editor";
 
 describe("cellFromPoint", () => {
   it("convierte píxeles en la casilla que los contiene", () => {
@@ -63,5 +63,28 @@ describe("canPlace", () => {
     expect(canPlace({ x: 5, y: 2, w: 2, h: 3 }, others, 20, 15)).toBe(true);
     expect(canPlace({ x: 2, y: 5, w: 3, h: 1 }, others, 20, 15)).toBe(true);
     expect(canPlace({ x: 10, y: 10, w: 2, h: 2 }, others, 20, 15)).toBe(true);
+  });
+});
+
+describe("decideCommit", () => {
+  const others = [{ x: 2, y: 2, w: 3, h: 3 }];
+  const original = { x: 8, y: 8, w: 2, h: 2 };
+
+  it("rechaza lo que no se puede poner, sea nueva o movida", () => {
+    const over = { x: 3, y: 3, w: 2, h: 2 };
+    expect(decideCommit(over, null, others, 20, 15)).toBe("reject");
+    expect(decideCommit(over, original, others, 20, 15)).toBe("reject");
+  });
+
+  it("una sala movida o cambiada de tamaño y válida se cambia", () => {
+    expect(decideCommit({ x: 9, y: 8, w: 2, h: 2 }, original, others, 20, 15)).toBe("change");
+  });
+
+  it("una sala nueva y válida se crea", () => {
+    expect(decideCommit({ x: 10, y: 10, w: 2, h: 2 }, null, others, 20, 15)).toBe("create");
+  });
+
+  it("si el rectángulo no cambió no hace nada", () => {
+    expect(decideCommit({ ...original }, original, others, 20, 15)).toBe("none");
   });
 });
