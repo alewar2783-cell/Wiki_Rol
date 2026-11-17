@@ -14,19 +14,29 @@ export type Phrase = {
   minArea?: number;
   /** Solo se usa en salas de a lo sumo estas casillas de área. */
   maxArea?: number;
+  /** Solo se usa en salas con alguna de estas luces (sin esto, con cualquiera). */
+  light?: readonly Light[];
 };
 
-const m = (text: string, limits: Pick<Phrase, "minArea" | "maxArea"> = {}): Phrase => ({
+type Limits = Pick<Phrase, "minArea" | "maxArea" | "light">;
+
+// Frases que dependen de la luz: lo que se ve (telarañas, brillos) pide algo de luz; el fuego encendido, también;
+// los braseros y antorchas apagados o vacíos no van con la sala bien iluminada.
+const SEEN: Limits = { light: ["dim", "lit"] };
+const FIRE_LIT: Limits = { light: ["dim", "lit"] };
+const FIRE_OUT: Limits = { light: ["dark", "dim"] };
+
+const m = (text: string, limits: Limits = {}): Phrase => ({
   text,
   gender: "m",
   ...limits,
 });
-const f = (text: string, limits: Pick<Phrase, "minArea" | "maxArea"> = {}): Phrase => ({
+const f = (text: string, limits: Limits = {}): Phrase => ({
   text,
   gender: "f",
   ...limits,
 });
-const p = (text: string, limits: Pick<Phrase, "minArea" | "maxArea"> = {}): Phrase => ({
+const p = (text: string, limits: Limits = {}): Phrase => ({
   text,
   ...limits,
 });
@@ -154,7 +164,7 @@ export const OPENINGS: Record<RoomType, readonly Phrase[]> = {
     m("Un {tam} salón de piedra tosca, con restos de mobiliario.", { minArea: 4 }),
     f("Una {tam} cueva tallada a mano, de aire pesado."),
     f("Una {tam} cámara de ladrillos oscuros, con el suelo cubierto de escombros."),
-    m("Un {tam} recinto de paredes lisas y esquinas llenas de telarañas."),
+    m("Un {tam} recinto de paredes lisas y esquinas llenas de telarañas.", SEEN),
     f("Una {tam} sala cuyo techo se sostiene con vigas carcomidas."),
     m("Un {tam} depósito de paredes de roca, con marcas de viejas estanterías."),
   ],
@@ -270,12 +280,14 @@ export const LIGHT_SENSES: Record<Light, readonly string[]> = {
 
 export const DETAILS: Record<RoomType, readonly Phrase[]> = {
   entrance: [
-    p("Junto a la pared hay un soporte para antorchas, vacío y oxidado."),
+    p("Junto a la pared hay un soporte para antorchas, vacío y oxidado.", FIRE_OUT),
     p("El suelo muestra huellas viejas y nuevas que se mezclan; vale la pena revisarlas."),
     p("Un banco de piedra pegado a un muro sirve para dejar a alguien de guardia.", { minArea: 4 }),
     p("En una pared quedan restos de un cartel o una inscripción casi borrada."),
+    p("Las losas del piso están gastadas en el centro por el paso de mucha gente."),
+    p("Un arco de piedra marca el paso hacia el interior."),
     p("Un olor a tierra mojada delata que la humedad del exterior llega hasta acá."),
-    p("El techo está ennegrecido por el humo de antorchas que ya nadie enciende."),
+    p("El techo está ennegrecido por el humo de antorchas que ya nadie enciende.", FIRE_OUT),
     p("Quedan restos de una barricada que alguien intentó levantar.", { minArea: 4 }),
     p("Un viejo pedestal de piedra, sin estatua, marca el centro del lugar.", { minArea: 4 }),
   ],
@@ -284,7 +296,7 @@ export const DETAILS: Record<RoomType, readonly Phrase[]> = {
       minArea: 4,
     }),
     p("El suelo está cubierto de huesos viejos y trozos de cerámica."),
-    p("En el centro hay un brasero apagado, lleno de ceniza fría.", { minArea: 4 }),
+    p("En el centro hay un brasero apagado, lleno de ceniza fría.", { minArea: 4, ...FIRE_OUT }),
     p("Las paredes están cubiertas de salitre y de arañazos profundos."),
     p("Un olor a moho y a tela podrida se pega a la garganta."),
     p("Un goteo constante cae desde una grieta del techo y forma un charco."),
@@ -294,11 +306,14 @@ export const DETAILS: Record<RoomType, readonly Phrase[]> = {
   ],
   corridor: [
     p("En un tramo, el techo se descascara y deja caer polvo y piedritas."),
-    p("Las paredes tienen soportes de antorcha vacíos a intervalos regulares.", { minArea: 3 }),
+    p("Las paredes tienen soportes de antorcha vacíos a intervalos regulares.", {
+      minArea: 3,
+      ...FIRE_OUT,
+    }),
     p("El suelo tiene surcos de ruedas, como si por acá pasaran carretas.", { minArea: 3 }),
     p("Una grieta en la pared deja pasar un hilo de aire frío."),
-    p("Se acumulan telarañas gruesas en los rincones del techo."),
-    p("Hay charcos de agua estancada que reflejan lo poco que se ve."),
+    p("Se acumulan telarañas gruesas en los rincones del techo.", SEEN),
+    p("Hay charcos de agua estancada que reflejan lo poco que se ve.", SEEN),
     p("Las piedras del suelo están flojas y suenan huecas al pisarlas."),
     p("Una raya de hollín recorre la pared, como si alguien hubiera arrastrado una antorcha."),
   ],
@@ -327,8 +342,13 @@ export const DETAILS: Record<RoomType, readonly Phrase[]> = {
     p("Las columnas que sostienen el techo están marcadas por garras o por golpes gigantescos.", {
       minArea: 9,
     }),
-    p("Unas antorchas negras en soportes de hierro parecen arder con una llama más fría."),
+    p(
+      "Unas antorchas negras en soportes de hierro parecen arder con una llama más fría.",
+      FIRE_LIT,
+    ),
     p("El aire vibra levemente, como si algo grande respirara cerca."),
+    p("Las paredes tienen surcos profundos, como si algo las hubiera arañado durante años."),
+    p("Una grieta recorre el piso de pared a pared y deja pasar un aire helado."),
   ],
   rest: [
     p("Hay camastros improvisados con mantas viejas pero secas.", { minArea: 4 }),
@@ -364,7 +384,7 @@ export const READ_SEEN: Record<RoomType, readonly Phrase[]> = {
     p("Una corriente suave de aire trae un olor a cerrado desde más adentro."),
     p("Las paredes están cubiertas de arañazos y marcas, algunas muy viejas."),
     p("Un silencio pesado se asienta apenas se cruza el umbral."),
-    p("Hay restos de antorchas apagadas tiradas junto a la pared."),
+    p("Hay restos de antorchas apagadas tiradas junto a la pared.", FIRE_OUT),
     p("Del interior llega un goteo lejano y regular."),
   ],
   chamber: [
@@ -381,7 +401,7 @@ export const READ_SEEN: Record<RoomType, readonly Phrase[]> = {
     p("Los pasos resuenan largos contra las paredes de piedra."),
     p("El aire es frío y se nota una leve corriente que viene de adelante."),
     p("Gotea agua de algún punto del techo, con un ritmo parejo."),
-    p("Hay telarañas gruesas colgando de las paredes."),
+    p("Hay telarañas gruesas colgando de las paredes.", SEEN),
     p("El suelo está resbaladizo en algunos tramos."),
     p("Se huele a humedad y a piedra mojada."),
     p("Se oye un rumor lejano, imposible de ubicar."),
@@ -390,7 +410,7 @@ export const READ_SEEN: Record<RoomType, readonly Phrase[]> = {
   treasure: [
     p("El aire huele a metal viejo y a polvo antiguo."),
     p("Todo está en un silencio casi respetuoso."),
-    p("Algunos objetos brillan apenas bajo el polvo acumulado."),
+    p("Algunos objetos brillan apenas bajo el polvo acumulado.", SEEN),
     p("Hay arcones y estantes que parecen intactos desde hace siglos."),
     p("Un olor dulzón a aceite y cera flota en el lugar."),
     p("El suelo es de piedra pulida, mucho más cuidada que el resto del complejo."),
@@ -405,7 +425,7 @@ export const READ_SEEN: Record<RoomType, readonly Phrase[]> = {
     p("El suelo está marcado por huellas de combates antiguos."),
     p("Una sensación de ser observados recorre al grupo desde que cruza la puerta."),
     p("El eco de los pasos suena enorme en este lugar."),
-    p("Montones de huesos y de armas rotas se amontonan contra los muros."),
+    p("Montones de huesos y de armas rotas se apilan contra los muros."),
   ],
   rest: [
     p("Reina una calma extraña, casi doméstica, después de todo lo anterior."),
@@ -502,6 +522,43 @@ export const MINIONS: readonly PinEntry[] = [
   ["Gárgola menor", "Se activa cuando alguien se acerca al jefe."],
   ["Cultista armado", "Obediente y armado hasta los dientes."],
 ];
+
+/**
+ * Esbirros que le van a cada jefe, por la etiqueta del jefe (arriba). Un jefe que no está acá usa la lista general
+ * (`MINIONS`).
+ */
+export const BOSS_MINIONS: Readonly<Record<string, readonly PinEntry[]>> = {
+  "Señor de la cripta": [
+    ["Guardia esquelético", "Defiende al jefe con escudo y lanza."],
+    ["Zombi sirviente", "Obedece sin pensar y avanza hasta caer."],
+    ["Esqueleto arquero", "Dispara desde atrás del jefe."],
+  ],
+  "Hechicera corrupta": [
+    ["Acólito fanático", "Se interpone para proteger a su señora."],
+    ["Sombra servil", "Se cuela entre las sombras y roba el aliento."],
+  ],
+  "Rey caído": [
+    ["Soldado maldito", "Armadura vieja y mirada vacía; no teme a la muerte."],
+    ["Guardia esquelético", "Cumple la última orden de su rey."],
+  ],
+  "Dragón joven": [
+    ["Cría de dragón", "Más pequeña que el jefe, pero igual de agresiva."],
+    ["Kobold", "Adora al dragón y pelea con una fe ciega."],
+  ],
+  "Archimago renegado": [
+    ["Gárgola menor", "Se activa cuando alguien se acerca al jefe."],
+    ["Sombra servil", "Se cuela entre las sombras y roba el aliento."],
+    ["Aprendiz hechizado", "Lanza conjuros chicos mientras su maestro prepara los grandes."],
+  ],
+  "Gran ogro": [
+    ["Ogro", "Más chico que el jefe, pero golpea con enorme fuerza."],
+    ["Goblin merodeador", "Se esconde detrás del jefe y ataca por sorpresa."],
+  ],
+  "Sacerdote del culto": [
+    ["Acólito fanático", "Se interpone para proteger a su señor."],
+    ["Cultista armado", "Obediente y armado hasta los dientes."],
+  ],
+};
 
 export const LOOT_TREASURE: readonly PinEntry[] = [
   ["Cofre con monedas", "Monedas de varias épocas, algunas ya fuera de circulación."],

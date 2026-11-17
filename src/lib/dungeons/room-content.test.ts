@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { BOSS_MINIONS, MINIONS } from "./content-tables";
 import { generateFloor } from "./generator";
 import { MAX_PIN_LABEL, MAX_PIN_NOTES, MAX_PINS_PER_ROOM, MAX_ROOM_DIM_TEXT } from "./limits";
 import {
@@ -6,7 +7,6 @@ import {
   generateRoomContent,
   METERS_PER_CELL,
   roomContentPayload,
-  roomHasContent,
   roomSeed,
 } from "./room-content";
 import { DANGERS, LIGHTS, PIN_KINDS, ROOM_TYPES, type RoomType } from "./types";
@@ -240,6 +240,39 @@ describe("generateRoomContent", () => {
     });
   });
 
+  it("el texto no contradice la luz: a oscuras no hay fuego encendido ni cosas que se ven; con luz no hay fuego apagado", () => {
+    const sentences = (text: string) => text.split(/(?<=[.!?])\s+/);
+    forEveryCase(({ light, description, readAloud }) => {
+      const text = `${description} ${readAloud}`;
+      if (light === "dark") {
+        expect(text).not.toMatch(/encendid|parecen arder|\bse ve\b|telaraña|brillan/);
+      }
+      if (light === "lit") {
+        for (const sentence of sentences(text)) {
+          if (/antorcha|brasero|lámpara/.test(sentence)) {
+            expect(sentence).not.toMatch(/apagad|vacío|vacía|nadie enciende/);
+          }
+        }
+      }
+    });
+  });
+
+  it("los esbirros del jefe son los de ese jefe (o los generales si no tiene propios) y se repiten con la semilla", () => {
+    const generic = MINIONS.map(([label]) => label);
+    const seenBosses = new Set<string>();
+    for (let seed = 1; seed <= SEEDS; seed++) {
+      const input = { roomType: "boss" as const, w: 6, h: 5, seed };
+      const content = generateRoomContent(input);
+      expect(generateRoomContent(input)).toEqual(content);
+      const [boss, minion] = content.pins.filter((pin) => pin.kind === "enemy");
+      seenBosses.add(boss!.label);
+      const own = BOSS_MINIONS[boss!.label];
+      const allowed = own ? own.map(([label]) => label) : generic;
+      expect(allowed, `${boss!.label} con ${minion!.label}`).toContain(minion!.label);
+    }
+    expect(seenBosses.size).toBeGreaterThanOrEqual(6);
+  });
+
   it("no se repite siempre lo mismo: hay mucha variedad de descripciones", () => {
     for (const roomType of ROOM_TYPES) {
       const descriptions = new Set<string>();
@@ -343,32 +376,5 @@ describe("roomContentPayload", () => {
         notes: pin.notes,
       })),
     });
-  });
-});
-
-describe("roomHasContent", () => {
-  const empty = {
-    lengthText: "",
-    widthText: "",
-    heightText: "",
-    readAloud: "",
-    description: "",
-  };
-
-  it("una sala sin textos ni pines no tiene contenido que reemplazar", () => {
-    expect(roomHasContent(empty, 0)).toBe(false);
-  });
-
-  it("con pines, con descripción, con texto para leer o con medidas sí", () => {
-    expect(roomHasContent(empty, 1)).toBe(true);
-    expect(roomHasContent({ ...empty, description: "Algo." }, 0)).toBe(true);
-    expect(roomHasContent({ ...empty, readAloud: "Algo." }, 0)).toBe(true);
-    expect(roomHasContent({ ...empty, lengthText: "6 m" }, 0)).toBe(true);
-    expect(roomHasContent({ ...empty, widthText: "6 m" }, 0)).toBe(true);
-    expect(roomHasContent({ ...empty, heightText: "3 m" }, 0)).toBe(true);
-  });
-
-  it("los espacios solos no cuentan como texto", () => {
-    expect(roomHasContent({ ...empty, description: "  \n " }, 0)).toBe(false);
   });
 });

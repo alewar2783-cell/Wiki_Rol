@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  BOSS_MINIONS,
   BOSSES,
   DANGER_WEIGHTS,
   DETAILS,
@@ -45,8 +46,19 @@ function expectPhrases(name: string, phrases: readonly Phrase[], withTam = false
     }
   }
   // en una sala de 1 × 1 tiene que quedar con qué armar la frase
-  const forOneCell = phrases.filter((p) => (p.minArea ?? 0) <= 1 && (p.maxArea ?? Infinity) >= 1);
-  expect(forOneCell.length, `${name}: sin variantes para 1 casilla`).toBeGreaterThanOrEqual(4);
+  // ... y con cualquier luz (cada frase puede limitarse a algunas luces)
+  for (const light of LIGHTS) {
+    const forOneCell = phrases.filter(
+      (p) =>
+        (p.minArea ?? 0) <= 1 &&
+        (p.maxArea ?? Infinity) >= 1 &&
+        (p.light ?? LIGHTS).includes(light),
+    );
+    expect(
+      forOneCell.length,
+      `${name}: sin variantes para 1 casilla con luz ${light}`,
+    ).toBeGreaterThanOrEqual(4);
+  }
 }
 
 function expectPins(name: string, entries: readonly PinEntry[]) {
@@ -101,6 +113,54 @@ describe("coherencia con las medidas", () => {
         }
       }
     }
+  });
+});
+
+describe("luz de las frases", () => {
+  const all = ROOM_TYPES.flatMap((type) => [
+    ...OPENINGS[type],
+    ...DETAILS[type],
+    ...READ_SEEN[type],
+  ]);
+
+  it("las frases con fuego encendido no salen a oscuras, y las de fuego apagado no salen con luz", () => {
+    for (const phrase of all) {
+      if (/encendid|parecen arder/.test(phrase.text)) {
+        expect(phrase.light, phrase.text).toBeDefined();
+        expect(phrase.light, phrase.text).not.toContain("dark");
+      }
+      if (
+        /(antorcha|brasero|lámpara)/.test(phrase.text) &&
+        /(apagad|vacío|vacíos|nadie enciende)/.test(phrase.text)
+      ) {
+        expect(phrase.light, phrase.text).toBeDefined();
+        expect(phrase.light, phrase.text).not.toContain("lit");
+      }
+      if (/telaraña|se ve\b|brillan/.test(phrase.text)) {
+        expect(phrase.light, phrase.text).toBeDefined();
+        expect(phrase.light, phrase.text).not.toContain("dark");
+      }
+    }
+  });
+});
+
+describe("esbirros de cada jefe", () => {
+  it("cada lista es de un jefe que existe y tiene pines válidos", () => {
+    const bosses = BOSSES.map(([label]) => label);
+    for (const [boss, minions] of Object.entries(BOSS_MINIONS)) {
+      expect(bosses, boss).toContain(boss);
+      expect(minions.length, boss).toBeGreaterThanOrEqual(2);
+      expect(new Set(minions.map(([label]) => label)).size, boss).toBe(minions.length);
+      for (const [label, notes] of minions) {
+        expect(label.length).toBeGreaterThan(0);
+        expect(label.length).toBeLessThanOrEqual(MAX_PIN_LABEL);
+        expect(sentenceOk(notes), `${boss}: «${notes}»`).toBe(true);
+      }
+    }
+  });
+
+  it("al menos la mayoría de los jefes tienen esbirros propios", () => {
+    expect(Object.keys(BOSS_MINIONS).length).toBeGreaterThanOrEqual(6);
   });
 });
 

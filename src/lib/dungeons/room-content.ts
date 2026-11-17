@@ -1,4 +1,5 @@
 import {
+  BOSS_MINIONS,
   BOSSES,
   CORRIDOR_ADJECTIVES,
   DANGER_WEIGHTS,
@@ -26,7 +27,7 @@ import {
 } from "./content-tables";
 import { MAX_PINS_PER_ROOM } from "./limits";
 import { chance, mulberry32, pick, pickMany, randInt, weighted } from "./prng";
-import type { Danger, Light, PinKind, Room, RoomType } from "./types";
+import type { Danger, Light, PinKind, RoomType } from "./types";
 
 // Generador de contenido de una sala con semilla (mazmorras 1b). Puro: sin base ni Math.random, misma
 // entrada → mismo contenido. Los textos salen de las tablas de content-tables.ts.
@@ -100,16 +101,19 @@ function corridorAdjectives(w: number, h: number, gender: Gender): string {
   return parts.join(" y ");
 }
 
-/** Una frase de la lista que sirve para una sala de ese área (si ninguna sirve, cualquiera). */
-function pickPhrase(rand: Rand, phrases: readonly Phrase[], area: number): Phrase {
+/** Una frase de la lista que sirve para una sala de ese área y esa luz (si ninguna sirve, cualquiera). */
+function pickPhrase(rand: Rand, phrases: readonly Phrase[], area: number, light: Light): Phrase {
   const fitting = phrases.filter(
-    (phrase) => area >= (phrase.minArea ?? 0) && area <= (phrase.maxArea ?? Infinity),
+    (phrase) =>
+      area >= (phrase.minArea ?? 0) &&
+      area <= (phrase.maxArea ?? Infinity) &&
+      (phrase.light === undefined || phrase.light.includes(light)),
   );
   return pick(rand, fitting.length > 0 ? fitting : phrases);
 }
 
-function opening(rand: Rand, roomType: RoomType, w: number, h: number): string {
-  const phrase = pickPhrase(rand, OPENINGS[roomType], w * h);
+function opening(rand: Rand, roomType: RoomType, w: number, h: number, light: Light): string {
+  const phrase = pickPhrase(rand, OPENINGS[roomType], w * h, light);
   const gender = phrase.gender ?? "f";
   const size =
     roomType === "corridor" ? corridorAdjectives(w, h, gender) : sizeAdjective(w, h, gender);
@@ -219,8 +223,11 @@ function draftPins(rand: Rand, roomType: RoomType, danger: Danger): Draft[] {
       return pins;
     }
     case "boss": {
-      const pins: Draft[] = [draft(rand, "enemy", pick(rand, BOSSES), 1)];
-      pins.push(draft(rand, "enemy", pick(rand, MINIONS), randInt(rand, 2, 4)));
+      const boss = pick(rand, BOSSES);
+      // Cada jefe tiene sus esbirros; si no, los generales
+      const minions = BOSS_MINIONS[boss[0]] ?? MINIONS;
+      const pins: Draft[] = [draft(rand, "enemy", boss, 1)];
+      pins.push(draft(rand, "enemy", pick(rand, minions), randInt(rand, 2, 4)));
       pins.push(...several(rand, "loot", LOOT_BOSS, 1));
       return pins;
     }
@@ -282,12 +289,12 @@ export function generateRoomContent(input: RoomContentInput): RoomContent {
   const height = pick(rand, HEIGHTS[roomType]);
 
   const description = [
-    opening(rand, roomType, w, h),
+    opening(rand, roomType, w, h, light),
     pick(rand, LIGHT_DESCRIPTIONS[light]),
-    pickPhrase(rand, DETAILS[roomType], area).text,
+    pickPhrase(rand, DETAILS[roomType], area, light).text,
   ].join(" ");
 
-  const seen = pickPhrase(rand, READ_SEEN[roomType], area).text;
+  const seen = pickPhrase(rand, READ_SEEN[roomType], area, light).text;
   const readAloud = chance(rand, 0.7) ? `${seen} ${pick(rand, LIGHT_SENSES[light])}` : seen;
 
   const pins = placePins(rand, draftPins(rand, roomType, danger), w, h).slice(0, MAX_PINS_PER_ROOM);
@@ -350,19 +357,4 @@ export function roomContentPayload(content: RoomContent) {
       notes: pin.notes,
     })),
   };
-}
-
-/** ¿La sala ya tiene algo que «Generar contenido» pisaría? (pines, textos o medidas) */
-export function roomHasContent(
-  room: Pick<Room, "lengthText" | "widthText" | "heightText" | "readAloud" | "description">,
-  pinCount: number,
-): boolean {
-  const texts = [
-    room.lengthText,
-    room.widthText,
-    room.heightText,
-    room.readAloud,
-    room.description,
-  ];
-  return pinCount > 0 || texts.some((text) => text.trim() !== "");
 }

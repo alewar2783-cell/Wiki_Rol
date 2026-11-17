@@ -593,7 +593,7 @@ export async function generateRoomContent(input: {
   const fields = generateRoomInput.safeParse(input);
   if (!ids.success || !fields.success) return invalid();
   const { worldSlug, roomId } = ids.data;
-  // (acá sí sirve Math.random: lo que importa es que la semilla se muestre y se pueda repetir)
+  // (acá sí sirve Math.random: la acción no devuelve la semilla, así que cada vez sale un contenido distinto)
   const seed = fields.data.seed ?? Math.floor(Math.random() * 2147483648);
   return run(worldSlug, async (supabase, worldId) => {
     const { data: room } = await supabase

@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { es } from "@/i18n/es";
 import { MAX_ROOM_DIM_TEXT, MAX_ROOM_NAME, MAX_ROOM_TEXT } from "@/lib/dungeons/limits";
-import { roomHasContent } from "@/lib/dungeons/room-content";
+import { roomHasContent } from "@/lib/dungeons/room-has-content";
 import { DANGERS, LIGHTS, ROOM_TYPES, type Room } from "@/lib/dungeons/types";
 import { updateRoom } from "@/server/actions/dungeons";
 import { ErrorLine } from "../maps/editor-parts";
