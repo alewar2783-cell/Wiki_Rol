@@ -130,7 +130,8 @@ function build(input: GenerateFloorInput, roomCount: number): GenerateFloorResul
   const rand = mulberry32(input.seed);
   const rects = placeRooms(rand, cols, rows, roomCount);
   // Si ninguna entra (no pasa con una grilla válida), se garantiza una sala mínima.
-  if (rects.length === 0) rects.push({ x: 0, y: 0, w: Math.min(cols, MIN_W), h: Math.min(rows, MIN_H) });
+  if (rects.length === 0)
+    rects.push({ x: 0, y: 0, w: Math.min(cols, MIN_W), h: Math.min(rows, MIN_H) });
   rects.sort((a, b) => {
     const ca = center(a);
     const cb = center(b);

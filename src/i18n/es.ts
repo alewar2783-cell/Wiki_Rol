@@ -1991,6 +1991,7 @@ export const es = {
     openDungeon: "Abrir mazmorra",
     embedPick: "Elige qué mazmorra mostrar",
     defaultRoomName: "Sala",
+    firstFloorName: "Piso 1",
     empty: "Todavía no hay mazmorras.",
     newDungeon: "Nueva mazmorra",
     nameLabel: "Nombre",

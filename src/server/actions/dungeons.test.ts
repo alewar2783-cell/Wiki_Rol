@@ -322,7 +322,7 @@ describe("mazmorras", () => {
     expect(floor).toMatchObject({
       table: "dungeon_floors",
       op: "insert",
-      payload: { world_id: WORLD, name: "Piso 1", cols: 20, rows: 15 },
+      payload: { world_id: WORLD, name: es.dungeons.firstFloorName, cols: 20, rows: 15 },
     });
     const id = (dungeon.payload as { id: string }).id;
     expect((result as { id: string }).id).toBe(id);

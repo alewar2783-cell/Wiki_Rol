@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { es } from "@/i18n/es";
 import type { Door, Floor, FloorContent, Pin, Room } from "@/lib/dungeons/types";
-import { DungeonGridView } from "./dungeon-grid";
+import { DungeonGridView, groupPinsByRoom } from "./dungeon-grid";
 
 const floor: Floor = { id: "f1", name: "Piso 1", cols: 20, rows: 15, position: "a0" };
 
@@ -47,6 +47,22 @@ const render = (content: Partial<FloorContent>, cell = 28, selectedRoomId: strin
       selectedRoomId={selectedRoomId}
     />,
   );
+
+describe("groupPinsByRoom", () => {
+  it("agrupa por sala y conserva el orden de aparición", () => {
+    const a = pin({ id: "a", roomId: "r1" });
+    const b = pin({ id: "b", roomId: "r2" });
+    const c = pin({ id: "c", roomId: "r1" });
+    const groups = groupPinsByRoom([a, b, c]);
+    expect([...groups.keys()]).toEqual(["r1", "r2"]);
+    expect(groups.get("r1")).toEqual([a, c]);
+    expect(groups.get("r2")).toEqual([b]);
+  });
+
+  it("sin pines devuelve un mapa vacío", () => {
+    expect(groupPinsByRoom([]).size).toBe(0);
+  });
+});
 
 describe("DungeonGridView", () => {
   it("dibuja un rect data-room-id por sala con ancho w * cell", () => {

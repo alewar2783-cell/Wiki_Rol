@@ -54,6 +54,17 @@ type Props = {
   onDoorActivate?: ((doorId: string) => void) | undefined;
 };
 
+/** Agrupa los pines por sala, en orden de aparición (sin `Map.groupBy`, que Safari/iOS < 17.4 no tiene). */
+export function groupPinsByRoom(pins: readonly Pin[]): Map<string, Pin[]> {
+  const byRoom = new Map<string, Pin[]>();
+  for (const pin of pins) {
+    const group = byRoom.get(pin.roomId);
+    if (group) group.push(pin);
+    else byRoom.set(pin.roomId, [pin]);
+  }
+  return byRoom;
+}
+
 export function DungeonGridView({
   floor,
   content,
@@ -73,7 +84,7 @@ export function DungeonGridView({
   const fontSize = Math.max(9, Math.round(cell * 0.38));
   const walls = wallSegments(rooms);
   const roomById = new Map(rooms.map((room) => [room.id, room]));
-  const pinsByRoom = Map.groupBy(pins, (pin) => pin.roomId);
+  const pinsByRoom = groupPinsByRoom(pins);
   const width = floor.cols * cell;
   const height = floor.rows * cell;
 

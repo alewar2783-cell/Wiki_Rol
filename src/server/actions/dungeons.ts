@@ -102,7 +102,7 @@ export async function createDungeon(input: {
     const floor = await supabase.from("dungeon_floors").insert({
       world_id: worldId,
       dungeon_id: dungeonId,
-      name: "Piso 1",
+      name: es.dungeons.firstFloorName,
       cols,
       rows,
     });

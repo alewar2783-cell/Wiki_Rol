@@ -446,7 +446,7 @@ Cinco tablas que **solo lee y escribe el GM del mundo** (sin columnas de visibil
 
 **Límites por conteo** (disparadores `BEFORE INSERT`, que bloquean la fila padre con `for update` para que dos altas a la vez no se cuelen): **20 pisos** por mazmorra, **200 salas** y **400 puertas** por piso, **40 pines** por sala. Todos fallan con `23514`.
 
-**Reglas que hace cumplir la base** (aunque el navegador mande otra cosa; todas las funciones son `security definer` con `search_path` vacío y sin permiso de ejecución para clientes):
+**Reglas que hace cumplir la base** (aunque el navegador mande otra cosa; los disparadores y ayudantes (`dungeon_door_is_valid`, `dungeon_*_check_*`, `dungeon_rooms_cleanup_doors`, `dungeon_rooms_reset_pins_outside`) son `security definer` con `search_path` vacío y sin permiso de ejecución para clientes; `dungeon_forbid_column_change` es un disparador común (no `definer`, con `search_path` vacío) y `replace_floor_content` es `security invoker`, descrita abajo):
 - **Superposición:** restricción de exclusión `dungeon_rooms_no_overlap` (`exclude using gist` sobre `floor_id` con `=`, `int4range(x, x+w)` con `&&` e `int4range(y, y+h)` con `&&`). Necesita la extensión **`btree_gist`** (se crea `with schema extensions`). Dos salas pegadas sí pueden estar. Error `23P01`.
 - **Sala dentro de la grilla:** `x + w ≤ cols` e `y + h ≤ rows` (`dungeon_rooms_check_inside`, antes de insertar o de cambiar `x`, `y`, `w`, `h`, `floor_id`).
 - **Achicar la grilla de un piso** (`cols` o `rows`) falla si deja salas afuera.
@@ -460,7 +460,7 @@ Cinco tablas que **solo lee y escribe el GM del mundo** (sin columnas de visibil
 
 **Permisos (RLS):** una política `*_gm` por tabla (`for all to authenticated`, `using` y `with check` con `world_id = any (my_gm_world_ids())`) y `revoke all … from anon, authenticated` seguido de `grant select, insert, update, delete` a `authenticated`. Un jugador o alguien de afuera no lee ninguna fila y, al escribir, obtiene `42501` (insertar) o 0 filas (actualizar o borrar). Ver PERMISSIONS §3.10.
 
-**Errores de la base que la app traduce:** `23P01` (se superpone), `23514` (valor o geometría inválidos, límite superado, columna inmutable), `23505` (puerta repetida), `23503` (página de otro mundo), `42501` (sin permiso).
+**Errores de la base que la app traduce:** `23P01` (se superpone), `23514` (valor o geometría inválidos, límite superado, columna inmutable), `23503` (página de otro mundo), `42501` (sin permiso).
 
 ### 3.10 Calendarios y líneas de tiempo
 
