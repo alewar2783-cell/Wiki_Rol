@@ -2016,6 +2016,13 @@ export const es = {
       note: "Nota",
       stairs: "Escalera",
     },
+    errors: {
+      onlyGm: "Solo el GM puede editar mazmorras.",
+      overlap: "Esa sala se superpone con otra.",
+      invalid: "Ese cambio no es válido (se sale de la grilla o supera un límite).",
+      failed: "No se pudo guardar. Probá de nuevo.",
+      nameMismatch: "El nombre no coincide.",
+    },
   },
   settings: {
     title: "Ajustes del mundo",
