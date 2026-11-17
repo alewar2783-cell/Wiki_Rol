@@ -1,10 +1,11 @@
 import { insideGrid, rectsOverlap, roomAt } from "./geometry";
 import { MAX_DOORS, MAX_ROOMS } from "./limits";
+import { mulberry32, randInt } from "./prng";
 import type { DoorSide, Rect, RoomType } from "./types";
 
 // Generador de pisos con semilla. Puro: sin base ni Math.random, misma entrada → mismo piso.
 
-type GeneratedRoom = Rect & { name: string; roomType: RoomType };
+export type GeneratedRoom = Rect & { name: string; roomType: RoomType };
 type GeneratedDoor = { x: number; y: number; side: DoorSide; kind: "normal" };
 type Cell = { x: number; y: number };
 
@@ -21,23 +22,6 @@ const MIN_W = 2;
 const MAX_W = 6;
 const MIN_H = 2;
 const MAX_H = 5;
-
-/** mulberry32: generador de números pseudoaleatorios chico y determinista. */
-function mulberry32(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-/** Entero en [min, max], ambos incluidos. */
-function randInt(rand: () => number, min: number, max: number): number {
-  return min + Math.floor(rand() * (max - min + 1));
-}
 
 /** Rectángulo agrandado una casilla por lado: dos salas no pueden pisarse ni quedar pegadas. */
 function withMargin(r: Rect): Rect {
