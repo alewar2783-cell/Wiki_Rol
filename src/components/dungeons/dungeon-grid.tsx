@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { KeyboardEvent } from "react";
 import { es } from "@/i18n/es";
 import { summarizePins, wallSegments } from "@/lib/dungeons/geometry";
+import type { Edge } from "@/lib/dungeons/editor";
 import type { Danger, Door, Floor, FloorContent, Pin, Rect, Room } from "@/lib/dungeons/types";
 import { PIN_KIND_ICONS, ROOM_TYPE_ICONS } from "./pin-icons";
 
@@ -36,6 +37,19 @@ type Props = {
   ghost?: { rect: Rect; valid: boolean } | undefined;
   /** Manija de la esquina inferior derecha de la sala elegida, para cambiarle el tamaño (modo edición). */
   resizeHandle?: boolean | undefined;
+  /**
+   * Modo edición: los pines no navegan (se editan) y pines y puertas se pueden enfocar con el teclado; cada
+   * puerta suma una zona de toque más ancha que su trazo. Los clics con el puntero los maneja quien envuelve el plano.
+   */
+  editing?: boolean | undefined;
+  /** Borde de casilla resaltado bajo el puntero con la herramienta Puerta (ya validado por quien lo pasa). */
+  edgeHighlight?: Edge | null | undefined;
+  /** Puerta cuyo menú está abierto. */
+  selectedDoorId?: string | null | undefined;
+  /** Enter o espacio sobre un pin enfocado (modo edición). */
+  onPinActivate?: ((pinId: string) => void) | undefined;
+  /** Enter o espacio sobre una puerta enfocada (modo edición). */
+  onDoorActivate?: ((doorId: string) => void) | undefined;
 };
 
 export function DungeonGridView({
@@ -46,6 +60,11 @@ export function DungeonGridView({
   onRoomClick,
   ghost,
   resizeHandle,
+  editing,
+  edgeHighlight,
+  selectedDoorId,
+  onPinActivate,
+  onDoorActivate,
 }: Props) {
   const { rooms, doors, pins } = content;
   const fontSize = Math.max(9, Math.round(cell * 0.38));
@@ -128,8 +147,17 @@ export function DungeonGridView({
       )}
 
       {doors.map((door) => (
-        <DoorMark key={door.id} door={door} cell={cell} />
+        <DoorMark
+          key={door.id}
+          door={door}
+          cell={cell}
+          selected={door.id === selectedDoorId}
+          editing={editing === true}
+          onActivate={onDoorActivate}
+        />
       ))}
+
+      {edgeHighlight && <EdgeHighlight edge={edgeHighlight} cell={cell} />}
 
       {pins.map((pin) => {
         const room = roomById.get(pin.roomId);
@@ -142,6 +170,8 @@ export function DungeonGridView({
             cy={(room.y + pin.dy + 0.5) * cell}
             radius={cell * 0.32}
             onClick={onRoomClick ? () => onRoomClick(room.id) : undefined}
+            editing={editing === true}
+            onActivate={onPinActivate}
           />
         );
       })}
@@ -274,28 +304,102 @@ function RoomLabel({
   );
 }
 
-function DoorMark({ door, cell }: { door: Door; cell: number }) {
+function doorSegment(door: Door, cell: number, gap: number): [number, number, number, number] {
+  return door.side === "n"
+    ? [door.x * cell + gap, door.y * cell, (door.x + 1) * cell - gap, door.y * cell]
+    : [door.x * cell, door.y * cell + gap, door.x * cell, (door.y + 1) * cell - gap];
+}
+
+function DoorMark({
+  door,
+  cell,
+  selected,
+  editing,
+  onActivate,
+}: {
+  door: Door;
+  cell: number;
+  selected: boolean;
+  editing: boolean;
+  onActivate?: ((doorId: string) => void) | undefined;
+}) {
   // Un trazo corto y grueso en la mitad del borde (la puerta no ocupa toda la casilla)
-  const gap = cell * 0.2;
-  const [x1, y1, x2, y2] =
-    door.side === "n"
-      ? [door.x * cell + gap, door.y * cell, (door.x + 1) * cell - gap, door.y * cell]
-      : [door.x * cell, door.y * cell + gap, door.x * cell, (door.y + 1) * cell - gap];
+  const [x1, y1, x2, y2] = doorSegment(door, cell, cell * 0.2);
+  const width = door.kind === "locked" ? Math.max(6, cell * 0.28) : Math.max(5, cell * 0.2);
+  const name = es.dungeons.doorKinds[door.kind];
+  // Zona de toque: todo el borde y bastante más ancha que el trazo, para acertarle con el puntero
+  const [hx1, hy1, hx2, hy2] = doorSegment(door, cell, 0);
+  return (
+    <>
+      {selected && (
+        <line
+          x1={x1}
+          y1={y1}
+          x2={x2}
+          y2={y2}
+          stroke="var(--wiki-accent)"
+          strokeWidth={width + 6}
+          strokeLinecap="butt"
+          pointerEvents="none"
+        />
+      )}
+      <line
+        data-door={door.id}
+        data-door-selected={selected ? "true" : undefined}
+        x1={x1}
+        y1={y1}
+        x2={x2}
+        y2={y2}
+        stroke={DOOR_COLOR[door.kind]}
+        strokeWidth={width}
+        strokeLinecap="butt"
+        strokeDasharray={door.kind === "secret" ? "4 3" : undefined}
+        pointerEvents="none"
+      >
+        <title>{name}</title>
+      </line>
+      {editing && (
+        <line
+          data-door-hit={door.id}
+          x1={hx1}
+          y1={hy1}
+          x2={hx2}
+          y2={hy2}
+          stroke="transparent"
+          strokeWidth={Math.max(12, cell * 0.6)}
+          strokeLinecap="butt"
+          pointerEvents="stroke"
+          role="button"
+          tabIndex={0}
+          aria-label={`${es.dungeons.doorMenu.title}: ${name}`}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              onActivate?.(door.id);
+            }
+          }}
+          style={{ cursor: "pointer" }}
+        />
+      )}
+    </>
+  );
+}
+
+function EdgeHighlight({ edge, cell }: { edge: Edge; cell: number }) {
+  const [x1, y1, x2, y2] = doorSegment({ ...edge, id: "", kind: "normal" }, cell, 0);
   return (
     <line
-      data-door={door.id}
+      data-door-highlight=""
       x1={x1}
       y1={y1}
       x2={x2}
       y2={y2}
-      stroke={DOOR_COLOR[door.kind]}
-      strokeWidth={door.kind === "locked" ? Math.max(6, cell * 0.28) : Math.max(5, cell * 0.2)}
+      stroke="var(--wiki-accent)"
+      strokeWidth={Math.max(4, cell * 0.2)}
       strokeLinecap="butt"
-      strokeDasharray={door.kind === "secret" ? "4 3" : undefined}
+      opacity={0.8}
       pointerEvents="none"
-    >
-      <title>{es.dungeons.doorKinds[door.kind]}</title>
-    </line>
+    />
   );
 }
 
@@ -305,17 +409,41 @@ function PinMark({
   cy,
   radius,
   onClick,
+  editing,
+  onActivate,
 }: {
   pin: Pin;
   cx: number;
   cy: number;
   radius: number;
   onClick?: (() => void) | undefined;
+  editing: boolean;
+  onActivate?: ((pinId: string) => void) | undefined;
 }) {
   const Icon = PIN_KIND_ICONS[pin.kind];
   const size = radius * 1.4;
+  const name = pin.label || es.dungeons.pinKinds[pin.kind];
+  // En edición el pin es un botón que se edita, no un enlace: tocarlo nunca navega
+  const editProps = editing
+    ? {
+        "data-pin-hit": pin.id,
+        role: "button",
+        tabIndex: 0,
+        "aria-label": name,
+        onKeyDown: (event: KeyboardEvent) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            onActivate?.(pin.id);
+          }
+        },
+      }
+    : {};
   const mark = (
-    <g onClick={onClick} style={onClick ? { cursor: "pointer" } : undefined}>
+    <g
+      {...editProps}
+      onClick={onClick}
+      style={onClick || editing ? { cursor: "pointer" } : undefined}
+    >
       <circle
         data-pin-id={pin.id}
         cx={cx}
@@ -333,10 +461,10 @@ function PinMark({
         color="var(--wiki-text)"
         aria-hidden
       />
-      <title>{pin.label || es.dungeons.pinKinds[pin.kind]}</title>
+      <title>{name}</title>
     </g>
   );
-  if (pin.kind === "stairs" && pin.target.kind === "floor") {
+  if (!editing && pin.kind === "stairs" && pin.target.kind === "floor") {
     return (
       <Link
         href={`?piso=${pin.target.floorId}`}

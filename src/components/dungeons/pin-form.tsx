@@ -1,0 +1,256 @@
+"use client";
+
+import { Trash2 } from "lucide-react";
+import { useState } from "react";
+import { es } from "@/i18n/es";
+import { MAX_PIN_LABEL, MAX_PIN_NOTES, MAX_PIN_QUANTITY } from "@/lib/dungeons/limits";
+import { draftToFields, patchDraft, type PinDraft, type PinFields } from "@/lib/dungeons/pin-draft";
+import { PIN_KINDS } from "@/lib/dungeons/types";
+import { PageSearch, type PickedPage } from "../maps/page-search";
+
+const t = es.dungeons.pinForm;
+
+const control = "border-wiki-border bg-wiki-bg rounded-wiki border px-2 py-1 text-sm";
+const label = "text-wiki-muted text-xs tracking-wide uppercase";
+
+type ViewProps = {
+  /** Lo que se está editando (el estado lo tiene quien usa la vista). */
+  pin: PinDraft;
+  /** Los OTROS pisos de la mazmorra, para el destino de una escalera. */
+  floors: { id: string; name: string }[];
+  worldSlug: string;
+  /** Un pin nuevo no se puede borrar todavía. */
+  isNew: boolean;
+  pending: boolean;
+  /** Dónde cae el pin, en palabras (casilla o «sin lugar fijo»). */
+  placeText?: string | undefined;
+  error?: string | null | undefined;
+  onChange: (patch: Partial<PinDraft>) => void;
+  onSubmit: () => void;
+  onDelete: () => void;
+  onCancel: () => void;
+};
+
+// El formulario de un pin, sin estado propio (se prueba con renderToStaticMarkup): tipo, etiqueta, cantidad,
+// notas, página destino y, solo en una escalera, el piso destino.
+export function PinFormView({
+  pin,
+  floors,
+  worldSlug,
+  isNew,
+  pending,
+  placeText,
+  error,
+  onChange,
+  onSubmit,
+  onDelete,
+  onCancel,
+}: ViewProps) {
+  return (
+    <form
+      data-pin-form=""
+      aria-label={isNew ? t.titleNew : t.titleEdit}
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSubmit();
+      }}
+      className="border-wiki-accent rounded-wiki flex flex-col gap-3 border p-3"
+    >
+      <h2 className="text-lg font-bold">{isNew ? t.titleNew : t.titleEdit}</h2>
+      {placeText && <p className="text-wiki-muted text-xs">{placeText}</p>}
+
+      <label className="flex flex-col gap-1">
+        <span className={label}>{t.kind}</span>
+        <select
+          data-pin-kind=""
+          value={pin.kind}
+          onChange={(event) => onChange({ kind: event.target.value as PinDraft["kind"] })}
+          className={control}
+        >
+          {PIN_KINDS.map((kind) => (
+            <option key={kind} value={kind}>
+              {es.dungeons.pinKinds[kind]}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <label className="flex flex-col gap-1">
+        <span className={label}>{t.label}</span>
+        <input
+          data-pin-label=""
+          value={pin.label}
+          maxLength={MAX_PIN_LABEL}
+          placeholder={t.labelPlaceholder}
+          onChange={(event) => onChange({ label: event.target.value })}
+          className={control}
+        />
+      </label>
+
+      <label className="flex flex-col gap-1">
+        <span className={label}>{t.quantity}</span>
+        <input
+          data-pin-quantity=""
+          type="number"
+          min={1}
+          max={MAX_PIN_QUANTITY}
+          step={1}
+          value={pin.quantity}
+          onChange={(event) => onChange({ quantity: event.target.value })}
+          className={control}
+        />
+      </label>
+
+      <label className="flex flex-col gap-1">
+        <span className={label}>{t.notes}</span>
+        <textarea
+          data-pin-notes=""
+          value={pin.notes}
+          maxLength={MAX_PIN_NOTES}
+          rows={3}
+          onChange={(event) => onChange({ notes: event.target.value })}
+          className={control}
+        />
+      </label>
+
+      <div className="flex flex-col gap-1">
+        <p className={label}>{t.searchTitle}</p>
+        <p className="text-xs" aria-live="polite">
+          {pin.targetPageId ? t.targetPage(pin.targetPageTitle ?? "…") : t.noTarget}
+        </p>
+        <PageSearch
+          worldSlug={worldSlug}
+          disabled={pending}
+          onPick={(page: PickedPage) =>
+            onChange({ targetPageId: page.id, targetPageTitle: page.title })
+          }
+        />
+        {pin.targetPageId && (
+          <button
+            type="button"
+            data-pin-clear-page=""
+            disabled={pending}
+            onClick={() => onChange({ targetPageId: null, targetPageTitle: null })}
+            className="text-wiki-link self-start text-xs hover:underline disabled:opacity-60"
+          >
+            {t.clearPage}
+          </button>
+        )}
+      </div>
+
+      {pin.kind === "stairs" && (
+        <label className="flex flex-col gap-1">
+          <span className={label}>{t.targetFloor}</span>
+          <select
+            data-pin-floor=""
+            value={pin.targetFloorId ?? ""}
+            onChange={(event) => onChange({ targetFloorId: event.target.value || null })}
+            className={control}
+          >
+            <option value="">{t.noFloor}</option>
+            {floors.map((floor) => (
+              <option key={floor.id} value={floor.id}>
+                {floor.name}
+              </option>
+            ))}
+          </select>
+          {floors.length === 0 && (
+            <span className="text-wiki-muted text-xs">{t.noOtherFloors}</span>
+          )}
+        </label>
+      )}
+
+      <p role="alert" className="text-wiki-danger text-xs empty:hidden">
+        {error}
+      </p>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="submit"
+          data-pin-save=""
+          disabled={pending}
+          className="bg-wiki-accent text-wiki-bg rounded-wiki px-3 py-1 text-sm font-bold disabled:opacity-60"
+        >
+          {pending ? t.saving : t.save}
+        </button>
+        <button
+          type="button"
+          data-pin-cancel=""
+          onClick={onCancel}
+          className="border-wiki-border bg-wiki-panel rounded-wiki border px-3 py-1 text-sm"
+        >
+          {t.cancel}
+        </button>
+        {!isNew && (
+          <button
+            type="button"
+            data-pin-delete=""
+            disabled={pending}
+            onClick={onDelete}
+            className="border-wiki-danger text-wiki-danger rounded-wiki ml-auto inline-flex items-center gap-1 border px-3 py-1 text-sm disabled:opacity-60"
+          >
+            <Trash2 size={14} aria-hidden /> {t.delete}
+          </button>
+        )}
+      </div>
+    </form>
+  );
+}
+
+type Props = {
+  worldSlug: string;
+  floors: { id: string; name: string }[];
+  /** El borrador con el que arranca (si cambia el pin, quien lo usa cambia la `key`). */
+  initial: PinDraft;
+  /** Dónde cae: casilla relativa a la sala, o `null` en los dos si no tiene lugar fijo. */
+  place: { dx: number | null; dy: number | null };
+  isNew: boolean;
+  pending: boolean;
+  /** Guarda los campos; `true` si salió bien (entonces se cierra el formulario). */
+  onSave: (fields: PinFields) => Promise<boolean>;
+  onDelete: () => void;
+  onCancel: () => void;
+};
+
+// El formulario con su estado: arma los campos al guardar y no deja que un cambio de tipo deje un piso
+// destino colgado (lo suelta `patchDraft`).
+export function PinForm({
+  worldSlug,
+  floors,
+  initial,
+  place,
+  isNew,
+  pending,
+  onSave,
+  onDelete,
+  onCancel,
+}: Props) {
+  const [draft, setDraft] = useState(initial);
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = async () => {
+    const fields = draftToFields(draft, place);
+    if (!fields) {
+      setError(t.invalidQuantity);
+      return;
+    }
+    setError(null);
+    await onSave(fields);
+  };
+
+  return (
+    <PinFormView
+      pin={draft}
+      floors={floors}
+      worldSlug={worldSlug}
+      isNew={isNew}
+      pending={pending}
+      placeText={place.dx === null || place.dy === null ? t.unplaced : t.placed(place.dx, place.dy)}
+      error={error}
+      onChange={(patch) => setDraft((current) => patchDraft(current, patch))}
+      onSubmit={() => void submit()}
+      onDelete={onDelete}
+      onCancel={onCancel}
+    />
+  );
+}

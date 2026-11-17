@@ -149,4 +149,58 @@ describe("DungeonGridView", () => {
     expect(view(false)).not.toContain("data-resize-handle");
     expect(view(true)).toContain("data-resize-handle");
   });
+
+  describe("modo edición", () => {
+    const stairs = pin({
+      kind: "stairs",
+      target: { kind: "floor", floorId: "f2", floorName: "Piso 2" },
+    });
+    const door: Door = { id: "d1", x: 4, y: 3, side: "n", kind: "normal" };
+    const view = (extra: Partial<Parameters<typeof DungeonGridView>[0]>) =>
+      renderToStaticMarkup(
+        <DungeonGridView
+          floor={floor}
+          content={{ rooms: [room()], doors: [door], pins: [stairs] }}
+          cell={28}
+          selectedRoomId={null}
+          {...extra}
+        />,
+      );
+
+    it("las escaleras no enlazan (no navegan) y el pin se puede enfocar", () => {
+      const html = view({ editing: true });
+      expect(html).not.toContain("href=");
+      expect(html).not.toContain("<a ");
+      expect(html).toMatch(/<g[^>]*data-pin-hit="p1"[^>]*role="button"[^>]*tabindex="0"/);
+    });
+
+    it("fuera de edición el pin sigue enlazando y no es un botón", () => {
+      const html = view({});
+      expect(html).toContain('href="?piso=f2"');
+      expect(html).not.toContain("data-pin-hit");
+    });
+
+    it("cada puerta tiene una zona de toque más ancha que su trazo, solo en edición", () => {
+      const html = view({ editing: true });
+      expect(html).toMatch(/<line[^>]*data-door-hit="d1"[^>]*stroke="transparent"/);
+      const hit = /<line[^>]*data-door-hit="d1"[^>]*stroke-width="([\d.]+)"/.exec(html)?.[1];
+      const mark = /<line[^>]*data-door="d1"[^>]*stroke-width="([\d.]+)"/.exec(html)?.[1];
+      expect(Number(hit)).toBeGreaterThan(Number(mark));
+      expect(view({})).not.toContain("data-door-hit");
+    });
+
+    it("resalta el borde bajo el puntero y marca la puerta elegida", () => {
+      expect(view({ editing: true })).not.toContain("data-door-highlight");
+      const html = view({
+        editing: true,
+        edgeHighlight: { x: 3, y: 1, side: "w" },
+        selectedDoorId: "d1",
+      });
+      // borde vertical entre (2,1) y (3,1): x = 3 * 28 = 84, de y = 28 a 56
+      expect(html).toMatch(
+        /<line[^>]*data-door-highlight=""[^>]*x1="84"[^>]*y1="28"[^>]*x2="84"[^>]*y2="56"/,
+      );
+      expect(html).toContain('data-door-selected="true"');
+    });
+  });
 });

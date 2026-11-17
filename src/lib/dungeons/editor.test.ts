@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { canPlace, cellFromPoint, decideCommit, dragToRect, moveRect, resizeRect } from "./editor";
+import {
+  canPlace,
+  cellFromPoint,
+  decideCommit,
+  doorEdgeAt,
+  dragToRect,
+  findDoor,
+  moveRect,
+  pinCellAt,
+  resizeRect,
+} from "./editor";
 
 describe("cellFromPoint", () => {
   it("convierte píxeles en la casilla que los contiene", () => {
@@ -86,5 +96,65 @@ describe("decideCommit", () => {
 
   it("si el rectángulo no cambió no hace nada", () => {
     expect(decideCommit({ ...original }, original, others, 20, 15)).toBe("none");
+  });
+});
+
+describe("doorEdgeAt", () => {
+  // Dos salas pegadas: A en [0,3)×[0,2) y B en [3,5)×[0,2) comparten el borde x = 3
+  const rooms = [
+    { x: 0, y: 0, w: 3, h: 2 },
+    { x: 3, y: 0, w: 2, h: 2 },
+  ];
+
+  it("el borde compartido entre dos salas es válido", () => {
+    // píxeles con casilla de 10: el punto (31, 5) está pegado al borde vertical x = 3
+    expect(doorEdgeAt(31, 5, 10, rooms)).toEqual({ x: 3, y: 0, side: "w" });
+    expect(doorEdgeAt(29, 15, 10, rooms)).toEqual({ x: 3, y: 1, side: "w" });
+  });
+
+  it("un borde que no une dos salas no se ofrece", () => {
+    // borde exterior de la sala A, y borde interno de A
+    expect(doorEdgeAt(1, 5, 10, rooms)).toBeNull();
+    expect(doorEdgeAt(15, 11, 10, rooms)).toBeNull();
+    // fuera de las salas
+    expect(doorEdgeAt(100, 100, 10, rooms)).toBeNull();
+    // pegado al borde del plano, con coordenadas negativas
+    expect(doorEdgeAt(-3, 5, 10, rooms)).toBeNull();
+  });
+
+  it("también reconoce el borde horizontal entre salas apiladas", () => {
+    const stacked = [
+      { x: 0, y: 0, w: 2, h: 2 },
+      { x: 0, y: 2, w: 2, h: 2 },
+    ];
+    expect(doorEdgeAt(5, 19, 10, stacked)).toEqual({ x: 0, y: 2, side: "n" });
+  });
+});
+
+describe("findDoor", () => {
+  const doors = [{ id: "d1", x: 3, y: 0, side: "w" as const }];
+
+  it("encuentra la puerta que ya está en ese borde", () => {
+    expect(findDoor(doors, { x: 3, y: 0, side: "w" })?.id).toBe("d1");
+  });
+
+  it("distingue el lado y la posición", () => {
+    expect(findDoor(doors, { x: 3, y: 0, side: "n" })).toBeNull();
+    expect(findDoor(doors, { x: 3, y: 1, side: "w" })).toBeNull();
+  });
+});
+
+describe("pinCellAt", () => {
+  const rooms = [{ id: "r1", x: 2, y: 3, w: 4, h: 3 }];
+
+  it("da la sala y la posición relativa a su esquina", () => {
+    expect(pinCellAt(rooms, 2, 3)).toEqual({ roomId: "r1", dx: 0, dy: 0 });
+    expect(pinCellAt(rooms, 5, 5)).toEqual({ roomId: "r1", dx: 3, dy: 2 });
+  });
+
+  it("fuera de toda sala no hay lugar para un pin", () => {
+    expect(pinCellAt(rooms, 1, 3)).toBeNull();
+    expect(pinCellAt(rooms, 6, 3)).toBeNull();
+    expect(pinCellAt(rooms, 2, 6)).toBeNull();
   });
 });

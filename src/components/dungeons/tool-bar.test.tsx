@@ -43,4 +43,10 @@ describe("ToolBar", () => {
     expect(html).toContain("data-dungeon-error");
     expect(html).toContain(es.dungeons.errors.overlap);
   });
+
+  it("las seis herramientas están habilitadas (puerta y pin ya funcionan)", () => {
+    const html = render();
+    expect(html).not.toMatch(/ disabled(=""| )/);
+    expect(html).not.toContain(es.dungeons.tools.soon);
+  });
 });

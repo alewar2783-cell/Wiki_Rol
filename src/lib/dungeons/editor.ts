@@ -1,5 +1,12 @@
-import { insideGrid, normalizeRect, rectsOverlap } from "./geometry";
-import type { Rect } from "./types";
+import {
+  doorIsValid,
+  insideGrid,
+  nearestEdge,
+  normalizeRect,
+  rectsOverlap,
+  roomAt,
+} from "./geometry";
+import type { DoorSide, Rect } from "./types";
 
 // Cuentas puras del editor de mazmorras: de un gesto del puntero a un rectángulo de casillas.
 
@@ -71,4 +78,29 @@ export function decideCommit(
   }
   if (!canPlace(candidate, others, cols, rows)) return "reject";
   return original ? "change" : "create";
+}
+
+export type Edge = { x: number; y: number; side: DoorSide };
+
+/** El borde de casilla más cercano a un punto del plano (en píxeles), solo si ahí cabe una puerta. */
+export function doorEdgeAt(px: number, py: number, cell: number, rooms: Rect[]): Edge | null {
+  const edge = nearestEdge(px / cell, py / cell);
+  return doorIsValid(edge, rooms) ? edge : null;
+}
+
+/** La puerta que ya está en ese borde, si hay (una sola por borde). */
+export function findDoor<T extends Edge>(doors: T[], edge: Edge): T | null {
+  return (
+    doors.find((door) => door.x === edge.x && door.y === edge.y && door.side === edge.side) ?? null
+  );
+}
+
+/** La sala que contiene la casilla y la posición de un pin ahí, relativa a la esquina de la sala. */
+export function pinCellAt(
+  rooms: (Rect & { id: string })[],
+  x: number,
+  y: number,
+): { roomId: string; dx: number; dy: number } | null {
+  const room = rooms[roomAt(rooms, x, y)];
+  return room ? { roomId: room.id, dx: x - room.x, dy: y - room.y } : null;
 }

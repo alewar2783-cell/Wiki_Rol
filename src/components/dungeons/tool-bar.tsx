@@ -26,8 +26,8 @@ const TOOLS: { tool: Tool; Icon: ComponentType<{ size?: number; "aria-hidden"?: 
   { tool: "erase", Icon: Eraser },
 ];
 
-/** Las herramientas que ya funcionan. La tarea de puertas y pines suma `door` y `pin` acá. */
-export const READY_TOOLS: readonly Tool[] = ["select", "room", "corridor", "erase"];
+/** Las herramientas que ya funcionan (una que no esté acá se dibuja deshabilitada). */
+export const READY_TOOLS: readonly Tool[] = ["select", "room", "corridor", "door", "pin", "erase"];
 
 type Props = {
   editing: boolean;

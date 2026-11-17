@@ -1,3 +1,4 @@
+import { Pencil, Plus } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { es } from "@/i18n/es";
@@ -14,7 +15,6 @@ const t = es.dungeons;
 type Props = { room: Room; pins: Pin[]; worldSlug: string };
 
 export function RoomSheetView({ room, pins, worldSlug }: Props) {
-  const totals = new Map(summarizePins(pins).map((s) => [s.kind, s.total]));
   const measure = (value: string) => value || t.sheet.noValue;
 
   return (
@@ -42,26 +42,52 @@ export function RoomSheetView({ room, pins, worldSlug }: Props) {
       {room.description && <TextBlock title={t.sheet.description} text={room.description} />}
       {room.gmNotes && <TextBlock title={t.sheet.gmNotes} text={room.gmNotes} />}
 
-      <section className="flex flex-col gap-3">
-        <h3 className="text-wiki-muted text-xs font-bold tracking-wide uppercase">
-          {t.sheet.pins}
-        </h3>
-        {pins.length === 0 && <p className="text-wiki-muted text-sm">{t.sheet.noPins}</p>}
-        {PIN_KINDS.map((kind) => {
-          const ofKind = pins.filter((pin) => pin.kind === kind);
-          if (ofKind.length === 0) return null;
-          return (
-            <PinGroup
-              key={kind}
-              kind={kind}
-              total={totals.get(kind) ?? 0}
-              pins={ofKind}
-              worldSlug={worldSlug}
-            />
-          );
-        })}
-      </section>
+      <RoomPinsView pins={pins} worldSlug={worldSlug} />
     </article>
+  );
+}
+
+type PinsProps = {
+  pins: Pin[];
+  worldSlug: string;
+  /** Solo en modo edición: abre el pin para editarlo. */
+  onEditPin?: ((pinId: string) => void) | undefined;
+  /** Solo en modo edición: agrega un pin sin lugar fijo en el plano. */
+  onAddUnplaced?: (() => void) | undefined;
+};
+
+/** Los pines de la sala por tipo con sus totales; en modo edición suma el botón de editar de cada pin y «Agregar sin lugar fijo». */
+export function RoomPinsView({ pins, worldSlug, onEditPin, onAddUnplaced }: PinsProps) {
+  const totals = new Map(summarizePins(pins).map((s) => [s.kind, s.total]));
+  return (
+    <section className="flex flex-col gap-3">
+      <h3 className="text-wiki-muted text-xs font-bold tracking-wide uppercase">{t.sheet.pins}</h3>
+      {pins.length === 0 && <p className="text-wiki-muted text-sm">{t.sheet.noPins}</p>}
+      {PIN_KINDS.map((kind) => {
+        const ofKind = pins.filter((pin) => pin.kind === kind);
+        if (ofKind.length === 0) return null;
+        return (
+          <PinGroup
+            key={kind}
+            kind={kind}
+            total={totals.get(kind) ?? 0}
+            pins={ofKind}
+            worldSlug={worldSlug}
+            onEditPin={onEditPin}
+          />
+        );
+      })}
+      {onAddUnplaced && (
+        <button
+          type="button"
+          data-pin-add-unplaced=""
+          onClick={onAddUnplaced}
+          className="border-wiki-border bg-wiki-panel hover:bg-wiki-canvas rounded-wiki inline-flex items-center gap-1 self-start border px-3 py-1 text-sm"
+        >
+          <Plus size={14} aria-hidden /> {t.pinsEdit.add}
+        </button>
+      )}
+    </section>
   );
 }
 
@@ -88,11 +114,13 @@ function PinGroup({
   total,
   pins,
   worldSlug,
+  onEditPin,
 }: {
   kind: PinKind;
   total: number;
   pins: Pin[];
   worldSlug: string;
+  onEditPin?: ((pinId: string) => void) | undefined;
 }) {
   const Icon = PIN_KIND_ICONS[kind];
   return (
@@ -103,8 +131,22 @@ function PinGroup({
       </p>
       <ul className="mt-1 flex flex-col gap-1 pl-5 text-sm">
         {pins.map((pin) => (
-          <li key={pin.id} className="break-words">
-            <PinRow pin={pin} worldSlug={worldSlug} />
+          <li key={pin.id} className="flex items-start gap-1 break-words">
+            <div className="min-w-0 flex-1">
+              <PinRow pin={pin} worldSlug={worldSlug} />
+            </div>
+            {onEditPin && (
+              <button
+                type="button"
+                data-pin-edit={pin.id}
+                aria-label={t.pinsEdit.editPin(pinName(pin))}
+                title={t.pinsEdit.edit}
+                onClick={() => onEditPin(pin.id)}
+                className="border-wiki-border hover:bg-wiki-canvas rounded-wiki shrink-0 border p-1"
+              >
+                <Pencil size={12} aria-hidden />
+              </button>
+            )}
           </li>
         ))}
       </ul>
@@ -112,12 +154,19 @@ function PinGroup({
   );
 }
 
-function PinRow({ pin, worldSlug }: { pin: Pin; worldSlug: string }) {
+/** Cómo se llama un pin en la lista: su etiqueta, o a donde lleva, o su tipo. */
+function pinName(pin: Pin): string {
   const { target } = pin;
-  const text =
+  return (
     pin.label ||
     (target.kind === "page" ? target.title : target.kind === "floor" ? target.floorName : "") ||
-    t.pinKinds[pin.kind];
+    t.pinKinds[pin.kind]
+  );
+}
+
+function PinRow({ pin, worldSlug }: { pin: Pin; worldSlug: string }) {
+  const { target } = pin;
+  const text = pinName(pin);
   return (
     <>
       {target.kind === "page" ? (

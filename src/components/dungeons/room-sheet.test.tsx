@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { es } from "@/i18n/es";
 import type { Pin, Room } from "@/lib/dungeons/types";
-import { RoomSheetView } from "./room-sheet";
+import { RoomPinsView, RoomSheetView } from "./room-sheet";
 
 const room: Room = {
   id: "r1",
@@ -109,5 +109,39 @@ describe("RoomSheetView", () => {
     );
     expect(html).not.toContain("<script>");
     expect(html).toContain("&lt;script&gt;");
+  });
+});
+
+describe("RoomPinsView (modo edición)", () => {
+  const noop = () => {};
+  const view = (extra: Partial<Parameters<typeof RoomPinsView>[0]> = {}) =>
+    renderToStaticMarkup(
+      <RoomPinsView
+        pins={[pin(), pin({ id: "p2", dx: null, dy: null, label: "Cofre", kind: "loot" })]}
+        worldSlug="eldoria"
+        {...extra}
+      />,
+    );
+
+  it("en la ficha de solo lectura no hay botones de edición", () => {
+    const html = view();
+    expect(html).not.toContain("data-pin-edit");
+    expect(html).not.toContain("data-pin-add-unplaced");
+  });
+
+  it("en edición cada pin trae su botón de editar y se puede agregar uno sin lugar fijo", () => {
+    const html = view({ onEditPin: noop, onAddUnplaced: noop });
+    expect(html).toContain('data-pin-edit="p1"');
+    expect(html).toContain('data-pin-edit="p2"');
+    expect(html).toContain("data-pin-add-unplaced");
+    expect(html).toContain(es.dungeons.pinsEdit.add);
+    // los totales siguen saliendo
+    expect(html).toContain(es.dungeons.sheet.total(4));
+  });
+
+  it("sin pines igual se puede agregar uno", () => {
+    const html = view({ pins: [], onEditPin: noop, onAddUnplaced: noop });
+    expect(html).toContain(es.dungeons.sheet.noPins);
+    expect(html).toContain("data-pin-add-unplaced");
   });
 });
