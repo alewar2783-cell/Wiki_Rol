@@ -144,4 +144,29 @@ describe("RoomPinsView (modo edición)", () => {
     expect(html).toContain(es.dungeons.sheet.noPins);
     expect(html).toContain("data-pin-add-unplaced");
   });
+  it("en edición los pines con destino no son enlaces (no navegan ni sacan de la pantalla)", () => {
+    const pins = [
+      pin({
+        id: "pa",
+        label: "",
+        kind: "npc",
+        target: { kind: "page", pageId: "pg1", title: "Lyra", icon: null },
+      }),
+      pin({
+        id: "pb",
+        label: "",
+        kind: "stairs",
+        target: { kind: "floor", floorId: "f2", floorName: "Piso 2" },
+      }),
+    ];
+    const html = view({ pins, onEditPin: noop, onAddUnplaced: noop });
+    expect(html).not.toContain("href=");
+    expect(html).not.toContain("<a ");
+    expect(html).toContain("Lyra");
+    expect(html).toContain("Piso 2");
+    // fuera de edición siguen siendo enlaces
+    const readOnly = view({ pins });
+    expect(readOnly).toContain('href="?piso=f2"');
+    expect(readOnly).toContain("data-mention-id");
+  });
 });

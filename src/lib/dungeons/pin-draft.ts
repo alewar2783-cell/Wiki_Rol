@@ -49,10 +49,22 @@ export function draftOfPin(pin: Pin): PinDraft {
   };
 }
 
-/** Aplica un cambio al borrador. Un tipo que no es escalera no puede llevar a otro piso: lo suelta. */
+/**
+ * Aplica un cambio al borrador. Un pin lleva a una página o a un piso, nunca a los dos: elegir uno suelta el otro.
+ * Un tipo que no es escalera tampoco puede llevar a otro piso: lo suelta.
+ */
 export function patchDraft(draft: PinDraft, patch: Partial<PinDraft>): PinDraft {
-  const next = { ...draft, ...patch };
+  let next = { ...draft, ...patch };
+  if (patch.targetPageId) next = { ...next, targetFloorId: null };
+  else if (patch.targetFloorId) next = { ...next, targetPageId: null, targetPageTitle: null };
   return next.kind === "stairs" ? next : { ...next, targetFloorId: null };
+}
+
+/** Un piso destino que es el actual o que ya no existe (no está entre `floors`, los otros pisos) pasa a null. */
+export function normalizeDraft(draft: PinDraft, floors: { id: string }[]): PinDraft {
+  const known =
+    draft.targetFloorId !== null && floors.some((one) => one.id === draft.targetFloorId);
+  return known ? draft : { ...draft, targetFloorId: null };
 }
 
 /** Los campos listos para guardar, o `null` si la cantidad no es un entero de 1 a 999. */
@@ -72,6 +84,8 @@ export function draftToFields(
     quantity,
     notes: draft.notes.trim(),
     target_page_id: draft.targetPageId,
-    target_floor_id: draft.kind === "stairs" ? draft.targetFloorId : null,
+    // por las dudas, si hubiera los dos destinos gana la página (la base y la pantalla solo guardan uno)
+    target_floor_id:
+      draft.kind === "stairs" && draft.targetPageId === null ? draft.targetFloorId : null,
   };
 }

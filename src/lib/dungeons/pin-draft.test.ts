@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { draftOfPin, draftToFields, emptyDraft, patchDraft } from "./pin-draft";
+import { draftOfPin, draftToFields, emptyDraft, normalizeDraft, patchDraft } from "./pin-draft";
 import type { Pin } from "./types";
 
 const pin: Pin = {
@@ -81,5 +81,38 @@ describe("pin-draft", () => {
   it("solo una escalera lleva el piso destino al guardar", () => {
     const loose = { ...emptyDraft(), kind: "loot" as const, targetFloorId: "f2" };
     expect(draftToFields(loose, { dx: 0, dy: 0 })?.target_floor_id).toBeNull();
+  });
+  it("elegir una página suelta el piso destino, y elegir un piso suelta la página", () => {
+    const stairs = draftOfPin(pin);
+    const withPage = patchDraft(stairs, { targetPageId: "pg", targetPageTitle: "Mira" });
+    expect(withPage.targetPageId).toBe("pg");
+    expect(withPage.targetFloorId).toBeNull();
+    const back = patchDraft(withPage, { targetFloorId: "f3" });
+    expect(back.targetFloorId).toBe("f3");
+    expect(back.targetPageId).toBeNull();
+    expect(back.targetPageTitle).toBeNull();
+  });
+
+  it("quitar un destino no toca el otro, y otros cambios tampoco", () => {
+    const stairs = draftOfPin(pin);
+    expect(patchDraft(stairs, { targetPageId: null, targetPageTitle: null }).targetFloorId).toBe(
+      "f2",
+    );
+    expect(patchDraft(stairs, { targetFloorId: null }).targetPageId).toBeNull();
+    expect(patchDraft(stairs, { label: "x" }).targetFloorId).toBe("f2");
+  });
+
+  it("nunca arma los dos destinos a la vez", () => {
+    const both = { ...draftOfPin(pin), targetPageId: "pg", targetPageTitle: "Mira" };
+    const fields = draftToFields(both, { dx: 0, dy: 0 });
+    expect(fields?.target_page_id === null || fields?.target_floor_id === null).toBe(true);
+  });
+
+  it("al abrir un pin, un piso destino que es el actual o ya no existe pasa a null", () => {
+    const floors = [{ id: "f3", name: "Torre" }];
+    expect(normalizeDraft(draftOfPin(pin), floors).targetFloorId).toBeNull();
+    const ok = { ...draftOfPin(pin), targetFloorId: "f3" };
+    expect(normalizeDraft(ok, floors).targetFloorId).toBe("f3");
+    expect(normalizeDraft(emptyDraft(), floors).targetFloorId).toBeNull();
   });
 });

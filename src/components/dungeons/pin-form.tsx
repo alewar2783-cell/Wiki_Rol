@@ -157,6 +157,7 @@ export function PinFormView({
           {floors.length === 0 && (
             <span className="text-wiki-muted text-xs">{t.noOtherFloors}</span>
           )}
+          <span className="text-wiki-muted text-xs">{t.oneTarget}</span>
         </label>
       )}
 

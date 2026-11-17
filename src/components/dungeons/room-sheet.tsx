@@ -133,7 +133,7 @@ function PinGroup({
         {pins.map((pin) => (
           <li key={pin.id} className="flex items-start gap-1 break-words">
             <div className="min-w-0 flex-1">
-              <PinRow pin={pin} worldSlug={worldSlug} />
+              <PinRow pin={pin} worldSlug={worldSlug} editing={onEditPin !== undefined} />
             </div>
             {onEditPin && (
               <button
@@ -164,12 +164,15 @@ function pinName(pin: Pin): string {
   );
 }
 
-function PinRow({ pin, worldSlug }: { pin: Pin; worldSlug: string }) {
+function PinRow({ pin, worldSlug, editing }: { pin: Pin; worldSlug: string; editing: boolean }) {
   const { target } = pin;
   const text = pinName(pin);
   return (
     <>
-      {target.kind === "page" ? (
+      {/* En edición el nombre es texto: un enlace sacaría al GM de la pantalla con un formulario abierto */}
+      {editing ? (
+        text
+      ) : target.kind === "page" ? (
         <Link
           href={pageHref(worldSlug, target.pageId, target.title)}
           data-mention-id={target.pageId}

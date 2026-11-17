@@ -2113,6 +2113,7 @@ export const es = {
       clearPage: "Quitar la página",
       targetFloor: "Piso destino",
       noFloor: "Sin piso destino",
+      oneTarget: "Lleva a una página o a un piso, no a los dos: elegir uno quita el otro.",
       noOtherFloors: "No hay otros pisos: creá uno para que la escalera lleve a algún lado.",
       placed: (dx: number, dy: number) => `Casilla ${dx + 1}, ${dy + 1} de la sala`,
       unplaced: "Sin lugar fijo en el plano.",

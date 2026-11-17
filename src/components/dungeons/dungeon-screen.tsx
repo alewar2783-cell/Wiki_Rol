@@ -4,7 +4,7 @@ import { Minus, Plus } from "lucide-react";
 import { type PointerEvent, useEffect, useRef, useState } from "react";
 import { es } from "@/i18n/es";
 import { canPlace, type Tool } from "@/lib/dungeons/editor";
-import { draftOfPin, emptyDraft, type PinFields } from "@/lib/dungeons/pin-draft";
+import { draftOfPin, emptyDraft, normalizeDraft, type PinFields } from "@/lib/dungeons/pin-draft";
 import type { DoorKind, Floor, FloorContent, Rect, RoomType } from "@/lib/dungeons/types";
 import {
   createRoom,
@@ -215,6 +215,8 @@ export function DungeonScreen({ dungeon, floors, floor, content, worldSlug }: Pr
     pinEditor?.mode === "new"
       ? (content.rooms.find((room) => room.id === pinEditor.roomId)?.id ?? null)
       : (editedPin?.roomId ?? null);
+  // Destinos posibles de una escalera: los otros pisos de la mazmorra
+  const otherFloors = floors.filter((one) => one.id !== floor.id);
   const showPinForm = editing && pinEditor !== null && pinFormRoomId !== null;
 
   // En pantallas angostas el panel queda debajo del plano: al abrir un formulario se lo trae a la vista
@@ -334,8 +336,10 @@ export function DungeonScreen({ dungeon, floors, floor, content, worldSlug }: Pr
                   : `${pinEditor.roomId}:${pinEditor.dx}:${pinEditor.dy}`
               }
               worldSlug={worldSlug}
-              floors={floors.filter((one) => one.id !== floor.id)}
-              initial={editedPin ? draftOfPin(editedPin) : emptyDraft()}
+              floors={otherFloors}
+              initial={
+                editedPin ? normalizeDraft(draftOfPin(editedPin), otherFloors) : emptyDraft()
+              }
               place={
                 editedPin
                   ? { dx: editedPin.dx, dy: editedPin.dy }
