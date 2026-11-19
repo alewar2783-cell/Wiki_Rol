@@ -104,7 +104,7 @@ inteligencia elige el mejor en cada turno:
 
 **Bloquear** (daño contra daño; el defensor bloquea con DMG si tiene arma y con F si no):
 - DJ > DE: no recibe daño, sí los efectos.
-- DJ < DE: recibe **85 % × (DE − DJ)** y los efectos.
+- DJ < DE: recibe **85 % × (DE − DJ)** y los efectos. Ejemplo: DE = 20, DJ = 10 → 8,5 → **9** (redondeo al más cercano).
 - **Empate:** recibe el **15 % de DE** y los efectos.
 
 **Desviar** (V y daño contra V y daño):
