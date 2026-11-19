@@ -157,7 +157,7 @@ describe("logLines", () => {
     const causes = ["unguarded", "tie", "block", "deflect", "loop"] as const;
     const texts = causes.map((cause) => text({ ...damage, cause }));
     expect(new Set(texts).size).toBe(causes.length);
-    expect(texts.every((x) => x.includes("de daño por "))).toBe(true);
+    expect(texts.every((x) => x?.includes("de daño por "))).toBe(true);
   });
 
   it("deja cada evento bajo su ataque aunque haya un contraataque anidado", () => {
