@@ -1799,14 +1799,14 @@ isOneToOne: false
                   ]
                 },"worlds": {
                   Row: {
-                    "ability_use_policy": string,"created_at": string,"default_sheet_template_id": string | null,"deleted_at": string | null,"description": string | null,"effect_recipe": NonNullable<Json>,"id": string,"journals_folder_id": string | null,"mini_models_folder_id": string | null,"name": string,"notify_reveals": boolean,"owner_id": string,"settings": NonNullable<Json>,"slug": string,"updated_at": string
+                    "ability_use_policy": string,"combat_stat_map": NonNullable<Json>,"combat_system": string,"created_at": string,"default_sheet_template_id": string | null,"deleted_at": string | null,"description": string | null,"effect_recipe": NonNullable<Json>,"id": string,"journals_folder_id": string | null,"mini_models_folder_id": string | null,"name": string,"notify_reveals": boolean,"owner_id": string,"settings": NonNullable<Json>,"slug": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "ability_use_policy"?: string,"created_at"?: string,"default_sheet_template_id"?: string | null,"deleted_at"?: string | null,"description"?: string | null,"effect_recipe"?: NonNullable<Json>,"id"?: string,"journals_folder_id"?: string | null,"mini_models_folder_id"?: string | null,"name": string,"notify_reveals"?: boolean,"owner_id": string,"settings"?: NonNullable<Json>,"slug": string,"updated_at"?: string
+                    "ability_use_policy"?: string,"combat_stat_map"?: NonNullable<Json>,"combat_system"?: string,"created_at"?: string,"default_sheet_template_id"?: string | null,"deleted_at"?: string | null,"description"?: string | null,"effect_recipe"?: NonNullable<Json>,"id"?: string,"journals_folder_id"?: string | null,"mini_models_folder_id"?: string | null,"name": string,"notify_reveals"?: boolean,"owner_id": string,"settings"?: NonNullable<Json>,"slug": string,"updated_at"?: string
                   }
                   Update: {
-                    "ability_use_policy"?: string,"created_at"?: string,"default_sheet_template_id"?: string | null,"deleted_at"?: string | null,"description"?: string | null,"effect_recipe"?: NonNullable<Json>,"id"?: string,"journals_folder_id"?: string | null,"mini_models_folder_id"?: string | null,"name"?: string,"notify_reveals"?: boolean,"owner_id"?: string,"settings"?: NonNullable<Json>,"slug"?: string,"updated_at"?: string
+                    "ability_use_policy"?: string,"combat_stat_map"?: NonNullable<Json>,"combat_system"?: string,"created_at"?: string,"default_sheet_template_id"?: string | null,"deleted_at"?: string | null,"description"?: string | null,"effect_recipe"?: NonNullable<Json>,"id"?: string,"journals_folder_id"?: string | null,"mini_models_folder_id"?: string | null,"name"?: string,"notify_reveals"?: boolean,"owner_id"?: string,"settings"?: NonNullable<Json>,"slug"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -2678,6 +2678,9 @@ isOneToOne: false
                            },
 "set_world_ability_public":
 { Args: { "p_id": string,"p_public": boolean }; Returns: undefined
+                           },
+"set_world_combat_settings":
+{ Args: { "p_stat_map": Json,"p_system": string,"p_world_id": string }; Returns: undefined
                            },
 "set_world_effect_recipe":
 { Args: { "p_recipe": Json,"p_world_id": string }; Returns: undefined

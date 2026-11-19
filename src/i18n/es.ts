@@ -2307,6 +2307,25 @@ export const es = {
     seeInGraph: "Ver en el grafo",
   },
   combat: {
+    settings: {
+      title: "Combate",
+      systemLabel: "Sistema de combate",
+      none: "Ninguno",
+      rolleandou: "Rolleandou",
+      hint: "Con un sistema elegido, el GM tiene el simulador de combate. Indicá la clave del campo de la ficha de cada stat.",
+      save: "Guardar",
+      saved: "Guardado",
+      fields: {
+        v: "Velocidad",
+        precision: "Precisión",
+        f: "Fuerza",
+        dmg: "Daño",
+        dmgD: "Daño a distancia",
+        dmgM: "Daño mágico",
+        hp: "Vida",
+        mana: "Maná",
+      },
+    },
     log: {
       attackKind: {
         melee: "cuerpo a cuerpo",
