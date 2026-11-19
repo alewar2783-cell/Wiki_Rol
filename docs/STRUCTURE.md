@@ -88,6 +88,7 @@ wiki-rol/
 │   │       ├── timeline/[timelineId]/
 │   │       ├── grafo/                         # Grafo de conexiones (F10a): pantalla y filtros por la dirección
 │   │       ├── mazmorras/[dungeonId]/         # Mazmorras (etapa 1, solo GM): la lista y la pantalla de una mazmorra (`?piso=` elige el piso)
+│   │       ├── simulador/                     # Simulador de combate (parte 1, solo GM): armar bandos, pelea única y paso a paso
 │   │       ├── campaigns/[campaignId]/        # Campaña: descripción y sus partidas
 │   │       ├── play/[playthroughId]/          # Partida: grupo, sesiones, roll log, notas
 │   │       │   ├── sessions/[sessionId]/
@@ -100,6 +101,7 @@ wiki-rol/
 │   ├── components/
 │   │   ├── ui/                   # shadcn/ui (primitivos genéricos)
 │   │   ├── graph/                # Grafo (F10a): lienzo Cytoscape, barra de filtros, lista, avisos, vista previa y panel «Conexiones» (partes *View testeables)
+│   │   ├── combat/               # Simulador de combate (parte 1): armado de bandos, enemigo rápido, editor «¿Y si…?», corrida y registro (partes *View puras) — lógica en lib/combat/ y engines/combat/
 │   │   ├── dungeons/             # Mazmorras (etapa 1): plano SVG, ficha, barra de herramientas, gestos, formularios, generador y bloque (partes *View puras y testeables) — lógica pura en lib/dungeons/
 │   │   └── shell/                # Sidebar, Topbar, Breadcrumbs, CommandPalette
 │   ├── features/                 # Un directorio por dominio (vertical slices)
@@ -139,6 +141,7 @@ wiki-rol/
 │   │   ├── dice/                 # parser + evaluador de notación de dados
 │   │   ├── formula/              # parser + evaluador de fórmulas y grafo de dependencias
 │   │   ├── calendar/             # conversión día absoluto ↔ fecha de calendario
+│   │   ├── combat/               # Simulador de combate (parte 1): tipos, azar con semilla, eventos, probabilidades y las reglas de Rolleandou (`rolleandou/`) detrás de una interfaz de «sistema»
 │   │   └── ordering/             # índices fraccionales para posiciones
 │   ├── server/                   # Solo servidor ("server-only")
 │   │   ├── supabase.ts           # createServerClient con cookies del usuario
@@ -149,6 +152,7 @@ wiki-rol/
 │   ├── lib/                      # Utilidades compartidas (cliente y servidor)
 │   │   ├── graph/                # Grafo (F10a), lógica pura: tipos y lectura de la respuesta, parámetros de la dirección, estilo (tamaños, colores con contraste, aristas, íconos) y elementos de Cytoscape
 │   │   ├── fog/                  # Niebla de guerra (F9b), lógica pura: máscara (grilla de bits), historial, esquema Zod, elección de partida
+│   │   ├── combat/               # Simulador de combate (parte 1), lógica pura: registro en español, ficha → combatiente y mapa de stats
 │   │   ├── dungeons/             # Mazmorras (etapa 1), lógica pura: tipos, límites, geometría, esquemas Zod, generador con semilla, generador de contenido de salas con sus tablas de frases (1b), gestos del editor y borrador del pin
 │   │   ├── supabase-browser.ts
 │   │   └── database.types.ts     # Generado: `supabase gen types`
@@ -189,6 +193,22 @@ Función pedida el 2026-11-17 (fuera del ROADMAP original; ver [guía](guias/maz
 | Textos | `src/i18n/es.ts` (sección `dungeons`, `nav.dungeons`, `blocks.types.dungeon_embed`) |
 
 **Regla del proyecto que se cumplió acá:** cada pantalla con estado tiene una **vista pura** (`DungeonGridView`, `RoomSheetView`, `PinFormView`, `DungeonEmbedView`, `GenerateDialogView`…) que se prueba con `renderToStaticMarkup`, porque Vitest no trae una librería de DOM.
+
+### 3.2 Simulador de combate (parte 1): dónde está cada cosa
+
+Función pedida el 2026-11-18/19 (fuera del ROADMAP original; ver [guía](guias/SC-simulador-combate.md)). Solo el GM la ve.
+
+| Qué | Dónde |
+|---|---|
+| Pantalla | `src/app/w/[worldSlug]/simulador/page.tsx` |
+| Motor puro (sin React ni Supabase) | `src/engines/combat/`: `types.ts`, `rng.ts` (azar con semilla), `dice.ts`, `events.ts`, `odds.ts` (probabilidades exactas), `system.ts` (interfaz de «sistema» y `runFight`) y `rolleandou/` (`attack.ts`, `defenses.ts`, `fight.ts`, `ai.ts`), cada uno con su `*.test.ts` al lado |
+| Lógica pura de la app | `src/lib/combat/`: `log-text.ts` (registro y resumen en español), `from-sheet.ts` (ficha → combatiente) y `stat-map.ts` (claves por defecto del mapa de stats) |
+| Componentes | `src/components/combat/`: `simulator.tsx` (estado), `setup-view.tsx`, `quick-enemy-form.tsx`, `combatant-editor.tsx`, `run-view.tsx`, `log-view.tsx`, `setup-state.ts` y `run-state.ts`; y `src/components/settings/combat-settings.tsx` (Ajustes → Combate) |
+| Servidor | `src/server/queries/combat.ts` (`getWorldCombatSettings`, `getCombatRoster`) y `src/server/actions/combat.ts` (`setCombatSettings`, `loadCombatant`) |
+| Menú | la entrada «Simulador» en `src/components/shell/sidebar.tsx`, `app-shell.tsx` y `src/app/w/[worldSlug]/layout.tsx` (solo se muestra al GM sin «Ver como…» y con un sistema elegido) |
+| Base | `supabase/migrations/20261125120000_combat_settings.sql` (`worlds.combat_system`, `worlds.combat_stat_map` y `set_world_combat_settings`); tipos en `src/lib/database.types.ts` |
+| Pruebas | Vitest junto al código (los motores exigen cobertura ≥ 95 %); pgTAP `supabase/tests/combat_settings.test.sql`; e2e `e2e/combat.spec.ts` |
+| Textos | `src/i18n/es.ts` (sección `combat`, `nav.simulator`) |
 
 ---
 

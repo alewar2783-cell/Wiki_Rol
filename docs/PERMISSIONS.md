@@ -50,6 +50,7 @@
 | Mapas: pines, capas | ✅ | Ver lo visible (❓ M-04 pines propios) | ❌ |
 | Grafo de conexiones (F10a): ver la pantalla «Grafo» y el panel «Conexiones» | ✅ (todo lo no borrado; con «Ver como…», lo del jugador simulado) | ✅ (solo lo que ve; sin editar) | ❌ |
 | Mazmorras (etapa 1): ver la sección «Mazmorras» y leer o escribir `dungeons`, `dungeon_floors`, `dungeon_rooms`, `dungeon_doors` y `dungeon_pins` (salas, puertas, pines, notas del GM), y generar pisos o el contenido de una sala | ✅ (con «Ver como…» recibe 404, ver §8) | ❌ (ni la entrada del menú ni una sola fila: 404 en las pantallas) | ❌ |
+| Simulador de combate (parte 1): ver la pantalla «Simulador» y su entrada del menú, y elegir el sistema de combate y el mapa de stats en Ajustes (`set_world_combat_settings`) | ✅ (solo con un sistema elegido; con «Ver como…» recibe 404, ver §8) | ❌ (ni la entrada del menú ni la pantalla: 404) | ❌ |
 | Bloque «Mazmorra» (`dungeon_embed`): insertarlo o cambiar su mazmorra | ✅ | ❌ (si ve una página con el bloque, lee «Mazmorra no disponible»; ver §3.10) | ❌ |
 | Niebla de guerra (F9b): activar, pintar y desactivar | ✅ | ❌ (ve solo la niebla de **su** partida, ya dibujada; con participación activa, solo la suya) | ❌ |
 | Editor de imágenes (F9a): editar, aplicar y volver a la original; ver las anotaciones y filtros guardados (`image_edits`) | ✅ | ❌ (ve solo la imagen resultante, si ve el bloque, mapa o capa que la usa) | ❌ |
@@ -243,6 +244,15 @@ Las mazmorras **no usan visibilidad**: en esta etapa no hay nada que revelar, so
 - **Enlaces de un pin a una página:** el GM ve todas las páginas de su mundo, así que no hay enmascarado (`???`) en esta etapa. Hará falta en la etapa 3, cuando un jugador pueda ver pines. La página destino es de **su mismo mundo** (clave foránea compuesta) y, si se borra, el enlace queda en `null`.
 - **Canario:** el seed trae la mazmorra `CANARIO-mazmorra` (ver §9.2, punto 9).
 
+### 3.11 Simulador de combate (parte 1, solo GM)
+
+El simulador **no guarda nada**: corre en el navegador sobre copias de las fichas, así que no hay tablas nuevas que proteger, solo la configuración del mundo y quién ve la pantalla.
+
+- **Configuración:** `worlds.combat_system` y `worlds.combat_stat_map` se escriben **solo** con `set_world_combat_settings` (`security definer`): si quien llama no está en `my_gm_world_ids()` responde `42501`, y un sistema o mapa inválido da `22023`. `anon` no tiene permiso de ejecución. Pruebas: `supabase/tests/combat_settings.test.sql`.
+- **Pantalla:** `/w/<slug>/simulador` muestra «Página no encontrada» (el 404 de siempre, F-20) a quien no sea el GM del mundo, **al GM con «Ver como…»** y también cuando el mundo tiene el sistema en «Ninguno». El estado HTTP puede ser 200 porque la pantalla se arma en streaming; el contenido no filtra nada. La entrada «Simulador» del menú solo se dibuja para el GM sin «Ver como…» y con un sistema elegido.
+- **Acciones del servidor** (`src/server/actions/combat.ts`): `setCombatSettings` valida con zod y deja a la base decidir quién puede; `loadCombatant` (trae una ficha como combatiente) responde error a quien no sea GM del mundo y lee la ficha con la sesión del GM (la RLS de siempre); `setCombatSettings` también rechaza «Ver como…». Las consultas `getWorldCombatSettings` y `getCombatRoster` solo se piden desde la pantalla del GM.
+- **Lo que no pasa:** el simulador **nunca escribe** en fichas, recursos ni `roll_log`; un e2e lo comprueba (la vida de Lyra y el Registro de tiradas quedan iguales).
+
 ---
 
 ## 4. Jerarquía de páginas (S-01)
@@ -367,6 +377,7 @@ Las mazmorras **no usan visibilidad**: en esta etapa no hay nada que revelar, so
 | F-30 | **Respaldos** con todos los secretos | Cifrados con contraseña del GM, en repositorio privado (STRUCTURE ADR-010). |
 | F-31 | **Notificación** que menciona algo oculto | El texto se arma con datos visibles para el destinatario (NOTIF-04). |
 | F-32 | **Mazmorras**: datos del GM (salas, notas, pines) y el `dungeon_id` del bloque | Las cinco tablas son solo del GM (RLS) y las pantallas dan 404 a todos los demás. El bloque «Mazmorra» solo lo inserta el GM y a un jugador le dice «Mazmorra no disponible» sin traer ningún dato; el único dato que viaja con la página es el uuid de la mazmorra (aceptado). Canario `CANARIO-mazmorra`. §3.10. |
+| F-33 | **Simulador de combate**: la pantalla y la configuración del sistema | Solo el GM: 404 en la pantalla (también con «Ver como…» o con el sistema en «Ninguno») y sin entrada en el menú; `set_world_combat_settings` rechaza a cualquiera que no sea el GM. No guarda nada en fichas ni en el Registro de tiradas. §3.11. |
 
 ---
 
@@ -377,6 +388,7 @@ Las mazmorras **no usan visibilidad**: en esta etapa no hay nada que revelar, so
 - Las funciones de §3.4 leen `current_setting('request.headers')`: si la cabecera está presente **y** el usuario es GM de ese mundo, devuelven *no GM* y las participaciones simuladas (con su participación activa).
 - Solo puede **reducir** privilegios, nunca ampliarlos. En modo "ver como" las escrituras están deshabilitadas (UI + RLS).
 - Las pantallas de mazmorras (etapa 1) no existen para un jugador, así que con «Ver como…» el GM recibe 404 en ellas y no se le muestra la entrada del menú (§3.10).
+- El simulador de combate tampoco existe para un jugador: con «Ver como…» el GM recibe 404 en `/simulador` y no ve su entrada del menú (§3.11).
 
 ---
 

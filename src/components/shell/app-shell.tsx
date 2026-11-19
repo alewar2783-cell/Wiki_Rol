@@ -28,6 +28,8 @@ type AppShellProps = {
   mapsHref?: string | undefined;
   /** Las mazmorras (solo el GM). */
   dungeonsHref?: string | undefined;
+  /** El simulador de combate (solo el GM, con un sistema de combate). */
+  simulatorHref?: string | undefined;
   /** El grafo de conexiones (F10a), para todos los miembros (el contenido lo filtra la base). */
   graphHref?: string | undefined;
   /** La ficha de partida del personaje activo (F5.5), si tiene. */
@@ -53,6 +55,7 @@ export function AppShell({
   catalogHref,
   mapsHref,
   dungeonsHref,
+  simulatorHref,
   graphHref,
   sheetHref,
   journalHref,
@@ -81,6 +84,7 @@ export function AppShell({
             catalogHref={catalogHref}
             mapsHref={mapsHref}
             dungeonsHref={dungeonsHref}
+            simulatorHref={simulatorHref}
             graphHref={graphHref}
             journalHref={journalHref}
             requestsHref={requestsHref}
@@ -106,6 +110,7 @@ export function AppShell({
             catalogHref={catalogHref}
             mapsHref={mapsHref}
             dungeonsHref={dungeonsHref}
+            simulatorHref={simulatorHref}
             graphHref={graphHref}
             journalHref={journalHref}
             requestsHref={requestsHref}

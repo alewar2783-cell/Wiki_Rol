@@ -1,0 +1,137 @@
+"use client";
+
+import { useState } from "react";
+import type { StatKey } from "@/engines/combat/types";
+import { es } from "@/i18n/es";
+import {
+  type CombatantTemplate,
+  formulaError,
+  isStatEmpty,
+  STAT_KEYS,
+  usableAttacks,
+} from "./setup-state";
+
+const inputClass = "border-wiki-border bg-wiki-bg rounded-wiki w-full border px-2 py-1 text-sm";
+const emptyStats: Record<StatKey, string> = {
+  v: "",
+  precision: "",
+  f: "",
+  dmg: "",
+  dmgD: "",
+  dmgM: "",
+};
+
+/** Un número entero de 0 o más escrito en un campo; null si no lo es. */
+function parseWhole(text: string): number | null {
+  const value = Number(text);
+  return text.trim() !== "" && Number.isInteger(value) && value >= 0 ? value : null;
+}
+
+/** «Enemigo rápido»: un combatiente armado a mano (nombre, HP, maná y los 6 dados), sin ficha. */
+export function QuickEnemyForm({ onAdd }: { onAdd: (template: CombatantTemplate) => void }) {
+  const t = es.combat.setup.quick;
+  const labels = es.combat.log.statLabel;
+  const [name, setName] = useState("");
+  const [hp, setHp] = useState("10");
+  const [mana, setMana] = useState("0");
+  const [stats, setStats] = useState(emptyStats);
+
+  const hpValue = parseWhole(hp);
+  const manaValue = parseWhole(mana);
+  const errors = {
+    name: name.trim() === "" ? t.nameRequired : null,
+    hp: hpValue === null || hpValue < 1 ? t.hpInvalid : null,
+    mana: manaValue === null ? t.manaInvalid : null,
+  };
+  const statErrors = STAT_KEYS.map((key) =>
+    isStatEmpty(stats[key]) ? null : formulaError(stats[key]),
+  );
+  const invalid =
+    errors.name !== null ||
+    errors.hp !== null ||
+    errors.mana !== null ||
+    statErrors.some((error) => error !== null);
+
+  const submit = () => {
+    if (invalid || hpValue === null || manaValue === null) return;
+    onAdd({
+      name: name.trim(),
+      stats,
+      vars: {},
+      hp: hpValue,
+      hpMax: hpValue,
+      mana: manaValue,
+      manaMax: manaValue,
+      attacks: usableAttacks(stats),
+      personality: "balanced",
+      farOrReady: false,
+      canSurrender: true,
+    });
+    setName("");
+    setStats(emptyStats);
+  };
+
+  return (
+    <fieldset className="border-wiki-border rounded-wiki flex flex-col gap-2 border p-2 text-sm">
+      <legend className="px-1 font-bold">{t.title}</legend>
+      <div className="grid grid-cols-2 gap-2">
+        <label className="col-span-2 flex flex-col gap-1">
+          {t.name}
+          <input
+            className={inputClass}
+            value={name}
+            maxLength={60}
+            onChange={(event) => setName(event.target.value)}
+          />
+        </label>
+        <label className="flex flex-col gap-1">
+          {t.hp}
+          <input
+            className={inputClass}
+            inputMode="numeric"
+            value={hp}
+            onChange={(event) => setHp(event.target.value)}
+          />
+        </label>
+        <label className="flex flex-col gap-1">
+          {t.mana}
+          <input
+            className={inputClass}
+            inputMode="numeric"
+            value={mana}
+            onChange={(event) => setMana(event.target.value)}
+          />
+        </label>
+        {STAT_KEYS.map((key, index) => (
+          <label key={key} className="flex flex-col gap-1">
+            {labels[key]}
+            <input
+              className={inputClass}
+              value={stats[key]}
+              aria-invalid={statErrors[index] !== null}
+              onChange={(event) => setStats({ ...stats, [key]: event.target.value })}
+            />
+            {statErrors[index] && (
+              <span role="alert" className="text-wiki-danger text-xs">
+                {statErrors[index]}
+              </span>
+            )}
+          </label>
+        ))}
+      </div>
+      {(errors.hp ?? errors.mana) && (
+        <p role="alert" className="text-wiki-danger text-xs">
+          {errors.hp ?? errors.mana}
+        </p>
+      )}
+      <button
+        type="button"
+        disabled={invalid}
+        onClick={submit}
+        className="border-wiki-border rounded-wiki self-start border px-3 py-1 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {t.add}
+      </button>
+    </fieldset>
+  );
+}

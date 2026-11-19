@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { ConfirmButton } from "@/components/pages/confirm-button";
 import { CharacterForm } from "@/components/settings/character-form";
 import { AbilityPolicySetting } from "@/components/settings/ability-policy-setting";
+import { CombatSettings } from "@/components/settings/combat-settings";
 import { NotifyRevealsToggle } from "@/components/settings/notify-reveals-toggle";
 import { StatusSelect } from "@/components/settings/status-select";
 import { TrashByName } from "@/components/settings/trash-by-name";
@@ -23,6 +24,7 @@ import { getExpansionsAdmin } from "@/server/queries/expansions";
 import { getThemeAdmin } from "@/server/queries/theme";
 import { getTemplates } from "@/server/queries/templates";
 import { getAbilityUsePolicy } from "@/server/queries/abilities";
+import { getWorldCombatSettings } from "@/server/queries/combat";
 import { getNotifyReveals, getWorldBySlug, listWorldCharacters } from "@/server/queries/worlds";
 
 export const metadata: Metadata = { title: `${es.settings.title} — ${es.app.name}` };
@@ -67,6 +69,7 @@ async function SettingsContent({ params }: { params: Promise<{ worldSlug: string
     sheets,
     effectRecipe,
     abilityPolicy,
+    combatSettings,
     themeAdmin,
   ] = await Promise.all([
     listWorldCharacters(world.id),
@@ -77,6 +80,8 @@ async function SettingsContent({ params }: { params: Promise<{ worldSlug: string
     getWorldSheetList(world.id),
     getWorldEffectRecipe(world.id),
     getAbilityUsePolicy(world.id),
+    // Si falla la lectura no se muestra un formulario con los valores de fábrica: «Guardar» pisaría lo real
+    getWorldCombatSettings(world.id).catch(() => null),
     getThemeAdmin(world.id),
   ]);
 
@@ -96,6 +101,20 @@ async function SettingsContent({ params }: { params: Promise<{ worldSlug: string
 
       <Section title={es.abilities.policy.title}>
         <AbilityPolicySetting worldSlug={world.slug} value={abilityPolicy} />
+      </Section>
+
+      <Section title={es.combat.settings.title}>
+        {combatSettings ? (
+          <CombatSettings
+            worldSlug={world.slug}
+            system={combatSettings.system}
+            statMap={combatSettings.statMap}
+          />
+        ) : (
+          <p role="alert" className="text-wiki-danger text-sm">
+            {es.combat.settings.loadError}
+          </p>
+        )}
       </Section>
 
       <Section title={es.theme.title}>
