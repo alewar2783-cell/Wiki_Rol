@@ -45,18 +45,26 @@ export type StepState = { events: CombatEvent[]; done: boolean };
 
 export const initialStep: StepState = { events: [], done: false };
 
-/** Una acción más: suma los eventos de `next()`. Con la pelea terminada no hace nada. */
-export function stepOnce(fight: Fight, state: StepState): StepState {
-  if (state.done || fight.done) return { events: state.events, done: true };
-  const batch = fight.next();
-  return { events: [...state.events, ...batch], done: fight.done };
-}
+/** Avanza una pelea acumulando sus eventos. */
+export type Stepper = { once: () => StepState; toEnd: () => StepState };
 
-/** Hasta el final, en un solo estado nuevo (así el registro se calcula una vez por clic). */
-export function stepToEnd(fight: Fight, state: StepState): StepState {
-  const events = [...state.events];
-  while (!fight.done) events.push(...fight.next());
-  return { events, done: true };
+/**
+ * Envuelve la pelea (que tiene estado propio) para avanzarla desde los clics. Los eventos viven acá, no en un
+ * updater de React: así StrictMode (que repite los updaters) no puede resolver una acción de más.
+ */
+export function createStepper(fight: Fight): Stepper {
+  const events: CombatEvent[] = [];
+  const snapshot = (): StepState => ({ events: [...events], done: fight.done });
+  return {
+    once: () => {
+      if (!fight.done) events.push(...fight.next());
+      return snapshot();
+    },
+    toEnd: () => {
+      while (!fight.done) events.push(...fight.next());
+      return snapshot();
+    },
+  };
 }
 
 /** Una semilla nueva para reproducir la pelea (entero de 32 bits sin signo). */

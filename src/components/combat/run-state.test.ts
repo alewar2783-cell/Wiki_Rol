@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { rolleandou } from "@/engines/combat/rolleandou/fight";
 import type { CombatEvent } from "@/engines/combat/events";
 import type { Combatant } from "@/engines/combat/types";
-import { initialStep, liveState, newSeed, stepOnce, stepToEnd } from "./run-state";
+import { createStepper, liveState, newSeed } from "./run-state";
 
 const fighter = (id: string, side: number, hp: number, dmg = "1d6"): Combatant => ({
   id,
@@ -66,25 +66,41 @@ describe("liveState", () => {
 });
 
 describe("paso a paso", () => {
-  it("cada stepOnce suma eventos hasta terminar y después no hace nada", () => {
-    const fight = rolleandou.createFight({ combatants: duel, seed: 7 });
-    let state = initialStep;
+  it("cada once suma eventos hasta terminar y después no cambia nada", () => {
+    const stepper = createStepper(rolleandou.createFight({ combatants: duel, seed: 7 }));
+    let state = { events: [] as CombatEvent[], done: false };
     let guard = 0;
     while (!state.done && guard++ < 500) {
       const before = state.events.length;
-      state = stepOnce(fight, state);
+      state = stepper.once();
       expect(state.events.length).toBeGreaterThan(before);
     }
     expect(state.done).toBe(true);
-    expect(stepOnce(fight, state)).toEqual(state);
+    expect(stepper.once()).toEqual(state);
+    const whole = rolleandou.createFight({ combatants: duel, seed: 7 }).result();
+    expect(state.events).toEqual(whole.events);
   });
 
-  it("stepToEnd da los mismos eventos que correr la pelea entera", () => {
+  it("toEnd da los mismos eventos que correr la pelea entera, aunque se llame dos veces", () => {
     const whole = rolleandou.createFight({ combatants: duel, seed: 7 }).result();
-    const fight = rolleandou.createFight({ combatants: duel, seed: 7 });
-    const state = stepToEnd(fight, stepOnce(fight, initialStep));
+    const stepper = createStepper(rolleandou.createFight({ combatants: duel, seed: 7 }));
+    stepper.once();
+    const state = stepper.toEnd();
     expect(state.done).toBe(true);
     expect(state.events).toEqual(whole.events);
+    // Una segunda invocación (como la que hace StrictMode con un updater) no pierde ni repite eventos
+    expect(stepper.toEnd().events).toEqual(whole.events);
+  });
+
+  it("una pelea decidida al arrancar (un bando entero a 0 HP) termina en el primer once", () => {
+    const stepper = createStepper(
+      rolleandou.createFight({ combatants: [fighter("a", 0, 10), fighter("b", 1, 0)], seed: 7 }),
+    );
+    const state = stepper.once();
+    expect(state.done).toBe(true);
+    const types = state.events.map((e) => e.type);
+    expect(types).toContain("start");
+    expect(types).toContain("end");
   });
 });
 

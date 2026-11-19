@@ -11,9 +11,14 @@ export function filterLines(lines: LogLine[], filter: LogFilter): LogLine[] {
   return lines.filter(
     (l) =>
       (filter.round === "all" || l.round === filter.round) &&
-      (filter.actor === "all" || l.actors.includes(filter.actor)),
+      // Las líneas sin actores (el fin de la pelea, las rondas) quedan siempre
+      (filter.actor === "all" || l.actors.length === 0 || l.actors.includes(filter.actor)),
   );
 }
+
+/** La línea «Ronda N» que emite el registro (el h3 del grupo ya la muestra). */
+export const isRoundMarker = (l: LogLine): boolean =>
+  l.actors.length === 0 && l.depth === 0 && l.text === es.combat.log.round(l.round);
 
 const selectClass = "border-wiki-border bg-wiki-bg rounded-wiki border px-2 py-1 text-sm";
 const indent = ["", "ml-6", "ml-12"] as const;
@@ -27,6 +32,8 @@ export function LogView({ lines, names }: { lines: LogLine[]; names: Record<stri
   const groups = useMemo(() => {
     const out: { round: number; lines: LogLine[] }[] = [];
     for (const line of visible) {
+      // El encabezado de la ronda ya la nombra: no se repite como línea
+      if (isRoundMarker(line)) continue;
       const last = out[out.length - 1];
       if (last && last.round === line.round) last.lines.push(line);
       else out.push({ round: line.round, lines: [line] });

@@ -8,7 +8,7 @@ import { es } from "@/i18n/es";
 import { fightSummary, logLines } from "@/lib/combat/log-text";
 import { effectNumberText } from "@/lib/sheets/effects";
 import { LogView } from "./log-view";
-import { initialStep, liveState, stepOnce, stepToEnd } from "./run-state";
+import { createStepper, initialStep, liveState } from "./run-state";
 import type { RunMode } from "./setup-view";
 
 const buttonClass =
@@ -99,6 +99,7 @@ function StepRun({ combatants, seed, sideNames, onBack }: RunViewProps) {
   const names = useMemo(() => namesOf(combatants), [combatants]);
   // La pelea es un objeto con estado propio; solo se toca desde los clics, nunca al renderizar
   const [fight] = useState(() => rolleandou.createFight({ combatants, seed }));
+  const [stepper] = useState(() => createStepper(fight));
   const [step, setStep] = useState(initialStep);
   const lines = useMemo(() => logLines(step.events, names), [step.events, names]);
   const live = useMemo(() => liveState(combatants, step.events), [combatants, step.events]);
@@ -113,8 +114,8 @@ function StepRun({ combatants, seed, sideNames, onBack }: RunViewProps) {
       <p className="text-wiki-muted text-sm">{t.stepHint}</p>
       <StepButtons
         done={step.done}
-        onNext={() => setStep((s) => stepOnce(fight, s))}
-        onToEnd={() => setStep((s) => stepToEnd(fight, s))}
+        onNext={() => setStep(stepper.once())}
+        onToEnd={() => setStep(stepper.toEnd())}
         onBack={onBack}
       />
       {summary ? <Summary summary={summary} /> : null}
