@@ -1,7 +1,7 @@
 import type { Rng } from "../dice/roll-die";
 import { type DiceTerm, type Node, parseFormula, variablesOf } from "../formula/parse";
 import { rollStat } from "./dice";
-import { blockDamage, deflect, dodge } from "./rolleandou/defenses";
+import { blockDamage, deflect } from "./rolleandou/defenses";
 import {
   ALL_DEFENSES,
   ATTACK_STATS,
@@ -26,7 +26,7 @@ export const SAMPLE_SIZE = 2000;
 const MAX_ENUM_DICE = 6;
 const MAX_ENUM_COMBOS = 200_000;
 /** Desviar cruza cuatro distribuciones: cada una se adelgaza a tantos valores. */
-const DEFLECT_SUPPORT = 30;
+const DEFLECT_SUPPORT = 20;
 const WORST_PERCENTILE = 0.9;
 
 function fromMap(map: Map<number, number>, exact: boolean): Dist {
@@ -258,17 +258,15 @@ export function defenseOutlook(
     const tally: Tally = { taken: new Map(), dealt: 0 };
 
     if (defense === "dodge") {
-      // V contra V: ganar evita; perder = golpe entero; empate = bloqueo débil (DJ a la mitad)
-      forEachCombo([vDef, vAtk], ([vd, va], weight) => {
-        const result = dodge(vd as number, va as number);
-        if (result === "avoided") addTaken(tally, 0, weight);
-        else if (result === "hit")
-          forEachCombo([dAtk], ([da], w) => addTaken(tally, da as number, weight * w));
-        else
-          forEachCombo([dDef, dAtk], ([dd, da], w) =>
-            addTaken(tally, blockDamage((dd as number) / 2, da as number), weight * w),
-          );
-      });
+      // V contra V: ganar evita; perder = golpe entero; empate = bloqueo débil (DJ a la mitad).
+      // Las tiradas de V y de daño son independientes: se pesa cada rama una sola vez.
+      const { win, tie, lose } = compare(vDef, vAtk);
+      addTaken(tally, 0, win);
+      dAtk.values.forEach((da, i) => addTaken(tally, da, lose * (dAtk.probs[i] as number)));
+      if (tie > 0)
+        forEachCombo([dDef, dAtk], ([dd, da], w) =>
+          addTaken(tally, blockDamage((dd as number) / 2, da as number), tie * w),
+        );
     } else if (defense === "block") {
       forEachCombo([dDef, dAtk], ([dd, da], weight) =>
         addTaken(tally, blockDamage(dd as number, da as number), weight),

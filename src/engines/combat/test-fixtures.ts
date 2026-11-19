@@ -34,3 +34,27 @@ export const ogro: Combatant = {
   hpMax: 40,
   attacks: ["melee"],
 };
+
+/** Un aliado chico de Lyra: poca vida y golpes flojos. */
+export const lobo: Combatant = {
+  ...base,
+  id: "lobo",
+  name: "Lobo",
+  side: 0,
+  stats: { v: "1d12", dmg: "1d6", f: "", precision: "", dmgD: "", dmgM: "" },
+  hp: 12,
+  hpMax: 12,
+  attacks: ["melee"],
+};
+
+/** Un aliado de Lyra duro de verdad: mucha vida y golpes fuertes. */
+export const tanque: Combatant = {
+  ...base,
+  id: "tanque",
+  name: "Tanque",
+  side: 0,
+  stats: { v: "1d14", dmg: "4d10", f: "2d10", precision: "", dmgD: "", dmgM: "" },
+  hp: 60,
+  hpMax: 60,
+  attacks: ["melee"],
+};
