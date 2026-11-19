@@ -19,7 +19,11 @@ import { createSupabaseServerClient } from "@/server/supabase";
 
 export type CombatOutcome = { ok: true } | { ok: false; error: string };
 
-const fieldKey = z.string().regex(/^[a-z0-9_]{1,40}$/);
+// Vacío (o solo espacios) = «usar el de fábrica»: la acción lo quita antes de guardar
+const fieldKey = z
+  .string()
+  .trim()
+  .regex(/^([a-z0-9_]{1,40})?$/);
 const settingsInput = z.object({
   worldSlug: z.string().min(1).max(100),
   system: z.enum(["none", "rolleandou"]),
@@ -41,7 +45,9 @@ export async function setCombatSettings(
 ): Promise<CombatOutcome> {
   const parsed = settingsInput.safeParse(raw);
   if (!parsed.success) return { ok: false, error: es.sheets.errors.invalid };
-  const { worldSlug, system, statMap } = parsed.data;
+  const { worldSlug, system } = parsed.data;
+  // Sin las claves vacías: guardar {} deja los campos de fábrica (effectiveStatMap)
+  const statMap = Object.fromEntries(Object.entries(parsed.data.statMap).filter(([, v]) => v));
   const world = await getWorldContext(worldSlug);
   if (!world) return { ok: false, error: es.sheets.errors.notYours };
   if (await getViewAs(world)) return { ok: false, error: es.dice.errors.viewAs };
@@ -71,13 +77,15 @@ export async function loadCombatant(
   const { worldSlug, sheetId } = parsed.data;
   const world = await getWorldContext(worldSlug);
   if (!world || world.myRole !== "gm") return { ok: false, error: es.combat.errors.onlyGm };
-  const [sheet, locked, inventory, effects, abilities, settings] = await Promise.all([
+  // Defensa en profundidad: sin Rolleandou elegido no hay simulador (la pantalla ya lo exige)
+  const settings = await getWorldCombatSettings(world.id);
+  if (settings.system !== "rolleandou") return { ok: false, error: es.combat.errors.notEnabled };
+  const [sheet, locked, inventory, effects, abilities] = await Promise.all([
     getSheet(sheetId),
     getSheetLockedVariables(sheetId),
     getSheetInventory(sheetId),
     getSheetEffects(sheetId),
     getSheetAbilities(sheetId),
-    getWorldCombatSettings(world.id),
   ]);
   if (!sheet || sheet.worldId !== world.id) return { ok: false, error: es.combat.errors.noSheet };
   const abilityList: (AbilitySummary | SheetAbility)[] = abilities?.abilities ?? [];

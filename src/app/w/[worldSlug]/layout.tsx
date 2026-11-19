@@ -70,7 +70,8 @@ async function WorldFrame({
     editing ? getTemplates(world.id) : Promise.resolve([]),
     getUseWorldThemes(),
     // El simulador solo aparece para el GM y con un sistema de combate elegido
-    editing ? getWorldCombatSettings(world.id) : Promise.resolve(null),
+    // Si la lectura falla solo se esconde el enlace: no se rompe ninguna página del mundo
+    editing ? getWorldCombatSettings(world.id).catch(() => null) : Promise.resolve(null),
   ]);
   // El tema (F7): el del mundo con lo que cambia la campaña del contexto. Si la persona prefiere el aspecto estándar,
   // no se escribe ninguno. El CSS sale solo de buildThemeCss, que verifica cada valor: nada del tema entra como texto libre.

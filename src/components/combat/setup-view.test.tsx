@@ -85,3 +85,26 @@ describe("SetupView", () => {
     expect(html).toContain(es.combat.setup.noValueFor(es.combat.log.statLabel.precision));
   });
 });
+
+describe("SetupView avisos", () => {
+  it("un nombre en blanco apaga los botones y dice por qué", () => {
+    const base = initialSetup(newId);
+    let state = addCombatants(base, base.sides[0]?.id ?? "", ogre, 1, newId);
+    state = addCombatants(state, state.sides[1]?.id ?? "", { ...ogre, name: "  " }, 1, newId);
+    // (el nombre en blanco se arma a mano: addCombatants lo usa tal cual al ser una sola copia)
+    const blank = { ...state.sides[1]!.combatants[0]!, name: " " };
+    state = { sides: [state.sides[0]!, { ...state.sides[1]!, combatants: [blank] }] };
+    const html = render(state);
+    expect(html).toContain(es.combat.setup.blankName);
+    expect(buttonOf(html, es.combat.setup.runSingle)).toContain(" disabled=");
+  });
+
+  it("un combatiente con HP 0 muestra el aviso pero no bloquea", () => {
+    const base = initialSetup(newId);
+    let state = addCombatants(base, base.sides[0]?.id ?? "", { ...ogre, hp: 0 }, 1, newId);
+    state = addCombatants(state, state.sides[1]?.id ?? "", ogre, 1, newId);
+    const html = render(state);
+    expect(html).toContain(es.combat.setup.startsDown);
+    expect(buttonOf(html, es.combat.setup.runSingle)).not.toContain(" disabled=");
+  });
+});

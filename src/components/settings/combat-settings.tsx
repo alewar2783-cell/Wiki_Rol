@@ -3,7 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { es } from "@/i18n/es";
-import type { CombatStatKey, CombatStatMap } from "@/lib/combat/stat-map";
+import {
+  type CombatStatKey,
+  type CombatStatMap,
+  ROLLEANDOU_DEFAULT_MAP,
+} from "@/lib/combat/stat-map";
 import { setCombatSettings } from "@/server/actions/combat";
 
 const KEYS: CombatStatKey[] = ["v", "precision", "f", "dmg", "dmgD", "dmgM", "hp", "mana"];
@@ -60,6 +64,8 @@ export function CombatSettings({
         </select>
       </label>
       <p className="text-wiki-muted text-xs">{t.hint}</p>
+      {draftSystem === "rolleandou" && <p className="text-wiki-muted text-xs">{t.statsHint}</p>}
+      {draftSystem === "rolleandou" && <p className="text-wiki-muted text-xs">{t.emptyHint}</p>}
       {draftSystem === "rolleandou" && (
         <div className="grid max-w-md grid-cols-2 gap-2">
           {KEYS.map((key) => (
@@ -68,6 +74,7 @@ export function CombatSettings({
               <input
                 aria-label={t.fields[key]}
                 value={draftMap[key]}
+                placeholder={ROLLEANDOU_DEFAULT_MAP[key]}
                 disabled={busy}
                 maxLength={40}
                 onChange={(event) => setDraftMap({ ...draftMap, [key]: event.target.value })}

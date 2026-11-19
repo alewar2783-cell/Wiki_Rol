@@ -80,7 +80,8 @@ async function SettingsContent({ params }: { params: Promise<{ worldSlug: string
     getWorldSheetList(world.id),
     getWorldEffectRecipe(world.id),
     getAbilityUsePolicy(world.id),
-    getWorldCombatSettings(world.id),
+    // Si falla la lectura no se muestra un formulario con los valores de fábrica: «Guardar» pisaría lo real
+    getWorldCombatSettings(world.id).catch(() => null),
     getThemeAdmin(world.id),
   ]);
 
@@ -103,11 +104,17 @@ async function SettingsContent({ params }: { params: Promise<{ worldSlug: string
       </Section>
 
       <Section title={es.combat.settings.title}>
-        <CombatSettings
-          worldSlug={world.slug}
-          system={combatSettings.system}
-          statMap={combatSettings.statMap}
-        />
+        {combatSettings ? (
+          <CombatSettings
+            worldSlug={world.slug}
+            system={combatSettings.system}
+            statMap={combatSettings.statMap}
+          />
+        ) : (
+          <p role="alert" className="text-wiki-danger text-sm">
+            {es.combat.settings.loadError}
+          </p>
+        )}
       </Section>
 
       <Section title={es.theme.title}>

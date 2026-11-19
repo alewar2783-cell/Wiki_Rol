@@ -2311,6 +2311,7 @@ export const es = {
     errors: {
       onlyGm: "Solo el GM puede usar el simulador de combate.",
       noSheet: "No se encontró esa ficha en este mundo.",
+      notEnabled: "Este mundo no tiene activado el sistema de combate.",
     },
     roster: { models: "Modelos" },
     setup: {
@@ -2346,6 +2347,8 @@ export const es = {
       },
       runSingle: "Pelea única",
       runStep: "Paso a paso",
+      startsDown: "Empieza fuera de combate (HP 0 o menos).",
+      blankName: "Hay un combatiente sin nombre: poneselo para poder correr la pelea.",
       tooMany: (max: number) => `Puede haber hasta ${max} bandos.`,
     },
     editor: {
@@ -2384,6 +2387,10 @@ export const es = {
       none: "Ninguno",
       rolleandou: "Rolleandou",
       hint: "Con un sistema elegido, el GM tiene el simulador de combate. Indicá la clave del campo de la ficha de cada stat.",
+      statsHint:
+        "Cada stat (Velocidad, Precisión, Fuerza y los tres daños) tiene que apuntar a un campo de dados de la ficha, por ejemplo «1d20». La Vida y el Maná apuntan al recurso: se lee <clave> y <clave>_max.",
+      emptyHint: "Si lo dejás vacío, se usa el campo de fábrica (el que se ve de ejemplo en gris).",
+      loadError: "No se pudo leer la configuración de combate. Recargá la página.",
       save: "Guardar",
       saved: "Guardado",
       fields: {

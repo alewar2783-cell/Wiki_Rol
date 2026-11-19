@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { MAX_COMBATANTS, MAX_SIDES } from "@/engines/combat/rolleandou/fight";
+import { es } from "@/i18n/es";
 import {
   addCombatants,
   addSide,
+  blankNameProblem,
   type CombatantTemplate,
   flattenSetup,
   initialSetup,
   pruneAttacks,
+  startsDown,
   updateCombatant,
   withPersonality,
 } from "./setup-state";
@@ -127,5 +130,27 @@ describe("armado de bandos", () => {
     const base = { ...ogre, id: "x", side: 0 };
     expect(withPersonality(base, "berserker").canSurrender).toBe(false);
     expect(withPersonality(base, "cautious").canSurrender).toBe(true);
+  });
+});
+
+describe("avisos del armado", () => {
+  it("un nombre vacío o en blanco bloquea; con nombres no", () => {
+    const base = initialSetup(counter());
+    const ok = addCombatants(base, base.sides[0]?.id ?? "", ogre, 1, counter());
+    expect(blankNameProblem(ok)).toBeNull();
+    for (const name of ["", "   "]) {
+      const first = ok.sides[0]?.combatants[0];
+      if (!first) throw new Error("falta el combatiente");
+      expect(blankNameProblem(updateCombatant(ok, { ...first, name }))).toBe(
+        es.combat.setup.blankName,
+      );
+    }
+  });
+
+  it("startsDown avisa con HP 0 o menos", () => {
+    const c = { ...ogre, id: "a", side: 0 };
+    expect(startsDown({ ...c, hp: 0 })).toBe(true);
+    expect(startsDown({ ...c, hp: -3 })).toBe(true);
+    expect(startsDown({ ...c, hp: 1 })).toBe(false);
   });
 });

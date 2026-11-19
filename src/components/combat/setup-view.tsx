@@ -8,11 +8,13 @@ import { es } from "@/i18n/es";
 import type { RosterEntry } from "@/server/queries/combat";
 import { QuickEnemyForm } from "./quick-enemy-form";
 import {
+  blankNameProblem,
   canAddSide,
   type CombatantTemplate,
   countCombatants,
   flattenSetup,
   isStatEmpty,
+  startsDown,
   type SetupSide,
   type SetupState,
   STAT_KEYS,
@@ -48,7 +50,7 @@ export function SetupView(props: SetupViewProps) {
   const total = countCombatants(state);
   const combatants = flattenSetup(state);
   // El motor dice si la pelea vale (mínimo dos bandos con gente, topes); su mensaje explica el botón apagado
-  const problem = validateFight(combatants);
+  const problem = blankNameProblem(state) ?? validateFight(combatants);
 
   return (
     <div className="flex flex-col gap-4">
@@ -180,6 +182,7 @@ function SideColumn({
                 <p className="text-wiki-muted text-xs">
                   {t.hp(c.hp, c.hpMax)} · {t.mana(c.mana, c.manaMax)}
                 </p>
+                {startsDown(c) && <p className="text-wiki-danger text-xs">{t.startsDown}</p>}
                 {empty.length > 0 && (
                   <p className="text-wiki-danger text-xs">
                     {empty.map((key) => t.noValueFor(labels[key])).join(" · ")}

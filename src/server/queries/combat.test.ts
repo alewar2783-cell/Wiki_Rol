@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { es } from "@/i18n/es";
-import { getCombatRoster } from "./combat";
+import { getCombatRoster, getWorldCombatSettings } from "./combat";
 
 const mocks = vi.hoisted(() => ({
   getWorldSheetList: vi.fn(),
   getPlaythroughMinis: vi.fn(),
   getWorldMinis: vi.fn(),
   playthroughs: [] as { id: string; name: string }[],
+  worldRead: { data: null, error: null } as { data: unknown; error: { message: string } | null },
 }));
 
 vi.mock("@/server/queries/sheets", () => ({ getWorldSheetList: mocks.getWorldSheetList }));
@@ -18,7 +19,10 @@ vi.mock("@/server/supabase", () => ({
   createSupabaseServerClient: async () => ({
     from: () => ({
       select: () => ({
-        eq: () => ({ order: async () => ({ data: mocks.playthroughs, error: null }) }),
+        eq: () => ({
+          maybeSingle: async () => mocks.worldRead,
+          order: async () => ({ data: mocks.playthroughs, error: null }),
+        }),
       }),
     }),
   }),
@@ -59,5 +63,23 @@ describe("getCombatRoster", () => {
     await getCombatRoster("w1");
     expect(mocks.getPlaythroughMinis).toHaveBeenCalledTimes(2);
     expect(mocks.getPlaythroughMinis).not.toHaveBeenCalledWith("");
+  });
+});
+
+describe("getWorldCombatSettings", () => {
+  test("un error de lectura se lanza: no devuelve los valores de fábrica", async () => {
+    mocks.worldRead = { data: null, error: { message: "boom" } };
+    await expect(getWorldCombatSettings("w1")).rejects.toThrow("boom");
+  });
+
+  test("lee el sistema y mezcla lo guardado sobre el mapa de fábrica", async () => {
+    mocks.worldRead = {
+      data: { combat_system: "rolleandou", combat_stat_map: { v: "rapidez" } },
+      error: null,
+    };
+    const settings = await getWorldCombatSettings("w1");
+    expect(settings.system).toBe("rolleandou");
+    expect(settings.statMap.v).toBe("rapidez");
+    expect(settings.statMap.f).toBe("fuerza");
   });
 });

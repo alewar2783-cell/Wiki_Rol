@@ -10,6 +10,7 @@ import { CombatantEditor } from "./combatant-editor";
 import {
   addCombatants,
   addSide,
+  blankNameProblem,
   type CombatantTemplate,
   initialSetup,
   removeCombatant,
@@ -37,7 +38,7 @@ export function Simulator({ worldSlug, roster }: { worldSlug: string; roster: Ro
 
   // El motor revalida antes de correr: si no vale, se muestra su mensaje y no se corre
   const startRun = (mode: RunMode, combatants: Combatant[]) => {
-    const problem = validateFight(combatants);
+    const problem = blankNameProblem(setup) ?? validateFight(combatants);
     if (problem) {
       setRunError(es.combat.run.invalid(problem));
       return;
@@ -104,7 +105,7 @@ export function Simulator({ worldSlug, roster }: { worldSlug: string; roster: Ro
         onRun={startRun}
       />
       {runError && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-wiki-danger text-sm">
           {runError}
         </p>
       )}

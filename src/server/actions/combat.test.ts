@@ -54,7 +54,6 @@ describe("setCombatSettings", () => {
     ["un sistema desconocido", { worldSlug, system: "dnd", statMap: {} }],
     ["una clave desconocida", { worldSlug, system: "rolleandou", statMap: { suerte: "x" } }],
     ["un valor con mayúsculas", { worldSlug, system: "rolleandou", statMap: { v: "Velocidad!" } }],
-    ["un valor vacío", { worldSlug, system: "rolleandou", statMap: { v: "" } }],
   ])("%s se rechaza sin llamar a la base", async (_name, raw) => {
     const result = await setCombatSettings(raw as never);
     expect(result).toEqual({ ok: false, error: es.sheets.errors.invalid });
@@ -72,6 +71,29 @@ describe("setCombatSettings", () => {
       p_world_id: "w1",
       p_system: "rolleandou",
       p_stat_map: { v: "rapidez" },
+    });
+  });
+
+  test("una clave vacía o en blanco se quita antes de llamar a la base", async () => {
+    const result = await setCombatSettings({
+      worldSlug,
+      system: "rolleandou",
+      statMap: { v: "", f: "  ", dmg: "golpe" },
+    });
+    expect(result).toEqual({ ok: true });
+    expect(mocks.rpc).toHaveBeenCalledWith("set_world_combat_settings", {
+      p_world_id: "w1",
+      p_system: "rolleandou",
+      p_stat_map: { dmg: "golpe" },
+    });
+  });
+
+  test("todo vacío guarda {} (los campos de fábrica)", async () => {
+    await setCombatSettings({ worldSlug, system: "rolleandou", statMap: { v: "", hp: "" } });
+    expect(mocks.rpc).toHaveBeenCalledWith("set_world_combat_settings", {
+      p_world_id: "w1",
+      p_system: "rolleandou",
+      p_stat_map: {},
     });
   });
 
@@ -109,6 +131,16 @@ describe("loadCombatant", () => {
     mocks.getWorldContext.mockResolvedValue({ id: "w1", myRole: "player" });
     const result = await loadCombatant({ worldSlug, sheetId });
     expect(result).toEqual({ ok: false, error: es.combat.errors.onlyGm });
+    expect(mocks.getSheet).not.toHaveBeenCalled();
+  });
+
+  test("con el sistema en «none» es un error y no se lee ninguna ficha", async () => {
+    mocks.getWorldCombatSettings.mockResolvedValue({
+      system: "none",
+      statMap: ROLLEANDOU_DEFAULT_MAP,
+    });
+    const result = await loadCombatant({ worldSlug, sheetId });
+    expect(result).toEqual({ ok: false, error: es.combat.errors.notEnabled });
     expect(mocks.getSheet).not.toHaveBeenCalled();
   });
 

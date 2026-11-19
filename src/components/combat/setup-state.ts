@@ -7,6 +7,7 @@ import {
   type StatKey,
 } from "@/engines/combat/types";
 import { parseFormula } from "@/engines/formula/parse";
+import { es } from "@/i18n/es";
 
 // El armado de la pelea: los bandos y quién va en cada uno. Todo son funciones puras sobre el estado.
 
@@ -154,4 +155,15 @@ export function missingStats(kind: BasicAttackKind, stats: Record<StatKey, strin
   return [speed, damage].filter(
     (key) => isStatEmpty(stats[key]) || formulaError(stats[key]) !== null,
   );
+}
+
+/** El combatiente empieza sin vida: el motor lo deja fuera de combate. Solo es un aviso. */
+export function startsDown(c: Combatant): boolean {
+  return c.hp <= 0;
+}
+
+/** Un combatiente con el nombre vacío o en blanco no deja correr la pelea; null si todos tienen nombre. */
+export function blankNameProblem(state: SetupState): string | null {
+  const blank = state.sides.some((side) => side.combatants.some((c) => c.name.trim() === ""));
+  return blank ? es.combat.setup.blankName : null;
 }

@@ -13,11 +13,13 @@ export type CombatSettingsValue = { system: "none" | "rolleandou"; statMap: Comb
 /** El sistema de combate del mundo y el mapa de stats (lo guardado sobre el de fábrica). */
 export async function getWorldCombatSettings(worldId: string): Promise<CombatSettingsValue> {
   const supabase = await createSupabaseServerClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("worlds")
     .select("combat_system, combat_stat_map")
     .eq("id", worldId)
     .maybeSingle();
+  // Si la lectura falla no se devuelven los valores de fábrica: Ajustes los mostraría como si fueran lo guardado
+  if (error) throw new Error(error.message);
   const saved: Partial<CombatStatMap> = {};
   const raw = data?.combat_stat_map;
   if (raw && typeof raw === "object" && !Array.isArray(raw)) {
