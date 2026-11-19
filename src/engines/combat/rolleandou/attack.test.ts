@@ -286,19 +286,36 @@ describe("Desviar", () => {
     const { events } = deflectWith({ v: "5", dmg: "6" });
     expect(ofType(events, "defense")[0]?.result).toBe("partial");
     expect(ofType(events, "pushed")[0]).toMatchObject({ target: "b", by: "a" });
+    expect(ofType(events, "defense")[0]).toMatchObject({ partialTo: "defender", partialStat: "v" });
     expect(ofType(events, "damage")[0]).toMatchObject({ target: "b", amount: 3, cause: "deflect" });
   });
 
   it("gana V y empata daño: la parte la recibe el atacante, que queda Empujado", () => {
     const { events } = deflectWith({ v: "20", dmg: "6" });
     expect(ofType(events, "pushed")[0]).toMatchObject({ target: "a", by: "b" });
+    expect(ofType(events, "defense")[0]).toMatchObject({ partialTo: "attacker", partialStat: "v" });
     expect(ofType(events, "damage")[0]).toMatchObject({ target: "a", from: "b", amount: 3 });
   });
 
   it("empata V y pierde daño: parte por daño, sin Empujado", () => {
     const { events } = deflectWith({ v: "10", dmg: "3" });
     expect(ofType(events, "pushed")).toHaveLength(0);
+    expect(ofType(events, "defense")[0]).toMatchObject({ partialTo: "defender", partialStat: "d" });
     expect(ofType(events, "damage")[0]).toMatchObject({ target: "b", amount: 3 });
+  });
+
+  it("Empujado se anota aunque la parte sea 0", () => {
+    const { events } = deflectWith({ v: "5", dmg: "0" }, { dmg: "0" });
+    expect(ofType(events, "defense")[0]?.result).toBe("partial");
+    expect(ofType(events, "pushed")[0]).toMatchObject({ target: "b" });
+    expect(ofType(events, "damage")).toHaveLength(0);
+  });
+
+  it("si en el loop caen los dos, no se resuelve nada después", () => {
+    const att = a({ dmg: "50" }, { hp: 50, hpMax: 50 });
+    const def = b({ v: "10", dmg: "50" }, { hp: 50, hpMax: 50 });
+    const { events } = run([att, def], { allowed: ["deflect"] });
+    expect(events.slice(-4).map((e) => e.type)).toEqual(["damage", "down", "damage", "down"]);
   });
 
   it("empata las dos: loop de golpes mutuos con tope de 20 vueltas", () => {
@@ -359,6 +376,9 @@ describe("Contraatacar", () => {
   it("si el defensor cae con el golpe, no contraataca", () => {
     const { events } = run([a({ dmg: "50" }), b({ v: "15" }, { hp: 5 })], { allowed: ["counter"] });
     expect(ofType(events, "attack").filter((e) => e.source === "counter")).toHaveLength(0);
+    expect(ofType(events, "counter")).toHaveLength(0);
+    // La decisiva es la última cosa que pasa: nada se resuelve después
+    expect(events.at(-1)?.type).toBe("down");
   });
 
   it("con V ≥ 1,7 × V del ataque va primero; si el atacante cae, el original no llega", () => {

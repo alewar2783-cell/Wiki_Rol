@@ -119,6 +119,25 @@ describe("una pelea completa", () => {
   });
 });
 
+describe("el final", () => {
+  it("la acción decisiva no deja nada resuelto después de lo que la decide", () => {
+    for (const seed of [1, 2, 3, 42, 99]) {
+      const { events } = runFight(rolleandou, cfg(seed));
+      expect(events.at(-1)?.type).toBe("end");
+      expect(["down", "flee", "surrender"]).toContain(events.at(-2)?.type);
+    }
+  });
+
+  it("una pelea ya decidida entrega start y end en el primer next()", () => {
+    const fight = rolleandou.createFight({ seed: 1, combatants: [lyra, { ...ogro, hp: 0 }] });
+    expect(fight.done).toBe(false);
+    const types = fight.next().map((e) => e.type);
+    expect(types).toEqual(["start", "end"]);
+    expect(fight.done).toBe(true);
+    expect(fight.result().end.reason).toBe("victory");
+  });
+});
+
 describe("la iniciativa", () => {
   it("el empate vuelve a tirar entre los empatados", () => {
     const tied = [fixed("a", 0), fixed("b", 1)];

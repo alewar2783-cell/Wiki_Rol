@@ -192,7 +192,8 @@ function createRolleandouFight(config: FightConfig): Fight {
 
   const fight: Fight = {
     get done() {
-      return ended !== null;
+      // Hasta entregar start y end (aunque ya esté decidida) todavía hay un next() por hacer
+      return ended !== null && ctx.events.length === 0;
     },
     next() {
       if (ended === null) {

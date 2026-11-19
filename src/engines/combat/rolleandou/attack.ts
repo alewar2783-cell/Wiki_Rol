@@ -86,9 +86,15 @@ type Rolled = {
 };
 
 /** Tira velocidad, daño y crítico (en ese orden); el crítico duplica el daño antes de la defensa. */
-function rollAttack(ctx: AttackContext, who: Combatant, kind: BasicAttackKind): Rolled {
+function rollAttack(
+  ctx: AttackContext,
+  who: Combatant,
+  kind: BasicAttackKind,
+  /** Si la velocidad ya se tiró (contraataque), se usa esa. */
+  rolledSpeed?: StatRoll,
+): Rolled {
   const stats = ATTACK_STATS[kind];
-  const speed = rollStat(who.stats[stats.speed], who.vars, ctx.rng);
+  const speed = rolledSpeed ?? rollStat(who.stats[stats.speed], who.vars, ctx.rng);
   const damage = rollStat(who.stats[stats.damage], who.vars, ctx.rng);
   const crit = chance(CRIT_BASE, ctx.rng);
   return { kind, speed, damage, crit, power: crit ? damage.total * 2 : damage.total };
@@ -271,6 +277,7 @@ function defend(ctx: AttackContext, step: Step): void {
     result: Extract<CombatEvent, { type: "defense" }>["result"],
     vDef: StatRoll | null,
     dDef: StatRoll | null,
+    partial?: { to: "defender" | "attacker"; stat: "v" | "d" },
   ) =>
     emit(ctx, {
       type: "defense",
@@ -283,6 +290,8 @@ function defend(ctx: AttackContext, step: Step): void {
       attackSpeed: r.speed.total,
       attackPower: r.power,
       result,
+      partialTo: partial?.to ?? null,
+      partialStat: partial?.stat ?? null,
     });
   const hit = (amount: number, cause: DamageCause) =>
     applyDamage(ctx, defender, amount, attacker.id, cause);
@@ -317,6 +326,7 @@ type Report = (
   result: Extract<CombatEvent, { type: "defense" }>["result"],
   vDef: StatRoll | null,
   dDef: StatRoll | null,
+  partial?: { to: "defender" | "attacker"; stat: "v" | "d" },
 ) => void;
 
 /** Empate al Esquivar: ataque rápido improvisado o bloqueo débil. */
@@ -368,7 +378,13 @@ function deflectDefense(
     vAtk: r.speed.total,
     dAtk: r.power,
   });
-  report("deflect", result.kind, vDef, dDef);
+  report(
+    "deflect",
+    result.kind,
+    vDef,
+    dDef,
+    result.kind === "partial" ? { to: result.to, stat: result.stat } : undefined,
+  );
 
   if (result.kind === "exposed") {
     hit(r.power, "deflect");
@@ -408,7 +424,7 @@ function deflectDefense(
   } else if (result.kind === "partial") {
     const receiver = result.to === "defender" ? defender : attacker;
     const giver = result.to === "defender" ? attacker : defender;
-    if (result.stat === "v" && result.damage > 0) {
+    if (result.stat === "v") {
       emit(ctx, { type: "pushed", round: ctx.round, target: receiver.id, by: giver.id });
     }
     applyDamage(ctx, receiver, result.damage, giver.id, "deflect");
@@ -463,20 +479,22 @@ function counterDefense(
     hit(r.power, "hit");
     return;
   }
-  const counter = rollAttack(ctx, defender, kind);
-  const first = counterGoesFirst(counter.speed.total, r.speed.total);
-  emit(ctx, {
-    type: "counter",
-    round: ctx.round,
-    who: defender.id,
-    target: attacker.id,
-    kind,
-    free: false,
-    first,
-    vCounter: counter.speed.total,
-    vAttack: r.speed.total,
-  });
-  const strike = () =>
+  // La V del contraataque se tira ya (decide si va primero); su daño y crítico, solo si de verdad ataca
+  const speed = rollStat(defender.stats[ATTACK_STATS[kind].speed], defender.vars, ctx.rng);
+  const first = counterGoesFirst(speed.total, r.speed.total);
+  const strike = () => {
+    const counter = rollAttack(ctx, defender, kind, speed);
+    emit(ctx, {
+      type: "counter",
+      round: ctx.round,
+      who: defender.id,
+      target: attacker.id,
+      kind,
+      free: false,
+      first,
+      vCounter: speed.total,
+      vAttack: r.speed.total,
+    });
     resolve(ctx, {
       attacker: defender,
       target: attacker,
@@ -485,6 +503,7 @@ function counterDefense(
       source: "counter",
       allowed: ALL_DEFENSES,
     });
+  };
   if (first) {
     strike();
     // Si el contraataque lo dejó fuera, el ataque original no llega

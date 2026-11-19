@@ -84,6 +84,9 @@ export type CombatEvent =
       attackSpeed: number;
       attackPower: number;
       result: DefenseResult;
+      /** Desviar parcial: quién recibe la parte y qué stat la decidió (V = «Empujado»); si no, null. */
+      partialTo: "defender" | "attacker" | null;
+      partialStat: "v" | "d" | null;
     }
   | {
       type: "tie-response";
