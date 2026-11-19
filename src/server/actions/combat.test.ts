@@ -1,15 +1,32 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { es } from "@/i18n/es";
-import { setCombatSettings } from "./combat";
+import { ROLLEANDOU_DEFAULT_MAP } from "@/lib/combat/stat-map";
+import { loadCombatant, setCombatSettings } from "./combat";
 
 const mocks = vi.hoisted(() => ({
   getViewAs: vi.fn(),
   getWorldContext: vi.fn(),
   rpc: vi.fn(),
+  getSheet: vi.fn(),
+  getSheetLockedVariables: vi.fn(),
+  getSheetEffects: vi.fn(),
+  getSheetInventory: vi.fn(),
+  getSheetAbilities: vi.fn(),
+  getWorldCombatSettings: vi.fn(),
 }));
 
 vi.mock("@/server/queries/view-as", () => ({ getViewAs: mocks.getViewAs }));
 vi.mock("@/server/queries/worlds", () => ({ getWorldContext: mocks.getWorldContext }));
+vi.mock("@/server/queries/sheets", () => ({
+  getSheet: mocks.getSheet,
+  getSheetLockedVariables: mocks.getSheetLockedVariables,
+}));
+vi.mock("@/server/queries/effects", () => ({ getSheetEffects: mocks.getSheetEffects }));
+vi.mock("@/server/queries/inventory", () => ({ getSheetInventory: mocks.getSheetInventory }));
+vi.mock("@/server/queries/abilities", () => ({ getSheetAbilities: mocks.getSheetAbilities }));
+vi.mock("@/server/queries/combat", () => ({
+  getWorldCombatSettings: mocks.getWorldCombatSettings,
+}));
 vi.mock("@/server/supabase", () => ({
   createSupabaseServerClient: async () => ({ rpc: mocks.rpc }),
 }));
@@ -21,6 +38,14 @@ beforeEach(() => {
   mocks.getViewAs.mockResolvedValue(null);
   mocks.getWorldContext.mockResolvedValue({ id: "w1", myRole: "gm" });
   mocks.rpc.mockResolvedValue({ data: null, error: null });
+  mocks.getSheetLockedVariables.mockResolvedValue([]);
+  mocks.getSheetEffects.mockResolvedValue(null);
+  mocks.getSheetInventory.mockResolvedValue(null);
+  mocks.getSheetAbilities.mockResolvedValue(null);
+  mocks.getWorldCombatSettings.mockResolvedValue({
+    system: "rolleandou",
+    statMap: ROLLEANDOU_DEFAULT_MAP,
+  });
 });
 
 describe("setCombatSettings", () => {
@@ -53,5 +78,65 @@ describe("setCombatSettings", () => {
     mocks.rpc.mockResolvedValue({ data: null, error: { code: "42501" } });
     const result = await setCombatSettings({ worldSlug, system: "none", statMap: {} });
     expect(result.ok).toBe(false);
+  });
+});
+
+describe("loadCombatant", () => {
+  const sheetId = "6f1c1e7a-3b0e-4d8e-9a53-1b2c3d4e5f60";
+  const diceField = (key: string, notation: string) => ({
+    id: key,
+    moduleId: "m",
+    key,
+    label: key,
+    kind: "dice",
+    config: {},
+    value: { notation },
+    formula: null,
+    origin: "template",
+    isHidden: false,
+    position: key,
+  });
+  const sheet = (worldId: string) => ({
+    id: sheetId,
+    worldId,
+    mini: null,
+    character: { name: "Brisa" },
+    fields: [diceField("velocidad", "1d20"), diceField("dano", "1d8")],
+  });
+
+  test("un jugador recibe un error y no se lee ninguna ficha", async () => {
+    mocks.getWorldContext.mockResolvedValue({ id: "w1", myRole: "player" });
+    const result = await loadCombatant({ worldSlug, sheetId });
+    expect(result).toEqual({ ok: false, error: es.combat.errors.onlyGm });
+    expect(mocks.getSheet).not.toHaveBeenCalled();
+  });
+
+  test("una ficha de otro mundo es un error", async () => {
+    mocks.getSheet.mockResolvedValue(sheet("otro-mundo"));
+    const result = await loadCombatant({ worldSlug, sheetId });
+    expect(result).toEqual({ ok: false, error: es.combat.errors.noSheet });
+  });
+
+  test("una ficha que no existe es un error", async () => {
+    mocks.getSheet.mockResolvedValue(null);
+    const result = await loadCombatant({ worldSlug, sheetId });
+    expect(result).toEqual({ ok: false, error: es.combat.errors.noSheet });
+  });
+
+  test("un id que no es uuid se rechaza", async () => {
+    const result = await loadCombatant({ worldSlug, sheetId: "no-es-uuid" });
+    expect(result).toEqual({ ok: false, error: es.sheets.errors.invalid });
+  });
+
+  test("una ficha del mundo da el combatiente sin id ni bando, y no escribe en la base", async () => {
+    mocks.getSheet.mockResolvedValue(sheet("w1"));
+    const result = await loadCombatant({ worldSlug, sheetId });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.combatant).toMatchObject({ name: "Brisa", attacks: ["melee"] });
+    expect(result.combatant.stats.v).toBe("1d20");
+    expect(result.combatant).not.toHaveProperty("id");
+    expect(result.combatant).not.toHaveProperty("side");
+    expect(mocks.rpc).not.toHaveBeenCalled();
   });
 });

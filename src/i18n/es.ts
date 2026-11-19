@@ -2307,6 +2307,11 @@ export const es = {
     seeInGraph: "Ver en el grafo",
   },
   combat: {
+    errors: {
+      onlyGm: "Solo el GM puede usar el simulador de combate.",
+      noSheet: "No se encontró esa ficha en este mundo.",
+    },
+    roster: { models: "Modelos" },
     settings: {
       title: "Combate",
       systemLabel: "Sistema de combate",

@@ -1,8 +1,11 @@
+import { es } from "@/i18n/es";
 import {
   effectiveStatMap,
   ROLLEANDOU_DEFAULT_MAP,
   type CombatStatMap,
 } from "@/lib/combat/stat-map";
+import { getPlaythroughMinis, getWorldMinis } from "@/server/queries/minis";
+import { getWorldSheetList } from "@/server/queries/sheets";
 import { createSupabaseServerClient } from "@/server/supabase";
 
 export type CombatSettingsValue = { system: "none" | "rolleandou"; statMap: CombatStatMap };
@@ -27,4 +30,45 @@ export async function getWorldCombatSettings(worldId: string): Promise<CombatSet
     system: data?.combat_system === "rolleandou" ? "rolleandou" : "none",
     statMap: effectiveStatMap(saved),
   };
+}
+
+export type RosterEntry = {
+  sheetId: string;
+  name: string;
+  kind: "character" | "mini" | "model";
+  /** El nombre de la partida, o «Modelos» para el catálogo. */
+  group: string;
+};
+
+/** Las fichas que se pueden llevar al combate: personajes y mini-fichas vivas por partida, y los modelos. */
+export async function getCombatRoster(worldId: string): Promise<RosterEntry[]> {
+  const characters = await getWorldSheetList(worldId);
+  const playthroughs = new Map(
+    characters.map((item) => [item.playthroughId, item.playthroughName]),
+  );
+  const [minis, models] = await Promise.all([
+    Promise.all([...playthroughs.keys()].map((id) => getPlaythroughMinis(id))),
+    getWorldMinis(worldId),
+  ]);
+  const entries: RosterEntry[] = characters.map((item) => ({
+    sheetId: item.sheetId,
+    name: item.characterName,
+    kind: "character",
+    group: item.playthroughName,
+  }));
+  [...playthroughs.values()].forEach((group, index) => {
+    for (const card of minis[index] ?? []) {
+      if (card.dismissed) continue;
+      entries.push({ sheetId: card.id, name: card.name, kind: "mini", group });
+    }
+  });
+  for (const model of models) {
+    entries.push({
+      sheetId: model.id,
+      name: model.name,
+      kind: "model",
+      group: es.combat.roster.models,
+    });
+  }
+  return entries;
 }
