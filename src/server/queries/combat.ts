@@ -42,24 +42,26 @@ export type RosterEntry = {
 
 /** Las fichas que se pueden llevar al combate: personajes y mini-fichas vivas por partida, y los modelos. */
 export async function getCombatRoster(worldId: string): Promise<RosterEntry[]> {
-  const characters = await getWorldSheetList(worldId);
-  const playthroughs = new Map(
-    characters.map((item) => [item.playthroughId, item.playthroughName]),
-  );
-  const [minis, models] = await Promise.all([
-    Promise.all([...playthroughs.keys()].map((id) => getPlaythroughMinis(id))),
+  const supabase = await createSupabaseServerClient();
+  // Todas las partidas del mundo, también las que solo tienen mini-fichas (los monstruos del GM)
+  const [characters, { data: playthroughs }, models] = await Promise.all([
+    getWorldSheetList(worldId),
+    supabase.from("playthroughs").select("id, name").eq("world_id", worldId).order("name"),
     getWorldMinis(worldId),
   ]);
+  const rows = playthroughs ?? [];
+  const minis = await Promise.all(rows.map((row) => getPlaythroughMinis(row.id)));
+  const names = new Map(rows.map((row) => [row.id, row.name]));
   const entries: RosterEntry[] = characters.map((item) => ({
     sheetId: item.sheetId,
     name: item.characterName,
     kind: "character",
-    group: item.playthroughName,
+    group: names.get(item.playthroughId) ?? item.playthroughName,
   }));
-  [...playthroughs.values()].forEach((group, index) => {
+  rows.forEach((row, index) => {
     for (const card of minis[index] ?? []) {
       if (card.dismissed) continue;
-      entries.push({ sheetId: card.id, name: card.name, kind: "mini", group });
+      entries.push({ sheetId: card.id, name: card.name, kind: "mini", group: row.name });
     }
   });
   for (const model of models) {

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { es } from "@/i18n/es";
+import { defaultEffectRecipe } from "@/lib/sheets/effects-recipe";
 import { ROLLEANDOU_DEFAULT_MAP } from "@/lib/combat/stat-map";
 import { loadCombatant, setCombatSettings } from "./combat";
 
@@ -138,5 +139,37 @@ describe("loadCombatant", () => {
     expect(result.combatant).not.toHaveProperty("id");
     expect(result.combatant).not.toHaveProperty("side");
     expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  test("solo cuentan los efectos de las habilidades activas (las pasivas apagadas no)", async () => {
+    const line = (id: string, value: number, active: boolean) => ({
+      id: null,
+      sourceKind: "ability",
+      sourceId: id,
+      sourceName: id,
+      target: "velocidad",
+      step: "sumar",
+      value,
+      hidden: false,
+      active,
+    });
+    mocks.getSheet.mockResolvedValue(sheet("w1"));
+    mocks.getSheetEffects.mockResolvedValue({
+      recipe: defaultEffectRecipe(),
+      ownRecipe: false,
+      // El servidor dice lo contrario de lo que dicen las habilidades: manda lo vivo
+      lines: [line("a1", 2, false), line("a2", 5, true)],
+      temps: [],
+    });
+    mocks.getSheetAbilities.mockResolvedValue({
+      abilities: [
+        { id: "a1", isActive: true },
+        { id: "a2", isActive: false },
+        // un resumen (sin isActive) se descarta
+        { id: "a3", name: "Resumen" },
+      ],
+    });
+    const result = await loadCombatant({ worldSlug, sheetId });
+    expect(result.ok && result.combatant.stats.v).toBe("1d20 + 2");
   });
 });
