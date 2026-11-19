@@ -51,9 +51,11 @@ Cómo funciona por dentro, en pocas palabras:
   simula ser uno recibe «Página no encontrada».
 - **Límites:** 6 bandos, 24 combatientes, 200 rondas por pelea (al llegar termina por «tope de rondas»), 20 vueltas de
   forcejeo en Desviar y 3 niveles de reacciones encadenadas.
-- **Reglas que completó quien lo construyó:** una acción por turno, la iniciativa empatada se vuelve a tirar, «supera» la
-  Reacción es estrictamente mayor, el forcejeo de Desviar, cómo se interpone y quién persigue al que huye. Están en la
-  sección «Reglas que completé yo» de la spec, a revisar si alguna no coincide con la mesa.
+- **Reglas que completó quien lo construyó** (sección «Reglas que completé yo» de la spec, a revisar si alguna no coincide
+  con la mesa): una acción por turno, la iniciativa empatada se vuelve a tirar, «supera» la Reacción es estrictamente mayor,
+  «Lejos o preparado» es una casilla fija, cómo se interpone, quién persigue al que huye, que rendirse siempre se acepta y
+  que el fin de la pelea se comprueba después de cada acción. Además, el ataque mágico usa V como velocidad (llamada mía, spec
+  «Ataque básico») y el forcejeo de Desviar con doble empate (tope de 20 vueltas, spec «Desviar») es otra decisión mía.
 
 ## Reglas (resumen)
 
@@ -74,8 +76,8 @@ concentración, huir y rendirse» y «Reglas que completé yo»). Lo esencial:
 ## Qué probar
 
 Esta sección es para probar a mano en la **web publicada de Vercel** (no hace falta instalar nada). Entrá con tu cuenta de
-GM. Para el último paso hace falta un jugador de verdad (en local: `ana@wiki.local`, contraseña `wiki-local-1234`): «Ver
-como…» no sirve porque el GM también recibe «Página no encontrada».
+GM. Para el último paso hace falta una cuenta de jugador de tu mundo (o pedile a un jugador que lo pruebe): «Ver como…» no
+sirve porque el GM también recibe «Página no encontrada».
 
 **Antes de empezar:** las fichas que vas a usar tienen que tener los campos del mapa de stats (con esa **clave**). Sirve el
 molde Rolleandou, que ya los trae: `velocidad`, `precision`, `fuerza`, `dano`, `dano_distancia`, `dano_magico`, `vida` y
@@ -116,7 +118,7 @@ molde Rolleandou, que ya los trae: `velocidad`, `precision`, `fuerza`, `dano`, `
    muestra «Gana …». Al terminar, «Siguiente» y «Hasta el final» se apagan.
 9. **Las fichas no cambian.** Abrí la ficha del personaje que usaste: la **Vida** y el **Maná** son los de antes. Abrí el
    **Registro de tiradas** (botón de la barra superior): no hay tiradas nuevas del simulador.
-10. **Un jugador no lo ve.** Entrá con una cuenta de jugador: en el menú no está «Simulador» y la dirección
+10. **Un jugador no lo ve.** Entrá con una cuenta de jugador de tu mundo (o pedile a un jugador que lo pruebe): en el menú no está «Simulador» y la dirección
     `/w/<tu-mundo>/simulador` dice «Página no encontrada».
 
 Si algo no se parece a lo que dice acá, anotá qué hiciste y qué viste: es un fallo o una regla para revisar.
