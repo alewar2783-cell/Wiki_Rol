@@ -14,6 +14,7 @@ import {
   Settings,
   Share2,
   Star,
+  Swords,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
@@ -40,12 +41,14 @@ const sections: {
   catalog?: true;
   maps?: true;
   dungeons?: true;
+  simulator?: true;
   graph?: true;
   journal?: true;
   requests?: true;
 }[] = [
   { label: es.nav.maps, icon: Map, maps: true },
   { label: es.nav.dungeons, icon: Castle, dungeons: true },
+  { label: es.nav.simulator, icon: Swords, simulator: true },
   { label: es.nav.timeline, icon: CalendarClock },
   { label: es.nav.graph, icon: Share2, graph: true },
   { label: es.nav.sheets, icon: ClipboardList, sheets: true },
@@ -72,6 +75,8 @@ type SidebarProps = {
   mapsHref?: string | undefined;
   /** Las mazmorras (solo el GM); sin ella, "Mazmorras" no aparece. */
   dungeonsHref?: string | undefined;
+  /** El simulador de combate (solo el GM, con un sistema de combate); sin ella, no aparece. */
+  simulatorHref?: string | undefined;
   /** El grafo de conexiones (F10a), para todos los miembros; sin ella, "Grafo" sale deshabilitado. */
   graphHref?: string | undefined;
   /** "Mi diario" (F6.1, jugadores); sin ella, "Diario" sale deshabilitado. */
@@ -92,6 +97,7 @@ export function Sidebar({
   catalogHref,
   mapsHref,
   dungeonsHref,
+  simulatorHref,
   graphHref,
   journalHref,
   requestsHref,
@@ -166,11 +172,17 @@ export function Sidebar({
             catalog,
             maps,
             dungeons,
+            simulator,
             graph,
             journal,
             requests,
           }) => {
-            if ((sheets && !sheetsHref) || (catalog && !catalogHref) || (dungeons && !dungeonsHref))
+            if (
+              (sheets && !sheetsHref) ||
+              (catalog && !catalogHref) ||
+              (dungeons && !dungeonsHref) ||
+              (simulator && !simulatorHref)
+            )
               return null;
             const href = settings
               ? settingsHref
@@ -182,13 +194,15 @@ export function Sidebar({
                     ? mapsHref
                     : dungeons
                       ? dungeonsHref
-                      : graph
-                        ? graphHref
-                        : journal
-                          ? journalHref
-                          : requests
-                            ? requestsHref
-                            : undefined;
+                      : simulator
+                        ? simulatorHref
+                        : graph
+                          ? graphHref
+                          : journal
+                            ? journalHref
+                            : requests
+                              ? requestsHref
+                              : undefined;
             return (
               <li key={label}>
                 {href ? (

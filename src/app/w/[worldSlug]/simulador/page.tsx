@@ -1,0 +1,39 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { Simulator } from "@/components/combat/simulator";
+import { es } from "@/i18n/es";
+import { getCombatRoster, getWorldCombatSettings } from "@/server/queries/combat";
+import { getViewAs } from "@/server/queries/view-as";
+import { getWorldContext } from "@/server/queries/worlds";
+
+export const metadata: Metadata = { title: `${es.combat.setup.title} — ${es.app.name}` };
+
+// El simulador de combate. Solo el GM lo ve (y no en «Ver como…»), y solo si el mundo tiene el sistema Rolleandou:
+// para cualquier otra persona es una página que no existe.
+export default function SimulatorPage(props: PageProps<"/w/[worldSlug]/simulador">) {
+  return (
+    <Suspense fallback={<p className="text-wiki-muted">{es.panel.loading}</p>}>
+      <SimulatorContent params={props.params} />
+    </Suspense>
+  );
+}
+
+async function SimulatorContent({ params }: { params: Promise<{ worldSlug: string }> }) {
+  const { worldSlug } = await params;
+  const world = await getWorldContext(worldSlug);
+  if (!world || world.myRole !== "gm" || (await getViewAs(world))) notFound();
+  const settings = await getWorldCombatSettings(world.id);
+  if (settings.system !== "rolleandou") notFound();
+  const roster = await getCombatRoster(world.id);
+
+  return (
+    <div className="flex flex-col gap-4">
+      <h1 className="text-2xl font-bold">{es.combat.setup.title}</h1>
+      <p className="text-wiki-muted text-sm">
+        {es.combat.setup.system(es.combat.settings.rolleandou)} · {es.combat.setup.intro}
+      </p>
+      <Simulator worldSlug={world.slug} roster={roster} />
+    </div>
+  );
+}
