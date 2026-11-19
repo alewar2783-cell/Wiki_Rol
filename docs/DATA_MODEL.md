@@ -78,6 +78,7 @@ assets (Supabase Storage) ◄── referenciado por blocks, infobox, maps, …
 `id`, `name`, `slug (unique)`, `description`, `cover_asset_id`, `owner_id → profiles`, `settings jsonb`, `created_at`.
 El dueño es el **único GM** (R-01).
 `deleted_at` (FP.3): en la papelera. Mientras tanto nadie lo ve (`my_world_ids` / `my_gm_world_ids` lo dejan fuera); solo su dueño lo recupera (`restore_world`) desde su panel.
+`combat_system` (`text`, `'none'` por defecto, `check` en `'none'` o `'rolleandou'`): el sistema de combate del simulador (parte 1 del Simulador de combate); con `'none'` el simulador no aparece. `combat_stat_map` (`jsonb`, objeto, `{}` por defecto): qué campo de la ficha es cada stat; claves `v`, `precision`, `f`, `dmg`, `dmgD`, `dmgM`, `hp` y `mana`, con valores de la forma `[a-z0-9_]{1,40}`; lo que falta se rellena con las claves del molde Rolleandou (`velocidad`, `precision`, `fuerza`, `dano`, `dano_distancia`, `dano_magico`, `vida`, `mana`). Se escriben solo con el RPC `set_world_combat_settings(p_world_id, p_system, p_stat_map)` (`security definer`, `search_path` vacío): exige ser GM del mundo (`42501`) y valida el sistema y cada clave y valor del mapa (`22023`); `anon` no puede ejecutarla. Migración `20261125120000_combat_settings.sql`.
 
 **`world_members`**
 `world_id`, `user_id`, `role member_role` (`gm` | `player`), `active_participation_id → participations` (R-02), `joined_at`.
