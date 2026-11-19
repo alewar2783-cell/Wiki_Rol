@@ -76,7 +76,7 @@ describe("logLines", () => {
     expect(partial).toContain("desvía");
     expect(partial).toContain("Ogro recibe una parte, decidida por la velocidad (empujado)");
     expect(text(defense({ defense: "counter", vDef: null, result: "counter" }))).toBe(
-      "Lyra contraataca → contraataca",
+      "Lyra elige contraatacar",
     );
   });
 
@@ -140,6 +140,138 @@ describe("logLines", () => {
     expect(lines.map((l) => l.depth)).toEqual([0, 0, 0, 1, 1, 2]);
     expect(lines[0]?.text).toBe("Ronda 1");
     expect(lines.every((l) => l.round === 1)).toBe(true);
+  });
+
+  it("dice por qué entró cada daño", () => {
+    const damage: CombatEvent = {
+      type: "damage",
+      round: 1,
+      target: "lyra",
+      from: "ogro",
+      amount: 9,
+      cause: "weak-block",
+      hpBefore: 20,
+      hpAfter: 11,
+    };
+    expect(text(damage)).toBe("Lyra recibe 9 de daño por un bloqueo débil (20 → 11 HP)");
+    const causes = ["unguarded", "tie", "block", "deflect", "loop"] as const;
+    const texts = causes.map((cause) => text({ ...damage, cause }));
+    expect(new Set(texts).size).toBe(causes.length);
+    expect(texts.every((x) => x.includes("de daño por "))).toBe(true);
+  });
+
+  it("deja cada evento bajo su ataque aunque haya un contraataque anidado", () => {
+    const damage = (target: string, from: string): CombatEvent => ({
+      type: "damage",
+      round: 1,
+      target,
+      from,
+      amount: 3,
+      cause: "hit",
+      hpBefore: 20,
+      hpAfter: 17,
+    });
+    const lines = logLines(
+      [
+        attack,
+        defense({ defense: "counter", vDef: null, result: "counter" }),
+        { ...attack, source: "counter", depth: 1, attacker: "lyra", target: "ogro" } as CombatEvent,
+        defense({ defender: "ogro", attacker: "lyra" }),
+        damage("ogro", "lyra"),
+        damage("lyra", "ogro"),
+      ],
+      names,
+    );
+    expect(lines.map((l) => l.depth)).toEqual([0, 1, 1, 2, 2, 1]);
+  });
+
+  it("escribe el inicio, los empates de iniciativa y el final", () => {
+    const start = logLines(
+      [
+        {
+          type: "start",
+          round: 1,
+          order: [
+            { id: "lyra", roll: roll("1d30", 20, "1d30 [20] = 20") },
+            { id: "ogro", roll: roll("1d10", 5, "1d10 [5] = 5") },
+          ],
+          down: ["lobo"],
+        },
+      ],
+      names,
+    );
+    expect(start.map((l) => l.text)).toEqual([
+      "Empieza la pelea. Iniciativa: Lyra (1d30 [20] = 20), Ogro (1d10 [5] = 5).",
+      "Lobo empieza fuera de combate (0 HP).",
+    ]);
+    expect(
+      text({
+        type: "initiative-reroll",
+        round: 1,
+        rolls: [{ id: "lyra", roll: roll("1d30", 8, "1d30 [8] = 8") }],
+      }),
+    ).toBe("Empate en la iniciativa, se vuelve a tirar: Lyra (1d30 [8] = 8).");
+    const end = (reason: "victory" | "everyone-down" | "round-cap"): CombatEvent => ({
+      type: "end",
+      round: 4,
+      reason,
+      winnerSide: null,
+    });
+    expect(text(end("victory"))).toBe("La pelea termina en la ronda 4: victoria.");
+    expect(text(end("everyone-down"))).toBe("La pelea termina en la ronda 4: cayeron todos.");
+    expect(text(end("round-cap"))).toBe("La pelea termina en la ronda 4: tope de rondas.");
+  });
+
+  it("escribe reacción superada, interponerse, expuesto, forcejeo y empujón", () => {
+    const exceeded = (farOrReady: boolean): CombatEvent => ({
+      type: "reaction-exceeded",
+      round: 1,
+      attacker: "ogro",
+      target: "lyra",
+      attackSpeed: 30,
+      reaction: 14,
+      farOrReady,
+    });
+    expect(text(exceeded(false))).toBe(
+      "Lyra no alcanza a reaccionar: la velocidad del ataque (30) supera su reacción (14)",
+    );
+    expect(text(exceeded(true))).toContain("todavía puede Bloquear");
+    const interpose = (reached: boolean): CombatEvent => ({
+      type: "interpose",
+      round: 1,
+      interposer: "lobo",
+      target: "lyra",
+      roll: roll("1d12", 9, "1d12 [9] = 9"),
+      attackSpeed: 7,
+      reached,
+    });
+    expect(text(interpose(true))).toBe(
+      "Lobo se interpone por Lyra: V 1d12 [9] = 9 contra 7 → llega a tiempo y recibe el ataque",
+    );
+    expect(text(interpose(false))).toBe(
+      "Lobo se interpone por Lyra: V 1d12 [9] = 9 contra 7 → no llega a tiempo",
+    );
+    expect(text({ type: "exposed", round: 1, defender: "lyra", attacker: "ogro" })).toBe(
+      "Lyra queda expuesto: Ogro le da un ataque extra",
+    );
+    expect(
+      text({
+        type: "loop-round",
+        round: 1,
+        n: 2,
+        attacker: "ogro",
+        defender: "lyra",
+        attackerDamage: roll("3d10", 18, "3d10 [7, 2, 9] = 18"),
+        attackerCrit: true,
+        attackerPower: 36,
+        defenderDamage: roll("1d8", 5, "1d8 [5] = 5"),
+        defenderCrit: false,
+        defenderPower: 5,
+      }),
+    ).toBe("Forcejeo, vuelta 2: Ogro 3d10 [7, 2, 9] = 18 (crítico) contra Lyra 1d8 [5] = 5");
+    expect(text({ type: "pushed", round: 1, target: "lyra", by: "ogro" })).toBe(
+      "Ogro empuja a Lyra",
+    );
   });
 
   it("escribe huida, persecución y rendición", () => {

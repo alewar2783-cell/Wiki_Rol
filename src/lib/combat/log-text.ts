@@ -1,4 +1,4 @@
-import type { CombatEvent, Thought } from "@/engines/combat/events";
+import type { CombatEvent, DamageCause, Thought } from "@/engines/combat/events";
 import type { FightResult } from "@/engines/combat/system";
 import { ATTACK_STATS } from "@/engines/combat/types";
 import type { StatRoll } from "@/engines/combat/dice";
@@ -9,6 +9,9 @@ import { effectNumberText } from "@/lib/sheets/effects";
 // El registro de una pelea en texto: una línea por cosa que pasó, con el desglose de las tiradas.
 
 const t = es.combat.log;
+
+// Tipado contra DamageCause: si el motor suma una causa y falta su texto, no compila
+const damageCause: Record<DamageCause, string> = t.damageCause;
 
 export type LogLine = {
   round: number;
@@ -151,7 +154,9 @@ function describe(event: CombatEvent, name: (id: string) => string): Line[] {
       const defender = name(event.defender);
       const text = parts.length
         ? t.defense(defender, verb, parts.join(t.defenseJoin), result)
-        : t.defenseNoRolls(defender, verb, result);
+        : event.defense === "counter"
+          ? t.defenseCounter(defender)
+          : t.defenseNoRolls(defender, verb, result);
       return line([event.defender, event.attacker], text);
     }
     case "tie-response": {
@@ -202,7 +207,13 @@ function describe(event: CombatEvent, name: (id: string) => string): Line[] {
       return line(
         [event.target, event.from],
         event.amount > 0
-          ? t.damage(name(event.target), num(event.amount), num(event.hpBefore), num(event.hpAfter))
+          ? t.damage(
+              name(event.target),
+              num(event.amount),
+              damageCause[event.cause],
+              num(event.hpBefore),
+              num(event.hpAfter),
+            )
           : t.noDamage(name(event.target), num(event.hpAfter)),
       );
     case "down":
@@ -233,23 +244,69 @@ function describe(event: CombatEvent, name: (id: string) => string): Line[] {
   }
 }
 
+/** A qué ataque pertenece un evento: (quién da, quién recibe) y si vale en los dos sentidos. */
+function attackPair(event: CombatEvent): { from: string; to: string; both: boolean } | null {
+  switch (event.type) {
+    case "defense":
+    case "tie-response":
+    case "exposed":
+      return { from: event.attacker, to: event.defender, both: false };
+    case "reaction-exceeded":
+      return { from: event.attacker, to: event.target, both: false };
+    case "interpose":
+      return { from: "", to: event.target, both: false };
+    case "damage":
+      return { from: event.from, to: event.target, both: false };
+    case "loop-round":
+      return { from: event.attacker, to: event.defender, both: true };
+    case "pushed":
+      return { from: event.by, to: event.target, both: true };
+    default:
+      return null;
+  }
+}
+
+type OpenAttack = { attacker: string; target: string; depth: number };
+
 /** Las líneas del registro, en orden, con la sangría de las reacciones bajo su ataque. */
 export function logLines(events: CombatEvent[], names: Names): LogLine[] {
   const name = (id: string) => names[id] ?? id;
   const lines: LogLine[] = [];
-  // Sangría del ataque en curso: sus reacciones van un nivel más adentro
-  let attackDepth = 0;
+  // Ataques abiertos (el original y los anidados): cada evento va bajo el que le corresponde
+  let open: OpenAttack[] = [];
   for (const event of events) {
-    if (event.type === "attack") attackDepth = Math.min(event.depth, 1);
-    if (event.type === "turn" || event.type === "round") attackDepth = 0;
+    if (event.type === "turn" || event.type === "round") open = [];
+    let own = open[open.length - 1];
+    if (event.type === "attack") {
+      const depth = Math.min(event.depth, 2);
+      open = open.filter((a) => a.depth < depth);
+      own = { attacker: event.attacker, target: event.target, depth };
+      open.push(own);
+    } else {
+      const pair = attackPair(event);
+      if (pair) {
+        let idx = -1;
+        for (let i = open.length - 1; i >= 0; i--) {
+          const a = open[i] as OpenAttack;
+          const direct = a.target === pair.to && (pair.from === "" || a.attacker === pair.from);
+          const reverse = pair.both && a.target === pair.from && a.attacker === pair.to;
+          if (direct || reverse) {
+            idx = i;
+            break;
+          }
+        }
+        // Lo que ya se resolvió (los ataques anidados de más adentro) se cierra
+        if (idx >= 0) open = open.slice(0, idx + 1);
+        own = open[open.length - 1];
+      }
+    }
     for (const l of describe(event, name)) {
       let depth: 0 | 1 | 2;
       if (l.kind === "round" || l.kind === "turn") depth = 0;
-      else if (l.kind === "attack") depth = attackDepth as 0 | 1;
-      else if (l.kind === "think" && event.type === "think" && event.topic === "turn") depth = 1;
+      else if (l.kind === "attack") depth = (own?.depth ?? 0) as 0 | 1 | 2;
       else if (event.type === "end" || event.type === "start" || event.type === "initiative-reroll")
         depth = 0;
-      else depth = Math.min(attackDepth + 1, 2) as 1 | 2;
+      else depth = Math.min((own?.depth ?? 0) + 1, 2) as 1 | 2;
       lines.push({ round: event.round, actors: l.actors, depth, text: l.text });
     }
   }
