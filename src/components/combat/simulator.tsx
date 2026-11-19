@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { es } from "@/i18n/es";
 import type { Combatant } from "@/engines/combat/types";
 import { loadCombatant } from "@/server/actions/combat";
 import type { RosterEntry } from "@/server/queries/combat";
@@ -32,8 +33,15 @@ export function Simulator({ worldSlug, roster }: { worldSlug: string; roster: Ro
   const addFromRoster = async (sideId: string, sheetId: string, count: number) => {
     setBusy(true);
     setError(null);
-    const result = await loadCombatant({ worldSlug, sheetId });
-    setBusy(false);
+    let result: Awaited<ReturnType<typeof loadCombatant>>;
+    try {
+      result = await loadCombatant({ worldSlug, sheetId });
+    } catch {
+      setError(es.sheets.errors.generic);
+      return;
+    } finally {
+      setBusy(false);
+    }
     if (!result.ok) {
       setError(result.error);
       return;
@@ -67,6 +75,10 @@ export function Simulator({ worldSlug, roster }: { worldSlug: string; roster: Ro
           combatant={editing}
           onChange={(next) => setSetup((current) => updateCombatant(current, next))}
           onClose={() => setEditingId(null)}
+          otherNames={setup.sides
+            .flatMap((s) => s.combatants)
+            .filter((c) => c.id !== editing.id)
+            .map((c) => c.name.trim())}
         />
       )}
     </>

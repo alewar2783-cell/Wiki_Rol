@@ -2350,6 +2350,7 @@ export const es = {
     },
     editor: {
       title: (name: string) => `Editar a ${name}`,
+      duplicateName: "Otro combatiente ya tiene ese nombre: en el registro no se van a distinguir.",
       note: "Los cambios son solo para esta simulación; la ficha no cambia.",
       close: "Cerrar",
       name: "Nombre",

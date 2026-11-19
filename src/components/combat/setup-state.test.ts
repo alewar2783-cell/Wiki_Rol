@@ -6,6 +6,8 @@ import {
   type CombatantTemplate,
   flattenSetup,
   initialSetup,
+  pruneAttacks,
+  updateCombatant,
   withPersonality,
 } from "./setup-state";
 
@@ -74,6 +76,51 @@ describe("armado de bandos", () => {
     const state = initialSetup(newId);
     const next = addCombatants(state, state.sides[0]?.id ?? "", ogre, 100, newId);
     expect(flattenSetup(next)).toHaveLength(MAX_COMBATANTS);
+  });
+
+  it("el bando nuevo toma el primer «Bando N» libre", () => {
+    const newId = counter();
+    let state = addSide(initialSetup(newId), newId);
+    state = { sides: state.sides.filter((side) => side.name !== "Bando 2") };
+    state = addSide(state, newId);
+    expect(state.sides.map((side) => side.name)).toEqual(["Bando 1", "Bando 3", "Bando 2"]);
+  });
+
+  it("dos lotes del mismo modelo no repiten nombres", () => {
+    const newId = counter();
+    let state = initialSetup(newId);
+    state = addCombatants(state, state.sides[0]?.id ?? "", ogre, 3, newId);
+    state = addCombatants(state, state.sides[1]?.id ?? "", ogre, 3, newId);
+    expect(flattenSetup(state).map((c) => c.name)).toEqual([
+      "Ogro 1",
+      "Ogro 2",
+      "Ogro 3",
+      "Ogro 4",
+      "Ogro 5",
+      "Ogro 6",
+    ]);
+  });
+
+  it("un suelto y después un lote siguen siendo únicos", () => {
+    const newId = counter();
+    let state = initialSetup(newId);
+    state = addCombatants(state, state.sides[0]?.id ?? "", ogre, 1, newId);
+    state = addCombatants(state, state.sides[0]?.id ?? "", ogre, 2, newId);
+    state = addCombatants(state, state.sides[1]?.id ?? "", ogre, 1, newId);
+    expect(flattenSetup(state).map((c) => c.name)).toEqual(["Ogro", "Ogro 1", "Ogro 2", "Ogro 3"]);
+  });
+
+  it("un ataque al que le vacían el dado sale de attacks y de la lista aplanada", () => {
+    const newId = counter();
+    let state = initialSetup(newId);
+    state = addCombatants(state, state.sides[0]?.id ?? "", ogre, 1, newId);
+    const original = state.sides[0]?.combatants[0];
+    if (!original) throw new Error("falta el combatiente");
+    expect(pruneAttacks(original).attacks).toEqual(["melee"]);
+    const broken = { ...original, stats: { ...original.stats, dmg: "" } };
+    expect(pruneAttacks(broken).attacks).toEqual([]);
+    state = updateCombatant(state, broken);
+    expect(flattenSetup(state)[0]?.attacks).toEqual([]);
   });
 
   it("Berserker apaga «Puede rendirse»", () => {

@@ -61,6 +61,19 @@ describe("CombatantEditor", () => {
     expect(labelOf(html, t.canSurrender)).toContain(" disabled=");
   });
 
+  it("un ataque marcado sin su dado se ve desmarcado", () => {
+    const html = render({ stats: { ...hero.stats, dmg: "" } });
+    expect(labelOf(html, t.attackLabel.melee)).not.toContain("checked");
+  });
+
+  it("avisa si el nombre ya lo tiene otro combatiente", () => {
+    const html = renderToStaticMarkup(
+      <CombatantEditor combatant={hero} otherNames={["Brisa"]} onChange={noop} onClose={noop} />,
+    );
+    expect(html).toContain(t.duplicateName);
+    expect(render()).not.toContain(t.duplicateName);
+  });
+
   it("una stat vacía se marca «sin valor»", () => {
     expect(render()).toContain(es.combat.setup.noValueFor(es.combat.log.statLabel.dmgM));
   });

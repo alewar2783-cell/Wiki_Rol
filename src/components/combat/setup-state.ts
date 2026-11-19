@@ -37,8 +37,11 @@ export function canAddSide(state: SetupState): boolean {
 /** Agrega un bando vacío (hasta MAX_SIDES); si ya no entran más, devuelve el mismo estado. */
 export function addSide(state: SetupState, newId: () => string): SetupState {
   if (!canAddSide(state)) return state;
-  const name = `Bando ${state.sides.length + 1}`;
-  return { sides: [...state.sides, { id: newId(), name, combatants: [] }] };
+  // El primer «Bando N» libre (si se quitó uno del medio, no repite nombre)
+  const used = new Set(state.sides.map((side) => side.name));
+  let n = 1;
+  while (used.has(`Bando ${n}`)) n++;
+  return { sides: [...state.sides, { id: newId(), name: `Bando ${n}`, combatants: [] }] };
 }
 
 export function removeSide(state: SetupState, sideId: string): SetupState {
@@ -50,7 +53,9 @@ export function renameSide(state: SetupState, sideId: string, name: string): Set
 }
 
 /**
- * Agrega `count` copias del modelo al bando: con más de una van numeradas («Ogro 1», «Ogro 2»…).
+ * Agrega `count` copias del modelo al bando. Los nombres son únicos en todo el armado (el registro de la
+ * pelea identifica por nombre): una sola copia conserva el nombre si está libre; si no, y con varias,
+ * cada una toma el primer «Nombre N» libre (un segundo lote de «Ogro» da «Ogro 4» a «Ogro 6»).
  * No pasa del tope de combatientes: agrega las que entran.
  */
 export function addCombatants(
@@ -63,15 +68,26 @@ export function addCombatants(
   const room = Math.max(0, MAX_COMBATANTS - countCombatants(state));
   const copies = Math.min(Math.max(1, Math.floor(count)), room);
   const base = template.name.trim();
-  const added: Combatant[] = Array.from({ length: copies }, (_, index) => ({
-    ...template,
-    stats: { ...template.stats },
-    vars: { ...template.vars },
-    attacks: [...template.attacks],
-    name: count > 1 ? `${base} ${index + 1}` : base,
-    id: newId(),
-    side: 0,
-  }));
+  const used = new Set(state.sides.flatMap((side) => side.combatants.map((c) => c.name)));
+  let next = 1;
+  const freeName = (numbered: boolean): string => {
+    if (!numbered && !used.has(base)) return base;
+    while (used.has(`${base} ${next}`)) next++;
+    return `${base} ${next}`;
+  };
+  const added: Combatant[] = Array.from({ length: copies }, () => {
+    const name = freeName(count > 1);
+    used.add(name);
+    return {
+      ...template,
+      stats: { ...template.stats },
+      vars: { ...template.vars },
+      attacks: [...template.attacks],
+      name,
+      id: newId(),
+      side: 0,
+    };
+  });
   return {
     sides: state.sides.map((s) =>
       s.id === sideId ? { ...s, combatants: [...s.combatants, ...added] } : s,
@@ -99,7 +115,10 @@ export function updateCombatant(state: SetupState, updated: Combatant): SetupSta
 
 /** La lista plana para el motor: `side` es la posición del bando en el armado. */
 export function flattenSetup(state: SetupState): Combatant[] {
-  return state.sides.flatMap((side, index) => side.combatants.map((c) => ({ ...c, side: index })));
+  return state.sides.flatMap((side, index) =>
+    // (los ataques sin sus dados no llegan al motor)
+    side.combatants.map((c) => ({ ...pruneAttacks(c), side: index })),
+  );
 }
 
 /** Elegir una personalidad. Berserker pelea hasta el final: apaga «Puede rendirse». */
@@ -121,6 +140,12 @@ export function isStatEmpty(text: string): boolean {
 /** Los ataques básicos para los que el combatiente tiene sus dos dados (velocidad y daño). */
 export function usableAttacks(stats: Record<StatKey, string>): BasicAttackKind[] {
   return ATTACK_KINDS.filter((kind) => missingStats(kind, stats).length === 0);
+}
+
+/** Quita los ataques básicos que ya no tienen sus dados (vacíos o con fórmula inválida). */
+export function pruneAttacks(c: Combatant): Combatant {
+  const attacks = c.attacks.filter((kind) => missingStats(kind, c.stats).length === 0);
+  return attacks.length === c.attacks.length ? c : { ...c, attacks };
 }
 
 /** Las stats que le faltan a un ataque básico (vacías o con fórmula inválida). */

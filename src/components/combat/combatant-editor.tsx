@@ -10,6 +10,7 @@ import {
   isStatEmpty,
   missingStats,
   PERSONALITIES,
+  pruneAttacks,
   STAT_KEYS,
   withPersonality,
 } from "./setup-state";
@@ -30,16 +31,19 @@ export function CombatantEditor({
   combatant,
   onChange,
   onClose,
+  otherNames = [],
 }: {
   combatant: Combatant;
   onChange: (next: Combatant) => void;
   onClose: () => void;
+  /** Los nombres de los demás combatientes del armado, para avisar si se repite uno. */
+  otherNames?: string[];
 }) {
   const t = es.combat.editor;
   const labels = es.combat.log.statLabel;
   const patch = (changes: Partial<Combatant>) => onChange({ ...combatant, ...changes });
   const setStat = (key: StatKey, text: string) =>
-    patch({ stats: { ...combatant.stats, [key]: text } });
+    onChange(pruneAttacks({ ...combatant, stats: { ...combatant.stats, [key]: text } }));
   const toggleAttack = (kind: BasicAttackKind, on: boolean) =>
     patch({
       attacks: on
@@ -90,6 +94,12 @@ export function CombatantEditor({
             onChange={(event) => patch({ name: event.target.value })}
           />
         </label>
+
+        {otherNames.includes(combatant.name.trim()) && (
+          <p role="status" className="text-wiki-danger -mt-2 text-xs">
+            {t.duplicateName}
+          </p>
+        )}
 
         <div className="grid grid-cols-2 gap-3 text-sm">
           {(
@@ -156,7 +166,7 @@ export function CombatantEditor({
                   <input
                     type="checkbox"
                     disabled={blocked}
-                    checked={combatant.attacks.includes(kind)}
+                    checked={!blocked && combatant.attacks.includes(kind)}
                     onChange={(event) => toggleAttack(kind, event.target.checked)}
                   />
                   {t.attackLabel[kind]}
