@@ -1,3 +1,4 @@
+import type { Rng } from "../dice/roll-die";
 import type { Combatant } from "./types";
 
 // Combatientes de prueba compartidos por los tests del motor.
@@ -58,3 +59,9 @@ export const tanque: Combatant = {
   hpMax: 60,
   attacks: ["melee"],
 };
+
+/** Un azar de secuencia fija: devuelve los valores en orden y después repite el último. */
+export function sequenceRng(values: number[]): Rng {
+  let i = 0;
+  return () => values[Math.min(i++, values.length - 1)] as number;
+}

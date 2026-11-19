@@ -56,7 +56,7 @@ const pct = (fraction: number) => `${Math.round(fraction * 100)} %`;
 const fmt = (n: number) => (Math.round(n * 10) / 10).toString().replace(".", ",");
 
 /** Los ataques básicos que el combatiente puede hacer: con velocidad y daño cargados. */
-function availableAttacks(c: Combatant): BasicAttackKind[] {
+export function availableAttacks(c: Combatant): BasicAttackKind[] {
   return c.attacks.filter((kind) => {
     const { speed, damage } = ATTACK_STATS[kind];
     return c.stats[speed].trim() !== "" && c.stats[damage].trim() !== "";

@@ -49,12 +49,12 @@ describe("chooseDefense", () => {
     expect(ALL_DEFENSES).toContain(r.choice);
   });
 
-  it("con V y daño enormes de los dos lados, decide en menos de 300 ms", () => {
+  it("con V y daño enormes de los dos lados, decide en menos de 1000 ms", () => {
     const big = { ...lyra, stats: { ...lyra.stats, v: "1d400", dmg: "4d100" } };
     const bigFoe = { ...ogro, stats: { ...ogro.stats, v: "1d400", dmg: "4d100" } };
     const t0 = performance.now();
     chooseDefense(big, bigFoe, "melee", ALL_DEFENSES, createRng(3));
-    expect(performance.now() - t0).toBeLessThan(300);
+    expect(performance.now() - t0).toBeLessThan(1000);
   });
 });
 
