@@ -1,0 +1,285 @@
+import type { CombatEvent, Thought } from "@/engines/combat/events";
+import type { FightResult } from "@/engines/combat/system";
+import { ATTACK_STATS } from "@/engines/combat/types";
+import type { StatRoll } from "@/engines/combat/dice";
+import type { TurnAction } from "@/engines/combat/rolleandou/ai";
+import { es } from "@/i18n/es";
+import { effectNumberText } from "@/lib/sheets/effects";
+
+// El registro de una pelea en texto: una línea por cosa que pasó, con el desglose de las tiradas.
+
+const t = es.combat.log;
+
+export type LogLine = {
+  round: number;
+  /** Ids de los combatientes que intervienen en la línea. */
+  actors: string[];
+  /** Sangría: 1 para «piensa» y las reacciones bajo su ataque, 2 para las de un contraataque. */
+  depth: 0 | 1 | 2;
+  text: string;
+};
+
+type Names = Record<string, string>;
+
+const num = effectNumberText;
+
+/** Puntaje con una cifra decimal y coma. */
+const score = (value: number): string => {
+  const rounded = Math.round(value * 10) / 10 || 0;
+  return rounded.toFixed(1).replace(".", ",");
+};
+
+const rollText = (r: StatRoll): string => r.detail;
+
+function turnOptionLabel(action: TurnAction, name: (id: string) => string): string {
+  switch (action.kind) {
+    case "attack":
+      return t.turnAction.attack(name(action.target), t.attackKind[action.attack]);
+    case "flee":
+      return t.turnAction.flee;
+    case "surrender":
+      return t.turnAction.surrender;
+    case "wait":
+      return t.turnAction.wait;
+  }
+}
+
+/** Todas las opciones que pensó la inteligencia, con la elegida marcada. */
+function thoughtText(thought: Thought, name: (id: string) => string): string {
+  const label = (option: unknown): string => {
+    switch (thought.topic) {
+      case "turn":
+        return turnOptionLabel(option as TurnAction, name);
+      case "defense":
+        return t.defenseName[option as keyof typeof t.defenseName];
+      case "tie-response":
+        return t.tieOption[option as keyof typeof t.tieOption];
+      case "interpose":
+        return option === null
+          ? t.interposeOption.nobody
+          : t.interposeOption.someone(name(option as string));
+    }
+  };
+  const chosen = label(thought.scored.choice);
+  const used: string[] = [];
+  return thought.scored.options
+    .map((o) => {
+      const text = label(o.option);
+      // Marca solo la primera opción que coincide con la elegida
+      const isChosen = text === chosen && !used.includes(text);
+      if (isChosen) used.push(text);
+      return t.thinkOption(isChosen, text, score(o.score), o.note);
+    })
+    .join(t.thinkSeparator);
+}
+
+type Line = {
+  actors: string[];
+  text: string;
+  kind: "round" | "turn" | "attack" | "think" | "other";
+};
+
+function describe(event: CombatEvent, name: (id: string) => string): Line[] {
+  const line = (actors: string[], text: string, kind: Line["kind"] = "other"): Line[] => [
+    { actors, text, kind },
+  ];
+  switch (event.type) {
+    case "start": {
+      const order = event.order.map((o) => `${name(o.id)} (${rollText(o.roll)})`).join(", ");
+      return [
+        ...line(
+          event.order.map((o) => o.id),
+          t.start(order),
+        ),
+        ...event.down.flatMap((id) => line([id], t.startDown(name(id)))),
+      ];
+    }
+    case "initiative-reroll":
+      return line(
+        event.rolls.map((r) => r.id),
+        t.initiativeReroll(
+          event.rolls.map((r) => `${name(r.id)} (${rollText(r.roll)})`).join(", "),
+        ),
+      );
+    case "round":
+      return line([], t.round(event.round), "round");
+    case "turn":
+      return line([event.combatant], t.turn(name(event.combatant)), "turn");
+    case "think":
+      return line([event.who], t.think(name(event.who), thoughtText(event, name)), "think");
+    case "attack": {
+      const stats = ATTACK_STATS[event.kind];
+      const rolls = t.attackRolls(
+        t.statRoll(t.statLabel[stats.speed], rollText(event.speed)),
+        t.statRoll(t.statLabel[stats.damage], rollText(event.damage)),
+      );
+      const head = t.attackVerb[event.source](
+        name(event.attacker),
+        name(event.target),
+        t.attackKind[event.kind],
+      );
+      const crit = event.crit ? ` · ${t.crit(num(event.power))}` : "";
+      return line([event.attacker, event.target], `${head}: ${rolls}${crit}`, "attack");
+    }
+    case "reaction-exceeded":
+      return line(
+        [event.target, event.attacker],
+        t.reactionExceeded(name(event.target), num(event.attackSpeed), num(event.reaction)) +
+          (event.farOrReady ? t.reactionFarOrReady : ""),
+      );
+    case "interpose":
+      return line(
+        [event.interposer, event.target],
+        t.interpose(
+          name(event.interposer),
+          name(event.target),
+          rollText(event.roll),
+          num(event.attackSpeed),
+          event.reached,
+        ),
+      );
+    case "defense": {
+      const parts: string[] = [];
+      if (event.vDef) parts.push(t.defenseV(rollText(event.vDef), num(event.attackSpeed)));
+      if (event.dDef) parts.push(t.defenseD(rollText(event.dDef), num(event.attackPower)));
+      let result: string = t.defenseResult[event.result];
+      if (event.result === "partial" && event.partialTo && event.partialStat) {
+        const to = event.partialTo === "attacker" ? event.attacker : event.defender;
+        result = `${result}: ${t.partial(name(to), t.partialStat[event.partialStat])}`;
+      }
+      const verb = t.defenseVerb[event.defense];
+      const defender = name(event.defender);
+      const text = parts.length
+        ? t.defense(defender, verb, parts.join(t.defenseJoin), result)
+        : t.defenseNoRolls(defender, verb, result);
+      return line([event.defender, event.attacker], text);
+    }
+    case "tie-response": {
+      const v = num(event.tieV);
+      const text =
+        event.response === "improvised"
+          ? t.tieResponse.improvised(name(event.defender), v)
+          : t.tieResponse.weakBlock(
+              name(event.defender),
+              v,
+              event.dDef ? rollText(event.dDef) : t.noRoll,
+              num(event.damage ?? 0),
+            );
+      return line([event.defender, event.attacker], text);
+    }
+    case "exposed":
+      return line(
+        [event.defender, event.attacker],
+        t.exposed(name(event.defender), name(event.attacker)),
+      );
+    case "counter":
+      return line(
+        [event.who, event.target],
+        t.counter(
+          name(event.who),
+          name(event.target),
+          t.attackKind[event.kind],
+          event.free,
+          num(event.vCounter),
+          num(event.vAttack),
+          event.first,
+        ),
+      );
+    case "loop-round":
+      return line(
+        [event.attacker, event.defender],
+        t.loopRound(
+          event.n,
+          name(event.attacker),
+          rollText(event.attackerDamage) + (event.attackerCrit ? t.loopCrit : ""),
+          name(event.defender),
+          rollText(event.defenderDamage) + (event.defenderCrit ? t.loopCrit : ""),
+        ),
+      );
+    case "pushed":
+      return line([event.by, event.target], t.pushed(name(event.by), name(event.target)));
+    case "damage":
+      return line(
+        [event.target, event.from],
+        event.amount > 0
+          ? t.damage(name(event.target), num(event.amount), num(event.hpBefore), num(event.hpAfter))
+          : t.noDamage(name(event.target), num(event.hpAfter)),
+      );
+    case "down":
+      return line([event.combatant], t.down(name(event.combatant)));
+    case "flee": {
+      const who = name(event.combatant);
+      const text = !event.pursuer
+        ? t.flee.escaped(who)
+        : event.success
+          ? t.flee.escapedPursued(who, name(event.pursuer))
+          : t.flee.caught(who, name(event.pursuer));
+      return line(event.pursuer ? [event.combatant, event.pursuer] : [event.combatant], text);
+    }
+    case "pursue":
+      return line(
+        [event.pursuer, event.fleeing],
+        t.pursue(
+          name(event.pursuer),
+          name(event.fleeing),
+          rollText(event.pursuerRoll),
+          rollText(event.fleeRoll),
+        ),
+      );
+    case "surrender":
+      return line([event.combatant], t.surrender(name(event.combatant)));
+    case "end":
+      return line([], t.end[event.reason](event.round));
+  }
+}
+
+/** Las líneas del registro, en orden, con la sangría de las reacciones bajo su ataque. */
+export function logLines(events: CombatEvent[], names: Names): LogLine[] {
+  const name = (id: string) => names[id] ?? id;
+  const lines: LogLine[] = [];
+  // Sangría del ataque en curso: sus reacciones van un nivel más adentro
+  let attackDepth = 0;
+  for (const event of events) {
+    if (event.type === "attack") attackDepth = Math.min(event.depth, 1);
+    if (event.type === "turn" || event.type === "round") attackDepth = 0;
+    for (const l of describe(event, name)) {
+      let depth: 0 | 1 | 2;
+      if (l.kind === "round" || l.kind === "turn") depth = 0;
+      else if (l.kind === "attack") depth = attackDepth as 0 | 1;
+      else if (l.kind === "think" && event.type === "think" && event.topic === "turn") depth = 1;
+      else if (event.type === "end" || event.type === "start" || event.type === "initiative-reroll")
+        depth = 0;
+      else depth = Math.min(attackDepth + 1, 2) as 1 | 2;
+      lines.push({ round: event.round, actors: l.actors, depth, text: l.text });
+    }
+  }
+  return lines;
+}
+
+/** Quién ganó (o cómo se cortó), en cuántas rondas y con qué HP terminó cada uno. */
+export function fightSummary(
+  result: FightResult,
+  names: Names,
+  sideNames: Record<number, string>,
+): string[] {
+  const { end } = result;
+  const head =
+    end.reason === "victory"
+      ? t.summary.victory(
+          (end.winnerSide !== null ? sideNames[end.winnerSide] : undefined) ??
+            t.summary.sideFallback(end.winnerSide ?? 0),
+          result.rounds,
+        )
+      : end.reason === "everyone-down"
+        ? t.summary.everyoneDown(result.rounds)
+        : t.summary.roundCap(result.rounds);
+  const each = result.final.map((c) =>
+    t.summary.combatant(
+      names[c.id] ?? c.name,
+      num(c.hp),
+      num(c.hpMax),
+      t.summary.status[result.status[c.id] ?? "active"],
+    ),
+  );
+  return [head, ...each];
+}

@@ -2306,6 +2306,162 @@ export const es = {
     panelEmpty: "Esta página todavía no tiene conexiones.",
     seeInGraph: "Ver en el grafo",
   },
+  combat: {
+    log: {
+      attackKind: {
+        melee: "cuerpo a cuerpo",
+        unarmed: "sin armas",
+        ranged: "a distancia",
+        magic: "con magia",
+      },
+      statLabel: {
+        v: "V",
+        precision: "Precisión",
+        dmg: "DMG",
+        f: "F",
+        dmgD: "DMG a distancia",
+        dmgM: "DMG mágico",
+      },
+      defenseName: {
+        dodge: "esquivar",
+        block: "bloquear",
+        deflect: "desviar",
+        counter: "contraatacar",
+      },
+      defenseVerb: {
+        dodge: "esquiva",
+        block: "bloquea",
+        deflect: "desvía",
+        counter: "contraataca",
+      },
+      noRoll: "sin tirada",
+      start: (order: string) => `Empieza la pelea. Iniciativa: ${order}.`,
+      startDown: (name: string) => `${name} empieza fuera de combate (0 HP).`,
+      initiativeReroll: (rolls: string) => `Empate en la iniciativa, se vuelve a tirar: ${rolls}.`,
+      round: (n: number) => `Ronda ${n}`,
+      turn: (name: string) => `Turno de ${name}`,
+      think: (name: string, options: string) => `${name} piensa: ${options}`,
+      thinkOption: (chosen: boolean, label: string, score: string, note: string) =>
+        `${chosen ? "→ " : ""}${label} (puntaje ${score}${note ? `: ${note}` : ""})`,
+      thinkSeparator: " · ",
+      attackVerb: {
+        turn: (attacker: string, target: string, kind: string) =>
+          `${attacker} ataca a ${target} ${kind}`,
+        counter: (attacker: string, target: string, kind: string) =>
+          `${attacker} contraataca a ${target} ${kind}`,
+        "free-counter": (attacker: string, target: string, kind: string) =>
+          `${attacker} contraataca gratis a ${target} ${kind}`,
+        improvised: (attacker: string, target: string, kind: string) =>
+          `${attacker} improvisa un ataque contra ${target} ${kind}`,
+        extra: (attacker: string, target: string, kind: string) =>
+          `${attacker} da un ataque extra a ${target} ${kind}`,
+      },
+      attackRolls: (speed: string, damage: string) => `${speed} · ${damage}`,
+      statRoll: (label: string, detail: string) => `${label} ${detail}`,
+      crit: (power: string) => `¡CRÍTICO! el daño se duplica: ${power}`,
+      reactionExceeded: (defender: string, speed: string, reaction: string) =>
+        `${defender} no alcanza a reaccionar: la velocidad del ataque (${speed}) supera su reacción (${reaction})`,
+      reactionFarOrReady: " pero, al estar lejos o preparado, todavía puede Bloquear",
+      interpose: (who: string, target: string, roll: string, speed: string, reached: boolean) =>
+        `${who} se interpone por ${target}: V ${roll} contra ${speed} → ${
+          reached ? "llega a tiempo y recibe el ataque" : "no llega a tiempo"
+        }`,
+      defense: (defender: string, verb: string, rolls: string, result: string) =>
+        `${defender} ${verb}: ${rolls} → ${result}`,
+      defenseNoRolls: (defender: string, verb: string, result: string) =>
+        `${defender} ${verb} → ${result}`,
+      defenseV: (detail: string, speed: string) => `V ${detail} contra ${speed}`,
+      defenseD: (detail: string, power: string) => `DJ ${detail} contra ${power}`,
+      defenseJoin: " · ",
+      defenseResult: {
+        avoided: "el ataque falla",
+        hit: "el ataque da en el blanco",
+        tie: "empate",
+        blocked: "bloquea todo el daño",
+        reduced: "el bloqueo reduce el daño",
+        exposed: "queda expuesto",
+        partial: "desvío parcial",
+        loop: "se traba un forcejeo",
+        counter: "contraataca",
+      },
+      partial: (to: string, stat: string) => `${to} recibe una parte, decidida por ${stat}`,
+      partialStat: { v: "la velocidad (empujado)", d: "el daño" },
+      tieResponse: {
+        improvised: (defender: string, v: string) =>
+          `${defender} empata la V en ${v} y responde con un ataque improvisado`,
+        weakBlock: (defender: string, v: string, roll: string, damage: string) =>
+          `${defender} empata la V en ${v} y responde con un bloqueo débil: DJ ${roll} (cuenta la mitad) → entran ${damage} de daño`,
+      },
+      exposed: (defender: string, attacker: string) =>
+        `${defender} queda expuesto: ${attacker} le da un ataque extra`,
+      counter: (
+        who: string,
+        target: string,
+        kind: string,
+        free: boolean,
+        vCounter: string,
+        vAttack: string,
+        first: boolean,
+      ) =>
+        `${who} contraataca${free ? " gratis" : ""} a ${target} ${kind} (V ${vCounter} contra ${vAttack}${
+          free ? "" : first ? ": va antes que el ataque" : ": va después del ataque"
+        })`,
+      loopRound: (n: number, attacker: string, aRoll: string, defender: string, dRoll: string) =>
+        `Forcejeo, vuelta ${n}: ${attacker} ${aRoll} contra ${defender} ${dRoll}`,
+      loopCrit: " (crítico)",
+      pushed: (by: string, target: string) => `${by} empuja a ${target}`,
+      damage: (target: string, amount: string, before: string, after: string) =>
+        `${target} recibe ${amount} de daño (${before} → ${after} HP)`,
+      noDamage: (target: string, hp: string) => `${target} no recibe daño (${hp} HP)`,
+      down: (name: string) => `${name} cae fuera de combate`,
+      flee: {
+        escaped: (name: string) => `${name} huye del combate y nadie lo persigue`,
+        caught: (name: string, pursuer: string) =>
+          `${name} intenta huir pero ${pursuer} lo alcanza`,
+        escapedPursued: (name: string, pursuer: string) =>
+          `${name} huye del combate y se escapa de ${pursuer}`,
+      },
+      pursue: (pursuer: string, fleeing: string, pRoll: string, fRoll: string) =>
+        `${pursuer} persigue a ${fleeing}: V ${pRoll} contra V ${fRoll}`,
+      surrender: (name: string) => `${name} se rinde`,
+      end: {
+        victory: (n: number) => `La pelea termina en la ronda ${n}: victoria.`,
+        "everyone-down": (n: number) => `La pelea termina en la ronda ${n}: cayeron todos.`,
+        "round-cap": (n: number) => `La pelea termina en la ronda ${n}: tope de rondas.`,
+      },
+      turnAction: {
+        attack: (target: string, kind: string) => `atacar a ${target} ${kind}`,
+        flee: "huir",
+        surrender: "rendirse",
+        wait: "esperar",
+      },
+      tieOption: { improvised: "ataque improvisado", weakBlock: "bloqueo débil" },
+      interposeOption: {
+        nobody: "que nadie se interponga",
+        someone: (name: string) => `que ${name} se interponga`,
+      },
+      topic: {
+        turn: "su turno",
+        defense: "su defensa",
+        "tie-response": "el empate",
+        interpose: "interponerse",
+      },
+      summary: {
+        victory: (side: string, n: number) => `Gana ${side} en la ronda ${n}.`,
+        everyoneDown: (n: number) => `Cayeron todos en la ronda ${n}.`,
+        roundCap: (n: number) => `Tope de rondas: la pelea se cortó en la ronda ${n}.`,
+        sideFallback: (index: number) => `Bando ${index + 1}`,
+        combatant: (name: string, hp: string, hpMax: string, status: string) =>
+          `${name}: ${hp}/${hpMax} HP${status ? ` (${status})` : ""}`,
+        status: {
+          active: "",
+          down: "fuera de combate",
+          fled: "huyó",
+          surrendered: "se rindió",
+        },
+      },
+    },
+  },
   demo: {
     badge: "Vista previa del diseño (F0) — los datos son de ejemplo",
   },
