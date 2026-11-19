@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { es } from "@/i18n/es";
+import { validateFight } from "@/engines/combat/rolleandou/fight";
 import type { Combatant } from "@/engines/combat/types";
+import { es } from "@/i18n/es";
 import { loadCombatant } from "@/server/actions/combat";
 import type { RosterEntry } from "@/server/queries/combat";
 import { CombatantEditor } from "./combatant-editor";
@@ -17,6 +18,8 @@ import {
   type SetupState,
   updateCombatant,
 } from "./setup-state";
+import { newSeed } from "./run-state";
+import { RunView } from "./run-view";
 import { type RunMode, SetupView } from "./setup-view";
 
 const newId = () => crypto.randomUUID();
@@ -27,8 +30,21 @@ export function Simulator({ worldSlug, roster }: { worldSlug: string; roster: Ro
   const [editingId, setEditingId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // TODO(Tarea 10): la corrida de la pelea (única o paso a paso); por ahora solo se guarda el modo y los combatientes
-  const [, setRun] = useState<{ mode: RunMode; combatants: Combatant[] } | null>(null);
+  const [run, setRun] = useState<{ mode: RunMode; combatants: Combatant[]; seed: number } | null>(
+    null,
+  );
+  const [runError, setRunError] = useState<string | null>(null);
+
+  // El motor revalida antes de correr: si no vale, se muestra su mensaje y no se corre
+  const startRun = (mode: RunMode, combatants: Combatant[]) => {
+    const problem = validateFight(combatants);
+    if (problem) {
+      setRunError(es.combat.run.invalid(problem));
+      return;
+    }
+    setRunError(null);
+    setRun({ mode, combatants, seed: newSeed() });
+  };
 
   const addFromRoster = async (sideId: string, sheetId: string, count: number) => {
     setBusy(true);
@@ -54,6 +70,23 @@ export function Simulator({ worldSlug, roster }: { worldSlug: string; roster: Ro
 
   const editing = setup.sides.flatMap((s) => s.combatants).find((c) => c.id === editingId);
 
+  if (run) {
+    // Volver a armar solo cierra la corrida: el armado vive acá y no se toca
+    const sideNames = Object.fromEntries(
+      setup.sides.map((side, i) => [i, side.name.trim() || es.combat.log.summary.sideFallback(i)]),
+    );
+    return (
+      <RunView
+        key={run.seed}
+        mode={run.mode}
+        combatants={run.combatants}
+        seed={run.seed}
+        sideNames={sideNames}
+        onBack={() => setRun(null)}
+      />
+    );
+  }
+
   return (
     <>
       <SetupView
@@ -68,8 +101,13 @@ export function Simulator({ worldSlug, roster }: { worldSlug: string; roster: Ro
         onAddQuick={addQuick}
         onRemoveCombatant={(id) => setSetup((current) => removeCombatant(current, id))}
         onEdit={setEditingId}
-        onRun={(mode, combatants) => setRun({ mode, combatants })}
+        onRun={startRun}
       />
+      {runError && (
+        <p role="alert" className="text-sm text-red-600">
+          {runError}
+        </p>
+      )}
       {editing && (
         <CombatantEditor
           combatant={editing}
