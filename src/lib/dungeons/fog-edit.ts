@@ -27,6 +27,12 @@ export type FogEdit = {
   history: FogHistory;
   /** Cuántos guardados arrancaron en esta edición; sube con cada uno (identifica «el guardado que viaja»). */
   seq: number;
+  /**
+   * Sube cada vez que lo que se ve cambia «por debajo» del GM: un guardado fallido devuelve la niebla a lo
+   * confirmado, o el servidor trae una niebla distinta. Un trazo que empezó en otro `epoch` está armado sobre una
+   * base que ya no existe (ver `commitStroke`).
+   */
+  epoch: number;
 };
 
 /** Una edición que parte de la niebla del servidor (`null` o una que no sirve para la grilla = sin niebla). */
@@ -39,6 +45,7 @@ export function newFogEdit(server: string | null, cols: number, rows: number): F
     queued: null,
     history: emptyFogHistory(),
     seq: 0,
+    epoch: 0,
   };
 }
 
@@ -57,6 +64,16 @@ function requestSave(edit: FogEdit): FogEdit {
     return { ...edit, sending: edit.shown, seq: edit.seq + 1 };
   }
   return { ...edit, queued: edit.shown === edit.sending ? null : edit.shown };
+}
+
+/**
+ * Termina un trazo que empezó cuando la edición tenía `epochAtStart`. Si en el medio un guardado falló (la niebla
+ * volvió a lo confirmado) o el servidor la cambió, el trazo se armó sobre una base que ya no existe y aplicarlo
+ * resucitaría lo que falló o pisaría lo nuevo: se DESCARTA (la edición queda como está). Es lo más simple y
+ * correcto: rebasar no se puede sin repetir el gesto, y el fallo ya dejó su aviso.
+ */
+export function commitStroke(edit: FogEdit, draft: string, epochAtStart: number): FogEdit {
+  return edit.epoch === epochAtStart ? commitPaint(edit, draft) : edit;
 }
 
 /** Un trazo (o rectángulo) terminado: se ve ya, se recuerda cómo estaba para deshacer y se pide guardar. */
@@ -107,6 +124,7 @@ export function saveFailed(edit: FogEdit): FogEdit {
     queued: null,
     history: emptyFogHistory(),
     seq: edit.seq,
+    epoch: edit.epoch + 1,
   };
 }
 
@@ -124,7 +142,7 @@ export function adoptServerFog(
   const next = newFogEdit(server, cols, rows);
   if (next.shown === edit.shown && next.confirmed === edit.confirmed) return edit;
   // `seq` sigue contando: quien lanza los guardados no tiene que confundir uno viejo con uno nuevo
-  return { ...next, seq: edit.seq };
+  return { ...next, seq: edit.seq, epoch: edit.epoch + 1 };
 }
 
 /**

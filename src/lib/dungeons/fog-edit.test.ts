@@ -4,6 +4,7 @@ import {
   canUndoPaint,
   clearPaint,
   commitPaint,
+  commitStroke,
   hasPaint,
   isFogIdle,
   newFogEdit,
@@ -237,5 +238,47 @@ describe("reconcileEdits", () => {
 
   it("no inventa una edición para el piso que se mira", () => {
     expect(reconcileEdits({}, "f1", A, 2, 2)).toEqual({});
+  });
+});
+
+describe("epoch y commitStroke (un trazo no resucita un guardado que falló)", () => {
+  it("el epoch sube cuando un fallo devuelve la niebla a lo confirmado", () => {
+    const sent = commitPaint(newFogEdit(null, 2, 2), A);
+    expect(newFogEdit(null, 2, 2).epoch).toBe(0);
+    expect(saveFailed(sent).epoch).toBe(sent.epoch + 1);
+  });
+
+  it("el epoch sube cuando el servidor cambia lo que se ve, y no si todo sigue igual", () => {
+    const edit = newFogEdit(A, 2, 2);
+    expect(adoptServerFog(edit, B, 2, 2).epoch).toBe(edit.epoch + 1);
+    expect(adoptServerFog(edit, A, 2, 2).epoch).toBe(edit.epoch);
+  });
+
+  it("guardar bien, deshacer o pintar no cambian el epoch", () => {
+    const painted = commitPaint(newFogEdit(null, 2, 2), A);
+    expect(painted.epoch).toBe(0);
+    expect(saveSucceeded(painted).epoch).toBe(0);
+    expect(undoPaint(saveSucceeded(painted)).epoch).toBe(0);
+  });
+
+  it("con el mismo epoch que al empezar el trazo, se aplica como un commitPaint", () => {
+    const edit = newFogEdit(null, 2, 2);
+    expect(commitStroke(edit, A, edit.epoch)).toEqual(commitPaint(edit, A));
+  });
+
+  it("si un guardado falló mientras se pintaba, el trazo se descarta (no resucita lo que falló)", () => {
+    const start = commitPaint(newFogEdit(null, 2, 2), A); // A viaja
+    const epochAtStart = start.epoch;
+    const failed = saveFailed(start); // falla mientras el GM arrastra
+    // el trazo se armó sobre A (que ya no existe): «1210» lo traería de vuelta
+    expect(commitStroke(failed, C, epochAtStart)).toBe(failed);
+    expect(failed.shown).toBe(EMPTY);
+  });
+
+  it("si el servidor cambió la niebla mientras se pintaba, el trazo se descarta", () => {
+    const edit = newFogEdit(A, 2, 2);
+    const epochAtStart = edit.epoch;
+    const adopted = adoptServerFog(edit, B, 2, 2);
+    expect(commitStroke(adopted, C, epochAtStart)).toBe(adopted);
   });
 });
