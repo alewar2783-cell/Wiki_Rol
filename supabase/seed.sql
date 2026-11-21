@@ -706,3 +706,28 @@ insert into public.dungeon_pin_states (playthrough_id, pin_id, world_id, resolve
 insert into public.dungeon_parties (playthrough_id, dungeon_id, world_id, room_id) values
   ('e1d00000-0000-4000-8000-0000000000d1', 'e1d00000-0000-4000-8000-000000000d80', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000d83'),
   ('e1d00000-0000-4000-8000-0000000000d1', 'e1d00000-0000-4000-8000-000000000d90', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000d92');
+
+-- Mazmorras, etapa 2b (niebla pintada y fichas de jugadores). Otra vez SOLO del GM: Ana y Bruno no leen ninguna de estas
+-- tablas y todavía no ven nada de las mazmorras (la vista de jugadores es la etapa 3), así que lo que reciben no cambia.
+-- 1) «Cripta de prueba», planta baja (20 × 14), partida «Los Lobos»: un pincel «Mostrar» sobre las casillas (11–13, 2–3),
+--    dentro de la Sala de los sarcófagos (que sigue sin revelar), y un pincel «Tapar» sobre las casillas (4–5, 4–5), dentro
+--    de la Entrada (que sí está revelada). La niebla es un símbolo por casilla, fila mayor primero: 0 sin pincelar,
+--    1 mostrada, 2 tapada.
+-- 2) Fichas de «Los Lobos» en esa planta: Lyra (participación …f1) en la casilla (3, 2), en la Entrada, y Tork (…f3) en la
+--    (7, 3), en el Pasillo. Una ficha por participación y partida.
+-- 3) Mazmorra CANARIO: una ficha SUELTA (sin participación) cuya etiqueta lleva «CANARIO-mazmorra»; como el resto de esa
+--    mazmorra, no debe llegarle a ningún jugador (el canario y los e2e vigilan que su texto no salga en ninguna respuesta).
+insert into public.dungeon_fog (playthrough_id, floor_id, world_id, dungeon_id, cols, rows, cells)
+select 'e1d00000-0000-4000-8000-0000000000d1', 'e1d00000-0000-4000-8000-000000000d81', 'e1d00000-0000-4000-8000-000000000001',
+       'e1d00000-0000-4000-8000-000000000d80', 20, 14,
+       string_agg(case when c between 11 and 13 and r between 2 and 3 then '1'
+                       when c between 4 and 5 and r between 4 and 5 then '2'
+                       else '0' end, '' order by r, c)
+from generate_series(0, 13) as r, generate_series(0, 19) as c;
+insert into public.dungeon_tokens (id, world_id, playthrough_id, dungeon_id, floor_id, participation_id, label, col, "row") values
+  ('e1d00000-0000-4000-8000-000000000d97', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-0000000000d1',
+   'e1d00000-0000-4000-8000-000000000d80', 'e1d00000-0000-4000-8000-000000000d81', 'e1d00000-0000-4000-8000-0000000000f1', 'Lyra', 3, 2),
+  ('e1d00000-0000-4000-8000-000000000d98', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-0000000000d1',
+   'e1d00000-0000-4000-8000-000000000d80', 'e1d00000-0000-4000-8000-000000000d81', 'e1d00000-0000-4000-8000-0000000000f3', 'Tork', 7, 3),
+  ('e1d00000-0000-4000-8000-000000000d99', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-0000000000d1',
+   'e1d00000-0000-4000-8000-000000000d90', 'e1d00000-0000-4000-8000-000000000d91', null, 'Ficha CANARIO-mazmorra', 8, 6);
