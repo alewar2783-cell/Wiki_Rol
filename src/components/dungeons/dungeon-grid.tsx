@@ -2,6 +2,7 @@ import type { KeyboardEvent, PointerEvent } from "react";
 import { es } from "@/i18n/es";
 import { summarizePins, wallSegments } from "@/lib/dungeons/geometry";
 import type { Edge } from "@/lib/dungeons/editor";
+import { visibleGrid } from "@/lib/dungeons/fog";
 import type { PlayState } from "@/lib/dungeons/play-types";
 import { doorLook, partyPlace } from "@/lib/dungeons/play-view";
 import type { Danger, Floor, FloorContent, Pin, Rect, Room } from "@/lib/dungeons/types";
@@ -13,6 +14,7 @@ import {
   PinMark,
   RoomStateMarks,
 } from "./grid-marks";
+import { FogLayerView } from "./fog-layer-marks";
 import { PIN_KIND_ICONS, ROOM_TYPE_ICONS } from "./pin-icons";
 
 // El plano de un piso, todo en SVG y sin estado (se prueba con renderToStaticMarkup). Los textos del GM van
@@ -70,6 +72,12 @@ type Props = {
   onPartyPointerDown?: ((event: PointerEvent<SVGGElement>) => void) | undefined;
   /** Dirigir: dónde dibujar la ficha mientras se arrastra (en píxeles del plano), en vez de en su sala. */
   partyAt?: { x: number; y: number } | null | undefined;
+  /**
+   * Dirigir (con `play`): la niebla pintada del piso. Con esto el rayado «los jugadores no lo ven» sale de las
+   * casillas no visibles (`visibleGrid`), no de la sala entera, y el pincel se marca con bordes. `previewRect` es
+   * el rectángulo que se está arrastrando. Sin esto el plano se ve como hasta ahora.
+   */
+  fog?: { cells: string | null; previewRect?: Rect | null | undefined } | undefined;
 };
 
 /** Agrupa los pines por sala, en orden de aparición (sin `Map.groupBy`, que Safari/iOS < 17.4 no tiene). */
@@ -113,6 +121,7 @@ export function DungeonGridView({
   onPinClick,
   onPartyPointerDown,
   partyAt,
+  fog,
 }: Props) {
   const { rooms, doors, pins } = content;
   const fontSize = Math.max(9, Math.round(cell * 0.38));
@@ -122,6 +131,8 @@ export function DungeonGridView({
   const width = floor.cols * cell;
   const height = floor.rows * cell;
   const place = play ? partyPlace(rooms, play.party) : null;
+  const visible =
+    play && fog ? visibleGrid(fog.cells, rooms, play.rooms, floor.cols, floor.rows) : null;
   const partyCenter = partyAt
     ? partyAt
     : place?.kind === "here"
@@ -190,8 +201,20 @@ export function DungeonGridView({
             cell={cell}
             revealed={play.rooms[room.id]?.revealed === true}
             visited={play.rooms[room.id]?.visited === true}
+            hatchHidden={!fog}
           />
         ))}
+
+      {visible && fog && (
+        <FogLayerView
+          cols={floor.cols}
+          rows={floor.rows}
+          cell={cell}
+          cells={fog.cells}
+          visible={visible}
+          previewRect={fog.previewRect}
+        />
+      )}
 
       {rooms.map((room) => (
         <RoomLabel

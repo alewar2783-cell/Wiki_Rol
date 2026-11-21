@@ -310,3 +310,73 @@ describe("DungeonGridView con herramientas de Dirigir", () => {
     );
   });
 });
+
+describe("DungeonGridView con la niebla pintada (fog)", () => {
+  // piso 20x15; r1 = x 2..5, y 3..5; r2 = x 10..13, y 3..5
+  const cellsWith = (marks: Record<string, "1" | "2">) => {
+    const cells = new Array<string>(20 * 15).fill("0");
+    for (const [key, symbol] of Object.entries(marks)) {
+      const [col, row] = key.split(",").map(Number);
+      cells[row * 20 + col] = symbol;
+    }
+    return cells.join("");
+  };
+
+  it("sin la prop fog el rayado sigue siendo el de cada sala oculta y no hay capa", () => {
+    const html = render({ play: state({ rooms: { r1: { revealed: true, visited: false } } }) });
+    expect(html).toContain('data-room-hidden="r2"');
+    expect(html).not.toContain("data-fog-layer");
+  });
+
+  it("con fog la trama sale de las casillas que los jugadores no ven, no de la sala entera", () => {
+    const html = render({
+      play: state({ rooms: { r1: { revealed: true, visited: false } } }),
+      fog: { cells: null },
+    });
+    expect(html).toContain("data-fog-layer");
+    // ya no hay un rayado por sala oculta
+    expect(html).not.toContain("data-room-hidden");
+    // la sala revelada no se raya: la fila 3 se corta alrededor de ella (casillas 2..5)
+    expect(html).toContain('data-fog-hidden="0,3,2"');
+    expect(html).toContain('data-fog-hidden="6,3,14"');
+    // pero la oculta sí: sus casillas (10..13) quedan dentro de una tira de la fila 3
+    expect(html).not.toContain('data-fog-hidden="2,3');
+  });
+
+  it("una casilla mostrada con el pincel dentro de una sala oculta no se raya y lleva borde", () => {
+    const html = render({
+      play: state(),
+      fog: { cells: cellsWith({ "10,3": "1" }) },
+    });
+    // la tira de la fila 3 queda partida en 0..9 y 11..19
+    expect(html).toContain('data-fog-hidden="0,3,10"');
+    expect(html).toContain('data-fog-hidden="11,3,9"');
+    expect(html).toContain('data-fog-brush="show"');
+  });
+
+  it("una casilla tapada dentro de una sala revelada se raya y lleva borde punteado", () => {
+    const html = render({
+      play: state({ rooms: { r1: { revealed: true, visited: false } } }),
+      fog: { cells: cellsWith({ "3,4": "2" }) },
+    });
+    expect(html).toContain('data-fog-hidden="3,4,1"');
+    expect(html).toContain('data-fog-brush="hide"');
+  });
+
+  it("la capa no captura el puntero: los toques siguen llegando a la sala", () => {
+    const html = render({ play: state(), fog: { cells: null } });
+    expect(tag(html, "g", "data-fog-layer")).toContain('pointer-events="none"');
+  });
+
+  it("sin la prop play, fog no hace nada (el editor y el bloque embebido no cambian)", () => {
+    expect(render({ fog: { cells: null } })).not.toContain("data-fog-layer");
+  });
+
+  it("la vista previa del rectángulo llega a la capa", () => {
+    const html = render({
+      play: state(),
+      fog: { cells: null, previewRect: { x: 1, y: 1, w: 3, h: 2 } },
+    });
+    expect(html).toContain("data-fog-preview");
+  });
+});
