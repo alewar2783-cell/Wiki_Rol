@@ -39,8 +39,8 @@ import {
 // nuevos (dos pedidos sobre lo mismo podrían llegar al revés). Hay un contador de acciones en vuelo por grupo
 // de controles para deshabilitar los botones que corresponden.
 
-type Pending = Record<"rooms" | "doors" | "pins" | "party" | "floor", number>;
-const NO_PENDING: Pending = { rooms: 0, doors: 0, pins: 0, party: 0, floor: 0 };
+type Pending = Record<"rooms" | "doors" | "pins" | "party" | "floor" | "tokens", number>;
+const NO_PENDING: Pending = { rooms: 0, doors: 0, pins: 0, party: 0, floor: 0, tokens: 0 };
 
 type Options = {
   worldSlug: string;
@@ -56,7 +56,7 @@ type Options = {
 };
 
 /** Un cambio a pedir: qué mostrar ya (`apply`), a qué ids bloquea y cuál es la acción. */
-type Job = {
+export type Job = {
   group: keyof Pending;
   /** Claves que quedan ocupadas mientras dura (por ejemplo `room:<id>`). */
   keys: string[];
@@ -273,6 +273,11 @@ export function usePlayRun({
   return {
     shown,
     readFailed: state?.failed === true,
+    /** El estado del servidor sin cambios optimistas (la base de cada cambio pedido). */
+    server,
+    /** Pide un cambio con su vuelta atrás (lo usan las fichas, que viven en su propio archivo). */
+    perform,
+    roomChange,
     revealOnEnter,
     setRevealOnEnter,
     pending,
