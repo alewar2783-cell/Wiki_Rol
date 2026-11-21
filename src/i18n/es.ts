@@ -2071,6 +2071,48 @@ export const es = {
     play: {
       errors: {
         noPlaythrough: "No hay una partida en curso.",
+        readFailed:
+          "No se pudo leer el estado de la partida: lo que ves puede estar desactualizado.",
+      },
+      direct: "Dirigir",
+      directDone: "Listo",
+      toolsLabel: "Herramientas de Dirigir",
+      tools: { reveal: "Revelar salas", door: "Puertas", pin: "Pines", party: "Grupo" },
+      toolHints: {
+        reveal: "Tocá una sala para revelarla u ocultarla.",
+        door: "Tocá una puerta para cambiarla: las secretas pasan de oculta a revelada y a abierta; las demás, de cerrada a abierta.",
+        pin: "Tocá un pin para marcarlo como resuelto o no.",
+        party: "Arrastrá la ficha del grupo a una sala, o tocá una sala para llevarlo ahí.",
+      },
+      desktopOnly: "Para cambiar el estado usá una pantalla más grande; acá solo se ve.",
+      noPlaythrough: "Elegí una partida en curso para dirigir",
+      noPlaythroughHelp:
+        "La partida en curso se elige en la barra de arriba. Mientras no haya una, acá no se guarda nada.",
+      panelTitle: "Dirigiendo",
+      playthrough: (name: string) => `Partida: ${name}`,
+      counts: (revealed: number, rooms: number, resolved: number, pins: number) =>
+        `Reveladas ${revealed}/${rooms} · Pines resueltos ${resolved}/${pins}`,
+      countsScope: "Cuenta solo las salas y pines de este piso.",
+      partyTitle: "Grupo",
+      partyIn: (room: string) => `El grupo está en «${room}».`,
+      partyElsewhere: "El grupo está en otro piso.",
+      partyNowhere: "El grupo todavía no está en el plano.",
+      partyRemove: "Quitar al grupo",
+      partyToken: "Grupo",
+      revealOnEnter: "Revelar al entrar",
+      revealOnEnterHint: "Al mover al grupo a una sala, la revela y la marca como visitada.",
+      floorTitle: "Piso",
+      revealFloor: "Revelar piso",
+      hideFloor: "Ocultar piso",
+      floorNote:
+        "Revelar u ocultar el piso afecta solo a las salas: las puertas conservan su propio estado.",
+      visited: "Visitada",
+      resolved: "resuelto",
+      doorLooks: {
+        hidden: "oculta",
+        closed: "cerrada",
+        revealed: "revelada",
+        open: "abierta",
       },
     },
     edit: "Editar",
