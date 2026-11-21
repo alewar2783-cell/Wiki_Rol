@@ -10,6 +10,8 @@ export type PinDraft = {
   /** Texto del campo: se valida y se convierte a número al guardar. */
   quantity: string;
   notes: string;
+  /** «Visible para jugadores»: los jugadores ven el pin (nunca sus notas) en una casilla visible. */
+  playerVisible: boolean;
   targetPageId: string | null;
   targetPageTitle: string | null;
   targetFloorId: string | null;
@@ -23,6 +25,7 @@ export type PinFields = {
   label: string;
   quantity: number;
   notes: string;
+  player_visible: boolean;
   target_page_id: string | null;
   target_floor_id: string | null;
 };
@@ -32,6 +35,7 @@ export const emptyDraft = (): PinDraft => ({
   label: "",
   quantity: "1",
   notes: "",
+  playerVisible: false,
   targetPageId: null,
   targetPageTitle: null,
   targetFloorId: null,
@@ -43,6 +47,7 @@ export function draftOfPin(pin: Pin): PinDraft {
     label: pin.label,
     quantity: String(pin.quantity),
     notes: pin.notes,
+    playerVisible: pin.playerVisible,
     targetPageId: pin.target.kind === "page" ? pin.target.pageId : null,
     targetPageTitle: pin.target.kind === "page" ? pin.target.title : null,
     targetFloorId: pin.target.kind === "floor" ? pin.target.floorId : null,
@@ -83,6 +88,7 @@ export function draftToFields(
     label: draft.label.trim(),
     quantity,
     notes: draft.notes.trim(),
+    player_visible: draft.playerVisible,
     target_page_id: draft.targetPageId,
     // por las dudas, si hubiera los dos destinos gana la página (la base y la pantalla solo guardan uno)
     target_floor_id:

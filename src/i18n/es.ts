@@ -2105,7 +2105,7 @@ export const es = {
       generate: "Generar contenido",
       generating: "Generando…",
       generateConfirm:
-        "Esto reemplaza la descripción, el texto para leer, las medidas, el peligro, la luz y los pines de esta sala. ¿Seguir?",
+        "Esto reemplaza la descripción, el texto para leer, las medidas, el peligro, la luz y los pines de esta sala. También se pierden los pines resueltos en todas las partidas y las marcas «Visible para jugadores». ¿Seguir?",
       readAloud: "Para leer en voz alta",
       description: "Descripción",
       gmNotes: "Notas del GM",
@@ -2118,6 +2118,9 @@ export const es = {
       labelPlaceholder: "Guardia de la puerta",
       quantity: "Cantidad",
       quantityHint: "De 1 a 999.",
+      playerVisible: "Visible para jugadores",
+      playerVisibleHint:
+        "Los jugadores ven este pin (su tipo, etiqueta y cantidad; nunca las notas) donde la casilla sea visible para ellos.",
       invalidQuantity: "La cantidad tiene que ser un número entero de 1 a 999.",
       notes: "Notas",
       targetPage: (title: string) => `Página: ${title}`,
@@ -2174,7 +2177,8 @@ export const es = {
       submitting: "Generando…",
       close: "Cerrar",
       withContent: "Incluir contenido y descripciones de las salas",
-      replaceWarning: "Esto reemplaza todo el contenido de este piso: salas, puertas y pines.",
+      replaceWarning:
+        "Esto reemplaza todo el contenido de este piso: salas, puertas y pines. También se pierde lo que ya revelaste y los pines resueltos de todas las partidas.",
       placed: (n: number) =>
         n === 1 ? "Se colocó 1 sala." : `Se colocaron ${n} salas (más los pasillos que las unen).`,
       placedOf: (n: number, requested: number) =>

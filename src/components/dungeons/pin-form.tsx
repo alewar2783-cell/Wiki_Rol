@@ -32,7 +32,7 @@ type ViewProps = {
 };
 
 // El formulario de un pin, sin estado propio (se prueba con renderToStaticMarkup): tipo, etiqueta, cantidad,
-// notas, página destino y, solo en una escalera, el piso destino.
+// notas, si lo ven los jugadores, página destino y, solo en una escalera, el piso destino.
 export function PinFormView({
   pin,
   floors,
@@ -111,6 +111,20 @@ export function PinFormView({
           onChange={(event) => onChange({ notes: event.target.value })}
           className={control}
         />
+      </label>
+
+      <label className="flex flex-col gap-1">
+        <span className="flex items-center gap-2 text-sm">
+          <input
+            data-pin-visible=""
+            type="checkbox"
+            checked={pin.playerVisible}
+            disabled={pending}
+            onChange={(event) => onChange({ playerVisible: event.target.checked })}
+          />
+          {t.playerVisible}
+        </span>
+        <span className="text-wiki-muted text-xs">{t.playerVisibleHint}</span>
       </label>
 
       <div className="flex flex-col gap-1">

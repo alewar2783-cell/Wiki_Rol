@@ -65,6 +65,8 @@ export type Pin = {
   label: string;
   quantity: number;
   notes: string;
+  /** Si los jugadores ven este pin (etapa 2): lo decide el GM en el formulario. */
+  playerVisible: boolean;
   target:
     | { kind: "none" }
     | { kind: "page"; pageId: string; title: string; icon: string | null }

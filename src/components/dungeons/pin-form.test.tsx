@@ -38,6 +38,7 @@ const existing: Pin = {
   label: "Orco jefe",
   quantity: 3,
   notes: "Duerme hasta el segundo turno.",
+  playerVisible: true,
   target: { kind: "page", pageId: "pg1", title: "Clan del Colmillo", icon: null },
 };
 
@@ -105,5 +106,20 @@ describe("PinFormView", () => {
     const html = render(emptyDraft(), { placeText: es.dungeons.pinForm.placed(0, 1) });
     expect(html).toContain("data-pin-save");
     expect(html).toContain(es.dungeons.pinForm.placed(0, 1));
+  });
+
+  it("ofrece «Visible para jugadores»: apagado en un pin nuevo y prendido si el pin ya lo es", () => {
+    const off = render(emptyDraft());
+    const offInput = off.match(/<input[^>]*data-pin-visible[^>]*>/)?.[0] ?? "";
+    expect(offInput).toContain('type="checkbox"');
+    expect(offInput).not.toContain("checked");
+    expect(off).toContain(es.dungeons.pinForm.playerVisible);
+    const on = render(draftOfPin(existing), { isNew: false });
+    expect(on.match(/<input[^>]*data-pin-visible[^>]*>/)?.[0]).toContain("checked");
+  });
+
+  it("no deja cambiar «Visible para jugadores» mientras guarda", () => {
+    const html = render(emptyDraft(), { pending: true });
+    expect(html.match(/<input[^>]*data-pin-visible[^>]*>/)?.[0]).toContain("disabled");
   });
 });

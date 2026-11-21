@@ -23,4 +23,11 @@ describe("RoomGenerateButtonView", () => {
     expect(html).toContain(es.dungeons.roomForm.generating);
     expect(html).not.toContain(es.dungeons.roomForm.generate);
   });
+
+  it("la confirmación avisa que se pierden los pines resueltos y «visible para jugadores»", () => {
+    const text = es.dungeons.roomForm.generateConfirm;
+    expect(text).toContain("pines resueltos");
+    expect(text).toContain("todas las partidas");
+    expect(text).toContain("Visible para jugadores");
+  });
 });
