@@ -1,4 +1,5 @@
 import {
+  Clapperboard,
   DoorOpen,
   Eraser,
   MapPin,
@@ -8,12 +9,13 @@ import {
   Square,
   X,
 } from "lucide-react";
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { es } from "@/i18n/es";
 import type { Tool } from "@/lib/dungeons/editor";
 
-// La barra de herramientas del modo edición, sin estado (se prueba con renderToStaticMarkup): el botón
-// Editar/Listo, las seis herramientas y el aviso de error de la última acción.
+// La barra de herramientas, sin estado (se prueba con renderToStaticMarkup): el botón Editar/Listo con sus seis
+// herramientas, el botón Dirigir/Listo con las suyas (llegan como `directTools`) y el aviso de error de la
+// última acción. Editar y Dirigir son excluyentes: quien usa la barra apaga uno al prender el otro.
 
 const t = es.dungeons;
 
@@ -37,6 +39,11 @@ type Props = {
   onToggleEdit: () => void;
   onTool: (tool: Tool) => void;
   onDismissError: () => void;
+  /** Modo Dirigir (etapa 2): si se dirige ahora. Sin `onToggleDirect` no hay botón Dirigir. */
+  directing?: boolean | undefined;
+  onToggleDirect?: (() => void) | undefined;
+  /** Las herramientas de Dirigir, que se muestran en la barra solo mientras se dirige. */
+  directTools?: ReactNode;
 };
 
 export function ToolBar({
@@ -47,6 +54,9 @@ export function ToolBar({
   onToggleEdit,
   onTool,
   onDismissError,
+  directing = false,
+  onToggleDirect,
+  directTools,
 }: Props) {
   return (
     <div className="flex flex-col gap-2">
@@ -65,6 +75,24 @@ export function ToolBar({
         >
           <Pencil size={14} aria-hidden /> {editing ? t.done : t.edit}
         </button>
+        {/* Dirigir sí se ve en pantallas chicas: allá solo se mira el estado (las herramientas no se ofrecen) */}
+        {onToggleDirect && (
+          <button
+            type="button"
+            data-direct-toggle=""
+            aria-pressed={directing}
+            onClick={onToggleDirect}
+            className={`rounded-wiki inline-flex items-center gap-1 border px-3 py-1 text-sm ${
+              directing
+                ? "bg-wiki-accent text-wiki-bg border-wiki-accent font-bold"
+                : "border-wiki-border bg-wiki-panel hover:bg-wiki-canvas"
+            }`}
+          >
+            <Clapperboard size={14} aria-hidden />{" "}
+            {directing ? es.dungeons.play.directDone : es.dungeons.play.direct}
+          </button>
+        )}
+        {directing && directTools}
         {editing && (
           <div role="toolbar" aria-label={t.toolsLabel} className="flex flex-wrap gap-1">
             {TOOLS.map(({ tool: one, Icon }) => {

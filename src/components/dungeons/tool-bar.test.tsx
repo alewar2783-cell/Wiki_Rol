@@ -49,4 +49,42 @@ describe("ToolBar", () => {
     expect(html).not.toMatch(/ disabled(=""| )/);
     expect(html).not.toContain(es.dungeons.tools.soon);
   });
+
+  describe("modo Dirigir", () => {
+    it("sin onToggleDirect no hay botón Dirigir (como antes)", () => {
+      expect(render()).not.toContain("data-direct-toggle");
+    });
+
+    it("con onToggleDirect aparece el botón Dirigir, también en pantallas chicas", () => {
+      const html = render({ editing: false, onToggleDirect: noop });
+      const button = html.match(/<button[^>]*data-direct-toggle[^>]*>/)?.[0] ?? "";
+      expect(button).toContain('aria-pressed="false"');
+      expect(button).not.toMatch(/class="[^"]*hidden/);
+      expect(html).toContain(es.dungeons.play.direct);
+    });
+
+    it("dirigiendo, el botón dice Listo y está presionado", () => {
+      const html = render({ editing: false, directing: true, onToggleDirect: noop });
+      expect(html.match(/<button[^>]*data-direct-toggle[^>]*>/)?.[0]).toContain(
+        'aria-pressed="true"',
+      );
+      expect(html).toContain(es.dungeons.play.directDone);
+    });
+
+    it("las herramientas de Dirigir van en la barra solo mientras se dirige", () => {
+      const tools = <span data-test-direct-tools="" />;
+      expect(render({ editing: false, onToggleDirect: noop, directTools: tools })).not.toContain(
+        "data-test-direct-tools",
+      );
+      expect(
+        render({ editing: false, directing: true, onToggleDirect: noop, directTools: tools }),
+      ).toContain("data-test-direct-tools");
+    });
+
+    it("dirigiendo no muestra la ayuda ni las herramientas del editor", () => {
+      const html = render({ editing: false, directing: true, onToggleDirect: noop });
+      expect(html).not.toContain("data-tool=");
+      expect(html).not.toContain(es.dungeons.editHint);
+    });
+  });
 });
