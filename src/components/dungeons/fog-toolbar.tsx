@@ -15,7 +15,8 @@ export type PaintSize = PaintInput["size"];
 
 const SIZES: PaintSize[] = [1, 2, 3];
 
-const base = "rounded-wiki inline-flex items-center gap-1 border px-2 py-1 text-sm disabled:opacity-40";
+const base =
+  "rounded-wiki inline-flex items-center gap-1 border px-2 py-1 text-sm disabled:opacity-40";
 const picked = "border-wiki-accent bg-wiki-canvas font-bold";
 const plain = "border-wiki-border bg-wiki-panel hover:bg-wiki-canvas";
 

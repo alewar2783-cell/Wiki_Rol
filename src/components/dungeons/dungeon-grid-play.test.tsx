@@ -316,7 +316,7 @@ describe("DungeonGridView con la niebla pintada (fog)", () => {
   const cellsWith = (marks: Record<string, "1" | "2">) => {
     const cells = new Array<string>(20 * 15).fill("0");
     for (const [key, symbol] of Object.entries(marks)) {
-      const [col, row] = key.split(",").map(Number);
+      const [col = 0, row = 0] = key.split(",").map(Number);
       cells[row * 20 + col] = symbol;
     }
     return cells.join("");
