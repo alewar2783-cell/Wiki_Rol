@@ -15,6 +15,8 @@ const server = (extra: Partial<PlayState> = {}): PlayState => ({
   doors: {},
   pins: {},
   party: null,
+  fog: {},
+  tokens: {},
   ...extra,
 });
 

@@ -29,7 +29,15 @@ export async function getPlayContext(world: WorldContext): Promise<PlayContext> 
   return { reason: null, playthroughId: current.id, playthroughName: current.name };
 }
 
-const emptyState = (): PlayState => ({ rooms: {}, doors: {}, pins: {}, party: null });
+// `fog` y `tokens` quedan vacíos hasta que la Tarea 3 los lea de la base.
+const emptyState = (): PlayState => ({
+  rooms: {},
+  doors: {},
+  pins: {},
+  party: null,
+  fog: {},
+  tokens: {},
+});
 
 /**
  * El estado de una mazmorra para una partida: salas, puertas y pines (solo los de esa mazmorra, que se
@@ -94,5 +102,7 @@ export async function getPlayState(
     doors: doorStates,
     pins: pinStates,
     party: party.data ? { roomId: party.data.room_id } : null,
+    fog: {},
+    tokens: {},
   };
 }

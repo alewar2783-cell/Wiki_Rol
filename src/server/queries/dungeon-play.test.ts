@@ -111,6 +111,8 @@ describe("getPlayState", () => {
       doors: { [ID(20)]: "open", [ID(21)]: "revealed" },
       pins: { [ID(30)]: { resolved: true } },
       party: { roomId: ID(10) },
+      fog: {},
+      tokens: {},
     });
   });
 
@@ -120,6 +122,8 @@ describe("getPlayState", () => {
       doors: {},
       pins: {},
       party: null,
+      fog: {},
+      tokens: {},
     });
   });
 
@@ -159,6 +163,8 @@ describe("getPlayState", () => {
       doors: {},
       pins: {},
       party: null,
+      fog: {},
+      tokens: {},
       failed: true,
     });
   });
@@ -169,6 +175,8 @@ describe("getPlayState", () => {
       doors: {},
       pins: {},
       party: null,
+      fog: {},
+      tokens: {},
     });
     expect(await getPlayState(WORLD, "x", PLAYTHROUGH)).toMatchObject({ rooms: {} });
     expect(await getPlayState(WORLD, DUNGEON, "x")).toMatchObject({ rooms: {} });

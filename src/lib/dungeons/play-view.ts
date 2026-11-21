@@ -57,7 +57,14 @@ export function partyPlace(rooms: readonly Room[], party: Party | null): PartyPl
 export const NO_ROOM_STATE: RoomState = { revealed: false, visited: false };
 
 /** El estado de una mazmorra sin nada marcado (para los contadores cuando no hay partida). */
-export const EMPTY_PLAY_STATE: PlayState = { rooms: {}, doors: {}, pins: {}, party: null };
+export const EMPTY_PLAY_STATE: PlayState = {
+  rooms: {},
+  doors: {},
+  pins: {},
+  party: null,
+  fog: {},
+  tokens: {},
+};
 
 /**
  * Un punto del puntero en píxeles del plano. `box` es la esquina del SVG en la pantalla y hay que medirla en

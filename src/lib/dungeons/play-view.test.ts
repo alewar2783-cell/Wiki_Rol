@@ -44,7 +44,14 @@ const pin = (id: string, roomId = "r1"): Pin => ({
   playerVisible: false,
   target: { kind: "none" },
 });
-const empty = (): PlayState => ({ rooms: {}, doors: {}, pins: {}, party: null });
+const empty = (): PlayState => ({
+  rooms: {},
+  doors: {},
+  pins: {},
+  party: null,
+  fog: {},
+  tokens: {},
+});
 
 describe("doorLook", () => {
   it("una puerta secreta sin estado está oculta; las demás, cerradas", () => {
@@ -201,5 +208,13 @@ describe("claves de lo que está en vuelo", () => {
 
   it("una sala sin estado es «ni revelada ni visitada»", () => {
     expect(NO_ROOM_STATE).toEqual({ revealed: false, visited: false });
+  });
+});
+
+describe("EMPTY_PLAY_STATE (niebla y fichas)", () => {
+  it("arranca sin niebla pintada ni fichas", async () => {
+    const { EMPTY_PLAY_STATE } = await import("./play-view");
+    expect(EMPTY_PLAY_STATE.fog).toEqual({});
+    expect(EMPTY_PLAY_STATE.tokens).toEqual({});
   });
 });
