@@ -298,7 +298,8 @@ describe("getPlaythroughRoster", () => {
       participations: [
         { id: ID(60), characters: null },
         { id: ID(61), characters: { name: "" } },
-        { id: ID(62), characters: { name: "Brann" } },
+        { id: ID(63), characters: { name: "   " } },
+        { id: ID(62), characters: { name: "  Brann " } },
       ],
     };
     expect(await getPlaythroughRoster(WORLD, PLAYTHROUGH)).toEqual({

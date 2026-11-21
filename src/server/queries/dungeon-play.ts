@@ -143,7 +143,7 @@ export async function getPlayState(
 
 /**
  * Las participaciones activas de una partida con el nombre del personaje, en orden de llegada (así el color
- * de cada ficha no cambia cuando entra alguien). SOLO PARA LA PÁGINA DEL GM: la pantalla «Dirigir» la llama
+ * de cada ficha es estable cuando entra alguien; puede cambiar si alguien sale). SOLO PARA LA PÁGINA DEL GM: la pantalla «Dirigir» la llama
  * únicamente cuando quien mira es el GM con una partida en curso, y lista a todos los jugadores de la partida
  * (nunca debe llegar a la vista de un jugador). Un error de lectura (o ids que no son UUID) no se confunde con
  * «no hay jugadores»: devuelve `failed: true`.
@@ -165,7 +165,7 @@ export async function getPlaythroughRoster(
     .order("id");
   if (error) return failed;
   const entries = (data ?? [])
-    .map((row) => ({ participationId: row.id, name: row.characters?.name ?? "" }))
+    .map((row) => ({ participationId: row.id, name: (row.characters?.name ?? "").trim() }))
     .filter((entry) => entry.name !== "");
   return { entries, failed: false };
 }
