@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { es } from "@/i18n/es";
 import type { Room } from "@/lib/dungeons/types";
 import { PlayPanelView } from "./play-panel";
-import { PlayToolsView } from "./play-toolbar";
+import { PlayToolsView, type PlayTool } from "./play-toolbar";
 
 const noop = () => {};
 const here: Room = {
@@ -143,12 +143,12 @@ describe("PlayPanelView", () => {
 });
 
 describe("PlayToolsView", () => {
-  const renderTools = (tool: "reveal" | "door" | "pin" | "party" = "reveal") =>
+  const renderTools = (tool: PlayTool = "reveal") =>
     renderToStaticMarkup(<PlayToolsView tool={tool} onTool={noop} />);
 
-  it("ofrece las cuatro herramientas como botones", () => {
+  it("ofrece las cinco herramientas como botones", () => {
     const html = renderTools();
-    for (const tool of ["reveal", "door", "pin", "party"]) {
+    for (const tool of ["reveal", "paint", "door", "pin", "party"]) {
       expect(tag(html, "button", `data-direct-tool="${tool}"`)).toContain('type="button"');
     }
     expect(html).toContain('role="toolbar"');
@@ -162,6 +162,7 @@ describe("PlayToolsView", () => {
     expect(tag(renderTools("door"), "button", 'data-direct-tool="reveal"')).toContain(
       'aria-pressed="false"',
     );
+    expect(renderTools("paint")).toContain(es.dungeons.play.toolHints.paint);
     expect(renderTools("pin")).toContain(es.dungeons.play.toolHints.pin);
     expect(renderTools("party")).toContain(es.dungeons.play.toolHints.party);
   });
