@@ -15,6 +15,8 @@ import {
   RoomStateMarks,
 } from "./grid-marks";
 import { FogLayerView } from "./fog-layer-marks";
+import { GhostRect, ResizeHandle, SelectionOutline } from "./grid-overlays";
+import { TokenMarks, type TokenLayer } from "./token-marks";
 import { PIN_KIND_ICONS, ROOM_TYPE_ICONS } from "./pin-icons";
 
 // El plano de un piso, todo en SVG y sin estado (se prueba con renderToStaticMarkup). Los textos del GM van
@@ -78,6 +80,8 @@ type Props = {
    * el rectángulo que se está arrastrando. Sin esto el plano se ve como hasta ahora.
    */
   fog?: { cells: string | null; previewRect?: Rect | null | undefined } | undefined;
+  /** Dirigir (con `play`): las fichas de jugadores del piso. */
+  tokens?: TokenLayer | undefined;
 };
 
 /** Agrupa los pines por sala, en orden de aparición (sin `Map.groupBy`, que Safari/iOS < 17.4 no tiene). */
@@ -122,6 +126,7 @@ export function DungeonGridView({
   onPartyPointerDown,
   partyAt,
   fog,
+  tokens,
 }: Props) {
   const { rooms, doors, pins } = content;
   const fontSize = Math.max(9, Math.round(cell * 0.38));
@@ -282,6 +287,8 @@ export function DungeonGridView({
         <ResizeHandle room={roomById.get(selectedRoomId) as Room} cell={cell} />
       )}
 
+      {play && tokens && <TokenMarks layer={tokens} cell={cell} />}
+
       {partyCenter && (
         <PartyToken
           cx={partyCenter.x}
@@ -293,56 +300,6 @@ export function DungeonGridView({
 
       {ghost && <GhostRect rect={ghost.rect} valid={ghost.valid} cell={cell} />}
     </svg>
-  );
-}
-
-function SelectionOutline({ room, cell }: { room: Room; cell: number }) {
-  return (
-    <rect
-      x={room.x * cell}
-      y={room.y * cell}
-      width={room.w * cell}
-      height={room.h * cell}
-      fill="none"
-      stroke="var(--wiki-accent)"
-      strokeWidth={3}
-      pointerEvents="none"
-    />
-  );
-}
-
-function GhostRect({ rect, valid, cell }: { rect: Rect; valid: boolean; cell: number }) {
-  const color = valid ? "var(--wiki-accent)" : "var(--wiki-danger)";
-  return (
-    <rect
-      data-ghost={valid ? "valid" : "invalid"}
-      x={rect.x * cell}
-      y={rect.y * cell}
-      width={rect.w * cell}
-      height={rect.h * cell}
-      fill={`color-mix(in srgb, ${color} 25%, transparent)`}
-      stroke={color}
-      strokeWidth={2}
-      strokeDasharray="6 4"
-      pointerEvents="none"
-    />
-  );
-}
-
-function ResizeHandle({ room, cell }: { room: Room; cell: number }) {
-  const size = Math.max(10, Math.round(cell * 0.4));
-  return (
-    <rect
-      data-resize-handle=""
-      x={(room.x + room.w) * cell - size}
-      y={(room.y + room.h) * cell - size}
-      width={size}
-      height={size}
-      fill="var(--wiki-accent)"
-      stroke="var(--wiki-bg)"
-      strokeWidth={1}
-      style={{ cursor: "nwse-resize" }}
-    />
   );
 }
 

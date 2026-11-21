@@ -380,3 +380,22 @@ describe("DungeonGridView con la niebla pintada (fog)", () => {
     expect(html).toContain("data-fog-preview");
   });
 });
+
+describe("DungeonGridView con fichas de jugadores", () => {
+  const layer = {
+    items: [{ id: "t1", participationId: "p1", label: "Lyra", floorId: "f1", col: 3, row: 4 }],
+    colors: { p1: "red" },
+    offsets: { t1: { dx: 0, dy: 0 } },
+  };
+
+  it("dibuja las fichas del piso solo con el estado de la partida", () => {
+    expect(render({ play: state(), tokens: layer })).toContain('data-token-id="t1"');
+    expect(render({ tokens: layer })).not.toContain("data-token");
+  });
+
+  it("la ficha del grupo y las de jugadores conviven", () => {
+    const html = render({ play: state({ party: { roomId: "r1" } }), tokens: layer });
+    expect(html).toContain("data-party-token");
+    expect(html).toContain("data-token-layer");
+  });
+});
