@@ -1,6 +1,7 @@
 import type { DoorStateInput } from "./play-schema";
 import type { PinState, PlayState, RoomState } from "./play-types";
 import { NO_ROOM_STATE } from "./play-view";
+import type { Token } from "./tokens";
 
 // Lo que la pantalla «Dirigir» ya muestra mientras la acción responde. Cada id lleva su propio cambio (no hay
 // un único casillero): varias salas, puertas o pines pueden estar en vuelo a la vez sin pisarse. Un cambio solo
@@ -16,11 +17,22 @@ export type PlayOverrides = {
   pins: Record<string, Override<PinState>>;
   /** Un solo grupo por mazmorra: la clave es siempre «party». El valor es el id de la sala (o null = sin sala). */
   party: Record<string, Override<string | null>>;
+  /**
+   * Por id de ficha; `null` = quitada. Una ficha recién puesta lleva un id provisorio (`new:<participación>`) y
+   * su `base` es `null`: el servidor todavía no la tiene.
+   */
+  tokens: Record<string, Override<Token | null>>;
 };
 
 export type OverrideGroup = keyof PlayOverrides;
 
-export const EMPTY_OVERRIDES: PlayOverrides = { rooms: {}, doors: {}, pins: {}, party: {} };
+export const EMPTY_OVERRIDES: PlayOverrides = {
+  rooms: {},
+  doors: {},
+  pins: {},
+  party: {},
+  tokens: {},
+};
 
 type ValueOf<G extends OverrideGroup> = PlayOverrides[G][string]["value"];
 
@@ -85,8 +97,11 @@ export function applyOverrides(state: PlayState, overrides: PlayOverrides): Play
   const roomIds = Object.keys(overrides.rooms);
   const doorIds = Object.keys(overrides.doors);
   const pinIds = Object.keys(overrides.pins);
+  const tokenIds = Object.keys(overrides.tokens);
   const partyChange = overrides.party.party;
-  if (roomIds.length + doorIds.length + pinIds.length === 0 && !partyChange) return state;
+  if (roomIds.length + doorIds.length + pinIds.length + tokenIds.length === 0 && !partyChange) {
+    return state;
+  }
 
   let next = state;
   const rooms = { ...state.rooms };
@@ -110,6 +125,23 @@ export function applyOverrides(state: PlayState, overrides: PlayOverrides): Play
     if (!same(state.pins[id] ?? { resolved: false }, change.base)) continue;
     pins[id] = change.value;
     next = { ...next, pins };
+  }
+  const tokens = { ...state.tokens };
+  for (const id of tokenIds) {
+    const change = overrides.tokens[id] as Override<Token | null>;
+    if (!same(state.tokens[id] ?? null, change.base)) continue;
+    // Una ficha puesta que el servidor ya trae (con su id real): se deja la del servidor, no se dibujan dos
+    const owner = change.value?.participationId;
+    if (
+      change.base === null &&
+      owner &&
+      Object.values(state.tokens).some((t) => t.participationId === owner)
+    ) {
+      continue;
+    }
+    if (change.value === null) delete tokens[id];
+    else tokens[id] = change.value;
+    next = { ...next, tokens };
   }
   if (partyChange && (state.party?.roomId ?? null) === partyChange.base) {
     next = { ...next, party: { roomId: partyChange.value } };
