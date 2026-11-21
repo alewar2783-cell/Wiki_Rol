@@ -188,8 +188,8 @@ de arriba, «Partida en curso» → «La guerra del norte · Los Lobos». En una
   nombre único y la borran al final; las que solo miran no tocan el seed. Esperan los guardados por conteo de POST en
   vuelo, no por tiempo.
 - **Canario** (`pnpm e2e e2e/canary.spec.ts`): sin cambios para Ana y Bruno (404 en las mazmorras, nada de
-  `CANARIO-mazmorra` por red ni en el HTML). En local falla igual que antes en tres pruebas ajenas a mazmorras (el bestiario
-  de 308 entradas, las tiradas y la «DoD F5 móvil»); la referencia es el CI sobre una base limpia.
+  `CANARIO-mazmorra` por red ni en el HTML). En local fallan igual que antes pruebas ajenas a mazmorras (el bestiario de 308 entradas,
+  la «DoD F5 móvil» y a veces las tiradas); la referencia es el CI sobre una base limpia.
 - **Cómo correrlo todo:** `pnpm.cmd typecheck`, `pnpm.cmd lint`, `pnpm.cmd exec vitest run src`, `pnpm.cmd db:test` y
   `pnpm.cmd e2e` (hace falta la base local con el seed).
 
