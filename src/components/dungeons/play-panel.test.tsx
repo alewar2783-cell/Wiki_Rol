@@ -32,6 +32,7 @@ const renderPanel = (extra: Partial<Parameters<typeof PlayPanelView>[0]> = {}) =
       place={{ kind: "here", room: here }}
       canChange
       revealOnEnter
+      revealToggle
       floorBusy={false}
       hideBusy={false}
       partyBusy={false}
@@ -124,6 +125,12 @@ describe("PlayPanelView", () => {
     const party = renderPanel({ partyBusy: true });
     expect(tag(party, "button", "data-direct-remove-party")).toMatch(/\sdisabled[=\s>]/);
     expect(tag(party, "input", "data-reveal-on-enter")).toMatch(/\sdisabled[=\s>]/);
+  });
+
+  it("el interruptor «Revelar al entrar» solo se muestra con la herramienta Grupo (con Jugadores va en su panel)", () => {
+    const html = renderPanel({ revealToggle: false });
+    expect(html).not.toContain("data-reveal-on-enter");
+    expect(html).toContain("data-direct-remove-party");
   });
 
   it("sin permiso para cambiar (pantalla chica) solo se ve el estado", () => {

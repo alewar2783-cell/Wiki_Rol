@@ -19,6 +19,11 @@ type Props = {
   /** Pantalla grande: se pueden cambiar cosas. Si no, solo se ve el estado. */
   canChange: boolean;
   revealOnEnter: boolean;
+  /**
+   * Muestra el interruptor «Revelar al entrar» (que es uno solo para el grupo y las fichas): acá solo con la
+   * herramienta Grupo; con la herramienta Jugadores lo muestra el panel de jugadores.
+   */
+  revealToggle: boolean;
   /** Hay un cambio de salas o de piso en vuelo (los botones del piso esperan). */
   floorBusy: boolean;
   /** Lo mismo para «Ocultar piso», que además espera a las puertas en vuelo (las borra). */
@@ -39,6 +44,7 @@ export function PlayPanelView({
   place,
   canChange,
   revealOnEnter,
+  revealToggle,
   floorBusy,
   hideBusy,
   partyBusy,
@@ -84,19 +90,21 @@ export function PlayPanelView({
         <p data-direct-party-place="">{partyText}</p>
         {canChange && (
           <>
-            <label className="flex flex-col gap-1">
-              <span className="flex items-center gap-2">
-                <input
-                  data-reveal-on-enter=""
-                  type="checkbox"
-                  checked={revealOnEnter}
-                  disabled={partyBusy}
-                  onChange={(event) => onRevealOnEnter(event.target.checked)}
-                />
-                {t.revealOnEnter}
-              </span>
-              <span className="text-wiki-muted text-xs">{t.revealOnEnterHint}</span>
-            </label>
+            {revealToggle && (
+              <label className="flex flex-col gap-1">
+                <span className="flex items-center gap-2">
+                  <input
+                    data-reveal-on-enter=""
+                    type="checkbox"
+                    checked={revealOnEnter}
+                    disabled={partyBusy}
+                    onChange={(event) => onRevealOnEnter(event.target.checked)}
+                  />
+                  {t.revealOnEnter}
+                </span>
+                <span className="text-wiki-muted text-xs">{t.revealOnEnterHint}</span>
+              </label>
+            )}
             <button
               type="button"
               data-direct-remove-party=""

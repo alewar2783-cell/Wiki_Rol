@@ -390,6 +390,7 @@ export function DungeonScreen({ dungeon, floors, floor, content, worldSlug, play
               place={partyPlace(rooms, shownPlay.party)}
               canChange={canDirect}
               revealOnEnter={playRun.revealOnEnter}
+              revealToggle={direct.directTool === "party"}
               floorBusy={direct.floorBusy}
               hideBusy={direct.hideBusy}
               partyBusy={playRun.pending.party > 0}
