@@ -2071,6 +2071,7 @@ export const es = {
     play: {
       errors: {
         noPlaythrough: "No hay una partida en curso.",
+        tokenExists: "Ese jugador ya tiene una ficha en el plano.",
         readFailed:
           "No se pudo leer el estado de la partida: lo que ves puede estar desactualizado.",
       },
