@@ -1,0 +1,114 @@
+import type { RosterEntry } from "./play-types";
+import { nextFreeCell, tokenColor, type Token } from "./tokens";
+import type { Rect } from "./types";
+
+// Cuentas puras de las fichas de jugadores en la pantalla «Dirigir»: iniciales, cómo se apilan dos fichas en una
+// casilla, qué dice el panel de cada jugador y a quiénes falta poner. Sin React: se prueban solas.
+
+/** Las iniciales de una ficha: la primera letra de las dos primeras palabras, en mayúscula (por caracteres, no por unidades). */
+export function tokenInitials(label: string): string {
+  const words = label.trim().split(/\s+/).filter(Boolean).slice(0, 2);
+  const letters = words.map((word) => Array.from(word)[0]?.toLocaleUpperCase("es") ?? "");
+  return letters.join("") || "?";
+}
+
+/** Las fichas de un piso, en un orden estable (por id): así el apilado no salta de un dibujo al siguiente. */
+export function tokensOnFloor(tokens: Record<string, Token>, floorId: string): Token[] {
+  return Object.values(tokens)
+    .filter((token) => token.floorId === floorId)
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
+
+/** Cuánto se corre cada ficha apilada, en décimas de casilla (enteras para no arrastrar decimales); la primera no se corre. */
+const STACK_STEP_TENTHS = 1;
+const STACK_LEVELS = 4;
+
+/**
+ * Cuánto correr cada ficha (en fracciones de casilla, a la derecha y abajo) para que dos o más en la misma
+ * casilla se vean todas. `tokens` son las de UN piso, ya en orden estable; la primera de cada casilla queda donde está.
+ */
+export function stackOffsets(tokens: readonly Token[]): Record<string, { dx: number; dy: number }> {
+  const seen = new Map<string, number>();
+  const offsets: Record<string, { dx: number; dy: number }> = {};
+  for (const token of tokens) {
+    const key = `${token.col},${token.row}`;
+    const level = seen.get(key) ?? 0;
+    seen.set(key, level + 1);
+    const shift = ((level % STACK_LEVELS) * STACK_STEP_TENTHS) / 10;
+    offsets[token.id] = { dx: shift, dy: shift };
+  }
+  return offsets;
+}
+
+/** Dónde está la ficha de un jugador: en el piso que se mira, en otro piso de la mazmorra o sin ficha. */
+export type PlayerRow = {
+  participationId: string;
+  name: string;
+  color: string;
+  token: Token | null;
+  place: "here" | "other" | "none";
+  /** El nombre del otro piso (vacío si ya no existe). */
+  floorName: string;
+};
+
+/** Las filas del panel «Jugadores»: una por participación, con el color de su orden en la lista. */
+export function playerRows(
+  roster: readonly RosterEntry[],
+  tokens: Record<string, Token>,
+  floorId: string,
+  floors: readonly { id: string; name: string }[],
+): PlayerRow[] {
+  const byParticipation = new Map<string, Token>();
+  for (const token of Object.values(tokens)) {
+    if (token.participationId) byParticipation.set(token.participationId, token);
+  }
+  return roster.map((entry, index) => {
+    const token = byParticipation.get(entry.participationId) ?? null;
+    return {
+      participationId: entry.participationId,
+      name: entry.name,
+      color: tokenColor(index),
+      token,
+      place: !token ? "none" : token.floorId === floorId ? "here" : "other",
+      floorName:
+        token && token.floorId !== floorId
+          ? (floors.find((f) => f.id === token.floorId)?.name ?? "")
+          : "",
+    };
+  });
+}
+
+export type Placement = { participationId: string; name: string; col: number; row: number };
+
+/**
+ * «Poner a todos»: una casilla para cada jugador que todavía no tiene ficha (en ningún piso), cerca de `near` (o de
+ * la primera sala), sin pisar las fichas de este piso ni entre sí. `full`: el piso no tenía lugar para todos.
+ * `tokens` son las de toda la mazmorra: de ahí se sabe quién ya tiene ficha y qué casillas de ESTE piso están ocupadas.
+ */
+export function placeMissing(
+  roster: readonly RosterEntry[],
+  tokens: readonly Token[],
+  floorId: string,
+  rooms: readonly Rect[],
+  cols: number,
+  rows: number,
+  near: Rect | null,
+): { placements: Placement[]; full: boolean } {
+  const has = new Set(tokens.map((token) => token.participationId));
+  const taken = tokens
+    .filter((token) => token.floorId === floorId)
+    .map((t) => ({ col: t.col, row: t.row }));
+  const placements: Placement[] = [];
+  let full = false;
+  for (const entry of roster) {
+    if (has.has(entry.participationId)) continue;
+    const at = nextFreeCell(taken, rooms, cols, rows, near);
+    if (!at) {
+      full = true;
+      break;
+    }
+    taken.push(at);
+    placements.push({ participationId: entry.participationId, name: entry.name, ...at });
+  }
+  return { placements, full };
+}
