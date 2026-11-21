@@ -1,12 +1,13 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { type PointerEvent, useEffect, useRef, useState } from "react";
 import { es } from "@/i18n/es";
 import { cellFromPoint } from "@/lib/dungeons/editor";
 import {
   canUndoPaint,
   clearPaint,
-  commitPaint,
+  commitStroke,
   hasPaint,
   newFogEdit,
   reconcileEdits,
@@ -54,6 +55,7 @@ export function useFogPaint({
   painting,
   setError,
 }: Options) {
+  const router = useRouter();
   const [mode, setMode] = useState<PaintMode>("show");
   const [size, setSize] = useState<PaintSize>(1);
   const [shape, setShape] = useState<PaintShape>("brush");
@@ -65,6 +67,8 @@ export function useFogPaint({
   const captured = useRef<{ element: HTMLElement; pointerId: number } | null>(null);
   // Qué guardado (`seq`) ya se lanzó por piso: un efecto no lanza dos veces el mismo
   const launched = useRef<Record<string, number>>({});
+  // El `epoch` de la edición cuando empezó el trazo en curso (ver `commitStroke`)
+  const strokeEpoch = useRef(0);
 
   // Llegó la niebla del servidor (o se cambió de piso): se pone al día lo que está quieto
   const [seen, setSeen] = useState({ floorId, server, cols, rows });
@@ -119,10 +123,14 @@ export function useFogPaint({
         }
         const apply = result.ok ? saveSucceeded : saveFailed;
         setEdits((now) => (now[id] ? { ...now, [id]: apply(now[id]) } : now));
-        if (!result.ok) setError(result.error);
+        if (!result.ok) {
+          setError(result.error);
+          // la escritura pudo haber llegado aunque la respuesta falló: se vuelve a leer lo que quedó
+          router.refresh();
+        }
       })();
     }
-  }, [edits, worldSlug, setError]);
+  }, [edits, worldSlug, setError, router]);
 
   const cellAt = (event: PointerEvent<HTMLElement>) => {
     // Se mide el SVG en CADA evento (no el contenedor): el contenedor hace scroll y el plano no
@@ -138,11 +146,17 @@ export function useFogPaint({
     const at = cellAt(event);
     if (!at) return;
     event.preventDefault();
+    // Primero se captura el puntero: si ya no está activo, lanza y no queda ningún trazo pegado
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      return;
+    }
+    captured.current = { element: event.currentTarget, pointerId: event.pointerId };
+    strokeEpoch.current = edit.epoch;
     const next = startGesture(shown, event.pointerId, at, { shape, mode, size }, cols, rows);
     live.current = next;
     setGesture(next);
-    event.currentTarget.setPointerCapture(event.pointerId);
-    captured.current = { element: event.currentTarget, pointerId: event.pointerId };
   };
 
   const onPointerMove = (event: PointerEvent<HTMLElement>) => {
@@ -159,8 +173,9 @@ export function useFogPaint({
   const finish = (event: PointerEvent<HTMLElement>, commit: boolean) => {
     const active = live.current;
     if (!active || event.pointerId !== active.pointerId) return;
+    const epoch = strokeEpoch.current;
     cancel();
-    if (commit) setEdit(floorId, (current) => commitPaint(current, active.draft));
+    if (commit) setEdit(floorId, (current) => commitStroke(current, active.draft, epoch));
   };
 
   const undo = () => {
