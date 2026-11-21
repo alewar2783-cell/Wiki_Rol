@@ -11,6 +11,9 @@ import {
 // confirmó el servidor, qué se está guardando y qué espera. Cada guardado manda el texto ENTERO de la niebla,
 // así que si llegan varios trazos mientras uno viaja alcanza con mandar el último: nunca van dos guardados a la
 // vez y nunca uno viejo pisa a uno nuevo. Si un guardado falla se vuelve a lo último que el servidor aceptó.
+//
+// Quien usa esto no recibe «mandá esto» de cada paso: mira `sending` y `seq`. Cada vez que arranca un guardado
+// (`sending` pasa a ser un texto nuevo) `seq` sube, así que un efecto puede lanzar exactamente un pedido por `seq`.
 
 export type FogEdit = {
   /** Lo que se dibuja ahora (lo confirmado más lo que todavía viaja o espera). */
@@ -22,15 +25,21 @@ export type FogEdit = {
   /** El texto más nuevo, esperando a que termine el que viaja. */
   queued: string | null;
   history: FogHistory;
+  /** Cuántos guardados arrancaron en esta edición; sube con cada uno (identifica «el guardado que viaja»). */
+  seq: number;
 };
-
-/** El resultado de un paso: la edición nueva y, si hay que guardar algo ahora, el texto a mandar. */
-export type FogStep = { edit: FogEdit; send: string | null };
 
 /** Una edición que parte de la niebla del servidor (`null` o una que no sirve para la grilla = sin niebla). */
 export function newFogEdit(server: string | null, cols: number, rows: number): FogEdit {
   const start = server !== null && isValidFog(server, cols, rows) ? server : emptyFog(cols, rows);
-  return { shown: start, confirmed: start, sending: null, queued: null, history: emptyFogHistory() };
+  return {
+    shown: start,
+    confirmed: start,
+    sending: null,
+    queued: null,
+    history: emptyFogHistory(),
+    seq: 0,
+  };
 }
 
 /** Sin nada viajando ni esperando. */
@@ -41,31 +50,30 @@ export const canUndoPaint = (edit: FogEdit): boolean => canUndoFog(edit.history)
 /** Hay algún símbolo pintado («1» o «2») en lo que se ve. */
 export const hasPaint = (edit: FogEdit): boolean => /[12]/.test(edit.shown);
 
-/** Pide guardar lo que se ve: lo manda si no hay nada en vuelo; si no, lo deja esperando (reemplazando lo anterior). */
-function requestSave(edit: FogEdit): FogStep {
+/** Pide guardar lo que se ve: arranca un guardado si no hay nada en vuelo; si no, lo deja esperando (reemplazando lo anterior). */
+function requestSave(edit: FogEdit): FogEdit {
   if (edit.sending === null) {
-    if (edit.shown === edit.confirmed) return { edit, send: null };
-    return { edit: { ...edit, sending: edit.shown }, send: edit.shown };
+    if (edit.shown === edit.confirmed) return edit;
+    return { ...edit, sending: edit.shown, seq: edit.seq + 1 };
   }
-  const queued = edit.shown === edit.sending ? null : edit.shown;
-  return { edit: { ...edit, queued }, send: null };
+  return { ...edit, queued: edit.shown === edit.sending ? null : edit.shown };
 }
 
 /** Un trazo (o rectángulo) terminado: se ve ya, se recuerda cómo estaba para deshacer y se pide guardar. */
-export function commitPaint(edit: FogEdit, next: string): FogStep {
-  if (next === edit.shown) return { edit, send: null };
+export function commitPaint(edit: FogEdit, next: string): FogEdit {
+  if (next === edit.shown) return edit;
   return requestSave({ ...edit, shown: next, history: pushFogSnapshot(edit.history, edit.shown) });
 }
 
 /** «Deshacer»: vuelve a la niebla anterior y pide guardarla. */
-export function undoPaint(edit: FogEdit): FogStep {
+export function undoPaint(edit: FogEdit): FogEdit {
   const { history, cells } = undoFogSnapshot(edit.history);
-  if (cells === null) return { edit, send: null };
+  if (cells === null) return edit;
   return requestSave({ ...edit, shown: cells, history });
 }
 
 /** «Borrar pincel»: deja todo sin pincelar (se puede deshacer). Con la niebla ya vacía no hace nada. */
-export function clearPaint(edit: FogEdit): FogStep {
+export function clearPaint(edit: FogEdit): FogEdit {
   return commitPaint(edit, "0".repeat(edit.shown.length));
 }
 
@@ -73,19 +81,18 @@ export function clearPaint(edit: FogEdit): FogStep {
  * «Ocultar piso»: igual que borrar, pero sin deshacer (se olvida el historial): las salas ya se ocultaron y
  * volver a pintar lo de antes no tendría sentido.
  */
-export function wipePaint(edit: FogEdit): FogStep {
-  const step = clearPaint(edit);
-  return { edit: { ...step.edit, history: emptyFogHistory() }, send: step.send };
+export function wipePaint(edit: FogEdit): FogEdit {
+  return { ...clearPaint(edit), history: emptyFogHistory() };
 }
 
-/** El guardado que viajaba salió bien: pasa a ser lo confirmado y, si algo esperaba, sale ese. */
-export function saveSucceeded(edit: FogEdit): FogStep {
+/** El guardado que viajaba salió bien: pasa a ser lo confirmado y, si algo esperaba, arranca ese. */
+export function saveSucceeded(edit: FogEdit): FogEdit {
   const confirmed = edit.sending ?? edit.confirmed;
   const queued = edit.queued;
   if (queued === null || queued === confirmed) {
-    return { edit: { ...edit, confirmed, sending: null, queued: null }, send: null };
+    return { ...edit, confirmed, sending: null, queued: null };
   }
-  return { edit: { ...edit, confirmed, sending: queued, queued: null }, send: queued };
+  return { ...edit, confirmed, sending: queued, queued: null, seq: edit.seq + 1 };
 }
 
 /**
@@ -99,6 +106,7 @@ export function saveFailed(edit: FogEdit): FogEdit {
     sending: null,
     queued: null,
     history: emptyFogHistory(),
+    seq: edit.seq,
   };
 }
 
@@ -115,5 +123,26 @@ export function adoptServerFog(
   if (!isFogIdle(edit)) return edit;
   const next = newFogEdit(server, cols, rows);
   if (next.shown === edit.shown && next.confirmed === edit.confirmed) return edit;
+  // `seq` sigue contando: quien lanza los guardados no tiene que confundir uno viejo con uno nuevo
+  return { ...next, seq: edit.seq };
+}
+
+/**
+ * Pone al día las ediciones de todos los pisos cuando llega la niebla del servidor del piso que se mira: la de ese
+ * piso se adapta (si está quieta) y las de los otros pisos se sueltan salvo que tengan un guardado en vuelo o
+ * esperando (esas siguen su camino y, al terminar, ya no hacen falta).
+ */
+export function reconcileEdits(
+  edits: Readonly<Record<string, FogEdit>>,
+  floorId: string,
+  server: string | null,
+  cols: number,
+  rows: number,
+): Record<string, FogEdit> {
+  const next: Record<string, FogEdit> = {};
+  for (const [id, edit] of Object.entries(edits)) {
+    if (id === floorId) next[id] = adoptServerFog(edit, server, cols, rows);
+    else if (!isFogIdle(edit)) next[id] = edit;
+  }
   return next;
 }
