@@ -63,6 +63,7 @@ pages (árbol: parent_id) ──< blocks (árbol: parent_block_id)
    ├──< timeline_events >── timelines ── calendars
    └──< dungeon_pins >── dungeon_rooms >── dungeon_floors >── dungeons   (+ dungeon_doors por piso; solo GM)
         (estado por partida: dungeon_room_states / dungeon_door_states / dungeon_pin_states / dungeon_parties → playthroughs; solo GM)
+        (2b: dungeon_fog por (partida, piso) y dungeon_tokens por (partida, mazmorra, participación); solo GM)
 assets (Supabase Storage) ◄── referenciado por blocks, infobox, maps, …
 ```
 
@@ -486,6 +487,26 @@ Todas llevan `world_id`, `created_at`/`updated_at` (disparador `set_updated_at`)
 **Permisos (RLS):** una política `*_gm` por tabla de estado (`for all to authenticated`, `using` y `with check` con `world_id = any (my_gm_world_ids())`) y `revoke all` seguido de `grant select, insert, update, delete` a `authenticated`. Un jugador, `anon` o el GM de otro mundo no leen ninguna fila; al escribir reciben `42501` (insertar) o 0 filas (actualizar o borrar). Ver PERMISSIONS §3.10.
 
 **Regla al regenerar (R1):** `replace_floor_content` y `replace_room_content` borran las salas o los pines, y **por la cascada se pierde el estado de todas las partidas** de lo reemplazado; `replace_room_content` además deja `player_visible` de esos pines en su valor por defecto. La pantalla lo avisa antes.
+
+### 3.9e Mazmorras (etapa 2b, niebla pintada y fichas de jugadores)
+
+Dos tablas más, y una función. Siguen siendo **solo del GM**. Migración `supabase/migrations/20261127120000_dungeon_fog_tokens.sql`; pruebas `supabase/tests/dungeon_fog_tokens.test.sql`. No toca `maps`, `map_fog` ni `map_fog_events`, ni cambia las tablas de las etapas 1 y 2a (solo se reemplaza la función de avisos `dungeon_state_notify()` para que también conozca estas dos).
+
+Las dos llevan `world_id`, `created_at`/`updated_at` (`set_updated_at`) y auditoría (`audit_row()`), claves foráneas **compuestas** `(…, world_id)` hacia la partida, el piso y (la ficha) la participación, y `on delete cascade` en todas: borrar la partida, el piso, la mazmorra, la participación o el mundo borra lo suyo. Una fila de otro mundo no encaja (`23503`). `world_id`, `playthrough_id`, `dungeon_id` (y `floor_id` en la niebla, `participation_id` en la ficha) **no se pueden cambiar** (`dungeon_forbid_column_change`, `23514`); la ficha **sí** puede cambiar de piso (queda en la misma mazmorra por la clave compuesta).
+
+**`dungeon_fog`** — clave `(playthrough_id, floor_id)`: una fila por partida y piso. `cols` y `rows` (1 a 60) y `cells text`, un símbolo por casilla, **fila mayor primero** (índice `row * cols + col`): `0` = sin pincelar (sigue a su sala), `1` = **mostrada** a la fuerza, `2` = **tapada** a la fuerza (`check`: `cells ~ '^[012]+$'` y largo exacto `cols * rows`). **Sin fila = todo `0`.** Un disparador (`dungeon_fog_check_valid`, `security definer`, `search_path` vacío) exige primero ser GM del mundo (`42501`) y después que `cols` y `rows` sean los del piso (`23514`). **Si el ancho o el alto del piso cambia, otro disparador (`dungeon_floors_after_resize`) borra su niebla de TODAS las partidas** (ya no cuadra con la grilla).
+
+**«Casilla visible para los jugadores»** (una sola definición, `visibleGrid` en `src/lib/dungeons/fog.ts`; la etapa 3 la reproduce en SQL y se prueban con los mismos casos): `cells[i] = '1'` **o** (`cells[i] = '0'` **y** la casilla está dentro de una sala con `revealed = true` en esa partida). Una casilla `2` nunca se ve.
+
+**`dungeon_tokens`** — `id uuid` (clave), `world_id`, `playthrough_id`, `dungeon_id`, `floor_id`, `participation_id` (**nulo = ficha suelta**, para un monstruo o un aliado), `label` (1 a 40 caracteres), `col` y `row` (≥ 0). **`unique (playthrough_id, participation_id)`**: una ficha por participación **en toda la partida** (los nulos no chocan entre sí). Un disparador (`dungeon_tokens_check_valid`, mismo orden: GM primero) exige que la casilla caiga **dentro del piso** (`23514`), que la participación sea de esa partida (`23503`) y, al insertar, que no se pase el **tope de 40 fichas por (partida, mazmorra)** (`23514`; serializa con un bloqueo de la fila de la mazmorra, como los límites de la etapa 1). Si el piso se achica, **se borran las fichas que quedan fuera** de la grilla nueva.
+
+**`dungeon_move_token(p_token_id uuid, p_floor_id uuid, p_col integer, p_row integer, p_reveal boolean) returns void`** — `security invoker`, `search_path = ''`. Falla con `42501` si la ficha no existe o no es de un mundo del que se es GM. Mueve la ficha (y la pasa de piso, dentro de la misma mazmorra) y, si `p_reveal` y la casilla está dentro de una sala, hace `upsert` del estado de esa sala con `revealed = true, visited = true`, **todo en una operación**. Una casilla sin sala solo mueve la ficha; fuera del piso falla (`23514`) y un piso de otra mazmorra u otro mundo también (`23503`), sin revelar nada. `execute` revocado a `public` y `anon`, concedido a `authenticated`. Las funciones de disparador no tienen `execute` para nadie.
+
+**Avisos:** `dungeon_state_notify()` (la de la 2a) ahora también lee `dungeon_fog` y `dungeon_tokens` (ambas llevan su `dungeon_id`), y crea un `dungeon_events` por fila cambiada, sin datos.
+
+**Permisos (RLS):** una política `*_gm` por tabla (`for all to authenticated`, `world_id = any (my_gm_world_ids())`) y `revoke all` seguido de `grant select, insert, update, delete` a `authenticated`. Un jugador, `anon` o el GM de otro mundo no leen ninguna fila. Ver PERMISSIONS §3.10.
+
+**Lo que cuesta:** redimensionar un piso (o dejar una ficha fuera de la grilla) borra niebla y fichas **de todas las partidas sin avisar en el editor** (documentado en la guía 2b, «Menores diferidos»), y como una ficha es de una participación en toda la partida, poner a un jugador en otra mazmorra de la misma partida falla si ya tiene una en la primera.
 
 ### 3.10 Calendarios y líneas de tiempo
 
