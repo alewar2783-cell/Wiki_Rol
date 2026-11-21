@@ -12,7 +12,7 @@ const t = es.dungeons.play.players;
 const button =
   "border-wiki-border bg-wiki-bg hover:bg-wiki-canvas rounded-wiki inline-flex items-center gap-1 border px-2 py-1 text-sm disabled:opacity-40";
 
-type Props = {
+export type TokenPanelProps = {
   rows: PlayerRow[];
   /** No se pudo leer la lista de jugadores de la partida. */
   rosterFailed: boolean;
@@ -44,7 +44,7 @@ export function TokenPanelView({
   onRemove,
   onPutAll,
   onRevealOnEnter,
-}: Props) {
+}: TokenPanelProps) {
   const picked = rows.find((row) => row.participationId === selectedId) ?? null;
   const missing = rows.some((row) => row.token === null);
   return (

@@ -18,17 +18,17 @@ import {
   updateRoomRect,
 } from "@/server/actions/dungeons";
 import { useMediaQuery } from "../maps/use-media-query";
+import { DirectToolsView } from "./direct-tools";
 import { DoorMenu } from "./door-menu";
 import { DungeonGridView } from "./dungeon-grid";
 import type { DungeonInfo } from "./dungeon-settings";
 import { EditExtras } from "./edit-extras";
-import { FogToolbarView } from "./fog-toolbar";
 import { PinEditorPanel, type PinEditor } from "./pin-editor-panel";
 import { PlayPanelView } from "./play-panel";
-import { PlayToolsView } from "./play-toolbar";
 import { RoomForm } from "./room-form";
 import { RoomPinsView, RoomSheetView } from "./room-sheet";
 import { ToolBar } from "./tool-bar";
+import { TokenPanelView } from "./token-panel";
 import { useDoorPinTools } from "./use-door-pin-tools";
 import { useDirectMode } from "./use-direct-mode";
 import { useDungeonRun } from "./use-dungeon-run";
@@ -114,6 +114,7 @@ export function DungeonScreen({ dungeon, floors, floor, content, worldSlug, play
     worldSlug,
     dungeonId: dungeon.id,
     floor,
+    floors,
     rooms,
     doors: content.doors,
     play,
@@ -309,27 +310,7 @@ export function DungeonScreen({ dungeon, floors, floor, content, worldSlug, play
         onToggleEdit={() => switchMode(mode === "edit" ? "view" : "edit")}
         directing={directing}
         onToggleDirect={() => switchMode(mode === "direct" ? "view" : "direct")}
-        directTools={
-          canDirect ? (
-            <>
-              <PlayToolsView tool={direct.directTool} onTool={playTools.setTool} />
-              {paintActive && (
-                <FogToolbarView
-                  mode={fogPaint.mode}
-                  size={fogPaint.size}
-                  shape={fogPaint.shape}
-                  canUndo={fogPaint.canUndo}
-                  canClear={fogPaint.canClear}
-                  onMode={fogPaint.setMode}
-                  onSize={fogPaint.setSize}
-                  onShape={fogPaint.setShape}
-                  onUndo={fogPaint.undo}
-                  onClear={fogPaint.clear}
-                />
-              )}
-            </>
-          ) : null
-        }
+        directTools={canDirect ? <DirectToolsView direct={direct} /> : null}
         onTool={(next) => {
           setTool(next);
           setSelectedDoorId(null);
@@ -343,7 +324,7 @@ export function DungeonScreen({ dungeon, floors, floor, content, worldSlug, play
             {/* Los gestos se escuchan en este contenedor (el plano sigue siendo una vista pura) */}
             <div
               data-dungeon-canvas=""
-              {...(editing ? handlers : paintActive ? fogPaint.handlers : {})}
+              {...(editing ? handlers : direct.canvasHandlers)}
               style={{
                 width: "fit-content",
                 // Con el pincel (como al editar) el plano no se desplaza con el dedo: el gesto pinta
@@ -390,6 +371,7 @@ export function DungeonScreen({ dungeon, floors, floor, content, worldSlug, play
                     ? { cells: fogPaint.cells, previewRect: fogPaint.previewRect }
                     : undefined
                 }
+                tokens={direct.tokenLayer}
               />
             </div>
           </div>
@@ -418,6 +400,7 @@ export function DungeonScreen({ dungeon, floors, floor, content, worldSlug, play
               onRemoveParty={() => void playRun.moveParty(null)}
             />
           )}
+          {direct.tokenPanel && <TokenPanelView {...direct.tokenPanel} />}
           {editing && selectedDoor && (
             <DoorMenu
               kind={selectedDoor.kind}
