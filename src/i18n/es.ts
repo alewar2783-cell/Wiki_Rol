@@ -2068,6 +2068,11 @@ export const es = {
       nameMismatch: "El nombre no coincide.",
       lastFloor: "No podés borrar el único piso: agregá otro primero, o borrá la mazmorra.",
     },
+    play: {
+      errors: {
+        noPlaythrough: "No hay una partida en curso.",
+      },
+    },
     edit: "Editar",
     done: "Listo",
     editHint:
