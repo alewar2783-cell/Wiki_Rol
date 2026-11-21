@@ -118,6 +118,7 @@ export function usePlayRun({
     try {
       result = await job.call();
     } catch {
+      // Una excepción (respuesta perdida) se trata como un fallo: más abajo vuelve a leer si el job lo pide
       result = { ok: false, error: es.dungeons.errors.failed };
     }
     setOverrides((current) =>

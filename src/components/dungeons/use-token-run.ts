@@ -21,6 +21,11 @@ import type { Job } from "./use-play-run";
 // vuelta atrás que el resto (el trabajo lo hace `perform` de `usePlayRun`). Cada ficha ocupa su clave mientras
 // su acción está en vuelo: un toque nuevo sobre la misma se ignora. Una ficha recién puesta tiene un id
 // provisorio y no se puede mover ni quitar hasta que llega la de verdad.
+//
+// Si una acción se ignora porque su clave ya está en vuelo (un segundo toque sobre la misma ficha), no hace falta
+// avisar: la primera sigue en curso y el resultado de esa es el que cuenta (dos pedidos sobre lo mismo podrían
+// llegar al revés). Ante un fallo (otra pestaña ya la puso o la quitó, una respuesta perdida) los tres cambios
+// vuelven a leer el servidor (`resyncOnError`): no queda una ficha fantasma ni una que falte.
 
 type Options = {
   worldSlug: string;
@@ -83,6 +88,7 @@ export function useTokenRun({
       ],
       call: () =>
         addToken({ worldSlug, floorId, participationId: entry.participationId, label, col, row }),
+      resyncOnError: true,
     });
   };
 
@@ -106,6 +112,7 @@ export function useTokenRun({
         ...(revealRoomId ? [roomChange(revealRoomId, { revealed: true, visited: true })] : []),
       ],
       call: () => moveToken({ worldSlug, tokenId, floorId, col, row, revealOnEnter: reveal }),
+      resyncOnError: true,
     });
   };
 
@@ -123,6 +130,7 @@ export function useTokenRun({
         },
       ],
       call: () => removeToken({ worldSlug, tokenId }),
+      resyncOnError: true,
     });
   };
 
