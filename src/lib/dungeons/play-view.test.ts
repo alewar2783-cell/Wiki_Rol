@@ -3,6 +3,8 @@ import {
   doorKey,
   doorLook,
   floorRevealKeys,
+  isNewTokenId,
+  newTokenId,
   nextDoorState,
   NO_ROOM_STATE,
   partyKeys,
@@ -11,6 +13,8 @@ import {
   playCounts,
   roomIdAtPoint,
   roomKey,
+  tokenKey,
+  tokenMoveKeys,
 } from "./play-view";
 import type { PlayState } from "./play-types";
 import type { FloorContent, Pin, Room } from "./types";
@@ -204,6 +208,18 @@ describe("claves de lo que está en vuelo", () => {
     expect(partyKeys("r1", false)).toEqual(["party"]);
     expect(partyKeys("r1", true)).toEqual(["party", "room:r1"]);
     expect(partyKeys(null, true)).toEqual(["party"]);
+  });
+
+  it("una ficha ocupa su clave; si revela, también la de la sala de destino", () => {
+    expect(tokenKey("t1")).toBe("token:t1");
+    expect(tokenMoveKeys("t1", null)).toEqual(["token:t1"]);
+    expect(tokenMoveKeys("t1", "r1")).toEqual(["token:t1", "room:r1"]);
+  });
+
+  it("el id provisorio de una ficha nueva se reconoce y no choca con uno real", () => {
+    expect(isNewTokenId(newTokenId("p1"))).toBe(true);
+    expect(isNewTokenId("0b5e7a64-0000-4000-8000-000000000001")).toBe(false);
+    expect(tokenKey(newTokenId("p1"))).not.toBe(tokenKey("p1"));
   });
 
   it("una sala sin estado es «ni revelada ni visitada»", () => {

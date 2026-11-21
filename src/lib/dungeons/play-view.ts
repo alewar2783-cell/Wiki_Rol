@@ -93,6 +93,18 @@ export function roomIdAtPoint(
 export const roomKey = (id: string) => `room:${id}`;
 export const doorKey = (id: string) => `door:${id}`;
 
+export const tokenKey = (id: string) => `token:${id}`;
+
+/** El id provisorio de una ficha recién puesta (el servidor todavía no le dio el suyo). */
+export const newTokenId = (participationId: string) => `new:${participationId}`;
+/** Una ficha con id provisorio todavía no existe en el servidor: no se puede mover ni quitar hasta que llegue. */
+export const isNewTokenId = (id: string) => id.startsWith("new:");
+
+/** Mover una ficha la ocupa a ella y, si revela, la sala de destino (que también cambia). */
+export function tokenMoveKeys(tokenId: string, roomId: string | null): string[] {
+  return roomId ? [tokenKey(tokenId), roomKey(roomId)] : [tokenKey(tokenId)];
+}
+
 /** «Revelar piso» solo toca salas; «Ocultar piso» también borra el estado de las puertas del piso. */
 export function floorRevealKeys(
   mode: FloorRevealMode,
