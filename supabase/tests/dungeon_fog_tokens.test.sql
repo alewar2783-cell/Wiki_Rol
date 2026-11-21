@@ -639,7 +639,9 @@ select is((select count(*)::int from public.dungeon_fog where dungeon_id = pg_te
 
 -- mundo: se va todo
 delete from public.worlds where id = 'a0000000-0000-0000-0000-000000000000';
-select is((select count(*)::int from public.dungeon_fog) + (select count(*)::int from public.dungeon_tokens), 0,
+-- (solo las filas de ESE mundo: el seed trae niebla y fichas de otros mundos, que no se tocan)
+select is((select count(*)::int from public.dungeon_fog where world_id = 'a0000000-0000-0000-0000-000000000000')
+        + (select count(*)::int from public.dungeon_tokens where world_id = 'a0000000-0000-0000-0000-000000000000'), 0,
   '(10) borrar el mundo borra toda la niebla y todas las fichas');
 
 select * from finish();
