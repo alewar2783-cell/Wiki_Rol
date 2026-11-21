@@ -57,7 +57,12 @@ describe("visibleFlags / hasVisibleCell", () => {
 
 describe("sortRoomsForPanel", () => {
   it("pone primero la sala del grupo y el resto en orden de lectura (arriba a abajo, izquierda a derecha)", () => {
-    const rooms = [room("c", 5, 5, 2, 2), room("a", 0, 0, 2, 2), room("p", 9, 9, 2, 2), room("b", 4, 0, 2, 2)];
+    const rooms = [
+      room("c", 5, 5, 2, 2),
+      room("a", 0, 0, 2, 2),
+      room("p", 9, 9, 2, 2),
+      room("b", 4, 0, 2, 2),
+    ];
     expect(sortRoomsForPanel(rooms, "p").map((r) => r.id)).toEqual(["p", "a", "b", "c"]);
     expect(sortRoomsForPanel(rooms, null).map((r) => r.id)).toEqual(["a", "b", "c", "p"]);
   });
@@ -74,8 +79,14 @@ describe("roomFlags: las casillas visibles que están dentro de una sala", () =>
     // 4x2: la sala ocupa las columnas 1..2 de las dos filas; la casilla (2,1) está tapada
     const flags = visibleFlags("11111101", 4, 2);
     expect(roomFlags(room("r", 1, 0, 2, 2), flags, 4, 2)).toEqual([
-      false, true, true, false,
-      false, true, false, false,
+      false,
+      true,
+      true,
+      false,
+      false,
+      true,
+      false,
+      false,
     ]);
   });
 

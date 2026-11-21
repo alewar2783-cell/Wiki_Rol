@@ -2299,6 +2299,27 @@ export const es = {
         `Para borrar la mazmorra con todos sus pisos, escribí su nombre («${name}»). No se puede deshacer.`,
       deleteLabel: "Nombre de la mazmorra para confirmar",
     },
+    // La vista de jugadores (etapa 3): solo lo que el GM mostró, en vivo
+    player: {
+      fullscreen: "Pantalla completa",
+      exitFullscreen: "Salir de pantalla completa",
+      offline: "Sin conexión, mostrando lo último que se vio",
+      nothingYet: "Todavía no se reveló nada de esta mazmorra",
+      planLabel: (dungeon: string, floor: string) => `Plano de ${dungeon}, piso ${floor}`,
+      loadingFloor: "Cargando el piso…",
+      panelTitle: "Salas reveladas",
+      partyHere: "El grupo está acá",
+      readAloud: "Texto para leer en voz alta",
+      noReadAloud: "Esta sala no tiene texto para leer.",
+      roomPins: "Lo que se ve en la sala",
+      loosePins: "Otros hallazgos",
+      resolved: "resuelto",
+      quantity: (n: number) => `×${n}`,
+      listTitle: "Mazmorras",
+      listEmpty:
+        "Todavía no hay mazmorras para explorar. Cuando el GM muestre una, va a aparecer acá.",
+      openDungeon: (name: string) => `Abrir la mazmorra ${name}`,
+    },
   },
   settings: {
     title: "Ajustes del mundo",
