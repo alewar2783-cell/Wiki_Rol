@@ -86,8 +86,12 @@ describe("stackOffsets", () => {
   it("dos fichas en la misma casilla se escalonan para que se vean las dos", () => {
     const offsets = stackOffsets([token("a"), token("b")]);
     expect(offsets.a).toEqual({ dx: 0, dy: 0 });
-    expect(offsets.b?.dx).toBeGreaterThan(0);
-    expect(offsets.b?.dy).toBeGreaterThan(0);
+    expect(offsets.b).toEqual({ dx: 0.2, dy: 0.2 });
+  });
+
+  it("la tercera se corre hacia el otro lado, así las tres se distinguen", () => {
+    const offsets = stackOffsets([token("a"), token("b"), token("c")]);
+    expect(offsets.c).toEqual({ dx: -0.2, dy: -0.2 });
   });
 
   it("las de otras casillas no se corren, y el desplazamiento no se va de la casilla", () => {

@@ -59,12 +59,20 @@ export function tokensOnFloor(tokens: Record<string, Token>, floorId: string): T
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
 
-/** Cuánto se corre cada ficha apilada, en décimas de casilla (enteras para no arrastrar decimales); la primera no se corre. */
-const STACK_STEP_TENTHS = 1;
-const STACK_LEVELS = 4;
+/**
+ * Cuánto se corre cada ficha apilada en una casilla, en décimas de casilla (enteras para no arrastrar decimales):
+ * la primera no se corre y las siguientes se reparten alrededor, sin salirse de la casilla.
+ */
+const STACK_TENTHS: readonly (readonly [number, number])[] = [
+  [0, 0],
+  [2, 2],
+  [-2, -2],
+  [2, -2],
+  [-2, 2],
+];
 
 /**
- * Cuánto correr cada ficha (en fracciones de casilla, a la derecha y abajo) para que dos o más en la misma
+ * Cuánto correr cada ficha (en fracciones de casilla) para que dos o más en la misma
  * casilla se vean todas. `tokens` son las de UN piso, ya en orden estable; la primera de cada casilla queda donde está.
  */
 export function stackOffsets(tokens: readonly Token[]): Record<string, { dx: number; dy: number }> {
@@ -74,8 +82,8 @@ export function stackOffsets(tokens: readonly Token[]): Record<string, { dx: num
     const key = `${token.col},${token.row}`;
     const level = seen.get(key) ?? 0;
     seen.set(key, level + 1);
-    const shift = ((level % STACK_LEVELS) * STACK_STEP_TENTHS) / 10;
-    offsets[token.id] = { dx: shift, dy: shift };
+    const [dx, dy] = STACK_TENTHS[level % STACK_TENTHS.length] ?? [0, 0];
+    offsets[token.id] = { dx: dx / 10, dy: dy / 10 };
   }
   return offsets;
 }
