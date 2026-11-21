@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { es } from "@/i18n/es";
 import { MAX_ROOM_DIM_TEXT, MAX_ROOM_NAME, MAX_ROOM_TEXT } from "@/lib/dungeons/limits";
-import { roomHasContent } from "@/lib/dungeons/room-has-content";
+import { confirmGenerate, roomHasContent } from "@/lib/dungeons/room-has-content";
 import { DANGERS, LIGHTS, ROOM_TYPES, type Room } from "@/lib/dungeons/types";
 import { updateRoom } from "@/server/actions/dungeons";
 import { ErrorLine } from "../maps/editor-parts";
@@ -72,7 +72,7 @@ export function RoomForm({ room, worldSlug, pinCount, pending, onGenerate }: Pro
 
   // Generar reemplaza textos, medidas, peligro, luz y pines: avisa antes si la sala ya tenía algo
   const generate = async () => {
-    if (roomHasContent(room, pinCount) && !window.confirm(t.generateConfirm)) return;
+    if (!confirmGenerate(roomHasContent(room, pinCount), (text) => window.confirm(text))) return;
     if (await onGenerate()) {
       // Lo guardado cambió por fuera de los campos: se sueltan los pedidos viejos y se rearman los campos
       requested.current = {};

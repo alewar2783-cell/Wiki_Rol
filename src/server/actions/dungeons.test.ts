@@ -638,6 +638,33 @@ describe("pines", () => {
     ]);
   });
 
+  test("savePin sin player_visible crea el pin oculto para los jugadores", async () => {
+    await savePin({ worldSlug, roomId, ...pinFields });
+    expect(writes()[0]?.payload).toMatchObject({ player_visible: false });
+  });
+
+  test("savePin con player_visible lo guarda al crear y al editar", async () => {
+    await savePin({ worldSlug, roomId, ...pinFields, player_visible: true });
+    expect(writes()[0]?.payload).toMatchObject({ player_visible: true });
+    await savePin({ worldSlug, roomId, pinId, ...pinFields, player_visible: false });
+    expect(writes()[1]?.payload).toMatchObject({ player_visible: false });
+  });
+
+  test("savePin al editar sin player_visible no lo toca", async () => {
+    await savePin({ worldSlug, roomId, pinId, ...pinFields });
+    expect(writes()[0]?.payload).not.toHaveProperty("player_visible");
+  });
+
+  test("savePin con un player_visible que no es booleano no llama a la base", async () => {
+    expect(
+      await savePin({ worldSlug, roomId, ...pinFields, player_visible: "si" as never }),
+    ).toEqual({
+      ok: false,
+      error: es.dungeons.errors.invalid,
+    });
+    expect(mocks.calls).toEqual([]);
+  });
+
   test("deletePin borra el pin", async () => {
     expect(await deletePin({ worldSlug, pinId })).toEqual({ ok: true });
     expect(writes()[0]).toMatchObject({ table: "dungeon_pins", op: "delete" });

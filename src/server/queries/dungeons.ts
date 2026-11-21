@@ -24,7 +24,7 @@ const isUuid = (value: string) => z.uuid().safeParse(value).success;
 const ROOM_COLUMNS =
   "id, x, y, w, h, name, room_type, danger, light, length_text, width_text, height_text, read_aloud, description, gm_notes";
 const PIN_COLUMNS =
-  "id, room_id, dx, dy, kind, label, quantity, notes, target_page_id, target_floor_id";
+  "id, room_id, dx, dy, kind, label, quantity, notes, player_visible, target_page_id, target_floor_id";
 
 /** Las mazmorras del mundo con cuántos pisos y salas tiene cada una. */
 export async function listDungeons(worldId: string): Promise<DungeonSummary[]> {
@@ -195,6 +195,7 @@ export async function getFloorContent(worldId: string, floorId: string): Promise
       label: row.label,
       quantity: row.quantity,
       notes: row.notes,
+      playerVisible: row.player_visible,
       target,
     };
   });

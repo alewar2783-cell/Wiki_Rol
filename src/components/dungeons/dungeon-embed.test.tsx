@@ -36,6 +36,7 @@ const stairs: Pin = {
   label: "",
   quantity: 1,
   notes: "",
+  playerVisible: false,
   target: { kind: "floor", floorId: "f2", floorName: "Sótano" },
 };
 const content: FloorContent = { rooms: [room], doors: [], pins: [stairs] };

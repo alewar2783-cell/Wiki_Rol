@@ -87,7 +87,7 @@ wiki-rol/
 │       ├── imagen/[assetId]/editar/       # Editor de imágenes (F9a, solo GM; Konva); ../ (sin editar) es el archivo de la imagen
 │   │       ├── timeline/[timelineId]/
 │   │       ├── grafo/                         # Grafo de conexiones (F10a): pantalla y filtros por la dirección
-│   │       ├── mazmorras/[dungeonId]/         # Mazmorras (etapa 1, solo GM): la lista y la pantalla de una mazmorra (`?piso=` elige el piso)
+│   │       ├── mazmorras/[dungeonId]/         # Mazmorras (etapas 1 y 2a, solo GM): la lista y la pantalla de una mazmorra (`?piso=` elige el piso; la página carga también el estado de la partida en curso)
 │   │       ├── simulador/                     # Simulador de combate (parte 1, solo GM): armar bandos, pelea única y paso a paso
 │   │       ├── campaigns/[campaignId]/        # Campaña: descripción y sus partidas
 │   │       ├── play/[playthroughId]/          # Partida: grupo, sesiones, roll log, notas
@@ -102,7 +102,7 @@ wiki-rol/
 │   │   ├── ui/                   # shadcn/ui (primitivos genéricos)
 │   │   ├── graph/                # Grafo (F10a): lienzo Cytoscape, barra de filtros, lista, avisos, vista previa y panel «Conexiones» (partes *View testeables)
 │   │   ├── combat/               # Simulador de combate (parte 1): armado de bandos, enemigo rápido, editor «¿Y si…?», corrida y registro (partes *View puras) — lógica en lib/combat/ y engines/combat/
-│   │   ├── dungeons/             # Mazmorras (etapa 1): plano SVG, ficha, barra de herramientas, gestos, formularios, generador y bloque (partes *View puras y testeables) — lógica pura en lib/dungeons/
+│   │   ├── dungeons/             # Mazmorras (etapas 1 y 2a): plano SVG, ficha, barra de herramientas, gestos, formularios, generador, bloque y modo «Dirigir» (barra, panel, ganchos; partes *View puras y testeables) — lógica pura en lib/dungeons/
 │   │   └── shell/                # Sidebar, Topbar, Breadcrumbs, CommandPalette
 │   ├── features/                 # Un directorio por dominio (vertical slices)
 │   │   ├── editor/               # Árbol de bloques, registro de tipos, DnD, slash menu
@@ -153,7 +153,7 @@ wiki-rol/
 │   │   ├── graph/                # Grafo (F10a), lógica pura: tipos y lectura de la respuesta, parámetros de la dirección, estilo (tamaños, colores con contraste, aristas, íconos) y elementos de Cytoscape
 │   │   ├── fog/                  # Niebla de guerra (F9b), lógica pura: máscara (grilla de bits), historial, esquema Zod, elección de partida
 │   │   ├── combat/               # Simulador de combate (parte 1), lógica pura: registro en español, ficha → combatiente y mapa de stats
-│   │   ├── dungeons/             # Mazmorras (etapa 1), lógica pura: tipos, límites, geometría, esquemas Zod, generador con semilla, generador de contenido de salas con sus tablas de frases (1b), gestos del editor y borrador del pin
+│   │   ├── dungeons/             # Mazmorras (etapa 1), lógica pura: tipos, límites, geometría, esquemas Zod, generador con semilla, generador de contenido de salas con sus tablas de frases (1b), gestos del editor, borrador del pin y estado por partida (2a: `play-types`, `play-schema`, `play-view`, `play-optimistic`)
 │   │   ├── supabase-browser.ts
 │   │   └── database.types.ts     # Generado: `supabase gen types`
 │   ├── stores/                   # Zustand globales (audio, ui, rollLog)
@@ -192,7 +192,18 @@ Función pedida el 2026-11-17 (fuera del ROADMAP original; ver [guía](guias/maz
 | Pruebas | Vitest junto al código; pgTAP `supabase/tests/dungeons.test.sql`, `dungeon_embed_blocks.test.sql` y `dungeon_generated_content.test.sql`; e2e `e2e/dungeons.spec.ts` y el canario en `e2e/canary.spec.ts`; datos en el final de `supabase/seed.sql` |
 | Textos | `src/i18n/es.ts` (sección `dungeons`, `nav.dungeons`, `blocks.types.dungeon_embed`) |
 
-**Regla del proyecto que se cumplió acá:** cada pantalla con estado tiene una **vista pura** (`DungeonGridView`, `RoomSheetView`, `PinFormView`, `DungeonEmbedView`, `GenerateDialogView`…) que se prueba con `renderToStaticMarkup`, porque Vitest no trae una librería de DOM.
+**Etapa 2a (estado por partida y «Dirigir»;** ver [guía](guias/mazmorras-2a-estado-y-dirigir.md)**):**
+
+| Qué | Dónde |
+|---|---|
+| Lógica pura | `src/lib/dungeons/play-types.ts` (tipos: `PlayState`, `RoomState`, `DoorState`, `PinState`, `Party`, `PlayContext`, `PlayInfo`), `play-schema.ts` (zod de las acciones), `play-view.ts` (aspecto de las puertas, ciclo de estados, contadores, dónde cae un punto del plano) y `play-optimistic.ts` (cambios optimistas por id con vuelta atrás), cada uno con su `*.test.ts` |
+| Componentes | `src/components/dungeons/`: `play-toolbar.tsx` (herramientas de Dirigir), `play-panel.tsx` (panel lateral), `use-play-run.ts` (acciones optimistas) y `use-play-tools.ts` (herramienta elegida y arrastre de la ficha), `grid-marks.tsx` (puertas, pines, marcas de estado y ficha del grupo, sacados del plano), `zoom-bar.tsx`, `edit-extras.tsx` y `pin-editor-panel.tsx` (extraídos de `dungeon-screen.tsx`); `dungeon-grid.tsx`, `dungeon-screen.tsx`, `tool-bar.tsx` y `pin-form.tsx` se ampliaron |
+| Servidor | `src/server/queries/dungeon-play.ts` (`getPlayContext`: la partida en curso del GM, o `no-playthrough` / `view-as`; `getPlayState`: el estado de una mazmorra en esa partida) y `src/server/actions/dungeon-play.ts` (`setRoomState`, `setDoorState`, `setPinResolved`, `setParty`, `setFloorReveal`); `savePin` acepta `player_visible` |
+| Base | `supabase/migrations/20261126120000_dungeon_play_state.sql` (cuatro tablas de estado, `dungeon_events`, `player_visible`, `dungeon_move_party`); tipos en `src/lib/database.types.ts` |
+| Pruebas | Vitest junto al código; pgTAP `supabase/tests/dungeon_play_state.test.sql`; e2e `e2e/dungeons-play.spec.ts`; el seed («Mazmorras, etapa 2a», al final de `supabase/seed.sql`) trae estado de ejemplo |
+| Textos | `src/i18n/es.ts` (`dungeons.play`, `dungeons.pinForm.playerVisible`) |
+
+**Regla del proyecto que se cumplió acá:** cada pantalla con estado tiene una **vista pura** (`DungeonGridView`, `RoomSheetView`, `PinFormView`, `DungeonEmbedView`, `GenerateDialogView`, `PlayToolsView`, `PlayPanelView`…) que se prueba con `renderToStaticMarkup`, porque Vitest no trae una librería de DOM.
 
 ### 3.2 Simulador de combate (parte 1): dónde está cada cosa
 

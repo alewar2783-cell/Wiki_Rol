@@ -74,6 +74,13 @@ describe("GenerateDialogView", () => {
     expect(render({ floorIsEmpty: false })).toContain(es.dungeons.generate.replaceWarning);
   });
 
+  it("el aviso también dice que se pierde lo revelado y los pines resueltos de todas las partidas", () => {
+    const html = render({ floorIsEmpty: false });
+    expect(html).toContain("lo que ya revelaste");
+    expect(html).toContain("pines resueltos");
+    expect(html).toContain("todas las partidas");
+  });
+
   it("si el piso está vacío, no muestra el aviso", () => {
     expect(render({ floorIsEmpty: true })).not.toContain(es.dungeons.generate.replaceWarning);
   });

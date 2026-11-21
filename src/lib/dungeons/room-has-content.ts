@@ -1,3 +1,4 @@
+import { es } from "@/i18n/es";
 import type { Room } from "./types";
 
 // Lo usa la ficha de la sala (en el navegador): va aparte de room-content.ts para no cargar las tablas de frases.
@@ -15,4 +16,12 @@ export function roomHasContent(
     room.description,
   ];
   return pinCount > 0 || texts.some((text) => text.trim() !== "");
+}
+
+/**
+ * ¿Se puede generar el contenido de la sala? Una sala con algo pregunta antes (`ask` recibe el texto del aviso,
+ * que también cuenta lo que se pierde del estado por partida); una vacía se genera sin preguntar.
+ */
+export function confirmGenerate(hasContent: boolean, ask: (text: string) => boolean): boolean {
+  return !hasContent || ask(es.dungeons.roomForm.generateConfirm);
 }

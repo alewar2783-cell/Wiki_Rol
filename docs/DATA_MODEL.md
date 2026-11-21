@@ -62,6 +62,7 @@ pages (árbol: parent_id) ──< blocks (árbol: parent_block_id)
    ├──< map_pins >── map_layers ──< maps
    ├──< timeline_events >── timelines ── calendars
    └──< dungeon_pins >── dungeon_rooms >── dungeon_floors >── dungeons   (+ dungeon_doors por piso; solo GM)
+        (estado por partida: dungeon_room_states / dungeon_door_states / dungeon_pin_states / dungeon_parties → playthroughs; solo GM)
 assets (Supabase Storage) ◄── referenciado por blocks, infobox, maps, …
 ```
 
@@ -464,6 +465,27 @@ Cinco tablas que **solo lee y escribe el GM del mundo** (sin columnas de visibil
 **Permisos (RLS):** una política `*_gm` por tabla (`for all to authenticated`, `using` y `with check` con `world_id = any (my_gm_world_ids())`) y `revoke all … from anon, authenticated` seguido de `grant select, insert, update, delete` a `authenticated`. Un jugador o alguien de afuera no lee ninguna fila y, al escribir, obtiene `42501` (insertar) o 0 filas (actualizar o borrar). Ver PERMISSIONS §3.10.
 
 **Errores de la base que la app traduce:** `23P01` (se superpone), `23514` (valor o geometría inválidos, límite superado, columna inmutable), `23503` (página de otro mundo), `42501` (sin permiso).
+
+### 3.9d Mazmorras (etapa 2a, estado por partida)
+
+Cuatro tablas de **estado por partida**, más los avisos de tiempo real, más una columna y una función. Siguen siendo **solo del GM**. Migración `supabase/migrations/20261126120000_dungeon_play_state.sql`; pruebas `supabase/tests/dungeon_play_state.test.sql`. No toca `maps`, `map_fog` ni `map_fog_events`.
+
+Todas llevan `world_id`, `created_at`/`updated_at` (disparador `set_updated_at`) y auditoría (`audit_row()`), y claves foráneas **compuestas** `(…, world_id)` hacia la partida (`playthroughs`) y hacia la sala, puerta, pin o mazmorra: una fila de estado no puede mezclar mundos (`23503`). Todas con `on delete cascade`, salvo `room_id` del grupo (`set null`). Un `playthrough_id`, un `room_id`/`door_id`/`pin_id`/`dungeon_id` y el `world_id` **no se pueden cambiar** después de crear la fila (`dungeon_forbid_column_change`, `23514`); el `room_id` del grupo sí.
+
+**`dungeon_room_states`** — `(playthrough_id, room_id)` es la clave. `revealed boolean not null default false`, `visited boolean not null default false`. «Visitada» no exige «revelada».
+**`dungeon_door_states`** — clave `(playthrough_id, door_id)`. `state` ∈ `revealed` | `open` (`check`). **Sin fila** = el estado de fábrica (una puerta normal está cerrada y visible; una secreta, oculta); «ocultar» una puerta borra la fila.
+**`dungeon_pin_states`** — clave `(playthrough_id, pin_id)`. `resolved boolean not null default false`.
+**`dungeon_parties`** — clave `(playthrough_id, dungeon_id)`: una fila por mazmorra y partida. `room_id` puede ser nulo («el grupo está en la mazmorra sin sala marcada») y se pone en `null` si se borra la sala (`on delete set null (room_id)`). El disparador `dungeon_parties_check_room` (`security definer`, `search_path` vacío) exige primero ser GM del mundo (`42501`) y después que la sala sea de esa mazmorra (`23514`).
+
+**`dungeon_pins.player_visible boolean not null default false`** — el GM decide qué pines verán los jugadores (etapa 3). La política de la tabla ya hace que solo el GM lo cambie. Además se agregó `unique (id, world_id)` a `dungeon_doors` y `dungeon_pins` (no existía y las claves compuestas del estado lo necesitan).
+
+**`dungeon_events`** (avisos para el tiempo real, como `map_fog_events`) — `id bigint generated always as identity`, `world_id`, `dungeon_id` (**puede ser nulo**: si la sala, puerta o pin ya se borró en cascada no se puede saber la mazmorra), `playthrough_id`, `created_at`. **Sin claves foráneas** (un aviso sobrevive al borrado de lo que avisa) y **sin datos de la partida**. Los crea `dungeon_state_notify()` (`security definer`) con un disparador `AFTER INSERT OR UPDATE OR DELETE` **por fila** en las cuatro tablas de estado y barre los avisos de más de una hora; no se deduplican (un cambio de N salas crea N avisos). Solo `select` para `authenticated`; nadie inserta ni borra. Está en la publicación `supabase_realtime` (solo esta tabla). RLS `dungeon_events_select`: el GM del mundo y los miembros de esa partida, como `map_fog_events`.
+
+**`dungeon_move_party(p_playthrough_id uuid, p_dungeon_id uuid, p_room_id uuid, p_reveal boolean) returns void`** — `security invoker`, `search_path = ''`. Falla con `42501` si la mazmorra no existe o no es de un mundo del que se es GM. Hace `upsert` del grupo (`on conflict (playthrough_id, dungeon_id) do update set room_id`) y, si `p_reveal` y la sala no es nula, `upsert` del estado de la sala con `revealed = true, visited = true`, **todo en una operación**. `execute` revocado a `public` y `anon`, concedido a `authenticated`.
+
+**Permisos (RLS):** una política `*_gm` por tabla de estado (`for all to authenticated`, `using` y `with check` con `world_id = any (my_gm_world_ids())`) y `revoke all` seguido de `grant select, insert, update, delete` a `authenticated`. Un jugador, `anon` o el GM de otro mundo no leen ninguna fila; al escribir reciben `42501` (insertar) o 0 filas (actualizar o borrar). Ver PERMISSIONS §3.10.
+
+**Regla al regenerar (R1):** `replace_floor_content` y `replace_room_content` borran las salas o los pines, y **por la cascada se pierde el estado de todas las partidas** de lo reemplazado; `replace_room_content` además deja `player_visible` de esos pines en su valor por defecto. La pantalla lo avisa antes.
 
 ### 3.10 Calendarios y líneas de tiempo
 

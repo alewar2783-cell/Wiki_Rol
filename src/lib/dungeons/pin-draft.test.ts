@@ -11,6 +11,7 @@ const pin: Pin = {
   label: "Bajada",
   quantity: 1,
   notes: "",
+  playerVisible: false,
   target: { kind: "floor", floorId: "f2", floorName: "Sótano" },
 };
 
@@ -28,6 +29,7 @@ describe("pin-draft", () => {
       targetPageId: null,
       targetPageTitle: null,
       targetFloorId: "f2",
+      playerVisible: false,
     });
     const withPage = draftOfPin({
       ...pin,
@@ -37,6 +39,15 @@ describe("pin-draft", () => {
     expect(withPage.targetPageId).toBe("pg");
     expect(withPage.targetPageTitle).toBe("Mira");
     expect(withPage.targetFloorId).toBeNull();
+  });
+
+  it("«Visible para jugadores»: arranca apagado, se copia del pin y viaja al guardar", () => {
+    expect(emptyDraft().playerVisible).toBe(false);
+    expect(draftOfPin({ ...pin, playerVisible: true }).playerVisible).toBe(true);
+    const on = patchDraft(emptyDraft(), { playerVisible: true });
+    expect(on.playerVisible).toBe(true);
+    expect(draftToFields(on, { dx: 0, dy: 0 })?.player_visible).toBe(true);
+    expect(draftToFields(emptyDraft(), { dx: 0, dy: 0 })?.player_visible).toBe(false);
   });
 
   it("cambiar el tipo a otro que no es escalera suelta el piso destino", () => {
@@ -64,6 +75,7 @@ describe("pin-draft", () => {
       notes: "nota",
       target_page_id: "pg",
       target_floor_id: null,
+      player_visible: false,
     });
     // sin lugar fijo: los dos van null
     expect(draftToFields(draft, { dx: null, dy: null })).toMatchObject({ dx: null, dy: null });

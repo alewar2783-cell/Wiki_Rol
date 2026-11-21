@@ -2068,6 +2068,55 @@ export const es = {
       nameMismatch: "El nombre no coincide.",
       lastFloor: "No podés borrar el único piso: agregá otro primero, o borrá la mazmorra.",
     },
+    play: {
+      errors: {
+        noPlaythrough: "No hay una partida en curso.",
+        readFailed:
+          "No se pudo leer el estado de la partida: lo que ves puede estar desactualizado.",
+      },
+      direct: "Dirigir",
+      directDone: "Listo",
+      toolsLabel: "Herramientas de Dirigir",
+      tools: { reveal: "Revelar salas", door: "Puertas", pin: "Pines", party: "Grupo" },
+      toolHints: {
+        reveal: "Tocá una sala para revelarla u ocultarla.",
+        door: "Tocá una puerta para cambiarla: las secretas pasan de oculta a revelada y a abierta; las demás, de cerrada a abierta.",
+        pin: "Tocá un pin para marcarlo como resuelto o no.",
+        party: "Arrastrá la ficha del grupo a una sala, o tocá una sala para llevarlo ahí.",
+      },
+      desktopOnly: "Para cambiar el estado usá una pantalla más grande; acá solo se ve.",
+      noPlaythrough: "Elegí una partida en curso para dirigir",
+      noPlaythroughHelp:
+        "La partida en curso se elige en la barra de arriba. Mientras no haya una, acá no se guarda nada.",
+      panelTitle: "Dirigiendo",
+      playthrough: (name: string) => `Partida: ${name}`,
+      counts: (revealed: number, rooms: number, resolved: number, pins: number) =>
+        `Reveladas ${revealed}/${rooms} · Pines resueltos ${resolved}/${pins}`,
+      countsScope: "Cuenta solo las salas y pines de este piso.",
+      partyTitle: "Grupo",
+      partyIn: (room: string) => `El grupo está en «${room}».`,
+      partyElsewhere: "El grupo está en otro piso.",
+      partyNowhere: "El grupo todavía no está en el plano.",
+      partyRemove: "Quitar al grupo",
+      partyToken: "Grupo",
+      revealOnEnter: "Revelar al entrar",
+      revealOnEnterHint: "Al mover al grupo a una sala, la revela y la marca como visitada.",
+      floorTitle: "Piso",
+      revealFloor: "Revelar piso",
+      hideFloor: "Ocultar piso",
+      floorNote:
+        "«Revelar piso» afecta solo a las salas: las puertas conservan su propio estado. «Ocultar piso» además devuelve las puertas del piso a su estado de fábrica.",
+      visited: "Visitada",
+      resolved: "resuelto",
+      roomRevealed: "revelada",
+      roomHidden: "oculta",
+      doorLooks: {
+        hidden: "oculta",
+        closed: "cerrada",
+        revealed: "revelada",
+        open: "abierta",
+      },
+    },
     edit: "Editar",
     done: "Listo",
     editHint:
@@ -2100,7 +2149,7 @@ export const es = {
       generate: "Generar contenido",
       generating: "Generando…",
       generateConfirm:
-        "Esto reemplaza la descripción, el texto para leer, las medidas, el peligro, la luz y los pines de esta sala. ¿Seguir?",
+        "Esto reemplaza la descripción, el texto para leer, las medidas, el peligro, la luz y los pines de esta sala. También se pierden los pines resueltos en todas las partidas y las marcas «Visible para jugadores». ¿Seguir?",
       readAloud: "Para leer en voz alta",
       description: "Descripción",
       gmNotes: "Notas del GM",
@@ -2113,6 +2162,9 @@ export const es = {
       labelPlaceholder: "Guardia de la puerta",
       quantity: "Cantidad",
       quantityHint: "De 1 a 999.",
+      playerVisible: "Visible para jugadores",
+      playerVisibleHint:
+        "Los jugadores verán este pin (su tipo, etiqueta y cantidad; nunca las notas) cuando su casilla esté revelada.",
       invalidQuantity: "La cantidad tiene que ser un número entero de 1 a 999.",
       notes: "Notas",
       targetPage: (title: string) => `Página: ${title}`,
@@ -2169,7 +2221,8 @@ export const es = {
       submitting: "Generando…",
       close: "Cerrar",
       withContent: "Incluir contenido y descripciones de las salas",
-      replaceWarning: "Esto reemplaza todo el contenido de este piso: salas, puertas y pines.",
+      replaceWarning:
+        "Esto reemplaza todo el contenido de este piso: salas, puertas y pines. También se pierde lo que ya revelaste y los pines resueltos de todas las partidas.",
       placed: (n: number) =>
         n === 1 ? "Se colocó 1 sala." : `Se colocaron ${n} salas (más los pasillos que las unen).`,
       placedOf: (n: number, requested: number) =>

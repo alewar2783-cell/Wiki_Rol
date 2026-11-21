@@ -1,0 +1,101 @@
+import { cellFromPoint } from "./editor";
+import { roomAt } from "./geometry";
+import type { DoorStateInput, FloorRevealMode } from "./play-schema";
+import type { DoorState, Party, PlayState, RoomState } from "./play-types";
+import type { DoorKind, FloorContent, Rect, Room } from "./types";
+
+// Cuentas puras de la pantalla «Dirigir»: cómo se ve una puerta según su estado, a qué estado pasa al
+// tocarla, los contadores del piso y dónde está el grupo. Sin React: se prueban solas.
+
+/** Cómo se ve una puerta: oculta (secreta sin revelar), cerrada, revelada (secreta que ya se mostró) o abierta. */
+export type DoorLook = "hidden" | "closed" | "revealed" | "open";
+
+/**
+ * El aspecto de una puerta. Sin fila: la secreta está oculta y las demás cerradas. Solo una secreta puede estar
+ * «revelada»: en una puerta común esa fila (de cuando era secreta) se ve como cerrada.
+ */
+export function doorLook(kind: DoorKind, state: DoorState | undefined): DoorLook {
+  if (state === "open") return "open";
+  if (kind === "secret") return state === "revealed" ? "revealed" : "hidden";
+  return "closed";
+}
+
+/**
+ * El estado al que pasa una puerta al tocarla. Secreta: oculta → revelada → abierta → oculta. Las demás:
+ * cerrada ↔ abierta. «hidden» borra la fila (vuelve a su estado de fábrica).
+ */
+export function nextDoorState(kind: DoorKind, state: DoorState | undefined): DoorStateInput {
+  if (kind === "secret") {
+    if (state === undefined) return "revealed";
+    return state === "revealed" ? "open" : "hidden";
+  }
+  return state === "open" ? "hidden" : "open";
+}
+
+export type PlayCounts = { rooms: number; revealed: number; pins: number; resolved: number };
+
+/** Contadores de UN piso: sus salas (y cuántas están reveladas) y sus pines (y cuántos están resueltos). */
+export function playCounts(content: FloorContent, state: PlayState): PlayCounts {
+  return {
+    rooms: content.rooms.length,
+    revealed: content.rooms.filter((room) => state.rooms[room.id]?.revealed === true).length,
+    pins: content.pins.length,
+    resolved: content.pins.filter((pin) => state.pins[pin.id]?.resolved === true).length,
+  };
+}
+
+/** Dónde está el grupo respecto de este piso: sin sala, en una sala de este piso o en otra parte (otro piso). */
+export type PartyPlace = { kind: "none" } | { kind: "here"; room: Room } | { kind: "elsewhere" };
+
+export function partyPlace(rooms: readonly Room[], party: Party | null): PartyPlace {
+  if (!party || party.roomId === null) return { kind: "none" };
+  const room = rooms.find((one) => one.id === party.roomId);
+  return room ? { kind: "here", room } : { kind: "elsewhere" };
+}
+
+/** Una sala sin fila de estado: ni revelada ni visitada. */
+export const NO_ROOM_STATE: RoomState = { revealed: false, visited: false };
+
+/** El estado de una mazmorra sin nada marcado (para los contadores cuando no hay partida). */
+export const EMPTY_PLAY_STATE: PlayState = { rooms: {}, doors: {}, pins: {}, party: null };
+
+/**
+ * Un punto del puntero en píxeles del plano. `box` es la esquina del SVG en la pantalla y hay que medirla en
+ * CADA evento: el contenedor del plano hace scroll, y con una medida vieja la ficha se corre y suelta en otra sala.
+ */
+export function planPoint(
+  box: { left: number; top: number },
+  clientX: number,
+  clientY: number,
+): { x: number; y: number } {
+  return { x: clientX - box.left, y: clientY - box.top };
+}
+
+/** El id de la sala que contiene un punto del plano (en píxeles), o `null` si cae fuera de toda sala. */
+export function roomIdAtPoint(
+  rooms: readonly (Rect & { id: string })[],
+  px: number,
+  py: number,
+  cell: number,
+): string | null {
+  const at = cellFromPoint(px, py, cell);
+  return rooms[roomAt([...rooms], at.x, at.y)]?.id ?? null;
+}
+
+// Las claves de lo que está en vuelo: mientras una acción las tiene, un toque nuevo sobre lo mismo se ignora.
+export const roomKey = (id: string) => `room:${id}`;
+export const doorKey = (id: string) => `door:${id}`;
+
+/** «Revelar piso» solo toca salas; «Ocultar piso» también borra el estado de las puertas del piso. */
+export function floorRevealKeys(
+  mode: FloorRevealMode,
+  roomIds: readonly string[],
+  doorIds: readonly string[],
+): string[] {
+  return [...roomIds.map(roomKey), ...(mode === "none" ? doorIds.map(doorKey) : [])];
+}
+
+/** Mover al grupo ocupa al grupo y, con «Revelar al entrar», la sala de destino (que también cambia). */
+export function partyKeys(roomId: string | null, reveal: boolean): string[] {
+  return reveal && roomId ? ["party", roomKey(roomId)] : ["party"];
+}

@@ -6,7 +6,9 @@ import { EmptyDungeon } from "@/components/dungeons/empty-dungeon";
 import { DungeonScreen } from "@/components/dungeons/dungeon-screen";
 import { FloorTabs } from "@/components/dungeons/floor-tabs";
 import { es } from "@/i18n/es";
+import type { PlayInfo } from "@/lib/dungeons/play-types";
 import { pageHref } from "@/lib/page-path";
+import { getPlayContext, getPlayState } from "@/server/queries/dungeon-play";
 import { getDungeon, getFloorContent } from "@/server/queries/dungeons";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
@@ -39,6 +41,15 @@ async function DungeonContent({
   const wanted = typeof query.piso === "string" ? query.piso : null;
   const floor = dungeon.floors.find((one) => one.id === wanted) ?? dungeon.floors[0];
   const content = floor ? await getFloorContent(world.id, floor.id) : null;
+  // «Dirigir»: el estado de la partida en curso (sin partida en curso, la pantalla solo avisa)
+  const playContext = await getPlayContext(world);
+  const play: PlayInfo =
+    playContext.reason === null
+      ? {
+          playthroughName: playContext.playthroughName,
+          state: await getPlayState(world.id, dungeon.id, playContext.playthroughId),
+        }
+      : null;
 
   return (
     <div className="flex flex-col gap-3">
@@ -71,6 +82,7 @@ async function DungeonContent({
             floor={floor}
             content={content}
             worldSlug={world.slug}
+            play={play}
           />
         </>
       ) : (

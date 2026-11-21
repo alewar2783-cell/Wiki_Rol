@@ -472,7 +472,10 @@ export async function deleteDoor(input: {
 
 const savePinInput = base.extend({ roomId: id, pinId: id.optional() });
 
-/** Crea un pin en la sala, o edita el que trae `pinId` (la sala de un pin no se cambia). */
+/**
+ * Crea un pin en la sala, o edita el que trae `pinId` (la sala de un pin no se cambia). `player_visible` (si los
+ * jugadores lo ven) queda oculto al crear salvo que se pida, y al editar solo cambia si se manda.
+ */
 export async function savePin(
   input: { worldSlug: string; roomId: string; pinId?: string } & z.input<typeof pinInput>,
 ): Promise<DungeonOutcome> {
@@ -493,9 +496,14 @@ export async function savePin(
       );
     }
     const newId = crypto.randomUUID();
-    const { error } = await supabase
-      .from("dungeon_pins")
-      .insert({ id: newId, world_id: worldId, room_id: roomId, ...fields.data });
+    const { error } = await supabase.from("dungeon_pins").insert({
+      id: newId,
+      world_id: worldId,
+      room_id: roomId,
+      ...fields.data,
+      // visible para jugadores: oculto salvo que se pida (en la base el valor de fábrica también es falso)
+      player_visible: fields.data.player_visible ?? false,
+    });
     return error ? fail(error) : done(newId);
   });
 }

@@ -652,9 +652,11 @@ insert into public.dungeon_rooms (id, world_id, floor_id, x, y, w, h, name, room
    2, 2, 6, 5, 'Guarida del jefe', 'boss', 'deadly', 'dim', '9 m', '7 m', '5 m',
    'Una figura encapuchada se vuelve hacia ustedes.', 'La cámara más profunda de la cripta.', 'El liche huye si le quedan menos de 20 puntos de vida.'),
   ('e1d00000-0000-4000-8000-000000000d92', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000d91',
-   1, 1, 4, 4, 'Sala CANARIO-mazmorra', 'chamber', 'medium', 'dim', '', '', '', '', '', 'Notas del GM: CANARIO-mazmorra'),
+   1, 1, 4, 4, 'Sala CANARIO-mazmorra', 'chamber', 'medium', 'dim', '', '', '',
+   'Para leer en voz alta: CANARIO-mazmorra-revelada', '', 'Notas del GM: CANARIO-mazmorra'),
   ('e1d00000-0000-4000-8000-000000000d93', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000d91',
-   5, 1, 4, 4, 'Sala vecina', 'chamber', 'safe', 'dim', '', '', '', '', '', '');
+   5, 1, 4, 4, 'Sala vecina CANARIO-mazmorra-oculta', 'chamber', 'safe', 'dim', '', '', '',
+   'Para leer en voz alta: CANARIO-mazmorra-oculta', 'Descripción: CANARIO-mazmorra-oculta', 'Notas del GM: CANARIO-mazmorra-oculta');
 insert into public.dungeon_doors (id, world_id, floor_id, x, y, side, kind) values
   ('e1d00000-0000-4000-8000-000000000d88', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000d81',
    6, 3, 'w', 'normal'), -- Entrada ↔ Pasillo
@@ -679,3 +681,28 @@ insert into public.dungeon_pins (id, world_id, room_id, dx, dy, kind, label, qua
    0, 0, 'stairs', 'Escalera de subida', 1, '', null, 'e1d00000-0000-4000-8000-000000000d81'),
   ('e1d00000-0000-4000-8000-000000000d95', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000d92',
    1, 1, 'note', 'Pin CANARIO-mazmorra', 1, '', null, null);
+
+-- Mazmorras, etapa 2a (estado por partida). Todo esto es SOLO del GM (las tablas de estado no las lee ningún jugador):
+-- lo que Ana y Bruno reciben no cambia (el canario sigue en pie). El estado es de la partida «Los Lobos» (…d1, la de Ana).
+-- 1) «Cripta de prueba»: Entrada revelada y visitada, Pasillo revelado (sin visitar); la puerta Entrada ↔ Pasillo abierta;
+--    «Capitana Vesna» resuelta y visible para los jugadores; el grupo en la Entrada. Los sarcófagos, el Tesoro y la Guarida
+--    quedan ocultos. En el piso 1 son 4 salas: la pantalla del GM dice «Reveladas 2/4».
+-- 2) Mazmorra CANARIO: la «Sala CANARIO-mazmorra» está revelada y con el grupo; la «Sala vecina…» (con su nombre, texto
+--    para leer, descripción y notas con CANARIO-mazmorra-oculta) NO, y tiene un pin marcado como visible: ni la sala ni el pin
+--    deben llegarle a ningún jugador mientras la sala siga oculta. El pin de la sala revelada NO es visible para jugadores,
+--    y la puerta secreta entre las dos no tiene estado (oculta).
+update public.dungeon_pins set player_visible = true where id = 'e1d00000-0000-4000-8000-000000000d8a';
+insert into public.dungeon_pins (id, world_id, room_id, dx, dy, kind, label, quantity, notes, target_page_id, target_floor_id, player_visible) values
+  ('e1d00000-0000-4000-8000-000000000d96', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000d93',
+   1, 1, 'note', 'Pin oculto CANARIO-mazmorra-oculta', 1, 'Notas: CANARIO-mazmorra-oculta', null, null, true);
+insert into public.dungeon_room_states (playthrough_id, room_id, world_id, revealed, visited) values
+  ('e1d00000-0000-4000-8000-0000000000d1', 'e1d00000-0000-4000-8000-000000000d83', 'e1d00000-0000-4000-8000-000000000001', true, true),  -- Entrada
+  ('e1d00000-0000-4000-8000-0000000000d1', 'e1d00000-0000-4000-8000-000000000d84', 'e1d00000-0000-4000-8000-000000000001', true, false), -- Pasillo
+  ('e1d00000-0000-4000-8000-0000000000d1', 'e1d00000-0000-4000-8000-000000000d92', 'e1d00000-0000-4000-8000-000000000001', true, true);  -- Sala CANARIO-mazmorra
+insert into public.dungeon_door_states (playthrough_id, door_id, world_id, state) values
+  ('e1d00000-0000-4000-8000-0000000000d1', 'e1d00000-0000-4000-8000-000000000d88', 'e1d00000-0000-4000-8000-000000000001', 'open'); -- Entrada ↔ Pasillo
+insert into public.dungeon_pin_states (playthrough_id, pin_id, world_id, resolved) values
+  ('e1d00000-0000-4000-8000-0000000000d1', 'e1d00000-0000-4000-8000-000000000d8a', 'e1d00000-0000-4000-8000-000000000001', true); -- Capitana Vesna
+insert into public.dungeon_parties (playthrough_id, dungeon_id, world_id, room_id) values
+  ('e1d00000-0000-4000-8000-0000000000d1', 'e1d00000-0000-4000-8000-000000000d80', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000d83'),
+  ('e1d00000-0000-4000-8000-0000000000d1', 'e1d00000-0000-4000-8000-000000000d90', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000d92');

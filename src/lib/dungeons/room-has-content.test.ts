@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
-import { roomHasContent } from "./room-has-content";
+import { describe, expect, it, vi } from "vitest";
+import { es } from "@/i18n/es";
+import { confirmGenerate, roomHasContent } from "./room-has-content";
 
 describe("roomHasContent", () => {
   const empty = {
@@ -25,5 +26,28 @@ describe("roomHasContent", () => {
 
   it("los espacios solos no cuentan como texto", () => {
     expect(roomHasContent({ ...empty, description: "  \n " }, 0)).toBe(false);
+  });
+});
+
+describe("confirmGenerate", () => {
+  it("una sala con algo pregunta con el texto de la confirmación (avisa del estado que se pierde)", () => {
+    const ask = vi.fn<(text: string) => boolean>(() => true);
+    expect(confirmGenerate(true, ask)).toBe(true);
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(ask).toHaveBeenCalledWith(es.dungeons.roomForm.generateConfirm);
+    const text = ask.mock.calls[0]?.[0] ?? "";
+    expect(text).toContain("pines resueltos");
+    expect(text).toContain("todas las partidas");
+    expect(text).toContain("Visible para jugadores");
+  });
+
+  it("si el GM dice que no, no se genera", () => {
+    expect(confirmGenerate(true, () => false)).toBe(false);
+  });
+
+  it("una sala vacía no pregunta nada y se genera", () => {
+    const ask = vi.fn<(text: string) => boolean>(() => false);
+    expect(confirmGenerate(false, ask)).toBe(true);
+    expect(ask).not.toHaveBeenCalled();
   });
 });

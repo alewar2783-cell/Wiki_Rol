@@ -51,6 +51,13 @@ describe("pinInput", () => {
     expect(pinInput.safeParse({ ...ok, label: "a".repeat(81) }).success).toBe(false);
     expect(pinInput.safeParse({ ...ok, kind: "dragon" }).success).toBe(false);
   });
+  it("player_visible es opcional y booleano", () => {
+    expect(pinInput.safeParse(ok).success).toBe(true);
+    expect(pinInput.safeParse({ ...ok, player_visible: true }).success).toBe(true);
+    expect(pinInput.safeParse({ ...ok, player_visible: false }).success).toBe(true);
+    expect(pinInput.safeParse({ ...ok, player_visible: "si" }).success).toBe(false);
+    expect("player_visible" in pinInput.parse(ok)).toBe(false);
+  });
   it("solo una escalera puede apuntar a un piso", () => {
     expect(pinInput.safeParse({ ...ok, target_floor_id: uuid }).success).toBe(false);
     expect(pinInput.safeParse({ ...ok, kind: "stairs", target_floor_id: uuid }).success).toBe(true);

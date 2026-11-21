@@ -80,6 +80,8 @@ export const pinInput = z
     notes: z.string().trim().max(MAX_PIN_NOTES),
     target_page_id: id.nullable(),
     target_floor_id: id.nullable(),
+    /** Si los jugadores ven el pin (etapa 3). Ausente: no se toca al editar y es falso al crear. */
+    player_visible: z.boolean().optional(),
   })
   .refine((pin) => (pin.dx === null) === (pin.dy === null), {
     message: "dx y dy van los dos o ninguno",
