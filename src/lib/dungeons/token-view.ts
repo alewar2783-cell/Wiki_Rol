@@ -1,3 +1,4 @@
+import { MAX_TOKEN_LABEL } from "./limits";
 import type { RosterEntry } from "./play-types";
 import { nextFreeCell, tokenColor, type Token } from "./tokens";
 import type { Rect } from "./types";
@@ -10,6 +11,45 @@ export function tokenInitials(label: string): string {
   const words = label.trim().split(/\s+/).filter(Boolean).slice(0, 2);
   const letters = words.map((word) => Array.from(word)[0]?.toLocaleUpperCase("es") ?? "");
   return letters.join("") || "?";
+}
+
+/** El texto de la ficha de un jugador: su nombre, recortado al máximo sin partir un carácter de dos unidades. */
+export function tokenLabel(name: string): string {
+  let label = "";
+  for (const char of name.trim()) {
+    if (label.length + char.length > MAX_TOKEN_LABEL) break;
+    label += char;
+  }
+  return label;
+}
+
+type Cell = { col: number; row: number };
+
+/** La casilla de un punto del plano (en píxeles), o `null` si cae fuera del piso. */
+export function cellAtPoint(
+  px: number,
+  py: number,
+  cell: number,
+  cols: number,
+  rows: number,
+): Cell | null {
+  const col = Math.floor(px / cell);
+  const row = Math.floor(py / cell);
+  if (!Number.isFinite(col) || !Number.isFinite(row)) return null;
+  return col >= 0 && col < cols && row >= 0 && row < rows ? { col, row } : null;
+}
+
+/** Adónde va una ficha soltada en un punto: `null` si cae fuera del piso o en la casilla donde ya estaba. */
+export function dropCell(
+  px: number,
+  py: number,
+  cell: number,
+  cols: number,
+  rows: number,
+  from: Cell,
+): Cell | null {
+  const at = cellAtPoint(px, py, cell, cols, rows);
+  return at && (at.col !== from.col || at.row !== from.row) ? at : null;
 }
 
 /** Las fichas de un piso, en un orden estable (por id): así el apilado no salta de un dibujo al siguiente. */

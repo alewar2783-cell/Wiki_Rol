@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
 import type { Token } from "./tokens";
 import { tokenColor } from "./tokens";
-import { placeMissing, playerRows, stackOffsets, tokenInitials, tokensOnFloor } from "./token-view";
+import {
+  cellAtPoint,
+  dropCell,
+  placeMissing,
+  playerRows,
+  stackOffsets,
+  tokenInitials,
+  tokenLabel,
+  tokensOnFloor,
+} from "./token-view";
 
 const token = (id: string, extra: Partial<Token> = {}): Token => ({
   id,
@@ -27,6 +36,38 @@ describe("tokenInitials", () => {
 
   it("un texto vacío da «?»", () => {
     expect(tokenInitials("   ")).toBe("?");
+  });
+});
+
+describe("tokenLabel", () => {
+  it("usa el nombre tal cual si entra", () => {
+    expect(tokenLabel("  Lyra ")).toBe("Lyra");
+  });
+
+  it("recorta a 40 sin partir un carácter de dos unidades", () => {
+    expect(tokenLabel("a".repeat(60))).toBe("a".repeat(40));
+    const cut = tokenLabel("🐺".repeat(30));
+    expect(cut.length).toBeLessThanOrEqual(40);
+    expect(cut).toBe("🐺".repeat(20));
+  });
+});
+
+describe("cellAtPoint / dropCell", () => {
+  it("da la casilla del punto, o null si cae fuera del piso", () => {
+    expect(cellAtPoint(0, 0, 32, 4, 3)).toEqual({ col: 0, row: 0 });
+    expect(cellAtPoint(95, 64, 32, 4, 3)).toEqual({ col: 2, row: 2 });
+    expect(cellAtPoint(128, 10, 32, 4, 3)).toBeNull();
+    expect(cellAtPoint(10, 96, 32, 4, 3)).toBeNull();
+    expect(cellAtPoint(-1, 10, 32, 4, 3)).toBeNull();
+    expect(cellAtPoint(10, -1, 32, 4, 3)).toBeNull();
+    expect(cellAtPoint(Number.NaN, 10, 32, 4, 3)).toBeNull();
+  });
+
+  it("soltar fuera del piso o en la misma casilla no mueve nada", () => {
+    const from = { col: 1, row: 1 };
+    expect(dropCell(40, 40, 32, 4, 3, from)).toBeNull();
+    expect(dropCell(500, 40, 32, 4, 3, from)).toBeNull();
+    expect(dropCell(100, 40, 32, 4, 3, from)).toEqual({ col: 3, row: 1 });
   });
 });
 
