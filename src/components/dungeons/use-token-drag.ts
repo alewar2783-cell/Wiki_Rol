@@ -38,6 +38,23 @@ export function useTokenDrag(options: Options) {
     latest.current = options;
   });
 
+  // Al dejar la herramienta se suelta al jugador elegido (al volver, hay que elegirlo de nuevo)
+  const [wasActive, setWasActive] = useState(active);
+  if (wasActive !== active) {
+    setWasActive(active);
+    if (!active) setSelectedId(null);
+  }
+
+  // Escape deja de elegir al jugador
+  useEffect(() => {
+    if (!active || selectedId === null) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSelectedId(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [active, selectedId]);
+
   // Si se apaga la herramienta (o se desmonta) a mitad del arrastre, se sueltan los oyentes y la ficha vuelve
   useEffect(() => {
     return () => {
@@ -53,7 +70,9 @@ export function useTokenDrag(options: Options) {
     // Sin esto el navegador arrastra el texto o la imagen; y el toque no llega al plano (no es «tocar una casilla»)
     event.preventDefault();
     event.stopPropagation();
-    if (token.participationId) setSelectedId(token.participationId);
+    // Arrastrar NO elige al jugador (solo lo elige el panel): si no, un toque posterior sobre cualquier sala
+    // movería esa ficha y revelaría la sala sin querer
+    tap.current = null;
     const pointerId = event.pointerId;
     const at = (move: { clientX: number; clientY: number }) =>
       planPoint(svg.getBoundingClientRect(), move.clientX, move.clientY);
