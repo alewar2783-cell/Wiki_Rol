@@ -2,11 +2,16 @@ import { describe, expect, it } from "vitest";
 import {
   DOOR_STATE_INPUTS,
   ROOM_STATE,
+  addTokenInput,
+  clearDungeonFogInput,
   doorStateInput,
   floorRevealInput,
+  moveTokenInput,
   partyInput,
   pinResolvedInput,
+  removeTokenInput,
   roomStateInput,
+  saveDungeonFogInput,
 } from "./play-schema";
 
 const uuid = "b2f1b0c4-5c1e-4a43-8a1d-3f2c6a9d1e77";
@@ -84,5 +89,80 @@ describe("floorRevealInput", () => {
     expect(floorRevealInput.safeParse({ floorId: uuid, mode: "none" }).success).toBe(true);
     expect(floorRevealInput.safeParse({ floorId: uuid, mode: "some" }).success).toBe(false);
     expect(floorRevealInput.safeParse({ floorId: "x", mode: "all" }).success).toBe(false);
+  });
+});
+
+describe("saveDungeonFogInput", () => {
+  it("pide un piso y un texto de 0, 1 y 2", () => {
+    expect(saveDungeonFogInput.safeParse({ floorId: uuid, cells: "0120" }).success).toBe(true);
+    expect(saveDungeonFogInput.safeParse({ floorId: uuid, cells: "0".repeat(3600) }).success).toBe(
+      true,
+    );
+  });
+  it("rechaza símbolos raros, vacío, demasiado largo y piso que no es UUID", () => {
+    expect(saveDungeonFogInput.safeParse({ floorId: uuid, cells: "01x" }).success).toBe(false);
+    expect(saveDungeonFogInput.safeParse({ floorId: uuid, cells: "013" }).success).toBe(false);
+    expect(saveDungeonFogInput.safeParse({ floorId: uuid, cells: "" }).success).toBe(false);
+    expect(saveDungeonFogInput.safeParse({ floorId: uuid, cells: "0".repeat(3601) }).success).toBe(
+      false,
+    );
+    expect(saveDungeonFogInput.safeParse({ floorId: "x", cells: "01" }).success).toBe(false);
+    expect(saveDungeonFogInput.safeParse({ floorId: uuid }).success).toBe(false);
+  });
+});
+
+describe("clearDungeonFogInput", () => {
+  it("pide solo el piso", () => {
+    expect(clearDungeonFogInput.safeParse({ floorId: uuid }).success).toBe(true);
+    expect(clearDungeonFogInput.safeParse({ floorId: "x" }).success).toBe(false);
+  });
+});
+
+describe("addTokenInput", () => {
+  const ok = { floorId: uuid, participationId: uuid2, label: "Ana", col: 3, row: 0 };
+  it("acepta una ficha de jugador o suelta (participationId null)", () => {
+    expect(addTokenInput.safeParse(ok).success).toBe(true);
+    expect(addTokenInput.safeParse({ ...ok, participationId: null }).success).toBe(true);
+  });
+  it("recorta el nombre y exige de 1 a 40 caracteres", () => {
+    expect(addTokenInput.parse({ ...ok, label: "  Ana  " }).label).toBe("Ana");
+    expect(addTokenInput.safeParse({ ...ok, label: "   " }).success).toBe(false);
+    expect(addTokenInput.safeParse({ ...ok, label: "x".repeat(41) }).success).toBe(false);
+    expect(addTokenInput.safeParse({ ...ok, label: "x".repeat(40) }).success).toBe(true);
+  });
+  it("la casilla tiene que ser entera y entre 0 y 59", () => {
+    expect(addTokenInput.safeParse({ ...ok, col: -1 }).success).toBe(false);
+    expect(addTokenInput.safeParse({ ...ok, row: 60 }).success).toBe(false);
+    expect(addTokenInput.safeParse({ ...ok, col: 59, row: 59 }).success).toBe(true);
+    expect(addTokenInput.safeParse({ ...ok, col: 1.5 }).success).toBe(false);
+  });
+  it("rechaza ids que no son UUID y que falte participationId", () => {
+    expect(addTokenInput.safeParse({ ...ok, floorId: "x" }).success).toBe(false);
+    expect(addTokenInput.safeParse({ ...ok, participationId: "x" }).success).toBe(false);
+    expect(addTokenInput.safeParse({ floorId: uuid, label: "A", col: 0, row: 0 }).success).toBe(
+      false,
+    );
+  });
+});
+
+describe("moveTokenInput", () => {
+  const ok = { tokenId: uuid, floorId: uuid2, col: 2, row: 5 };
+  it("revealOnEnter es falso por defecto", () => {
+    expect(moveTokenInput.parse(ok)).toEqual({ ...ok, revealOnEnter: false });
+    expect(moveTokenInput.parse({ ...ok, revealOnEnter: true }).revealOnEnter).toBe(true);
+  });
+  it("valida ids y casilla", () => {
+    expect(moveTokenInput.safeParse({ ...ok, tokenId: "x" }).success).toBe(false);
+    expect(moveTokenInput.safeParse({ ...ok, floorId: "x" }).success).toBe(false);
+    expect(moveTokenInput.safeParse({ ...ok, col: -1 }).success).toBe(false);
+    expect(moveTokenInput.safeParse({ ...ok, row: 60 }).success).toBe(false);
+    expect(moveTokenInput.safeParse({ ...ok, revealOnEnter: "si" }).success).toBe(false);
+  });
+});
+
+describe("removeTokenInput", () => {
+  it("pide solo la ficha", () => {
+    expect(removeTokenInput.safeParse({ tokenId: uuid }).success).toBe(true);
+    expect(removeTokenInput.safeParse({ tokenId: "x" }).success).toBe(false);
   });
 });

@@ -16,3 +16,7 @@ export const MAX_ROOM_TEXT = 4000;
 export const MAX_PIN_LABEL = 80;
 export const MAX_PIN_NOTES = 2000;
 export const MAX_PIN_QUANTITY = 999;
+
+/** Largo máximo del nombre de una ficha y tope de fichas por (partida, mazmorra). */
+export const MAX_TOKEN_LABEL = 40;
+export const MAX_TOKENS_PER_DUNGEON = 40;

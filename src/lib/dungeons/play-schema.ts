@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_SIDE, MAX_TOKEN_LABEL } from "./limits";
 
 // Lo que el GM manda al dirigir una mazmorra (etapa 2): cambiar el estado de salas, puertas y pines de la
 // partida en curso, mover al grupo y revelar u ocultar un piso entero. La partida NUNCA viaja en la entrada:
@@ -43,3 +44,47 @@ export type PartyInput = z.infer<typeof partyInput>;
 export const FLOOR_REVEAL_MODES = ["all", "none"] as const;
 export const floorRevealInput = z.object({ floorId: id, mode: z.enum(FLOOR_REVEAL_MODES) });
 export type FloorRevealMode = (typeof FLOOR_REVEAL_MODES)[number];
+
+// Niebla pintada y fichas de jugadores (etapa 2b). El servidor vuelve a comprobar el largo del texto contra el
+// tamaño real del piso; acá solo se valida la forma.
+
+/** Una niebla de piso: de 1 a MAX_SIDE² símbolos «0» (sin pincelar), «1» (mostrada) o «2» (tapada). */
+export const saveDungeonFogInput = z.object({
+  floorId: id,
+  cells: z
+    .string()
+    .min(1)
+    .max(MAX_SIDE * MAX_SIDE)
+    .regex(/^[012]+$/),
+});
+export type SaveDungeonFogInput = z.infer<typeof saveDungeonFogInput>;
+
+export const clearDungeonFogInput = z.object({ floorId: id });
+
+const cell = z
+  .number()
+  .int()
+  .min(0)
+  .max(MAX_SIDE - 1);
+
+/** `participationId` nulo = ficha suelta (sin jugador). La base comprueba que la casilla esté dentro del piso. */
+export const addTokenInput = z.object({
+  floorId: id,
+  participationId: id.nullable(),
+  label: z.string().trim().min(1).max(MAX_TOKEN_LABEL),
+  col: cell,
+  row: cell,
+});
+export type AddTokenInput = z.infer<typeof addTokenInput>;
+
+/** `revealOnEnter` (por defecto no) revela y marca visitada la sala de la casilla de destino. */
+export const moveTokenInput = z.object({
+  tokenId: id,
+  floorId: id,
+  col: cell,
+  row: cell,
+  revealOnEnter: z.boolean().default(false),
+});
+export type MoveTokenInput = z.infer<typeof moveTokenInput>;
+
+export const removeTokenInput = z.object({ tokenId: id });
