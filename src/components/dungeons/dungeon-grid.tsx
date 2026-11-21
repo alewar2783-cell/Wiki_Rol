@@ -60,6 +60,8 @@ type Props = {
    * y la ficha del grupo. Sin esto el plano se ve como siempre (editor y bloque).
    */
   play?: PlayState | undefined;
+  /** Dirigir: tocar una sala la revela u oculta (la sala es un interruptor `aria-pressed`). */
+  roomToggle?: boolean | undefined;
   /** Dirigir: tocar una puerta (suma su zona de toque). */
   onDoorClick?: ((doorId: string) => void) | undefined;
   /** Dirigir: tocar un pin (es un botón que nunca navega). */
@@ -81,6 +83,16 @@ export function groupPinsByRoom(pins: readonly Pin[]): Map<string, Pin[]> {
   return byRoom;
 }
 
+/** El nombre de la sala y, con el estado de la partida, si está revelada u oculta. */
+function roomLabel(room: Room, play: PlayState | undefined): string {
+  const name = room.name || es.dungeons.defaultRoomName;
+  if (!play) return name;
+  const state = play.rooms[room.id]?.revealed
+    ? es.dungeons.play.roomRevealed
+    : es.dungeons.play.roomHidden;
+  return `${name}, ${state}`;
+}
+
 export function DungeonGridView({
   floor,
   content,
@@ -96,6 +108,7 @@ export function DungeonGridView({
   onPinActivate,
   onDoorActivate,
   play,
+  roomToggle,
   onDoorClick,
   onPinClick,
   onPartyPointerDown,
@@ -161,7 +174,10 @@ export function DungeonGridView({
           onKeyDown={onRoomClick ? keyHandler(room.id) : undefined}
           role={onRoomClick ? "button" : undefined}
           tabIndex={onRoomClick ? 0 : undefined}
-          aria-label={room.name || es.dungeons.defaultRoomName}
+          aria-label={roomLabel(room, play)}
+          aria-pressed={
+            play && onRoomClick && roomToggle ? play.rooms[room.id]?.revealed === true : undefined
+          }
           style={onRoomClick ? { cursor: "pointer" } : undefined}
         />
       ))}

@@ -122,7 +122,7 @@ export function DoorMark({
           pointerEvents="stroke"
           role="button"
           tabIndex={0}
-          aria-label={`${es.dungeons.doorMenu.title}: ${name}`}
+          aria-label={`${es.dungeons.doorMenu.title}: ${name}${look ? `, ${es.dungeons.play.doorLooks[look]}` : ""}`}
           onClick={onClick ? () => onClick(door.id) : undefined}
           onKeyDown={(event) => {
             if (event.key === "Enter" || event.key === " ") {
@@ -191,7 +191,9 @@ export function PinMark({
         "data-pin-hit": pin.id,
         role: "button",
         tabIndex: 0,
-        "aria-label": name,
+        "aria-label": resolved ? `${name} (${es.dungeons.play.resolved})` : name,
+        // En Dirigir (con herramienta Pin) el pin es un interruptor: presionado = resuelto
+        "aria-pressed": onPinClick ? resolved === true : undefined,
         onKeyDown: (event: KeyboardEvent) => {
           if (event.key === "Enter" || event.key === " ") {
             event.preventDefault();
@@ -355,6 +357,10 @@ export function PartyToken({
     <g
       data-party-token=""
       data-party-draggable={draggable ? "" : undefined}
+      // Arrastrar no tiene teclado: se llega igual con las salas (herramienta Grupo, Enter o espacio)
+      role={draggable ? "button" : "img"}
+      tabIndex={draggable ? 0 : undefined}
+      aria-label={es.dungeons.play.partyToken}
       transform={`translate(${cx} ${cy})`}
       pointerEvents={draggable ? undefined : "none"}
       onPointerDown={onPointerDown}

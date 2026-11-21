@@ -21,6 +21,8 @@ type Props = {
   revealOnEnter: boolean;
   /** Hay un cambio de salas o de piso en vuelo (los botones del piso esperan). */
   floorBusy: boolean;
+  /** Lo mismo para «Ocultar piso», que además espera a las puertas en vuelo (las borra). */
+  hideBusy: boolean;
   /** Hay un cambio del grupo en vuelo. */
   partyBusy: boolean;
   /** La última lectura del estado falló: lo que se ve puede estar desactualizado. */
@@ -38,6 +40,7 @@ export function PlayPanelView({
   canChange,
   revealOnEnter,
   floorBusy,
+  hideBusy,
   partyBusy,
   readFailed,
   onRevealOnEnter,
@@ -122,7 +125,7 @@ export function PlayPanelView({
             <button
               type="button"
               data-direct-hide-floor=""
-              disabled={floorBusy}
+              disabled={hideBusy}
               onClick={onHideFloor}
               className={button}
             >

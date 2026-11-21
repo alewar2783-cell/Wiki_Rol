@@ -33,6 +33,7 @@ const renderPanel = (extra: Partial<Parameters<typeof PlayPanelView>[0]> = {}) =
       canChange
       revealOnEnter
       floorBusy={false}
+      hideBusy={false}
       partyBusy={false}
       readFailed={false}
       onRevealOnEnter={noop}
@@ -101,6 +102,12 @@ describe("PlayPanelView", () => {
     expect(html).not.toMatch(/y sus puertas|y las puertas|también las puertas/i);
   });
 
+  it("«Ocultar piso» también espera a las puertas en vuelo; «Revelar piso» no", () => {
+    const html = renderPanel({ hideBusy: true });
+    expect(tag(html, "button", "data-direct-hide-floor")).toMatch(/\sdisabled[=\s>]/);
+    expect(tag(html, "button", "data-direct-reveal-floor")).not.toMatch(/\sdisabled[=\s>]/);
+  });
+
   it("«Quitar al grupo» solo se puede si el grupo está en una sala de este piso", () => {
     expect(tag(renderPanel(), "button", "data-direct-remove-party")).not.toMatch(
       /\sdisabled[=\s>]/,
@@ -111,7 +118,7 @@ describe("PlayPanelView", () => {
   });
 
   it("mientras trabaja desactiva los botones del grupo y del piso", () => {
-    const floor = renderPanel({ floorBusy: true });
+    const floor = renderPanel({ floorBusy: true, hideBusy: true });
     expect(tag(floor, "button", "data-direct-reveal-floor")).toMatch(/\sdisabled[=\s>]/);
     expect(tag(floor, "button", "data-direct-hide-floor")).toMatch(/\sdisabled[=\s>]/);
     const party = renderPanel({ partyBusy: true });

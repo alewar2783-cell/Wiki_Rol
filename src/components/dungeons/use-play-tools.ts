@@ -1,8 +1,7 @@
 "use client";
 
 import { type PointerEvent, useEffect, useRef, useState } from "react";
-import { cellFromPoint } from "@/lib/dungeons/editor";
-import { roomAt } from "@/lib/dungeons/geometry";
+import { planPoint, roomIdAtPoint } from "@/lib/dungeons/play-view";
 import type { Rect } from "@/lib/dungeons/types";
 import type { PlayTool } from "./play-toolbar";
 
@@ -34,12 +33,10 @@ export function usePlayTools({ active, cell, rooms, onDrop }: Options) {
     if (!svg) return;
     // Sin esto el navegador arrastra el texto o la imagen en vez de mover la ficha
     event.preventDefault();
-    const box = svg.getBoundingClientRect();
     const pointerId = event.pointerId;
-    const at = (move: globalThis.PointerEvent) => ({
-      x: move.clientX - box.left,
-      y: move.clientY - box.top,
-    });
+    // Se mide el SVG en CADA evento: el contenedor del plano hace scroll (como en `use-room-drag`)
+    const at = (move: { clientX: number; clientY: number }) =>
+      planPoint(svg.getBoundingClientRect(), move.clientX, move.clientY);
     const onMove = (move: globalThis.PointerEvent) => {
       if (move.pointerId === pointerId) setPartyAt(at(move));
     };
@@ -54,10 +51,9 @@ export function usePlayTools({ active, cell, rooms, onDrop }: Options) {
       if (up.pointerId !== pointerId) return;
       const point = at(up);
       end();
-      const where = cellFromPoint(point.x, point.y, cell);
-      const hit = rooms[roomAt(rooms, where.x, where.y)];
+      const roomId = roomIdAtPoint(rooms, point.x, point.y, cell);
       // Soltar fuera de toda sala no hace nada: la ficha vuelve a donde estaba
-      if (hit) onDrop(hit.id);
+      if (roomId) onDrop(roomId);
     };
     const onCancel = (cancel: globalThis.PointerEvent) => {
       if (cancel.pointerId === pointerId) end();
@@ -66,7 +62,7 @@ export function usePlayTools({ active, cell, rooms, onDrop }: Options) {
     window.addEventListener("pointerup", onUp);
     window.addEventListener("pointercancel", onCancel);
     stop.current = end;
-    setPartyAt(at(event.nativeEvent));
+    setPartyAt(at(event));
   };
 
   return { tool, setTool, partyAt, onPartyPointerDown };

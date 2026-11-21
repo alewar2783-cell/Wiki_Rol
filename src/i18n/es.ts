@@ -2108,6 +2108,8 @@ export const es = {
         "«Revelar piso» afecta solo a las salas: las puertas conservan su propio estado. «Ocultar piso» además devuelve las puertas del piso a su estado de fábrica.",
       visited: "Visitada",
       resolved: "resuelto",
+      roomRevealed: "revelada",
+      roomHidden: "oculta",
       doorLooks: {
         hidden: "oculta",
         closed: "cerrada",
@@ -2162,7 +2164,7 @@ export const es = {
       quantityHint: "De 1 a 999.",
       playerVisible: "Visible para jugadores",
       playerVisibleHint:
-        "Los jugadores ven este pin (su tipo, etiqueta y cantidad; nunca las notas) donde la casilla sea visible para ellos.",
+        "Los jugadores verán este pin (su tipo, etiqueta y cantidad; nunca las notas) cuando su casilla esté revelada.",
       invalidQuantity: "La cantidad tiene que ser un número entero de 1 a 999.",
       notes: "Notas",
       targetPage: (title: string) => `Página: ${title}`,

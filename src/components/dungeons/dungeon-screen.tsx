@@ -263,7 +263,9 @@ export function DungeonScreen({ dungeon, floors, floor, content, worldSlug, play
     if (door) void playRun.cycleDoor(door);
   };
   const busy = playRun.pending;
+  // «Revelar piso» toca solo salas; «Ocultar piso» también borra el estado de las puertas
   const floorBusy = busy.rooms + busy.floor + busy.party > 0;
+  const hideBusy = floorBusy || busy.doors > 0;
   const shownPlay = playRun.shown ?? EMPTY_PLAY_STATE;
 
   // El gesto en curso manda; si no, la sala que se está creando (ya pedida al servidor)
@@ -363,8 +365,8 @@ export function DungeonScreen({ dungeon, floors, floor, content, worldSlug, play
                 selectedDoorId={editing ? selectedDoorId : null}
                 onPinActivate={editing ? activatePin : undefined}
                 onDoorActivate={editing ? activateDoor : undefined}
-                stairLinks={!directing}
                 play={directing && play ? shownPlay : undefined}
+                roomToggle={canDirect && directTool === "reveal"}
                 onDoorClick={canDirect && directTool === "door" ? directDoorClick : undefined}
                 onPinClick={
                   canDirect && directTool === "pin" ? (id) => void playRun.togglePin(id) : undefined
@@ -392,6 +394,7 @@ export function DungeonScreen({ dungeon, floors, floor, content, worldSlug, play
               canChange={canDirect}
               revealOnEnter={playRun.revealOnEnter}
               floorBusy={floorBusy}
+              hideBusy={hideBusy}
               partyBusy={busy.party > 0}
               readFailed={playRun.readFailed}
               onRevealOnEnter={playRun.setRevealOnEnter}

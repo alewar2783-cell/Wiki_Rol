@@ -131,7 +131,12 @@ describe("DungeonGridView con el estado de la partida", () => {
       },
       { doors: [door("d1", "normal")], pins: [pin("p1")] },
     );
-    expect(html).not.toMatch(/#[0-9a-fA-F]{3,6}\b/);
+    // los colores van en fill, stroke y color: ninguno es un hex ni un rgb() fijo
+    const colors = [...html.matchAll(/\b(?:fill|stroke|color)="([^"]*)"/g)].map(
+      (match) => match[1],
+    );
+    expect(colors.length).toBeGreaterThan(0);
+    for (const color of colors) expect(color).not.toMatch(/#[0-9a-fA-F]{3,8}|rgba?\(|hsla?\(/);
   });
 
   it("una sala visitada lleva su marca", () => {
@@ -240,5 +245,66 @@ describe("DungeonGridView con herramientas de Dirigir", () => {
   it("con onRoomClick la sala es un botón (Dirigir lo usa para revelar o mover al grupo)", () => {
     const html = render({ onRoomClick: () => {}, play: state() });
     expect(tag(html, "rect", 'data-room-id="r1"')).toContain('role="button"');
+  });
+
+  it("las salas dicen su estado y, si el toque las alterna, son botones presionables", () => {
+    const html = render({
+      play: state({ rooms: { r1: { revealed: true, visited: false } } }),
+      onRoomClick: () => {},
+      roomToggle: true,
+    });
+    const r1 = tag(html, "rect", 'data-room-id="r1"');
+    const r2 = tag(html, "rect", 'data-room-id="r2"');
+    expect(r1).toContain('aria-pressed="true"');
+    expect(r2).toContain('aria-pressed="false"');
+    expect(r1).toContain("revelada");
+    expect(r2).toContain("oculta");
+    // sin alternar (herramienta Grupo) el estado se anuncia pero la sala no es un interruptor
+    const group = render({ play: state(), onRoomClick: () => {} });
+    expect(tag(group, "rect", 'data-room-id="r1"')).not.toContain("aria-pressed");
+    expect(tag(group, "rect", 'data-room-id="r1"')).toContain("oculta");
+  });
+
+  it("un pin resuelto se anuncia «resuelto» y el pin es un interruptor", () => {
+    const html = render(
+      { play: state({ pins: { p1: { resolved: true } } }), onPinClick: () => {} },
+      { pins: [pin("p1"), pin("p2", { dx: 2 })] },
+    );
+    const p1 = tag(html, "g", 'data-pin-hit="p1"');
+    const p2 = tag(html, "g", 'data-pin-hit="p2"');
+    expect(p1).toContain('aria-pressed="true"');
+    expect(p1).toContain("resuelto");
+    expect(p2).toContain('aria-pressed="false"');
+    expect(p2).not.toContain("resuelto");
+  });
+
+  it("la zona de toque de una puerta dice su estado", () => {
+    const html = render(
+      { onDoorClick: () => {}, play: state({ doors: { d1: "open" } }) },
+      { doors: [door("d1", "normal")] },
+    );
+    expect(tag(html, "line", 'data-door-hit="d1"')).toContain("abierta");
+  });
+
+  it("la ficha arrastrable es un botón con nombre; la quieta, una imagen con nombre", () => {
+    const base = { play: state({ party: { roomId: "r1" } }) };
+    const drag = tag(render({ ...base, onPartyPointerDown: () => {} }), "g", "data-party-token");
+    expect(drag).toContain('role="button"');
+    expect(drag).toContain('tabindex="0"');
+    expect(drag).toContain("aria-label=");
+    const still = tag(render(base), "g", "data-party-token");
+    expect(still).toContain('role="img"');
+    expect(still).toContain("aria-label=");
+  });
+
+  it("las escaleras siguen enlazando salvo con la herramienta Pin", () => {
+    const stairs = pin("p1", {
+      kind: "stairs",
+      target: { kind: "floor", floorId: "f2", floorName: "Piso 2" },
+    });
+    expect(render({ play: state() }, { pins: [stairs] })).toContain('href="?piso=f2"');
+    expect(render({ play: state(), onPinClick: () => {} }, { pins: [stairs] })).not.toContain(
+      "href=",
+    );
   });
 });

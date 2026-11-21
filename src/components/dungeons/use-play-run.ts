@@ -15,7 +15,14 @@ import {
 } from "@/lib/dungeons/play-optimistic";
 import type { FloorRevealMode } from "@/lib/dungeons/play-schema";
 import type { PlayState, RoomState } from "@/lib/dungeons/play-types";
-import { nextDoorState } from "@/lib/dungeons/play-view";
+import {
+  doorKey,
+  floorRevealKeys,
+  nextDoorState,
+  NO_ROOM_STATE,
+  partyKeys,
+  roomKey,
+} from "@/lib/dungeons/play-view";
 import type { Door, Room } from "@/lib/dungeons/types";
 import {
   setDoorState,
@@ -31,8 +38,6 @@ import {
 // rechaza se vuelve a lo que había y el error queda a la vista. Un id con una acción en vuelo ignora toques
 // nuevos (dos pedidos sobre lo mismo podrían llegar al revés). Hay un contador de acciones en vuelo por grupo
 // de controles para deshabilitar los botones que corresponden.
-
-const NO_ROOM: RoomState = { revealed: false, visited: false };
 
 type Pending = Record<"rooms" | "doors" | "pins" | "party" | "floor", number>;
 const NO_PENDING: Pending = { rooms: 0, doors: 0, pins: 0, party: 0, floor: 0 };
@@ -89,8 +94,9 @@ export function usePlayRun({
     setSeen(state);
     if (state === null) setServer(null);
     else if (!state.failed || !server) setServer(state);
-    // llegaron datos nuevos: lo que ya había salido bien deja de hacer falta (lo que sigue en vuelo, no)
-    setOverrides((current) => dropSettled(current));
+    // llegaron datos nuevos: lo que ya había salido bien deja de hacer falta (lo que sigue en vuelo, no).
+    // Si la lectura falló se sigue mostrando el estado viejo: soltar lo resuelto lo haría «volver atrás»
+    if (!state?.failed) setOverrides((current) => dropSettled(current));
   }
   if (seenFloor !== floorId) {
     // Otro piso: lo pedido sobre las salas del anterior ya no se dibuja
@@ -132,7 +138,7 @@ export function usePlayRun({
     return result.ok;
   };
 
-  const baseRoom = (roomId: string): RoomState => server?.rooms[roomId] ?? NO_ROOM;
+  const baseRoom = (roomId: string): RoomState => server?.rooms[roomId] ?? NO_ROOM_STATE;
   const roomChange = (roomId: string, value: RoomState) => ({
     group: "rooms" as const,
     ids: [roomId],
@@ -141,11 +147,11 @@ export function usePlayRun({
 
   const toggleRoom = (roomId: string) => {
     if (!shown) return;
-    const current = shown.rooms[roomId] ?? NO_ROOM;
+    const current = shown.rooms[roomId] ?? NO_ROOM_STATE;
     const revealed = !current.revealed;
     return perform({
       group: "rooms",
-      keys: [`room:${roomId}`],
+      keys: [roomKey(roomId)],
       changes: [roomChange(roomId, { ...current, revealed })],
       call: () => setRoomState({ worldSlug, roomId, revealed }),
     });
@@ -156,7 +162,7 @@ export function usePlayRun({
     const next = nextDoorState(door.kind, shown.doors[door.id]);
     return perform({
       group: "doors",
-      keys: [`door:${door.id}`],
+      keys: [doorKey(door.id)],
       changes: [
         {
           group: "doors",
@@ -205,14 +211,10 @@ export function usePlayRun({
           putOverride(o, "party", "party", { base: server?.party?.roomId ?? null, value: roomId }),
       },
     ];
-    const keys = ["party"];
-    if (reveal && roomId) {
-      changes.push(roomChange(roomId, { revealed: true, visited: true }));
-      keys.push(`room:${roomId}`);
-    }
+    if (reveal && roomId) changes.push(roomChange(roomId, { revealed: true, visited: true }));
     return perform({
       group: "party",
-      keys,
+      keys: partyKeys(roomId, reveal),
       changes,
       call: () => setParty({ worldSlug, dungeonId, roomId, revealOnEnter }),
     });
@@ -229,7 +231,7 @@ export function usePlayRun({
     const doorIds = doors.map((door) => door.id);
     return perform({
       group: "floor",
-      keys: [...ids.map((id) => `room:${id}`), ...doorIds.map((id) => `door:${id}`)],
+      keys: floorRevealKeys(mode, ids, doorIds),
       changes: [
         {
           group: "rooms",
@@ -239,7 +241,7 @@ export function usePlayRun({
               (next, id) =>
                 putOverride(next, "rooms", id, {
                   base: baseRoom(id),
-                  value: { ...(shown.rooms[id] ?? NO_ROOM), revealed },
+                  value: { ...(shown.rooms[id] ?? NO_ROOM_STATE), revealed },
                 }),
               o,
             ),

@@ -1,5 +1,6 @@
 import type { DoorStateInput } from "./play-schema";
 import type { PinState, PlayState, RoomState } from "./play-types";
+import { NO_ROOM_STATE } from "./play-view";
 
 // Lo que la pantalla «Dirigir» ya muestra mientras la acción responde. Cada id lleva su propio cambio (no hay
 // un único casillero): varias salas, puertas o pines pueden estar en vuelo a la vez sin pisarse. Un cambio solo
@@ -75,7 +76,8 @@ export function dropSettled(overrides: PlayOverrides): PlayOverrides {
   return changed ? (next as unknown as PlayOverrides) : overrides;
 }
 
-const NO_ROOM: RoomState = { revealed: false, visited: false };
+// Compara por JSON: sirve porque los dos lados salen siempre con las claves en el mismo orden (el estado del
+// servidor y los valores armados acá con `{ ...estado, revealed }`). Si algún día cambia el orden, comparar por campos.
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /** El estado a dibujar: el del servidor con los cambios pedidos encima (los que aún valen). No modifica el original. */
@@ -90,7 +92,7 @@ export function applyOverrides(state: PlayState, overrides: PlayOverrides): Play
   const rooms = { ...state.rooms };
   for (const id of roomIds) {
     const change = overrides.rooms[id] as Override<RoomState>;
-    if (!same(state.rooms[id] ?? NO_ROOM, change.base)) continue;
+    if (!same(state.rooms[id] ?? NO_ROOM_STATE, change.base)) continue;
     rooms[id] = change.value;
     next = { ...next, rooms };
   }
