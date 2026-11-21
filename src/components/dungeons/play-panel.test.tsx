@@ -146,9 +146,9 @@ describe("PlayToolsView", () => {
   const renderTools = (tool: PlayTool = "reveal") =>
     renderToStaticMarkup(<PlayToolsView tool={tool} onTool={noop} />);
 
-  it("ofrece las cinco herramientas como botones", () => {
+  it("ofrece las seis herramientas como botones", () => {
     const html = renderTools();
-    for (const tool of ["reveal", "paint", "door", "pin", "party"]) {
+    for (const tool of ["reveal", "paint", "door", "pin", "players", "party"]) {
       expect(tag(html, "button", `data-direct-tool="${tool}"`)).toContain('type="button"');
     }
     expect(html).toContain('role="toolbar"');
@@ -164,6 +164,7 @@ describe("PlayToolsView", () => {
     );
     expect(renderTools("paint")).toContain(es.dungeons.play.toolHints.paint);
     expect(renderTools("pin")).toContain(es.dungeons.play.toolHints.pin);
+    expect(renderTools("players")).toContain(es.dungeons.play.toolHints.players);
     expect(renderTools("party")).toContain(es.dungeons.play.toolHints.party);
   });
 });

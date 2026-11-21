@@ -1,13 +1,13 @@
-import { Brush, DoorOpen, Eye, MapPin, Users } from "lucide-react";
+import { Brush, DoorOpen, Eye, MapPin, UserRound, Users } from "lucide-react";
 import type { ComponentType } from "react";
 import { es } from "@/i18n/es";
 
-// Las herramientas del modo «Dirigir», sin estado (se prueba con renderToStaticMarkup): cinco botones y la
+// Las herramientas del modo «Dirigir», sin estado (se prueba con renderToStaticMarkup): seis botones y la
 // ayuda de la elegida. La herramienta decide qué hace un toque sobre el plano.
 
 const t = es.dungeons.play;
 
-export type PlayTool = "reveal" | "paint" | "door" | "pin" | "party";
+export type PlayTool = "reveal" | "paint" | "door" | "pin" | "players" | "party";
 
 const TOOLS: { tool: PlayTool; Icon: ComponentType<{ size?: number; "aria-hidden"?: boolean }> }[] =
   [
@@ -15,6 +15,7 @@ const TOOLS: { tool: PlayTool; Icon: ComponentType<{ size?: number; "aria-hidden
     { tool: "paint", Icon: Brush },
     { tool: "door", Icon: DoorOpen },
     { tool: "pin", Icon: MapPin },
+    { tool: "players", Icon: UserRound },
     { tool: "party", Icon: Users },
   ];
 
