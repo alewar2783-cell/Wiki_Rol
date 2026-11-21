@@ -375,6 +375,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"dungeon_door_states": {
+                  Row: {
+                    "created_at": string,"door_id": string,"playthrough_id": string,"state": string,"updated_at": string,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"door_id": string,"playthrough_id": string,"state": string,"updated_at"?: string,"world_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"door_id"?: string,"playthrough_id"?: string,"state"?: string,"updated_at"?: string,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "dungeon_door_states_door_id_world_id_fkey"
+      columns: ["door_id","world_id"]
+isOneToOne: false
+      referencedRelation: "dungeon_doors"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "dungeon_door_states_playthrough_id_world_id_fkey"
+      columns: ["playthrough_id","world_id"]
+isOneToOne: false
+      referencedRelation: "playthroughs"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "dungeon_door_states_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"dungeon_doors": {
                   Row: {
                     "created_at": string,"floor_id": string,"id": string,"kind": string,"side": string,"updated_at": string,"world_id": string,"x": number,"y": number
@@ -400,6 +432,20 @@ isOneToOne: false
       referencedRelation: "worlds"
       referencedColumns: ["id"]
     }
+                  ]
+                },"dungeon_events": {
+                  Row: {
+                    "created_at": string,"dungeon_id": string | null,"id": number,"playthrough_id": string,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"dungeon_id"?: string | null,"id"?: never,"playthrough_id": string,"world_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"dungeon_id"?: string | null,"id"?: never,"playthrough_id"?: string,"world_id"?: string
+                  }
+                  Relationships: [
+                    
                   ]
                 },"dungeon_floors": {
                   Row: {
@@ -427,16 +473,86 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"dungeon_pins": {
+                },"dungeon_parties": {
                   Row: {
-                    "created_at": string,"dx": number | null,"dy": number | null,"id": string,"kind": string,"label": string,"notes": string,"quantity": number,"room_id": string,"target_floor_id": string | null,"target_page_id": string | null,"updated_at": string,"world_id": string
+                    "created_at": string,"dungeon_id": string,"playthrough_id": string,"room_id": string | null,"updated_at": string,"world_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"dx"?: number | null,"dy"?: number | null,"id"?: string,"kind": string,"label"?: string,"notes"?: string,"quantity"?: number,"room_id": string,"target_floor_id"?: string | null,"target_page_id"?: string | null,"updated_at"?: string,"world_id": string
+                    "created_at"?: string,"dungeon_id": string,"playthrough_id": string,"room_id"?: string | null,"updated_at"?: string,"world_id": string
                   }
                   Update: {
-                    "created_at"?: string,"dx"?: number | null,"dy"?: number | null,"id"?: string,"kind"?: string,"label"?: string,"notes"?: string,"quantity"?: number,"room_id"?: string,"target_floor_id"?: string | null,"target_page_id"?: string | null,"updated_at"?: string,"world_id"?: string
+                    "created_at"?: string,"dungeon_id"?: string,"playthrough_id"?: string,"room_id"?: string | null,"updated_at"?: string,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "dungeon_parties_dungeon_id_world_id_fkey"
+      columns: ["dungeon_id","world_id"]
+isOneToOne: false
+      referencedRelation: "dungeons"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "dungeon_parties_playthrough_id_world_id_fkey"
+      columns: ["playthrough_id","world_id"]
+isOneToOne: false
+      referencedRelation: "playthroughs"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "dungeon_parties_room_id_world_id_fkey"
+      columns: ["room_id","world_id"]
+isOneToOne: false
+      referencedRelation: "dungeon_rooms"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "dungeon_parties_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"dungeon_pin_states": {
+                  Row: {
+                    "created_at": string,"pin_id": string,"playthrough_id": string,"resolved": boolean,"updated_at": string,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"pin_id": string,"playthrough_id": string,"resolved"?: boolean,"updated_at"?: string,"world_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"pin_id"?: string,"playthrough_id"?: string,"resolved"?: boolean,"updated_at"?: string,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "dungeon_pin_states_pin_id_world_id_fkey"
+      columns: ["pin_id","world_id"]
+isOneToOne: false
+      referencedRelation: "dungeon_pins"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "dungeon_pin_states_playthrough_id_world_id_fkey"
+      columns: ["playthrough_id","world_id"]
+isOneToOne: false
+      referencedRelation: "playthroughs"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "dungeon_pin_states_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"dungeon_pins": {
+                  Row: {
+                    "created_at": string,"dx": number | null,"dy": number | null,"id": string,"kind": string,"label": string,"notes": string,"player_visible": boolean,"quantity": number,"room_id": string,"target_floor_id": string | null,"target_page_id": string | null,"updated_at": string,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"dx"?: number | null,"dy"?: number | null,"id"?: string,"kind": string,"label"?: string,"notes"?: string,"player_visible"?: boolean,"quantity"?: number,"room_id": string,"target_floor_id"?: string | null,"target_page_id"?: string | null,"updated_at"?: string,"world_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"dx"?: number | null,"dy"?: number | null,"id"?: string,"kind"?: string,"label"?: string,"notes"?: string,"player_visible"?: boolean,"quantity"?: number,"room_id"?: string,"target_floor_id"?: string | null,"target_page_id"?: string | null,"updated_at"?: string,"world_id"?: string
                   }
                   Relationships: [
                     {
@@ -459,6 +575,38 @@ isOneToOne: false
       referencedColumns: ["id","world_id"]
     },{
       foreignKeyName: "dungeon_pins_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"dungeon_room_states": {
+                  Row: {
+                    "created_at": string,"playthrough_id": string,"revealed": boolean,"room_id": string,"updated_at": string,"visited": boolean,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"playthrough_id": string,"revealed"?: boolean,"room_id": string,"updated_at"?: string,"visited"?: boolean,"world_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"playthrough_id"?: string,"revealed"?: boolean,"room_id"?: string,"updated_at"?: string,"visited"?: boolean,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "dungeon_room_states_playthrough_id_world_id_fkey"
+      columns: ["playthrough_id","world_id"]
+isOneToOne: false
+      referencedRelation: "playthroughs"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "dungeon_room_states_room_id_world_id_fkey"
+      columns: ["room_id","world_id"]
+isOneToOne: false
+      referencedRelation: "dungeon_rooms"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "dungeon_room_states_world_id_fkey"
       columns: ["world_id"]
 isOneToOne: false
       referencedRelation: "worlds"
@@ -2016,6 +2164,9 @@ isOneToOne: false
                            },
 "dungeon_door_is_valid":
 { Args: { "p_floor_id": string,"p_side": string,"p_x": number,"p_y": number }; Returns: boolean
+                           },
+"dungeon_move_party":
+{ Args: { "p_dungeon_id": string,"p_playthrough_id": string,"p_reveal": boolean,"p_room_id": string }; Returns: undefined
                            },
 "effect_assert_source":
 { Args: { "p_id": string,"p_kind": string }; Returns: Record<string, unknown>
