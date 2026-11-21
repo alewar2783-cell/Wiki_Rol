@@ -44,6 +44,17 @@ describe("clampToFloor", () => {
   it("redondea hacia abajo las fracciones", () => {
     expect(clampToFloor(2.9, 1.2, 6, 4)).toEqual({ col: 2, row: 1 });
   });
+  it("usa la misma regla que paintCells para valores no finitos: NaN es 0, ±Infinity va al borde", () => {
+    expect(clampToFloor(Number.NaN, Number.NaN, 6, 4)).toEqual({ col: 0, row: 0 });
+    expect(clampToFloor(Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY, 6, 4)).toEqual({
+      col: 5,
+      row: 3,
+    });
+    expect(clampToFloor(Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY, 6, 4)).toEqual({
+      col: 0,
+      row: 0,
+    });
+  });
   it("un piso de una casilla siempre da (0,0)", () => {
     expect(clampToFloor(5, 5, 1, 1)).toEqual({ col: 0, row: 0 });
   });

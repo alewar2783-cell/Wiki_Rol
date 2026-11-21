@@ -1,3 +1,4 @@
+import { clampCell } from "./fog";
 import type { Rect } from "./types";
 
 // Fichas de jugadores en una mazmorra (mazmorras 2b): tipo, color y dónde poner una ficha nueva. Funciones
@@ -33,16 +34,14 @@ export function tokenColor(index: number): string {
   );
 }
 
-/** Lleva una casilla al interior del piso (las fracciones se redondean hacia abajo). */
+/** Lleva una casilla al interior del piso, con la misma regla que `paintCells` (ver `clampCell` en `fog.ts`). */
 export function clampToFloor(
   col: number,
   row: number,
   cols: number,
   rows: number,
 ): { col: number; row: number } {
-  const clamp = (n: number, size: number): number =>
-    Math.max(0, Math.min(Math.floor(Number.isFinite(n) ? n : 0), size - 1));
-  return { col: clamp(col, cols), row: clamp(row, rows) };
+  return { col: clampCell(col, cols), row: clampCell(row, rows) };
 }
 
 type Cell = { col: number; row: number };

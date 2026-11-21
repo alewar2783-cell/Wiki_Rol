@@ -32,9 +32,9 @@ const VALID_RE = /^[012]*$/;
 
 const isDim = (n: number): boolean => Number.isInteger(n) && n > 0;
 
-/** Niebla sin pincelar: todo «0». */
+/** Niebla sin pincelar: todo «0». Con medidas que no son enteros positivos no hay casillas: cadena vacía. */
 export function emptyFog(cols: number, rows: number): string {
-  return "0".repeat(Math.max(0, cols * rows));
+  return isDim(cols) && isDim(rows) ? "0".repeat(cols * rows) : "";
 }
 
 /** Lo mismo que `emptyFog`, con el nombre de lo que hace el botón «Borrar pincel». */
@@ -53,7 +53,15 @@ export function isValidFog(cells: unknown, cols: number, rows: number): cells is
   );
 }
 
-const clamp = (n: number, max: number): number => Math.min(Math.max(Math.trunc(n), 0), max);
+/**
+ * Lleva una coordenada de casilla al rango [0, size - 1]. Regla única para coordenadas dudosas (la usan también las
+ * fichas): NaN cuenta como 0, ±Infinity se lleva al borde más cercano y las fracciones se redondean hacia abajo.
+ * Así ningún recorrido sobre las casillas puede quedar sin terminar.
+ */
+export function clampCell(n: number, size: number): number {
+  const whole = Number.isNaN(n) ? 0 : Math.floor(n);
+  return Math.max(0, Math.min(whole, size - 1));
+}
 
 /**
  * Pinta casillas y devuelve el texto nuevo (el recibido no se modifica). Si `cells` no es válido para la
@@ -73,8 +81,8 @@ export function paintCells(cells: string, cols: number, rows: number, input: Pai
     if (col >= 0 && col < cols && row >= 0 && row < rows) out[row * cols + col] = symbol;
   };
 
-  const from = { col: clamp(input.from.col, cols - 1), row: clamp(input.from.row, rows - 1) };
-  const to = { col: clamp(input.to.col, cols - 1), row: clamp(input.to.row, rows - 1) };
+  const from = { col: clampCell(input.from.col, cols), row: clampCell(input.from.row, rows) };
+  const to = { col: clampCell(input.to.col, cols), row: clampCell(input.to.row, rows) };
 
   if (input.shape === "rect") {
     const c0 = Math.min(from.col, to.col);

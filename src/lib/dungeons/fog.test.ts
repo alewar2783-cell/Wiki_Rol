@@ -21,6 +21,18 @@ const show = (cells: string, cols: number): string[] => {
   return out;
 };
 
+describe("emptyFog (medidas dudosas)", () => {
+  it("medidas negativas, no enteras o no finitas dan cadena vacía", () => {
+    expect(emptyFog(-2, 3)).toBe("");
+    expect(emptyFog(2, -3)).toBe("");
+    expect(emptyFog(1.5, 2)).toBe("");
+    expect(emptyFog(2, 0.5)).toBe("");
+    expect(emptyFog(Number.NaN, 2)).toBe("");
+    expect(emptyFog(2, Number.POSITIVE_INFINITY)).toBe("");
+    expect(clearFog(-1, -1)).toBe("");
+  });
+});
+
 describe("emptyFog", () => {
   it("es una cadena de ceros de cols*rows", () => {
     expect(emptyFog(4, 3)).toBe("000000000000");
@@ -243,6 +255,67 @@ describe("paintCells: rectángulo", () => {
       "...++",
       "...++",
     ]);
+  });
+});
+
+describe("paintCells: coordenadas no finitas", () => {
+  // Regla: NaN cuenta como la casilla 0; ±Infinity se lleva al borde más cercano. Nunca se cuelga.
+  const cols = 5;
+  const rows = 3;
+  const base = emptyFog(cols, rows);
+  const run = (
+    shape: "brush" | "rect",
+    from: { col: number; row: number },
+    to: { col: number; row: number },
+  ) => show(paintCells(base, cols, rows, { shape, mode: "show", from, to, size: 1 }), cols);
+
+  it("NaN en cualquier coordenada del pincel termina y cuenta como 0", () => {
+    expect(run("brush", { col: Number.NaN, row: 0 }, { col: 1, row: 1 })).toEqual([
+      "+....",
+      ".+...",
+      ".....",
+    ]);
+    expect(run("brush", { col: 0, row: Number.NaN }, { col: 2, row: 0 })).toEqual([
+      "+++..",
+      ".....",
+      ".....",
+    ]);
+    expect(run("brush", { col: 0, row: 0 }, { col: Number.NaN, row: Number.NaN })).toEqual([
+      "+....",
+      ".....",
+      ".....",
+    ]);
+  });
+
+  it("NaN en el rectángulo cuenta como 0", () => {
+    expect(run("rect", { col: Number.NaN, row: Number.NaN }, { col: 1, row: 1 })).toEqual([
+      "++...",
+      "++...",
+      ".....",
+    ]);
+  });
+
+  it("±Infinity se lleva al borde más cercano", () => {
+    expect(run("brush", { col: 2, row: 1 }, { col: Number.POSITIVE_INFINITY, row: 1 })).toEqual([
+      ".....",
+      "..+++",
+      ".....",
+    ]);
+    expect(run("brush", { col: 2, row: 1 }, { col: Number.NEGATIVE_INFINITY, row: 1 })).toEqual([
+      ".....",
+      "+++..",
+      ".....",
+    ]);
+    expect(
+      run(
+        "rect",
+        { col: 3, row: 1 },
+        {
+          col: Number.POSITIVE_INFINITY,
+          row: Number.POSITIVE_INFINITY,
+        },
+      ),
+    ).toEqual([".....", "...++", "...++"]);
   });
 });
 
