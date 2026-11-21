@@ -103,7 +103,7 @@ describe("DungeonGridView con el estado de la partida", () => {
 
   it("la revelada se marca con un borde más fuerte; la oculta, con una trama tenue", () => {
     const html = render({ play: state({ rooms: { r1: { revealed: true, visited: false } } }) });
-    expect(tag(html, "rect", 'data-room-outline="r1"')).toContain("var(--wiki-accent)");
+    expect(tag(html, "rect", 'data-room-outline="r1"')).toContain("var(--wiki-success)");
     expect(html).not.toContain('data-room-outline="r2"');
     expect(html).toContain('data-room-hidden="r2"');
     expect(html).not.toContain('data-room-hidden="r1"');

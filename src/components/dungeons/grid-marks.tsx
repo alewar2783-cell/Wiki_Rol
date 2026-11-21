@@ -292,7 +292,8 @@ export function RoomStateMarks({
   const y = room.y * cell;
   const width = room.w * cell;
   const height = room.h * cell;
-  const r = Math.max(5, cell * 0.22);
+  // La marca cuelga de la esquina de arriba a la derecha, donde un pin (que va dentro de su casilla) no la tapa
+  const r = Math.max(5, cell * 0.2);
   return (
     <>
       {revealed ? (
@@ -302,8 +303,8 @@ export function RoomStateMarks({
           y={y + 1}
           width={Math.max(0, width - 2)}
           height={Math.max(0, height - 2)}
-          fill="color-mix(in srgb, var(--wiki-accent) 12%, transparent)"
-          stroke="var(--wiki-accent)"
+          fill="color-mix(in srgb, var(--wiki-success) 12%, transparent)"
+          stroke="var(--wiki-success)"
           strokeWidth={2}
           pointerEvents="none"
         />
@@ -320,10 +321,10 @@ export function RoomStateMarks({
       )}
       {visited && (
         <g data-room-visited={room.id} pointerEvents="none">
-          <circle cx={x + width - r - 2} cy={y + r + 2} r={r} fill="var(--wiki-accent)" />
+          <circle cx={x + width - 2} cy={y + 2} r={r} fill="var(--wiki-success)" />
           <Check
-            x={x + width - r * 1.7 - 2}
-            y={y + r * 0.3 + 2}
+            x={x + width - 2 - r * 0.7}
+            y={y + 2 - r * 0.7}
             width={r * 1.4}
             height={r * 1.4}
             color="var(--wiki-bg)"

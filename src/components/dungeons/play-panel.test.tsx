@@ -97,6 +97,7 @@ describe("PlayPanelView", () => {
     expect(html).toContain("solo a las salas");
     // no promete revelar las puertas: dice que conservan su propio estado
     expect(html).toContain("las puertas conservan su propio estado");
+    expect(html).toContain("Ocultar piso» además devuelve las puertas");
     expect(html).not.toMatch(/y sus puertas|y las puertas|también las puertas/i);
   });
 
