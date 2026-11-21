@@ -8,7 +8,7 @@ import { FloorTabs } from "@/components/dungeons/floor-tabs";
 import { es } from "@/i18n/es";
 import type { PlayInfo } from "@/lib/dungeons/play-types";
 import { pageHref } from "@/lib/page-path";
-import { getPlayContext, getPlayState } from "@/server/queries/dungeon-play";
+import { getPlaythroughRoster, getPlayContext, getPlayState } from "@/server/queries/dungeon-play";
 import { getDungeon, getFloorContent } from "@/server/queries/dungeons";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
@@ -43,12 +43,17 @@ async function DungeonContent({
   const content = floor ? await getFloorContent(world.id, floor.id) : null;
   // «Dirigir»: el estado de la partida en curso (sin partida en curso, la pantalla solo avisa)
   const playContext = await getPlayContext(world);
-  const play: PlayInfo =
+  // y, para ponerles ficha, los jugadores de esa partida (solo se piden acá: la página ya es solo del GM)
+  const [state, roster] =
     playContext.reason === null
-      ? {
-          playthroughName: playContext.playthroughName,
-          state: await getPlayState(world.id, dungeon.id, playContext.playthroughId),
-        }
+      ? await Promise.all([
+          getPlayState(world.id, dungeon.id, playContext.playthroughId),
+          getPlaythroughRoster(world.id, playContext.playthroughId),
+        ])
+      : [null, null];
+  const play: PlayInfo =
+    playContext.reason === null && state && roster
+      ? { playthroughName: playContext.playthroughName, state, roster }
       : null;
 
   return (

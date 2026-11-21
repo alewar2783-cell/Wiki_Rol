@@ -277,10 +277,13 @@ describe("getPlaythroughRoster", () => {
         { id: ID(61), characters: { name: "Brann" } },
       ],
     };
-    expect(await getPlaythroughRoster(WORLD, PLAYTHROUGH)).toEqual([
-      { participationId: ID(60), name: "Lyra" },
-      { participationId: ID(61), name: "Brann" },
-    ]);
+    expect(await getPlaythroughRoster(WORLD, PLAYTHROUGH)).toEqual({
+      entries: [
+        { participationId: ID(60), name: "Lyra" },
+        { participationId: ID(61), name: "Brann" },
+      ],
+      failed: false,
+    });
     const call = mocks.calls.find((one) => one.table === "participations");
     expect(call?.filters).toEqual([
       ["playthrough_id", PLAYTHROUGH],
@@ -298,17 +301,23 @@ describe("getPlaythroughRoster", () => {
         { id: ID(62), characters: { name: "Brann" } },
       ],
     };
-    expect(await getPlaythroughRoster(WORLD, PLAYTHROUGH)).toEqual([
-      { participationId: ID(62), name: "Brann" },
-    ]);
+    expect(await getPlaythroughRoster(WORLD, PLAYTHROUGH)).toEqual({
+      entries: [{ participationId: ID(62), name: "Brann" }],
+      failed: false,
+    });
   });
 
-  test("ante un error de lectura o ids que no son UUID devuelve una lista vacía", async () => {
+  test("un error de lectura se distingue de «no hay jugadores»", async () => {
     mocks.errors = { participations: { code: "XX000" } };
-    expect(await getPlaythroughRoster(WORLD, PLAYTHROUGH)).toEqual([]);
-    mocks.calls = [];
-    expect(await getPlaythroughRoster("x", PLAYTHROUGH)).toEqual([]);
-    expect(await getPlaythroughRoster(WORLD, "x")).toEqual([]);
+    expect(await getPlaythroughRoster(WORLD, PLAYTHROUGH)).toEqual({ entries: [], failed: true });
+    mocks.errors = {};
+    mocks.rows = { participations: [] };
+    expect(await getPlaythroughRoster(WORLD, PLAYTHROUGH)).toEqual({ entries: [], failed: false });
+  });
+
+  test("ids que no son UUID: falla sin tocar la base", async () => {
+    expect(await getPlaythroughRoster("x", PLAYTHROUGH)).toEqual({ entries: [], failed: true });
+    expect(await getPlaythroughRoster(WORLD, "x")).toEqual({ entries: [], failed: true });
     expect(mocks.calls).toEqual([]);
   });
 });

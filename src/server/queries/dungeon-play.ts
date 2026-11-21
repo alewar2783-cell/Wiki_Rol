@@ -7,6 +7,7 @@ import type {
   PinState,
   PlayContext,
   PlayState,
+  Roster,
   RoomState,
 } from "@/lib/dungeons/play-types";
 import type { Token } from "@/lib/dungeons/tokens";
@@ -140,18 +141,19 @@ export async function getPlayState(
   };
 }
 
-/** Un jugador de la partida: su participación (la que lleva la ficha) y el nombre de su personaje. */
-export type RosterEntry = { participationId: string; name: string };
-
 /**
  * Las participaciones activas de una partida con el nombre del personaje, en orden de llegada (así el color
- * de cada ficha no cambia cuando entra alguien). Ante un error de lectura devuelve una lista vacía.
+ * de cada ficha no cambia cuando entra alguien). SOLO PARA LA PÁGINA DEL GM: la pantalla «Dirigir» la llama
+ * únicamente cuando quien mira es el GM con una partida en curso, y lista a todos los jugadores de la partida
+ * (nunca debe llegar a la vista de un jugador). Un error de lectura (o ids que no son UUID) no se confunde con
+ * «no hay jugadores»: devuelve `failed: true`.
  */
 export async function getPlaythroughRoster(
   worldId: string,
   playthroughId: string,
-): Promise<RosterEntry[]> {
-  if (!isUuid(worldId) || !isUuid(playthroughId)) return [];
+): Promise<Roster> {
+  const failed: Roster = { entries: [], failed: true };
+  if (!isUuid(worldId) || !isUuid(playthroughId)) return failed;
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from("participations")
@@ -161,8 +163,9 @@ export async function getPlaythroughRoster(
     .eq("status", "active")
     .order("joined_at")
     .order("id");
-  if (error) return [];
-  return (data ?? [])
+  if (error) return failed;
+  const entries = (data ?? [])
     .map((row) => ({ participationId: row.id, name: row.characters?.name ?? "" }))
     .filter((entry) => entry.name !== "");
+  return { entries, failed: false };
 }

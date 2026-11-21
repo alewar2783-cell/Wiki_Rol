@@ -48,8 +48,14 @@ export type PlayContext =
   | { reason: null; playthroughId: string; playthroughName: string }
   | { reason: "no-playthrough" | "view-as" };
 
+/** Un jugador de la partida: su participación (la que lleva la ficha) y el nombre de su personaje. */
+export type RosterEntry = { participationId: string; name: string };
+
+/** La lista de jugadores de la partida; `failed` = no se pudo leer (no es lo mismo que «no hay jugadores»). */
+export type Roster = { entries: RosterEntry[]; failed: boolean };
+
 /**
- * Lo que la pantalla del GM recibe para dirigir: la partida en curso con el estado de esta mazmorra, o `null` si
- * no hay partida en curso (entonces «Dirigir» solo avisa).
+ * Lo que la pantalla del GM recibe para dirigir: la partida en curso con el estado de esta mazmorra y sus
+ * jugadores, o `null` si no hay partida en curso (entonces «Dirigir» solo avisa).
  */
-export type PlayInfo = { playthroughName: string; state: PlayState } | null;
+export type PlayInfo = { playthroughName: string; state: PlayState; roster: Roster } | null;
