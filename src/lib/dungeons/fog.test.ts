@@ -64,8 +64,7 @@ describe("paintCells: pincel", () => {
     at: { col: number; row: number },
     size: 1 | 2 | 3,
     mode: "show" | "hide" = "show",
-  ) =>
-    show(paintCells(base, cols, rows, { shape: "brush", mode, from: at, to: at, size }), cols);
+  ) => show(paintCells(base, cols, rows, { shape: "brush", mode, from: at, to: at, size }), cols);
 
   it("tamaño 1 pinta una sola casilla (mostrar = 1)", () => {
     expect(stamp({ col: 2, row: 1 }, 1)).toEqual([".....", "..+..", ".....", "....."]);
