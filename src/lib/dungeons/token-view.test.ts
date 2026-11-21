@@ -129,6 +129,22 @@ describe("playerRows", () => {
     expect(rows[2]?.token).toBeNull();
   });
 
+  it("las fichas de quien no está en la lista (inactivo) o sin jugador salen al final, para poder quitarlas", () => {
+    const tokens = {
+      t1: token("t1", { participationId: "p1" }),
+      tz: token("tz", { participationId: "gone", label: "Zed" }),
+      ta: token("ta", { participationId: null, label: "Trampa" }),
+    };
+    const rows = playerRows(roster, tokens, "f1", floors);
+    expect(rows).toHaveLength(5);
+    expect(rows.slice(3).map((row) => [row.place, row.name, row.token?.id])).toEqual([
+      ["loose", "Trampa", "ta"],
+      ["inactive", "Zed", "tz"],
+    ]);
+    expect(rows[3]?.participationId).toBeNull();
+    expect(rows[4]?.participationId).toBe("gone");
+  });
+
   it("una ficha de un piso que ya no existe se cuenta como de otro piso, sin nombre", () => {
     const tokens = { t1: token("t1", { participationId: "p1", floorId: "gone" }) };
     const row = playerRows(roster, tokens, "f1", floors)[0];

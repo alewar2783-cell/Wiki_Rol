@@ -112,7 +112,9 @@ export function useDirectMode({
   const here = tokensOnFloor(shownPlay.tokens, floor.id);
   const tokenLayer: TokenLayer = {
     items: here,
-    colors: Object.fromEntries(players.map((row) => [row.participationId, row.color])),
+    colors: Object.fromEntries(
+      players.flatMap((row) => (row.participationId ? [[row.participationId, row.color]] : [])),
+    ),
     offsets: stackOffsets(here),
     dragging: tokenDrag.dragging,
     selectedParticipationId: tokenDrag.selectedId,

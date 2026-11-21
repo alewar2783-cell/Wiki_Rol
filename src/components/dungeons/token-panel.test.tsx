@@ -91,6 +91,51 @@ describe("TokenPanelView", () => {
     expect(html).not.toContain('data-token-remove="p3"');
   });
 
+  it("el botón de cada jugador se llama con su nombre y su estado (el texto visible), sin aria-label que lo tape", () => {
+    const pick = tag(render(), "button", 'data-token-pick="p1"');
+    expect(pick).not.toContain("aria-label");
+    expect(render()).toContain(
+      `Lyra<span data-token-state="" class="text-wiki-muted block text-xs font-normal">${t.onPlan}`,
+    );
+  });
+
+  it("traer una ficha de otro piso se llama «Traer»; poner una nueva, «Poner»", () => {
+    const html = render();
+    expect(html).toContain(t.bringAria("Brann"));
+    expect(html).toContain(t.putAria("<b>Cael</b>".replace(/</g, "&lt;").replace(/>/g, "&gt;")));
+    expect(html).toContain(`</svg> ${t.bring}</button>`);
+    expect(html).toContain(`</svg> ${t.put}</button>`);
+  });
+
+  it("la ficha de un jugador inactivo o suelta se lista con su texto y solo se puede quitar", () => {
+    const orphans: PlayerRow[] = [
+      {
+        participationId: "gone",
+        name: "Zed",
+        color: "grey",
+        token: token("tz", "gone"),
+        place: "inactive",
+        floorName: "",
+      },
+      {
+        participationId: null,
+        name: "Trampa",
+        color: "grey",
+        token: { ...token("ta", "x"), participationId: null },
+        place: "loose",
+        floorName: "",
+      },
+    ];
+    const html = render({ rows: orphans });
+    expect(html).toContain(t.inactiveToken);
+    expect(html).toContain(t.looseToken);
+    expect(html).toContain('data-token-remove="tz"');
+    expect(html).toContain('data-token-remove="ta"');
+    expect(html).not.toContain("data-token-pick");
+    expect(html).not.toContain("data-token-put=");
+    expect(tag(html, "li", 'data-token-row="ta"')).toContain('data-token-place="loose"');
+  });
+
   it("el jugador elegido queda presionado y se muestra qué hacer", () => {
     const html = render({ selectedId: "p2" });
     expect(tag(html, "button", 'data-token-pick="p2"')).toContain('aria-pressed="true"');
@@ -104,7 +149,7 @@ describe("TokenPanelView", () => {
     expect(isDisabled(tag(render({ busy: true }), "button", "data-token-put-all"))).toBe(true);
     const all = rows.map((row) => ({
       ...row,
-      token: token(`t-${row.participationId}`, row.participationId),
+      token: token(`t-${row.participationId}`, row.participationId ?? "x"),
     }));
     expect(isDisabled(tag(render({ rows: all }), "button", "data-token-put-all"))).toBe(true);
     expect(isDisabled(tag(render({ busy: true }), "button", 'data-token-put="p3"'))).toBe(true);

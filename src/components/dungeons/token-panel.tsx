@@ -29,8 +29,43 @@ export type TokenPanelProps = {
 };
 
 function placeText(row: PlayerRow): string {
-  if (row.place === "here") return t.onPlan;
-  return row.place === "other" ? t.onFloor(row.floorName) : t.noToken;
+  switch (row.place) {
+    case "here":
+      return t.onPlan;
+    case "other":
+      return t.onFloor(row.floorName);
+    case "inactive":
+      return t.inactiveToken;
+    case "loose":
+      return t.looseToken;
+    default:
+      return t.noToken;
+  }
+}
+
+/** El color, el nombre (siempre texto) y dónde está la ficha: es el nombre accesible del botón de la fila. */
+function RowLabel({ row }: { row: PlayerRow }) {
+  return (
+    <>
+      <span
+        aria-hidden
+        style={{
+          background: row.color,
+          display: "inline-block",
+          width: 12,
+          height: 12,
+          borderRadius: "50%",
+          flexShrink: 0,
+        }}
+      />
+      <span className="min-w-0 flex-1 break-words">
+        {row.name}
+        <span data-token-state="" className="text-wiki-muted block text-xs font-normal">
+          {placeText(row)}
+        </span>
+      </span>
+    </>
+  );
 }
 
 export function TokenPanelView({
@@ -45,7 +80,8 @@ export function TokenPanelView({
   onPutAll,
   onRevealOnEnter,
 }: TokenPanelProps) {
-  const picked = rows.find((row) => row.participationId === selectedId) ?? null;
+  const picked =
+    selectedId === null ? null : (rows.find((row) => row.participationId === selectedId) ?? null);
   const missing = rows.some((row) => row.token === null);
   return (
     <section data-token-panel="" className="flex flex-col gap-3 text-sm">
@@ -61,54 +97,46 @@ export function TokenPanelView({
       ) : (
         <ul aria-label={t.listLabel} className="flex flex-col gap-2">
           {rows.map((row) => {
-            const isPicked = row.participationId === selectedId;
+            const id = row.participationId;
+            // Una ficha de un jugador inactivo o suelta no se elige: solo se quita
+            const choosable = id !== null && row.place !== "inactive";
+            const isPicked = choosable && id === selectedId;
             return (
               <li
-                key={row.participationId}
-                data-token-row={row.participationId}
+                key={row.token?.id ?? id}
+                data-token-row={id ?? row.token?.id}
                 data-token-place={row.place}
                 className="flex flex-wrap items-center gap-x-2 gap-y-1"
               >
-                <button
-                  type="button"
-                  data-token-pick={row.participationId}
-                  aria-pressed={isPicked}
-                  aria-label={t.pick(row.name)}
-                  onClick={() => onSelect(isPicked ? null : row.participationId)}
-                  className={`rounded-wiki flex min-w-0 flex-1 items-center gap-2 border px-2 py-1 text-left ${
-                    isPicked
-                      ? "border-wiki-accent bg-wiki-canvas font-bold"
-                      : "border-wiki-border bg-wiki-panel hover:bg-wiki-canvas"
-                  }`}
-                >
-                  <span
-                    aria-hidden
-                    style={{
-                      background: row.color,
-                      display: "inline-block",
-                      width: 12,
-                      height: 12,
-                      borderRadius: "50%",
-                      flexShrink: 0,
-                    }}
-                  />
-                  <span className="min-w-0 flex-1 break-words">
-                    {row.name}
-                    <span data-token-state="" className="text-wiki-muted block text-xs font-normal">
-                      {placeText(row)}
-                    </span>
-                  </span>
-                </button>
-                {row.place !== "here" && (
+                {choosable ? (
                   <button
                     type="button"
-                    data-token-put={row.participationId}
-                    aria-label={t.putAria(row.name)}
+                    data-token-pick={id}
+                    aria-pressed={isPicked}
+                    onClick={() => onSelect(isPicked ? null : id)}
+                    className={`rounded-wiki flex min-w-0 flex-1 items-center gap-2 border px-2 py-1 text-left ${
+                      isPicked
+                        ? "border-wiki-accent bg-wiki-canvas font-bold"
+                        : "border-wiki-border bg-wiki-panel hover:bg-wiki-canvas"
+                    }`}
+                  >
+                    <RowLabel row={row} />
+                  </button>
+                ) : (
+                  <div className="flex min-w-0 flex-1 items-center gap-2 px-2 py-1">
+                    <RowLabel row={row} />
+                  </div>
+                )}
+                {id !== null && (row.place === "none" || row.place === "other") && (
+                  <button
+                    type="button"
+                    data-token-put={id}
+                    aria-label={row.place === "other" ? t.bringAria(row.name) : t.putAria(row.name)}
                     disabled={busy}
-                    onClick={() => onPut(row.participationId)}
+                    onClick={() => onPut(id)}
                     className={button}
                   >
-                    <UserPlus size={14} aria-hidden /> {t.put}
+                    <UserPlus size={14} aria-hidden /> {row.place === "other" ? t.bring : t.put}
                   </button>
                 )}
                 {row.token && (

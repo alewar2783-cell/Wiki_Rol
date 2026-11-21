@@ -50,10 +50,12 @@ describe("TokenMarks", () => {
     expect(group).toContain('role="img"');
   });
 
-  it("con manejador se arrastran", () => {
+  it("con manejador se arrastran, pero sin fingir un botón: no reciben el foco del teclado", () => {
     const group = tag(render({ onPointerDown: () => {} }), "data-token-id");
-    expect(group).toContain('role="button"');
+    expect(group).toContain('role="img"');
+    expect(group).not.toContain("tabindex");
     expect(group).not.toContain('pointer-events="none"');
+    expect(group).toContain("cursor:grab");
   });
 
   it("dos fichas en la misma casilla se dibujan corridas, una de la otra", () => {

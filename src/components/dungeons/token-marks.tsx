@@ -50,8 +50,8 @@ export function TokenMarks({ layer, cell }: { layer: TokenLayer; cell: number })
             data-token-id={token.id}
             data-token-participation={token.participationId ?? undefined}
             data-token-dragging={drag ? "" : undefined}
-            role={draggable ? "button" : "img"}
-            tabIndex={draggable ? 0 : undefined}
+            // Arrastrar no tiene teclado: no se finge un botón (sin foco). Se llega igual con el panel (Poner)
+            role="img"
             aria-label={name}
             transform={`translate(${cx} ${cy})`}
             pointerEvents={draggable ? undefined : "none"}

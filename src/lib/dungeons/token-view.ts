@@ -90,16 +90,26 @@ export function stackOffsets(tokens: readonly Token[]): Record<string, { dx: num
 
 /** Dónde está la ficha de un jugador: en el piso que se mira, en otro piso de la mazmorra o sin ficha. */
 export type PlayerRow = {
-  participationId: string;
+  /** `null` solo en una ficha suelta (sin participación). */
+  participationId: string | null;
   name: string;
   color: string;
   token: Token | null;
-  place: "here" | "other" | "none";
+  /**
+   * `inactive`: ficha de una participación que ya no está en la lista (jugador inactivo); `loose`: ficha sin
+   * jugador. Las dos solo se pueden quitar.
+   */
+  place: "here" | "other" | "none" | "inactive" | "loose";
   /** El nombre del otro piso (vacío si ya no existe). */
   floorName: string;
 };
 
-/** Las filas del panel «Jugadores»: una por participación, con el color de su orden en la lista. */
+const ORPHAN_COLOR = "var(--wiki-text-muted)";
+
+/**
+ * Las filas del panel «Jugadores»: una por participación, con el color de su orden en la lista (estable al entrar
+ * alguien, puede cambiar si alguien sale). Después, las fichas que no son de nadie de la lista, para poder quitarlas.
+ */
 export function playerRows(
   roster: readonly RosterEntry[],
   tokens: Record<string, Token>,
@@ -110,7 +120,8 @@ export function playerRows(
   for (const token of Object.values(tokens)) {
     if (token.participationId) byParticipation.set(token.participationId, token);
   }
-  return roster.map((entry, index) => {
+  const listed = new Set(roster.map((entry) => entry.participationId));
+  const rows: PlayerRow[] = roster.map((entry, index) => {
     const token = byParticipation.get(entry.participationId) ?? null;
     return {
       participationId: entry.participationId,
@@ -124,6 +135,21 @@ export function playerRows(
           : "",
     };
   });
+  // Fichas de quien no está en la lista (participación inactiva) o sin jugador: sin esto no se podrían quitar
+  const orphans = Object.values(tokens)
+    .filter((token) => token.participationId === null || !listed.has(token.participationId))
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  for (const token of orphans) {
+    rows.push({
+      participationId: token.participationId,
+      name: token.label,
+      color: ORPHAN_COLOR,
+      token,
+      place: token.participationId === null ? "loose" : "inactive",
+      floorName: "",
+    });
+  }
+  return rows;
 }
 
 export type Placement = { participationId: string; name: string; col: number; row: number };
