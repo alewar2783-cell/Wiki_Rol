@@ -37,3 +37,9 @@ export type PlayState = {
 export type PlayContext =
   | { reason: null; playthroughId: string; playthroughName: string }
   | { reason: "no-playthrough" | "view-as" };
+
+/**
+ * Lo que la pantalla del GM recibe para dirigir: la partida en curso con el estado de esta mazmorra, o `null` si
+ * no hay partida en curso (entonces «Dirigir» solo avisa).
+ */
+export type PlayInfo = { playthroughName: string; state: PlayState } | null;

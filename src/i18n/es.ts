@@ -2105,7 +2105,7 @@ export const es = {
       revealFloor: "Revelar piso",
       hideFloor: "Ocultar piso",
       floorNote:
-        "Revelar u ocultar el piso afecta solo a las salas: las puertas conservan su propio estado.",
+        "«Revelar piso» afecta solo a las salas: las puertas conservan su propio estado. «Ocultar piso» además devuelve las puertas del piso a su estado de fábrica.",
       visited: "Visitada",
       resolved: "resuelto",
       doorLooks: {

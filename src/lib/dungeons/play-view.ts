@@ -50,3 +50,6 @@ export function partyPlace(rooms: readonly Room[], party: Party | null): PartyPl
   const room = rooms.find((one) => one.id === party.roomId);
   return room ? { kind: "here", room } : { kind: "elsewhere" };
 }
+
+/** El estado de una mazmorra sin nada marcado (para los contadores cuando no hay partida). */
+export const EMPTY_PLAY_STATE: PlayState = { rooms: {}, doors: {}, pins: {}, party: null };

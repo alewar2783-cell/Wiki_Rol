@@ -1,10 +1,11 @@
 "use client";
 
-import { Dices, Minus, Plus } from "lucide-react";
 import { type PointerEvent, useEffect, useRef, useState } from "react";
 import { es } from "@/i18n/es";
 import { canPlace, type Tool } from "@/lib/dungeons/editor";
-import { draftOfPin, emptyDraft, normalizeDraft, type PinFields } from "@/lib/dungeons/pin-draft";
+import type { PinFields } from "@/lib/dungeons/pin-draft";
+import type { PlayInfo } from "@/lib/dungeons/play-types";
+import { EMPTY_PLAY_STATE, partyPlace, playCounts } from "@/lib/dungeons/play-view";
 import type { DoorKind, Floor, FloorContent, Rect, RoomType } from "@/lib/dungeons/types";
 import {
   createRoom,
@@ -19,21 +20,20 @@ import {
 import { useMediaQuery } from "../maps/use-media-query";
 import { DoorMenu } from "./door-menu";
 import { DungeonGridView } from "./dungeon-grid";
-import { DungeonSettings, type DungeonInfo } from "./dungeon-settings";
-import { FloorSettings } from "./floor-settings";
-import { GenerateDialog } from "./generate-dialog";
-import { PinForm } from "./pin-form";
+import type { DungeonInfo } from "./dungeon-settings";
+import { EditExtras } from "./edit-extras";
+import { PinEditorPanel, type PinEditor } from "./pin-editor-panel";
+import { PlayPanelView } from "./play-panel";
+import { PlayToolsView } from "./play-toolbar";
 import { RoomForm } from "./room-form";
 import { RoomPinsView, RoomSheetView } from "./room-sheet";
 import { ToolBar } from "./tool-bar";
 import { useDoorPinTools } from "./use-door-pin-tools";
 import { useDungeonRun } from "./use-dungeon-run";
+import { usePlayRun } from "./use-play-run";
+import { usePlayTools } from "./use-play-tools";
 import { useRoomDrag } from "./use-room-drag";
-
-const MIN_CELL = 16;
-const MAX_CELL = 48;
-const DEFAULT_CELL = 28;
-const CELL_STEP = 4;
+import { DEFAULT_CELL, MAX_CELL, MIN_CELL, ZoomBar } from "./zoom-bar";
 
 type Props = {
   dungeon: DungeonInfo;
@@ -41,24 +41,25 @@ type Props = {
   floor: Floor;
   content: FloorContent;
   worldSlug: string;
+  /** La partida en curso con el estado de esta mazmorra para dirigir; `null` si no hay partida en curso. */
+  play: PlayInfo;
 };
+
+/** Mirar, editar el plano o dirigir la partida: los dos últimos son excluyentes. */
+type Mode = "view" | "edit" | "direct";
 
 /** Una sala que ya se muestra en su lugar nuevo mientras la acción responde. `base` es dónde estaba en el servidor. */
 type Optimistic = { roomId: string; base: Rect; rect: Rect };
-
-/** El formulario de pin abierto: uno nuevo (con su lugar en la sala, o sin lugar fijo) o uno existente. */
-type PinEditor =
-  | { mode: "new"; roomId: string; dx: number | null; dy: number | null }
-  | { mode: "edit"; pinId: string };
 
 const sameRect = (a: Rect, b: Rect) => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
 
 // La pantalla de un piso: el plano con zoom y, al lado (abajo en pantallas chicas), la ficha de la sala elegida.
 // En modo edición (solo desde `md`) suma la barra de herramientas, los gestos sobre el plano y los ajustes.
-export function DungeonScreen({ dungeon, floors, floor, content, worldSlug }: Props) {
+// En modo Dirigir dibuja encima el estado de la partida en curso y, desde `md`, deja cambiarlo.
+export function DungeonScreen({ dungeon, floors, floor, content, worldSlug, play }: Props) {
   const [cell, setCell] = useState(DEFAULT_CELL);
   const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null);
-  const [wantsEdit, setWantsEdit] = useState(false);
+  const [mode, setMode] = useState<Mode>("view");
   const [tool, setTool] = useState<Tool>("select");
   const [optimistic, setOptimistic] = useState<Optimistic | null>(null);
   const [creating, setCreating] = useState<Rect | null>(null);
@@ -69,7 +70,10 @@ export function DungeonScreen({ dungeon, floors, floor, content, worldSlug }: Pr
   const currentFloorId = useRef(floor.id);
   const { run, error, setError, pending } = useDungeonRun();
   const desktop = useMediaQuery("(min-width: 768px)");
-  const editing = wantsEdit && desktop;
+  const editing = mode === "edit" && desktop;
+  const directing = mode === "direct";
+  // Cambiar el estado de la partida pide pantalla grande (como editar) y una partida en curso
+  const canDirect = directing && desktop && play !== null;
 
   // Cambiar de piso suelta la selección y lo que estaba a medias (el modo edición se queda)
   const [shownFloorId, setShownFloorId] = useState(floor.id);
@@ -104,6 +108,25 @@ export function DungeonScreen({ dungeon, floors, floor, content, worldSlug }: Pr
     onChangeRect: (roomId, rect) => void changeRect(roomId, rect),
     onErase: (roomId) => void erase(roomId),
     onReject: () => setError(es.dungeons.errors.overlap),
+  });
+
+  const playRun = usePlayRun({
+    worldSlug,
+    dungeonId: dungeon.id,
+    floorId: floor.id,
+    rooms,
+    doors: content.doors,
+    state: play?.state ?? null,
+    setError,
+  });
+  const playTools = usePlayTools({
+    active: canDirect,
+    cell,
+    rooms,
+    // Soltar la ficha donde ya estaba no hace nada (para revelar de nuevo está tocar la sala)
+    onDrop: (roomId) => {
+      if (playRun.shown?.party?.roomId !== roomId) void playRun.moveParty(roomId);
+    },
   });
 
   const tools = useDoorPinTools({
@@ -214,9 +237,34 @@ export function DungeonScreen({ dungeon, floors, floor, content, worldSlug }: Pr
     setPinEditor(null);
   };
 
+  // Editar y Dirigir son excluyentes: al cambiar de modo se suelta lo que el anterior tenía a medias
+  const switchMode = (next: Mode) => {
+    setMode(next);
+    setSelectedDoorId(null);
+    setPinEditor(null);
+    setGenerating(false);
+    setError(null);
+  };
+
   const zoom = (delta: number) =>
     setCell((value) => Math.min(MAX_CELL, Math.max(MIN_CELL, value + delta)));
-  const button = "border-wiki-border bg-wiki-panel rounded-wiki border p-1 disabled:opacity-40";
+
+  // Dirigir: según la herramienta, un toque sobre una sala la revela o lleva al grupo; sobre una puerta o un pin
+  // cambia su estado. Tocar una sala siempre la elige, para ver su ficha.
+  const directTool = playTools.tool;
+  const directRoomClick = (roomId: string) => {
+    setSelectedRoomId(roomId);
+    if (!canDirect) return;
+    if (directTool === "reveal") void playRun.toggleRoom(roomId);
+    else if (directTool === "party") void playRun.moveParty(roomId);
+  };
+  const directDoorClick = (doorId: string) => {
+    const door = content.doors.find((one) => one.id === doorId);
+    if (door) void playRun.cycleDoor(door);
+  };
+  const busy = playRun.pending;
+  const floorBusy = busy.rooms + busy.floor + busy.party > 0;
+  const shownPlay = playRun.shown ?? EMPTY_PLAY_STATE;
 
   // El gesto en curso manda; si no, la sala que se está creando (ya pedida al servidor)
   const shownRooms = drag.preview
@@ -271,19 +319,21 @@ export function DungeonScreen({ dungeon, floors, floor, content, worldSlug }: Pr
   };
 
   return (
-    <div className="flex flex-col gap-3">
+    <div
+      data-mode={directing ? "direct" : editing ? "edit" : "view"}
+      className="flex flex-col gap-3"
+    >
       <ToolBar
         editing={editing}
         tool={tool}
         error={error}
-        pending={pending}
-        onToggleEdit={() => {
-          setWantsEdit((value) => !value);
-          setSelectedDoorId(null);
-          setPinEditor(null);
-          setGenerating(false);
-          setError(null);
-        }}
+        pending={pending || playRun.anyPending}
+        onToggleEdit={() => switchMode(mode === "edit" ? "view" : "edit")}
+        directing={directing}
+        onToggleDirect={() => switchMode(mode === "direct" ? "view" : "direct")}
+        directTools={
+          canDirect ? <PlayToolsView tool={directTool} onTool={playTools.setTool} /> : null
+        }
         onTool={(next) => {
           setTool(next);
           setSelectedDoorId(null);
@@ -292,27 +342,7 @@ export function DungeonScreen({ dungeon, floors, floor, content, worldSlug }: Pr
       />
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
         <div className="flex min-w-0 flex-1 flex-col gap-2">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              className={button}
-              aria-label={es.dungeons.zoomOut}
-              disabled={cell <= MIN_CELL}
-              onClick={() => zoom(-CELL_STEP)}
-            >
-              <Minus size={16} aria-hidden />
-            </button>
-            <button
-              type="button"
-              className={button}
-              aria-label={es.dungeons.zoomIn}
-              disabled={cell >= MAX_CELL}
-              onClick={() => zoom(CELL_STEP)}
-            >
-              <Plus size={16} aria-hidden />
-            </button>
-            <span className="text-wiki-muted text-xs">{es.dungeons.zoomLevel(cell)}</span>
-          </div>
+          <ZoomBar cell={cell} onZoom={zoom} />
           <div className="border-wiki-border max-h-[70vh] overflow-auto border">
             {/* Los gestos se escuchan en este contenedor (el plano sigue siendo una vista pura) */}
             <div
@@ -325,7 +355,7 @@ export function DungeonScreen({ dungeon, floors, floor, content, worldSlug }: Pr
                 content={{ ...content, rooms: shownRooms }}
                 cell={cell}
                 selectedRoomId={selectedRoomId}
-                onRoomClick={editing ? undefined : setSelectedRoomId}
+                onRoomClick={editing ? undefined : directing ? directRoomClick : setSelectedRoomId}
                 ghost={ghost ?? undefined}
                 resizeHandle={editing && tool === "select"}
                 editing={editing}
@@ -333,6 +363,16 @@ export function DungeonScreen({ dungeon, floors, floor, content, worldSlug }: Pr
                 selectedDoorId={editing ? selectedDoorId : null}
                 onPinActivate={editing ? activatePin : undefined}
                 onDoorActivate={editing ? activateDoor : undefined}
+                stairLinks={!directing}
+                play={directing && play ? shownPlay : undefined}
+                onDoorClick={canDirect && directTool === "door" ? directDoorClick : undefined}
+                onPinClick={
+                  canDirect && directTool === "pin" ? (id) => void playRun.togglePin(id) : undefined
+                }
+                onPartyPointerDown={
+                  canDirect && directTool === "party" ? playTools.onPartyPointerDown : undefined
+                }
+                partyAt={playTools.partyAt}
               />
             </div>
           </div>
@@ -344,6 +384,22 @@ export function DungeonScreen({ dungeon, floors, floor, content, worldSlug }: Pr
           ref={asideRef}
           className="border-wiki-border bg-wiki-panel rounded-wiki flex w-full flex-col gap-6 border p-4 lg:w-80 lg:shrink-0"
         >
+          {directing && (
+            <PlayPanelView
+              playthroughName={play?.playthroughName ?? null}
+              counts={playCounts(content, shownPlay)}
+              place={partyPlace(rooms, shownPlay.party)}
+              canChange={canDirect}
+              revealOnEnter={playRun.revealOnEnter}
+              floorBusy={floorBusy}
+              partyBusy={busy.party > 0}
+              readFailed={playRun.readFailed}
+              onRevealOnEnter={playRun.setRevealOnEnter}
+              onRevealFloor={() => void playRun.setFloor("all")}
+              onHideFloor={() => void playRun.setFloor("none")}
+              onRemoveParty={() => void playRun.moveParty(null)}
+            />
+          )}
           {editing && selectedDoor && (
             <DoorMenu
               kind={selectedDoor.kind}
@@ -356,28 +412,15 @@ export function DungeonScreen({ dungeon, floors, floor, content, worldSlug }: Pr
             />
           )}
           {showPinForm && pinEditor && pinFormRoomId && (
-            <PinForm
-              key={
-                pinEditor.mode === "edit"
-                  ? pinEditor.pinId
-                  : `${pinEditor.roomId}:${pinEditor.dx}:${pinEditor.dy}`
-              }
+            <PinEditorPanel
+              editor={pinEditor}
+              roomId={pinFormRoomId}
+              pin={editedPin}
               worldSlug={worldSlug}
-              floors={otherFloors}
-              initial={
-                editedPin ? normalizeDraft(draftOfPin(editedPin), otherFloors) : emptyDraft()
-              }
-              place={
-                editedPin
-                  ? { dx: editedPin.dx, dy: editedPin.dy }
-                  : pinEditor.mode === "new"
-                    ? { dx: pinEditor.dx, dy: pinEditor.dy }
-                    : { dx: null, dy: null }
-              }
-              isNew={pinEditor.mode === "new"}
+              otherFloors={otherFloors}
               pending={pending}
-              onSave={(fields) => saveEditorPin(pinEditor, pinFormRoomId, fields)}
-              onDelete={() => editedPin && void removePin(editedPin.id)}
+              onSave={saveEditorPin}
+              onDelete={(pinId) => void removePin(pinId)}
               onCancel={() => setPinEditor(null)}
             />
           )}
@@ -410,45 +453,16 @@ export function DungeonScreen({ dungeon, floors, floor, content, worldSlug }: Pr
             <p className="text-wiki-muted text-sm">{es.dungeons.sheet.none}</p>
           )}
           {editing && (
-            <>
-              {generating ? (
-                <GenerateDialog
-                  key={floor.id}
-                  worldSlug={worldSlug}
-                  floorId={floor.id}
-                  floorIsEmpty={content.rooms.length === 0}
-                  onClose={() => setGenerating(false)}
-                  onGenerated={afterGenerate}
-                />
-              ) : (
-                <button
-                  type="button"
-                  data-generate-open=""
-                  onClick={() => setGenerating(true)}
-                  className="border-wiki-border bg-wiki-bg hover:bg-wiki-canvas rounded-wiki inline-flex items-center gap-1 self-start border px-2 py-1 text-sm"
-                >
-                  <Dices size={14} aria-hidden /> {es.dungeons.generate.open}
-                </button>
-              )}
-              <details open className="flex flex-col gap-3">
-                <summary className="cursor-pointer font-bold">
-                  {es.dungeons.floorSettings.title}
-                </summary>
-                <FloorSettings
-                  worldSlug={worldSlug}
-                  dungeonId={dungeon.id}
-                  floors={floors}
-                  floor={floor}
-                  roomCount={content.rooms.length}
-                />
-              </details>
-              <details className="flex flex-col gap-3">
-                <summary className="cursor-pointer font-bold">
-                  {es.dungeons.dungeonSettings.title}
-                </summary>
-                <DungeonSettings worldSlug={worldSlug} dungeon={dungeon} />
-              </details>
-            </>
+            <EditExtras
+              worldSlug={worldSlug}
+              dungeon={dungeon}
+              floors={floors}
+              floor={floor}
+              roomCount={content.rooms.length}
+              generating={generating}
+              onGenerating={setGenerating}
+              onGenerated={afterGenerate}
+            />
           )}
         </aside>
       </div>
