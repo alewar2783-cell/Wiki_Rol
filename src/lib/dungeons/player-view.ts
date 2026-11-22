@@ -73,10 +73,7 @@ export function tokenCell(
  * Las fichas con su lugar en el plano, en un orden estable (por id) para que el apilado no salte de un dibujo al
  * siguiente. Dos o más fichas en la misma casilla se corren entre sí (la misma regla que la pantalla «Dirigir»).
  */
-export function tokenPlacements(
-  tokens: readonly PlayerToken[],
-  cell: number,
-): TokenPlacement[] {
+export function tokenPlacements(tokens: readonly PlayerToken[], cell: number): TokenPlacement[] {
   const ordered = [...tokens].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const shifts = stackOffsets(ordered);
   return ordered.map((token) => {

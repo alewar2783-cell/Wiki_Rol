@@ -7,10 +7,7 @@ import type { PlayerDungeon } from "./player-types";
  * Lo que devuelve una lectura de la vista de jugadores (consulta y acción). Un error de lectura NO es «no hay nada
  * visible»: `none` es una respuesta del servidor («no hay nada que mostrarte»), `failed` es que no se pudo saber.
  */
-export type PlayerRead<T> =
-  | { status: "ok"; data: T }
-  | { status: "none" }
-  | { status: "failed" };
+export type PlayerRead<T> = { status: "ok"; data: T } | { status: "none" } | { status: "failed" };
 
 export type LiveState = {
   /** Lo que se ve ahora; `null` = el GM volvió a ocultar todo (no hay nada que mostrar). */
@@ -39,10 +36,7 @@ export function applyRead(prev: LiveState, read: PlayerRead<PlayerDungeon> | "er
  * respuesta buena se sigue el `floorId` que devolvió el servidor (puede haber cambiado de piso si el pedido ya no
  * tenía nada visible).
  */
-export function floorToRequest(
-  chosen: string | null,
-  shown: PlayerDungeon | null,
-): string | null {
+export function floorToRequest(chosen: string | null, shown: PlayerDungeon | null): string | null {
   return chosen ?? shown?.floorId ?? null;
 }
 

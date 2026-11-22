@@ -29,8 +29,11 @@ type LooseRpc = {
     args: Record<string, string | null>,
   ) => PromiseLike<{ data: unknown; error: RpcError | null }>;
 };
-const rpc = (supabase: Supabase, fn: Parameters<LooseRpc["rpc"]>[0], args: Record<string, string | null>) =>
-  (supabase as unknown as LooseRpc).rpc(fn, args);
+const rpc = (
+  supabase: Supabase,
+  fn: Parameters<LooseRpc["rpc"]>[0],
+  args: Record<string, string | null>,
+) => (supabase as unknown as LooseRpc).rpc(fn, args);
 
 /** 42501 (insufficient_privilege): quien llama no pertenece a la partida; para el jugador es «no hay nada». */
 const isDenied = (error: RpcError) => error.code === "42501";
