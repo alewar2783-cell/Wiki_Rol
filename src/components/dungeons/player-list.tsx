@@ -1,7 +1,10 @@
+import { Castle } from "lucide-react";
 import Link from "next/link";
+import { es } from "@/i18n/es";
 import type { PlayerDungeonSummary } from "@/lib/dungeons/player-types";
 
-// STUB de la Tarea 2: la Tarea 3 lo reemplaza por la lista real de mazmorras visibles.
+// La lista de mazmorras que un jugador puede abrir (la recorta la base: solo las que ya tienen algo visible).
+// Solo dibuja; los nombres van como texto.
 export function PlayerList({
   worldSlug,
   dungeons,
@@ -9,11 +12,20 @@ export function PlayerList({
   worldSlug: string;
   dungeons: PlayerDungeonSummary[];
 }) {
+  if (dungeons.length === 0)
+    return <p className="text-wiki-muted">{es.dungeons.player.listEmpty}</p>;
   return (
-    <ul>
+    <ul className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-4">
       {dungeons.map((dungeon) => (
         <li key={dungeon.id}>
-          <Link href={`/w/${worldSlug}/mazmorras/${dungeon.id}`}>{dungeon.name}</Link>
+          <Link
+            href={`/w/${worldSlug}/mazmorras/${dungeon.id}`}
+            aria-label={es.dungeons.player.openDungeon(dungeon.name)}
+            className="border-wiki-border bg-wiki-panel rounded-wiki hover:border-wiki-accent flex items-center gap-2 border p-4 font-bold break-words"
+          >
+            <Castle size={16} className="text-wiki-accent shrink-0" aria-hidden />
+            {dungeon.name}
+          </Link>
         </li>
       ))}
     </ul>
