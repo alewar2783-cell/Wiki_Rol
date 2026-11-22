@@ -87,7 +87,7 @@ wiki-rol/
 │       ├── imagen/[assetId]/editar/       # Editor de imágenes (F9a, solo GM; Konva); ../ (sin editar) es el archivo de la imagen
 │   │       ├── timeline/[timelineId]/
 │   │       ├── grafo/                         # Grafo de conexiones (F10a): pantalla y filtros por la dirección
-│   │       ├── mazmorras/[dungeonId]/         # Mazmorras (etapas 1, 2a y 2b, solo GM): la lista y la pantalla de una mazmorra (`?piso=` elige el piso; la página carga también el estado de la partida en curso y, para el GM, la lista de jugadores de la partida)
+│   │       ├── mazmorras/[dungeonId]/         # Mazmorras (etapas 1 a 3): la lista y la pantalla de una mazmorra (el GM ve el editor; un jugador, la vista de jugador) (`?piso=` elige el piso; la página carga también el estado de la partida en curso y, para el GM, la lista de jugadores de la partida)
 │   │       ├── simulador/                     # Simulador de combate (parte 1, solo GM): armar bandos, pelea única y paso a paso
 │   │       ├── campaigns/[campaignId]/        # Campaña: descripción y sus partidas
 │   │       ├── play/[playthroughId]/          # Partida: grupo, sesiones, roll log, notas
@@ -102,7 +102,7 @@ wiki-rol/
 │   │   ├── ui/                   # shadcn/ui (primitivos genéricos)
 │   │   ├── graph/                # Grafo (F10a): lienzo Cytoscape, barra de filtros, lista, avisos, vista previa y panel «Conexiones» (partes *View testeables)
 │   │   ├── combat/               # Simulador de combate (parte 1): armado de bandos, enemigo rápido, editor «¿Y si…?», corrida y registro (partes *View puras) — lógica en lib/combat/ y engines/combat/
-│   │   ├── dungeons/             # Mazmorras (etapas 1, 2a y 2b): plano SVG, ficha, barra de herramientas, gestos, formularios, generador, bloque y modo «Dirigir» (barra, panel, pincel de niebla, fichas de jugadores, ganchos; partes *View puras y testeables) — lógica pura en lib/dungeons/
+│   │   ├── dungeons/             # Mazmorras (etapas 1, 2a, 2b y 3, con la vista de jugadores en `player-*.tsx`): plano SVG, ficha, barra de herramientas, gestos, formularios, generador, bloque y modo «Dirigir» (barra, panel, pincel de niebla, fichas de jugadores, ganchos; partes *View puras y testeables) — lógica pura en lib/dungeons/
 │   │   └── shell/                # Sidebar, Topbar, Breadcrumbs, CommandPalette
 │   ├── features/                 # Un directorio por dominio (vertical slices)
 │   │   ├── editor/               # Árbol de bloques, registro de tipos, DnD, slash menu
@@ -213,6 +213,18 @@ Función pedida el 2026-11-17 (fuera del ROADMAP original; ver [guía](guias/maz
 | Base | `supabase/migrations/20261127120000_dungeon_fog_tokens.sql` (`dungeon_fog`, `dungeon_tokens`, disparadores, avisos, `dungeon_move_token`); tipos en `src/lib/database.types.ts` |
 | Pruebas | Vitest junto al código; pgTAP `supabase/tests/dungeon_fog_tokens.test.sql`; e2e `e2e/dungeons-fog.spec.ts`; el seed («Mazmorras, etapa 2b», al final de `supabase/seed.sql`) trae niebla y fichas de ejemplo |
 | Textos | `src/i18n/es.ts` (`dungeons.play.paint`, `dungeons.play.players`, `dungeons.play.tools`, `dungeons.play.toolHints`) |
+
+**Etapa 3 (vista para jugadores;** ver [guía](guias/mazmorras-3-vista-jugadores.md)**):**
+
+| Qué | Dónde |
+|---|---|
+| Base | `supabase/migrations/20261128120000_dungeon_player_view.sql` (`get_player_dungeon`, `list_player_dungeons` y dos ayudantes internos); tipos en `src/lib/database.types.ts` |
+| Lógica pura | `src/lib/dungeons/player-types.ts` (el JSON de la vista), `player-parse.ts` (zod), `player-view.ts` (`fitCell`: zoom que ajusta el plano a un recuadro), `player-live.ts` (pasos puros del tiempo real) |
+| Servidor | `src/server/queries/dungeon-player.ts` (`getPlayerPlaythrough`, `getPlayerDungeon`, `listPlayerDungeons`: `ok` / `none` / `failed`) y `src/server/actions/dungeon-player.ts` (`fetchPlayerDungeon`: volver a pedir) |
+| Pantallas | `src/app/w/[worldSlug]/mazmorras/page.tsx` y `…/[dungeonId]/page.tsx` (para un jugador o «Ver como…», la vista de jugador; para el GM, el editor); la entrada del menú en `src/components/shell/` |
+| Componentes | `src/components/dungeons/`: `player-dungeon-view.tsx` (cliente: tiempo real + pantalla completa + zoom), `player-layout.tsx`, `player-grid.tsx`, `player-panel.tsx`, `player-floor-tabs.tsx`, `player-list.tsx`, `player-calc.ts`, `fullscreen-button.tsx`, `use-fullscreen.ts`, `use-element-size.ts`, `use-player-dungeon-live.ts` |
+| Pruebas | Vitest junto al código; pgTAP `supabase/tests/dungeon_player_view.test.sql`; e2e `e2e/dungeons-player.spec.ts` (y ajustes en `dungeons*.spec.ts` y `canary.spec.ts`); el seed («Mazmorras, etapa 3», al final de `supabase/seed.sql`) lleva textos `CANARIO-mazmorra…` en lo que el jugador no ve |
+| Textos | `src/i18n/es.ts` (`dungeons.player`) |
 
 **Regla del proyecto que se cumplió acá:** cada pantalla con estado tiene una **vista pura** (`DungeonGridView`, `RoomSheetView`, `PinFormView`, `DungeonEmbedView`, `GenerateDialogView`, `PlayToolsView`, `PlayPanelView`…) que se prueba con `renderToStaticMarkup`, porque Vitest no trae una librería de DOM.
 
