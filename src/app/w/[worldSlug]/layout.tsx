@@ -14,6 +14,7 @@ import { ViewAsBanner } from "@/components/worlds/view-as-banner";
 import { ViewAsSwitcher } from "@/components/worlds/view-as-switcher";
 import { es } from "@/i18n/es";
 import { getWorldCombatSettings } from "@/server/queries/combat";
+import { listPlayerDungeons } from "@/server/queries/dungeon-player";
 import { getWorldTree } from "@/server/queries/pages";
 import { getTemplates } from "@/server/queries/templates";
 import { getViewAs } from "@/server/queries/view-as";
@@ -65,13 +66,21 @@ async function WorldFrame({
           rollingAs: active ? es.dice.rollingAs(active.label) : null,
           blockedReason: active ? null : es.dice.errors.noActive,
         };
-  const [tree, templates, useThemes, combat] = await Promise.all([
+  const [tree, templates, useThemes, combat, hasPlayerDungeons] = await Promise.all([
     getWorldTree(world.id, viewAs?.id),
     editing ? getTemplates(world.id) : Promise.resolve([]),
     getUseWorldThemes(),
     // El simulador solo aparece para el GM y con un sistema de combate elegido
     // Si la lectura falla solo se esconde el enlace: no se rompe ninguna página del mundo
     editing ? getWorldCombatSettings(world.id).catch(() => null) : Promise.resolve(null),
+    // Mazmorras (etapa 3): quien no edita (jugador o «Ver como…») ve la entrada solo si ya hay algo visible para su
+    // partida. Si la lectura falla solo se esconde el enlace
+    editing
+      ? Promise.resolve(false)
+      : listPlayerDungeons(world).then(
+          (result) => result.status === "ok" && result.data.length > 0,
+          () => false,
+        ),
   ]);
   // El tema (F7): el del mundo con lo que cambia la campaña del contexto. Si la persona prefiere el aspecto estándar,
   // no se escribe ninguno. El CSS sale solo de buildThemeCss, que verifica cada valor: nada del tema entra como texto libre.
@@ -93,7 +102,7 @@ async function WorldFrame({
         sheetsHref={isGm ? `/w/${world.slug}/fichas` : undefined}
         catalogHref={`/w/${world.slug}/catalogo`}
         mapsHref={`/w/${world.slug}/mapas`}
-        dungeonsHref={editing ? `/w/${world.slug}/mazmorras` : undefined}
+        dungeonsHref={editing || hasPlayerDungeons ? `/w/${world.slug}/mazmorras` : undefined}
         simulatorHref={
           combat && combat.system !== "none" ? `/w/${world.slug}/simulador` : undefined
         }

@@ -73,7 +73,7 @@ type SidebarProps = {
   catalogHref?: string | undefined;
   /** Los mapas del mundo, para todos los miembros; sin ella, "Mapas" sale deshabilitado. */
   mapsHref?: string | undefined;
-  /** Las mazmorras (solo el GM); sin ella, "Mazmorras" no aparece. */
+  /** Las mazmorras (el GM, o un jugador solo si ya hay algo visible para su partida); sin ella, "Mazmorras" no aparece. */
   dungeonsHref?: string | undefined;
   /** El simulador de combate (solo el GM, con un sistema de combate); sin ella, no aparece. */
   simulatorHref?: string | undefined;
