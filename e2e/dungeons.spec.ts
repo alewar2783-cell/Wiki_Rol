@@ -2,7 +2,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import { person, playAsLyra, playLosLobos, shown, tree, watchLeaks } from "./helpers";
 
 // Las mazmorras (etapa 1) de punta a punta, con los usuarios del seed: el GM dibuja salas arrastrando sobre el plano,
-// pone puertas y pines, agrega pisos, genera un piso con semilla y las incrusta en una página; Ana no ve nada.
+// pone puertas y pines, agrega pisos, genera un piso con semilla y las incrusta en una página; Ana (jugadora) ve la Cripta recortada a lo revelado.
 // Cada prueba crea su mazmorra con un nombre único y la borra al terminar (el CI empieza de una base limpia; en la
 // local no se acumulan). Los selectores buscan la mazmorra por su nombre, así que sobreviven a lo que haya dejado
 // otra corrida o el seed («Cripta de prueba» y la del canario).
@@ -384,11 +384,10 @@ test("Mazmorras: arrastrar una sala sobre otra la devuelve a su lugar con el avi
   await removeDungeon(gm, name);
 });
 
-test("Mazmorras: Ana no tiene Mazmorras en el menú y sus direcciones dan 404", async ({
+test("Mazmorras: Ana tiene Mazmorras en el menú solo con la Cripta (recortada) y la del canario da 404", async ({
   browser,
 }) => {
   test.setTimeout(120_000);
-  const leaks = (page: Page) => watchLeaks(page, ["CANARIO-mazmorra", "Cripta de prueba"]);
   // Control: el GM sí la tiene en el menú y puede abrir la del seed (así los «no» de Ana significan algo)
   const gm = await person(browser, GM);
   await gm.goto("/w/eldoria");
@@ -397,16 +396,27 @@ test("Mazmorras: Ana no tiene Mazmorras en el menú y sus direcciones dan 404", 
   await expect(gm.getByRole("heading", { name: "Cripta de prueba", level: 1 })).toBeVisible();
 
   const ana = await person(browser, "ana@wiki.local");
-  const leaked = leaks(ana);
+  // (la mazmorra del canario no tiene nada revelado: ni su nombre ni nada suyo puede llegarle a Ana)
+  const leaked = watchLeaks(ana, ["CANARIO-mazmorra"]);
+  await ana.goto("/w/eldoria");
+  await playAsLyra(ana);
   await ana.goto("/w/eldoria");
   await expect(ana.getByRole("heading", { name: "Eldoria", level: 1 })).toBeVisible();
-  await expect(ana.getByRole("link", { name: "Mazmorras", exact: true })).toHaveCount(0);
+  // El menú trae «Mazmorras» porque «Los Lobos» ya tiene algo visible; la lista tiene solo la Cripta
+  await expect(ana.getByRole("link", { name: "Mazmorras", exact: true }).first()).toBeVisible();
+  await ana.goto("/w/eldoria/mazmorras");
+  await expect(ana.getByRole("heading", { name: "Mazmorras", level: 1 })).toBeVisible();
+  await expect(ana.getByRole("link", { name: "Abrir la mazmorra Cripta de prueba" })).toBeVisible();
+  await expect(ana.locator('a[href*="/mazmorras/"]')).toHaveCount(1);
+  // La Cripta abre en la vista de jugador (sin editor); la del canario no existe para ella
   // (la pantalla se transmite con 200 aunque sea un 404: se comprueba lo que se ve)
-  for (const path of ["/w/eldoria/mazmorras", SEED_DUNGEON, CANARY_DUNGEON]) {
-    await ana.goto(path);
-    await expect(ana.getByText("Página no encontrada"), path).toBeVisible();
-    await expect(ana.locator("svg[aria-label^='Plano del piso']"), path).toHaveCount(0);
-  }
+  await ana.goto(SEED_DUNGEON);
+  await expect(ana.getByRole("heading", { name: "Cripta de prueba", level: 1 })).toBeVisible();
+  await expect(ana.locator("svg[aria-label^='Plano de Cripta de prueba']")).toBeVisible();
+  await expect(ana.locator("[data-edit-toggle], [data-direct-toggle]")).toHaveCount(0);
+  await ana.goto(CANARY_DUNGEON);
+  await expect(ana.getByText("Página no encontrada")).toBeVisible();
+  await expect(ana.locator("svg[aria-label^='Plano de']")).toHaveCount(0);
   expect(await leaked()).toEqual([]);
 });
 

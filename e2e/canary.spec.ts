@@ -17,9 +17,12 @@ const UNKNOWN = "¡El personaje no sabe esto!";
 // oculta y el mapa oculto, que lleva CANARIO-…): le llegan como «???». Abrir el mapa oculto escribiendo la URL da 404.
 const VISIBLE_MAP = "/w/eldoria/mapas/e1d00000-0000-4000-8000-000000000e93";
 const HIDDEN_MAP = "/w/eldoria/mapas/e1d00000-0000-4000-8000-000000000e90";
-// Mazmorras (etapa 1): solo las ve el GM. El seed trae una mazmorra cuyo nombre, una sala, sus notas del GM y un pin llevan
-// CANARIO-mazmorra: ni la lista ni la dirección de esa mazmorra pueden mostrarle nada a Ana ni a Bruno (404 sin filtrar nada).
+// Mazmorras: los jugadores solo ven lo que el GM reveló a su partida («Los Lobos»: la «Cripta de prueba», recortada). El seed
+// trae «CANARIO-mazmorra…» en todo lo que no se revela (la mazmorra del canario entera, con su nombre, salas, notas, pin y ficha
+// suelta; y las notas, la descripción y las salas ocultas de la Cripta): nada de eso puede llegarle a Ana ni a Bruno, ni en la
+// pantalla ni en ninguna respuesta. La dirección de la mazmorra del canario da 404 sin filtrar nada.
 const DUNGEONS_LIST = "/w/eldoria/mazmorras";
+const SEED_DUNGEON = "/w/eldoria/mazmorras/e1d00000-0000-4000-8000-000000000d80";
 const CANARY_DUNGEON = "/w/eldoria/mazmorras/e1d00000-0000-4000-8000-000000000d90";
 // La sección del diario de Tork que Bruno comparte con Lyra, con un bloque privado dentro (F6.2, FP.5)
 const TORK_SHARED_ENTRY = "/w/eldoria/p/e1d00000-0000-4000-8000-000000000132";
@@ -362,8 +365,8 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   for (const path of [
     ...HIDDEN_PAGES,
     HIDDEN_MAP,
-    DUNGEONS_LIST, // las mazmorras (etapa 1) son solo del GM: ni la lista ni la del canario existen para Ana
-    CANARY_DUNGEON,
+    CANARY_DUNGEON, // la mazmorra del canario no tiene nada revelado: no existe para Ana
+
     "/w/eldoria/papelera",
     "/w/eldoria/ajustes",
     "/w/eldoria/solicitudes/e1d00000-0000-4000-8000-000000000a01",
@@ -373,11 +376,20 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
     await expect.soft(page.getByText("Página no encontrada"), path).toBeVisible();
   }
   // (el documento entero, también lo que Next deja escondido en el HTML, sin el texto del canario)
-  for (const path of [DUNGEONS_LIST, CANARY_DUNGEON]) {
-    await page.goto(path);
-    await expect.soft(page.getByText("Página no encontrada"), path).toBeVisible();
-    expect.soft(await page.content(), path).not.toContain("CANARIO-mazmorra");
-  }
+  await page.goto(CANARY_DUNGEON);
+  await expect.soft(page.getByText("Página no encontrada"), CANARY_DUNGEON).toBeVisible();
+  expect.soft(await page.content(), CANARY_DUNGEON).not.toContain("CANARIO-mazmorra");
+  // La lista y la Cripta (que sí ve, recortada a lo revelado) tampoco traen nada del canario ni de lo oculto de la Cripta
+  await page.goto(DUNGEONS_LIST);
+  await expect
+    .soft(page.getByRole("link", { name: "Abrir la mazmorra Cripta de prueba" }))
+    .toBeVisible();
+  expect.soft(await page.content(), DUNGEONS_LIST).not.toContain("CANARIO-mazmorra");
+  await page.goto(SEED_DUNGEON);
+  await expect
+    .soft(page.locator("svg[aria-label^='Plano de Cripta de prueba']"), SEED_DUNGEON)
+    .toBeVisible();
+  expect.soft(await page.content(), SEED_DUNGEON).not.toContain("CANARIO-mazmorra");
 
   expect(await leaksSoFar()).toEqual([]);
 });
@@ -1067,10 +1079,13 @@ test("Bruno ve lo de Tork en la página de NPC, pero no lo de Lyra ni lo oculto"
   await page.getByRole("button", { name: /^Avisos/ }).click();
   await expect(page.getByRole("dialog", { name: "Avisos" })).toBeVisible();
   await page.keyboard.press("Escape");
-  // Mazmorras: para Bruno también son 404, sin nada del canario
-  for (const path of [DUNGEONS_LIST, CANARY_DUNGEON]) {
+  // Mazmorras: Bruno (Tork, de «Los Lobos») ve la misma Cripta recortada que Ana; la del canario, 404, y nada de lo oculto
+  await page.goto(CANARY_DUNGEON);
+  await expect.soft(page.getByText("Página no encontrada"), CANARY_DUNGEON).toBeVisible();
+  for (const path of [DUNGEONS_LIST, SEED_DUNGEON]) {
     await page.goto(path);
-    await expect.soft(page.getByText("Página no encontrada"), path).toBeVisible();
+    await expect.soft(page.getByRole("heading", { level: 1 }), path).toBeVisible();
+    expect.soft(await page.content(), path).not.toContain("CANARIO-mazmorra");
   }
   expect(await leaksSoFar()).toEqual([]);
 });
