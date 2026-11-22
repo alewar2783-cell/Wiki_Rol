@@ -116,26 +116,6 @@ export function pinKindOf(pinType: string): PinKind {
   return (PIN_KINDS as readonly string[]).includes(pinType) ? (pinType as PinKind) : "object";
 }
 
-const MIN_FIT_CELL = 8;
-const MAX_FIT_CELL = 96;
-const FALLBACK_CELL = 28;
-
-/**
- * El lado de casilla (entero) con el que el plano entra entero en un contenedor. Con un mínimo (si no entra, se
- * desplaza dentro del contenedor) y un máximo. Sin medidas válidas, un valor razonable.
- */
-export function fitCellLocal(
-  containerW: number,
-  containerH: number,
-  cols: number,
-  rows: number,
-): number {
-  if (![containerW, containerH, cols, rows].every(Number.isFinite)) return FALLBACK_CELL;
-  if (containerW <= 0 || containerH <= 0 || cols <= 0 || rows <= 0) return FALLBACK_CELL;
-  const fit = Math.floor(Math.min(containerW / cols, containerH / rows));
-  return Math.min(MAX_FIT_CELL, Math.max(MIN_FIT_CELL, fit));
-}
-
 /**
  * Las fichas como la capa de `TokenMarks`: orden estable (por id), color por `colorIndex` y apiladas con corrimiento
  * si caen en la misma casilla. Sin manejadores: solo se mira.

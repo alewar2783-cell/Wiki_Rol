@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PlayerPin, PlayerRoom, PlayerToken } from "@/lib/dungeons/player-types";
 import {
-  fitCellLocal,
   hasVisibleCell,
   loosePins,
   partyAnchor,
@@ -144,24 +143,6 @@ describe("pines", () => {
   it("pinKindOf: un tipo desconocido cae en «objeto» en vez de romper el dibujo", () => {
     expect(pinKindOf("enemy")).toBe("enemy");
     expect(pinKindOf("<script>")).toBe("object");
-  });
-});
-
-describe("fitCellLocal: zoom automático «ajustar»", () => {
-  it("el lado entero que entra en el contenedor, limitado por el lado más justo", () => {
-    expect(fitCellLocal(400, 1000, 10, 10)).toBe(40);
-    expect(fitCellLocal(1000, 300, 10, 10)).toBe(30);
-  });
-
-  it("respeta un mínimo (se desplaza) y un máximo (no se agranda sin límite)", () => {
-    expect(fitCellLocal(50, 50, 60, 60)).toBe(8);
-    expect(fitCellLocal(5000, 5000, 2, 2)).toBe(96);
-  });
-
-  it("sin medidas válidas devuelve un valor razonable", () => {
-    expect(fitCellLocal(0, 0, 10, 10)).toBe(28);
-    expect(fitCellLocal(400, 400, 0, 0)).toBe(28);
-    expect(fitCellLocal(Number.NaN, 400, 10, 10)).toBe(28);
   });
 });
 
