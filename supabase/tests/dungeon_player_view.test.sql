@@ -15,7 +15,7 @@
 -- Los Lobos revelaron R1, R3 y R6 (R2 solo visitada); Los Cuervos revelaron R5. Mazmorra 2 (R9) la ven solo Los Cuervos;
 -- la mazmorra 3 no la ve nadie.
 begin;
-select plan(187);
+select plan(197);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('11111111-1111-1111-1111-111111111111', 'gm@test.local', '{"full_name": "GM"}'),
@@ -801,6 +801,48 @@ select pg_temp.as_admin();
 update public.worlds set deleted_at = null where id = 'a0000000-0000-0000-0000-000000000000';
 select pg_temp.as_ana();
 select is(pg_temp.v() ->> 'floorId', pg_temp.fid(1)::text, '(9) y al recuperar todo, vuelve a verse');
+
+-- ── (10) Una participación que no está activa no da acceso ───────────────
+select pg_temp.as_admin();
+update public.participations set status = 'left' where id = 'f1000000-0000-0000-0000-000000000000';
+select pg_temp.as_ana();
+select throws_ok($$select pg_temp.v()$$, '42501', null, '(10) Ana con su participación en «left»: no ve la mazmorra');
+select throws_ok($$select * from public.list_player_dungeons(pg_temp.tid(1))$$, '42501', null, '(10) ni la lista');
+select pg_temp.as_admin();
+update public.participations set status = 'dead' where id = 'f1000000-0000-0000-0000-000000000000';
+select pg_temp.as_ana();
+select throws_ok($$select pg_temp.v()$$, '42501', null, '(10) tampoco con su participación en «dead»');
+select pg_temp.as_gm();
+select ok(pg_temp.v() is not null, '(10) el GM sigue entrando (vista previa)');
+select pg_temp.as_admin();
+update public.participations set status = 'active' where id = 'f1000000-0000-0000-0000-000000000000';
+select pg_temp.as_ana();
+select ok(pg_temp.v() is not null, '(10) y al volver a estar activa, Ana vuelve a ver');
+
+-- ── (11) Un piso pedido inválido en una mazmorra sin nada visible: null (no error) ──
+select is(public.get_player_dungeon(pg_temp.did(3), pg_temp.tid(1), pg_temp.fid(9)), null,
+  '(11) mazmorra sin nada visible + piso de otra mazmorra: null, igual que sin piso');
+select is(public.get_player_dungeon(pg_temp.did(2), pg_temp.tid(1), 'ffffffff-ffff-ffff-ffff-ffffffffffff'), null,
+  '(11) otra mazmorra sin nada visible para Los Lobos + piso inexistente: null');
+
+-- ── (12) Un piso grande (60×60) con niebla al azar coincide con la referencia casilla por casilla ──
+select pg_temp.as_admin();
+insert into public.dungeon_floors (id, world_id, dungeon_id, name, position, cols, rows) values
+  (pg_temp.fid(5), 'a0000000-0000-0000-0000-000000000000', pg_temp.did(3), 'Grande', 'a1', 60, 60);
+insert into public.dungeon_rooms (id, world_id, floor_id, x, y, w, h, name) values
+  (pg_temp.rid(12), 'a0000000-0000-0000-0000-000000000000', pg_temp.fid(5), 10, 10, 20, 20, 'Salón enorme');
+insert into public.dungeon_room_states (playthrough_id, room_id, world_id, revealed) values
+  (pg_temp.tid(1), pg_temp.rid(12), 'a0000000-0000-0000-0000-000000000000', true);
+select pg_temp.setfog(pg_temp.tid(1), pg_temp.fid(5), 60, 60,
+  (select string_agg(substr('012', 1 + (get_byte(decode(md5('g' || i::text), 'hex'), 0) % 3), 1), '' order by i)
+   from generate_series(0, 3599) i));
+select pg_temp.as_ana();
+select set_config('t.big', public.get_player_dungeon(pg_temp.did(3), pg_temp.tid(1), pg_temp.fid(5)) ->> 'visible', true);
+select pg_temp.as_admin();
+select is(current_setting('t.big'), pg_temp.ref_visible(pg_temp.tid(1), pg_temp.fid(5)),
+  '(12) piso de 60×60 con niebla al azar: la grilla coincide con la referencia');
+select is(char_length(current_setting('t.big')), 3600, '(12) y mide cols × rows');
+select ok(current_setting('t.big') like '%1%' and current_setting('t.big') like '%0%', '(12) (con unos y ceros)');
 
 select * from finish();
 rollback;

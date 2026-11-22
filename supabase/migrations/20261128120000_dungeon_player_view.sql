@@ -17,13 +17,21 @@
 -- Quién puede llamar: quien juega en esa partida (`my_playthrough_ids()`) o el GM del mundo (vista previa). Cualquier
 -- otra persona, una partida que no existe o está en la papelera, o un mundo en la papelera: 42501, sin decir nada más.
 -- Una mazmorra que no es del mundo de la partida, que no existe o que no tiene nada visible responde `null` (igual
--- en los tres casos, para que nadie pueda sondear). Un `p_floor_id` que no es de esa mazmorra: 22023.
+-- en los tres casos, para que nadie pueda sondear). Un `p_floor_id` que no es de esa mazmorra: 22023, pero solo si la
+-- mazmorra tiene algo visible (si no, null).
+--
+-- Decisiones conscientes:
+--   · una sala revelada pero PARCIALMENTE tapada con el pincel manda su rectángulo completo (x, y, w, h), su nombre y su
+--     texto: basta una casilla visible para que se vea que la sala existe; las casillas tapadas se ven por `visible`;
+--   · `dungeon_events` (los avisos del tiempo real, que ya leen quienes juegan en la partida) lleva `dungeon_id`: no
+--     trae datos, solo dice qué mazmorra cambió.
 
 -- ---------------------------------------------------------------------------
 -- Ayudantes internos (nadie los ejecuta desde afuera)
 -- ---------------------------------------------------------------------------
 
--- Verifica quién llama y devuelve el mundo de la partida. 42501 en cualquier otro caso.
+-- Verifica quién llama y devuelve el mundo de la partida. 42501 en cualquier otro caso. Un jugador entra solo con una
+-- participación ACTIVA en esa partida (una que se fue o murió no da acceso); el GM del mundo siempre entra.
 create function public.dungeon_player_access(p_playthrough_id uuid)
 returns uuid
 language plpgsql
@@ -40,7 +48,15 @@ begin
 
   if v_world is null
      or not (v_world = any (public.my_world_ids()))
-     or not (v_world = any (public.my_gm_world_ids()) or p_playthrough_id = any (public.my_playthrough_ids())) then
+     or not (
+       v_world = any (public.my_gm_world_ids())
+       or (p_playthrough_id = any (public.my_playthrough_ids())
+           and exists (
+             select 1
+             from public.participations pa
+             join public.characters c on c.id = pa.character_id
+             where pa.playthrough_id = p_playthrough_id and pa.status = 'active'
+               and c.player_user_id = (select auth.uid())))) then
     raise exception 'No tenés acceso a esa partida' using errcode = '42501';
   end if;
   return v_world;
@@ -85,8 +101,14 @@ as $$
              else '0'
            end, '' order by k.i)
   from (
-    select c.i, coalesce(substr((select fog.cells from fog), c.i + 1, 1), '0') as sym
+    -- con niebla usable: un símbolo por casilla (se parte el texto una sola vez; un `substr` por casilla sería O(n²))
+    select (u.ord - 1)::int as i, u.sym
+    from fog, unnest(string_to_array(fog.cells, null)) with ordinality as u(sym, ord)
+    union all
+    -- sin niebla usable: todo '0'
+    select c.i, '0'
     from fl, generate_series(0, fl.cols * fl.rows - 1) as c(i)
+    where not exists (select 1 from fog)
   ) k
   left join inside_revealed ins on ins.i = k.i;
 $$;
@@ -136,12 +158,6 @@ begin
     return null;
   end if;
 
-  -- un piso pedido tiene que ser de esta mazmorra (uno de otra mazmorra, de otro mundo o inexistente: error igual)
-  if p_floor_id is not null and not exists (
-       select 1 from public.dungeon_floors f where f.id = p_floor_id and f.dungeon_id = p_dungeon_id) then
-    raise exception 'Ese piso no es de esta mazmorra' using errcode = '22023';
-  end if;
-
   -- los pisos con alguna casilla visible, en orden
   for v_each in
     select f.id, f.name, f.cols, f.rows, f.position
@@ -156,8 +172,15 @@ begin
     end if;
   end loop;
 
+  -- sin nada visible: null, pase lo que pase con el piso pedido (así un piso inválido no distingue una mazmorra de otra)
   if cardinality(v_floor_ids) = 0 then
     return null;
+  end if;
+
+  -- un piso pedido tiene que ser de esta mazmorra (uno de otra mazmorra, de otro mundo o inexistente: error igual)
+  if p_floor_id is not null and not exists (
+       select 1 from public.dungeon_floors f where f.id = p_floor_id and f.dungeon_id = p_dungeon_id) then
+    raise exception 'Ese piso no es de esta mazmorra' using errcode = '22023';
   end if;
 
   -- el piso: el pedido (si tiene algo visible); si no, el del grupo (si su sala está revelada); si no, el primero
