@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { getPlayContext, getPlayState } from "./dungeon-play";
+import { getPlayContext, getPlaythroughRoster, getPlayState } from "./dungeon-play";
 import type { WorldContext } from "./worlds";
 
-type Call = { table: string; select?: string; filters: string[][] };
+type Call = { table: string; select?: string; filters: string[][]; order: string[] };
 
 const mocks = vi.hoisted(() => ({
-  calls: [] as { table: string; select?: string; filters: string[][] }[],
+  calls: [] as { table: string; select?: string; filters: string[][]; order: string[] }[],
   /** Filas que devuelve cada tabla (RLS ya aplicada). */
   rows: {} as Record<string, unknown[]>,
   errors: {} as Record<string, { code?: string }>,
@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 function chain(table: string) {
-  const call: Call = { table, filters: [] };
+  const call: Call = { table, filters: [], order: [] };
   mocks.calls.push(call);
   const proxy: Record<string, unknown> = {};
   proxy.select = (columns: string) => {
@@ -22,6 +22,10 @@ function chain(table: string) {
   };
   proxy.eq = (column: string, value: unknown) => {
     call.filters.push([column, String(value)]);
+    return proxy;
+  };
+  proxy.order = (column: string) => {
+    call.order.push(column);
     return proxy;
   };
   const result = () => {
@@ -111,6 +115,8 @@ describe("getPlayState", () => {
       doors: { [ID(20)]: "open", [ID(21)]: "revealed" },
       pins: { [ID(30)]: { resolved: true } },
       party: { roomId: ID(10) },
+      fog: {},
+      tokens: {},
     });
   });
 
@@ -120,6 +126,8 @@ describe("getPlayState", () => {
       doors: {},
       pins: {},
       party: null,
+      fog: {},
+      tokens: {},
     });
   });
 
@@ -151,6 +159,87 @@ describe("getPlayState", () => {
     );
   });
 
+  test("trae la niebla pintada por piso y las fichas por id", async () => {
+    mocks.rows = {
+      dungeon_fog: [
+        { floor_id: ID(40), cols: 2, rows: 2, cells: "0120" },
+        { floor_id: ID(41), cols: 3, rows: 1, cells: "222" },
+      ],
+      dungeon_tokens: [
+        { id: ID(50), participation_id: ID(60), label: "Lyra", floor_id: ID(40), col: 1, row: 0 },
+        { id: ID(51), participation_id: null, label: "Goblin", floor_id: ID(41), col: 2, row: 0 },
+      ],
+    };
+    const state = await getPlayState(WORLD, DUNGEON, PLAYTHROUGH);
+    expect(state.fog).toEqual({
+      [ID(40)]: { cols: 2, rows: 2, cells: "0120" },
+      [ID(41)]: { cols: 3, rows: 1, cells: "222" },
+    });
+    expect(state.tokens).toEqual({
+      [ID(50)]: {
+        id: ID(50),
+        participationId: ID(60),
+        label: "Lyra",
+        floorId: ID(40),
+        col: 1,
+        row: 0,
+      },
+      [ID(51)]: {
+        id: ID(51),
+        participationId: null,
+        label: "Goblin",
+        floorId: ID(41),
+        col: 2,
+        row: 0,
+      },
+    });
+    expect(state.failed).toBeUndefined();
+  });
+
+  test("ignora una niebla cuyo texto no cuadra con su tamaño", async () => {
+    mocks.rows = {
+      dungeon_fog: [
+        { floor_id: ID(40), cols: 2, rows: 2, cells: "012" },
+        { floor_id: ID(41), cols: 2, rows: 1, cells: "0x" },
+        { floor_id: ID(42), cols: 2, rows: 1, cells: "12" },
+      ],
+    };
+    expect((await getPlayState(WORLD, DUNGEON, PLAYTHROUGH)).fog).toEqual({
+      [ID(42)]: { cols: 2, rows: 1, cells: "12" },
+    });
+  });
+
+  test("lee la niebla y las fichas solo de esa partida, ese mundo y esa mazmorra", async () => {
+    await getPlayState(WORLD, DUNGEON, PLAYTHROUGH);
+    for (const table of ["dungeon_fog", "dungeon_tokens"]) {
+      const call = mocks.calls.find((one) => one.table === table);
+      expect(call?.filters).toEqual(
+        expect.arrayContaining([
+          ["playthrough_id", PLAYTHROUGH],
+          ["world_id", WORLD],
+          ["dungeon_id", DUNGEON],
+        ]),
+      );
+    }
+  });
+
+  test.each(["dungeon_fog", "dungeon_tokens"])(
+    "un error leyendo %s devuelve vacío con failed: true",
+    async (table) => {
+      mocks.rows = { dungeon_room_states: [{ room_id: ID(10), revealed: true, visited: true }] };
+      mocks.errors = { [table]: { code: "XX000" } };
+      expect(await getPlayState(WORLD, DUNGEON, PLAYTHROUGH)).toEqual({
+        rooms: {},
+        doors: {},
+        pins: {},
+        party: null,
+        fog: {},
+        tokens: {},
+        failed: true,
+      });
+    },
+  );
+
   test("ante un error de lectura devuelve vacío con failed: true", async () => {
     mocks.rows = { dungeon_room_states: [{ room_id: ID(10), revealed: true, visited: true }] };
     mocks.errors = { dungeon_door_states: { code: "XX000" } };
@@ -159,6 +248,8 @@ describe("getPlayState", () => {
       doors: {},
       pins: {},
       party: null,
+      fog: {},
+      tokens: {},
       failed: true,
     });
   });
@@ -169,9 +260,65 @@ describe("getPlayState", () => {
       doors: {},
       pins: {},
       party: null,
+      fog: {},
+      tokens: {},
     });
     expect(await getPlayState(WORLD, "x", PLAYTHROUGH)).toMatchObject({ rooms: {} });
     expect(await getPlayState(WORLD, DUNGEON, "x")).toMatchObject({ rooms: {} });
+    expect(mocks.calls).toEqual([]);
+  });
+});
+
+describe("getPlaythroughRoster", () => {
+  test("lista las participaciones activas con el nombre del personaje, en orden de llegada", async () => {
+    mocks.rows = {
+      participations: [
+        { id: ID(60), characters: { name: "Lyra" } },
+        { id: ID(61), characters: { name: "Brann" } },
+      ],
+    };
+    expect(await getPlaythroughRoster(WORLD, PLAYTHROUGH)).toEqual({
+      entries: [
+        { participationId: ID(60), name: "Lyra" },
+        { participationId: ID(61), name: "Brann" },
+      ],
+      failed: false,
+    });
+    const call = mocks.calls.find((one) => one.table === "participations");
+    expect(call?.filters).toEqual([
+      ["playthrough_id", PLAYTHROUGH],
+      ["world_id", WORLD],
+      ["status", "active"],
+    ]);
+    expect(call?.order).toEqual(["joined_at", "id"]);
+  });
+
+  test("salta las participaciones sin personaje legible", async () => {
+    mocks.rows = {
+      participations: [
+        { id: ID(60), characters: null },
+        { id: ID(61), characters: { name: "" } },
+        { id: ID(63), characters: { name: "   " } },
+        { id: ID(62), characters: { name: "  Brann " } },
+      ],
+    };
+    expect(await getPlaythroughRoster(WORLD, PLAYTHROUGH)).toEqual({
+      entries: [{ participationId: ID(62), name: "Brann" }],
+      failed: false,
+    });
+  });
+
+  test("un error de lectura se distingue de «no hay jugadores»", async () => {
+    mocks.errors = { participations: { code: "XX000" } };
+    expect(await getPlaythroughRoster(WORLD, PLAYTHROUGH)).toEqual({ entries: [], failed: true });
+    mocks.errors = {};
+    mocks.rows = { participations: [] };
+    expect(await getPlaythroughRoster(WORLD, PLAYTHROUGH)).toEqual({ entries: [], failed: false });
+  });
+
+  test("ids que no son UUID: falla sin tocar la base", async () => {
+    expect(await getPlaythroughRoster("x", PLAYTHROUGH)).toEqual({ entries: [], failed: true });
+    expect(await getPlaythroughRoster(WORLD, "x")).toEqual({ entries: [], failed: true });
     expect(mocks.calls).toEqual([]);
   });
 });

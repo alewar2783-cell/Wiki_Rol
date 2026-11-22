@@ -5,7 +5,7 @@ import { es } from "@/i18n/es";
 import { canPlace, type Tool } from "@/lib/dungeons/editor";
 import type { PinFields } from "@/lib/dungeons/pin-draft";
 import type { PlayInfo } from "@/lib/dungeons/play-types";
-import { EMPTY_PLAY_STATE, partyPlace, playCounts } from "@/lib/dungeons/play-view";
+import { partyPlace, playCounts } from "@/lib/dungeons/play-view";
 import type { DoorKind, Floor, FloorContent, Rect, RoomType } from "@/lib/dungeons/types";
 import {
   createRoom,
@@ -18,20 +18,20 @@ import {
   updateRoomRect,
 } from "@/server/actions/dungeons";
 import { useMediaQuery } from "../maps/use-media-query";
+import { DirectToolsView } from "./direct-tools";
 import { DoorMenu } from "./door-menu";
 import { DungeonGridView } from "./dungeon-grid";
 import type { DungeonInfo } from "./dungeon-settings";
 import { EditExtras } from "./edit-extras";
 import { PinEditorPanel, type PinEditor } from "./pin-editor-panel";
 import { PlayPanelView } from "./play-panel";
-import { PlayToolsView } from "./play-toolbar";
 import { RoomForm } from "./room-form";
 import { RoomPinsView, RoomSheetView } from "./room-sheet";
 import { ToolBar } from "./tool-bar";
+import { TokenPanelView } from "./token-panel";
 import { useDoorPinTools } from "./use-door-pin-tools";
+import { useDirectMode } from "./use-direct-mode";
 import { useDungeonRun } from "./use-dungeon-run";
-import { usePlayRun } from "./use-play-run";
-import { usePlayTools } from "./use-play-tools";
 import { useRoomDrag } from "./use-room-drag";
 import { DEFAULT_CELL, MAX_CELL, MIN_CELL, ZoomBar } from "./zoom-bar";
 
@@ -110,24 +110,20 @@ export function DungeonScreen({ dungeon, floors, floor, content, worldSlug, play
     onReject: () => setError(es.dungeons.errors.overlap),
   });
 
-  const playRun = usePlayRun({
+  const direct = useDirectMode({
     worldSlug,
     dungeonId: dungeon.id,
-    floorId: floor.id,
+    floor,
+    floors,
     rooms,
     doors: content.doors,
-    state: play?.state ?? null,
-    setError,
-  });
-  const playTools = usePlayTools({
-    active: canDirect,
+    play,
+    canDirect,
     cell,
-    rooms,
-    // Soltar la ficha donde ya estaba no hace nada (para revelar de nuevo está tocar la sala)
-    onDrop: (roomId) => {
-      if (playRun.shown?.party?.roomId !== roomId) void playRun.moveParty(roomId);
-    },
+    setError,
+    onSelectRoom: setSelectedRoomId,
   });
+  const { playRun, playTools, fogPaint, paintActive, shownPlay } = direct;
 
   const tools = useDoorPinTools({
     active: editing,
@@ -249,25 +245,6 @@ export function DungeonScreen({ dungeon, floors, floor, content, worldSlug, play
   const zoom = (delta: number) =>
     setCell((value) => Math.min(MAX_CELL, Math.max(MIN_CELL, value + delta)));
 
-  // Dirigir: según la herramienta, un toque sobre una sala la revela o lleva al grupo; sobre una puerta o un pin
-  // cambia su estado. Tocar una sala siempre la elige, para ver su ficha.
-  const directTool = playTools.tool;
-  const directRoomClick = (roomId: string) => {
-    setSelectedRoomId(roomId);
-    if (!canDirect) return;
-    if (directTool === "reveal") void playRun.toggleRoom(roomId);
-    else if (directTool === "party") void playRun.moveParty(roomId);
-  };
-  const directDoorClick = (doorId: string) => {
-    const door = content.doors.find((one) => one.id === doorId);
-    if (door) void playRun.cycleDoor(door);
-  };
-  const busy = playRun.pending;
-  // «Revelar piso» toca solo salas; «Ocultar piso» también borra el estado de las puertas
-  const floorBusy = busy.rooms + busy.floor + busy.party > 0;
-  const hideBusy = floorBusy || busy.doors > 0;
-  const shownPlay = playRun.shown ?? EMPTY_PLAY_STATE;
-
   // El gesto en curso manda; si no, la sala que se está creando (ya pedida al servidor)
   const shownRooms = drag.preview
     ? rooms.map((room) =>
@@ -329,13 +306,11 @@ export function DungeonScreen({ dungeon, floors, floor, content, worldSlug, play
         editing={editing}
         tool={tool}
         error={error}
-        pending={pending || playRun.anyPending}
+        pending={pending || playRun.anyPending || fogPaint.saving}
         onToggleEdit={() => switchMode(mode === "edit" ? "view" : "edit")}
         directing={directing}
         onToggleDirect={() => switchMode(mode === "direct" ? "view" : "direct")}
-        directTools={
-          canDirect ? <PlayToolsView tool={directTool} onTool={playTools.setTool} /> : null
-        }
+        directTools={canDirect ? <DirectToolsView direct={direct} /> : null}
         onTool={(next) => {
           setTool(next);
           setSelectedDoorId(null);
@@ -349,15 +324,25 @@ export function DungeonScreen({ dungeon, floors, floor, content, worldSlug, play
             {/* Los gestos se escuchan en este contenedor (el plano sigue siendo una vista pura) */}
             <div
               data-dungeon-canvas=""
-              {...(editing ? handlers : {})}
-              style={{ width: "fit-content", touchAction: editing ? "none" : undefined }}
+              {...(editing ? handlers : direct.canvasHandlers)}
+              style={{
+                width: "fit-content",
+                // Con el pincel (como al editar) el plano no se desplaza con el dedo: el gesto pinta
+                touchAction: editing || paintActive ? "none" : undefined,
+              }}
             >
               <DungeonGridView
                 floor={floor}
                 content={{ ...content, rooms: shownRooms }}
                 cell={cell}
                 selectedRoomId={selectedRoomId}
-                onRoomClick={editing ? undefined : directing ? directRoomClick : setSelectedRoomId}
+                onRoomClick={
+                  editing || paintActive
+                    ? undefined
+                    : directing
+                      ? direct.roomClick
+                      : setSelectedRoomId
+                }
                 ghost={ghost ?? undefined}
                 resizeHandle={editing && tool === "select"}
                 editing={editing}
@@ -366,15 +351,27 @@ export function DungeonScreen({ dungeon, floors, floor, content, worldSlug, play
                 onPinActivate={editing ? activatePin : undefined}
                 onDoorActivate={editing ? activateDoor : undefined}
                 play={directing && play ? shownPlay : undefined}
-                roomToggle={canDirect && directTool === "reveal"}
-                onDoorClick={canDirect && directTool === "door" ? directDoorClick : undefined}
+                roomToggle={canDirect && direct.directTool === "reveal"}
+                onDoorClick={
+                  canDirect && direct.directTool === "door" ? direct.doorClick : undefined
+                }
                 onPinClick={
-                  canDirect && directTool === "pin" ? (id) => void playRun.togglePin(id) : undefined
+                  canDirect && direct.directTool === "pin"
+                    ? (id) => void playRun.togglePin(id)
+                    : undefined
                 }
                 onPartyPointerDown={
-                  canDirect && directTool === "party" ? playTools.onPartyPointerDown : undefined
+                  canDirect && direct.directTool === "party"
+                    ? playTools.onPartyPointerDown
+                    : undefined
                 }
                 partyAt={playTools.partyAt}
+                fog={
+                  directing && play
+                    ? { cells: fogPaint.cells, previewRect: fogPaint.previewRect }
+                    : undefined
+                }
+                tokens={direct.tokenLayer}
               />
             </div>
           </div>
@@ -393,16 +390,18 @@ export function DungeonScreen({ dungeon, floors, floor, content, worldSlug, play
               place={partyPlace(rooms, shownPlay.party)}
               canChange={canDirect}
               revealOnEnter={playRun.revealOnEnter}
-              floorBusy={floorBusy}
-              hideBusy={hideBusy}
-              partyBusy={busy.party > 0}
+              revealToggle={direct.directTool === "party"}
+              floorBusy={direct.floorBusy}
+              hideBusy={direct.hideBusy}
+              partyBusy={playRun.pending.party > 0}
               readFailed={playRun.readFailed}
               onRevealOnEnter={playRun.setRevealOnEnter}
               onRevealFloor={() => void playRun.setFloor("all")}
-              onHideFloor={() => void playRun.setFloor("none")}
+              onHideFloor={() => void direct.hideFloor()}
               onRemoveParty={() => void playRun.moveParty(null)}
             />
           )}
+          {direct.tokenPanel && <TokenPanelView {...direct.tokenPanel} />}
           {editing && selectedDoor && (
             <DoorMenu
               kind={selectedDoor.kind}

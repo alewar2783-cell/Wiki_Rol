@@ -9,12 +9,24 @@ import {
   type PlayOverrides,
 } from "./play-optimistic";
 import type { PlayState } from "./play-types";
+import type { Token } from "./tokens";
+
+const tk = (id: string): Token => ({
+  id,
+  participationId: null,
+  label: id,
+  floorId: "f1",
+  col: 0,
+  row: 0,
+});
 
 const server = (extra: Partial<PlayState> = {}): PlayState => ({
   rooms: {},
   doors: {},
   pins: {},
   party: null,
+  fog: {},
+  tokens: {},
   ...extra,
 });
 
@@ -99,6 +111,41 @@ describe("applyOverrides", () => {
   it("el grupo sin fila parte de «sin sala»", () => {
     const moved = putOverride(EMPTY_OVERRIDES, "party", "party", { base: null, value: "r2" });
     expect(applyOverrides(server(), moved).party).toEqual({ roomId: "r2" });
+  });
+
+  it("una ficha movida se ve ya en su casilla nueva; una quitada, sin fila", () => {
+    const here = { ...tk("t1"), col: 1, row: 1 };
+    const state = server({ tokens: { t1: here, t2: tk("t2") } });
+    const moved = putOverride(EMPTY_OVERRIDES, "tokens", "t1", {
+      base: here,
+      value: { ...here, col: 4, row: 2 },
+    });
+    expect(applyOverrides(state, moved).tokens.t1).toMatchObject({ col: 4, row: 2 });
+    const removed = putOverride(EMPTY_OVERRIDES, "tokens", "t2", { base: tk("t2"), value: null });
+    expect("t2" in applyOverrides(state, removed).tokens).toBe(false);
+    expect("t1" in applyOverrides(state, removed).tokens).toBe(true);
+  });
+
+  it("una ficha puesta se ve ya con su id provisorio; cuando llega la de verdad deja de dibujarse", () => {
+    const fresh = { ...tk("new:p1"), participationId: "p1" };
+    const put = putOverride(EMPTY_OVERRIDES, "tokens", "new:p1", { base: null, value: fresh });
+    expect(applyOverrides(server(), put).tokens["new:p1"]).toEqual(fresh);
+    // el servidor ya trae la ficha de ese jugador (con su id real): no se dibujan dos
+    const real = { ...tk("t9"), participationId: "p1" };
+    const arrived = server({ tokens: { t9: real } });
+    expect(applyOverrides(arrived, put)).toBe(arrived);
+  });
+
+  it("un cambio de ficha deja de valer si el servidor ya no la tiene como estaba", () => {
+    const base = tk("t1");
+    const moved = putOverride(EMPTY_OVERRIDES, "tokens", "t1", {
+      base,
+      value: { ...base, col: 3 },
+    });
+    const other = server({ tokens: { t1: { ...base, col: 7 } } });
+    expect(applyOverrides(other, moved)).toBe(other);
+    const gone = server();
+    expect(applyOverrides(gone, moved)).toBe(gone);
   });
 
   it("no modifica el estado que recibe", () => {

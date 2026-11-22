@@ -473,6 +473,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"dungeon_fog": {
+                  Row: {
+                    "cells": string,"cols": number,"created_at": string,"dungeon_id": string,"floor_id": string,"playthrough_id": string,"rows": number,"updated_at": string,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cells": string,"cols": number,"created_at"?: string,"dungeon_id": string,"floor_id": string,"playthrough_id": string,"rows": number,"updated_at"?: string,"world_id": string
+                  }
+                  Update: {
+                    "cells"?: string,"cols"?: number,"created_at"?: string,"dungeon_id"?: string,"floor_id"?: string,"playthrough_id"?: string,"rows"?: number,"updated_at"?: string,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "dungeon_fog_floor_id_dungeon_id_fkey"
+      columns: ["floor_id","dungeon_id"]
+isOneToOne: false
+      referencedRelation: "dungeon_floors"
+      referencedColumns: ["id","dungeon_id"]
+    },{
+      foreignKeyName: "dungeon_fog_floor_id_world_id_fkey"
+      columns: ["floor_id","world_id"]
+isOneToOne: false
+      referencedRelation: "dungeon_floors"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "dungeon_fog_playthrough_id_world_id_fkey"
+      columns: ["playthrough_id","world_id"]
+isOneToOne: false
+      referencedRelation: "playthroughs"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "dungeon_fog_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"dungeon_parties": {
                   Row: {
                     "created_at": string,"dungeon_id": string,"playthrough_id": string,"room_id": string | null,"updated_at": string,"world_id": string
@@ -633,6 +671,50 @@ isOneToOne: false
       referencedColumns: ["id","world_id"]
     },{
       foreignKeyName: "dungeon_rooms_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"dungeon_tokens": {
+                  Row: {
+                    "col": number,"created_at": string,"dungeon_id": string,"floor_id": string,"id": string,"label": string,"participation_id": string | null,"playthrough_id": string,"row": number,"updated_at": string,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "col": number,"created_at"?: string,"dungeon_id": string,"floor_id": string,"id"?: string,"label": string,"participation_id"?: string | null,"playthrough_id": string,"row": number,"updated_at"?: string,"world_id": string
+                  }
+                  Update: {
+                    "col"?: number,"created_at"?: string,"dungeon_id"?: string,"floor_id"?: string,"id"?: string,"label"?: string,"participation_id"?: string | null,"playthrough_id"?: string,"row"?: number,"updated_at"?: string,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "dungeon_tokens_floor_id_dungeon_id_fkey"
+      columns: ["floor_id","dungeon_id"]
+isOneToOne: false
+      referencedRelation: "dungeon_floors"
+      referencedColumns: ["id","dungeon_id"]
+    },{
+      foreignKeyName: "dungeon_tokens_floor_id_world_id_fkey"
+      columns: ["floor_id","world_id"]
+isOneToOne: false
+      referencedRelation: "dungeon_floors"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "dungeon_tokens_participation_id_world_id_fkey"
+      columns: ["participation_id","world_id"]
+isOneToOne: false
+      referencedRelation: "participations"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "dungeon_tokens_playthrough_id_world_id_fkey"
+      columns: ["playthrough_id","world_id"]
+isOneToOne: false
+      referencedRelation: "playthroughs"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "dungeon_tokens_world_id_fkey"
       columns: ["world_id"]
 isOneToOne: false
       referencedRelation: "worlds"
@@ -2167,6 +2249,9 @@ isOneToOne: false
                            },
 "dungeon_move_party":
 { Args: { "p_dungeon_id": string,"p_playthrough_id": string,"p_reveal": boolean,"p_room_id": string }; Returns: undefined
+                           },
+"dungeon_move_token":
+{ Args: { "p_col": number,"p_floor_id": string,"p_reveal": boolean,"p_row": number,"p_token_id": string }; Returns: undefined
                            },
 "effect_assert_source":
 { Args: { "p_id": string,"p_kind": string }; Returns: Record<string, unknown>

@@ -190,10 +190,11 @@ test("Dirigir: el GM revela salas, abre una puerta, resuelve un pin y mueve al g
   await expect(room(roomB)).toHaveAttribute("data-room-revealed", "false");
   await expect(gm.locator("[data-party-token]")).toHaveCount(0);
   await expect(partyPlace(gm)).toHaveText("El grupo todavía no está en el plano.");
-  await expect(gm.locator("[data-reveal-on-enter]")).toBeChecked();
 
   // Grupo sin «Revelar al entrar»: llega a la sala A y esta sigue oculta
   await pickDirectTool(gm, "party");
+  // (el interruptor se ve solo con la herramienta Grupo: con la de Jugadores se ve el de las fichas, que es el mismo estado)
+  await expect(gm.locator("[data-reveal-on-enter]")).toBeChecked();
   await gm.locator("[data-reveal-on-enter]").uncheck();
   await room(roomA).click({ position: { x: 4, y: 4 } });
   await expect(gm.locator("[data-party-token]")).toHaveCount(1);

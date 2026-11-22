@@ -87,7 +87,7 @@ wiki-rol/
 │       ├── imagen/[assetId]/editar/       # Editor de imágenes (F9a, solo GM; Konva); ../ (sin editar) es el archivo de la imagen
 │   │       ├── timeline/[timelineId]/
 │   │       ├── grafo/                         # Grafo de conexiones (F10a): pantalla y filtros por la dirección
-│   │       ├── mazmorras/[dungeonId]/         # Mazmorras (etapas 1 y 2a, solo GM): la lista y la pantalla de una mazmorra (`?piso=` elige el piso; la página carga también el estado de la partida en curso)
+│   │       ├── mazmorras/[dungeonId]/         # Mazmorras (etapas 1, 2a y 2b, solo GM): la lista y la pantalla de una mazmorra (`?piso=` elige el piso; la página carga también el estado de la partida en curso y, para el GM, la lista de jugadores de la partida)
 │   │       ├── simulador/                     # Simulador de combate (parte 1, solo GM): armar bandos, pelea única y paso a paso
 │   │       ├── campaigns/[campaignId]/        # Campaña: descripción y sus partidas
 │   │       ├── play/[playthroughId]/          # Partida: grupo, sesiones, roll log, notas
@@ -102,7 +102,7 @@ wiki-rol/
 │   │   ├── ui/                   # shadcn/ui (primitivos genéricos)
 │   │   ├── graph/                # Grafo (F10a): lienzo Cytoscape, barra de filtros, lista, avisos, vista previa y panel «Conexiones» (partes *View testeables)
 │   │   ├── combat/               # Simulador de combate (parte 1): armado de bandos, enemigo rápido, editor «¿Y si…?», corrida y registro (partes *View puras) — lógica en lib/combat/ y engines/combat/
-│   │   ├── dungeons/             # Mazmorras (etapas 1 y 2a): plano SVG, ficha, barra de herramientas, gestos, formularios, generador, bloque y modo «Dirigir» (barra, panel, ganchos; partes *View puras y testeables) — lógica pura en lib/dungeons/
+│   │   ├── dungeons/             # Mazmorras (etapas 1, 2a y 2b): plano SVG, ficha, barra de herramientas, gestos, formularios, generador, bloque y modo «Dirigir» (barra, panel, pincel de niebla, fichas de jugadores, ganchos; partes *View puras y testeables) — lógica pura en lib/dungeons/
 │   │   └── shell/                # Sidebar, Topbar, Breadcrumbs, CommandPalette
 │   ├── features/                 # Un directorio por dominio (vertical slices)
 │   │   ├── editor/               # Árbol de bloques, registro de tipos, DnD, slash menu
@@ -153,7 +153,7 @@ wiki-rol/
 │   │   ├── graph/                # Grafo (F10a), lógica pura: tipos y lectura de la respuesta, parámetros de la dirección, estilo (tamaños, colores con contraste, aristas, íconos) y elementos de Cytoscape
 │   │   ├── fog/                  # Niebla de guerra (F9b), lógica pura: máscara (grilla de bits), historial, esquema Zod, elección de partida
 │   │   ├── combat/               # Simulador de combate (parte 1), lógica pura: registro en español, ficha → combatiente y mapa de stats
-│   │   ├── dungeons/             # Mazmorras (etapa 1), lógica pura: tipos, límites, geometría, esquemas Zod, generador con semilla, generador de contenido de salas con sus tablas de frases (1b), gestos del editor, borrador del pin y estado por partida (2a: `play-types`, `play-schema`, `play-view`, `play-optimistic`)
+│   │   ├── dungeons/             # Mazmorras (etapa 1), lógica pura: tipos, límites, geometría, esquemas Zod, generador con semilla, generador de contenido de salas con sus tablas de frases (1b), gestos del editor, borrador del pin y estado por partida (2a: `play-types`, `play-schema`, `play-view`, `play-optimistic`) y niebla pintada y fichas (2b: `fog`, `fog-history`, `fog-edit`, `fog-gesture`, `fog-view`, `tokens`, `token-plan`, `token-view`)
 │   │   ├── supabase-browser.ts
 │   │   └── database.types.ts     # Generado: `supabase gen types`
 │   ├── stores/                   # Zustand globales (audio, ui, rollLog)
@@ -202,6 +202,17 @@ Función pedida el 2026-11-17 (fuera del ROADMAP original; ver [guía](guias/maz
 | Base | `supabase/migrations/20261126120000_dungeon_play_state.sql` (cuatro tablas de estado, `dungeon_events`, `player_visible`, `dungeon_move_party`); tipos en `src/lib/database.types.ts` |
 | Pruebas | Vitest junto al código; pgTAP `supabase/tests/dungeon_play_state.test.sql`; e2e `e2e/dungeons-play.spec.ts`; el seed («Mazmorras, etapa 2a», al final de `supabase/seed.sql`) trae estado de ejemplo |
 | Textos | `src/i18n/es.ts` (`dungeons.play`, `dungeons.pinForm.playerVisible`) |
+
+**Etapa 2b (pincel de niebla y fichas de jugadores;** ver [guía](guias/mazmorras-2b-pincel-y-fichas.md)**):**
+
+| Qué | Dónde |
+|---|---|
+| Lógica pura | `src/lib/dungeons/fog.ts` (pintar con pincel o rectángulo, `visibleGrid`: la **única** definición de «casilla visible»), `fog-history.ts` (deshacer, hasta 20 pasos), `fog-edit.ts` (la niebla que se ve + cola de guardados con vuelta atrás), `fog-gesture.ts` (un trazo del puntero) y `fog-view.ts` (de casillas a tiras y bordes para dibujar poco), `tokens.ts` (tipo, color por orden y `nextFreeCell`), `token-plan.ts` (qué hace cada toque) y `token-view.ts` (iniciales, apilado, filas del panel, casilla de un punto); `play-types.ts` y `play-schema.ts` ganan `fog`, `tokens` y los esquemas de las acciones. Cada uno con su `*.test.ts` |
+| Componentes | `src/components/dungeons/`: `fog-toolbar.tsx` (fila del pincel), `fog-layer-marks.tsx` (capa SVG de la niebla), `token-marks.tsx` (las fichas en el plano), `token-panel.tsx` (panel «Jugadores»), `direct-tools.tsx` (los botones de Dirigir y la fila del pincel), `use-fog-paint.ts` (puntero → casillas → guardado), `use-token-drag.ts` (arrastrar y tocar), `use-token-run.ts` (poner, mover y quitar fichas con vuelta atrás) y `use-direct-mode.ts` (junta todo lo de Dirigir para que `dungeon-screen.tsx` no pase de ~400 líneas) |
+| Servidor | `src/server/actions/dungeon-tokens.ts` (`saveDungeonFog`, `clearDungeonFog`, `addToken`, `moveToken`, `removeToken`; las ayudas comunes con la 2a están en `dungeon-play-core.ts`) y `src/server/queries/dungeon-play.ts` (`getPlayState` trae también `fog` y `tokens`; `getPlaythroughRoster`: los jugadores activos de la partida, solo para la página del GM) |
+| Base | `supabase/migrations/20261127120000_dungeon_fog_tokens.sql` (`dungeon_fog`, `dungeon_tokens`, disparadores, avisos, `dungeon_move_token`); tipos en `src/lib/database.types.ts` |
+| Pruebas | Vitest junto al código; pgTAP `supabase/tests/dungeon_fog_tokens.test.sql`; e2e `e2e/dungeons-fog.spec.ts`; el seed («Mazmorras, etapa 2b», al final de `supabase/seed.sql`) trae niebla y fichas de ejemplo |
+| Textos | `src/i18n/es.ts` (`dungeons.play.paint`, `dungeons.play.players`, `dungeons.play.tools`, `dungeons.play.toolHints`) |
 
 **Regla del proyecto que se cumplió acá:** cada pantalla con estado tiene una **vista pura** (`DungeonGridView`, `RoomSheetView`, `PinFormView`, `DungeonEmbedView`, `GenerateDialogView`, `PlayToolsView`, `PlayPanelView`…) que se prueba con `renderToStaticMarkup`, porque Vitest no trae una librería de DOM.
 

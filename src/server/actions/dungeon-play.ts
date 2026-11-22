@@ -1,8 +1,6 @@
 "use server";
 
-import { refresh, revalidatePath } from "next/cache";
 import { z } from "zod";
-import { es } from "@/i18n/es";
 import {
   doorStateInput,
   floorRevealInput,
@@ -10,73 +8,28 @@ import {
   pinResolvedInput,
   roomStateInput,
 } from "@/lib/dungeons/play-schema";
-import { getPlayContext } from "@/server/queries/dungeon-play";
-import { getWorldContext } from "@/server/queries/worlds";
-import { createSupabaseServerClient } from "@/server/supabase";
+import {
+  base,
+  done,
+  errors,
+  fail,
+  failure,
+  invalid,
+  run,
+  settle,
+  type PlayOutcome,
+} from "./dungeon-play-core";
 
 // Dirigir una mazmorra (mazmorras, etapa 2): cambiar el estado de salas, puertas y pines de LA PARTIDA EN
 // CURSO del GM, mover al grupo y revelar u ocultar un piso entero. Cada acción valida con zod ANTES de tocar
 // la base, comprueba que quien llama es GM, que no está en «Ver como…» y que hay una partida en curso; esa
-// partida (y el mundo) las decide el servidor, nunca el cliente. Las escrituras encadenan `.select(...)`:
-// un cambio que RLS deja en 0 filas no devuelve error, así que 0 filas cuenta como fallo donde la fila
-// tiene que existir.
+// partida (y el mundo) las decide el servidor, nunca el cliente. Los ayudantes comunes (`run`, `settle`, …)
+// están en `dungeon-play-core.ts`; la niebla pintada y las fichas de jugadores, en `dungeon-tokens.ts`.
 
-export type PlayOutcome = { ok: true } | { ok: false; error: string };
-
-type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>;
-type DbError = { code?: string; message?: string };
-type Written = { error: DbError | null; data: unknown[] | null };
-type Target = { worldId: string; playthroughId: string };
-
-const errors = es.dungeons.errors;
-const failure = (error: string) => ({ ok: false as const, error });
+export type { PlayOutcome };
 
 /** Cuántos ids caben en un filtro `in (...)` sin armar una URL enorme (una sala ocupa ~37 letras). */
 const CHUNK = 100;
-
-/** Traduce el error de la base: 23514 = valor no válido o sala de otra mazmorra; lo demás (RLS, otro mundo, …) = failed. */
-function fail(error: DbError) {
-  if (error.code === "23514") return failure(errors.invalid);
-  return failure(errors.failed);
-}
-
-/** Termina bien: refresca la pantalla y las dos pantallas de mazmorras. */
-function done(): PlayOutcome {
-  refresh();
-  revalidatePath("/w/[worldSlug]/mazmorras", "page");
-  revalidatePath("/w/[worldSlug]/mazmorras/[dungeonId]", "page");
-  return { ok: true };
-}
-
-/** Resultado de una escritura que pidió `.select(...)`; 0 filas = no se pudo. */
-function settle(result: Written): PlayOutcome {
-  if (result.error) return fail(result.error);
-  if (!result.data || result.data.length === 0) return failure(errors.failed);
-  return done();
-}
-
-/**
- * Corre una escritura sobre la partida en curso: solo el GM del mundo, fuera de «Ver como…» (que es para
- * mirar) y con una partida en curso (si no, no hay a quién anotarle el estado).
- */
-async function run(
-  worldSlug: string,
-  write: (supabase: Supabase, target: Target) => Promise<PlayOutcome>,
-): Promise<PlayOutcome> {
-  const world = await getWorldContext(worldSlug);
-  if (!world || world.myRole !== "gm") return failure(errors.onlyGm);
-  const context = await getPlayContext(world);
-  if (context.reason === "view-as") return failure(es.dice.errors.viewAs);
-  if (context.reason !== null) return failure(es.dungeons.play.errors.noPlaythrough);
-  return write(await createSupabaseServerClient(), {
-    worldId: world.id,
-    playthroughId: context.playthroughId,
-  });
-}
-
-const worldSlugSchema = z.string().min(1).max(100);
-const base = z.object({ worldSlug: worldSlugSchema });
-const invalid = () => failure(errors.invalid);
 
 const chunks = <T>(items: T[]): T[][] => {
   const parts: T[][] = [];

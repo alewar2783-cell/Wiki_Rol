@@ -1,12 +1,16 @@
 import "server-only";
 import { z } from "zod";
+import { isValidFog } from "@/lib/dungeons/fog";
 import type {
   DoorState,
+  FogState,
   PinState,
   PlayContext,
   PlayState,
+  Roster,
   RoomState,
 } from "@/lib/dungeons/play-types";
+import type { Token } from "@/lib/dungeons/tokens";
 import { createSupabaseServerClient } from "@/server/supabase";
 import { getViewAs } from "@/server/queries/view-as";
 import type { WorldContext } from "@/server/queries/worlds";
@@ -29,12 +33,20 @@ export async function getPlayContext(world: WorldContext): Promise<PlayContext> 
   return { reason: null, playthroughId: current.id, playthroughName: current.name };
 }
 
-const emptyState = (): PlayState => ({ rooms: {}, doors: {}, pins: {}, party: null });
+const emptyState = (): PlayState => ({
+  rooms: {},
+  doors: {},
+  pins: {},
+  party: null,
+  fog: {},
+  tokens: {},
+});
 
 /**
  * El estado de una mazmorra para una partida: salas, puertas y pines (solo los de esa mazmorra, que se
- * reconocen por el piso del que cuelgan) y la ficha del grupo. Los estados vienen indexados por id. Ante
- * un error de lectura devuelve el estado vacío con `failed: true`: quien ya tenía un estado debe conservarlo.
+ * reconocen por el piso del que cuelgan), la ficha del grupo, la niebla pintada (por piso) y las fichas de
+ * jugadores. Los estados vienen indexados por id. Ante un error de lectura devuelve el estado vacío con
+ * `failed: true`: quien ya tenía un estado debe conservarlo.
  */
 export async function getPlayState(
   worldId: string,
@@ -44,7 +56,7 @@ export async function getPlayState(
   if (!isUuid(worldId) || !isUuid(dungeonId) || !isUuid(playthroughId)) return emptyState();
   const supabase = await createSupabaseServerClient();
 
-  const [rooms, doors, pins, party] = await Promise.all([
+  const [rooms, doors, pins, party, fogRows, tokenRows] = await Promise.all([
     supabase
       .from("dungeon_room_states")
       .select("room_id, revealed, visited, dungeon_rooms!inner(dungeon_floors!inner(dungeon_id))")
@@ -72,8 +84,20 @@ export async function getPlayState(
       .eq("dungeon_id", dungeonId)
       .eq("world_id", worldId)
       .maybeSingle(),
+    supabase
+      .from("dungeon_fog")
+      .select("floor_id, cols, rows, cells")
+      .eq("playthrough_id", playthroughId)
+      .eq("world_id", worldId)
+      .eq("dungeon_id", dungeonId),
+    supabase
+      .from("dungeon_tokens")
+      .select("id, participation_id, label, floor_id, col, row")
+      .eq("playthrough_id", playthroughId)
+      .eq("world_id", worldId)
+      .eq("dungeon_id", dungeonId),
   ]);
-  if (rooms.error || doors.error || pins.error || party.error) {
+  if (rooms.error || doors.error || pins.error || party.error || fogRows.error || tokenRows.error) {
     return { ...emptyState(), failed: true };
   }
 
@@ -88,11 +112,60 @@ export async function getPlayState(
   }
   const pinStates: Record<string, PinState> = {};
   for (const row of pins.data ?? []) pinStates[row.pin_id] = { resolved: row.resolved };
+  const fog: Record<string, FogState> = {};
+  for (const row of fogRows.data ?? []) {
+    // la base ya lo garantiza (check y disparador); un texto que no cuadra se ignora en vez de romper la pantalla
+    if (isValidFog(row.cells, row.cols, row.rows)) {
+      fog[row.floor_id] = { cols: row.cols, rows: row.rows, cells: row.cells };
+    }
+  }
+  const tokens: Record<string, Token> = {};
+  for (const row of tokenRows.data ?? []) {
+    tokens[row.id] = {
+      id: row.id,
+      participationId: row.participation_id,
+      label: row.label,
+      floorId: row.floor_id,
+      col: row.col,
+      row: row.row,
+    };
+  }
 
   return {
     rooms: roomStates,
     doors: doorStates,
     pins: pinStates,
     party: party.data ? { roomId: party.data.room_id } : null,
+    fog,
+    tokens,
   };
+}
+
+/**
+ * Las participaciones activas de una partida con el nombre del personaje, en orden de llegada (así el color
+ * de cada ficha es estable cuando entra alguien; puede cambiar si alguien sale). SOLO PARA LA PÁGINA DEL GM: la pantalla «Dirigir» la llama
+ * únicamente cuando quien mira es el GM con una partida en curso, y lista a todos los jugadores de la partida
+ * (nunca debe llegar a la vista de un jugador). Un error de lectura (o ids que no son UUID) no se confunde con
+ * «no hay jugadores»: devuelve `failed: true`.
+ */
+export async function getPlaythroughRoster(
+  worldId: string,
+  playthroughId: string,
+): Promise<Roster> {
+  const failed: Roster = { entries: [], failed: true };
+  if (!isUuid(worldId) || !isUuid(playthroughId)) return failed;
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("participations")
+    .select("id, characters(name)")
+    .eq("playthrough_id", playthroughId)
+    .eq("world_id", worldId)
+    .eq("status", "active")
+    .order("joined_at")
+    .order("id");
+  if (error) return failed;
+  const entries = (data ?? [])
+    .map((row) => ({ participationId: row.id, name: (row.characters?.name ?? "").trim() }))
+    .filter((entry) => entry.name !== "");
+  return { entries, failed: false };
 }

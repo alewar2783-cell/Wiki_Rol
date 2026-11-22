@@ -284,11 +284,14 @@ export function RoomStateMarks({
   cell,
   revealed,
   visited,
+  hatchHidden = true,
 }: {
   room: Room;
   cell: number;
   revealed: boolean;
   visited: boolean;
+  /** Dibuja la trama de la sala oculta. Con la capa de niebla se apaga: la trama sale de las casillas no visibles. */
+  hatchHidden?: boolean;
 }) {
   const x = room.x * cell;
   const y = room.y * cell;
@@ -310,7 +313,7 @@ export function RoomStateMarks({
           strokeWidth={2}
           pointerEvents="none"
         />
-      ) : (
+      ) : hatchHidden ? (
         <rect
           data-room-hidden={room.id}
           x={x}
@@ -320,7 +323,7 @@ export function RoomStateMarks({
           fill={`url(#${HATCH_PATTERN_ID})`}
           pointerEvents="none"
         />
-      )}
+      ) : null}
       {visited && (
         <g data-room-visited={room.id} pointerEvents="none">
           <circle cx={x + width - 2} cy={y + 2} r={r} fill="var(--wiki-success)" />
