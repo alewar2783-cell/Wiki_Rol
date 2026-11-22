@@ -87,7 +87,7 @@ const gm = (overrides: Partial<WorldContext> = {}): WorldContext =>
 const dungeonFor = (playthroughId: string): PlayerDungeon => ({
   dungeon: { id: DUNGEON, name: "Cripta" },
   playthroughId,
-  floors: [{ id: FLOOR, name: "Piso", cols: 2, rows: 1, position: 1 }],
+  floors: [{ id: FLOOR, name: "Piso", cols: 2, rows: 1, position: "a0" }],
   floorId: FLOOR,
   cols: 2,
   rows: 1,

@@ -9,8 +9,8 @@ const data = (extra: Partial<PlayerDungeon> = {}): PlayerDungeon => ({
   dungeon: { id: "d1", name: "Cripta" },
   playthroughId: "pt1",
   floors: [
-    { id: "f1", name: "Piso 1", cols: 4, rows: 2, position: 0 },
-    { id: "f2", name: "Sótano", cols: 4, rows: 2, position: 1 },
+    { id: "f1", name: "Piso 1", cols: 4, rows: 2, position: "a0" },
+    { id: "f2", name: "Sótano", cols: 4, rows: 2, position: "a1" },
   ],
   floorId: "f1",
   cols: 4,

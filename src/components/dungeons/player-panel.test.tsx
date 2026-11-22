@@ -21,7 +21,7 @@ const room = (id: string, x: number, y: number, extra: Partial<PlayerRoom> = {})
 const base = (extra: Partial<PlayerDungeon> = {}): PlayerDungeon => ({
   dungeon: { id: "d1", name: "Cripta" },
   playthroughId: "pt1",
-  floors: [{ id: "f1", name: "Piso 1", cols: 6, rows: 4, position: 0 }],
+  floors: [{ id: "f1", name: "Piso 1", cols: 6, rows: 4, position: "a0" }],
   floorId: "f1",
   cols: 6,
   rows: 4,

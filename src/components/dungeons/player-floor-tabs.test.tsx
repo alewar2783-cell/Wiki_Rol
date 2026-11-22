@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { PlayerFloor } from "@/lib/dungeons/player-types";
 import { PlayerFloorTabs } from "./player-floor-tabs";
 
-const floor = (id: string, name: string, position: number): PlayerFloor => ({
+const floor = (id: string, name: string, position: string): PlayerFloor => ({
   id,
   name,
   cols: 4,
@@ -18,11 +18,11 @@ const render = (floors: PlayerFloor[], currentId: string) =>
 
 describe("PlayerFloorTabs", () => {
   it("con un solo piso no dibuja pestañas", () => {
-    expect(render([floor("f1", "Piso 1", 0)], "f1")).toBe("");
+    expect(render([floor("f1", "Piso 1", "a0")], "f1")).toBe("");
   });
 
   it("con varios, un botón por piso y el actual marcado", () => {
-    const html = render([floor("f1", "Piso 1", 0), floor("f2", "Sótano", 1)], "f2");
+    const html = render([floor("f1", "Piso 1", "a0"), floor("f2", "Sótano", "a1")], "f2");
     expect(html).toContain("Piso 1");
     expect(html).toContain("Sótano");
     expect(html).toContain('aria-current="page"');
@@ -31,7 +31,7 @@ describe("PlayerFloorTabs", () => {
   });
 
   it("los nombres se escapan", () => {
-    const html = render([floor("f1", "<b>x</b>", 0), floor("f2", "B", 1)], "f1");
+    const html = render([floor("f1", "<b>x</b>", "a0"), floor("f2", "B", "a1")], "f1");
     expect(html).not.toContain("<b>");
     expect(html).toContain("&lt;b&gt;");
   });

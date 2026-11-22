@@ -13,7 +13,7 @@ const count = z.number().int().min(0);
 const dim = z.number().int().min(1);
 const text = z.string();
 
-const floor = z.object({ id, name: text, cols: dim, rows: dim, position: count });
+const floor = z.object({ id, name: text, cols: dim, rows: dim, position: text });
 
 const room = z.object({
   id,

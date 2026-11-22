@@ -5,7 +5,7 @@ import type { PlayerDungeon } from "./player-types";
 const dungeon = (floorId: string, visible = "1"): PlayerDungeon => ({
   dungeon: { id: "d1", name: "Cripta" },
   playthroughId: "p1",
-  floors: [{ id: floorId, name: "Piso", cols: 1, rows: 1, position: 1 }],
+  floors: [{ id: floorId, name: "Piso", cols: 1, rows: 1, position: "a0" }],
   floorId,
   cols: 1,
   rows: 1,

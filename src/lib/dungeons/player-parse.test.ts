@@ -8,7 +8,7 @@ const ID = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")
 const valid = (): PlayerDungeon => ({
   dungeon: { id: ID(1), name: "Cripta" },
   playthroughId: ID(2),
-  floors: [{ id: ID(3), name: "Planta baja", cols: 3, rows: 2, position: 1 }],
+  floors: [{ id: ID(3), name: "Planta baja", cols: 3, rows: 2, position: "a0" }],
   floorId: ID(3),
   cols: 3,
   rows: 2,

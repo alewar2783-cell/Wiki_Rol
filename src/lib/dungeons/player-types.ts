@@ -4,7 +4,13 @@ import type { DoorKind, RoomType } from "./types";
 // jugadores nunca leen las tablas; no hay descripción, notas del GM, peligro, medidas ni salas ocultas.
 // La forma es la del jsonb de la función (claves en camelCase).
 
-export type PlayerFloor = { id: string; name: string; cols: number; rows: number; position: number };
+export type PlayerFloor = {
+  id: string;
+  name: string;
+  cols: number;
+  rows: number;
+  position: string;
+};
 
 /** Solo salas reveladas con alguna casilla visible. */
 export type PlayerRoom = {
@@ -42,7 +48,13 @@ export type PlayerPin = {
 };
 
 /** `colorIndex`: orden de la participación en la partida (para `tokenColor`). */
-export type PlayerToken = { id: string; label: string; col: number; row: number; colorIndex: number };
+export type PlayerToken = {
+  id: string;
+  label: string;
+  col: number;
+  row: number;
+  colorIndex: number;
+};
 
 export type PlayerDungeon = {
   dungeon: { id: string; name: string };
