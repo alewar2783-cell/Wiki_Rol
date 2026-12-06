@@ -100,6 +100,7 @@ export function SheetScreen({
   abilityPage,
   header,
   minis,
+  combatEnabled = false,
 }: {
   worldSlug: string;
   sheet: SheetView;
@@ -137,6 +138,8 @@ export function SheetScreen({
     images: Record<string, ImageInfo>;
     models: WorldMini[];
   } | null;
+  /** El mundo usa el sistema de combate Rolleandou. */
+  combatEnabled?: boolean;
 }) {
   const router = useRouter();
   const [live, setLive] = useState(false);
@@ -519,6 +522,7 @@ export function SheetScreen({
           costContext={{ fields, items: itemChanges.items }}
           use={canEdit ? abilityUse : null}
           effects={{ targets, recipe: resolved.recipe }}
+          combatEnabled={combatEnabled}
         />
       )}
       {openItem && inventory && (

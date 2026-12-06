@@ -24,6 +24,7 @@ import {
 } from "@/server/queries/minis";
 import { getAudienceOptions } from "@/server/queries/pages";
 import { getPageHistory } from "@/server/queries/save-points";
+import { getWorldCombatSettings } from "@/server/queries/combat";
 import { getSheet, getSheetLockedVariables } from "@/server/queries/sheets";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
@@ -109,6 +110,7 @@ async function SheetContent({
     miniCards,
     miniTemplates,
     miniModels,
+    combatSettings,
   ] = await Promise.all([
     showNotes ? getPageBlocks(sheet.pageId, viewAs?.id) : Promise.resolve([]),
     gmEditor ? getAudienceOptions(world.id) : Promise.resolve(null),
@@ -124,6 +126,10 @@ async function SheetContent({
     hasMinisTab ? getOwnedMinis(sheet.id, viewAs?.id) : Promise.resolve([]),
     hasMinisTab && gmEditor ? getMiniTemplates(world.id) : Promise.resolve([]),
     hasMinisTab && canEdit ? getWorldMinis(world.id) : Promise.resolve([]),
+    // «En combate» solo se ofrece a quien puede editar y en mundos con el sistema Rolleandou
+    canEdit && abilityPanel.kind === "open"
+      ? getWorldCombatSettings(world.id).catch(() => null)
+      : Promise.resolve(null),
   ]);
   const portraitId = sheet.character.portraitAssetId;
   const images = await getImageUrls([
@@ -154,6 +160,7 @@ async function SheetContent({
       catalog={catalog}
       abilities={abilities}
       catalogAbilities={catalogAbilities}
+      combatEnabled={combatSettings?.system === "rolleandou"}
       abilityPanel={abilityPanel}
       minis={
         hasMinisTab

@@ -10,6 +10,7 @@ import { catalogTakeTarget, panelState } from "@/lib/sheets/inventory";
 import { getCatalogAbilities, getSheetIdsWithAbilities } from "@/server/queries/abilities";
 import { getImageUrls, imageAssetIds } from "@/server/queries/assets";
 import { getPageBlocks } from "@/server/queries/blocks";
+import { getWorldCombatSettings } from "@/server/queries/combat";
 import { getMiniTemplates, getWorldMinis } from "@/server/queries/minis";
 import { getWorldEffectRecipe, getWorldEffectTargets } from "@/server/queries/effects";
 import {
@@ -64,6 +65,7 @@ async function CatalogContent({
     withAbilities,
     models,
     miniTemplates,
+    combatSettings,
   ] = await Promise.all([
     getCatalogItems(world.id),
     getCatalogOptions(world.id),
@@ -75,6 +77,9 @@ async function CatalogContent({
     tab === "habilidades" ? getSheetIdsWithAbilities(world.id) : Promise.resolve(new Set<string>()),
     tab === "minifichas" ? getWorldMinis(world.id) : Promise.resolve([]),
     tab === "minifichas" && gmEditor ? getMiniTemplates(world.id) : Promise.resolve([]),
+    tab === "habilidades" && gmEditor
+      ? getWorldCombatSettings(world.id).catch(() => null)
+      : Promise.resolve(null),
   ]);
   const items = gmEditor ? all : all.filter((item) => item.isPublic);
   const active = world.myParticipations.find((part) => part.id === world.activeParticipationId);
@@ -145,6 +150,7 @@ async function CatalogContent({
             effectTargets={effectTargets}
             recipe={recipe}
             isGm={gmEditor}
+            combatEnabled={combatSettings?.system === "rolleandou"}
             takeTarget={viewAs ? null : catalogTakeTarget(world.myRole, activeAbilitySheet)}
             sheets={sheetList
               .filter((sheet) => withAbilities.has(sheet.sheetId))

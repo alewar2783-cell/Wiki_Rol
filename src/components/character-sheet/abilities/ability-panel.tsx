@@ -9,6 +9,7 @@ import {
   deleteAbility,
   ensureAbilityPage,
   saveAbilityToCatalog,
+  setAbilityCombat,
   setAbilityHidden,
 } from "@/server/actions/abilities";
 import { ItemPage } from "../inventory/item-page";
@@ -17,6 +18,7 @@ import type { EffectTarget } from "@/lib/sheets/effects";
 import type { EffectRecipe } from "@/lib/sheets/effects-recipe";
 import { AbilityEffects } from "./ability-effects";
 import { AbilityForm, type AbilityFormValues } from "./ability-form";
+import { CombatForm } from "./combat-form";
 import { StarToggle } from "./favorite-abilities";
 import { AbilityRules } from "./ability-rules";
 import type { AbilityUse } from "./use-ability";
@@ -184,6 +186,7 @@ export function AbilityPanel({
   costContext,
   use,
   effects,
+  combatEnabled = false,
   children,
 }: {
   worldSlug: string;
@@ -204,9 +207,12 @@ export function AbilityPanel({
   use: AbilityUse | null;
   /** Lo que un efecto puede cambiar y cómo (la receta de la ficha). */
   effects: { targets: readonly EffectTarget[]; recipe: EffectRecipe };
+  /** El mundo usa el sistema de combate Rolleandou: se ofrece la sección «En combate». */
+  combatEnabled?: boolean;
   children?: ReactNode;
 }) {
   const full = isFull(ability) ? ability : null;
+  const router = useRouter();
   return (
     <ItemPanel
       title={ability.name}
@@ -254,6 +260,23 @@ export function AbilityPanel({
               canEdit={canEdit}
               isGm={isGm}
               change={(patch) => change(full.id, patch)}
+            />
+          )}
+          {combatEnabled && full && full.combat !== undefined && (
+            <CombatForm
+              key={full.id}
+              value={full.combat}
+              canEdit={canEdit}
+              onSave={async (combat) => {
+                const outcome = await setAbilityCombat({
+                  worldSlug,
+                  source: "sheet",
+                  id: full.id,
+                  combat,
+                });
+                if (outcome.ok) router.refresh();
+                return outcome;
+              }}
             />
           )}
           {children}

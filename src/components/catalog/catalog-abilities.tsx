@@ -7,6 +7,7 @@ import { type ReactNode, useCallback, useState, useTransition } from "react";
 import { AbilityEffects } from "@/components/character-sheet/abilities/ability-effects";
 import { AbilityForm } from "@/components/character-sheet/abilities/ability-form";
 import type { AbilityChange } from "@/components/character-sheet/abilities/ability-panel";
+import { CombatForm } from "@/components/character-sheet/abilities/combat-form";
 import { AbilityRules } from "@/components/character-sheet/abilities/ability-rules";
 import { useItemSaver } from "@/components/character-sheet/inventory/item-changes";
 import { ItemPage } from "@/components/character-sheet/inventory/item-page";
@@ -23,6 +24,7 @@ import {
   createCatalogAbility,
   deleteCatalogAbility,
   ensureCatalogAbilityPage,
+  setAbilityCombat,
   setCatalogAbilityPublic,
   takeCatalogAbility,
   updateCatalogAbility,
@@ -186,6 +188,7 @@ export function CatalogAbilities({
   page,
   initialQuery = "",
   initialCategory = "",
+  combatEnabled = false,
 }: {
   worldSlug: string;
   abilities: CatalogAbility[];
@@ -204,6 +207,8 @@ export function CatalogAbilities({
   page: ReactNode;
   initialQuery?: string;
   initialCategory?: string;
+  /** El mundo usa el sistema de combate Rolleandou: se ofrece la sección «En combate». */
+  combatEnabled?: boolean;
 }) {
   const t = es.abilities.catalog;
   const router = useRouter();
@@ -364,6 +369,23 @@ export function CatalogAbilities({
                 catalog
                 change={(patch) => change(open.id, patch)}
               />
+              {combatEnabled && open.combat !== undefined && (
+                <CombatForm
+                  key={open.id}
+                  value={open.combat}
+                  canEdit={isGm}
+                  onSave={async (combat) => {
+                    const outcome = await setAbilityCombat({
+                      worldSlug,
+                      source: "catalog",
+                      id: open.id,
+                      combat,
+                    });
+                    if (outcome.ok) router.refresh();
+                    return outcome;
+                  }}
+                />
+              )}
             </>
           }
           page={
