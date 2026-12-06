@@ -27,6 +27,7 @@ import {
   dodge,
   exceedsReaction,
 } from "./defenses";
+import type { ActiveEffect } from "./effects";
 
 // Un ataque completo y todas sus reacciones: tiradas, crítico, Reacción, interponerse, defensa elegida,
 // su resolución (empate, desprotegido, contraataques, loop) y los daños. Los combatientes viven en el
@@ -44,6 +45,8 @@ export type AttackContext = {
   combatants: Combatant[];
   status: Record<string, CombatantStatus>;
   events: CombatEvent[];
+  /** Los efectos con duración que tiene cada combatiente. */
+  effects: Record<string, ActiveEffect[]>;
 };
 
 /** Copia a los combatientes (nunca se modifican los de afuera) y marca fuera de combate a los de 0 HP. */
@@ -55,6 +58,7 @@ export function createContext(combatants: Combatant[], rng: Rng): AttackContext 
     combatants: copies,
     status: Object.fromEntries(copies.map((c) => [c.id, c.hp > 0 ? "active" : "down"])),
     events: [],
+    effects: {},
   };
 }
 
@@ -117,7 +121,7 @@ function bestAttack(c: Combatant): BasicAttackKind | null {
 }
 
 /** Baja el HP (nunca de 0), deja el evento y, si llega a 0, saca al combatiente de la pelea. */
-function applyDamage(
+export function applyDamage(
   ctx: AttackContext,
   target: Combatant,
   amount: number,

@@ -2663,6 +2663,9 @@ export const es = {
         `Forcejeo, vuelta ${n}: ${attacker} ${aRoll} contra ${defender} ${dRoll}`,
       loopCrit: " (crítico)",
       pushed: (by: string, target: string) => `${by} empuja a ${target}`,
+      effectStart: (target: string, name: string) => `${target} queda bajo el efecto «${name}»`,
+      effectEnd: (target: string, name: string) =>
+        `${target} deja de estar bajo el efecto «${name}»`,
       damageCause: {
         unguarded: " por un golpe sin defensa",
         hit: "",
@@ -2671,6 +2674,7 @@ export const es = {
         "weak-block": " por un bloqueo débil",
         deflect: " por un desvío",
         loop: " por un forcejeo",
+        bleed: " por sangrado",
       },
       defenseCounter: (defender: string) => `${defender} elige contraatacar`,
       damage: (target: string, amount: string, cause: string, before: string, after: string) =>

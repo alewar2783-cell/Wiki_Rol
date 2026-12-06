@@ -15,6 +15,7 @@ import {
   performAttack,
   think,
 } from "./attack";
+import { startTurnEffects } from "./effects";
 
 // La pelea: iniciativa, rondas, turnos (atacar, huir, rendirse) y el final.
 
@@ -198,13 +199,17 @@ function createRolleandouFight(config: FightConfig): Fight {
         const self = nextActor();
         if (self) {
           emit(ctx, { type: "turn", round: ctx.round, combatant: self.id });
-          const scored = chooseTurn(
-            self,
-            { combatants: activeCombatants(ctx), round: ctx.round },
-            ctx.rng,
-          );
-          think(ctx, self.id, { topic: "turn", scored });
-          act(self, scored.choice);
+          startTurnEffects(ctx, self);
+          // Si el sangrado lo dejó fuera, no actúa
+          if (isActive(ctx, self)) {
+            const scored = chooseTurn(
+              self,
+              { combatants: activeCombatants(ctx), round: ctx.round },
+              ctx.rng,
+            );
+            think(ctx, self.id, { topic: "turn", scored });
+            act(self, scored.choice);
+          }
           const over = endEvent(ctx);
           if (over) finish(over);
           else reachedCap();
@@ -221,6 +226,7 @@ function createRolleandouFight(config: FightConfig): Fight {
         rounds: ctx.round,
         final: ctx.combatants.map((c) => structuredClone(c)),
         status: { ...ctx.status },
+        effects: structuredClone(ctx.effects),
       };
     },
   };

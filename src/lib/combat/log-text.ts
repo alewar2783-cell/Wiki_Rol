@@ -203,6 +203,10 @@ function describe(event: CombatEvent, name: (id: string) => string): Line[] {
       );
     case "pushed":
       return line([event.by, event.target], t.pushed(name(event.by), name(event.target)));
+    case "effect-start":
+      return line([event.target], t.effectStart(name(event.target), event.name));
+    case "effect-end":
+      return line([event.target], t.effectEnd(name(event.target), event.name));
     case "damage":
       return line(
         [event.target, event.from],

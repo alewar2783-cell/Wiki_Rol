@@ -1,3 +1,4 @@
+import type { ActiveEffect } from "./rolleandou/effects";
 import type { CombatantStatus, CombatEvent } from "./events";
 import type { Combatant } from "./types";
 
@@ -12,6 +13,8 @@ export type FightResult = {
   /** Copias de los combatientes tal como terminaron. */
   final: Combatant[];
   status: Record<string, CombatantStatus>;
+  /** Los efectos que seguían activos al terminar. */
+  effects: Record<string, ActiveEffect[]>;
 };
 
 export interface Fight {

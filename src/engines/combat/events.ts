@@ -1,4 +1,5 @@
 import type { StatRoll } from "./dice";
+import type { ActiveEffect } from "./rolleandou/effects";
 import type { Scored, TurnAction } from "./rolleandou/ai";
 import type { BasicAttackKind, Defense } from "./types";
 
@@ -11,7 +12,8 @@ export type CombatantStatus = "active" | "down" | "fled" | "surrendered";
 export type AttackSource = "turn" | "counter" | "free-counter" | "improvised" | "extra";
 
 /** Cómo entró un daño. */
-export type DamageCause = "unguarded" | "hit" | "tie" | "block" | "weak-block" | "deflect" | "loop";
+export type DamageCause =
+  "unguarded" | "hit" | "tie" | "block" | "weak-block" | "deflect" | "loop" | "bleed";
 
 /** Cómo salió una defensa. */
 export type DefenseResult =
@@ -144,6 +146,19 @@ export type CombatEvent =
       hpBefore: number;
       hpAfter: number;
     }
+  | {
+      type: "effect-start";
+      round: number;
+      target: string;
+      name: string;
+      /** Turnos propios que dura; null = hasta el final de la pelea. */
+      turns: number | null;
+      modifiers: ActiveEffect["modifiers"];
+      damagePerTurn: string | null;
+      /** La misma fuente ya estaba activa: se reinicia en vez de apilarse. */
+      renewed: boolean;
+    }
+  | { type: "effect-end"; round: number; target: string; name: string }
   | { type: "down"; round: number; combatant: string }
   | {
       type: "flee";

@@ -358,6 +358,7 @@ describe("fightSummary", () => {
       { ...lobo, hp: 6 },
     ],
     status: { lyra: "active", ogro: "down", lobo: "fled" },
+    effects: {},
   };
   const sides = { 0: "Bando 1", 1: "Bando 2" };
 
