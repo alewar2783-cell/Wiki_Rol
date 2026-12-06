@@ -332,7 +332,9 @@ describe("addExampleAbilities", () => {
   });
 
   test("salta los nombres que ya existen, sin mayúsculas", async () => {
-    mocks.getCatalogAbilities.mockResolvedValue([{ name: "batido DE velocidad" }]);
+    mocks.getCatalogAbilities.mockResolvedValue([
+      { id: "i", name: "batido DE velocidad", combat: EXAMPLE_ABILITIES[0]?.combat, costs: [] },
+    ]);
     const result = await addExampleAbilities({ worldSlug });
     expect(result).toEqual({ ok: true, added: 1 });
     expect(mocks.rpc.mock.calls.filter((call) => call[0] === "create_world_ability")).toHaveLength(
@@ -341,9 +343,59 @@ describe("addExampleAbilities", () => {
   });
 
   test("una segunda llamada, con todo ya creado, agrega 0 y no escribe", async () => {
-    mocks.getCatalogAbilities.mockResolvedValue(EXAMPLE_ABILITIES.map((e) => ({ name: e.name })));
+    mocks.getCatalogAbilities.mockResolvedValue(
+      EXAMPLE_ABILITIES.map((e) => ({ id: "i", name: e.name, combat: e.combat, costs: [] })),
+    );
     expect(await addExampleAbilities({ worldSlug })).toEqual({ ok: true, added: 0 });
     expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  test("una existente sin combat se completa (costo solo si no tiene) y cuenta", async () => {
+    mocks.getCatalogAbilities.mockResolvedValue([
+      { id: "x1", name: "Batido de velocidad", combat: null, costs: [] },
+      { id: "x2", name: "Disparo certero", combat: EXAMPLE_ABILITIES[1]?.combat, costs: [] },
+    ]);
+    expect(await addExampleAbilities({ worldSlug })).toEqual({ ok: true, added: 1 });
+    expect(rpcCalls()).toEqual(["update_world_ability", "set_world_ability_combat"]);
+    const [update, saved] = mocks.rpc.mock.calls;
+    expect(update?.[1]).toEqual({
+      p_id: "x1",
+      p_patch: { costs: [{ kind: "resource", key: "mana", amount: 15 }] },
+    });
+    expect(saved?.[1].p_id).toBe("x1");
+  });
+
+  test("una existente sin combat pero con costo no recibe otro costo ni descripción", async () => {
+    mocks.getCatalogAbilities.mockResolvedValue([
+      {
+        id: "x1",
+        name: "Batido de velocidad",
+        combat: null,
+        costs: [{ kind: "resource", key: "mana", amount: 9 }],
+      },
+      { id: "x2", name: "Disparo certero", combat: EXAMPLE_ABILITIES[1]?.combat, costs: [] },
+    ]);
+    await addExampleAbilities({ worldSlug });
+    expect(rpcCalls()).toEqual(["set_world_ability_combat"]);
+  });
+
+  test("si falla tras crear, un segundo intento la repara", async () => {
+    mocks.rpc.mockImplementation(async (name: string) =>
+      name === "update_world_ability"
+        ? { data: null, error: { code: "XX000" } }
+        : { data: name === "create_world_ability" ? "n1" : null, error: null },
+    );
+    expect((await addExampleAbilities({ worldSlug })).ok).toBe(false);
+    // Lo que quedó en el catálogo: creada, sin costo ni combat
+    mocks.rpc.mockClear();
+    mocks.rpc.mockResolvedValue({ data: null, error: null });
+    mocks.getCatalogAbilities.mockResolvedValue([
+      { id: "n1", name: "Batido de velocidad", combat: null, costs: [] },
+      { id: "n2", name: "Disparo certero", combat: null, costs: [] },
+    ]);
+    expect(await addExampleAbilities({ worldSlug })).toEqual({ ok: true, added: 2 });
+    expect(rpcCalls().filter((n) => n === "create_world_ability")).toEqual([]);
+    expect(rpcCalls().filter((n) => n === "set_world_ability_combat")).toHaveLength(2);
   });
 
   test("un jugador no puede", async () => {

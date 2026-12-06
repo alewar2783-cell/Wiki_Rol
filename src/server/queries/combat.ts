@@ -80,7 +80,7 @@ export async function getCombatRoster(worldId: string): Promise<RosterEntry[]> {
   return entries;
 }
 
-/** Las habilidades del catálogo con datos de combate válidos, para sumarlas a un combatiente. Solo las ve el GM. */
+/** Las habilidades del catálogo con datos de combate válidos, para sumarlas a un combatiente. Sin control de rol: quien llama tiene que ser el GM (a un jugador el catálogo le llega filtrado). */
 export async function getCatalogCombatAbilities(
   worldId: string,
 ): Promise<{ abilities: CombatAbility[]; warnings: string[] }> {

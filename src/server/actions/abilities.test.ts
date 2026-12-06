@@ -293,6 +293,12 @@ describe("setAbilityCombat", () => {
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
 
+  test("un 22023 de la base (forma inválida) se traduce a «inválido»", async () => {
+    mocks.rpc.mockResolvedValue({ data: null, error: { code: "22023" } });
+    const result = await setAbilityCombat({ worldSlug, source: "catalog", id, combat });
+    expect(result).toEqual({ ok: false, error: es.sheets.errors.invalid });
+  });
+
   test("un 42501 de la base se traduce a un error", async () => {
     mocks.rpc.mockResolvedValue({ data: null, error: { code: "42501" } });
     const result = await setAbilityCombat({ worldSlug, source: "sheet", id, combat });

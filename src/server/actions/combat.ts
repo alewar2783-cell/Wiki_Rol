@@ -145,7 +145,7 @@ const exampleInput = z.object({ worldSlug: z.string().min(1).max(100) });
 
 /**
  * Crea en el catálogo (privadas) las habilidades de ejemplo del simulador, salvo las que ya existen con
- * ese nombre. Solo el GM, en un mundo con sistema Rolleandou y fuera de «Ver como…».
+ * ese nombre. Una que quedó a medias (sin datos de combate) se completa. Solo el GM, en un mundo con sistema Rolleandou y fuera de «Ver como…».
  */
 export async function addExampleAbilities(
   raw: z.input<typeof exampleInput>,
@@ -157,33 +157,48 @@ export async function addExampleAbilities(
   if (await getViewAs(world)) return { ok: false, error: es.dice.errors.viewAs };
   const settings = await getWorldCombatSettings(world.id);
   if (settings.system !== "rolleandou") return { ok: false, error: es.combat.errors.notEnabled };
-  const existing = new Set(
-    (await getCatalogAbilities(world.id)).map((ability) => ability.name.trim().toLowerCase()),
+  const existing = new Map(
+    (await getCatalogAbilities(world.id)).map((ability) => [
+      ability.name.trim().toLowerCase(),
+      ability,
+    ]),
   );
   const supabase = await createSupabaseServerClient();
   const failed = { ok: false as const, error: es.sheets.errors.generic };
+  const costs = (manaCost: number) =>
+    manaCost > 0 ? [{ kind: "resource", key: settings.statMap.mana, amount: manaCost }] : [];
   let added = 0;
   for (const example of EXAMPLE_ABILITIES) {
-    if (existing.has(example.name.trim().toLowerCase())) continue;
-    const created = await supabase.rpc("create_world_ability", {
-      p_world_id: world.id,
-      p_name: example.name,
-    });
-    if (created.error || typeof created.data !== "string") return failed;
-    const patch = {
-      description: example.description,
-      costs:
-        example.manaCost > 0
-          ? [{ kind: "resource", key: settings.statMap.mana, amount: example.manaCost }]
-          : [],
-    };
-    const updated = await supabase.rpc("update_world_ability", {
-      p_id: created.data,
-      p_patch: patch as unknown as Json,
-    });
-    if (updated.error) return failed;
+    const found = existing.get(example.name.trim().toLowerCase());
+    // Ya completa: se deja como está
+    if (found && found.combat !== null && found.combat !== undefined) continue;
+    let id: string;
+    let patch: Record<string, unknown> | null;
+    if (found) {
+      // Quedó a medias (falló una escritura): se completa sin tocar lo que ya tiene
+      id = found.id;
+      patch =
+        found.costs.length === 0 && example.manaCost > 0
+          ? { costs: costs(example.manaCost) }
+          : null;
+    } else {
+      const created = await supabase.rpc("create_world_ability", {
+        p_world_id: world.id,
+        p_name: example.name,
+      });
+      if (created.error || typeof created.data !== "string") return failed;
+      id = created.data;
+      patch = { description: example.description, costs: costs(example.manaCost) };
+    }
+    if (patch) {
+      const updated = await supabase.rpc("update_world_ability", {
+        p_id: id,
+        p_patch: patch as unknown as Json,
+      });
+      if (updated.error) return failed;
+    }
     const saved = await supabase.rpc("set_world_ability_combat", {
-      p_id: created.data,
+      p_id: id,
       p_combat: example.combat as unknown as Json,
     });
     if (saved.error) return failed;
