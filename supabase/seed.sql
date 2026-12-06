@@ -682,33 +682,31 @@ insert into public.dungeon_pins (id, world_id, room_id, dx, dy, kind, label, qua
   ('e1d00000-0000-4000-8000-000000000d95', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000d92',
    1, 1, 'note', 'Pin CANARIO-mazmorra', 1, '', null, null);
 
--- Mazmorras, etapa 2a (estado por partida). Todo esto es SOLO del GM (las tablas de estado no las lee ningún jugador):
--- lo que Ana y Bruno reciben no cambia (el canario sigue en pie). El estado es de la partida «Los Lobos» (…d1, la de Ana).
+-- Mazmorras, etapa 2a (estado por partida). El estado es de la partida «Los Lobos» (…d1, la de Ana y Bruno/Tork).
 -- 1) «Cripta de prueba»: Entrada revelada y visitada, Pasillo revelado (sin visitar); la puerta Entrada ↔ Pasillo abierta;
 --    «Capitana Vesna» resuelta y visible para los jugadores; el grupo en la Entrada. Los sarcófagos, el Tesoro y la Guarida
---    quedan ocultos. En el piso 1 son 4 salas: la pantalla del GM dice «Reveladas 2/4».
--- 2) Mazmorra CANARIO: la «Sala CANARIO-mazmorra» está revelada y con el grupo; la «Sala vecina…» (con su nombre, texto
---    para leer, descripción y notas con CANARIO-mazmorra-oculta) NO, y tiene un pin marcado como visible: ni la sala ni el pin
---    deben llegarle a ningún jugador mientras la sala siga oculta. El pin de la sala revelada NO es visible para jugadores,
---    y la puerta secreta entre las dos no tiene estado (oculta).
+--    quedan ocultos. En el piso 1 son 4 salas: la pantalla del GM dice «Reveladas 2/4». Es lo único que los jugadores de
+--    «Los Lobos» ven (etapa 3: la vista de jugadores, recortada a lo revelado).
+-- 2) Mazmorra CANARIO: NADA revelado para ninguna partida y sin grupo: ni la «Sala CANARIO-mazmorra» ni la «Sala vecina…» (con
+--    su nombre, texto para leer, descripción y notas con CANARIO-mazmorra-oculta), que tiene un pin marcado como visible: ni
+--    las salas ni el pin deben llegarle a ningún jugador, y la mazmorra entera ni aparece en su lista (abrirla da 404). La
+--    puerta secreta entre las dos salas no tiene estado (oculta). El pin de la primera sala NO es visible para jugadores.
 update public.dungeon_pins set player_visible = true where id = 'e1d00000-0000-4000-8000-000000000d8a';
 insert into public.dungeon_pins (id, world_id, room_id, dx, dy, kind, label, quantity, notes, target_page_id, target_floor_id, player_visible) values
   ('e1d00000-0000-4000-8000-000000000d96', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000d93',
    1, 1, 'note', 'Pin oculto CANARIO-mazmorra-oculta', 1, 'Notas: CANARIO-mazmorra-oculta', null, null, true);
 insert into public.dungeon_room_states (playthrough_id, room_id, world_id, revealed, visited) values
   ('e1d00000-0000-4000-8000-0000000000d1', 'e1d00000-0000-4000-8000-000000000d83', 'e1d00000-0000-4000-8000-000000000001', true, true),  -- Entrada
-  ('e1d00000-0000-4000-8000-0000000000d1', 'e1d00000-0000-4000-8000-000000000d84', 'e1d00000-0000-4000-8000-000000000001', true, false), -- Pasillo
-  ('e1d00000-0000-4000-8000-0000000000d1', 'e1d00000-0000-4000-8000-000000000d92', 'e1d00000-0000-4000-8000-000000000001', true, true);  -- Sala CANARIO-mazmorra
+  ('e1d00000-0000-4000-8000-0000000000d1', 'e1d00000-0000-4000-8000-000000000d84', 'e1d00000-0000-4000-8000-000000000001', true, false); -- Pasillo
 insert into public.dungeon_door_states (playthrough_id, door_id, world_id, state) values
   ('e1d00000-0000-4000-8000-0000000000d1', 'e1d00000-0000-4000-8000-000000000d88', 'e1d00000-0000-4000-8000-000000000001', 'open'); -- Entrada ↔ Pasillo
 insert into public.dungeon_pin_states (playthrough_id, pin_id, world_id, resolved) values
   ('e1d00000-0000-4000-8000-0000000000d1', 'e1d00000-0000-4000-8000-000000000d8a', 'e1d00000-0000-4000-8000-000000000001', true); -- Capitana Vesna
 insert into public.dungeon_parties (playthrough_id, dungeon_id, world_id, room_id) values
-  ('e1d00000-0000-4000-8000-0000000000d1', 'e1d00000-0000-4000-8000-000000000d80', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000d83'),
-  ('e1d00000-0000-4000-8000-0000000000d1', 'e1d00000-0000-4000-8000-000000000d90', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000d92');
+  ('e1d00000-0000-4000-8000-0000000000d1', 'e1d00000-0000-4000-8000-000000000d80', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000d83');
 
--- Mazmorras, etapa 2b (niebla pintada y fichas de jugadores). Otra vez SOLO del GM: Ana y Bruno no leen ninguna de estas
--- tablas y todavía no ven nada de las mazmorras (la vista de jugadores es la etapa 3), así que lo que reciben no cambia.
+-- Mazmorras, etapa 2b (niebla pintada y fichas de jugadores). Ana y Bruno no leen estas tablas: solo ven lo que les da la
+-- vista de jugadores (etapa 3), es decir, de la «Cripta de prueba» lo revelado, lo pintado con «Mostrar» y las fichas encima.
 -- 1) «Cripta de prueba», planta baja (20 × 14), partida «Los Lobos»: un pincel «Mostrar» sobre las casillas (11–13, 2–3),
 --    dentro de la Sala de los sarcófagos (que sigue sin revelar), y un pincel «Tapar» sobre las casillas (4–5, 4–5), dentro
 --    de la Entrada (que sí está revelada). La niebla es un símbolo por casilla, fila mayor primero: 0 sin pincelar,
@@ -716,7 +714,8 @@ insert into public.dungeon_parties (playthrough_id, dungeon_id, world_id, room_i
 -- 2) Fichas de «Los Lobos» en esa planta: Lyra (participación …f1) en la casilla (3, 2), en la Entrada, y Tork (…f3) en la
 --    (7, 3), en el Pasillo. Una ficha por participación y partida.
 -- 3) Mazmorra CANARIO: una ficha SUELTA (sin participación) cuya etiqueta lleva «CANARIO-mazmorra»; como el resto de esa
---    mazmorra, no debe llegarle a ningún jugador (el canario y los e2e vigilan que su texto no salga en ninguna respuesta).
+--    mazmorra (que sigue sin nada visible), no debe llegarle a ningún jugador (el canario y los e2e vigilan que su texto no
+--    salga en ninguna respuesta).
 insert into public.dungeon_fog (playthrough_id, floor_id, world_id, dungeon_id, cols, rows, cells)
 select 'e1d00000-0000-4000-8000-0000000000d1', 'e1d00000-0000-4000-8000-000000000d81', 'e1d00000-0000-4000-8000-000000000001',
        'e1d00000-0000-4000-8000-000000000d80', 20, 14,
@@ -731,3 +730,28 @@ insert into public.dungeon_tokens (id, world_id, playthrough_id, dungeon_id, flo
    'e1d00000-0000-4000-8000-000000000d80', 'e1d00000-0000-4000-8000-000000000d81', 'e1d00000-0000-4000-8000-0000000000f3', 'Tork', 7, 3),
   ('e1d00000-0000-4000-8000-000000000d99', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-0000000000d1',
    'e1d00000-0000-4000-8000-000000000d90', 'e1d00000-0000-4000-8000-000000000d91', null, 'Ficha CANARIO-mazmorra', 8, 6);
+
+-- Mazmorras, etapa 3 (vista de jugadores): lo que NO debe llegarle a Ana ni a Bruno de la «Cripta de prueba», que sí ven
+-- recortada a lo revelado. Texto con «CANARIO-mazmorra…» en lo que la vista de jugadores no entrega: la descripción de la
+-- mazmorra, las notas del GM (también de las salas reveladas), la descripción y el texto de las salas ocultas, y las notas
+-- de los pines (también del pin visible de la Entrada). Los nombres y el texto para leer en voz alta de las salas reveladas,
+-- y la etiqueta del pin visible, NO llevan el marcador: esos sí los ve el jugador.
+update public.dungeons set description = description || ' CANARIO-mazmorra-descripcion'
+  where id = 'e1d00000-0000-4000-8000-000000000d80';
+update public.dungeon_rooms set gm_notes = 'Notas del GM: CANARIO-mazmorra-notas-entrada'
+  where id = 'e1d00000-0000-4000-8000-000000000d83'; -- Entrada (revelada)
+update public.dungeon_rooms set description = 'Descripción: CANARIO-mazmorra-descripcion-pasillo', gm_notes = 'Notas del GM: CANARIO-mazmorra-notas-pasillo'
+  where id = 'e1d00000-0000-4000-8000-000000000d84'; -- Pasillo (revelado)
+update public.dungeon_rooms set read_aloud = read_aloud || ' CANARIO-mazmorra-voz-sarcofagos',
+       description = description || ' CANARIO-mazmorra-descripcion-sarcofagos', gm_notes = gm_notes || ' CANARIO-mazmorra-notas-sarcofagos'
+  where id = 'e1d00000-0000-4000-8000-000000000d85'; -- Sala de los sarcófagos (oculta; con un pincel «Mostrar» encima)
+update public.dungeon_rooms set read_aloud = 'CANARIO-mazmorra-voz-tesoro', description = description || ' CANARIO-mazmorra-descripcion-tesoro',
+       gm_notes = gm_notes || ' CANARIO-mazmorra-notas-tesoro'
+  where id = 'e1d00000-0000-4000-8000-000000000d86'; -- Tesoro (oculta)
+update public.dungeon_rooms set read_aloud = read_aloud || ' CANARIO-mazmorra-voz-guarida', gm_notes = gm_notes || ' CANARIO-mazmorra-notas-guarida'
+  where id = 'e1d00000-0000-4000-8000-000000000d87'; -- Guarida del jefe (piso 2, oculta)
+update public.dungeon_pins set notes = 'Notas: CANARIO-mazmorra-notas-pin-vesna'
+  where id = 'e1d00000-0000-4000-8000-000000000d8a'; -- Capitana Vesna (visible)
+update public.dungeon_pins set notes = notes || ' CANARIO-mazmorra-notas-pin'
+  where id in ('e1d00000-0000-4000-8000-000000000d8b', 'e1d00000-0000-4000-8000-000000000d8c', 'e1d00000-0000-4000-8000-000000000d8e',
+               'e1d00000-0000-4000-8000-000000000d8f'); -- Esqueletos, Trampa, Cofre, Liche (pines sin «Visible para jugadores»)

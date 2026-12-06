@@ -64,6 +64,7 @@ pages (árbol: parent_id) ──< blocks (árbol: parent_block_id)
    └──< dungeon_pins >── dungeon_rooms >── dungeon_floors >── dungeons   (+ dungeon_doors por piso; solo GM)
         (estado por partida: dungeon_room_states / dungeon_door_states / dungeon_pin_states / dungeon_parties → playthroughs; solo GM)
         (2b: dungeon_fog por (partida, piso) y dungeon_tokens por (partida, mazmorra, participación); solo GM)
+        (3: los jugadores leen solo por las funciones get_player_dungeon / list_player_dungeons; ninguna tabla nueva)
 assets (Supabase Storage) ◄── referenciado por blocks, infobox, maps, …
 ```
 
@@ -507,6 +508,16 @@ Las dos llevan `world_id`, `created_at`/`updated_at` (`set_updated_at`) y audito
 **Permisos (RLS):** una política `*_gm` por tabla (`for all to authenticated`, `world_id = any (my_gm_world_ids())`) y `revoke all` seguido de `grant select, insert, update, delete` a `authenticated`. Un jugador, `anon` o el GM de otro mundo no leen ninguna fila. Ver PERMISSIONS §3.10.
 
 **Lo que cuesta:** redimensionar un piso (o dejar una ficha fuera de la grilla) borra niebla y fichas **de todas las partidas sin avisar en el editor** (documentado en la guía 2b, «Menores diferidos»), y como una ficha es de una participación en toda la partida, poner a un jugador en otra mazmorra de la misma partida falla si ya tiene una en la primera.
+
+### 3.9f Mazmorras (etapa 3, vista para jugadores)
+
+Ninguna tabla nueva ni columna nueva: dos funciones de lectura. Migración `supabase/migrations/20261128120000_dungeon_player_view.sql`; pruebas `supabase/tests/dungeon_player_view.test.sql`. No toca `maps`, `map_fog` ni `map_fog_events`.
+
+**`get_player_dungeon(p_dungeon_id uuid, p_playthrough_id uuid, p_floor_id uuid default null) returns jsonb`** — `security definer`, `search_path = ''`, `execute` solo para `authenticated`. Devuelve (claves en camelCase) `dungeon {id, name}`, `playthroughId`, `floors [{id, name, cols, rows, position}]` (solo pisos con casillas visibles o con una ficha o el grupo; `position` es el índice fraccional **en texto**, «a0»), `floorId` (el pedido, o el del grupo, o el primero con algo visible), `cols`, `rows`, `visible` (texto de `cols × rows` símbolos `0`/`1`, fila mayor primero), `rooms` (solo salas reveladas con alguna casilla visible: `id, x, y, w, h, name, roomType, light, readAloud`), `doors` (`id, x, y, side, kind` normal o con llave —una secreta revelada va como normal—, `open`), `pins` (`player_visible` sobre una casilla visible, o sin lugar fijo con su sala revelada: `id, x, y, pinType, label, quantity, resolved`), `tokens` (`id, label, col, row, colorIndex`, el orden por `joined_at` de las participaciones activas) y `partyRoomId` (solo si esa sala está revelada). **«Casilla visible»** es la misma fórmula que `visibleGrid` (§3.9e), reproducida en SQL. **Nunca** devuelve descripciones, notas del GM, peligro, medidas, notas ni destinos de pines, ni salas ocultas. Responde `null` si la mazmorra no existe, es de otro mundo o no tiene nada visible (igual en los tres casos); `42501` si quien llama no juega en esa partida ni es el GM del mundo; `22023` si `p_floor_id` no es de esa mazmorra.
+
+**`list_player_dungeons(p_playthrough_id uuid) returns table (id uuid, name text)`** — mismas reglas de permiso; las mazmorras del mundo de la partida con alguna casilla visible.
+
+Dos ayudantes internos (`dungeon_player_access`, `dungeon_floor_visible`) sin `execute` para nadie desde afuera. Los avisos del tiempo real son los `dungeon_events` de la 2a (quienes juegan en la partida ya los leen; no traen datos). Una sala revelada y tapada en parte con el pincel manda su rectángulo, nombre y texto completos mientras tenga una casilla visible. Tipos en `src/lib/database.types.ts`; la forma del JSON se comprueba además con zod en `src/lib/dungeons/player-parse.ts`.
 
 ### 3.10 Calendarios y líneas de tiempo
 

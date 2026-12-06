@@ -5,18 +5,21 @@ import { Suspense } from "react";
 import { EmptyDungeon } from "@/components/dungeons/empty-dungeon";
 import { DungeonScreen } from "@/components/dungeons/dungeon-screen";
 import { FloorTabs } from "@/components/dungeons/floor-tabs";
+import { PlayerDungeonView } from "@/components/dungeons/player-dungeon-view";
 import { es } from "@/i18n/es";
 import type { PlayInfo } from "@/lib/dungeons/play-types";
 import { pageHref } from "@/lib/page-path";
 import { getPlaythroughRoster, getPlayContext, getPlayState } from "@/server/queries/dungeon-play";
+import { getPlayerDungeon } from "@/server/queries/dungeon-player";
 import { getDungeon, getFloorContent } from "@/server/queries/dungeons";
 import { getViewAs } from "@/server/queries/view-as";
-import { getWorldContext } from "@/server/queries/worlds";
+import { getWorldContext, type WorldContext } from "@/server/queries/worlds";
 
 export const metadata: Metadata = { title: `${es.dungeons.title} — ${es.app.name}` };
 
-// Una mazmorra del mundo. Solo el GM la ve (y no en «Ver como…»); si no existe, es una página que no existe.
-// `?piso=<id>` elige el piso; uno desconocido cae en el primero.
+// Una mazmorra del mundo. El GM ve el editor; un jugador (o el GM en «Ver como…») ve la vista de jugador, que solo
+// muestra lo que el GM reveló a su partida (si no hay nada visible, o no existe, es una página que no existe).
+// `?piso=<id>` elige el piso; uno desconocido cae en el primero (editor) o en el que el servidor elija (jugador).
 export default function DungeonPage(props: PageProps<"/w/[worldSlug]/mazmorras/[dungeonId]">) {
   return (
     <Suspense fallback={<p className="text-wiki-muted">{es.panel.loading}</p>}>
@@ -34,12 +37,15 @@ async function DungeonContent({
 }) {
   const [{ worldSlug, dungeonId }, query] = await Promise.all([params, searchParams]);
   const world = await getWorldContext(worldSlug);
-  if (!world || world.myRole !== "gm" || (await getViewAs(world))) notFound();
+  if (!world) notFound();
+  const wantedFloor = typeof query.piso === "string" ? query.piso : null;
+  if (world.myRole !== "gm" || (await getViewAs(world))) {
+    return <PlayerDungeonContent world={world} dungeonId={dungeonId} floorId={wantedFloor} />;
+  }
   const dungeon = await getDungeon(world.id, dungeonId);
   if (!dungeon) notFound();
 
-  const wanted = typeof query.piso === "string" ? query.piso : null;
-  const floor = dungeon.floors.find((one) => one.id === wanted) ?? dungeon.floors[0];
+  const floor = dungeon.floors.find((one) => one.id === wantedFloor) ?? dungeon.floors[0];
   const content = floor ? await getFloorContent(world.id, floor.id) : null;
   // «Dirigir»: el estado de la partida en curso (sin partida en curso, la pantalla solo avisa)
   const playContext = await getPlayContext(world);
@@ -102,5 +108,30 @@ async function DungeonContent({
         />
       )}
     </div>
+  );
+}
+
+async function PlayerDungeonContent({
+  world,
+  dungeonId,
+  floorId,
+}: {
+  world: WorldContext;
+  dungeonId: string;
+  floorId: string | null;
+}) {
+  let result = await getPlayerDungeon(world, dungeonId, floorId);
+  // Un `?piso=` viejo o inventado no debe esconder la mazmorra: se vuelve a pedir sin piso
+  if (result.status !== "ok" && floorId) result = await getPlayerDungeon(world, dungeonId, null);
+  // Un error de lectura no se disfraza de «no hay nada»: sube al límite de errores de la página
+  if (result.status === "failed") throw new Error("No se pudo leer la mazmorra");
+  if (result.status === "none") notFound();
+
+  return (
+    <PlayerDungeonView
+      initial={result.data}
+      worldSlug={world.slug}
+      playthroughId={result.data.playthroughId}
+    />
   );
 }

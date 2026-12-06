@@ -26,7 +26,7 @@ type AppShellProps = {
   catalogHref?: string | undefined;
   /** Los mapas del mundo, para todos los miembros (el contenido lo filtra RLS). */
   mapsHref?: string | undefined;
-  /** Las mazmorras (solo el GM). */
+  /** Las mazmorras (el GM, o un jugador solo si ya hay algo visible para su partida). */
   dungeonsHref?: string | undefined;
   /** El simulador de combate (solo el GM, con un sistema de combate). */
   simulatorHref?: string | undefined;

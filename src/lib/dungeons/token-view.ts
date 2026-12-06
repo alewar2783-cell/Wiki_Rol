@@ -75,7 +75,9 @@ const STACK_TENTHS: readonly (readonly [number, number])[] = [
  * Cuánto correr cada ficha (en fracciones de casilla) para que dos o más en la misma
  * casilla se vean todas. `tokens` son las de UN piso, ya en orden estable; la primera de cada casilla queda donde está.
  */
-export function stackOffsets(tokens: readonly Token[]): Record<string, { dx: number; dy: number }> {
+export function stackOffsets(
+  tokens: readonly Pick<Token, "id" | "col" | "row">[],
+): Record<string, { dx: number; dy: number }> {
   const seen = new Map<string, number>();
   const offsets: Record<string, { dx: number; dy: number }> = {};
   for (const token of tokens) {

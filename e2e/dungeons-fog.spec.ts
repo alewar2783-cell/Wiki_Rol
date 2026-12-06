@@ -3,12 +3,13 @@ import { person, playAsLyra, playLosLobos, watchLeaks } from "./helpers";
 
 // Mazmorras (etapa 2b): el GM dirige con el pincel de niebla (Mostrar / Tapar, también sobre una sala revelada) y con las
 // fichas de jugadores (poner, arrastrar con y sin «Revelar al entrar», «Poner a todos», quitar). Todo queda guardado por
-// partida («Los Lobos»). Ana (que juega esa misma partida) sigue sin ver nada: la vista de jugadores es la etapa 3.
+// partida («Los Lobos»). Ana (que juega esa misma partida) ve el resultado en la vista de jugadores (etapa 3).
 // Las pruebas que cambian cosas crean su propia mazmorra con un nombre único y la borran al terminar; la que solo mira
 // usa el estado de ejemplo del seed («Cripta de prueba» y la del canario) y no lo toca.
 const GM = "gm@wiki.local";
 const SEED_DUNGEON = "/w/eldoria/mazmorras/e1d00000-0000-4000-8000-000000000d80";
 const CANARY_DUNGEON = "/w/eldoria/mazmorras/e1d00000-0000-4000-8000-000000000d90";
+const SARCOFAGOS = "e1d00000-0000-4000-8000-000000000d85";
 const LYRA = "e1d00000-0000-4000-8000-0000000000f1"; // participación de Lyra en «Los Lobos» (con ficha en la Cripta del seed)
 const TORK = "e1d00000-0000-4000-8000-0000000000f3"; // participación de Tork en «Los Lobos» (con ficha en la Cripta del seed)
 // Una ficha es de UNA participación en TODA la partida: como el seed ya tiene a Lyra y a Tork de «Los Lobos» en la Cripta, la
@@ -529,7 +530,7 @@ test("Dirigir 2b: el estado de ejemplo del seed (niebla pintada y fichas) se ve 
   await expect(brush(gm)).toHaveCount(0);
 });
 
-test("Dirigir 2b: Ana (que juega la misma partida) sigue sin ver mazmorras, niebla ni fichas", async ({
+test("Dirigir 2b: Ana (que juega la misma partida) ve lo pintado y las fichas de la Cripta, pero no la sala que solo se pintó ni la ficha suelta del canario", async ({
   browser,
 }) => {
   test.setTimeout(120_000);
@@ -538,7 +539,7 @@ test("Dirigir 2b: Ana (que juega la misma partida) sigue sin ver mazmorras, nieb
   await playLosLobos(gm);
   await gm.goto(SEED_DUNGEON);
   await startDirecting(gm);
-  await expect(brush(gm)).toHaveCount(2);
+  await expect(gm.locator("[data-fog-layer]")).toHaveCount(1);
   await expect(gm.locator("[data-token]")).toHaveCount(2);
 
   const ana = await person(browser, "ana@wiki.local");
@@ -546,19 +547,24 @@ test("Dirigir 2b: Ana (que juega la misma partida) sigue sin ver mazmorras, nieb
   const leaked = watchLeaks(ana, ["CANARIO-mazmorra"]);
   await ana.goto("/w/eldoria");
   await playAsLyra(ana);
-  await ana.goto("/w/eldoria");
-  await expect(ana.getByRole("heading", { name: "Eldoria", level: 1 })).toBeVisible();
-  await expect(ana.getByRole("link", { name: "Mazmorras", exact: true })).toHaveCount(0);
-  // (la pantalla se transmite con 200 aunque sea un 404: se comprueba lo que se ve)
-  for (const path of ["/w/eldoria/mazmorras", SEED_DUNGEON, CANARY_DUNGEON]) {
-    await ana.goto(path);
-    await expect(ana.getByText("Página no encontrada"), path).toBeVisible();
-    await expect(ana.locator("svg[aria-label^='Plano del piso']"), path).toHaveCount(0);
-    await expect(
-      ana.locator("[data-token], [data-fog-layer], [data-fog-brush], [data-token-panel]"),
-      path,
-    ).toHaveCount(0);
-    expect(await ana.content(), path).not.toContain("CANARIO-mazmorra");
-  }
+  await ana.goto(SEED_DUNGEON);
+  await expect(ana.getByRole("heading", { name: "Cripta de prueba", level: 1 })).toBeVisible();
+  // Las dos fichas de «Los Lobos» (Lyra y Tork), con su nombre; sin las herramientas del GM
+  await expect(ana.locator("[data-token]")).toHaveCount(2);
+  await expect(ana.locator('[data-token][aria-label*="Lyra"]')).toHaveCount(1);
+  await expect(ana.locator('[data-token][aria-label*="Tork"]')).toHaveCount(1);
+  await expect(
+    ana.locator("[data-fog-layer], [data-fog-brush], [data-token-panel], [data-direct-panel]"),
+  ).toHaveCount(0);
+  // Lo mostrado con el pincel (11–13, 2–3: 6 casillas) se ve, pero la sala de los sarcófagos que lo rodea sigue sin existir
+  await expect(ana.locator('[data-visible-run^="11,2,"]')).toHaveCount(1);
+  await expect(ana.locator(`[data-room-id="${SARCOFAGOS}"]`)).toHaveCount(0);
+  await expect(ana.locator("[data-room-id]")).toHaveCount(2);
+  // Lo tapado (4–5, 4–5, dentro de la Entrada) no se ve aunque la sala esté revelada: la fila 4 queda cortada en la columna 4
+  await expect(ana.locator('[data-visible-run^="4,4,"]')).toHaveCount(0);
+  // La ficha suelta de la mazmorra del canario no existe para ella
+  await ana.goto(CANARY_DUNGEON);
+  await expect(ana.getByText("Página no encontrada")).toBeVisible();
+  expect(await ana.content()).not.toContain("CANARIO-mazmorra");
   expect(await leaked()).toEqual([]);
 });

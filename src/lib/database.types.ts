@@ -2247,11 +2247,17 @@ isOneToOne: false
 "dungeon_door_is_valid":
 { Args: { "p_floor_id": string,"p_side": string,"p_x": number,"p_y": number }; Returns: boolean
                            },
+"dungeon_floor_visible":
+{ Args: { "p_floor_id": string,"p_playthrough_id": string }; Returns: string
+                           },
 "dungeon_move_party":
 { Args: { "p_dungeon_id": string,"p_playthrough_id": string,"p_reveal": boolean,"p_room_id": string }; Returns: undefined
                            },
 "dungeon_move_token":
 { Args: { "p_col": number,"p_floor_id": string,"p_reveal": boolean,"p_row": number,"p_token_id": string }; Returns: undefined
+                           },
+"dungeon_player_access":
+{ Args: { "p_playthrough_id": string }; Returns: string
                            },
 "effect_assert_source":
 { Args: { "p_id": string,"p_kind": string }; Returns: Record<string, unknown>
@@ -2380,6 +2386,9 @@ isOneToOne: false
 { Args: { "p_as_participation"?: string,"p_page_id": string }; Returns: {
               "breadcrumbs": Json,"icon": string,"id": string,"kind": Database["public"]['Enums']["page_kind"],"known_by_active": boolean,"title": string,"visibility": Database["public"]['Enums']["visibility_level"],"visible_to": (string)[],"world_id": string
             }[]
+                           },
+"get_player_dungeon":
+{ Args: { "p_dungeon_id": string,"p_floor_id"?: string,"p_playthrough_id": string }; Returns: Json
                            },
 "get_playthrough_minis":
 { Args: { "p_playthrough_id": string }; Returns: Json
@@ -2523,6 +2532,11 @@ isOneToOne: false
                            },
 "limit_to_expansion":
 { Args: { "eff_visibility": Database["public"]['Enums']["visibility_level"],"eff_visible_to": (string)[],"p_expansion_id": string }; Returns: Record<string, unknown>
+                           },
+"list_player_dungeons":
+{ Args: { "p_playthrough_id": string }; Returns: {
+              "id": string,"name": string
+            }[]
                            },
 "list_trash":
 { Args: { "p_world_id": string }; Returns: {

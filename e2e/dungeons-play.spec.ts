@@ -2,7 +2,7 @@ import { expect, type Page, type Request, test } from "@playwright/test";
 import { person, playAsLyra, playLosLobos, watchLeaks } from "./helpers";
 
 // Mazmorras (etapa 2a): el GM dirige la mazmorra para la partida en curso («Los Lobos»): revela salas, abre puertas, resuelve
-// pines y mueve al grupo; el estado queda guardado por partida. Ana (que juega esa misma partida) sigue sin ver nada.
+// pines y mueve al grupo; el estado queda guardado por partida. Ana (que juega esa misma partida) ve solo lo revelado.
 // Las pruebas que cambian cosas crean su propia mazmorra con un nombre único y la borran al terminar; las que solo miran
 // usan el estado de ejemplo del seed («Cripta de prueba» y la del canario) y no lo tocan.
 const GM = "gm@wiki.local";
@@ -345,14 +345,14 @@ test("Dirigir: el estado de ejemplo del seed se ve en «Cripta de prueba» y no 
   await gm.locator("[data-pin-cancel]").click();
   await stopEditing(gm);
 
-  // La mazmorra del canario tiene su propio estado: una sala revelada y el grupo en ella; la vecina, oculta
+  // La mazmorra del canario no tiene nada revelado ni grupo en «Los Lobos»: las dos salas, ocultas
   await gm.goto(CANARY_DUNGEON);
   await expect(gm.getByRole("heading", { name: "CANARIO-mazmorra", level: 1 })).toBeVisible();
   await startDirecting(gm);
-  await expect(counts(gm)).toHaveText("Reveladas 1/2 · Pines resueltos 0/2");
-  await expect(roomById(gm, CANARY_REVEALED)).toHaveAttribute("data-room-revealed", "true");
+  await expect(counts(gm)).toHaveText("Reveladas 0/2 · Pines resueltos 0/2");
+  await expect(roomById(gm, CANARY_REVEALED)).toHaveAttribute("data-room-revealed", "false");
   await expect(roomById(gm, CANARY_HIDDEN)).toHaveAttribute("data-room-revealed", "false");
-  await expect(partyPlace(gm)).toHaveText("El grupo está en «Sala CANARIO-mazmorra».");
+  await expect(partyPlace(gm)).toHaveText("El grupo todavía no está en el plano.");
   // (la puerta secreta que une las dos salas no tiene estado: sigue oculta)
   await expect(gm.locator("[data-door]")).toHaveAttribute("data-door-state", "hidden");
 });
@@ -444,7 +444,7 @@ test("Dirigir: generar un piso o el contenido de una sala avisa que se pierde el
   );
 });
 
-test("Dirigir: Ana (que juega la misma partida) sigue sin ver mazmorras ni nada del canario", async ({
+test("Dirigir: Ana (que juega la misma partida) ve solo lo revelado de la Cripta y nada del canario", async ({
   browser,
 }) => {
   test.setTimeout(120_000);
@@ -459,16 +459,44 @@ test("Dirigir: Ana (que juega la misma partida) sigue sin ver mazmorras ni nada 
   const leaked = watchLeaks(ana, ["CANARIO-mazmorra"]);
   await ana.goto("/w/eldoria");
   await playAsLyra(ana);
-  await ana.goto("/w/eldoria");
-  await expect(ana.getByRole("heading", { name: "Eldoria", level: 1 })).toBeVisible();
-  await expect(ana.getByRole("link", { name: "Mazmorras", exact: true })).toHaveCount(0);
-  // (la pantalla se transmite con 200 aunque sea un 404: se comprueba lo que se ve)
-  for (const path of ["/w/eldoria/mazmorras", SEED_DUNGEON, CANARY_DUNGEON]) {
-    await ana.goto(path);
-    await expect(ana.getByText("Página no encontrada"), path).toBeVisible();
-    await expect(ana.locator("svg[aria-label^='Plano del piso']"), path).toHaveCount(0);
-    await expect(ana.locator("[data-party-token], [data-direct-panel]"), path).toHaveCount(0);
-    expect(await ana.content(), path).not.toContain("CANARIO-mazmorra");
-  }
+  await ana.goto(SEED_DUNGEON);
+  await expect(ana.getByRole("heading", { name: "Cripta de prueba", level: 1 })).toBeVisible();
+  // Las dos salas reveladas (la Entrada con el grupo), con su texto para leer; el pin visible de la Entrada, resuelto
+  await expect(ana.locator("svg[aria-label^='Plano de Cripta de prueba']")).toBeVisible();
+  await expect(ana.locator("[data-room-id]")).toHaveCount(2);
+  await expect(ana.locator(`[data-room-id="${ENTRADA}"]`)).toHaveAttribute(
+    "data-room-party",
+    ENTRADA,
+  );
+  await expect(ana.locator(`[data-panel-room="${ENTRADA}"]`)).toContainText(
+    "Una escalera de piedra baja",
+  );
+  await expect(ana.locator(`[data-panel-room="${PASILLO}"]`)).toBeVisible();
+  await expect(ana.locator(`[data-pin-id="${PIN_VESNA}"]`)).toHaveAttribute(
+    "data-pin-resolved",
+    "true",
+  );
+  // Lo oculto no está: ni las salas, ni los pines que no son visibles, ni lo que escribió el GM para sí
+  await expect(
+    ana.locator(`[data-room-id="${SARCOFAGOS}"], [data-panel-room="${SARCOFAGOS}"]`),
+  ).toHaveCount(0);
+  await expect(ana.locator(`[data-pin-id="${PIN_ESQUELETOS}"]`)).toHaveCount(0);
+  await expect(ana.locator("[data-direct-panel]")).toHaveCount(0);
+  const html = await ana.content();
+  for (const hidden of [
+    "Sala de los sarcófagos",
+    "Guarida del jefe",
+    "Esqueletos",
+    "Trampa de pinchos",
+    "Cofre antiguo",
+    "Seis sarcófagos",
+    "El vestíbulo de la cripta",
+    "CANARIO-mazmorra",
+  ])
+    expect(html, hidden).not.toContain(hidden);
+  // La mazmorra del canario no existe para ella
+  await ana.goto(CANARY_DUNGEON);
+  await expect(ana.getByText("Página no encontrada")).toBeVisible();
+  expect(await ana.content()).not.toContain("CANARIO-mazmorra");
   expect(await leaked()).toEqual([]);
 });
