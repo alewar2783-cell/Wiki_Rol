@@ -2609,11 +2609,12 @@ export const es = {
         extra: (attacker: string, target: string, kind: string) =>
           `${attacker} da un ataque extra a ${target} ${kind}`,
         interrupt: (attacker: string, target: string, kind: string) =>
-          `${attacker} interrumpe a ${target} con un ataque ${kind}`,
+          `${attacker} aprovecha para interrumpir a ${target} ${kind}`,
       },
       attackRolls: (speed: string, damage: string) => `${speed} · ${damage}`,
       statRoll: (label: string, detail: string) => `${label} ${detail}`,
       crit: (power: string) => `¡CRÍTICO! el daño se duplica: ${power}`,
+      withAbility: (ability: string) => ` con «${ability}»`,
       reactionExceeded: (defender: string, speed: string, reaction: string) =>
         `${defender} no alcanza a reaccionar: la velocidad del ataque (${speed}) supera su reacción (${reaction})`,
       reactionFarOrReady: " pero, al estar lejos o preparado, todavía puede Bloquear",
@@ -2665,9 +2666,19 @@ export const es = {
         `Forcejeo, vuelta ${n}: ${attacker} ${aRoll} contra ${defender} ${dRoll}`,
       loopCrit: " (crítico)",
       pushed: (by: string, target: string) => `${by} empuja a ${target}`,
-      ability: (who: string, ability: string, target: string, cost: string, mana: string) =>
-        `${who} usa «${ability}» sobre ${target} (cuesta ${cost} de maná, le quedan ${mana})`,
+      ability: (
+        who: string,
+        ability: string,
+        target: string,
+        cost: string,
+        mana: string,
+        usesLeft: string | null,
+      ) =>
+        `${who} usa «${ability}» ${who === target ? "sobre sí" : `contra ${target}`} (−${cost} Maná, queda ${mana}${
+          usesLeft === null ? "" : `; usos que le quedan: ${usesLeft}`
+        })`,
       effectRoll: (
+        attacker: string,
         ability: string,
         chance: string,
         success: boolean,
@@ -2675,15 +2686,32 @@ export const es = {
         byAttacker: boolean,
       ) =>
         success
-          ? `«${ability}»: ${chance} % de efecto, sale${picked ? ` ${byAttacker ? "(elegido) " : ""}«${picked}»` : ""}`
+          ? `«${ability}»: ${chance} % de efecto, sale${
+              picked ? (byAttacker ? `. ${attacker} apunta a: ${picked}` : `: ${picked}`) : ""
+            }`
           : `«${ability}»: ${chance} % de efecto, no sale`,
       concentrate: (who: string, ability: string, chance: string, success: boolean) =>
-        `${who} intenta concentrarse para «${ability}» (${chance} %): ${success ? "lo logra" : "no lo logra"}`,
+        `${who} se concentra para «${ability}» (${chance} % de lograrlo): ${success ? "lo logra" : "no lo logra"}`,
       concentrationCheck: (who: string, hit: boolean, chance: string, lost: boolean) =>
-        `${who} ${hit ? "recibe el golpe" : "no recibe el golpe"}: ${chance} % de perder la concentración, ${lost ? "la pierde" : "la mantiene"}`,
-      effectStart: (target: string, name: string) => `${target} queda bajo el efecto «${name}»`,
-      effectEnd: (target: string, name: string) =>
-        `${target} deja de estar bajo el efecto «${name}»`,
+        `${who} ${hit ? "recibe un golpe" : "es atacado y no lo golpean"} mientras se concentra: ${chance} % de perder la concentración, ${lost ? "la pierde" : "la mantiene"}`,
+      effectStart: (
+        target: string,
+        name: string,
+        parts: string[],
+        turns: number | null,
+        renewed: boolean,
+      ) =>
+        `${target}: ${name}${parts.length ? ` (${parts.join(", ")})` : ""} ${
+          turns === null
+            ? "hasta que lo curen"
+            : `durante ${turns} ${turns === 1 ? "turno" : "turnos"}`
+        }${renewed ? " (se renueva)" : ""}`,
+      effectPercent: (value: string) => `${value} %`,
+      effectScope: { roll: " en la tirada", max: " en el máximo", both: "" },
+      effectBleed: (damage: string) => `sangra ${damage} por turno`,
+      effectEnd: (target: string, name: string) => `${target}: se termina «${name}»`,
+      bleed: (target: string, amount: string, before: string, after: string) =>
+        `${target} sangra: ${amount} (HP ${before} → ${after})`,
       damageCause: {
         unguarded: " por un golpe sin defensa",
         hit: "",
@@ -2739,6 +2767,7 @@ export const es = {
         victory: (side: string, n: number) => `Gana ${side} en la ronda ${n}.`,
         everyoneDown: (n: number) => `Cayeron todos en la ronda ${n}.`,
         roundCap: (n: number) => `Tope de rondas: la pelea se cortó en la ronda ${n}.`,
+        withEffects: (effects: string) => `, con: ${effects}`,
         sideFallback: (index: number) => `Bando ${index + 1}`,
         combatant: (name: string, hp: string, hpMax: string, status: string) =>
           `${name}: ${hp}/${hpMax} HP${status ? ` (${status})` : ""}`,

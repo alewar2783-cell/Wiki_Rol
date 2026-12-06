@@ -3,6 +3,7 @@ import type { CombatEvent } from "@/engines/combat/events";
 import { rolleandou } from "@/engines/combat/rolleandou/fight";
 import { runFight, type FightResult } from "@/engines/combat/system";
 import { lobo, lyra, ogro, tanque } from "@/engines/combat/test-fixtures";
+import type { CombatAbility } from "@/engines/combat/ability";
 import { fightSummary, logLines } from "./log-text";
 
 const names = { lyra: "Lyra", ogro: "Ogro", lobo: "Lobo" };
@@ -322,6 +323,254 @@ describe("logLines", () => {
     ).toContain("bloqueo débil: DJ 1d8 [5] = 5 (cuenta la mitad) → entran 13 de daño");
   });
 
+  it("escribe el uso de una habilidad con su costo y el maná que queda", () => {
+    const ability = (
+      over: Partial<Extract<CombatEvent, { type: "ability" }>> = {},
+    ): CombatEvent => ({
+      type: "ability",
+      round: 1,
+      who: "lyra",
+      abilityId: "a1",
+      name: "Disparo certero",
+      target: "ogro",
+      manaCost: 0,
+      manaBefore: 20,
+      manaAfter: 20,
+      usesLeft: null,
+      ...over,
+    });
+    expect(text(ability())).toBe("Lyra usa «Disparo certero» contra Ogro (−0 Maná, queda 20)");
+    expect(text(ability({ manaCost: 2.5, manaAfter: 17.5, usesLeft: 2 }))).toBe(
+      "Lyra usa «Disparo certero» contra Ogro (−2,5 Maná, queda 17,5; usos que le quedan: 2)",
+    );
+    expect(text(ability({ target: "lyra" }))).toContain("sobre sí");
+    const withAbility = { ...attack, ability: "Disparo certero" } as CombatEvent;
+    expect(text(withAbility)).toContain("Ogro ataca a Lyra cuerpo a cuerpo con «Disparo certero»:");
+  });
+
+  it("escribe la concentración y la interrupción", () => {
+    expect(
+      text({
+        type: "concentrate",
+        round: 1,
+        who: "lyra",
+        ability: "Rayo",
+        chance: 60,
+        success: true,
+      }),
+    ).toBe("Lyra se concentra para «Rayo» (60 % de lograrlo): lo logra");
+    expect(
+      text({
+        type: "concentrate",
+        round: 1,
+        who: "lyra",
+        ability: "Rayo",
+        chance: 60,
+        success: false,
+      }),
+    ).toContain("no lo logra");
+    const check = (hit: boolean, lost: boolean): CombatEvent => ({
+      type: "concentration-check",
+      round: 1,
+      who: "lyra",
+      hit,
+      chance: 40,
+      lost,
+    });
+    expect(text(check(true, true))).toBe(
+      "Lyra recibe un golpe mientras se concentra: 40 % de perder la concentración, la pierde",
+    );
+    expect(text(check(false, false))).toContain("no lo golpean");
+    expect(text(check(false, false))).toContain("la mantiene");
+    const interrupt = {
+      ...attack,
+      source: "interrupt",
+      attacker: "ogro",
+      target: "lyra",
+    } as CombatEvent;
+    expect(text(interrupt)).toContain("Ogro aprovecha para interrumpir a Lyra cuerpo a cuerpo");
+  });
+
+  it("escribe cada tirada de la tabla de azar", () => {
+    const rollEvent = (
+      over: Partial<Extract<CombatEvent, { type: "effect-roll" }>>,
+    ): CombatEvent => ({
+      type: "effect-roll",
+      round: 1,
+      attacker: "lyra",
+      target: "ogro",
+      name: "Disparo certero",
+      chance: 50,
+      success: true,
+      picked: "Pierna",
+      byAttacker: true,
+      ...over,
+    });
+    expect(text(rollEvent({}))).toBe(
+      "«Disparo certero»: 50 % de efecto, sale. Lyra apunta a: Pierna",
+    );
+    expect(text(rollEvent({ byAttacker: false }))).toBe(
+      "«Disparo certero»: 50 % de efecto, sale: Pierna",
+    );
+    expect(text(rollEvent({ success: false, picked: null }))).toBe(
+      "«Disparo certero»: 50 % de efecto, no sale",
+    );
+    expect(text(rollEvent({ picked: null, byAttacker: false }))).toBe(
+      "«Disparo certero»: 50 % de efecto, sale",
+    );
+  });
+
+  it("escribe cuándo empieza, hace daño y termina un efecto", () => {
+    const start = (over: Partial<Extract<CombatEvent, { type: "effect-start" }>>): CombatEvent => ({
+      type: "effect-start",
+      round: 1,
+      target: "ogro",
+      name: "Pierna",
+      turns: null,
+      modifiers: [{ stat: "v", op: "flat", value: -4, appliesTo: "both" }],
+      damagePerTurn: null,
+      renewed: false,
+      ...over,
+    });
+    expect(text(start({}))).toBe("Ogro: Pierna (V −4) hasta que lo curen");
+    expect(
+      text(
+        start({
+          turns: 2,
+          modifiers: [
+            { stat: "dmg", op: "percent", value: 20, appliesTo: "roll" },
+            { stat: "f", op: "flat", value: 1.5, appliesTo: "max" },
+          ],
+          damagePerTurn: "3",
+          renewed: true,
+        }),
+      ),
+    ).toBe(
+      "Ogro: Pierna (DMG +20 % en la tirada, F +1,5 en el máximo, sangra 3 por turno) durante 2 turnos (se renueva)",
+    );
+    expect(text(start({ turns: 1, modifiers: [] }))).toBe("Ogro: Pierna durante 1 turno");
+    expect(text({ type: "effect-end", round: 3, target: "ogro", name: "Pierna" })).toBe(
+      "Ogro: se termina «Pierna»",
+    );
+    const bleed: CombatEvent = {
+      type: "damage",
+      round: 2,
+      target: "ogro",
+      from: "ogro",
+      amount: 3,
+      cause: "bleed",
+      hpBefore: 20,
+      hpAfter: 17,
+    };
+    expect(text(bleed)).toBe("Ogro sangra: 3 (HP 20 → 17)");
+  });
+
+  it("deja el sangrado y el fin de un efecto al margen del turno, sin colgar de un ataque", () => {
+    const lines = logLines(
+      [
+        { type: "turn", round: 2, combatant: "ogro" },
+        { type: "effect-end", round: 2, target: "ogro", name: "Pierna" },
+        {
+          type: "damage",
+          round: 2,
+          target: "ogro",
+          from: "ogro",
+          amount: 3,
+          cause: "bleed",
+          hpBefore: 20,
+          hpAfter: 17,
+        },
+      ],
+      names,
+    );
+    expect(lines.map((l) => l.depth)).toEqual([0, 0, 0]);
+  });
+
+  it("escribe lo que piensa sobre concentrarse y sobre la parte del cuerpo, con la estimación marcada", () => {
+    const concentrate: CombatEvent = {
+      type: "think",
+      round: 1,
+      who: "lyra",
+      topic: "concentrate",
+      scored: {
+        choice: true,
+        options: [
+          { option: false, score: 0, note: "usa lo mejor que tiene sin concentrarse" },
+          { option: true, score: 2.34, note: "≈ Rayo: 60 % de salir" },
+        ],
+      },
+    };
+    const c = text(concentrate);
+    expect(c).toContain("no concentrarse (puntaje 0,0: usa lo mejor");
+    expect(c).toContain("→ concentrarse (puntaje 2,3: ≈ Rayo");
+    const part: CombatEvent = {
+      type: "think",
+      round: 1,
+      who: "lyra",
+      topic: "part",
+      labels: ["Torso", "Pierna"],
+      scored: {
+        choice: 1,
+        options: [
+          { option: 0, score: 1, note: "≈ ventaja ~1 contra Ogro" },
+          { option: 1, score: 3, note: "≈ ventaja ~3 contra Ogro" },
+        ],
+      },
+    };
+    const p = text(part);
+    expect(p).toContain("→ Pierna (puntaje 3,0: ≈ ventaja ~3 contra Ogro)");
+    expect(p).toContain("Torso (puntaje 1,0");
+  });
+
+  it("muestra redondeado el daño de un crítico con decimales y marca la tirada ajustada", () => {
+    const crit = { ...attack, crit: true, power: 7.5 } as CombatEvent;
+    expect(text(crit)).toContain("el daño se duplica: 8");
+    const adjusted = {
+      ...attack,
+      speed: roll("1d10", 9, "1d10 [7] = 7 → 9 (con ajustes)"),
+    } as CombatEvent;
+    expect(text(adjusted)).toContain("V 1d10 [7] = 7 → 9 (con ajustes)");
+  });
+
+  it("con una pelea real con una habilidad que sangra, cuenta uso, efecto y sangrado y el resumen lo nombra", () => {
+    const wound: CombatAbility = {
+      id: "herida",
+      name: "Herida",
+      manaCost: 0,
+      usesLeft: null,
+      enabled: true,
+      combat: {
+        type: "attack",
+        target: "enemy",
+        attack: "melee",
+        damageMult: "0",
+        critBonus: 0,
+        concentration: null,
+        onHit: [
+          {
+            chance: 100,
+            pick: "random",
+            options: [{ label: "Sangrado", modifiers: [], damagePerTurn: "5", then: [] }],
+          },
+        ],
+      },
+    };
+    const fixed = { dmg: "6", f: "", precision: "", dmgD: "", dmgM: "" };
+    const result = runFight(rolleandou, {
+      seed: 1,
+      combatants: [
+        { ...lyra, stats: { ...fixed, v: "20" }, attacks: ["melee"], abilities: [wound] },
+        { ...ogro, stats: { ...fixed, v: "1" }, hp: 40, hpMax: 40 },
+      ],
+    });
+    const texts = logLines(result.events, names).map((l) => l.text);
+    expect(texts.some((x) => x.startsWith("Lyra usa «Herida» contra Ogro (−0 Maná"))).toBe(true);
+    expect(texts).toContain("«Herida»: 100 % de efecto, sale: Sangrado");
+    expect(texts).toContain("Ogro: Sangrado (sangra 5 por turno) hasta que lo curen");
+    expect(texts.some((x) => x.startsWith("Ogro sangra: 5 (HP "))).toBe(true);
+    for (const x of texts) expect(x).not.toContain("undefined");
+  });
+
   it("con una pelea real, ningún evento queda sin escribir", () => {
     for (const seed of [1, 2, 3, 4, 5, 6]) {
       const result = runFight(rolleandou, {
@@ -385,5 +634,22 @@ describe("fightSummary", () => {
     expect(fightSummary(all, names, sides)[0]).toBe("Cayeron todos en la ronda 4.");
     const surrender = { ...base, status: { ...base.status, lobo: "surrendered" } } as FightResult;
     expect(fightSummary(surrender, names, sides)).toContain("Lobo: 6/12 HP (se rindió)");
+  });
+  it("agrega con qué efectos termina cada uno, sin repetir los partidos en grupos", () => {
+    const effect = (name: string) => ({
+      key: name,
+      name,
+      modifiers: [],
+      damagePerTurn: null,
+      turnsLeft: null,
+    });
+    const withEffects = {
+      ...base,
+      effects: { ogro: [effect("Pierna"), effect("Torso"), effect("Pierna")], lobo: [] },
+    } as FightResult;
+    const lines = fightSummary(withEffects, names, sides);
+    expect(lines).toContain("Ogro: 0/40 HP (fuera de combate), con: Pierna, Torso");
+    expect(lines).toContain("Lyra: 11/20 HP");
+    expect(lines).toContain("Lobo: 6/12 HP (huyó)");
   });
 });

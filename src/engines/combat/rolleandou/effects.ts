@@ -183,6 +183,7 @@ export function applyOnHit(
     emit(ctx, {
       type: "effect-roll",
       round: ctx.round,
+      attacker: attacker.id,
       target: targetId,
       name: ability.name,
       chance: roll.chance,

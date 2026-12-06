@@ -56,7 +56,7 @@ describe("ajustes a la tirada (Batido de velocidad)", () => {
     expect(rollOf(batido, "v", face(10, 20))).toEqual({
       notation: "1d20",
       total: 13,
-      detail: "1d20 [10] = 10",
+      detail: "1d20 [10] = 10 → 13 (con ajustes)",
     });
   });
 

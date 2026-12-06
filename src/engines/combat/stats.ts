@@ -76,7 +76,13 @@ export function rollOf(c: Combatant, stat: StatKey, rng: Rng): StatRoll {
     adjust.rollPct + adjust.bothPct,
     adjust.rollFlat + adjust.bothFlat,
   );
-  return { notation, total, detail: describeTerms(terms) };
+  const detail = describeTerms(terms);
+  // Si los ajustes cambiaron el resultado, el detalle lo dice (los dados solos no alcanzan para verlo)
+  return {
+    notation,
+    total,
+    detail: total === result.value ? detail : `${detail} → ${total} (con ajustes)`,
+  };
 }
 
 /** El máximo de la stat, el que define la Reacción: cuentan los ajustes `max` y `both`, no los `roll`. */

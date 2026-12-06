@@ -95,6 +95,8 @@ export type CombatEvent =
   | {
       type: "effect-roll";
       round: number;
+      /** Quien usó la habilidad. */
+      attacker: string;
       target: string;
       /** La habilidad de la que sale la tirada. */
       name: string;
