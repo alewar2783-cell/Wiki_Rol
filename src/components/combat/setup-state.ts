@@ -84,6 +84,7 @@ export function addCombatants(
       stats: { ...template.stats },
       vars: { ...template.vars },
       attacks: [...template.attacks],
+      abilities: structuredClone(template.abilities),
       name,
       id: newId(),
       side: 0,

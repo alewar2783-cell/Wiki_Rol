@@ -53,6 +53,7 @@ export function combatantFromSheet(input: {
     mana: numberOf(variables, map.mana),
     manaMax: numberOf(variables, `${map.mana}_max`),
     attacks,
+    abilities: [],
     personality: "balanced",
     farOrReady: false,
     canSurrender: true,

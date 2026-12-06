@@ -20,6 +20,7 @@ const ogre: CombatantTemplate = {
   mana: 0,
   manaMax: 0,
   attacks: ["melee"],
+  abilities: [],
   personality: "balanced",
   farOrReady: false,
   canSurrender: true,

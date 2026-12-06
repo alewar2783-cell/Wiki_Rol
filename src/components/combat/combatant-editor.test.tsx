@@ -15,6 +15,7 @@ const hero: Combatant = {
   mana: 5,
   manaMax: 5,
   attacks: ["melee"],
+  abilities: [],
   personality: "balanced",
   farOrReady: false,
   canSurrender: true,

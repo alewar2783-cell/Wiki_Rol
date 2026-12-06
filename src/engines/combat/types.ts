@@ -1,5 +1,7 @@
 // Tipos compartidos del simulador de combates (motor puro, sin base de datos).
 
+import type { CombatAbility } from "./ability";
+
 export type StatKey = "v" | "precision" | "f" | "dmg" | "dmgD" | "dmgM";
 
 export type BasicAttackKind = "melee" | "unarmed" | "ranged" | "magic";
@@ -35,6 +37,7 @@ export type Combatant = {
   mana: number;
   manaMax: number;
   attacks: BasicAttackKind[];
+  abilities: CombatAbility[];
   personality: Personality;
   farOrReady: boolean;
   canSurrender: boolean;

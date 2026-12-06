@@ -22,6 +22,7 @@ export const lyra: Combatant = {
   hp: 20,
   hpMax: 20,
   attacks: ["melee", "ranged"],
+  abilities: [],
 };
 
 /** Lento y duro: V 1d10, golpes de 3d10. */
@@ -34,6 +35,7 @@ export const ogro: Combatant = {
   hp: 40,
   hpMax: 40,
   attacks: ["melee"],
+  abilities: [],
 };
 
 /** Un aliado chico de Lyra: poca vida y golpes flojos. */
@@ -46,6 +48,7 @@ export const lobo: Combatant = {
   hp: 12,
   hpMax: 12,
   attacks: ["melee"],
+  abilities: [],
 };
 
 /** Un aliado de Lyra duro de verdad: mucha vida y golpes fuertes. */
@@ -58,6 +61,7 @@ export const tanque: Combatant = {
   hp: 60,
   hpMax: 60,
   attacks: ["melee"],
+  abilities: [],
 };
 
 /** Un azar de secuencia fija: devuelve los valores en orden y después repite el último. */

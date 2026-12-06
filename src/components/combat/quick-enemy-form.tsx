@@ -63,6 +63,7 @@ export function QuickEnemyForm({ onAdd }: { onAdd: (template: CombatantTemplate)
       mana: manaValue,
       manaMax: manaValue,
       attacks: usableAttacks(stats),
+      abilities: [],
       personality: "balanced",
       farOrReady: false,
       canSurrender: true,

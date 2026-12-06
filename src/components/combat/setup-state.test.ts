@@ -13,6 +13,7 @@ import {
   updateCombatant,
   withPersonality,
 } from "./setup-state";
+import { EXAMPLE_ABILITIES } from "@/lib/combat/examples";
 
 const ogre: CombatantTemplate = {
   name: "Ogro",
@@ -23,6 +24,7 @@ const ogre: CombatantTemplate = {
   mana: 0,
   manaMax: 0,
   attacks: ["melee"],
+  abilities: [],
   personality: "balanced",
   farOrReady: false,
   canSurrender: true,
@@ -34,6 +36,35 @@ const counter = () => {
 };
 
 describe("armado de bandos", () => {
+  it("las copias no comparten habilidades", () => {
+    const ability = EXAMPLE_ABILITIES[0];
+    if (!ability) throw new Error("falta el ejemplo");
+    const withAbility: CombatantTemplate = {
+      ...ogre,
+      abilities: [
+        {
+          id: "a",
+          name: ability.name,
+          manaCost: 15,
+          usesLeft: 2,
+          enabled: true,
+          combat: ability.combat,
+        },
+      ],
+    };
+    const newId = counter();
+    const state = initialSetup(newId);
+    const next = addCombatants(state, state.sides[0]?.id ?? "", withAbility, 2, newId);
+    const [one, two] = next.sides[0]?.combatants ?? [];
+    expect(one?.abilities).toEqual(two?.abilities);
+    expect(one?.abilities).not.toBe(two?.abilities);
+    expect(one?.abilities[0]).not.toBe(two?.abilities[0]);
+    expect(one?.abilities[0]?.combat).not.toBe(withAbility.abilities[0]?.combat);
+    if (one?.abilities[0]) one.abilities[0].usesLeft = 0;
+    expect(two?.abilities[0]?.usesLeft).toBe(2);
+    expect(withAbility.abilities[0]?.usesLeft).toBe(2);
+  });
+
   it("empieza con Bando 1 y Bando 2", () => {
     const state = initialSetup(counter());
     expect(state.sides.map((s) => s.name)).toEqual(["Bando 1", "Bando 2"]);

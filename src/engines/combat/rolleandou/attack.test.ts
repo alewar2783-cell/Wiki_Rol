@@ -28,6 +28,7 @@ function fixed(
     mana: 0,
     manaMax: 0,
     attacks: ["melee"],
+    abilities: [],
     personality: "balanced",
     farOrReady: false,
     canSurrender: false,
