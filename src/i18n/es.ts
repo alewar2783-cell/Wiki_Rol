@@ -2670,11 +2670,12 @@ export const es = {
         who: string,
         ability: string,
         target: string,
+        self: boolean,
         cost: string,
         mana: string,
         usesLeft: string | null,
       ) =>
-        `${who} usa «${ability}» ${who === target ? "sobre sí" : `contra ${target}`} (−${cost} Maná, queda ${mana}${
+        `${who} usa «${ability}» ${self ? "sobre sí" : `contra ${target}`} (−${cost} Maná, queda ${mana}${
           usesLeft === null ? "" : `; usos que le quedan: ${usesLeft}`
         })`,
       effectRoll: (

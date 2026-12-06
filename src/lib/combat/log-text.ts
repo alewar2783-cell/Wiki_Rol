@@ -48,6 +48,7 @@ function effectParts(modifiers: ActiveEffect["modifiers"], damagePerTurn: string
     (m) =>
       `${t.statLabel[m.stat]} ${signed(m.value, m.op === "percent")}${t.effectScope[m.appliesTo]}`,
   );
+  // effects.ts siempre guarda el sangrado como un número ya redondeado, en texto
   if (damagePerTurn !== null) parts.push(t.effectBleed(num(Number(damagePerTurn))));
   return parts;
 }
@@ -161,6 +162,7 @@ function describe(event: CombatEvent, name: (id: string) => string): Line[] {
           name(event.who),
           event.name,
           name(event.target),
+          event.who === event.target,
           num(event.manaCost),
           num(event.manaAfter),
           event.usesLeft === null ? null : num(event.usesLeft),

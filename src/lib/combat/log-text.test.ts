@@ -344,6 +344,10 @@ describe("logLines", () => {
       "Lyra usa «Disparo certero» contra Ogro (−2,5 Maná, queda 17,5; usos que le quedan: 2)",
     );
     expect(text(ability({ target: "lyra" }))).toContain("sobre sí");
+    // Dos combatientes con el mismo nombre: manda el id, no el nombre
+    const twins = logLines([ability({ target: "lobo" })], { lyra: "Lobo", lobo: "Lobo" })[0]?.text;
+    expect(twins).toContain("contra Lobo");
+    expect(twins).not.toContain("sobre sí");
     const withAbility = { ...attack, ability: "Disparo certero" } as CombatEvent;
     expect(text(withAbility)).toContain("Ogro ataca a Lyra cuerpo a cuerpo con «Disparo certero»:");
   });
