@@ -98,8 +98,9 @@ la ficha. Una tabla de azar puede ser «al azar» o «la elige quien ataca».
   original dice «y los efectos». Si el ataque se esquiva o se evita, no hay efectos.
 - **Duración:** un efecto de 2 turnos acompaña los **dos próximos turnos propios** de quien lo recibe y se va al empezar el
   tercero. *(Llamada mía.)*
-- Un modificador fijo (−4) va a la tirada. Uno en % dice si va a la tirada, al máximo del dado o a los dos; solo los que tocan el
-  máximo cambian la Reacción. Un dado nunca queda por debajo de 0. Redondeo al más cercano, una sola vez.
+- Cada modificador, fijo o en %, dice si va a la tirada, al máximo del dado o a los dos; solo los que tocan el máximo cambian
+  la Reacción. Los debuffs de Disparo certero van **a los dos** (la spec original dice que un debuff de V cambia la Reacción) y
+  la mejora de Batido, **a la tirada**. Un dado nunca queda por debajo de 0. Redondeo al más cercano, una sola vez.
 - El mismo efecto se renueva, no se apila. El debuff y el quebrado de una parte son efectos distintos y se suman.
 - Los debuffs sin duración quedan hasta el final; el resumen dice con cuáles terminó cada uno.
 - **Sangrado:** se aplica al empezar el turno de quien lo tiene; si lo deja sin HP, no actúa.
