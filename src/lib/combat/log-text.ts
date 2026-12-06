@@ -63,6 +63,10 @@ function thoughtText(thought: Thought, name: (id: string) => string): string {
         return option === null
           ? t.interposeOption.nobody
           : t.interposeOption.someone(name(option as string));
+      case "concentrate":
+        return option ? t.concentrateOption.yes : t.concentrateOption.no;
+      case "part":
+        return thought.labels[option as number] ?? "";
     }
   };
   const chosen = label(thought.scored.choice);

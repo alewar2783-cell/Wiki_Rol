@@ -25,7 +25,10 @@ export type Thought =
   | { topic: "turn"; scored: Scored<TurnAction> }
   | { topic: "defense"; scored: Scored<Defense> }
   | { topic: "tie-response"; scored: Scored<"improvised" | "weakBlock"> }
-  | { topic: "interpose"; scored: Scored<string | null> };
+  | { topic: "interpose"; scored: Scored<string | null> }
+  | { topic: "concentrate"; scored: Scored<boolean> }
+  /** La parte del cuerpo que eligió el atacante: la opción es el índice y `labels` sus nombres. */
+  | { topic: "part"; scored: Scored<number>; labels: string[] };
 
 export type CombatEvent =
   | {

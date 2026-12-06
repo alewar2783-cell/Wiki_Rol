@@ -5,23 +5,22 @@ import { runFight } from "../system";
 import { lyra, ogro } from "../test-fixtures";
 import type { Combatant } from "../types";
 import type { Scored, TurnAction } from "./ai";
+import type { AttackContext } from "./attack";
 
-// La inteligencia todavía no elige habilidades: acá se le fuerza la acción a los que las tienen.
+// Acá se le fuerza la acción a los que tienen habilidades (y no se concentran solos), para probar la pelea.
 let wrongTarget = false;
-vi.mock("./ai", async (importOriginal) => {
-  const original = await importOriginal<typeof import("./ai")>();
+vi.mock("./ai-abilities", async (importOriginal) => {
+  const original = await importOriginal<typeof import("./ai-abilities")>();
   return {
     ...original,
-    chooseTurn: (
-      self: Combatant,
-      view: Parameters<typeof original.chooseTurn>[1],
-      rng: Parameters<typeof original.chooseTurn>[2],
-    ): Scored<TurnAction> => {
+    chooseConcentration: () => null,
+    chooseAction: (ctx: AttackContext, self: Combatant): Scored<TurnAction> => {
       const ability = self.abilities.find((a) => a.enabled);
-      const enemy = view.combatants.find((c) =>
-        wrongTarget ? c.id === self.id : c.side !== self.side,
+      const enemy = ctx.combatants.find(
+        (c) =>
+          ctx.status[c.id] === "active" && (wrongTarget ? c.id === self.id : c.side !== self.side),
       );
-      if (!ability || !enemy) return original.chooseTurn(self, view, rng);
+      if (!ability || !enemy) return original.chooseAction(ctx, self);
       const choice: TurnAction = { kind: "ability", abilityId: ability.id, target: enemy.id };
       return { choice, options: [{ option: choice, score: 0, note: "" }] };
     },

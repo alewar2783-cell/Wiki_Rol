@@ -2726,7 +2726,10 @@ export const es = {
         nobody: "que nadie se interponga",
         someone: (name: string) => `que ${name} se interponga`,
       },
+      concentrateOption: { yes: "concentrarse", no: "no concentrarse" },
       topic: {
+        concentrate: "concentrarse",
+        part: "la parte del cuerpo",
         turn: "su turno",
         defense: "su defensa",
         "tie-response": "el empate",

@@ -4,9 +4,9 @@ import { createRng } from "../rng";
 import { maxOf, rollOf } from "../stats";
 import type { CombatSystem, Fight, FightConfig, FightResult } from "../system";
 import type { Combatant } from "../types";
-import type { CombatAbility } from "../ability";
 import { castAbility, readyNow, targetsOf, usableAbilities } from "./abilities";
-import { chooseTurn, type TurnAction, wantsToPursue } from "./ai";
+import { type TurnAction, wantsToPursue } from "./ai";
+import { chooseAction, chooseConcentration, chooseInterrupter, scoreParts } from "./ai-abilities";
 import {
   activeCombatants,
   type AttackContext,
@@ -18,7 +18,7 @@ import {
   think,
 } from "./attack";
 import { concentrate } from "./concentration";
-import { startTurnEffects } from "./effects";
+import { type ChoosePart, startTurnEffects } from "./effects";
 
 // La pelea: iniciativa, rondas, turnos (atacar, huir, rendirse) y el final.
 
@@ -155,6 +155,13 @@ function createRolleandouFight(config: FightConfig): Fight {
     emit(ctx, { type: "flee", round: ctx.round, combatant: self.id, success, pursuer: pursuer.id });
   };
 
+  /** La parte que elige quien ataca: la inteligencia la puntúa y deja lo que pensó en el registro. */
+  const choosePart: ChoosePart = (roll, attacker, target) => {
+    const { labels, ...scored } = scoreParts(roll, attacker, target);
+    think(ctx, attacker.id, { topic: "part", scored, labels });
+    return scored.choice;
+  };
+
   const act = (self: Combatant, action: TurnAction) => {
     if (action.kind === "attack") {
       performAttack(ctx, self.id, action.target, action.attack);
@@ -164,8 +171,7 @@ function createRolleandouFight(config: FightConfig): Fight {
         (a) => a.id === action.abilityId && readyNow(ctx, self, a),
       );
       const valid = ability && targetsOf(ctx, self, ability).some((c) => c.id === action.target);
-      // Mientras la inteligencia no elige parte (Tarea 6), la primera opción
-      if (ability && valid) castAbility(ctx, self, ability, action.target, () => 0);
+      if (ability && valid) castAbility(ctx, self, ability, action.target, choosePart);
     } else if (action.kind === "flee") {
       flee(self);
     } else if (action.kind === "surrender" && self.canSurrender) {
@@ -173,11 +179,6 @@ function createRolleandouFight(config: FightConfig): Fight {
       emit(ctx, { type: "surrender", round: ctx.round, combatant: self.id });
     }
   };
-
-  /** Con qué habilidad intenta concentrarse al empezar su turno; null = no lo intenta (la inteligencia lo decide en la Tarea 6). */
-  const chooseConcentration = (): CombatAbility | null => null;
-  /** Quién da el ataque libre cuando alguien se concentra; null = nadie (la Tarea 6 lo elige). */
-  const chooseInterrupter = (): string | null => null;
 
   /** Si ya se jugó la última ronda permitida, cierra la pelea por el tope. */
   const reachedCap = (): boolean => {
@@ -218,16 +219,17 @@ function createRolleandouFight(config: FightConfig): Fight {
           startTurnEffects(ctx, self);
           // Si el sangrado lo dejó fuera, no actúa
           if (isActive(ctx, self)) {
-            const concentrating = chooseConcentration();
-            if (concentrating) concentrate(ctx, self, concentrating, chooseInterrupter);
+            const concentrating = chooseConcentration(ctx, self);
+            if (concentrating) {
+              think(ctx, self.id, { topic: "concentrate", scored: concentrating.scored });
+              if (concentrating.scored.choice) {
+                concentrate(ctx, self, concentrating.ability, chooseInterrupter);
+              }
+            }
           }
           // El ataque libre de la concentración también puede dejarlo fuera
           if (isActive(ctx, self)) {
-            const scored = chooseTurn(
-              self,
-              { combatants: activeCombatants(ctx), round: ctx.round },
-              ctx.rng,
-            );
+            const scored = chooseAction(ctx, self);
             think(ctx, self.id, { topic: "turn", scored });
             act(self, scored.choice);
           }
