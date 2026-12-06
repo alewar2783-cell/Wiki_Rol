@@ -10,11 +10,25 @@ export type Defense = "dodge" | "block" | "deflect" | "counter";
 
 export const ALL_DEFENSES: Defense[] = ["dodge", "block", "deflect", "counter"];
 
+/**
+ * Los cambios que los efectos le hacen a una stat: fijos y en %, sobre la tirada (`roll`), sobre las
+ * caras del dado (`max`) o sobre los dos (`both`: tirada y Reacción). Se calculan en stats.ts.
+ */
+export type StatAdjust = {
+  rollFlat: number;
+  rollPct: number;
+  maxFlat: number;
+  maxPct: number;
+  bothFlat: number;
+  bothPct: number;
+};
+
 export type Combatant = {
   id: string;
   name: string;
   side: number;
   stats: Record<StatKey, string>;
+  mods?: Partial<Record<StatKey, StatAdjust>>;
   vars: Record<string, number>;
   hp: number;
   hpMax: number;

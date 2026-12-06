@@ -1,6 +1,7 @@
-import { diceMax, rollStat, type StatRoll } from "../dice";
+import type { StatRoll } from "../dice";
 import type { CombatEvent } from "../events";
 import { createRng } from "../rng";
+import { maxOf, rollOf } from "../stats";
 import type { CombatSystem, Fight, FightConfig, FightResult } from "../system";
 import type { Combatant } from "../types";
 import { chooseTurn, type TurnAction, wantsToPursue } from "./ai";
@@ -35,10 +36,7 @@ export function validateFight(combatants: Combatant[]): string | null {
 
 /** Todos tiran V; los empatados vuelven a tirar entre ellos. Deja el orden y los eventos de desempate. */
 function rollInitiative(ctx: AttackContext, ids: string[]): { id: string; roll: StatRoll }[] {
-  const rollV = (id: string) => {
-    const c = getCombatant(ctx, id);
-    return rollStat(c.stats.v, c.vars, ctx.rng);
-  };
+  const rollV = (id: string) => rollOf(getCombatant(ctx, id), "v", ctx.rng);
   const first = ids.map((id) => ({ id, roll: rollV(id) }));
   const rank = (entries: { id: string; roll: StatRoll }[], rerolls: number): string[] => {
     const groups = new Map<number, string[]>();
@@ -123,7 +121,7 @@ function createRolleandouFight(config: FightConfig): Fight {
     for (const id of order.map((o) => o.id)) {
       const enemy = getCombatant(ctx, id);
       if (!isActive(ctx, enemy) || !wantsToPursue(enemy, self, view)) continue;
-      if (!pursuer || diceMax(enemy.stats.v, enemy.vars) > diceMax(pursuer.stats.v, pursuer.vars)) {
+      if (!pursuer || maxOf(enemy, "v") > maxOf(pursuer, "v")) {
         pursuer = enemy;
       }
     }
@@ -138,8 +136,8 @@ function createRolleandouFight(config: FightConfig): Fight {
       });
       return;
     }
-    const pursuerRoll = rollStat(pursuer.stats.v, pursuer.vars, ctx.rng);
-    const fleeRoll = rollStat(self.stats.v, self.vars, ctx.rng);
+    const pursuerRoll = rollOf(pursuer, "v", ctx.rng);
+    const fleeRoll = rollOf(self, "v", ctx.rng);
     emit(ctx, {
       type: "pursue",
       round: ctx.round,

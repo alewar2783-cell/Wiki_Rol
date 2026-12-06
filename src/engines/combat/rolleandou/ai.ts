@@ -1,6 +1,7 @@
 import type { Rng } from "../../dice/roll-die";
-import { compare, type DefenseOutlook, defenseOutlook, distributionOf, expected } from "../odds";
+import { compare, type DefenseOutlook, defenseOutlook, expected } from "../odds";
 import { createRng } from "../rng";
+import { distOf } from "../stats";
 import {
   ATTACK_STATS,
   type BasicAttackKind,
@@ -103,7 +104,7 @@ function bestBasicDamage(c: Combatant, rng: Rng): number {
     (best, kind) =>
       Math.max(
         best,
-        expected(distributionOf(c.stats[ATTACK_STATS[kind].damage], c.vars, rng), (v) => v),
+        expected(distOf(c, ATTACK_STATS[kind].damage, rng), (v) => v),
       ),
     0,
   );
@@ -115,8 +116,8 @@ export function chooseTieResponse(
   rng: Rng,
 ): Scored<"improvised" | "weakBlock"> {
   const kind = availableAttacks(attacker)[0] ?? "melee";
-  const dAtk = distributionOf(attacker.stats[ATTACK_STATS[kind].damage], attacker.vars, rng);
-  const dDef = distributionOf(defender.stats[defenseDamageStat(defender)], defender.vars, rng);
+  const dAtk = distOf(attacker, ATTACK_STATS[kind].damage, rng);
+  const dDef = distOf(defender, defenseDamageStat(defender), rng);
   const factor = 1 + PERSONALITY[defender.personality].riskAversion * (1 - hpFraction(defender));
 
   const fullHit = expected(dAtk, (v) => v);
@@ -188,13 +189,13 @@ export function chooseInterposer(
     ["dodge", "block", "deflect", "counter"],
     rng,
   ).harm;
-  const speed = distributionOf(attacker.stats[ATTACK_STATS[attack].speed], attacker.vars, rng);
+  const speed = distOf(attacker, ATTACK_STATS[attack].speed, rng);
   const options: Scored<string | null>["options"] = [
     { option: null, score: 0, note: "nadie se interpone" },
   ];
   for (const c of view.combatants) {
     if (c.id === target.id || c.side !== target.side || !isAlive(c) || !c.stats.v.trim()) continue;
-    const reach = compare(distributionOf(c.stats.v, c.vars, rng), speed).win;
+    const reach = compare(distOf(c, "v", rng), speed).win;
     // Interponiéndose no puede esquivar: está cubriendo a otro
     const own = bestHarm(c, attacker, attack, ["block", "deflect", "counter"], rng);
     options.push({
@@ -214,7 +215,7 @@ function attackValue(
   view: FightView,
   rng: Rng,
 ): { score: number; note: string } {
-  const damage = distributionOf(self.stats[ATTACK_STATS[kind].damage], self.vars, rng);
+  const damage = distOf(self, ATTACK_STATS[kind].damage, rng);
   const mean = expected(damage, (v) => v);
   const outlooks = defenseOutlook(self, kind, target, rng);
   const best = outlooks.reduce((a, b) => (defenseCost(target, b) < defenseCost(target, a) ? b : a));
@@ -224,7 +225,7 @@ function attackValue(
 
   // El riesgo que corren los aliados en manos de este objetivo (dejarlo fuera los salva)
   const targetStat = ATTACK_STATS[availableAttacks(target)[0] ?? "melee"].damage;
-  const targetMean = expected(distributionOf(target.stats[targetStat], target.vars, rng), (v) => v);
+  const targetMean = expected(distOf(target, targetStat, rng), (v) => v);
   const allyRisk = view.combatants
     .filter((a) => a.side === self.side && a.id !== self.id && isAlive(a))
     .reduce((sum, a) => sum + Math.min(1, targetMean / Math.max(1, a.hp)), 0);
@@ -278,7 +279,7 @@ export function chooseTurn(self: Combatant, view: FightView, rng: Rng): Scored<T
 
 /** El promedio de la V de un combatiente (determinista: no gasta el azar de la pelea). */
 function meanV(c: Combatant): number {
-  return expected(distributionOf(c.stats.v, c.vars, createRng(0)), (v) => v);
+  return expected(distOf(c, "v", createRng(0)), (v) => v);
 }
 
 /** ¿Persigue a quien huye? Los temerarios siempre; los demás solo si lo alcanzan y ningún aliado herido los necesita. */

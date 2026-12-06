@@ -2,6 +2,7 @@ import type { Rng } from "../dice/roll-die";
 import { type DiceTerm, type Node, parseFormula, variablesOf } from "../formula/parse";
 import { rollStat } from "./dice";
 import { blockDamage, deflect } from "./rolleandou/defenses";
+import { distOf } from "./stats";
 import {
   ALL_DEFENSES,
   ATTACK_STATS,
@@ -34,7 +35,8 @@ function fromMap(map: Map<number, number>, exact: boolean): Dist {
   return { values, probs: values.map((v) => map.get(v) as number), exact };
 }
 
-function point(value: number): Dist {
+/** La distribución que vale siempre lo mismo. */
+export function point(value: number): Dist {
   return { values: [value], probs: [1], exact: true };
 }
 
@@ -95,7 +97,7 @@ function diceTermDist(term: DiceTerm): Dist | null {
 }
 
 /** La distribución exacta de un árbol de sumas y restas de dados, números y variables; si no, null. */
-function exactDist(node: Node, vars: Record<string, number>): Dist | null {
+export function exactDist(node: Node, vars: Record<string, number>): Dist | null {
   switch (node.type) {
     case "number":
       return point(node.value);
@@ -128,14 +130,27 @@ export function distributionOf(notation: string, vars: Record<string, number>, r
   // Inválida o con una variable que no existe: la tirada da 0 (como rollStat)
   if (!parsed.ok || variablesOf(parsed.value).some((name) => vars[name] === undefined))
     return point(0);
-  const exact = exactDist(parsed.value, vars);
-  if (exact) return exact;
+  return exactDist(parsed.value, vars) ?? sampledDist(() => rollStat(notation, vars, rng).total);
+}
+
+/** La distribución estimada con SAMPLE_SIZE tiradas. */
+export function sampledDist(roll: () => number): Dist {
   const map = new Map<number, number>();
   for (let i = 0; i < SAMPLE_SIZE; i++) {
-    const total = rollStat(notation, vars, rng).total;
+    const total = roll();
     map.set(total, (map.get(total) ?? 0) + 1 / SAMPLE_SIZE);
   }
   return fromMap(map, false);
+}
+
+/** La distribución de f(valor): los valores que quedan iguales juntan su probabilidad. */
+export function mapDist(dist: Dist, f: (value: number) => number): Dist {
+  const map = new Map<number, number>();
+  dist.values.forEach((value, i) => {
+    const mapped = f(value);
+    map.set(mapped, (map.get(mapped) ?? 0) + (dist.probs[i] as number));
+  });
+  return fromMap(map, dist.exact);
 }
 
 /** Probabilidad de que `a` gane, empate o pierda contra `b` (independientes). */
@@ -232,7 +247,7 @@ export function defenseOutlook(
   defender: Combatant,
   rng: Rng,
 ): DefenseOutlook[] {
-  const dist = (c: Combatant, stat: StatKey) => distributionOf(c.stats[stat], c.vars, rng);
+  const dist = (c: Combatant, stat: StatKey) => distOf(c, stat, rng);
   const attack = ATTACK_STATS[kind];
   const raw = [
     dist(defender, "v"),

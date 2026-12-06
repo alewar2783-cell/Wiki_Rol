@@ -1,8 +1,9 @@
 import type { Rng } from "../../dice/roll-die";
-import { diceMax, rollStat, type StatRoll } from "../dice";
+import type { StatRoll } from "../dice";
 import type { CombatantStatus, CombatEvent, AttackSource, DamageCause, Thought } from "../events";
-import { distributionOf, expected } from "../odds";
+import { expected } from "../odds";
 import { chance, createRng } from "../rng";
+import { distOf, maxOf, rollOf } from "../stats";
 import {
   ALL_DEFENSES,
   ATTACK_STATS,
@@ -94,8 +95,8 @@ function rollAttack(
   rolledSpeed?: StatRoll,
 ): Rolled {
   const stats = ATTACK_STATS[kind];
-  const speed = rolledSpeed ?? rollStat(who.stats[stats.speed], who.vars, ctx.rng);
-  const damage = rollStat(who.stats[stats.damage], who.vars, ctx.rng);
+  const speed = rolledSpeed ?? rollOf(who, stats.speed, ctx.rng);
+  const damage = rollOf(who, stats.damage, ctx.rng);
   const crit = chance(CRIT_BASE, ctx.rng);
   return { kind, speed, damage, crit, power: crit ? damage.total * 2 : damage.total };
 }
@@ -106,10 +107,7 @@ function bestAttack(c: Combatant): BasicAttackKind | null {
   let best: BasicAttackKind | null = null;
   let bestMean = -1;
   for (const kind of availableAttacks(c)) {
-    const mean = expected(
-      distributionOf(c.stats[ATTACK_STATS[kind].damage], c.vars, rng),
-      (v) => v,
-    );
+    const mean = expected(distOf(c, ATTACK_STATS[kind].damage, rng), (v) => v);
     if (mean > bestMean) {
       best = kind;
       bestMean = mean;
@@ -214,7 +212,7 @@ function resolve(ctx: AttackContext, step: Step): void {
   }
 
   if (!interposed) {
-    const vMax = diceMax(defender.stats.v, defender.vars);
+    const vMax = maxOf(defender, "v");
     if (exceedsReaction(r.speed.total, vMax)) {
       emit(ctx, {
         type: "reaction-exceeded",
@@ -251,7 +249,7 @@ function tryInterpose(ctx: AttackContext, step: Step): Combatant | null {
   think(ctx, target.id, { topic: "interpose", scored });
   if (scored.choice === null) return null;
   const interposer = getCombatant(ctx, scored.choice);
-  const roll = rollStat(interposer.stats.v, interposer.vars, ctx.rng);
+  const roll = rollOf(interposer, "v", ctx.rng);
   const reached = roll.total > r.speed.total;
   emit(ctx, {
     type: "interpose",
@@ -270,8 +268,8 @@ function defend(ctx: AttackContext, step: Step): void {
   const { attacker, target: defender, rolled: r } = step;
   const scored = chooseDefense(defender, attacker, r.kind, step.allowed, ctx.rng);
   think(ctx, defender.id, { topic: "defense", scored });
-  const rollV = () => rollStat(defender.stats.v, defender.vars, ctx.rng);
-  const rollD = () => rollStat(defender.stats[defenseDamageStat(defender)], defender.vars, ctx.rng);
+  const rollV = () => rollOf(defender, "v", ctx.rng);
+  const rollD = () => rollOf(defender, defenseDamageStat(defender), ctx.rng);
   const report = (
     defense: Defense,
     result: Extract<CombatEvent, { type: "defense" }>["result"],
@@ -342,7 +340,7 @@ function answerTie(ctx: AttackContext, step: Step, vDef: StatRoll): void {
     tieV: vDef.total,
   };
   if (scored.choice === "weakBlock") {
-    const dDef = rollStat(defender.stats[defenseDamageStat(defender)], defender.vars, ctx.rng);
+    const dDef = rollOf(defender, defenseDamageStat(defender), ctx.rng);
     const damage = blockDamage(dDef.total / 2, r.power);
     emit(ctx, { ...base, response: "weakBlock", dDef, damage });
     applyDamage(ctx, defender, damage, attacker.id, "weak-block");
@@ -440,9 +438,9 @@ function loopRounds(ctx: AttackContext, step: Step): void {
   for (let n = 1; n <= MAX_LOOP_ROUNDS; n++) {
     if (!wantsToContinueLoop(attacker, defender) || !wantsToContinueLoop(defender, attacker))
       return;
-    const a = rollStat(attacker.stats[attackDamage], attacker.vars, ctx.rng);
+    const a = rollOf(attacker, attackDamage, ctx.rng);
     const aCrit = chance(CRIT_BASE, ctx.rng);
-    const d = rollStat(defender.stats[defenseDamageStat(defender)], defender.vars, ctx.rng);
+    const d = rollOf(defender, defenseDamageStat(defender), ctx.rng);
     const dCrit = chance(CRIT_BASE, ctx.rng);
     const aPower = aCrit ? a.total * 2 : a.total;
     const dPower = dCrit ? d.total * 2 : d.total;
@@ -480,7 +478,7 @@ function counterDefense(
     return;
   }
   // La V del contraataque se tira ya (decide si va primero); su daño y crítico, solo si de verdad ataca
-  const speed = rollStat(defender.stats[ATTACK_STATS[kind].speed], defender.vars, ctx.rng);
+  const speed = rollOf(defender, ATTACK_STATS[kind].speed, ctx.rng);
   const first = counterGoesFirst(speed.total, r.speed.total);
   const strike = () => {
     const counter = rollAttack(ctx, defender, kind, speed);

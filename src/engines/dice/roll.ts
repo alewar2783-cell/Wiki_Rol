@@ -36,7 +36,7 @@ export function rollTerm(term: DiceTerm, rng: Rng): RolledTerm {
 }
 
 /** Un término con sus dados ya tirados (los que salieron en el servidor, por ejemplo). */
-function termFrom(term: DiceTerm, values: number[]): RolledTerm {
+export function termFrom(term: DiceTerm, values: number[]): RolledTerm {
   const kept = new Set<number>(values.map((_, index) => index));
   if (term.keep) {
     // Orden por valor (y por posición si empatan) para decidir cuáles se quedan
