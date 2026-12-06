@@ -2663,6 +2663,18 @@ export const es = {
         `Forcejeo, vuelta ${n}: ${attacker} ${aRoll} contra ${defender} ${dRoll}`,
       loopCrit: " (crítico)",
       pushed: (by: string, target: string) => `${by} empuja a ${target}`,
+      ability: (who: string, ability: string, target: string, cost: string, mana: string) =>
+        `${who} usa «${ability}» sobre ${target} (cuesta ${cost} de maná, le quedan ${mana})`,
+      effectRoll: (
+        ability: string,
+        chance: string,
+        success: boolean,
+        picked: string | null,
+        byAttacker: boolean,
+      ) =>
+        success
+          ? `«${ability}»: ${chance} % de efecto, sale${picked ? ` ${byAttacker ? "(elegido) " : ""}«${picked}»` : ""}`
+          : `«${ability}»: ${chance} % de efecto, no sale`,
       effectStart: (target: string, name: string) => `${target} queda bajo el efecto «${name}»`,
       effectEnd: (target: string, name: string) =>
         `${target} deja de estar bajo el efecto «${name}»`,
@@ -2698,6 +2710,7 @@ export const es = {
       },
       turnAction: {
         attack: (target: string, kind: string) => `atacar a ${target} ${kind}`,
+        ability: (target: string) => `usar una habilidad sobre ${target}`,
         flee: "huir",
         surrender: "rendirse",
         wait: "esperar",

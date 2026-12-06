@@ -23,6 +23,7 @@ export type FightView = { combatants: Combatant[]; round: number };
 
 export type TurnAction =
   | { kind: "attack"; target: string; attack: BasicAttackKind }
+  | { kind: "ability"; abilityId: string; target: string }
   | { kind: "flee" }
   | { kind: "surrender" }
   | { kind: "wait" };

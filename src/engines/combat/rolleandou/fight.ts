@@ -4,6 +4,7 @@ import { createRng } from "../rng";
 import { maxOf, rollOf } from "../stats";
 import type { CombatSystem, Fight, FightConfig, FightResult } from "../system";
 import type { Combatant } from "../types";
+import { useAbility as castAbility, usableAbilities } from "./abilities";
 import { chooseTurn, type TurnAction, wantsToPursue } from "./ai";
 import {
   activeCombatants,
@@ -155,6 +156,10 @@ function createRolleandouFight(config: FightConfig): Fight {
   const act = (self: Combatant, action: TurnAction) => {
     if (action.kind === "attack") {
       performAttack(ctx, self.id, action.target, action.attack);
+    } else if (action.kind === "ability") {
+      const ability = usableAbilities(ctx, self).find((a) => a.id === action.abilityId);
+      // Mientras la inteligencia no elige parte (Tarea 6), la primera opción
+      if (ability) castAbility(ctx, self, ability, action.target, () => 0);
     } else if (action.kind === "flee") {
       flee(self);
     } else if (action.kind === "surrender" && self.canSurrender) {

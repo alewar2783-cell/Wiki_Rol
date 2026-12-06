@@ -52,6 +52,35 @@ export type CombatEvent =
       crit: boolean;
       /** El daño con el crítico ya aplicado (lo que se compara en la defensa). */
       power: number;
+      /** El nombre de la habilidad con la que se ataca; ausente en un ataque básico. */
+      ability?: string;
+    }
+  | {
+      type: "ability";
+      round: number;
+      who: string;
+      abilityId: string;
+      name: string;
+      target: string;
+      manaCost: number;
+      manaBefore: number;
+      manaAfter: number;
+      /** Usos que le quedan después de este; null = sin límite. */
+      usesLeft: number | null;
+    }
+  | {
+      type: "effect-roll";
+      round: number;
+      target: string;
+      /** La habilidad de la que sale la tirada. */
+      name: string;
+      /** Probabilidad (1 a 100). */
+      chance: number;
+      success: boolean;
+      /** La opción que salió (su nombre); null si la tirada falló. */
+      picked: string | null;
+      /** La opción la eligió quien atacó (no el azar). */
+      byAttacker: boolean;
     }
   | {
       type: "reaction-exceeded";

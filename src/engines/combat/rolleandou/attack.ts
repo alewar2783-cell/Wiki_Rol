@@ -1,8 +1,9 @@
 import type { Rng } from "../../dice/roll-die";
+import type { EffectRoll } from "../ability";
 import type { StatRoll } from "../dice";
 import type { CombatantStatus, CombatEvent, AttackSource, DamageCause, Thought } from "../events";
 import { expected } from "../odds";
-import { chance, createRng } from "../rng";
+import { chance, createRng, roundHalfUp } from "../rng";
 import { distOf, maxOf, rollOf } from "../stats";
 import {
   ALL_DEFENSES,
@@ -20,14 +21,14 @@ import {
   wantsToContinueLoop,
 } from "./ai";
 import {
-  blockDamage,
+  blockDamageExact,
   CRIT_BASE,
   counterGoesFirst,
-  deflect,
+  deflectExact,
   dodge,
   exceedsReaction,
 } from "./defenses";
-import type { ActiveEffect } from "./effects";
+import { type ActiveEffect, applyOnHit, type ChoosePart, valueOf } from "./effects";
 
 // Un ataque completo y todas sus reacciones: tiradas, crítico, Reacción, interponerse, defensa elegida,
 // su resolución (empate, desprotegido, contraataques, loop) y los daños. Los combatientes viven en el
@@ -82,27 +83,45 @@ export function think(ctx: AttackContext, who: string, thought: Thought): void {
   emit(ctx, { type: "think", round: ctx.round, who, ...thought });
 }
 
+/** Lo que lleva un ataque hecho con una habilidad: sus efectos al acertar y quién elige la parte. */
+export type AbilityHit = {
+  id: string;
+  name: string;
+  damageMult: string;
+  critBonus: number;
+  onHit: EffectRoll[];
+  choosePart: ChoosePart;
+};
+
 type Rolled = {
   kind: BasicAttackKind;
   speed: StatRoll;
   damage: StatRoll;
   crit: boolean;
   power: number;
+  /** Solo si el ataque es de una habilidad; los extras, improvisados y contraataques son básicos. */
+  ability?: AbilityHit;
 };
 
-/** Tira velocidad, daño y crítico (en ese orden); el crítico duplica el daño antes de la defensa. */
+/**
+ * Tira velocidad, daño y crítico (en ese orden); el crítico duplica el daño antes de la defensa.
+ * Con una habilidad el crítico suma su bono y el daño se multiplica (sin redondear: lo hace `applyDamage`).
+ */
 function rollAttack(
   ctx: AttackContext,
   who: Combatant,
   kind: BasicAttackKind,
   /** Si la velocidad ya se tiró (contraataque), se usa esa. */
   rolledSpeed?: StatRoll,
+  ability?: AbilityHit,
 ): Rolled {
   const stats = ATTACK_STATS[kind];
   const speed = rolledSpeed ?? rollOf(who, stats.speed, ctx.rng);
   const damage = rollOf(who, stats.damage, ctx.rng);
-  const crit = chance(CRIT_BASE, ctx.rng);
-  return { kind, speed, damage, crit, power: crit ? damage.total * 2 : damage.total };
+  const crit = chance(CRIT_BASE + (ability ? ability.critBonus / 100 : 0), ctx.rng);
+  const mult = ability ? Math.max(0, valueOf(ctx, who, ability.damageMult)) : 1;
+  const base = damage.total * mult;
+  return { kind, speed, damage, crit, power: crit ? base * 2 : base, ability };
 }
 
 /** El ataque básico de mayor daño esperado (para contraataques e improvisados); null si no tiene ninguno. */
@@ -120,7 +139,7 @@ function bestAttack(c: Combatant): BasicAttackKind | null {
   return best;
 }
 
-/** Baja el HP (nunca de 0), deja el evento y, si llega a 0, saca al combatiente de la pelea. */
+/** Baja el HP (nunca de 0), deja el evento y, si llega a 0, saca al combatiente de la pelea. Redondea una sola vez. */
 export function applyDamage(
   ctx: AttackContext,
   target: Combatant,
@@ -128,6 +147,7 @@ export function applyDamage(
   from: string,
   cause: DamageCause,
 ): void {
+  amount = roundHalfUp(amount);
   if (!isActive(ctx, target) || amount <= 0) return;
   const hpBefore = target.hp;
   target.hp = Math.max(0, hpBefore - amount);
@@ -145,6 +165,25 @@ export function applyDamage(
     ctx.status[target.id] = "down";
     emit(ctx, { type: "down", round: ctx.round, combatant: target.id });
   }
+}
+
+/** Un ataque con una habilidad: igual que uno básico, pero con su crítico, su multiplicador y sus efectos. */
+export function performAbilityAttack(
+  ctx: AttackContext,
+  attackerId: string,
+  targetId: string,
+  kind: BasicAttackKind,
+  ability: AbilityHit,
+): void {
+  const attacker = getCombatant(ctx, attackerId);
+  resolve(ctx, {
+    attacker,
+    target: getCombatant(ctx, targetId),
+    rolled: rollAttack(ctx, attacker, kind, undefined, ability),
+    depth: 0,
+    source: "turn",
+    allowed: ALL_DEFENSES,
+  });
 }
 
 export type AttackOptions = {
@@ -183,6 +222,13 @@ type Step = {
   allowed: Defense[];
 };
 
+/** Los efectos de la habilidad llegan a quien se llevó el golpe (si sigue en pie). */
+function landEffects(ctx: AttackContext, step: Step, victim: Combatant): void {
+  const hit = step.rolled.ability;
+  if (!hit || !isActive(ctx, victim)) return;
+  applyOnHit(ctx, step.attacker, victim.id, hit, hit.onHit, hit.choosePart);
+}
+
 function resolve(ctx: AttackContext, step: Step): void {
   const { attacker, rolled: r, depth } = step;
   emit(ctx, {
@@ -197,9 +243,11 @@ function resolve(ctx: AttackContext, step: Step): void {
     damage: r.damage,
     crit: r.crit,
     power: r.power,
+    ...(r.ability ? { ability: r.ability.name } : {}),
   });
   if (step.allowed.length === 0) {
     applyDamage(ctx, step.target, r.power, attacker.id, "unguarded");
+    landEffects(ctx, step, step.target);
     return;
   }
 
@@ -233,6 +281,7 @@ function resolve(ctx: AttackContext, step: Step): void {
 
   if (depth >= MAX_REACTION_DEPTH || allowed.length === 0) {
     applyDamage(ctx, defender, r.power, attacker.id, "unguarded");
+    landEffects(ctx, step, defender);
     return;
   }
   defend(ctx, { ...step, target: defender, allowed });
@@ -295,8 +344,11 @@ function defend(ctx: AttackContext, step: Step): void {
       partialTo: partial?.to ?? null,
       partialStat: partial?.stat ?? null,
     });
-  const hit = (amount: number, cause: DamageCause) =>
+  // Quien se lleva el golpe recibe el daño y, después, los efectos de la habilidad
+  const hit = (amount: number, cause: DamageCause) => {
     applyDamage(ctx, defender, amount, attacker.id, cause);
+    landEffects(ctx, step, defender);
+  };
 
   switch (scored.choice) {
     case "dodge": {
@@ -311,7 +363,7 @@ function defend(ctx: AttackContext, step: Step): void {
       const dDef = rollD();
       const result = dDef.total > r.power ? "blocked" : dDef.total === r.power ? "tie" : "reduced";
       report("block", result, null, dDef);
-      hit(blockDamage(dDef.total, r.power), "block");
+      hit(blockDamageExact(dDef.total, r.power), "block");
       return;
     }
     case "deflect":
@@ -345,13 +397,15 @@ function answerTie(ctx: AttackContext, step: Step, vDef: StatRoll): void {
   };
   if (scored.choice === "weakBlock") {
     const dDef = rollOf(defender, defenseDamageStat(defender), ctx.rng);
-    const damage = blockDamage(dDef.total / 2, r.power);
-    emit(ctx, { ...base, response: "weakBlock", dDef, damage });
+    const damage = blockDamageExact(dDef.total / 2, r.power);
+    emit(ctx, { ...base, response: "weakBlock", dDef, damage: roundHalfUp(damage) });
     applyDamage(ctx, defender, damage, attacker.id, "weak-block");
+    landEffects(ctx, step, defender);
     return;
   }
   emit(ctx, { ...base, response: "improvised", dDef: null, damage: null });
   applyDamage(ctx, defender, r.power, attacker.id, "tie");
+  landEffects(ctx, step, defender);
   const kind = bestAttack(defender);
   if (kind === null || !isActive(ctx, defender)) return;
   const improvised = rollAttack(ctx, defender, kind);
@@ -374,7 +428,7 @@ function deflectDefense(
   hit: (amount: number, cause: DamageCause) => void,
 ): void {
   const { attacker, target: defender, rolled: r, depth } = step;
-  const result = deflect({
+  const result = deflectExact({
     vDef: vDef.total,
     dDef: dDef.total,
     vAtk: r.speed.total,
@@ -430,7 +484,10 @@ function deflectDefense(
       emit(ctx, { type: "pushed", round: ctx.round, target: receiver.id, by: giver.id });
     }
     applyDamage(ctx, receiver, result.damage, giver.id, "deflect");
+    if (receiver === defender) landEffects(ctx, step, defender);
   } else {
+    // El forcejeo cuenta como un golpe recibido: los efectos entran una sola vez
+    landEffects(ctx, step, defender);
     loopRounds(ctx, step);
   }
 }

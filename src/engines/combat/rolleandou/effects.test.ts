@@ -75,6 +75,34 @@ describe("applyEffect", () => {
     ]);
   });
 
+  it("renovar un efecto de duraciones partidas renueva cada grupo sin duplicarlo", () => {
+    const { ctx, a, o } = setup();
+    const split = body({ modifiers: [mod("-2", 1), mod("-3", null, "dmg")], damagePerTurn: "2" });
+    applyEffect(ctx, "ogro", a, "a1/0", "Mixto", split, 4);
+    startTurnEffects(ctx, o); // el grupo de 1 turno pasa a 0 y el de 4 a 3
+    ctx.events.length = 0;
+    applyEffect(ctx, "ogro", a, "a1/0", "Mixto", split, 4);
+    expect(ctx.effects.ogro?.map((e) => [e.key, e.turnsLeft])).toEqual([
+      ["a1/0@1", 1],
+      ["a1/0@null", 4],
+    ]);
+    expect(ctx.events.filter((e) => e.type === "effect-start").map((e) => e.renewed)).toEqual([
+      true,
+      true,
+    ]);
+    expect(o.mods?.v?.bothFlat).toBe(-2);
+    expect(o.mods?.dmg?.bothFlat).toBe(-3);
+  });
+
+  it("un efecto sobre quien ya cayó no hace nada", () => {
+    const { ctx, a, o } = setup();
+    ctx.status.ogro = "down";
+    applyEffect(ctx, "ogro", a, "a1/0", "Pierna", body({ modifiers: [mod("-4")] }));
+    expect(ctx.effects.ogro).toBeUndefined();
+    expect(o.mods).toBeUndefined();
+    expect(ctx.events).toEqual([]);
+  });
+
   it("un sangrado solo no toca los mods y dura lo que dice turns", () => {
     const { ctx, a, o } = setup();
     applyEffect(ctx, "ogro", a, "a1/1", "Herida", body({ damagePerTurn: "3" }), 2);

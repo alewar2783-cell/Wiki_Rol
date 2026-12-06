@@ -1,7 +1,7 @@
 import { evaluate } from "../../formula/evaluate";
 import { parseFormula } from "../../formula/parse";
-import type { CombatStatMod, EffectBody } from "../ability";
-import { roundHalfUp } from "../rng";
+import type { CombatStatMod, EffectBody, EffectRoll } from "../ability";
+import { chance, roundHalfUp } from "../rng";
 import type { Combatant, StatAdjust, StatKey } from "../types";
 import { type AttackContext, applyDamage, emit, getCombatant, isActive } from "./attack";
 
@@ -24,7 +24,7 @@ export type ActiveEffect = {
 };
 
 /** Calcula una fórmula con las variables de `source`; una variable ausente o un error valen 0. */
-function valueOf(ctx: AttackContext, source: Combatant, formula: string): number {
+export function valueOf(ctx: AttackContext, source: Combatant, formula: string): number {
   const parsed = parseFormula(formula, { dice: true });
   if (!parsed.ok) return 0;
   const result = evaluate(parsed.value, {
@@ -76,6 +76,8 @@ export function applyEffect(
   body: EffectBody,
   turns: number | null = null,
 ): void {
+  // Quien ya cayó no recibe efectos (por ejemplo, el que cayó con ese mismo golpe)
+  if (!isActive(ctx, getCombatant(ctx, targetId))) return;
   const bleeds = body.damagePerTurn !== null;
   if (body.modifiers.length === 0 && !bleeds) return;
 
@@ -144,4 +146,53 @@ export function startTurnEffects(ctx: AttackContext, who: Combatant): void {
     if (effect.damagePerTurn === null || !isActive(ctx, who)) continue;
     applyDamage(ctx, who, Number(effect.damagePerTurn), who.id, "bleed");
   }
+}
+
+/** Quién elige la opción de una tirada «la elige quien ataca»: devuelve el índice de la opción. */
+export type ChoosePart = (roll: EffectRoll, attacker: Combatant, target: Combatant) => number;
+
+/**
+ * Las tiradas de efecto de un golpe: probabilidad, luego la opción (al azar o la elegida por quien ataca),
+ * luego sus modificadores y sangrado, y por último sus tiradas encadenadas (`then`).
+ * Con una sola opción no se elige: no gasta azar.
+ */
+export function applyOnHit(
+  ctx: AttackContext,
+  attacker: Combatant,
+  targetId: string,
+  ability: { id: string; name: string },
+  rolls: EffectRoll[],
+  choosePart: ChoosePart,
+  path = "",
+): void {
+  rolls.forEach((roll, i) => {
+    const target = getCombatant(ctx, targetId);
+    if (!isActive(ctx, target)) return;
+    const success = chance(roll.chance / 100, ctx.rng);
+    let index = -1;
+    if (success && roll.options.length > 0) {
+      if (roll.options.length === 1) index = 0;
+      else if (roll.pick === "attacker") {
+        index = Math.min(
+          Math.max(0, Math.trunc(choosePart(roll, attacker, target))),
+          roll.options.length - 1,
+        );
+      } else index = Math.floor(ctx.rng() * roll.options.length);
+    }
+    const option = index >= 0 ? roll.options[index] : undefined;
+    emit(ctx, {
+      type: "effect-roll",
+      round: ctx.round,
+      target: targetId,
+      name: ability.name,
+      chance: roll.chance,
+      success,
+      picked: option?.label ?? null,
+      byAttacker: roll.pick === "attacker" && roll.options.length > 1,
+    });
+    if (!option) return;
+    const here = path ? `${path}/${i}.${index}` : `${i}.${index}`;
+    applyEffect(ctx, targetId, attacker, `${ability.id}/${here}`, option.label, option);
+    applyOnHit(ctx, attacker, targetId, ability, option.then, choosePart, here);
+  });
 }

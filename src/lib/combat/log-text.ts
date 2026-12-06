@@ -38,6 +38,8 @@ function turnOptionLabel(action: TurnAction, name: (id: string) => string): stri
   switch (action.kind) {
     case "attack":
       return t.turnAction.attack(name(action.target), t.attackKind[action.attack]);
+    case "ability":
+      return t.turnAction.ability(name(action.target));
     case "flee":
       return t.turnAction.flee;
     case "surrender":
@@ -124,6 +126,22 @@ function describe(event: CombatEvent, name: (id: string) => string): Line[] {
       const crit = event.crit ? ` · ${t.crit(num(event.power))}` : "";
       return line([event.attacker, event.target], `${head}: ${rolls}${crit}`, "attack");
     }
+    case "ability":
+      return line(
+        [event.who, event.target],
+        t.ability(
+          name(event.who),
+          event.name,
+          name(event.target),
+          num(event.manaCost),
+          num(event.manaAfter),
+        ),
+      );
+    case "effect-roll":
+      return line(
+        [event.target],
+        t.effectRoll(event.name, num(event.chance), event.success, event.picked, event.byAttacker),
+      );
     case "reaction-exceeded":
       return line(
         [event.target, event.attacker],
