@@ -4,7 +4,7 @@ import type { CombatEvent } from "../events";
 import { createRng } from "../rng";
 import { sequenceRng } from "../test-fixtures";
 import type { Combatant } from "../types";
-import { targetsOf, usableAbilities, useAbility as castAbility } from "./abilities";
+import { targetsOf, usableAbilities, castAbility } from "./abilities";
 import { type AttackContext, createContext, getCombatant } from "./attack";
 
 // Dados fijos (números sin dado): lo único que se sortea es el crítico y las tiradas de efecto.
@@ -142,7 +142,7 @@ describe("usableAbilities", () => {
   });
 });
 
-describe("useAbility: costo y ataque", () => {
+describe("castAbility: costo y ataque", () => {
   it("descuenta maná (20 → 5) y usos de la copia, nunca del original, y lo deja en un evento", () => {
     const s = setup(ability(attackCombat(), { usesLeft: 3 }));
     castAbility(s.ctx, s.user, s.user.abilities[0] as CombatAbility, "b", pick0);
@@ -211,7 +211,7 @@ describe("useAbility: costo y ataque", () => {
   });
 });
 
-describe("useAbility: efectos al acertar", () => {
+describe("castAbility: efectos al acertar", () => {
   const withEffects = (over: Partial<Extract<AbilityCombat, { type: "attack" }>> = {}) =>
     ability(
       attackCombat({ onHit: [roll([opt("Pierna", { modifiers: [debuff("-4")] })])], ...over }),
@@ -279,7 +279,7 @@ describe("useAbility: efectos al acertar", () => {
   });
 });
 
-describe("useAbility: tiradas de efecto", () => {
+describe("castAbility: tiradas de efecto", () => {
   const parts = ["Pierna", "Brazo", "Torso"].map((l) => opt(l, { modifiers: [debuff("-1")] }));
 
   it("la opción elegida por el atacante sale de choosePart", () => {
@@ -365,7 +365,7 @@ describe("useAbility: tiradas de efecto", () => {
   });
 });
 
-describe("useAbility: mejoras", () => {
+describe("castAbility: mejoras", () => {
   const buff = (target: "self" | "ally"): CombatAbility =>
     ability(
       { type: "buff", target, concentration: null, modifiers: [debuff("5")] },
@@ -400,7 +400,7 @@ describe("useAbility: mejoras", () => {
   });
 });
 
-describe("useAbility: los efectos según la defensa (muchas semillas)", () => {
+describe("castAbility: los efectos según la defensa (muchas semillas)", () => {
   it("los efectos entran una vez cuando se lleva el golpe y no cuando se esquiva, se evita o rebota", () => {
     const hurt = ability(
       attackCombat({ onHit: [roll([opt("Marca", { modifiers: [debuff("-1")] })])] }),

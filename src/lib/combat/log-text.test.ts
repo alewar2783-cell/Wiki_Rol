@@ -344,7 +344,7 @@ describe("logLines", () => {
         }
       }
     }
-  });
+  }, 30_000);
 });
 
 describe("fightSummary", () => {

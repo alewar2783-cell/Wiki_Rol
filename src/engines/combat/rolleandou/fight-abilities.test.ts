@@ -7,6 +7,7 @@ import type { Combatant } from "../types";
 import type { Scored, TurnAction } from "./ai";
 
 // La inteligencia todavía no elige habilidades: acá se le fuerza la acción a los que las tienen.
+let wrongTarget = false;
 vi.mock("./ai", async (importOriginal) => {
   const original = await importOriginal<typeof import("./ai")>();
   return {
@@ -17,7 +18,9 @@ vi.mock("./ai", async (importOriginal) => {
       rng: Parameters<typeof original.chooseTurn>[2],
     ): Scored<TurnAction> => {
       const ability = self.abilities.find((a) => a.enabled);
-      const enemy = view.combatants.find((c) => c.side !== self.side);
+      const enemy = view.combatants.find((c) =>
+        wrongTarget ? c.id === self.id : c.side !== self.side,
+      );
       if (!ability || !enemy) return original.chooseTurn(self, view, rng);
       const choice: TurnAction = { kind: "ability", abilityId: ability.id, target: enemy.id };
       return { choice, options: [{ option: choice, score: 0, note: "" }] };
@@ -111,5 +114,19 @@ describe("el sangrado en una pelea", () => {
     expect(costly.abilities[0]?.usesLeft).toBe(2);
     const final = result.final.find((c) => c.id === "lyra") as Combatant;
     expect(final.mana).toBe(10);
+  });
+
+  it("una habilidad contra un objetivo que no le corresponde no se usa", () => {
+    wrongTarget = true;
+    try {
+      const result = runFight(rolleandou, {
+        seed: 1,
+        combatants: [hunter, prey(40)],
+        maxRounds: 3,
+      });
+      expect(ofType(result.events, "ability")).toEqual([]);
+    } finally {
+      wrongTarget = false;
+    }
   });
 });

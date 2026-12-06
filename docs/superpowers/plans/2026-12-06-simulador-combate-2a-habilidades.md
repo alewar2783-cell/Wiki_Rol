@@ -103,7 +103,7 @@ export function startTurnEffects(ctx: AttackContext, who: Combatant): void;
 ```ts
 // TurnAction suma: { kind: "ability"; abilityId: string; target: string }
 export function usableAbilities(ctx: AttackContext, who: Combatant): CombatAbility[];   // enabled, maná, usos, stats del ataque; ignora la concentración
-export function useAbility(ctx: AttackContext, who: Combatant, ability: CombatAbility, targetId: string, choosePart: ChoosePart): void;
+export function castAbility(ctx: AttackContext, who: Combatant, ability: CombatAbility, targetId: string, choosePart: ChoosePart): void;
 export type ChoosePart = (roll: EffectRoll, attacker: Combatant, target: Combatant) => number;
 // eventos: "ability" {who,abilityId,name,target,manaCost,manaBefore,manaAfter,usesLeft}; "effect-roll" {target,name,chance,success,picked: string|null,byAttacker}; el evento "attack" suma ability?: string
 ```

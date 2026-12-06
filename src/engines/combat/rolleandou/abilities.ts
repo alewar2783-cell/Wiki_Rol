@@ -31,8 +31,8 @@ export function usableAbilities(ctx: AttackContext, who: Combatant): CombatAbili
   });
 }
 
-/** Usa la habilidad: descuenta maná y usos de la copia (nunca del original) y la resuelve. */
-export function useAbility(
+/** Usa la habilidad (se llama castAbility para no chocar con el hook de React `useAbility`): descuenta maná y usos de la copia (nunca del original) y la resuelve. */
+export function castAbility(
   ctx: AttackContext,
   who: Combatant,
   ability: CombatAbility,
