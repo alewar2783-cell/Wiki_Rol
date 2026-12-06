@@ -287,7 +287,10 @@ function interrupters(ctx: AttackContext, who: Combatant, rng: Rng): Interrupter
   return found;
 }
 
-/** Quién da el ataque libre cuando `who` se concentra: el enemigo al que más le conviene; null si nadie puede. */
+/**
+ * Quién da el ataque libre cuando `who` se concentra. Lo elige el bando enemigo (spec: «el enemigo que su bando
+ * elija»), así que es el que más le conviene pegarle; null si nadie puede.
+ */
 export function chooseInterrupter(ctx: AttackContext, who: Combatant): string | null {
   const best = interrupters(ctx, who, createRng(0)).reduce<Interrupter | null>(
     (acc, i) => (acc === null || i.score > acc.score + 1e-9 ? i : acc),
@@ -342,6 +345,7 @@ export function chooseConcentration(
   const rng = createRng(0);
   const view = viewOf(ctx);
   const without = Math.max(
+    0,
     ...chooseTurn(self, view, rng).options.map((o) => o.score),
     ...abilityOptions(ctx, self).map((o) => o.score),
   );
@@ -352,8 +356,9 @@ export function chooseConcentration(
     const scores = optionsFor(ctx, self, ability, view, rng).map((o) => o.score);
     if (scores.length === 0) continue;
     const chance = (ability.combat.concentration as { chance: number }).chance / 100;
+    // El ataque libre solo ocurre si la concentración sale: el riesgo también pesa por su probabilidad
     const gain = chance * retain * Math.max(0, Math.max(...scores) - without);
-    const net = fin(gain - risk);
+    const net = fin(chance * (retain * Math.max(0, Math.max(...scores) - without) - risk));
     if (best !== null && net <= best.net) continue;
     const scored: Scored<boolean> = {
       options: [
@@ -361,7 +366,7 @@ export function chooseConcentration(
         {
           option: true,
           score: net,
-          note: `≈ ${ability.name}: ${Math.round(chance * 100)} % de salir, gana ~${fmt(gain)} contra un riesgo de ~${fmt(risk)} (${riskNote})`,
+          note: `≈ ${ability.name}: ${Math.round(chance * 100)} % de salir, gana ~${fmt(gain)} contra un riesgo de ~${fmt(chance * risk)} (${riskNote})`,
         },
       ],
       choice: false,

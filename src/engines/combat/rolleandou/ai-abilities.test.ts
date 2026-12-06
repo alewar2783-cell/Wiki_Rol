@@ -258,6 +258,20 @@ describe("chooseConcentration", () => {
     expect(result?.scored.options.map((o) => o.option)).toEqual([false, true]);
   });
 
+  it("el riesgo pesa por la probabilidad de que la concentración salga", () => {
+    // El ataque libre solo ocurre si sale (55 %): el riesgo entero (~0,7) superaría la ganancia (~0,5), el ponderado (~0,4) no
+    const medium = foe({ dmg: "6", v: "1d4" });
+    const ctx = ctxOf([{ ...shooter, hp: 30 }, medium]);
+    const result = chooseConcentration(ctx, ctx.combatants[0] as Combatant);
+    expect(result?.scored.choice).toBe(true);
+    const [, gain, risk] = /gana ~([\d,]+) contra un riesgo de ~([\d,]+)/.exec(
+      result?.scored.options[1]?.note ?? "",
+    ) as RegExpExecArray;
+    const num = (text: string | undefined) => Number((text ?? "").replace(",", "."));
+    expect(num(risk) / 0.55).toBeGreaterThan(num(gain));
+    expect(num(risk)).toBeLessThan(num(gain));
+  });
+
   it("con una amenaza que lo puede dejar fuera no se concentra", () => {
     const hurt = { ...shooter, hp: 6 };
     const ctx = ctxOf([hurt, ogro]);
@@ -314,22 +328,26 @@ describe("peleas con habilidades de ejemplo", () => {
   };
   const bandit = foe({ v: "1d6", dmg: "1d4" });
 
-  it("100 semillas terminan sin excepción ni NaN, y Disparo certero se usa a veces", () => {
-    let shots = 0;
-    let concentrations = 0;
+  it("100 semillas terminan sin excepción ni NaN", () => {
     for (let seed = 1; seed <= 100; seed++) {
       const result = runFight(rolleandou, { seed, combatants: [hero, bandit], maxRounds: 40 });
       expect(result.end.type).toBe("end");
       for (const e of ofType(result.events, "think")) {
         expect(e.scored.options.every((o) => Number.isFinite(o.score))).toBe(true);
       }
-      shots += ofType(result.events, "ability").filter((e) => e.abilityId === disparo.id).length;
-      concentrations += ofType(result.events, "think").filter(
-        (e) => e.topic === "concentrate",
-      ).length;
     }
-    expect(shots).toBeGreaterThan(0);
+  }, 120_000);
+
+  it("contra un enemigo flojo la inteligencia sí usa Disparo certero (no lo ignora)", () => {
+    let shots = 0;
+    let concentrations = 0;
+    for (let seed = 1; seed <= 100; seed++) {
+      const { events } = runFight(rolleandou, { seed, combatants: [hero, bandit], maxRounds: 40 });
+      shots += ofType(events, "ability").filter((e) => e.abilityId === disparo.id).length;
+      concentrations += ofType(events, "think").filter((e) => e.topic === "concentrate").length;
+    }
     expect(concentrations).toBeGreaterThan(0);
+    expect(shots).toBeGreaterThan(0);
   }, 120_000);
 
   it("al acertar con una habilidad que deja elegir la parte, deja lo que pensó en el registro", () => {
