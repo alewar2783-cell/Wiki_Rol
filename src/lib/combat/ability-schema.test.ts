@@ -86,3 +86,46 @@ describe("parseAbilityCombat", () => {
     expect(parseAbilityCombat(raw)).toBeNull();
   });
 });
+
+describe("parseAbilityCombat: límites", () => {
+  type Loose = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const shot = () => clone(example(1)) as unknown as Loose;
+  const buff = () => clone(example(0)) as unknown as Loose;
+  const roll = (raw: Loose) => raw.onHit[0] as Loose;
+  const option = (raw: Loose) => roll(raw).options[0] as Loose;
+  const leaf = (raw: Loose) => option(raw).then[0].options[0] as Loose;
+
+  it.each<[string, (raw: Loose) => void]>([
+    ["más de 5 tiradas", (r) => (r.onHit = Array.from({ length: 6 }, () => roll(r)))],
+    ["más de 8 opciones", (r) => (roll(r).options = Array.from({ length: 9 }, () => option(r)))],
+    ["label vacío", (r) => (option(r).label = "")],
+    ["label de más de 40", (r) => (option(r).label = "x".repeat(41))],
+    ["chance 101", (r) => (roll(r).chance = 101)],
+    ["chance 0", (r) => (roll(r).chance = 0)],
+    ["chance no entero", (r) => (roll(r).chance = 50.5)],
+    ["fórmula de más de 200", (r) => (r.damageMult = "1".repeat(201))],
+    ["dados en damageMult", (r) => (r.damageMult = "1d6")],
+    ["then con contenido en una hoja", (r) => (leaf(r).then = clone(option(r).then))],
+    ["concentración 0", (r) => (r.concentration = { chance: 0 })],
+    ["concentración 101", (r) => (r.concentration = { chance: 101 })],
+  ])("rechaza %s", (_name, mutate) => {
+    const raw = shot();
+    mutate(raw);
+    expect(parseAbilityCombat(raw)).toBeNull();
+  });
+
+  it("rechaza dados en el valor de un modificador y concentración fuera de rango en un buff", () => {
+    const a = buff();
+    a.modifiers[0].value = "2d4";
+    expect(parseAbilityCombat(a)).toBeNull();
+    const b = buff();
+    b.concentration = { chance: 101 };
+    expect(parseAbilityCombat(b)).toBeNull();
+  });
+
+  it("acepta dados en damagePerTurn", () => {
+    const raw = shot();
+    option(raw).damagePerTurn = "1d4+1";
+    expect(parseAbilityCombat(raw)).not.toBeNull();
+  });
+});
