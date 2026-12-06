@@ -2608,6 +2608,8 @@ export const es = {
           `${attacker} improvisa un ataque contra ${target} ${kind}`,
         extra: (attacker: string, target: string, kind: string) =>
           `${attacker} da un ataque extra a ${target} ${kind}`,
+        interrupt: (attacker: string, target: string, kind: string) =>
+          `${attacker} interrumpe a ${target} con un ataque ${kind}`,
       },
       attackRolls: (speed: string, damage: string) => `${speed} · ${damage}`,
       statRoll: (label: string, detail: string) => `${label} ${detail}`,
@@ -2675,6 +2677,10 @@ export const es = {
         success
           ? `«${ability}»: ${chance} % de efecto, sale${picked ? ` ${byAttacker ? "(elegido) " : ""}«${picked}»` : ""}`
           : `«${ability}»: ${chance} % de efecto, no sale`,
+      concentrate: (who: string, ability: string, chance: string, success: boolean) =>
+        `${who} intenta concentrarse para «${ability}» (${chance} %): ${success ? "lo logra" : "no lo logra"}`,
+      concentrationCheck: (who: string, hit: boolean, chance: string, lost: boolean) =>
+        `${who} ${hit ? "recibe el golpe" : "no recibe el golpe"}: ${chance} % de perder la concentración, ${lost ? "la pierde" : "la mantiene"}`,
       effectStart: (target: string, name: string) => `${target} queda bajo el efecto «${name}»`,
       effectEnd: (target: string, name: string) =>
         `${target} deja de estar bajo el efecto «${name}»`,

@@ -4,6 +4,7 @@ import { createRng } from "../rng";
 import { maxOf, rollOf } from "../stats";
 import type { CombatSystem, Fight, FightConfig, FightResult } from "../system";
 import type { Combatant } from "../types";
+import type { CombatAbility } from "../ability";
 import { castAbility, targetsOf, usableAbilities } from "./abilities";
 import { chooseTurn, type TurnAction, wantsToPursue } from "./ai";
 import {
@@ -16,6 +17,7 @@ import {
   performAttack,
   think,
 } from "./attack";
+import { concentrate } from "./concentration";
 import { startTurnEffects } from "./effects";
 
 // La pelea: iniciativa, rondas, turnos (atacar, huir, rendirse) y el final.
@@ -169,6 +171,11 @@ function createRolleandouFight(config: FightConfig): Fight {
     }
   };
 
+  /** Con qué habilidad intenta concentrarse al empezar su turno; null = no lo intenta (la inteligencia lo decide en la Tarea 6). */
+  const chooseConcentration = (): CombatAbility | null => null;
+  /** Quién da el ataque libre cuando alguien se concentra; null = nadie (la Tarea 6 lo elige). */
+  const chooseInterrupter = (): string | null => null;
+
   /** Si ya se jugó la última ronda permitida, cierra la pelea por el tope. */
   const reachedCap = (): boolean => {
     const left = order.slice(cursor).some((o) => isActive(ctx, getCombatant(ctx, o.id)));
@@ -207,6 +214,11 @@ function createRolleandouFight(config: FightConfig): Fight {
           emit(ctx, { type: "turn", round: ctx.round, combatant: self.id });
           startTurnEffects(ctx, self);
           // Si el sangrado lo dejó fuera, no actúa
+          if (isActive(ctx, self)) {
+            const concentrating = chooseConcentration();
+            if (concentrating) concentrate(ctx, self, concentrating, chooseInterrupter);
+          }
+          // El ataque libre de la concentración también puede dejarlo fuera
           if (isActive(ctx, self)) {
             const scored = chooseTurn(
               self,

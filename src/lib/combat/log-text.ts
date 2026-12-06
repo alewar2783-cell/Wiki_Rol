@@ -137,6 +137,16 @@ function describe(event: CombatEvent, name: (id: string) => string): Line[] {
           num(event.manaAfter),
         ),
       );
+    case "concentrate":
+      return line(
+        [event.who],
+        t.concentrate(name(event.who), event.ability, num(event.chance), event.success),
+      );
+    case "concentration-check":
+      return line(
+        [event.who],
+        t.concentrationCheck(name(event.who), event.hit, num(event.chance), event.lost),
+      );
     case "effect-roll":
       return line(
         [event.target],

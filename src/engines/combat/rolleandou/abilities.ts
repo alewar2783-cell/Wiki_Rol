@@ -31,6 +31,11 @@ export function usableAbilities(ctx: AttackContext, who: Combatant): CombatAbili
   });
 }
 
+/** ¿Se puede usar ya? Una habilidad que pide concentración solo sirve mientras quien la usa está concentrado. */
+export function readyNow(ctx: AttackContext, who: Combatant, ability: CombatAbility): boolean {
+  return !ability.combat.concentration || ctx.concentrating[who.id] === true;
+}
+
 /** Usa la habilidad (se llama castAbility para no chocar con el hook de React `useAbility`): descuenta maná y usos de la copia (nunca del original) y la resuelve. */
 export function castAbility(
   ctx: AttackContext,
@@ -57,6 +62,8 @@ export function castAbility(
   });
 
   const { combat } = ability;
+  // Usar la habilidad que pedía concentración la termina
+  if (combat.concentration) delete ctx.concentrating[who.id];
   if (combat.type === "buff") {
     applyEffect(ctx, targetId, who, ability.id, ability.name, {
       modifiers: combat.modifiers,

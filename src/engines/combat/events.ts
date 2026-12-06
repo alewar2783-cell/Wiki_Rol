@@ -9,7 +9,8 @@ import type { BasicAttackKind, Defense } from "./types";
 export type CombatantStatus = "active" | "down" | "fled" | "surrendered";
 
 /** De dónde sale un ataque: el turno, un contraataque, uno gratis, un improvisado o un ataque extra. */
-export type AttackSource = "turn" | "counter" | "free-counter" | "improvised" | "extra";
+export type AttackSource =
+  "turn" | "counter" | "free-counter" | "improvised" | "extra" | "interrupt";
 
 /** Cómo entró un daño. */
 export type DamageCause =
@@ -67,6 +68,26 @@ export type CombatEvent =
       manaAfter: number;
       /** Usos que le quedan después de este; null = sin límite. */
       usesLeft: number | null;
+    }
+  | {
+      type: "concentrate";
+      round: number;
+      who: string;
+      /** La habilidad que quiere usar. */
+      ability: string;
+      /** Probabilidad (1 a 100). */
+      chance: number;
+      success: boolean;
+    }
+  | {
+      type: "concentration-check";
+      round: number;
+      who: string;
+      /** El ataque recibido le pegó (daño, aunque sea 0 por un bloqueo). */
+      hit: boolean;
+      /** Probabilidad (1 a 100) de perder la concentración. */
+      chance: number;
+      lost: boolean;
     }
   | {
       type: "effect-roll";

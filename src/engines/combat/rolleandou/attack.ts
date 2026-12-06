@@ -28,6 +28,7 @@ import {
   dodge,
   exceedsReaction,
 } from "./defenses";
+import { concentrationCheck, CONCENTRATION_DAMAGE } from "./concentration";
 import { type ActiveEffect, applyOnHit, type ChoosePart, valueOf } from "./effects";
 
 // Un ataque completo y todas sus reacciones: tiradas, crítico, Reacción, interponerse, defensa elegida,
@@ -48,6 +49,8 @@ export type AttackContext = {
   events: CombatEvent[];
   /** Los efectos con duración que tiene cada combatiente. */
   effects: Record<string, ActiveEffect[]>;
+  /** Quiénes están concentrados: reciben más daño y pueden perder la concentración. */
+  concentrating: Record<string, true>;
 };
 
 /** Copia a los combatientes (nunca se modifican los de afuera) y marca fuera de combate a los de 0 HP. */
@@ -60,6 +63,7 @@ export function createContext(combatants: Combatant[], rng: Rng): AttackContext 
     status: Object.fromEntries(copies.map((c) => [c.id, c.hp > 0 ? "active" : "down"])),
     events: [],
     effects: {},
+    concentrating: {},
   };
 }
 
@@ -125,7 +129,7 @@ function rollAttack(
 }
 
 /** El ataque básico de mayor daño esperado (para contraataques e improvisados); null si no tiene ninguno. */
-function bestAttack(c: Combatant): BasicAttackKind | null {
+export function bestAttack(c: Combatant): BasicAttackKind | null {
   const rng = createRng(0);
   let best: BasicAttackKind | null = null;
   let bestMean = -1;
@@ -147,6 +151,8 @@ export function applyDamage(
   from: string,
   cause: DamageCause,
 ): void {
+  // Concentrado: +20 % a todo daño de ataques (no al sangrado), antes del único redondeo
+  if (cause !== "bleed" && ctx.concentrating[target.id]) amount *= CONCENTRATION_DAMAGE;
   amount = roundHalfUp(amount);
   if (!isActive(ctx, target) || amount <= 0) return;
   const hpBefore = target.hp;
@@ -163,6 +169,7 @@ export function applyDamage(
   });
   if (target.hp <= 0) {
     ctx.status[target.id] = "down";
+    delete ctx.concentrating[target.id];
     emit(ctx, { type: "down", round: ctx.round, combatant: target.id });
   }
 }
@@ -213,7 +220,10 @@ export function performAttack(
   });
 }
 
-type Step = {
+/** Quién se lleva el ataque y si le pegó: lo usa el chequeo de concentración al terminar. */
+type Track = { victim: Combatant | null; landed: boolean };
+
+type StepInput = {
   attacker: Combatant;
   target: Combatant;
   rolled: Rolled;
@@ -221,16 +231,28 @@ type Step = {
   source: AttackSource;
   allowed: Defense[];
 };
+type Step = StepInput & { track: Track };
 
 /** Los efectos de la habilidad llegan a quien se llevó el golpe (si sigue en pie). */
 function landEffects(ctx: AttackContext, step: Step, victim: Combatant): void {
+  step.track.victim = victim;
+  step.track.landed = true;
   const hit = step.rolled.ability;
   if (!hit || !isActive(ctx, victim)) return;
   applyOnHit(ctx, step.attacker, victim.id, hit, hit.onHit, hit.choosePart);
 }
 
-function resolve(ctx: AttackContext, step: Step): void {
+/** Resuelve el ataque y, al terminar, quien se lo llevó (si está concentrado) hace su chequeo. */
+function resolve(ctx: AttackContext, input: StepInput): void {
+  const track: Track = { victim: null, landed: false };
+  resolveStep(ctx, { ...input, track });
+  const { victim, landed } = track;
+  if (victim && isActive(ctx, victim)) concentrationCheck(ctx, victim, landed);
+}
+
+function resolveStep(ctx: AttackContext, step: Step): void {
   const { attacker, rolled: r, depth } = step;
+  step.track.victim = step.target;
   emit(ctx, {
     type: "attack",
     round: ctx.round,
@@ -279,6 +301,7 @@ function resolve(ctx: AttackContext, step: Step): void {
     }
   }
 
+  step.track.victim = defender;
   if (depth >= MAX_REACTION_DEPTH || allowed.length === 0) {
     applyDamage(ctx, defender, r.power, attacker.id, "unguarded");
     landEffects(ctx, step, defender);
