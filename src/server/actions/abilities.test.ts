@@ -10,6 +10,7 @@ import {
   ensureCatalogAbilityPage,
   restoreAbility,
   saveAbilityToCatalog,
+  setAbilityCombat,
   setAbilityHidden,
   setCatalogAbilityPublic,
   takeCatalogAbility,
@@ -237,5 +238,64 @@ describe("catálogo", () => {
       ok: false,
       error: es.sheets.errors.notYours,
     });
+  });
+});
+
+describe("setAbilityCombat", () => {
+  const combat = {
+    type: "buff",
+    target: "self",
+    concentration: null,
+    modifiers: [{ stat: "v", op: "percent", value: "25", appliesTo: "roll", turns: 2 }],
+  };
+
+  test("una habilidad de ficha llama a su función", async () => {
+    expect(await setAbilityCombat({ worldSlug, source: "sheet", id, combat })).toEqual({
+      ok: true,
+    });
+    expect(mocks.rpc).toHaveBeenCalledWith("set_sheet_ability_combat", {
+      p_id: id,
+      p_combat: combat,
+    });
+  });
+
+  test("una del catálogo llama a la del catálogo", async () => {
+    await setAbilityCombat({ worldSlug, source: "catalog", id, combat });
+    expect(mocks.rpc).toHaveBeenCalledWith("set_world_ability_combat", {
+      p_id: id,
+      p_combat: combat,
+    });
+  });
+
+  test("null lo quita", async () => {
+    await setAbilityCombat({ worldSlug, source: "sheet", id, combat: null });
+    expect(mocks.rpc).toHaveBeenCalledWith("set_sheet_ability_combat", {
+      p_id: id,
+      p_combat: null,
+    });
+  });
+
+  test.each([
+    ["un combat que no cumple el esquema", { source: "sheet", id, combat: { type: "x" } }],
+    ["un combat ausente", { source: "sheet", id, combat: undefined }],
+    ["un id que no es UUID", { source: "sheet", id: "x", combat }],
+    ["un origen desconocido", { source: "otro", id, combat }],
+  ])("%s se rechaza sin llamar a la base", async (_name, rest) => {
+    const result = await setAbilityCombat({ worldSlug, ...rest } as never);
+    expect(result).toEqual({ ok: false, error: es.sheets.errors.invalid });
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  test("en «Ver como…» no escribe", async () => {
+    mocks.getViewAs.mockResolvedValue({ participationId: "p" });
+    const result = await setAbilityCombat({ worldSlug, source: "sheet", id, combat });
+    expect(result).toEqual({ ok: false, error: es.dice.errors.viewAs });
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  test("un 42501 de la base se traduce a un error", async () => {
+    mocks.rpc.mockResolvedValue({ data: null, error: { code: "42501" } });
+    const result = await setAbilityCombat({ worldSlug, source: "sheet", id, combat });
+    expect(result).toEqual({ ok: false, error: es.sheets.errors.notYours });
   });
 });

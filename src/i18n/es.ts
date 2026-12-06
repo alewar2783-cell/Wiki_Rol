@@ -2444,6 +2444,12 @@ export const es = {
       notEnabled: "Este mundo no tiene activado el sistema de combate.",
     },
     roster: { models: "Modelos" },
+    warnings: {
+      invalidCombat: (name: string) =>
+        `«${name}»: sus datos de combate no son válidos, así que no se usa en la pelea.`,
+      otherCosts: (name: string) =>
+        `«${name}»: solo se descuenta el maná; sus otros costos se ignoran en la pelea.`,
+    },
     setup: {
       title: "Simulador de combate",
       intro: "Armá los bandos y corré la pelea. Nada de esto se guarda: las fichas no cambian.",

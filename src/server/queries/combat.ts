@@ -1,9 +1,12 @@
+import type { CombatAbility } from "@/engines/combat/ability";
 import { es } from "@/i18n/es";
+import { combatAbilities } from "@/lib/combat/from-sheet";
 import {
   effectiveStatMap,
   ROLLEANDOU_DEFAULT_MAP,
   type CombatStatMap,
 } from "@/lib/combat/stat-map";
+import { getCatalogAbilities } from "@/server/queries/abilities";
 import { getPlaythroughMinis, getWorldMinis } from "@/server/queries/minis";
 import { getWorldSheetList } from "@/server/queries/sheets";
 import { createSupabaseServerClient } from "@/server/supabase";
@@ -75,4 +78,19 @@ export async function getCombatRoster(worldId: string): Promise<RosterEntry[]> {
     });
   }
   return entries;
+}
+
+/** Las habilidades del catálogo con datos de combate válidos, para sumarlas a un combatiente. Solo las ve el GM. */
+export async function getCatalogCombatAbilities(
+  worldId: string,
+): Promise<{ abilities: CombatAbility[]; warnings: string[] }> {
+  const [catalog, settings] = await Promise.all([
+    getCatalogAbilities(worldId),
+    getWorldCombatSettings(worldId),
+  ]);
+  // Una copia nueva empieza con todos los usos
+  return combatAbilities(
+    catalog.map((ability) => ({ ...ability, usesCurrent: ability.usesMax })),
+    settings.statMap.mana,
+  );
 }

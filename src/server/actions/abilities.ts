@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { es } from "@/i18n/es";
+import { parseAbilityCombat } from "@/lib/combat/ability-schema";
 import type { Json } from "@/lib/database.types";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
@@ -338,5 +339,37 @@ export async function saveAbilityToCatalog(
     parsed.data.worldSlug,
     (supabase) => supabase.rpc("save_sheet_ability_to_catalog", { p_ability_id: parsed.data.id }),
     true,
+  );
+}
+
+// ── Datos de combate ───────────────────────────────────────────────────
+
+const combatInput = z.object({
+  worldSlug: worldSlugSchema,
+  source: z.enum(["sheet", "catalog"]),
+  id: z.uuid(),
+  combat: z.unknown(),
+});
+
+/** Guarda (o, con null, quita) la parte de combate de una habilidad de ficha o del catálogo. Se valida aquí; los permisos, en la base. */
+export async function setAbilityCombat(raw: {
+  worldSlug: string;
+  source: "sheet" | "catalog";
+  id: string;
+  combat: unknown;
+}): Promise<AbilityOutcome> {
+  const parsed = combatInput.safeParse(raw);
+  if (!parsed.success) return invalid();
+  const { worldSlug, source, id } = parsed.data;
+  const combat = parsed.data.combat === null ? null : parseAbilityCombat(parsed.data.combat);
+  if (parsed.data.combat === undefined || (parsed.data.combat !== null && !combat)) {
+    return invalid();
+  }
+  // La función acepta null para quitarlo (los tipos generados no lo reflejan)
+  const p_combat = combat as unknown as Json;
+  return run(worldSlug, (supabase) =>
+    source === "sheet"
+      ? supabase.rpc("set_sheet_ability_combat", { p_id: id, p_combat })
+      : supabase.rpc("set_world_ability_combat", { p_id: id, p_combat }),
   );
 }

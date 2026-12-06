@@ -3,10 +3,12 @@
 import { z } from "zod";
 import type { Combatant } from "@/engines/combat/types";
 import { es } from "@/i18n/es";
-import { combatantFromSheet } from "@/lib/combat/from-sheet";
+import { EXAMPLE_ABILITIES } from "@/lib/combat/examples";
+import type { Json } from "@/lib/database.types";
+import { combatAbilities, combatantFromSheet } from "@/lib/combat/from-sheet";
 import type { AbilitySummary, SheetAbility } from "@/lib/sheets/abilities";
 import { resolveSheetEffects } from "@/lib/sheets/effects";
-import { getSheetAbilities } from "@/server/queries/abilities";
+import { getCatalogAbilities, getSheetAbilities } from "@/server/queries/abilities";
 import { getWorldCombatSettings } from "@/server/queries/combat";
 import { getSheetEffects } from "@/server/queries/effects";
 import { getSheetInventory } from "@/server/queries/inventory";
@@ -71,7 +73,10 @@ const loadInput = z.object({ worldSlug: z.string().min(1).max(100), sheetId: z.u
  */
 export async function loadCombatant(
   raw: z.input<typeof loadInput>,
-): Promise<{ ok: true; combatant: Omit<Combatant, "id" | "side"> } | { ok: false; error: string }> {
+): Promise<
+  | { ok: true; combatant: Omit<Combatant, "id" | "side">; warnings: string[] }
+  | { ok: false; error: string }
+> {
   const parsed = loadInput.safeParse(raw);
   if (!parsed.success) return { ok: false, error: es.sheets.errors.invalid };
   const { worldSlug, sheetId } = parsed.data;
@@ -111,5 +116,78 @@ export async function loadCombatant(
   // (id y side son de relleno: los pone el simulador al armar los bandos)
   void id;
   void side;
-  return { ok: true, combatant };
+  // Las habilidades con datos de combate; un resumen (compañero de partida) no trae costos ni combat
+  const found = combatAbilities(
+    abilityList.flatMap((ability) =>
+      "costs" in ability
+        ? [
+            {
+              id: ability.id,
+              name: ability.name,
+              combat: ability.combat,
+              costs: ability.costs,
+              // Sin límite de usos no hay nada que respetar
+              usesCurrent: ability.usesMax === null ? null : ability.usesCurrent,
+            },
+          ]
+        : [],
+    ),
+    settings.statMap.mana,
+  );
+  return {
+    ok: true,
+    combatant: { ...combatant, abilities: found.abilities },
+    warnings: found.warnings,
+  };
+}
+
+const exampleInput = z.object({ worldSlug: z.string().min(1).max(100) });
+
+/**
+ * Crea en el catálogo (privadas) las habilidades de ejemplo del simulador, salvo las que ya existen con
+ * ese nombre. Solo el GM, en un mundo con sistema Rolleandou y fuera de «Ver como…».
+ */
+export async function addExampleAbilities(
+  raw: z.input<typeof exampleInput>,
+): Promise<{ ok: true; added: number } | { ok: false; error: string }> {
+  const parsed = exampleInput.safeParse(raw);
+  if (!parsed.success) return { ok: false, error: es.sheets.errors.invalid };
+  const world = await getWorldContext(parsed.data.worldSlug);
+  if (!world || world.myRole !== "gm") return { ok: false, error: es.combat.errors.onlyGm };
+  if (await getViewAs(world)) return { ok: false, error: es.dice.errors.viewAs };
+  const settings = await getWorldCombatSettings(world.id);
+  if (settings.system !== "rolleandou") return { ok: false, error: es.combat.errors.notEnabled };
+  const existing = new Set(
+    (await getCatalogAbilities(world.id)).map((ability) => ability.name.trim().toLowerCase()),
+  );
+  const supabase = await createSupabaseServerClient();
+  const failed = { ok: false as const, error: es.sheets.errors.generic };
+  let added = 0;
+  for (const example of EXAMPLE_ABILITIES) {
+    if (existing.has(example.name.trim().toLowerCase())) continue;
+    const created = await supabase.rpc("create_world_ability", {
+      p_world_id: world.id,
+      p_name: example.name,
+    });
+    if (created.error || typeof created.data !== "string") return failed;
+    const patch = {
+      description: example.description,
+      costs:
+        example.manaCost > 0
+          ? [{ kind: "resource", key: settings.statMap.mana, amount: example.manaCost }]
+          : [],
+    };
+    const updated = await supabase.rpc("update_world_ability", {
+      p_id: created.data,
+      p_patch: patch as unknown as Json,
+    });
+    if (updated.error) return failed;
+    const saved = await supabase.rpc("set_world_ability_combat", {
+      p_id: created.data,
+      p_combat: example.combat as unknown as Json,
+    });
+    if (saved.error) return failed;
+    added += 1;
+  }
+  return { ok: true, added };
 }
