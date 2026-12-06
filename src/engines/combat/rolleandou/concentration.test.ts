@@ -111,6 +111,13 @@ describe("concentrate", () => {
     expect(ofType(none, "attack")).toHaveLength(0);
   });
 
+  it("si ya está concentrado no vuelve a tirar ni lo interrumpen otra vez", () => {
+    const ctx = setup([0.1]);
+    ctx.concentrating.a = true;
+    expect(concentrate(ctx, getCombatant(ctx, "a"), spell(50), toB)).toBe(false);
+    expect(ctx.events).toEqual([]);
+  });
+
   it("una habilidad sin concentración no se concentra y no gasta azar", () => {
     const ctx = setup([0.1]);
     expect(concentrate(ctx, getCombatant(ctx, "a"), spell(null), toB)).toBe(false);
@@ -158,6 +165,50 @@ describe("daño y chequeo mientras se está concentrado", () => {
     performAttack(ctx, "b", "a", "melee");
     expect(ofType(ctx, "damage")).toHaveLength(0);
     expect(ofType(ctx, "concentration-check")[0]).toMatchObject({ hit: true, chance: 80 });
+  });
+
+  it("un bloqueo que deja el daño en 0 cuenta como que pega (80 %)", () => {
+    // V 100 supera la Reacción de "a": lejos o preparado, solo puede Bloquear; su DJ (10) tapa el golpe (0)
+    const ctx = setup([0.5, 0.5], { farOrReady: true });
+    getCombatant(ctx, "b").stats.dmg = "0";
+    ctx.concentrating.a = true;
+    performAttack(ctx, "b", "a", "melee");
+    expect(ofType(ctx, "defense")[0]).toMatchObject({ defense: "block", result: "blocked" });
+    expect(ofType(ctx, "damage")).toHaveLength(0);
+    expect(ofType(ctx, "concentration-check")).toEqual([
+      { type: "concentration-check", round: 1, who: "a", hit: true, chance: 80, lost: true },
+    ]);
+  });
+
+  it("si alguien se interpone, el chequeo es de quien se interpone y no del cubierto", () => {
+    const ctx = createContext(
+      [fixed("a", 0, "1", { hp: 5, hpMax: 100 }), fixed("c", 0, "1000"), fixed("b", 1, "100")],
+      sequenceRng([0.5]),
+    );
+    ctx.round = 1;
+    ctx.concentrating = { a: true, c: true };
+    performAttack(ctx, "b", "a", "melee");
+    expect(ofType(ctx, "interpose")[0]).toMatchObject({ interposer: "c", reached: true });
+    expect(ofType(ctx, "concentration-check").map((e) => e.who)).toEqual(["c"]);
+  });
+
+  it("un contraataque anidado contra un atacante concentrado tiene su propio chequeo", () => {
+    // "a" es rápido y fuerte: contraataca o desvía al golpe lento de "b", que está concentrado
+    const ctx = createContext(
+      [
+        fixed("a", 0, "100", {
+          stats: { v: "100", dmg: "50", f: "", precision: "", dmgD: "50", dmgM: "" },
+        }),
+        fixed("b", 1, "1"),
+      ],
+      sequenceRng([0.5]),
+    );
+    ctx.round = 1;
+    ctx.concentrating = { b: true };
+    performAttack(ctx, "b", "a", "melee");
+    const counters = ofType(ctx, "attack").filter((e) => e.attacker === "a" && e.target === "b");
+    expect(counters.length).toBeGreaterThan(0);
+    expect(ofType(ctx, "concentration-check").map((e) => e.who)).toEqual(["b"]);
   });
 
   it("si el ataque no le pega, 40 %", () => {

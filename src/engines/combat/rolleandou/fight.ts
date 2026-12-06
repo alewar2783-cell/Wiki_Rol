@@ -5,7 +5,7 @@ import { maxOf, rollOf } from "../stats";
 import type { CombatSystem, Fight, FightConfig, FightResult } from "../system";
 import type { Combatant } from "../types";
 import type { CombatAbility } from "../ability";
-import { castAbility, targetsOf, usableAbilities } from "./abilities";
+import { castAbility, readyNow, targetsOf, usableAbilities } from "./abilities";
 import { chooseTurn, type TurnAction, wantsToPursue } from "./ai";
 import {
   activeCombatants,
@@ -159,7 +159,10 @@ function createRolleandouFight(config: FightConfig): Fight {
     if (action.kind === "attack") {
       performAttack(ctx, self.id, action.target, action.attack);
     } else if (action.kind === "ability") {
-      const ability = usableAbilities(ctx, self).find((a) => a.id === action.abilityId);
+      // Una habilidad que pide concentración solo se usa concentrado
+      const ability = usableAbilities(ctx, self).find(
+        (a) => a.id === action.abilityId && readyNow(ctx, self, a),
+      );
       const valid = ability && targetsOf(ctx, self, ability).some((c) => c.id === action.target);
       // Mientras la inteligencia no elige parte (Tarea 6), la primera opción
       if (ability && valid) castAbility(ctx, self, ability, action.target, () => 0);

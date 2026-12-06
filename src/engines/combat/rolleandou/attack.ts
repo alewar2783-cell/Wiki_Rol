@@ -151,6 +151,7 @@ export function applyDamage(
   from: string,
   cause: DamageCause,
 ): void {
+  // Un atacante concentrado también recibe x1,2 por un desvío parcial o un loop, y ahí no hay chequeo (solo lo hace quien recibe el ataque)
   // Concentrado: +20 % a todo daño de ataques (no al sangrado), antes del único redondeo
   if (cause !== "bleed" && ctx.concentrating[target.id]) amount *= CONCENTRATION_DAMAGE;
   amount = roundHalfUp(amount);

@@ -129,4 +129,20 @@ describe("el sangrado en una pelea", () => {
       wrongTarget = false;
     }
   });
+
+  it("una habilidad que pide concentración no se usa sin estar concentrado", () => {
+    const needsFocus: CombatAbility = {
+      ...wound,
+      combat: {
+        ...(wound.combat as Extract<CombatAbility["combat"], { type: "attack" }>),
+        concentration: { chance: 100 },
+      },
+    };
+    const result = runFight(rolleandou, {
+      seed: 1,
+      combatants: [{ ...hunter, abilities: [needsFocus] }, prey(40)],
+      maxRounds: 3,
+    });
+    expect(ofType(result.events, "ability")).toEqual([]);
+  });
 });

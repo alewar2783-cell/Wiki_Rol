@@ -25,6 +25,8 @@ export function concentrate(
 ): boolean {
   const { concentration } = ability.combat;
   if (!concentration) return false;
+  // Ya concentrado: no se vuelve a tirar ni a interrumpir
+  if (ctx.concentrating[who.id]) return false;
   const success = chance(concentration.chance / 100, ctx.rng);
   emit(ctx, {
     type: "concentrate",
