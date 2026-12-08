@@ -30,6 +30,7 @@ import {
   updateCatalogAbility,
   type CatalogAbilityPatch,
 } from "@/server/actions/abilities";
+import { addExampleAbilities } from "@/server/actions/combat";
 import type { SheetChoice } from "./catalog-list";
 
 // La pestaña «Habilidades» del catálogo del mundo. El GM la administra y decide qué ven los jugadores;
@@ -175,6 +176,45 @@ function NewCatalogAbility({ worldSlug, listHref }: { worldSlug: string; listHre
   );
 }
 
+/** El botón del GM (mundo Rolleandou) que crea las habilidades de ejemplo del simulador. */
+export function ExampleAbilities({ worldSlug }: { worldSlug: string }) {
+  const t = es.abilities.catalog;
+  const router = useRouter();
+  const [busy, startTransition] = useTransition();
+  const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() =>
+          startTransition(async () => {
+            setMessage(null);
+            const result = await addExampleAbilities({ worldSlug });
+            setMessage(
+              result.ok
+                ? { text: t.examplesAdded(result.added), error: false }
+                : { text: result.error, error: true },
+            );
+            if (result.ok) router.refresh();
+          })
+        }
+        className="border-wiki-border rounded-wiki border px-3 py-1 text-sm hover:underline disabled:opacity-50"
+      >
+        {busy ? t.examplesAdding : t.examples}
+      </button>
+      {message && (
+        <p
+          role={message.error ? "alert" : "status"}
+          className={`text-xs ${message.error ? "text-wiki-danger" : "text-wiki-muted"}`}
+        >
+          {message.text}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function CatalogAbilities({
   worldSlug,
   abilities,
@@ -285,6 +325,7 @@ export function CatalogAbilities({
         </span>
         {isGm && <NewCatalogAbility worldSlug={worldSlug} listHref={listHref} />}
       </div>
+      {isGm && combatEnabled && <ExampleAbilities worldSlug={worldSlug} />}
       {groups.length === 0 && (
         <p className="text-wiki-muted text-sm">
           {shown.length === 0 ? t.empty : es.abilities.noResults}

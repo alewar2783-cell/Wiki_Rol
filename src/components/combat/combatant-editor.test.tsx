@@ -1,7 +1,9 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import type { CombatAbility } from "@/engines/combat/ability";
 import type { Combatant } from "@/engines/combat/types";
 import { es } from "@/i18n/es";
+import { EXAMPLE_ABILITIES } from "@/lib/combat/examples";
 import { CombatantEditor } from "./combatant-editor";
 
 const hero: Combatant = {
@@ -77,5 +79,63 @@ describe("CombatantEditor", () => {
 
   it("una stat vacía se marca «sin valor»", () => {
     expect(render()).toContain(es.combat.setup.noValueFor(es.combat.log.statLabel.dmgM));
+  });
+});
+
+describe("habilidades en el editor", () => {
+  const example = EXAMPLE_ABILITIES[0];
+  if (!example) throw new Error("falta el ejemplo");
+  const ability = (
+    id: string,
+    name: string,
+    extra: Partial<CombatAbility> = {},
+  ): CombatAbility => ({
+    id,
+    name,
+    manaCost: 4,
+    usesLeft: 2,
+    enabled: true,
+    combat: example.combat,
+    ...extra,
+  });
+  const renderWith = (abilities: CombatAbility[], catalog: CombatAbility[] = []) =>
+    renderToStaticMarkup(
+      <CombatantEditor
+        combatant={{ ...hero, abilities }}
+        catalog={catalog}
+        onChange={noop}
+        onClose={noop}
+      />,
+    );
+
+  it("lista cada habilidad con casilla, maná, usos y botón de quitar", () => {
+    const html = renderWith([
+      ability("a", "Rayo"),
+      ability("b", "Escudo", { enabled: false, usesLeft: null }),
+    ]);
+    expect(html).toContain(t.abilityRemove("Rayo"));
+    expect(html).toContain(t.abilityMana("Rayo"));
+    const rayo = html.slice(html.indexOf(`aria-label="${t.abilityEnabled("Rayo")}"`));
+    expect(rayo.slice(0, 200)).toContain("checked");
+    const escudo = html.slice(
+      html.indexOf(`aria-label="${t.abilityEnabled("Escudo")}"`),
+      html.indexOf(t.abilityRemove("Escudo")),
+    );
+    expect(escudo).not.toMatch(/\schecked/);
+    // usos vacíos = ilimitados
+    const usos = html.slice(html.indexOf(`aria-label="${t.abilityUses("Escudo")}"`));
+    expect(usos.slice(0, 200)).toContain('value=""');
+  });
+
+  it("sin habilidades lo dice, y con catálogo ofrece solo las que no tiene", () => {
+    expect(renderWith([])).toContain(t.abilitiesNone);
+    const html = renderWith([ability("a", "Rayo")], [ability("a", "Rayo"), ability("b", "Escudo")]);
+    expect(html).toContain(t.catalogLabel);
+    expect(html).toContain(">Escudo</option>");
+    expect(html).not.toContain(">Rayo</option>");
+  });
+
+  it("con todo el catálogo ya sumado avisa que no hay más", () => {
+    expect(renderWith([ability("a", "Rayo")], [ability("a", "Rayo")])).toContain(t.catalogEmpty);
   });
 });

@@ -1,3 +1,4 @@
+import type { CombatAbility } from "@/engines/combat/ability";
 import { MAX_COMBATANTS, MAX_SIDES } from "@/engines/combat/rolleandou/fight";
 import {
   ATTACK_STATS,
@@ -167,4 +168,34 @@ export function startsDown(c: Combatant): boolean {
 export function blankNameProblem(state: SetupState): string | null {
   const blank = state.sides.some((side) => side.combatants.some((c) => c.name.trim() === ""));
   return blank ? es.combat.setup.blankName : null;
+}
+
+/** Prende o apaga una habilidad del combatiente (solo la copia del armado). */
+export function toggleAbility(c: Combatant, abilityId: string): Combatant {
+  return {
+    ...c,
+    abilities: c.abilities.map((a) => (a.id === abilityId ? { ...a, enabled: !a.enabled } : a)),
+  };
+}
+
+/** Suma una habilidad (copia propia, prendida). Si ya tiene una con ese id, no cambia nada. */
+export function addAbility(c: Combatant, ability: CombatAbility): Combatant {
+  if (c.abilities.some((a) => a.id === ability.id)) return c;
+  return { ...c, abilities: [...c.abilities, { ...structuredClone(ability), enabled: true }] };
+}
+
+export function removeAbility(c: Combatant, abilityId: string): Combatant {
+  return { ...c, abilities: c.abilities.filter((a) => a.id !== abilityId) };
+}
+
+/** Cambia el costo de maná o los usos (null = sin límite) de una habilidad del combatiente. */
+export function updateAbility(
+  c: Combatant,
+  abilityId: string,
+  patch: Partial<Pick<CombatAbility, "manaCost" | "usesLeft">>,
+): Combatant {
+  return {
+    ...c,
+    abilities: c.abilities.map((a) => (a.id === abilityId ? { ...a, ...patch } : a)),
+  };
 }

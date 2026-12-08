@@ -859,6 +859,14 @@ export const es = {
       tabAbilities: "Habilidades",
       empty: "Todavía no hay habilidades en el catálogo.",
       visibleOf: (name: string) => `Visible para jugadores: ${name}`,
+      examples: "Agregar habilidades de ejemplo",
+      examplesAdding: "Agregando…",
+      examplesAdded: (n: number) =>
+        n === 0
+          ? "Ya estaban todas las de ejemplo."
+          : n === 1
+            ? "Se agregó 1."
+            : `Se agregaron ${n}.`,
       visible: "Visible",
       take: "Tomar",
       takeAbility: (name: string) => `Tomar ${name}`,
@@ -2573,6 +2581,7 @@ export const es = {
       startsDown: "Empieza fuera de combate (HP 0 o menos).",
       blankName: "Hay un combatiente sin nombre: poneselo para poder correr la pelea.",
       tooMany: (max: number) => `Puede haber hasta ${max} bandos.`,
+      abilitiesCount: (n: number) => (n === 1 ? "1 habilidad" : `${n} habilidades`),
     },
     editor: {
       title: (name: string) => `Editar a ${name}`,
@@ -2603,6 +2612,18 @@ export const es = {
       farOrReady: "Lejos o preparado",
       canSurrender: "Puede rendirse",
       berserkerNoSurrender: "Un Berserker no se rinde.",
+      abilities: "Habilidades",
+      abilitiesNone: "Sin habilidades de combate.",
+      abilityEnabled: (name: string) => `Usar ${name}`,
+      abilityMana: (name: string) => `Maná de ${name}`,
+      abilityUses: (name: string) => `Usos de ${name}`,
+      abilityUsesHint: "Usos (vacío = ilimitados)",
+      abilityManaHint: "Maná",
+      abilityRemove: (name: string) => `Quitar ${name}`,
+      catalogLabel: "Sumar del catálogo",
+      catalogPlaceholder: "Elegí una habilidad…",
+      catalogEmpty: "No hay más habilidades con datos de combate en el catálogo.",
+      catalogAdd: "Sumar",
     },
     settings: {
       title: "Combate",

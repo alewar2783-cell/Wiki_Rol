@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { validateFight } from "@/engines/combat/rolleandou/fight";
+import type { CombatAbility } from "@/engines/combat/ability";
 import type { Combatant } from "@/engines/combat/types";
 import { es } from "@/i18n/es";
 import { loadCombatant } from "@/server/actions/combat";
@@ -26,7 +27,17 @@ import { type RunMode, SetupView } from "./setup-view";
 const newId = () => crypto.randomUUID();
 
 /** El simulador: guarda el armado en el cliente y conecta la pantalla con la carga de fichas. Nunca escribe en la base. */
-export function Simulator({ worldSlug, roster }: { worldSlug: string; roster: RosterEntry[] }) {
+export function Simulator({
+  worldSlug,
+  roster,
+  catalog = [],
+}: {
+  worldSlug: string;
+  roster: RosterEntry[];
+  /** Las habilidades del catálogo con datos de combate, para sumar a un combatiente. */
+  catalog?: CombatAbility[];
+}) {
+  const [warnings, setWarnings] = useState<string[]>([]);
   const [setup, setSetup] = useState<SetupState>(() => initialSetup(newId));
   const [editingId, setEditingId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -63,6 +74,7 @@ export function Simulator({ worldSlug, roster }: { worldSlug: string; roster: Ro
       setError(result.error);
       return;
     }
+    setWarnings((current) => [...new Set([...current, ...result.warnings])]);
     setSetup((current) => addCombatants(current, sideId, result.combatant, count, newId));
   };
 
@@ -95,6 +107,7 @@ export function Simulator({ worldSlug, roster }: { worldSlug: string; roster: Ro
         roster={roster}
         busy={busy}
         error={error}
+        warnings={warnings}
         onAddSide={() => setSetup((current) => addSide(current, newId))}
         onRemoveSide={(sideId) => setSetup((current) => removeSide(current, sideId))}
         onRenameSide={(sideId, name) => setSetup((current) => renameSide(current, sideId, name))}
@@ -114,6 +127,7 @@ export function Simulator({ worldSlug, roster }: { worldSlug: string; roster: Ro
           combatant={editing}
           onChange={(next) => setSetup((current) => updateCombatant(current, next))}
           onClose={() => setEditingId(null)}
+          catalog={catalog}
           otherNames={setup.sides
             .flatMap((s) => s.combatants)
             .filter((c) => c.id !== editing.id)

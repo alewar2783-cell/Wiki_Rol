@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { validateFight } from "@/engines/combat/rolleandou/fight";
+import { EXAMPLE_ABILITIES } from "@/lib/combat/examples";
 import { es } from "@/i18n/es";
 import {
   addCombatants,
@@ -27,7 +28,7 @@ const ogre: CombatantTemplate = {
 };
 
 const noop = () => undefined;
-const render = (state: SetupState) =>
+const render = (state: SetupState, warnings: string[] = []) =>
   renderToStaticMarkup(
     <SetupView
       state={state}
@@ -37,6 +38,7 @@ const render = (state: SetupState) =>
       ]}
       busy={false}
       error={null}
+      warnings={warnings}
       onAddSide={noop}
       onRemoveSide={noop}
       onRenameSide={noop}
@@ -107,5 +109,40 @@ describe("SetupView avisos", () => {
     const html = render(state);
     expect(html).toContain(es.combat.setup.startsDown);
     expect(buttonOf(html, es.combat.setup.runSingle)).not.toContain(" disabled=");
+  });
+});
+
+describe("SetupView: avisos y habilidades", () => {
+  it("muestra los avisos de carga", () => {
+    const state = initialSetup(newId);
+    const html = render(state, ["«Rayo»: aviso de prueba"]);
+    expect(html).toContain("«Rayo»: aviso de prueba");
+    expect(render(state)).not.toContain('role="status"><li');
+  });
+
+  it("cuenta las habilidades de un combatiente", () => {
+    const ability = EXAMPLE_ABILITIES[0];
+    if (!ability) throw new Error("falta el ejemplo");
+    const base = initialSetup(newId);
+    const state = addCombatants(
+      base,
+      base.sides[0]?.id ?? "",
+      {
+        ...ogre,
+        abilities: [
+          {
+            id: "a",
+            name: ability.name,
+            manaCost: 1,
+            usesLeft: null,
+            enabled: true,
+            combat: ability.combat,
+          },
+        ],
+      },
+      1,
+      newId,
+    );
+    expect(render(state)).toContain(es.combat.setup.abilitiesCount(1));
   });
 });

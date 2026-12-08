@@ -3,7 +3,11 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Simulator } from "@/components/combat/simulator";
 import { es } from "@/i18n/es";
-import { getCombatRoster, getWorldCombatSettings } from "@/server/queries/combat";
+import {
+  getCatalogCombatAbilities,
+  getCombatRoster,
+  getWorldCombatSettings,
+} from "@/server/queries/combat";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
 
@@ -25,7 +29,10 @@ async function SimulatorContent({ params }: { params: Promise<{ worldSlug: strin
   if (!world || world.myRole !== "gm" || (await getViewAs(world))) notFound();
   const settings = await getWorldCombatSettings(world.id);
   if (settings.system !== "rolleandou") notFound();
-  const roster = await getCombatRoster(world.id);
+  const [roster, catalog] = await Promise.all([
+    getCombatRoster(world.id),
+    getCatalogCombatAbilities(world.id),
+  ]);
 
   return (
     <div className="flex flex-col gap-4">
@@ -33,7 +40,7 @@ async function SimulatorContent({ params }: { params: Promise<{ worldSlug: strin
       <p className="text-wiki-muted text-sm">
         {es.combat.setup.system(es.combat.settings.rolleandou)} · {es.combat.setup.intro}
       </p>
-      <Simulator worldSlug={world.slug} roster={roster} />
+      <Simulator worldSlug={world.slug} roster={roster} catalog={catalog.abilities} />
     </div>
   );
 }

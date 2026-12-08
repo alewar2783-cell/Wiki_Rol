@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { MAX_COMBATANTS, MAX_SIDES } from "@/engines/combat/rolleandou/fight";
 import { es } from "@/i18n/es";
 import {
+  addAbility,
   addCombatants,
   addSide,
   blankNameProblem,
@@ -9,10 +10,14 @@ import {
   flattenSetup,
   initialSetup,
   pruneAttacks,
+  removeAbility,
   startsDown,
+  toggleAbility,
+  updateAbility,
   updateCombatant,
   withPersonality,
 } from "./setup-state";
+import type { CombatAbility } from "@/engines/combat/ability";
 import { EXAMPLE_ABILITIES } from "@/lib/combat/examples";
 
 const ogre: CombatantTemplate = {
@@ -183,5 +188,53 @@ describe("avisos del armado", () => {
     expect(startsDown({ ...c, hp: 0 })).toBe(true);
     expect(startsDown({ ...c, hp: -3 })).toBe(true);
     expect(startsDown({ ...c, hp: 1 })).toBe(false);
+  });
+});
+
+describe("habilidades del combatiente", () => {
+  const first = EXAMPLE_ABILITIES[0];
+  const second = EXAMPLE_ABILITIES[1];
+  if (!first || !second) throw new Error("faltan ejemplos");
+  const make = (id: string, name: string): CombatAbility => ({
+    id,
+    name,
+    manaCost: 3,
+    usesLeft: null,
+    enabled: true,
+    combat: first.combat,
+  });
+  const base = { ...ogre, id: "c", side: 0 };
+
+  it("addAbility suma una copia prendida y no duplica por id", () => {
+    const source = { ...make("a", "A"), enabled: false };
+    const once = addAbility(base, source);
+    expect(once.abilities).toHaveLength(1);
+    expect(once.abilities[0]?.enabled).toBe(true);
+    expect(once.abilities[0]).not.toBe(source);
+    expect(addAbility(once, make("a", "A otra"))).toBe(once);
+    expect(addAbility(once, make("b", "B")).abilities.map((a) => a.id)).toEqual(["a", "b"]);
+    expect(base.abilities).toHaveLength(0);
+  });
+
+  it("toggleAbility invierte solo esa habilidad", () => {
+    const c = addAbility(addAbility(base, make("a", "A")), make("b", "B"));
+    const off = toggleAbility(c, "a");
+    expect(off.abilities.map((a) => a.enabled)).toEqual([false, true]);
+    expect(toggleAbility(off, "a").abilities[0]?.enabled).toBe(true);
+    expect(c.abilities[0]?.enabled).toBe(true);
+  });
+
+  it("removeAbility la quita y deja las demás", () => {
+    const c = addAbility(addAbility(base, make("a", "A")), make("b", "B"));
+    expect(removeAbility(c, "a").abilities.map((a) => a.id)).toEqual(["b"]);
+    expect(removeAbility(c, "zzz").abilities).toHaveLength(2);
+  });
+
+  it("updateAbility cambia maná y usos (null = ilimitados)", () => {
+    const c = addAbility(base, make("a", "A"));
+    const next = updateAbility(updateAbility(c, "a", { manaCost: 7 }), "a", { usesLeft: 2 });
+    expect(next.abilities[0]).toMatchObject({ manaCost: 7, usesLeft: 2 });
+    expect(updateAbility(next, "a", { usesLeft: null }).abilities[0]?.usesLeft).toBeNull();
+    expect(c.abilities[0]?.manaCost).toBe(3);
   });
 });
