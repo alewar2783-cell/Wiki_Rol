@@ -11,6 +11,7 @@ import {
   formulaError,
   isStatEmpty,
   missingStats,
+  parseWhole,
   PERSONALITIES,
   pruneAttacks,
   removeAbility,
@@ -50,10 +51,9 @@ function WholeInput({
       onChange={(event) => {
         const next = event.target.value;
         setDraft(next);
-        const trimmed = next.trim();
-        if (trimmed === "") {
-          if (nullable) onValue(null);
-        } else if (/^\d+$/.test(trimmed)) onValue(Number(trimmed));
+        const parsed = parseWhole(next);
+        if (parsed !== null) onValue(parsed);
+        else if (nullable && next.trim() === "") onValue(null);
       }}
       onBlur={() => setDraft(null)}
     />

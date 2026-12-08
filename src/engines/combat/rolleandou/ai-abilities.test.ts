@@ -12,7 +12,6 @@ import {
   chooseAction,
   chooseConcentration,
   chooseInterrupter,
-  choosePart,
   scoreParts,
 } from "./ai-abilities";
 import { type AttackContext, createContext } from "./attack";
@@ -79,10 +78,10 @@ const foe = (stats: Partial<Combatant["stats"]>): Combatant => ({
   stats: { ...ogro.stats, ...stats },
 });
 
-describe("choosePart", () => {
+describe("scoreParts: la parte elegida", () => {
   it("contra uno veloz que pega flojo apunta a la pierna", () => {
     const target = foe({ v: "1d40", dmg: "1d4" });
-    expect(choosePart(legOrArm, archer, target)).toBe(0);
+    expect(scoreParts(legOrArm, archer, target).choice).toBe(0);
     const scored = scoreParts(legOrArm, archer, target);
     expect(scored.labels).toEqual(["Pierna", "Brazo"]);
     expect(scored.options[0]?.score).toBeGreaterThan(scored.options[1]?.score as number);
@@ -90,7 +89,7 @@ describe("choosePart", () => {
 
   it("contra uno lento que pega fuerte apunta al brazo", () => {
     const target = foe({ v: "1d6", dmg: "1d30" });
-    expect(choosePart(legOrArm, lyra, target)).toBe(1);
+    expect(scoreParts(legOrArm, lyra, target).choice).toBe(1);
   });
 
   it("valora el sangrado esperado y las tiradas encadenadas, con puntajes finitos", () => {

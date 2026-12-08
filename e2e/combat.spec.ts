@@ -181,6 +181,7 @@ test("el GM activa Rolleandou, arma y corre una pelea sin tocar las fichas, y An
 // Habilidades (parte 2a). El enemigo no tiene dados: no puede atacar ni interrumpir, así que a Lyra le conviene
 // siempre concentrarse para el «Disparo certero» (el motor lo decide igual en 150 de 150 semillas probadas). Por eso
 // el registro siempre trae «se concentra para «Disparo certero»», sin depender de quién gane ni de los dados.
+// Las habilidades de ejemplo quedan en el catálogo local a propósito (el botón es idempotente: no las duplica).
 test("el GM suma habilidades de ejemplo a Lyra en el simulador, la pelea las usa y las fichas no cambian; Ana no ve el botón", async ({
   browser,
 }) => {
@@ -203,6 +204,11 @@ test("el GM suma habilidades de ejemplo a Lyra en el simulador, la pelea las usa
   const ana = await person(browser, "ana@wiki.local");
   await ana.goto("/w/eldoria/catalogo?tab=habilidades");
   await ana.waitForLoadState("networkidle");
+  // (primero se comprueba que la página cargó, para que «no hay botón» pruebe algo)
+  await expect(ana.getByRole("link", { name: "Habilidades", exact: true })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
   await expect(ana.getByRole("button", { name: "Agregar habilidades de ejemplo" })).toHaveCount(0);
 
   // 2. Lo que tienen las fichas antes de pelear

@@ -40,7 +40,12 @@ async function SimulatorContent({ params }: { params: Promise<{ worldSlug: strin
       <p className="text-wiki-muted text-sm">
         {es.combat.setup.system(es.combat.settings.rolleandou)} · {es.combat.setup.intro}
       </p>
-      <Simulator worldSlug={world.slug} roster={roster} catalog={catalog.abilities} />
+      <Simulator
+        worldSlug={world.slug}
+        roster={roster}
+        catalog={catalog.abilities}
+        catalogWarnings={catalog.warnings}
+      />
     </div>
   );
 }

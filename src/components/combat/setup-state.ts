@@ -199,3 +199,18 @@ export function updateAbility(
     abilities: c.abilities.map((a) => (a.id === abilityId ? { ...a, ...patch } : a)),
   };
 }
+
+/** El tope de un número entero que se escribe a mano en el editor (más grande no tiene sentido en una pelea). */
+export const MAX_WHOLE = 9999;
+
+/** El entero >= 0 de un campo de texto (con tope en `MAX_WHOLE`), o null si está vacío o no es un entero. */
+export function parseWhole(text: string): number | null {
+  const trimmed = text.trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  return Math.min(MAX_WHOLE, Number(trimmed));
+}
+
+/** Los avisos del catálogo y los de carga juntos, sin repetir. */
+export function mergeWarnings(...lists: string[][]): string[] {
+  return [...new Set(lists.flat())];
+}

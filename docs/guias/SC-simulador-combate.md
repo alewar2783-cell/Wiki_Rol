@@ -2,9 +2,9 @@
 
 > Objetivo: que el GM arme una pelea entre fichas de la Wiki (y enemigos inventados al momento), la corra y lea **todo** lo
 > que pasó en un registro en español, sin tocar ninguna ficha. Esta función se pidió el 2026-11-18/19, no estaba en el ROADMAP
-> original, y es un proyecto grande: se hace en **cuatro partes** y esta guía es la **parte 1**. La spec y el plan están en
+> original, y es un proyecto grande: se hace en **cuatro partes** y esta guía cubre la **parte 1** (motor y pelea única) y la **parte 2a** (habilidades en combate, entrega 1; ver su sección más abajo). La spec y el plan están en
 > `docs/superpowers/specs/2026-11-19-simulador-combate-design.md` y
-> `docs/superpowers/plans/2026-11-19-simulador-combate-1-motor.md` (**la spec es la autoridad** con todas las reglas).
+> `docs/superpowers/plans/2026-11-19-simulador-combate-1-motor.md` (**la spec es la autoridad** con todas las reglas); la parte 2a tiene la suya en `docs/superpowers/specs/2026-12-05-simulador-combate-2-habilidades-design.md`.
 >
 > Solo el **GM** ve el simulador, y solo en mundos que activaron un sistema de combate. Un jugador recibe «Página no
 > encontrada» y no ve la entrada del menú.

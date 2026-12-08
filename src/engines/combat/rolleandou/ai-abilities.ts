@@ -32,7 +32,6 @@ import {
 import { activeCombatants, type AttackContext, bestAttack } from "./attack";
 import { LOSE_ON_HIT, LOSE_ON_MISS, CONCENTRATION_DAMAGE } from "./concentration";
 import { CRIT_BASE } from "./defenses";
-import type { ChoosePart } from "./effects";
 
 // La inteligencia de las habilidades: las suma a las opciones del turno (misma escala de puntajes que
 // los ataques básicos), elige la parte del cuerpo, decide si se concentra y quién da el ataque libre.
@@ -175,9 +174,6 @@ export function scoreParts(roll: EffectRoll, attacker: Combatant, target: Combat
   const choice = options.length > 0 ? pickBest(options) : 0;
   return { choice, options, labels: roll.options.map((o) => o.label) };
 }
-
-export const choosePart: ChoosePart = (roll, attacker, target) =>
-  scoreParts(roll, attacker, target).choice;
 
 // ---------------------------------------------------------------------------------------------
 // Opciones de habilidad en el turno

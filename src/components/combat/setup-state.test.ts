@@ -16,6 +16,9 @@ import {
   updateAbility,
   updateCombatant,
   withPersonality,
+  MAX_WHOLE,
+  mergeWarnings,
+  parseWhole,
 } from "./setup-state";
 import type { CombatAbility } from "@/engines/combat/ability";
 import { EXAMPLE_ABILITIES } from "@/lib/combat/examples";
@@ -236,5 +239,22 @@ describe("habilidades del combatiente", () => {
     expect(next.abilities[0]).toMatchObject({ manaCost: 7, usesLeft: 2 });
     expect(updateAbility(next, "a", { usesLeft: null }).abilities[0]?.usesLeft).toBeNull();
     expect(c.abilities[0]?.manaCost).toBe(3);
+  });
+});
+
+describe("parseWhole y mergeWarnings", () => {
+  it("parseWhole acepta enteros, topa en MAX_WHOLE y rechaza lo demás", () => {
+    expect(parseWhole("15")).toBe(15);
+    expect(parseWhole(" 0 ")).toBe(0);
+    expect(parseWhole("1e23")).toBeNull();
+    expect(parseWhole("100000000000000000000000")).toBe(MAX_WHOLE);
+    expect(parseWhole("")).toBeNull();
+    expect(parseWhole("-3")).toBeNull();
+    expect(parseWhole("2.5")).toBeNull();
+  });
+
+  it("mergeWarnings junta sin repetir", () => {
+    expect(mergeWarnings(["a", "b"], ["b", "c"])).toEqual(["a", "b", "c"]);
+    expect(mergeWarnings([], [])).toEqual([]);
   });
 });

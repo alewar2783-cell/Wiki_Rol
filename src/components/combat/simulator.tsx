@@ -14,6 +14,7 @@ import {
   blankNameProblem,
   type CombatantTemplate,
   initialSetup,
+  mergeWarnings,
   removeCombatant,
   removeSide,
   renameSide,
@@ -31,11 +32,14 @@ export function Simulator({
   worldSlug,
   roster,
   catalog = [],
+  catalogWarnings = [],
 }: {
   worldSlug: string;
   roster: RosterEntry[];
   /** Las habilidades del catálogo con datos de combate, para sumar a un combatiente. */
   catalog?: CombatAbility[];
+  /** Los avisos de las habilidades del catálogo que no se pudieron leer. */
+  catalogWarnings?: string[];
 }) {
   const [warnings, setWarnings] = useState<string[]>([]);
   const [setup, setSetup] = useState<SetupState>(() => initialSetup(newId));
@@ -107,7 +111,7 @@ export function Simulator({
         roster={roster}
         busy={busy}
         error={error}
-        warnings={warnings}
+        warnings={mergeWarnings(catalogWarnings, warnings)}
         onAddSide={() => setSetup((current) => addSide(current, newId))}
         onRemoveSide={(sideId) => setSetup((current) => removeSide(current, sideId))}
         onRenameSide={(sideId, name) => setSetup((current) => renameSide(current, sideId, name))}
