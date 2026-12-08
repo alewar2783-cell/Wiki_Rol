@@ -117,7 +117,15 @@ describe("SetupView: avisos y habilidades", () => {
     const state = initialSetup(newId);
     const html = render(state, ["«Rayo»: aviso de prueba"]);
     expect(html).toContain("«Rayo»: aviso de prueba");
-    expect(render(state)).not.toContain('role="status"><li');
+    expect(html).toContain('role="status"');
+  });
+
+  it("sin avisos de carga y con una pelea válida no hay ningún mensaje de estado", () => {
+    const base = initialSetup(newId);
+    let state = addCombatants(base, base.sides[0]?.id ?? "", ogre, 1, newId);
+    state = addCombatants(state, state.sides[1]?.id ?? "", ogre, 1, newId);
+    expect(validateFight(flattenSetup(state))).toBeNull();
+    expect(render(state)).not.toContain('role="status"');
   });
 
   it("cuenta las habilidades de un combatiente", () => {

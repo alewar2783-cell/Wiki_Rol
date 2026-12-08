@@ -22,10 +22,42 @@ import {
 
 const inputClass = "border-wiki-border bg-wiki-bg rounded-wiki w-full border px-2 py-1 text-sm";
 
-/** Un número entero del campo; un campo vacío o roto queda en 0 (nunca NaN en la simulación). */
-function wholeNumber(text: string): number {
-  const value = Math.trunc(Number(text));
-  return Number.isFinite(value) && value > 0 ? value : 0;
+/**
+ * Un campo de número entero >= 0 que se puede vaciar mientras se escribe: guarda el texto aparte y solo sube el valor
+ * cuando es un entero válido (o, si `nullable`, vacío = null). Al salir del campo vuelve a mostrar el valor real.
+ */
+function WholeInput({
+  value,
+  onValue,
+  nullable = false,
+  ...rest
+}: {
+  value: number | null;
+  onValue: (next: number | null) => void;
+  nullable?: boolean;
+  className?: string;
+  "aria-label"?: string;
+}) {
+  // Mientras se tipea se muestra el borrador; al salir del campo se vuelve a mostrar el valor real.
+  const [draft, setDraft] = useState<string | null>(null);
+  const shown = draft ?? (value === null ? "" : String(value));
+  return (
+    <input
+      type="number"
+      min={0}
+      {...rest}
+      value={shown}
+      onChange={(event) => {
+        const next = event.target.value;
+        setDraft(next);
+        const trimmed = next.trim();
+        if (trimmed === "") {
+          if (nullable) onValue(null);
+        } else if (/^\d+$/.test(trimmed)) onValue(Number(trimmed));
+      }}
+      onBlur={() => setDraft(null)}
+    />
+  );
 }
 
 /**
@@ -124,12 +156,10 @@ export function CombatantEditor({
           ).map(([key, label]) => (
             <label key={key} className="flex flex-col gap-1">
               {label}
-              <input
-                type="number"
-                min={0}
+              <WholeInput
                 className={inputClass}
                 value={combatant[key]}
-                onChange={(event) => patch({ [key]: wholeNumber(event.target.value) })}
+                onValue={(next) => patch({ [key]: next ?? 0 })}
               />
             </label>
           ))}
@@ -214,36 +244,24 @@ export function CombatantEditor({
               </label>
               <label className="flex items-center gap-1 text-xs">
                 {t.abilityManaHint}
-                <input
-                  type="number"
-                  min={0}
+                <WholeInput
                   aria-label={t.abilityMana(ability.name)}
                   className={`${inputClass} w-16`}
                   value={ability.manaCost}
-                  onChange={(event) =>
-                    onChange(
-                      updateAbility(combatant, ability.id, {
-                        manaCost: wholeNumber(event.target.value),
-                      }),
-                    )
+                  onValue={(next) =>
+                    onChange(updateAbility(combatant, ability.id, { manaCost: next ?? 0 }))
                   }
                 />
               </label>
               <label className="flex items-center gap-1 text-xs">
                 {t.abilityUsesHint}
-                <input
-                  type="number"
-                  min={0}
+                <WholeInput
+                  nullable
                   aria-label={t.abilityUses(ability.name)}
                   className={`${inputClass} w-16`}
-                  value={ability.usesLeft ?? ""}
-                  onChange={(event) =>
-                    onChange(
-                      updateAbility(combatant, ability.id, {
-                        usesLeft:
-                          event.target.value.trim() === "" ? null : wholeNumber(event.target.value),
-                      }),
-                    )
+                  value={ability.usesLeft}
+                  onValue={(next) =>
+                    onChange(updateAbility(combatant, ability.id, { usesLeft: next }))
                   }
                 />
               </label>
@@ -298,8 +316,8 @@ export function CombatantEditor({
             className={inputClass}
             value={combatant.personality}
             onChange={(event) => {
-              const picked = PERSONALITIES.find((p) => p === event.target.value);
-              if (picked) onChange(withPersonality(combatant, picked));
+              const personality = PERSONALITIES.find((p) => p === event.target.value);
+              if (personality) onChange(withPersonality(combatant, personality));
             }}
           >
             {PERSONALITIES.map((p) => (
