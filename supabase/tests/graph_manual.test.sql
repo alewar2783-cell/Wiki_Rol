@@ -4,7 +4,7 @@
 --   item Espada, habilidad Hechizo, Diario (de Lyra), Papelera.
 -- Mundo B: otro GM y una página ajena. Mundo C: para probar el tope de 1 000 conexiones.
 begin;
-select plan(35);
+select plan(36);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('11111111-1111-1111-1111-111111111111', 'gm@test.local', '{"full_name": "GM"}'),
@@ -129,6 +129,19 @@ select public.update_manual_link(pg_temp.lid('rival'), 'rival', 'blue', true, 'a
 select pg_temp.as_admin();
 select is((select source_page_id = pg_temp.pid('Brisa') from public.links where id = pg_temp.lid('rival')),
           true, 'sin p_swap no se invierte');
+
+-- Editar sin invertir no revalida los extremos: con una página en la papelera sigue andando
+select pg_temp.as_admin();
+update public.pages set deleted_at = now() where title = 'Cima';
+select pg_temp.act_as('11111111-1111-1111-1111-111111111111');
+select pg_temp.mk('Aldric', 'Bestiario', 'previa');
+select pg_temp.as_admin();
+update public.pages set deleted_at = now() where title = 'Bestiario';
+select pg_temp.act_as('11111111-1111-1111-1111-111111111111');
+select lives_ok(format($$ select public.update_manual_link(%s, 'nueva', 'green', false, 'gm', '{}') $$, (select pg_temp.lid('previa'))),
+                'editar la etiqueta con un extremo en la papelera no falla');
+select pg_temp.as_admin();
+update public.pages set deleted_at = null where title in ('Cima', 'Bestiario');
 
 -- ── Visibilidad efectiva y re-expansión ────────────────────────────────
 select pg_temp.act_as('11111111-1111-1111-1111-111111111111');

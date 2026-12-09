@@ -225,15 +225,20 @@ begin
     raise exception 'La visibilidad de una conexión es gm, all o custom' using errcode = '22023';
   end if;
 
-  update public.links
-  set label = v_label,
-      color = p_color,
-      directed = p_directed,
-      visibility = p_visibility,
-      visible_to = coalesce(p_visible_to, '{}'),
-      source_page_id = case when coalesce(p_swap, false) then v_link.target_page_id else v_link.source_page_id end,
-      target_page_id = case when coalesce(p_swap, false) then v_link.source_page_id else v_link.target_page_id end
-  where id = p_link_id;
+  -- los extremos se tocan solo al invertir: así el trigger de validación no corre (y editar la etiqueta,
+  -- el color o la visibilidad sigue andando aunque una de las páginas esté en la papelera)
+  if coalesce(p_swap, false) then
+    update public.links
+    set label = v_label, color = p_color, directed = p_directed,
+        visibility = p_visibility, visible_to = coalesce(p_visible_to, '{}'),
+        source_page_id = v_link.target_page_id, target_page_id = v_link.source_page_id
+    where id = p_link_id;
+  else
+    update public.links
+    set label = v_label, color = p_color, directed = p_directed,
+        visibility = p_visibility, visible_to = coalesce(p_visible_to, '{}')
+    where id = p_link_id;
+  end if;
 end;
 $$;
 
