@@ -4,7 +4,7 @@
 --   item Espada, habilidad Hechizo, Diario (de Lyra), Papelera.
 -- Mundo B: otro GM y una página ajena. Mundo C: para probar el tope de 1 000 conexiones.
 begin;
-select plan(36);
+select plan(66);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('11111111-1111-1111-1111-111111111111', 'gm@test.local', '{"full_name": "GM"}'),
@@ -186,6 +186,143 @@ select throws_ok($$ insert into public.links (world_id, kind, source_page_id, ta
     '42501', null, 'links no se escribe directo');
 select is((select count(*)::int from public.get_page_backlinks(pg_temp.pid('Brisa'))), 0,
           'get_page_backlinks no devuelve filas manuales');
+
+-- ══ get_graph: aristas manuales, posiciones y gestión (tarea 4) ═════════════════════════════════
+select pg_temp.as_admin();
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('33333333-3333-3333-3333-333333333333', 'bruno@test.local', '{"full_name": "Bruno"}');
+insert into public.world_members (world_id, user_id) values
+  ('a0000000-0000-0000-0000-000000000000', '33333333-3333-3333-3333-333333333333');
+insert into public.playthroughs (id, world_id, campaign_id, name) values
+  ('d2000000-0000-0000-0000-000000000000', 'a0000000-0000-0000-0000-000000000000', 'c1000000-0000-0000-0000-000000000000', 'Los Cuervos');
+insert into public.characters (id, world_id, name, player_user_id) values
+  ('e3000000-0000-0000-0000-000000000000', 'a0000000-0000-0000-0000-000000000000', 'Pico', '33333333-3333-3333-3333-333333333333');
+insert into public.participations (id, world_id, playthrough_id, character_id) values
+  ('f3000000-0000-0000-0000-000000000000', 'a0000000-0000-0000-0000-000000000000', 'd2000000-0000-0000-0000-000000000000', 'e3000000-0000-0000-0000-000000000000');
+insert into public.pages (world_id, title, kind, visibility, visible_to) values
+  ('a0000000-0000-0000-0000-000000000000', 'Gx1', 'page', 'all', '{}'),
+  ('a0000000-0000-0000-0000-000000000000', 'Gx2', 'page', 'all', '{}'),
+  ('a0000000-0000-0000-0000-000000000000', 'Gx3', 'page', 'all', '{}'),
+  ('a0000000-0000-0000-0000-000000000000', 'Gx4', 'page', 'all', '{}'),
+  ('a0000000-0000-0000-0000-000000000000', 'Oculta', 'page', 'gm', '{}'),
+  ('a0000000-0000-0000-0000-000000000000', 'Sola', 'page', 'all', '{}'),
+  ('a0000000-0000-0000-0000-000000000000', 'Huerf', 'page', 'all', '{}');
+
+create function pg_temp.gg(p_center text default null, p_hops int default 1, p_orph boolean default false,
+                           p_as uuid default null) returns jsonb language sql as $$
+  select public.get_graph('a0000000-0000-0000-0000-000000000000',
+    case when p_center is null then null else pg_temp.pid(p_center) end, p_hops, null, p_orph, p_as);
+$$;
+create function pg_temp.edge(g jsonb, p_label text) returns jsonb language sql as $$
+  select e from jsonb_array_elements(g -> 'edges') e where e ->> 'label' = p_label;
+$$;
+create function pg_temp.node(g jsonb, p_title text) returns jsonb language sql as $$
+  select n from jsonb_array_elements(g -> 'nodes') n where n ->> 'title' = p_title;
+$$;
+
+select pg_temp.act_as('11111111-1111-1111-1111-111111111111');
+select public.create_manual_link('a0000000-0000-0000-0000-000000000000', pg_temp.pid('Gx1'), pg_temp.pid('Gx2'), 'v-gm', 'gold', false);
+select public.create_manual_link('a0000000-0000-0000-0000-000000000000', pg_temp.pid('Gx1'), pg_temp.pid('Gx2'), 'v-all', 'blue', true, 'all');
+select public.create_manual_link('a0000000-0000-0000-0000-000000000000', pg_temp.pid('Gx2'), pg_temp.pid('Oculta'), 'v-oculta', 'red', false, 'all');
+select public.create_manual_link('a0000000-0000-0000-0000-000000000000', pg_temp.pid('Sola'), pg_temp.pid('Oculta'), 'v-sola', 'red', false, 'all');
+select public.create_manual_link('a0000000-0000-0000-0000-000000000000', pg_temp.pid('Gx3'), pg_temp.pid('Gx4'), 'v-lobos', 'green', false, 'custom',
+                                 array['d1000000-0000-0000-0000-000000000000']::uuid[]);
+select public.create_manual_link('a0000000-0000-0000-0000-000000000000', pg_temp.pid('Gx2'), pg_temp.pid('Gx3'), '', 'gold', false, 'all');
+select public.pin_graph_nodes('a0000000-0000-0000-0000-000000000000', jsonb_build_array(
+  jsonb_build_object('id', pg_temp.pid('Gx1'), 'x', 10, 'y', 20),
+  jsonb_build_object('id', pg_temp.pid('Oculta'), 'x', 1, 'y', 2),
+  jsonb_build_object('id', pg_temp.pid('Sola'), 'x', 3, 'y', 4),
+  jsonb_build_object('id', pg_temp.pid('Huerf'), 'x', 5, 'y', 6)));
+
+-- Ana (Lyra)
+select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
+select is(pg_temp.edge(pg_temp.gg(), 'v-gm'), null, 'Ana no ve una manual gm');
+select is((select e ->> 'kind' || '/' || (e ->> 'color') || '/' || (e ->> 'directed') || '/' ||
+                  (e ->> 'id' = 'm' || pg_temp.lid('v-all'))::text || '/' || (e ? 'manage')::text
+           from (select pg_temp.edge(pg_temp.gg(), 'v-all') e) x),
+          'manual/blue/true/true/false', 'Ana ve la manual all con color, dirección, id m+id y sin manage');
+select is(pg_temp.edge(pg_temp.gg(), 'v-oculta'), null, 'Ana no ve una manual all cuyo otro extremo es oculto');
+select is(pg_temp.node(pg_temp.gg(), 'Oculta'), null, 'la página oculta no es nodo para Ana');
+select is((pg_temp.node(pg_temp.gg(), 'Gx2') ->> 'degree')::int, 2, 'la manual a la oculta no sube el grado (v-all y la de etiqueta vacía)');
+select is(pg_temp.node(pg_temp.gg(), 'Sola'), null, 'la manual a la oculta no salva a un huérfano');
+select is((pg_temp.node(pg_temp.gg(null, 1, true), 'Sola') ->> 'degree')::int, 0, 'con huérfanas, Sola aparece con grado 0');
+select is((select count(*)::int from jsonb_array_elements(pg_temp.gg() -> 'edges') e
+           where e ->> 'kind' = 'manual' and jsonb_typeof(e -> 'label') = 'null'), 1, 'etiqueta vacía sale como null');
+select is(pg_temp.edge(pg_temp.gg(), 'v-lobos') ->> 'color', 'green', 'Lyra ve la manual custom a Los Lobos');
+select is(pg_temp.gg() -> 'edges' @> '[{"kind":"manual"}]', true, 'hay aristas manuales en el JSON');
+-- grafo local no salta por una oculta
+select is((select count(*)::int from jsonb_array_elements(pg_temp.gg('Gx1', 3) -> 'nodes') n where n ->> 'title' in ('Oculta', 'Sola')),
+          0, 'el grafo local de Ana no salta por una manual oculta');
+-- positions
+select is((select jsonb_agg(p ->> 'id') from jsonb_array_elements(pg_temp.gg() -> 'positions') p),
+          to_jsonb(array[pg_temp.pid('Gx1')::text]), 'positions de Ana: solo nodos devueltos (Gx1)');
+select is((pg_temp.gg() -> 'positions' -> 0 ->> 'x') || '/' || (pg_temp.gg() -> 'positions' -> 0 ->> 'y'), '10/20', 'positions trae x e y');
+select is(pg_temp.edge(pg_temp.gg(null, 1, false, 'f1000000-0000-0000-0000-000000000000'), 'v-all') ? 'manage', false,
+          'un jugador con p_as_participation (ignorado) no recibe manage');
+
+-- Bruno (otra partida)
+select pg_temp.act_as('33333333-3333-3333-3333-333333333333');
+select is(pg_temp.edge(pg_temp.gg(), 'v-lobos'), null, 'un jugador de otra partida no ve la manual de Los Lobos');
+select isnt(pg_temp.edge(pg_temp.gg(), 'v-all'), null, 'Bruno sí ve la manual all');
+
+-- GM
+select pg_temp.act_as('11111111-1111-1111-1111-111111111111');
+select is((pg_temp.edge(pg_temp.gg(), 'v-gm') -> 'manage' ->> 'linkId')::bigint, pg_temp.lid('v-gm'), 'el GM recibe manage.linkId');
+select is(pg_temp.edge(pg_temp.gg(), 'v-gm') -> 'manage' ->> 'visibility', 'gm', 'manage.visibility declarada');
+select is(pg_temp.edge(pg_temp.gg(), 'v-lobos') -> 'manage' -> 'visibleTo', '["d1000000-0000-0000-0000-000000000000"]'::jsonb,
+          'manage.visibleTo es lo declarado (la partida), no lo efectivo');
+select is((select count(*)::int from jsonb_array_elements(pg_temp.gg() -> 'edges') e where e ? 'manage'),
+          (select count(*)::int from jsonb_array_elements(pg_temp.gg() -> 'edges') e where e ->> 'kind' = 'manual'),
+          'manage solo en las aristas manuales');
+select is((select count(*)::int from jsonb_array_elements(pg_temp.gg() -> 'positions')), 3,
+          'GM sin huérfanas: positions = Gx1, Oculta, Sola');
+select is((select count(*)::int from jsonb_array_elements(pg_temp.gg(null, 1, true) -> 'positions')), 4,
+          'con huérfanas, también Huerf');
+select is((select count(*)::int from jsonb_array_elements(pg_temp.gg('Gx1', 1) -> 'positions')), 1,
+          'grafo local: positions solo de los nodos devueltos');
+select is((select count(*)::int from jsonb_array_elements(pg_temp.gg('Gx1', 3) -> 'nodes') n where n ->> 'title' = 'Sola'), 1,
+          'el GM sí llega a Sola por la manual a la oculta (3 saltos)');
+-- Ver como Lyra
+select is((select count(*)::int from jsonb_array_elements(pg_temp.gg(null, 1, false, 'f1000000-0000-0000-0000-000000000000') -> 'edges') e
+           where e ? 'manage'), 0, 'con «Ver como» no hay manage');
+select is(pg_temp.edge(pg_temp.gg(null, 1, false, 'f1000000-0000-0000-0000-000000000000'), 'v-gm'), null,
+          'con «Ver como» no se ve la manual gm');
+select isnt(pg_temp.edge(pg_temp.gg(null, 1, false, 'f1000000-0000-0000-0000-000000000000'), 'v-all'), null,
+            'con «Ver como» sí se ve la manual all');
+
+-- Papelera
+select pg_temp.as_admin();
+update public.pages set deleted_at = now() where title = 'Gx2';
+select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
+select is(pg_temp.edge(pg_temp.gg(), 'v-all'), null, 'una manual en página de papelera no sale');
+select pg_temp.as_admin();
+update public.pages set deleted_at = null where title = 'Gx2';
+select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
+select isnt(pg_temp.edge(pg_temp.gg(), 'v-all'), null, 'al restaurar la página vuelve');
+
+-- Tope de 1 500: una manual oculta no cambia el recuento
+select pg_temp.as_admin();
+insert into public.worlds (id, name, slug, owner_id) values
+  ('e0000000-0000-0000-0000-000000000000', 'Tope2', 'tope2-test', '11111111-1111-1111-1111-111111111111');
+insert into public.world_members (world_id, user_id) values
+  ('e0000000-0000-0000-0000-000000000000', '22222222-2222-2222-2222-222222222222');
+insert into public.pages (world_id, title, kind, visibility, visible_to)
+select 'e0000000-0000-0000-0000-000000000000', 'T' || n, 'page', 'all', '{}' from generate_series(1, 1501) n;
+insert into public.links (world_id, kind, source_page_id, target_page_id, label, color, directed, visibility)
+select 'e0000000-0000-0000-0000-000000000000', 'manual', a.id, b.id, 'p', 'gold', false, 'all'
+from (select id, row_number() over (order by title) rn from public.pages
+      where world_id = 'e0000000-0000-0000-0000-000000000000' and title <> 'T1501') a
+join (select id, row_number() over (order by title) rn from public.pages
+      where world_id = 'e0000000-0000-0000-0000-000000000000' and title <> 'T1501') b on b.rn = a.rn + 1
+where a.rn % 2 = 1;
+-- una oculta que dejaría a T1501 como nodo (1 501) si se contara
+insert into public.links (world_id, kind, source_page_id, target_page_id, label, color, directed, visibility)
+select 'e0000000-0000-0000-0000-000000000000', 'manual', (select id from public.pages where title = 'T1501'),
+       (select id from public.pages where title = 'T1'), 'h', 'gold', false, 'gm';
+select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
+select is((select (g ->> 'truncated') || '/' || (g ->> 'total_nodes') from
+           (select public.get_graph('e0000000-0000-0000-0000-000000000000') g) x),
+          'false/1500', 'las manuales ocultas no cuentan para el tope de 1 500 ni total_nodes');
 
 select * from finish();
 rollback;
