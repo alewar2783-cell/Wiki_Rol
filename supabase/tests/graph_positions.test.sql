@@ -118,7 +118,8 @@ select is(public.unpin_graph_nodes('a0000000-0000-0000-0000-000000000000'), 2, '
 select public.pin_graph_nodes('a0000000-0000-0000-0000-000000000000', jsonb_build_array(pg_temp.nodo('Efimera', 1, 1)));
 select pg_temp.as_admin();
 delete from public.pages where title = 'Efimera';
-select is((select count(*)::int from public.graph_positions), 0, 'borrar la página borra su posición');
+select is((select count(*)::int from public.graph_positions where world_id = 'a0000000-0000-0000-0000-000000000000'), 0,
+          'borrar la página borra su posición');
 
 select pg_temp.act_as('11111111-1111-1111-1111-111111111111');
 select throws_ok($$ select * from public.graph_positions $$, '42501', null, 'la tabla no se lee directo, ni siendo GM');

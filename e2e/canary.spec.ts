@@ -23,6 +23,8 @@ const HIDDEN_MAP = "/w/eldoria/mapas/e1d00000-0000-4000-8000-000000000e90";
 // pantalla ni en ninguna respuesta. La dirección de la mazmorra del canario da 404 sin filtrar nada.
 const DUNGEONS_LIST = "/w/eldoria/mazmorras";
 const SEED_DUNGEON = "/w/eldoria/mazmorras/e1d00000-0000-4000-8000-000000000d80";
+// F10b: página visible cuya única conexión es una manual oculta (para Ana y Bruno no es un nodo del grafo)
+const SOLO_CONEXION = "e1d00000-0000-4000-8000-000000000f50";
 const CANARY_DUNGEON = "/w/eldoria/mazmorras/e1d00000-0000-4000-8000-000000000d90";
 // La sección del diario de Tork que Bruno comparte con Lyra, con un bloque privado dentro (F6.2, FP.5)
 const TORK_SHARED_ENTRY = "/w/eldoria/p/e1d00000-0000-4000-8000-000000000132";
@@ -335,10 +337,18 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   await page.goto("/w/eldoria/grafo");
   const graphCanvas = page.locator("[data-graph-ready]:visible");
   await expect(graphCanvas).toHaveAttribute("data-graph-ready", "true", { timeout: 45_000 });
+  // F10b: las conexiones manuales ocultas (CANARIO-conexion-…) ni dibujan una arista ni salvan de huérfana a la página
+  // que solo ellas conectan; sin herramientas de edición; sí llega la manual revelada a todos («Aliados»)
+  expect
+    .soft((await graphCanvas.getAttribute("data-node-positions")) ?? "")
+    .not.toContain(SOLO_CONEXION);
+  await expect.soft(page.getByRole("button", { name: "Conectar", exact: true })).toHaveCount(0);
   await page.getByRole("switch", { name: "Ver como lista" }).check();
   const graphList = page.getByRole("table", { name: "Conexiones entre páginas" });
   await expect(graphList).toBeVisible();
   await expect(graphList).not.toContainText("CANARIO-");
+  await expect.soft(graphList).not.toContainText("Nodo solo-conexion");
+  await expect.soft(graphList.getByRole("row").filter({ hasText: "Aliados" })).toHaveCount(1);
   await expect(graphList.getByRole("row").filter({ hasText: "Aldric III" })).toHaveCount(0);
   await page.goto(NPC_PAGE);
   await page.waitForLoadState("networkidle"); // con la página ya lista: un clic antes de tiempo no llega
@@ -352,6 +362,9 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
     },
   );
   await expect(connections.locator("[data-graph-ready]")).toHaveAttribute("data-graph-nodes", "2");
+  // …y su panel «Conexiones» no ofrece gestionar nada ni trae las manuales ocultas
+  await expect.soft(connections.getByRole("button", { name: "Agregar conexión" })).toHaveCount(0);
+  expect.soft(await connections.innerText()).not.toContain("CANARIO-");
   // …y un grafo enfocado en una página oculta da el aviso de «no encontrada», sin ningún título
   for (const hidden of HIDDEN_PAGES) {
     await page.goto(`/w/eldoria/grafo?foco=${hidden.split("/").pop()}`);
@@ -1060,6 +1073,7 @@ test("Bruno ve lo de Tork en la página de NPC, pero no lo de Lyra ni lo oculto"
     "Lyra vio a Vesna hablar",
     "Estaba demasiado lejos",
     "CANARIO-mazmorra", // la mazmorra del canario (solo del GM)
+    "CANARIO-conexion", // las conexiones manuales ocultas del grafo (solo del GM)
   ]);
   await signIn(page, "bruno@wiki.local");
   await page.goto(NPC_PAGE);
@@ -1087,6 +1101,19 @@ test("Bruno ve lo de Tork en la página de NPC, pero no lo de Lyra ni lo oculto"
     await expect.soft(page.getByRole("heading", { level: 1 }), path).toBeVisible();
     expect.soft(await page.content(), path).not.toContain("CANARIO-mazmorra");
   }
+  // F10b: el grafo de Bruno trae lo revelado a todos («Aliados»), nunca las manuales ocultas ni su página huérfana
+  await page.goto("/w/eldoria/grafo");
+  const brunoCanvas = page.locator("[data-graph-ready]:visible");
+  await expect(brunoCanvas).toHaveAttribute("data-graph-ready", "true", { timeout: 45_000 });
+  expect
+    .soft((await brunoCanvas.getAttribute("data-node-positions")) ?? "")
+    .not.toContain(SOLO_CONEXION);
+  await page.getByRole("switch", { name: "Ver como lista" }).check();
+  const brunoList = page.getByRole("table", { name: "Conexiones entre páginas" });
+  await expect(brunoList).toBeVisible();
+  await expect.soft(brunoList).not.toContainText("CANARIO-conexion");
+  await expect.soft(brunoList).not.toContainText("Nodo solo-conexion");
+  await expect.soft(brunoList.getByRole("row").filter({ hasText: "Aliados" })).toHaveCount(1);
   expect(await leaksSoFar()).toEqual([]);
 });
 
