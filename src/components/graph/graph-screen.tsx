@@ -99,19 +99,22 @@ export function GraphScreen({
   const runEdit = useCallback(
     async (action: () => Promise<{ ok: true } | { ok: false; error: string }>) => {
       setEditError(null);
+      let ok = false;
       try {
         const result = await action();
+        ok = result.ok;
         if (!result.ok) setEditError(result.error);
       } catch {
         setEditError(es.graph.errors.generic);
       }
       router.refresh();
+      return ok;
     },
     [router],
   );
   const onPin = useCallback(
     (nodes: { id: string; x: number; y: number }[]) =>
-      void runEdit(() => pinGraphNodes(worldSlug, nodes)),
+      runEdit(() => pinGraphNodes(worldSlug, nodes)),
     [runEdit, worldSlug],
   );
   const onUnpin = (pageId: string) => void runEdit(() => unpinGraphNodes(worldSlug, [pageId]));

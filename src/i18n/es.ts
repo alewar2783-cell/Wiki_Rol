@@ -2504,7 +2504,8 @@ export const es = {
     connect: "Conectar",
     connectHint: "Arrastrá de una página a otra para crear una conexión.",
     unpinAll: "Soltar todos",
-    unpinAllConfirm: "¿Soltar todos los nodos fijados? Volverán a acomodarse solos.",
+    unpinAllConfirm:
+      "¿Soltar todos los nodos fijados? Quedan donde están, pero la próxima vez que se arme el grafo se acomodarán solos.",
     unpin: "Soltar",
     unpinLabel: (title: string) => `Soltar ${title}`,
     showOrphans: "Mostrar páginas sin conexiones",

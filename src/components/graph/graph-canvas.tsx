@@ -4,6 +4,7 @@ import type cytoscape from "cytoscape";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { es } from "@/i18n/es";
 import { collectionColors, edgeStyle } from "@/lib/graph/style";
+import { pinnedAfterFailure } from "@/lib/graph/pins";
 import { toElements } from "@/lib/graph/elements";
 import type { GraphData, GraphEdgeKind } from "@/lib/graph/types";
 
@@ -29,7 +30,8 @@ type Props = {
   /** Modo «Conectar»: arrastrar de un nodo a otro crea una conexión; no se navega. */
   connectMode?: boolean;
   /** Nodos que el GM arrastró (se agrupan unos 400 ms antes de avisar). */
-  onPin?(nodes: { id: string; x: number; y: number }[]): void;
+  /** Devuelve `false` si no se pudo guardar: el lienzo vuelve a como estaba. */
+  onPin?(nodes: { id: string; x: number; y: number }[]): Promise<boolean>;
   onConnect?(sourceId: string, targetId: string): void;
   /** Clic en una línea manual (su id de arista). */
   onEdgeTap?(edgeId: string): void;
@@ -486,7 +488,7 @@ function GraphCanvasView({
     };
     const onOver = (event: cytoscape.EventObject) => {
       container.style.cursor = "pointer";
-      if (isTouchDevice()) return;
+      if (isTouchDevice() || latest.current.connectMode) return;
       latest.current.onHover(clientPoint(event.target as cytoscape.NodeSingular));
     };
     const onOut = () => {
@@ -569,7 +571,30 @@ function GraphCanvasView({
 
     if (!edit) {
       const pending = new Map<string, { x: number; y: number }>();
+      // Dónde estaba cada nodo al agarrarlo, para volver si el guardado falla
+      const before = new Map<string, { x: number; y: number }>();
       let timer: number | undefined;
+      const onGrabNode = (event: cytoscape.EventObject) => {
+        const node = event.target as cytoscape.NodeSingular;
+        if (!before.has(node.id())) before.set(node.id(), { ...node.position() });
+      };
+      const revert = (ids: string[]) => {
+        if (cy.destroyed()) return;
+        const saved = latest.current.data.positions;
+        const keep = pinnedAfterFailure(
+          cy.nodes(".pinned").map((node) => node.id()),
+          ids,
+          saved,
+        );
+        for (const id of ids) {
+          const node = cy.getElementById(id);
+          if (node.empty()) continue;
+          const back = saved[id] ?? before.get(id);
+          if (back) node.position({ ...back });
+          if (!keep.has(id)) node.removeClass("pinned");
+        }
+        publishPinned(cy);
+      };
       const flush = () => {
         window.clearTimeout(timer);
         if (pending.size === 0) return;
@@ -579,7 +604,13 @@ function GraphCanvasView({
           y: Math.round(point.y * 10) / 10,
         }));
         pending.clear();
-        latest.current.onPin?.(nodes);
+        const ids = nodes.map((node) => node.id);
+        void Promise.resolve(latest.current.onPin?.(nodes) ?? true)
+          .catch(() => false)
+          .then((ok) => {
+            if (!ok) revert(ids);
+            for (const id of ids) before.delete(id);
+          });
       };
       const onDragFree = (event: cytoscape.EventObject) => {
         const node = event.target as cytoscape.NodeSingular;
@@ -591,9 +622,11 @@ function GraphCanvasView({
       };
       const onEdge = (event: cytoscape.EventObject) =>
         latest.current.onEdgeTap?.((event.target as cytoscape.EdgeSingular).id());
+      cy.on("grab", "node", onGrabNode);
       cy.on("dragfree", "node", onDragFree);
       cy.on("tap", 'edge[kind = "manual"]', onEdge);
       return () => {
+        cy.off("grab", "node", onGrabNode);
         cy.off("dragfree", "node", onDragFree);
         cy.off("tap", 'edge[kind = "manual"]', onEdge);
         flush();
