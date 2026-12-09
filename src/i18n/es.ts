@@ -742,6 +742,93 @@ export const es = {
     undo: "Deshacer último uso",
     undone: "deshecho",
     negative: "en negativo",
+    combatForm: {
+      title: "En combate",
+      enabled: "Esta habilidad se usa en combate",
+      invalidStored:
+        "Lo que había cargado para el combate no se puede leer (puede ser de una versión más nueva). Si guardás, se reemplaza por lo que cargues acá.",
+      readOnlyOn: "Se usa en combate.",
+      type: "Tipo",
+      types: { attack: "Ataque", buff: "Mejora" },
+      target: "Apunta a",
+      targets: { self: "Uno mismo", ally: "Un aliado", enemy: "Un enemigo" },
+      attack: "Ataque",
+      attacks: {
+        melee: "Cuerpo a cuerpo",
+        unarmed: "Sin armas",
+        ranged: "A distancia",
+        magic: "Con magia",
+      },
+      damageMult: "Daño ×",
+      critBonus: "Crítico extra (%)",
+      concentration: "Requiere concentración",
+      concentrationChance: "Probabilidad (%)",
+      modifiers: "Modificadores",
+      noModifiers: "Sin modificadores.",
+      addModifier: "Agregar modificador",
+      removeModifier: "Quitar modificador",
+      stat: "Número",
+      stats: {
+        v: "V",
+        precision: "Precisión",
+        f: "F",
+        dmg: "DMG",
+        dmgD: "DMG a distancia",
+        dmgM: "DMG mágico",
+      },
+      op: "Cómo cambia",
+      ops: { flat: "fijo", percent: "%" },
+      value: "Valor",
+      appliesTo: "Va a",
+      appliesToOptions: { roll: "la tirada", max: "el máximo del dado", both: "los dos" },
+      turns: "Dura (turnos)",
+      turnsHint: "vacío = toda la pelea",
+      onHit: "Efectos al acertar",
+      noRolls: "Sin efectos.",
+      addRoll: "Agregar efecto",
+      removeRoll: "Quitar efecto",
+      addThen: "Agregar «y además»",
+      thenTitle: "Y además",
+      chance: "Probabilidad (%)",
+      pick: "Se elige",
+      picks: { random: "al azar", attacker: "la elige quien ataca" },
+      options: "Opciones",
+      optionLabel: "Nombre",
+      addOption: "Agregar opción",
+      removeOption: "Quitar opción",
+      bleed: "Sangrado por turno",
+      bleedHint: "fórmula, admite dados",
+      save: "Guardar combate",
+      saving: "Guardando…",
+      saved: "Guardado.",
+      errors: {
+        formula: (where: string) => `${where}: la fórmula no es válida.`,
+        integer: (where: string, min: number, max: number) =>
+          `${where}: tiene que ser un número entero entre ${min} y ${max}.`,
+        label: (where: string) => `${where}: falta el nombre (hasta 40 letras).`,
+        count: (where: string, min: number, max: number) =>
+          `${where}: tiene que haber entre ${min} y ${max}.`,
+        generic: "Los datos de combate no son válidos.",
+      },
+      where: {
+        damageMult: "Daño ×",
+        critBonus: "Crítico extra",
+        concentration: "Probabilidad de la concentración",
+        modifier: (parent: string, n: number) =>
+          parent ? `${parent}, modificador ${n}` : `Modificador ${n}`,
+        modifierValue: (path: string) => `${path}, valor`,
+        modifierTurns: (path: string) => `${path}, turnos`,
+        modifiersCount: (parent: string) => (parent ? `${parent}, modificadores` : "Modificadores"),
+        roll: (n: number) => `Efecto ${n}`,
+        thenRoll: (parent: string, n: number) => `${parent}, y además ${n}`,
+        rollChance: (path: string) => `${path}, probabilidad`,
+        rollsCount: "Efectos",
+        option: (path: string, n: number) => `${path}, opción ${n}`,
+        optionsCount: (path: string) => `${path}, opciones`,
+        optionLabel: (path: string) => `${path}, nombre`,
+        bleed: (path: string) => `${path}, sangrado`,
+      },
+    },
     costsEditor: {
       title: "Costos",
       none: "Sin costos.",
@@ -772,6 +859,14 @@ export const es = {
       tabAbilities: "Habilidades",
       empty: "Todavía no hay habilidades en el catálogo.",
       visibleOf: (name: string) => `Visible para jugadores: ${name}`,
+      examples: "Agregar habilidades de ejemplo",
+      examplesAdding: "Agregando…",
+      examplesAdded: (n: number) =>
+        n === 0
+          ? "Ya estaban todas las de ejemplo."
+          : n === 1
+            ? "Se agregó 1."
+            : `Se agregaron ${n}.`,
       visible: "Visible",
       take: "Tomar",
       takeAbility: (name: string) => `Tomar ${name}`,
@@ -2444,6 +2539,12 @@ export const es = {
       notEnabled: "Este mundo no tiene activado el sistema de combate.",
     },
     roster: { models: "Modelos" },
+    warnings: {
+      invalidCombat: (name: string) =>
+        `«${name}»: sus datos de combate no son válidos, así que no se usa en la pelea.`,
+      otherCosts: (name: string) =>
+        `«${name}»: solo se descuenta el maná; sus otros costos se ignoran en la pelea.`,
+    },
     setup: {
       title: "Simulador de combate",
       intro: "Armá los bandos y corré la pelea. Nada de esto se guarda: las fichas no cambian.",
@@ -2480,6 +2581,7 @@ export const es = {
       startsDown: "Empieza fuera de combate (HP 0 o menos).",
       blankName: "Hay un combatiente sin nombre: poneselo para poder correr la pelea.",
       tooMany: (max: number) => `Puede haber hasta ${max} bandos.`,
+      abilitiesCount: (n: number) => (n === 1 ? "1 habilidad" : `${n} habilidades`),
     },
     editor: {
       title: (name: string) => `Editar a ${name}`,
@@ -2510,6 +2612,18 @@ export const es = {
       farOrReady: "Lejos o preparado",
       canSurrender: "Puede rendirse",
       berserkerNoSurrender: "Un Berserker no se rinde.",
+      abilities: "Habilidades",
+      abilitiesNone: "Sin habilidades de combate.",
+      abilityEnabled: (name: string) => `Usar ${name}`,
+      abilityMana: (name: string) => `Maná de ${name}`,
+      abilityUses: (name: string) => `Usos de ${name}`,
+      abilityUsesHint: "Usos (vacío = ilimitados)",
+      abilityManaHint: "Maná",
+      abilityRemove: (name: string) => `Quitar ${name}`,
+      catalogLabel: "Sumar del catálogo",
+      catalogPlaceholder: "Elegí una habilidad…",
+      catalogEmpty: "No hay más habilidades con datos de combate en el catálogo.",
+      catalogAdd: "Sumar",
     },
     settings: {
       title: "Combate",
@@ -2608,10 +2722,13 @@ export const es = {
           `${attacker} improvisa un ataque contra ${target} ${kind}`,
         extra: (attacker: string, target: string, kind: string) =>
           `${attacker} da un ataque extra a ${target} ${kind}`,
+        interrupt: (attacker: string, target: string, kind: string) =>
+          `${attacker} aprovecha para interrumpir a ${target} ${kind}`,
       },
       attackRolls: (speed: string, damage: string) => `${speed} · ${damage}`,
       statRoll: (label: string, detail: string) => `${label} ${detail}`,
       crit: (power: string) => `¡CRÍTICO! el daño se duplica: ${power}`,
+      withAbility: (ability: string) => ` con «${ability}»`,
       reactionExceeded: (defender: string, speed: string, reaction: string) =>
         `${defender} no alcanza a reaccionar: la velocidad del ataque (${speed}) supera su reacción (${reaction})`,
       reactionFarOrReady: " pero, al estar lejos o preparado, todavía puede Bloquear",
@@ -2663,6 +2780,53 @@ export const es = {
         `Forcejeo, vuelta ${n}: ${attacker} ${aRoll} contra ${defender} ${dRoll}`,
       loopCrit: " (crítico)",
       pushed: (by: string, target: string) => `${by} empuja a ${target}`,
+      ability: (
+        who: string,
+        ability: string,
+        target: string,
+        self: boolean,
+        cost: string,
+        mana: string,
+        usesLeft: string | null,
+      ) =>
+        `${who} usa «${ability}» ${self ? "sobre sí" : `contra ${target}`} (−${cost} Maná, queda ${mana}${
+          usesLeft === null ? "" : `; usos que le quedan: ${usesLeft}`
+        })`,
+      effectRoll: (
+        attacker: string,
+        ability: string,
+        chance: string,
+        success: boolean,
+        picked: string | null,
+        byAttacker: boolean,
+      ) =>
+        success
+          ? `«${ability}»: ${chance} % de efecto, sale${
+              picked ? (byAttacker ? `. ${attacker} apunta a: ${picked}` : `: ${picked}`) : ""
+            }`
+          : `«${ability}»: ${chance} % de efecto, no sale`,
+      concentrate: (who: string, ability: string, chance: string, success: boolean) =>
+        `${who} se concentra para «${ability}» (${chance} % de lograrlo): ${success ? "lo logra" : "no lo logra"}`,
+      concentrationCheck: (who: string, hit: boolean, chance: string, lost: boolean) =>
+        `${who} ${hit ? "recibe un golpe" : "es atacado y no lo golpean"} mientras se concentra: ${chance} % de perder la concentración, ${lost ? "la pierde" : "la mantiene"}`,
+      effectStart: (
+        target: string,
+        name: string,
+        parts: string[],
+        turns: number | null,
+        renewed: boolean,
+      ) =>
+        `${target}: ${name}${parts.length ? ` (${parts.join(", ")})` : ""} ${
+          turns === null
+            ? "hasta que lo curen"
+            : `durante ${turns} ${turns === 1 ? "turno" : "turnos"}`
+        }${renewed ? " (se renueva)" : ""}`,
+      effectPercent: (value: string) => `${value} %`,
+      effectScope: { roll: " en la tirada", max: " en el máximo", both: "" },
+      effectBleed: (damage: string) => `sangra ${damage} por turno`,
+      effectEnd: (target: string, name: string) => `${target}: se termina «${name}»`,
+      bleed: (target: string, amount: string, before: string, after: string) =>
+        `${target} sangra: ${amount} (HP ${before} → ${after})`,
       damageCause: {
         unguarded: " por un golpe sin defensa",
         hit: "",
@@ -2671,6 +2835,7 @@ export const es = {
         "weak-block": " por un bloqueo débil",
         deflect: " por un desvío",
         loop: " por un forcejeo",
+        bleed: " por sangrado",
       },
       defenseCounter: (defender: string) => `${defender} elige contraatacar`,
       damage: (target: string, amount: string, cause: string, before: string, after: string) =>
@@ -2694,6 +2859,7 @@ export const es = {
       },
       turnAction: {
         attack: (target: string, kind: string) => `atacar a ${target} ${kind}`,
+        ability: (target: string) => `usar una habilidad sobre ${target}`,
         flee: "huir",
         surrender: "rendirse",
         wait: "esperar",
@@ -2703,7 +2869,10 @@ export const es = {
         nobody: "que nadie se interponga",
         someone: (name: string) => `que ${name} se interponga`,
       },
+      concentrateOption: { yes: "concentrarse", no: "no concentrarse" },
       topic: {
+        concentrate: "concentrarse",
+        part: "la parte del cuerpo",
         turn: "su turno",
         defense: "su defensa",
         "tie-response": "el empate",
@@ -2713,6 +2882,7 @@ export const es = {
         victory: (side: string, n: number) => `Gana ${side} en la ronda ${n}.`,
         everyoneDown: (n: number) => `Cayeron todos en la ronda ${n}.`,
         roundCap: (n: number) => `Tope de rondas: la pelea se cortó en la ronda ${n}.`,
+        withEffects: (effects: string) => `, con: ${effects}`,
         sideFallback: (index: number) => `Bando ${index + 1}`,
         combatant: (name: string, hp: string, hpMax: string, status: string) =>
           `${name}: ${hp}/${hpMax} HP${status ? ` (${status})` : ""}`,

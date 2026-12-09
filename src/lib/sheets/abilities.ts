@@ -47,6 +47,8 @@ export type SheetAbility = AbilitySummary & {
   useMode: AbilityUseMode;
   catalogAbilityId: string | null;
   position: string;
+  /** La parte de combate (sin validar: el servidor solo la guarda; la valida el simulador). Null: no hace nada en combate. */
+  combat?: unknown;
   /** Los renglones que aplican mientras la habilidad está activa. */
   passiveLines: AbilityLine[];
   /** Los renglones del efecto temporal que crea al usarla. */

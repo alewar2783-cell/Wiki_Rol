@@ -1,8 +1,10 @@
 import type { Rng } from "../../dice/roll-die";
-import { diceMax, rollStat, type StatRoll } from "../dice";
+import type { EffectRoll } from "../ability";
+import type { StatRoll } from "../dice";
 import type { CombatantStatus, CombatEvent, AttackSource, DamageCause, Thought } from "../events";
-import { distributionOf, expected } from "../odds";
-import { chance, createRng } from "../rng";
+import { expected } from "../odds";
+import { chance, createRng, roundHalfUp } from "../rng";
+import { distOf, maxOf, rollOf } from "../stats";
 import {
   ALL_DEFENSES,
   ATTACK_STATS,
@@ -19,13 +21,15 @@ import {
   wantsToContinueLoop,
 } from "./ai";
 import {
-  blockDamage,
+  blockDamageExact,
   CRIT_BASE,
   counterGoesFirst,
-  deflect,
+  deflectExact,
   dodge,
   exceedsReaction,
 } from "./defenses";
+import { concentrationCheck, CONCENTRATION_DAMAGE } from "./concentration";
+import { type ActiveEffect, applyOnHit, type ChoosePart, valueOf } from "./effects";
 
 // Un ataque completo y todas sus reacciones: tiradas, crítico, Reacción, interponerse, defensa elegida,
 // su resolución (empate, desprotegido, contraataques, loop) y los daños. Los combatientes viven en el
@@ -43,6 +47,10 @@ export type AttackContext = {
   combatants: Combatant[];
   status: Record<string, CombatantStatus>;
   events: CombatEvent[];
+  /** Los efectos con duración que tiene cada combatiente. */
+  effects: Record<string, ActiveEffect[]>;
+  /** Quiénes están concentrados: reciben más daño y pueden perder la concentración. */
+  concentrating: Record<string, true>;
 };
 
 /** Copia a los combatientes (nunca se modifican los de afuera) y marca fuera de combate a los de 0 HP. */
@@ -54,6 +62,8 @@ export function createContext(combatants: Combatant[], rng: Rng): AttackContext 
     combatants: copies,
     status: Object.fromEntries(copies.map((c) => [c.id, c.hp > 0 ? "active" : "down"])),
     events: [],
+    effects: {},
+    concentrating: {},
   };
 }
 
@@ -77,39 +87,54 @@ export function think(ctx: AttackContext, who: string, thought: Thought): void {
   emit(ctx, { type: "think", round: ctx.round, who, ...thought });
 }
 
+/** Lo que lleva un ataque hecho con una habilidad: sus efectos al acertar y quién elige la parte. */
+export type AbilityHit = {
+  id: string;
+  name: string;
+  damageMult: string;
+  critBonus: number;
+  onHit: EffectRoll[];
+  choosePart: ChoosePart;
+};
+
 type Rolled = {
   kind: BasicAttackKind;
   speed: StatRoll;
   damage: StatRoll;
   crit: boolean;
   power: number;
+  /** Solo si el ataque es de una habilidad; los extras, improvisados y contraataques son básicos. */
+  ability?: AbilityHit;
 };
 
-/** Tira velocidad, daño y crítico (en ese orden); el crítico duplica el daño antes de la defensa. */
+/**
+ * Tira velocidad, daño y crítico (en ese orden); el crítico duplica el daño antes de la defensa.
+ * Con una habilidad el crítico suma su bono y el daño se multiplica (sin redondear: lo hace `applyDamage`).
+ */
 function rollAttack(
   ctx: AttackContext,
   who: Combatant,
   kind: BasicAttackKind,
   /** Si la velocidad ya se tiró (contraataque), se usa esa. */
   rolledSpeed?: StatRoll,
+  ability?: AbilityHit,
 ): Rolled {
   const stats = ATTACK_STATS[kind];
-  const speed = rolledSpeed ?? rollStat(who.stats[stats.speed], who.vars, ctx.rng);
-  const damage = rollStat(who.stats[stats.damage], who.vars, ctx.rng);
-  const crit = chance(CRIT_BASE, ctx.rng);
-  return { kind, speed, damage, crit, power: crit ? damage.total * 2 : damage.total };
+  const speed = rolledSpeed ?? rollOf(who, stats.speed, ctx.rng);
+  const damage = rollOf(who, stats.damage, ctx.rng);
+  const crit = chance(CRIT_BASE + (ability ? ability.critBonus / 100 : 0), ctx.rng);
+  const mult = ability ? Math.max(0, valueOf(ctx, who, ability.damageMult)) : 1;
+  const base = damage.total * mult;
+  return { kind, speed, damage, crit, power: crit ? base * 2 : base, ability };
 }
 
 /** El ataque básico de mayor daño esperado (para contraataques e improvisados); null si no tiene ninguno. */
-function bestAttack(c: Combatant): BasicAttackKind | null {
+export function bestAttack(c: Combatant): BasicAttackKind | null {
   const rng = createRng(0);
   let best: BasicAttackKind | null = null;
   let bestMean = -1;
   for (const kind of availableAttacks(c)) {
-    const mean = expected(
-      distributionOf(c.stats[ATTACK_STATS[kind].damage], c.vars, rng),
-      (v) => v,
-    );
+    const mean = expected(distOf(c, ATTACK_STATS[kind].damage, rng), (v) => v);
     if (mean > bestMean) {
       best = kind;
       bestMean = mean;
@@ -118,14 +143,18 @@ function bestAttack(c: Combatant): BasicAttackKind | null {
   return best;
 }
 
-/** Baja el HP (nunca de 0), deja el evento y, si llega a 0, saca al combatiente de la pelea. */
-function applyDamage(
+/** Baja el HP (nunca de 0), deja el evento y, si llega a 0, saca al combatiente de la pelea. Redondea una sola vez. */
+export function applyDamage(
   ctx: AttackContext,
   target: Combatant,
   amount: number,
   from: string,
   cause: DamageCause,
 ): void {
+  // Un atacante concentrado también recibe x1,2 por un desvío parcial o un loop, y ahí no hay chequeo (solo lo hace quien recibe el ataque)
+  // Concentrado: +20 % a todo daño de ataques (no al sangrado), antes del único redondeo
+  if (cause !== "bleed" && ctx.concentrating[target.id]) amount *= CONCENTRATION_DAMAGE;
+  amount = roundHalfUp(amount);
   if (!isActive(ctx, target) || amount <= 0) return;
   const hpBefore = target.hp;
   target.hp = Math.max(0, hpBefore - amount);
@@ -141,8 +170,28 @@ function applyDamage(
   });
   if (target.hp <= 0) {
     ctx.status[target.id] = "down";
+    delete ctx.concentrating[target.id];
     emit(ctx, { type: "down", round: ctx.round, combatant: target.id });
   }
+}
+
+/** Un ataque con una habilidad: igual que uno básico, pero con su crítico, su multiplicador y sus efectos. */
+export function performAbilityAttack(
+  ctx: AttackContext,
+  attackerId: string,
+  targetId: string,
+  kind: BasicAttackKind,
+  ability: AbilityHit,
+): void {
+  const attacker = getCombatant(ctx, attackerId);
+  resolve(ctx, {
+    attacker,
+    target: getCombatant(ctx, targetId),
+    rolled: rollAttack(ctx, attacker, kind, undefined, ability),
+    depth: 0,
+    source: "turn",
+    allowed: ALL_DEFENSES,
+  });
 }
 
 export type AttackOptions = {
@@ -172,7 +221,10 @@ export function performAttack(
   });
 }
 
-type Step = {
+/** Quién se lleva el ataque y si le pegó: lo usa el chequeo de concentración al terminar. */
+type Track = { victim: Combatant | null; landed: boolean };
+
+type StepInput = {
   attacker: Combatant;
   target: Combatant;
   rolled: Rolled;
@@ -180,9 +232,28 @@ type Step = {
   source: AttackSource;
   allowed: Defense[];
 };
+type Step = StepInput & { track: Track };
 
-function resolve(ctx: AttackContext, step: Step): void {
+/** Los efectos de la habilidad llegan a quien se llevó el golpe (si sigue en pie). */
+function landEffects(ctx: AttackContext, step: Step, victim: Combatant): void {
+  step.track.victim = victim;
+  step.track.landed = true;
+  const hit = step.rolled.ability;
+  if (!hit || !isActive(ctx, victim)) return;
+  applyOnHit(ctx, step.attacker, victim.id, hit, hit.onHit, hit.choosePart);
+}
+
+/** Resuelve el ataque y, al terminar, quien se lo llevó (si está concentrado) hace su chequeo. */
+function resolve(ctx: AttackContext, input: StepInput): void {
+  const track: Track = { victim: null, landed: false };
+  resolveStep(ctx, { ...input, track });
+  const { victim, landed } = track;
+  if (victim && isActive(ctx, victim)) concentrationCheck(ctx, victim, landed);
+}
+
+function resolveStep(ctx: AttackContext, step: Step): void {
   const { attacker, rolled: r, depth } = step;
+  step.track.victim = step.target;
   emit(ctx, {
     type: "attack",
     round: ctx.round,
@@ -195,9 +266,11 @@ function resolve(ctx: AttackContext, step: Step): void {
     damage: r.damage,
     crit: r.crit,
     power: r.power,
+    ...(r.ability ? { ability: r.ability.name } : {}),
   });
   if (step.allowed.length === 0) {
     applyDamage(ctx, step.target, r.power, attacker.id, "unguarded");
+    landEffects(ctx, step, step.target);
     return;
   }
 
@@ -214,7 +287,7 @@ function resolve(ctx: AttackContext, step: Step): void {
   }
 
   if (!interposed) {
-    const vMax = diceMax(defender.stats.v, defender.vars);
+    const vMax = maxOf(defender, "v");
     if (exceedsReaction(r.speed.total, vMax)) {
       emit(ctx, {
         type: "reaction-exceeded",
@@ -229,8 +302,10 @@ function resolve(ctx: AttackContext, step: Step): void {
     }
   }
 
+  step.track.victim = defender;
   if (depth >= MAX_REACTION_DEPTH || allowed.length === 0) {
     applyDamage(ctx, defender, r.power, attacker.id, "unguarded");
+    landEffects(ctx, step, defender);
     return;
   }
   defend(ctx, { ...step, target: defender, allowed });
@@ -251,7 +326,7 @@ function tryInterpose(ctx: AttackContext, step: Step): Combatant | null {
   think(ctx, target.id, { topic: "interpose", scored });
   if (scored.choice === null) return null;
   const interposer = getCombatant(ctx, scored.choice);
-  const roll = rollStat(interposer.stats.v, interposer.vars, ctx.rng);
+  const roll = rollOf(interposer, "v", ctx.rng);
   const reached = roll.total > r.speed.total;
   emit(ctx, {
     type: "interpose",
@@ -270,8 +345,8 @@ function defend(ctx: AttackContext, step: Step): void {
   const { attacker, target: defender, rolled: r } = step;
   const scored = chooseDefense(defender, attacker, r.kind, step.allowed, ctx.rng);
   think(ctx, defender.id, { topic: "defense", scored });
-  const rollV = () => rollStat(defender.stats.v, defender.vars, ctx.rng);
-  const rollD = () => rollStat(defender.stats[defenseDamageStat(defender)], defender.vars, ctx.rng);
+  const rollV = () => rollOf(defender, "v", ctx.rng);
+  const rollD = () => rollOf(defender, defenseDamageStat(defender), ctx.rng);
   const report = (
     defense: Defense,
     result: Extract<CombatEvent, { type: "defense" }>["result"],
@@ -293,8 +368,11 @@ function defend(ctx: AttackContext, step: Step): void {
       partialTo: partial?.to ?? null,
       partialStat: partial?.stat ?? null,
     });
-  const hit = (amount: number, cause: DamageCause) =>
+  // Quien se lleva el golpe recibe el daño y, después, los efectos de la habilidad
+  const hit = (amount: number, cause: DamageCause) => {
     applyDamage(ctx, defender, amount, attacker.id, cause);
+    landEffects(ctx, step, defender);
+  };
 
   switch (scored.choice) {
     case "dodge": {
@@ -309,7 +387,7 @@ function defend(ctx: AttackContext, step: Step): void {
       const dDef = rollD();
       const result = dDef.total > r.power ? "blocked" : dDef.total === r.power ? "tie" : "reduced";
       report("block", result, null, dDef);
-      hit(blockDamage(dDef.total, r.power), "block");
+      hit(blockDamageExact(dDef.total, r.power), "block");
       return;
     }
     case "deflect":
@@ -342,14 +420,16 @@ function answerTie(ctx: AttackContext, step: Step, vDef: StatRoll): void {
     tieV: vDef.total,
   };
   if (scored.choice === "weakBlock") {
-    const dDef = rollStat(defender.stats[defenseDamageStat(defender)], defender.vars, ctx.rng);
-    const damage = blockDamage(dDef.total / 2, r.power);
-    emit(ctx, { ...base, response: "weakBlock", dDef, damage });
+    const dDef = rollOf(defender, defenseDamageStat(defender), ctx.rng);
+    const damage = blockDamageExact(dDef.total / 2, r.power);
+    emit(ctx, { ...base, response: "weakBlock", dDef, damage: roundHalfUp(damage) });
     applyDamage(ctx, defender, damage, attacker.id, "weak-block");
+    landEffects(ctx, step, defender);
     return;
   }
   emit(ctx, { ...base, response: "improvised", dDef: null, damage: null });
   applyDamage(ctx, defender, r.power, attacker.id, "tie");
+  landEffects(ctx, step, defender);
   const kind = bestAttack(defender);
   if (kind === null || !isActive(ctx, defender)) return;
   const improvised = rollAttack(ctx, defender, kind);
@@ -372,7 +452,7 @@ function deflectDefense(
   hit: (amount: number, cause: DamageCause) => void,
 ): void {
   const { attacker, target: defender, rolled: r, depth } = step;
-  const result = deflect({
+  const result = deflectExact({
     vDef: vDef.total,
     dDef: dDef.total,
     vAtk: r.speed.total,
@@ -428,7 +508,10 @@ function deflectDefense(
       emit(ctx, { type: "pushed", round: ctx.round, target: receiver.id, by: giver.id });
     }
     applyDamage(ctx, receiver, result.damage, giver.id, "deflect");
+    if (receiver === defender) landEffects(ctx, step, defender);
   } else {
+    // El forcejeo cuenta como un golpe recibido: los efectos entran una sola vez
+    landEffects(ctx, step, defender);
     loopRounds(ctx, step);
   }
 }
@@ -440,9 +523,9 @@ function loopRounds(ctx: AttackContext, step: Step): void {
   for (let n = 1; n <= MAX_LOOP_ROUNDS; n++) {
     if (!wantsToContinueLoop(attacker, defender) || !wantsToContinueLoop(defender, attacker))
       return;
-    const a = rollStat(attacker.stats[attackDamage], attacker.vars, ctx.rng);
+    const a = rollOf(attacker, attackDamage, ctx.rng);
     const aCrit = chance(CRIT_BASE, ctx.rng);
-    const d = rollStat(defender.stats[defenseDamageStat(defender)], defender.vars, ctx.rng);
+    const d = rollOf(defender, defenseDamageStat(defender), ctx.rng);
     const dCrit = chance(CRIT_BASE, ctx.rng);
     const aPower = aCrit ? a.total * 2 : a.total;
     const dPower = dCrit ? d.total * 2 : d.total;
@@ -480,7 +563,7 @@ function counterDefense(
     return;
   }
   // La V del contraataque se tira ya (decide si va primero); su daño y crítico, solo si de verdad ataca
-  const speed = rollStat(defender.stats[ATTACK_STATS[kind].speed], defender.vars, ctx.rng);
+  const speed = rollOf(defender, ATTACK_STATS[kind].speed, ctx.rng);
   const first = counterGoesFirst(speed.total, r.speed.total);
   const strike = () => {
     const counter = rollAttack(ctx, defender, kind, speed);

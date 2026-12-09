@@ -7,6 +7,7 @@ import { type ReactNode, useCallback, useState, useTransition } from "react";
 import { AbilityEffects } from "@/components/character-sheet/abilities/ability-effects";
 import { AbilityForm } from "@/components/character-sheet/abilities/ability-form";
 import type { AbilityChange } from "@/components/character-sheet/abilities/ability-panel";
+import { CombatForm } from "@/components/character-sheet/abilities/combat-form";
 import { AbilityRules } from "@/components/character-sheet/abilities/ability-rules";
 import { useItemSaver } from "@/components/character-sheet/inventory/item-changes";
 import { ItemPage } from "@/components/character-sheet/inventory/item-page";
@@ -23,11 +24,13 @@ import {
   createCatalogAbility,
   deleteCatalogAbility,
   ensureCatalogAbilityPage,
+  setAbilityCombat,
   setCatalogAbilityPublic,
   takeCatalogAbility,
   updateCatalogAbility,
   type CatalogAbilityPatch,
 } from "@/server/actions/abilities";
+import { addExampleAbilities } from "@/server/actions/combat";
 import type { SheetChoice } from "./catalog-list";
 
 // La pestaña «Habilidades» del catálogo del mundo. El GM la administra y decide qué ven los jugadores;
@@ -173,6 +176,45 @@ function NewCatalogAbility({ worldSlug, listHref }: { worldSlug: string; listHre
   );
 }
 
+/** El botón del GM (mundo Rolleandou) que crea las habilidades de ejemplo del simulador. */
+export function ExampleAbilities({ worldSlug }: { worldSlug: string }) {
+  const t = es.abilities.catalog;
+  const router = useRouter();
+  const [busy, startTransition] = useTransition();
+  const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() =>
+          startTransition(async () => {
+            setMessage(null);
+            const result = await addExampleAbilities({ worldSlug });
+            setMessage(
+              result.ok
+                ? { text: t.examplesAdded(result.added), error: false }
+                : { text: result.error, error: true },
+            );
+            if (result.ok) router.refresh();
+          })
+        }
+        className="border-wiki-border rounded-wiki border px-3 py-1 text-sm hover:underline disabled:opacity-50"
+      >
+        {busy ? t.examplesAdding : t.examples}
+      </button>
+      {message && (
+        <p
+          role={message.error ? "alert" : "status"}
+          className={`text-xs ${message.error ? "text-wiki-danger" : "text-wiki-muted"}`}
+        >
+          {message.text}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function CatalogAbilities({
   worldSlug,
   abilities,
@@ -186,6 +228,7 @@ export function CatalogAbilities({
   page,
   initialQuery = "",
   initialCategory = "",
+  combatEnabled = false,
 }: {
   worldSlug: string;
   abilities: CatalogAbility[];
@@ -204,6 +247,8 @@ export function CatalogAbilities({
   page: ReactNode;
   initialQuery?: string;
   initialCategory?: string;
+  /** El mundo usa el sistema de combate Rolleandou: se ofrece la sección «En combate». */
+  combatEnabled?: boolean;
 }) {
   const t = es.abilities.catalog;
   const router = useRouter();
@@ -280,6 +325,7 @@ export function CatalogAbilities({
         </span>
         {isGm && <NewCatalogAbility worldSlug={worldSlug} listHref={listHref} />}
       </div>
+      {isGm && combatEnabled && <ExampleAbilities worldSlug={worldSlug} />}
       {groups.length === 0 && (
         <p className="text-wiki-muted text-sm">
           {shown.length === 0 ? t.empty : es.abilities.noResults}
@@ -364,6 +410,23 @@ export function CatalogAbilities({
                 catalog
                 change={(patch) => change(open.id, patch)}
               />
+              {combatEnabled && open.combat !== undefined && (
+                <CombatForm
+                  key={open.id}
+                  value={open.combat}
+                  canEdit={isGm}
+                  onSave={async (combat) => {
+                    const outcome = await setAbilityCombat({
+                      worldSlug,
+                      source: "catalog",
+                      id: open.id,
+                      combat,
+                    });
+                    if (outcome.ok) router.refresh();
+                    return outcome;
+                  }}
+                />
+              )}
             </>
           }
           page={

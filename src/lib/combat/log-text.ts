@@ -2,6 +2,8 @@ import type { CombatEvent, DamageCause, Thought } from "@/engines/combat/events"
 import type { FightResult } from "@/engines/combat/system";
 import { ATTACK_STATS } from "@/engines/combat/types";
 import type { StatRoll } from "@/engines/combat/dice";
+import type { ActiveEffect } from "@/engines/combat/rolleandou/effects";
+import { roundHalfUp } from "@/engines/combat/rng";
 import type { TurnAction } from "@/engines/combat/rolleandou/ai";
 import { es } from "@/i18n/es";
 import { effectNumberText } from "@/lib/sheets/effects";
@@ -34,10 +36,29 @@ const score = (value: number): string => {
 
 const rollText = (r: StatRoll): string => r.detail;
 
+/** «+3», «−4» o «+20 %»: el signo siempre a la vista y el menos tipográfico. */
+function signed(value: number, percent: boolean): string {
+  const text = `${value < 0 ? "−" : "+"}${num(Math.abs(value))}`;
+  return percent ? t.effectPercent(text) : text;
+}
+
+/** Lo que cambia un efecto, por ejemplo «V −4», «DMG +20 %» o «sangra 3 por turno». */
+function effectParts(modifiers: ActiveEffect["modifiers"], damagePerTurn: string | null): string[] {
+  const parts = modifiers.map(
+    (m) =>
+      `${t.statLabel[m.stat]} ${signed(m.value, m.op === "percent")}${t.effectScope[m.appliesTo]}`,
+  );
+  // effects.ts siempre guarda el sangrado como un número ya redondeado, en texto
+  if (damagePerTurn !== null) parts.push(t.effectBleed(num(Number(damagePerTurn))));
+  return parts;
+}
+
 function turnOptionLabel(action: TurnAction, name: (id: string) => string): string {
   switch (action.kind) {
     case "attack":
       return t.turnAction.attack(name(action.target), t.attackKind[action.attack]);
+    case "ability":
+      return t.turnAction.ability(name(action.target));
     case "flee":
       return t.turnAction.flee;
     case "surrender":
@@ -61,6 +82,10 @@ function thoughtText(thought: Thought, name: (id: string) => string): string {
         return option === null
           ? t.interposeOption.nobody
           : t.interposeOption.someone(name(option as string));
+      case "concentrate":
+        return option ? t.concentrateOption.yes : t.concentrateOption.no;
+      case "part":
+        return thought.labels[option as number] ?? "";
     }
   };
   const chosen = label(thought.scored.choice);
@@ -121,9 +146,50 @@ function describe(event: CombatEvent, name: (id: string) => string): Line[] {
         name(event.target),
         t.attackKind[event.kind],
       );
-      const crit = event.crit ? ` · ${t.crit(num(event.power))}` : "";
-      return line([event.attacker, event.target], `${head}: ${rolls}${crit}`, "attack");
+      // El daño con crítico puede traer decimales (multiplicadores): se muestra redondeado, como entra
+      const crit = event.crit ? ` · ${t.crit(num(roundHalfUp(event.power)))}` : "";
+      const withAbility = event.ability ? t.withAbility(event.ability) : "";
+      return line(
+        [event.attacker, event.target],
+        `${head}${withAbility}: ${rolls}${crit}`,
+        "attack",
+      );
     }
+    case "ability":
+      return line(
+        [event.who, event.target],
+        t.ability(
+          name(event.who),
+          event.name,
+          name(event.target),
+          event.who === event.target,
+          num(event.manaCost),
+          num(event.manaAfter),
+          event.usesLeft === null ? null : num(event.usesLeft),
+        ),
+      );
+    case "concentrate":
+      return line(
+        [event.who],
+        t.concentrate(name(event.who), event.ability, num(event.chance), event.success),
+      );
+    case "concentration-check":
+      return line(
+        [event.who],
+        t.concentrationCheck(name(event.who), event.hit, num(event.chance), event.lost),
+      );
+    case "effect-roll":
+      return line(
+        [event.attacker, event.target],
+        t.effectRoll(
+          name(event.attacker),
+          event.name,
+          num(event.chance),
+          event.success,
+          event.picked,
+          event.byAttacker,
+        ),
+      );
     case "reaction-exceeded":
       return line(
         [event.target, event.attacker],
@@ -203,18 +269,33 @@ function describe(event: CombatEvent, name: (id: string) => string): Line[] {
       );
     case "pushed":
       return line([event.by, event.target], t.pushed(name(event.by), name(event.target)));
+    case "effect-start":
+      return line(
+        [event.target],
+        t.effectStart(
+          name(event.target),
+          event.name,
+          effectParts(event.modifiers, event.damagePerTurn),
+          event.turns,
+          event.renewed,
+        ),
+      );
+    case "effect-end":
+      return line([event.target], t.effectEnd(name(event.target), event.name));
     case "damage":
       return line(
         [event.target, event.from],
-        event.amount > 0
-          ? t.damage(
-              name(event.target),
-              num(event.amount),
-              damageCause[event.cause],
-              num(event.hpBefore),
-              num(event.hpAfter),
-            )
-          : t.noDamage(name(event.target), num(event.hpAfter)),
+        event.amount > 0 && event.cause === "bleed"
+          ? t.bleed(name(event.target), num(event.amount), num(event.hpBefore), num(event.hpAfter))
+          : event.amount > 0
+            ? t.damage(
+                name(event.target),
+                num(event.amount),
+                damageCause[event.cause],
+                num(event.hpBefore),
+                num(event.hpAfter),
+              )
+            : t.noDamage(name(event.target), num(event.hpAfter)),
       );
     case "down":
       return line([event.combatant], t.down(name(event.combatant)));
@@ -306,6 +387,8 @@ export function logLines(events: CombatEvent[], names: Names): LogLine[] {
       else if (l.kind === "attack") depth = (own?.depth ?? 0) as 0 | 1 | 2;
       else if (event.type === "end" || event.type === "start" || event.type === "initiative-reroll")
         depth = 0;
+      // Lo que pasa al empezar un turno (sangrado, efectos que terminan) no cuelga de ningún ataque
+      else if (!own && (event.type === "effect-end" || event.type === "damage")) depth = 0;
       else depth = Math.min((own?.depth ?? 0) + 1, 2) as 1 | 2;
       lines.push({ round: event.round, actors: l.actors, depth, text: l.text });
     }
@@ -330,13 +413,16 @@ export function fightSummary(
       : end.reason === "everyone-down"
         ? t.summary.everyoneDown(result.rounds)
         : t.summary.roundCap(result.rounds);
-  const each = result.final.map((c) =>
-    t.summary.combatant(
+  const each = result.final.map((c) => {
+    const line = t.summary.combatant(
       names[c.id] ?? c.name,
       num(c.hp),
       num(c.hpMax),
       t.summary.status[result.status[c.id] ?? "active"],
-    ),
-  );
+    );
+    // Los efectos que siguen activos (sin repetir los que se partieron en grupos)
+    const active = [...new Set((result.effects[c.id] ?? []).map((e) => e.name))];
+    return active.length > 0 ? `${line}${t.summary.withEffects(active.join(", "))}` : line;
+  });
   return [head, ...each];
 }

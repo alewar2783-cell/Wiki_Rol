@@ -1,10 +1,10 @@
-# Guía SC — Simulador de combate (parte 1: motor y pelea única)
+# Guía SC — Simulador de combate (parte 1: motor y pelea única; parte 2a: habilidades)
 
 > Objetivo: que el GM arme una pelea entre fichas de la Wiki (y enemigos inventados al momento), la corra y lea **todo** lo
 > que pasó en un registro en español, sin tocar ninguna ficha. Esta función se pidió el 2026-11-18/19, no estaba en el ROADMAP
-> original, y es un proyecto grande: se hace en **cuatro partes** y esta guía es la **parte 1**. La spec y el plan están en
+> original, y es un proyecto grande: se hace en **cuatro partes** y esta guía cubre la **parte 1** (motor y pelea única) y la **parte 2a** (habilidades en combate, entrega 1; ver su sección más abajo). La spec y el plan están en
 > `docs/superpowers/specs/2026-11-19-simulador-combate-design.md` y
-> `docs/superpowers/plans/2026-11-19-simulador-combate-1-motor.md` (**la spec es la autoridad** con todas las reglas).
+> `docs/superpowers/plans/2026-11-19-simulador-combate-1-motor.md` (**la spec es la autoridad** con todas las reglas); la parte 2a tiene la suya en `docs/superpowers/specs/2026-12-05-simulador-combate-2-habilidades-design.md`.
 >
 > Solo el **GM** ve el simulador, y solo en mundos que activaron un sistema de combate. Un jugador recibe «Página no
 > encontrada» y no ve la entrada del menú.
@@ -123,6 +123,70 @@ molde Rolleandou, que ya los trae: `velocidad`, `precision`, `fuerza`, `dano`, `
 
 Si algo no se parece a lo que dice acá, anotá qué hiciste y qué viste: es un fallo o una regla para revisar.
 
+## Parte 2a — habilidades en combate (entrega 1)
+
+La parte 2 se entrega en dos veces. Esta es la **entrega 1**: el simulador ahora usa **habilidades**. La spec está en
+`docs/superpowers/specs/2026-12-05-simulador-combate-2-habilidades-design.md` (completa la de la parte 1; las reglas de la
+parte 1 siguen igual, y eso confirma Z-32).
+
+**Qué hay de nuevo:**
+
+- **Formulario «En combate»** en el panel de cada habilidad (ficha, mini-ficha y Catálogo): tipo de acción (ataque o mejora),
+  a quién apunta, modificadores con duración, efectos con probabilidad y concentración. Sin escribir código: todo con
+  casillas y campos.
+- **Botón «Agregar habilidades de ejemplo»** en Catálogo → Habilidades (solo el GM, y solo con Rolleandou activo). Crea dos
+  habilidades ya armadas: **Batido de velocidad** y **Disparo certero**. Si ya existen, no las duplica: el aviso dice «Ya
+  estaban todas las de ejemplo.»
+- **Batido de velocidad:** a vos o a un aliado, sube la V un 25 % durante 2 turnos. Cuesta 15 de maná.
+- **Disparo certero:** un disparo a distancia con un 50 % más de daño y más posibilidad de crítico. Pide **concentración**. Si
+  el golpe entra, hay un 50 % de que hiera una parte del cuerpo (pierna: menos V; brazo: menos DMG; torso: **sangrado**) y, si
+  hubo herida, un 10 % de que empeore. La parte la elige quien dispara.
+- **Concentración y sus riesgos:** concentrarse es gratis, pero deja un **ataque libre** al enemigo que elija su bando (con un
+  20 % más de daño). Mientras estás concentrado, cada ataque que recibís puede hacerte perder la concentración (80 % si te
+  pega, 40 % si no). Si la perdés, la habilidad no sale.
+- **Efectos en el registro:** cada efecto que se aplica o termina aparece como línea («recibe …», «se le acaba …»), y el
+  «piensa» de cada turno suma los puntajes de las habilidades.
+- **Sangrado:** daño fijo al empezar el turno de quien sangra; si lo deja fuera, no actúa y la pelea puede terminar ahí.
+- **«Sumar del catálogo»** en el editor «¿Y si…?» del simulador: se agregan habilidades a la copia del combatiente, con su
+  casilla de usar, su costo de maná y sus usos (vacío = ilimitados).
+
+**Qué probar** (en la web publicada, con tu cuenta de GM, con Rolleandou ya activado como en la sección anterior):
+
+1. **Los ejemplos.** Menú → **Catálogo** → pestaña **Habilidades** → **Agregar habilidades de ejemplo**.
+   _Debería:_ decir «Se agregaron 2.» (o «Ya estaban todas las de ejemplo.» si ya los habías creado) y aparecer **Batido de
+   velocidad** y **Disparo certero** en la lista. Tocá una y mirá la sección **En combate**: el formulario ya viene lleno.
+2. **Un jugador no ve el botón.** Con una cuenta de jugador, Catálogo → Habilidades: no existe «Agregar habilidades de
+   ejemplo».
+3. **Armar a un combatiente con habilidades.** En el simulador, agregá un personaje y tocá **Editar a …**. Cargale V `1d20`,
+   DMG `1d8`, Precisión `1d20` y DMG a distancia `1d10`; **Maná máximo** y **Maná actual** `30`; tildá **A distancia**.
+   En «Habilidades» elegí **Sumar del catálogo** → Batido de velocidad → **Sumar**, y lo mismo con Disparo certero.
+   _Debería:_ verse cada habilidad con su casilla, su maná (15 y 0) y sus usos. Probá vaciar el campo de maná con la tecla
+   de borrar: se puede, y al salir del campo vuelve al valor guardado. Sacá la tilde de una habilidad para apagarla.
+4. **Un enemigo que no ataca.** En el otro bando, **Enemigo rápido** «Bandido» con HP `60` y sin dados. Editalo y poné
+   **Berserker**.
+5. **Pelea única.** Tocá **Pelea única** y leé el registro.
+   _Debería:_ aparecer «Lyra se concentra para «Disparo certero» (… % de lograrlo)». Como el Bandido no puede pegarle, no hay
+   riesgo y Lyra lo hace siempre. Después verás el disparo, las tiradas, el daño y, si entró, la herida elegida.
+6. **Contra alguien que sí pega.** Repetí con un Bandido con V `1d20` y DMG `1d6`. Ahora Lyra usa menos las habilidades: la
+   inteligencia pesa el riesgo («le pegaría ~…»). Si usa Batido de velocidad, buscá las líneas del efecto y cuándo se acaba.
+7. **Sangrado.** Si en una pelea el Disparo certero hiere el torso, aparece el sangrado: mirá que el daño se cobre al
+   empezar el turno del herido.
+8. **Las fichas no cambian.** Abrí la ficha de Lyra: **Vida** y **Maná** son los de antes, y el **Registro de tiradas** no
+   tiene nada nuevo del simulador.
+9. **Una habilidad propia.** En una ficha, abrí una habilidad → **En combate** → elegí «Mejora», apuntá a un aliado, agregá un
+   modificador (por ejemplo V, +3, 2 turnos) y guardá. Después sumala en el simulador desde el Catálogo (primero **Guardar
+   en el catálogo**).
+
+**Qué hace la inteligencia:** puntúa cada habilidad como si fuera un ataque más (con las mismas probabilidades) y la elige si
+puntúa mejor. Cuando una habilidad pide concentración, compara lo que gana con el riesgo del ataque libre y de perder la
+concentración. **El Disparo certero casi no se elige contra enemigos fuertes**: al pegarte el ataque libre, perdés la
+concentración el 80 % de las veces, y eso es así **por las reglas**, no es un fallo. Lo normal es que lo use contra
+enemigos que no pueden pegarle, o cuando está lejos de caer.
+
+**Qué NO está todavía** (es la **entrega 2**): **Lazo curativo** (curación sostenida que se paga cada turno) y **Maná del
+invocado** (cada punto de maná vale 5). Tampoco hay habilidades que apunten a varios a la vez. Los ejemplos de esta entrega
+son solo dos.
+
 ## Pruebas
 
 - **Vitest** (`pnpm test`): motor (dados, azar con semilla, probabilidades exactas, cada defensa con tiradas fijas, empates,
@@ -133,14 +197,16 @@ Si algo no se parece a lo que dice acá, anotá qué hiciste y qué viste: es un
   afuera reciben `42501`; sistema o mapa inválidos dan `22023`.
 - **e2e** (`pnpm e2e e2e/combat.spec.ts`): el GM activa Rolleandou y aparece «Simulador», arma a Lyra contra un «Bandido»,
   corre una pelea única (acepta cualquier ganador: el resultado es azaroso), comprueba que la vida de Lyra y el Registro de
-  tiradas no cambian, recorre el paso a paso, y Ana recibe «Página no encontrada» y no ve la entrada del menú.
+  tiradas no cambian, recorre el paso a paso, y Ana recibe «Página no encontrada» y no ve la entrada del menú. Un segundo
+  test (parte 2a) agrega los ejemplos, arma a Lyra con las dos habilidades contra un Bandido sin dados (no puede interrumpir,
+  así que Lyra siempre se concentra para el Disparo certero y el registro lo dice), y comprueba que Vida, Maná y Registro de
+  tiradas no cambian y que Ana no ve el botón de ejemplos.
 
 ## Lo que queda para las partes 2 a 4
 
-- **Parte 2, habilidades en combate:** una columna `combat jsonb` en `sheet_abilities` y `world_abilities` y la sección «En
-  combate» del panel (ficha, mini-ficha y catálogo): tipo de acción, a quién apunta, modificadores con duración, efectos con
-  probabilidad y tablas de azar, daño o curación por turno, concentración e interrupción, y valor por punto de un recurso. El
-  motor y la inteligencia las usan (hoy solo hay ataques básicos).
+- **Parte 2, habilidades en combate:** la entrega 1 (columna `combat jsonb`, sección «En combate», ejemplos, Batido de
+  velocidad, Disparo certero, concentración y sangrado) está descrita arriba. **Falta la entrega 2:** Lazo curativo (curación
+  sostenida que se paga cada turno) y Maná del invocado (valor por punto de un recurso).
 - **Parte 3, análisis:** muchas peleas (hasta 5 000) en un Web Worker con resumen y estadísticas, **Comparar A contra B**,
   **Calculadora rápida** y **órdenes fijas** por combatiente.
 - **Parte 4, guardar simulaciones:** la tabla `combat_simulations` (solo del GM), historial, volver a abrir y repetir.

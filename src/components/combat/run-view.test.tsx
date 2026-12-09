@@ -14,6 +14,7 @@ const fighter = (id: string, side: number, hp: number, dmg: string): Combatant =
   mana: 0,
   manaMax: 0,
   attacks: ["melee"],
+  abilities: [],
   personality: "berserker",
   farOrReady: false,
   canSurrender: false,

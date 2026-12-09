@@ -276,9 +276,9 @@ Unique `(world_id, campaign_id)`. El tema de una campaña guarda **solo lo que c
 | `world_items` | Catálogo del mundo: los mismos datos, más `is_public`. Lo que se toma es una copia independiente. |
 | `effect_lines` | Renglones de efecto `{target, step, value}` de un objeto (`sheet_items`), de un objeto del catálogo (`world_items`) o de un estado, con `is_hidden` (lo decide el GM). Sin acceso directo. |
 | `sheet_temp_effects` | Efectos temporales de una ficha: nombre, renglones, `rounds` o «hasta descansar», `active`. Sin acceso directo. |
-| `sheet_abilities` | Habilidades de una ficha: `name`, `category`, `level`, `range_text`, `description`, `costs` (hasta 5: recurso u objeto), `uses_max`/`uses_current`/`recovery`, `is_active` (pasivas), `starred`, `is_hidden`, `notify`, efecto al usar (`use_name`, `use_kind`, `use_rounds`, `use_mode`), `catalog_ability_id`, `page_id` opcional y borrado suave. Sin acceso directo. |
+| `sheet_abilities` | Habilidades de una ficha: `name`, `category`, `level`, `range_text`, `description`, `costs` (hasta 5: recurso u objeto), `uses_max`/`uses_current`/`recovery`, `is_active` (pasivas), `starred`, `is_hidden`, `notify`, efecto al usar (`use_name`, `use_kind`, `use_rounds`, `use_mode`), `catalog_ability_id`, `combat` (`jsonb`, nulo si no tiene datos de combate; ver abajo), `page_id` opcional y borrado suave. Sin acceso directo. |
 | `sheet_ability_uses` | Cada uso, con lo que cambió (`deltas`: recursos, objetos, usos y efecto) para poder deshacer el último. Sin acceso directo. |
-| `world_abilities` | Catálogo de habilidades del mundo: los mismos datos sin los usos que quedan, más `is_public` y su página. Sin acceso directo. |
+| `world_abilities` | Catálogo de habilidades del mundo: los mismos datos sin los usos que quedan, más `is_public`, su página y `combat` (igual que en `sheet_abilities`). Sin acceso directo. |
 | `character_sheets` (mini-fichas) | La misma tabla de las fichas, con `kind` (`character`, `mini` o `model`), `playthrough_id`, `owner_participation_id` (nulo si está suelta), `name`, `portrait_asset_id`, `duration_kind` (`rounds` o `rest`) y `rounds_left`, `starred`, `position`, `dismissed_at` (despedida), `is_public` (solo un modelo) y `source_model_id`. `participation_id` es nulo salvo en un personaje. |
 
 Se leen con `get_sheet` (sin lo oculto para el jugador) y `get_sheet_locked_variables` (solo los nombres que necesita el 🔒).
@@ -291,6 +291,15 @@ Los efectos van por funciones: `set_effect_lines`, `set_effect_line_hidden`, `ge
 (pasos `{key, label, join, formula}`) está en `worlds.effect_recipe` (`get_world_effect_recipe` / `set_world_effect_recipe`) y,
 si la ficha tiene la suya, en `character_sheets.effect_recipe` (`set_sheet_effect_recipe`). Los efectos de un estado viven en
 `config.effects` de su campo. El cálculo (`resolveSheetEffects`) es código puro y no guarda nada.
+**Datos de combate de una habilidad (simulador, parte 2a):** `sheet_abilities.combat` y `world_abilities.combat` (`jsonb`, nulos por
+defecto) guardan la parte de combate: un objeto con `type` (`attack` o `buff`), objetivo, modificadores, efectos al golpear y
+concentración. La base solo exige la forma mínima (`combat_ability_is_valid`: nulo, o un objeto con `type` de ataque o de
+beneficio y poco texto, con una restricción `check` en cada tabla); el esquema estricto vive en la app (zod,
+`src/lib/combat/ability-schema.ts`). Se escriben solo con `set_sheet_ability_combat` (quien edita esa ficha) y
+`set_world_ability_combat` (solo el GM); un dato inválido da `22023`. **Un compañero de partida no recibe `combat`**
+(`sheet_ability_json` lo omite para `p_viewer = 'mate'`). **Todos los caminos que copian habilidades conservan `combat`:**
+`take_world_ability` (tomar del catálogo), `save_sheet_ability_to_catalog`, `build_participation_sheet` (ficha de otra
+partida) y `sheet_copy_content` (copiar una mini-ficha e invocar un modelo). Migración `20261129120000_combat_abilities.sql`.
 Las habilidades también van por funciones: `get_sheet_abilities`, `create_sheet_ability`, `update_sheet_ability`,
 `set_sheet_ability_hidden`, `delete_sheet_ability` y `restore_sheet_ability`, `use_sheet_ability` y `undo_sheet_ability_use` (un
 uso es atómico), y para el catálogo `get_world_abilities`, `create_world_ability`, `update_world_ability`,

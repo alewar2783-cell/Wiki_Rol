@@ -7,6 +7,7 @@ import { CatalogAbilities } from "./catalog-abilities";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {}, replace: () => {} }) }));
 vi.mock("@/server/actions/abilities", () => ({}));
+vi.mock("@/server/actions/combat", () => ({}));
 vi.mock("@/server/actions/inventory", () => ({}));
 vi.mock("@/server/actions/sheets", () => ({}));
 vi.mock("@/server/actions/effects", () => ({}));
@@ -96,5 +97,21 @@ describe("CatalogAbilities", () => {
   test("Tomar aparece solo si hay una ficha para recibirla", () => {
     expect(render()).not.toContain(es.abilities.catalog.take);
     expect(render({ takeTarget: "sheet-1" })).toContain(es.abilities.catalog.take);
+  });
+});
+
+describe("botón de ejemplos", () => {
+  test("lo ve el GM en un mundo Rolleandou", () => {
+    expect(render({ combatEnabled: true })).toContain(es.abilities.catalog.examples);
+  });
+
+  test("no aparece sin sistema de combate", () => {
+    expect(render({ combatEnabled: false })).not.toContain(es.abilities.catalog.examples);
+  });
+
+  test("no aparece para un jugador", () => {
+    expect(render({ combatEnabled: true, isGm: false })).not.toContain(
+      es.abilities.catalog.examples,
+    );
   });
 });

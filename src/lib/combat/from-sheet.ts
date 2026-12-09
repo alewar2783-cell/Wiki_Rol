@@ -1,6 +1,10 @@
+import type { CombatAbility } from "@/engines/combat/ability";
 import type { BasicAttackKind, Combatant, StatKey } from "@/engines/combat/types";
 import type { VariableResult } from "@/engines/formula/variables";
+import { es } from "@/i18n/es";
+import type { AbilityCost } from "@/lib/sheets/abilities";
 import { type SheetView, sheetDiceNotations } from "@/lib/sheets/variables";
+import { parseAbilityCombat } from "./ability-schema";
 import type { CombatStatMap } from "./stat-map";
 
 const STAT_KEYS: StatKey[] = ["v", "precision", "f", "dmg", "dmgD", "dmgM"];
@@ -53,8 +57,52 @@ export function combatantFromSheet(input: {
     mana: numberOf(variables, map.mana),
     manaMax: numberOf(variables, `${map.mana}_max`),
     attacks,
+    abilities: [],
     personality: "balanced",
     farOrReady: false,
     canSurrender: true,
   };
+}
+
+/**
+ * Las habilidades con datos de combate de una ficha. El costo es el maná (los recursos con la clave del mapa);
+ * otros costos se ignoran con un aviso. Un `combat` inválido deja la habilidad afuera, también con aviso;
+ * sin `combat` no es una habilidad de combate. Pura: no lee ni escribe en la base.
+ */
+export function combatAbilities(
+  list: {
+    id: string;
+    name: string;
+    combat?: unknown;
+    costs: AbilityCost[];
+    usesCurrent?: number | null;
+  }[],
+  manaKey: string,
+): { abilities: CombatAbility[]; warnings: string[] } {
+  const abilities: CombatAbility[] = [];
+  const warnings: string[] = [];
+  for (const item of list) {
+    if (item.combat === null || item.combat === undefined) continue;
+    const combat = parseAbilityCombat(item.combat);
+    if (!combat) {
+      warnings.push(es.combat.warnings.invalidCombat(item.name));
+      continue;
+    }
+    let manaCost = 0;
+    let ignored = false;
+    for (const cost of item.costs) {
+      if (cost.kind === "resource" && cost.key === manaKey) manaCost += cost.amount;
+      else ignored = true;
+    }
+    if (ignored) warnings.push(es.combat.warnings.otherCosts(item.name));
+    abilities.push({
+      id: item.id,
+      name: item.name,
+      manaCost,
+      usesLeft: item.usesCurrent ?? null,
+      enabled: true,
+      combat,
+    });
+  }
+  return { abilities, warnings };
 }

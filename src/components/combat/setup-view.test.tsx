@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { validateFight } from "@/engines/combat/rolleandou/fight";
+import { EXAMPLE_ABILITIES } from "@/lib/combat/examples";
 import { es } from "@/i18n/es";
 import {
   addCombatants,
@@ -20,13 +21,14 @@ const ogre: CombatantTemplate = {
   mana: 0,
   manaMax: 0,
   attacks: ["melee"],
+  abilities: [],
   personality: "balanced",
   farOrReady: false,
   canSurrender: true,
 };
 
 const noop = () => undefined;
-const render = (state: SetupState) =>
+const render = (state: SetupState, warnings: string[] = []) =>
   renderToStaticMarkup(
     <SetupView
       state={state}
@@ -36,6 +38,7 @@ const render = (state: SetupState) =>
       ]}
       busy={false}
       error={null}
+      warnings={warnings}
       onAddSide={noop}
       onRemoveSide={noop}
       onRenameSide={noop}
@@ -106,5 +109,48 @@ describe("SetupView avisos", () => {
     const html = render(state);
     expect(html).toContain(es.combat.setup.startsDown);
     expect(buttonOf(html, es.combat.setup.runSingle)).not.toContain(" disabled=");
+  });
+});
+
+describe("SetupView: avisos y habilidades", () => {
+  it("muestra los avisos de carga", () => {
+    const state = initialSetup(newId);
+    const html = render(state, ["«Rayo»: aviso de prueba"]);
+    expect(html).toContain("«Rayo»: aviso de prueba");
+    expect(html).toContain('role="status"');
+  });
+
+  it("sin avisos de carga y con una pelea válida no hay ningún mensaje de estado", () => {
+    const base = initialSetup(newId);
+    let state = addCombatants(base, base.sides[0]?.id ?? "", ogre, 1, newId);
+    state = addCombatants(state, state.sides[1]?.id ?? "", ogre, 1, newId);
+    expect(validateFight(flattenSetup(state))).toBeNull();
+    expect(render(state)).not.toContain('role="status"');
+  });
+
+  it("cuenta las habilidades de un combatiente", () => {
+    const ability = EXAMPLE_ABILITIES[0];
+    if (!ability) throw new Error("falta el ejemplo");
+    const base = initialSetup(newId);
+    const state = addCombatants(
+      base,
+      base.sides[0]?.id ?? "",
+      {
+        ...ogre,
+        abilities: [
+          {
+            id: "a",
+            name: ability.name,
+            manaCost: 1,
+            usesLeft: null,
+            enabled: true,
+            combat: ability.combat,
+          },
+        ],
+      },
+      1,
+      newId,
+    );
+    expect(render(state)).toContain(es.combat.setup.abilitiesCount(1));
   });
 });

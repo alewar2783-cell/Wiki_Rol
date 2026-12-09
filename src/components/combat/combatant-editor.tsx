@@ -1,26 +1,63 @@
 "use client";
 
-import { X } from "lucide-react";
-import { useEffect } from "react";
+import { Trash2, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import type { CombatAbility } from "@/engines/combat/ability";
 import type { BasicAttackKind, Combatant, StatKey } from "@/engines/combat/types";
 import { es } from "@/i18n/es";
 import {
+  addAbility,
   ATTACK_KINDS,
   formulaError,
   isStatEmpty,
   missingStats,
+  parseWhole,
   PERSONALITIES,
   pruneAttacks,
+  removeAbility,
   STAT_KEYS,
+  toggleAbility,
+  updateAbility,
   withPersonality,
 } from "./setup-state";
 
 const inputClass = "border-wiki-border bg-wiki-bg rounded-wiki w-full border px-2 py-1 text-sm";
 
-/** Un número entero del campo; un campo vacío o roto queda en 0 (nunca NaN en la simulación). */
-function wholeNumber(text: string): number {
-  const value = Math.trunc(Number(text));
-  return Number.isFinite(value) && value > 0 ? value : 0;
+/**
+ * Un campo de número entero >= 0 que se puede vaciar mientras se escribe: guarda el texto aparte y solo sube el valor
+ * cuando es un entero válido (o, si `nullable`, vacío = null). Al salir del campo vuelve a mostrar el valor real.
+ */
+function WholeInput({
+  value,
+  onValue,
+  nullable = false,
+  ...rest
+}: {
+  value: number | null;
+  onValue: (next: number | null) => void;
+  nullable?: boolean;
+  className?: string;
+  "aria-label"?: string;
+}) {
+  // Mientras se tipea se muestra el borrador; al salir del campo se vuelve a mostrar el valor real.
+  const [draft, setDraft] = useState<string | null>(null);
+  const shown = draft ?? (value === null ? "" : String(value));
+  return (
+    <input
+      type="number"
+      min={0}
+      {...rest}
+      value={shown}
+      onChange={(event) => {
+        const next = event.target.value;
+        setDraft(next);
+        const parsed = parseWhole(next);
+        if (parsed !== null) onValue(parsed);
+        else if (nullable && next.trim() === "") onValue(null);
+      }}
+      onBlur={() => setDraft(null)}
+    />
+  );
 }
 
 /**
@@ -32,13 +69,17 @@ export function CombatantEditor({
   onChange,
   onClose,
   otherNames = [],
+  catalog = [],
 }: {
   combatant: Combatant;
   onChange: (next: Combatant) => void;
   onClose: () => void;
   /** Los nombres de los demás combatientes del armado, para avisar si se repite uno. */
   otherNames?: string[];
+  /** Las habilidades del catálogo con datos de combate, para sumarlas a esta copia. */
+  catalog?: CombatAbility[];
 }) {
+  const [picked, setPicked] = useState("");
   const t = es.combat.editor;
   const labels = es.combat.log.statLabel;
   const patch = (changes: Partial<Combatant>) => onChange({ ...combatant, ...changes });
@@ -50,6 +91,9 @@ export function CombatantEditor({
         ? [...combatant.attacks, kind]
         : combatant.attacks.filter((attack) => attack !== kind),
     });
+
+  const available = catalog.filter((one) => !combatant.abilities.some((a) => a.id === one.id));
+  const toAdd = available.find((one) => one.id === picked);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -112,12 +156,10 @@ export function CombatantEditor({
           ).map(([key, label]) => (
             <label key={key} className="flex flex-col gap-1">
               {label}
-              <input
-                type="number"
-                min={0}
+              <WholeInput
                 className={inputClass}
                 value={combatant[key]}
-                onChange={(event) => patch({ [key]: wholeNumber(event.target.value) })}
+                onValue={(next) => patch({ [key]: next ?? 0 })}
               />
             </label>
           ))}
@@ -181,14 +223,101 @@ export function CombatantEditor({
           })}
         </fieldset>
 
+        <fieldset className="flex flex-col gap-2 text-sm">
+          <legend className="mb-1 font-bold">{t.abilities}</legend>
+          {combatant.abilities.length === 0 && (
+            <p className="text-wiki-muted text-xs">{t.abilitiesNone}</p>
+          )}
+          {combatant.abilities.map((ability) => (
+            <div
+              key={ability.id}
+              className="border-wiki-border rounded-wiki flex flex-wrap items-center gap-2 border px-2 py-1"
+            >
+              <label className="flex min-w-0 flex-1 items-center gap-2">
+                <input
+                  type="checkbox"
+                  aria-label={t.abilityEnabled(ability.name)}
+                  checked={ability.enabled}
+                  onChange={() => onChange(toggleAbility(combatant, ability.id))}
+                />
+                <span className="truncate">{ability.name}</span>
+              </label>
+              <label className="flex items-center gap-1 text-xs">
+                {t.abilityManaHint}
+                <WholeInput
+                  aria-label={t.abilityMana(ability.name)}
+                  className={`${inputClass} w-16`}
+                  value={ability.manaCost}
+                  onValue={(next) =>
+                    onChange(updateAbility(combatant, ability.id, { manaCost: next ?? 0 }))
+                  }
+                />
+              </label>
+              <label className="flex items-center gap-1 text-xs">
+                {t.abilityUsesHint}
+                <WholeInput
+                  nullable
+                  aria-label={t.abilityUses(ability.name)}
+                  className={`${inputClass} w-16`}
+                  value={ability.usesLeft}
+                  onValue={(next) =>
+                    onChange(updateAbility(combatant, ability.id, { usesLeft: next }))
+                  }
+                />
+              </label>
+              <button
+                type="button"
+                aria-label={t.abilityRemove(ability.name)}
+                onClick={() => onChange(removeAbility(combatant, ability.id))}
+                className="text-wiki-muted hover:text-wiki-text rounded-wiki p-1"
+              >
+                <Trash2 size={14} aria-hidden />
+              </button>
+            </div>
+          ))}
+          {available.length === 0 ? (
+            <p className="text-wiki-muted text-xs">{t.catalogEmpty}</p>
+          ) : (
+            <div className="flex items-end gap-2">
+              <label className="flex min-w-0 flex-1 flex-col gap-1">
+                {t.catalogLabel}
+                <select
+                  className={inputClass}
+                  value={toAdd ? picked : ""}
+                  onChange={(event) => setPicked(event.target.value)}
+                >
+                  <option value="">{t.catalogPlaceholder}</option>
+                  {available.map((one) => (
+                    <option key={one.id} value={one.id}>
+                      {one.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="button"
+                disabled={!toAdd}
+                onClick={() => {
+                  if (!toAdd) return;
+                  onChange(addAbility(combatant, toAdd));
+                  setPicked("");
+                }}
+                className="border-wiki-border rounded-wiki border px-3 py-1 text-sm hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {t.catalogAdd}
+              </button>
+            </div>
+          )}
+        </fieldset>
+
         <label className="flex flex-col gap-1 text-sm">
           {t.personality}
           <select
             className={inputClass}
             value={combatant.personality}
             onChange={(event) => {
-              const picked = PERSONALITIES.find((p) => p === event.target.value);
-              if (picked) onChange(withPersonality(combatant, picked));
+              const personality = PERSONALITIES.find((p) => p === event.target.value);
+              if (personality) onChange(withPersonality(combatant, personality));
             }}
           >
             {PERSONALITIES.map((p) => (

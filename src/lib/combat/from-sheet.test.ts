@@ -1,7 +1,8 @@
 import { describe, expect, test } from "vitest";
 import type { VariableResult } from "@/engines/formula/variables";
 import type { SheetField, SheetView } from "@/lib/sheets/variables";
-import { combatantFromSheet } from "./from-sheet";
+import { es } from "@/i18n/es";
+import { combatAbilities, combatantFromSheet } from "./from-sheet";
 import { ROLLEANDOU_DEFAULT_MAP } from "./stat-map";
 
 // Una ficha inventada (Brisa), armada a mano con el molde de Rolleandou.
@@ -141,5 +142,77 @@ describe("combatantFromSheet", () => {
       farOrReady: false,
       canSurrender: true,
     });
+  });
+});
+
+describe("combatAbilities", () => {
+  const buff = {
+    type: "buff",
+    target: "self",
+    concentration: null,
+    modifiers: [{ stat: "v", op: "percent", value: "25", appliesTo: "roll", turns: 2 }],
+  };
+  const entry = (over: Partial<Parameters<typeof combatAbilities>[0][number]> = {}) => ({
+    id: "a1",
+    name: "Batido",
+    combat: buff,
+    costs: [],
+    usesCurrent: null,
+    ...over,
+  });
+
+  test("suma los costos de maná y deja la habilidad activada", () => {
+    const { abilities, warnings } = combatAbilities(
+      [
+        entry({
+          costs: [
+            { kind: "resource", key: "mana", amount: 10 },
+            { kind: "resource", key: "mana", amount: 5 },
+          ],
+        }),
+      ],
+      "mana",
+    );
+    expect(warnings).toEqual([]);
+    expect(abilities).toEqual([
+      { id: "a1", name: "Batido", manaCost: 15, usesLeft: null, enabled: true, combat: buff },
+    ]);
+  });
+
+  test("otros costos se ignoran con un aviso, pero la habilidad queda", () => {
+    const { abilities, warnings } = combatAbilities(
+      [
+        entry({
+          costs: [
+            { kind: "resource", key: "mana", amount: 3 },
+            { kind: "resource", key: "rabia", amount: 1 },
+            { kind: "item", itemId: "i1", amount: 1 },
+          ],
+        }),
+      ],
+      "mana",
+    );
+    expect(abilities[0]?.manaCost).toBe(3);
+    expect(warnings).toEqual([es.combat.warnings.otherCosts("Batido")]);
+  });
+
+  test("un combat inválido se ignora con un aviso", () => {
+    const { abilities, warnings } = combatAbilities([entry({ combat: { type: "magia" } })], "mana");
+    expect(abilities).toEqual([]);
+    expect(warnings).toEqual([es.combat.warnings.invalidCombat("Batido")]);
+  });
+
+  test("sin combat (null o ausente) no es una habilidad de combate y no avisa", () => {
+    const { abilities, warnings } = combatAbilities(
+      [entry({ combat: null }), entry({ id: "a2", combat: undefined })],
+      "mana",
+    );
+    expect(abilities).toEqual([]);
+    expect(warnings).toEqual([]);
+  });
+
+  test("los usos que quedan pasan tal cual", () => {
+    const { abilities } = combatAbilities([entry({ usesCurrent: 2 })], "mana");
+    expect(abilities[0]?.usesLeft).toBe(2);
   });
 });

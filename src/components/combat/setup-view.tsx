@@ -33,6 +33,8 @@ type SetupViewProps = {
   busy: boolean;
   /** El último error al cargar una ficha. */
   error: string | null;
+  /** Avisos de la última carga de fichas (habilidades que no se usan, costos ignorados). */
+  warnings?: string[];
   onAddSide: () => void;
   onRemoveSide: (sideId: string) => void;
   onRenameSide: (sideId: string, name: string) => void;
@@ -79,6 +81,14 @@ export function SetupView(props: SetupViewProps) {
           />
         ))}
       </div>
+
+      {(props.warnings ?? []).length > 0 && (
+        <ul role="status" className="text-wiki-muted flex flex-col gap-1 text-xs">
+          {(props.warnings ?? []).map((warning) => (
+            <li key={warning}>{warning}</li>
+          ))}
+        </ul>
+      )}
 
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap gap-2">
@@ -181,6 +191,7 @@ function SideColumn({
                 </div>
                 <p className="text-wiki-muted text-xs">
                   {t.hp(c.hp, c.hpMax)} · {t.mana(c.mana, c.manaMax)}
+                  {c.abilities.length > 0 && ` · ${t.abilitiesCount(c.abilities.length)}`}
                 </p>
                 {startsDown(c) && <p className="text-wiki-danger text-xs">{t.startsDown}</p>}
                 {empty.length > 0 && (

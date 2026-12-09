@@ -1,4 +1,5 @@
 import type { StatRoll } from "./dice";
+import type { ActiveEffect } from "./rolleandou/effects";
 import type { Scored, TurnAction } from "./rolleandou/ai";
 import type { BasicAttackKind, Defense } from "./types";
 
@@ -8,10 +9,12 @@ import type { BasicAttackKind, Defense } from "./types";
 export type CombatantStatus = "active" | "down" | "fled" | "surrendered";
 
 /** De dónde sale un ataque: el turno, un contraataque, uno gratis, un improvisado o un ataque extra. */
-export type AttackSource = "turn" | "counter" | "free-counter" | "improvised" | "extra";
+export type AttackSource =
+  "turn" | "counter" | "free-counter" | "improvised" | "extra" | "interrupt";
 
 /** Cómo entró un daño. */
-export type DamageCause = "unguarded" | "hit" | "tie" | "block" | "weak-block" | "deflect" | "loop";
+export type DamageCause =
+  "unguarded" | "hit" | "tie" | "block" | "weak-block" | "deflect" | "loop" | "bleed";
 
 /** Cómo salió una defensa. */
 export type DefenseResult =
@@ -22,7 +25,10 @@ export type Thought =
   | { topic: "turn"; scored: Scored<TurnAction> }
   | { topic: "defense"; scored: Scored<Defense> }
   | { topic: "tie-response"; scored: Scored<"improvised" | "weakBlock"> }
-  | { topic: "interpose"; scored: Scored<string | null> };
+  | { topic: "interpose"; scored: Scored<string | null> }
+  | { topic: "concentrate"; scored: Scored<boolean> }
+  /** La parte del cuerpo que eligió el atacante: la opción es el índice y `labels` sus nombres. */
+  | { topic: "part"; scored: Scored<number>; labels: string[] };
 
 export type CombatEvent =
   | {
@@ -50,6 +56,57 @@ export type CombatEvent =
       crit: boolean;
       /** El daño con el crítico ya aplicado (lo que se compara en la defensa). */
       power: number;
+      /** El nombre de la habilidad con la que se ataca; ausente en un ataque básico. */
+      ability?: string;
+    }
+  | {
+      type: "ability";
+      round: number;
+      who: string;
+      abilityId: string;
+      name: string;
+      target: string;
+      manaCost: number;
+      manaBefore: number;
+      manaAfter: number;
+      /** Usos que le quedan después de este; null = sin límite. */
+      usesLeft: number | null;
+    }
+  | {
+      type: "concentrate";
+      round: number;
+      who: string;
+      /** La habilidad que quiere usar. */
+      ability: string;
+      /** Probabilidad (1 a 100). */
+      chance: number;
+      success: boolean;
+    }
+  | {
+      type: "concentration-check";
+      round: number;
+      who: string;
+      /** El ataque recibido le pegó (daño, aunque sea 0 por un bloqueo). */
+      hit: boolean;
+      /** Probabilidad (1 a 100) de perder la concentración. */
+      chance: number;
+      lost: boolean;
+    }
+  | {
+      type: "effect-roll";
+      round: number;
+      /** Quien usó la habilidad. */
+      attacker: string;
+      target: string;
+      /** La habilidad de la que sale la tirada. */
+      name: string;
+      /** Probabilidad (1 a 100). */
+      chance: number;
+      success: boolean;
+      /** La opción que salió (su nombre); null si la tirada falló. */
+      picked: string | null;
+      /** La opción la eligió quien atacó (no el azar). */
+      byAttacker: boolean;
     }
   | {
       type: "reaction-exceeded";
@@ -144,6 +201,19 @@ export type CombatEvent =
       hpBefore: number;
       hpAfter: number;
     }
+  | {
+      type: "effect-start";
+      round: number;
+      target: string;
+      name: string;
+      /** Turnos propios que dura; null = hasta el final de la pelea. */
+      turns: number | null;
+      modifiers: ActiveEffect["modifiers"];
+      damagePerTurn: string | null;
+      /** La misma fuente ya estaba activa: se reinicia en vez de apilarse. */
+      renewed: boolean;
+    }
+  | { type: "effect-end"; round: number; target: string; name: string }
   | { type: "down"; round: number; combatant: string }
   | {
       type: "flee";

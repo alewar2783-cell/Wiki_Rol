@@ -1,9 +1,12 @@
-import { diceMax, rollStat, type StatRoll } from "../dice";
+import type { StatRoll } from "../dice";
 import type { CombatEvent } from "../events";
 import { createRng } from "../rng";
+import { maxOf, rollOf } from "../stats";
 import type { CombatSystem, Fight, FightConfig, FightResult } from "../system";
 import type { Combatant } from "../types";
-import { chooseTurn, type TurnAction, wantsToPursue } from "./ai";
+import { castAbility, readyNow, targetsOf, usableAbilities } from "./abilities";
+import { type TurnAction, wantsToPursue } from "./ai";
+import { chooseAction, chooseConcentration, chooseInterrupter, scoreParts } from "./ai-abilities";
 import {
   activeCombatants,
   type AttackContext,
@@ -14,6 +17,8 @@ import {
   performAttack,
   think,
 } from "./attack";
+import { concentrate } from "./concentration";
+import { type ChoosePart, startTurnEffects } from "./effects";
 
 // La pelea: iniciativa, rondas, turnos (atacar, huir, rendirse) y el final.
 
@@ -35,10 +40,7 @@ export function validateFight(combatants: Combatant[]): string | null {
 
 /** Todos tiran V; los empatados vuelven a tirar entre ellos. Deja el orden y los eventos de desempate. */
 function rollInitiative(ctx: AttackContext, ids: string[]): { id: string; roll: StatRoll }[] {
-  const rollV = (id: string) => {
-    const c = getCombatant(ctx, id);
-    return rollStat(c.stats.v, c.vars, ctx.rng);
-  };
+  const rollV = (id: string) => rollOf(getCombatant(ctx, id), "v", ctx.rng);
   const first = ids.map((id) => ({ id, roll: rollV(id) }));
   const rank = (entries: { id: string; roll: StatRoll }[], rerolls: number): string[] => {
     const groups = new Map<number, string[]>();
@@ -123,7 +125,7 @@ function createRolleandouFight(config: FightConfig): Fight {
     for (const id of order.map((o) => o.id)) {
       const enemy = getCombatant(ctx, id);
       if (!isActive(ctx, enemy) || !wantsToPursue(enemy, self, view)) continue;
-      if (!pursuer || diceMax(enemy.stats.v, enemy.vars) > diceMax(pursuer.stats.v, pursuer.vars)) {
+      if (!pursuer || maxOf(enemy, "v") > maxOf(pursuer, "v")) {
         pursuer = enemy;
       }
     }
@@ -138,8 +140,8 @@ function createRolleandouFight(config: FightConfig): Fight {
       });
       return;
     }
-    const pursuerRoll = rollStat(pursuer.stats.v, pursuer.vars, ctx.rng);
-    const fleeRoll = rollStat(self.stats.v, self.vars, ctx.rng);
+    const pursuerRoll = rollOf(pursuer, "v", ctx.rng);
+    const fleeRoll = rollOf(self, "v", ctx.rng);
     emit(ctx, {
       type: "pursue",
       round: ctx.round,
@@ -153,9 +155,23 @@ function createRolleandouFight(config: FightConfig): Fight {
     emit(ctx, { type: "flee", round: ctx.round, combatant: self.id, success, pursuer: pursuer.id });
   };
 
+  /** La parte que elige quien ataca: la inteligencia la puntúa y deja lo que pensó en el registro. */
+  const choosePart: ChoosePart = (roll, attacker, target) => {
+    const { labels, ...scored } = scoreParts(roll, attacker, target);
+    think(ctx, attacker.id, { topic: "part", scored, labels });
+    return scored.choice;
+  };
+
   const act = (self: Combatant, action: TurnAction) => {
     if (action.kind === "attack") {
       performAttack(ctx, self.id, action.target, action.attack);
+    } else if (action.kind === "ability") {
+      // Una habilidad que pide concentración solo se usa concentrado
+      const ability = usableAbilities(ctx, self).find(
+        (a) => a.id === action.abilityId && readyNow(ctx, self, a),
+      );
+      const valid = ability && targetsOf(ctx, self, ability).some((c) => c.id === action.target);
+      if (ability && valid) castAbility(ctx, self, ability, action.target, choosePart);
     } else if (action.kind === "flee") {
       flee(self);
     } else if (action.kind === "surrender" && self.canSurrender) {
@@ -200,13 +216,23 @@ function createRolleandouFight(config: FightConfig): Fight {
         const self = nextActor();
         if (self) {
           emit(ctx, { type: "turn", round: ctx.round, combatant: self.id });
-          const scored = chooseTurn(
-            self,
-            { combatants: activeCombatants(ctx), round: ctx.round },
-            ctx.rng,
-          );
-          think(ctx, self.id, { topic: "turn", scored });
-          act(self, scored.choice);
+          startTurnEffects(ctx, self);
+          // Si el sangrado lo dejó fuera, no actúa
+          if (isActive(ctx, self)) {
+            const concentrating = chooseConcentration(ctx, self);
+            if (concentrating) {
+              think(ctx, self.id, { topic: "concentrate", scored: concentrating.scored });
+              if (concentrating.scored.choice) {
+                concentrate(ctx, self, concentrating.ability, chooseInterrupter);
+              }
+            }
+          }
+          // El ataque libre de la concentración también puede dejarlo fuera
+          if (isActive(ctx, self)) {
+            const scored = chooseAction(ctx, self);
+            think(ctx, self.id, { topic: "turn", scored });
+            act(self, scored.choice);
+          }
           const over = endEvent(ctx);
           if (over) finish(over);
           else reachedCap();
@@ -223,6 +249,7 @@ function createRolleandouFight(config: FightConfig): Fight {
         rounds: ctx.round,
         final: ctx.combatants.map((c) => structuredClone(c)),
         status: { ...ctx.status },
+        effects: structuredClone(ctx.effects),
       };
     },
   };

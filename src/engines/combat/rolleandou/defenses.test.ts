@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { ALL_DEFENSES, ATTACK_STATS, defenseDamageStat, type Combatant } from "../types";
-import { blockDamage, counterGoesFirst, deflect, dodge, exceedsReaction } from "./defenses";
+import {
+  blockDamage,
+  blockDamageExact,
+  counterGoesFirst,
+  deflect,
+  deflectExact,
+  dodge,
+  exceedsReaction,
+} from "./defenses";
 
 describe("defensas de Rolleandou", () => {
   it("Reacción: solo supera si es estrictamente mayor", () => {
@@ -90,5 +98,22 @@ describe("tipos del combate", () => {
   it("defiende con DMG si tiene arma y con F si no", () => {
     expect(defenseDamageStat({ ...base, attacks: ["melee", "ranged"] })).toBe("dmg");
     expect(defenseDamageStat(base)).toBe("f");
+  });
+});
+
+describe("variantes sin redondear (el redondeo lo hace applyDamage)", () => {
+  it("Bloquear", () => {
+    expect(blockDamageExact(10, 20)).toBeCloseTo(8.5);
+    expect(blockDamage(10, 20)).toBe(9);
+    expect(blockDamageExact(15, 15)).toBeCloseTo(2.25);
+    expect(blockDamageExact(30, 20)).toBe(0);
+  });
+
+  it("Desviar: el daño parcial queda con decimales; lo demás es igual", () => {
+    const partial = { vDef: 20, dDef: 10, vAtk: 30, dAtk: 10 };
+    const exact = deflectExact(partial);
+    expect(exact.kind === "partial" && exact.damage).toBeCloseTo(10 / 3);
+    expect(deflect(partial)).toMatchObject({ kind: "partial", damage: 3 });
+    expect(deflectExact({ vDef: 20, dDef: 10, vAtk: 20, dAtk: 10 })).toEqual({ kind: "loop" });
   });
 });

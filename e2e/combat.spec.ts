@@ -62,7 +62,7 @@ const sideOf = (page: Page, index: number) =>
     .filter({ has: page.locator('input[aria-label="Nombre del bando"]') })
     .nth(index);
 
-/** La Vida que muestra la ficha de Lyra (la abre el GM desde el panel del mundo). */
+/** La Vida (y el Maná) que muestra la ficha de Lyra (la abre el GM desde el panel del mundo). */
 async function lyraLife(gm: Page): Promise<string> {
   await gm.goto("/w/eldoria");
   await gm.waitForLoadState("networkidle");
@@ -78,7 +78,12 @@ async function lyraLife(gm: Page): Promise<string> {
     .getByRole("region", { name: "Recursos" })
     .getByRole("textbox", { name: "Vida", exact: true });
   await expect(life).toBeVisible();
-  return life.inputValue();
+  // (el Maná va junto con la Vida si la ficha lo tiene)
+  const mana = gm
+    .getByRole("region", { name: "Recursos" })
+    .getByRole("textbox", { name: "Maná", exact: true });
+  const manaText = (await mana.count()) > 0 ? await mana.inputValue() : "sin maná";
+  return `${await life.inputValue()} | ${manaText}`;
 }
 
 /**
@@ -171,6 +176,100 @@ test("el GM activa Rolleandou, arma y corre una pelea sin tocar las fichas, y An
   await ana.goto("/w/eldoria");
   await ana.waitForLoadState("networkidle");
   await expect(ana.getByRole("link", { name: "Simulador", exact: true })).toHaveCount(0);
+});
+
+// Habilidades (parte 2a). El enemigo no tiene dados: no puede atacar ni interrumpir, así que a Lyra le conviene
+// siempre concentrarse para el «Disparo certero» (el motor lo decide igual en 150 de 150 semillas probadas). Por eso
+// el registro siempre trae «se concentra para «Disparo certero»», sin depender de quién gane ni de los dados.
+// Las habilidades de ejemplo quedan en el catálogo local a propósito (el botón es idempotente: no las duplica).
+test("el GM suma habilidades de ejemplo a Lyra en el simulador, la pelea las usa y las fichas no cambian; Ana no ve el botón", async ({
+  browser,
+}) => {
+  const gm = await person(browser, "gm@wiki.local");
+  await setSystem(gm, "rolleandou");
+
+  // 1. Catálogo → Habilidades → ejemplos (el botón es idempotente: puede no agregar ninguna si ya estaban)
+  await gm.goto("/w/eldoria/catalogo?tab=habilidades");
+  await gm.waitForLoadState("networkidle");
+  await gm.getByRole("button", { name: "Agregar habilidades de ejemplo", exact: true }).click();
+  await expect(gm.getByText(/^(Se agregaron? \d+|Ya estaban todas las de ejemplo)\.$/)).toBeVisible(
+    {
+      timeout: 15_000,
+    },
+  );
+  await expect(gm.getByText("Batido de velocidad").first()).toBeVisible();
+  await expect(gm.getByText("Disparo certero").first()).toBeVisible();
+
+  // …y Ana (jugadora) no tiene ese botón
+  const ana = await person(browser, "ana@wiki.local");
+  await ana.goto("/w/eldoria/catalogo?tab=habilidades");
+  await ana.waitForLoadState("networkidle");
+  // (primero se comprueba que la página cargó, para que «no hay botón» pruebe algo)
+  await expect(ana.getByRole("link", { name: "Habilidades", exact: true })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(ana.getByRole("button", { name: "Agregar habilidades de ejemplo" })).toHaveCount(0);
+
+  // 2. Lo que tienen las fichas antes de pelear
+  await playLosLobos(gm);
+  const lifeBefore = await lyraLife(gm);
+  const logBefore = await rollLogTexts(gm);
+  expect(logBefore.length).toBeGreaterThan(0);
+
+  // 3. Armar: Lyra con maná 30, a distancia y con las dos habilidades, contra un Bandido sin dados
+  await gm.goto("/w/eldoria/simulador");
+  await gm.waitForLoadState("networkidle");
+  const one = sideOf(gm, 0);
+  await one.locator("select").selectOption({ label: "Lyra" });
+  await one.getByRole("button", { name: "Agregar", exact: true }).click();
+  await one.getByRole("button", { name: "Editar a Lyra" }).click();
+  const editor = gm.getByRole("dialog", { name: "Editar a Lyra" });
+  await editor.getByLabel("V", { exact: true }).fill("1d20");
+  await editor.getByLabel("DMG", { exact: true }).fill("1d8");
+  await editor.getByLabel("Precisión", { exact: true }).fill("1d20");
+  await editor.getByLabel("DMG a distancia", { exact: true }).fill("1d10");
+  await editor.getByLabel("Maná máximo", { exact: true }).fill("30");
+  await editor.getByLabel("Maná actual", { exact: true }).fill("30");
+  const ranged = editor.getByRole("checkbox", { name: "A distancia" });
+  await expect(ranged).toBeEnabled();
+  if (!(await ranged.isChecked())) await ranged.check();
+
+  // Las dos de ejemplo se suman desde el catálogo (la ficha no cambia)
+  for (const name of ["Batido de velocidad", "Disparo certero"]) {
+    await editor
+      .getByRole("combobox", { name: /Sumar del catálogo/ })
+      .selectOption({ label: name });
+    await editor.getByRole("button", { name: "Sumar", exact: true }).click();
+    await expect(editor.getByLabel(`Usar ${name}`, { exact: true })).toBeChecked();
+  }
+  await expect(editor.getByLabel("Maná de Batido de velocidad", { exact: true })).toHaveValue("15");
+  await expect(editor.getByLabel("Maná de Disparo certero", { exact: true })).toHaveValue("0");
+  await editor.getByRole("button", { name: "Cerrar" }).click();
+  await expect(editor).toHaveCount(0);
+
+  const two = sideOf(gm, 1);
+  const quick = two.getByRole("group", { name: "Enemigo rápido" });
+  await quick.getByLabel("Nombre", { exact: true }).fill("Bandido");
+  await quick.getByLabel("HP", { exact: true }).fill("60");
+  await quick.getByRole("button", { name: "Agregar enemigo" }).click();
+  await two.getByRole("button", { name: "Editar a Bandido" }).click();
+  const bandit = gm.getByRole("dialog", { name: "Editar a Bandido" });
+  await bandit.getByLabel("Personalidad").selectOption({ label: "Berserker" });
+  await bandit.getByRole("button", { name: "Cerrar" }).click();
+  await expect(bandit).toHaveCount(0);
+
+  // 4. Pelea única: termina y el registro muestra la concentración para el Disparo certero
+  await gm.getByRole("button", { name: "Pelea única" }).click();
+  await expect(gm.getByRole("heading", { name: "Resultado" })).toBeVisible();
+  await expect(gm.getByText(/^Gana .* en la ronda \d+\.$/)).toBeVisible();
+  await expect(gm.getByText(/Lyra se concentra para «Disparo certero»/).first()).toBeVisible();
+
+  // 5. Las fichas no cambian: vida, maná y Registro de tiradas de Lyra
+  await gm.goto("/w/eldoria");
+  await gm.waitForLoadState("networkidle");
+  expect(await lyraLife(gm)).toBe(lifeBefore);
+  expect(await rollLogTexts(gm)).toEqual(logBefore);
 });
 
 // La base de CI se comparte entre specs: el mundo vuelve a «Ninguno» pase lo que pase

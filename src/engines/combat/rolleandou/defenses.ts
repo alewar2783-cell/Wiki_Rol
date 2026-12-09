@@ -20,11 +20,16 @@ export function dodge(vDef: number, vAtk: number): "avoided" | "hit" | "tie" {
   return "tie";
 }
 
+/** Bloquear: daño que entra sin redondear (nunca menos de 0); `applyDamage` redondea una sola vez. */
+export function blockDamageExact(dDef: number, dAtk: number): number {
+  if (dDef > dAtk) return 0;
+  if (dDef === dAtk) return BLOCK_TIE_SHARE * dAtk;
+  return BLOCK_SHARE * (dAtk - dDef);
+}
+
 /** Bloquear: daño que entra (redondeado una sola vez, nunca menos de 0). */
 export function blockDamage(dDef: number, dAtk: number): number {
-  if (dDef > dAtk) return 0;
-  if (dDef === dAtk) return roundHalfUp(BLOCK_TIE_SHARE * dAtk);
-  return roundHalfUp(BLOCK_SHARE * (dAtk - dDef));
+  return roundHalfUp(blockDamageExact(dDef, dAtk));
 }
 
 export type DeflectResult =
@@ -33,13 +38,10 @@ export type DeflectResult =
   | { kind: "loop" }
   | { kind: "partial"; to: "defender" | "attacker"; damage: number; stat: "v" | "d" };
 
-/** Desviar: V y daño contra V y daño. */
-export function deflect(r: {
-  vDef: number;
-  dDef: number;
-  vAtk: number;
-  dAtk: number;
-}): DeflectResult {
+type DeflectInput = { vDef: number; dDef: number; vAtk: number; dAtk: number };
+
+/** Desviar con el daño parcial sin redondear (el redondeo lo hace `applyDamage`). */
+export function deflectExact(r: DeflectInput): DeflectResult {
   const v = Math.sign(r.vDef - r.vAtk); // 1 gana el defensor, -1 pierde, 0 empata
   const d = Math.sign(r.dDef - r.dAtk);
   if (v < 0 && d < 0) return { kind: "exposed" };
@@ -55,7 +57,13 @@ export function deflect(r: {
   const to = result < 0 ? "defender" : "attacker";
   const base = to === "defender" ? r.dAtk : r.dDef;
   const share = biggest === 0 ? 0 : Math.abs(a - b) / biggest;
-  return { kind: "partial", to, damage: roundHalfUp(Math.min(base, share * base)), stat };
+  return { kind: "partial", to, damage: Math.min(base, share * base), stat };
+}
+
+/** Desviar: V y daño contra V y daño (daño parcial redondeado). */
+export function deflect(r: DeflectInput): DeflectResult {
+  const result = deflectExact(r);
+  return result.kind === "partial" ? { ...result, damage: roundHalfUp(result.damage) } : result;
 }
 
 /** Contraatacar: ataca primero si su V es al menos 1,7 veces la del ataque. */
