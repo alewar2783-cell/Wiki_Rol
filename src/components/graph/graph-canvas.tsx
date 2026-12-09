@@ -1,7 +1,7 @@
 "use client";
 
 import type cytoscape from "cytoscape";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { es } from "@/i18n/es";
 import { collectionColors, edgeStyle } from "@/lib/graph/style";
 import { toElements } from "@/lib/graph/elements";
@@ -22,6 +22,18 @@ type Props = {
   onHover(node: { id: string; x: number; y: number } | null): void;
   /** Clic de ratón o toque sobre un nodo. `touch` indica si el dispositivo es táctil. */
   onSelect(node: { id: string; x: number; y: number; touch: boolean }): void;
+  /** El grafo local ignora las posiciones fijas (y no se edita). */
+  ignorePositions?: boolean;
+  /** El GM edita el grafo (ya incluye «escritorio, sin Ver como…»). */
+  canEdit?: boolean;
+  /** Modo «Conectar»: arrastrar de un nodo a otro crea una conexión; no se navega. */
+  connectMode?: boolean;
+  /** Nodos que el GM arrastró (se agrupan unos 400 ms antes de avisar). */
+  onPin?(nodes: { id: string; x: number; y: number }[]): void;
+  onConnect?(sourceId: string, targetId: string): void;
+  /** Clic en una línea manual (su id de arista). */
+  onEdgeTap?(edgeId: string): void;
+  onUnpin?(pageId: string): void;
 };
 
 /** Los colores del tema que usa el lienzo (variables CSS `--wiki-*`). */
@@ -41,6 +53,11 @@ const BIG_GRAPH = 300;
 const POSITIONS_MAX_NODES = 200;
 // Opacidad de las aristas atenuadas (las menciones).
 const MUTED_EDGE_OPACITY = 0.45;
+// Tiempo que se espera tras el último arrastre antes de guardar las posiciones fijadas.
+const PIN_DEBOUNCE_MS = 400;
+// Los elementos temporales de la línea fantasma del modo «Conectar».
+const GHOST_NODE = "__ghost-node";
+const GHOST_EDGE = "__ghost-edge";
 
 function readTheme(): GraphTheme {
   const style = getComputedStyle(document.documentElement);
@@ -99,6 +116,25 @@ function buildStyle(theme: GraphTheme): cytoscape.StylesheetJson {
       selector: "node.focus",
       style: { "border-width": 4, "border-color": theme.accent },
     },
+    // Un nodo con posición fija: borde grueso y claro
+    {
+      selector: "node.pinned",
+      style: { "border-width": 3, "border-color": theme.text },
+    },
+    {
+      selector: "node.focus.pinned",
+      style: { "border-width": 4, "border-color": theme.accent },
+    },
+    {
+      selector: "node.ghost",
+      style: {
+        width: 1,
+        height: 1,
+        opacity: 0,
+        label: "",
+        events: "no",
+      },
+    },
     {
       selector: "edge",
       style: {
@@ -125,6 +161,41 @@ function buildStyle(theme: GraphTheme): cytoscape.StylesheetJson {
         "min-zoomed-font-size": 8,
       },
     },
+    // Conexión manual: color y flecha propios; punteada si solo la ve el GM
+    {
+      selector: 'edge[kind = "manual"]',
+      style: {
+        "line-color": "data(color)",
+        opacity: 1,
+        "curve-style": "bezier",
+        "target-arrow-shape": "none",
+        "target-arrow-color": "data(color)",
+        label: "data(label)",
+        color: theme.muted,
+        "font-size": 9,
+        "text-rotation": "autorotate",
+        "text-background-color": theme.bg,
+        "text-background-opacity": 0.8,
+        "min-zoomed-font-size": 8,
+        "overlay-padding": 8,
+      },
+    },
+    {
+      selector: 'edge[kind = "manual"][arrow = "triangle"]',
+      style: { "target-arrow-shape": "triangle" },
+    },
+    { selector: "edge.hidden-manual", style: { "line-style": "dashed" } },
+    {
+      selector: "edge.ghost",
+      style: {
+        width: 2,
+        "line-color": theme.accent,
+        "line-style": "dashed",
+        opacity: 0.8,
+        "curve-style": "straight",
+        events: "no",
+      },
+    },
   ];
 }
 
@@ -133,16 +204,75 @@ let fcoseRegistered = false;
 
 const isTouchDevice = () => window.matchMedia("(pointer: coarse)").matches;
 
-function GraphCanvasView({ data, enabledKinds, worldSlug, focusId, onHover, onSelect }: Props) {
+function GraphCanvasView({
+  data: incoming,
+  enabledKinds,
+  worldSlug,
+  focusId,
+  onHover,
+  onSelect,
+  ignorePositions = false,
+  canEdit = false,
+  connectMode = false,
+  onPin,
+  onConnect,
+  onEdgeTap,
+  onUnpin,
+}: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [cy, setCy] = useState<cytoscape.Core | null>(null);
   const themeRef = useRef<GraphTheme | null>(null);
+  // El nodo fijado que está seleccionado (para el botón «Soltar»)
+  const [selectedPinned, setSelectedPinned] = useState<{ id: string; title: string } | null>(null);
+  // Cómo estaba el lienzo la última vez que se armó: si no cambió nada estructural no se vuelve a acomodar
+  const lastRun = useRef<{ nodeKey: string; kindsKey: string; focus: string | null } | null>(null);
+
+  const data = useMemo(
+    () => (ignorePositions ? { ...incoming, positions: {} } : incoming),
+    [incoming, ignorePositions],
+  );
 
   // Lo último que llegó por props, para los manejadores que se enlazan una sola vez
-  const latest = useRef({ data, enabledKinds, worldSlug, onHover, onSelect });
-  useEffect(() => {
-    latest.current = { data, enabledKinds, worldSlug, onHover, onSelect };
+  const latest = useRef({
+    data,
+    enabledKinds,
+    worldSlug,
+    onHover,
+    onSelect,
+    canEdit,
+    connectMode,
+    onPin,
+    onConnect,
+    onEdgeTap,
   });
+  useEffect(() => {
+    latest.current = {
+      data,
+      enabledKinds,
+      worldSlug,
+      onHover,
+      onSelect,
+      canEdit,
+      connectMode,
+      onPin,
+      onConnect,
+      onEdgeTap,
+    };
+  });
+
+  /** Publica los ids de los nodos fijados (los lee Playwright) y el nodo fijado seleccionado. */
+  const publishPinned = useCallback((instance: cytoscape.Core) => {
+    const container = containerRef.current;
+    if (!container || instance.destroyed()) return;
+    container.dataset.graphPinned = instance
+      .nodes(".pinned")
+      .map((node) => node.id())
+      .join(",");
+    const selected = instance.nodes(":selected").not(".ghost");
+    const only =
+      selected.length === 1 && selected.first().hasClass("pinned") ? selected.first() : null;
+    setSelectedPinned(only ? { id: only.id(), title: String(only.data("label") ?? "") } : null);
+  }, []);
 
   // La instancia de Cytoscape: se crea al montar y se destruye al desmontar.
   useEffect(() => {
@@ -224,16 +354,18 @@ function GraphCanvasView({ data, enabledKinds, worldSlug, focusId, onHover, onSe
 
     const publishPositions = () => {
       if (cy.destroyed()) return;
-      if (cy.nodes().length > POSITIONS_MAX_NODES) {
+      if (cy.nodes().not(".ghost").length > POSITIONS_MAX_NODES) {
         delete container.dataset.nodePositions;
         return;
       }
       // Píxeles dentro del contenedor (esquina superior izquierda = 0, 0)
       const positions: Record<string, [number, number]> = {};
-      cy.nodes().forEach((node) => {
-        const point = node.renderedPosition();
-        positions[node.id()] = [Math.round(point.x), Math.round(point.y)];
-      });
+      cy.nodes()
+        .not(".ghost")
+        .forEach((node) => {
+          const point = node.renderedPosition();
+          positions[node.id()] = [Math.round(point.x), Math.round(point.y)];
+        });
       container.dataset.nodePositions = JSON.stringify(positions);
     };
     let frame = 0;
@@ -245,20 +377,56 @@ function GraphCanvasView({ data, enabledKinds, worldSlug, focusId, onHover, onSe
       });
     };
 
-    container.dataset.graphReady = "false";
     container.dataset.graphNodes = String(nodes.length);
     container.dataset.graphEdges = String(edges.length);
+
+    // Si solo cambiaron las aristas o las posiciones fijas (se fijó un nodo, se creó una conexión), los demás nodos
+    // se quedan donde están: no se acomoda todo el grafo en cada arrastre.
+    const nodeKey = nodes.map((node) => node.data.id).join("|");
+    const kindsKey = [...enabledKinds].sort().join(",");
+    const previous = lastRun.current;
+    const reuse =
+      previous !== null &&
+      previous.nodeKey === nodeKey &&
+      previous.kindsKey === kindsKey &&
+      previous.focus === (focusId ?? null) &&
+      cy.nodes().not(".ghost").length === nodes.length;
+    const oldPositions = new Map<string, { x: number; y: number }>();
+    if (reuse) {
+      cy.nodes()
+        .not(".ghost")
+        .forEach((node) => {
+          oldPositions.set(node.id(), { ...node.position() });
+        });
+    }
+    const wasSelected = cy.nodes(":selected").map((node) => node.id());
+    lastRun.current = { nodeKey, kindsKey, focus: focusId ?? null };
 
     cy.batch(() => {
       cy.elements().remove();
       cy.add([
-        ...nodes.map((node) => ({ ...node, group: "nodes" as const })),
+        ...nodes.map((node) => {
+          const keep = reuse && !node.position ? oldPositions.get(node.data.id ?? "") : undefined;
+          return { ...node, ...(keep ? { position: keep } : {}), group: "nodes" as const };
+        }),
         ...edges.map((edge) => ({ ...edge, group: "edges" as const })),
       ]);
       if (focusId) cy.getElementById(focusId).addClass("focus");
+      for (const id of wasSelected) cy.getElementById(id).select();
     });
+    publishPinned(cy);
 
     cy.on("pan zoom position", schedulePositions);
+
+    if (reuse) {
+      container.dataset.graphReady = "true";
+      publishPositions();
+      return () => {
+        cy.off("pan zoom position", schedulePositions);
+        if (frame) cancelAnimationFrame(frame);
+      };
+    }
+    container.dataset.graphReady = "false";
 
     if (nodes.length === 0) {
       container.dataset.graphReady = "true";
@@ -275,11 +443,18 @@ function GraphCanvasView({ data, enabledKinds, worldSlug, focusId, onHover, onSe
     // efecto se repite antes de que acaben (p. ej. al alternar un tipo de arista dos veces seguidas) los nodos nuevos,
     // con los mismos ids, nunca se animan y el layout no termina jamás (`data-graph-ready` se quedaba en «false»).
     // Sin animación el `layoutstop` sale dentro de `layout.run()`.
+    // Los nodos fijados se quedan en su sitio y los demás se acomodan alrededor
+    const fixedNodeConstraint = nodes.flatMap((node) =>
+      node.position && node.data.id
+        ? [{ nodeId: node.data.id, position: { x: node.position.x, y: node.position.y } }]
+        : [],
+    );
     const layout = cy.layout({
       name: "fcose",
       quality: big ? "draft" : "default",
       animate: false,
       randomize: true,
+      ...(fixedNodeConstraint.length > 0 ? { fixedNodeConstraint } : {}),
       fit: true,
       padding: 30,
       nodeDimensionsIncludeLabels: false,
@@ -298,7 +473,7 @@ function GraphCanvasView({ data, enabledKinds, worldSlug, focusId, onHover, onSe
       cy.off("pan zoom position", schedulePositions);
       if (frame) cancelAnimationFrame(frame);
     };
-  }, [cy, data, enabledKinds, worldSlug, focusId]);
+  }, [cy, data, enabledKinds, worldSlug, focusId, publishPinned]);
 
   // Los eventos del ratón y del toque sobre los nodos.
   useEffect(() => {
@@ -319,7 +494,16 @@ function GraphCanvasView({ data, enabledKinds, worldSlug, focusId, onHover, onSe
       if (isTouchDevice()) return;
       latest.current.onHover(null);
     };
+    // Un arrastre no cuenta como clic: no abre la página
+    let dragged = false;
+    const onGrab = () => {
+      dragged = false;
+    };
+    const onDrag = () => {
+      dragged = true;
+    };
     const onTap = (event: cytoscape.EventObject) => {
+      if (latest.current.connectMode || dragged) return;
       latest.current.onSelect({
         ...clientPoint(event.target as cytoscape.NodeSingular),
         touch: isTouchDevice(),
@@ -331,7 +515,11 @@ function GraphCanvasView({ data, enabledKinds, worldSlug, focusId, onHover, onSe
     cy.on("mouseout", "node", onOut);
     cy.on("tap", "node", onTap);
     cy.on("grab viewport", onMove);
+    cy.on("tapstart", "node", onGrab);
+    cy.on("drag", "node", onDrag);
     return () => {
+      cy.off("tapstart", "node", onGrab);
+      cy.off("drag", "node", onDrag);
       container.style.cursor = "";
       cy.off("mouseover", "node", onOver);
       cy.off("mouseout", "node", onOut);
@@ -340,13 +528,145 @@ function GraphCanvasView({ data, enabledKinds, worldSlug, focusId, onHover, onSe
     };
   }, [cy]);
 
+  // El tamaño del contenedor cambia (p. ej. al abrirse el panel de la conexión): Cytoscape debe enterarse.
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!cy || cy.destroyed() || !container || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      if (!cy.destroyed()) cy.resize();
+    });
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [cy]);
+
+  // Seleccionar un nodo fijado muestra «Soltar»; el clic derecho lo selecciona sin abrir la página.
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!cy || cy.destroyed() || !container) return;
+    const onSelection = () => publishPinned(cy);
+    const onRightClick = (event: cytoscape.EventObject) => {
+      cy.elements(":selected").unselect();
+      (event.target as cytoscape.NodeSingular).select();
+    };
+    const noMenu = (event: Event) => event.preventDefault();
+    cy.on("select unselect", "node", onSelection);
+    if (canEdit) {
+      cy.on("cxttap", "node", onRightClick);
+      container.addEventListener("contextmenu", noMenu);
+    }
+    return () => {
+      cy.off("select unselect", "node", onSelection);
+      cy.off("cxttap", "node", onRightClick);
+      container.removeEventListener("contextmenu", noMenu);
+    };
+  }, [cy, canEdit, publishPinned]);
+
+  // Editar: arrastrar fija el nodo, «Conectar» une dos nodos y la línea manual se abre con un clic.
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!cy || cy.destroyed() || !container || !canEdit) return;
+    const edit = connectMode;
+
+    if (!edit) {
+      const pending = new Map<string, { x: number; y: number }>();
+      let timer: number | undefined;
+      const flush = () => {
+        window.clearTimeout(timer);
+        if (pending.size === 0) return;
+        const nodes = [...pending].map(([id, point]) => ({
+          id,
+          x: Math.round(point.x * 10) / 10,
+          y: Math.round(point.y * 10) / 10,
+        }));
+        pending.clear();
+        latest.current.onPin?.(nodes);
+      };
+      const onDragFree = (event: cytoscape.EventObject) => {
+        const node = event.target as cytoscape.NodeSingular;
+        pending.set(node.id(), { ...node.position() });
+        node.addClass("pinned");
+        publishPinned(cy);
+        window.clearTimeout(timer);
+        timer = window.setTimeout(flush, PIN_DEBOUNCE_MS);
+      };
+      const onEdge = (event: cytoscape.EventObject) =>
+        latest.current.onEdgeTap?.((event.target as cytoscape.EdgeSingular).id());
+      cy.on("dragfree", "node", onDragFree);
+      cy.on("tap", 'edge[kind = "manual"]', onEdge);
+      return () => {
+        cy.off("dragfree", "node", onDragFree);
+        cy.off("tap", 'edge[kind = "manual"]', onEdge);
+        flush();
+      };
+    }
+
+    // Modo «Conectar»: los nodos no se arrastran; se dibuja una línea fantasma desde el nodo de origen.
+    cy.autoungrabify(true);
+    let source: cytoscape.NodeSingular | null = null;
+    const clearGhost = () => {
+      cy.getElementById(GHOST_EDGE).remove();
+      cy.getElementById(GHOST_NODE).remove();
+      source = null;
+    };
+    const onStart = (event: cytoscape.EventObject) => {
+      clearGhost();
+      source = event.target as cytoscape.NodeSingular;
+      cy.add([
+        {
+          group: "nodes",
+          data: { id: GHOST_NODE },
+          position: { ...event.position },
+          classes: "ghost",
+        },
+        {
+          group: "edges",
+          data: { id: GHOST_EDGE, source: source.id(), target: GHOST_NODE },
+          classes: "ghost",
+        },
+      ]);
+    };
+    const onMove = (event: cytoscape.EventObject) => {
+      if (source) cy.getElementById(GHOST_NODE).position({ ...event.position });
+    };
+    const onEnd = (event: cytoscape.EventObject) => {
+      const from = source;
+      const over = event.target as cytoscape.SingularElementArgument | cytoscape.Core;
+      clearGhost();
+      if (!from || over === cy || !("isNode" in over) || !over.isNode()) return;
+      if (over.id() === from.id()) return;
+      latest.current.onConnect?.(from.id(), over.id());
+    };
+    cy.on("tapstart", "node", onStart);
+    cy.on("tapdrag", onMove);
+    cy.on("tapend", onEnd);
+    return () => {
+      cy.off("tapstart", "node", onStart);
+      cy.off("tapdrag", onMove);
+      cy.off("tapend", onEnd);
+      clearGhost();
+      cy.autoungrabify(false);
+    };
+  }, [cy, canEdit, connectMode, publishPinned]);
+
   return (
-    <div
-      ref={containerRef}
-      role="img"
-      aria-label={es.graph.canvasLabel(data.nodes.length)}
-      className="h-full min-h-[24rem] w-full"
-    />
+    <div className="relative h-full min-h-[24rem] w-full">
+      <div
+        ref={containerRef}
+        role="img"
+        aria-label={es.graph.canvasLabel(data.nodes.length)}
+        className="h-full min-h-[24rem] w-full"
+      />
+      {canEdit && selectedPinned && (
+        <button
+          type="button"
+          aria-label={es.graph.unpinLabel(selectedPinned.title)}
+          onClick={() => onUnpin?.(selectedPinned.id)}
+          className="border-wiki-border bg-wiki-panel text-wiki-link rounded-wiki absolute top-2 left-2 z-10 border px-2 py-1 text-sm hover:underline"
+        >
+          {es.graph.unpin}
+        </button>
+      )}
+    </div>
   );
 }
 

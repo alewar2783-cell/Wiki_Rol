@@ -22,6 +22,8 @@ function render(
     enabledKinds?: ReadonlySet<GraphEdgeKind>;
     mode?: "graph" | "list";
     collections?: GraphCollection[];
+    canEdit?: boolean;
+    connectMode?: boolean;
   } = {},
 ) {
   return renderToStaticMarkup(
@@ -33,6 +35,10 @@ function render(
       mode={overrides.mode ?? "graph"}
       onToggleKind={() => {}}
       onModeChange={() => {}}
+      canEdit={overrides.canEdit}
+      connectMode={overrides.connectMode}
+      onToggleConnect={() => {}}
+      onUnpinAll={() => {}}
     />,
   );
 }
@@ -148,5 +154,24 @@ describe("GraphToolbarView", () => {
     const html = render({ collections: [{ id: A, name: "<b>x</b>", count: 1 }] });
     expect(html).not.toContain("<b>x</b>");
     expect(html).toContain("&lt;b&gt;x&lt;/b&gt;");
+  });
+
+  it("«Manuales» sale siempre; «Conectar» y «Soltar todos» solo con canEdit", () => {
+    const player = render();
+    expect(player).toContain(es.graph.kindManual);
+    expect(player).not.toContain(es.graph.connect);
+    expect(player).not.toContain(es.graph.unpinAll);
+
+    const gm = render({ canEdit: true });
+    expect(gm).toContain(es.graph.connect);
+    expect(gm).toContain(es.graph.unpinAll);
+    expect(gm).toContain('aria-pressed="false"');
+    expect(render({ canEdit: true, connectMode: true })).toContain('aria-pressed="true"');
+  });
+
+  it("el interruptor «Manuales» refleja si el tipo está activo", () => {
+    const on = render({ enabledKinds: new Set<GraphEdgeKind>(["manual"]) });
+    expect(labelWith(on, es.graph.kindManual)).toContain('checked=""');
+    expect(labelWith(on, es.graph.kindMention)).not.toContain('checked=""');
   });
 });

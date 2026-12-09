@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { es } from "@/i18n/es";
-import type { GraphData, GraphNode } from "@/lib/graph/types";
+import type { GraphData, GraphEdge, GraphNode } from "@/lib/graph/types";
 import { GraphListView } from "./graph-list-view";
 
 const node = (id: string, title: string, icon: string | null = null): GraphNode => ({
@@ -112,5 +112,28 @@ describe("GraphListView", () => {
     );
     expect(html).not.toContain("<table");
     expect(html).toContain(es.graph.listEmpty);
+  });
+
+  it("muestra las conexiones manuales con su etiqueta, o «Conexión» si no tienen", () => {
+    const base: GraphEdge = {
+      id: "m0",
+      kind: "manual",
+      source: "p1",
+      target: "p2",
+      label: null,
+      color: "gray",
+      directed: false,
+      manage: null,
+    };
+    const manual: GraphData = {
+      ...data,
+      edges: [
+        { ...base, id: "m1", kind: "manual", label: "aliado de", color: "red" },
+        { ...base, id: "m2", kind: "manual", label: null, color: "gray" },
+      ],
+    };
+    const html = renderToStaticMarkup(<GraphListView data={manual} worldSlug="mi-mundo" />);
+    expect(html).toContain("aliado de");
+    expect(html.match(new RegExp(`>${es.graph.edgeKind("manual")}</span>`, "g"))).toHaveLength(2);
   });
 });

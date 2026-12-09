@@ -240,6 +240,7 @@ export function LocalGraphPanel({ pageId, worldSlug, initial }: Props) {
             focusId={pageId}
             onHover={preview.onHover}
             onSelect={preview.onSelect}
+            ignorePositions
           />
         )}
       </LocalGraphPanelView>
