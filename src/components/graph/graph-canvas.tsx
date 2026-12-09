@@ -4,7 +4,7 @@ import type cytoscape from "cytoscape";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { es } from "@/i18n/es";
 import { collectionColors, edgeStyle } from "@/lib/graph/style";
-import { pinnedAfterFailure } from "@/lib/graph/pins";
+import { pinnedAfterFailure, savedPositions } from "@/lib/graph/pins";
 import { toElements } from "@/lib/graph/elements";
 import type { GraphData, GraphEdgeKind } from "@/lib/graph/types";
 
@@ -446,11 +446,7 @@ function GraphCanvasView({
     // con los mismos ids, nunca se animan y el layout no termina jamás (`data-graph-ready` se quedaba en «false»).
     // Sin animación el `layoutstop` sale dentro de `layout.run()`.
     // Los nodos fijados se quedan en su sitio y los demás se acomodan alrededor
-    const fixedNodeConstraint = nodes.flatMap((node) =>
-      node.position && node.data.id
-        ? [{ nodeId: node.data.id, position: { x: node.position.x, y: node.position.y } }]
-        : [],
-    );
+    const fixedNodeConstraint = savedPositions(nodes);
     const layout = cy.layout({
       name: "fcose",
       quality: big ? "draft" : "default",
@@ -464,6 +460,17 @@ function GraphCanvasView({
     let stopped = false;
     layout.one("layoutstop", () => {
       if (stopped || cy.destroyed()) return;
+      // La calidad «draft» de fcose (grafos grandes) no ejecuta `coseLayout` e ignora `fixedNodeConstraint`: las posiciones
+      // guardadas se vuelven a poner a mano. Se usan las copias de antes del layout: Cytoscape guarda la referencia a
+      // `node.position` y el layout la reescribe.
+      if (fixedNodeConstraint.length > 0) {
+        cy.batch(() => {
+          for (const { nodeId, position } of fixedNodeConstraint) {
+            cy.getElementById(nodeId).position({ ...position });
+          }
+        });
+        cy.fit(undefined, 30);
+      }
       container.dataset.graphReady = "true";
       publishPositions();
     });
