@@ -66,14 +66,16 @@ async function openPanel(page: Page) {
 }
 
 /**
- * Recarga la página de Aldric III y despliega el panel: se lee lo que de verdad quedó guardado. (No se mira el panel tal
- * como queda tras guardar: al revalidar la ruta, hoy vuelve a pintarse plegado; está anotado como pendiente.)
+ * Tras guardar, sin recargar: el panel sigue desplegado. Se entra por el id (la barra pasa sola a la dirección legible), que
+ * es justo cuando la respuesta de la acción volvía a montar la página entera y lo dejaba plegado.
  */
-async function reloadPanel(page: Page) {
-  await page.reload();
-  const panel = await openPanel(page);
-  await expect(panel.getByRole("button", { name: "Agregar conexión" })).toBeVisible();
-  return panel;
+async function expectStillOpen(page: Page) {
+  const toggle = page
+    .getByRole("region", { name: "Conexiones", exact: true })
+    .getByRole("button", { name: "Conexiones" });
+  await page.waitForLoadState("networkidle");
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(page).toHaveURL(/\/p\/aldric-iii-00000106$/);
 }
 
 /** Borra desde el panel de Aldric III todas las conexiones manuales de estas pruebas («E2E-…»). */
@@ -81,15 +83,18 @@ async function purge(browser: Browser) {
   const gm = await watched(browser, GM);
   const { page } = gm;
   await page.goto(ALDRIC_PAGE);
-  let panel = await openPanel(page);
+  const panel = await openPanel(page);
   await expect(panel.getByRole("button", { name: "Agregar conexión" })).toBeVisible();
   const rows = () => panel.getByRole("listitem").filter({ hasText: "E2E-" });
   for (let guard = 0; guard < 10 && (await rows().count()) > 0; guard++) {
+    const before = await rows().count();
     await rows().first().getByRole("button", { name: "Editar" }).click();
     await panel.getByRole("button", { name: "Borrar", exact: true }).click();
     await panel.getByRole("button", { name: "Sí, borrar" }).click();
     await expect(panel.getByRole("complementary", { name: "Editar conexión" })).toHaveCount(0);
-    panel = await reloadPanel(page);
+    // la lista se vuelve a pedir: sin esperar se podría pulsar la fila recién borrada
+    await expect(rows()).toHaveCount(before - 1);
+    await expectStillOpen(page);
   }
   await expect(rows()).toHaveCount(0);
   await page.context().close();
@@ -113,9 +118,9 @@ async function addFromPanel(page: Page, otherTitle: string, label: string) {
   await form.getByLabel("Etiqueta").fill(label);
   await form.getByRole("button", { name: "Crear conexión" }).click();
   await expect(form).toHaveCount(0);
-  await reloadPanel(page);
   const row = panel.getByRole("listitem").filter({ hasText: label });
   await expect(row).toHaveCount(1);
+  await expectStillOpen(page);
   return { panel, row };
 }
 
@@ -136,9 +141,9 @@ test("el GM agrega, edita y borra una conexión desde el panel «Conexiones» de
   await form.getByLabel("Etiqueta").fill("E2E-panel-editada");
   await form.getByRole("button", { name: "Guardar", exact: true }).click();
   await expect(form).toHaveCount(0);
-  await reloadPanel(page);
   const edited = panel.getByRole("listitem").filter({ hasText: "E2E-panel-editada" });
   await expect(edited).toHaveCount(1);
+  await expectStillOpen(page);
   await expect(panel.getByRole("listitem").filter({ hasText: /E2E-panel(?!-)/ })).toHaveCount(0);
 
   // Borrar: pide confirmación y se va de la lista
@@ -147,8 +152,8 @@ test("el GM agrega, edita y borra una conexión desde el panel «Conexiones» de
   await expect(panel.getByRole("alertdialog")).toContainText("No se puede deshacer");
   await panel.getByRole("button", { name: "Sí, borrar" }).click();
   await expect(panel.getByRole("complementary", { name: "Editar conexión" })).toHaveCount(0);
-  await reloadPanel(page);
   await expect(panel.getByRole("listitem").filter({ hasText: "E2E-" })).toHaveCount(0);
+  await expectStillOpen(page);
 
   await page.context().close();
 });
