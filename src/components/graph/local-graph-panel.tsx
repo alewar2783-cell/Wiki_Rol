@@ -3,7 +3,6 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { PageSearch, type PickedPage } from "@/components/maps/page-search";
 import { es } from "@/i18n/es";
@@ -267,7 +266,6 @@ export function LocalGraphPanel({
   groups = null,
   pageTitle = "",
 }: Props) {
-  const router = useRouter();
   const [picking, setPicking] = useState(false);
   const [panel, setPanel] = useState<ManualLinkMode | null>(null);
   const [open, setOpen] = useState(initial?.open ?? false);
@@ -335,7 +333,6 @@ export function LocalGraphPanel({
     setPanel(null);
     clearCache();
     setRefresh((count) => count + 1);
-    router.refresh();
   };
 
   const toggle = () => {
@@ -373,8 +370,8 @@ export function LocalGraphPanel({
                 <p className="text-wiki-muted text-xs">{es.graph.manual.pickOther}</p>
                 <PageSearch
                   worldSlug={worldSlug}
+                  excludeId={pageId}
                   onPick={(other) => {
-                    if (other.id === pageId) return;
                     setPicking(false);
                     setPanel({ kind: "new", source: self, target: other });
                   }}
