@@ -2532,6 +2532,13 @@ export const es = {
     panelError: "No se pudieron cargar las conexiones.",
     panelEmpty: "Esta página todavía no tiene conexiones.",
     seeInGraph: "Ver en el grafo",
+    errors: {
+      notAllowed: "Solo el GM del mundo puede editar el grafo.",
+      invalid: "Revisá los datos: alguno no es válido.",
+      notFound: "No se pudo: la conexión o la página ya no existe.",
+      viewAs: "Salí de «Ver como…» para editar el grafo.",
+      generic: "Algo salió mal. Probá de nuevo en unos segundos.",
+    },
   },
   combat: {
     errors: {
