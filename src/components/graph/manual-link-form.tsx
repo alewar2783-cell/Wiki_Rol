@@ -23,6 +23,8 @@ type Props = {
   onDelete?: () => void;
   /** Solo al editar: invierte el sentido (origen y destino). */
   onSwap?: () => void;
+  /** Si el sentido está invertido respecto del guardado. */
+  swapped?: boolean;
   /** El segundo paso de borrar: confirmar o cancelar. */
   confirmingDelete?: boolean;
   onConfirmDelete?: () => void;
@@ -41,6 +43,7 @@ export function ManualLinkFormView({
   onSubmit,
   onDelete,
   onSwap,
+  swapped = false,
   confirmingDelete = false,
   onConfirmDelete,
   onCancelDelete,
@@ -108,6 +111,7 @@ export function ManualLinkFormView({
         <button
           type="button"
           disabled={pending}
+          aria-pressed={swapped}
           onClick={onSwap}
           className="border-wiki-border hover:bg-wiki-canvas rounded-wiki inline-flex items-center gap-1 self-start border px-3 py-1 disabled:opacity-60"
         >

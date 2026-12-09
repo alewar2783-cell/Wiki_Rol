@@ -23,7 +23,7 @@ type Props = {
 
 const text = es.graph.manual;
 
-function initialValue(mode: ManualLinkMode): ManualLinkValue {
+export function initialValue(mode: ManualLinkMode): ManualLinkValue {
   if (mode.kind === "new") {
     return {
       label: "",
@@ -43,9 +43,20 @@ function initialValue(mode: ManualLinkMode): ManualLinkValue {
   };
 }
 
-// El panel lateral para crear o editar una conexión manual: guarda el estado, llama a las acciones y
-// avisa con onSaved() cuando salió bien.
-export function ManualLinkPanel({ worldSlug, mode, groups, onClose, onSaved }: Props) {
+/** Identifica la conexión que se abre: al cambiar, el panel arranca de cero. */
+export function panelKey(mode: ManualLinkMode): string {
+  return mode.kind === "new"
+    ? `new:${mode.source.id}:${mode.target.id}`
+    : `edit:${mode.edge.manage?.linkId ?? mode.edge.id}`;
+}
+
+// El panel lateral para crear o editar una conexión manual. Se reinicia al abrir otra conexión.
+export function ManualLinkPanel(props: Props) {
+  return <ManualLinkPanelInner key={panelKey(props.mode)} {...props} />;
+}
+
+// Guarda el estado, llama a las acciones y avisa con onSaved() cuando salió bien.
+function ManualLinkPanelInner({ worldSlug, mode, groups, onClose, onSaved }: Props) {
   const [value, setValue] = useState<ManualLinkValue>(() => initialValue(mode));
   const [swapped, setSwapped] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -61,7 +72,10 @@ export function ManualLinkPanel({ worldSlug, mode, groups, onClose, onSaved }: P
     startTransition(async () => {
       const result = await action();
       if (result.ok) onSaved();
-      else setError(result.error);
+      else {
+        setError(result.error);
+        setConfirming(false);
+      }
     });
   };
 
@@ -126,6 +140,7 @@ export function ManualLinkPanel({ worldSlug, mode, groups, onClose, onSaved }: P
                     }),
             )
           }
+          swapped={swapped}
           onSwap={mode.kind === "edit" ? () => setSwapped((current) => !current) : undefined}
           onDelete={mode.kind === "edit" ? () => setConfirming(true) : undefined}
           confirmingDelete={confirming}
