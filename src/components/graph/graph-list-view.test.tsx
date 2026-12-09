@@ -16,10 +16,29 @@ const node = (id: string, title: string, icon: string | null = null): GraphNode 
 const data: GraphData = {
   nodes: [node("p1", "Aldea Norte", "🏰"), node("p2", "Reina Ana"), node("p3", "Cofre <script>")],
   edges: [
-    { id: "e1", kind: "mention", source: "p1", target: "p2", label: null },
-    { id: "e2", kind: "relation", source: "p2", target: "p3", label: "gobierna" },
+    {
+      id: "e1",
+      kind: "mention",
+      source: "p1",
+      target: "p2",
+      label: null,
+      color: null,
+      directed: false,
+      manage: null,
+    },
+    {
+      id: "e2",
+      kind: "relation",
+      source: "p2",
+      target: "p3",
+      label: "gobierna",
+      color: null,
+      directed: true,
+      manage: null,
+    },
   ],
   collections: [],
+  positions: {},
   truncated: false,
   trimmed: false,
   totalNodes: 3,
@@ -69,7 +88,18 @@ describe("GraphListView", () => {
   it("ignora una arista cuyo nodo no está en el grafo", () => {
     const broken: GraphData = {
       ...data,
-      edges: [{ id: "e9", kind: "mention", source: "p1", target: "nadie", label: null }],
+      edges: [
+        {
+          id: "e9",
+          kind: "mention",
+          source: "p1",
+          target: "nadie",
+          label: null,
+          color: null,
+          directed: false,
+          manage: null,
+        },
+      ],
     };
     const html = renderToStaticMarkup(<GraphListView data={broken} worldSlug="mi-mundo" />);
     expect(html).not.toContain("<tbody");

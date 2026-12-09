@@ -15,6 +15,7 @@ const PAGE = "11111111-1111-4111-8111-111111111111";
 const empty: GraphData = {
   nodes: [],
   edges: [],
+  positions: {},
   collections: [],
   truncated: false,
   trimmed: false,
@@ -47,7 +48,18 @@ describe("localGraphStatus", () => {
       localGraphStatus({
         ...empty,
         nodes: [node],
-        edges: [{ id: "e", kind: "mention", source: PAGE, target: PAGE, label: null }],
+        edges: [
+          {
+            id: "e",
+            kind: "mention",
+            source: PAGE,
+            target: PAGE,
+            label: null,
+            color: null,
+            directed: false,
+            manage: null,
+          },
+        ],
       }),
     ).toBe("ready");
   });

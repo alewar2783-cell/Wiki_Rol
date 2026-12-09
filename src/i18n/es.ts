@@ -2508,7 +2508,8 @@ export const es = {
     listTarget: "Destino",
     listEmpty: "No hay conexiones para mostrar con estos filtros.",
     openPage: "Abrir página",
-    edgeKind: (kind: "mention" | "relation") => (kind === "mention" ? "Mención" : "Relación"),
+    edgeKind: (kind: "mention" | "relation" | "manual") =>
+      kind === "mention" ? "Mención" : kind === "relation" ? "Relación" : "Conexión",
     emptyNotice:
       "No hay nada que mostrar todavía. Cuando las páginas se mencionen o se relacionen, aparecerán acá.",
     truncatedTitle: (total: number) =>
