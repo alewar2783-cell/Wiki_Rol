@@ -7,6 +7,7 @@ import { TimelineSettings } from "@/components/timeline/timeline-settings";
 import { es } from "@/i18n/es";
 import { getCalendars } from "@/server/queries/calendars";
 import { getExpansions } from "@/server/queries/expansions";
+import { getJournalEntries } from "@/server/queries/journals";
 import { getAudienceOptions } from "@/server/queries/pages";
 import { getTimeline, listTimelines } from "@/server/queries/timelines";
 import { getViewAs } from "@/server/queries/view-as";
@@ -53,6 +54,11 @@ async function TimelineContent({
           ([groups, expansions]) => ({ calendars, groups, expansions }),
         )
       : null;
+  // como en una página: pide un jugador con personaje elegido (el GM «viendo como», no)
+  const journalEntries =
+    world.myRole !== "gm" && !viewAs && world.activeParticipationId
+      ? await getJournalEntries(world.activeParticipationId)
+      : undefined;
   const failed = timelines === null || calendars === null || wanted !== undefined;
 
   return (
@@ -67,6 +73,7 @@ async function TimelineContent({
           calendar={calendar}
           data={data}
           editing={editing ?? undefined}
+          journalEntries={journalEntries}
         />
       ) : failed ? (
         <p role="alert" className="text-wiki-danger text-sm">

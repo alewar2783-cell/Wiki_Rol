@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { type Calendar, exampleCalendar } from "@/engines/calendar";
 import { es } from "@/i18n/es";
-import type { TimelineInfo } from "@/lib/timeline/types";
+import type { TimelineEvent, TimelineInfo } from "@/lib/timeline/types";
 import { BulkVisibility } from "./bulk-visibility";
 import { EventDetail } from "./event-detail";
 import { EventForm } from "./event-form";
@@ -10,6 +10,7 @@ import { TimelineSettings } from "./timeline-settings";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
 vi.mock("@/server/actions/timelines", () => ({}));
+vi.mock("@/server/actions/requests", () => ({}));
 vi.mock("@/server/actions/search", () => ({ searchWorld: vi.fn(async () => []) }));
 
 const text = es.timeline.edit;
@@ -159,5 +160,32 @@ describe("edición desde la pantalla", () => {
       );
     expect(detail()).not.toContain(`>${text.edit}<`);
     expect(detail(() => {})).toContain(`>${text.edit}<`);
+  });
+
+  it("ofrece pedir información solo ante un «???» y a quien puede pedir", () => {
+    const detail = (page: TimelineEvent["page"], journalEntries?: []) =>
+      renderToStaticMarkup(
+        <EventDetail
+          calendar={calendar}
+          lanes={[]}
+          event={{
+            id: "e1",
+            laneId: null,
+            title: "Cataclismo",
+            summary: "",
+            startDay: 1,
+            endDay: null,
+            precision: "day",
+            page,
+          }}
+          worldSlug="mundo"
+          onClose={() => {}}
+          journalEntries={journalEntries}
+        />,
+      );
+    expect(detail({ hidden: true }, [])).toContain(es.requests.ask);
+    expect(detail({ hidden: true })).not.toContain(es.requests.ask);
+    expect(detail(null, [])).not.toContain(es.requests.ask);
+    expect(detail({ id: "p1", title: "Reino", icon: null }, [])).not.toContain(es.requests.ask);
   });
 });

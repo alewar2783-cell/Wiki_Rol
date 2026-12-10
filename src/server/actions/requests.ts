@@ -85,6 +85,31 @@ export async function createKnowledgeRequestFromMention(
   return { ok: true };
 }
 
+const eventInput = z.object({
+  worldSlug: z.string().min(1).max(100),
+  eventId: z.uuid(),
+  message: z.string().trim().min(1).max(1000),
+  evidence: z.array(z.uuid()).max(5),
+});
+
+/** Pide información sobre el «???» de un evento de la línea de tiempo (F11b). */
+export async function createKnowledgeRequestFromEvent(
+  raw: z.input<typeof eventInput>,
+): Promise<RequestOutcome> {
+  const parsed = eventInput.safeParse(raw);
+  if (!parsed.success) return failure(es.requests.errors.reason);
+  const { worldSlug, eventId, message, evidence } = parsed.data;
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("request_from_event", {
+    p_event_id: eventId,
+    p_message: message,
+    p_evidence_page_ids: evidence,
+  });
+  if (error) return failure(requestError(error));
+  revalidatePath(`/w/${worldSlug}/solicitudes`);
+  return { ok: true };
+}
+
 const withdrawInput = z.object({ worldSlug: z.string().min(1).max(100), requestId: z.uuid() });
 
 /** Retira una solicitud pendiente. */

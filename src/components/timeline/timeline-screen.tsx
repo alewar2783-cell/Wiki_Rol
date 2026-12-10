@@ -68,12 +68,15 @@ export function TimelineScreen({
   calendar,
   data,
   editing,
+  journalEntries,
 }: {
   worldSlug: string;
   timelines: TimelineInfo[];
   calendar: Calendar;
   data: Timeline;
   editing?: TimelineEditing | undefined;
+  /** Solo para el jugador que puede pedir información desde un «???». */
+  journalEntries?: { id: string; title: string }[] | undefined;
 }) {
   const router = useRouter();
   const { lanes, events } = data;
@@ -446,6 +449,7 @@ export function TimelineScreen({
           event={open}
           worldSlug={worldSlug}
           onClose={() => select(null)}
+          journalEntries={journalEntries}
           onEdit={editing ? () => openForm(initialFrom(open, data.timeline.id)) : undefined}
         />
       )}

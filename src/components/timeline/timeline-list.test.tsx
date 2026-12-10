@@ -1,10 +1,13 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { type Calendar, exampleCalendar } from "@/engines/calendar";
 import { es } from "@/i18n/es";
 import type { Lane, TimelineEvent } from "@/lib/timeline/types";
 import { EventDetail } from "./event-detail";
 import { TimelineList } from "./timeline-list";
+
+// el detalle trae el formulario de pedir información (F11b), que llama al servidor
+vi.mock("@/server/actions/requests", () => ({}));
 
 const calendar: Calendar = {
   ...exampleCalendar,

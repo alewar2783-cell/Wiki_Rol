@@ -21,6 +21,8 @@ export type MyRequest = {
   /** null: hoy no ves esa página (se muestra "???"). */
   page: { id: string; title: string } | null;
   sourceSnippet: string | null;
+  /** Título del evento de la línea de tiempo desde donde se pidió, si hoy lo ves. */
+  sourceEvent: string | null;
   evidence: { id: string; title: string }[];
 };
 
@@ -39,6 +41,7 @@ export async function getMyRequests(worldId: string): Promise<MyRequest[]> {
     participationLabel: row.participation_label,
     page: row.page_id && row.page_title ? { id: row.page_id, title: row.page_title } : null,
     sourceSnippet: row.source_snippet,
+    sourceEvent: row.source_event,
     evidence: Array.isArray(row.evidence) ? (row.evidence as { id: string; title: string }[]) : [],
   }));
 }
@@ -55,6 +58,8 @@ export type GmRequest = {
   participationLabel: string;
   playerName: string | null;
   page: { id: string; title: string };
+  /** Título del evento de la línea de tiempo desde donde se pidió. */
+  sourceEvent: string | null;
 };
 
 /** Todas las solicitudes del mundo (la base solo se las da al GM). Pendientes primero. */
@@ -71,6 +76,7 @@ export async function getGmRequests(worldId: string): Promise<GmRequest[]> {
     participationLabel: row.participation_label,
     playerName: row.player_name,
     page: { id: row.page_id, title: row.page_title },
+    sourceEvent: row.source_event,
   }));
 }
 
@@ -165,16 +171,23 @@ async function dateTexts(properties: RawReview["properties"]) {
 }
 
 /**
- * El bloque desde donde se pidió, con su página real (REQ-08). Puede estar en otra página que
- * la pedida: el "???" estaba en otro sitio (F6.5). Solo para el GM.
+ * De dónde salió la solicitud (REQ-08), solo para el GM: el evento de la línea de tiempo (F11b) o el
+ * bloque, con su página real; puede estar en otra página que la pedida: el "???" estaba en otro
+ * sitio (F6.5).
  */
 export async function getRequestSource(
   requestId: string,
-): Promise<{ pageId: string; pageTitle: string; text: string } | null> {
+): Promise<{ eventTitle: string } | { pageId: string; pageTitle: string; text: string } | null> {
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase.rpc("knowledge_request_source", { p_request_id: requestId });
   if (!data || typeof data !== "object") return null;
-  const row = data as { page_id: string; page_title: string; text: string | null };
+  const row = data as {
+    event_title?: string;
+    page_id: string;
+    page_title: string;
+    text: string | null;
+  };
+  if (row.event_title) return { eventTitle: row.event_title };
   return { pageId: row.page_id, pageTitle: row.page_title, text: row.text ?? "" };
 }
 

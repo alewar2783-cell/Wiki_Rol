@@ -1011,14 +1011,14 @@ isOneToOne: false
                   ]
                 },"knowledge_requests": {
                   Row: {
-                    "created_at": string,"evidence_page_ids": (string)[],"gm_message": string | null,"id": string,"message": string,"page_id": string,"participation_id": string,"requester_user_id": string,"resolved_at": string | null,"resolved_by": string | null,"revealed": Json | null,"source_block_id": string | null,"status": Database["public"]['Enums']["request_status"],"target_block_id": string | null,"world_id": string
+                    "created_at": string,"evidence_page_ids": (string)[],"gm_message": string | null,"id": string,"message": string,"page_id": string,"participation_id": string,"requester_user_id": string,"resolved_at": string | null,"resolved_by": string | null,"revealed": Json | null,"source_block_id": string | null,"source_event_id": string | null,"status": Database["public"]['Enums']["request_status"],"target_block_id": string | null,"world_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"evidence_page_ids"?: (string)[],"gm_message"?: string | null,"id"?: string,"message": string,"page_id": string,"participation_id": string,"requester_user_id": string,"resolved_at"?: string | null,"resolved_by"?: string | null,"revealed"?: Json | null,"source_block_id"?: string | null,"status"?: Database["public"]['Enums']["request_status"],"target_block_id"?: string | null,"world_id": string
+                    "created_at"?: string,"evidence_page_ids"?: (string)[],"gm_message"?: string | null,"id"?: string,"message": string,"page_id": string,"participation_id": string,"requester_user_id": string,"resolved_at"?: string | null,"resolved_by"?: string | null,"revealed"?: Json | null,"source_block_id"?: string | null,"source_event_id"?: string | null,"status"?: Database["public"]['Enums']["request_status"],"target_block_id"?: string | null,"world_id": string
                   }
                   Update: {
-                    "created_at"?: string,"evidence_page_ids"?: (string)[],"gm_message"?: string | null,"id"?: string,"message"?: string,"page_id"?: string,"participation_id"?: string,"requester_user_id"?: string,"resolved_at"?: string | null,"resolved_by"?: string | null,"revealed"?: Json | null,"source_block_id"?: string | null,"status"?: Database["public"]['Enums']["request_status"],"target_block_id"?: string | null,"world_id"?: string
+                    "created_at"?: string,"evidence_page_ids"?: (string)[],"gm_message"?: string | null,"id"?: string,"message"?: string,"page_id"?: string,"participation_id"?: string,"requester_user_id"?: string,"resolved_at"?: string | null,"resolved_by"?: string | null,"revealed"?: Json | null,"source_block_id"?: string | null,"source_event_id"?: string | null,"status"?: Database["public"]['Enums']["request_status"],"target_block_id"?: string | null,"world_id"?: string
                   }
                   Relationships: [
                     {
@@ -1038,6 +1038,12 @@ isOneToOne: false
       columns: ["source_block_id"]
 isOneToOne: false
       referencedRelation: "blocks"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "knowledge_requests_source_event_id_fkey"
+      columns: ["source_event_id"]
+isOneToOne: false
+      referencedRelation: "timeline_events"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "knowledge_requests_target_block_id_fkey"
@@ -2621,7 +2627,7 @@ isOneToOne: false
                            },
 "gm_knowledge_requests":
 { Args: { "p_world_id": string }; Returns: {
-              "created_at": string,"gm_message": string,"id": string,"message": string,"page_id": string,"page_title": string,"participation_label": string,"player_name": string,"resolved_at": string,"status": Database["public"]['Enums']["request_status"]
+              "created_at": string,"gm_message": string,"id": string,"message": string,"page_id": string,"page_title": string,"participation_label": string,"player_name": string,"resolved_at": string,"source_event": string,"status": Database["public"]['Enums']["request_status"]
             }[]
                            },
 "gm_request":
@@ -2638,6 +2644,7 @@ isOneToOne: false
 "resolved_by": string | null,
 "revealed": Json | null,
 "source_block_id": string | null,
+"source_event_id": string | null,
 "status": Database["public"]['Enums']["request_status"],
 "target_block_id": string | null,
 "world_id": string
@@ -2872,7 +2879,7 @@ isOneToOne: false
                            },
 "my_knowledge_requests":
 { Args: { "p_world_id": string }; Returns: {
-              "created_at": string,"evidence": Json,"gm_message": string,"id": string,"message": string,"page_id": string,"page_title": string,"participation_label": string,"resolved_at": string,"source_snippet": string,"status": Database["public"]['Enums']["request_status"]
+              "created_at": string,"evidence": Json,"gm_message": string,"id": string,"message": string,"page_id": string,"page_title": string,"participation_label": string,"resolved_at": string,"source_event": string,"source_snippet": string,"status": Database["public"]['Enums']["request_status"]
             }[]
                            },
 "my_notifications":
@@ -2925,6 +2932,33 @@ isOneToOne: false
 "pin_unchosen":
 { Args: { "p_chosen": (string)[],"p_page_id": string,"p_parent_block_id": string,"p_part": string,"p_visibility": Database["public"]['Enums']["visibility_level"],"p_visible_to": (string)[] }; Returns: undefined
                            },
+"player_event":
+{ Args: { "p_event_id": string }; Returns: {
+              "created_at": string,
+"eff_owner_user_id": string | null,
+"eff_visibility": Database["public"]['Enums']["visibility_level"],
+"eff_visible_to": (string)[],
+"end_day": number | null,
+"expansion_id": string | null,
+"id": string,
+"lane_id": string | null,
+"page_id": string | null,
+"precision": string,
+"start_day": number,
+"summary": string,
+"timeline_id": string,
+"title": string,
+"updated_at": string,
+"visibility": Database["public"]['Enums']["visibility_level"],
+"visible_to": (string)[],
+"world_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "timeline_events"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "preview_sheet_template_apply":
 { Args: { "p_sheet_ids": (string)[],"p_template_id": string }; Returns: {
               "added": (string)[],"archived": (string)[],"conflicts": (string)[],"restored": (string)[],"sheet_id": string,"updated": (string)[]
@@ -2977,6 +3011,9 @@ isOneToOne: false
                            },
 "replace_room_content":
 { Args: { "p_content": Json,"p_room_id": string }; Returns: undefined
+                           },
+"request_from_event":
+{ Args: { "p_event_id": string,"p_evidence_page_ids"?: (string)[],"p_message": string }; Returns: string
                            },
 "reset_campaign_theme":
 { Args: { "p_campaign_id": string,"p_world_id": string }; Returns: undefined

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { es } from "@/i18n/es";
 import {
   createKnowledgeRequest,
+  createKnowledgeRequestFromEvent,
   createKnowledgeRequestFromMention,
 } from "@/server/actions/requests";
 import { ASK_ABOUT_EVENT, type AskAboutDetail } from "./ask-about-button";
@@ -24,21 +25,25 @@ const field = "border-wiki-border bg-wiki-bg rounded-wiki min-w-0 border px-2 py
  * "Solicitar información" (REQ-01a), "Pedir más sobre esto" de una parte (REQ-01b) y, con clic
  * derecho o manteniendo pulsado un "???", pedir sobre ese enlace desconocido (REQ-01c): un motivo
  * y, si quiere, entradas de su diario como prueba. Pedir no revela nada (REQ-04): de un "???"
- * solo viaja su firma opaca, que traduce el servidor.
+ * solo viaja su firma opaca, que traduce el servidor. En la línea de tiempo (F11b) se pide sobre
+ * el "???" de un evento (`event`): solo viaja el id del evento.
  */
 export function RequestInfo({
   worldSlug,
-  pageId,
   journalEntries,
   showButton = true,
-}: {
+  ...target
+}: (
+  { pageId: string; event?: never } | { event: { id: string; title: string }; pageId?: never }
+) & {
   worldSlug: string;
-  pageId: string;
   /** Entradas del diario del personaje activo, para usarlas como prueba. */
   journalEntries: { id: string; title: string }[];
   /** En su propio diario no hay "Solicitar información" de la página (sí desde un "???"). */
   showButton?: boolean;
 }) {
+  const { pageId, event: timelineEvent } = target;
+  const onPage = pageId !== undefined;
   const [open, setOpen] = useState(false);
   const [part, setPart] = useState<Part | null>(null);
   /** El menú "Solicitar información" abierto sobre un "???" (dónde y cuál). */
@@ -64,14 +69,16 @@ export function RequestInfo({
 
   // Un "Pedir más sobre esto" de un bloque abre el formulario con esa parte
   useEffect(() => {
+    if (!onPage) return;
     const onAsk = (event: Event) =>
       openWith({ kind: "block", ...(event as CustomEvent<AskAboutDetail>).detail });
     window.addEventListener(ASK_ABOUT_EVENT, onAsk);
     return () => window.removeEventListener(ASK_ABOUT_EVENT, onAsk);
-  }, []);
+  }, [onPage]);
 
   // Clic derecho, o mantener pulsado en el móvil, sobre un "???" → menú "Solicitar información"
   useEffect(() => {
+    if (!onPage) return;
     const mentionAt = (target: EventTarget | null): Part | null => {
       const span = target instanceof Element ? target.closest(HIDDEN_MENTION) : null;
       const ref = span?.getAttribute("data-mention-ref");
@@ -108,7 +115,7 @@ export function RequestInfo({
       document.removeEventListener("pointermove", cancel);
       cancel();
     };
-  }, []);
+  }, [onPage]);
 
   const contextMenu = menu && (
     <>
@@ -174,8 +181,14 @@ export function RequestInfo({
         event.preventDefault();
         startBusy(async () => {
           setError(null);
-          const outcome =
-            part?.kind === "mention"
+          const outcome = timelineEvent
+            ? await createKnowledgeRequestFromEvent({
+                worldSlug,
+                eventId: timelineEvent.id,
+                message,
+                evidence,
+              })
+            : part?.kind === "mention"
               ? await createKnowledgeRequestFromMention({
                   worldSlug,
                   ref: part.ref,
@@ -184,7 +197,7 @@ export function RequestInfo({
                 })
               : await createKnowledgeRequest({
                   worldSlug,
-                  pageId,
+                  pageId: target.pageId!,
                   message,
                   sourceBlockId: part?.blockId ?? null,
                   evidence,
@@ -202,7 +215,11 @@ export function RequestInfo({
     >
       <p className="font-bold">{es.requests.title}</p>
       <p className="text-wiki-muted text-xs">{es.requests.hint}</p>
-      {part?.kind === "mention" ? (
+      {timelineEvent ? (
+        <p className="text-wiki-muted text-xs break-words">
+          {es.requests.aboutEvent} {timelineEvent.title}
+        </p>
+      ) : part?.kind === "mention" ? (
         <div className="flex flex-col gap-1">
           <p className="text-wiki-muted text-xs">{es.requests.aboutUnknown}</p>
           <blockquote className="border-wiki-accent text-wiki-muted border-l-2 pl-2 italic">

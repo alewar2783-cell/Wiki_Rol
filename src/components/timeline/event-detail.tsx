@@ -1,4 +1,5 @@
 import { X } from "lucide-react";
+import { RequestInfo } from "@/components/requests/request-info";
 import type { Calendar } from "@/engines/calendar";
 import { es } from "@/i18n/es";
 import { pageHref } from "@/lib/page-path";
@@ -16,6 +17,7 @@ export function EventDetail({
   worldSlug,
   onClose,
   onEdit,
+  journalEntries,
 }: {
   calendar: Calendar;
   lanes: Lane[];
@@ -24,6 +26,8 @@ export function EventDetail({
   onClose: () => void;
   /** Solo si quien mira puede editar. */
   onEdit?: (() => void) | undefined;
+  /** Solo si quien mira puede pedir información: las pruebas que puede adjuntar. */
+  journalEntries?: { id: string; title: string }[] | undefined;
 }) {
   const { page } = event;
   return (
@@ -59,7 +63,18 @@ export function EventDetail({
             {page.title}
           </a>
         ) : (
-          <span className="text-wiki-muted self-start text-sm">{text.hidden}</span>
+          <>
+            <span className="text-wiki-muted self-start text-sm">{text.hidden}</span>
+            {journalEntries && (
+              // cada evento empieza con su formulario vacío
+              <RequestInfo
+                key={event.id}
+                worldSlug={worldSlug}
+                event={{ id: event.id, title: event.title }}
+                journalEntries={journalEntries}
+              />
+            )}
+          </>
         ))}
       {onEdit && (
         <button

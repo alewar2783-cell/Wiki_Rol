@@ -1326,6 +1326,9 @@ export const es = {
     review: "Revisar",
     reviewTitle: (who: string) => `Solicitud de ${who}`,
     askedAbout: "Pidió sobre esta parte:",
+    // F11b: pedido desde el «???» de un evento de la línea de tiempo
+    aboutEvent: "Sobre el enlace desconocido (???) de este evento:",
+    fromTimeline: (event: string) => `Desde la línea de tiempo: ${event}`,
     askedFromUnknown: "Lo pidió desde un enlace desconocido (???) en",
     targetBlock: "Apunta a la parte:",
     theirReason: "Su motivo:",
