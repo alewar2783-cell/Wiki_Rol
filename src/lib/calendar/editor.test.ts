@@ -8,6 +8,7 @@ import {
   jumpYear,
   removeEra,
   monthsChanged,
+  datesShift,
   shiftMonth,
   toInput,
   dateDraft,
@@ -65,6 +66,8 @@ describe("borrador del editor", () => {
     const renamed = draft.months.map((month) => ({ ...month, name: `${month.name}!` }));
     expect(monthsChanged(config, { ...draft, months: renamed })).toBe(false);
     expect(monthsChanged(config, { ...draft, months: draft.months.slice(1) })).toBe(true);
+    expect(datesShift(source, draft)).toBe(false);
+    expect(datesShift(source, { ...draft, epochDay: "7" })).toBe(true);
   });
 });
 

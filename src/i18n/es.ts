@@ -1213,6 +1213,8 @@ export const es = {
       characters: "personaje",
       world_members: "miembro",
       worlds: "mundo",
+      calendars: "calendario",
+      calendar_moons: "luna",
       collections: "colección",
       templates: "plantilla",
       assets: "archivo",

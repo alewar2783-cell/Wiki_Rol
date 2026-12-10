@@ -133,6 +133,11 @@ export function monthsChanged(saved: CalendarConfig, draft: Draft): boolean {
   );
 }
 
+/** ¿Las fechas guardadas se van a leer distinto? Cambian los meses o el día de arranque. */
+export function datesShift(saved: Pick<Calendar, "config" | "epochDay">, draft: Draft): boolean {
+  return monthsChanged(saved.config, draft) || saved.epochDay !== toNumber(draft.epochDay);
+}
+
 const clampYear = (year: number) => Math.min(MAX_YEAR, Math.max(-MAX_YEAR, year));
 
 /** El mes anterior (-1) o siguiente (1), o null si se saldría de ±MAX_YEAR. */

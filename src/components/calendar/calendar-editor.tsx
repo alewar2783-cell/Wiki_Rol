@@ -16,7 +16,7 @@ import {
   type Draft,
   draftErrors,
   draftFrom,
-  monthsChanged,
+  datesShift,
   removeEra,
   toInput,
 } from "@/lib/calendar/editor";
@@ -516,7 +516,7 @@ function CalendarForm({
           ))}
         </ul>
       )}
-      {saved && monthsChanged(saved.config, draft) && (
+      {saved && datesShift(saved, draft) && (
         <p role="status" className="text-wiki-danger text-sm font-semibold">
           {text.monthsWarning}
         </p>
