@@ -18,6 +18,7 @@ const ID = (suffix: string) => `e1d00000-0000-4000-8000-000000000${suffix}`;
 const VESNA = ID("115"); // Capitana Vesna: visible; su grafo local de Ana es ella y Puerto Niebla
 const PUERTO_NIEBLA = ID("102");
 const ALDRIC = ID("106"); // solo conectado con Vesna por un bloque `gm`
+const SOLO_CONEXION = ID("f50"); // visible, pero su única conexión es una manual `gm`: para Ana es una página sin conexiones
 const OASIS = ID("104"); // oculto para Ana (solo Arena), con CANARIO- en el título
 const TRAIDOR = ID("112"); // oculto (solo GM), con CANARIO- en el título
 const VESNA_PAGE = `/w/eldoria/p/${VESNA}`;
@@ -30,6 +31,7 @@ const NOT_FOR_BRUNO = [
   "CANARIO-f40a6c13", // papelera
   "CANARIO-7b5d2c90", // criatura oculta del bestiario
   "CANARIO-7e2c94b1", // el bloque `gm` de Aldric III
+  "CANARIO-conexion", // las conexiones manuales ocultas (F10b)
 ];
 
 /** El lienzo que se ve ahora (las pantallas anteriores siguen ocultas en el HTML). */
@@ -118,7 +120,9 @@ test("Ana ve menos que el GM: lo oculto no llega ni al lienzo ni a la lista, y �
   expect(Object.keys(positions)).toHaveLength(anaCounts.nodes);
   expect(positions).toHaveProperty([VESNA]);
   expect(positions).toHaveProperty([PUERTO_NIEBLA]);
-  for (const hidden of [ALDRIC, OASIS, TRAIDOR]) expect(positions).not.toHaveProperty([hidden]);
+  for (const hidden of [ALDRIC, OASIS, TRAIDOR, SOLO_CONEXION]) {
+    expect(positions).not.toHaveProperty([hidden]);
+  }
 
   // …y en la lista, una fila por arista, sin CANARIO- y sin la mención del bloque `gm`
   const anaTable = await showList(ana.page);
@@ -126,6 +130,15 @@ test("Ana ve menos que el GM: lo oculto no llega ni al lienzo ni a la lista, y �
   await expect(anaTable).not.toContainText("CANARIO-");
   await expect(anaTable.getByRole("row").filter({ hasText: "Aldric III" })).toHaveCount(0);
   await expect(anaTable.getByRole("row").filter({ hasText: "El traidor" })).toHaveCount(0);
+  await expect(anaTable.getByRole("row").filter({ hasText: "Nodo solo-conexion" })).toHaveCount(0);
+  // …sí la manual revelada a todos, con su etiqueta
+  await expect(
+    anaTable
+      .getByRole("row")
+      .filter({ hasText: "Aliados" })
+      .filter({ hasText: "Araña de sangre" })
+      .filter({ hasText: "Puerto Niebla" }),
+  ).toHaveCount(1);
   await expect(
     anaTable
       .getByRole("row")
@@ -142,6 +155,20 @@ test("Ana ve menos que el GM: lo oculto no llega ni al lienzo ni a la lista, y �
   expect(gmCounts.nodes).toBeGreaterThan(anaCounts.nodes);
   expect(gmCounts.edges).toBeGreaterThan(anaCounts.edges);
   const gmTable = await showList(gm.page);
+  // …incluidas las manuales ocultas y la página que solo ellas conectan
+  await expect(
+    gmTable
+      .getByRole("row")
+      .filter({ hasText: "CANARIO-conexion-oculta" })
+      .filter({ hasText: "Puerto Niebla" })
+      .filter({ hasText: "Araña de pantano" }),
+  ).toHaveCount(1);
+  await expect(
+    gmTable
+      .getByRole("row")
+      .filter({ hasText: "CANARIO-conexion-huerfana" })
+      .filter({ hasText: "Nodo solo-conexion" }),
+  ).toHaveCount(1);
   await expect(
     gmTable
       .getByRole("row")
@@ -241,10 +268,11 @@ test("el filtro por colección, las páginas sin conexiones y los avisos de vac�
   const world = await readyCanvas(page);
   const worldCounts = await counts(world);
 
-  // Relaciones y menciones se pueden apagar: sin relaciones solo quedan las dos menciones entre Vesna y Puerto Niebla
+  // Relaciones y menciones se pueden apagar: sin relaciones solo quedan las dos menciones entre Vesna y Puerto Niebla y
+  // la conexión manual «Aliados» (revelada a todos en el seed; las manuales ocultas no le llegan a Ana)
   const relations = page.getByRole("checkbox", { name: "Relaciones" });
   await relations.uncheck();
-  await expect(world).toHaveAttribute("data-graph-edges", "2");
+  await expect(world).toHaveAttribute("data-graph-edges", "3");
   await readyCanvas(page);
   await relations.check();
   await expect(world).toHaveAttribute("data-graph-edges", String(worldCounts.edges));

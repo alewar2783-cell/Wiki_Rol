@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { contrastRatio } from "@/lib/theme/contrast";
-import { collectionColors, edgeStyle, nodeIconUrl, nodeSize } from "./style";
-import type { GraphCollection } from "./types";
+import { collectionColors, edgeStyle, manualColor, nodeIconUrl, nodeSize } from "./style";
+import { MANUAL_COLORS, type GraphCollection } from "./types";
 
 const UUID = "11111111-1111-4111-8111-111111111111";
 
@@ -79,6 +79,26 @@ describe("edgeStyle", () => {
     expect(relation.arrow).toBe(true);
     expect(relation.opacityKey).toBe("normal");
     expect(relation.width).toBeGreaterThan(edgeStyle("mention").width);
+  });
+});
+
+describe("edgeStyle manual", () => {
+  it("es solida, con color del tema y flecha solo si es dirigida", () => {
+    const plain = edgeStyle("manual", { color: "red", directed: false });
+    expect(plain.arrow).toBe(false);
+    expect(plain.dashed).toBe(false);
+    expect(plain.color).toBe(manualColor("red"));
+    expect(edgeStyle("manual", { color: "red", directed: true }).arrow).toBe(true);
+  });
+
+  it("la oculta (solo GM) es punteada", () => {
+    expect(edgeStyle("manual", { color: "gold", hidden: true }).dashed).toBe(true);
+    expect(edgeStyle("relation").dashed).toBe(false);
+  });
+
+  it("sin color usa gray y hay un color distinto por nombre", () => {
+    expect(edgeStyle("manual").color).toBe(manualColor("gray"));
+    expect(new Set(MANUAL_COLORS.map(manualColor)).size).toBe(8);
   });
 });
 

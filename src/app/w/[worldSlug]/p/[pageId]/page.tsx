@@ -541,7 +541,14 @@ async function PageContent({
       {/* F10a: el grafo local de la página (las del diario no son parte del grafo). Cytoscape y los
           datos se cargan recién al desplegar el panel */}
       {!journal && (page.kind === "page" || page.kind === "folder") && (
-        <LocalGraphPanel key={page.id} pageId={page.id} worldSlug={world.slug} />
+        <LocalGraphPanel
+          key={page.id}
+          pageId={page.id}
+          worldSlug={world.slug}
+          pageTitle={page.title}
+          canEdit={editing}
+          groups={editing ? audienceOptions : null}
+        />
       )}
 
       {editing && audienceOptions && (

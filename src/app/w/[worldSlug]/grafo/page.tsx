@@ -6,6 +6,7 @@ import { GraphScreen } from "@/components/graph/graph-screen";
 import { es } from "@/i18n/es";
 import { parseGraphParams } from "@/lib/graph/params";
 import { getGraph } from "@/server/queries/graph";
+import { getAudienceOptions } from "@/server/queries/pages";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
 
@@ -34,6 +35,9 @@ async function GraphContent({
   const viewAs = await getViewAs(world);
   const graphParams = parseGraphParams(query);
   const data = await getGraph(world.id, graphParams, viewAs?.id);
+  // Solo el GM sin «Ver como…» edita el grafo (el cliente además exige puntero fino: escritorio)
+  const canEdit = world.myRole === "gm" && !viewAs;
+  const groups = canEdit ? await getAudienceOptions(world.id) : null;
 
   // El mundo y la pertenencia ya se resolvieron: `null` acá es un fallo (p. ej. el tiempo de espera de la
   // base), no una página que no existe.
@@ -41,7 +45,13 @@ async function GraphContent({
     <div className="flex flex-col gap-4">
       <h1 className="text-2xl font-bold">{es.graph.title}</h1>
       {data ? (
-        <GraphScreen data={data} params={graphParams} worldSlug={world.slug} />
+        <GraphScreen
+          data={data}
+          params={graphParams}
+          worldSlug={world.slug}
+          canEdit={canEdit}
+          groups={groups}
+        />
       ) : (
         <GraphNoticeView kind="error" worldSlug={world.slug} />
       )}

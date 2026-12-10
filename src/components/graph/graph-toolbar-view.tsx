@@ -20,6 +20,11 @@ type Props = {
   mode: Mode;
   onToggleKind(kind: GraphEdgeKind): void;
   onModeChange(mode: Mode): void;
+  /** Herramientas del GM (escritorio, sin «Ver como…»): «Conectar» y «Soltar todos». */
+  canEdit?: boolean;
+  connectMode?: boolean;
+  onToggleConnect?(): void;
+  onUnpinAll?(): void;
 };
 
 const HOPS = Array.from({ length: GRAPH_MAX_HOPS }, (_, index) => (index + 1) as 1 | 2 | 3);
@@ -27,6 +32,7 @@ const HOPS = Array.from({ length: GRAPH_MAX_HOPS }, (_, index) => (index + 1) as
 const KINDS: { kind: GraphEdgeKind; label: string }[] = [
   { kind: "mention", label: es.graph.kindMention },
   { kind: "relation", label: es.graph.kindRelation },
+  { kind: "manual", label: es.graph.kindManual },
 ];
 
 const chipClass = (active: boolean) =>
@@ -44,6 +50,10 @@ export function GraphToolbarView({
   mode,
   onToggleKind,
   onModeChange,
+  canEdit = false,
+  connectMode = false,
+  onToggleConnect,
+  onUnpinAll,
 }: Props) {
   const toggleCollection = (id: string): string[] =>
     params.collectionIds.includes(id)
@@ -133,6 +143,23 @@ export function GraphToolbarView({
         >
           {es.graph.showOrphans}
         </Link>
+
+        {canEdit && (
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              aria-pressed={connectMode}
+              title={es.graph.connectHint}
+              onClick={onToggleConnect}
+              className={chipClass(connectMode)}
+            >
+              {es.graph.connect}
+            </button>
+            <button type="button" onClick={onUnpinAll} className={chipClass(false)}>
+              {es.graph.unpinAll}
+            </button>
+          </div>
+        )}
 
         <label className="ml-auto flex items-center gap-2 text-sm">
           <input

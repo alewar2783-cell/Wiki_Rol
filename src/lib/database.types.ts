@@ -907,6 +907,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"graph_positions": {
+                  Row: {
+                    "campaign_id": string | null,"page_id": string,"pinned": boolean,"updated_at": string,"world_id": string,"x": number,"y": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "campaign_id"?: string | null,"page_id": string,"pinned"?: boolean,"updated_at"?: string,"world_id": string,"x": number,"y": number
+                  }
+                  Update: {
+                    "campaign_id"?: string | null,"page_id"?: string,"pinned"?: boolean,"updated_at"?: string,"world_id"?: string,"x"?: number,"y"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "graph_positions_campaign_id_fkey"
+      columns: ["campaign_id"]
+isOneToOne: false
+      referencedRelation: "campaigns"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "graph_positions_page_id_world_id_fkey"
+      columns: ["page_id","world_id"]
+isOneToOne: false
+      referencedRelation: "pages"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "graph_positions_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"image_edits": {
                   Row: {
                     "annotations": NonNullable<Json>,"asset_id": string,"created_at": string,"created_by": string | null,"filters": NonNullable<Json>,"height": number,"source_asset_id": string,"width": number,"world_id": string
@@ -1023,14 +1055,14 @@ isOneToOne: false
                   ]
                 },"links": {
                   Row: {
-                    "created_at": string,"id": number,"kind": string,"source_block_id": string | null,"source_page_id": string,"source_property_value_id": string | null,"target_page_id": string,"world_id": string
+                    "color": string | null,"created_at": string,"created_by": string | null,"directed": boolean | null,"eff_owner_user_id": string | null,"eff_visibility": Database["public"]['Enums']["visibility_level"],"eff_visible_to": (string)[],"id": number,"kind": string,"label": string | null,"source_block_id": string | null,"source_page_id": string,"source_property_value_id": string | null,"target_page_id": string,"visibility": Database["public"]['Enums']["visibility_level"],"visible_to": (string)[],"world_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: never,"kind"?: string,"source_block_id"?: string | null,"source_page_id": string,"source_property_value_id"?: string | null,"target_page_id": string,"world_id": string
+                    "color"?: string | null,"created_at"?: string,"created_by"?: string | null,"directed"?: boolean | null,"eff_owner_user_id"?: string | null,"eff_visibility"?: Database["public"]['Enums']["visibility_level"],"eff_visible_to"?: (string)[],"id"?: never,"kind"?: string,"label"?: string | null,"source_block_id"?: string | null,"source_page_id": string,"source_property_value_id"?: string | null,"target_page_id": string,"visibility"?: Database["public"]['Enums']["visibility_level"],"visible_to"?: (string)[],"world_id": string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: never,"kind"?: string,"source_block_id"?: string | null,"source_page_id"?: string,"source_property_value_id"?: string | null,"target_page_id"?: string,"world_id"?: string
+                    "color"?: string | null,"created_at"?: string,"created_by"?: string | null,"directed"?: boolean | null,"eff_owner_user_id"?: string | null,"eff_visibility"?: Database["public"]['Enums']["visibility_level"],"eff_visible_to"?: (string)[],"id"?: never,"kind"?: string,"label"?: string | null,"source_block_id"?: string | null,"source_page_id"?: string,"source_property_value_id"?: string | null,"target_page_id"?: string,"visibility"?: Database["public"]['Enums']["visibility_level"],"visible_to"?: (string)[],"world_id"?: string
                   }
                   Relationships: [
                     {
@@ -2231,6 +2263,9 @@ isOneToOne: false
 "create_knowledge_request_from_mention":
 { Args: { "p_evidence_page_ids"?: (string)[],"p_message": string,"p_ref": string }; Returns: string
                            },
+"create_manual_link":
+{ Args: { "p_color": string,"p_directed": boolean,"p_label": string,"p_source": string,"p_target": string,"p_visibility"?: Database["public"]['Enums']["visibility_level"],"p_visible_to"?: (string)[],"p_world_id": string }; Returns: number
+                           },
 "create_mini_sheet":
 { Args: { "p_name": string,"p_owner_participation_id"?: string,"p_playthrough_id": string,"p_template_id"?: string }; Returns: string
                            },
@@ -2263,6 +2298,9 @@ isOneToOne: false
                            },
 "delete_catalog_item":
 { Args: { "p_id": string }; Returns: undefined
+                           },
+"delete_manual_link":
+{ Args: { "p_link_id": number }; Returns: undefined
                            },
 "delete_mini_sheet":
 { Args: { "p_sheet_id": string }; Returns: undefined
@@ -2778,6 +2816,9 @@ isOneToOne: false
                            },
 "parts_seeing":
 { Args: { "p_eff_visibility": Database["public"]['Enums']["visibility_level"],"p_eff_visible_to": (string)[],"p_world_id": string }; Returns: (string)[]
+                           },
+"pin_graph_nodes":
+{ Args: { "p_nodes": Json,"p_world_id": string }; Returns: number
                            },
 "pin_unchosen":
 { Args: { "p_chosen": (string)[],"p_page_id": string,"p_parent_block_id": string,"p_part": string,"p_visibility": Database["public"]['Enums']["visibility_level"],"p_visible_to": (string)[] }; Returns: undefined
@@ -3301,8 +3342,14 @@ isOneToOne: false
 "undo_sheet_ability_use":
 { Args: { "p_sheet_id": string }; Returns: Json
                            },
+"unpin_graph_nodes":
+{ Args: { "p_page_ids"?: (string)[],"p_world_id": string }; Returns: number
+                           },
 "update_catalog_item":
 { Args: { "p_id": string,"p_patch": Json }; Returns: undefined
+                           },
+"update_manual_link":
+{ Args: { "p_color": string,"p_directed": boolean,"p_label": string,"p_link_id": number,"p_swap"?: boolean,"p_visibility": Database["public"]['Enums']["visibility_level"],"p_visible_to": (string)[] }; Returns: undefined
                            },
 "update_mini_sheet":
 { Args: { "p_patch": Json,"p_sheet_id": string }; Returns: undefined
