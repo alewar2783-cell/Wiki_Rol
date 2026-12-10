@@ -62,7 +62,9 @@ puedan ver. No pueden cambiar nada.
 
 ## Qué probar
 
-> **Estado (2026-12-10):** E2E_ESTADO
+> **Estado (2026-12-10):** las pruebas automáticas de esta entrega pasan en la compu (base de datos, unitarias, build y los
+> recorridos de navegador de calendarios y del canario, con la app compilada). Para que pasaran hubo que acelerar a mano,
+> solo en la base local, una consulta vieja del Bestiario (ver el último punto de «Límites»). Falta tu prueba a mano.
 
 ### En tu compu, con el mundo de prueba
 
@@ -134,6 +136,9 @@ mundo y dos cuentas.
 - Si recuperás un punto de guardado viejo, una fecha puede apuntar a un calendario que ya borraste: dice «Fecha
   (calendario borrado)». En la ficha de la página podés elegirle otro; desde el menú de la columna de una tabla, no.
 - Las fechas no entran en las fichas de personaje ni en las fórmulas.
+- **Si en tu compu el «Bestiario» aparece sin la tabla** (pasos 13 a 17): no es por los calendarios. Es una consulta que ya
+  existía, tarda mucho con las 300 criaturas de prueba y la base la corta a los 8 segundos. Está anotado para arreglarlo
+  aparte; mientras tanto podés probar las fechas en la tabla con otra colección más chica.
 
 ## Qué hay (para quien programa)
 
