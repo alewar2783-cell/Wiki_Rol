@@ -781,3 +781,21 @@ insert into public.graph_positions (world_id, campaign_id, page_id, x, y, pinned
 select 'e1d00000-0000-4000-8000-000000000001', null, p.id, v.x, v.y, true
 from (values ('Araña de sangre', -300, 150), ('Araña de tormenta', 300, 150)) as v (title, x, y)
 join public.pages p on p.world_id = 'e1d00000-0000-4000-8000-000000000001' and p.title = v.title;
+
+-- ── Calendario de ejemplo (F11a) ──────────────────────────────────────
+-- El mismo ejemplo que la app propone al crear uno (src/engines/calendar/example.ts), con dos lunas: «Selene», que ven
+-- todos, y la secreta «Ira», solo del GM. Su nombre lleva CANARIO-…: no puede llegarle a Ana ni a Bruno.
+insert into public.calendars (id, world_id, name, epoch_day, config, is_default) values
+  ('e1d00000-0000-4000-8000-000000000ca1', 'e1d00000-0000-4000-8000-000000000001', 'Calendario de Eldoria', 0,
+   '{"months": [{"name": "Albor", "days": 30}, {"name": "Brumal", "days": 30}, {"name": "Cosecha", "days": 30},
+                {"name": "Deshielo", "days": 30}, {"name": "Estío", "days": 30}, {"name": "Fulgor", "days": 30},
+                {"name": "Germinal", "days": 30}, {"name": "Helada", "days": 30}, {"name": "Ígneo", "days": 30},
+                {"name": "Jade", "days": 30}, {"name": "Luminar", "days": 30}, {"name": "Mistral", "days": 30}],
+     "weekdays": ["Lunadía", "Fuegodía", "Aguadía", "Vientodía", "Tierradía", "Estrelladía", "Soldía"],
+     "weekStyle": "continuous",
+     "eras": [{"name": "Era de Hierro", "abbr": "E.H.", "startYear": 1}],
+     "beforeEra": {"name": "Antes del Cataclismo", "abbr": "A.C."}}',
+   true);
+insert into public.calendar_moons (world_id, calendar_id, name, cycle_days, offset_days, color, secret, position) values
+  ('e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000ca1', 'Selene', 29, 0, 'plata', false, 0),
+  ('e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000ca1', 'Ira CANARIO-6b1d9f3a-luna', 41, 0, 'rojo', true, 1);

@@ -39,12 +39,15 @@ export function InfoboxFrame({ title, children }: { title: string; children: Rea
 
 /** El valor de una propiedad o celda como texto plano (vista previa, ordenar, filtrar). */
 export function plainValue(
-  property: Pick<InfoboxProperty, "type" | "options" | "value">,
+  property: Pick<InfoboxProperty, "type" | "options" | "value" | "calendar" | "calendarError">,
 ): string | null {
-  return valueText(property.type, property.options, property.value, [
-    es.infobox.yes,
-    es.infobox.no,
-  ]);
+  return valueText(
+    property.type,
+    property.options,
+    property.value,
+    [es.infobox.yes, es.infobox.no],
+    property.calendarError ? undefined : property.calendar,
+  );
 }
 
 /** Las páginas de una relación: enlaces (con vista previa) o ??? si no las ves (DB-06). */

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { exampleCalendar } from "@/engines/calendar";
 import { optionIds, relatedPageIds, relatedPages, valueText } from "./values";
 
 const options = [
@@ -50,5 +51,31 @@ describe("valueText", () => {
 
   it("lee las etiquetas elegidas", () => {
     expect(optionIds({ option_ids: ["a", 3, "b"] })).toEqual(["a", "b"]);
+  });
+});
+
+describe("valueText con una fecha", () => {
+  const calendar = { ...exampleCalendar, id: "c1", isDefault: true, moons: [] };
+  const date = (value: Record<string, unknown>, one: typeof calendar | null | undefined) =>
+    valueText("date", [], value, undefined, one);
+
+  it("la escribe con el calendario de la propiedad y la precisión guardada", () => {
+    expect(date({ day: 41, precision: "day" }, calendar)).toBe("12 de Brumal de 1 E.H.");
+    expect(date({ day: 41, precision: "month" }, calendar)).toBe("Brumal de 1 E.H.");
+    expect(date({ day: 41, precision: "year" }, calendar)).toBe("1 E.H.");
+  });
+
+  it("sin día está vacía, con o sin calendario", () => {
+    expect(date({ day: null, precision: "day" }, calendar)).toBeNull();
+    expect(date({ day: null, precision: "day" }, null)).toBeNull();
+    expect(date({}, null)).toBeNull();
+  });
+
+  it("con el calendario borrado lo dice", () => {
+    expect(date({ day: 41, precision: "day" }, null)).toBe("Fecha (calendario borrado)");
+  });
+
+  it("si no se pudieron leer los calendarios no lo da por borrado", () => {
+    expect(date({ day: 41, precision: "day" }, undefined)).toBe("Fecha (no disponible)");
   });
 });

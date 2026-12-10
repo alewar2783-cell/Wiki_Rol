@@ -203,6 +203,10 @@ Función nueva que el usuario pidió después de las mazmorras: una herramienta 
 - **Inicio de campaña**, eventos de partida después del inicio, vista por partida, sección "En tu partida…" en las páginas. (TL-10..14, PG-08)
 - **Misiones / eventos predeterminados** con estado por partida y diario de misiones. (QST-01..06)
 
+La F11 se entrega en cuatro partes: **a** calendarios, **b** línea de tiempo del mundo, **c** partidas y «En tu partida…», **d** misiones.
+
+**Hecho 11a Calendarios (en local, 2026-12-10) ✅:** el GM crea calendarios por mundo en **Ajustes → Calendarios** (meses, semana, eras y hasta 6 lunas, alguna **secreta**); todos tienen la pantalla **«Calendario»** con las fases de las lunas, y las fichas y tablas ganan la propiedad **«Fecha»** (se ordena y se filtra con «antes de» / «desde»). Motor puro en `src/engines/calendar/`. Falta antes de usarlo en la nube: merge y `db push`. ([guía F11a](guias/F11a-calendarios.md))
+
 ## F12 — Pulido y extras (continuo)
 - Rendimiento (NFR-02/03), accesibilidad, PWA instalable (NFR-04b), exportación completa de mundo (NFR-07), CSV (DB-12), presets de tema, plantillas de ejemplo (TPL-05), otras notaciones de dados (DICE-02b), audio para todos (AUD-05), relaciones bidireccionales (DB-05), vista de sesión (SES-04).
 - **Importador de Obsidian** (IMP-01).

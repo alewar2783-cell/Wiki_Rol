@@ -139,6 +139,52 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"calendar_moons": {
+                  Row: {
+                    "calendar_id": string,"color": string,"cycle_days": number,"id": string,"name": string,"offset_days": number,"position": number,"secret": boolean,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "calendar_id": string,"color": string,"cycle_days": number,"id"?: string,"name": string,"offset_days"?: number,"position": number,"secret"?: boolean,"world_id": string
+                  }
+                  Update: {
+                    "calendar_id"?: string,"color"?: string,"cycle_days"?: number,"id"?: string,"name"?: string,"offset_days"?: number,"position"?: number,"secret"?: boolean,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "calendar_moons_calendar_id_world_id_fkey"
+      columns: ["calendar_id","world_id"]
+isOneToOne: false
+      referencedRelation: "calendars"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "calendar_moons_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"calendars": {
+                  Row: {
+                    "config": NonNullable<Json>,"created_at": string,"epoch_day": number,"id": string,"is_default": boolean,"name": string,"updated_at": string,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "config": NonNullable<Json>,"created_at"?: string,"epoch_day"?: number,"id"?: string,"is_default"?: boolean,"name": string,"updated_at"?: string,"world_id": string
+                  }
+                  Update: {
+                    "config"?: NonNullable<Json>,"created_at"?: string,"epoch_day"?: number,"id"?: string,"is_default"?: boolean,"name"?: string,"updated_at"?: string,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "calendars_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"campaign_expansions": {
                   Row: {
                     "campaign_id": string,"enabled_at": string,"expansion_id": string,"world_id": string
@@ -2378,6 +2424,9 @@ isOneToOne: false
               "actor_name": string,"at": string,"id": number,"new_row": Json,"old_row": Json,"op": string,"page_id": string,"page_title": string,"row_id": string,"table_name": string,"via": string
             }[]
                            },
+"get_calendars":
+{ Args: { "p_as_participation"?: string,"p_world_id": string }; Returns: Json
+                           },
 "get_catalog_effect_lines":
 { Args: { "p_world_id": string }; Returns: Json
                            },
@@ -2887,6 +2936,9 @@ isOneToOne: false
 "roll_dice":
 { Args: { "p_expression": string,"p_modifiers"?: Json,"p_original_formula"?: string,"p_source_label"?: string,"p_source_page_id"?: string,"p_visibility"?: Database["public"]['Enums']["roll_visibility"],"p_world_id": string }; Returns: Json
                            },
+"save_calendar":
+{ Args: { "p_config": Json,"p_epoch_day": number,"p_id": string,"p_moons": Json,"p_name": string,"p_world_id": string }; Returns: string
+                           },
 "save_item_to_catalog":
 { Args: { "p_item_id": string }; Returns: string
                            },
@@ -2933,6 +2985,9 @@ isOneToOne: false
                            },
 "set_current_playthrough":
 { Args: { "p_playthrough_id"?: string,"p_world_id": string }; Returns: undefined
+                           },
+"set_default_calendar":
+{ Args: { "p_id": string }; Returns: undefined
                            },
 "set_default_sheet_template":
 { Args: { "p_template_id": string,"p_world_id": string }; Returns: undefined
@@ -3352,7 +3407,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "asset_kind": "image"|"audio"|"map"|"other","campaign_status": "planned"|"active"|"finished","character_status": "active"|"retired"|"dead","member_role": "gm"|"player","page_kind": "page"|"folder"|"item"|"ability","participation_status": "active"|"left"|"dead","playthrough_status": "active"|"paused"|"finished","property_type": "text"|"number"|"select"|"checkbox"|"image"|"multi_select"|"relation"|"audio","request_status": "pending"|"approved"|"partially_approved"|"rejected","roll_visibility": "all"|"private"|"gm","sheet_field_kind": "number"|"dice"|"text"|"checkbox"|"resource"|"training"|"status"|"slot","sheet_field_origin": "template"|"player","visibility_level": "gm"|"all"|"custom"|"private"
+            "asset_kind": "image"|"audio"|"map"|"other","campaign_status": "planned"|"active"|"finished","character_status": "active"|"retired"|"dead","member_role": "gm"|"player","page_kind": "page"|"folder"|"item"|"ability","participation_status": "active"|"left"|"dead","playthrough_status": "active"|"paused"|"finished","property_type": "text"|"number"|"select"|"checkbox"|"image"|"multi_select"|"relation"|"audio"|"date","request_status": "pending"|"approved"|"partially_approved"|"rejected","roll_visibility": "all"|"private"|"gm","sheet_field_kind": "number"|"dice"|"text"|"checkbox"|"resource"|"training"|"status"|"slot","sheet_field_origin": "template"|"player","visibility_level": "gm"|"all"|"custom"|"private"
           }
           CompositeTypes: {
             "journal_owner": {
@@ -3474,7 +3529,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "asset_kind": ["image", "audio", "map", "other"],"campaign_status": ["planned", "active", "finished"],"character_status": ["active", "retired", "dead"],"member_role": ["gm", "player"],"page_kind": ["page", "folder", "item", "ability"],"participation_status": ["active", "left", "dead"],"playthrough_status": ["active", "paused", "finished"],"property_type": ["text", "number", "select", "checkbox", "image", "multi_select", "relation", "audio"],"request_status": ["pending", "approved", "partially_approved", "rejected"],"roll_visibility": ["all", "private", "gm"],"sheet_field_kind": ["number", "dice", "text", "checkbox", "resource", "training", "status", "slot"],"sheet_field_origin": ["template", "player"],"visibility_level": ["gm", "all", "custom", "private"]
+            "asset_kind": ["image", "audio", "map", "other"],"campaign_status": ["planned", "active", "finished"],"character_status": ["active", "retired", "dead"],"member_role": ["gm", "player"],"page_kind": ["page", "folder", "item", "ability"],"participation_status": ["active", "left", "dead"],"playthrough_status": ["active", "paused", "finished"],"property_type": ["text", "number", "select", "checkbox", "image", "multi_select", "relation", "audio", "date"],"request_status": ["pending", "approved", "partially_approved", "rejected"],"roll_visibility": ["all", "private", "gm"],"sheet_field_kind": ["number", "dice", "text", "checkbox", "resource", "training", "status", "slot"],"sheet_field_origin": ["template", "player"],"visibility_level": ["gm", "all", "custom", "private"]
           }
         }
 } as const

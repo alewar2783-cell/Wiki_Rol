@@ -13,6 +13,7 @@ export const propertyTypes = [
   "image",
   "audio",
   "relation",
+  "date",
 ] as const;
 export type PropertyType = (typeof propertyTypes)[number];
 
@@ -24,12 +25,17 @@ export type SelectOption = z.infer<typeof selectOptionSchema>;
 
 export const MAX_RELATED_PAGES = 50;
 
+/** El mismo tope que exige la base para los números de día. */
+const MAX_DAY = 1_000_000_000_000;
+
 export const propertyConfigSchema = z.object({
   options: z.array(selectOptionSchema).max(50).optional(),
   /** Relación: solo páginas de esta colección. */
   collection_id: z.uuid().optional(),
   /** Relación: false = una sola página (por defecto, varias). */
   multiple: z.boolean().optional(),
+  /** Fecha: con qué calendario se lee el número de día. */
+  calendar_id: z.uuid().optional(),
 });
 export type PropertyConfig = z.infer<typeof propertyConfigSchema>;
 
@@ -44,7 +50,13 @@ export const propertyValueSchemas = {
   audio: z.object({ asset_id: z.uuid().nullable() }),
   // Se guarda la lista de ids; al leer, la base la cambia por títulos o ??? (DB-06)
   relation: z.object({ page_ids: z.array(z.uuid()).max(MAX_RELATED_PAGES) }),
+  date: z.object({
+    day: z.int().min(-MAX_DAY).max(MAX_DAY).nullable(),
+    precision: z.enum(["year", "month", "day"]),
+  }),
 } satisfies Record<PropertyType, z.ZodType>;
+
+export type DateValue = z.infer<typeof propertyValueSchemas.date>;
 
 export function parsePropertyValue(type: PropertyType, value: unknown) {
   return propertyValueSchemas[type].safeParse(value);

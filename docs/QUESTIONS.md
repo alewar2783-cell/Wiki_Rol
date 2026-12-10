@@ -85,13 +85,6 @@
 | G-06 | ¿Las **entradas de diario** deben aparecer en el grafo? (Hoy no: son un espacio personal.) | No; se suman después si lo pedís. | 🟢 |
 | G-07 | ¿Hace falta **Sigma.js** (WebGL) si un mundo pasa de ~1 500 páginas visibles? Hoy se pide filtrar por colección. | Solo si Cytoscape no alcanza. | 🟢 |
 
-### T. Calendario
-
-| ID | Pregunta | Propuesta por defecto | |
-|---|---|---|---|
-| T-02 | ¿Necesitas precisión de **horas** en eventos? | No; año/mes/día. | 🟢 |
-| T-03 | ¿Hacen falta **semanas** con días con nombre ("Lunadía, Fuegodía…")? | Opcionales en el calendario. | 🟢 |
-
 ### B. Auditoría y respaldos
 
 | ID | Pregunta | Propuesta por defecto | |
@@ -168,6 +161,8 @@
 | X-03 | Se puede **desactivar** a mitad de partida; los valores de las fichas se conservan ocultos por si se reactiva. | 2026-10-19 | SPECS |
 | X-04 | La expansión es **del mundo**, pero se **habilita por campaña, una por una** (nunca para todas a la vez). | 2026-10-19 | SPECS, DATA_MODEL, PERMISSIONS |
 | X-05 | Por ahora las expansiones **solo añaden**. Que puedan **cambiar** información existente queda como mejora futura (EXP-09). | 2026-10-19 | SPECS, ROADMAP |
+| T-02 | **Sin horas:** una fecha es año, mes y día (y se puede dejar solo el año o el mes). | 2026-12-09 | DATA_MODEL |
+| T-03 | **Semanas opcionales** con días con nombre; cada calendario elige si la semana sigue de largo o cada mes arranca en el primer día. | 2026-12-09 | DATA_MODEL |
 | T-04 | Eventos planeados se crean en **varias partidas** (una copia por partida). Además: **eventos predeterminados / misiones** que aparecen en las partidas y ocurren antes o después según lo que pase en cada una. | 2026-10-19 | SPECS, DATA_MODEL, ROADMAP |
 | T-05 | "Convertir en historia del mundo" manual, decidido por el GM. | 2026-10-19 | SPECS |
 | W-10 | Roll log y niebla de mapas: **solo de las partidas propias**. | 2026-10-19 | SPECS, PERMISSIONS |

@@ -85,6 +85,8 @@ wiki-rol/
 │   │       ├── db/[collectionId]/# Colección con sus vistas
 │   │       ├── map/[mapId]/
 │       ├── imagen/[assetId]/editar/       # Editor de imágenes (F9a, solo GM; Konva); ../ (sin editar) es el archivo de la imagen
+│   │       ├── calendario/                    # Calendario del mundo (F11a): grilla del mes con las fases de las lunas, para todos
+│   │       ├── ajustes/calendarios/           # Editor de calendarios (F11a, solo GM)
 │   │       ├── timeline/[timelineId]/
 │   │       ├── grafo/                         # Grafo de conexiones (F10a): pantalla y filtros por la dirección
 │   │       ├── mazmorras/[dungeonId]/         # Mazmorras (etapas 1 a 3): la lista y la pantalla de una mazmorra (el GM ve el editor; un jugador, la vista de jugador) (`?piso=` elige el piso; la página carga también el estado de la partida en curso y, para el GM, la lista de jugadores de la partida)
@@ -103,6 +105,7 @@ wiki-rol/
 │   │   ├── graph/                # Grafo (F10a): lienzo Cytoscape, barra de filtros, lista, avisos, vista previa y panel «Conexiones» (partes *View testeables)
 │   │   ├── combat/               # Simulador de combate (parte 1): armado de bandos, enemigo rápido, editor «¿Y si…?», corrida y registro (partes *View puras) — lógica en lib/combat/ y engines/combat/
 │   │   ├── dungeons/             # Mazmorras (etapas 1, 2a, 2b y 3, con la vista de jugadores en `player-*.tsx`): plano SVG, ficha, barra de herramientas, gestos, formularios, generador, bloque y modo «Dirigir» (barra, panel, pincel de niebla, fichas de jugadores, ganchos; partes *View puras y testeables) — lógica pura en lib/dungeons/
+│   │   ├── calendar/             # Calendarios (F11a): pantalla, mes, dibujo de la luna, editor y campos de una fecha — cuentas en engines/calendar y lib/calendar
 │   │   └── shell/                # Sidebar, Topbar, Breadcrumbs, CommandPalette
 │   ├── features/                 # Un directorio por dominio (vertical slices)
 │   │   ├── editor/               # Árbol de bloques, registro de tipos, DnD, slash menu
@@ -140,7 +143,7 @@ wiki-rol/
 │   ├── engines/                  # Lógica PURA (sin React, sin Supabase) → 100% testeable
 │   │   ├── dice/                 # parser + evaluador de notación de dados
 │   │   ├── formula/              # parser + evaluador de fórmulas y grafo de dependencias
-│   │   ├── calendar/             # conversión día absoluto ↔ fecha de calendario
+│   │   ├── calendar/             # Calendarios (F11a): día absoluto ↔ fecha, eras, semanas, fases de luna, texto de la fecha y validación
 │   │   ├── combat/               # Simulador de combate (parte 1): tipos, azar con semilla, eventos, probabilidades y las reglas de Rolleandou (`rolleandou/`) detrás de una interfaz de «sistema»
 │   │   └── ordering/             # índices fraccionales para posiciones
 │   ├── server/                   # Solo servidor ("server-only")
@@ -151,6 +154,7 @@ wiki-rol/
 │   │   └── admin/                # Único lugar con service_role (restringido)
 │   ├── lib/                      # Utilidades compartidas (cliente y servidor)
 │   │   ├── graph/                # Grafo (F10a), lógica pura: tipos y lectura de la respuesta, parámetros de la dirección, estilo (tamaños, colores con contraste, aristas, íconos) y elementos de Cytoscape
+│   │   ├── calendar/             # F11a, lógica pura: borrador del editor, escritura y filtro de una fecha, lectura de get_calendars
 │   │   ├── fog/                  # Niebla de guerra (F9b), lógica pura: máscara (grilla de bits), historial, esquema Zod, elección de partida
 │   │   ├── combat/               # Simulador de combate (parte 1), lógica pura: registro en español, ficha → combatiente y mapa de stats
 │   │   ├── dungeons/             # Mazmorras (etapa 1), lógica pura: tipos, límites, geometría, esquemas Zod, generador con semilla, generador de contenido de salas con sus tablas de frases (1b), gestos del editor, borrador del pin y estado por partida (2a: `play-types`, `play-schema`, `play-view`, `play-optimistic`) y niebla pintada y fichas (2b: `fog`, `fog-history`, `fog-edit`, `fog-gesture`, `fog-view`, `tokens`, `token-plan`, `token-view`)

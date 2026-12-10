@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { exampleCalendar } from "@/engines/calendar";
+import { es } from "@/i18n/es";
 import { type RawChange, summarizeChange, summarizeChanges } from "./summary";
 
 const doc = (text: string) => ({
@@ -115,5 +117,40 @@ describe("summarizeChange", () => {
         change({ table: "otra_tabla" }),
       ]),
     ).toEqual([]);
+  });
+});
+
+describe("fechas en el historial", () => {
+  const calendar = { ...exampleCalendar, id: "c1", isDefault: true, moons: [] };
+  const value = (day: number | null) => ({ value: { day, precision: "day" } });
+  const property = { label: "Nacimiento", type: "date", config: null };
+  const dateChange = (before: number | null, after: number, extra = {}) =>
+    change({
+      table: "page_property_values",
+      old: value(before),
+      new: value(after),
+      property: { ...property, calendar, ...extra },
+    });
+
+  it("antes y después, con el calendario de la propiedad", () => {
+    expect(summarizeChange(dateChange(0, 41))).toEqual({
+      action: "edited",
+      subject: "Propiedad «Nacimiento»",
+      before: "1 de Albor de 1 E.H.",
+      after: "12 de Brumal de 1 E.H.",
+    });
+  });
+
+  it("de vacía a una fecha es «agregada»", () => {
+    expect(summarizeChange(dateChange(null, 41))).toMatchObject({ action: "added", before: null });
+  });
+
+  it("calendario borrado o que no se pudo leer", () => {
+    expect(summarizeChange(dateChange(0, 41, { calendar: null }))?.after).toBe(
+      es.calendar.date.deleted,
+    );
+    expect(summarizeChange(dateChange(0, 41, { calendar: undefined }))?.after).toBe(
+      es.calendar.date.unavailable,
+    );
   });
 });

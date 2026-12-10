@@ -373,6 +373,15 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
       .toBeVisible();
   }
 
+  // F11a: el calendario le llega con «Selene» y sin la luna secreta del seed («Ira CANARIO-…»), ni en el detalle de un día
+  await page.goto("/w/eldoria/calendario");
+  await expect(page.getByRole("heading", { name: "Calendario", level: 1 })).toBeVisible();
+  await page.waitForLoadState("networkidle"); // con la página ya lista: un clic antes de tiempo no llega
+  await page.locator("main [data-view] button").first().click();
+  await expect(page.locator("main section")).toContainText("Selene:");
+  await expect.soft(page.locator("main section")).not.toContainText("Ira");
+  expect.soft(await page.content(), "calendario").not.toContain("CANARIO-6b1d9f3a");
+
   // Escribir a mano la URL de algo oculto, la papelera o los ajustes del GM: 404
   // (F6.7: también la revisión de una solicitud de Bruno, que es solo para el GM)
   for (const path of [
@@ -382,6 +391,7 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
 
     "/w/eldoria/papelera",
     "/w/eldoria/ajustes",
+    "/w/eldoria/ajustes/calendarios",
     "/w/eldoria/solicitudes/e1d00000-0000-4000-8000-000000000a01",
   ]) {
     await page.goto(path);
@@ -1052,8 +1062,14 @@ test("control: el GM sí recibe los CANARIO (el detector funciona)", async ({ pa
   // Mazmorras: el GM sí abre la mazmorra del canario (su nombre, sala, notas y pin llevan CANARIO-mazmorra)
   await page.goto(CANARY_DUNGEON);
   await expect(page.getByRole("heading", { name: "CANARIO-mazmorra", level: 1 })).toBeVisible();
+  // F11a: y la luna secreta del calendario
+  await page.goto("/w/eldoria/calendario");
+  await page.waitForLoadState("networkidle");
+  await page.locator("main [data-view] button").first().click();
+  await expect(page.locator("main section")).toContainText("Ira CANARIO-6b1d9f3a-luna:");
   const leaks = await leaksSoFar();
   expect(leaks.length).toBeGreaterThan(0);
+  expect(leaks.some((leak) => leak.includes("/calendario"))).toBe(true);
   expect(leaks.some((leak) => leak.includes("000000000115"))).toBe(true);
   expect(leaks.some((leak) => leak.includes("000000000d90"))).toBe(true);
 });
@@ -1074,6 +1090,7 @@ test("Bruno ve lo de Tork en la página de NPC, pero no lo de Lyra ni lo oculto"
     "Estaba demasiado lejos",
     "CANARIO-mazmorra", // la mazmorra del canario (solo del GM)
     "CANARIO-conexion", // las conexiones manuales ocultas del grafo (solo del GM)
+    "CANARIO-6b1d9f3a", // la luna secreta del calendario (solo del GM)
   ]);
   await signIn(page, "bruno@wiki.local");
   await page.goto(NPC_PAGE);
@@ -1101,6 +1118,10 @@ test("Bruno ve lo de Tork en la página de NPC, pero no lo de Lyra ni lo oculto"
     await expect.soft(page.getByRole("heading", { level: 1 }), path).toBeVisible();
     expect.soft(await page.content(), path).not.toContain("CANARIO-mazmorra");
   }
+  // F11a: y su calendario, sin la luna secreta
+  await page.goto("/w/eldoria/calendario");
+  await expect(page.getByRole("heading", { name: "Calendario", level: 1 })).toBeVisible();
+  await expect.soft(page.locator("main")).not.toContainText("CANARIO-");
   // F10b: el grafo de Bruno trae lo revelado a todos («Aliados»), nunca las manuales ocultas ni su página huérfana
   await page.goto("/w/eldoria/grafo");
   const brunoCanvas = page.locator("[data-graph-ready]:visible");

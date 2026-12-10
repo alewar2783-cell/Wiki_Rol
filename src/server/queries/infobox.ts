@@ -1,5 +1,7 @@
 import "server-only";
+import type { Calendar } from "@/engines/calendar";
 import type { PropertyConfig, PropertyType, SelectOption } from "@/lib/infobox/schema";
+import { calendarFields, getCalendarFinder } from "@/server/queries/calendars";
 import type { Visibility } from "@/server/queries/pages";
 import { createSupabaseServerClient } from "@/server/supabase";
 
@@ -23,6 +25,10 @@ export type InfoboxProperty = {
   options: SelectOption[];
   /** Relación: colección destino y si admite varias páginas. */
   relation: { collectionId: string | null; multiple: boolean };
+  /** Fecha: su calendario; null si no es una fecha o si fue borrado. */
+  calendar: Calendar | null;
+  /** Fecha: su calendario no se pudo leer o no valida (no es lo mismo que borrado). */
+  calendarError?: boolean;
   section: string | null;
   position: string;
   /** Columna de la colección de la página (compartida por todas sus entradas, F4). */
@@ -53,6 +59,10 @@ export async function getPageInfobox(pageId: string, viewAs?: string | null): Pr
     ...(viewAs ? { p_as_participation: viewAs } : {}),
   });
   const box = (data ?? {}) as { images?: Raw[]; properties?: Raw[] };
+  const findCalendar = await getCalendarFinder(
+    (box.properties ?? []).some((row) => row.type === "date") ? await getPageWorld(pageId) : null,
+    viewAs,
+  );
 
   return {
     images: (box.images ?? []).map((row) => ({
@@ -72,6 +82,7 @@ export async function getPageInfobox(pageId: string, viewAs?: string | null): Pr
         label: String(row.label),
         type: row.type as PropertyType,
         ...readConfig(row.config),
+        ...calendarFields(row.type, row.config, findCalendar),
         collection: row.collection === true,
         section: text(row.section),
         position: String(row.position),
@@ -86,6 +97,12 @@ export async function getPageInfobox(pageId: string, viewAs?: string | null): Pr
       };
     }),
   };
+}
+
+async function getPageWorld(pageId: string): Promise<string | null> {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase.from("pages").select("world_id").eq("id", pageId).maybeSingle();
+  return data?.world_id ?? null;
 }
 
 /** Las opciones (select y etiquetas) y la configuración de una relación. */

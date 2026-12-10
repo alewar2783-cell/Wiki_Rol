@@ -1,3 +1,4 @@
+import type { Calendar } from "@/engines/calendar";
 import type { PropertyType, SelectOption } from "@/lib/infobox/schema";
 import { optionIds, valueText } from "@/lib/infobox/values";
 import { normalize } from "@/lib/links/mentions";
@@ -13,6 +14,10 @@ export type Column = {
   options: SelectOption[];
   relation: { collectionId: string | null; multiple: boolean };
   position: string;
+  /** Fecha: su calendario; null si no es una fecha o si fue borrado. */
+  calendar: Calendar | null;
+  /** Fecha: su calendario no se pudo leer o no valida. */
+  calendarError?: boolean;
   /** Solo llegan al GM. */
   visibility: string | null;
   visibleTo: string[];
@@ -40,7 +45,8 @@ export type Sort = { by: string; dir: "asc" | "desc" };
 
 /**
  * Un filtro de columna. `value` según el tipo: id de opción (select/etiquetas), "true"/"false"
- * (casilla), "<5" ">=10" "7" (número) o texto que debe contener (el resto).
+ * (casilla), "<5" ">=10" "7" (número, o número de día en una fecha) o texto que debe contener
+ * (el resto).
  */
 export type ColumnFilter = { columnId: string; value: string };
 
@@ -48,7 +54,8 @@ const collator = new Intl.Collator("es", { numeric: true, sensitivity: "base" })
 
 /** El texto de un valor de esta columna ("" si está vacío). */
 export function columnText(column: Column, value: Record<string, unknown> | null | undefined) {
-  return valueText(column.type, column.options, value) ?? "";
+  const calendar = column.calendarError ? undefined : column.calendar;
+  return valueText(column.type, column.options, value, undefined, calendar) ?? "";
 }
 
 /** El texto de una celda para buscar u ordenar ("" si está vacía o no llegó). */
@@ -59,6 +66,7 @@ export function cellText(column: Column, entry: Entry): string {
 function cellNumber(column: Column, entry: Entry): number | null {
   const value = entry.cells[column.id];
   if (column.type === "number") return typeof value?.number === "number" ? value.number : null;
+  if (column.type === "date") return typeof value?.day === "number" ? value.day : null;
   if (column.type === "checkbox") return value?.checked === true ? 1 : 0;
   return null;
 }
@@ -72,7 +80,7 @@ export function sortEntries(
   const list = [...entries];
   const column = columns.find((item) => item.id === sort?.by);
   const sign = sort?.dir === "desc" ? -1 : 1;
-  const numeric = column?.type === "number" || column?.type === "checkbox";
+  const numeric = ["number", "checkbox", "date"].includes(column?.type ?? "");
   return list.sort((a, b) => {
     if (!sort || !column) {
       return sign * collator.compare(a.title, b.title) || a.id.localeCompare(b.id);
@@ -133,7 +141,8 @@ function matchesColumn(column: Column, entry: Entry, value: string): boolean {
       return optionIds(cell).includes(value);
     case "checkbox":
       return (cell?.checked === true) === (value === "true");
-    case "number": {
+    case "number":
+    case "date": {
       const range = numberRange(value);
       const n = cellNumber(column, entry);
       return range !== null && n !== null && inRange(n, range);
@@ -217,3 +226,7 @@ export function groupEntries(
 /** Se puede agrupar por columnas de opciones, etiquetas y casillas. */
 export const canGroupBy = (column: Column) =>
   column.type === "select" || column.type === "multi_select" || column.type === "checkbox";
+
+/** Edición masiva: sin un valor, aplicar vaciaría la columna; en una fecha no se permite. */
+export const canApplyBulk = (column: Column, value: Record<string, unknown> | null) =>
+  column.type !== "date" || value !== null;

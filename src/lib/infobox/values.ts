@@ -1,3 +1,5 @@
+import { type Calendar, formatDate } from "@/engines/calendar";
+import { es } from "@/i18n/es";
 import { HIDDEN_LABEL } from "@/lib/blocks/rich-text";
 import type { PropertyType, SelectOption } from "./schema";
 
@@ -36,12 +38,14 @@ export function optionIds(value: Record<string, unknown> | null | undefined): st
 /**
  * El valor como texto plano (vista previa, ordenar, filtrar). null si está vacío.
  * `yesNo`: cómo se escribe una casilla marcada o sin marcar.
+ * `calendar`: el de una fecha; null si fue borrado, sin pasar si no se pudo leer.
  */
 export function valueText(
   type: PropertyType,
   options: readonly SelectOption[],
   value: Record<string, unknown> | null | undefined,
   yesNo: readonly [string, string] = ["Sí", "No"],
+  calendar?: Calendar | null,
 ): string | null {
   if (!value) return null;
   switch (type) {
@@ -63,6 +67,17 @@ export function valueText(
       return pages.length
         ? pages.map((page) => ("title" in page ? page.title : HIDDEN_LABEL)).join(", ")
         : null;
+    }
+    case "date": {
+      const { day, precision } = value;
+      if (typeof day !== "number") return null;
+      if (calendar === undefined) return es.calendar.date.unavailable;
+      if (calendar === null) return es.calendar.date.deleted;
+      return formatDate(
+        calendar,
+        day,
+        precision === "year" || precision === "month" ? precision : "day",
+      );
     }
     case "image":
     case "audio":
