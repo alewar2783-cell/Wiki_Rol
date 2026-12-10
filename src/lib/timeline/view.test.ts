@@ -93,7 +93,17 @@ describe("wheelAction", () => {
 
   it("la rueda sola acerca o aleja, y más fuerte con ctrl (pellizco del panel táctil)", () => {
     expect(wheelAction(wheel)).toEqual({ kind: "zoom", factor: Math.exp(0.2) });
-    expect(wheelAction({ ...wheel, ctrlKey: true })).toEqual({ kind: "zoom", factor: Math.exp(1) });
+    const pinch = { ...wheel, ctrlKey: true, deltaY: 5 };
+    expect(wheelAction(pinch)).toEqual({ kind: "zoom", factor: Math.exp(0.05) });
+  });
+
+  it("con ctrl, una muesca de ratón no salta de golpe", () => {
+    const notch = { ...wheel, ctrlKey: true };
+    expect(wheelAction(notch)).toEqual({ kind: "zoom", factor: Math.exp(0.25) });
+    expect(wheelAction({ ...notch, deltaY: -100 })).toEqual({
+      kind: "zoom",
+      factor: Math.exp(-0.25),
+    });
   });
 
   it("con Shift desplaza la página", () => {

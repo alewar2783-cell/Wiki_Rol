@@ -15,12 +15,15 @@ export function EventDetail({
   event,
   worldSlug,
   onClose,
+  onEdit,
 }: {
   calendar: Calendar;
   lanes: Lane[];
   event: TimelineEvent;
   worldSlug: string;
   onClose: () => void;
+  /** Solo si quien mira puede editar. */
+  onEdit?: (() => void) | undefined;
 }) {
   const { page } = event;
   return (
@@ -58,6 +61,15 @@ export function EventDetail({
         ) : (
           <span className="text-wiki-muted self-start text-sm">{text.hidden}</span>
         ))}
+      {onEdit && (
+        <button
+          type="button"
+          onClick={onEdit}
+          className="border-wiki-border hover:bg-wiki-hover rounded-wiki self-start border px-3 py-1 text-sm"
+        >
+          {es.timeline.edit.edit}
+        </button>
+      )}
     </section>
   );
 }

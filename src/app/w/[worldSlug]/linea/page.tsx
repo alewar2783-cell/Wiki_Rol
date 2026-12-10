@@ -3,8 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { TimelineScreen } from "@/components/timeline/timeline-screen";
+import { TimelineSettings } from "@/components/timeline/timeline-settings";
 import { es } from "@/i18n/es";
 import { getCalendars } from "@/server/queries/calendars";
+import { getExpansions } from "@/server/queries/expansions";
+import { getAudienceOptions } from "@/server/queries/pages";
 import { getTimeline, listTimelines } from "@/server/queries/timelines";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
@@ -41,7 +44,13 @@ async function TimelineContent({
   const wanted = timelines?.find((one) => one.id === query.linea) ?? timelines?.[0];
   const data = wanted ? await getTimeline(wanted.id, viewAs?.id) : null;
   const calendar = calendars?.find((one) => one.id === data?.timeline.calendarId);
-  const editing = world.myRole === "gm" && !viewAs;
+  // null: no es el GM, o está «viendo como»
+  const editing =
+    world.myRole === "gm" && !viewAs && calendars
+      ? await Promise.all([getAudienceOptions(world.id), getExpansions(world.id)]).then(
+          ([groups, expansions]) => ({ calendars, groups, expansions }),
+        )
+      : null;
   const failed = timelines === null || calendars === null || wanted !== undefined;
 
   return (
@@ -55,6 +64,7 @@ async function TimelineContent({
           timelines={timelines}
           calendar={calendar}
           data={data}
+          editing={editing ?? undefined}
         />
       ) : failed ? (
         <p role="alert" className="text-wiki-danger text-sm">
@@ -62,7 +72,7 @@ async function TimelineContent({
         </p>
       ) : !editing ? (
         <p className="text-wiki-muted">{text.empty}</p>
-      ) : calendars.length === 0 ? (
+      ) : editing.calendars.length === 0 ? (
         <Link
           href={`/w/${world.slug}/ajustes/calendarios`}
           className="text-wiki-link self-start hover:underline"
@@ -70,7 +80,16 @@ async function TimelineContent({
           {text.needCalendar}
         </Link>
       ) : (
-        <p className="text-wiki-muted">{text.noTimelines}</p>
+        <>
+          <p className="text-wiki-muted">{text.noTimelines}</p>
+          <TimelineSettings
+            worldSlug={world.slug}
+            timelines={[]}
+            calendars={editing.calendars}
+            groups={editing.groups}
+            current={null}
+          />
+        </>
       )}
     </div>
   );

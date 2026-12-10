@@ -75,6 +75,9 @@ export function gesture(scale: Scale, before: Point[], after: Point[]): Scale {
   return from >= MIN_SPREAD && to >= MIN_SPREAD ? zoomAt(moved, is, from / to) : moved;
 }
 
+/** Lo más que cuenta de cada paso de la rueda con Ctrl. */
+const CTRL_STEP = 25;
+
 type Wheel = {
   deltaX: number;
   deltaY: number;
@@ -97,9 +100,12 @@ export function wheelAction(
   if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
     return { kind: "pan", pixels: event.deltaX * unit };
   }
-  // el pellizco del panel táctil llega como rueda con Ctrl y pasos chicos
-  const speed = event.ctrlKey ? 0.01 : 0.002;
-  return { kind: "zoom", factor: Math.exp(event.deltaY * unit * speed) };
+  const delta = event.deltaY * unit;
+  if (!event.ctrlKey) return { kind: "zoom", factor: Math.exp(delta * 0.002) };
+  // el pellizco del panel táctil llega como rueda con Ctrl y pasos chicos; una muesca de ratón con Ctrl es mucho
+  // más grande y se recorta
+  const pinch = Math.max(-CTRL_STEP, Math.min(CTRL_STEP, delta));
+  return { kind: "zoom", factor: Math.exp(pinch * 0.01) };
 }
 
 /** Los carriles con los tramos de sus eventos; al final, los que no tienen carril. */

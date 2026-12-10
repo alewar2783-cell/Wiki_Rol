@@ -15,16 +15,35 @@ import { type Calendar, yearLength } from "@/engines/calendar";
 import { eventSpan, type Scale, zoomAt } from "@/engines/timeline";
 import { es } from "@/i18n/es";
 import type { DateValue } from "@/lib/infobox/schema";
+import { type EventInitial, initialFrom } from "@/lib/timeline/form";
 import { eventDateText, fitView, gesture, jumpScale, wheelAction } from "@/lib/timeline/view";
 import type { Timeline, TimelineInfo } from "@/lib/timeline/types";
+import type { AudienceGroups } from "@/lib/visibility";
+import type { ExpansionOption } from "@/server/queries/expansions";
+import { BulkVisibility } from "./bulk-visibility";
 import { EventDetail } from "./event-detail";
+import { EventForm } from "./event-form";
 import { TimelineCanvas } from "./timeline-canvas";
 import { TimelineList } from "./timeline-list";
+import { TimelineSettings } from "./timeline-settings";
 
 const text = es.timeline.screen;
 const field = "border-wiki-border bg-wiki-canvas rounded-wiki min-w-0 border px-2 py-1 text-sm";
 const button =
   "border-wiki-border hover:bg-wiki-hover rounded-wiki border px-3 py-1 text-sm aria-pressed:bg-wiki-panel aria-pressed:font-bold";
+
+/** Lo que necesita la edición: solo llega al GM, y no cuando «ve como» otro. */
+export type TimelineEditing = {
+  calendars: Calendar[];
+  groups: AudienceGroups;
+  expansions: ExpansionOption[];
+};
+
+// una barra de desplazamiento que aparece (al abrir un grupo, por ejemplo) angosta el dibujo pero no cambia qué se ve
+const SAME_WIDTH = 32;
+
+// al abrir el formulario se lo trae a la vista (puede haberse abierto desde un detalle de más abajo)
+const reveal = (node: HTMLDivElement | null) => node?.scrollIntoView({ block: "nearest" });
 
 /** Cuánto hay que mover el puntero para que sea arrastrar y no tocar. */
 const DRAG = 5;
@@ -48,11 +67,13 @@ export function TimelineScreen({
   timelines,
   calendar,
   data,
+  editing,
 }: {
   worldSlug: string;
   timelines: TimelineInfo[];
   calendar: Calendar;
   data: Timeline;
+  editing?: TimelineEditing | undefined;
 }) {
   const router = useRouter();
   const { lanes, events } = data;
@@ -65,6 +86,9 @@ export function TimelineScreen({
   const [selected, setSelected] = useState<string | null>(null);
   const [cluster, setCluster] = useState<string[] | null>(null);
   const [jump, setJump] = useState<DateValue | null>(null);
+  const [form, setForm] = useState<EventInitial | null>(null);
+  const [settings, setSettings] = useState(false);
+  const [marked, setMarked] = useState<ReadonlySet<string>>(new Set());
   const list = useRef<HTMLDivElement>(null);
 
   const spans = useMemo(
@@ -92,7 +116,7 @@ export function TimelineScreen({
       if (!node) return;
       const observer = new ResizeObserver(() => {
         const next = node.clientWidth;
-        if (next !== lastWidth.current) setCluster(null);
+        if (Math.abs(next - lastWidth.current) > SAME_WIDTH) setCluster(null);
         lastWidth.current = next;
         setWidth(next);
       });
@@ -113,9 +137,18 @@ export function TimelineScreen({
         );
       };
       node.addEventListener("wheel", onWheel, { passive: false });
+      // con `touch-pan-y` el navegador se quedaría con un pellizco vertical (lo toma por desplazamiento): con dos
+      // dedos se frena; con uno la página se sigue desplazando
+      const onTouch = (event: TouchEvent) => {
+        if (event.touches.length > 1 && event.cancelable) event.preventDefault();
+      };
+      node.addEventListener("touchstart", onTouch, { passive: false });
+      node.addEventListener("touchmove", onTouch, { passive: false });
       return () => {
         observer.disconnect();
         node.removeEventListener("wheel", onWheel);
+        node.removeEventListener("touchstart", onTouch);
+        node.removeEventListener("touchmove", onTouch);
       };
     },
     [change],
@@ -196,6 +229,19 @@ export function TimelineScreen({
     target?.scrollIntoView({ block: "center" });
   };
 
+  const openForm = (initial: EventInitial) => {
+    select(null);
+    setForm(initial);
+  };
+  const toggle = (id: string) =>
+    setMarked((current) => {
+      const next = new Set(current);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  // un evento borrado deja de estar marcado
+  const markedIds = events.filter((event) => marked.has(event.id)).map((event) => event.id);
+
   const open = events.find((event) => event.id === selected);
   const grouped = cluster && events.filter((event) => cluster.includes(event.id));
 
@@ -270,6 +316,51 @@ export function TimelineScreen({
         </div>
       </div>
 
+      {editing && (
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => openForm({ timelineId: data.timeline.id })}
+            className={button}
+          >
+            {es.timeline.edit.newEvent}
+          </button>
+          <button
+            type="button"
+            aria-expanded={settings}
+            onClick={() => setSettings(!settings)}
+            className={button}
+          >
+            {es.timeline.edit.settings}
+          </button>
+        </div>
+      )}
+
+      {editing && settings && (
+        <TimelineSettings
+          worldSlug={worldSlug}
+          timelines={timelines}
+          calendars={editing.calendars}
+          groups={editing.groups}
+          current={{ timeline: data.timeline, lanes }}
+        />
+      )}
+
+      {editing && form && (
+        <div key={form.id ?? "new"} ref={reveal} className="scroll-my-16">
+          <EventForm
+            worldSlug={worldSlug}
+            timelines={[data.timeline]}
+            calendars={editing.calendars}
+            lanes={{ [data.timeline.id]: lanes }}
+            groups={editing.groups}
+            expansions={editing.expansions}
+            initial={form}
+            onDone={() => setForm(null)}
+          />
+        </div>
+      )}
+
       {data.timeline.description && (
         <p className="text-wiki-muted text-sm break-words">{data.timeline.description}</p>
       )}
@@ -283,8 +374,24 @@ export function TimelineScreen({
       {events.length === 0 ? (
         <p className="text-wiki-muted">{text.noEvents}</p>
       ) : mode === null ? null : mode === "list" ? (
-        <div ref={list}>
-          <TimelineList calendar={calendar} lanes={lanes} events={events} onSelect={select} />
+        <div ref={list} className="flex flex-col gap-3">
+          {editing && markedIds.length > 0 && (
+            <BulkVisibility
+              worldSlug={worldSlug}
+              ids={markedIds}
+              groups={editing.groups}
+              hiddenLine={data.timeline.visibility === "gm"}
+              onClear={() => setMarked(new Set())}
+            />
+          )}
+          <TimelineList
+            calendar={calendar}
+            lanes={lanes}
+            events={events}
+            onSelect={select}
+            selected={marked}
+            onToggle={editing ? toggle : undefined}
+          />
         </div>
       ) : (
         <div
@@ -336,6 +443,7 @@ export function TimelineScreen({
           event={open}
           worldSlug={worldSlug}
           onClose={() => select(null)}
+          onEdit={editing ? () => openForm(initialFrom(open, data.timeline.id)) : undefined}
         />
       )}
     </div>
