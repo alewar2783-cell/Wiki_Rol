@@ -1,7 +1,7 @@
 -- Tests pgTAP de la F11a (calendarios): quién lee y quién escribe, lunas secretas, "ver como", el predeterminado,
 -- borrar uno en uso, purgar el mundo y el valor de las propiedades de tipo "date".
 begin;
-select plan(50);
+select plan(56);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('11111111-1111-1111-1111-111111111111', 'gm@test.local', '{"full_name": "GM"}'),
@@ -97,6 +97,8 @@ select is(jsonb_array_length(pg_temp.got('f1000000-0000-0000-0000-000000000000')
 select is(jsonb_array_length(pg_temp.got() -> 0 -> 'moons'), 2, 'y al dejar de ver como, las dos');
 select pg_temp.as_ana();
 select throws_ok($$select pg_temp.got('f1000000-0000-0000-0000-000000000000')$$, '42501', null, 'un jugador no usa "ver como"');
+select is((select count(*)::int from public.audit_log where table_name = 'calendar_moons'), 0,
+  'ni lee las lunas en el historial');
 
 -- ── Alguien de afuera y anónimo ───────────────────────────────────────────
 select pg_temp.as_bruno();
@@ -129,6 +131,21 @@ select throws_ok($$select public.save_calendar(pg_temp.world(), null, '', 0, pg_
 select throws_ok($$select public.save_calendar(pg_temp.world(), null, 'Mala', 0,
   jsonb_build_object('x', repeat('a', 20000)), '[]')$$, '23514', null, 'una configuración enorme se rechaza');
 select is(jsonb_array_length(pg_temp.got()), 2, 'los guardados fallidos no dejan nada');
+select throws_ok($$select public.save_calendar(pg_temp.world(), null, 'Mala', 1000000000001, pg_temp.config(), '[]')$$,
+  '23514', null, 'un día de arranque fuera de rango se rechaza');
+select throws_ok($$select public.save_calendar(pg_temp.world(), null, 'Mala', 0, pg_temp.config(),
+  '[{"name": "X", "cycleDays": 10, "offsetDays": -1000000000001, "color": "rojo", "secret": false}]')$$,
+  '23514', null, 'un desfase fuera de rango se rechaza');
+
+-- un calendario de otro mundo del mismo GM
+select pg_temp.as_admin();
+insert into public.worlds (id, name, slug, owner_id) values
+  ('a1000000-0000-0000-0000-000000000000', 'Otra tierra', 'otra-cal', '11111111-1111-1111-1111-111111111111');
+select pg_temp.as_gm();
+select public.save_calendar('a1000000-0000-0000-0000-000000000000', null, 'Ajeno', 0, pg_temp.config(), '[]');
+select throws_ok($$select public.save_calendar(pg_temp.world(), pg_temp.cal('Ajeno'), 'Robado', 0, pg_temp.config(), '[]')$$,
+  '22023', null, 'no se edita el calendario de otro mundo');
+select is((select count(*)::int from public.calendars where name = 'Ajeno'), 1, 'y queda como estaba');
 
 -- ── No se borra un calendario en uso ──────────────────────────────────────
 select pg_temp.as_admin();
@@ -179,6 +196,7 @@ select throws_ok($$update public.calendars set is_default = true where name = 'O
 -- ── Purgar el mundo con calendarios en uso ────────────────────────────────
 select pg_temp.as_gm();
 select public.trash_world(pg_temp.world());
+select is(pg_temp.got(), '[]'::jsonb, 'un mundo en la papelera no entrega calendarios');
 select lives_ok($$select public.purge_world(pg_temp.world())$$, 'purgar el mundo funciona con calendarios en uso');
 select pg_temp.as_admin();
 select is((select count(*)::int from public.calendars where world_id = pg_temp.world()), 0, 'no queda ningún calendario');

@@ -2895,6 +2895,16 @@ export const es = {
       },
     },
   },
+  // F11a: calendarios (TL-01, TL-02)
+  calendar: {
+    errors: {
+      onlyGm: "Solo el GM puede cambiar los calendarios.",
+      inUse: "Ese calendario está en uso en alguna propiedad o plantilla: no se puede borrar.",
+      invalid: "El calendario no es válido. Revisá los datos.",
+      notFound: "Ese calendario ya no existe. Recargá la página.",
+      generic: "No se pudo guardar. Probá de nuevo.",
+    },
+  },
   demo: {
     badge: "Vista previa del diseño (F0) — los datos son de ejemplo",
   },
