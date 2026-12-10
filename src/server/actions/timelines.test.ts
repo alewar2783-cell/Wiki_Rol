@@ -4,6 +4,7 @@ import {
   deleteEvent,
   deleteLane,
   deleteTimeline,
+  loadEventEditor,
   moveLane,
   moveTimeline,
   saveEvent,
@@ -24,8 +25,15 @@ const mocks = vi.hoisted(() => ({
   getViewAs: vi.fn(),
   getWorldContext: vi.fn(),
   run: vi.fn(),
+  listTimelines: vi.fn(),
+  getCalendars: vi.fn(),
 }));
 const calls: Call[] = [];
+
+vi.mock("@/server/queries/timelines", () => ({ listTimelines: mocks.listTimelines }));
+vi.mock("@/server/queries/calendars", () => ({ getCalendars: mocks.getCalendars }));
+vi.mock("@/server/queries/expansions", () => ({ getExpansions: async () => [] }));
+vi.mock("@/server/queries/pages", () => ({ getAudienceOptions: async () => "grupos" }));
 
 vi.mock("@/server/queries/view-as", () => ({ getViewAs: mocks.getViewAs }));
 vi.mock("@/server/queries/worlds", () => ({ getWorldContext: mocks.getWorldContext }));
@@ -363,6 +371,50 @@ describe("quién puede", () => {
         expect(result).toEqual(failure(errors.onlyGm));
       }
     }
+    expect(calls).toEqual([]);
+  });
+});
+
+describe("lo que necesita el formulario desde una página", () => {
+  beforeEach(() => {
+    mocks.listTimelines.mockResolvedValue([{ id: other }]);
+    mocks.getCalendars.mockResolvedValue([{ id: third }]);
+  });
+
+  test("líneas, calendarios y los carriles agrupados por línea", async () => {
+    const row = { id, name: "Norte", color: "azul", position: "a0" };
+    mocks.run.mockReturnValue({ data: [{ ...row, timeline_id: other }], error: null });
+    expect(await loadEventEditor(worldSlug)).toEqual({
+      ok: true,
+      data: {
+        timelines: [{ id: other }],
+        calendars: [{ id: third }],
+        lanes: { [other]: [row] },
+        groups: "grupos",
+        expansions: [],
+      },
+    });
+    expect(calls[0]).toMatchObject({
+      table: "timeline_lanes",
+      filters: [["world_id", "world-id"]],
+    });
+  });
+
+  test("si algo no se puede leer, no se muestra un formulario a medias", async () => {
+    mocks.run.mockReturnValue({ data: null, error: { code: "XX000" } });
+    expect(await loadEventEditor(worldSlug)).toEqual(failure(es.timeline.screen.loadError));
+    mocks.run.mockReturnValue({ data: [], error: null });
+    mocks.listTimelines.mockResolvedValue(null);
+    expect(await loadEventEditor(worldSlug)).toEqual(failure(es.timeline.screen.loadError));
+  });
+
+  test("solo el GM y sin «Ver como…»", async () => {
+    mocks.getViewAs.mockResolvedValue({ id: "p", label: "Lyra" });
+    expect(await loadEventEditor(worldSlug)).toEqual(failure(es.dice.errors.viewAs));
+    mocks.getViewAs.mockResolvedValue(null);
+    mocks.getWorldContext.mockResolvedValue({ id: "world-id", myRole: "player" });
+    expect(await loadEventEditor(worldSlug)).toEqual(failure(errors.onlyGm));
+    expect(mocks.listTimelines).not.toHaveBeenCalled();
     expect(calls).toEqual([]);
   });
 });

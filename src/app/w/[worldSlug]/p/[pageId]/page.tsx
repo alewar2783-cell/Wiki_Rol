@@ -37,6 +37,7 @@ import { MovePageForm } from "@/components/pages/move-page-form";
 import { PageIconForm } from "@/components/pages/page-icon-form";
 import { RenamePageForm } from "@/components/pages/rename-page-form";
 import { TrashPageButton } from "@/components/pages/trash-page-button";
+import { AddToTimeline } from "@/components/timeline/add-from-page";
 import { ExpansionBadge, ExpansionSelect } from "@/components/expansions/expansion-select";
 import { ScopeSelect } from "@/components/pages/scope-select";
 import { DefaultTemplateSelect } from "@/components/templates/default-template-select";
@@ -597,6 +598,15 @@ async function PageContent({
             expansions={expansions}
           />
           {isPage && <SaveAsTemplate pageId={page.id} title={page.title} />}
+          {/* F11b: las del diario no van a la línea de tiempo */}
+          {!journal && (
+            <AddToTimeline
+              key={`timeline:${page.id}`}
+              worldSlug={world.slug}
+              pageId={page.id}
+              pageTitle={page.title}
+            />
+          )}
           <MovePageForm
             worldId={world.id}
             pageId={page.id}

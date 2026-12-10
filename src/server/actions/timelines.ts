@@ -9,6 +9,13 @@ import {
   laneInputSchema,
   timelineInputSchema,
 } from "@/lib/timeline/parse";
+import type { Lane, TimelineInfo } from "@/lib/timeline/types";
+import type { Calendar } from "@/engines/calendar";
+import type { AudienceGroups } from "@/lib/visibility";
+import { getCalendars } from "@/server/queries/calendars";
+import { type ExpansionOption, getExpansions } from "@/server/queries/expansions";
+import { getAudienceOptions } from "@/server/queries/pages";
+import { listTimelines } from "@/server/queries/timelines";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
 import { createSupabaseServerClient } from "@/server/supabase";
@@ -106,6 +113,52 @@ async function remove(
         .select("id"),
     ),
   );
+}
+
+// --- Formulario desde una página -------------------------------------------------------------------
+
+/** Lo que el formulario de un evento necesita saber del mundo. */
+export type EventEditor = {
+  timelines: TimelineInfo[];
+  calendars: Calendar[];
+  /** Los carriles de cada línea, por id de línea. */
+  lanes: Record<string, Lane[]>;
+  groups: AudienceGroups;
+  expansions: ExpansionOption[];
+};
+
+/** Se lee recién cuando el GM toca «Agregar a la línea de tiempo» en una página. */
+export async function loadEventEditor(
+  slug: string,
+): Promise<{ ok: true; data: EventEditor } | { ok: false; error: string }> {
+  const parsed = worldSlug.safeParse(slug);
+  const world = parsed.success ? await getWorldContext(parsed.data) : null;
+  if (!world) return { ok: false, error: es.timeline.errors.onlyGm };
+  if (await getViewAs(world)) return { ok: false, error: es.dice.errors.viewAs };
+  if (world.myRole !== "gm") return { ok: false, error: es.timeline.errors.onlyGm };
+  const supabase = await createSupabaseServerClient();
+  const [timelines, calendars, rows, groups, expansions] = await Promise.all([
+    listTimelines(world.id),
+    getCalendars(world.id),
+    // el GM sí lee la tabla: una sola consulta para los carriles de todas las líneas
+    supabase
+      .from("timeline_lanes")
+      .select("id, timeline_id, name, color, position")
+      .eq("world_id", world.id)
+      .order("position")
+      .order("name")
+      .order("id"),
+    getAudienceOptions(world.id),
+    getExpansions(world.id),
+  ]);
+  if (!timelines || !calendars || rows.error) {
+    return { ok: false, error: es.timeline.screen.loadError };
+  }
+  const lanes: EventEditor["lanes"] = {};
+  for (const { timeline_id, color, ...lane } of rows.data) {
+    (lanes[timeline_id] ??= []).push({ ...lane, color: color as Lane["color"] });
+  }
+  return { ok: true, data: { timelines, calendars, lanes, groups, expansions } };
 }
 
 // --- Líneas ----------------------------------------------------------------------------------------

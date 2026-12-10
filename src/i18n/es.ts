@@ -3157,6 +3157,10 @@ export const es = {
       applyVisibility: "Cambiar quién los ve",
       clearMarks: "Quitar marcas",
     },
+    fromPage: {
+      add: "Agregar a la línea de tiempo",
+      goCreate: "Crear una",
+    },
     errors: {
       onlyGm: "Solo el GM puede cambiar las líneas de tiempo.",
       noTitle: "Poné un título.",
