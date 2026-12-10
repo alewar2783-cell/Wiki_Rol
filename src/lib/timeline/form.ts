@@ -69,7 +69,8 @@ function endDay(
   end: DateValue,
   precision: Precision,
 ): number | null {
-  if (end.day === null) return null;
+  // con la misma precisión va tal cual: reacomodarlo cambiaría lo guardado (o lo dejaría antes del inicio)
+  if (end.day === null || end.precision === precision) return end.day;
   // el último día de lo que se escribió, y de ahí al comienzo de su año o mes si hace falta
   const { to } = eventSpan(calendar, {
     startDay: end.day,

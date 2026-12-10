@@ -116,8 +116,11 @@ export function TimelineScreen({
       if (!node) return;
       const observer = new ResizeObserver(() => {
         const next = node.clientWidth;
-        if (Math.abs(next - lastWidth.current) > SAME_WIDTH) setCluster(null);
-        lastWidth.current = next;
+        // se compara con el último ancho que contó: achicar de a poco también suma
+        if (Math.abs(next - lastWidth.current) > SAME_WIDTH) {
+          setCluster(null);
+          lastWidth.current = next;
+        }
         setWidth(next);
       });
       observer.observe(node);

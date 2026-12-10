@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { TimelineScreen } from "@/components/timeline/timeline-screen";
 import { TimelineSettings } from "@/components/timeline/timeline-settings";
@@ -42,6 +42,8 @@ async function TimelineContent({
   ]);
   // El id de la dirección solo vale si es una de las líneas que ve quien mira
   const wanted = timelines?.find((one) => one.id === query.linea) ?? timelines?.[0];
+  // la dirección siempre dice qué línea se ve: si no, al reordenarlas (o crear otra) la pantalla saltaría
+  if (wanted && query.linea !== wanted.id) redirect(`/w/${world.slug}/linea?linea=${wanted.id}`);
   const data = wanted ? await getTimeline(wanted.id, viewAs?.id) : null;
   const calendar = calendars?.find((one) => one.id === data?.timeline.calendarId);
   // null: no es el GM, o está «viendo como»

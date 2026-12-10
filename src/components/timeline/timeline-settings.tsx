@@ -2,7 +2,7 @@
 
 import { ChevronDown, ChevronUp, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { type KeyboardEvent, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useState } from "react";
 import { VisibilityPicker } from "@/components/visibility/visibility-picker";
 import type { Calendar } from "@/engines/calendar";
 import { es } from "@/i18n/es";
@@ -26,6 +26,7 @@ const blurOnEnter = (event: KeyboardEvent<HTMLInputElement>) => {
 };
 
 type Run = ReturnType<typeof useTimelineRun>["run"];
+type Block = "line" | "lanes" | "new";
 
 // Líneas y carriles (GM): crear, renombrar, ordenar y borrar. Con `current` null solo se puede crear una línea.
 export function TimelineSettings({
@@ -43,6 +44,20 @@ export function TimelineSettings({
 }) {
   const router = useRouter();
   const { run, error, pending } = useTimelineRun();
+  // el error se muestra en el bloque que lo causó
+  const [source, setSource] = useState<Block>("line");
+  const runIn =
+    (block: Block): Run =>
+    (action) => {
+      setSource(block);
+      return run(action);
+    };
+  const errorIn = (block: Block) =>
+    source === block && error ? (
+      <p role="alert" className="text-wiki-danger text-xs">
+        {error}
+      </p>
+    ) : null;
 
   return (
     <section
@@ -58,31 +73,29 @@ export function TimelineSettings({
             calendars={calendars}
             groups={groups}
             timeline={current.timeline}
-            run={run}
+            run={runIn("line")}
             pending={pending}
+            error={errorIn("line")}
             onDeleted={() => router.replace(`/w/${worldSlug}/linea`)}
           />
           <Lanes
             worldSlug={worldSlug}
             timelineId={current.timeline.id}
             lanes={current.lanes}
-            run={run}
+            run={runIn("lanes")}
             pending={pending}
+            error={errorIn("lanes")}
           />
         </>
       )}
       <NewTimeline
         worldSlug={worldSlug}
         calendars={calendars}
-        run={run}
+        run={runIn("new")}
         pending={pending}
+        error={errorIn("new")}
         onCreated={(id) => router.push(`/w/${worldSlug}/linea?linea=${id}`)}
       />
-      {error && (
-        <p role="alert" className="text-wiki-danger text-xs">
-          {error}
-        </p>
-      )}
     </section>
   );
 }
@@ -125,6 +138,7 @@ function LineFields({
   timeline,
   run,
   pending,
+  error,
   onDeleted,
 }: {
   worldSlug: string;
@@ -134,6 +148,7 @@ function LineFields({
   timeline: TimelineInfo;
   run: Run;
   pending: boolean;
+  error: ReactNode;
   onDeleted: () => void;
 }) {
   const [name, setName] = useState(timeline.name);
@@ -229,6 +244,7 @@ function LineFields({
           {text.deleteTimeline}
         </button>
       </div>
+      {error}
     </div>
   );
 }
@@ -267,12 +283,14 @@ function Lanes({
   lanes,
   run,
   pending,
+  error,
 }: {
   worldSlug: string;
   timelineId: string;
   lanes: Lane[];
   run: Run;
   pending: boolean;
+  error: ReactNode;
 }) {
   const [name, setName] = useState("");
   const [color, setColor] = useState<LaneColor>("plata");
@@ -383,6 +401,7 @@ function Lanes({
           {text.addLane}
         </button>
       </div>
+      {error}
     </div>
   );
 }
@@ -392,12 +411,14 @@ function NewTimeline({
   calendars,
   run,
   pending,
+  error,
   onCreated,
 }: {
   worldSlug: string;
   calendars: Calendar[];
   run: Run;
   pending: boolean;
+  error: ReactNode;
   onCreated: (id: string) => void;
 }) {
   const [name, setName] = useState("");
@@ -449,6 +470,7 @@ function NewTimeline({
       >
         {text.createTimeline}
       </button>
+      {error}
     </div>
   );
 }

@@ -128,6 +128,41 @@ describe("initialFrom y draftFrom", () => {
   });
 });
 
+describe("ida y vuelta sin tocar nada", () => {
+  const lanes = [{ id: "l1" }];
+  const saved = (startDay: number, endDay: number | null, precision: "year" | "month" | "day") => ({
+    ...event,
+    startDay,
+    endDay,
+    precision,
+  });
+
+  // los guardados con año o mes pueden caer a mitad del período si después cambió el calendario
+  it.each([
+    ["un día", saved(40, null, "day")],
+    ["con fin", saved(40, 50, "day")],
+    ["antes de la era 1, por año y con fin", saved(day(-9, 3, 4), day(0, 5, 2), "year")],
+    ["antes de la era 1, por mes", saved(day(-3, 1, 7), day(-3, 4, 9), "month")],
+    ["fin a mitad del mismo año que el inicio", saved(day(5, 3, 4), day(5, 3, 4), "year")],
+  ])("%s", (_, one) => {
+    const draft = draftFrom(initialFrom(one, "t1"), lanes);
+    expect(eventFromDraft(calendar, draft)).toEqual({
+      ok: true,
+      value: {
+        title: one.title,
+        summary: one.summary,
+        laneId: one.laneId,
+        startDay: one.startDay,
+        endDay: one.endDay,
+        precision: one.precision,
+        expansionId: one.expansionId,
+        visibility: one.visibility,
+        visibleTo: one.visibleTo,
+      },
+    });
+  });
+});
+
 describe("pageToSend", () => {
   it("sin tocar el buscador, un evento guardado no manda el enlace", () => {
     expect(pageToSend({ id: "e1", pageId: "p1" }, undefined)).toBeUndefined();
