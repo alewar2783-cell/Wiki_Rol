@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { exampleCalendar, MAX_YEAR } from "@/engines/calendar";
+import { exampleCalendar, MAX_YEAR, toDay } from "@/engines/calendar";
 import { calendarInputSchema } from "./parse";
 import {
   dateFromInput,
@@ -12,6 +12,9 @@ import {
   toInput,
   dateDraft,
   dateValue,
+  commitDate,
+  readYearFilter,
+  yearFilter,
 } from "./editor";
 
 const config = {
@@ -153,5 +156,61 @@ describe("la fecha de una ficha", () => {
     );
     expect(dateValue(calendar, { ...draft, year: "1.5" })).toBeUndefined();
     expect(dateValue(calendar, { ...draft, day: "1.5" })).toBeUndefined();
+  });
+});
+
+describe("commitDate", () => {
+  const calendar = exampleCalendar;
+  const stored = { day: 41, precision: "day" } as const;
+  const draft = dateDraft(calendar, stored);
+
+  test("un número a medias no se guarda ni borra lo guardado", () => {
+    const written = { ...draft, year: "" };
+    expect(commitDate(calendar, written, stored, stored, true)).toEqual({
+      draft: written,
+      sent: stored,
+      save: null,
+    });
+  });
+
+  test("sin cambios no guarda", () => {
+    expect(commitDate(calendar, draft, stored, stored, false).save).toBeNull();
+  });
+
+  test("lo enviado que no llegó a guardarse se puede reintentar", () => {
+    const written = { ...draft, day: "13" };
+    const first = commitDate(calendar, written, stored, stored, false);
+    expect(first.save).toEqual({ day: 42, precision: "day" });
+    // la base no confirmó: lo guardado sigue igual
+    expect(commitDate(calendar, written, first.sent, stored, false).save).toEqual(first.save);
+  });
+
+  test("volver al valor guardado mientras hay otro en camino también guarda", () => {
+    const sent = { day: 42, precision: "day" } as const;
+    expect(commitDate(calendar, draft, sent, stored, false).save).toEqual(stored);
+  });
+
+  test("vaciar el año borra la fecha", () => {
+    expect(commitDate(calendar, { ...draft, year: "" }, stored, stored, false).save).toEqual({
+      day: null,
+      precision: "year",
+    });
+  });
+});
+
+describe("filtro de fechas de la tabla", () => {
+  const calendar = exampleCalendar;
+
+  test("arma el filtro con el primer día del año de esa era", () => {
+    const day = toDay(calendar, { year: 3, month: 0, day: 1 });
+    const input = { op: "<", era: 0, year: "3" } as const;
+    expect(yearFilter(calendar, input)).toBe(`<${day}`);
+    expect(readYearFilter(calendar, `<${day}`)).toEqual(input);
+  });
+
+  test("sin año (o con algo raro) no filtra", () => {
+    expect(yearFilter(calendar, { op: ">=", era: 0, year: "" })).toBe("");
+    expect(readYearFilter(calendar, "")).toBeNull();
+    expect(readYearFilter(calendar, "hola")).toBeNull();
   });
 });

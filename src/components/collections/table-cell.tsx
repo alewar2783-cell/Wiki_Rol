@@ -2,10 +2,12 @@
 
 import { Check } from "lucide-react";
 import { useEffect, useRef } from "react";
+import { DateInput } from "@/components/calendar/date-input";
 import { PropertyAudio } from "@/components/audio/property-audio";
 import { RelatedPages } from "@/components/infobox/infobox-view";
 import { MultiSelectEditor, RelationEditor } from "@/components/infobox/value-editors";
 import { es } from "@/i18n/es";
+import { propertyValueSchemas } from "@/lib/infobox/schema";
 import { pageHref } from "@/lib/page-path";
 import { type Column, columnText } from "@/lib/collections/table";
 import type { ImageInfo } from "@/server/queries/assets";
@@ -80,7 +82,11 @@ export function CellEditor({
   // Clic fuera del editor = terminar
   useEffect(() => {
     const onDown = (event: MouseEvent) => {
-      if (box.current && !box.current.contains(event.target as Node)) onClose();
+      if (!box.current || box.current.contains(event.target as Node)) return;
+      // salir del campo antes de desmontarlo, para que guarde lo escrito
+      const focused = document.activeElement;
+      if (focused instanceof HTMLElement && box.current.contains(focused)) focused.blur();
+      onClose();
     };
     document.addEventListener("mousedown", onDown);
     return () => document.removeEventListener("mousedown", onDown);
@@ -165,6 +171,22 @@ export function CellEditor({
         </div>
       );
       break;
+    case "date": {
+      const date = propertyValueSchemas.date.safeParse(value);
+      editor = column.calendar && (
+        <div
+          className="border-wiki-border bg-wiki-panel rounded-wiki w-64 border p-2 shadow-lg"
+          onKeyDown={(event) => event.key === "Escape" && onClose()}
+        >
+          <DateInput
+            calendar={column.calendar}
+            value={date.success ? date.data : { day: null, precision: "year" }}
+            onChange={onSave}
+          />
+        </div>
+      );
+      break;
+    }
     default: {
       const save = (text: string) => {
         if (text !== (value?.text ?? "")) onSave({ text });
@@ -192,4 +214,8 @@ export function CellEditor({
 
 /** Tipos que se editan dentro de la celda (la casilla se marca directamente; la imagen, en la página). */
 export const editableInCell = (column: Column) =>
-  column.type !== "checkbox" && column.type !== "image" && column.type !== "audio";
+  column.type !== "checkbox" &&
+  column.type !== "image" &&
+  column.type !== "audio" &&
+  // sin su calendario no hay con qué escribir la fecha
+  (column.type !== "date" || !!column.calendar);

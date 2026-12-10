@@ -1,9 +1,9 @@
 "use client";
 
-import { type KeyboardEvent, useState } from "react";
+import { type KeyboardEvent, useRef, useState } from "react";
 import { type Calendar, MAX_YEAR } from "@/engines/calendar";
 import { es } from "@/i18n/es";
-import { type DateDraft, dateDraft, dateValue } from "@/lib/calendar/editor";
+import { commitDate, type DateDraft, dateDraft } from "@/lib/calendar/editor";
 import type { DateValue } from "@/lib/infobox/schema";
 
 const text = es.calendar.date;
@@ -11,7 +11,7 @@ const field = "border-wiki-border bg-wiki-bg rounded-wiki min-w-0 border px-1 py
 
 const start = (calendar: Calendar, value: DateValue) => ({
   signature: `${calendar.id}:${value.day}:${value.precision}`,
-  saved: value,
+  sent: value,
   draft: dateDraft(calendar, value),
 });
 
@@ -31,23 +31,19 @@ export function DateInput({
   if (state.signature !== `${calendar.id}:${value.day}:${value.precision}`) {
     setState(start(calendar, value));
   }
-  const { draft, saved } = state;
+  const { draft, sent } = state;
+  const box = useRef<HTMLDivElement>(null);
   const { config } = calendar;
   const month = draft.month === "" ? undefined : config.months[Number(draft.month)];
 
   const edit = (change: Partial<DateDraft>) =>
     setState({ ...state, draft: { ...draft, ...change } });
   const commit = (change: Partial<DateDraft> = {}) => {
-    const written = { ...draft, ...change };
-    const next = dateValue(calendar, written);
-    // sin fecha antes y después (o un número a medias): se queda lo escrito
-    if (!next || (next.day === null && saved.day === null)) {
-      setState({ ...state, draft: written });
-      return;
-    }
-    // los campos muestran lo que queda tras recortar
-    setState({ ...state, saved: next, draft: dateDraft(calendar, next) });
-    if (next.day !== saved.day || next.precision !== saved.precision) onChange(next);
+    const inputs = box.current?.querySelectorAll<HTMLInputElement>("input:enabled") ?? [];
+    const badInput = Array.from(inputs).some((input) => input.validity.badInput);
+    const result = commitDate(calendar, { ...draft, ...change }, sent, value, badInput);
+    setState({ ...state, draft: result.draft, sent: result.sent });
+    if (result.save) onChange(result.save);
   };
   const onEnter = (event: KeyboardEvent) => {
     if (event.key !== "Enter") return;
@@ -56,7 +52,7 @@ export function DateInput({
   };
 
   return (
-    <div className="flex min-w-0 flex-wrap gap-1">
+    <div ref={box} className="flex min-w-0 flex-wrap gap-1">
       {config.eras.length > 0 && (
         <select
           aria-label={text.era}

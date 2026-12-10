@@ -2,6 +2,7 @@ import "server-only";
 import type { Column, Entry } from "@/lib/collections/table";
 import { parseViewConfig, type SavedView, type ViewKind } from "@/lib/collections/views";
 import type { PropertyType } from "@/lib/infobox/schema";
+import { calendarFields, getCalendarFinder } from "@/server/queries/calendars";
 import { readConfig } from "@/server/queries/infobox";
 import { createSupabaseServerClient } from "@/server/supabase";
 
@@ -36,6 +37,12 @@ export async function getCollection(
   if (!data || typeof data !== "object") return null;
   const raw = data as { collection?: Raw; columns?: Raw[]; entries?: Raw[]; views?: Raw[] };
   const collection = object(raw.collection);
+  const findCalendar = await getCalendarFinder(
+    (raw.columns ?? []).some((row) => row.type === "date")
+      ? await getCollectionWorld(collectionId)
+      : null,
+    viewAs,
+  );
 
   return {
     id: String(collection.id),
@@ -48,6 +55,7 @@ export async function getCollection(
       label: String(row.label),
       type: row.type as PropertyType,
       ...readConfig(row.config),
+      ...calendarFields(row.type, row.config, findCalendar),
       position: String(row.position),
       visibility: text(row.visibility),
       visibleTo: Array.isArray(row.visible_to) ? row.visible_to.map(String) : [],
@@ -71,6 +79,16 @@ export async function getCollection(
       config: parseViewConfig(row.config),
     })),
   };
+}
+
+async function getCollectionWorld(collectionId: string): Promise<string | null> {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("collections")
+    .select("world_id")
+    .eq("id", collectionId)
+    .maybeSingle();
+  return data?.world_id ?? null;
 }
 
 /** Las imágenes que usan las portadas y las celdas de tipo imagen (para sus URLs firmadas). */

@@ -1,7 +1,7 @@
 import "server-only";
 import type { Calendar } from "@/engines/calendar";
 import type { PropertyConfig, PropertyType, SelectOption } from "@/lib/infobox/schema";
-import { getCalendars } from "@/server/queries/calendars";
+import { calendarFields, getCalendarFinder } from "@/server/queries/calendars";
 import type { Visibility } from "@/server/queries/pages";
 import { createSupabaseServerClient } from "@/server/supabase";
 
@@ -27,7 +27,7 @@ export type InfoboxProperty = {
   relation: { collectionId: string | null; multiple: boolean };
   /** Fecha: su calendario; null si no es una fecha o si fue borrado. */
   calendar: Calendar | null;
-  /** Fecha: no se pudieron leer los calendarios (no es lo mismo que borrado). */
+  /** Fecha: su calendario no se pudo leer o no valida (no es lo mismo que borrado). */
   calendarError?: boolean;
   section: string | null;
   position: string;
@@ -59,9 +59,10 @@ export async function getPageInfobox(pageId: string, viewAs?: string | null): Pr
     ...(viewAs ? { p_as_participation: viewAs } : {}),
   });
   const box = (data ?? {}) as { images?: Raw[]; properties?: Raw[] };
-  const calendars = (box.properties ?? []).some((row) => row.type === "date")
-    ? await getPageCalendars(pageId, viewAs)
-    : [];
+  const findCalendar = await getCalendarFinder(
+    (box.properties ?? []).some((row) => row.type === "date") ? await getPageWorld(pageId) : null,
+    viewAs,
+  );
 
   return {
     images: (box.images ?? []).map((row) => ({
@@ -81,7 +82,7 @@ export async function getPageInfobox(pageId: string, viewAs?: string | null): Pr
         label: String(row.label),
         type: row.type as PropertyType,
         ...readConfig(row.config),
-        ...readCalendar(row.type, row.config, calendars),
+        ...calendarFields(row.type, row.config, findCalendar),
         collection: row.collection === true,
         section: text(row.section),
         position: String(row.position),
@@ -98,22 +99,10 @@ export async function getPageInfobox(pageId: string, viewAs?: string | null): Pr
   };
 }
 
-/** Los calendarios del mundo de esta página; null si no se pudieron leer. */
-async function getPageCalendars(pageId: string, viewAs?: string | null) {
+async function getPageWorld(pageId: string): Promise<string | null> {
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase.from("pages").select("world_id").eq("id", pageId).maybeSingle();
-  return data ? getCalendars(data.world_id, viewAs) : null;
-}
-
-function readCalendar(
-  type: unknown,
-  config: unknown,
-  calendars: Calendar[] | null,
-): Pick<InfoboxProperty, "calendar" | "calendarError"> {
-  if (type !== "date") return { calendar: null };
-  if (!calendars) return { calendar: null, calendarError: true };
-  const id = ((config ?? {}) as PropertyConfig).calendar_id;
-  return { calendar: calendars.find((one) => one.id === id) ?? null };
+  return data?.world_id ?? null;
 }
 
 /** Las opciones (select y etiquetas) y la configuración de una relación. */

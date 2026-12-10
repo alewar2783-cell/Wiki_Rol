@@ -19,6 +19,7 @@ import {
   collectionAssetIds,
   getCollection,
 } from "@/server/queries/collections";
+import { dateConfigFor } from "@/server/date-config";
 import { getDefaultTemplateId } from "@/server/queries/templates";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
@@ -95,14 +96,18 @@ export async function addColumn(input: {
   collectionId: string;
   label: string;
   type: string;
+  /** Obligatorio si es una fecha. */
+  calendarId?: string;
 }): Promise<FormState> {
   const label = input.label.trim();
   if (!label) return { error: es.infobox.errors.missingLabel };
-  // una columna "date" sin calendario quedaría rota: todavía no se pueden crear
-  if (!(propertyTypes as readonly string[]).includes(input.type) || input.type === "date") {
-    return fail("23514");
-  }
+  if (!(propertyTypes as readonly string[]).includes(input.type)) return fail("23514");
   const supabase = await createSupabaseServerClient();
+  let config: JsonObject | null = null;
+  if (input.type === "date") {
+    config = await dateConfigFor(supabase, input.worldId, input.calendarId);
+    if (!config) return { error: es.calendar.errors.notFound };
+  }
   const { data: existing } = await supabase
     .from("property_definitions")
     .select("key")
@@ -116,6 +121,7 @@ export async function addColumn(input: {
     ),
     label: label.slice(0, 80),
     type: input.type as PropertyType,
+    ...(config ? { config } : {}),
     position: await lastColumnPosition(supabase, input.collectionId),
   });
   return error ? fail(error.code) : done();

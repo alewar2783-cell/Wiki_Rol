@@ -2,6 +2,7 @@
 
 import { Columns3, LayoutGrid, Save, Search, Table2, Trash2 } from "lucide-react";
 import { useMemo, useState, useTransition } from "react";
+import type { Calendar } from "@/engines/calendar";
 import { es } from "@/i18n/es";
 import { canGroupBy, filterEntries, sortEntries } from "@/lib/collections/table";
 import {
@@ -19,6 +20,7 @@ import type { ExpansionOption } from "@/server/queries/expansions";
 import type { CollectionData } from "@/server/queries/collections";
 import { CollectionGallery, cardColumnsOf } from "./collection-gallery";
 import { CollectionTable } from "./collection-table";
+import { DateFilter } from "./date-filter";
 
 const inputClass = "border-wiki-border bg-wiki-bg rounded-wiki min-w-0 border px-2 py-1 text-sm";
 
@@ -37,6 +39,7 @@ export function CollectionView({
   embedded = false,
   expansions = [],
   columnExpansions = {},
+  calendars = null,
 }: {
   worldId: string;
   worldSlug: string;
@@ -53,6 +56,8 @@ export function CollectionView({
   /** Para el GM: expansiones del mundo y de cuál es cada columna (EXP-02). */
   expansions?: ExpansionOption[];
   columnExpansions?: Record<string, string>;
+  /** Para el GM: con cuáles se puede crear una columna de fecha (null: no se pudieron leer). */
+  calendars?: Calendar[] | null;
 }) {
   const [viewId, setViewId] = useState<string | null>(
     data.views.some((view) => view.id === initialViewId) ? initialViewId : null,
@@ -235,7 +240,22 @@ export function CollectionView({
               </option>
             ))}
         </select>
-        {filterColumn &&
+        {filterColumn?.type === "date" ? (
+          filterColumn.calendar ? (
+            <DateFilter
+              key={`${viewId}:${filterColumn.id}`}
+              calendar={filterColumn.calendar}
+              label={filterColumn.label}
+              value={state.filter.value}
+              onChange={(value) => onState({ filter: { ...state.filter, value } })}
+            />
+          ) : (
+            <span className="text-wiki-muted text-sm">
+              {filterColumn.calendarError ? es.calendar.date.unavailable : es.calendar.date.deleted}
+            </span>
+          )
+        ) : (
+          filterColumn &&
           (filterColumn.type === "select" ||
           filterColumn.type === "multi_select" ||
           filterColumn.type === "checkbox" ? (
@@ -273,7 +293,8 @@ export function CollectionView({
               aria-label={es.collections.filterValue(filterColumn.label)}
               className={`${inputClass} w-32`}
             />
-          ))}
+          ))
+        )}
         {groupable.length > 0 && (
           <select
             value={state.groupBy}
@@ -414,6 +435,7 @@ export function CollectionView({
           embedded={embedded}
           expansions={expansions}
           columnExpansions={columnExpansions}
+          calendars={calendars}
         />
       )}
       {error && <p className="text-wiki-danger text-sm">{error}</p>}

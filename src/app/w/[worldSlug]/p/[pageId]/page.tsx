@@ -263,8 +263,8 @@ async function PageContent({
     editing && isPage ? getMapList(world.id) : Promise.resolve([]),
     // Y lo mismo con las mazmorras (bloque «Mazmorra»: solo el GM las lee)
     editing && isPage ? listDungeons(world.id) : Promise.resolve([]),
-    // Para las propiedades «Fecha» (comparte la lectura con la Infobox)
-    editing && isPage ? getCalendars(world.id, undefined) : Promise.resolve([]),
+    // Para las propiedades y columnas «Fecha» (comparte la lectura con la Infobox)
+    editing && (isPage || collection) ? getCalendars(world.id, undefined) : Promise.resolve([]),
   ]);
   const expansion = badges.expansion;
   const children = (node?.children ?? []).filter(
@@ -510,6 +510,7 @@ async function PageContent({
           collections={collectionsOf(tree)}
           expansions={expansions}
           columnExpansions={columnExpansions}
+          calendars={calendars}
         />
       )}
 

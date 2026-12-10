@@ -2,9 +2,11 @@
 
 import { Eye, Lock, X } from "lucide-react";
 import { useState } from "react";
+import { DateInput } from "@/components/calendar/date-input";
 import { MultiSelectEditor, RelationEditor } from "@/components/infobox/value-editors";
 import { es } from "@/i18n/es";
 import type { Column } from "@/lib/collections/table";
+import { propertyValueSchemas } from "@/lib/infobox/schema";
 import { setCellValues } from "@/server/actions/collections";
 import type { FormState } from "@/server/actions/worlds";
 
@@ -27,7 +29,9 @@ export function BulkBar({
   onClear: () => void;
   onReveal: (visibility: "all" | "gm") => void;
 }) {
-  const editable = columns.filter((column) => column.type !== "image");
+  const editable = columns.filter(
+    (column) => column.type !== "image" && (column.type !== "date" || column.calendar),
+  );
   const [columnId, setColumnId] = useState("");
   const [value, setValue] = useState<Record<string, unknown> | null>(null);
   const column = editable.find((item) => item.id === columnId);
@@ -50,6 +54,8 @@ export function BulkBar({
         return { page_ids: [] };
       case "checkbox":
         return { checked: false };
+      case "date":
+        return { day: null, precision: "year" };
       default:
         return { text: "" };
     }
@@ -79,7 +85,13 @@ export function BulkBar({
       </select>
       {column && (
         <span className="flex min-w-40 items-center">
-          <BulkValue worldId={worldId} column={column} value={value} onChange={setValue} />
+          <BulkValue
+            key={column.id}
+            worldId={worldId}
+            column={column}
+            value={value}
+            onChange={setValue}
+          />
         </span>
       )}
       {column && (
@@ -206,6 +218,18 @@ function BulkValue({
             })
           }
         />
+      );
+    }
+    case "date": {
+      const date = propertyValueSchemas.date.safeParse(value);
+      return (
+        column.calendar && (
+          <DateInput
+            calendar={column.calendar}
+            value={date.success ? date.data : { day: null, precision: "year" }}
+            onChange={onChange}
+          />
+        )
       );
     }
     default:

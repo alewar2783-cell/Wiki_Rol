@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useMemo, useRef, useState, useTransition } from "react";
+import type { Calendar } from "@/engines/calendar";
 import { es } from "@/i18n/es";
 import { type Column, type Entry, groupEntries } from "@/lib/collections/table";
 import type { ViewState } from "@/lib/collections/views";
@@ -63,6 +64,7 @@ export function CollectionTable({
   embedded = false,
   expansions = [],
   columnExpansions = {},
+  calendars = null,
 }: {
   worldId: string;
   worldSlug: string;
@@ -82,6 +84,7 @@ export function CollectionTable({
   embedded?: boolean;
   expansions?: ExpansionOption[];
   columnExpansions?: Record<string, string>;
+  calendars?: Calendar[] | null;
 }) {
   const { sort, widths } = state;
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -247,7 +250,12 @@ export function CollectionTable({
             ))}
             {editing && (
               <span role="columnheader" className="relative flex items-center justify-center">
-                <AddColumn worldId={worldId} collectionId={data.id} run={run} />
+                <AddColumn
+                  worldId={worldId}
+                  collectionId={data.id}
+                  calendars={calendars}
+                  run={run}
+                />
               </span>
             )}
           </div>
@@ -468,18 +476,26 @@ function HeaderCell({
 function AddColumn({
   worldId,
   collectionId,
+  calendars,
   run,
 }: {
   worldId: string;
   collectionId: string;
+  calendars: Calendar[] | null;
   run: Run;
 }) {
   const [open, setOpen] = useState(false);
+  const [type, setType] = useState("text");
+  const hasCalendars = !!calendars?.length;
+  const defaultCalendar = calendars?.find((one) => one.isDefault) ?? calendars?.[0];
   return (
     <>
       <button
         type="button"
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => {
+          setType("text");
+          setOpen((value) => !value);
+        }}
         aria-label={es.collections.addColumn}
         title={es.collections.addColumn}
         className="opacity-80 hover:opacity-100"
@@ -499,6 +515,7 @@ function AddColumn({
                 collectionId,
                 label: String(form.get("label") ?? ""),
                 type: String(form.get("type") ?? "text"),
+                calendarId: String(form.get("calendar") ?? ""),
               }),
             );
           }}
@@ -512,19 +529,34 @@ function AddColumn({
           />
           <select
             name="type"
-            defaultValue="text"
+            value={type}
+            onChange={(event) => setType(event.target.value)}
             aria-label={es.collections.columnType}
             className={inputClass}
           >
-            {/* «Fecha» necesita elegir calendario: las columnas todavía no lo hacen */}
-            {propertyTypes
-              .filter((type) => type !== "date")
-              .map((type) => (
-                <option key={type} value={type}>
-                  {es.infobox.types[type]}
+            {propertyTypes.map((one) => (
+              <option key={one} value={one} disabled={one === "date" && !hasCalendars}>
+                {es.infobox.types[one]}
+                {one === "date" &&
+                  !hasCalendars &&
+                  ` — ${calendars ? es.calendar.date.needCalendar : es.calendar.date.unreadable}`}
+              </option>
+            ))}
+          </select>
+          {type === "date" && (
+            <select
+              name="calendar"
+              defaultValue={defaultCalendar?.id}
+              aria-label={es.calendar.date.calendar}
+              className={inputClass}
+            >
+              {calendars?.map((one) => (
+                <option key={one.id} value={one.id}>
+                  {one.isDefault ? es.calendar.date.defaultCalendar(one.name) : one.name}
                 </option>
               ))}
-          </select>
+            </select>
+          )}
           <div className="flex gap-2">
             <button
               type="submit"

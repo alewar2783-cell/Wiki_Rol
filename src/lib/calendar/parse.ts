@@ -49,6 +49,15 @@ const calendarSchema = calendarInputSchema.extend({
   moons: z.array(moonInputSchema.extend({ id: z.guid() })).max(MAX_MOONS),
 });
 
+/** Los ids de los que existen pero no validan (no es lo mismo que borrados). */
+export function invalidCalendarIds(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((one: unknown) => {
+    const id = (one as { id?: unknown } | null)?.id;
+    return typeof id === "string" && !calendarSchema.safeParse(one).success ? [id] : [];
+  });
+}
+
 /** Lo que devuelve get_calendars; el que no valida se descarta. */
 export function parseCalendars(raw: unknown): Calendar[] {
   if (!Array.isArray(raw)) return [];

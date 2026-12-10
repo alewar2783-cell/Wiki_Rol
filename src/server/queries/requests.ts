@@ -1,4 +1,7 @@
 import "server-only";
+import type { PropertyType } from "@/lib/infobox/schema";
+import { valueText as formatValue } from "@/lib/infobox/values";
+import { calendarFields, getCalendarFinder } from "@/server/queries/calendars";
 import { createSupabaseServerClient } from "@/server/supabase";
 
 // Solicitudes de conocimiento (F6.3). La base devuelve solo las mías y, de cada una, lo que
@@ -118,6 +121,41 @@ const valueText = (value: unknown): string | null => {
 };
 
 /**
+ * El texto de las fechas de la revisión, por id de propiedad. La función de la base no manda el
+ * tipo ni la configuración, así que se leen aparte (solo si algún valor parece una fecha).
+ */
+async function dateTexts(properties: RawReview["properties"]) {
+  const texts = new Map<string, string | null>();
+  const ids = properties.flatMap((property) =>
+    property.value && typeof property.value === "object" && "day" in property.value
+      ? [property.id]
+      : [],
+  );
+  if (ids.length === 0) return texts;
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("property_definitions")
+    .select("id, world_id, type, config")
+    .in("id", ids);
+  const find = await getCalendarFinder(data?.[0]?.world_id ?? null);
+  for (const row of data ?? []) {
+    const value = properties.find((property) => property.id === row.id)?.value;
+    const { calendar, calendarError } = calendarFields(row.type, row.config, find);
+    texts.set(
+      row.id,
+      formatValue(
+        row.type as PropertyType,
+        [],
+        value as Record<string, unknown>,
+        undefined,
+        calendarError ? undefined : calendar,
+      ),
+    );
+  }
+  return texts;
+}
+
+/**
  * El bloque desde donde se pidió, con su página real (REQ-08). Puede estar en otra página que
  * la pedida: el "???" estaba en otro sitio (F6.5). Solo para el GM.
  */
@@ -177,6 +215,7 @@ export async function getRequestReview(requestId: string): Promise<RequestReview
   if (error || !data || typeof data !== "object") return null;
   const raw = data as unknown as RawReview;
   const { request } = raw;
+  const dates = await dateTexts(raw.properties ?? []);
   return {
     request: {
       id: request.id,
@@ -206,7 +245,7 @@ export async function getRequestReview(requestId: string): Promise<RequestReview
     properties: (raw.properties ?? []).map((property) => ({
       id: property.id,
       label: property.label,
-      value: valueText(property.value),
+      value: dates.has(property.id) ? dates.get(property.id)! : valueText(property.value),
       known: property.known,
       revealable: property.revealable,
     })),

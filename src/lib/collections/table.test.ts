@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { exampleCalendar } from "@/engines/calendar";
+import { es } from "@/i18n/es";
 import {
+  canGroupBy,
   type Column,
+  columnText,
   type Entry,
   filterEntries,
   groupEntries,
@@ -19,6 +23,7 @@ const column = (id: string, type: Column["type"], options: Column["options"] = [
   position: "a0",
   visibility: null,
   visibleTo: [],
+  calendar: null,
 });
 const tipo = column("tipo", "select", [
   { id: "bestia", label: "Bestia" },
@@ -158,5 +163,44 @@ describe("groupEntries", () => {
       ["Sí", 1],
       ["No", 3],
     ]);
+  });
+});
+
+describe("columnas de fecha", () => {
+  const fecha = column("fecha", "date");
+  const dated = (title: string, day: number | null) =>
+    entry(title, { fecha: { day, precision: "day" } });
+  const list = [
+    dated("c", 900),
+    entry("sin celda", {}),
+    dated("a", -400),
+    dated("vacía", null),
+    dated("b", 3),
+  ];
+  const sorted = (dir: "asc" | "desc") => titles(sortEntries(list, [fecha], { by: "fecha", dir }));
+
+  it("ordena por el número de día en ambos sentidos, con las vacías al final", () => {
+    expect(sorted("asc")).toEqual(["a", "b", "c", "sin celda", "vacía"]);
+    expect(sorted("desc")).toEqual(["c", "b", "a", "sin celda", "vacía"]);
+  });
+
+  it("filtra por «antes de» y «desde» sobre el día", () => {
+    const filter = (value: string) =>
+      titles(filterEntries(list, [fecha], "", [{ columnId: "fecha", value }]));
+    expect(filter("<58")).toEqual(["a", "b"]);
+    expect(filter(">=58")).toEqual(["c"]);
+    expect(filter("<-399")).toEqual(["a"]);
+  });
+
+  it("no se ofrece para agrupar", () => {
+    expect(canGroupBy(fecha)).toBe(false);
+  });
+
+  it("su texto sale del calendario de la columna", () => {
+    const calendar = { ...exampleCalendar, id: "c1", isDefault: true, moons: [] };
+    const value = { day: 41, precision: "day" };
+    expect(columnText({ ...fecha, calendar }, value)).toBe("12 de Brumal de 1 E.H.");
+    expect(columnText(fecha, value)).toBe(es.calendar.date.deleted);
+    expect(columnText({ ...fecha, calendarError: true }, value)).toBe(es.calendar.date.unavailable);
   });
 });

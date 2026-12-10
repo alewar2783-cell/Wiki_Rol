@@ -1,5 +1,7 @@
+import type { Calendar } from "@/engines/calendar";
 import { es } from "@/i18n/es";
 import { docOf, plainText } from "@/lib/blocks/rich-text";
+import { valueText as formatValue } from "@/lib/infobox/values";
 
 // Convierte los cambios de un punto de guardado (filas "antes/después" de audit_log) en
 // frases para leer en el historial (AUDIT-04): "Cambiado · Texto: «hola» → «adiós»".
@@ -14,7 +16,13 @@ export type RawChange = {
   old: Row | null;
   new: Row | null;
   /** Solo en valores de la Infobox: la propiedad a la que pertenecen. */
-  property?: { label: string; type: string; config: Row | null } | null;
+  property?: {
+    label: string;
+    type: string;
+    config: Row | null;
+    /** Fecha: lo agrega getPageHistory. null = borrado; sin pasar = no disponible. */
+    calendar?: Calendar | null;
+  } | null;
 };
 
 export type ChangeAction = "added" | "edited" | "removed" | "restored" | "moved" | "visibility";
@@ -73,6 +81,8 @@ function valueText(value: unknown, property: RawChange["property"]): string | nu
     }
     case "image":
       return row.asset_id ? es.savePoints.targets.image_value : null;
+    case "date":
+      return formatValue("date", [], row, undefined, property.calendar);
     default:
       return null;
   }

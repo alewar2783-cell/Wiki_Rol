@@ -13,6 +13,7 @@ import {
   type PropertyType,
 } from "@/lib/infobox/schema";
 import { visibilityValueSchema } from "@/lib/visibility";
+import { dateConfigFor } from "@/server/date-config";
 import { createSupabaseServerClient } from "@/server/supabase";
 import type { FormState } from "@/server/actions/worlds";
 import { z } from "zod";
@@ -47,24 +48,6 @@ async function lastPosition(
     .order("position", { ascending: false })
     .limit(1);
   return generateKeyBetween(data?.[0]?.position ?? null, null);
-}
-
-/** La base no comprueba que el calendario de una fecha sea del mundo: se mira aquí. */
-async function dateConfigFor(
-  supabase: Supabase,
-  worldId: string,
-  calendarId: string | undefined,
-): Promise<JsonObject | null> {
-  // guid y no uuid: los ids fijos de los datos de ejemplo no cumplen los bits de versión
-  const parsed = z.guid().safeParse(calendarId);
-  if (!parsed.success) return null;
-  const { data } = await supabase
-    .from("calendars")
-    .select("id")
-    .eq("id", parsed.data)
-    .eq("world_id", worldId)
-    .maybeSingle();
-  return data ? { calendar_id: data.id } : null;
 }
 
 /** Añade una propiedad a la Infobox (nace "como la página"). */

@@ -213,3 +213,52 @@ export function dateValue(
   const length = calendar.config.months[at.month]?.days ?? 1;
   return { day: first + Math.min(length, Math.max(1, day)) - 1, precision: "day" };
 }
+
+const sameDate = (a: DateValue, b: DateValue) => a.day === b.day && a.precision === b.precision;
+
+/**
+ * Qué pasa al terminar de escribir una fecha. `sent`: lo último que se mandó a guardar; `stored`:
+ * lo que la base confirmó (si son distintos, el guardado sigue en camino o falló).
+ */
+export function commitDate(
+  calendar: Pick<Calendar, "epochDay" | "config">,
+  written: DateDraft,
+  sent: DateValue,
+  stored: DateValue,
+  /** Algún campo numérico tiene texto que no es un número: llega como "" y borraría la fecha. */
+  badInput: boolean,
+): { draft: DateDraft; sent: DateValue; save: DateValue | null } {
+  const next = badInput ? undefined : dateValue(calendar, written);
+  // sin fecha antes y después (o un número a medias): se queda lo escrito
+  if (!next || (next.day === null && sent.day === null && stored.day === null)) {
+    return { draft: written, sent, save: null };
+  }
+  return {
+    // los campos muestran lo que queda tras recortar
+    draft: dateDraft(calendar, next),
+    sent: next,
+    save: sameDate(next, sent) && sameDate(next, stored) ? null : next,
+  };
+}
+
+/** El filtro de una columna de fecha: «antes de» o «desde» un año de una era. */
+export type YearFilter = { op: "<" | ">="; era: number; year: string };
+
+/** El filtro sobre el número de día ("<58", ">=58"); "" si todavía no hay un año. */
+export function yearFilter(
+  calendar: Pick<Calendar, "epochDay" | "config">,
+  { op, era, year }: YearFilter,
+): string {
+  const at = dateFromInput(calendar.config, era, year, 0);
+  return at ? `${op}${toDay(calendar, { year: at.year, month: 0, day: 1 })}` : "";
+}
+
+export function readYearFilter(
+  calendar: Pick<Calendar, "epochDay" | "config">,
+  value: string,
+): YearFilter | null {
+  const match = /^(<|>=)(-?\d+)$/.exec(value);
+  if (!match) return null;
+  const { number, index } = eraOf(calendar.config, toDate(calendar, Number(match[2])).year);
+  return { op: match[1] as YearFilter["op"], era: index, year: String(number) };
+}

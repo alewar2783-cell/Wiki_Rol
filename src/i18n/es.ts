@@ -2936,6 +2936,9 @@ export const es = {
       pickAnother: "Elegir otro calendario…",
       needCalendar: "Primero creá un calendario",
       unreadable: "No se pudieron leer los calendarios",
+      filterOp: "Antes o desde",
+      before: "Antes de",
+      from: "Desde",
     },
     editor: {
       title: "Calendarios",
