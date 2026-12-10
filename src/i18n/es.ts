@@ -1748,6 +1748,7 @@ export const es = {
       image: "Imagen",
       audio: "Audio",
       relation: "Relación (enlaza páginas)",
+      date: "Fecha",
     } as Record<string, string>,
     errors: {
       missingLabel: "Ponle un nombre.",
@@ -2920,6 +2921,21 @@ export const es = {
       loadError: "No se pudieron leer los calendarios. Recargá la página.",
       noMoons: "No hay lunas.",
       moonPhase: (moon: string, phase: string) => `${moon}: ${phase}`,
+    },
+    // La propiedad «Fecha» de una ficha
+    date: {
+      era: "Era",
+      year: "Año",
+      month: "Mes",
+      day: "Día",
+      none: "—",
+      calendar: "Calendario",
+      defaultCalendar: (name: string) => `${name} (predeterminado)`,
+      deleted: "Fecha (calendario borrado)",
+      unavailable: "Fecha (no disponible)",
+      pickAnother: "Elegir otro calendario…",
+      needCalendar: "Primero creá un calendario",
+      unreadable: "No se pudieron leer los calendarios",
     },
     editor: {
       title: "Calendarios",

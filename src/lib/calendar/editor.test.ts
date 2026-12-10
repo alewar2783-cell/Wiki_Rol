@@ -10,6 +10,8 @@ import {
   monthsChanged,
   shiftMonth,
   toInput,
+  dateDraft,
+  dateValue,
 } from "./editor";
 
 const config = {
@@ -105,4 +107,51 @@ describe("quitar una era", () => {
 test("el año con el que se abre «Ir a fecha» no pasa de MAX_YEAR", () => {
   expect(jumpYear(config, -MAX_YEAR)).toEqual({ era: -1, year: String(MAX_YEAR) });
   expect(jumpYear(config, 503)).toEqual({ era: 1, year: "3" });
+});
+
+describe("la fecha de una ficha", () => {
+  const calendar = { epochDay: exampleCalendar.epochDay, config: exampleCalendar.config };
+  const draft = { era: 0, year: "1", month: "1", day: "12" };
+
+  test("va y vuelve entre el valor y los campos", () => {
+    const value = { day: 41, precision: "day" as const };
+    expect(dateDraft(calendar, value)).toEqual(draft);
+    expect(dateValue(calendar, draft)).toEqual(value);
+  });
+
+  test("la precisión sale de lo completado", () => {
+    expect(dateValue(calendar, { ...draft, day: "" })).toEqual({ day: 30, precision: "month" });
+    expect(dateValue(calendar, { ...draft, month: "" })).toEqual({ day: 0, precision: "year" });
+    expect(dateValue(calendar, { ...draft, year: "" })).toEqual({ day: null, precision: "year" });
+    expect(dateDraft(calendar, { day: 30, precision: "month" })).toEqual({ ...draft, day: "" });
+    expect(dateDraft(calendar, { day: 0, precision: "year" })).toEqual({
+      ...draft,
+      month: "",
+      day: "",
+    });
+    // sin fecha arranca en la última era
+    expect(dateDraft(calendar, { day: null, precision: "day" })).toEqual({
+      era: 0,
+      year: "",
+      month: "",
+      day: "",
+    });
+  });
+
+  test("cuenta hacia atrás en la era anterior", () => {
+    const value = dateValue(calendar, { era: -1, year: "1", month: "0", day: "1" });
+    expect(value).toEqual({ day: -360, precision: "day" });
+    expect(dateDraft(calendar, value!)).toEqual({ era: -1, year: "1", month: "0", day: "1" });
+  });
+
+  test("recorta el día y el año; un número a medias no guarda nada", () => {
+    expect(dateValue(calendar, { ...draft, day: "99" })).toEqual({ day: 59, precision: "day" });
+    expect(dateValue(calendar, { ...draft, day: "-3" })).toEqual({ day: 30, precision: "day" });
+    expect(dateValue(calendar, { ...draft, month: "40" })?.day).toBe(11 * 30 + 11);
+    expect(dateValue(calendar, { ...draft, year: "9e9", month: "" })?.day).toBe(
+      (MAX_YEAR - 1) * 360,
+    );
+    expect(dateValue(calendar, { ...draft, year: "1.5" })).toBeUndefined();
+    expect(dateValue(calendar, { ...draft, day: "1.5" })).toBeUndefined();
+  });
 });

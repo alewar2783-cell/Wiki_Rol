@@ -49,6 +49,24 @@ async function lastPosition(
   return generateKeyBetween(data?.[0]?.position ?? null, null);
 }
 
+/** La base no comprueba que el calendario de una fecha sea del mundo: se mira aquí. */
+async function dateConfigFor(
+  supabase: Supabase,
+  worldId: string,
+  calendarId: string | undefined,
+): Promise<JsonObject | null> {
+  // guid y no uuid: los ids fijos de los datos de ejemplo no cumplen los bits de versión
+  const parsed = z.guid().safeParse(calendarId);
+  if (!parsed.success) return null;
+  const { data } = await supabase
+    .from("calendars")
+    .select("id")
+    .eq("id", parsed.data)
+    .eq("world_id", worldId)
+    .maybeSingle();
+  return data ? { calendar_id: data.id } : null;
+}
+
 /** Añade una propiedad a la Infobox (nace "como la página"). */
 export async function addProperty(input: {
   worldId: string;
@@ -56,12 +74,19 @@ export async function addProperty(input: {
   label: string;
   type: string;
   section?: string;
+  /** Obligatorio si es una fecha. */
+  calendarId?: string;
 }): Promise<FormState> {
   const label = input.label.trim();
   if (!label) return { error: es.infobox.errors.missingLabel };
   if (!(propertyTypes as readonly string[]).includes(input.type)) return fail("23514");
 
   const supabase = await createSupabaseServerClient();
+  let config: JsonObject | null = null;
+  if (input.type === "date") {
+    config = await dateConfigFor(supabase, input.worldId, input.calendarId);
+    if (!config) return { error: es.calendar.errors.notFound };
+  }
   const { data: existing } = await supabase
     .from("property_definitions")
     .select("key")
@@ -75,9 +100,28 @@ export async function addProperty(input: {
     ),
     label: label.slice(0, 80),
     type: input.type as PropertyType,
+    ...(config ? { config } : {}),
     section: input.section?.trim() || null,
     position: await lastPosition(supabase, "property_definitions", input.pageId),
   });
+  return error ? fail(error.code) : done();
+}
+
+/** Le elige otro calendario a una fecha (el suyo se borró). El número de día no cambia. */
+export async function setDateCalendar(propertyId: string, calendarId: string): Promise<FormState> {
+  const supabase = await createSupabaseServerClient();
+  const { data: property } = await supabase
+    .from("property_definitions")
+    .select("world_id, type")
+    .eq("id", propertyId)
+    .maybeSingle();
+  if (property?.type !== "date") return fail("23514");
+  const config = await dateConfigFor(supabase, property.world_id, calendarId);
+  if (!config) return { error: es.calendar.errors.notFound };
+  const { error } = await supabase
+    .from("property_definitions")
+    .update({ config })
+    .eq("id", propertyId);
   return error ? fail(error.code) : done();
 }
 

@@ -516,11 +516,14 @@ function AddColumn({
             aria-label={es.collections.columnType}
             className={inputClass}
           >
-            {propertyTypes.map((type) => (
-              <option key={type} value={type}>
-                {es.infobox.types[type]}
-              </option>
-            ))}
+            {/* «Fecha» necesita elegir calendario: las columnas todavía no lo hacen */}
+            {propertyTypes
+              .filter((type) => type !== "date")
+              .map((type) => (
+                <option key={type} value={type}>
+                  {es.infobox.types[type]}
+                </option>
+              ))}
           </select>
           <div className="flex gap-2">
             <button

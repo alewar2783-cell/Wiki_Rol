@@ -52,6 +52,7 @@ import {
   resolvePageSegment,
   type TreeNode,
 } from "@/server/queries/pages";
+import { getCalendars } from "@/server/queries/calendars";
 import { getImageUrls, imageAssetIds } from "@/server/queries/assets";
 import { getEditedSources } from "@/server/queries/edited-assets";
 import { flattenBlocks, getLockedVariables, getPageBlocks } from "@/server/queries/blocks";
@@ -250,6 +251,7 @@ async function PageContent({
     columnExpansions,
     mapOptions,
     dungeonOptions,
+    calendars,
   ] = await Promise.all([
     collection ? getImageUrls(collectionAssetIds(collection)) : Promise.resolve({}),
     editing ? getTemplates(world.id) : Promise.resolve([]),
@@ -261,6 +263,8 @@ async function PageContent({
     editing && isPage ? getMapList(world.id) : Promise.resolve([]),
     // Y lo mismo con las mazmorras (bloque «Mazmorra»: solo el GM las lee)
     editing && isPage ? listDungeons(world.id) : Promise.resolve([]),
+    // Para las propiedades «Fecha» (comparte la lectura con la Infobox)
+    editing && isPage ? getCalendars(world.id, undefined) : Promise.resolve([]),
   ]);
   const expansion = badges.expansion;
   const children = (node?.children ?? []).filter(
@@ -424,6 +428,7 @@ async function PageContent({
                 infobox={infobox}
                 images={images}
                 audiences={audienceOptions ?? emptyAudiences}
+                calendars={calendars}
               />
             ) : (
               <InfoboxView

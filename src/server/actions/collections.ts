@@ -98,7 +98,10 @@ export async function addColumn(input: {
 }): Promise<FormState> {
   const label = input.label.trim();
   if (!label) return { error: es.infobox.errors.missingLabel };
-  if (!(propertyTypes as readonly string[]).includes(input.type)) return fail("23514");
+  // una columna "date" sin calendario quedaría rota: todavía no se pueden crear
+  if (!(propertyTypes as readonly string[]).includes(input.type) || input.type === "date") {
+    return fail("23514");
+  }
   const supabase = await createSupabaseServerClient();
   const { data: existing } = await supabase
     .from("property_definitions")

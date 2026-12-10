@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parsePropertyValue, propertyKey, propertyTypes } from "./schema";
+import { parsePropertyValue, propertyConfigSchema, propertyKey, propertyTypes } from "./schema";
 
 describe("propertyKey", () => {
   it("convierte el nombre en una clave para fórmulas", () => {
@@ -47,5 +47,23 @@ describe("propiedad audio", () => {
     ).toBe(true);
     expect(parsePropertyValue("audio", { asset_id: null }).success).toBe(true);
     expect(parsePropertyValue("audio", { asset_id: "x" }).success).toBe(false);
+  });
+});
+
+describe("propiedad fecha", () => {
+  it("el valor es un número de día (o vacío) y una precisión", () => {
+    expect(propertyTypes).toContain("date");
+    expect(parsePropertyValue("date", { day: -41, precision: "day" }).success).toBe(true);
+    expect(parsePropertyValue("date", { day: null, precision: "year" }).success).toBe(true);
+    expect(parsePropertyValue("date", { day: 1.5, precision: "day" }).success).toBe(false);
+    expect(parsePropertyValue("date", { day: 1e13, precision: "day" }).success).toBe(false);
+    expect(parsePropertyValue("date", { day: 1, precision: "hora" }).success).toBe(false);
+    expect(parsePropertyValue("date", { day: 1 }).success).toBe(false);
+  });
+
+  it("la configuración guarda el calendario", () => {
+    const id = "e1d00000-0000-4000-8000-000000000f90";
+    expect(propertyConfigSchema.parse({ calendar_id: id })).toEqual({ calendar_id: id });
+    expect(propertyConfigSchema.safeParse({ calendar_id: "x" }).success).toBe(false);
   });
 });

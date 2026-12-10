@@ -2,12 +2,15 @@ import {
   type Calendar,
   type CalendarConfig,
   eraOf,
+  toDate,
+  toDay,
   MAX_YEAR,
   type MoonColor,
   validateCalendar,
   yearFromEra,
 } from "@/engines/calendar";
 import { es } from "@/i18n/es";
+import type { DateValue } from "@/lib/infobox/schema";
 
 // Lo que la pantalla y el editor de calendarios calculan sin React: el borrador del formulario y los límites al navegar.
 
@@ -168,4 +171,45 @@ export function dateFromInput(
     year: clampYear(yearFromEra(config, era, number)),
     month: Math.min(config.months.length - 1, Math.max(0, month)),
   };
+}
+
+/** Los campos del editor de una fecha. `month` cuenta desde 0; vacío = sin completar. */
+export type DateDraft = { era: number; year: string; month: string; day: string };
+
+export function dateDraft(
+  calendar: Pick<Calendar, "epochDay" | "config">,
+  value: DateValue,
+): DateDraft {
+  if (value.day === null) {
+    // lo más probable es que una fecha nueva sea de la era en curso
+    return { era: Math.max(0, calendar.config.eras.length - 1), year: "", month: "", day: "" };
+  }
+  const date = toDate(calendar, value.day);
+  const { number, index } = eraOf(calendar.config, date.year);
+  return {
+    era: index,
+    year: String(number),
+    month: value.precision === "year" ? "" : String(date.month),
+    day: value.precision === "day" ? String(date.day) : "",
+  };
+}
+
+/** El valor a guardar: la precisión sale de lo completado. Undefined si hay un número a medias. */
+export function dateValue(
+  calendar: Pick<Calendar, "epochDay" | "config">,
+  draft: DateDraft,
+): DateValue | undefined {
+  if (draft.year.trim() === "") return { day: null, precision: "year" };
+  const at = dateFromInput(calendar.config, draft.era, draft.year, Number(draft.month));
+  if (!at) return undefined;
+  if (draft.month === "") {
+    return { day: toDay(calendar, { year: at.year, month: 0, day: 1 }), precision: "year" };
+  }
+  const first = toDay(calendar, { ...at, day: 1 });
+  if (draft.day.trim() === "") return { day: first, precision: "month" };
+  const day = Number(draft.day);
+  if (!Number.isInteger(day)) return undefined;
+  // toDay no recorta: un día de más caería en el mes siguiente
+  const length = calendar.config.months[at.month]?.days ?? 1;
+  return { day: first + Math.min(length, Math.max(1, day)) - 1, precision: "day" };
 }

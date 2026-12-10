@@ -16,6 +16,7 @@ const audioProperty = (value: Record<string, unknown> | null): InfoboxProperty =
   type: "audio",
   options: [],
   relation: { collectionId: null, multiple: false },
+  calendar: null,
   section: null,
   position: "a0",
   collection: false,

@@ -2,8 +2,9 @@
 
 import { ImagePlus, Loader2, MoreHorizontal, Music, Plus, Table2, Trash2 } from "lucide-react";
 import { useState, useTransition } from "react";
+import type { Calendar } from "@/engines/calendar";
 import { es } from "@/i18n/es";
-import { propertyTypes } from "@/lib/infobox/schema";
+import { propertyTypes, propertyValueSchemas } from "@/lib/infobox/schema";
 import { optionIds } from "@/lib/infobox/values";
 import type { AudienceGroups, VisibilityValue } from "@/lib/visibility";
 import {
@@ -12,6 +13,7 @@ import {
   deleteImageTab,
   deleteProperty,
   setCellVisibility,
+  setDateCalendar,
   setInfoboxVisibility,
   setPropertyValue,
   updateImageTab,
@@ -20,6 +22,7 @@ import {
 import type { FormState } from "@/server/actions/worlds";
 import type { ImageInfo } from "@/server/queries/assets";
 import type { Infobox, InfoboxImage, InfoboxProperty } from "@/server/queries/infobox";
+import { DateInput } from "@/components/calendar/date-input";
 import { PropertyAudio } from "@/components/audio/property-audio";
 import { useAudioUpload } from "@/components/audio/use-audio-upload";
 import { useImageUpload } from "../editor/use-image-upload";
@@ -52,6 +55,7 @@ export function InfoboxEditor({
   infobox,
   images,
   audiences,
+  calendars,
 }: {
   worldId: string;
   worldSlug: string;
@@ -60,6 +64,8 @@ export function InfoboxEditor({
   infobox: Infobox;
   images: Record<string, ImageInfo>;
   audiences: AudienceGroups;
+  /** Para las fechas; null si no se pudieron leer. */
+  calendars: Calendar[] | null;
 }) {
   const [uploaded, setUploaded] = useState<Record<string, ImageInfo>>({});
   const [error, setError] = useState<string | null>(null);
@@ -103,6 +109,7 @@ export function InfoboxEditor({
                   property={property}
                   images={allImages}
                   audiences={audiences}
+                  calendars={calendars}
                   run={run}
                   onUploaded={remember}
                 />
@@ -112,7 +119,7 @@ export function InfoboxEditor({
           {infobox.properties.length === 0 && infobox.images.length === 0 && (
             <p className="text-wiki-muted text-center text-xs">{es.infobox.empty}</p>
           )}
-          <AddProperty worldId={worldId} pageId={pageId} run={run} />
+          <AddProperty worldId={worldId} pageId={pageId} calendars={calendars} run={run} />
         </div>
         {error && <p className="text-wiki-danger mt-2 text-xs">{error}</p>}
       </div>
@@ -304,6 +311,7 @@ function PropertyRow({
   property,
   images,
   audiences,
+  calendars,
   run,
   onUploaded,
 }: {
@@ -313,6 +321,7 @@ function PropertyRow({
   property: InfoboxProperty;
   images: Record<string, ImageInfo>;
   audiences: AudienceGroups;
+  calendars: Calendar[] | null;
   run: Run;
   onUploaded: (assetId: string, image: ImageInfo) => void;
 }) {
@@ -362,6 +371,7 @@ function PropertyRow({
           pageId={pageId}
           property={property}
           images={images}
+          calendars={calendars}
           save={save}
           run={run}
           onUploaded={onUploaded}
@@ -429,6 +439,7 @@ function ValueEditor({
   pageId,
   property,
   images,
+  calendars,
   save,
   run,
   onUploaded,
@@ -438,6 +449,7 @@ function ValueEditor({
   pageId: string;
   property: InfoboxProperty;
   images: Record<string, ImageInfo>;
+  calendars: Calendar[] | null;
   save: (value: Record<string, unknown>) => void;
   run: Run;
   onUploaded: (assetId: string, image: ImageInfo) => void;
@@ -619,6 +631,48 @@ function ValueEditor({
         </div>
       );
     }
+    case "date": {
+      if (property.calendar) {
+        const date = propertyValueSchemas.date.safeParse(value);
+        return (
+          <DateInput
+            calendar={property.calendar}
+            value={date.success ? date.data : { day: null, precision: "day" }}
+            onChange={save}
+          />
+        );
+      }
+      if (property.calendarError || !calendars) {
+        return <span className="text-wiki-muted text-xs">{es.calendar.date.unavailable}</span>;
+      }
+      return (
+        <div className="flex min-w-0 flex-col gap-1">
+          <span className="text-wiki-warning text-xs">{es.calendar.date.deleted}</span>
+          {calendars.length === 0 ? (
+            <span className="text-wiki-muted text-xs">{es.calendar.date.needCalendar}</span>
+          ) : (
+            <select
+              value=""
+              aria-label={es.calendar.date.pickAnother}
+              onChange={(event) => {
+                const calendarId = event.target.value;
+                run(() => setDateCalendar(property.id, calendarId));
+              }}
+              className={inputClass}
+            >
+              <option value="" disabled>
+                {es.calendar.date.pickAnother}
+              </option>
+              {calendars.map((calendar) => (
+                <option key={calendar.id} value={calendar.id}>
+                  {calendar.name}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+      );
+    }
     default:
       return (
         <input
@@ -635,13 +689,29 @@ function ValueEditor({
 }
 
 // ── Añadir una propiedad ────────────────────────────────────────────
-function AddProperty({ worldId, pageId, run }: { worldId: string; pageId: string; run: Run }) {
+function AddProperty({
+  worldId,
+  pageId,
+  calendars,
+  run,
+}: {
+  worldId: string;
+  pageId: string;
+  calendars: Calendar[] | null;
+  run: Run;
+}) {
   const [open, setOpen] = useState(false);
+  const [type, setType] = useState<string>("text");
+  const hasCalendars = !!calendars?.length;
+  const defaultCalendar = calendars?.find((one) => one.isDefault) ?? calendars?.[0];
   if (!open) {
     return (
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setType("text");
+          setOpen(true);
+        }}
         className="text-wiki-link flex items-center gap-1 self-start text-xs hover:underline"
       >
         <Plus size={12} /> {es.infobox.addProperty}
@@ -661,6 +731,7 @@ function AddProperty({ worldId, pageId, run }: { worldId: string; pageId: string
             pageId,
             label: String(data.get("label") ?? ""),
             type: String(data.get("type") ?? "text"),
+            calendarId: String(data.get("calendar") ?? ""),
             section: String(data.get("section") ?? ""),
           }),
         );
@@ -675,16 +746,34 @@ function AddProperty({ worldId, pageId, run }: { worldId: string; pageId: string
       />
       <select
         name="type"
-        defaultValue="text"
+        value={type}
+        onChange={(event) => setType(event.target.value)}
         aria-label={es.infobox.addProperty}
         className={inputClass}
       >
-        {propertyTypes.map((type) => (
-          <option key={type} value={type}>
-            {es.infobox.types[type]}
+        {propertyTypes.map((one) => (
+          <option key={one} value={one} disabled={one === "date" && !hasCalendars}>
+            {es.infobox.types[one]}
+            {one === "date" &&
+              !hasCalendars &&
+              ` — ${calendars ? es.calendar.date.needCalendar : es.calendar.date.unreadable}`}
           </option>
         ))}
       </select>
+      {type === "date" && (
+        <select
+          name="calendar"
+          defaultValue={defaultCalendar?.id}
+          aria-label={es.calendar.date.calendar}
+          className={inputClass}
+        >
+          {calendars?.map((one) => (
+            <option key={one.id} value={one.id}>
+              {one.isDefault ? es.calendar.date.defaultCalendar(one.name) : one.name}
+            </option>
+          ))}
+        </select>
+      )}
       <input name="section" placeholder={es.infobox.newSection} className={inputClass} />
       <div className="flex gap-2">
         <button
