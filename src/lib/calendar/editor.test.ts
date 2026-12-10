@@ -5,6 +5,8 @@ import {
   dateFromInput,
   draftErrors,
   draftFrom,
+  jumpYear,
+  removeEra,
   monthsChanged,
   shiftMonth,
   toInput,
@@ -81,4 +83,26 @@ describe("navegación", () => {
     expect(dateFromInput(config, 0, "1.5", 0)).toBeNull();
     expect(dateFromInput(config, 0, "3", 99)).toEqual({ year: 3, month: 11 });
   });
+});
+
+describe("quitar una era", () => {
+  const starts = (index: number) =>
+    toInput({
+      ...draftFrom(source),
+      eras: removeEra(draftFrom(source).eras, index),
+    }).config.eras.map((era) => era.startYear);
+
+  test("las que quedan no se mueven de año", () => {
+    expect(starts(1)).toEqual([1, 701]);
+    expect(starts(2)).toEqual([1, 501]);
+  });
+
+  test("al quitar la primera, la segunda pasa al año 1 y las demás no se mueven", () => {
+    expect(starts(0)).toEqual([1, 701]);
+  });
+});
+
+test("el año con el que se abre «Ir a fecha» no pasa de MAX_YEAR", () => {
+  expect(jumpYear(config, -MAX_YEAR)).toEqual({ era: -1, year: String(MAX_YEAR) });
+  expect(jumpYear(config, 503)).toEqual({ era: 1, year: "3" });
 });

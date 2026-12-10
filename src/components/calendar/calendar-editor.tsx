@@ -12,7 +12,14 @@ import {
   moonColors,
 } from "@/engines/calendar";
 import { es } from "@/i18n/es";
-import { type Draft, draftErrors, draftFrom, monthsChanged, toInput } from "@/lib/calendar/editor";
+import {
+  type Draft,
+  draftErrors,
+  draftFrom,
+  monthsChanged,
+  removeEra,
+  toInput,
+} from "@/lib/calendar/editor";
 import {
   type CalendarOutcome,
   deleteCalendar,
@@ -212,13 +219,8 @@ function CalendarForm({
   const { epochDay } = toInput(draft);
 
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (errors.length === 0) onSave();
-      }}
-      className="flex flex-col gap-4"
-    >
+    // se guarda solo con el botón: Enter en un campo no hace nada
+    <form onSubmit={(event) => event.preventDefault()} className="flex flex-col gap-4">
       <label className="flex flex-col gap-1 text-sm">
         {text.name}
         <input
@@ -332,7 +334,7 @@ function CalendarForm({
               <RemoveButton
                 what={text.eraLabel(index + 1)}
                 onClick={() => {
-                  const eras = without(draft.eras, index);
+                  const eras = removeEra(draft.eras, index);
                   set({ eras, beforeEra: eras.length > 0 ? draft.beforeEra : null });
                 }}
               />
@@ -522,7 +524,8 @@ function CalendarForm({
       {alert}
       <div className="flex flex-wrap gap-2">
         <button
-          type="submit"
+          type="button"
+          onClick={onSave}
           disabled={pending || errors.length > 0}
           className="bg-wiki-accent text-wiki-bg rounded-wiki px-3 py-1 text-sm font-semibold disabled:opacity-50"
         >

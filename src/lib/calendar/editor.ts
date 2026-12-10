@@ -1,6 +1,7 @@
 import {
   type Calendar,
   type CalendarConfig,
+  eraOf,
   MAX_YEAR,
   type MoonColor,
   validateCalendar,
@@ -85,6 +86,19 @@ export function toInput(draft: Draft): Source {
   };
 }
 
+/** Quita una era sin mover de año a las que quedan (cada `startsAt` es relativo a la anterior). */
+export function removeEra(eras: Draft["eras"], index: number): Draft["eras"] {
+  // al quitar la primera, la que pasa a depender de otra base es la tercera
+  const merged = Math.max(index, 1);
+  const next = eras[merged + 1];
+  const sum = toNumber(eras[merged]?.startsAt ?? "") + toNumber(next?.startsAt ?? "") - 1;
+  return eras
+    .map((era, at) =>
+      at === merged + 1 && Number.isFinite(sum) ? { ...era, startsAt: String(sum) } : era,
+    )
+    .filter((_, at) => at !== index);
+}
+
 const badName = (name: string) => name.trim().length < 1 || name.trim().length > 60;
 /** El mismo tope que exige la base para los números de día. */
 const badDay = (day: number) => !Number.isInteger(day) || Math.abs(day) > 1_000_000_000_000;
@@ -133,6 +147,12 @@ export function shiftMonth(
         ? { year: year + 1, month: 0 }
         : { year, month: next };
   return Math.abs(result.year) > MAX_YEAR ? null : result;
+}
+
+/** La era y el año con los que se abre «Ir a fecha», dentro de lo que el campo acepta. */
+export function jumpYear(config: CalendarConfig, year: number): { era: number; year: string } {
+  const { number, index } = eraOf(config, year);
+  return { era: index, year: String(clampYear(number)) };
 }
 
 /** «Ir a fecha»: el año escrito es el de la era elegida (-1, la anterior). Null si no es un entero. */

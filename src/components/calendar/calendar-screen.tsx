@@ -4,7 +4,6 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import {
   type Calendar,
-  eraOf,
   formatDate,
   MAX_YEAR,
   moonPhase,
@@ -13,7 +12,7 @@ import {
   weekdayOf,
 } from "@/engines/calendar";
 import { es } from "@/i18n/es";
-import { dateFromInput, shiftMonth } from "@/lib/calendar/editor";
+import { dateFromInput, jumpYear, shiftMonth } from "@/lib/calendar/editor";
 import { MonthView } from "./month-view";
 import { MoonIcon } from "./moon-icon";
 
@@ -46,12 +45,15 @@ export function CalendarScreen({ calendars }: { calendars: Calendar[] }) {
     const date = toDate(other, toDay(calendar, { year, month, day: 1 }));
     setView({ year: Math.min(MAX_YEAR, Math.max(-MAX_YEAR, date.year)), month: date.month });
     setCalendarId(id);
+    setSelected(null);
     setJump(null);
   };
 
-  const openJump = () => {
-    const { number, index } = eraOf(config, year);
-    setJump(jump ? null : { era: index, year: String(number), month });
+  const openJump = () => setJump(jump ? null : { ...jumpYear(config, year), month });
+
+  const show = (target: { year: number; month: number }) => {
+    setView(target);
+    setSelected(null);
   };
 
   const go = (event: FormEvent) => {
@@ -59,7 +61,7 @@ export function CalendarScreen({ calendars }: { calendars: Calendar[] }) {
     if (!jump) return;
     const target = dateFromInput(config, jump.era, jump.year, jump.month);
     if (!target) return;
-    setView(target);
+    show(target);
     setJump(null);
   };
 
@@ -144,7 +146,7 @@ export function CalendarScreen({ calendars }: { calendars: Calendar[] }) {
           type="button"
           aria-label={text.previous}
           disabled={!previous}
-          onClick={() => previous && setView(previous)}
+          onClick={() => previous && show(previous)}
           className={button}
         >
           <ChevronLeft size={16} />
@@ -156,7 +158,7 @@ export function CalendarScreen({ calendars }: { calendars: Calendar[] }) {
           type="button"
           aria-label={text.next}
           disabled={!next}
-          onClick={() => next && setView(next)}
+          onClick={() => next && show(next)}
           className={button}
         >
           <ChevronRight size={16} />
