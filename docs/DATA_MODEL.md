@@ -199,7 +199,7 @@ Las páginas **no heredan** visibilidad de su padre (S-01). Para jugadores, el �
 | `page_id` | si es propiedad ad-hoc de una sola página |
 | `key` | identificador para fórmulas (`fuerza`), único por colección/página |
 | `label` | nombre visible |
-| `type` | `text`, `number`, `select`, `multi_select`, `relation`, `formula`, `image`, `audio`, `checkbox`, `world_date`, `roll` |
+| `type` | `text`, `number`, `select`, `multi_select`, `relation`, `formula`, `image`, `audio`, `checkbox`, `date` (F11a), `roll` |
 | `config jsonb` | opciones de select, colección destino de relación, expresión de fórmula, formato numérico… |
 | `section` | subtítulo de grupo en la Infobox |
 | `position` | |
@@ -212,7 +212,7 @@ Check: exactamente uno de `collection_id` / `page_id` no nulo.
 `id`, `world_id`, `page_id`, `property_id`, `value jsonb`, visibilidad (§1, **nivel celda/fila de Infobox**; su efectiva = intersección con la de la página y la de la definición).
 Unique `(page_id, property_id)`.
 Formato de `value` por tipo: `{ "text": TipTapJSON }`, `{ "number": 16 }`, `{ "option_ids": [...] }`, `{ "page_ids": [...] }`,
-`{ "asset_id": "..." }`, `{ "checked": true }`, `{ "day": -12034, "precision": "month" }`, `{ "formula": "1d20+@fuerza" }`.
+`{ "asset_id": "..." }`, `{ "checked": true }`, `{ "day": -12034, "precision": "month" }` (`date`), `{ "formula": "1d20+@fuerza" }`.
 Las fórmulas no guardan valor (se calculan).
 
 **`infobox_images`**
@@ -537,24 +537,25 @@ Dos ayudantes internos (`dungeon_player_access`, `dungeon_floor_visible`) sin `e
 
 ### 3.10 Calendarios y líneas de tiempo
 
-**`calendars`** (T-01)
-`id`, `world_id`, `name`, `config jsonb`:
+**`calendars`** (T-01, hecho en F11a) — `id`, `world_id`, `name` (1–60), `epoch_day bigint` (número de día del primer día del año interno 1), `config jsonb` (hasta 20 000 caracteres), `is_default` (uno solo por mundo), `created_at`, `updated_at`. Con auditoría.
 ```json
 {
-  "months": [{ "name": "Albor", "days": 30 }, { "name": "Brumal", "days": 28 }],
-  "moons": [
-    { "name": "Selene", "cycle_days": 29, "offset_days": 3, "color": "#d8d8ff" },
-    { "name": "Ira",    "cycle_days": 41, "offset_days": 0, "color": "#ff9a7a" }
-  ],
-  "weekdays": ["Lunadía", "Fuegodía", "..."],
-  "eras": [{ "name": "Antes del Cataclismo", "abbr": "a.C.", "backwards": true },
-           { "name": "Era de Hierro", "abbr": "E.H.", "start_year": 1 }]
+  "months": [{ "name": "Albor", "days": 30 }, { "name": "Brumal", "days": 30 }],
+  "weekdays": ["Lunadía", "Fuegodía"],
+  "weekStyle": "continuous",
+  "eras": [{ "name": "Era de Hierro", "abbr": "E.H.", "startYear": 1 }],
+  "beforeEra": { "name": "Antes del Cataclismo", "abbr": "A.C." }
 }
 ```
-- Cantidad de meses por año = `months.length`; días por año = suma de `months[].days`. Sin años bisiestos.
+**`calendar_moons`** (F11a) — `id`, `world_id`, `calendar_id`, `name` (1–60), `cycle_days` (2–1000), `offset_days`, `color` (`plata`|`rojo`|`azul`|`verde`|`violeta`|`dorado`), `secret`, `position` (0–5: máximo 6 por calendario). Con auditoría. **Las lunas iban dentro de `config` y pasaron a tabla propia**: las reglas de la base filtran filas, no partes de un JSON, y una luna secreta no puede viajar a un jugador.
+
+- Meses: de 1 a 40, de 1 a 200 días cada uno. Sin años bisiestos. Años de ±1 000 000.
+- Semana (T-03): ninguna, o de 2 a 20 nombres; `weekStyle` es `continuous` o `monthly` (cada mes arranca en el primer día).
+- Eras: cada una vuelve a contar desde 1; `beforeEra` cuenta hacia atrás (el año interno 0 es su año 1).
 - Fase de una luna en el día `d` = `((d - offset_days) mod cycle_days) / cycle_days` (0 = luna nueva, 0,5 = llena).
-- `weekdays` es opcional (❓ T-03).
-- La "fecha actual" no está aquí: es `playthroughs.current_day` (cada partida va por su momento).
+- **Propiedad «Fecha»** (`property_type = 'date'`): `config.calendar_id` se guarda siempre al crear la propiedad o columna; el valor es `{ "day": entero | null, "precision": "year" | "month" | "day" }` (lo comprueba el disparador de `page_property_values`). Un calendario usado por una propiedad, columna o plantilla no se puede borrar (`23503`); purgar un mundo sí lo borra. Si se borra el predeterminado, pasa a serlo el más antiguo.
+- Funciones: `get_calendars(world, p_as_participation)` (lo que usa la app; respeta «Ver como…»), `save_calendar` (calendario y lunas, todo o nada) y `set_default_calendar`.
+- La «fecha actual» no está aquí: será `playthroughs.current_day` (F11c; cada partida va por su momento).
 
 **`timelines`** — `id`, `world_id`, `calendar_id`, `name`, `lanes jsonb`, visibilidad.
 **`timeline_events`** — `id`, `timeline_id`, `world_id`, `playthrough_id` (null = **historia común**; si no, evento **de esa partida**), `source_event_id` (si se creó como copia en varias partidas, ❓ T-04), `title`, `page_id`, `start_day bigint`, `end_day bigint null`, `precision` (`year`|`month`|`day`), `lane`, `color`, `expansion_id`, visibilidad.
