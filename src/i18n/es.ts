@@ -1216,6 +1216,9 @@ export const es = {
       calendars: "calendario",
       calendar_moons: "luna",
       collections: "colección",
+      timelines: "línea de tiempo",
+      timeline_lanes: "carril",
+      timeline_events: "evento",
       templates: "plantilla",
       assets: "archivo",
     } as Record<string, string>,
@@ -2958,7 +2961,7 @@ export const es = {
   calendar: {
     errors: {
       onlyGm: "Solo el GM puede cambiar los calendarios.",
-      inUse: "Ese calendario está en uso en alguna propiedad o plantilla: no se puede borrar.",
+      inUse: "Ese calendario está en uso en alguna propiedad, plantilla o línea de tiempo: no se puede borrar.",
       invalid: "El calendario no es válido. Revisá los datos.",
       notFound: "Ese calendario ya no existe. Recargá la página.",
       generic: "No se pudo guardar. Probá de nuevo.",
@@ -3065,6 +3068,20 @@ export const es = {
         cycleDays: "El ciclo de cada luna tiene que ser un número entero entre 2 y 1000.",
         offsetDays: "El día de luna nueva tiene que ser un número entero.",
       },
+    },
+  },
+  // F11b: línea de tiempo (TL-03 a TL-07)
+  timeline: {
+    errors: {
+      onlyGm: "Solo el GM puede cambiar las líneas de tiempo.",
+      invalid: "Hay algo que no es válido. Revisá los datos.",
+      endBeforeStart: "El fin no puede ser anterior al inicio.",
+      notFound: "Eso ya no existe. Recargá la página.",
+      missing: "Algo de lo que elegiste ya no existe. Recargá la página.",
+      timelineLimit: "Un mundo tiene como máximo 20 líneas de tiempo.",
+      laneLimit: "Una línea de tiempo tiene como máximo 30 carriles.",
+      eventLimit: "Una línea de tiempo tiene como máximo 2000 eventos.",
+      generic: "No se pudo guardar. Probá de nuevo.",
     },
   },
   demo: {
