@@ -1,5 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import { exampleCalendar } from "@/engines/calendar";
+import { es } from "@/i18n/es";
 import { getRequestReview } from "./requests";
 
 const calendarId = "00000000-0000-0000-0000-000000000001";
@@ -19,6 +20,24 @@ const property = (id: string, value: unknown) => ({
 });
 
 describe("getRequestReview", () => {
+  test("si no se leen las propiedades, la fecha figura como no disponible", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.rpc.mockResolvedValue({
+      data: {
+        request: {},
+        properties: [property("nace", { day: 41, precision: "day" })],
+      },
+      error: null,
+    });
+    const failed = { data: null, error: { code: "XX000", message: "boom" } };
+    mocks.from.mockReturnValue({ select: () => ({ in: async () => failed }) });
+
+    const result = await getRequestReview("r2");
+    expect(result?.properties[0]?.value).toBe(es.calendar.date.unavailable);
+    expect(log).toHaveBeenCalled();
+    log.mockRestore();
+  });
+
   test("una fecha llega como texto y no como null", async () => {
     const calendar = { ...exampleCalendar, id: calendarId, isDefault: true, moons: [] };
     const review = {

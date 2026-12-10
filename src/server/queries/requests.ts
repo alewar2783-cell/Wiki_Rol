@@ -1,4 +1,5 @@
 import "server-only";
+import { es } from "@/i18n/es";
 import type { PropertyType } from "@/lib/infobox/schema";
 import { valueText as formatValue } from "@/lib/infobox/values";
 import { calendarFields, getCalendarFinder } from "@/server/queries/calendars";
@@ -133,10 +134,18 @@ async function dateTexts(properties: RawReview["properties"]) {
   );
   if (ids.length === 0) return texts;
   const supabase = await createSupabaseServerClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("property_definitions")
     .select("id, world_id, type, config")
     .in("id", ids);
+  if (error) {
+    console.error("property_definitions", error.code, error.message);
+    for (const property of properties.filter((one) => ids.includes(one.id))) {
+      const { day } = property.value as { day: unknown };
+      texts.set(property.id, typeof day === "number" ? es.calendar.date.unavailable : null);
+    }
+    return texts;
+  }
   const find = await getCalendarFinder(data?.[0]?.world_id ?? null);
   for (const row of data ?? []) {
     const value = properties.find((property) => property.id === row.id)?.value;

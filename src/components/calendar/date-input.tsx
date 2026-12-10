@@ -21,10 +21,13 @@ export function DateInput({
   calendar,
   value,
   onChange,
+  autoFocus = false,
 }: {
   calendar: Calendar;
   value: DateValue;
   onChange: (value: DateValue) => void;
+  /** Enfoca el año al abrir (la celda de una tabla). */
+  autoFocus?: boolean;
 }) {
   const [state, setState] = useState(() => start(calendar, value));
   // llegó otro valor guardado: los campos se vuelven a leer de él (sin remontar: no se pierde el foco)
@@ -52,12 +55,13 @@ export function DateInput({
   };
 
   return (
-    <div ref={box} className="flex min-w-0 flex-wrap gap-1">
+    <div ref={box} className="flex w-full min-w-0 flex-wrap gap-1">
       {config.eras.length > 0 && (
         <select
           aria-label={text.era}
           value={draft.era}
           onChange={(event) => commit({ era: Number(event.target.value) })}
+          onBlur={() => commit()}
           className={`${field} w-full`}
         >
           {config.beforeEra && <option value={-1}>{config.beforeEra.name}</option>}
@@ -70,6 +74,7 @@ export function DateInput({
       )}
       <input
         type="number"
+        autoFocus={autoFocus}
         step={1}
         min={-MAX_YEAR}
         max={MAX_YEAR}
@@ -79,7 +84,7 @@ export function DateInput({
         onChange={(event) => edit({ year: event.target.value })}
         onBlur={() => commit()}
         onKeyDown={onEnter}
-        className={`${field} w-16 flex-1`}
+        className={`${field} w-full`}
       />
       <select
         aria-label={text.month}
@@ -87,7 +92,8 @@ export function DateInput({
         onChange={(event) =>
           commit({ month: event.target.value, ...(event.target.value ? {} : { day: "" }) })
         }
-        className={`${field} w-24 flex-1`}
+        onBlur={() => commit()}
+        className={`${field} min-w-20 flex-1`}
       >
         <option value="">{`${text.month} ${text.none}`}</option>
         {config.months.map((one, index) => (
@@ -108,7 +114,7 @@ export function DateInput({
         onChange={(event) => edit({ day: event.target.value })}
         onBlur={() => commit()}
         onKeyDown={onEnter}
-        className={`${field} w-14 disabled:opacity-50`}
+        className={`${field} w-16 disabled:opacity-50`}
       />
     </div>
   );

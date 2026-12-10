@@ -226,3 +226,7 @@ export function groupEntries(
 /** Se puede agrupar por columnas de opciones, etiquetas y casillas. */
 export const canGroupBy = (column: Column) =>
   column.type === "select" || column.type === "multi_select" || column.type === "checkbox";
+
+/** Edición masiva: sin un valor, aplicar vaciaría la columna; en una fecha no se permite. */
+export const canApplyBulk = (column: Column, value: Record<string, unknown> | null) =>
+  column.type !== "date" || value !== null;

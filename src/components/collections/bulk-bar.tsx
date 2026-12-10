@@ -5,7 +5,7 @@ import { useState } from "react";
 import { DateInput } from "@/components/calendar/date-input";
 import { MultiSelectEditor, RelationEditor } from "@/components/infobox/value-editors";
 import { es } from "@/i18n/es";
-import type { Column } from "@/lib/collections/table";
+import { canApplyBulk, type Column } from "@/lib/collections/table";
 import { propertyValueSchemas } from "@/lib/infobox/schema";
 import { setCellValues } from "@/server/actions/collections";
 import type { FormState } from "@/server/actions/worlds";
@@ -97,6 +97,7 @@ export function BulkBar({
       {column && (
         <button
           type="button"
+          disabled={!canApplyBulk(column, value)}
           onClick={() =>
             run(() =>
               setCellValues({
@@ -108,7 +109,7 @@ export function BulkBar({
               }),
             )
           }
-          className="bg-wiki-accent text-wiki-bg rounded-wiki px-2 py-1 text-xs font-bold"
+          className="bg-wiki-accent text-wiki-bg rounded-wiki px-2 py-1 text-xs font-bold disabled:opacity-50"
         >
           {es.collections.bulkApply}
         </button>

@@ -179,6 +179,7 @@ export function CellEditor({
           onKeyDown={(event) => event.key === "Escape" && onClose()}
         >
           <DateInput
+            autoFocus
             calendar={column.calendar}
             value={date.success ? date.data : { day: null, precision: "year" }}
             onChange={onSave}

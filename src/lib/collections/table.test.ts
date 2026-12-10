@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { exampleCalendar } from "@/engines/calendar";
 import { es } from "@/i18n/es";
 import {
+  canApplyBulk,
   canGroupBy,
   type Column,
   columnText,
@@ -202,5 +203,14 @@ describe("columnas de fecha", () => {
     expect(columnText({ ...fecha, calendar }, value)).toBe("12 de Brumal de 1 E.H.");
     expect(columnText(fecha, value)).toBe(es.calendar.date.deleted);
     expect(columnText({ ...fecha, calendarError: true }, value)).toBe(es.calendar.date.unavailable);
+  });
+});
+
+describe("canApplyBulk", () => {
+  it("una fecha no se aplica hasta tener un valor: si no, borraría todas las marcadas", () => {
+    const fecha = column("fecha", "date");
+    expect(canApplyBulk(fecha, null)).toBe(false);
+    expect(canApplyBulk(fecha, { day: 3, precision: "day" })).toBe(true);
+    expect(canApplyBulk(nivel, null)).toBe(true);
   });
 });
