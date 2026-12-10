@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   getWorldContext: vi.fn(),
   rpc: vi.fn(),
   deleted: vi.fn(),
+  found: vi.fn(),
   filters: [] as string[][],
 }));
 
@@ -17,13 +18,19 @@ vi.mock("@/server/supabase", () => ({
   createSupabaseServerClient: async () => ({
     rpc: mocks.rpc,
     from: (table: string) => {
+      let deleting = false;
       const query = {
-        delete: () => query,
+        delete: () => {
+          deleting = true;
+          return query;
+        },
         eq: (column: string, value: string) => {
           mocks.filters.push([table, column, value]);
           return query;
         },
-        select: () => mocks.deleted(),
+        // al borrar, select() cierra la consulta; al buscar, la abre y la cierra maybeSingle()
+        select: () => (deleting ? mocks.deleted() : query),
+        maybeSingle: () => mocks.found(),
       };
       return query;
     },
@@ -42,6 +49,7 @@ beforeEach(() => {
   mocks.getWorldContext.mockResolvedValue({ id: "world-id", myRole: "gm" });
   mocks.rpc.mockResolvedValue({ data: id, error: null });
   mocks.deleted.mockResolvedValue({ data: [{ id }], error: null });
+  mocks.found.mockResolvedValue({ data: { id }, error: null });
 });
 
 describe("saveCalendar", () => {
@@ -62,7 +70,7 @@ describe("saveCalendar", () => {
       ["42501", es.calendar.errors.onlyGm],
       ["23503", es.calendar.errors.inUse],
       ["23514", es.calendar.errors.invalid],
-      ["22023", es.calendar.errors.invalid],
+      ["22023", es.calendar.errors.notFound],
       ["XX000", es.calendar.errors.generic],
     ] as const) {
       mocks.rpc.mockResolvedValueOnce({ data: null, error: { code } });
@@ -114,6 +122,18 @@ describe("setDefaultCalendar", () => {
   test("pide el cambio a la base", async () => {
     expect(await setDefaultCalendar({ worldSlug, id })).toEqual({ ok: true });
     expect(mocks.rpc).toHaveBeenCalledWith("set_default_calendar", { p_id: id });
+  });
+
+  test("un calendario que no es de este mundo", async () => {
+    mocks.found.mockResolvedValue({ data: null, error: null });
+    expect(await setDefaultCalendar({ worldSlug, id })).toEqual(
+      failure(es.calendar.errors.notFound),
+    );
+    expect(mocks.filters).toEqual([
+      ["calendars", "id", id],
+      ["calendars", "world_id", "world-id"],
+    ]);
+    expect(mocks.rpc).not.toHaveBeenCalled();
   });
 
   test("traduce el error y valida antes", async () => {

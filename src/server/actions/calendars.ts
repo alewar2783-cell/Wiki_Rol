@@ -17,7 +17,9 @@ const failure = (error: string): CalendarOutcome => ({ ok: false, error });
 function dbFailure(code: string | undefined): CalendarOutcome {
   if (code === "42501") return failure(es.calendar.errors.onlyGm);
   if (code === "23503") return failure(es.calendar.errors.inUse);
-  if (code === "22023" || code === "23514") return failure(es.calendar.errors.invalid);
+  // save_calendar y set_default_calendar usan 22023 para «ese calendario no está»
+  if (code === "22023") return failure(es.calendar.errors.notFound);
+  if (code === "23514") return failure(es.calendar.errors.invalid);
   return failure(es.calendar.errors.generic);
 }
 
@@ -83,6 +85,15 @@ export async function setDefaultCalendar(
   const { world, error } = await writableWorld(parsed.data.worldSlug);
   if (!world) return failure(error);
   const supabase = await createSupabaseServerClient();
+  // set_default_calendar solo recibe el id: que sea de este mundo se comprueba acá
+  const found = await supabase
+    .from("calendars")
+    .select("id")
+    .eq("id", parsed.data.id)
+    .eq("world_id", world.id)
+    .maybeSingle();
+  if (found.error) return dbFailure(found.error.code);
+  if (!found.data) return failure(es.calendar.errors.notFound);
   const result = await supabase.rpc("set_default_calendar", { p_id: parsed.data.id });
   return result.error ? dbFailure(result.error.code) : { ok: true };
 }

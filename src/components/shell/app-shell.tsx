@@ -20,6 +20,8 @@ type AppShellProps = {
   sidebarContent?: ReactNode;
   /** Dirección de los ajustes del mundo (solo el GM). */
   settingsHref?: string | undefined;
+  /** El calendario del mundo, para todos los miembros (las lunas secretas las filtra la base). */
+  calendarHref?: string | undefined;
   /** La lista de fichas del mundo (solo el GM). */
   sheetsHref?: string | undefined;
   /** El catálogo del mundo, para todos los miembros. */
@@ -51,6 +53,7 @@ export function AppShell({
   topbarExtra,
   sidebarContent,
   settingsHref,
+  calendarHref,
   sheetsHref,
   catalogHref,
   mapsHref,
@@ -80,6 +83,7 @@ export function AppShell({
             worldHref={worldHref}
             demo={demo}
             settingsHref={settingsHref}
+            calendarHref={calendarHref}
             sheetsHref={sheetsHref}
             catalogHref={catalogHref}
             mapsHref={mapsHref}
@@ -106,6 +110,7 @@ export function AppShell({
             worldHref={worldHref}
             demo={demo}
             settingsHref={settingsHref}
+            calendarHref={calendarHref}
             sheetsHref={sheetsHref}
             catalogHref={catalogHref}
             mapsHref={mapsHref}

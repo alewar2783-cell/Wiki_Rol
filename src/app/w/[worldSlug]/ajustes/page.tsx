@@ -1,5 +1,6 @@
 import { Crown, Settings, Swords } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ConfirmButton } from "@/components/pages/confirm-button";
@@ -93,6 +94,16 @@ async function SettingsContent({ params }: { params: Promise<{ worldSlug: string
 
       <Section title={es.settings.worldSection}>
         <WorldSettingsForm worldId={world.id} name={world.name} description={world.description} />
+      </Section>
+
+      <Section title={es.calendar.editor.title}>
+        <p className="text-wiki-muted text-xs">{es.calendar.editor.settingsHint}</p>
+        <Link
+          href={`/w/${world.slug}/ajustes/calendarios`}
+          className="text-wiki-link self-start text-sm hover:underline"
+        >
+          {es.calendar.editor.settingsLink}
+        </Link>
       </Section>
 
       <Section title={es.notifications.settingsSection}>

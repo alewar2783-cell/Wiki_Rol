@@ -1,7 +1,7 @@
 -- Tests pgTAP de la F11a (calendarios): quién lee y quién escribe, lunas secretas, "ver como", el predeterminado,
 -- borrar uno en uso, purgar el mundo y el valor de las propiedades de tipo "date".
 begin;
-select plan(56);
+select plan(57);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('11111111-1111-1111-1111-111111111111', 'gm@test.local', '{"full_name": "GM"}'),
@@ -99,6 +99,9 @@ select pg_temp.as_ana();
 select throws_ok($$select pg_temp.got('f1000000-0000-0000-0000-000000000000')$$, '42501', null, 'un jugador no usa "ver como"');
 select is((select count(*)::int from public.audit_log where table_name = 'calendar_moons'), 0,
   'ni lee las lunas en el historial');
+select pg_temp.as_admin();
+select cmp_ok((select count(*) from public.audit_log where table_name = 'calendar_moons'), '>', 0::bigint,
+  'y filas de lunas en el historial sí hay');
 
 -- ── Alguien de afuera y anónimo ───────────────────────────────────────────
 select pg_temp.as_bruno();

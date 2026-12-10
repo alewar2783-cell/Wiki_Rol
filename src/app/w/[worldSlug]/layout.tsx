@@ -100,6 +100,7 @@ async function WorldFrame({
         worldSlug={world.slug}
         settingsHref={isGm ? `/w/${world.slug}/ajustes` : undefined}
         sheetsHref={isGm ? `/w/${world.slug}/fichas` : undefined}
+        calendarHref={`/w/${world.slug}/calendario`}
         catalogHref={`/w/${world.slug}/catalogo`}
         mapsHref={`/w/${world.slug}/mapas`}
         dungeonsHref={editing || hasPlayerDungeons ? `/w/${world.slug}/mazmorras` : undefined}
