@@ -141,6 +141,26 @@ describe("guardar", () => {
     ]);
   });
 
+  test("sin pageId el enlace queda como estaba", async () => {
+    expect(await saveEvent({ ...event, pageId: undefined, id })).toEqual({ ok: true, id });
+    expect(writes()[0]?.payload).not.toHaveProperty("page_id");
+    expect(calls.map((call) => call.table)).not.toContain("pages");
+  });
+
+  test("un evento nuevo sin pageId nace sin página", async () => {
+    expect(await saveEvent({ ...event, pageId: undefined })).toEqual({
+      ok: true,
+      id: expect.any(String),
+    });
+    expect(writes()[0]?.payload).not.toHaveProperty("page_id");
+  });
+
+  test("con pageId nulo se quita el enlace", async () => {
+    expect(await saveEvent({ ...event, id })).toEqual({ ok: true, id });
+    expect(writes()[0]?.payload).toMatchObject({ page_id: null });
+    expect(calls.map((call) => call.table)).not.toContain("pages");
+  });
+
   test("un carril nuevo", async () => {
     mocks.run.mockImplementation((call: Call) =>
       call.table === "timeline_lanes" && call.op === "select"
@@ -240,6 +260,9 @@ describe("ordenar", () => {
       expect(await act({ worldSlug, id, direction: "up" })).toEqual({ ok: true });
       expect(writes()).toMatchObject([{ op: "update", payload: { position: "Zz" } }]);
     }
+    // el último recorrido es moveLane: solo ordena entre los carriles de su línea
+    const siblings = calls.find((call) => call.op === "select" && !call.single);
+    expect(siblings?.filters).toContainEqual(["timeline_id", third]);
   });
 
   test("en el borde no hace nada", async () => {

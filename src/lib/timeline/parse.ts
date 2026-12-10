@@ -38,7 +38,8 @@ export const eventInputSchema = z
     laneId: id.nullable(),
     title: z.string().trim().min(1).max(120),
     summary: z.string().max(500),
-    pageId: id.nullable(),
+    // sin mandarlo, el enlace queda como estaba (el GM no recibe el de una página en la papelera)
+    pageId: id.nullable().optional(),
     startDay: day,
     endDay: day.nullable(),
     precision,

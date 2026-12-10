@@ -325,7 +325,7 @@ export async function saveEvent(raw: z.input<typeof saveEventInput>): Promise<Ti
     lane_id: event.laneId,
     title: event.title,
     summary: event.summary,
-    page_id: event.pageId,
+    ...(event.pageId !== undefined && { page_id: event.pageId }),
     start_day: event.startDay,
     end_day: event.endDay,
     precision: event.precision,
@@ -337,7 +337,7 @@ export async function saveEvent(raw: z.input<typeof saveEventInput>): Promise<Ti
     const missing = await missingIn(supabase, worldId, [
       ["timelines", timelineId],
       ["timeline_lanes", event.laneId],
-      ["pages", event.pageId],
+      ["pages", event.pageId ?? null],
       ["expansions", event.expansionId],
     ]);
     if (missing) return missing;
