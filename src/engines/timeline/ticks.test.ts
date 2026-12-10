@@ -19,12 +19,15 @@ const cal: Source = {
 };
 const plain: Source = { ...cal, config: { ...cal.config, beforeEra: null, eras: [] } };
 
+/** Solo las marcas en pantalla (con 70 px de margen). */
+const visible = (calendar: Source, s: Scale, width: number) =>
+  ticks(calendar, s, width).filter((tick) => tick.x >= -70 && tick.x <= width + 70);
 const labels = (calendar: Source, s: Scale, width = 800) =>
-  ticks(calendar, s, width).map((tick) => tick.label);
+  visible(calendar, s, width).map((tick) => tick.label);
 
 describe("ticks", () => {
   it("al máximo acercamiento marca cada día", () => {
-    const list = ticks(cal, { fromDay: 29, daysPerPixel: 1 / 80 }, 400);
+    const list = visible(cal, { fromDay: 29, daysPerPixel: 1 / 80 }, 400);
     expect(list.map((t) => t.day)).toEqual([29, 30, 31, 32, 33, 34]);
     expect(list.map((t) => t.label).slice(0, 3)).toEqual([
       "30 de Albor",
@@ -35,7 +38,7 @@ describe("ticks", () => {
   });
 
   it("a 20 px por día salta días para no encimar las marcas", () => {
-    const list = ticks(cal, { fromDay: 0, daysPerPixel: 1 / 20 }, 800);
+    const list = visible(cal, { fromDay: 0, daysPerPixel: 1 / 20 }, 800);
     expect(list.map((t) => t.day).slice(0, 8)).toEqual([0, 4, 8, 12, 16, 20, 24, 30]);
     expect(list[1]!.label).toBe("5 de Albor");
   });
@@ -63,7 +66,7 @@ describe("ticks", () => {
   });
 
   it("antes de la era 1 las marcas también son números redondos", () => {
-    const list = ticks(cal, { fromDay: -58 * 29, daysPerPixel: 6 }, 400);
+    const list = visible(cal, { fromDay: -58 * 29, daysPerPixel: 6 }, 400);
     expect(list.map((t) => t.label)).toEqual([
       "30 A.C.",
       "20 A.C.",
@@ -84,7 +87,43 @@ describe("ticks", () => {
     ]);
   });
 
-  it("nunca pasa de width/70 + 3 marcas ni las encima", () => {
+  it("al saltear días marca el primero de un mes corto si entra, sin depender del scroll", () => {
+    const feast: Source = {
+      ...cal,
+      config: {
+        ...cal.config,
+        months: [
+          { name: "Largo", days: 40 },
+          { name: "Fiesta", days: 1 },
+          { name: "Otro", days: 40 },
+        ],
+      },
+    };
+    const list = ticks(feast, { fromDay: 36, daysPerPixel: 1 / 20 }, 200);
+    expect(list.map((t) => t.day)).toEqual(expect.arrayContaining([36, 40, 45]));
+    expect(list.map((t) => t.day)).not.toContain(41);
+    expect(list.map((t) => t.label)).toContain("Fiesta de 1 E.H.");
+    const days = (fromDay: number) =>
+      ticks(feast, { fromDay, daysPerPixel: 1 / 20 }, 200).map((t) => t.day);
+    for (const fromDay of [38, 50, 52, 82]) {
+      const other = days(fromDay);
+      const common = (d: number) => d >= other[0]! && d <= list.at(-1)!.day;
+      expect(other.filter(common)).toEqual(list.map((t) => t.day).filter(common));
+    }
+  });
+
+  it("cubre una pantalla a cada lado, como el apilado", () => {
+    const s = { fromDay: 0, daysPerPixel: 1 };
+    const xs = ticks(cal, s, 800).map((t) => t.x);
+    expect(Math.min(...xs)).toBe(-580);
+    expect(Math.max(...xs)).toBe(1102);
+    expect(eraBands(cal, s, 800)).toEqual([
+      { x: -800, width: 800, label: "Antes del Cataclismo" },
+      { x: 0, width: 1600, label: "Era de Hierro" },
+    ]);
+  });
+
+  it("nunca pasa de 3 * width/70 + 1 marcas ni las encima", () => {
     const calendars: Source[] = [
       cal,
       plain,
@@ -105,7 +144,7 @@ describe("ticks", () => {
         for (const fromDay of [-100_000, -7, 0, 12_345]) {
           const s = { fromDay, daysPerPixel };
           const list = ticks(calendar, s, 800);
-          expect(list.length).toBeLessThanOrEqual(800 / 70 + 3);
+          expect(list.length).toBeLessThanOrEqual((3 * 800) / 70 + 1);
           list.forEach((tick, i) => {
             expect(tick.x).toBe(dayToX(s, tick.day));
             if (i > 0) expect(tick.x - list[i - 1]!.x).toBeGreaterThanOrEqual(70 - 1e-6);
@@ -142,23 +181,23 @@ describe("eraBands", () => {
   it("da una franja por era, recortada a la pantalla", () => {
     const bands = eraBands(eras, { fromDay: -580, daysPerPixel: 2 }, 1000);
     expect(bands).toEqual([
-      { x: 0, width: 290, label: "Antes del Cataclismo" },
+      { x: -1000, width: 1290, label: "Antes del Cataclismo" },
       { x: 290, width: 290, label: "Era de Hierro" },
-      { x: 580, width: 420, label: "Era de Bronce" },
+      { x: 580, width: 1420, label: "Era de Bronce" },
     ]);
   });
 
   it("sin era anterior la primera era sigue hacia atrás", () => {
     const only = { ...eras, config: { ...eras.config, beforeEra: null } };
     expect(eraBands(only, { fromDay: -580, daysPerPixel: 2 }, 100)).toEqual([
-      { x: 0, width: 100, label: "Era de Hierro" },
+      { x: -100, width: 300, label: "Era de Hierro" },
     ]);
   });
 
   it("sin eras solo queda la anterior, o nada", () => {
     const before = { ...cal, config: { ...cal.config, eras: [] } };
     expect(eraBands(before, { fromDay: -100, daysPerPixel: 1 }, 800)).toEqual([
-      { x: 0, width: 100, label: "Antes del Cataclismo" },
+      { x: -800, width: 900, label: "Antes del Cataclismo" },
     ]);
     expect(eraBands(plain, { fromDay: -100, daysPerPixel: 1 }, 800)).toEqual([]);
   });

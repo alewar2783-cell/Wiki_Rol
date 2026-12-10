@@ -1,4 +1,4 @@
-import { type Calendar, formatDate, toDate, toDay, yearLength } from "@/engines/calendar";
+import { type Calendar, formatDate, MAX_YEAR, toDate, toDay, yearLength } from "@/engines/calendar";
 import { dayRange, dayToX } from "./scale";
 import type { EraBand, Scale, Tick } from "./types";
 
@@ -19,21 +19,29 @@ function monthMarks(
   minDays: number,
 ): Mark[] {
   const marks: Mark[] = [];
+  let previous = -Infinity;
   const end = toDate(calendar, last).year;
-  for (let year = toDate(calendar, first).year; year <= end; year++) {
+  // Un año antes: así la primera marca visible no depende de dónde empieza la pantalla
+  for (let year = Math.max(-MAX_YEAR, toDate(calendar, first).year - 1); year <= end; year++) {
     calendar.config.months.forEach(({ name, days }, month) => {
       const start = toDay(calendar, { year, month, day: 1 });
-      // Un mes más corto que la distancia entre marcas se queda sin marca
-      if (days < (step ?? minDays)) return;
-      const size = step ?? days;
-      for (let offset = 0; offset + size <= days; offset += size) {
+      const add = (offset: number) => {
         const day = start + offset;
-        if (day < first || day > last) continue;
+        previous = day;
+        if (day < first || day > last) return;
         const major = offset === 0 && (step !== null || month === 0);
         let label = step === null ? name : `${offset + 1} de ${name}`;
         if (major) label = formatDate(calendar, day, step === null ? "year" : "month");
         marks.push({ day, label, major });
+      };
+      if (step === null) {
+        // Un mes más corto que la distancia entre marcas se queda sin marca
+        if (days >= minDays) add(0);
+        return;
       }
+      // El primero de un mes corto entra si quedó lejos de la marca anterior
+      if (start - previous >= minDays) add(0);
+      for (let offset = step; offset + step <= days; offset += step) add(offset);
     });
   }
   return marks;
@@ -68,8 +76,9 @@ function yearMarks(calendar: Source, first: number, last: number, step: number):
 /** La unidad más fina que deje al menos 70 px entre marcas: días, meses o años de a 1, 10, 100… */
 export function ticks(calendar: Source, s: Scale, width: number): Tick[] {
   const range = dayRange(calendar);
-  const first = Math.max(range.min, Math.ceil(s.fromDay - MIN_GAP * s.daysPerPixel));
-  const last = Math.min(range.max, Math.floor(s.fromDay + (width + MIN_GAP) * s.daysPerPixel));
+  // Una pantalla a cada lado, igual que el apilado
+  const first = Math.max(range.min, Math.ceil(s.fromDay - width * s.daysPerPixel));
+  const last = Math.min(range.max, Math.floor(s.fromDay + 2 * width * s.daysPerPixel));
   if (first > last) return [];
 
   const minDays = MIN_GAP * s.daysPerPixel - 1e-9;
@@ -90,7 +99,7 @@ export function ticks(calendar: Source, s: Scale, width: number): Tick[] {
   return marks.map((mark) => ({ ...mark, x: dayToX(s, mark.day) }));
 }
 
-/** Las franjas de fondo de las eras, recortadas a la pantalla. */
+/** Las franjas de fondo de las eras, recortadas a una pantalla a cada lado. */
 export function eraBands(calendar: Source, s: Scale, width: number): EraBand[] {
   const { eras, beforeEra } = calendar.config;
   const range = dayRange(calendar);
@@ -103,8 +112,8 @@ export function eraBands(calendar: Source, s: Scale, width: number): EraBand[] {
   if (beforeEra) list.unshift({ label: beforeEra.name, from: range.min, end: startOf(1) });
 
   return list.flatMap(({ label, from, end }) => {
-    const x = Math.max(0, dayToX(s, from));
-    const right = Math.min(width, dayToX(s, end));
+    const x = Math.max(-width, dayToX(s, from));
+    const right = Math.min(2 * width, dayToX(s, end));
     return right > x ? [{ x, width: right - x, label }] : [];
   });
 }
