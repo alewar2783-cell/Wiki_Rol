@@ -4,7 +4,7 @@
 --
 -- Mundo Eldoria, campaña Norte, partidas Los Lobos (Ana) y Los Cuervos (Carla). Bruno no es del mundo.
 begin;
-select plan(78);
+select plan(101);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('11111111-1111-1111-1111-111111111111', 'gm@test.local', '{"full_name": "GM"}'),
@@ -288,6 +288,103 @@ select lives_ok($$insert into public.timeline_events (world_id, timeline_id, tit
   select pg_temp.world(), pg_temp.tid(2), 'E' || n, n, 'day' from generate_series(1, 2000) n$$, 'hasta 2000 eventos');
 select throws_ok($$insert into public.timeline_events (world_id, timeline_id, title, start_day, precision)
   values (pg_temp.world(), pg_temp.tid(2), 'E2001', 1, 'day')$$, '23514', null, 'el 2001 no');
+
+-- ── Los eventos enlazados no marcan la página como «sin guardar» ──────────
+select pg_temp.as_admin();
+insert into public.pages (id, world_id, title, visibility) values
+  ('f9000000-0000-0000-0000-000000000004', pg_temp.world(), 'Enlazada', 'all');
+select pg_temp.as_gm();
+select public.create_save_point('f9000000-0000-0000-0000-000000000004');
+select ok(not public.page_has_unsaved_changes('f9000000-0000-0000-0000-000000000004'), 'recién guardada, sin cambios');
+insert into public.timeline_events (id, world_id, timeline_id, title, page_id, start_day, precision) values
+  (pg_temp.eid(4), pg_temp.world(), pg_temp.tid(1), 'Enlazado', 'f9000000-0000-0000-0000-000000000004', 100, 'day');
+select ok(not public.page_has_unsaved_changes('f9000000-0000-0000-0000-000000000004'), 'crear un evento enlazado no la marca');
+update public.timeline_events set title = 'Editado', visibility = 'all' where id = pg_temp.eid(4);
+update public.timelines set visibility = 'gm' where id = pg_temp.tid(1);
+update public.timelines set visibility = 'all' where id = pg_temp.tid(1);
+select ok(not public.page_has_unsaved_changes('f9000000-0000-0000-0000-000000000004'), 'ni editarlo u ocultar la línea');
+select pg_temp.as_admin();
+select is((select count(*)::int from public.audit_log where table_name = 'timeline_events'
+           and row_id = pg_temp.eid(4)::text and page_id is not null), 0, 'su historial no es de la página');
+select cmp_ok((select count(*) from public.audit_log where table_name = 'timeline_events'
+               and row_id = pg_temp.eid(4)::text), '>', 1::bigint, 'pero sí queda en la auditoría');
+
+-- ── Página oculta por «custom» o «privada» ────────────────────────────────
+update public.pages set visibility = 'custom', visible_to = array['d2000000-0000-0000-0000-000000000000'::uuid]
+  where id = 'f9000000-0000-0000-0000-000000000004';
+select pg_temp.as_ana();
+select is(pg_temp.ev('Editado') -> 'page', '{"hidden": true}'::jsonb, 'página revelada a otra partida: Ana no la ve');
+select pg_temp.as_carla();
+select is(pg_temp.ev('Editado') -> 'page' ->> 'title', 'Enlazada', 'Carla sí');
+select pg_temp.as_admin();
+update public.pages set visibility = 'private', owner_user_id = '22222222-2222-2222-2222-222222222222'
+  where id = 'f9000000-0000-0000-0000-000000000004';
+select pg_temp.as_ana();
+select is(pg_temp.ev('Editado') -> 'page' ->> 'title', 'Enlazada', 'su página privada: Ana la ve');
+select pg_temp.as_carla();
+select is(pg_temp.ev('Editado') -> 'page', '{"hidden": true}'::jsonb, 'una privada ajena no');
+select ok(pg_temp.got()::text not like '%Enlazada%'
+  and strpos(pg_temp.got()::text, 'f9000000-0000-0000-0000-000000000004') = 0, 'ni su id ni su título');
+
+-- ── «custom» dentro de una expansión ──────────────────────────────────────
+select pg_temp.as_gm();
+update public.playthrough_expansions set active = true where expansion_id = 'ee000000-0000-0000-0000-000000000000';
+update public.timeline_events set visibility = 'custom', visible_to = array[
+    'd1000000-0000-0000-0000-000000000000', 'd2000000-0000-0000-0000-000000000000']::uuid[],
+    expansion_id = 'ee000000-0000-0000-0000-000000000000'
+  where id = pg_temp.eid(4);
+select pg_temp.as_ana();
+select ok(pg_temp.ev('Editado') is not null, 'revelado a ambas con expansión en Los Lobos: Ana lo ve');
+select pg_temp.as_carla();
+select ok(pg_temp.ev('Editado') is null, 'Carla, sin la expansión, no');
+select pg_temp.as_gm();
+update public.timeline_events set visible_to = array['d2000000-0000-0000-0000-000000000000'::uuid] where id = pg_temp.eid(4);
+select pg_temp.as_ana();
+select ok(pg_temp.ev('Editado') is null, 'revelado solo a quien no tiene la expansión: Ana no');
+select pg_temp.as_carla();
+select ok(pg_temp.ev('Editado') is null, 'ni Carla');
+
+-- ── El GM de otro mundo ───────────────────────────────────────────────────
+select pg_temp.as_admin();
+insert into public.worlds (id, name, slug, owner_id) values
+  ('a2000000-0000-0000-0000-000000000000', 'De Bruno', 'bruno-tl', '33333333-3333-3333-3333-333333333333');
+select pg_temp.as_bruno();
+select is(pg_temp.list() || coalesce(pg_temp.got(), '[]'::jsonb), '[]'::jsonb, 'otro GM no recibe nada');
+select is((select count(*)::int from public.timelines) + (select count(*)::int from public.timeline_lanes)
+  + (select count(*)::int from public.timeline_events), 0, 'ni filas');
+select throws_ok($$select pg_temp.got(1, 'f1000000-0000-0000-0000-000000000000')$$, '42501', null, 'ni ve como');
+select throws_ok($$insert into public.timeline_events (world_id, timeline_id, title, start_day, precision)
+  values (pg_temp.world(), pg_temp.tid(1), 'X', 1, 'day')$$, '42501', null, 'ni escribe en nuestro mundo');
+select throws_ok($$insert into public.timeline_events (world_id, timeline_id, title, start_day, precision)
+  values ('a2000000-0000-0000-0000-000000000000', pg_temp.tid(1), 'X', 1, 'day')$$,
+  '23503', null, 'ni colgando de nuestra línea desde su mundo');
+
+-- ── world_id y timeline_id que no coinciden (GM de los dos mundos) ────────
+select pg_temp.as_gm();
+select throws_ok($$insert into public.timeline_events (world_id, timeline_id, title, start_day, precision)
+  values ('a1000000-0000-0000-0000-000000000000', pg_temp.tid(1), 'X', 1, 'day')$$, '23503', null, 'evento cruzado');
+select throws_ok($$insert into public.timeline_lanes (world_id, timeline_id, name, color)
+  values ('a1000000-0000-0000-0000-000000000000', pg_temp.tid(1), 'X', 'rojo')$$, '23503', null, 'carril cruzado');
+
+-- ── timeline_sees coincide con can_see ────────────────────────────────────
+create function pg_temp.disagreements(p_parts uuid[], p_user uuid) returns int language sql as $$
+  select count(*)::int
+  from unnest(enum_range(null::public.visibility_level)) v(vis),
+       (values ('{}'::uuid[]), (array['f1000000-0000-0000-0000-000000000000'::uuid]),
+               (array['f4000000-0000-0000-0000-000000000000'::uuid])) t(vis_to),
+       (values (null::uuid), ('22222222-2222-2222-2222-222222222222'::uuid),
+               ('44444444-4444-4444-4444-444444444444'::uuid)) o(owner)
+  where public.timeline_sees(v.vis, t.vis_to, o.owner, p_parts, p_user)
+        is distinct from coalesce(public.can_see(pg_temp.world(), v.vis, t.vis_to, o.owner), false);
+$$;
+select pg_temp.as_admin();
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
+select is(pg_temp.disagreements(public.my_participation_ids(), auth.uid()), 0, 'igual que can_see para Ana');
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-1111-1111-111111111111"}', true);
+select public.apply_view_as(pg_temp.world(), 'f4000000-0000-0000-0000-000000000000');
+select is(pg_temp.disagreements(public.view_as_parts(pg_temp.world()), public.view_as_user(pg_temp.world())), 0,
+  'y para el GM «viendo como»');
+select public.apply_view_as(pg_temp.world(), null);
 
 -- ── Borrados ─────────────────────────────────────────────────────────────
 select throws_ok($$delete from public.calendars where id = pg_temp.cal()$$, '23503', null, 'un calendario usado no se borra');
