@@ -2490,7 +2490,7 @@ export const es = {
     dungeons: "Mazmorras",
     simulator: "Simulador",
     calendar: "Calendario",
-    timeline: "Cronología",
+    timeline: "Línea de tiempo",
     graph: "Grafo",
     settings: "Ajustes",
     catalog: "Catálogo",
@@ -2961,7 +2961,8 @@ export const es = {
   calendar: {
     errors: {
       onlyGm: "Solo el GM puede cambiar los calendarios.",
-      inUse: "Ese calendario está en uso en alguna propiedad, plantilla o línea de tiempo: no se puede borrar.",
+      inUse:
+        "Ese calendario está en uso en alguna propiedad, plantilla o línea de tiempo: no se puede borrar.",
       invalid: "El calendario no es válido. Revisá los datos.",
       notFound: "Ese calendario ya no existe. Recargá la página.",
       generic: "No se pudo guardar. Probá de nuevo.",
@@ -3072,6 +3073,27 @@ export const es = {
   },
   // F11b: línea de tiempo (TL-03 a TL-07)
   timeline: {
+    screen: {
+      title: "Línea de tiempo",
+      picker: "Línea:",
+      view: "Vista",
+      modes: { list: "Lista", canvas: "Línea" },
+      zoomIn: "Acercar",
+      zoomOut: "Alejar",
+      fit: "Ver todo",
+      general: "General",
+      laneFilter: "Carril:",
+      allLanes: "Todos",
+      cluster: (count: number) => (count === 1 ? "1 evento" : `${count} eventos`),
+      mark: (title: string) => `Marcar «${title}»`,
+      close: "Cerrar",
+      hidden: "???",
+      empty: "Todavía no hay nada.",
+      noTimelines: "Todavía no hay ninguna línea de tiempo.",
+      noEvents: "Todavía no hay eventos.",
+      needCalendar: "Primero creá un calendario",
+      loadError: "No se pudo leer la línea de tiempo. Recargá la página.",
+    },
     errors: {
       onlyGm: "Solo el GM puede cambiar las líneas de tiempo.",
       invalid: "Hay algo que no es válido. Revisá los datos.",

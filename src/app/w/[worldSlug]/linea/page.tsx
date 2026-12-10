@@ -1,0 +1,77 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { TimelineScreen } from "@/components/timeline/timeline-screen";
+import { es } from "@/i18n/es";
+import { getCalendars } from "@/server/queries/calendars";
+import { getTimeline, listTimelines } from "@/server/queries/timelines";
+import { getViewAs } from "@/server/queries/view-as";
+import { getWorldContext } from "@/server/queries/worlds";
+
+const text = es.timeline.screen;
+
+export const metadata: Metadata = { title: `${text.title} — ${es.app.name}` };
+
+// La línea de tiempo del mundo (F11b). Qué líneas, carriles y eventos llegan lo decide la base («Ver como…» incluido).
+export default function TimelinePage(props: PageProps<"/w/[worldSlug]/linea">) {
+  return (
+    <Suspense fallback={<p className="text-wiki-muted">{es.panel.loading}</p>}>
+      <TimelineContent params={props.params} searchParams={props.searchParams} />
+    </Suspense>
+  );
+}
+
+async function TimelineContent({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ worldSlug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [{ worldSlug }, query] = await Promise.all([params, searchParams]);
+  const world = await getWorldContext(worldSlug);
+  if (!world) notFound();
+  const viewAs = await getViewAs(world);
+  const [timelines, calendars] = await Promise.all([
+    listTimelines(world.id, viewAs?.id),
+    getCalendars(world.id, viewAs?.id),
+  ]);
+  // El id de la dirección solo vale si es una de las líneas que ve quien mira
+  const wanted = timelines?.find((one) => one.id === query.linea) ?? timelines?.[0];
+  const data = wanted ? await getTimeline(wanted.id, viewAs?.id) : null;
+  const calendar = calendars?.find((one) => one.id === data?.timeline.calendarId);
+  const editing = world.myRole === "gm" && !viewAs;
+  const failed = timelines === null || calendars === null || wanted !== undefined;
+
+  return (
+    <div className="mx-auto flex w-full max-w-[var(--canvas-max-width)] min-w-0 flex-col gap-4">
+      <h1 className="text-2xl font-bold">{text.title}</h1>
+      {timelines && data && calendar ? (
+        // al cambiar de línea se empieza de cero (zoom, filtro y detalle)
+        <TimelineScreen
+          key={data.timeline.id}
+          worldSlug={world.slug}
+          timelines={timelines}
+          calendar={calendar}
+          data={data}
+        />
+      ) : failed ? (
+        <p role="alert" className="text-wiki-danger text-sm">
+          {text.loadError}
+        </p>
+      ) : !editing ? (
+        <p className="text-wiki-muted">{text.empty}</p>
+      ) : calendars.length === 0 ? (
+        <Link
+          href={`/w/${world.slug}/ajustes/calendarios`}
+          className="text-wiki-link self-start hover:underline"
+        >
+          {text.needCalendar}
+        </Link>
+      ) : (
+        <p className="text-wiki-muted">{text.noTimelines}</p>
+      )}
+    </div>
+  );
+}

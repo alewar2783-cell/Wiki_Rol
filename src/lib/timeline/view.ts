@@ -1,0 +1,73 @@
+import { type Calendar, eraOf, formatDate, type Precision, toDate } from "@/engines/calendar";
+import { eventSpan, fitScale, type Scale, type Span, zoomAt } from "@/engines/timeline";
+import type { DateValue } from "@/lib/infobox/schema";
+import type { LaneColor } from "./types";
+
+// Lo que la pantalla de la línea de tiempo calcula sin React.
+
+type Source = Pick<Calendar, "epochDay" | "config">;
+
+/** El color es parte del dato (el carril rojo es rojo en cualquier tema), como las lunas. */
+export const laneFills: Record<LaneColor, string> = {
+  plata: "#b8c2cc",
+  rojo: "#d9483b",
+  azul: "#4a86d9",
+  verde: "#4ca36a",
+  violeta: "#9a6bd1",
+  dorado: "#d9a52b",
+};
+
+/** La fecha de un evento según su precisión; con fin, «inicio – fin» si se leen distinto. */
+export function eventDateText(
+  calendar: Source,
+  event: { startDay: number; endDay: number | null; precision: Precision },
+): string {
+  const { from, to } = eventSpan(calendar, event);
+  const start = formatDate(calendar, from, event.precision);
+  const end = formatDate(calendar, to, event.precision);
+  return start === end ? start : `${start} – ${end}`;
+}
+
+export function eraName(calendar: Source, day: number): string | null {
+  return eraOf(calendar.config, toDate(calendar, day).year).era?.name ?? null;
+}
+
+/** El lugar que ocupa el título de un evento corto a la derecha de su marca. */
+const TITLE = 120;
+
+/** «Ver todo»: deja a la derecha el lugar del título del último evento. */
+export function fitView(spans: Span[], width: number, yearDays?: number): Scale {
+  return fitScale(spans, width > 2 * TITLE ? width - TITLE : width, yearDays);
+}
+
+/** Días de alrededor que se muestran al ir a un día suelto. */
+const AROUND = 15;
+
+/** «Ir a fecha»: el año o el mes pedido a lo ancho; un día, con dos semanas a cada lado. */
+export function jumpScale(
+  calendar: Source,
+  value: DateValue & { day: number },
+  width: number,
+): Scale {
+  const span = eventSpan(calendar, {
+    startDay: value.day,
+    endDay: null,
+    precision: value.precision,
+  });
+  const pad = value.precision === "day" ? AROUND : 0;
+  return fitScale([{ id: "", from: span.from - pad, to: span.to + pad }], width);
+}
+
+type Point = { x: number };
+
+const middle = ([a, b]: Point[]) => (b ? (a!.x + b.x) / 2 : (a?.x ?? 0));
+const spread = ([a, b]: Point[]) => (a && b ? Math.abs(a.x - b.x) : 0);
+
+/** Un paso de arrastre (un dedo) o de pellizco (dos). */
+export function gesture(scale: Scale, before: Point[], after: Point[]): Scale {
+  const is = middle(after);
+  const moved = { ...scale, fromDay: scale.fromDay - (is - middle(before)) * scale.daysPerPixel };
+  const from = spread(before);
+  const to = spread(after);
+  return from > 0 && to > 0 ? zoomAt(moved, is, from / to) : moved;
+}
