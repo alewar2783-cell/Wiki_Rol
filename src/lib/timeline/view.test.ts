@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { type Calendar, exampleCalendar } from "@/engines/calendar";
 import { dayToX } from "@/engines/timeline";
-import { eventDateText, fitView, gesture, jumpScale } from "./view";
+import { eventDateText, fitView, gesture, jumpScale, laneRows, wheelAction } from "./view";
 
 const calendar: Calendar = { ...exampleCalendar, id: "c1", isDefault: true, moons: [] };
 
@@ -64,5 +64,67 @@ describe("gesture", () => {
 
   it("dos dedos en el mismo punto no dividen por cero", () => {
     expect(gesture(start, [{ x: 10 }, { x: 10 }], [{ x: 10 }, { x: 20 }]).daysPerPixel).toBe(2);
+  });
+});
+
+describe("gesture con dos dedos en cualquier dirección", () => {
+  const start = { fromDay: 100, daysPerPixel: 2 };
+
+  it("mide la distancia en las dos dimensiones", () => {
+    const before = [
+      { x: 100, y: 0 },
+      { x: 100, y: 100 },
+    ];
+    const after = [
+      { x: 100, y: 0 },
+      { x: 100, y: 200 },
+    ];
+    expect(gesture(start, before, after).daysPerPixel).toBe(1);
+  });
+
+  it("con los dedos muy juntos solo desplaza", () => {
+    const next = gesture(start, [{ x: 10 }, { x: 12 }], [{ x: 20 }, { x: 40 }]);
+    expect(next).toEqual({ fromDay: 62, daysPerPixel: 2 });
+  });
+});
+
+describe("wheelAction", () => {
+  const wheel = { deltaX: 0, deltaY: 100, deltaMode: 0, shiftKey: false, ctrlKey: false };
+
+  it("la rueda sola acerca o aleja, y más fuerte con ctrl (pellizco del panel táctil)", () => {
+    expect(wheelAction(wheel)).toEqual({ kind: "zoom", factor: Math.exp(0.2) });
+    expect(wheelAction({ ...wheel, ctrlKey: true })).toEqual({ kind: "zoom", factor: Math.exp(1) });
+  });
+
+  it("con Shift desplaza la página", () => {
+    expect(wheelAction({ ...wheel, shiftKey: true })).toEqual({ kind: "page", pixels: 100 });
+    const swapped = { ...wheel, shiftKey: true, deltaY: 0, deltaX: 3, deltaMode: 1 };
+    expect(wheelAction(swapped)).toEqual({ kind: "page", pixels: 48 });
+  });
+
+  it("de costado desplaza la línea", () => {
+    expect(wheelAction({ ...wheel, deltaX: 200 })).toEqual({ kind: "pan", pixels: 200 });
+  });
+});
+
+describe("laneRows", () => {
+  const event = (id: string, laneId: string | null) => ({
+    id,
+    laneId,
+    title: id,
+    summary: "",
+    startDay: 5,
+    endDay: null,
+    precision: "day" as const,
+    page: null,
+  });
+
+  it("reparte los eventos con sus tramos y deja los sueltos al final", () => {
+    const lane = { id: "l1", name: "Uno", color: "rojo" as const, position: "a0" };
+    const rows = laneRows(calendar, [lane], [event("a", "l1"), event("b", "no-existe")]);
+    expect(rows).toEqual([
+      { lane, spans: [{ id: "a", from: 5, to: 5 }] },
+      { lane: undefined, spans: [{ id: "b", from: 5, to: 5 }] },
+    ]);
   });
 });

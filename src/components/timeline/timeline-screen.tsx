@@ -15,7 +15,7 @@ import { type Calendar, yearLength } from "@/engines/calendar";
 import { eventSpan, type Scale, zoomAt } from "@/engines/timeline";
 import { es } from "@/i18n/es";
 import type { DateValue } from "@/lib/infobox/schema";
-import { eventDateText, fitView, gesture, jumpScale } from "@/lib/timeline/view";
+import { eventDateText, fitView, gesture, jumpScale, wheelAction } from "@/lib/timeline/view";
 import type { Timeline, TimelineInfo } from "@/lib/timeline/types";
 import { EventDetail } from "./event-detail";
 import { TimelineCanvas } from "./timeline-canvas";
@@ -39,6 +39,9 @@ const readNarrow = () => window.matchMedia(NARROW).matches;
 // en el servidor no se sabe el ancho: no se dibuja ninguna vista hasta saberlo
 const unknownWidth = () => null;
 
+// al cambiar de línea la pantalla empieza de cero, pero la vista elegida se recuerda (solo cambia en el navegador)
+let rememberedMode: "list" | "canvas" | null = null;
+
 // La pantalla «Línea de tiempo»: elegir línea, verla como lista o dibujada, moverse y ver el detalle de un evento.
 export function TimelineScreen({
   worldSlug,
@@ -54,7 +57,7 @@ export function TimelineScreen({
   const router = useRouter();
   const { lanes, events } = data;
   const narrow = useSyncExternalStore<boolean | null>(subscribeNarrow, readNarrow, unknownWidth);
-  const [chosenMode, setMode] = useState<"list" | "canvas" | null>(null);
+  const [chosenMode, setMode] = useState(() => rememberedMode);
   const mode = chosenMode ?? (narrow === null ? null : narrow ? "list" : "canvas");
   const [width, setWidth] = useState(0);
   // null: «ver todo», que se recalcula con el ancho
@@ -73,27 +76,40 @@ export function TimelineScreen({
     [spans, width, calendar],
   );
   const scale = chosenScale ?? fit;
+  // si cambia la escala, la lista de un grupo ya no corresponde
   const change = useCallback(
-    (next: (current: Scale) => Scale) => setScale((current) => next(current ?? fit)),
+    (next: (current: Scale) => Scale) => {
+      setCluster(null);
+      setScale((current) => next(current ?? fit));
+    },
     [fit],
   );
+  const lastWidth = useRef(0);
 
   // Ancho y rueda: la rueda se escucha a mano porque React no deja frenar el desplazamiento de la página
   const viewport = useCallback(
     (node: HTMLDivElement | null) => {
       if (!node) return;
-      const observer = new ResizeObserver(() => setWidth(node.clientWidth));
+      const observer = new ResizeObserver(() => {
+        const next = node.clientWidth;
+        if (next !== lastWidth.current) setCluster(null);
+        lastWidth.current = next;
+        setWidth(next);
+      });
       observer.observe(node);
       const onWheel = (event: WheelEvent) => {
         event.preventDefault();
+        const action = wheelAction(event);
+        // el navegador, con Shift, desplazaría de costado: la página se mueve a mano
+        if (action.kind === "page") {
+          window.scrollBy(0, action.pixels);
+          return;
+        }
         const x = event.clientX - node.getBoundingClientRect().left;
-        // deltaMode 1: líneas en vez de píxeles
-        const unit = event.deltaMode === 1 ? 16 : 1;
-        const sideways = Math.abs(event.deltaX) > Math.abs(event.deltaY);
         change((current) =>
-          sideways
-            ? gesture(current, [{ x }], [{ x: x - event.deltaX * unit }])
-            : zoomAt(current, x, Math.exp(event.deltaY * unit * 0.002)),
+          action.kind === "pan"
+            ? gesture(current, [{ x }], [{ x: x - action.pixels }])
+            : zoomAt(current, x, action.factor),
         );
       };
       node.addEventListener("wheel", onWheel, { passive: false });
@@ -106,29 +122,31 @@ export function TimelineScreen({
   );
 
   // Arrastrar con un dedo o el ratón, pellizcar con dos
-  const pointers = useRef(new Map<number, { x: number; start: number }>());
+  const pointers = useRef(new Map<number, { x: number; y: number; start: number }>());
   const dragged = useRef(false);
-  const localX = (event: PointerEvent<HTMLDivElement>) =>
-    event.clientX - event.currentTarget.getBoundingClientRect().left;
+  const localPoint = (event: PointerEvent<HTMLDivElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    return { x: event.clientX - box.left, y: event.clientY - box.top };
+  };
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
     if (pointers.current.size === 0) dragged.current = false;
-    const x = localX(event);
-    pointers.current.set(event.pointerId, { x, start: x });
+    const point = localPoint(event);
+    pointers.current.set(event.pointerId, { ...point, start: point.x });
   };
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     const pointer = pointers.current.get(event.pointerId);
     if (!pointer) return;
-    const x = localX(event);
+    const { x, y } = localPoint(event);
     if (!dragged.current) {
       if (pointers.current.size < 2 && Math.abs(x - pointer.start) < DRAG) return;
       dragged.current = true;
     }
     // recién ahora se captura: capturar al apoyar le robaría el clic a los eventos
     event.currentTarget.setPointerCapture(event.pointerId);
-    const before = Array.from(pointers.current.values(), (one) => ({ x: one.x }));
-    pointers.current.set(event.pointerId, { ...pointer, x });
-    const after = Array.from(pointers.current.values(), (one) => ({ x: one.x }));
+    const before = Array.from(pointers.current.values());
+    pointers.current.set(event.pointerId, { ...pointer, x, y });
+    const after = Array.from(pointers.current.values());
     change((current) => gesture(current, before, after));
   };
   const onPointerEnd = (event: PointerEvent) => {
@@ -158,11 +176,7 @@ export function TimelineScreen({
     }
   };
 
-  // al moverse con los botones, la lista de un grupo ya no corresponde
-  const zoom = (factor: number) => {
-    setCluster(null);
-    change((current) => zoomAt(current, width / 2, factor));
-  };
+  const zoom = (factor: number) => change((current) => zoomAt(current, width / 2, factor));
   const showAll = () => {
     setCluster(null);
     setScale(null);
@@ -209,7 +223,11 @@ export function TimelineScreen({
                 key={one}
                 type="button"
                 aria-pressed={mode === one}
-                onClick={() => setMode(one)}
+                onClick={() => {
+                  rememberedMode = one;
+                  setCluster(null);
+                  setMode(one);
+                }}
                 className={button}
               >
                 {text.modes[one]}
@@ -225,7 +243,7 @@ export function TimelineScreen({
             {es.calendar.screen.goTo}
           </button>
           {mode === "canvas" && (
-            <div className="flex gap-1">
+            <div className="flex flex-wrap items-center gap-1">
               <button
                 type="button"
                 aria-label={text.zoomOut}
@@ -245,6 +263,8 @@ export function TimelineScreen({
               <button type="button" onClick={showAll} className={button}>
                 {text.fit}
               </button>
+              {/* sin rueda (pantallas angostas) no hace falta */}
+              <span className="text-wiki-muted hidden text-xs md:inline">{text.wheelHint}</span>
             </div>
           )}
         </div>
@@ -294,7 +314,7 @@ export function TimelineScreen({
       {grouped && (
         <section
           aria-label={text.cluster(grouped.length)}
-          className="border-wiki-border bg-wiki-panel rounded-wiki flex max-h-64 flex-col gap-1 overflow-y-auto border p-2"
+          className="border-wiki-border bg-wiki-panel rounded-wiki fixed inset-x-2 bottom-16 z-20 flex max-h-64 flex-col gap-1 overflow-y-auto border p-2 shadow-2xl md:sticky md:inset-x-0 md:bottom-2"
         >
           {grouped.map((event) => (
             <button

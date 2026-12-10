@@ -3081,6 +3081,7 @@ export const es = {
       zoomIn: "Acercar",
       zoomOut: "Alejar",
       fit: "Ver todo",
+      wheelHint: "Rueda: zoom. Shift + rueda: bajar la página.",
       general: "General",
       laneFilter: "Carril:",
       allLanes: "Todos",

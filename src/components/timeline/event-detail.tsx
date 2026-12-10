@@ -8,7 +8,7 @@ import { LaneName } from "./lane-name";
 
 const text = es.timeline.screen;
 
-// El detalle de un evento. En el móvil es una hoja sobre la navegación inferior; en pantallas anchas, un panel.
+// El detalle de un evento. En el móvil es una hoja sobre la navegación inferior; en pantallas anchas, un panel pegado abajo.
 export function EventDetail({
   calendar,
   lanes,
@@ -27,7 +27,7 @@ export function EventDetail({
     <section
       aria-live="polite"
       aria-label={event.title}
-      className="border-wiki-border bg-wiki-panel rounded-wiki wiki-surface fixed inset-x-2 bottom-16 z-20 flex max-h-[50vh] flex-col gap-2 overflow-y-auto border p-4 shadow-2xl md:static md:max-h-none md:shadow-none"
+      className="border-wiki-border bg-wiki-panel rounded-wiki wiki-surface fixed inset-x-2 bottom-16 z-20 flex max-h-[50vh] flex-col gap-2 overflow-y-auto border p-4 shadow-2xl md:sticky md:inset-x-0 md:bottom-2"
     >
       <div className="flex items-start justify-between gap-2">
         <h2 className="min-w-0 font-bold break-words">{event.title}</h2>

@@ -1,7 +1,8 @@
+import { useMemo } from "react";
 import type { Calendar } from "@/engines/calendar";
-import { eraBands, eventSpan, layoutLane, type Scale, ticks } from "@/engines/timeline";
+import { eraBands, layoutLane, type Scale, ticks } from "@/engines/timeline";
 import { es } from "@/i18n/es";
-import { eventDateText, laneFills } from "@/lib/timeline/view";
+import { eventDateText, laneFills, laneRows } from "@/lib/timeline/view";
 import type { Lane, TimelineEvent } from "@/lib/timeline/types";
 import { LaneName } from "./lane-name";
 
@@ -32,14 +33,9 @@ export function TimelineCanvas({
   onSelect: (id: string) => void;
   onZoomCluster: (ids: string[], from: number, to: number) => void;
 }) {
-  const byId = new Map(events.map((event) => [event.id, event]));
-  const known = new Set(lanes.map((lane) => lane.id));
-  const loose = events.filter((event) => !known.has(event.laneId ?? ""));
-  const rows: { lane: Lane | undefined; own: TimelineEvent[] }[] = lanes.map((lane) => ({
-    lane,
-    own: events.filter((event) => event.laneId === lane.id),
-  }));
-  if (loose.length > 0 || lanes.length === 0) rows.push({ lane: undefined, own: loose });
+  // los tramos se calculan una vez, no en cada paso del arrastre
+  const byId = useMemo(() => new Map(events.map((event) => [event.id, event])), [events]);
+  const rows = useMemo(() => laneRows(calendar, lanes, events), [calendar, lanes, events]);
 
   return (
     // el margen de arriba (para el nombre de las eras) es relleno: un margen del eje movería todo el lienzo
@@ -79,12 +75,8 @@ export function TimelineCanvas({
         ))}
       </div>
 
-      {rows.map(({ lane, own }) => {
-        const placed = layoutLane(
-          own.map((event) => ({ id: event.id, ...eventSpan(calendar, event) })),
-          scale,
-          width,
-        );
+      {rows.map(({ lane, spans }) => {
+        const placed = layoutLane(spans, scale, width);
         const height = placed.reduce((max, one) => Math.max(max, one.row + 1), 1) * ROW;
         const fill = lane ? laneFills[lane.color] : NO_LANE;
         return (

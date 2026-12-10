@@ -1,7 +1,7 @@
 import { type Calendar, eraOf, formatDate, type Precision, toDate } from "@/engines/calendar";
 import { eventSpan, fitScale, type Scale, type Span, zoomAt } from "@/engines/timeline";
 import type { DateValue } from "@/lib/infobox/schema";
-import type { LaneColor } from "./types";
+import type { Lane, LaneColor, TimelineEvent } from "./types";
 
 // Lo que la pantalla de la línea de tiempo calcula sin React.
 
@@ -58,10 +58,13 @@ export function jumpScale(
   return fitScale([{ id: "", from: span.from - pad, to: span.to + pad }], width);
 }
 
-type Point = { x: number };
+type Point = { x: number; y?: number };
+
+/** Con los dedos más juntos que esto, un temblor cambiaría mucho el zoom. */
+const MIN_SPREAD = 30;
 
 const middle = ([a, b]: Point[]) => (b ? (a!.x + b.x) / 2 : (a?.x ?? 0));
-const spread = ([a, b]: Point[]) => (a && b ? Math.abs(a.x - b.x) : 0);
+const spread = ([a, b]: Point[]) => (a && b ? Math.hypot(a.x - b.x, (a.y ?? 0) - (b.y ?? 0)) : 0);
 
 /** Un paso de arrastre (un dedo) o de pellizco (dos). */
 export function gesture(scale: Scale, before: Point[], after: Point[]): Scale {
@@ -69,5 +72,52 @@ export function gesture(scale: Scale, before: Point[], after: Point[]): Scale {
   const moved = { ...scale, fromDay: scale.fromDay - (is - middle(before)) * scale.daysPerPixel };
   const from = spread(before);
   const to = spread(after);
-  return from > 0 && to > 0 ? zoomAt(moved, is, from / to) : moved;
+  return from >= MIN_SPREAD && to >= MIN_SPREAD ? zoomAt(moved, is, from / to) : moved;
+}
+
+type Wheel = {
+  deltaX: number;
+  deltaY: number;
+  deltaMode: number;
+  shiftKey: boolean;
+  ctrlKey: boolean;
+};
+
+/** Qué hace la rueda sobre la línea: acercar, desplazarla de costado o (con Shift) mover la página. */
+export function wheelAction(
+  event: Wheel,
+):
+  | { kind: "zoom"; factor: number }
+  | { kind: "pan"; pixels: number }
+  | { kind: "page"; pixels: number } {
+  // deltaMode 1: líneas en vez de píxeles
+  const unit = event.deltaMode === 1 ? 16 : 1;
+  // con Shift algunos sistemas mandan la rueda como horizontal
+  if (event.shiftKey) return { kind: "page", pixels: (event.deltaY || event.deltaX) * unit };
+  if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
+    return { kind: "pan", pixels: event.deltaX * unit };
+  }
+  // el pellizco del panel táctil llega como rueda con Ctrl y pasos chicos
+  const speed = event.ctrlKey ? 0.01 : 0.002;
+  return { kind: "zoom", factor: Math.exp(event.deltaY * unit * speed) };
+}
+
+/** Los carriles con los tramos de sus eventos; al final, los que no tienen carril. */
+export function laneRows(
+  calendar: Source,
+  lanes: Lane[],
+  events: TimelineEvent[],
+): { lane: Lane | undefined; spans: Span[] }[] {
+  const byLane = new Map<string, Span[]>(lanes.map((lane) => [lane.id, []]));
+  const loose: Span[] = [];
+  for (const event of events) {
+    const own = byLane.get(event.laneId ?? "") ?? loose;
+    own.push({ id: event.id, ...eventSpan(calendar, event) });
+  }
+  const rows: { lane: Lane | undefined; spans: Span[] }[] = lanes.map((lane) => ({
+    lane,
+    spans: byLane.get(lane.id)!,
+  }));
+  if (loose.length > 0 || lanes.length === 0) rows.push({ lane: undefined, spans: loose });
+  return rows;
 }
