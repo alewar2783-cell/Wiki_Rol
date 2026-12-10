@@ -82,10 +82,8 @@
 
 | ID | Pregunta | Propuesta por defecto | |
 |---|---|---|---|
-| G-05 | **Rendimiento de `get_graph`:** cuesta ≈ 0,8 s en el mundo demo y crece con las relaciones (≈ 2,4 ms por valor de propiedad con `can_see`); con ≈ 3 000 relaciones toparía con el límite de 8 s de la base y la pantalla mostraría el aviso de error. ¿Lo optimizamos (evaluar `can_see` solo en filas con ambos extremos visibles; en el grafo local, solo aristas que tocan el recorrido)? | Sí, cuando un mundo real se acerque a 1 000 relaciones o antes de la 10b. | 🟡 |
 | G-06 | ¿Las **entradas de diario** deben aparecer en el grafo? (Hoy no: son un espacio personal.) | No; se suman después si lo pedís. | 🟢 |
 | G-07 | ¿Hace falta **Sigma.js** (WebGL) si un mundo pasa de ~1 500 páginas visibles? Hoy se pide filtrar por colección. | Solo si Cytoscape no alcanza. | 🟢 |
-| G-08 | Al **apagar un tipo de conexión** el grafo se reacomoda (puede saltar). ¿Querés que conserve las posiciones? | Lo resuelven las posiciones fijas de la 10b. | 🟢 |
 
 ### T. Calendario
 
@@ -216,6 +214,15 @@
 | G-04 | **Posiciones (10b):** una disposición por mundo, **dejando abierta una por campaña** (`graph_positions.campaign_id`, hoy siempre nulo) porque una campaña puede suceder 30 años antes que otra. Las conexiones manuales nacen **ocultas**. | 2026-11-13 | DATA_MODEL, spec F10a |
 | G-09 | **El panel «Conexiones» nace plegado en todos los tamaños** (el spec decía «plegado en móvil»): abrirlo por defecto cargaba Cytoscape en cada página. Costo: un clic más. | 2026-11-14 | DESIGN, guía F10a |
 | G-10 | **El layout del grafo no se anima** (`animate: false`): con animación, alternar tipos de conexión muy rápido dejaba el grafo «sin terminar». | 2026-11-14 | DESIGN, guía F10a |
+| G-05 | **Rendimiento de `get_graph` resuelto** (F10b): `can_see` solo en enlaces con ambos extremos visibles y una vez por bloque, definición y valor. Base local, antes → después: mundo demo GM ≈ 0,26 → 0,21 s y Ana 0,19 → 0,14 s; 3 000 relaciones GM ≈ 1,4 → 0,23 s y Ana 0,95 → 0,18 s. **La meta de bajar el mundo demo a menos de la mitad no se cumplió** (pesa la visibilidad de las 349 páginas). | 2026-12-09 | DATA_MODEL, guía F10b |
+| G-08 | **Las posiciones ya no saltan sin querer** (F10b): el GM puede fijar nodos, y fijar un nodo, o conectar dos que ya están dibujados, no reacomoda el dibujo. Apagar o prender un tipo de conexión sigue reacomodando los nodos libres; los fijados se quedan. | 2026-12-09 | DESIGN, guía F10b |
+| G-11 | **Las conexiones manuales son filas `kind = 'manual'` de `links`** (no una tabla aparte): reusan índices y borrado en cascada; se escriben solo con funciones de la base para el GM. | 2026-12-09 | DATA_MODEL, PERMISSIONS |
+| G-12 | **Se conecta con un modo «Conectar»** (sin librería extra) y también desde el panel «Conexiones» de la página. Editar el lienzo es solo con ratón. | 2026-12-09 | DESIGN, guía F10b |
+| G-13 | **Tope de 1 000 conexiones manuales por mundo.** | 2026-12-09 | DATA_MODEL |
+| G-14 | **«Soltar» borra la fila** de `graph_positions`; la columna `pinned` queda para el futuro. Las posiciones no se auditan. | 2026-12-09 | DATA_MODEL |
+| G-15 | **Las posiciones son del GM y las ven todos**, solo de las páginas que cada uno ve; el grafo local las ignora. | 2026-12-09 | DESIGN, PERMISSIONS |
+| G-16 | **Los colores de las conexiones manuales reusan la paleta de los pines de mapa** (hex fijos, no tokens del tema): son colores que elige el GM. Riesgo: blanco o negro se ven poco en algunos temas. | 2026-12-09 | DESIGN |
+| G-17 | **Se permiten varias conexiones entre las mismas dos páginas**, incluso iguales. | 2026-12-09 | DATA_MODEL |
 | M-24 | **La niebla es solo visual** (S-05, F-12): la posición de un pin tapado viaja al navegador y solo deja de dibujarse; lo que sí se blinda es que la máscara de otra partida nunca llega a un jugador (canario `CANARIO-niebla-de-Arena`). | 2026-11-12 | PERMISSIONS, guía F9b |
 | Z-11 | **Mazmorras se hacen en tres etapas**, cada una con su spec, plan y PR: **1) editor del GM**, **2) estado por partida** y **3) vista para jugadores** con revelado y visibilidad. No estaba en el ROADMAP original. | 2026-11-17 | ROADMAP, guía Mazmorras 1 |
 | Z-12 | **Dónde viven:** sección «Mazmorras» en el menú del mundo (lista y una pantalla por mazmorra) y un bloque «Mazmorra» para incrustarla en una página. Pisos con su grilla; un pin de escalera lleva a otro piso. | 2026-11-17 | DESIGN, STRUCTURE, guía Mazmorras 1 |

@@ -755,3 +755,29 @@ update public.dungeon_pins set notes = 'Notas: CANARIO-mazmorra-notas-pin-vesna'
 update public.dungeon_pins set notes = notes || ' CANARIO-mazmorra-notas-pin'
   where id in ('e1d00000-0000-4000-8000-000000000d8b', 'e1d00000-0000-4000-8000-000000000d8c', 'e1d00000-0000-4000-8000-000000000d8e',
                'e1d00000-0000-4000-8000-000000000d8f'); -- Esqueletos, Trampa, Cofre, Liche (pines sin «Visible para jugadores»)
+
+-- Grafo, etapa 10b (conexiones manuales y posiciones fijas). Lo que NO debe llegarle a Ana ni a Bruno:
+-- 1) Una conexión manual `gm` entre dos páginas que sí ven («Puerto Niebla» y «Araña de pantano»), con CANARIO- en la etiqueta:
+--    no debe salir ni en el lienzo, ni en la lista, ni en ninguna respuesta (ni contar en `degree`).
+-- 2) «Nodo solo-conexion»: una página visible para todos cuya ÚNICA conexión es una manual `gm` (desde «Puerto Niebla», con
+--    CANARIO- en la etiqueta). Para Ana y Bruno es una página sin conexiones: no es un nodo del grafo (la conexión oculta no
+--    la salva de ser huérfana); el GM sí la ve. (Su título no lleva CANARIO-: el árbol de páginas sí se la entrega.)
+-- Y lo que SÍ ven: una conexión manual revelada a «todos» («Aliados», entre «Puerto Niebla» y una criatura que ya son nodos, para no mover
+-- nada más; no entre dos criaturas: el Bestiario no tiene enlaces internos) y dos posiciones fijas del GM (dos criaturas) a nivel de mundo.
+insert into public.pages (id, world_id, parent_id, kind, title, visibility, visible_to, position, created_by) values
+  ('e1d00000-0000-4000-8000-000000000f50', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000101', 'page',
+   'Nodo solo-conexion', 'all', '{}', 'a9', 'aaaaaaaa-0000-4000-8000-000000000001');
+insert into public.links (world_id, kind, source_page_id, target_page_id, label, color, directed, created_by, visibility, visible_to)
+select 'e1d00000-0000-4000-8000-000000000001', 'manual', s.id, t.id, v.label, v.color, v.directed,
+       'aaaaaaaa-0000-4000-8000-000000000001', v.visibility::public.visibility_level, '{}'
+from (values
+  ('Puerto Niebla', 'Araña de pantano', 'CANARIO-conexion-oculta', 'red', true, 'gm'),
+  ('Puerto Niebla', 'Nodo solo-conexion', 'CANARIO-conexion-huerfana', 'purple', false, 'gm'),
+  ('Puerto Niebla', 'Araña de sangre', 'Aliados', 'green', false, 'all')
+) as v (source_title, target_title, label, color, directed, visibility)
+join public.pages s on s.world_id = 'e1d00000-0000-4000-8000-000000000001' and s.title = v.source_title
+join public.pages t on t.world_id = 'e1d00000-0000-4000-8000-000000000001' and t.title = v.target_title;
+insert into public.graph_positions (world_id, campaign_id, page_id, x, y, pinned)
+select 'e1d00000-0000-4000-8000-000000000001', null, p.id, v.x, v.y, true
+from (values ('Araña de sangre', -300, 150), ('Araña de tormenta', 300, 150)) as v (title, x, y)
+join public.pages p on p.world_id = 'e1d00000-0000-4000-8000-000000000001' and p.title = v.title;

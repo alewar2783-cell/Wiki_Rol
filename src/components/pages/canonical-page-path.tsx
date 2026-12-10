@@ -4,6 +4,12 @@ import { useEffect } from "react";
 
 // Al abrir una página por un enlace que solo trae el id (/p/f5270756, o el id completo de antes),
 // la barra de direcciones pasa a la versión legible (/p/la-cueva-de-lyra-f5270756) sin recargar.
+//
+// Solo cambia la BARRA: se pasa `window.history.state` tal cual (con la marca `__NA` de Next) para que el router
+// no adopte la dirección nueva. Si la adoptara, la siguiente server action o `refresh()` pediría una dirección con
+// otro parámetro `[pageId]`, Next la tomaría por otra página y volvería a montarla entera (paneles plegados,
+// formularios vacíos). El router, a cambio, reescribe su dirección cada vez que se actualiza: por eso el efecto
+// no lleva dependencias y corrige la barra tras cada render.
 export function CanonicalPagePath({ href }: { href: string }) {
   useEffect(() => {
     // Un instante después: al montar, el router de Next vuelve a escribir su propia dirección
@@ -11,12 +17,12 @@ export function CanonicalPagePath({ href }: { href: string }) {
     const timer = window.setTimeout(() => {
       if (window.location.pathname === href) return;
       window.history.replaceState(
-        null,
+        window.history.state,
         "",
         `${href}${window.location.search}${window.location.hash}`,
       );
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [href]);
+  });
   return null;
 }

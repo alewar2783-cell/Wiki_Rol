@@ -8,6 +8,11 @@ const SEARCH_DELAY_MS = 250;
 
 export type PickedPage = { id: string; title: string };
 
+/** Quita de los resultados la página excluida (p. ej. la propia al conectar). */
+export function withoutPage(pages: PickedPage[], excludeId?: string): PickedPage[] {
+  return excludeId ? pages.filter((page) => page.id !== excludeId) : pages;
+}
+
 /**
  * Busca páginas del mundo por título y deja elegir una (la búsqueda ya viene filtrada por la base:
  * es la del buscador global). Solo cuenta cada página una vez aunque coincida en varios bloques.
@@ -16,10 +21,13 @@ export function PageSearch({
   worldSlug,
   onPick,
   disabled = false,
+  excludeId,
 }: {
   worldSlug: string;
   onPick: (page: PickedPage) => void;
   disabled?: boolean;
+  /** Página que no se ofrece entre los resultados. */
+  excludeId?: string;
 }) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PickedPage[]>([]);
@@ -39,12 +47,12 @@ export function PageSearch({
       for (const row of found) {
         if (!pages.has(row.pageId)) pages.set(row.pageId, { id: row.pageId, title: row.title });
       }
-      setResults([...pages.values()]);
+      setResults(withoutPage([...pages.values()], excludeId));
       setSearched(text);
       setSearching(false);
     }, SEARCH_DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, [query, worldSlug]);
+  }, [query, worldSlug, excludeId]);
 
   const text = query.trim();
   const showResults = text !== "" && searched === text;

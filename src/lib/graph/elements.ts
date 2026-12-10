@@ -22,6 +22,7 @@ export function toElements(
 
   const nodes: ElementDefinition[] = data.nodes.map((node) => {
     const icon = nodeIconUrl(node.icon, options.worldSlug);
+    const position = data.positions[node.id];
     return {
       data: {
         id: node.id,
@@ -34,6 +35,7 @@ export function toElements(
         ...(icon ? { icon } : {}),
         kind: node.kind,
       },
+      ...(position ? { position: { x: position.x, y: position.y }, classes: "pinned" } : {}),
     };
   });
 
@@ -41,16 +43,25 @@ export function toElements(
     .filter(
       (edge) => options.enabledKinds.has(edge.kind) && ids.has(edge.source) && ids.has(edge.target),
     )
-    .map((edge) => ({
-      data: {
-        id: edge.id,
-        source: edge.source,
-        target: edge.target,
-        kind: edge.kind,
-        label: edge.label ?? "",
-        width: edgeStyle(edge.kind).width,
-      },
-    }));
+    .map((edge) => {
+      const hidden = edge.manage?.visibility === "gm";
+      const style = edgeStyle(edge.kind, { color: edge.color, hidden, directed: edge.directed });
+      return {
+        data: {
+          id: edge.id,
+          source: edge.source,
+          target: edge.target,
+          kind: edge.kind,
+          label: edge.label ?? "",
+          width: style.width,
+          ...(style.color ? { color: style.color } : {}),
+          ...(edge.kind === "manual"
+            ? { arrow: style.arrow ? "triangle" : "none", linkId: edge.manage?.linkId }
+            : {}),
+        },
+        ...(hidden ? { classes: "hidden-manual" } : {}),
+      };
+    });
 
   return { nodes, edges };
 }

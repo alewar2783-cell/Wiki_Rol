@@ -1,6 +1,7 @@
 import { contrastRatio, luminance } from "@/lib/theme/contrast";
 import { parsePageIcon } from "@/lib/theme/page-icon";
-import type { GraphCollection, GraphEdgeKind } from "./types";
+import { PIN_COLORS } from "@/lib/maps/pins";
+import type { GraphCollection, GraphEdgeKind, ManualColor } from "./types";
 
 // El aspecto del grafo (F10a): tamaños, colores por colección, estilo de aristas e íconos.
 // Todo son funciones puras: los colores del tema entran como argumentos, aquí no se lee el DOM.
@@ -97,13 +98,35 @@ export type EdgeStyle = {
   /** `muted` = la opacidad atenuada del tema; `normal` = la normal. */
   opacityKey: "muted" | "normal";
   arrow: boolean;
+  /** Trazo punteado: las conexiones manuales que solo ve el GM. */
+  dashed: boolean;
+  /** Color propio (solo las manuales); las demás usan los del tema. */
+  color: string | null;
 };
 
-/** La mención es fina, gris y sin flecha; la relación es sólida y con flecha. */
-export function edgeStyle(kind: GraphEdgeKind): EdgeStyle {
+/** El color de una conexión manual: el mismo de los pines de mapa con ese nombre. */
+export function manualColor(color: ManualColor): string {
+  return PIN_COLORS[color];
+}
+
+type EdgeStyleOptions = { color?: ManualColor | null; hidden?: boolean; directed?: boolean };
+
+/**
+ * La mención es fina, gris y sin flecha; la relación es sólida y con flecha; la manual es sólida, con el
+ * color elegido, con flecha solo si es dirigida y punteada si está oculta a los jugadores.
+ */
+export function edgeStyle(kind: GraphEdgeKind, options: EdgeStyleOptions = {}): EdgeStyle {
+  if (kind === "manual")
+    return {
+      width: 2,
+      opacityKey: "normal",
+      arrow: options.directed ?? false,
+      dashed: options.hidden ?? false,
+      color: manualColor(options.color ?? "gray"),
+    };
   return kind === "relation"
-    ? { width: 2, opacityKey: "normal", arrow: true }
-    : { width: 1, opacityKey: "muted", arrow: false };
+    ? { width: 2, opacityKey: "normal", arrow: true, dashed: false, color: null }
+    : { width: 1, opacityKey: "muted", arrow: false, dashed: false, color: null };
 }
 
 // --- Íconos ---

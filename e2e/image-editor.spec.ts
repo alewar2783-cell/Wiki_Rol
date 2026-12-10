@@ -185,7 +185,10 @@ test("Editor de imágenes: el GM dibuja y aplica sepia en una imagen de bloque, 
   const firstFile = fileOf(await blockImage(gm).getAttribute("src"));
   expect(firstFile).not.toBe("");
 
-  // Editar: pincel + sepia + Aplicar
+  // Editar: pincel + sepia + Aplicar. Se entra por la dirección legible: la barra y el router coinciden, así `volver`
+  // es el mismo la segunda vez (una página recién creada se abre con la dirección corta y solo cambia la barra).
+  await expect(gm).toHaveURL(/\/p\/con-imagen-/); // la barra ya pasó a la dirección legible
+  await gm.reload(); // y ahora el router también la usa
   await openEditor(gm);
   const firstEditor = gm.url();
   await expect(apply(gm)).toBeDisabled(); // sin cambios todavía
