@@ -24,7 +24,7 @@ describe("layoutLane", () => {
 
   it("agrupa lo que no entra en tres filas, con ancho fijo", () => {
     const placed = layoutLane(
-      [span("a", 0), span("b", 1), span("c", 2), span("d", 3, 400), span("e", 4)],
+      [span("a", 0), span("b", 1), span("c", 2), span("d", 3, 100), span("e", 4)],
       s,
       800,
     );
@@ -36,35 +36,47 @@ describe("layoutLane", () => {
       x: 2,
       width: 120,
       from: 2,
-      to: 400,
+      to: 100,
     });
   });
 
-  it("un grupo no alarga su fila por lo que dure un integrante", () => {
-    const placed = layoutLane(
-      [
-        span("a", 0),
-        span("b", 1),
-        span("c", 2),
-        span("d", 3, 4000),
-        span("e", 120),
-        span("f", 121),
-        span("g", 122),
-      ],
-      s,
-      800,
-    );
-    expect(placed.at(-1)).toMatchObject({ kind: "event", id: "g", row: 2 });
+  it("un evento largo no se agrupa y se ve aunque haya empezado lejos", () => {
+    const spans = [span("a", 0), span("b", 1), span("c", 2), span("d", 3, 4000)];
+    expect(layoutLane(spans, { fromDay: 2000, daysPerPixel: 1 }, 800)).toEqual([
+      { kind: "event", id: "d", row: 3, x: -1997, width: 3998 },
+    ]);
   });
 
-  it("si las filas siguen ocupadas empieza otro grupo en vez de crecer sin fin", () => {
+  it("si las barras largas ocupan las tres filas, el grupo va a la fila siguiente", () => {
     const placed = layoutLane(
       [span("a", 0, 999), span("b", 1, 999), span("c", 2, 999), span("d", 500), span("e", 501)],
       s,
       800,
     );
     expect(placed).toHaveLength(4);
-    expect(placed[3]).toMatchObject({ kind: "cluster", ids: ["d", "e"], row: 0, x: 500 });
+    expect(placed[3]).toMatchObject({ kind: "cluster", ids: ["d", "e"], row: 3, x: 500 });
+  });
+
+  it("nada se pisa dentro de una fila, con cualquier desplazamiento", () => {
+    const cases: Span[][] = [
+      [span("a", 0, 999), span("b", 1, 999), span("c", 2, 999), span("d", 500), span("e", 501)],
+      [span("a", 0), span("b", 1), span("c", 2), span("d", 3, 4000), span("e", 4), span("f", 130)],
+      Array.from({ length: 200 }, (_, i) => span(`e${i}`, i * 37, i * 37 + (i % 7) * 90)),
+      Array.from({ length: 200 }, (_, i) => span(`e${i}`, i * 5, i * 5 + (i % 11 ? 3 : 700))),
+    ];
+    for (const spans of cases) {
+      for (const daysPerPixel of [0.1, 1, 3.7, 50]) {
+        for (const fromDay of [0, -1234.567, 333.3, 2000]) {
+          const placed = layoutLane(spans, { fromDay, daysPerPixel }, 1e9);
+          expect(count(placed)).toBe(spans.length);
+          const right = new Map<number, number>();
+          for (const item of [...placed].sort((a, b) => a.x - b.x)) {
+            expect(item.x).toBeGreaterThanOrEqual((right.get(item.row) ?? -Infinity) - 1e-6);
+            right.set(item.row, item.x + item.width);
+          }
+        }
+      }
+    }
   });
 
   describe("con 2000 duraciones encadenadas", () => {
