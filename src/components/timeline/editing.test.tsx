@@ -127,7 +127,7 @@ describe("edición desde la pantalla", () => {
         worldSlug="mundo"
         ids={["a", "b"]}
         groups={groups}
-        hiddenLine={true}
+        lineVisibility="gm"
         onClear={() => {}}
       />,
     );

@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { VisibilityPicker } from "@/components/visibility/visibility-picker";
 import { es } from "@/i18n/es";
+import { lineWarning } from "@/lib/timeline/form";
+import type { EventVisibility } from "@/lib/timeline/types";
 import type { AudienceGroups, VisibilityValue } from "@/lib/visibility";
 import { setEventsVisibility } from "@/server/actions/timelines";
 import { button, primary } from "./styles";
@@ -15,13 +17,16 @@ export function BulkVisibility({
   worldSlug,
   ids,
   groups,
-  hiddenLine,
+  lineVisibility,
+  onApplied,
   onClear,
 }: {
   worldSlug: string;
   ids: string[];
   groups: AudienceGroups;
-  hiddenLine: boolean;
+  lineVisibility: EventVisibility | undefined;
+  /** Se mandó el cambio; aunque falle, una parte puede haber quedado guardada. */
+  onApplied?: ((ids: string[]) => void) | undefined;
   onClear: () => void;
 }) {
   const [value, setValue] = useState<VisibilityValue>({ visibility: "gm", visibleTo: [] });
@@ -29,8 +34,11 @@ export function BulkVisibility({
 
   const apply = async () => {
     const saved = await run(() => setEventsVisibility({ worldSlug, ids, ...value }));
+    onApplied?.(ids);
     if (saved) onClear();
   };
+
+  const warning = lineWarning(lineVisibility, value.visibility);
 
   return (
     <section
@@ -44,9 +52,9 @@ export function BulkVisibility({
         inheritLabel={text.inheritEvent}
         onChange={setValue}
       />
-      {hiddenLine && value.visibility !== "gm" && (
+      {warning && (
         <p role="status" className="text-wiki-danger text-xs">
-          {text.hiddenLine}
+          {warning}
         </p>
       )}
       {error && (

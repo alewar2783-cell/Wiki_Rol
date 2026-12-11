@@ -119,3 +119,18 @@ export function pageToSend(
   if (picked !== undefined) return picked?.id ?? null;
   return initial.id ? undefined : (initial.pageId ?? undefined);
 }
+
+/** El aviso al revelar un evento en una línea que no ven todos; null si no hace falta. */
+export function lineWarning(
+  line: EventVisibility | undefined,
+  event: EventVisibility,
+): string | null {
+  if (event === "gm") return null;
+  if (line === "gm") return es.timeline.edit.hiddenLine;
+  return line === "custom" ? es.timeline.edit.partialLine : null;
+}
+
+/** Tras cambiar «quién lo ve» de varios: un formulario abierto de uno de ellos quedó viejo y se cierra. */
+export function formAfterBulk(form: EventInitial | null, changed: string[]): EventInitial | null {
+  return form?.id && changed.includes(form.id) ? null : form;
+}

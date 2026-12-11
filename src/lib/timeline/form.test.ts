@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { exampleCalendar, toDay } from "@/engines/calendar";
 import { es } from "@/i18n/es";
-import { draftFrom, type EventDraft, eventFromDraft, initialFrom, pageToSend } from "./form";
+import {
+  draftFrom,
+  type EventDraft,
+  eventFromDraft,
+  formAfterBulk,
+  initialFrom,
+  lineWarning,
+  pageToSend,
+} from "./form";
 
 const calendar = exampleCalendar;
 const day = (year: number, month = 0, date = 1) => toDay(calendar, { year, month, day: date });
@@ -177,5 +185,36 @@ describe("pageToSend", () => {
   it("un evento nuevo manda el enlace que ya traía puesto", () => {
     expect(pageToSend({ pageId: "p1" }, undefined)).toBe("p1");
     expect(pageToSend({}, undefined)).toBeUndefined();
+  });
+});
+
+describe("lineWarning", () => {
+  const edit = es.timeline.edit;
+
+  it("avisa al revelar en una línea oculta o revelada solo a algunos, cada una con su texto", () => {
+    expect(lineWarning("gm", "all")).toBe(edit.hiddenLine);
+    expect(lineWarning("custom", "all")).toBe(edit.partialLine);
+    expect(lineWarning("custom", "custom")).toBe(edit.partialLine);
+  });
+
+  it("no avisa si el evento sigue oculto o la línea la ven todos", () => {
+    expect(lineWarning("gm", "gm")).toBeNull();
+    expect(lineWarning("custom", "gm")).toBeNull();
+    expect(lineWarning("all", "all")).toBeNull();
+    expect(lineWarning(undefined, "all")).toBeNull();
+  });
+});
+
+describe("formAfterBulk", () => {
+  it("cierra el formulario de un evento que cambió, para que no vuelva a guardar lo viejo", () => {
+    expect(formAfterBulk({ id: "e1" }, ["e1", "e2"])).toBeNull();
+  });
+
+  it("deja el de otro evento, el de uno nuevo y el cerrado", () => {
+    const other = { id: "e3" };
+    const fresh = { timelineId: "t1" };
+    expect(formAfterBulk(other, ["e1"])).toBe(other);
+    expect(formAfterBulk(fresh, ["e1"])).toBe(fresh);
+    expect(formAfterBulk(null, ["e1"])).toBeNull();
   });
 });

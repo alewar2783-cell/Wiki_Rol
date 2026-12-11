@@ -3120,6 +3120,8 @@ export const es = {
       expansion: "Expansión",
       noExpansion: "Ninguna",
       inheritEvent: "Como la línea",
+      partialLine:
+        "La línea solo está revelada a algunos: quien no la vea tampoco va a ver el evento.",
       hiddenLine:
         "La línea está oculta: los jugadores no van a ver el evento hasta que la muestres.",
       save: "Guardar",

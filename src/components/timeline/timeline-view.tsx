@@ -309,6 +309,7 @@ export function TimelineBody({
   listHeader,
   marked,
   onToggle,
+  onFilter,
 }: {
   view: TimelineView;
   calendar: Calendar;
@@ -318,6 +319,7 @@ export function TimelineBody({
   listHeader?: ReactNode;
   marked?: ReadonlySet<string> | undefined;
   onToggle?: ((id: string) => void) | undefined;
+  onFilter?: (() => void) | undefined;
 }) {
   const { mode, width, scale, select, zoomCluster, list, viewport, pointerHandlers } = view;
   if (mode === null) return null;
@@ -332,6 +334,7 @@ export function TimelineBody({
           onSelect={select}
           selected={marked}
           onToggle={onToggle}
+          onFilter={onFilter}
         />
       </div>
     );

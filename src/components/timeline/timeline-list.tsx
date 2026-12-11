@@ -22,6 +22,7 @@ export function TimelineList({
   onSelect,
   selected,
   onToggle,
+  onFilter,
 }: {
   calendar: Calendar;
   lanes: Lane[];
@@ -29,6 +30,8 @@ export function TimelineList({
   onSelect: (id: string) => void;
   selected?: ReadonlySet<string> | undefined;
   onToggle?: ((id: string) => void) | undefined;
+  /** Se cambió el carril que se muestra. */
+  onFilter?: (() => void) | undefined;
 }) {
   const [filter, setFilter] = useState(ALL);
   const byId = new Map(lanes.map((lane) => [lane.id, lane]));
@@ -58,7 +61,10 @@ export function TimelineList({
           {text.laneFilter}
           <select
             value={lane}
-            onChange={(change) => setFilter(change.target.value)}
+            onChange={(change) => {
+              setFilter(change.target.value);
+              onFilter?.();
+            }}
             className="border-wiki-border bg-wiki-canvas rounded-wiki min-w-0 border px-2 py-1"
           >
             <option value={ALL}>{text.allLanes}</option>

@@ -11,6 +11,7 @@ import {
   type EventDraft,
   eventFromDraft,
   type EventInitial,
+  lineWarning,
   pageToSend,
 } from "@/lib/timeline/form";
 import type { Lane, TimelineInfo } from "@/lib/timeline/types";
@@ -89,6 +90,7 @@ export function EventForm({
   };
 
   const title = editing ? text.editEvent : text.newEvent;
+  const warning = lineWarning(timeline.visibility, draft.visibility.visibility);
   return (
     <section
       aria-label={title}
@@ -213,9 +215,9 @@ export function EventForm({
         inheritLabel={text.inheritEvent}
         onChange={(visibility) => edit({ visibility })}
       />
-      {timeline.visibility === "gm" && draft.visibility.visibility !== "gm" && (
+      {warning && (
         <p role="status" className="text-wiki-danger text-xs">
-          {text.hiddenLine}
+          {warning}
         </p>
       )}
 

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { Calendar } from "@/engines/calendar";
 import { es } from "@/i18n/es";
-import { type EventInitial, initialFrom } from "@/lib/timeline/form";
+import { type EventInitial, formAfterBulk, initialFrom } from "@/lib/timeline/form";
 import type { Timeline, TimelineInfo } from "@/lib/timeline/types";
 import type { AudienceGroups } from "@/lib/visibility";
 import type { ExpansionOption } from "@/server/queries/expansions";
@@ -150,6 +150,8 @@ export function TimelineScreen({
           events={events}
           marked={marked}
           onToggle={editing ? toggle : undefined}
+          // lo marcado que el filtro esconde no se cambia sin verlo
+          onFilter={() => setMarked(new Set())}
           listHeader={
             editing &&
             markedIds.length > 0 && (
@@ -157,7 +159,8 @@ export function TimelineScreen({
                 worldSlug={worldSlug}
                 ids={markedIds}
                 groups={editing.groups}
-                hiddenLine={data.timeline.visibility === "gm"}
+                lineVisibility={data.timeline.visibility}
+                onApplied={(ids) => setForm((open) => formAfterBulk(open, ids))}
                 onClear={() => setMarked(new Set())}
               />
             )
