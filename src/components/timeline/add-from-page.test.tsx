@@ -69,6 +69,13 @@ describe("AddToTimeline", () => {
     expect(html).toContain("Reino Norte");
   });
 
+  it("si falta el calendario de la línea, lo dice y deja cerrar", () => {
+    const html = view({ status: "ready", data: { ...data, calendars: [] } });
+    expect(html).toContain(es.timeline.screen.loadError);
+    expect(html).toContain(es.timeline.screen.close);
+    expect(html).not.toContain(es.timeline.edit.newEvent);
+  });
+
   it("si no se pudo leer, lo dice y deja reintentar", () => {
     const html = view({ status: "error", message: "No anduvo" });
     expect(html).toContain("No anduvo");

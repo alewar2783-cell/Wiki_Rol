@@ -51,6 +51,21 @@ describe("TimelineCanvas", () => {
     expect(html).not.toContain(es.timeline.screen.general);
   });
 
+  it("sin carriles no pone ningún nombre de carril", () => {
+    const html = renderToStaticMarkup(
+      <TimelineCanvas
+        calendar={calendar}
+        lanes={[]}
+        events={[event("a", null, 0)]}
+        scale={{ fromDay: -100, daysPerPixel: 1 }}
+        width={600}
+        onSelect={() => {}}
+        onZoomCluster={() => {}}
+      />,
+    );
+    expect(html).not.toContain(es.timeline.screen.general);
+  });
+
   it("agrupa lo que no entra", () => {
     const events = ["a", "b", "c", "d", "e", "f"].map((id) => event(id, "l1", 0));
     expect(render(events, 10)).toContain(es.timeline.screen.cluster(4));

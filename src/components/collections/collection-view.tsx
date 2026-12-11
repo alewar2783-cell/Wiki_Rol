@@ -425,6 +425,7 @@ export function CollectionView({
           worldSlug={worldSlug}
           columns={data.columns}
           entries={entries}
+          total={data.entries.length}
           dateColumn={state.dateColumn}
           onDateColumn={(dateColumn) => onState({ dateColumn })}
         />

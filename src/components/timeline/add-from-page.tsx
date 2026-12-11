@@ -83,9 +83,30 @@ export function AddToTimelineView({
     return (
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <p className="text-wiki-muted">{es.timeline.screen.noTimelines}</p>
-        <Link href={`/w/${worldSlug}/linea`} className="text-wiki-link hover:underline">
+        <Link
+          href={`/w/${worldSlug}/linea`}
+          onClick={onClose}
+          className="text-wiki-link hover:underline"
+        >
           {text.goCreate}
         </Link>
+        <button type="button" onClick={onClose} className={button}>
+          {es.timeline.screen.close}
+        </button>
+      </div>
+    );
+  }
+
+  // sin su calendario no se puede escribir una fecha: esa línea no se ofrece
+  const usable = data.timelines.filter((timeline) =>
+    data.calendars.some((calendar) => calendar.id === timeline.calendarId),
+  );
+  if (usable.length === 0) {
+    return (
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <p role="alert" className="text-wiki-danger">
+          {es.timeline.screen.loadError}
+        </p>
         <button type="button" onClick={onClose} className={button}>
           {es.timeline.screen.close}
         </button>
@@ -97,6 +118,7 @@ export function AddToTimelineView({
     <EventForm
       worldSlug={worldSlug}
       {...data}
+      timelines={usable}
       // el título de un evento admite 120 letras
       initial={{ title: pageTitle.slice(0, 120), pageId, pageTitle }}
       onDone={onClose}

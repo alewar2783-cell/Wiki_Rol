@@ -1,7 +1,7 @@
 -- Tests pgTAP de la F11b: pedir información desde el «???» de un evento de la línea de tiempo. El jugador
 -- nunca recibe el id ni el título de la página oculta; el GM sí ve de qué evento salió.
 begin;
-select plan(27);
+select plan(35);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('11111111-1111-1111-1111-111111111111', 'gm@test.local', '{"full_name": "GM"}'),
@@ -114,6 +114,33 @@ select pg_temp.as_ana();
 select lives_ok($$ select public.request_from_event(pg_temp.eid(1), 'n' || n) from generate_series(2, 5) n $$,
   'hasta 5 pendientes, aunque repita el evento');
 select throws_ok($$ select public.request_from_event(pg_temp.eid(1), 'seis') $$, 'P0001', 'too_many', 'la sexta no');
+
+-- ── Línea oculta: como si el evento no existiera ─────────────────────
+select pg_temp.as_gm();
+update public.timelines set visibility = 'gm' where id = 'b1000000-0000-0000-0000-000000000001';
+select pg_temp.as_ana();
+select throws_ok($$ select public.request_from_event(pg_temp.eid(1), 'x') $$, 'P0002', 'event not found',
+  'ni con la línea oculta');
+select pg_temp.as_gm();
+update public.timelines set visibility = 'all' where id = 'b1000000-0000-0000-0000-000000000001';
+
+-- ── Aprobar y rechazar: el título de la página, solo si se ve ────────
+select is(public.resolve_knowledge_request(pg_temp.req('Uno'), true)::text, 'approved', 'el GM aprueba');
+select pg_temp.as_ana();
+select is((select page_title || ' / ' || source_event from public.my_knowledge_requests(pg_temp.world())
+           where message = 'Uno'), 'PaginaSecretisima / ConPaginaOculta', 'aprobada: ya ve la página');
+select pg_temp.as_gm();
+select is(public.resolve_knowledge_request(pg_temp.req('n2'), false)::text, 'rejected', 'el GM rechaza otra');
+update public.pages set visibility = 'gm' where id = 'f9000000-0000-0000-0000-000000000002';
+update public.timeline_events set visibility = 'all' where id = pg_temp.eid(1);
+select pg_temp.as_ana();
+select is((select status::text from public.my_knowledge_requests(pg_temp.world()) where message = 'n2'),
+  'rejected', 'Ana la ve rechazada');
+select ok((select page_id is null and page_title is null from public.my_knowledge_requests(pg_temp.world())
+           where message = 'n2'), 'rechazada y con la página oculta: sin id ni título');
+select is((select source_event from public.my_knowledge_requests(pg_temp.world()) where message = 'n2'),
+  'ConPaginaOculta', 'con el evento, que sí ve');
+select ok(pg_temp.mine() !~ 'PaginaSecretisima', 'si la página se vuelve a ocultar, la aprobada tampoco la nombra');
 
 -- ── Borrar el evento no borra la solicitud ───────────────────────────
 select pg_temp.as_gm();

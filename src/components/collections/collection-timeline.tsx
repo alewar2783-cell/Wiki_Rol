@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   TimelineBody,
   TimelineControls,
@@ -48,6 +48,7 @@ export function CollectionTimeline({
   worldSlug,
   columns,
   entries,
+  total,
   dateColumn,
   onDateColumn,
 }: {
@@ -55,11 +56,20 @@ export function CollectionTimeline({
   columns: Column[];
   /** Las que pasan el filtro y la búsqueda de la colección. */
   entries: Entry[];
+  /** Cuántas tiene la colección, sin filtrar. */
+  total: number;
   dateColumn: string;
   onDateColumn: (id: string) => void;
 }) {
   const column = dateColumnOf(columns, dateColumn);
   if (!column) return <p className="text-wiki-muted text-sm">{es.collections.noDateColumn}</p>;
+  if (entries.length === 0) {
+    return (
+      <p className="text-wiki-muted text-sm">
+        {total === 0 ? es.collections.empty : es.collections.noMatches}
+      </p>
+    );
+  }
   const dates = columns.filter((one) => one.type === "date");
   const calendar = column.calendarError ? null : column.calendar;
   const undated = entries.filter((entry) => typeof entry.cells[column.id]?.day !== "number");
@@ -131,6 +141,16 @@ function DatedEntries({
 }) {
   const events = useMemo(() => timelineEvents(entries, columnId), [entries, columnId]);
   const view = useTimelineView(calendar, events);
+  // otros eventos (al buscar o filtrar): se vuelve a «ver todo», o podrían quedar fuera de la pantalla
+  const ids = events
+    .map((event) => event.id)
+    .sort()
+    .join();
+  const [shownIds, setShownIds] = useState(ids);
+  if (ids !== shownIds) {
+    setShownIds(ids);
+    view.showAll();
+  }
   if (events.length === 0) {
     return <p className="text-wiki-muted text-sm">{es.collections.noDated}</p>;
   }

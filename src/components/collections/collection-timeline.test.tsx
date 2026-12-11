@@ -40,6 +40,7 @@ const render = (columns: Column[], entries: Entry[]) =>
       worldSlug="mundo"
       columns={columns}
       entries={entries}
+      total={2}
       dateColumn=""
       onDateColumn={() => {}}
     />,
@@ -88,6 +89,12 @@ describe("CollectionTimeline", () => {
     expect(render([column("nace", { calendar: null, calendarError: true })], [dated])).toContain(
       es.calendar.date.unavailable,
     );
+  });
+
+  it("si la búsqueda no deja ninguna, no habla de fechas", () => {
+    const html = render([column("nace")], []);
+    expect(html).toContain(es.collections.noMatches);
+    expect(html).not.toContain(es.collections.noDated);
   });
 
   it("sin ninguna fecha cargada lo dice", () => {

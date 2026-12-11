@@ -85,9 +85,11 @@ export function TimelineCanvas({
             data-lane={lane?.id ?? "general"}
             className="border-wiki-border relative border-b py-1"
           >
-            <p className="relative flex max-w-full px-1 text-xs font-bold">
-              <LaneName lane={lane} />
-            </p>
+            {lanes.length > 0 && (
+              <p className="relative flex max-w-full px-1 text-xs font-bold">
+                <LaneName lane={lane} />
+              </p>
+            )}
             <div className="relative" style={{ height }}>
               {placed.map((one) => {
                 const top = one.row * ROW;
