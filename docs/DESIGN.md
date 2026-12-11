@@ -22,7 +22,7 @@
 │   📄 Aldric  │  │ texto…          │ │ texto…          │       │ Raza   Elfo  │
 │ 📚 Bestiario │  └─────────────────┘ └─────────────────┘       │ Facción  @… │
 │ 🗺 Mapas     │  ┆🔒 Trasfondo oscuro (solo GM)       ┆          │ 🔒 Lealtad … │
-│ ⏳ Cronología│  └┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘          │               │
+│ ⏳ Línea t.  │  └┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘          │               │
 │ 🕸 Grafo     │                                                 │               │
 │ 📓 Diario    │  ── Páginas que mencionan esto (5) ──           │               │
 │ ⚙ Ajustes   │                                                 │               │
