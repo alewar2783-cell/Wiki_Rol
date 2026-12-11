@@ -1,6 +1,6 @@
 import "server-only";
 import type { Column, Entry } from "@/lib/collections/table";
-import { parseViewConfig, type SavedView, type ViewKind } from "@/lib/collections/views";
+import { parseViewConfig, type SavedView, viewKinds } from "@/lib/collections/views";
 import type { PropertyType } from "@/lib/infobox/schema";
 import { calendarFields, getCalendarFinder } from "@/server/queries/calendars";
 import { readConfig } from "@/server/queries/infobox";
@@ -74,7 +74,7 @@ export async function getCollection(
     views: (raw.views ?? []).map((row) => ({
       id: String(row.id),
       name: String(row.name),
-      kind: (row.kind === "gallery" ? "gallery" : "table") as ViewKind,
+      kind: viewKinds.find((kind) => kind === row.kind) ?? "table",
       position: String(row.position),
       config: parseViewConfig(row.config),
     })),
