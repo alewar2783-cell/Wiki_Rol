@@ -4,7 +4,7 @@
 -- Nivel, Tipo, Hábitat, "Debilidad CANARIO" (columna oculta), Aparece en (relación) y Guarida
 -- (relación de una sola página). La celda Nivel del Dragón está oculta.
 begin;
-select plan(10);
+select plan(13);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('11111111-1111-1111-1111-111111111111', 'gm@test.local', '{"full_name": "GM"}'),
@@ -113,6 +113,29 @@ select throws_ok($$
   insert into public.collection_views (world_id, collection_id, name)
   values ('a0000000-0000-0000-0000-000000000000', 'c0000000-0000-0000-0000-000000000001', 'Mía')
 $$, '42501', null, 'Un jugador no crea vistas');
+
+-- F11b (DB-09): la vista «Línea de tiempo» guarda qué columna «Fecha» usa
+select pg_temp.act_as('11111111-1111-1111-1111-111111111111');
+insert into public.property_definitions (id, world_id, collection_id, key, label, type, position, visibility) values
+  ('90000000-0000-0000-0000-000000000007', 'a0000000-0000-0000-0000-000000000000', 'c0000000-0000-0000-0000-000000000001', 'avistado', 'Avistado', 'date', 'a2', 'all'),
+  ('90000000-0000-0000-0000-000000000008', 'a0000000-0000-0000-0000-000000000000', 'c0000000-0000-0000-0000-000000000001', 'muerte', 'Muerte', 'date', 'a3', 'gm');
+select lives_ok($$
+  insert into public.collection_views (id, world_id, collection_id, name, kind, config, position) values
+    ('77000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000000', 'c0000000-0000-0000-0000-000000000001',
+     'Avistamientos', 'timeline', '{"dateColumn": "90000000-0000-0000-0000-000000000007"}', 'b0'),
+    ('77000000-0000-0000-0000-000000000003', 'a0000000-0000-0000-0000-000000000000', 'c0000000-0000-0000-0000-000000000001',
+     'Muertes', 'timeline', '{"dateColumn": "90000000-0000-0000-0000-000000000008"}', 'b1')
+$$, 'El GM guarda vistas de línea de tiempo');
+
+select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
+select is(
+  public.get_collection_entries('c0000000-0000-0000-0000-000000000001') -> 'views' -> 1 -> 'config',
+  '{"dateColumn": "90000000-0000-0000-0000-000000000007"}'::jsonb,
+  'Ana recibe la columna de fecha que puede ver');
+select is(
+  public.get_collection_entries('c0000000-0000-0000-0000-000000000001') -> 'views' -> 2 -> 'config',
+  '{}'::jsonb,
+  'Ana no recibe la columna de fecha oculta');
 
 select pg_temp.act_as('44444444-4444-4444-4444-444444444444');
 select is((select count(*)::int from public.collection_views), 0, 'Alguien de fuera no ve las vistas');

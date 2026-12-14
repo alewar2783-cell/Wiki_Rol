@@ -207,6 +207,8 @@ La F11 se entrega en cuatro partes: **a** calendarios, **b** línea de tiempo de
 
 **Hecho 11a Calendarios (en local, 2026-12-10) ✅:** el GM crea calendarios por mundo en **Ajustes → Calendarios** (meses, semana, eras y hasta 6 lunas, alguna **secreta**); todos tienen la pantalla **«Calendario»** con las fases de las lunas, y las fichas y tablas ganan la propiedad **«Fecha»** (se ordena y se filtra con «antes de» / «desde»). Motor puro en `src/engines/calendar/`. Falta antes de usarlo en la nube: merge y `db push`. ([guía F11a](guias/F11a-calendarios.md))
 
+**Hecho 11b Línea de tiempo (en local, 2026-12-11) ✅:** pantalla **«Línea de tiempo»** con varias líneas por mundo, carriles, eventos con duración y precisión, zoom, «Ir a fecha» y Lista en el celular; se cargan desde la línea o desde una página; los jugadores ven solo lo revelado y piden información desde un «???»; las colecciones ganan la vista «Línea de tiempo» (DB-09). Motor puro en `src/engines/timeline/`. Falta antes de usarlo en la nube: merge y `db push`. ([guía F11b](guias/F11b-linea-de-tiempo.md))
+
 ## F12 — Pulido y extras (continuo)
 - Rendimiento (NFR-02/03), accesibilidad, PWA instalable (NFR-04b), exportación completa de mundo (NFR-07), CSV (DB-12), presets de tema, plantillas de ejemplo (TPL-05), otras notaciones de dados (DICE-02b), audio para todos (AUD-05), relaciones bidireccionales (DB-05), vista de sesión (SES-04).
 - **Importador de Obsidian** (IMP-01).

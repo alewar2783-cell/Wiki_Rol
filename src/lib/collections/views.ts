@@ -1,11 +1,11 @@
 import { z } from "zod";
 import type { ColumnFilter, Sort } from "./table";
 
-// Vistas de una colección (DB-08, DB-10): cómo se está mirando (tabla o galería, orden, filtro,
+// Vistas de una colección (DB-08, DB-10): cómo se está mirando (tabla, galería o línea de tiempo, orden, filtro,
 // agrupación, columnas escondidas, anchos, tarjetas) y cómo se guarda en collection_views.config.
 // La búsqueda de texto no se guarda: es solo para el momento.
 
-export const viewKinds = ["table", "gallery"] as const;
+export const viewKinds = ["table", "gallery", "timeline"] as const;
 export type ViewKind = (typeof viewKinds)[number];
 export const cardSizes = ["s", "m", "l"] as const;
 export type CardSize = (typeof cardSizes)[number];
@@ -20,6 +20,8 @@ export const viewConfigSchema = z.object({
   widths: z.record(columnId, z.number().int().min(40).max(1000)).optional(),
   cardColumns: z.array(columnId).max(6).optional(),
   cardSize: z.enum(cardSizes).optional(),
+  /** La columna «Fecha» de la línea de tiempo. */
+  dateColumn: columnId.optional(),
 });
 export type ViewConfig = z.infer<typeof viewConfigSchema>;
 
@@ -44,6 +46,8 @@ export type ViewState = {
   /** null = las primeras columnas (por defecto). */
   cardColumns: string[] | null;
   cardSize: CardSize;
+  /** "" = la primera columna de fecha. */
+  dateColumn: string;
 };
 
 export const defaultViewState: ViewState = {
@@ -56,6 +60,7 @@ export const defaultViewState: ViewState = {
   widths: {},
   cardColumns: null,
   cardSize: "m",
+  dateColumn: "",
 };
 
 /** Lee la configuración guardada (lo que no se entiende se ignora). */
@@ -87,6 +92,7 @@ export function stateFromView(view: SavedView | null): ViewState {
     widths: config.widths ?? {},
     cardColumns: config.cardColumns ?? null,
     cardSize: config.cardSize ?? "m",
+    dateColumn: config.dateColumn ?? "",
   };
 }
 
@@ -103,6 +109,7 @@ export function configFromState(state: ViewState): ViewConfig {
   if (Object.keys(widths).length) config.widths = widths;
   if (state.cardColumns) config.cardColumns = state.cardColumns.slice(0, 6);
   if (state.cardSize !== "m") config.cardSize = state.cardSize;
+  if (state.dateColumn) config.dateColumn = state.dateColumn;
   return config;
 }
 

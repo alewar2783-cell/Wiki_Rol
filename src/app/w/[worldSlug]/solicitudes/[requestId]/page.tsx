@@ -41,7 +41,8 @@ async function ReviewContent({
   const who = request.participationLabel;
   const date = new Intl.DateTimeFormat("es", { dateStyle: "medium", timeStyle: "short" });
   // F6.5: se pidió desde un "???" de otra página (REQ-08: el GM ve el enlace real)
-  const fromElsewhere = source && source.pageId !== page.id;
+  const block = source && "pageId" in source ? source : null;
+  const fromElsewhere = block && block.pageId !== page.id;
   const target = request.targetBlockId
     ? review.blocks.find((block) => block.id === request.targetBlockId)
     : undefined;
@@ -79,14 +80,17 @@ async function ReviewContent({
             </Link>
           </p>
         )}
-        {source && (
+        {source && "eventTitle" in source && (
+          <p className="break-words">{es.requests.fromTimeline(source.eventTitle)}</p>
+        )}
+        {block && (
           <div>
             <p className="text-wiki-muted">
               {fromElsewhere ? (
                 <>
                   {es.requests.askedFromUnknown}{" "}
-                  <Link href={pageHref(world.slug, source.pageId)} className="text-wiki-link">
-                    {source.pageTitle}
+                  <Link href={pageHref(world.slug, block.pageId)} className="text-wiki-link">
+                    {block.pageTitle}
                   </Link>
                   :
                 </>
@@ -95,7 +99,7 @@ async function ReviewContent({
               )}
             </p>
             <blockquote className="border-wiki-accent border-l-2 pl-2 italic">
-              {source.text}
+              {block.text}
             </blockquote>
           </div>
         )}

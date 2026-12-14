@@ -43,6 +43,17 @@ describe("vistas guardadas", () => {
     ).toEqual({});
   });
 
+  it("la línea de tiempo guarda su columna de fecha", () => {
+    expect(parseViewConfig({ dateColumn: "nace" })).toEqual({ dateColumn: "nace" });
+    const saved: SavedView = { ...view, kind: "timeline", config: { dateColumn: "nace" } };
+    const state = stateFromView(saved);
+    expect(state.kind).toBe("timeline");
+    expect(state.dateColumn).toBe("nace");
+    expect(configFromState(state)).toEqual(saved.config);
+    expect(viewChanged(saved, state)).toBe(false);
+    expect(viewChanged(saved, { ...state, dateColumn: "muere" })).toBe(true);
+  });
+
   it("de una configuración rota salva lo que se entiende", () => {
     expect(
       parseViewConfig({ sort: { by: "nivel", dir: "arriba" }, groupBy: "tipo", cardSize: "xl" }),

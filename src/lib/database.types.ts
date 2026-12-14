@@ -1011,14 +1011,14 @@ isOneToOne: false
                   ]
                 },"knowledge_requests": {
                   Row: {
-                    "created_at": string,"evidence_page_ids": (string)[],"gm_message": string | null,"id": string,"message": string,"page_id": string,"participation_id": string,"requester_user_id": string,"resolved_at": string | null,"resolved_by": string | null,"revealed": Json | null,"source_block_id": string | null,"status": Database["public"]['Enums']["request_status"],"target_block_id": string | null,"world_id": string
+                    "created_at": string,"evidence_page_ids": (string)[],"gm_message": string | null,"id": string,"message": string,"page_id": string,"participation_id": string,"requester_user_id": string,"resolved_at": string | null,"resolved_by": string | null,"revealed": Json | null,"source_block_id": string | null,"source_event_id": string | null,"status": Database["public"]['Enums']["request_status"],"target_block_id": string | null,"world_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"evidence_page_ids"?: (string)[],"gm_message"?: string | null,"id"?: string,"message": string,"page_id": string,"participation_id": string,"requester_user_id": string,"resolved_at"?: string | null,"resolved_by"?: string | null,"revealed"?: Json | null,"source_block_id"?: string | null,"status"?: Database["public"]['Enums']["request_status"],"target_block_id"?: string | null,"world_id": string
+                    "created_at"?: string,"evidence_page_ids"?: (string)[],"gm_message"?: string | null,"id"?: string,"message": string,"page_id": string,"participation_id": string,"requester_user_id": string,"resolved_at"?: string | null,"resolved_by"?: string | null,"revealed"?: Json | null,"source_block_id"?: string | null,"source_event_id"?: string | null,"status"?: Database["public"]['Enums']["request_status"],"target_block_id"?: string | null,"world_id": string
                   }
                   Update: {
-                    "created_at"?: string,"evidence_page_ids"?: (string)[],"gm_message"?: string | null,"id"?: string,"message"?: string,"page_id"?: string,"participation_id"?: string,"requester_user_id"?: string,"resolved_at"?: string | null,"resolved_by"?: string | null,"revealed"?: Json | null,"source_block_id"?: string | null,"status"?: Database["public"]['Enums']["request_status"],"target_block_id"?: string | null,"world_id"?: string
+                    "created_at"?: string,"evidence_page_ids"?: (string)[],"gm_message"?: string | null,"id"?: string,"message"?: string,"page_id"?: string,"participation_id"?: string,"requester_user_id"?: string,"resolved_at"?: string | null,"resolved_by"?: string | null,"revealed"?: Json | null,"source_block_id"?: string | null,"source_event_id"?: string | null,"status"?: Database["public"]['Enums']["request_status"],"target_block_id"?: string | null,"world_id"?: string
                   }
                   Relationships: [
                     {
@@ -1038,6 +1038,12 @@ isOneToOne: false
       columns: ["source_block_id"]
 isOneToOne: false
       referencedRelation: "blocks"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "knowledge_requests_source_event_id_fkey"
+      columns: ["source_event_id"]
+isOneToOne: false
+      referencedRelation: "timeline_events"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "knowledge_requests_target_block_id_fkey"
@@ -2003,6 +2009,102 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"timeline_events": {
+                  Row: {
+                    "created_at": string,"eff_owner_user_id": string | null,"eff_visibility": Database["public"]['Enums']["visibility_level"],"eff_visible_to": (string)[],"end_day": number | null,"expansion_id": string | null,"id": string,"lane_id": string | null,"page_id": string | null,"precision": string,"start_day": number,"summary": string,"timeline_id": string,"title": string,"updated_at": string,"visibility": Database["public"]['Enums']["visibility_level"],"visible_to": (string)[],"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"eff_owner_user_id"?: string | null,"eff_visibility"?: Database["public"]['Enums']["visibility_level"],"eff_visible_to"?: (string)[],"end_day"?: number | null,"expansion_id"?: string | null,"id"?: string,"lane_id"?: string | null,"page_id"?: string | null,"precision": string,"start_day": number,"summary"?: string,"timeline_id": string,"title": string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility_level"],"visible_to"?: (string)[],"world_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"eff_owner_user_id"?: string | null,"eff_visibility"?: Database["public"]['Enums']["visibility_level"],"eff_visible_to"?: (string)[],"end_day"?: number | null,"expansion_id"?: string | null,"id"?: string,"lane_id"?: string | null,"page_id"?: string | null,"precision"?: string,"start_day"?: number,"summary"?: string,"timeline_id"?: string,"title"?: string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility_level"],"visible_to"?: (string)[],"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "timeline_events_expansion_id_world_id_fkey"
+      columns: ["expansion_id","world_id"]
+isOneToOne: false
+      referencedRelation: "expansions"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "timeline_events_lane_id_timeline_id_fkey"
+      columns: ["lane_id","timeline_id"]
+isOneToOne: false
+      referencedRelation: "timeline_lanes"
+      referencedColumns: ["id","timeline_id"]
+    },{
+      foreignKeyName: "timeline_events_page_id_world_id_fkey"
+      columns: ["page_id","world_id"]
+isOneToOne: false
+      referencedRelation: "pages"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "timeline_events_timeline_id_world_id_fkey"
+      columns: ["timeline_id","world_id"]
+isOneToOne: false
+      referencedRelation: "timelines"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "timeline_events_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"timeline_lanes": {
+                  Row: {
+                    "color": string,"id": string,"name": string,"position": string,"timeline_id": string,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "color": string,"id"?: string,"name": string,"position"?: string,"timeline_id": string,"world_id": string
+                  }
+                  Update: {
+                    "color"?: string,"id"?: string,"name"?: string,"position"?: string,"timeline_id"?: string,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "timeline_lanes_timeline_id_world_id_fkey"
+      columns: ["timeline_id","world_id"]
+isOneToOne: false
+      referencedRelation: "timelines"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "timeline_lanes_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"timelines": {
+                  Row: {
+                    "calendar_id": string,"created_at": string,"description": string,"eff_owner_user_id": string | null,"eff_visibility": Database["public"]['Enums']["visibility_level"],"eff_visible_to": (string)[],"id": string,"name": string,"position": string,"updated_at": string,"visibility": Database["public"]['Enums']["visibility_level"],"visible_to": (string)[],"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "calendar_id": string,"created_at"?: string,"description"?: string,"eff_owner_user_id"?: string | null,"eff_visibility"?: Database["public"]['Enums']["visibility_level"],"eff_visible_to"?: (string)[],"id"?: string,"name": string,"position"?: string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility_level"],"visible_to"?: (string)[],"world_id": string
+                  }
+                  Update: {
+                    "calendar_id"?: string,"created_at"?: string,"description"?: string,"eff_owner_user_id"?: string | null,"eff_visibility"?: Database["public"]['Enums']["visibility_level"],"eff_visible_to"?: (string)[],"id"?: string,"name"?: string,"position"?: string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility_level"],"visible_to"?: (string)[],"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "timelines_calendar_id_world_id_fkey"
+      columns: ["calendar_id","world_id"]
+isOneToOne: false
+      referencedRelation: "calendars"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "timelines_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"world_abilities": {
                   Row: {
                     "category": string | null,"combat": Json | null,"costs": NonNullable<Json>,"created_at": string,"description": string,"id": string,"is_public": boolean,"level": number | null,"name": string,"notify": string,"page_id": string | null,"position": string,"range_text": string | null,"recovery": string,"updated_at": string,"updated_by": string | null,"use_kind": string | null,"use_mode": string,"use_name": string | null,"use_rounds": number | null,"uses_max": number | null,"world_id": string
@@ -2506,6 +2608,9 @@ isOneToOne: false
 "get_sheet_locked_variables":
 { Args: { "p_as_participation"?: string,"p_sheet_id": string }; Returns: (string)[]
                            },
+"get_timeline":
+{ Args: { "p_as_participation"?: string,"p_timeline_id": string }; Returns: Json
+                           },
 "get_world_abilities":
 { Args: { "p_world_id": string }; Returns: Json
                            },
@@ -2522,7 +2627,7 @@ isOneToOne: false
                            },
 "gm_knowledge_requests":
 { Args: { "p_world_id": string }; Returns: {
-              "created_at": string,"gm_message": string,"id": string,"message": string,"page_id": string,"page_title": string,"participation_label": string,"player_name": string,"resolved_at": string,"status": Database["public"]['Enums']["request_status"]
+              "created_at": string,"gm_message": string,"id": string,"message": string,"page_id": string,"page_title": string,"participation_label": string,"player_name": string,"resolved_at": string,"source_event": string,"status": Database["public"]['Enums']["request_status"]
             }[]
                            },
 "gm_request":
@@ -2539,6 +2644,7 @@ isOneToOne: false
 "resolved_by": string | null,
 "revealed": Json | null,
 "source_block_id": string | null,
+"source_event_id": string | null,
 "status": Database["public"]['Enums']["request_status"],
 "target_block_id": string | null,
 "world_id": string
@@ -2627,6 +2733,9 @@ isOneToOne: false
 { Args: { "p_playthrough_id": string }; Returns: {
               "id": string,"name": string
             }[]
+                           },
+"list_timelines":
+{ Args: { "p_as_participation"?: string,"p_world_id": string }; Returns: Json
                            },
 "list_trash":
 { Args: { "p_world_id": string }; Returns: {
@@ -2770,7 +2879,7 @@ isOneToOne: false
                            },
 "my_knowledge_requests":
 { Args: { "p_world_id": string }; Returns: {
-              "created_at": string,"evidence": Json,"gm_message": string,"id": string,"message": string,"page_id": string,"page_title": string,"participation_label": string,"resolved_at": string,"source_snippet": string,"status": Database["public"]['Enums']["request_status"]
+              "created_at": string,"evidence": Json,"gm_message": string,"id": string,"message": string,"page_id": string,"page_title": string,"participation_label": string,"resolved_at": string,"source_event": string,"source_snippet": string,"status": Database["public"]['Enums']["request_status"]
             }[]
                            },
 "my_notifications":
@@ -2823,6 +2932,33 @@ isOneToOne: false
 "pin_unchosen":
 { Args: { "p_chosen": (string)[],"p_page_id": string,"p_parent_block_id": string,"p_part": string,"p_visibility": Database["public"]['Enums']["visibility_level"],"p_visible_to": (string)[] }; Returns: undefined
                            },
+"player_event":
+{ Args: { "p_event_id": string }; Returns: {
+              "created_at": string,
+"eff_owner_user_id": string | null,
+"eff_visibility": Database["public"]['Enums']["visibility_level"],
+"eff_visible_to": (string)[],
+"end_day": number | null,
+"expansion_id": string | null,
+"id": string,
+"lane_id": string | null,
+"page_id": string | null,
+"precision": string,
+"start_day": number,
+"summary": string,
+"timeline_id": string,
+"title": string,
+"updated_at": string,
+"visibility": Database["public"]['Enums']["visibility_level"],
+"visible_to": (string)[],
+"world_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "timeline_events"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "preview_sheet_template_apply":
 { Args: { "p_sheet_ids": (string)[],"p_template_id": string }; Returns: {
               "added": (string)[],"archived": (string)[],"conflicts": (string)[],"restored": (string)[],"sheet_id": string,"updated": (string)[]
@@ -2875,6 +3011,9 @@ isOneToOne: false
                            },
 "replace_room_content":
 { Args: { "p_content": Json,"p_room_id": string }; Returns: undefined
+                           },
+"request_from_event":
+{ Args: { "p_event_id": string,"p_evidence_page_ids"?: (string)[],"p_message": string }; Returns: string
                            },
 "reset_campaign_theme":
 { Args: { "p_campaign_id": string,"p_world_id": string }; Returns: undefined
@@ -3312,6 +3451,9 @@ isOneToOne: false
                            },
 "theme_problem":
 { Args: { "p_background": Json,"p_colors": Json,"p_fonts": Json,"p_shape": Json,"p_world_id": string }; Returns: string
+                           },
+"timeline_sees":
+{ Args: { "p_owner": string,"p_parts": (string)[],"p_user": string,"p_visibility": Database["public"]['Enums']["visibility_level"],"p_visible_to": (string)[] }; Returns: boolean
                            },
 "title_hits":
 { Args: { "p_query": string,"p_world_id": string }; Returns: {

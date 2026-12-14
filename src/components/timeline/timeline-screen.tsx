@@ -1,0 +1,182 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import type { Calendar } from "@/engines/calendar";
+import { es } from "@/i18n/es";
+import { type EventInitial, formAfterBulk, initialFrom } from "@/lib/timeline/form";
+import type { Timeline, TimelineInfo } from "@/lib/timeline/types";
+import type { AudienceGroups } from "@/lib/visibility";
+import type { ExpansionOption } from "@/server/queries/expansions";
+import { BulkVisibility } from "./bulk-visibility";
+import { EventForm } from "./event-form";
+import { TimelineSettings } from "./timeline-settings";
+import {
+  TimelineBody,
+  timelineButton as button,
+  TimelineControls,
+  TimelineJump,
+  TimelinePanels,
+  useTimelineView,
+} from "./timeline-view";
+
+const text = es.timeline.screen;
+const field = "border-wiki-border bg-wiki-canvas rounded-wiki min-w-0 border px-2 py-1 text-sm";
+/** Lo que necesita la edición: solo llega al GM, y no cuando «ve como» otro. */
+export type TimelineEditing = {
+  calendars: Calendar[];
+  groups: AudienceGroups;
+  expansions: ExpansionOption[];
+};
+
+// al abrir el formulario se lo trae a la vista (puede haberse abierto desde un detalle de más abajo)
+const reveal = (node: HTMLDivElement | null) => node?.scrollIntoView({ block: "nearest" });
+
+// La pantalla «Línea de tiempo»: elegir línea, verla como lista o dibujada, moverse y ver el detalle de un evento.
+export function TimelineScreen({
+  worldSlug,
+  timelines,
+  calendar,
+  data,
+  editing,
+  journalEntries,
+}: {
+  worldSlug: string;
+  timelines: TimelineInfo[];
+  calendar: Calendar;
+  data: Timeline;
+  editing?: TimelineEditing | undefined;
+  /** Solo para el jugador que puede pedir información desde un «???». */
+  journalEntries?: { id: string; title: string }[] | undefined;
+}) {
+  const router = useRouter();
+  const { lanes, events } = data;
+  const view = useTimelineView(calendar, events);
+  const [form, setForm] = useState<EventInitial | null>(null);
+  const [settings, setSettings] = useState(false);
+  const [marked, setMarked] = useState<ReadonlySet<string>>(new Set());
+
+  const openForm = (initial: EventInitial) => {
+    view.select(null);
+    setForm(initial);
+  };
+  const toggle = (id: string) =>
+    setMarked((current) => {
+      const next = new Set(current);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  // un evento borrado deja de estar marcado
+  const markedIds = events.filter((event) => marked.has(event.id)).map((event) => event.id);
+
+  return (
+    <div className="flex min-w-0 flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <label className="flex max-w-full min-w-0 items-center gap-2 text-sm">
+          {text.picker}
+          <select
+            value={data.timeline.id}
+            onChange={(event) => router.push(`/w/${worldSlug}/linea?linea=${event.target.value}`)}
+            className={field}
+          >
+            {timelines.map((one) => (
+              <option key={one.id} value={one.id}>
+                {one.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <TimelineControls view={view} />
+      </div>
+
+      {editing && (
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => openForm({ timelineId: data.timeline.id })}
+            className={button}
+          >
+            {es.timeline.edit.newEvent}
+          </button>
+          <button
+            type="button"
+            aria-expanded={settings}
+            onClick={() => setSettings(!settings)}
+            className={button}
+          >
+            {es.timeline.edit.settings}
+          </button>
+        </div>
+      )}
+
+      {editing && settings && (
+        <TimelineSettings
+          worldSlug={worldSlug}
+          timelines={timelines}
+          calendars={editing.calendars}
+          groups={editing.groups}
+          current={{ timeline: data.timeline, lanes }}
+        />
+      )}
+
+      {editing && form && (
+        <div key={form.id ?? "new"} ref={reveal} className="scroll-my-16">
+          <EventForm
+            worldSlug={worldSlug}
+            timelines={[data.timeline]}
+            calendars={editing.calendars}
+            lanes={{ [data.timeline.id]: lanes }}
+            groups={editing.groups}
+            expansions={editing.expansions}
+            initial={form}
+            onDone={() => setForm(null)}
+          />
+        </div>
+      )}
+
+      {data.timeline.description && (
+        <p className="text-wiki-muted text-sm break-words">{data.timeline.description}</p>
+      )}
+
+      <TimelineJump view={view} calendar={calendar} />
+
+      {events.length === 0 ? (
+        <p className="text-wiki-muted">{text.noEvents}</p>
+      ) : (
+        <TimelineBody
+          view={view}
+          calendar={calendar}
+          lanes={lanes}
+          events={events}
+          marked={marked}
+          onToggle={editing ? toggle : undefined}
+          // lo marcado que el filtro esconde no se cambia sin verlo
+          onFilter={() => setMarked(new Set())}
+          listHeader={
+            editing &&
+            markedIds.length > 0 && (
+              <BulkVisibility
+                worldSlug={worldSlug}
+                ids={markedIds}
+                groups={editing.groups}
+                lineVisibility={data.timeline.visibility}
+                onApplied={(ids) => setForm((open) => formAfterBulk(open, ids))}
+                onClear={() => setMarked(new Set())}
+              />
+            )
+          }
+        />
+      )}
+
+      <TimelinePanels
+        view={view}
+        calendar={calendar}
+        lanes={lanes}
+        events={events}
+        worldSlug={worldSlug}
+        journalEntries={journalEntries}
+        onEdit={editing ? (event) => openForm(initialFrom(event, data.timeline.id)) : undefined}
+      />
+    </div>
+  );
+}

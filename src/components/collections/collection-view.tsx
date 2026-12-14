@@ -1,6 +1,6 @@
 "use client";
 
-import { Columns3, LayoutGrid, Save, Search, Table2, Trash2 } from "lucide-react";
+import { ChartGantt, Columns3, LayoutGrid, Save, Search, Table2, Trash2 } from "lucide-react";
 import { useMemo, useState, useTransition } from "react";
 import type { Calendar } from "@/engines/calendar";
 import { es } from "@/i18n/es";
@@ -10,6 +10,7 @@ import {
   configFromState,
   type SavedView,
   stateFromView,
+  type ViewKind,
   viewChanged,
   type ViewState,
 } from "@/lib/collections/views";
@@ -20,11 +21,19 @@ import type { ExpansionOption } from "@/server/queries/expansions";
 import type { CollectionData } from "@/server/queries/collections";
 import { CollectionGallery, cardColumnsOf } from "./collection-gallery";
 import { CollectionTable } from "./collection-table";
+import { CollectionTimeline } from "./collection-timeline";
 import { DateFilter } from "./date-filter";
 
 const inputClass = "border-wiki-border bg-wiki-bg rounded-wiki min-w-0 border px-2 py-1 text-sm";
 
-// Una colección vista como tabla o galería (DB-07, DB-08), con sus vistas guardadas (DB-10).
+const kindIcons = { table: Table2, gallery: LayoutGrid, timeline: ChartGantt };
+const kinds: [ViewKind, string][] = [
+  ["table", es.collections.asTable],
+  ["gallery", es.collections.asGallery],
+  ["timeline", es.collections.asTimeline],
+];
+
+// Una colección vista como tabla, galería o línea de tiempo (DB-07, DB-08, DB-09), con sus vistas guardadas (DB-10).
 // Buscar, filtrar, ordenar y agrupar es local (sobre lo que ya filtró la base); el GM puede
 // guardar cómo la está mirando como una vista que todos pueden elegir.
 export function CollectionView({
@@ -140,23 +149,26 @@ export function CollectionView({
           aria-label={es.collections.views}
           className="flex flex-wrap items-center gap-1 text-sm"
         >
-          {[null, ...data.views].map((item) => (
-            <button
-              key={item?.id ?? "all"}
-              type="button"
-              role="tab"
-              aria-selected={(item?.id ?? null) === viewId}
-              onClick={() => choose(item)}
-              className={`rounded-wiki flex items-center gap-1 px-2 py-1 ${
-                (item?.id ?? null) === viewId
-                  ? "bg-wiki-panel text-wiki-accent font-bold"
-                  : "text-wiki-muted hover:text-wiki-text"
-              }`}
-            >
-              {item?.kind === "gallery" ? <LayoutGrid size={12} /> : <Table2 size={12} />}
-              {item?.name ?? es.collections.allEntries}
-            </button>
-          ))}
+          {[null, ...data.views].map((item) => {
+            const Icon = kindIcons[item?.kind ?? "table"];
+            return (
+              <button
+                key={item?.id ?? "all"}
+                type="button"
+                role="tab"
+                aria-selected={(item?.id ?? null) === viewId}
+                onClick={() => choose(item)}
+                className={`rounded-wiki flex items-center gap-1 px-2 py-1 ${
+                  (item?.id ?? null) === viewId
+                    ? "bg-wiki-panel text-wiki-accent font-bold"
+                    : "text-wiki-muted hover:text-wiki-text"
+                }`}
+              >
+                <Icon size={12} />
+                {item?.name ?? es.collections.allEntries}
+              </button>
+            );
+          })}
           {editing && (
             <span className="ml-auto flex items-center gap-2">
               {view && viewChanged(view, state) && (
@@ -213,7 +225,7 @@ export function CollectionView({
         </div>
       )}
 
-      {/* Barra: buscar, filtrar, agrupar, tabla o galería y columnas */}
+      {/* Barra: buscar, filtrar, agrupar, cómo verla y columnas */}
       <div className="flex flex-wrap items-center gap-2">
         <label className="relative flex min-w-48 flex-1 items-center">
           <Search size={14} className="text-wiki-muted absolute left-2" />
@@ -295,7 +307,7 @@ export function CollectionView({
             />
           ))
         )}
-        {groupable.length > 0 && (
+        {state.kind !== "timeline" && groupable.length > 0 && (
           <select
             value={state.groupBy}
             onChange={(event) => onState({ groupBy: event.target.value })}
@@ -311,27 +323,25 @@ export function CollectionView({
           </select>
         )}
         <span className="border-wiki-border rounded-wiki flex overflow-hidden border">
-          {(
-            [
-              ["table", Table2, es.collections.asTable],
-              ["gallery", LayoutGrid, es.collections.asGallery],
-            ] as const
-          ).map(([kind, Icon, label]) => (
-            <button
-              key={kind}
-              type="button"
-              aria-pressed={state.kind === kind}
-              onClick={() => onState({ kind })}
-              title={label}
-              className={`flex items-center gap-1 px-2 py-1 text-sm ${
-                state.kind === kind ? "bg-wiki-panel text-wiki-accent" : "text-wiki-muted"
-              }`}
-            >
-              <Icon size={14} /> <span className="hidden sm:inline">{label}</span>
-            </button>
-          ))}
+          {kinds.map(([kind, label]) => {
+            const Icon = kindIcons[kind];
+            return (
+              <button
+                key={kind}
+                type="button"
+                aria-pressed={state.kind === kind}
+                onClick={() => onState({ kind })}
+                title={label}
+                className={`flex items-center gap-1 px-2 py-1 text-sm ${
+                  state.kind === kind ? "bg-wiki-panel text-wiki-accent" : "text-wiki-muted"
+                }`}
+              >
+                <Icon size={14} /> <span className="hidden sm:inline">{label}</span>
+              </button>
+            );
+          })}
         </span>
-        {data.columns.length > 0 && (
+        {state.kind !== "timeline" && data.columns.length > 0 && (
           <details className="relative">
             <summary className="text-wiki-muted hover:text-wiki-text flex cursor-pointer list-none items-center gap-1 text-sm">
               <Columns3 size={14} /> {es.collections.columns}
@@ -410,7 +420,16 @@ export function CollectionView({
         </span>
       </div>
 
-      {state.kind === "gallery" ? (
+      {state.kind === "timeline" ? (
+        <CollectionTimeline
+          worldSlug={worldSlug}
+          columns={data.columns}
+          entries={entries}
+          total={data.entries.length}
+          dateColumn={state.dateColumn}
+          onDateColumn={(dateColumn) => onState({ dateColumn })}
+        />
+      ) : state.kind === "gallery" ? (
         <CollectionGallery
           worldSlug={worldSlug}
           columns={data.columns}

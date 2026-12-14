@@ -86,6 +86,11 @@ async function RequestsContent({ params }: { params: Promise<{ worldSlug: string
                 </span>
               )}
             </div>
+            {request.sourceEvent && (
+              <p className="text-wiki-muted break-words">
+                {es.requests.fromTimeline(request.sourceEvent)}
+              </p>
+            )}
             {request.sourceSnippet && (
               <blockquote className="border-wiki-accent text-wiki-muted border-l-2 pl-2 italic">
                 {request.sourceSnippet}
@@ -162,6 +167,11 @@ async function GmInbox({ worldId, worldSlug }: { worldId: string; worldSlug: str
                   {date.format(new Date(request.createdAt))}
                 </span>
               </span>
+              {request.sourceEvent && (
+                <span className="text-wiki-muted text-xs break-words">
+                  {es.requests.fromTimeline(request.sourceEvent)}
+                </span>
+              )}
               <span className="text-wiki-muted line-clamp-2">{request.message}</span>
             </Link>
           </li>

@@ -799,3 +799,30 @@ insert into public.calendars (id, world_id, name, epoch_day, config, is_default)
 insert into public.calendar_moons (world_id, calendar_id, name, cycle_days, offset_days, color, secret, position) values
   ('e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000ca1', 'Selene', 29, 0, 'plata', false, 0),
   ('e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000ca1', 'Ira CANARIO-6b1d9f3a-luna', 41, 0, 'rojo', true, 1);
+
+-- ── Línea de tiempo de ejemplo (F11b) ─────────────────────────────────
+-- «Historia de Eldoria», con dos carriles y cinco eventos (el año 1 empieza en el día 0 y dura 360 días). Todo evento
+-- nace oculto: cuatro se muestran a «todos» (uno enlaza a una página que Ana no ve y le llega como «???») y el quinto
+-- sigue oculto. Ese y su carril llevan CANARIO-…: no pueden llegarle a Ana ni a Bruno.
+insert into public.timelines (id, world_id, calendar_id, name, description) values
+  ('e1d00000-0000-4000-8000-000000007100', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000ca1',
+   'Historia de Eldoria', 'Lo que todo el mundo cuenta.');
+insert into public.timeline_lanes (id, world_id, timeline_id, name, color, position) values
+  ('e1d00000-0000-4000-8000-000000007101', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000007100',
+   'Reino del Norte', 'azul', 'a0'),
+  ('e1d00000-0000-4000-8000-000000007102', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000007100',
+   'Archivo CANARIO-3d7a9c52-carril', 'rojo', 'a1');
+insert into public.timeline_events (id, world_id, timeline_id, lane_id, title, summary, page_id, start_day, end_day, precision, visibility)
+select v.id::uuid, 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000007100', v.lane::uuid, v.title,
+       v.summary, v.page::uuid, v.start_day, v.end_day, v.precision, v.visibility::public.visibility_level
+from (values
+  ('e1d00000-0000-4000-8000-000000007111', null, 'El Cataclismo', 'Se partió el mundo.', null, -7200, null::int, 'year', 'all'),
+  ('e1d00000-0000-4000-8000-000000007112', 'e1d00000-0000-4000-8000-000000007101', 'Fundación de Puerto Niebla', '',
+   'e1d00000-0000-4000-8000-000000000102', 377640, null, 'year', 'all'),
+  ('e1d00000-0000-4000-8000-000000007113', 'e1d00000-0000-4000-8000-000000007101', 'Guerra del Paso',
+   'Siete años por un paso de montaña.', null, 413640, 416159, 'year', 'all'),
+  ('e1d00000-0000-4000-8000-000000007114', null, 'Un pacto en las sombras', 'Nadie sabe quién firmó.',
+   'e1d00000-0000-4000-8000-000000000112', 431640, null, 'year', 'all'),
+  ('e1d00000-0000-4000-8000-000000007115', 'e1d00000-0000-4000-8000-000000007102', 'CANARIO-3d7a9c52-evento', '',
+   null, 432000, null, 'year', 'gm')
+) as v (id, lane, title, summary, page, start_day, end_day, precision, visibility);

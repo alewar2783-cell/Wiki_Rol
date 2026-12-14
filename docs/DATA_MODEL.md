@@ -557,8 +557,15 @@ Dos ayudantes internos (`dungeon_player_access`, `dungeon_floor_visible`) sin `e
 - Funciones: `get_calendars(world, p_as_participation)` (lo que usa la app; respeta «Ver como…»), `save_calendar` (calendario y lunas, todo o nada) y `set_default_calendar`.
 - La «fecha actual» no está aquí: será `playthroughs.current_day` (F11c; cada partida va por su momento).
 
-**`timelines`** — `id`, `world_id`, `calendar_id`, `name`, `lanes jsonb`, visibilidad.
-**`timeline_events`** — `id`, `timeline_id`, `world_id`, `playthrough_id` (null = **historia común**; si no, evento **de esa partida**), `source_event_id` (si se creó como copia en varias partidas, ❓ T-04), `title`, `page_id`, `start_day bigint`, `end_day bigint null`, `precision` (`year`|`month`|`day`), `lane`, `color`, `expansion_id`, visibilidad.
+Hecho en F11b (migraciones `20261202*`). Todas con auditoría.
+
+**`timelines`** — `id`, `world_id`, `calendar_id` (obligatorio; un calendario usado por una línea no se puede borrar), `name` (1–80), `description` (≤ 500), `position` (índice fraccional), visibilidad (nace `all`; nunca `private`), `eff_*`, `created_at`, `updated_at`. Máximo 20 por mundo.
+**`timeline_lanes`** — `id`, `world_id`, `timeline_id`, `name` (1–60), `color` (`plata`|`rojo`|`azul`|`verde`|`violeta`|`dorado`), `position`. Sin visibilidad propia. Tabla aparte (no JSON) para poder filtrar filas. Máximo 30 por línea.
+**`timeline_events`** — `id`, `world_id`, `timeline_id`, `lane_id` (opcional; al borrar el carril queda sin carril), `title` (1–120), `summary` (≤ 500), `page_id` (opcional), `start_day bigint`, `end_day bigint null` (≥ inicio), `precision` (`year`|`month`|`day`), `expansion_id`, visibilidad (nace `gm`), `eff_*`. Máximo 2000 por línea.
+
+- Los jugadores **no leen estas tablas**: leen con `list_timelines(world, p_as_participation)` y `get_timeline(id, p_as_participation)` (respetan «Ver como…»). Una línea o un carril solo llegan si se ve algún evento suyo; una página que no se ve llega como `{"hidden": true}`, sin id ni título.
+- La vista de colección «Línea de tiempo» guarda `config.dateColumn`; llega a un jugador solo si ve esa columna.
+- F11c agregará `playthrough_id` y la copia entre partidas.
 
 Reglas (W-02):
 - Un evento **posterior al `start_day` de una campaña** que el GM crea en el contexto de esa campaña debe tener `playthrough_id` (pertenece a una partida). La UI lo pide al crearlo.
@@ -599,7 +606,7 @@ El contenido **nuevo** creado por IA también existe como filas normales con `vi
 ### 3.13 Solicitudes de conocimiento (REQ)
 
 **`knowledge_requests`**
-`id`, `world_id`, `participation_id`, `requester_user_id` (el jugador, para el máximo de 5 pendientes, K-03), `page_id`, `target_block_id` (si la mención apuntaba a un bloque concreto), `source_block_id` (bloque desde donde se pidió: la mención `???` o la parte seleccionada), `message`, `evidence_page_ids uuid[]` (entradas de diario), `drafted_by_agent_id` (si la redactó una IA), `status` (`pending` | `approved` | `partially_approved` | `rejected`), `gm_message`, `revealed jsonb` (qué se reveló), `resolved_by`, `resolved_at`, `created_at`. Desde un `???` (F6.5): `create_knowledge_request_from_mention` con la firma del `???`. Sin acceso directo (F6.3): se usa con `create_knowledge_request`, `withdraw_knowledge_request` y `my_knowledge_requests`.
+`id`, `world_id`, `participation_id`, `requester_user_id` (el jugador, para el máximo de 5 pendientes, K-03), `page_id`, `target_block_id` (si la mención apuntaba a un bloque concreto), `source_block_id` (bloque desde donde se pidió: la mención `???` o la parte seleccionada), `source_event_id → timeline_events` (F11b: pedido desde el «???» de un evento, con `request_from_event`; si el evento se borra queda en null), `message`, `evidence_page_ids uuid[]` (entradas de diario), `drafted_by_agent_id` (si la redactó una IA), `status` (`pending` | `approved` | `partially_approved` | `rejected`), `gm_message`, `revealed jsonb` (qué se reveló), `resolved_by`, `resolved_at`, `created_at`. Desde un `???` (F6.5): `create_knowledge_request_from_mention` con la firma del `???`. Sin acceso directo (F6.3): se usa con `create_knowledge_request`, `withdraw_knowledge_request` y `my_knowledge_requests`.
 
 ### 3.14 Notificaciones
 
