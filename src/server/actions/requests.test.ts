@@ -78,9 +78,17 @@ describe("requestFromQuest", () => {
     });
     expect(await requestFromQuest({ ...questInput, questId: "x" })).toEqual({
       ok: false,
-      error: es.requests.errors.reason,
+      error: es.requests.errors.generic,
     });
     expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("acepta ids que no son v4 (los de los datos de ejemplo)", async () => {
+    const seed = "a0000000-0000-0000-0000-000000000001";
+    expect(await requestFromQuest({ ...questInput, questId: seed, playthroughId: seed })).toEqual({
+      ok: true,
+    });
+    expect(rpc).toHaveBeenCalled();
   });
 
   it("una misión oculta o de otra partida responde como si no existiera", async () => {

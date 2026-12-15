@@ -63,16 +63,13 @@ async function inWorld(
 async function missingIn(
   supabase: Supabase,
   worldId: string,
-  wanted: [Owned, string | null][],
+  wanted: [Owned, string | null, live?: boolean][],
 ): Promise<QuestOutcome | null> {
-  for (const [table, id] of wanted) {
+  for (const [table, id, live] of wanted) {
     if (!id) continue;
-    const found = await supabase
-      .from(table)
-      .select("id")
-      .eq("id", id)
-      .eq("world_id", worldId)
-      .maybeSingle();
+    const base = supabase.from(table).select("id").eq("id", id).eq("world_id", worldId);
+    // una página en la papelera no se enlaza
+    const found = await (live ? base.is("deleted_at", null) : base).maybeSingle();
     if (found.error) return dbFailure(found.error);
     if (!found.data) return notFound();
   }
@@ -135,7 +132,7 @@ export async function saveQuest(raw: z.input<typeof saveQuestInput>): Promise<Qu
   return inWorld(quest.worldSlug, async (supabase, worldId) => {
     const missing = await missingIn(supabase, worldId, [
       ["campaigns", campaignId],
-      ["pages", quest.pageId ?? null],
+      ["pages", quest.pageId ?? null, true],
       ["expansions", quest.expansionId],
     ]);
     if (missing) return missing;

@@ -53,6 +53,7 @@ vi.mock("@/server/supabase", () => ({
         delete: () => write("delete"),
         eq: filter,
         in: filter,
+        is: filter,
         maybeSingle: () => {
           call.single = true;
           return query;
@@ -174,6 +175,14 @@ describe("saveQuest", () => {
     const checks = calls.filter((call) => call.op === "select");
     expect(checks.map((call) => call.table)).toEqual(["campaigns", "pages", "expansions"]);
     for (const check of checks) expect(check.filters).toContainEqual(["world_id", "world-id"]);
+  });
+
+  test("la página tiene que estar viva: se excluye la de la papelera", async () => {
+    await saveQuest({ ...quest, id, pageId: third });
+    const page = calls.find((call) => call.table === "pages");
+    expect(page?.filters).toContainEqual(["deleted_at", null]);
+    const campaign = calls.find((call) => call.table === "campaigns");
+    expect(campaign?.filters).not.toContainEqual(["deleted_at", null]);
   });
 
   test("algo que no es de este mundo falla sin escribir", async () => {

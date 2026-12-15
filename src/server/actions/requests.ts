@@ -112,8 +112,9 @@ export async function createKnowledgeRequestFromEvent(
 
 const questInput = z.object({
   worldSlug: z.string().min(1).max(100),
-  playthroughId: z.uuid(),
-  questId: z.uuid(),
+  // guid y no uuid: los ids fijos de los datos de ejemplo no cumplen los bits de versión
+  playthroughId: z.guid(),
+  questId: z.guid(),
   message: z.string().trim().min(1).max(1000),
   evidence: z.array(z.uuid()).max(5),
 });
@@ -124,7 +125,10 @@ const questInput = z.object({
  */
 export async function requestFromQuest(raw: z.input<typeof questInput>): Promise<RequestOutcome> {
   const parsed = questInput.safeParse(raw);
-  if (!parsed.success) return failure(es.requests.errors.reason);
+  if (!parsed.success) {
+    const onMessage = parsed.error.issues.some((issue) => issue.path[0] === "message");
+    return failure(onMessage ? es.requests.errors.reason : es.requests.errors.generic);
+  }
   const { worldSlug, playthroughId, questId, message, evidence } = parsed.data;
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.rpc("request_from_quest", {
