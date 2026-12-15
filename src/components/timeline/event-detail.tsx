@@ -4,8 +4,10 @@ import type { Calendar } from "@/engines/calendar";
 import { es } from "@/i18n/es";
 import { pageHref } from "@/lib/page-path";
 import { eventDateText } from "@/lib/timeline/view";
-import type { Lane, TimelineEvent } from "@/lib/timeline/types";
+import type { CampaignScope, Lane, TimelineEvent } from "@/lib/timeline/types";
 import { LaneName } from "./lane-name";
+import { PartidaActions } from "./partida-actions";
+import { PlaythroughTag } from "./playthrough-tag";
 
 const text = es.timeline.screen;
 
@@ -17,6 +19,7 @@ export function EventDetail({
   worldSlug,
   onClose,
   onEdit,
+  partidas,
   journalEntries,
 }: {
   calendar: Calendar;
@@ -26,6 +29,8 @@ export function EventDetail({
   onClose: () => void;
   /** Solo si quien mira puede editar. */
   onEdit?: (() => void) | undefined;
+  /** Solo para el GM: copiar a otras partidas y convertir en historia común. */
+  partidas?: { campaigns: CampaignScope[]; events: TimelineEvent[] } | undefined;
   /** Solo si quien mira puede pedir información: las pruebas que puede adjuntar. */
   journalEntries?: { id: string; title: string }[] | undefined;
 }) {
@@ -50,6 +55,7 @@ export function EventDetail({
       <p className="text-wiki-muted flex flex-wrap gap-x-2 text-sm">
         <span>{eventDateText(calendar, event)}</span>
         {lanes.length > 0 && <LaneName lane={lanes.find((one) => one.id === event.laneId)} />}
+        <PlaythroughTag name={event.playthroughName} />
       </p>
       {event.summary && <p className="text-sm break-words whitespace-pre-wrap">{event.summary}</p>}
       {page &&
@@ -76,6 +82,16 @@ export function EventDetail({
             )}
           </>
         ))}
+      {partidas && (
+        <PartidaActions
+          // cada evento empieza con todo cerrado
+          key={event.id}
+          worldSlug={worldSlug}
+          event={event}
+          campaigns={partidas.campaigns}
+          events={partidas.events}
+        />
+      )}
       {onEdit && (
         <button
           type="button"

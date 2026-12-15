@@ -134,3 +134,47 @@ export function lineWarning(
 export function formAfterBulk(form: EventInitial | null, changed: string[]): EventInitial | null {
   return form?.id && changed.includes(form.id) ? null : form;
 }
+
+/** A qué partida va el evento, según lo que se eligió en «¿De qué partida es?». */
+export type PartidaChoice =
+  { kind: "common" } | { kind: "one"; id: string } | { kind: "many"; ids: string[] };
+
+/** `one` es un solo evento (sin `playthroughId`: la partida queda como estaba); `many` crea una copia por partida. */
+export type PartidaPlan =
+  { mode: "one"; playthroughId?: string | null } | { mode: "many"; playthroughIds: string[] };
+
+/**
+ * Qué mandar de la partida. `asks`: hay que preguntarla; `choice` es undefined si no se eligió. Un evento nuevo que
+ * pregunta no se guarda sin elegir; uno guardado al que no se le tocó la partida no la manda, y si no se pregunta
+ * tampoco (el evento nuevo es común, el viejo conserva la suya).
+ */
+export function partidaPlan(input: {
+  asks: boolean;
+  editing: boolean;
+  choice: PartidaChoice | undefined;
+}): { ok: true; plan: PartidaPlan } | { ok: false; error: string } {
+  const { asks, editing, choice } = input;
+  const text = es.timeline.partida;
+  if (!asks || (editing && choice === undefined)) return { ok: true, plan: { mode: "one" } };
+  if (choice === undefined) return { ok: false, error: text.choose };
+  if (choice.kind === "common") return { ok: true, plan: { mode: "one", playthroughId: null } };
+  if (choice.kind === "one") return { ok: true, plan: { mode: "one", playthroughId: choice.id } };
+  if (choice.ids.length < 2) return { ok: false, error: text.chooseTwo };
+  return { ok: true, plan: { mode: "many", playthroughIds: choice.ids } };
+}
+
+/** Lo elegido, sin las partidas que ya no se pueden elegir (cambió la fecha); undefined si ya no vale. */
+export function clampChoice(
+  choice: PartidaChoice | undefined,
+  allowed: string[],
+): PartidaChoice | undefined {
+  if (!choice || choice.kind === "common") return choice;
+  if (choice.kind === "one") return allowed.includes(choice.id) ? choice : undefined;
+  // «varias» sigue abierta aunque no quede ninguna marcada
+  return { kind: "many", ids: choice.ids.filter((id) => allowed.includes(id)) };
+}
+
+/** Tras convertir en historia común: las copias que no se tocaron; null si no queda ninguna. */
+export function copiesNotice(others: number): string | null {
+  return others > 0 ? es.timeline.partida.copiesLeft(others) : null;
+}

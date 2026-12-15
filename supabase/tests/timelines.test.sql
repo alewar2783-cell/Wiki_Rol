@@ -108,6 +108,7 @@ select is(pg_temp.lanes(), 'Norte,CarrilSecreto', 'y todos los carriles');
 select is(pg_temp.ev('Fundacion') - 'id' - 'laneId',
   jsonb_build_object('title', 'Fundacion', 'summary', 'Nace el reino', 'startDay', -100, 'endDay', null,
     'precision', 'year', 'visibility', 'gm', 'visibleTo', '[]'::jsonb, 'expansionId', null,
+    'playthroughId', null, 'playthroughName', null, 'copyGroup', null,
     'page', jsonb_build_object('id', 'f9000000-0000-0000-0000-000000000001', 'title', 'Reino', 'icon', '👑')),
   'con la forma acordada (GM)');
 select is(pg_temp.got() -> 'timeline',

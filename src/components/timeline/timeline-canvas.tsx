@@ -1,7 +1,8 @@
 import { useMemo } from "react";
 import type { Calendar } from "@/engines/calendar";
-import { eraBands, layoutLane, type Scale, ticks } from "@/engines/timeline";
+import { dayToX, eraBands, layoutLane, type Scale, ticks } from "@/engines/timeline";
 import { es } from "@/i18n/es";
+import type { ScopeMark } from "@/lib/timeline/partidas";
 import { eventDateText, laneFills, laneRows } from "@/lib/timeline/view";
 import type { Lane, TimelineEvent } from "@/lib/timeline/types";
 import { LaneName } from "./lane-name";
@@ -11,6 +12,13 @@ const text = es.timeline.screen;
 const ROW = 34;
 /** El ancho que el apilado reserva a un evento corto para su título. */
 const TITLE = 120;
+/** El ancho que se le deja al nombre de una marca. */
+const MARK_LABEL = 140;
+/** Las marcas escriben su nombre en hasta tres filas, para que no se tapen. */
+const MARK_ROWS = 3;
+const MARK_ROW = 16;
+/** Lo que ocupan arriba el nombre de las eras (20) y los números del eje (24). */
+const AXIS = 44;
 /** Sin carril, el color es el del tema. */
 const NO_LANE = "var(--wiki-accent)";
 
@@ -22,6 +30,7 @@ export function TimelineCanvas({
   events,
   scale,
   width,
+  marks = [],
   onSelect,
   onZoomCluster,
 }: {
@@ -30,11 +39,23 @@ export function TimelineCanvas({
   events: TimelineEvent[];
   scale: Scale;
   width: number;
+  /** Inicios de campaña y «hoy»: líneas verticales sobre el eje. */
+  marks?: ScopeMark[];
   onSelect: (id: string) => void;
   onZoomCluster: (ids: string[], from: number, to: number) => void;
 }) {
   // los tramos se calculan una vez, no en cada paso del arrastre
   const byId = useMemo(() => new Map(events.map((event) => [event.id, event])), [events]);
+  const shownMarks = useMemo(
+    () =>
+      marks
+        .filter((mark) => {
+          const x = dayToX(scale, mark.day);
+          return x >= 0 && x <= width;
+        })
+        .sort((a, b) => a.day - b.day),
+    [marks, scale, width],
+  );
   const rows = useMemo(() => laneRows(calendar, lanes, events), [calendar, lanes, events]);
 
   return (
@@ -75,6 +96,39 @@ export function TimelineCanvas({
         ))}
       </div>
 
+      {shownMarks.length > 0 && (
+        // lugar propio para los nombres de las marcas, debajo del eje
+        <div aria-hidden style={{ height: Math.min(MARK_ROWS, shownMarks.length) * MARK_ROW }} />
+      )}
+
+      {shownMarks.map((mark, index) => {
+        const x = dayToX(scale, mark.day);
+        const start = mark.kind === "start";
+        // cerca del borde derecho el nombre se escribe hacia la izquierda
+        const flip = x > width - MARK_LABEL;
+        return (
+          <div
+            key={mark.key}
+            data-mark={mark.kind}
+            className={`pointer-events-none absolute inset-y-0 border-l-2 ${start ? "border-dashed" : "border-solid"}`}
+            style={{ left: x, borderColor: start ? "var(--wiki-muted)" : "var(--wiki-accent)" }}
+          >
+            <span
+              className="bg-wiki-canvas absolute truncate px-1 text-xs font-bold"
+              style={{
+                top: AXIS + (index % MARK_ROWS) * MARK_ROW,
+                maxWidth: MARK_LABEL,
+                ...(flip ? { right: 0 } : { left: 0 }),
+              }}
+            >
+              {start
+                ? `⚑ ${es.timeline.scope.startFlag(mark.name)}`
+                : es.timeline.scope.today(mark.name)}
+            </span>
+          </div>
+        );
+      })}
+
       {rows.map(({ lane, spans }) => {
         const placed = layoutLane(spans, scale, width);
         const height = placed.reduce((max, one) => Math.max(max, one.row + 1), 1) * ROW;
@@ -112,7 +166,7 @@ export function TimelineCanvas({
                   <button
                     key={one.id}
                     type="button"
-                    title={`${event.title} · ${eventDateText(calendar, event)}`}
+                    title={`${event.title} · ${eventDateText(calendar, event)}${event.playthroughName ? ` · ${es.timeline.scope.tag(event.playthroughName)}` : ""}`}
                     onClick={() => onSelect(one.id)}
                     className="hover:bg-wiki-hover rounded-wiki absolute flex flex-col justify-center gap-0.5 text-left text-xs"
                     style={{ left: one.x, top, width: long ? one.width : TITLE, height: ROW - 4 }}
@@ -131,6 +185,9 @@ export function TimelineCanvas({
                       style={long && one.x < 0 ? { paddingLeft: -one.x } : undefined}
                     >
                       {event.title}
+                      {event.playthroughName && (
+                        <span className="text-wiki-muted"> · {event.playthroughName}</span>
+                      )}
                     </span>
                   </button>
                 );

@@ -15,8 +15,9 @@ import { type Calendar, yearLength } from "@/engines/calendar";
 import { eventSpan, type Scale, zoomAt } from "@/engines/timeline";
 import { es } from "@/i18n/es";
 import type { DateValue } from "@/lib/infobox/schema";
+import type { ScopeMark } from "@/lib/timeline/partidas";
 import { eventDateText, fitView, gesture, jumpScale, wheelAction } from "@/lib/timeline/view";
-import type { Lane, TimelineEvent } from "@/lib/timeline/types";
+import type { CampaignScope, Lane, TimelineEvent } from "@/lib/timeline/types";
 import { EventDetail } from "./event-detail";
 import { TimelineCanvas } from "./timeline-canvas";
 import { TimelineList } from "./timeline-list";
@@ -45,9 +46,16 @@ const readNarrow = () => window.matchMedia(NARROW).matches;
 const unknownWidth = () => null;
 
 // al cambiar de línea la pantalla empieza de cero, pero la vista elegida se recuerda (solo cambia en el navegador)
+const NO_DAYS: number[] = [];
+
 let rememberedMode: "list" | "canvas" | null = null;
 
-export function useTimelineView(calendar: Calendar, events: TimelineEvent[]) {
+export function useTimelineView(
+  calendar: Calendar,
+  events: TimelineEvent[],
+  /** Días de las marcas (inicios y «hoy»): también entran en «ver todo». */
+  markDays: number[] = NO_DAYS,
+) {
   const narrow = useSyncExternalStore<boolean | null>(subscribeNarrow, readNarrow, unknownWidth);
   const [chosenMode, setChosenMode] = useState(() => rememberedMode);
   const mode = chosenMode ?? (narrow === null ? null : narrow ? "list" : "canvas");
@@ -60,8 +68,11 @@ export function useTimelineView(calendar: Calendar, events: TimelineEvent[]) {
   const list = useRef<HTMLDivElement>(null);
 
   const spans = useMemo(
-    () => events.map((event) => ({ id: event.id, ...eventSpan(calendar, event) })),
-    [calendar, events],
+    () => [
+      ...events.map((event) => ({ id: event.id, ...eventSpan(calendar, event) })),
+      ...markDays.map((day, index) => ({ id: `mark${index}`, from: day, to: day })),
+    ],
+    [calendar, events, markDays],
   );
   const fit = useMemo(
     () => fitView(spans, width, yearLength(calendar.config)),
@@ -310,6 +321,7 @@ export function TimelineBody({
   marked,
   onToggle,
   onFilter,
+  marks,
 }: {
   view: TimelineView;
   calendar: Calendar;
@@ -320,6 +332,8 @@ export function TimelineBody({
   marked?: ReadonlySet<string> | undefined;
   onToggle?: ((id: string) => void) | undefined;
   onFilter?: (() => void) | undefined;
+  /** Inicios de campaña y «hoy» que se dibujan. */
+  marks?: ScopeMark[] | undefined;
 }) {
   const { mode, width, scale, select, zoomCluster, list, viewport, pointerHandlers } = view;
   if (mode === null) return null;
@@ -335,6 +349,7 @@ export function TimelineBody({
           selected={marked}
           onToggle={onToggle}
           onFilter={onFilter}
+          marks={marks}
         />
       </div>
     );
@@ -352,6 +367,7 @@ export function TimelineBody({
           events={events}
           scale={scale}
           width={width}
+          marks={marks}
           onSelect={select}
           onZoomCluster={zoomCluster}
         />
@@ -368,6 +384,7 @@ export function TimelinePanels({
   events,
   worldSlug,
   onEdit,
+  partidas,
   journalEntries,
 }: {
   view: TimelineView;
@@ -376,6 +393,8 @@ export function TimelinePanels({
   events: TimelineEvent[];
   worldSlug: string;
   onEdit?: ((event: TimelineEvent) => void) | undefined;
+  /** Solo para el GM: copiar un evento a otras partidas o convertirlo en historia común. */
+  partidas?: { campaigns: CampaignScope[]; events: TimelineEvent[] } | undefined;
   journalEntries?: { id: string; title: string }[] | undefined;
 }) {
   const { selected, select, cluster } = view;
@@ -410,6 +429,7 @@ export function TimelinePanels({
           onClose={() => select(null)}
           journalEntries={journalEntries}
           onEdit={onEdit ? () => onEdit(open) : undefined}
+          partidas={partidas}
         />
       )}
     </>

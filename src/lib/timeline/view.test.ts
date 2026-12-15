@@ -127,6 +127,8 @@ describe("laneRows", () => {
     endDay: null,
     precision: "day" as const,
     page: null,
+    playthroughId: null,
+    playthroughName: null,
   });
 
   it("reparte los eventos con sus tramos y deja los sueltos al final", () => {
@@ -136,5 +138,13 @@ describe("laneRows", () => {
       { lane, spans: [{ id: "a", from: 5, to: 5 }] },
       { lane: undefined, spans: [{ id: "b", from: 5, to: 5 }] },
     ]);
+  });
+});
+
+describe("fitView con un solo día", () => {
+  it("una marca sola (sin eventos) también da una escala", () => {
+    const scale = fitView([{ id: "mark0", from: 500, to: 500 }], 600);
+    expect(Number.isFinite(scale.daysPerPixel)).toBe(true);
+    expect(scale.daysPerPixel).toBeGreaterThan(0);
   });
 });

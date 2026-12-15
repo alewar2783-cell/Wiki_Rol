@@ -92,7 +92,7 @@ Un jugador se vuelve miembro del mundo al entrar a su primera partida. Check (tr
 
 **`campaigns`** — un arco de la historia del mundo
 `id`, `world_id`, `name`, `description`, `page_id → pages` (página de la campaña en la wiki, opcional), `position`, `status` (`planned` | `active` | `finished`),
-`calendar_id → calendars`, `start_day bigint` (**inicio de la campaña** en la línea de tiempo, W-02), `created_at`.
+`calendar_id → calendars`, `start_day bigint` (**inicio de la campaña** en la línea de tiempo, W-02; **sin lectura directa desde F11c**: se lee con `get_timeline`, ver abajo), `created_at`.
 Su tema visual está en `themes` (W-09).
 `deleted_at` (FP.3): en la papelera junto con sus partidas y las páginas de su ámbito, todas con la misma hora (así vuelven juntas con `restore_campaign`). Invisible para todos mientras tanto.
 
@@ -102,7 +102,7 @@ Su tema visual está en `themes` (W-09).
 | `id`, `world_id`, `campaign_id` | |
 | `name` | "Los Lobos", "Solo de Ana" |
 | `status` | `active` \| `paused` \| `finished` |
-| `current_day bigint` | fecha actual del mundo **para esta partida** (TL-08) |
+| `current_day bigint` | fecha actual del mundo **para esta partida** (TL-08; F11c: **sin lectura directa**, se lee con `get_timeline`) |
 | `calendar_id → calendars` | calendario con el que se muestra la fecha |
 | `notes_page_id → pages` | carpeta "Notas de la partida" (resúmenes de sesión, notas del GM) |
 | `deleted_at` | FP.3: en la papelera con las páginas de su ámbito (misma hora). Sus participaciones dejan de verse y nadie la tiene ya como activa o en curso. |
@@ -555,7 +555,7 @@ Dos ayudantes internos (`dungeon_player_access`, `dungeon_floor_visible`) sin `e
 - Fase de una luna en el día `d` = `((d - offset_days) mod cycle_days) / cycle_days` (0 = luna nueva, 0,5 = llena).
 - **Propiedad «Fecha»** (`property_type = 'date'`): `config.calendar_id` se guarda siempre al crear la propiedad o columna; el valor es `{ "day": entero | null, "precision": "year" | "month" | "day" }` (lo comprueba el disparador de `page_property_values`). Un calendario usado por una propiedad, columna o plantilla no se puede borrar (`23503`); purgar un mundo sí lo borra. Si se borra el predeterminado, pasa a serlo el más antiguo.
 - Funciones: `get_calendars(world, p_as_participation)` (lo que usa la app; respeta «Ver como…»), `save_calendar` (calendario y lunas, todo o nada) y `set_default_calendar`.
-- La «fecha actual» no está aquí: será `playthroughs.current_day` (F11c; cada partida va por su momento).
+- La «fecha actual» no está aquí: es `playthroughs.current_day` (F11c; cada partida va por su momento).
 
 Hecho en F11b (migraciones `20261202*`). Todas con auditoría.
 
@@ -565,13 +565,20 @@ Hecho en F11b (migraciones `20261202*`). Todas con auditoría.
 
 - Los jugadores **no leen estas tablas**: leen con `list_timelines(world, p_as_participation)` y `get_timeline(id, p_as_participation)` (respetan «Ver como…»). Una línea o un carril solo llegan si se ve algún evento suyo; una página que no se ve llega como `{"hidden": true}`, sin id ni título.
 - La vista de colección «Línea de tiempo» guarda `config.dateColumn`; llega a un jugador solo si ve esa columna.
-- F11c agregará `playthrough_id` y la copia entre partidas.
 
 Reglas (W-02):
 - Un evento **posterior al `start_day` de una campaña** que el GM crea en el contexto de esa campaña debe tener `playthrough_id` (pertenece a una partida). La UI lo pide al crearlo.
 - Vista del jugador: eventos comunes con `start_day < campaigns.start_day` de su campaña + eventos de su partida.
 - "Convertir en historia del mundo" (❓ T-05) pone `playthrough_id = null`.
-- La sección "En tu partida…" de una página (PG-08) lista los eventos de la partida activa cuyo `page_id` o cuyas menciones apuntan a esa página.
+- La sección "En tu partida…" de una página (PG-08) lista los eventos de **todas las partidas del jugador** cuyo `page_id` apunta a esa página (solo `page_id`: no se miran las menciones).
+
+Hecho en F11c (migración `20261203120000_timeline_playthroughs.sql`):
+
+- **`timeline_events.playthrough_id`** (→ `playthroughs`, `on delete cascade`): nulo = historia común; con valor, el evento es de **esa** partida. **`copy_group uuid`**: los eventos copiados entre partidas lo comparten (lo escriben solo las funciones; cambiar la partida de un evento lo vacía). Al borrar una partida para siempre se borran sus eventos; los eventos de una partida o campaña **en la papelera** no se entregan (ni al GM). El GM puede escribir `playthrough_id` (grant de columna); `copy_group`, no.
+- **Alcance:** `timeline_event_in_scope(playthrough_id, participaciones, es_gm)` es la regla que usan `list_timelines`, `get_timeline` y `get_page_playthrough_events`, **encima** de la visibilidad de siempre: común = siempre; de partida = la partida está viva y el jugador participa (el GM, todas). Un evento común posterior al inicio de una campaña sigue visible según su visibilidad.
+- **Funciones (solo GM, `42501` si no):** `set_campaign_start(campaña, día)` y `set_playthrough_today(partida, día)` (día nulo = quitar la marca); `copy_event_to_playthroughs(evento, partidas[])` (una copia por partida, todo o nada) y `make_event_common(evento)` (convierte **solo ese** evento y avisa cuántas copias quedan). Lectura: `get_page_playthrough_events(página, p_as_participation)` para «En tu partida…» (nada si la página enlazada no se ve, ni de otras partidas); `get_timeline` suma `campaigns` (cada una con su `startDay` y sus partidas con `currentDay`; un jugador solo recibe **sus** campañas y partidas). `player_event` trata un evento de otra partida como inexistente.
+- **Columnas sin lectura directa:** `campaigns.start_day` y `playthroughs.current_day` ya no se pueden leer con `select` (nadie, ni el GM): solo a través de `get_timeline`. La lista de columnas con `grant select` es una **foto**: si en el futuro se agrega una columna a `campaigns` o `playthroughs` (`alter table … add column`), hay que darle también `grant select (columna)`, o la app no la va a ver.
+- La regla de «hay que elegir partida» (evento posterior al inicio de la campaña) la aplica la **interfaz** (`mustChoosePlaythrough`); la base no la exige.
 
 ### 3.11 Auditoría y recuperación
 

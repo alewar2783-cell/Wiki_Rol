@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { type Calendar, exampleCalendar } from "@/engines/calendar";
 import { es } from "@/i18n/es";
-import type { TimelineEvent, TimelineInfo } from "@/lib/timeline/types";
+import type { CampaignScope, TimelineEvent, TimelineInfo } from "@/lib/timeline/types";
 import { BulkVisibility } from "./bulk-visibility";
 import { EventDetail } from "./event-detail";
 import { EventForm } from "./event-form";
@@ -40,6 +40,7 @@ const form = (props: Partial<Parameters<typeof EventForm>[0]> = {}) =>
       groups={groups}
       expansions={[]}
       initial={{ timelineId: "t1" }}
+      campaigns={[]}
       onDone={() => {}}
       {...props}
     />,
@@ -84,6 +85,103 @@ describe("EventForm", () => {
     const html = form({ timelines: [line, { ...line, id: "t2", name: "Otra" }] });
     expect(html).toContain(`>${text.timeline}<`);
     expect(html).toContain("Otra");
+  });
+});
+
+const partidas = es.timeline.partida;
+const campaigns: CampaignScope[] = [
+  {
+    id: "c1",
+    name: "Cenizas",
+    startDay: 100,
+    playthroughs: [
+      { id: "p1", name: "Mesa A", currentDay: null },
+      { id: "p2", name: "Mesa B", currentDay: null },
+    ],
+  },
+  {
+    id: "c2",
+    name: "Brasas",
+    startDay: 5000,
+    playthroughs: [{ id: "p3", name: "Mesa C", currentDay: null }],
+  },
+];
+const saveButton = /<button[^>]*disabled=""[^>]*>Guardar<\/button>/;
+
+describe("EventForm: ¿De qué partida es?", () => {
+  it("sin campañas con inicio no pregunta y se guarda como siempre", () => {
+    const html = form({ initial: { timelineId: "t1", startDay: 300 } });
+    expect(html).not.toContain(partidas.question);
+    const unstarted = [{ ...campaigns[0]!, startDay: null }];
+    const other = form({ campaigns: unstarted, initial: { timelineId: "t1", startDay: 300 } });
+    expect(other).not.toContain(partidas.question);
+    expect(html).not.toMatch(saveButton);
+  });
+
+  it("antes del inicio de toda campaña no pregunta", () => {
+    const html = form({ campaigns, initial: { timelineId: "t1", startDay: 99 } });
+    expect(html).not.toContain(partidas.question);
+  });
+
+  it("desde el inicio de una campaña pregunta, agrupa por campaña y no deja guardar sin elegir", () => {
+    const html = form({ campaigns, initial: { timelineId: "t1", startDay: 100 } });
+    expect(html).toContain(partidas.question);
+    expect(html).toContain(partidas.common);
+    expect(html).toContain("Cenizas");
+    expect(html).toContain("Mesa A");
+    expect(html).toContain("Mesa B");
+    // la campaña que todavía no empezó no se ofrece
+    expect(html).not.toContain("Mesa C");
+    expect(html).toContain(partidas.many);
+    expect(html).toContain(partidas.choose);
+    expect(html).toMatch(saveButton);
+    expect(html).not.toContain('name="partida" checked');
+  });
+
+  it("al editar sin tocar nada deja guardar y marca la partida que ya tenía", () => {
+    const html = form({
+      campaigns,
+      initial: {
+        id: "e1",
+        timelineId: "t1",
+        title: "Pelea",
+        startDay: 200,
+        playthroughId: "p2",
+        playthroughName: "Mesa B",
+      },
+    });
+    expect(html).toContain(partidas.question);
+    expect(html).not.toContain(partidas.choose);
+    expect(html).not.toMatch(saveButton);
+    expect(html).toMatch(/checked=""[^>]*\/>\s*<span[^>]*>Mesa B/);
+    // un evento ya guardado no se multiplica desde acá
+    expect(html).not.toContain(partidas.many);
+  });
+
+  it("un evento común ya guardado después del inicio se muestra como común y se puede guardar", () => {
+    const html = form({
+      campaigns,
+      initial: { id: "e1", timelineId: "t1", title: "Hecho", startDay: 200, playthroughId: null },
+    });
+    expect(html).toContain(partidas.question);
+    expect(html).not.toMatch(saveButton);
+    expect(html).toMatch(/checked=""[^>]*\/>\s*<span[^>]*>Historia común/);
+  });
+
+  it("un evento de partida cuya fecha ya no cae después de un inicio no pregunta y la conserva", () => {
+    const html = form({
+      campaigns,
+      initial: {
+        id: "e1",
+        timelineId: "t1",
+        title: "Antes",
+        startDay: 50,
+        playthroughId: "p1",
+        playthroughName: "Mesa A",
+      },
+    });
+    expect(html).not.toContain(partidas.question);
+    expect(html).not.toMatch(saveButton);
   });
 });
 
@@ -146,6 +244,8 @@ describe("edición desde la pantalla", () => {
       endDay: null,
       precision: "day" as const,
       page: null,
+      playthroughId: null,
+      playthroughName: null,
     };
     const detail = (onEdit?: () => void) =>
       renderToStaticMarkup(
@@ -160,6 +260,38 @@ describe("edición desde la pantalla", () => {
       );
     expect(detail()).not.toContain(`>${text.edit}<`);
     expect(detail(() => {})).toContain(`>${text.edit}<`);
+  });
+
+  it("el GM copia a otras partidas y convierte, y solo convierte lo que es de una partida", () => {
+    const base = {
+      id: "e1",
+      laneId: null,
+      title: "Pelea",
+      summary: "",
+      startDay: 200,
+      endDay: null,
+      precision: "day" as const,
+      page: null,
+    };
+    const detail = (event: TimelineEvent, withActions = true) =>
+      renderToStaticMarkup(
+        <EventDetail
+          calendar={calendar}
+          lanes={[]}
+          event={event}
+          worldSlug="mundo"
+          onClose={() => {}}
+          partidas={withActions ? { campaigns, events: [event] } : undefined}
+        />,
+      );
+    const mine = { ...base, playthroughId: "p1", playthroughName: "Mesa A" };
+    const common = { ...base, playthroughId: null, playthroughName: null };
+    expect(detail(mine)).toContain(partidas.copy);
+    expect(detail(mine)).toContain(partidas.makeCommon);
+    expect(detail(common)).toContain(partidas.copy);
+    expect(detail(common)).not.toContain(partidas.makeCommon);
+    expect(detail(mine, false)).not.toContain(partidas.copy);
+    expect(detail(mine, false)).not.toContain(partidas.makeCommon);
   });
 
   it("ofrece pedir información solo ante un «???» y a quien puede pedir", () => {
@@ -177,6 +309,8 @@ describe("edición desde la pantalla", () => {
             endDay: null,
             precision: "day",
             page,
+            playthroughId: null,
+            playthroughName: null,
           }}
           worldSlug="mundo"
           onClose={() => {}}

@@ -119,6 +119,7 @@ export function AddToTimelineView({
       worldSlug={worldSlug}
       {...data}
       timelines={usable}
+      campaigns={data.campaigns}
       // el título de un evento admite 120 letras
       initial={{ title: pageTitle.slice(0, 120), pageId, pageTitle }}
       onDone={onClose}

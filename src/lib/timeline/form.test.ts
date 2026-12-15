@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { exampleCalendar, toDay } from "@/engines/calendar";
 import { es } from "@/i18n/es";
 import {
+  clampChoice,
+  copiesNotice,
   draftFrom,
   type EventDraft,
   eventFromDraft,
@@ -9,6 +11,7 @@ import {
   initialFrom,
   lineWarning,
   pageToSend,
+  partidaPlan,
 } from "./form";
 
 const calendar = exampleCalendar;
@@ -106,6 +109,8 @@ const event = {
   endDay: 50,
   precision: "day" as const,
   page: { id: "p1", title: "La reina", icon: null },
+  playthroughId: null,
+  playthroughName: null,
   visibility: "all" as const,
   visibleTo: [],
   expansionId: "x1",
@@ -216,5 +221,90 @@ describe("formAfterBulk", () => {
     expect(formAfterBulk(other, ["e1"])).toBe(other);
     expect(formAfterBulk(fresh, ["e1"])).toBe(fresh);
     expect(formAfterBulk(null, ["e1"])).toBeNull();
+  });
+});
+
+describe("partidaPlan", () => {
+  const text = es.timeline.partida;
+
+  it("historia común, una partida y varias arman cada una su pedido", () => {
+    expect(partidaPlan({ asks: true, editing: false, choice: { kind: "common" } })).toEqual({
+      ok: true,
+      plan: { mode: "one", playthroughId: null },
+    });
+    expect(partidaPlan({ asks: true, editing: false, choice: { kind: "one", id: "p1" } })).toEqual({
+      ok: true,
+      plan: { mode: "one", playthroughId: "p1" },
+    });
+    expect(
+      partidaPlan({ asks: true, editing: false, choice: { kind: "many", ids: ["p1", "p2"] } }),
+    ).toEqual({ ok: true, plan: { mode: "many", playthroughIds: ["p1", "p2"] } });
+  });
+
+  it("si hay que preguntar y no se eligió, no deja guardar", () => {
+    expect(partidaPlan({ asks: true, editing: false, choice: undefined })).toEqual({
+      ok: false,
+      error: text.choose,
+    });
+  });
+
+  it("«varias» pide al menos dos", () => {
+    expect(
+      partidaPlan({ asks: true, editing: false, choice: { kind: "many", ids: ["p1"] } }),
+    ).toEqual({ ok: false, error: text.chooseTwo });
+    expect(partidaPlan({ asks: true, editing: false, choice: { kind: "many", ids: [] } })).toEqual({
+      ok: false,
+      error: text.chooseTwo,
+    });
+  });
+
+  it("sin nada que preguntar no manda partida: el evento es común", () => {
+    expect(partidaPlan({ asks: false, editing: false, choice: undefined })).toEqual({
+      ok: true,
+      plan: { mode: "one" },
+    });
+  });
+
+  it("al editar sin tocar la partida no la manda, con o sin pregunta", () => {
+    for (const asks of [true, false]) {
+      const result = partidaPlan({ asks, editing: true, choice: undefined });
+      expect(result).toEqual({ ok: true, plan: { mode: "one" } });
+      expect(result.ok && "playthroughId" in result.plan).toBe(false);
+    }
+  });
+
+  it("al editar y tocarla manda la nueva, o nulo para volverla común", () => {
+    expect(partidaPlan({ asks: true, editing: true, choice: { kind: "common" } })).toEqual({
+      ok: true,
+      plan: { mode: "one", playthroughId: null },
+    });
+    expect(partidaPlan({ asks: true, editing: true, choice: { kind: "one", id: "p2" } })).toEqual({
+      ok: true,
+      plan: { mode: "one", playthroughId: "p2" },
+    });
+  });
+});
+
+describe("clampChoice", () => {
+  it("descarta lo elegido que ya no se puede elegir", () => {
+    expect(clampChoice({ kind: "one", id: "p1" }, ["p2"])).toBeUndefined();
+    expect(clampChoice({ kind: "one", id: "p1" }, ["p1"])).toEqual({ kind: "one", id: "p1" });
+    expect(clampChoice({ kind: "many", ids: ["p1", "p2"] }, ["p2"])).toEqual({
+      kind: "many",
+      ids: ["p2"],
+    });
+    // «varias» sigue abierta aunque no quede ninguna marcada
+    expect(clampChoice({ kind: "many", ids: [] }, ["p1"])).toEqual({ kind: "many", ids: [] });
+    expect(clampChoice({ kind: "many", ids: ["p1"] }, [])).toEqual({ kind: "many", ids: [] });
+    expect(clampChoice({ kind: "common" }, [])).toEqual({ kind: "common" });
+    expect(clampChoice(undefined, ["p1"])).toBeUndefined();
+  });
+});
+
+describe("copiesNotice", () => {
+  it("avisa de las copias que quedan solo si hay", () => {
+    expect(copiesNotice(0)).toBeNull();
+    expect(copiesNotice(1)).toBe(es.timeline.partida.copiesLeft(1));
+    expect(copiesNotice(3)).toContain("3 copias más");
   });
 });

@@ -11,12 +11,20 @@ import {
   type EventDraft,
   eventFromDraft,
   type EventInitial,
+  clampChoice,
   lineWarning,
   pageToSend,
+  type PartidaChoice,
+  partidaPlan,
 } from "@/lib/timeline/form";
-import type { Lane, TimelineInfo } from "@/lib/timeline/types";
+import {
+  mustChoosePlaythrough,
+  type PlaythroughChoice,
+  playthroughChoices,
+} from "@/lib/timeline/partidas";
+import type { CampaignScope, Lane, TimelineInfo } from "@/lib/timeline/types";
 import type { AudienceGroups } from "@/lib/visibility";
-import { deleteEvent, saveEvent } from "@/server/actions/timelines";
+import { deleteEvent, saveEvent, saveEventInPlaythroughs } from "@/server/actions/timelines";
 import type { ExpansionOption } from "@/server/queries/expansions";
 import { button, danger, field, heading, primary } from "./styles";
 import { useTimelineRun } from "./use-timeline-run";
@@ -33,6 +41,7 @@ export function EventForm({
   groups,
   expansions,
   initial,
+  campaigns,
   onDone,
 }: {
   worldSlug: string;
@@ -44,6 +53,8 @@ export function EventForm({
   groups: AudienceGroups;
   expansions: ExpansionOption[];
   initial: EventInitial;
+  /** Con su inicio y sus partidas: de ahí sale si hay que preguntar a qué partida va el evento. */
+  campaigns: CampaignScope[];
   onDone: () => void;
 }) {
   const [timelineId, setTimelineId] = useState(initial.timelineId ?? timelines[0]?.id ?? "");
@@ -53,6 +64,12 @@ export function EventForm({
   const [draft, setDraft] = useState(() => draftFrom(initial, own));
   // undefined: no se tocó el buscador
   const [picked, setPicked] = useState<PickedPage | null | undefined>(undefined);
+  // undefined: todavía no se eligió (o, al editar, no se tocó: la partida queda como estaba)
+  const [partidaPicked, setPickedPartida] = useState<PartidaChoice | undefined>(
+    initial.id === undefined && initial.playthroughId
+      ? { kind: "one", id: initial.playthroughId }
+      : undefined,
+  );
   const { run, error, setError, pending } = useTimelineRun();
 
   if (!timeline || !calendar) return null;
@@ -60,7 +77,21 @@ export function EventForm({
   const editing = initial.id !== undefined;
   const pageTitle = picked === undefined ? (initial.pageTitle ?? null) : (picked?.title ?? null);
 
+  const day = draft.start.day;
+  const asks = day !== null && mustChoosePlaythrough(day, campaigns);
+  const options = asks ? partidaOptions(day, campaigns, initial) : [];
+  const choice = clampChoice(
+    partidaPicked,
+    options.map((one) => one.id),
+  );
+  const planned = partidaPlan({ asks, editing, choice });
+
   const save = async () => {
+    if (!planned.ok) {
+      setError(planned.error);
+      return;
+    }
+    const { plan } = planned;
     const result = eventFromDraft(calendar, {
       ...draft,
       // al cambiar de línea, el carril elegido ya no existe
@@ -71,14 +102,24 @@ export function EventForm({
       return;
     }
     const pageId = pageToSend(initial, picked);
+    const page = pageId !== undefined && { pageId };
     const saved = await run(() =>
-      saveEvent({
-        worldSlug,
-        id: initial.id ?? null,
-        timelineId: timeline.id,
-        ...result.value,
-        ...(pageId !== undefined && { pageId }),
-      }),
+      plan.mode === "many"
+        ? saveEventInPlaythroughs({
+            worldSlug,
+            timelineId: timeline.id,
+            ...result.value,
+            ...page,
+            playthroughIds: plan.playthroughIds,
+          })
+        : saveEvent({
+            worldSlug,
+            id: initial.id ?? null,
+            timelineId: timeline.id,
+            ...result.value,
+            ...page,
+            ...(plan.playthroughId !== undefined && { playthroughId: plan.playthroughId }),
+          }),
     );
     if (saved) onDone();
   };
@@ -209,6 +250,25 @@ export function EventForm({
         </label>
       )}
 
+      {asks && (
+        <PartidaField
+          options={options}
+          editing={editing}
+          // al editar sin tocar, lo que ya tenía el evento
+          value={
+            choice ??
+            (editing && partidaPicked === undefined
+              ? initial.playthroughId
+                ? { kind: "one", id: initial.playthroughId }
+                : { kind: "common" }
+              : undefined)
+          }
+          disabled={pending}
+          onChange={setPickedPartida}
+          missing={planned.ok ? null : planned.error}
+        />
+      )}
+
       <VisibilityPicker
         value={draft.visibility}
         groups={groups}
@@ -228,7 +288,12 @@ export function EventForm({
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" disabled={pending} onClick={() => void save()} className={primary}>
+        <button
+          type="button"
+          disabled={pending || !planned.ok}
+          onClick={() => void save()}
+          className={primary}
+        >
           {pending ? text.saving : text.save}
         </button>
         <button type="button" disabled={pending} onClick={onDone} className={button}>
@@ -246,5 +311,123 @@ export function EventForm({
         )}
       </div>
     </section>
+  );
+}
+
+/**
+ * Las partidas que se pueden elegir para un evento de ese día: las de las campañas ya empezadas, y la que el evento
+ * ya tiene aunque su fecha ya no caiga ahí.
+ */
+function partidaOptions(
+  day: number,
+  campaigns: CampaignScope[],
+  initial: EventInitial,
+): PlaythroughChoice[] {
+  const options = playthroughChoices(day, campaigns);
+  const own = initial.id !== undefined ? initial.playthroughId : null;
+  if (!own || options.some((one) => one.id === own)) return options;
+  const campaign = campaigns.find((one) => one.playthroughs.some((play) => play.id === own));
+  return [
+    ...options,
+    { id: own, name: initial.playthroughName ?? "", campaignName: campaign?.name ?? "" },
+  ];
+}
+
+const radioRow = "flex min-h-8 items-center gap-2 py-1";
+
+// «¿De qué partida es?»: historia común, una partida (agrupadas por campaña) o, en un evento nuevo, varias.
+function PartidaField({
+  options,
+  editing,
+  value,
+  disabled,
+  missing,
+  onChange,
+}: {
+  options: PlaythroughChoice[];
+  editing: boolean;
+  value: PartidaChoice | undefined;
+  disabled: boolean;
+  /** Por qué todavía no se puede guardar; null si ya se puede. */
+  missing: string | null;
+  onChange: (choice: PartidaChoice) => void;
+}) {
+  const text = es.timeline.partida;
+  const groups = [...new Set(options.map((one) => one.campaignName))];
+  const many = value?.kind === "many";
+  const ids = value?.kind === "many" ? value.ids : [];
+  return (
+    <fieldset className="flex min-w-0 flex-col" disabled={disabled}>
+      <legend className={`${heading} mb-1`}>{text.question}</legend>
+      <label className={radioRow}>
+        <input
+          type="radio"
+          name="partida"
+          checked={value?.kind === "common"}
+          onChange={() => onChange({ kind: "common" })}
+        />
+        <span>{text.common}</span>
+      </label>
+      {groups.map((campaign) => (
+        <div key={campaign} role="group" aria-label={campaign} className="flex flex-col">
+          <p className="text-wiki-muted mt-1 truncate text-xs">{campaign}</p>
+          {options
+            .filter((one) => one.campaignName === campaign)
+            .map((one) => (
+              <label key={one.id} className={`${radioRow} pl-3`}>
+                <input
+                  type="radio"
+                  name="partida"
+                  checked={value?.kind === "one" && value.id === one.id}
+                  onChange={() => onChange({ kind: "one", id: one.id })}
+                />
+                <span className="min-w-0 break-words">{one.name}</span>
+              </label>
+            ))}
+        </div>
+      ))}
+      {!editing && options.length > 1 && (
+        <>
+          <label className={`${radioRow} mt-1`}>
+            <input
+              type="radio"
+              name="partida"
+              checked={many}
+              onChange={() => onChange({ kind: "many", ids: [] })}
+            />
+            <span>{text.many}</span>
+          </label>
+          {many && (
+            <div className="flex flex-col pl-3">
+              <p className="text-wiki-muted text-xs">{text.manyHint}</p>
+              {options.map((one) => (
+                <label key={one.id} className={radioRow}>
+                  <input
+                    type="checkbox"
+                    checked={ids.includes(one.id)}
+                    onChange={(event) =>
+                      onChange({
+                        kind: "many",
+                        ids: event.target.checked
+                          ? [...ids, one.id]
+                          : ids.filter((id) => id !== one.id),
+                      })
+                    }
+                  />
+                  <span className="min-w-0 break-words">
+                    {one.name} <span className="text-wiki-muted text-xs">({one.campaignName})</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+      {missing && (
+        <p role="status" className="text-wiki-danger mt-1 text-xs">
+          {missing}
+        </p>
+      )}
+    </fieldset>
   );
 }

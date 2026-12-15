@@ -395,6 +395,25 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   await expect(page.getByRole("region", { name: "Un pacto en las sombras" })).toContainText("???");
   expect.soft(await page.content(), "línea de tiempo").not.toContain("CANARIO-3d7a9c52");
 
+  // F11c: las partidas en la línea. Ana (Los Lobos y Solo de Ana) recibe lo suyo, el inicio de su campaña y su «hoy»; nada de
+  // «Arena» (el evento con CANARIO-7e5b1a94), de «El desierto» (inicio, día 440137) ni de su «hoy» (día 450211)
+  await page.getByRole("button", { name: "Lista", exact: true }).click();
+  await expect(page.locator("main")).toContainText("Los Lobos cruzan el paso");
+  await expect(page.locator("main")).toContainText("Lyra vuelve sola");
+  await expect(page.locator("main")).toContainText("La guerra del norte empieza");
+  await expect(page.locator("main")).toContainText("hoy · Los Lobos");
+  await expect.soft(page.locator("main")).not.toContainText("Arena");
+  await expect.soft(page.locator("main")).not.toContainText("El desierto");
+  for (const secret of ["CANARIO-7e5b1a94", "440137", "450211"]) {
+    expect.soft(await page.content(), `línea de tiempo: ${secret}`).not.toContain(secret);
+  }
+  // …y en «En tu partida…» de «Puerto Niebla» (que el evento de Arena también enlaza) solo los suyos
+  await page.goto("/w/eldoria/p/e1d00000-0000-4000-8000-000000000102");
+  const mine = page.getByRole("region", { name: "En tu partida…" });
+  await expect(mine).toContainText("Los Lobos cruzan el paso");
+  await expect.soft(mine).not.toContainText("CANARIO-");
+  expect.soft(await page.content(), "página enlazada").not.toContain("CANARIO-7e5b1a94");
+
   // Escribir a mano la URL de algo oculto, la papelera o los ajustes del GM: 404
   // (F6.7: también la revisión de una solicitud de Bruno, que es solo para el GM)
   for (const path of [
@@ -1088,6 +1107,10 @@ test("control: el GM sí recibe los CANARIO (el detector funciona)", async ({ pa
   expect(leaks.some((leak) => leak.includes("/linea"))).toBe(true);
   expect(leaks.some((leak) => leak.includes("/calendario"))).toBe(true);
   expect(leaks.some((leak) => leak.includes("000000000115"))).toBe(true);
+  // F11c: y el evento de la partida Arena (la que Ana no juega) y su banderita: el GM los ve todos
+  await page.getByRole("button", { name: "Lista", exact: true }).click();
+  await expect(page.locator("main")).toContainText("CANARIO-7e5b1a94-arena");
+  await expect(page.locator("main")).toContainText("hoy · Arena");
   expect(leaks.some((leak) => leak.includes("000000000d90"))).toBe(true);
 });
 
@@ -1143,7 +1166,9 @@ test("Bruno ve lo de Tork en la página de NPC, pero no lo de Lyra ni lo oculto"
   // F11b: su línea de tiempo, sin el evento oculto
   await page.goto("/w/eldoria/linea");
   await expect(page.locator("main")).toContainText("Guerra del Paso");
-  await expect.soft(page.locator("main")).not.toContainText("CANARIO-");
+  // (Bruno juega en Arena: el evento «CANARIO-7e5b1a94-arena» sí le llega; el oculto del GM, no. Y no recibe lo de «Solo de Ana»)
+  await expect.soft(page.locator("main")).not.toContainText(/CANARIO-(?!7e5b1a94)/);
+  await expect.soft(page.locator("main")).not.toContainText("Lyra vuelve sola");
   // F10b: el grafo de Bruno trae lo revelado a todos («Aliados»), nunca las manuales ocultas ni su página huérfana
   await page.goto("/w/eldoria/grafo");
   const brunoCanvas = page.locator("[data-graph-ready]:visible");

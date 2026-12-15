@@ -826,3 +826,26 @@ from (values
   ('e1d00000-0000-4000-8000-000000007115', 'e1d00000-0000-4000-8000-000000007102', 'CANARIO-3d7a9c52-evento', '',
    null, 432000, null, 'year', 'gm')
 ) as v (id, lane, title, summary, page, start_day, end_day, precision, visibility);
+
+-- ── Partidas en la línea de tiempo (F11c) ─────────────────────────────
+-- «La guerra del norte» empieza el año 1201 (día 432360); «Los Lobos» va por el año 1202 y «Arena» (de «El desierto»,
+-- donde Ana no juega) por el 1250. Los números 440137 (inicio de «El desierto») y 450211 (el «hoy» de Arena) son el
+-- canario de las fechas: Ana no recibe ninguno de los dos. Los eventos de partida nacen visibles para «todos»: lo que
+-- los esconde a quien no participa es el alcance (la partida), no la visibilidad. El de Arena enlaza a la misma página
+-- que el de Los Lobos («Puerto Niebla»): Ana no lo ve en «En tu partida…» ni en la línea.
+update public.campaigns set start_day = 432360 where id = 'e1d00000-0000-4000-8000-0000000000c1';
+update public.campaigns set start_day = 440137 where id = 'e1d00000-0000-4000-8000-0000000000c2';
+update public.playthroughs set current_day = 432720 where id = 'e1d00000-0000-4000-8000-0000000000d1';
+update public.playthroughs set current_day = 450211 where id = 'e1d00000-0000-4000-8000-0000000000d3';
+insert into public.timeline_events (id, world_id, timeline_id, lane_id, title, summary, page_id, start_day, end_day,
+                                    precision, visibility, playthrough_id)
+values
+  ('e1d00000-0000-4000-8000-000000007116', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000007100',
+   null, 'Los Lobos cruzan el paso', 'La partida de Los Lobos.', 'e1d00000-0000-4000-8000-000000000102',
+   432600, null, 'year', 'all', 'e1d00000-0000-4000-8000-0000000000d1'),
+  ('e1d00000-0000-4000-8000-000000007117', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000007100',
+   null, 'CANARIO-7e5b1a94-arena', 'Solo de la partida Arena.', 'e1d00000-0000-4000-8000-000000000102',
+   450000, null, 'year', 'all', 'e1d00000-0000-4000-8000-0000000000d3'),
+  ('e1d00000-0000-4000-8000-000000007118', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000007100',
+   null, 'Lyra vuelve sola', 'Solo de Ana.', null,
+   432700, null, 'year', 'all', 'e1d00000-0000-4000-8000-0000000000d2');

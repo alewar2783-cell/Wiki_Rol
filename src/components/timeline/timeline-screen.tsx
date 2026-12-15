@@ -1,15 +1,17 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { Calendar } from "@/engines/calendar";
 import { es } from "@/i18n/es";
 import { type EventInitial, formAfterBulk, initialFrom } from "@/lib/timeline/form";
+import { filterEvents, type ScopeFilter, scopeMarks } from "@/lib/timeline/partidas";
 import type { Timeline, TimelineInfo } from "@/lib/timeline/types";
 import type { AudienceGroups } from "@/lib/visibility";
 import type { ExpansionOption } from "@/server/queries/expansions";
 import { BulkVisibility } from "./bulk-visibility";
 import { EventForm } from "./event-form";
+import { ScopeControls, validFilter } from "./scope-controls";
 import { TimelineSettings } from "./timeline-settings";
 import {
   TimelineBody,
@@ -21,6 +23,7 @@ import {
 } from "./timeline-view";
 
 const text = es.timeline.screen;
+const EVERYTHING: ScopeFilter = { kind: "all" };
 const field = "border-wiki-border bg-wiki-canvas rounded-wiki min-w-0 border px-2 py-1 text-sm";
 /** Lo que necesita la edición: solo llega al GM, y no cuando «ve como» otro. */
 export type TimelineEditing = {
@@ -50,8 +53,21 @@ export function TimelineScreen({
   journalEntries?: { id: string; title: string }[] | undefined;
 }) {
   const router = useRouter();
-  const { lanes, events } = data;
-  const view = useTimelineView(calendar, events);
+  const { lanes, campaigns } = data;
+  // el filtro es solo del GM; lo que se muestra sale de lo que la base ya dejó pasar
+  const [chosenFilter, setFilter] = useState<ScopeFilter>(EVERYTHING);
+  const isGm = editing !== undefined;
+  const filter = useMemo(
+    () => (isGm ? validFilter(chosenFilter, campaigns) : EVERYTHING),
+    [isGm, chosenFilter, campaigns],
+  );
+  const events = useMemo(
+    () => filterEvents(data.events, campaigns, filter),
+    [data.events, campaigns, filter],
+  );
+  const marks = useMemo(() => scopeMarks(campaigns, filter), [campaigns, filter]);
+  const markDays = useMemo(() => marks.map((mark) => mark.day), [marks]);
+  const view = useTimelineView(calendar, events, markDays);
   const [form, setForm] = useState<EventInitial | null>(null);
   const [settings, setSettings] = useState(false);
   const [marked, setMarked] = useState<ReadonlySet<string>>(new Set());
@@ -88,6 +104,20 @@ export function TimelineScreen({
         </label>
         <TimelineControls view={view} />
       </div>
+
+      <ScopeControls
+        worldSlug={worldSlug}
+        calendar={calendar}
+        campaigns={campaigns}
+        filter={filter}
+        onFilter={(next) => {
+          // lo marcado que el filtro esconde no se cambia sin verlo
+          setMarked(new Set());
+          view.select(null);
+          setFilter(next);
+        }}
+        canEdit={editing !== undefined}
+      />
 
       {editing && (
         <div className="flex flex-wrap gap-2">
@@ -129,6 +159,7 @@ export function TimelineScreen({
             groups={editing.groups}
             expansions={editing.expansions}
             initial={form}
+            campaigns={campaigns}
             onDone={() => setForm(null)}
           />
         </div>
@@ -140,7 +171,7 @@ export function TimelineScreen({
 
       <TimelineJump view={view} calendar={calendar} />
 
-      {events.length === 0 ? (
+      {events.length === 0 && marks.length === 0 ? (
         <p className="text-wiki-muted">{text.noEvents}</p>
       ) : (
         <TimelineBody
@@ -148,6 +179,7 @@ export function TimelineScreen({
           calendar={calendar}
           lanes={lanes}
           events={events}
+          marks={marks}
           marked={marked}
           onToggle={editing ? toggle : undefined}
           // lo marcado que el filtro esconde no se cambia sin verlo
@@ -176,6 +208,8 @@ export function TimelineScreen({
         worldSlug={worldSlug}
         journalEntries={journalEntries}
         onEdit={editing ? (event) => openForm(initialFrom(event, data.timeline.id)) : undefined}
+        // todos los eventos, no solo los filtrados: así se sabe qué partidas ya tienen una copia
+        partidas={editing ? { campaigns, events: data.events } : undefined}
       />
     </div>
   );

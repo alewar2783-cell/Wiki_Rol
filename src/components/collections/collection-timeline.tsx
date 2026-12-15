@@ -38,6 +38,8 @@ export function timelineEvents(entries: Entry[], columnId: string): TimelineEven
         endDay: null,
         precision: precision === "year" || precision === "month" ? precision : "day",
         page: { id: entry.id, title: entry.title, icon: entry.icon },
+        playthroughId: null,
+        playthroughName: null,
       },
     ];
   });

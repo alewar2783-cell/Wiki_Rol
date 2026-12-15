@@ -38,6 +38,8 @@ import { PageIconForm } from "@/components/pages/page-icon-form";
 import { RenamePageForm } from "@/components/pages/rename-page-form";
 import { TrashPageButton } from "@/components/pages/trash-page-button";
 import { AddToTimeline } from "@/components/timeline/add-from-page";
+import { PagePlaythroughEvents } from "@/components/timeline/page-playthrough-events";
+import { getPageTimelineEvents } from "@/server/queries/timelines";
 import { ExpansionBadge, ExpansionSelect } from "@/components/expansions/expansion-select";
 import { ScopeSelect } from "@/components/pages/scope-select";
 import { DefaultTemplateSelect } from "@/components/templates/default-template-select";
@@ -199,6 +201,7 @@ async function PageContent({
     backlinks,
     journalEntries,
     sectionSharing,
+    playthroughEvents,
   ] = await Promise.all([
     getWorldTree(world.id, viewAs?.id),
     editing ? getAudienceOptions(world.id) : Promise.resolve(null),
@@ -217,7 +220,12 @@ async function PageContent({
           getJournalCompanions(myJournal.participationId),
         ])
       : Promise.resolve(null),
+    // F11c: «En tu partida…», solo en una página normal (no en un diario), en paralelo con lo demás
+    !journal && page.kind === "page"
+      ? getPageTimelineEvents(page.id, viewAs?.id)
+      : Promise.resolve(null),
   ]);
+  const hasPlaythroughEvents = (playthroughEvents?.length ?? 0) > 0;
   // Variables de las fórmulas de la ficha (F5.2): lo que el usuario ve, y 🔒 en lo que la base
   // dice que existe pero está oculto para él (el GM editando lo ve todo)
   const flatBlocks = flattenBlocks(blocks);
@@ -253,6 +261,7 @@ async function PageContent({
     mapOptions,
     dungeonOptions,
     calendars,
+    eventCalendars,
   ] = await Promise.all([
     collection ? getImageUrls(collectionAssetIds(collection)) : Promise.resolve({}),
     editing ? getTemplates(world.id) : Promise.resolve([]),
@@ -266,6 +275,8 @@ async function PageContent({
     editing && isPage ? listDungeons(world.id) : Promise.resolve([]),
     // Para las propiedades y columnas «Fecha» (comparte la lectura con la Infobox)
     editing && (isPage || collection) ? getCalendars(world.id, undefined) : Promise.resolve([]),
+    // Para formatear las fechas de «En tu partida…» con el calendario de cada línea
+    hasPlaythroughEvents ? getCalendars(world.id, viewAs?.id) : Promise.resolve([]),
   ]);
   const expansion = badges.expansion;
   const children = (node?.children ?? []).filter(
@@ -534,6 +545,16 @@ async function PageContent({
             </ul>
           )}
         </section>
+      )}
+
+      {/* F11c: los eventos de tu partida que enlazan esta página (no dibuja nada si no hay) */}
+      {playthroughEvents && (
+        <PagePlaythroughEvents
+          worldSlug={world.slug}
+          events={playthroughEvents}
+          calendars={eventCalendars ?? []}
+          asGm={editing}
+        />
       )}
 
       {/* PG-06: quién menciona esta página (solo lo que quien lee puede ver) */}

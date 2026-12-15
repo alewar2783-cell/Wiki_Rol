@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
-import { parseTimeline, parseTimelines } from "@/lib/timeline/parse";
-import type { Timeline, TimelineInfo } from "@/lib/timeline/types";
+import { parsePageEvents, parseTimeline, parseTimelines } from "@/lib/timeline/parse";
+import type { PageTimelineEvent, Timeline, TimelineInfo } from "@/lib/timeline/types";
 import { createSupabaseServerClient } from "@/server/supabase";
 
 // Lectura de líneas de tiempo (F11b). Solo por función: los jugadores no leen las tablas, así no reciben el id de una
@@ -37,4 +37,22 @@ export async function getTimeline(id: string, viewAs?: string | null): Promise<T
     return null;
   }
   return parseTimeline(data);
+}
+
+/** «En tu partida…»: los eventos de partida que enlazan una página. Null si la lectura falla. */
+export async function getPageTimelineEvents(
+  pageId: string,
+  viewAs?: string | null,
+): Promise<PageTimelineEvent[] | null> {
+  if (!z.guid().safeParse(pageId).success) return null;
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("get_page_playthrough_events", {
+    p_page_id: pageId,
+    ...(viewAs ? { p_as_participation: viewAs } : {}),
+  });
+  if (error) {
+    console.error("get_page_playthrough_events", error.code, error.message);
+    return null;
+  }
+  return parsePageEvents(data);
 }

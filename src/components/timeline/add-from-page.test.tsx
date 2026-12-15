@@ -26,6 +26,7 @@ const data = {
   lanes: { t1: [{ id: "l1", name: "Reino Norte", color: "rojo" as const, position: "a0" }] },
   groups: { campaigns: [], playthroughs: [], characters: [], participations: [] },
   expansions: [],
+  campaigns: [],
 };
 
 const view = (state: Parameters<typeof AddToTimelineView>[0]["state"]) =>
@@ -67,6 +68,19 @@ describe("AddToTimeline", () => {
     expect(html).toContain('value="Fundación de Varn"');
     expect(html).toContain(es.timeline.edit.linkedPage("Fundación de Varn"));
     expect(html).toContain("Reino Norte");
+  });
+
+  it("sin fecha todavía no pregunta la partida, aunque haya campañas", () => {
+    const campaigns = [
+      {
+        id: "c1",
+        name: "Cenizas",
+        startDay: 0,
+        playthroughs: [{ id: "p1", name: "Mesa A", currentDay: null }],
+      },
+    ];
+    const html = view({ status: "ready", data: { ...data, campaigns } });
+    expect(html).not.toContain(es.timeline.partida.question);
   });
 
   it("si falta el calendario de la línea, lo dice y deja cerrar", () => {

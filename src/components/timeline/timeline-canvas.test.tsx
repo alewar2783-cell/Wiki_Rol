@@ -19,6 +19,8 @@ const event = (id: string, laneId: string | null, startDay: number): TimelineEve
   endDay: null,
   precision: "day",
   page: null,
+  playthroughId: null,
+  playthroughName: null,
 });
 const render = (events: TimelineEvent[], daysPerPixel = 1) =>
   renderToStaticMarkup(
