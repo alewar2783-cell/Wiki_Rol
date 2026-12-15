@@ -1011,14 +1011,14 @@ isOneToOne: false
                   ]
                 },"knowledge_requests": {
                   Row: {
-                    "created_at": string,"evidence_page_ids": (string)[],"gm_message": string | null,"id": string,"message": string,"page_id": string,"participation_id": string,"requester_user_id": string,"resolved_at": string | null,"resolved_by": string | null,"revealed": Json | null,"source_block_id": string | null,"source_event_id": string | null,"status": Database["public"]['Enums']["request_status"],"target_block_id": string | null,"world_id": string
+                    "created_at": string,"evidence_page_ids": (string)[],"gm_message": string | null,"id": string,"message": string,"page_id": string,"participation_id": string,"requester_user_id": string,"resolved_at": string | null,"resolved_by": string | null,"revealed": Json | null,"source_block_id": string | null,"source_event_id": string | null,"source_quest_id": string | null,"status": Database["public"]['Enums']["request_status"],"target_block_id": string | null,"world_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"evidence_page_ids"?: (string)[],"gm_message"?: string | null,"id"?: string,"message": string,"page_id": string,"participation_id": string,"requester_user_id": string,"resolved_at"?: string | null,"resolved_by"?: string | null,"revealed"?: Json | null,"source_block_id"?: string | null,"source_event_id"?: string | null,"status"?: Database["public"]['Enums']["request_status"],"target_block_id"?: string | null,"world_id": string
+                    "created_at"?: string,"evidence_page_ids"?: (string)[],"gm_message"?: string | null,"id"?: string,"message": string,"page_id": string,"participation_id": string,"requester_user_id": string,"resolved_at"?: string | null,"resolved_by"?: string | null,"revealed"?: Json | null,"source_block_id"?: string | null,"source_event_id"?: string | null,"source_quest_id"?: string | null,"status"?: Database["public"]['Enums']["request_status"],"target_block_id"?: string | null,"world_id": string
                   }
                   Update: {
-                    "created_at"?: string,"evidence_page_ids"?: (string)[],"gm_message"?: string | null,"id"?: string,"message"?: string,"page_id"?: string,"participation_id"?: string,"requester_user_id"?: string,"resolved_at"?: string | null,"resolved_by"?: string | null,"revealed"?: Json | null,"source_block_id"?: string | null,"source_event_id"?: string | null,"status"?: Database["public"]['Enums']["request_status"],"target_block_id"?: string | null,"world_id"?: string
+                    "created_at"?: string,"evidence_page_ids"?: (string)[],"gm_message"?: string | null,"id"?: string,"message"?: string,"page_id"?: string,"participation_id"?: string,"requester_user_id"?: string,"resolved_at"?: string | null,"resolved_by"?: string | null,"revealed"?: Json | null,"source_block_id"?: string | null,"source_event_id"?: string | null,"source_quest_id"?: string | null,"status"?: Database["public"]['Enums']["request_status"],"target_block_id"?: string | null,"world_id"?: string
                   }
                   Relationships: [
                     {
@@ -1044,6 +1044,12 @@ isOneToOne: false
       columns: ["source_event_id"]
 isOneToOne: false
       referencedRelation: "timeline_events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "knowledge_requests_source_quest_id_fkey"
+      columns: ["source_quest_id"]
+isOneToOne: false
+      referencedRelation: "quests"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "knowledge_requests_target_block_id_fkey"
@@ -1523,6 +1529,44 @@ isOneToOne: false
       referencedColumns: ["id","world_id"]
     }
                   ]
+                },"playthrough_quests": {
+                  Row: {
+                    "playthrough_id": string,"quest_id": string,"status": string,"timeline_event_id": string | null,"updated_at": string,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "playthrough_id": string,"quest_id": string,"status"?: string,"timeline_event_id"?: string | null,"updated_at"?: string,"world_id": string
+                  }
+                  Update: {
+                    "playthrough_id"?: string,"quest_id"?: string,"status"?: string,"timeline_event_id"?: string | null,"updated_at"?: string,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "playthrough_quests_playthrough_id_world_id_fkey"
+      columns: ["playthrough_id","world_id"]
+isOneToOne: false
+      referencedRelation: "playthroughs"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "playthrough_quests_quest_id_world_id_fkey"
+      columns: ["quest_id","world_id"]
+isOneToOne: false
+      referencedRelation: "quests"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "playthrough_quests_timeline_event_id_fkey"
+      columns: ["timeline_event_id"]
+isOneToOne: false
+      referencedRelation: "timeline_events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "playthrough_quests_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"playthroughs": {
                   Row: {
                     "campaign_id": string,"created_at": string,"current_day": number | null,"deleted_at": string | null,"id": string,"name": string,"sessions_folder_id": string | null,"sheets_folder_id": string | null,"status": Database["public"]['Enums']["playthrough_status"],"updated_at": string,"world_id": string
@@ -1601,6 +1645,76 @@ isOneToOne: false
       referencedColumns: ["id","world_id"]
     },{
       foreignKeyName: "property_definitions_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"quest_links": {
+                  Row: {
+                    "from_quest_id": string,"id": string,"kind": string,"to_quest_id": string,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "from_quest_id": string,"id"?: string,"kind": string,"to_quest_id": string,"world_id": string
+                  }
+                  Update: {
+                    "from_quest_id"?: string,"id"?: string,"kind"?: string,"to_quest_id"?: string,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "quest_links_from_quest_id_world_id_fkey"
+      columns: ["from_quest_id","world_id"]
+isOneToOne: false
+      referencedRelation: "quests"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "quest_links_to_quest_id_world_id_fkey"
+      columns: ["to_quest_id","world_id"]
+isOneToOne: false
+      referencedRelation: "quests"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "quest_links_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"quests": {
+                  Row: {
+                    "campaign_id": string,"created_at": string,"expansion_id": string | null,"id": string,"page_id": string | null,"position": string,"requirements": string,"rewards": string,"suggested_end_day": number | null,"suggested_start_day": number | null,"title": string,"updated_at": string,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "campaign_id": string,"created_at"?: string,"expansion_id"?: string | null,"id"?: string,"page_id"?: string | null,"position"?: string,"requirements"?: string,"rewards"?: string,"suggested_end_day"?: number | null,"suggested_start_day"?: number | null,"title": string,"updated_at"?: string,"world_id": string
+                  }
+                  Update: {
+                    "campaign_id"?: string,"created_at"?: string,"expansion_id"?: string | null,"id"?: string,"page_id"?: string | null,"position"?: string,"requirements"?: string,"rewards"?: string,"suggested_end_day"?: number | null,"suggested_start_day"?: number | null,"title"?: string,"updated_at"?: string,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "quests_campaign_id_world_id_fkey"
+      columns: ["campaign_id","world_id"]
+isOneToOne: false
+      referencedRelation: "campaigns"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "quests_expansion_id_world_id_fkey"
+      columns: ["expansion_id","world_id"]
+isOneToOne: false
+      referencedRelation: "expansions"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "quests_page_id_world_id_fkey"
+      columns: ["page_id","world_id"]
+isOneToOne: false
+      referencedRelation: "pages"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "quests_world_id_fkey"
       columns: ["world_id"]
 isOneToOne: false
       referencedRelation: "worlds"
@@ -2597,6 +2711,9 @@ isOneToOne: false
 "get_playthrough_minis":
 { Args: { "p_playthrough_id": string }; Returns: Json
                            },
+"get_quest_diary":
+{ Args: { "p_as_participation"?: string,"p_world_id": string }; Returns: Json
+                           },
 "get_roll_log":
 { Args: { "p_as_participation"?: string,"p_before"?: string,"p_limit"?: number,"p_playthrough_id"?: string,"p_world_id": string }; Returns: {
               "by_gm": boolean,"character_name": string,"created_at": string,"dice": Json,"expression": string,"id": string,"kind": string,"message": string,"mine": boolean,"modifiers": Json,"original_formula": string,"player_name": string,"playthrough_id": string,"secret": boolean,"session_id": string,"session_number": number,"session_title": string,"source_label": string,"undone_at": string,"visibility": Database["public"]['Enums']["roll_visibility"]
@@ -2639,7 +2756,7 @@ isOneToOne: false
                            },
 "gm_knowledge_requests":
 { Args: { "p_world_id": string }; Returns: {
-              "created_at": string,"gm_message": string,"id": string,"message": string,"page_id": string,"page_title": string,"participation_label": string,"player_name": string,"resolved_at": string,"source_event": string,"status": Database["public"]['Enums']["request_status"]
+              "created_at": string,"gm_message": string,"id": string,"message": string,"page_id": string,"page_title": string,"participation_label": string,"player_name": string,"resolved_at": string,"source_event": string,"source_quest": string,"status": Database["public"]['Enums']["request_status"]
             }[]
                            },
 "gm_request":
@@ -2657,6 +2774,7 @@ isOneToOne: false
 "revealed": Json | null,
 "source_block_id": string | null,
 "source_event_id": string | null,
+"source_quest_id": string | null,
 "status": Database["public"]['Enums']["request_status"],
 "target_block_id": string | null,
 "world_id": string
@@ -2894,7 +3012,7 @@ isOneToOne: false
                            },
 "my_knowledge_requests":
 { Args: { "p_world_id": string }; Returns: {
-              "created_at": string,"evidence": Json,"gm_message": string,"id": string,"message": string,"page_id": string,"page_title": string,"participation_label": string,"resolved_at": string,"source_event": string,"source_snippet": string,"status": Database["public"]['Enums']["request_status"]
+              "created_at": string,"evidence": Json,"gm_message": string,"id": string,"message": string,"page_id": string,"page_title": string,"participation_label": string,"resolved_at": string,"source_event": string,"source_quest": string,"source_snippet": string,"status": Database["public"]['Enums']["request_status"]
             }[]
                            },
 "my_notifications":
@@ -2976,6 +3094,28 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"player_quest":
+{ Args: { "p_playthrough_id": string,"p_quest_id": string }; Returns: {
+              "campaign_id": string,
+"created_at": string,
+"expansion_id": string | null,
+"id": string,
+"page_id": string | null,
+"position": string,
+"requirements": string,
+"rewards": string,
+"suggested_end_day": number | null,
+"suggested_start_day": number | null,
+"title": string,
+"updated_at": string,
+"world_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "quests"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "preview_sheet_template_apply":
 { Args: { "p_sheet_ids": (string)[],"p_template_id": string }; Returns: {
               "added": (string)[],"archived": (string)[],"conflicts": (string)[],"restored": (string)[],"sheet_id": string,"updated": (string)[]
@@ -3031,6 +3171,9 @@ isOneToOne: false
                            },
 "request_from_event":
 { Args: { "p_event_id": string,"p_evidence_page_ids"?: (string)[],"p_message": string }; Returns: string
+                           },
+"request_from_quest":
+{ Args: { "p_evidence_page_ids"?: (string)[],"p_message": string,"p_playthrough_id": string,"p_quest_id": string }; Returns: string
                            },
 "reset_campaign_theme":
 { Args: { "p_campaign_id": string,"p_world_id": string }; Returns: undefined
@@ -3165,6 +3308,9 @@ isOneToOne: false
                            },
 "set_playthrough_today":
 { Args: { "p_day": number,"p_playthrough_id": string }; Returns: undefined
+                           },
+"set_quest_status":
+{ Args: { "p_event_id"?: string,"p_playthrough_id": string,"p_quest_id": string,"p_status": string }; Returns: undefined
                            },
 "set_sheet_ability_combat":
 { Args: { "p_combat": Json,"p_id": string }; Returns: undefined
