@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { getTimeline, listTimelines } from "./timelines";
+import { getPageTimelineEvents, getTimeline, listTimelines } from "./timelines";
 
 const mocks = vi.hoisted(() => ({ rpc: vi.fn() }));
 
@@ -38,6 +38,22 @@ describe("lectura de líneas de tiempo", () => {
 
   test("un id que no es un uuid no llega a la base", async () => {
     expect(await getTimeline("x")).toBeNull();
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  test("«En tu partida…» pide con «ver como» y no confunde un error con una lista vacía", async () => {
+    mocks.rpc.mockResolvedValue({ data: [], error: null });
+    expect(await getPageTimelineEvents(id, "p1")).toEqual([]);
+    expect(mocks.rpc).toHaveBeenCalledWith("get_page_playthrough_events", {
+      p_page_id: id,
+      p_as_participation: "p1",
+    });
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.rpc.mockResolvedValue({ data: null, error: { code: "XX000", message: "boom" } });
+    expect(await getPageTimelineEvents(id)).toBeNull();
+    expect(log).toHaveBeenCalledTimes(1);
+    mocks.rpc.mockClear();
+    expect(await getPageTimelineEvents("x")).toBeNull();
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
 });

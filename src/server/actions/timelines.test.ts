@@ -3,14 +3,19 @@ import { es } from "@/i18n/es";
 import {
   deleteEvent,
   deleteLane,
+  copyEvent,
   deleteTimeline,
   loadEventEditor,
+  makeEventCommon,
   moveLane,
   moveTimeline,
   saveEvent,
+  saveEventInPlaythroughs,
   saveLane,
   saveTimeline,
+  setCampaignStart,
   setEventsVisibility,
+  setPlaythroughToday,
 } from "./timelines";
 
 type Call = {
@@ -25,12 +30,18 @@ const mocks = vi.hoisted(() => ({
   getViewAs: vi.fn(),
   getWorldContext: vi.fn(),
   run: vi.fn(),
+  rpc: vi.fn(),
+  getTimeline: vi.fn(),
   listTimelines: vi.fn(),
   getCalendars: vi.fn(),
 }));
 const calls: Call[] = [];
+const rpcs: [string, unknown][] = [];
 
-vi.mock("@/server/queries/timelines", () => ({ listTimelines: mocks.listTimelines }));
+vi.mock("@/server/queries/timelines", () => ({
+  listTimelines: mocks.listTimelines,
+  getTimeline: mocks.getTimeline,
+}));
 vi.mock("@/server/queries/calendars", () => ({ getCalendars: mocks.getCalendars }));
 vi.mock("@/server/queries/expansions", () => ({ getExpansions: async () => [] }));
 vi.mock("@/server/queries/pages", () => ({ getAudienceOptions: async () => "grupos" }));
@@ -39,6 +50,10 @@ vi.mock("@/server/queries/view-as", () => ({ getViewAs: mocks.getViewAs }));
 vi.mock("@/server/queries/worlds", () => ({ getWorldContext: mocks.getWorldContext }));
 vi.mock("@/server/supabase", () => ({
   createSupabaseServerClient: async () => ({
+    rpc: (name: string, args: unknown) => {
+      rpcs.push([name, args]);
+      return Promise.resolve(mocks.rpc(name, args));
+    },
     from: (table: string) => {
       const call: Call = { table, op: "select", filters: [], single: false };
       const write = (op: Call["op"], payload?: unknown) => {
@@ -117,6 +132,8 @@ const writes = () => calls.filter((call) => call.op !== "select");
 beforeEach(() => {
   vi.clearAllMocks();
   calls.length = 0;
+  rpcs.length = 0;
+  mocks.rpc.mockReturnValue({ data: null, error: null });
   mocks.getViewAs.mockResolvedValue(null);
   mocks.getWorldContext.mockResolvedValue({ id: "world-id", myRole: "gm" });
   mocks.run.mockImplementation(found);
@@ -353,7 +370,192 @@ const everyAction = () => [
   saveEvent(event),
   deleteEvent({ worldSlug, id }),
   setEventsVisibility({ worldSlug, ids: [id], visibility: "all", visibleTo: [] }),
+  setCampaignStart({ worldSlug, campaignId: id, day: 3 }),
+  setPlaythroughToday({ worldSlug, playthroughId: id, day: 3 }),
+  copyEvent({ worldSlug, id, playthroughIds: [other] }),
+  saveEventInPlaythroughs({ ...event, playthroughIds: [id, other] }),
+  makeEventCommon({ worldSlug, id }),
 ];
+
+describe("partidas", () => {
+  const forEvent = { ...event, playthroughIds: [id, other] };
+
+  test("marca el inicio y el «hoy» dentro del mundo, o los quita con día nulo", async () => {
+    expect(await setCampaignStart({ worldSlug, campaignId: id, day: 40 })).toEqual({ ok: true });
+    expect(await setPlaythroughToday({ worldSlug, playthroughId: other, day: null })).toEqual({
+      ok: true,
+    });
+    expect(rpcs).toEqual([
+      ["set_campaign_start", { p_campaign_id: id, p_day: 40 }],
+      ["set_playthrough_today", { p_playthrough_id: other, p_day: null }],
+    ]);
+    expect(calls.map((call) => [call.table, call.filters])).toEqual([
+      ["campaigns", [["id", id], ["world_id", "world-id"]]],
+      ["playthroughs", [["id", other], ["world_id", "world-id"]]],
+    ]);
+  });
+
+  test("un día que no es entero no llega a la base", async () => {
+    expect(await setCampaignStart({ worldSlug, campaignId: id, day: 1.5 })).toEqual(
+      failure(errors.invalid),
+    );
+    expect(await setPlaythroughToday({ worldSlug, playthroughId: id, day: 2e12 })).toEqual(
+      failure(errors.invalid),
+    );
+    expect(calls).toEqual([]);
+    expect(rpcs).toEqual([]);
+  });
+
+  test("una campaña o partida de otro mundo no escribe", async () => {
+    mocks.run.mockReturnValue({ data: null, error: null });
+    expect(await setCampaignStart({ worldSlug, campaignId: id, day: 1 })).toEqual(
+      failure(errors.notFound),
+    );
+    expect(rpcs).toEqual([]);
+  });
+
+  test("traduce el error de la base", async () => {
+    mocks.rpc.mockReturnValue({ data: null, error: { code: "42501" } });
+    expect(await setCampaignStart({ worldSlug, campaignId: id, day: 1 })).toEqual(
+      failure(errors.onlyGm),
+    );
+  });
+
+  test("saveEvent: sin playthroughId lo conserva, con nulo lo vuelve común, con un id lo valida", async () => {
+    await saveEvent({ ...event, id });
+    expect(writes()[0]?.payload).not.toHaveProperty("playthrough_id");
+    expect(calls.map((call) => call.table)).not.toContain("playthroughs");
+
+    calls.length = 0;
+    await saveEvent({ ...event, id, playthroughId: null });
+    expect(writes()[0]?.payload).toMatchObject({ playthrough_id: null });
+    expect(calls.map((call) => call.table)).not.toContain("playthroughs");
+
+    calls.length = 0;
+    await saveEvent({ ...event, id, playthroughId: third });
+    expect(writes()[0]?.payload).toMatchObject({ playthrough_id: third });
+    expect(calls.find((call) => call.table === "playthroughs")?.filters).toEqual([
+      ["id", third],
+      ["world_id", "world-id"],
+    ]);
+  });
+
+  test("saveEvent: una partida de otro mundo no escribe", async () => {
+    mocks.run.mockImplementation((call: Call) =>
+      call.table === "playthroughs" ? { data: null, error: null } : found(call),
+    );
+    expect(await saveEvent({ ...event, playthroughId: third })).toEqual(failure(errors.notFound));
+    expect(writes()).toEqual([]);
+  });
+
+  test("copyEvent copia a las partidas elegidas", async () => {
+    mocks.run.mockImplementation((call: Call) =>
+      call.table === "playthroughs"
+        ? { data: [{ id: other }, { id: third }], error: null }
+        : found(call),
+    );
+    expect(await copyEvent({ worldSlug, id, playthroughIds: [other, third] })).toEqual({
+      ok: true,
+    });
+    expect(rpcs).toEqual([
+      ["copy_event_to_playthroughs", { p_event_id: id, p_playthrough_ids: [other, third] }],
+    ]);
+  });
+
+  test("copyEvent con ids repetidos, vacíos o de otro mundo no llega a copiar", async () => {
+    expect(await copyEvent({ worldSlug, id, playthroughIds: [other, other] })).toEqual(
+      failure(errors.invalid),
+    );
+    expect(await copyEvent({ worldSlug, id, playthroughIds: [] })).toEqual(failure(errors.invalid));
+    mocks.run.mockImplementation((call: Call) =>
+      call.table === "playthroughs" ? { data: [{ id: other }], error: null } : found(call),
+    );
+    expect(await copyEvent({ worldSlug, id, playthroughIds: [other, third] })).toEqual(
+      failure(errors.notFound),
+    );
+    expect(rpcs).toEqual([]);
+  });
+
+  test("saveEventInPlaythroughs: crea en la primera y copia a las demás", async () => {
+    mocks.run.mockImplementation((call: Call) =>
+      call.table === "playthroughs"
+        ? { data: [{ id }, { id: other }, { id: third }], error: null }
+        : found(call),
+    );
+    expect(
+      await saveEventInPlaythroughs({ ...event, playthroughIds: [id, other, third] }),
+    ).toEqual({ ok: true, id: expect.any(String) });
+    const insert = writes()[0];
+    expect(insert).toMatchObject({
+      table: "timeline_events",
+      op: "insert",
+      payload: { world_id: "world-id", playthrough_id: id },
+    });
+    expect(rpcs).toEqual([
+      [
+        "copy_event_to_playthroughs",
+        { p_event_id: (insert?.payload as { id: string }).id, p_playthrough_ids: [other, third] },
+      ],
+    ]);
+    expect(writes()).toHaveLength(1);
+  });
+
+  test("saveEventInPlaythroughs: si la copia falla, borra el evento creado y dice por qué", async () => {
+    mocks.run.mockImplementation((call: Call) =>
+      call.table === "playthroughs" ? { data: [{ id }, { id: other }], error: null } : found(call),
+    );
+    mocks.rpc.mockReturnValue({
+      data: null,
+      error: { code: "23514", message: "Una línea de tiempo tiene como máximo 2000 eventos" },
+    });
+    expect(await saveEventInPlaythroughs({ ...event, playthroughIds: [id, other] })).toEqual(
+      failure(errors.eventLimit),
+    );
+    const [insert, cleanup] = writes();
+    expect(cleanup).toMatchObject({
+      table: "timeline_events",
+      op: "delete",
+      filters: [
+        ["id", (insert?.payload as { id: string }).id],
+        ["world_id", "world-id"],
+      ],
+    });
+  });
+
+  test("saveEventInPlaythroughs: pide de 2 a 20 partidas distintas", async () => {
+    const many = Array.from(
+      { length: 21 },
+      (_, n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
+    );
+    for (const playthroughIds of [[id], [id, id], many, []]) {
+      expect(await saveEventInPlaythroughs({ ...event, playthroughIds })).toEqual(
+        failure(errors.invalid),
+      );
+    }
+    expect(
+      await saveEventInPlaythroughs({ ...event, endDay: 1, playthroughIds: [id, other] }),
+    ).toEqual(failure(errors.endBeforeStart));
+    expect(calls).toEqual([]);
+    expect(rpcs).toEqual([]);
+  });
+
+  test("saveEventInPlaythroughs: una partida de otro mundo no crea nada", async () => {
+    mocks.run.mockImplementation((call: Call) =>
+      call.table === "playthroughs" ? { data: [{ id }], error: null } : found(call),
+    );
+    expect(await saveEventInPlaythroughs(forEvent)).toEqual(failure(errors.notFound));
+    expect(writes()).toEqual([]);
+  });
+
+  test("makeEventCommon dice cuántas copias quedan", async () => {
+    mocks.rpc.mockReturnValue({ data: 2, error: null });
+    expect(await makeEventCommon({ worldSlug, id })).toEqual({ ok: true, others: 2 });
+    expect(rpcs).toEqual([["make_event_common", { p_event_id: id }]]);
+    mocks.rpc.mockReturnValue({ data: null, error: { code: "22023" } });
+    expect(await makeEventCommon({ worldSlug, id })).toEqual(failure(errors.invalid));
+    expect(await makeEventCommon({ worldSlug, id: "x" })).toEqual(failure(errors.invalid));
+  });
+});
 
 describe("quién puede", () => {
   test("«Ver como…» es solo para mirar", async () => {
@@ -379,6 +581,30 @@ describe("lo que necesita el formulario desde una página", () => {
   beforeEach(() => {
     mocks.listTimelines.mockResolvedValue([{ id: other }]);
     mocks.getCalendars.mockResolvedValue([{ id: third }]);
+    mocks.getTimeline.mockResolvedValue({ campaigns: [] });
+  });
+
+  test("las campañas con su inicio y su «hoy» vienen de get_timeline, no de la tabla", async () => {
+    const campaigns = [{ id, name: "Cenizas", startDay: 10, playthroughs: [] }];
+    mocks.getTimeline.mockResolvedValue({ campaigns });
+    mocks.run.mockReturnValue({ data: [], error: null });
+    const result = await loadEventEditor(worldSlug);
+    expect(result).toMatchObject({ ok: true, data: { campaigns } });
+    expect(mocks.getTimeline).toHaveBeenCalledWith(other);
+    expect(calls.map((call) => call.table)).toEqual(["timeline_lanes"]);
+  });
+
+  test("sin líneas no hay campañas que leer", async () => {
+    mocks.listTimelines.mockResolvedValue([]);
+    mocks.run.mockReturnValue({ data: [], error: null });
+    expect(await loadEventEditor(worldSlug)).toMatchObject({ ok: true, data: { campaigns: [] } });
+    expect(mocks.getTimeline).not.toHaveBeenCalled();
+  });
+
+  test("si la línea no se pudo leer, no hay formulario", async () => {
+    mocks.getTimeline.mockResolvedValue(null);
+    mocks.run.mockReturnValue({ data: [], error: null });
+    expect(await loadEventEditor(worldSlug)).toEqual(failure(es.timeline.screen.loadError));
   });
 
   test("líneas, calendarios y los carriles agrupados por línea", async () => {
@@ -392,6 +618,7 @@ describe("lo que necesita el formulario desde una página", () => {
         lanes: { [other]: [row] },
         groups: "grupos",
         expansions: [],
+        campaigns: [],
       },
     });
     expect(calls[0]).toMatchObject({

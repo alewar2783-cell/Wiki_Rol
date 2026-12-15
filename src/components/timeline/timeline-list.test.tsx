@@ -32,6 +32,8 @@ const event = (id: string, title: string, startDay: number, more?: Partial<Timel
   endDay: null,
   precision: "day" as const,
   page: null,
+  playthroughId: null,
+  playthroughName: null,
   ...more,
 });
 const events = [

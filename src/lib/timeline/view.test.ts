@@ -127,6 +127,8 @@ describe("laneRows", () => {
     endDay: null,
     precision: "day" as const,
     page: null,
+    playthroughId: null,
+    playthroughName: null,
   });
 
   it("reparte los eventos con sus tramos y deja los sueltos al final", () => {

@@ -106,6 +106,8 @@ const event = {
   endDay: 50,
   precision: "day" as const,
   page: { id: "p1", title: "La reina", icon: null },
+  playthroughId: null,
+  playthroughName: null,
   visibility: "all" as const,
   visibleTo: [],
   expansionId: "x1",

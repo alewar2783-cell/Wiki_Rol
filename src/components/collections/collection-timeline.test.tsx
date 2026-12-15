@@ -58,6 +58,8 @@ describe("CollectionTimeline", () => {
         endDay: null,
         precision: "month",
         page: { id: "a", title: "Entrada a", icon: null },
+        playthroughId: null,
+        playthroughName: null,
       },
     ]);
   });

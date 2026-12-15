@@ -146,6 +146,8 @@ describe("edición desde la pantalla", () => {
       endDay: null,
       precision: "day" as const,
       page: null,
+      playthroughId: null,
+      playthroughName: null,
     };
     const detail = (onEdit?: () => void) =>
       renderToStaticMarkup(
@@ -177,6 +179,8 @@ describe("edición desde la pantalla", () => {
             endDay: null,
             precision: "day",
             page,
+            playthroughId: null,
+            playthroughName: null,
           }}
           worldSlug="mundo"
           onClose={() => {}}

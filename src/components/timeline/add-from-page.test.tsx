@@ -26,6 +26,7 @@ const data = {
   lanes: { t1: [{ id: "l1", name: "Reino Norte", color: "rojo" as const, position: "a0" }] },
   groups: { campaigns: [], playthroughs: [], characters: [], participations: [] },
   expansions: [],
+  campaigns: [],
 };
 
 const view = (state: Parameters<typeof AddToTimelineView>[0]["state"]) =>
