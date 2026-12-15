@@ -5,7 +5,7 @@
 -- Mundo Eldoria. Campaña Norte (partidas Lobos d1 con Ana, Cuervos d2 con Carla), campaña Sur (partida Arena d3,
 -- también con Ana: Ana tiene DOS partidas). Bruno no es del mundo. Mundo «Otro» con su campaña y partida.
 begin;
-select plan(78);
+select plan(96);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('11111111-1111-1111-1111-111111111111', 'gm@test.local', '{"full_name": "GM"}'),
@@ -151,6 +151,26 @@ select is(jsonb_array_length(public.get_timeline(pg_temp.tid(1), pg_temp.part(3)
 select pg_temp.as_carla();
 select ok(pg_temp.titles() ~ 'Posterior', 'el evento común del día 500 (después del inicio) sigue visible');
 
+-- pedidos desde un evento: el de otra partida es «no existe»
+select throws_ok($$select public.request_from_event(pg_temp.eid(4), 'x')$$, 'P0002', 'event not found',
+  'Carla no pide desde un evento de otra partida (Arena)');
+select throws_ok($$select public.request_from_event(pg_temp.eid(6), 'x')$$, 'P0002', 'event not found',
+  'ni desde el de Lobos (página oculta)');
+select pg_temp.as_ana();
+select throws_ok($$select public.request_from_event(pg_temp.eid(6), 'x')$$, 'P0001', 'no_active',
+  'Ana, de Lobos, pasa el alcance (falla recién por no tener personaje activo)');
+select pg_temp.as_carla();
+
+-- lecturas directas: el hoy y el inicio no se leen, lo demás sí
+select throws_ok($$select current_day from public.playthroughs$$, '42501', null, 'un jugador no lee current_day');
+select throws_ok($$select start_day from public.campaigns$$, '42501', null, 'ni start_day');
+select throws_ok($$select * from public.playthroughs$$, '42501', null, 'ni con select *');
+select is((select count(*)::int from public.playthroughs where world_id = pg_temp.world()), 3, 'pero sí lee las demás columnas');
+select is((select name from public.campaigns where id = pg_temp.camp(1)), 'Norte', 'de campañas también');
+select pg_temp.as_gm();
+select throws_ok($$select current_day from public.playthroughs$$, '42501', null, 'el GM tampoco directo (usa get_timeline)');
+select pg_temp.as_carla();
+
 -- (e) una línea con solo eventos de otra partida no le llega al jugador
 select is(public.list_timelines(pg_temp.world()) -> 0 ->> 'name', 'Historia', 'Carla ve Historia...');
 select is(jsonb_array_length(public.list_timelines(pg_temp.world())), 2, '... y SoloCuervos (es suya)');
@@ -214,6 +234,33 @@ select is((select count(*)::int from public.timeline_events where title = 'Lobos
            and playthrough_id in (pg_temp.pt(1), pg_temp.pt(3))), 2, 'las otras copias quedan como estaban');
 select is(public.make_event_common(pg_temp.eid(1)), 0, 'un evento sin copias devuelve 0');
 select throws_ok($$select public.make_event_common('b3000000-0000-0000-0000-00000000ffff')$$, '22023', null, 'un evento que no existe: error');
+
+-- ── Escrituras directas de playthrough_id ────────────────────────────────
+select pg_temp.as_admin();
+update public.playthroughs set deleted_at = now() where id = pg_temp.pt(3);
+select pg_temp.as_gm();
+select throws_ok($$update public.timeline_events set playthrough_id = pg_temp.pt(3) where id = pg_temp.eid(1)$$, '22023', null,
+  'no se escribe una partida en la papelera');
+select throws_ok($$select public.copy_event_to_playthroughs(pg_temp.eid(1), array[pg_temp.pt(3)])$$, '22023', null,
+  'ni se copia a ella');
+select pg_temp.as_admin();
+update public.playthroughs set deleted_at = null where id = pg_temp.pt(3);
+update public.campaigns set deleted_at = now() where id = pg_temp.camp(2);
+select pg_temp.as_gm();
+select throws_ok($$update public.timeline_events set playthrough_id = pg_temp.pt(3) where id = pg_temp.eid(1)$$, '22023', null,
+  'ni una partida de una campaña en la papelera');
+select throws_ok($$select public.copy_event_to_playthroughs(pg_temp.eid(1), array[pg_temp.pt(3)])$$, '22023', null,
+  'ni copiar a ella');
+select pg_temp.as_admin();
+update public.campaigns set deleted_at = null where id = pg_temp.camp(2);
+select pg_temp.as_gm();
+select throws_ok($$select public.copy_event_to_playthroughs(pg_temp.eid(4), array[pg_temp.pt(3)])$$, '22023', null,
+  'no se copia a la partida del propio evento');
+select ok((select copy_group is not null from public.timeline_events where id = pg_temp.eid(2)), 'el original de Lobos sigue en su grupo');
+select lives_ok($$update public.timeline_events set playthrough_id = pg_temp.pt(2) where id = pg_temp.eid(2)$$, 'cambiar la partida a mano anda');
+select is((select copy_group from public.timeline_events where id = pg_temp.eid(2)), null, 'y deja sin grupo de copias');
+select is((select count(*)::int from public.timeline_events where copy_group is not null), 1, 'la otra copia conserva su grupo');
+update public.timeline_events set playthrough_id = pg_temp.pt(1) where id = pg_temp.eid(2);
 
 -- ── (i) solo el GM escribe; otro mundo falla ──────────────────────────────
 select pg_temp.as_ana();

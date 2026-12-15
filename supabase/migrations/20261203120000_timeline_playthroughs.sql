@@ -125,9 +125,14 @@ begin
     raise exception 'Elegí al menos una partida' using errcode = '22023';
   end if;
   if (select count(*) from public.playthroughs pt
-      where pt.id = any (v_ids) and pt.world_id = v_event.world_id and pt.deleted_at is null)
+      join public.campaigns c on c.id = pt.campaign_id
+      where pt.id = any (v_ids) and pt.world_id = v_event.world_id
+        and pt.deleted_at is null and c.deleted_at is null)
      <> cardinality(v_ids) then
     raise exception 'Esas partidas no son de este mundo' using errcode = '22023';
+  end if;
+  if v_event.playthrough_id = any (v_ids) then
+    raise exception 'El evento ya es de una de esas partidas' using errcode = '22023';
   end if;
 
   v_group := coalesce(v_event.copy_group, gen_random_uuid());
@@ -403,3 +408,63 @@ revoke all on function public.set_campaign_start(uuid, bigint), public.set_playt
 grant execute on function public.set_campaign_start(uuid, bigint), public.set_playthrough_today(uuid, bigint),
   public.copy_event_to_playthroughs(uuid, uuid[]), public.make_event_common(uuid),
   public.get_page_playthrough_events(uuid, uuid) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Escrituras directas del GM: la partida de un evento tiene que estar viva, y cambiarla rompe el grupo de copias
+-- ---------------------------------------------------------------------------
+create function public.timeline_events_check_playthrough()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.playthrough_id is not null
+     and (tg_op = 'INSERT' or new.playthrough_id is distinct from old.playthrough_id)
+     and not exists (select 1 from public.playthroughs pt
+                     join public.campaigns c on c.id = pt.campaign_id
+                     where pt.id = new.playthrough_id and pt.deleted_at is null and c.deleted_at is null) then
+    raise exception 'Esa partida no está disponible' using errcode = '22023';
+  end if;
+  if tg_op = 'UPDATE' and new.playthrough_id is distinct from old.playthrough_id then
+    new.copy_group := null;
+  end if;
+  return new;
+end;
+$$;
+create trigger timeline_events_before_write_check_playthrough
+  before insert or update of playthrough_id on public.timeline_events
+  for each row execute function public.timeline_events_check_playthrough();
+revoke all on function public.timeline_events_check_playthrough() from public, anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- player_event (pedidos desde un evento): un evento de otra partida es «no existe»
+-- ---------------------------------------------------------------------------
+create or replace function public.player_event(p_event_id uuid)
+returns public.timeline_events
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select e
+  from public.timeline_events e
+  join public.timelines t on t.id = e.timeline_id
+  cross join (select public.my_participation_ids()::uuid[] as parts, (select auth.uid()) as usr) me
+  where e.id = p_event_id
+    and e.world_id = any (public.my_world_ids())
+    and public.timeline_sees(t.eff_visibility, t.eff_visible_to, t.eff_owner_user_id, me.parts, me.usr)
+    and public.timeline_sees(e.eff_visibility, e.eff_visible_to, e.eff_owner_user_id, me.parts, me.usr)
+    and public.timeline_event_in_scope(e.playthrough_id, me.parts, false);
+$$;
+
+-- ---------------------------------------------------------------------------
+-- Secreto: nadie lee start_day ni current_day directo (la RLS es por fila, no por columna). El GM los lee con
+-- get_timeline (campaigns); el jugador, solo los de sus campañas y partidas, también por ahí.
+-- ---------------------------------------------------------------------------
+revoke select on public.campaigns, public.playthroughs from public, anon, authenticated;
+grant select (id, world_id, name, description, status, position, created_at, updated_at, deleted_at)
+  on public.campaigns to authenticated;
+grant select (id, world_id, campaign_id, name, status, created_at, updated_at, sessions_folder_id,
+              sheets_folder_id, deleted_at)
+  on public.playthroughs to authenticated;
