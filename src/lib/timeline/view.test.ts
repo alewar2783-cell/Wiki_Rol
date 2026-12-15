@@ -140,3 +140,11 @@ describe("laneRows", () => {
     ]);
   });
 });
+
+describe("fitView con un solo día", () => {
+  it("una marca sola (sin eventos) también da una escala", () => {
+    const scale = fitView([{ id: "mark0", from: 500, to: 500 }], 600);
+    expect(Number.isFinite(scale.daysPerPixel)).toBe(true);
+    expect(scale.daysPerPixel).toBeGreaterThan(0);
+  });
+});

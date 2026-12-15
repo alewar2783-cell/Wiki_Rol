@@ -133,4 +133,24 @@ describe("marcas en el dibujo y la lista", () => {
     expect(html.indexOf(text.startFlag("Cenizas"))).toBeLessThan(html.indexOf("Evento a"));
     expect(html.indexOf("Evento a")).toBeLessThan(html.indexOf(text.today("Mesa B")));
   });
+
+  it("dos marcas del mismo día escriben su nombre en filas distintas", () => {
+    const html = renderToStaticMarkup(
+      <TimelineCanvas
+        calendar={calendar}
+        lanes={[]}
+        events={[]}
+        scale={{ fromDay: 0, daysPerPixel: 0.5 }}
+        width={600}
+        marks={[
+          { key: "start:k1", kind: "start", day: 100, name: "Cenizas" },
+          { key: "today:p1", kind: "today", day: 100, name: "Mesa A" },
+        ]}
+        onSelect={() => {}}
+        onZoomCluster={() => {}}
+      />,
+    );
+    const tops = [...html.matchAll(/top:(\d+)px;max-width/g)].map((one) => one[1]);
+    expect(tops).toEqual(["44", "60"]);
+  });
 });

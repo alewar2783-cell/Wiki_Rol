@@ -66,7 +66,8 @@ export function TimelineScreen({
     [data.events, campaigns, filter],
   );
   const marks = useMemo(() => scopeMarks(campaigns, filter), [campaigns, filter]);
-  const view = useTimelineView(calendar, events);
+  const markDays = useMemo(() => marks.map((mark) => mark.day), [marks]);
+  const view = useTimelineView(calendar, events, markDays);
   const [form, setForm] = useState<EventInitial | null>(null);
   const [settings, setSettings] = useState(false);
   const [marked, setMarked] = useState<ReadonlySet<string>>(new Set());
@@ -112,6 +113,7 @@ export function TimelineScreen({
         onFilter={(next) => {
           // lo marcado que el filtro esconde no se cambia sin verlo
           setMarked(new Set());
+          view.select(null);
           setFilter(next);
         }}
         canEdit={editing !== undefined}
@@ -169,7 +171,7 @@ export function TimelineScreen({
 
       <TimelineJump view={view} calendar={calendar} />
 
-      {events.length === 0 ? (
+      {events.length === 0 && marks.length === 0 ? (
         <p className="text-wiki-muted">{text.noEvents}</p>
       ) : (
         <TimelineBody

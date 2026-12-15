@@ -14,6 +14,11 @@ const ROW = 34;
 const TITLE = 120;
 /** El ancho que se le deja al nombre de una marca. */
 const MARK_LABEL = 140;
+/** Las marcas escriben su nombre en hasta tres filas, para que no se tapen. */
+const MARK_ROWS = 3;
+const MARK_ROW = 16;
+/** Lo que ocupan arriba el nombre de las eras (20) y los números del eje (24). */
+const AXIS = 44;
 /** Sin carril, el color es el del tema. */
 const NO_LANE = "var(--wiki-accent)";
 
@@ -41,6 +46,16 @@ export function TimelineCanvas({
 }) {
   // los tramos se calculan una vez, no en cada paso del arrastre
   const byId = useMemo(() => new Map(events.map((event) => [event.id, event])), [events]);
+  const shownMarks = useMemo(
+    () =>
+      marks
+        .filter((mark) => {
+          const x = dayToX(scale, mark.day);
+          return x >= 0 && x <= width;
+        })
+        .sort((a, b) => a.day - b.day),
+    [marks, scale, width],
+  );
   const rows = useMemo(() => laneRows(calendar, lanes, events), [calendar, lanes, events]);
 
   return (
@@ -81,9 +96,13 @@ export function TimelineCanvas({
         ))}
       </div>
 
-      {marks.map((mark) => {
+      {shownMarks.length > 0 && (
+        // lugar propio para los nombres de las marcas, debajo del eje
+        <div aria-hidden style={{ height: Math.min(MARK_ROWS, shownMarks.length) * MARK_ROW }} />
+      )}
+
+      {shownMarks.map((mark, index) => {
         const x = dayToX(scale, mark.day);
-        if (x < 0 || x > width) return null;
         const start = mark.kind === "start";
         // cerca del borde derecho el nombre se escribe hacia la izquierda
         const flip = x > width - MARK_LABEL;
@@ -95,13 +114,16 @@ export function TimelineCanvas({
             style={{ left: x, borderColor: start ? "var(--wiki-muted)" : "var(--wiki-accent)" }}
           >
             <span
-              className="bg-wiki-canvas absolute top-0 truncate px-1 text-xs font-bold"
+              className="bg-wiki-canvas absolute truncate px-1 text-xs font-bold"
               style={{
+                top: AXIS + (index % MARK_ROWS) * MARK_ROW,
                 maxWidth: MARK_LABEL,
                 ...(flip ? { right: 0 } : { left: 0 }),
               }}
             >
-              {start ? `⚑ ${es.timeline.scope.startFlag(mark.name)}` : es.timeline.scope.today(mark.name)}
+              {start
+                ? `⚑ ${es.timeline.scope.startFlag(mark.name)}`
+                : es.timeline.scope.today(mark.name)}
             </span>
           </div>
         );

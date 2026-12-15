@@ -46,9 +46,16 @@ const readNarrow = () => window.matchMedia(NARROW).matches;
 const unknownWidth = () => null;
 
 // al cambiar de línea la pantalla empieza de cero, pero la vista elegida se recuerda (solo cambia en el navegador)
+const NO_DAYS: number[] = [];
+
 let rememberedMode: "list" | "canvas" | null = null;
 
-export function useTimelineView(calendar: Calendar, events: TimelineEvent[]) {
+export function useTimelineView(
+  calendar: Calendar,
+  events: TimelineEvent[],
+  /** Días de las marcas (inicios y «hoy»): también entran en «ver todo». */
+  markDays: number[] = NO_DAYS,
+) {
   const narrow = useSyncExternalStore<boolean | null>(subscribeNarrow, readNarrow, unknownWidth);
   const [chosenMode, setChosenMode] = useState(() => rememberedMode);
   const mode = chosenMode ?? (narrow === null ? null : narrow ? "list" : "canvas");
@@ -61,8 +68,11 @@ export function useTimelineView(calendar: Calendar, events: TimelineEvent[]) {
   const list = useRef<HTMLDivElement>(null);
 
   const spans = useMemo(
-    () => events.map((event) => ({ id: event.id, ...eventSpan(calendar, event) })),
-    [calendar, events],
+    () => [
+      ...events.map((event) => ({ id: event.id, ...eventSpan(calendar, event) })),
+      ...markDays.map((day, index) => ({ id: `mark${index}`, from: day, to: day })),
+    ],
+    [calendar, events, markDays],
   );
   const fit = useMemo(
     () => fitView(spans, width, yearLength(calendar.config)),
