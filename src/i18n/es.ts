@@ -1329,6 +1329,8 @@ export const es = {
     // F11b: pedido desde el «???» de un evento de la línea de tiempo
     aboutEvent: "Sobre el enlace desconocido (???) de este evento:",
     fromTimeline: (event: string) => `Desde la línea de tiempo: ${event}`,
+    // F11d: pedido desde el «???» de una misión del diario
+    fromQuest: (quest: string) => `Desde el diario de misiones: ${quest}`,
     askedFromUnknown: "Lo pidió desde un enlace desconocido (???) en",
     targetBlock: "Apunta a la parte:",
     theirReason: "Su motivo:",
@@ -3226,6 +3228,28 @@ export const es = {
       timelineLimit: "Un mundo tiene como máximo 20 líneas de tiempo.",
       laneLimit: "Una línea de tiempo tiene como máximo 30 carriles.",
       eventLimit: "Una línea de tiempo tiene como máximo 2000 eventos.",
+      generic: "No se pudo guardar. Probá de nuevo.",
+    },
+  },
+  quests: {
+    status: {
+      hidden: "Oculta",
+      available: "Disponible",
+      active: "En curso",
+      completed: "Completada",
+      failed: "Fallida",
+      discarded: "Descartada",
+    },
+    errors: {
+      onlyGm: "Solo el GM puede cambiar las misiones.",
+      invalid: "Hay algo que no es válido. Revisá los datos.",
+      endBeforeStart: "El fin no puede ser anterior al inicio.",
+      endNeedsStart: "Para poner un fin, poné también el inicio.",
+      notFound: "Eso ya no existe. Recargá la página.",
+      missing: "Algo de lo que elegiste ya no existe. Recargá la página.",
+      questLimit: "Una campaña tiene como máximo 200 misiones.",
+      linkLimit: "Una campaña tiene como máximo 400 enlaces entre misiones.",
+      duplicateLink: "Esas dos misiones ya están unidas así.",
       generic: "No se pudo guardar. Probá de nuevo.",
     },
   },

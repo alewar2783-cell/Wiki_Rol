@@ -110,6 +110,34 @@ export async function createKnowledgeRequestFromEvent(
   return { ok: true };
 }
 
+const questInput = z.object({
+  worldSlug: z.string().min(1).max(100),
+  playthroughId: z.uuid(),
+  questId: z.uuid(),
+  message: z.string().trim().min(1).max(1000),
+  evidence: z.array(z.uuid()).max(5),
+});
+
+/**
+ * Pide información sobre el «???» de una misión del diario (F11d). La base sabe a qué página apunta; una misión oculta,
+ * descartada o de otra partida responde igual que una que no existe.
+ */
+export async function requestFromQuest(raw: z.input<typeof questInput>): Promise<RequestOutcome> {
+  const parsed = questInput.safeParse(raw);
+  if (!parsed.success) return failure(es.requests.errors.reason);
+  const { worldSlug, playthroughId, questId, message, evidence } = parsed.data;
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("request_from_quest", {
+    p_playthrough_id: playthroughId,
+    p_quest_id: questId,
+    p_message: message,
+    p_evidence_page_ids: evidence,
+  });
+  if (error) return failure(requestError(error));
+  revalidatePath(`/w/${worldSlug}/solicitudes`);
+  return { ok: true };
+}
+
 const withdrawInput = z.object({ worldSlug: z.string().min(1).max(100), requestId: z.uuid() });
 
 /** Retira una solicitud pendiente. */

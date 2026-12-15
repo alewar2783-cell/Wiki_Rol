@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { es } from "@/i18n/es";
-import { createKnowledgeRequestFromEvent } from "./requests";
+import { createKnowledgeRequestFromEvent, requestFromQuest } from "./requests";
 
 const rpc = vi.fn();
 const revalidate = vi.fn();
@@ -48,5 +48,55 @@ describe("createKnowledgeRequestFromEvent", () => {
       error: es.requests.errors.tooMany,
     });
     expect(revalidate).not.toHaveBeenCalled();
+  });
+});
+
+describe("requestFromQuest", () => {
+  const questInput = {
+    worldSlug: "mundo",
+    playthroughId: "b3000000-0000-4000-8000-000000000002",
+    questId: "b3000000-0000-4000-8000-000000000003",
+    message: "  Lo vi  ",
+    evidence: [],
+  };
+
+  it("manda la partida, la misión, el motivo y las pruebas", async () => {
+    expect(await requestFromQuest(questInput)).toEqual({ ok: true });
+    expect(rpc).toHaveBeenCalledWith("request_from_quest", {
+      p_playthrough_id: questInput.playthroughId,
+      p_quest_id: questInput.questId,
+      p_message: "Lo vi",
+      p_evidence_page_ids: [],
+    });
+    expect(revalidate).toHaveBeenCalledWith("/w/mundo/solicitudes");
+  });
+
+  it("sin motivo o con ids mal no llega a la base", async () => {
+    expect(await requestFromQuest({ ...questInput, message: " " })).toEqual({
+      ok: false,
+      error: es.requests.errors.reason,
+    });
+    expect(await requestFromQuest({ ...questInput, questId: "x" })).toEqual({
+      ok: false,
+      error: es.requests.errors.reason,
+    });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("una misión oculta o de otra partida responde como si no existiera", async () => {
+    rpc.mockResolvedValue({ error: { code: "P0002", message: "quest not found" } });
+    expect(await requestFromQuest(questInput)).toEqual({
+      ok: false,
+      error: es.requests.errors.notFound,
+    });
+    expect(revalidate).not.toHaveBeenCalled();
+  });
+
+  it("el GM no pide", async () => {
+    rpc.mockResolvedValue({ error: { code: "42501", message: "x" } });
+    expect(await requestFromQuest(questInput)).toEqual({
+      ok: false,
+      error: es.requests.errors.onlyPlayers,
+    });
   });
 });

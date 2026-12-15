@@ -23,6 +23,8 @@ export type MyRequest = {
   sourceSnippet: string | null;
   /** Título del evento de la línea de tiempo desde donde se pidió, si hoy lo ves. */
   sourceEvent: string | null;
+  /** Título de la misión del diario desde donde se pidió, si hoy la ves. */
+  sourceQuest: string | null;
   evidence: { id: string; title: string }[];
 };
 
@@ -42,6 +44,7 @@ export async function getMyRequests(worldId: string): Promise<MyRequest[]> {
     page: row.page_id && row.page_title ? { id: row.page_id, title: row.page_title } : null,
     sourceSnippet: row.source_snippet,
     sourceEvent: row.source_event,
+    sourceQuest: row.source_quest,
     evidence: Array.isArray(row.evidence) ? (row.evidence as { id: string; title: string }[]) : [],
   }));
 }
@@ -60,6 +63,8 @@ export type GmRequest = {
   page: { id: string; title: string };
   /** Título del evento de la línea de tiempo desde donde se pidió. */
   sourceEvent: string | null;
+  /** Título de la misión del diario desde donde se pidió. */
+  sourceQuest: string | null;
 };
 
 /** Todas las solicitudes del mundo (la base solo se las da al GM). Pendientes primero. */
@@ -77,6 +82,7 @@ export async function getGmRequests(worldId: string): Promise<GmRequest[]> {
     playerName: row.player_name,
     page: { id: row.page_id, title: row.page_title },
     sourceEvent: row.source_event,
+    sourceQuest: row.source_quest,
   }));
 }
 
