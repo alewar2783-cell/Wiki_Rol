@@ -3207,6 +3207,10 @@ export const es = {
       copiesLeft: (count: number) =>
         `Hay ${count === 1 ? "1 copia más" : `${count} copias más`} en otras partidas; no se tocan.`,
     },
+    page: {
+      player: "En tu partida…",
+      gm: (name: string) => `En la partida ${name}…`,
+    },
     fromPage: {
       add: "Agregar a la línea de tiempo",
       goCreate: "Crear una",
