@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { filterEvents, mustChoosePlaythrough, playthroughChoices } from "./partidas";
+import { filterEvents, mustChoosePlaythrough, playthroughChoices, scopeMarks } from "./partidas";
 import type { CampaignScope, TimelineEvent } from "./types";
 
 const campaigns: CampaignScope[] = [
@@ -64,5 +64,28 @@ describe("filterEvents", () => {
       "e0",
       "e3",
     ]);
+  });
+});
+
+describe("scopeMarks", () => {
+  const keys = (filter: Parameters<typeof scopeMarks>[1]) =>
+    scopeMarks(campaigns, filter).map((mark) => mark.key);
+
+  test("sin filtro, un inicio por campaña que lo tiene y un hoy por partida que lo tiene", () => {
+    expect(keys({ kind: "all" })).toEqual(["start:c1", "today:p1", "start:c2"]);
+  });
+  test("una campaña sin partidas igual muestra su inicio", () => {
+    const lone: CampaignScope[] = [{ id: "c9", name: "Sola", startDay: 7, playthroughs: [] }];
+    expect(scopeMarks(lone, { kind: "all" }).map((mark) => mark.day)).toEqual([7]);
+  });
+  test("con «Historia común» no hay marcas", () => {
+    expect(keys({ kind: "common" })).toEqual([]);
+  });
+  test("con una campaña, su inicio y el hoy de sus partidas", () => {
+    expect(keys({ kind: "campaign", id: "c1" })).toEqual(["start:c1", "today:p1"]);
+  });
+  test("con una partida, solo su hoy y el inicio de su campaña", () => {
+    expect(keys({ kind: "playthrough", id: "p1" })).toEqual(["start:c1", "today:p1"]);
+    expect(keys({ kind: "playthrough", id: "p2" })).toEqual(["start:c1"]);
   });
 });

@@ -45,3 +45,46 @@ export function filterEvents(
     (event) => event.playthroughId === null || ids.includes(event.playthroughId),
   );
 }
+
+/** Una marca sobre el eje: el inicio de una campaña o el «hoy» de una partida. */
+export type ScopeMark = {
+  key: string;
+  kind: "start" | "today";
+  day: number;
+  /** El nombre de la campaña o de la partida. */
+  name: string;
+};
+
+const filterIsCampaign = (filter: ScopeFilter, campaign: CampaignScope) =>
+  filter.kind === "campaign" && filter.id === campaign.id;
+
+/**
+ * Las marcas que se dibujan. Sin filtro, todas las que llegaron; con «Historia común», ninguna; con una campaña, su
+ * inicio y el «hoy» de sus partidas; con una partida, su «hoy» y el inicio de su campaña.
+ */
+export function scopeMarks(campaigns: CampaignScope[], filter: ScopeFilter): ScopeMark[] {
+  if (filter.kind === "common") return [];
+  const marks: ScopeMark[] = [];
+  for (const campaign of campaigns) {
+    const shown = campaign.playthroughs.filter(
+      (one) =>
+        filter.kind === "all" ||
+        (filter.kind === "campaign" && filter.id === campaign.id) ||
+        (filter.kind === "playthrough" && filter.id === one.id),
+    );
+    const showStart = filter.kind === "all" || shown.length > 0 || filterIsCampaign(filter, campaign);
+    if (showStart && campaign.startDay !== null) {
+      marks.push({
+        key: `start:${campaign.id}`,
+        kind: "start",
+        day: campaign.startDay,
+        name: campaign.name,
+      });
+    }
+    for (const one of shown) {
+      if (one.currentDay === null) continue;
+      marks.push({ key: `today:${one.id}`, kind: "today", day: one.currentDay, name: one.name });
+    }
+  }
+  return marks;
+}

@@ -6,6 +6,7 @@ import { pageHref } from "@/lib/page-path";
 import { eventDateText } from "@/lib/timeline/view";
 import type { Lane, TimelineEvent } from "@/lib/timeline/types";
 import { LaneName } from "./lane-name";
+import { PlaythroughTag } from "./playthrough-tag";
 
 const text = es.timeline.screen;
 
@@ -50,6 +51,7 @@ export function EventDetail({
       <p className="text-wiki-muted flex flex-wrap gap-x-2 text-sm">
         <span>{eventDateText(calendar, event)}</span>
         {lanes.length > 0 && <LaneName lane={lanes.find((one) => one.id === event.laneId)} />}
+        <PlaythroughTag name={event.playthroughName} />
       </p>
       {event.summary && <p className="text-sm break-words whitespace-pre-wrap">{event.summary}</p>}
       {page &&

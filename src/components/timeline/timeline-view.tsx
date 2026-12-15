@@ -15,6 +15,7 @@ import { type Calendar, yearLength } from "@/engines/calendar";
 import { eventSpan, type Scale, zoomAt } from "@/engines/timeline";
 import { es } from "@/i18n/es";
 import type { DateValue } from "@/lib/infobox/schema";
+import type { ScopeMark } from "@/lib/timeline/partidas";
 import { eventDateText, fitView, gesture, jumpScale, wheelAction } from "@/lib/timeline/view";
 import type { Lane, TimelineEvent } from "@/lib/timeline/types";
 import { EventDetail } from "./event-detail";
@@ -310,6 +311,7 @@ export function TimelineBody({
   marked,
   onToggle,
   onFilter,
+  marks,
 }: {
   view: TimelineView;
   calendar: Calendar;
@@ -320,6 +322,8 @@ export function TimelineBody({
   marked?: ReadonlySet<string> | undefined;
   onToggle?: ((id: string) => void) | undefined;
   onFilter?: (() => void) | undefined;
+  /** Inicios de campaña y «hoy» que se dibujan. */
+  marks?: ScopeMark[] | undefined;
 }) {
   const { mode, width, scale, select, zoomCluster, list, viewport, pointerHandlers } = view;
   if (mode === null) return null;
@@ -335,6 +339,7 @@ export function TimelineBody({
           selected={marked}
           onToggle={onToggle}
           onFilter={onFilter}
+          marks={marks}
         />
       </div>
     );
@@ -352,6 +357,7 @@ export function TimelineBody({
           events={events}
           scale={scale}
           width={width}
+          marks={marks}
           onSelect={select}
           onZoomCluster={zoomCluster}
         />
