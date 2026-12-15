@@ -87,7 +87,9 @@ test("el GM marca el inicio y crea un evento de una partida; solo esa partida lo
   await expect(form).toHaveCount(0);
   await expect(gmMain).toContainText(title);
   // El GM puede filtrar por una partida
-  await gm.getByRole("combobox", { name: "Ver:" }).selectOption({ label: "Partida Arena (El desierto)" });
+  await gm
+    .getByRole("combobox", { name: "Ver:" })
+    .selectOption({ label: "Partida Arena (El desierto)" });
   await expect(gmMain).toContainText("CANARIO-7e5b1a94-arena");
   await expect(gmMain).not.toContainText(title);
 

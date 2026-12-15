@@ -48,7 +48,12 @@ describe("parseTimeline", () => {
       ],
     };
     const mine = { ...event, playthroughId: other, playthroughName: "Mesa A", copyGroup: id };
-    const parsed = parseTimeline({ timeline: line, lanes: [], events: [mine], campaigns: [campaign, 3] });
+    const parsed = parseTimeline({
+      timeline: line,
+      lanes: [],
+      events: [mine],
+      campaigns: [campaign, 3],
+    });
     expect(parsed?.events).toEqual([mine]);
     expect(parsed?.campaigns).toEqual([campaign]);
   });

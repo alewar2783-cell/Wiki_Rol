@@ -22,7 +22,12 @@ const campaigns: CampaignScope[] = [
       { id: "p2", name: "Mesa B", currentDay: 150 },
     ],
   },
-  { id: "k2", name: "Brasas", startDay: null, playthroughs: [{ id: "p3", name: "Mesa C", currentDay: null }] },
+  {
+    id: "k2",
+    name: "Brasas",
+    startDay: null,
+    playthroughs: [{ id: "p3", name: "Mesa C", currentDay: null }],
+  },
 ];
 const event = (id: string, playthroughId: string | null, name: string | null): TimelineEvent => ({
   id,
@@ -37,7 +42,10 @@ const event = (id: string, playthroughId: string | null, name: string | null): T
   playthroughName: name,
 });
 
-const controls = (canEdit: boolean, filter = { kind: "all" } as Parameters<typeof ScopeControls>[0]["filter"]) =>
+const controls = (
+  canEdit: boolean,
+  filter = { kind: "all" } as Parameters<typeof ScopeControls>[0]["filter"],
+) =>
   renderToStaticMarkup(
     <ScopeControls
       worldSlug="mundo"
@@ -58,21 +66,36 @@ describe("ScopeControls", () => {
     const html = controls(true);
     expect(html).toContain(text.markStart);
     expect(html).toContain(text.moveToday);
-    for (const label of [text.all, text.common, text.campaign("Cenizas"), text.playthrough("Mesa B", "Cenizas")]) {
+    for (const label of [
+      text.all,
+      text.common,
+      text.campaign("Cenizas"),
+      text.playthrough("Mesa B", "Cenizas"),
+    ]) {
       expect(html).toContain(label);
     }
   });
 
   it("sin campañas no hay nada que mostrar", () => {
     const html = renderToStaticMarkup(
-      <ScopeControls worldSlug="m" calendar={calendar} campaigns={[]} filter={{ kind: "all" }} onFilter={() => {}} canEdit />,
+      <ScopeControls
+        worldSlug="m"
+        calendar={calendar}
+        campaigns={[]}
+        filter={{ kind: "all" }}
+        onFilter={() => {}}
+        canEdit
+      />,
     );
     expect(html).toBe("");
   });
 
   it("un filtro que ya no existe vuelve a «Todo»", () => {
     expect(validFilter({ kind: "campaign", id: "nada" }, campaigns)).toEqual({ kind: "all" });
-    expect(validFilter({ kind: "playthrough", id: "p2" }, campaigns)).toEqual({ kind: "playthrough", id: "p2" });
+    expect(validFilter({ kind: "playthrough", id: "p2" }, campaigns)).toEqual({
+      kind: "playthrough",
+      id: "p2",
+    });
   });
 });
 

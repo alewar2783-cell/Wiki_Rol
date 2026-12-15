@@ -528,7 +528,10 @@ export async function setPlaythroughToday(
     slug,
     () => [["playthroughs", playthroughId]],
     (supabase) =>
-      supabase.rpc("set_playthrough_today", { p_playthrough_id: playthroughId, p_day: day as number }),
+      supabase.rpc("set_playthrough_today", {
+        p_playthrough_id: playthroughId,
+        p_day: day as number,
+      }),
   );
 }
 

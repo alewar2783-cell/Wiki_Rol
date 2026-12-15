@@ -390,8 +390,20 @@ describe("partidas", () => {
       ["set_playthrough_today", { p_playthrough_id: other, p_day: null }],
     ]);
     expect(calls.map((call) => [call.table, call.filters])).toEqual([
-      ["campaigns", [["id", id], ["world_id", "world-id"]]],
-      ["playthroughs", [["id", other], ["world_id", "world-id"]]],
+      [
+        "campaigns",
+        [
+          ["id", id],
+          ["world_id", "world-id"],
+        ],
+      ],
+      [
+        "playthroughs",
+        [
+          ["id", other],
+          ["world_id", "world-id"],
+        ],
+      ],
     ]);
   });
 
@@ -482,9 +494,9 @@ describe("partidas", () => {
         ? { data: [{ id }, { id: other }, { id: third }], error: null }
         : found(call),
     );
-    expect(
-      await saveEventInPlaythroughs({ ...event, playthroughIds: [id, other, third] }),
-    ).toEqual({ ok: true, id: expect.any(String) });
+    expect(await saveEventInPlaythroughs({ ...event, playthroughIds: [id, other, third] })).toEqual(
+      { ok: true, id: expect.any(String) },
+    );
     const insert = writes()[0];
     expect(insert).toMatchObject({
       table: "timeline_events",

@@ -7,7 +7,11 @@ import { es } from "@/i18n/es";
 import type { DateValue } from "@/lib/infobox/schema";
 import type { ScopeFilter } from "@/lib/timeline/partidas";
 import type { CampaignScope } from "@/lib/timeline/types";
-import { setCampaignStart, setPlaythroughToday, type TimelineOutcome } from "@/server/actions/timelines";
+import {
+  setCampaignStart,
+  setPlaythroughToday,
+  type TimelineOutcome,
+} from "@/server/actions/timelines";
 import { button, field, primary } from "./styles";
 import { useTimelineRun } from "./use-timeline-run";
 
