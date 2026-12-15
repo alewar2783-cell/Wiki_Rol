@@ -177,12 +177,11 @@ describe("saveQuest", () => {
     for (const check of checks) expect(check.filters).toContainEqual(["world_id", "world-id"]);
   });
 
-  test("la página tiene que estar viva: se excluye la de la papelera", async () => {
+  test("la página se busca solo por id y mundo: la base no deja pedir pages.deleted_at", async () => {
     await saveQuest({ ...quest, id, pageId: third });
     const page = calls.find((call) => call.table === "pages");
-    expect(page?.filters).toContainEqual(["deleted_at", null]);
-    const campaign = calls.find((call) => call.table === "campaigns");
-    expect(campaign?.filters).not.toContainEqual(["deleted_at", null]);
+    expect(page?.filters).toContainEqual(["world_id", "world-id"]);
+    expect(page?.filters.map(([column]) => column)).not.toContain("deleted_at");
   });
 
   test("algo que no es de este mundo falla sin escribir", async () => {

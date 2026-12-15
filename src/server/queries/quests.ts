@@ -111,3 +111,48 @@ export async function getQuestDiary(
   }
   return parseDiary(data);
 }
+
+/** Las campañas del mundo (sin las de la papelera), en su orden; null si la lectura falla. Para el GM. */
+export async function getQuestCampaigns(
+  worldId: string,
+): Promise<{ id: string; name: string }[] | null> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("campaigns")
+    .select("id, name")
+    .eq("world_id", worldId)
+    .is("deleted_at", null)
+    .order("position")
+    .order("name")
+    .order("id");
+  if (error) {
+    console.error("quests campaigns", error.code, error.message);
+    return null;
+  }
+  return data ?? [];
+}
+
+/**
+ * Los títulos de las páginas enlazadas por las misiones, por id de página. Ojo: `authenticated` no puede pedir
+ * `pages.deleted_at` («permission denied»), así que no se filtra por él.
+ */
+export async function getQuestPageTitles(
+  worldId: string,
+  pageIds: string[],
+): Promise<Record<string, string>> {
+  const supabase = await createSupabaseServerClient();
+  const titles: Record<string, string> = {};
+  for (let at = 0; at < pageIds.length; at += CHUNK) {
+    const { data, error } = await supabase
+      .from("pages")
+      .select("id, title")
+      .eq("world_id", worldId)
+      .in("id", pageIds.slice(at, at + CHUNK));
+    if (error) {
+      console.error("quests page titles", error.code, error.message);
+      continue;
+    }
+    for (const row of data ?? []) titles[row.id] = row.title;
+  }
+  return titles;
+}

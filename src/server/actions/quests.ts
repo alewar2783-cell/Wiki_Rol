@@ -63,13 +63,17 @@ async function inWorld(
 async function missingIn(
   supabase: Supabase,
   worldId: string,
-  wanted: [Owned, string | null, live?: boolean][],
+  wanted: [Owned, string | null][],
 ): Promise<QuestOutcome | null> {
-  for (const [table, id, live] of wanted) {
+  for (const [table, id] of wanted) {
     if (!id) continue;
-    const base = supabase.from(table).select("id").eq("id", id).eq("world_id", worldId);
-    // una página en la papelera no se enlaza
-    const found = await (live ? base.is("deleted_at", null) : base).maybeSingle();
+    // Ojo: `authenticated` no puede pedir `pages.deleted_at` («permission denied»): solo id y world_id.
+    const found = await supabase
+      .from(table)
+      .select("id")
+      .eq("id", id)
+      .eq("world_id", worldId)
+      .maybeSingle();
     if (found.error) return dbFailure(found.error);
     if (!found.data) return notFound();
   }
@@ -132,7 +136,7 @@ export async function saveQuest(raw: z.input<typeof saveQuestInput>): Promise<Qu
   return inWorld(quest.worldSlug, async (supabase, worldId) => {
     const missing = await missingIn(supabase, worldId, [
       ["campaigns", campaignId],
-      ["pages", quest.pageId ?? null, true],
+      ["pages", quest.pageId ?? null],
       ["expansions", quest.expansionId],
     ]);
     if (missing) return missing;
