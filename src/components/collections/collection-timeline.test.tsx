@@ -7,6 +7,8 @@ import { pageHref } from "@/lib/page-path";
 import { CollectionTimeline, dateColumnOf, timelineEvents } from "./collection-timeline";
 
 vi.mock("@/server/actions/requests", () => ({}));
+vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
+vi.mock("@/server/actions/timelines", () => ({}));
 
 const calendar: Calendar = { ...exampleCalendar, id: "c1", isDefault: true, moons: [] };
 

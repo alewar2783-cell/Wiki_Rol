@@ -70,6 +70,19 @@ describe("AddToTimeline", () => {
     expect(html).toContain("Reino Norte");
   });
 
+  it("sin fecha todavía no pregunta la partida, aunque haya campañas", () => {
+    const campaigns = [
+      {
+        id: "c1",
+        name: "Cenizas",
+        startDay: 0,
+        playthroughs: [{ id: "p1", name: "Mesa A", currentDay: null }],
+      },
+    ];
+    const html = view({ status: "ready", data: { ...data, campaigns } });
+    expect(html).not.toContain(es.timeline.partida.question);
+  });
+
   it("si falta el calendario de la línea, lo dice y deja cerrar", () => {
     const html = view({ status: "ready", data: { ...data, calendars: [] } });
     expect(html).toContain(es.timeline.screen.loadError);

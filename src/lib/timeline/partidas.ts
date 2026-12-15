@@ -22,6 +22,30 @@ export function mustChoosePlaythrough(day: number, campaigns: CampaignScope[]): 
   return playthroughChoices(day, campaigns).length > 0;
 }
 
+/**
+ * Las partidas a las que se puede copiar un evento: todas menos la suya y las que ya tienen una copia suya.
+ * `events` son todos los de la línea, sin filtrar.
+ */
+export function copyTargets(
+  campaigns: CampaignScope[],
+  event: Pick<TimelineEvent, "id" | "playthroughId" | "copyGroup">,
+  events: Pick<TimelineEvent, "playthroughId" | "copyGroup">[],
+): PlaythroughChoice[] {
+  const taken = new Set<string>();
+  if (event.playthroughId) taken.add(event.playthroughId);
+  if (event.copyGroup) {
+    for (const other of events) {
+      if (other.copyGroup === event.copyGroup && other.playthroughId)
+        taken.add(other.playthroughId);
+    }
+  }
+  return campaigns.flatMap((campaign) =>
+    campaign.playthroughs
+      .filter((one) => !taken.has(one.id))
+      .map((one) => ({ id: one.id, name: one.name, campaignName: campaign.name })),
+  );
+}
+
 export type ScopeFilter =
   | { kind: "all" }
   | { kind: "common" }
@@ -39,8 +63,9 @@ export function filterEvents(
   const ids =
     filter.kind === "playthrough"
       ? [filter.id]
-      : (campaigns.find((campaign) => campaign.id === filter.id)?.playthroughs.map((one) => one.id) ??
-        []);
+      : (campaigns
+          .find((campaign) => campaign.id === filter.id)
+          ?.playthroughs.map((one) => one.id) ?? []);
   return events.filter(
     (event) => event.playthroughId === null || ids.includes(event.playthroughId),
   );
@@ -72,7 +97,8 @@ export function scopeMarks(campaigns: CampaignScope[], filter: ScopeFilter): Sco
         (filter.kind === "campaign" && filter.id === campaign.id) ||
         (filter.kind === "playthrough" && filter.id === one.id),
     );
-    const showStart = filter.kind === "all" || shown.length > 0 || filterIsCampaign(filter, campaign);
+    const showStart =
+      filter.kind === "all" || shown.length > 0 || filterIsCampaign(filter, campaign);
     if (showStart && campaign.startDay !== null) {
       marks.push({
         key: `start:${campaign.id}`,

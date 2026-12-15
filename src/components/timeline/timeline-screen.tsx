@@ -65,10 +65,7 @@ export function TimelineScreen({
     () => filterEvents(data.events, campaigns, filter),
     [data.events, campaigns, filter],
   );
-  const marks = useMemo(
-    () => scopeMarks(campaigns, filter),
-    [campaigns, filter],
-  );
+  const marks = useMemo(() => scopeMarks(campaigns, filter), [campaigns, filter]);
   const view = useTimelineView(calendar, events);
   const [form, setForm] = useState<EventInitial | null>(null);
   const [settings, setSettings] = useState(false);
@@ -160,6 +157,7 @@ export function TimelineScreen({
             groups={editing.groups}
             expansions={editing.expansions}
             initial={form}
+            campaigns={campaigns}
             onDone={() => setForm(null)}
           />
         </div>
@@ -208,6 +206,8 @@ export function TimelineScreen({
         worldSlug={worldSlug}
         journalEntries={journalEntries}
         onEdit={editing ? (event) => openForm(initialFrom(event, data.timeline.id)) : undefined}
+        // todos los eventos, no solo los filtrados: así se sabe qué partidas ya tienen una copia
+        partidas={editing ? { campaigns, events: data.events } : undefined}
       />
     </div>
   );

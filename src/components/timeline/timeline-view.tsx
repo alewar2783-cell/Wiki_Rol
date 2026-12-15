@@ -17,7 +17,7 @@ import { es } from "@/i18n/es";
 import type { DateValue } from "@/lib/infobox/schema";
 import type { ScopeMark } from "@/lib/timeline/partidas";
 import { eventDateText, fitView, gesture, jumpScale, wheelAction } from "@/lib/timeline/view";
-import type { Lane, TimelineEvent } from "@/lib/timeline/types";
+import type { CampaignScope, Lane, TimelineEvent } from "@/lib/timeline/types";
 import { EventDetail } from "./event-detail";
 import { TimelineCanvas } from "./timeline-canvas";
 import { TimelineList } from "./timeline-list";
@@ -374,6 +374,7 @@ export function TimelinePanels({
   events,
   worldSlug,
   onEdit,
+  partidas,
   journalEntries,
 }: {
   view: TimelineView;
@@ -382,6 +383,8 @@ export function TimelinePanels({
   events: TimelineEvent[];
   worldSlug: string;
   onEdit?: ((event: TimelineEvent) => void) | undefined;
+  /** Solo para el GM: copiar un evento a otras partidas o convertirlo en historia común. */
+  partidas?: { campaigns: CampaignScope[]; events: TimelineEvent[] } | undefined;
   journalEntries?: { id: string; title: string }[] | undefined;
 }) {
   const { selected, select, cluster } = view;
@@ -416,6 +419,7 @@ export function TimelinePanels({
           onClose={() => select(null)}
           journalEntries={journalEntries}
           onEdit={onEdit ? () => onEdit(open) : undefined}
+          partidas={partidas}
         />
       )}
     </>

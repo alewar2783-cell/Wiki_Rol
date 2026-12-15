@@ -7,6 +7,9 @@ import { EventDetail } from "./event-detail";
 import { TimelineList } from "./timeline-list";
 
 // el detalle trae el formulario de pedir información (F11b), que llama al servidor
+// y las acciones de partidas (F11c)
+vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
+vi.mock("@/server/actions/timelines", () => ({}));
 vi.mock("@/server/actions/requests", () => ({}));
 
 const calendar: Calendar = {

@@ -3187,6 +3187,26 @@ export const es = {
       today: (name: string) => `hoy · ${name}`,
       tag: (name: string) => `Partida: ${name}`,
     },
+    partida: {
+      question: "¿De qué partida es?",
+      common: "Historia común",
+      many: "Varias partidas",
+      manyHint: "Se crea una copia en cada una; después cada copia se edita por separado.",
+      choose: "Elegí de qué partida es para poder guardar.",
+      chooseTwo: "Elegí al menos dos partidas.",
+      copy: "Copiar a otras partidas",
+      copyTo: "Copiar a",
+      copyDo: "Copiar",
+      copying: "Copiando…",
+      copied: (count: number) =>
+        count === 1 ? "Copiado a 1 partida." : `Copiado a ${count} partidas.`,
+      makeCommon: "Convertir en historia del mundo",
+      confirmCommon: (title: string, name: string) =>
+        `¿Convertir «${title}» en historia del mundo? Deja de ser de la partida «${name}» y pasa a la historia común.`,
+      nowCommon: "Ahora es historia común.",
+      copiesLeft: (count: number) =>
+        `Hay ${count === 1 ? "1 copia más" : `${count} copias más`} en otras partidas; no se tocan.`,
+    },
     fromPage: {
       add: "Agregar a la línea de tiempo",
       goCreate: "Crear una",

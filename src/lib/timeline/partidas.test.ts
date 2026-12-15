@@ -1,5 +1,11 @@
 import { describe, expect, test } from "vitest";
-import { filterEvents, mustChoosePlaythrough, playthroughChoices, scopeMarks } from "./partidas";
+import {
+  copyTargets,
+  filterEvents,
+  mustChoosePlaythrough,
+  playthroughChoices,
+  scopeMarks,
+} from "./partidas";
 import type { CampaignScope, TimelineEvent } from "./types";
 
 const campaigns: CampaignScope[] = [
@@ -12,8 +18,18 @@ const campaigns: CampaignScope[] = [
       { id: "p2", name: "Mesa B", currentDay: null },
     ],
   },
-  { id: "c2", name: "Brasas", startDay: 500, playthroughs: [{ id: "p3", name: "Mesa C", currentDay: null }] },
-  { id: "c3", name: "Sin inicio", startDay: null, playthroughs: [{ id: "p4", name: "D", currentDay: null }] },
+  {
+    id: "c2",
+    name: "Brasas",
+    startDay: 500,
+    playthroughs: [{ id: "p3", name: "Mesa C", currentDay: null }],
+  },
+  {
+    id: "c3",
+    name: "Sin inicio",
+    startDay: null,
+    playthroughs: [{ id: "p4", name: "D", currentDay: null }],
+  },
 ];
 
 const ev = (id: string, playthroughId: string | null) =>
@@ -87,5 +103,25 @@ describe("scopeMarks", () => {
   test("con una partida, solo su hoy y el inicio de su campaña", () => {
     expect(keys({ kind: "playthrough", id: "p1" })).toEqual(["start:c1", "today:p1"]);
     expect(keys({ kind: "playthrough", id: "p2" })).toEqual(["start:c1"]);
+  });
+});
+
+describe("copyTargets", () => {
+  const at = (id: string, playthroughId: string | null, copyGroup: string | null) =>
+    ({ id, playthroughId, playthroughName: null, copyGroup }) as TimelineEvent;
+
+  test("todas las partidas menos la del evento", () => {
+    const names = copyTargets(campaigns, at("e1", "p1", null), []).map((one) => one.id);
+    expect(names).toEqual(["p2", "p3", "p4"]);
+  });
+
+  test("un evento común se puede copiar a cualquiera", () => {
+    expect(copyTargets(campaigns, at("e0", null, null), [])).toHaveLength(4);
+  });
+
+  test("no ofrece las partidas que ya tienen una copia del mismo grupo", () => {
+    const all = [at("e1", "p1", "g"), at("e2", "p2", "g"), at("e3", "p3", "otro")];
+    const names = copyTargets(campaigns, all[0]!, all).map((one) => one.id);
+    expect(names).toEqual(["p3", "p4"]);
   });
 });

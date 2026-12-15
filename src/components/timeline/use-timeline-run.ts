@@ -16,13 +16,15 @@ export function useTimelineRun() {
   // hasta que no llegan los datos nuevos, otra edición mandaría los viejos
   const [refreshing, startRefresh] = useTransition();
 
-  const run = async (action: () => Promise<TimelineOutcome>) => {
+  const run = async <T extends TimelineOutcome>(
+    action: () => Promise<T>,
+  ): Promise<Extract<T, { ok: true }> | null> => {
     setError(null);
     setSaving(true);
     try {
       const result = await action();
       if (!result.ok) setError(result.error);
-      return result.ok ? result : null;
+      return result.ok ? (result as Extract<T, { ok: true }>) : null;
     } catch {
       setError(es.timeline.errors.generic);
       return null;
