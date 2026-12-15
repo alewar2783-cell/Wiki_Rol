@@ -570,7 +570,7 @@ Reglas (W-02):
 - Un evento **posterior al `start_day` de una campaña** que el GM crea en el contexto de esa campaña debe tener `playthrough_id` (pertenece a una partida). La UI lo pide al crearlo.
 - Vista del jugador: eventos comunes con `start_day < campaigns.start_day` de su campaña + eventos de su partida.
 - "Convertir en historia del mundo" (❓ T-05) pone `playthrough_id = null`.
-- La sección "En tu partida…" de una página (PG-08) lista los eventos de la partida activa cuyo `page_id` o cuyas menciones apuntan a esa página.
+- La sección "En tu partida…" de una página (PG-08) lista los eventos de **todas las partidas del jugador** cuyo `page_id` apunta a esa página (solo `page_id`: no se miran las menciones).
 
 Hecho en F11c (migración `20261203120000_timeline_playthroughs.sql`):
 

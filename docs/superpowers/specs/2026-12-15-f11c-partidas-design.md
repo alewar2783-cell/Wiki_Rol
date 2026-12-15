@@ -29,14 +29,14 @@ Migración nueva `20261203*`.
 
 - `campaigns.start_day` y `playthroughs.current_day` **ya existen** vacías (F1). Se usan tal cual: el número de día es absoluto y cada línea de tiempo lo muestra con su calendario. Vacío = sin inicio / sin «hoy».
 - `timeline_events.playthrough_id` (opcional, a `playthroughs`; si se borra la partida se borran sus eventos) y `timeline_events.copy_group` (opcional, un uuid que comparten las copias creadas juntas; sirve para avisar «hay N copias más»).
-- **Quién ve qué**: el GM, todo. Un jugador recibe un evento común si lo ve por su visibilidad de siempre, y un evento de partida si además participa en esa partida (alguna de sus participaciones es de esa partida). «Ver como…» usa lo mismo. Los eventos de una partida o campaña en la papelera no se entregan.
+- **Quién ve qué**: el GM, todo. Un jugador recibe un evento común si lo ve por su visibilidad de siempre, y un evento de partida si además participa en esa partida (alguna de sus participaciones es de esa partida). «Ver como…» sigue a todo el jugador (todas sus participaciones y partidas), como el resto de la app. Los eventos de una partida o campaña en la papelera no se entregan.
 - **Un evento común con fecha posterior al inicio de una campaña** (por ejemplo uno cargado antes de marcar el inicio) se sigue viendo por su visibilidad de siempre: la regla de «va a una partida» solo obliga a lo que se carga desde ahora.
 - Funciones nuevas, todas para el GM salvo las de lectura:
   - `set_campaign_start(campaña, día | null)` y `set_playthrough_today(partida, día | null)`.
   - `save_timeline_event` (la de F11b) acepta `playthrough_id` y, para varias partidas, una función que crea **una copia por partida** de una vez, todo o nada, con el mismo `copy_group`. Cada copia después se edita sola.
   - `make_event_common(evento)`: pone `playthrough_id` y `copy_group` vacíos **solo en ese evento** (las otras copias quedan como estaban) y devuelve cuántas copias más existen para avisar.
   - `get_timeline` suma a lo que manda: de cada evento su partida; las **banderitas de inicio** (el GM, todas; un jugador, solo las de campañas en las que participa) y los **«hoy»** (el GM, todos; un jugador, solo los de sus partidas). Los otros grupos no se filtran.
-  - `get_page_playthrough_events(página, p_as_participation)`: los eventos con esa página enlazada, de la partida activa del jugador (o, para el GM sin «ver como», de todas las partidas, agrupados por partida), con las mismas reglas de visibilidad. Si la página enlazada no se ve, no devuelve nada.
+  - `get_page_playthrough_events(página, p_as_participation)`: los eventos con esa página enlazada, de las partidas del jugador (o, para el GM sin «ver como», de todas las partidas, agrupados por partida), con las mismas reglas de visibilidad. Si la página enlazada no se ve, no devuelve nada.
 - Auditoría en todo lo que cambia.
 
 ## Pantallas
@@ -55,7 +55,7 @@ Reino Norte  ●Fundación     ▬▬Guerra▬▬   ●Coronación │   ●Los 
 
 **Formulario de evento (GM).** Si la fecha cae en o después del inicio de alguna campaña, aparece «¿De qué partida es?» con *Historia común*, cada partida de esas campañas, o *Varias partidas* (una copia por partida elegida). **Hay que elegir** para poder guardar. Si la fecha es anterior a todo inicio (o ninguna campaña tiene inicio), no pregunta: es historia común.
 
-**Páginas.** Una sección «En tu partida…» (para el GM, «En la partida X…») debajo del contenido, solo si hay eventos: fecha y título de cada uno, con enlace a la línea. Para el jugador usa su partida activa.
+**Páginas.** Una sección «En tu partida…» (para el GM, «En la partida X…») debajo del contenido, solo si hay eventos: fecha y título de cada uno, con enlace a la línea. Para el jugador usa todas sus partidas.
 
 ## Pruebas
 

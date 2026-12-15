@@ -87,7 +87,7 @@ prueba automática para ver si se filtra: Ana **no** tiene que verlo nunca (no j
    de «El desierto». Y no tiene los botones de marcar.
 4. Como Ana, abrí «Puerto Niebla»: «En tu partida…» con «Los Lobos cruzan el paso» y sin el de Arena.
 5. Como Bruno: ve el de Los Lobos y el de Arena, pero no «Lyra vuelve sola».
-6. Como GM, «Ver como…» «Lyra · Solo de Ana»: solo el evento de esa partida.
+6. Como GM, «Ver como…» «Lyra · Los Lobos»: ves lo mismo que Ana, o sea los eventos de Los Lobos **y** de Solo de Ana, nunca los de Arena. («Ver como…» sigue a todo el jugador, no a una sola partida, como en el resto de la app.)
 7. «Nuevo evento» con una fecha del año 1203: tiene que preguntar la partida. Elegí «Solo de Ana» y guardá. Con una fecha
    antes del inicio (por ejemplo 1100) no pregunta.
 8. Creá otro evento eligiendo «Varias partidas» (dos): aparecen dos copias.
@@ -119,4 +119,5 @@ prueba **no existen en la nube**: usá tu mundo y tus campañas. Con dos cuentas
 - Si una partida o campaña va a la papelera, sus eventos y marcas dejan de verse (también para vos); si la borrás para
   siempre, se borran sus eventos.
 - Si dos marcas caen muy juntas con poco zoom, sus nombres se tapan: acercá.
+- «En tu partida…» usa solo la página enlazada del evento (no las menciones dentro del texto) y junta todas las partidas del jugador, no solo la activa.
 - Un evento sin calendario en «En tu partida…» no muestra fecha.

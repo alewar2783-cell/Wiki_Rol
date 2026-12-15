@@ -1167,7 +1167,7 @@ test("Bruno ve lo de Tork en la página de NPC, pero no lo de Lyra ni lo oculto"
   await page.goto("/w/eldoria/linea");
   await expect(page.locator("main")).toContainText("Guerra del Paso");
   // (Bruno juega en Arena: el evento «CANARIO-7e5b1a94-arena» sí le llega; el oculto del GM, no. Y no recibe lo de «Solo de Ana»)
-  await expect.soft(page.locator("main")).not.toContainText("CANARIO-3d7a9c52");
+  await expect.soft(page.locator("main")).not.toContainText(/CANARIO-(?!7e5b1a94)/);
   await expect.soft(page.locator("main")).not.toContainText("Lyra vuelve sola");
   // F10b: el grafo de Bruno trae lo revelado a todos («Aliados»), nunca las manuales ocultas ni su página huérfana
   await page.goto("/w/eldoria/grafo");

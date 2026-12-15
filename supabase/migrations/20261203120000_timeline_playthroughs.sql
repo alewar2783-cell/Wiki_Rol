@@ -462,6 +462,7 @@ $$;
 -- Secreto: nadie lee start_day ni current_day directo (la RLS es por fila, no por columna). El GM los lee con
 -- get_timeline (campaigns); el jugador, solo los de sus campañas y partidas, también por ahí.
 -- ---------------------------------------------------------------------------
+-- La lista de columnas es una foto: toda columna futura (ADD COLUMN) de campaigns o playthroughs necesita su propio `grant select (col)`.
 revoke select on public.campaigns, public.playthroughs from public, anon, authenticated;
 grant select (id, world_id, name, description, status, position, created_at, updated_at, deleted_at)
   on public.campaigns to authenticated;
