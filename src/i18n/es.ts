@@ -3373,6 +3373,34 @@ export const es = {
       generic: "No se pudo guardar. Probá de nuevo.",
     },
   },
+  export: {
+    title: "Respaldo",
+    hint: "Bajá un .zip con los datos, los archivos y las páginas (en Markdown) de este mundo. Incluye secretos sin revelar: no lo compartas con los jugadores.",
+    button: "Exportar mundo",
+    start: "Empezar",
+    cancel: "Cancelar",
+    preparing: "Preparando…",
+    estimate: (size: string) => `Este mundo pesa ≈ ${size}.`,
+    bigWarning:
+      "Es un mundo muy grande: el navegador podría quedarse sin memoria. Cerrá otras pestañas antes de empezar.",
+    stage: {
+      tables: "Tablas",
+      files: "Archivos",
+      pages: "Páginas",
+      zip: "Armando el ZIP",
+    },
+    progressLabel: "Progreso de la exportación",
+    stageProgress: (stage: string, done: number, total: number) => `${stage}: ${done} de ${total}`,
+    done: (fileName: string, size: string) => `Listo: se bajó ${fileName} (${size}).`,
+    missingFiles: (n: number) =>
+      n === 1 ? "No se pudo bajar 1 archivo" : `No se pudieron bajar ${n} archivos`,
+    missingNote: "Quedaron anotados en el manifest.json del ZIP.",
+    cancelled: "Exportación cancelada.",
+    errors: {
+      plan: "No se pudo preparar la exportación. Probá de nuevo.",
+      generic: "No se pudo armar el ZIP. Probá de nuevo.",
+    },
+  },
   demo: {
     badge: "Vista previa del diseño (F0) — los datos son de ejemplo",
   },
