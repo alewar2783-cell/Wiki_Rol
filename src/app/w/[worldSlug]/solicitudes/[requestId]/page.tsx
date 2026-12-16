@@ -83,6 +83,9 @@ async function ReviewContent({
         {source && "eventTitle" in source && (
           <p className="break-words">{es.requests.fromTimeline(source.eventTitle)}</p>
         )}
+        {source && "questTitle" in source && (
+          <p className="break-words">{es.requests.fromQuest(source.questTitle)}</p>
+        )}
         {block && (
           <div>
             <p className="text-wiki-muted">

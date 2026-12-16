@@ -24,6 +24,8 @@ type AppShellProps = {
   calendarHref?: string | undefined;
   /** La línea de tiempo del mundo, para todos los miembros (el contenido lo filtra la base). */
   timelineHref?: string | undefined;
+  /** Las misiones (F11d), para todos los miembros (el contenido lo filtra la base). */
+  questsHref?: string | undefined;
   /** La lista de fichas del mundo (solo el GM). */
   sheetsHref?: string | undefined;
   /** El catálogo del mundo, para todos los miembros. */
@@ -57,6 +59,7 @@ export function AppShell({
   settingsHref,
   calendarHref,
   timelineHref,
+  questsHref,
   sheetsHref,
   catalogHref,
   mapsHref,
@@ -88,6 +91,7 @@ export function AppShell({
             settingsHref={settingsHref}
             calendarHref={calendarHref}
             timelineHref={timelineHref}
+            questsHref={questsHref}
             sheetsHref={sheetsHref}
             catalogHref={catalogHref}
             mapsHref={mapsHref}
@@ -116,6 +120,7 @@ export function AppShell({
             settingsHref={settingsHref}
             calendarHref={calendarHref}
             timelineHref={timelineHref}
+            questsHref={questsHref}
             sheetsHref={sheetsHref}
             catalogHref={catalogHref}
             mapsHref={mapsHref}

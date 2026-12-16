@@ -23,6 +23,8 @@ export type MyRequest = {
   sourceSnippet: string | null;
   /** Título del evento de la línea de tiempo desde donde se pidió, si hoy lo ves. */
   sourceEvent: string | null;
+  /** Título de la misión del diario desde donde se pidió, si hoy la ves. */
+  sourceQuest: string | null;
   evidence: { id: string; title: string }[];
 };
 
@@ -42,6 +44,7 @@ export async function getMyRequests(worldId: string): Promise<MyRequest[]> {
     page: row.page_id && row.page_title ? { id: row.page_id, title: row.page_title } : null,
     sourceSnippet: row.source_snippet,
     sourceEvent: row.source_event,
+    sourceQuest: row.source_quest,
     evidence: Array.isArray(row.evidence) ? (row.evidence as { id: string; title: string }[]) : [],
   }));
 }
@@ -60,6 +63,8 @@ export type GmRequest = {
   page: { id: string; title: string };
   /** Título del evento de la línea de tiempo desde donde se pidió. */
   sourceEvent: string | null;
+  /** Título de la misión del diario desde donde se pidió. */
+  sourceQuest: string | null;
 };
 
 /** Todas las solicitudes del mundo (la base solo se las da al GM). Pendientes primero. */
@@ -77,6 +82,7 @@ export async function getGmRequests(worldId: string): Promise<GmRequest[]> {
     playerName: row.player_name,
     page: { id: row.page_id, title: row.page_title },
     sourceEvent: row.source_event,
+    sourceQuest: row.source_quest,
   }));
 }
 
@@ -177,17 +183,24 @@ async function dateTexts(properties: RawReview["properties"]) {
  */
 export async function getRequestSource(
   requestId: string,
-): Promise<{ eventTitle: string } | { pageId: string; pageTitle: string; text: string } | null> {
+): Promise<
+  | { eventTitle: string }
+  | { questTitle: string }
+  | { pageId: string; pageTitle: string; text: string }
+  | null
+> {
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase.rpc("knowledge_request_source", { p_request_id: requestId });
   if (!data || typeof data !== "object") return null;
   const row = data as {
     event_title?: string;
+    quest_title?: string;
     page_id: string;
     page_title: string;
     text: string | null;
   };
   if (row.event_title) return { eventTitle: row.event_title };
+  if (row.quest_title) return { questTitle: row.quest_title };
   return { pageId: row.page_id, pageTitle: row.page_title, text: row.text ?? "" };
 }
 

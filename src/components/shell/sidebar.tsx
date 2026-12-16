@@ -10,6 +10,7 @@ import {
   Map,
   MessageCircleQuestion,
   ClipboardList,
+  ScrollText,
   NotebookPen,
   Package,
   Settings,
@@ -40,6 +41,7 @@ const sections: {
   settings?: true;
   calendar?: true;
   timeline?: true;
+  quests?: true;
   sheets?: true;
   catalog?: true;
   maps?: true;
@@ -54,6 +56,7 @@ const sections: {
   { label: es.nav.simulator, icon: Swords, simulator: true },
   { label: es.nav.calendar, icon: CalendarDays, calendar: true },
   { label: es.nav.timeline, icon: CalendarClock, timeline: true },
+  { label: es.nav.quests, icon: ScrollText, quests: true },
   { label: es.nav.graph, icon: Share2, graph: true },
   { label: es.nav.sheets, icon: ClipboardList, sheets: true },
   { label: es.nav.catalog, icon: Package, catalog: true },
@@ -75,6 +78,8 @@ type SidebarProps = {
   calendarHref?: string | undefined;
   /** La línea de tiempo, para todos los miembros; sin ella, sale deshabilitada. */
   timelineHref?: string | undefined;
+  /** Las misiones (F11d), para todos los miembros; sin ella, "Misiones" sale deshabilitado. */
+  questsHref?: string | undefined;
   /** La lista de fichas (solo el GM); sin ella, "Fichas" no aparece. */
   sheetsHref?: string | undefined;
   /** El catálogo del mundo, para todos los miembros; sin ella, "Catálogo" no aparece. */
@@ -103,6 +108,7 @@ export function Sidebar({
   settingsHref,
   calendarHref,
   timelineHref,
+  questsHref,
   sheetsHref,
   catalogHref,
   mapsHref,
@@ -180,6 +186,7 @@ export function Sidebar({
             settings,
             calendar,
             timeline,
+            quests,
             sheets,
             catalog,
             maps,
@@ -202,23 +209,25 @@ export function Sidebar({
                 ? calendarHref
                 : timeline
                   ? timelineHref
-                  : sheets
-                    ? sheetsHref
-                    : catalog
-                      ? catalogHref
-                      : maps
-                        ? mapsHref
-                        : dungeons
-                          ? dungeonsHref
-                          : simulator
-                            ? simulatorHref
-                            : graph
-                              ? graphHref
-                              : journal
-                                ? journalHref
-                                : requests
-                                  ? requestsHref
-                                  : undefined;
+                  : quests
+                    ? questsHref
+                    : sheets
+                      ? sheetsHref
+                      : catalog
+                        ? catalogHref
+                        : maps
+                          ? mapsHref
+                          : dungeons
+                            ? dungeonsHref
+                            : simulator
+                              ? simulatorHref
+                              : graph
+                                ? graphHref
+                                : journal
+                                  ? journalHref
+                                  : requests
+                                    ? requestsHref
+                                    : undefined;
             return (
               <li key={label}>
                 {href ? (

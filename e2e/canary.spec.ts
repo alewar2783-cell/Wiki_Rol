@@ -414,10 +414,31 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   await expect.soft(mine).not.toContainText("CANARIO-");
   expect.soft(await page.content(), "página enlazada").not.toContain("CANARIO-7e5b1a94");
 
+  // F11d: su diario de misiones trae lo revelado de sus dos partidas («Escoltar…» con su página como «???»); nada de la misión
+  // oculta (CANARIO-9d4f2a6e), de las páginas ocultas (CANARIO-5c2e8b17 y …3b8e6f10, ids 71a1 y 71a2) ni de las fechas sugeridas
+  await page.goto("/w/eldoria/misiones");
+  await expect(page.getByRole("heading", { name: "Misiones", level: 1 })).toBeVisible();
+  await expect(page.getByRole("main")).toContainText("Escoltar a la Capitana Vesna");
+  await expect(page.getByRole("main")).toContainText("Cartas para el norte");
+  await expect(page.getByRole("main")).toContainText("???");
+  for (const secret of [
+    "CANARIO-",
+    "436611",
+    "436999",
+    "437123",
+    "437456",
+    "000071a1",
+    "000071a2",
+  ]) {
+    expect.soft(await page.content(), `misiones: ${secret}`).not.toContain(secret);
+  }
+
   // Escribir a mano la URL de algo oculto, la papelera o los ajustes del GM: 404
   // (F6.7: también la revisión de una solicitud de Bruno, que es solo para el GM)
   for (const path of [
     ...HIDDEN_PAGES,
+    "/w/eldoria/p/e1d00000-0000-4000-8000-0000000071a1", // F11d: la página oculta de una misión que Ana sí ve
+    "/w/eldoria/p/e1d00000-0000-4000-8000-0000000071a2", // F11d: la de la misión oculta
     HIDDEN_MAP,
     CANARY_DUNGEON, // la mazmorra del canario no tiene nada revelado: no existe para Ana
 
@@ -1112,6 +1133,10 @@ test("control: el GM sí recibe los CANARIO (el detector funciona)", async ({ pa
   await expect(page.locator("main")).toContainText("CANARIO-7e5b1a94-arena");
   await expect(page.locator("main")).toContainText("hoy · Arena");
   expect(leaks.some((leak) => leak.includes("000000000d90"))).toBe(true);
+  // F11d: y la misión oculta con su página, y las fechas sugeridas
+  await page.goto("/w/eldoria/misiones");
+  await expect(page.locator("main")).toContainText("CANARIO-9d4f2a6e-mision");
+  expect((await leaksSoFar()).some((leak) => leak.includes("/misiones"))).toBe(true);
 });
 
 test("Bruno ve lo de Tork en la página de NPC, pero no lo de Lyra ni lo oculto", async ({
@@ -1132,6 +1157,12 @@ test("Bruno ve lo de Tork en la página de NPC, pero no lo de Lyra ni lo oculto"
     "CANARIO-conexion", // las conexiones manuales ocultas del grafo (solo del GM)
     "CANARIO-6b1d9f3a", // la luna secreta del calendario (solo del GM)
     "CANARIO-3d7a9c52", // el evento oculto de la línea de tiempo y su carril (solo del GM)
+    "CANARIO-9d4f2a6e", // F11d: la misión oculta
+    "CANARIO-5c2e8b17", // F11d: la página de «Escoltar…» (a él le llega como «???»)
+    "CANARIO-3b8e6f10", // F11d: la página de la misión oculta
+    "Cartas para el norte", // F11d: disponible solo en «Solo de Ana», donde él no juega
+    "436611", // F11d: las fechas sugeridas de las misiones
+    "437123",
   ]);
   await signIn(page, "bruno@wiki.local");
   await page.goto(NPC_PAGE);
@@ -1169,6 +1200,11 @@ test("Bruno ve lo de Tork en la página de NPC, pero no lo de Lyra ni lo oculto"
   // (Bruno juega en Arena: el evento «CANARIO-7e5b1a94-arena» sí le llega; el oculto del GM, no. Y no recibe lo de «Solo de Ana»)
   await expect.soft(page.locator("main")).not.toContainText(/CANARIO-(?!7e5b1a94)/);
   await expect.soft(page.locator("main")).not.toContainText("Lyra vuelve sola");
+  // F11d: su diario trae «Escoltar…» (Los Lobos) y nada de «Solo de Ana» ni de lo oculto
+  await page.goto("/w/eldoria/misiones");
+  await expect(page.locator("main")).toContainText("Escoltar a la Capitana Vesna");
+  await expect.soft(page.locator("main")).not.toContainText("Cartas para el norte");
+  await expect.soft(page.locator("main")).not.toContainText("CANARIO-9d4f2a6e");
   // F10b: el grafo de Bruno trae lo revelado a todos («Aliados»), nunca las manuales ocultas ni su página huérfana
   await page.goto("/w/eldoria/grafo");
   const brunoCanvas = page.locator("[data-graph-ready]:visible");

@@ -24,12 +24,26 @@ import {
 } from "@/lib/timeline/partidas";
 import type { CampaignScope, Lane, TimelineInfo } from "@/lib/timeline/types";
 import type { AudienceGroups } from "@/lib/visibility";
+import { writeProposed } from "@/lib/quests/proposal";
 import { deleteEvent, saveEvent, saveEventInPlaythroughs } from "@/server/actions/timelines";
 import type { ExpansionOption } from "@/server/queries/expansions";
 import { button, danger, field, heading, primary } from "./styles";
 import { useTimelineRun } from "./use-timeline-run";
 
 const text = es.timeline.edit;
+
+/** Lo que cambia el formulario cuando el evento se propone desde una misión (F11d). */
+export type EventProposal = {
+  title: string;
+  playthroughName: string;
+  saveLabel: string;
+  updateLabel: string;
+  skipLabel: string;
+  /** Cambia el estado de la misión con este evento; devuelve el error, o null si salió bien. */
+  after: (eventId: string) => Promise<string | null>;
+  /** Cambia el estado sin evento nuevo (o con el que ya se guardó); devuelve el error, o null. */
+  skip: (eventId: string | null) => Promise<string | null>;
+};
 
 // Crear o editar un evento. No depende de la pantalla de la línea: recibe las líneas que se pueden elegir con sus
 // calendarios y carriles. Sin <form>: Enter en un campo no envía nada.
@@ -42,6 +56,7 @@ export function EventForm({
   expansions,
   initial,
   campaigns,
+  proposal,
   onDone,
 }: {
   worldSlug: string;
@@ -55,6 +70,8 @@ export function EventForm({
   initial: EventInitial;
   /** Con su inicio y sus partidas: de ahí sale si hay que preguntar a qué partida va el evento. */
   campaigns: CampaignScope[];
+  /** Un evento propuesto desde una misión (F11d): la partida es la de la misión y el estado se cambia al guardar. */
+  proposal?: EventProposal | undefined;
   onDone: () => void;
 }) {
   const [timelineId, setTimelineId] = useState(initial.timelineId ?? timelines[0]?.id ?? "");
@@ -71,6 +88,8 @@ export function EventForm({
       : undefined,
   );
   const { run, error, setError, pending } = useTimelineRun();
+  // el evento ya creado por este formulario: si lo que sigue falla, reintentar lo actualiza en vez de duplicarlo
+  const [savedId, setSavedId] = useState<string | null>(null);
 
   if (!timeline || !calendar) return null;
   const edit = (change: Partial<EventDraft>) => setDraft((now) => ({ ...now, ...change }));
@@ -78,13 +97,23 @@ export function EventForm({
   const pageTitle = picked === undefined ? (initial.pageTitle ?? null) : (picked?.title ?? null);
 
   const day = draft.start.day;
-  const asks = day !== null && mustChoosePlaythrough(day, campaigns);
+  // un evento propuesto ya sabe de qué partida es: no se pregunta
+  const asks = !proposal && day !== null && mustChoosePlaythrough(day, campaigns);
   const options = asks ? partidaOptions(day, campaigns, initial) : [];
   const choice = clampChoice(
     partidaPicked,
     options.map((one) => one.id),
   );
-  const planned = partidaPlan({ asks, editing, choice });
+  const planned: ReturnType<typeof partidaPlan> = proposal
+    ? {
+        ok: true,
+        plan: {
+          mode: "one",
+          // uno nuevo va a la partida de la misión; uno guardado conserva la suya
+          ...(!editing && initial.playthroughId ? { playthroughId: initial.playthroughId } : {}),
+        },
+      }
+    : partidaPlan({ asks, editing, choice });
 
   const save = async () => {
     if (!planned.ok) {
@@ -103,7 +132,7 @@ export function EventForm({
     }
     const pageId = pageToSend(initial, picked);
     const page = pageId !== undefined && { pageId };
-    const saved = await run(() =>
+    const write = () =>
       plan.mode === "many"
         ? saveEventInPlaythroughs({
             worldSlug,
@@ -114,12 +143,21 @@ export function EventForm({
           })
         : saveEvent({
             worldSlug,
-            id: initial.id ?? null,
+            id: initial.id ?? savedId,
             timelineId: timeline.id,
             ...result.value,
             ...page,
             ...(plan.playthroughId !== undefined && { playthroughId: plan.playthroughId }),
-          }),
+          });
+    const saved = await run(() =>
+      proposal
+        ? writeProposed({
+            write,
+            knownId: initial.id ?? savedId,
+            remember: setSavedId,
+            after: proposal.after,
+          })
+        : write(),
     );
     if (saved) onDone();
   };
@@ -130,7 +168,8 @@ export function EventForm({
     if (await run(() => deleteEvent({ worldSlug, id }))) onDone();
   };
 
-  const title = editing ? text.editEvent : text.newEvent;
+  const title = proposal?.title ?? (editing ? text.editEvent : text.newEvent);
+  const saveLabel = proposal && (editing || savedId) ? proposal.updateLabel : proposal?.saveLabel;
   const warning = lineWarning(timeline.visibility, draft.visibility.visibility);
   return (
     <section
@@ -250,6 +289,12 @@ export function EventForm({
         </label>
       )}
 
+      {proposal && (
+        <p className="text-wiki-muted text-xs break-words">
+          {es.quests.proposal.inPlaythrough(proposal.playthroughName)}
+        </p>
+      )}
+
       {asks && (
         <PartidaField
           options={options}
@@ -294,12 +339,28 @@ export function EventForm({
           onClick={() => void save()}
           className={primary}
         >
-          {pending ? text.saving : text.save}
+          {pending ? text.saving : (saveLabel ?? text.save)}
         </button>
+        {proposal && (
+          <button
+            type="button"
+            disabled={pending}
+            onClick={async () => {
+              const done = await run(async () => {
+                const failed = await proposal.skip(initial.id ?? savedId);
+                return failed ? { ok: false as const, error: failed } : { ok: true as const };
+              });
+              if (done) onDone();
+            }}
+            className={button}
+          >
+            {proposal.skipLabel}
+          </button>
+        )}
         <button type="button" disabled={pending} onClick={onDone} className={button}>
           {text.cancel}
         </button>
-        {editing && (
+        {editing && !proposal && (
           <button
             type="button"
             disabled={pending}

@@ -849,3 +849,34 @@ values
   ('e1d00000-0000-4000-8000-000000007118', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000007100',
    null, 'Lyra vuelve sola', 'Solo de Ana.', null,
    432700, null, 'year', 'all', 'e1d00000-0000-4000-8000-0000000000d2');
+
+-- ── Misiones y diario de misiones (F11d) ──────────────────────────────
+-- Tres misiones en «La guerra del norte» (Los Lobos y Solo de Ana). Sin fila en playthrough_quests = oculta.
+--   · «Escoltar a la Capitana Vesna»: en curso en «Los Lobos»; su página está oculta (Ana y Bruno la ven como «???»,
+--     sin id ni título; desde ahí pueden pedir información). Lleva fechas sugeridas (436611…) que nunca les llegan.
+--   · «Cartas para el norte»: disponible solo en «Solo de Ana» y oculta en «Los Lobos» (Bruno juega Los Lobos: nunca
+--     la recibe). La requiere «Escoltar…»: el enlace no llega mientras una punta esté oculta en esa partida.
+--   · «CANARIO-9d4f2a6e-mision»: oculta en las dos (sin fila), con una página oculta y fechas sugeridas (437123…).
+--     Ni Ana ni Bruno pueden recibir su título, su página (título ni id 00000071a2) ni sus fechas.
+insert into public.pages (id, world_id, kind, title, visibility, position, created_by) values
+  ('e1d00000-0000-4000-8000-0000000071a1', 'e1d00000-0000-4000-8000-000000000001', 'page',
+   'Bitácora de la escolta CANARIO-5c2e8b17-pagina-mision', 'gm', 'a6', 'aaaaaaaa-0000-4000-8000-000000000001'),
+  ('e1d00000-0000-4000-8000-0000000071a2', 'e1d00000-0000-4000-8000-000000000001', 'page',
+   'Plan secreto CANARIO-3b8e6f10-pagina-oculta', 'gm', 'a7', 'aaaaaaaa-0000-4000-8000-000000000001');
+insert into public.quests (id, world_id, campaign_id, title, page_id, requirements, rewards,
+                           suggested_start_day, suggested_end_day, position) values
+  ('e1d00000-0000-4000-8000-000000007201', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-0000000000c1',
+   'Escoltar a la Capitana Vesna', 'e1d00000-0000-4000-8000-0000000071a1',
+   'Llegar a Puerto Niebla antes de que cierren las puertas.', '200 coronas y el favor de Vesna.',
+   436611, 436999, 'a0'),
+  ('e1d00000-0000-4000-8000-000000007202', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-0000000000c1',
+   'Cartas para el norte', null, 'Un caballo y un sello real.', 'Un mapa del paso.', null, null, 'a1'),
+  ('e1d00000-0000-4000-8000-000000007203', 'e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-0000000000c1',
+   'CANARIO-9d4f2a6e-mision', 'e1d00000-0000-4000-8000-0000000071a2',
+   'Nadie debe saberlo.', 'Un secreto.', 437123, 437456, 'a2');
+insert into public.quest_links (world_id, from_quest_id, to_quest_id, kind) values
+  ('e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000007202',
+   'e1d00000-0000-4000-8000-000000007201', 'requires');
+insert into public.playthrough_quests (playthrough_id, quest_id, world_id, status) values
+  ('e1d00000-0000-4000-8000-0000000000d1', 'e1d00000-0000-4000-8000-000000007201', 'e1d00000-0000-4000-8000-000000000001', 'active'),
+  ('e1d00000-0000-4000-8000-0000000000d2', 'e1d00000-0000-4000-8000-000000007202', 'e1d00000-0000-4000-8000-000000000001', 'available');

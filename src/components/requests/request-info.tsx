@@ -8,6 +8,7 @@ import {
   createKnowledgeRequest,
   createKnowledgeRequestFromEvent,
   createKnowledgeRequestFromMention,
+  requestFromQuest,
 } from "@/server/actions/requests";
 import { ASK_ABOUT_EVENT, type AskAboutDetail } from "./ask-about-button";
 
@@ -34,7 +35,14 @@ export function RequestInfo({
   showButton = true,
   ...target
 }: (
-  { pageId: string; event?: never } | { event: { id: string; title: string }; pageId?: never }
+  | { pageId: string; event?: never; quest?: never }
+  | { event: { id: string; title: string }; pageId?: never; quest?: never }
+  | {
+      /** El «???» de una misión del diario (F11d): su partida y su id; la base sabe a qué página apunta. */
+      quest: { playthroughId: string; id: string; title: string };
+      pageId?: never;
+      event?: never;
+    }
 ) & {
   worldSlug: string;
   /** Entradas del diario del personaje activo, para usarlas como prueba. */
@@ -42,7 +50,7 @@ export function RequestInfo({
   /** En su propio diario no hay "Solicitar información" de la página (sí desde un "???"). */
   showButton?: boolean;
 }) {
-  const { pageId, event: timelineEvent } = target;
+  const { pageId, event: timelineEvent, quest } = target;
   const onPage = pageId !== undefined;
   const [open, setOpen] = useState(false);
   const [part, setPart] = useState<Part | null>(null);
@@ -181,27 +189,35 @@ export function RequestInfo({
         event.preventDefault();
         startBusy(async () => {
           setError(null);
-          const outcome = timelineEvent
-            ? await createKnowledgeRequestFromEvent({
+          const outcome = quest
+            ? await requestFromQuest({
                 worldSlug,
-                eventId: timelineEvent.id,
+                playthroughId: quest.playthroughId,
+                questId: quest.id,
                 message,
                 evidence,
               })
-            : part?.kind === "mention"
-              ? await createKnowledgeRequestFromMention({
+            : timelineEvent
+              ? await createKnowledgeRequestFromEvent({
                   worldSlug,
-                  ref: part.ref,
+                  eventId: timelineEvent.id,
                   message,
                   evidence,
                 })
-              : await createKnowledgeRequest({
-                  worldSlug,
-                  pageId: target.pageId!,
-                  message,
-                  sourceBlockId: part?.blockId ?? null,
-                  evidence,
-                });
+              : part?.kind === "mention"
+                ? await createKnowledgeRequestFromMention({
+                    worldSlug,
+                    ref: part.ref,
+                    message,
+                    evidence,
+                  })
+                : await createKnowledgeRequest({
+                    worldSlug,
+                    pageId: target.pageId!,
+                    message,
+                    sourceBlockId: part?.blockId ?? null,
+                    evidence,
+                  });
           if (!outcome.ok) {
             setError(outcome.error);
             return;
@@ -215,7 +231,11 @@ export function RequestInfo({
     >
       <p className="font-bold">{es.requests.title}</p>
       <p className="text-wiki-muted text-xs">{es.requests.hint}</p>
-      {timelineEvent ? (
+      {quest ? (
+        <p className="text-wiki-muted text-xs break-words">
+          {es.requests.aboutQuest} {quest.title}
+        </p>
+      ) : timelineEvent ? (
         <p className="text-wiki-muted text-xs break-words">
           {es.requests.aboutEvent} {timelineEvent.title}
         </p>

@@ -88,6 +88,7 @@ wiki-rol/
 │   │       ├── calendario/                    # Calendario del mundo (F11a): grilla del mes con las fases de las lunas, para todos
 │   │       ├── ajustes/calendarios/           # Editor de calendarios (F11a, solo GM)
 │   │       ├── linea/                         # Línea de tiempo del mundo (F11b): `?linea=` elige cuál
+│   │       ├── misiones/                      # Misiones (F11d): el GM ve la biblioteca y el tablero (`?campana=` elige la campaña); un jugador (o el GM «viendo como») ve el diario de misiones
 │   │       ├── grafo/                         # Grafo de conexiones (F10a): pantalla y filtros por la dirección
 │   │       ├── mazmorras/[dungeonId]/         # Mazmorras (etapas 1 a 3): la lista y la pantalla de una mazmorra (el GM ve el editor; un jugador, la vista de jugador) (`?piso=` elige el piso; la página carga también el estado de la partida en curso y, para el GM, la lista de jugadores de la partida)
 │   │       ├── simulador/                     # Simulador de combate (parte 1, solo GM): armar bandos, pelea única y paso a paso
@@ -106,6 +107,7 @@ wiki-rol/
 │   │   ├── combat/               # Simulador de combate (parte 1): armado de bandos, enemigo rápido, editor «¿Y si…?», corrida y registro (partes *View puras) — lógica en lib/combat/ y engines/combat/
 │   │   ├── dungeons/             # Mazmorras (etapas 1, 2a, 2b y 3, con la vista de jugadores en `player-*.tsx`): plano SVG, ficha, barra de herramientas, gestos, formularios, generador, bloque y modo «Dirigir» (barra, panel, pincel de niebla, fichas de jugadores, ganchos; partes *View puras y testeables) — lógica pura en lib/dungeons/
 │   │   ├── timeline/             # Línea de tiempo (F11b): pantalla, lienzo, lista, formularios y «Agregar a la línea de tiempo»; F11c: filtro y marcas (inicio, «hoy»), «¿De qué partida es?», copiar/convertir y «En tu partida…» — cuentas en engines/timeline y lib/timeline
+│   │   ├── quests/               # Misiones (F11d): pantalla, biblioteca, formulario, enlaces, tablero, evento propuesto, «Eventos predeterminados», diario del jugador y «Solicitar información» desde un «???» — lógica en lib/quests
 │   │   ├── calendar/             # Calendarios (F11a): pantalla, mes, dibujo de la luna, editor y campos de una fecha — cuentas en engines/calendar y lib/calendar
 │   │   └── shell/                # Sidebar, Topbar, Breadcrumbs, CommandPalette
 │   ├── features/                 # Un directorio por dominio (vertical slices)
@@ -157,6 +159,7 @@ wiki-rol/
 │   ├── lib/                      # Utilidades compartidas (cliente y servidor)
 │   │   ├── graph/                # Grafo (F10a), lógica pura: tipos y lectura de la respuesta, parámetros de la dirección, estilo (tamaños, colores con contraste, aristas, íconos) y elementos de Cytoscape
 │   │   ├── timeline/             # F11b, lógica pura: lectura de list_timelines/get_timeline, borrador del evento y cómo se ve; F11c: `partidas.ts` (¿hay que preguntar la partida?, filtros y marcas)
+│   │   ├── quests/               # F11d, lógica pura: tipos y lectura de la biblioteca y del diario, reglas del tablero (¿pide evento?, pendientes, «hoy»), borrador del evento propuesto y esquemas Zod
 │   │   ├── calendar/             # F11a, lógica pura: borrador del editor, escritura y filtro de una fecha, lectura de get_calendars
 │   │   ├── fog/                  # Niebla de guerra (F9b), lógica pura: máscara (grilla de bits), historial, esquema Zod, elección de partida
 │   │   ├── combat/               # Simulador de combate (parte 1), lógica pura: registro en español, ficha → combatiente y mapa de stats
