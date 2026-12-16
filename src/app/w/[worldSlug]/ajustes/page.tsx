@@ -7,6 +7,7 @@ import { ConfirmButton } from "@/components/pages/confirm-button";
 import { CharacterForm } from "@/components/settings/character-form";
 import { AbilityPolicySetting } from "@/components/settings/ability-policy-setting";
 import { CombatSettings } from "@/components/settings/combat-settings";
+import { ExportWorldSection } from "@/components/settings/export-world-section";
 import { NotifyRevealsToggle } from "@/components/settings/notify-reveals-toggle";
 import { StatusSelect } from "@/components/settings/status-select";
 import { TrashByName } from "@/components/settings/trash-by-name";
@@ -268,6 +269,10 @@ async function SettingsContent({ params }: { params: Promise<{ worldSlug: string
             </li>
           ))}
         </ul>
+      </Section>
+
+      <Section title={es.export.title}>
+        <ExportWorldSection worldSlug={world.slug} />
       </Section>
 
       <Section title={es.trash.dangerZone}>
