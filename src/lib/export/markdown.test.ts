@@ -164,4 +164,50 @@ describe("pageToMarkdown", () => {
     );
     expect(md).toContain("- padre\n  - hijo A\n    - nieto\n  - hijo B");
   });
+
+  it("anida una lista numerada con 3 espacios", () => {
+    const md = pageToMarkdown(
+      base([
+        block("numbered_item", rich(txt("a")), null, "0001", "x1"),
+        block("numbered_item", rich(txt("b")), "x1", "0001", "x2"),
+      ]),
+    );
+    expect(md.endsWith("\n\n1. a\n   1. b\n")).toBe(true);
+  });
+
+  it("un hijo de un párrafo va al mismo nivel tras una línea en blanco", () => {
+    const md = pageToMarkdown(
+      base([
+        block("paragraph", rich(txt("p")), null, "0001", "y1"),
+        block("bulleted_item", rich(txt("c")), "y1", "0001", "y2"),
+      ]),
+    );
+    expect(md.endsWith("\n\np\n\n- c\n")).toBe(true);
+  });
+
+  it("los hijos de un toggle no se sangran", () => {
+    const md = pageToMarkdown(
+      base([
+        block("toggle", rich(txt("t")), null, "0001", "z1"),
+        block("paragraph", rich(txt("dentro")), "z1", "0001", "z2"),
+      ]),
+    );
+    expect(md.endsWith("\n\n> [Bloque toggle: ver datos/blocks.json]\n\ndentro\n")).toBe(true);
+  });
+
+  it("usa una cerca más larga si el código tiene tres comillas invertidas", () => {
+    const md = pageToMarkdown(base([block("code", { code: "a ``` b", language: "md" })]));
+    expect(md).toContain("````md\na ``` b\n````");
+  });
+
+  it("arma un documento completo", () => {
+    const md = pageToMarkdown(
+      base([block("heading_1", rich(txt("Hola"))), block("paragraph", rich(txt("texto")))], {
+        properties: [{ label: "Nivel", value: 3 }],
+      }),
+    );
+    expect(md).toBe(
+      '---\ntitle: "Aldric"\nvisibility: gm_only\nNivel: 3\n---\n\n# Hola\n\ntexto\n',
+    );
+  });
 });

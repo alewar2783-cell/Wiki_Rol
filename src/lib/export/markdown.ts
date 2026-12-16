@@ -98,11 +98,14 @@ function blockLines(block: ExportBlock, ctx: Ctx): { lines: string[]; list: bool
       };
     case "quote":
       return { lines: split(richOf(block, ctx)).map((l) => `> ${l}`), list: false };
-    case "code":
+    case "code": {
+      const longest = Math.max(0, ...(str(c.code).match(/`+/g) ?? []).map((m) => m.length));
+      const fence = "`".repeat(Math.max(3, longest + 1));
       return {
-        lines: [`\`\`\`${str(c.language)}`, ...split(str(c.code)), "```"],
+        lines: [`${fence}${str(c.language)}`, ...split(str(c.code)), fence],
         list: false,
       };
+    }
     case "divider":
       return { lines: ["---"], list: false };
     case "image": {
@@ -134,8 +137,14 @@ function renderLevel(
   for (const block of byParent.get(parentId) ?? []) {
     const { lines, list } = blockLines(block, ctx);
     for (const line of lines) out.push(line === "" ? "" : indent + line);
-    out.push(...renderLevel(block.id, byParent, ctx, `${indent}  `));
-    if (!list) out.push("");
+    if (list) {
+      // un hijo de lista se anida por el ancho de su marcador ("- " = 2, "1. " = 3)
+      const width = block.type === "numbered_item" ? 3 : 2;
+      out.push(...renderLevel(block.id, byParent, ctx, indent + " ".repeat(width)));
+    } else {
+      // fuera de una lista los hijos van al mismo nivel, después de una línea en blanco
+      out.push("", ...renderLevel(block.id, byParent, ctx, indent));
+    }
   }
   return out;
 }

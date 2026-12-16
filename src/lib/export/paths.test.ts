@@ -12,6 +12,23 @@ describe("safeName", () => {
   it("recorta a 80 caracteres", () => {
     expect(safeName("a".repeat(200))).toHaveLength(80);
   });
+  it("antepone un guion a los nombres reservados de Windows", () => {
+    for (const n of ["CON", "prn", "AUX", "NUL", "COM1", "com9", "LPT1", "lpt9", "CON.txt"])
+      expect(safeName(n)).toBe(`-${n}`);
+    expect(safeName("CONSOLA")).toBe("CONSOLA");
+  });
+  it("saca puntos y espacios del final", () => {
+    expect(safeName("Aldric. . ")).toBe("Aldric");
+    expect(safeName("  hola  ")).toBe("hola");
+  });
+  it("un nombre solo de puntos no sale de la carpeta", () => {
+    for (const n of [".", "..", "...", " .. "]) expect(safeName(n)).toBe("sin-titulo");
+  });
+  it("no corta un par sustituto al recortar", () => {
+    const out = safeName("😀".repeat(100));
+    expect(Array.from(out)).toHaveLength(80);
+    expect(out).toBe("😀".repeat(80));
+  });
   it("un título vacío pasa a sin-titulo", () => {
     expect(safeName("")).toBe("sin-titulo");
     expect(safeName("   ")).toBe("sin-titulo");

@@ -1,7 +1,12 @@
-/** Un nombre de archivo que sirve en cualquier sistema: sin / \ : * ? " < > | ni caracteres de control. */
+const RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i;
+
+/** Un nombre de archivo que sirve en cualquier sistema: sin / \ : * ? " < > |, sin control, sin puntos ni espacios al final, sin nombres reservados de Windows. */
 export function safeName(title: string): string {
-  const clean = title.replace(/[/\\:*?"<>|\u0000-\u001f\u007f]/g, "-").slice(0, 80);
-  return clean.trim() === "" ? "sin-titulo" : clean;
+  const cut = (text: string) => Array.from(text).slice(0, 80).join("");
+  const trimEnd = (text: string) => text.replace(/[. ]+$/, "");
+  const clean = trimEnd(cut(title.replace(/[/\\:*?"<>|\u0000-\u001f\u007f]/g, "-").trim()));
+  if (clean === "" || /^\.+$/.test(clean)) return "sin-titulo";
+  return RESERVED.test(clean) ? `-${clean}` : clean;
 }
 
 /**
