@@ -29,6 +29,15 @@ function builder(table: string) {
 vi.mock("@/server/supabase", () => ({
   createSupabaseServerClient: async () => ({
     from: (table: string) => builder(table),
+    rpc: async (fn: string, args: Record<string, unknown>) => {
+      const table = String(args.p_table);
+      mocks.calls.push({ table, op: fn, args: [args] });
+      if (fn === "export_world_count") {
+        const r = mocks.results[table];
+        return { data: r?.count ?? 0, error: r?.error ?? null };
+      }
+      return mocks.results[table] ?? { data: [], error: null };
+    },
     storage: { from: () => ({ createSignedUrl: mocks.signed }) },
   }),
 }));
@@ -82,8 +91,12 @@ describe("exportWorldChunk", () => {
     };
     const out = await exportWorldChunk("eldoria", "pages", 0);
     expect(out).toEqual({ rows: [{ id: "a", deleted_at: null }], next: null });
-    expect(mocks.calls.find((c) => c.op === "range")?.args).toEqual([0, 999]);
-    expect(mocks.calls.find((c) => c.op === "eq")?.args).toEqual(["world_id", "w1"]);
+    expect(mocks.calls.find((c) => c.op === "export_world_rows")?.args[0]).toMatchObject({
+      p_world_id: "w1",
+      p_table: "pages",
+      p_offset: 0,
+      p_limit: 1000,
+    });
   });
 
   test("un lote lleno devuelve next = offset + 1000", async () => {
@@ -94,7 +107,9 @@ describe("exportWorldChunk", () => {
     const out = await exportWorldChunk("eldoria", "blocks", 2000);
     expect(out?.rows).toHaveLength(1000);
     expect(out?.next).toBe(3000);
-    expect(mocks.calls.find((c) => c.op === "range")?.args).toEqual([2000, 2999]);
+    expect(mocks.calls.find((c) => c.op === "export_world_rows")?.args[0]).toMatchObject({
+      p_offset: 2000,
+    });
   });
 
   test("corta el lote por presupuesto de bytes y next avanza sobre lo consumido", async () => {
@@ -118,7 +133,10 @@ describe("exportWorldChunk", () => {
   test("el mundo se filtra por id", async () => {
     mocks.results.worlds = { data: [{ id: "w1" }], error: null };
     await exportWorldChunk("eldoria", "worlds", 0);
-    expect(mocks.calls.find((c) => c.op === "eq")?.args).toEqual(["id", "w1"]);
+    expect(mocks.calls.find((c) => c.op === "export_world_rows")?.args[0]).toMatchObject({
+      p_world_id: "w1",
+      p_table: "worlds",
+    });
   });
 
   test("un error de la base da null", async () => {

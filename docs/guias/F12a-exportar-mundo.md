@@ -60,3 +60,7 @@ compartas con ellos ni lo subas a un lugar público.
 - **La guía del respaldo automático de la base (BAK-03).**
 
 No hay migración de base: no hace falta `db push`.
+
+## Cómo lee la base
+
+El rol normal (`authenticated`) no puede hacer `select *` en muchas tablas (columnas como `visibility` o `deleted_at` no tienen permiso). Por eso las filas se leen con dos funciones de la base, `export_world_count` y `export_world_rows` (migración `20261216130000_export_world.sql`): solo el GM del mundo puede llamarlas, solo aceptan tablas de la lista permitida y solo leen. Tests: `supabase/tests/export_world.test.sql`.

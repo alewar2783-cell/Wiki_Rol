@@ -1,11 +1,11 @@
 "use server";
 
 import { z } from "zod";
-import { EXPORT_TABLES, exportFilterColumn, WORLD_ROW } from "@/lib/export/tables";
+import { EXPORT_TABLES, WORLD_ROW } from "@/lib/export/tables";
 import { getWorldContext } from "@/server/queries/worlds";
 import { createSupabaseServerClient } from "@/server/supabase";
 
-// Exportar el mundo (F12a). Solo el GM; con SU sesión, así que RLS sigue mandando. Las tres acciones devuelven
+// Exportar el mundo (F12a). Solo el GM; con SU sesión. Las filas salen de las funciones `export_world_count` y `export_world_rows` (migración 20261216130000), que revisan que sea GM del mundo. Las tres acciones devuelven
 // null ante una entrada inválida, un usuario que no es GM o un error: nunca dicen por qué. Solo LEEN (nunca
 // escriben, ni en `maps` ni en `map_fog`).
 
@@ -41,12 +41,12 @@ export async function exportWorldPlan(worldSlug: string): Promise<{
 
     const tables: { name: string; count: number }[] = [];
     for (const t of ALL_TABLES) {
-      const { count, error } = await supabase
-        .from(t.name as never)
-        .select("*", { count: "exact", head: true })
-        .eq(exportFilterColumn(t), world.id);
+      const { data, error } = await supabase.rpc(
+        "export_world_count" as never,
+        { p_world_id: world.id, p_table: t.name } as never,
+      );
       if (error) return null;
-      tables.push({ name: t.name, count: count ?? 0 });
+      tables.push({ name: t.name, count: Number(data ?? 0) });
     }
 
     // Los archivos (sin papelera), de a 1 000 porque la API corta ahí.
@@ -85,13 +85,18 @@ export async function exportWorldChunk(
   if (!world) return null;
   try {
     const supabase = await createSupabaseServerClient();
-    let query = supabase
-      .from(spec.name as never)
-      .select("*")
-      .eq(exportFilterColumn(spec), world.id);
-    for (const col of spec.order) query = query.order(col);
-    const { data, error } = await query.range(offset, offset + CHUNK - 1);
-    if (error || !data) return null;
+    // Por una función de la base (solo GM): el rol normal no puede leer todas las columnas con `select *`.
+    const { data, error } = await supabase.rpc(
+      "export_world_rows" as never,
+      {
+        p_world_id: world.id,
+        p_table: spec.name,
+        p_order: spec.order,
+        p_offset: offset,
+        p_limit: CHUNK,
+      } as never,
+    );
+    if (error || !Array.isArray(data)) return null;
 
     const raw = data as unknown as Record<string, unknown>[];
     const omit = spec.omit ?? [];
