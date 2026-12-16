@@ -58,7 +58,7 @@ async function inWorld(
 ): Promise<QuestOutcome> {
   const world = await getWorldContext(slug);
   if (!world) return failure(es.quests.errors.onlyGm);
-  if (await getViewAs(world)) return failure(es.dice.errors.viewAs);
+  if (await getViewAs(world)) return failure(es.quests.errors.viewAs);
   if (world.myRole !== "gm") return failure(es.quests.errors.onlyGm);
   return write(await createSupabaseServerClient(), world.id);
 }
@@ -329,7 +329,7 @@ const eventContextInput = z.object({ worldSlug, eventId: z.guid().nullish() });
 async function gmWorld(slug: string) {
   const world = await getWorldContext(slug);
   if (!world) return bad(es.quests.errors.onlyGm);
-  if (await getViewAs(world)) return bad(es.dice.errors.viewAs);
+  if (await getViewAs(world)) return bad(es.quests.errors.viewAs);
   return world.myRole === "gm" ? world : bad(es.quests.errors.onlyGm);
 }
 

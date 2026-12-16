@@ -1,3 +1,4 @@
+import { es } from "@/i18n/es";
 import type { TimelineOutcome } from "@/server/actions/timelines";
 
 /**
@@ -14,7 +15,8 @@ export async function writeProposed(input: {
   const outcome = await input.write();
   if (!outcome.ok) return outcome;
   const eventId = outcome.id ?? input.knownId;
-  if (!eventId) return outcome;
+  // sin id no hay con qué enlazar la misión: mejor avisar que cambiar el estado a medias
+  if (!eventId) return { ok: false, error: es.quests.errors.generic };
   input.remember(eventId);
   const failed = await input.after(eventId);
   return failed ? { ok: false, error: failed } : outcome;

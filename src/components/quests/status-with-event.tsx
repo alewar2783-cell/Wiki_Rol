@@ -3,7 +3,14 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { es } from "@/i18n/es";
-import { eventDraftFor, eventInitialFor, needsEvent, statusOf, todayOf } from "@/lib/quests/rules";
+import {
+  changeBlocked,
+  eventDraftFor,
+  eventInitialFor,
+  needsEvent,
+  statusOf,
+  todayOf,
+} from "@/lib/quests/rules";
 import type { Quest, QuestState, QuestStatus } from "@/lib/quests/types";
 import {
   loadQuestEventEditor,
@@ -230,7 +237,10 @@ export function useStatusChange({
   // la misión que se está cambiando: el error se muestra en su fila
   const [source, setSource] = useState<string | null>(null);
 
+  const blocked = changeBlocked({ proposalOpen: proposal !== null, pending });
   const request = async (quest: Quest, to: QuestStatus) => {
+    // otra propuesta reemplazaría a la abierta y se perdería el evento que ya guardó
+    if (blocked) return;
     setSource(quest.id);
     if (needsEvent(statusOf(states, playthroughId, quest.id), to)) {
       setProposal({ quest, to });
@@ -245,7 +255,7 @@ export function useStatusChange({
     setSource(null);
     onChanged?.();
   };
-  return { request, proposal, close, error, pending, source };
+  return { request, proposal, close, error, pending: blocked, source };
 }
 
 /** Donde se abre la propuesta de evento cuando `useStatusChange` pide una. */

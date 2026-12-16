@@ -137,3 +137,8 @@ export function defaultPlaythrough(campaigns: CampaignScope[], filter: ScopeFilt
   }
   return null;
 }
+
+/** Con una propuesta de evento abierta o un cambio en marcha no se acepta otro: se perdería el evento ya guardado. */
+export function changeBlocked(state: { proposalOpen: boolean; pending: boolean }): boolean {
+  return state.proposalOpen || state.pending;
+}

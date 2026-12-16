@@ -50,4 +50,16 @@ describe("writeProposed", () => {
     expect(result).toEqual({ ok: false, error: "no se pudo" });
     expect(remember).toHaveBeenCalledWith("e1");
   });
+
+  test("si no hay ningún id para enlazar, falla en vez de seguir", async () => {
+    const after = vi.fn(async () => null);
+    const result = await writeProposed({
+      write: async () => ({ ok: true }),
+      knownId: null,
+      remember: vi.fn(),
+      after,
+    });
+    expect(result.ok).toBe(false);
+    expect(after).not.toHaveBeenCalled();
+  });
 });

@@ -3361,6 +3361,7 @@ export const es = {
     },
     errors: {
       onlyGm: "Solo el GM puede cambiar las misiones.",
+      viewAs: "En «Ver como…» solo se mira: volvé a ver como GM para cambiar las misiones.",
       invalid: "Hay algo que no es válido. Revisá los datos.",
       endBeforeStart: "El fin no puede ser anterior al inicio.",
       endNeedsStart: "Para poner un fin, poné también el inicio.",

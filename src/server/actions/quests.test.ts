@@ -159,7 +159,7 @@ describe("quién puede", () => {
 
   test.each(all.map((run, at) => [at, run] as const))("«ver como» no (%i)", async (_at, run) => {
     mocks.getViewAs.mockResolvedValue({ participationId: "x" });
-    expect(await run()).toEqual(failure(es.dice.errors.viewAs));
+    expect(await run()).toEqual(failure(es.quests.errors.viewAs));
     expect(writes()).toEqual([]);
     expect(rpcs).toEqual([]);
   });
@@ -492,7 +492,7 @@ describe("loadQuestEventEditor", () => {
     expect(await loadQuestEventEditor({ worldSlug })).toEqual(failure(errors.onlyGm));
     mocks.getWorldContext.mockResolvedValue({ id: "world-id", myRole: "gm" });
     mocks.getViewAs.mockResolvedValue({ participationId: "x" });
-    expect(await loadQuestEventEditor({ worldSlug })).toEqual(failure(es.dice.errors.viewAs));
+    expect(await loadQuestEventEditor({ worldSlug })).toEqual(failure(es.quests.errors.viewAs));
     mocks.getViewAs.mockResolvedValue(null);
     expect(await loadQuestEventEditor({ worldSlug, eventId: "x" })).toEqual(
       failure(errors.invalid),

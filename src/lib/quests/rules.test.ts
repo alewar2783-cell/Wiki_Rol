@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import {
   eventDraftFor,
   eventInitialFor,
+  changeBlocked,
   defaultPlaythrough,
   eventOf,
   launchTarget,
@@ -213,5 +214,13 @@ describe("questsView", () => {
     expect(questsView("gm", true)).toBe("diary");
     expect(questsView("player", false)).toBe("diary");
     expect(questsView("player", true)).toBe("diary");
+  });
+});
+
+describe("changeBlocked", () => {
+  test("bloquea con una propuesta abierta o un cambio en marcha", () => {
+    expect(changeBlocked({ proposalOpen: true, pending: false })).toBe(true);
+    expect(changeBlocked({ proposalOpen: false, pending: true })).toBe(true);
+    expect(changeBlocked({ proposalOpen: false, pending: false })).toBe(false);
   });
 });
