@@ -97,6 +97,24 @@ describe("exportWorldChunk", () => {
     expect(mocks.calls.find((c) => c.op === "range")?.args).toEqual([2000, 2999]);
   });
 
+  test("corta el lote por presupuesto de bytes y next avanza sobre lo consumido", async () => {
+    const fat = (i: number) => ({ id: String(i), mask: "x".repeat(1_400_000) });
+    mocks.results.map_fog = { data: [fat(0), fat(1), fat(2)], error: null };
+    const out = await exportWorldChunk("eldoria", "map_fog", 10);
+    expect(out?.rows).toHaveLength(2);
+    expect(out?.next).toBe(12);
+  });
+
+  test("siempre consume al menos una fila aunque sola pase el presupuesto", async () => {
+    mocks.results.map_fog = {
+      data: [{ id: "a", mask: "x".repeat(3_500_000) }, { id: "b" }],
+      error: null,
+    };
+    const out = await exportWorldChunk("eldoria", "map_fog", 0);
+    expect(out?.rows).toHaveLength(1);
+    expect(out?.next).toBe(1);
+  });
+
   test("el mundo se filtra por id", async () => {
     mocks.results.worlds = { data: [{ id: "w1" }], error: null };
     await exportWorldChunk("eldoria", "worlds", 0);

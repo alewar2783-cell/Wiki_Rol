@@ -75,6 +75,12 @@ describe("buildWorldZip", () => {
     expect(json(z, "manifest.json").tables.roll_log).toBe(2500);
   });
 
+  it("falla si un lote no avanza (next <= offset) en vez de ciclar", async () => {
+    const actions = fakeActions({ tables: { roll_log: [{ id: "a" }] } });
+    actions.chunk = async (_slug, _table, offset) => ({ rows: [{ id: "a" }], next: offset });
+    await expect(run(actions)).rejects.toThrow(/no avanza/);
+  });
+
   it("un archivo que falla dos veces queda en missing y en el manifest", async () => {
     const files = [
       { id: "a1", path: "w/x/a1.png", mime: "image/png", size: 3 },

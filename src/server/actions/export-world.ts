@@ -11,6 +11,7 @@ import { createSupabaseServerClient } from "@/server/supabase";
 
 const BUCKET = "world-assets";
 const CHUNK = 1000;
+const MAX_CHUNK_CHARS = 3_000_000;
 const MAX_URLS = 50;
 const URL_SECONDS = 10 * 60;
 
@@ -94,15 +95,26 @@ export async function exportWorldChunk(
 
     const raw = data as unknown as Record<string, unknown>[];
     const omit = spec.omit ?? [];
-    const rows = raw
-      .filter((r) => r.deleted_at == null)
-      .map((r) => {
-        if (omit.length === 0) return r;
+    // Presupuesto de bytes: la respuesta de una Server Action no puede pasar de ~4,5 MB, y hay tablas anchas.
+    const rows: Record<string, unknown>[] = [];
+    let used = 0;
+    let consumed = 0;
+    for (const r of raw) {
+      const size = JSON.stringify(r).length;
+      if (consumed > 0 && used + size > MAX_CHUNK_CHARS) break;
+      used += size;
+      consumed += 1;
+      if (r.deleted_at != null) continue;
+      if (omit.length === 0) {
+        rows.push(r);
+      } else {
         const copy = { ...r };
         for (const col of omit) delete copy[col];
-        return copy;
-      });
-    return { rows, next: raw.length < CHUNK ? null : offset + CHUNK };
+        rows.push(copy);
+      }
+    }
+    const more = consumed < raw.length || raw.length === CHUNK;
+    return { rows, next: more ? offset + consumed : null };
   } catch {
     return null;
   }

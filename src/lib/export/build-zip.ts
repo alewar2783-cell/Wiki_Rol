@@ -37,7 +37,7 @@ export type BuildWorldZipOptions = {
   signal: AbortSignal;
   onProgress: (p: ExportProgress) => void;
   actions?: ExportActions;
-  fetchFile?: (url: string) => Promise<Uint8Array>;
+  fetchFile?: (url: string, signal?: AbortSignal) => Promise<Uint8Array>;
 };
 
 const URL_BATCH = 50;
@@ -84,8 +84,8 @@ async function defaultActions(): Promise<ExportActions> {
   return { plan: m.exportWorldPlan, chunk: m.exportWorldChunk, fileUrls: m.exportWorldFileUrls };
 }
 
-async function defaultFetch(url: string): Promise<Uint8Array> {
-  const res = await fetch(url);
+async function defaultFetch(url: string, signal?: AbortSignal): Promise<Uint8Array> {
+  const res = await fetch(url, { signal });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return new Uint8Array(await res.arrayBuffer());
 }
@@ -135,6 +135,9 @@ export async function buildWorldZip(opts: BuildWorldZipOptions): Promise<{
       for (const r of res.rows) all.push(r);
       doneRows += res.rows.length;
       onProgress({ stage: "tables", done: Math.min(doneRows, totalRows), total: totalRows });
+      if (res.next !== null && res.next <= offset) {
+        throw new Error(`La tabla ${t.name} no avanza al bajarla.`);
+      }
       offset = res.next;
     }
     data.set(t.name, all);
@@ -166,7 +169,7 @@ export async function buildWorldZip(opts: BuildWorldZipOptions): Promise<{
         if (url) {
           for (let attempt = 0; attempt < 2 && !bytes; attempt++) {
             try {
-              bytes = await fetchFile(url);
+              bytes = await fetchFile(url, signal);
             } catch {
               bytes = null;
             }

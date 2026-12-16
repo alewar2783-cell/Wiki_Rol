@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { es } from "@/i18n/es";
 import { buildWorldZip, type ExportProgress } from "@/lib/export/build-zip";
 import { formatBytes } from "@/lib/export/format";
@@ -24,6 +24,9 @@ export function ExportWorldSection({ worldSlug }: { worldSlug: string }) {
   const [view, setView] = useState<View>({ kind: "idle" });
   const [message, setMessage] = useState<string | null>(null);
   const controller = useRef<AbortController | null>(null);
+
+  // Si el componente se desmonta a mitad de la exportación, se corta.
+  useEffect(() => () => controller.current?.abort(), []);
 
   async function prepare() {
     setMessage(null);
@@ -71,9 +74,8 @@ export function ExportWorldSection({ worldSlug }: { worldSlug: string }) {
       if (abort.signal.aborted || (error as { name?: string })?.name === "AbortError") {
         setMessage(es.export.cancelled);
       } else {
-        setMessage(
-          error instanceof Error && error.message ? error.message : es.export.errors.generic,
-        );
+        console.error(error);
+        setMessage(es.export.errors.generic);
       }
       setView({ kind: "idle" });
     } finally {
