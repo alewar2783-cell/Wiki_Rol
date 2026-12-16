@@ -3,7 +3,9 @@
 -- Solo el GM lee y escribe las tres tablas. Un jugador lee con get_quest_diary, que ya filtra lo revelado de SUS
 -- partidas: nunca recibe misiones ocultas ni descartadas, de otra partida, de una campaña o partida en la papelera,
 -- las fechas sugeridas, enlaces con una punta sin revelar, ni el id o el título de una página que no ve.
--- Sin fila en playthrough_quests = misión «oculta» (no se crean filas solas). Migración solo aditiva.
+-- Sin fila en playthrough_quests = misión «oculta» (no se crean filas solas). Migración aditiva, salvo que reemplaza audit_row (una línea más, para no
+-- anotar la página de una misión en el historial de esa página) y, en la segunda migración, tres funciones de
+-- solicitudes (cada una gana una columna o una rama).
 
 -- ---------------------------------------------------------------------------
 -- Tablas

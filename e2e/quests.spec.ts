@@ -4,7 +4,7 @@ import { person, playAsLyra, watchLeaks } from "./helpers";
 // Misiones y diario de misiones (F11d) con los usuarios del seed. El seed trae, en «La guerra del norte», tres misiones:
 // «Escoltar a la Capitana Vesna» (en curso en «Los Lobos», con una página oculta que sale como «???» y fechas sugeridas
 // 436611…), «Cartas para el norte» (disponible solo en «Solo de Ana») y una oculta con título CANARIO-9d4f2a6e-mision, su
-// página oculta (…71a2) y fechas sugeridas (437123…). Ana juega «Los Lobos» y «Solo de Ana»; Bruno solo «Los Lobos»: de
+// página oculta (…71a2) y fechas sugeridas (437123…). Ana juega «Los Lobos» y «Solo de Ana»; Bruno juega «Los Lobos» y «Arena»: de
 // «Solo de Ana» no puede recibir nada. Nada de lo oculto, ni las fechas sugeridas, le llega a ninguno. El GM crea una misión,
 // la revela a «Solo de Ana» y la completa proponiendo el evento. La prueba borra todo en `afterEach`, que corre aunque se
 // haya pasado de tiempo.
