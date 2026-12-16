@@ -156,3 +156,14 @@ export async function getQuestPageTitles(
   }
   return titles;
 }
+
+/** La partida del personaje activo (para ofrecer pruebas de su diario solo en sus misiones); null si no se lee. */
+export async function getParticipationPlaythrough(participationId: string): Promise<string | null> {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("participations")
+    .select("playthrough_id")
+    .eq("id", participationId)
+    .maybeSingle();
+  return data?.playthrough_id ?? null;
+}

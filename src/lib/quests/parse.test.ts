@@ -92,6 +92,13 @@ describe("parseDiary", () => {
   test("lee el diario", () => {
     expect(parseDiary(diary)).toEqual(diary);
   });
+  test("no deja pasar fechas sugeridas aunque lleguen", () => {
+    const sneaky = { ...quest, suggestedStartDay: 12345, suggested_end_day: 67890 };
+    const out = JSON.stringify(parseDiary([{ ...diary[0], quests: [sneaky] }]));
+    expect(out).not.toContain("12345");
+    expect(out).not.toContain("67890");
+    expect(out.toLowerCase()).not.toContain("suggested");
+  });
   test("tolera claves faltantes", () => {
     const sparse: Record<string, unknown> = { ...quest };
     delete sparse.links;

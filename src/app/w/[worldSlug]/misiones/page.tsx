@@ -4,12 +4,14 @@ import { Suspense } from "react";
 import { QuestDiary } from "@/components/quests/quest-diary";
 import { QuestsScreen } from "@/components/quests/quests-screen";
 import { es } from "@/i18n/es";
+import { questsView } from "@/lib/quests/rules";
 import { getCalendars } from "@/server/queries/calendars";
 import { getExpansions } from "@/server/queries/expansions";
 import {
   getQuestCampaigns,
   getQuestDiary,
   getQuestLibrary,
+  getParticipationPlaythrough,
   getQuestPageTitles,
 } from "@/server/queries/quests";
 import { getJournalEntries } from "@/server/queries/journals";
@@ -49,7 +51,7 @@ async function QuestsContent({
       {children}
     </div>
   );
-  if (world.myRole !== "gm" || viewAs) {
+  if (questsView(world.myRole, Boolean(viewAs)) === "diary") {
     // el diario de quien mira (o del jugador al que ve el GM): nunca la biblioteca
     const diary = await getQuestDiary(world.id, viewAs?.id);
     if (!diary) {
@@ -60,12 +62,20 @@ async function QuestsContent({
       );
     }
     // como en la línea de tiempo: pide un jugador con personaje elegido (el GM «viendo como», no)
-    const journalEntries =
+    const active =
       world.myRole !== "gm" && !viewAs && world.activeParticipationId
-        ? await getJournalEntries(world.activeParticipationId)
-        : undefined;
+        ? world.activeParticipationId
+        : null;
+    const [journalEntries, activePlaythroughId] = active
+      ? await Promise.all([getJournalEntries(active), getParticipationPlaythrough(active)])
+      : [undefined, null];
     return shell(
-      <QuestDiary worldSlug={world.slug} playthroughs={diary} journalEntries={journalEntries} />,
+      <QuestDiary
+        worldSlug={world.slug}
+        playthroughs={diary}
+        journalEntries={journalEntries}
+        activePlaythroughId={activePlaythroughId}
+      />,
     );
   }
 

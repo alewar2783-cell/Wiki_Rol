@@ -35,7 +35,12 @@ const editor = (over: Partial<QuestEventContext["editor"]> = {}): QuestEventCont
   groups: { campaigns: [], playthroughs: [], characters: [], participations: [] },
   expansions: [],
   campaigns: [
-    { id: "k", name: "Cenizas", startDay: 1, playthroughs: [{ id: "p1", name: "Mesa A", currentDay: 120 }] },
+    {
+      id: "k",
+      name: "Cenizas",
+      startDay: 1,
+      playthroughs: [{ id: "p1", name: "Mesa A", currentDay: 120 }],
+    },
   ],
   ...over,
 });
@@ -83,7 +88,12 @@ describe("StatusWithEventView", () => {
       data: {
         editor: editor({
           campaigns: [
-            { id: "k", name: "C", startDay: 1, playthroughs: [{ id: "p1", name: "Mesa A", currentDay: null }] },
+            {
+              id: "k",
+              name: "C",
+              startDay: 1,
+              playthroughs: [{ id: "p1", name: "Mesa A", currentDay: null }],
+            },
           ],
         }),
         existing: null,

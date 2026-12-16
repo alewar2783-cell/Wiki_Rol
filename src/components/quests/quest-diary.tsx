@@ -107,10 +107,13 @@ export function QuestDiary({
   worldSlug,
   playthroughs,
   journalEntries,
+  activePlaythroughId,
 }: {
   worldSlug: string;
   playthroughs: DiaryPlaythrough[];
   journalEntries?: { id: string; title: string }[] | undefined;
+  /** La partida del personaje activo: sus pruebas solo valen en las misiones de esa partida. */
+  activePlaythroughId?: string | null;
 }) {
   const groups = playthroughs
     .map((group) => ({ ...group, quests: group.quests.filter(shown) }))
@@ -130,7 +133,12 @@ export function QuestDiary({
                 worldSlug={worldSlug}
                 playthroughId={group.playthroughId}
                 quest={quest}
-                journalEntries={journalEntries}
+                // la base rechaza pruebas de otro personaje: en otra partida no se ofrecen
+                journalEntries={
+                  group.playthroughId === activePlaythroughId
+                    ? journalEntries
+                    : journalEntries && []
+                }
               />
             ))}
           </ul>

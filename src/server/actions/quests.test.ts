@@ -105,7 +105,14 @@ const editor = {
   lanes: {},
   groups: {},
   expansions: [],
-  campaigns: [{ id: "k", name: "K", startDay: 1, playthroughs: [{ id: other, name: "Mesa A", currentDay: 9 }] }],
+  campaigns: [
+    {
+      id: "k",
+      name: "K",
+      startDay: 1,
+      playthroughs: [{ id: other, name: "Mesa A", currentDay: 9 }],
+    },
+  ],
 };
 
 const found = (call: Call) => {
@@ -487,7 +494,9 @@ describe("loadQuestEventEditor", () => {
     mocks.getViewAs.mockResolvedValue({ participationId: "x" });
     expect(await loadQuestEventEditor({ worldSlug })).toEqual(failure(es.dice.errors.viewAs));
     mocks.getViewAs.mockResolvedValue(null);
-    expect(await loadQuestEventEditor({ worldSlug, eventId: "x" })).toEqual(failure(errors.invalid));
+    expect(await loadQuestEventEditor({ worldSlug, eventId: "x" })).toEqual(
+      failure(errors.invalid),
+    );
     expect(mocks.loadEventEditor).not.toHaveBeenCalled();
   });
   test("si falla la lectura del editor, lo dice", async () => {
@@ -513,7 +522,9 @@ describe("loadQuestLibrary", () => {
   });
   test("un jugador no la recibe", async () => {
     mocks.getWorldContext.mockResolvedValue({ id: "world-id", myRole: "player" });
-    expect(await loadQuestLibrary({ worldSlug, campaignId: other })).toEqual(failure(errors.onlyGm));
+    expect(await loadQuestLibrary({ worldSlug, campaignId: other })).toEqual(
+      failure(errors.onlyGm),
+    );
     expect(mocks.getQuestLibrary).not.toHaveBeenCalled();
   });
   test("campaña inexistente o lectura rota", async () => {

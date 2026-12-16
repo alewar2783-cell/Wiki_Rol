@@ -92,7 +92,8 @@ export function StatusWithEventView({
     editor.calendars.some((calendar) => calendar.id === timeline.calendarId),
   );
   // un evento que ya existe se actualiza en su línea; si esa línea ya no sirve, se propone uno nuevo
-  const current = existing && usable.some((one) => one.id === existing.timelineId) ? existing : null;
+  const current =
+    existing && usable.some((one) => one.id === existing.timelineId) ? existing : null;
   const timelines = current ? usable.filter((one) => one.id === current.timelineId) : usable;
   const first = timelines.find((one) => one.id === preferTimelineId) ?? timelines[0];
   if (!first) return withoutEvent(text.noTimeline, false);
@@ -240,6 +241,8 @@ export function useStatusChange({
   };
   const close = () => {
     setProposal(null);
+    // el error de una partida no debe quedar en la fila de otra
+    setSource(null);
     onChanged?.();
   };
   return { request, proposal, close, error, pending, source };

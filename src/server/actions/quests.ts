@@ -400,9 +400,7 @@ export async function loadQuestLibrary(
   if ("ok" in world) return world;
   const library = await getQuestLibrary(world.id, parsed.data.campaignId);
   if (!library) return bad(es.quests.predefined.loadError);
-  const pageIds = [
-    ...new Set(library.quests.flatMap((one) => (one.pageId ? [one.pageId] : []))),
-  ];
+  const pageIds = [...new Set(library.quests.flatMap((one) => (one.pageId ? [one.pageId] : [])))];
   const pageTitles = pageIds.length > 0 ? await getQuestPageTitles(world.id, pageIds) : {};
   return { ok: true, data: { library, pageTitles } };
 }

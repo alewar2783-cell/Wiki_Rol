@@ -10,6 +10,14 @@ export function visibleToPlayer(status: QuestStatus): boolean {
   return status !== "hidden" && status !== "discarded";
 }
 
+/** Qué pantalla de misiones ve quien mira: el GM sin «ver como» la biblioteca; el jugador, o el GM viendo como uno, el diario. */
+export function questsView(
+  role: "gm" | "player" | string,
+  viewAsActive: boolean,
+): "library" | "diary" {
+  return role === "gm" && !viewAsActive ? "library" : "diary";
+}
+
 /** El estado de una misión en una partida; sin fila está oculta. */
 export function statusOf(
   states: QuestState[],

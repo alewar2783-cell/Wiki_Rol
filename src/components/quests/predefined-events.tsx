@@ -209,7 +209,9 @@ export function PredefinedEvents({
     campaigns.some((one) => one.playthroughs.some((play) => play.id === chosen)) && chosen
       ? chosen
       : defaultPlaythrough(campaigns, { kind: "all" });
-  const campaign = campaigns.find((one) => one.playthroughs.some((play) => play.id === playthroughId));
+  const campaign = campaigns.find((one) =>
+    one.playthroughs.some((play) => play.id === playthroughId),
+  );
   const playthrough = campaign?.playthroughs.find((one) => one.id === playthroughId);
   const campaignId = campaign?.id;
 

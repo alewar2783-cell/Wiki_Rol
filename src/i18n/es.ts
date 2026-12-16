@@ -3319,7 +3319,8 @@ export const es = {
       hasEvent: "Con evento en la línea",
     },
     proposal: {
-      title: (quest: string, status: string) => `«${quest}» pasa a «${status}»: ¿agregás el evento?`,
+      title: (quest: string, status: string) =>
+        `«${quest}» pasa a «${status}»: ¿agregás el evento?`,
       inPlaythrough: (name: string) => `Va a la partida «${name}».`,
       save: "Guardar el evento",
       update: "Actualizar el evento",

@@ -7,6 +7,7 @@ import {
   launchTarget,
   needsEvent,
   pendingQuests,
+  questsView,
   statusOf,
   todayOf,
   visibleToPlayer,
@@ -183,7 +184,12 @@ describe("defaultPlaythrough", () => {
         { id: "p2", name: "B", currentDay: null },
       ],
     },
-    { id: "k2", name: "K2", startDay: 1, playthroughs: [{ id: "p3", name: "C", currentDay: null }] },
+    {
+      id: "k2",
+      name: "K2",
+      startDay: 1,
+      playthroughs: [{ id: "p3", name: "C", currentDay: null }],
+    },
   ];
   test("con el filtro en una partida, esa; en una campaña, la primera de ella", () => {
     expect(defaultPlaythrough(campaigns, { kind: "playthrough", id: "p2" })).toBe("p2");
@@ -198,5 +204,14 @@ describe("defaultPlaythrough", () => {
   test("sin partidas, nada", () => {
     expect(defaultPlaythrough([campaigns[0]!], { kind: "all" })).toBeNull();
     expect(defaultPlaythrough([], { kind: "all" })).toBeNull();
+  });
+});
+
+describe("questsView", () => {
+  test("solo el GM sin «ver como» ve la biblioteca", () => {
+    expect(questsView("gm", false)).toBe("library");
+    expect(questsView("gm", true)).toBe("diary");
+    expect(questsView("player", false)).toBe("diary");
+    expect(questsView("player", true)).toBe("diary");
   });
 });

@@ -18,7 +18,12 @@ describe("writeProposed", () => {
 
   test("al actualizar un evento que ya existía manda ese id (la base no devuelve otro)", async () => {
     const after = vi.fn(async () => null);
-    await writeProposed({ write: async () => ({ ok: true }), knownId: "e0", remember: vi.fn(), after });
+    await writeProposed({
+      write: async () => ({ ok: true }),
+      knownId: "e0",
+      remember: vi.fn(),
+      after,
+    });
     expect(after).toHaveBeenCalledWith("e0");
   });
 
