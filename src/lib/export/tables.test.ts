@@ -1,12 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-  EXCLUDED_TABLES,
-  EXPORT_TABLES,
-  WORLD_ROW,
-  exportFilterColumn,
-} from "./tables";
+import { EXCLUDED_TABLES, EXPORT_TABLES, WORLD_ROW, exportFilterColumn } from "./tables";
 
 // Test guardián: lee las migraciones y avisa si aparece una tabla con
 // `world_id` que no está decidida (exportada o excluida a propósito).
@@ -52,18 +47,13 @@ describe("tablas de exportación", () => {
   });
 
   it("toda tabla con world_id está exportada o excluida", () => {
-    const decided = new Set([
-      ...EXPORT_TABLES.map((t) => t.name),
-      ...EXCLUDED_TABLES,
-    ]);
+    const decided = new Set([...EXPORT_TABLES.map((t) => t.name), ...EXCLUDED_TABLES]);
     const missing = worldTables.filter((n) => !decided.has(n));
     expect(missing, `Tablas sin decidir: ${missing.join(", ")}`).toEqual([]);
   });
 
   it("ninguna tabla está exportada y excluida a la vez", () => {
-    const both = EXPORT_TABLES.map((t) => t.name).filter((n) =>
-      EXCLUDED_TABLES.includes(n),
-    );
+    const both = EXPORT_TABLES.map((t) => t.name).filter((n) => EXCLUDED_TABLES.includes(n));
     expect(both).toEqual([]);
   });
 
@@ -71,9 +61,7 @@ describe("tablas de exportación", () => {
     const names = EXPORT_TABLES.map((t) => t.name);
     expect(new Set(names).size).toBe(names.length);
     for (const n of [...names, ...EXCLUDED_TABLES, WORLD_ROW.name]) {
-      expect(parsed.has(n), `La tabla ${n} no existe en las migraciones`).toBe(
-        true,
-      );
+      expect(parsed.has(n), `La tabla ${n} no existe en las migraciones`).toBe(true);
     }
   });
 
@@ -82,10 +70,7 @@ describe("tablas de exportación", () => {
       expect(t.order.length).toBeGreaterThan(0);
       const p = parsed.get(t.name);
       for (const col of [...t.order, ...(t.omit ?? [])]) {
-        expect(
-          p && hasColumn(p, col),
-          `${t.name}: falta la columna ${col}`,
-        ).toBe(true);
+        expect(p && hasColumn(p, col), `${t.name}: falta la columna ${col}`).toBe(true);
       }
     }
   });
