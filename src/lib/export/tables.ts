@@ -1,0 +1,98 @@
+// Qué tablas salen en la exportación de un mundo. Es una lista blanca: una
+// tabla nueva con `world_id` no sale hasta que alguien la agrega acá (o la
+// excluye a propósito). El test `tables.test.ts` lo vigila.
+
+export type ExportTable = {
+  name: string;
+  /** Columnas para ordenar de forma estable al paginar (la clave primaria). */
+  order: string[];
+  /** Columnas que no se exportan (secretos). Hoy ninguna tabla las necesita. */
+  omit?: string[];
+};
+
+const pk = (name: string, ...order: string[]): ExportTable => ({
+  name,
+  order: order.length > 0 ? order : ["id"],
+});
+
+/** La fila del mundo en sí: se filtra por `id` y no por `world_id`. */
+export const WORLD_ROW: ExportTable = pk("worlds");
+
+export const EXPORT_TABLES: ExportTable[] = [
+  pk("world_members", "world_id", "user_id"),
+  pk("campaigns"),
+  pk("playthroughs"),
+  pk("characters"),
+  pk("participations"),
+  pk("pages"),
+  pk("blocks"),
+  pk("assets"),
+  pk("property_definitions"),
+  pk("page_property_values"),
+  pk("infobox_images"),
+  pk("links"),
+  pk("collections"),
+  pk("collection_views"),
+  pk("templates"),
+  pk("expansions"),
+  pk("campaign_expansions", "campaign_id", "expansion_id"),
+  pk("playthrough_expansions", "playthrough_id", "expansion_id"),
+  pk("roll_log"),
+  pk("game_sessions"),
+  pk("sheet_events"),
+  pk("knowledge_requests"),
+  pk("sheet_templates"),
+  pk("character_sheets"),
+  pk("sheet_modules"),
+  pk("sheet_fields"),
+  pk("sheet_items"),
+  pk("world_items"),
+  pk("sheet_temp_effects"),
+  pk("effect_lines"),
+  pk("sheet_abilities"),
+  pk("sheet_ability_uses"),
+  pk("world_abilities"),
+  pk("themes"),
+  pk("maps"),
+  pk("map_layers"),
+  pk("map_pins"),
+  pk("image_edits", "asset_id"),
+  pk("map_fog", "map_id", "playthrough_id"),
+  pk("dungeons"),
+  pk("dungeon_floors"),
+  pk("dungeon_rooms"),
+  pk("dungeon_doors"),
+  pk("dungeon_pins"),
+  pk("dungeon_room_states", "playthrough_id", "room_id"),
+  pk("dungeon_door_states", "playthrough_id", "door_id"),
+  pk("dungeon_pin_states", "playthrough_id", "pin_id"),
+  pk("dungeon_parties", "playthrough_id", "dungeon_id"),
+  pk("dungeon_fog", "playthrough_id", "floor_id"),
+  pk("dungeon_tokens"),
+  // Sin clave primaria: la unicidad es (world_id, campaign_id, page_id).
+  pk("graph_positions", "campaign_id", "page_id"),
+  pk("calendars"),
+  pk("calendar_moons"),
+  pk("timelines"),
+  pk("timeline_lanes"),
+  pk("timeline_events"),
+  pk("quests"),
+  pk("quest_links"),
+  pk("playthrough_quests", "playthrough_id", "quest_id"),
+];
+
+/** Tablas con `world_id` que NO salen: registros internos, avisos, invitaciones. */
+export const EXCLUDED_TABLES: string[] = [
+  "audit_log",
+  "change_batches",
+  "playthrough_invites",
+  "notifications",
+  "map_fog_events",
+  "dungeon_events",
+  "roll_events",
+  "block_search",
+];
+
+export function exportFilterColumn(t: ExportTable): "world_id" | "id" {
+  return t === WORLD_ROW ? "id" : "world_id";
+}
