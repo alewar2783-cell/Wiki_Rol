@@ -96,7 +96,6 @@
 | ID | Pregunta | Propuesta por defecto | |
 |---|---|---|---|
 | H-01 | Código en inglés, interfaz/comentarios/docs en español: ¿de acuerdo? | Sí. | 🟢 |
-| H-02 | ¿Exportar/respaldar todo el mundo (JSON + archivos)? | Sí, en F12. | 🟢 |
 | H-03 | ¿Dominio propio? | Subdominio gratuito de Vercel. | 🟢 |
 
 ### Z. Mazmorras (nuevas, a partir de la etapa 1; función pedida el 2026-11-17)
@@ -120,6 +119,7 @@
 
 | ID | Decisión | Fecha | Documentos actualizados |
 |---|---|---|---|
+| H-02 | **Exportar/respaldar todo el mundo (JSON + archivos + páginas en Markdown)**: hecho en la F12a como un `.zip` armado en el navegador del GM (Ajustes → Respaldo). **Restaurar desde el ZIP sigue pendiente.** | 2026-12-16 | ROADMAP, guía F12a |
 | R-05 | **El jugador cambia valores y agrega campos propios** en su ficha, y los puede renombrar o borrar. Los campos del molde, lo oculto y lo público solo los cambia el GM. | 2026-11-01 | SPECS, PERMISSIONS, DATA_MODEL |
 | E-02 | **Las páginas creadas con una plantilla no cambian** (como Notion). En los **moldes de ficha, el master elige**: revisa una vista previa y aplica el cambio a las fichas, sin pisar valores. | 2026-11-01 | SPECS, DATA_MODEL |
 | A-01 | **Uso personal.** Un solo GM (el dueño) por mundo; puede tener muchos mundos. Sin producto público. | 2026-10-19 | SPECS, PERMISSIONS, DATA_MODEL, STRUCTURE |
