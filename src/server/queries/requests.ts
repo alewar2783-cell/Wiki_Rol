@@ -183,17 +183,24 @@ async function dateTexts(properties: RawReview["properties"]) {
  */
 export async function getRequestSource(
   requestId: string,
-): Promise<{ eventTitle: string } | { pageId: string; pageTitle: string; text: string } | null> {
+): Promise<
+  | { eventTitle: string }
+  | { questTitle: string }
+  | { pageId: string; pageTitle: string; text: string }
+  | null
+> {
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase.rpc("knowledge_request_source", { p_request_id: requestId });
   if (!data || typeof data !== "object") return null;
   const row = data as {
     event_title?: string;
+    quest_title?: string;
     page_id: string;
     page_title: string;
     text: string | null;
   };
   if (row.event_title) return { eventTitle: row.event_title };
+  if (row.quest_title) return { questTitle: row.quest_title };
   return { pageId: row.page_id, pageTitle: row.page_title, text: row.text ?? "" };
 }
 

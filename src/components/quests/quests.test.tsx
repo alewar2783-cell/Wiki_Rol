@@ -5,7 +5,7 @@ import { es } from "@/i18n/es";
 import type { Quest, QuestLibrary as Library } from "@/lib/quests/types";
 import { QuestBoard } from "./quest-board";
 import { QuestLibrary } from "./quest-library";
-import { QuestsPlayerNotice, QuestsScreen } from "./quests-screen";
+import { QuestsScreen } from "./quests-screen";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {}, refresh: () => {} }) }));
 vi.mock("@/server/actions/quests", () => ({}));
@@ -39,15 +39,6 @@ const base = {
 };
 
 const text = es.quests;
-
-describe("QuestsPlayerNotice", () => {
-  it("el jugador ve un aviso corto y ningún control de edición", () => {
-    const html = renderToStaticMarkup(<QuestsPlayerNotice />);
-    expect(html).toContain(text.screen.playerSoon);
-    expect(html).not.toContain("<button");
-    expect(html).not.toContain("<select");
-  });
-});
 
 describe("QuestLibrary", () => {
   const render = (lib: Library) =>

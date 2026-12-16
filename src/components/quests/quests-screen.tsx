@@ -12,11 +12,6 @@ import { QuestLibrary } from "./quest-library";
 
 const text = es.quests.screen;
 
-/** Lo que ve un jugador (o el GM «viendo como»): sin controles; su diario llega en otra entrega. */
-export function QuestsPlayerNotice() {
-  return <p className="text-wiki-muted">{text.playerSoon}</p>;
-}
-
 type View = "library" | "board";
 
 // La pantalla del GM: selector de campaña y, debajo, la biblioteca o el tablero.

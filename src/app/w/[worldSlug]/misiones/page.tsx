@@ -1,11 +1,18 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
-import { QuestsPlayerNotice, QuestsScreen } from "@/components/quests/quests-screen";
+import { QuestDiary } from "@/components/quests/quest-diary";
+import { QuestsScreen } from "@/components/quests/quests-screen";
 import { es } from "@/i18n/es";
 import { getCalendars } from "@/server/queries/calendars";
 import { getExpansions } from "@/server/queries/expansions";
-import { getQuestCampaigns, getQuestLibrary, getQuestPageTitles } from "@/server/queries/quests";
+import {
+  getQuestCampaigns,
+  getQuestDiary,
+  getQuestLibrary,
+  getQuestPageTitles,
+} from "@/server/queries/quests";
+import { getJournalEntries } from "@/server/queries/journals";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
 
@@ -42,7 +49,25 @@ async function QuestsContent({
       {children}
     </div>
   );
-  if (world.myRole !== "gm" || viewAs) return shell(<QuestsPlayerNotice />);
+  if (world.myRole !== "gm" || viewAs) {
+    // el diario de quien mira (o del jugador al que ve el GM): nunca la biblioteca
+    const diary = await getQuestDiary(world.id, viewAs?.id);
+    if (!diary) {
+      return shell(
+        <p role="alert" className="text-wiki-danger text-sm">
+          {es.quests.diary.loadError}
+        </p>,
+      );
+    }
+    // como en la línea de tiempo: pide un jugador con personaje elegido (el GM «viendo como», no)
+    const journalEntries =
+      world.myRole !== "gm" && !viewAs && world.activeParticipationId
+        ? await getJournalEntries(world.activeParticipationId)
+        : undefined;
+    return shell(
+      <QuestDiary worldSlug={world.slug} playthroughs={diary} journalEntries={journalEntries} />,
+    );
+  }
 
   const campaigns = await getQuestCampaigns(world.id);
   if (!campaigns) {

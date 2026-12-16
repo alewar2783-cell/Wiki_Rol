@@ -1328,9 +1328,10 @@ export const es = {
     askedAbout: "Pidió sobre esta parte:",
     // F11b: pedido desde el «???» de un evento de la línea de tiempo
     aboutEvent: "Sobre el enlace desconocido (???) de este evento:",
+    aboutQuest: "Sobre la página desconocida (???) de la misión:",
     fromTimeline: (event: string) => `Desde la línea de tiempo: ${event}`,
     // F11d: pedido desde el «???» de una misión del diario
-    fromQuest: (quest: string) => `Desde el diario de misiones: ${quest}`,
+    fromQuest: (quest: string) => `Desde una misión: ${quest}`,
     askedFromUnknown: "Lo pidió desde un enlace desconocido (???) en",
     targetBlock: "Apunta a la parte:",
     theirReason: "Su motivo:",
@@ -3236,12 +3237,20 @@ export const es = {
     screen: {
       title: "Misiones",
       loadError: "No se pudieron cargar las misiones. Probá de nuevo.",
-      playerSoon: "Tu diario de misiones va a aparecer acá.",
       noCampaigns: "Todavía no hay campañas. Creá una en los ajustes del mundo.",
       campaign: "Campaña",
       tabs: "Vista",
       library: "Biblioteca",
       board: "Tablero",
+    },
+    diary: {
+      empty: "Todavía no tenés misiones.",
+      loadError: "No se pudo cargar tu diario de misiones. Probá de nuevo.",
+      playthrough: (name: string, campaign: string) => `${name} · ${campaign}`,
+      page: "Página",
+      hiddenPage: "???",
+      requirements: "Requisitos",
+      rewards: "Recompensas",
     },
     library: {
       empty: "Esta campaña todavía no tiene misiones.",
