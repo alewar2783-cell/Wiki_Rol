@@ -68,8 +68,8 @@ export function watchLeaks(page: Page, markers: string[] = ["CANARIO-"]) {
         // de revisar antes. Sin el catch, el error sale fuera del test y lo marca como fallido.
         const response = await request.response().catch(() => null);
         const body = await response?.text().catch(() => ""); // redirecciones: sin cuerpo
-        if (markers.some((marker) => body?.includes(marker)))
-          leaks.push(`${response?.status()} ${request.url()}`);
+        const found = markers.find((marker) => body?.includes(marker));
+        if (found) leaks.push(`${response?.status()} ${request.url()} (${found})`);
       })(),
     );
   });

@@ -140,7 +140,8 @@ select throws_ok($$ select public.set_quest_status(pg_temp.pt(1), pg_temp.qid(4)
   'Ana no cambia estados');
 select pg_temp.as_admin();
 select is((select count(*)::int from public.quests where title = 'Hackeada') + (select count(*)::int from public.quests where world_id = pg_temp.world())
-        + (select count(*)::int from public.quest_links) + (select count(*)::int from public.playthrough_quests), 0 + 8 + 4 + 8,
+        + (select count(*)::int from public.quest_links where world_id = pg_temp.world())
+        + (select count(*)::int from public.playthrough_quests where world_id = pg_temp.world()), 0 + 8 + 4 + 8,
   'y no cambió nada');
 select ok(not has_table_privilege('anon', 'public.quests', 'select')
   and not has_table_privilege('anon', 'public.quest_links', 'select')

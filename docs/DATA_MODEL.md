@@ -432,16 +432,22 @@ Vista `world_storage_usage` (suma de `size_bytes` por mundo) para el panel de us
 **`map_pins`** (F8b) — `id`, `world_id`, `map_id`, `layer_id` (opcional, de ese mismo mapa: clave foránea compuesta `(layer_id, map_id)`), `x`, `y` (píxeles de la imagen base: `x` hacia la derecha, `y` hacia abajo; un disparador exige que caigan dentro de `width`×`height`), `label` (≤ 80), `icon` (22 íconos de una lista fija + `page` = «ícono de la página»), `color` (8 colores fijos), `target_page_id` o `target_map_id` (como mucho uno), visibilidad como el mapa (se puede revelar a una partida concreta). Un pin sin capa hereda del mapa.
 Las columnas de visibilidad (`visibility`, `visible_to`, `eff_*`) **no son legibles** para `authenticated`: el GM las lee con la función `map_visibility_info(p_map_id)`.
 
-### 3.9b Misiones / eventos predeterminados (T-04)
+### 3.9b Misiones / eventos predeterminados (T-04, hecho en F11d)
+
+Migraciones `20261204120000_quests.sql` y `20261204120100_requests_from_quests.sql`. Las tres tablas tienen RLS (solo GM) y auditoría.
 
 **`quests`** — biblioteca de la campaña
-`id`, `world_id`, `campaign_id`, `title`, `page_id → pages` (descripción), `requirements text`, `rewards text`, `suggested_start_day`, `suggested_end_day` (ventana opcional), `expansion_id`, `position`, `created_at`. Solo GM.
+`id`, `world_id`, `campaign_id` (no cambia), `title` (1–120), `page_id → pages` (la descripción; `on delete set null`; una página existente, no se crea desde la misión), `requirements text` y `rewards text` (≤ 1000), `suggested_start_day`, `suggested_end_day` (ventana opcional: el fin necesita inicio y no puede ser anterior), `expansion_id`, `position`, `created_at`, `updated_at`. Máximo **200 por campaña** (`23514`). Una misión no deja rastro en el historial de su página.
 
-**`quest_links`** — `from_quest_id`, `to_quest_id`, `kind` (`unlocks` | `requires`). Solo ayuda visual (❓ Q-02).
+**`quest_links`** — `from_quest_id`, `to_quest_id`, `kind` (`unlocks` | `requires`). Solo ayuda visual (❓ Q-02). Las dos misiones son de la **misma campaña**; únicos por `(from, to, kind)`; máximo **400 por campaña** (`23514`).
 
 **`playthrough_quests`** — estado de cada misión en cada partida
-`playthrough_id`, `quest_id`, `status` (`hidden` | `available` | `active` | `completed` | `failed` | `discarded`), `timeline_event_id → timeline_events` (dónde quedó en la línea de tiempo de la partida), `updated_at`, visibilidad (nace oculta; revelarla la muestra en el diario de misiones).
-PK `(playthrough_id, quest_id)`. Se crean filas automáticamente para cada partida de la campaña.
+`playthrough_id`, `quest_id`, `status` (`hidden` | `available` | `active` | `completed` | `failed` | `discarded`), `timeline_event_id → timeline_events` (el evento propuesto; `on delete set null`), `updated_at`. PK `(playthrough_id, quest_id)`. **Sin fila = oculta**: no se crean filas solas al crear una misión ni una partida (se crean al cambiar un estado). Solo hay fila para partidas de la campaña de la misión. La página de una misión **no se revela sola**.
+
+- **Funciones:** `set_quest_status(playthrough, quest, status, event_id default null)` (solo GM, `42501`; el estado se escribe solo así: no hay `insert`/`update` directo sobre `playthrough_quests`; un `event_id` nulo conserva el evento ya guardado) y `get_quest_diary(world, p_as_participation default null)` (lo que leen los jugadores: ver PERMISSIONS §3.10; el GM sin «Ver como…» recibe `[]`).
+- **`get_quest_diary`** devuelve `[{playthroughId, playthroughName, campaignName, quests: [{id, title, status, requirements, rewards, page, links}]}]` con `page` = `{id, title, icon}` | `{hidden: true}` | `null`, y `links` = `[{kind, otherId, otherTitle, direction}]`.
+- **Pedir desde un «???»:** `knowledge_requests.source_quest_id → quests` (`on delete set null`) y las funciones `player_quest(partida, misión)` y `request_from_quest(partida, misión, mensaje, pruebas)` (§3.13).
+- Las columnas con `grant insert/update` de estas tablas son una **foto** (como en §3.10): si se agrega una columna a `quests`, hay que darle también el grant.
 
 ### 3.9c Mazmorras (etapa 1, editor del GM)
 
@@ -613,7 +619,7 @@ El contenido **nuevo** creado por IA también existe como filas normales con `vi
 ### 3.13 Solicitudes de conocimiento (REQ)
 
 **`knowledge_requests`**
-`id`, `world_id`, `participation_id`, `requester_user_id` (el jugador, para el máximo de 5 pendientes, K-03), `page_id`, `target_block_id` (si la mención apuntaba a un bloque concreto), `source_block_id` (bloque desde donde se pidió: la mención `???` o la parte seleccionada), `source_event_id → timeline_events` (F11b: pedido desde el «???» de un evento, con `request_from_event`; si el evento se borra queda en null), `message`, `evidence_page_ids uuid[]` (entradas de diario), `drafted_by_agent_id` (si la redactó una IA), `status` (`pending` | `approved` | `partially_approved` | `rejected`), `gm_message`, `revealed jsonb` (qué se reveló), `resolved_by`, `resolved_at`, `created_at`. Desde un `???` (F6.5): `create_knowledge_request_from_mention` con la firma del `???`. Sin acceso directo (F6.3): se usa con `create_knowledge_request`, `withdraw_knowledge_request` y `my_knowledge_requests`.
+`id`, `world_id`, `participation_id`, `requester_user_id` (el jugador, para el máximo de 5 pendientes, K-03), `page_id`, `target_block_id` (si la mención apuntaba a un bloque concreto), `source_block_id` (bloque desde donde se pidió: la mención `???` o la parte seleccionada), `source_event_id → timeline_events` (F11b: pedido desde el «???» de un evento, con `request_from_event`; si el evento se borra queda en null), `source_quest_id → quests` (F11d: pedido desde el «???» de la página de una misión del diario, con `request_from_quest`; si la misión se borra queda en null), `message`, `evidence_page_ids uuid[]` (entradas de diario), `drafted_by_agent_id` (si la redactó una IA), `status` (`pending` | `approved` | `partially_approved` | `rejected`), `gm_message`, `revealed jsonb` (qué se reveló), `resolved_by`, `resolved_at`, `created_at`. Desde un `???` (F6.5): `create_knowledge_request_from_mention` con la firma del `???`. Sin acceso directo (F6.3): se usa con `create_knowledge_request`, `withdraw_knowledge_request` y `my_knowledge_requests`.
 
 ### 3.14 Notificaciones
 
