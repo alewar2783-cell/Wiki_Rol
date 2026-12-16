@@ -9,6 +9,7 @@ import { filterEvents, type ScopeFilter, scopeMarks } from "@/lib/timeline/parti
 import type { Timeline, TimelineInfo } from "@/lib/timeline/types";
 import type { AudienceGroups } from "@/lib/visibility";
 import type { ExpansionOption } from "@/server/queries/expansions";
+import { PredefinedEvents } from "../quests/predefined-events";
 import { BulkVisibility } from "./bulk-visibility";
 import { EventForm } from "./event-form";
 import { ScopeControls, validFilter } from "./scope-controls";
@@ -70,6 +71,7 @@ export function TimelineScreen({
   const view = useTimelineView(calendar, events, markDays);
   const [form, setForm] = useState<EventInitial | null>(null);
   const [settings, setSettings] = useState(false);
+  const [predefined, setPredefined] = useState(false);
   const [marked, setMarked] = useState<ReadonlySet<string>>(new Set());
 
   const openForm = (initial: EventInitial) => {
@@ -136,7 +138,25 @@ export function TimelineScreen({
           >
             {es.timeline.edit.settings}
           </button>
+          <button
+            type="button"
+            aria-expanded={predefined}
+            onClick={() => setPredefined(!predefined)}
+            className={button}
+          >
+            {es.quests.predefined.button}
+          </button>
         </div>
+      )}
+
+      {editing && predefined && (
+        <PredefinedEvents
+          worldSlug={worldSlug}
+          campaigns={campaigns}
+          filter={filter}
+          preferTimelineId={data.timeline.id}
+          onClose={() => setPredefined(false)}
+        />
       )}
 
       {editing && settings && (

@@ -89,7 +89,12 @@ export function QuestsScreen({
               expansions={expansions}
             />
           ) : (
-            <QuestBoard key={campaignId} worldSlug={worldSlug} library={library} />
+            <QuestBoard
+              key={campaignId}
+              worldSlug={worldSlug}
+              library={library}
+              pageTitles={pageTitles}
+            />
           )}
         </>
       ) : (

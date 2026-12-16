@@ -9,6 +9,7 @@ import { QuestsScreen } from "./quests-screen";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {}, refresh: () => {} }) }));
 vi.mock("@/server/actions/quests", () => ({}));
+vi.mock("@/server/actions/timelines", () => ({}));
 vi.mock("@/server/actions/search", () => ({ searchWorld: async () => [] }));
 
 const calendar: Calendar = { ...exampleCalendar, id: "c1", isDefault: true, moons: [] };
@@ -97,6 +98,17 @@ describe("QuestBoard", () => {
       }),
     );
     expect(html).toContain(text.board.allDone);
+  });
+
+  it("tiene el botón «Eventos predeterminados» y marca la misión que ya tiene evento", () => {
+    const html = render(
+      library({
+        states: [{ playthroughId: "p1", questId: "q1", status: "active", timelineEventId: "e1" }],
+      }),
+    );
+    expect(html).toContain(`aria-expanded="false"`);
+    expect(html).toContain(text.predefined.button);
+    expect(html.split(text.board.hasEvent).length - 1).toBe(1);
   });
 
   it("sin partidas dice el texto vacío", () => {

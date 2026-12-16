@@ -1,5 +1,16 @@
 import { describe, expect, test } from "vitest";
-import { eventDraftFor, needsEvent, pendingQuests, statusOf, visibleToPlayer } from "./rules";
+import {
+  eventDraftFor,
+  eventInitialFor,
+  defaultPlaythrough,
+  eventOf,
+  launchTarget,
+  needsEvent,
+  pendingQuests,
+  statusOf,
+  todayOf,
+  visibleToPlayer,
+} from "./rules";
 import { questStatuses, type Quest, type QuestState, type QuestStatus } from "./types";
 
 const quest = (id: string, position: string, title = id): Quest => ({
@@ -102,5 +113,90 @@ describe("eventDraftFor", () => {
   });
   test("el día 0 es una fecha válida", () => {
     expect(eventDraftFor(quest("q", "a0"), { id: "p1" }, 0).startDay).toBe(0);
+  });
+});
+
+describe("launchTarget", () => {
+  test("oculta pasa a disponible, disponible a en curso", () => {
+    expect(launchTarget("hidden")).toBe("available");
+    expect(launchTarget("available")).toBe("active");
+  });
+  test.each(["active", "completed", "failed", "discarded"] as const)("%s no se lanza", (status) => {
+    expect(launchTarget(status)).toBeNull();
+  });
+});
+
+describe("todayOf", () => {
+  const campaigns = [
+    { id: "k", name: "K", startDay: 1, playthroughs: [{ id: "p1", name: "A", currentDay: 50 }] },
+    { id: "j", name: "J", startDay: 1, playthroughs: [{ id: "p2", name: "B", currentDay: null }] },
+  ];
+  test("el «hoy» de la partida, o nulo si no está marcado o no existe", () => {
+    expect(todayOf(campaigns, "p1")).toBe(50);
+    expect(todayOf(campaigns, "p2")).toBeNull();
+    expect(todayOf(campaigns, "nadie")).toBeNull();
+  });
+});
+
+describe("eventOf", () => {
+  test("el evento que ya tiene la misión en esa partida", () => {
+    const states = [{ ...state("q1", "active"), timelineEventId: "e1" }, state("q2", "active")];
+    expect(eventOf(states, "p1", "q1")).toBe("e1");
+    expect(eventOf(states, "p1", "q2")).toBeNull();
+    expect(eventOf(states, "p2", "q1")).toBeNull();
+  });
+});
+
+describe("eventInitialFor", () => {
+  const draft = { title: "Rescatar", pageId: "pg", playthroughId: "p1", startDay: 120 };
+  test("llena el formulario con título, página, partida, línea y la fecha de hoy al día", () => {
+    expect(eventInitialFor(draft, { timelineId: "t1", pageTitle: "El herrero" })).toEqual({
+      timelineId: "t1",
+      title: "Rescatar",
+      pageId: "pg",
+      pageTitle: "El herrero",
+      playthroughId: "p1",
+      startDay: 120,
+      precision: "day",
+    });
+  });
+  test("sin «hoy», sin fecha; el título se corta en 120 letras", () => {
+    const initial = eventInitialFor(
+      { ...draft, title: "x".repeat(150), startDay: null, pageId: null },
+      { timelineId: "t1", pageTitle: null },
+    );
+    expect(initial.startDay).toBeUndefined();
+    expect(initial.title).toHaveLength(120);
+    expect(initial.pageId).toBeNull();
+  });
+});
+
+describe("defaultPlaythrough", () => {
+  const campaigns = [
+    { id: "k0", name: "Vacía", startDay: null, playthroughs: [] },
+    {
+      id: "k1",
+      name: "K1",
+      startDay: 1,
+      playthroughs: [
+        { id: "p1", name: "A", currentDay: null },
+        { id: "p2", name: "B", currentDay: null },
+      ],
+    },
+    { id: "k2", name: "K2", startDay: 1, playthroughs: [{ id: "p3", name: "C", currentDay: null }] },
+  ];
+  test("con el filtro en una partida, esa; en una campaña, la primera de ella", () => {
+    expect(defaultPlaythrough(campaigns, { kind: "playthrough", id: "p2" })).toBe("p2");
+    expect(defaultPlaythrough(campaigns, { kind: "campaign", id: "k2" })).toBe("p3");
+  });
+  test("sin filtro útil, la primera partida que haya", () => {
+    expect(defaultPlaythrough(campaigns, { kind: "all" })).toBe("p1");
+    expect(defaultPlaythrough(campaigns, { kind: "common" })).toBe("p1");
+    expect(defaultPlaythrough(campaigns, { kind: "campaign", id: "k0" })).toBe("p1");
+    expect(defaultPlaythrough(campaigns, { kind: "playthrough", id: "borrada" })).toBe("p1");
+  });
+  test("sin partidas, nada", () => {
+    expect(defaultPlaythrough([campaigns[0]!], { kind: "all" })).toBeNull();
+    expect(defaultPlaythrough([], { kind: "all" })).toBeNull();
   });
 });

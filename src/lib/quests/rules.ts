@@ -1,3 +1,6 @@
+import type { EventInitial } from "@/lib/timeline/form";
+import type { ScopeFilter } from "@/lib/timeline/partidas";
+import type { CampaignScope } from "@/lib/timeline/types";
 import type { Quest, QuestState, QuestStatus } from "./types";
 
 // Reglas de misiones que no necesitan base ni React (F11d).
@@ -63,4 +66,66 @@ export function eventDraftFor(
     playthroughId: playthrough.id,
     startDay: today,
   };
+}
+
+/** A qué estado va «Lanzar»: de oculta a disponible y de disponible a en curso; el resto no se lanza. */
+export function launchTarget(status: QuestStatus): QuestStatus | null {
+  if (status === "hidden") return "available";
+  if (status === "available") return "active";
+  return null;
+}
+
+/** El «hoy» de una partida, tal como llega con la línea de tiempo; nulo si no está marcado o no existe. */
+export function todayOf(campaigns: CampaignScope[], playthroughId: string): number | null {
+  for (const campaign of campaigns) {
+    const found = campaign.playthroughs.find((one) => one.id === playthroughId);
+    if (found) return found.currentDay;
+  }
+  return null;
+}
+
+/** El evento que la misión ya tiene en esa partida (nulo si no tiene o se borró). */
+export function eventOf(
+  states: QuestState[],
+  playthroughId: string,
+  questId: string,
+): string | null {
+  return (
+    states.find((one) => one.playthroughId === playthroughId && one.questId === questId)
+      ?.timelineEventId ?? null
+  );
+}
+
+/** Con lo que arranca el formulario de evento: el borrador, la línea elegida y el título de la página. */
+export function eventInitialFor(
+  draft: EventDraft,
+  options: { timelineId: string; pageTitle: string | null },
+): EventInitial {
+  return {
+    timelineId: options.timelineId,
+    // el título de un evento admite 120 letras
+    title: draft.title.slice(0, 120),
+    pageId: draft.pageId,
+    pageTitle: options.pageTitle,
+    playthroughId: draft.playthroughId,
+    ...(draft.startDay !== null && { startDay: draft.startDay }),
+    // el «hoy» es un día, no un año
+    precision: "day",
+  };
+}
+
+/** La partida con la que abre «Eventos predeterminados»: la del filtro de la línea, o la primera que haya. */
+export function defaultPlaythrough(campaigns: CampaignScope[], filter: ScopeFilter): string | null {
+  if (filter.kind === "playthrough") {
+    const wanted = filter.id;
+    if (campaigns.some((one) => one.playthroughs.some((play) => play.id === wanted))) return wanted;
+  }
+  if (filter.kind === "campaign") {
+    const first = campaigns.find((one) => one.id === filter.id)?.playthroughs[0];
+    if (first) return first.id;
+  }
+  for (const campaign of campaigns) {
+    if (campaign.playthroughs[0]) return campaign.playthroughs[0].id;
+  }
+  return null;
 }

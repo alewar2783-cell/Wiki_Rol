@@ -4,10 +4,14 @@ import { generateKeyBetween, generateNKeysBetween } from "fractional-indexing";
 import { z } from "zod";
 import { es } from "@/i18n/es";
 import { questInputSchema } from "@/lib/quests/parse";
-import { questStatuses } from "@/lib/quests/types";
+import { questStatuses, type QuestLibrary } from "@/lib/quests/types";
+import type { EventInitial } from "@/lib/timeline/form";
+import type { Precision } from "@/engines/calendar";
+import { getQuestLibrary, getQuestPageTitles } from "@/server/queries/quests";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
 import { createSupabaseServerClient } from "@/server/supabase";
+import { type EventEditor, loadEventEditor } from "./timelines";
 
 // Guardar misiones, enlaces y estados (F11d). Quién puede lo decide la base (RLS y set_quest_status); acá se valida lo
 // que se manda, se comprueba que cada id sea de este mundo y se traducen sus errores.
@@ -309,4 +313,96 @@ export async function setQuestStatus(raw: z.input<typeof statusInput>): Promise<
     });
     return error ? dbFailure(error) : { ok: true };
   });
+}
+
+// --- Lecturas del GM para el evento propuesto --------------------------------------------------------
+
+type Loaded<T> = { ok: true; data: T } | { ok: false; error: string };
+const bad = (error: string): { ok: false; error: string } => ({ ok: false, error });
+
+/** Lo que el formulario de evento necesita y, si la misión ya tiene uno, ese evento para actualizarlo. */
+export type QuestEventContext = { editor: EventEditor; existing: EventInitial | null };
+
+const eventContextInput = z.object({ worldSlug, eventId: z.guid().nullish() });
+
+/** El mundo, si quien pide es el GM y no está «viendo como» otro; si no, por qué no. */
+async function gmWorld(slug: string) {
+  const world = await getWorldContext(slug);
+  if (!world) return bad(es.quests.errors.onlyGm);
+  if (await getViewAs(world)) return bad(es.dice.errors.viewAs);
+  return world.myRole === "gm" ? world : bad(es.quests.errors.onlyGm);
+}
+
+/** Se lee recién cuando el GM cambia una misión a «en curso» o «completada»: así la pantalla no carga nada de más. */
+export async function loadQuestEventEditor(
+  raw: z.input<typeof eventContextInput>,
+): Promise<Loaded<QuestEventContext>> {
+  const parsed = eventContextInput.safeParse(raw);
+  if (!parsed.success) return bad(es.quests.errors.invalid);
+  const world = await gmWorld(parsed.data.worldSlug);
+  if ("ok" in world) return world;
+  const loaded = await loadEventEditor(parsed.data.worldSlug);
+  if (!loaded.ok) return loaded;
+  const eventId = parsed.data.eventId;
+  if (!eventId) return { ok: true, data: { editor: loaded.data, existing: null } };
+
+  const supabase = await createSupabaseServerClient();
+  const row = await supabase
+    .from("timeline_events")
+    .select(
+      "id, timeline_id, lane_id, title, summary, page_id, start_day, end_day, precision, expansion_id, visibility, visible_to, playthrough_id",
+    )
+    .eq("id", eventId)
+    .eq("world_id", world.id)
+    .maybeSingle();
+  if (row.error) return bad(es.quests.errors.generic);
+  // si el evento ya no existe (se borró en otra pestaña), se propone uno nuevo
+  if (!row.data) return { ok: true, data: { editor: loaded.data, existing: null } };
+  const event = row.data;
+  let pageTitle: string | null = null;
+  if (event.page_id) {
+    const titles = await getQuestPageTitles(world.id, [event.page_id]);
+    pageTitle = titles[event.page_id] ?? null;
+  }
+  const playthroughName =
+    loaded.data.campaigns
+      .flatMap((campaign) => campaign.playthroughs)
+      .find((one) => one.id === event.playthrough_id)?.name ?? null;
+  const existing: EventInitial = {
+    id: event.id,
+    timelineId: event.timeline_id,
+    laneId: event.lane_id,
+    title: event.title,
+    summary: event.summary,
+    pageId: event.page_id,
+    pageTitle,
+    startDay: event.start_day,
+    endDay: event.end_day,
+    precision: event.precision as Precision,
+    expansionId: event.expansion_id,
+    visibility: event.visibility as "gm" | "all" | "custom",
+    visibleTo: event.visible_to ?? [],
+    playthroughId: event.playthrough_id,
+    playthroughName,
+  };
+  return { ok: true, data: { editor: loaded.data, existing } };
+}
+
+const libraryInput = z.object({ worldSlug, campaignId: z.guid() });
+
+/** La biblioteca de una campaña con sus estados, para los «Eventos predeterminados» de la línea de tiempo. */
+export async function loadQuestLibrary(
+  raw: z.input<typeof libraryInput>,
+): Promise<Loaded<{ library: QuestLibrary; pageTitles: Record<string, string> }>> {
+  const parsed = libraryInput.safeParse(raw);
+  if (!parsed.success) return bad(es.quests.errors.invalid);
+  const world = await gmWorld(parsed.data.worldSlug);
+  if ("ok" in world) return world;
+  const library = await getQuestLibrary(world.id, parsed.data.campaignId);
+  if (!library) return bad(es.quests.predefined.loadError);
+  const pageIds = [
+    ...new Set(library.quests.flatMap((one) => (one.pageId ? [one.pageId] : []))),
+  ];
+  const pageTitles = pageIds.length > 0 ? await getQuestPageTitles(world.id, pageIds) : {};
+  return { ok: true, data: { library, pageTitles } };
 }
