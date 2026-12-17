@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Sin conexión · Wiki Rol</title>
+    <!-- Esta pantalla la guarda el service worker (public/sw.js) para mostrarla sin internet.
+         Tiene que bastarse sola: sin archivos de afuera, porque sin red no se pueden bajar. -->
+    <style>
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1rem;
+        padding: 1.5rem;
+        box-sizing: border-box;
+        text-align: center;
+        background: #14161c;
+        color: #e8e6e1;
+        font-family:
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          Roboto,
+          sans-serif;
+      }
+      h1 {
+        margin: 0;
+        font-size: 1.5rem;
+        color: #d4a24c;
+      }
+      p {
+        margin: 0;
+        max-width: 22rem;
+        line-height: 1.5;
+        color: #b8b5ae;
+      }
+      button {
+        margin-top: 0.5rem;
+        padding: 0.75rem 1.5rem;
+        border: 0;
+        border-radius: 0.5rem;
+        background: #d4a24c;
+        color: #14161c;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      button:focus-visible {
+        outline: 3px solid #e8e6e1;
+        outline-offset: 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Sin conexión</h1>
+      <p>
+        No hay internet o la señal está muy floja. Tus páginas siguen a salvo; probá de nuevo en un
+        momento.
+      </p>
+      <button type="button" onclick="location.reload()">Reintentar</button>
+    </main>
+  </body>
+</html>
