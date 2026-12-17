@@ -19,8 +19,8 @@ import {
   collectionAssetIds,
   getCollection,
 } from "@/server/queries/collections";
+import { insertEntry } from "@/server/collection-entry";
 import { dateConfigFor } from "@/server/date-config";
-import { getDefaultTemplateId } from "@/server/queries/templates";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
 import { createSupabaseServerClient } from "@/server/supabase";
@@ -178,37 +178,10 @@ export async function createEntry(input: {
   const title = input.title.trim().slice(0, 200);
   if (!title) return { error: es.worlds.errors.missingName };
   const supabase = await createSupabaseServerClient();
-  const { data: last } = await supabase
-    .from("pages")
-    .select("position")
-    .eq("parent_id", input.rootPageId)
-    .order("position", { ascending: false })
-    .limit(1);
-  const position = generateKeyBetween(last?.[0]?.position ?? null, null);
-  const templateId = await getDefaultTemplateId(input.collectionId);
-  if (templateId) {
-    const { data, error } = await supabase.rpc("create_page_from_template", {
-      p_template_id: templateId,
-      p_title: title,
-      p_collection_id: input.collectionId,
-      p_position: position,
-    });
-    if (error || !data) return { error: fail(error?.code).error ?? es.worlds.errors.generic };
-    refresh();
-    return { id: data };
-  }
-  const pageId = crypto.randomUUID();
-  const { error } = await supabase.from("pages").insert({
-    id: pageId,
-    world_id: input.worldId,
-    parent_id: input.rootPageId,
-    collection_id: input.collectionId,
-    title,
-    position,
-  });
-  if (error) return { error: fail(error.code).error ?? es.worlds.errors.generic };
+  const result = await insertEntry(supabase, { ...input, title });
+  if ("code" in result) return { error: fail(result.code).error ?? es.worlds.errors.generic };
   refresh();
-  return { id: pageId };
+  return { id: result.id };
 }
 
 /** Edición masiva (DB-07): el mismo valor en una columna de varias entradas. */
