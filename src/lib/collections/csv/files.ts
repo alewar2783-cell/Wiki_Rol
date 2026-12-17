@@ -13,7 +13,9 @@ export function csvFileName(title: string, date: Date): string {
       .replace(/^\.+/, "")
       .slice(0, 80)
       .trim() || "coleccion";
-  return `${base}-${date.toISOString().slice(0, 10)}.csv`;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const day = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  return `${base}-${day}.csv`;
 }
 
 /** Parte una lista en tandas de a `size`. */

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { chunk, csvFileName } from "./files";
 
 describe("csvFileName", () => {
-  const day = new Date("2026-12-16T12:00:00Z");
+  const day = new Date(2026, 11, 16, 23, 30);
   it("agrega la fecha", () => expect(csvFileName("Reinos", day)).toBe("Reinos-2026-12-16.csv"));
   it("saca caracteres prohibidos", () =>
     expect(csvFileName('A/B:C*"D"?', day)).toBe("A B C D-2026-12-16.csv"));

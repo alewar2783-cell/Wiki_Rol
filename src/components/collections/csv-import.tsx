@@ -23,7 +23,7 @@ type View =
   | { kind: "reading" }
   | { kind: "preview"; plan: ImportPlan; problems: { line: number; text: string }[] }
   | { kind: "running"; done: number; total: number }
-  | { kind: "done"; result: Result; cancelled: boolean };
+  | { kind: "done"; result: Result; cancelled: boolean; interrupted: boolean };
 
 export function downloadCsv(name: string, csv: string) {
   // El BOM hace que Excel lea bien los acentos.
@@ -58,6 +58,9 @@ export function CsvImport({
   const cancelled = useRef(false);
   const mounted = useRef(true);
   const input = useRef<HTMLInputElement>(null);
+  const dialog = useRef<HTMLDivElement>(null);
+  const busy = useRef(false);
+  const [cancelling, setCancelling] = useState(false);
 
   useEffect(() => {
     mounted.current = true;
@@ -67,23 +70,49 @@ export function CsvImport({
     };
   }, []);
 
+  const close = () => {
+    cancelled.current = true;
+    setOpen(false);
+  };
+
+  // Escape cierra igual que el botón Cerrar; al abrir, el foco entra al diálogo.
+  useEffect(() => {
+    if (!open) return;
+    dialog.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") close();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  const clearInput = () => {
+    if (input.current) input.current.value = "";
+  };
+
   const reset = () => {
     setView({ kind: "idle" });
     setMessage(null);
-    if (input.current) input.current.value = "";
+    clearInput();
   };
 
   const exportCsv = () =>
     downloadCsv(csvFileName(collectionTitle, new Date()), entriesToCsv(columns, entries));
 
   async function choose(file: File | undefined) {
+    if (busy.current) return;
     setMessage(null);
     setView({ kind: "idle" });
     if (!file) return;
-    if (file.size > MAX_CSV_BYTES) return setMessage(t.errors.tooBig);
+    if (file.size > MAX_CSV_BYTES) {
+      clearInput();
+      return setMessage(t.errors.tooBig);
+    }
     setView({ kind: "reading" });
     try {
-      const { rows } = parseCsv(await file.text());
+      const text = await file.text();
+      clearInput();
+      const { rows } = parseCsv(text);
       if (rows.length === 0) {
         setView({ kind: "idle" });
         return setMessage(t.errors.empty);
@@ -117,12 +146,17 @@ export function CsvImport({
   }
 
   async function apply(plan: ImportPlan) {
+    if (busy.current) return;
+    busy.current = true;
     cancelled.current = false;
+    setCancelling(false);
+    clearInput();
     const batches = chunk([...plan.create, ...plan.update].sort((a, b) => a.line - b.line));
     const total: Result = { created: 0, updated: 0, failed: [] };
     setMessage(null);
     setView({ kind: "running", done: 0, total: batches.length });
     let userCancelled = false;
+    let interrupted = false;
     for (let i = 0; i < batches.length; i++) {
       if (cancelled.current) {
         userCancelled = true;
@@ -134,9 +168,13 @@ export function CsvImport({
       } catch (error) {
         console.error(error);
       }
-      if (!mounted.current) return;
+      if (!mounted.current) {
+        busy.current = false;
+        return;
+      }
       if (!result) {
         setMessage(t.errors.generic);
+        interrupted = true;
         break;
       }
       total.created += result.created;
@@ -144,7 +182,8 @@ export function CsvImport({
       total.failed.push(...result.failed);
       setView({ kind: "running", done: i + 1, total: batches.length });
     }
-    setView({ kind: "done", result: total, cancelled: userCancelled });
+    busy.current = false;
+    setView({ kind: "done", result: total, cancelled: userCancelled, interrupted });
   }
 
   const running = view.kind === "running";
@@ -159,8 +198,9 @@ export function CsvImport({
       <button
         type="button"
         onClick={() => {
-          reset();
-          setOpen((v) => !v);
+          if (open) return close();
+          if (!busy.current) reset();
+          setOpen(true);
         }}
         aria-expanded={open}
         className={buttonClass}
@@ -169,7 +209,10 @@ export function CsvImport({
       </button>
       {open && (
         <div
+          ref={dialog}
+          tabIndex={-1}
           role="dialog"
+          aria-modal="true"
           aria-label={t.dialogTitle}
           className="border-wiki-border bg-wiki-panel rounded-wiki fixed top-24 left-1/2 z-40 flex max-h-[70vh] w-[min(36rem,92vw)] -translate-x-1/2 flex-col gap-3 overflow-y-auto border p-4 text-sm shadow-lg"
         >
@@ -247,10 +290,14 @@ export function CsvImport({
               <p className="text-wiki-muted text-xs">{t.batchProgress(view.done, view.total)}</p>
               <button
                 type="button"
-                onClick={() => (cancelled.current = true)}
+                disabled={cancelling}
+                onClick={() => {
+                  cancelled.current = true;
+                  setCancelling(true);
+                }}
                 className={`${secondaryClass} self-start`}
               >
-                {t.cancel}
+                {cancelling ? t.cancelling : t.cancel}
               </button>
             </div>
           )}
@@ -259,7 +306,11 @@ export function CsvImport({
             <div className="flex flex-col gap-2" role="status" aria-live="polite">
               {view.cancelled && <p className="text-xs">{t.cancelled}</p>}
               <p className="font-bold">
-                {t.summary(view.result.created, view.result.updated, view.result.failed.length)}
+                {(view.interrupted ? t.interrupted : t.summary)(
+                  view.result.created,
+                  view.result.updated,
+                  view.result.failed.length,
+                )}
               </p>
               {view.result.failed.length > 0 && (
                 <div>
@@ -279,14 +330,7 @@ export function CsvImport({
               {message}
             </p>
           )}
-          <button
-            type="button"
-            onClick={() => {
-              cancelled.current = true;
-              setOpen(false);
-            }}
-            className={`${secondaryClass} self-end`}
-          >
+          <button type="button" onClick={close} className={`${secondaryClass} self-end`}>
             {t.close}
           </button>
         </div>

@@ -3417,7 +3417,6 @@ export const es = {
       generic: "No se pudo completar la operación. Probá de nuevo.",
     },
     preview: {
-      title: "Vista previa",
       summary: (create: number, update: number, skipped: number) =>
         `Crea ${create}, actualiza ${update}, ${skipped} saltadas`,
       ignored: (names: string) => `Columnas ignoradas: ${names}`,
@@ -3432,6 +3431,9 @@ export const es = {
     cancelled: "Importación cancelada. Lo ya aplicado se mantiene.",
     summary: (created: number, updated: number, failed: number) =>
       `Listo: ${created} creadas, ${updated} actualizadas, ${failed} con error.`,
+    cancelling: "Cancelando…",
+    interrupted: (created: number, updated: number, failed: number) =>
+      `Importación interrumpida por un error: ${created} creadas, ${updated} actualizadas, ${failed} con error. Las tandas restantes no se intentaron.`,
     failedTitle: "Filas que fallaron",
     apply: {
       invalidRow: "La fila no es válida.",
