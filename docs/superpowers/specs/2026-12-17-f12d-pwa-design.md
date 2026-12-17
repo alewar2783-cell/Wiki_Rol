@@ -37,10 +37,12 @@ abrirla a pantalla completa, como una app más.
 - `src/app/manifest.ts`: `name` y `short_name` «Wiki Rol», `start_url` `/`, `display` `standalone`, `lang` `es`,
   colores del tema por defecto, íconos de 192 y 512 px (también `maskable`).
 - Íconos PNG (192, 512, maskable 512 y `apple-icon` 180) generados una vez desde un SVG simple y guardados en el repo.
-- `src/app/sin-conexion/page.tsx`: página **estática y pública** (sin datos, sin sesión) con el aviso y «Reintentar».
-  Textos en `es.ts`.
+- `public/sin-conexion.html`: pantalla **estática, autosuficiente y pública** (estilos dentro del mismo archivo, sin
+  JavaScript externo, sin datos, sin sesión) con el aviso y un botón «Reintentar». No es una página de Next a propósito:
+  sin internet no se cargarían sus archivos de estilos y código (`/_next/static/...`), y la pantalla saldría rota. Como
+  vive en `public/`, su texto va en el mismo archivo y no en `es.ts`.
 - `public/sw.js` (ya existente, atiende audio y mapas): suma dos cosas, y nada más:
-  1. al instalarse guarda **solo** `/sin-conexion` en una caché nueva `wiki-shell-v1`;
+  1. al instalarse guarda **solo** `/sin-conexion.html` en una caché nueva `wiki-shell-v1`;
   2. si un pedido de **navegación** (abrir una página) falla por falta de red, responde esa página guardada.
      Las navegaciones con red siguen yendo al servidor sin pasar por ninguna caché.
 - Registro del service worker en **todas** las pantallas: un componente chico en el layout raíz; se saca el `register` que
@@ -50,7 +52,7 @@ abrirla a pantalla completa, como una app más.
 
 ## Seguridad (lo que más cuidamos)
 
-- La única página guardada es `/sin-conexion`, idéntica para todos y sin datos.
+- La única página guardada es `/sin-conexion.html`, idéntica para todos y sin datos.
 - Las cachés de audio y mapas siguen con sus propias reglas (preguntar permiso al servidor antes de servir).
 - Un test del service worker verifica que no guarda ninguna otra ruta.
 
@@ -58,7 +60,7 @@ abrirla a pantalla completa, como una app más.
 
 - Vitest: el manifest tiene lo mínimo para instalar (nombre, `start_url`, `standalone`, íconos 192/512); la lógica de
   «navegación sin red → página guardada» y «nada más se guarda» (en un módulo aparte, como `sw-routes.js`).
-- e2e: `/manifest.webmanifest` responde; `/sin-conexion` carga sin sesión; con el navegador sin red, abrir una página
+- e2e: `/manifest.webmanifest` responde; `/sin-conexion.html` carga sin sesión; con el navegador sin red, abrir una página
   muestra la pantalla de sin conexión.
 - A mano en tu Android (único paso que no se automatiza): instalar y abrir. Lo anoto en la guía `docs/guias/F12d-pwa.md`.
 
