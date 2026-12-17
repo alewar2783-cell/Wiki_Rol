@@ -3402,6 +3402,37 @@ export const es = {
     },
   },
   csv: {
+    export: "Exportar CSV",
+    import: "Importar CSV",
+    help: "Fechas: número de día. Relaciones: títulos separados por « | ». Las celdas vacías no borran lo que ya hay. Las entradas nuevas nacen ocultas.",
+    dialogTitle: "Importar CSV",
+    chooseFile: "Elegir archivo CSV",
+    reading: "Leyendo el archivo…",
+    close: "Cerrar",
+    errors: {
+      empty: "El archivo está vacío.",
+      noName: "Al archivo le falta la columna «Nombre».",
+      tooManyRows: (max: number) => `El archivo tiene más de ${max} filas.`,
+      tooBig: "El archivo pesa más de 2 MB.",
+      generic: "No se pudo completar la operación. Probá de nuevo.",
+    },
+    preview: {
+      title: "Vista previa",
+      summary: (create: number, update: number, skipped: number) =>
+        `Crea ${create}, actualiza ${update}, ${skipped} saltadas`,
+      ignored: (names: string) => `Columnas ignoradas: ${names}`,
+      problemsTitle: "Problemas",
+      line: (line: number, text: string) => `Línea ${line}: ${text}`,
+      nothing: "No hay nada para aplicar.",
+    },
+    applyButton: "Aplicar",
+    cancel: "Cancelar",
+    progressLabel: "Progreso de la importación",
+    batchProgress: (done: number, total: number) => `Tanda ${done} de ${total}`,
+    cancelled: "Importación cancelada. Lo ya aplicado se mantiene.",
+    summary: (created: number, updated: number, failed: number) =>
+      `Listo: ${created} creadas, ${updated} actualizadas, ${failed} con error.`,
+    failedTitle: "Filas que fallaron",
     apply: {
       invalidRow: "La fila no es válida.",
       notInCollection: "La entrada no es de esta colección.",

@@ -22,6 +22,7 @@ import type { CollectionData } from "@/server/queries/collections";
 import { CollectionGallery, cardColumnsOf } from "./collection-gallery";
 import { CollectionTable } from "./collection-table";
 import { CollectionTimeline } from "./collection-timeline";
+import { CsvImport } from "./csv-import";
 import { DateFilter } from "./date-filter";
 
 const inputClass = "border-wiki-border bg-wiki-bg rounded-wiki min-w-0 border px-2 py-1 text-sm";
@@ -412,6 +413,15 @@ export function CollectionView({
               )}
             </div>
           </details>
+        )}
+        {editing && !embedded && (
+          <CsvImport
+            worldSlug={worldSlug}
+            collectionId={data.id}
+            collectionTitle={data.title}
+            columns={data.columns}
+            entries={data.entries}
+          />
         )}
         <span className="text-wiki-muted text-sm" aria-live="polite">
           {entries.length === data.entries.length
