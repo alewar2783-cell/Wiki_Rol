@@ -176,8 +176,7 @@ Usa la del **Session pooler**, no la *Direct connection*: los robots de GitHub n
 age -d -i "$HOME\Documents\wiki-rol-llave-privada.txt" -o respaldo.tar.gz wiki-rol-AAAA-MM-DD.tar.gz.age
 ```
 
-Dentro hay `roles.sql`, `esquema.sql` y `datos.sql`. Para restaurarlos en un proyecto nuevo, pídemelo y lo hacemos
-juntos paso a paso (BAK-03).
+Dentro hay `roles.sql`, `esquema.sql` y `datos.sql`. Para restaurarlos en un proyecto nuevo, seguí la [guía F12c](F12c-restaurar.md) (BAK-03).
 
 ### 7. Prueba final (DoD)
 
