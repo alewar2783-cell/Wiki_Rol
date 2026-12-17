@@ -74,7 +74,7 @@ export function parseCsv(input: string): {
 }
 
 function escapeCell(cell: string): string {
-  return /[;"\r\n]/.test(cell) ? `"${cell.replace(/"/g, '""')}"` : cell;
+  return /[;,\t"\r\n]/.test(cell) ? `"${cell.replace(/"/g, '""')}"` : cell;
 }
 
 export function toCsv(rows: string[][]): string {

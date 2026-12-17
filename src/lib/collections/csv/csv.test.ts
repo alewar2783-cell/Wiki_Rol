@@ -87,4 +87,17 @@ describe("toCsv", () => {
     ];
     expect(parseCsv(toCsv(x)).rows).toEqual(x);
   });
+
+  it("entrecomilla comas y tabuladores para no confundir al detector de separador", () => {
+    const x = [
+      ["Nombre", "Fuerza, destreza, vigor"],
+      ["a\tb", "c"],
+    ];
+    const out = toCsv(x);
+    expect(out).toContain('"Fuerza, destreza, vigor"');
+    const parsed = parseCsv(out);
+    expect(parsed.separator).toBe(";");
+    expect(parsed.rows).toEqual(x);
+    expect(out.startsWith(BOM + "Nombre")).toBe(true);
+  });
 });

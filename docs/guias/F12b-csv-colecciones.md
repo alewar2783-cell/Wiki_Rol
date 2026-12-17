@@ -20,6 +20,9 @@ El archivo se lee en tu navegador; lo que se aplica pasa por el servidor, que vu
 5. Se aplica en tandas de 50 filas, con una barra de progreso. Podés **cancelar**: lo ya aplicado se mantiene.
 6. Al final aparece el resumen («Listo: 2 creadas, 5 actualizadas, 0 con error») y, si alguna fila falló, cuál y por qué.
 
+> **Ojo con los secretos:** el CSV incluye las columnas solo del GM y las celdas ocultas. No lo compartas con los
+> jugadores.
+
 ## Formato del archivo
 
 - Primera fila: los nombres de las columnas. **`Nombre`** es obligatoria y es la clave para emparejar.
@@ -60,6 +63,8 @@ El archivo se lee en tu navegador; lo que se aplica pasa por el servidor, que vu
   **«CSV UTF-8 (delimitado por comas)»**: en Excel en español igual separa con `;`.
 - **Google Sheets:** *Archivo → Importar → Subir*, y al terminar *Archivo → Descargar → Valores separados por comas (.csv)*.
   Ese archivo viene con `,` y sin BOM: la app lo lee igual.
+- **Decimales:** en Excel en español un número como `3.5` puede leerse como fecha o como texto. La importación acepta
+  tanto `3.5` como `3,5`, pero conviene revisar los decimales después de editar.
 - Si ves «Ã³» en lugar de acentos, el archivo no está en UTF-8: guardalo de nuevo como **CSV UTF-8**.
 - No cambies el nombre de la columna `Nombre` ni la borres.
 

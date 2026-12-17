@@ -26,8 +26,8 @@ type View =
   | { kind: "done"; result: Result; cancelled: boolean; interrupted: boolean };
 
 export function downloadCsv(name: string, csv: string) {
-  // El BOM hace que Excel lea bien los acentos.
-  const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" });
+  // `toCsv` ya antepone el BOM (para que Excel lea bien los acentos): no se agrega otro.
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
