@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { es } from "@/i18n/es";
 import { MAX_RELATED_PAGES } from "@/lib/infobox/schema";
 import type { Column } from "../table";
 import { planImport, type ImportContext } from "./plan";
@@ -145,16 +146,16 @@ describe("planImport", () => {
   });
 
   it("problemas por celda sin perder las demás", () => {
-    const many = Array.from({ length: MAX_RELATED_PAGES + 1 }, (_, i) => `P${i}`).join(" | ");
     const bad = one(["X", "ok", "1.234,5", "quizá", "Nada", "Ágil, Zzz", "1.5", "Fantasma"]);
     const row = bad.create[0]!;
     expect(row.cells.map((c) => c.columnId)).toEqual(["t"]);
     expect(row.problems).toHaveLength(6);
-    expect(row.problems.join("\n")).toMatch(/NIVEL|Nivel/);
+    expect(row.problems).toContain(es.csv.plan.invalidNumber("Nivel", "1.234,5"));
     expect(row.problems.join("\n")).toContain("Nada");
     expect(row.problems.join("\n")).toContain("Fantasma");
-    expect(one(["X", "", "", "", "", "", "", "Repe"]).create[0]!.problems).toHaveLength(1);
-    expect(one(["X", "", "", "", "", "", "", many]).create[0]!.problems).toHaveLength(1);
+    expect(one(["X", "", "", "", "", "", "", "Repe"]).create[0]!.problems).toEqual([
+      es.csv.plan.ambiguousPage("Aliados", "Repe"),
+    ]);
   });
 
   it("quita la comilla de guarda solo ante = + - @", () => {
@@ -177,5 +178,42 @@ describe("planImport", () => {
     const plan = planImport(context, [["Nombre"], ["Aldric"]]);
     expect(plan.create).toEqual([]);
     expect(plan.update).toHaveLength(1);
+  });
+
+  it("el tope de relaciones cuenta ids distintos", () => {
+    const pages = Array.from({ length: MAX_RELATED_PAGES + 1 }, (_, i) => ({
+      id: UUID(100 + i),
+      title: `Pag${i}`,
+    }));
+    const ctx: ImportContext = { ...context, pages };
+    const titles = (n: number) => pages.slice(0, n).map((p) => p.title);
+    const run = (cell: string) =>
+      planImport(ctx, [
+        ["Nombre", "Aliados"],
+        ["X", cell],
+      ]).create[0]!;
+    const ok = run(titles(MAX_RELATED_PAGES).join(" | "));
+    expect(ok.problems).toEqual([]);
+    expect(ok.cells[0]!.value).toEqual({
+      page_ids: pages.slice(0, MAX_RELATED_PAGES).map((p) => p.id),
+    });
+    const over = run(titles(MAX_RELATED_PAGES + 1).join(" | "));
+    expect(over.cells).toEqual([]);
+    expect(over.problems).toEqual([
+      es.csv.plan.tooManyPages("Aliados", MAX_RELATED_PAGES, MAX_RELATED_PAGES + 1),
+    ]);
+    // 50 distintos más un repetido: tras quitar repetidos son 50, pasa.
+    const dup = run([...titles(MAX_RELATED_PAGES), "pag0"].join(" | "));
+    expect(dup.problems).toEqual([]);
+    expect(dup.cells[0]!.value).toEqual({
+      page_ids: pages.slice(0, MAX_RELATED_PAGES).map((p) => p.id),
+    });
+  });
+
+  it("ignora huecos vacíos en las listas", () => {
+    expect(cellOf(one(["X", "", "", "", "", "Ágil, "]), "m")).toEqual({ option_ids: ["o1"] });
+    const plan = one(["X", "", "", "", "", "", "", "Rey | "]);
+    expect(plan.create[0]!.problems).toEqual([]);
+    expect(cellOf(plan, "r")).toEqual({ page_ids: [UUID(1)] });
   });
 });

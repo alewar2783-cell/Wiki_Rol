@@ -3401,6 +3401,26 @@ export const es = {
       generic: "No se pudo armar el ZIP. Probá de nuevo.",
     },
   },
+  csv: {
+    plan: {
+      noName: "Sin nombre.",
+      duplicateInFile: (title: string) => `El nombre «${title}» está repetido en el archivo.`,
+      duplicateExisting: (title: string, n: number) => `Hay ${n} entradas llamadas «${title}».`,
+      invalidNumber: (column: string, value: string) => `${column}: número inválido «${value}»`,
+      invalidCheckbox: (column: string, value: string) => `${column}: casilla inválida «${value}»`,
+      invalidDay: (column: string, value: string) =>
+        `${column}: el día tiene que ser un número entero «${value}»`,
+      missingOption: (column: string, value: string) => `${column}: no existe la opción «${value}»`,
+      ambiguousOption: (column: string, value: string) => `${column}: opción repetida «${value}»`,
+      missingPage: (column: string, value: string) => `${column}: no existe la página «${value}»`,
+      ambiguousPage: (column: string, value: string) =>
+        `${column}: título de página repetido «${value}»`,
+      tooManyPages: (column: string, max: number, n: number) =>
+        `${column}: más de ${max} páginas («${n}» títulos)`,
+      invalidValue: (column: string, value: string) => `${column}: valor inválido «${value}»`,
+      unsupported: (column: string, value: string) => `${column}: tipo no importable «${value}»`,
+    },
+  },
   demo: {
     badge: "Vista previa del diseño (F0) — los datos son de ejemplo",
   },

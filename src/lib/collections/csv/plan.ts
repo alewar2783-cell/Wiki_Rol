@@ -1,3 +1,4 @@
+import { es } from "@/i18n/es";
 import { MAX_RELATED_PAGES, parsePropertyValue } from "@/lib/infobox/schema";
 import { normalize } from "@/lib/links/mentions";
 import type { Column } from "../table";
@@ -46,7 +47,10 @@ type Found =
  * la unión más larga: así un nombre que contiene el separador sigue funcionando.
  */
 function matchList(text: string, sep: string, known: Map<string, { id: string }[]>): Found[] {
-  const tokens = text.split(sep);
+  // La celda ya viene sin espacios en las puntas: "Rey | " llega como "Rey |".
+  const edge = sep.trim().replace(/[|]/g, "\\|");
+  const clean = text.replace(new RegExp(`^(\\s*${edge})+|(${edge}\\s*)+$`, "g"), "");
+  const tokens = clean.split(sep);
   const out: Found[] = [];
   let i = 0;
   while (i < tokens.length) {
@@ -64,6 +68,11 @@ function matchList(text: string, sep: string, known: Map<string, { id: string }[
       done = true;
     }
     if (!done) {
+      // Un hueco ("Ágil, " o "Rey | ") no es un nombre: se ignora.
+      if ((tokens[i] ?? "").trim() === "") {
+        i += 1;
+        continue;
+      }
       out.push({ ok: false, reason: "missing", text: (tokens[i] ?? "").trim() });
       i += 1;
     }
@@ -76,41 +85,44 @@ const FALSE_WORDS = new Set(["no", "false", "0"]);
 
 type Parsed = { value: Record<string, unknown> } | { problem: string };
 
-function parseCell(column: Column, raw: string, pageIndex: Map<string, { id: string }[]>): Parsed {
+type Index = Map<string, { id: string }[]>;
+
+function parseCell(column: Column, raw: string, optionIndex: Index, pageIndex: Index): Parsed {
+  const t = es.csv.plan;
   const label = column.label;
-  const bad = (detail: string, shown = raw) => ({ problem: `${label}: ${detail} «${shown}»` });
-  const optionIndex = groupBy(column.options, (o) => normalize(o.label));
   switch (column.type) {
     case "text":
       return { value: { text: raw } };
     case "number": {
-      if (!/^-?\d+([.,]\d+)?$/.test(raw)) return bad("número inválido");
+      if (!/^-?\d+([.,]\d+)?$/.test(raw)) return { problem: t.invalidNumber(label, raw) };
       return { value: { number: Number(raw.replace(",", ".")) } };
     }
     case "checkbox": {
       const word = normalize(raw);
       if (TRUE_WORDS.has(word)) return { value: { checked: true } };
       if (FALSE_WORDS.has(word)) return { value: { checked: false } };
-      return bad("casilla inválida");
+      return { problem: t.invalidCheckbox(label, raw) };
     }
     case "date": {
-      if (!/^-?\d+$/.test(raw)) return bad("el día tiene que ser un número entero");
+      if (!/^-?\d+$/.test(raw)) return { problem: t.invalidDay(label, raw) };
       return { value: { day: Number(raw), precision: "day" } };
     }
     case "select": {
       const hits = optionIndex.get(normalize(raw));
-      if (!hits) return bad("no existe la opción");
-      if (hits.length > 1) return bad("opción repetida");
+      if (!hits) return { problem: t.missingOption(label, raw) };
+      if (hits.length > 1) return { problem: t.ambiguousOption(label, raw) };
       return { value: { option_id: hits[0]!.id } };
     }
     case "multi_select": {
       const found = matchList(raw, ",", optionIndex);
       const wrong = found.find((f) => !f.ok);
       if (wrong && !wrong.ok) {
-        return bad(
-          wrong.reason === "missing" ? "no existe la opción" : "opción repetida",
-          wrong.text,
-        );
+        return {
+          problem:
+            wrong.reason === "missing"
+              ? t.missingOption(label, wrong.text)
+              : t.ambiguousOption(label, wrong.text),
+        };
       }
       const ids = [...new Set(found.flatMap((f) => (f.ok ? [f.id] : [])))];
       return { value: { option_ids: ids } };
@@ -119,18 +131,22 @@ function parseCell(column: Column, raw: string, pageIndex: Map<string, { id: str
       const found = matchList(raw, " | ", pageIndex);
       const wrong = found.find((f) => !f.ok);
       if (wrong && !wrong.ok) {
-        return bad(
-          wrong.reason === "missing" ? "no existe la página" : "título de página repetido",
-          wrong.text,
-        );
+        return {
+          problem:
+            wrong.reason === "missing"
+              ? t.missingPage(label, wrong.text)
+              : t.ambiguousPage(label, wrong.text),
+        };
       }
+      // El tope cuenta ids distintos: repetir un título no suma.
       const ids = [...new Set(found.flatMap((f) => (f.ok ? [f.id] : [])))];
-      if (ids.length > MAX_RELATED_PAGES)
-        return bad(`más de ${MAX_RELATED_PAGES} páginas`, `${ids.length} títulos`);
+      if (ids.length > MAX_RELATED_PAGES) {
+        return { problem: t.tooManyPages(label, MAX_RELATED_PAGES, ids.length) };
+      }
       return { value: { page_ids: ids } };
     }
     default:
-      return bad("tipo no importable");
+      return { problem: t.unsupported(label, raw) };
   }
 }
 
@@ -145,7 +161,7 @@ export function planImport(context: ImportContext, rows: string[][]): ImportPlan
   }
 
   let nameIndex = -1;
-  const mapped: { index: number; column: Column }[] = [];
+  const mapped: { index: number; column: Column; options: Index }[] = [];
   const ignoredColumns: string[] = [];
   header.forEach((raw, index) => {
     const key = normalize(raw);
@@ -154,7 +170,8 @@ export function planImport(context: ImportContext, rows: string[][]): ImportPlan
       return;
     }
     const column = byLabel.get(key);
-    if (column && !mapped.some((m) => m.column.id === column.id)) mapped.push({ index, column });
+    if (column && !mapped.some((m) => m.column.id === column.id))
+      mapped.push({ index, column, options: groupBy(column.options, (o) => normalize(o.label)) });
     else if (raw.trim() !== "") ignoredColumns.push(raw);
   });
   if (nameIndex === -1) throw new Error("sin-nombre");
@@ -175,14 +192,14 @@ export function planImport(context: ImportContext, rows: string[][]): ImportPlan
   const plan: ImportPlan = { create: [], update: [], skipped: [], ignoredColumns };
   for (const row of parsed) {
     if (row.title === "") {
-      plan.skipped.push({ line: row.line, reason: "Sin nombre." });
+      plan.skipped.push({ line: row.line, reason: es.csv.plan.noName });
       continue;
     }
     const key = normalize(row.title);
     if ((inCsv.get(key)?.length ?? 0) > 1) {
       plan.skipped.push({
         line: row.line,
-        reason: `El nombre «${row.title}» está repetido en el archivo.`,
+        reason: es.csv.plan.duplicateInFile(row.title),
       });
       continue;
     }
@@ -190,7 +207,7 @@ export function planImport(context: ImportContext, rows: string[][]): ImportPlan
     if (matches.length > 1) {
       plan.skipped.push({
         line: row.line,
-        reason: `Hay ${matches.length} entradas llamadas «${row.title}».`,
+        reason: es.csv.plan.duplicateExisting(row.title, matches.length),
       });
       continue;
     }
@@ -201,17 +218,17 @@ export function planImport(context: ImportContext, rows: string[][]): ImportPlan
       cells: [],
       problems: [],
     };
-    for (const { index, column } of mapped) {
+    for (const { index, column, options } of mapped) {
       const raw = unguard((row.cells[index] ?? "").trim());
       if (raw === "") continue;
-      const result = parseCell(column, raw, pageIndex);
+      const result = parseCell(column, raw, options, pageIndex);
       if ("problem" in result) {
         planned.problems.push(result.problem);
         continue;
       }
       const check = parsePropertyValue(column.type, result.value);
       if (!check.success) {
-        planned.problems.push(`${column.label}: valor inválido «${raw}»`);
+        planned.problems.push(es.csv.plan.invalidValue(column.label, raw));
         continue;
       }
       planned.cells.push({ columnId: column.id, type: column.type, value: result.value });
