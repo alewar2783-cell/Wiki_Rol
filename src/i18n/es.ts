@@ -3402,6 +3402,12 @@ export const es = {
     },
   },
   csv: {
+    apply: {
+      invalidRow: "La fila no es válida.",
+      notInCollection: "La entrada no es de esta colección.",
+      invalidCell: "Una celda no es válida.",
+      writeFailed: "No se pudo guardar la fila.",
+    },
     plan: {
       noName: "Sin nombre.",
       duplicateInFile: (title: string) => `El nombre «${title}» está repetido en el archivo.`,
