@@ -1,0 +1,52 @@
+# F12d · App instalable (PWA)
+
+La wiki se puede **instalar en el celular** como una app más: ícono en la pantalla de inicio y se abre a pantalla completa,
+sin la barra del navegador. Pensado para Chrome en Android (tus jugadores). Rendimiento y accesibilidad van en entregas aparte.
+
+## Qué hace
+
+- Chrome ofrece **«Instalar app»** (o lo encontrás en el menú ⋮ → «Agregar a la pantalla de inicio» / «Instalar app»).
+- El ícono se llama **Wiki Rol** (las letras «WR» doradas en un círculo, sobre el fondo oscuro del tema por defecto).
+- Al tocar el ícono abre en `/`: si ya entraste, te lleva a **tu panel**; si no, al login.
+- **Sin internet** (o con la señal muy mala) aparece una pantalla de «Sin conexión» con un botón **Reintentar**, en vez del
+  error del navegador.
+
+## Qué se guarda en el celular
+
+**Solo la pantalla de «Sin conexión»** (`public/sin-conexion.html`), que es igual para todos y no tiene ningún dato. No se
+guarda **ninguna página del mundo**, ni secretos, ni nada de nadie. Por eso cerrar sesión no necesita borrar nada de esto.
+(El audio y los mapas siguen con su caché de siempre, que sí pregunta permiso al servidor y se vacía al cerrar sesión.)
+
+## Qué no hace
+
+- **No** se pueden leer las páginas sin internet. Es una entrega aparte y más grande, porque obligaría a guardar contenido en
+  el celular y a cuidar que no se filtre nada oculto.
+- No hay soporte de iPhone (Safari no es objetivo, NFR-08).
+- No hay un botón propio de «Instalar» dentro de la wiki: lo ofrece Chrome.
+
+## Cómo probarlo en tu Android
+
+Es lo único que no se puede automatizar, así que falta hacerlo una vez a mano:
+
+1. Abrí la web publicada en **Chrome** del celular y entrá con tu cuenta.
+2. Navegá un par de páginas. Chrome puede tardar **una o dos visitas** en ofrecer «Instalar app»; si no aparece, andá al menú
+   ⋮ → «Instalar app» / «Agregar a la pantalla de inicio».
+3. Abrí la wiki **desde el ícono**: tiene que ir a pantalla completa y a tu panel.
+4. Activá el **modo avión**, cerrá la app y abrila de nuevo: tiene que salir «Sin conexión» con el botón **Reintentar**.
+5. Desactivá el modo avión y tocá **Reintentar**: vuelve la wiki.
+
+## Cambiar el ícono o los colores
+
+- Ícono: editá `src/lib/pwa/icon.tsx` (se dibuja con código; no hay imágenes que reemplazar).
+- Nombre, colores y pantalla de inicio: `src/app/manifest.ts`. El color oscuro es el fondo del tema por defecto.
+- Texto de la pantalla offline: `public/sin-conexion.html` (es un archivo suelto, con sus estilos adentro, a propósito: sin
+  internet no se podrían bajar archivos de estilos aparte).
+
+Después de cambiar algo, el celular puede tardar en tomar el ícono nuevo; reinstalar la app lo fuerza.
+
+## Para quien toque el código
+
+- El service worker es `public/sw.js`; la lógica de la pantalla offline está en `public/sw-offline.js` (con tests en
+  `src/lib/pwa/sw-offline.test.ts`). **Regla:** lo único que se guarda ahí es `/sin-conexion.html`. Si algún día se agregan
+  «datos sin conexión», esa entrega tiene que pasar por la lista de secretos (PERMISSIONS §9) antes de guardar algo.
+- El service worker se registra en todas las pantallas desde `src/components/pwa/service-worker-register.tsx`.
