@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-// @ts-expect-error módulo .mjs sin tipos
 import { assertDirEsAparte, assertEsEntornoAparte, leerProjectId } from "../../../scripts/rendimiento/seguridad.mjs";
 
 describe("assertEsEntornoAparte", () => {
