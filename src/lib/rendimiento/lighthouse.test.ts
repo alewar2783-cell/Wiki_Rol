@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { extraerMetricas, mediana, medianaMetricas, cabecerasCookies } from "../../../scripts/rendimiento/lighthouse.mjs";
+import {
+  extraerMetricas,
+  mediana,
+  medianaMetricas,
+  cabecerasCookies,
+} from "../../../scripts/rendimiento/lighthouse.mjs";
 
 const informe = (interactive: number | null, extra = {}) => ({
   categories: { performance: { score: 0.5 } },
@@ -58,6 +63,11 @@ describe("medianaMetricas", () => {
 
 describe("cabecerasCookies", () => {
   it("arma el header Cookie", () => {
-    expect(cabecerasCookies([{ name: "a", value: "1" }, { name: "b", value: "2" }])).toEqual({ Cookie: "a=1; b=2" });
+    expect(
+      cabecerasCookies([
+        { name: "a", value: "1" },
+        { name: "b", value: "2" },
+      ]),
+    ).toEqual({ Cookie: "a=1; b=2" });
   });
 });

@@ -1,0 +1,88 @@
+# F12e — Rendimiento: medir primero
+
+Esta entrega **solo mide**. No arregla nada. Responde: ¿aguanta la wiki el tamaño que prometen los requisitos?
+
+- **NFR-02:** una página típica (menos de 200 bloques) queda lista en menos de 2 s en 4G, y la búsqueda responde en menos de 300 ms con 10 000 páginas.
+- **NFR-03:** escala objetivo por mundo: 5 000 páginas, 100 000 bloques, 10 usuarios a la vez.
+
+## Veredicto corto
+
+| Pregunta | Resultado |
+|---|---|
+| Búsqueda en la base con 10 000 páginas (p95) | ✔ cumple: 130 ms o menos (límite 300 ms), jugador y GM |
+| Búsqueda abierta en el navegador | ~405 ms hasta ver el primer resultado (incluye 150 ms de espera al escribir) |
+| Abrir una página grande en el navegador (4G simulada) | ✘ **5,6 s** hasta quedar lista (límite 2 s) |
+| Árbol del mundo (`get_world_tree`) | ✘ jugador ~5,8 s; **GM: falla por tiempo (8 s) siempre** |
+| Grafo del mundo entero (`get_graph` sin centro) | ✘ falla por tiempo (8 s) siempre |
+| Grafo centrado en una página | 2,8–4,0 s (solo se reporta, sin límite en la spec) |
+| `/panel` | ~3,9 s hasta interactivo (puntaje 100, LCP 0,9 s) |
+
+**Lo que está bien:** la búsqueda (índice de texto) y leer una página con sus 200 bloques (~140 ms).
+**Lo que no:** todo lo que depende de calcular «qué páginas puede ver esta persona» sobre las 10 000 páginas.
+
+## Cómo se midió
+
+1. Se levantó un **segundo Supabase local, aparte** (`wiki-rol-perf`, puertos 55321/55322…), descartable. Tu base real (54321/54322) nunca se toca: los scripts se niegan a correr contra ella.
+2. Se sembró un mundo «Rendimiento» con **10 000 páginas, 100 000 bloques, 33 330 enlaces**. Para el jugador, 9 000 páginas son visibles. Una «Página grande» tiene exactamente 200 bloques.
+3. **Base de datos:** `medir-db.mjs` llama a las mismas funciones que usa la app (búsqueda, abrir página, grafo), como jugador y como GM. 1 corrida de calentamiento + 20 medidas por operación; el veredicto usa p95.
+4. **Navegador:** `medir-web.mjs` arma la app, inicia sesión como jugador y corre Lighthouse (perfil móvil por defecto, 4G simulada, CPU 4× más lenta) 3 veces por pantalla; se toma la mediana. La búsqueda se mide aparte con Playwright, sin simulación, porque Lighthouse no puede abrir el diálogo.
+5. Al final se borra el stack aparte.
+
+Datos de los números: `resultados-db.json` y `resultados-web.json` quedaron en la carpeta temporal (`%LOCALAPPDATA%\Temp\wiki-rol-perf`), que se borra con `down`.
+
+## Resultados de la base (jugador ve 9 000 de 10 000 páginas)
+
+| Operación | p50 ms | p95 ms | Límite | |
+|---|---|---|---|---|
+| búsqueda «dragon» | 63 | 88 | 300 | ✔ |
+| búsqueda «dragón» | 62 | 65 | 300 | ✔ |
+| búsqueda «drag» | 63 | 67 | 300 | ✔ |
+| búsqueda «reino traidor» | 45 | 48 | 300 | ✔ |
+| búsqueda de 200 caracteres | 31 | 32 | 300 | ✔ |
+| búsqueda sin resultados | 15 | 22 | 300 | ✔ |
+| búsqueda «a» (una letra) | 110 | 127 | 300 | ✔ |
+| abrir página grande (total) | 5 984 | 6 348 | solo se reporta | |
+| · árbol del mundo | 5 839 | 6 193 | | |
+| · ficha de la página | 5,9 | 7,8 | | |
+| · 200 bloques | 137 | 149 | | |
+| grafo entero, 1 y 2 saltos | 8 005 | 8 007 | | ✘ timeout |
+| grafo centrado, 1 salto / 2 saltos | 2 849 / 3 032 | 3 069 / 3 178 | | |
+
+El **GM** tiene la misma búsqueda (≤128 ms) pero el árbol del mundo **supera el tope de 8 s del servidor en las 20 corridas**, así que a él abrir una página le falla en este tamaño. Centrado en la página grande el grafo tarda 3,6–4,0 s.
+
+## Por qué falla (plan `EXPLAIN`)
+
+En `get_world_tree` y `get_graph` la función `can_see(...)` se evalúa **fila por fila** sobre las 10 000 páginas (unas 84 000 llamadas anidadas para el árbol). Con 10 000 páginas la consulta tarda ~18 s con el registro de planes activado (más lento que sin él, pero la misma forma). Los planes crudos estaban en la carpeta temporal (`plan-tree-*.sql`, `plan-graph1-*.sql`).
+
+## Qué no se midió
+
+- **10 usuarios a la vez** (NFR-03): fuera de alcance de esta entrega.
+- **Red real y Vercel:** Lighthouse simula la red; el cómputo del servidor fue en tu PC, no en Vercel gratis.
+- **Navegador como GM:** solo se midió el jugador.
+- **Mundo de 5 000 páginas** (la escala objetivo): se midió con 10 000 (el doble) para tener margen. A mitad de tamaño los tiempos serán menores, pero no se midió.
+
+## Lo que queda por arreglar (otra entrega, por prioridad)
+
+1. **Árbol del mundo** (`get_world_tree`): hace fallar al GM y lleva al jugador a 6 s. Es lo que domina abrir cualquier página. Idea: calcular la visibilidad una sola vez por página en vez de por cada llamada anidada.
+2. **Grafo del mundo entero** (`get_graph` sin centro): falla por tiempo. Misma causa; además PostgREST corta el árbol a 1 000 filas.
+3. **Página grande en el navegador:** 5,6 s hasta interactiva; parte es el árbol, parte JavaScript (559 kB). Se re-mide tras el arreglo 1.
+4. Opcional: pasar la búsqueda de ~405 ms a menos de 300 ms. La base responde en ~65 ms; el resto es la espera de 150 ms al escribir y el viaje de red de la app.
+
+## Cómo repetirlo (Docker Desktop abierto, desde la raíz, en Git Bash)
+
+```bash
+MSYS_NO_PATHCONV=1 node scripts/rendimiento/entorno.mjs up      # ~1 min
+MSYS_NO_PATHCONV=1 node scripts/rendimiento/entorno.mjs seed    # ~3 min
+node scripts/rendimiento/medir-db.mjs                           # ~20 min (hay timeouts de 8 s)
+# next build con las variables del stack aparte (ver cabecera de medir-web.mjs), luego:
+node scripts/rendimiento/medir-web.mjs                          # ~5 min
+MSYS_NO_PATHCONV=1 node scripts/rendimiento/entorno.mjs down    # borra todo
+```
+
+Lighthouse se usa vía `npx` (no es dependencia del proyecto).
+
+## Pendientes menores del medidor
+
+- La guarda «el jugador ve menos que el GM» corre después de medir al jugador.
+- `next build` incrusta la URL de Supabase: hay que hacerlo con las variables del stack aparte (si no, mediría otra base).
+- El selector de bloques cuenta 204 (no 200) por posible doble conteo; el texto de 34 329 caracteres confirma que están todos.

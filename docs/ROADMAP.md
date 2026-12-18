@@ -221,6 +221,8 @@ La F11 se entrega en cuatro partes: **a** calendarios, **b** línea de tiempo de
 
 **Hecho 12d App instalable (PWA) (en local, 2026-12-17) ✅:** la wiki se puede **instalar en el celular** (Chrome para Android): manifest «Wiki Rol» que abre en tu panel, ícono «WR» dibujado con código y el service worker registrado en todas las pantallas. Sin internet sale una pantalla de **«Sin conexión»** con «Reintentar»; es lo **único** que se guarda en el celular (ninguna página del mundo, ningún secreto). Sin migración: no hace falta `db push`. Falta: probarlo a mano en tu Android (instalar, abrir desde el ícono, modo avión); leer páginas sin internet queda fuera. ([guía F12d](guias/F12d-pwa.md))
 
+**Hecho 12e Rendimiento: medir primero (en local, 2026-12-18) ✅:** se midió con un mundo de 10 000 páginas y 100 000 bloques en un Supabase aparte (tu base no se toca). **La búsqueda cumple** (≤130 ms, límite 300). **Abrir una página no:** el árbol del mundo tarda ~6 s para el jugador y **falla por tiempo para el GM**; el grafo del mundo entero también falla; la página grande llega a interactiva en 5,6 s en 4G simulada (límite 2 s). Esta entrega no arregla nada: el arreglo (calcular la visibilidad una vez, no fila por fila) es una entrega aparte. ([guía F12e](guias/F12e-rendimiento.md))
+
 ## F12 — Pulido y extras (continuo)
 - Rendimiento (NFR-02/03), accesibilidad, PWA instalable (NFR-04b), exportación completa de mundo (NFR-07), CSV (DB-12), presets de tema, plantillas de ejemplo (TPL-05), otras notaciones de dados (DICE-02b), audio para todos (AUD-05), relaciones bidireccionales (DB-05), vista de sesión (SES-04).
 - **Importador de Obsidian** (IMP-01).

@@ -30,7 +30,11 @@ export function leerProjectId(contenido) {
 // La carpeta temporal tiene que ser inequívocamente la del entorno aparte antes de
 // pasarla al CLI (--workdir) o de borrarla. `leerArchivo(ruta)` devuelve el texto o null.
 export function assertDirEsAparte(dir, leerArchivo, { exigirConfig = false } = {}) {
-  const nombre = String(dir).replace(/[\\/]+$/, "").split(/[\\/]/).pop() ?? "";
+  const nombre =
+    String(dir)
+      .replace(/[\\/]+$/, "")
+      .split(/[\\/]/)
+      .pop() ?? "";
   if (!nombre.startsWith(PROJECT_ID_PERF)) {
     throw new Error(
       `Me niego a correr: la carpeta «${dir}» no se llama «${PROJECT_ID_PERF}…» (PERF_DIR mal puesto).`,

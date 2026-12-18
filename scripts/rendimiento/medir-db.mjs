@@ -25,7 +25,8 @@ const leer = (ruta) => {
 };
 assertDirEsAparte(dir, leer, { exigirConfig: true });
 const crudo = leer(join(dir, "perf.json"));
-if (crudo == null) throw new Error(`Falta ${join(dir, "perf.json")}: corré entorno.mjs up y seed primero.`);
+if (crudo == null)
+  throw new Error(`Falta ${join(dir, "perf.json")}: corré entorno.mjs up y seed primero.`);
 const perf = JSON.parse(crudo);
 if (!perf.worldId || !perf.bigPageId || !perf.password) {
   throw new Error("perf.json está incompleto (¿falta correr entorno.mjs seed?).");
@@ -56,7 +57,11 @@ async function medir(fn) {
   erroresActuales = [];
   const ms = [];
   for (let i = 0; i < CORRIDAS; i++) ms.push(await fn());
-  return { ...resumir(ms), errores: erroresActuales.length, primerError: erroresActuales[0] ?? null };
+  return {
+    ...resumir(ms),
+    errores: erroresActuales.length,
+    primerError: erroresActuales[0] ?? null,
+  };
 }
 
 // Réplica de las consultas reales de la pantalla de una página.
@@ -73,7 +78,7 @@ async function abrirPagina(c) {
         .eq("world_id", perf.worldId)
         .eq("kind", "page")
         .not("journal_participation_id", "is", null),
-    ]).then(([a, b]) => a.error ? a : b.error ? b : a),
+    ]).then(([a, b]) => (a.error ? a : b.error ? b : a)),
   );
   const vista = await tiempo(() => c.rpc("get_page_view", { p_page_id: perf.bigPageId }));
   const bloques = await tiempo(() => c.rpc("get_page_blocks", { p_page_id: perf.bigPageId }));
@@ -113,8 +118,17 @@ async function medirRol(rol, email) {
     const r = await medir(() =>
       tiempo(() => c.rpc("search_world", { p_world_id: perf.worldId, p_query: q, p_limit: 20 })),
     );
-    const { data } = await c.rpc("search_world", { p_world_id: perf.worldId, p_query: q, p_limit: 20 });
-    filas.push({ operacion: `search_world «${nombre}»`, resultados: data?.length ?? 0, limite: LIMITE_BUSQUEDA_MS, ...r });
+    const { data } = await c.rpc("search_world", {
+      p_world_id: perf.worldId,
+      p_query: q,
+      p_limit: 20,
+    });
+    filas.push({
+      operacion: `search_world «${nombre}»`,
+      resultados: data?.length ?? 0,
+      limite: LIMITE_BUSQUEDA_MS,
+      ...r,
+    });
   }
   // abrir página grande: se mide la secuencia entera; se reporta cada paso
   erroresActuales = [];
@@ -126,41 +140,73 @@ async function medirRol(rol, email) {
     for (const k of Object.keys(pasos)) pasos[k].push(r[k]);
   }
   const { data: bl } = await c.rpc("get_page_blocks", { p_page_id: perf.bigPageId });
-  filas.push({ operacion: `abrir página grande (${bl?.length ?? 0} bloques) — total`, limite: null, ...resumir(pasos.total), errores: erroresActuales.length, primerError: erroresActuales[0] ?? null });
-  filas.push({ operacion: "  · get_world_tree + secciones", limite: null, ...resumir(pasos.arbol) });
+  filas.push({
+    operacion: `abrir página grande (${bl?.length ?? 0} bloques) — total`,
+    limite: null,
+    ...resumir(pasos.total),
+    errores: erroresActuales.length,
+    primerError: erroresActuales[0] ?? null,
+  });
+  filas.push({
+    operacion: "  · get_world_tree + secciones",
+    limite: null,
+    ...resumir(pasos.arbol),
+  });
   filas.push({ operacion: "  · get_page_view", limite: null, ...resumir(pasos.vista) });
   filas.push({ operacion: "  · get_page_blocks", limite: null, ...resumir(pasos.bloques) });
   for (const hops of [1, 2]) {
-    const r = await medir(() => tiempo(() => c.rpc("get_graph", { p_world_id: perf.worldId, p_hops: hops })));
-    filas.push({ operacion: `get_graph del mundo entero (sin centro), p_hops=${hops}`, limite: null, ...r });
+    const r = await medir(() =>
+      tiempo(() => c.rpc("get_graph", { p_world_id: perf.worldId, p_hops: hops })),
+    );
+    filas.push({
+      operacion: `get_graph del mundo entero (sin centro), p_hops=${hops}`,
+      limite: null,
+      ...r,
+    });
   }
   // Con página central (lo que usa el grafo local) p_hops sí cuenta.
   for (const hops of [1, 2]) {
     const r = await medir(() =>
-      tiempo(() => c.rpc("get_graph", { p_world_id: perf.worldId, p_center_page_id: perf.bigPageId, p_hops: hops })),
+      tiempo(() =>
+        c.rpc("get_graph", {
+          p_world_id: perf.worldId,
+          p_center_page_id: perf.bigPageId,
+          p_hops: hops,
+        }),
+      ),
     );
-    filas.push({ operacion: `get_graph centrado en la página grande, p_hops=${hops}`, limite: null, ...r });
+    filas.push({
+      operacion: `get_graph centrado en la página grande, p_hops=${hops}`,
+      limite: null,
+      ...r,
+    });
   }
   return { rol, email, paginasVisibles: visibles, filas };
 }
 
 function tabla(resultados) {
-const f = (n) => n.toFixed(1);
-let md = "";
-for (const r of resultados) {
-  md += `\n### ${r.rol} (${r.email}) — ve ${r.paginasVisibles} de ${r.paginasTotales} páginas\n\n`;
-  md += "| Operación | Resultados | p50 ms | p95 ms | máx ms | Límite | |\n|---|---|---|---|---|---|---|\n";
-  for (const x of r.filas) {
-    const marca = x.limite == null ? (x.errores ? "✘ error" : "") : x.errores || x.p95 > x.limite ? "✘" : "✔";
-    const err = x.errores ? ` (${x.errores}/${CORRIDAS} con error: ${x.primerError})` : "";
-    md += `| ${x.operacion}${err} | ${x.resultados ?? ""} | ${f(x.p50)} | ${f(x.p95)} | ${f(x.max)} | ${x.limite ?? "solo se reporta"} | ${marca} |\n`;
+  const f = (n) => n.toFixed(1);
+  let md = "";
+  for (const r of resultados) {
+    md += `\n### ${r.rol} (${r.email}) — ve ${r.paginasVisibles} de ${r.paginasTotales} páginas\n\n`;
+    md +=
+      "| Operación | Resultados | p50 ms | p95 ms | máx ms | Límite | |\n|---|---|---|---|---|---|---|\n";
+    for (const x of r.filas) {
+      const marca =
+        x.limite == null ? (x.errores ? "✘ error" : "") : x.errores || x.p95 > x.limite ? "✘" : "✔";
+      const err = x.errores ? ` (${x.errores}/${CORRIDAS} con error: ${x.primerError})` : "";
+      md += `| ${x.operacion}${err} | ${x.resultados ?? ""} | ${f(x.p50)} | ${f(x.p95)} | ${f(x.max)} | ${x.limite ?? "solo se reporta"} | ${marca} |\n`;
+    }
   }
-}
-return md;
+  return md;
 }
 
 const fallasDe = (resultados) =>
-  resultados.flatMap((r) => r.filas.filter((x) => x.limite != null && (x.errores || x.p95 > x.limite)).map((x) => `${r.rol}: ${x.operacion}`));
+  resultados.flatMap((r) =>
+    r.filas
+      .filter((x) => x.limite != null && (x.errores || x.p95 > x.limite))
+      .map((x) => `${r.rol}: ${x.operacion}`),
+  );
 
 if (process.argv.includes("--solo-tabla")) {
   // Vuelve a imprimir la tabla del último resultados-db.json sin medir de nuevo.
@@ -171,7 +217,10 @@ if (process.argv.includes("--solo-tabla")) {
 const gm = await clienteComo(perf.gmEmail);
 const total = await contarPaginas(gm);
 const resultados = [];
-for (const [rol, email] of [["jugador", perf.playerEmail], ["gm", perf.gmEmail]]) {
+for (const [rol, email] of [
+  ["jugador", perf.playerEmail],
+  ["gm", perf.gmEmail],
+]) {
   const r = await medirRol(rol, email);
   if (rol === "jugador" && r.paginasVisibles >= total) {
     throw new Error(
@@ -188,6 +237,8 @@ writeFileSync(
 );
 
 console.log(tabla(resultados));
-console.log(`(n = ${CORRIDAS} por fila, tras 1 corrida de calentamiento descartada; el veredicto usa p95; un error cuenta como ✘.)`);
+console.log(
+  `(n = ${CORRIDAS} por fila, tras 1 corrida de calentamiento descartada; el veredicto usa p95; un error cuenta como ✘.)`,
+);
 const fallas = fallasDe(resultados);
 if (fallas.length) console.log(`\nSuperan el límite: ${fallas.join("; ")}`);

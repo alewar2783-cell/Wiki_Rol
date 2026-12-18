@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { assertDirEsAparte, assertEsEntornoAparte, leerProjectId } from "../../../scripts/rendimiento/seguridad.mjs";
+import {
+  assertDirEsAparte,
+  assertEsEntornoAparte,
+  leerProjectId,
+} from "../../../scripts/rendimiento/seguridad.mjs";
 
 describe("assertEsEntornoAparte", () => {
   it("rechaza el puerto 54321 (base del usuario)", () => {
@@ -29,7 +33,9 @@ describe("assertDirEsAparte", () => {
   const leer = (contenido: string | null) => () => contenido;
 
   it("rechaza la ruta del repo (el nombre no empieza con wiki-rol-perf)", () => {
-    expect(() => assertDirEsAparte("D:\\Ale\\Wiki_Rol", leer(cfg("wiki-rol-perf")))).toThrow(/wiki-rol-perf/);
+    expect(() => assertDirEsAparte("D:\\Ale\\Wiki_Rol", leer(cfg("wiki-rol-perf")))).toThrow(
+      /wiki-rol-perf/,
+    );
     expect(() => assertDirEsAparte("/tmp", leer(null))).toThrow();
   });
   it("rechaza un dir cuyo config.toml tiene project_id wiki-rol", () => {
@@ -44,7 +50,9 @@ describe("assertDirEsAparte", () => {
   });
   it("acepta uno válido (con y sin exigir config)", () => {
     expect(() =>
-      assertDirEsAparte("C:\\tmp\\wiki-rol-perf-2", leer(cfg("wiki-rol-perf")), { exigirConfig: true }),
+      assertDirEsAparte("C:\\tmp\\wiki-rol-perf-2", leer(cfg("wiki-rol-perf")), {
+        exigirConfig: true,
+      }),
     ).not.toThrow();
     expect(() => assertDirEsAparte("/tmp/wiki-rol-perf", leer(null))).not.toThrow();
   });
