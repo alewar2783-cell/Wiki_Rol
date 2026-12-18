@@ -48,6 +48,7 @@ const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "star
 let logServer = "";
 server.stdout.on("data", (d) => (logServer += d));
 server.stderr.on("data", (d) => (logServer += d));
+let carpeta = null;
 const frenar = () => {
   if (server.exitCode == null) server.kill(); // solo el pid que arrancamos
 };
@@ -86,7 +87,7 @@ try {
     { nombre: "pagina-grande", ruta: `/w/${perf.worldSlug}/p/${perf.bigPageId}`, prefijo: `/w/${perf.worldSlug}/p/` },
     { nombre: "panel", ruta: "/panel", prefijo: "/panel" },
   ];
-  const carpeta = mkdtempSync(join(tmpdir(), "lh-"));
+  carpeta = mkdtempSync(join(tmpdir(), "lh-"));
   const resultados = { aviso: "Lighthouse SIMULA la red (4G lenta) y la CPU (4× más lenta); no mide una red real.", pantallas: {} };
 
   for (const p of pantallas) {
@@ -132,4 +133,5 @@ try {
   console.log(JSON.stringify(resultados, null, 2));
 } finally {
   frenar();
+  if (carpeta) rmSync(carpeta, { recursive: true, force: true }); // trae cookies de sesión: se borra aunque falle
 }
