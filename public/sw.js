@@ -8,13 +8,15 @@
    La miniatura de un mapa (?t=thumb) se guarda aparte de la imagen completa (otra clave de caché).
    El nombre de la caché también está en src/lib/audio/clear-audio-data.ts (al cerrar sesión se vacía). */
 
-importScripts("/audio-sw-range.js", "/sw-routes.js");
+importScripts("/audio-sw-range.js", "/sw-routes.js", "/sw-offline.js");
 
 var CACHE = "wiki-audio-v1";
 var MAX_ENTRIES = 50;
 
-self.addEventListener("install", function () {
+self.addEventListener("install", function (event) {
   self.skipWaiting();
+  // F12d: la pantalla de «sin conexión» (public/sw-offline.js). Lo único que se guarda además del audio y los mapas.
+  event.waitUntil(precacheOffline(caches));
 });
 
 self.addEventListener("activate", function (event) {
@@ -25,7 +27,10 @@ self.addEventListener("activate", function (event) {
         return Promise.all(
           names
             .filter(function (name) {
-              return name.indexOf("wiki-audio-") === 0 && name !== CACHE;
+              return (
+                (name.indexOf("wiki-audio-") === 0 && name !== CACHE) ||
+                staleShellCaches([name]).length > 0
+              );
             })
             .map(function (name) {
               return caches.delete(name);
@@ -42,8 +47,13 @@ self.addEventListener("fetch", function (event) {
   var request = event.request;
   if (request.method !== "GET") return;
   var url = new URL(request.url);
-  if (url.origin !== self.location.origin || !CACHED_PATH.test(url.pathname)) return;
-  event.respondWith(serve(event, request, cacheKey(url.origin, url.pathname, url.search)));
+  if (url.origin !== self.location.origin) return;
+  if (CACHED_PATH.test(url.pathname)) {
+    event.respondWith(serve(event, request, cacheKey(url.origin, url.pathname, url.search)));
+    return;
+  }
+  // Abrir una página sin internet: la pantalla de «sin conexión». Con red, todo pasa tal cual (F12d).
+  if (isNavigation(request)) event.respondWith(fetchWithOfflineFallback(request, fetch, caches));
 });
 
 async function serve(event, request, key) {

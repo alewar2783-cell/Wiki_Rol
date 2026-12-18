@@ -219,6 +219,8 @@ La F11 se entrega en cuatro partes: **a** calendarios, **b** línea de tiempo de
 
 **Hecho 12c Guía de restauración (2026-12-17) ✅:** se probó de verdad: volcado real de la nube → cierre con `age` y apertura (idéntico) → carga en un Postgres descartable. Las 70 tablas de `public` quedaron con las mismas filas; solo fallan `auth.*`/`storage.*`, esperable fuera de Supabase. La guía explica el caso grave paso a paso, que los **archivos del Storage no están en el respaldo diario** y qué hacer si el respaldo diario falló. **Pendiente tuyo:** abrir un respaldo real con tu llave privada. Sin código ni migración. Falta: restaurar un mundo suelto desde el ZIP. ([guía F12c](guias/F12c-restaurar.md))
 
+**Hecho 12d App instalable (PWA) (en local, 2026-12-17) ✅:** la wiki se puede **instalar en el celular** (Chrome para Android): manifest «Wiki Rol» que abre en tu panel, ícono «WR» dibujado con código y el service worker registrado en todas las pantallas. Sin internet sale una pantalla de **«Sin conexión»** con «Reintentar»; es lo **único** que se guarda en el celular (ninguna página del mundo, ningún secreto). Sin migración: no hace falta `db push`. Falta: probarlo a mano en tu Android (instalar, abrir desde el ícono, modo avión); leer páginas sin internet queda fuera. ([guía F12d](guias/F12d-pwa.md))
+
 ## F12 — Pulido y extras (continuo)
 - Rendimiento (NFR-02/03), accesibilidad, PWA instalable (NFR-04b), exportación completa de mundo (NFR-07), CSV (DB-12), presets de tema, plantillas de ejemplo (TPL-05), otras notaciones de dados (DICE-02b), audio para todos (AUD-05), relaciones bidireccionales (DB-05), vista de sesión (SES-04).
 - **Importador de Obsidian** (IMP-01).

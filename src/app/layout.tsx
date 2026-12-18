@@ -1,6 +1,7 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Cinzel, Inter, JetBrains_Mono } from "next/font/google";
 import { AudioPlayerHost } from "@/components/audio/audio-player-host";
+import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register";
 import { es } from "@/i18n/es";
 import { themeFontClassNames } from "./fonts";
 import "./globals.css";
@@ -17,6 +18,9 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+// Color de la barra del navegador y de la app instalada (el fondo del tema por defecto)
+export const viewport: Viewport = { themeColor: "#14161c" };
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
@@ -27,6 +31,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {children}
         {/* El único reproductor de audio: el layout raíz no se desmonta al navegar (F8a, AUD-03) */}
         <AudioPlayerHost />
+        {/* Registra el service worker (audio, mapas y pantalla de sin conexión) en todas las pantallas */}
+        <ServiceWorkerRegister />
       </body>
     </html>
   );
