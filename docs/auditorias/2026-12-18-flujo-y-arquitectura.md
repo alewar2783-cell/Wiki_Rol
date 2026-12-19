@@ -29,7 +29,7 @@ Es análisis y propuesta: no cambia código, CI, migraciones ni otros documentos
 4. **¿Fichas con archivo pegado primero y conexión directa (MCP) después?** Recomiendo ese orden: lo primero no cuesta nada y lo segundo lo reutiliza.
 5. **¿La F13 (IA) queda después de las fichas y de los DM invitados?** Recomiendo que sí.
 
-Las decisiones que ya tomaste y me pasó el orquestador están incorporadas: DM invitados ahora, varios DM por mundo más adelante, los DM desconocidos alojan su propia copia, y gratis por ahora.
+**Ya decidido por vos (2026-12-18):** DM invitados ahora; varios DM por mundo y copias propias para desconocidos, a futuro; las fichas vienen sobre todo de Obsidian y Notion; gratis ahora y pagar más adelante.
 
 ---
 
@@ -200,27 +200,46 @@ Lo probé con un segundo DM y un jugador nuevos, usando la API:
 
 **Lo que falta para DM invitados:**
 
-1. **Habilitación.** La política `worlds_insert_own` solo pide que el dueño seas vos mismo: cualquiera con Google puede crear mundos. Falta una lista de habilitados que revise la base, no solo esconder el botón. Los jugadores siguen entrando con invitación.
+1. **Habilitación.** La política `worlds_insert_own` (`20261025170119_worlds_campaigns_characters.sql:221`) solo pide figurar como dueño del mundo. Ninguna migración posterior la limita. La interfaz tampoco: el panel muestra «Crear mundo» a todos, y `mundos/nuevo` y `createWorld` solo piden sesión. Cualquiera con Google puede crear mundos. Falta una lista de habilitados que revise la base, no solo esconder el botón. Los jugadores siguen entrando con invitación.
 2. **Topes.** No hay límite por mundo. Todos comparten 1 GB de archivos y 500 MB de base. Empezar con un número visible de uso y un tope de mundos por DM.
 3. **Archivos huérfanos.** Al borrar un mundo hay que borrar también su carpeta.
 4. **Respaldo mezclado.** Es uno solo para todos. Sirve ante una catástrofe, pero no para devolverle su mundo a un DM. El ZIP separa los mundos, pero todavía no se puede volver a cargar.
 5. **Privacidad.** Como dueño del proyecto podés leer todo desde el panel de Supabase. Conviene decírselo a los DM.
 6. **Borrado de cuenta.** Definir qué pasa con los mundos. Con pocos invitados alcanza un procedimiento manual.
 
-### Varios GM en un mismo mundo
+### Varios DM en un mismo mundo (a futuro)
 
 Hoy es imposible a propósito: el índice `world_members_one_gm` lo impide, y lo comprobé. La base ayuda, porque casi todos los permisos preguntan «¿es GM de este mundo?» y no «¿es el dueño?».
 
-Faltaría definir quién puede borrar el mundo o quitar a otro GM, cómo invitar y qué pasa si dos editan a la vez. También hay que revisar los avisos. Es un cambio riesgoso: **dejarlo para más adelante, como decidiste.**
+Faltaría definir quién puede borrar el mundo o quitar a otro DM, cómo invitar y qué pasa si dos editan a la vez. También hay que revisar los avisos. Es un cambio riesgoso, para más adelante.
 
-### DM desconocidos con su propia copia
+**Qué no cerrar hoy:**
 
-Es la mejor salida para no administrar datos ajenos. Antes de abrir el repo faltan:
+- En permisos nuevos, seguir preguntando por el rol (`my_gm_world_ids`, `acts_as_gm`). Usar `owner_id` solo para acciones del dueño, como borrar el mundo.
+- No escribir código que suponga «el GM» como una única persona: avisos, autoría y preferencias van por usuario.
+- La lista de DM invitados debe decir «puede crear mundos», no «es DM». Son permisos distintos.
+- En la ficha importada y en las propuestas de una IA, guardar quién aprobó cada cambio.
 
-- Una licencia: hoy no hay `LICENSE`.
-- Una guía de instalación desde cero.
-- Una revisión de secretos en todo el historial. Por nombre, solo encontré archivos `.env.example`; no revisé contenidos.
-- **Mover los respaldos.** Los archivos de Actions de un repo público quedan al alcance de otros, aunque estén cifrados.
+No hace falta crear tablas ni roles desde ahora.
+
+### DM desconocidos con su propia copia (a futuro)
+
+Es la mejor salida para no administrar datos ajenos. Cada copia usa su propio Supabase y su propio Vercel, así que sus límites y respaldos también son propios.
+
+**Revisión antes de abrir el repo:**
+
+| Punto | Qué encontré hoy | Qué falta |
+|---|---|---|
+| **Secretos en el historial** | Busqué en los 546 commits claves de Supabase, Google, GitHub y `age`, tokens y conexiones con contraseña: cero coincidencias | Repetirlo con una herramienta dedicada. Mi búsqueda solo reconoce formatos conocidos |
+| **Datos privados** | No aparecieron imágenes, audios ni volcados en el historial. Pero el plan de la Base (`2026-11-01-fichas-modulares-base.md:533`) tiene algunos números de la ficha de Lunaria, contra la regla del proyecto | Decidir si importa. Borrarlo del archivo no lo saca del historial |
+| **Datos personales** | Todos los commits llevan tu Gmail; los documentos muestran rutas de tu PC | Usar el correo privado de GitHub desde ahora |
+| **Respaldos** | Se guardarían como archivos de Actions | Moverlos antes a un repo privado aparte: en uno público los podría bajar otra gente, aunque estén cifrados |
+| **Registros de Actions** | Pasan a ser públicos | Revisarlos o borrarlos |
+| **Licencia** | No hay `LICENSE` | Elegir una, y revisar las de íconos y tipografías |
+| **Instalación propia** | La guía FP mezcla tu caso con los pasos generales | Guía desde cero, probada en cuentas nuevas, con actualización y respaldo |
+| **Permisos** | El aislamiento pasó mis pruebas. `anon` puede ejecutar 16 funciones internas; no encontré una fuga, pero sobran | Quitar esos permisos y hacer una revisión de seguridad completa |
+
+**Recomendación:** publicar en un **repo nuevo con un solo commit inicial**. Evita arrastrar tu correo, los números de Lunaria y los registros. El actual queda privado, con su historial y sus respaldos. El costo es mantener los dos al día.
 
 Un repo público tendría CI gratis y protección de ramas, dos límites que hoy molestan.
 
@@ -241,20 +260,59 @@ Todo lo necesario para jugar: moldes por mundo, campos, fórmulas, recursos, inv
 - **No se puede preparar un personaje y asignarlo después.** Al unirse solo se puede elegir un personaje que ya sea tuyo, y no encontré en la app cómo cambiar el jugador de un personaje.
 - **Lista del GM:** muestra valores sin efectos. Molesta, pero no bloquea.
 
-### Camino más corto
+### Tres caminos, en este orden
+
+Marcaste cargar las reales y que los jugadores las creen. Lo segundo ya funciona; lo primero se puede hacer así:
+
+| | **A. A mano** | **B. La IA llena un formato y el jugador lo pega** | **C. La IA se conecta (MCP)** |
+|---|---|---|---|
+| **Qué hay que construir** | Nada | Formato, validación, vista previa y guardado | Todo lo de B, más servidor, conexión, permisos y revisión |
+| **Con qué IA sirve** | Ninguna | Cualquiera que lea un texto | Claude, incluido el plan gratis con **una** conexión propia. En ChatGPT, solo Business, Enterprise y Edu, en la web |
+| **Obsidian o Notion** | Copiar campo por campo | Pegar la nota o subirla a la IA | La IA necesita además acceso a esas notas |
+| **Costo para vos** | Cero | Cero | Cero en servicios: Supabase incluye el acceso para MCP en el plan gratis. Suma uso de Vercel |
+| **Riesgo** | Errores de tipeo | Bajo: la IA nunca toca la base y el jugador revisa | Más alto: una IA actúa con la cuenta del jugador |
+| **Esfuerzo** | Solo tiempo | Mediano | Grande |
+
+Fuentes: [Claude](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp), [ChatGPT](https://help.openai.com/en/articles/12584461-developer-mode-apps-and-full-mcp-connectors-in-chatgpt-beta) y [Supabase](https://supabase.com/docs/guides/auth/oauth-server/mcp-authentication).
+
+**Recomendación: A con una ficha, después B, y C más adelante.** B ya cumple lo que pediste con cualquier IA, en dos pasos de copiar y pegar. C ahorra esos pasos, pero hoy deja afuera a quien use ChatGPT personal.
+
+**Orden concreto:**
 
 1. Activar el respaldo.
-2. Elegir y ajustar el molde con **una** ficha real.
+2. Ajustar el molde con una ficha real.
 3. **Cada jugador se une primero.** Así la ficha nace con su dueño.
-4. Cargar esa primera ficha a mano y usarla en una sesión. Lo que cueste cargar define el importador.
-5. Si el resto justifica automatizar, hacer **«Importar ficha»**:
-   - La app muestra un texto para copiar: formato, campos del molde y reglas.
-   - El jugador lo pega en su propia IA junto con su nota de Obsidian o Notion.
-   - Pega la respuesta en la app y ve qué se va a cargar, qué no se reconoció y qué se pisa.
-   - Confirma. Se guarda todo junto, o nada.
-6. **Conexión directa (MCP) después,** con el mismo formato y la misma revisión.
+4. Cargar esa ficha a mano y usarla en una sesión. Lo que cueste define el formato.
+5. Construir B.
 
-Así no se paga ninguna API: cada uno usa la IA que ya tiene. El texto de la IA se trata como dato dudoso, con topes de tamaño, y nunca puede marcar algo como oculto o público. Las fichas reales no entran al repo; los tests usan inventadas.
+### Seguridad de B y C
+
+- El texto de una IA es dato dudoso: se valida todo, con topes de tamaño.
+- Se escribe solo en la ficha propia y con las funciones que ya existen. Nunca se puede marcar algo como oculto o público.
+- Vista previa obligatoria: qué entra, qué no se reconoció y qué se pisa. Se guarda todo junto o nada.
+- **Cuidado especial en C.** El permiso de Supabase para una IA aplica las mismas reglas que el usuario. Solo con eso, la IA podría escribir directo en todo lo que el jugador puede cambiar. La regla «la IA solo propone» (AI-03) necesita que la base distinga esas conexiones y les bloquee la escritura directa. Esto lo deduzco de la documentación; no lo probé.
+
+### Qué adelantar de F13
+
+- **Para B, casi nada:** las instrucciones para la IA (parte de AI-07) y la idea de revisar antes de guardar (parte de AI-03 y AI-04), solo para la ficha.
+- **Para C:** la conexión y su revocación (AI-02), leer solo el molde y la ficha propia (parte de AI-01), propuestas (AI-03 y AI-04), topes (AI-05) y auditoría (AI-06).
+- **Se queda en F13:** leer toda la wiki, propuestas del GM, solicitudes de conocimiento y exportar a Obsidian (AI-08).
+
+El formato y la vista previa de B se reutilizan en C.
+
+### Preguntas para el diseño
+
+Para responder de a una cuando se abra esa entrega. Mi sugerencia va entre paréntesis.
+
+1. ¿Qué IA usa cada jugador, y con qué plan? (Define cuándo vale la pena C.)
+2. ¿Me compartís una ficha de Obsidian y una de Notion, fuera del repo? (Sí: sin ejemplos reales el formato sale mal.)
+3. ¿Qué se importa primero? (Identidad, stats, recursos y trasfondo; después objetos y habilidades.)
+4. ¿Qué pasa con un dato que no está en el molde? (El jugador elige: campo propio, Notas o descartar.)
+5. Si el campo ya tiene un valor, ¿se pisa? (Solo si el jugador lo marca.)
+6. ¿El GM tiene que aprobar? (No: recibe un aviso, como en AI-04.)
+7. ¿Se puede importar de nuevo para actualizar? (En la primera versión, no.)
+8. ¿Y las imágenes? (Se suben a mano.)
+9. ¿Se puede deshacer la importación entera? (Sí, es condición para usarla con fichas reales.)
 
 ---
 
@@ -287,15 +345,19 @@ Así no se paga ninguna API: cada uno usa la IA que ya tiene. El texto de la IA 
 | **Protección de `main`** | No disponible en repo privado gratis (GitHub responde 403) | Disciplina, o repo público | Sí, si es público |
 | **Rendimiento** | Bien con pocas páginas | El arreglo del punto 2 | Sí |
 
-### Cuándo pagar
+### Qué pagar primero, y cuándo
 
-Por ahora, nada. El primer gasto con sentido sería **Supabase Pro, desde US$25 por mes**. Elimina la pausa, guarda 7 días de respaldos de la base y sube a 100 GB de archivos. Conviene si pasa una de estas cosas:
+Por ahora, nada. Los precios son de las páginas oficiales al 18/12/2026, sin impuestos. Los umbrales son criterio mío, para tener margen.
 
-- Otros DM dependen de la wiki todas las semanas.
-- Los archivos superan 700 MB.
-- La base supera 350 MB.
+| Orden | Qué | Costo | Qué resuelve | Cuándo conviene |
+|---|---|---|---|---|
+| 1 | **Supabase Pro** ([precios](https://supabase.com/pricing)) | Desde US$25 por mes, con un proyecto chico incluido | Sin pausa, 7 días de respaldos de la base, 100 GB de archivos y 250 GB de tráfico | Otros DM dependen de la wiki cada semana, los archivos pasan 700 MB o la base pasa 350 MB |
+| 2 | **Segundo proyecto en Supabase**, para probar ([cómputo](https://supabase.com/docs/guides/platform/manage-your-usage/compute)) | Unos US$10 por mes más | Probar migraciones sin tocar la real | Ya tenés Pro y hay DM que no toleran cortes. Antes alcanza la base local |
+| 3 | **Vercel Pro** ([precios](https://vercel.com/pricing)) | US$20 por mes por desarrollador | Más consumo y uso comercial | Se llega al límite, o se cobra por la wiki |
 
-**Vercel Pro (US$20 por mes)** recién si hay uso comercial o se llega al límite. Los umbrales son criterio mío, para tener margen.
+**Empezaría por Supabase** porque ahí están los datos. El tope de gasto viene activado en Pro: conviene dejarlo así. Ni con Pro el respaldo incluye los archivos, así que la copia propia sigue haciendo falta.
+
+Pagar requiere una tarjeta: es una decisión tuya, y ninguna sesión debe registrarla.
 
 ---
 
@@ -362,11 +424,12 @@ Reemplaza la de `docs/ORQUESTADOR.md`. La columna «Tamaño» usa el flujo del p
 | 3 | **Primera ficha real:** molde ajustado, jugador unido y una sesión de prueba | Chico, con vos |
 | 4 | **Errores visibles:** pantalla de error, registro y dejar de ignorar fallos en las lecturas principales | Mediano |
 | 5 | **Árbol y grafo rápidos:** con `viewer_scope`, sin el corte de 1 000 filas y una sola lectura por página | Riesgoso |
-| 6 | **Importar ficha** desde texto de una IA, con vista previa | Riesgoso |
+| 6 | **Importar ficha** (camino B) con el formato que llena cualquier IA, vista previa y deshacer. Empieza por las nueve preguntas del punto 4 | Riesgoso |
 | 7 | **DM invitados:** lista de habilitados, tope de mundos, uso visible y borrado de archivos huérfanos | Riesgoso |
 | 8 | **Restaurar un mundo desde su ZIP,** antes de sumar varios DM | Riesgoso |
 | 9 | **Accesibilidad** de ficha, dados, diario y lectura en el celular | Mediano |
 | 10 | **Error pendiente en mapas** al borrar una partida nombrada en una audiencia. Necesita tu permiso, porque `maps` es intocable | Riesgoso |
-| 11 | **F13, primera parte:** conexión directa de lectura y propuestas de ficha, sobre el formato del punto 6 | Riesgoso |
+| 11 | **F13, primera parte** (camino C): conectar una IA por MCP para leer el molde y proponer cambios en la ficha propia | Riesgoso |
 | — | **Según lo que pida la mesa:** plantillas, Obsidian, dados extra, audio para todos y simulador 2b/3/4 | — |
-| — | **Más adelante:** varios GM por mundo y repo público para copias propias | Riesgoso |
+| — | **Más adelante:** varios DM por mundo | Riesgoso |
+| — | **Más adelante:** repo público nuevo, con la revisión de seguridad del punto 3 | Riesgoso |
