@@ -1,5 +1,13 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { person, playAsLyra, playLosLobos, shown, tree, watchLeaks } from "./helpers";
+import {
+  createPageFromList,
+  person,
+  playAsLyra,
+  playLosLobos,
+  shown,
+  tree,
+  watchLeaks,
+} from "./helpers";
 
 // Las mazmorras (etapa 1) de punta a punta, con los usuarios del seed: el GM dibuja salas arrastrando sobre el plano,
 // pone puertas y pines, agrega pisos, genera un piso con semilla y las incrusta en una página; Ana (jugadora) ve la Cripta recortada a lo revelado.
@@ -437,9 +445,7 @@ test("Mazmorras: el bloque «Mazmorra» muestra el plano al GM y «Mazmorra no d
 
   // Una página nueva con el bloque «Mazmorra» de esa mazmorra, revelada a Los Lobos
   await gm.goto("/w/eldoria");
-  await tree(gm).getByRole("button", { name: "Nueva página" }).click();
-  await tree(gm).getByLabel("Título").fill(title);
-  await tree(gm).getByRole("button", { name: "Crear" }).click();
+  await createPageFromList(gm, title);
   await expect(gm.getByRole("heading", { name: title, level: 1 })).toBeVisible();
   const pageUrl = gm.url();
   await shown(gm).locator("[contenteditable=true]").first().click();

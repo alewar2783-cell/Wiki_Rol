@@ -1,5 +1,13 @@
 import { expect, type Page, test } from "@playwright/test";
-import { person, playAsLyra, playLosLobos, shown, signIn, tree } from "./helpers";
+import {
+  createPageFromList,
+  person,
+  playAsLyra,
+  playLosLobos,
+  shown,
+  signIn,
+  tree,
+} from "./helpers";
 
 // El audio de la F8a de punta a punta, con los usuarios del seed: el GM sube y pone audios, Ana los escucha.
 // Ojo: cada corrida deja páginas nuevas en la base local (el CI siempre empieza de una base limpia).
@@ -27,9 +35,7 @@ function silentWav(seconds: number): Buffer {
 /** El GM crea una página nueva con un bloque de audio (ya subido) y con ese título. Devuelve el título de la página. */
 async function pageWithAudio(gm: Page, audioTitle: string, seconds = 3): Promise<string> {
   const title = `Audio ${Date.now()}`;
-  await tree(gm).getByRole("button", { name: "Nueva página" }).click();
-  await tree(gm).getByLabel("Título").fill(title);
-  await tree(gm).getByRole("button", { name: "Crear" }).click();
+  await createPageFromList(gm, title);
   await expect(gm.getByRole("heading", { name: title, level: 1 })).toBeVisible();
   await shown(gm).locator("[contenteditable=true]").first().click();
   await gm.keyboard.type("/audio");
@@ -168,9 +174,7 @@ test("Audio: la voz de un NPC es una propiedad de audio de la Infobox", async ({
   const gm = await person(browser, "gm@wiki.local");
   await gm.goto("/w/eldoria");
   const title = `Voz ${Date.now()}`;
-  await tree(gm).getByRole("button", { name: "Nueva página" }).click();
-  await tree(gm).getByLabel("Título").fill(title);
-  await tree(gm).getByRole("button", { name: "Crear" }).click();
+  await createPageFromList(gm, title);
   await expect(gm.getByRole("heading", { name: title, level: 1 })).toBeVisible();
 
   const infobox = gm.getByRole("complementary", { name: "Infobox" });

@@ -1,4 +1,5 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
+import { openDice } from "./helpers";
 
 // Las mini-fichas (FM parte 5) de punta a punta, con los usuarios del seed: Ana juega a Lyra, Bruno a Tork y el GM
 // administra. Cada flujo usa nombres propios (`run`) y borra lo suyo; si una corrida queda a medias, hay que
@@ -113,8 +114,7 @@ async function createMini(page: Page, name: string): Promise<string> {
 /** Abre el registro de la partida (si no estaba a la vista) y lo devuelve. */
 async function openLog(page: Page) {
   const log = page.getByRole("region", { name: "Registro de la partida" });
-  if (!(await log.isVisible()))
-    await page.getByRole("button", { name: "Registro de tiradas" }).click();
+  if (!(await log.isVisible())) await openDice(page);
   await expect(log).toBeVisible();
   return log;
 }

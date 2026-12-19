@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { person, playLosLobos } from "./helpers";
+import { openDice, person, playLosLobos } from "./helpers";
 
 // El simulador de combate (parte 1) de punta a punta, con los usuarios del seed: el GM activa Rolleandou en Ajustes,
 // arma una pelea (Lyra contra un enemigo rápido), la corre y la mira paso a paso; las fichas no cambian; Ana no lo ve.
@@ -92,8 +92,7 @@ async function lyraLife(gm: Page): Promise<string> {
  */
 async function rollLogTexts(page: Page): Promise<string[]> {
   const log = page.getByRole("region", { name: "Registro de la partida" });
-  if (!(await log.isVisible()))
-    await page.getByRole("button", { name: "Registro de tiradas" }).click();
+  if (!(await log.isVisible())) await openDice(page);
   await expect(log).toBeVisible();
   const read = () => log.getByRole("listitem").allInnerTexts();
   let last: string[] | null = null;

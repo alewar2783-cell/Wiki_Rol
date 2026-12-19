@@ -1,5 +1,13 @@
 import { expect, type Page, type Request, test } from "@playwright/test";
-import { person, playAs, playAsLyra, playLosLobos, signIn, watchLeaks } from "./helpers";
+import {
+  openContext,
+  person,
+  playAs,
+  playAsLyra,
+  playLosLobos,
+  signIn,
+  watchLeaks,
+} from "./helpers";
 
 // Mazmorras (etapa 3): la vista de jugador. El GM revela una sala, pinta con el pincel y mueve una ficha; Ana (en OTRO
 // navegador, que juega la misma partida) lo ve aparecer SIN recargar, y lo oculto sigue oculto (ni en la pantalla ni en
@@ -81,6 +89,7 @@ async function idle(page: Page, settled: () => Promise<void>) {
 async function playPlaythrough(gm: Page, name: string) {
   await gm.goto("/w/eldoria");
   await gm.waitForLoadState("networkidle");
+  await openContext(gm);
   const current = gm.getByLabel("Partida en curso");
   if ((await current.locator("option:checked").textContent())?.includes(name)) return;
   const label = (await current.locator("option", { hasText: name }).first().textContent())!;

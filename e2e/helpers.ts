@@ -24,11 +24,55 @@ export const tree = (page: Page) => page.getByRole("navigation", { name: "Págin
 /** La página abierta. (Next guarda las anteriores ocultas en el HTML para volver rápido.) */
 export const shown = (page: Page) => page.locator("article").filter({ visible: true });
 
+/**
+ * Abre el menú de contexto de la barra (mundo, partida en curso, personaje y «Ver como»). En el celular es la hoja de «Cuenta».
+ * Si ya está abierto no hace nada.
+ */
+export async function openContext(page: Page) {
+  const switchers = page
+    .getByLabel(/^(Partida en curso|Jugando como|Ver como)$/)
+    .filter({ visible: true });
+  if (await switchers.count()) return;
+  await page
+    .getByRole("button", { name: /^(Cambiar de mundo o partida|Partida, ajustes y cuenta)$/ })
+    .filter({ visible: true })
+    .first()
+    .click();
+}
+
+/**
+ * Deja a la vista el panel de dados con su registro. En PC ya está abierto; en el celular se toca el dado flotante.
+ * Devuelve el panel.
+ */
+export async function openDice(page: Page) {
+  const dock = page.getByRole("complementary", { name: "Dados" });
+  const opener = page.getByRole("button", { name: "Dados", exact: true });
+  await dock.or(opener).first().waitFor();
+  if (!(await dock.isVisible())) await opener.filter({ visible: true }).first().click();
+  await expect(dock).toBeVisible();
+  return dock;
+}
+
+/** Cierra la hoja de dados del celular; en PC el panel queda fijo y no hay nada que cerrar. */
+export async function closeDice(scope: Page | Locator) {
+  const close = scope.getByRole("button", { name: "Cerrar los dados" });
+  if (await close.isVisible()) await close.click();
+}
+
+/** Crea una página con el botón «Nueva página» de la lista de la izquierda (nace oculta) y espera a que se abra. */
+export async function createPageFromList(page: Page, title: string) {
+  const list = page.getByRole("complementary", { name: "Navegación" });
+  await list.getByRole("button", { name: "Nueva página" }).click();
+  await list.getByLabel("Título").fill(title);
+  await list.getByRole("button", { name: "Crear" }).click();
+}
+
 /** El GM juega en «Los Lobos» (en una base limpia no hay partida en curso) para poder revelarle cosas. */
 export async function playLosLobos(gm: Page) {
   await gm.goto("/w/eldoria");
   // (con la página ya lista: elegir antes de tiempo no llega a guardarse)
   await gm.waitForLoadState("networkidle");
+  await openContext(gm);
   const current = gm.getByLabel("Partida en curso");
   if (!(await current.locator("option:checked").textContent())?.includes("Los Lobos")) {
     await Promise.all([
@@ -42,6 +86,7 @@ export async function playLosLobos(gm: Page) {
 /** Elige el personaje con el que se juega («Lyra · Los Lobos») y espera a que el servidor lo guarde. */
 export async function playAs(page: Page, label: string) {
   await page.waitForLoadState("networkidle");
+  await openContext(page);
   const select = page.getByLabel("Jugando como");
   if ((await select.locator("option:checked").textContent())?.includes(label)) return;
   await Promise.all([

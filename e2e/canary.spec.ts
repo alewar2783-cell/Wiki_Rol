@@ -1,5 +1,12 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { signIn, watchLeaks } from "./helpers";
+import {
+  closeDice,
+  createPageFromList,
+  openContext,
+  openDice,
+  signIn,
+  watchLeaks,
+} from "./helpers";
 
 // Test canario (PERMISSIONS §9.2): el seed esconde textos "CANARIO-…" en todo lo que Ana no
 // debe ver. Se navega como Ana y se lee CADA respuesta que le llega; si aparece uno, hay una fuga.
@@ -78,6 +85,7 @@ async function shareWithTork(section: Locator) {
 
 /** Elige la participación activa y espera a que el servidor la guarde. */
 async function playAs(page: Page, label: string) {
+  await openContext(page);
   const select = page.getByLabel("Jugando como");
   if ((await select.locator("option:checked").textContent())?.includes(label)) return;
   await Promise.all([
@@ -265,7 +273,7 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   );
   await expect(dice.getByRole("button", { name: "Iniciar sesión" })).toHaveCount(0);
   await expect(dice.getByText("Borrar estas tiradas")).toHaveCount(0);
-  await dice.getByRole("button", { name: "Cerrar los dados" }).click();
+  await closeDice(dice);
   // Las sesiones se ven en la portada; el resumen revelado tiene enlace, la carpeta oculta no sale
   await page.goto("/w/eldoria");
   // (las partidas del seed se crean a la vez: su orden en la portada puede cambiar)
@@ -477,7 +485,7 @@ test("las tiradas llegan al instante a toda la partida (tiempo real)", async ({ 
   await signIn(bruno, "bruno@wiki.local");
   await bruno.goto("/w/eldoria");
   await playAs(bruno, "Tork · Los Lobos");
-  await bruno.getByRole("button", { name: "Registro de tiradas" }).click();
+  await openDice(bruno);
   const brunoLog = bruno
     .getByRole("complementary", { name: "Dados" })
     .getByRole("region", { name: "Registro de la partida" });
@@ -487,7 +495,7 @@ test("las tiradas llegan al instante a toda la partida (tiempo real)", async ({ 
 
   await ana.goto("/w/eldoria");
   await playAs(ana, "Lyra · Los Lobos");
-  await ana.getByRole("button", { name: "Dados", exact: true }).click();
+  await openDice(ana);
   const anaDice = ana.getByRole("complementary", { name: "Dados" });
   await anaDice.getByLabel("Fórmula").fill("3d7 + 2");
   await anaDice.getByRole("button", { name: "Tirar", exact: true }).click();
@@ -507,7 +515,7 @@ test("el GM inicia y termina la sesión y la partida lo ve al instante", async (
   await bruno.goto("/w/eldoria");
   await playAs(bruno, "Tork · Los Lobos");
   // (para tirar hace falta el panel de Dados: "Registro de tiradas" solo muestra el registro)
-  await bruno.getByRole("button", { name: "Dados", exact: true }).click();
+  await openDice(bruno);
   const brunoDice = bruno.getByRole("complementary", { name: "Dados" });
   const brunoLog = brunoDice.getByRole("region", { name: "Registro de la partida" });
   await expect(brunoLog.getByText("En directo")).toBeVisible({ timeout: 15_000 });
@@ -515,6 +523,7 @@ test("el GM inicia y termina la sesión y la partida lo ve al instante", async (
   await gm.goto("/w/eldoria");
   // (con la página ya lista: elegir antes de tiempo no llega a guardarse)
   await gm.waitForLoadState("networkidle");
+  await openContext(gm);
   const current = gm.getByLabel("Partida en curso");
   if (!(await current.locator("option:checked").textContent())?.includes("Los Lobos")) {
     await Promise.all([
@@ -524,7 +533,7 @@ test("el GM inicia y termina la sesión y la partida lo ve al instante", async (
     // El panel de dados vuelve a empezar al cambiar de partida: se abre con la página ya al día
     await gm.reload();
   }
-  await gm.getByRole("button", { name: "Registro de tiradas" }).click();
+  await openDice(gm);
   const gmDice = gm.getByRole("complementary", { name: "Dados" });
   // (si hay una sesión abierta, p. ej. la automática de las tiradas de Ana, se cierra primero)
   const end = gmDice.getByRole("button", { name: "Terminar sesión" });
@@ -631,6 +640,7 @@ test("DoD F5: en el móvil, Ana tira desde su ficha y todos lo ven bajo «Sesió
   await gm.goto("/w/eldoria");
   // (con la página ya lista: elegir antes de tiempo no llega a guardarse)
   await gm.waitForLoadState("networkidle");
+  await openContext(gm);
   const current = gm.getByLabel("Partida en curso");
   if (!(await current.locator("option:checked").textContent())?.includes("Los Lobos")) {
     await Promise.all([
@@ -640,7 +650,7 @@ test("DoD F5: en el móvil, Ana tira desde su ficha y todos lo ven bajo «Sesió
     await gm.reload();
   }
   // (para tirar hace falta el panel de Dados: "Registro de tiradas" solo muestra el registro)
-  await gm.getByRole("button", { name: "Dados", exact: true }).click();
+  await openDice(gm);
   const gmDice = gm.getByRole("complementary", { name: "Dados" });
   await expect(gmDice.getByText(/en curso|Sin sesión en curso/).first()).toBeVisible();
   const end = gmDice.getByRole("button", { name: "Terminar sesión" });
@@ -657,7 +667,7 @@ test("DoD F5: en el móvil, Ana tira desde su ficha y todos lo ven bajo «Sesió
   // Bruno mira el registro en directo
   await bruno.goto("/w/eldoria");
   await playAs(bruno, "Tork · Los Lobos");
-  await bruno.getByRole("button", { name: "Registro de tiradas" }).click();
+  await openDice(bruno);
   const brunoLog = bruno
     .getByRole("complementary", { name: "Dados" })
     .getByRole("region", { name: "Registro de la partida" });
@@ -968,6 +978,7 @@ test("DoD v1.0: una noche de partida con diario, solicitudes y avisos, sin fugas
   await gm.goto("/w/eldoria");
   // (con la página ya lista: elegir antes de tiempo no llega a guardarse)
   await gm.waitForLoadState("networkidle");
+  await openContext(gm);
   const current = gm.getByLabel("Partida en curso");
   if (!(await current.locator("option:checked").textContent())?.includes("Los Lobos")) {
     await Promise.all([
@@ -976,7 +987,7 @@ test("DoD v1.0: una noche de partida con diario, solicitudes y avisos, sin fugas
     ]);
     await gm.reload();
   }
-  await gm.getByRole("button", { name: "Registro de tiradas" }).click();
+  await openDice(gm);
   const gmDice = gm.getByRole("complementary", { name: "Dados" });
   const end = gmDice.getByRole("button", { name: "Terminar sesión" });
   await expect(gmDice.getByText(/en curso|Sin sesión en curso/).first()).toBeVisible();
@@ -987,12 +998,10 @@ test("DoD v1.0: una noche de partida con diario, solicitudes y avisos, sin fugas
   await gmDice.getByLabel("Título (opcional)").fill(`Noche del DoD v1.0 ${run}`);
   await gmDice.getByRole("button", { name: "Iniciar sesión" }).click();
   await expect(gmDice.getByText(`Noche del DoD v1.0 ${run} · en curso`)).toBeVisible();
-  await gmDice.getByRole("button", { name: "Cerrar los dados" }).click();
+  await closeDice(gmDice);
 
   // 2. Prepara una página nueva (nace oculta, R-06): un párrafo para el grupo y un secreto oculto
-  await tree(gm).getByRole("button", { name: "Nueva página" }).click();
-  await tree(gm).getByLabel("Título").fill(tower);
-  await tree(gm).getByRole("button", { name: "Crear" }).click();
+  await createPageFromList(gm, tower);
   await expect(gm.getByRole("heading", { name: tower, level: 1 })).toBeVisible();
   const towerUrl = gm.url();
   await shown(gm).locator("[contenteditable=true]").first().click();
@@ -1092,7 +1101,7 @@ test("DoD v1.0: una noche de partida con diario, solicitudes y avisos, sin fugas
 
   // 8. Fin de la sesión
   await gm.goto("/w/eldoria");
-  await gm.getByRole("button", { name: "Registro de tiradas" }).click();
+  await openDice(gm);
   await gmDice.getByRole("button", { name: "Terminar sesión" }).click();
   await expect(gmDice.getByText("Sin sesión en curso")).toBeVisible();
 

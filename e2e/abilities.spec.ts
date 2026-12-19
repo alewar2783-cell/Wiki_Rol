@@ -1,4 +1,5 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
+import { openDice } from "./helpers";
 
 // Las habilidades (FM parte 4) de punta a punta, con los usuarios del seed: Ana juega a Lyra, Bruno a Tork
 // y el GM administra. Lyra tiene FUE 16 y un recurso «Maná» 10/10 que puede quedar en negativo. Cada corrida
@@ -153,8 +154,7 @@ async function deleteAbility(page: Page, name: string) {
 /** Abre el registro de la partida (si no estaba a la vista) y lo devuelve. */
 async function openLog(page: Page) {
   const log = page.getByRole("region", { name: "Registro de la partida" });
-  if (!(await log.isVisible()))
-    await page.getByRole("button", { name: "Registro de tiradas" }).click();
+  if (!(await log.isVisible())) await openDice(page);
   await expect(log).toBeVisible();
   return log;
 }

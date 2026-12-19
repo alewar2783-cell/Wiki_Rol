@@ -2,6 +2,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
   center,
   createMap,
+  createPageFromList,
   editPanel,
   mapFile,
   person,
@@ -74,9 +75,7 @@ const redPixels = (page: Page) =>
 /** El GM crea una página con un bloque de imagen ya subido (1200 × 800) y guardado. Devuelve su título y su dirección. */
 async function pageWithImage(gm: Page, title: string) {
   await gm.goto("/w/eldoria");
-  await tree(gm).getByRole("button", { name: "Nueva página" }).click();
-  await tree(gm).getByLabel("Título").fill(title);
-  await tree(gm).getByRole("button", { name: "Crear" }).click();
+  await createPageFromList(gm, title);
   await expect(gm.getByRole("heading", { name: title, level: 1 })).toBeVisible();
   const url = gm.url();
   await shown(gm).locator("[contenteditable=true]").first().click();
