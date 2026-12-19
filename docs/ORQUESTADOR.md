@@ -29,18 +29,21 @@ El usuario aprueba **diseños** (de lo riesgoso) y **migraciones a la nube**; to
 
 ## Cola (aprobada por el usuario, 2026-12-19)
 
+**«En producción» = ítems 1 y 2 completos.** Pueden ir en paralelo si no tocan los mismos archivos. El resto, después.
+
 | # | Entrega | Tamaño |
 |---|---|---|
-| 1 | **Primera ficha real:** ajustar el molde, que cada jugador se una primero y una sesión de prueba | Chico, con el usuario |
-| 2 | **Errores visibles** — hecho (PR 88); queda el historial de más de una hora y ~80 lecturas sin cubrir | Chico |
-| 3 | **Fichas con la IA de cada jugador** (descarga hecha, PR 90): en este orden: descargar el archivo, probar con fichas reales, importar con vista previa y deshacer, importar objetos y habilidades, y después la conexión MCP | Riesgoso |
+| 1 | **Mudanza de fichas completa** (spec `ficha-con-tu-ia`): base de datos, pantalla con vista previa y deshacer, objetos y habilidades. Incluye la primera ficha real: ajustar el molde, que cada jugador se una primero y una sesión de prueba | Riesgoso |
+| 2 | **Rediseño completo** (spec `2026-12-19-rediseno-design.md`), un PR por punto y en orden: 1 base visual · 2 barra, paneles, lista y celular · 3 inicio y pestañas propias · 4 anclas, selector y vínculos · 5 superficie, lienzo y árbol · 6 tarjetas y lienzos de jugadores · 7 grafo, tiempo y anclas en salas y pines (los pines de mapas requieren permiso aparte) | Riesgoso |
+| 3 | **Información del jugador:** lo que no haya entrado con los puntos 4 y 6 del rediseño | Riesgoso |
 | 4 | **Leer sin internet y escribir solo el diario** | Riesgoso |
 | 5 | **DM invitados:** lista de habilitados, tope de mundos, uso visible y borrado de archivos huérfanos | Riesgoso |
-| 6 | **Árbol completo:** sin el corte de 1 000 filas, con error visible y una sola lectura por página | Mediano |
+| 6 | **Árbol completo:** sin el corte de 1 000 filas, con error visible y una sola lectura por página (adelantarlo si el punto 2 del rediseño toca esa lectura) | Mediano |
 | 7 | **Restaurar un mundo desde su ZIP**, antes de sumar varios DM | Riesgoso |
-| 8 | **Accesibilidad** de ficha, dados, diario y lectura en el celular | Mediano |
+| 8 | **Accesibilidad** general de ficha, dados, diario y lectura en el celular (cada PR del rediseño ya cuida lo suyo) | Mediano |
 | 9 | **Error pendiente en mapas** al borrar una partida nombrada en una audiencia (requiere permiso, `maps` es intocable) | Riesgoso |
-| 10 | **F13 (resto de la IA)** después de la conexión MCP del ítem 3 | Riesgoso |
+| 10 | **Conexión MCP** de la IA de cada jugador y, después, F13 (resto de la IA) | Riesgoso |
+| — | Errores visibles (PR 88): queda el historial de más de una hora y ~80 lecturas sin cubrir | Chico |
 | — | Según lo que pida la mesa: plantillas, Obsidian, dados extra, audio para todos, simulador 2b/3/4 | — |
 | — | Más adelante: varios DM por mundo; DM desconocidos con su propia copia | Riesgoso |
 

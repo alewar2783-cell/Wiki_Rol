@@ -76,22 +76,26 @@ Definidos en `src/styles/theme-tokens.css` (valores por defecto) y sobrescritos 
 
 ### 2.1 Color (tema de mundo)
 
-| Token | Uso | Defecto (tema "Fantasía oscura") |
+| Token | Uso | Defecto (tema "Noche azul") |
 |---|---|---|
-| `--wiki-bg` | Fondo de página (detrás del lienzo) | `#14161c` |
+| `--wiki-bg` | Fondo de página (detrás del lienzo) | `#090f1a` |
 | `--wiki-bg-image` | Textura/imagen de fondo | `none` |
-| `--wiki-canvas` | Fondo del lienzo | `#1b1e26` |
-| `--wiki-panel-bg` | Fondo de paneles e Infobox | `#232733` |
-| `--wiki-panel-border` | Borde de paneles | `#3b4256` |
-| `--wiki-panel-header-bg` | Cabeceras de panel/tabla/Infobox | `#2e3446` |
-| `--wiki-panel-header-fg` | Texto de cabeceras | `#e8d9a8` |
-| `--wiki-text` | Texto principal | `#e6e6eb` |
-| `--wiki-text-muted` | Texto secundario | `#9aa0ae` |
-| `--wiki-link` | Enlaces/menciones | `#7fb4ff` |
-| `--wiki-link-missing` | Mención a página inexistente | `#ff8a7a` |
-| `--wiki-accent` | Acento (botones de dados, foco) | `#d4a24c` |
-| `--wiki-success` / `--wiki-warning` / `--wiki-danger` | Callouts, críticos/pifias | `#5fbf77` / `#e0b341` / `#e0605a` |
+| `--wiki-canvas` | Fondo del lienzo | `#0f1827` |
+| `--wiki-panel-bg` | Fondo de paneles e Infobox | `#162236` |
+| `--wiki-panel-border` | Borde de paneles | `#34486a` |
+| `--wiki-panel-header-bg` | Cabeceras de panel/tabla/Infobox | `#1b2a42` |
+| `--wiki-panel-header-fg` | Texto de cabeceras | `#ebe8df` |
+| `--wiki-text` | Texto principal | `#ebe8df` |
+| `--wiki-text-muted` | Texto secundario | `#98a6bc` |
+| `--wiki-link` | Enlaces/menciones | `#a5c8ea` |
+| `--wiki-link-missing` | Mención a página inexistente | `#d99a86` |
+| `--wiki-accent` | Acento: solo acción principal, elegido y pendiente | `#e2a44f` |
+| `--wiki-success` / `--wiki-warning` / `--wiki-danger` | Callouts, críticos/pifias | `#86b98a` / `#d6bd78` / `#dd7f70` |
 | `--wiki-selection` | Selección de bloques | acento al 25 % |
+| `--wiki-hover` / `--wiki-selected` | Debajo del cursor / elegido | `#1b2a42` / `#243a5c` |
+| `--wiki-focus` | Anillo de foco | `#7fa8d8` |
+
+Las dos últimas filas no se editan ni se guardan: salen de los colores del tema (`derivedVars`, `src/lib/theme/css.ts`). Con un tema anterior al rediseño valen lo que esas partes tenían antes (velo del texto, foco de acento). Un tema guardado sin la marca `@2` en `preset` se completa con la fábrica vieja (`src/lib/theme/resolve.ts`).
 
 Variantes de **panel** (`panel`, `callout`): `default`, `highlight`, `danger`, `note` → cada una con `-bg`, `-border`, `-header-bg`.
 
@@ -103,16 +107,19 @@ salvo el acento opcional.
 
 | Token | Defecto | Uso |
 |---|---|---|
-| `--font-display` | "Cinzel" | Título de página, H1, cabeceras de Infobox |
-| `--font-body` | "Inter" | Texto |
+| `--wiki-font-display` | Alegreya | Título de página, H1, cabeceras de Infobox |
+| `--wiki-font-read` | Alegreya a 17,5 px (`--wiki-read-size`) | El texto de los bloques (clase `wiki-read`) |
+| `--wiki-font-body` | Source Sans 3 | Interfaz, tablas, fichas |
 | `--font-mono` | "JetBrains Mono" | Código, fórmulas, notación de dados |
+
+**Los números van siempre en Source Sans 3**, porque el 1 de Alegreya parece una I. Lo resuelve una fuente de 3 KB con solo las cifras, puesta delante de Alegreya (`fontVar`, `src/lib/theme/fonts.ts`): no hay que hacer nada en cada pantalla. Las fuentes las sirve la app; solo las de fábrica se precargan. Si un tema elige otra letra, se usa la suya, también para leer.
 
 Escala (rem): `0.75 · 0.875 · 1 (base 16 px) · 1.125 · 1.25 · 1.5 · 1.875 · 2.25`. Interlineado de cuerpo 1.6.
 Ancho de línea máximo ~75 caracteres en el lienzo.
 
 ### 2.4 Forma y espacio
 - Espaciado base 4 px (`--space-1` … `--space-12`).
-- `--wiki-radius` (defecto 6 px), `--wiki-border-width` (1 px), `--wiki-shadow` (sutil).
+- `--wiki-radius` (defecto 6 px; los paneles, `--wiki-radius-panel`, 10 px), `--wiki-border-width` (1 px), `--wiki-shadow` (sutil).
 - Marco ornamental opcional (`--wiki-panel-frame`: imagen 9-slice) — THEME-06.
 
 ---
@@ -139,7 +146,7 @@ Ancho de línea máximo ~75 caracteres en el lienzo.
 
 ### 3.2c Mapas y pines (F8b)
 - **Pantalla del mapa:** encabezado con el nombre y, si existe, el enlace «Página: …»; debajo el mapa a la altura de la ventana (`calc(100dvh - 12rem)`), con el zoom limitado entre el encaje y 3 niveles más, y un panel de **capas** con casillas arriba a la derecha (solo si hay capas). «← Volver a …» aparece cuando se llegó desde otro mapa (`?desde=`).
-- **Pin:** círculo de color con un ícono Lucide; los de página abren la vista previa al pasar el ratón; los de mapa muestran el nombre en un tooltip; el enmascarado es un «???» gris que no hace nada.
+- **Pin:** círculo de color con un ícono Phosphor; los de página abren la vista previa al pasar el ratón; los de mapa muestran el nombre en un tooltip; el enmascarado es un «???» gris que no hace nada.
 - **Modo edición (solo GM, escritorio):** botón «Editar»; clic en el mapa pone un pin y abre el panel lateral (pestañas Pin, Capas, Ajustes); los pines se arrastran sin navegar.
 - **Bloque «Mapa»:** el visor de solo lectura a 360 px de alto con el botón «Abrir mapa»; un mapa que no se ve dice «Mapa no disponible».
 
@@ -173,7 +180,7 @@ Ancho de línea máximo ~75 caracteres en el lienzo.
 - **Plano:** un único `<svg>` (vista pura, sin hooks) con la grilla de casillas tenue, el tamaño de casilla de 16 a 48 px (por defecto 28, de a 4) y `role="group"` con el nombre del piso. Todos los colores salen de los tokens del tema (`--wiki-bg`, `--wiki-panel-bg`, `--wiki-text`, `--wiki-text-muted`, `--wiki-accent`, `--wiki-success`, `--wiki-warning`, `--wiki-danger`): **nunca hay un color fijo**, así que cada tema de mundo cambia el aspecto. Todo texto del GM se dibuja como texto (React o `<text>` de SVG), nunca como HTML.
   - **Sala:** rectángulo coloreado por **nivel de peligro** (mezcla con `--wiki-panel-bg`): *Segura* = el color del panel; *Baja* = 22 % de `--wiki-success`; *Media* = 28 % de `--wiki-warning`; *Alta* = 30 % de `--wiki-danger`; *Mortal* = 50 % de `--wiki-danger`. Lleva su nombre (o «Sala» si está vacío, recortado al tamaño de la sala), un **ícono chico de su tipo** (entrada, pasillo, cámara, tesoro, jefe, descanso, otra) y una **fila de íconos de resumen** de sus pines con la cantidad total de cada tipo. La seleccionada lleva un borde de acento.
   - **Paredes y puertas:** pared en los bordes de cada sala con `--wiki-text`; entre dos salas de tipo «Pasillo» que se tocan **no se dibuja pared** (se ven unidas). La puerta se dibuja sobre el borde: **normal** en `--wiki-warning`, **con llave** en `--wiki-danger`, **secreta** punteada en `--wiki-text-muted`; cada una lleva un `<title>` con su tipo. La puerta seleccionada tiene un halo de acento.
-  - **Pines:** un círculo con relleno `--wiki-bg` y borde `--wiki-text` (sin color de acento) y un ícono Lucide por tipo (calavera, gema, triángulo de aviso, pieza de rompecabezas, persona, caja, nota, flechas arriba y abajo). Los pines **sin lugar fijo** no se dibujan: solo cuentan en el resumen y en la ficha. Las escaleras con piso destino son enlaces (`?piso=`) fuera del modo edición.
+  - **Pines:** un círculo con relleno `--wiki-bg` y borde `--wiki-text` (sin color de acento) y un ícono Phosphor por tipo (calavera, gema, triángulo de aviso, pieza de rompecabezas, persona, caja, nota, flechas arriba y abajo). Los pines **sin lugar fijo** no se dibujan: solo cuentan en el resumen y en la ficha. Las escaleras con piso destino son enlaces (`?piso=`) fuera del modo edición.
 - **Modo edición** (botón «Editar» → «Listo»; **solo desde `md`, 768 px**: debajo el botón no existe y, si la ventana se achica con el modo activo, se apaga solo): la barra de herramientas pasa a mostrar seis botones con `aria-pressed` — **Seleccionar** (tocar abre el formulario de la sala; arrastrar la mueve; la manija de su esquina de abajo a la derecha la estira), **Sala** y **Pasillo** (arrastrar un rectángulo crea una sala; con Pasillo, una de tipo «Pasillo»), **Puerta** (el cursor resalta el borde válido más cercano; tocar lo convierte en puerta normal y tocar una puerta abre su menú), **Pin** (tocar una casilla de una sala abre el formulario) y **Borrar** (tocar una sala, puerta o pin lo borra; una sala con pines pide confirmar). Mientras se arrastra se ve un **rectángulo fantasma** (acento si cabe, `--wiki-danger` si no). Un gesto que no cabe (pisa otra sala o se sale de la grilla) vuelve a su lugar con el aviso «Esa sala se superpone con otra.» en la barra (con botón «Cerrar el aviso»), sin llamar al servidor; los errores del servidor usan el mismo aviso. Mientras se guarda dice «Guardando…».
 - **Panel lateral en edición:** el botón «Generar piso», el formulario de la sala (se guarda al salir de cada campo; arriba lleva el botón **«Generar contenido»**, que rellena la sala al azar y pide confirmación si ya tenía pines, textos o medidas; se desactiva mientras trabaja y sus errores salen en el aviso de la barra), la lista de sus pines (con lápiz para editar y «Agregar sin lugar fijo»), el menú de la puerta o el formulario del pin cuando hay uno abierto (el panel se desplaza hasta ellos), y dos secciones plegables: **«Pisos»** (abierta: agregar, renombrar, cambiar tamaño, subir, bajar y borrar piso) y **«Ajustes de la mazmorra»** (nombre, descripción, página asociada y «Borrar mazmorra», que pide escribir el nombre). En edición los nombres de los pines son texto, no enlaces.
 - **Ficha de la sala** (modo lectura, también en el móvil): título «Ficha de la sala», tipo, peligro, luz, largo, ancho y alto («—» si están vacíos), «Para leer en voz alta», descripción, notas del GM, y **«Contenido»**: los pines agrupados por tipo con «Total: N» y el nombre de cada uno, con su cantidad y su enlace a la página (con la vista previa de las menciones al pasar el ratón) o «sin posición». Sin sala elegida: «Tocá una sala del plano para ver su ficha.»
@@ -222,13 +229,13 @@ Dos herramientas más en «Dirigir»; la barra pasa a **Revelar salas · Pincel 
 - Página no visible para el jugador: **`???`** en texto plano, sin estilo de enlace ni preview (S-02). Mismo tratamiento en breadcrumbs con ancestros ocultos.
 
 ### 3.4 Botones de tirada
-- Píldora con borde `--wiki-accent`: `🎲 Ataque con Espada`. Tooltip con la fórmula (`1d20 + @fuerza` → `1d20 + 3`).
+- Píldora con borde `--wiki-accent`: ícono de dado + «Ataque con Espada». Tooltip con la fórmula (`1d20 + @fuerza` → `1d20 + 3`).
 - Clic: tira. Clic derecho / mantener pulsado (móvil, 400 ms) / ícono ⚙ al hover: **micro-panel**:
   ```
   ┌ Ataque con Espada ─────────── 1d20 + 3 ┐
   │ [+] [−] [×]  [ 3 ]  etiqueta: [ventaja táctica] │
   │ + 3  ventaja táctica             ✕             │
-  │ ☐ Tirada oculta (GM)    Repetir: [1]           │
+  │ ☐ Mostrar a los jugadores   Repetir: [1]       │
   │                     [ Tirar 1d20 + 3 + 3 ]     │
   └────────────────────────────────────────────────┘
   ```
@@ -240,7 +247,7 @@ Cada entrada:
 🧝 Lyra (Ana) · Ataque con Espada · 21:04
 1d20 [17] + 3 + 3 (ventaja táctica)            = 23
 ```
-Críticos/pifias resaltados con `--wiki-success`/`--wiki-danger`. Tiradas ocultas del GM: fondo rayado + 🔒 (solo GM).
+Críticos/pifias resaltados con `--wiki-success`/`--wiki-danger`. **Las tiradas del GM son secretas por defecto** en todos lados (bandeja, dados rápidos y botones del texto o la ficha): los jugadores leen «El GM tiró en secreto». La casilla «Mostrar a los jugadores» está siempre a la vista en la bandeja y vuelve a destildarse al cerrarla.
 
 ### 3.6 Bloques de ficha
 - **Barra**: altura 20 px, relleno de color configurable, texto `actual / máx` centrado; clic → editar número; botones ± al hover.
@@ -340,7 +347,9 @@ Cuando el jugador ve algo gracias a otra de sus participaciones (otro personaje,
 
 ## 6. Iconografía
 
-- **UI de la app:** Lucide.
+- **UI de la app:** Phosphor 2.1.1 (MIT), grosor normal; la versión rellena (`…FillIcon`) marca lo elegido y va en los pines. **Sin emojis en la interfaz** (los que alguien ponga en su contenido se respetan).
+- Cada ícono es un archivo de `src/components/icons/`, generado. Para sumar uno: agregar su nombre a `scripts/iconos/lista.json` y correr `scripts/iconos/generar.mjs`. No instalar `@phosphor-icons/react` (trae los seis grosores de cada uno).
+- Sin etiqueta, el ícono es decorativo (`aria-hidden`); un botón de solo ícono lleva su `aria-label`.
 - **Contenido de rol:** set de íconos temáticos ❓ (propuesta: game-icons.net, CC BY 3.0, con atribución en "Acerca de") + emojis + imágenes subidas.
 - Íconos inline de páginas: 16 px (texto), 24 px (árbol), 64 px (tarjetas de galería, fallback si no hay imagen).
 
@@ -367,7 +376,7 @@ Microinteracciones: transiciones ≤ 150 ms, respetar `prefers-reduced-motion`.
 ## 8. Accesibilidad
 
 - Contraste AA garantizado en el tema por defecto; el editor de tema avisa cuando no se cumple (no bloquea).
-- Foco visible siempre (anillo `--wiki-accent`).
+- Foco visible siempre (anillo `--wiki-focus`).
 - Editor de bloques operable por teclado (mover, abrir menú, cambiar visibilidad).
 - Imágenes con texto alternativo (campo `caption`/`alt`).
 - Resultados de tiradas anunciados con `aria-live="polite"`.
