@@ -13,6 +13,9 @@ export const IMPORT_LIMITS = {
   newFields: 50,
   text: 20_000,
   name: 120,
+  /** Por nota (antes era el tope de todas juntas); el total lo limita el archivo de 200 KB. */
+  noteText: 20_000,
+  notes: 200,
 } as const;
 
 export const importKeyPattern = /^[a-z0-9_]{1,40}$/;
@@ -20,6 +23,12 @@ export const importKeyPattern = /^[a-z0-9_]{1,40}$/;
 /** Lo que la IA puede escribir: nunca un espacio de equipo (`slot`), que solo cambia el GM. */
 export const importKinds = playerFieldKinds;
 export type ImportKind = PlayerFieldKind;
+
+/** Una nota: un título corto y su texto (puede ser largo: se parte). */
+export const noteSchema = z.strictObject({
+  titulo: z.string().max(IMPORT_LIMITS.name).default(""),
+  texto: z.string(),
+});
 
 /**
  * Forma de la respuesta. Estricta: una clave desconocida se rechaza. `instrucciones`, `molde` y
@@ -31,7 +40,8 @@ export const aiResponseSchema = z.strictObject({
   ficha_id: z.uuid(),
   valores: z.record(z.string(), z.unknown()).default({}),
   nuevos: z.array(z.unknown()).max(IMPORT_LIMITS.newFields).default([]),
-  notas: z.string().max(IMPORT_LIMITS.text).default(""),
+  // Texto o lista de {titulo, texto}; un texto más largo que el tope se parte (split-notes.ts)
+  notas: z.union([z.string(), z.array(noteSchema)]).default(""),
   instrucciones: z.unknown().optional(),
   molde: z.unknown().optional(),
   personaje: z.unknown().optional(),
