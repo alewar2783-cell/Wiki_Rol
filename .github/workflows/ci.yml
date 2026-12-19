@@ -6,7 +6,8 @@ name: CI
 #   - Cada PR de código: App, Base de datos y SOLO el test canario (e2e/canary.spec.ts).
 #   - Cada subida a main: App y Base (rápidos). El canario ya corrió en el PR; no se paga dos veces.
 #   - Una vez por semana (lunes) y cuando lo pides con el botón "Run workflow": la suite e2e COMPLETA.
-#   - Un PR que solo toca documentación, scripts de medición o el respaldo no levanta ni base ni navegador.
+#   - Un PR que solo toca scripts de medición o el respaldo no levanta ni base ni navegador.
+#   - Un PR que solo toca docs/ no corre nada más que "Qué cambió" (Prettier ya ignora docs/).
 on:
   push:
     branches: [main]
@@ -35,12 +36,18 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       codigo: ${{ steps.decidir.outputs.codigo }}
+      solo_docs: ${{ steps.decidir.outputs.solo_docs }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
       - id: decidir
         run: |
+          # En diciembre de 2026 quedan pocos minutos gratis y el respaldo diario los necesita: la
+          # suite semanal se corre en la PC (pnpm verificar --e2e todos). Vuelve sola en enero.
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$(date -u +%Y%m%d)" -lt 20270101 ]; then
+            echo "codigo=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
           if [ "${{ github.event_name }}" != "pull_request" ]; then
             echo "codigo=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
@@ -53,11 +60,15 @@ jobs:
           else
             echo "codigo=false" >> "$GITHUB_OUTPUT"
           fi
+          if [ -n "$cambiados" ] && ! echo "$cambiados" | grep -vq '^docs/'; then
+            echo "solo_docs=true" >> "$GITHUB_OUTPUT"
+          fi
 
   app:
     name: App (formato, lint, tipos, tests, build)
+    needs: cambios
     # La corrida semanal/manual es solo e2e: App y Base ya corrieron en la subida a main
-    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    if: needs.cambios.outputs.solo_docs != 'true' && (github.event_name == 'push' || github.event_name == 'pull_request')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
