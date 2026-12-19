@@ -2458,6 +2458,17 @@ export const es = {
     save: "Guardar",
     saving: "Guardando…",
   },
+  // Pantallas de falla (error.tsx / global-error.tsx): nunca muestran el detalle técnico
+  errors: {
+    title: "Algo salió mal",
+    body: "No se pudo cargar esto. No es culpa tuya. Prueba de nuevo; si sigue igual, pásale el código al GM.",
+    codeLabel: "Código",
+    retry: "Reintentar",
+    exit: "Volver al panel",
+    exitWorld: "Ir a la portada del mundo",
+    // Sin tema ni fuentes (global-error reemplaza todo el diseño)
+    globalTitle: "La wiki no pudo abrirse",
+  },
   notFound: {
     title: "Página no encontrada",
     body: "Esta página no existe o no tienes acceso a ella.",

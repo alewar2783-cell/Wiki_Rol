@@ -25,11 +25,11 @@ A futuro: **varios DM por mundo** (hoy el índice `world_members_one_gm` lo impi
 
 ### Rendimiento y deuda técnica
 
-- **El árbol se corta en 1 000 filas sin aviso** (`max_rows = 1000` en `supabase/config.toml`): con más de mil páginas visibles faltan ramas. **`getWorldTree` ignora los errores** de la base (`src/server/queries/pages.ts`) y se lee **dos veces por página** (`w/[worldSlug]/layout.tsx` y `p/[pageId]/page.tsx`). Hay que devolver el árbol como un solo JSON o por partes, y compartir la lectura con `cache()`.
+- **El árbol se corta en 1 000 filas sin aviso** (`max_rows = 1000` en `supabase/config.toml`): con más de mil páginas visibles faltan ramas. **`getWorldTree`** se lee **dos veces por página** (`w/[worldSlug]/layout.tsx` y `p/[pageId]/page.tsx`). Hay que devolver el árbol como un solo JSON o por partes, y compartir la lectura con `cache()`.
 - **Una página de 200 bloques tarda ~6,5 s en 4G simulada** (meta NFR-02: 2 s). El cuello pasó al navegador: hidratar los bloques. Medición en la [guía F12e](guias/F12e-rendimiento.md).
 - **`inventory.spec.ts:193` tuvo un primer fallo sin causa probada** (Ana no ve en 20 s el límite que sube el GM; no se reproduce en local). Su reintento ya no arrastra escudos del primer intento.
 - Búsqueda abierta de ~405 ms a menos de 300 ms (opcional; la base responde en ~65 ms).
-- Unas 87 lecturas de `src/server` con la forma `const { data } = await …` no miran el error (conteo de la auditoría).
+- Unas **80** lecturas de `src/server` con la forma `const { data } = await …` siguen sin mirar el error (87 en la auditoría; con el mismo criterio de conteo, 133 → 126 líneas). Ya pasan por `readOrThrow` (`src/server/read.ts`: registra código, ruta y causa y lanza un error con código para `error.tsx`) las de mundo, árbol, página con bloques, ficha y diario; el resto se pasa de a poco con esa misma función. Falta además guardar el registro más de una hora (Vercel gratis lo borra): ver las opciones en el informe del PR de errores.
 - Dos cruces de capas (`src/lib/dungeons/player-view.ts`, `src/lib/quests/proposal.ts`) y ninguna regla de ESLint que los vigile.
 - La lista de fichas del GM muestra valores sin efectos.
 - Un e2e intermitente en la spec de mini-fichas (visto una vez en el CI del PR 75).

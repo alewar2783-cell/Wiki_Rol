@@ -1,5 +1,6 @@
 import "server-only";
 import type { Visibility } from "@/server/queries/pages";
+import { readOrThrow } from "@/server/read";
 import { createSupabaseServerClient } from "@/server/supabase";
 
 /** Un bloque del lienzo, ya filtrado por permisos (get_page_blocks), con sus hijos. */
@@ -26,10 +27,13 @@ const asObject = (value: unknown): Record<string, unknown> =>
 /** `viewAs`: id de una participación para que el GM vea como ese personaje (ROLE-08). */
 export async function getPageBlocks(pageId: string, viewAs?: string | null): Promise<BlockNode[]> {
   const supabase = await createSupabaseServerClient();
-  const { data } = await supabase.rpc("get_page_blocks", {
-    p_page_id: pageId,
-    ...(viewAs ? { p_as_participation: viewAs } : {}),
-  });
+  const data = await readOrThrow(
+    supabase.rpc("get_page_blocks", {
+      p_page_id: pageId,
+      ...(viewAs ? { p_as_participation: viewAs } : {}),
+    }),
+    "getPageBlocks",
+  );
 
   const nodes = new Map<string, BlockNode & { parentId: string | null }>();
   for (const row of data ?? []) {
