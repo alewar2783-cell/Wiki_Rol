@@ -76,7 +76,7 @@ Cuando el usuario tenga que hacer algo a mano (ROADMAP D), el orquestador lo rec
 - Un `db push` pide antes: respaldo (`pnpm.cmd exec supabase db dump --linked --data-only -f D:\Ale\backups-wiki-rol\datos-publicos-<fecha>-antes-<tema>.sql`) y `--dry-run`. Nunca tocar `maps` ni `map_fog`.
 - Nunca `git stash` pelado (la pila se comparte entre worktrees); usar commit WIP.
 
-- **`pnpm verificar`:** corre en ~5-6 min y usa su propio Supabase (`wiki-rol-test`, 563xx; queda prendido, `pnpm verificar:bajar` lo apaga). Docker Desktop tiene que estar abierto. La app de los e2e va en el puerto 3200, nunca en el 3000. Si otra sesión está midiendo rendimiento, esperar: build + e2e cargan la PC. Un e2e puede fallar una vez por intermitencia: mirar `verificar-logs/e2e.log` y repetir antes de culpar al cambio.
+- **`pnpm verificar`:** corre en ~5-6 min y usa su propio Supabase (`wiki-rol-test`, 563xx; queda prendido, `pnpm verificar:bajar` lo apaga). Docker Desktop tiene que estar abierto. La app de los e2e va en el puerto 3200, nunca en el 3000. Si otra sesión está midiendo rendimiento, esperar: build + e2e cargan la PC. Intermitentes conocidos (auditoría 2026-12-18): `inventory.spec.ts:193`, `sheets.spec.ts:410`, `themes.spec.ts:97`. Un e2e puede fallar una vez por intermitencia: mirar `verificar-logs/e2e.log` y repetir antes de culpar al cambio.
 
 ## Menores aplazados (detalle, para la sesión de deuda chica)
 
