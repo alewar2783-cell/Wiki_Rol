@@ -3,7 +3,7 @@
 import { StarIcon } from "@/components/icons/star";
 import { StarFillIcon } from "@/components/icons/star-fill";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/components/panels/panel-context";
 import { useState, useTransition } from "react";
 import { es } from "@/i18n/es";
 import { durationText, MINI_NAME_MAX, type MiniDurationKind } from "@/lib/sheets/minis";

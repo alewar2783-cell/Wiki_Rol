@@ -9,8 +9,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { CreatePageForm } from "@/components/pages/create-page-form";
-import { PageTree } from "@/components/pages/page-tree";
+import { NewPageButton, Recents } from "@/components/panels/home-parts";
 import { SessionControls } from "@/components/sessions/session-controls";
 import { CreateSheetForm } from "@/components/sheet/create-sheet-form";
 import { CharacterGmTools } from "@/components/worlds/character-gm-tools";
@@ -22,6 +21,7 @@ import { sessionName } from "@/lib/dice/log";
 import { getPublicEnv } from "@/lib/env";
 import { createInvite, revokeInvite } from "@/server/actions/invites";
 import { createCampaign, createPlaythrough } from "@/server/actions/worlds";
+import { getGraph } from "@/server/queries/graph";
 import { getWorldTree, type TreeNode } from "@/server/queries/pages";
 import { type GameSession, listWorldSessions } from "@/server/queries/sessions";
 import { getSheetTemplateOptions } from "@/server/queries/sheets";
@@ -33,11 +33,13 @@ import {
   type PlaythroughDetail,
   type WorldDetail,
 } from "@/server/queries/worlds";
+import { parseGraphParams } from "@/lib/graph/params";
 import { pageHref } from "@/lib/page-path";
 
 export const metadata: Metadata = { title: es.app.name };
 
-// Portada de un mundo: campañas con sus partidas y los miembros (el marco lo pone layout.tsx).
+// El inicio de un mundo: de qué tamaño es, en qué sesión están, lo último que abrió cada uno y, al lado, las campañas con sus
+// partidas y los miembros (el marco lo pone layout.tsx).
 // El slug de la dirección es dato de la petición: todo va dentro de Suspense (ADR-012).
 export default function WorldPage(props: PageProps<"/w/[worldSlug]">) {
   return (
@@ -54,62 +56,124 @@ async function WorldContent({ params }: { params: Promise<{ worldSlug: string }>
   if (!world) notFound();
 
   const isGm = world.myRole === "gm";
-  // "Ver como…" (ROLE-08): el árbol del móvil también se ve como ese personaje
-  const context = isGm ? await getWorldContext(worldSlug) : null;
+  // "Ver como…" (ROLE-08): los números y los enlaces también son los de ese personaje
+  const context = await getWorldContext(worldSlug);
   const viewAs = context ? await getViewAs(context) : null;
-  const [tree, templates, sheetTemplates, allSessions] = await Promise.all([
+  const [tree, templates, sheetTemplates, allSessions, graph] = await Promise.all([
     getWorldTree(world.id, viewAs?.id),
     isGm && !viewAs ? getTemplates(world.id) : Promise.resolve([]),
     isGm && !viewAs ? getSheetTemplateOptions(world.id) : Promise.resolve([]),
     listWorldSessions(world.id),
+    getGraph(world.id, parseGraphParams({}), viewAs?.id),
   ]);
   // En "Ver como…", los enlaces a resúmenes y fichas solo salen si ese personaje puede verlos
   const seen = viewAs ? treeIds(tree) : null;
   const sessions = seen ? hideUnseenSummaries(allSessions, seen) : allSessions;
   const shownWorld = seen ? hideUnseenSheets(world, seen) : world;
 
+  const current = isGm
+    ? context?.currentPlaythrough?.id
+    : context?.myParticipations.find((one) => one.id === context.activeParticipationId)
+        ?.playthroughId;
+  const currentSessions = (current && sessions.get(current)) || [];
+  const where = world.campaigns
+    .flatMap((campaign) => campaign.playthroughs.map((one) => ({ campaign, one })))
+    .find(({ one }) => one.id === current);
+  const pageCount = treeIds(tree).size;
+  const stats = [
+    { value: pageCount, label: es.panels.stats.cards(pageCount) },
+    ...(graph
+      ? [{ value: graph.edges.length, label: es.panels.stats.links(graph.edges.length) }]
+      : []),
+    { value: currentSessions.length, label: es.panels.stats.sessions(currentSessions.length) },
+  ];
+  const session = currentSessions[0];
+
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-8">
-      <header className="flex flex-col gap-2">
-        <h1 className="font-display text-wiki-title text-3xl font-bold md:text-4xl">
-          {world.name}
-        </h1>
-        {world.description && <p className="text-wiki-muted">{world.description}</p>}
-        <p className="text-wiki-muted flex items-center gap-1 text-sm">
-          {isGm ? (
-            <CrownIcon size={14} className="text-wiki-decor" />
-          ) : (
-            <UsersThreeIcon size={14} />
-          )}
-          {isGm ? es.worlds.youAreGm : es.worlds.youArePlayer}
-        </p>
-      </header>
+    <div className="pane-lg:grid-cols-[minmax(17rem,22rem)_minmax(0,1fr)] mx-auto grid max-w-6xl gap-x-10 gap-y-8">
+      <div className="flex min-w-0 flex-col gap-6">
+        <header className="flex flex-col gap-2">
+          <h1 className="font-display text-wiki-title text-[33px] leading-[1.05] font-bold text-balance">
+            {world.name}
+          </h1>
+          <p className="text-wiki-text/85">
+            {where ? `${where.campaign.name}, ${where.one.name}` : es.panels.noPlaythrough}
+          </p>
+          {world.description && <p className="text-wiki-muted text-sm">{world.description}</p>}
+          <p className="text-wiki-muted flex items-center gap-1.5 text-sm">
+            {isGm ? (
+              <CrownIcon size={14} className="text-wiki-decor" />
+            ) : (
+              <UsersThreeIcon size={14} />
+            )}
+            {isGm ? es.worlds.youAreGm : es.worlds.youArePlayer}
+          </p>
+          <dl className="mt-2 flex gap-7">
+            {stats.map((stat) => (
+              <div key={stat.label} className="flex flex-col-reverse">
+                <dt className="text-wiki-muted text-[13.5px]">{stat.label}</dt>
+                <dd className="text-[22px] leading-tight font-bold tabular-nums">{stat.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </header>
 
-      {/* En el móvil no hay panel lateral: el árbol de páginas se muestra aquí */}
-      <section className="flex flex-col gap-2 md:hidden">
-        <h2 className="text-xl font-bold">{es.pages.treeTitle}</h2>
-        <div className="border-wiki-border bg-wiki-panel rounded-wiki border p-2 text-sm">
-          <PageTree nodes={tree} worldSlug={world.slug} isGm={isGm && !viewAs} />
-          {isGm && !viewAs && (
-            <CreatePageForm
-              worldId={world.id}
-              worldSlug={world.slug}
-              label={es.pages.newPage}
-              templates={templates}
-            />
-          )}
-        </div>
-      </section>
+        {session && (
+          <SessionCard worldSlug={world.slug} session={session} report={isGm && !viewAs} />
+        )}
+        <Recents />
+        {isGm && !viewAs && <NewPageButton worldId={world.id} templates={templates} />}
+      </div>
 
-      <Campaigns
-        world={shownWorld}
-        isGm={isGm}
-        sessions={sessions}
-        manageSessions={isGm && !viewAs}
-        sheetTemplates={sheetTemplates}
-      />
-      <Members world={world} />
+      <div className="flex min-w-0 flex-col gap-8">
+        <Campaigns
+          world={shownWorld}
+          isGm={isGm}
+          sessions={sessions}
+          manageSessions={isGm && !viewAs}
+          sheetTemplates={sheetTemplates}
+        />
+        <Members world={world} />
+      </div>
     </div>
+  );
+}
+
+/** La sesión en curso o la última de la partida actual. Lleva al resumen o, si es el GM, al informe. */
+function SessionCard({
+  worldSlug,
+  session,
+  report,
+}: {
+  worldSlug: string;
+  session: GameSession;
+  report: boolean;
+}) {
+  const href = session.summaryPageId
+    ? pageHref(worldSlug, session.summaryPageId)
+    : report
+      ? `/w/${worldSlug}/sesiones/${session.id}`
+      : null;
+  const body = (
+    <>
+      <span className="text-wiki-muted block text-[13.5px]">
+        {session.endedAt ? es.panels.lastSession : es.panels.sessionNow}
+      </span>
+      <span className="font-display block text-[19px] leading-snug font-bold">
+        {sessionName(session)}
+      </span>
+      <span className="text-wiki-text/85 block text-sm">{shortDate(session.startedAt)}</span>
+    </>
+  );
+  const box = `bg-wiki-panel rounded-wiki block border-l-[3px] px-4 py-3 ${
+    session.endedAt ? "border-wiki-border" : "border-wiki-accent"
+  }`;
+  return href ? (
+    <Link href={href} className={`${box} hover:bg-wiki-hover`}>
+      {body}
+    </Link>
+  ) : (
+    <div className={box}>{body}</div>
   );
 }
 
@@ -145,7 +209,7 @@ function Campaigns({
   }
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-xl font-bold">{es.worlds.campaignsTitle}</h2>
+      <h2 className="font-display text-[22px] font-bold">{es.worlds.campaignsTitle}</h2>
 
       {world.campaigns.length === 0 && (
         <p className="border-wiki-border text-wiki-muted rounded-wiki border border-dashed p-6 text-center">
@@ -172,7 +236,7 @@ function Campaigns({
               {campaign.playthroughs.length === 0 ? (
                 <p className="text-wiki-muted text-sm">{es.worlds.playthroughsEmpty}</p>
               ) : (
-                <div className="grid gap-3 md:grid-cols-2">
+                <div className="grid gap-3 pane-md:grid-cols-2">
                   {campaign.playthroughs.map((playthrough) => (
                     <PlaythroughCard
                       key={playthrough.id}
@@ -478,7 +542,7 @@ function InvitePanel({
 function Members({ world }: { world: WorldDetail }) {
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-xl font-bold">{es.worlds.membersTitle}</h2>
+      <h2 className="font-display text-[22px] font-bold">{es.worlds.membersTitle}</h2>
       <ul className="flex flex-wrap gap-2">
         {world.members.map((member) => (
           <li

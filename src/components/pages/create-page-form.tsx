@@ -15,14 +15,25 @@ type Props = {
   label: string;
   /** Plantillas del mundo (TPL-03): "Nueva página desde plantilla". */
   templates?: { id: string; name: string; icon: string | null }[];
+  /** Abierto desde otro botón (la lista): con qué tipo empieza y qué hacer al cancelar. */
+  startAs?: "page" | "folder";
+  onClose?: () => void;
 };
 
 const initialState: FormState = { error: null };
 
 // Formulario plegable para que el GM cree una página o carpeta (nace oculta), en blanco o
 // desde una plantilla.
-export function CreatePageForm({ worldId, worldSlug, parentId, label, templates = [] }: Props) {
-  const [open, setOpen] = useState(false);
+export function CreatePageForm({
+  worldId,
+  worldSlug,
+  parentId,
+  label,
+  templates = [],
+  startAs,
+  onClose,
+}: Props) {
+  const [open, setOpen] = useState(startAs !== undefined);
   const [templateId, setTemplateId] = useState("");
   const [state, formAction, pending] = useActionState(createPage, initialState);
 
@@ -74,10 +85,12 @@ export function CreatePageForm({ worldId, worldSlug, parentId, label, templates 
       {!templateId && (
         <div className="flex items-center gap-3 text-xs">
           <label className="flex items-center gap-1">
-            <input type="radio" name="kind" value="page" defaultChecked /> {es.pages.kindPage}
+            <input type="radio" name="kind" value="page" defaultChecked={startAs !== "folder"} />{" "}
+            {es.pages.kindPage}
           </label>
           <label className="flex items-center gap-1">
-            <input type="radio" name="kind" value="folder" /> {es.pages.kindFolder}
+            <input type="radio" name="kind" value="folder" defaultChecked={startAs === "folder"} />{" "}
+            {es.pages.kindFolder}
           </label>
         </div>
       )}
@@ -92,7 +105,10 @@ export function CreatePageForm({ worldId, worldSlug, parentId, label, templates 
         </button>
         <button
           type="button"
-          onClick={() => setOpen(false)}
+          onClick={() => {
+            setOpen(false);
+            onClose?.();
+          }}
           aria-label={es.savePoints.cancel}
           className="text-wiki-muted hover:text-wiki-text rounded-wiki p-1"
         >

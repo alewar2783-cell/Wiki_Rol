@@ -65,7 +65,7 @@ export function VisibilityEditor({
         </fieldset>
 
         {mode === "custom" && (
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 pane-sm:grid-cols-2">
             <AudienceGroup
               title={es.pages.audienceCampaigns}
               items={options.campaigns}

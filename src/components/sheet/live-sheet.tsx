@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/components/panels/panel-context";
 import { useEffect, useState } from "react";
 import { getRealtimeClient } from "@/lib/supabase-browser";
 

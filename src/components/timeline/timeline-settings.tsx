@@ -3,7 +3,7 @@
 import { CaretDownIcon } from "@/components/icons/caret-down";
 import { CaretUpIcon } from "@/components/icons/caret-up";
 import { TrashIcon } from "@/components/icons/trash";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/components/panels/panel-context";
 import { type KeyboardEvent, type ReactNode, useState } from "react";
 import { VisibilityPicker } from "@/components/visibility/visibility-picker";
 import type { Calendar } from "@/engines/calendar";
@@ -333,7 +333,7 @@ function Lanes({
                 else if (next !== lane.name) void update(lane, { name: next });
               }}
               onKeyDown={blurOnEnter}
-              className={`${field} w-full flex-1 sm:w-auto`}
+              className={`${field} w-full flex-1 pane-sm:w-auto`}
             />
             <ColorSelect
               key={lane.color}
@@ -386,7 +386,7 @@ function Lanes({
           aria-label={text.newLane}
           placeholder={text.newLane}
           onChange={(event) => setName(event.target.value)}
-          className={`${field} w-full flex-1 sm:w-auto`}
+          className={`${field} w-full flex-1 pane-sm:w-auto`}
         />
         <ColorSelect
           label={text.laneColor(text.newLane)}

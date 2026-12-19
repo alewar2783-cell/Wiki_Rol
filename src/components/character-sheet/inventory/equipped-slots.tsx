@@ -60,7 +60,7 @@ export function EquippedSlots({
       {groups.map(({ module, slots }) => (
         <section key={module.id} aria-label={module.label} className="flex flex-col gap-1">
           <ModuleHeader module={module} context={context} />
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-2 pane-sm:grid-cols-2 pane-lg:grid-cols-3">
             {slots.map((slot) => {
               const error = context.errors[slot.fieldId];
               return (

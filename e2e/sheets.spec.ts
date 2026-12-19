@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { closeDice, openContext, openDice } from "./helpers";
 
 // Fichas modulares: lo que hace una persona con su ficha, con los usuarios del seed. Ana juega a
 // Lyra (dueña de la ficha), Bruno a Tork (compañero: solo módulos públicos), y el GM ve todo.
@@ -15,6 +16,7 @@ async function signIn(page: Page, email: string) {
 /** La dirección de la ficha de Lyra: la del enlace "Ficha" de Ana. */
 async function lyraSheet(page: Page): Promise<string> {
   await page.goto("/w/eldoria");
+  await openContext(page);
   const select = page.getByLabel("Jugando como");
   if (!(await select.locator("option:checked").textContent())?.includes("Lyra")) {
     await Promise.all([
@@ -96,7 +98,7 @@ test("Ana tira desde su ficha", async ({ page }) => {
   await signIn(page, "ana@wiki.local");
   await openLive(page, await lyraSheet(page));
   await page.getByRole("button", { name: "Tirar STR" }).first().click();
-  await page.getByRole("button", { name: "Registro de tiradas" }).click();
+  await openDice(page);
   const log = page
     .getByRole("complementary", { name: "Dados" })
     .getByRole("region", { name: "Registro de la partida" });
@@ -137,6 +139,7 @@ test("Ver como es solo lectura", async ({ browser, page }) => {
 
   await signIn(page, "gm@wiki.local");
   await page.goto("/w/eldoria");
+  await openContext(page);
   const viewAs = page.getByLabel("Ver como");
   const lyra = await viewAs
     .locator("option", { hasText: "Lyra · Los Lobos" })
@@ -442,7 +445,8 @@ test("DoD Base: del unirse a la partida al molde aplicado", async ({ browser }) 
   await player.getByRole("button", { name: "Unirme" }).click();
   await player.waitForURL("**/w/eldoria**");
   const href = (await player
-    .getByRole("link", { name: "Mi ficha" })
+    .getByRole("navigation", { name: "Páginas" })
+    .getByRole("link", { name: `Ficha de ${character}` })
     .first()
     .getAttribute("href")) as string;
   await openLive(player, href);
@@ -469,13 +473,13 @@ test("DoD Base: del unirse a la partida al molde aplicado", async ({ browser }) 
 
   // 4. Tira usando un stat, y queda en el registro
   await player.getByRole("button", { name: "Tirar STR" }).first().click();
-  await player.getByRole("button", { name: "Registro de tiradas" }).click();
+  await openDice(player);
   const log = player
     .getByRole("complementary", { name: "Dados" })
     .getByRole("region", { name: "Registro de la partida" });
   await expect(log.getByText("Tirar STR").first()).toBeVisible();
   await expect(log.getByText("1d20 + 2").first()).toBeVisible();
-  await player.getByRole("button", { name: "Cerrar los dados" }).click();
+  await closeDice(player);
 
   // 5. Lo oculto no le llega, y una fórmula que lo usa se ve con candado
   const attributes = gm.getByRole("region", { name: "Atributos" });

@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter } from "@/components/panels/panel-context";
 import { es } from "@/i18n/es";
 import { DungeonSettings, type DungeonInfo } from "./dungeon-settings";
 import { NewFloorForm } from "./floor-settings";

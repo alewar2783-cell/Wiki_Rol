@@ -105,6 +105,7 @@ export function MentionPreview({ worldSlug }: { worldSlug: string }) {
       window.clearTimeout(pressTimer.current);
       pressTimer.current = window.setTimeout(() => {
         suppressClick.current = true;
+        anchor.dataset.held = "true"; // los paneles tampoco lo siguen (panel-links.tsx)
         open(anchor);
       }, LONG_PRESS_MS);
     };
@@ -123,9 +124,11 @@ export function MentionPreview({ worldSlug }: { worldSlug: string }) {
       if (!anchor) return;
       if (suppressClick.current) {
         suppressClick.current = false;
+        delete anchor.dataset.held;
         event.preventDefault();
         return;
       }
+      if (event.defaultPrevented) close(); // ya lo abrió un panel
       if (
         event.defaultPrevented ||
         event.button !== 0 ||
@@ -156,7 +159,7 @@ export function MentionPreview({ worldSlug }: { worldSlug: string }) {
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("click", onClick);
     document.addEventListener("keydown", onKey);
-    window.addEventListener("scroll", close, { passive: true });
+    window.addEventListener("scroll", close, { passive: true, capture: true }); // cada panel se desplaza solo
     return () => {
       document.removeEventListener("pointerover", onOver);
       document.removeEventListener("pointerout", onOut);
@@ -168,7 +171,7 @@ export function MentionPreview({ worldSlug }: { worldSlug: string }) {
       document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("click", onClick);
       document.removeEventListener("keydown", onKey);
-      window.removeEventListener("scroll", close);
+      window.removeEventListener("scroll", close, { capture: true });
     };
   }, [open, close, router]);
 

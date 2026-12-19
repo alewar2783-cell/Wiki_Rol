@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { person, playLosLobos } from "./helpers";
+import { openDice, person, playLosLobos } from "./helpers";
 
 // El simulador de combate (parte 1) de punta a punta, con los usuarios del seed: el GM activa Rolleandou en Ajustes,
 // arma una pelea (Lyra contra un enemigo rápido), la corre y la mira paso a paso; las fichas no cambian; Ana no lo ve.
@@ -58,9 +58,9 @@ async function buildFight(gm: Page) {
 
 const sideOf = (page: Page, index: number) =>
   page
-    .locator("section")
-    .filter({ has: page.locator('input[aria-label="Nombre del bando"]') })
-    .nth(index);
+    .locator('input[aria-label="Nombre del bando"]')
+    .nth(index)
+    .locator("xpath=ancestor::section[1]");
 
 /** La Vida (y el Maná) que muestra la ficha de Lyra (la abre el GM desde el panel del mundo). */
 async function lyraLife(gm: Page): Promise<string> {
@@ -92,8 +92,7 @@ async function lyraLife(gm: Page): Promise<string> {
  */
 async function rollLogTexts(page: Page): Promise<string[]> {
   const log = page.getByRole("region", { name: "Registro de la partida" });
-  if (!(await log.isVisible()))
-    await page.getByRole("button", { name: "Registro de tiradas" }).click();
+  if (!(await log.isVisible())) await openDice(page);
   await expect(log).toBeVisible();
   const read = () => log.getByRole("listitem").allInnerTexts();
   let last: string[] | null = null;
@@ -122,6 +121,10 @@ test("el GM activa Rolleandou, arma y corre una pelea sin tocar las fichas, y An
   // …y en el menú aparece «Simulador»
   await gm.goto("/w/eldoria");
   await gm.waitForLoadState("networkidle");
+  await gm
+    .getByRole("navigation", { name: "Apartados" })
+    .getByRole("button", { name: "Mazmorras", exact: true })
+    .click();
   const menu = gm.getByRole("link", { name: "Simulador", exact: true }).filter({ visible: true });
   await expect(menu.first()).toBeVisible();
 

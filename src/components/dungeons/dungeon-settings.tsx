@@ -1,7 +1,7 @@
 "use client";
 
 import { TrashIcon } from "@/components/icons/trash";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/components/panels/panel-context";
 import { useState } from "react";
 import { es } from "@/i18n/es";
 import { MAX_DUNGEON_DESCRIPTION, MAX_DUNGEON_NAME } from "@/lib/dungeons/limits";

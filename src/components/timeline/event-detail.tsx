@@ -39,7 +39,7 @@ export function EventDetail({
     <section
       aria-live="polite"
       aria-label={event.title}
-      className="border-wiki-border bg-wiki-panel rounded-wiki wiki-surface fixed inset-x-2 bottom-16 z-20 flex max-h-[50vh] flex-col gap-2 overflow-y-auto border p-4 shadow-2xl md:sticky md:inset-x-0 md:bottom-2"
+      className="border-wiki-border bg-wiki-panel rounded-wiki wiki-surface sticky inset-x-0 bottom-2 z-20 flex max-h-[50vh] flex-col gap-2 overflow-y-auto border p-4 shadow-2xl"
     >
       <div className="flex items-start justify-between gap-2">
         <h2 className="min-w-0 font-bold break-words">{event.title}</h2>

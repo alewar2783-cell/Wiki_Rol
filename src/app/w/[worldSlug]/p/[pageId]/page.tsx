@@ -325,7 +325,7 @@ async function PageContent({
         )}
         {/* El diario, con la letra de siempre (Cinzel lo pone todo en mayúsculas) */}
         <h1
-          className={`${journal ? "" : "font-display "}text-wiki-title text-3xl font-bold md:text-4xl`}
+          className={`${journal ? "" : "font-display "}text-wiki-title text-3xl font-bold pane-md:text-4xl`}
         >
           {page.title}
         </h1>
@@ -427,8 +427,8 @@ async function PageContent({
       {/* El lienzo y la Infobox (las carpetas solo agrupan, TREE-02). En el móvil la Infobox va
           arriba; en pantallas anchas, a la derecha (PG-02) */}
       {isPage && (
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
-          <div className="lg:col-start-2 lg:row-start-1">
+        <div className="grid items-start gap-6 pane-lg:grid-cols-[minmax(0,1fr)_18rem]">
+          <div className="pane-lg:col-start-2 pane-lg:row-start-1">
             {editing ? (
               <InfoboxEditor
                 worldId={world.id}
@@ -449,7 +449,7 @@ async function PageContent({
               />
             )}
           </div>
-          <div className="min-w-0 lg:col-start-1 lg:row-start-1">
+          <div className="min-w-0 pane-lg:col-start-1 pane-lg:row-start-1">
             {editing ? (
               <BlockEditor
                 key={`${page.id}:${lastRestore}`}

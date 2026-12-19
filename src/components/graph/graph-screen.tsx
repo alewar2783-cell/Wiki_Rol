@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/components/panels/panel-context";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { es } from "@/i18n/es";
 import type { AudienceGroups } from "@/lib/visibility";
@@ -186,7 +186,7 @@ export function GraphScreen({
         (mode === "list" ? (
           <GraphListView data={data} worldSlug={worldSlug} />
         ) : (
-          <div className="flex flex-col gap-4 lg:flex-row">
+          <div className="flex flex-col gap-4 pane-lg:flex-row">
             <div
               role="region"
               aria-label={es.graph.screenLabel}
@@ -208,7 +208,7 @@ export function GraphScreen({
               />
             </div>
             {canEdit && panel && groups && (
-              <div className="w-full shrink-0 lg:w-80">
+              <div className="w-full shrink-0 pane-lg:w-80">
                 <ManualLinkPanel
                   worldSlug={worldSlug}
                   mode={panel}

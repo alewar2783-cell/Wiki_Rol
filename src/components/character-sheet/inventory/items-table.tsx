@@ -3,7 +3,7 @@
 import { SparkleIcon } from "@/components/icons/sparkle";
 import { PlusIcon } from "@/components/icons/plus";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/components/panels/panel-context";
 import { useState, useTransition } from "react";
 import { es } from "@/i18n/es";
 import {
@@ -184,7 +184,7 @@ export function ItemsTable({
         <p className="text-wiki-muted text-sm">{items.length === 0 ? t.noItems : t.noMatches}</p>
       ) : (
         <>
-          <table className="hidden w-full text-sm md:table">
+          <table className="hidden w-full text-sm pane-md:table">
             <thead className="text-wiki-muted border-wiki-border border-b text-xs">
               <tr>
                 {sortable("equipped", t.columns.equipped)}
@@ -231,7 +231,7 @@ export function ItemsTable({
               ))}
             </tbody>
           </table>
-          <ul className="flex flex-col md:hidden">
+          <ul className="flex flex-col pane-md:hidden">
             {shown.map((item) => (
               <li
                 key={item.id}

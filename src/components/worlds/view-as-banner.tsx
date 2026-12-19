@@ -7,7 +7,7 @@ export function ViewAsBanner({ worldId, label }: { worldId: string; label: strin
   return (
     <div
       role="status"
-      className="rounded-wiki mx-auto mb-4 flex max-w-[calc(var(--canvas-max-width)+20rem)] flex-wrap items-center gap-3 border border-[var(--vis-custom)] bg-[var(--wiki-panel-bg)] px-3 py-2 text-sm"
+      className="bg-wiki-panel flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-l-2 border-[var(--vis-custom)] px-3 py-2 text-sm md:rounded-r-[var(--wiki-radius-panel)]"
     >
       <EyeIcon size={16} className="shrink-0 text-[var(--vis-custom)]" />
       <p className="flex-1">

@@ -44,7 +44,7 @@ export function useItemFilters<T extends SheetItem | CatalogItem>(
         placeholder={t.search}
         value={search}
         onChange={(event) => setSearch(event.target.value)}
-        className={`${input} w-full sm:w-auto`}
+        className={`${input} w-full pane-sm:w-auto`}
       />
       <select
         aria-label={t.filterType}

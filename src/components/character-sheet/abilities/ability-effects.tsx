@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/components/panels/panel-context";
 import { useState } from "react";
 import { es } from "@/i18n/es";
 import type { AbilityUseKind, AbilityUseMode, SheetAbility } from "@/lib/sheets/abilities";

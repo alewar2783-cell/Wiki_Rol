@@ -277,6 +277,8 @@ export type WorldContext = {
   name: string;
   slug: string;
   myRole: MemberRole;
+  /** Quien mira. */
+  myUserId: string;
   myParticipations: MyParticipation[];
   activeParticipationId: string | null;
   /** Partida en curso del GM (HIER-09); null para jugadores o si no eligió ninguna. */
@@ -351,6 +353,7 @@ export async function getWorldContext(slug: string): Promise<WorldContext | null
   return {
     ...world,
     myRole: member.role,
+    myUserId: user.id,
     activeParticipationId: member.active_participation_id,
     myParticipations: (myParticipationRows ?? [])
       .map((row) => ({

@@ -2,7 +2,7 @@
 
 import { PlusIcon } from "@/components/icons/plus";
 import { XIcon } from "@/components/icons/x";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/components/panels/panel-context";
 import { type ReactNode, useState, useTransition } from "react";
 import {
   type Calendar,
@@ -435,7 +435,7 @@ function CalendarForm({
               onChange={(event) =>
                 set({ moons: replace(draft.moons, index, { name: event.target.value }) })
               }
-              className={`${field} w-full sm:w-40`}
+              className={`${field} w-full pane-sm:w-40`}
             />
             <label className="flex flex-col gap-1">
               {text.cycleDays}

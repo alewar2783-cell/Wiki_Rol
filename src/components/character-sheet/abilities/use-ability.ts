@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/components/panels/panel-context";
 import { useCallback, useRef, useState, useTransition } from "react";
 import { undoAbilityUse, activateAbility } from "@/server/actions/abilities";
 

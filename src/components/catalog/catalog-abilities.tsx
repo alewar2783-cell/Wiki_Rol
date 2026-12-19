@@ -2,7 +2,7 @@
 
 import { TrashIcon } from "@/components/icons/trash";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/components/panels/panel-context";
 import { type ReactNode, useCallback, useState, useTransition } from "react";
 import { AbilityEffects } from "@/components/character-sheet/abilities/ability-effects";
 import { AbilityForm } from "@/components/character-sheet/abilities/ability-form";

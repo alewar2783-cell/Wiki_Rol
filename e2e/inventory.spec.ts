@@ -1,4 +1,5 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
+import { openContext } from "./helpers";
 
 // El Inventario de punta a punta, con los usuarios del seed: Ana juega a Lyra, Bruno a Tork y el GM
 // administra. Cada corrida usa nombres propios y borra lo suyo; si una queda a medias, `pnpm db:reset`.
@@ -662,6 +663,7 @@ test("Ver como no deja tocar el inventario, y el catálogo filtra lo oculto", as
   await expect(gm.getByRole("link", { name: hidden, exact: true })).toBeVisible();
 
   await gm.goto("/w/eldoria");
+  await openContext(gm);
   const viewAs = gm.getByLabel("Ver como");
   const lyraOption = await viewAs
     .locator("option", { hasText: "Lyra · Los Lobos" })

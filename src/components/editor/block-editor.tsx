@@ -20,7 +20,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname } from "@/components/panels/panel-context";
 import { es } from "@/i18n/es";
 import { type CatalogItem, filterCatalog } from "@/lib/blocks/catalog";
 import { changedBlockIds, diffOps, HISTORY_LIMIT } from "@/lib/blocks/history";
@@ -1602,7 +1602,7 @@ export function BlockEditor({
 
   return (
     <div className="flex flex-col">
-      <div className="mb-2 flex h-6 items-center justify-end gap-3">
+      <div className="mb-2 flex min-h-6 flex-wrap items-center justify-end gap-x-3 gap-y-1">
         <SaveIndicator status={status} error={saveError} onRetry={() => void flush()} />
         {!playerMode && (
           <SaveButton

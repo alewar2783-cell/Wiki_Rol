@@ -4,7 +4,7 @@ import { ArrowDownIcon } from "@/components/icons/arrow-down";
 import { ArrowUpIcon } from "@/components/icons/arrow-up";
 import { PlusIcon } from "@/components/icons/plus";
 import { TrashIcon } from "@/components/icons/trash";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter } from "@/components/panels/panel-context";
 import { useState } from "react";
 import { es } from "@/i18n/es";
 import { MAX_FLOOR_NAME, MAX_SIDE } from "@/lib/dungeons/limits";

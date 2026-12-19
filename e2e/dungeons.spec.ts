@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { person, playAsLyra, playLosLobos, shown, tree, watchLeaks } from "./helpers";
+import { createPageFromList, person, playAsLyra, playLosLobos, shown, watchLeaks } from "./helpers";
 
 // Las mazmorras (etapa 1) de punta a punta, con los usuarios del seed: el GM dibuja salas arrastrando sobre el plano,
 // pone puertas y pines, agrega pisos, genera un piso con semilla y las incrusta en una página; Ana (jugadora) ve la Cripta recortada a lo revelado.
@@ -391,7 +391,11 @@ test("Mazmorras: Ana tiene Mazmorras en el menú solo con la Cripta (recortada) 
   // Control: el GM sí la tiene en el menú y puede abrir la del seed (así los «no» de Ana significan algo)
   const gm = await person(browser, GM);
   await gm.goto("/w/eldoria");
-  await expect(gm.getByRole("link", { name: "Mazmorras", exact: true }).first()).toBeVisible();
+  await expect(
+    gm
+      .getByRole("navigation", { name: "Apartados" })
+      .getByRole("button", { name: "Mazmorras", exact: true }),
+  ).toBeVisible();
   await gm.goto(SEED_DUNGEON);
   await expect(gm.getByRole("heading", { name: "Cripta de prueba", level: 1 })).toBeVisible();
 
@@ -403,7 +407,11 @@ test("Mazmorras: Ana tiene Mazmorras en el menú solo con la Cripta (recortada) 
   await ana.goto("/w/eldoria");
   await expect(ana.getByRole("heading", { name: "Eldoria", level: 1 })).toBeVisible();
   // El menú trae «Mazmorras» porque «Los Lobos» ya tiene algo visible; la lista tiene solo la Cripta
-  await expect(ana.getByRole("link", { name: "Mazmorras", exact: true }).first()).toBeVisible();
+  await expect(
+    ana
+      .getByRole("navigation", { name: "Apartados" })
+      .getByRole("button", { name: "Mazmorras", exact: true }),
+  ).toBeVisible();
   await ana.goto("/w/eldoria/mazmorras");
   await expect(ana.getByRole("heading", { name: "Mazmorras", level: 1 })).toBeVisible();
   await expect(ana.getByRole("link", { name: "Abrir la mazmorra Cripta de prueba" })).toBeVisible();
@@ -437,9 +445,7 @@ test("Mazmorras: el bloque «Mazmorra» muestra el plano al GM y «Mazmorra no d
 
   // Una página nueva con el bloque «Mazmorra» de esa mazmorra, revelada a Los Lobos
   await gm.goto("/w/eldoria");
-  await tree(gm).getByRole("button", { name: "Nueva página" }).click();
-  await tree(gm).getByLabel("Título").fill(title);
-  await tree(gm).getByRole("button", { name: "Crear" }).click();
+  await createPageFromList(gm, title);
   await expect(gm.getByRole("heading", { name: title, level: 1 })).toBeVisible();
   const pageUrl = gm.url();
   await shown(gm).locator("[contenteditable=true]").first().click();
