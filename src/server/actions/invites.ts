@@ -40,14 +40,20 @@ export async function joinPlaythrough(
   const characterId = text(formData, "characterId");
   const characterName = text(formData, "characterName");
   const useExisting = characterId !== "" && characterId !== "new";
-  if (!useExisting && !characterName) {
+  // Un enlace de personaje: el personaje ya está elegido, no se pide nombre
+  const claim = text(formData, "claim") === "1";
+  if (!claim && !useExisting && !characterName) {
     return { error: es.invites.errors.missingCharacterName };
   }
 
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.rpc("join_playthrough", {
     p_code: code,
-    ...(useExisting ? { p_character_id: characterId } : { p_character_name: characterName }),
+    ...(claim
+      ? {}
+      : useExisting
+        ? { p_character_id: characterId }
+        : { p_character_name: characterName }),
   });
 
   if (error) {

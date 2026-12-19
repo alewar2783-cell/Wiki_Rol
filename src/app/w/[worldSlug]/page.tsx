@@ -13,8 +13,10 @@ import { CreatePageForm } from "@/components/pages/create-page-form";
 import { PageTree } from "@/components/pages/page-tree";
 import { SessionControls } from "@/components/sessions/session-controls";
 import { CreateSheetForm } from "@/components/sheet/create-sheet-form";
+import { CharacterGmTools } from "@/components/worlds/character-gm-tools";
 import { CopyLinkButton } from "@/components/worlds/copy-link-button";
 import { InlineCreateForm } from "@/components/worlds/inline-create-form";
+import { NewCharacterForm } from "@/components/worlds/new-character-form";
 import { es } from "@/i18n/es";
 import { sessionName } from "@/lib/dice/log";
 import { getPublicEnv } from "@/lib/env";
@@ -182,6 +184,7 @@ function Campaigns({
                       sheetTemplates={sheetTemplates}
                       sheetsByCharacter={sheetsByCharacter}
                       isGm={isGm}
+                      players={world.members.filter((member) => member.role === "player")}
                     />
                   ))}
                 </div>
@@ -220,6 +223,7 @@ function PlaythroughCard({
   sheetTemplates,
   sheetsByCharacter,
   isGm,
+  players,
 }: {
   worldId: string;
   worldSlug: string;
@@ -229,6 +233,7 @@ function PlaythroughCard({
   sheetTemplates: { id: string; name: string }[];
   sheetsByCharacter: Map<string, { participationId: string; label: string }[]>;
   isGm: boolean;
+  players: { userId: string; displayName: string }[];
 }) {
   return (
     <div className="border-wiki-border bg-wiki-canvas rounded-wiki flex flex-col gap-2 border p-3">
@@ -282,10 +287,18 @@ function PlaythroughCard({
                   />
                 )
               )}
+              {isGm && (
+                <CharacterGmTools
+                  worldSlug={worldSlug}
+                  participant={participant}
+                  players={players}
+                />
+              )}
             </li>
           ))}
         </ul>
       )}
+      {isGm && <NewCharacterForm worldSlug={worldSlug} playthroughId={playthrough.id} />}
 
       <Sessions
         worldSlug={worldSlug}
