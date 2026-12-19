@@ -33,7 +33,8 @@ El orquestador **no escribe código él mismo**. Su trabajo es:
 - **Next 16 es distinto:** leer `node_modules/next/dist/docs/` antes de tocar páginas o metadata.
 - No usar `git stash` pelado. Parar solo los programas que uno mismo arrancó.
 - Commits terminan con `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`; los PR con `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
-- El usuario deja que Claude haga commit, rama, PR y merge sin pedir permiso **después de probar**, pero **el merge espera a que termine el CI** y el usuario avise (salvo auto-merge).
+- **Autorización fija del usuario (2026-12-18):** Claude mergea **sin esperar el CI** cuando sus pruebas locales pasan (formato, lint, tipos, tests, build, pgTAP si hay base, e2e de lo tocado) y la entrega **no trae `db push`** a la nube. Con `db push`, pide OK antes (con respaldo y `--dry-run`). El CI corre igual después sobre `main`; si falla, Claude arregla hacia adelante o revierte. El auto-merge de GitHub no existe en repos privados gratis: no hace falta.
+- El usuario solo aprueba **diseños** (brainstorming) y **migraciones a la nube**; todo lo demás lo lleva Claude.
 
 ## Cola sugerida (primero lo urgente)
 

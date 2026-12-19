@@ -126,3 +126,4 @@ El CI corre la prueba de navegador completa (e2e) en ~35 minutos. Para no espera
 3. **No correr la suite e2e completa en local** salvo que se toque algo transversal (login, permisos, layout). El CI ya lo hace.
 4. **Un PR de solo documentación o de `scripts/rendimiento/` no corre e2e ni pgTAP** (el CI lo detecta solo). Conviene separar la documentación del código cuando se pueda.
 5. **Juntar** cambios chicos del mismo tema en un PR para pagar el CI una sola vez.
+6. **Merge:** Claude mergea con las pruebas locales en verde, sin esperar el CI, salvo que el PR traiga `db push` a la nube (ahí pide OK). Ver [ORQUESTADOR.md](ORQUESTADOR.md).
