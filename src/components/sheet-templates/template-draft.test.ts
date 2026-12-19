@@ -9,6 +9,7 @@ import {
   moveModule,
   removeField,
   setAbilityCategories,
+  setItemOptionColor,
   setItemOptions,
   setStatusEffects,
   withNegative,
@@ -163,6 +164,30 @@ describe("inventario", () => {
     });
     expect(result.modules).toEqual(draft.modules);
     expect(result.itemOptions).toEqual({ types: ["Arma", "Consumible"], rarities: ["Raro"] });
+  });
+
+  it("setItemOptionColor pone y quita colores sin tocar las listas", () => {
+    const base = setItemOptions(draft, { types: ["Arma", "Poli"], rarities: ["Raro"] });
+    const painted = setItemOptionColor(base, "Arma", "danger");
+    expect(painted.itemOptions).toEqual({
+      types: ["Arma", "Poli"],
+      rarities: ["Raro"],
+      colors: { Arma: "danger" },
+    });
+    const cleared = setItemOptionColor(painted, "Arma", null);
+    expect(cleared.itemOptions).toEqual({ types: ["Arma", "Poli"], rarities: ["Raro"] });
+  });
+
+  it("al guardar las listas, el color sigue a la opción y se va con la opción borrada", () => {
+    const painted = setItemOptionColor(
+      setItemOptions(draft, { types: ["Arma", "Poli"], rarities: [] }),
+      "Poli",
+      "accent",
+    );
+    const kept = setItemOptions(painted, { types: ["Arma", "Poli"], rarities: ["Raro"] });
+    expect(kept.itemOptions?.colors).toEqual({ Poli: "accent" });
+    const removed = setItemOptions(painted, { types: ["Arma"], rarities: [] });
+    expect(removed.itemOptions?.colors).toBeUndefined();
   });
 
   it("addObjectsModule agrega objetos con grupo inventario, una sola vez", () => {
