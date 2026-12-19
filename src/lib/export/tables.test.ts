@@ -94,6 +94,8 @@ describe("tablas de exportación", () => {
         "dungeon_events",
         "roll_events",
         "block_search",
+        "sheet_imports",
+        "sheet_import_refs",
       ].sort(),
     );
   });
