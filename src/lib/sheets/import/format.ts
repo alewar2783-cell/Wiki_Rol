@@ -10,12 +10,19 @@ export const FORMAT_ID = "wikirol-ficha/1";
 export const IMPORT_LIMITS = {
   fileBytes: 200 * 1024,
   values: 300,
+  /** Por importación: la base crea hasta 50. La pantalla parte el resto en más tandas. */
   newFields: 50,
+  /** En un archivo: más de 50 no se rechaza, se importa por tandas (hasta lo que acepta la base). */
+  fileNewFields: 300,
   text: 20_000,
   name: 120,
   /** Por nota (antes era el tope de todas juntas); el total lo limita el archivo de 200 KB. */
   noteText: 20_000,
   notes: 200,
+  ref: 80,
+  /** Lo que la pantalla manda a la base en cada tanda (la base tiene los mismos topes). */
+  batchNewFields: 50,
+  batchNotes: 40,
 } as const;
 
 export const importKeyPattern = /^[a-z0-9_]{1,40}$/;
@@ -40,9 +47,11 @@ export const aiResponseSchema = z.strictObject({
   formato: z.literal(FORMAT_ID),
   ficha_id: z.uuid(),
   valores: z.record(z.string(), z.unknown()).default({}),
-  nuevos: z.array(z.unknown()).max(IMPORT_LIMITS.newFields).default([]),
+  nuevos: z.array(z.unknown()).max(IMPORT_LIMITS.fileNewFields).default([]),
   // Texto o lista de {titulo, texto}; un texto más largo que el tope se parte (split-notes.ts)
   notas: z.union([z.string(), z.array(noteSchema)]).default(""),
+  // Qué parte de la ficha trae este archivo (stats, reliquias, relato…): solo se muestra
+  tanda: z.string().max(120).optional(),
   instrucciones: z.unknown().optional(),
   molde: z.unknown().optional(),
   personaje: z.unknown().optional(),
@@ -50,6 +59,8 @@ export const aiResponseSchema = z.strictObject({
 
 /** Un campo nuevo que propone la IA. Estricto. */
 export const newFieldSchema = z.strictObject({
+  // Nombre estable que elige la IA: al repetir la tanda, el campo se actualiza en vez de duplicarse
+  ref: z.string().trim().min(1).max(IMPORT_LIMITS.ref).optional(),
   nombre: z.string().trim().min(1).max(IMPORT_LIMITS.name),
   tipo: z.enum(importKinds),
   valor: z.unknown(),

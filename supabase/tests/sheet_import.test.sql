@@ -3,7 +3,7 @@
 --
 -- Partida Los Lobos: Lyra (Ana) y Tork (Bruno). Ficha de Lyra con el molde de siempre.
 begin;
-select plan(78);
+select plan(83);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('11111111-1111-1111-1111-111111111111', 'gm@test.local', '{"full_name": "GM"}'),
@@ -301,6 +301,16 @@ select throws_ok($$ select pg_temp.undo('91000000-0000-0000-0000-000000000001') 
   'la más vieja ya no está');
 select is(public.preview_sheet_import(pg_temp.sheet(), '{}') #>> '{ultima,id}', '91000000-0000-0000-0000-000000000012',
   'la vista previa dice cuál se puede deshacer');
+
+-- La lista de las últimas tandas (para la pantalla): solo cuentas, y solo la más nueva se deshace
+select is(jsonb_array_length(public.list_sheet_imports(pg_temp.sheet())), 10, 'la lista trae las últimas 10');
+select is(public.list_sheet_imports(pg_temp.sheet()) #>> '{0,id}', '91000000-0000-0000-0000-000000000012',
+  'la más nueva va primero');
+select is((public.list_sheet_imports(pg_temp.sheet()) #>> '{0,deshacible}')::boolean, true, 'la más nueva se puede deshacer');
+select is((public.list_sheet_imports(pg_temp.sheet()) #>> '{1,deshacible}')::boolean, false, 'la anterior espera su turno');
+select pg_temp.act_as('11111111-1111-1111-1111-111111111111');
+select throws_ok($$ select public.list_sheet_imports(pg_temp.sheet()) $$, '42501', null, 'el GM no ve la lista');
+select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
 
 -- Con el identificador de otra ficha no se hace nada
 select pg_temp.act_as('33333333-3333-3333-3333-333333333333');

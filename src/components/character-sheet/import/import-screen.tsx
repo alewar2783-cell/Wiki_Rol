@@ -1,0 +1,317 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { es } from "@/i18n/es";
+import { reviewNote } from "@/lib/sheets/import/describe";
+import { IMPORT_LIMITS } from "@/lib/sheets/import/format";
+import { importErrorMessage } from "@/lib/sheets/import/messages";
+import {
+  type Batch,
+  batchPayload,
+  defaultPicks,
+  type Payload,
+  type Plan,
+  savePayload,
+  splitIntoBatches,
+} from "@/lib/sheets/import/plan";
+import {
+  type ImportTarget,
+  type ParsedImport,
+  parseAiResponse,
+} from "@/lib/sheets/import/validate";
+import {
+  importSheet,
+  type ImportHistoryItem,
+  listSheetImports,
+  previewSheetImport,
+  undoSheetImport,
+} from "@/server/actions/sheet-import";
+import { ImportView, type ReviewItem } from "./import-view";
+
+// «Importar desde mi IA»: pega o sube lo que devolvió la IA, mira qué cambia, importa por tandas y
+// deshace. La validación del navegador es para avisar mejor; la que manda es la de la base.
+
+const t = es.sheetImport;
+
+type Loaded = {
+  parsed: ParsedImport;
+  batches: Batch[];
+  at: number;
+  name: string | null;
+};
+
+/** Las líneas que la IA escribió mal o que no son de esta ficha: solo se muestran en la primera tanda. */
+function clientReview(parsed: ParsedImport, at: number): ReviewItem[] {
+  if (at !== 0) return [];
+  const items: ReviewItem[] = [];
+  parsed.values.forEach((line, index) => {
+    if (line.invalid)
+      items.push({
+        id: `cv:${index}`,
+        name: line.key,
+        reason: t.reasons.invalido,
+        raw: { [line.key]: line.raw },
+      });
+  });
+  parsed.unknownEntries.forEach((entry, index) => {
+    items.push({
+      id: `cu:${index}`,
+      name: entry.key,
+      reason: t.reasons.desconocido,
+      raw: { [entry.key]: entry.raw },
+    });
+  });
+  parsed.newFields.forEach((line, index) => {
+    if (line.invalid)
+      items.push({
+        id: `cn:${index}`,
+        name: line.name || t.groups.created,
+        reason: t.reasons.invalido,
+        raw: line.raw,
+      });
+  });
+  return items;
+}
+
+/** Lo que la base dejó aparte en esta tanda (no frena el resto). */
+function planReview(plan: Plan, payload: Payload): ReviewItem[] {
+  const items: ReviewItem[] = [];
+  const reason = (motivo: string | undefined) =>
+    (motivo && motivo in t.reasons ? t.reasons[motivo as keyof typeof t.reasons] : null) ??
+    t.reasons.formato;
+  for (const line of plan.valores) {
+    if (line.estado === "revisar" || line.estado === "no_reconocido")
+      items.push({
+        id: `pv:${line.clave}`,
+        name: line.nombre ?? line.clave,
+        reason: line.estado === "no_reconocido" ? t.reasons.desconocido : reason(line.motivo),
+        raw: { [line.clave]: payload.valores[line.clave] },
+      });
+  }
+  for (const line of plan.nuevos) {
+    if (line.estado === "revisar" || line.estado === "no_reconocido")
+      items.push({
+        id: `pn:${line.indice}`,
+        name: line.nombre ?? t.groups.created,
+        reason: reason(line.motivo),
+        raw: payload.nuevos[line.indice],
+      });
+  }
+  for (const line of plan.notas) {
+    if (line.estado === "revisar" || line.estado === "no_reconocido")
+      items.push({
+        id: `pt:${line.indice}`,
+        name: line.titulo || t.groups.notes,
+        reason: reason(line.motivo),
+        raw: payload.notas[line.indice],
+      });
+  }
+  return items;
+}
+
+export function ImportScreen({
+  worldSlug,
+  sheetId,
+  targets,
+  initialHistory,
+}: {
+  worldSlug: string;
+  sheetId: string;
+  targets: ImportTarget[];
+  initialHistory: ImportHistoryItem[];
+}) {
+  const [text, setText] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<"preview" | "import" | "undo" | null>(null);
+  const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const [plan, setPlan] = useState<Plan | null>(null);
+  const [payload, setPayload] = useState<Payload | null>(null);
+  const [picks, setPicks] = useState<Set<string>>(new Set());
+  const [review, setReview] = useState<ReviewItem[]>([]);
+  const [reviewPicks, setReviewPicks] = useState<Set<string>>(new Set());
+  const [result, setResult] = useState<{ fields: number; created: number; notes: number } | null>(
+    null,
+  );
+  const [history, setHistory] = useState(initialHistory);
+  const [undone, setUndone] = useState(false);
+  const [visible, setVisible] = useState<Record<string, number>>({});
+  // El identificador de la importación en curso: un doble toque o un reintento no duplica
+  const pendingId = useRef<string | null>(null);
+
+  function reset() {
+    setText("");
+    setError(null);
+    setLoaded(null);
+    setPlan(null);
+    setPayload(null);
+    setResult(null);
+    setReview([]);
+    setReviewPicks(new Set());
+    setVisible({});
+    pendingId.current = null;
+  }
+
+  /** Pide la vista previa de una tanda a la base y arma la pantalla. */
+  async function showBatch(next: Loaded) {
+    setBusy("preview");
+    setError(null);
+    const batch = next.batches[next.at];
+    if (!batch) return;
+    const body = batchPayload(batch);
+    try {
+      const outcome = await previewSheetImport({ worldSlug, sheetId, payload: body });
+      if (!outcome.ok) {
+        setError(outcome.error);
+        return;
+      }
+      setLoaded(next);
+      setPlan(outcome.plan);
+      setPayload(body);
+      setPicks(defaultPicks(outcome.plan));
+      setHistory(outcome.history);
+      setReview([...clientReview(next.parsed, next.at), ...planReview(outcome.plan, body)]);
+      setReviewPicks(new Set());
+      setResult(null);
+      setUndone(false);
+      setVisible({});
+      pendingId.current = null;
+    } catch {
+      setError(t.errors.generic);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function onPreview() {
+    if (text.trim() === "") {
+      setError(t.errors.empty);
+      return;
+    }
+    const parsed = parseAiResponse(text, { sheetId, targets });
+    if (!parsed.ok) {
+      setError(importErrorMessage(parsed, es.sheetAi.errors));
+      return;
+    }
+    const batches = splitIntoBatches(parsed.value);
+    await showBatch({ parsed: parsed.value, batches, at: 0, name: parsed.value.batch });
+  }
+
+  async function onFile(file: File) {
+    setError(null);
+    if (file.size > IMPORT_LIMITS.fileBytes) {
+      setError(es.sheetAi.errors.too_big);
+      return;
+    }
+    try {
+      setText(await file.text());
+    } catch {
+      setError(t.errors.read);
+    }
+  }
+
+  async function onApply() {
+    if (!plan || !payload || !loaded) return;
+    setBusy("import");
+    setError(null);
+    pendingId.current ??= crypto.randomUUID();
+    const body = savePayload(payload, plan, picks);
+    // Las líneas dudosas que la persona quiso conservar van a Notas, sin perder nada
+    const extra = review
+      .filter((item) => reviewPicks.has(item.id))
+      .flatMap((item) => reviewNote(t.noteTitle(item.name), item.raw));
+    body.notas.push(...extra.map((note) => ({ titulo: note.title, texto: note.text })));
+    try {
+      const outcome = await importSheet({
+        worldSlug,
+        sheetId,
+        importId: pendingId.current,
+        payload: body,
+      });
+      if (!outcome.ok) {
+        pendingId.current = null;
+        // La ficha cambió o una línea ya no entra: se rehace la vista previa y se explica por qué
+        if (outcome.stale) await showBatch(loaded);
+        setError(outcome.error);
+        return;
+      }
+      pendingId.current = null;
+      setResult({ fields: outcome.fields, created: outcome.created, notes: outcome.notes });
+      setUndone(false);
+      setPlan(null);
+      setHistory(await listSheetImports({ worldSlug, sheetId }));
+    } catch {
+      // Sin respuesta: se conserva el identificador, así un reintento no duplica
+      setError(t.errors.generic);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function onNext() {
+    if (!loaded) return;
+    const at = loaded.at + 1;
+    if (at >= loaded.batches.length) return;
+    await showBatch({ ...loaded, at });
+  }
+
+  async function onUndo(importId: string) {
+    setBusy("undo");
+    setError(null);
+    try {
+      const outcome = await undoSheetImport({ worldSlug, sheetId, importId });
+      if (!outcome.ok) {
+        setError(outcome.error);
+        return;
+      }
+      setHistory(outcome.history);
+      setUndone(true);
+      // Si se deshizo la tanda de recién, se vuelve a ver la vista previa de esa tanda
+      if (result && loaded) {
+        setResult(null);
+        await showBatch(loaded);
+        setUndone(true);
+      }
+    } catch {
+      setError(t.errors.generic);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const toggle = (set: Set<string>, id: string) => {
+    const next = new Set(set);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    return next;
+  };
+
+  return (
+    <ImportView
+      text={text}
+      error={error}
+      busy={busy}
+      batch={loaded ? { at: loaded.at, total: loaded.batches.length, name: loaded.name } : null}
+      plan={plan}
+      picks={picks}
+      review={review}
+      reviewPicks={reviewPicks}
+      result={result}
+      hasNext={loaded ? loaded.at + 1 < loaded.batches.length : false}
+      history={history}
+      undone={undone}
+      onText={setText}
+      onFile={onFile}
+      onPreview={onPreview}
+      onClear={reset}
+      onTogglePick={(id) => setPicks((current) => toggle(current, id))}
+      onToggleReview={(id) => setReviewPicks((current) => toggle(current, id))}
+      onApply={onApply}
+      onNext={onNext}
+      onUndo={onUndo}
+      visible={visible}
+      onMore={(group) =>
+        setVisible((current) => ({ ...current, [group]: (current[group] ?? 30) + 30 }))
+      }
+    />
+  );
+}

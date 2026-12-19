@@ -3,12 +3,13 @@
 import { CheckIcon } from "@/components/icons/check";
 import { CopyIcon } from "@/components/icons/copy";
 import { DownloadSimpleIcon } from "@/components/icons/download-simple";
+import Link from "next/link";
 import { useState } from "react";
 import { es } from "@/i18n/es";
 
 // «Trabajar con mi IA»: baja o copia el archivo de la ficha (ya armado en el servidor, solo para el
 // dueño). Botones grandes: se usa mucho desde el celular.
-export function AiPanel({ file }: { file: string }) {
+export function AiPanel({ file, importHref }: { file: string; importHref: string }) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
 
   function download() {
@@ -59,6 +60,9 @@ export function AiPanel({ file }: { file: string }) {
           )}{" "}
           {state === "copied" ? es.sheetAi.copied : es.sheetAi.copy}
         </button>
+        <Link href={importHref} className={button}>
+          {es.sheetImport.link}
+        </Link>
       </div>
       <p role="status" className="text-wiki-danger text-sm empty:hidden">
         {state === "failed" ? es.sheetAi.copyFailed : ""}
