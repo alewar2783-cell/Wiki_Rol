@@ -344,24 +344,31 @@ export const es = {
     fileName: "ficha-wikirol.json",
     // Qué dice la app cuando la respuesta de la IA no sirve (la pantalla de importación los usa)
     errors: {
-      too_big: "El archivo pesa más de 200 KB. Pídele a la IA que lo parta en tandas más chicas.",
+      too_big: "Es demasiado grande. Pídele a tu IA que lo parta en partes más chicas.",
       invalid_json:
-        "No es un JSON válido. Si la respuesta quedó cortada, pídele que siga o que la parta en tandas más chicas.",
-      not_an_object: "El archivo no tiene la forma esperada: tiene que ser un solo objeto JSON.",
-      unknown_format: "El formato no es «wikirol-ficha/1». Usa el archivo que baja esta ficha.",
-      wrong_sheet: "El archivo es de otra ficha. Descarga el de esta ficha y vuelve a intentar.",
-      too_many_values: "Trae más de 300 valores. Pídele a la IA que lo parta en tandas más chicas.",
-      too_many_notes: "Trae más de 200 notas. Pídele a la IA que junte las más cortas.",
+        "No se pudo leer lo que pegaste. Pega la respuesta completa de tu IA; si quedó cortada, pídele que siga o que la parta en partes más chicas.",
+      not_an_object:
+        "Esto no tiene la forma esperada. Pega la respuesta completa de tu IA, sin agregar texto.",
+      unknown_format:
+        "Esto no parece una ficha de Wiki Rol. Usa el archivo que descargaste de esta ficha.",
+      wrong_sheet: "Este archivo es de otra ficha. Descarga el de esta ficha y vuelve a intentar.",
+      too_many_values:
+        "Trae demasiados datos de una vez. Pídele a tu IA que lo parta en partes más chicas.",
+      too_many_notes: "Trae demasiadas notas. Pídele a tu IA que junte las más cortas.",
       shape: {
-        formato: "Falla «formato»: tiene que decir wikirol-ficha/1.",
-        ficha_id: "Falla «ficha_id»: tiene que ser el mismo del archivo que descargaste.",
-        valores: "Falla «valores»: tiene que ser un objeto con clave y valor.",
+        formato:
+          "Esto no parece una ficha de Wiki Rol. Usa el archivo que descargaste de esta ficha.",
+        ficha_id:
+          "Este archivo no es de esta ficha. Descarga el de esta ficha y vuelve a intentar.",
+        valores:
+          "Hay un problema en los datos de la ficha. Pídele a tu IA que repita la respuesta sin cambiar la forma del archivo.",
         nuevos:
-          "Falla «nuevos»: tiene que ser una lista de hasta 300 campos con nombre, tipo y valor.",
+          "Hay un problema en los campos nuevos. Pídele a tu IA que repita la respuesta sin cambiar la forma del archivo.",
         notas:
-          "Falla «notas»: tiene que ser un texto o una lista de notas, cada una con «titulo» y «texto».",
-        otra: "Hay una parte con una forma que no corresponde.",
-        extra: (key: string) => `Sobra la clave «${key}»: el formato no la usa.`,
+          "Hay un problema en las notas. Pídele a tu IA que repita la respuesta sin cambiar la forma del archivo.",
+        otra: "Hay una parte del archivo que no se entiende. Pídele a tu IA que repita la respuesta sin cambiar la forma del archivo.",
+        extra: (key: string) =>
+          `Hay algo que esta ficha no usa («${key}»). Pídele a tu IA que repita la respuesta sin cambiar la forma del archivo.`,
       },
     },
     // Lo que lee la IA (va dentro del archivo, en el campo «instrucciones»)
@@ -403,35 +410,35 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
     intro:
       "Pega aquí lo que te devolvió tu IA o sube el archivo. Antes de guardar vas a ver, campo por campo, qué cambia. Nada se guarda hasta que lo confirmes y puedes deshacerlo.",
     pasteLabel: "Lo que devolvió tu IA",
-    pastePlaceholder: "Pega el JSON aquí",
+    pastePlaceholder: "Pega aquí lo que te devolvió tu IA",
     upload: "Subir archivo",
-    preview: "Ver qué cambia",
+    preview: "Ver qué va a cambiar",
     working: "Revisando…",
     clear: "Empezar de nuevo",
-    batchOf: (at: number, total: number) => `Tanda ${at} de ${total}`,
+    batchOf: (at: number, total: number) => `Parte ${at} de ${total}`,
     batchName: (name: string) => `«${name}»`,
     batchHint:
-      "Es una ficha grande: se importa en tandas. Cada tanda se guarda y se deshace por separado.",
+      "Es una ficha grande: se importa en partes. Cada parte se guarda y se deshace por separado.",
     summary: (enters: number, replaces: number, notes: number) =>
       `${enters} entran, ${replaces} se pisan, ${notes} notas`,
     groups: {
-      enters: "Entra",
-      entersHint: "Campos vacíos o que todavía tienen el valor del molde.",
-      replaces: "Se pisa",
-      replacesHint: "Ya tienen un valor tuyo. Marca los que quieres reemplazar.",
+      enters: "Se completa",
+      entersHint: "Campos vacíos o que todavía no tocaste.",
+      replaces: "Se reemplaza",
+      replacesHint: "Ya tienen un valor tuyo. Marca solo los que quieres cambiar.",
       same: "Sin cambios",
       sameHint: "Ya tienen ese valor.",
       created: "Campos nuevos",
-      createdHint: "Datos que no estaban en tu ficha: se crean como campos propios.",
-      updated: "Campos propios que se actualizan",
+      createdHint: "Datos que no estaban en tu ficha: se agregan como campos nuevos.",
+      updated: "Campos que ya habías importado",
       notes: "Notas nuevas",
       notesHint: "Textos que van a la pestaña Notas, al final.",
       review: "Para revisar",
       reviewHint:
-        "Estas líneas no se pueden importar tal cual. No frenan el resto: pásalas a Notas o déjalas fuera.",
-      unknown: "No reconocido",
+        "Esto no se puede importar tal cual. No frena el resto: pásalo a Notas o déjalo fuera.",
+      unknown: "Sin lugar en tu ficha",
       unknownHint:
-        "Claves que no son de tu ficha. Pásalas a Notas para no perder el dato, o déjalas fuera.",
+        "Datos que tu ficha no tiene. Pásalos a Notas para no perderlos, o déjalos fuera.",
     },
     yes: "sí",
     no: "no",
@@ -444,15 +451,15 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
     repeatedName: "Ya tienes un campo con ese nombre.",
     notePart: (chars: number) => `${chars.toLocaleString("es")} caracteres`,
     showMore: (count: number) => `Mostrar ${count} más`,
-    nothing: "No hay nada para importar en esta tanda.",
+    nothing: "No hay nada para importar en esta parte.",
     apply: (count: number) => (count === 1 ? "Importar 1 cambio" : `Importar ${count} cambios`),
     applying: "Importando…",
     applyNext: "Importar y seguir con la siguiente tanda",
     done: (fields: number, created: number, notes: number) =>
       `Listo: ${fields} campos actualizados, ${created} campos nuevos y ${notes} notas.`,
     doneNothing: "Listo: no había nada que cambiar.",
-    next: (at: number, total: number) => `Seguir con la tanda ${at} de ${total}`,
-    finished: "Terminaste con todas las tandas.",
+    next: (at: number, total: number) => `Seguir con la parte ${at} de ${total}`,
+    finished: "Terminaste con todas las partes.",
     startAnother: "Importar otro archivo",
     undo: "Deshacer",
     undoing: "Deshaciendo…",
@@ -464,18 +471,18 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
     historyUndone: "deshecha",
     historyWait: "Primero deshaz las más nuevas.",
     reasons: {
-      valor_invalido: "El valor no corresponde al tipo del campo.",
-      formato: "La línea no tiene la forma esperada.",
-      ref_repetido: "El mismo «ref» aparece dos veces en esta tanda.",
+      valor_invalido: "El valor no corresponde a este campo.",
+      formato: "Esto no tiene la forma esperada.",
+      ref_repetido: "Este dato aparece dos veces en esta parte.",
       tipo_distinto: "El campo ya existe con otro tipo.",
       calculado: "El campo se calcula con una fórmula: no se escribe.",
-      repetido: "El mismo campo aparece dos veces en esta tanda.",
+      repetido: "Este campo aparece dos veces en esta parte.",
       modulo: "No hay dónde poner el campo en tu ficha.",
-      tope_importacion: "Pasa el tope de 50 campos nuevos por importación: va en otra tanda.",
-      tope_ficha: "Tu ficha ya tiene el máximo de 300 campos.",
+      tope_importacion: "Son demasiados campos nuevos de una vez: va en otra parte.",
+      tope_ficha: "Tu ficha ya tiene el máximo de campos.",
       sin_permiso: "No se pueden agregar notas a esta ficha.",
-      invalido: "La IA escribió algo que no corresponde al tipo del campo.",
-      desconocido: "No es una clave de tu ficha.",
+      invalido: "El valor no corresponde a este campo (por ejemplo, texto donde va un número).",
+      desconocido: "Tu ficha no tiene este campo.",
       cortado: "Quedó incompleta.",
     },
     errors: {
@@ -484,9 +491,9 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
       generic: "No se pudo. Prueba otra vez.",
       notYours: "Solo puedes importar en tu propia ficha.",
       changed:
-        "Tu ficha cambió mientras mirabas la vista previa. Rehice la vista previa: revísala y confirma otra vez.",
+        "Tu ficha cambió mientras mirabas. Volví a calcular qué cambia: revísalo y confirma otra vez.",
       invalid:
-        "Alguna línea ya no se puede importar. Rehice la vista previa: revísala y confirma otra vez.",
+        "Algo ya no se puede importar. Volví a calcular qué cambia: revísalo y confirma otra vez.",
       undoRejected:
         "No se puede deshacer: algo de lo que se importó se cambió después. Deshaz las importaciones más nuevas o corrígelo a mano.",
       viewAs: "«Ver como…» es solo para mirar: aquí no se puede importar.",

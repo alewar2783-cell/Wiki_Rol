@@ -45,7 +45,7 @@ const reply = (fichaId: string, extra: Record<string, unknown>) =>
 
 async function preview(ana: Page, text: string) {
   await ana.getByLabel("Lo que devolvió tu IA").fill(text);
-  await ana.getByRole("button", { name: "Ver qué cambia" }).click();
+  await ana.getByRole("button", { name: "Ver qué va a cambiar" }).click();
 }
 
 test("Ana importa, ve qué cambia, repite la tanda sin duplicar y deshace de a una", async ({
@@ -76,7 +76,7 @@ test("Ana importa, ve qué cambia, repite la tanda sin duplicar y deshace de a u
   await preview(ana, text);
 
   // La vista previa dice qué cambia, campo por campo; lo que se pisa viene sin tildar
-  await expect(ana.getByText("Tanda 1 de 1")).toBeVisible();
+  await expect(ana.getByText("Parte 1 de 1")).toBeVisible();
   const fuerza = ana.getByRole("checkbox", { name: "Fuerza" });
   await expect(fuerza).not.toBeChecked();
   await expect(ana.getByText(`${before}`, { exact: true }).first()).toBeVisible();
@@ -85,7 +85,7 @@ test("Ana importa, ve qué cambia, repite la tanda sin duplicar y deshace de a u
   const review = ana.getByRole("region", { name: /Para revisar/ });
   await expect(review.getByText("corrupcion", { exact: false })).toBeVisible();
   await expect(review.getByText("noexiste")).toBeVisible();
-  await expect(review.getByText("No es una clave de tu ficha.")).toHaveCount(2);
+  await expect(review.getByText("Tu ficha no tiene este campo.")).toHaveCount(2);
   await expect(ana.locator("body")).not.toContainText("CANARIO");
   // El relato largo se parte en notas de hasta 20 000: ninguna se pierde
   await expect(ana.getByRole("region", { name: /Notas nuevas/ })).toContainText("Capítulo 1");
@@ -109,7 +109,7 @@ test("Ana importa, ve qué cambia, repite la tanda sin duplicar y deshace de a u
       nuevos: [{ ref: "anillo", nombre: "Anillo de prueba", tipo: "number", valor: { number: 4 } }],
     }),
   );
-  await expect(ana.getByRole("region", { name: /Campos propios que se actualizan/ })).toBeVisible();
+  await expect(ana.getByRole("region", { name: /Campos que ya habías importado/ })).toBeVisible();
   await ana.getByRole("checkbox", { name: "Anillo de prueba" }).check();
   await ana.getByRole("button", { name: /^Importar 1 cambio$/ }).click();
   await expect(ana.getByText(/^Listo:/)).toBeVisible();
@@ -141,15 +141,15 @@ test("una ficha grande se importa por tandas", async ({ browser }) => {
     texto: `Nivel ${index}`,
   }));
   await preview(ana, reply(file.ficha_id, { notas: notes }));
-  await expect(ana.getByText("Tanda 1 de 3")).toBeVisible();
+  await expect(ana.getByText("Parte 1 de 3")).toBeVisible();
   await ana.getByRole("button", { name: /^Importar \d+ cambios$/ }).click();
-  await expect(ana.getByRole("button", { name: "Seguir con la tanda 2 de 3" })).toBeVisible();
-  await ana.getByRole("button", { name: "Seguir con la tanda 2 de 3" }).click();
-  await expect(ana.getByText("Tanda 2 de 3")).toBeVisible();
+  await expect(ana.getByRole("button", { name: "Seguir con la parte 2 de 3" })).toBeVisible();
+  await ana.getByRole("button", { name: "Seguir con la parte 2 de 3" }).click();
+  await expect(ana.getByText("Parte 2 de 3")).toBeVisible();
   await ana.getByRole("button", { name: /^Importar \d+ cambios$/ }).click();
-  await ana.getByRole("button", { name: "Seguir con la tanda 3 de 3" }).click();
+  await ana.getByRole("button", { name: "Seguir con la parte 3 de 3" }).click();
   await ana.getByRole("button", { name: /^Importar \d+ cambios$/ }).click();
-  await expect(ana.getByText("Terminaste con todas las tandas.")).toBeVisible();
+  await expect(ana.getByText("Terminaste con todas las partes.")).toBeVisible();
   // Tres tandas = tres importaciones, que se deshacen una por una
   const history = ana.getByRole("region", { name: "Importaciones recientes" });
   for (let left = 3; left > 0; left--) {
