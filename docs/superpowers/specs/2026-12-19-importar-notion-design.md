@@ -29,6 +29,16 @@ El archivo **nunca sube entero**: se lee y se interpreta en el navegador del jug
 5. **Imágenes**: se comprimen a WebP en el navegador (`compressImage`, ya existe) y se suben a Storage. **Topes del plan gratis** (Supabase: 1 GB de Storage en total; el bucket acepta 5 MB por archivo): antes de guardar, la vista previa suma el peso **ya comprimido** y avisa («Estas 84 imágenes ocupan unos 38 MB; tu mundo ya usa X de 1 GB»). Una imagen que pasa los 5 MB después de comprimir se achica más; si aun así no entra, queda en «Para revisar». Nunca se sube nada sin que el jugador vea el total.
 6. **CSV**: se leen (BOM, comillas, saltos de línea) y se muestran como tabla en la vista previa. Una base de datos que **no** es el inventario entra como página con una tabla en bloque de código y «Para revisar»; hasta que existan las bases de datos de la wiki, no se inventa una estructura.
 
+## Sencillo para quien no programa (pedido del dueño)
+
+Una sola puerta, la de «Traer mi ficha» de la pantalla de importación de fichas, que ya existe: **no hay una segunda pantalla de Notion**. El jugador suelta lo que tiene (la carpeta, el archivo comprimido o el archivo que le devolvió su IA) y la app **reconoce sola** qué es: un archivo de ficha suelta (`wikirol-ficha/1`) sigue su camino de siempre; una exportación de Notion (se nota por los nombres con código y las carpetas) abre el camino de la mudanza. Si no reconoce nada, lo dice y explica qué archivo hace falta.
+
+- **Pocos pasos, siempre los mismos:** 1 Elegir lo que traés, 2 Ver qué va a pasar, 3 Traer, 4 (si querés) Deshacer. El paso de la IA es opcional y se presenta como «Que tu IA llene la ficha», con un botón de copiar las instrucciones y un cuadro donde pegar la respuesta.
+- **Sin jerga en pantalla:** nada de «CSV», «ref», «JSON», «tanda», «Markdown» ni «Storage». Se dice «tablas de Notion», «páginas», «fotos», «paso 1 de 3», «parte 2 de 4». Los textos viven en `src/i18n/es.ts`.
+- **La vista previa habla en común:** «Se van a traer 42 páginas y 18 fotos (unos 12 MB; te quedan 980 MB libres). 3 cosas necesitan que las mires: un enlace a una página que no estaba en la exportación, … Nada se publica: solo lo ves vos y el GM.» Cada aviso dice qué pasó y qué podés hacer.
+- **Todo se puede deshacer** con un solo botón, «Deshacer esta mudanza», que explica qué va a quitar antes de hacerlo.
+- Se pensó para el celular y para quien lo hace una sola vez: sin opciones avanzadas a la vista; lo raro (elegir otra visibilidad) va en «Más opciones».
+
 ## Dónde entra la IA (la que ya usa el jugador)
 
 El paso que no es mecánico se llama **«Armar el mapa»**. La app arma un archivo `wikirol-notion/1` con: el árbol (id, título, ruta, tamaño, propiedades y cabecera de cada CSV: sin los textos largos) y las instrucciones. El jugador lo pega en su IA y vuelve con la respuesta:
