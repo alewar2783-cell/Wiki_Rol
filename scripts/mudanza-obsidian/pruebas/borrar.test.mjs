@@ -27,3 +27,20 @@ test("todas las consultas del ensayo son de solo lectura", () => {
 test("los correos salen enmascarados", () => {
   assert.equal(enmascarar("alguien@correo.com"), "al***@correo.com");
 });
+
+test("el SQL de borrado es un solo bloque, con comprobaciones y sin tocar mapas ni cuentas", async () => {
+  const { sqlBorrado } = await import("../borrar-prueba.mjs");
+  const sql = sqlBorrado({
+    mundo: "m",
+    partidasEsperadas: 2,
+    personajesEsperados: 2,
+    campanaVacia: "Vacía",
+    renombrar: { de: "A", a: "Á" },
+  });
+  assert.match(sql, /^do \$borrado\$/);
+  assert.match(sql, /raise exception/);
+  for (const t of ["auth.users", "public.maps", "public.map_fog", "public.worlds ", "profiles"]) {
+    assert.ok(!new RegExp(`delete from ${t}`).test(sql), t);
+  }
+  assert.equal((sql.match(/delete from/g) ?? []).length, 3);
+});

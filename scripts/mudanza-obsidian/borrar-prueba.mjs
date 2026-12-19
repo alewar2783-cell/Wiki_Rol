@@ -51,6 +51,7 @@ export function leerArgumentos(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--ensayo") o.ensayo = true;
+    else if (a === "--ejecutar") o.ejecutar = true;
     else if (a.startsWith("--")) {
       const v = argv[++i];
       if (v === undefined) throw new Error(`Falta el valor de ${a}.`);
@@ -86,6 +87,95 @@ function consultar(sql, workdir) {
     if (r.status !== 0) throw new Error(`La consulta falló: ${(r.stderr || r.stdout).slice(-400)}`);
     const i = r.stdout.indexOf("{");
     return JSON.parse(r.stdout.slice(i)).rows ?? [];
+  } finally {
+    fs.rmSync(archivo, { force: true });
+  }
+}
+
+/**
+ * El SQL del borrado: UN solo bloque (una sola transacción: si algo no cuadra, no se borra nada).
+ * Borra las partidas del mundo (en cascada: participaciones, fichas, inventario, páginas de partida y
+ * diarios, sesiones, tiradas, estado de mazmorras, niebla, enlaces), los personajes del mundo y las
+ * campañas vacías que se nombren; renombra la campaña que se pida. Conserva el mundo, las cuentas, los
+ * mapas, las mazmorras, los moldes y las páginas del mundo.
+ */
+export function sqlBorrado({
+  mundo,
+  partidasEsperadas,
+  personajesEsperados,
+  campanaVacia,
+  renombrar,
+}) {
+  const m = comillas(mundo);
+  const renombre = renombrar
+    ? `update public.campaigns set name = ${comillas(renombrar.a)}
+        where world_id = v_world and name = ${comillas(renombrar.de)};
+       get diagnostics v_n = row_count;
+       if v_n <> 1 then raise exception 'No se pudo renombrar la campaña (%)', v_n; end if;`
+    : "";
+  const vacia = campanaVacia
+    ? `select id into v_vacia from public.campaigns where world_id = v_world and name = ${comillas(campanaVacia)};
+       if v_vacia is not null then
+         if exists (select 1 from public.playthroughs where campaign_id = v_vacia)
+            or exists (select 1 from public.quests where campaign_id = v_vacia)
+            or exists (select 1 from public.pages where campaign_id = v_vacia)
+            or exists (select 1 from public.themes where campaign_id = v_vacia) then
+           raise exception 'La campaña a borrar no está vacía';
+         end if;
+         delete from public.campaigns where id = v_vacia;
+       end if;`
+    : "";
+  return `do $borrado$
+declare
+  v_world uuid;
+  v_vacia uuid;
+  v_n int;
+begin
+  select id into v_world from public.worlds where slug = ${m};
+  if v_world is null then raise exception 'No existe el mundo'; end if;
+  select count(*) into v_n from public.playthroughs where world_id = v_world;
+  if v_n <> ${Number(partidasEsperadas)} then raise exception 'Esperaba ${Number(partidasEsperadas)} partidas y hay %', v_n; end if;
+  select count(*) into v_n from public.characters where world_id = v_world;
+  if v_n <> ${Number(personajesEsperados)} then raise exception 'Esperaba ${Number(personajesEsperados)} personajes y hay %', v_n; end if;
+
+  delete from public.playthroughs where world_id = v_world;
+  delete from public.characters where world_id = v_world;
+  ${vacia}
+  ${renombre}
+
+  if exists (select 1 from public.participations where world_id = v_world)
+     or exists (select 1 from public.character_sheets where world_id = v_world)
+     or exists (select 1 from public.pages where world_id = v_world and playthrough_id is not null) then
+    raise exception 'Quedaron restos: se deshace todo';
+  end if;
+end
+$borrado$`;
+}
+
+/** Corre el borrado (única escritura de este script). Exige el respaldo y confirma antes con el ensayo. */
+function borrar(sql, workdir) {
+  const archivo = path.join(os.tmpdir(), `borrar-prueba-escritura-${process.pid}.sql`);
+  fs.writeFileSync(archivo, sql);
+  try {
+    const r = spawnSync(
+      "pnpm",
+      [
+        "exec",
+        "supabase",
+        "db",
+        "query",
+        "--linked",
+        "--workdir",
+        workdir,
+        "-f",
+        archivo,
+        "--output",
+        "json",
+      ],
+      { encoding: "utf8", shell: process.platform === "win32" },
+    );
+    if (r.status !== 0)
+      throw new Error(`El borrado falló (no se borró nada): ${(r.stderr || r.stdout).slice(-500)}`);
   } finally {
     fs.rmSync(archivo, { force: true });
   }
@@ -129,10 +219,8 @@ export function consultasEnsayo({ mundo }) {
 
 async function main() {
   const o = leerArgumentos(process.argv.slice(2));
-  if (!o.ensayo) {
-    throw new Error(
-      "Por ahora solo existe --ensayo (lectura). El borrado de verdad se agrega tras la aprobación del dueño.",
-    );
+  if (!o.ensayo && !o.ejecutar) {
+    throw new Error("Usá --ensayo (solo lectura) o --ejecutar (borra de verdad, con --respaldo).");
   }
   if (!o.mundo || !o.workdir || !o["conservar-gm"]) {
     throw new Error("Faltan --mundo, --workdir y --conservar-gm.");
@@ -182,8 +270,25 @@ async function main() {
   console.log("\nSe conserva siempre (contenido del mundo):");
   for (const c of consultar(q.conservados, o.workdir)) console.log(`  - ${c.k}: ${c.n}`);
   console.log(
-    `\nResumen: ${partidas.length} partidas, ${personajes.length} personajes, ${aBorrar} usuarios de prueba. Nada se borró.`,
+    `\nResumen: ${partidas.length} partidas, ${personajes.length} personajes, ${aBorrar} usuarios de prueba.`,
   );
+  if (!o.ejecutar) return console.log("Nada se borró (ensayo).");
+
+  // --- Borrado de verdad -----------------------------------------------------------------------------
+  if (!o.respaldo) throw new Error("Falta --respaldo <archivo .sql de antes del borrado>.");
+  if (!fs.existsSync(o.respaldo) || fs.statSync(o.respaldo).size < 100_000)
+    throw new Error("El respaldo no existe o está vacío: no se borra nada.");
+  borrar(
+    sqlBorrado({
+      mundo: o.mundo,
+      partidasEsperadas: partidas.length,
+      personajesEsperados: personajes.length,
+      campanaVacia: o["campana-vacia"],
+      renombrar: o["renombrar-de"] ? { de: o["renombrar-de"], a: o["renombrar-a"] } : null,
+    }),
+    o.workdir,
+  );
+  console.log("Borrado hecho en una sola transacción. Corré --ensayo otra vez para confirmar.");
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
