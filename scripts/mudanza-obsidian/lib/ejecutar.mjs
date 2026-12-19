@@ -190,17 +190,32 @@ export async function ejecutar(plan, cfg, log = () => {}) {
       .maybeSingle(),
     "Buscar el personaje",
   );
+  // Personaje sin jugador: lo crea el GM con la función de la base (personaje + participación + ficha).
+  let creadoSinJugador = null;
+  if (!personaje && cfg.sinJugador) {
+    const filas = ok(
+      await sb.rpc("create_unassigned_character", {
+        p_playthrough_id: partida.id,
+        p_name: cfg.personaje,
+      }),
+      "Crear personaje sin jugador",
+    );
+    creadoSinJugador = Array.isArray(filas) ? filas[0] : filas;
+    personaje = { id: creadoSinJugador.character_id };
+    manifiesto.estructura.personajeCreado = personaje.id;
+    manifiesto.estructura.participacionCreada = creadoSinJugador.participation_id;
+    manifiesto.estructura.fichaCreada = creadoSinJugador.sheet_id;
+    guardar();
+  }
   if (!personaje && cfg.crearEstructura) {
     personaje = { id: crypto.randomUUID() };
     ok(
-      await sb
-        .from("characters")
-        .insert({
-          id: personaje.id,
-          world_id: worldId,
-          name: cfg.personaje,
-          player_user_id: cfg.jugadorId ?? null,
-        }),
+      await sb.from("characters").insert({
+        id: personaje.id,
+        world_id: worldId,
+        name: cfg.personaje,
+        player_user_id: cfg.jugadorId ?? null,
+      }),
       "Crear personaje",
     );
     manifiesto.estructura.personajeCreado = personaje.id;
@@ -218,14 +233,12 @@ export async function ejecutar(plan, cfg, log = () => {}) {
   if (!part && cfg.crearEstructura) {
     part = { id: crypto.randomUUID() };
     ok(
-      await sb
-        .from("participations")
-        .insert({
-          id: part.id,
-          world_id: worldId,
-          playthrough_id: partida.id,
-          character_id: personaje.id,
-        }),
+      await sb.from("participations").insert({
+        id: part.id,
+        world_id: worldId,
+        playthrough_id: partida.id,
+        character_id: personaje.id,
+      }),
       "Crear participación",
     );
     manifiesto.estructura.participacionCreada = part.id;
@@ -403,14 +416,12 @@ export async function ejecutar(plan, cfg, log = () => {}) {
     }
     const tablero = { id: crypto.randomUUID() };
     ok(
-      await sb
-        .from("boards")
-        .insert({
-          id: tablero.id,
-          world_id: worldId,
-          kind: "canvas",
-          name: l.nombre.slice(0, 120),
-        }),
+      await sb.from("boards").insert({
+        id: tablero.id,
+        world_id: worldId,
+        kind: "canvas",
+        name: l.nombre.slice(0, 120),
+      }),
       "Crear el tablero",
     );
     manifiesto.tableros.push(tablero.id);
@@ -449,8 +460,15 @@ export async function ejecutar(plan, cfg, log = () => {}) {
   const rutaFicha = path.join(cfg.salida, `ficha-${sello}.json`);
   fs.writeFileSync(rutaFicha, JSON.stringify(archivoPublico(archivoFicha), null, 2));
   manifiesto.archivoFicha = rutaFicha;
-  if (cfg.owner) {
-    const dueno = await entrar(cfg.url, cfg.anonKey, cfg.owner);
+  // Quién importa: la dueña si se da su sesión; si el personaje no tiene jugador, el propio GM.
+  const duenoPj = ok(
+    await sb.from("characters").select("player_user_id").eq("id", personaje.id).maybeSingle(),
+    "Ver el jugador del personaje",
+  );
+  const sinJugadorAun = duenoPj && duenoPj.player_user_id == null;
+  if (cfg.owner || sinJugadorAun) {
+    const dueno = cfg.owner ? await entrar(cfg.url, cfg.anonKey, cfg.owner) : { sb };
+    manifiesto.importoGm = !cfg.owner;
     const tandas = partirFicha(archivoFicha);
     for (const t of tandas) {
       const importId = crypto.randomUUID();
@@ -464,7 +482,9 @@ export async function ejecutar(plan, cfg, log = () => {}) {
       `Ficha importada en ${tandas.length} tanda(s); líneas que no entraron: ${(manifiesto.fichaParaRevisar ?? []).length}.`,
     );
   } else {
-    log("Ficha: sin sesión de la dueña. El archivo quedó listo para importar desde su pantalla.");
+    log(
+      "Ficha: el personaje ya tiene jugador y falta su sesión. El archivo quedó listo para importar desde su pantalla.",
+    );
   }
   guardar();
   return { manifiesto, archivoManifiesto, rutaFicha };
@@ -580,10 +600,11 @@ export async function deshacer(manifiesto, cfg, log = () => {}) {
     );
   }
   if ((manifiesto.importaciones ?? []).length > 0) {
-    if (!cfg.owner)
+    if (!cfg.owner && !manifiesto.importoGm)
       fallas.push("importaciones: falta la sesión de la dueña para deshacer la ficha");
     else {
-      const dueno = await entrar(cfg.url, cfg.anonKey, cfg.owner);
+      // Si importó el GM (personaje sin jugador), él mismo puede deshacer mientras no tenga jugador.
+      const dueno = cfg.owner ? await entrar(cfg.url, cfg.anonKey, cfg.owner) : { sb };
       for (const id of [...manifiesto.importaciones].reverse()) {
         await probar("ficha", async () =>
           ok(

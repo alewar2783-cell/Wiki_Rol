@@ -25,7 +25,7 @@ Pruebas: `node --test scripts/mudanza-obsidian/pruebas/mudanza.test.mjs` (no nec
 
 ## Permisos
 
-Todo se hace con la sesión de una persona (GM y, si se da, la dueña de la ficha), con las mismas funciones que usa la web: `apply_block_ops`, `create_sheet_item`, `ensure_item_page`, `import_sheet`… Nunca con la clave de servicio. Lo importado nace visible **solo para el GM y la dueña** (`--visibilidad gm` lo deja solo para el GM). `import_sheet` solo acepta a la dueña de la ficha: sin su sesión, el script deja el archivo `ficha-*.json` (formato `wikirol-ficha/1`) para importarlo desde su pantalla.
+Todo se hace con la sesión de una persona (GM y, si se da, la dueña de la ficha), con las mismas funciones que usa la web: `apply_block_ops`, `create_sheet_item`, `ensure_item_page`, `import_sheet`… Nunca con la clave de servicio. Lo importado nace visible **solo para el GM y la dueña** (`--visibilidad gm` lo deja solo para el GM). `import_sheet` solo acepta a la dueña de la ficha, **o al GM mientras el personaje no tiene jugador**. Con `--sin-jugador` el GM crea el personaje sin jugador (`create_unassigned_character`) y le importa la ficha él mismo, sin sesión de la dueña; después la asigna desde su pantalla y todo pasa a ser de la jugadora (las páginas ya quedan visibles para su participación). Si el personaje ya tiene jugador y no hay sesión de ella, el script deja el archivo `ficha-*.json` (formato `wikirol-ficha/1`) para importarlo desde su pantalla.
 
 ## Qué va adónde
 
