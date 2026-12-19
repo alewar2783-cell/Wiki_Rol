@@ -116,3 +116,13 @@ Un componente por archivo. Cada `features/<x>/` expone su API pública en `index
 
 - Explican el **porqué**, no el qué. Referenciar IDs de spec/ADR cuando aplique: `// PERM-04: el contenedor oculta a sus hijos`.
 - `TODO(nombre): …` con issue enlazado; no se acumulan TODOs sin dueño.
+
+## Cómo probamos (regla del proyecto, 2026-12-18)
+
+El CI corre la prueba de navegador completa (e2e) en ~35 minutos. Para no esperar de más:
+
+1. **Probar todo lo posible en local antes de subir:** `pnpm test`, `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, y los e2e **solo de lo que se tocó** (`pnpm exec playwright test e2e/<archivo>.spec.ts`). Nunca contra la base real del usuario si hay otra opción (ver `scripts/rendimiento/` para un Supabase aparte).
+2. **No agregar pruebas innecesarias:** un test nuevo debe cubrir lógica o un riesgo real. La lógica pura va en tests unitarios (rápidos), no en e2e. Un e2e nuevo solo si hay un recorrido de usuario o una regla de permisos que nada más cubre.
+3. **No correr la suite e2e completa en local** salvo que se toque algo transversal (login, permisos, layout). El CI ya lo hace.
+4. **Un PR de solo documentación o de `scripts/rendimiento/` no corre e2e ni pgTAP** (el CI lo detecta solo). Conviene separar la documentación del código cuando se pueda.
+5. **Juntar** cambios chicos del mismo tema en un PR para pagar el CI una sola vez.
