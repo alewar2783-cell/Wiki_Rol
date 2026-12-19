@@ -39,6 +39,9 @@ describe("elegirE2e", () => {
     const r = elegirE2e({ cambiados: ["src/proxy.ts"], specs, forzados: ["fog"] });
     expect(r.specs).toEqual(["fog"]);
   });
+  it("--e2e todos corre toda la suite", () => {
+    expect(elegirE2e({ cambiados: [], specs, forzados: ["todos"] }).specs).toBe("todos");
+  });
   it("un nombre forzado que no existe falla", () => {
     expect(() => elegirE2e({ cambiados: [], specs, forzados: ["nada"] })).toThrow(/nada/);
   });

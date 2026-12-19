@@ -37,6 +37,7 @@ const TRANSVERSALES = [
  * @returns {{specs: string[] | "todos", motivo: string}}
  */
 export function elegirE2e({ cambiados, specs, forzados }) {
+  if (forzados?.includes("todos")) return { specs: "todos", motivo: "todos, elegido con --e2e" };
   if (forzados && forzados.length) {
     const falta = forzados.filter((f) => !specs.includes(f));
     if (falta.length) {
