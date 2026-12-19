@@ -2434,6 +2434,9 @@ isOneToOne: false
 "can_see_collection":
 { Args: { "p_collection_id": string }; Returns: boolean
                            },
+"can_see_ctx":
+{ Args: { "c": Database["public"]['CompositeTypes']["viewer_ctx"],"p_eff_visibility": Database["public"]['Enums']["visibility_level"],"p_eff_visible_to": (string)[],"p_owner_user_id": string }; Returns: boolean
+                           },
 "can_see_page":
 { Args: { "p_page_id": string }; Returns: boolean
                            },
@@ -2621,6 +2624,15 @@ isOneToOne: false
                            },
 "expansion_parts":
 { Args: { "p_expansion_id": string }; Returns: (string)[]
+                           },
+"export_world_count":
+{ Args: { "p_table": string,"p_world_id": string }; Returns: number
+                           },
+"export_world_rows":
+{ Args: { "p_limit": number,"p_offset": number,"p_order": (string)[],"p_table": string,"p_world_id": string }; Returns: Json
+                           },
+"export_world_table_ok":
+{ Args: { "p_table": string }; Returns: boolean
                            },
 "f_unaccent":
 { Args: { "p_text": string }; Returns: string
@@ -2852,6 +2864,9 @@ isOneToOne: false
                            },
 "known_by_active":
 { Args: { "p_campaign_id": string,"p_eff_visibility": Database["public"]['Enums']["visibility_level"],"p_eff_visible_to": (string)[],"p_owner_user_id": string,"p_playthrough_id": string,"p_world_id": string }; Returns: boolean
+                           },
+"known_by_active_ctx":
+{ Args: { "c": Database["public"]['CompositeTypes']["viewer_ctx"],"p_campaign_id": string,"p_eff_visibility": Database["public"]['Enums']["visibility_level"],"p_eff_visible_to": (string)[],"p_owner_user_id": string,"p_playthrough_id": string }; Returns: boolean
                            },
 "like_escape":
 { Args: { "p_text": string }; Returns: string
@@ -3701,6 +3716,14 @@ isOneToOne: false
 "view_config_for":
 { Args: { "p_columns": (string)[],"p_config": Json }; Returns: Json
                            },
+"viewer_ctx":
+{ Args: { "p_world_id": string }; Returns: Database["public"]['CompositeTypes']["viewer_ctx"]
+                          SetofOptions: {
+        from: "*"
+        to: "viewer_ctx"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "viewer_scope":
 { Args: { "p_world_id": string }; Returns: Record<string, unknown>
                            },
@@ -3726,6 +3749,8 @@ isOneToOne: false
           CompositeTypes: {
             "journal_owner": {
                         "id": string | null,"world_id": string | null,"playthrough_id": string | null,"player_user_id": string | null,"character_name": string | null,"playthrough_name": string | null,"journal_page_id": string | null
+                      },"viewer_ctx": {
+                        "uid": string | null,"is_member": boolean | null,"is_gm": boolean | null,"va_active": boolean | null,"va_user": string | null,"va_parts": (string)[] | null,"my_parts": (string)[] | null,"known_user": string | null,"active_part": string | null,"active_playthrough": string | null,"active_campaign": string | null
                       }
           }
         }

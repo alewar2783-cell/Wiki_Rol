@@ -217,6 +217,8 @@ create policy blocks_select on blocks for select to authenticated using (
 
 La misma expresión se encapsula en `can_see(world_id, eff_visibility, eff_visible_to, owner_user_id)` (`stable`), usada en todas las tablas ocultables.
 
+**Variante rápida (A1):** `get_world_tree` y `get_graph` calculan «quién pregunta» una sola vez (`viewer_ctx(mundo)`) y aplican la misma regla con `can_see_ctx(ctx, eff_visibility, eff_visible_to, owner)` y `known_by_active_ctx(...)`. **Si cambia la regla, hay que cambiar las dos versiones**; `supabase/tests/visibilidad_rapida.test.sql` falla si dejan de coincidir. `can_see` sigue siendo la que usan las políticas RLS.
+
 ### 3.8 "¡El personaje no sabe esto!" (R-02)
 
 Para cada objeto que el jugador **sí** puede ver, el servidor calcula:
