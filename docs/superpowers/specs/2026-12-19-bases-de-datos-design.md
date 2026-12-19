@@ -226,7 +226,7 @@ Flujo de CODESTYLE §10: rama y PR, `pnpm verificar` en local, un solo push. Tod
 | PR | Qué | Migración | Pruebas y canario |
 |---|---|---|---|
 | **1. Motor de vistas** (hecho en esta rama) | Ordenar por varios criterios, totales, `runView` | No | 70 pruebas; una columna que no llegó se ignora; totales sobre lo recibido |
-| **2. Adaptador, colores y opciones del compañero** (hecho en esta rama) | `src/lib/views/inventory.ts`; `itemOptions.colors` (el editor de colores llega con el PR 3); el compañero recibe solo las opciones que usan sus objetos | Sí (`20261220120000_item_option_colors.sql`, probada solo en local) | Vitest del adaptador; pgTAP: compañero sin opciones sin uso, dueño y GM con todas; canario de opción `CANARIO-` |
+| **2. Adaptador, colores y opciones del compañero** (hecho en esta rama) | `src/lib/views/inventory.ts`; `itemOptions.colors` (el editor de colores llega con el PR 3); el compañero recibe solo las opciones que usan sus objetos | Sí (`20261220130000_item_option_colors.sql`, probada solo en local) | Vitest del adaptador; pgTAP: compañero sin opciones sin uso, dueño y GM con todas; canario de opción `CANARIO-` |
 | **3. Tabla y lista con el motor** | La pestaña Inventario usa el motor: varios filtros y órdenes, agrupar, totales, virtualizar, colores y su editor en el molde; reemplaza `item-filters.tsx` | No | `inventory.spec.ts` sigue verde; e2e a 375 px; canario de §2.5 (1 y 2) |
 | **4. Vistas guardadas** | `sheet_item_views`, funciones, vistas de fábrica del molde, editor de vistas en escritorio | Sí | pgTAP: dueño y GM sí, compañero y otro jugador `42501`; canario 3 |
 | **5. Tablero y «Equipados»** | Tablero con conteo por columna y visor rápido | No | e2e a 375 px; canario del conteo con un objeto de módulo privado |
