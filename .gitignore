@@ -19,6 +19,7 @@ supabase/.temp/
 coverage/
 playwright-report/
 test-results/
+verificar-logs/
 
 # Sistema operativo y editor
 .DS_Store

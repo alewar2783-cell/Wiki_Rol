@@ -13,7 +13,7 @@ import { assertEsStackPrueba, elegirE2e, PROJECT_ID_PRUEBAS, resumen } from "./l
 import { DIR as DIR_STACK, up as levantarStack, reset as resetearStack } from "./entorno.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
-const LOGS = path.join(REPO, "test-results", "verificar");
+const LOGS = path.join(REPO, "verificar-logs");
 const PNPM = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
 const PUERTO_APP = 3200;
 
