@@ -12,7 +12,7 @@
 
 1. **Primera ficha real:** ajustar el molde con una ficha de Obsidian o Notion, que cada jugador se una primero (así la ficha nace con su dueño) y una sesión de prueba.
 2. **Errores visibles:** hoy no hay `error.tsx` ni `global-error.tsx`, ni aviso ni historial de errores de producción (Vercel guarda los registros 1 hora). Sentry solo si no pide tarjeta.
-3. **Fichas con la IA de cada jugador** (parte del core): diseño aprobado por el usuario, en el PR 85. Tres entregas: formato y descarga; migración y funciones; pantalla de importación. Después, la **conexión MCP** (AI-01 a AI-06).
+3. **Fichas con la IA de cada jugador** (parte del core): diseño aprobado por el usuario, en el PR 85. Orden: descargar el archivo (PR 1), probar con fichas reales, importar con vista previa y deshacer (PR 2 y 3), importar objetos y habilidades (PR 4 a 7) y, después, la **conexión MCP** (AI-01 a AI-06).
 4. **Leer sin internet y escribir solo el diario.** Hoy la PWA solo guarda la pantalla «Sin conexión»; ninguna página del mundo se guarda en el celular (decisión de privacidad a rediseñar).
 5. **DM invitados** (ver SPECS §0 y QUESTIONS): lista de habilitados que revise la base (hoy cualquiera con Google puede crear un mundo), tope de mundos por DM, uso visible, borrado de los archivos de un mundo borrado y qué pasa al borrar la cuenta de un DM.
 6. **Restaurar un mundo suelto desde el ZIP** de la F12a (hoy el ZIP es para llevarse los datos, no para volver a cargarlos). Antes de sumar varios DM.

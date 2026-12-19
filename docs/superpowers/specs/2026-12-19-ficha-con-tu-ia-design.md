@@ -20,8 +20,8 @@ Comprobado en el código (2026-12-19); «importación» = lo que cubre la primer
 | Qué usan hoy | En la app hoy | Importación | Falta |
 |---|---|---|---|
 | Stats, recursos, estados, monedas, entrenamientos | Sí (molde y campos; `training` es actual/meta) | Sí, primera versión | Nada |
-| Inventario | Sí (`sheet_items`: cantidad, tipo, rareza, usos, equipar, catálogo) | No, versión posterior | Importarlo; es lo que más pedirían a la IA |
-| Libros de hechizos e invocaciones | Sí: habilidades por categoría; invocaciones como mini-fichas | No, versión posterior | Importarlos; sus categorías propias se crean por ficha |
+| Inventario | Sí (`sheet_items`: cantidad, tipo, rareza, usos, equipar, catálogo) | No en la primera versión; **PR 4** | Importarlo; es lo que más pedirían a la IA |
+| Libros de hechizos e invocaciones | Sí: habilidades por categoría; invocaciones como mini-fichas | No en la primera versión; **PR 5** | Importarlos; sus categorías propias se crean por ficha |
 | Notas libres | Sí: pestaña Notas (bloques) | Solo un bloque de texto | Traer páginas con estructura: no existe importador de bóveda (IMP-01, P2) |
 | Diario de viaje | Sí (diarios por partida, secciones privadas o compartidas) | No | Pasar entradas viejas: nada lo cubre hoy |
 | Lore (bestiario, personajes, mapas) | Sí: páginas, colecciones y mapas | No | Es del GM; lo cubriría IMP-01 |
@@ -42,7 +42,7 @@ Sin escritura directa en tablas. Funciones `security definer` que exigen ficha p
 
 **Formato** (`wikirol-ficha/1`). Respuesta de la IA: `{formato, ficha_id, valores: {clave: valor}, nuevos: [{nombre, tipo, valor}], notas: "texto"}`. Los valores usan la misma forma que ya valida `fieldValueSchema`. El esquema es estricto: campos desconocidos se rechazan. *Decisión del diseño*: JSON (no Markdown), porque se valida sin ambigüedad y cualquier IA lo produce; el jugador lee la vista previa de la app, no el archivo.
 
-**Alcance.** Identidad, stats, recursos, estados, monedas, entrenamientos, trasfondo (texto). Objetos y habilidades quedan para una versión posterior.
+**Alcance.** Identidad, stats, recursos, estados, monedas, entrenamientos, trasfondo (texto). Objetos y habilidades se **adelantan** (decisión del usuario): van después de la pantalla (PR 3) y **antes del escalón MCP**, en los PR 4 a 7 (ver «Caso límite»).
 
 ## Reglas de seguridad
 
@@ -63,7 +63,7 @@ También confirmadas: formato JSON · pisar solo si el jugador lo tilda · el GM
 
 ## Permisos
 
-Sin permisos nuevos para el jugador: usa los de siempre. `sheet_imports` sin políticas ni permisos directos, solo funciones (`preview_sheet_import`, `import_sheet_values`, `undo_sheet_import`). Solo el dueño de la ficha. Quedan en `audit_log` (solo GM) por los disparadores existentes.
+Sin permisos nuevos para el jugador: usa los de siempre. `sheet_imports` sin políticas ni permisos directos, solo funciones (`preview_sheet_import`, `import_sheet`, `undo_sheet_import`). Solo el dueño de la ficha. Quedan en `audit_log` (solo GM) por los disparadores existentes.
 
 ## Migración: sí
 
@@ -97,17 +97,20 @@ Perfil (cantidades a ojo, sin nombre ni contenido): un personaje en solitario co
 
 **Leerla y usarla en el celular.** Objetos: búsqueda, filtros y orden, sin agrupar ni virtualizar filas (la virtualización existe solo en colecciones). Habilidades: agrupadas por categoría y favoritas, **sin búsqueda ni filtros**. **Prueba de rendimiento propuesta:** una ficha inventada con ~120 objetos, ~80 habilidades y ~40 campos, medida en un celular de gama media (abrir pestañas, buscar, equipar y usar); se fija un umbral antes de construir.
 
-**Partir objetos y habilidades en varios PR:** (1) importar objetos con las columnas que falten, (2) importar habilidades, (3) habilidades dentro de objetos, vínculo con mini-fichas y requisitos, (4) leer y buscar (buscador de habilidades, agrupar y virtualizar), con la prueba de rendimiento.
+**Partir objetos y habilidades en varios PR** (después del PR 3, antes de MCP): **PR 4** importar objetos con las columnas que falten (nivel, usos máximos, calidad); **PR 5** importar habilidades; **PR 6** habilidades dentro de objetos, vínculo con mini-fichas y requisitos; **PR 7** leer y buscar (buscador de habilidades, agrupar y virtualizar) con la prueba de rendimiento.
+
+**Dejarles lugar desde el PR 1 y 2** (para no rehacer la tabla ni romper archivos ya descargados): el formato queda en `wikirol-ficha/1` con **secciones opcionales** (`valores`, `nuevos` y `notas` ahora; `objetos` y `habilidades` después). El número solo sube si cambia el significado de algo que ya existe; así una descarga vieja sigue importando, porque la app nueva siempre acepta archivos viejos. En la base: la función se llama `import_sheet` (no `import_sheet_values`) y recibe el `jsonb` con secciones; `sheet_imports` guarda `antes` y `creado` como objetos con arreglos por tipo (`campos`, `bloques`, `objetos`, `habilidades`), y los `ref` viven en una tabla aparte `sheet_import_refs` (`tipo`, `ref`, `destino`), sin columnas nuevas en `sheet_items` ni `sheet_abilities`. Deshacer y la vista previa recorren esos tipos.
 
 ## Escalón 2 (MCP), sin cerrar la puerta
 
-Se reutiliza todo: el validador vive en `src/lib/sheets/import/` sin interfaz; `preview_sheet_import` e `import_sheet_values` aceptan el mismo `jsonb`; `sheet_imports.origen` ya distingue `mcp`. La IA por MCP solo **propone**: deja una importación pendiente que el jugador aprueba en la misma vista previa (AI-03/04). Falta resolver que la base distinga esas conexiones y les bloquee la escritura directa (auditoría §4, sin probar). El detalle va después.
+Se reutiliza todo: el validador vive en `src/lib/sheets/import/` sin interfaz; `preview_sheet_import` e `import_sheet` aceptan el mismo `jsonb`; `sheet_imports.origen` ya distingue `mcp`. La IA por MCP solo **propone**: deja una importación pendiente que el jugador aprueba en la misma vista previa (AI-03/04). Falta resolver que la base distinga esas conexiones y les bloquee la escritura directa (auditoría §4, sin probar). El detalle va después.
 
 ## Cómo partirlo (PR de hasta 1 500 líneas)
 
 1. **Formato, validador y descarga** (sin base de datos): esquema, instrucciones para la IA, botón de descarga, tests. ~700 líneas. **Primero a construir**: ya permite probar el formato con IAs reales antes de tocar la base.
 2. **Migración y funciones** `preview/import/undo` con pgTAP. ~900 líneas.
 3. **Pantalla de importación** (vista previa, destinos, deshacer) y e2e. ~900 líneas.
+4. **A 7.** Objetos y habilidades (ver «Caso límite»), uno por PR. Después, MCP.
 
 ## Abierto para quien construya
 
