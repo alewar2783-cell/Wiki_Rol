@@ -7,6 +7,9 @@ import { IMPORT_LIMITS } from "./format";
 export type Note = { title: string; text: string };
 
 const HEADING = /^(?:===\s*(.+?)\s*===|#{1,6}\s+(.+?))\s*$/;
+// Una línea más larga no es un título: se descarta antes de aplicar la expresión (en un texto de
+// 200 KB una línea de espacios la haría retroceder muchísimo)
+const MAX_HEADING_LINE = IMPORT_LIMITS.name + 20;
 
 /** Corta `text` en pedazos de hasta `max`, prefiriendo salto de línea y después espacio. */
 function hardCut(text: string, max: number): string[] {
@@ -53,19 +56,25 @@ const withPart = (title: string, index: number, total: number) =>
 
 /** Un texto (con título opcional) en una o más notas de hasta `max`. */
 export function splitText(
-  title: string,
-  text: string,
+  fullTitle: string,
+  fullText: string,
   max: number = IMPORT_LIMITS.noteText,
 ): Note[] {
+  // Un título de más de 120 se recorta y el completo pasa al principio del texto
+  const long = fullTitle.length > IMPORT_LIMITS.name;
+  const title = long ? fullTitle.slice(0, IMPORT_LIMITS.name) : fullTitle;
+  const text = long ? `${fullTitle}\n\n${fullText}` : fullText;
   if (text.length <= max) return text.trim() === "" && title === "" ? [] : [{ title, text }];
   // Por títulos
   const sections: Note[] = [];
   let current: Note = { title, text: "" };
   for (const line of text.split(/(?<=\n)/)) {
-    const heading = HEADING.exec(line.replace(/\r?\n$/, ""));
-    if (heading) {
+    const bare = line.replace(/\r?\n$/, "");
+    const heading = bare.length <= MAX_HEADING_LINE ? HEADING.exec(bare) : null;
+    const headingTitle = heading?.[1] ?? heading?.[2] ?? "";
+    if (heading && headingTitle.length <= IMPORT_LIMITS.name) {
       if (current.text !== "" || current.title !== "") sections.push(current);
-      current = { title: (heading[1] ?? heading[2] ?? "").slice(0, IMPORT_LIMITS.name), text: "" };
+      current = { title: headingTitle, text: "" };
     } else current.text += line;
   }
   sections.push(current);

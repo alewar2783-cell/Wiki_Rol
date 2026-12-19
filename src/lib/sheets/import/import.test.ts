@@ -381,13 +381,34 @@ describe("notas largas", () => {
     expect(parse(response({ notas }))).toEqual({ ok: false, error: "too_many_notes" });
   });
 
-  test("un título de más de 120 caracteres o una nota mal formada dice que falla «notas»", () => {
-    const badTitle = parse(response({ notas: [{ titulo: "t".repeat(121), texto: "x" }] }));
-    const badShape = parse(response({ notas: [{ texto: 5 }] }));
-    for (const result of [badTitle, badShape]) {
-      expect(result).toMatchObject({ ok: false, error: "bad_shape", part: "notas" });
-      if (!result.ok) expect(importErrorMessage(result, es.sheetAi.errors)).toContain("«notas»");
-    }
+  test("una nota mal formada dice que falla «notas»", () => {
+    const result = parse(response({ notas: [{ texto: 5 }] }));
+    expect(result).toMatchObject({ ok: false, error: "bad_shape", part: "notas" });
+    if (!result.ok) expect(importErrorMessage(result, es.sheetAi.errors)).toContain("«notas»");
+  });
+
+  test("un título de más de 120 caracteres no rechaza: se recorta y el completo va al texto", () => {
+    const title = "t".repeat(150);
+    const result = parse(response({ notas: [{ titulo: title, texto: "cuerpo" }] }));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.notes).toEqual([{ title: "t".repeat(120), text: `${title}\n\ncuerpo` }]);
+  });
+
+  test("una línea «# …» o «=== … ===» con título de más de 120 es texto común", () => {
+    const long = "x".repeat(130);
+    const text = `antes\n# ${long}\ndespués\n=== ${long} ===\nfin\n`;
+    const notes = splitText("", text, 40);
+    expect(notes.map((n) => n.text).join("")).toBe(text);
+    expect(notes.every((n) => n.title === "" || n.title.startsWith("("))).toBe(true);
+  });
+
+  test("una línea enorme de espacios no cuelga la búsqueda de títulos", () => {
+    const text = `${"===" + " ".repeat(150_000)}\nfin`;
+    const started = Date.now();
+    const notes = splitText("", text, IMPORT_LIMITS.noteText);
+    expect(Date.now() - started).toBeLessThan(1000);
+    expect(notes.map((n) => n.text).join("")).toBe(text);
   });
 
   test("mensajes: cada error fatal tiene su texto y la clave de más se nombra", () => {

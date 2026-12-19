@@ -26,7 +26,8 @@ export type ImportKind = PlayerFieldKind;
 
 /** Una nota: un título corto y su texto (puede ser largo: se parte). */
 export const noteSchema = z.strictObject({
-  titulo: z.string().max(IMPORT_LIMITS.name).default(""),
+  // Un título largo no rechaza la ficha: se recorta y el completo queda en el texto (split-notes)
+  titulo: z.string().default(""),
   texto: z.string(),
 });
 

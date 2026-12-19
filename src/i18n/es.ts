@@ -359,7 +359,7 @@ export const es = {
         nuevos:
           "Falla «nuevos»: tiene que ser una lista de hasta 50 campos con nombre, tipo y valor.",
         notas:
-          "Falla «notas»: tiene que ser un texto o una lista de notas con título y texto (el título, de hasta 120 caracteres).",
+          "Falla «notas»: tiene que ser un texto o una lista de notas, cada una con «titulo» y «texto».",
         otra: "Hay una parte con una forma que no corresponde.",
         extra: (key: string) => `Sobra la clave «${key}»: el formato no la usa.`,
       },

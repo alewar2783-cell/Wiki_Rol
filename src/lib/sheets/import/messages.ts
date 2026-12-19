@@ -8,5 +8,6 @@ export function importErrorMessage(
 ): string {
   if (result.error !== "bad_shape") return texts[result.error];
   if (result.part === "clave_extra") return texts.shape.extra(result.detail ?? "");
-  return texts.shape[result.part && result.part !== "clave_extra" ? result.part : "otra"];
+  const { part } = result;
+  return texts.shape[part ?? "otra"];
 }
