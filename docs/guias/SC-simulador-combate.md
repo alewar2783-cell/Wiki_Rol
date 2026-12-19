@@ -1,5 +1,7 @@
 # Guía SC — Simulador de combate (parte 1: motor y pelea única; parte 2a: habilidades)
 
+> **Histórica (2026-12-19):** guía de la entrega tal como se hizo. Puede no coincidir con el código actual; la fuente de verdad es el código, [STRUCTURE.md](../STRUCTURE.md) y [ROADMAP.md](../ROADMAP.md).
+
 > Objetivo: que el GM arme una pelea entre fichas de la Wiki (y enemigos inventados al momento), la corra y lea **todo** lo
 > que pasó en un registro en español, sin tocar ninguna ficha. Esta función se pidió el 2026-11-18/19, no estaba en el ROADMAP
 > original, y es un proyecto grande: se hace en **cuatro partes** y esta guía cubre la **parte 1** (motor y pelea única) y la **parte 2a** (habilidades en combate, entrega 1; ver su sección más abajo). La spec y el plan están en

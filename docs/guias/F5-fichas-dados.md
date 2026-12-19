@@ -1,5 +1,7 @@
 # Guía F5 — Fichas, fórmulas, dados y sesiones
 
+> **Histórica (2026-12-19):** guía de la entrega tal como se hizo. Puede no coincidir con el código actual; la fuente de verdad es el código, [STRUCTURE.md](../STRUCTURE.md) y [ROADMAP.md](../ROADMAP.md).
+
 > Objetivo (ROADMAP F5): que cada personaje tenga una **ficha** viva (contadores, barras, estados y fórmulas que se
 > calculan solas), que se pueda **tirar dados** desde la ficha o desde una bandeja, que todos vean las tiradas **al
 > instante** y que la mesa se organice en **sesiones de juego**.

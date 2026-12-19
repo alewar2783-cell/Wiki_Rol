@@ -1,5 +1,7 @@
 # Guía F0 — Fundaciones
 
+> **Histórica (2026-12-19):** guía de la entrega tal como se hizo. Puede no coincidir con el código actual; la fuente de verdad es el código, [STRUCTURE.md](../STRUCTURE.md) y [ROADMAP.md](../ROADMAP.md).
+
 > Objetivo de la fase: el proyecto real de la wiki funcionando **en tu PC**, con login, base de datos,
 > diseño base y un robot que revisa cada cambio.
 > **DoD (cuándo está terminada):** entras con email y contraseña en tu PC y ves tu panel; el robot de GitHub (CI) da ✅.

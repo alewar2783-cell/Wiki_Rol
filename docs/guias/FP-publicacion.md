@@ -1,5 +1,7 @@
 # Guía FP — Publicar la wiki
 
+> **Estado (2026-12-19): hecho, salvo el paso 7 (sin comprobar).** La web está publicada en Vercel, la base está en Supabase (São Paulo) y el respaldo diario funciona desde el 2026-12-19. Esta guía queda como **referencia** para rehacerlo o para una instalación nueva. El respaldo ya se abrió con la llave real (2026-12-19). Pendiente: la prueba final del paso 7, confirmar que la app de Google no esté «En prueba» y a qué base apuntan las vistas previas de Vercel.
+
 > Objetivo (ROADMAP FP): que tus jugadores entren desde su móvil a la web publicada y vean lo que les corresponde.
 > **Costo cero:** todo es gratis (Supabase Free, Vercel Hobby, GitHub Actions, Google Auth Platform). Si en algún
 > paso alguien te pide una **tarjeta**, para y avísame: significa que entraste en algo que no necesitamos.
@@ -43,13 +45,13 @@
 
 | Paso | Qué | Quién | Estado |
 |---|---|---|---|
-| 1 | Cuenta y proyecto de Supabase | Tú | ⏳ |
-| 2 | Subir la base de datos (migraciones) | Tú + Claude | ⏳ |
-| 3 | Login en Supabase: Google sí, email no | Tú | ⏳ |
-| 4 | Google Cloud: aceptar la nueva dirección | Tú | ⏳ |
-| 5 | Cuenta de Vercel y primera publicación | Tú + Claude | ⏳ |
-| 6 | Respaldo diario con candado | Tú + Claude | ⏳ |
-| 7 | Prueba final desde el móvil (DoD) | Tú + Claude | ⏳ |
+| 1 | Cuenta y proyecto de Supabase | Tú | ✅ |
+| 2 | Subir la base de datos (migraciones) | Tú + Claude | ✅ |
+| 3 | Login en Supabase: Google sí, email no | Tú | ✅ |
+| 4 | Google Cloud: aceptar la nueva dirección | Tú | ✅ |
+| 5 | Cuenta de Vercel y primera publicación | Tú + Claude | ✅ |
+| 6 | Respaldo diario con candado | Tú + Claude | ✅ |
+| 7 | Prueba final desde el móvil (DoD) | Tú + Claude | sin comprobar |
 
 Las **claves secretas** (contraseña de la base de datos, secreto de Google, llave privada del respaldo) las escribes
 **tú** directamente en cada web. Nunca en el chat ni en GitHub.
@@ -192,6 +194,7 @@ Dentro hay `roles.sql`, `esquema.sql` y `datos.sql`. Para restaurarlos en un pro
 
 ## Lo que queda para más adelante
 
-- Respaldo **al terminar cada sesión** de juego y botón **"Respaldar ahora"** (BAK-01) y el panel **Respaldos** (BAK-04):
-  hoy el respaldo es diario y se lanza a mano desde GitHub.
+- Respaldo **al terminar cada sesión** de juego, botón **"Respaldar ahora"** (BAK-01) y panel **Respaldos** (BAK-04):
+  hoy el respaldo es diario y se lanza a mano desde GitHub (Actions → Respaldo diario → Run workflow).
+- Los **archivos de Storage** no entran en el respaldo diario: se bajan con el ZIP del mundo (Ajustes → Respaldo).
 - Dominio propio (`wikirol.com`, por ejemplo): cuesta dinero, así que no por ahora.

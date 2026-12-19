@@ -1,5 +1,7 @@
 # Guía F11a — Calendarios
 
+> **Histórica (2026-12-19):** guía de la entrega tal como se hizo. Puede no coincidir con el código actual; la fuente de verdad es el código, [STRUCTURE.md](../STRUCTURE.md) y [ROADMAP.md](../ROADMAP.md).
+
 > Primera de las cuatro partes de la F11 (SPECS TL-01, TL-02, TL-09 y la propiedad «Fecha» de DB-02).
 > La spec y el plan están en `docs/superpowers/specs/2026-12-09-f11a-calendarios-design.md` y
 > `docs/superpowers/plans/2026-12-09-f11a-calendarios.md`.

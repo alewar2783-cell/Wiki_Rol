@@ -1,5 +1,7 @@
 # Guía Mazmorras 3 — Vista para jugadores (niebla en vivo y pantalla completa)
 
+> **Histórica (2026-12-19):** guía de la entrega tal como se hizo. Puede no coincidir con el código actual; la fuente de verdad es el código, [STRUCTURE.md](../STRUCTURE.md) y [ROADMAP.md](../ROADMAP.md).
+
 > Objetivo: que los jugadores **vean el plano en una pantalla** (la TV de la mesa o su propio celular) y **solo lo que el
 > GM les mostró**, **en vivo**. Es la **etapa 3**, el último de los tres PR (después de la
 > [2a](mazmorras-2a-estado-y-dirigir.md) y la [2b](mazmorras-2b-pincel-y-fichas.md)). Spec:

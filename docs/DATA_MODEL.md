@@ -439,7 +439,7 @@ Migraciones `20261204120000_quests.sql` y `20261204120100_requests_from_quests.s
 **`quests`** — biblioteca de la campaña
 `id`, `world_id`, `campaign_id` (no cambia), `title` (1–120), `page_id → pages` (la descripción; `on delete set null`; una página existente, no se crea desde la misión), `requirements text` y `rewards text` (≤ 1000), `suggested_start_day`, `suggested_end_day` (ventana opcional: el fin necesita inicio y no puede ser anterior), `expansion_id`, `position`, `created_at`, `updated_at`. Máximo **200 por campaña** (`23514`). Una misión no deja rastro en el historial de su página.
 
-**`quest_links`** — `from_quest_id`, `to_quest_id`, `kind` (`unlocks` | `requires`). Solo ayuda visual (❓ Q-02). Las dos misiones son de la **misma campaña**; únicos por `(from, to, kind)`; máximo **400 por campaña** (`23514`).
+**`quest_links`** — `from_quest_id`, `to_quest_id`, `kind` (`unlocks` | `requires`). Solo ayuda visual. Las dos misiones son de la **misma campaña**; únicos por `(from, to, kind)`; máximo **400 por campaña** (`23514`).
 
 **`playthrough_quests`** — estado de cada misión en cada partida
 `playthrough_id`, `quest_id`, `status` (`hidden` | `available` | `active` | `completed` | `failed` | `discarded`), `timeline_event_id → timeline_events` (el evento propuesto; `on delete set null`), `updated_at`. PK `(playthrough_id, quest_id)`. **Sin fila = oculta**: no se crean filas solas al crear una misión ni una partida (se crean al cambiar un estado). Solo hay fila para partidas de la campaña de la misión. La página de una misión **no se revela sola**.

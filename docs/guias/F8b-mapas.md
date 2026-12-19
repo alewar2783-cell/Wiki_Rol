@@ -1,5 +1,7 @@
 # Guía F8b — Mapas (capas, pines, mapas anidados y bloque de mapa)
 
+> **Histórica (2026-12-19):** guía de la entrega tal como se hizo. Puede no coincidir con el código actual; la fuente de verdad es el código, [STRUCTURE.md](../STRUCTURE.md) y [ROADMAP.md](../ROADMAP.md).
+
 > Objetivo (ROADMAP F8, segunda mitad): que el GM suba la imagen de un mapa, ponga pines que lleven a páginas u otros
 > mapas, sume capas y decida qué ve cada jugador. La spec y el plan están en
 > `docs/superpowers/specs/2026-11-09-f8b-mapas-design.md` y `docs/superpowers/plans/2026-11-09-f8b-mapas.md`.

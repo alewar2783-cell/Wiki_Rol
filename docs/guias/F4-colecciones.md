@@ -1,5 +1,7 @@
 # Guía F4 — Colecciones, plantillas y expansiones
 
+> **Histórica (2026-12-19):** guía de la entrega tal como se hizo. Puede no coincidir con el código actual; la fuente de verdad es el código, [STRUCTURE.md](../STRUCTURE.md) y [ROADMAP.md](../ROADMAP.md).
+
 > Objetivo (ROADMAP F4): que el GM pueda tener **listas grandes de cosas parecidas** (un bestiario, un catálogo de
 > objetos, las facciones…) y verlas como **tabla** o como **galería**; que las páginas nuevas salgan de **plantillas**;
 > y que haya **expansiones** (DLC) cuyo contenido solo existe en las partidas donde las activas.

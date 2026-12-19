@@ -1,5 +1,7 @@
 # Guía F12b — CSV de colecciones (exportar e importar)
 
+> **Histórica (2026-12-19):** guía de la entrega tal como se hizo. Puede no coincidir con el código actual; la fuente de verdad es el código, [STRUCTURE.md](../STRUCTURE.md) y [ROADMAP.md](../ROADMAP.md).
+
 > Segunda parte de la F12 (DB-12). La spec y el plan están en `docs/superpowers/specs/2026-12-16-f12b-csv-restauracion-design.md`.
 
 ## Qué hace

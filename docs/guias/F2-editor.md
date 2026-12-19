@@ -1,5 +1,7 @@
 # Guía F2 — Editor de bloques e Infobox
 
+> **Histórica (2026-12-19):** guía de la entrega tal como se hizo. Puede no coincidir con el código actual; la fuente de verdad es el código, [STRUCTURE.md](../STRUCTURE.md) y [ROADMAP.md](../ROADMAP.md).
+
 > Objetivo (ROADMAP F2): que cada página tenga contenido de verdad, armado con **bloques** (como Notion) y una
 > **Infobox** a la derecha (como las wikis de Fandom), con secretos por bloque y por propiedad.
 > **DoD:** una página de NPC con 2 columnas, un panel "Trasfondo oscuro" oculto y una propiedad

@@ -1,5 +1,7 @@
 # Guía F11c — Partidas en la línea de tiempo
 
+> **Histórica (2026-12-19):** guía de la entrega tal como se hizo. Puede no coincidir con el código actual; la fuente de verdad es el código, [STRUCTURE.md](../STRUCTURE.md) y [ROADMAP.md](../ROADMAP.md).
+
 > Tercera de las cuatro partes de la F11 (SPECS TL-10 a TL-14 y PG-08, decisiones W-02, T-04 y T-05).
 > La spec y el plan están en `docs/superpowers/specs/2026-12-15-f11c-partidas-design.md` y
 > `docs/superpowers/plans/2026-12-15-f11c-partidas.md`.

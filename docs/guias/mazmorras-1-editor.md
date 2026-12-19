@@ -1,5 +1,7 @@
 # Guía Mazmorras 1 — Editor del GM (salas, pasillos, puertas, pines, pisos, generador y bloque)
 
+> **Histórica (2026-12-19):** guía de la entrega tal como se hizo. Puede no coincidir con el código actual; la fuente de verdad es el código, [STRUCTURE.md](../STRUCTURE.md) y [ROADMAP.md](../ROADMAP.md).
+
 > Objetivo: que el GM dibuje **mazmorras vistas desde arriba** sobre una grilla de casillas, con salas y pasillos
 > rectangulares, puertas, pines que dicen qué hay en cada sala, varios pisos unidos por escaleras y un generador que arma un
 > piso al azar. Esta función se pidió el 2026-11-17 y no estaba en el ROADMAP original: se hace en **tres etapas** (editor

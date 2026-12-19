@@ -1,5 +1,7 @@
 # Guía F11b — Línea de tiempo del mundo
 
+> **Histórica (2026-12-19):** guía de la entrega tal como se hizo. Puede no coincidir con el código actual; la fuente de verdad es el código, [STRUCTURE.md](../STRUCTURE.md) y [ROADMAP.md](../ROADMAP.md).
+
 > Segunda de las cuatro partes de la F11 (SPECS TL-03 a TL-07 y DB-09).
 > La spec y el plan están en `docs/superpowers/specs/2026-12-10-f11b-linea-de-tiempo-design.md` y
 > `docs/superpowers/plans/2026-12-10-f11b-linea-de-tiempo.md`.

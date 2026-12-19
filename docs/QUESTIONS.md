@@ -14,14 +14,6 @@
 |---|---|---|---|
 | X-07 | Expansiones que **cambian** información (futuro): ¿qué tipo de cambios imaginas? (reemplazar un texto/panel de una página, cambiar una estadística de una criatura, ocultar algo del juego base…) | Reemplazar o añadir bloques y valores de propiedades de páginas existentes mientras la expansión está activa. | 🟢 |
 
-### Q. Misiones / eventos predeterminados (nuevas, a partir de T-04)
-
-| ID | Pregunta | Propuesta por defecto | |
-|---|---|---|---|
-| Q-01 | ¿Los jugadores ven las misiones como un **diario de misiones** (lista con estado: disponible, en curso, completada, fallida)? | Sí, pero cada misión nace oculta y la revelas tú cuando el grupo se entera de ella. | 🟡 |
-| Q-02 | ¿Las misiones pueden **depender** unas de otras ("B solo aparece si A se completó")? ¿Lo controla la app automáticamente o tú a mano? | Se pueden anotar requisitos y enlazar misiones, pero el cambio de estado lo haces tú a mano (sin automatismos en v1). | 🟡 |
-| Q-03 | Una misión que nunca ocurre en una partida (el grupo se fue por otro lado), ¿se marca como "no ocurrió" o simplemente queda pendiente? | Queda pendiente; puedes marcarla "descartada". | 🟢 |
-
 ### A. Alcance y contexto
 
 | ID | Pregunta | Propuesta por defecto | |
@@ -119,10 +111,19 @@
 
 | ID | Decisión | Fecha | Documentos actualizados |
 |---|---|---|---|
+| Q-01 | Los jugadores ven las misiones como un **diario de misiones** con estado. Hecho (F11d, PR 71): cada misión nace **oculta** (sin fila de estado) y el GM la revela; el jugador lee solo lo revelado con `get_quest_diary`. Estados: oculta, disponible, en curso, completada, fallida y descartada. | 2026-12-16 | SPECS (QST-02, QST-04), guía F11d |
+| Q-02 | Los requisitos entre misiones son **ayuda visual**: se anotan y se enlazan («requiere», «desbloquea», misma campaña, máx. 400 por campaña), pero el cambio de estado lo hace el GM **a mano**; no hay automatismos. | 2026-12-16 | SPECS (QST-05), DATA_MODEL |
+| Q-03 | Una misión que no ocurre se marca **«descartada»** (o queda sin revelar). No hay un estado «no ocurrió». | 2026-12-16 | SPECS (QST-02) |
+| A-14 | **DM invitados, ahora:** cada DM tiene sus propios mundos, y solo crea mundos quien el dueño habilite (lista que revisa la base, tope de mundos y uso visible). Los jugadores siguen entrando por invitación. Pendiente de construir. | 2026-12-18 | SPECS (ROLE-02b), ROADMAP |
+| A-15 | **Varios DM por mundo: a futuro.** No se escribe código que suponga «el GM» como una sola persona (avisos, autoría y preferencias van por usuario); los permisos nuevos preguntan por el rol, no por `owner_id`. | 2026-12-18 | SPECS §8 |
+| A-16 | **DM desconocidos: cada uno con su propia copia** de la app (su Supabase y su Vercel), a futuro. Antes de abrir el repo: un repo nuevo con un solo commit, licencia y guía de instalación desde cero. | 2026-12-18 | SPECS §8, ROADMAP |
+| A-17 | **La IA propia de cada jugador es parte del core.** Las fichas vienen sobre todo de Obsidian y Notion: primero un formato importable que llena cualquier IA (con vista previa y deshacer) y después la conexión MCP. La IA solo propone. | 2026-12-18 | SPECS §7.2 (IMP-02), ROADMAP |
+| A-18 | **Leer sin internet y escribir solo el diario.** Fuera: editar el resto sin conexión. | 2026-12-18 | SPECS (NFR-04c, §8) |
+| A-19 | **Gratis ahora, pagar más adelante** si hace falta (Supabase Pro primero). Ninguna sesión registra tarjetas: pagar es decisión del usuario. Completa A-13 (costo cero). | 2026-12-18 | SPECS §8, ROADMAP |
 | H-02 | **Exportar/respaldar todo el mundo (JSON + archivos + páginas en Markdown)**: hecho en la F12a como un `.zip` armado en el navegador del GM (Ajustes → Respaldo). **Restaurar desde el ZIP sigue pendiente.** | 2026-12-16 | ROADMAP, guía F12a |
 | R-05 | **El jugador cambia valores y agrega campos propios** en su ficha, y los puede renombrar o borrar. Los campos del molde, lo oculto y lo público solo los cambia el GM. | 2026-11-01 | SPECS, PERMISSIONS, DATA_MODEL |
 | E-02 | **Las páginas creadas con una plantilla no cambian** (como Notion). En los **moldes de ficha, el master elige**: revisa una vista previa y aplica el cambio a las fichas, sin pisar valores. | 2026-11-01 | SPECS, DATA_MODEL |
-| A-01 | **Uso personal.** Un solo GM (el dueño) por mundo; puede tener muchos mundos. Sin producto público. | 2026-10-19 | SPECS, PERMISSIONS, DATA_MODEL, STRUCTURE |
+| A-01 | ~~Uso personal, un solo GM, sin producto público.~~ **Reemplazada por A-14 a A-19 (2026-12-18).** Sigue vigente: **un solo GM por mundo** y sin registro abierto de DM. | 2026-10-19 | SPECS, PERMISSIONS, DATA_MODEL, STRUCTURE |
 | A-02 | Desarrollo **entre el usuario y Claude**. El usuario **no tiene experiencia** y quiere aprender → [LEARNING.md](LEARNING.md) y estimaciones holgadas. | 2026-10-19 | ROADMAP, LEARNING |
 | A-03 | Sistema **completamente homebrew** → todo agnóstico. | 2026-10-19 | SPECS |
 | A-05 / A-11 | Coste cero **solo con Supabase** (sin Cloudflare): Supabase gratuito para BD, login, tiempo real **y archivos**, + Vercel Hobby. Compresión al subir, caché en el navegador, panel de uso. El acceso a archivos va aislado en un módulo para poder cambiar de proveedor más adelante. Ping anti-pausa. | 2026-10-19 | STRUCTURE (ADR-007), DATA_MODEL, PERMISSIONS, ROADMAP, LEARNING |
@@ -130,7 +131,7 @@
 | A-07 | **Presencial y online**, con **móvil** en sesión → ficha, dados, roll log y diario pensados primero para móvil. | 2026-10-19 | SPECS, DESIGN |
 | A-09 | Tiene **cuenta de GitHub** → repo privado allí. | 2026-10-19 | ROADMAP |
 | A-10 | **16 GB de RAM** → Supabase en local con Docker Desktop. | 2026-10-19 | STRUCTURE, LEARNING |
-| R-01 | **Sin co-GMs.** | 2026-10-19 | PERMISSIONS, DATA_MODEL |
+| R-01 | **Sin co-GMs** por ahora. Varios DM por mundo queda para más adelante (A-15). | 2026-10-19 | PERMISSIONS, DATA_MODEL |
 | R-02 | El jugador elige con qué **personaje en qué partida** está jugando. Ve todo lo que conoce alguno de sus personajes/partidas; lo que el activo no conoce se marca con **"¡El personaje no sabe esto!"**. Confirmado. | 2026-10-19 | SPECS, PERMISSIONS, DATA_MODEL, DESIGN |
 | R-04 | Los jugadores **solo** editan su diario y su ficha. | 2026-10-19 | SPECS, PERMISSIONS |
 | R-06 | Todo contenido nuevo del GM **nace oculto**. | 2026-10-19 | SPECS, PERMISSIONS |

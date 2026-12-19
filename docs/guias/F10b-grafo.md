@@ -1,5 +1,7 @@
 # Guía F10b — Grafo editable (conexiones a mano, posiciones fijas y más rápido)
 
+> **Histórica (2026-12-19):** guía de la entrega tal como se hizo. Puede no coincidir con el código actual; la fuente de verdad es el código, [STRUCTURE.md](../STRUCTURE.md) y [ROADMAP.md](../ROADMAP.md).
+
 > Segunda mitad de la F10 (SPECS GR-02, GR-03 y GR-07). La primera mitad está en la [guía F10a](F10a-grafo.md).
 > La spec y el plan están en `docs/superpowers/specs/2026-12-09-f10b-grafo-edicion-design.md` y
 > `docs/superpowers/plans/2026-12-09-f10b-grafo-edicion.md`.
