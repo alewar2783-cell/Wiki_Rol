@@ -316,10 +316,8 @@ export function Dock({
     else if (chosen) roll({ formula: chosen, label: "" }, extras);
   };
 
-  const shown =
-    state.dock === null ? "md:hidden wide:flex" : state.dock ? "md:flex" : "md:hidden";
-  const strip =
-    state.dock === null ? "md:flex wide:hidden" : state.dock ? "md:hidden" : "md:flex";
+  const shown = state.dock === null ? "md:hidden wide:flex" : state.dock ? "md:flex" : "md:hidden";
+  const strip = state.dock === null ? "md:flex wide:hidden" : state.dock ? "md:hidden" : "md:flex";
   const toggle = (dock: boolean) => update((before) => ({ ...before, dock }));
   const tab = (id: "dice" | "shortcuts", label: string) => (
     <button

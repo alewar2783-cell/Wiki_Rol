@@ -37,10 +37,8 @@ const MAX_FLAT = 200; // con cientos de entradas, la lista plana se corta y avis
 /** La lista de la izquierda: el mismo lugar para todos los apartados, con distinto recorte. */
 export function ListPanel({ tree, create }: ListPanelProps) {
   const { state, update } = useWorkspace();
-  const shown =
-    state.list === null ? "md:hidden wide:flex" : state.list ? "md:flex" : "md:hidden";
-  const strip =
-    state.list === null ? "md:flex wide:hidden" : state.list ? "md:hidden" : "md:flex";
+  const shown = state.list === null ? "md:hidden wide:flex" : state.list ? "md:flex" : "md:hidden";
+  const strip = state.list === null ? "md:flex wide:hidden" : state.list ? "md:hidden" : "md:flex";
   const toggle = (list: boolean) => update((before) => ({ ...before, list }));
   return (
     <>
