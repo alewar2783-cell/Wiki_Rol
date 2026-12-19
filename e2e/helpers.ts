@@ -67,6 +67,34 @@ export async function createPageFromList(page: Page, title: string) {
   await list.getByRole("button", { name: "Crear" }).click();
 }
 
+const section = (page: Page, name: string) =>
+  page
+    .getByRole("navigation", { name: "Apartados" })
+    .getByRole("button", { name })
+    .filter({ visible: true });
+
+/** El enlace a la ficha de un personaje: está en el apartado «Personajes» (ahí van primero las fichas propias). */
+const sheetLink = (page: Page, character: string) =>
+  page
+    .getByRole("complementary", { name: "Navegación" })
+    .getByRole("link", { name: new RegExp(`^${character}`) })
+    .first();
+
+/** Abre la ficha de un personaje desde «Personajes» y deja la lista en «Wiki», como estaba (en el celular no hace falta: la lista se cierra sola). */
+export async function openSheet(page: Page, character: string, restoreList = true) {
+  await section(page, "Personajes").click();
+  await sheetLink(page, character).click();
+  if (restoreList) await section(page, "Wiki").click();
+}
+
+/** La dirección de la ficha de un personaje (sin abrirla). */
+export async function sheetHref(page: Page, character: string): Promise<string> {
+  await section(page, "Personajes").click();
+  const href = (await sheetLink(page, character).getAttribute("href")) as string;
+  await section(page, "Wiki").click();
+  return href;
+}
+
 /** El GM juega en «Los Lobos» (en una base limpia no hay partida en curso) para poder revelarle cosas. */
 export async function playLosLobos(gm: Page) {
   await gm.goto("/w/eldoria");

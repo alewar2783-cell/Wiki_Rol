@@ -1,13 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import {
-  createPageFromList,
-  person,
-  playAsLyra,
-  playLosLobos,
-  shown,
-  tree,
-  watchLeaks,
-} from "./helpers";
+import { createPageFromList, person, playAsLyra, playLosLobos, shown, watchLeaks } from "./helpers";
 
 // Las mazmorras (etapa 1) de punta a punta, con los usuarios del seed: el GM dibuja salas arrastrando sobre el plano,
 // pone puertas y pines, agrega pisos, genera un piso con semilla y las incrusta en una página; Ana (jugadora) ve la Cripta recortada a lo revelado.

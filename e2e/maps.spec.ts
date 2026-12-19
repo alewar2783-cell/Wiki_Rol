@@ -16,7 +16,6 @@ import {
   signIn,
   startEditing,
   stopEditing,
-  tree,
   watchLeaks,
 } from "./helpers";
 

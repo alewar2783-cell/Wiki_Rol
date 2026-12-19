@@ -4,6 +4,8 @@ import {
   createPageFromList,
   openContext,
   openDice,
+  openSheet,
+  sheetHref,
   signIn,
   watchLeaks,
 } from "./helpers";
@@ -224,7 +226,7 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
 
   // F5.2: la ficha de Lyra. Las fórmulas se calculan con lo que Ana ve; la que usa la "Corrupción"
   // oculta sale con 🔒, sin su valor ni su nombre (lleva CANARIO-…)
-  await page.getByRole("link", { name: "Mi ficha" }).first().click();
+  await openSheet(page, "Lyra");
   await page.waitForURL("**/fichas/**");
   await expect(page.locator('[data-live-sheet="on"]')).toBeAttached({ timeout: 15_000 });
   const stat = (label: string) => page.getByLabel(label, { exact: true }).filter({ visible: true });
@@ -497,8 +499,9 @@ test("las tiradas llegan al instante a toda la partida (tiempo real)", async ({ 
   await playAs(ana, "Lyra · Los Lobos");
   await openDice(ana);
   const anaDice = ana.getByRole("complementary", { name: "Dados" });
+  await anaDice.getByText("Fórmula y modificadores").click();
   await anaDice.getByLabel("Fórmula").fill("3d7 + 2");
-  await anaDice.getByRole("button", { name: "Tirar", exact: true }).click();
+  await anaDice.getByRole("button", { name: "Tirar 3d7 + 2" }).click();
   await expect(anaDice.getByRole("status")).toContainText("3d7");
   // Bruno no recarga nada: el aviso de tiempo real trae la tirada de Ana
   await expect(brunoLog.getByText("3d7 + 2").first()).toBeVisible({ timeout: 15_000 });
@@ -552,6 +555,7 @@ test("el GM inicia y termina la sesión y la partida lo ve al instante", async (
   await expect(brunoLog.getByText(`: ${ambush} · en curso`)).toBeVisible({
     timeout: 15_000,
   });
+  await brunoDice.getByRole("button", { name: "Sumar un d12" }).click();
   await brunoDice.getByRole("button", { name: "Tirar 1d12" }).click();
   await expect(brunoDice.getByRole("status")).toContainText("1d12");
   await expect(brunoLog.getByRole("region", { name: ambush })).toContainText("1d12");
@@ -575,10 +579,7 @@ test("Ana usa su ficha y Bruno lo ve en directo; el GM crea la ficha de Tork", a
 
   await ana.goto("/w/eldoria");
   await playAs(ana, "Lyra · Los Lobos");
-  const sheetPage = (await ana
-    .getByRole("link", { name: "Mi ficha" })
-    .first()
-    .getAttribute("href")) as string;
+  const sheetPage = await sheetHref(ana, "Lyra");
 
   // Bruno mira la ficha de Lyra (sus "Recursos" son públicos), pero no puede tocarla
   await bruno.goto(sheetPage);
@@ -615,7 +616,7 @@ test("Ana usa su ficha y Bruno lo ve en directo; el GM crea la ficha de Tork", a
   // Bruno la ve en su partida y en "Mi ficha"; Ana no ve la de Tork
   await bruno.goto("/w/eldoria");
   await playAs(bruno, "Tork · Los Lobos");
-  await bruno.getByRole("link", { name: "Mi ficha" }).click();
+  await openSheet(bruno, "Tork");
   await expect(bruno.getByRole("heading", { name: "Tork", level: 1 })).toBeVisible();
   await ana.goto("/w/eldoria");
   await expect(torkRow(ana).getByRole("link", { name: "Ficha", exact: true })).toHaveCount(0);
@@ -674,13 +675,10 @@ test("DoD F5: en el móvil, Ana tira desde su ficha y todos lo ven bajo «Sesió
   await expect(brunoLog.getByText("En directo")).toBeVisible({ timeout: 15_000 });
   const tonight = brunoLog.getByRole("region", { name: night });
 
-  // Ana, en el móvil: "Ficha" en la barra de abajo y el botón de tirada de su ficha
+  // Ana, en el móvil: «Personajes» en la barra de abajo y el botón de tirada de su ficha
   await ana.goto("/w/eldoria");
   await playAs(ana, "Lyra · Los Lobos");
-  await ana
-    .getByRole("navigation", { name: "Navegación" })
-    .getByRole("link", { name: "Ficha" })
-    .tap();
+  await openSheet(ana, "Lyra", false);
   await ana.waitForURL("**/fichas/**");
   await expect(ana.locator('[data-live-sheet="on"]')).toBeAttached({ timeout: 15_000 });
   await ana.getByRole("button", { name: "Tirar STR" }).first().tap();
@@ -701,6 +699,7 @@ test("DoD F5: en el móvil, Ana tira desde su ficha y todos lo ven bajo «Sesió
 
   // Con la casilla tildada, esa tirada sí la ve Bruno
   await showIt.check();
+  await gmDice.getByRole("button", { name: "Sumar un d12" }).click();
   await gmDice.getByRole("button", { name: "Tirar 1d12" }).click();
   await expect(tonight).toContainText("1d12", { timeout: 15_000 });
 

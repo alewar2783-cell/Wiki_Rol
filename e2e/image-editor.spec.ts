@@ -14,7 +14,6 @@ import {
   shown,
   solidPng,
   startEditing,
-  tree,
   watchLeaks,
 } from "./helpers";
 
