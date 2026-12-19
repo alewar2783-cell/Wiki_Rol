@@ -34,3 +34,20 @@ describe("filterCatalog", () => {
     expect(types("dragon")).toEqual([]);
   });
 });
+
+describe("los bloques que se esperan de un editor como Notion", () => {
+  it.each([
+    ["título", "heading_1"],
+    ["viñetas", "bulleted_item"],
+    ["numerada", "numbered_item"],
+    ["tarea", "todo_item"],
+    ["cita", "quote"],
+    ["aviso", "callout"],
+    ["separador", "divider"],
+    ["plegable", "toggle"],
+    ["código", "code"],
+    ["tabla", "table"],
+  ])("«/%s» encuentra %s", (query, type) => {
+    expect(types(query)).toContain(type);
+  });
+});
