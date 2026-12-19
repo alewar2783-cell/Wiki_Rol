@@ -82,6 +82,9 @@ export const boardViewSchema = z.object({
       label: z.string(),
       color: z.enum(EDGE_COLORS),
       directed: z.boolean(),
+      /** Vínculo de la plantilla de un árbol; null en un lienzo. */
+      type: z.string().nullable(),
+      bothWays: z.boolean(),
       manage: manage.optional(),
     }),
   ),
@@ -142,7 +145,8 @@ export const updateBoardInput = z
 
 export const destinationInput = z.discriminatedUnion("type", [
   z.object({ type: z.literal("page"), pageId: uuid }),
-  z.object({ type: z.literal("board"), boardId: uuid, x: coord, y: coord }),
+  // `id`: el que ya eligió quien dibuja (para que «deshacer» devuelva el mismo nodo)
+  z.object({ type: z.literal("board"), boardId: uuid, x: coord, y: coord, id: uuid.optional() }),
 ]);
 
 export const placedInput = z.discriminatedUnion("type", [
@@ -165,16 +169,26 @@ const edgeFields = {
   label: z.string().trim().max(60).default(""),
   color: z.enum(EDGE_COLORS).default("gold"),
   directed: z.boolean().default(false),
+  type: z.string().trim().min(1).max(30).nullable().default(null),
+  bothWays: z.boolean().default(false),
 };
 
 export const connectInput = z
-  .object({ from: uuid, to: uuid, ...edgeFields, visibility: visibilityInput.optional() })
-  .refine((v) => v.from !== v.to);
+  .object({
+    id: uuid.optional(),
+    from: uuid,
+    to: uuid,
+    ...edgeFields,
+    visibility: visibilityInput.optional(),
+  })
+  .refine((v) => v.from !== v.to && (v.directed || !v.bothWays));
 
 export const updateEdgeInput = z.object({
   label: z.string().trim().max(60).optional(),
   color: z.enum(EDGE_COLORS).optional(),
   directed: z.boolean().optional(),
+  type: z.string().trim().min(1).max(30).nullable().optional(),
+  bothWays: z.boolean().optional(),
   visibility: visibilityInput.optional(),
   /** Invierte la dirección. */
   swap: z.boolean().optional(),

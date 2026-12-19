@@ -24,7 +24,18 @@ const board = {
     },
     { id: ID(5), x: 0, y: 0, note: "Ojo", card: null },
   ],
-  edges: [{ id: ID(6), source: ID(3), target: ID(5), label: "", color: "gold", directed: false }],
+  edges: [
+    {
+      id: ID(6),
+      source: ID(3),
+      target: ID(5),
+      label: "",
+      color: "gold",
+      directed: false,
+      type: null,
+      bothWays: false,
+    },
+  ],
 };
 
 beforeEach(() => {

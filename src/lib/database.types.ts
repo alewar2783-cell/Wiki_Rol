@@ -191,14 +191,14 @@ isOneToOne: false
                   ]
                 },"board_edges": {
                   Row: {
-                    "board_id": string,"color": string,"created_at": string,"created_by": string | null,"directed": boolean,"eff_owner_user_id": string | null,"eff_visibility": Database["public"]['Enums']["visibility_level"],"eff_visible_to": (string)[],"from_node_id": string,"id": string,"label": string,"to_node_id": string,"visibility": Database["public"]['Enums']["visibility_level"],"visible_to": (string)[],"world_id": string
+                    "board_id": string,"both_ways": boolean,"color": string,"created_at": string,"created_by": string | null,"directed": boolean,"eff_owner_user_id": string | null,"eff_visibility": Database["public"]['Enums']["visibility_level"],"eff_visible_to": (string)[],"from_node_id": string,"id": string,"label": string,"to_node_id": string,"type": string | null,"visibility": Database["public"]['Enums']["visibility_level"],"visible_to": (string)[],"world_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "board_id": string,"color"?: string,"created_at"?: string,"created_by"?: string | null,"directed"?: boolean,"eff_owner_user_id"?: string | null,"eff_visibility"?: Database["public"]['Enums']["visibility_level"],"eff_visible_to"?: (string)[],"from_node_id": string,"id"?: string,"label"?: string,"to_node_id": string,"visibility"?: Database["public"]['Enums']["visibility_level"],"visible_to"?: (string)[],"world_id": string
+                    "board_id": string,"both_ways"?: boolean,"color"?: string,"created_at"?: string,"created_by"?: string | null,"directed"?: boolean,"eff_owner_user_id"?: string | null,"eff_visibility"?: Database["public"]['Enums']["visibility_level"],"eff_visible_to"?: (string)[],"from_node_id": string,"id"?: string,"label"?: string,"to_node_id": string,"type"?: string | null,"visibility"?: Database["public"]['Enums']["visibility_level"],"visible_to"?: (string)[],"world_id": string
                   }
                   Update: {
-                    "board_id"?: string,"color"?: string,"created_at"?: string,"created_by"?: string | null,"directed"?: boolean,"eff_owner_user_id"?: string | null,"eff_visibility"?: Database["public"]['Enums']["visibility_level"],"eff_visible_to"?: (string)[],"from_node_id"?: string,"id"?: string,"label"?: string,"to_node_id"?: string,"visibility"?: Database["public"]['Enums']["visibility_level"],"visible_to"?: (string)[],"world_id"?: string
+                    "board_id"?: string,"both_ways"?: boolean,"color"?: string,"created_at"?: string,"created_by"?: string | null,"directed"?: boolean,"eff_owner_user_id"?: string | null,"eff_visibility"?: Database["public"]['Enums']["visibility_level"],"eff_visible_to"?: (string)[],"from_node_id"?: string,"id"?: string,"label"?: string,"to_node_id"?: string,"type"?: string | null,"visibility"?: Database["public"]['Enums']["visibility_level"],"visible_to"?: (string)[],"world_id"?: string
                   }
                   Relationships: [
                     {

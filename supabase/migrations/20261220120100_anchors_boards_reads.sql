@@ -182,7 +182,8 @@ begin
     'edges', (
       select coalesce(jsonb_agg(
                jsonb_build_object('id', ve.id, 'source', ve.from_node_id, 'target', ve.to_node_id,
-                                  'label', ve.label, 'color', ve.color, 'directed', ve.directed)
+                                  'label', ve.label, 'color', ve.color, 'directed', ve.directed,
+                                  'type', ve.type, 'bothWays', ve.both_ways)
                || case when s.sees_all then jsonb_build_object('manage', jsonb_build_object(
                          'visibility', ve.visibility, 'visibleTo', to_jsonb(ve.visible_to)))
                        else '{}'::jsonb end

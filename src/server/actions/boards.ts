@@ -193,14 +193,14 @@ export async function place(
   const extra = visibilityColumns(vis.data);
 
   if (to.data.type === "board") {
-    const { boardId, x, y } = to.data;
+    const { boardId, x, y, id } = to.data;
     const content =
       what.data.type === "note"
         ? { note: what.data.text }
         : { [REF_COLUMN[what.data.type]]: what.data.id };
     const { data, error } = await supabase
       .from("board_nodes")
-      .insert({ ...world, board_id: boardId, x, y, ...content, ...extra })
+      .insert({ ...world, ...(id ? { id } : {}), board_id: boardId, x, y, ...content, ...extra })
       .select("id")
       .single();
     if (!error) return done(data.id);
@@ -328,10 +328,11 @@ export async function connect(
   const gm = await gmWorld(worldSlug);
   if ("error" in gm) return gm.error;
   const supabase = await createSupabaseServerClient();
-  const { from, to, label, color, directed, visibility } = parsed.data;
+  const { id, from, to, label, color, directed, type, bothWays, visibility } = parsed.data;
   const { data, error } = await supabase
     .from("board_edges")
     .insert({
+      ...(id ? { id } : {}),
       world_id: gm.world.id,
       board_id: boardId,
       from_node_id: from,
@@ -339,6 +340,8 @@ export async function connect(
       label,
       color,
       directed,
+      type,
+      both_ways: bothWays,
       ...visibilityColumns(visibility),
     })
     .select("id")
@@ -357,7 +360,7 @@ export async function updateEdge(
   const gm = await gmWorld(worldSlug);
   if ("error" in gm) return gm.error;
   const supabase = await createSupabaseServerClient();
-  const { swap, visibility, label, color, directed } = parsed.data;
+  const { swap, visibility, label, color, directed, type, bothWays } = parsed.data;
 
   let ends = {};
   if (swap) {
@@ -375,6 +378,11 @@ export async function updateEdge(
     ...(label === undefined ? {} : { label }),
     ...(color === undefined ? {} : { color }),
     ...(directed === undefined ? {} : { directed }),
+    // sin punta no hay «ambas puntas»
+    ...(bothWays === undefined && directed !== false
+      ? {}
+      : { both_ways: directed === false ? false : bothWays }),
+    ...(type === undefined ? {} : { type }),
     ...visibilityColumns(visibility),
     ...ends,
   };

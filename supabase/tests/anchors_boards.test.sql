@@ -4,7 +4,7 @@
 -- nombre o el texto: ninguna respuesta a un jugador puede contenerlo, ni su id.
 -- Mundo B: otro GM.
 begin;
-select plan(56);
+select plan(58);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('11111111-1111-1111-1111-111111111111', 'gm@test.local', '{"full_name": "GM"}'),
@@ -297,6 +297,15 @@ select is(public.get_page_links(pg_temp.w(), pg_temp.pid('Aldric'), 'f1000000-00
 select pg_temp.ana();
 select is(public.get_board(pg_temp.w(), pg_temp.bid('Intriga'), 'f2000000-0000-0000-0000-000000000000'),
           (select body from out where who = 'ana' and what = 'board'), 'a un jugador «Ver como» se le ignora');
+
+-- ── Árbol: vínculo y puntas ──────────────────────────────────────────────
+select pg_temp.gm();
+select throws_ok($$ update public.board_edges set both_ways = true where label = 'amigos' $$, '23514', null,
+  'ambas puntas exigen que haya punta');
+update public.board_edges set directed = true, both_ways = true, type = 'hijo' where label = 'amigos';
+select is((select (e->>'type') || ',' || (e->>'bothWays') from jsonb_array_elements(
+  public.get_board(pg_temp.w(), pg_temp.bid('Intriga'))->'edges') e where e->>'label' = 'amigos'),
+  'hijo,true', 'la conexión guarda su vínculo y sus puntas');
 
 -- ── Mover, papelera, borrar sin perder lo referenciado ───────────────────
 select pg_temp.gm();

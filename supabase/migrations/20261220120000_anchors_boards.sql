@@ -114,6 +114,10 @@ create table public.board_edges (
   color text not null default 'gold' check (color in (
     'gold', 'red', 'green', 'blue', 'purple', 'white', 'black', 'gray')),
   directed boolean not null default false,
+  -- Para el árbol de relaciones: el vínculo de la plantilla («hijo», «pareja»…) y la punta en ambos
+  -- extremos. Son datos de dibujo, no de seguridad: la visibilidad sigue siendo la de la conexión.
+  type text check (type is null or char_length(type) between 1 and 30),
+  both_ways boolean not null default false check (not both_ways or directed),
   visibility public.visibility_level not null default 'gm' check (visibility <> 'private'),
   visible_to uuid[] not null default '{}',
   eff_visibility public.visibility_level not null default 'gm',
@@ -479,10 +483,11 @@ grant insert (id, world_id, board_id, ref_page_id, ref_map_id, ref_dungeon_id, r
   on public.board_nodes to authenticated;
 grant update (note, x, y, visibility, visible_to) on public.board_nodes to authenticated;
 
-grant insert (id, world_id, board_id, from_node_id, to_node_id, label, color, directed,
-              visibility, visible_to)
+grant insert (id, world_id, board_id, from_node_id, to_node_id, label, color, directed, type,
+              both_ways, visibility, visible_to)
   on public.board_edges to authenticated;
-grant update (from_node_id, to_node_id, label, color, directed, visibility, visible_to)
+grant update (from_node_id, to_node_id, label, color, directed, type, both_ways, visibility,
+              visible_to)
   on public.board_edges to authenticated;
 
 revoke execute on function public.require_world_gm(uuid), public.card_exists(uuid, uuid, uuid, uuid, uuid),
