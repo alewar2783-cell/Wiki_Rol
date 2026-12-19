@@ -1,7 +1,7 @@
 "use client";
 
 import { PlayIcon } from "@/components/icons/play";
-import { SquareIcon } from "@/components/icons/square";
+import { StopFillIcon } from "@/components/icons/stop-fill";
 import { type FormEvent, useState, useTransition } from "react";
 import { es } from "@/i18n/es";
 import { endSession, startSession } from "@/server/actions/sessions";
@@ -52,7 +52,7 @@ export function SessionControls({
           onClick={() => run(endSession)}
           className="border-wiki-border hover:border-wiki-danger rounded-wiki flex items-center gap-1 self-start border px-2 py-1 text-xs disabled:opacity-50"
         >
-          <SquareIcon size={12} aria-hidden /> {busy ? es.sessions.ending : es.sessions.end}
+          <StopFillIcon size={12} aria-hidden /> {busy ? es.sessions.ending : es.sessions.end}
         </button>
       ) : (
         <form onSubmit={submit} className="flex flex-wrap items-end gap-1">

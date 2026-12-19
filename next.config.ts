@@ -9,6 +9,9 @@ const nextConfig: NextConfig = {
   },
   partialPrefetching: true,
   experimental: {
+    // `next build` empieza siempre de cero. Con la caché de la compilación anterior (Vercel la guarda entre publicaciones),
+    // Turbopack dejó pasar el CSS viejo al cambiar globals.css junto con theme-tokens.css. Cuesta unos 6 segundos.
+    turbopackFileSystemCacheForBuild: false,
     // Las imágenes del editor (F2.5) se suben ya comprimidas a WebP; 6 MB deja margen
     // para la imagen (máx. 5 MB, límite del bucket) más su miniatura
     serverActions: { bodySizeLimit: "6mb" },
