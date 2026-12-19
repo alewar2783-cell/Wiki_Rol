@@ -63,7 +63,8 @@ export function cellText(column: Column, entry: Entry): string {
   return columnText(column, entry.cells[column.id]);
 }
 
-function cellNumber(column: Column, entry: Entry): number | null {
+/** Un valor numérico para ordenar o sumar (número, día de una fecha, casilla 0/1); null si está vacío. */
+export function cellNumber(column: Column, entry: Entry): number | null {
   const value = entry.cells[column.id];
   if (column.type === "number") return typeof value?.number === "number" ? value.number : null;
   if (column.type === "date") return typeof value?.day === "number" ? value.day : null;
@@ -71,32 +72,51 @@ function cellNumber(column: Column, entry: Entry): number | null {
   return null;
 }
 
-/** Ordena sin cambiar la lista original. Las celdas vacías van siempre al final. */
+/** Compara dos entradas por un criterio; 0 si empatan. Las celdas vacías van siempre al final. */
+function compareBy(column: Column | undefined, sign: number, a: Entry, b: Entry): number {
+  if (!column) return sign * collator.compare(a.title, b.title);
+  if (["number", "checkbox", "date"].includes(column.type)) {
+    const x = cellNumber(column, a);
+    const y = cellNumber(column, b);
+    if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1;
+    return sign * (x - y);
+  }
+  const x = cellText(column, a);
+  const y = cellText(column, b);
+  if (!x || !y) return x === y ? 0 : x ? -1 : 1;
+  return sign * collator.compare(x, y);
+}
+
+/**
+ * Ordena por varios criterios, en orden (el segundo desempata el primero). Sin cambiar la lista
+ * original. Un criterio cuya columna no llegó ordena por el nombre. Al final desempatan el nombre
+ * y el id, para que el resultado no dependa del orden de entrada.
+ */
+export function sortEntriesBy(
+  entries: readonly Entry[],
+  columns: readonly Column[],
+  sorts: readonly Sort[],
+) {
+  const keys = sorts.map((sort) => ({
+    column: columns.find((item) => item.id === sort.by),
+    sign: sort.dir === "desc" ? -1 : 1,
+  }));
+  return [...entries].sort((a, b) => {
+    for (const key of keys) {
+      const result = compareBy(key.column, key.sign, a, b);
+      if (result !== 0) return result;
+    }
+    return collator.compare(a.title, b.title) || a.id.localeCompare(b.id);
+  });
+}
+
+/** Ordena por un criterio (o por nombre si es null). Las celdas vacías van siempre al final. */
 export function sortEntries(
   entries: readonly Entry[],
   columns: readonly Column[],
   sort: Sort | null,
 ) {
-  const list = [...entries];
-  const column = columns.find((item) => item.id === sort?.by);
-  const sign = sort?.dir === "desc" ? -1 : 1;
-  const numeric = ["number", "checkbox", "date"].includes(column?.type ?? "");
-  return list.sort((a, b) => {
-    if (!sort || !column) {
-      return sign * collator.compare(a.title, b.title) || a.id.localeCompare(b.id);
-    }
-    if (numeric) {
-      const x = cellNumber(column, a);
-      const y = cellNumber(column, b);
-      if (x === null || y === null)
-        return x === y ? collator.compare(a.title, b.title) : x === null ? 1 : -1;
-      return sign * (x - y) || collator.compare(a.title, b.title);
-    }
-    const x = cellText(column, a);
-    const y = cellText(column, b);
-    if (!x || !y) return x === y ? collator.compare(a.title, b.title) : x ? -1 : 1;
-    return sign * collator.compare(x, y) || collator.compare(a.title, b.title);
-  });
+  return sortEntriesBy(entries, columns, sort ? [sort] : []);
 }
 
 /** Un rango de números; `open` = sin incluir el extremo ("<5" no incluye el 5). */
