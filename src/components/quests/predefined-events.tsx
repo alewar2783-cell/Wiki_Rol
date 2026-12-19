@@ -151,7 +151,7 @@ export function PredefinedPanelView({
         <p className="text-wiki-muted">{text.noPlaythroughs}</p>
       ) : (
         <>
-          <label className="flex flex-col gap-1 sm:max-w-sm">
+          <label className="flex flex-col gap-1 pane-sm:max-w-sm">
             <span className={heading}>{text.playthrough}</span>
             <select
               value={playthroughId}

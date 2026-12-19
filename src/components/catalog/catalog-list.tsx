@@ -2,7 +2,7 @@
 
 import { SparkleIcon } from "@/components/icons/sparkle";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/components/panels/panel-context";
 import { type ReactNode, useState, useTransition } from "react";
 import { useItemFilters } from "@/components/character-sheet/inventory/item-filters";
 import { es } from "@/i18n/es";
@@ -150,12 +150,15 @@ export function CatalogList({
           <thead className="text-wiki-muted border-wiki-border border-b text-xs">
             <tr>
               {sortable("name", t.columns.name)}
-              {sortable("quantity", t.columns.quantity, "hidden md:table-cell")}
-              {sortable("uses", t.columns.uses, "hidden md:table-cell")}
-              <th scope="col" className="hidden px-1.5 py-1 text-left font-semibold md:table-cell">
+              {sortable("quantity", t.columns.quantity, "hidden pane-md:table-cell")}
+              {sortable("uses", t.columns.uses, "hidden pane-md:table-cell")}
+              <th
+                scope="col"
+                className="hidden px-1.5 py-1 text-left font-semibold pane-md:table-cell"
+              >
                 {t.columns.types}
               </th>
-              {sortable("rarity", t.columns.rarity, "hidden md:table-cell")}
+              {sortable("rarity", t.columns.rarity, "hidden pane-md:table-cell")}
               {visibleToggle && (
                 <th scope="col" className="px-1.5 py-1 text-left font-semibold">
                   {t.catalog.visible}
@@ -190,10 +193,12 @@ export function CatalogList({
                     </span>
                   )}
                 </td>
-                <td className="hidden px-1.5 py-1 tabular-nums md:table-cell">{item.quantity}</td>
-                <td className="hidden px-1.5 py-1 tabular-nums md:table-cell">{item.uses}</td>
-                <td className="hidden px-1.5 py-1 md:table-cell">{item.types.join(", ")}</td>
-                <td className="hidden px-1.5 py-1 md:table-cell">{item.rarity}</td>
+                <td className="hidden px-1.5 py-1 tabular-nums pane-md:table-cell">
+                  {item.quantity}
+                </td>
+                <td className="hidden px-1.5 py-1 tabular-nums pane-md:table-cell">{item.uses}</td>
+                <td className="hidden px-1.5 py-1 pane-md:table-cell">{item.types.join(", ")}</td>
+                <td className="hidden px-1.5 py-1 pane-md:table-cell">{item.rarity}</td>
                 {visibleToggle && <td className="px-1.5 py-1">{visibleToggle(item)}</td>}
                 {action && <td className="px-1.5 py-1">{action(item)}</td>}
               </tr>

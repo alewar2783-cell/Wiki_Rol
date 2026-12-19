@@ -1,7 +1,7 @@
 "use client";
 
 import { ImageIcon } from "@/components/icons/image";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/components/panels/panel-context";
 import { useState } from "react";
 import { useImageUpload } from "@/components/editor/use-image-upload";
 import { es } from "@/i18n/es";

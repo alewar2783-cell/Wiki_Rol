@@ -57,16 +57,16 @@ export function MonthView({
   return (
     <div
       data-view="grid"
-      className="grid gap-0.5 sm:gap-1"
+      className="grid gap-0.5 pane-sm:gap-1"
       style={{ gridTemplateColumns: `repeat(${weekdays.length}, minmax(0, 1fr))` }}
     >
       {weekdays.map((name, index) => (
         <div key={index} className="text-wiki-muted truncate text-center text-xs font-semibold">
           {/* En el celular no entra el nombre entero */}
-          <span aria-hidden className="sm:hidden">
+          <span aria-hidden className="pane-sm:hidden">
             {name.slice(0, 3)}
           </span>
-          <span className="sr-only sm:not-sr-only">{name}</span>
+          <span className="sr-only pane-sm:not-sr-only">{name}</span>
         </div>
       ))}
       {Array.from({ length: leading }, (_, index) => (

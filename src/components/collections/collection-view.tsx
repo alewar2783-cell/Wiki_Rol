@@ -343,7 +343,7 @@ export function CollectionView({
                   state.kind === kind ? "bg-wiki-panel text-wiki-accent" : "text-wiki-muted"
                 }`}
               >
-                <Icon size={14} /> <span className="hidden sm:inline">{label}</span>
+                <Icon size={14} /> <span className="hidden pane-sm:inline">{label}</span>
               </button>
             );
           })}

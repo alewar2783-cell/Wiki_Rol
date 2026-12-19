@@ -1,0 +1,284 @@
+import "server-only";
+import { es } from "@/i18n/es";
+import { pageHref } from "@/lib/page-path";
+import type { Card, CardGroup, Section } from "@/lib/panels/cards";
+import { listPlayerDungeons } from "@/server/queries/dungeon-player";
+import { listDungeons } from "@/server/queries/dungeons";
+import { getMapList } from "@/server/queries/maps";
+import type { TreeNode } from "@/server/queries/pages";
+import { type GmRequest, getGmRequests } from "@/server/queries/requests";
+import type { WorldContext } from "@/server/queries/worlds";
+import { createSupabaseServerClient } from "@/server/supabase";
+
+// Las tarjetas del marco: todo lo que la persona puede abrir en un panel, con su título. Sale de las mismas consultas que
+// las pantallas (la base filtra); en «Ver como…» se recorta a lo que ve ese personaje. Si algo falla, falta en la lista: no
+// se rompe ninguna página del mundo.
+
+const text = es.panels;
+const ANSWERED_SHOWN = 12;
+
+type SheetRow = {
+  id: string;
+  participationId: string;
+  pageId: string | null;
+  character: string;
+  playthrough: string;
+};
+
+async function listSheets(worldId: string): Promise<SheetRow[]> {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("character_sheets")
+    .select(
+      "id, participations!character_sheets_participation_id_world_id_fkey ( id, sheet_page_id, playthroughs ( name ), characters ( name ) )",
+    )
+    .eq("world_id", worldId)
+    .eq("kind", "character");
+  return (data ?? [])
+    .flatMap((row) =>
+      row.participations
+        ? [
+            {
+              id: row.id,
+              participationId: row.participations.id,
+              pageId: row.participations.sheet_page_id,
+              character: row.participations.characters?.name ?? "—",
+              playthrough: row.participations.playthroughs?.name ?? "—",
+            },
+          ]
+        : [],
+    )
+    .sort(
+      (a, b) =>
+        a.playthrough.localeCompare(b.playthrough, "es") ||
+        a.character.localeCompare(b.character, "es"),
+    );
+}
+
+/** Las páginas del árbol, en orden, con su carpeta como línea chica. */
+function pageCards(worldSlug: string, nodes: TreeNode[], path: string): Card[] {
+  return nodes.flatMap((node) => [
+    {
+      href: pageHref(worldSlug, node.id, node.title),
+      id: node.id,
+      title: node.title,
+      kind: node.ownCollectionId ? "collection" : node.kind === "folder" ? "folder" : "page",
+      ...(path ? { note: path } : {}),
+      icon: node.icon,
+      visibility: node.visibility,
+      unknown: !node.knownByActive,
+    } satisfies Card,
+    ...pageCards(worldSlug, node.children, path ? `${path} / ${node.title}` : node.title),
+  ]);
+}
+
+export async function getWorkspaceCards({
+  world,
+  viewAs,
+  tree,
+  hasSimulator,
+}: {
+  world: WorldContext;
+  viewAs: { id: string } | null;
+  tree: TreeNode[];
+  hasSimulator: boolean;
+}): Promise<{ cards: Card[]; sections: Section[] }> {
+  const root = `/w/${world.slug}`;
+  const editing = world.myRole === "gm" && !viewAs;
+  const [allSheets, maps, dungeons, requests] = await Promise.all([
+    listSheets(world.id).catch((): SheetRow[] => []),
+    getMapList(world.id).catch(() => []),
+    editing
+      ? listDungeons(world.id).catch(() => [])
+      : listPlayerDungeons(world).then(
+          (result) => (result.status === "ok" ? result.data : []),
+          () => [],
+        ),
+    editing ? getGmRequests(world.id).catch((): GmRequest[] => []) : Promise.resolve([]),
+  ]);
+
+  const pages = pageCards(world.slug, tree, "");
+  const seen = new Set(pages.map((card) => card.id));
+  const sheets = viewAs
+    ? allSheets.filter((sheet) => sheet.pageId !== null && seen.has(sheet.pageId))
+    : allSheets;
+  const sheetCard = (sheet: SheetRow): Card => ({
+    href: `${root}/fichas/${sheet.id}`,
+    title: sheet.character,
+    kind: "sheet",
+    note: sheet.playthrough,
+  });
+  const mapCards = maps.map((map): Card => ({
+    href: `${root}/mapas/${map.id}`,
+    title: map.name,
+    kind: "map",
+  }));
+  const dungeonCards = dungeons.map((dungeon): Card => ({
+    href: `${root}/mazmorras/${dungeon.id}`,
+    title: dungeon.name,
+    kind: "dungeon",
+  }));
+  const tool = (path: string, kind: Card["kind"], title: string): Card => ({
+    href: `${root}/${path}`,
+    title,
+    kind,
+    tool: true,
+  });
+
+  const catalog = tool("catalogo", "catalog", es.nav.catalog);
+  const allMaps = tool("mapas", "maps", es.nav.maps);
+  const quests = tool("misiones", "quests", es.nav.quests);
+  const time = [
+    tool("calendario", "calendar", es.nav.calendar),
+    tool("linea", "timeline", es.nav.timeline),
+  ];
+  const allDungeons = tool("mazmorras", "dungeons", es.nav.dungeons);
+  const inbox = tool("solicitudes", "requests", es.nav.requests);
+  const graph = tool("grafo", "graph", text.graph);
+  const group = (title: string, cards: (Card | false)[]): CardGroup => ({
+    title,
+    cards: cards.filter((card) => card !== false),
+  });
+
+  if (editing) {
+    const simulator = tool("simulador", "simulator", es.nav.simulator);
+    const allSheetsCard = tool("fichas", "sheets", es.nav.sheets);
+    const requestCard = (request: GmRequest): Card => ({
+      href: `${root}/solicitudes/${request.id}`,
+      title: request.page.title,
+      kind: "request",
+      note: request.participationLabel,
+      tool: true,
+    });
+    const pending = requests.filter((request) => request.status === "pending");
+    const answered = requests.filter((request) => request.status !== "pending");
+    const byPlaythrough = Map.groupBy(sheets, (sheet) => sheet.playthrough);
+    const admin = [
+      tool("ajustes", "settings", es.nav.settings),
+      tool("ajustes/calendarios", "calendars", text.kinds.calendars),
+      tool("papelera", "trash", es.pages.trashTitle),
+      tool("auditoria", "audit", es.audit.title),
+    ];
+    return {
+      cards: [
+        ...pages,
+        ...sheets.map(sheetCard),
+        ...mapCards,
+        ...dungeonCards,
+        graph,
+        allMaps,
+        quests,
+        ...time,
+        allDungeons,
+        ...(hasSimulator ? [simulator] : []),
+        allSheetsCard,
+        catalog,
+        inbox,
+        ...requests.map(requestCard),
+        ...admin,
+      ],
+      sections: [
+        { id: "wiki", title: text.sections.wiki, groups: [] },
+        {
+          id: "people",
+          title: text.sections.people,
+          groups: [
+            ...[...byPlaythrough].map(([name, list]) =>
+              group(
+                name,
+                list.map((sheet) => ({ ...sheetCard(sheet), note: undefined })),
+              ),
+            ),
+            group(text.groups.reference, [allSheetsCard, catalog]),
+          ],
+        },
+        {
+          id: "world",
+          title: text.sections.world,
+          groups: [
+            group(text.groups.maps, [...mapCards, allMaps]),
+            group(text.groups.quests, [quests]),
+            group(text.groups.time, time),
+          ],
+        },
+        {
+          id: "dungeons",
+          title: text.sections.dungeons,
+          groups: [
+            group(text.groups.dungeons, [...dungeonCards, allDungeons]),
+            group(text.groups.tools, [hasSimulator && simulator]),
+          ],
+        },
+        {
+          id: "requests",
+          title: text.sections.requests,
+          count: pending.length,
+          groups: [
+            group(text.groups.pending, pending.map(requestCard)),
+            group(text.groups.answered, [
+              ...answered.slice(0, ANSWERED_SHOWN).map(requestCard),
+              inbox,
+            ]),
+          ],
+        },
+      ],
+    };
+  }
+
+  // Jugador (o el GM «viendo como» uno)
+  const mine = new Set(world.myParticipations.map((one) => one.id));
+  if (viewAs) mine.add(viewAs.id);
+  const active = world.myParticipations.find((one) => one.id === world.activeParticipationId);
+  const journal: Card | null = viewAs
+    ? null
+    : {
+        href: active?.journalPageId ? pageHref(world.slug, active.journalPageId) : `${root}/diario`,
+        title: es.journals.myJournal,
+        kind: "journal",
+        tool: true,
+      };
+  return {
+    cards: [
+      ...pages,
+      ...sheets.map(sheetCard),
+      ...mapCards,
+      ...dungeonCards,
+      graph,
+      allMaps,
+      quests,
+      ...time,
+      ...(dungeonCards.length > 0 ? [allDungeons] : []),
+      catalog,
+      inbox,
+      ...(journal ? [journal] : []),
+    ],
+    sections: [
+      { id: "wiki", title: text.sections.wiki, groups: [] },
+      {
+        id: "people",
+        title: text.sections.people,
+        groups: [
+          group(text.groups.mine, [
+            ...sheets.filter((sheet) => mine.has(sheet.participationId)).map(sheetCard),
+            journal ?? false,
+          ]),
+          group(
+            text.groups.party,
+            sheets.filter((sheet) => !mine.has(sheet.participationId)).map(sheetCard),
+          ),
+          group(text.groups.reference, [catalog]),
+        ],
+      },
+      {
+        id: "world",
+        title: text.sections.adventure,
+        groups: [
+          group(text.groups.maps, [...mapCards, allMaps]),
+          group(text.groups.quests, [quests, inbox]),
+          group(text.groups.time, time),
+          group(text.groups.dungeons, dungeonCards),
+        ],
+      },
+    ],
+  };
+}

@@ -2,7 +2,7 @@
 
 import { PlusIcon } from "@/components/icons/plus";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/components/panels/panel-context";
 import { useState, useTransition } from "react";
 import { es } from "@/i18n/es";
 import {

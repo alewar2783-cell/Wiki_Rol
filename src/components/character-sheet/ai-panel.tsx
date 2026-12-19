@@ -37,7 +37,7 @@ export function AiPanel({ file }: { file: string }) {
   }
 
   const button =
-    "border-wiki-border rounded-wiki hover:bg-wiki-hover flex min-h-11 flex-1 items-center justify-center gap-2 border px-3 text-sm sm:flex-none";
+    "border-wiki-border rounded-wiki hover:bg-wiki-hover flex min-h-11 flex-1 items-center justify-center gap-2 border px-3 text-sm pane-sm:flex-none";
   return (
     <section
       aria-labelledby="sheet-ai-title"

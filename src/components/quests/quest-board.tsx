@@ -50,7 +50,7 @@ export function QuestBoard({
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      <label className="flex flex-col gap-1 sm:max-w-sm">
+      <label className="flex flex-col gap-1 pane-sm:max-w-sm">
         <span className={heading}>{text.playthrough}</span>
         <select
           value={playthrough.id}
@@ -103,7 +103,7 @@ export function QuestBoard({
           return (
             <li
               key={quest.id}
-              className="border-wiki-border rounded-wiki flex min-w-0 flex-col gap-2 border p-2 text-sm sm:flex-row sm:items-center"
+              className="border-wiki-border rounded-wiki flex min-w-0 flex-col gap-2 border p-2 text-sm pane-sm:flex-row pane-sm:items-center"
             >
               <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                 <span className="font-bold break-words">{quest.title}</span>
@@ -123,7 +123,7 @@ export function QuestBoard({
                 disabled={pending}
                 aria-label={text.state(quest.title)}
                 onChange={(event) => void change.request(quest, event.target.value as QuestStatus)}
-                className={`${field} sm:w-44`}
+                className={`${field} pane-sm:w-44`}
               >
                 {questStatuses.map((one) => (
                   <option key={one} value={one}>
@@ -132,7 +132,7 @@ export function QuestBoard({
                 ))}
               </select>
               {source === quest.id && error && (
-                <p role="alert" className="text-wiki-danger text-xs sm:basis-full">
+                <p role="alert" className="text-wiki-danger text-xs pane-sm:basis-full">
                   {error}
                 </p>
               )}

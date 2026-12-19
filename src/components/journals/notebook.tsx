@@ -127,7 +127,7 @@ export function Notebook({
                 {entry.badge}
               </div>
               {/* Plegada sigue montada (y oculta): el editor no pierde lo que se está guardando */}
-              <div hidden={!isOpen} className="flex flex-col gap-3 pt-3 md:pl-7">
+              <div hidden={!isOpen} className="flex flex-col gap-3 pt-3 pane-md:pl-7">
                 {entry.tools && (
                   <div className="flex flex-wrap items-center gap-3">{entry.tools}</div>
                 )}

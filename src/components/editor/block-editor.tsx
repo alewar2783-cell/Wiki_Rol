@@ -21,7 +21,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname } from "@/components/panels/panel-context";
 import { es } from "@/i18n/es";
 import { type CatalogItem, filterCatalog } from "@/lib/blocks/catalog";
 import { changedBlockIds, diffOps, HISTORY_LIMIT } from "@/lib/blocks/history";
@@ -1449,7 +1449,7 @@ export function BlockEditor({
         id={`b-${block.id}`}
         onDragOver={(event) => onDragOverRow(event, block.id)}
         onDrop={onDropHere}
-        className={`group relative flex items-start gap-2 ${depth === 0 ? "md:-ml-7" : ""} ${
+        className={`group relative flex items-start gap-2 ${depth === 0 ? "pane-md:-ml-7" : ""} ${
           blockRowSpacing[block.type] ?? ""
         } ${restrictedClass} ${dragId === block.id ? "opacity-40" : ""} ${
           drop?.id === block.id && drop.side !== "inside"

@@ -3,7 +3,7 @@
 import { TrashIcon } from "@/components/icons/trash";
 import { XIcon } from "@/components/icons/x";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/components/panels/panel-context";
 import { type ReactNode, useEffect, useState, useTransition } from "react";
 import { es } from "@/i18n/es";
 import type { EffectLine, EffectTarget } from "@/lib/sheets/effects";

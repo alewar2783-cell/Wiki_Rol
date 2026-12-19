@@ -207,7 +207,7 @@ export function EventForm({
         />
       </label>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 pane-sm:grid-cols-2">
         {(["start", "end"] as const).map((key) => (
           <fieldset key={key} className="flex min-w-0 flex-col gap-1">
             <legend className={`${heading} mb-1`}>{text[key]}</legend>

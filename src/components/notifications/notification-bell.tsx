@@ -100,13 +100,13 @@ export function NotificationBell({ worldSlug }: { worldSlug: string }) {
         aria-label={label}
         title={label}
         aria-expanded={open}
-        className="text-wiki-muted hover:text-wiki-text rounded-wiki relative p-2"
+        className="text-wiki-muted hover:bg-wiki-hover hover:text-wiki-text rounded-wiki relative grid size-11 place-items-center md:size-9"
       >
         <BellIcon size={20} />
         {count > 0 && (
           <span
             aria-hidden
-            className="bg-wiki-accent text-wiki-bg absolute top-0.5 right-0.5 min-w-4 rounded-full px-1 text-center text-[10px] leading-4 font-bold"
+            className="bg-wiki-accent text-wiki-bg absolute top-1 right-1 min-w-4 md:top-0 md:right-0 rounded-full px-1 text-center text-[10px] leading-4 font-bold"
           >
             {count > 9 ? "9+" : count}
           </span>

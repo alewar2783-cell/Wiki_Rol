@@ -145,7 +145,7 @@ export function QuestForm({
 
       {calendar ? (
         <div className="flex flex-col gap-1">
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 pane-sm:grid-cols-2">
             <fieldset className="flex min-w-0 flex-col gap-1">
               <legend className={`${heading} mb-1`}>{text.start}</legend>
               <DateInput calendar={calendar} value={start} onChange={setStart} />

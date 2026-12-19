@@ -2,6 +2,15 @@
 @import "../styles/theme-tokens.css";
 
 /*
+  Los cortes de las pantallas de un mundo miden el PANEL donde están, no la ventana: la misma página puede ocupar todo el
+  centro o un tercio. Lo que flota sobre toda la pantalla (barra, diálogos, menús) usa los de siempre (sm:, md:…).
+*/
+@custom-variant pane-sm (@container panel (width >= 30rem));
+@custom-variant pane-md (@container panel (width >= 34rem));
+@custom-variant pane-lg (@container panel (width >= 48rem));
+@custom-variant pane-xl (@container panel (width >= 64rem));
+
+/*
   Conecta los tokens con Tailwind: así se puede escribir "bg-wiki-panel" o "text-wiki-accent"
   en vez de colores sueltos. "inline" hace que Tailwind lea la variable en vivo,
   para que el tema de cada mundo pueda cambiarla.
@@ -26,6 +35,9 @@
   --color-wiki-decor: var(--wiki-decor);
 
   --radius-wiki: var(--wiki-radius);
+
+  /* Desde acá entran la lista y los dados abiertos a los dos lados (1180 px; en rem, para que ordene con los demás) */
+  --breakpoint-wide: 73.75rem;
 
   --font-display: var(--wiki-font-display);
   --font-read: var(--wiki-font-read);
@@ -82,6 +94,12 @@ body::before {
 /* Para superficies con un solo borde de acento (el callout): toman la sombra, pero no el grosor del borde */
 .wiki-shadow {
   box-shadow: var(--wiki-shadow);
+}
+
+/* Cada panel se desplaza por su cuenta: barras finas y del color del tema */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--wiki-panel-border) transparent;
 }
 
 /* Foco visible siempre (DESIGN §8) */

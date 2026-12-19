@@ -3,13 +3,12 @@
 import { CaretDownIcon } from "@/components/icons/caret-down";
 import { CaretRightIcon } from "@/components/icons/caret-right";
 import { EyeIcon } from "@/components/icons/eye";
-import { FileTextIcon } from "@/components/icons/file-text";
+import { ColumnsPlusRightIcon } from "@/components/icons/columns-plus-right";
 import { FolderIcon } from "@/components/icons/folder";
+import { FolderOpenIcon } from "@/components/icons/folder-open";
 import { LockSimpleIcon } from "@/components/icons/lock-simple";
-import { TableIcon } from "@/components/icons/table";
 import { WarningIcon } from "@/components/icons/warning";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import {
   type DragEvent,
   useEffect,
@@ -18,13 +17,24 @@ import {
   useSyncExternalStore,
   useTransition,
 } from "react";
+import { CardThumb } from "@/components/panels/card-icon";
 import { es } from "@/i18n/es";
+import { startCardDrag } from "@/lib/panels/drag";
 import { computeMove, type DropZone, zoneAt } from "@/lib/tree-move";
 import { movePage } from "@/server/actions/pages";
 import type { TreeNode } from "@/server/queries/pages";
 import { isPagePath, pageHref } from "@/lib/page-path";
 
-type Props = { nodes: TreeNode[]; worldSlug: string; isGm: boolean };
+type Props = {
+  nodes: TreeNode[];
+  worldSlug: string;
+  isGm: boolean;
+  /** Las direcciones abiertas: la del panel activo primero. */
+  open: string[];
+  /** Con otro orden que el hecho a mano no se puede mover nada de lugar. */
+  sorted?: boolean;
+  onOpenBeside?: ((href: string) => void) | undefined;
+};
 
 type Drop = { id: string; zone: DropZone };
 
@@ -86,8 +96,8 @@ type DragApi = {
 
 // Árbol de páginas del panel lateral (TREE-03). Ya llega filtrado por permisos desde el servidor;
 // aquí se dibuja, se resalta la página abierta y el GM puede arrastrar para mover (TREE-04).
-export function PageTree({ nodes, worldSlug, isGm }: Props) {
-  const pathname = usePathname();
+export function PageTree({ nodes, worldSlug, isGm, open, sorted = false, onOpenBeside }: Props) {
+  const current = open[0] ?? "";
   const [dragId, setDragId] = useState<string | null>(null);
   const [drop, setDrop] = useState<Drop | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -115,12 +125,12 @@ export function PageTree({ nodes, worldSlug, isGm }: Props) {
   // Al abrir una página, se despliega el camino hasta ella (si estaba plegado)
   useEffect(() => {
     const saved = parseCollapsed(readCollapsed(worldSlug));
-    const path = ancestorsOf(nodes, (id) => isPagePath(pathname, worldSlug, id));
+    const path = ancestorsOf(nodes, (id) => isPagePath(current, worldSlug, id));
     if (path.some((id) => saved.has(id))) {
       path.forEach((id) => saved.delete(id));
       writeCollapsed(worldSlug, saved);
     }
-  }, [nodes, worldSlug, pathname]);
+  }, [nodes, worldSlug, current]);
 
   if (nodes.length === 0) {
     return (
@@ -135,53 +145,55 @@ export function PageTree({ nodes, worldSlug, isGm }: Props) {
     setDrop(null);
   };
 
-  const dnd: DragApi | null = isGm
-    ? {
-        dragId,
-        drop,
-        start: (id) => {
-          setError(null);
-          setDragId(id);
-        },
-        over: (event, id) => {
-          if (!dragId) return;
-          event.preventDefault();
-          const rect = event.currentTarget.getBoundingClientRect();
-          const zone = zoneAt(event.clientY - rect.top, rect.height);
-          if (drop?.id !== id || drop.zone !== zone) setDrop({ id, zone });
-        },
-        release: (id) => {
-          const zone = drop?.id === id ? drop.zone : "inside";
-          const pageId = dragId;
-          end();
-          if (!pageId) return;
-          let move;
-          try {
-            move = computeMove(nodes, pageId, id, zone);
-          } catch {
-            setError(es.pages.errors.badMove);
-            return;
-          }
-          if (!move) return;
-          const { parentId, position } = move;
-          startTransition(async () => {
-            const result = await movePage(pageId, parentId, position);
-            setError(result.error);
-          });
-        },
-        end,
-      }
-    : null;
+  const dnd: DragApi | null =
+    isGm && !sorted
+      ? {
+          dragId,
+          drop,
+          start: (id) => {
+            setError(null);
+            setDragId(id);
+          },
+          over: (event, id) => {
+            if (!dragId) return;
+            event.preventDefault();
+            const rect = event.currentTarget.getBoundingClientRect();
+            const zone = zoneAt(event.clientY - rect.top, rect.height);
+            if (drop?.id !== id || drop.zone !== zone) setDrop({ id, zone });
+          },
+          release: (id) => {
+            const zone = drop?.id === id ? drop.zone : "inside";
+            const pageId = dragId;
+            end();
+            if (!pageId) return;
+            let move;
+            try {
+              move = computeMove(nodes, pageId, id, zone);
+            } catch {
+              setError(es.pages.errors.badMove);
+              return;
+            }
+            if (!move) return;
+            const { parentId, position } = move;
+            startTransition(async () => {
+              const result = await movePage(pageId, parentId, position);
+              setError(result.error);
+            });
+          },
+          end,
+        }
+      : null;
 
   return (
     <div className={pending ? "opacity-60" : undefined}>
       <TreeList
         nodes={nodes}
         worldSlug={worldSlug}
-        pathname={pathname}
-        depth={0}
+        open={open}
+        top
         dnd={dnd}
         fold={fold}
+        onOpenBeside={onOpenBeside}
       />
       {error && <p className="text-wiki-danger px-2 pt-1 text-xs">{error}</p>}
     </div>
@@ -199,23 +211,25 @@ function dropClass(dnd: DragApi | null, id: string): string {
 function TreeList({
   nodes,
   worldSlug,
-  pathname,
-  depth,
+  open: openPaths,
+  top = false,
   dnd,
   fold,
+  onOpenBeside,
 }: {
   nodes: TreeNode[];
   worldSlug: string;
-  pathname: string;
-  depth: number;
+  open: string[];
+  top?: boolean;
   dnd: DragApi | null;
   fold: FoldApi;
+  onOpenBeside: ((href: string) => void) | undefined;
 }) {
   return (
-    <ul>
+    <ul className={top ? "" : "border-wiki-border/60 ml-[18px] border-l pl-1.5"}>
       {nodes.map((node) => {
         const href = pageHref(worldSlug, node.id, node.title);
-        const active = isPagePath(pathname, worldSlug, node.id);
+        const index = openPaths.findIndex((path) => isPagePath(path, worldSlug, node.id));
         // Las entradas de una colección no se listan una por una: se ven en su tabla (F4)
         const children = node.ownCollectionId
           ? node.children.filter((child) => child.collectionId !== node.ownCollectionId)
@@ -225,33 +239,25 @@ function TreeList({
         const open = hasChildren && !fold.collapsed.has(node.id);
         return (
           <li key={node.id}>
-            <div className="flex items-center" style={{ paddingLeft: `${depth * 0.9}rem` }}>
-              {hasChildren ? (
-                <button
-                  type="button"
-                  onClick={() => fold.toggle(node.id)}
-                  aria-expanded={open}
-                  aria-label={open ? es.pages.collapse(node.title) : es.pages.expand(node.title)}
-                  className="text-wiki-muted hover:text-wiki-text flex h-6 w-5 shrink-0 items-center justify-center"
-                >
-                  {open ? <CaretDownIcon size={12} /> : <CaretRightIcon size={12} />}
-                </button>
-              ) : (
-                <span className="w-5 shrink-0" />
-              )}
+            <div
+              className={`rounded-wiki group relative flex items-center ${
+                index === 0
+                  ? "bg-wiki-selected"
+                  : index > 0
+                    ? "bg-wiki-panel"
+                    : "hover:bg-wiki-hover"
+              } ${dnd?.dragId === node.id ? "opacity-50" : ""} ${dropClass(dnd, node.id)}`}
+            >
               <Link
                 href={href}
-                aria-current={active ? "page" : undefined}
-                draggable={dnd !== null}
-                onDragStart={
-                  dnd
-                    ? (event) => {
-                        event.dataTransfer.effectAllowed = "move";
-                        event.dataTransfer.setData("application/x-wiki-page", node.id); // no "text/plain": el editor lo pegaría como texto
-                        dnd.start(node.id);
-                      }
-                    : undefined
-                }
+                aria-current={index === 0 ? "page" : undefined}
+                draggable
+                onDragStart={(event) => {
+                  startCardDrag(event, href);
+                  if (!dnd) return;
+                  event.dataTransfer.setData("application/x-wiki-page", node.id); // no "text/plain": el editor lo pegaría como texto
+                  dnd.start(node.id);
+                }}
                 onDragOver={dnd ? (event) => dnd.over(event, node.id) : undefined}
                 onDrop={
                   dnd
@@ -262,16 +268,19 @@ function TreeList({
                     : undefined
                 }
                 onDragEnd={dnd?.end}
-                className={`rounded-wiki flex min-w-0 flex-1 items-center gap-2 py-1 pr-2 pl-1 ${
-                  active ? "bg-wiki-selected text-wiki-accent" : "hover:bg-wiki-hover"
-                } ${dnd?.dragId === node.id ? "opacity-50" : ""} ${dropClass(dnd, node.id)}`}
+                className={`rounded-wiki flex min-h-12 min-w-0 flex-1 items-center gap-2.5 py-0.5 pr-1 pl-1 pane-md:min-h-[34px] ${
+                  node.kind === "folder" ? "text-wiki-text/85 font-semibold" : ""
+                }`}
               >
-                {node.ownCollectionId ? (
-                  <TableIcon size={14} className="text-wiki-decor shrink-0" />
-                ) : node.kind === "folder" ? (
-                  <FolderIcon size={14} className="text-wiki-decor shrink-0" />
+                {node.kind === "folder" && !node.ownCollectionId ? (
+                  <span className="text-wiki-muted grid size-7 shrink-0 place-items-center">
+                    {open ? <FolderOpenIcon size={18} /> : <FolderIcon size={18} />}
+                  </span>
                 ) : (
-                  <FileTextIcon size={14} className="text-wiki-muted shrink-0" />
+                  <CardThumb
+                    card={{ kind: node.ownCollectionId ? "collection" : "page", icon: node.icon }}
+                    worldSlug={worldSlug}
+                  />
                 )}
                 <span className="min-w-0 flex-1 truncate">{node.title}</span>
                 {entries > 0 && (
@@ -285,14 +294,14 @@ function TreeList({
                 {/* Indicadores para el GM (DESIGN §4) */}
                 {node.visibility === "gm" && (
                   <LockSimpleIcon
-                    size={12}
+                    size={14}
                     className="shrink-0 text-[var(--vis-gm)]"
                     aria-label={es.pages.badgeGm}
                   />
                 )}
                 {node.visibility === "custom" && (
                   <EyeIcon
-                    size={12}
+                    size={14}
                     className="shrink-0 text-[var(--vis-custom)]"
                     aria-label={es.pages.badgeCustom}
                   />
@@ -300,21 +309,43 @@ function TreeList({
                 {/* Para el jugador: el personaje activo no conoce esta página (R-02) */}
                 {!node.knownByActive && (
                   <WarningIcon
-                    size={12}
+                    size={14}
                     className="shrink-0 text-[var(--vis-unknown)]"
                     aria-label={es.pages.unknownBanner}
                   />
                 )}
               </Link>
+              {onOpenBeside && (
+                <button
+                  type="button"
+                  onClick={() => onOpenBeside(href)}
+                  aria-label={es.panels.openBeside(node.title)}
+                  title={es.panels.beside}
+                  className={besideButton}
+                >
+                  <ColumnsPlusRightIcon size={16} />
+                </button>
+              )}
+              {hasChildren && (
+                <button
+                  type="button"
+                  onClick={() => fold.toggle(node.id)}
+                  aria-expanded={open}
+                  aria-label={open ? es.pages.collapse(node.title) : es.pages.expand(node.title)}
+                  className="text-wiki-muted hover:text-wiki-text rounded-wiki grid h-12 w-11 shrink-0 place-items-center pane-md:h-[34px] pane-md:w-7"
+                >
+                  {open ? <CaretDownIcon size={14} /> : <CaretRightIcon size={14} />}
+                </button>
+              )}
             </div>
             {open && (
               <TreeList
                 nodes={children}
                 worldSlug={worldSlug}
-                pathname={pathname}
-                depth={depth + 1}
+                open={openPaths}
                 dnd={dnd}
                 fold={fold}
+                onOpenBeside={onOpenBeside}
               />
             )}
           </li>
@@ -323,3 +354,7 @@ function TreeList({
     </ul>
   );
 }
+
+/** «Abrir al lado»: aparece al pasar el mouse o con el teclado; en el celular no va, porque hay un panel por vez. */
+export const besideButton =
+  "text-wiki-muted hover:text-wiki-text rounded-wiki hidden size-7 shrink-0 place-items-center pane-md:group-hover:grid pane-md:group-focus-within:grid";

@@ -2,7 +2,7 @@
 
 import { PencilSimpleIcon } from "@/components/icons/pencil-simple";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/components/panels/panel-context";
 import { useEffect, useState } from "react";
 import { es } from "@/i18n/es";
 import { canEdit } from "@/lib/image-edit/export";

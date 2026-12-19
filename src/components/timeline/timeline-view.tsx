@@ -108,7 +108,7 @@ export function useTimelineView(
         const action = wheelAction(event);
         // el navegador, con Shift, desplazaría de costado: la página se mueve a mano
         if (action.kind === "page") {
-          window.scrollBy(0, action.pixels);
+          node.closest("[data-panel-scroll]")?.scrollBy(0, action.pixels);
           return;
         }
         const x = event.clientX - node.getBoundingClientRect().left;
@@ -295,7 +295,7 @@ export function TimelineControls({ view }: { view: TimelineView }) {
             {text.fit}
           </button>
           {/* sin rueda (pantallas angostas) no hace falta */}
-          <span className="text-wiki-muted hidden text-xs md:inline">{text.wheelHint}</span>
+          <span className="text-wiki-muted hidden text-xs pane-md:inline">{text.wheelHint}</span>
         </div>
       )}
     </div>
@@ -405,7 +405,7 @@ export function TimelinePanels({
       {grouped.length > 0 && (
         <section
           aria-label={text.cluster(grouped.length)}
-          className="border-wiki-border bg-wiki-panel rounded-wiki fixed inset-x-2 bottom-16 z-20 flex max-h-64 flex-col gap-1 overflow-y-auto border p-2 shadow-2xl md:sticky md:inset-x-0 md:bottom-2"
+          className="border-wiki-border bg-wiki-panel rounded-wiki sticky inset-x-0 bottom-2 z-20 flex max-h-64 flex-col gap-1 overflow-y-auto border p-2 shadow-2xl"
         >
           {grouped.map((event) => (
             <button

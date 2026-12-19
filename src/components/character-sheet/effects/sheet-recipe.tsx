@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/components/panels/panel-context";
 import { RecipeEditor } from "@/components/effects/recipe-editor";
 import { es } from "@/i18n/es";
 import type { EffectRecipe } from "@/lib/sheets/effects-recipe";

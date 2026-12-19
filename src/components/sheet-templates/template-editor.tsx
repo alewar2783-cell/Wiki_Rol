@@ -651,7 +651,7 @@ export function TemplateEditor({
       <section aria-label={t.itemLists} className="flex flex-col gap-1">
         <h3 className="text-sm font-semibold">{t.itemLists}</h3>
         <p className="text-wiki-muted text-xs">{t.itemListsHint}</p>
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="grid gap-2 pane-sm:grid-cols-2">
           {(["types", "rarities"] as const).map((list) => (
             <label key={list} className="flex flex-col gap-0.5 text-sm">
               {list === "types" ? t.itemTypes : t.itemRarities}

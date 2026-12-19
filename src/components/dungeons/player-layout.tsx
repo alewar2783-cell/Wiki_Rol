@@ -76,14 +76,14 @@ export function PlayerLayoutView({
         className={
           full
             ? "flex min-h-0 flex-1 gap-2 portrait:flex-col landscape:flex-row"
-            : "flex min-w-0 flex-col gap-4 lg:flex-row"
+            : "flex min-w-0 flex-col gap-4 pane-lg:flex-row"
         }
       >
         <div
           ref={planRef}
           aria-busy={pendingFloor}
           className={`flex min-w-0 overflow-auto ${
-            full ? "min-h-0 flex-1" : "h-[60vh] min-h-64 lg:flex-1"
+            full ? "min-h-0 flex-1" : "h-[60vh] min-h-64 pane-lg:flex-1"
           }`}
         >
           <div className="m-auto w-fit">
@@ -99,7 +99,7 @@ export function PlayerLayoutView({
             className={
               full
                 ? "min-h-0 overflow-auto portrait:max-h-[32vh] landscape:w-80"
-                : "min-w-0 lg:w-80 lg:shrink-0"
+                : "min-w-0 pane-lg:w-80 pane-lg:shrink-0"
             }
           >
             <PlayerPanelView data={shown} compact={full} />

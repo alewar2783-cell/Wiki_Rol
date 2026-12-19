@@ -65,6 +65,7 @@ const baseWorld: WorldContext = {
   name: "Mundo",
   slug: "mundo",
   myRole: "player",
+  myUserId: "u1",
   myParticipations: [],
   activeParticipationId: null,
   currentPlaythrough: null,

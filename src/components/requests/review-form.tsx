@@ -1,7 +1,7 @@
 "use client";
 
 import { CheckIcon } from "@/components/icons/check";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/components/panels/panel-context";
 import { useMemo, useState, useTransition } from "react";
 import { es } from "@/i18n/es";
 import { resolveKnowledgeRequest } from "@/server/actions/requests";

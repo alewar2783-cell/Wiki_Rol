@@ -3,7 +3,7 @@
 import { LockSimpleIcon } from "@/components/icons/lock-simple";
 import { UsersThreeIcon } from "@/components/icons/users-three";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter } from "@/components/panels/panel-context";
 import { useState, useTransition } from "react";
 import { es } from "@/i18n/es";
 import {

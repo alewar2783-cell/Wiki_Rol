@@ -14,7 +14,7 @@ const SURFACES: { file: string; anchor: string; cls: string; why: string }[] = [
   },
   {
     file: "src/components/infobox/infobox-view.tsx",
-    anchor: "self-start border lg:sticky",
+    anchor: "self-start border pane-lg:sticky",
     cls: "wiki-surface",
     why: "la infobox es la superficie más característica de una página",
   },

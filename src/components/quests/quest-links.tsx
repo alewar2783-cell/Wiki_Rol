@@ -87,7 +87,7 @@ export function QuestLinks({
               <option value="unlocks">{text.kindUnlocks}</option>
             </select>
           </label>
-          <label className="flex min-w-0 basis-full flex-col gap-1 sm:flex-1 sm:basis-0">
+          <label className="flex min-w-0 basis-full flex-col gap-1 pane-sm:flex-1 pane-sm:basis-0">
             <span className={heading}>{text.other}</span>
             <select
               value={other}

@@ -1,7 +1,7 @@
 "use client";
 
 import { GiftIcon } from "@/components/icons/gift";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/components/panels/panel-context";
 import { useState, useTransition } from "react";
 import { es } from "@/i18n/es";
 import type { SheetInventory, SheetItem } from "@/lib/sheets/inventory";

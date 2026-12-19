@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/components/panels/panel-context";
 import { useRef, useState, useTransition } from "react";
 import { es } from "@/i18n/es";
 import {
@@ -151,8 +151,8 @@ export function ThemeEditor({
 
   return (
     <div data-testid="theme-editor" className="flex flex-col gap-4">
-      <p className="text-wiki-muted md:hidden text-sm">{es.theme.desktopOnly}</p>
-      <div className="hidden flex-col gap-4 md:flex">
+      <p className="text-wiki-muted pane-md:hidden text-sm">{es.theme.desktopOnly}</p>
+      <div className="hidden flex-col gap-4 pane-md:flex">
         <p className="text-wiki-muted text-sm">{es.theme.intro}</p>
 
         <div role="tablist" aria-label={es.theme.tabs.label} className="flex flex-wrap gap-1">

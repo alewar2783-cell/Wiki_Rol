@@ -6,7 +6,7 @@ import { useTransition } from "react";
 import { es } from "@/i18n/es";
 import { setUseWorldThemes } from "@/server/actions/theme";
 
-// El interruptor personal de la barra superior: usar el tema del mundo o el aspecto estándar. Se guarda en el perfil, así
+// El interruptor personal del menú del mundo: usar el tema del mundo o el aspecto estándar. Se guarda en el perfil, así
 // que vale en todos los dispositivos; al cambiar se vuelve a pedir la página para que se vea al instante.
 export function ThemeToggle({ enabled }: { enabled: boolean }) {
   const router = useRouter();
@@ -25,14 +25,14 @@ export function ThemeToggle({ enabled }: { enabled: boolean }) {
           if (outcome.ok) router.refresh();
         })
       }
-      className={`rounded-wiki hover:text-wiki-text flex items-center gap-1.5 p-2 text-sm disabled:opacity-50 ${
-        enabled ? "text-wiki-accent" : "text-wiki-muted"
-      }`}
+      className="bg-wiki-hover hover:bg-wiki-selected rounded-wiki flex min-h-11 w-full items-center gap-2 px-2.5 text-left disabled:opacity-50 md:min-h-9"
     >
-      <PaletteIcon size={20} aria-hidden />
-      <span aria-hidden className="hidden lg:inline">
-        {enabled ? es.theme.toggle.short.on : es.theme.toggle.short.off}
-      </span>
+      <PaletteIcon
+        size={18}
+        aria-hidden
+        className={`shrink-0 ${enabled ? "text-wiki-accent" : "text-wiki-muted"}`}
+      />
+      <span aria-hidden>{enabled ? es.theme.toggle.short.on : es.theme.toggle.short.off}</span>
     </button>
   );
 }

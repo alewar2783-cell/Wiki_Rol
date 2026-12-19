@@ -1,0 +1,69 @@
+import type { ReactNode } from "react";
+import { Dock } from "@/components/dice/dock";
+import { ListPanel, type ListPanelProps } from "@/components/panels/list-panel";
+import { PanelArea } from "@/components/panels/panel-area";
+import { WorkspaceProvider } from "@/components/panels/workspace";
+import { SearchDialog } from "@/components/search/search-dialog";
+import type { Card, Section } from "@/lib/panels/cards";
+import { MobileHeader, MobileNav } from "./mobile-bars";
+import { WorldBar, type WorldBarProps } from "./world-bar";
+
+type Props = {
+  world: { slug: string; name: string; isGm: boolean; userId: string };
+  /** Cambia cada vez que el servidor vuelve a dibujar el marco. */
+  stamp: string;
+  cards: Card[];
+  sections: Section[];
+  list: ListPanelProps;
+  bar: WorldBarProps;
+  dice: {
+    playthroughId: string | null;
+    rollingAs: string | null;
+    blockedReason: string | null;
+    key: string;
+  };
+  banner: ReactNode;
+  children: ReactNode;
+};
+
+/**
+ * El marco de un mundo: barra arriba, la lista a la izquierda, los paneles en el centro y los dados a la derecha. Ocupa justo
+ * la pantalla y cada parte se desplaza por su cuenta. En el celular queda un panel por vez y lo demás sube desde abajo.
+ */
+export function WorldShell({
+  world,
+  stamp,
+  cards,
+  sections,
+  list,
+  bar,
+  dice,
+  banner,
+  children,
+}: Props) {
+  const { key: diceKey, ...diceProps } = dice;
+  return (
+    <WorkspaceProvider
+      worldSlug={world.slug}
+      worldName={world.name}
+      isGm={world.isGm}
+      userId={world.userId}
+      stamp={stamp}
+      sections={sections}
+      cards={cards}
+    >
+      <div className="flex h-dvh flex-col overflow-hidden text-[15px]">
+        <WorldBar {...bar} />
+        <MobileHeader context={bar.context} />
+        <div className="flex min-h-0 flex-1 md:gap-2 md:px-2 md:pb-2">
+          <ListPanel {...list} />
+          <PanelArea banner={banner}>{children}</PanelArea>
+          {/* Al cambiar de partida (o de personaje) los dados empiezan de cero con su registro */}
+          <Dock key={diceKey} worldSlug={world.slug} isGm={world.isGm} {...diceProps} />
+        </div>
+        <MobileNav {...bar} />
+        <SearchDialog worldSlug={world.slug} worldName={world.name} />
+      </div>
+    </WorkspaceProvider>
+  );
+}

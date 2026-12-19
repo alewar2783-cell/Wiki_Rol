@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/components/panels/panel-context";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { es } from "@/i18n/es";
 import type { EditTarget } from "@/lib/image-edit/targets";
