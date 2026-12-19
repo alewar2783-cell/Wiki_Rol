@@ -1,6 +1,6 @@
 # Bases de datos dentro de las páginas (inventarios primero)
 
-**Estado:** borrador para que el dueño lo lea y conteste las preguntas del final. Solo diseño, sin código. Todo ejemplo es inventado.
+**Estado:** el dueño decidió las preguntas 1, 3 y 4 a 10; la 2 (inventario de Katu) sigue abierta. Solo diseño, sin código. Todo ejemplo es inventado.
 **Pedido por:** el dueño (2026-12-19). Los jugadores dejan Notion y Obsidian: las tablas con las que hoy llevan sus objetos tienen que sentirse igual de bien acá.
 **No es:** el editor de texto (otra sesión mejora TipTap: formatos, arrastre y la «tabla simple» de texto) ni la ficha del personaje. Las tres cosas se tocan, pero no se pisan (ver «Qué se reutiliza»).
 
@@ -43,7 +43,7 @@ Una **base** es una tabla dentro del mundo. Se ve como un bloque en cualquier p�
 |---|---|---|---|
 | **Del mundo** | GM | Lo que el GM revele (nace oculta) | GM |
 | **De una partida** (ej. botín o tienda de «Los Lobos») | GM | Lo que el GM revele, solo esa partida | GM |
-| **Del jugador** (por participación; su mochila extra, sus reliquias conocidas) | El jugador | Él y el GM; puede compartirla con su partida | Él (y el GM) |
+| **Del jugador** (después de la v1, decisión del dueño: hoy solo el GM crea bases) | — | — | — |
 
 El GM siempre lee todo, también lo privado del jugador; la pantalla dice «Solo vos y el GM», nunca «secreto» (decisión ya tomada).
 
@@ -276,15 +276,16 @@ Cada PR sigue el flujo de CODESTYLE §10: rama y PR, `pnpm verificar` en local, 
 | **3. Pantalla del GM y bloque** | Crear base, columnas (texto, número, selección, varias, casilla, fecha), tabla y lista, editar fila en hoja, bloque `base_embed` en páginas (solo GM lo inserta) | No (o mínima) | e2e: Ana y Bruno navegan todo y no aparece `CANARIO-`; a 375 px; «base no disponible» |
 | **4. Tarjetas, filtros y totales** | Tarjetas, filtros guardados, agrupar, totales, hoja de filtros en el celular, medición con 120 filas | No | e2e a 375 px y prueba de rendimiento; canario: totales y conteos no cuentan lo oculto |
 | **5. Relaciones a páginas y personajes** | Columna relación, selector que solo ofrece lo que ve | Sí (chica) | pgTAP: destino oculto/inexistente/de otro mundo se comportan igual; canario con página `CANARIO-` |
-| **6. Bases del jugador** | Ámbito participación, «solo vos y el GM», compartir con la partida, topes | Sí | pgTAP: Bruno nunca lee la de Ana; dejar de compartir la oculta al instante; el GM sí la lee. **Depende** del PR 1 de información del jugador (diario y secciones) |
+| **6. Después de la v1:** bases del jugador | Ámbito participación, «solo vos y el GM», compartir con la partida, topes. Fuera de la v1 por decisión del dueño | Sí | Se diseña cuando se pida |
 | **7. Importar** | CSV y pegar tabla, asistente con vista previa, «Para revisar», deshacer; extender el CSV de F12b | Sí (chica) | Vitest del mapeo con tablas inventadas; pgTAP de todo-o-nada y deshacer; e2e: importar 120 filas y deshacer |
 
-**Versión 1 = PR 1 a 7.** Los PR 1 y 2 no tocan pantallas del rediseño y se pueden hacer ya; el PR 3 en adelante conviene ordenarlo con el rediseño (puntos 2 y 4) para no rehacer la barra y los paneles.
+**Versión 1 = PR 1 a 5 y 7** (el 6 pasó a después). El PR 2 espera la respuesta sobre dónde vive el inventario de Katu (pregunta 2): puede cambiar dónde viven las filas. Los PR 1 no depende de eso. Los PR 1 y 2 no tocan pantallas del rediseño; el PR 3 en adelante conviene ordenarlo con el rediseño (puntos 2 y 4).
 
 ---
 
 ## 9. Después de la v1
 
+- **Bases del jugador** (ámbito participación, compartir con la partida, topes): fuera de la v1 por decisión del dueño.
 - **Alijo del grupo** (editable por todos los de la partida), con aviso en tiempo real sin datos, y cada cambio en el historial.
 - **«Pasar a mi ficha»** desde una fila (reusa la función que crea objetos del catálogo).
 - **Fórmulas de la misma fila** (`cantidad * peso`) con el motor que ya existe (`src/engines/formula`); nunca entre filas, así que no hay cómo sumar sin querer algo oculto. El total al pie ya cubre lo que más se pide.
@@ -298,9 +299,9 @@ Cada PR sigue el flujo de CODESTYLE §10: rama y PR, `pnpm verificar` en local, 
 
 Cada una con mi recomendación. Si algo no se entiende, se explica de nuevo con un ejemplo.
 
-1. **¿Una cosa o dos?** Hoy la wiki tiene «colecciones» (cada fila es una página completa, para el lore). Esta spec agrega «bases» (filas livianas, para listas e inventarios). *Recomiendo:* dos por ahora, con un solo nombre en pantalla («Base de datos») y una pregunta al crearla: «¿cada fila es una página completa o una fila simple?». Más adelante se pueden juntar.
-2. **El inventario de Katu, ¿dónde vive?** Si el personaje lo usa (equipar, efectos, usos), tiene que estar en la ficha. Si es una lista para consultar, va en una base. *Recomiendo:* lo que el personaje lleva y usa va a la ficha (PR 4 a 6 de la IA); la base queda para el alijo, la tienda y la biblioteca.
-3. **¿Los jugadores pueden crear sus propias bases?** Hoy un jugador no crea nada. *Recomiendo:* sí, en su espacio: solo él y el GM la ven, y puede compartirla con la partida. Tope de 10 bases y 300 filas por jugador, para cuidar el espacio gratis.
+1. **¿Una cosa o dos?** **Decidido:** dos cosas (colección y base) con un solo nombre en pantalla, «Base de datos», y una pregunta al crearla.
+2. **El inventario de Katu, ¿dónde vive?** **SIN DECIDIR.** El dueño piensa en «una base dentro de la ficha, como en Notion» y va a mandar cómo se ve hoy su inventario. Hasta entonces esta spec no da por cerrado que el inventario de la ficha siga como tabla propia (§3.1 es la recomendación inicial, no una decisión): puede que las filas del inventario sean filas de base dentro de la ficha. Por eso el PR 2 espera.
+3. **¿Los jugadores crean sus propias bases?** **Decidido: no.** Solo el GM crea bases. Las bases del jugador pasan a «después».
 4. **¿Todos pueden editar el alijo del grupo?** *Recomiendo:* sí, pero no en la v1; primero que el GM lo maneje solo, y después abrirlo con historial de quién cambió qué.
 5. **¿Cuántas filas como máximo?** *Recomiendo:* 500 por base (300 las de un jugador). Alcanza para los 100 objetos de Katu con mucho margen y queda bajo el límite de la API.
 6. **¿Ocultar una celda suelta o solo filas y columnas?** Las colecciones ya ocultan celdas sueltas. *Recomiendo:* en la v1 solo filas y columnas (es más simple de explicar y de probar); la celda suelta se suma si la piden.
