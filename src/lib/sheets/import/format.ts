@@ -23,6 +23,15 @@ export const IMPORT_LIMITS = {
   /** Lo que la pantalla manda a la base en cada tanda (la base tiene los mismos topes). */
   batchNewFields: 50,
   batchNotes: 40,
+  /** Objetos (spec «bases de datos» §4.3): hasta 40 por tanda y 100 nuevos por importación. */
+  batchObjects: 40,
+  fileObjects: 300,
+  objectName: 120,
+  objectTypes: 10,
+  objectEffects: 2_000,
+  objectBody: 20_000,
+  objectQuantity: 1_000_000,
+  objectSlotCost: 99,
 } as const;
 
 export const importKeyPattern = /^[a-z0-9_]{1,40}$/;
@@ -50,6 +59,8 @@ export const aiResponseSchema = z.strictObject({
   nuevos: z.array(z.unknown()).max(IMPORT_LIMITS.fileNewFields).default([]),
   // Texto o lista de {titulo, texto}; un texto más largo que el tope se parte (split-notes.ts)
   notas: z.union([z.string(), z.array(noteSchema)]).default(""),
+  // Sección opcional (PR 4): cada objeto se valida por separado, para marcar cuál falla
+  objetos: z.array(z.unknown()).max(IMPORT_LIMITS.fileObjects).default([]),
   // Qué parte de la ficha trae este archivo (stats, reliquias, relato…): solo se muestra
   tanda: z.string().max(120).optional(),
   instrucciones: z.unknown().optional(),
@@ -76,3 +87,27 @@ export const valueShapes: Record<ImportKind, Record<string, unknown>> = {
   training: { current: 2, target: 10 },
   status: { on: true },
 };
+
+/**
+ * Un objeto del inventario (spec «bases de datos» §4.1). Estricto. `ref` es obligatorio: sin él, repetir
+ * la tanda duplicaría el objeto. `cuerpo` es texto: nunca instrucciones ni HTML.
+ */
+export const objectSchema = z.strictObject({
+  ref: z.string().trim().min(1).max(IMPORT_LIMITS.ref),
+  nombre: z.string().trim().min(1).max(IMPORT_LIMITS.objectName),
+  cantidad: z.number().int().min(0).max(IMPORT_LIMITS.objectQuantity).default(1),
+  tipos: z
+    .array(z.string().trim().min(1).max(IMPORT_LIMITS.objectName))
+    .max(IMPORT_LIMITS.objectTypes)
+    .default([]),
+  rareza: z.string().trim().min(1).max(IMPORT_LIMITS.objectName).optional(),
+  equipado: z.boolean().default(false),
+  usos: z.number().int().min(0).max(IMPORT_LIMITS.objectQuantity).optional(),
+  efectos: z.string().max(IMPORT_LIMITS.objectEffects).optional(),
+  espacio: z.string().trim().min(1).max(40).optional(),
+  costo_espacio: z.number().int().min(1).max(IMPORT_LIMITS.objectSlotCost).optional(),
+  cuerpo: z.string().max(IMPORT_LIMITS.objectBody).optional(),
+  // Los `ref` de la sección `habilidades` (PR 5)
+  habilidades: z.array(z.string().trim().min(1).max(IMPORT_LIMITS.ref)).max(50).default([]),
+});
+export type ImportObject = z.infer<typeof objectSchema>;
