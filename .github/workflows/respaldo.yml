@@ -3,6 +3,7 @@
 # y la guarda 30 días como "artifact" de esta acción. Solo se abre con tu llave privada.
 # Al conectarse cada día, también evita que Supabase pause el proyecto gratuito por inactividad.
 # Después del respaldo (nunca antes) vacía lo que lleva más de 30 días en la papelera (FP.3).
+# Si faltan los secretos, falla en rojo (no pasa en verde sin copiar nada).
 # Configuración (secretos de GitHub): ver docs/guias/FP-publicacion.md, paso 6.
 name: Respaldo diario
 
@@ -23,22 +24,29 @@ jobs:
       AGE_RECIPIENT: ${{ secrets.AGE_RECIPIENT }}
     steps:
       - name: ¿Está configurado?
-        id: config
         run: |
-          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$AGE_RECIPIENT" ]; then
-            echo "::warning::Faltan los secretos SUPABASE_DB_URL y AGE_RECIPIENT (guía FP, paso 6). No se respalda nada."
-            echo "ok=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "ok=true" >> "$GITHUB_OUTPUT"
+          # Sin secretos NO se respalda nada: que salga en rojo (y te llegue el email), no en verde
+          # como antes (46 corridas «exitosas» que no copiaron nada).
+          faltan=""
+          [ -z "$SUPABASE_DB_URL" ] && faltan="SUPABASE_DB_URL "
+          [ -z "$AGE_RECIPIENT" ] && faltan="${faltan}AGE_RECIPIENT"
+          if [ -n "$faltan" ]; then
+            echo "::error::Faltan los secretos de GitHub: $faltan(guía FP, paso 6). No se respalda nada."
+            exit 1
           fi
+          # Un espacio o un salto de línea invisible al pegar la llave la rompe: se quitan todos
+          destino=$(printf '%s' "$AGE_RECIPIENT" | tr -d '[:space:]')
+          case "$destino" in
+            age1*) ;;
+            *) echo "::error::AGE_RECIPIENT no parece una llave pública de age (tiene que empezar con age1)."; exit 1 ;;
+          esac
+          echo "AGE_DESTINO=$destino" >> "$GITHUB_ENV"
 
-      - if: steps.config.outputs.ok == 'true'
-        uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@v1
         with:
           version: 2.121.0
 
-      - if: steps.config.outputs.ok == 'true'
-        name: Instalar age (el candado)
+      - name: Instalar age (el candado)
         # La versión de Ubuntu (1.2) no entiende las llaves nuevas `age1pq1…` (hace falta 1.3 o más).
         # Se baja la oficial y se comprueba su huella: si no coincide, el paso falla.
         env:
@@ -52,30 +60,26 @@ jobs:
           echo "$RUNNER_TEMP/age" >> "$GITHUB_PATH"
           "$RUNNER_TEMP/age/age" --version
 
-      - if: steps.config.outputs.ok == 'true'
-        name: Copiar la base de datos
+      - name: Copiar la base de datos
         run: |
           mkdir respaldo
           supabase db dump --db-url "$SUPABASE_DB_URL" -f respaldo/roles.sql --role-only
           supabase db dump --db-url "$SUPABASE_DB_URL" -f respaldo/esquema.sql
           supabase db dump --db-url "$SUPABASE_DB_URL" -f respaldo/datos.sql --use-copy --data-only
 
-      - if: steps.config.outputs.ok == 'true'
-        name: Cerrar con candado
+      - name: Cerrar con candado
         run: |
           nombre="wiki-rol-$(date -u +%Y-%m-%d).tar.gz.age"
-          tar -czf - respaldo | age -r "$AGE_RECIPIENT" -o "$nombre"
+          tar -czf - respaldo | age -r "$AGE_DESTINO" -o "$nombre"
           rm -rf respaldo
           echo "NOMBRE=$nombre" >> "$GITHUB_ENV"
 
-      - if: steps.config.outputs.ok == 'true'
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: ${{ env.NOMBRE }}
           path: ${{ env.NOMBRE }}
           retention-days: 30
           if-no-files-found: error
 
-      - if: steps.config.outputs.ok == 'true'
-        name: Vaciar la papelera vieja (más de 30 días)
+      - name: Vaciar la papelera vieja (más de 30 días)
         run: psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -c "select public.purge_expired_trash();"

@@ -116,6 +116,18 @@ async function deleteItem(page: Page, name: string) {
   await expect(itemLink(page, name)).toHaveCount(0);
 }
 
+/**
+ * Borra los escudos que dejó un intento anterior de este mismo test. Si el intento falló a la
+ * mitad, sus escudos siguen equipados y llenan el límite de 1: el reintento (que usa otros
+ * nombres) no podía equipar y fallaba siempre, aunque el fallo original fuera pasajero.
+ */
+async function deleteLeftoverShields(page: Page) {
+  const left = tab(page)
+    .getByRole("table")
+    .getByRole("link", { name: /^Escudo (uno|dos) / });
+  for (const name of await left.allInnerTexts()) await deleteItem(page, name);
+}
+
 /** Da al otro personaje desde el panel del objeto. */
 async function give(page: Page, name: string, amount: string) {
   const panel = await openPanel(page, name);
@@ -206,6 +218,7 @@ test("3 y 4. el límite de un espacio bloquea, el GM lo sube y aplicar el molde 
 
   const ana = await person(browser, "ana@wiki.local");
   await openInventory(ana, lyra);
+  await deleteLeftoverShields(ana);
   await addItem(ana, first);
   await addItem(ana, second);
   await setSlot(ana, first, "Escudo");
