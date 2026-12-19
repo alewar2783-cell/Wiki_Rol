@@ -25,7 +25,7 @@ El usuario aprueba **diseños** (de lo riesgoso) y **migraciones a la nube**; to
 - **Secretos:** nunca `.env*`, claves ni `supabase/config.toml` a un modelo externo ni al repo. No commitear `.claude/launch.json`.
 - Nunca `git stash` pelado (la pila se comparte entre worktrees): usar un commit WIP. Parar solo los programas que uno mismo arrancó.
 - Commits terminan con `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`; los PR, con `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
-- No editar `AGENTS.md`: lo regenera `next dev`.
+- En `AGENTS.md`, no tocar el bloque entre las marcas `nextjs-agent-rules`: lo regenera `next dev`. Las reglas del proyecto van debajo.
 
 ## Cola (aprobada por el usuario, 2026-12-19)
 
