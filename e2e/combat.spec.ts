@@ -58,9 +58,9 @@ async function buildFight(gm: Page) {
 
 const sideOf = (page: Page, index: number) =>
   page
-    .locator("section")
-    .filter({ has: page.locator('input[aria-label="Nombre del bando"]') })
-    .nth(index);
+    .locator('input[aria-label="Nombre del bando"]')
+    .nth(index)
+    .locator("xpath=ancestor::section[1]");
 
 /** La Vida (y el Maná) que muestra la ficha de Lyra (la abre el GM desde el panel del mundo). */
 async function lyraLife(gm: Page): Promise<string> {
@@ -123,7 +123,7 @@ test("el GM activa Rolleandou, arma y corre una pelea sin tocar las fichas, y An
   await gm.waitForLoadState("networkidle");
   await gm
     .getByRole("navigation", { name: "Apartados" })
-    .getByRole("button", { name: "Mundo", exact: true })
+    .getByRole("button", { name: "Mazmorras", exact: true })
     .click();
   const menu = gm.getByRole("link", { name: "Simulador", exact: true }).filter({ visible: true });
   await expect(menu.first()).toBeVisible();

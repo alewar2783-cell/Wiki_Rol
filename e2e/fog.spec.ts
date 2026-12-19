@@ -76,6 +76,8 @@ async function imagePoint(page: Page, mapName: string, fx: number, fy: number) {
  * Los Lobos. Se queda en la pantalla del mapa, fuera del modo edición. Devuelve la dirección del mapa.
  */
 async function mapForLosLobos(gm: Page, name: string, pins: { label: string; fx: number }[]) {
+  // (con la lista, el panel de edición y los dados a la vez, a 1280 px el mapa queda angosto)
+  await gm.setViewportSize({ width: 1800, height: 900 });
   await playLosLobos(gm);
   const mapId = await createMap(gm, name);
   await startEditing(gm);
