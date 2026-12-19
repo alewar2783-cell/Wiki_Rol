@@ -67,7 +67,7 @@ Sin permisos nuevos para el jugador: usa los de siempre. `sheet_imports` sin pol
 
 ## Migración: sí
 
-Tabla `sheet_imports` (ficha, usuario, origen `file`|`mcp`, valores anteriores, campos y bloques creados, `undone_at`) y las tres funciones. **Exportación del mundo** (`src/lib/export/tables.ts`, lista blanca vigilada por test): `sheet_imports` se **excluye** a propósito, porque es un registro técnico de deshacer (guarda valores anteriores) y no datos de la ficha; se conserva solo la última importación por ficha. Hay que correr `db push` antes de mergear el PR 2, con respaldo.
+Tabla `sheet_imports` (ficha, usuario, origen `file`|`mcp`, valores anteriores, campos y bloques creados, `undone_at`) y las tres funciones. **Exportación del mundo** (`src/lib/export/tables.ts`, lista blanca vigilada por test): `sheet_imports` se **excluye** a propósito, porque es un registro técnico de deshacer (guarda valores anteriores) y no datos de la ficha; se conservan las últimas 10 tandas por ficha (ver «Caso límite»). Hay que correr `db push` antes de mergear el PR 2, con respaldo.
 
 ## Qué se prueba
 
@@ -80,6 +80,24 @@ Son unos 10 jugadores, algunos con varias fichas, y cada uno agrega campos o not
 ## Fechas de las notas viejas (mudanza del diario, no la primera versión)
 
 La fecha original se **propone** a partir del texto, de la creación de la página de Notion o, con menos confianza, del archivo de Obsidian; el jugador la confirma y se guarda **aparte** de la fecha de importación. No se promete recuperar cada cambio. **Hoy no se puede:** una entrada de diario toma `pages.created_at` (ahora) y la sesión en curso, y esas fechas (`started_at`, `world_day`) las fija el GM sin parámetro de fecha (`start_game_session`). Haría falta **una migración** (una fecha propia de la entrada, p. ej. en `pages`, escrita solo por la función del diario) y definir cómo se ordenan y muestran; queda para su propio diseño.
+
+## Caso límite: la ficha más larga de la mesa
+
+Perfil (cantidades a ojo, sin nombre ni contenido): un personaje en solitario con tres años de juego, en Google Docs; decenas de KB de texto y ~100 cosas con nombre (30+ reliquias, ~20 armas y armaduras, decenas de habilidades, rasgos y manejos); objetos con nivel, calidad, usos y **habilidades propias**, algunos con forma humana; habilidades en cadena con requisitos, costo en otra moneda y recarga por turnos; números enormes, valores repetidos o contradictorios, cosas bloqueadas y un relato largo al final.
+
+**Por tandas.** Cada archivo declara `tanda` (stats, reliquias, armas, habilidades, relato…) y se pide a la IA que no pase de ~40 elementos. Una respuesta cortada es JSON inválido: no se guarda nada y la app lo dice («la respuesta quedó cortada: pedile que siga desde el elemento N o que la parta en tandas más chicas»). Una tanda toca solo lo suyo. Cada elemento nuevo trae un `ref` estable que elige la IA; `sheet_imports` guarda `ref` → campo creado, así que **repetir una tanda actualiza en vez de duplicar** (esto convive con el sufijo al azar de la clave). Sin `ref` o con nombre repetido, va a «Para revisar». El relato se parte en varios bloques de Notas.
+
+**Topes contra este perfil.** Se mantienen archivo 200 KB, 300 valores y 20 000 por texto. Cambia el exceso de campos nuevos: ya no rechaza el archivo; entran los primeros 50 y el resto queda en «Para revisar» con «pasa el tope de 50 por importación: importalo en otra tanda». El máximo total por ficha lo fija la función en 300. Todo tope explica qué pasó y qué hacer, nunca un error genérico. Los topes de objetos y habilidades se fijan con su versión (hoy la base no limita su cantidad). Un valor mayor a 1 000 000 en un campo hoy se rechaza: números enormes van como texto o piden subir ese tope, decisión aparte.
+
+**Deshacer por tandas.** Se guardan las últimas 10 tandas por ficha y se deshacen **de la más nueva a la más vieja** (de a una); las anteriores quedan como están hasta que les toque. Una tanda se rechaza si algo de lo que cambió se modificó después. *Esto ajusta lo aprobado («solo la última») y queda a confirmar por el usuario.*
+
+**Objetos y habilidades complejos** (comprobado en `sheet_items`, `sheet_abilities`, mini-fichas):
+- **Ya se puede:** objeto con nombre, cantidad, usos (un número), tipos, rareza (texto libre, sirve de calidad), espacio, descripción de hasta 2 000 caracteres, página propia y efectos numéricos. Habilidad con categoría, nivel, alcance, hasta 5 costos (recurso u objeto), usos actual/máximo, recarga (descanso, ronda o manual), pasiva y efecto al usar. Objeto vivo como mini-ficha con recursos y habilidades (tope 20 por dueño y 40 por partida).
+- **Falta:** nivel y usos máximos en el objeto; calidad separada de la rareza; habilidades **dentro** de un objeto (no hay vínculo); vínculo objeto ↔ mini-ficha; requisitos y cadenas entre habilidades; recarga cada N turnos; costo en monedas (son campos numéricos, no recursos); variantes.
+
+**Leerla y usarla en el celular.** Objetos: búsqueda, filtros y orden, sin agrupar ni virtualizar filas (la virtualización existe solo en colecciones). Habilidades: agrupadas por categoría y favoritas, **sin búsqueda ni filtros**. **Prueba de rendimiento propuesta:** una ficha inventada con ~120 objetos, ~80 habilidades y ~40 campos, medida en un celular de gama media (abrir pestañas, buscar, equipar y usar); se fija un umbral antes de construir.
+
+**Partir objetos y habilidades en varios PR:** (1) importar objetos con las columnas que falten, (2) importar habilidades, (3) habilidades dentro de objetos, vínculo con mini-fichas y requisitos, (4) leer y buscar (buscador de habilidades, agrupar y virtualizar), con la prueba de rendimiento.
 
 ## Escalón 2 (MCP), sin cerrar la puerta
 
