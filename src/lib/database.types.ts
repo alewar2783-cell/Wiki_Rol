@@ -1505,17 +1505,23 @@ isOneToOne: false
                   ]
                 },"playthrough_invites": {
                   Row: {
-                    "code": string,"created_at": string,"created_by": string | null,"expires_at": string | null,"id": string,"max_uses": number | null,"playthrough_id": string,"revoked_at": string | null,"uses": number,"world_id": string
+                    "character_id": string | null,"code": string,"created_at": string,"created_by": string | null,"expires_at": string | null,"id": string,"max_uses": number | null,"playthrough_id": string,"revoked_at": string | null,"uses": number,"world_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "code"?: string,"created_at"?: string,"created_by"?: string | null,"expires_at"?: string | null,"id"?: string,"max_uses"?: number | null,"playthrough_id": string,"revoked_at"?: string | null,"uses"?: number,"world_id": string
+                    "character_id"?: string | null,"code"?: string,"created_at"?: string,"created_by"?: string | null,"expires_at"?: string | null,"id"?: string,"max_uses"?: number | null,"playthrough_id": string,"revoked_at"?: string | null,"uses"?: number,"world_id": string
                   }
                   Update: {
-                    "code"?: string,"created_at"?: string,"created_by"?: string | null,"expires_at"?: string | null,"id"?: string,"max_uses"?: number | null,"playthrough_id"?: string,"revoked_at"?: string | null,"uses"?: number,"world_id"?: string
+                    "character_id"?: string | null,"code"?: string,"created_at"?: string,"created_by"?: string | null,"expires_at"?: string | null,"id"?: string,"max_uses"?: number | null,"playthrough_id"?: string,"revoked_at"?: string | null,"uses"?: number,"world_id"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "playthrough_invites_character_id_world_id_fkey"
+      columns: ["character_id","world_id"]
+isOneToOne: false
+      referencedRelation: "characters"
+      referencedColumns: ["id","world_id"]
+    },{
       foreignKeyName: "playthrough_invites_created_by_fkey"
       columns: ["created_by"]
 isOneToOne: false
@@ -2456,6 +2462,9 @@ isOneToOne: false
 "assert_sheet_template_gm":
 { Args: { "p_template_id": string }; Returns: string
                            },
+"assign_character_player":
+{ Args: { "p_character_id": string,"p_user_id": string }; Returns: undefined
+                           },
 "assign_mini_sheet":
 { Args: { "p_owner_participation_id": string,"p_sheet_id": string }; Returns: undefined
                            },
@@ -2528,6 +2537,9 @@ isOneToOne: false
 "create_catalog_item":
 { Args: { "p_name": string,"p_world_id": string }; Returns: string
                            },
+"create_character_invite":
+{ Args: { "p_character_id": string }; Returns: string
+                           },
 "create_journal_entry":
 { Args: { "p_participation_id": string,"p_position"?: string,"p_title": string }; Returns: string
                            },
@@ -2560,6 +2572,11 @@ isOneToOne: false
                            },
 "create_sheet_template":
 { Args: { "p_from_template"?: string,"p_kind"?: string,"p_name": string,"p_world_id": string }; Returns: string
+                           },
+"create_unassigned_character":
+{ Args: { "p_name": string,"p_playthrough_id": string }; Returns: {
+              "character_id": string,"participation_id": string,"sheet_id": string
+            }[]
                            },
 "create_world_ability":
 { Args: { "p_name": string,"p_world_id": string }; Returns: string
@@ -2724,7 +2741,7 @@ isOneToOne: false
                            },
 "get_invite_preview":
 { Args: { "p_code": string }; Returns: {
-              "already_in_playthrough": boolean,"campaign_name": string,"is_gm": boolean,"my_characters": Json,"playthrough_name": string,"world_name": string,"world_slug": string
+              "already_in_playthrough": boolean,"campaign_name": string,"character_name": string | null,"is_gm": boolean,"my_characters": Json,"playthrough_name": string,"world_name": string,"world_slug": string
             }[]
                            },
 "get_owned_minis":
@@ -2924,6 +2941,18 @@ isOneToOne: false
 { Args: { "p_playthrough_id": string }; Returns: {
               "id": string,"name": string
             }[]
+                           },
+"import_notion_batch":
+{ Args: { "p_batch": Json,"p_import_id": string,"p_move_id": string,"p_participation_id": string,"p_seq": number }; Returns: Json
+                           },
+"notion_imports_list":
+{ Args: { "p_participation_id": string }; Returns: Json
+                           },
+"undo_notion_import":
+{ Args: { "p_import_id": string }; Returns: Json
+                           },
+"list_sheet_imports":
+{ Args: { "p_sheet_id": string }; Returns: Json
                            },
 "list_timelines":
 { Args: { "p_as_participation"?: string,"p_world_id": string }; Returns: Json

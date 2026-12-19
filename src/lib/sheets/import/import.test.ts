@@ -263,7 +263,7 @@ describe("validador", () => {
       Array.from({ length: IMPORT_LIMITS.values + 1 }, (_, index) => [`k${index}`, {}]),
     );
     expect(parse(response({ valores: many }))).toEqual({ ok: false, error: "too_many_values" });
-    const news = Array.from({ length: IMPORT_LIMITS.newFields + 1 }, () => ({
+    const news = Array.from({ length: IMPORT_LIMITS.fileNewFields + 1 }, () => ({
       nombre: "a",
       tipo: "text",
       valor: { text: "a" },
@@ -273,6 +273,14 @@ describe("validador", () => {
       error: "bad_shape",
       part: "nuevos",
     });
+    // Más de 50 campos nuevos no rechaza el archivo: se importan por tandas
+    const fifty = Array.from({ length: IMPORT_LIMITS.newFields + 1 }, (_, index) => ({
+      nombre: `a${index}`,
+      tipo: "text",
+      valor: { text: "a" },
+    }));
+    const over = parse(response({ nuevos: fifty }));
+    expect(over.ok && over.value.newFields).toHaveLength(IMPORT_LIMITS.newFields + 1);
     const longText = parse(
       response({ valores: { nota: { text: "x".repeat(IMPORT_LIMITS.text + 1) } } }),
     );

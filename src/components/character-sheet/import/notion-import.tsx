@@ -1,0 +1,476 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useRef, useState } from "react";
+import { es } from "@/i18n/es";
+import { compressImage } from "@/lib/images/compress-to-webp";
+import { prepareMove, type PreparedMove } from "@/lib/notion-import/batches";
+import { describeReview, formatBytes, PHOTO_LIMIT } from "@/lib/notion-import/describe";
+import {
+  buildMapFile,
+  type MapAnswer,
+  parseMapAnswer,
+  withoutDiscarded,
+} from "@/lib/notion-import/map";
+import { buildPlan } from "@/lib/notion-import/plan";
+import { fichaText } from "@/lib/notion-import/text";
+import type { Entry } from "@/lib/notion-import/types";
+import { pageHref } from "@/lib/page-path";
+import {
+  importNotionBatch,
+  listNotionImports,
+  type NotionImportItem,
+  undoNotionImport,
+  uploadNotionPhoto,
+} from "@/server/actions/notion-import";
+
+// «Traer mis páginas de Notion»: ver qué va a pasar, subir las fotos, traer las páginas por partes y
+// deshacer. Es la misma pantalla de importar la ficha: aquí solo cambia lo que se hace con el archivo.
+
+const t = es.notionImport;
+const button =
+  "border-wiki-border rounded-wiki hover:bg-wiki-hover flex min-h-11 items-center justify-center gap-2 border px-3 text-sm disabled:opacity-50";
+const primary = `${button} bg-wiki-accent border-wiki-accent text-white`;
+const MAX_PAGES = 2000;
+const MAIN_SIDE = 1600;
+const THUMB_SIDE = 320;
+
+const MIME_BY_EXT: Record<string, string> = {
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  gif: "image/gif",
+  webp: "image/webp",
+  avif: "image/avif",
+  bmp: "image/bmp",
+};
+
+type Phase =
+  | { name: "preview" }
+  | { name: "running"; text: string }
+  | { name: "stopped"; error: string }
+  | { name: "done"; pages: number; moveId: string };
+
+/** Las partes de una mudanza, juntas, de la más nueva a la más vieja. */
+function moves(items: NotionImportItem[]) {
+  const byMove = new Map<string, NotionImportItem[]>();
+  for (const item of items) byMove.set(item.moveId, [...(byMove.get(item.moveId) ?? []), item]);
+  return [...byMove.entries()].map(([moveId, parts]) => {
+    const sorted = [...parts].sort((a, b) => b.seq - a.seq);
+    const live = sorted.filter((p) => !p.undone);
+    return {
+      moveId,
+      title: sorted[0]!.title,
+      createdAt: sorted[sorted.length - 1]!.createdAt,
+      pages: parts.reduce((n, p) => n + p.pages, 0),
+      live,
+    };
+  });
+}
+
+export function NotionImport({
+  worldSlug,
+  worldId,
+  sheetId,
+  entries,
+  initialItems,
+  onClose,
+}: {
+  worldSlug: string;
+  worldId: string;
+  sheetId: string;
+  /** null = solo se muestra lo ya traído. */
+  entries: Entry[] | null;
+  initialItems: NotionImportItem[];
+  onClose: () => void;
+}) {
+  const basePlan = useMemo(() => (entries ? buildPlan(entries) : null), [entries]);
+  const [answer, setAnswer] = useState<MapAnswer | null>(null);
+  const [mapText, setMapText] = useState("");
+  const [mapError, setMapError] = useState<string | null>(null);
+  const [copied, setCopied] = useState<"map" | "ficha" | "failed" | null>(null);
+  // Lo que la persona dejó fuera con la ayuda de su IA (se cuenta, no se esconde)
+  const { plan, removed } = useMemo(
+    () =>
+      basePlan && answer
+        ? withoutDiscarded(basePlan, answer.discardKeys)
+        : { plan: basePlan, removed: [] },
+    [basePlan, answer],
+  );
+  const [phase, setPhase] = useState<Phase>({ name: "preview" });
+  const [items, setItems] = useState(initialItems);
+  const [undoError, setUndoError] = useState<string | null>(null);
+  const [undoing, setUndoing] = useState(false);
+  const [undone, setUndone] = useState(false);
+  // Lo ya subido y los ids ya elegidos: un reintento sigue donde quedó, sin duplicar
+  const assetIds = useRef(new Map<string, string>());
+  const prepared = useRef<PreparedMove | null>(null);
+  const sent = useRef(0);
+
+  async function copy(text: string, what: "map" | "ficha") {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(what);
+    } catch {
+      setCopied("failed");
+    }
+    setTimeout(() => setCopied(null), 2500);
+  }
+
+  function applyAnswer() {
+    if (!basePlan) return;
+    const result = parseMapAnswer(mapText, basePlan);
+    if (!result.ok) {
+      setMapError(result.error);
+      return;
+    }
+    setMapError(null);
+    prepared.current = null;
+    setAnswer(result.answer);
+  }
+
+  const fichaPage = answer?.fichaKey ? plan?.pages.find((p) => p.key === answer.fichaKey) : null;
+  const inventoryTable = answer?.inventory
+    ? plan?.tables.find((x) => x.path === answer.inventory!.tablePath)
+    : null;
+
+  const reviewLines = plan ? describeReview(plan.review) : [];
+  const photoBytes = plan?.assets.reduce((sum, a) => sum + a.bytes, 0) ?? 0;
+  const blocked =
+    !plan ||
+    plan.assets.length > PHOTO_LIMIT ||
+    plan.pages.length > MAX_PAGES ||
+    plan.pages.length === 0;
+
+  async function uploadPhotos() {
+    if (!plan || !entries) return null;
+    const byPath = new Map(entries.map((e) => [e.path, e]));
+    let at = 0;
+    for (const asset of plan.assets) {
+      at++;
+      if (assetIds.current.has(asset.path)) continue;
+      setPhase({ name: "running", text: t.working.photos(at, plan.assets.length) });
+      const entry = byPath.get(asset.path);
+      if (!entry) continue;
+      try {
+        const ext = asset.path.split(".").pop()?.toLowerCase() ?? "";
+        const file = new File([entry.data as BlobPart], "foto", { type: MIME_BY_EXT[ext] });
+        const [main, thumb] = await Promise.all([
+          compressImage(file, MAIN_SIDE),
+          compressImage(file, THUMB_SIDE, 0.8),
+        ]);
+        const form = new FormData();
+        form.set("worldId", worldId);
+        form.set("width", String(main.width));
+        form.set("height", String(main.height));
+        form.set("image", new File([main.blob], "foto.webp", { type: "image/webp" }));
+        form.set("thumb", new File([thumb.blob], "miniatura.webp", { type: "image/webp" }));
+        const result = await uploadNotionPhoto(form);
+        if (result.ok) assetIds.current.set(asset.path, result.assetId);
+        // Una foto que no sube no frena todo: queda avisada y su lugar pasa a texto
+      } catch {
+        // la imagen no se pudo leer: igual
+      }
+    }
+    return assetIds.current;
+  }
+
+  async function start() {
+    if (!plan || blocked) return;
+    setUndone(false);
+    try {
+      const ids = await uploadPhotos();
+      if (!ids) return;
+      prepared.current ??= prepareMove(
+        plan,
+        ids,
+        `${es.notionImport.title} · ${new Date().toLocaleDateString("es")}`,
+      );
+      await sendFrom(sent.current);
+    } catch {
+      setPhase({ name: "stopped", error: t.errors.generic });
+    }
+  }
+
+  async function sendFrom(from: number) {
+    const move = prepared.current;
+    if (!move) return;
+    for (let i = from; i < move.batches.length; i++) {
+      const { importId, ...batch } = move.batches[i]!;
+      setPhase({ name: "running", text: t.working.pages(i + 1, move.batches.length) });
+      const outcome = await importNotionBatch({
+        worldSlug,
+        sheetId,
+        moveId: move.moveId,
+        importId,
+        batch,
+      });
+      if (!outcome.ok) {
+        sent.current = i;
+        setPhase({ name: "stopped", error: outcome.error });
+        setItems(await listNotionImports({ worldSlug, sheetId }));
+        return;
+      }
+      sent.current = i + 1;
+    }
+    setItems(await listNotionImports({ worldSlug, sheetId }));
+    setPhase({ name: "done", pages: plan?.pages.length ?? 0, moveId: move.moveId });
+  }
+
+  async function undoMove(moveId: string) {
+    setUndoing(true);
+    setUndoError(null);
+    setUndone(false);
+    try {
+      let current = items;
+      const live = () =>
+        current.filter((i) => i.moveId === moveId && !i.undone).sort((a, b) => b.seq - a.seq);
+      while (live().length > 0) {
+        const outcome = await undoNotionImport({ worldSlug, sheetId, importId: live()[0]!.id });
+        if (!outcome.ok) {
+          setUndoError(outcome.error);
+          current = await listNotionImports({ worldSlug, sheetId });
+          setItems(current);
+          return;
+        }
+        current = outcome.items;
+        setItems(current);
+      }
+      setUndone(true);
+    } catch {
+      setUndoError(t.errors.generic);
+    } finally {
+      setUndoing(false);
+    }
+  }
+
+  const history = moves(items);
+  return (
+    <div className="flex flex-col gap-4">
+      {plan && phase.name === "preview" && (
+        <section aria-label={t.previewTitle} className="flex flex-col gap-3">
+          <p className="text-sm">{t.recognized}</p>
+          <h2 className="font-display text-lg">{t.previewTitle}</h2>
+          <p className="text-sm font-semibold">
+            {t.summary(plan.pages.length, plan.assets.length)}
+          </p>
+          {plan.assets.length > 0 && (
+            <p className="text-wiki-muted text-sm">{t.photoSize(formatBytes(photoBytes))}</p>
+          )}
+          {plan.assets.length > PHOTO_LIMIT && (
+            <p role="alert" className="text-wiki-danger text-sm">
+              {t.tooManyPhotos(plan.assets.length, PHOTO_LIMIT)}
+            </p>
+          )}
+          {plan.pages.length > MAX_PAGES && (
+            <p role="alert" className="text-wiki-danger text-sm">
+              {t.tooManyPages(MAX_PAGES)}
+            </p>
+          )}
+          <div>
+            <h3 className="text-sm font-semibold">{t.whereTitle}</h3>
+            <p className="text-wiki-muted text-sm">{t.where}</p>
+          </div>
+          <div>
+            <h3 className="text-sm font-semibold">{t.reviewTitle}</h3>
+            {reviewLines.length === 0 ? (
+              <p className="text-wiki-muted text-sm">{t.reviewNone}</p>
+            ) : (
+              <>
+                <p className="text-wiki-muted text-sm">{t.reviewHint}</p>
+                <ul className="mt-1 flex flex-col gap-1 text-sm">
+                  {reviewLines.map((line) => (
+                    <li key={line.kind}>
+                      {line.text}
+                      {line.details.length > 0 && (
+                        <details className="text-wiki-muted">
+                          <summary className="cursor-pointer">{line.details.length}</summary>
+                          <ul className="list-disc pl-5">
+                            {line.details.map((d) => (
+                              <li key={d}>{d}</li>
+                            ))}
+                          </ul>
+                        </details>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+          <section
+            aria-label={t.map.title}
+            className="border-wiki-border rounded-wiki flex flex-col gap-2 border p-3"
+          >
+            <h3 className="text-sm font-semibold">{t.map.title}</h3>
+            <p className="text-wiki-muted text-sm">{t.map.intro}</p>
+            {answer ? (
+              <div className="flex flex-col gap-1 text-sm">
+                <p>{fichaPage ? t.map.ficha(fichaPage.title) : t.map.noFicha}</p>
+                <p>{t.map.discarded(removed.length)}</p>
+                {removed.length > 0 && (
+                  <ul className="text-wiki-muted list-disc pl-5">
+                    {removed.slice(0, 20).map((page) => (
+                      <li key={page.key}>{page.title}</li>
+                    ))}
+                  </ul>
+                )}
+                {inventoryTable && <p>{t.map.inventory(inventoryTable.title)}</p>}
+                <button
+                  type="button"
+                  className={`${button} self-start`}
+                  onClick={() => {
+                    setAnswer(null);
+                    prepared.current = null;
+                  }}
+                >
+                  {t.map.clear}
+                </button>
+              </div>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className={`${button} self-start`}
+                  onClick={() => basePlan && copy(buildMapFile(basePlan), "map")}
+                >
+                  {copied === "map"
+                    ? t.map.copied
+                    : copied === "failed"
+                      ? t.map.copyFailed
+                      : t.map.copy}
+                </button>
+                <label htmlFor="notion-map" className="text-sm font-semibold">
+                  {t.map.pasteLabel}
+                </label>
+                <textarea
+                  id="notion-map"
+                  value={mapText}
+                  onChange={(event) => setMapText(event.target.value)}
+                  rows={4}
+                  spellCheck={false}
+                  className="border-wiki-border bg-wiki-bg rounded-wiki w-full border p-2 font-mono text-xs"
+                />
+                {mapError && (
+                  <p role="alert" className="text-wiki-danger text-sm">
+                    {mapError}
+                  </p>
+                )}
+                <button type="button" className={`${button} self-start`} onClick={applyAnswer}>
+                  {t.map.use}
+                </button>
+              </>
+            )}
+          </section>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={primary} disabled={blocked} onClick={start}>
+              {t.start}
+            </button>
+            <button type="button" className={button} onClick={onClose}>
+              {t.cancel}
+            </button>
+          </div>
+        </section>
+      )}
+
+      {phase.name === "running" && (
+        <p role="status" className="text-sm">
+          {phase.text} <span className="text-wiki-muted">{t.working.keep}</span>
+        </p>
+      )}
+      {phase.name === "stopped" && (
+        <div className="flex flex-col gap-2">
+          <p role="alert" className="text-wiki-danger text-sm">
+            {phase.error}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={primary} onClick={start}>
+              {t.retry}
+            </button>
+            <button type="button" className={button} onClick={onClose}>
+              {t.cancel}
+            </button>
+          </div>
+        </div>
+      )}
+      {phase.name === "done" && (
+        <div className="flex flex-col gap-2">
+          <p role="status" className="text-sm font-semibold">
+            {t.done(phase.pages)}
+          </p>
+          {fichaPage && plan && (
+            <div className="flex flex-col gap-1">
+              <button
+                type="button"
+                className={`${button} self-start`}
+                onClick={() => {
+                  const result = fichaText(plan, fichaPage.key);
+                  if (result) void copy(result.text, "ficha");
+                }}
+              >
+                {copied === "ficha" ? t.map.copied : t.map.copyFicha}
+              </button>
+              <p className="text-wiki-muted text-sm">{t.map.fichaHint}</p>
+              {fichaText(plan, fichaPage.key)?.cut && (
+                <p className="text-wiki-muted text-sm">{t.map.fichaCut}</p>
+              )}
+            </div>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <Link className={primary} href={pageHref(worldSlug, phase.moveId)}>
+              {t.openFolder}
+            </Link>
+            <button type="button" className={button} onClick={onClose}>
+              {t.another}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {history.length > 0 && (
+        <section aria-label={t.historyTitle} className="flex flex-col gap-2">
+          <h2 className="text-sm font-semibold">{t.historyTitle}</h2>
+          <p className="text-wiki-muted text-sm">{t.undoExplain}</p>
+          <ul className="flex flex-col gap-2">
+            {history.map((move) => (
+              <li
+                key={move.moveId}
+                className="border-wiki-border rounded-wiki flex flex-wrap items-center gap-2 border p-2 text-sm"
+              >
+                <span className="flex-1">
+                  {t.historyRow(new Date(move.createdAt).toLocaleDateString("es"), move.pages)}
+                  {move.live.length === 0 && ` · ${t.undoneTag}`}
+                </span>
+                {move.live.length > 0 && (
+                  <>
+                    <Link className={button} href={pageHref(worldSlug, move.moveId)}>
+                      {t.openFolder}
+                    </Link>
+                    <button
+                      type="button"
+                      className={button}
+                      disabled={undoing}
+                      onClick={() => undoMove(move.moveId)}
+                    >
+                      {undoing ? t.undoing : t.undoAll}
+                    </button>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+          {undoError && (
+            <p role="alert" className="text-wiki-danger text-sm">
+              {undoError}
+            </p>
+          )}
+          {undone && (
+            <p role="status" className="text-sm">
+              {t.undoneAll}
+            </p>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}
