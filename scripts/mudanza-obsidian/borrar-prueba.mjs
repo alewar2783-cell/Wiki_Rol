@@ -109,12 +109,13 @@ export function sqlBorrado({
   const m = comillas(mundo);
   const renombre = renombrar
     ? `update public.campaigns set name = ${comillas(renombrar.a)}
-        where world_id = v_world and name = ${comillas(renombrar.de)};
+        where world_id = v_world and deleted_at is null and name = ${comillas(renombrar.de)};
        get diagnostics v_n = row_count;
        if v_n <> 1 then raise exception 'No se pudo renombrar la campaña (%)', v_n; end if;`
     : "";
   const vacia = campanaVacia
-    ? `select id into v_vacia from public.campaigns where world_id = v_world and name = ${comillas(campanaVacia)};
+    ? `select id into v_vacia from public.campaigns where world_id = v_world and deleted_at is null
+         and name = ${comillas(campanaVacia)}; -- si ya está en la papelera, no se toca
        if v_vacia is not null then
          if exists (select 1 from public.playthroughs where campaign_id = v_vacia)
             or exists (select 1 from public.quests where campaign_id = v_vacia)
