@@ -1,4 +1,5 @@
 import { fieldValueSchema } from "@/lib/sheets/definition";
+import { type Note, toNotes } from "./split-notes";
 import {
   aiResponseSchema,
   FORMAT_ID,
@@ -21,7 +22,12 @@ export type ImportFatal =
   | "unknown_format"
   | "wrong_sheet"
   | "bad_shape"
-  | "too_many_values";
+  | "too_many_values"
+  | "too_many_notes";
+
+/** Qué parte de la respuesta falló (para decirle al jugador dónde mirar). */
+export type ShapePart =
+  "formato" | "ficha_id" | "valores" | "nuevos" | "notas" | "clave_extra" | "otra";
 
 export type ValueLine = {
   key: string;
@@ -43,14 +49,39 @@ export type ParsedImport = {
   /** Claves que no están en el molde visible: oculta, archivada o inexistente se ven igual. */
   unknown: string[];
   newFields: NewLine[];
-  notes: string;
+  /** Siempre una lista: un texto largo ya viene partido en notas de hasta 20 000. */
+  notes: Note[];
   /** Alguna línea es inválida: no se puede guardar hasta quitarla. */
   hasErrors: boolean;
 };
 
-export type ImportResult = { ok: true; value: ParsedImport } | { ok: false; error: ImportFatal };
+export type ImportResult =
+  | { ok: true; value: ParsedImport }
+  | {
+      ok: false;
+      error: ImportFatal;
+      /** Solo en `bad_shape`: la parte que falló y, si es una clave de más, su nombre (recortado). */
+      part?: ShapePart;
+      detail?: string;
+    };
 
-const fail = (error: ImportFatal): ImportResult => ({ ok: false, error });
+const fail = (
+  error: ImportFatal,
+  extra: { part?: ShapePart; detail?: string } = {},
+): ImportResult => ({
+  ok: false,
+  error,
+  ...extra,
+});
+
+const partOf = (name: unknown): ShapePart =>
+  name === "formato" ||
+  name === "ficha_id" ||
+  name === "valores" ||
+  name === "nuevos" ||
+  name === "notas"
+    ? name
+    : "otra";
 
 /** Las IAs suelen envolver el JSON en un bloque de código: se acepta. */
 function stripFence(text: string): string {
@@ -79,11 +110,23 @@ export function parseAiResponse(
   if (!isObject(json)) return fail("not_an_object");
   if (json.formato !== FORMAT_ID) return fail("unknown_format");
   const shape = aiResponseSchema.safeParse(json);
-  if (!shape.success) return fail("bad_shape");
+  if (!shape.success) {
+    const issue = shape.error.issues[0];
+    if (issue?.code === "unrecognized_keys") {
+      return fail("bad_shape", {
+        part: "clave_extra",
+        detail: shortKey(String(issue.keys[0] ?? "")),
+      });
+    }
+    return fail("bad_shape", { part: partOf(issue?.path[0]) });
+  }
   if (shape.data.ficha_id.toLowerCase() !== context.sheetId.toLowerCase())
     return fail("wrong_sheet");
   const entries = Object.entries(shape.data.valores);
   if (entries.length > IMPORT_LIMITS.values) return fail("too_many_values");
+
+  const notes = toNotes(shape.data.notas);
+  if (notes.length > IMPORT_LIMITS.notes) return fail("too_many_notes");
 
   const targets = new Map(context.targets.map((target) => [target.key, target.kind]));
   const values: ValueLine[] = [];
@@ -124,7 +167,7 @@ export function parseAiResponse(
       values,
       unknown,
       newFields,
-      notes: shape.data.notas,
+      notes,
       hasErrors: values.some((line) => line.invalid) || newFields.some((line) => line.invalid),
     },
   };

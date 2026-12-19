@@ -33,7 +33,7 @@ export type SheetFile = {
   molde: { clave: string; nombre: string; tipo: ImportKind; modulo: string; forma: object }[];
   valores: Record<string, Record<string, unknown>>;
   nuevos: [];
-  notas: "";
+  notas: [];
 };
 
 /** Quien no es el dueño (el GM, un compañero) no puede bajar este archivo. */
@@ -65,7 +65,7 @@ export function buildSheetFile(sheet: SheetView, instructions: string): SheetFil
     molde,
     valores,
     nuevos: [],
-    notas: "",
+    notas: [],
   };
 }
 
