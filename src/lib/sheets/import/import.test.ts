@@ -389,10 +389,10 @@ describe("notas largas", () => {
     expect(parse(response({ notas }))).toEqual({ ok: false, error: "too_many_notes" });
   });
 
-  test("una nota mal formada dice que falla «notas»", () => {
+  test("una nota mal formada dice que avisa que falla en las notas", () => {
     const result = parse(response({ notas: [{ texto: 5 }] }));
     expect(result).toMatchObject({ ok: false, error: "bad_shape", part: "notas" });
-    if (!result.ok) expect(importErrorMessage(result, es.sheetAi.errors)).toContain("«notas»");
+    if (!result.ok) expect(importErrorMessage(result, es.sheetAi.errors)).toContain("las notas");
   });
 
   test("un título de más de 120 caracteres no rechaza: se recorta y el completo va al texto", () => {
@@ -423,7 +423,8 @@ describe("notas largas", () => {
     const extra = parse(response({ rareza: 1 }));
     if (!extra.ok) expect(importErrorMessage(extra, es.sheetAi.errors)).toContain("«rareza»");
     const broken = parse("{");
-    if (!broken.ok) expect(importErrorMessage(broken, es.sheetAi.errors)).toContain("JSON");
+    if (!broken.ok)
+      expect(importErrorMessage(broken, es.sheetAi.errors)).toContain("No se pudo leer");
   });
 
   test("una descarga vieja (notas como texto vacío) sigue entrando", () => {
