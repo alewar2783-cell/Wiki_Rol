@@ -1,4 +1,5 @@
 import { uniqueKey } from "@/lib/sheet/sheet";
+import type { ItemOptionColor } from "@/lib/sheets/option-colors";
 import { es } from "@/i18n/es";
 import {
   type ItemOptions,
@@ -119,10 +120,32 @@ function cleanList(list: readonly string[]): string[] {
 }
 
 export function setItemOptions(draft: SheetDefinition, options: ItemOptions): SheetDefinition {
+  const types = cleanList(options.types);
+  const rarities = cleanList(options.rarities);
+  // Los colores siguen a las opciones que quedan; los de una opción borrada se van con ella
+  const kept = new Set([...types, ...rarities]);
+  const colors = Object.fromEntries(
+    Object.entries(options.colors ?? draft.itemOptions?.colors ?? {}).filter(([name]) =>
+      kept.has(name),
+    ),
+  );
   return {
     ...draft,
-    itemOptions: { types: cleanList(options.types), rarities: cleanList(options.rarities) },
+    itemOptions: { types, rarities, ...(Object.keys(colors).length > 0 ? { colors } : {}) },
   };
+}
+
+/** Le pone color a una opción de tipo o rareza (`null` lo quita). Solo existen los colores del tema. */
+export function setItemOptionColor(
+  draft: SheetDefinition,
+  name: string,
+  color: ItemOptionColor | null,
+): SheetDefinition {
+  const options = draft.itemOptions ?? { types: [], rarities: [] };
+  const colors = { ...options.colors };
+  if (color) colors[name] = color;
+  else delete colors[name];
+  return setItemOptions(draft, { ...options, colors });
 }
 
 /** La tabla de objetos de la ficha. Es una sola: si ya está, no hace nada. */

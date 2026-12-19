@@ -26,7 +26,7 @@ export type SheetInventory = {
   deleted: SheetItem[];
   incoming: IncomingItem[];
   outgoing: OutgoingItem[];
-  options: { types: string[]; rarities: string[] };
+  options: { types: string[]; rarities: string[]; colors?: Record<string, string> };
   mates: { sheetId: string; characterName: string }[];
 };
 export type SlotUsage = {
