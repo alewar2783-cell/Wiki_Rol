@@ -683,8 +683,11 @@ test("DoD F5: en el móvil, Ana tira desde su ficha y todos lo ven bajo «Sesió
   const showIt = gmDice.getByRole("checkbox", { name: "Mostrar a los jugadores" });
   await expect(showIt).not.toBeChecked();
   await gmDice.getByRole("button", { name: "Tirar 1d20" }).click();
-  await expect(tonight.getByText("El GM tiró en secreto")).toBeVisible({ timeout: 15_000 });
-  await expect(tonight).not.toContainText("1d20");
+  const secret = tonight.getByRole("listitem").filter({ hasText: "El GM tiró en secreto" });
+  // (solo el aviso y la hora: ni dado, ni fórmula, ni resultado)
+  await expect(secret).toHaveText(/^\s*El GM tiró en secreto\s*\d{1,2}:\d{2}\D*$/, {
+    timeout: 15_000,
+  });
 
   // Con la casilla tildada, esa tirada sí la ve Bruno
   await showIt.check();
