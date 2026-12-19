@@ -19,7 +19,8 @@
 7. **Accesibilidad:** revisión automática (axe), recorrido con teclado y contraste, empezando por ficha, dados, diario y lectura en el celular.
 8. **Error en mapas** al borrar una partida nombrada en una audiencia (el PR 72 lo arregló en el resto). `maps` es intocable: necesita permiso del usuario.
    - **Reacomodar campos (después de la pantalla de importación):** hoy un jugador no puede mover un campo propio entre módulos, cambiarle el tipo sin borrarlo y crearlo de nuevo, ni pasar su texto a Notas. El usuario pidió que reacomodar sea sencillo.
-9. **F13, resto:** instrucciones para IAs (AI-07), solicitudes de conocimiento redactadas por la IA (REQ-07), exportar a bóveda Obsidian (AI-08) y leer toda la wiki.
+9. **Información del jugador** (spec `2026-12-19-informacion-del-jugador-design.md`, 7 PR): nota rápida «sobre» y fuentes propias, vínculo con la página base, pedir algo que aún no existe, mudanza y capa «cambios de partida» (objetos y mapas al final; mapas necesita permiso expreso).
+10. **F13, resto:** instrucciones para IAs (AI-07), solicitudes de conocimiento redactadas por la IA (REQ-07), exportar a bóveda Obsidian (AI-08) y leer toda la wiki.
 
 Según lo que pida la mesa: plantillas de ejemplo (TPL-05), presets de tema, importador de Obsidian (IMP-01), otras notaciones de dados (DICE-02b), audio para todos (AUD-05), relaciones bidireccionales (DB-05), vista de sesión (SES-04), expansiones que cambian información (EXP-09, pregunta X-07), y el simulador de combate: la 2b (Lazo curativo y Maná del invocado) espera las pruebas del usuario; las partes 3 (análisis) y 4 (guardar simulaciones) no están diseñadas.
 A futuro: **varios DM por mundo** (hoy el índice `world_members_one_gm` lo impide a propósito); **DM desconocidos con su propia copia** (repo nuevo con un solo commit, licencia, guía de instalación desde cero, revisión de seguridad completa).
