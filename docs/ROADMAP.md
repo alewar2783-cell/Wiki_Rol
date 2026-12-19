@@ -221,6 +221,8 @@ La F11 se entrega en cuatro partes: **a** calendarios, **b** línea de tiempo de
 
 **Hecho 12d App instalable (PWA) (en local, 2026-12-17) ✅:** la wiki se puede **instalar en el celular** (Chrome para Android): manifest «Wiki Rol» que abre en tu panel, ícono «WR» dibujado con código y el service worker registrado en todas las pantallas. Sin internet sale una pantalla de **«Sin conexión»** con «Reintentar»; es lo **único** que se guarda en el celular (ninguna página del mundo, ningún secreto). Sin migración: no hace falta `db push`. Falta: probarlo a mano en tu Android (instalar, abrir desde el ícono, modo avión); leer páginas sin internet queda fuera. ([guía F12d](guias/F12d-pwa.md))
 
+**Hecho 12e Rendimiento: medir primero (en local, 2026-12-18) ✅:** se midió con un mundo de 10 000 páginas y 100 000 bloques en un Supabase aparte (tu base no se toca). **La búsqueda cumple** (≤130 ms, límite 300). **Abrir una página no:** el árbol del mundo tarda ~6 s para el jugador y **falla por tiempo para el GM**; el grafo del mundo entero también falla; la página grande llega a interactiva en 5,6 s en 4G simulada (límite 2 s). Esta entrega no arregla nada: el arreglo (calcular la visibilidad una vez, no fila por fila) es una entrega aparte. ([guía F12e](guias/F12e-rendimiento.md))
+
 ## F12 — Pulido y extras (continuo)
 - Rendimiento (NFR-02/03), accesibilidad, PWA instalable (NFR-04b), exportación completa de mundo (NFR-07), CSV (DB-12), presets de tema, plantillas de ejemplo (TPL-05), otras notaciones de dados (DICE-02b), audio para todos (AUD-05), relaciones bidireccionales (DB-05), vista de sesión (SES-04).
 - **Importador de Obsidian** (IMP-01).
@@ -231,6 +233,40 @@ La F11 se entrega en cuatro partes: **a** calendarios, **b** línea de tiempo de
 - **Propuestas** con "🤖 Pendiente de revisión", pantalla de revisión antes/después, frenos de seguridad. (AI-03..06)
 - Instrucciones/skill para IAs y redacción de solicitudes de conocimiento. (AI-07, REQ-07)
 - Exportación a bóveda Markdown/Obsidian. (AI-08)
+
+---
+
+## Pendientes de toda la app (actualizado 2026-12-18)
+
+Lo que falta, ordenado por lo que conviene hacer primero. Cada ítem es una entrega con su propio brainstorming, plan y PR.
+
+**A. Rendimiento (lo más urgente: hoy el GM no puede abrir una página en un mundo de 10 000 páginas)**
+1. **Arreglar el árbol del mundo y el grafo** (`get_world_tree`, `get_graph`): calcular la visibilidad una vez, no fila por fila. Después volver a medir con `scripts/rendimiento/` y comparar con la [guía F12e](guias/F12e-rendimiento.md). Meta: página grande < 2 s en 4G simulada; árbol < 1 s.
+2. Búsqueda abierta de ~405 ms a < 300 ms (opcional; la base responde en ~65 ms).
+
+**B. Cierre de F12 «Pulido y extras»**
+3. **Accesibilidad (NFR):** revisión automática (axe) + recorrido con teclado + contraste.
+4. **Contenido listo:** plantillas de ejemplo (TPL-05), presets de tema, **importador de Obsidian** (IMP-01).
+5. **Extras de juego:** otras notaciones de dados (DICE-02b), audio para todos (AUD-05), relaciones bidireccionales (DB-05), vista de sesión (SES-04), expansiones que cambian información (EXP-09, pregunta X-07).
+6. **Restaurar un solo mundo desde el ZIP** de la F12a (hoy el ZIP es para llevarte los datos, no para volver a cargarlos).
+
+**C. Fases grandes que faltan**
+7. **F13 Integración con IA** (≈ 4–6 semanas): conexiones y MCP de lectura, propuestas con revisión antes/después, instrucciones para IAs, exportación a bóveda Obsidian (AI-01..08, REQ-07). Va **después** de A y B.
+8. **Simulador de combate, partes 2b, 3 y 4:** la 2b (Lazo curativo, Maná del invocado) espera que la pruebes; las partes 3 y 4 no están diseñadas.
+
+**D. Cosas que solo podés hacer vos (no las puede hacer Claude)**
+9. **Probar la PWA en tu Android** (instalar, abrir desde el ícono, modo avión): [guía F12d](guias/F12d-pwa.md).
+10. **Pruebas con datos reales:** llave privada `age` real para el respaldo y un ZIP de exportación con archivos reales.
+11. **Activar auto-merge en GitHub** (Settings → General → «Allow auto-merge») para que los PR se mergeen solos al pasar el CI.
+12. Confirmar que las migraciones de F11d y de las entregas «en local» ya están en la nube (`db push`, con respaldo antes) y que la web publicada muestra todo.
+13. Probar con tus jugadores en una sesión real y anotar qué molesta (es la mejor fuente de tareas).
+
+**E. Deuda chica (la limpia una sesión de mantenimiento)**
+14. Test e2e intermitente en la spec de mini-fichas (falló una vez en CI del PR 75).
+15. La lista de fichas del GM muestra valores sin efectos (Fichas, parte 3).
+16. Menores aplazados de F12a (guardián del orden, escape de Markdown, conteos con papelera…), F12b (foco del diálogo, textos con ` | `, `'=`…) y F12e (guarda del jugador después de medir, selector laxo); el detalle está en las notas de cada PR.
+17. Preguntas abiertas de [QUESTIONS.md](QUESTIONS.md) (X-07, Q-01..03, A-04, A-08, A-12, R-08…): cerrar o descartar las que ya no importan.
+18. **CI más rápido:** repartir los e2e (hoy 1 trabajador, ~35 min) en varias máquinas en paralelo. Ya se saltan cuando un PR solo toca documentación o `scripts/rendimiento/`.
 
 ---
 

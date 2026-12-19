@@ -13,6 +13,32 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Mira qué archivos cambió el PR. Si solo tocó documentación o scripts de medición, no hace falta
+  # levantar la base ni el navegador (e2e, ~30-40 min): "App" ya corre los tests de esos scripts.
+  cambios:
+    name: Qué cambió
+    runs-on: ubuntu-latest
+    outputs:
+      codigo: ${{ steps.decidir.outputs.codigo }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: decidir
+        run: |
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            echo "codigo=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          git fetch --no-tags origin "${{ github.base_ref }}"
+          cambiados=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
+          echo "$cambiados"
+          # Cualquier archivo que NO sea documentación ni scripts/rendimiento cuenta como código
+          if echo "$cambiados" | grep -Evq '^(docs/|scripts/rendimiento/|.*\.md$)'; then
+            echo "codigo=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "codigo=false" >> "$GITHUB_OUTPUT"
+          fi
+
   app:
     name: App (formato, lint, tipos, tests, build)
     runs-on: ubuntu-latest
@@ -32,6 +58,8 @@ jobs:
 
   database:
     name: Base de datos (migraciones y tests de seguridad pgTAP)
+    needs: cambios
+    if: needs.cambios.outputs.codigo == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -44,6 +72,8 @@ jobs:
 
   e2e:
     name: Test canario (e2e con Playwright, PERMISSIONS §9.2)
+    needs: cambios
+    if: needs.cambios.outputs.codigo == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
