@@ -80,7 +80,8 @@ export function parseAiResponse(
   if (json.formato !== FORMAT_ID) return fail("unknown_format");
   const shape = aiResponseSchema.safeParse(json);
   if (!shape.success) return fail("bad_shape");
-  if (shape.data.ficha_id !== context.sheetId) return fail("wrong_sheet");
+  if (shape.data.ficha_id.toLowerCase() !== context.sheetId.toLowerCase())
+    return fail("wrong_sheet");
   const entries = Object.entries(shape.data.valores);
   if (entries.length > IMPORT_LIMITS.values) return fail("too_many_values");
 

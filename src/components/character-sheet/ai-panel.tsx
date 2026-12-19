@@ -15,8 +15,11 @@ export function AiPanel({ file }: { file: string }) {
     const link = document.createElement("a");
     link.href = url;
     link.download = es.sheetAi.fileName;
+    // En el celular, soltar la dirección enseguida puede cancelar la descarga
+    document.body.appendChild(link);
     link.click();
-    URL.revokeObjectURL(url);
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   async function copy() {
@@ -25,7 +28,9 @@ export function AiPanel({ file }: { file: string }) {
       setState("copied");
       setTimeout(() => setState("idle"), 2500);
     } catch {
+      // Sin permiso o sin HTTPS el portapapeles falla: queda la descarga
       setState("failed");
+      setTimeout(() => setState("idle"), 5000);
     }
   }
 
