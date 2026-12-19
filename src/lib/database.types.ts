@@ -23,7 +23,57 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "assets": {
+            "anchors": {
+                  Row: {
+                    "container_page_id": string,"created_at": string,"created_by": string | null,"eff_owner_user_id": string | null,"eff_visibility": Database["public"]['Enums']["visibility_level"],"eff_visible_to": (string)[],"id": string,"position": string,"target_board_id": string | null,"target_dungeon_id": string | null,"target_map_id": string | null,"target_page_id": string | null,"visibility": Database["public"]['Enums']["visibility_level"] | null,"visible_to": (string)[],"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "container_page_id": string,"created_at"?: string,"created_by"?: string | null,"eff_owner_user_id"?: string | null,"eff_visibility"?: Database["public"]['Enums']["visibility_level"],"eff_visible_to"?: (string)[],"id"?: string,"position"?: string,"target_board_id"?: string | null,"target_dungeon_id"?: string | null,"target_map_id"?: string | null,"target_page_id"?: string | null,"visibility"?: Database["public"]['Enums']["visibility_level"] | null,"visible_to"?: (string)[],"world_id": string
+                  }
+                  Update: {
+                    "container_page_id"?: string,"created_at"?: string,"created_by"?: string | null,"eff_owner_user_id"?: string | null,"eff_visibility"?: Database["public"]['Enums']["visibility_level"],"eff_visible_to"?: (string)[],"id"?: string,"position"?: string,"target_board_id"?: string | null,"target_dungeon_id"?: string | null,"target_map_id"?: string | null,"target_page_id"?: string | null,"visibility"?: Database["public"]['Enums']["visibility_level"] | null,"visible_to"?: (string)[],"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "anchors_container_page_id_world_id_fkey"
+      columns: ["container_page_id","world_id"]
+isOneToOne: false
+      referencedRelation: "pages"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "anchors_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "anchors_target_board_id_world_id_fkey"
+      columns: ["target_board_id","world_id"]
+isOneToOne: false
+      referencedRelation: "boards"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "anchors_target_dungeon_id_world_id_fkey"
+      columns: ["target_dungeon_id","world_id"]
+isOneToOne: false
+      referencedRelation: "dungeons"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "anchors_target_page_id_world_id_fkey"
+      columns: ["target_page_id","world_id"]
+isOneToOne: false
+      referencedRelation: "pages"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "anchors_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"assets": {
                   Row: {
                     "created_at": string,"deleted_at": string | null,"duration_s": number | null,"height": number | null,"id": string,"kind": Database["public"]['Enums']["asset_kind"],"mime": string,"size_bytes": number,"storage_path": string,"thumb_path": string | null,"uploaded_by": string | null,"width": number | null,"world_id": string
                   }
@@ -133,6 +183,132 @@ isOneToOne: false
       referencedColumns: ["id","page_id"]
     },{
       foreignKeyName: "blocks_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"board_edges": {
+                  Row: {
+                    "board_id": string,"color": string,"created_at": string,"created_by": string | null,"directed": boolean,"eff_owner_user_id": string | null,"eff_visibility": Database["public"]['Enums']["visibility_level"],"eff_visible_to": (string)[],"from_node_id": string,"id": string,"label": string,"to_node_id": string,"visibility": Database["public"]['Enums']["visibility_level"],"visible_to": (string)[],"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "board_id": string,"color"?: string,"created_at"?: string,"created_by"?: string | null,"directed"?: boolean,"eff_owner_user_id"?: string | null,"eff_visibility"?: Database["public"]['Enums']["visibility_level"],"eff_visible_to"?: (string)[],"from_node_id": string,"id"?: string,"label"?: string,"to_node_id": string,"visibility"?: Database["public"]['Enums']["visibility_level"],"visible_to"?: (string)[],"world_id": string
+                  }
+                  Update: {
+                    "board_id"?: string,"color"?: string,"created_at"?: string,"created_by"?: string | null,"directed"?: boolean,"eff_owner_user_id"?: string | null,"eff_visibility"?: Database["public"]['Enums']["visibility_level"],"eff_visible_to"?: (string)[],"from_node_id"?: string,"id"?: string,"label"?: string,"to_node_id"?: string,"visibility"?: Database["public"]['Enums']["visibility_level"],"visible_to"?: (string)[],"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "board_edges_board_id_world_id_fkey"
+      columns: ["board_id","world_id"]
+isOneToOne: false
+      referencedRelation: "boards"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "board_edges_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "board_edges_from_node_id_board_id_fkey"
+      columns: ["from_node_id","board_id"]
+isOneToOne: false
+      referencedRelation: "board_nodes"
+      referencedColumns: ["id","board_id"]
+    },{
+      foreignKeyName: "board_edges_to_node_id_board_id_fkey"
+      columns: ["to_node_id","board_id"]
+isOneToOne: false
+      referencedRelation: "board_nodes"
+      referencedColumns: ["id","board_id"]
+    },{
+      foreignKeyName: "board_edges_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"board_nodes": {
+                  Row: {
+                    "board_id": string,"created_at": string,"created_by": string | null,"eff_owner_user_id": string | null,"eff_visibility": Database["public"]['Enums']["visibility_level"],"eff_visible_to": (string)[],"id": string,"note": string | null,"ref_board_id": string | null,"ref_dungeon_id": string | null,"ref_map_id": string | null,"ref_page_id": string | null,"visibility": Database["public"]['Enums']["visibility_level"] | null,"visible_to": (string)[],"world_id": string,"x": number,"y": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "board_id": string,"created_at"?: string,"created_by"?: string | null,"eff_owner_user_id"?: string | null,"eff_visibility"?: Database["public"]['Enums']["visibility_level"],"eff_visible_to"?: (string)[],"id"?: string,"note"?: string | null,"ref_board_id"?: string | null,"ref_dungeon_id"?: string | null,"ref_map_id"?: string | null,"ref_page_id"?: string | null,"visibility"?: Database["public"]['Enums']["visibility_level"] | null,"visible_to"?: (string)[],"world_id": string,"x": number,"y": number
+                  }
+                  Update: {
+                    "board_id"?: string,"created_at"?: string,"created_by"?: string | null,"eff_owner_user_id"?: string | null,"eff_visibility"?: Database["public"]['Enums']["visibility_level"],"eff_visible_to"?: (string)[],"id"?: string,"note"?: string | null,"ref_board_id"?: string | null,"ref_dungeon_id"?: string | null,"ref_map_id"?: string | null,"ref_page_id"?: string | null,"visibility"?: Database["public"]['Enums']["visibility_level"] | null,"visible_to"?: (string)[],"world_id"?: string,"x"?: number,"y"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "board_nodes_board_id_world_id_fkey"
+      columns: ["board_id","world_id"]
+isOneToOne: false
+      referencedRelation: "boards"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "board_nodes_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "board_nodes_ref_board_id_world_id_fkey"
+      columns: ["ref_board_id","world_id"]
+isOneToOne: false
+      referencedRelation: "boards"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "board_nodes_ref_dungeon_id_world_id_fkey"
+      columns: ["ref_dungeon_id","world_id"]
+isOneToOne: false
+      referencedRelation: "dungeons"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "board_nodes_ref_page_id_world_id_fkey"
+      columns: ["ref_page_id","world_id"]
+isOneToOne: false
+      referencedRelation: "pages"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "board_nodes_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"boards": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"deleted_at": string | null,"eff_owner_user_id": string | null,"eff_visibility": Database["public"]['Enums']["visibility_level"],"eff_visible_to": (string)[],"id": string,"kind": string,"name": string,"owner_participation_id": string | null,"template": string,"updated_at": string,"visibility": Database["public"]['Enums']["visibility_level"],"visible_to": (string)[],"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"eff_owner_user_id"?: string | null,"eff_visibility"?: Database["public"]['Enums']["visibility_level"],"eff_visible_to"?: (string)[],"id"?: string,"kind": string,"name": string,"owner_participation_id"?: string | null,"template"?: string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility_level"],"visible_to"?: (string)[],"world_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"eff_owner_user_id"?: string | null,"eff_visibility"?: Database["public"]['Enums']["visibility_level"],"eff_visible_to"?: (string)[],"id"?: string,"kind"?: string,"name"?: string,"owner_participation_id"?: string | null,"template"?: string,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["visibility_level"],"visible_to"?: (string)[],"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "boards_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "boards_owner_participation_id_world_id_fkey"
+      columns: ["owner_participation_id","world_id"]
+isOneToOne: false
+      referencedRelation: "participations"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "boards_world_id_fkey"
       columns: ["world_id"]
 isOneToOne: false
       referencedRelation: "worlds"
@@ -1931,52 +2107,6 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"sheet_import_refs": {
-                  Row: {
-                    "destino": string,"ref": string,"sheet_id": string,"tipo": string,"world_id": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "destino": string,"ref": string,"sheet_id": string,"tipo": string,"world_id": string
-                  }
-                  Update: {
-                    "destino"?: string,"ref"?: string,"sheet_id"?: string,"tipo"?: string,"world_id"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "sheet_import_refs_sheet_id_world_id_fkey"
-      columns: ["sheet_id","world_id"]
-isOneToOne: false
-      referencedRelation: "character_sheets"
-      referencedColumns: ["id","world_id"]
-    }
-                  ]
-                },"sheet_imports": {
-                  Row: {
-                    "antes": NonNullable<Json>,"creado": NonNullable<Json>,"created_at": string,"id": string,"resultado": NonNullable<Json>,"seq": number,"sheet_id": string,"source": string,"undone_at": string | null,"user_id": string,"world_id": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "antes": NonNullable<Json>,"creado": NonNullable<Json>,"created_at"?: string,"id": string,"resultado": NonNullable<Json>,"seq"?: never,"sheet_id": string,"source"?: string,"undone_at"?: string | null,"user_id": string,"world_id": string
-                  }
-                  Update: {
-                    "antes"?: NonNullable<Json>,"creado"?: NonNullable<Json>,"created_at"?: string,"id"?: string,"resultado"?: NonNullable<Json>,"seq"?: never,"sheet_id"?: string,"source"?: string,"undone_at"?: string | null,"user_id"?: string,"world_id"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "sheet_imports_sheet_id_world_id_fkey"
-      columns: ["sheet_id","world_id"]
-isOneToOne: false
-      referencedRelation: "character_sheets"
-      referencedColumns: ["id","world_id"]
-    },{
-      foreignKeyName: "sheet_imports_user_id_fkey"
-      columns: ["user_id"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    }
-                  ]
                 },"sheet_items": {
                   Row: {
                     "catalog_item_id": string | null,"created_at": string,"deleted_at": string | null,"description": string,"equipped": boolean,"id": string,"name": string,"page_id": string | null,"pending_to_sheet_id": string | null,"position": string,"quantity": number,"rarity": string | null,"sheet_id": string,"slot_cost": number,"slot_key": string | null,"split_from_item_id": string | null,"types": (string)[],"updated_at": string,"updated_by": string | null,"uses": number | null,"world_id": string,"return_sheet_item": undefined | null,"sheet_item_assert_live": undefined | null
@@ -2492,6 +2622,14 @@ isOneToOne: false
 "canonical_mentions":
 { Args: { "p_node": Json }; Returns: Json
                            },
+"card_exists":
+{ Args: { "p_board_id": string,"p_dungeon_id": string,"p_map_id": string,"p_page_id": string,"p_world_id": string }; Returns: boolean
+                           },
+"cards_visible":
+{ Args: { "p_boards": (string)[],"p_dungeons": (string)[],"p_maps": (string)[],"p_member": boolean,"p_pages": (string)[],"p_parts": (string)[],"p_sees_all": boolean,"p_viewer": string,"p_world_id": string }; Returns: {
+              "card": Json,"card_id": string,"card_type": string,"title": string
+            }[]
+                           },
 "catalog_assert_gm":
 { Args: { "p_world_id": string }; Returns: undefined
                            },
@@ -2707,6 +2845,9 @@ isOneToOne: false
               "actor_name": string,"at": string,"id": number,"new_row": Json,"old_row": Json,"op": string,"page_id": string,"page_title": string,"row_id": string,"table_name": string,"via": string
             }[]
                            },
+"get_board":
+{ Args: { "p_as_participation"?: string,"p_board_id": string,"p_world_id": string }; Returns: Json
+                           },
 "get_calendars":
 { Args: { "p_as_participation"?: string,"p_world_id": string }; Returns: Json
                            },
@@ -2730,6 +2871,9 @@ isOneToOne: false
 "get_owned_minis":
 { Args: { "p_as_participation"?: string,"p_sheet_id": string }; Returns: Json
                            },
+"get_page_anchors":
+{ Args: { "p_as_participation"?: string,"p_page_id": string,"p_world_id": string }; Returns: Json
+                           },
 "get_page_backlinks":
 { Args: { "p_as_participation"?: string,"p_page_id": string }; Returns: {
               "block_id": string,"known_by_active": boolean,"snippet": string,"source_icon": string,"source_page_id": string,"source_title": string
@@ -2748,6 +2892,9 @@ isOneToOne: false
                            },
 "get_page_infobox":
 { Args: { "p_as_participation"?: string,"p_page_id": string }; Returns: Json
+                           },
+"get_page_links":
+{ Args: { "p_as_participation"?: string,"p_page_id": string,"p_world_id": string }; Returns: Json
                            },
 "get_page_locked_variables":
 { Args: { "p_as_participation"?: string,"p_page_id": string }; Returns: (string)[]
@@ -2843,9 +2990,6 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
-"import_sheet":
-{ Args: { "p_data": Json,"p_import_id": string,"p_sheet_id": string }; Returns: Json
-                           },
 "install_mini_templates":
 { Args: { "p_world_id": string }; Returns: undefined
                            },
@@ -2919,6 +3063,9 @@ isOneToOne: false
                            },
 "limit_to_expansion":
 { Args: { "eff_visibility": Database["public"]['Enums']["visibility_level"],"eff_visible_to": (string)[],"p_expansion_id": string }; Returns: Record<string, unknown>
+                           },
+"list_boards":
+{ Args: { "p_as_participation"?: string,"p_world_id": string }; Returns: Json
                            },
 "list_player_dungeons":
 { Args: { "p_playthrough_id": string }; Returns: {
@@ -3062,6 +3209,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"move_board_nodes":
+{ Args: { "p_board_id": string,"p_nodes": Json }; Returns: number
+                           },
 "my_active_expansion_ids":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
                            },
@@ -3177,9 +3327,6 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
-"preview_sheet_import":
-{ Args: { "p_data": Json,"p_sheet_id": string }; Returns: Json
-                           },
 "preview_sheet_template_apply":
 { Args: { "p_sheet_ids": (string)[],"p_template_id": string }; Returns: {
               "added": (string)[],"archived": (string)[],"conflicts": (string)[],"restored": (string)[],"sheet_id": string,"updated": (string)[]
@@ -3238,6 +3385,9 @@ isOneToOne: false
                            },
 "request_from_quest":
 { Args: { "p_evidence_page_ids"?: (string)[],"p_message": string,"p_playthrough_id": string,"p_quest_id": string }; Returns: string
+                           },
+"require_world_gm":
+{ Args: { "p_world_id": string }; Returns: undefined
                            },
 "reset_campaign_theme":
 { Args: { "p_campaign_id": string,"p_world_id": string }; Returns: undefined
@@ -3509,52 +3659,6 @@ isOneToOne: false
 "sheet_has_public_module":
 { Args: { "p_sheet_id": string }; Returns: boolean
                            },
-"sheet_import_default":
-{ Args: { "p_key": string,"p_template_id": string }; Returns: Json
-                           },
-"sheet_import_plan":
-{ Args: { "p_data": Json,"p_sheet": Omit<Database["public"]['Tables']["character_sheets"]['Row'], Database["public"]['Tables']["character_sheets"]['ComputedFields']> }; Returns: Json
-                           },
-"sheet_import_require_owner":
-{ Args: { "p_sheet_id": string }; Returns: {
-              "applied_version": number,
-"created_at": string,
-"dismissed_at": string | null,
-"duration_kind": string | null,
-"effect_recipe": Json | null,
-"extra_ability_categories": (string)[],
-"id": string,
-"is_public": boolean,
-"kind": string,
-"name": string | null,
-"owner_participation_id": string | null,
-"page_id": string,
-"participation_id": string | null,
-"playthrough_id": string | null,
-"portrait_asset_id": string | null,
-"position": string,
-"rounds_left": number | null,
-"source_model_id": string | null,
-"starred": boolean,
-"template_id": string | null,
-"updated_at": string,
-"world_id": string
-            }
-                          SetofOptions: {
-        from: "*"
-        to: "character_sheets"
-        isOneToOne: true
-        isSetofReturn: false
-      } },
-"sheet_import_rich":
-{ Args: { "p_text": string }; Returns: Json
-                           },
-"sheet_import_state":
-{ Args: { "p_default": Json,"p_new": Json,"p_old": Json }; Returns: string
-                           },
-"sheet_insert_field":
-{ Args: { "p_config": Json,"p_key": string,"p_kind": Database["public"]['Enums']["sheet_field_kind"],"p_label": string,"p_module": Omit<Database["public"]['Tables']["sheet_modules"]['Row'], Database["public"]['Tables']["sheet_modules"]['ComputedFields']> }; Returns: string
-                           },
 "sheet_inventory_definition":
 { Args: { "p_preset": string }; Returns: Json
                            },
@@ -3639,9 +3743,6 @@ isOneToOne: false
 "sheet_merge_abilities":
 { Args: { "p_definition": Json,"p_preset": string }; Returns: Json
                            },
-"sheet_merge_field_value":
-{ Args: { "p_field": Omit<Database["public"]['Tables']["sheet_fields"]['Row'], Database["public"]['Tables']["sheet_fields"]['ComputedFields']>,"p_value": Json }; Returns: Json
-                           },
 "sheet_merge_inventory":
 { Args: { "p_definition": Json,"p_preset": string }; Returns: Json
                            },
@@ -3700,9 +3801,6 @@ isOneToOne: false
                            },
 "sheet_viewer":
 { Args: { "p_as_participation"?: string,"p_sheet_id": string }; Returns: string
-                           },
-"sheet_write_field_value":
-{ Args: { "p_field": Omit<Database["public"]['Tables']["sheet_fields"]['Row'], Database["public"]['Tables']["sheet_fields"]['ComputedFields']>,"p_value": Json }; Returns: Json
                            },
 "sheets_folder_for":
 { Args: { "p_playthrough_id": string }; Returns: string
@@ -3774,9 +3872,6 @@ isOneToOne: false
                            },
 "undo_sheet_ability_use":
 { Args: { "p_sheet_id": string }; Returns: Json
-                           },
-"undo_sheet_import":
-{ Args: { "p_import_id": string,"p_sheet_id": string }; Returns: Json
                            },
 "unpin_graph_nodes":
 { Args: { "p_page_ids"?: (string)[],"p_world_id": string }; Returns: number

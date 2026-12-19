@@ -4,7 +4,7 @@
 -- nombre o el texto: ninguna respuesta a un jugador puede contenerlo, ni su id.
 -- Mundo B: otro GM.
 begin;
-select plan(63);
+select plan(56);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('11111111-1111-1111-1111-111111111111', 'gm@test.local', '{"full_name": "GM"}'),
@@ -29,16 +29,20 @@ create function pg_temp.gm2() returns void language sql as $$ select pg_temp.act
 
 create function pg_temp.w() returns uuid language sql as $$ select 'a0000000-0000-0000-0000-000000000000'::uuid $$;
 create function pg_temp.pid(p_title text) returns uuid language sql security definer as $$
-  select id from public.pages where title = p_title;
+  select id from public.pages where title = p_title
+    and world_id in ('a0000000-0000-0000-0000-000000000000', 'b0000000-0000-0000-0000-000000000000');
 $$;
 create function pg_temp.bid(p_name text) returns uuid language sql security definer as $$
-  select id from public.boards where name = p_name;
+  select id from public.boards where name = p_name
+    and world_id in ('a0000000-0000-0000-0000-000000000000', 'b0000000-0000-0000-0000-000000000000');
 $$;
 create function pg_temp.mid(p_name text) returns uuid language sql security definer as $$
-  select id from public.maps where name = p_name;
+  select id from public.maps where name = p_name
+    and world_id in ('a0000000-0000-0000-0000-000000000000', 'b0000000-0000-0000-0000-000000000000');
 $$;
 create function pg_temp.did(p_name text) returns uuid language sql security definer as $$
-  select id from public.dungeons where name = p_name;
+  select id from public.dungeons where name = p_name
+    and world_id in ('a0000000-0000-0000-0000-000000000000', 'b0000000-0000-0000-0000-000000000000');
 $$;
 -- el nodo de un tablero por su tarjeta (título) o su nota
 create function pg_temp.nid(p_board text, p_what text) returns uuid language sql security definer as $$
