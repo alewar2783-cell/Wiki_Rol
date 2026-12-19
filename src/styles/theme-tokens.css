@@ -28,9 +28,9 @@
   --wiki-decor: var(--wiki-text-muted);
 
   /* Modo Secreto (solo los ve el GM) — DESIGN §4 */
-  --vis-gm: #b5524c;
-  --vis-custom: #d49a3a;
-  --vis-private: #8f6bd1;
+  --vis-gm: #d99a86;
+  --vis-custom: #d6a24a;
+  --vis-private: #b39ae0;
   --vis-unknown: #e08a3a;
 
   /* Forma */

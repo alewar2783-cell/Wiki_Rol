@@ -262,10 +262,10 @@ Críticos/pifias resaltados con `--wiki-success`/`--wiki-danger`. **Las tiradas 
 | Visibilidad | Indicador en bloques/filas | Color |
 |---|---|---|
 | `all` | ninguno | — |
-| `gm` | borde izquierdo punteado + 🔒 + fondo tenue rayado | rojo apagado `--vis-gm` |
-| `custom` | borde punteado + 👁 + avatares de personajes (máx. 3 + "+N") | ámbar `--vis-custom` |
-| `private` | 🗝 + "Privado" | violeta `--vis-private` |
-| (jugador) desconocido para la participación activa | ⚠ "¡El personaje no sabe esto!" (§4.1) | naranja `--vis-unknown` |
+| `gm` | borde izquierdo punteado + candado + fondo tenue rayado | terracota `--vis-gm` |
+| `custom` | borde punteado + ojo + avatares de personajes (máx. 3 + "+N") | ámbar `--vis-custom` |
+| `private` | "Privado" | violeta `--vis-private` |
+| (jugador) desconocido para la participación activa | aviso "¡El personaje no sabe esto!" (§4.1) | naranja `--vis-unknown` |
 | Heredada | el indicador aparece en el contenedor, los hijos muestran un ícono pequeño "hereda" | gris |
 
 - El selector de visibilidad está en el menú de cada bloque, cada fila de Infobox y cabecera de columna, y en la cabecera de página:

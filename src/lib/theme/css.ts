@@ -17,6 +17,22 @@ export const FACTORY_EXTRAS = {
   readSize: "1.0938rem",
 } as const;
 
+/** Los colores de visibilidad no son del tema, pero se leen como texto: uno de cada par llega a AA según el fondo. */
+export const VISIBILITY_COLORS = {
+  dark: {
+    "--vis-gm": "#d99a86",
+    "--vis-custom": "#d6a24a",
+    "--vis-private": "#b39ae0",
+    "--vis-unknown": "#e08a3a",
+  },
+  light: {
+    "--vis-gm": "#963832",
+    "--vis-custom": "#7a4f0c",
+    "--vis-private": "#6440a8",
+    "--vis-unknown": "#8f4508",
+  },
+} as const;
+
 /**
  * Las variables nuevas no se editan ni se guardan: salen de los 14 colores, las fuentes y la forma. Quien no tocó el
  * valor del que dependen tiene el de fábrica; un tema propio conserva el aspecto que esas partes tenían antes de existir
@@ -114,6 +130,7 @@ export function themeStyleVars(theme: Theme, worldSlug: string): Record<string, 
     "--wiki-font-display": fontVar(display),
     "--wiki-font-body": fontVar(body),
     ...derivedVars(colors, display, body, radius),
+    ...VISIBILITY_COLORS[colorSchemeOf(colors)],
     "--wiki-bg-image": image,
     "--wiki-bg-veil": `${clampInt(raw.background?.veil, 0, 100, FACTORY_THEME.background.veil)}%`,
     "--wiki-bg-size": fitKey === "cover" ? "cover" : "auto",
