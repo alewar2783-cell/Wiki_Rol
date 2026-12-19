@@ -423,7 +423,8 @@ describe("notas largas", () => {
     const extra = parse(response({ rareza: 1 }));
     if (!extra.ok) expect(importErrorMessage(extra, es.sheetAi.errors)).toContain("«rareza»");
     const broken = parse("{");
-    if (!broken.ok) expect(importErrorMessage(broken, es.sheetAi.errors)).toContain("No se pudo leer");
+    if (!broken.ok)
+      expect(importErrorMessage(broken, es.sheetAi.errors)).toContain("No se pudo leer");
   });
 
   test("una descarga vieja (notas como texto vacío) sigue entrando", () => {
