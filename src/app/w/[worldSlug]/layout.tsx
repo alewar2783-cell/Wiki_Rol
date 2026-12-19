@@ -21,6 +21,7 @@ import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
 import { pageHref } from "@/lib/page-path";
 import { buildThemeCss } from "@/lib/theme/css";
+import { FACTORY_THEME } from "@/lib/theme/defaults";
 import { getResolvedTheme, getThemeCampaignId, getUseWorldThemes } from "@/server/queries/theme";
 
 // Marco común de todo lo que hay dentro de un mundo: barra superior con la participación
@@ -84,12 +85,10 @@ async function WorldFrame({
   ]);
   // El tema (F7): el del mundo con lo que cambia la campaña del contexto. Si la persona prefiere el aspecto estándar,
   // no se escribe ninguno. El CSS sale solo de buildThemeCss, que verifica cada valor: nada del tema entra como texto libre.
-  const themeCss = useThemes
-    ? buildThemeCss(
-        await getResolvedTheme(world.id, await getThemeCampaignId(world, viewAs)),
-        world.slug,
-      )
-    : null;
+  const resolvedTheme = await getResolvedTheme(world.id, await getThemeCampaignId(world, viewAs));
+  // Si el mundo no cambió nada respecto de la fábrica, el interruptor «Aspecto» no tendría efecto: no se muestra.
+  const worldHasTheme = JSON.stringify(resolvedTheme) !== JSON.stringify(FACTORY_THEME);
+  const themeCss = useThemes ? buildThemeCss(resolvedTheme, world.slug) : null;
 
   return (
     <>
@@ -140,7 +139,7 @@ async function WorldFrame({
                 activeId={world.activeParticipationId}
               />
             )}
-            <ThemeToggle enabled={useThemes} />
+            {worldHasTheme && <ThemeToggle enabled={useThemes} />}
           </>
         }
         sidebarContent={

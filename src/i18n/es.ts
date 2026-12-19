@@ -738,6 +738,8 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
     toggle: {
       on: "Aspecto: tema del mundo",
       off: "Aspecto: estándar",
+      hint: "Toca para cambiar entre el tema del mundo y el aspecto estándar",
+      short: { on: "Tema del mundo", off: "Estándar" },
     },
     errors: {
       onlyGm: "Solo el GM puede cambiar el tema.",

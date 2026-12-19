@@ -20,6 +20,8 @@
   --color-wiki-success: var(--wiki-success);
   --color-wiki-warning: var(--wiki-warning);
   --color-wiki-danger: var(--wiki-danger);
+  /* El hover de los botones: un velo del color del texto sobre lo que haya detrás (lo usan ~40 clases hover:bg-wiki-hover) */
+  --color-wiki-hover: color-mix(in srgb, var(--wiki-text) 10%, transparent);
 
   --radius-wiki: var(--wiki-radius);
 
@@ -165,4 +167,39 @@ a.mention:hover {
 .dice-button:hover,
 .dice-button:focus-visible {
   background: color-mix(in srgb, var(--wiki-accent) 25%, transparent);
+}
+
+/*
+  Respuesta común de todos los botones y enlaces con forma de botón (hover, presionado, deshabilitado).
+  Va sin clases: no cambia el reposo. Solo toca lo que no trae color de fondo propio ni es un bloque editable.
+  :where() deja la especificidad en 0, así cualquier clase de Tailwind (hover:bg-*, active:*) gana.
+*/
+@layer components {
+  :where(button:not(:disabled), [role="button"]:not([aria-disabled="true"]), a.wiki-button) {
+    cursor: pointer;
+    transition:
+      background-color 120ms ease,
+      color 120ms ease,
+      filter 120ms ease,
+      transform 120ms ease;
+  }
+  :where(button:not(:disabled), [role="button"]:not([aria-disabled="true"])):hover {
+    background-image: linear-gradient(var(--wiki-hover-veil), var(--wiki-hover-veil));
+  }
+  :where(button:not(:disabled), [role="button"]:not([aria-disabled="true"])):active {
+    background-image: linear-gradient(var(--wiki-press-veil), var(--wiki-press-veil));
+    transform: translateY(0.5px);
+  }
+  :where(button:disabled, [role="button"][aria-disabled="true"]) {
+    cursor: not-allowed;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :where(button:active, [role="button"]:active) {
+      transform: none;
+    }
+  }
+}
+:root {
+  --wiki-hover-veil: color-mix(in srgb, var(--wiki-text) 8%, transparent);
+  --wiki-press-veil: color-mix(in srgb, var(--wiki-text) 16%, transparent);
 }

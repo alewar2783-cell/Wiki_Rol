@@ -17,7 +17,7 @@ export function ThemeToggle({ enabled }: { enabled: boolean }) {
       type="button"
       aria-pressed={enabled}
       aria-label={label}
-      title={label}
+      title={`${label}. ${es.theme.toggle.hint}`}
       disabled={pending}
       onClick={() =>
         startTransition(async () => {
@@ -25,11 +25,14 @@ export function ThemeToggle({ enabled }: { enabled: boolean }) {
           if (outcome.ok) router.refresh();
         })
       }
-      className={`rounded-wiki hover:text-wiki-text p-2 disabled:opacity-50 ${
+      className={`rounded-wiki hover:text-wiki-text flex items-center gap-1.5 p-2 text-sm disabled:opacity-50 ${
         enabled ? "text-wiki-accent" : "text-wiki-muted"
       }`}
     >
       <Palette size={20} aria-hidden />
+      <span aria-hidden className="hidden lg:inline">
+        {enabled ? es.theme.toggle.short.on : es.theme.toggle.short.off}
+      </span>
     </button>
   );
 }
