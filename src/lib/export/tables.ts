@@ -79,6 +79,10 @@ export const EXPORT_TABLES: ExportTable[] = [
   pk("quests"),
   pk("quest_links"),
   pk("playthrough_quests", "playthrough_id", "quest_id"),
+  pk("boards"),
+  pk("anchors"),
+  pk("board_nodes"),
+  pk("board_edges"),
 ];
 
 /** Tablas con `world_id` que NO salen: registros internos, avisos, invitaciones. */

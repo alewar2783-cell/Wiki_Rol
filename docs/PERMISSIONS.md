@@ -59,6 +59,7 @@
 | Mapas: pines, capas | ✅ | Ver lo visible (❓ M-04 pines propios) | ❌ |
 | Grafo de conexiones (F10a): ver la pantalla «Grafo» y el panel «Conexiones» | ✅ (todo lo no borrado; con «Ver como…», lo del jugador simulado) | ✅ (solo lo que ve; sin editar) | ❌ |
 | Grafo (F10b): crear, editar, revelar y borrar conexiones manuales; fijar y soltar nodos | ✅ (con «Ver como…» no hay herramientas y las acciones se rechazan) | ❌ | ❌ |
+| Anclas y tableros (rediseño, puntos 4 y 5): crear, mover, conectar, revelar y quitar | ✅ (con «Ver como…» las acciones se rechazan) | ❌ (solo lee lo que ve; ver §3.12) | ❌ |
 | Mazmorras (etapa 1): ver la sección «Mazmorras» y leer o escribir `dungeons`, `dungeon_floors`, `dungeon_rooms`, `dungeon_doors` y `dungeon_pins` (salas, puertas, pines, notas del GM), y generar pisos o el contenido de una sala | ✅ (con «Ver como…» recibe 404, ver §8) | ❌ (ni la entrada del menú ni una sola fila: 404 en las pantallas) | ❌ |
 | Simulador de combate (parte 1): ver la pantalla «Simulador» y su entrada del menú, y elegir el sistema de combate y el mapa de stats en Ajustes (`set_world_combat_settings`) | ✅ (solo con un sistema elegido; con «Ver como…» recibe 404, ver §8) | ❌ (ni la entrada del menú ni la pantalla: 404) | ❌ |
 | Simulador de combate (parte 2a): editar los datos «En combate» de una habilidad (`set_sheet_ability_combat` en la ficha, `set_world_ability_combat` en el catálogo) y crear las habilidades de ejemplo | ✅ (la ficha que puede editar y todo el catálogo; los ejemplos solo con Rolleandou y sin «Ver como…») | ✅ en la ficha propia (es quien edita sus habilidades); ❌ en el catálogo y en los ejemplos | ❌ (el compañero ni recibe los datos de combate) |
@@ -284,6 +285,15 @@ El simulador **no guarda nada**: corre en el navegador sobre copias de las ficha
 - **Lo que no pasa:** el simulador **nunca escribe** en fichas, recursos ni `roll_log`; un e2e lo comprueba (la vida de Lyra y el Registro de tiradas quedan iguales).
 
 ---
+
+### 3.12 Anclas, tableros y «Vínculos»
+
+- **Tablas solo del GM** (`boards`, `anchors`, `board_nodes`, `board_edges`): un jugador no lee ni escribe ninguna fila. Lee por `list_boards`, `get_board`, `get_page_anchors` y `get_page_links` (`security definer`), que aplican «Ver como…».
+- **Qué llega:** un tablero visible; dentro, un nodo solo si se ve el nodo y su tarjeta; una conexión solo si se ven las dos puntas y la conexión; un ancla solo si se ven la página, el ancla y la tarjeta. No hay contadores ni posiciones de orden. Oculto, inexistente y de otro mundo responden `null`.
+- **Mazmorra como tarjeta:** el jugador la recibe si tiene algo mostrado en alguna de sus partidas (la regla de `list_player_dungeons`).
+- **Con qué visibilidad nace:** tableros y conexiones, `gm`. Anclas, tarjetas y notas siguen a su contenedor si está oculto y nacen `gm` si ya está revelado.
+- **`map_id` sin clave foránea** (no se toca `maps`): se valida al insertar y las lecturas omiten lo que ya no existe.
+- **Referencian, no copian:** quitar un nodo o un ancla nunca borra lo referenciado.
 
 ## 4. Jerarquía de páginas (S-01)
 

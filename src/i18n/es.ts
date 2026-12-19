@@ -3540,4 +3540,15 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
   demo: {
     badge: "Vista previa del diseño (F0) — los datos son de ejemplo",
   },
+  // Anclas y tableros (datos de los puntos 4 y 5 del rediseño)
+  boards: {
+    errors: {
+      invalid: "Los datos no son válidos.",
+      notFound: "No se encontró.",
+      notAllowed: "Solo el GM puede hacer esto.",
+      viewAs: "Salí de «Ver como…» para hacer cambios.",
+      limit: "Se llegó al máximo permitido.",
+      generic: "No se pudo guardar. Probá de nuevo.",
+    },
+  },
 } as const;
