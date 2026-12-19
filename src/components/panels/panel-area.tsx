@@ -56,7 +56,7 @@ export function PanelArea({ banner, children }: { banner?: ReactNode; children: 
     <div className="flex min-h-0 min-w-0 flex-1 flex-col md:gap-2">
       <PanelLinks />
       {banner}
-      <div className="flex min-h-0 flex-1 md:gap-2">
+      <div className="flex min-h-0 flex-1 md:gap-2 md:overflow-x-auto">
         <Frame index={0} href={main} active={active === 0} alone={alone} bare={isHome}>
           <main
             ref={scroller}
@@ -132,7 +132,7 @@ function Frame({
         event.preventDefault();
         open(dropped, "beside");
       }}
-      className={`bg-wiki-canvas min-w-0 flex-1 flex-col md:rounded-[var(--wiki-radius-panel)] md:shadow-[inset_0_1px_0_rgb(255_255_255/0.04),0_10px_30px_rgb(0_0_0/0.35)] ${hidden} ${
+      className={`bg-wiki-canvas min-w-0 flex-1 flex-col md:min-w-80 md:rounded-[var(--wiki-radius-panel)] md:shadow-[inset_0_1px_0_rgb(255_255_255/0.04),0_10px_30px_rgb(0_0_0/0.35)] ${hidden} ${
         over ? "ring-wiki-accent ring-2 ring-inset" : ""
       }`}
     >

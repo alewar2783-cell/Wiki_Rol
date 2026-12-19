@@ -357,4 +357,4 @@ function TreeList({
 
 /** «Abrir al lado»: aparece al pasar el mouse o con el teclado; en el celular no va, porque hay un panel por vez. */
 export const besideButton =
-  "text-wiki-muted hover:text-wiki-text rounded-wiki hidden size-7 shrink-0 place-items-center pane-md:group-hover:grid pane-md:group-focus-within:grid";
+  "text-wiki-muted hover:text-wiki-text rounded-wiki hidden size-7 shrink-0 place-items-center md:group-hover:grid md:group-focus-within:grid";

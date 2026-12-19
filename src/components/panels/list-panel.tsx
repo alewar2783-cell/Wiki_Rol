@@ -169,7 +169,7 @@ function List({
         {isWiki && (
           <Menu
             label={es.panels.sortAndFilter}
-            align="right"
+            align="right-then-left"
             keepOpen
             width="w-72"
             trigger={<SlidersHorizontalIcon size={18} />}

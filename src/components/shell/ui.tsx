@@ -58,7 +58,7 @@ export function Menu({
   trigger: ReactNode;
   triggerClass?: string;
   children: ReactNode;
-  align?: "left" | "right";
+  align?: "left" | "right" | "right-then-left";
   up?: boolean;
   /** Elegir algo no lo cierra (filtros). */
   keepOpen?: boolean;
@@ -110,7 +110,11 @@ export function Menu({
             if (!keepOpen && (event.target as Element).closest("a[href], button")) setOpen(false);
           }}
           className={`bg-wiki-panel border-wiki-border absolute z-50 max-h-[min(36rem,75dvh)] max-w-[calc(100vw-1rem)] overflow-y-auto rounded-lg border p-1.5 text-[15px] shadow-[0_16px_44px_rgb(0_0_0/0.65)] ${width} ${
-            align === "right" ? "right-0" : "left-0"
+            align === "right"
+              ? "right-0"
+              : align === "right-then-left"
+                ? "right-0 md:right-auto md:left-0"
+                : "left-0"
           } ${up ? "bottom-[calc(100%+6px)]" : "top-[calc(100%+4px)]"}`}
         >
           {children}
