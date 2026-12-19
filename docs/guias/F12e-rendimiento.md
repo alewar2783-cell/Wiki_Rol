@@ -54,6 +54,32 @@ El **GM** tiene la misma búsqueda (≤128 ms) pero el árbol del mundo **supera
 
 En `get_world_tree` y `get_graph` la función `can_see(...)` se evalúa **fila por fila** sobre las 10 000 páginas (unas 84 000 llamadas anidadas para el árbol). Con 10 000 páginas la consulta tarda ~18 s con el registro de planes activado (más lento que sin él, pero la misma forma). Los planes crudos estaban en la carpeta temporal (`plan-tree-*.sql`, `plan-graph1-*.sql`).
 
+## Después del arreglo A1 (2026-12-18): visibilidad calculada una vez
+
+**Qué se hizo:** la migración `20261218120000_visibilidad_rapida.sql` reutiliza `viewer_scope(mundo)` y `scope_sees` (de la búsqueda: averiguan una sola vez quién pregunta y aplican la regla de `can_see` sin llamadas por fila) y agrega `active_scope(mundo)` y `scope_knows`, que aplican la regla de `known_by_active` con la participación activa ya calculada. `get_world_tree` y `get_graph` se reescribieron para usarlas (misma firma, mismas respuestas). `can_see`, `known_by_active` y las reglas RLS no cambiaron.
+
+**Causa medida antes de tocar nada** (`EXPLAIN ANALYZE`, jugador que ve 8 764 páginas): el árbol tardaba 6,2 s; el filtro `can_see` fila por fila costaba 3,4 s (≈0,35 ms por página, porque cada llamada vuelve a consultar `auth.uid()` y las listas de mundos y participaciones), y `known_by_active` fila por fila sumaba unos 3 s más (para el GM pesa además `acts_as_gm()` por fila, según la auditoría). Leer las 10 000 filas sin filtrar: 2 ms. La hipótesis del ROADMAP se confirmó y se sumó `known_by_active`.
+
+Mismos scripts (`medir-db.mjs`, 20 corridas, p95, mundo de 10 000 páginas):
+
+| Operación (p95) | Antes | Después | Meta |
+|---|---|---|---|
+| Árbol del mundo, jugador | 6 193 ms | **44 ms** | < 1 s ✔ |
+| Árbol del mundo, GM | falla (8 s) | **51 ms** | < 1 s ✔ |
+| Abrir página grande (base de datos), jugador | 6 348 ms | **208 ms** | — |
+| Abrir página grande (base de datos), GM | falla | **214 ms** | — |
+| Grafo del mundo entero, jugador | falla (8 s) | **177 ms** | — |
+| Grafo del mundo entero, GM | falla (8 s) | **242–270 ms** | — |
+| Grafo centrado (1 / 2 saltos), jugador | 3 069 / 3 178 ms | **104 / 253 ms** | — |
+| Grafo centrado (1 / 2 saltos), GM | 3,6–4,0 s | **123 / 265 ms** | — |
+| Búsqueda (peor caso, jugador) | 127 ms | 199 ms (ruido; sin cambios en el código) | < 300 ms ✔ |
+
+**En el navegador (Lighthouse, 4G simulada, jugador) la meta de «página grande < 2 s» NO se cumple:** mediana **6,5 s** hasta interactiva (antes 5,6 s; el servidor ya responde en ~0,23 s). La base de datos dejó de ser el cuello de botella; lo que queda es del cliente: FCP 1,7 s, LCP 6,1 s, el HTML pesa 2,3 MB (187 kB comprimido) y 559 kB de JavaScript, y el tiempo se va en hidratar y dibujar los 200 bloques. Es un trabajo aparte (cliente / bloques), fuera de A1. El `/panel` sigue en ~3,9 s.
+
+**Pendiente que sigue abierto:** PostgREST corta las respuestas a `max_rows` (1 000 en el Supabase aparte; el valor por defecto de Supabase también es 1 000), así que el **árbol del mundo llega recortado a 1 000 páginas** en mundos grandes (se vio en el HTML: 1 000 nodos). Falta paginar o subir el límite.
+
+**Prueba de seguridad:** `supabase/tests/visibilidad_rapida.test.sql` compara, para GM, GM «viendo como» Lyra y Nube, Ana, Bruno, Dani (otra campaña y partida) y Carla (ajena al mundo), con audiencias `all`/`gm`/`custom`/`private` y páginas de alcance de campaña y partida: `can_see` vs `scope_sees` fila por fila (páginas, bloques, definiciones, valores y enlaces), `known_by_active` vs `scope_knows`, el árbol nuevo vs una copia del cuerpo anterior, y `get_graph` nuevo vs el anterior (entero, con huérfanas, local a 1 y 3 saltos). Se comprobó que detecta una fuga: al romper a propósito la regla `custom`, falla en 23 comprobaciones.
+
 ## Qué no se midió
 
 - **10 usuarios a la vez** (NFR-03): fuera de alcance de esta entrega.
@@ -61,7 +87,7 @@ En `get_world_tree` y `get_graph` la función `can_see(...)` se evalúa **fila p
 - **Navegador como GM:** solo se midió el jugador.
 - **Mundo de 5 000 páginas** (la escala objetivo): se midió con 10 000 (el doble) para tener margen. A mitad de tamaño los tiempos serán menores, pero no se midió.
 
-## Lo que queda por arreglar (otra entrega, por prioridad)
+## Lo que quedaba por arreglar (los puntos 1 y 2 se hicieron en A1, ver arriba)
 
 1. **Árbol del mundo** (`get_world_tree`): hace fallar al GM y lleva al jugador a 6 s. Es lo que domina abrir cualquier página. Idea: calcular la visibilidad una sola vez por página en vez de por cada llamada anidada.
 2. **Grafo del mundo entero** (`get_graph` sin centro): falla por tiempo. Misma causa; además PostgREST corta el árbol a 1 000 filas.

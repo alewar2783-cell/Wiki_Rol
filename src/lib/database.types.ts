@@ -2374,6 +2374,9 @@ isOneToOne: false
             "accept_sheet_item":
 { Args: { "p_item_id": string }; Returns: undefined
                            },
+"active_scope":
+{ Args: { "p_world_id": string }; Returns: Record<string, unknown>
+                           },
 "acts_as_gm":
 { Args: { "p_world_id": string }; Returns: boolean
                            },
@@ -2621,6 +2624,15 @@ isOneToOne: false
                            },
 "expansion_parts":
 { Args: { "p_expansion_id": string }; Returns: (string)[]
+                           },
+"export_world_count":
+{ Args: { "p_table": string,"p_world_id": string }; Returns: number
+                           },
+"export_world_rows":
+{ Args: { "p_limit": number,"p_offset": number,"p_order": (string)[],"p_table": string,"p_world_id": string }; Returns: Json
+                           },
+"export_world_table_ok":
+{ Args: { "p_table": string }; Returns: boolean
                            },
 "f_unaccent":
 { Args: { "p_text": string }; Returns: string
@@ -3255,6 +3267,9 @@ isOneToOne: false
                            },
 "save_theme":
 { Args: { "p_background": Json,"p_campaign_id": string,"p_colors": Json,"p_fonts": Json,"p_preset"?: string,"p_shape": Json,"p_world_id": string }; Returns: undefined
+                           },
+"scope_knows":
+{ Args: { "p_campaign": string,"p_campaign_id": string,"p_eff_visibility": Database["public"]['Enums']["visibility_level"],"p_eff_visible_to": (string)[],"p_owner_user_id": string,"p_part": string,"p_playthrough": string,"p_playthrough_id": string,"p_viewer": string }; Returns: boolean
                            },
 "scope_sees":
 { Args: { "p_member": boolean,"p_owner": string,"p_parts": (string)[],"p_sees_all": boolean,"p_viewer": string,"p_visibility": Database["public"]['Enums']["visibility_level"],"p_visible_to": (string)[] }; Returns: boolean
