@@ -1,6 +1,12 @@
 "use client";
 
-import { ImagePlus, Loader2, MoreHorizontal, Music, Plus, Table2, Trash2 } from "lucide-react";
+import { CircleNotchIcon } from "@/components/icons/circle-notch";
+import { DotsThreeIcon } from "@/components/icons/dots-three";
+import { ImageIcon } from "@/components/icons/image";
+import { MusicNotesIcon } from "@/components/icons/music-notes";
+import { PlusIcon } from "@/components/icons/plus";
+import { TableIcon } from "@/components/icons/table";
+import { TrashIcon } from "@/components/icons/trash";
 import { useState, useTransition } from "react";
 import type { Calendar } from "@/engines/calendar";
 import { es } from "@/i18n/es";
@@ -212,7 +218,7 @@ function ImageTabsEditor({
             onClick={() => setAdding(true)}
             className="text-wiki-link flex items-center gap-1 text-xs hover:underline"
           >
-            <Plus size={12} /> {es.infobox.addImageTab}
+            <PlusIcon size={12} /> {es.infobox.addImageTab}
           </button>
         )}
       </div>
@@ -232,7 +238,11 @@ function ImageTabsEditor({
               image ? "" : "border-wiki-border rounded-wiki border border-dashed p-6"
             } ${uploading ? "pointer-events-none opacity-60" : ""}`}
           >
-            {uploading ? <Loader2 size={14} className="animate-spin" /> : <ImagePlus size={14} />}
+            {uploading ? (
+              <CircleNotchIcon size={14} className="animate-spin" />
+            ) : (
+              <ImageIcon size={14} />
+            )}
             {uploading
               ? es.blocks.imageUploading
               : image
@@ -270,7 +280,7 @@ function ImageTabsEditor({
               }}
               className="text-wiki-danger px-1"
             >
-              <Trash2 size={14} />
+              <TrashIcon size={14} />
             </button>
           </div>
           <input
@@ -348,7 +358,7 @@ function PropertyRow({
             title={es.infobox.collectionColumn}
             className="text-wiki-muted flex min-w-0 items-center gap-1 px-2 text-sm font-bold"
           >
-            <Table2 size={12} className="shrink-0" aria-label={es.infobox.collectionColumn} />
+            <TableIcon size={12} className="shrink-0" aria-label={es.infobox.collectionColumn} />
             <span className="truncate">{property.label}</span>
           </span>
         ) : (
@@ -388,7 +398,7 @@ function PropertyRow({
           onClick={() => setMore((value) => !value)}
           className="text-wiki-muted hover:text-wiki-text"
         >
-          <MoreHorizontal size={14} />
+          <DotsThreeIcon size={14} />
         </button>
       </div>
       {more && !property.collection && (
@@ -415,7 +425,7 @@ function PropertyRow({
             }}
             className="text-wiki-danger flex shrink-0 items-center gap-1 text-xs"
           >
-            <Trash2 size={12} /> {es.infobox.delete}
+            <TrashIcon size={12} /> {es.infobox.delete}
           </button>
         </div>
       )}
@@ -581,9 +591,9 @@ function ValueEditor({
             // eslint-disable-next-line @next/next/no-img-element -- URL firmada que caduca
             <img src={image.thumbUrl} alt={property.label} className="rounded-wiki max-h-16" />
           ) : uploading ? (
-            <Loader2 size={14} className="animate-spin" />
+            <CircleNotchIcon size={14} className="animate-spin" />
           ) : (
-            <ImagePlus size={14} />
+            <ImageIcon size={14} />
           )}
           {!image && (uploading ? es.blocks.imageUploading : es.infobox.noImage)}
           <input
@@ -613,7 +623,11 @@ function ValueEditor({
             />
           )}
           <label className="text-wiki-muted hover:text-wiki-text flex cursor-pointer items-center gap-2 text-xs">
-            {audio.uploading ? <Loader2 size={14} className="animate-spin" /> : <Music size={14} />}
+            {audio.uploading ? (
+              <CircleNotchIcon size={14} className="animate-spin" />
+            ) : (
+              <MusicNotesIcon size={14} />
+            )}
             {audio.uploading ? es.audio.uploading : assetId ? es.audio.replace : es.audio.pick}
             <input
               type="file"
@@ -714,7 +728,7 @@ function AddProperty({
         }}
         className="text-wiki-link flex items-center gap-1 self-start text-xs hover:underline"
       >
-        <Plus size={12} /> {es.infobox.addProperty}
+        <PlusIcon size={12} /> {es.infobox.addProperty}
       </button>
     );
   }

@@ -1,6 +1,8 @@
 "use client";
 
-import { Check, Copy, Download } from "lucide-react";
+import { CheckIcon } from "@/components/icons/check";
+import { CopyIcon } from "@/components/icons/copy";
+import { DownloadSimpleIcon } from "@/components/icons/download-simple";
 import { useState } from "react";
 import { es } from "@/i18n/es";
 
@@ -47,13 +49,13 @@ export function AiPanel({ file }: { file: string }) {
       <p className="text-wiki-muted text-sm">{es.sheetAi.intro}</p>
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={download} className={button}>
-          <Download size={16} aria-hidden /> {es.sheetAi.download}
+          <DownloadSimpleIcon size={16} aria-hidden /> {es.sheetAi.download}
         </button>
         <button type="button" onClick={copy} className={button}>
           {state === "copied" ? (
-            <Check size={16} className="text-wiki-success" aria-hidden />
+            <CheckIcon size={16} className="text-wiki-success" aria-hidden />
           ) : (
-            <Copy size={16} aria-hidden />
+            <CopyIcon size={16} aria-hidden />
           )}{" "}
           {state === "copied" ? es.sheetAi.copied : es.sheetAi.copy}
         </button>

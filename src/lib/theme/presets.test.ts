@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { checkContrast } from "./contrast";
-import { colorSchemeOf } from "./css";
-import { FACTORY_THEME } from "./defaults";
+import { checkContrast, contrastRatio } from "./contrast";
+import { colorSchemeOf, VISIBILITY_COLORS } from "./css";
+import { FACTORY_THEME, LEGACY_FACTORY_THEME } from "./defaults";
 import { isFontId } from "./fonts";
 import { presetToTheme, THEME_PRESETS } from "./presets";
 import { themeSchema } from "./schema";
@@ -13,8 +13,9 @@ const byId = (id: string) => {
 };
 
 describe("THEME_PRESETS", () => {
-  it("son nueve, con ids únicos y en el orden de la spec", () => {
+  it("son diez, con ids únicos y en el orden de la spec", () => {
     expect(THEME_PRESETS.map((preset) => preset.id)).toEqual([
+      "noche-azul",
       "fantasia-oscura",
       "pergamino",
       "sci-fi",
@@ -27,8 +28,9 @@ describe("THEME_PRESETS", () => {
     ]);
   });
 
-  it("Fantasía oscura es el tema de fábrica", () => {
-    expect(presetToTheme(byId("fantasia-oscura"))).toEqual(FACTORY_THEME);
+  it("Noche azul es el tema de fábrica y Fantasía oscura, el de antes del rediseño", () => {
+    expect(presetToTheme(byId("noche-azul"))).toEqual(FACTORY_THEME);
+    expect(presetToTheme(byId("fantasia-oscura"))).toEqual(LEGACY_FACTORY_THEME);
   });
 
   it.each(THEME_PRESETS.map((preset) => [preset.id, preset] as const))(
@@ -40,6 +42,18 @@ describe("THEME_PRESETS", () => {
       expect(isFontId(theme.fonts.display)).toBe(true);
       expect(isFontId(theme.fonts.body)).toBe(true);
       expect(theme.background.assetId).toBeNull();
+    },
+  );
+
+  it.each(THEME_PRESETS.map((preset) => [preset.id, preset] as const))(
+    "%s: los avisos de visibilidad («Secreta», «Privada»…) se leen con AA",
+    (_id, preset) => {
+      const { colors } = presetToTheme(preset);
+      for (const color of Object.values(VISIBILITY_COLORS[colorSchemeOf(colors)])) {
+        for (const back of [colors.canvas, colors.panel_bg]) {
+          expect(contrastRatio(color, back), `${color} sobre ${back}`).toBeGreaterThanOrEqual(4.5);
+        }
+      }
     },
   );
 

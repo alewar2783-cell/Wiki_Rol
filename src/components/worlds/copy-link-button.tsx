@@ -1,6 +1,7 @@
 "use client";
 
-import { Check, Copy } from "lucide-react";
+import { CheckIcon } from "@/components/icons/check";
+import { CopyIcon } from "@/components/icons/copy";
 import { useState } from "react";
 import { es } from "@/i18n/es";
 
@@ -32,7 +33,7 @@ export function CopyLinkButton({
       onClick={copy}
       className="border-wiki-border text-wiki-muted hover:text-wiki-text rounded-wiki flex items-center gap-1 border px-2 py-1 text-xs"
     >
-      {copied ? <Check size={14} className="text-wiki-success" /> : <Copy size={14} />}
+      {copied ? <CheckIcon size={14} className="text-wiki-success" /> : <CopyIcon size={14} />}
       {copied ? copiedLabel : label}
     </button>
   );

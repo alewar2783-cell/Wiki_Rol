@@ -28,6 +28,9 @@ export type Modifier = z.infer<typeof modifierSchema>;
 export const rollVisibilities = ["all", "private", "gm"] as const;
 export type RollVisibility = (typeof rollVisibilities)[number];
 
+/** Si nadie eligió quién ve la tirada: las del GM son secretas; las de un jugador las ve la partida. */
+export const defaultVisibility = (isGm: boolean): RollVisibility => (isGm ? "gm" : "all");
+
 const VARIABLE = /@\{([^}]*)\}|@([\p{L}_][\p{L}\p{N}_]*)/gu;
 // Un término de dados que no esté pegado a una palabra (como lo lee el motor y la base)
 const FIRST_DICE = /(^|[^\p{L}\p{N}_@])(\d*)[dD](\d+)(?:[kK]([hHlL])(\d+))?/u;

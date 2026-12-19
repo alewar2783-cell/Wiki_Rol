@@ -1,6 +1,7 @@
 "use client";
 
-import { Trash2, X } from "lucide-react";
+import { TrashIcon } from "@/components/icons/trash";
+import { XIcon } from "@/components/icons/x";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useState, useTransition } from "react";
@@ -57,7 +58,7 @@ export function ItemPanel({
       className="border-wiki-border bg-wiki-canvas fixed inset-0 z-50 flex flex-col gap-3 overflow-y-auto p-3 shadow-2xl md:top-14 md:left-auto md:z-40 md:w-full md:max-w-xl md:border-l"
     >
       <header className="flex items-start justify-between gap-2">
-        <h2 className="font-display text-wiki-accent min-w-0 text-xl font-bold break-words">
+        <h2 className="font-display text-wiki-title min-w-0 text-xl font-bold break-words">
           {title}
         </h2>
         <Link
@@ -66,7 +67,7 @@ export function ItemPanel({
           aria-label={es.inventory.form.close}
           className="text-wiki-muted hover:text-wiki-text hover:bg-wiki-hover rounded-wiki p-1"
         >
-          <X size={18} aria-hidden />
+          <XIcon size={18} aria-hidden />
         </Link>
       </header>
       {data}
@@ -109,7 +110,7 @@ function DeleteItem({
         }}
         className="text-wiki-danger flex items-center gap-1 text-sm hover:underline disabled:opacity-50"
       >
-        <Trash2 size={14} aria-hidden /> {es.inventory.form.delete}
+        <TrashIcon size={14} aria-hidden /> {es.inventory.form.delete}
       </button>
       {error && (
         <p role="alert" className="text-wiki-danger text-xs">

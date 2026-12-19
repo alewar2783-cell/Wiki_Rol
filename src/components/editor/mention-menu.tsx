@@ -1,6 +1,9 @@
 "use client";
 
-import { FilePlus2, FileText, Folder, Pilcrow } from "lucide-react";
+import { FilePlusIcon } from "@/components/icons/file-plus";
+import { FileTextIcon } from "@/components/icons/file-text";
+import { FolderIcon } from "@/components/icons/folder";
+import { ParagraphIcon } from "@/components/icons/paragraph";
 import { es } from "@/i18n/es";
 import { crumbsLabel, type MentionItem } from "@/lib/links/mentions";
 import { PageIconInWorld } from "@/components/pages/page-icon-in-world";
@@ -52,7 +55,7 @@ export function MentionMenu({
         >
           {item.kind === "block" ? (
             <>
-              <Pilcrow size={14} className="text-wiki-muted mt-0.5 shrink-0" />
+              <ParagraphIcon size={14} className="text-wiki-muted mt-0.5 shrink-0" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate">{item.label}</span>
                 <span className="text-wiki-muted block truncate text-xs">
@@ -85,7 +88,7 @@ export function MentionMenu({
             </>
           ) : (
             <>
-              <FilePlus2 size={14} className="mt-0.5 shrink-0" />
+              <FilePlusIcon size={14} className="mt-0.5 shrink-0" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate">{es.mentions.create(item.title)}</span>
                 <span className="text-wiki-muted block text-xs">{es.mentions.createHint}</span>
@@ -102,5 +105,5 @@ export function MentionMenu({
 }
 
 function PageIcon({ folder }: { folder: boolean }) {
-  return folder ? <Folder size={14} /> : <FileText size={14} />;
+  return folder ? <FolderIcon size={14} /> : <FileTextIcon size={14} />;
 }

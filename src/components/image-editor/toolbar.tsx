@@ -1,31 +1,29 @@
 "use client";
 
-import {
-  Circle,
-  Eraser,
-  Minus,
-  Pencil,
-  Redo2,
-  Square,
-  Type,
-  Undo2,
-  ArrowUpRight,
-  type LucideIcon,
-} from "lucide-react";
+import type { IconComponent } from "@/components/icons/icon";
+import { ArrowUUpLeftIcon } from "@/components/icons/arrow-u-up-left";
+import { ArrowUUpRightIcon } from "@/components/icons/arrow-u-up-right";
+import { ArrowUpRightIcon } from "@/components/icons/arrow-up-right";
+import { CircleIcon } from "@/components/icons/circle";
+import { EraserIcon } from "@/components/icons/eraser";
+import { MinusIcon } from "@/components/icons/minus";
+import { PencilSimpleIcon } from "@/components/icons/pencil-simple";
+import { SquareIcon } from "@/components/icons/square";
+import { TextTIcon } from "@/components/icons/text-t";
 import { es } from "@/i18n/es";
 import { MAX_STROKE } from "@/lib/image-edit/schema";
 import type { PaletteColor } from "./palette";
 import { TOOLS, type EditorState, type Tool } from "./use-editor-state";
 import { useThemePalette } from "./use-theme-palette";
 
-const TOOL_ICONS: Record<Tool, LucideIcon> = {
-  pencil: Pencil,
-  line: Minus,
-  arrow: ArrowUpRight,
-  rect: Square,
-  ellipse: Circle,
-  text: Type,
-  eraser: Eraser,
+const TOOL_ICONS: Record<Tool, IconComponent> = {
+  pencil: PencilSimpleIcon,
+  line: MinusIcon,
+  arrow: ArrowUpRightIcon,
+  rect: SquareIcon,
+  ellipse: CircleIcon,
+  text: TextTIcon,
+  eraser: EraserIcon,
 };
 
 export type ToolbarViewProps = {
@@ -133,7 +131,7 @@ export function ToolbarView({
           onClick={onUndo}
           className={iconIdle}
         >
-          <Undo2 size={18} aria-hidden="true" />
+          <ArrowUUpLeftIcon size={18} aria-hidden="true" />
         </button>
         <button
           type="button"
@@ -143,7 +141,7 @@ export function ToolbarView({
           onClick={onRedo}
           className={iconIdle}
         >
-          <Redo2 size={18} aria-hidden="true" />
+          <ArrowUUpRightIcon size={18} aria-hidden="true" />
         </button>
       </div>
     </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Palette } from "lucide-react";
+import { PaletteIcon } from "@/components/icons/palette";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { es } from "@/i18n/es";
@@ -29,7 +29,7 @@ export function ThemeToggle({ enabled }: { enabled: boolean }) {
         enabled ? "text-wiki-accent" : "text-wiki-muted"
       }`}
     >
-      <Palette size={20} aria-hidden />
+      <PaletteIcon size={20} aria-hidden />
       <span aria-hidden className="hidden lg:inline">
         {enabled ? es.theme.toggle.short.on : es.theme.toggle.short.off}
       </span>

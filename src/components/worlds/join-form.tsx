@@ -30,7 +30,7 @@ export function JoinForm({ code, myCharacters }: Props) {
               checked={choice === character.id}
               onChange={() => setChoice(character.id)}
             />
-            🧝 {character.name}
+            {character.name}
           </label>
         ))}
         <label className="flex items-center gap-2">

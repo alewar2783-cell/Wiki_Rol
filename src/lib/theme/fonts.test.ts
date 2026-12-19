@@ -9,8 +9,8 @@ describe("THEME_FONTS", () => {
   });
 
   it("incluye las dos de fábrica", () => {
-    expect(isFontId("cinzel")).toBe(true);
-    expect(isFontId("inter")).toBe(true);
+    expect(isFontId("alegreya")).toBe(true);
+    expect(isFontId("source-sans-3")).toBe(true);
   });
 
   it("solo acepta ids de la lista", () => {
@@ -21,5 +21,9 @@ describe("THEME_FONTS", () => {
 
   it("arma la variable CSS", () => {
     expect(fontVar("eb-garamond")).toBe("var(--font-eb-garamond)");
+  });
+
+  it("los números van en Source Sans 3 aunque la letra sea Alegreya", () => {
+    expect(fontVar("alegreya")).toBe("var(--font-wiki-numeros), var(--font-alegreya)");
   });
 });

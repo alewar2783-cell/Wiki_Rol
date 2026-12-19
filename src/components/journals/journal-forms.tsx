@@ -1,6 +1,7 @@
 "use client";
 
-import { Lock, Users } from "lucide-react";
+import { LockSimpleIcon } from "@/components/icons/lock-simple";
+import { UsersThreeIcon } from "@/components/icons/users-three";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -207,11 +208,11 @@ export function SharingBadge({ names }: { names: string[] }) {
       className="flex items-center gap-1 text-xs text-[var(--vis-private)]"
       title={es.journals.privateHint}
     >
-      <Lock size={12} aria-hidden /> {es.journals.private}
+      <LockSimpleIcon size={12} aria-hidden /> {es.journals.private}
     </span>
   ) : (
     <span className="flex items-center gap-1 text-xs text-[var(--vis-custom)]">
-      <Users size={12} aria-hidden /> {es.journals.sharedWith(names.join(", "))}
+      <UsersThreeIcon size={12} aria-hidden /> {es.journals.sharedWith(names.join(", "))}
     </span>
   );
 }
@@ -239,7 +240,7 @@ export function ShareSection({
         onClick={() => setOpen(true)}
         className="text-wiki-link flex items-center gap-1 text-xs hover:underline"
       >
-        <Users size={12} aria-hidden /> {es.journals.share}
+        <UsersThreeIcon size={12} aria-hidden /> {es.journals.share}
       </button>
     );
   }

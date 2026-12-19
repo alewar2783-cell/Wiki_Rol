@@ -1,7 +1,7 @@
 import "server-only";
-import { FACTORY_THEME } from "@/lib/theme/defaults";
-import { mergeTheme } from "@/lib/theme/merge";
-import { parseThemeDiff, type Theme, type ThemeDiff } from "@/lib/theme/schema";
+import { diffAgainst } from "@/lib/theme/merge";
+import { resolveTheme } from "@/lib/theme/resolve";
+import type { Theme, ThemeDiff } from "@/lib/theme/schema";
 import { createSupabaseServerClient } from "@/server/supabase";
 import type { WorldContext } from "@/server/queries/worlds";
 
@@ -46,25 +46,14 @@ export async function getResolvedTheme(worldId: string, campaignId: string | nul
     : "campaign_id.is.null";
   const { data } = await supabase
     .from("themes")
-    .select("campaign_id, colors, fonts, shape, background")
+    .select("campaign_id, colors, fonts, shape, background, preset")
     .eq("world_id", worldId)
     .or(filter);
   const rows = (data ?? []).filter(
     (row) => row.campaign_id === null || row.campaign_id === campaignId,
   );
-  const of = (id: string | null) => {
-    const row = rows.find((one) => one.campaign_id === id);
-    return row
-      ? parseThemeDiff({
-          colors: row.colors,
-          fonts: row.fonts,
-          shape: row.shape,
-          background: row.background,
-        })
-      : {};
-  };
-  const world = mergeTheme(FACTORY_THEME, of(null));
-  return campaignId ? mergeTheme(world, of(campaignId)) : world;
+  const of = (id: string | null) => rows.find((one) => one.campaign_id === id) ?? null;
+  return resolveTheme(of(null), campaignId ? of(campaignId) : null);
 }
 
 /**
@@ -75,8 +64,7 @@ export async function getThemeAdmin(
   worldId: string,
 ): Promise<{ base: Theme; campaigns: { id: string; name: string; diff: ThemeDiff }[] }> {
   const supabase = await createSupabaseServerClient();
-  const [base, campaignsResult, themesResult] = await Promise.all([
-    getResolvedTheme(worldId, null),
+  const [campaignsResult, themesResult] = await Promise.all([
     supabase
       .from("campaigns")
       .select("id, name")
@@ -85,20 +73,18 @@ export async function getThemeAdmin(
       .order("position"),
     supabase
       .from("themes")
-      .select("campaign_id, colors, fonts, shape, background")
-      .eq("world_id", worldId)
-      .not("campaign_id", "is", null),
+      .select("campaign_id, colors, fonts, shape, background, preset")
+      .eq("world_id", worldId),
   ]);
+  const rows = themesResult.data ?? [];
+  const worldRow = rows.find((row) => row.campaign_id === null) ?? null;
+  const base = resolveTheme(worldRow, null);
+  // Lo que cada campaña cambia respecto de lo que se ve hoy en el mundo (una guardada antes del rediseño pudo heredar de
+  // la fábrica vieja: ahí aparece como cambio propio, que es lo que es)
   const diffs = new Map(
-    (themesResult.data ?? []).map((row) => [
-      row.campaign_id,
-      parseThemeDiff({
-        colors: row.colors,
-        fonts: row.fonts,
-        shape: row.shape,
-        background: row.background,
-      }),
-    ]),
+    rows
+      .filter((row) => row.campaign_id !== null)
+      .map((row) => [row.campaign_id, diffAgainst(base, resolveTheme(worldRow, row))]),
   );
   return {
     base,

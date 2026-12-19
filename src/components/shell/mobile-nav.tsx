@@ -1,7 +1,12 @@
 "use client";
 
-import { BookOpen, Dices, NotebookPen, ScrollText, UserSquare } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import type { IconComponent } from "@/components/icons/icon";
+import { BookOpenTextIcon } from "@/components/icons/book-open-text";
+import { DiceFiveIcon } from "@/components/icons/dice-five";
+import { IdentificationCardIcon } from "@/components/icons/identification-card";
+import { NotebookIcon } from "@/components/icons/notebook";
+import { ScrollIcon } from "@/components/icons/scroll";
+
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -16,18 +21,18 @@ import { samePagePath as samePage } from "@/lib/page-path";
 type Item = {
   key: "wiki" | "sheet" | PanelMode | "journal";
   label: string;
-  icon: LucideIcon;
+  icon: IconComponent;
 };
 
 const items: Item[] = [
-  { key: "wiki", label: es.nav.wiki, icon: BookOpen },
+  { key: "wiki", label: es.nav.wiki, icon: BookOpenTextIcon },
   // La ficha del personaje activo (F5.5)
-  { key: "sheet", label: es.nav.sheet, icon: UserSquare },
+  { key: "sheet", label: es.nav.sheet, icon: IdentificationCardIcon },
   // Abren el panel de dados del mundo (F5.3): la bandeja o solo el registro
-  { key: "dice", label: es.nav.dice, icon: Dices },
-  { key: "log", label: es.nav.log, icon: ScrollText },
+  { key: "dice", label: es.nav.dice, icon: DiceFiveIcon },
+  { key: "log", label: es.nav.log, icon: ScrollIcon },
   // El diario del personaje activo (F6.1)
-  { key: "journal", label: es.nav.journal, icon: NotebookPen },
+  { key: "journal", label: es.nav.journal, icon: NotebookIcon },
 ];
 
 // Navegación inferior del móvil (DESIGN §1.1): lo que se usa durante la sesión.

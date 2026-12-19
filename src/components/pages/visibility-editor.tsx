@@ -1,6 +1,6 @@
 "use client";
 
-import { Zap } from "lucide-react";
+import { LightningIcon } from "@/components/icons/lightning";
 import { useActionState, useState } from "react";
 import { es } from "@/i18n/es";
 import { setPageVisibility } from "@/server/actions/pages";
@@ -150,7 +150,7 @@ function RevealToCurrent({
         disabled={pending}
         className="text-wiki-accent flex items-center gap-1 text-sm font-bold hover:underline disabled:opacity-60"
       >
-        <Zap size={14} /> {es.settings.revealToCurrent(playthrough.name)}
+        <LightningIcon size={14} /> {es.settings.revealToCurrent(playthrough.name)}
       </button>
     </form>
   );

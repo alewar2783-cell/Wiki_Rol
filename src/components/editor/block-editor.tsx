@@ -1,17 +1,16 @@
 "use client";
 
+import { CalloutIcon } from "@/components/editor/callout-icon";
 import type { Editor, JSONContent } from "@tiptap/core";
 import { generateKeyBetween } from "fractional-indexing";
-import {
-  Check,
-  ChevronDown,
-  ChevronRight,
-  CloudOff,
-  Loader2,
-  Lock,
-  Redo2,
-  Undo2,
-} from "lucide-react";
+import { ArrowUUpLeftIcon } from "@/components/icons/arrow-u-up-left";
+import { ArrowUUpRightIcon } from "@/components/icons/arrow-u-up-right";
+import { CaretDownIcon } from "@/components/icons/caret-down";
+import { CaretRightIcon } from "@/components/icons/caret-right";
+import { CheckIcon } from "@/components/icons/check";
+import { CircleNotchIcon } from "@/components/icons/circle-notch";
+import { CloudSlashIcon } from "@/components/icons/cloud-slash";
+import { LockSimpleIcon } from "@/components/icons/lock-simple";
 import {
   type DragEvent,
   type ReactNode,
@@ -854,7 +853,7 @@ export function BlockEditor({
           break;
         }
         case "callout":
-          updateBlock(blockId, { type: "callout", content: { icon: "💡", variant: "info" } });
+          updateBlock(blockId, { type: "callout", content: { variant: "info" } });
           focus({ id: blockId, where: "start" });
           break;
         case "toggle":
@@ -1176,11 +1175,15 @@ export function BlockEditor({
               }
               className="text-wiki-muted hover:text-wiki-text mt-0.5"
             >
-              {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+              {open ? <CaretDownIcon size={16} /> : <CaretRightIcon size={16} />}
             </button>
           ) : null}
-          {isCallout ? <span aria-hidden>{String(block.content.icon ?? "💡")}</span> : null}
-          <div className={`min-w-0 flex-1 ${isToggle ? "font-bold" : ""}`}>{textBlock(block)}</div>
+          {isCallout ? <CalloutIcon icon={block.content.icon} /> : null}
+          <div
+            className={`min-w-0 flex-1 ${isToggle ? "font-bold" : ""} ${isToggle || isCallout ? "wiki-read" : ""}`}
+          >
+            {textBlock(block)}
+          </div>
         </div>
         {open ? (
           <div className="mt-1 flex flex-col gap-1 pl-5">
@@ -1525,7 +1528,7 @@ export function BlockEditor({
               title={playerMode ? es.journals.privateBlock : es.journals.privateBlockGm}
               aria-label={playerMode ? es.journals.privateBlock : es.journals.privateBlockGm}
             >
-              <Lock size={12} />
+              <LockSimpleIcon size={12} />
             </span>
           )}
           {ownVisibility.visibility !== "all" && (
@@ -1562,10 +1565,10 @@ export function BlockEditor({
         )}
         <div className="flex gap-1">
           <IconButton label={es.blocks.undo} disabled={historySize.past === 0} onClick={undo}>
-            <Undo2 size={14} />
+            <ArrowUUpLeftIcon size={14} />
           </IconButton>
           <IconButton label={es.blocks.redo} disabled={historySize.future === 0} onClick={redo}>
-            <Redo2 size={14} />
+            <ArrowUUpRightIcon size={14} />
           </IconButton>
         </div>
       </div>
@@ -1647,18 +1650,18 @@ function SaveIndicator({
     <p aria-live="polite" className="text-wiki-muted flex items-center gap-1 text-xs">
       {status === "saving" && (
         <>
-          <Loader2 size={12} className="animate-spin" /> {es.blocks.saving}
+          <CircleNotchIcon size={12} className="animate-spin" /> {es.blocks.saving}
         </>
       )}
       {status === "pending" && es.blocks.pending}
       {status === "saved" && (
         <>
-          <Check size={12} /> {es.blocks.saved}
+          <CheckIcon size={12} /> {es.blocks.saved}
         </>
       )}
       {status === "error" && (
         <span className="text-wiki-danger flex items-center gap-1">
-          <CloudOff size={12} /> {error ?? es.blocks.saveFailed}
+          <CloudSlashIcon size={12} /> {error ?? es.blocks.saveFailed}
           <button type="button" onClick={onRetry} className="underline">
             {es.blocks.retry}
           </button>

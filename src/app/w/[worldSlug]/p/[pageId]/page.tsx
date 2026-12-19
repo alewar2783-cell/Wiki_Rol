@@ -1,13 +1,11 @@
-import {
-  AlertTriangle,
-  Eye,
-  FileText,
-  Flag,
-  Folder,
-  Lock,
-  NotebookPen,
-  UserSquare,
-} from "lucide-react";
+import { EyeIcon } from "@/components/icons/eye";
+import { FileTextIcon } from "@/components/icons/file-text";
+import { FlagIcon } from "@/components/icons/flag";
+import { FolderIcon } from "@/components/icons/folder";
+import { IdentificationCardIcon } from "@/components/icons/identification-card";
+import { LockSimpleIcon } from "@/components/icons/lock-simple";
+import { NotebookIcon } from "@/components/icons/notebook";
+import { WarningIcon } from "@/components/icons/warning";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -319,26 +317,26 @@ async function PageContent({
 
       <header className="flex items-center gap-3">
         {journal ? (
-          <NotebookPen size={28} className="text-wiki-accent" />
+          <NotebookIcon size={28} className="text-wiki-decor" />
         ) : page.kind === "folder" ? (
-          <Folder size={28} className="text-wiki-accent" />
+          <FolderIcon size={28} className="text-wiki-decor" />
         ) : (
-          <FileText size={28} className="text-wiki-muted" />
+          <FileTextIcon size={28} className="text-wiki-muted" />
         )}
         {/* El diario, con la letra de siempre (Cinzel lo pone todo en mayúsculas) */}
         <h1
-          className={`${journal ? "" : "font-display "}text-wiki-accent text-3xl font-bold md:text-4xl`}
+          className={`${journal ? "" : "font-display "}text-wiki-title text-3xl font-bold md:text-4xl`}
         >
           {page.title}
         </h1>
         {page.visibility === "gm" && (
           <span className="flex items-center gap-1 rounded-full border border-[var(--vis-gm)] px-2 py-0.5 text-xs text-[var(--vis-gm)]">
-            <Lock size={12} /> {es.pages.badgeGm}
+            <LockSimpleIcon size={12} /> {es.pages.badgeGm}
           </span>
         )}
         {page.visibility === "custom" && (
           <span className="flex items-center gap-1 rounded-full border border-[var(--vis-custom)] px-2 py-0.5 text-xs text-[var(--vis-custom)]">
-            <Eye size={12} /> {es.pages.badgeCustom}
+            <EyeIcon size={12} /> {es.pages.badgeCustom}
           </span>
         )}
         {/* EXP-08: contenido de una expansión */}
@@ -346,7 +344,7 @@ async function PageContent({
         {/* HIER-10: lore de una campaña o de una partida */}
         {badges.scope && (
           <span className="border-wiki-border text-wiki-muted flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs">
-            <Flag size={12} aria-hidden />
+            <FlagIcon size={12} aria-hidden />
             {badges.scope.kind === "campaign"
               ? es.scope.campaign(badges.scope.name)
               : es.scope.playthrough(badges.scope.name)}
@@ -418,7 +416,7 @@ async function PageContent({
           role="note"
           className="rounded-wiki flex gap-3 border border-[var(--vis-unknown)] bg-[var(--wiki-panel-bg)] p-3"
         >
-          <AlertTriangle size={20} className="shrink-0 text-[var(--vis-unknown)]" />
+          <WarningIcon size={20} className="shrink-0 text-[var(--vis-unknown)]" />
           <div>
             <p className="font-bold text-[var(--vis-unknown)]">{es.pages.unknownBanner}</p>
             <p className="text-wiki-muted text-sm">{es.pages.unknownHint}</p>
@@ -501,7 +499,7 @@ async function PageContent({
                     href={`/w/${world.slug}/fichas/${sheetId}`}
                     className="text-wiki-link flex items-center gap-1 text-sm hover:underline"
                   >
-                    <UserSquare size={14} aria-hidden /> {es.sheets.open}
+                    <IdentificationCardIcon size={14} aria-hidden /> {es.sheets.open}
                   </Link>
                 )}
                 {hasSheetBlocks && <LiveSheet pageId={page.id} />}
@@ -537,7 +535,11 @@ async function PageContent({
                     href={pageHref(world.slug, child.id, child.title)}
                     className="text-wiki-link flex items-center gap-2 hover:underline"
                   >
-                    {child.kind === "folder" ? <Folder size={14} /> : <FileText size={14} />}
+                    {child.kind === "folder" ? (
+                      <FolderIcon size={14} />
+                    ) : (
+                      <FileTextIcon size={14} />
+                    )}
                     {child.title}
                   </Link>
                 </li>

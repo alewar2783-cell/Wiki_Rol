@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera } from "lucide-react";
+import { CameraIcon } from "@/components/icons/camera";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { es } from "@/i18n/es";
@@ -55,7 +55,7 @@ export function AvatarUploader() {
         onClick={() => inputRef.current?.click()}
         className="border-wiki-border text-wiki-muted hover:text-wiki-text rounded-wiki flex items-center gap-1 border px-2 py-1 text-xs disabled:opacity-60"
       >
-        <Camera size={14} />
+        <CameraIcon size={14} />
         {pending ? es.profile.uploading : es.profile.changePhoto}
       </button>
       <p aria-live="polite" className="text-wiki-danger text-xs">

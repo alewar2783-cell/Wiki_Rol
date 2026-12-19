@@ -1,4 +1,5 @@
-import { AlertTriangle, FileText } from "lucide-react";
+import { FileTextIcon } from "@/components/icons/file-text";
+import { WarningIcon } from "@/components/icons/warning";
 import Link from "next/link";
 import { es } from "@/i18n/es";
 import type { BacklinkGroup } from "@/server/queries/links";
@@ -36,7 +37,7 @@ export function Backlinks({ groups, worldSlug }: { groups: BacklinkGroup[]; worl
                 {hasPageIcon(group.icon) ? (
                   <PageIconView icon={group.icon} worldSlug={worldSlug} />
                 ) : (
-                  <FileText size={14} />
+                  <FileTextIcon size={14} />
                 )}
                 {group.title}
               </Link>
@@ -52,7 +53,7 @@ export function Backlinks({ groups, worldSlug }: { groups: BacklinkGroup[]; worl
                   </span>
                   {/* R-02: lo ves por otro de tus personajes, no por el activo */}
                   {!mention.knownByActive && (
-                    <AlertTriangle
+                    <WarningIcon
                       size={14}
                       className="mt-0.5 shrink-0 text-[var(--vis-unknown)]"
                       aria-label={es.pages.unknownBanner}

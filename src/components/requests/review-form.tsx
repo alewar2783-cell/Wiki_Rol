@@ -1,6 +1,6 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { CheckIcon } from "@/components/icons/check";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { es } from "@/i18n/es";
@@ -157,7 +157,7 @@ export function ReviewForm({ worldSlug, review }: { worldSlug: string; review: R
               >
                 {block.known ? (
                   <span className="text-wiki-muted flex items-start gap-2">
-                    <Check
+                    <CheckIcon
                       size={14}
                       className="mt-0.5 shrink-0"
                       aria-label={es.requests.knownMark}
@@ -194,7 +194,7 @@ export function ReviewForm({ worldSlug, review }: { worldSlug: string; review: R
                   <li key={property.id}>
                     {property.known ? (
                       <span className="text-wiki-muted flex items-center gap-2">
-                        <Check size={14} aria-label={es.requests.knownMark} /> {label}
+                        <CheckIcon size={14} aria-label={es.requests.knownMark} /> {label}
                       </span>
                     ) : (
                       <label className="flex items-center gap-2">
@@ -228,7 +228,7 @@ export function ReviewForm({ worldSlug, review }: { worldSlug: string; review: R
                 <li key={image.id}>
                   {image.known ? (
                     <span className="text-wiki-muted flex items-center gap-2">
-                      <Check size={14} aria-label={es.requests.knownMark} /> {image.label}
+                      <CheckIcon size={14} aria-label={es.requests.knownMark} /> {image.label}
                     </span>
                   ) : (
                     <label className="flex items-center gap-2">

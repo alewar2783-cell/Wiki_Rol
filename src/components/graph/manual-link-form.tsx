@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowLeftRight, Trash2 } from "lucide-react";
+import { ArrowsLeftRightIcon } from "@/components/icons/arrows-left-right";
+import { TrashIcon } from "@/components/icons/trash";
 import { VisibilityPicker } from "@/components/visibility/visibility-picker";
 import { es } from "@/i18n/es";
 import { manualColor } from "@/lib/graph/style";
@@ -115,7 +116,7 @@ export function ManualLinkFormView({
           onClick={onSwap}
           className="border-wiki-border hover:bg-wiki-canvas rounded-wiki inline-flex items-center gap-1 self-start border px-3 py-1 disabled:opacity-60"
         >
-          <ArrowLeftRight size={14} aria-hidden /> {text.swap}
+          <ArrowsLeftRightIcon size={14} aria-hidden /> {text.swap}
         </button>
       )}
 
@@ -147,7 +148,7 @@ export function ManualLinkFormView({
             onClick={onDelete}
             className="border-wiki-danger text-wiki-danger rounded-wiki inline-flex items-center gap-1 border px-3 py-1 disabled:opacity-60"
           >
-            <Trash2 size={14} aria-hidden /> {text.delete}
+            <TrashIcon size={14} aria-hidden /> {text.delete}
           </button>
         )}
       </div>

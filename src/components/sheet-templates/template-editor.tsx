@@ -1,6 +1,10 @@
 "use client";
 
-import { ArrowDown, ArrowUp, GripVertical, Plus, Trash2 } from "lucide-react";
+import { ArrowDownIcon } from "@/components/icons/arrow-down";
+import { ArrowUpIcon } from "@/components/icons/arrow-up";
+import { DotsSixVerticalIcon } from "@/components/icons/dots-six-vertical";
+import { PlusIcon } from "@/components/icons/plus";
+import { TrashIcon } from "@/components/icons/trash";
 import { type DragEvent, useMemo, useRef, useState, useTransition } from "react";
 import { es } from "@/i18n/es";
 import { uniqueKey } from "@/lib/sheet/sheet";
@@ -167,7 +171,7 @@ function AddField({
         }}
         className="text-wiki-link flex items-center gap-1 text-sm hover:underline disabled:opacity-40"
       >
-        <Plus size={12} aria-hidden /> {es.sheets.add}
+        <PlusIcon size={12} aria-hidden /> {es.sheets.add}
       </button>
     </div>
   );
@@ -317,7 +321,7 @@ export function TemplateEditor({
             className="border-wiki-border rounded-wiki flex flex-col gap-2 border p-2"
           >
             <div className="flex flex-wrap items-center gap-2">
-              <GripVertical size={14} aria-hidden className="text-wiki-muted cursor-grab" />
+              <DotsSixVerticalIcon size={14} aria-hidden className="text-wiki-muted cursor-grab" />
               <input
                 aria-label={t.moduleName}
                 value={module.label}
@@ -374,7 +378,7 @@ export function TemplateEditor({
                   onClick={() => change(moveModule(draft, moduleIndex, moduleIndex - 1))}
                   className={iconButton}
                 >
-                  <ArrowUp size={14} aria-hidden />
+                  <ArrowUpIcon size={14} aria-hidden />
                 </button>
                 <button
                   type="button"
@@ -383,7 +387,7 @@ export function TemplateEditor({
                   onClick={() => change(moveModule(draft, moduleIndex, moduleIndex + 1))}
                   className={iconButton}
                 >
-                  <ArrowDown size={14} aria-hidden />
+                  <ArrowDownIcon size={14} aria-hidden />
                 </button>
                 {!isIdentity && (
                   <button
@@ -397,7 +401,7 @@ export function TemplateEditor({
                     }
                     className={iconButton}
                   >
-                    <Trash2 size={14} aria-hidden />
+                    <TrashIcon size={14} aria-hidden />
                   </button>
                 )}
               </span>
@@ -420,7 +424,11 @@ export function TemplateEditor({
                   {...dragProps({ type: "field", module: moduleIndex, field: fieldIndex })}
                   className="border-wiki-border flex flex-wrap items-center gap-1 border-t pt-1"
                 >
-                  <GripVertical size={12} aria-hidden className="text-wiki-muted cursor-grab" />
+                  <DotsSixVerticalIcon
+                    size={12}
+                    aria-hidden
+                    className="text-wiki-muted cursor-grab"
+                  />
                   <input
                     aria-label={t.fieldLabel(field.label)}
                     value={field.label}
@@ -558,7 +566,7 @@ export function TemplateEditor({
                     onClick={() => change(removeField(draft, moduleIndex, fieldIndex))}
                     className={`${iconButton} ml-auto`}
                   >
-                    <Trash2 size={12} aria-hidden />
+                    <TrashIcon size={12} aria-hidden />
                   </button>
                   {field.kind === "status" && (
                     <TemplateStatusEffects
@@ -605,7 +613,7 @@ export function TemplateEditor({
         }
         className="text-wiki-link flex items-center gap-1 self-start text-sm hover:underline"
       >
-        <Plus size={14} aria-hidden /> {t.addModule}
+        <PlusIcon size={14} aria-hidden /> {t.addModule}
       </button>
       {!draft.modules.some((module) => module.key === OBJECTS_MODULE) && (
         <button
@@ -613,7 +621,7 @@ export function TemplateEditor({
           onClick={() => change(addObjectsModule(draft))}
           className="text-wiki-link flex items-center gap-1 self-start text-sm hover:underline"
         >
-          <Plus size={14} aria-hidden /> {t.addObjects}
+          <PlusIcon size={14} aria-hidden /> {t.addObjects}
         </button>
       )}
 
@@ -623,7 +631,7 @@ export function TemplateEditor({
           onClick={() => change(addAbilitiesModule(draft))}
           className="text-wiki-link flex items-center gap-1 self-start text-sm hover:underline"
         >
-          <Plus size={14} aria-hidden /> {t.addAbilities}
+          <PlusIcon size={14} aria-hidden /> {t.addAbilities}
         </button>
       )}
 

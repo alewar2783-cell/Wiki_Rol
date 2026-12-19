@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarPlus } from "lucide-react";
+import { CalendarPlusIcon } from "@/components/icons/calendar-plus";
 import Link from "next/link";
 import { useState } from "react";
 import { es } from "@/i18n/es";
@@ -66,7 +66,7 @@ export function AddToTimelineView({
           onClick={onOpen}
           className={`${button} flex items-center gap-2`}
         >
-          <CalendarPlus size={14} aria-hidden />
+          <CalendarPlusIcon size={14} aria-hidden />
           {loading ? es.panel.loading : text.add}
         </button>
         {state.status === "error" && (

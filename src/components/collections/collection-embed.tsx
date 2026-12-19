@@ -1,6 +1,7 @@
 "use client";
 
-import { ExternalLink, Table2 } from "lucide-react";
+import { ArrowSquareOutIcon } from "@/components/icons/arrow-square-out";
+import { TableIcon } from "@/components/icons/table";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { HIDDEN_LABEL } from "@/lib/blocks/rich-text";
@@ -48,7 +49,7 @@ export function CollectionEmbed({
   if (state.status === "hidden") {
     return (
       <p className="border-wiki-border text-wiki-muted rounded-wiki flex items-center gap-2 border border-dashed p-3 text-sm">
-        <Table2 size={14} /> <span className="mention mention-hidden">{HIDDEN_LABEL}</span>
+        <TableIcon size={14} /> <span className="mention mention-hidden">{HIDDEN_LABEL}</span>
         {es.collections.embedHidden}
       </p>
     );
@@ -58,15 +59,15 @@ export function CollectionEmbed({
     <div className="border-wiki-border rounded-wiki flex flex-col gap-2 border p-3">
       <Link
         href={pageHref(worldSlug, data.rootPageId, data.title)}
-        className="text-wiki-accent flex items-center gap-2 self-start font-bold hover:underline"
+        className="text-wiki-title flex items-center gap-2 self-start font-bold hover:underline"
       >
         {hasPageIcon(data.icon) ? (
           <PageIconView icon={data.icon} worldSlug={worldSlug} />
         ) : (
-          <Table2 size={16} />
+          <TableIcon size={16} />
         )}
         {data.title}
-        <ExternalLink size={12} aria-label={es.collections.openCollection} />
+        <ArrowSquareOutIcon size={12} aria-label={es.collections.openCollection} />
       </Link>
       {onPickView && data.views.length > 0 && (
         <label className="text-wiki-muted flex items-center gap-2 text-xs">

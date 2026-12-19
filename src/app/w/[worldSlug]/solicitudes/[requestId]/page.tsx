@@ -1,4 +1,4 @@
-import { MessageCircleQuestion } from "lucide-react";
+import { ChatTeardropTextIcon } from "@/components/icons/chat-teardrop-text";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -52,8 +52,8 @@ async function ReviewContent({
       <Link href={`/w/${world.slug}/solicitudes`} className="text-wiki-muted text-sm">
         ← {es.requests.inbox}
       </Link>
-      <h1 className="font-display text-wiki-accent flex items-center gap-3 text-3xl font-bold">
-        <MessageCircleQuestion size={28} /> {es.requests.reviewTitle(who)}
+      <h1 className="font-display text-wiki-title flex items-center gap-3 text-3xl font-bold">
+        <ChatTeardropTextIcon size={28} /> {es.requests.reviewTitle(who)}
       </h1>
       <section className="border-wiki-border bg-wiki-panel rounded-wiki flex flex-col gap-2 border p-3 text-sm">
         <p className="text-wiki-muted text-xs">

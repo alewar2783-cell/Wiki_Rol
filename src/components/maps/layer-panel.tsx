@@ -1,4 +1,4 @@
-import { Layers } from "lucide-react";
+import { StackIcon } from "@/components/icons/stack";
 import { es } from "@/i18n/es";
 import type { MapLayer } from "@/lib/maps/types";
 
@@ -20,7 +20,7 @@ export function LayerPanel({ layers, on, onToggle }: Props) {
         aria-hidden="true"
         className="text-wiki-muted flex items-center gap-1 text-xs font-semibold uppercase"
       >
-        <Layers size={14} /> {es.maps.layers}
+        <StackIcon size={14} /> {es.maps.layers}
       </p>
       {layers.map((layer) => (
         <label key={layer.id} className="flex cursor-pointer items-center gap-2">

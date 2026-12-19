@@ -14,7 +14,7 @@ export default function HomePage() {
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col items-center justify-center gap-6 px-4 py-10 text-center">
       <div className="flex flex-col gap-2">
-        <h1 className="font-display text-wiki-accent text-5xl font-bold">{es.app.name}</h1>
+        <h1 className="font-display text-wiki-title text-5xl font-bold">{es.app.name}</h1>
         <p className="text-wiki-muted">{es.app.tagline}</p>
       </div>
 

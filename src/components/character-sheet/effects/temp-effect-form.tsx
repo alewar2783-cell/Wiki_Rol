@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { PlusIcon } from "@/components/icons/plus";
 import { useState, useTransition } from "react";
 import { es } from "@/i18n/es";
 import type { EffectTarget } from "@/lib/sheets/effects";
@@ -41,7 +41,7 @@ export function TempEffectForm({
         onClick={() => setOpen(true)}
         className="text-wiki-link flex items-center gap-1 self-start text-sm hover:underline"
       >
-        <Plus size={14} aria-hidden /> {t.add}
+        <PlusIcon size={14} aria-hidden /> {t.add}
       </button>
     );
   }

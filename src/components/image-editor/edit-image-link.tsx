@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil } from "lucide-react";
+import { PencilSimpleIcon } from "@/components/icons/pencil-simple";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -38,7 +38,7 @@ export function EditImageLink({ href, width, height, label, beforeNavigate }: Pr
     return (
       <span className="flex flex-wrap items-center gap-2">
         <button type="button" disabled aria-disabled className={`${CLASS} opacity-60`}>
-          <Pencil size={12} aria-hidden /> {label}
+          <PencilSimpleIcon size={12} aria-hidden /> {label}
         </button>
         <span role="note" className="text-wiki-muted text-xs">
           {es.imageEditor.errors.tooBig}
@@ -82,7 +82,7 @@ export function EditImageLink({ href, width, height, label, beforeNavigate }: Pr
             : undefined
         }
       >
-        <Pencil size={12} aria-hidden /> {label}
+        <PencilSimpleIcon size={12} aria-hidden /> {label}
       </Link>
       {failed && (
         <span role="alert" className="text-wiki-danger text-xs">

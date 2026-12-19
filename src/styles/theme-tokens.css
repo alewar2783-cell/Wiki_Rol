@@ -1,39 +1,50 @@
 /*
-  Tokens de diseño (DESIGN.md §2). Valores por defecto = tema "Fantasía oscura".
+  Tokens de diseño (DESIGN.md §2). Valores por defecto = tema "Noche azul" (FACTORY_THEME; los vigila tokens.test.ts).
   Cada mundo y cada campaña podrán sobrescribirlos (THEME-01, W-09).
   Regla: los componentes de contenido NUNCA usan colores literales, solo estos tokens.
 */
 :root {
   /* Contenido de la wiki (lo cambia el tema de cada mundo/campaña) */
-  --wiki-bg: #14161c;
-  --wiki-canvas: #1b1e26;
-  --wiki-panel-bg: #232733;
-  --wiki-panel-border: #3b4256;
-  --wiki-panel-header-bg: #2e3446;
-  --wiki-panel-header-fg: #e8d9a8;
-  --wiki-text: #e6e6eb;
-  --wiki-text-muted: #9aa0ae;
-  --wiki-link: #7fb4ff;
-  --wiki-link-missing: #ff8a7a;
-  --wiki-accent: #d4a24c;
-  --wiki-success: #5fbf77;
-  --wiki-warning: #e0b341;
-  --wiki-danger: #e0605a;
+  --wiki-bg: #090f1a;
+  --wiki-canvas: #0f1827;
+  --wiki-panel-bg: #162236;
+  --wiki-panel-border: #34486a;
+  --wiki-panel-header-bg: #1b2a42;
+  --wiki-panel-header-fg: #ebe8df;
+  --wiki-text: #ebe8df;
+  --wiki-text-muted: #98a6bc;
+  --wiki-link: #a5c8ea;
+  --wiki-link-missing: #d99a86;
+  --wiki-accent: #e2a44f;
+  --wiki-success: #86b98a;
+  --wiki-warning: #d6bd78;
+  --wiki-danger: #dd7f70;
+
+  /* Derivadas: nadie las edita; un tema propio las calcula de sus colores (derivedVars, src/lib/theme/css.ts) */
+  --wiki-hover: #1b2a42;
+  --wiki-selected: #243a5c;
+  --wiki-focus: #7fa8d8;
+  --wiki-title: var(--wiki-text);
+  --wiki-decor: var(--wiki-text-muted);
 
   /* Modo Secreto (solo los ve el GM) — DESIGN §4 */
-  --vis-gm: #b5524c;
-  --vis-custom: #d49a3a;
-  --vis-private: #8f6bd1;
+  --vis-gm: #d99a86;
+  --vis-custom: #d6a24a;
+  --vis-private: #b39ae0;
   --vis-unknown: #e08a3a;
 
   /* Forma */
   --wiki-radius: 6px;
+  --wiki-radius-panel: 10px;
   --wiki-border-width: 1px;
-  --wiki-shadow: none;
+  --wiki-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
 
   /* Tipografías, fondo y esquema de color: el tema de un mundo (F7) las sobrescribe */
-  --wiki-font-display: var(--font-cinzel);
-  --wiki-font-body: var(--font-inter);
+  --wiki-font-display: var(--font-wiki-numeros), var(--font-alegreya);
+  --wiki-font-body: var(--font-source-sans-3);
+  /* El texto largo de las páginas. Alegreya es de ojo chico: pide un cuerpo algo mayor */
+  --wiki-font-read: var(--font-wiki-numeros), var(--font-alegreya);
+  --wiki-read-size: 1.0938rem;
   --wiki-bg-image: none;
   --wiki-bg-veil: 70%;
   --wiki-bg-size: cover;
@@ -43,7 +54,7 @@
   color-scheme: dark;
 
   /* Medidas del layout */
-  --sidebar-width: 260px;
+  --sidebar-width: 256px;
   --infobox-width: 320px;
   --canvas-max-width: 900px;
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
+import { TrashIcon } from "@/components/icons/trash";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState, useTransition } from "react";
 import { es } from "@/i18n/es";
@@ -85,7 +85,7 @@ function DeleteAbility({
         }}
         className="text-wiki-danger flex items-center gap-1 text-sm hover:underline disabled:opacity-50"
       >
-        <Trash2 size={14} aria-hidden /> {es.abilities.form.delete}
+        <TrashIcon size={14} aria-hidden /> {es.abilities.form.delete}
       </button>
       {error && (
         <p role="alert" className="text-wiki-danger text-xs">

@@ -1,6 +1,7 @@
 "use client";
 
-import { ExternalLink, MapPinOff } from "lucide-react";
+import { ArrowSquareOutIcon } from "@/components/icons/arrow-square-out";
+import { MapPinLineIcon } from "@/components/icons/map-pin-line";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { es } from "@/i18n/es";
@@ -41,7 +42,7 @@ export function MapEmbedView({
   if (state.status === "unavailable") {
     return (
       <p className="border-wiki-border text-wiki-muted rounded-wiki flex items-center gap-2 border border-dashed p-3 text-sm">
-        <MapPinOff size={14} aria-hidden="true" /> {es.maps.unavailable}
+        <MapPinLineIcon size={14} aria-hidden="true" /> {es.maps.unavailable}
       </p>
     );
   }
@@ -52,7 +53,7 @@ export function MapEmbedView({
         href={`/w/${worldSlug}/mapas/${mapId}`}
         className="border-wiki-border bg-wiki-panel text-wiki-link rounded-wiki flex items-center gap-1 self-start border px-2 py-1 text-sm hover:underline"
       >
-        <ExternalLink size={14} aria-hidden="true" /> {es.maps.openMap}
+        <ArrowSquareOutIcon size={14} aria-hidden="true" /> {es.maps.openMap}
       </Link>
     </div>
   );

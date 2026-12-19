@@ -1,6 +1,7 @@
 "use client";
 
-import { Trash2, X } from "lucide-react";
+import { TrashIcon } from "@/components/icons/trash";
+import { XIcon } from "@/components/icons/x";
 import { useEffect, useState } from "react";
 import type { CombatAbility } from "@/engines/combat/ability";
 import type { BasicAttackKind, Combatant, StatKey } from "@/engines/combat/types";
@@ -115,7 +116,7 @@ export function CombatantEditor({
     >
       <div className="border-wiki-border bg-wiki-canvas rounded-t-wiki md:rounded-wiki flex max-h-[90vh] w-full max-w-lg flex-col gap-4 overflow-y-auto border p-4 shadow-2xl">
         <header className="flex items-center justify-between gap-2">
-          <h2 className="font-display text-wiki-accent text-lg font-bold">
+          <h2 className="font-display text-wiki-title text-lg font-bold">
             {t.title(combatant.name)}
           </h2>
           <button
@@ -124,7 +125,7 @@ export function CombatantEditor({
             onClick={onClose}
             className="text-wiki-muted hover:text-wiki-text hover:bg-wiki-hover rounded-wiki p-1"
           >
-            <X size={18} aria-hidden />
+            <XIcon size={18} aria-hidden />
           </button>
         </header>
         <p className="text-wiki-muted text-xs">{t.note}</p>
@@ -271,7 +272,7 @@ export function CombatantEditor({
                 onClick={() => onChange(removeAbility(combatant, ability.id))}
                 className="text-wiki-muted hover:text-wiki-text rounded-wiki p-1"
               >
-                <Trash2 size={14} aria-hidden />
+                <TrashIcon size={14} aria-hidden />
               </button>
             </div>
           ))}

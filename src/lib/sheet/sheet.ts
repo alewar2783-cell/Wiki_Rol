@@ -6,6 +6,7 @@ import {
   type VariableDefinition,
   type VariableResult,
 } from "@/engines/formula/variables";
+import { es } from "@/i18n/es";
 import { blockContentSchemas, type progressColors } from "@/lib/blocks/schema";
 import type { PropertyType } from "@/lib/infobox/schema";
 
@@ -235,9 +236,9 @@ export function progressMax(
   );
 }
 
-/** Un resultado como se escribe en la ficha: 3, -1,5 o 🔒. */
+/** Un resultado como se escribe en la ficha: 3, -1,5 u «oculto». */
 export function formatResult(value: number | Locked): string {
   return typeof value === "number"
     ? value.toLocaleString("es", { maximumFractionDigits: 2 })
-    : "🔒";
+    : es.sheet.lockedShort;
 }

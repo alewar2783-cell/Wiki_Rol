@@ -1,6 +1,7 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { CaretLeftIcon } from "@/components/icons/caret-left";
+import { CaretRightIcon } from "@/components/icons/caret-right";
 import { type FormEvent, useState } from "react";
 import {
   type Calendar,
@@ -149,7 +150,7 @@ export function CalendarScreen({ calendars }: { calendars: Calendar[] }) {
           onClick={() => previous && show(previous)}
           className={button}
         >
-          <ChevronLeft size={16} />
+          <CaretLeftIcon size={16} />
         </button>
         <h2 aria-live="polite" className="text-center font-bold">
           {`${config.months[month]?.name} · ${formatDate(calendar, toDay(calendar, { year, month, day: 1 }), "year")}`}
@@ -161,7 +162,7 @@ export function CalendarScreen({ calendars }: { calendars: Calendar[] }) {
           onClick={() => next && show(next)}
           className={button}
         >
-          <ChevronRight size={16} />
+          <CaretRightIcon size={16} />
         </button>
       </div>
 

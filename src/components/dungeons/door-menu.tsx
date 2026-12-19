@@ -1,4 +1,5 @@
-import { Trash2, X } from "lucide-react";
+import { TrashIcon } from "@/components/icons/trash";
+import { XIcon } from "@/components/icons/x";
 import { es } from "@/i18n/es";
 import { DOOR_KINDS, type DoorKind } from "@/lib/dungeons/types";
 
@@ -25,7 +26,7 @@ export function DoorMenu({ kind, pending, onKind, onDelete, onClose }: Props) {
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-lg font-bold">{t.title}</h2>
         <button type="button" aria-label={t.close} onClick={onClose}>
-          <X size={16} aria-hidden />
+          <XIcon size={16} aria-hidden />
         </button>
       </div>
       <div role="group" aria-label={t.kind} className="flex flex-wrap gap-1">
@@ -54,7 +55,7 @@ export function DoorMenu({ kind, pending, onKind, onDelete, onClose }: Props) {
         onClick={onDelete}
         className="border-wiki-danger text-wiki-danger rounded-wiki inline-flex items-center gap-1 self-start border px-3 py-1 text-sm disabled:opacity-60"
       >
-        <Trash2 size={14} aria-hidden /> {t.delete}
+        <TrashIcon size={14} aria-hidden /> {t.delete}
       </button>
     </section>
   );

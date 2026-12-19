@@ -1,6 +1,8 @@
 "use client";
 
-import { ChevronDown, ChevronUp, Trash2 } from "lucide-react";
+import { CaretDownIcon } from "@/components/icons/caret-down";
+import { CaretUpIcon } from "@/components/icons/caret-up";
+import { TrashIcon } from "@/components/icons/trash";
 import { useRouter } from "next/navigation";
 import { type KeyboardEvent, type ReactNode, useState } from "react";
 import { VisibilityPicker } from "@/components/visibility/visibility-picker";
@@ -184,7 +186,7 @@ function LineFields({
             onClick={() => void move("up")}
             className={icon}
           >
-            <ChevronUp size={14} aria-hidden />
+            <CaretUpIcon size={14} aria-hidden />
           </button>
           <button
             type="button"
@@ -194,7 +196,7 @@ function LineFields({
             onClick={() => void move("down")}
             className={icon}
           >
-            <ChevronDown size={14} aria-hidden />
+            <CaretDownIcon size={14} aria-hidden />
           </button>
         </div>
       </div>
@@ -348,7 +350,7 @@ function Lanes({
               onClick={() => void move(lane.id, "up")}
               className={icon}
             >
-              <ChevronUp size={14} aria-hidden />
+              <CaretUpIcon size={14} aria-hidden />
             </button>
             <button
               type="button"
@@ -358,7 +360,7 @@ function Lanes({
               onClick={() => void move(lane.id, "down")}
               className={icon}
             >
-              <ChevronDown size={14} aria-hidden />
+              <CaretDownIcon size={14} aria-hidden />
             </button>
             <button
               type="button"
@@ -371,7 +373,7 @@ function Lanes({
               }}
               className={`${danger} shrink-0 px-2`}
             >
-              <Trash2 size={14} aria-hidden />
+              <TrashIcon size={14} aria-hidden />
             </button>
           </li>
         ))}

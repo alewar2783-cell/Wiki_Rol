@@ -1,6 +1,8 @@
 "use client";
 
-import { Plus, Settings2, X } from "lucide-react";
+import { PlusIcon } from "@/components/icons/plus";
+import { SlidersHorizontalIcon } from "@/components/icons/sliders-horizontal";
+import { XIcon } from "@/components/icons/x";
 import { type ReactNode, useState } from "react";
 import type { VariableResult } from "@/engines/formula/variables";
 import { variableKey } from "@/engines/formula/parse";
@@ -202,7 +204,7 @@ export function SheetBlockEditor({
                 }
                 className="text-wiki-muted hover:text-wiki-danger mb-1.5"
               >
-                <X size={16} />
+                <XIcon size={16} />
               </button>
             </div>
           ))}
@@ -224,7 +226,7 @@ export function SheetBlockEditor({
             }
             className="text-wiki-link flex items-center gap-1 self-start text-sm hover:underline"
           >
-            <Plus size={14} /> {es.sheet.addItem}
+            <PlusIcon size={14} /> {es.sheet.addItem}
           </button>
         </div>
       );
@@ -272,7 +274,7 @@ export function SheetBlockEditor({
           onClick={() => setOpen((current) => !current)}
           className={`text-wiki-muted hover:text-wiki-text mt-2.5 ${open ? "text-wiki-accent" : ""}`}
         >
-          <Settings2 size={16} />
+          <SlidersHorizontalIcon size={16} />
         </button>
       </div>
       {open && (

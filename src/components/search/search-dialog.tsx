@@ -1,6 +1,8 @@
 "use client";
 
-import { FileText, Search, X } from "lucide-react";
+import { FileTextIcon } from "@/components/icons/file-text";
+import { MagnifyingGlassIcon } from "@/components/icons/magnifying-glass";
+import { XIcon } from "@/components/icons/x";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { es } from "@/i18n/es";
@@ -82,7 +84,7 @@ export function SearchDialog({ worldSlug, worldName }: { worldSlug: string; worl
         onClick={() => setOpen(true)}
         className="border-wiki-border bg-wiki-bg text-wiki-muted hover:text-wiki-text rounded-wiki ml-auto hidden w-72 items-center gap-2 border px-3 py-1.5 text-left text-sm md:flex"
       >
-        <Search size={16} />
+        <MagnifyingGlassIcon size={16} />
         <span className="flex-1">{es.shell.searchPlaceholder}</span>
         <kbd className="font-mono text-xs">{es.shell.searchShortcut}</kbd>
       </button>
@@ -92,7 +94,7 @@ export function SearchDialog({ worldSlug, worldName }: { worldSlug: string; worl
         aria-label={es.shell.searchPlaceholder}
         className="text-wiki-muted rounded-wiki ml-auto p-2 md:hidden"
       >
-        <Search size={20} />
+        <MagnifyingGlassIcon size={20} />
       </button>
 
       {open && (
@@ -109,7 +111,7 @@ export function SearchDialog({ worldSlug, worldName }: { worldSlug: string; worl
             className="border-wiki-border bg-wiki-panel rounded-wiki flex max-h-[75vh] w-full max-w-2xl flex-col overflow-hidden border shadow-2xl"
           >
             <div className="border-wiki-border flex items-center gap-2 border-b px-3">
-              <Search size={18} className="text-wiki-muted shrink-0" />
+              <MagnifyingGlassIcon size={18} className="text-wiki-muted shrink-0" />
               <input
                 ref={inputRef}
                 autoFocus
@@ -141,7 +143,7 @@ export function SearchDialog({ worldSlug, worldName }: { worldSlug: string; worl
                 aria-label={es.search.close}
                 className="text-wiki-muted hover:text-wiki-text p-1"
               >
-                <X size={18} />
+                <XIcon size={18} />
               </button>
             </div>
 
@@ -172,7 +174,7 @@ export function SearchDialog({ worldSlug, worldName }: { worldSlug: string; worl
                           {hasPageIcon(result.icon) ? (
                             <PageIconView icon={result.icon} worldSlug={worldSlug} />
                           ) : (
-                            <FileText size={14} className="text-wiki-muted shrink-0" />
+                            <FileTextIcon size={14} className="text-wiki-muted shrink-0" />
                           )}
                           <span className="text-wiki-accent min-w-0 flex-1 truncate font-bold">
                             {result.title}

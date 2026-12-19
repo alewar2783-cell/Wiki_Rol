@@ -1,6 +1,6 @@
 "use client";
 
-import { Gift } from "lucide-react";
+import { GiftIcon } from "@/components/icons/gift";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { es } from "@/i18n/es";
@@ -37,7 +37,7 @@ export function GiveForm({
         onClick={() => setOpen(true)}
         className="text-wiki-link flex items-center gap-1 text-sm hover:underline"
       >
-        <Gift size={14} aria-hidden /> {t.open}
+        <GiftIcon size={14} aria-hidden /> {t.open}
       </button>
     );
   }

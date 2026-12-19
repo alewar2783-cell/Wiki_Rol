@@ -11,8 +11,8 @@ describe("manifest de la PWA", () => {
     expect(m.start_url).toBe("/");
     expect(m.display).toBe("standalone");
     expect(m.lang).toBe("es");
-    expect(m.theme_color).toBe("#14161c");
-    expect(m.background_color).toBe("#14161c");
+    expect(m.theme_color).toBe("#090f1a");
+    expect(m.background_color).toBe("#090f1a");
   });
 
   it("trae íconos PNG de 192 y 512 y uno maskable de 512 en rutas propias", () => {

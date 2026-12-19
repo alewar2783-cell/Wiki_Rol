@@ -1,6 +1,8 @@
 "use client";
 
-import { Pause, Play, Repeat } from "lucide-react";
+import { PauseIcon } from "@/components/icons/pause";
+import { PlayIcon } from "@/components/icons/play";
+import { RepeatIcon } from "@/components/icons/repeat";
 import { useEffect } from "react";
 import { es } from "@/i18n/es";
 import { formatTime } from "@/lib/audio/time";
@@ -54,7 +56,7 @@ export function AudioControlsView({
           onClick={onPress}
           className="text-wiki-accent hover:text-wiki-text rounded-full p-1"
         >
-          {showPause ? <Pause size={18} /> : <Play size={18} />}
+          {showPause ? <PauseIcon size={18} /> : <PlayIcon size={18} />}
         </button>
         {!compact && (
           <span className="min-w-0 flex-1 truncate font-bold">{title || es.audio.untitled}</span>
@@ -81,7 +83,7 @@ export function AudioControlsView({
               onClick={() => onLoop(!loop)}
               className={`rounded-full p-1 ${loop ? "text-wiki-accent" : "text-wiki-muted hover:text-wiki-text"}`}
             >
-              <Repeat size={16} />
+              <RepeatIcon size={16} />
             </button>
           </>
         )}

@@ -1,6 +1,9 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { ArrowDownIcon } from "@/components/icons/arrow-down";
+import { ArrowUpIcon } from "@/components/icons/arrow-up";
+import { PlusIcon } from "@/components/icons/plus";
+import { TrashIcon } from "@/components/icons/trash";
 import { useState, useTransition } from "react";
 import { es } from "@/i18n/es";
 import {
@@ -148,7 +151,7 @@ export function RecipeEditor({
                     onClick={() => change(moveStep(draft, index, index - 1))}
                     className={iconButton}
                   >
-                    <ArrowUp size={14} aria-hidden />
+                    <ArrowUpIcon size={14} aria-hidden />
                   </button>
                   <button
                     type="button"
@@ -157,7 +160,7 @@ export function RecipeEditor({
                     onClick={() => change(moveStep(draft, index, index + 1))}
                     className={iconButton}
                   >
-                    <ArrowDown size={14} aria-hidden />
+                    <ArrowDownIcon size={14} aria-hidden />
                   </button>
                   <button
                     type="button"
@@ -166,7 +169,7 @@ export function RecipeEditor({
                     onClick={() => change(removeStep(draft, index))}
                     className={iconButton}
                   >
-                    <Trash2 size={14} aria-hidden />
+                    <TrashIcon size={14} aria-hidden />
                   </button>
                 </span>
               </div>
@@ -195,7 +198,7 @@ export function RecipeEditor({
           onClick={() => change(addStep(draft, t.newStep))}
           className="text-wiki-link flex items-center gap-1 hover:underline disabled:opacity-50"
         >
-          <Plus size={14} aria-hidden /> {t.addStep}
+          <PlusIcon size={14} aria-hidden /> {t.addStep}
         </button>
         <button
           type="button"

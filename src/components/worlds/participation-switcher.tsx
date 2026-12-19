@@ -29,7 +29,7 @@ export function ParticipationSwitcher({ participations, activeId }: Props) {
       >
         {participations.map((participation) => (
           <option key={participation.id} value={participation.id}>
-            🧝 {participation.label}
+            {participation.label}
           </option>
         ))}
       </select>

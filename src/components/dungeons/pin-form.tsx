@@ -1,6 +1,6 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
+import { TrashIcon } from "@/components/icons/trash";
 import { useState } from "react";
 import { es } from "@/i18n/es";
 import { MAX_PIN_LABEL, MAX_PIN_NOTES, MAX_PIN_QUANTITY } from "@/lib/dungeons/limits";
@@ -204,7 +204,7 @@ export function PinFormView({
             onClick={onDelete}
             className="border-wiki-danger text-wiki-danger rounded-wiki ml-auto inline-flex items-center gap-1 border px-3 py-1 text-sm disabled:opacity-60"
           >
-            <Trash2 size={14} aria-hidden /> {t.delete}
+            <TrashIcon size={14} aria-hidden /> {t.delete}
           </button>
         )}
       </div>

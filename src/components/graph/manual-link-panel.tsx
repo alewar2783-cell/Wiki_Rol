@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
+import { XIcon } from "@/components/icons/x";
 import { useState, useTransition } from "react";
 import type { PickedPage } from "@/components/maps/page-search";
 import { es } from "@/i18n/es";
@@ -111,7 +111,7 @@ function ManualLinkPanelInner({ worldSlug, mode, groups, onClose, onSaved }: Pro
           onClick={onClose}
           className="text-wiki-muted hover:text-wiki-text"
         >
-          <X size={16} aria-hidden />
+          <XIcon size={16} aria-hidden />
         </button>
       </header>
 

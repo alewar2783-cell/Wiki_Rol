@@ -1,5 +1,6 @@
 "use client";
 
+import { LockSimpleIcon } from "@/components/icons/lock-simple";
 import Link from "next/link";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { es } from "@/i18n/es";
@@ -120,7 +121,16 @@ export function SheetHud({
             const display = fieldDisplay(field, context.variables);
             return (
               <span key={field.id} className="tabular-nums">
-                {field.label}: {display.kind === "value" ? display.text : "🔒"}
+                {field.label}:{" "}
+                {display.kind === "value" ? (
+                  display.text
+                ) : (
+                  <LockSimpleIcon
+                    size={12}
+                    aria-label={es.sheets.locked}
+                    className="inline align-[-1px]"
+                  />
+                )}
               </span>
             );
           })}
@@ -146,7 +156,7 @@ export function SheetHud({
             }
           />
           <div className="min-w-0 flex-1">
-            <h1 className="font-display text-wiki-accent text-2xl font-bold">
+            <h1 className="font-display text-wiki-title text-2xl font-bold">
               {sheet.character.name}
             </h1>
             {sheet.kind === "character" && sheet.character.playerName && (

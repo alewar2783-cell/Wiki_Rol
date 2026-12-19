@@ -1,4 +1,4 @@
-import { Users } from "lucide-react";
+import { UsersThreeIcon } from "@/components/icons/users-three";
 import { es } from "@/i18n/es";
 import type { PlayerDungeon, PlayerPin, PlayerRoom } from "@/lib/dungeons/player-types";
 import { PIN_KIND_ICONS, ROOM_TYPE_ICONS } from "./pin-icons";
@@ -93,7 +93,7 @@ function RoomEntry({
         </p>
         {party && (
           <p className="text-wiki-accent flex items-center gap-1 text-sm font-bold">
-            <Users size={14} aria-hidden /> {es.dungeons.player.partyHere}
+            <UsersThreeIcon size={14} aria-hidden /> {es.dungeons.player.partyHere}
           </p>
         )}
       </header>

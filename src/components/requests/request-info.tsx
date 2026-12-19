@@ -1,6 +1,6 @@
 "use client";
 
-import { MessageCircleQuestion } from "lucide-react";
+import { ChatTeardropTextIcon } from "@/components/icons/chat-teardrop-text";
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { es } from "@/i18n/es";
@@ -141,7 +141,7 @@ export function RequestInfo({
           onClick={() => openWith(menu.part)}
           className="rounded-wiki hover:bg-wiki-canvas flex items-center gap-2 px-2 py-1"
         >
-          <MessageCircleQuestion size={14} aria-hidden /> {es.requests.ask}
+          <ChatTeardropTextIcon size={14} aria-hidden /> {es.requests.ask}
         </button>
       </div>
     </>
@@ -166,7 +166,7 @@ export function RequestInfo({
           }}
           className="border-wiki-border hover:border-wiki-accent rounded-wiki flex items-center gap-2 border px-3 py-1"
         >
-          <MessageCircleQuestion size={14} aria-hidden /> {es.requests.ask}
+          <ChatTeardropTextIcon size={14} aria-hidden /> {es.requests.ask}
         </button>
         {sent && (
           <p role="status" className="text-wiki-muted">

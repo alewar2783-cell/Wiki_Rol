@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
+import { XIcon } from "@/components/icons/x";
 import { useEffect } from "react";
 import { es } from "@/i18n/es";
 import { type Breakdown, effectNumberText } from "@/lib/sheets/effects";
@@ -38,7 +38,7 @@ export function BreakdownDialog({
     >
       <div className="border-wiki-border bg-wiki-canvas rounded-t-wiki md:rounded-wiki flex max-h-[85vh] w-full max-w-md flex-col gap-3 overflow-y-auto border p-3 shadow-2xl">
         <header className="flex items-center justify-between gap-2">
-          <h2 className="font-display text-wiki-accent text-lg font-bold">
+          <h2 className="font-display text-wiki-title text-lg font-bold">
             {t.title(breakdown.label)}
           </h2>
           <button
@@ -47,7 +47,7 @@ export function BreakdownDialog({
             onClick={onClose}
             className="text-wiki-muted hover:text-wiki-text hover:bg-wiki-hover rounded-wiki p-1"
           >
-            <X size={18} aria-hidden />
+            <XIcon size={18} aria-hidden />
           </button>
         </header>
         <dl className="flex flex-col gap-1.5 text-sm">

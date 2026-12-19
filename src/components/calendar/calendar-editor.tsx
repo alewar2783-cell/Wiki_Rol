@@ -1,6 +1,7 @@
 "use client";
 
-import { Plus, X } from "lucide-react";
+import { PlusIcon } from "@/components/icons/plus";
+import { XIcon } from "@/components/icons/x";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState, useTransition } from "react";
 import {
@@ -170,7 +171,7 @@ function RemoveButton({ what, onClick }: { what: string; onClick: () => void }) 
       onClick={onClick}
       className="text-wiki-muted hover:text-wiki-danger rounded-wiki shrink-0 p-1"
     >
-      <X size={16} />
+      <XIcon size={16} />
     </button>
   );
 }
@@ -182,7 +183,7 @@ function AddButton({ children, onClick }: { children: ReactNode; onClick: () => 
       onClick={onClick}
       className={`${button} flex items-center gap-1 self-start`}
     >
-      <Plus size={14} /> {children}
+      <PlusIcon size={14} /> {children}
     </button>
   );
 }

@@ -1,4 +1,5 @@
-import { Pencil, Plus } from "lucide-react";
+import { PencilSimpleIcon } from "@/components/icons/pencil-simple";
+import { PlusIcon } from "@/components/icons/plus";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { es } from "@/i18n/es";
@@ -84,7 +85,7 @@ export function RoomPinsView({ pins, worldSlug, onEditPin, onAddUnplaced }: Pins
           onClick={onAddUnplaced}
           className="border-wiki-border bg-wiki-panel hover:bg-wiki-canvas rounded-wiki inline-flex items-center gap-1 self-start border px-3 py-1 text-sm"
         >
-          <Plus size={14} aria-hidden /> {t.pinsEdit.add}
+          <PlusIcon size={14} aria-hidden /> {t.pinsEdit.add}
         </button>
       )}
     </section>
@@ -144,7 +145,7 @@ function PinGroup({
                 onClick={() => onEditPin(pin.id)}
                 className="border-wiki-border hover:bg-wiki-canvas rounded-wiki shrink-0 border p-1"
               >
-                <Pencil size={12} aria-hidden />
+                <PencilSimpleIcon size={12} aria-hidden />
               </button>
             )}
           </li>

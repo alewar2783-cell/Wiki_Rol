@@ -1,4 +1,4 @@
-import { Trash2 } from "lucide-react";
+import { TrashIcon } from "@/components/icons/trash";
 import type { ReactNode } from "react";
 import { es } from "@/i18n/es";
 import type { TempEffect } from "@/lib/sheets/effects";
@@ -83,7 +83,7 @@ export function ActiveEffects({
         onClick={() => onRemove(temp.id)}
         className={iconButton}
       >
-        <Trash2 size={14} aria-hidden />
+        <TrashIcon size={14} aria-hidden />
       </button>
     );
 

@@ -1,4 +1,7 @@
-import { Eye, EyeOff, Trash2, Undo2 } from "lucide-react";
+import { ArrowUUpLeftIcon } from "@/components/icons/arrow-u-up-left";
+import { EyeIcon } from "@/components/icons/eye";
+import { EyeSlashIcon } from "@/components/icons/eye-slash";
+import { TrashIcon } from "@/components/icons/trash";
 import type { ReactNode } from "react";
 import { es } from "@/i18n/es";
 import type { PaintInput } from "@/lib/dungeons/fog";
@@ -56,8 +59,8 @@ export function FogToolbarView({
       <div role="group" aria-label={t.modeLabel} className="flex gap-1">
         {(
           [
-            ["show", Eye, t.show],
-            ["hide", EyeOff, t.hide],
+            ["show", EyeIcon, t.show],
+            ["hide", EyeSlashIcon, t.hide],
           ] as const
         ).map(([one, Icon, text]) => (
           <button
@@ -115,7 +118,7 @@ export function FogToolbarView({
           onClick={onUndo}
           className={`${base} ${plain}`}
         >
-          <Undo2 size={14} aria-hidden /> {t.undo}
+          <ArrowUUpLeftIcon size={14} aria-hidden /> {t.undo}
         </button>
         <button
           type="button"
@@ -124,7 +127,7 @@ export function FogToolbarView({
           onClick={onClear}
           className={`${base} ${plain}`}
         >
-          <Trash2 size={14} aria-hidden /> {t.clear}
+          <TrashIcon size={14} aria-hidden /> {t.clear}
         </button>
       </div>
       <ul

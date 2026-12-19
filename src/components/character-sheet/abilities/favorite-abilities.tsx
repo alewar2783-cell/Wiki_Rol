@@ -1,6 +1,7 @@
 "use client";
 
-import { Star } from "lucide-react";
+import { StarIcon } from "@/components/icons/star";
+import { StarFillIcon } from "@/components/icons/star-fill";
 import Link from "next/link";
 import { es } from "@/i18n/es";
 import type { AbilitySummary, SheetAbility } from "@/lib/sheets/abilities";
@@ -31,7 +32,7 @@ export function StarToggle({
       onClick={onToggle}
       className="text-wiki-muted hover:text-wiki-accent rounded-wiki shrink-0 p-0.5 disabled:opacity-50"
     >
-      <Star size={14} aria-hidden fill={starred ? "currentColor" : "none"} />
+      {starred ? <StarFillIcon size={14} aria-hidden /> : <StarIcon size={14} aria-hidden />}
     </button>
   );
 }

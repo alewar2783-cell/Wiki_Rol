@@ -33,7 +33,7 @@ export async function playLosLobos(gm: Page) {
   if (!(await current.locator("option:checked").textContent())?.includes("Los Lobos")) {
     await Promise.all([
       gm.waitForResponse((response) => response.request().method() === "POST"),
-      current.selectOption({ label: "⚔ La guerra del norte · Los Lobos" }),
+      current.selectOption({ label: "La guerra del norte · Los Lobos" }),
     ]);
     await gm.reload();
   }
@@ -46,7 +46,7 @@ export async function playAs(page: Page, label: string) {
   if ((await select.locator("option:checked").textContent())?.includes(label)) return;
   await Promise.all([
     page.waitForResponse((response) => response.request().method() === "POST"),
-    select.selectOption({ label: `🧝 ${label}` }),
+    select.selectOption({ label }),
   ]);
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { PlusIcon } from "@/components/icons/plus";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { es } from "@/i18n/es";
@@ -90,7 +90,7 @@ export function NewDungeonForm({ worldSlug }: { worldSlug: string }) {
           disabled={creating || name.trim() === ""}
           className="bg-wiki-accent text-wiki-bg rounded-wiki inline-flex items-center gap-1 px-3 py-1 text-sm font-bold disabled:opacity-60"
         >
-          <Plus size={14} /> {creating ? es.dungeons.creating : es.dungeons.create}
+          <PlusIcon size={14} /> {creating ? es.dungeons.creating : es.dungeons.create}
         </button>
       </div>
     </form>

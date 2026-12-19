@@ -1,6 +1,7 @@
 "use client";
 
-import { CloudFog, Pencil } from "lucide-react";
+import { CloudFogIcon } from "@/components/icons/cloud-fog";
+import { PencilSimpleIcon } from "@/components/icons/pencil-simple";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { es } from "@/i18n/es";
@@ -178,7 +179,7 @@ export function MapScreen({ data, worldSlug, backTo, tools, initialFog }: Props)
                 : "border-wiki-border bg-wiki-panel hover:bg-wiki-canvas"
             }`}
           >
-            <Pencil size={14} aria-hidden /> {editing ? es.maps.done : es.maps.edit}
+            <PencilSimpleIcon size={14} aria-hidden /> {editing ? es.maps.done : es.maps.edit}
           </button>
           {fogAvailable && (
             <button
@@ -191,7 +192,7 @@ export function MapScreen({ data, worldSlug, backTo, tools, initialFog }: Props)
                   : "border-wiki-border bg-wiki-panel hover:bg-wiki-canvas"
               }`}
             >
-              <CloudFog size={14} aria-hidden />{" "}
+              <CloudFogIcon size={14} aria-hidden />{" "}
               {fogActive ? es.maps.fog.buttonDone : es.maps.fog.button}
             </button>
           )}

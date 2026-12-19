@@ -1,5 +1,6 @@
 "use client";
 
+import { SparkleIcon } from "@/components/icons/sparkle";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState, useTransition } from "react";
@@ -185,7 +186,7 @@ export function CatalogList({
                       title={es.effects.editor.itemMark}
                       className="ml-1"
                     >
-                      ✨
+                      <SparkleIcon size={14} className="inline align-[-2px]" />
                     </span>
                   )}
                 </td>

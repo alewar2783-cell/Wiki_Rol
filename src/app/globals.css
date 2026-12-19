@@ -20,12 +20,15 @@
   --color-wiki-success: var(--wiki-success);
   --color-wiki-warning: var(--wiki-warning);
   --color-wiki-danger: var(--wiki-danger);
-  /* El hover de los botones: un velo del color del texto sobre lo que haya detrás (lo usan ~40 clases hover:bg-wiki-hover) */
-  --color-wiki-hover: color-mix(in srgb, var(--wiki-text) 10%, transparent);
+  --color-wiki-hover: var(--wiki-hover);
+  --color-wiki-selected: var(--wiki-selected);
+  --color-wiki-title: var(--wiki-title);
+  --color-wiki-decor: var(--wiki-decor);
 
   --radius-wiki: var(--wiki-radius);
 
   --font-display: var(--wiki-font-display);
+  --font-read: var(--wiki-font-read);
   --font-sans: var(--wiki-font-body);
   --font-mono: var(--font-jetbrains-mono);
 }
@@ -65,8 +68,15 @@ body::before {
 
 /* Las superficies de contenido (paneles, infobox, tablas, tarjetas) siguen el grosor y la sombra del tema */
 .wiki-surface {
+  border-radius: var(--wiki-radius-panel);
   border-width: var(--wiki-border-width);
   box-shadow: var(--wiki-shadow);
+}
+
+/* El texto largo de las páginas (bloques): la letra de lectura del tema */
+.wiki-read {
+  font-family: var(--wiki-font-read), system-ui, sans-serif;
+  font-size: var(--wiki-read-size);
 }
 
 /* Para superficies con un solo borde de acento (el callout): toman la sombra, pero no el grosor del borde */
@@ -76,7 +86,7 @@ body::before {
 
 /* Foco visible siempre (DESIGN §8) */
 :focus-visible {
-  outline: 2px solid var(--wiki-accent);
+  outline: 2px solid var(--wiki-focus);
   outline-offset: 2px;
 }
 
@@ -163,6 +173,16 @@ a.mention:hover {
   font-weight: 600;
   line-height: 1.5;
   cursor: pointer;
+}
+/* El dado, con el color del botón (Phosphor «dice-five»): dibujado acá para que no sea parte del texto */
+.dice-button::before {
+  content: "";
+  width: 1.05em;
+  height: 1.05em;
+  flex: none;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M192,32H64A32,32,0,0,0,32,64V192a32,32,0,0,0,32,32H192a32,32,0,0,0,32-32V64A32,32,0,0,0,192,32Zm16,160a16,16,0,0,1-16,16H64a16,16,0,0,1-16-16V64A16,16,0,0,1,64,48H192a16,16,0,0,1,16,16ZM104,92A12,12,0,1,1,92,80,12,12,0,0,1,104,92Zm72,0a12,12,0,1,1-12-12A12,12,0,0,1,176,92Zm-72,72a12,12,0,1,1-12-12A12,12,0,0,1,104,164Zm36-36a12,12,0,1,1-12-12A12,12,0,0,1,140,128Zm36,36a12,12,0,1,1-12-12A12,12,0,0,1,176,164Z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
 }
 .dice-button:hover,
 .dice-button:focus-visible {

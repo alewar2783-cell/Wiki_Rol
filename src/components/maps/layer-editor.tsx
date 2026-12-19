@@ -1,6 +1,9 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { ArrowDownIcon } from "@/components/icons/arrow-down";
+import { ArrowUpIcon } from "@/components/icons/arrow-up";
+import { PlusIcon } from "@/components/icons/plus";
+import { TrashIcon } from "@/components/icons/trash";
 import { usePathname } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { es } from "@/i18n/es";
@@ -133,7 +136,7 @@ function LayerRow({
           onClick={() => void move("up")}
           className="border-wiki-border rounded-wiki border p-1 disabled:opacity-40"
         >
-          <ArrowUp size={14} aria-hidden />
+          <ArrowUpIcon size={14} aria-hidden />
         </button>
         <button
           type="button"
@@ -143,7 +146,7 @@ function LayerRow({
           onClick={() => void move("down")}
           className="border-wiki-border rounded-wiki border p-1 disabled:opacity-40"
         >
-          <ArrowDown size={14} aria-hidden />
+          <ArrowDownIcon size={14} aria-hidden />
         </button>
       </div>
       <OpacityRange
@@ -195,7 +198,7 @@ function LayerRow({
         }}
         className="border-wiki-danger text-wiki-danger rounded-wiki inline-flex items-center gap-1 self-start border px-2 py-1 text-xs disabled:opacity-60"
       >
-        <Trash2 size={12} aria-hidden /> {text.delete}
+        <TrashIcon size={12} aria-hidden /> {text.delete}
       </button>
       <ErrorLine message={error} />
     </li>
@@ -335,7 +338,7 @@ export function LayerEditor({
             disabled={!canSubmit}
             className="bg-wiki-accent text-wiki-bg rounded-wiki inline-flex items-center gap-1 px-3 py-1 text-sm font-bold disabled:opacity-60"
           >
-            <Plus size={14} aria-hidden /> {busy ? text.adding : text.add}
+            <PlusIcon size={14} aria-hidden /> {busy ? text.adding : text.add}
           </button>
         </div>
       </form>

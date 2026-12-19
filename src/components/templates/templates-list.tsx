@@ -1,6 +1,7 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
+import { FileTextIcon } from "@/components/icons/file-text";
+import { TrashIcon } from "@/components/icons/trash";
 import { useState, useTransition } from "react";
 import { es } from "@/i18n/es";
 import { deleteTemplate, renameTemplate } from "@/server/actions/templates";
@@ -24,8 +25,8 @@ export function TemplatesList({
       <ul className="flex flex-col gap-2">
         {templates.map((template) => (
           <li key={template.id} className="flex items-center gap-2">
-            <span aria-hidden className="w-5 text-center">
-              {template.icon ?? "📄"}
+            <span aria-hidden className="flex w-5 justify-center">
+              {template.icon ?? <FileTextIcon size={16} className="text-wiki-muted" />}
             </span>
             <input
               key={template.name}
@@ -50,7 +51,7 @@ export function TemplatesList({
               }}
               className="text-wiki-muted hover:text-wiki-danger"
             >
-              <Trash2 size={14} />
+              <TrashIcon size={14} />
             </button>
           </li>
         ))}
