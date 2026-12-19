@@ -401,7 +401,7 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
     title: "Importar desde mi IA",
     back: "Volver a la ficha",
     intro:
-      "Pega aquí lo que te devolvió tu IA o sube el archivo. Antes de guardar vas a ver, campo por campo, qué cambia. Nada se guarda hasta que lo confirmes y puedes deshacerlo.",
+      "Pega aquí lo que te devolvió tu IA o sube el archivo. Si subes la descarga de Notion (un archivo .zip), la reconocemos sola y traemos tus páginas. Antes de guardar vas a ver qué cambia. Nada se guarda hasta que lo confirmes y puedes deshacerlo.",
     pasteLabel: "Lo que devolvió tu IA",
     pastePlaceholder: "Pega el JSON aquí",
     upload: "Subir archivo",
@@ -490,6 +490,82 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
       undoRejected:
         "No se puede deshacer: algo de lo que se importó se cambió después. Deshaz las importaciones más nuevas o corrígelo a mano.",
       viewAs: "«Ver como…» es solo para mirar: aquí no se puede importar.",
+    },
+  },
+  // Mudanza desde Notion (PR 3): se entra por la misma pantalla de importar la ficha. Sin jerga: nada de
+  // «CSV», «JSON» ni «tanda».
+  notionImport: {
+    recognized: "Esto es una descarga de Notion. Vamos a traer sus páginas a tu diario.",
+    notNotion:
+      "Ese archivo comprimido no parece una descarga de Notion. En Notion elige Exportar, formato «Markdown y CSV», y sube el archivo que te da.",
+    tooBig:
+      "Ese archivo es demasiado grande para traerlo de una vez. Prueba exportando una parte de tus páginas.",
+    readFailed: "No se pudo leer ese archivo. Prueba bajarlo de nuevo desde Notion.",
+    folderLink: "¿Tienes la descarga ya descomprimida? Elige la carpeta",
+    title: "Traer mis páginas de Notion",
+    previewTitle: "Esto es lo que va a pasar",
+    summary: (pages: number, photos: number) =>
+      `Se van a traer ${pages} ${pages === 1 ? "página" : "páginas"} y ${photos} ${photos === 1 ? "foto" : "fotos"}.`,
+    photoSize: (size: string) =>
+      `Las fotos pesan ${size} en la descarga; se achican antes de subirlas.`,
+    tooManyPhotos: (count: number, max: number) =>
+      `Son ${count} fotos y el máximo es ${max}. Quita algunas de la descarga o tráelas en dos veces.`,
+    tooManyPages: (max: number) => `Son demasiadas páginas: el máximo es ${max} por mudanza.`,
+    whereTitle: "Dónde quedan",
+    where:
+      "En una carpeta nueva dentro de tu diario, con el mismo orden que tenías en Notion. Solo la ves tú y el GM. No se publica nada. Tus enlaces entre páginas siguen funcionando.",
+    reviewTitle: "Para que mires",
+    reviewHint: "Nada se pierde en silencio. Estas cosas no se pudieron traer igual que estaban:",
+    reviewNone: "Todo se puede traer tal cual.",
+    review: {
+      enlace_sin_destino: (n: number) =>
+        `${n} ${n === 1 ? "enlace lleva" : "enlaces llevan"} a páginas que no estaban en la descarga: quedan como texto.`,
+      enlace_a_archivo: (n: number) =>
+        `${n} ${n === 1 ? "enlace lleva" : "enlaces llevan"} a archivos adjuntos (por ejemplo PDF) que no se traen: quedan como texto.`,
+      tabla: (n: number) =>
+        `${n} ${n === 1 ? "tabla se guarda" : "tablas se guardan"} como texto, tal cual.`,
+      imagen_externa: (n: number) =>
+        `${n} ${n === 1 ? "imagen está" : "imágenes están"} en otra web: queda como enlace.`,
+      imagen_faltante: (n: number) =>
+        `${n} ${n === 1 ? "imagen no estaba" : "imágenes no estaban"} en la descarga o no se pudo traer.`,
+      base_de_datos: (n: number) =>
+        `${n} ${n === 1 ? "tabla de Notion se trae" : "tablas de Notion se traen"} como página, con su contenido en texto.`,
+      csv_repetido: (n: number) =>
+        `${n} ${n === 1 ? "tabla repetida se deja" : "tablas repetidas se dejan"} una sola vez.`,
+      archivo_ignorado: (n: number) =>
+        `${n} ${n === 1 ? "archivo no se trae" : "archivos no se traen"} (por ejemplo PDF o fotos que ninguna página usa).`,
+      bloque_largo: (n: number) =>
+        `${n} ${n === 1 ? "texto era demasiado largo y se partió o se dejó" : "textos eran demasiado largos y se partieron o se dejaron"} fuera.`,
+    } as Record<string, (n: number) => string>,
+    start: "Traer todo",
+    cancel: "Cancelar",
+    working: {
+      photos: (at: number, total: number) => `Subiendo fotos: ${at} de ${total}`,
+      pages: (at: number, total: number) => `Trayendo páginas: parte ${at} de ${total}`,
+      keep: "No cierres esta pantalla hasta que termine.",
+    },
+    retry: "Seguir desde donde quedó",
+    done: (pages: number) =>
+      `Listo: ${pages} ${pages === 1 ? "página traída" : "páginas traídas"}. Nada es público: solo lo ves tú y el GM.`,
+    openFolder: "Abrir la carpeta",
+    another: "Traer otra descarga",
+    historyTitle: "Lo que ya trajiste de Notion",
+    historyRow: (date: string, pages: number) => `${date}: ${pages} páginas`,
+    undoAll: "Deshacer esta mudanza",
+    undoing: "Deshaciendo…",
+    undoneAll: "Deshecho: las páginas están en la papelera del diario y el GM puede recuperarlas.",
+    undoneTag: "deshecha",
+    undoExplain:
+      "Deshacer manda a la papelera todo lo que se trajo, de la parte más nueva a la más vieja. Si ya cambiaste algo de lo traído, se frena para no borrarte tu trabajo.",
+    errors: {
+      generic: "No se pudo. Prueba otra vez.",
+      notYours: "Solo puedes traer páginas a tu propio personaje.",
+      invalid:
+        "Una parte de la descarga no se pudo guardar. No se guardó nada de esa parte: prueba de nuevo.",
+      tooManyPhotos:
+        "Ya llegaste al máximo de fotos de mudanza (300). Deshaz alguna mudanza anterior.",
+      undoRejected:
+        "No se pudo deshacer del todo porque ya cambiaste algo de lo que trajiste (por ejemplo, renombraste una página o agregaste una debajo). Lo más nuevo ya se quitó; lo que queda está como lo dejaste. Si quieres quitarlo, bórralo a mano o pídele ayuda al GM.",
     },
   },
   sheets: {

@@ -3,7 +3,7 @@
 --
 -- Los Lobos (Lyra de Ana, Tork de Bruno).
 begin;
-select plan(48);
+select plan(49);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('11111111-1111-1111-1111-111111111111', 'gm@test.local', '{"full_name": "GM"}'),
@@ -125,6 +125,11 @@ select throws_ok($$ insert into public.assets (id, world_id, storage_path, kind,
   values ('77000000-0000-0000-0000-000000005003', 'a0000000-0000-0000-0000-000000000000',
           'a0000000-0000-0000-0000-000000000000/mudanza/33333333-3333-3333-3333-333333333333/x.webp', 'image', 'image/webp', 1000) $$,
   '42501', null, 'ni a la carpeta de otro jugador');
+select throws_ok($$ insert into public.assets (id, world_id, storage_path, thumb_path, kind, mime, size_bytes)
+  values ('77000000-0000-0000-0000-000000005005', 'a0000000-0000-0000-0000-000000000000',
+          'a0000000-0000-0000-0000-000000000000/mudanza/22222222-2222-2222-2222-222222222222/z.webp',
+          'a0000000-0000-0000-0000-000000000000/otra/z_thumb.webp', 'image', 'image/webp', 1000) $$,
+  '42501', null, 'la miniatura también tiene que ir a su carpeta');
 select is((select count(*)::int from public.assets where id = '77000000-0000-0000-0000-000000005001'), 1, 've su foto aunque ninguna página la muestre');
 select pg_temp.act_as('33333333-3333-3333-3333-333333333333');
 select is((select count(*)::int from public.assets where id = '77000000-0000-0000-0000-000000005001'), 0, 'Bruno no la ve');

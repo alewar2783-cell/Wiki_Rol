@@ -6,6 +6,7 @@ import { z } from "zod";
 import { ImportScreen } from "@/components/character-sheet/import/import-screen";
 import { es } from "@/i18n/es";
 import { importTargets } from "@/lib/sheets/import/build-file";
+import { listNotionImports } from "@/server/actions/notion-import";
 import { listSheetImports } from "@/server/actions/sheet-import";
 import { getSheet } from "@/server/queries/sheets";
 import { getViewAs } from "@/server/queries/view-as";
@@ -36,7 +37,10 @@ async function ImportContent({
   const sheet = await getSheet(sheetId);
   if (!sheet || sheet.worldId !== world.id) notFound();
   if (sheet.viewer !== "owner" || sheet.kind !== "character") notFound();
-  const history = await listSheetImports({ worldSlug, sheetId });
+  const [history, notion] = await Promise.all([
+    listSheetImports({ worldSlug, sheetId }),
+    listNotionImports({ worldSlug, sheetId }),
+  ]);
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-3 sm:p-4">
       <Link
@@ -48,9 +52,11 @@ async function ImportContent({
       <h1 className="font-display text-xl">{es.sheetImport.title}</h1>
       <ImportScreen
         worldSlug={world.slug}
+        worldId={world.id}
         sheetId={sheetId}
         targets={importTargets(sheet.fields)}
         initialHistory={history}
+        initialNotion={notion}
       />
     </div>
   );

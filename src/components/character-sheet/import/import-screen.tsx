@@ -1,6 +1,11 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { isNotionExport, looksLikeZip } from "@/lib/notion-import/detect";
+import { ExportTooBigError, readFolder, readZip } from "@/lib/notion-import/read";
+import type { Entry } from "@/lib/notion-import/types";
+import { listNotionImports, type NotionImportItem } from "@/server/actions/notion-import";
+import { NotionImport } from "./notion-import";
 import { es } from "@/i18n/es";
 import { reviewNote } from "@/lib/sheets/import/describe";
 import { IMPORT_LIMITS } from "@/lib/sheets/import/format";
@@ -111,15 +116,23 @@ function planReview(plan: Plan, payload: Payload): ReviewItem[] {
 
 export function ImportScreen({
   worldSlug,
+  worldId,
   sheetId,
   targets,
   initialHistory,
+  initialNotion,
 }: {
   worldSlug: string;
+  worldId: string;
   sheetId: string;
   targets: ImportTarget[];
   initialHistory: ImportHistoryItem[];
+  initialNotion: NotionImportItem[];
 }) {
+  // Si lo que se sube es una descarga de Notion, se sigue por el camino de la mudanza
+  const [notionEntries, setNotionEntries] = useState<Entry[] | null>(null);
+  const [notionItems, setNotionItems] = useState(initialNotion);
+  const [notionKey, setNotionKey] = useState(0);
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<"preview" | "import" | "undo" | null>(null);
@@ -196,7 +209,35 @@ export function ImportScreen({
     await showBatch({ parsed: parsed.value, batches, at: 0, name: parsed.value.batch });
   }
 
+  /** Una descarga de Notion (comprimida o carpeta): se reconoce sola. */
+  async function openNotion(read: () => Promise<Entry[]>) {
+    setError(null);
+    try {
+      const entries = await read();
+      if (!isNotionExport(entries)) {
+        setError(es.notionImport.notNotion);
+        return;
+      }
+      setNotionEntries(entries);
+    } catch (cause) {
+      setError(
+        cause instanceof ExportTooBigError ? es.notionImport.tooBig : es.notionImport.readFailed,
+      );
+    }
+  }
+
+  async function closeNotion() {
+    setNotionEntries(null);
+    setNotionItems(await listNotionImports({ worldSlug, sheetId }));
+    setNotionKey((key) => key + 1);
+  }
+
   async function onFile(file: File) {
+    const head = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+    if (looksLikeZip(head)) {
+      await openNotion(async () => readZip(new Uint8Array(await file.arrayBuffer())));
+      return;
+    }
     setError(null);
     if (file.size > IMPORT_LIMITS.fileBytes) {
       setError(es.sheetAi.errors.too_big);
@@ -285,33 +326,79 @@ export function ImportScreen({
     return next;
   };
 
+  if (notionEntries) {
+    return (
+      <div className="flex flex-col gap-4">
+        <h2 className="font-display text-lg">{es.notionImport.title}</h2>
+        <NotionImport
+          key={notionKey}
+          worldSlug={worldSlug}
+          worldId={worldId}
+          sheetId={sheetId}
+          entries={notionEntries}
+          initialItems={notionItems}
+          onClose={closeNotion}
+        />
+      </div>
+    );
+  }
+
   return (
-    <ImportView
-      text={text}
-      error={error}
-      busy={busy}
-      batch={loaded ? { at: loaded.at, total: loaded.batches.length, name: loaded.name } : null}
-      plan={plan}
-      picks={picks}
-      review={review}
-      reviewPicks={reviewPicks}
-      result={result}
-      hasNext={loaded ? loaded.at + 1 < loaded.batches.length : false}
-      history={history}
-      undone={undone}
-      onText={setText}
-      onFile={onFile}
-      onPreview={onPreview}
-      onClear={reset}
-      onTogglePick={(id) => setPicks((current) => toggle(current, id))}
-      onToggleReview={(id) => setReviewPicks((current) => toggle(current, id))}
-      onApply={onApply}
-      onNext={onNext}
-      onUndo={onUndo}
-      visible={visible}
-      onMore={(group) =>
-        setVisible((current) => ({ ...current, [group]: (current[group] ?? 30) + 30 }))
-      }
-    />
+    <div className="flex flex-col gap-4">
+      <ImportView
+        text={text}
+        error={error}
+        busy={busy}
+        batch={loaded ? { at: loaded.at, total: loaded.batches.length, name: loaded.name } : null}
+        plan={plan}
+        picks={picks}
+        review={review}
+        reviewPicks={reviewPicks}
+        result={result}
+        hasNext={loaded ? loaded.at + 1 < loaded.batches.length : false}
+        history={history}
+        undone={undone}
+        onText={setText}
+        onFile={onFile}
+        onPreview={onPreview}
+        onClear={reset}
+        onTogglePick={(id) => setPicks((current) => toggle(current, id))}
+        onToggleReview={(id) => setReviewPicks((current) => toggle(current, id))}
+        onApply={onApply}
+        onNext={onNext}
+        onUndo={onUndo}
+        visible={visible}
+        onMore={(group) =>
+          setVisible((current) => ({ ...current, [group]: (current[group] ?? 30) + 30 }))
+        }
+      />
+      <div>
+        <label className="text-wiki-link cursor-pointer text-sm hover:underline">
+          {es.notionImport.folderLink}
+          <input
+            type="file"
+            className="sr-only"
+            multiple
+            {...{ webkitdirectory: "" }}
+            onChange={(event) => {
+              const files = Array.from(event.target.files ?? []);
+              event.target.value = "";
+              if (files.length) void openNotion(() => readFolder(files));
+            }}
+          />
+        </label>
+      </div>
+      {notionItems.length > 0 && (
+        <NotionImport
+          key={notionKey}
+          worldSlug={worldSlug}
+          worldId={worldId}
+          sheetId={sheetId}
+          entries={null}
+          initialItems={notionItems}
+          onClose={closeNotion}
+        />
+      )}
+    </div>
   );
 }

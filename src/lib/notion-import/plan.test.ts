@@ -2,6 +2,9 @@ import { zipSync, strToU8 } from "fflate";
 import { describe, expect, it } from "vitest";
 import { parseCsv } from "./csv";
 import { parseName, resolveRelative } from "./names";
+import { prepareMove } from "./batches";
+import { describeReview, formatBytes } from "./describe";
+import { isNotionExport, looksLikeZip } from "./detect";
 import { buildPlan } from "./plan";
 import { ExportTooBigError, readZip } from "./read";
 import type { Entry } from "./types";
@@ -239,5 +242,90 @@ describe("readZip", () => {
   });
   it("avisa antes de leer si pasa el tope", () => {
     expect(() => readZip(new Uint8Array(101 * 1024 * 1024))).toThrow(ExportTooBigError);
+  });
+});
+
+describe("prepareMove", () => {
+  const plan = buildPlan(fake());
+  let counter = 0;
+  const newId = () => `00000000-0000-4000-8000-${String(++counter).padStart(12, "0")}`;
+  const assets = new Map(plan.assets.map((a) => [a.path, "99999999-0000-4000-8000-000000000001"]));
+  const move = prepareMove(plan, assets, "Mudanza", newId);
+
+  it("primero las páginas sin bloques y después los bloques", () => {
+    const first = move.batches[0]!;
+    expect(first.title).toBe("Mudanza");
+    expect(first.planned).toHaveLength(plan.pages.length);
+    expect(first.pages.every((p) => p.blocks === undefined)).toBe(true);
+    const later = move.batches.slice(1);
+    expect(later.length).toBeGreaterThan(0);
+    expect(later.every((b) => b.pages.every((p) => p.title === undefined))).toBe(true);
+    expect(move.batches.map((b) => b.seq)).toEqual(move.batches.map((_, i) => i));
+  });
+
+  it("las menciones apuntan a ids reales y las fotos a su archivo ya subido", () => {
+    const json = JSON.stringify(move.batches);
+    expect(json).not.toContain("page_key");
+    expect(json).toContain('"asset_id":"99999999-0000-4000-8000-000000000001"');
+    const heroId = move.pageIds.get(`Mi Héroe ${ID_A}.md`)!;
+    expect(json).toContain(
+      `"page_id":"${move.pageIds.get(`Mi Héroe ${ID_A}/La Espada ${ID_B}.md`)}"`,
+    );
+    expect(heroId).toBeTruthy();
+  });
+
+  it("respeta los topes por pedazo y deja padres antes que hijos entre bloques", () => {
+    for (const batch of move.batches) {
+      expect(batch.pages.length).toBeLessThanOrEqual(30);
+      expect(batch.pages.reduce((n, p) => n + (p.blocks?.length ?? 0), 0)).toBeLessThanOrEqual(400);
+      for (const page of batch.pages) {
+        const seen = new Set<string>();
+        for (const block of page.blocks ?? []) {
+          if (block.parent_id) expect(seen.has(block.parent_id)).toBe(true);
+          seen.add(block.id);
+        }
+      }
+    }
+  });
+
+  it("una foto que no se pudo subir pasa a texto y se avisa", () => {
+    const sin = prepareMove(plan, new Map(), "Mudanza", newId);
+    expect(sin.review.some((r) => r.kind === "imagen_faltante")).toBe(true);
+    expect(JSON.stringify(sin.batches)).toContain("imagen no traída");
+  });
+
+  it("parte una página de más de 400 bloques en varios pedazos", () => {
+    const blocks = Array.from({ length: 450 }, (_, i) => ({
+      tempId: i,
+      parentTempId: null,
+      type: "paragraph",
+      content: { rich: { type: "doc", content: [{ type: "paragraph" }] } },
+    }));
+    const big = {
+      ...plan,
+      pages: [{ ...plan.pages[0]!, kind: "page" as const, parentKey: null, blocks }],
+    };
+    const prepared = prepareMove(big, new Map(), "Mudanza", newId);
+    expect(prepared.batches.slice(1).map((b) => b.pages[0]!.blocks!.length)).toEqual([400, 50]);
+  });
+});
+
+describe("detect", () => {
+  it("reconoce la exportación de Notion y un zip", () => {
+    expect(isNotionExport(fake())).toBe(true);
+    expect(isNotionExport([{ path: "ficha.json", data: new Uint8Array() }])).toBe(false);
+    expect(looksLikeZip(new Uint8Array([0x50, 0x4b, 3, 4, 0]))).toBe(true);
+    expect(looksLikeZip(strToU8('{"formato"'))).toBe(false);
+  });
+});
+
+describe("describeReview", () => {
+  it("dice en palabras comunes qué pasó, sin jerga", () => {
+    const lines = describeReview(buildPlan(fake()).review);
+    const text = lines.map((l) => l.text).join(" ");
+    expect(text).toMatch(/enlace/);
+    expect(text).not.toMatch(/csv|json|markdown|tanda|ref\b/i);
+    expect(lines.every((l) => l.text.length > 0)).toBe(true);
+    expect(formatBytes(12.4 * 1024 * 1024)).toBe("12,4 MB");
   });
 });

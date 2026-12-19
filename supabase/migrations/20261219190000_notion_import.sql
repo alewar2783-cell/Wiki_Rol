@@ -62,9 +62,11 @@ $$;
 create policy assets_insert_notion on public.assets for insert to authenticated
   with check (
     world_id = any ((select public.my_world_ids())::uuid[])
-    and kind = 'image' and mime = 'image/webp' and thumb_path is null
+    and kind = 'image' and mime = 'image/webp'
     and uploaded_by = (select auth.uid())
     and storage_path like world_id::text || '/mudanza/' || (select auth.uid())::text || '/%'
+    and (thumb_path is null
+         or thumb_path like world_id::text || '/mudanza/' || (select auth.uid())::text || '/%')
   );
 -- Ve sus propias fotos aunque todavía ninguna página las muestre
 create policy assets_select_notion on public.assets for select to authenticated

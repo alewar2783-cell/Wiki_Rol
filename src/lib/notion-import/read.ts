@@ -46,3 +46,20 @@ export function readZip(bytes: Uint8Array): Entry[] {
   take(unzipSync(bytes), "", true);
   return out;
 }
+
+/** Lee una carpeta elegida en el navegador (`webkitdirectory`): se saca el nombre de la carpeta de más arriba. */
+export async function readFolder(files: File[]): Promise<Entry[]> {
+  const kept = files.filter((file) => !ignorable(normalizePath(relativePath(file))));
+  if (kept.length > READ_LIMITS.files) throw new ExportTooBigError("files");
+  const total = kept.reduce((sum, file) => sum + file.size, 0);
+  if (total > READ_LIMITS.zipBytes) throw new ExportTooBigError("zip");
+  return Promise.all(
+    kept.map(async (file) => ({
+      path: normalizePath(relativePath(file).split("/").slice(1).join("/") || file.name),
+      data: new Uint8Array(await file.arrayBuffer()),
+    })),
+  );
+}
+
+const relativePath = (file: File) =>
+  (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name;
