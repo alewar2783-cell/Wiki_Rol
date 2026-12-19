@@ -45,6 +45,7 @@ Otros comandos: `pnpm check` (lint, tipos y tests), `pnpm db:test` (pgTAP), `pnp
 3. [docs/CODESTYLE.md](docs/CODESTYLE.md): reglas de código, pruebas y el flujo de trabajo (chico, mediano, riesgoso).
 4. [docs/PERMISSIONS.md](docs/PERMISSIONS.md): cómo se protegen los secretos. Leerlo antes de tocar datos.
 5. [docs/ROADMAP.md](docs/ROADMAP.md): qué falta y en qué orden.
+6. [docs/COLABORAR.md](docs/COLABORAR.md): si sos una segunda persona que programa: instalación, reparto y quién publica.
 
 ## Resto de la documentación
 
