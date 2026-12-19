@@ -65,6 +65,18 @@ export const blockCatalog: CatalogItem[] = [
     keywords: ["separador", "linea", "divisor", "hr"],
   },
   {
+    key: "code",
+    type: "code",
+    label: es.blocks.types.code!,
+    keywords: ["codigo", "code", "programa", "fragmento"],
+  },
+  {
+    key: "table",
+    type: "table",
+    label: es.blocks.types.table!,
+    keywords: ["tabla", "filas", "cuadricula", "table"],
+  },
+  {
     key: "image",
     type: "image",
     label: es.blocks.types.image!,

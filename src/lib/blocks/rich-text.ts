@@ -3,11 +3,12 @@ import Document from "@tiptap/extension-document";
 import StarterKit from "@tiptap/starter-kit";
 import type { DOMOutputSpec } from "@tiptap/pm/model";
 import { HIDDEN_LABEL } from "@/lib/hidden-label";
+import { formatExtensions } from "./format-marks";
 import { pageHref } from "@/lib/page-path";
 import { parsePageIcon } from "@/lib/theme/page-icon";
 
 // Texto enriquecido DENTRO de un bloque (ADR-001): un único párrafo con marcas inline
-// (negrita, cursiva, subrayado, tachado, código, enlace) y saltos de línea con Shift+Enter.
+// (negrita, cursiva, subrayado, tachado, código, enlace, y color, resaltado y tamaño de format-marks.ts) y saltos de línea con Shift+Enter.
 // Títulos, listas, citas y código son TIPOS DE BLOQUE, no nodos de TipTap.
 // La misma configuración se usa en el editor del GM y en la vista estática del jugador.
 
@@ -234,6 +235,7 @@ export const richTextExtensions = (worldSlug: string) => [
   SingleParagraphDocument,
   Mention.configure({ worldSlug }),
   DiceButton,
+  ...formatExtensions,
   StarterKit.configure({
     document: false,
     blockquote: false,

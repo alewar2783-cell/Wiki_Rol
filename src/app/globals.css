@@ -126,6 +126,53 @@ body::before {
   outline: none;
 }
 
+/* Formatos del texto (color, resaltado, tamaño): siempre variables del tema, nunca valores sueltos */
+.fmt-color-accent { color: var(--wiki-accent); }
+.fmt-color-link { color: var(--wiki-link); }
+.fmt-color-success { color: var(--wiki-success); }
+.fmt-color-warning { color: var(--wiki-warning); }
+.fmt-color-danger { color: var(--wiki-danger); }
+.fmt-color-muted { color: var(--wiki-text-muted); }
+.fmt-hl-accent { --fmt-hl: var(--wiki-accent); }
+.fmt-hl-link { --fmt-hl: var(--wiki-link); }
+.fmt-hl-success { --fmt-hl: var(--wiki-success); }
+.fmt-hl-warning { --fmt-hl: var(--wiki-warning); }
+.fmt-hl-danger { --fmt-hl: var(--wiki-danger); }
+.fmt-hl-muted { --fmt-hl: var(--wiki-text-muted); }
+[class*="fmt-hl-"] {
+  background: color-mix(in srgb, var(--fmt-hl) 30%, transparent);
+  border-radius: 3px;
+  padding: 0 0.12em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.fmt-size-small { font-size: var(--wiki-size-small, 0.85em); }
+.fmt-size-large { font-size: var(--wiki-size-large, 1.25em); line-height: 1.3; }
+.fmt-size-huge { font-size: var(--wiki-size-huge, 1.6em); line-height: 1.2; }
+
+/* Los botones de la izquierda de cada bloque («+» y asa). Con el ratón flotan en el margen; con el dedo
+   (sin hover) ocupan solo el asa y de buen tamaño. */
+.block-controls { width: 3rem; }
+.block-controls[data-compact] { width: 1.5rem; }
+@media (min-width: 768px) {
+  .block-row-root { margin-left: -3.5rem; }
+}
+@media (pointer: coarse) {
+  .block-controls { width: 2rem; }
+  .block-controls[data-compact] { width: 2rem; }
+  .block-controls .block-add { display: none; }
+}
+@media (pointer: coarse) and (min-width: 768px) {
+  .block-row-root { margin-left: -2.5rem; }
+}
+
+/* Mientras se arrastra un bloque: sin selección de texto y con el cursor de agarrar */
+body.wiki-dragging,
+body.wiki-dragging * {
+  user-select: none;
+  cursor: grabbing !important;
+}
+
 /* Menciones (F3.2): enlace con el título actual de la página, o ??? si no la puedes ver */
 .mention,
 .tiptap a.mention,

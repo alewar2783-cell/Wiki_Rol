@@ -1,6 +1,8 @@
 // Una página → Markdown (F12a). Funciones puras: el navegador las llama al armar el ZIP.
 // El texto rico (TipTap JSON) se recorre a mano porque `plainText` pierde las marcas.
 
+import { tableOf, tableToMarkdown } from "@/lib/blocks/table";
+
 const HIDDEN = "???";
 
 type RichNode = {
@@ -106,6 +108,8 @@ function blockLines(block: ExportBlock, ctx: Ctx): { lines: string[]; list: bool
         list: false,
       };
     }
+    case "table":
+      return { lines: tableToMarkdown(tableOf(c)), list: false };
     case "divider":
       return { lines: ["---"], list: false };
     case "image": {

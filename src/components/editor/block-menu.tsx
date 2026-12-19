@@ -2,8 +2,9 @@
 
 import { CopyIcon } from "@/components/icons/copy";
 import { DotsSixVerticalIcon } from "@/components/icons/dots-six-vertical";
+import { PlusIcon } from "@/components/icons/plus";
 import { TrashIcon } from "@/components/icons/trash";
-import type { DragEvent } from "react";
+import type { PointerEvent } from "react";
 import { es } from "@/i18n/es";
 import { blockCatalog } from "@/lib/blocks/catalog";
 import type { BlockType } from "@/lib/blocks/schema";
@@ -31,9 +32,20 @@ type Props = {
   privateToggle?: { value: boolean; onChange: (on: boolean) => void };
   onDuplicate: () => void;
   onDelete: () => void;
-  onDragStart: (event: DragEvent<HTMLButtonElement>) => void;
-  onDragEnd: () => void;
+  /** El puntero (ratón o dedo) se apoyó en el asa: puede ser un toque (menú) o el inicio de un arrastre. */
+  onGrab: (event: PointerEvent<HTMLButtonElement>) => void;
+  /** «+»: añadir un bloque debajo y elegir su tipo. */
+  onAdd: () => void;
+  /** Dentro de un contenedor: solo el asa (sin «+»), para no ensanchar la sangría. */
+  compact?: boolean;
 };
+
+/** Los botones de la izquierda del bloque: 44 px de alto con el dedo, discretos con el ratón. */
+const HANDLE =
+  "text-wiki-muted hover:text-wiki-text hover:bg-wiki-panel rounded-wiki flex h-6 w-6 items-center justify-center focus-visible:opacity-100 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-8";
+/** Con ratón, solo al pasar sobre el bloque; con el dedo (sin hover) siempre a la vista. */
+const SHOW_ON_HOVER =
+  "[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100";
 
 // El asa ⋮⋮ a la izquierda de cada bloque (ED-14): clic = menú, arrastrar = mover (ED-02).
 export function BlockMenu({
@@ -48,23 +60,38 @@ export function BlockMenu({
   privateToggle,
   onDuplicate,
   onDelete,
-  onDragStart,
-  onDragEnd,
+  onGrab,
+  onAdd,
+  compact = false,
 }: Props) {
   const targets = blockCatalog.filter((item) => turnIntoTypes.has(item.key));
 
   return (
-    <div className="relative">
+    <div
+      className="block-controls relative flex shrink-0 items-start"
+      data-compact={compact || undefined}
+    >
+      {!compact && (
+        <button
+          type="button"
+          onClick={onAdd}
+          aria-label={es.blocks.add}
+          title={es.blocks.add}
+          className={`block-add ${HANDLE} ${SHOW_ON_HOVER}`}
+        >
+          <PlusIcon size={14} />
+        </button>
+      )}
       <button
         type="button"
-        draggable
-        onDragStart={onDragStart}
-        onDragEnd={onDragEnd}
+        onPointerDown={onGrab}
         onClick={onToggle}
+        onContextMenu={(event) => event.preventDefault()}
         aria-label={es.blocks.menuLabel}
         aria-expanded={open}
         title={es.blocks.menuLabel}
-        className="text-wiki-muted hover:text-wiki-text hover:bg-wiki-panel rounded-wiki flex h-6 w-5 cursor-grab items-center justify-center focus:opacity-100 active:cursor-grabbing md:opacity-0 md:group-hover:opacity-100"
+        // touch-action: none → con el dedo, arrastrar el asa mueve el bloque en vez de desplazar la página
+        className={`${HANDLE} ${SHOW_ON_HOVER} cursor-grab touch-none select-none active:cursor-grabbing`}
       >
         <DotsSixVerticalIcon size={14} />
       </button>
