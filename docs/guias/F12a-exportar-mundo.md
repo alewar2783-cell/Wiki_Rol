@@ -1,5 +1,7 @@
 # Guía F12a — Exportar el mundo (respaldo en un .zip)
 
+> **Histórica (2026-12-19):** guía de la entrega tal como se hizo. Puede no coincidir con el código actual; la fuente de verdad es el código, [STRUCTURE.md](../STRUCTURE.md) y [ROADMAP.md](../ROADMAP.md).
+
 > Primera parte de la F12 (exportación completa de mundo, NFR-07). La spec y el plan están en
 > `docs/superpowers/specs/2026-12-16-f12a-exportar-mundo-design.md`.
 

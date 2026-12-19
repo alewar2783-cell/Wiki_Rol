@@ -1,5 +1,7 @@
 # F12d · App instalable (PWA)
 
+> **Histórica (2026-12-19):** guía de la entrega tal como se hizo. Puede no coincidir con el código actual; la fuente de verdad es el código, [STRUCTURE.md](../STRUCTURE.md) y [ROADMAP.md](../ROADMAP.md).
+
 La wiki se puede **instalar en el celular** como una app más: ícono en la pantalla de inicio y se abre a pantalla completa,
 sin la barra del navegador. Pensado para Chrome en Android (tus jugadores). Rendimiento y accesibilidad van en entregas aparte.
 

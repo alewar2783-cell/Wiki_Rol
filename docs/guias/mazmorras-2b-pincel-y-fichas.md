@@ -1,5 +1,7 @@
 # Guía Mazmorras 2b — Pincel de niebla y fichas de jugadores (GM)
 
+> **Histórica (2026-12-19):** guía de la entrega tal como se hizo. Puede no coincidir con el código actual; la fuente de verdad es el código, [STRUCTURE.md](../STRUCTURE.md) y [ROADMAP.md](../ROADMAP.md).
+
 > Objetivo: que el GM **muestre o tape zonas** del plano pintando con un pincel y que **acomode a los jugadores** en el
 > plano con una ficha cada uno, todo desde la pantalla «Dirigir». Pedido el 2026-11-22: «debe ser sencillo para el
 > master ocultar salas, pintar niebla o mostrar partes, y acomodar a los jugadores en el mapa». Esta es la **etapa 2b**

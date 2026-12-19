@@ -1,5 +1,7 @@
 # Guía F1 — Mundos, campañas, partidas, personajes y árbol de páginas
 
+> **Histórica (2026-12-19):** guía de la entrega tal como se hizo. Puede no coincidir con el código actual; la fuente de verdad es el código, [STRUCTURE.md](../STRUCTURE.md) y [ROADMAP.md](../ROADMAP.md).
+
 > Objetivo (ROADMAP F1): crear un mundo, invitar jugadores con sus personajes, organizar páginas en un árbol
 > y revelar una página solo a quien corresponda, con la seguridad probada por tests.
 > **DoD:** creas un mundo con 2 campañas y 3 partidas; un jugador juega el mismo personaje en 2 partidas;

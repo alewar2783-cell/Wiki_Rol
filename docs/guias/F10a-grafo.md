@@ -1,5 +1,7 @@
 # Guía F10a — Grafo de conexiones (ver cómo se enlazan las páginas)
 
+> **Histórica (2026-12-19):** guía de la entrega tal como se hizo. Puede no coincidir con el código actual; la fuente de verdad es el código, [STRUCTURE.md](../STRUCTURE.md) y [ROADMAP.md](../ROADMAP.md).
+
 > Objetivo (ROADMAP F10, primera mitad: GR-01, GR-04, GR-05 y GR-06): que cualquier miembro del mundo vea **cómo se conectan las
 > páginas**, con una pantalla **«Grafo»** y un panel **«Conexiones»** en cada página, sin recibir nunca nada que no pueda ver.
 > La spec y el plan están en `docs/superpowers/specs/2026-11-13-f10a-grafo-lectura-design.md` y

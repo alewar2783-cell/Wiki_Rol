@@ -1,5 +1,7 @@
 # Guía F8a — Audio persistente (bloque, propiedad y mini-reproductor)
 
+> **Histórica (2026-12-19):** guía de la entrega tal como se hizo. Puede no coincidir con el código actual; la fuente de verdad es el código, [STRUCTURE.md](../STRUCTURE.md) y [ROADMAP.md](../ROADMAP.md).
+
 > Objetivo (ROADMAP F8, primera mitad): que el GM suba música y sonidos al mundo, los ponga en una página o en la ficha
 > de un NPC, y que **el audio siga sonando al navegar**. La spec y el plan están en
 > `docs/superpowers/specs/2026-11-09-f8a-audio-design.md` y `docs/superpowers/plans/2026-11-09-f8a-audio.md`.

@@ -1,5 +1,7 @@
 # Guía F6 — Diarios, solicitudes de conocimiento y avisos → v1.0
 
+> **Histórica (2026-12-19):** guía de la entrega tal como se hizo. Puede no coincidir con el código actual; la fuente de verdad es el código, [STRUCTURE.md](../STRUCTURE.md) y [ROADMAP.md](../ROADMAP.md).
+
 > Objetivo (ROADMAP F6): que cada personaje lleve su **diario de viaje** en cada partida, que los jugadores puedan
 > **pedir información** al GM sin descubrir nada por pedirla, y que todos se enteren de lo nuevo con una **campana de
 > avisos**.

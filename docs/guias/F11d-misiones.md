@@ -1,5 +1,7 @@
 # Guía F11d — Misiones y diario de misiones
 
+> **Histórica (2026-12-19):** guía de la entrega tal como se hizo. Puede no coincidir con el código actual; la fuente de verdad es el código, [STRUCTURE.md](../STRUCTURE.md) y [ROADMAP.md](../ROADMAP.md).
+
 > Cuarta y última parte de la F11 (SPECS QST-01 a QST-06). La spec y el plan están en
 > `docs/superpowers/specs/2026-12-15-f11d-misiones-design.md` y `docs/superpowers/plans/2026-12-15-f11d-misiones.md`.
 

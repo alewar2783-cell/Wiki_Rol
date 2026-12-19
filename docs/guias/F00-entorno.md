@@ -1,5 +1,7 @@
 # Guía F00 — Preparar tu PC
 
+> **Histórica (2026-12-19):** guía de la entrega tal como se hizo. Puede no coincidir con el código actual; la fuente de verdad es el código, [STRUCTURE.md](../STRUCTURE.md) y [ROADMAP.md](../ROADMAP.md).
+
 > Objetivo de la fase: tener todas las herramientas instaladas, guardar el proyecto en GitHub y hacer el primer ejercicio.
 > Ve paso a paso. Al terminar cada paso, cuéntame qué salió (o pega el error si algo falló).
 

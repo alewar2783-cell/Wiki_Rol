@@ -1,5 +1,7 @@
 # Guía F9b — Niebla de guerra (tapar el mapa y revelarlo en vivo)
 
+> **Histórica (2026-12-19):** guía de la entrega tal como se hizo. Puede no coincidir con el código actual; la fuente de verdad es el código, [STRUCTURE.md](../STRUCTURE.md) y [ROADMAP.md](../ROADMAP.md).
+
 > Objetivo (ROADMAP F9, segunda mitad): que el GM tape un mapa con una **niebla** para la partida en curso y la vaya
 > revelando mientras el grupo explora, y que los jugadores de **esa** partida vean cómo se abre **en tiempo real**, sin recibir
 > nunca la niebla de otra partida. La spec y el plan están en `docs/superpowers/specs/2026-11-12-f9b-niebla-de-guerra-design.md`

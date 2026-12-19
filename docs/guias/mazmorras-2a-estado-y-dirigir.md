@@ -1,5 +1,7 @@
 # Guía Mazmorras 2a — Estado por partida y pantalla «Dirigir» (GM)
 
+> **Histórica (2026-12-19):** guía de la entrega tal como se hizo. Puede no coincidir con el código actual; la fuente de verdad es el código, [STRUCTURE.md](../STRUCTURE.md) y [ROADMAP.md](../ROADMAP.md).
+
 > Objetivo: que el GM **dirija** una mazmorra durante la partida. Marca qué salas reveló, qué puertas abrió, qué pines
 > ya resolvió y dónde está el grupo. Todo eso se guarda **por partida**, así el mismo mapa sirve para dos grupos
 > distintos. Esta es la **etapa 2a** (primer PR de tres, después de la [etapa 1](mazmorras-1-editor.md)). La spec y el

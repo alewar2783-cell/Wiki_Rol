@@ -21,7 +21,7 @@ Una wiki colaborativa para mundos y campañas de rol que combina:
 | **Kanka / World Anvil / vvd.world** | Mundos cerrados, roles GM/Jugador/Personaje, secretos granulares, líneas de tiempo con calendarios propios |
 | **VTTs (Roll20, Foundry)** | Botones de tirada, registro de tiradas en tiempo real, mapas con niebla de guerra |
 
-**Contexto de uso (A-01, A-03, A-07):** herramienta **personal**: un único GM (el dueño) con varios mundos y sus grupos de jugadores.
+**Contexto de uso (A-01, A-03, A-07, A-14):** herramienta de uso personal que se abre a **DM invitados**: cada DM tiene sus propios mundos y grupos, y solo puede crear mundos quien el dueño del proyecto habilite (hoy cualquiera con una cuenta de Google puede; la habilitación está pendiente, ver ROADMAP). Hay **un solo GM por mundo**.
 Cada mundo se organiza en **Mundo → Campañas → Partidas → Personajes** (§4.0).
 Sistemas **homebrew**, así que nada asume reglas de un sistema concreto. Se juega en persona y online, y los jugadores usan el **móvil** durante la sesión.
 
@@ -38,7 +38,7 @@ Ver [PERMISSIONS.md](PERMISSIONS.md).
 | **Partida** | Un grupo concreto jugando una campaña: desde que sus personajes empiezan a tener peso en la historia. Solo o con compañeros, cada grupo es una partida distinta. Tiene sus sesiones, tiradas, diarios, fecha actual del mundo, niebla de mapas y lo que se le ha revelado. |
 | **Personaje** | Identidad de un personaje jugador (nombre, retrato, trasfondo). Pertenece a un jugador y a un mundo, y puede jugar en **varias partidas**, incluso de campañas distintas del mismo mundo (W-03, W-04). |
 | **Participación** (personaje en partida) | Un personaje dentro de una partida concreta. Tiene su propia **ficha de partida**, su **diario** y sus **conocimientos**. La UI la muestra como "Lyra · Los Lobos". |
-| **Creador / GM** | Usuario con control total sobre un mundo. Hay **un solo GM** por mundo: quien lo creó (R-01). |
+| **Creador / GM / DM** | Usuario con control total sobre un mundo. Hay **un solo GM** por mundo: quien lo creó (R-01). «DM» es lo mismo dicho por quien invita: un DM invitado es alguien habilitado para crear sus propios mundos. |
 | **Jugador** | Cuenta de una persona real que participa en al menos una partida del mundo. |
 | **Participación activa** | El personaje-en-partida que el jugador tiene seleccionado. Lo que esa participación no conoce se marca con "¡El personaje no sabe esto!" (R-02). |
 | **Sesión de juego** | Una reunión de juego de una partida (nº, fecha, resumen). Agrupa tiradas y entradas de diario (D-07). |
@@ -186,10 +186,10 @@ Ver [PERMISSIONS.md](PERMISSIONS.md).
 | ID | Requisito | Prio |
 |---|---|---|
 | QST-01 | El GM arma, por campaña, una **lista de eventos predeterminados** (misiones): título, página con la descripción, requisitos en texto, recompensas, fecha sugerida o ventana de fechas opcional. Pueden pertenecer a una expansión. | P2 |
-| QST-02 | Cada misión aparece en **todas las partidas** de la campaña con un **estado propio por partida**: oculta · disponible · en curso · completada · fallida · descartada (❓ Q-03). | P2 |
+| QST-02 | Cada misión aparece en **todas las partidas** de la campaña con un **estado propio por partida**: oculta · disponible · en curso · completada · fallida · descartada. | P2 |
 | QST-03 | Las misiones **no tienen fecha fija**: ocurren antes o después según lo que pase en cada partida. Al marcarla "en curso" o "completada", el GM la coloca en la línea de tiempo de esa partida (por defecto en la fecha actual de la partida). | P2 |
-| QST-04 | **Diario de misiones** para los jugadores: lista de las misiones reveladas de su partida con su estado (❓ Q-01). | P2 |
-| QST-05 | Enlaces entre misiones ("desbloquea", "requiere") como ayuda visual; el cambio de estado es manual (❓ Q-02). | P2 |
+| QST-04 | **Diario de misiones** para los jugadores: lista de las misiones reveladas de su partida con su estado. | P2 |
+| QST-05 | Enlaces entre misiones ("desbloquea", "requiere") como ayuda visual; el cambio de estado es manual. | P2 |
 | QST-06 | Botón **"Eventos predeterminados"** en la línea de tiempo y en el panel de la partida para ver las misiones pendientes y lanzarlas. | P2 |
 
 ---
@@ -252,6 +252,7 @@ Mundo "Eldoria"  (lore común: wiki, mapas, calendarios, plantillas, tema)
 |---|---|---|
 | ROLE-01 | Login **con Google** en producción (Supabase Auth, R-07). En desarrollo local, **email y contraseña** con cuentas de prueba. | P0 |
 | ROLE-02 | Quien crea un mundo es su **único GM** (R-01). Cualquier usuario puede unirse a partidas de mundos ajenos como jugador. | P0 |
+| ROLE-02b | **DM invitados** (A-14): solo quien el dueño habilite crea mundos propios; cada DM ve únicamente los suyos. Una lista de habilitados que revisa la base (no solo esconder el botón), con tope de mundos por DM y uso de almacenamiento visible. Pendiente. | P1 |
 | ROLE-03 | **Invitación a una partida** por código/enlace generado por el GM, con caducidad y número máximo de usos opcionales, revocable. | P0 |
 | ROLE-04 | El GM puede expulsar jugadores y regenerar códigos. | P0 |
 | ROLE-05 | **Personajes y participaciones**: tras entrar con el código, el GM asigna al jugador un personaje existente o crea uno nuevo para esa partida (❓ R-03). Un jugador puede tener varios personajes y un personaje varias participaciones. | P0 |
@@ -418,7 +419,8 @@ Los jugadores piden acceso a información que su personaje debería conocer (vie
 | NFR-02 | **Rendimiento**: página típica (< 200 bloques) interactiva en < 2 s en 4G; búsqueda con resultados en < 300 ms para 10 000 páginas. |
 | NFR-03 | **Escala objetivo por mundo**: 5 000 páginas, 100 000 bloques, 10 usuarios simultáneos (uso personal). |
 | NFR-04 | **Móvil primero** para lo que se usa en sesión (A-07): lectura de la wiki, ficha, dados, roll log y diario. Edición avanzada del GM (layouts, plantillas, editor de imagen, tema) optimizada para escritorio. |
-| NFR-04b | Instalable como **PWA** (ícono en la pantalla de inicio del móvil). |
+| NFR-04b | Instalable como **PWA** (ícono en la pantalla de inicio del móvil). Hecho: hoy solo guarda la pantalla «Sin conexión». |
+| NFR-04c | **Leer sin internet y escribir solo el diario** (decisión del 2026-12-18, pendiente): las páginas que el usuario puede ver se guardan en su dispositivo, y lo único que se puede escribir sin conexión es su diario, que se sincroniza al volver. Hay que decidir cómo se protege lo guardado en el celular. |
 | NFR-09 | **Coste cero** de infraestructura mientras sea posible (A-05): planes gratuitos de **Supabase** (incluidos los archivos) y **Vercel**. Ver STRUCTURE ADR-007. |
 | NFR-10 | **Presupuesto de almacenamiento**: compresión al subir, caché de archivos en el navegador y panel de uso con aviso al 80 % del límite gratuito de Supabase. |
 | NFR-05 | **Accesibilidad**: WCAG 2.2 AA en el tema por defecto, navegación por teclado del editor y menús. |
@@ -432,9 +434,12 @@ Los jugadores piden acceso a información que su personaje debería conocer (vie
 
 | ID | Requisito | Prio |
 |---|---|---|
+| IMP-02 | **Importar una ficha** desde un formato que llena la IA de cada jugador (Obsidian, Notion o cualquier nota): se valida todo, se muestra una vista previa (qué entra, qué no se reconoció, qué se pisa), se guarda todo o nada, solo en la ficha propia, y se puede deshacer entera. Nunca puede marcar algo como oculto o público. Pendiente. | P1 |
 | IMP-01 | **Importador de bóveda de Obsidian** (A-06): carpetas → árbol de páginas, Markdown → bloques, `[[enlaces]]` → menciones, frontmatter → propiedades de Infobox, imágenes → assets. Todo lo importado nace oculto. | P2 |
 
 ### 7.2 Integración con agentes de IA (I-01..I-08)
+
+**La IA propia de cada jugador es parte del core del producto** (A-17, decisión del 2026-12-18), no un extra: cada jugador usa su IA para armar y mantener su ficha. Se entrega en dos pasos: primero un **formato importable** que cualquier IA llena y la app valida, con vista previa y deshacer (sin conexión directa); después la **conexión MCP**. El orden está en el ROADMAP.
 
 La conexión usa **MCP** (*Model Context Protocol*), un estándar abierto: el mismo servidor sirve para cualquier IA compatible (I-04). Objetivo: **Claude** (escritorio, web y Claude Code), **ChatGPT**, **Codex** y **Antigravity**; el soporte exacto de cada uno se comprueba al implementarlo. Para IAs sin MCP queda la exportación Markdown (AI-08).
 
@@ -489,10 +494,11 @@ Tres redes de seguridad, de la más fina a la más gruesa: **historial** (deshac
 
 ## 8. Fuera de alcance
 
-- Varios GMs por mundo / producto público con registro abierto y planes de pago (A-01).
+- Registro abierto de DM y planes de pago: **gratis ahora, pagar más adelante** si hace falta (A-19). Crear mundos queda limitado a quien el dueño habilite.
+- **A futuro** (A-15, A-16; decidido el 2026-12-18, sin fecha): varios DM por mundo, y DM desconocidos con su propia copia de la app (su propio Supabase y Vercel). Hoy un índice de la base impide dos GM en un mundo, a propósito.
 - Tablero táctico con tokens y movimiento por casillas (VTT completo).
 - Chat de texto/voz.
 - Edición colaborativa en tiempo real carácter a carácter (E-01): nunca editan más de 2 personas a la vez. Bloqueo suave por bloque + último en escribir gana (ver STRUCTURE §4.4).
 - Niebla de guerra "a prueba de trampas" (S-05).
-- App nativa / modo offline.
+- App nativa. Modo offline **completo**: lo que sí entra es **leer sin internet y escribir solo el diario** (NFR-04c, A-18); editar el resto sin conexión queda fuera.
 - Marketplace público de plantillas/temas.

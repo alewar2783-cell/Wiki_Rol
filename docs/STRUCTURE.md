@@ -12,13 +12,13 @@
 | Lenguaje | **TypeScript** (strict) | Tipos compartidos entre front, server y tipos generados de la BD. |
 | Framework web | **Next.js** (App Router, React Server Components) | Pedido en la spec; layouts persistentes (reproductor de audio), SSR para lectura rápida. |
 | Estilos | **Tailwind CSS** + **CSS custom properties** | Tailwind para la UI de la app; variables CSS para el tema de cada mundo. |
-| Componentes UI | **shadcn/ui** (Radix UI) | Accesibles, copiados al repo (personalizables), sin dependencia de un tema fijo. |
+| Componentes UI | **Propios** con Tailwind, en `src/components/` (elementos nativos `button`/`a`; íconos de `lucide-react`) | Sin librería de componentes: nada de shadcn ni Radix. |
 | Editor de texto | **TipTap** (ProseMirror) dentro de cada bloque de texto | Marcas, menciones y nodos inline (botón de tirada) personalizados. Ver ADR-001. |
-| Drag & drop | **dnd-kit** | Árbol de bloques, árbol lateral, columnas de tabla. |
-| Estado cliente | **Zustand** (estado de UI, editor, reproductor de audio) + **TanStack Query** (caché de datos del servidor) | |
+| Arrastrar y soltar | **Eventos nativos del navegador** (HTML5 drag y punteros) y `fractional-indexing` para las posiciones | Bloques, árbol lateral y mazmorras. No se usa dnd-kit. |
+| Estado cliente | **Zustand** (`src/stores/`: audio y UI) y `useState`. Los datos del servidor llegan por Server Components y Server Actions | Sin TanStack Query. |
 | Validación | **Zod** | En toda frontera: Server Actions, Route Handlers, JSON de bloques. |
 | Backend | **Supabase** (plan gratuito): PostgreSQL, Auth (Google), Realtime, **Storage** (archivos) | Pedido en la spec. Todo en un solo servicio (A-11). Ver ADR-007. |
-| Tablas | **TanStack Table** + **TanStack Virtual** | Vista Tabla con miles de filas. |
+| Tablas | **Componente propio** con filas virtualizadas (`src/components/collections/use-virtual-rows.ts`) | Vista Tabla con miles de filas. No se usa TanStack. |
 | Grafo | **Cytoscape.js** `3.35.0` + **cytoscape-fcose** `2.2.0` (F10a, versiones exactas; alternativa: Sigma.js si > 5 000 nodos) | Etiquetas en aristas, posiciones fijas, layouts de fuerza. Solo se cargan en el navegador (`import()` dinámico) y el lienzo se remonta bajo `Activity`. |
 | Mapas | **Leaflet** con `CRS.Simple` (react-leaflet) | Mapas de imagen con zoom, capas y marcadores. |
 | Editor de imagen | **Konva** `10.9.1` + **react-konva** `19.3.2` (F9a, ya instalados, versiones exactas) | Anotaciones, filtros y exportar a WebP. La niebla de guerra (9b) **no** los usa: se dibuja como una imagen de Leaflet sobre el mapa. Solo se cargan en el navegador, con `next/dynamic` y `ssr: false`. |
@@ -26,7 +26,7 @@
 | Búsqueda | **PostgreSQL Full-Text Search** (`tsvector`, `unaccent`, `pg_trgm`) | Respeta RLS de forma natural. Ver ADR-004. |
 | Tests | **Vitest** (unit), **Playwright** (e2e), **pgTAP** (RLS y funciones SQL) | |
 | Paquetes | **pnpm** | |
-| Hosting | **Vercel Hobby** (gratuito, uso personal) | Despliegue automático desde GitHub. |
+| Hosting | **Vercel Hobby** (gratuito, solo uso no comercial), región São Paulo | Despliegue automático desde `main`. |
 
 ---
 
@@ -57,134 +57,47 @@
 ```
 
 **Regla de oro:** el código de la app **nunca** usa la `service_role` key para leer datos en nombre de un usuario.
-La `service_role` solo existe en tareas administrativas aisladas (migraciones, jobs) y está prohibida en `src/` salvo en
-`src/server/admin/` (revisión obligatoria en PR).
+La app no usa ninguna clave de servidor: `SUPABASE_SERVICE_ROLE_KEY` está prohibida en `src/` (regla de ESLint) y no existe `src/server/admin/`. Lo que necesita permisos elevados se hace dentro de la base con funciones `SECURITY DEFINER` revisadas (ADR-006).
 
 ---
 
 ## 3. Estructura de carpetas
 
+Lo que existe hoy (no hay `src/features/` ni `tests/`):
+
 ```
 wiki-rol/
-├── .github/workflows/            # Robots de GitHub: CI, respaldo diario, anti-pausa
-├── docs/                         # Esta documentación
+├── .github/workflows/     # ci.yml (CI) y respaldo.yml (respaldo diario + anti-pausa)
+├── docs/                  # Esta documentación
+├── e2e/                   # Playwright: *.spec.ts, canary.spec.ts y helpers.ts
+├── public/                # Service worker (sw*.js) y pantalla «Sin conexión»
+├── scripts/
+│   ├── verificar/         # `pnpm verificar`: todas las pruebas locales
+│   └── rendimiento/       # Supabase aparte y mediciones de rendimiento
 ├── supabase/
 │   ├── config.toml
-│   ├── migrations/               # SQL versionado (único modo de cambiar el esquema)
-│   ├── seed.sql                  # Mundo demo: 2 campañas, 3 partidas, GM, 2 jugadores, secretos
-│   └── tests/                    # pgTAP: rls_*.test.sql, functions_*.test.sql
-├── src/
-│   ├── app/                      # Rutas Next.js (App Router)
-│   │   ├── layout.tsx            # Raíz: providers, <AudioPlayerHost/>
-│   │   ├── (auth)/               # login, registro, callback
-│   │   ├── join/[code]/          # Unirse por invitación
-│   │   └── w/[worldSlug]/        # Todo lo de un mundo
-│   │       ├── layout.tsx        # Shell: sidebar, topbar, tema, roll log
-│   │       ├── page.tsx          # Portada del mundo
-│   │       ├── p/[pageId]/       # Página (lienzo + infobox)
-│   │       ├── db/[collectionId]/# Colección con sus vistas
-│   │       ├── map/[mapId]/
-│       ├── imagen/[assetId]/editar/       # Editor de imágenes (F9a, solo GM; Konva); ../ (sin editar) es el archivo de la imagen
-│   │       ├── calendario/                    # Calendario del mundo (F11a): grilla del mes con las fases de las lunas, para todos
-│   │       ├── ajustes/calendarios/           # Editor de calendarios (F11a, solo GM)
-│   │       ├── linea/                         # Línea de tiempo del mundo (F11b): `?linea=` elige cuál
-│   │       ├── misiones/                      # Misiones (F11d): el GM ve la biblioteca y el tablero (`?campana=` elige la campaña); un jugador (o el GM «viendo como») ve el diario de misiones
-│   │       ├── grafo/                         # Grafo de conexiones (F10a): pantalla y filtros por la dirección
-│   │       ├── mazmorras/[dungeonId]/         # Mazmorras (etapas 1 a 3): la lista y la pantalla de una mazmorra (el GM ve el editor; un jugador, la vista de jugador) (`?piso=` elige el piso; la página carga también el estado de la partida en curso y, para el GM, la lista de jugadores de la partida)
-│   │       ├── simulador/                     # Simulador de combate (parte 1, solo GM): armar bandos, pelea única y paso a paso
-│   │       ├── campaigns/[campaignId]/        # Campaña: descripción y sus partidas
-│   │       ├── play/[playthroughId]/          # Partida: grupo, sesiones, roll log, notas
-│   │       │   ├── sessions/[sessionId]/
-│   │       │   └── journal/[participationId]/ # Diario de un personaje en esa partida
-│   │       ├── characters/[characterId]/      # Identidad + sus fichas de partida
-│   │       ├── catalogo/                      # Catálogo de objetos del mundo
-│   │       ├── expansions/[expansionId]/      # Expansión (DLC): contenido y en qué partidas está activa
-│   │       ├── templates/
-│   │       └── settings/         # miembros, invitaciones, personajes, tema, calendarios
-│   ├── components/
-│   │   ├── ui/                   # shadcn/ui (primitivos genéricos)
-│   │   ├── graph/                # Grafo (F10a): lienzo Cytoscape, barra de filtros, lista, avisos, vista previa y panel «Conexiones» (partes *View testeables)
-│   │   ├── combat/               # Simulador de combate (parte 1): armado de bandos, enemigo rápido, editor «¿Y si…?», corrida y registro (partes *View puras) — lógica en lib/combat/ y engines/combat/
-│   │   ├── dungeons/             # Mazmorras (etapas 1, 2a, 2b y 3, con la vista de jugadores en `player-*.tsx`): plano SVG, ficha, barra de herramientas, gestos, formularios, generador, bloque y modo «Dirigir» (barra, panel, pincel de niebla, fichas de jugadores, ganchos; partes *View puras y testeables) — lógica pura en lib/dungeons/
-│   │   ├── timeline/             # Línea de tiempo (F11b): pantalla, lienzo, lista, formularios y «Agregar a la línea de tiempo»; F11c: filtro y marcas (inicio, «hoy»), «¿De qué partida es?», copiar/convertir y «En tu partida…» — cuentas en engines/timeline y lib/timeline
-│   │   ├── quests/               # Misiones (F11d): pantalla, biblioteca, formulario, enlaces, tablero, evento propuesto, «Eventos predeterminados», diario del jugador y «Solicitar información» desde un «???» — lógica en lib/quests
-│   │   ├── calendar/             # Calendarios (F11a): pantalla, mes, dibujo de la luna, editor y campos de una fecha — cuentas en engines/calendar y lib/calendar
-│   │   └── shell/                # Sidebar, Topbar, Breadcrumbs, CommandPalette
-│   ├── features/                 # Un directorio por dominio (vertical slices)
-│   │   ├── editor/               # Árbol de bloques, registro de tipos, DnD, slash menu
-│   │   │   ├── blocks/           # Un archivo/carpeta por tipo de bloque
-│   │   │   └── inline/           # Marcas TipTap: mention, dice-button, …
-│   │   ├── infobox/
-│   │   ├── pages/                # Árbol, CRUD, breadcrumbs
-│   │   ├── collections/          # Propiedades, vistas tabla/galería
-│   │   ├── templates/
-│   │   ├── theme/
-│   │   ├── links/                # Menciones, backlinks
-│   │   ├── search/
-│   │   ├── graph/                # (reservado; el grafo de la F10a vive en components/graph y lib/graph)
-│   │   ├── timeline/
-│   │   ├── visibility/           # Selector de visibilidad, badges, "ver como"
-│   │   ├── worlds/               # Mundo, miembros, participación activa
-│   │   ├── campaigns/            # Campañas
-│   │   ├── playthroughs/         # Partidas, invitaciones, participaciones, copiar ficha
-│   │   ├── characters/           # Identidad de personajes
-│   │   ├── expansions/           # Expansiones (DLC): crear, activar/desactivar por partida
-│   │   ├── audit/                # Historial, panel de auditoría, restaurar, papelera
-│   │   ├── proposals/            # Propuestas de IA: revisar, aprobar, rechazar
-│   │   ├── agents/               # Conectar IAs, tokens, permisos
-│   │   ├── requests/             # Solicitudes de conocimiento
-│   │   ├── sessions/             # Sesiones de juego (iniciar/terminar, resumen)
-│   │   ├── journal/
-│   │   ├── sheets/               # Contadores, barras, estados
-│   │   ├── character-sheet/      # Ficha modular: HUD, módulos, campos, pestañas, notas e inventory/
-│   │   ├── catalog/              # Pantalla y lista del catálogo de objetos
-│   │   ├── sheet-templates/      # Editor de moldes y aplicar a fichas
-│   │   ├── dice/                 # Botón de tirada, panel de modificadores, bandeja, roll log
-│   │   ├── maps/                 # Visor Leaflet, modo edición, bloque Mapa (F8b) y niebla de guerra (F9b: fog-layer, fog-painter, fog-panel, use-fog-live, use-fog-editor…) — lógica pura en lib/maps/ y lib/fog/
-│   │   ├── image-editor/         # Editor de imágenes (F9a): pantalla, escenario Konva, barra, filtros, «Aplicar» — lógica pura en lib/image-edit/
-│   │   └── audio/                # Bloque de audio + store + reproductor flotante
-│   ├── engines/                  # Lógica PURA (sin React, sin Supabase) → 100% testeable
-│   │   ├── dice/                 # parser + evaluador de notación de dados
-│   │   ├── formula/              # parser + evaluador de fórmulas y grafo de dependencias
-│   │   ├── timeline/             # Línea de tiempo (F11b): escala, marcas del eje, apilado y agrupado
-│   │   ├── calendar/             # Calendarios (F11a): día absoluto ↔ fecha, eras, semanas, fases de luna, texto de la fecha y validación
-│   │   ├── combat/               # Simulador de combate (parte 1): tipos, azar con semilla, eventos, probabilidades y las reglas de Rolleandou (`rolleandou/`) detrás de una interfaz de «sistema»
-│   │   └── ordering/             # índices fraccionales para posiciones
-│   ├── server/                   # Solo servidor ("server-only")
-│   │   ├── supabase.ts           # createServerClient con cookies del usuario
-│   │   ├── queries/              # Lecturas tipadas por dominio
-│   │   ├── actions/              # Server Actions (escrituras) con Zod
-│   │   ├── storage/              # Único módulo que habla con Supabase Storage (URLs firmadas)
-│   │   └── admin/                # Único lugar con service_role (restringido)
-│   ├── lib/                      # Utilidades compartidas (cliente y servidor)
-│   │   ├── graph/                # Grafo (F10a), lógica pura: tipos y lectura de la respuesta, parámetros de la dirección, estilo (tamaños, colores con contraste, aristas, íconos) y elementos de Cytoscape
-│   │   ├── timeline/             # F11b, lógica pura: lectura de list_timelines/get_timeline, borrador del evento y cómo se ve; F11c: `partidas.ts` (¿hay que preguntar la partida?, filtros y marcas)
-│   │   ├── quests/               # F11d, lógica pura: tipos y lectura de la biblioteca y del diario, reglas del tablero (¿pide evento?, pendientes, «hoy»), borrador del evento propuesto y esquemas Zod
-│   │   ├── calendar/             # F11a, lógica pura: borrador del editor, escritura y filtro de una fecha, lectura de get_calendars
-│   │   ├── fog/                  # Niebla de guerra (F9b), lógica pura: máscara (grilla de bits), historial, esquema Zod, elección de partida
-│   │   ├── combat/               # Simulador de combate (parte 1), lógica pura: registro en español, ficha → combatiente y mapa de stats
-│   │   ├── dungeons/             # Mazmorras (etapa 1), lógica pura: tipos, límites, geometría, esquemas Zod, generador con semilla, generador de contenido de salas con sus tablas de frases (1b), gestos del editor, borrador del pin y estado por partida (2a: `play-types`, `play-schema`, `play-view`, `play-optimistic`) y niebla pintada y fichas (2b: `fog`, `fog-history`, `fog-edit`, `fog-gesture`, `fog-view`, `tokens`, `token-plan`, `token-view`)
-│   │   ├── supabase-browser.ts
-│   │   └── database.types.ts     # Generado: `supabase gen types`
-│   ├── stores/                   # Zustand globales (audio, ui, rollLog)
-│   └── styles/
-│       ├── globals.css
-│       └── theme-tokens.css      # Variables CSS por defecto (ver DESIGN.md)
-├── tests/
-│   └── e2e/                      # Playwright (incluye tests de fuga desde la UI)
-├── .env.example
-├── package.json
-└── README.md
+│   ├── migrations/        # SQL versionado: única forma de cambiar el esquema (120)
+│   ├── seed.sql           # Mundo demo y cuentas de prueba (solo local)
+│   └── tests/             # pgTAP (107 archivos)
+└── src/
+    ├── app/               # Rutas (App Router): auth, mundos, unirse, panel, w/[worldSlug]/…
+    ├── components/        # Un directorio por dominio: editor, collections, character-sheet, maps, dungeons, graph, timeline, quests, calendar, combat, shell, …
+    ├── engines/           # Lógica PURA, sin React ni Supabase: dice, formula, calendar, timeline, combat
+    ├── lib/               # Lógica de cada dominio (cliente y servidor), sin React; `database.types.ts` es generado
+    ├── server/            # Solo servidor
+    │   ├── supabase.ts    # Cliente por petición, con las cookies del usuario
+    │   ├── queries/       # Lecturas tipadas por dominio
+    │   ├── actions/       # Server Actions (escrituras) con Zod
+    │   └── storage/       # Único módulo que habla con Storage (URLs firmadas)
+    ├── stores/            # Zustand globales (audio, UI)
+    ├── i18n/es.ts         # Todos los textos de interfaz
+    ├── styles/            # Tokens del tema
+    └── proxy.ts           # Antes `middleware` (Next 16): refresca la sesión
 ```
 
-**Reglas de dependencia** (verificadas con `eslint-plugin-boundaries` o `dependency-cruiser`):
+**Rutas de un mundo** (`src/app/w/[worldSlug]/`, en español): `p/[pageId]` (página), `fichas`, `diario`, `sesiones`, `mapas`, `mapa`, `imagen`, `audio`, `grafo`, `calendario`, `linea`, `misiones`, `mazmorras`, `simulador`, `catalogo`, `solicitudes`, `auditoria`, `papelera` y `ajustes`. Otras rutas raíz: `mundos`, `panel`, `unirse/[code]`, `auth` y `demo`.
 
-```
-app  →  features  →  components/ui, engines, lib, stores
-features  →  server   (solo vía Server Actions / queries importadas en Server Components)
-engines   →  (nada del proyecto; solo TS puro)
-features/X  ↛  features/Y internos  (solo a través de features/Y/index.ts)
-```
+**Capas** (convención, hoy sin vigilancia automática; ver «Pendiente» de [CODESTYLE.md](CODESTYLE.md)): `app` → `components` → `lib`/`engines`/`stores`; `components` y `app` llaman al servidor solo mediante `server/queries` y `server/actions`; `engines` no importa nada del proyecto. Hay dos cruces conocidos que la rompen.
 
 ### 3.1 Mazmorras (etapa 1): dónde está cada cosa
 
@@ -260,7 +173,7 @@ Función pedida el 2026-11-18/19 (fuera del ROADMAP original; ver [guía](guias/
 
 ### 4.1 Modelo
 - Cada bloque = **una fila** en `blocks` (ver DATA_MODEL). El árbol se reconstruye con `parent_block_id` + `position`.
-- Un **registro de tipos** (`features/editor/blocks/registry.ts`) define para cada tipo: esquema Zod de `content`,
+- Un **registro de tipos** (`src/lib/blocks/catalog.ts` y `schema.ts`) define para cada tipo: esquema Zod de `content`,
   si es contenedor, a qué tipos puede transformarse, componente de render, componente de edición, ícono y entrada del slash menu.
 - Los bloques de texto contienen un documento TipTap (JSON) **de un solo párrafo/encabezado/item**, no un documento entero.
 
@@ -319,9 +232,9 @@ El plan gratuito de Supabase tiene poco espacio de archivos (~1 GB) y un límite
 | Imágenes → **WebP** en el navegador antes de subir (máx. 2 560 px de lado, mapas hasta 8 000 px; el editor de imágenes solo abre hasta 4 096 px y cada «Aplicar» suma un archivo de ~0,3–1,5 MB) | Una imagen de 5 MB queda en ~300–600 KB |
 | Audio: se recomienda **OGG/MP3 a 96–128 kbps** y se avisa si un archivo pesa > 10 MB | ~1 MB por minuto de música |
 | **Caché en el navegador** (`Cache-Control` largo; los assets nunca cambian, uno nuevo = id nuevo) + service worker para audio y mapas | Una canción o un mapa se descarga una vez por dispositivo, no en cada sesión |
-| **Miniaturas** generadas al subir para galerías y árbol | Las vistas de galería no descargan imágenes completas |
+| **Miniaturas** generadas al subir para galerías (comprobado solo en el editor de imágenes: 480 px) | Las vistas de galería no descargan imágenes completas |
 | Límites por archivo: imagen 10 MB, audio 20 MB, mapa 30 MB | Evita sustos |
-| **Panel de uso** en Ajustes con aviso al 80 % | Saber cuándo limpiar o pasar a un plan de pago |
+| **Panel de uso** en Ajustes con aviso al 80 % — **pendiente** (no existe; entra con los DM invitados) | Saber cuándo limpiar o pasar a un plan de pago |
 
 ## 7. Reproductor de audio persistente
 
@@ -341,9 +254,9 @@ El plan gratuito de Supabase tiene poco espacio de archivos (~1 GB) y un límite
 | Local | `pnpm dev` | `supabase start` (Docker Desktop, A-10) + `seed.sql` | Storage local de Supabase |
 | Producción | Vercel Hobby | Proyecto Supabase gratuito | Storage del mismo proyecto |
 
-- Sin entorno de "preview" separado: el plan gratuito de Supabase permite 2 proyectos y el branching es de pago. El segundo proyecto gratuito queda libre como respaldo de pruebas.
-- **Anti-pausa:** Supabase gratuito pausa el proyecto tras 7 días sin actividad. Un workflow programado de GitHub Actions hace una consulta ligera cada 3 días.
-- Variables: ver `.env.example` (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`). Las claves sin `NEXT_PUBLIC_` solo existen en el servidor.
+- Sin entorno de «preview» separado: el plan gratuito de Supabase permite 2 proyectos y el branching es de pago. Para probar se usa un Supabase local aparte (`pnpm verificar`, `scripts/rendimiento/`). **No comprobado:** a qué base apuntan las vistas previas de Vercel.
+- **Anti-pausa:** Supabase gratuito pausa el proyecto tras 7 días sin actividad; el robot del respaldo diario lo evita (ADR-010).
+- Variables: ver `.env.example` (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL` y los interruptores de login). La app no usa claves secretas.
 
 ---
 
@@ -374,7 +287,7 @@ El plan gratuito de Supabase tiene poco espacio de archivos (~1 GB) y un límite
   dado con `gen_random_bytes` (CSPRNG, sin sesgo) y guarda la tirada en `roll_log`. Los usuarios **no** tienen `INSERT` ni `SELECT` en `roll_log`
   (se lee con `get_roll_log`), así que no pueden inventar tiradas. El total y el desglose se calculan al leer, reproduciendo los dados guardados
   con el mismo motor TS.
-- **Por qué no `src/server/admin/` con la clave secreta:** así no hay ninguna clave de servidor que guardar en local, en CI ni en Vercel.
+- **Por qué no una clave de servidor:** así no hay ninguna que guardar en local, en CI ni en Vercel.
 - **Consecuencia:** un único parser TS; la base solo lee los términos `NdX` (`dice_terms`) para saber cuántos dados tirar.
 
 ### ADR-007 — Todo en Supabase, archivos incluidos (A-05, A-11)
@@ -383,10 +296,10 @@ El plan gratuito de Supabase tiene poco espacio de archivos (~1 GB) y un límite
 - **Consecuencias:** límite de ~1 GB de archivos y de transferencia mensual. El acceso a archivos queda aislado en `src/server/storage/` para poder migrar.
 - **Si se queda corto (en este orden):** limpiar archivos sin uso desde el panel → Supabase Pro (25 USD/mes, 100 GB) → mover solo los archivos a otro proveedor (Cloudflare R2, Backblaze B2) cambiando ese módulo.
 
-### ADR-008 — Preparados para agentes de IA (propuesta, SPECS §7.2)
-- **Decisión:** la lógica de lectura/escritura vive en `src/server/queries` y `src/server/actions`, que reciben el cliente Supabase **del usuario**. Un futuro servidor MCP (`app/api/mcp/`, transporte HTTP) y el exportador Markdown reutilizan esas mismas funciones en vez de hablar directo con la base de datos.
-- **Consecuencia:** el agente hereda los permisos (RLS) de quien lo conecta; ningún secreto le llega si no se lo daría la web. Prohibido conectar agentes con la `service_role` o con el MCP oficial de Supabase en producción (acceso directo a la BD sin las reglas de la app).
-- **Pieza compartida:** un convertidor `blocks → Markdown` (en `src/engines/markdown/`) sirve para exportar, para el MCP y para el respaldo (NFR-07).
+### ADR-008 — Preparados para agentes de IA (decidido; **sin construir**)
+- **Decisión:** la lógica de lectura y escritura vive en `src/server/queries` y `src/server/actions`, que reciben el cliente Supabase **del usuario**. Un futuro servidor MCP y el exportador Markdown reutilizan esas funciones en vez de hablar directo con la base de datos.
+- **Consecuencia:** el agente hereda los permisos (RLS) de quien lo conecta. Prohibido conectar agentes con la `service_role` o con el MCP oficial de Supabase en producción (acceso directo sin las reglas de la app).
+- **Estado:** el servidor MCP todavía no existe (no hay `app/api/`). El convertidor `blocks → Markdown` sí existe, en `src/lib/export/markdown.ts`, y lo usa la exportación del mundo.
 
 ### ADR-009 — Auditoría en la base de datos
 - **Decisión:** un trigger genérico registra toda escritura de contenido en `audit_log` con antes/después, agrupada en lotes (`change_batches`). Restaurar = aplicar las operaciones inversas de un lote o volver una fila a su `old_row`, como un lote nuevo (también deshacible).
@@ -395,17 +308,17 @@ El plan gratuito de Supabase tiene poco espacio de archivos (~1 GB) y un límite
 - **Restaurar "últimos 5" (jugadores) y "cualquiera" (GM)** usan el mismo mecanismo; solo cambia el límite. No añade peso.
 
 ### ADR-010 — Respaldos propios con GitHub Actions
-- **Contexto:** no nos apoyamos en las copias del plan gratuito de Supabase.
-- **Decisión:** un workflow (`.github/workflows/backup.yml`) ejecuta `supabase db dump` contra producción, comprime, **cifra con `age`** y lo guarda como artefacto del repositorio privado durante 30 días. Registra el resultado en `backup_runs`. El mismo robot hace el ping anti-pausa.
-- **Cuándo** (B-01): cada día a las 05:00; **al terminar una sesión de juego**, también si es una sesión automática que se cierra sola (B-05) (la Server Action o el job que cierra la sesión dispara el workflow con `repository_dispatch` usando un token de GitHub que solo vive en el servidor); y con el botón "Respaldar ahora". Si se piden varios seguidos, se agrupan (máximo uno cada 15 min).
-- **Por qué no un respaldo por cada "Guardar":** un respaldo completo tarda un minuto y gasta minutos gratuitos de GitHub; el **historial** (ADR-009) ya guarda cada punto de guardado al instante, que es lo que sirve para deshacer un error. El respaldo completo es para catástrofes.
-- **Cifrado con par de llaves:** GitHub solo guarda la llave **pública** (secreto `BACKUP_AGE_RECIPIENT`): puede cifrar pero no descifrar. La llave **privada** la guarda el GM fuera de GitHub (gestor de contraseñas + papel).
-- **Archivos:** inmutables + papelera de 30 días; respaldo completo manual mensual desde la web (BAK-02).
-- **Prueba:** restaurar un respaldo en el Supabase local forma parte del DoD de F1.
+- **Contexto:** no nos apoyamos en las copias del plan gratuito de Supabase, que no incluye respaldos.
+- **Decisión:** `.github/workflows/respaldo.yml` corre **cada día a las 03:17 (Argentina)** y a pedido (Run workflow): `supabase db dump` (roles, esquema y datos) contra producción, lo comprime, lo **cifra con `age`** y lo guarda 30 días como artefacto de Actions. Después vacía la papelera de más de 30 días. Al conectarse cada día, también evita que Supabase pause el proyecto.
+- **Secretos de GitHub:** `SUPABASE_DB_URL` (Session pooler) y `AGE_RECIPIENT` (llave **pública**: puede cifrar, no abrir). La llave privada la guarda el GM fuera de GitHub. Si falta alguno, el robot **sale en rojo**.
+- **Estado:** funciona desde 2026-12-19. Antes se saltaba la copia sin avisar. La restauración está probada con una llave de prueba ([guía F12c](guias/F12c-restaurar.md)); falta abrir una copia con la llave real.
+- **Qué no cubre:** los **archivos de Storage** no entran; se bajan con el ZIP del mundo (Ajustes → Respaldo). No hay respaldo al terminar cada sesión ni botón «Respaldar ahora» dentro de la web.
+- **Por qué no un respaldo por cada «Guardar»:** gasta minutos de Actions; el **historial** (ADR-009) ya guarda cada punto de guardado y es lo que sirve para deshacer. El respaldo completo es para catástrofes.
 
-### ADR-011 — IA por propuestas y MCP remoto
-- **Decisión:** servidor MCP en `app/api/mcp/` (transporte HTTP estándar, autorización por conexión/token) que reutiliza `src/server/queries` y `src/server/actions` con la identidad del usuario. Las herramientas de escritura solo crean `proposals` o contenido oculto marcado "🤖 Pendiente de revisión".
-- **Consecuencia:** cualquier cliente MCP sirve (Claude, ChatGPT, Codex, Antigravity…) y ninguno puede hacer más que su usuario ni saltarse la revisión.
+### ADR-011 — IA por propuestas y MCP remoto (decidido; **sin construir**)
+- **Decisión:** un servidor MCP (transporte HTTP estándar, autorización por conexión) que reutiliza `src/server/queries` y `src/server/actions` con la identidad del usuario. Las herramientas de escritura solo crean propuestas o contenido oculto marcado «🤖 Pendiente de revisión».
+- **Consecuencia:** cualquier cliente MCP sirve y ninguno puede hacer más que su usuario ni saltarse la revisión. Ojo: el permiso de Supabase para una IA aplica las reglas del usuario; para que «la IA solo propone» la base debe distinguir esas conexiones y bloquear su escritura directa (deducido de la documentación, sin probar).
+- **Orden** (SPECS §7.2): primero un formato importable de fichas que llena cualquier IA, después este servidor.
 
 ### ADR-012 — Next.js 16 con Cache Components
 - **Contexto:** Next.js 16 trae cambios grandes respecto a versiones anteriores (`middleware` pasa a llamarse `proxy`, APIs de petición asíncronas, Turbopack por defecto). La documentación de la versión instalada está en `node_modules/next/dist/docs/` y hay que leerla antes de escribir código (ver `AGENTS.md`).

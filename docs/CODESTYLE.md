@@ -1,7 +1,8 @@
-# CODESTYLE — Convenciones de código
+# CODESTYLE — Convenciones, pruebas y flujo de trabajo
 
-> Reglas que aplican a todo el repo. Lo automatizable lo verifican ESLint, Prettier, TypeScript y CI;
-> lo demás se revisa en PR. Si una regla estorba, se discute y se cambia aquí, no se ignora en silencio.
+> Reglas que se cumplen hoy. Lo automatizable lo verifican ESLint, Prettier, TypeScript y el CI; lo demás se revisa en el PR.
+> Lo que se quiso tener y no existe está al final, en «Pendiente», no mezclado con las reglas.
+> El flujo de trabajo vive **solo acá** (§10). Otros documentos enlazan a esta sección.
 
 ---
 
@@ -9,122 +10,120 @@
 
 | Qué | Idioma |
 |---|---|
-| Identificadores (variables, funciones, tablas, columnas, archivos) | **Inglés** |
-| Textos de interfaz | **Español**, centralizados en `src/i18n/es.ts` (preparado para i18n) ❓ |
+| Identificadores (variables, funciones, tablas, columnas, archivos de código) | **Inglés** |
+| Textos de interfaz | **Español**, centralizados en `src/i18n/es.ts` |
 | Comentarios y documentación | **Español** |
-| Mensajes de commit y títulos de PR | **Inglés** (Conventional Commits) ❓ |
+| Rutas de la app | Español (`/w/<mundo>/mazmorras`) |
+| Commits y títulos de PR | Conventional Commits (`feat(editor): …`); el idioma de la descripción es libre |
 
-Vocabulario fijo (no usar sinónimos en el código): `world` (mundo), `campaign` (campaña), `playthrough` (partida),
-`participation` (personaje en partida), `game_session` (sesión), `member`, `character`, `page`, `folder`, `block`,
-`property`, `collection`, `view`, `template`, `theme`, `link`, `mention`, `backlink`, `visibility`, `roll`, `asset`,
-`map`, `pin`, `layer`, `fog`, `calendar`, `timeline`, `journal`.
-
----
+Vocabulario fijo (sin sinónimos en el código): `world`, `campaign`, `playthrough`, `participation`, `game_session`, `member`, `character`, `page`, `folder`, `block`, `property`, `collection`, `view`, `template`, `theme`, `link`, `mention`, `backlink`, `visibility`, `roll`, `asset`, `map`, `pin`, `layer`, `fog`, `calendar`, `timeline`, `journal`.
 
 ## 2. TypeScript
 
-- `strict: true`, `noUncheckedIndexedAccess: true`, `exactOptionalPropertyTypes: true`.
-- Prohibido `any` (usar `unknown` + validación). `as` solo con comentario que justifique.
-- Tipos de BD generados (`lib/database.types.ts`); nunca se escriben a mano. Tipos de dominio derivados de ellos o de esquemas Zod (`z.infer`).
-- `type` para uniones y objetos; `interface` solo si se necesita extensión/merge.
-- Uniones discriminadas para variantes (bloques, propiedades, modificadores) con `switch` exhaustivo (`assertNever`).
-- Funciones puras siempre que se pueda; nada de clases salvo en `engines/` si aportan claridad.
-- Errores esperados como valores (`Result<T, E>` en `engines/` y Server Actions); `throw` solo para lo inesperado.
+- `strict: true` y `noUncheckedIndexedAccess: true` (ver `tsconfig.json`).
+- Sin `any`: usar `unknown` y validar. `as` solo con un comentario que lo justifique.
+- Los tipos de la base se generan (`pnpm db:types` → `src/lib/database.types.ts`); nunca se escriben a mano.
+- Funciones puras siempre que se pueda. Errores esperados como valores (`Result`, ver `src/engines/formula/parse.ts`); `throw` solo para lo inesperado.
 
 ## 3. Nombres y archivos
 
-| Elemento | Convención | Ejemplo |
-|---|---|---|
-| Archivos y carpetas | `kebab-case` | `dice-button.tsx`, `apply-block-ops.ts` |
-| Componentes React | `PascalCase` | `DiceButton` |
-| Hooks | `useCamelCase` | `useVisibleBlocks` |
-| Funciones / variables | `camelCase` | `resolveVariables` |
-| Constantes globales | `SCREAMING_SNAKE_CASE` | `MAX_BLOCK_DEPTH` |
-| Stores Zustand | `use<Name>Store` | `useAudioStore` |
-| Server Actions | verbo + objeto | `createPage`, `applyBlockOps`, `rollDice` |
-| Tests | junto al archivo: `*.test.ts`; e2e en `tests/e2e/*.spec.ts` | |
-
-Un componente por archivo. Cada `features/<x>/` expone su API pública en `index.ts`.
+Archivos y carpetas en `kebab-case`; componentes en `PascalCase`; hooks `useCamelCase`; stores Zustand `use<Nombre>Store`; Server Actions con verbo + objeto (`createPage`, `rollDice`). Tests junto al archivo (`*.test.ts`); e2e en `e2e/*.spec.ts`; pgTAP en `supabase/tests/*.test.sql`. Alias `@/` para `src/`.
 
 ## 4. React y Next.js
 
-- **Server Components por defecto.** `"use client"` solo en hojas interactivas; no subir el límite cliente innecesariamente.
-- Lecturas en Server Components vía `src/server/queries/*` (con `import "server-only"`).
-- Escrituras vía **Server Actions** en `src/server/actions/*`, con esquema Zod de entrada y retorno `Result`.
-- Route Handlers (`app/api/*`) solo para webhooks, subidas grandes o clientes no-React.
-- **Caché:** las rutas de mundo son dinámicas por usuario. Prohibido `unstable_cache`/`"use cache"` con datos de mundo salvo que la clave incluya el usuario y se haya revisado contra PERMISSIONS F-18.
-- Estado: servidor → TanStack Query; UI local → `useState`; UI global → Zustand. No duplicar datos del servidor en Zustand.
-- Componentes accesibles: usar primitivos Radix/shadcn; todo elemento clicable es `button` o `a`; atajos de teclado documentados.
-- Sin `useEffect` para derivar estado; calcularlo en render o con `useMemo`.
-- Estilos con Tailwind usando **tokens** (`bg-surface`, `border-panel`), nunca colores literales (`bg-[#1a1a1a]`) en componentes de contenido: deben respetar el tema del mundo. Ver [DESIGN.md](DESIGN.md).
+- **Server Components por defecto.** `"use client"` solo en hojas interactivas.
+- Lecturas en `src/server/queries/*`; escrituras en Server Actions (`src/server/actions/*`) con esquema Zod de entrada.
+- **Next 16 con `cacheComponents`:** todo es dinámico salvo que se marque. Prohibido `"use cache"` con datos de un mundo (ver PERMISSIONS F-18). Hoy ningún archivo lo usa. Leer `node_modules/next/dist/docs/` antes de tocar páginas o metadata.
+- Estado: del servidor, en Server Components; de UI local, `useState`; global, Zustand (`src/stores/`). No duplicar datos del servidor en Zustand.
+- Cada pantalla con estado tiene una **vista pura** (`*View`) que se prueba con `renderToStaticMarkup`: el proyecto no usa Testing Library.
+- Elementos clicables son `button` o `a`. Colores y fuentes con **tokens** del tema, no literales (ver [DESIGN.md](DESIGN.md)).
 
 ## 5. Supabase y seguridad
 
-- Cliente de servidor creado **por petición** con las cookies del usuario. Nunca un cliente global compartido.
-- `service_role` solo en `src/server/admin/` (regla ESLint `no-restricted-imports` fuera de ahí).
-- Ninguna consulta "olvida" RLS confiando en filtros en JS: el filtro de permisos es la BD.
-- RPCs: `SECURITY INVOKER` por defecto. `SECURITY DEFINER` requiere: `set search_path = ''`, validación explícita de permisos dentro, comentario `-- DEFINER: motivo`, y test pgTAP.
-- Nunca construir SQL concatenando strings; usar parámetros.
-- Validar con Zod todo JSON que entra a `blocks.content`, `props`, `config`, `value`.
+- Cliente de servidor **por petición**, con las cookies del usuario (`src/server/supabase.ts`).
+- **No hay clave `service_role` en la app** ni carpeta `src/server/admin/`; ESLint prohíbe usar `SUPABASE_SERVICE_ROLE_KEY` en `src/`. Los dados se tiran dentro de la base (ADR-006 de [STRUCTURE.md](STRUCTURE.md)).
+- El filtro de permisos es la base (RLS), nunca un filtro en JavaScript.
+- `SECURITY DEFINER` solo con `search_path` fijo, permisos validados adentro, comentario `-- DEFINER: motivo` y test pgTAP.
+- Nunca concatenar SQL. Validar con Zod todo JSON que entra a `blocks.content`, `props`, `config` y `value`.
 
 ## 6. SQL {#sql}
 
-- Migraciones con `supabase migration new <descripcion_en_snake_case>`; nunca editar una migración ya aplicada en `main`.
-- `snake_case`, tablas en plural (`pages`), PK `id`, FK `<entidad>_id`.
-- Toda tabla nueva: `enable row level security` + políticas + **trigger de auditoría** + tests pgTAP **en la misma PR**.
-- Índices para toda FK usada en filtros y para `world_id`.
-- Funciones auxiliares de RLS marcadas `stable` y usadas como `(select fn())`. Si devuelven un array, compararlo con `= any ((select fn())::uuid[])`: sin el `::uuid[]`, Postgres lo trata como subconsulta y falla (`uuid = uuid[]`).
-- Triggers nombrados `<tabla>_<momento>_<propósito>` (`blocks_before_write_eff_visibility`).
-- Enums con `create type ... as enum`; añadir valores, nunca renombrar/borrar sin migración de datos.
+- Migraciones con `supabase migration new <descripcion_en_snake_case>`; nunca se edita una ya aplicada en la nube.
+- `snake_case`, tablas en plural, PK `id`, FK `<entidad>_id`.
+- Toda tabla nueva: RLS activada + políticas + trigger de auditoría + tests pgTAP **en el mismo PR**.
+- Funciones auxiliares de RLS `stable`, usadas como `(select fn())`. Si devuelven un array, comparar con `= any ((select fn())::uuid[])`.
+- Para filtrar muchas filas por visibilidad, calcular **una vez** qué ve la persona (`viewer_scope` + `scope_sees`, como en la búsqueda, el árbol y el grafo) en vez de llamar `can_see()` fila por fila.
+- Enums: agregar valores, nunca renombrar o borrar sin migrar datos.
 
 ## 7. Motores puros (`src/engines/`)
 
-- Sin imports de React, Next, Supabase ni del DOM.
-- Entrada/salida serializable. Aleatoriedad inyectada (`rng: () => number`) para tests deterministas.
-- Cobertura objetivo ≥ 95 %; casos borde documentados como tests (división por cero, ciclos, `0d6`, `1d0`, números enormes, años negativos).
+Sin imports de React, Next, Supabase ni DOM. Entrada y salida serializables; el azar se inyecta (`rng`). Cobertura mínima 95 %, exigida en `vitest.config.ts`.
 
 ## 8. Tests
 
 | Tipo | Herramienta | Qué cubre |
 |---|---|---|
-| Unit | Vitest | engines, utilidades, validadores Zod, reducers del editor |
-| Componentes | Vitest + Testing Library | bloques, selector de visibilidad, panel de dados |
-| BD | pgTAP | RLS (matriz de PERMISSIONS §9), triggers de visibilidad y enlaces, RPCs |
-| E2E | Playwright | flujos críticos + **test canario** |
+| Unitarios | Vitest | motores, utilidades, validadores, vistas puras |
+| Base | pgTAP (`pnpm db:test`) | RLS, triggers, funciones; incluye casos con alguien ajeno al mundo |
+| e2e | Playwright | recorridos críticos y el **canario** (`e2e/canary.spec.ts`: que nada secreto se filtre) |
 
-- Un bug corregido viene con un test que lo reproduce.
-- Tests e2e usan el seed; nunca dependen de datos de producción.
+Un bug corregido viene con un test que lo reproduce. Los e2e usan el seed, nunca datos de producción. **Un test nuevo cubre un riesgo real:** la lógica pura va en unitarios (rápidos), no en e2e.
 
 ## 9. Formato y lint
 
-- Prettier (ancho 100, comillas dobles, punto y coma, trailing commas). ❓ alternativa: Biome.
-- ESLint: `next/core-web-vitals`, `@typescript-eslint/strict`, `jsx-a11y`, `boundaries` (reglas de capas de STRUCTURE §3).
-- Imports ordenados automáticamente; alias `@/` para `src/`.
-- Husky + lint-staged: formato y lint en pre-commit; typecheck en CI.
+Prettier (ancho 100, comillas dobles, punto y coma, comas finales) y ESLint (`eslint-config-next` más la regla de `service_role`). Prettier **no** revisa `docs/`.
 
-## 10. Git
+## 10. Flujo de trabajo
 
-- Rama principal `main` protegida; ramas `feat/…`, `fix/…`, `chore/…`, `docs/…`.
-- **Conventional Commits**: `feat(editor): add columns block`, `fix(rls): hide backlinks from private journal blocks`.
-- PR pequeñas (< 400 líneas cambiadas idealmente), con descripción, captura si hay UI, y checklist:
-  - [ ] ¿Toca datos ocultables? → revisé PERMISSIONS §7 y añadí tests.
-  - [ ] ¿Textos nuevos? → en `es.ts`.
-  - [ ] ¿Colores/fuentes? → tokens del tema.
-  - [ ] ¿Migración? → tipos regenerados.
+El esfuerzo se ajusta al **riesgo**, no al tamaño del texto. Antes de empezar se elige una columna.
+
+| | **Chico** | **Mediano** | **Riesgoso** |
+|---|---|---|---|
+| **Qué es** | Texto, estilo, arreglo puntual, documentación | Pantalla o función nueva sin tocar permisos | Permisos, migraciones, borrado, importación, login |
+| **Diseño** | Una frase en el chat | Hasta 5 preguntas y media página en el PR | Spec corta, aprobada por el usuario |
+| **Plan** | No | Lista de 3 a 6 pasos, sin archivo | Archivo de hasta una página: riesgos, orden y cómo volver atrás |
+| **Quién** | Una sesión | Una sesión | Implementador y revisor distintos |
+| **Revisión** | Leer el diff | Una al final | Una de la base y otra final |
+| **Pruebas** | `pnpm verificar` sin e2e | `pnpm verificar` (con el e2e de lo tocado) | Lo mismo, más prueba entre mundos |
+| **Merge** | CI rápido en verde | CI rápido en verde | CI rápido **y canario** en verde; OK del usuario si hay `db push` |
+| **Documentos** | Nada, salvo que algo quede falso | Una línea en ROADMAP y el documento afectado | Lo mismo, más PERMISSIONS o DATA_MODEL |
+
+**Qué corre y cuándo** (`.github/workflows/ci.yml`):
+
+- **En cada PR de código:** App (formato, lint, tipos, tests, build), Base (migraciones y pgTAP) y solo el canario. App y Base tardan ~5 min; el canario, unos minutos más.
+- **Un PR solo de documentación**, de `scripts/rendimiento/` o de `respaldo.yml` no levanta ni base ni navegador.
+- **En `main`:** solo App y Base.
+- **e2e completo:** una vez por semana (lunes) o a pedido (Actions → CI → Run workflow). Tarda ~40 min.
+- Los minutos gratis de Actions son ~2 000 al mes: si se agotan se bloquea todo, también el respaldo. No repartir los e2e en varias máquinas: se paga la suma y cada una repite ~3 min de preparación.
+
+**Reglas que sostienen el flujo:**
+
+1. **Un PR, una idea.** Meta: 1 500 líneas sin contar tipos generados. Si una migración se puede separar, va primero.
+2. **Probar en local primero.** `pnpm verificar` hace todo de una vez contra un Supabase de pruebas aparte (`wiki-rol-test`, puertos 563xx; la primera vez lo levanta, después queda prendido; `pnpm verificar:bajar` lo apaga). Tarda ~5-6 min, falla con una tabla ✓/✗ y deja logs en `verificar-logs/`. Los e2e son el canario más los `e2e/*.spec.ts` que el diff modificó (todos si toca migraciones, login, permisos o layout; `--e2e a,b` los elige, `--sin-e2e` los saltea, `--e2e todos` corre todo). Se niega a correr contra la base del usuario (54321/54322).
+3. **Esperar el CI rápido** antes de mergear. Mergear es publicar: Vercel despliega lo que llega a `main`.
+4. **Migración antes que código.** La migración tiene que funcionar con la versión vieja de la app: se sube a la nube (con respaldo previo y `--dry-run`), se comprueba y recién después se mergea.
+5. **`main` en rojo frena todo** hasta arreglarlo o marcar el test como intermitente, con su tarea en el ROADMAP.
+6. **Juntar** cambios chicos del mismo tema en un PR para pagar el CI una sola vez; separar la documentación del código cuando se pueda.
+7. Rama `claude/<tema>`, commit, push y PR contra `main`. Checklist del PR:
+   - [ ] ¿Toca datos ocultables? → revisé PERMISSIONS y agregué tests.
+   - [ ] ¿Textos nuevos? → en `es.ts`.
+   - [ ] ¿Colores o fuentes? → tokens del tema.
+   - [ ] ¿Migración? → tipos regenerados.
 
 ## 11. Comentarios
 
-- Explican el **porqué**, no el qué. Referenciar IDs de spec/ADR cuando aplique: `// PERM-04: el contenedor oculta a sus hijos`.
-- `TODO(nombre): …` con issue enlazado; no se acumulan TODOs sin dueño.
+Explican el **porqué**, no el qué. Citar el ID de spec o ADR cuando aplique (`// PERM-04: el contenedor oculta a sus hijos`).
 
-## Cómo probamos (regla del proyecto, 2026-12-18)
+---
 
-La suite e2e completa tarda ~40 minutos y los minutos gratis de GitHub Actions son pocos (~2 000 al mes). Por eso el CI de cada PR corre solo el canario y la suite completa corre una vez por semana. Para no esperar de más:
+## Pendiente (reglas que se quisieron y hoy no existen)
 
-0. **`pnpm verificar` hace todo esto de una vez** (formato, lint, tipos, tests, build, pgTAP y e2e de lo tocado) contra un Supabase de pruebas aparte (`wiki-rol-test`, puertos 563xx; la primera vez lo levanta solo y después queda prendido; `pnpm verificar:bajar` lo apaga). Tarda ~5-6 min; sale con código ≠ 0 y una tabla ✓/✗ si algo falla (logs en `verificar-logs/`). Los e2e son el canario + los `e2e/*.spec.ts` que el diff modificó respecto de `origin/main` (todos si toca migraciones, login, permisos o layout); `--e2e minis,fog` los elige, `--sin-e2e` los saltea. Se niega a correr si apunta a tu base (54321/54322). Detalle: `scripts/verificar/`.
-1. **Probar todo lo posible en local antes de subir** (si no usás `pnpm verificar`): `pnpm test`, `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, y los e2e **solo de lo que se tocó** (`pnpm exec playwright test e2e/<archivo>.spec.ts`). Nunca contra la base real del usuario si hay otra opción (ver `scripts/rendimiento/` para un Supabase aparte).
-2. **No agregar pruebas innecesarias:** un test nuevo debe cubrir lógica o un riesgo real. La lógica pura va en tests unitarios (rápidos), no en e2e. Un e2e nuevo solo si hay un recorrido de usuario o una regla de permisos que nada más cubre.
-3. **No correr la suite e2e completa en cada PR**: canario + lo tocado alcanza (en local); en el CI de un PR corre solo el canario. La completa corre sola los lunes en el CI, o a pedido con «Run workflow», o en local con `pnpm verificar --e2e todos` si se toca algo transversal (login, permisos, layout).
-4. **Un PR de solo documentación, de `scripts/rendimiento/` o de `.github/workflows/respaldo.yml` no corre e2e ni pgTAP** (el CI lo detecta solo). Conviene separar la documentación del código cuando se pueda.
-5. **Juntar** cambios chicos del mismo tema en un PR para pagar el CI una sola vez.
-6. **Merge:** Claude mergea con `pnpm verificar` en verde y el CI rápido (App y Base, ~5 min) también en verde, sin esperar al canario del CI; con `db push` a la nube pide OK antes. Ver [ORQUESTADOR.md](ORQUESTADOR.md).
+Estas ideas figuraban como reglas pero nadie las cumple ni el CI las vigila. Se escriben acá para no engañar.
+
+- **Reglas de capas en ESLint** (`boundaries` o `dependency-cruiser`). Hoy hay dos cruces: `src/lib/dungeons/player-view.ts` importa un componente y `src/lib/quests/proposal.ts`, un tipo del servidor.
+- **Husky y lint-staged** en pre-commit: no están; el control es `pnpm verificar` y el CI.
+- **Protección de `main`:** GitHub no la ofrece en repos privados gratuitos. Hoy es disciplina (regla 3 y 5).
+- **Accesibilidad estricta** (`jsx-a11y` completo, axe): solo rigen las reglas que trae `eslint-config-next`. Está en el ROADMAP.
+- **`error.tsx` y `global-error.tsx`:** no existen. Está en el ROADMAP («Errores visibles»).
+- **`exactOptionalPropertyTypes`** en TypeScript y **`Result` en todas las Server Actions:** hoy no se aplican en todo el código.
+- **Volcado del esquema** para leer cómo es hoy una función sin recorrer las 120 migraciones.

@@ -1,5 +1,7 @@
 # Guía F9a — Editor de imágenes (dibujar, filtros y «Aplicar»)
 
+> **Histórica (2026-12-19):** guía de la entrega tal como se hizo. Puede no coincidir con el código actual; la fuente de verdad es el código, [STRUCTURE.md](../STRUCTURE.md) y [ROADMAP.md](../ROADMAP.md).
+
 > Objetivo (ROADMAP F9, primera mitad): que el GM abra una imagen de la wiki (la de un bloque de imagen o la de un mapa) en
 > una pantalla de edición, dibuje encima (pincel, líneas, flechas, formas, texto), le ponga filtros y, al terminar, la wiki
 > use una **imagen nueva** en lugar de la vieja. La original nunca se toca y las ediciones quedan guardadas para seguir

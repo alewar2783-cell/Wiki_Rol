@@ -1,5 +1,7 @@
 # Guía F3 — Enlaces, backlinks y búsqueda
 
+> **Histórica (2026-12-19):** guía de la entrega tal como se hizo. Puede no coincidir con el código actual; la fuente de verdad es el código, [STRUCTURE.md](../STRUCTURE.md) y [ROADMAP.md](../ROADMAP.md).
+
 > Objetivo (ROADMAP F3): que las páginas se **enlacen** entre sí como en una wiki de verdad, que cada página
 > muestre **quién la menciona** y que se pueda **buscar** en todo el mundo con Ctrl+K. Con esto la wiki llega al **MVP**.
 > **DoD (MVP):** el mundo que estás preparando puede vivir en la app y usarse como wiki con secretos durante una sesión.

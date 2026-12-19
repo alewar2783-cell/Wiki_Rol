@@ -1,5 +1,7 @@
 # Guía F7 — Theming Engine (temas de mundo y de campaña)
 
+> **Histórica (2026-12-19):** guía de la entrega tal como se hizo. Puede no coincidir con el código actual; la fuente de verdad es el código, [STRUCTURE.md](../STRUCTURE.md) y [ROADMAP.md](../ROADMAP.md).
+
 > Objetivo (ROADMAP F7): que cada mundo y cada campaña tenga **su propio aspecto** (colores, fuentes, forma de los
 > paneles, imagen de fondo) y que cada página pueda llevar un **ícono** (emoji o imagen) que acompaña a todos sus
 > enlaces. La spec y el plan están en `docs/superpowers/specs/2026-11-08-theming-engine-design.md` y
