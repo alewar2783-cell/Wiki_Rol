@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AppShell } from "@/components/shell/app-shell";
+import { ClaimForm } from "@/components/worlds/claim-form";
 import { JoinForm } from "@/components/worlds/join-form";
 import { es } from "@/i18n/es";
 import { getCurrentProfile } from "@/server/queries/profile";
@@ -58,7 +59,9 @@ async function JoinContent({ params }: { params: Promise<{ code: string }> }) {
 
   return (
     <>
-      <h1 className="font-display text-wiki-title text-3xl font-bold">{es.invites.joinTitle}</h1>
+      <h1 className="font-display text-wiki-title text-3xl font-bold">
+        {preview.characterName ? es.gmCharacters.claimTitle : es.invites.joinTitle}
+      </h1>
       <p className="text-wiki-muted">{es.invites.joinIntro}</p>
       <div className="border-wiki-border bg-wiki-panel rounded-wiki flex flex-col gap-1 border p-4">
         <p className="font-display text-wiki-title text-2xl font-bold">{preview.worldName}</p>
@@ -71,7 +74,13 @@ async function JoinContent({ params }: { params: Promise<{ code: string }> }) {
         </p>
       </div>
 
-      {preview.isGm || preview.alreadyInPlaythrough ? (
+      {preview.characterName && !preview.isGm ? (
+        <>
+          <p className="text-wiki-muted">{es.gmCharacters.claimIntro}</p>
+          <p className="font-display text-wiki-title text-2xl font-bold">{preview.characterName}</p>
+          <ClaimForm code={code} />
+        </>
+      ) : preview.isGm || preview.alreadyInPlaythrough ? (
         <>
           <p className="text-wiki-muted">
             {preview.isGm ? es.invites.gmNote : es.invites.alreadyIn}

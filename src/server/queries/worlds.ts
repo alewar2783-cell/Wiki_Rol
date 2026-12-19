@@ -26,6 +26,10 @@ export type Participant = {
   /** Para el GM: ya tiene ficha (aunque esté en la papelera no cuenta). */
   hasSheet: boolean;
   playerName: string | null;
+  /** Para el GM: quién lo juega (null = sin jugador todavía). */
+  playerUserId: string | null;
+  /** Para el GM: el enlace vigente de este personaje (solo si no tiene jugador). */
+  characterInvite: { id: string; code: string; expiresAt: string | null } | null;
   isMine: boolean;
 };
 
@@ -141,7 +145,7 @@ export async function getWorldBySlug(slug: string): Promise<WorldDetail | null> 
     readOrThrow(
       supabase
         .from("playthrough_invites")
-        .select("id, playthrough_id, code, uses, created_at")
+        .select("id, playthrough_id, character_id, code, uses, created_at, expires_at")
         .eq("world_id", world.id)
         .is("revoked_at", null)
         .order("created_at", { ascending: false }),
@@ -158,7 +162,25 @@ export async function getWorldBySlug(slug: string): Promise<WorldDetail | null> 
   if (!me) return null;
 
   const inviteByPlaythrough = new Map<string, { id: string; code: string; uses: number }>();
+  const inviteByCharacter = new Map<
+    string,
+    { id: string; code: string; expiresAt: string | null }
+  >();
+  const now = Date.now();
   for (const invite of invitesData ?? []) {
+    if (invite.character_id) {
+      // Un enlace de personaje: sirve una vez y vence; los vencidos o usados no se muestran
+      const live =
+        invite.uses === 0 && (!invite.expires_at || new Date(invite.expires_at).getTime() > now);
+      if (live && !inviteByCharacter.has(invite.character_id)) {
+        inviteByCharacter.set(invite.character_id, {
+          id: invite.id,
+          code: invite.code,
+          expiresAt: invite.expires_at,
+        });
+      }
+      continue;
+    }
     if (!inviteByPlaythrough.has(invite.playthrough_id)) {
       inviteByPlaythrough.set(invite.playthrough_id, {
         id: invite.id,
@@ -193,6 +215,8 @@ export async function getWorldBySlug(slug: string): Promise<WorldDetail | null> 
           sheetPageId: participation.pages?.id ?? null,
           hasSheet: participation.character_sheets.length > 0,
           playerName: participation.characters?.profiles?.display_name ?? null,
+          playerUserId: participation.characters?.player_user_id ?? null,
+          characterInvite: inviteByCharacter.get(participation.character_id) ?? null,
           isMine,
         };
       });
@@ -224,6 +248,8 @@ export type InvitePreview = {
   isGm: boolean;
   alreadyInPlaythrough: boolean;
   myCharacters: { id: string; name: string }[];
+  /** Si el enlace es de un personaje en particular: cuál (para reclamarlo). */
+  characterName: string | null;
 };
 
 /** A qué invita un código (o null si no es válido). Funciona aunque aún no seas miembro. */
@@ -239,6 +265,7 @@ export async function getInvitePreview(code: string): Promise<InvitePreview | nu
     playthroughName: row.playthrough_name,
     isGm: row.is_gm,
     alreadyInPlaythrough: row.already_in_playthrough,
+    characterName: row.character_name,
     myCharacters: Array.isArray(row.my_characters)
       ? (row.my_characters as { id: string; name: string }[])
       : [],
