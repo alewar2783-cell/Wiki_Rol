@@ -1,5 +1,5 @@
--- A1: visibilidad rápida. Prueba de EQUIVALENCIA entre las funciones nuevas (viewer_ctx, can_see_ctx,
--- known_by_active_ctx, get_world_tree, get_graph) y las reglas anteriores (can_see, known_by_active y
+-- A1: visibilidad rápida. Prueba de EQUIVALENCIA entre las funciones nuevas (viewer_scope + scope_sees,
+-- active_scope + scope_knows, get_world_tree, get_graph) y las reglas anteriores (can_see, known_by_active y
 -- copias de los cuerpos viejos de get_world_tree / get_graph incluidas aquí como pg_temp.ref_*).
 -- Actores: GM, GM «viendo como» Lyra, Ana (partida 1), Bruno (partida 1, otro personaje), Dani (otra
 -- campaña y partida) y Carla (ajena al mundo). Audiencias all / gm / custom / private, páginas con
@@ -601,9 +601,9 @@ begin
   perform public.apply_view_as('a0000000-0000-0000-0000-000000000000', p_part);
 end;
 $f$;
--- Filas cuyo can_see / can_see_ctx difieren (en páginas, bloques, definiciones, valores y enlaces)
+-- Filas cuyo can_see / scope_sees difieren (en páginas, bloques, definiciones, valores y enlaces)
 create function pg_temp.dif_see() returns integer language sql security definer set search_path = '' as $f$
-  with k as (select public.viewer_ctx('a0000000-0000-0000-0000-000000000000') as c),
+  with k as (select * from public.viewer_scope('a0000000-0000-0000-0000-000000000000')),
   r as (
     select world_id, eff_visibility, eff_visible_to, owner_user_id as o from public.pages
     union all select world_id, eff_visibility, eff_visible_to, eff_owner_user_id from public.blocks
@@ -614,14 +614,15 @@ create function pg_temp.dif_see() returns integer language sql security definer 
   select count(*)::int from r, k
   where r.world_id = 'a0000000-0000-0000-0000-000000000000'
     and public.can_see(r.world_id, r.eff_visibility, r.eff_visible_to, r.o)
-        is distinct from public.can_see_ctx(k.c, r.eff_visibility, r.eff_visible_to, r.o);
+        is distinct from public.scope_sees(k.sees_all, k.member, k.parts, k.viewer, r.eff_visibility, r.eff_visible_to, r.o);
 $f$;
 create function pg_temp.dif_known() returns integer language sql security definer set search_path = '' as $f$
-  with k as (select public.viewer_ctx('a0000000-0000-0000-0000-000000000000') as c)
-  select count(*)::int from public.pages p, k
+  with k as (select * from public.viewer_scope('a0000000-0000-0000-0000-000000000000')),
+  a as (select * from public.active_scope('a0000000-0000-0000-0000-000000000000'))
+  select count(*)::int from public.pages p, k, a
   where p.world_id = 'a0000000-0000-0000-0000-000000000000'
     and public.known_by_active(p.world_id, p.campaign_id, p.playthrough_id, p.eff_visibility, p.eff_visible_to, p.owner_user_id)
-        is distinct from public.known_by_active_ctx(k.c, p.campaign_id, p.playthrough_id, p.eff_visibility, p.eff_visible_to, p.owner_user_id);
+        is distinct from public.scope_knows(a.part, a.playthrough, a.campaign, k.viewer, p.campaign_id, p.playthrough_id, p.eff_visibility, p.eff_visible_to, p.owner_user_id);
 $f$;
 -- Filas que están en una versión del árbol y no en la otra (0 = idénticas)
 create function pg_temp.dif_tree(p_part uuid default null) returns integer language sql as $f$
@@ -650,8 +651,8 @@ $f$;
 
 -- ── GM ──
 select pg_temp.actor('11111111-1111-1111-1111-111111111111', null);
-select is(pg_temp.dif_see(), 0, 'GM: can_see y can_see_ctx coinciden en todas las filas');
-select is(pg_temp.dif_known(), 0, 'GM: known_by_active y known_by_active_ctx coinciden');
+select is(pg_temp.dif_see(), 0, 'GM: can_see y scope_sees coinciden en todas las filas');
+select is(pg_temp.dif_known(), 0, 'GM: known_by_active y scope_knows coinciden');
 select is(pg_temp.dif_tree(null), 0, 'GM: get_world_tree idéntico al anterior');
 select ok(pg_temp.same_graph(null, 1, false, null), 'GM: get_graph idéntico (centro None, saltos 1, huérfanas False)');
 select ok(pg_temp.same_graph(null, 1, true, null), 'GM: get_graph idéntico (centro None, saltos 1, huérfanas True)');
@@ -660,8 +661,8 @@ select ok(pg_temp.same_graph('Aldric', 3, false, null), 'GM: get_graph idéntico
 select ok(pg_temp.same_graph('Brisa', 2, true, null), 'GM: get_graph idéntico (centro Brisa, saltos 2, huérfanas True)');
 -- ── GM viendo como Lyra ──
 select pg_temp.actor('11111111-1111-1111-1111-111111111111', 'f1000000-0000-0000-0000-000000000000');
-select is(pg_temp.dif_see(), 0, 'GM viendo como Lyra: can_see y can_see_ctx coinciden en todas las filas');
-select is(pg_temp.dif_known(), 0, 'GM viendo como Lyra: known_by_active y known_by_active_ctx coinciden');
+select is(pg_temp.dif_see(), 0, 'GM viendo como Lyra: can_see y scope_sees coinciden en todas las filas');
+select is(pg_temp.dif_known(), 0, 'GM viendo como Lyra: known_by_active y scope_knows coinciden');
 select is(pg_temp.dif_tree('f1000000-0000-0000-0000-000000000000'), 0, 'GM viendo como Lyra: get_world_tree idéntico al anterior');
 select ok(pg_temp.same_graph(null, 1, false, 'f1000000-0000-0000-0000-000000000000'), 'GM viendo como Lyra: get_graph idéntico (centro None, saltos 1, huérfanas False)');
 select ok(pg_temp.same_graph(null, 1, true, 'f1000000-0000-0000-0000-000000000000'), 'GM viendo como Lyra: get_graph idéntico (centro None, saltos 1, huérfanas True)');
@@ -670,8 +671,8 @@ select ok(pg_temp.same_graph('Aldric', 3, false, 'f1000000-0000-0000-0000-000000
 select ok(pg_temp.same_graph('Brisa', 2, true, 'f1000000-0000-0000-0000-000000000000'), 'GM viendo como Lyra: get_graph idéntico (centro Brisa, saltos 2, huérfanas True)');
 -- ── GM viendo como Nube ──
 select pg_temp.actor('11111111-1111-1111-1111-111111111111', 'f3000000-0000-0000-0000-000000000000');
-select is(pg_temp.dif_see(), 0, 'GM viendo como Nube: can_see y can_see_ctx coinciden en todas las filas');
-select is(pg_temp.dif_known(), 0, 'GM viendo como Nube: known_by_active y known_by_active_ctx coinciden');
+select is(pg_temp.dif_see(), 0, 'GM viendo como Nube: can_see y scope_sees coinciden en todas las filas');
+select is(pg_temp.dif_known(), 0, 'GM viendo como Nube: known_by_active y scope_knows coinciden');
 select is(pg_temp.dif_tree('f3000000-0000-0000-0000-000000000000'), 0, 'GM viendo como Nube: get_world_tree idéntico al anterior');
 select ok(pg_temp.same_graph(null, 1, false, 'f3000000-0000-0000-0000-000000000000'), 'GM viendo como Nube: get_graph idéntico (centro None, saltos 1, huérfanas False)');
 select ok(pg_temp.same_graph(null, 1, true, 'f3000000-0000-0000-0000-000000000000'), 'GM viendo como Nube: get_graph idéntico (centro None, saltos 1, huérfanas True)');
@@ -680,8 +681,8 @@ select ok(pg_temp.same_graph('Aldric', 3, false, 'f3000000-0000-0000-0000-000000
 select ok(pg_temp.same_graph('Brisa', 2, true, 'f3000000-0000-0000-0000-000000000000'), 'GM viendo como Nube: get_graph idéntico (centro Brisa, saltos 2, huérfanas True)');
 -- ── Ana ──
 select pg_temp.actor('22222222-2222-2222-2222-222222222222', null);
-select is(pg_temp.dif_see(), 0, 'Ana: can_see y can_see_ctx coinciden en todas las filas');
-select is(pg_temp.dif_known(), 0, 'Ana: known_by_active y known_by_active_ctx coinciden');
+select is(pg_temp.dif_see(), 0, 'Ana: can_see y scope_sees coinciden en todas las filas');
+select is(pg_temp.dif_known(), 0, 'Ana: known_by_active y scope_knows coinciden');
 select is(pg_temp.dif_tree(null), 0, 'Ana: get_world_tree idéntico al anterior');
 select ok(pg_temp.same_graph(null, 1, false, null), 'Ana: get_graph idéntico (centro None, saltos 1, huérfanas False)');
 select ok(pg_temp.same_graph(null, 1, true, null), 'Ana: get_graph idéntico (centro None, saltos 1, huérfanas True)');
@@ -690,8 +691,8 @@ select ok(pg_temp.same_graph('Aldric', 3, false, null), 'Ana: get_graph idéntic
 select ok(pg_temp.same_graph('Brisa', 2, true, null), 'Ana: get_graph idéntico (centro Brisa, saltos 2, huérfanas True)');
 -- ── Bruno ──
 select pg_temp.actor('33333333-3333-3333-3333-333333333333', null);
-select is(pg_temp.dif_see(), 0, 'Bruno: can_see y can_see_ctx coinciden en todas las filas');
-select is(pg_temp.dif_known(), 0, 'Bruno: known_by_active y known_by_active_ctx coinciden');
+select is(pg_temp.dif_see(), 0, 'Bruno: can_see y scope_sees coinciden en todas las filas');
+select is(pg_temp.dif_known(), 0, 'Bruno: known_by_active y scope_knows coinciden');
 select is(pg_temp.dif_tree(null), 0, 'Bruno: get_world_tree idéntico al anterior');
 select ok(pg_temp.same_graph(null, 1, false, null), 'Bruno: get_graph idéntico (centro None, saltos 1, huérfanas False)');
 select ok(pg_temp.same_graph(null, 1, true, null), 'Bruno: get_graph idéntico (centro None, saltos 1, huérfanas True)');
@@ -700,8 +701,8 @@ select ok(pg_temp.same_graph('Aldric', 3, false, null), 'Bruno: get_graph idént
 select ok(pg_temp.same_graph('Brisa', 2, true, null), 'Bruno: get_graph idéntico (centro Brisa, saltos 2, huérfanas True)');
 -- ── Dani (otra campaña) ──
 select pg_temp.actor('66666666-6666-6666-6666-666666666666', null);
-select is(pg_temp.dif_see(), 0, 'Dani (otra campaña): can_see y can_see_ctx coinciden en todas las filas');
-select is(pg_temp.dif_known(), 0, 'Dani (otra campaña): known_by_active y known_by_active_ctx coinciden');
+select is(pg_temp.dif_see(), 0, 'Dani (otra campaña): can_see y scope_sees coinciden en todas las filas');
+select is(pg_temp.dif_known(), 0, 'Dani (otra campaña): known_by_active y scope_knows coinciden');
 select is(pg_temp.dif_tree(null), 0, 'Dani (otra campaña): get_world_tree idéntico al anterior');
 select ok(pg_temp.same_graph(null, 1, false, null), 'Dani (otra campaña): get_graph idéntico (centro None, saltos 1, huérfanas False)');
 select ok(pg_temp.same_graph(null, 1, true, null), 'Dani (otra campaña): get_graph idéntico (centro None, saltos 1, huérfanas True)');
@@ -710,8 +711,8 @@ select ok(pg_temp.same_graph('Aldric', 3, false, null), 'Dani (otra campaña): g
 select ok(pg_temp.same_graph('Brisa', 2, true, null), 'Dani (otra campaña): get_graph idéntico (centro Brisa, saltos 2, huérfanas True)');
 -- ── Carla (ajena) ──
 select pg_temp.actor('55555555-5555-5555-5555-555555555555', null);
-select is(pg_temp.dif_see(), 0, 'Carla (ajena): can_see y can_see_ctx coinciden en todas las filas');
-select is(pg_temp.dif_known(), 0, 'Carla (ajena): known_by_active y known_by_active_ctx coinciden');
+select is(pg_temp.dif_see(), 0, 'Carla (ajena): can_see y scope_sees coinciden en todas las filas');
+select is(pg_temp.dif_known(), 0, 'Carla (ajena): known_by_active y scope_knows coinciden');
 select is(pg_temp.dif_tree(null), 0, 'Carla (ajena): get_world_tree idéntico al anterior');
 select ok(pg_temp.same_graph(null, 1, false, null), 'Carla (ajena): get_graph idéntico (centro None, saltos 1, huérfanas False)');
 select ok(pg_temp.same_graph(null, 1, true, null), 'Carla (ajena): get_graph idéntico (centro None, saltos 1, huérfanas True)');

@@ -241,7 +241,7 @@ La F11 se entrega en cuatro partes: **a** calendarios, **b** línea de tiempo de
 Lo que falta, ordenado por lo que conviene hacer primero. Cada ítem es una entrega con su propio brainstorming, plan y PR.
 
 **A. Rendimiento (lo más urgente: hoy el GM no puede abrir una página en un mundo de 10 000 páginas)**
-1. ✅ **Hecho en local (2026-12-18, falta merge y `db push`):** árbol del mundo y grafo con la visibilidad calculada una vez (`viewer_ctx`): árbol 6,2 s → 44 ms (el GM ya no falla), grafo entero de «falla» a ~0,2 s. **Queda:** la página grande en el navegador sigue en ~6,5 s (el cuello pasó al cliente: hidratar 200 bloques; meta < 2 s sin cumplir) y el árbol llega recortado a 1 000 filas por `max_rows`. Detalle en la [guía F12e](guias/F12e-rendimiento.md).
+1. ✅ **Hecho en local (2026-12-18, falta merge y `db push`):** árbol del mundo y grafo con la visibilidad calculada una vez (`viewer_scope`, reutilizado de la búsqueda): árbol 6,2 s → 44 ms (el GM ya no falla), grafo entero de «falla» a ~0,2 s. **Queda:** la página grande en el navegador sigue en ~6,5 s (el cuello pasó al cliente: hidratar 200 bloques; meta < 2 s sin cumplir) y el árbol llega recortado a 1 000 filas por `max_rows`. Detalle en la [guía F12e](guias/F12e-rendimiento.md).
 2. Búsqueda abierta de ~405 ms a < 300 ms (opcional; la base responde en ~65 ms).
 
 **B. Cierre de F12 «Pulido y extras»**

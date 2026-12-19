@@ -56,9 +56,9 @@ En `get_world_tree` y `get_graph` la función `can_see(...)` se evalúa **fila p
 
 ## Después del arreglo A1 (2026-12-18): visibilidad calculada una vez
 
-**Qué se hizo:** la migración `20261218120000_visibilidad_rapida.sql` agrega `viewer_ctx(mundo)` (averigua una sola vez quién pregunta: usuario, GM o miembro, «ver como», participaciones, participación activa) y las funciones `can_see_ctx` / `known_by_active_ctx`, que aplican **las mismas reglas** que `can_see` / `known_by_active` leyendo ese registro. `get_world_tree` y `get_graph` se reescribieron para usarlas (misma firma, mismas respuestas). `can_see`, `known_by_active` y las reglas RLS no cambiaron.
+**Qué se hizo:** la migración `20261218120000_visibilidad_rapida.sql` reutiliza `viewer_scope(mundo)` y `scope_sees` (de la búsqueda: averiguan una sola vez quién pregunta y aplican la regla de `can_see` sin llamadas por fila) y agrega `active_scope(mundo)` y `scope_knows`, que aplican la regla de `known_by_active` con la participación activa ya calculada. `get_world_tree` y `get_graph` se reescribieron para usarlas (misma firma, mismas respuestas). `can_see`, `known_by_active` y las reglas RLS no cambiaron.
 
-**Causa medida antes de tocar nada** (`EXPLAIN ANALYZE`, jugador que ve 8 764 páginas): el árbol tardaba 6,2 s; el filtro `can_see` fila por fila costaba 3,4 s (≈0,35 ms por página, porque cada llamada vuelve a consultar `auth.uid()` y las listas de mundos y participaciones), y `known_by_active` fila por fila sumaba unos 3 s más. Leer las 10 000 filas sin filtrar: 2 ms. La hipótesis del ROADMAP se confirmó y se sumó `known_by_active`.
+**Causa medida antes de tocar nada** (`EXPLAIN ANALYZE`, jugador que ve 8 764 páginas): el árbol tardaba 6,2 s; el filtro `can_see` fila por fila costaba 3,4 s (≈0,35 ms por página, porque cada llamada vuelve a consultar `auth.uid()` y las listas de mundos y participaciones), y `known_by_active` fila por fila sumaba unos 3 s más (para el GM pesa además `acts_as_gm()` por fila, según la auditoría). Leer las 10 000 filas sin filtrar: 2 ms. La hipótesis del ROADMAP se confirmó y se sumó `known_by_active`.
 
 Mismos scripts (`medir-db.mjs`, 20 corridas, p95, mundo de 10 000 páginas):
 
@@ -78,7 +78,7 @@ Mismos scripts (`medir-db.mjs`, 20 corridas, p95, mundo de 10 000 páginas):
 
 **Pendiente que sigue abierto:** PostgREST corta las respuestas a `max_rows` (1 000 en el Supabase aparte; el valor por defecto de Supabase también es 1 000), así que el **árbol del mundo llega recortado a 1 000 páginas** en mundos grandes (se vio en el HTML: 1 000 nodos). Falta paginar o subir el límite.
 
-**Prueba de seguridad:** `supabase/tests/visibilidad_rapida.test.sql` compara, para GM, GM «viendo como» Lyra y Nube, Ana, Bruno, Dani (otra campaña y partida) y Carla (ajena al mundo), con audiencias `all`/`gm`/`custom`/`private` y páginas de alcance de campaña y partida: `can_see` vs `can_see_ctx` fila por fila (páginas, bloques, definiciones, valores y enlaces), `known_by_active` vs `known_by_active_ctx`, el árbol nuevo vs una copia del cuerpo anterior, y `get_graph` nuevo vs el anterior (entero, con huérfanas, local a 1 y 3 saltos). Se comprobó que detecta una fuga: al romper a propósito la regla `custom`, falla en 23 comprobaciones.
+**Prueba de seguridad:** `supabase/tests/visibilidad_rapida.test.sql` compara, para GM, GM «viendo como» Lyra y Nube, Ana, Bruno, Dani (otra campaña y partida) y Carla (ajena al mundo), con audiencias `all`/`gm`/`custom`/`private` y páginas de alcance de campaña y partida: `can_see` vs `scope_sees` fila por fila (páginas, bloques, definiciones, valores y enlaces), `known_by_active` vs `scope_knows`, el árbol nuevo vs una copia del cuerpo anterior, y `get_graph` nuevo vs el anterior (entero, con huérfanas, local a 1 y 3 saltos). Se comprobó que detecta una fuga: al romper a propósito la regla `custom`, falla en 23 comprobaciones.
 
 ## Qué no se midió
 

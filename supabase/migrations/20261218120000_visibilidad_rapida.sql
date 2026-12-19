@@ -1,121 +1,65 @@
 -- A1: visibilidad rápida. get_world_tree y get_graph calculaban «quién pregunta» en cada fila
--- (can_see y known_by_active consultan world_members / participations por llamada): con 10 000
--- páginas, 6 s el árbol y timeout el grafo (docs/guias/F12e-rendimiento.md). Ahora se calcula una
--- sola vez por llamada (viewer_ctx) y la misma regla se aplica leyendo ese registro.
+-- (can_see, known_by_active y acts_as_gm consultan world_members / participations por llamada):
+-- con 10 000 páginas, 6 s el árbol y timeout el grafo (docs/guias/F12e-rendimiento.md).
+-- Ahora se calcula una sola vez por llamada y se reusan las piezas de la búsqueda
+-- (20261027160000_search.sql): viewer_scope (quién pregunta, «Ver como…» incluido) y scope_sees
+-- (la regla de can_see sin llamadas por fila). Solo se agrega lo de «¡El personaje no sabe esto!»:
+-- active_scope + scope_knows (misma regla que known_by_active).
 -- can_see y known_by_active NO cambian (RLS las sigue usando y son la vara de medir de la prueba
 -- supabase/tests/visibilidad_rapida.test.sql). Mismas firmas y grants de las dos RPC.
 
-create type public.viewer_ctx as (
-  uid uuid,                  -- auth.uid()
-  is_member boolean,         -- miembro del mundo
-  is_gm boolean,             -- GM del mundo
-  va_active boolean,         -- el GM está «viendo como» alguien
-  va_user uuid,              -- usuario de esa persona (view_as_user)
-  va_parts uuid[],           -- participaciones de esa persona (view_as_parts)
-  my_parts uuid[],           -- mis participaciones
-  known_user uuid,           -- «quién soy» para known_by_active (va_user si ve como, si no uid)
-  active_part uuid,          -- participación activa efectiva (null = sin filtro «no sabe»)
-  active_playthrough uuid,
-  active_campaign uuid
-);
-
--- DEFINER: lee world_members/participations/characters, que el rol que llama no puede leer; solo
--- devuelve datos de quien llama (auth.uid()). Llamar DESPUÉS de apply_view_as.
-create function public.viewer_ctx(p_world_id uuid)
-returns public.viewer_ctx
+-- DEFINER: lee world_members/participations/playthroughs, que el rol que llama no puede leer; solo
+-- devuelve datos de quien llama. Misma elección de participación activa que known_by_active.
+create function public.active_scope(
+  p_world_id uuid,
+  out part uuid,          -- participación activa efectiva (null = sin filtro «no sabe»)
+  out playthrough uuid,
+  out campaign uuid
+)
 language plpgsql
 stable
 security definer
 set search_path = ''
 as $$
-declare
-  c public.viewer_ctx;
-  v_gms uuid[] := public.my_gm_world_ids();
-  v_va uuid;
 begin
-  c.uid := (select auth.uid());
-  c.is_gm := p_world_id = any (v_gms);
-  c.is_member := p_world_id = any (public.my_world_ids());
-  c.my_parts := public.my_participation_ids();
-  if c.is_gm then
-    v_va := public.view_as_participation(p_world_id);
-    c.va_active := v_va is not null;
-    c.va_user := public.view_as_user(p_world_id);
-    c.va_parts := public.view_as_parts(p_world_id);
-    c.active_part := v_va;
-    c.known_user := c.va_user;
+  if p_world_id = any (public.my_gm_world_ids()) then
+    part := public.view_as_participation(p_world_id);
   else
-    c.va_active := false;
-    c.active_part := public.my_active_participation(p_world_id);
-    c.known_user := c.uid;
+    part := public.my_active_participation(p_world_id);
   end if;
-  if c.active_part is not null then
-    select p.playthrough_id, pt.campaign_id into c.active_playthrough, c.active_campaign
+  if part is not null then
+    select p.playthrough_id, pt.campaign_id into playthrough, campaign
     from public.participations p join public.playthroughs pt on pt.id = p.playthrough_id
-    where p.id = c.active_part;
+    where p.id = part;
   end if;
-  return c;
 end;
 $$;
 
--- Misma regla que can_see(), leyendo el registro. Sin SET ni SECURITY DEFINER a propósito:
--- así Postgres la expande dentro de la consulta (sin costo de llamada por fila).
--- Solo operadores de pg_catalog; los tipos van calificados.
-create function public.can_see_ctx(
-  c public.viewer_ctx,
-  p_eff_visibility public.visibility_level,
-  p_eff_visible_to uuid[],
-  p_owner_user_id uuid
+-- Misma regla que known_by_active(), con el contexto ya calculado. p_viewer es el `viewer` de
+-- viewer_scope (en «Ver como…», la persona suplantada). Sin SET: Postgres la expande en la consulta.
+create function public.scope_knows(
+  p_part uuid, p_playthrough uuid, p_campaign uuid, p_viewer uuid,
+  p_campaign_id uuid, p_playthrough_id uuid,
+  p_eff_visibility public.visibility_level, p_eff_visible_to uuid[], p_owner_user_id uuid
 )
 returns boolean
 language sql
-stable
+immutable
 as $$
-  select case
-    when c.is_gm then
-      not c.va_active
-      or p_eff_visibility = 'all'
-      or (p_eff_visibility = 'custom' and p_eff_visible_to && c.va_parts)
-      or (p_eff_visibility = 'private' and p_owner_user_id = c.va_user)
-    else
-      c.is_member
-      and (
-        p_eff_visibility = 'all'
-        or (p_eff_visibility = 'custom' and p_eff_visible_to && c.my_parts)
-        or (p_eff_visibility = 'private' and p_owner_user_id = c.uid)
-      )
-  end;
-$$;
-
--- Misma regla que known_by_active(), leyendo el registro («¡El personaje no sabe esto!»).
-create function public.known_by_active_ctx(
-  c public.viewer_ctx,
-  p_campaign_id uuid,
-  p_playthrough_id uuid,
-  p_eff_visibility public.visibility_level,
-  p_eff_visible_to uuid[],
-  p_owner_user_id uuid
-)
-returns boolean
-language sql
-stable
-as $$
-  select c.active_part is null
+  select p_part is null
     or (
       (
         p_eff_visibility = 'all'
-        or (p_eff_visibility = 'custom' and c.active_part = any (p_eff_visible_to))
-        or (p_eff_visibility = 'private' and p_owner_user_id = c.known_user)
+        or (p_eff_visibility = 'custom' and p_part = any (p_eff_visible_to))
+        or (p_eff_visibility = 'private' and p_owner_user_id = p_viewer)
       )
-      and (p_playthrough_id is null or p_playthrough_id = c.active_playthrough)
-      and (p_campaign_id is null or p_campaign_id = c.active_campaign)
+      and (p_playthrough_id is null or p_playthrough_id = p_playthrough)
+      and (p_campaign_id is null or p_campaign_id = p_campaign)
     );
 $$;
 
-revoke execute on function public.viewer_ctx(uuid), public.can_see_ctx(public.viewer_ctx, public.visibility_level, uuid[], uuid),
-  public.known_by_active_ctx(public.viewer_ctx, uuid, uuid, public.visibility_level, uuid[], uuid) from public, anon;
-grant execute on function public.viewer_ctx(uuid), public.can_see_ctx(public.viewer_ctx, public.visibility_level, uuid[], uuid),
-  public.known_by_active_ctx(public.viewer_ctx, uuid, uuid, public.visibility_level, uuid[], uuid) to authenticated;
+revoke execute on function public.active_scope(uuid) from public, anon;
+grant execute on function public.active_scope(uuid) to authenticated;
 
 create or replace function public.get_world_tree(p_world_id uuid, p_as_participation uuid default null)
 returns table (
@@ -138,10 +82,12 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_ctx public.viewer_ctx;
+  v_scope record;
+  v_act record;
 begin
   perform public.apply_view_as(p_world_id, p_as_participation);
-  v_ctx := public.viewer_ctx(p_world_id);
+  v_scope := public.viewer_scope(p_world_id);
+  v_act := public.active_scope(p_world_id);
   return query
   with recursive
   visible as (
@@ -150,7 +96,7 @@ begin
     where p.world_id = p_world_id
       and p.deleted_at is null
       and p.kind not in ('item', 'ability')
-      and public.can_see_ctx(v_ctx, p.eff_visibility, p.eff_visible_to, p.owner_user_id)
+      and public.scope_sees(v_scope.sees_all, v_scope.member, v_scope.parts, v_scope.viewer, p.eff_visibility, p.eff_visible_to, p.owner_user_id)
   ),
   -- Para cada página visible, subir por sus ancestros hasta encontrar uno visible
   climb as (
@@ -177,10 +123,11 @@ begin
     v.title,
     v.icon,
     v.position::text,
-    public.known_by_active_ctx(v_ctx, v.campaign_id, v.playthrough_id,
+    public.scope_knows(v_act.part, v_act.playthrough, v_act.campaign, v_scope.viewer,
+                               v.campaign_id, v.playthrough_id,
                                v.eff_visibility, v.eff_visible_to, v.owner_user_id),
-    case when (v_ctx.is_gm and not v_ctx.va_active) then v.visibility end,
-    case when (v_ctx.is_gm and not v_ctx.va_active) then v.visible_to end,
+    case when v_scope.sees_all then v.visibility end,
+    case when v_scope.sees_all then v.visible_to end,
     v.collection_id,
     c.id
   from visible v
@@ -209,7 +156,7 @@ declare
   -- Saltos efectivos: entre 1 y 3 (nulo cuenta como 1)
   v_hops integer := least(greatest(coalesce(p_hops, 1), 1), 3);
   v_manage boolean;
-  v_ctx public.viewer_ctx;
+  v_scope record;
 begin
   -- Quien no es miembro del mundo no recibe nada (misma respuesta que un mundo inexistente)
   if p_world_id is null or not (p_world_id = any (public.my_world_ids())) then
@@ -223,7 +170,7 @@ begin
     perform public.apply_view_as(p_world_id, null);
   end if;
 
-  v_ctx := public.viewer_ctx(p_world_id);
+  v_scope := public.viewer_scope(p_world_id);
   v_manage := p_as_participation is null and p_world_id = any (public.my_gm_world_ids());
 
   with recursive
@@ -235,7 +182,7 @@ begin
       and p.deleted_at is null
       and p.kind in ('page', 'folder')
       and p.journal_participation_id is null
-      and public.can_see_ctx(v_ctx, p.eff_visibility, p.eff_visible_to, p.owner_user_id)
+      and public.scope_sees(v_scope.sees_all, v_scope.member, v_scope.parts, v_scope.viewer, p.eff_visibility, p.eff_visible_to, p.owner_user_id)
   ),
   -- Colecciones cuya carpeta raíz se ve (misma regla de nodo)
   cols as materialized (
@@ -246,7 +193,7 @@ begin
       and rp.deleted_at is null
       and rp.kind in ('page', 'folder')
       and rp.journal_participation_id is null
-      and public.can_see_ctx(v_ctx, rp.eff_visibility, rp.eff_visible_to, rp.owner_user_id)
+      and public.scope_sees(v_scope.sees_all, v_scope.member, v_scope.parts, v_scope.viewer, rp.eff_visibility, rp.eff_visible_to, rp.owner_user_id)
   ),
   -- Con filtro de colecciones: solo las que se ven (pedir una oculta no da nada).
   -- Con página central el filtro se ignora.
@@ -338,7 +285,7 @@ begin
   -- Manuales: la visibilidad efectiva de la fila (un chequeo por conexion candidata)
   mx as materialized (
     select x.* from cx x
-    where public.can_see_ctx(v_ctx, x.eff_visibility, x.eff_visible_to, x.eff_owner_user_id)
+    where public.scope_sees(v_scope.sees_all, v_scope.member, v_scope.parts, v_scope.viewer, x.eff_visibility, x.eff_visible_to, x.eff_owner_user_id)
   ),
   -- Menciones: el bloque origen vivo y visible (un chequeo por bloque distinto)
   mb0 as materialized (
@@ -349,7 +296,7 @@ begin
   ),
   mb as materialized (
     select x.id from mb0 x
-    where public.can_see_ctx(v_ctx, x.eff_visibility, x.eff_visible_to, x.eff_owner_user_id)
+    where public.scope_sees(v_scope.sees_all, v_scope.member, v_scope.parts, v_scope.viewer, x.eff_visibility, x.eff_visible_to, x.eff_owner_user_id)
   ),
   -- Relaciones: primero la definición (un chequeo por definición), luego el valor
   pv0 as materialized (
@@ -364,7 +311,7 @@ begin
   ),
   pd as materialized (
     select x.id, x.label from pd0 x
-    where public.can_see_ctx(v_ctx, x.eff_visibility, x.eff_visible_to, x.eff_owner_user_id)
+    where public.scope_sees(v_scope.sees_all, v_scope.member, v_scope.parts, v_scope.viewer, x.eff_visibility, x.eff_visible_to, x.eff_owner_user_id)
   ),
   pv1 as materialized (
     select v.id, v.world_id, v.eff_visibility, v.eff_visible_to, v.eff_owner_user_id,
@@ -374,7 +321,7 @@ begin
   ),
   pv as materialized (
     select x.id, x.pdef, x.label from pv1 x
-    where public.can_see_ctx(v_ctx, x.eff_visibility, x.eff_visible_to, x.eff_owner_user_id)
+    where public.scope_sees(v_scope.sees_all, v_scope.member, v_scope.parts, v_scope.viewer, x.eff_visibility, x.eff_visible_to, x.eff_owner_user_id)
   ),
   -- Aristas visibles entre páginas de vp. Una arista de mención es única por
   -- (origen, destino); una de relación, por (origen, destino, propiedad).
