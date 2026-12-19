@@ -2,7 +2,7 @@
 
 > Pendientes primero. Lo hecho está resumido con su PR; el detalle de cada entrega está en su [guía](guias/) (histórica) y en los specs de `docs/superpowers/` (históricos).
 > Los IDs remiten a [SPECS.md](SPECS.md). El **orden** de la cola está en [ORQUESTADOR.md](ORQUESTADOR.md); cómo se trabaja cada entrega, en [CODESTYLE.md §10](CODESTYLE.md#10-flujo-de-trabajo).
-> Al 2026-12-19: las 120 migraciones están en la nube y `main` está al día.
+> Al 2026-12-19: las 121 migraciones están en la nube y `main` está al día.
 
 ---
 
@@ -12,7 +12,7 @@
 
 1. **Mudanza de fichas completa** (base de datos, pantalla, objetos y habilidades). Con el rediseño, es lo que falta para decir «en producción».
    - **Primera ficha real:** ajustar el molde con una ficha de Obsidian o Notion, que cada jugador se una primero (así la ficha nace con su dueño) y una sesión de prueba.
-   - **Fichas con la IA de cada jugador** (parte del core): diseño aprobado por el usuario, en el PR 85. Orden: descargar el archivo (PR 1 de la spec, hecho en el PR 90), probar con fichas reales, importar con vista previa y deshacer (PR 2 y 3), importar objetos y habilidades (PR 4 a 7) y, después, la **conexión MCP** (AI-01 a AI-06).
+   - **Fichas con la IA de cada jugador** (parte del core): diseño aprobado por el usuario, en el PR 85. Orden: descargar el archivo (PR 1 de la spec, hecho en el PR 90) y la base para importar y deshacer (PR 2, hecha; falta la pantalla, PR 3), probar con fichas reales, importar con vista previa y deshacer (PR 2 y 3), importar objetos y habilidades (PR 4 a 7) y, después, la **conexión MCP** (AI-01 a AI-06).
    - **Reacomodar campos (después de la pantalla de importación):** hoy un jugador no puede mover un campo propio entre módulos, cambiarle el tipo sin borrarlo y crearlo de nuevo, ni pasar su texto a Notas. El usuario pidió que reacomodar sea sencillo.
 2. **Rediseño completo** (spec [2026-12-19-rediseno-design.md](superpowers/specs/2026-12-19-rediseno-design.md), 7 PR en orden):
    - Punto 1, base visual (colores, letras, íconos y dados del GM secretos): hecho en su rama, falta revisar y mergear.
