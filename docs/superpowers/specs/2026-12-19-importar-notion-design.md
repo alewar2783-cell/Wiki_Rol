@@ -70,6 +70,7 @@ Hoy un jugador **no** puede crear páginas del mundo: solo escribe en su diario 
 
 Reusa lo de la pantalla de importación de fichas: vista previa antes de guardar, tandas y deshacer.
 
+- **Dos pasadas** (la base solo deja mencionar páginas que ya existen): primero se traen todas las páginas, vacías, y después sus bloques. Un pedazo puede traer páginas, bloques o las dos cosas; una página que ya llegó solo recibe bloques. Así los enlaces entre páginas de pedazos distintos funcionan.
 - Una tanda guarda hasta **30 páginas y 400 bloques**. Cada tanda es una importación (todo o nada) y se deshace sola; como el árbol necesita padres antes que hijos, las tandas van en orden y la pantalla **deshace de la más nueva a la más vieja**.
 - Se registra en una tabla `notion_imports` (el id de la mudanza, el jugador, la participación, `undone_at`) con las páginas creadas, los assets subidos y los `ref` (id de Notion → página), para que **volver a correr una tanda no duplique** y los enlaces entre tandas se resuelvan.
 - **Deshacer toda la importación** manda esas páginas a la papelera (reversible, no borra a la fuerza) y marca los assets como borrados. Se rechaza lo que se editó después, con un mensaje que no dice por qué.
