@@ -1,6 +1,6 @@
 # Trabajar mi ficha con mi propia IA — diseño
 
-> Estado: **decisiones confirmadas por el usuario** (2026-12-19); falta su aprobación final del documento. No se construye nada con este documento.
+> Estado: **aprobada por el usuario** (2026-12-19), con la revisión técnica del orquestador incorporada. No se construye nada con este documento.
 > Origen: auditoría [2026-12-18](../../auditorias/2026-12-18-flujo-y-arquitectura.md), punto 4 (caminos B y C).
 
 ## Para qué
@@ -15,26 +15,26 @@ Las fichas de Obsidian y de Notion (campaña Rolleandou) son la misma ficha: enc
 
 ## Qué escribe hoy un jugador (verificado en el código)
 
-Sin escritura directa en tablas. Funciones `security definer` que exigen ficha propia y campo visible: `change_sheet_field` (valor; rechaza oculto o archivado), `add_sheet_field` (campo propio, `origin = 'player'`; no puede pisar una clave oculta), `delete_sheet_field` (solo los propios). Tipos de valor: number, dice, text, checkbox, resource, training (`current/target`), status. Las notas son bloques con la política `blocks_write_sheet_notes`. No existe «deshacer» para fichas (`undo_my_last_save` es solo de páginas de bloques).
+Sin escritura directa en tablas. Funciones `security definer` que exigen ficha propia y campo visible: `change_sheet_field` (valor; rechaza oculto o archivado), `add_sheet_field` (campo propio, `origin = 'player'`; no puede pisar una clave oculta), `delete_sheet_field` (solo los propios). Tipos de valor: number, dice, text, checkbox, resource, training (`current/target`), status. Las notas son bloques con la política `blocks_write_sheet_notes`. No existe «deshacer» para valores de ficha (las funciones de deshacer que hay son de páginas y de usos de habilidad). `slot` queda fuera: solo lo cambia el GM.
 
-## Entrega 1: archivo, IA, vista previa
+## Primera versión: archivo, IA, vista previa
 
 **Recorrido.** Mi ficha → *Trabajar con mi IA*:
 1. **Descargar** un archivo `.json` con tres partes: instrucciones para la IA, el molde que el jugador ve (clave, nombre, tipo, forma del valor) y los valores actuales. Hay también *Copiar todo* para pegarlo en un chat.
 2. El jugador lo trabaja en su IA con sus notas (Claude Code lee la carpeta; Gemini recibe el texto). La IA devuelve el mismo formato con `valores`, `nuevos` (datos fuera del molde) y `notas`.
 3. **Importar** (subir o pegar). Se valida y se muestra la vista previa en tres listas: **Entra** (campos vacíos o iguales al valor por defecto), **Se pisa** (valor actual → nuevo, sin tildar), **No reconocido** (cada ítem con destino: campo propio, Notas o descartar).
 4. Con varias fichas, el jugador elige cuál; el archivo lleva su `ficha_id` y solo entra en esa.
-5. **Guardar** aplica todo en una sola operación, o nada. Queda un registro para **Deshacer importación**.
+5. **Guardar** aplica todo en una sola operación, o nada. Queda un registro para **Deshacer importación**. La vista previa muestra el valor que **realmente quedaría** (`change_sheet_field` mezcla con el guardado y recorta `current` de los recursos al máximo); deshacer restaura el valor anterior **exacto**, sin pasar por esa mezcla, y si ese campo se ocultó o archivó después, se rechaza con un mensaje genérico, sin decir la causa.
 
 **Formato** (`wikirol-ficha/1`). Respuesta de la IA: `{formato, ficha_id, valores: {clave: valor}, nuevos: [{nombre, tipo, valor}], notas: "texto"}`. Los valores usan la misma forma que ya valida `fieldValueSchema`. El esquema es estricto: campos desconocidos se rechazan. *Decisión del diseño*: JSON (no Markdown), porque se valida sin ambigüedad y cualquier IA lo produce; el jugador lee la vista previa de la app, no el archivo.
 
-**Alcance.** Identidad, stats, recursos, estados, monedas, entrenamientos, trasfondo (texto). Objetos y habilidades quedan para la entrega 3.
+**Alcance.** Identidad, stats, recursos, estados, monedas, entrenamientos, trasfondo (texto). Objetos y habilidades quedan para una versión posterior.
 
 ## Reglas de seguridad
 
-- **Dato dudoso.** Todo se valida dos veces: en el navegador (para la vista previa) y en la base (la que manda). Topes: archivo 200 KB, 300 valores, 50 campos nuevos, texto 20 000 caracteres por campo, nombre 120, clave `^[a-z0-9_]{1,40}$`.
-- **Solo la ficha propia.** Los valores pasan por la misma lógica de `change_sheet_field` y `add_sheet_field` (se extrae a funciones internas compartidas, sin una tercera copia de la regla). Nunca se escribe visibilidad ni ocultamiento, ni campos del molde, ni a otras fichas.
-- **La descarga no revela lo oculto.** Sale de `get_sheet` (ya omite lo oculto) y no incluye el nombre ni la existencia de nada que el jugador no ve. Si la IA devuelve una clave oculta o inexistente, la respuesta es la misma: «No reconocido». Se prueba con un canario.
+- **Dato dudoso.** Todo se valida dos veces: en el navegador (para la vista previa) y en la base (la que manda). Topes: archivo 200 KB, 300 valores, 50 campos nuevos por importación **y un máximo total de campos por ficha fijado por la función** (hoy no hay ninguno), texto 20 000 caracteres por campo, nombre 120, clave `^[a-z0-9_]{1,40}$`.
+- **Solo la ficha propia.** **Claves de campos nuevos:** `add_sheet_field` agrega un sufijo al azar si la clave choca con un campo oculto o archivado, y eso le revelaría que hay algo ahí (con 50 campos por importación se podrían probar muchas claves). La importación **siempre** genera la clave con sufijo al azar, choque o no, y la vista previa no muestra diferencias; entra al canario. `add_sheet_field` ya se comporta así hoy: no se arregla acá. Los valores pasan por la misma lógica de `change_sheet_field` y `add_sheet_field` (se extrae a funciones internas compartidas, sin una tercera copia de la regla). Nunca se escribe visibilidad ni ocultamiento, ni campos del molde, ni a otras fichas.
+- **La descarga no revela lo oculto.** Se arma con una **lista permitida** de propiedades por campo visible (clave, nombre, tipo, forma del valor y valor): nunca `formula` ni la `config` completa, porque una fórmula puede nombrar la clave de un campo oculto. No incluye el nombre ni la existencia de nada que el jugador no ve. Si la IA devuelve una clave oculta o inexistente, la respuesta es la misma: «No reconocido». Se prueba con un canario.
 - **La IA no obedece texto.** Lo que viene en `notas` y en los textos se guarda como texto, nunca se interpreta.
 - **Sin claves.** La app no guarda ni paga ninguna IA.
 
@@ -53,7 +53,7 @@ Sin permisos nuevos para el jugador: usa los de siempre. `sheet_imports` sin pol
 
 ## Migración: sí
 
-Tabla `sheet_imports` (ficha, usuario, origen `file`|`mcp`, valores anteriores, campos y bloques creados, `undone_at`) y las tres funciones. Hay que correr `db push` antes de mergear el PR 2, con respaldo.
+Tabla `sheet_imports` (ficha, usuario, origen `file`|`mcp`, valores anteriores, campos y bloques creados, `undone_at`) y las tres funciones. **Exportación del mundo** (`src/lib/export/tables.ts`, lista blanca vigilada por test): `sheet_imports` se **excluye** a propósito, porque es un registro técnico de deshacer (guarda valores anteriores) y no datos de la ficha; se conserva solo la última importación por ficha. Hay que correr `db push` antes de mergear el PR 2, con respaldo.
 
 ## Qué se prueba
 
@@ -61,7 +61,7 @@ Vitest del validador con fichas **inventadas** (nada de las fichas reales, que n
 
 ## Cargar las fichas que ya existen
 
-Son unos 10 jugadores, algunos con varias fichas, y cada uno agrega campos o notas propios (caben: van como campos propios y Notas). Se integran **juntos, usando el mismo formato**: tras la entrega 1 se prueban 2 o 3 fichas reales con Claude Code local (lee la carpeta del jugador y escribe el archivo), y lo que falle ajusta el formato **antes** de construir las entregas 2 y 3. Condición: el respaldo activo y probado. Las fichas reales no entran al repo.
+Son unos 10 jugadores, algunos con varias fichas, y cada uno agrega campos o notas propios (caben: van como campos propios y Notas). Las funciones son solo del dueño, así que **cada jugador guarda su importación; el GM no puede importar por él**. Se integran **juntos, usando el mismo formato**: tras el PR 1 se prueban 2 o 3 fichas reales con Claude Code local (lee la carpeta del jugador y escribe el archivo), y lo que falle ajusta el formato **antes** de construir los PR 2 y 3. Condición: el respaldo activo y probado. Las fichas reales no entran al repo.
 
 ## Escalón 2 (MCP), sin cerrar la puerta
 
@@ -69,10 +69,10 @@ Se reutiliza todo: el validador vive en `src/lib/sheets/import/` sin interfaz; `
 
 ## Cómo partirlo (PR de hasta 1 500 líneas)
 
-1. **Formato, validador y descarga** (sin base de datos): esquema, instrucciones para la IA, botón de descarga, tests. ~700 líneas. **Primera entrega a construir**: ya permite probar el formato con IAs reales antes de tocar la base.
+1. **Formato, validador y descarga** (sin base de datos): esquema, instrucciones para la IA, botón de descarga, tests. ~700 líneas. **Primero a construir**: ya permite probar el formato con IAs reales antes de tocar la base.
 2. **Migración y funciones** `preview/import/undo` con pgTAP. ~900 líneas.
 3. **Pantalla de importación** (vista previa, destinos, deshacer) y e2e. ~900 líneas.
 
 ## Abierto para quien construya
 
-Insertar las Notas desde la función de importación (bloques con campos calculados) puede ser complejo: si lo es, Notas pasa a la entrega 3 y en la 2 solo se ofrece campo propio o descartar. Tope real de campos propios por ficha: verificar si existe uno.
+Insertar las Notas desde la función de importación (bloques con campos calculados) puede ser complejo: si lo es, Notas pasa al PR 3 y en el PR 2 solo se ofrece campo propio o descartar.
