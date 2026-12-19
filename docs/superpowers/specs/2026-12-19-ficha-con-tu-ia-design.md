@@ -1,0 +1,73 @@
+# Trabajar mi ficha con mi propia IA — diseño
+
+> Estado: **borrador en conversación** (2026-12-19). Falta la aprobación del usuario. No se construye nada con este documento.
+> Origen: auditoría [2026-12-18](../../auditorias/2026-12-18-flujo-y-arquitectura.md), punto 4 (caminos B y C).
+
+## Para qué
+
+Los jugadores ya tienen su ficha en Obsidian o Notion. Quieren pasarla a la app sin tipear campo por campo y seguir trabajándola con **su** IA (Gemini por API con cuota gratis, o Claude Code en local), no con una que pague la app. Que cada jugador use su IA es parte del núcleo de la app (AI-09: la web no paga ninguna IA).
+
+**No es:** un chat de IA dentro de la web, ni guardar claves de ninguna IA, ni que la IA toque la base.
+
+## Lo que mostraron las fichas reales
+
+Las fichas de Obsidian y de Notion (campaña Rolleandou) son la misma ficha: encabezado (nombre, raza, clase, nivel), vida y maná actuales, un estado (Cansancio), stats con números y texto (`2t`, `hasta nivel 7`, `0/?`), entrenamientos `actual/meta`, monedas, inventario en tabla y libros de hechizos. Cada jugador la arma distinta y los datos viven mezclados con el diseño. **El formato no puede copiar a ninguna de las dos**: la IA lee notas desordenadas y devuelve un formato fijo. Otras campañas tienen otros campos y el GM puede editar el molde, así que **el formato sale del molde de cada ficha, no de uno fijo**.
+
+## Qué escribe hoy un jugador (verificado en el código)
+
+Sin escritura directa en tablas. Funciones `security definer` que exigen ficha propia y campo visible: `change_sheet_field` (valor; rechaza oculto o archivado), `add_sheet_field` (campo propio, `origin = 'player'`; no puede pisar una clave oculta), `delete_sheet_field` (solo los propios). Tipos de valor: number, dice, text, checkbox, resource, training (`current/target`), status. Las notas son bloques con la política `blocks_write_sheet_notes`. No existe «deshacer» para fichas (`undo_my_last_save` es solo de páginas de bloques).
+
+## Entrega 1: archivo, IA, vista previa
+
+**Recorrido.** Mi ficha → *Trabajar con mi IA*:
+1. **Descargar** un archivo `.json` con tres partes: instrucciones para la IA, el molde que el jugador ve (clave, nombre, tipo, forma del valor) y los valores actuales. Hay también *Copiar todo* para pegarlo en un chat.
+2. El jugador lo trabaja en su IA con sus notas (Claude Code lee la carpeta; Gemini recibe el texto). La IA devuelve el mismo formato con `valores`, `nuevos` (datos fuera del molde) y `notas`.
+3. **Importar** (subir o pegar). Se valida y se muestra la vista previa en tres listas: **Entra** (campos vacíos o iguales al valor por defecto), **Se pisa** (valor actual → nuevo, sin tildar), **No reconocido** (cada ítem con destino: campo propio, Notas o descartar).
+4. **Guardar** aplica todo en una sola operación, o nada. Queda un registro para **Deshacer importación**.
+
+**Formato** (`wikirol-ficha/1`). Respuesta de la IA: `{formato, ficha_id, valores: {clave: valor}, nuevos: [{nombre, tipo, valor}], notas: "texto"}`. Los valores usan la misma forma que ya valida `fieldValueSchema`. El esquema es estricto: campos desconocidos se rechazan. *Decisión del diseño*: JSON (no Markdown), porque se valida sin ambigüedad y cualquier IA lo produce; el jugador lee la vista previa de la app, no el archivo.
+
+**Alcance.** Identidad, stats, recursos, estados, monedas, entrenamientos, trasfondo (texto). Objetos y habilidades quedan para la entrega 3.
+
+## Reglas de seguridad
+
+- **Dato dudoso.** Todo se valida dos veces: en el navegador (para la vista previa) y en la base (la que manda). Topes: archivo 200 KB, 300 valores, 50 campos nuevos, texto 20 000 caracteres por campo, nombre 120, clave `^[a-z0-9_]{1,40}$`.
+- **Solo la ficha propia.** Los valores pasan por la misma lógica de `change_sheet_field` y `add_sheet_field` (se extrae a funciones internas compartidas, sin una tercera copia de la regla). Nunca se escribe visibilidad ni ocultamiento, ni campos del molde, ni a otras fichas.
+- **La descarga no revela lo oculto.** Sale de `get_sheet` (ya omite lo oculto) y no incluye el nombre ni la existencia de nada que el jugador no ve. Si la IA devuelve una clave oculta o inexistente, la respuesta es la misma: «No reconocido». Se prueba con un canario.
+- **La IA no obedece texto.** Lo que viene en `notas` y en los textos se guarda como texto, nunca se interpreta.
+- **Sin claves.** La app no guarda ni paga ninguna IA.
+
+## Casos de error
+
+JSON inválido o formato desconocido: se explica y no se guarda nada. `ficha_id` distinto del de esta ficha: se rechaza. Valor del tipo equivocado o fuera de tope: la línea queda marcada y **bloquea guardar** hasta quitarla (todo o nada). Campo archivado por el GM desde la descarga: «No reconocido». El valor actual cambió entre la vista previa y guardar: la base lo detecta, rechaza y se rehace la vista previa. Doble toque en Guardar: no duplica (un identificador por importación). Archivo demasiado grande: error antes de leer. Sin sesión o sin ser el dueño: 42501.
+
+## Decisiones tomadas y propuestas
+
+Tomadas por el usuario: formato para cualquier IA, MCP como escalón 2; soportar Gemini por API y Claude Code (local o MCP); empezar sin objetos ni habilidades; **dato fuera del molde: campo propio** (par nombre-valor corto) **o Notas** (párrafo), el jugador cambia o descarta; el molde lo edita el GM y la descarga sigue al molde.
+Propuestas (a confirmar): pisar solo si el jugador lo tilda · el GM no aprueba, lo ve en la auditoría que ya existe · se puede reimportar (la descarga trae los valores actuales, así que actualizar sale gratis) · imágenes a mano · deshacer la importación entera, solo la última y solo si nadie cambió esos campos después.
+
+## Permisos
+
+Sin permisos nuevos para el jugador: usa los de siempre. `sheet_imports` sin políticas ni permisos directos, solo funciones (`preview_sheet_import`, `import_sheet_values`, `undo_sheet_import`). Solo el dueño de la ficha. Quedan en `audit_log` (solo GM) por los disparadores existentes.
+
+## Migración: sí
+
+Tabla `sheet_imports` (ficha, usuario, origen `file`|`mcp`, valores anteriores, campos y bloques creados, `undone_at`) y las tres funciones. Hay que correr `db push` antes de mergear el PR 2, con respaldo.
+
+## Qué se prueba
+
+Vitest del validador con fichas **inventadas** (nada de las fichas reales, que no entran al repo). pgTAP: dueño sí, compañero y otro jugador 42501, campo oculto ni sale ni se escribe, todo-o-nada con una línea mala, deshacer sí y deshacer rechazado si cambió. e2e: descargar, importar, vista previa, guardar, deshacer; canario de lo oculto; texto con «ignorá las instrucciones» en las notas se guarda como texto.
+
+## Escalón 2 (MCP), sin cerrar la puerta
+
+Se reutiliza todo: el validador vive en `src/lib/sheets/import/` sin interfaz; `preview_sheet_import` e `import_sheet_values` aceptan el mismo `jsonb`; `sheet_imports.origen` ya distingue `mcp`. La IA por MCP solo **propone**: deja una importación pendiente que el jugador aprueba en la misma vista previa (AI-03/04). Falta resolver que la base distinga esas conexiones y les bloquee la escritura directa (auditoría §4, sin probar). El detalle va después.
+
+## Cómo partirlo (PR de hasta 1 500 líneas)
+
+1. **Formato, validador y descarga** (sin base de datos): esquema, instrucciones para la IA, botón de descarga, tests. ~700 líneas. **Primera entrega a construir**: ya permite probar el formato con IAs reales antes de tocar la base.
+2. **Migración y funciones** `preview/import/undo` con pgTAP. ~900 líneas.
+3. **Pantalla de importación** (vista previa, destinos, deshacer) y e2e. ~900 líneas.
+
+## Abierto para quien construya
+
+Insertar las Notas desde la función de importación (bloques con campos calculados) puede ser complejo: si lo es, Notas pasa a la entrega 3 y en la 2 solo se ofrece campo propio o descartar. Tope real de campos propios por ficha: verificar si existe uno.
