@@ -5,7 +5,7 @@
 
 ## Para qué
 
-Los jugadores tienen hoy su ficha en Obsidian o Notion y **van a dejar de usarlos**: la app es la única fuente, también para las notas (A-20). No hay sincronización con ninguno, en ningún sentido. La importación sirve sobre todo para la **mudanza inicial** (sin tipear campo por campo); reimportar sigue permitido, pero no es el uso habitual. Después, cada jugador sigue trabajando lo que ya está en la app con **su** IA (Gemini por API con cuota gratis, o Claude Code en local), no con una que pague la app. Que cada jugador use su IA es parte del núcleo (AI-09: la web no paga ninguna IA).
+Casi todos los jugadores tienen hoy su ficha en Notion o en Google Docs (Obsidian es la excepción) y **van a dejar de usarlos**: la app es la única fuente, también para las notas (A-20). No hay sincronización con ninguno, en ningún sentido. La importación sirve sobre todo para la **mudanza inicial** (sin tipear campo por campo); reimportar sigue permitido, pero no es el uso habitual. Después, cada jugador sigue trabajando lo que ya está en la app con **su** IA (Gemini por API con cuota gratis, o Claude Code en local), no con una que pague la app. Que cada jugador use su IA es parte del núcleo (AI-09: la web no paga ninguna IA).
 
 **No es:** un chat de IA dentro de la web, ni guardar claves de ninguna IA, ni que la IA toque la base.
 
@@ -35,7 +35,7 @@ Sin escritura directa en tablas. Funciones `security definer` que exigen ficha p
 
 **Recorrido.** Iniciar sesión → mundo → partida → personaje (con dos en la misma partida, se elige cuál) → Mi ficha → *Trabajar con mi IA*. El jugador conserva el control total de su ficha en la app; la importación es una vía más, nunca obligatoria:
 1. **Descargar** un archivo `.json` con tres partes: instrucciones para la IA, el molde que el jugador ve (clave, nombre, tipo, forma del valor) y los valores actuales. Hay también *Copiar todo* para pegarlo en un chat.
-2. El jugador lo trabaja en su IA con sus notas (Claude Code lee la carpeta; Gemini recibe el texto). La IA devuelve el mismo formato con `valores`, `nuevos` (datos fuera del molde) y `notas`.
+2. El jugador lo trabaja en su IA con sus notas (lo habitual: adjuntar el archivo o pegar el texto en un chat de IA; con una carpeta de Obsidian, Claude Code puede leerla). La IA devuelve el mismo formato con `valores`, `nuevos` (datos fuera del molde) y `notas`.
 3. **Importar** (subir o pegar). Se valida y se muestra la vista previa en tres listas: **Entra** (campos vacíos o iguales al valor por defecto), **Se pisa** (valor actual → nuevo, sin tildar), **No reconocido** (cada ítem con destino: campo propio, Notas o descartar).
 4. Con varias fichas, el jugador elige cuál; el archivo lleva su `ficha_id` y solo entra en esa.
 5. **Guardar** aplica todo en una sola operación, o nada. Queda un registro para **Deshacer importación**. La vista previa muestra el valor que **realmente quedaría** (`change_sheet_field` mezcla con el guardado y recorta `current` de los recursos al máximo); deshacer restaura el valor anterior **exacto**, sin pasar por esa mezcla, y si ese campo se ocultó o archivó después, se rechaza con un mensaje genérico, sin decir la causa.
@@ -54,7 +54,7 @@ Sin escritura directa en tablas. Funciones `security definer` que exigen ficha p
 
 ## Casos de error
 
-JSON inválido o formato desconocido: se explica y no se guarda nada. `ficha_id` distinto del de esta ficha: se rechaza. Valor del tipo equivocado o fuera de tope: la línea queda marcada y **bloquea guardar** hasta quitarla (todo o nada). Campo archivado por el GM desde la descarga: «No reconocido». El valor actual cambió entre la vista previa y guardar: la base lo detecta, rechaza y se rehace la vista previa. Doble toque en Guardar: no duplica (un identificador por importación). Archivo demasiado grande: error antes de leer. Sin sesión o sin ser el dueño: 42501.
+JSON inválido o formato desconocido: se explica y no se guarda nada. `ficha_id` distinto del de esta ficha: se rechaza. Valor del tipo equivocado o fuera de tope: la línea **queda aparte** como «Para revisar», sin frenar el resto; el jugador la corrige ahí mismo, la pasa a Notas o la descarta. Lo que se guarda sigue siendo una sola operación, todo o nada, y las validaciones de la base no se aflojan: solo viajan a la base las líneas válidas. Campo archivado por el GM desde la descarga: «No reconocido». El valor actual cambió entre la vista previa y guardar: la base lo detecta, rechaza y se rehace la vista previa. Doble toque en Guardar: no duplica (un identificador por importación). Archivo demasiado grande: error antes de leer. Sin sesión o sin ser el dueño: 42501.
 
 ## Decisiones tomadas y propuestas
 
@@ -75,7 +75,11 @@ Vitest del validador con fichas **inventadas** (nada de las fichas reales, que n
 
 ## Cargar las fichas que ya existen
 
-Son unos 10 jugadores, algunos con varias fichas, y cada uno agrega campos o notas propios (caben: van como campos propios y Notas). Las funciones son solo del dueño, así que **cada jugador guarda su importación; el GM no puede importar por él**. Se integran **juntos, usando el mismo formato**: tras el PR 1 se prueban 2 o 3 fichas reales con Claude Code local (lee la carpeta del jugador y escribe el archivo), y lo que falle ajusta el formato **antes** de construir los PR 2 y 3. Condición: el respaldo activo y probado. Las fichas reales no entran al repo.
+Son unos 10 jugadores, algunos con varias fichas, y cada uno agrega campos o notas propios (caben: van como campos propios y Notas). No hace falta que la importación sea perfecta: lo dudoso va a «Para revisar» y el resto entra. **Reacomodar después** se hace a mano (valores, campos propios: crear, renombrar, borrar), reimportando o pidiéndoselo a la IA. Hoy en la app **no hay** cómo mover o reordenar un campo propio entre módulos, cambiarle el tipo sin borrarlo y crearlo de nuevo, ni pasar el texto de un campo a Notas; sin eso, «sencillo» queda a medias y conviene sumarlo después (no es de este diseño). Las funciones son solo del dueño, así que **cada jugador guarda su importación; el GM no puede importar por él**. Se integran **juntos, usando el mismo formato**: tras el PR 1 se prueban 2 o 3 fichas reales con Claude Code local (lee la carpeta del jugador y escribe el archivo), y lo que falle ajusta el formato **antes** de construir los PR 2 y 3. Condición: el respaldo activo y probado. Las fichas reales no entran al repo.
+
+## Fechas de las notas viejas (mudanza del diario, no la primera versión)
+
+La fecha original se **propone** a partir del texto, de la creación de la página de Notion o, con menos confianza, del archivo de Obsidian; el jugador la confirma y se guarda **aparte** de la fecha de importación. No se promete recuperar cada cambio. **Hoy no se puede:** una entrada de diario toma `pages.created_at` (ahora) y la sesión en curso, y esas fechas (`started_at`, `world_day`) las fija el GM sin parámetro de fecha (`start_game_session`). Haría falta **una migración** (una fecha propia de la entrada, p. ej. en `pages`, escrita solo por la función del diario) y definir cómo se ordenan y muestran; queda para su propio diseño.
 
 ## Escalón 2 (MCP), sin cerrar la puerta
 
