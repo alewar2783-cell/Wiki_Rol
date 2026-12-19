@@ -121,6 +121,10 @@ test("el GM activa Rolleandou, arma y corre una pelea sin tocar las fichas, y An
   // …y en el menú aparece «Simulador»
   await gm.goto("/w/eldoria");
   await gm.waitForLoadState("networkidle");
+  await gm
+    .getByRole("navigation", { name: "Apartados" })
+    .getByRole("button", { name: "Mundo", exact: true })
+    .click();
   const menu = gm.getByRole("link", { name: "Simulador", exact: true }).filter({ visible: true });
   await expect(menu.first()).toBeVisible();
 

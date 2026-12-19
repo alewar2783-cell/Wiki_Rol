@@ -391,7 +391,11 @@ test("Mazmorras: Ana tiene Mazmorras en el menú solo con la Cripta (recortada) 
   // Control: el GM sí la tiene en el menú y puede abrir la del seed (así los «no» de Ana significan algo)
   const gm = await person(browser, GM);
   await gm.goto("/w/eldoria");
-  await expect(gm.getByRole("link", { name: "Mazmorras", exact: true }).first()).toBeVisible();
+  await expect(
+    gm
+      .getByRole("navigation", { name: "Apartados" })
+      .getByRole("button", { name: "Mazmorras", exact: true }),
+  ).toBeVisible();
   await gm.goto(SEED_DUNGEON);
   await expect(gm.getByRole("heading", { name: "Cripta de prueba", level: 1 })).toBeVisible();
 
@@ -403,7 +407,11 @@ test("Mazmorras: Ana tiene Mazmorras en el menú solo con la Cripta (recortada) 
   await ana.goto("/w/eldoria");
   await expect(ana.getByRole("heading", { name: "Eldoria", level: 1 })).toBeVisible();
   // El menú trae «Mazmorras» porque «Los Lobos» ya tiene algo visible; la lista tiene solo la Cripta
-  await expect(ana.getByRole("link", { name: "Mazmorras", exact: true }).first()).toBeVisible();
+  await expect(
+    ana
+      .getByRole("navigation", { name: "Apartados" })
+      .getByRole("button", { name: "Mazmorras", exact: true }),
+  ).toBeVisible();
   await ana.goto("/w/eldoria/mazmorras");
   await expect(ana.getByRole("heading", { name: "Mazmorras", level: 1 })).toBeVisible();
   await expect(ana.getByRole("link", { name: "Abrir la mazmorra Cripta de prueba" })).toBeVisible();

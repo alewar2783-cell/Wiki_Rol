@@ -418,7 +418,11 @@ test("Vista de jugador: Bruno con Tork ve lo mismo que Ana, con Kael (otra parti
     await bruno.goto("/w/eldoria");
     await playAs(bruno, "Tork · Los Lobos");
     await bruno.goto("/w/eldoria");
-    await expect(bruno.getByRole("link", { name: "Mazmorras", exact: true }).first()).toBeVisible();
+    await expect(
+      bruno
+        .getByRole("navigation", { name: "Apartados" })
+        .getByRole("button", { name: "Mazmorras", exact: true }),
+    ).toBeVisible();
     await bruno.goto(SEED_DUNGEON);
     await expect(bruno.getByRole("heading", { name: "Cripta de prueba", level: 1 })).toBeVisible();
     await expect(rooms(bruno)).toHaveCount(2);
@@ -431,7 +435,11 @@ test("Vista de jugador: Bruno con Tork ve lo mismo que Ana, con Kael (otra parti
     await playAs(bruno, "Kael · Arena");
     await bruno.goto("/w/eldoria");
     await expect(bruno.getByRole("heading", { name: "Eldoria", level: 1 })).toBeVisible();
-    await expect(bruno.getByRole("link", { name: "Mazmorras", exact: true })).toHaveCount(0);
+    await expect(
+      bruno
+        .getByRole("navigation", { name: "Apartados" })
+        .getByRole("button", { name: "Mazmorras", exact: true }),
+    ).toHaveCount(0);
     await bruno.goto("/w/eldoria/mazmorras");
     await expect(bruno.getByText("Todavía no hay mazmorras para explorar")).toBeVisible();
     await expect(bruno.locator('a[href*="/mazmorras/"]')).toHaveCount(0);

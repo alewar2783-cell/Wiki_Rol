@@ -108,7 +108,9 @@ export async function getWorkspaceCards({
     kind: "sheet",
     note: sheet.playthrough,
   });
-  const mapCards = maps.map((map): Card => ({
+  // «Ver como…»: la lista de mapas llega con los permisos del GM, así que no se muestra mapa por
+  // mapa (solo el acceso a «Mapas», que ya filtra la base): así no asoma nada que el jugador no vea
+  const mapCards = (viewAs ? [] : maps).map((map): Card => ({
     href: `${root}/mapas/${map.id}`,
     title: map.name,
     kind: "map",

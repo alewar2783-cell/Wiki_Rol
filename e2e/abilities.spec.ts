@@ -303,7 +303,10 @@ test("Habilidades 3. una pasiva con «FUE sumar 2» sube la FUE y su modificador
   await expect(attributes(ana).getByLabel("Mod. STR", { exact: true })).toHaveValue("4");
   await attributes(ana).getByRole("button", { name: "Ver cómo se calcula STR" }).click();
   await expect(ana.getByRole("dialog", { name: "Cómo se calcula STR" })).toContainText(name);
-  await ana.getByRole("button", { name: "Cerrar", exact: true }).click();
+  await ana
+    .getByRole("dialog", { name: "Cómo se calcula STR" })
+    .getByRole("button", { name: "Cerrar", exact: true })
+    .click();
 
   // Apagada, vuelve
   await showTab(ana, "Habilidades");
@@ -531,7 +534,10 @@ test("Habilidades canario. la habilidad oculta, su efecto y su uso nunca nombran
   const dialog = ana.getByRole("dialog", { name: "Cómo se calcula STR" });
   await expect(dialog).toContainText("Efecto");
   await expect(dialog).not.toContainText("Susurro");
-  await ana.getByRole("button", { name: "Cerrar", exact: true }).click();
+  await ana
+    .getByRole("dialog", { name: "Cómo se calcula STR" })
+    .getByRole("button", { name: "Cerrar", exact: true })
+    .click();
   const log = await openLog(ana);
   await expect(log.getByText("Susurro")).toHaveCount(0);
   await expect(ana.getByText("Susurro")).toHaveCount(0);

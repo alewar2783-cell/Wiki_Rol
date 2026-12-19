@@ -387,7 +387,7 @@ test("una página oculta o que no existe como foco: el mismo aviso, sin ningún 
 
   for (const focus of [TRAIDOR, OASIS, "e1d00000-0000-4000-8000-000000000999"]) {
     await page.goto(`${GRAPH}?foco=${focus}`);
-    await expect(page.getByText(notice), focus).toBeVisible();
+    await expect(page.getByText(notice).first(), focus).toBeVisible();
     await expect(canvasOf(page), focus).toHaveCount(0);
     expect(await page.content(), focus).not.toMatch(/traidor|Oasis de Sal|CANARIO-/i);
   }
