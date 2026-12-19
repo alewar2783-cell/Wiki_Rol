@@ -1,0 +1,258 @@
+import { csvToText, parseCsv } from "./csv";
+import { type LinkResolver, markdownToBlocks } from "./markdown";
+import { basename, dirname, normalizePath, parseName, resolveRelative } from "./names";
+import type {
+  AssetDraft,
+  BlockDraft,
+  Entry,
+  ImportPlan,
+  PageDraft,
+  ReviewItem,
+  TableDraft,
+} from "./types";
+
+// Arma el plan de importación a partir de los archivos de la exportación. Todo es mecánico (sin IA) y puro:
+// no guarda nada. La cuenta cierra siempre: archivos = páginas + tablas + imágenes usadas + ignorados,
+// y cada ignorado deja una línea en «Para revisar».
+
+const IMAGE_MIME: Record<string, string> = {
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  gif: "image/gif",
+  webp: "image/webp",
+  avif: "image/avif",
+  bmp: "image/bmp",
+};
+const MAX_TITLE = 200;
+const MAX_CODE = 20_000;
+const decoder = new TextDecoder("utf-8");
+const text = (entry: Entry) => decoder.decode(entry.data);
+
+const stripAnchor = (href: string) => href.replace(/[#?].*$/, "");
+
+export function buildPlan(rawEntries: Entry[]): ImportPlan {
+  const entries = rawEntries.map((e) => ({ ...e, path: normalizePath(e.path) }));
+  const byPath = new Map(entries.map((e) => [e.path, e]));
+  const review: ReviewItem[] = [];
+
+  const mdEntries = entries.filter((e) => e.path.toLowerCase().endsWith(".md"));
+  const csvEntries = entries.filter((e) => e.path.toLowerCase().endsWith(".csv"));
+  const imageEntries = entries.filter((e) => parseName(basename(e.path)).ext in IMAGE_MIME);
+
+  const pages = new Map<string, PageDraft>();
+  const pageByPath = new Map<string, string>(); // ruta de un .md o .csv → clave de su página
+  const pageById = new Map<string, string>();
+
+  // 1) Una página por cada .md, antes de armar el árbol
+  for (const entry of mdEntries) {
+    const name = parseName(basename(entry.path));
+    pages.set(entry.path, {
+      key: entry.path,
+      id: name.id,
+      title: name.title || basename(entry.path),
+      kind: "page",
+      parentKey: null,
+      order: 0,
+      blocks: [],
+      properties: [],
+    });
+    pageByPath.set(entry.path, entry.path);
+    if (name.id) pageById.set(name.id, entry.path);
+  }
+
+  // 2) Una página por cada CSV (la vista «_all» repetida se avisa y no se duplica)
+  const tables: TableDraft[] = [];
+  const csvText = new Map<string, string>();
+  for (const entry of csvEntries) csvText.set(entry.path, text(entry));
+  const dbDirs = new Set<string>();
+  for (const entry of csvEntries) {
+    const name = parseName(basename(entry.path));
+    const isAll = /_all\.csv$/i.test(entry.path);
+    const twin = entry.path.replace(/_all\.csv$/i, ".csv");
+    const content = csvText.get(entry.path)!;
+    if (isAll && csvText.get(twin) === content) {
+      review.push({ kind: "csv_repetido", detail: name.title });
+      continue;
+    }
+    const title = (name.title || basename(entry.path)) + (isAll ? " (todas)" : "");
+    const table = parseCsv(content);
+    pages.set(entry.path, {
+      key: entry.path,
+      id: name.id,
+      title,
+      kind: "page",
+      parentKey: null,
+      order: 0,
+      blocks: [],
+      properties: [],
+    });
+    pageByPath.set(entry.path, entry.path);
+    if (name.id && !isAll) pageById.set(name.id, entry.path);
+    if (!isAll) dbDirs.add(entry.path.replace(/\.csv$/i, ""));
+    tables.push({ path: entry.path, id: name.id, title, parentKey: null, ...table });
+    review.push({ kind: "base_de_datos", pageKey: entry.path, detail: title });
+  }
+
+  // 3) El padre de cada página: la página con el mismo nombre que su carpeta, o una carpeta nueva
+  const parentOfDir = (dir: string): string | null => {
+    if (dir === "") return null;
+    for (const candidate of [`${dir}.md`, `${dir}.csv`]) {
+      if (pages.has(candidate)) return candidate;
+    }
+    if (!pages.has(dir)) {
+      const name = parseName(basename(dir));
+      pages.set(dir, {
+        key: dir,
+        id: name.id,
+        title: name.title || basename(dir),
+        kind: "folder",
+        parentKey: parentOfDir(dirname(dir)),
+        order: 0,
+        blocks: [],
+        properties: [],
+      });
+    }
+    return dir;
+  };
+  for (const page of [...pages.values()]) {
+    if (page.kind === "page") page.parentKey = parentOfDir(dirname(page.key));
+  }
+  for (const table of tables) table.parentKey = pages.get(table.path)?.parentKey ?? null;
+
+  // 4) Los cuerpos: Markdown → bloques, con los enlaces y las imágenes ya resueltos
+  const usedAssets = new Map<string, AssetDraft>();
+  const imageByPath = new Map(imageEntries.map((e) => [e.path, e]));
+  for (const entry of mdEntries) {
+    const page = pages.get(entry.path)!;
+    const dir = dirname(entry.path);
+    const report: LinkResolver["report"] = (kind, detail) =>
+      review.push({ kind, pageKey: page.key, ...(detail ? { detail: detail.slice(0, 120) } : {}) });
+    const links: LinkResolver = {
+      page(href) {
+        const clean = stripAnchor(href);
+        const byRoute = pageByPath.get(resolveRelative(dir, clean));
+        if (byRoute) return byRoute;
+        const id = parseName(basename(resolveRelative("", clean))).id;
+        return id ? (pageById.get(id) ?? null) : null;
+      },
+      isFile(href) {
+        return byPath.has(resolveRelative(dir, stripAnchor(href)));
+      },
+      image(src) {
+        const path = resolveRelative(dir, stripAnchor(src));
+        const found =
+          imageByPath.get(path) ?? imageByPath.get(resolveRelative("", stripAnchor(src)));
+        if (!found) return null;
+        const asset = usedAssets.get(found.path) ?? {
+          path: found.path,
+          bytes: found.data.byteLength,
+          mime: IMAGE_MIME[parseName(basename(found.path)).ext]!,
+          pageKeys: [],
+        };
+        if (!asset.pageKeys.includes(page.key)) asset.pageKeys.push(page.key);
+        usedAssets.set(found.path, asset);
+        return found.path;
+      },
+      report,
+    };
+    const source = text(entry)
+      .replace(/^\uFEFF/, "")
+      .replaceAll("\r\n", "\n");
+    const lines = source.split("\n");
+    // La primera línea «# Título» es el título de la página: no se repite como bloque
+    const first = lines.findIndex((l) => l.trim() !== "");
+    let body = source;
+    if (first >= 0 && /^#\s+\S/.test(lines[first]!)) {
+      page.title = lines[first]!.replace(/^#\s+/, "").trim() || page.title;
+      body = lines.slice(first + 1).join("\n");
+    }
+    page.title = page.title.slice(0, MAX_TITLE);
+    page.blocks = markdownToBlocks(body, links);
+    if (dbDirs.has(dir)) page.properties = leadingProperties(body);
+  }
+  for (const table of tables) {
+    const page = pages.get(table.path)!;
+    const asText = csvToText({ columns: table.columns, rows: table.rows });
+    page.title = page.title.slice(0, MAX_TITLE);
+    page.blocks = chunkCode(asText, page.key, review);
+  }
+
+  // 5) Lo que no entra: nada se descarta en silencio
+  const mdOrCsv = new Set([...mdEntries, ...csvEntries].map((e) => e.path));
+  let ignored = 0;
+  for (const entry of entries) {
+    if (mdOrCsv.has(entry.path) || usedAssets.has(entry.path)) continue;
+    ignored++;
+    review.push({ kind: "archivo_ignorado", detail: basename(entry.path).slice(0, 120) });
+  }
+
+  const ordered = orderPages([...pages.values()]);
+  return {
+    pages: ordered,
+    tables,
+    assets: [...usedAssets.values()],
+    review,
+    stats: {
+      files: entries.length,
+      pages: mdEntries.length,
+      tables: csvEntries.length,
+      assets: usedAssets.size,
+      ignored,
+    },
+  };
+}
+
+function chunkCode(textValue: string, pageKey: string, review: ReviewItem[]): BlockDraft[] {
+  const blocks: BlockDraft[] = [];
+  for (let at = 0; at === 0 || at < textValue.length; at += MAX_CODE) {
+    if (at > 0) review.push({ kind: "bloque_largo", pageKey });
+    blocks.push({
+      tempId: blocks.length,
+      parentTempId: null,
+      type: "code",
+      content: { code: textValue.slice(at, at + MAX_CODE) },
+    });
+  }
+  return blocks;
+}
+
+const PROPERTY = /^([^:#|<>[\]()*]{1,60}):\s+(\S.*)$/;
+
+/** Las líneas «Clave: valor» seguidas que abren el cuerpo (así exporta Notion las propiedades de una fila). */
+function leadingProperties(body: string): { key: string; value: string }[] {
+  const out: { key: string; value: string }[] = [];
+  const lines = body.split("\n");
+  let i = lines.findIndex((l) => l.trim() !== "");
+  if (i < 0) return out;
+  for (; i < lines.length && lines[i]!.trim() !== ""; i++) {
+    const match = PROPERTY.exec(lines[i]!);
+    if (!match) return [];
+    out.push({ key: match[1]!.trim(), value: match[2]!.trim().slice(0, 200) });
+    if (out.length >= 40) break;
+  }
+  return out;
+}
+
+/** Padres antes que hijos, y hermanos por título (con el id para desempatar). */
+function orderPages(all: PageDraft[]): PageDraft[] {
+  const children = new Map<string | null, PageDraft[]>();
+  for (const page of all) {
+    const list = children.get(page.parentKey) ?? [];
+    list.push(page);
+    children.set(page.parentKey, list);
+  }
+  const out: PageDraft[] = [];
+  const walk = (parent: string | null) => {
+    const list = (children.get(parent) ?? []).sort(
+      (a, b) => a.title.localeCompare(b.title, "es") || a.key.localeCompare(b.key),
+    );
+    list.forEach((page, index) => {
+      page.order = index;
+      out.push(page);
+      walk(page.key);
+    });
+  };
+  walk(null);
+  return out;
+}
