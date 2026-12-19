@@ -336,11 +336,11 @@ export const es = {
   sheetAi: {
     title: "Trabajar con mi IA",
     intro:
-      "Bajá un archivo con tu ficha y pasáselo a tu IA junto con tus notas: ella completa los datos y vos los revisás. La app no usa ninguna IA ni guarda claves.",
+      "Descarga un archivo con tu ficha y dáselo a tu IA junto con tus notas (de Notion, Google Docs u Obsidian): ella completa los datos y tú los revisas. Si usas un chat, adjunta el archivo y tu ficha vieja, o toca «Copiar todo» y pega el texto en el chat junto con tus notas. La app no usa ninguna IA ni guarda claves.",
     download: "Descargar",
     copy: "Copiar todo",
     copied: "Copiado",
-    copyFailed: "No se pudo copiar: descargá el archivo.",
+    copyFailed: "No se pudo copiar: descarga el archivo.",
     fileName: "ficha-wikirol.json",
     // Lo que lee la IA (va dentro del archivo, en el campo «instrucciones»)
     instructions: `Esto es la ficha de un personaje de rol. Tu tarea: leer las notas que te dé el jugador y completar este mismo archivo.
