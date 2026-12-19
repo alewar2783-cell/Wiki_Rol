@@ -1,6 +1,6 @@
 # Guía FP — Publicar la wiki
 
-> **Estado (2026-12-19): hecho.** La web está publicada en Vercel, la base está en Supabase (São Paulo) y el respaldo diario funciona desde el 2026-12-19. Esta guía queda como **referencia** para rehacerlo o para una instalación nueva. Lo que sigue pendiente: abrir una copia con la llave privada real, confirmar que la app de Google no esté «En prueba» y a qué base apuntan las vistas previas de Vercel.
+> **Estado (2026-12-19): hecho, salvo el paso 7 (sin comprobar).** La web está publicada en Vercel, la base está en Supabase (São Paulo) y el respaldo diario funciona desde el 2026-12-19. Esta guía queda como **referencia** para rehacerlo o para una instalación nueva. El respaldo ya se abrió con la llave real (2026-12-19). Pendiente: la prueba final del paso 7, confirmar que la app de Google no esté «En prueba» y a qué base apuntan las vistas previas de Vercel.
 
 > Objetivo (ROADMAP FP): que tus jugadores entren desde su móvil a la web publicada y vean lo que les corresponde.
 > **Costo cero:** todo es gratis (Supabase Free, Vercel Hobby, GitHub Actions, Google Auth Platform). Si en algún
@@ -51,7 +51,7 @@
 | 4 | Google Cloud: aceptar la nueva dirección | Tú | ✅ |
 | 5 | Cuenta de Vercel y primera publicación | Tú + Claude | ✅ |
 | 6 | Respaldo diario con candado | Tú + Claude | ✅ |
-| 7 | Prueba final desde el móvil (DoD) | Tú + Claude | ✅ |
+| 7 | Prueba final desde el móvil (DoD) | Tú + Claude | sin comprobar |
 
 Las **claves secretas** (contraseña de la base de datos, secreto de Google, llave privada del respaldo) las escribes
 **tú** directamente en cada web. Nunca en el chat ni en GitHub.

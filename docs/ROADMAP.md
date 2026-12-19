@@ -10,9 +10,9 @@
 
 ### Cola aprobada (orden en ORQUESTADOR)
 
-1. **Primera ficha real:** ajustar el molde con una ficha de Obsidian o Notion, que cada jugador se una primero (así la ficha nace con su dueño) y una sesión de prueba. Antes: abrir una copia del respaldo con la llave real.
+1. **Primera ficha real:** ajustar el molde con una ficha de Obsidian o Notion, que cada jugador se una primero (así la ficha nace con su dueño) y una sesión de prueba.
 2. **Errores visibles:** hoy no hay `error.tsx` ni `global-error.tsx`, ni aviso ni historial de errores de producción (Vercel guarda los registros 1 hora). Sentry solo si no pide tarjeta.
-3. **Fichas con la IA de cada jugador** (parte del core): primero un **formato importable** que llena cualquier IA, con validación, vista previa, tope de tamaño y deshacer toda la importación; después la **conexión MCP** (AI-01, AI-02, AI-03, AI-04, AI-05, AI-06). Preguntas de diseño: qué IA y plan usa cada jugador, qué se importa primero, qué pasa con un dato fuera del molde, si se pisa un valor, si el GM aprueba.
+3. **Fichas con la IA de cada jugador** (parte del core): diseño aprobado por el usuario, en el PR 85. Tres entregas: formato y descarga; migración y funciones; pantalla de importación. Después, la **conexión MCP** (AI-01 a AI-06).
 4. **Leer sin internet y escribir solo el diario.** Hoy la PWA solo guarda la pantalla «Sin conexión»; ninguna página del mundo se guarda en el celular (decisión de privacidad a rediseñar).
 5. **DM invitados** (ver SPECS §0 y QUESTIONS): lista de habilitados que revise la base (hoy cualquiera con Google puede crear un mundo), tope de mundos por DM, uso visible, borrado de los archivos de un mundo borrado y qué pasa al borrar la cuenta de un DM.
 6. **Restaurar un mundo suelto desde el ZIP** de la F12a (hoy el ZIP es para llevarse los datos, no para volver a cargarlos). Antes de sumar varios DM.
@@ -38,7 +38,7 @@ A futuro: **varios DM por mundo** (hoy el índice `world_members_one_gm` lo impi
 ### Solo el usuario puede hacerlo
 
 - Probar la PWA en un Android (instalar, abrir desde el ícono, modo avión): [guía F12d](guias/F12d-pwa.md).
-- Abrir un respaldo real con la llave privada `age` y probar el ZIP del mundo con archivos reales.
+- Probar el ZIP del mundo con archivos reales. (El respaldo diario ya se abrió con la llave real el 2026-12-19: 70 tablas y 9 905 filas, igual que la copia manual; solo se abrió y se comparó, no se restauró en una base.)
 - Bajar el ZIP de archivos cada tanto: el respaldo diario no incluye Storage.
 - Confirmar que la app de Google no siga «En prueba» y a qué base apuntan las vistas previas de Vercel (no comprobado).
 - Jugar una sesión real con los jugadores y anotar qué molesta: es la mejor fuente de tareas.

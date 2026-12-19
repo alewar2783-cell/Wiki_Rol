@@ -101,7 +101,7 @@ El esfuerzo se ajusta al **riesgo**, no al tamaño del texto. Antes de empezar s
 1. **Un PR, una idea.** Meta: 1 500 líneas sin contar tipos generados. Si una migración se puede separar, va primero.
 2. **Probar en local primero.** `pnpm verificar` hace todo de una vez contra un Supabase de pruebas aparte (`wiki-rol-test`, puertos 563xx; la primera vez lo levanta, después queda prendido; `pnpm verificar:bajar` lo apaga). Tarda ~5-6 min, falla con una tabla ✓/✗ y deja logs en `verificar-logs/`. Los e2e son el canario más los `e2e/*.spec.ts` que el diff modificó (todos si toca migraciones, login, permisos o layout; `--e2e a,b` los elige, `--sin-e2e` los saltea, `--e2e todos` corre todo). Se niega a correr contra la base del usuario (54321/54322).
 3. **Esperar el CI rápido** antes de mergear. Mergear es publicar: Vercel despliega lo que llega a `main`.
-4. **Migración antes que código.** La migración tiene que funcionar con la versión vieja de la app: se sube a la nube (con respaldo previo y `--dry-run`), se comprueba y recién después se mergea.
+4. **Migración antes que código.** La migración tiene que funcionar con la versión vieja de la app: se sube a la nube (con respaldo previo y `--dry-run`), se comprueba y recién después se mergea. Si la versión vieja de la app no funciona con la migración nueva, hay que partir el cambio en dos.
 5. **`main` en rojo frena todo** hasta arreglarlo o marcar el test como intermitente, con su tarea en el ROADMAP.
 6. **Juntar** cambios chicos del mismo tema en un PR para pagar el CI una sola vez; separar la documentación del código cuando se pueda.
 7. Rama `claude/<tema>`, commit, push y PR contra `main`. Checklist del PR:

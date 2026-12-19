@@ -311,7 +311,7 @@ El plan gratuito de Supabase tiene poco espacio de archivos (~1 GB) y un límite
 - **Contexto:** no nos apoyamos en las copias del plan gratuito de Supabase, que no incluye respaldos.
 - **Decisión:** `.github/workflows/respaldo.yml` corre **cada día a las 03:17 (Argentina)** y a pedido (Run workflow): `supabase db dump` (roles, esquema y datos) contra producción, lo comprime, lo **cifra con `age`** y lo guarda 30 días como artefacto de Actions. Después vacía la papelera de más de 30 días. Al conectarse cada día, también evita que Supabase pause el proyecto.
 - **Secretos de GitHub:** `SUPABASE_DB_URL` (Session pooler) y `AGE_RECIPIENT` (llave **pública**: puede cifrar, no abrir). La llave privada la guarda el GM fuera de GitHub. Si falta alguno, el robot **sale en rojo**.
-- **Estado:** funciona desde 2026-12-19. Antes se saltaba la copia sin avisar. La restauración está probada con una llave de prueba ([guía F12c](guias/F12c-restaurar.md)); falta abrir una copia con la llave real.
+- **Estado:** funciona desde 2026-12-19. Antes se saltaba la copia sin avisar. La restauración está probada con una llave de prueba ([guía F12c](guias/F12c-restaurar.md)); la copia diaria se abrió con la llave real el 2026-12-19 (solo abierta y comparada, no restaurada en una base).
 - **Qué no cubre:** los **archivos de Storage** no entran; se bajan con el ZIP del mundo (Ajustes → Respaldo). No hay respaldo al terminar cada sesión ni botón «Respaldar ahora» dentro de la web.
 - **Por qué no un respaldo por cada «Guardar»:** gasta minutos de Actions; el **historial** (ADR-009) ya guarda cada punto de guardado y es lo que sirve para deshacer. El respaldo completo es para catástrofes.
 
