@@ -19,7 +19,7 @@ Sin escritura directa en tablas. Funciones `security definer` que exigen ficha p
 
 ## Primera versión: archivo, IA, vista previa
 
-**Recorrido.** Mi ficha → *Trabajar con mi IA*:
+**Recorrido.** Iniciar sesión → mundo → partida → personaje (con dos en la misma partida, se elige cuál) → Mi ficha → *Trabajar con mi IA*. El jugador conserva el control total de su ficha en la app; la importación es una vía más, nunca obligatoria:
 1. **Descargar** un archivo `.json` con tres partes: instrucciones para la IA, el molde que el jugador ve (clave, nombre, tipo, forma del valor) y los valores actuales. Hay también *Copiar todo* para pegarlo en un chat.
 2. El jugador lo trabaja en su IA con sus notas (Claude Code lee la carpeta; Gemini recibe el texto). La IA devuelve el mismo formato con `valores`, `nuevos` (datos fuera del molde) y `notas`.
 3. **Importar** (subir o pegar). Se valida y se muestra la vista previa en tres listas: **Entra** (campos vacíos o iguales al valor por defecto), **Se pisa** (valor actual → nuevo, sin tildar), **No reconocido** (cada ítem con destino: campo propio, Notas o descartar).
