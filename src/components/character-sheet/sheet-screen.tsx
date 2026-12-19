@@ -498,7 +498,9 @@ export function SheetScreen({
           ...(notes ? { notas: notes } : {}),
         }}
       />
-      {aiFile && <AiPanel file={aiFile} />}
+      {aiFile && (
+        <AiPanel file={aiFile} importHref={`/w/${worldSlug}/fichas/${sheet.id}/importar`} />
+      )}
       {canEdit && effects && (
         <SheetRecipe
           worldSlug={worldSlug}

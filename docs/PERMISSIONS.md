@@ -357,6 +357,7 @@ El simulador **no guarda nada**: corre en el navegador sobre copias de las ficha
 
 ### 5.2c Importar la ficha (spec «ficha con tu IA»)
 
+- `list_sheet_imports` (las últimas 10 tandas, solo cuentas y fechas, nunca los valores anteriores) tiene la misma regla de dueño. La pantalla `/fichas/[id]/importar` da 404 al GM, a un compañero y a «Ver como…».
 - `preview_sheet_import`, `import_sheet` y `undo_sheet_import`: solo el dueño de una ficha de personaje; el GM, un compañero o cualquier otro reciben `42501`.
 - `sheet_imports` y `sheet_import_refs` tienen RLS sin políticas ni permisos directos. No salen en la exportación del mundo.
 - Una clave oculta, archivada, calculada o inexistente responde igual («no reconocido»). La clave de un campo nuevo lleva siempre sufijo al azar. El tope de 300 campos cuenta solo los que el dueño ve. Quien no es GM recibe de `get_sheet` las posiciones numeradas de corrido, y no puede leer `position` ni `config` directo de `sheet_fields`.

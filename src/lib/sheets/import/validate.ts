@@ -35,20 +35,28 @@ export type ValueLine = {
   value: Record<string, unknown>;
   /** El valor no corresponde al tipo del campo. */
   invalid: boolean;
+  /** Lo que escribió la IA, tal cual (para pasarlo a Notas si no sirve). */
+  raw: unknown;
 };
 
 export type NewLine = {
+  ref: string | null;
   name: string;
   kind: ImportKind | null;
   value: Record<string, unknown> | null;
   invalid: boolean;
+  raw: unknown;
 };
 
 export type ParsedImport = {
   values: ValueLine[];
   /** Claves que no están en el molde visible: oculta, archivada o inexistente se ven igual. */
   unknown: string[];
+  /** Lo mismo con su valor (recortado: es texto de la IA), para pasarlo a Notas. */
+  unknownEntries: { key: string; raw: unknown }[];
   newFields: NewLine[];
+  /** El nombre de la tanda que puso la IA, si lo puso. */
+  batch: string | null;
   /** Siempre una lista: un texto largo ya viene partido en notas de hasta 20 000. */
   notes: Note[];
   /** Alguna línea es inválida: no se puede guardar hasta quitarla. */
@@ -131,10 +139,12 @@ export function parseAiResponse(
   const targets = new Map(context.targets.map((target) => [target.key, target.kind]));
   const values: ValueLine[] = [];
   const unknown: string[] = [];
+  const unknownEntries: { key: string; raw: unknown }[] = [];
   for (const [key, raw] of entries) {
     const kind = targets.get(key);
     if (!kind) {
       unknown.push(shortKey(key));
+      unknownEntries.push({ key: shortKey(key), raw });
       continue;
     }
     const parsed = fieldValueSchema(kind).safeParse(raw);
@@ -143,6 +153,7 @@ export function parseAiResponse(
       kind,
       value: parsed.success ? (parsed.data as Record<string, unknown>) : {},
       invalid: !parsed.success,
+      raw,
     });
   }
 
@@ -150,14 +161,16 @@ export function parseAiResponse(
     const item = newFieldSchema.safeParse(raw);
     if (!item.success) {
       const name = isObject(raw) && typeof raw.nombre === "string" ? raw.nombre.slice(0, 60) : "";
-      return { name, kind: null, value: null, invalid: true };
+      return { ref: null, name, kind: null, value: null, invalid: true, raw };
     }
     const parsed = fieldValueSchema(item.data.tipo).safeParse(item.data.valor);
     return {
+      ref: item.data.ref ?? null,
       name: item.data.nombre,
       kind: item.data.tipo,
       value: parsed.success ? (parsed.data as Record<string, unknown>) : null,
       invalid: !parsed.success,
+      raw,
     };
   });
 
@@ -166,7 +179,9 @@ export function parseAiResponse(
     value: {
       values,
       unknown,
+      unknownEntries,
       newFields,
+      batch: shape.data.tanda?.trim() || null,
       notes,
       hasErrors: values.some((line) => line.invalid) || newFields.some((line) => line.invalid),
     },

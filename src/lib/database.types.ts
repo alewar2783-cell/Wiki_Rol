@@ -3121,6 +3121,18 @@ isOneToOne: false
               "id": string,"name": string
             }[]
                            },
+"import_notion_batch":
+{ Args: { "p_batch": Json,"p_import_id": string,"p_move_id": string,"p_participation_id": string,"p_seq": number }; Returns: Json
+                           },
+"notion_imports_list":
+{ Args: { "p_participation_id": string }; Returns: Json
+                           },
+"undo_notion_import":
+{ Args: { "p_import_id": string }; Returns: Json
+                           },
+"list_sheet_imports":
+{ Args: { "p_sheet_id": string }; Returns: Json
+                           },
 "list_timelines":
 { Args: { "p_as_participation"?: string,"p_world_id": string }; Returns: Json
                            },
