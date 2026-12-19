@@ -48,7 +48,7 @@
 }
 
 .leaflet-container a.wiki-map-pin:focus-visible {
-  outline: 2px solid var(--wiki-accent, #e2a44f);
+  outline: 2px solid var(--wiki-accent, #d4a24c);
   outline-offset: 3px;
 }
 
@@ -94,7 +94,7 @@
 
 .wiki-map-pin-wrap.is-selected .wiki-map-pin {
   box-shadow:
-    0 0 0 3px var(--wiki-accent, #e2a44f),
+    0 0 0 3px var(--wiki-accent, #d4a24c),
     0 0 0 5px rgb(255 255 255 / 0.95),
     0 2px 8px rgb(0 0 0 / 0.6);
 }
