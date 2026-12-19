@@ -2,19 +2,34 @@
 # Si algo falla, GitHub marca el commit con una ❌ y te avisa por email.
 name: CI
 
+# Qué corre y cuándo (los minutos gratis de GitHub Actions son pocos: ~2 000 al mes):
+#   - Cada PR de código: App, Base de datos y SOLO el test canario (e2e/canary.spec.ts).
+#   - Cada subida a main: App y Base (rápidos). El canario ya corrió en el PR; no se paga dos veces.
+#   - Una vez por semana (lunes) y cuando lo pides con el botón "Run workflow": la suite e2e COMPLETA.
+#   - Un PR que solo toca documentación, scripts de medición o el respaldo no levanta ni base ni navegador.
 on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: "43 7 * * 1" # lunes 04:43 en Argentina (07:43 UTC)
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: "Qué e2e correr"
+        type: choice
+        options: [completa, canario]
+        default: completa
 
-# Si subes dos veces seguidas, cancela la revisión vieja
+# Si subes dos veces seguidas, cancela la revisión vieja (la corrida semanal/manual no se cancela
+# por una subida a main: por eso el nombre del evento va en el grupo)
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  # Mira qué archivos cambió el PR. Si solo tocó documentación o scripts de medición, no hace falta
-  # levantar la base ni el navegador (e2e, ~30-40 min): "App" ya corre los tests de esos scripts.
+  # Mira qué archivos cambió el PR. Si solo tocó documentación, scripts de medición o el respaldo
+  # diario, no hace falta levantar la base ni el navegador: "App" ya corre los tests de esos scripts.
   cambios:
     name: Qué cambió
     runs-on: ubuntu-latest
@@ -32,8 +47,8 @@ jobs:
           git fetch --no-tags origin "${{ github.base_ref }}"
           cambiados=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
           echo "$cambiados"
-          # Cualquier archivo que NO sea documentación ni scripts/rendimiento cuenta como código
-          if echo "$cambiados" | grep -Evq '^(docs/|scripts/rendimiento/|.*\.md$)'; then
+          # Cualquier archivo que NO sea documentación, scripts/rendimiento ni el respaldo cuenta como código
+          if echo "$cambiados" | grep -Evq '^(docs/|scripts/rendimiento/|\.github/workflows/respaldo\.yml$|.*\.md$)'; then
             echo "codigo=true" >> "$GITHUB_OUTPUT"
           else
             echo "codigo=false" >> "$GITHUB_OUTPUT"
@@ -41,6 +56,8 @@ jobs:
 
   app:
     name: App (formato, lint, tipos, tests, build)
+    # La corrida semanal/manual es solo e2e: App y Base ya corrieron en la subida a main
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -59,7 +76,7 @@ jobs:
   database:
     name: Base de datos (migraciones y tests de seguridad pgTAP)
     needs: cambios
-    if: needs.cambios.outputs.codigo == 'true'
+    if: needs.cambios.outputs.codigo == 'true' && (github.event_name == 'push' || github.event_name == 'pull_request')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -71,11 +88,23 @@ jobs:
       - run: supabase test db
 
   e2e:
-    name: Test canario (e2e con Playwright, PERMISSIONS §9.2)
+    name: e2e (canario en cada PR, completa cada semana)
     needs: cambios
-    if: needs.cambios.outputs.codigo == 'true'
+    # No en las subidas a main: el canario ya corrió en el PR y la completa corre sola cada semana
+    if: github.event_name != 'push' && needs.cambios.outputs.codigo == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      # PR → solo el canario. Semanal o a pedido → todo (o el canario si lo eliges en el botón).
+      E2E_ARCHIVOS: ${{ (github.event_name == 'pull_request' || inputs.suite == 'canario') && 'e2e/canary.spec.ts' || '' }}
     steps:
+      # El runner trae ~14 GB libres y las imágenes de Supabase, el navegador y las trazas de
+      # Playwright los llenaban (ENOSPC en el PR 82 y otras corridas). Se borra lo que no usamos.
+      - name: Liberar disco
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          df -h /
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
@@ -100,7 +129,12 @@ jobs:
           } >> "$GITHUB_ENV"
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm exec playwright test
+      # Sin comillas a propósito: vacío = toda la suite; con valor = ese archivo
+      # shellcheck disable=SC2086
+      - run: pnpm exec playwright test $E2E_ARCHIVOS
+      - name: Disco al terminar
+        if: always()
+        run: df -h /
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

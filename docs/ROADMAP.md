@@ -266,7 +266,7 @@ Lo que falta, ordenado por lo que conviene hacer primero. Cada ítem es una entr
 15. La lista de fichas del GM muestra valores sin efectos (Fichas, parte 3).
 16. Menores aplazados de F12a (guardián del orden, escape de Markdown, conteos con papelera…), F12b (foco del diálogo, textos con ` | `, `'=`…) y F12e (guarda del jugador después de medir, selector laxo); el detalle está en las notas de cada PR.
 17. Preguntas abiertas de [QUESTIONS.md](QUESTIONS.md) (X-07, Q-01..03, A-04, A-08, A-12, R-08…): cerrar o descartar las que ya no importan.
-18. **CI más rápido:** repartir los e2e (hoy 1 trabajador, ~35 min) en varias máquinas en paralelo. Ya se saltan cuando un PR solo toca documentación o `scripts/rendimiento/`.
+18. **CI más barato (hecho 2026-12-19):** el PR corre App, Base y solo el canario; la suite completa, los lunes y a pedido. Repartir los e2e en varias máquinas se descartó: gasta más minutos.
 
 ---
 

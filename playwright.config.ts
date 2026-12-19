@@ -19,7 +19,8 @@ export default defineConfig({
   expect: { timeout: 20_000 },
   use: {
     baseURL,
-    trace: "retain-on-failure",
+    // En CI la traza solo se graba al reintentar: grabar todas llenó el disco del runner (ENOSPC)
+    trace: process.env.CI ? "on-first-retry" : "retain-on-failure",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
