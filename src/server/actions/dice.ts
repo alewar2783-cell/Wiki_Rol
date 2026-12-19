@@ -8,6 +8,7 @@ import type { Json } from "@/lib/database.types";
 import { type RollEntry, type RollRow, type SessionRef, toRollEntry } from "@/lib/dice/log";
 import {
   applyModifiers,
+  defaultVisibility,
   modifierSchema,
   resolveVariables,
   rollVisibilities,
@@ -38,7 +39,8 @@ const rollInput = z.object({
   /** La ficha del botón: sus campos son las variables, y la tirada queda en su página. */
   sourceSheetId: z.uuid().optional(),
   modifiers: z.array(modifierSchema).max(10).default([]),
-  visibility: z.enum(rollVisibilities).default("all"),
+  /** Sin elegir: secreta si tira el GM, para toda la partida si tira un jugador. */
+  visibility: z.enum(rollVisibilities).optional(),
   /** Repetir la tirada N veces (DICE-04). */
   repeat: z.number().int().min(1).max(10).default(1),
 });
@@ -118,7 +120,7 @@ export async function rollDice(raw: RollInput): Promise<RollOutcome> {
         : (label ?? ""),
       p_modifiers: modifiers as unknown as Json,
       ...(pageId ? { p_source_page_id: pageId } : {}),
-      p_visibility: visibility,
+      p_visibility: visibility ?? defaultVisibility(world.myRole === "gm"),
     });
     if (error) {
       if (error.message === "no_playthrough") {

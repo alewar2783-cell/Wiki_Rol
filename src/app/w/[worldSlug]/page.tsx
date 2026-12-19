@@ -1,4 +1,10 @@
-import { Clapperboard, Crown, ScrollText, Swords, UserSquare, Users } from "lucide-react";
+import { UserIcon } from "@/components/icons/user";
+import { CrownIcon } from "@/components/icons/crown";
+import { FilmSlateIcon } from "@/components/icons/film-slate";
+import { IdentificationCardIcon } from "@/components/icons/identification-card";
+import { ScrollIcon } from "@/components/icons/scroll";
+import { SwordIcon } from "@/components/icons/sword";
+import { UsersThreeIcon } from "@/components/icons/users-three";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -63,12 +69,16 @@ async function WorldContent({ params }: { params: Promise<{ worldSlug: string }>
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-8">
       <header className="flex flex-col gap-2">
-        <h1 className="font-display text-wiki-accent text-3xl font-bold md:text-4xl">
+        <h1 className="font-display text-wiki-title text-3xl font-bold md:text-4xl">
           {world.name}
         </h1>
         {world.description && <p className="text-wiki-muted">{world.description}</p>}
         <p className="text-wiki-muted flex items-center gap-1 text-sm">
-          {isGm ? <Crown size={14} className="text-wiki-accent" /> : <Users size={14} />}
+          {isGm ? (
+            <CrownIcon size={14} className="text-wiki-decor" />
+          ) : (
+            <UsersThreeIcon size={14} />
+          )}
           {isGm ? es.worlds.youAreGm : es.worlds.youArePlayer}
         </p>
       </header>
@@ -224,7 +234,7 @@ function PlaythroughCard({
     <div className="border-wiki-border bg-wiki-canvas rounded-wiki flex flex-col gap-2 border p-3">
       <div className="flex items-center justify-between gap-2">
         <span className="flex items-center gap-2 font-bold">
-          <Swords size={14} className="text-wiki-accent" />
+          <SwordIcon size={14} className="text-wiki-decor" />
           {playthrough.name}
         </span>
         <span className="text-wiki-muted text-xs">
@@ -242,7 +252,8 @@ function PlaythroughCard({
               className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5"
             >
               <span>
-                🧝 {participant.characterName}
+                <UserIcon size={14} className="text-wiki-muted mr-1 inline align-[-2px]" />
+                {participant.characterName}
                 {participant.playerName && (
                   <span className="text-wiki-muted text-xs">
                     {" "}
@@ -256,7 +267,7 @@ function PlaythroughCard({
                   href={`/w/${worldSlug}/fichas/${participant.sheetId}`}
                   className="text-wiki-link flex items-center gap-0.5 text-xs hover:underline"
                 >
-                  <UserSquare size={12} aria-hidden /> {es.playerSheets.sheet}
+                  <IdentificationCardIcon size={12} aria-hidden /> {es.playerSheets.sheet}
                 </Link>
               ) : (
                 manageSessions &&
@@ -380,7 +391,7 @@ function Sessions({
                   href={pageHref(worldSlug, session.summaryPageId)}
                   className="text-wiki-link flex items-center gap-0.5 text-xs hover:underline"
                 >
-                  <ScrollText size={12} aria-hidden /> {es.sessions.summary}
+                  <ScrollIcon size={12} aria-hidden /> {es.sessions.summary}
                 </Link>
               )}
               {/* El informe sale de la auditoría: solo el GM (AUDIT-06) */}
@@ -389,7 +400,7 @@ function Sessions({
                   href={`/w/${worldSlug}/sesiones/${session.id}`}
                   className="text-wiki-link flex items-center gap-0.5 text-xs hover:underline"
                 >
-                  <Clapperboard size={12} aria-hidden /> {es.sessions.report}
+                  <FilmSlateIcon size={12} aria-hidden /> {es.sessions.report}
                 </Link>
               )}
             </li>
@@ -461,7 +472,7 @@ function Members({ world }: { world: WorldDetail }) {
             key={member.userId}
             className="border-wiki-border bg-wiki-panel flex items-center gap-2 rounded-full border px-3 py-1 text-sm"
           >
-            {member.role === "gm" && <Crown size={12} className="text-wiki-accent" />}
+            {member.role === "gm" && <CrownIcon size={12} className="text-wiki-decor" />}
             {member.displayName}
             <span className="text-wiki-muted text-xs">
               {member.role === "gm" ? es.worlds.roleGm : es.worlds.rolePlayer}

@@ -1,4 +1,6 @@
-import { Minus, Plus } from "lucide-react";
+import { LockSimpleIcon } from "@/components/icons/lock-simple";
+import { MinusIcon } from "@/components/icons/minus";
+import { PlusIcon } from "@/components/icons/plus";
 import type { MouseEvent, ReactNode } from "react";
 import { LOCKED, type Locked } from "@/engines/formula/evaluate";
 import type { Result } from "@/engines/formula/parse";
@@ -39,8 +41,8 @@ export function ResultText({ result }: { result: Result<number | Locked> }) {
   }
   if (result.value === LOCKED) {
     return (
-      <span title={es.sheet.lockedHint} aria-label={es.sheet.lockedHint}>
-        🔒
+      <span title={es.sheet.lockedHint}>
+        <LockSimpleIcon size={14} aria-label={es.sheet.lockedHint} role="img" className="inline" />
       </span>
     );
   }
@@ -92,7 +94,7 @@ export function CounterBlock({
           disabled={stepCounter(counter, -1) === counter.value}
           onClick={() => onChange(stepCounter(counter, -1))}
         >
-          <Minus size={16} />
+          <MinusIcon size={16} />
         </StepButton>
       )}
       <span className="min-w-10 text-center text-xl tabular-nums">
@@ -109,7 +111,7 @@ export function CounterBlock({
           disabled={stepCounter(counter, 1) === counter.value}
           onClick={() => onChange(stepCounter(counter, 1))}
         >
-          <Plus size={16} />
+          <PlusIcon size={16} />
         </StepButton>
       )}
     </div>
@@ -158,7 +160,7 @@ export function ProgressBlock({
             disabled={progress.value <= 0}
             onClick={() => onChange(Math.max(0, progress.value - 1))}
           >
-            <Minus size={16} />
+            <MinusIcon size={16} />
           </StepButton>
         )}
         <span className="tabular-nums">
@@ -178,7 +180,7 @@ export function ProgressBlock({
               )
             }
           >
-            <Plus size={16} />
+            <PlusIcon size={16} />
           </StepButton>
         )}
       </div>

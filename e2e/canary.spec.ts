@@ -52,7 +52,7 @@ async function newSection(page: Page, folderUrl: string, title: string, text: st
   return section;
 }
 
-/** El segundo párrafo de una sección pasa a ser privado (⋮⋮ → 🔒 Privado, F6.2). */
+/** El segundo párrafo de una sección pasa a ser privado (⋮⋮ → Privado, F6.2). */
 async function makeSecondPrivate(page: Page, section: Locator) {
   await section
     .getByRole("button", { name: "Opciones del bloque (arrastra para mover)" })
@@ -82,7 +82,7 @@ async function playAs(page: Page, label: string) {
   if ((await select.locator("option:checked").textContent())?.includes(label)) return;
   await Promise.all([
     page.waitForResponse((response) => response.request().method() === "POST"),
-    select.selectOption({ label: `🧝 ${label}` }),
+    select.selectOption({ label }),
   ]);
 }
 
@@ -519,7 +519,7 @@ test("el GM inicia y termina la sesión y la partida lo ve al instante", async (
   if (!(await current.locator("option:checked").textContent())?.includes("Los Lobos")) {
     await Promise.all([
       gm.waitForResponse((response) => response.request().method() === "POST"),
-      current.selectOption({ label: "⚔ La guerra del norte · Los Lobos" }),
+      current.selectOption({ label: "La guerra del norte · Los Lobos" }),
     ]);
     // El panel de dados vuelve a empezar al cambiar de partida: se abre con la página ya al día
     await gm.reload();
@@ -593,11 +593,7 @@ test("Ana usa su ficha y Bruno lo ve en directo; el GM crea la ficha de Tork", a
   await gm.goto("/w/eldoria");
   // (la fila de Tork en su partida, no "La deuda de Tork" del árbol)
   const torkRow = (page: Page) =>
-    page
-      .getByRole("main")
-      .getByRole("listitem")
-      .filter({ hasText: /🧝 Tork/ })
-      .first();
+    page.getByRole("main").getByRole("listitem").filter({ hasText: /Tork/ }).first();
   const tork = torkRow(gm);
   const create = tork.getByRole("button", { name: /Crear ficha/ });
   // (con la página ya lista: un clic antes de tiempo no llega al formulario)
@@ -639,7 +635,7 @@ test("DoD F5: en el móvil, Ana tira desde su ficha y todos lo ven bajo «Sesió
   if (!(await current.locator("option:checked").textContent())?.includes("Los Lobos")) {
     await Promise.all([
       gm.waitForResponse((response) => response.request().method() === "POST"),
-      current.selectOption({ label: "⚔ La guerra del norte · Los Lobos" }),
+      current.selectOption({ label: "La guerra del norte · Los Lobos" }),
     ]);
     await gm.reload();
   }
@@ -683,11 +679,20 @@ test("DoD F5: en el móvil, Ana tira desde su ficha y todos lo ven bajo «Sesió
   );
   await expect(tonight).toContainText("Tirar STR", { timeout: 15_000 });
 
-  // El GM tira en secreto: Bruno solo sabe que tiró
-  await gmDice.locator("summary", { hasText: "Modificadores" }).click();
-  await gmDice.getByLabel("Quién la ve").selectOption({ label: "Secreta (solo tú)" });
+  // El GM tira sin tocar nada: es secreta y Bruno solo sabe que tiró
+  const showIt = gmDice.getByRole("checkbox", { name: "Mostrar a los jugadores" });
+  await expect(showIt).not.toBeChecked();
   await gmDice.getByRole("button", { name: "Tirar 1d20" }).click();
-  await expect(tonight.getByText("El GM tiró en secreto")).toBeVisible({ timeout: 15_000 });
+  const secret = tonight.getByRole("listitem").filter({ hasText: "El GM tiró en secreto" });
+  // (solo el aviso y la hora: ni dado, ni fórmula, ni resultado)
+  await expect(secret).toHaveText(/^\s*El GM tiró en secreto\s*\d{1,2}:\d{2}\D*$/, {
+    timeout: 15_000,
+  });
+
+  // Con la casilla tildada, esa tirada sí la ve Bruno
+  await showIt.check();
+  await gmDice.getByRole("button", { name: "Tirar 1d12" }).click();
+  await expect(tonight).toContainText("1d12", { timeout: 15_000 });
 
   // Al terminar, el informe de la sesión lo recoge todo
   await gmDice.getByRole("button", { name: "Terminar sesión" }).click();
@@ -699,7 +704,7 @@ test("DoD F5: en el móvil, Ana tira desde su ficha y todos lo ven bajo «Sesió
     .filter({ hasText: night })
     .getByRole("link", { name: "Informe" })
     .click();
-  const report = gm.getByRole("region", { name: /Tiradas \(2\)/ });
+  const report = gm.getByRole("region", { name: /Tiradas \(3\)/ });
   await expect(report).toContainText("Lyra (Ana) · Tirar STR");
   await expect(report).toContainText("(Secreta)");
   await gm.getByRole("link", { name: "Ver todos los cambios de la sesión" }).click();
@@ -967,7 +972,7 @@ test("DoD v1.0: una noche de partida con diario, solicitudes y avisos, sin fugas
   if (!(await current.locator("option:checked").textContent())?.includes("Los Lobos")) {
     await Promise.all([
       gm.waitForResponse((response) => response.request().method() === "POST"),
-      current.selectOption({ label: "⚔ La guerra del norte · Los Lobos" }),
+      current.selectOption({ label: "La guerra del norte · Los Lobos" }),
     ]);
     await gm.reload();
   }

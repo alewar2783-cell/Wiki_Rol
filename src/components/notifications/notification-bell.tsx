@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell } from "lucide-react";
+import { BellIcon } from "@/components/icons/bell";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState, useTransition } from "react";
@@ -102,7 +102,7 @@ export function NotificationBell({ worldSlug }: { worldSlug: string }) {
         aria-expanded={open}
         className="text-wiki-muted hover:text-wiki-text rounded-wiki relative p-2"
       >
-        <Bell size={20} />
+        <BellIcon size={20} />
         {count > 0 && (
           <span
             aria-hidden

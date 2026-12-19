@@ -1,4 +1,5 @@
-import { AlertTriangle, FileText } from "lucide-react";
+import { FileTextIcon } from "@/components/icons/file-text";
+import { WarningIcon } from "@/components/icons/warning";
 import Link from "next/link";
 import { es } from "@/i18n/es";
 import { crumbsLabel } from "@/lib/links/mentions";
@@ -34,12 +35,12 @@ export function PagePreviewCardView({
             <div>
               <Link
                 href={pageHref(worldSlug, preview.id, preview.title)}
-                className="font-display text-wiki-accent flex items-center gap-2 text-lg font-bold hover:underline"
+                className="font-display text-wiki-title flex items-center gap-2 text-lg font-bold hover:underline"
               >
                 {hasPageIcon(preview.icon) ? (
                   <PageIconView icon={preview.icon} worldSlug={worldSlug} />
                 ) : (
-                  <FileText size={16} />
+                  <FileTextIcon size={16} />
                 )}
                 <span className="min-w-0 truncate">{preview.title}</span>
               </Link>
@@ -49,7 +50,7 @@ export function PagePreviewCardView({
             </div>
             {!preview.knownByActive && (
               <p className="flex items-center gap-1 text-xs text-[var(--vis-unknown)]">
-                <AlertTriangle size={12} /> {es.pages.unknownBanner}
+                <WarningIcon size={12} /> {es.pages.unknownBanner}
               </p>
             )}
             {preview.summary && <p className="line-clamp-4 text-sm">{preview.summary}</p>}

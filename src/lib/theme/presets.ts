@@ -1,7 +1,7 @@
-import { FACTORY_THEME } from "./defaults";
+import { FACTORY_THEME, LEGACY_FACTORY_THEME } from "./defaults";
 import type { Theme, ThemeBackground } from "./schema";
 
-// Los nueve estilos listos (THEME-08). Son solo datos: un estilo no trae imagen de fondo (la imagen es de cada mundo).
+// Los diez estilos listos (THEME-08). Son solo datos: un estilo no trae imagen de fondo (la imagen es de cada mundo).
 // Una prueba comprueba que todos cumplen AA y validan contra el esquema.
 
 export type ThemePreset = {
@@ -14,12 +14,22 @@ const flat = { fit: "cover", veil: 70, fixed: true } as const;
 
 export const THEME_PRESETS: ThemePreset[] = [
   {
-    id: "fantasia-oscura",
-    name: "Fantasía oscura",
+    id: "noche-azul",
+    name: "Noche azul",
     theme: {
       colors: FACTORY_THEME.colors,
       fonts: FACTORY_THEME.fonts,
       shape: FACTORY_THEME.shape,
+      background: flat,
+    },
+  },
+  {
+    id: "fantasia-oscura",
+    name: "Fantasía oscura",
+    theme: {
+      colors: LEGACY_FACTORY_THEME.colors,
+      fonts: LEGACY_FACTORY_THEME.fonts,
+      shape: LEGACY_FACTORY_THEME.shape,
       background: flat,
     },
   },

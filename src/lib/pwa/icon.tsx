@@ -2,8 +2,8 @@ import { ImageResponse } from "next/og";
 
 // El ícono de la app instalada (F12d): las iniciales «WR» en dorado dentro de un círculo, sobre el fondo oscuro del
 // tema por defecto. Se dibuja con código (sin archivos de imagen). Para cambiarlo por el tuyo, editá esta función.
-const BACKGROUND = "#14161c";
-const GOLD = "#d4a24c";
+const BACKGROUND = "#090f1a";
+const GOLD = "#e2a44f";
 
 /**
  * `maskable`: Android recorta el ícono con la forma que elige el celular (círculo, gota, cuadrado redondeado), así que

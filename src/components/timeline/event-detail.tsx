@@ -1,4 +1,4 @@
-import { X } from "lucide-react";
+import { XIcon } from "@/components/icons/x";
 import { RequestInfo } from "@/components/requests/request-info";
 import type { Calendar } from "@/engines/calendar";
 import { es } from "@/i18n/es";
@@ -49,7 +49,7 @@ export function EventDetail({
           onClick={onClose}
           className="text-wiki-muted hover:text-wiki-text rounded-wiki shrink-0 p-2"
         >
-          <X size={16} />
+          <XIcon size={16} />
         </button>
       </div>
       <p className="text-wiki-muted flex flex-wrap gap-x-2 text-sm">

@@ -29,7 +29,7 @@ async function JoinContent({ params }: { params: Promise<{ code: string }> }) {
   if (!profile) {
     return (
       <>
-        <h1 className="font-display text-wiki-accent text-3xl font-bold">{es.invites.joinTitle}</h1>
+        <h1 className="font-display text-wiki-title text-3xl font-bold">{es.invites.joinTitle}</h1>
         <p className="text-wiki-muted">{es.invites.signInFirst}</p>
         <Link
           href={`/?next=${encodeURIComponent(`/unirse/${code}`)}`}
@@ -58,10 +58,10 @@ async function JoinContent({ params }: { params: Promise<{ code: string }> }) {
 
   return (
     <>
-      <h1 className="font-display text-wiki-accent text-3xl font-bold">{es.invites.joinTitle}</h1>
+      <h1 className="font-display text-wiki-title text-3xl font-bold">{es.invites.joinTitle}</h1>
       <p className="text-wiki-muted">{es.invites.joinIntro}</p>
       <div className="border-wiki-border bg-wiki-panel rounded-wiki flex flex-col gap-1 border p-4">
-        <p className="font-display text-wiki-accent text-2xl font-bold">{preview.worldName}</p>
+        <p className="font-display text-wiki-title text-2xl font-bold">{preview.worldName}</p>
         <p className="text-sm">
           <span className="text-wiki-muted">{es.invites.joinCampaign}:</span> {preview.campaignName}
         </p>

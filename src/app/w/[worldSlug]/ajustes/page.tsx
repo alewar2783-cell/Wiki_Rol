@@ -1,4 +1,6 @@
-import { Crown, Settings, Swords } from "lucide-react";
+import { CrownIcon } from "@/components/icons/crown";
+import { GearSixIcon } from "@/components/icons/gear-six";
+import { SwordIcon } from "@/components/icons/sword";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -89,8 +91,8 @@ async function SettingsContent({ params }: { params: Promise<{ worldSlug: string
 
   return (
     <div className="mx-auto flex max-w-[var(--canvas-max-width)] flex-col gap-6">
-      <h1 className="font-display text-wiki-accent flex items-center gap-3 text-3xl font-bold">
-        <Settings size={28} /> {es.settings.title}
+      <h1 className="font-display text-wiki-title flex items-center gap-3 text-3xl font-bold">
+        <GearSixIcon size={28} /> {es.settings.title}
       </h1>
 
       <Section title={es.settings.worldSection}>
@@ -168,7 +170,7 @@ async function SettingsContent({ params }: { params: Promise<{ worldSlug: string
                     className="flex flex-wrap items-center justify-between gap-2"
                   >
                     <span className="flex items-center gap-2 text-sm">
-                      <Swords size={12} className="text-wiki-accent" /> {playthrough.name}
+                      <SwordIcon size={12} className="text-wiki-decor" /> {playthrough.name}
                     </span>
                     <span className="flex flex-wrap items-center justify-end gap-3">
                       <StatusSelect
@@ -249,7 +251,7 @@ async function SettingsContent({ params }: { params: Promise<{ worldSlug: string
         <ul className="divide-wiki-border flex flex-col divide-y">
           {world.members.map((member) => (
             <li key={member.userId} className="flex items-center gap-2 py-2 text-sm">
-              {member.role === "gm" && <Crown size={12} className="text-wiki-accent" />}
+              {member.role === "gm" && <CrownIcon size={12} className="text-wiki-decor" />}
               <span className="flex-1">{member.displayName}</span>
               <span className="text-wiki-muted text-xs">
                 {member.role === "gm" ? es.worlds.roleGm : es.worlds.rolePlayer}

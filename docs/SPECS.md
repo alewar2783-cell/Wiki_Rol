@@ -359,7 +359,7 @@ Los jugadores piden acceso a información que su personaje debería conocer (vie
 | ID | Requisito | Prio |
 |---|---|---|
 | LOG-01 | Panel **de la partida** compartido en tiempo real con: quién tiró (jugador + personaje), desde qué botón/página, fórmula, desglose por dado, modificadores aplicados, total, hora. | P1 |
-| LOG-02 | **Tiradas ocultas del GM**: solo el GM las ve (los jugadores ven "El GM tiró en secreto" ❓ o nada). | P1 |
+| LOG-02 | **Tiradas ocultas del GM**: son así por defecto; solo el GM las ve, salvo que tilde «Mostrar a los jugadores» (los jugadores ven "El GM tiró en secreto" ❓ o nada). | P1 |
 | LOG-03 | Tiradas "solo para mí y el GM" para jugadores (tirada privada). ❓ | P2 |
 | LOG-04 | Resaltar críticos/pifias (máximo/mínimo natural en d20, configurable). | P2 |
 | LOG-05 | Historial persistente **por partida**, paginado y **agrupado por sesión de juego**; el GM puede limpiarlo. | P1 |

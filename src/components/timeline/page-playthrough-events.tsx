@@ -1,4 +1,4 @@
-import { CalendarDays } from "lucide-react";
+import { CalendarBlankIcon } from "@/components/icons/calendar-blank";
 import Link from "next/link";
 import { type Calendar, formatDate } from "@/engines/calendar";
 import { es } from "@/i18n/es";
@@ -75,7 +75,7 @@ export function PagePlaythroughEvents({
             id={index === 0 ? "page-playthrough-title" : undefined}
             className="flex items-center gap-2 text-lg font-bold"
           >
-            <CalendarDays size={18} aria-hidden className="text-wiki-muted shrink-0" />
+            <CalendarBlankIcon size={18} aria-hidden className="text-wiki-muted shrink-0" />
             {group.title}
           </h2>
           <EventList worldSlug={worldSlug} events={group.list} calendars={calendars} />

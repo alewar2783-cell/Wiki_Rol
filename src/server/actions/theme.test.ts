@@ -41,10 +41,11 @@ describe("saveTheme", () => {
       p_world_id: "world-id",
       p_campaign_id: null,
       p_colors: worldTheme.colors,
-      p_fonts: worldTheme.fonts,
+      // las letras de la app no se escriben: la base no las conoce y un campo ausente las trae de la fábrica
+      p_fonts: {},
       p_shape: worldTheme.shape,
       p_background: worldTheme.background,
-      p_preset: "x",
+      p_preset: "x@2",
     });
   });
 
@@ -59,8 +60,20 @@ describe("saveTheme", () => {
       p_fonts: {},
       p_shape: {},
       p_background: {},
-      p_preset: null,
+      p_preset: "@2",
     });
+  });
+
+  test("no se puede guardar una letra de la app donde habría que escribirla", async () => {
+    mocks.getResolvedTheme.mockResolvedValue({
+      ...worldTheme,
+      fonts: { display: "lora", body: "inter" },
+    });
+    expect(await saveTheme({ worldSlug, campaignId, theme: worldTheme })).toEqual({
+      ok: false,
+      error: es.theme.errors.appFont,
+    });
+    expect(mocks.rpc).not.toHaveBeenCalled();
   });
 
   test("una campaña sin cambios vuelve a heredar todo", async () => {

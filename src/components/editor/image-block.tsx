@@ -1,6 +1,8 @@
 "use client";
 
-import { ImagePlus, Loader2, Undo2 } from "lucide-react";
+import { ArrowUUpLeftIcon } from "@/components/icons/arrow-u-up-left";
+import { CircleNotchIcon } from "@/components/icons/circle-notch";
+import { ImageIcon } from "@/components/icons/image";
 import { useState } from "react";
 import { es } from "@/i18n/es";
 import type { ImageInfo } from "@/server/queries/assets";
@@ -77,7 +79,11 @@ export function ImageBlock({
             uploading ? "pointer-events-none opacity-60" : ""
           }`}
         >
-          {uploading ? <Loader2 size={20} className="animate-spin" /> : <ImagePlus size={20} />}
+          {uploading ? (
+            <CircleNotchIcon size={20} className="animate-spin" />
+          ) : (
+            <ImageIcon size={20} />
+          )}
           <span className="flex flex-col">
             <span className="font-bold">
               {uploading ? es.blocks.imageUploading : es.blocks.imagePick}
@@ -134,7 +140,7 @@ export function ImageBlock({
               onClick={() => void revert()}
               className="border-wiki-border bg-wiki-panel hover:bg-wiki-canvas rounded-wiki inline-flex items-center gap-1 border px-2 py-1 text-xs disabled:opacity-60"
             >
-              <Undo2 size={12} aria-hidden />{" "}
+              <ArrowUUpLeftIcon size={12} aria-hidden />{" "}
               {reverting ? es.imageEditor.reverting : es.imageEditor.revertImage}
             </button>
           )}

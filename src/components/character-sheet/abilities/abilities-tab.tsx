@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { PlusIcon } from "@/components/icons/plus";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -52,7 +52,7 @@ function NewAbilityForm({
         onClick={() => setOpen(true)}
         className="text-wiki-link flex items-center gap-1 text-sm hover:underline"
       >
-        <Plus size={14} aria-hidden /> {es.abilities.newAbility}
+        <PlusIcon size={14} aria-hidden /> {es.abilities.newAbility}
       </button>
     );
   }

@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
-import { Crown, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { ArrowCounterClockwiseIcon } from "@/components/icons/arrow-counter-clockwise";
+import { CrownIcon } from "@/components/icons/crown";
+import { PlusIcon } from "@/components/icons/plus";
+import { TrashIcon } from "@/components/icons/trash";
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -22,7 +25,7 @@ export default function PanelPage() {
   return (
     <AppShell>
       <div className="mx-auto max-w-2xl">
-        <h1 className="font-display text-wiki-accent mb-6 text-3xl font-bold">{es.panel.title}</h1>
+        <h1 className="font-display text-wiki-title mb-6 text-3xl font-bold">{es.panel.title}</h1>
         <Suspense fallback={<p className="text-wiki-muted">{es.panel.loading}</p>}>
           <Welcome />
         </Suspense>
@@ -72,7 +75,7 @@ async function Welcome() {
             href="/mundos/nuevo"
             className="bg-wiki-accent text-wiki-bg rounded-wiki flex items-center gap-1 px-3 py-2 text-sm font-bold hover:brightness-110"
           >
-            <Plus size={16} />
+            <PlusIcon size={16} />
             {es.worlds.create}
           </Link>
         </div>
@@ -93,7 +96,7 @@ async function TrashedWorlds() {
   return (
     <section className="flex flex-col gap-2">
       <h2 className="flex items-center gap-2 text-lg font-bold">
-        <Trash2 size={18} /> {es.trash.worldsTitle}
+        <TrashIcon size={18} /> {es.trash.worldsTitle}
       </h2>
       <ul className="border-wiki-border bg-wiki-panel rounded-wiki divide-wiki-border divide-y border">
         {worlds.map((world) => (
@@ -110,7 +113,7 @@ async function TrashedWorlds() {
                 type="submit"
                 className="border-wiki-accent text-wiki-accent rounded-wiki flex items-center gap-1 border px-2 py-1 text-xs font-bold"
               >
-                <RotateCcw size={12} /> {es.pages.restore}
+                <ArrowCounterClockwiseIcon size={12} /> {es.pages.restore}
               </button>
             </form>
             <form action={purgeWorld}>
@@ -147,9 +150,9 @@ async function WorldList() {
             className="border-wiki-border bg-wiki-panel rounded-wiki hover:border-wiki-accent flex h-full flex-col gap-1 border p-4"
           >
             <span className="flex items-center justify-between gap-2">
-              <span className="font-display text-wiki-accent text-lg font-bold">{world.name}</span>
+              <span className="font-display text-wiki-title text-lg font-bold">{world.name}</span>
               <span className="text-wiki-muted flex items-center gap-1 text-xs">
-                {world.myRole === "gm" && <Crown size={12} className="text-wiki-accent" />}
+                {world.myRole === "gm" && <CrownIcon size={12} className="text-wiki-decor" />}
                 {world.myRole === "gm" ? es.worlds.roleGm : es.worlds.rolePlayer}
               </span>
             </span>

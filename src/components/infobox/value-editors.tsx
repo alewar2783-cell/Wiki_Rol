@@ -1,6 +1,7 @@
 "use client";
 
-import { FileText, X } from "lucide-react";
+import { FileTextIcon } from "@/components/icons/file-text";
+import { XIcon } from "@/components/icons/x";
 import { useRef, useState } from "react";
 import { es } from "@/i18n/es";
 import { HIDDEN_LABEL } from "@/lib/blocks/rich-text";
@@ -148,7 +149,7 @@ export function RelationEditor({
                   onClick={() => onChange(ids.filter((id) => id !== page.id))}
                   className="text-wiki-muted hover:text-wiki-danger"
                 >
-                  <X size={10} />
+                  <XIcon size={10} />
                 </button>
               </span>
             ) : (
@@ -199,7 +200,7 @@ export function RelationEditor({
                 {hasPageIcon(page.icon) ? (
                   <PageIconInWorld icon={page.icon} />
                 ) : (
-                  <FileText size={14} className="mt-0.5" />
+                  <FileTextIcon size={14} className="mt-0.5" />
                 )}
                 <span className="min-w-0">
                   <span className="block truncate">{page.title}</span>

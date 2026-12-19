@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { PlusIcon } from "@/components/icons/plus";
 import { useActionState } from "react";
 import { es } from "@/i18n/es";
 import type { FormState } from "@/server/actions/worlds";
@@ -40,7 +40,7 @@ export function InlineCreateForm({ action, hidden, label, placeholder }: InlineC
           disabled={pending}
           className="border-wiki-accent text-wiki-accent rounded-wiki hover:bg-wiki-panel flex items-center gap-1 border px-3 py-1.5 text-sm font-bold disabled:opacity-60"
         >
-          <Plus size={14} />
+          <PlusIcon size={14} />
           {pending ? es.worlds.adding : label}
         </button>
       </div>

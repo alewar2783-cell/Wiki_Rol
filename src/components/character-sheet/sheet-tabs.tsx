@@ -1,6 +1,8 @@
 "use client";
 
-import { BookOpen, Columns2, X } from "lucide-react";
+import { BookOpenTextIcon } from "@/components/icons/book-open-text";
+import { ColumnsIcon } from "@/components/icons/columns";
+import { XIcon } from "@/components/icons/x";
 import Link from "next/link";
 import { type ReactNode, useCallback, useMemo, useSyncExternalStore } from "react";
 import { es } from "@/i18n/es";
@@ -94,7 +96,7 @@ export function SheetTabs({
             href={journalHref}
             className="text-wiki-link flex items-center gap-1 px-2 text-sm hover:underline"
           >
-            <BookOpen size={14} aria-hidden /> {es.sheets.tabs.journal}
+            <BookOpenTextIcon size={14} aria-hidden /> {es.sheets.tabs.journal}
           </Link>
         )}
         {second ? (
@@ -132,7 +134,7 @@ export function SheetTabs({
                 onClick={() => save(splitTab(state, tab))}
                 className="text-wiki-muted hover:text-wiki-text hidden p-1 md:block"
               >
-                <Columns2 size={12} aria-hidden />
+                <ColumnsIcon size={12} aria-hidden />
               </button>
             )}
             {state.open.length > 1 && (
@@ -142,7 +144,7 @@ export function SheetTabs({
                 onClick={() => save(closeTab(state, tab))}
                 className="text-wiki-muted hover:text-wiki-text p-1"
               >
-                <X size={12} aria-hidden />
+                <XIcon size={12} aria-hidden />
               </button>
             )}
           </span>

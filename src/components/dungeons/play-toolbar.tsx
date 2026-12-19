@@ -1,5 +1,10 @@
-import { Brush, DoorOpen, Eye, MapPin, UserRound, Users } from "lucide-react";
-import type { ComponentType } from "react";
+import type { IconComponent } from "@/components/icons/icon";
+import { DoorOpenIcon } from "@/components/icons/door-open";
+import { EyeIcon } from "@/components/icons/eye";
+import { MapPinIcon } from "@/components/icons/map-pin";
+import { PaintBrushBroadIcon } from "@/components/icons/paint-brush-broad";
+import { UserIcon } from "@/components/icons/user";
+import { UsersThreeIcon } from "@/components/icons/users-three";
 import { es } from "@/i18n/es";
 
 // Las herramientas del modo «Dirigir», sin estado (se prueba con renderToStaticMarkup): seis botones y la
@@ -9,15 +14,14 @@ const t = es.dungeons.play;
 
 export type PlayTool = "reveal" | "paint" | "door" | "pin" | "players" | "party";
 
-const TOOLS: { tool: PlayTool; Icon: ComponentType<{ size?: number; "aria-hidden"?: boolean }> }[] =
-  [
-    { tool: "reveal", Icon: Eye },
-    { tool: "paint", Icon: Brush },
-    { tool: "door", Icon: DoorOpen },
-    { tool: "pin", Icon: MapPin },
-    { tool: "players", Icon: UserRound },
-    { tool: "party", Icon: Users },
-  ];
+const TOOLS: { tool: PlayTool; Icon: IconComponent }[] = [
+  { tool: "reveal", Icon: EyeIcon },
+  { tool: "paint", Icon: PaintBrushBroadIcon },
+  { tool: "door", Icon: DoorOpenIcon },
+  { tool: "pin", Icon: MapPinIcon },
+  { tool: "players", Icon: UserIcon },
+  { tool: "party", Icon: UsersThreeIcon },
+];
 
 export function PlayToolsView({
   tool,

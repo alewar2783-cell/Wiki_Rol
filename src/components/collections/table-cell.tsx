@@ -1,6 +1,6 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { CheckIcon } from "@/components/icons/check";
 import { useEffect, useRef } from "react";
 import { DateInput } from "@/components/calendar/date-input";
 import { PropertyAudio } from "@/components/audio/property-audio";
@@ -32,7 +32,7 @@ export function CellDisplay({
   switch (column.type) {
     case "checkbox":
       return value?.checked === true ? (
-        <Check size={14} className="text-wiki-accent" aria-label={es.infobox.yes} />
+        <CheckIcon size={14} className="text-wiki-accent" aria-label={es.infobox.yes} />
       ) : null;
     case "relation":
       return value ? <RelatedPages value={value} worldSlug={worldSlug} compact /> : null;

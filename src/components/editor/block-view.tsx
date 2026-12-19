@@ -1,5 +1,6 @@
+import { CalloutIcon } from "@/components/editor/callout-icon";
 import { renderToReactElement } from "@tiptap/static-renderer/pm/react";
-import { AlertTriangle } from "lucide-react";
+import { WarningIcon } from "@/components/icons/warning";
 import type { ReactNode } from "react";
 import { AudioBlockPlayer } from "@/components/audio/audio-block-player";
 import { CollectionEmbed } from "@/components/collections/collection-embed";
@@ -110,7 +111,7 @@ function renderList(blocks: BlockNode[], context: Context): ReactNode {
       </div>
       {/* R-02: lo ves por otro de tus personajes, no por el activo */}
       {!block.knownByActive && (
-        <AlertTriangle
+        <WarningIcon
           size={14}
           className="mt-1 shrink-0 text-[var(--vis-unknown)]"
           aria-label={es.pages.unknownBanner}
@@ -185,14 +186,16 @@ function body(block: BlockNode, context: Context): ReactNode {
             calloutVariantClass[String(block.content.variant)] ?? calloutVariantClass.info
           }`}
         >
-          <span aria-hidden>{String(block.content.icon ?? "💡")}</span>
-          <div className="min-w-0 flex-1">{rich(block)}</div>
+          <CalloutIcon icon={block.content.icon} />
+          <div className="wiki-read min-w-0 flex-1">{rich(block)}</div>
         </div>
       );
     case "toggle":
       return (
         <details>
-          <summary className="cursor-pointer font-bold [&_p]:inline">{rich(block)}</summary>
+          <summary className="wiki-read cursor-pointer font-bold [&_p]:inline">
+            {rich(block)}
+          </summary>
           <div className="mt-1 flex flex-col gap-1 pl-5">{renderList(block.children, context)}</div>
         </details>
       );

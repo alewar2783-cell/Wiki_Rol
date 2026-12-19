@@ -1,4 +1,5 @@
-import { Check, Users } from "lucide-react";
+import { CheckIcon } from "@/components/icons/check";
+import { UsersThreeIcon } from "@/components/icons/users-three";
 import Link from "next/link";
 import type { KeyboardEvent, PointerEvent } from "react";
 import { es } from "@/i18n/es";
@@ -327,7 +328,7 @@ export function RoomStateMarks({
       {visited && (
         <g data-room-visited={room.id} pointerEvents="none">
           <circle cx={x + width - 2} cy={y + 2} r={r} fill="var(--wiki-success)" />
-          <Check
+          <CheckIcon
             x={x + width - 2 - r * 0.7}
             y={y + 2 - r * 0.7}
             width={r * 1.4}
@@ -370,7 +371,7 @@ export function PartyToken({
       style={draggable ? { cursor: "grab", touchAction: "none" } : undefined}
     >
       <circle r={r} fill="var(--wiki-accent)" stroke="var(--wiki-bg)" strokeWidth={2} />
-      <Users
+      <UsersThreeIcon
         x={-r * 0.6}
         y={-r * 0.6}
         width={r * 1.2}

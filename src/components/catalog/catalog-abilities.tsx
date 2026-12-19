@@ -1,6 +1,6 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
+import { TrashIcon } from "@/components/icons/trash";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useCallback, useState, useTransition } from "react";
@@ -460,7 +460,7 @@ export function CatalogAbilities({
                   }}
                   className="text-wiki-danger flex items-center gap-1 text-sm hover:underline disabled:opacity-50"
                 >
-                  <Trash2 size={14} aria-hidden /> {es.abilities.form.delete}
+                  <TrashIcon size={14} aria-hidden /> {es.abilities.form.delete}
                 </button>
               )}
             </>

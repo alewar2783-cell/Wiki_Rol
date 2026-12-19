@@ -3,6 +3,8 @@
 import { z } from "zod";
 import { es } from "@/i18n/es";
 import { diffAgainst } from "@/lib/theme/merge";
+import { markPreset, PRESET_MAX, storableFonts } from "@/lib/theme/resolve";
+import { FACTORY_THEME } from "@/lib/theme/defaults";
 import { parseTheme, type Theme } from "@/lib/theme/schema";
 import { getResolvedTheme } from "@/server/queries/theme";
 import { getViewAs } from "@/server/queries/view-as";
@@ -31,7 +33,7 @@ const saveInput = z.object({
   worldSlug,
   campaignId: z.uuid().nullable(),
   theme: z.unknown(),
-  preset: z.string().max(40).nullable().optional(),
+  preset: z.string().max(PRESET_MAX).nullable().optional(),
 });
 const resetInput = z.object({ worldSlug, campaignId: z.uuid() });
 
@@ -49,16 +51,18 @@ export async function saveTheme(raw: z.input<typeof saveInput>): Promise<ThemeOu
   const supabase = await createSupabaseServerClient();
   const { campaignId, preset } = parsed.data;
   if (campaignId === null) {
+    const fonts = storableFonts(theme.fonts, FACTORY_THEME.fonts);
+    if (!fonts) return failure(es.theme.errors.appFont);
     return write(
       await supabase.rpc("save_theme", {
         p_world_id: world.id,
         // los tipos generados no admiten nulo en un argumento sin valor por defecto, y la función sí
         p_campaign_id: null as unknown as string,
         p_colors: theme.colors,
-        p_fonts: theme.fonts,
+        p_fonts: fonts,
         p_shape: theme.shape,
         p_background: theme.background,
-        p_preset: (preset ?? null) as string | undefined,
+        p_preset: markPreset(preset),
       }),
     );
   }
@@ -74,15 +78,17 @@ export async function saveTheme(raw: z.input<typeof saveInput>): Promise<ThemeOu
       }),
     );
   }
+  const fonts = storableFonts(diff.fonts ?? {}, base.fonts);
+  if (!fonts) return failure(es.theme.errors.appFont);
   return write(
     await supabase.rpc("save_theme", {
       p_world_id: world.id,
       p_campaign_id: campaignId,
       p_colors: diff.colors ?? {},
-      p_fonts: diff.fonts ?? {},
+      p_fonts: fonts,
       p_shape: diff.shape ?? {},
       p_background: diff.background ?? {},
-      p_preset: (preset ?? null) as string | undefined,
+      p_preset: markPreset(preset),
     }),
   );
 }

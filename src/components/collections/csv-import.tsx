@@ -1,6 +1,7 @@
 "use client";
 
-import { Download, Upload } from "lucide-react";
+import { DownloadSimpleIcon } from "@/components/icons/download-simple";
+import { UploadSimpleIcon } from "@/components/icons/upload-simple";
 import { useEffect, useRef, useState } from "react";
 import { es } from "@/i18n/es";
 import { parseCsv } from "@/lib/collections/csv/csv";
@@ -193,7 +194,7 @@ export function CsvImport({
   return (
     <>
       <button type="button" onClick={exportCsv} className={buttonClass}>
-        <Download size={12} /> {t.export}
+        <DownloadSimpleIcon size={12} /> {t.export}
       </button>
       <button
         type="button"
@@ -205,7 +206,7 @@ export function CsvImport({
         aria-expanded={open}
         className={buttonClass}
       >
-        <Upload size={12} /> {t.import}
+        <UploadSimpleIcon size={12} /> {t.import}
       </button>
       {open && (
         <div

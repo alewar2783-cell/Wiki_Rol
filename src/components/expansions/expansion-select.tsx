@@ -1,6 +1,6 @@
 "use client";
 
-import { Puzzle } from "lucide-react";
+import { PuzzlePieceIcon } from "@/components/icons/puzzle-piece";
 import { useState, useTransition } from "react";
 import { es } from "@/i18n/es";
 import { setContentExpansion } from "@/server/actions/expansions";
@@ -25,7 +25,7 @@ export function ExpansionSelect({
   return (
     <label className="flex flex-col gap-1 text-sm">
       <span className="flex items-center gap-1 font-bold">
-        <Puzzle size={12} /> {es.expansions.contentLabel}
+        <PuzzlePieceIcon size={12} /> {es.expansions.contentLabel}
       </span>
       <select
         defaultValue={value ?? ""}
@@ -58,7 +58,7 @@ export function ExpansionBadge({ name, icon }: { name: string; icon: string | nu
       title={es.expansions.badge(name)}
       className="border-wiki-accent text-wiki-accent flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs"
     >
-      {icon ? <span aria-hidden>{icon}</span> : <Puzzle size={12} aria-hidden />}
+      {icon ? <span aria-hidden>{icon}</span> : <PuzzlePieceIcon size={12} aria-hidden />}
       {name}
     </span>
   );

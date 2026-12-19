@@ -1,4 +1,4 @@
-import { FileText } from "lucide-react";
+import { FileTextIcon } from "@/components/icons/file-text";
 import Link from "next/link";
 import { es } from "@/i18n/es";
 import type { GraphData, GraphNode } from "@/lib/graph/types";
@@ -20,7 +20,7 @@ function PageLink({ node, worldSlug }: { node: GraphNode; worldSlug: string }) {
       {hasPageIcon(node.icon) ? (
         <PageIconView icon={node.icon} worldSlug={worldSlug} />
       ) : (
-        <FileText size={14} aria-hidden />
+        <FileTextIcon size={14} aria-hidden />
       )}
       {node.title}
     </Link>

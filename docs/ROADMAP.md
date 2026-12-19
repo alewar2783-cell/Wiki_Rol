@@ -2,7 +2,7 @@
 
 > Pendientes primero. Lo hecho está resumido con su PR; el detalle de cada entrega está en su [guía](guias/) (histórica) y en los specs de `docs/superpowers/` (históricos).
 > Los IDs remiten a [SPECS.md](SPECS.md). El **orden** de la cola está en [ORQUESTADOR.md](ORQUESTADOR.md); cómo se trabaja cada entrega, en [CODESTYLE.md §10](CODESTYLE.md#10-flujo-de-trabajo).
-> Al 2026-12-19: las 120 migraciones están en la nube y `main` está al día.
+> Al 2026-12-19: las 121 migraciones están en la nube y `main` está al día.
 
 ---
 
@@ -10,17 +10,22 @@
 
 ### Cola aprobada (orden en ORQUESTADOR)
 
-1. **Primera ficha real:** ajustar el molde con una ficha de Obsidian o Notion, que cada jugador se una primero (así la ficha nace con su dueño) y una sesión de prueba.
-2. **Errores visibles:** hecho en el PR 88 (ver «Hecho»). Queda el historial de más de una hora (Vercel gratis guarda 1 hora; Sentry solo si no pide tarjeta) y las unas 80 lecturas sin cubrir (ver Rendimiento y deuda técnica). Pendiente chico: `readOrThrow` (`src/server/read.ts`) trata `42501` y `PGRST301` como lectura vacía sin dejar registro.
-3. **Fichas con la IA de cada jugador** (parte del core): diseño aprobado por el usuario, en el PR 85. Orden: descargar el archivo (PR 1 de la spec, hecho en el PR 90), probar con fichas reales, importar con vista previa y deshacer (PR 2 y 3), importar objetos y habilidades (PR 4 a 7) y, después, la **conexión MCP** (AI-01 a AI-06).
+1. **Mudanza de fichas completa** (base de datos, pantalla, objetos y habilidades). Con el rediseño, es lo que falta para decir «en producción».
+   - **Primera ficha real:** ajustar el molde con una ficha de Obsidian o Notion, que cada jugador se una primero (así la ficha nace con su dueño) y una sesión de prueba.
+   - **Fichas con la IA de cada jugador** (parte del core): diseño aprobado por el usuario, en el PR 85. Orden: descargar el archivo (PR 1 de la spec, hecho en el PR 90) y la base para importar y deshacer (PR 2, hecha; falta la pantalla, PR 3), probar con fichas reales, importar con vista previa y deshacer (PR 2 y 3), importar objetos y habilidades (PR 4 a 7) y, después, la **conexión MCP** (AI-01 a AI-06).
+   - **Reacomodar campos (después de la pantalla de importación):** hoy un jugador no puede mover un campo propio entre módulos, cambiarle el tipo sin borrarlo y crearlo de nuevo, ni pasar su texto a Notas. El usuario pidió que reacomodar sea sencillo.
+2. **Rediseño completo** (spec [2026-12-19-rediseno-design.md](superpowers/specs/2026-12-19-rediseno-design.md), 7 PR en orden):
+   - Punto 1, base visual (colores, letras, íconos y dados del GM secretos): hecho en su rama, falta revisar y mergear.
+   - Quedan: 2 barra, paneles, lista y celular; 3 inicio y pestañas propias; 4 anclas, selector único y vínculos; 5 superficie, lienzo y árbol; 6 tarjetas y lienzos de jugadores; 7 grafo con fuerzas, tiempo en tres vistas y anclas en salas y pines (los pines de mapas requieren permiso expreso aparte).
+   - Con la próxima migración: sumar `alegreya` y `source-sans-3` a `theme_font_ids()` (hoy no se pueden elegir sobre un mundo con otras letras) y poder **mostrar después** una tirada secreta ya hecha.
+3. **Información del jugador** (spec `2026-12-19-informacion-del-jugador-design.md`, 7 PR): nota rápida «sobre» y fuentes propias, vínculo con la página base, pedir algo que aún no existe, mudanza y capa «cambios de partida» (objetos y mapas al final; mapas necesita permiso expreso). Se coordina con los puntos 4 y 6 del rediseño.
 4. **Leer sin internet y escribir solo el diario.** Hoy la PWA solo guarda la pantalla «Sin conexión»; ninguna página del mundo se guarda en el celular (decisión de privacidad a rediseñar).
 5. **DM invitados** (ver SPECS §0 y QUESTIONS): lista de habilitados que revise la base (hoy cualquiera con Google puede crear un mundo), tope de mundos por DM, uso visible, borrado de los archivos de un mundo borrado y qué pasa al borrar la cuenta de un DM.
 6. **Restaurar un mundo suelto desde el ZIP** de la F12a (hoy el ZIP es para llevarse los datos, no para volver a cargarlos). Antes de sumar varios DM.
 7. **Accesibilidad:** revisión automática (axe), recorrido con teclado y contraste, empezando por ficha, dados, diario y lectura en el celular.
 8. **Error en mapas** al borrar una partida nombrada en una audiencia (el PR 72 lo arregló en el resto). `maps` es intocable: necesita permiso del usuario.
-   - **Reacomodar campos (después de la pantalla de importación):** hoy un jugador no puede mover un campo propio entre módulos, cambiarle el tipo sin borrarlo y crearlo de nuevo, ni pasar su texto a Notas. El usuario pidió que reacomodar sea sencillo.
-9. **Información del jugador** (spec `2026-12-19-informacion-del-jugador-design.md`, 7 PR): nota rápida «sobre» y fuentes propias, vínculo con la página base, pedir algo que aún no existe, mudanza y capa «cambios de partida» (objetos y mapas al final; mapas necesita permiso expreso).
-10. **F13, resto:** instrucciones para IAs (AI-07), solicitudes de conocimiento redactadas por la IA (REQ-07), exportar a bóveda Obsidian (AI-08) y leer toda la wiki.
+9. **F13, resto:** instrucciones para IAs (AI-07), solicitudes de conocimiento redactadas por la IA (REQ-07), exportar a bóveda Obsidian (AI-08) y leer toda la wiki.
+10. **Errores visibles:** hecho en el PR 88 (ver «Hecho»). Queda el historial de más de una hora (Vercel gratis guarda 1 hora; Sentry solo si no pide tarjeta) y las unas 80 lecturas sin cubrir (ver Rendimiento y deuda técnica). Pendiente chico: `readOrThrow` (`src/server/read.ts`) trata `42501` y `PGRST301` como lectura vacía sin dejar registro.
 
 Según lo que pida la mesa: plantillas de ejemplo (TPL-05), presets de tema, importador de Obsidian (IMP-01), otras notaciones de dados (DICE-02b), audio para todos (AUD-05), relaciones bidireccionales (DB-05), vista de sesión (SES-04), expansiones que cambian información (EXP-09, pregunta X-07), y el simulador de combate: la 2b (Lazo curativo y Maná del invocado) espera las pruebas del usuario; las partes 3 (análisis) y 4 (guardar simulaciones) no están diseñadas.
 A futuro: **varios DM por mundo** (hoy el índice `world_members_one_gm` lo impide a propósito); **DM desconocidos con su propia copia** (repo nuevo con un solo commit, licencia, guía de instalación desde cero, revisión de seguridad completa).

@@ -1,15 +1,13 @@
 "use client";
 
-import {
-  Circle,
-  CloudFog,
-  Eye,
-  EyeOff,
-  type LucideIcon,
-  Paintbrush,
-  Square,
-  Undo2,
-} from "lucide-react";
+import type { IconComponent } from "@/components/icons/icon";
+import { ArrowUUpLeftIcon } from "@/components/icons/arrow-u-up-left";
+import { CircleIcon } from "@/components/icons/circle";
+import { CloudFogIcon } from "@/components/icons/cloud-fog";
+import { EyeIcon } from "@/components/icons/eye";
+import { EyeSlashIcon } from "@/components/icons/eye-slash";
+import { PaintBrushIcon } from "@/components/icons/paint-brush";
+import { SquareIcon } from "@/components/icons/square";
 import { es } from "@/i18n/es";
 import { type BrushBounds, FOG_TOOLS, type FogTool, toolReveals, toolShape } from "./fog-tools";
 
@@ -40,10 +38,10 @@ type ViewProps = {
 
 const t = es.maps.fog;
 
-const SHAPE_ICONS: Record<ReturnType<typeof toolShape>, LucideIcon> = {
-  brush: Paintbrush,
-  rect: Square,
-  ellipse: Circle,
+const SHAPE_ICONS: Record<ReturnType<typeof toolShape>, IconComponent> = {
+  brush: PaintBrushIcon,
+  rect: SquareIcon,
+  ellipse: CircleIcon,
 };
 
 const ACTION =
@@ -91,7 +89,7 @@ export function FogPanelView(props: ViewProps) {
         <>
           <p className="text-wiki-muted">{t.enableHint}</p>
           <button type="button" disabled={props.busy} onClick={props.onEnable} className={ACTION}>
-            <CloudFog size={14} aria-hidden /> {t.enable}
+            <CloudFogIcon size={14} aria-hidden /> {t.enable}
           </button>
         </>
       )}
@@ -129,10 +127,10 @@ function FogTools({
 
       <div role="group" aria-label={t.toolsLabel} className="grid grid-cols-2 gap-x-2 gap-y-1">
         <p className="text-wiki-muted inline-flex items-center gap-1 text-xs">
-          <Eye size={12} aria-hidden /> {t.reveal}
+          <EyeIcon size={12} aria-hidden /> {t.reveal}
         </p>
         <p className="text-wiki-muted inline-flex items-center gap-1 text-xs">
-          <EyeOff size={12} aria-hidden /> {t.hide}
+          <EyeSlashIcon size={12} aria-hidden /> {t.hide}
         </p>
         {reveals.map((revealTool, index) => {
           const hideTool = hides[index];
@@ -164,10 +162,10 @@ function FogTools({
 
       <div className="grid grid-cols-2 gap-1">
         <button type="button" disabled={busy} onClick={onRevealAll} className={ACTION}>
-          <Eye size={14} aria-hidden /> {t.revealAll}
+          <EyeIcon size={14} aria-hidden /> {t.revealAll}
         </button>
         <button type="button" disabled={busy} onClick={onHideAll} className={ACTION}>
-          <EyeOff size={14} aria-hidden /> {t.hideAll}
+          <EyeSlashIcon size={14} aria-hidden /> {t.hideAll}
         </button>
         <button
           type="button"
@@ -175,7 +173,7 @@ function FogTools({
           onClick={onUndo}
           className={`${ACTION} col-span-2`}
         >
-          <Undo2 size={14} aria-hidden /> {t.undo}
+          <ArrowUUpLeftIcon size={14} aria-hidden /> {t.undo}
         </button>
       </div>
 

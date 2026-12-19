@@ -1,6 +1,7 @@
 "use client";
 
-import { Menu, X } from "lucide-react";
+import { ListIcon } from "@/components/icons/list";
+import { XIcon } from "@/components/icons/x";
 import { usePathname } from "next/navigation";
 import { type MouseEvent, type ReactNode, useEffect, useState } from "react";
 import { es } from "@/i18n/es";
@@ -16,7 +17,7 @@ export function MenuButton() {
       onClick={() => window.dispatchEvent(new Event(OPEN_MENU_EVENT))}
       className="text-wiki-muted hover:text-wiki-text rounded-wiki p-2 md:hidden"
     >
-      <Menu size={20} />
+      <ListIcon size={20} />
     </button>
   );
 }
@@ -68,7 +69,7 @@ export function MobileDrawer({ children }: { children: ReactNode }) {
             onClick={() => setOpen(false)}
             className="text-wiki-muted hover:text-wiki-text rounded-wiki p-2"
           >
-            <X size={20} />
+            <XIcon size={20} />
           </button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>

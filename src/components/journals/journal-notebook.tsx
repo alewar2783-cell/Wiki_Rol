@@ -1,4 +1,5 @@
-import { ExternalLink, PenLine } from "lucide-react";
+import { ArrowSquareOutIcon } from "@/components/icons/arrow-square-out";
+import { NotePencilIcon } from "@/components/icons/note-pencil";
 import Link from "next/link";
 import { BlockEditor } from "@/components/editor/block-editor";
 import { BlockView } from "@/components/editor/block-view";
@@ -125,7 +126,7 @@ export async function JournalNotebook({
           {writer &&
             (editing ? (
               <span key="write" className="text-wiki-accent flex items-center gap-1 text-xs">
-                <PenLine size={12} aria-hidden /> {es.journals.writingHere}
+                <NotePencilIcon size={12} aria-hidden /> {es.journals.writingHere}
               </span>
             ) : (
               <Link
@@ -134,7 +135,7 @@ export async function JournalNotebook({
                 scroll={false}
                 className="text-wiki-link flex items-center gap-1 text-xs hover:underline"
               >
-                <PenLine size={12} aria-hidden /> {es.journals.writeHere}
+                <NotePencilIcon size={12} aria-hidden /> {es.journals.writeHere}
               </Link>
             ))}
           {writer && (
@@ -151,7 +152,7 @@ export async function JournalNotebook({
             href={sectionHref}
             className="text-wiki-link flex items-center gap-1 text-xs hover:underline"
           >
-            <ExternalLink size={12} aria-hidden /> {es.journals.openAlone}
+            <ArrowSquareOutIcon size={12} aria-hidden /> {es.journals.openAlone}
           </Link>
         </>
       ),

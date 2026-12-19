@@ -1,6 +1,12 @@
 "use client";
 
-import { Dices, EyeOff, Lock, Minus, Plus, Settings2, Trash2 } from "lucide-react";
+import { DiceFiveIcon } from "@/components/icons/dice-five";
+import { EyeSlashIcon } from "@/components/icons/eye-slash";
+import { LockSimpleIcon } from "@/components/icons/lock-simple";
+import { MinusIcon } from "@/components/icons/minus";
+import { PlusIcon } from "@/components/icons/plus";
+import { SlidersHorizontalIcon } from "@/components/icons/sliders-horizontal";
+import { TrashIcon } from "@/components/icons/trash";
 import { type KeyboardEvent, useRef, useState } from "react";
 import { es } from "@/i18n/es";
 import type { EffectRecipe } from "@/lib/sheets/effects-recipe";
@@ -179,7 +185,7 @@ export function Stepper({
         onClick={() => go(-1)}
         className={iconButton}
       >
-        <Minus size={14} aria-hidden />
+        <MinusIcon size={14} aria-hidden />
       </button>
       <button
         type="button"
@@ -188,7 +194,7 @@ export function Stepper({
         onClick={() => go(1)}
         className={iconButton}
       >
-        <Plus size={14} aria-hidden />
+        <PlusIcon size={14} aria-hidden />
       </button>
     </>
   );
@@ -204,7 +210,7 @@ function RollButton({ label, formula }: { label: string; formula: string }) {
       title={es.sheets.rollHint}
       className={iconButton}
     >
-      <Dices size={14} aria-hidden />
+      <DiceFiveIcon size={14} aria-hidden />
     </button>
   );
 }
@@ -257,7 +263,7 @@ function ResourceControl({
             />
             <span className="text-wiki-muted">/</span>
             {display.kind === "locked" ? (
-              <Lock size={12} aria-label={es.sheets.locked} />
+              <LockSimpleIcon size={12} aria-label={es.sheets.locked} />
             ) : field.formula ? (
               <span className="tabular-nums">
                 {display.kind === "value" ? numberText(limit) : "—"}
@@ -284,7 +290,9 @@ function ResourceControl({
         ) : (
           <span className="flex items-center gap-1 text-sm tabular-nums">
             {display.kind === "value" && display.text}
-            {display.kind === "locked" && <Lock size={12} aria-label={es.sheets.locked} />}
+            {display.kind === "locked" && (
+              <LockSimpleIcon size={12} aria-label={es.sheets.locked} />
+            )}
             {display.kind === "error" && "—"}
             <NegativeMark current={current} />
             {maxBreakdown && <EffectMark breakdown={maxBreakdown} onOpen={onOpenBreakdown} />}
@@ -354,7 +362,7 @@ function FieldTools({
   return (
     <details name="sheet-field-tools" className="relative">
       <summary aria-label={es.sheets.fieldTools(field.label)} className={`${iconButton} list-none`}>
-        <Settings2 size={14} aria-hidden />
+        <SlidersHorizontalIcon size={14} aria-hidden />
       </summary>
       <div
         className={`border-wiki-border bg-wiki-canvas rounded-wiki absolute right-0 z-20 mt-1 flex flex-col gap-2 border p-2 text-sm shadow-md ${
@@ -419,7 +427,7 @@ function FieldTools({
             onClick={() => actions.onDelete(field.id)}
             className="text-wiki-danger flex items-center gap-1 self-start hover:underline"
           >
-            <Trash2 size={12} aria-hidden /> {es.sheets.remove(field.label)}
+            <TrashIcon size={12} aria-hidden /> {es.sheets.remove(field.label)}
           </button>
         )}
       </div>
@@ -491,7 +499,7 @@ export function SheetFieldView({
       const shown = breakdown ? breakdown.base : display.kind === "value" ? display.number : null;
       control =
         display.kind === "locked" ? (
-          <Lock size={14} aria-label={es.sheets.locked} className="text-wiki-muted" />
+          <LockSimpleIcon size={14} aria-label={es.sheets.locked} className="text-wiki-muted" />
         ) : canEdit ? (
           <span className="flex items-center gap-1">
             {overridden && (
@@ -698,7 +706,7 @@ export function SheetFieldView({
         <span className="flex min-w-0 items-center gap-1 text-sm">
           {field.label}
           {field.isHidden && (
-            <EyeOff size={12} aria-label={es.sheets.hidden} className="text-wiki-muted" />
+            <EyeSlashIcon size={12} aria-label={es.sheets.hidden} className="text-wiki-muted" />
           )}
         </span>
         <span className="flex items-center gap-1">

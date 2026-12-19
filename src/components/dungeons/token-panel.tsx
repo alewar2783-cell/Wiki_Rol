@@ -1,4 +1,6 @@
-import { UserMinus, UserPlus, Users } from "lucide-react";
+import { UserMinusIcon } from "@/components/icons/user-minus";
+import { UserPlusIcon } from "@/components/icons/user-plus";
+import { UsersThreeIcon } from "@/components/icons/users-three";
 import { es } from "@/i18n/es";
 import { isNewTokenId } from "@/lib/dungeons/play-view";
 import type { PlayerRow } from "@/lib/dungeons/token-view";
@@ -136,7 +138,7 @@ export function TokenPanelView({
                     onClick={() => onPut(id)}
                     className={button}
                   >
-                    <UserPlus size={14} aria-hidden /> {row.place === "other" ? t.bring : t.put}
+                    <UserPlusIcon size={14} aria-hidden /> {row.place === "other" ? t.bring : t.put}
                   </button>
                 )}
                 {row.token && (
@@ -148,7 +150,7 @@ export function TokenPanelView({
                     onClick={() => row.token && onRemove(row.token.id)}
                     className={button}
                   >
-                    <UserMinus size={14} aria-hidden /> {t.remove}
+                    <UserMinusIcon size={14} aria-hidden /> {t.remove}
                   </button>
                 )}
               </li>
@@ -169,7 +171,7 @@ export function TokenPanelView({
           onClick={onPutAll}
           className={`${button} self-start`}
         >
-          <Users size={14} aria-hidden /> {t.putAll}
+          <UsersThreeIcon size={14} aria-hidden /> {t.putAll}
         </button>
         <p className="text-wiki-muted text-xs">{t.putAllHint}</p>
       </div>

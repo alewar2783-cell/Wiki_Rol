@@ -1,6 +1,12 @@
 "use client";
 
-import { ChartGantt, Columns3, LayoutGrid, Save, Search, Table2, Trash2 } from "lucide-react";
+import { ChartBarHorizontalIcon } from "@/components/icons/chart-bar-horizontal";
+import { FloppyDiskIcon } from "@/components/icons/floppy-disk";
+import { MagnifyingGlassIcon } from "@/components/icons/magnifying-glass";
+import { SquaresFourIcon } from "@/components/icons/squares-four";
+import { TableIcon } from "@/components/icons/table";
+import { TextColumnsIcon } from "@/components/icons/text-columns";
+import { TrashIcon } from "@/components/icons/trash";
 import { useMemo, useState, useTransition } from "react";
 import type { Calendar } from "@/engines/calendar";
 import { es } from "@/i18n/es";
@@ -27,7 +33,7 @@ import { DateFilter } from "./date-filter";
 
 const inputClass = "border-wiki-border bg-wiki-bg rounded-wiki min-w-0 border px-2 py-1 text-sm";
 
-const kindIcons = { table: Table2, gallery: LayoutGrid, timeline: ChartGantt };
+const kindIcons = { table: TableIcon, gallery: SquaresFourIcon, timeline: ChartBarHorizontalIcon };
 const kinds: [ViewKind, string][] = [
   ["table", es.collections.asTable],
   ["gallery", es.collections.asGallery],
@@ -179,7 +185,7 @@ export function CollectionView({
                   onClick={save}
                   className="text-wiki-accent flex items-center gap-1 text-xs font-bold"
                 >
-                  <Save size={12} /> {es.collections.saveView}
+                  <FloppyDiskIcon size={12} /> {es.collections.saveView}
                 </button>
               )}
               {naming ? (
@@ -218,7 +224,7 @@ export function CollectionView({
                   aria-label={es.collections.deleteViewLabel}
                   className="text-wiki-muted hover:text-wiki-danger"
                 >
-                  <Trash2 size={12} />
+                  <TrashIcon size={12} />
                 </button>
               )}
             </span>
@@ -229,7 +235,7 @@ export function CollectionView({
       {/* Barra: buscar, filtrar, agrupar, cómo verla y columnas */}
       <div className="flex flex-wrap items-center gap-2">
         <label className="relative flex min-w-48 flex-1 items-center">
-          <Search size={14} className="text-wiki-muted absolute left-2" />
+          <MagnifyingGlassIcon size={14} className="text-wiki-muted absolute left-2" />
           <input
             value={state.query}
             onChange={(event) => onState({ query: event.target.value })}
@@ -345,7 +351,7 @@ export function CollectionView({
         {state.kind !== "timeline" && data.columns.length > 0 && (
           <details className="relative">
             <summary className="text-wiki-muted hover:text-wiki-text flex cursor-pointer list-none items-center gap-1 text-sm">
-              <Columns3 size={14} /> {es.collections.columns}
+              <TextColumnsIcon size={14} /> {es.collections.columns}
             </summary>
             <div className="border-wiki-border bg-wiki-panel rounded-wiki absolute right-0 z-30 mt-1 flex w-64 flex-col gap-1 border p-3 text-sm shadow-lg">
               {state.kind === "table" ? (

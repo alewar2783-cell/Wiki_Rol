@@ -1,4 +1,4 @@
-import { NotebookPen } from "lucide-react";
+import { NotebookIcon } from "@/components/icons/notebook";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -27,8 +27,8 @@ async function JournalContent({ params }: { params: Promise<{ worldSlug: string 
 
   return (
     <div className="mx-auto flex max-w-[var(--canvas-max-width)] flex-col gap-4">
-      <h1 className="font-display text-wiki-accent flex items-center gap-3 text-3xl font-bold">
-        <NotebookPen size={28} /> {es.journals.myJournal}
+      <h1 className="font-display text-wiki-title flex items-center gap-3 text-3xl font-bold">
+        <NotebookIcon size={28} /> {es.journals.myJournal}
       </h1>
       {world.myRole === "gm" ? (
         <p className="text-wiki-muted">{es.journals.gmHint}</p>

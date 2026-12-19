@@ -1,6 +1,7 @@
 "use client";
 
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { CaretDownIcon } from "@/components/icons/caret-down";
+import { CaretRightIcon } from "@/components/icons/caret-right";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useId, useState, type ReactNode } from "react";
@@ -100,7 +101,7 @@ export function LocalGraphPanelView({
   onEdit,
   editor,
 }: ViewProps) {
-  const Chevron = open ? ChevronDown : ChevronRight;
+  const Chevron = open ? CaretDownIcon : CaretRightIcon;
   // Las pantallas anteriores siguen ocultas en el DOM (Activity): los ids no pueden repetirse
   const uid = useId();
   const titleId = `${uid}-title`;

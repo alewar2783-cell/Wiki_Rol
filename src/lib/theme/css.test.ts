@@ -1,6 +1,7 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { buildThemeCss, colorSchemeOf, themeStyleVars } from "./css";
-import { FACTORY_THEME } from "./defaults";
+import { FACTORY_THEME, LEGACY_FACTORY_THEME } from "./defaults";
 import type { Theme } from "./schema";
 
 const ASSET = "e1d00000-0000-4000-8000-000000000f77";
@@ -9,10 +10,10 @@ describe("buildThemeCss", () => {
   it("con la fábrica escribe los colores de siempre", () => {
     const css = buildThemeCss(FACTORY_THEME, "eldoria");
     expect(css.startsWith(":root{")).toBe(true);
-    expect(css).toContain("--wiki-accent:#d4a24c");
-    expect(css).toContain("--wiki-bg:#14161c");
+    expect(css).toContain("--wiki-accent:#e2a44f");
+    expect(css).toContain("--wiki-bg:#090f1a");
     expect(css).toContain("--wiki-radius:6px");
-    expect(css).toContain("--wiki-font-display:var(--font-cinzel)");
+    expect(css).toContain("--wiki-font-display:var(--font-wiki-numeros), var(--font-alegreya)");
     expect(css).toContain("--wiki-bg-image:none");
     expect(css).toContain("color-scheme:dark");
   });
@@ -52,9 +53,9 @@ describe("buildThemeCss", () => {
     expect(css).not.toMatch(/;}/);
     expect(css.endsWith("}")).toBe(true);
     expect(css.match(/}/g)).toHaveLength(1);
-    expect(css).toContain("--wiki-bg:#14161c");
-    expect(css).toContain("--wiki-accent:#d4a24c");
-    expect(css).toContain("--wiki-font-display:var(--font-cinzel)");
+    expect(css).toContain("--wiki-bg:#090f1a");
+    expect(css).toContain("--wiki-accent:#e2a44f");
+    expect(css).toContain("--wiki-font-display:var(--font-wiki-numeros), var(--font-alegreya)");
     expect(css).toContain("--wiki-radius:6px");
     expect(css).toContain("--wiki-bg-image:none");
   });
@@ -73,9 +74,30 @@ describe("buildThemeCss", () => {
 describe("themeStyleVars", () => {
   it("da las mismas variables como objeto de estilo", () => {
     const vars = themeStyleVars(FACTORY_THEME, "eldoria");
-    expect(vars["--wiki-accent"]).toBe("#d4a24c");
+    expect(vars["--wiki-accent"]).toBe("#e2a44f");
     expect(vars["--wiki-radius"]).toBe("6px");
     expect(Object.keys(vars).every((key) => key.startsWith("--"))).toBe(true);
+  });
+});
+
+describe("las variables que nadie edita", () => {
+  it("la hoja de estilos trae los mismos valores que el tema de fábrica", () => {
+    const css = readFileSync("src/styles/theme-tokens.css", "utf8");
+    for (const [name, value] of Object.entries(themeStyleVars(FACTORY_THEME, "eldoria"))) {
+      const written = new RegExp(`\\s${name}:\\s*([^;]+);`).exec(css)?.[1];
+      expect(written, name).toBe(value);
+    }
+  });
+
+  it("un tema de antes del rediseño conserva su aspecto: un solo redondeo, una letra y foco de acento", () => {
+    const vars = themeStyleVars(LEGACY_FACTORY_THEME, "eldoria");
+    expect(vars["--wiki-radius-panel"]).toBe("6px");
+    expect(vars["--wiki-focus"]).toBe("var(--wiki-accent)");
+    expect(vars["--wiki-title"]).toBe("var(--wiki-accent)");
+    expect(vars["--wiki-decor"]).toBe("var(--wiki-accent)");
+    expect(vars["--wiki-font-read"]).toBe("var(--font-inter)");
+    expect(vars["--wiki-read-size"]).toBe("1em");
+    expect(vars["--wiki-hover"]).toContain("var(--wiki-text)");
   });
 });
 

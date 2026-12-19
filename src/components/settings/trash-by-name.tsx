@@ -1,6 +1,6 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
+import { TrashIcon } from "@/components/icons/trash";
 import { useState } from "react";
 import { es } from "@/i18n/es";
 
@@ -30,7 +30,7 @@ export function TrashByName({
         aria-label={`${es.trash.toTrash}: ${name}`}
         className="text-wiki-danger flex shrink-0 items-center gap-1 text-xs hover:underline"
       >
-        <Trash2 size={12} /> {es.trash.toTrash}
+        <TrashIcon size={12} /> {es.trash.toTrash}
       </button>
     );
   }
@@ -58,7 +58,7 @@ export function TrashByName({
           disabled={!matches}
           className="text-wiki-danger flex items-center gap-1 font-bold hover:underline disabled:opacity-40 disabled:hover:no-underline"
         >
-          <Trash2 size={12} /> {es.trash.confirm}
+          <TrashIcon size={12} /> {es.trash.confirm}
         </button>
         <button
           type="button"

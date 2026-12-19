@@ -1,6 +1,6 @@
 "use client";
 
-import { ImagePlus } from "lucide-react";
+import { ImageIcon } from "@/components/icons/image";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useImageUpload } from "@/components/editor/use-image-upload";
@@ -63,7 +63,7 @@ export function Portrait({
       >
         {picture}
         <span className="bg-wiki-canvas/80 absolute right-0 bottom-0 rounded-tl p-0.5">
-          <ImagePlus size={14} aria-hidden />
+          <ImageIcon size={14} aria-hidden />
         </span>
         <input
           type="file"

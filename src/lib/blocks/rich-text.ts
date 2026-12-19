@@ -204,7 +204,7 @@ export const DiceButton = Node.create({
         "aria-label": `${label}: ${formula}`,
         title: formula,
       },
-      `🎲 ${label}`,
+      label,
     ];
   },
 

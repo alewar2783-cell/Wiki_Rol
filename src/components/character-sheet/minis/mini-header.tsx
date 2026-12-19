@@ -1,6 +1,7 @@
 "use client";
 
-import { Star } from "lucide-react";
+import { StarIcon } from "@/components/icons/star";
+import { StarFillIcon } from "@/components/icons/star-fill";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -161,7 +162,11 @@ export function MiniHeader({
               onClick={() => patch({ starred: !info.starred })}
               className="text-wiki-muted hover:text-wiki-accent rounded-wiki p-1 disabled:opacity-50"
             >
-              <Star size={18} aria-hidden fill={info.starred ? "currentColor" : "none"} />
+              {info.starred ? (
+                <StarFillIcon size={18} aria-hidden />
+              ) : (
+                <StarIcon size={18} aria-hidden />
+              )}
             </button>
           </>
         )}

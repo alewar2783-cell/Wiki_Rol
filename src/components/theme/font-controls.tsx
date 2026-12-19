@@ -1,7 +1,7 @@
 "use client";
 
 import { es } from "@/i18n/es";
-import { fontVar, THEME_FONTS } from "@/lib/theme/fonts";
+import { APP_FONTS, fontVar, isAppFont, THEME_FONTS } from "@/lib/theme/fonts";
 import type { ThemeFonts } from "@/lib/theme/schema";
 import { InheritMark, type Inheritance } from "./inherit-mark";
 
@@ -37,7 +37,11 @@ function FontSelect({
         >
           {CATEGORIES.map((category) => (
             <optgroup key={category} label={es.theme.fonts.categories[category]}>
-              {THEME_FONTS.filter((font) => font.category === category).map((font) => (
+              {THEME_FONTS.filter(
+                (font) =>
+                  font.category === category &&
+                  (!isAppFont(font.id) || font.id === APP_FONTS[field]),
+              ).map((font) => (
                 <option key={font.id} value={font.id}>
                   {font.label}
                 </option>

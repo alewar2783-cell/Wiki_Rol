@@ -1,4 +1,9 @@
-import { Dices, NotebookPen, ScrollText, Search, UserCircle, UserSquare } from "lucide-react";
+import { DiceFiveIcon } from "@/components/icons/dice-five";
+import { IdentificationCardIcon } from "@/components/icons/identification-card";
+import { MagnifyingGlassIcon } from "@/components/icons/magnifying-glass";
+import { NotebookIcon } from "@/components/icons/notebook";
+import { ScrollIcon } from "@/components/icons/scroll";
+import { UserCircleIcon } from "@/components/icons/user-circle";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { NotificationBell } from "@/components/notifications/notification-bell";
@@ -40,12 +45,12 @@ export function Topbar({
       {insideWorld ? (
         <Link
           href={worldHref ?? "/panel"}
-          className="font-display text-wiki-accent truncate text-lg font-bold"
+          className="font-display text-wiki-title truncate text-lg font-bold"
         >
           {worldName}
         </Link>
       ) : (
-        <Link href="/panel" className="font-display text-wiki-accent truncate text-lg font-bold">
+        <Link href="/panel" className="font-display text-wiki-title truncate text-lg font-bold">
           {es.app.name}
         </Link>
       )}
@@ -58,7 +63,7 @@ export function Topbar({
           ) : (
             <>
               <div className="border-wiki-border bg-wiki-bg text-wiki-muted rounded-wiki ml-auto hidden w-72 items-center gap-2 border px-3 py-1.5 text-sm md:flex">
-                <Search size={16} />
+                <MagnifyingGlassIcon size={16} />
                 <span className="flex-1">{es.shell.searchPlaceholder}</span>
                 <kbd className="font-mono text-xs">{es.shell.searchShortcut}</kbd>
               </div>
@@ -67,7 +72,7 @@ export function Topbar({
                 aria-label={es.shell.searchPlaceholder}
                 className="text-wiki-muted rounded-wiki ml-auto p-2 md:hidden"
               >
-                <Search size={20} />
+                <MagnifyingGlassIcon size={20} />
               </button>
             </>
           )}
@@ -76,7 +81,7 @@ export function Topbar({
           {/* Participación activa de ejemplo, solo en la vista previa del diseño */}
           {demo && (
             <span className="border-wiki-accent text-wiki-accent hidden rounded-full border px-3 py-1 text-sm sm:inline">
-              🧝 Lyra · Los Lobos ▾
+              Lyra · Los Lobos
             </span>
           )}
 
@@ -87,7 +92,7 @@ export function Topbar({
               title={es.playerSheets.mySheet}
               className="text-wiki-muted hover:text-wiki-text rounded-wiki hidden p-2 md:block"
             >
-              <UserSquare size={20} />
+              <IdentificationCardIcon size={20} />
             </Link>
           )}
           {journalHref && (
@@ -97,7 +102,7 @@ export function Topbar({
               title={es.journals.myJournal}
               className="text-wiki-muted hover:text-wiki-text rounded-wiki hidden p-2 md:block"
             >
-              <NotebookPen size={20} />
+              <NotebookIcon size={20} />
             </Link>
           )}
           {/* Abren el panel de dados del mundo (src/components/dice, F5.3) */}
@@ -107,7 +112,7 @@ export function Topbar({
             aria-label={es.nav.dice}
             className="text-wiki-muted hover:text-wiki-text rounded-wiki hidden p-2 md:block"
           >
-            <Dices size={20} />
+            <DiceFiveIcon size={20} />
           </button>
           <button
             type="button"
@@ -115,7 +120,7 @@ export function Topbar({
             aria-label={es.shell.rollLog}
             className="text-wiki-muted hover:text-wiki-text rounded-wiki hidden p-2 md:block"
           >
-            <ScrollText size={20} />
+            <ScrollIcon size={20} />
           </button>
         </>
       )}
@@ -127,7 +132,7 @@ export function Topbar({
         aria-label={es.shell.account}
         className={`text-wiki-muted hover:text-wiki-text rounded-wiki p-2 ${insideWorld ? "" : "ml-auto"}`}
       >
-        <UserCircle size={22} />
+        <UserCircleIcon size={22} />
       </Link>
     </header>
   );

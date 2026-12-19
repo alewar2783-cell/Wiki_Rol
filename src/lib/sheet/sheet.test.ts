@@ -181,6 +181,6 @@ describe("variables de la página", () => {
     expect(formatResult(3)).toBe("3");
     expect(formatResult(-1.5)).toBe("-1,5");
     expect(formatResult(2 / 3)).toBe("0,67");
-    expect(formatResult(LOCKED)).toBe("🔒");
+    expect(formatResult(LOCKED)).toBe("oculto");
   });
 });

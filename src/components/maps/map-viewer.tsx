@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeftIcon } from "@/components/icons/arrow-left";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { es } from "@/i18n/es";
@@ -57,7 +57,7 @@ export function MapViewer({
           href={`/w/${worldSlug}/mapas/${backTo.mapId}`}
           className="border-wiki-border bg-wiki-panel text-wiki-link rounded-wiki absolute top-2 left-1/2 z-[1000] flex max-w-[60%] -translate-x-1/2 items-center gap-1 border px-2 py-1 text-sm shadow-md hover:underline"
         >
-          <ArrowLeft size={14} className="shrink-0" />
+          <ArrowLeftIcon size={14} className="shrink-0" />
           <span className="truncate">{es.maps.backTo(backTo.name)}</span>
         </Link>
       )}

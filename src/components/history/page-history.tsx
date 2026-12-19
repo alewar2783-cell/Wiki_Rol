@@ -1,4 +1,4 @@
-import { History } from "lucide-react";
+import { ClockCounterClockwiseIcon } from "@/components/icons/clock-counter-clockwise";
 import { es } from "@/i18n/es";
 import { type ChangeSummary, summarizeChanges } from "@/lib/history/summary";
 import type { PageHistory } from "@/server/queries/save-points";
@@ -13,7 +13,7 @@ export function PageHistoryPanel({ history }: { history: PageHistory }) {
   return (
     <section className="flex flex-col gap-2">
       <h3 className="flex items-center gap-2 text-sm font-bold">
-        <History size={14} /> {es.savePoints.historyTitle}
+        <ClockCounterClockwiseIcon size={14} /> {es.savePoints.historyTitle}
       </h3>
       <p className="text-wiki-muted text-xs">{es.savePoints.historyHint}</p>
       {points.length === 0 ? (

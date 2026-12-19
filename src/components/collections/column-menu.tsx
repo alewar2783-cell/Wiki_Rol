@@ -1,6 +1,9 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Trash2, X } from "lucide-react";
+import { ArrowLeftIcon } from "@/components/icons/arrow-left";
+import { ArrowRightIcon } from "@/components/icons/arrow-right";
+import { TrashIcon } from "@/components/icons/trash";
+import { XIcon } from "@/components/icons/x";
 import { useEffect, useRef } from "react";
 import { ExpansionSelect } from "@/components/expansions/expansion-select";
 import { VisibilityPicker } from "@/components/visibility/visibility-picker";
@@ -103,7 +106,7 @@ export function ColumnMenu({
           aria-label={es.search.close}
           className="text-wiki-muted"
         >
-          <X size={14} />
+          <XIcon size={14} />
         </button>
       </div>
       <p className="text-wiki-muted text-xs">{es.infobox.types[column.type]}</p>
@@ -143,7 +146,7 @@ export function ColumnMenu({
                 }
                 className="text-wiki-muted hover:text-wiki-danger"
               >
-                <X size={12} />
+                <XIcon size={12} />
               </button>
             </div>
           ))}
@@ -235,7 +238,7 @@ export function ColumnMenu({
             aria-label={es.collections.moveLeft}
             className="text-wiki-muted hover:text-wiki-text disabled:opacity-30"
           >
-            <ArrowLeft size={14} />
+            <ArrowLeftIcon size={14} />
           </button>
           <button
             type="button"
@@ -244,7 +247,7 @@ export function ColumnMenu({
             aria-label={es.collections.moveRight}
             className="text-wiki-muted hover:text-wiki-text disabled:opacity-30"
           >
-            <ArrowRight size={14} />
+            <ArrowRightIcon size={14} />
           </button>
         </div>
         <button
@@ -257,7 +260,7 @@ export function ColumnMenu({
           }}
           className="text-wiki-danger flex items-center gap-1 text-xs"
         >
-          <Trash2 size={12} /> {es.infobox.delete}
+          <TrashIcon size={12} /> {es.infobox.delete}
         </button>
       </div>
     </div>

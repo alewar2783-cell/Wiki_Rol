@@ -1,6 +1,7 @@
 "use client";
 
-import { Minus, Plus } from "lucide-react";
+import { MinusIcon } from "@/components/icons/minus";
+import { PlusIcon } from "@/components/icons/plus";
 import { useState } from "react";
 import { es } from "@/i18n/es";
 import type { CostContext, SheetAbility } from "@/lib/sheets/abilities";
@@ -91,7 +92,7 @@ export function AbilityRules({
                   onClick={() => setUses((ability.usesCurrent ?? 0) - 1)}
                   className={iconButton}
                 >
-                  <Minus size={14} aria-hidden />
+                  <MinusIcon size={14} aria-hidden />
                 </button>
                 <span className="tabular-nums">
                   {ability.usesCurrent}/{ability.usesMax}
@@ -102,7 +103,7 @@ export function AbilityRules({
                   onClick={() => setUses((ability.usesCurrent ?? 0) + 1)}
                   className={iconButton}
                 >
-                  <Plus size={14} aria-hidden />
+                  <PlusIcon size={14} aria-hidden />
                 </button>
               </Row>
             )}

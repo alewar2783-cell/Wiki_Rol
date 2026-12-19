@@ -1,4 +1,4 @@
-import { AlertTriangle } from "lucide-react";
+import { WarningIcon } from "@/components/icons/warning";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { PropertyAudio } from "@/components/audio/property-audio";
@@ -175,7 +175,7 @@ export function InfoboxView({
                 <dt className="text-wiki-muted flex items-start gap-1 font-bold">
                   {property.label}
                   {!property.knownByActive && (
-                    <AlertTriangle
+                    <WarningIcon
                       size={12}
                       className="mt-1 shrink-0 text-[var(--vis-unknown)]"
                       aria-label={es.pages.unknownBanner}

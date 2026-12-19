@@ -1,4 +1,5 @@
-import { Maximize, Minimize } from "lucide-react";
+import { CornersInIcon } from "@/components/icons/corners-in";
+import { CornersOutIcon } from "@/components/icons/corners-out";
 import { es } from "@/i18n/es";
 
 // El botón de pantalla completa. Puro: quien lo usa le pasa lo que dice `useFullscreen`. Si el navegador no soporta
@@ -13,7 +14,7 @@ export function FullscreenButtonView({
   onToggle: () => void;
 }) {
   if (!supported) return null;
-  const Icon = active ? Minimize : Maximize;
+  const Icon = active ? CornersInIcon : CornersOutIcon;
   const label = active ? es.dungeons.player.exitFullscreen : es.dungeons.player.fullscreen;
   return (
     <button

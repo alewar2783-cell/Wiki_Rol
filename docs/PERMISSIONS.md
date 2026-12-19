@@ -342,8 +342,16 @@ El simulador **no guarda nada**: corre en el navegador sobre copias de las ficha
 
 ### 5.2b Deshacer propio (ROLL-04)
 
-- RPC `undo_my_last_save(page_id)`: solo revierte lotes `checkpoint` cuyo `actor_user_id` es el propio usuario, los 5 más recientes de esa página, y **solo las filas que ese lote cambió**. Si después otro usuario (p. ej. el GM) cambió las mismas filas, el deshacer se rechaza y se le sugiere pedírselo al GM.
-- Cada deshacer propio genera una notificación al GM (NOTIF-02).
+- **Pendiente:** un deshacer general de los puntos de guardado propios (con aviso al GM, NOTIF-02) todavía no existe. `restore_save_point` es solo del GM.
+- Lo que sí existe: `undo_sheet_ability_use` (último uso de una habilidad) y `undo_sheet_import` (importaciones de ficha, §5.2c).
+
+### 5.2c Importar la ficha (spec «ficha con tu IA»)
+
+- `preview_sheet_import`, `import_sheet` y `undo_sheet_import`: solo el dueño de una ficha de personaje; el GM, un compañero o cualquier otro reciben `42501`.
+- `sheet_imports` y `sheet_import_refs` tienen RLS sin políticas ni permisos directos. No salen en la exportación del mundo.
+- Una clave oculta, archivada, calculada o inexistente responde igual («no reconocido»). La clave de un campo nuevo lleva siempre sufijo al azar. El tope de 300 campos cuenta solo los que el dueño ve. Quien no es GM recibe de `get_sheet` las posiciones numeradas de corrido, y no puede leer `position` ni `config` directo de `sheet_fields`.
+- Guardar es todo o nada, con un identificador que evita duplicar; se rechaza si un valor cambió desde la vista previa.
+- Deshacer: de la más nueva a la más vieja (últimas 10), con el valor anterior exacto; si algo cambió, se ocultó o se archivó, el mismo rechazo genérico. Test `sheet_import.test.sql`.
 
 ### 5.3 Solicitudes de conocimiento
 

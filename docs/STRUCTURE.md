@@ -12,7 +12,7 @@
 | Lenguaje | **TypeScript** (strict) | Tipos compartidos entre front, server y tipos generados de la BD. |
 | Framework web | **Next.js** (App Router, React Server Components) | Pedido en la spec; layouts persistentes (reproductor de audio), SSR para lectura rápida. |
 | Estilos | **Tailwind CSS** + **CSS custom properties** | Tailwind para la UI de la app; variables CSS para el tema de cada mundo. |
-| Componentes UI | **Propios** con Tailwind, en `src/components/` (elementos nativos `button`/`a`; íconos de `lucide-react`) | Sin librería de componentes: nada de shadcn ni Radix. |
+| Componentes UI | **Propios** con Tailwind, en `src/components/` (elementos nativos `button`/`a`; íconos Phosphor en `src/components/icons/`) | Sin librería de componentes: nada de shadcn ni Radix. |
 | Editor de texto | **TipTap** (ProseMirror) dentro de cada bloque de texto | Marcas, menciones y nodos inline (botón de tirada) personalizados. Ver ADR-001. |
 | Arrastrar y soltar | **Eventos nativos del navegador** (HTML5 drag y punteros) y `fractional-indexing` para las posiciones | Bloques, árbol lateral y mazmorras. No se usa dnd-kit. |
 | Estado cliente | **Zustand** (`src/stores/`: audio y UI) y `useState`. Los datos del servidor llegan por Server Components y Server Actions | Sin TanStack Query. |

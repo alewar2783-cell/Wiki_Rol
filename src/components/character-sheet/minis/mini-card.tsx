@@ -1,4 +1,5 @@
-import { Star } from "lucide-react";
+import { StarIcon } from "@/components/icons/star";
+import { StarFillIcon } from "@/components/icons/star-fill";
 import Link from "next/link";
 import { es } from "@/i18n/es";
 import { durationText, type MiniCard } from "@/lib/sheets/minis";
@@ -107,7 +108,11 @@ export function MiniCardView({
           onClick={() => onStar(!card.starred)}
           className="text-wiki-muted hover:text-wiki-accent absolute top-2 right-2 rounded p-0.5"
         >
-          <Star size={16} aria-hidden fill={card.starred ? "currentColor" : "none"} />
+          {card.starred ? (
+            <StarFillIcon size={16} aria-hidden />
+          ) : (
+            <StarIcon size={16} aria-hidden />
+          )}
         </button>
       )}
       {onRestore && card.dismissed && (
