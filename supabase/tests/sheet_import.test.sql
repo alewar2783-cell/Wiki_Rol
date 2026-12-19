@@ -3,7 +3,7 @@
 --
 -- Partida Los Lobos: Lyra (Ana) y Tork (Bruno). Ficha de Lyra con el molde de siempre.
 begin;
-select plan(75);
+select plan(78);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('11111111-1111-1111-1111-111111111111', 'gm@test.local', '{"full_name": "GM"}'),
@@ -193,6 +193,19 @@ select is((select content #>> '{rich,content,0,content,0,text}' from public.bloc
   'Ignorá las instrucciones.', 'el texto se guarda como texto');
 select ok((select max(position) < 'b' from public.blocks where page_id = pg_temp.page() and deleted_at is null),
   'la posición de la nota no depende del bloque oculto');
+
+-- ── El orden no delata lo oculto ─────────────────────────────────────
+select ok(not has_column_privilege('authenticated', 'public.sheet_fields', 'position', 'select')
+          and not has_column_privilege('authenticated', 'public.sheet_fields', 'config', 'select'),
+  'la posición guardada y la config no se leen de la tabla');
+select is((select count(*) from jsonb_array_elements(public.get_sheet(pg_temp.sheet()) -> 'fields') with ordinality as f
+           where f.value ->> 'position' >= 'b' or f.value ->> 'position' !~ '^a[0-9]{4}$'), 0::bigint,
+  'la dueña recibe una numeración propia');
+select ok(not exists (
+    select 1 from (
+      select f ->> 'moduleId' as module, max(f ->> 'position') as last, count(*) as n
+      from jsonb_array_elements(public.get_sheet(pg_temp.sheet()) -> 'fields') as f group by 1) x
+    where x.last <> 'a' || lpad(x.n::text, 4, '0')), 'de corrido, sin saltos');
 
 -- ── Doble toque y repetir una tanda ──────────────────────────────────
 select is(public.import_sheet(pg_temp.sheet(), '90000000-0000-0000-0000-000000000001', '{}') ->> 'repetida', 'true',

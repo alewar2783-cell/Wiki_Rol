@@ -179,6 +179,91 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------------
+-- El orden de los campos tampoco delata lo oculto
+-- ---------------------------------------------------------------------------
+-- El molde numera todos los campos, ocultos incluidos, y uno nuevo va detrás del último. Quien no es GM
+-- recibe de get_sheet una numeración propia, y no lee la tabla la posición guardada ni la config
+-- (nombra en sus efectos campos que no ve; get_sheet ya la filtra).
+revoke select on public.sheet_fields from authenticated;
+grant select (id, world_id, sheet_id, page_id, module_id, key, label, kind, value, formula, origin, is_hidden,
+              archived_at, updated_by, created_at, updated_at)
+  on public.sheet_fields to authenticated;
+
+-- Igual que en 20261116130000_mini_viewer, salvo la posición de los campos
+create or replace function public.get_sheet(p_sheet_id uuid, p_as_participation uuid default null)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_viewer text := public.sheet_viewer(p_sheet_id, p_as_participation);
+  v_sheet record;
+begin
+  if v_viewer is null or (v_viewer = 'mate' and not public.sheet_has_public_module(p_sheet_id)) then
+    return null;
+  end if;
+  select s.id, s.world_id, s.kind, s.participation_id, s.owner_participation_id, s.playthrough_id, s.page_id,
+         s.template_id, s.applied_version, s.name as sheet_name, s.portrait_asset_id as sheet_portrait,
+         s.duration_kind, s.rounds_left, s.dismissed_at, s.starred, c.name, c.portrait_asset_id,
+         pr.display_name, t.name as template_name
+  into v_sheet
+  from public.character_sheets s
+  left join public.participations pa on pa.id = s.owner_participation_id
+  left join public.characters c on c.id = pa.character_id
+  left join public.profiles pr on pr.id = c.player_user_id
+  left join public.sheet_templates t on t.id = s.template_id
+  where s.id = p_sheet_id;
+
+  return jsonb_build_object(
+    'id', v_sheet.id,
+    'worldId', v_sheet.world_id,
+    'kind', v_sheet.kind,
+    'participationId', v_sheet.participation_id,
+    'playthroughId', v_sheet.playthrough_id,
+    'pageId', v_sheet.page_id,
+    'templateId', v_sheet.template_id,
+    'appliedVersion', v_sheet.applied_version,
+    'viewer', v_viewer,
+    'character', jsonb_build_object(
+      'name', case when v_sheet.kind = 'character' then v_sheet.name else v_sheet.sheet_name end,
+      'playerName', v_sheet.display_name,
+      'portraitAssetId', case when v_sheet.kind = 'character' then v_sheet.portrait_asset_id
+                              else v_sheet.sheet_portrait end),
+    'mini', case when v_sheet.kind = 'character' then null else jsonb_build_object(
+      'name', v_sheet.sheet_name, 'ownerParticipationId', v_sheet.owner_participation_id,
+      'ownerCharacterName', v_sheet.name, 'durationKind', v_sheet.duration_kind,
+      'roundsLeft', v_sheet.rounds_left, 'dismissed', v_sheet.dismissed_at is not null,
+      'starred', v_sheet.starred, 'templateName', v_sheet.template_name) end,
+    'modules', coalesce((
+      select jsonb_agg(jsonb_build_object(
+               'id', m.id, 'key', m.key, 'label', m.label, 'group', m."group", 'hud', m.hud,
+               'isPublic', m.is_public, 'position', m.position)
+             order by m.position, m.key)
+      from public.sheet_modules m
+      where m.sheet_id = p_sheet_id and m.archived_at is null
+        and (v_viewer <> 'mate' or m.is_public)), '[]'),
+    'fields', coalesce((
+      select jsonb_agg(jsonb_build_object(
+               'id', f.id, 'moduleId', f.module_id, 'key', f.key, 'label', f.label,
+               'kind', f.kind, 'config', public.status_config_for_viewer(p_sheet_id, f.config, v_viewer), 'value', f.value, 'formula', f.formula,
+               'origin', f.origin, 'isHidden', f.is_hidden,
+               -- Fuera del GM, numeradas de corrido: un salto diría que hay un campo que no ve
+               'position', case when v_viewer = 'gm' then f.position else public.sheet_position(f.n) end)
+             order by f.position, f.key)
+      from (
+        select x.*, row_number() over (partition by x.module_id order by x.position, x.key) as n
+        from public.sheet_fields x
+        join public.sheet_modules m on m.id = x.module_id
+        where x.sheet_id = p_sheet_id and x.archived_at is null and m.archived_at is null
+          and (v_viewer = 'gm' or not x.is_hidden)
+          and (v_viewer <> 'mate' or m.is_public)
+      ) f), '[]'));
+end;
+$$;
+
+-- ---------------------------------------------------------------------------
 -- El registro para deshacer. Sin políticas ni permisos: solo las funciones de abajo.
 -- ---------------------------------------------------------------------------
 create table public.sheet_imports (

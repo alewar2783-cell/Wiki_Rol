@@ -349,7 +349,7 @@ El simulador **no guarda nada**: corre en el navegador sobre copias de las ficha
 
 - `preview_sheet_import`, `import_sheet` y `undo_sheet_import`: solo el dueño de una ficha de personaje; el GM, un compañero o cualquier otro reciben `42501`.
 - `sheet_imports` y `sheet_import_refs` tienen RLS sin políticas ni permisos directos. No salen en la exportación del mundo.
-- Una clave oculta, archivada, calculada o inexistente responde igual («no reconocido»). La clave de un campo nuevo lleva siempre sufijo al azar. El tope de 300 campos cuenta solo los que el dueño ve.
+- Una clave oculta, archivada, calculada o inexistente responde igual («no reconocido»). La clave de un campo nuevo lleva siempre sufijo al azar. El tope de 300 campos cuenta solo los que el dueño ve. Quien no es GM recibe de `get_sheet` las posiciones numeradas de corrido, y no puede leer `position` ni `config` directo de `sheet_fields`.
 - Guardar es todo o nada, con un identificador que evita duplicar; se rechaza si un valor cambió desde la vista previa.
 - Deshacer: de la más nueva a la más vieja (últimas 10), con el valor anterior exacto; si algo cambió, se ocultó o se archivó, el mismo rechazo genérico. Test `sheet_import.test.sql`.
 
