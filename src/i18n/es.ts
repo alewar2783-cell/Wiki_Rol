@@ -366,6 +366,8 @@ export const es = {
           "Hay un problema en los campos nuevos. Pídele a tu IA que repita la respuesta sin cambiar la forma del archivo.",
         notas:
           "Hay un problema en las notas. Pídele a tu IA que repita la respuesta sin cambiar la forma del archivo.",
+        objetos:
+          "Hay un problema en los objetos. Pídele a tu IA que repita la respuesta sin cambiar la forma del archivo.",
         otra: "Hay una parte del archivo que no se entiende. Pídele a tu IA que repita la respuesta sin cambiar la forma del archivo.",
         extra: (key: string) =>
           `Hay algo que esta ficha no usa («${key}»). Pídele a tu IA que repita la respuesta sin cambiar la forma del archivo.`,
