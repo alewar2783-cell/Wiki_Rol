@@ -119,9 +119,18 @@ function cleanList(list: readonly string[]): string[] {
 }
 
 export function setItemOptions(draft: SheetDefinition, options: ItemOptions): SheetDefinition {
+  const types = cleanList(options.types);
+  const rarities = cleanList(options.rarities);
+  // Los colores siguen a las opciones que quedan; los de una opción borrada se van con ella
+  const kept = new Set([...types, ...rarities]);
+  const colors = Object.fromEntries(
+    Object.entries(options.colors ?? draft.itemOptions?.colors ?? {}).filter(([name]) =>
+      kept.has(name),
+    ),
+  );
   return {
     ...draft,
-    itemOptions: { types: cleanList(options.types), rarities: cleanList(options.rarities) },
+    itemOptions: { types, rarities, ...(Object.keys(colors).length > 0 ? { colors } : {}) },
   };
 }
 

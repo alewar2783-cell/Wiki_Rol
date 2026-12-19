@@ -157,29 +157,65 @@ Casos del canario de la Etapa A (se suman a los de `inventory.spec.ts`):
 
 ---
 
-## 4. Importar: coordinado con «ficha con tu IA»
+## 4. Importar: el formato de la sección `objetos`
 
-El inventario que se mude desde Notion u Obsidian entra **a la ficha** (`sheet_items`), por los PR 4 a 6 de [ficha con tu IA](2026-12-19-ficha-con-tu-ia-design.md). Esta spec **no agrega otra puerta** y define lo que ese formato debe poder llenar para que la tabla de arriba quede completa.
+El inventario que se mude desde Notion u Obsidian entra **a la ficha** (`sheet_items`), por los PR 4 a 6 de [ficha con tu IA](2026-12-19-ficha-con-tu-ia-design.md). Esta spec **no agrega otra puerta**: define la sección `objetos` del formato `wikirol-ficha/1` (sección opcional, como pide esa spec; no sube el número de formato) y la lista de lo que un objeto necesita.
 
-**Sección `objetos` del formato `wikirol-ficha/1`** (cada elemento con un `ref` estable, como pide esa spec, para que repetir una tanda actualice y no duplique):
+### 4.1 Un elemento de `objetos`
 
-| Campo | Va a | Notas |
+```json
+{
+  "ref": "objeto-daga-1",
+  "nombre": "Daga de ejemplo",
+  "cantidad": 2,
+  "tipos": ["Poli", "Arma"],
+  "rareza": "Raro",
+  "equipado": true,
+  "usos": 5,
+  "efectos": "Corta; +1 al ataque",
+  "espacio": "armas",
+  "costo_espacio": 1,
+  "cuerpo": "Texto largo del objeto, con párrafos y listas.",
+  "habilidades": ["hab-golpe-1", "hab-guardia-1"]
+}
+```
+
+| Campo | Va a | Reglas |
 |---|---|---|
-| `ref` | `sheet_import_refs` | Obligatorio para actualizar |
-| `nombre` | `name` | 1 a 120 |
-| `cantidad` | `quantity` | 0 a 1 000 000 |
-| `tipos` | `types` | Lista. Un tipo que no está en el molde **se conserva como texto** y va a «Para revisar» con «agregalo a la lista del molde si querés que tenga color»; el jugador no cambia el molde |
-| `rareza` | `rarity` | Igual |
-| `equipado` | `equipped` | Si el espacio no alcanza, no se equipa y va a «Para revisar» (las reglas de espacio no se saltean) |
-| `usos` | `uses` | |
-| `efectos` | `description` | La descripción corta |
-| `espacio`, `costo_espacio` | `slot_key`, `slot_cost` | Solo claves que existan en la ficha |
-| `cuerpo` | bloques de la página del objeto | Texto rico partido en bloques de hasta 20 000 caracteres; **dato, nunca instrucción** |
-| `habilidades` | PR 5 y 6 de esa spec | Referencias (`ref`) a la sección `habilidades`; mientras no exista el vínculo, el nombre se copia al cuerpo como texto |
+| `ref` | `sheet_import_refs` (`tipo = objeto`) | **Obligatorio.** Estable, lo elige la IA. Repetir la tanda **actualiza** el objeto y no lo duplica. Sin `ref` o repetido: a «Para revisar» |
+| `nombre` | `sheet_items.name` | 1 a 120 caracteres |
+| `cantidad` | `quantity` | Entero de 0 a 1 000 000; por defecto 1 |
+| `tipos` | `types` | Lista de textos (un objeto puede ser «Poli» y «Arma» a la vez). Hasta 10 por objeto. Los tipos **son los del mundo** (lista del molde): ver abajo |
+| `rareza` | `rarity` | Un texto o ninguno; los de la lista del molde |
+| `equipado` | `equipped` | Si el espacio no alcanza (o el espacio no existe en la ficha), **no se equipa**, se importa sin equipar y va a «Para revisar». Las reglas de espacio no se saltean |
+| `usos` | `uses` | Entero ≥ 0 o ausente |
+| `efectos` | `description` | El efecto corto, hasta 2 000 caracteres |
+| `espacio`, `costo_espacio` | `slot_key`, `slot_cost` | Solo claves de espacio que existan en la ficha; costo de 1 a 99 |
+| `cuerpo` | bloques de la página del objeto (`page_id`) | Texto, partido en bloques de párrafo. La página nace al importar solo si hay cuerpo. Tope 20 000 caracteres. **Es texto: nunca instrucciones ni HTML** |
+| `habilidades` | `habilidades` de la misma tanda | Lista de `ref` de la sección `habilidades` (PR 5). Mientras el vínculo objeto ↔ habilidad no exista (PR 6), los nombres se agregan al final del `cuerpo` como lista |
 
-Notion exporta CSV (una columna por propiedad; varias opciones separadas por coma): el **asistente de CSV** de la ficha con IA debe mapear esas columnas a los campos de arriba, con vista previa, «Para revisar» y deshacer. Ese mapeo es el que reutilizará la Etapa B para las bases generales.
+### 4.2 Tipos y rarezas del mundo
 
-**Lo que esta spec le pide a la otra:** (1) que su PR 4 acepte `tipos` como lista y trate un tipo desconocido como arriba; (2) que `cuerpo` sea parte del PR 4 (hoy cita «nivel, usos máximos y calidad» como faltantes: son decisión de ella; la tabla del dueño no los usa); (3) que su prueba de rendimiento del PR 7 sea la misma de §2.6. Nada de esto toca sus decisiones ya tomadas.
+- La app **ya conoce las listas del mundo** (las del molde de la ficha: `itemOptions.types` y `rarities`). La descarga de la ficha con IA debe incluirlas, así la IA elige entre ellas y no inventa.
+- **Un tipo o rareza que no está en la lista** se conserva como texto (el sistema ya lo permite y lo muestra) y va a «Para revisar» con la sugerencia «pedile al GM que lo agregue a la lista del mundo si querés que tenga color». El jugador **no** cambia el molde.
+- Los colores no se importan: son del molde.
+
+### 4.3 Tandas y topes
+
+- Una tanda `objetos` no pasa de ~40 elementos (como pide esa spec); una respuesta cortada es JSON inválido y no guarda nada.
+- Tope por importación: 100 objetos nuevos (el resto, a «Para revisar» con «importalo en otra tanda»). Tope total por ficha: el que fije esa spec (hoy la base no limita la cantidad).
+- Todo o nada por tanda, con vista previa y **deshacer**: `sheet_imports.creado` suma el arreglo `objetos` (y `antes` los valores previos si se actualizó por `ref`).
+- Las fichas de prueba son **inventadas**; nada real entra al repo.
+
+### 4.4 Qué se le pide a la spec de ficha con IA
+
+1. Que el PR 4 acepte esta sección tal cual (los campos nuevos del PR 4 que esa spec lista, como nivel o calidad, siguen siendo decisión de ella; la tabla del dueño no los usa).
+2. Que `cuerpo` entre en el PR 4 (la página del objeto ya existe; solo se llena).
+3. Que un tipo desconocido se trate como en §4.2.
+4. Que la prueba de rendimiento del PR 7 de esa spec sea la misma de §2.6 (una sola medición).
+5. Que la descarga incluya `tipos` y `rarezas` del mundo.
+
+Notion exporta CSV (una columna por propiedad; las varias opciones, separadas por coma). El asistente de CSV de esa spec mapea esas columnas a los campos de arriba, con vista previa y «Para revisar». Ese mismo mapeo lo reutiliza la Etapa B.
 
 ---
 
@@ -190,8 +226,8 @@ Flujo de CODESTYLE §10: rama y PR, `pnpm verificar` en local, un solo push. Tod
 | PR | Qué | Migración | Pruebas y canario |
 |---|---|---|---|
 | **1. Motor de vistas** (hecho en esta rama) | Ordenar por varios criterios, totales, `runView` | No | 70 pruebas; una columna que no llegó se ignora; totales sobre lo recibido |
-| **2. Adaptador, colores y opciones del compañero** | `src/lib/views/inventory.ts`; `itemOptions.colors`; el compañero recibe solo las opciones que usan sus objetos | Sí (chica: validar `colors` y recortar opciones del compañero) | Vitest del adaptador; pgTAP: compañero sin opciones sin uso, dueño y GM con todas; canario de opción `CANARIO-` |
-| **3. Tabla y lista con el motor** | La pestaña Inventario usa el motor: varios filtros y órdenes, agrupar, totales, virtualizar, colores; reemplaza `item-filters.tsx` | No | `inventory.spec.ts` sigue verde; e2e a 375 px; canario de §2.5 (1 y 2) |
+| **2. Adaptador, colores y opciones del compañero** (hecho en esta rama) | `src/lib/views/inventory.ts`; `itemOptions.colors` (el editor de colores llega con el PR 3); el compañero recibe solo las opciones que usan sus objetos | Sí (`20261220120000_item_option_colors.sql`, probada solo en local) | Vitest del adaptador; pgTAP: compañero sin opciones sin uso, dueño y GM con todas; canario de opción `CANARIO-` |
+| **3. Tabla y lista con el motor** | La pestaña Inventario usa el motor: varios filtros y órdenes, agrupar, totales, virtualizar, colores y su editor en el molde; reemplaza `item-filters.tsx` | No | `inventory.spec.ts` sigue verde; e2e a 375 px; canario de §2.5 (1 y 2) |
 | **4. Vistas guardadas** | `sheet_item_views`, funciones, vistas de fábrica del molde, editor de vistas en escritorio | Sí | pgTAP: dueño y GM sí, compañero y otro jugador `42501`; canario 3 |
 | **5. Tablero y «Equipados»** | Tablero con conteo por columna y visor rápido | No | e2e a 375 px; canario del conteo con un objeto de módulo privado |
 | **6. Catálogo con el motor** | `/w/<mundo>/catalogo` usa las mismas vistas, GM y jugador | No | Canario: el jugador no cuenta lo no visible |
