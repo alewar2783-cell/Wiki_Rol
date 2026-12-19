@@ -40,6 +40,7 @@ El orquestador **no escribe código él mismo**. Su trabajo es:
 
 | # | Entrega | Por qué ahora |
 |---|---|---|
+| 0 | **`pnpm verificar`** (un comando con todas las pruebas locales) + Supabase de pruebas fijo | Es la base de «probar yo y mergear sin esperar el CI»: formato, lint, tipos, tests, build, pgTAP y e2e de lo tocado en un Supabase aparte. Solo código y docs, sin migración. |
 | 1 | **Arreglar rendimiento** (árbol y grafo, ROADMAP A1) | Hoy el GM no puede abrir una página en un mundo de 10 000 páginas. Se re-mide con `scripts/rendimiento/` y se actualiza la [guía F12e](guias/F12e-rendimiento.md). Trae migración → respaldo + `db push`. |
 | 2 | **Accesibilidad** (B3) | Revisión automática + teclado + contraste. |
 | 3 | **Contenido listo** (B4) | Plantillas, presets de tema, importador de Obsidian. Se puede dividir en 3 sub-sesiones independientes. |
@@ -57,6 +58,33 @@ Cuando el usuario tenga que hacer algo a mano (ROADMAP D), el orquestador lo rec
 - Cada informe: PR (link) → qué cambió para el usuario → qué falta verificar → qué sigue.
 - Nada de relleno técnico: si hay que nombrar una pieza, decir en una frase qué hace.
 
+## Estado al 2026-12-18 (traspaso)
+
+- **Hecho y mergeado:** F00–F11 completas; F12a exportar mundo (PR 73), F12b CSV (74), F12c guía de restauración (75), F12d PWA (76), F12e medición de rendimiento (77), reglas de merge (78). `main` está al día; el detalle de cada entrega está en `docs/ROADMAP.md` («Hecho …») y en `docs/guias/`.
+- **Medición de rendimiento ya lista:** `scripts/rendimiento/` (`entorno.mjs up|seed|down|estado`, `medir-db.mjs`, `medir-web.mjs`) levanta un Supabase aparte (`wiki-rol-perf`, puertos 553xx) con un mundo de 10 000 páginas / 100 000 bloques. Resultados y causa en [guías/F12e-rendimiento.md](guias/F12e-rendimiento.md): la búsqueda cumple; `get_world_tree` y `get_graph` fallan (la función `can_see()` corre fila por fila). Para repetir la medición tras el arreglo, seguir «Cómo repetirlo» de esa guía. Correr los scripts desde Git Bash con `MSYS_NO_PATHCONV=1`.
+- **Autorización de merge:** ver «Reglas». Auto-merge de GitHub: no existe en repos privados gratis.
+- **CI:** `ci.yml` tiene un trabajo `cambios` que salta e2e y pgTAP si el PR solo toca `docs/`, `*.md` o `scripts/rendimiento/`. El e2e completo tarda ~35 min con 1 worker (repartirlo en paralelo es un pendiente). Una vez falló por «puerto 54322 ocupado» en el runner: se re-corre el trabajo.
+- **Cuentas de prueba:** el GM del mundo demo local es `gm@wiki.local` (Ana es jugadora).
+
+## Trampas conocidas (ahorran horas)
+
+- **Windows:** pipes binarios y rutas de docker desde Git Bash con `MSYS_NO_PATHCONV=1`. Supabase CLI: `pnpm.cmd exec supabase`. No hay React Testing Library en el proyecto.
+- **Docker Desktop** a veces no arranca tras apagar la PC: error «docker-secrets-engine … engine.sock … acceso denegado». Se arregla borrando ese archivo (carpeta oculta en `%LOCALAPPDATA%\docker-secrets-engine`); **nunca** «Reset to factory defaults».
+- **Base del usuario compartida** (`supabase_db_wiki-rol`, 54321/54322): otras sesiones la usan. Nada de `db reset`, ni mutarla, ni Playwright contra ella.
+- **Next 16:** páginas con Cache Components; leer los docs en `node_modules/next/dist/docs/` antes de tocar páginas o metadata. `AGENTS.md` lo regenera `next dev`: no editarlo a mano.
+- **Activity/remount, service worker y RLS** dieron problemas en F8b; los triggers de `blocks` calculan visibilidad con `combine_visibility`; `eff_visibility` en `pages`.
+- Un `db push` pide antes: respaldo (`pnpm.cmd exec supabase db dump --linked --data-only -f D:\Ale\backups-wiki-rol\datos-publicos-<fecha>-antes-<tema>.sql`) y `--dry-run`. Nunca tocar `maps` ni `map_fog`.
+- Nunca `git stash` pelado (la pila se comparte entre worktrees); usar commit WIP.
+
+## Menores aplazados (detalle, para la sesión de deuda chica)
+
+- **F12a (exportar):** el guardián no verifica que `order` sea la PK real; el chequeo de correos cubre solo 2 tablas; el texto y los href de Markdown no se escapan; los conteos del plan incluyen filas en papelera; la barra de progreso se reinicia por etapa; `aria-live` ruidoso; caso borde de `formatBytes`; el presupuesto de bytes cuenta caracteres; conteos del plan en secuencia; no se probó a mano con archivos reales en producción.
+- **F12b (CSV):** el diálogo no atrapa el foco; ambigüedad si un título u opción contiene ` | ` o `, `; el texto `'=` se pierde en ida y vuelta; el mensaje de fallo de una fila nueva parcial no dice que la entrada se creó; el mismo `entryId` dos veces en un lote se aplica dos veces; la limpieza del e2e usa `waitForTimeout(500)`; un `toContainText("77")` laxo; un `.map` muerto en `plan.test.ts`.
+- **F12d (PWA):** falta la prueba manual en un Android (la hace el usuario).
+- **F12e (medición):** la guarda «el jugador ve menos que el GM» corre después de medir; `next build` incrusta la URL de Supabase (hay que construir con las variables del stack aparte); el selector de bloques cuenta 204 en vez de 200; `--solo-tabla` sin JSON tira error crudo; el segundo `rpc` de búsqueda ignora su `error`; la mediana descarta `null` sin avisar; solo se midió el jugador en el navegador.
+- **Tests:** un e2e intermitente en la spec de mini-fichas (visto una vez en el CI del PR 75).
+- **Fichas:** la lista de fichas del GM muestra valores sin efectos (Fichas modulares, parte 3).
+
 ## Mensaje para pegar al abrir la sesión
 
-> Sos el ORQUESTADOR de Wiki_Rol. Leé `docs/ORQUESTADOR.md` completo, la sección «Pendientes de toda la app» de `docs/ROADMAP.md` y `docs/CODESTYLE.md` («Cómo probamos»). Empezá por el ítem 1 de la cola (arreglar el rendimiento del árbol y el grafo): proponeme la sub-sesión con su encargo y esperá mi OK antes de arrancar. Después seguí la cola en orden, una entrega por vez, y avisame cuando haya un PR esperando el CI.
+> Sos el ORQUESTADOR de Wiki_Rol (modelo Opus). Leé completo `docs/ORQUESTADOR.md` (rol, reglas, estado al 2026-12-18, trampas, cola y menores aplazados), la sección «Pendientes de toda la app» de `docs/ROADMAP.md` y `docs/CODESTYLE.md` («Cómo probamos»). Tu trabajo es **coordinar, no programar**: partí la cola en sub-sesiones (una por entrega, con `start_session`; las sub-sesiones y sus subagentes usan **solo Sonnet o Haiku**, nunca Opus), verificá cada informe con `git diff` y tests, mergeá según la autorización fija y mantené el ROADMAP al día. Llevá un registro (`progress.md` en una carpeta git-ignorada) para no perder el hilo si se te llena el contexto. Empezá por el ítem 0 de la cola y proponeme las primeras sub-sesiones; el brainstorming de cada diseño lo hacen ellas conmigo, de a una pregunta, en español rioplatense simple. Avisame solo cuando haya un diseño para aprobar, una migración para aprobar, o algo para probar a mano.
