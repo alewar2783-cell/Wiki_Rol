@@ -1,6 +1,6 @@
 "use client";
 
-import { LayoutTemplate } from "lucide-react";
+import { LayoutIcon } from "@/components/icons/layout";
 import { useState, useTransition } from "react";
 import { es } from "@/i18n/es";
 import { saveAsTemplate } from "@/server/actions/templates";
@@ -19,7 +19,7 @@ export function SaveAsTemplate({ pageId, title }: { pageId: string; title: strin
           onClick={() => setOpen(true)}
           className="text-wiki-link flex items-center gap-1 self-start text-sm hover:underline"
         >
-          <LayoutTemplate size={14} /> {es.templates.saveAs}
+          <LayoutIcon size={14} /> {es.templates.saveAs}
         </button>
         {message && (
           <p className={`text-xs ${message.error ? "text-wiki-danger" : "text-wiki-muted"}`}>

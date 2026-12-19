@@ -1,4 +1,4 @@
-import { Clapperboard } from "lucide-react";
+import { FilmSlateIcon } from "@/components/icons/film-slate";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -101,7 +101,7 @@ async function ReportContent({
           ← {es.sessions.back}
         </Link>
         <h1 className="font-display text-wiki-accent flex items-center gap-3 text-3xl font-bold">
-          <Clapperboard size={28} /> {es.sessions.reportTitle(name)}
+          <FilmSlateIcon size={28} /> {es.sessions.reportTitle(name)}
         </h1>
         <p className="text-wiki-muted text-sm">
           {day(session.startedAt)} · {time(session.startedAt)} –{" "}

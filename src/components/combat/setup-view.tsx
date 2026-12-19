@@ -1,6 +1,9 @@
 "use client";
 
-import { Pencil, Plus, Trash2, X } from "lucide-react";
+import { PencilSimpleIcon } from "@/components/icons/pencil-simple";
+import { PlusIcon } from "@/components/icons/plus";
+import { TrashIcon } from "@/components/icons/trash";
+import { XIcon } from "@/components/icons/x";
 import { useState } from "react";
 import { MAX_COMBATANTS, MAX_SIDES, validateFight } from "@/engines/combat/rolleandou/fight";
 import type { Combatant } from "@/engines/combat/types";
@@ -65,7 +68,7 @@ export function SetupView(props: SetupViewProps) {
           onClick={props.onAddSide}
           className={buttonClass}
         >
-          <Plus size={14} className="mr-1 inline" aria-hidden />
+          <PlusIcon size={14} className="mr-1 inline" aria-hidden />
           {t.addSide}
         </button>
       </div>
@@ -157,7 +160,7 @@ function SideColumn({
             onClick={() => onRemoveSide(side.id)}
             className="text-wiki-muted hover:text-wiki-text rounded-wiki p-1"
           >
-            <X size={16} aria-hidden />
+            <XIcon size={16} aria-hidden />
           </button>
         )}
       </header>
@@ -178,7 +181,7 @@ function SideColumn({
                     onClick={() => onEdit(c.id)}
                     className="text-wiki-muted hover:text-wiki-text rounded-wiki p-1"
                   >
-                    <Pencil size={14} aria-hidden />
+                    <PencilSimpleIcon size={14} aria-hidden />
                   </button>
                   <button
                     type="button"
@@ -186,7 +189,7 @@ function SideColumn({
                     onClick={() => onRemoveCombatant(c.id)}
                     className="text-wiki-muted hover:text-wiki-text rounded-wiki p-1"
                   >
-                    <Trash2 size={14} aria-hidden />
+                    <TrashIcon size={14} aria-hidden />
                   </button>
                 </div>
                 <p className="text-wiki-muted text-xs">

@@ -1,6 +1,9 @@
 "use client";
 
-import { ChevronDown, ChevronUp, Pencil, Trash2 } from "lucide-react";
+import { CaretDownIcon } from "@/components/icons/caret-down";
+import { CaretUpIcon } from "@/components/icons/caret-up";
+import { PencilSimpleIcon } from "@/components/icons/pencil-simple";
+import { TrashIcon } from "@/components/icons/trash";
 import { useState } from "react";
 import { type Calendar, formatDate } from "@/engines/calendar";
 import { es } from "@/i18n/es";
@@ -111,7 +114,7 @@ export function QuestLibrary({
                         }
                         className={icon}
                       >
-                        <ChevronUp size={14} />
+                        <CaretUpIcon size={14} />
                       </button>
                       <button
                         type="button"
@@ -122,7 +125,7 @@ export function QuestLibrary({
                         }
                         className={icon}
                       >
-                        <ChevronDown size={14} />
+                        <CaretDownIcon size={14} />
                       </button>
                       <button
                         type="button"
@@ -131,7 +134,7 @@ export function QuestLibrary({
                         onClick={() => setEditing(quest.id)}
                         className={icon}
                       >
-                        <Pencil size={14} />
+                        <PencilSimpleIcon size={14} />
                       </button>
                       <button
                         type="button"
@@ -140,7 +143,7 @@ export function QuestLibrary({
                         onClick={() => void remove(quest.id, quest.title)}
                         className={icon}
                       >
-                        <Trash2 size={14} />
+                        <TrashIcon size={14} />
                       </button>
                     </div>
                   </div>

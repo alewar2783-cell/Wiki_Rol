@@ -87,7 +87,7 @@ describe("pinHtml", () => {
     pageIcon: null,
     href: null,
     mentionId: null,
-    iconSvg: '<svg class="lucide"></svg>',
+    iconSvg: '<svg viewBox="0 0 256 256"></svg>',
   };
 
   it("escapa la etiqueta: nada del GM se dibuja como HTML", () => {

@@ -1,6 +1,7 @@
 "use client";
 
-import { Play, Square } from "lucide-react";
+import { PlayIcon } from "@/components/icons/play";
+import { SquareIcon } from "@/components/icons/square";
 import { type FormEvent, useState, useTransition } from "react";
 import { es } from "@/i18n/es";
 import { endSession, startSession } from "@/server/actions/sessions";
@@ -51,7 +52,7 @@ export function SessionControls({
           onClick={() => run(endSession)}
           className="border-wiki-border hover:border-wiki-danger rounded-wiki flex items-center gap-1 self-start border px-2 py-1 text-xs disabled:opacity-50"
         >
-          <Square size={12} aria-hidden /> {busy ? es.sessions.ending : es.sessions.end}
+          <SquareIcon size={12} aria-hidden /> {busy ? es.sessions.ending : es.sessions.end}
         </button>
       ) : (
         <form onSubmit={submit} className="flex flex-wrap items-end gap-1">
@@ -70,7 +71,7 @@ export function SessionControls({
             disabled={busy}
             className="bg-wiki-accent text-wiki-bg rounded-wiki flex items-center gap-1 px-2 py-1 text-xs font-bold disabled:opacity-50"
           >
-            <Play size={12} aria-hidden /> {busy ? es.sessions.starting : es.sessions.start}
+            <PlayIcon size={12} aria-hidden /> {busy ? es.sessions.starting : es.sessions.start}
           </button>
           <p className="text-wiki-muted w-full text-[11px]">{es.sessions.titleHint}</p>
         </form>

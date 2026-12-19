@@ -111,7 +111,10 @@ export function TimelineCanvas({
             key={mark.key}
             data-mark={mark.kind}
             className={`pointer-events-none absolute inset-y-0 border-l-2 ${start ? "border-dashed" : "border-solid"}`}
-            style={{ left: x, borderColor: start ? "var(--wiki-muted)" : "var(--wiki-accent)" }}
+            style={{
+              left: x,
+              borderColor: start ? "var(--wiki-text-muted)" : "var(--wiki-accent)",
+            }}
           >
             <span
               className="bg-wiki-canvas absolute truncate px-1 text-xs font-bold"
@@ -121,9 +124,7 @@ export function TimelineCanvas({
                 ...(flip ? { right: 0 } : { left: 0 }),
               }}
             >
-              {start
-                ? `⚑ ${es.timeline.scope.startFlag(mark.name)}`
-                : es.timeline.scope.today(mark.name)}
+              {start ? es.timeline.scope.startFlag(mark.name) : es.timeline.scope.today(mark.name)}
             </span>
           </div>
         );

@@ -34,10 +34,10 @@ export function ViewAsSwitcher({ worldId, options, currentId }: Props) {
             : "border-wiki-border bg-wiki-canvas text-wiki-muted"
         }`}
       >
-        <option value="">👁 {es.viewAs.asGm}</option>
+        <option value="">{es.viewAs.asGm}</option>
         {options.map((option) => (
           <option key={option.id} value={option.id}>
-            👁 {option.label}
+            {option.label}
           </option>
         ))}
       </select>

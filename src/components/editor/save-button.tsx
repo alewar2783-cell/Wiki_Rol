@@ -1,6 +1,8 @@
 "use client";
 
-import { Check, Loader2, Save } from "lucide-react";
+import { CheckIcon } from "@/components/icons/check";
+import { CircleNotchIcon } from "@/components/icons/circle-notch";
+import { FloppyDiskIcon } from "@/components/icons/floppy-disk";
 import { useEffect, useRef, useState } from "react";
 import { es } from "@/i18n/es";
 
@@ -71,11 +73,11 @@ export function SaveButton({ unsaved, onSave, shortcutSignal }: Props) {
       <span aria-live="polite" className="text-xs">
         {busy ? (
           <span className="text-wiki-muted flex items-center gap-1">
-            <Loader2 size={12} className="animate-spin" /> {es.savePoints.saving}
+            <CircleNotchIcon size={12} className="animate-spin" /> {es.savePoints.saving}
           </span>
         ) : justSaved ? (
           <span className="text-wiki-success flex items-center gap-1">
-            <Check size={12} /> {es.savePoints.savedOk}
+            <CheckIcon size={12} /> {es.savePoints.savedOk}
           </span>
         ) : unsaved ? (
           <span className="text-wiki-accent flex items-center gap-1">
@@ -94,7 +96,7 @@ export function SaveButton({ unsaved, onSave, shortcutSignal }: Props) {
             : "border-wiki-border text-wiki-muted hover:text-wiki-text"
         }`}
       >
-        <Save size={12} /> {es.savePoints.save}
+        <FloppyDiskIcon size={12} /> {es.savePoints.save}
       </button>
       {open && (
         <form

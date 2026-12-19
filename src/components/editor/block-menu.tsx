@@ -1,6 +1,8 @@
 "use client";
 
-import { Copy, GripVertical, Trash2 } from "lucide-react";
+import { CopyIcon } from "@/components/icons/copy";
+import { DotsSixVerticalIcon } from "@/components/icons/dots-six-vertical";
+import { TrashIcon } from "@/components/icons/trash";
 import type { DragEvent } from "react";
 import { es } from "@/i18n/es";
 import { blockCatalog } from "@/lib/blocks/catalog";
@@ -64,7 +66,7 @@ export function BlockMenu({
         title={es.blocks.menuLabel}
         className="text-wiki-muted hover:text-wiki-text hover:bg-wiki-panel rounded-wiki flex h-6 w-5 cursor-grab items-center justify-center focus:opacity-100 active:cursor-grabbing md:opacity-0 md:group-hover:opacity-100"
       >
-        <GripVertical size={14} />
+        <DotsSixVerticalIcon size={14} />
       </button>
       {open && (
         <>
@@ -154,7 +156,7 @@ export function BlockMenu({
               onClick={onDuplicate}
               className="rounded-wiki hover:bg-wiki-canvas flex w-full items-center gap-2 px-2 py-1 text-left"
             >
-              <Copy size={12} /> {es.blocks.duplicate}
+              <CopyIcon size={12} /> {es.blocks.duplicate}
             </button>
             <button
               type="button"
@@ -162,7 +164,7 @@ export function BlockMenu({
               onClick={onDelete}
               className="rounded-wiki hover:bg-wiki-canvas text-wiki-danger flex w-full items-center gap-2 px-2 py-1 text-left"
             >
-              <Trash2 size={12} /> {es.blocks.delete}
+              <TrashIcon size={12} /> {es.blocks.delete}
             </button>
           </div>
         </>

@@ -19,7 +19,7 @@ async function lyraSheet(page: Page): Promise<string> {
   if (!(await select.locator("option:checked").textContent())?.includes("Lyra")) {
     await Promise.all([
       page.waitForResponse((response) => response.request().method() === "POST"),
-      select.selectOption({ label: "🧝 Lyra · Los Lobos" }),
+      select.selectOption({ label: "Lyra · Los Lobos" }),
     ]);
   }
   const href = await page

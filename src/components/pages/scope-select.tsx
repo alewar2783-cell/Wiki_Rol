@@ -1,6 +1,6 @@
 "use client";
 
-import { Flag } from "lucide-react";
+import { FlagIcon } from "@/components/icons/flag";
 import { useState, useTransition } from "react";
 import { es } from "@/i18n/es";
 import type { AudienceOption } from "@/lib/visibility";
@@ -25,7 +25,7 @@ export function ScopeSelect({
   return (
     <label className="flex flex-col gap-1 text-sm">
       <span className="flex items-center gap-1 font-bold">
-        <Flag size={12} /> {es.scope.label}
+        <FlagIcon size={12} /> {es.scope.label}
       </span>
       <select
         defaultValue={value}

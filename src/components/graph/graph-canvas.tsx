@@ -42,11 +42,11 @@ type Props = {
 type GraphTheme = { bg: string; accent: string; text: string; muted: string; border: string };
 
 const FALLBACK_THEME: GraphTheme = {
-  bg: "#14161c",
-  accent: "#d4a24c",
-  text: "#e8e6e3",
-  muted: "#9a9a9a",
-  border: "#3a3d46",
+  bg: "#090f1a",
+  accent: "#e2a44f",
+  text: "#ebe8df",
+  muted: "#98a6bc",
+  border: "#34486a",
 };
 
 // Por encima de este número de nodos el layout no se anima y usa la calidad «draft».

@@ -1,4 +1,4 @@
-import { MessageCircleQuestion } from "lucide-react";
+import { ChatTeardropTextIcon } from "@/components/icons/chat-teardrop-text";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -47,7 +47,7 @@ async function RequestsContent({ params }: { params: Promise<{ worldSlug: string
   return (
     <div className="mx-auto flex max-w-[var(--canvas-max-width)] flex-col gap-4">
       <h1 className="font-display text-wiki-accent flex items-center gap-3 text-3xl font-bold">
-        <MessageCircleQuestion size={28} /> {es.requests.mine}
+        <ChatTeardropTextIcon size={28} /> {es.requests.mine}
       </h1>
       <p className="text-wiki-muted text-sm">
         {es.requests.pendingCount(pending, MAX_PENDING_REQUESTS)}
@@ -149,7 +149,7 @@ async function GmInbox({ worldId, worldSlug }: { worldId: string; worldSlug: str
   return (
     <div className="mx-auto flex max-w-[var(--canvas-max-width)] flex-col gap-4">
       <h1 className="font-display text-wiki-accent flex items-center gap-3 text-3xl font-bold">
-        <MessageCircleQuestion size={28} /> {es.requests.inbox}
+        <ChatTeardropTextIcon size={28} /> {es.requests.inbox}
       </h1>
       <p className="text-wiki-muted text-sm">{es.requests.inboxPending(pending)}</p>
       {requests.length === 0 && <p className="text-wiki-muted">{es.requests.inboxEmpty}</p>}

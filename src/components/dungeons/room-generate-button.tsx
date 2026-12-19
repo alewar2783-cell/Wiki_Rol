@@ -1,4 +1,4 @@
-import { Dices } from "lucide-react";
+import { DiceFiveIcon } from "@/components/icons/dice-five";
 import { es } from "@/i18n/es";
 
 const t = es.dungeons.roomForm;
@@ -20,7 +20,7 @@ export function RoomGenerateButtonView({
       onClick={onClick}
       className="border-wiki-border bg-wiki-bg hover:bg-wiki-canvas rounded-wiki inline-flex items-center gap-1 self-start border px-2 py-1 text-sm disabled:opacity-40"
     >
-      <Dices size={14} aria-hidden /> {pending ? t.generating : t.generate}
+      <DiceFiveIcon size={14} aria-hidden /> {pending ? t.generating : t.generate}
     </button>
   );
 }

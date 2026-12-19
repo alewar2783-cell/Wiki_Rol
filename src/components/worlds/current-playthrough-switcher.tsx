@@ -31,10 +31,10 @@ export function CurrentPlaythroughSwitcher({ worldId, options, currentId }: Prop
         onChange={() => formRef.current?.requestSubmit()}
         className="border-wiki-accent bg-wiki-canvas text-wiki-accent max-w-56 truncate rounded-full border px-3 py-1 text-sm"
       >
-        <option value="">⚔ {es.settings.noPlaythrough}</option>
+        <option value="">{es.settings.noPlaythrough}</option>
         {options.map((option) => (
           <option key={option.id} value={option.id}>
-            ⚔ {option.label}
+            {option.label}
           </option>
         ))}
       </select>

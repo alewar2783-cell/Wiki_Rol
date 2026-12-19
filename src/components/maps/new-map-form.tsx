@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { PlusIcon } from "@/components/icons/plus";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { es } from "@/i18n/es";
@@ -127,7 +127,7 @@ export function NewMapForm({ worldId, worldSlug }: Props) {
           disabled={!canSubmit}
           className="bg-wiki-accent text-wiki-bg rounded-wiki inline-flex items-center gap-1 px-3 py-1 text-sm font-bold disabled:opacity-60"
         >
-          <Plus size={14} /> {busy ? es.maps.creating : es.maps.create}
+          <PlusIcon size={14} /> {busy ? es.maps.creating : es.maps.create}
         </button>
       </div>
     </form>

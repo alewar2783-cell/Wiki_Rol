@@ -1,6 +1,7 @@
 "use client";
 
-import { Eye, Lock } from "lucide-react";
+import { EyeIcon } from "@/components/icons/eye";
+import { LockSimpleIcon } from "@/components/icons/lock-simple";
 import { es } from "@/i18n/es";
 import {
   type AudienceGroups,
@@ -129,7 +130,7 @@ export function VisibilityBadge({
     revealedTo: es.visibility.revealedTo,
     nobody: es.visibility.nobody,
   });
-  const Icon = value.visibility === "gm" ? Lock : Eye;
+  const Icon = value.visibility === "gm" ? LockSimpleIcon : EyeIcon;
   return (
     <span
       title={text}

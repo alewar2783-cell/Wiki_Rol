@@ -1,6 +1,6 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
+import { TrashIcon } from "@/components/icons/trash";
 import { es } from "@/i18n/es";
 import { destinationMaps, type PinFormValue, sortedLayers } from "@/lib/maps/editor";
 import { PIN_COLOR_KEYS, PIN_COLORS, PIN_ICONS } from "@/lib/maps/pins";
@@ -192,7 +192,7 @@ export function PinForm({
         onClick={onDelete}
         className="border-wiki-danger text-wiki-danger rounded-wiki inline-flex items-center gap-1 self-start border px-3 py-1 text-sm disabled:opacity-60"
       >
-        <Trash2 size={14} aria-hidden /> {text.delete}
+        <TrashIcon size={14} aria-hidden /> {text.delete}
       </button>
     </div>
   );

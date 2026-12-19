@@ -1,6 +1,9 @@
 "use client";
 
-import { AlertTriangle, Eye, ImageOff, Lock } from "lucide-react";
+import { EyeIcon } from "@/components/icons/eye";
+import { ImageBrokenIcon } from "@/components/icons/image-broken";
+import { LockSimpleIcon } from "@/components/icons/lock-simple";
+import { WarningIcon } from "@/components/icons/warning";
 import Link from "next/link";
 import { es } from "@/i18n/es";
 import { type Column, type Entry, groupEntries } from "@/lib/collections/table";
@@ -103,7 +106,7 @@ export function CollectionGallery({
                         <PageIconView icon={entry.icon} worldSlug={worldSlug} size="2.5rem" />
                       </span>
                     ) : (
-                      <ImageOff
+                      <ImageBrokenIcon
                         size={24}
                         className="text-wiki-muted"
                         aria-label={es.collections.noCover}
@@ -120,21 +123,21 @@ export function CollectionGallery({
                         {entry.title}
                       </Link>
                       {editing && entry.visibility === "gm" && (
-                        <Lock
+                        <LockSimpleIcon
                           size={12}
                           className="shrink-0 text-[var(--vis-gm)]"
                           aria-label={es.pages.badgeGm}
                         />
                       )}
                       {editing && entry.visibility === "custom" && (
-                        <Eye
+                        <EyeIcon
                           size={12}
                           className="shrink-0 text-[var(--vis-custom)]"
                           aria-label={es.pages.badgeCustom}
                         />
                       )}
                       {!entry.knownByActive && (
-                        <AlertTriangle
+                        <WarningIcon
                           size={12}
                           className="shrink-0 text-[var(--vis-unknown)]"
                           aria-label={es.pages.unknownBanner}

@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
+import { XIcon } from "@/components/icons/x";
 import { useEffect } from "react";
 import { es } from "@/i18n/es";
 import { type Breakdown, effectNumberText } from "@/lib/sheets/effects";
@@ -47,7 +47,7 @@ export function BreakdownDialog({
             onClick={onClose}
             className="text-wiki-muted hover:text-wiki-text hover:bg-wiki-hover rounded-wiki p-1"
           >
-            <X size={18} aria-hidden />
+            <XIcon size={18} aria-hidden />
           </button>
         </header>
         <dl className="flex flex-col gap-1.5 text-sm">

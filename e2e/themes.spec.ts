@@ -10,7 +10,7 @@ import { playLosLobos } from "./helpers";
 const PASSWORD = "wiki-local-1234"; // solo existe en la base local (supabase/seed.sql)
 const WORLD_ACCENT = "#c9a24a";
 const CAMPAIGN_ACCENT = "#b04a4a";
-const FACTORY_ACCENT = "#d4a24c";
+const FACTORY_ACCENT = "#e2a44f";
 const FACTORY_LINK = "#7fb4ff";
 const NEW_LINK = "#12ab34";
 const ICON_ASSET = "e1d00000-0000-4000-8000-000000000f77";

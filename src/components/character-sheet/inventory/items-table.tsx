@@ -1,6 +1,7 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { SparkleIcon } from "@/components/icons/sparkle";
+import { PlusIcon } from "@/components/icons/plus";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -38,7 +39,7 @@ export function NewItemForm({ create }: { create: (name: string) => Promise<Inve
         onClick={() => setOpen(true)}
         className="text-wiki-link flex items-center gap-1 text-sm hover:underline"
       >
-        <Plus size={14} aria-hidden /> {es.inventory.newItem}
+        <PlusIcon size={14} aria-hidden /> {es.inventory.newItem}
       </button>
     );
   }
@@ -150,7 +151,7 @@ export function ItemsTable({
           title={item.equipped ? es.effects.editor.itemMark : es.effects.editor.itemMarkOff}
           className={`ml-1 ${item.equipped ? "" : "opacity-30 grayscale"}`}
         >
-          ✨
+          <SparkleIcon size={14} className="inline align-[-2px]" />
         </span>
       )}
       {errors[item.id] && (

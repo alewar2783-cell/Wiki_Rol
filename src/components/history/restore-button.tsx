@@ -1,6 +1,7 @@
 "use client";
 
-import { Loader2, RotateCcw } from "lucide-react";
+import { ArrowCounterClockwiseIcon } from "@/components/icons/arrow-counter-clockwise";
+import { CircleNotchIcon } from "@/components/icons/circle-notch";
 import { useState, useTransition } from "react";
 import { SETTLE_AUTOSAVE_EVENT } from "@/components/editor/editor-events";
 import { es } from "@/i18n/es";
@@ -41,7 +42,11 @@ export function RestoreButton({ batchId, name }: { batchId: string; name: string
               onClick={restore}
               className="bg-wiki-accent text-wiki-bg rounded-wiki flex items-center gap-1 px-2 py-1 font-bold disabled:opacity-50"
             >
-              {pending ? <Loader2 size={12} className="animate-spin" /> : <RotateCcw size={12} />}
+              {pending ? (
+                <CircleNotchIcon size={12} className="animate-spin" />
+              ) : (
+                <ArrowCounterClockwiseIcon size={12} />
+              )}
               {pending ? es.savePoints.restoring : es.savePoints.restoreYes}
             </button>
             <button
@@ -63,7 +68,7 @@ export function RestoreButton({ batchId, name }: { batchId: string; name: string
           }}
           className="text-wiki-link flex items-center gap-1 self-start hover:underline"
         >
-          <RotateCcw size={12} /> {es.savePoints.restore}
+          <ArrowCounterClockwiseIcon size={12} /> {es.savePoints.restore}
         </button>
       )}
       {message && (

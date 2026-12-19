@@ -1,6 +1,7 @@
 "use client";
 
-import { Package, Trash2 } from "lucide-react";
+import { PackageIcon } from "@/components/icons/package";
+import { TrashIcon } from "@/components/icons/trash";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useCallback, useState, useTransition } from "react";
@@ -99,7 +100,7 @@ export function CatalogScreen({
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-4">
       <h1 className="font-display text-wiki-accent flex items-center gap-3 text-3xl font-bold">
-        <Package size={28} aria-hidden /> {es.nav.catalog}
+        <PackageIcon size={28} aria-hidden /> {es.nav.catalog}
       </h1>
       <nav aria-label={es.nav.catalog} className="border-wiki-border flex gap-4 border-b text-sm">
         {(["objetos", "habilidades", "minifichas"] as const).map((one) => (
@@ -236,7 +237,7 @@ export function CatalogScreen({
                   }}
                   className="text-wiki-danger flex items-center gap-1 text-sm hover:underline disabled:opacity-50"
                 >
-                  <Trash2 size={14} aria-hidden /> {es.inventory.form.delete}
+                  <TrashIcon size={14} aria-hidden /> {es.inventory.form.delete}
                 </button>
               )}
             </>

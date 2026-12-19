@@ -1,15 +1,14 @@
-import {
-  Clapperboard,
-  DoorOpen,
-  Eraser,
-  MapPin,
-  MousePointer2,
-  Pencil,
-  RectangleHorizontal,
-  Square,
-  X,
-} from "lucide-react";
-import type { ComponentType, ReactNode } from "react";
+import type { IconComponent } from "@/components/icons/icon";
+import { CursorIcon } from "@/components/icons/cursor";
+import { DoorOpenIcon } from "@/components/icons/door-open";
+import { EraserIcon } from "@/components/icons/eraser";
+import { FilmSlateIcon } from "@/components/icons/film-slate";
+import { MapPinIcon } from "@/components/icons/map-pin";
+import { PencilSimpleIcon } from "@/components/icons/pencil-simple";
+import { RectangleIcon } from "@/components/icons/rectangle";
+import { SquareIcon } from "@/components/icons/square";
+import { XIcon } from "@/components/icons/x";
+import type { ReactNode } from "react";
 import { es } from "@/i18n/es";
 import type { Tool } from "@/lib/dungeons/editor";
 
@@ -19,13 +18,13 @@ import type { Tool } from "@/lib/dungeons/editor";
 
 const t = es.dungeons;
 
-const TOOLS: { tool: Tool; Icon: ComponentType<{ size?: number; "aria-hidden"?: boolean }> }[] = [
-  { tool: "select", Icon: MousePointer2 },
-  { tool: "room", Icon: Square },
-  { tool: "corridor", Icon: RectangleHorizontal },
-  { tool: "door", Icon: DoorOpen },
-  { tool: "pin", Icon: MapPin },
-  { tool: "erase", Icon: Eraser },
+const TOOLS: { tool: Tool; Icon: IconComponent }[] = [
+  { tool: "select", Icon: CursorIcon },
+  { tool: "room", Icon: SquareIcon },
+  { tool: "corridor", Icon: RectangleIcon },
+  { tool: "door", Icon: DoorOpenIcon },
+  { tool: "pin", Icon: MapPinIcon },
+  { tool: "erase", Icon: EraserIcon },
 ];
 
 /** Las herramientas que ya funcionan (una que no esté acá se dibuja deshabilitada). */
@@ -73,7 +72,7 @@ export function ToolBar({
               : "border-wiki-border bg-wiki-panel hover:bg-wiki-canvas"
           }`}
         >
-          <Pencil size={14} aria-hidden /> {editing ? t.done : t.edit}
+          <PencilSimpleIcon size={14} aria-hidden /> {editing ? t.done : t.edit}
         </button>
         {/* Dirigir sí se ve en pantallas chicas: allá solo se mira el estado (las herramientas no se ofrecen) */}
         {onToggleDirect && (
@@ -88,7 +87,7 @@ export function ToolBar({
                 : "border-wiki-border bg-wiki-panel hover:bg-wiki-canvas"
             }`}
           >
-            <Clapperboard size={14} aria-hidden />{" "}
+            <FilmSlateIcon size={14} aria-hidden />{" "}
             {directing ? es.dungeons.play.directDone : es.dungeons.play.direct}
           </button>
         )}
@@ -133,7 +132,7 @@ export function ToolBar({
         >
           <span>{error}</span>
           <button type="button" aria-label={t.dismissError} onClick={onDismissError}>
-            <X size={14} aria-hidden />
+            <XIcon size={14} aria-hidden />
           </button>
         </p>
       )}

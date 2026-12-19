@@ -1,6 +1,7 @@
 "use client";
 
-import { ChevronRight, Search } from "lucide-react";
+import { CaretRightIcon } from "@/components/icons/caret-right";
+import { MagnifyingGlassIcon } from "@/components/icons/magnifying-glass";
 import { useEffect, useState, type ReactNode } from "react";
 import { es } from "@/i18n/es";
 
@@ -65,7 +66,7 @@ export function Notebook({
       {entries.length > 1 && (
         <div className="flex flex-wrap items-center gap-3">
           <label className="border-wiki-border bg-wiki-bg rounded-wiki flex min-w-48 flex-1 items-center gap-2 border px-2 py-1">
-            <Search size={14} className="text-wiki-muted shrink-0" aria-hidden />
+            <MagnifyingGlassIcon size={14} className="text-wiki-muted shrink-0" aria-hidden />
             <span className="sr-only">{es.journals.search}</span>
             <input
               type="search"
@@ -113,7 +114,7 @@ export function Notebook({
                   onClick={() => toggle(entry.id)}
                   className="hover:text-wiki-accent flex w-full items-center gap-2 text-left text-lg font-bold"
                 >
-                  <ChevronRight
+                  <CaretRightIcon
                     size={18}
                     aria-hidden
                     className={`text-wiki-muted shrink-0 transition-transform ${isOpen ? "rotate-90" : ""}`}

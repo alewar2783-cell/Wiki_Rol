@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
+import { XIcon } from "@/components/icons/x";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -84,7 +84,7 @@ export function GraphTouchCardView({
         aria-label={es.graph.closeCard}
         className="text-wiki-muted hover:text-wiki-accent absolute top-1 right-1 z-10 rounded-full p-2"
       >
-        <X size={16} aria-hidden />
+        <XIcon size={16} aria-hidden />
       </button>
       <PagePreviewCardView preview={preview} worldSlug={worldSlug} />
       <div className="border-wiki-border border-t p-3">

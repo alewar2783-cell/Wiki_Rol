@@ -1,6 +1,7 @@
 "use client";
 
-import { Plus, Trash2 } from "lucide-react";
+import { PlusIcon } from "@/components/icons/plus";
+import { TrashIcon } from "@/components/icons/trash";
 import { useRef, useState, useTransition } from "react";
 import { es } from "@/i18n/es";
 import { type EffectTarget, effectNumberText } from "@/lib/sheets/effects";
@@ -208,7 +209,7 @@ export function EffectLinesEditor({
                 onClick={() => commit(removeAt(rows, index))}
                 className={iconButton}
               >
-                <Trash2 size={14} aria-hidden />
+                <TrashIcon size={14} aria-hidden />
               </button>
             </div>
             {problems.target && (
@@ -290,7 +291,7 @@ export function EffectLinesEditor({
           onClick={startAdding}
           className="text-wiki-link flex items-center gap-1 self-start text-sm hover:underline"
         >
-          <Plus size={14} aria-hidden /> {t.add}
+          <PlusIcon size={14} aria-hidden /> {t.add}
         </button>
       )}
       {error && (

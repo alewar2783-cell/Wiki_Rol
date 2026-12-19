@@ -1,6 +1,7 @@
 "use client";
 
-import { Plus, X } from "lucide-react";
+import { PlusIcon } from "@/components/icons/plus";
+import { XIcon } from "@/components/icons/x";
 import { type ReactNode, useState, useTransition } from "react";
 import type { AbilityCombat } from "@/engines/combat/ability";
 import { es } from "@/i18n/es";
@@ -122,14 +123,14 @@ function ModsEditor({
               onClick={() => onChange(remove(mods, index))}
               className={`${iconButton} justify-self-end`}
             >
-              <X size={14} aria-hidden />
+              <XIcon size={14} aria-hidden />
             </button>
           </div>
         );
       })}
       {mods.length < LIMITS.modifiers && (
         <button type="button" onClick={() => onChange([...mods, emptyMod()])} className={link}>
-          <Plus size={12} aria-hidden /> {t.addModifier}
+          <PlusIcon size={12} aria-hidden /> {t.addModifier}
         </button>
       )}
     </div>
@@ -184,7 +185,7 @@ function OptionEditor({
       )}
       {canRemove && (
         <button type="button" onClick={onRemove} className={`${link} self-end`}>
-          <X size={12} aria-hidden /> {t.removeOption}
+          <XIcon size={12} aria-hidden /> {t.removeOption}
         </button>
       )}
     </div>
@@ -238,7 +239,7 @@ function RollsEditor({
                 onClick={() => onChange(remove(rolls, index))}
                 className={`${iconButton} justify-self-end`}
               >
-                <X size={14} aria-hidden />
+                <XIcon size={14} aria-hidden />
               </button>
             </div>
             {roll.options.map((option, at) => (
@@ -257,7 +258,7 @@ function RollsEditor({
                 onClick={() => set({ options: [...roll.options, emptyOption()] })}
                 className={link}
               >
-                <Plus size={12} aria-hidden /> {t.addOption}
+                <PlusIcon size={12} aria-hidden /> {t.addOption}
               </button>
             )}
           </div>
@@ -265,7 +266,7 @@ function RollsEditor({
       })}
       {rolls.length < LIMITS.rolls && (
         <button type="button" onClick={() => onChange([...rolls, emptyRoll()])} className={link}>
-          <Plus size={12} aria-hidden /> {addLabel}
+          <PlusIcon size={12} aria-hidden /> {addLabel}
         </button>
       )}
     </div>

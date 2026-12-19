@@ -1,4 +1,4 @@
-import { Dices } from "lucide-react";
+import { DiceFiveIcon } from "@/components/icons/dice-five";
 import { es } from "@/i18n/es";
 import type { Floor } from "@/lib/dungeons/types";
 import { DungeonSettings, type DungeonInfo } from "./dungeon-settings";
@@ -46,7 +46,7 @@ export function EditExtras({
           onClick={() => onGenerating(true)}
           className="border-wiki-border bg-wiki-bg hover:bg-wiki-canvas rounded-wiki inline-flex items-center gap-1 self-start border px-2 py-1 text-sm"
         >
-          <Dices size={14} aria-hidden /> {es.dungeons.generate.open}
+          <DiceFiveIcon size={14} aria-hidden /> {es.dungeons.generate.open}
         </button>
       )}
       <details open className="flex flex-col gap-3">

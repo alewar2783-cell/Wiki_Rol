@@ -157,7 +157,7 @@ describe("pinMarker", () => {
     expect(tooltip).toBeNull();
   });
 
-  it("usa el ícono Lucide de la clave del pin", () => {
+  it("usa el ícono de la clave del pin", () => {
     expect(pinMarker(pin({ icon: "ship" }), ctx).html).toContain('data-key="ship"');
   });
 

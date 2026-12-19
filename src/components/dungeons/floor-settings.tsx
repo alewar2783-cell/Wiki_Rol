@@ -1,6 +1,9 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { ArrowDownIcon } from "@/components/icons/arrow-down";
+import { ArrowUpIcon } from "@/components/icons/arrow-up";
+import { PlusIcon } from "@/components/icons/plus";
+import { TrashIcon } from "@/components/icons/trash";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { es } from "@/i18n/es";
@@ -114,7 +117,7 @@ export function FloorSettings({ worldSlug, dungeonId, floors, floor, roomCount }
           onClick={() => move("up")}
           className={smallButton}
         >
-          <ArrowUp size={14} aria-hidden /> {t.moveUp}
+          <ArrowUpIcon size={14} aria-hidden /> {t.moveUp}
         </button>
         <button
           type="button"
@@ -123,7 +126,7 @@ export function FloorSettings({ worldSlug, dungeonId, floors, floor, roomCount }
           onClick={() => move("down")}
           className={smallButton}
         >
-          <ArrowDown size={14} aria-hidden /> {t.moveDown}
+          <ArrowDownIcon size={14} aria-hidden /> {t.moveDown}
         </button>
         <button
           type="button"
@@ -132,7 +135,7 @@ export function FloorSettings({ worldSlug, dungeonId, floors, floor, roomCount }
           onClick={() => void remove()}
           className="border-wiki-danger text-wiki-danger rounded-wiki inline-flex items-center gap-1 border px-2 py-1 text-sm disabled:opacity-40"
         >
-          <Trash2 size={14} aria-hidden /> {t.delete}
+          <TrashIcon size={14} aria-hidden /> {t.delete}
         </button>
       </div>
       {floors.length <= 1 && <p className="text-wiki-muted text-xs">{t.onlyFloor}</p>}
@@ -231,7 +234,7 @@ export function NewFloorForm({
         disabled={pending}
         className={`${smallButton} self-start`}
       >
-        <Plus size={14} aria-hidden /> {t.add}
+        <PlusIcon size={14} aria-hidden /> {t.add}
       </button>
       <ErrorLine message={error} />
     </form>

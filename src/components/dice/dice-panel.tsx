@@ -1,13 +1,20 @@
 "use client";
 
-import { Clapperboard, Lock, X } from "lucide-react";
+import { FilmSlateIcon } from "@/components/icons/film-slate";
+import { LockSimpleIcon } from "@/components/icons/lock-simple";
+import { XIcon } from "@/components/icons/x";
 import { usePathname } from "next/navigation";
 import { type FormEvent, useCallback, useEffect, useRef, useState, useTransition } from "react";
 import type { RolledTerm } from "@/engines/dice/roll";
 import { es } from "@/i18n/es";
 import { UseEntry } from "./use-entry";
 import { groupBySession, type RollEntry, type SessionRef, sessionName } from "@/lib/dice/log";
-import { type Modifier, quickDice, type RollVisibility } from "@/lib/dice/roll-input";
+import {
+  defaultVisibility,
+  type Modifier,
+  quickDice,
+  type RollVisibility,
+} from "@/lib/dice/roll-input";
 import { getRealtimeClient } from "@/lib/supabase-browser";
 import {
   DICE_PANEL_EVENT,
@@ -91,14 +98,22 @@ export function DicePanel({
   // Al ir a otra página (p. ej. "Ficha" en la barra de abajo) el panel se cierra y deja verla
   const pathname = usePathname();
   const [seenPath, setSeenPath] = useState(pathname);
+  /**
+   * Las tiradas del GM nacen secretas. Lo que elija vale mientras el panel está abierto: al cerrarlo vuelve a secreta,
+   * para que un botón de tirada del texto nunca muestre un resultado sin que la casilla esté a la vista.
+   */
+  const [visibility, setVisibility] = useState<RollVisibility>(defaultVisibility(isGm));
+  const close = useCallback(() => {
+    setOpen(false);
+    if (isGm) setVisibility(defaultVisibility(true));
+  }, [isGm]);
   if (seenPath !== pathname) {
     setSeenPath(pathname);
-    setOpen(false);
+    close();
   }
   const [formula, setFormula] = useState("");
   const [pending, setPending] = useState<Pending | null>(null);
   const [extras, setExtras] = useState<Extras>(noExtras);
-  const [visibility, setVisibility] = useState<RollVisibility>("all");
   const [entries, setEntries] = useState<RollEntry[]>([]);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, startLoadingMore] = useTransition();
@@ -242,7 +257,7 @@ export function DicePanel({
         event.preventDefault();
         const wanted: PanelMode = opener.dataset.openDice === "log" ? "log" : "dice";
         // Pulsar otra vez el mismo botón lo cierra
-        if (openRef.current && modeRef.current === wanted) setOpen(false);
+        if (openRef.current && modeRef.current === wanted) close();
         else show(wanted);
         return;
       }
@@ -270,7 +285,7 @@ export function DicePanel({
       document.removeEventListener("click", onClick);
       document.removeEventListener("contextmenu", onContextMenu);
     };
-  }, [blockedReason, roll, show]);
+  }, [blockedReason, close, roll, show]);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -292,10 +307,10 @@ export function DicePanel({
             <button
               type="button"
               aria-label={es.dice.close}
-              onClick={() => setOpen(false)}
+              onClick={close}
               className="text-wiki-muted hover:text-wiki-text"
             >
-              <X size={18} />
+              <XIcon size={18} />
             </button>
           </header>
 
@@ -348,6 +363,8 @@ export function DicePanel({
                     onVisibility={setVisibility}
                     isGm={isGm}
                   />
+
+                  {isGm && <ShowToPlayers visibility={visibility} onVisibility={setVisibility} />}
 
                   <button
                     type="submit"
@@ -421,7 +438,7 @@ export function DicePanel({
                   className="border-wiki-border rounded-wiki flex flex-col gap-2 border px-3 py-2 text-xs"
                 >
                   <p className="flex items-center gap-1">
-                    <Clapperboard size={14} aria-hidden className="text-wiki-accent" />
+                    <FilmSlateIcon size={14} aria-hidden className="text-wiki-accent" />
                     {session.active ? (
                       <strong>{es.sessions.activeNow(sessionName(session.active))}</strong>
                     ) : (
@@ -606,22 +623,43 @@ function Modifiers({
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1">
-          {es.dice.visibility}
-          <select
-            value={visibility}
-            onChange={(event) => onVisibility(event.target.value as RollVisibility)}
-            className={field}
-          >
-            <option value="all">{es.dice.visibilities.all}</option>
-            {/* El GM tira en secreto; un jugador, como mucho en privado con el GM (D-03, D-04) */}
-            <option value={isGm ? "gm" : "private"}>
-              {isGm ? es.dice.visibilities.gm : es.dice.visibilities.private}
-            </option>
-          </select>
-        </label>
+        {/* Un jugador, como mucho en privado con el GM (D-03, D-04); el GM tiene su casilla a la vista */}
+        {!isGm && (
+          <label className="flex flex-col gap-1">
+            {es.dice.visibility}
+            <select
+              value={visibility}
+              onChange={(event) => onVisibility(event.target.value as RollVisibility)}
+              className={field}
+            >
+              <option value="all">{es.dice.visibilities.all}</option>
+              <option value="private">{es.dice.visibilities.private}</option>
+            </select>
+          </label>
+        )}
       </div>
     </details>
+  );
+}
+
+/** La casilla del GM: sin tildar, los jugadores solo saben que tiró. */
+function ShowToPlayers({
+  visibility,
+  onVisibility,
+}: {
+  visibility: RollVisibility;
+  onVisibility: (visibility: RollVisibility) => void;
+}) {
+  return (
+    <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+      <input
+        type="checkbox"
+        checked={visibility === "all"}
+        onChange={(event) => onVisibility(event.target.checked ? "all" : "gm")}
+        className="accent-wiki-accent size-4"
+      />
+      {es.dice.showToPlayers}
+    </label>
   );
 }
 
@@ -639,7 +677,7 @@ function RollItem({ entry }: { entry: RollEntry }) {
   if (entry.secret) {
     return (
       <li className="border-wiki-border text-wiki-muted rounded-wiki flex items-center gap-2 border border-dashed px-3 py-2 text-sm">
-        <Lock size={14} aria-hidden /> {es.dice.secretRoll}
+        <LockSimpleIcon size={14} aria-hidden /> {es.dice.secretRoll}
         <span className="ml-auto text-xs">{time}</span>
       </li>
     );

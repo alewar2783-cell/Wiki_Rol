@@ -1,6 +1,11 @@
 "use client";
 
-import { CornerUpLeft, Pause, Play, Repeat, Volume2, X } from "lucide-react";
+import { ArrowBendUpLeftIcon } from "@/components/icons/arrow-bend-up-left";
+import { PauseIcon } from "@/components/icons/pause";
+import { PlayIcon } from "@/components/icons/play";
+import { RepeatIcon } from "@/components/icons/repeat";
+import { SpeakerHighIcon } from "@/components/icons/speaker-high";
+import { XIcon } from "@/components/icons/x";
 import Link from "next/link";
 import { es } from "@/i18n/es";
 import { formatTime } from "@/lib/audio/time";
@@ -60,7 +65,7 @@ export function MiniPlayerView({
             className="text-wiki-link flex items-center gap-1 truncate text-xs hover:underline"
             title={originLabel}
           >
-            <CornerUpLeft size={12} aria-hidden /> {es.audio.back}
+            <ArrowBendUpLeftIcon size={12} aria-hidden /> {es.audio.back}
           </Link>
         </div>
         <button
@@ -69,7 +74,7 @@ export function MiniPlayerView({
           onClick={onClose}
           className="text-wiki-muted hover:text-wiki-text"
         >
-          <X size={16} />
+          <XIcon size={16} />
         </button>
       </div>
       <div className="flex items-center gap-2">
@@ -79,7 +84,7 @@ export function MiniPlayerView({
           onClick={onToggle}
           className="text-wiki-accent hover:text-wiki-text rounded-full p-1"
         >
-          {playing ? <Pause size={20} /> : <Play size={20} />}
+          {playing ? <PauseIcon size={20} /> : <PlayIcon size={20} />}
         </button>
         <input
           type="range"
@@ -94,7 +99,7 @@ export function MiniPlayerView({
         <span className="text-wiki-muted text-xs tabular-nums">{formatTime(time)}</span>
       </div>
       <div className="flex items-center gap-2">
-        <Volume2 size={16} className="text-wiki-muted" aria-hidden />
+        <SpeakerHighIcon size={16} className="text-wiki-muted" aria-hidden />
         <input
           type="range"
           aria-label={es.audio.volume}
@@ -112,7 +117,7 @@ export function MiniPlayerView({
           onClick={() => onLoop(!loop)}
           className={`rounded-full p-1 ${loop ? "text-wiki-accent" : "text-wiki-muted hover:text-wiki-text"}`}
         >
-          <Repeat size={16} />
+          <RepeatIcon size={16} />
         </button>
       </div>
       <div aria-live="polite">

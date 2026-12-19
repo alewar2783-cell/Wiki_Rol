@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
+import { XIcon } from "@/components/icons/x";
 import { useEffect, useState } from "react";
 import { CatalogList, TakeForm } from "@/components/catalog/catalog-list";
 import { es } from "@/i18n/es";
@@ -56,7 +56,7 @@ export function CatalogDialog({
                 onClick={() => setOpen(false)}
                 className="text-wiki-muted hover:text-wiki-text hover:bg-wiki-hover rounded-wiki p-1"
               >
-                <X size={18} aria-hidden />
+                <XIcon size={18} aria-hidden />
               </button>
             </header>
             <CatalogList

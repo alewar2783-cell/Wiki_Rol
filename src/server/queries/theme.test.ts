@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { FACTORY_THEME } from "@/lib/theme/defaults";
+import { FACTORY_THEME, LEGACY_FACTORY_THEME } from "@/lib/theme/defaults";
 import { getResolvedTheme, getThemeCampaignId, getUseWorldThemes } from "./theme";
 
 const mocks = vi.hoisted(() => ({
@@ -83,6 +83,7 @@ describe("getResolvedTheme", () => {
     fonts: { display: "lora" },
     shape: {},
     background: {},
+    preset: "pixel@2",
   };
 
   test("sin filas es el tema de fábrica", async () => {
@@ -99,6 +100,15 @@ describe("getResolvedTheme", () => {
     expect(theme.colors.text).toBe("#f0f0f0");
     expect(theme.fonts.display).toBe("lora");
     expect(theme.colors.bg).toBe(FACTORY_THEME.colors.bg);
+  });
+
+  test("un tema guardado antes del rediseño se completa con la fábrica de entonces", async () => {
+    mocks.results.themes = [{ ...worldRow, preset: "pixel" }];
+    const theme = await getResolvedTheme("w", null);
+    expect(theme.colors.accent).toBe("#c9a24a");
+    expect(theme.colors.bg).toBe(LEGACY_FACTORY_THEME.colors.bg);
+    expect(theme.fonts).toEqual({ display: "lora", body: "inter" });
+    expect(theme.shape.shadow).toBe("none");
   });
 
   test("el tema de otra campaña no se aplica", async () => {

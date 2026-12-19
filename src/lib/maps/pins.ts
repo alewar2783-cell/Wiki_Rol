@@ -4,9 +4,9 @@ import { parsePageIcon } from "@/lib/theme/page-icon";
 import type { MapPin, PinTarget, RawPin } from "./types";
 
 // Pines de un mapa (F8b): claves de íconos y colores, coordenadas y el HTML del marcador.
-// Todo es puro (sin DOM): Leaflet y Lucide viven en los componentes del navegador.
+// Todo es puro (sin DOM): Leaflet y los íconos viven en los componentes del navegador.
 
-/** Claves de ícono. Cada una se dibuja con un ícono de Lucide (ver el componente del mapa). «page»: usa el emoji de la página destino. */
+/** Claves de ícono, las que se guardan en la base: no se renombran. El dibujo de cada una está en `pin-icons.tsx`. «page»: usa el emoji de la página destino. */
 export const PIN_ICONS = [
   "pin",
   "castle",
@@ -96,7 +96,7 @@ export type PinHtmlInput = {
   pageIcon: string | null;
   href: string | null;
   mentionId: string | null;
-  /** El SVG del ícono (de Lucide), ya hecho por quien llama: es markup propio, no texto del GM. */
+  /** El SVG del ícono (Phosphor), ya hecho por quien llama: es markup propio, no texto del GM. */
   iconSvg: string;
 };
 

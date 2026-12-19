@@ -1,6 +1,8 @@
 "use client";
 
-import { ImagePlus, Loader2, Music } from "lucide-react";
+import { CircleNotchIcon } from "@/components/icons/circle-notch";
+import { ImageIcon } from "@/components/icons/image";
+import { MusicNotesIcon } from "@/components/icons/music-notes";
 import { AudioBlockPlayer } from "@/components/audio/audio-block-player";
 import { useAudioUpload } from "@/components/audio/use-audio-upload";
 import { es } from "@/i18n/es";
@@ -63,7 +65,11 @@ export function AudioBlockEditorView({
             uploading ? "pointer-events-none opacity-60" : ""
           }`}
         >
-          {uploading ? <Loader2 size={20} className="animate-spin" /> : <Music size={20} />}
+          {uploading ? (
+            <CircleNotchIcon size={20} className="animate-spin" />
+          ) : (
+            <MusicNotesIcon size={20} />
+          )}
           <span className="flex flex-col">
             <span className="font-bold">{uploading ? es.audio.uploading : es.audio.pick}</span>
             <span className="text-xs">{es.audio.hint}</span>
@@ -110,9 +116,9 @@ export function AudioBlockEditorView({
         </label>
         <label className="text-wiki-muted hover:text-wiki-text flex cursor-pointer items-center gap-1">
           {coverUploading ? (
-            <Loader2 size={14} className="animate-spin" />
+            <CircleNotchIcon size={14} className="animate-spin" />
           ) : (
-            <ImagePlus size={14} />
+            <ImageIcon size={14} />
           )}
           {cover ? es.audio.changeCover : es.audio.cover}
           <input
@@ -124,7 +130,11 @@ export function AudioBlockEditorView({
           />
         </label>
         <label className="text-wiki-muted hover:text-wiki-text flex cursor-pointer items-center gap-1">
-          {uploading ? <Loader2 size={14} className="animate-spin" /> : <Music size={14} />}
+          {uploading ? (
+            <CircleNotchIcon size={14} className="animate-spin" />
+          ) : (
+            <MusicNotesIcon size={14} />
+          )}
           {uploading ? es.audio.uploading : es.audio.replace}
           <input
             type="file"

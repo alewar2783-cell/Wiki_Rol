@@ -1,6 +1,7 @@
 "use client";
 
-import { Dices, X } from "lucide-react";
+import { DiceFiveIcon } from "@/components/icons/dice-five";
+import { XIcon } from "@/components/icons/x";
 import { useState } from "react";
 import { es } from "@/i18n/es";
 import {
@@ -79,7 +80,7 @@ export function GenerateDialogView({
           onClick={onClose}
           className="text-wiki-muted hover:text-wiki-text disabled:opacity-40"
         >
-          <X size={16} aria-hidden />
+          <XIcon size={16} aria-hidden />
         </button>
       </div>
       <p className="text-wiki-muted text-xs">{t.intro}</p>
@@ -123,7 +124,7 @@ export function GenerateDialogView({
               onClick={onRandom}
               className={smallButton}
             >
-              <Dices size={14} aria-hidden /> {t.random}
+              <DiceFiveIcon size={14} aria-hidden /> {t.random}
             </button>
           </div>
         </div>

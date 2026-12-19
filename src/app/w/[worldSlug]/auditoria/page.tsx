@@ -1,4 +1,4 @@
-import { History } from "lucide-react";
+import { ClockCounterClockwiseIcon } from "@/components/icons/clock-counter-clockwise";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -86,7 +86,7 @@ async function AuditContent({
     <div className="mx-auto flex max-w-[calc(var(--canvas-max-width)+8rem)] flex-col gap-6">
       <header className="flex flex-col gap-2">
         <h1 className="font-display text-wiki-accent flex items-center gap-3 text-3xl font-bold">
-          <History size={28} /> {es.audit.title}
+          <ClockCounterClockwiseIcon size={28} /> {es.audit.title}
         </h1>
         <p className="text-wiki-muted text-sm">{es.audit.intro}</p>
       </header>

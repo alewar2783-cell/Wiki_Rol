@@ -1,4 +1,6 @@
-import { EyeOff, Eye, UserMinus } from "lucide-react";
+import { EyeIcon } from "@/components/icons/eye";
+import { EyeSlashIcon } from "@/components/icons/eye-slash";
+import { UserMinusIcon } from "@/components/icons/user-minus";
 import { es } from "@/i18n/es";
 import { type PartyPlace, type PlayCounts } from "@/lib/dungeons/play-view";
 
@@ -112,7 +114,7 @@ export function PlayPanelView({
               onClick={onRemoveParty}
               className={`${button} self-start`}
             >
-              <UserMinus size={14} aria-hidden /> {t.partyRemove}
+              <UserMinusIcon size={14} aria-hidden /> {t.partyRemove}
             </button>
           </>
         )}
@@ -128,7 +130,7 @@ export function PlayPanelView({
               onClick={onRevealFloor}
               className={button}
             >
-              <Eye size={14} aria-hidden /> {t.revealFloor}
+              <EyeIcon size={14} aria-hidden /> {t.revealFloor}
             </button>
             <button
               type="button"
@@ -137,7 +139,7 @@ export function PlayPanelView({
               onClick={onHideFloor}
               className={button}
             >
-              <EyeOff size={14} aria-hidden /> {t.hideFloor}
+              <EyeSlashIcon size={14} aria-hidden /> {t.hideFloor}
             </button>
           </div>
           <p className="text-wiki-muted text-xs">{t.floorNote}</p>

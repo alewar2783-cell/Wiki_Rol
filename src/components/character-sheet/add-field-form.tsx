@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { PlusIcon } from "@/components/icons/plus";
 import { useState } from "react";
 import { es } from "@/i18n/es";
 import {
@@ -31,7 +31,7 @@ export function AddFieldForm({
         onClick={() => setOpen(true)}
         className="text-wiki-link flex items-center gap-1 self-start text-xs hover:underline"
       >
-        <Plus size={12} aria-hidden /> {es.sheets.addField(moduleLabel)}
+        <PlusIcon size={12} aria-hidden /> {es.sheets.addField(moduleLabel)}
       </button>
     );
   }

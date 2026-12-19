@@ -49,16 +49,19 @@ export function typeAfterEnter(type: string): BlockType {
     : "paragraph";
 }
 
-/** Clases de estilo de cada tipo de bloque de texto. */
+/**
+ * Clases de estilo de cada tipo de bloque de texto. El aviso y el desplegable llevan `wiki-read` solo en su línea de
+ * texto: adentro pueden tener bloques que no son lectura.
+ */
 export const textBlockClass: Record<string, string> = {
-  paragraph: "",
+  paragraph: "wiki-read",
   heading_1: "font-display text-wiki-accent text-3xl font-bold",
   heading_2: "font-display text-wiki-accent text-2xl font-bold",
-  heading_3: "text-xl font-bold",
-  quote: "border-wiki-accent border-l-4 pl-3 italic text-wiki-muted",
-  bulleted_item: "",
-  numbered_item: "",
-  todo_item: "",
+  heading_3: "font-read text-xl font-bold",
+  quote: "wiki-read border-wiki-accent border-l-4 pl-3 italic text-wiki-muted",
+  bulleted_item: "wiki-read",
+  numbered_item: "wiki-read",
+  todo_item: "wiki-read",
   callout: "",
   toggle: "",
 };

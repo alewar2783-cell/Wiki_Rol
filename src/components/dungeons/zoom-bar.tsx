@@ -1,4 +1,5 @@
-import { Minus, Plus } from "lucide-react";
+import { MinusIcon } from "@/components/icons/minus";
+import { PlusIcon } from "@/components/icons/plus";
 import { es } from "@/i18n/es";
 
 export const MIN_CELL = 16;
@@ -19,7 +20,7 @@ export function ZoomBar({ cell, onZoom }: { cell: number; onZoom: (delta: number
         disabled={cell <= MIN_CELL}
         onClick={() => onZoom(-CELL_STEP)}
       >
-        <Minus size={16} aria-hidden />
+        <MinusIcon size={16} aria-hidden />
       </button>
       <button
         type="button"
@@ -28,7 +29,7 @@ export function ZoomBar({ cell, onZoom }: { cell: number; onZoom: (delta: number
         disabled={cell >= MAX_CELL}
         onClick={() => onZoom(CELL_STEP)}
       >
-        <Plus size={16} aria-hidden />
+        <PlusIcon size={16} aria-hidden />
       </button>
       <span className="text-wiki-muted text-xs">{es.dungeons.zoomLevel(cell)}</span>
     </div>

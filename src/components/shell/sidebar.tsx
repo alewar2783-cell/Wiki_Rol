@@ -1,24 +1,23 @@
-import {
-  BookOpen,
-  CalendarClock,
-  CalendarDays,
-  ChevronDown,
-  FileText,
-  Folder,
-  Castle,
-  Home,
-  Map,
-  MessageCircleQuestion,
-  ClipboardList,
-  ScrollText,
-  NotebookPen,
-  Package,
-  Settings,
-  Share2,
-  Star,
-  Swords,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import type { IconComponent } from "@/components/icons/icon";
+import { BookOpenTextIcon } from "@/components/icons/book-open-text";
+import { CalendarBlankIcon } from "@/components/icons/calendar-blank";
+import { CalendarDotsIcon } from "@/components/icons/calendar-dots";
+import { CaretDownIcon } from "@/components/icons/caret-down";
+import { CastleTurretIcon } from "@/components/icons/castle-turret";
+import { ChatTeardropTextIcon } from "@/components/icons/chat-teardrop-text";
+import { ClipboardTextIcon } from "@/components/icons/clipboard-text";
+import { FileTextIcon } from "@/components/icons/file-text";
+import { FolderIcon } from "@/components/icons/folder";
+import { GearSixIcon } from "@/components/icons/gear-six";
+import { GraphIcon } from "@/components/icons/graph";
+import { HouseLineIcon } from "@/components/icons/house-line";
+import { MapTrifoldIcon } from "@/components/icons/map-trifold";
+import { NotebookIcon } from "@/components/icons/notebook";
+import { PackageIcon } from "@/components/icons/package";
+import { ScrollIcon } from "@/components/icons/scroll";
+import { StarIcon } from "@/components/icons/star";
+import { SwordIcon } from "@/components/icons/sword";
+
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { es } from "@/i18n/es";
@@ -37,7 +36,7 @@ const demoTree: TreeItem[] = [
 
 const sections: {
   label: string;
-  icon: LucideIcon;
+  icon: IconComponent;
   settings?: true;
   calendar?: true;
   timeline?: true;
@@ -51,18 +50,18 @@ const sections: {
   journal?: true;
   requests?: true;
 }[] = [
-  { label: es.nav.maps, icon: Map, maps: true },
-  { label: es.nav.dungeons, icon: Castle, dungeons: true },
-  { label: es.nav.simulator, icon: Swords, simulator: true },
-  { label: es.nav.calendar, icon: CalendarDays, calendar: true },
-  { label: es.nav.timeline, icon: CalendarClock, timeline: true },
-  { label: es.nav.quests, icon: ScrollText, quests: true },
-  { label: es.nav.graph, icon: Share2, graph: true },
-  { label: es.nav.sheets, icon: ClipboardList, sheets: true },
-  { label: es.nav.catalog, icon: Package, catalog: true },
-  { label: es.nav.journal, icon: NotebookPen, journal: true },
-  { label: es.nav.requests, icon: MessageCircleQuestion, requests: true },
-  { label: es.nav.settings, icon: Settings, settings: true },
+  { label: es.nav.maps, icon: MapTrifoldIcon, maps: true },
+  { label: es.nav.dungeons, icon: CastleTurretIcon, dungeons: true },
+  { label: es.nav.simulator, icon: SwordIcon, simulator: true },
+  { label: es.nav.calendar, icon: CalendarBlankIcon, calendar: true },
+  { label: es.nav.timeline, icon: CalendarDotsIcon, timeline: true },
+  { label: es.nav.quests, icon: ScrollIcon, quests: true },
+  { label: es.nav.graph, icon: GraphIcon, graph: true },
+  { label: es.nav.sheets, icon: ClipboardTextIcon, sheets: true },
+  { label: es.nav.catalog, icon: PackageIcon, catalog: true },
+  { label: es.nav.journal, icon: NotebookIcon, journal: true },
+  { label: es.nav.requests, icon: ChatTeardropTextIcon, requests: true },
+  { label: es.nav.settings, icon: GearSixIcon, settings: true },
 ];
 
 type SidebarProps = {
@@ -134,20 +133,20 @@ export function Sidebar({
           href={worldHref}
           className="hover:bg-wiki-panel rounded-wiki mb-3 flex items-center gap-2 px-2 py-1 font-bold"
         >
-          <Home size={14} className="text-wiki-accent" /> {es.shell.worldHome}
+          <HouseLineIcon size={14} className="text-wiki-accent" /> {es.shell.worldHome}
         </Link>
       )}
 
       {demo ? (
         <>
           <p className="text-wiki-muted mb-1 flex items-center gap-2 px-2 text-xs tracking-wide uppercase">
-            <Star size={12} /> {es.shell.favorites}
+            <StarIcon size={12} /> {es.shell.favorites}
           </p>
           <a
             className="hover:bg-wiki-panel rounded-wiki mb-4 flex items-center gap-2 px-2 py-1"
             href="#"
           >
-            <BookOpen size={14} /> Aldric III
+            <BookOpenTextIcon size={14} /> Aldric III
           </a>
 
           <ul>
@@ -160,11 +159,11 @@ export function Sidebar({
                 >
                   {item.kind === "folder" ? (
                     <>
-                      <ChevronDown size={14} className="text-wiki-muted" />
-                      <Folder size={14} className="text-wiki-accent" />
+                      <CaretDownIcon size={14} className="text-wiki-muted" />
+                      <FolderIcon size={14} className="text-wiki-accent" />
                     </>
                   ) : (
-                    <FileText size={14} className="text-wiki-muted ml-[18px]" />
+                    <FileTextIcon size={14} className="text-wiki-muted ml-[18px]" />
                   )}
                   <span className="truncate">{item.label}</span>
                 </a>

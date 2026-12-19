@@ -115,7 +115,7 @@ export function TimelineList({
                   className="border-wiki-border text-wiki-muted border-y border-dashed py-0.5 text-center text-xs font-bold break-words"
                 >
                   {item.mark.kind === "start"
-                    ? `⚑ ${es.timeline.scope.startFlag(item.mark.name)}`
+                    ? es.timeline.scope.startFlag(item.mark.name)
                     : es.timeline.scope.today(item.mark.name)}
                   {" · "}
                   {formatDate(calendar, item.day, "day")}

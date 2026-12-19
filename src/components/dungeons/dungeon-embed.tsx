@@ -1,6 +1,7 @@
 "use client";
 
-import { DoorClosed, ExternalLink } from "lucide-react";
+import { ArrowSquareOutIcon } from "@/components/icons/arrow-square-out";
+import { DoorIcon } from "@/components/icons/door";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { es } from "@/i18n/es";
@@ -34,7 +35,7 @@ export function DungeonEmbedView({
   if (state.status === "unavailable") {
     return (
       <p className="border-wiki-border text-wiki-muted rounded-wiki flex items-center gap-2 border border-dashed p-3 text-sm">
-        <DoorClosed size={14} aria-hidden="true" /> {es.dungeons.unavailable}
+        <DoorIcon size={14} aria-hidden="true" /> {es.dungeons.unavailable}
       </p>
     );
   }
@@ -59,7 +60,7 @@ export function DungeonEmbedView({
         href={`/w/${worldSlug}/mazmorras/${dungeonId}`}
         className="border-wiki-border bg-wiki-panel text-wiki-link rounded-wiki flex items-center gap-1 self-start border px-2 py-1 text-sm hover:underline"
       >
-        <ExternalLink size={14} aria-hidden="true" /> {es.dungeons.openDungeon}
+        <ArrowSquareOutIcon size={14} aria-hidden="true" /> {es.dungeons.openDungeon}
       </Link>
     </div>
   );

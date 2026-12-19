@@ -1,6 +1,6 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
+import { TrashIcon } from "@/components/icons/trash";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { es } from "@/i18n/es";
@@ -130,7 +130,7 @@ export function DungeonSettings({
           onClick={() => void remove()}
           className="border-wiki-danger text-wiki-danger rounded-wiki inline-flex items-center gap-1 self-start border px-3 py-1 disabled:opacity-40"
         >
-          <Trash2 size={14} aria-hidden /> {deleting ? t.deleting : t.delete}
+          <TrashIcon size={14} aria-hidden /> {deleting ? t.deleting : t.delete}
         </button>
       </div>
     </section>

@@ -10,8 +10,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/", // si ya entraste, el proxy te lleva a tu panel; si no, al login
     display: "standalone",
     lang: "es",
-    theme_color: "#14161c",
-    background_color: "#14161c",
+    theme_color: "#090f1a",
+    background_color: "#090f1a",
     icons: [
       { src: "/pwa-icon-192", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/pwa-icon-512", sizes: "512x512", type: "image/png", purpose: "any" },

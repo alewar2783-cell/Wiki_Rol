@@ -1,6 +1,7 @@
 "use client";
 
-import { Plus, X } from "lucide-react";
+import { PlusIcon } from "@/components/icons/plus";
+import { XIcon } from "@/components/icons/x";
 import { es } from "@/i18n/es";
 import { type AbilityCost, type CostContext, costText } from "@/lib/sheets/abilities";
 import { NumberBox } from "../sheet-field";
@@ -107,7 +108,7 @@ export function CostsEditor({
               onClick={() => onChange(costs.filter((_, at) => at !== index))}
               className="text-wiki-muted hover:text-wiki-danger p-0.5"
             >
-              <X size={14} aria-hidden />
+              <XIcon size={14} aria-hidden />
             </button>
           </div>
         );
@@ -118,7 +119,7 @@ export function CostsEditor({
         onClick={() => fresh && onChange([...costs, fresh])}
         className="text-wiki-link flex items-center gap-1 self-start text-sm hover:underline disabled:opacity-50"
       >
-        <Plus size={14} aria-hidden /> {t.add}
+        <PlusIcon size={14} aria-hidden /> {t.add}
       </button>
       {!fresh && <p className="text-wiki-muted text-xs">{t.noTargets}</p>}
     </div>

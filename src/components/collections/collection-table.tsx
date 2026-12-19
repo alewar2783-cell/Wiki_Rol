@@ -1,17 +1,15 @@
 "use client";
 
-import {
-  AlertTriangle,
-  ArrowDown,
-  ArrowUp,
-  Eye,
-  EyeOff,
-  FileText,
-  Lock,
-  MoreHorizontal,
-  Plus,
-  Puzzle,
-} from "lucide-react";
+import { ArrowDownIcon } from "@/components/icons/arrow-down";
+import { ArrowUpIcon } from "@/components/icons/arrow-up";
+import { DotsThreeIcon } from "@/components/icons/dots-three";
+import { EyeIcon } from "@/components/icons/eye";
+import { EyeSlashIcon } from "@/components/icons/eye-slash";
+import { FileTextIcon } from "@/components/icons/file-text";
+import { LockSimpleIcon } from "@/components/icons/lock-simple";
+import { PlusIcon } from "@/components/icons/plus";
+import { PuzzlePieceIcon } from "@/components/icons/puzzle-piece";
+import { WarningIcon } from "@/components/icons/warning";
 import Link from "next/link";
 import { useCallback, useMemo, useRef, useState, useTransition } from "react";
 import type { Calendar } from "@/engines/calendar";
@@ -311,7 +309,7 @@ export function CollectionTable({
                       {hasPageIcon(entry.icon) ? (
                         <PageIconView icon={entry.icon} worldSlug={worldSlug} />
                       ) : (
-                        <FileText size={14} className="text-wiki-muted shrink-0" />
+                        <FileTextIcon size={14} className="text-wiki-muted shrink-0" />
                       )}
                       <Link
                         href={pageHref(worldSlug, entry.id, entry.title)}
@@ -321,28 +319,28 @@ export function CollectionTable({
                         {entry.title}
                       </Link>
                       {entry.visibility === "gm" && (
-                        <Lock
+                        <LockSimpleIcon
                           size={12}
                           className="shrink-0 text-[var(--vis-gm)]"
                           aria-label={es.pages.badgeGm}
                         />
                       )}
                       {entry.visibility === "custom" && (
-                        <Eye
+                        <EyeIcon
                           size={12}
                           className="shrink-0 text-[var(--vis-custom)]"
                           aria-label={es.pages.badgeCustom}
                         />
                       )}
                       {entry.expansion && (
-                        <Puzzle
+                        <PuzzlePieceIcon
                           size={12}
                           className="text-wiki-accent shrink-0"
                           aria-label={es.expansions.badge(entry.expansion)}
                         />
                       )}
                       {!entry.knownByActive && (
-                        <AlertTriangle
+                        <WarningIcon
                           size={12}
                           className="shrink-0 text-[var(--vis-unknown)]"
                           aria-label={es.pages.unknownBanner}
@@ -380,7 +378,7 @@ export function CollectionTable({
                             />
                           </span>
                           {hiddenCell && (
-                            <Lock
+                            <LockSimpleIcon
                               size={10}
                               className="shrink-0 text-[var(--vis-gm)]"
                               aria-label={es.collections.hiddenCell}
@@ -442,11 +440,11 @@ function HeaderCell({
         className="flex min-w-0 flex-1 items-center gap-1 text-left"
       >
         <span className="truncate">{label}</span>
-        {sort === "asc" && <ArrowUp size={12} className="shrink-0" />}
-        {sort === "desc" && <ArrowDown size={12} className="shrink-0" />}
+        {sort === "asc" && <ArrowUpIcon size={12} className="shrink-0" />}
+        {sort === "desc" && <ArrowDownIcon size={12} className="shrink-0" />}
       </button>
       {hidden && (
-        <EyeOff
+        <EyeSlashIcon
           size={12}
           className="shrink-0 opacity-70"
           aria-label={es.collections.restrictedColumn}
@@ -459,7 +457,7 @@ function HeaderCell({
           aria-label={es.collections.columnMenu(label)}
           className="shrink-0 opacity-70 hover:opacity-100"
         >
-          <MoreHorizontal size={14} />
+          <DotsThreeIcon size={14} />
         </button>
       )}
       {/* Arrastrar el borde para cambiar el ancho */}
@@ -500,7 +498,7 @@ function AddColumn({
         title={es.collections.addColumn}
         className="opacity-80 hover:opacity-100"
       >
-        <Plus size={16} />
+        <PlusIcon size={16} />
       </button>
       {open && (
         <form
@@ -610,7 +608,7 @@ function NewEntry({
         });
       }}
     >
-      <Plus size={16} className="text-wiki-muted" />
+      <PlusIcon size={16} className="text-wiki-muted" />
       <input
         name="title"
         required

@@ -1,6 +1,8 @@
 "use client";
 
-import { Eye, Puzzle, Trash2 } from "lucide-react";
+import { EyeIcon } from "@/components/icons/eye";
+import { PuzzlePieceIcon } from "@/components/icons/puzzle-piece";
+import { TrashIcon } from "@/components/icons/trash";
 import { useState, useTransition } from "react";
 import { es } from "@/i18n/es";
 import {
@@ -56,7 +58,6 @@ export function ExpansionsManager({
               key={`icon-${expansion.icon ?? ""}`}
               defaultValue={expansion.icon ?? ""}
               maxLength={16}
-              placeholder="🧩"
               aria-label={es.expansions.iconLabel}
               onBlur={(event) =>
                 event.target.value !== (expansion.icon ?? "") &&
@@ -85,7 +86,7 @@ export function ExpansionsManager({
               }
               className="text-wiki-muted hover:text-wiki-danger"
             >
-              <Trash2 size={14} />
+              <TrashIcon size={14} />
             </button>
           </div>
           <textarea
@@ -177,7 +178,7 @@ export function ExpansionsManager({
               }
               className="flex items-center gap-1 self-start text-xs text-[var(--vis-custom)] hover:underline"
             >
-              <Eye size={12} /> {es.expansions.reveal}
+              <EyeIcon size={12} /> {es.expansions.reveal}
             </button>
           )}
         </article>
@@ -199,11 +200,10 @@ export function ExpansionsManager({
           });
         }}
       >
-        <Puzzle size={16} className="text-wiki-muted" />
+        <PuzzlePieceIcon size={16} className="text-wiki-muted" />
         <input
           name="icon"
           maxLength={16}
-          placeholder="🧩"
           aria-label={es.expansions.iconLabel}
           className={`${inputClass} w-12 text-center`}
         />

@@ -1,4 +1,4 @@
-import { Eye } from "lucide-react";
+import { EyeIcon } from "@/components/icons/eye";
 import { es } from "@/i18n/es";
 import { setViewAs } from "@/server/actions/view-as";
 
@@ -9,7 +9,7 @@ export function ViewAsBanner({ worldId, label }: { worldId: string; label: strin
       role="status"
       className="rounded-wiki mx-auto mb-4 flex max-w-[calc(var(--canvas-max-width)+20rem)] flex-wrap items-center gap-3 border border-[var(--vis-custom)] bg-[var(--wiki-panel-bg)] px-3 py-2 text-sm"
     >
-      <Eye size={16} className="shrink-0 text-[var(--vis-custom)]" />
+      <EyeIcon size={16} className="shrink-0 text-[var(--vis-custom)]" />
       <p className="flex-1">
         {es.viewAs.banner} <strong>{label}</strong>. {es.viewAs.bannerHint}
       </p>

@@ -93,7 +93,7 @@ export type PinMarkerContext = {
   worldSlug: string;
   /** El mapa que se está viendo: los enlaces a otros mapas llevan `?desde=` para poder volver. */
   mapId: string;
-  /** El SVG del ícono de Lucide (lo da el componente; aquí no se importa React). */
+  /** El SVG del ícono (lo da el componente; aquí no se importa React). */
   iconSvg: (key: PinIconKey) => string;
 };
 

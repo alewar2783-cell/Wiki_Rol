@@ -1,6 +1,7 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { XIcon } from "@/components/icons/x";
+import { PlusIcon } from "@/components/icons/plus";
 import { useActionState, useState } from "react";
 import { es } from "@/i18n/es";
 import { createPage } from "@/server/actions/pages";
@@ -32,7 +33,7 @@ export function CreatePageForm({ worldId, worldSlug, parentId, label, templates 
         onClick={() => setOpen(true)}
         className="text-wiki-link flex items-center gap-1 px-2 py-1 text-xs hover:underline"
       >
-        <Plus size={12} /> {label}
+        <PlusIcon size={12} /> {label}
       </button>
     );
   }
@@ -92,9 +93,10 @@ export function CreatePageForm({ worldId, worldSlug, parentId, label, templates 
         <button
           type="button"
           onClick={() => setOpen(false)}
-          className="text-wiki-muted text-xs hover:underline"
+          aria-label={es.savePoints.cancel}
+          className="text-wiki-muted hover:text-wiki-text rounded-wiki p-1"
         >
-          ✕
+          <XIcon size={14} />
         </button>
       </div>
     </form>

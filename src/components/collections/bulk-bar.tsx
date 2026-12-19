@@ -1,6 +1,8 @@
 "use client";
 
-import { Eye, Lock, X } from "lucide-react";
+import { EyeIcon } from "@/components/icons/eye";
+import { LockSimpleIcon } from "@/components/icons/lock-simple";
+import { XIcon } from "@/components/icons/x";
 import { useState } from "react";
 import { DateInput } from "@/components/calendar/date-input";
 import { MultiSelectEditor, RelationEditor } from "@/components/infobox/value-editors";
@@ -120,14 +122,14 @@ export function BulkBar({
         onClick={() => onReveal("all")}
         className="flex items-center gap-1 text-xs text-[var(--vis-custom)]"
       >
-        <Eye size={12} /> {es.collections.revealSelected}
+        <EyeIcon size={12} /> {es.collections.revealSelected}
       </button>
       <button
         type="button"
         onClick={() => onReveal("gm")}
         className="flex items-center gap-1 text-xs text-[var(--vis-gm)]"
       >
-        <Lock size={12} /> {es.collections.hideSelected}
+        <LockSimpleIcon size={12} /> {es.collections.hideSelected}
       </button>
       <button
         type="button"
@@ -135,7 +137,7 @@ export function BulkBar({
         aria-label={es.collections.clearSelection}
         className="text-wiki-muted hover:text-wiki-text"
       >
-        <X size={14} />
+        <XIcon size={14} />
       </button>
     </div>
   );

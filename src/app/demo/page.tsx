@@ -1,3 +1,5 @@
+import { CrownIcon } from "@/components/icons/crown";
+import { LockSimpleIcon } from "@/components/icons/lock-simple";
 import type { Metadata } from "next";
 import { AppShell } from "@/components/shell/app-shell";
 import { es } from "@/i18n/es";
@@ -34,7 +36,7 @@ export default function DemoPage() {
             Aldric III
           </h2>
           <div className="bg-wiki-header text-wiki-accent flex h-48 items-center justify-center text-6xl">
-            👑
+            <CrownIcon size={56} />
           </div>
           <table className="w-full text-sm">
             <tbody>
@@ -65,7 +67,8 @@ export default function DemoPage() {
           {/* Así verá el GM un bloque oculto (DESIGN §4). Los jugadores no lo reciben. */}
           <section className="rounded-wiki mt-6 border border-dashed border-[var(--vis-gm)] bg-[repeating-linear-gradient(135deg,transparent_0_10px,rgb(181_82_76/0.06)_10px_20px)]">
             <h3 className="flex items-center gap-2 px-4 py-2 font-bold text-[var(--vis-gm)]">
-              🔒 Trasfondo oscuro <span className="text-xs font-normal">(solo GM)</span>
+              <LockSimpleIcon size={16} /> Trasfondo oscuro{" "}
+              <span className="text-xs font-normal">(solo GM)</span>
             </h3>
             <p className="px-4 pb-3">Fue él quien envenenó a su hermano.</p>
           </section>

@@ -1,3 +1,4 @@
+import { CastleTurretIcon } from "@/components/icons/castle-turret";
 import { es } from "@/i18n/es";
 import { colorSchemeOf, themeStyleVars } from "@/lib/theme/css";
 import type { Theme } from "@/lib/theme/schema";
@@ -29,10 +30,10 @@ export function ThemePreview({ theme, worldSlug }: { theme: Theme; worldSlug: st
     >
       <div className="bg-wiki-canvas rounded-wiki wiki-surface border-wiki-border flex flex-col gap-3 border p-4">
         <h3 className="font-display text-wiki-accent text-2xl font-bold">{t.page}</h3>
-        <p>
+        <p className="wiki-read">
           {t.body}{" "}
           <span className="mention">
-            <span aria-hidden>🏰</span> {t.mention}
+            <CastleTurretIcon size={14} className="inline align-[-0.15em]" /> {t.mention}
           </span>
           .
         </p>

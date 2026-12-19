@@ -1,6 +1,6 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
+import { TrashIcon } from "@/components/icons/trash";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { es } from "@/i18n/es";
@@ -233,7 +233,7 @@ export function MapSettings({
           onClick={() => void removeMap()}
           className="border-wiki-danger text-wiki-danger rounded-wiki inline-flex items-center gap-1 self-start border px-3 py-1 disabled:opacity-60"
         >
-          <Trash2 size={14} aria-hidden /> {deleting ? text.deleting : text.deleteMap}
+          <TrashIcon size={14} aria-hidden /> {deleting ? text.deleting : text.deleteMap}
         </button>
         <ErrorLine message={deleteError} />
       </div>

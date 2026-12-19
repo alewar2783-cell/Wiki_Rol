@@ -3,7 +3,7 @@
 import { es } from "@/i18n/es";
 import { presetToTheme, THEME_PRESETS, type ThemePreset } from "@/lib/theme/presets";
 
-// Los nueve estilos listos: cada botón muestra la paleta del estilo. Aplicar uno reemplaza todo lo de esa pestaña.
+// Los diez estilos listos: cada botón muestra la paleta del estilo. Aplicar uno reemplaza todo lo de esa pestaña.
 export function PresetPicker({ onApply }: { onApply: (preset: ThemePreset) => void }) {
   return (
     <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">

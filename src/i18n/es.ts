@@ -247,8 +247,8 @@ export const es = {
     visibilities: {
       all: "Toda la partida",
       private: "Solo tú y el GM",
-      gm: "Secreta (solo tú)",
-    } as Record<string, string>,
+    },
+    showToPlayers: "Mostrar a los jugadores",
     rollingAs: (who: string) => `Tiras como ${who}`,
     rollingAsGm: (playthrough: string) => `Tiras como GM en ${playthrough}`,
     log: "Registro de la partida",
@@ -775,6 +775,8 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
       onlyGm: "Solo el GM puede cambiar el tema.",
       invalid: "El tema no es válido: revisá los colores, las fuentes y las medidas.",
       generic: "No se pudo guardar el tema. Probá de nuevo.",
+      appFont:
+        "Alegreya va solo en los títulos y Source Sans 3 solo en el texto, y una campaña las usa si también las usa el mundo. Elegí otra fuente o volvé a heredar la del mundo.",
     },
     import: {
       notJson: "Ese archivo no es un tema: no se pudo leer.",
@@ -1326,7 +1328,7 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
     shareHint: "Solo con compañeros de tu partida. El GM lee todo tu diario.",
     noCompanions: "No hay otros personajes en tu partida.",
     // F6.2: bloques privados dentro de una sección compartida
-    privateBlockToggle: "🔒 Privado",
+    privateBlockToggle: "Privado",
     privateBlockHint: "Solo lo lees tú y el GM, aunque compartas la sección.",
     privateBlock: "Privado: solo lo lees tú y el GM",
     privateBlockGm: "Privado: solo lo leen su autor y tú",
@@ -1479,6 +1481,7 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
     removeItem: (label: string) => `Quitar ${label}`,
     newItem: "Nueva casilla",
     lockedHint: "Depende de algo que no puedes ver",
+    lockedShort: "oculto",
     setValue: (label: string) => `Cambiar ${label}`,
     untitled: "Sin nombre",
   },

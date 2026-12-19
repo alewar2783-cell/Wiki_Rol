@@ -1,6 +1,6 @@
 "use client";
 
-import { Table2 } from "lucide-react";
+import { TableIcon } from "@/components/icons/table";
 import { useState, useTransition } from "react";
 import { es } from "@/i18n/es";
 import { makeCollection, removeCollection } from "@/server/actions/collections";
@@ -33,7 +33,7 @@ export function CollectionToggle({
           }}
           className="text-wiki-danger flex items-center gap-1 self-start text-xs hover:underline"
         >
-          <Table2 size={12} /> {es.collections.removeCollection}
+          <TableIcon size={12} /> {es.collections.removeCollection}
         </button>
       ) : (
         <>
@@ -43,7 +43,7 @@ export function CollectionToggle({
             onClick={() => run(() => makeCollection(worldId, pageId))}
             className="text-wiki-link flex items-center gap-1 self-start text-sm hover:underline"
           >
-            <Table2 size={14} /> {es.collections.makeCollection}
+            <TableIcon size={14} /> {es.collections.makeCollection}
           </button>
           <p className="text-wiki-muted text-xs">{es.collections.makeCollectionHint}</p>
         </>

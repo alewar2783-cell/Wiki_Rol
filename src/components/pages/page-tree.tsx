@@ -1,15 +1,13 @@
 "use client";
 
-import {
-  AlertTriangle,
-  ChevronDown,
-  ChevronRight,
-  Eye,
-  FileText,
-  Folder,
-  Lock,
-  Table2,
-} from "lucide-react";
+import { CaretDownIcon } from "@/components/icons/caret-down";
+import { CaretRightIcon } from "@/components/icons/caret-right";
+import { EyeIcon } from "@/components/icons/eye";
+import { FileTextIcon } from "@/components/icons/file-text";
+import { FolderIcon } from "@/components/icons/folder";
+import { LockSimpleIcon } from "@/components/icons/lock-simple";
+import { TableIcon } from "@/components/icons/table";
+import { WarningIcon } from "@/components/icons/warning";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -236,7 +234,7 @@ function TreeList({
                   aria-label={open ? es.pages.collapse(node.title) : es.pages.expand(node.title)}
                   className="text-wiki-muted hover:text-wiki-text flex h-6 w-5 shrink-0 items-center justify-center"
                 >
-                  {open ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+                  {open ? <CaretDownIcon size={12} /> : <CaretRightIcon size={12} />}
                 </button>
               ) : (
                 <span className="w-5 shrink-0" />
@@ -265,15 +263,15 @@ function TreeList({
                 }
                 onDragEnd={dnd?.end}
                 className={`rounded-wiki flex min-w-0 flex-1 items-center gap-2 py-1 pr-2 pl-1 ${
-                  active ? "bg-wiki-panel text-wiki-accent" : "hover:bg-wiki-panel"
+                  active ? "bg-wiki-selected text-wiki-accent" : "hover:bg-wiki-hover"
                 } ${dnd?.dragId === node.id ? "opacity-50" : ""} ${dropClass(dnd, node.id)}`}
               >
                 {node.ownCollectionId ? (
-                  <Table2 size={14} className="text-wiki-accent shrink-0" />
+                  <TableIcon size={14} className="text-wiki-accent shrink-0" />
                 ) : node.kind === "folder" ? (
-                  <Folder size={14} className="text-wiki-accent shrink-0" />
+                  <FolderIcon size={14} className="text-wiki-accent shrink-0" />
                 ) : (
-                  <FileText size={14} className="text-wiki-muted shrink-0" />
+                  <FileTextIcon size={14} className="text-wiki-muted shrink-0" />
                 )}
                 <span className="min-w-0 flex-1 truncate">{node.title}</span>
                 {entries > 0 && (
@@ -286,14 +284,14 @@ function TreeList({
                 )}
                 {/* Indicadores para el GM (DESIGN §4) */}
                 {node.visibility === "gm" && (
-                  <Lock
+                  <LockSimpleIcon
                     size={12}
                     className="shrink-0 text-[var(--vis-gm)]"
                     aria-label={es.pages.badgeGm}
                   />
                 )}
                 {node.visibility === "custom" && (
-                  <Eye
+                  <EyeIcon
                     size={12}
                     className="shrink-0 text-[var(--vis-custom)]"
                     aria-label={es.pages.badgeCustom}
@@ -301,7 +299,7 @@ function TreeList({
                 )}
                 {/* Para el jugador: el personaje activo no conoce esta página (R-02) */}
                 {!node.knownByActive && (
-                  <AlertTriangle
+                  <WarningIcon
                     size={12}
                     className="shrink-0 text-[var(--vis-unknown)]"
                     aria-label={es.pages.unknownBanner}
