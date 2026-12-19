@@ -1,6 +1,7 @@
 import "server-only";
 import type { Database } from "@/lib/database.types";
 import { parsePageSegment } from "@/lib/page-path";
+import { readOrThrow } from "@/server/read";
 import { createSupabaseServerClient } from "@/server/supabase";
 
 export type Visibility = Database["public"]["Enums"]["visibility_level"];
@@ -30,18 +31,24 @@ export type TreeNode = {
 /** `viewAs`: id de una participación para que el GM vea como ese personaje (ROLE-08). */
 export async function getWorldTree(worldId: string, viewAs?: string | null): Promise<TreeNode[]> {
   const supabase = await createSupabaseServerClient();
-  const [{ data }, { data: sections }] = await Promise.all([
-    supabase.rpc("get_world_tree", {
-      p_world_id: worldId,
-      ...(viewAs ? { p_as_participation: viewAs } : {}),
-    }),
+  const [data, sections] = await Promise.all([
+    readOrThrow(
+      supabase.rpc("get_world_tree", {
+        p_world_id: worldId,
+        ...(viewAs ? { p_as_participation: viewAs } : {}),
+      }),
+      "getWorldTree",
+    ),
     // FP.5: las secciones de un diario se leen en su cuaderno, no llenan el árbol
-    supabase
-      .from("pages")
-      .select("id")
-      .eq("world_id", worldId)
-      .eq("kind", "page")
-      .not("journal_participation_id", "is", null),
+    readOrThrow(
+      supabase
+        .from("pages")
+        .select("id")
+        .eq("world_id", worldId)
+        .eq("kind", "page")
+        .not("journal_participation_id", "is", null),
+      "getWorldTree.diarios",
+    ),
   ]);
   const hidden = new Set((sections ?? []).map((row) => row.id));
 
@@ -112,10 +119,13 @@ export async function getPageView(
   viewAs?: string | null,
 ): Promise<PageView | null> {
   const supabase = await createSupabaseServerClient();
-  const { data } = await supabase.rpc("get_page_view", {
-    p_page_id: pageId,
-    ...(viewAs ? { p_as_participation: viewAs } : {}),
-  });
+  const data = await readOrThrow(
+    supabase.rpc("get_page_view", {
+      p_page_id: pageId,
+      ...(viewAs ? { p_as_participation: viewAs } : {}),
+    }),
+    "getPageView",
+  );
   const row = data?.[0];
   if (!row) return null;
   return {

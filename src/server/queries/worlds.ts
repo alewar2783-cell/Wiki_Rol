@@ -1,5 +1,6 @@
 import "server-only";
 import type { Database } from "@/lib/database.types";
+import { readOrThrow } from "@/server/read";
 import { createSupabaseServerClient } from "@/server/supabase";
 
 type MemberRole = Database["public"]["Enums"]["member_role"];
@@ -104,52 +105,60 @@ export async function getWorldBySlug(slug: string): Promise<WorldDetail | null> 
   } = await supabase.auth.getUser();
   if (!user) return null;
 
-  const { data: world } = await supabase
-    .from("worlds")
-    .select("id, name, slug, description")
-    .eq("slug", slug)
-    .maybeSingle();
+  const world = await readOrThrow(
+    supabase.from("worlds").select("id, name, slug, description").eq("slug", slug).maybeSingle(),
+    "getWorldBySlug.mundo",
+  );
   if (!world) return null;
 
-  const [campaignsResult, membersResult, invitesResult] = await Promise.all([
-    supabase
-      .from("campaigns")
-      .select(
-        `id, name, description, status,
+  const [campaignsData, membersData, invitesData] = await Promise.all([
+    readOrThrow(
+      supabase
+        .from("campaigns")
+        .select(
+          `id, name, description, status,
          playthroughs(id, name, status, created_at,
            participations(id, character_id, sheet_page_id,
              pages!participations_sheet_page_id_fkey(id),
              character_sheets!character_sheets_participation_id_world_id_fkey(id),
              characters(name, player_user_id, profiles(display_name))))`,
-      )
-      .eq("world_id", world.id)
-      .order("position")
-      .order("created_at")
-      .order("created_at", { referencedTable: "playthroughs" }),
-    supabase
-      .from("world_members")
-      .select("user_id, role, active_participation_id, profiles(display_name)")
-      .eq("world_id", world.id)
-      .order("joined_at"),
+        )
+        .eq("world_id", world.id)
+        .order("position")
+        .order("created_at")
+        .order("created_at", { referencedTable: "playthroughs" }),
+      "getWorldBySlug.campañas",
+    ),
+    readOrThrow(
+      supabase
+        .from("world_members")
+        .select("user_id, role, active_participation_id, profiles(display_name)")
+        .eq("world_id", world.id)
+        .order("joined_at"),
+      "getWorldBySlug.miembros",
+    ),
     // RLS: solo el GM ve invitaciones; para un jugador esto devuelve una lista vacía
-    supabase
-      .from("playthrough_invites")
-      .select("id, playthrough_id, code, uses, created_at")
-      .eq("world_id", world.id)
-      .is("revoked_at", null)
-      .order("created_at", { ascending: false }),
+    readOrThrow(
+      supabase
+        .from("playthrough_invites")
+        .select("id, playthrough_id, code, uses, created_at")
+        .eq("world_id", world.id)
+        .is("revoked_at", null)
+        .order("created_at", { ascending: false }),
+      "getWorldBySlug.invitaciones",
+    ),
   ]);
 
-  const members = (membersResult.data ?? []).map((member) => ({
+  const members = (membersData ?? []).map((member) => ({
     userId: member.user_id,
     displayName: member.profiles?.display_name ?? "—",
     role: member.role,
   }));
-  const me = (membersResult.data ?? []).find((member) => member.user_id === user.id);
+  const me = (membersData ?? []).find((member) => member.user_id === user.id);
   if (!me) return null;
 
   const inviteByPlaythrough = new Map<string, { id: string; code: string; uses: number }>();
-  for (const invite of invitesResult.data ?? []) {
+  for (const invite of invitesData ?? []) {
     if (!inviteByPlaythrough.has(invite.playthrough_id)) {
       inviteByPlaythrough.set(invite.playthrough_id, {
         id: invite.id,
@@ -160,7 +169,7 @@ export async function getWorldBySlug(slug: string): Promise<WorldDetail | null> 
   }
 
   const myParticipations: MyParticipation[] = [];
-  const campaigns = (campaignsResult.data ?? []).map((campaign) => ({
+  const campaigns = (campaignsData ?? []).map((campaign) => ({
     id: campaign.id,
     name: campaign.name,
     description: campaign.description,
@@ -262,21 +271,23 @@ export async function getWorldContext(slug: string): Promise<WorldContext | null
   } = await supabase.auth.getUser();
   if (!user) return null;
 
-  const { data: world } = await supabase
-    .from("worlds")
-    .select("id, name, slug")
-    .eq("slug", slug)
-    .maybeSingle();
+  const world = await readOrThrow(
+    supabase.from("worlds").select("id, name, slug").eq("slug", slug).maybeSingle(),
+    "getWorldContext.mundo",
+  );
   if (!world) return null;
 
-  const [memberResult, participationsResult, playthroughsResult, allParticipations] =
-    await Promise.all([
+  const [member, myParticipationRows, playthroughRows, allParticipationRows] = await Promise.all([
+    readOrThrow(
       supabase
         .from("world_members")
         .select("role, active_participation_id, current_playthrough_id")
         .eq("world_id", world.id)
         .eq("user_id", user.id)
         .maybeSingle(),
+      "getWorldContext.miembro",
+    ),
+    readOrThrow(
       supabase
         .from("participations")
         .select(
@@ -284,30 +295,37 @@ export async function getWorldContext(slug: string): Promise<WorldContext | null
         )
         .eq("world_id", world.id)
         .eq("characters.player_user_id", user.id),
+      "getWorldContext.mis-participaciones",
+    ),
+    readOrThrow(
       supabase
         .from("playthroughs")
         .select("id, name, campaigns(name, position)")
         .eq("world_id", world.id)
         .order("name"),
+      "getWorldContext.partidas",
+    ),
+    readOrThrow(
       supabase
         .from("participations")
         .select("id, characters(name, profiles(display_name)), playthroughs(name)")
         .eq("world_id", world.id),
-    ]);
-  if (!memberResult.data) return null;
+      "getWorldContext.participaciones",
+    ),
+  ]);
+  if (!member) return null;
 
-  const member = memberResult.data;
   const isGm = member.role === "gm";
-  const playthroughs = playthroughsResult.data ?? [];
+  const playthroughs = playthroughRows ?? [];
   const current = isGm
     ? playthroughs.find((row) => row.id === member.current_playthrough_id)
     : undefined;
 
   return {
     ...world,
-    myRole: memberResult.data.role,
-    activeParticipationId: memberResult.data.active_participation_id,
-    myParticipations: (participationsResult.data ?? [])
+    myRole: member.role,
+    activeParticipationId: member.active_participation_id,
+    myParticipations: (myParticipationRows ?? [])
       .map((row) => ({
         id: row.id,
         label: `${row.characters.name} · ${row.playthroughs?.name ?? "—"}`,
@@ -319,7 +337,7 @@ export async function getWorldContext(slug: string): Promise<WorldContext | null
       .sort((a, b) => a.label.localeCompare(b.label, "es")),
     currentPlaythrough: current ? { id: current.id, name: current.name } : null,
     viewAsOptions: isGm
-      ? (allParticipations.data ?? [])
+      ? (allParticipationRows ?? [])
           .map((row) => {
             const player = row.characters?.profiles?.display_name;
             const label = `${row.characters?.name ?? "—"} · ${row.playthroughs?.name ?? "—"}`;

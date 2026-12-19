@@ -43,6 +43,7 @@ Archivos y carpetas en `kebab-case`; componentes en `PascalCase`; hooks `useCame
 - Cliente de servidor **por petición**, con las cookies del usuario (`src/server/supabase.ts`).
 - **No hay clave `service_role` en la app** ni carpeta `src/server/admin/`; ESLint prohíbe usar `SUPABASE_SERVICE_ROLE_KEY` en `src/`. Los dados se tiran dentro de la base (ADR-006 de [STRUCTURE.md](STRUCTURE.md)).
 - El filtro de permisos es la base (RLS), nunca un filtro en JavaScript.
+- **Una lectura no se traga el error:** `await readOrThrow(supabase…, "nombreDeLaLectura")` (`src/server/read.ts`) en vez de `const { data } = await …`. Si la base falla, registra código, ruta y causa (sin correos ni textos) y lanza un error con código que `error.tsx` muestra sin detalle técnico. «No existe o no lo ves» (RLS, `42501`, `PGRST116`) sigue siendo una lectura vacía: un error nunca revela que algo oculto existe. Las lecturas nuevas lo usan; las viejas se pasan de a poco (ROADMAP).
 - `SECURITY DEFINER` solo con `search_path` fijo, permisos validados adentro, comentario `-- DEFINER: motivo` y test pgTAP.
 - Nunca concatenar SQL. Validar con Zod todo JSON que entra a `blocks.content`, `props`, `config` y `value`.
 

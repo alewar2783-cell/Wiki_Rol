@@ -1,4 +1,5 @@
 import "server-only";
+import { readOrThrow } from "@/server/read";
 import { createSupabaseServerClient } from "@/server/supabase";
 
 // El diario de viaje (F6.1), que desde FP.5 es un cuaderno continuo y privado: cada entrada es
@@ -15,7 +16,10 @@ export type JournalPageInfo = {
 /** Si la página es un cuaderno o una de sus secciones (para cualquiera que la vea). */
 export async function getJournalPageInfo(pageId: string): Promise<JournalPageInfo | null> {
   const supabase = await createSupabaseServerClient();
-  const { data } = await supabase.rpc("journal_page_info", { p_page_id: pageId });
+  const data = await readOrThrow(
+    supabase.rpc("journal_page_info", { p_page_id: pageId }),
+    "getJournalPageInfo",
+  );
   if (!data || typeof data !== "object") return null;
   const row = data as {
     participation_id: string;
@@ -44,7 +48,10 @@ export type NotebookSection = {
 /** Las secciones del cuaderno que ve quien mira, en orden. */
 export async function getNotebook(folderId: string): Promise<NotebookSection[]> {
   const supabase = await createSupabaseServerClient();
-  const { data } = await supabase.rpc("journal_notebook", { p_folder_id: folderId });
+  const data = await readOrThrow(
+    supabase.rpc("journal_notebook", { p_folder_id: folderId }),
+    "getNotebook",
+  );
   return (data ?? []).map((row) => ({
     id: row.id,
     title: row.title,

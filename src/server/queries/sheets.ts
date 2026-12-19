@@ -1,6 +1,7 @@
 import "server-only";
 import { type SheetDefinition, sheetDefinitionSchema } from "@/lib/sheets/definition";
 import { fieldDisplay, sheetVariables, type SheetView } from "@/lib/sheets/variables";
+import { readOrThrow } from "@/server/read";
 import { createSupabaseServerClient } from "@/server/supabase";
 
 /** Un molde de ficha. Solo los ve el GM: para los demás la lista llega vacía. */
@@ -151,10 +152,13 @@ export async function getSheet(
   asParticipation?: string,
 ): Promise<SheetView | null> {
   const supabase = await createSupabaseServerClient();
-  const { data } = await supabase.rpc("get_sheet", {
-    p_sheet_id: sheetId,
-    ...(asParticipation ? { p_as_participation: asParticipation } : {}),
-  });
+  const data = await readOrThrow(
+    supabase.rpc("get_sheet", {
+      p_sheet_id: sheetId,
+      ...(asParticipation ? { p_as_participation: asParticipation } : {}),
+    }),
+    "getSheet",
+  );
   return (data as SheetView | null) ?? null;
 }
 
