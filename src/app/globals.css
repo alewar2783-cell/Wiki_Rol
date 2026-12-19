@@ -20,6 +20,8 @@
   --color-wiki-success: var(--wiki-success);
   --color-wiki-warning: var(--wiki-warning);
   --color-wiki-danger: var(--wiki-danger);
+  /* El hover de los botones: un velo del color del texto sobre lo que haya detrás (lo usan ~40 clases hover:bg-wiki-hover) */
+  --color-wiki-hover: color-mix(in srgb, var(--wiki-text) 10%, transparent);
 
   --radius-wiki: var(--wiki-radius);
 
@@ -165,4 +167,41 @@ a.mention:hover {
 .dice-button:hover,
 .dice-button:focus-visible {
   background: color-mix(in srgb, var(--wiki-accent) 25%, transparent);
+}
+
+/*
+  Respuesta común de los botones HTML (hover, presionado, deshabilitado). No cambia el reposo. Va en @layer components
+  para que cualquier clase de Tailwind gane, y con :where() para no sumar especificidad. Deja fuera lo que no es un botón
+  de interfaz: los grupos SVG con role="button" (pines de mazmorra) y todo lo de Leaflet (pines y controles del mapa), que
+  se ubican con transform. Por eso tampoco se anima ni se mueve nada con transform: el velo alcanza.
+*/
+@layer components {
+  :where(
+    button:not(:disabled),
+    [role="button"]:not([aria-disabled="true"], svg *, .leaflet-container *)
+  ) {
+    cursor: pointer;
+    transition:
+      background-color 120ms ease,
+      color 120ms ease;
+  }
+  :where(
+    button:not(:disabled),
+    [role="button"]:not([aria-disabled="true"], svg *, .leaflet-container *)
+  ):hover {
+    background-image: linear-gradient(var(--wiki-hover-veil), var(--wiki-hover-veil));
+  }
+  :where(
+    button:not(:disabled),
+    [role="button"]:not([aria-disabled="true"], svg *, .leaflet-container *)
+  ):active {
+    background-image: linear-gradient(var(--wiki-press-veil), var(--wiki-press-veil));
+  }
+  :where(button:disabled, [role="button"][aria-disabled="true"]:not(svg *, .leaflet-container *)) {
+    cursor: not-allowed;
+  }
+}
+:root {
+  --wiki-hover-veil: color-mix(in srgb, var(--wiki-text) 8%, transparent);
+  --wiki-press-veil: color-mix(in srgb, var(--wiki-text) 16%, transparent);
 }
