@@ -47,18 +47,21 @@ export type PreparedMove = {
 };
 
 /** Cambia en un texto enriquecido las menciones por clave («page_key») por menciones reales. */
-function withMentions(value: unknown, pageIds: Map<string, string>): unknown {
-  if (Array.isArray(value)) return value.map((item) => withMentions(item, pageIds));
+function withMentions(value: unknown, pageIds: Map<string, string>, lost: () => void): unknown {
+  if (Array.isArray(value)) return value.map((item) => withMentions(item, pageIds, lost));
   if (value && typeof value === "object") {
     const node = value as Record<string, unknown>;
     if (node.type === "mention") {
       const key = (node.attrs as { page_key?: string } | undefined)?.page_key;
       const id = key ? pageIds.get(key) : undefined;
+      if (!id) lost();
       return id
         ? { type: "mention", attrs: { page_id: id } }
         : { type: "text", text: "(enlace perdido)" };
     }
-    return Object.fromEntries(Object.entries(node).map(([k, v]) => [k, withMentions(v, pageIds)]));
+    return Object.fromEntries(
+      Object.entries(node).map(([k, v]) => [k, withMentions(v, pageIds, lost)]),
+    );
   }
   return value;
 }
@@ -94,7 +97,9 @@ function wireBlocks(
       continue;
     }
     let type = block.type;
-    let content = withMentions(block.content, pageIds) as Record<string, unknown>;
+    let content = withMentions(block.content, pageIds, () =>
+      review.push({ kind: "enlace_sin_destino", pageKey }),
+    ) as Record<string, unknown>;
     if (type === "image") {
       const asset = block.assetPath ? assetIds.get(block.assetPath) : undefined;
       if (asset) content = { ...content, asset_id: asset };

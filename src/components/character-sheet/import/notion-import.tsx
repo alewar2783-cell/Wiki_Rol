@@ -6,7 +6,14 @@ import { es } from "@/i18n/es";
 import { compressImage } from "@/lib/images/compress-to-webp";
 import { prepareMove, type PreparedMove } from "@/lib/notion-import/batches";
 import { describeReview, formatBytes, PHOTO_LIMIT } from "@/lib/notion-import/describe";
+import {
+  buildMapFile,
+  type MapAnswer,
+  parseMapAnswer,
+  withoutDiscarded,
+} from "@/lib/notion-import/map";
 import { buildPlan } from "@/lib/notion-import/plan";
+import { fichaText } from "@/lib/notion-import/text";
 import type { Entry } from "@/lib/notion-import/types";
 import { pageHref } from "@/lib/page-path";
 import {
@@ -77,7 +84,19 @@ export function NotionImport({
   initialItems: NotionImportItem[];
   onClose: () => void;
 }) {
-  const plan = useMemo(() => (entries ? buildPlan(entries) : null), [entries]);
+  const basePlan = useMemo(() => (entries ? buildPlan(entries) : null), [entries]);
+  const [answer, setAnswer] = useState<MapAnswer | null>(null);
+  const [mapText, setMapText] = useState("");
+  const [mapError, setMapError] = useState<string | null>(null);
+  const [copied, setCopied] = useState<"map" | "ficha" | "failed" | null>(null);
+  // Lo que la persona dejó fuera con la ayuda de su IA (se cuenta, no se esconde)
+  const { plan, removed } = useMemo(
+    () =>
+      basePlan && answer
+        ? withoutDiscarded(basePlan, answer.discardKeys)
+        : { plan: basePlan, removed: [] },
+    [basePlan, answer],
+  );
   const [phase, setPhase] = useState<Phase>({ name: "preview" });
   const [items, setItems] = useState(initialItems);
   const [undoError, setUndoError] = useState<string | null>(null);
@@ -87,6 +106,33 @@ export function NotionImport({
   const assetIds = useRef(new Map<string, string>());
   const prepared = useRef<PreparedMove | null>(null);
   const sent = useRef(0);
+
+  async function copy(text: string, what: "map" | "ficha") {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(what);
+    } catch {
+      setCopied("failed");
+    }
+    setTimeout(() => setCopied(null), 2500);
+  }
+
+  function applyAnswer() {
+    if (!basePlan) return;
+    const result = parseMapAnswer(mapText, basePlan);
+    if (!result.ok) {
+      setMapError(result.error);
+      return;
+    }
+    setMapError(null);
+    prepared.current = null;
+    setAnswer(result.answer);
+  }
+
+  const fichaPage = answer?.fichaKey ? plan?.pages.find((p) => p.key === answer.fichaKey) : null;
+  const inventoryTable = answer?.inventory
+    ? plan?.tables.find((x) => x.path === answer.inventory!.tablePath)
+    : null;
 
   const reviewLines = plan ? describeReview(plan.review) : [];
   const photoBytes = plan?.assets.reduce((sum, a) => sum + a.bytes, 0) ?? 0;
@@ -252,6 +298,70 @@ export function NotionImport({
               </>
             )}
           </div>
+          <section
+            aria-label={t.map.title}
+            className="border-wiki-border rounded-wiki flex flex-col gap-2 border p-3"
+          >
+            <h3 className="text-sm font-semibold">{t.map.title}</h3>
+            <p className="text-wiki-muted text-sm">{t.map.intro}</p>
+            {answer ? (
+              <div className="flex flex-col gap-1 text-sm">
+                <p>{fichaPage ? t.map.ficha(fichaPage.title) : t.map.noFicha}</p>
+                <p>{t.map.discarded(removed.length)}</p>
+                {removed.length > 0 && (
+                  <ul className="text-wiki-muted list-disc pl-5">
+                    {removed.slice(0, 20).map((page) => (
+                      <li key={page.key}>{page.title}</li>
+                    ))}
+                  </ul>
+                )}
+                {inventoryTable && <p>{t.map.inventory(inventoryTable.title)}</p>}
+                <button
+                  type="button"
+                  className={`${button} self-start`}
+                  onClick={() => {
+                    setAnswer(null);
+                    prepared.current = null;
+                  }}
+                >
+                  {t.map.clear}
+                </button>
+              </div>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className={`${button} self-start`}
+                  onClick={() => basePlan && copy(buildMapFile(basePlan), "map")}
+                >
+                  {copied === "map"
+                    ? t.map.copied
+                    : copied === "failed"
+                      ? t.map.copyFailed
+                      : t.map.copy}
+                </button>
+                <label htmlFor="notion-map" className="text-sm font-semibold">
+                  {t.map.pasteLabel}
+                </label>
+                <textarea
+                  id="notion-map"
+                  value={mapText}
+                  onChange={(event) => setMapText(event.target.value)}
+                  rows={4}
+                  spellCheck={false}
+                  className="border-wiki-border bg-wiki-bg rounded-wiki w-full border p-2 font-mono text-xs"
+                />
+                {mapError && (
+                  <p role="alert" className="text-wiki-danger text-sm">
+                    {mapError}
+                  </p>
+                )}
+                <button type="button" className={`${button} self-start`} onClick={applyAnswer}>
+                  {t.map.use}
+                </button>
+              </>
+            )}
+          </section>
           <div className="flex flex-wrap gap-2">
             <button type="button" className={primary} disabled={blocked} onClick={start}>
               {t.start}
@@ -288,6 +398,24 @@ export function NotionImport({
           <p role="status" className="text-sm font-semibold">
             {t.done(phase.pages)}
           </p>
+          {fichaPage && plan && (
+            <div className="flex flex-col gap-1">
+              <button
+                type="button"
+                className={`${button} self-start`}
+                onClick={() => {
+                  const result = fichaText(plan, fichaPage.key);
+                  if (result) void copy(result.text, "ficha");
+                }}
+              >
+                {copied === "ficha" ? t.map.copied : t.map.copyFicha}
+              </button>
+              <p className="text-wiki-muted text-sm">{t.map.fichaHint}</p>
+              {fichaText(plan, fichaPage.key)?.cut && (
+                <p className="text-wiki-muted text-sm">{t.map.fichaCut}</p>
+              )}
+            </div>
+          )}
           <div className="flex flex-wrap gap-2">
             <Link className={primary} href={pageHref(worldSlug, phase.moveId)}>
               {t.openFolder}
