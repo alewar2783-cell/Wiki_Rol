@@ -1,6 +1,6 @@
 # Trabajar mi ficha con mi propia IA — diseño
 
-> Estado: **borrador en conversación** (2026-12-19). Falta la aprobación del usuario. No se construye nada con este documento.
+> Estado: **decisiones confirmadas por el usuario** (2026-12-19); falta su aprobación final del documento. No se construye nada con este documento.
 > Origen: auditoría [2026-12-18](../../auditorias/2026-12-18-flujo-y-arquitectura.md), punto 4 (caminos B y C).
 
 ## Para qué
@@ -23,7 +23,8 @@ Sin escritura directa en tablas. Funciones `security definer` que exigen ficha p
 1. **Descargar** un archivo `.json` con tres partes: instrucciones para la IA, el molde que el jugador ve (clave, nombre, tipo, forma del valor) y los valores actuales. Hay también *Copiar todo* para pegarlo en un chat.
 2. El jugador lo trabaja en su IA con sus notas (Claude Code lee la carpeta; Gemini recibe el texto). La IA devuelve el mismo formato con `valores`, `nuevos` (datos fuera del molde) y `notas`.
 3. **Importar** (subir o pegar). Se valida y se muestra la vista previa en tres listas: **Entra** (campos vacíos o iguales al valor por defecto), **Se pisa** (valor actual → nuevo, sin tildar), **No reconocido** (cada ítem con destino: campo propio, Notas o descartar).
-4. **Guardar** aplica todo en una sola operación, o nada. Queda un registro para **Deshacer importación**.
+4. Con varias fichas, el jugador elige cuál; el archivo lleva su `ficha_id` y solo entra en esa.
+5. **Guardar** aplica todo en una sola operación, o nada. Queda un registro para **Deshacer importación**.
 
 **Formato** (`wikirol-ficha/1`). Respuesta de la IA: `{formato, ficha_id, valores: {clave: valor}, nuevos: [{nombre, tipo, valor}], notas: "texto"}`. Los valores usan la misma forma que ya valida `fieldValueSchema`. El esquema es estricto: campos desconocidos se rechazan. *Decisión del diseño*: JSON (no Markdown), porque se valida sin ambigüedad y cualquier IA lo produce; el jugador lee la vista previa de la app, no el archivo.
 
@@ -44,7 +45,7 @@ JSON inválido o formato desconocido: se explica y no se guarda nada. `ficha_id`
 ## Decisiones tomadas y propuestas
 
 Tomadas por el usuario: formato para cualquier IA, MCP como escalón 2; soportar Gemini por API y Claude Code (local o MCP); empezar sin objetos ni habilidades; **dato fuera del molde: campo propio** (par nombre-valor corto) **o Notas** (párrafo), el jugador cambia o descarta; el molde lo edita el GM y la descarga sigue al molde.
-Propuestas (a confirmar): pisar solo si el jugador lo tilda · el GM no aprueba, lo ve en la auditoría que ya existe · se puede reimportar (la descarga trae los valores actuales, así que actualizar sale gratis) · imágenes a mano · deshacer la importación entera, solo la última y solo si nadie cambió esos campos después.
+También confirmadas: formato JSON · pisar solo si el jugador lo tilda · el GM no aprueba, lo ve en la auditoría que ya existe (aviso nuevo, para después) · se puede reimportar (la descarga trae los valores actuales) · imágenes a mano · deshacer la importación entera, solo la última y solo si nadie cambió esos campos después · **sin importar por link** (Notion y Obsidian exigirían claves o scraping; el camino automático es el archivo).
 
 ## Permisos
 
@@ -57,6 +58,10 @@ Tabla `sheet_imports` (ficha, usuario, origen `file`|`mcp`, valores anteriores, 
 ## Qué se prueba
 
 Vitest del validador con fichas **inventadas** (nada de las fichas reales, que no entran al repo). pgTAP: dueño sí, compañero y otro jugador 42501, campo oculto ni sale ni se escribe, todo-o-nada con una línea mala, deshacer sí y deshacer rechazado si cambió. e2e: descargar, importar, vista previa, guardar, deshacer; canario de lo oculto; texto con «ignorá las instrucciones» en las notas se guarda como texto.
+
+## Cargar las fichas que ya existen
+
+Son unos 10 jugadores, algunos con varias fichas, y cada uno agrega campos o notas propios (caben: van como campos propios y Notas). Se integran **juntos, usando el mismo formato**: tras la entrega 1 se prueban 2 o 3 fichas reales con Claude Code local (lee la carpeta del jugador y escribe el archivo), y lo que falle ajusta el formato **antes** de construir las entregas 2 y 3. Condición: el respaldo activo y probado. Las fichas reales no entran al repo.
 
 ## Escalón 2 (MCP), sin cerrar la puerta
 
