@@ -33,14 +33,14 @@ El orquestador **no escribe código él mismo**. Su trabajo es:
 - **Next 16 es distinto:** leer `node_modules/next/dist/docs/` antes de tocar páginas o metadata.
 - No usar `git stash` pelado. Parar solo los programas que uno mismo arrancó.
 - Commits terminan con `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`; los PR con `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
-- **Autorización fija del usuario (2026-12-18):** Claude mergea **sin esperar el CI** cuando sus pruebas locales pasan (formato, lint, tipos, tests, build, pgTAP si hay base, e2e de lo tocado) y la entrega **no trae `db push`** a la nube. Con `db push`, pide OK antes (con respaldo y `--dry-run`). El CI corre igual después sobre `main`; si falla, Claude arregla hacia adelante o revierte. El auto-merge de GitHub no existe en repos privados gratis: no hace falta.
+- **Regla de pruebas y merge (aprobada por el usuario, 2026-12-18):** Claude mergea cuando **`pnpm verificar` está en verde** (formato, lint, tipos, tests, build, pgTAP y el canario más los e2e de lo tocado, contra el Supabase `wiki-rol-test`) **y el CI rápido (App y Base, ~5 min) también**. No se espera el e2e lento del CI. El e2e **completo** se corre una vez por semana (`pnpm verificar --e2e todos` o el CI semanal), no en cada PR. Si la entrega trae `db push` a la nube, pide OK antes (con respaldo y `--dry-run`). El auto-merge de GitHub no existe en repos privados gratis: no hace falta.
 - El usuario solo aprueba **diseños** (brainstorming) y **migraciones a la nube**; todo lo demás lo lleva Claude.
 
 ## Cola sugerida (primero lo urgente)
 
 | # | Entrega | Por qué ahora |
 |---|---|---|
-| 0 | **`pnpm verificar`** (un comando con todas las pruebas locales) + Supabase de pruebas fijo | Es la base de «probar yo y mergear sin esperar el CI»: formato, lint, tipos, tests, build, pgTAP y e2e de lo tocado en un Supabase aparte. Solo código y docs, sin migración. |
+| 0 | **`pnpm verificar`** (un comando con todas las pruebas locales) + Supabase de pruebas fijo | Es la base de «probar yo y mergear con el CI rápido»: formato, lint, tipos, tests, build, pgTAP y e2e de lo tocado en un Supabase aparte. Solo código y docs, sin migración. |
 | 1 | **Arreglar rendimiento** (árbol y grafo, ROADMAP A1) | Hoy el GM no puede abrir una página en un mundo de 10 000 páginas. Se re-mide con `scripts/rendimiento/` y se actualiza la [guía F12e](guias/F12e-rendimiento.md). Trae migración → respaldo + `db push`. |
 | 2 | **Accesibilidad** (B3) | Revisión automática + teclado + contraste. |
 | 3 | **Contenido listo** (B4) | Plantillas, presets de tema, importador de Obsidian. Se puede dividir en 3 sub-sesiones independientes. |
@@ -75,6 +75,8 @@ Cuando el usuario tenga que hacer algo a mano (ROADMAP D), el orquestador lo rec
 - **Activity/remount, service worker y RLS** dieron problemas en F8b; los triggers de `blocks` calculan visibilidad con `combine_visibility`; `eff_visibility` en `pages`.
 - Un `db push` pide antes: respaldo (`pnpm.cmd exec supabase db dump --linked --data-only -f D:\Ale\backups-wiki-rol\datos-publicos-<fecha>-antes-<tema>.sql`) y `--dry-run`. Nunca tocar `maps` ni `map_fog`.
 - Nunca `git stash` pelado (la pila se comparte entre worktrees); usar commit WIP.
+
+- **`pnpm verificar`:** corre en ~5-6 min y usa su propio Supabase (`wiki-rol-test`, 563xx; queda prendido, `pnpm verificar:bajar` lo apaga). Docker Desktop tiene que estar abierto. La app de los e2e va en el puerto 3200, nunca en el 3000. Si otra sesión está midiendo rendimiento, esperar: build + e2e cargan la PC. Intermitentes conocidos (auditoría 2026-12-18): `inventory.spec.ts:193`, `sheets.spec.ts:410`, `themes.spec.ts:97`. Un e2e puede fallar una vez por intermitencia: mirar `verificar-logs/e2e.log` y repetir antes de culpar al cambio.
 
 ## Menores aplazados (detalle, para la sesión de deuda chica)
 

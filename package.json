@@ -18,7 +18,9 @@
     "db:test": "supabase test db",
     "db:types": "supabase gen types typescript --local > src/lib/database.types.ts",
     "check": "pnpm lint && pnpm typecheck && pnpm test",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "verificar": "node scripts/verificar/verificar.mjs",
+    "verificar:bajar": "node scripts/verificar/entorno.mjs down"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
