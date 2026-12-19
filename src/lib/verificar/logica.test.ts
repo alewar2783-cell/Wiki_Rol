@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  assertEsStackPrueba,
-  elegirE2e,
-  resumen,
-} from "../../../scripts/verificar/logica.mjs";
+import { assertEsStackPrueba, elegirE2e, resumen } from "../../../scripts/verificar/logica.mjs";
 
 const specs = ["canary", "minis", "fog", "dungeons"];
 

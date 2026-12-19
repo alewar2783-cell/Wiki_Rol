@@ -31,7 +31,11 @@ const TRANSVERSALES = [
   /^e2e\/helpers\.ts$/,
 ];
 
-// `specs` son nombres sin «.spec.ts». Devuelve {specs: string[] | "todos", motivo}.
+/**
+ * `specs` son nombres sin «.spec.ts». Devuelve {specs: string[] | "todos", motivo}.
+ * @param {{cambiados: string[], specs: string[], forzados?: string[]}} p
+ * @returns {{specs: string[] | "todos", motivo: string}}
+ */
 export function elegirE2e({ cambiados, specs, forzados }) {
   if (forzados && forzados.length) {
     const falta = forzados.filter((f) => !specs.includes(f));
@@ -50,7 +54,7 @@ export function elegirE2e({ cambiados, specs, forzados }) {
 
 const seg = (ms) => `${(ms / 1000).toFixed(1)} s`;
 
-// pasos: {nombre, ok, ms, omitido?}
+/** @param {{nombre: string, ok: boolean, ms: number, omitido?: boolean}[]} pasos */
 export function resumen(pasos) {
   const ancho = Math.max(...pasos.map((p) => p.nombre.length));
   const lineas = pasos.map((p) => {
