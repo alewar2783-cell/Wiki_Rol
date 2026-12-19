@@ -193,14 +193,12 @@ export async function ejecutar(plan, cfg, log = () => {}) {
   if (!personaje && cfg.crearEstructura) {
     personaje = { id: crypto.randomUUID() };
     ok(
-      await sb
-        .from("characters")
-        .insert({
-          id: personaje.id,
-          world_id: worldId,
-          name: cfg.personaje,
-          player_user_id: cfg.jugadorId ?? null,
-        }),
+      await sb.from("characters").insert({
+        id: personaje.id,
+        world_id: worldId,
+        name: cfg.personaje,
+        player_user_id: cfg.jugadorId ?? null,
+      }),
       "Crear personaje",
     );
     manifiesto.estructura.personajeCreado = personaje.id;
@@ -218,14 +216,12 @@ export async function ejecutar(plan, cfg, log = () => {}) {
   if (!part && cfg.crearEstructura) {
     part = { id: crypto.randomUUID() };
     ok(
-      await sb
-        .from("participations")
-        .insert({
-          id: part.id,
-          world_id: worldId,
-          playthrough_id: partida.id,
-          character_id: personaje.id,
-        }),
+      await sb.from("participations").insert({
+        id: part.id,
+        world_id: worldId,
+        playthrough_id: partida.id,
+        character_id: personaje.id,
+      }),
       "Crear participación",
     );
     manifiesto.estructura.participacionCreada = part.id;
@@ -403,14 +399,12 @@ export async function ejecutar(plan, cfg, log = () => {}) {
     }
     const tablero = { id: crypto.randomUUID() };
     ok(
-      await sb
-        .from("boards")
-        .insert({
-          id: tablero.id,
-          world_id: worldId,
-          kind: "canvas",
-          name: l.nombre.slice(0, 120),
-        }),
+      await sb.from("boards").insert({
+        id: tablero.id,
+        world_id: worldId,
+        kind: "canvas",
+        name: l.nombre.slice(0, 120),
+      }),
       "Crear el tablero",
     );
     manifiesto.tableros.push(tablero.id);

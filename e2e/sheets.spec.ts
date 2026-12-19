@@ -428,7 +428,11 @@ test("DoD Base: del unirse a la partida al molde aplicado", async ({ browser }) 
   await gm.waitForLoadState("networkidle");
   const create = lobos.getByRole("button", { name: /Crear enlace de invitación/ });
   if (await create.isVisible()) await create.click();
-  const link = (await lobos.locator("code").first().textContent()) as string;
+  const link = (await lobos
+    .locator("code")
+    .filter({ hasNotText: "CANARIO-enlace-personaje" })
+    .first()
+    .textContent()) as string;
   const code = link.split("/unirse/")[1] as string;
 
   // 1. Alguien nuevo se une y recibe su ficha, con los valores por defecto

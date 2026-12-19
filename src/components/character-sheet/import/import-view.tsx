@@ -199,7 +199,7 @@ export function ImportView(props: ImportViewProps) {
       <p className="text-wiki-muted text-sm">{t.intro}</p>
 
       {!plan && !props.result && (
-        <section aria-label={t.pasteLabel} className="flex flex-col gap-2">
+        <section className="flex flex-col gap-2">
           <label htmlFor="import-text" className="text-sm font-semibold">
             {t.pasteLabel}
           </label>

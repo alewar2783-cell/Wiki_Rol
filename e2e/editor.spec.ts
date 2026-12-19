@@ -1,5 +1,5 @@
 import { type Browser, type CDPSession, expect, type Page, test } from "@playwright/test";
-import { PASSWORD, playAsLyra, playLosLobos, shown, tree } from "./helpers";
+import { createPageFromList, PASSWORD, playAsLyra, playLosLobos, shown } from "./helpers";
 
 // El editor de páginas (bloques tipo Notion): arrastrar, formatos, menú «+»/«/», tablas y código, en
 // el escritorio y en el celular (375 px, con el dedo). Cada prueba crea su propia página.
@@ -23,9 +23,7 @@ async function person(browser: Browser, email: string): Promise<Page> {
 async function newPage(gm: Page, prefix: string): Promise<string> {
   const title = `${prefix} ${Date.now().toString(36)}`;
   await gm.goto("/w/eldoria");
-  await tree(gm).getByRole("button", { name: "Nueva página" }).click();
-  await tree(gm).getByLabel("Título").fill(title);
-  await tree(gm).getByRole("button", { name: "Crear" }).click();
+  await createPageFromList(gm, title);
   await expect(gm.getByRole("heading", { name: title, level: 1 })).toBeVisible();
   return title;
 }

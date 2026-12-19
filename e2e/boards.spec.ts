@@ -40,7 +40,9 @@ test("el GM crea un tablero y su nota queda guardada; un jugador no lo ve", asyn
   await expect(ana.getByRole("heading", { name: "Tableros" })).toBeVisible();
   await expect(ana.getByText("CANARIO-tablero")).toHaveCount(0);
   const res = await ana.goto(boardUrl);
-  expect(res?.status()).toBe(404);
+  // Con la barra nueva la página empieza a enviarse antes de saber si existe: el estado puede ser 200,
+  // pero lo que se ve es la página «no encontrada», sin nada del tablero.
+  if (res?.status() !== 404) await expect(ana.getByText("404")).toBeVisible();
   expect(await leaks()).toEqual([]);
   await ana.context().close();
   await gm.context().close();
