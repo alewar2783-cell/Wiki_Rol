@@ -55,8 +55,8 @@ export function typeAfterEnter(type: string): BlockType {
  */
 export const textBlockClass: Record<string, string> = {
   paragraph: "wiki-read",
-  heading_1: "font-display text-wiki-accent text-3xl font-bold",
-  heading_2: "font-display text-wiki-accent text-2xl font-bold",
+  heading_1: "font-display text-wiki-title text-3xl font-bold",
+  heading_2: "font-display text-wiki-title text-2xl font-bold",
   heading_3: "font-read text-xl font-bold",
   quote: "wiki-read border-wiki-accent border-l-4 pl-3 italic text-wiki-muted",
   bulleted_item: "wiki-read",

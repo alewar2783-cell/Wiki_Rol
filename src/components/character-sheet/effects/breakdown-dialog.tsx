@@ -38,7 +38,7 @@ export function BreakdownDialog({
     >
       <div className="border-wiki-border bg-wiki-canvas rounded-t-wiki md:rounded-wiki flex max-h-[85vh] w-full max-w-md flex-col gap-3 overflow-y-auto border p-3 shadow-2xl">
         <header className="flex items-center justify-between gap-2">
-          <h2 className="font-display text-wiki-accent text-lg font-bold">
+          <h2 className="font-display text-wiki-title text-lg font-bold">
             {t.title(breakdown.label)}
           </h2>
           <button

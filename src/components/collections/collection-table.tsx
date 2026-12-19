@@ -271,7 +271,7 @@ export function CollectionTable({
                     <div
                       key={`group-${row.key}`}
                       role="row"
-                      className="bg-wiki-canvas text-wiki-accent absolute inset-x-0 flex items-center gap-2 px-3 text-sm font-bold"
+                      className="bg-wiki-canvas text-wiki-title absolute inset-x-0 flex items-center gap-2 px-3 text-sm font-bold"
                       style={{ top, height: ROW_HEIGHT }}
                     >
                       {row.label}

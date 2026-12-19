@@ -29,7 +29,7 @@ export function ThemePreview({ theme, worldSlug }: { theme: Theme; worldSlug: st
       }}
     >
       <div className="bg-wiki-canvas rounded-wiki wiki-surface border-wiki-border flex flex-col gap-3 border p-4">
-        <h3 className="font-display text-wiki-accent text-2xl font-bold">{t.page}</h3>
+        <h3 className="font-display text-wiki-title text-2xl font-bold">{t.page}</h3>
         <p className="wiki-read">
           {t.body}{" "}
           <span className="mention">

@@ -59,7 +59,7 @@ export function CollectionEmbed({
     <div className="border-wiki-border rounded-wiki flex flex-col gap-2 border p-3">
       <Link
         href={pageHref(worldSlug, data.rootPageId, data.title)}
-        className="text-wiki-accent flex items-center gap-2 self-start font-bold hover:underline"
+        className="text-wiki-title flex items-center gap-2 self-start font-bold hover:underline"
       >
         {hasPageIcon(data.icon) ? (
           <PageIconView icon={data.icon} worldSlug={worldSlug} />

@@ -54,7 +54,7 @@ export function EquippedSlots({
   const canChangeLimit = context.isGm && context.canEdit;
   return (
     <section aria-label={es.inventory.equipped} className="flex flex-col gap-3">
-      <h2 className="font-display text-wiki-accent text-lg font-semibold">
+      <h2 className="font-display text-wiki-title text-lg font-semibold">
         {es.inventory.equipped}
       </h2>
       {groups.map(({ module, slots }) => (

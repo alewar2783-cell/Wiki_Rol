@@ -69,7 +69,7 @@ export function CollectionGallery({
           className="flex flex-col gap-2"
         >
           {groupColumn && (
-            <h3 className="text-wiki-accent flex items-center gap-2 font-bold">
+            <h3 className="text-wiki-title flex items-center gap-2 font-bold">
               {group.label ?? es.collections.noValueGroup}
               <span className="text-wiki-muted text-xs font-normal">{group.entries.length}</span>
             </h3>

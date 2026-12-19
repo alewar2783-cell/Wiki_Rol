@@ -25,7 +25,7 @@ export default function PanelPage() {
   return (
     <AppShell>
       <div className="mx-auto max-w-2xl">
-        <h1 className="font-display text-wiki-accent mb-6 text-3xl font-bold">{es.panel.title}</h1>
+        <h1 className="font-display text-wiki-title mb-6 text-3xl font-bold">{es.panel.title}</h1>
         <Suspense fallback={<p className="text-wiki-muted">{es.panel.loading}</p>}>
           <Welcome />
         </Suspense>
@@ -150,9 +150,9 @@ async function WorldList() {
             className="border-wiki-border bg-wiki-panel rounded-wiki hover:border-wiki-accent flex h-full flex-col gap-1 border p-4"
           >
             <span className="flex items-center justify-between gap-2">
-              <span className="font-display text-wiki-accent text-lg font-bold">{world.name}</span>
+              <span className="font-display text-wiki-title text-lg font-bold">{world.name}</span>
               <span className="text-wiki-muted flex items-center gap-1 text-xs">
-                {world.myRole === "gm" && <CrownIcon size={12} className="text-wiki-accent" />}
+                {world.myRole === "gm" && <CrownIcon size={12} className="text-wiki-decor" />}
                 {world.myRole === "gm" ? es.worlds.roleGm : es.worlds.rolePlayer}
               </span>
             </span>

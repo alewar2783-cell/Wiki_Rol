@@ -58,7 +58,7 @@ export function ItemPanel({
       className="border-wiki-border bg-wiki-canvas fixed inset-0 z-50 flex flex-col gap-3 overflow-y-auto p-3 shadow-2xl md:top-14 md:left-auto md:z-40 md:w-full md:max-w-xl md:border-l"
     >
       <header className="flex items-start justify-between gap-2">
-        <h2 className="font-display text-wiki-accent min-w-0 text-xl font-bold break-words">
+        <h2 className="font-display text-wiki-title min-w-0 text-xl font-bold break-words">
           {title}
         </h2>
         <Link

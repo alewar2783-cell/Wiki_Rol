@@ -45,12 +45,12 @@ export function Topbar({
       {insideWorld ? (
         <Link
           href={worldHref ?? "/panel"}
-          className="font-display text-wiki-accent truncate text-lg font-bold"
+          className="font-display text-wiki-title truncate text-lg font-bold"
         >
           {worldName}
         </Link>
       ) : (
-        <Link href="/panel" className="font-display text-wiki-accent truncate text-lg font-bold">
+        <Link href="/panel" className="font-display text-wiki-title truncate text-lg font-bold">
           {es.app.name}
         </Link>
       )}

@@ -116,7 +116,7 @@ export function CombatantEditor({
     >
       <div className="border-wiki-border bg-wiki-canvas rounded-t-wiki md:rounded-wiki flex max-h-[90vh] w-full max-w-lg flex-col gap-4 overflow-y-auto border p-4 shadow-2xl">
         <header className="flex items-center justify-between gap-2">
-          <h2 className="font-display text-wiki-accent text-lg font-bold">
+          <h2 className="font-display text-wiki-title text-lg font-bold">
             {t.title(combatant.name)}
           </h2>
           <button

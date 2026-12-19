@@ -46,7 +46,7 @@ async function RequestsContent({ params }: { params: Promise<{ worldSlug: string
 
   return (
     <div className="mx-auto flex max-w-[var(--canvas-max-width)] flex-col gap-4">
-      <h1 className="font-display text-wiki-accent flex items-center gap-3 text-3xl font-bold">
+      <h1 className="font-display text-wiki-title flex items-center gap-3 text-3xl font-bold">
         <ChatTeardropTextIcon size={28} /> {es.requests.mine}
       </h1>
       <p className="text-wiki-muted text-sm">
@@ -148,7 +148,7 @@ async function GmInbox({ worldId, worldSlug }: { worldId: string; worldSlug: str
   const date = new Intl.DateTimeFormat("es", { dateStyle: "medium", timeStyle: "short" });
   return (
     <div className="mx-auto flex max-w-[var(--canvas-max-width)] flex-col gap-4">
-      <h1 className="font-display text-wiki-accent flex items-center gap-3 text-3xl font-bold">
+      <h1 className="font-display text-wiki-title flex items-center gap-3 text-3xl font-bold">
         <ChatTeardropTextIcon size={28} /> {es.requests.inbox}
       </h1>
       <p className="text-wiki-muted text-sm">{es.requests.inboxPending(pending)}</p>

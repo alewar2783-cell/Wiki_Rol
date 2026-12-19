@@ -156,7 +156,7 @@ export function SheetHud({
             }
           />
           <div className="min-w-0 flex-1">
-            <h1 className="font-display text-wiki-accent text-2xl font-bold">
+            <h1 className="font-display text-wiki-title text-2xl font-bold">
               {sheet.character.name}
             </h1>
             {sheet.kind === "character" && sheet.character.playerName && (

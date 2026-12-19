@@ -301,7 +301,7 @@ export function DicePanel({
           className="border-wiki-border bg-wiki-canvas fixed inset-x-0 bottom-14 z-40 flex max-h-[calc(85vh-3.5rem)] flex-col border-t shadow-2xl sm:inset-x-auto sm:top-14 sm:right-0 sm:max-h-none sm:w-96 sm:border-t-0 sm:border-l md:bottom-0"
         >
           <header className="border-wiki-border flex items-center justify-between border-b px-4 py-2">
-            <h2 className="font-display text-wiki-accent text-lg font-bold">
+            <h2 className="font-display text-wiki-title text-lg font-bold">
               {mode === "log" ? es.shell.rollLog : es.dice.title}
             </h2>
             <button
@@ -438,7 +438,7 @@ export function DicePanel({
                   className="border-wiki-border rounded-wiki flex flex-col gap-2 border px-3 py-2 text-xs"
                 >
                   <p className="flex items-center gap-1">
-                    <FilmSlateIcon size={14} aria-hidden className="text-wiki-accent" />
+                    <FilmSlateIcon size={14} aria-hidden className="text-wiki-decor" />
                     {session.active ? (
                       <strong>{es.sessions.activeNow(sessionName(session.active))}</strong>
                     ) : (

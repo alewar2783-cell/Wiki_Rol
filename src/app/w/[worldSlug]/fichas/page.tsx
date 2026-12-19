@@ -50,7 +50,7 @@ async function SheetsContent({ params }: { params: Promise<{ worldSlug: string }
   );
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-4">
-      <h1 className="font-display text-wiki-accent flex items-center gap-3 text-3xl font-bold">
+      <h1 className="font-display text-wiki-title flex items-center gap-3 text-3xl font-bold">
         <ClipboardTextIcon size={28} aria-hidden /> {es.nav.sheets}
       </h1>
       <SheetsTable worldSlug={world.slug} playthroughs={playthroughs} extras={extras} />

@@ -16,9 +16,7 @@ export default function NewWorldPage() {
         <Link href="/panel" className="text-wiki-link text-sm underline-offset-4 hover:underline">
           ← {es.worlds.backToPanel}
         </Link>
-        <h1 className="font-display text-wiki-accent text-3xl font-bold">
-          {es.worlds.createTitle}
-        </h1>
+        <h1 className="font-display text-wiki-title text-3xl font-bold">{es.worlds.createTitle}</h1>
         <p className="text-wiki-muted">{es.worlds.createIntro}</p>
         {/* Comprobar la sesión lee cookies: va dentro de Suspense (ADR-012) */}
         <Suspense fallback={null}>

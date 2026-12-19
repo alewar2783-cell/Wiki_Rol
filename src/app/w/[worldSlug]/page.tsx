@@ -69,13 +69,13 @@ async function WorldContent({ params }: { params: Promise<{ worldSlug: string }>
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-8">
       <header className="flex flex-col gap-2">
-        <h1 className="font-display text-wiki-accent text-3xl font-bold md:text-4xl">
+        <h1 className="font-display text-wiki-title text-3xl font-bold md:text-4xl">
           {world.name}
         </h1>
         {world.description && <p className="text-wiki-muted">{world.description}</p>}
         <p className="text-wiki-muted flex items-center gap-1 text-sm">
           {isGm ? (
-            <CrownIcon size={14} className="text-wiki-accent" />
+            <CrownIcon size={14} className="text-wiki-decor" />
           ) : (
             <UsersThreeIcon size={14} />
           )}
@@ -234,7 +234,7 @@ function PlaythroughCard({
     <div className="border-wiki-border bg-wiki-canvas rounded-wiki flex flex-col gap-2 border p-3">
       <div className="flex items-center justify-between gap-2">
         <span className="flex items-center gap-2 font-bold">
-          <SwordIcon size={14} className="text-wiki-accent" />
+          <SwordIcon size={14} className="text-wiki-decor" />
           {playthrough.name}
         </span>
         <span className="text-wiki-muted text-xs">
@@ -472,7 +472,7 @@ function Members({ world }: { world: WorldDetail }) {
             key={member.userId}
             className="border-wiki-border bg-wiki-panel flex items-center gap-2 rounded-full border px-3 py-1 text-sm"
           >
-            {member.role === "gm" && <CrownIcon size={12} className="text-wiki-accent" />}
+            {member.role === "gm" && <CrownIcon size={12} className="text-wiki-decor" />}
             {member.displayName}
             <span className="text-wiki-muted text-xs">
               {member.role === "gm" ? es.worlds.roleGm : es.worlds.rolePlayer}

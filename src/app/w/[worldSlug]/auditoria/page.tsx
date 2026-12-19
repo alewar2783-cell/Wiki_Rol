@@ -85,7 +85,7 @@ async function AuditContent({
   return (
     <div className="mx-auto flex max-w-[calc(var(--canvas-max-width)+8rem)] flex-col gap-6">
       <header className="flex flex-col gap-2">
-        <h1 className="font-display text-wiki-accent flex items-center gap-3 text-3xl font-bold">
+        <h1 className="font-display text-wiki-title flex items-center gap-3 text-3xl font-bold">
           <ClockCounterClockwiseIcon size={28} /> {es.audit.title}
         </h1>
         <p className="text-wiki-muted text-sm">{es.audit.intro}</p>

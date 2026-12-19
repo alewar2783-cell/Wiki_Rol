@@ -25,7 +25,7 @@ export default function DemoPage() {
       <nav aria-label="Ruta" className="text-wiki-muted mb-1 text-sm">
         Eldoria › Reinos › Aldric III
       </nav>
-      <h1 className="font-display text-wiki-accent mb-6 text-3xl font-bold md:text-4xl">
+      <h1 className="font-display text-wiki-title mb-6 text-3xl font-bold md:text-4xl">
         Aldric III
       </h1>
 
@@ -35,7 +35,7 @@ export default function DemoPage() {
           <h2 className="font-display bg-wiki-header text-wiki-header-fg px-3 py-2 text-center text-lg font-bold">
             Aldric III
           </h2>
-          <div className="bg-wiki-header text-wiki-accent flex h-48 items-center justify-center text-6xl">
+          <div className="bg-wiki-header text-wiki-decor flex h-48 items-center justify-center text-6xl">
             <CrownIcon size={56} />
           </div>
           <table className="w-full text-sm">

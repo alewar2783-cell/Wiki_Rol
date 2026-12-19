@@ -22,6 +22,8 @@
   --color-wiki-danger: var(--wiki-danger);
   --color-wiki-hover: var(--wiki-hover);
   --color-wiki-selected: var(--wiki-selected);
+  --color-wiki-title: var(--wiki-title);
+  --color-wiki-decor: var(--wiki-decor);
 
   --radius-wiki: var(--wiki-radius);
 

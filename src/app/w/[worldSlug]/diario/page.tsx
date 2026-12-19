@@ -27,7 +27,7 @@ async function JournalContent({ params }: { params: Promise<{ worldSlug: string 
 
   return (
     <div className="mx-auto flex max-w-[var(--canvas-max-width)] flex-col gap-4">
-      <h1 className="font-display text-wiki-accent flex items-center gap-3 text-3xl font-bold">
+      <h1 className="font-display text-wiki-title flex items-center gap-3 text-3xl font-bold">
         <NotebookIcon size={28} /> {es.journals.myJournal}
       </h1>
       {world.myRole === "gm" ? (

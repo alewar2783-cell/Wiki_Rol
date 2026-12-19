@@ -42,7 +42,7 @@ async function TrashContent({ params }: { params: Promise<{ worldSlug: string }>
   return (
     <div className="mx-auto flex max-w-[var(--canvas-max-width)] flex-col gap-6">
       <header className="flex flex-col gap-2">
-        <h1 className="font-display text-wiki-accent flex items-center gap-3 text-3xl font-bold">
+        <h1 className="font-display text-wiki-title flex items-center gap-3 text-3xl font-bold">
           <TrashIcon size={28} /> {es.pages.trashTitle}
         </h1>
         <p className="text-wiki-muted text-sm">{es.pages.trashIntro}</p>
@@ -56,9 +56,9 @@ async function TrashContent({ params }: { params: Promise<{ worldSlug: string }>
             {scopes.map((scope) => (
               <li key={scope.id} className="flex flex-wrap items-center gap-3 p-3">
                 {scope.kind === "campaign" ? (
-                  <BookBookmarkIcon size={16} className="text-wiki-accent shrink-0" />
+                  <BookBookmarkIcon size={16} className="text-wiki-decor shrink-0" />
                 ) : (
-                  <SwordIcon size={16} className="text-wiki-accent shrink-0" />
+                  <SwordIcon size={16} className="text-wiki-decor shrink-0" />
                 )}
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-bold">{scope.name}</p>
@@ -103,7 +103,7 @@ async function TrashContent({ params }: { params: Promise<{ worldSlug: string }>
             {items.map((item) => (
               <li key={item.id} className="flex flex-wrap items-center gap-3 p-3">
                 {item.kind === "folder" ? (
-                  <FolderIcon size={16} className="text-wiki-accent shrink-0" />
+                  <FolderIcon size={16} className="text-wiki-decor shrink-0" />
                 ) : (
                   <FileTextIcon size={16} className="text-wiki-muted shrink-0" />
                 )}

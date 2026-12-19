@@ -94,8 +94,9 @@ Definidos en `src/styles/theme-tokens.css` (valores por defecto) y sobrescritos 
 | `--wiki-selection` | Selección de bloques | acento al 25 % |
 | `--wiki-hover` / `--wiki-selected` | Debajo del cursor / elegido | `#1b2a42` / `#243a5c` |
 | `--wiki-focus` | Anillo de foco | `#7fa8d8` |
+| `--wiki-title` / `--wiki-decor` | Títulos / íconos que solo adornan (carpeta, casa, corona) | el texto / el texto secundario |
 
-Las dos últimas filas no se editan ni se guardan: salen de los colores del tema (`derivedVars`, `src/lib/theme/css.ts`). Con un tema anterior al rediseño valen lo que esas partes tenían antes (velo del texto, foco de acento). Un tema guardado sin la marca `@2` en `preset` se completa con la fábrica vieja (`src/lib/theme/resolve.ts`).
+Las tres últimas filas no se editan ni se guardan: salen de los colores del tema (`derivedVars`, `src/lib/theme/css.ts`). Con un tema anterior al rediseño valen lo que esas partes tenían antes (velo del texto; foco, títulos e íconos de acento). Un tema guardado sin la marca `@2` en `preset` se completa con la fábrica vieja (`src/lib/theme/resolve.ts`).
 
 Variantes de **panel** (`panel`, `callout`): `default`, `highlight`, `danger`, `note` → cada una con `-bg`, `-border`, `-header-bg`.
 

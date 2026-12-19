@@ -99,7 +99,7 @@ export function CatalogScreen({
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-4">
-      <h1 className="font-display text-wiki-accent flex items-center gap-3 text-3xl font-bold">
+      <h1 className="font-display text-wiki-title flex items-center gap-3 text-3xl font-bold">
         <PackageIcon size={28} aria-hidden /> {es.nav.catalog}
       </h1>
       <nav aria-label={es.nav.catalog} className="border-wiki-border flex gap-4 border-b text-sm">

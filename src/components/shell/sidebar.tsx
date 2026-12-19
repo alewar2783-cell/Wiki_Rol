@@ -133,7 +133,7 @@ export function Sidebar({
           href={worldHref}
           className="hover:bg-wiki-panel rounded-wiki mb-3 flex items-center gap-2 px-2 py-1 font-bold"
         >
-          <HouseLineIcon size={14} className="text-wiki-accent" /> {es.shell.worldHome}
+          <HouseLineIcon size={14} className="text-wiki-decor" /> {es.shell.worldHome}
         </Link>
       )}
 
@@ -160,7 +160,7 @@ export function Sidebar({
                   {item.kind === "folder" ? (
                     <>
                       <CaretDownIcon size={14} className="text-wiki-muted" />
-                      <FolderIcon size={14} className="text-wiki-accent" />
+                      <FolderIcon size={14} className="text-wiki-decor" />
                     </>
                   ) : (
                     <FileTextIcon size={14} className="text-wiki-muted ml-[18px]" />

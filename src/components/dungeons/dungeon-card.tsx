@@ -11,7 +11,7 @@ export function DungeonCard({ dungeon, href }: { dungeon: DungeonSummary; href: 
       className="border-wiki-border bg-wiki-panel rounded-wiki hover:border-wiki-accent flex flex-col gap-1 border p-4"
     >
       <span className="flex items-center gap-2 font-bold break-words">
-        <CastleTurretIcon size={16} className="text-wiki-accent shrink-0" aria-hidden />{" "}
+        <CastleTurretIcon size={16} className="text-wiki-decor shrink-0" aria-hidden />{" "}
         {dungeon.name}
       </span>
       <span className="text-wiki-muted text-sm">

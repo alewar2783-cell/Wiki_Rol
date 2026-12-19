@@ -267,9 +267,9 @@ function TreeList({
                 } ${dnd?.dragId === node.id ? "opacity-50" : ""} ${dropClass(dnd, node.id)}`}
               >
                 {node.ownCollectionId ? (
-                  <TableIcon size={14} className="text-wiki-accent shrink-0" />
+                  <TableIcon size={14} className="text-wiki-decor shrink-0" />
                 ) : node.kind === "folder" ? (
-                  <FolderIcon size={14} className="text-wiki-accent shrink-0" />
+                  <FolderIcon size={14} className="text-wiki-decor shrink-0" />
                 ) : (
                   <FileTextIcon size={14} className="text-wiki-muted shrink-0" />
                 )}

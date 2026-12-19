@@ -24,6 +24,8 @@
   --wiki-hover: #1b2a42;
   --wiki-selected: #243a5c;
   --wiki-focus: #7fa8d8;
+  --wiki-title: var(--wiki-text);
+  --wiki-decor: var(--wiki-text-muted);
 
   /* Modo Secreto (solo los ve el GM) — DESIGN §4 */
   --vis-gm: #b5524c;

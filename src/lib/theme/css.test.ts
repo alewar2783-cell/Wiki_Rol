@@ -93,6 +93,8 @@ describe("las variables que nadie edita", () => {
     const vars = themeStyleVars(LEGACY_FACTORY_THEME, "eldoria");
     expect(vars["--wiki-radius-panel"]).toBe("6px");
     expect(vars["--wiki-focus"]).toBe("var(--wiki-accent)");
+    expect(vars["--wiki-title"]).toBe("var(--wiki-accent)");
+    expect(vars["--wiki-decor"]).toBe("var(--wiki-accent)");
     expect(vars["--wiki-font-read"]).toBe("var(--font-inter)");
     expect(vars["--wiki-read-size"]).toBe("1em");
     expect(vars["--wiki-hover"]).toContain("var(--wiki-text)");

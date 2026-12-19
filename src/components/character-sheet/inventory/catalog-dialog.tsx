@@ -49,7 +49,7 @@ export function CatalogDialog({
         >
           <div className="border-wiki-border bg-wiki-canvas md:rounded-wiki flex h-full w-full max-w-3xl flex-col gap-3 overflow-y-auto border p-3 shadow-2xl md:h-auto md:max-h-[80vh]">
             <header className="flex items-center justify-between gap-2">
-              <h2 className="font-display text-wiki-accent text-xl font-bold">{t.fromCatalog}</h2>
+              <h2 className="font-display text-wiki-title text-xl font-bold">{t.fromCatalog}</h2>
               <button
                 type="button"
                 aria-label={es.inventory.form.close}

@@ -23,7 +23,7 @@ export function PlayerList({
             aria-label={es.dungeons.player.openDungeon(dungeon.name)}
             className="border-wiki-border bg-wiki-panel rounded-wiki hover:border-wiki-accent flex items-center gap-2 border p-4 font-bold break-words"
           >
-            <CastleTurretIcon size={16} className="text-wiki-accent shrink-0" aria-hidden />
+            <CastleTurretIcon size={16} className="text-wiki-decor shrink-0" aria-hidden />
             {dungeon.name}
           </Link>
         </li>

@@ -317,15 +317,15 @@ async function PageContent({
 
       <header className="flex items-center gap-3">
         {journal ? (
-          <NotebookIcon size={28} className="text-wiki-accent" />
+          <NotebookIcon size={28} className="text-wiki-decor" />
         ) : page.kind === "folder" ? (
-          <FolderIcon size={28} className="text-wiki-accent" />
+          <FolderIcon size={28} className="text-wiki-decor" />
         ) : (
           <FileTextIcon size={28} className="text-wiki-muted" />
         )}
         {/* El diario, con la letra de siempre (Cinzel lo pone todo en mayúsculas) */}
         <h1
-          className={`${journal ? "" : "font-display "}text-wiki-accent text-3xl font-bold md:text-4xl`}
+          className={`${journal ? "" : "font-display "}text-wiki-title text-3xl font-bold md:text-4xl`}
         >
           {page.title}
         </h1>

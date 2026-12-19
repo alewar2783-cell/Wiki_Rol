@@ -34,6 +34,9 @@ function derivedVars(colors: ThemeColors, display: string, body: string, radius:
       ? FACTORY_EXTRAS.selected
       : "color-mix(in srgb, var(--wiki-text) 10%, transparent)",
     "--wiki-focus": same("link") ? FACTORY_EXTRAS.focus : "var(--wiki-accent)",
+    // El acento queda para la acción principal, lo elegido y lo pendiente; antes pintaba también títulos y carpetas
+    "--wiki-title": panels ? "var(--wiki-text)" : "var(--wiki-accent)",
+    "--wiki-decor": panels ? "var(--wiki-text-muted)" : "var(--wiki-accent)",
     "--wiki-radius-panel": `${
       same("panel_bg") && radius === FACTORY_THEME.shape.radius
         ? FACTORY_EXTRAS.radiusPanel

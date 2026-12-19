@@ -35,7 +35,7 @@ export function PagePreviewCardView({
             <div>
               <Link
                 href={pageHref(worldSlug, preview.id, preview.title)}
-                className="font-display text-wiki-accent flex items-center gap-2 text-lg font-bold hover:underline"
+                className="font-display text-wiki-title flex items-center gap-2 text-lg font-bold hover:underline"
               >
                 {hasPageIcon(preview.icon) ? (
                   <PageIconView icon={preview.icon} worldSlug={worldSlug} />
