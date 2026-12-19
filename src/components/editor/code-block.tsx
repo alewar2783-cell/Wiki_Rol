@@ -14,13 +14,13 @@ export function CodeBlock({
   onChange: (patch: { code?: string; language?: string }) => void;
 }) {
   return (
-    <div className="wiki-surface border-wiki-border bg-wiki-panel overflow-hidden border">
+    <div className="wiki-surface wiki-inset-focus border-wiki-border bg-wiki-panel overflow-hidden border">
       <input
         value={language}
         onChange={(event) => onChange({ language: event.target.value.slice(0, 32) })}
         placeholder={es.blocks.code.language}
         aria-label={es.blocks.code.language}
-        className="text-wiki-muted placeholder:text-wiki-muted block w-full bg-transparent px-3 pt-2 text-xs outline-none"
+        className="text-wiki-muted placeholder:text-wiki-muted block w-full bg-transparent px-3 pt-2 pb-1 text-xs outline-none [@media(pointer:coarse)]:py-3"
       />
       <textarea
         value={code}
@@ -43,7 +43,7 @@ export function CodeBlock({
         spellCheck={false}
         placeholder={es.blocks.code.placeholder}
         aria-label={es.blocks.code.label}
-        className="field-sizing-content block max-h-[32rem] min-h-16 w-full resize-none overflow-auto bg-transparent px-3 pb-3 font-mono text-sm leading-relaxed whitespace-pre outline-none"
+        className="field-sizing-content block max-h-[32rem] min-h-16 w-full resize-none overflow-auto bg-transparent px-3 pt-1 pb-3 font-mono text-sm leading-relaxed whitespace-pre outline-none"
       />
     </div>
   );

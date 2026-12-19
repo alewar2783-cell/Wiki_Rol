@@ -40,9 +40,10 @@ type Props = {
   compact?: boolean;
 };
 
-/** Los botones de la izquierda del bloque: 44 px de alto con el dedo, discretos con el ratón. */
+/** Los botones de la izquierda del bloque: 44 px de alto con el dedo, discretos y angostos con el ratón
+ * (caben en el margen junto a la barra lateral). */
 const HANDLE =
-  "text-wiki-muted hover:text-wiki-text hover:bg-wiki-panel rounded-wiki flex h-6 w-6 items-center justify-center focus-visible:opacity-100 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-8";
+  "text-wiki-muted hover:text-wiki-text hover:bg-wiki-hover rounded-wiki flex h-6 items-center justify-center focus-visible:opacity-100 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-8";
 /** Con ratón, solo al pasar sobre el bloque; con el dedo (sin hover) siempre a la vista. */
 const SHOW_ON_HOVER =
   "[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100";
@@ -77,7 +78,7 @@ export function BlockMenu({
           onClick={onAdd}
           aria-label={es.blocks.add}
           title={es.blocks.add}
-          className={`block-add ${HANDLE} ${SHOW_ON_HOVER}`}
+          className={`block-add ${HANDLE} ${SHOW_ON_HOVER} w-[1.125rem]`}
         >
           <PlusIcon size={14} />
         </button>
@@ -91,7 +92,7 @@ export function BlockMenu({
         aria-expanded={open}
         title={es.blocks.menuLabel}
         // touch-action: none → con el dedo, arrastrar el asa mueve el bloque en vez de desplazar la página
-        className={`${HANDLE} ${SHOW_ON_HOVER} cursor-grab touch-none select-none active:cursor-grabbing`}
+        className={`${HANDLE} ${SHOW_ON_HOVER} w-3.5 cursor-grab touch-none select-none active:cursor-grabbing`}
       >
         <DotsSixVerticalIcon size={14} />
       </button>
@@ -146,7 +147,7 @@ export function BlockMenu({
                     type="button"
                     role="menuitem"
                     onClick={() => onTurnInto(item.type)}
-                    className={`rounded-wiki hover:bg-wiki-canvas block w-full px-2 py-1 text-left ${
+                    className={`rounded-wiki hover:bg-wiki-hover block w-full px-2 py-1 text-left [@media(pointer:coarse)]:py-2.5 ${
                       item.type === type ? "text-wiki-accent" : ""
                     }`}
                   >
@@ -167,7 +168,7 @@ export function BlockMenu({
                     type="button"
                     role="menuitem"
                     onClick={() => onVariant(option)}
-                    className={`rounded-wiki hover:bg-wiki-canvas block w-full px-2 py-1 text-left ${
+                    className={`rounded-wiki hover:bg-wiki-hover block w-full px-2 py-1 text-left [@media(pointer:coarse)]:py-2.5 ${
                       option === variant ? "text-wiki-accent" : ""
                     }`}
                   >
@@ -181,7 +182,7 @@ export function BlockMenu({
               type="button"
               role="menuitem"
               onClick={onDuplicate}
-              className="rounded-wiki hover:bg-wiki-canvas flex w-full items-center gap-2 px-2 py-1 text-left"
+              className="rounded-wiki hover:bg-wiki-hover flex w-full items-center gap-2 px-2 py-1 text-left [@media(pointer:coarse)]:py-2.5"
             >
               <CopyIcon size={12} /> {es.blocks.duplicate}
             </button>
@@ -189,7 +190,7 @@ export function BlockMenu({
               type="button"
               role="menuitem"
               onClick={onDelete}
-              className="rounded-wiki hover:bg-wiki-canvas text-wiki-danger flex w-full items-center gap-2 px-2 py-1 text-left"
+              className="rounded-wiki hover:bg-wiki-hover text-wiki-danger flex w-full items-center gap-2 px-2 py-1 text-left [@media(pointer:coarse)]:py-2.5"
             >
               <TrashIcon size={12} /> {es.blocks.delete}
             </button>

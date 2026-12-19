@@ -226,8 +226,10 @@ export function FormatBar({
                       : chain.setMark("textSize", { size }),
                   )
                 }
-                className={`rounded-wiki hover:bg-wiki-canvas min-h-9 px-3 text-sm [@media(pointer:coarse)]:min-h-11 ${
-                  (currentSize ?? "normal") === size ? "text-wiki-accent" : ""
+                className={`rounded-wiki hover:bg-wiki-hover min-h-9 px-3 text-sm [@media(pointer:coarse)]:min-h-11 ${
+                  (currentSize ?? "normal") === size
+                    ? "bg-wiki-selected text-wiki-accent"
+                    : "text-wiki-text"
                 }`}
               >
                 {text.sizes[size] ?? size}
@@ -271,7 +273,7 @@ export function FormatBar({
                     setPanel(null);
                     run((chain) => chain.extendMarkRange("link").unsetLink());
                   }}
-                  className="hover:bg-wiki-canvas rounded-wiki min-h-9 px-2 text-sm [@media(pointer:coarse)]:min-h-11"
+                  className="hover:bg-wiki-hover rounded-wiki min-h-9 px-2 text-sm [@media(pointer:coarse)]:min-h-11"
                 >
                   {text.linkRemove}
                 </button>
@@ -392,7 +394,7 @@ function Tool({
       title={label}
       aria-pressed={active}
       onClick={onClick}
-      className={`rounded-wiki hover:bg-wiki-canvas flex h-9 w-9 shrink-0 items-center justify-center [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 ${
+      className={`rounded-wiki hover:bg-wiki-hover flex h-9 w-9 shrink-0 items-center justify-center [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 ${
         active ? "bg-wiki-selected text-wiki-accent" : "text-wiki-text"
       }`}
     >
@@ -419,7 +421,7 @@ function Swatch({
       title={label}
       aria-pressed={active}
       onClick={onClick}
-      className={`rounded-wiki hover:bg-wiki-canvas flex h-9 min-w-9 items-center justify-center border text-base [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:min-w-11 ${
+      className={`rounded-wiki hover:bg-wiki-hover flex h-9 min-w-9 items-center justify-center border text-base [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:min-w-11 ${
         active ? "border-wiki-accent" : "border-transparent"
       }`}
     >

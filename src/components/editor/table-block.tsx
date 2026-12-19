@@ -55,7 +55,7 @@ export function TableBlock({
 
   return (
     <div className="flex flex-col gap-1.5">
-      <div className="overflow-x-auto">
+      <div className="wiki-inset-focus overflow-x-auto">
         <table
           ref={grid}
           aria-label={text.label}
@@ -160,7 +160,7 @@ function ToolButton({
       onClick={onClick}
       disabled={disabled}
       title={label}
-      className={`border-wiki-border hover:bg-wiki-panel rounded-wiki flex min-h-8 items-center gap-1 border px-2 disabled:opacity-40 [@media(pointer:coarse)]:min-h-11 ${
+      className={`border-wiki-border hover:bg-wiki-hover rounded-wiki flex min-h-8 items-center gap-1 border px-2 disabled:opacity-40 [@media(pointer:coarse)]:min-h-11 ${
         danger ? "hover:text-wiki-danger" : "hover:text-wiki-text"
       }`}
     >
