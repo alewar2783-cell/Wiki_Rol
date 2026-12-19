@@ -91,6 +91,9 @@ export const EXCLUDED_TABLES: string[] = [
   "dungeon_events",
   "roll_events",
   "block_search",
+  // Registro técnico para deshacer importaciones: guarda valores anteriores, no datos de la ficha
+  "sheet_imports",
+  "sheet_import_refs",
 ];
 
 export function exportFilterColumn(t: ExportTable): "world_id" | "id" {

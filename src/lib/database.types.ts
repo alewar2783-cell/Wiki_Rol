@@ -1931,6 +1931,52 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"sheet_import_refs": {
+                  Row: {
+                    "destino": string,"ref": string,"sheet_id": string,"tipo": string,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "destino": string,"ref": string,"sheet_id": string,"tipo": string,"world_id": string
+                  }
+                  Update: {
+                    "destino"?: string,"ref"?: string,"sheet_id"?: string,"tipo"?: string,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sheet_import_refs_sheet_id_world_id_fkey"
+      columns: ["sheet_id","world_id"]
+isOneToOne: false
+      referencedRelation: "character_sheets"
+      referencedColumns: ["id","world_id"]
+    }
+                  ]
+                },"sheet_imports": {
+                  Row: {
+                    "antes": NonNullable<Json>,"creado": NonNullable<Json>,"created_at": string,"id": string,"resultado": NonNullable<Json>,"seq": number,"sheet_id": string,"source": string,"undone_at": string | null,"user_id": string,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "antes": NonNullable<Json>,"creado": NonNullable<Json>,"created_at"?: string,"id": string,"resultado": NonNullable<Json>,"seq"?: never,"sheet_id": string,"source"?: string,"undone_at"?: string | null,"user_id": string,"world_id": string
+                  }
+                  Update: {
+                    "antes"?: NonNullable<Json>,"creado"?: NonNullable<Json>,"created_at"?: string,"id"?: string,"resultado"?: NonNullable<Json>,"seq"?: never,"sheet_id"?: string,"source"?: string,"undone_at"?: string | null,"user_id"?: string,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sheet_imports_sheet_id_world_id_fkey"
+      columns: ["sheet_id","world_id"]
+isOneToOne: false
+      referencedRelation: "character_sheets"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "sheet_imports_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"sheet_items": {
                   Row: {
                     "catalog_item_id": string | null,"created_at": string,"deleted_at": string | null,"description": string,"equipped": boolean,"id": string,"name": string,"page_id": string | null,"pending_to_sheet_id": string | null,"position": string,"quantity": number,"rarity": string | null,"sheet_id": string,"slot_cost": number,"slot_key": string | null,"split_from_item_id": string | null,"types": (string)[],"updated_at": string,"updated_by": string | null,"uses": number | null,"world_id": string,"return_sheet_item": undefined | null,"sheet_item_assert_live": undefined | null
@@ -2797,6 +2843,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"import_sheet":
+{ Args: { "p_data": Json,"p_import_id": string,"p_sheet_id": string }; Returns: Json
+                           },
 "install_mini_templates":
 { Args: { "p_world_id": string }; Returns: undefined
                            },
@@ -3128,6 +3177,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"preview_sheet_import":
+{ Args: { "p_data": Json,"p_sheet_id": string }; Returns: Json
+                           },
 "preview_sheet_template_apply":
 { Args: { "p_sheet_ids": (string)[],"p_template_id": string }; Returns: {
               "added": (string)[],"archived": (string)[],"conflicts": (string)[],"restored": (string)[],"sheet_id": string,"updated": (string)[]
@@ -3457,6 +3509,52 @@ isOneToOne: false
 "sheet_has_public_module":
 { Args: { "p_sheet_id": string }; Returns: boolean
                            },
+"sheet_import_default":
+{ Args: { "p_key": string,"p_template_id": string }; Returns: Json
+                           },
+"sheet_import_plan":
+{ Args: { "p_data": Json,"p_sheet": Omit<Database["public"]['Tables']["character_sheets"]['Row'], Database["public"]['Tables']["character_sheets"]['ComputedFields']> }; Returns: Json
+                           },
+"sheet_import_require_owner":
+{ Args: { "p_sheet_id": string }; Returns: {
+              "applied_version": number,
+"created_at": string,
+"dismissed_at": string | null,
+"duration_kind": string | null,
+"effect_recipe": Json | null,
+"extra_ability_categories": (string)[],
+"id": string,
+"is_public": boolean,
+"kind": string,
+"name": string | null,
+"owner_participation_id": string | null,
+"page_id": string,
+"participation_id": string | null,
+"playthrough_id": string | null,
+"portrait_asset_id": string | null,
+"position": string,
+"rounds_left": number | null,
+"source_model_id": string | null,
+"starred": boolean,
+"template_id": string | null,
+"updated_at": string,
+"world_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "character_sheets"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"sheet_import_rich":
+{ Args: { "p_text": string }; Returns: Json
+                           },
+"sheet_import_state":
+{ Args: { "p_default": Json,"p_new": Json,"p_old": Json }; Returns: string
+                           },
+"sheet_insert_field":
+{ Args: { "p_config": Json,"p_key": string,"p_kind": Database["public"]['Enums']["sheet_field_kind"],"p_label": string,"p_module": Omit<Database["public"]['Tables']["sheet_modules"]['Row'], Database["public"]['Tables']["sheet_modules"]['ComputedFields']> }; Returns: string
+                           },
 "sheet_inventory_definition":
 { Args: { "p_preset": string }; Returns: Json
                            },
@@ -3541,6 +3639,9 @@ isOneToOne: false
 "sheet_merge_abilities":
 { Args: { "p_definition": Json,"p_preset": string }; Returns: Json
                            },
+"sheet_merge_field_value":
+{ Args: { "p_field": Omit<Database["public"]['Tables']["sheet_fields"]['Row'], Database["public"]['Tables']["sheet_fields"]['ComputedFields']>,"p_value": Json }; Returns: Json
+                           },
 "sheet_merge_inventory":
 { Args: { "p_definition": Json,"p_preset": string }; Returns: Json
                            },
@@ -3599,6 +3700,9 @@ isOneToOne: false
                            },
 "sheet_viewer":
 { Args: { "p_as_participation"?: string,"p_sheet_id": string }; Returns: string
+                           },
+"sheet_write_field_value":
+{ Args: { "p_field": Omit<Database["public"]['Tables']["sheet_fields"]['Row'], Database["public"]['Tables']["sheet_fields"]['ComputedFields']>,"p_value": Json }; Returns: Json
                            },
 "sheets_folder_for":
 { Args: { "p_playthrough_id": string }; Returns: string
@@ -3670,6 +3774,9 @@ isOneToOne: false
                            },
 "undo_sheet_ability_use":
 { Args: { "p_sheet_id": string }; Returns: Json
+                           },
+"undo_sheet_import":
+{ Args: { "p_import_id": string,"p_sheet_id": string }; Returns: Json
                            },
 "unpin_graph_nodes":
 { Args: { "p_page_ids"?: (string)[],"p_world_id": string }; Returns: number

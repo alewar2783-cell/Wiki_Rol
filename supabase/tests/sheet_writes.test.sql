@@ -92,7 +92,8 @@ select throws_ok($$ select public.add_sheet_field(pg_temp.module('atributos'), '
   '23505', null, 'clave repetida');
 select lives_ok($$ select public.add_sheet_field(pg_temp.module('atributos'), 'propio', 'Propio', 'resource') $$,
   'agrega un campo propio');
-select is((select config from public.sheet_fields where key = 'propio'), '{"display": "bar"}'::jsonb, 'un recurso nace como barra');
+select is((select f -> 'config' from jsonb_array_elements(public.get_sheet(pg_temp.sheet()) -> 'fields') as f
+           where f ->> 'key' = 'propio'), '{"display": "bar"}'::jsonb, 'un recurso nace como barra');
 select lives_ok($$ select public.update_sheet_field(pg_temp.field('propio'), 'Mío', '@fuerza * 2') $$, 'cambia los propios');
 select is((select label || '|' || formula from public.sheet_fields where key = 'propio'), 'Mío|@fuerza * 2', 'nombre y fórmula');
 select isnt((select public.add_sheet_field(pg_temp.module('atributos'), 'corrupcion', 'Mi corrupción', 'number')), null,
