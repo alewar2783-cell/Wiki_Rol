@@ -5,13 +5,27 @@
 
 ## Para qué
 
-Los jugadores ya tienen su ficha en Obsidian o Notion. Quieren pasarla a la app sin tipear campo por campo y seguir trabajándola con **su** IA (Gemini por API con cuota gratis, o Claude Code en local), no con una que pague la app. Que cada jugador use su IA es parte del núcleo de la app (AI-09: la web no paga ninguna IA).
+Los jugadores tienen hoy su ficha en Obsidian o Notion y **van a dejar de usarlos**: la app es la única fuente, también para las notas (A-20). No hay sincronización con ninguno, en ningún sentido. La importación sirve sobre todo para la **mudanza inicial** (sin tipear campo por campo); reimportar sigue permitido, pero no es el uso habitual. Después, cada jugador sigue trabajando lo que ya está en la app con **su** IA (Gemini por API con cuota gratis, o Claude Code en local), no con una que pague la app. Que cada jugador use su IA es parte del núcleo (AI-09: la web no paga ninguna IA).
 
 **No es:** un chat de IA dentro de la web, ni guardar claves de ninguna IA, ni que la IA toque la base.
 
 ## Lo que mostraron las fichas reales
 
 Las fichas de Obsidian y de Notion (campaña Rolleandou) son la misma ficha: encabezado (nombre, raza, clase, nivel), vida y maná actuales, un estado (Cansancio), stats con números y texto (`2t`, `hasta nivel 7`, `0/?`), entrenamientos `actual/meta`, monedas, inventario en tabla y libros de hechizos. Cada jugador la arma distinta y los datos viven mezclados con el diseño. **El formato no puede copiar a ninguna de las dos**: la IA lee notas desordenadas y devuelve un formato fijo. Otras campañas tienen otros campos y el GM puede editar el molde, así que **el formato sale del molde de cada ficha, no de uno fijo**.
+
+## Qué le falta a la app para dejar Obsidian y Notion
+
+Comprobado en el código (2026-12-19); «importación» = lo que cubre la primera versión.
+
+| Qué usan hoy | En la app hoy | Importación | Falta |
+|---|---|---|---|
+| Stats, recursos, estados, monedas, entrenamientos | Sí (molde y campos; `training` es actual/meta) | Sí, primera versión | Nada |
+| Inventario | Sí (`sheet_items`: cantidad, tipo, rareza, usos, equipar, catálogo) | No, versión posterior | Importarlo; es lo que más pedirían a la IA |
+| Libros de hechizos e invocaciones | Sí: habilidades por categoría; invocaciones como mini-fichas | No, versión posterior | Importarlos; sus categorías propias se crean por ficha |
+| Notas libres | Sí: pestaña Notas (bloques) | Solo un bloque de texto | Traer páginas con estructura: no existe importador de bóveda (IMP-01, P2) |
+| Diario de viaje | Sí (diarios por partida, secciones privadas o compartidas) | No | Pasar entradas viejas: nada lo cubre hoy |
+| Lore (bestiario, personajes, mapas) | Sí: páginas, colecciones y mapas | No | Es del GM; lo cubriría IMP-01 |
+| Imágenes (retrato, ilustraciones) | Sí: retrato y bloques de imagen | No | Subida en lote: hoy una por una, a mano |
 
 ## Qué escribe hoy un jugador (verificado en el código)
 
