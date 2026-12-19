@@ -93,6 +93,17 @@ const SAVE_DELAY_MS = 1000; // autoguardado ~1 s después de dejar de escribir (
 const TYPING_BURST_MS = 1000; // escribir seguido en un bloque = un solo paso de deshacer
 const SAME_GESTURE_MS = 50; // cambios encadenados de una misma acción (Enter, "/"…) = un paso
 
+/** Pone el cursor en un campo de un bloque que aún se está dibujando (espera unos cuadros). */
+function focusInside(blockId: string, selector: string) {
+  let tries = 0;
+  const attempt = () => {
+    const field = document.querySelector<HTMLElement>(`#b-${blockId} ${selector}`);
+    if (field) field.focus();
+    else if ((tries += 1) < 20) requestAnimationFrame(attempt);
+  };
+  requestAnimationFrame(attempt);
+}
+
 /** Bloques del servidor → árbol del editor (la visibilidad solo llega al GM, que es quien edita). */
 const toNested = (nodes: BlockNode[]): NestedBlock[] =>
   nodes.map((node) => ({
@@ -819,10 +830,14 @@ export function BlockEditor({
         case "table":
           updateBlock(blockId, { type: "table", content: tableToContent(newTable()) }, true);
           insertAfter(blockId, "paragraph", {});
+          pendingFocus.current = null; // el cursor va a la primera celda, no al párrafo de abajo
+          focusInside(blockId, '[data-cell="0-0"]'); // se escribe en la primera celda
           break;
         case "code":
           updateBlock(blockId, { type: "code", content: { code: "", language: "" } }, true);
           insertAfter(blockId, "paragraph", {});
+          pendingFocus.current = null;
+          focusInside(blockId, "textarea");
           break;
         case "image":
           updateBlock(blockId, { type: "image", content: {} }, true);

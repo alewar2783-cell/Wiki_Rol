@@ -52,38 +52,39 @@ export function FormatBar({
 }) {
   const docked = useDocked();
   const [, rerender] = useReducer((n: number) => n + 1, 0);
-  const [focused, setFocused] = useState(false);
   const [panel, setPanel] = useState<Panel>(null);
   const [linkText, setLinkText] = useState("");
   const [linkError, setLinkError] = useState(false);
   const [style, setStyle] = useState<{ left?: number; top?: number; bottom?: number } | null>(null);
   const barRef = useRef<HTMLDivElement>(null);
 
-  // Se redibuja con cada cambio de selección o de marcas (para marcar los botones activos)
+  // Se redibuja con cada cambio de selección, de marcas o de foco (para marcar los botones activos)
   useEffect(() => {
     if (!editor) return;
-    const onFocus = () => setFocused(true);
-    const onBlur = () => setFocused(false);
+    // al mover la selección o salir del bloque se cierra el panel abierto (el del enlace espera a salir de la barra)
+    const onSelection = () => setPanel(null);
+    const onBlur = () => {
+      setPanel((current) => (current === "link" ? current : null));
+      rerender();
+    };
     editor.on("transaction", rerender);
-    editor.on("focus", onFocus);
+    editor.on("focus", rerender);
     editor.on("blur", onBlur);
-    setFocused(editor.isFocused);
+    editor.on("selectionUpdate", onSelection);
     return () => {
       editor.off("transaction", rerender);
-      editor.off("focus", onFocus);
+      editor.off("focus", rerender);
       editor.off("blur", onBlur);
+      editor.off("selectionUpdate", onSelection);
     };
   }, [editor]);
 
   const selection = editor?.state.selection;
   const hasRange = !!selection && !selection.empty;
+  const focused = !!editor?.isFocused;
   // Con el panel de enlace abierto, el campo de texto le quita el foco al editor: la barra se queda
   const visible =
     !!editor && editor.isEditable && (focused || panel === "link") && (hasRange || docked);
-
-  useEffect(() => {
-    if (!visible) setPanel(null);
-  }, [visible]);
 
   const from = selection?.from ?? 0;
   const to = selection?.to ?? 0;
@@ -251,6 +252,10 @@ export function FormatBar({
                 aria-invalid={linkError}
                 inputMode="url"
                 autoFocus
+                onBlur={(event) => {
+                  // salir de la barra (no ir a un botón de ella) cierra el panel del enlace
+                  if (!barRef.current?.contains(event.relatedTarget)) setPanel(null);
+                }}
                 className="border-wiki-border bg-wiki-bg rounded-wiki min-h-9 min-w-0 flex-1 border px-2 text-sm [@media(pointer:coarse)]:min-h-11"
               />
               <button
