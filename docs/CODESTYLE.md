@@ -92,9 +92,9 @@ El esfuerzo se ajusta al **riesgo**, no al tamaño del texto. Antes de empezar s
 **Qué corre y cuándo** (`.github/workflows/ci.yml`):
 
 - **En cada PR de código:** App (formato, lint, tipos, tests, build), Base (migraciones y pgTAP) y solo el canario. App y Base tardan ~5 min; el canario, unos minutos más.
-- **Un PR solo de documentación**, de `scripts/rendimiento/` o de `respaldo.yml` no levanta ni base ni navegador.
+- **Un PR que solo toca `docs/`** no corre App, Base ni canario: se mergea leyendo el diff. Uno de `scripts/rendimiento/` o de `respaldo.yml` corre solo App.
 - **En `main`:** solo App y Base.
-- **e2e completo:** una vez por semana (lunes) o a pedido (Actions → CI → Run workflow). Tarda ~40 min.
+- **e2e completo:** una vez por semana (lunes) o a pedido (Actions → CI → Run workflow). Tarda ~40 min. Hasta el 1 de enero de 2027 el semanal no corre en GitHub, para reservar minutos: se corre en la PC con `pnpm verificar --e2e todos`.
 - Los minutos gratis de Actions son ~2 000 al mes: si se agotan se bloquea todo, también el respaldo. No repartir los e2e en varias máquinas: se paga la suma y cada una repite ~3 min de preparación.
 
 **Reglas que sostienen el flujo:**

@@ -6,6 +6,7 @@ import { MiniHeader } from "@/components/character-sheet/minis/mini-header";
 import { SheetNotes } from "@/components/character-sheet/sheet-notes";
 import { SheetScreen } from "@/components/character-sheet/sheet-screen";
 import { es } from "@/i18n/es";
+import { sheetFileText } from "@/lib/sheets/import/build-file";
 import type { AbilitySummary, SheetAbility } from "@/lib/sheets/abilities";
 import { resolveSheetEffects } from "@/lib/sheets/effects";
 import { panelState } from "@/lib/sheets/inventory";
@@ -141,6 +142,12 @@ async function SheetContent({
   ]);
   // Los números ya con los efectos de lo equipado y lo prendido
   const { variables } = resolveSheetEffects(sheet.fields, locked, effects, inventory?.items ?? []);
+  // «Trabajar con mi IA»: solo la dueña o el dueño de una ficha de personaje, y nunca con «Ver como…»
+  // (el GM mira la ficha con los campos ocultos: el archivo no se arma para él)
+  const aiFile =
+    !viewAs && sheet.viewer === "owner" && sheet.kind === "character"
+      ? sheetFileText(sheet, es.sheetAi.instructions)
+      : null;
   const mode = canEdit ? (gmEditor ? "gm" : "owner") : "read";
   const miniInfo =
     sheet.kind === "mini" && sheet.mini
@@ -161,6 +168,7 @@ async function SheetContent({
       abilities={abilities}
       catalogAbilities={catalogAbilities}
       combatEnabled={combatSettings?.system === "rolleandou"}
+      aiFile={aiFile}
       abilityPanel={abilityPanel}
       minis={
         hasMinisTab

@@ -39,6 +39,7 @@ import {
 } from "@/server/actions/sheets";
 import type { ImageInfo } from "@/server/queries/assets";
 import type { MiniTemplateOption } from "@/server/queries/minis";
+import { AiPanel } from "./ai-panel";
 import { AbilitiesTab } from "./abilities/abilities-tab";
 import { FavoriteAbilities } from "./abilities/favorite-abilities";
 import { useAbilityUse } from "./abilities/use-ability";
@@ -101,6 +102,7 @@ export function SheetScreen({
   header,
   minis,
   combatEnabled = false,
+  aiFile = null,
 }: {
   worldSlug: string;
   sheet: SheetView;
@@ -140,6 +142,8 @@ export function SheetScreen({
   } | null;
   /** El mundo usa el sistema de combate Rolleandou. */
   combatEnabled?: boolean;
+  /** El archivo para trabajar la ficha con una IA; solo lo recibe su dueño. */
+  aiFile?: string | null;
 }) {
   const router = useRouter();
   const [live, setLive] = useState(false);
@@ -494,6 +498,7 @@ export function SheetScreen({
           ...(notes ? { notas: notes } : {}),
         }}
       />
+      {aiFile && <AiPanel file={aiFile} />}
       {canEdit && effects && (
         <SheetRecipe
           worldSlug={worldSlug}
