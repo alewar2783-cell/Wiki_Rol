@@ -1,5 +1,12 @@
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { assertEsStackPrueba, elegirE2e, resumen } from "../../../scripts/verificar/logica.mjs";
+import {
+  assertEsStackPrueba,
+  elegirE2e,
+  resumen,
+  TRANSVERSALES,
+} from "../../../scripts/verificar/logica.mjs";
 
 const specs = ["canary", "minis", "fog", "dungeons"];
 
@@ -16,6 +23,18 @@ describe("assertEsStackPrueba", () => {
   it("niega otro project_id", () => {
     expect(() => assertEsStackPrueba({ ...ok, projectId: "wiki-rol" })).toThrow(/Me niego/);
     expect(() => assertEsStackPrueba({ ...ok, projectId: "wiki-rol-perf" })).toThrow(/Me niego/);
+  });
+  it.each([
+    "https://abc.supabase.co",
+    "https://127.0.0.1:56321",
+    "http://example.com:56321",
+    "http://127.0.0.1:56322",
+    "http://127.0.0.1",
+  ])("niega «%s» (lista permitida)", (apiUrl) => {
+    expect(() => assertEsStackPrueba({ ...ok, apiUrl })).toThrow(/Me niego/);
+  });
+  it("acepta localhost en el puerto del stack", () => {
+    expect(() => assertEsStackPrueba({ ...ok, apiUrl: "http://localhost:56321" })).not.toThrow();
   });
   it("niega una URL inválida o vacía", () => {
     expect(() => assertEsStackPrueba({ ...ok, apiUrl: "" })).toThrow(/Me niego/);
@@ -44,6 +63,17 @@ describe("elegirE2e", () => {
   });
   it("un nombre forzado que no existe falla", () => {
     expect(() => elegirE2e({ cambiados: [], specs, forzados: ["nada"] })).toThrow(/nada/);
+  });
+});
+
+describe("TRANSVERSALES", () => {
+  it.each(TRANSVERSALES as string[])("existe en el repo: %s", (ruta: string) => {
+    expect(fs.existsSync(path.resolve(process.cwd(), ruta))).toBe(true);
+  });
+  it("un cambio en el login o en la visibilidad corre todos", () => {
+    for (const f of ["src/components/auth/password-auth-form.tsx", "src/lib/visibility.ts"]) {
+      expect(elegirE2e({ cambiados: [f], specs }).specs).toBe("todos");
+    }
   });
 });
 

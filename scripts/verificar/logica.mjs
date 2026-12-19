@@ -1,17 +1,26 @@
 // Lógica pura de `pnpm verificar` (sin tocar Docker ni el disco): guardas, elección de e2e, resumen.
 export const PROJECT_ID_PRUEBAS = "wiki-rol-test";
-// Base del usuario (54321/54322) y entorno de medición (55321/55322): nunca se usan para verificar.
-const PUERTOS_PROHIBIDOS = ["54321", "54322", "55321", "55322"];
+// Lista permitida: solo el stack de pruebas, en esta misma PC. Todo lo demás (la base del usuario
+// en 54321/54322, la de medición, cualquier URL de la nube) se rechaza.
+export const API_URL_PRUEBAS = "http://127.0.0.1:56321";
+const HOSTS_PERMITIDOS = ["127.0.0.1", "localhost"];
+const PUERTO_PRUEBAS = "56321";
 
 export function assertEsStackPrueba({ apiUrl, projectId }) {
-  let puerto = "";
+  let url;
   try {
-    puerto = new URL(apiUrl).port;
+    url = new URL(apiUrl);
   } catch {
     throw new Error(`Me niego a correr: URL de API inválida («${apiUrl}»).`);
   }
-  if (PUERTOS_PROHIBIDOS.includes(puerto)) {
-    throw new Error(`Me niego a correr: el puerto ${puerto} no es del stack de pruebas.`);
+  if (
+    url.protocol !== "http:" ||
+    !HOSTS_PERMITIDOS.includes(url.hostname) ||
+    url.port !== PUERTO_PRUEBAS
+  ) {
+    throw new Error(
+      `Me niego a correr: «${apiUrl}» no es el stack de pruebas (solo http://127.0.0.1:${PUERTO_PRUEBAS} o localhost).`,
+    );
   }
   if (projectId !== PROJECT_ID_PRUEBAS) {
     throw new Error(
@@ -20,15 +29,21 @@ export function assertEsStackPrueba({ apiUrl, projectId }) {
   }
 }
 
-// Si el diff toca alguno de estos, un solo spec no alcanza: se corren todos.
-const TRANSVERSALES = [
-  /^supabase\/migrations\//,
-  /^src\/proxy\.ts$/,
-  /^src\/app\/layout\.tsx$/,
-  /^src\/lib\/auth\//,
-  /^src\/lib\/permissions\//,
-  /^playwright\.config\.ts$/,
-  /^e2e\/helpers\.ts$/,
+// Si el diff toca alguno de estos (archivo exacto o carpeta con «/» al final), un solo spec no alcanza:
+// se corren todos. Un test comprueba que cada ruta siga existiendo.
+export const TRANSVERSALES = [
+  "supabase/migrations/",
+  "src/proxy.ts",
+  "src/app/layout.tsx",
+  "src/app/w/[worldSlug]/layout.tsx",
+  "src/app/auth/",
+  "src/components/auth/",
+  "src/components/visibility/",
+  "src/lib/auth/",
+  "src/lib/visibility.ts",
+  "src/server/actions/auth.ts",
+  "playwright.config.ts",
+  "e2e/helpers.ts",
 ];
 
 /**
@@ -45,7 +60,9 @@ export function elegirE2e({ cambiados, specs, forzados }) {
     }
     return { specs: forzados, motivo: "elegidos con --e2e" };
   }
-  const transversal = cambiados.find((f) => TRANSVERSALES.some((re) => re.test(f)));
+  const transversal = cambiados.find((f) =>
+    TRANSVERSALES.some((t) => (t.endsWith("/") ? f.startsWith(t) : f === t)),
+  );
   if (transversal) return { specs: "todos", motivo: `cambio transversal: ${transversal}` };
   const tocados = cambiados
     .map((f) => /^e2e\/(.+)\.spec\.ts$/.exec(f)?.[1])

@@ -10,7 +10,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { assertEsStackPrueba, elegirE2e, PROJECT_ID_PRUEBAS, resumen } from "./logica.mjs";
-import { DIR as DIR_STACK, up as levantarStack, reset as resetearStack } from "./entorno.mjs";
+import {
+  DIR as DIR_STACK,
+  reset as resetearStack,
+  tomarLock,
+  up as levantarStack,
+} from "./entorno.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const LOGS = path.join(REPO, "verificar-logs");
@@ -38,10 +43,15 @@ for (const v of ["NEXT_PUBLIC_SUPABASE_URL"]) {
   }
 }
 
+try {
+  tomarLock();
+} catch (e) {
+  fallar(e.message);
+}
 fs.rmSync(LOGS, { recursive: true, force: true });
 fs.mkdirSync(LOGS, { recursive: true });
 
-// Corre un comando, guarda su salida en test-results/verificar/<nombre>.log
+// Corre un comando, guarda su salida en verificar-logs/<nombre>.log
 function paso(nombre, cmd, cmdArgs, env = {}) {
   const t0 = Date.now();
   console.log(`… ${nombre}`);
@@ -83,7 +93,7 @@ const omitido = (nombre) => ({ nombre, ok: false, ms: 0, omitido: true });
 
 function archivosCambiados() {
   const git = (a) => spawnSync("git", a, { cwd: REPO, encoding: "utf8" });
-  const dif = git(["diff", "--name-only", "origin/main"]);
+  const dif = git(["diff", "--name-only", "--merge-base", "origin/main"]);
   if (dif.status !== 0) {
     console.log("(no pude comparar con origin/main: corro solo el canario)");
     return [];

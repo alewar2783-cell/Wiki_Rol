@@ -85,6 +85,43 @@ enabled = false
 enabled = false
 `;
 
+// Candado: una sola corrida a la vez por stack (comparte carpeta y puerto 3200). Guarda el PID;
+// si ese proceso ya no existe, el candado se ignora.
+const LOCK = `${DIR}.lock`;
+function vivo(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    return e.code === "EPERM";
+  }
+}
+export function tomarLock() {
+  for (let intento = 0; intento < 2; intento++) {
+    try {
+      fs.writeFileSync(LOCK, String(process.pid), { flag: "wx" });
+      const soltar = () => {
+        try {
+          if (fs.readFileSync(LOCK, "utf8") === String(process.pid)) fs.unlinkSync(LOCK);
+        } catch {}
+      };
+      process.on("exit", soltar);
+      for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => process.exit(130));
+      return soltar;
+    } catch (e) {
+      if (e.code !== "EEXIST") throw e;
+      const pid = Number(fs.readFileSync(LOCK, "utf8"));
+      if (pid && vivo(pid)) {
+        throw new Error(
+          `Otra corrida de verificar está usando el stack de pruebas (PID ${pid}). Esperá a que termine.`,
+        );
+      }
+      fs.rmSync(LOCK, { force: true }); // el dueño ya no existe
+    }
+  }
+  throw new Error(`No pude tomar el candado ${LOCK}.`);
+}
+
 function validarDir({ exigirConfig }) {
   const nombre = path.basename(path.resolve(DIR));
   if (!nombre.startsWith(PROJECT_ID_PRUEBAS)) {
@@ -117,7 +154,7 @@ function hashMigraciones() {
           .sort()
           .map((n) => path.join(ruta, n))
       : [ruta];
-    for (const a of archivos) h.update(a + fs.readFileSync(a));
+    for (const a of archivos) h.update(path.relative(REPO, a) + fs.readFileSync(a));
   }
   return h.digest("hex");
 }
@@ -215,6 +252,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     process.exit(2);
   }
   try {
+    tomarLock();
     acciones[cmd]();
   } catch (e) {
     console.error(`✗ ${e.message}`);
