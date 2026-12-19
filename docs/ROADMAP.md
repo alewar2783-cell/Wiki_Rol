@@ -11,13 +11,14 @@
 ### Cola aprobada (orden en ORQUESTADOR)
 
 1. **Primera ficha real:** ajustar el molde con una ficha de Obsidian o Notion, que cada jugador se una primero (así la ficha nace con su dueño) y una sesión de prueba.
-2. **Errores visibles:** hoy no hay `error.tsx` ni `global-error.tsx`, ni aviso ni historial de errores de producción (Vercel guarda los registros 1 hora). Sentry solo si no pide tarjeta.
-3. **Fichas con la IA de cada jugador** (parte del core): diseño aprobado por el usuario, en el PR 85. Orden: descargar el archivo (PR 1), probar con fichas reales, importar con vista previa y deshacer (PR 2 y 3), importar objetos y habilidades (PR 4 a 7) y, después, la **conexión MCP** (AI-01 a AI-06).
+2. **Errores visibles:** hecho en el PR 88 (ver «Hecho»). Queda el historial de más de una hora (Vercel gratis guarda 1 hora; Sentry solo si no pide tarjeta) y las unas 80 lecturas sin cubrir (ver Rendimiento y deuda técnica). Pendiente chico: `readOrThrow` (`src/server/read.ts`) trata `42501` y `PGRST301` como lectura vacía sin dejar registro.
+3. **Fichas con la IA de cada jugador** (parte del core): diseño aprobado por el usuario, en el PR 85. Orden: descargar el archivo (PR 1 de la spec, hecho en el PR 90), probar con fichas reales, importar con vista previa y deshacer (PR 2 y 3), importar objetos y habilidades (PR 4 a 7) y, después, la **conexión MCP** (AI-01 a AI-06).
 4. **Leer sin internet y escribir solo el diario.** Hoy la PWA solo guarda la pantalla «Sin conexión»; ninguna página del mundo se guarda en el celular (decisión de privacidad a rediseñar).
 5. **DM invitados** (ver SPECS §0 y QUESTIONS): lista de habilitados que revise la base (hoy cualquiera con Google puede crear un mundo), tope de mundos por DM, uso visible, borrado de los archivos de un mundo borrado y qué pasa al borrar la cuenta de un DM.
 6. **Restaurar un mundo suelto desde el ZIP** de la F12a (hoy el ZIP es para llevarse los datos, no para volver a cargarlos). Antes de sumar varios DM.
 7. **Accesibilidad:** revisión automática (axe), recorrido con teclado y contraste, empezando por ficha, dados, diario y lectura en el celular.
 8. **Error en mapas** al borrar una partida nombrada en una audiencia (el PR 72 lo arregló en el resto). `maps` es intocable: necesita permiso del usuario.
+   - **Reacomodar campos (después de la pantalla de importación):** hoy un jugador no puede mover un campo propio entre módulos, cambiarle el tipo sin borrarlo y crearlo de nuevo, ni pasar su texto a Notas. El usuario pidió que reacomodar sea sencillo.
 9. **F13, resto:** instrucciones para IAs (AI-07), solicitudes de conocimiento redactadas por la IA (REQ-07), exportar a bóveda Obsidian (AI-08) y leer toda la wiki.
 
 Según lo que pida la mesa: plantillas de ejemplo (TPL-05), presets de tema, importador de Obsidian (IMP-01), otras notaciones de dados (DICE-02b), audio para todos (AUD-05), relaciones bidireccionales (DB-05), vista de sesión (SES-04), expansiones que cambian información (EXP-09, pregunta X-07), y el simulador de combate: la 2b (Lazo curativo y Maná del invocado) espera las pruebas del usuario; las partes 3 (análisis) y 4 (guardar simulaciones) no están diseñadas.
@@ -73,6 +74,9 @@ A futuro: **varios DM por mundo** (hoy el índice `world_members_one_gm` lo impi
 | **`pnpm verificar`** y Supabase de pruebas aparte | 82 | 2026-12-19 |
 | **Árbol y grafo rápidos** con `viewer_scope` (árbol del GM de 12 s a ~30 ms; migración en la nube) | 83 | 2026-12-19 |
 | **CI liviano** (canario por PR, e2e completo semanal) y **respaldo que falla en rojo** sin secretos; funciona desde 2026-12-19 | 84 | 2026-12-19 |
+| **Errores visibles:** `error.tsx`, registro y lecturas principales que ya no ignoran fallos | 88 | 2026-12-19 |
+| **Ficha con IA, PR 1 de la spec:** formato, validador y descarga | 90 | 2026-12-19 |
+| **Menos minutos de CI:** un PR que solo toca `docs/` ya no los gasta | 91 | 2026-12-19 |
 
 ---
 

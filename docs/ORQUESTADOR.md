@@ -32,8 +32,8 @@ El usuario aprueba **diseños** (de lo riesgoso) y **migraciones a la nube**; to
 | # | Entrega | Tamaño |
 |---|---|---|
 | 1 | **Primera ficha real:** ajustar el molde, que cada jugador se una primero y una sesión de prueba | Chico, con el usuario |
-| 2 | **Errores visibles:** `error.tsx`, registro de errores y dejar de ignorar fallos en las lecturas principales | Mediano |
-| 3 | **Fichas con la IA de cada jugador:** en este orden: descargar el archivo, probar con fichas reales, importar con vista previa y deshacer, importar objetos y habilidades, y después la conexión MCP | Riesgoso |
+| 2 | **Errores visibles** — hecho (PR 88); queda el historial de más de una hora y ~80 lecturas sin cubrir | Chico |
+| 3 | **Fichas con la IA de cada jugador** (descarga hecha, PR 90): en este orden: descargar el archivo, probar con fichas reales, importar con vista previa y deshacer, importar objetos y habilidades, y después la conexión MCP | Riesgoso |
 | 4 | **Leer sin internet y escribir solo el diario** | Riesgoso |
 | 5 | **DM invitados:** lista de habilitados, tope de mundos, uso visible y borrado de archivos huérfanos | Riesgoso |
 | 6 | **Árbol completo:** sin el corte de 1 000 filas, con error visible y una sola lectura por página | Mediano |

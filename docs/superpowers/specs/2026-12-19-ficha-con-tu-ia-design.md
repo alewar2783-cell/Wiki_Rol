@@ -59,7 +59,7 @@ JSON inválido o formato desconocido: se explica y no se guarda nada. `ficha_id`
 ## Decisiones tomadas y propuestas
 
 Tomadas por el usuario: formato para cualquier IA, MCP como escalón 2; soportar Gemini por API y Claude Code (local o MCP); empezar sin objetos ni habilidades; **dato fuera del molde: campo propio** (par nombre-valor corto) **o Notas** (párrafo), el jugador cambia o descarta; el molde lo edita el GM y la descarga sigue al molde.
-También confirmadas: formato JSON · pisar solo si el jugador lo tilda · el GM no aprueba, lo ve en la auditoría que ya existe (aviso nuevo, para después) · se puede reimportar (la descarga trae los valores actuales) · imágenes a mano · deshacer la importación entera, solo la última y solo si nadie cambió esos campos después · **sin importar por link** (Notion y Obsidian exigirían claves o scraping; el camino automático es el archivo).
+También confirmadas: formato JSON · pisar solo si el jugador lo tilda · el GM no aprueba, lo ve en la auditoría que ya existe (aviso nuevo, para después) · se puede reimportar (la descarga trae los valores actuales) · imágenes a mano · deshacer por tandas: pila de las últimas 10, de la más nueva a la más vieja, cada una solo si nadie cambió esos campos después · **sin importar por link** (Notion y Obsidian exigirían claves o scraping; el camino automático es el archivo).
 
 ## Permisos
 
@@ -89,7 +89,7 @@ Perfil (cantidades a ojo, sin nombre ni contenido): un personaje en solitario co
 
 **Topes contra este perfil.** Se mantienen archivo 200 KB, 300 valores y 20 000 por texto. Cambia el exceso de campos nuevos: ya no rechaza el archivo; entran los primeros 50 y el resto queda en «Para revisar» con «pasa el tope de 50 por importación: importalo en otra tanda». El máximo total por ficha lo fija la función en 300. Todo tope explica qué pasó y qué hacer, nunca un error genérico. Los topes de objetos y habilidades se fijan con su versión (hoy la base no limita su cantidad). Un valor mayor a 1 000 000 en un campo hoy se rechaza: números enormes van como texto o piden subir ese tope, decisión aparte.
 
-**Deshacer por tandas.** Se guardan las últimas 10 tandas por ficha y se deshacen **de la más nueva a la más vieja** (de a una); las anteriores quedan como están hasta que les toque. Una tanda se rechaza si algo de lo que cambió se modificó después. *Esto ajusta lo aprobado («solo la última») y queda a confirmar por el usuario.*
+**Deshacer por tandas.** Se guardan las últimas 10 tandas por ficha y se deshacen **de la más nueva a la más vieja** (de a una); las anteriores quedan como están hasta que les toque. Una tanda se rechaza si algo de lo que cambió se modificó después. *Confirmado por el usuario (2026-12-19): reemplaza el «solo la última» anterior.*
 
 **Objetos y habilidades complejos** (comprobado en `sheet_items`, `sheet_abilities`, mini-fichas):
 - **Ya se puede:** objeto con nombre, cantidad, usos (un número), tipos, rareza (texto libre, sirve de calidad), espacio, descripción de hasta 2 000 caracteres, página propia y efectos numéricos. Habilidad con categoría, nivel, alcance, hasta 5 costos (recurso u objeto), usos actual/máximo, recarga (descanso, ronda o manual), pasiva y efecto al usar. Objeto vivo como mini-ficha con recursos y habilidades (tope 20 por dueño y 40 por partida).
