@@ -1,4 +1,5 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
+import { playLosLobos } from "./helpers";
 
 // Los temas e íconos de página (F7) de punta a punta, con los usuarios del seed: Ana juega a Lyra en «Los Lobos»
 // (campaña «La guerra del norte»), Bruno a Tork y el GM administra. El seed trae un tema del mundo con acento #c9a24a y
@@ -77,6 +78,16 @@ async function saveTheme(editor: ReturnType<Page["getByTestId"]>) {
   await expect(editor.getByText("Guardado.")).toBeVisible({ timeout: 20_000 });
 }
 
+/** Elige la partida en curso del GM y espera a que el servidor la guarde (elegir antes de tiempo no llega a guardarse). */
+async function chooseCurrent(gm: Page, value: string) {
+  await Promise.all([
+    gm.waitForResponse((response) => response.request().method() === "POST"),
+    gm.getByLabel("Partida en curso", { exact: true }).selectOption({ value }),
+  ]);
+  await gm.reload();
+  await gm.waitForLoadState("networkidle");
+}
+
 test.describe.configure({ mode: "serial" });
 test.setTimeout(120_000);
 
@@ -121,19 +132,18 @@ test("Temas: Ana ve el acento de la campaña y el GM sin partida en curso, el de
   await openWorld(ana);
   expect(await cssVar(ana, "--wiki-accent")).toBe(CAMPAIGN_ACCENT);
 
+  // El test pone él mismo la partida en curso (en una base limpia el GM no tiene ninguna) y deja la que había.
   await openWorld(gm);
-  const switcher = gm.getByLabel("Partida en curso", { exact: true });
-  const current = await switcher.inputValue();
+  const original = await gm.getByLabel("Partida en curso", { exact: true }).inputValue();
+  await playLosLobos(gm);
   try {
-    await switcher.selectOption({ value: "" });
-    await gm.waitForLoadState("networkidle");
+    await expect.poll(() => cssVar(gm, "--wiki-accent")).toBe(CAMPAIGN_ACCENT);
+    await chooseCurrent(gm, "");
     await expect.poll(() => cssVar(gm, "--wiki-accent")).toBe(WORLD_ACCENT);
   } finally {
     await openWorld(gm);
-    await gm.getByLabel("Partida en curso", { exact: true }).selectOption({ value: current });
-    await gm.waitForLoadState("networkidle");
+    await chooseCurrent(gm, original);
   }
-  await expect.poll(() => cssVar(gm, "--wiki-accent")).toBe(CAMPAIGN_ACCENT);
 });
 
 test("Temas: el interruptor personal vuelve al aspecto estándar y de nuevo al tema", async () => {
