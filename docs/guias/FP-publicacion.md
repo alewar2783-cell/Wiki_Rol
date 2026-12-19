@@ -154,7 +154,8 @@ Cierra y vuelve a abrir la terminal. Luego:
 age-keygen -o "$HOME\Documents\wiki-rol-llave-privada.txt"
 ```
 
-- Muestra `Public key: age1…`: ese es el **candado**. No es secreto.
+- Muestra `Public key: age1pq1…` (larguísimo, unos 2 000 caracteres): ese es el **candado**. No es secreto. Para volver a
+  verlo: `age-keygen -y "$HOME\Documents\wiki-rol-llave-privada.txt"`. Para abrir las copias hace falta `age` 1.3 o más nuevo.
 - El archivo es la **llave privada**: guarda su contenido en tu gestor de contraseñas y en una copia en papel. Sin ella
   los respaldos no se pueden abrir. **Nunca** al chat ni a GitHub.
 
@@ -162,7 +163,7 @@ age-keygen -o "$HOME\Documents\wiki-rol-llave-privada.txt"
 
 | Nombre | Valor |
 |---|---|
-| `AGE_RECIPIENT` | el candado (`age1…`) |
+| `AGE_RECIPIENT` | el candado (`age1pq1…`), entero y en una sola línea |
 | `SUPABASE_DB_URL` | Supabase → botón **Connect** (arriba) → **Session pooler** → la dirección `postgresql://postgres.TU-REFERENCIA:[YOUR-PASSWORD]@…pooler.supabase.com:5432/postgres`, cambiando `[YOUR-PASSWORD]` por la contraseña del paso 1 |
 
 Usa la del **Session pooler**, no la *Direct connection*: los robots de GitHub no llegan a la directa (es IPv6).
