@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
+  closeContext,
   closeDice,
   createPageFromList,
   openContext,
@@ -57,7 +58,9 @@ async function newSection(page: Page, folderUrl: string, title: string, text: st
   await expect(section.getByText("Escribes aquí. Se guarda solo.")).toBeVisible();
   await section.locator("[contenteditable=true]").first().click();
   await page.keyboard.type(text);
-  await expect(section.getByText("Autoguardado", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Autoguardado", { exact: true }).filter({ visible: true }).first(),
+  ).toBeVisible();
   return section;
 }
 
@@ -71,9 +74,11 @@ async function makeSecondPrivate(page: Page, section: Locator) {
     .getByRole("menu")
     .getByRole("checkbox", { name: /Privado/ })
     .check();
-  await page.mouse.click(1200, 700); // fuera del menú (y del cuaderno): se cierra
+  await page.mouse.click(700, 700); // fuera del menú (y del cuaderno): se cierra
   await expect(section.getByLabel("Privado: solo lo lees tú y el GM")).toHaveCount(1);
-  await expect(section.getByText("Autoguardado", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Autoguardado", { exact: true }).filter({ visible: true }).first(),
+  ).toBeVisible();
 }
 
 /** Comparte una sección con Tork, el compañero de Lyra (FP.5). */
@@ -89,11 +94,15 @@ async function shareWithTork(section: Locator) {
 async function playAs(page: Page, label: string) {
   await openContext(page);
   const select = page.getByLabel("Jugando como");
-  if ((await select.locator("option:checked").textContent())?.includes(label)) return;
+  if ((await select.locator("option:checked").textContent())?.includes(label)) {
+    await closeContext(page);
+    return;
+  }
   await Promise.all([
     page.waitForResponse((response) => response.request().method() === "POST"),
     select.selectOption({ label }),
   ]);
+  await closeContext(page);
 }
 
 test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) => {
@@ -112,7 +121,7 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   expect(pagePaths.length).toBeGreaterThan(5);
   for (const path of pagePaths) {
     await page.goto(path);
-    await expect(page.locator("h1")).toBeVisible();
+    await expect(page.locator("h1").filter({ visible: true }).first()).toBeVisible();
   }
 
   // La página revelada dentro de la carpeta oculta: ruta con ??? (S-02)
@@ -264,7 +273,8 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   // (.first(): en la base local se acumulan las tiradas secretas de otras ejecuciones)
   await expect(log.getByText("El GM tiró en secreto").first()).toBeVisible();
   await expect(log.getByText("Romper la puerta")).toBeVisible();
-  await expect(log.getByText("1d20 + @nivel + @mod_fuerza → 1d20 + 3 + 3").first()).toBeVisible();
+  // (la fórmula resuelta va en el detalle plegado de la tirada: alcanza con que esté en la página)
+  await expect(log.getByText("1d20 + @nivel + @mod_fuerza → 1d20 + 3 + 3").first()).toBeAttached();
   // F5.4: el registro va agrupado por sesión. F5.6: sin sesión en curso, la tirada de Ana abre
   // una sesión automática ("Sesión 2: Sin registrar")
   await expect(log.getByRole("region", { name: "Sesión 1: El camino al norte" })).toContainText(
@@ -293,8 +303,11 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   await expect(shown(page).getByText("me reconoció")).toHaveCount(0);
 
   // F3.4: la búsqueda (Ctrl+K) encuentra lo que Ana ve y nada de lo oculto
-  await page.keyboard.press("Control+k");
   const search = page.getByRole("dialog", { name: "Buscar en el mundo" });
+  await expect(async () => {
+    await page.keyboard.press("Control+k");
+    await expect(search).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 20000 });
   const searchBox = search.getByRole("combobox");
   await searchBox.fill("vesna");
   await expect(search.getByRole("option").first()).toContainText("Capitana Vesna");
@@ -473,7 +486,13 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   expect.soft(await page.content(), DUNGEONS_LIST).not.toContain("CANARIO-mazmorra");
   await page.goto(SEED_DUNGEON);
   await expect
-    .soft(page.locator("svg[aria-label^='Plano de Cripta de prueba']"), SEED_DUNGEON)
+    .soft(
+      page
+        .locator("svg[aria-label^='Plano de Cripta de prueba']")
+        .filter({ visible: true })
+        .first(),
+      SEED_DUNGEON,
+    )
     .toBeVisible();
   expect.soft(await page.content(), SEED_DUNGEON).not.toContain("CANARIO-mazmorra");
 
@@ -815,7 +834,8 @@ test("Ana pide más sobre una parte de la Capitana Vesna, lo ve pendiente y lo r
   const reason = `Lyra la retó a un duelo de práctica (${Date.now().toString(36)})`;
   await form.getByLabel("¿Por qué tu personaje lo sabría?").fill(reason);
   await form.getByRole("button", { name: "Enviar solicitud" }).click();
-  await expect(page.getByRole("status")).toContainText("Solicitud enviada");
+  await expect(page.getByRole("status").filter({ hasText: "Solicitud enviada" })).toBeVisible();
+  // (el panel de dados también tiene un «status»: se busca por su texto)
 
   await page.getByRole("link", { name: "Ver mis solicitudes" }).click();
   await expect(page.getByRole("heading", { name: "Mis solicitudes", level: 1 })).toBeVisible();
@@ -848,7 +868,8 @@ test("el GM revisa en su bandeja lo que Lyra aún no sabe y rechaza la solicitud
   const reason = `Lyra estuvo en el cuartel (${Date.now().toString(36)})`;
   await ana.getByLabel("¿Por qué tu personaje lo sabría?").fill(reason);
   await ana.getByRole("button", { name: "Enviar solicitud" }).click();
-  await expect(ana.getByRole("status")).toContainText("Solicitud enviada");
+  await expect(ana.getByRole("status").filter({ hasText: "Solicitud enviada" })).toBeVisible();
+  // (el panel de dados también tiene un «status»: se busca por su texto)
 
   // F6.6: al GM le llega el aviso a la campana
   await gm.goto("/w/eldoria");
@@ -920,7 +941,8 @@ test("Ana sigue una mención a un bloque y pide información desde un ??? (clic 
   const reason = `Lyra oyó hablar de su pasado (${Date.now().toString(36)})`;
   await form.getByLabel("¿Por qué tu personaje lo sabría?").fill(reason);
   await form.getByRole("button", { name: "Enviar solicitud" }).click();
-  await expect(ana.getByRole("status")).toContainText("Solicitud enviada", {
+  // (el panel de dados también tiene un «status»: se busca por su texto)
+  await expect(ana.getByRole("status").filter({ hasText: "Solicitud enviada" })).toBeVisible({
     timeout: 15_000,
   });
   await ana.goto("/w/eldoria/solicitudes");
@@ -1013,7 +1035,7 @@ test("DoD v1.0: una noche de partida con diario, solicitudes y avisos, sin fugas
     .nth(1)
     .click();
   await gm.getByRole("menu").getByRole("radio", { name: "Oculto (solo tú)" }).check();
-  await gm.mouse.click(1200, 700); // fuera del menú (en el contenido): se cierra
+  await gm.mouse.click(700, 700); // fuera del menú (en el contenido): se cierra
   await expect(shown(gm).getByText("Autoguardado", { exact: true })).toBeVisible();
   await gm.getByRole("button", { name: "Revelar a la partida en curso (Los Lobos)" }).click();
   await expect(gm.getByText("Ya está revelada a Los Lobos")).toBeVisible();
@@ -1058,7 +1080,8 @@ test("DoD v1.0: una noche de partida con diario, solicitudes y avisos, sin fugas
     .click();
   await ana.getByLabel("¿Por qué tu personaje lo sabría?").fill(reason);
   await ana.getByRole("button", { name: "Enviar solicitud" }).click();
-  await expect(ana.getByRole("status")).toContainText("Solicitud enviada");
+  await expect(ana.getByRole("status").filter({ hasText: "Solicitud enviada" })).toBeVisible();
+  // (el panel de dados también tiene un «status»: se busca por su texto)
 
   // 6. El GM se entera por la campana y revela el secreto solo a Lyra
   await gm.goto("/w/eldoria");
@@ -1258,6 +1281,7 @@ test("ordenador compartido: tras cerrar sesión el GM no deja secretos en la pes
   await page.locator('a[href="/w/eldoria"]').first().click();
   await page.locator(`a[href$="${secretId}"]`).first().click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("CANARIO-");
+  await page.getByRole("button", { name: "Cuenta", exact: true }).click();
   await page.locator('a[href="/panel"]').first().click();
   await page.waitForURL("**/panel");
 

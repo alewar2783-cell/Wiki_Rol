@@ -40,6 +40,14 @@ export async function openContext(page: Page) {
     .click();
 }
 
+/** Cierra el menú de contexto: en el celular es una hoja que tapa la barra de abajo. */
+export async function closeContext(page: Page) {
+  const sheet = page.getByRole("dialog", { name: "Partida, ajustes y cuenta" });
+  if (await sheet.isVisible())
+    await sheet.getByRole("button", { name: "Cerrar", exact: true }).click();
+  else await page.keyboard.press("Escape");
+}
+
 /**
  * Deja a la vista el panel de dados con su registro. En PC ya está abierto; en el celular se toca el dado flotante.
  * Devuelve el panel.
@@ -116,11 +124,15 @@ export async function playAs(page: Page, label: string) {
   await page.waitForLoadState("networkidle");
   await openContext(page);
   const select = page.getByLabel("Jugando como");
-  if ((await select.locator("option:checked").textContent())?.includes(label)) return;
+  if ((await select.locator("option:checked").textContent())?.includes(label)) {
+    await closeContext(page);
+    return;
+  }
   await Promise.all([
     page.waitForResponse((response) => response.request().method() === "POST"),
     select.selectOption({ label }),
   ]);
+  await closeContext(page);
 }
 
 /** Ana juega a Lyra en «Los Lobos» (en una base limpia puede no tener personaje activo). */
