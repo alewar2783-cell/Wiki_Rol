@@ -448,9 +448,15 @@ test("DoD Base: del unirse a la partida al molde aplicado", async ({ browser }) 
   await player.getByLabel("Nombre del personaje").fill(character);
   await player.getByRole("button", { name: "Unirme" }).click();
   await player.waitForURL("**/w/eldoria**");
+  // (la ficha viva está en el apartado «Personajes»; «Ficha de …» de la lista Wiki es la página de texto)
+  await player
+    .getByRole("navigation", { name: "Apartados" })
+    .getByRole("button", { name: "Personajes" })
+    .filter({ visible: true })
+    .click();
   const href = (await player
-    .getByRole("navigation", { name: "Páginas" })
-    .getByRole("link", { name: `Ficha de ${character}` })
+    .getByRole("complementary", { name: "Navegación" })
+    .getByRole("link", { name: new RegExp(`^${character}`) })
     .first()
     .getAttribute("href")) as string;
   await openLive(player, href);
