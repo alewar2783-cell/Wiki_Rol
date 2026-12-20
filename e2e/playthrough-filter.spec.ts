@@ -17,6 +17,8 @@ const ANA = `Nota de Ana ${run}`;
 /** Crea una página (nace oculta) y le pone el ámbito de esa partida con las herramientas del GM. */
 async function pageOfPlaythrough(gm: Page, title: string, playthrough: string) {
   await createPageFromList(gm, title);
+  // Hasta que no se abra la página nueva, el selector visible sería el de la anterior
+  await gm.waitForURL((url) => url.pathname.includes(title.toLowerCase().replaceAll(" ", "-")));
   const scope = gm.getByLabel(/Ámbito/).filter({ visible: true });
   await expect(scope).toBeVisible();
   const value = await scope
