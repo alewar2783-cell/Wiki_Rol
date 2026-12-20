@@ -392,8 +392,7 @@ export async function getWorldContext(slug: string): Promise<WorldContext | null
       : [],
     selectorPlaythroughs: playthroughs
       .filter(
-        (row) =>
-          isGm || (myParticipationRows ?? []).some((part) => part.playthrough_id === row.id),
+        (row) => isGm || (myParticipationRows ?? []).some((part) => part.playthrough_id === row.id),
       )
       .sort(
         (a, b) =>

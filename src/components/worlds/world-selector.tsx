@@ -152,7 +152,11 @@ export function WorldSelector({ data }: { data: SelectorData }) {
         </Column>
       </div>
       {characters.length > 0 && (
-        <div role="group" aria-label={t.playingAs} className="flex flex-wrap items-center gap-1.5 px-2.5">
+        <div
+          role="group"
+          aria-label={t.playingAs}
+          className="flex flex-wrap items-center gap-1.5 px-2.5"
+        >
           <span className="text-wiki-muted text-[13px]">{t.playingAs}</span>
           {characters.map((one) => (
             <button
