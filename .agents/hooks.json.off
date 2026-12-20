@@ -1,0 +1,16 @@
+{
+  "jaula": {
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node D:/Ale/Claude/agy-jaula/jaula-hook.mjs",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
