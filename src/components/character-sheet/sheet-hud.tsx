@@ -88,6 +88,7 @@ export function SheetHud({
   worldSlug,
   sheet,
   portrait,
+  cover = null,
   modules,
   fieldsOf,
   equipped,
@@ -98,6 +99,8 @@ export function SheetHud({
   worldSlug: string;
   sheet: SheetView;
   portrait: ImageInfo | null;
+  /** La imagen ancha de la cabecera; sin ella, un degradado con los colores del tema. */
+  cover?: ImageInfo | null;
   modules: SheetModule[];
   fieldsOf: (moduleId: string) => SheetField[];
   equipped: SheetItem[];
@@ -200,6 +203,15 @@ export function SheetHud({
               "radial-gradient(ellipse 60% 90% at 62% 0%, color-mix(in srgb, var(--wiki-accent) 26%, transparent), transparent 70%), radial-gradient(ellipse 50% 80% at 15% 10%, color-mix(in srgb, var(--wiki-link) 22%, transparent), transparent 70%), linear-gradient(180deg, var(--wiki-selected), var(--wiki-canvas))",
           }}
         >
+          {cover && (
+            // URL firmada que caduca en 1 h: next/image no la puede guardar en caché
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={cover.url}
+              alt=""
+              className="absolute inset-0 size-full object-cover object-[center_35%]"
+            />
+          )}
           <div className="to-wiki-bg absolute inset-0 bg-gradient-to-b from-transparent from-40% via-[color-mix(in_srgb,var(--wiki-bg)_80%,transparent)] via-85%" />
         </div>
         <div

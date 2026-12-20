@@ -12,6 +12,7 @@ import { resolveSheetEffects } from "@/lib/sheets/effects";
 import { panelState } from "@/lib/sheets/inventory";
 import { noteAbilities } from "@/lib/sheets/note-abilities";
 import { noteImages } from "@/lib/sheets/note-images";
+import { pickSheetImages } from "@/lib/sheets/sheet-images";
 import { OpenJournalButton } from "@/components/journals/journal-forms";
 import { JournalNotebook } from "@/components/journals/journal-notebook";
 import { MINIS_MODULE } from "@/lib/sheets/definition";
@@ -19,6 +20,7 @@ import { getImageUrls, imageAssetIds } from "@/server/queries/assets";
 import { getJournalFolderId } from "@/server/queries/journals";
 import { getCatalogAbilities, getSheetAbilities } from "@/server/queries/abilities";
 import { getPageBlocks } from "@/server/queries/blocks";
+import { getSubpageImages } from "@/server/queries/sheet-images";
 import { getSheetEffects } from "@/server/queries/effects";
 import { getCatalogItems, getSheetInventory } from "@/server/queries/inventory";
 import {
@@ -117,6 +119,7 @@ async function SheetContent({
     miniTemplates,
     miniModels,
     combatSettings,
+    subpageImages,
   ] = await Promise.all([
     showNotes ? getPageBlocks(sheet.pageId, viewAs?.id) : Promise.resolve([]),
     gmEditor ? getAudienceOptions(world.id) : Promise.resolve(null),
@@ -136,13 +139,17 @@ async function SheetContent({
     canEdit && abilityPanel.kind === "open"
       ? getWorldCombatSettings(world.id).catch(() => null)
       : Promise.resolve(null),
+    // Lo importado deja sus fotos en las páginas que cuelgan de la ficha (el compañero no las ve)
+    showNotes ? getSubpageImages(world.id, sheet.pageId, viewAs?.id) : Promise.resolve([]),
   ]);
-  const portraitId = sheet.character.portraitAssetId;
+  const picked = pickSheetImages(subpageImages, sheet.character.portraitAssetId);
+  const portraitId = picked.portraitId;
   const images = await getImageUrls([
     ...imageAssetIds(blocks),
     ...imageAssetIds(itemBlocks),
     ...imageAssetIds(abilityBlocks),
     ...(portraitId ? [portraitId] : []),
+    ...subpageImages.map((image) => image.assetId),
     ...miniCards.flatMap((card) => (card.portraitAssetId ? [card.portraitAssetId] : [])),
   ]);
   // Los números ya con los efectos de lo equipado y lo prendido
@@ -155,15 +162,30 @@ async function SheetContent({
       : null;
   const mode = canEdit ? (gmEditor ? "gm" : "owner") : "read";
   // Las imágenes de las notas: la galería «Aspecto» y la imagen de las tarjetas del Resumen
-  const gallery = noteImages(blocks).flatMap(({ assetId, caption }) => {
+  // (las de las notas de la ficha primero; después, las de la información importada)
+  const captionOf = new Map(subpageImages.map((image) => [image.assetId, image.caption]));
+  const galleryOf = (assetId: string, caption: string) => {
     const image = images[assetId];
     return image ? [{ url: image.url, thumbUrl: image.thumbUrl, caption }] : [];
-  });
-  const [firstImage, secondImage] = gallery;
+  };
+  const ownGallery = noteImages(blocks).flatMap(({ assetId, caption }) =>
+    galleryOf(assetId, caption),
+  );
+  const gallery = [
+    ...ownGallery,
+    ...picked.galleryIds.flatMap((assetId) => galleryOf(assetId, captionOf.get(assetId) ?? "")),
+  ];
+  const [firstImage, secondImage] = ownGallery;
   const sectionImages = {
+    ...Object.fromEntries(
+      Object.entries(picked.sections).flatMap(([tab, assetId]) =>
+        galleryOf(assetId, "").map((image) => [tab, image]),
+      ),
+    ),
     ...(firstImage ? { trasfondo: firstImage } : {}),
     ...(secondImage || firstImage ? { notas: secondImage ?? firstImage } : {}),
   };
+  const cover = (picked.coverId && images[picked.coverId]) || null;
   // El diario va como pestaña de la ficha: lo escribe su dueño (fuera de «Ver como…») y el GM lo lee
   const mine =
     sheet.viewer === "owner" && !viewAs && sheet.kind === "character"
@@ -206,6 +228,7 @@ async function SheetContent({
       worldSlug={world.slug}
       sheet={sheet}
       portrait={(portraitId && images[portraitId]) || null}
+      cover={cover}
       locked={locked}
       canEdit={canEdit}
       isGm={isGm}

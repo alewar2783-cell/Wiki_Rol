@@ -96,6 +96,7 @@ export function SheetScreen({
   worldSlug,
   sheet,
   portrait,
+  cover = null,
   locked,
   canEdit,
   isGm,
@@ -121,6 +122,8 @@ export function SheetScreen({
   worldSlug: string;
   sheet: SheetView;
   portrait: ImageInfo | null;
+  /** La imagen ancha de la cabecera; sin ella, un degradado. */
+  cover?: ImageInfo | null;
   locked: string[];
   canEdit: boolean;
   isGm: boolean;
@@ -486,6 +489,7 @@ export function SheetScreen({
         worldSlug={worldSlug}
         sheet={sheet}
         portrait={portrait}
+        cover={cover}
         modules={sheet.modules}
         fieldsOf={fieldsOf}
         equipped={itemChanges.items.filter((item) => item.equipped)}
