@@ -35,7 +35,10 @@ async function pageOfPlaythrough(gm: Page, title: string, playthrough: string) {
   await expect
     .poll(async () => {
       await gm.reload();
-      return gm.getByLabel(/Ámbito/).inputValue();
+      return gm
+        .getByLabel(/Ámbito/)
+        .filter({ visible: true })
+        .inputValue();
     })
     .toBe(value);
 }
