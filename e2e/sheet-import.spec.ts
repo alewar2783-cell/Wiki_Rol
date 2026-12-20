@@ -209,16 +209,18 @@ test("Ana trae una carpeta de Obsidian desde la misma pantalla y la deshace", as
       "---\nCantidad: 2\nEquipado: false\nRareza: Raro\nTipo:\n  - Herramienta\n---\nUna cuerda larga.",
     ),
   });
-  await ana
-    .locator('input[type="file"]')
-    .first()
-    .setInputFiles({
-      name: "boveda.zip",
-      mimeType: "application/zip",
-      buffer: Buffer.from(zip),
-    });
-
-  await expect(ana.getByText("Esto es una carpeta de Obsidian.")).toBeVisible();
+  // Si el archivo llega antes de que la pantalla termine de cargar, se ignora: se vuelve a poner hasta que lo lea
+  await expect(async () => {
+    await ana
+      .locator('input[type="file"]')
+      .first()
+      .setInputFiles({
+        name: "boveda.zip",
+        mimeType: "application/zip",
+        buffer: Buffer.from(zip),
+      });
+    await expect(ana.getByText("Esto es una carpeta de Obsidian.")).toBeVisible({ timeout: 4000 });
+  }).toPass({ timeout: 40_000 });
   await expect(ana.getByText("Se van a traer 2 páginas y 0 fotos.")).toBeVisible();
   await expect(ana.getByText(/1 nota es un objeto y se pasa a tu inventario/)).toBeVisible();
   await ana.getByRole("button", { name: "Traer todo" }).click();
