@@ -1,7 +1,9 @@
 import "server-only";
 import { es } from "@/i18n/es";
+import { extractFolder } from "@/lib/panels/diaries";
 import { pageHref } from "@/lib/page-path";
 import type { Card, CardGroup, Section } from "@/lib/panels/cards";
+import { type PlaythroughScope, playthroughInScope } from "@/lib/scope/playthrough-scope";
 import { listPlayerDungeons } from "@/server/queries/dungeon-player";
 import { listDungeons } from "@/server/queries/dungeons";
 import { getMapList } from "@/server/queries/maps";
@@ -23,6 +25,7 @@ type SheetRow = {
   pageId: string | null;
   character: string;
   playthrough: string;
+  playthroughId: string | null;
 };
 
 async function listSheets(worldId: string): Promise<SheetRow[]> {
@@ -30,7 +33,7 @@ async function listSheets(worldId: string): Promise<SheetRow[]> {
   const { data } = await supabase
     .from("character_sheets")
     .select(
-      "id, participations!character_sheets_participation_id_world_id_fkey ( id, sheet_page_id, playthroughs ( name ), characters ( name ) )",
+      "id, participations!character_sheets_participation_id_world_id_fkey ( id, sheet_page_id, playthroughs ( id, name ), characters ( name ) )",
     )
     .eq("world_id", worldId)
     .eq("kind", "character");
@@ -44,6 +47,7 @@ async function listSheets(worldId: string): Promise<SheetRow[]> {
               pageId: row.participations.sheet_page_id,
               character: row.participations.characters?.name ?? "—",
               playthrough: row.participations.playthroughs?.name ?? "—",
+              playthroughId: row.participations.playthroughs?.id ?? null,
             },
           ]
         : [],
@@ -72,15 +76,38 @@ function pageCards(worldSlug: string, nodes: TreeNode[], path: string): Card[] {
   ]);
 }
 
+/**
+ * Los diarios salen de la Wiki: la carpeta «Diarios» del mundo se separa del árbol y va a Personajes. La base ya filtró
+ * qué diarios ve cada persona (vienen dentro del árbol), así que acá solo se reubican.
+ */
+export async function splitDiaries(
+  worldId: string,
+  tree: TreeNode[],
+): Promise<{ tree: TreeNode[]; diaries: TreeNode[] }> {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("worlds")
+    .select("journals_folder_id")
+    .eq("id", worldId)
+    .maybeSingle();
+  const { tree: rest, entries } = extractFolder(tree, data?.journals_folder_id ?? null);
+  return { tree: rest, diaries: entries };
+}
+
 export async function getWorkspaceCards({
   world,
   viewAs,
+  scope = null,
   tree,
+  diaries = [],
   hasSimulator,
 }: {
   world: WorldContext;
   viewAs: { id: string } | null;
+  /** Filtro de vista por partida (solo GM): las fichas de otras partidas no entran en las listas. */
+  scope?: PlaythroughScope | null;
   tree: TreeNode[];
+  diaries?: TreeNode[];
   hasSimulator: boolean;
 }): Promise<{ cards: Card[]; sections: Section[] }> {
   const root = `/w/${world.slug}`;
@@ -98,10 +125,17 @@ export async function getWorkspaceCards({
   ]);
 
   const pages = pageCards(world.slug, tree, "");
-  const seen = new Set(pages.map((card) => card.id));
-  const sheets = viewAs
-    ? allSheets.filter((sheet) => sheet.pageId !== null && seen.has(sheet.pageId))
-    : allSheets;
+  // Los diarios son páginas (se abren como cualquier otra), pero se listan en Personajes y no en la Wiki
+  const diaryCards = pageCards(world.slug, diaries, "").map((card): Card => ({
+    ...card,
+    kind: "journal",
+  }));
+  const seen = new Set([...pages, ...diaryCards].map((card) => card.id));
+  const sheets = (
+    viewAs
+      ? allSheets.filter((sheet) => sheet.pageId !== null && seen.has(sheet.pageId))
+      : allSheets
+  ).filter((sheet) => !sheet.playthroughId || playthroughInScope(scope, sheet.playthroughId));
   const sheetCard = (sheet: SheetRow): Card => ({
     href: `${root}/fichas/${sheet.id}`,
     title: sheet.character,
@@ -155,15 +189,18 @@ export async function getWorkspaceCards({
     const pending = requests.filter((request) => request.status === "pending");
     const answered = requests.filter((request) => request.status !== "pending");
     const byPlaythrough = Map.groupBy(sheets, (sheet) => sheet.playthrough);
+    const currentName = world.currentPlaythrough?.name ?? null;
+    const calendarsCard = tool("ajustes/calendarios", "calendars", text.kinds.calendars);
     const admin = [
       tool("ajustes", "settings", es.nav.settings),
-      tool("ajustes/calendarios", "calendars", text.kinds.calendars),
+      calendarsCard,
       tool("papelera", "trash", es.pages.trashTitle),
       tool("auditoria", "audit", es.audit.title),
     ];
     return {
       cards: [
         ...pages,
+        ...diaryCards,
         ...sheets.map(sheetCard),
         ...mapCards,
         ...dungeonCards,
@@ -185,13 +222,28 @@ export async function getWorkspaceCards({
           id: "people",
           title: text.sections.people,
           groups: [
-            ...[...byPlaythrough].map(([name, list]) =>
-              group(
-                name,
-                list.map((sheet) => ({ ...sheetCard(sheet), note: undefined })),
-              ),
-            ),
-            group(text.groups.reference, [allSheetsCard, catalog]),
+            // Primero, a mano: los personajes de la partida elegida
+            ...(currentName && byPlaythrough.has(currentName)
+              ? [
+                  group(
+                    currentName,
+                    (byPlaythrough.get(currentName) ?? []).map((sheet) => ({
+                      ...sheetCard(sheet),
+                      note: undefined,
+                    })),
+                  ),
+                ]
+              : []),
+            group(text.groups.reference, [catalog]),
+            // «Fichas» es una carpeta: el listado, y las fichas de las demás partidas
+            {
+              ...group(text.groups.sheets, [
+                allSheetsCard,
+                ...sheets.filter((sheet) => sheet.playthrough !== currentName).map(sheetCard),
+              ]),
+              folder: true,
+            },
+            { ...group(text.groups.diaries, diaryCards), folder: true },
           ],
         },
         {
@@ -200,7 +252,7 @@ export async function getWorkspaceCards({
           groups: [
             group(text.groups.maps, [...mapCards, allMaps]),
             group(text.groups.quests, [quests]),
-            group(text.groups.time, time),
+            group(text.groups.time, [...time, calendarsCard]),
           ],
         },
         {
@@ -242,6 +294,7 @@ export async function getWorkspaceCards({
   return {
     cards: [
       ...pages,
+      ...diaryCards,
       ...sheets.map(sheetCard),
       ...mapCards,
       ...dungeonCards,
@@ -269,6 +322,7 @@ export async function getWorkspaceCards({
             sheets.filter((sheet) => !mine.has(sheet.participationId)).map(sheetCard),
           ),
           group(text.groups.reference, [catalog]),
+          { ...group(text.groups.diaries, diaryCards), folder: true },
         ],
       },
       {

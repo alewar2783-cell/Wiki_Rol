@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { type DragEvent, type ReactNode, useState } from "react";
 import { BookOpenTextIcon } from "@/components/icons/book-open-text";
@@ -11,7 +12,7 @@ import { ChatTeardropTextIcon } from "@/components/icons/chat-teardrop-text";
 import { ChatTeardropTextFillIcon } from "@/components/icons/chat-teardrop-text-fill";
 import { CompassIcon } from "@/components/icons/compass";
 import { CompassFillIcon } from "@/components/icons/compass-fill";
-import { GearSixIcon } from "@/components/icons/gear-six";
+import { EyeIcon } from "@/components/icons/eye";
 import { HouseSimpleIcon } from "@/components/icons/house-simple";
 import type { IconComponent } from "@/components/icons/icon";
 import { MagnifyingGlassIcon } from "@/components/icons/magnifying-glass";
@@ -20,12 +21,13 @@ import { MapTrifoldFillIcon } from "@/components/icons/map-trifold-fill";
 import { PlusIcon } from "@/components/icons/plus";
 import { SignOutIcon } from "@/components/icons/sign-out";
 import { SquaresFourIcon } from "@/components/icons/squares-four";
-import { UserCircleIcon } from "@/components/icons/user-circle";
 import { UsersThreeIcon } from "@/components/icons/users-three";
 import { UsersThreeFillIcon } from "@/components/icons/users-three-fill";
 import { XIcon } from "@/components/icons/x";
 import { useSignOut } from "@/components/auth/sign-out-button";
 import { NotificationBell } from "@/components/notifications/notification-bell";
+import { AvatarUploader } from "@/components/profile/avatar-uploader";
+import { AppearanceControls } from "@/components/profile/appearance";
 import { CardThumb, KIND_ICONS } from "@/components/panels/card-icon";
 import { CardPicker } from "@/components/panels/card-picker";
 import { useWorkspace } from "@/components/panels/workspace";
@@ -45,6 +47,10 @@ export type WorldBarProps = {
   switchers: ReactNode;
   /** El GM administra el mundo (no mientras «ve como»). */
   admin: boolean;
+  /** El selector de «Ver como» (solo el GM), y si ahora está mirando como alguien. */
+  viewAs: ReactNode;
+  viewAsActive: boolean;
+  profile: { name: string; avatarUrl: string | null; email: string | null };
 };
 
 /** Los apartados: el actual va con el ícono relleno. */
@@ -65,43 +71,69 @@ export function sectionIcon(id: SectionId, isCurrent: boolean, isGm: boolean): I
 }
 
 /** La barra de arriba (en PC y tableta). */
-export function WorldBar({ context, worlds, switchers, admin }: WorldBarProps) {
-  const { worldSlug, worldName, sections, section, setSection, isGm, state } = useWorkspace();
+export function WorldBar({
+  context,
+  worlds,
+  switchers,
+  admin,
+  viewAs,
+  viewAsActive,
+  profile,
+}: WorldBarProps) {
+  const { worldSlug, worldName, sections, section, setSection, isGm, state, goHome } =
+    useWorkspace();
+  const { card } = useWorkspace();
   return (
     <header className="relative z-30 hidden h-13 shrink-0 items-center gap-1 px-2 md:flex">
-      <Menu
-        label={es.panels.context}
-        keepOpen
-        width="w-80"
-        triggerClass="hover:bg-wiki-hover aria-expanded:bg-wiki-hover rounded-wiki flex h-10 max-w-56 items-center gap-2.5 pr-2 pl-1 text-left"
-        trigger={
-          <>
-            <WorldMark name={worldName} />
-            <span className="min-w-0 max-[66rem]:hidden">
-              <span className="font-display text-wiki-title block truncate text-[17px] leading-tight font-bold">
-                {worldName}
-              </span>
-              <span className="text-wiki-muted block truncate text-[12.5px] leading-tight">
-                {context}
-              </span>
+      {/* El nombre lleva al inicio del mundo; la flechita, a cambiar de mundo y a sus ajustes */}
+      <div className="flex items-center">
+        <button
+          type="button"
+          onClick={goHome}
+          title={es.panels.worldHome}
+          className="hover:bg-wiki-hover rounded-wiki flex h-10 max-w-52 items-center gap-2.5 pr-2 pl-1 text-left"
+        >
+          <WorldMark name={worldName} />
+          <span className="min-w-0 max-[66rem]:hidden">
+            <span className="font-display text-wiki-title block truncate text-[17px] leading-tight font-bold">
+              {worldName}
             </span>
-            <CaretDownIcon size={14} className="text-wiki-muted shrink-0" />
-          </>
-        }
-      >
-        <ContextOptions worlds={worlds} switchers={switchers} currentSlug={worldSlug} />
-      </Menu>
+            <span className="text-wiki-muted block truncate text-[12.5px] leading-tight">
+              {context}
+            </span>
+          </span>
+        </button>
+        <Menu
+          label={es.panels.context}
+          keepOpen
+          width="w-80"
+          triggerClass="text-wiki-muted hover:bg-wiki-hover hover:text-wiki-text aria-expanded:bg-wiki-hover rounded-wiki grid h-10 w-8 place-items-center"
+          trigger={<CaretDownIcon size={14} />}
+        >
+          <ContextOptions
+            worlds={worlds}
+            switchers={switchers}
+            currentSlug={worldSlug}
+            admin={admin}
+          />
+        </Menu>
+      </div>
 
       <nav aria-label={es.panels.sectionsLabel} className="ml-2 flex gap-0.5">
         {sections.map((one) => {
           const current = one.id === section && !state.currentTab;
           const Icon = sectionIcon(one.id, current, isGm);
+          // Arrastrar un apartado al centro abre lo último que tenía: dos apartados a la vez
+          const last = state.bySection[one.id]?.main ?? null;
+          const dragHref = last && card(last) ? last : null;
           return (
             <button
               key={one.id}
               type="button"
               aria-current={current ? "true" : undefined}
               title={one.title}
+              draggable={dragHref !== null}
+              onDragStart={(event) => dragHref && startCardDrag(event, dragHref)}
               onClick={() => setSection(one.id)}
               className="font-display text-wiki-text/80 hover:bg-wiki-hover hover:text-wiki-text aria-[current]:bg-wiki-canvas aria-[current]:text-wiki-text aria-[current]:[&>svg]:text-wiki-accent rounded-wiki flex h-10 items-center gap-2 px-3 text-[17px] whitespace-nowrap aria-[current]:font-bold"
             >
@@ -128,18 +160,33 @@ export function WorldBar({ context, worlds, switchers, admin }: WorldBarProps) {
           {es.shell.searchShortcut}
         </kbd>
       </button>
-      {admin && (
+      {viewAs && (
         <Menu
-          label={es.panels.admin}
+          label={es.viewAs.menu}
           align="right"
-          trigger={<GearSixIcon size={20} className="text-[var(--vis-gm)]" />}
+          keepOpen
+          width="w-72"
+          triggerClass="text-wiki-muted hover:bg-wiki-hover hover:text-wiki-text aria-expanded:bg-wiki-hover rounded-wiki grid size-9 shrink-0 place-items-center"
+          trigger={
+            <EyeIcon
+              size={20}
+              className={viewAsActive ? "text-wiki-accent" : "text-[var(--vis-gm)]"}
+            />
+          }
         >
-          <AdminOptions />
+          <div className="flex flex-col gap-2.5 px-2.5 py-2">{viewAs}</div>
         </Menu>
       )}
       <NotificationBell worldSlug={worldSlug} />
-      <Menu label={es.shell.account} align="right" trigger={<UserCircleIcon size={24} />}>
-        <AccountOptions />
+      <Menu
+        label={es.shell.account}
+        align="right"
+        keepOpen
+        width="w-80"
+        triggerClass="hover:bg-wiki-hover aria-expanded:bg-wiki-hover rounded-full grid size-10 shrink-0 place-items-center"
+        trigger={<Avatar profile={profile} size={30} />}
+      >
+        <ProfileOptions worlds={worlds} profile={profile} />
       </Menu>
     </header>
   );
@@ -169,10 +216,12 @@ export function ContextOptions({
   worlds,
   switchers,
   currentSlug,
+  admin,
 }: {
   worlds: WorldBarProps["worlds"];
   switchers: ReactNode;
   currentSlug: string;
+  admin: boolean;
 }) {
   const { goHome } = useWorkspace();
   const others = worlds.filter((world) => world.slug !== currentSlug);
@@ -198,11 +247,19 @@ export function ContextOptions({
           ))}
         </>
       )}
+      {admin && (
+        <>
+          <MenuSeparator />
+          <MenuLabel>{es.panels.worldSettings}</MenuLabel>
+          <AdminOptions />
+        </>
+      )}
     </>
   );
 }
 
-const ADMIN = ["settings", "sheets", "calendars", "trash", "audit"] as const;
+// Fichas está en Personajes y Calendarios en Mundo: acá queda solo lo que administra el mundo
+const ADMIN = ["settings", "trash", "audit"] as const;
 
 /** Lo que el GM administra: son las mismas tarjetas que manda el servidor. */
 export function AdminOptions() {
@@ -219,10 +276,84 @@ export function AdminOptions() {
   });
 }
 
-export function AccountOptions() {
+/** La foto de perfil, o la inicial si no hay. */
+export function Avatar({ profile, size }: { profile: WorldBarProps["profile"]; size: number }) {
+  return profile.avatarUrl ? (
+    // unoptimized: la foto viene con una URL firmada temporal
+    <Image
+      src={profile.avatarUrl}
+      alt=""
+      width={size}
+      height={size}
+      unoptimized
+      className="rounded-full object-cover"
+      style={{ width: size, height: size }}
+    />
+  ) : (
+    <span
+      aria-hidden
+      className="bg-wiki-selected text-wiki-text font-display grid place-items-center rounded-full font-bold uppercase"
+      style={{ width: size, height: size, fontSize: size * 0.5 }}
+    >
+      {profile.name.slice(0, 1)}
+    </span>
+  );
+}
+
+/** El perfil: quién sos, tus mundos y personajes, cómo ves la app y salir. */
+export function ProfileOptions({
+  worlds,
+  profile,
+}: {
+  worlds: WorldBarProps["worlds"];
+  profile: WorldBarProps["profile"];
+}) {
   const { pending, run } = useSignOut();
+  const { sections, isGm, open } = useWorkspace();
+  const characters = isGm
+    ? []
+    : (sections
+        .find((one) => one.id === "people")
+        ?.groups.flatMap((group) => group.cards)
+        .filter((card) => card.kind === "sheet") ?? []);
   return (
     <>
+      <div className="flex items-center gap-3 px-2.5 py-2">
+        <Avatar profile={profile} size={48} />
+        <div className="min-w-0 flex-1">
+          <p className="font-display truncate text-lg font-bold">{profile.name}</p>
+          {profile.email && (
+            <p className="text-wiki-muted truncate text-[12.5px]">{profile.email}</p>
+          )}
+          <AvatarUploader />
+        </div>
+      </div>
+      <MenuSeparator />
+      <MenuLabel>{es.profile.myWorlds}</MenuLabel>
+      {worlds.map((world) => (
+        <Link
+          key={world.slug}
+          href={`/w/${world.slug}`}
+          className="hover:bg-wiki-hover flex min-h-11 items-center gap-2.5 rounded px-1.5 md:min-h-9"
+        >
+          <WorldMark name={world.name} />
+          <span className="min-w-0 truncate">{world.name}</span>
+        </Link>
+      ))}
+      {characters.length > 0 && (
+        <>
+          <MenuLabel>{es.profile.myCharacters}</MenuLabel>
+          {characters.map((card) => (
+            <MenuOption key={card.href} icon={KIND_ICONS.sheet} onClick={() => open(card.href)}>
+              {card.title}
+            </MenuOption>
+          ))}
+        </>
+      )}
+      <MenuSeparator />
+      <MenuLabel>{es.profile.preferences}</MenuLabel>
+      <AppearanceControls />
+      <MenuSeparator />
       <MenuOption icon={SquaresFourIcon} href="/panel">
         {es.panels.allWorlds}
       </MenuOption>

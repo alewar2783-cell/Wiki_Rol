@@ -33,6 +33,8 @@ export type WireBatch = {
   /** Solo la tanda 0. */
   title?: string;
   planned?: string[];
+  /** Solo la tanda 0: dónde cae la carpeta. «personaje» = colgada de la ficha (Obsidian); por defecto, el diario. */
+  destino?: "diario" | "personaje";
   pages: WirePage[];
 };
 
@@ -144,6 +146,7 @@ export function prepareMove(
   assetIds: Map<string, string>,
   title: string,
   newId: () => string = () => crypto.randomUUID(),
+  destino?: "diario" | "personaje",
 ): PreparedMove {
   const review: ReviewItem[] = [];
   const pageIds = new Map(plan.pages.map((page) => [page.key, newId()]));
@@ -175,11 +178,11 @@ export function prepareMove(
   // Pasada 1: las páginas
   for (let at = 0; at < wirePages.length; at += BATCH_LIMITS.pages) {
     push({
-      ...(at === 0 ? { title, planned } : {}),
+      ...(at === 0 ? { title, planned, ...(destino ? { destino } : {}) } : {}),
       pages: wirePages.slice(at, at + BATCH_LIMITS.pages),
     });
   }
-  if (batches.length === 0) push({ title, planned, pages: [] });
+  if (batches.length === 0) push({ title, planned, ...(destino ? { destino } : {}), pages: [] });
 
   // Pasada 2: los bloques, hasta 30 páginas y 400 bloques por pedazo
   let current: WirePage[] = [];

@@ -36,7 +36,10 @@ export function lienzoATablero(texto, resolverArchivo) {
       if (n.subpath) avisos.push({ tipo: "subpath_perdido", detalle: `${n.file}${n.subpath}` });
       nodos.push({ id: n.id, pageId: r.pageId, ...base, origen: n.file });
     } else if (n.type === "text") {
-      let nota = String(n.text ?? "").trim();
+      // Las notas del tablero son texto plano: se sacan las marcas de negrita y tachado
+      let nota = String(n.text ?? "")
+        .replace(/(\*\*|__|~~)/g, "")
+        .trim();
       if (nota === "") continue;
       if (nota.length > TOPE_NOTA) {
         avisos.push({ tipo: "nota_recortada", detalle: String(nota.length) });

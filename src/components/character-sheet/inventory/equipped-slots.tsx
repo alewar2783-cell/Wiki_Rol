@@ -107,7 +107,8 @@ export function EquippedSlots({
           </div>
         </section>
       ))}
-      {loose.length > 0 && (
+      {/* Si ninguno de los equipados tiene espacio, la lista solo repetiría la tabla de objetos */}
+      {loose.length > 0 && items.some((item) => item.equipped && !loose.includes(item)) && (
         <section aria-label={es.inventory.noSlot} className="flex flex-col gap-1">
           <h3 className="text-wiki-muted border-wiki-border border-b pb-0.5 text-xs font-semibold tracking-wide uppercase">
             {es.inventory.noSlot}

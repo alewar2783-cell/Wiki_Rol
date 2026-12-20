@@ -32,7 +32,19 @@ export type ReviewKind =
   | "base_de_datos"
   | "csv_repetido"
   | "archivo_ignorado"
-  | "bloque_largo";
+  | "bloque_largo"
+  | "indice_omitido"
+  | "ficha"
+  // Solo de Obsidian
+  | "plantilla"
+  | "columnas"
+  | "ancla_perdida"
+  | "alias_perdido"
+  | "incrustado"
+  | "codigo_como_texto"
+  | "enlace_ambiguo"
+  | "lienzo"
+  | "objeto_ajustado";
 
 export type ReviewItem = {
   kind: ReviewKind;
@@ -54,6 +66,8 @@ export type PageDraft = {
   blocks: BlockDraft[];
   /** Líneas «Clave: valor» al principio de la página (propiedades de una base de datos), para el mapa de la IA. */
   properties: { key: string; value: string }[];
+  /** El Markdown del cuerpo, sin la línea del título (para armar la ficha). Solo páginas de texto. */
+  source?: string;
 };
 
 export type TableDraft = {

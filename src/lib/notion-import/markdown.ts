@@ -121,6 +121,42 @@ const LIST = /^(\s*)(?:([-*+])|(\d+)[.)])\s+(.*)$/;
 const IMAGE_MD = /^\s*!\[([^\]]*)\]\(([^)\s]+)\)\s*$/;
 const IMAGE_HTML = /^\s*<img\b[^>]*\bsrc="([^"]+)"[^>]*>\s*$/i;
 const TABLE_ROW = /^\s*\|.*\|\s*$/;
+const TABLE_MAX_ROWS = 50;
+const TABLE_MAX_COLS = 12;
+const TABLE_MAX_CELL = 2000;
+const TABLE_SEPARATOR = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
+
+/** Una celda sin las marcas de Markdown: el editor guarda las celdas como texto plano. */
+function plainCell(cell: string): string {
+  return cell
+    .replace(/<br\s*\/?>/gi, " ")
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/(\*\*|__|~~|`)/g, "")
+    .replace(/(^|\s)\*([^*]+)\*(?=\s|$)/g, "$1$2")
+    .replace(/\\([|*_`\[\]])/g, "$1")
+    .trim()
+    .slice(0, TABLE_MAX_CELL);
+}
+
+function splitRow(line: string): string[] {
+  const body = line.trim().replace(/^\|/, "").replace(/\|$/, "");
+  return body.split(/(?<!\\)\|/);
+}
+
+/** Las filas de una tabla de Markdown como celdas de texto, o null si no cabe en una tabla del editor. */
+export function tableGrid(lines: string[]): { header: boolean; rows: string[][] } | null {
+  const raw = lines.filter((l) => !TABLE_SEPARATOR.test(l)).map(splitRow);
+  if (raw.length === 0) return null;
+  const columns = Math.max(...raw.map((r) => r.length));
+  if (columns > TABLE_MAX_COLS) return null;
+  const rows = raw.map((r) => Array.from({ length: columns }, (_, i) => plainCell(r[i] ?? "")));
+  const first = raw[0]!.map((c) => c.trim()).filter((c) => c !== "");
+  const bold = first.length > 0 && first.every((c) => /^\*\*.*\*\*$/.test(c));
+  const plain =
+    columns >= 3 && rows.length >= 2 && !rows[0]!.some((c) => /\d/.test(c) && c.length < 12);
+  return { header: bold || plain, rows };
+}
+
 const BLOCK_START = /^(#{1,6}\s|\s*>|\s*<(aside|details)\b)/;
 
 /**
@@ -226,8 +262,24 @@ function parseBlocks(lines: string[], links: LinkResolver): BlockDraft[] {
     if (TABLE_ROW.test(line)) {
       const rows: string[] = [];
       while (i < lines.length && TABLE_ROW.test(lines[i]!)) rows.push(lines[i++]!);
-      links.report("tabla");
-      add("code", { code: rows.join("\n").slice(0, MAX_CODE), language: "markdown" }, null);
+      const grid = tableGrid(rows);
+      if (grid) {
+        // Una tabla de verdad (el editor las tiene); las muy largas se parten de a 50 filas
+        for (let at = 0; at < grid.rows.length; at += TABLE_MAX_ROWS) {
+          add(
+            "table",
+            {
+              header: at === 0 ? grid.header : false,
+              rows: grid.rows.slice(at, at + TABLE_MAX_ROWS),
+            },
+            null,
+          );
+        }
+      } else {
+        // Demasiadas columnas para el editor: queda como texto, y se avisa
+        links.report("tabla");
+        add("code", { code: rows.join("\n").slice(0, MAX_CODE), language: "markdown" }, null);
+      }
       stack = [];
       continue;
     }
@@ -318,7 +370,11 @@ type Add = (
   assetPath?: string,
 ) => number;
 
+/** Los íconos de adorno que Notion pone en sus recuadros («notion.com/icons/…»): no son una foto del jugador. */
+const NOTION_ICON = /^https:\/\/(?:[\w-]+\.)*notion\.(?:com|so|site)\/icons\//i;
+
 function addImage(src: string, alt: string, links: LinkResolver, add: Add, parent: number | null) {
+  if (NOTION_ICON.test(src)) return;
   if (EXTERNAL.test(src)) {
     links.report("imagen_externa", src.slice(0, 80));
     add("paragraph", { rich: docFromLines([`[${alt || "imagen"}](${src})`], links) }, parent);

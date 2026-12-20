@@ -12,6 +12,9 @@ import {
   getPlaythroughMinis,
 } from "@/server/queries/minis";
 import { getWorldSheets } from "@/server/queries/sheets";
+import { playthroughInScope } from "@/lib/scope/playthrough-scope";
+import { getPlaythroughScope } from "@/server/queries/playthrough-scope";
+import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
 
 export const metadata: Metadata = { title: `${es.nav.sheets} — ${es.app.name}` };
@@ -29,7 +32,11 @@ async function SheetsContent({ params }: { params: Promise<{ worldSlug: string }
   const { worldSlug } = await params;
   const world = await getWorldContext(worldSlug);
   if (!world || world.myRole !== "gm") notFound();
-  const playthroughs = await getWorldSheets(world.id);
+  // Filtro de vista por partida: solo la partida en curso, salvo en «Todas las partidas»
+  const scope = await getPlaythroughScope(world, await getViewAs(world));
+  const playthroughs = (await getWorldSheets(world.id)).filter((one) =>
+    playthroughInScope(scope, one.playthroughId),
+  );
   const [templates, participations, minis] = await Promise.all([
     getMiniTemplates(world.id),
     getParticipationsByPlaythrough(world.id),

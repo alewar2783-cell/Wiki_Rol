@@ -663,7 +663,7 @@ test("Ver como no deja tocar el inventario, y el catálogo filtra lo oculto", as
   await expect(gm.getByRole("link", { name: hidden, exact: true })).toBeVisible();
 
   await gm.goto("/w/eldoria");
-  await openContext(gm);
+  await openContext(gm, "viewAs");
   const viewAs = gm.getByLabel("Ver como");
   const lyraOption = await viewAs
     .locator("option", { hasText: "Lyra · Los Lobos" })

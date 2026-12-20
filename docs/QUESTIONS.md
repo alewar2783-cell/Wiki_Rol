@@ -104,6 +104,7 @@
 | Z-08 | ¿Querés **editar mazmorras desde el móvil**? (Hoy en el móvil se ve el plano y se abren las fichas; dibujar es solo de escritorio.) | No; el GM prepara en escritorio, como con mapas y niebla. | 🟢 |
 | Z-09 | **Teclado y lector de pantalla:** hoy en modo edición no se puede elegir una sala ni poner una puerta o un pin con el teclado, y cada pin y cada puerta es una parada de tabulación. ¿Lo mejoramos? | Sí, pero después de las etapas 2 y 3. | 🟢 |
 | Z-10 | ¿Hace falta una **papelera de mazmorras** (hoy el borrado es definitivo y con confirmación)? | No por ahora; la auditoría guarda los cambios. | 🟢 |
+| N-01 | **Lienzo del mundo:** en el inicio, ¿cuál tablero es «el lienzo del mundo»? Hoy no hay forma de marcarlo: se muestra el primer lienzo que la persona ve (si no hay, un lugar vacío con «Crear lienzo» para el GM). | Marcar uno como principal del mundo o de la campaña. | 🟡 |
 
 ---
 

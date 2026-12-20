@@ -2,7 +2,6 @@
 
 import { AppWindowIcon } from "@/components/icons/app-window";
 import { MagnifyingGlassIcon } from "@/components/icons/magnifying-glass";
-import { UserCircleIcon } from "@/components/icons/user-circle";
 import { XIcon } from "@/components/icons/x";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { PanelMenu } from "@/components/panels/panel-area";
@@ -13,9 +12,9 @@ import { parsePanelHref, samePanel } from "@/lib/panels/routes";
 import { Die } from "./die";
 import { IconButton, MenuLabel, MenuSeparator } from "./ui";
 import {
-  AccountOptions,
-  AdminOptions,
+  Avatar,
   ContextOptions,
+  ProfileOptions,
   Count,
   sectionIcon,
   type WorldBarProps,
@@ -36,7 +35,7 @@ export function MobileHeader({ context }: { context: string }) {
   );
 }
 
-export function MobileNav({ worlds, switchers, admin }: WorldBarProps) {
+export function MobileNav({ worlds, switchers, admin, viewAs, profile }: WorldBarProps) {
   const ws = useWorkspace();
   const { worldSlug, main, isHome, state, update, sections, section, isGm, sheet, setSheet } = ws;
   const panels = isHome ? [] : [main, ...state.side];
@@ -97,12 +96,15 @@ export function MobileNav({ worlds, switchers, admin }: WorldBarProps) {
           ))}
         </div>
         {panels.length > 0 && <PanelMenu index={state.active} href={active} up />}
-        <IconButton
-          icon={UserCircleIcon}
-          iconSize={24}
-          label={es.panels.mobileMenu}
+        <button
+          type="button"
+          aria-label={es.panels.mobileMenu}
+          title={es.panels.mobileMenu}
           onClick={() => setSheet("more")}
-        />
+          className="grid size-11 shrink-0 place-items-center"
+        >
+          <Avatar profile={profile} size={28} />
+        </button>
       </div>
 
       <nav
@@ -146,17 +148,16 @@ export function MobileNav({ worlds, switchers, admin }: WorldBarProps) {
               <h2 className="font-display text-xl font-bold">{ws.worldName}</h2>
               <IconButton icon={XIcon} label={es.panels.close} onClick={() => setSheet(null)} />
             </div>
-            <ContextOptions worlds={worlds} switchers={switchers} currentSlug={worldSlug} />
-            {admin && (
-              <>
-                <MenuSeparator />
-                <MenuLabel>{es.panels.admin}</MenuLabel>
-                <AdminOptions />
-              </>
-            )}
+            <ContextOptions
+              worlds={worlds}
+              switchers={switchers}
+              currentSlug={worldSlug}
+              admin={admin}
+            />
+            {viewAs && <div className="flex flex-col gap-2.5 px-2.5 py-2">{viewAs}</div>}
             <MenuSeparator />
             <MenuLabel>{es.shell.account}</MenuLabel>
-            <AccountOptions />
+            <ProfileOptions worlds={worlds} profile={profile} />
           </div>
         </>
       )}

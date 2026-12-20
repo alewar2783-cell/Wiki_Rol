@@ -25,16 +25,15 @@ export const tree = (page: Page) => page.getByRole("navigation", { name: "Págin
 export const shown = (page: Page) => page.locator("article").filter({ visible: true });
 
 /**
- * Abre el menú de contexto de la barra (mundo, partida en curso, personaje y «Ver como»). En el celular es la hoja de «Cuenta».
- * Si ya está abierto no hace nada.
+ * Abre el menú de contexto de la barra: mundo y partida en curso o personaje («context»), o el ojito de «Ver como» («viewAs»).
+ * En el celular los dos viven en la hoja de «Partida, ajustes y cuenta». Si lo buscado ya está a la vista no hace nada.
  */
-export async function openContext(page: Page) {
-  const switchers = page
-    .getByLabel(/^(Partida en curso|Jugando como|Ver como)$/)
-    .filter({ visible: true });
-  if (await switchers.count()) return;
+export async function openContext(page: Page, target: "context" | "viewAs" = "context") {
+  const wanted = target === "viewAs" ? /^Ver como$/ : /^(Partida en curso|Jugando como)$/;
+  if (await page.getByLabel(wanted).filter({ visible: true }).count()) return;
+  const opener = target === "viewAs" ? "Cambiar la vista" : "Cambiar de mundo o partida";
   await page
-    .getByRole("button", { name: /^(Cambiar de mundo o partida|Partida, ajustes y cuenta)$/ })
+    .getByRole("button", { name: new RegExp(`^(${opener}|Partida, ajustes y cuenta)$`) })
     .filter({ visible: true })
     .first()
     .click();
@@ -88,16 +87,27 @@ const sheetLink = (page: Page, character: string) =>
     .getByRole("link", { name: new RegExp(`^${character}`) })
     .first();
 
+/** Abre las carpetas cerradas de la lista (Fichas, Diarios): los enlaces de adentro no se ven hasta entonces. */
+async function openFolders(page: Page) {
+  const closed = page
+    .getByRole("complementary", { name: "Navegación" })
+    .locator("details:not([open]) > summary");
+  while ((await closed.count()) > 0) await closed.first().click();
+}
+
 /** Abre la ficha de un personaje desde «Personajes» y deja la lista en «Wiki», como estaba (en el celular no hace falta: la lista se cierra sola). */
 export async function openSheet(page: Page, character: string, restoreList = true) {
   await section(page, "Personajes").click();
+  await openFolders(page);
   await sheetLink(page, character).click();
-  if (restoreList) await section(page, "Wiki").click();
+  // Cada apartado tiene su propia ventana: volver a «Wiki» sacaría de la ficha. La lista queda en «Personajes».
+  void restoreList;
 }
 
 /** La dirección de la ficha de un personaje (sin abrirla). */
 export async function sheetHref(page: Page, character: string): Promise<string> {
   await section(page, "Personajes").click();
+  await openFolders(page);
   const href = (await sheetLink(page, character).getAttribute("href")) as string;
   await section(page, "Wiki").click();
   return href;
