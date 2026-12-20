@@ -1,6 +1,6 @@
 import "server-only";
 import { es } from "@/i18n/es";
-import { extractFolder } from "@/lib/panels/diaries";
+import { extractFolder, extractNodes } from "@/lib/panels/diaries";
 import { pageHref } from "@/lib/page-path";
 import type { Card, CardGroup, Section } from "@/lib/panels/cards";
 import { type PlaythroughScope, playthroughInScope } from "@/lib/scope/playthrough-scope";
@@ -77,21 +77,26 @@ function pageCards(worldSlug: string, nodes: TreeNode[], path: string): Card[] {
 }
 
 /**
- * Los diarios salen de la Wiki: la carpeta «Diarios» del mundo se separa del árbol y va a Personajes. La base ya filtró
- * qué diarios ve cada persona (vienen dentro del árbol), así que acá solo se reubican.
+ * Lo de Personajes no va en la Wiki: la carpeta «Diarios», las fichas de personaje y lo que cuelga de ellas (por ejemplo
+ * las páginas «Original de Notion»). La base ya filtró qué ve cada persona (vienen dentro del árbol), así que acá solo se
+ * reubican: `diaries` (la carpeta de diarios) y `apart` (fichas con todo lo suyo, para poder abrirlas desde Personajes).
  */
 export async function splitDiaries(
   worldId: string,
   tree: TreeNode[],
-): Promise<{ tree: TreeNode[]; diaries: TreeNode[] }> {
+): Promise<{ tree: TreeNode[]; diaries: TreeNode[]; apart: TreeNode[] }> {
   const supabase = await createSupabaseServerClient();
-  const { data } = await supabase
-    .from("worlds")
-    .select("journals_folder_id")
-    .eq("id", worldId)
-    .maybeSingle();
+  const [{ data }, { data: folders }, sheets] = await Promise.all([
+    supabase.from("worlds").select("journals_folder_id").eq("id", worldId).maybeSingle(),
+    supabase.from("playthroughs").select("sheets_folder_id").eq("world_id", worldId),
+    listSheets(worldId).catch((): SheetRow[] => []),
+  ]);
   const { tree: rest, entries } = extractFolder(tree, data?.journals_folder_id ?? null);
-  return { tree: rest, diaries: entries };
+  const ids = new Set<string>();
+  for (const sheet of sheets) if (sheet.pageId) ids.add(sheet.pageId);
+  for (const row of folders ?? []) if (row.sheets_folder_id) ids.add(row.sheets_folder_id);
+  const { tree: wiki, removed } = extractNodes(rest, ids, (node) => node.kind === "folder");
+  return { tree: wiki, diaries: entries, apart: removed };
 }
 
 export async function getWorkspaceCards({
@@ -100,6 +105,7 @@ export async function getWorkspaceCards({
   scope = null,
   tree,
   diaries = [],
+  apart = [],
   hasSimulator,
 }: {
   world: WorldContext;
@@ -108,6 +114,7 @@ export async function getWorkspaceCards({
   scope?: PlaythroughScope | null;
   tree: TreeNode[];
   diaries?: TreeNode[];
+  apart?: TreeNode[];
   hasSimulator: boolean;
 }): Promise<{ cards: Card[]; sections: Section[] }> {
   const root = `/w/${world.slug}`;
@@ -129,8 +136,13 @@ export async function getWorkspaceCards({
   const diaryCards = pageCards(world.slug, diaries, "").map((card): Card => ({
     ...card,
     kind: "journal",
+    apart: true,
   }));
-  const seen = new Set([...pages, ...diaryCards].map((card) => card.id));
+  const apartCards = pageCards(world.slug, apart, "").map((card): Card => ({
+    ...card,
+    apart: true,
+  }));
+  const seen = new Set([...pages, ...diaryCards, ...apartCards].map((card) => card.id));
   const sheets = (
     viewAs
       ? allSheets.filter((sheet) => sheet.pageId !== null && seen.has(sheet.pageId))
@@ -201,6 +213,8 @@ export async function getWorkspaceCards({
       cards: [
         ...pages,
         ...diaryCards,
+        ...apartCards,
+        ...apartCards,
         ...sheets.map(sheetCard),
         ...mapCards,
         ...dungeonCards,

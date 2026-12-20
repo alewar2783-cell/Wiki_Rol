@@ -104,7 +104,7 @@
 | Z-08 | ¿Querés **editar mazmorras desde el móvil**? (Hoy en el móvil se ve el plano y se abren las fichas; dibujar es solo de escritorio.) | No; el GM prepara en escritorio, como con mapas y niebla. | 🟢 |
 | Z-09 | **Teclado y lector de pantalla:** hoy en modo edición no se puede elegir una sala ni poner una puerta o un pin con el teclado, y cada pin y cada puerta es una parada de tabulación. ¿Lo mejoramos? | Sí, pero después de las etapas 2 y 3. | 🟢 |
 | Z-10 | ¿Hace falta una **papelera de mazmorras** (hoy el borrado es definitivo y con confirmación)? | No por ahora; la auditoría guarda los cambios. | 🟢 |
-| N-01 | **Lienzo del mundo:** en el inicio, ¿cuál tablero es «el lienzo del mundo»? Hoy no hay forma de marcarlo: se muestra el primer lienzo que la persona ve (si no hay, un lugar vacío con «Crear lienzo» para el GM). | Marcar uno como principal del mundo o de la campaña. | 🟡 |
+| N-01 | **Lienzo del mundo:** el inicio muestra el lienzo que se llama igual que el mundo; si no existe, un lugar vacío con «Crear lienzo» para el GM, que lo crea con ese nombre (nace visible solo para el GM). Decisión del dueño (2026-12-21): es el global, no el de un personaje. Falta, si se quiere, una marca propia en la base en vez de la convención del nombre. | Columna `worlds.canvas_board_id`. | 🟡 |
 
 ---
 
