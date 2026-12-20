@@ -1,13 +1,15 @@
 import type { ReactNode } from "react";
 import { es } from "@/i18n/es";
-import { describeValue } from "@/lib/sheets/import/describe";
+import { describeObject, describeValue, diffObject } from "@/lib/sheets/import/describe";
 import {
   type Picks,
   pickNew,
   pickNote,
+  pickObject,
   pickValue,
   type Plan,
   type PlanNewLine,
+  type PlanObjectLine,
   type PlanValueLine,
 } from "@/lib/sheets/import/plan";
 import type { ImportHistoryItem } from "@/server/actions/sheet-import";
@@ -35,7 +37,7 @@ export type ImportViewProps = {
   review: ReviewItem[];
   reviewPicks: ReadonlySet<string>;
   /** Con la ficha ya importada: lo que pasó en la tanda. */
-  result: { fields: number; created: number; notes: number } | null;
+  result: { fields: number; created: number; notes: number; objects?: number } | null;
   /** La tanda que queda por revisar después de una importada. */
   hasNext: boolean;
   history: ImportHistoryItem[];
@@ -161,12 +163,19 @@ export function ImportView(props: ImportViewProps) {
       (line) => (line.estado === "entra" || line.estado === "pisa") && line.campo_id,
     ) ?? [];
   const notes = plan?.notas.filter((line) => line.estado === "entra") ?? [];
+  const objectsNew = plan?.objetos.filter((line) => line.estado === "entra" && !line.item_id) ?? [];
+  const objectsUpdated =
+    plan?.objetos.filter(
+      (line) => (line.estado === "entra" || line.estado === "pisa") && line.item_id,
+    ) ?? [];
   const chosen =
     valuesEnter.filter((line) => picks.has(pickValue(line.clave))).length +
     valuesReplace.filter((line) => picks.has(pickValue(line.clave))).length +
     newCreated.filter((line) => picks.has(pickNew(line.indice))).length +
     newUpdated.filter((line) => picks.has(pickNew(line.indice))).length +
     notes.filter((line) => picks.has(pickNote(line.indice))).length +
+    objectsNew.filter((line) => picks.has(pickObject(line.indice))).length +
+    objectsUpdated.filter((line) => picks.has(pickObject(line.indice))).length +
     props.review.filter((item) => props.reviewPicks.has(item.id)).length;
   const valueRow = (line: PlanValueLine) => (
     <Row
@@ -193,6 +202,32 @@ export function ImportView(props: ImportViewProps) {
       />
     </Row>
   );
+
+  const objectRow = (line: PlanObjectLine) => {
+    const summary = line.item_id
+      ? diffObject(line.actual, line.nuevo, t.objectLabels, texts)
+      : [describeObject(line.nuevo, t)];
+    return (
+      <Row
+        key={line.indice}
+        checked={picks.has(pickObject(line.indice))}
+        onToggle={() => props.onTogglePick(pickObject(line.indice))}
+        name={line.nombre ?? ""}
+        note={
+          (line.avisos ?? [])
+            .map((notice) => t.objectNotices[notice as keyof typeof t.objectNotices])
+            .filter(Boolean)
+            .join(" ") || undefined
+        }
+      >
+        {summary.filter(Boolean).map((text) => (
+          <p key={text} className="text-wiki-muted text-xs break-words">
+            {text}
+          </p>
+        ))}
+      </Row>
+    );
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -245,9 +280,18 @@ export function ImportView(props: ImportViewProps) {
       {props.result && (
         <section aria-label={t.title} className="flex flex-col gap-2">
           <p role="status" className="text-wiki-success text-sm font-medium">
-            {props.result.fields + props.result.created + props.result.notes === 0
+            {props.result.fields +
+              props.result.created +
+              props.result.notes +
+              (props.result.objects ?? 0) ===
+            0
               ? t.doneNothing
-              : t.done(props.result.fields, props.result.created, props.result.notes)}
+              : t.done(
+                  props.result.fields,
+                  props.result.created,
+                  props.result.notes,
+                  props.result.objects ?? 0,
+                )}
           </p>
           <div className="flex flex-wrap gap-2">
             {props.hasNext ? (
@@ -322,6 +366,26 @@ export function ImportView(props: ImportViewProps) {
             onMore={() => props.onMore("updated")}
           >
             {slice(newUpdated, shown("updated")).map(newRow)}
+          </Group>
+          <Group
+            id="objects"
+            title={t.groups.objects}
+            hint={t.groups.objectsHint}
+            count={objectsNew.length}
+            more={objectsNew.length - shown("objects")}
+            onMore={() => props.onMore("objects")}
+          >
+            {slice(objectsNew, shown("objects")).map(objectRow)}
+          </Group>
+          <Group
+            id="objects-updated"
+            title={t.groups.objectsUpdated}
+            hint={t.groups.objectsUpdatedHint}
+            count={objectsUpdated.length}
+            more={objectsUpdated.length - shown("objects-updated")}
+            onMore={() => props.onMore("objects-updated")}
+          >
+            {slice(objectsUpdated, shown("objects-updated")).map(objectRow)}
           </Group>
           <Group
             id="notes"
@@ -415,6 +479,7 @@ export function ImportView(props: ImportViewProps) {
                       item.fields,
                       item.created,
                       item.notes,
+                      item.objects,
                     )}
                   </span>
                   {item.undone && <span className="no-underline"> ({t.historyUndone})</span>}

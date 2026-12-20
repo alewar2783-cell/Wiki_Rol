@@ -151,6 +151,7 @@ describe("ImportView", () => {
             fields: 2,
             created: 1,
             notes: 3,
+            objects: 0,
           },
           {
             id: "b",
@@ -160,6 +161,7 @@ describe("ImportView", () => {
             fields: 1,
             created: 0,
             notes: 0,
+            objects: 2,
           },
         ]}
       />,
@@ -189,5 +191,47 @@ describe("ImportView", () => {
     );
     expect(html).not.toContain("<img");
     expect(html).not.toContain("<script");
+  });
+  it("muestra los objetos nuevos y los que ya estaban, sin jerga", () => {
+    const withObjects = planSchema.parse({
+      valores: [],
+      nuevos: [],
+      notas: [],
+      objetos: [
+        {
+          indice: 0,
+          estado: "entra",
+          ref: "daga",
+          nombre: "Daga de ejemplo",
+          nuevo: { cantidad: 2, tipos: ["Poli", "Arma"], rareza: "Raro", equipado: true, usos: 5 },
+          avisos: ["espacio_lleno", "tipo_fuera_de_lista"],
+        },
+        {
+          indice: 1,
+          estado: "pisa",
+          ref: "escudo",
+          nombre: "Escudo",
+          item_id: "i1",
+          actual: { nombre: "Escudo", cantidad: 1, tipos: [], rareza: null },
+          nuevo: { nombre: "Escudo", cantidad: 4, tipos: [], rareza: null },
+        },
+      ],
+    });
+    const html = renderToStaticMarkup(
+      <ImportView
+        {...base}
+        plan={withObjects}
+        picks={new Set(["o:0"])}
+        batch={{ at: 0, total: 1, name: null }}
+      />,
+    );
+    expect(html).toContain(es.sheetImport.groups.objects);
+    expect(html).toContain(es.sheetImport.groups.objectsUpdated);
+    expect(html).toContain("Daga de ejemplo");
+    expect(html).toContain("2 unidades · Poli, Arma · Raro · equipado · 5 usos");
+    expect(html).toContain("Cantidad: 1 → 4");
+    expect(html).toContain(es.sheetImport.objectNotices.espacio_lleno);
+    expect(html).toContain(es.sheetImport.apply(1));
+    expect(html).not.toMatch(/\bref\b|JSON/);
   });
 });
