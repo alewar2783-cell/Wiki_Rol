@@ -4,7 +4,10 @@ import { es } from "@/i18n/es";
 import { OBJECTS_MODULE } from "@/lib/sheets/definition";
 import type { CatalogItem, SheetInventory, SheetItem } from "@/lib/sheets/inventory";
 import type { SheetField, SheetModule } from "@/lib/sheets/variables";
+import { ShieldCheckIcon } from "@/components/icons/shield-check";
+import { FoldCard } from "../fold-card";
 import { type ModuleContext, SheetModuleView } from "../sheet-module";
+import { useSheetLayout } from "../use-sheet-layout";
 import { ConvertForm } from "./convert-form";
 import { DeletedItems } from "./deleted-items";
 import { EquipmentEffects } from "./equipment-effects";
@@ -13,7 +16,8 @@ import type { ItemChange } from "./item-changes";
 import { ItemsTable } from "./items-table";
 import { Transfers } from "./transfers";
 
-// La pestaña Inventario: economía, lo equipado, la tabla y lo borrado. Quien mira recibe solo los
+// La pestaña Inventario, como en el diseño aprobado: la economía y lo equipado con sus efectos arriba,
+// luego el muñeco de lo equipado y la tabla de objetos; al final, lo borrado. Quien mira recibe solo los
 // módulos que puede ver: si `objetos` no es público para un compañero, la tabla no se dibuja.
 
 export function InventoryTab({
@@ -54,38 +58,50 @@ export function InventoryTab({
     .flatMap((module) => fieldsOf(module.id))
     .filter((field) => field.config.coin_value !== undefined);
 
+  const layout = useSheetLayout(sheetId);
+  const equipped = items.filter((item) => item.equipped);
+  const t = es.inventory;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-[22px]">
       <Transfers
         worldSlug={worldSlug}
         incoming={inventory.incoming}
         outgoing={inventory.outgoing}
         canEdit={context.canEdit}
       />
-      {economy.length > 0 && (
-        <section aria-label={es.inventory.economy} className="flex flex-col gap-2">
-          <div className="grid gap-4 pane-xl:grid-cols-2">
-            {economy.map((module) => (
-              <SheetModuleView
-                key={module.id}
-                module={module}
-                fields={fieldsOf(module.id).filter((field) => field.kind !== "slot")}
-                context={context}
-              />
-            ))}
-          </div>
-          {context.canEdit && coins.length >= 2 && (
-            <ConvertForm worldSlug={worldSlug} sheetId={sheetId} coins={coins} />
+      {(economy.length > 0 || (context.effects && equipped.length > 0)) && (
+        <div className="grid items-start gap-3.5 pane-xl:grid-cols-2">
+          {economy.length > 0 && (
+            <section aria-label={t.economy} className="flex flex-col gap-2">
+              {economy.map((module) => (
+                <SheetModuleView
+                  key={module.id}
+                  module={module}
+                  fields={fieldsOf(module.id).filter((field) => field.kind !== "slot")}
+                  context={context}
+                  foldIn={sheetId}
+                  variant="tiles"
+                  narrow
+                />
+              ))}
+              {context.canEdit && coins.length >= 2 && (
+                <ConvertForm worldSlug={worldSlug} sheetId={sheetId} coins={coins} />
+              )}
+            </section>
           )}
-        </section>
-      )}
-      {context.effects && items.some((item) => item.equipped) && (
-        <section aria-label={es.inventory.equipmentEffects} className="flex flex-col gap-1">
-          <h2 className="font-display text-wiki-title text-lg font-semibold">
-            {es.inventory.equipmentEffects}
-          </h2>
-          <EquipmentEffects items={items} context={context} />
-        </section>
+          {context.effects && equipped.length > 0 && (
+            <FoldCard
+              title={t.equipmentEffects}
+              icon={<ShieldCheckIcon size={16} aria-hidden />}
+              folded={layout.folded("inventory:effects")}
+              onToggle={() => layout.toggleFold("inventory:effects")}
+            >
+              <section aria-label={t.equipmentEffects}>
+                <EquipmentEffects items={items} context={context} />
+              </section>
+            </FoldCard>
+          )}
+        </div>
       )}
       <EquippedSlots modules={others} fields={fields} items={items} context={context} />
       {objects && (

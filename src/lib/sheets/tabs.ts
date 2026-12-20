@@ -10,6 +10,7 @@ export const sheetTabKeys = [
   "habilidades",
   "inventario",
   "minifichas",
+  "diario",
   "notas",
 ] as const;
 export type FixedTabKey = (typeof sheetTabKeys)[number];

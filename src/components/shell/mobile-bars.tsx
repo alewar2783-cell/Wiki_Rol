@@ -1,6 +1,15 @@
 "use client";
 
 import { AppWindowIcon } from "@/components/icons/app-window";
+import { ArrowLeftIcon } from "@/components/icons/arrow-left";
+import { BackpackIcon } from "@/components/icons/backpack";
+import { BookOpenTextIcon } from "@/components/icons/book-open-text";
+import { DiceFiveIcon } from "@/components/icons/dice-five";
+import type { IconComponent } from "@/components/icons/icon";
+import { SquaresFourIcon } from "@/components/icons/squares-four";
+import { useRouter } from "next/navigation";
+import { showSheetTab } from "@/components/character-sheet/sheet-tabs";
+import type { SheetTabKey } from "@/lib/sheets/tabs";
 import { MagnifyingGlassIcon } from "@/components/icons/magnifying-glass";
 import { XIcon } from "@/components/icons/x";
 import { NotificationBell } from "@/components/notifications/notification-bell";
@@ -40,6 +49,9 @@ export function MobileNav({ worlds, switchers, admin, viewAs, profile }: WorldBa
   const { worldSlug, main, isHome, state, update, sections, section, isGm, sheet, setSheet } = ws;
   const panels = isHome ? [] : [main, ...state.side];
   const active = panels[state.active] ?? main;
+  // Con una ficha a la vista, la barra de abajo es la de la ficha
+  const route = isHome ? null : parsePanelHref(worldSlug, active);
+  const activeSheet = route?.kind === "sheet" ? route.id : null;
   const titleOf = (href: string) =>
     ws.card(href)?.title ?? es.panels.kinds[parsePanelHref(worldSlug, href)?.kind ?? "page"];
   const tabs = state.tabs.filter(
@@ -107,30 +119,34 @@ export function MobileNav({ worlds, switchers, admin, viewAs, profile }: WorldBa
         </button>
       </div>
 
-      <nav
-        aria-label={es.panels.sectionsLabel}
-        className="bg-wiki-bg flex h-14 pb-[env(safe-area-inset-bottom)]"
-      >
-        {sections.map((one) => {
-          const current = one.id === section;
-          const Icon = sectionIcon(one.id, current, isGm);
-          return (
-            <button
-              key={one.id}
-              type="button"
-              aria-current={current ? "true" : undefined}
-              onClick={() => ws.setSection(one.id)}
-              className="text-wiki-muted aria-[current]:text-wiki-text aria-[current]:[&>svg]:text-wiki-accent relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[12px] aria-[current]:font-semibold"
-            >
-              <Icon size={22} />
-              <span className="max-w-full truncate px-0.5">{one.title}</span>
-              <span className="absolute top-1 left-[calc(50%+0.9rem)]">
-                <Count value={one.count} />
-              </span>
-            </button>
-          );
-        })}
-      </nav>
+      {activeSheet ? (
+        <SheetMobileNav sheetId={activeSheet} onDice={() => setSheet("dock")} />
+      ) : (
+        <nav
+          aria-label={es.panels.sectionsLabel}
+          className="bg-wiki-bg flex h-14 pb-[env(safe-area-inset-bottom)]"
+        >
+          {sections.map((one) => {
+            const current = one.id === section;
+            const Icon = sectionIcon(one.id, current, isGm);
+            return (
+              <button
+                key={one.id}
+                type="button"
+                aria-current={current ? "true" : undefined}
+                onClick={() => ws.setSection(one.id)}
+                className="text-wiki-muted aria-[current]:text-wiki-text aria-[current]:[&>svg]:text-wiki-accent relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[12px] aria-[current]:font-semibold"
+              >
+                <Icon size={22} />
+                <span className="max-w-full truncate px-0.5">{one.title}</span>
+                <span className="absolute top-1 left-[calc(50%+0.9rem)]">
+                  <Count value={one.count} />
+                </span>
+              </button>
+            );
+          })}
+        </nav>
+      )}
 
       {sheet === "more" && (
         <>
@@ -162,5 +178,45 @@ export function MobileNav({ worlds, switchers, admin, viewAs, profile }: WorldBa
         </>
       )}
     </div>
+  );
+}
+
+const sheetNavButton =
+  "text-wiki-muted aria-[current]:text-wiki-text aria-[current]:[&>svg]:text-wiki-accent flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[12px]";
+
+/** La barra de abajo con una ficha abierta: volver, sus pestañas más usadas y los dados. */
+function SheetMobileNav({ sheetId, onDice }: { sheetId: string; onDice: () => void }) {
+  const router = useRouter();
+  const t = es.sheets.mobileNav;
+  const tab = (key: SheetTabKey, label: string, Icon: IconComponent) => (
+    <button
+      key={key}
+      type="button"
+      onClick={() => {
+        showSheetTab(sheetId, key);
+        document
+          .querySelector("[data-sheet-tabs]")
+          ?.scrollIntoView({ block: "start", behavior: "smooth" });
+      }}
+      className={sheetNavButton}
+    >
+      <Icon size={22} />
+      <span className="max-w-full truncate px-0.5">{label}</span>
+    </button>
+  );
+  return (
+    <nav aria-label={t.label} className="bg-wiki-bg flex h-14 pb-[env(safe-area-inset-bottom)]">
+      <button type="button" onClick={() => router.back()} className={sheetNavButton}>
+        <ArrowLeftIcon size={22} />
+        <span>{t.back}</span>
+      </button>
+      {tab("resumen", t.sheet, SquaresFourIcon)}
+      {tab("inventario", es.sheets.tabs.names.inventario, BackpackIcon)}
+      <button type="button" onClick={onDice} className={sheetNavButton}>
+        <DiceFiveIcon size={22} />
+        <span>{es.nav.dice}</span>
+      </button>
+      {tab("diario", es.sheets.tabs.names.diario, BookOpenTextIcon)}
+    </nav>
   );
 }

@@ -99,6 +99,17 @@ export async function getParticipationNames(ids: string[]): Promise<Record<strin
   return Object.fromEntries((data ?? []).map((row) => [row.id, row.characters?.name ?? "—"]));
 }
 
+/** El cuaderno del diario de una participación, si ya se abrió y quien mira lo puede ver. */
+export async function getJournalFolderId(participationId: string): Promise<string | null> {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("participations")
+    .select("journal_page_id")
+    .eq("id", participationId)
+    .maybeSingle();
+  return data?.journal_page_id ?? null;
+}
+
 /** Las entradas vivas del diario de una participación (para usarlas como prueba, F6.3). */
 export async function getJournalEntries(
   participationId: string,

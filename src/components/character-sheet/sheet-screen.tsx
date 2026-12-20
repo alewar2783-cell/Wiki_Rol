@@ -61,6 +61,8 @@ import { type ModuleContext, SheetModuleView } from "./sheet-module";
 import { CustomTabView } from "./custom-tabs/custom-tab";
 import { useCustomTabs } from "./custom-tabs/use-custom-tabs";
 import { SheetTabs, showSheetTab } from "./sheet-tabs";
+import type { SheetTabKey } from "@/lib/sheets/tabs";
+import { type GalleryImage, InfoTab } from "./info-tab";
 import { SheetSummary, type SummarySection } from "./summary-tab";
 
 // La pantalla de una ficha. Cada cambio se ve al instante y se guarda solo; si la base lo rechaza,
@@ -82,6 +84,8 @@ const NO_INVENTORY: SheetInventory = {
   mates: [],
 };
 
+const NO_GALLERY: GalleryImage[] = [];
+
 function without<T>(all: Record<string, T>, key: string): Record<string, T> {
   const copy = { ...all };
   delete copy[key];
@@ -95,7 +99,9 @@ export function SheetScreen({
   locked,
   canEdit,
   isGm,
-  journalHref,
+  journal = null,
+  gallery = NO_GALLERY,
+  sectionImages = {},
   notes,
   inventory,
   effects,
@@ -118,7 +124,12 @@ export function SheetScreen({
   locked: string[];
   canEdit: boolean;
   isGm: boolean;
-  journalHref: string | null;
+  /** El cuaderno del diario de este personaje, si quien mira lo escribe. */
+  journal?: ReactNode;
+  /** Las imágenes de las notas de la ficha (la galería «Aspecto»). */
+  gallery?: GalleryImage[];
+  /** La imagen de cada tarjeta del Resumen, si su página tiene alguna. */
+  sectionImages?: Partial<Record<SheetTabKey, GalleryImage>>;
   /** Las notas, si quien mira las puede leer. */
   notes: ReactNode;
   /** Los objetos, si quien mira los puede ver. */
@@ -347,24 +358,18 @@ export function SheetScreen({
     ]),
   );
   const fieldsOf = (moduleId: string) => fields.filter((field) => field.moduleId === moduleId);
-  const moduleGrid = (group: "stats" | "trasfondo") => {
-    const modules = sheet.modules.filter((module) => module.group === group && !module.hud);
-    return modules.length > 0 ? (
-      <div className="grid gap-4 pane-xl:grid-cols-2">
-        {modules.map((module) => (
-          <SheetModuleView
-            key={module.id}
-            module={module}
-            fields={fieldsOf(module.id)}
-            context={context}
-            foldIn={sheet.id}
-            variant={group === "stats" ? "tiles" : "rows"}
-          />
-        ))}
-      </div>
+  const statsModules = sheet.modules.filter((module) => module.group === "stats" && !module.hud);
+  const infoModules = sheet.modules.filter((module) => module.group === "trasfondo" && !module.hud);
+  const trasfondo =
+    infoModules.length > 0 ? (
+      <InfoTab
+        sheetId={sheet.id}
+        modules={infoModules}
+        fieldsOf={fieldsOf}
+        context={context}
+        gallery={gallery}
+      />
     ) : null;
-  };
-  const trasfondo = moduleGrid("trasfondo");
   const inventoryModules = sheet.modules.filter((module) => module.group === "inventario");
   const sheetHref = `/w/${worldSlug}/fichas/${sheet.id}`;
   const openItem =
@@ -414,6 +419,9 @@ export function SheetScreen({
             note: es.sheets.summary.itemsNote(itemChanges.items.length),
           },
         ]
+      : []),
+    ...(journal
+      ? [{ tab: "diario" as const, label: names.diario, note: es.sheets.summary.journalNote }]
       : []),
     ...(notes
       ? [{ tab: "notas" as const, label: names.notas, note: es.sheets.summary.notes }]
@@ -498,7 +506,6 @@ export function SheetScreen({
         main={
           <SheetTabs
             sheetId={sheet.id}
-            journalHref={journalHref}
             customLabels={customLabels}
             onAddTab={
               canEdit && sheet.kind === "character"
@@ -513,7 +520,7 @@ export function SheetScreen({
               resumen: (
                 <SheetSummary
                   sheetId={sheet.id}
-                  journalHref={journalHref}
+                  images={sectionImages}
                   equipped={itemChanges.items.filter((item) => item.equipped)}
                   context={context}
                   sections={summarySections}
@@ -526,9 +533,23 @@ export function SheetScreen({
                 />
               ),
               ...(trasfondo ? { trasfondo } : {}),
-              stats: moduleGrid("stats") ?? (
-                <p className="text-wiki-muted text-sm">{es.sheets.tabs.noStats}</p>
-              ),
+              stats:
+                statsModules.length > 0 ? (
+                  <div className="flex flex-col gap-[26px]">
+                    {statsModules.map((module) => (
+                      <SheetModuleView
+                        key={module.id}
+                        module={module}
+                        fields={fieldsOf(module.id)}
+                        context={context}
+                        foldIn={sheet.id}
+                        variant="cards"
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-wiki-muted text-sm">{es.sheets.tabs.noStats}</p>
+                ),
               ...(inventoryModules.length > 0
                 ? {
                     inventario: (
@@ -589,6 +610,7 @@ export function SheetScreen({
                     ),
                   }
                 : {}),
+              ...(journal ? { diario: journal } : {}),
               ...(notes ? { notas: notes } : {}),
               ...customPanels,
             }}

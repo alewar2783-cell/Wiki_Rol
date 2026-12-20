@@ -11,8 +11,12 @@ import type { AbilitySummary, SheetAbility } from "@/lib/sheets/abilities";
 import { resolveSheetEffects } from "@/lib/sheets/effects";
 import { panelState } from "@/lib/sheets/inventory";
 import { noteAbilities } from "@/lib/sheets/note-abilities";
+import { noteImages } from "@/lib/sheets/note-images";
+import { OpenJournalButton } from "@/components/journals/journal-forms";
+import { JournalNotebook } from "@/components/journals/journal-notebook";
 import { MINIS_MODULE } from "@/lib/sheets/definition";
 import { getImageUrls, imageAssetIds } from "@/server/queries/assets";
+import { getJournalFolderId } from "@/server/queries/journals";
 import { getCatalogAbilities, getSheetAbilities } from "@/server/queries/abilities";
 import { getPageBlocks } from "@/server/queries/blocks";
 import { getSheetEffects } from "@/server/queries/effects";
@@ -150,6 +154,49 @@ async function SheetContent({
       ? sheetFileText(sheet, es.sheetAi.instructions)
       : null;
   const mode = canEdit ? (gmEditor ? "gm" : "owner") : "read";
+  // Las imágenes de las notas: la galería «Aspecto» y la imagen de las tarjetas del Resumen
+  const gallery = noteImages(blocks).flatMap(({ assetId, caption }) => {
+    const image = images[assetId];
+    return image ? [{ url: image.url, thumbUrl: image.thumbUrl, caption }] : [];
+  });
+  const [firstImage, secondImage] = gallery;
+  const sectionImages = {
+    ...(firstImage ? { trasfondo: firstImage } : {}),
+    ...(secondImage || firstImage ? { notas: secondImage ?? firstImage } : {}),
+  };
+  // El diario va como pestaña de la ficha: lo escribe su dueño (fuera de «Ver como…») y el GM lo lee
+  const mine =
+    sheet.viewer === "owner" && !viewAs && sheet.kind === "character"
+      ? world.myParticipations.find((part) => part.sheetId === sheet.id)
+      : undefined;
+  const readsJournal = !mine && isGm && sheet.kind === "character" && sheet.participationId;
+  const journalFolder = mine
+    ? (mine.journalPageId ?? null)
+    : readsJournal && sheet.participationId
+      ? await getJournalFolderId(sheet.participationId)
+      : null;
+  const journalOwner = mine?.id ?? sheet.participationId;
+  const journal =
+    journalFolder && journalOwner ? (
+      <JournalNotebook
+        worldId={world.id}
+        worldSlug={world.slug}
+        folderId={journalFolder}
+        participationId={journalOwner}
+        writer={Boolean(mine)}
+        isGm={isGm}
+        viewAs={mine ? null : (viewAs?.id ?? null)}
+        selected={typeof query.s === "string" ? query.s : null}
+        stamp={typeof query.n === "string" ? query.n : null}
+      />
+    ) : mine ? (
+      <div className="flex flex-col gap-2">
+        <p className="text-wiki-muted">{es.journals.notOpened(mine.label)}</p>
+        <OpenJournalButton worldSlug={world.slug} participationId={mine.id} />
+      </div>
+    ) : readsJournal ? (
+      <p className="text-wiki-muted">{es.journals.notOpened(sheet.character.name)}</p>
+    ) : null;
   const miniInfo =
     sheet.kind === "mini" && sheet.mini
       ? await getMiniScreenInfo(sheet.playthroughId, sheet.mini.ownerParticipationId, gmEditor)
@@ -162,7 +209,9 @@ async function SheetContent({
       locked={locked}
       canEdit={canEdit}
       isGm={isGm}
-      journalHref={sheet.viewer === "owner" ? `/w/${world.slug}/diario` : null}
+      journal={journal}
+      gallery={gallery}
+      sectionImages={sectionImages}
       inventory={inventory}
       effects={effects}
       catalog={catalog}

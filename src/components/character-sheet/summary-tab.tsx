@@ -18,12 +18,13 @@ import { openItemHref, type SheetItem } from "@/lib/sheets/inventory";
 import type { NoteAbility } from "@/lib/sheets/note-abilities";
 import type { SheetTabKey } from "@/lib/sheets/tabs";
 import { FoldSection, Segmented } from "./fold-section";
+import type { GalleryImage } from "./info-tab";
 import type { ModuleContext } from "./sheet-module";
 import { showSheetTab } from "./sheet-tabs";
 import { useSheetLayout } from "./use-sheet-layout";
 
-// El Resumen, como en el diseño aprobado: las secciones como tarjetas con imagen (sin imagen propia,
-// un degradado del tema con el ícono grande), lo equipado con lo que hace y notas rápidas de las
+// El Resumen, como en el diseño aprobado: las secciones como tarjetas con la primera imagen de su
+// página (sin imagen, un degradado del tema con el ícono grande), lo equipado con lo que hace y notas rápidas de las
 // habilidades. Es la primera pestaña.
 
 const SECTION_ICONS: Partial<Record<SheetTabKey, IconComponent>> = {
@@ -32,11 +33,12 @@ const SECTION_ICONS: Partial<Record<SheetTabKey, IconComponent>> = {
   habilidades: SparkleIcon,
   inventario: BackpackIcon,
   minifichas: UsersThreeIcon,
+  diario: BookOpenTextIcon,
   notas: NotePencilIcon,
 };
 
 // Cada sección con su tinte, siempre de los colores del tema
-const SECTION_TINT: Partial<Record<SheetTabKey | "diario", string>> = {
+const SECTION_TINT: Partial<Record<SheetTabKey, string>> = {
   trasfondo: "var(--wiki-link)",
   stats: "var(--wiki-accent)",
   habilidades: "var(--vis-private)",
@@ -53,16 +55,30 @@ function SectionCard({
   note,
   tint,
   compact,
+  image,
 }: {
   icon: IconComponent;
   label: string;
   note: string;
   tint: string;
   compact: boolean;
+  /** La primera imagen de la página de la sección; sin ella, un degradado con el ícono. */
+  image: GalleryImage | undefined;
 }) {
   return (
     <>
-      {!compact && (
+      {!compact && image && (
+        <span aria-hidden className="bg-wiki-selected relative block aspect-video overflow-hidden">
+          {/* eslint-disable-next-line @next/next/no-img-element -- imágenes del almacenamiento, con tamaño libre */}
+          <img
+            src={image.thumbUrl || image.url}
+            alt=""
+            loading="lazy"
+            className="absolute inset-0 size-full object-cover object-[center_20%]"
+          />
+        </span>
+      )}
+      {!compact && !image && (
         <span
           aria-hidden
           className="grid aspect-video place-items-center"
@@ -87,7 +103,7 @@ function SectionCard({
 export function SheetSummary({
   sheetId,
   sections,
-  journalHref,
+  images,
   equipped,
   context,
   slotLabels,
@@ -95,7 +111,8 @@ export function SheetSummary({
 }: {
   sheetId: string;
   sections: SummarySection[];
-  journalHref: string | null;
+  /** La imagen de cada sección, si su página tiene alguna. */
+  images: Partial<Record<SheetTabKey, GalleryImage>>;
   equipped: SheetItem[];
   context: ModuleContext;
   /** El nombre de cada espacio, por clave. */
@@ -115,26 +132,10 @@ export function SheetSummary({
         note={note}
         tint={SECTION_TINT[tab] ?? "var(--wiki-link)"}
         compact={compact}
+        image={images[tab]}
       />
     </button>
   ));
-  if (journalHref) {
-    // El Diario va antes de las Notas, como en las pestañas
-    const at = sections.findIndex((section) => section.tab === "notas");
-    cards.splice(
-      at === -1 ? cards.length : at,
-      0,
-      <Link key="diario" href={journalHref} className={card}>
-        <SectionCard
-          icon={BookOpenTextIcon}
-          label={es.sheets.tabs.journal}
-          note={t.journalNote}
-          tint={SECTION_TINT.diario ?? "var(--wiki-link)"}
-          compact={compact}
-        />
-      </Link>,
-    );
-  }
   const rows = context.effects ? equipmentRows(equipped, context.liveLines) : [];
   const quick = noteAbilities.filter((ability) => ability.lines.length > 0).slice(0, 12);
   return (

@@ -59,6 +59,10 @@ const box =
 const iconButton =
   "text-wiki-muted hover:text-wiki-text hover:bg-wiki-hover rounded-wiki p-1 disabled:opacity-40";
 
+/** El valor grande de una tarjeta: se escribe encima, sin caja. */
+const bigInput =
+  "hover:bg-wiki-hover focus:bg-wiki-panel rounded-wiki -mx-1 w-full min-w-0 border-0 bg-transparent px-1 font-display font-bold tabular-nums outline-none";
+
 export function NumberBox({
   label,
   value,
@@ -640,6 +644,7 @@ export function SheetFieldView({
   onOpenBreakdown,
   statusEffects,
   layoutId = null,
+  stacked = false,
 }: {
   field: SheetField;
   display: FieldDisplay;
@@ -660,6 +665,8 @@ export function SheetFieldView({
   statusEffects: StatusEffectsProps | null;
   /** La ficha donde se recuerda lo de cada jugador (los atajos de un recurso). */
   layoutId?: string | null;
+  /** En una tarjeta: el nombre arriba, chico, y el valor abajo, grande. */
+  stacked?: boolean;
 }) {
   const invalid = () => actions.onError(field.id, es.sheets.errors.invalid);
   // El dueño cambia lo propio; lo del molde, solo el GM
@@ -677,6 +684,9 @@ export function SheetFieldView({
     ) : null;
 
   let control;
+  // En una tarjeta, el valor grande (lo que no lo tiene usa el control de siempre)
+  let big: ReactNode = null;
+  let roll: ReactNode = null;
   switch (field.kind) {
     case "number": {
       const fromFormula = Boolean(field.formula);
@@ -691,6 +701,33 @@ export function SheetFieldView({
       const overridden = display.kind === "value" && display.overridden;
       // Con efectos, lo que se edita es la base; el resultado se muestra aparte, con su marca
       const shown = breakdown ? breakdown.base : display.kind === "value" ? display.number : null;
+      roll = rollFormula && !unit ? <RollButton label={field.label} formula={rollFormula} /> : null;
+      if (stacked && display.kind !== "locked") {
+        big = (
+          <span className="flex items-baseline gap-1.5">
+            {canEdit ? (
+              <NumberBox
+                label={field.label}
+                value={shown}
+                disabled={false}
+                min={isCoin ? 0 : undefined}
+                onCommit={(value) => actions.onChange(field.id, patch(value))}
+                onInvalid={invalid}
+                className={bigInput}
+              />
+            ) : (
+              <span>{display.kind === "value" ? display.text : ""}</span>
+            )}
+            {breakdown && (
+              <span className="text-wiki-success flex items-center gap-1 text-sm">
+                → {effectNumberText(breakdown.result)}
+                <EffectMark breakdown={breakdown} onOpen={onOpenBreakdown} />
+              </span>
+            )}
+            {unit && <span className="text-wiki-muted text-xs font-normal">{unit}</span>}
+          </span>
+        );
+      }
       control =
         display.kind === "locked" ? (
           <LockSimpleIcon size={14} aria-label={es.sheets.locked} className="text-wiki-muted" />
@@ -842,6 +879,20 @@ export function SheetFieldView({
           </div>
         );
       }
+      if (stacked) {
+        big = canEdit ? (
+          <TextBox
+            label={field.label}
+            value={text}
+            disabled={false}
+            multiline={false}
+            onCommit={(value) => actions.onChange(field.id, { text: value })}
+            className={`${bigInput} text-[17px]`}
+          />
+        ) : (
+          <span className="text-[17px]">{text}</span>
+        );
+      }
       control = canEdit ? (
         <TextBox
           label={field.label}
@@ -893,6 +944,26 @@ export function SheetFieldView({
         </div>
       );
     }
+  }
+
+  if (stacked) {
+    return (
+      <div className="flex flex-col gap-1">
+        <div className="flex min-h-6 items-center justify-between gap-1">
+          <span className="text-wiki-muted flex min-w-0 items-center gap-1 text-[10.5px] font-bold tracking-[.08em] uppercase">
+            <span className="truncate">{field.label}</span>
+            {field.isHidden && <EyeSlashIcon size={12} aria-label={es.sheets.hidden} />}
+          </span>
+          <span className="flex shrink-0 items-center">
+            {roll}
+            {tools}
+          </span>
+        </div>
+        <div className="font-display text-[22px] leading-tight font-bold">{big ?? control}</div>
+        {display.kind === "error" && <FieldError message={display.message} />}
+        {error && <FieldError message={error} />}
+      </div>
+    );
   }
 
   return (

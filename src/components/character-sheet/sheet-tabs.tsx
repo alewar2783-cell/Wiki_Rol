@@ -11,8 +11,15 @@ import { SparkleIcon } from "@/components/icons/sparkle";
 import { SquaresFourIcon } from "@/components/icons/squares-four";
 import { UsersThreeIcon } from "@/components/icons/users-three";
 import type { IconComponent } from "@/components/icons/icon";
-import Link from "next/link";
-import { type ReactNode, useCallback, useMemo, useState, useSyncExternalStore } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { es } from "@/i18n/es";
 import {
   onlyAvailable,
@@ -38,6 +45,7 @@ const TAB_ICONS: Record<(typeof sheetTabKeys)[number], IconComponent> = {
   habilidades: SparkleIcon,
   inventario: BackpackIcon,
   minifichas: UsersThreeIcon,
+  diario: BookOpenTextIcon,
   notas: NotePencilIcon,
 };
 
@@ -79,13 +87,11 @@ function subscribe(onChange: () => void) {
 
 export function SheetTabs({
   sheetId,
-  journalHref,
   panels,
   customLabels = {},
   onAddTab = null,
 }: {
   sheetId: string;
-  journalHref: string | null;
   /** Lo que quien mira tiene: lo que no está, no se ofrece. */
   panels: Partial<Record<SheetTabKey, ReactNode>>;
   /** Los nombres de las pestañas propias, por clave. */
@@ -113,25 +119,31 @@ export function SheetTabs({
 
   const save = useCallback((next: SheetTabsState) => saveTabs(sheetId, next), [sheetId]);
 
-  const journal = journalHref ? (
-    <Link key="diario" href={journalHref} className={tabClass}>
-      <BookOpenTextIcon size={18} aria-hidden /> {es.sheets.tabs.journal}
-    </Link>
-  ) : null;
   const [first, second] = state.panes;
+  // La pestaña elegida (también desde la barra de abajo del celular) queda a la vista en la fila
+  const nav = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const row = nav.current;
+    const selected = row?.querySelector<HTMLElement>("[aria-selected=true]");
+    if (!row || !selected) return;
+    const left = selected.offsetLeft - row.offsetLeft;
+    if (left < row.scrollLeft || left + selected.offsetWidth > row.scrollLeft + row.clientWidth)
+      row.scrollTo({ left: Math.max(0, left - 24), behavior: "smooth" });
+  }, [first, second]);
   const shown = state.panes as SheetTabKey[];
   const others = available.filter((tab) => !shown.includes(tab));
   return (
-    <div className="flex flex-col gap-3.5 pane-md:gap-[18px]">
+    <div data-sheet-tabs className="flex scroll-mt-2 flex-col gap-3.5 pane-md:gap-[18px]">
       <div className="bg-wiki-bg/95 sticky top-0 z-10 flex items-end gap-2 border-b border-[color-mix(in_srgb,var(--wiki-panel-border)_60%,transparent)] pt-1">
         <nav
+          ref={nav}
           aria-label={es.sheets.tabs.access}
           role="tablist"
           className="flex min-w-0 flex-1 flex-nowrap items-center gap-0.5 overflow-x-auto [scrollbar-width:none]"
         >
           {available.map((tab) => {
             const Icon = isCustomTab(tab) ? PuzzlePieceIcon : TAB_ICONS[tab];
-            const item = (
+            return (
               <button
                 key={tab}
                 type="button"
@@ -144,10 +156,7 @@ export function SheetTabs({
                 {nameOf(tab)}
               </button>
             );
-            // El Diario va antes de las Notas, como en el diseño aprobado
-            return tab === "notas" && journal ? [journal, item] : item;
           })}
-          {!available.includes("notas") && journal}
           {onAddTab &&
             (adding ? (
               <form
