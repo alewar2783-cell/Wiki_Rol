@@ -227,6 +227,17 @@ body::after {
   color: var(--wiki-text-muted);
 }
 
+/* Quien pide menos transparencia al sistema: paneles opacos y escena sin desenfocar (DESIGN §2.5) */
+@media (prefers-reduced-transparency: reduce) {
+  /* :root:root le gana al <style> del tema del mundo, que se escribe después */
+  :root:root,
+  :root [data-theme-scope] {
+    --wiki-glass: var(--wiki-canvas);
+    --wiki-glass-strong: var(--wiki-canvas);
+    --wiki-scene-blur: 0px;
+  }
+}
+
 /* Las superficies de contenido (paneles, infobox, tablas, tarjetas) siguen el grosor y la sombra del tema */
 .wiki-surface {
   border-radius: var(--wiki-radius-panel);

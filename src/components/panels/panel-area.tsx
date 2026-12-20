@@ -149,7 +149,7 @@ function Frame({
         open(dropped, "beside");
       }}
       style={{ flexGrow: state.widths[index] ?? 1 }}
-      className={`bg-wiki-canvas min-w-0 flex-1 flex-col md:min-w-80 md:rounded-[var(--wiki-radius-panel)] md:shadow-[inset_0_1px_0_rgb(255_255_255/0.04),0_10px_30px_rgb(0_0_0/0.35)] ${hidden} ${
+      className={`bg-wiki-glass md:border-wiki-glass-line min-w-0 flex-1 flex-col md:min-w-80 md:rounded-[var(--wiki-radius-panel)] md:border ${hidden} ${
         over ? "ring-wiki-accent ring-2 ring-inset" : ""
       }`}
     >

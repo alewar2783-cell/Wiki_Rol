@@ -7,7 +7,7 @@ import { es } from "@/i18n/es";
 export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="border-wiki-border bg-wiki-canvas sticky top-0 z-20 flex h-13 items-center justify-between border-b px-4">
+      <header className="border-wiki-glass-line bg-wiki-glass-strong sticky top-0 z-20 flex h-13 items-center justify-between border-b px-4">
         <Link href="/panel" className="font-display text-wiki-title truncate text-lg font-bold">
           {es.app.name}
         </Link>

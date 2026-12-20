@@ -120,7 +120,7 @@ function List({
     <aside
       aria-label={es.shell.navigation}
       style={{ "--list-w": `${width}px` } as React.CSSProperties}
-      className={`bg-wiki-canvas flex-col md:relative md:z-20 md:w-[var(--list-w)] md:shrink-0 md:rounded-[var(--wiki-radius-panel)] ${shown} ${
+      className={`md:bg-wiki-glass max-md:bg-wiki-glass-strong md:border-wiki-glass-line flex-col md:relative md:z-20 md:w-[var(--list-w)] md:shrink-0 md:rounded-[var(--wiki-radius-panel)] md:border ${shown} ${
         ws.sheet === "list"
           ? "max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-50 max-md:flex max-md:h-[80dvh] max-md:rounded-t-2xl"
           : "max-md:hidden"
@@ -381,7 +381,7 @@ function Strip({ className, onExpand }: { className: string; onExpand: () => voi
   return (
     <aside
       aria-label={es.panels.listStrip}
-      className={`bg-wiki-canvas hidden w-13 shrink-0 flex-col items-center gap-1 overflow-y-auto rounded-[var(--wiki-radius-panel)] py-1 ${className}`}
+      className={`bg-wiki-glass border-wiki-glass-line hidden w-13 shrink-0 flex-col items-center gap-1 overflow-y-auto rounded-[var(--wiki-radius-panel)] border py-1 ${className}`}
     >
       <IconButton icon={SidebarSimpleIcon} label={es.panels.expandList} onClick={onExpand} />
       <hr className="border-wiki-border my-0.5 w-6" />

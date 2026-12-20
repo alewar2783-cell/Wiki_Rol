@@ -109,7 +109,7 @@ export function Menu({
           onClick={(event) => {
             if (!keepOpen && (event.target as Element).closest("a[href], button")) setOpen(false);
           }}
-          className={`bg-wiki-panel border-wiki-border absolute z-50 max-h-[min(36rem,75dvh)] max-w-[calc(100vw-1rem)] overflow-y-auto rounded-lg border p-1.5 text-[15px] shadow-[0_16px_44px_rgb(0_0_0/0.65)] ${width} ${
+          className={`wiki-float absolute z-50 max-h-[min(36rem,75dvh)] max-w-[calc(100vw-1rem)] overflow-y-auto p-1.5 text-[15px] ${width} ${
             align === "right"
               ? "right-0"
               : align === "right-then-left"
@@ -162,4 +162,4 @@ export function MenuOption({
 export const MenuLabel = ({ children }: { children: ReactNode }) => (
   <p className="text-wiki-muted px-2.5 pt-2 pb-1 text-[12.5px] font-semibold">{children}</p>
 );
-export const MenuSeparator = () => <hr className="border-wiki-border my-1.5 opacity-70" />;
+export const MenuSeparator = () => <hr className="border-wiki-line my-1.5" />;
