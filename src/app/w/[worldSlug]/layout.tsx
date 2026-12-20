@@ -13,7 +13,7 @@ import { getWorldTree } from "@/server/queries/pages";
 import { getTemplates } from "@/server/queries/templates";
 import { getCurrentProfile } from "@/server/queries/profile";
 import { getViewAs } from "@/server/queries/view-as";
-import { getWorkspaceCards } from "@/server/queries/workspace";
+import { getWorkspaceCards, splitDiaries } from "@/server/queries/workspace";
 import { getWorldContext, listMyWorlds } from "@/server/queries/worlds";
 import { buildThemeCss } from "@/lib/theme/css";
 import { FACTORY_THEME } from "@/lib/theme/defaults";
@@ -72,10 +72,13 @@ async function WorldFrame({
     listMyWorlds(),
     getCurrentProfile(),
   ]);
+  // Los diarios no van en la Wiki: se separan del árbol y se listan en Personajes
+  const { tree: wikiTree, diaries } = await splitDiaries(world.id, tree);
   const { cards, sections } = await getWorkspaceCards({
     world,
     viewAs,
-    tree,
+    tree: wikiTree,
+    diaries,
     hasSimulator: !!combat && combat.system !== "none",
   });
   // El tema (F7): el del mundo con lo que cambia la campaña del contexto. Si la persona prefiere el aspecto estándar,
@@ -94,7 +97,7 @@ async function WorldFrame({
         stamp={crypto.randomUUID()}
         cards={cards}
         sections={sections}
-        list={{ tree, create: editing ? { worldId: world.id, templates } : null }}
+        list={{ tree: wikiTree, create: editing ? { worldId: world.id, templates } : null }}
         bar={{
           context: isGm
             ? (world.currentPlaythrough?.name ?? es.panels.noPlaythrough)

@@ -51,7 +51,11 @@ export function EmptyCenter({ create }: { create: EmptyCreate | null }) {
           {manage ? es.panels.center.gmHint : es.panels.center.playerHint}
         </p>
       </div>
-      {manage && create && <NewPageButton worldId={create.worldId} templates={create.templates} />}
+      {manage && create && (
+        <div className="flex flex-col items-center">
+          <NewPageButton worldId={create.worldId} templates={create.templates} />
+        </div>
+      )}
       <ul className="flex flex-wrap justify-center gap-3">
         {unique.map((one) => {
           const Icon = KIND_ICONS[one.kind];

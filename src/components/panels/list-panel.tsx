@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { FilePlusIcon } from "@/components/icons/file-plus";
+import { CaretRightIcon } from "@/components/icons/caret-right";
 import { FolderPlusIcon } from "@/components/icons/folder-plus";
 import { GraphIcon } from "@/components/icons/graph";
 import { HouseSimpleIcon } from "@/components/icons/house-simple";
@@ -314,7 +315,7 @@ function Groups({
   hit,
   query,
 }: {
-  groups: { title: string; cards: Card[] }[];
+  groups: { title: string; cards: Card[]; folder?: boolean }[];
   hit: (card: Card) => boolean;
   query: string;
 }) {
@@ -323,16 +324,29 @@ function Groups({
     .filter((group) => group.cards.length > 0);
   if (visible.length === 0)
     return <Nothing>{query ? es.panels.noMatch(query) : es.panels.empty}</Nothing>;
-  return visible.map((group) => (
-    <section key={group.title} aria-label={group.title}>
-      <h3 className="text-wiki-muted px-2 pt-2.5 pb-1 text-[12.5px] font-semibold">
-        {group.title}
-      </h3>
-      {group.cards.map((card) => (
-        <CardRow key={card.href} card={card} />
-      ))}
-    </section>
-  ));
+  return visible.map((group) =>
+    group.folder ? (
+      // Carpeta: cerrada, salvo que se esté buscando (así se ve lo que coincide)
+      <details key={group.title} open={query !== ""} className="group">
+        <summary className="text-wiki-muted hover:text-wiki-text flex cursor-pointer list-none items-center gap-1.5 px-2 pt-2.5 pb-1 text-[12.5px] font-semibold [&::-webkit-details-marker]:hidden">
+          <CaretRightIcon size={12} className="transition-transform group-open:rotate-90" />
+          {group.title}
+        </summary>
+        {group.cards.map((card) => (
+          <CardRow key={card.href} card={card} />
+        ))}
+      </details>
+    ) : (
+      <section key={group.title} aria-label={group.title}>
+        <h3 className="text-wiki-muted px-2 pt-2.5 pb-1 text-[12.5px] font-semibold">
+          {group.title}
+        </h3>
+        {group.cards.map((card) => (
+          <CardRow key={card.href} card={card} />
+        ))}
+      </section>
+    ),
+  );
 }
 
 const quickRow =

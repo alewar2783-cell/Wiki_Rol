@@ -2896,6 +2896,8 @@ QUÉ NO HACER
       mine: "Lo mío",
       party: "El grupo",
       reference: "Consulta",
+      sheets: "Fichas",
+      diaries: "Diarios",
       maps: "Mapas",
       quests: "Misiones",
       time: "Tiempo",
@@ -2992,6 +2994,12 @@ QUÉ NO HACER
       sessions: (count: number) => (count === 1 ? "sesión" : "sesiones"),
     },
     resize: "Cambiar el ancho de las ventanas",
+    canvas: {
+      label: "Lienzo del mundo",
+      empty: "Todavía no hay un lienzo para este mundo.",
+      create: "Crear lienzo",
+      open: "Abrir el lienzo",
+    },
     center: {
       label: "Sin ventanas abiertas",
       youAreIn: "Estás en",
