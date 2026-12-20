@@ -664,6 +664,8 @@ QUÉ NO HACER
       recognized:
         "Esto es una carpeta de Obsidian. Vamos a traer sus notas a la página de tu personaje.",
       title: "Traer mis notas de Obsidian",
+      done: (pages: number) =>
+        `Listo: ${pages} ${pages === 1 ? "página traída" : "páginas traídas"}, colgadas de la ficha. Nada es público: solo las ven el GM y quien juegue este personaje.`,
       where:
         "En una carpeta nueva colgada de la ficha de tu personaje, con las mismas carpetas que tenías en Obsidian, sus tablas, sus fotos y tus enlaces entre notas. Solo la ven el GM y quien juegue ese personaje. No se publica nada. No pasa por el diario.",
       objects: (n: number) =>

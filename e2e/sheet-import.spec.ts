@@ -191,8 +191,8 @@ test("el GM no tiene el botón ni la pantalla; el archivo de otra ficha no entra
   await expect(ana.getByText("Este archivo es de otra ficha.", { exact: false })).toBeVisible();
 });
 
-// Una carpeta de Obsidian (inventada) comprimida: la misma pantalla la reconoce, trae las notas al diario,
-// pasa el objeto al inventario y todo se puede deshacer.
+// Una carpeta de Obsidian (inventada) comprimida: la misma pantalla la reconoce, trae las notas colgadas de la ficha
+// (sin pasar por el diario, con tablas reales), pasa el objeto al inventario y todo se puede deshacer.
 test("Ana trae una carpeta de Obsidian desde la misma pantalla y la deshace", async ({
   browser,
 }) => {
@@ -202,7 +202,7 @@ test("Ana trae una carpeta de Obsidian desde la misma pantalla y la deshace", as
 
   const zip = zipSync({
     "Boveda/Mapa.md": strToU8(
-      "---\ntipo: lugar\n---\nEl camino lleva a [[Torre]].\n\n- [x] salir\n- [ ] llegar\n",
+      "---\ntipo: lugar\n---\nEl camino lleva a [[Torre]].\n\n- [x] salir\n- [ ] llegar\n\n| Tramo | Dias |\n| - | - |\n| Puente | 2 |\n",
     ),
     "Boveda/Torre.md": strToU8("---\ntipo: lugar\n---\nUna torre vieja. Vuelve a [[Mapa]]."),
     "Boveda/Objetos/Cuerda magica.md": strToU8(
@@ -222,14 +222,24 @@ test("Ana trae una carpeta de Obsidian desde la misma pantalla y la deshace", as
   await expect(ana.getByText("Se van a traer 2 páginas y 0 fotos.")).toBeVisible();
   await expect(ana.getByText(/1 nota es un objeto y se pasa a tu inventario/)).toBeVisible();
   await ana.getByRole("button", { name: "Traer todo" }).click();
-  await expect(ana.getByText("Listo: 2 páginas traídas.", { exact: false })).toBeVisible({
+  await expect(
+    ana.getByText("Listo: 2 páginas traídas, colgadas de la ficha.", { exact: false }),
+  ).toBeVisible({
     timeout: 30_000,
   });
   await expect(ana.getByText("1 objeto pasado a tu inventario.")).toBeVisible();
 
+  // La carpeta cuelga de la ficha (no del diario) y la tabla es una tabla real
+  await ana.getByRole("link", { name: "Abrir la carpeta" }).first().click();
+  await expect(ana.getByRole("navigation", { name: "Ruta" })).toContainText("Ficha de");
+  await expect(ana.getByRole("navigation", { name: "Ruta" })).not.toContainText("Diario");
+  await ana.goBack();
+
   // Se quita el objeto y se deshace la mudanza de las páginas
-  await ana.getByRole("button", { name: "Quitar los objetos que acabo de pasar" }).click();
-  await expect(ana.getByText("Objetos quitados del inventario.")).toBeVisible();
+  await ana
+    .getByRole("button", { name: "Quitar los objetos y tableros que acabo de pasar" })
+    .click();
+  await expect(ana.getByText("Objetos y tableros quitados.")).toBeVisible();
   await ana.getByRole("button", { name: "Deshacer esta mudanza" }).first().click();
   await expect(ana.getByText(/^Deshecho:/)).toBeVisible({ timeout: 30_000 });
 });
