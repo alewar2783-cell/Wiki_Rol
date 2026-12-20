@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { FilePlusIcon } from "@/components/icons/file-plus";
 import { CaretRightIcon } from "@/components/icons/caret-right";
 import { FolderPlusIcon } from "@/components/icons/folder-plus";
@@ -77,6 +77,7 @@ function List({
   const { worldSlug, main, isHome, state, update, open, home, goHome, cards, sections, ...ws } =
     useWorkspace();
   const [query, setQuery] = useState("");
+  const [width, setWidth] = useListWidth();
   const [kinds, setKinds] = useState<ReadonlySet<Card["kind"]>>(new Set());
   const [creating, setCreating] = useState<"page" | "folder" | null>(null);
   const section = sections.find((one) => one.id === ws.section) ?? sections[0];
@@ -111,12 +112,14 @@ function List({
   return (
     <aside
       aria-label={es.shell.navigation}
-      className={`bg-wiki-canvas flex-col md:relative md:z-20 md:w-64 md:shrink-0 md:rounded-[var(--wiki-radius-panel)] ${shown} ${
+      style={{ "--list-w": `${width}px` } as React.CSSProperties}
+      className={`bg-wiki-canvas flex-col md:relative md:z-20 md:w-[var(--list-w)] md:shrink-0 md:rounded-[var(--wiki-radius-panel)] ${shown} ${
         ws.sheet === "list"
           ? "max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-50 max-md:flex max-md:h-[80dvh] max-md:rounded-t-2xl"
           : "max-md:hidden"
       }`}
     >
+      <WidthHandle width={width} setWidth={setWidth} />
       <div className="flex h-14 shrink-0 items-center pr-1.5 pl-3.5 md:h-11">
         <h2 className="font-display text-wiki-title flex-1 truncate text-[19px] font-bold">
           {section?.title ?? es.panels.sections.wiki}
@@ -401,5 +404,69 @@ function Strip({ className, onExpand }: { className: string; onExpand: () => voi
         </Link>
       ))}
     </aside>
+  );
+}
+
+const WIDTH_KEY = "wiki:list-width";
+const MIN_LIST = 200;
+const MAX_LIST = 560;
+const DEFAULT_LIST = 256;
+
+const clampWidth = (value: number) => Math.min(MAX_LIST, Math.max(MIN_LIST, Math.round(value)));
+
+// El ancho de la lista se recuerda en este navegador: los árboles muy anidados (lo importado) necesitan más sitio
+function useListWidth() {
+  const [width, setWidthState] = useState(DEFAULT_LIST);
+  useEffect(() => {
+    const saved = Number(window.localStorage.getItem(WIDTH_KEY));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- leer lo guardado solo es posible en el navegador
+    if (saved) setWidthState(clampWidth(saved));
+  }, []);
+  const setWidth = (value: number) => {
+    const next = clampWidth(value);
+    setWidthState(next);
+    window.localStorage.setItem(WIDTH_KEY, String(next));
+  };
+  return [width, setWidth] as const;
+}
+
+function WidthHandle({ width, setWidth }: { width: number; setWidth: (value: number) => void }) {
+  const last = useRef<number | null>(null);
+  const current = useRef(width);
+  useEffect(() => {
+    current.current = width;
+  }, [width]);
+  return (
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={es.panels.resizeList}
+      aria-valuenow={width}
+      aria-valuemin={MIN_LIST}
+      aria-valuemax={MAX_LIST}
+      tabIndex={0}
+      onKeyDown={(event) => {
+        if (event.key === "ArrowLeft") setWidth(current.current - 24);
+        else if (event.key === "ArrowRight") setWidth(current.current + 24);
+        else return;
+        event.preventDefault();
+      }}
+      onPointerDown={(event) => {
+        last.current = event.clientX;
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }}
+      onPointerMove={(event) => {
+        if (last.current === null) return;
+        setWidth(current.current + event.clientX - last.current);
+        last.current = event.clientX;
+      }}
+      onPointerUp={() => {
+        last.current = null;
+      }}
+      onPointerCancel={() => {
+        last.current = null;
+      }}
+      className="hover:bg-wiki-accent/40 focus-visible:bg-wiki-accent/60 absolute inset-y-0 -right-1 z-10 hidden w-2 cursor-col-resize touch-none rounded md:block"
+    />
   );
 }

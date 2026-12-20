@@ -1,7 +1,7 @@
 "use client";
 
 import { PlusIcon } from "@/components/icons/plus";
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { es } from "@/i18n/es";
 import type { FormState } from "@/server/actions/worlds";
 
@@ -20,9 +20,25 @@ const initialState: FormState = { error: null };
 // sin salir de la portada del mundo.
 export function InlineCreateForm({ action, hidden, label, placeholder }: InlineCreateFormProps) {
   const [state, formAction, pending] = useActionState(action, initialState);
+  const formRef = useRef<HTMLFormElement>(null);
+  // Un segundo envío (doble clic, Enter repetido) no crea otra cosa mientras la primera sigue en marcha
+  const busy = useRef(false);
+
+  useEffect(() => {
+    busy.current = false;
+    if (state.done) formRef.current?.reset();
+  }, [state]);
 
   return (
-    <form action={formAction} className="flex flex-col gap-1">
+    <form
+      ref={formRef}
+      action={formAction}
+      onSubmit={(event) => {
+        if (busy.current) event.preventDefault();
+        else busy.current = true;
+      }}
+      className="flex flex-col gap-1"
+    >
       {Object.entries(hidden).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
@@ -44,6 +60,11 @@ export function InlineCreateForm({ action, hidden, label, placeholder }: InlineC
           {pending ? es.worlds.adding : label}
         </button>
       </div>
+      {state.done && !pending && (
+        <p aria-live="polite" className="text-wiki-muted text-xs">
+          {es.worlds.createdNamed(state.done)}
+        </p>
+      )}
       {state.error && (
         <p aria-live="polite" className="text-wiki-danger text-xs">
           {state.error}

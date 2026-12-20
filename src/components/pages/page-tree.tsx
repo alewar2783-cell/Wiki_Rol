@@ -226,7 +226,7 @@ function TreeList({
   onOpenBeside: ((href: string) => void) | undefined;
 }) {
   return (
-    <ul className={top ? "" : "border-wiki-border/60 ml-[18px] border-l pl-1.5"}>
+    <ul className={top ? "" : "border-wiki-border/60 ml-2 border-l pl-1"}>
       {nodes.map((node) => {
         const href = pageHref(worldSlug, node.id, node.title);
         const index = openPaths.findIndex((path) => isPagePath(path, worldSlug, node.id));
@@ -282,7 +282,9 @@ function TreeList({
                     worldSlug={worldSlug}
                   />
                 )}
-                <span className="min-w-0 flex-1 truncate">{node.title}</span>
+                <span className="min-w-0 flex-1 truncate" title={node.title}>
+                  {node.title}
+                </span>
                 {entries > 0 && (
                   <span
                     className="text-wiki-muted shrink-0 text-xs"

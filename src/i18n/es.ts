@@ -87,6 +87,7 @@ export const es = {
     participants: (count: number) => (count === 1 ? "1 personaje" : `${count} personajes`),
     add: "Añadir",
     adding: "Añadiendo…",
+    createdNamed: (name: string) => `Creada «${name}».`,
     membersTitle: "Miembros",
     campaignStatus: { planned: "Planeada", active: "En curso", finished: "Terminada" },
     playthroughStatus: { active: "En curso", paused: "En pausa", finished: "Terminada" },
@@ -3125,6 +3126,7 @@ QUÉ NO HACER
       sessions: (count: number) => (count === 1 ? "sesión" : "sesiones"),
     },
     resize: "Cambiar el ancho de las ventanas",
+    resizeList: "Ajustar el ancho de la lista",
     canvas: {
       label: "Lienzo del mundo",
       empty: "Todavía no hay un lienzo para este mundo.",

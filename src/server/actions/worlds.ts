@@ -7,7 +7,7 @@ import { slugify } from "@/lib/slug";
 import { createSupabaseServerClient } from "@/server/supabase";
 
 /** Resultado que muestran los formularios de mundos, campañas y partidas. */
-export type FormState = { error: string | null };
+export type FormState = { error: string | null; done?: string };
 
 function text(formData: FormData, field: string): string {
   const value = formData.get(field);
@@ -65,7 +65,7 @@ export async function createCampaign(_previous: FormState, formData: FormData): 
   if (error) return { error: dbErrorMessage(error.code) };
 
   refresh();
-  return { error: null };
+  return { error: null, done: name };
 }
 
 /** Crea una partida dentro de una campaña (solo el GM). */
@@ -79,11 +79,17 @@ export async function createPlaythrough(
   if (!name) return { error: es.worlds.errors.missingName };
 
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("playthroughs")
-    .insert({ world_id: worldId, campaign_id: campaignId, name });
+    .insert({ world_id: worldId, campaign_id: campaignId, name })
+    .select("id")
+    .single();
   if (error) return { error: dbErrorMessage(error.code) };
 
+  // Queda elegida: con el filtro por partida, una partida que no es la elegida no se vería en el inicio.
+  // Si esto falla, la partida ya existe; solo no queda elegida.
+  await supabase.rpc("set_current_playthrough", { p_world_id: worldId, p_playthrough_id: data.id });
+
   refresh();
-  return { error: null };
+  return { error: null, done: name };
 }
