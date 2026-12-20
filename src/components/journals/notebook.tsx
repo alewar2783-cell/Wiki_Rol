@@ -2,7 +2,7 @@
 
 import { CaretRightIcon } from "@/components/icons/caret-right";
 import { MagnifyingGlassIcon } from "@/components/icons/magnifying-glass";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { es } from "@/i18n/es";
 import { groupEntries, type JournalView, journalViews } from "@/lib/journal-groups";
 
@@ -27,6 +27,17 @@ export type NotebookEntry = {
   body: ReactNode;
 };
 
+const VIEW_KEY = "wiki-journal-view";
+const VIEW_EVENT = "wiki-journal-view-changed";
+function subscribeView(onChange: () => void) {
+  window.addEventListener(VIEW_EVENT, onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener(VIEW_EVENT, onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
+
 /** Sin tildes ni mayúsculas, como la búsqueda de la wiki. */
 function normalize(text: string) {
   return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -43,15 +54,18 @@ export function Notebook({
     () => new Set(initialOpenId ? [initialOpenId] : []),
   );
   const [query, setQuery] = useState("");
-  const [view, setView] = useState<JournalView>("none");
   // Cada jugador recuerda cómo lleva su diario (en este dispositivo)
-  useEffect(() => {
-    const saved = window.localStorage.getItem("wiki-journal-view");
-    if (journalViews.includes(saved as JournalView)) setView(saved as JournalView);
-  }, []);
+  const stored = useSyncExternalStore(
+    subscribeView,
+    () => window.localStorage.getItem(VIEW_KEY),
+    () => null,
+  );
+  const view: JournalView = journalViews.includes(stored as JournalView)
+    ? (stored as JournalView)
+    : "none";
   const changeView = (next: JournalView) => {
-    setView(next);
-    window.localStorage.setItem("wiki-journal-view", next);
+    window.localStorage.setItem(VIEW_KEY, next);
+    window.dispatchEvent(new Event(VIEW_EVENT));
   };
 
   // Lleva a la sección abierta (o a la del enlace #s-…), como un cuaderno abierto por la página
