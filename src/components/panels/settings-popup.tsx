@@ -3,6 +3,16 @@
 import { type ReactNode, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { CaretLeftIcon } from "@/components/icons/caret-left";
+import { DownloadSimpleIcon } from "@/components/icons/download-simple";
+import { FlagIcon } from "@/components/icons/flag";
+import { GearSixIcon } from "@/components/icons/gear-six";
+import type { IconComponent } from "@/components/icons/icon";
+import { PaletteIcon } from "@/components/icons/palette";
+import { ScrollIcon } from "@/components/icons/scroll";
+import { StackIcon } from "@/components/icons/stack";
+import { UserIcon } from "@/components/icons/user";
+import { UsersThreeIcon } from "@/components/icons/users-three";
+import { WarningIcon } from "@/components/icons/warning";
 import { XIcon } from "@/components/icons/x";
 import { es } from "@/i18n/es";
 import { useIsSidePanel } from "./panel-context";
@@ -15,7 +25,27 @@ import { useWorkspace } from "./workspace";
 
 const t = es.settings.popup;
 
-export type SettingsGroup = { id: string; label: string; content: ReactNode; danger?: boolean };
+export type SettingsGroup = {
+  id: string;
+  label: string;
+  content: ReactNode;
+  danger?: boolean;
+  /** El formulario que guarda el botón «Guardar» del pie (si el grupo tiene uno). */
+  formId?: string;
+};
+
+// El ícono de cada grupo del índice (el servidor no puede pasar componentes: se eligen acá por el id)
+const GROUP_ICONS: Record<string, IconComponent> = {
+  general: GearSixIcon,
+  campanas: FlagIcon,
+  personajes: UserIcon,
+  miembros: UsersThreeIcon,
+  reglas: ScrollIcon,
+  moldes: StackIcon,
+  aspecto: PaletteIcon,
+  datos: DownloadSimpleIcon,
+  peligro: WarningIcon,
+};
 
 const noSubscription = () => () => {};
 
@@ -81,7 +111,7 @@ export function SettingsPopup({
         aria-labelledby={titleId}
         tabIndex={-1}
         data-settings-popup
-        className="wiki-float relative flex h-dvh w-full flex-col overflow-hidden outline-none max-md:rounded-none md:h-[min(46rem,calc(100dvh-6rem))] md:max-w-5xl"
+        className="wiki-float wiki-surface relative flex h-dvh w-full flex-col overflow-hidden outline-none max-md:rounded-none max-md:bg-wiki-glass-strong md:h-auto md:max-h-[calc(100dvh-6rem)] md:max-w-5xl"
       >
         <header className="border-wiki-line flex h-13 shrink-0 items-center gap-2 border-b px-3">
           {!showIndex && (
@@ -123,27 +153,43 @@ export function SettingsPopup({
                   setCurrent(group.id);
                   setShowIndex(false);
                 }}
-                className={`hover:bg-wiki-hover aria-[current]:bg-wiki-selected aria-[current]:text-wiki-text rounded-wiki flex min-h-11 items-center px-3 text-left text-[14px] font-semibold md:min-h-9 ${
+                className={`hover:bg-wiki-hover aria-[current]:bg-wiki-selected aria-[current]:text-wiki-text rounded-wiki flex min-h-11 items-center gap-2.5 px-3 text-left text-[14px] font-semibold md:min-h-9 ${
                   group.danger ? "text-wiki-danger mt-auto" : "text-wiki-soft"
                 }`}
               >
+                {(() => {
+                  const Icon = GROUP_ICONS[group.id];
+                  return Icon && <Icon size={17} className="shrink-0" />;
+                })()}
                 {group.label}
               </button>
             ))}
           </nav>
-          {groups.map((group) => (
-            <section
-              key={group.id}
-              aria-label={group.label}
-              hidden={group.id !== active?.id}
-              className={`@container/panel min-w-0 flex-1 flex-col gap-4 overflow-y-auto p-4 md:p-6 ${
-                showIndex ? "max-md:hidden" : ""
-              } ${group.id === active?.id ? "flex" : ""}`}
-            >
-              <h3 className="text-[19px] font-bold">{group.label}</h3>
-              {group.content}
-            </section>
-          ))}
+          <div className={`min-w-0 flex-1 flex-col ${showIndex ? "hidden md:flex" : "flex"}`}>
+            {groups.map((group) => (
+              <section
+                key={group.id}
+                aria-label={group.label}
+                hidden={group.id !== active?.id}
+                className={`@container/panel min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 md:p-6 ${
+                  group.id === active?.id ? "flex" : ""
+                }`}
+              >
+                <h3 className="text-[19px] font-bold">{group.label}</h3>
+                {group.content}
+              </section>
+            ))}
+            <footer className="border-wiki-line flex shrink-0 justify-end gap-2 border-t px-4 py-3">
+              <button type="button" onClick={closeMe} className="btn">
+                {t.cancel}
+              </button>
+              {active?.formId && (
+                <button type="submit" form={active.formId} className="btn btn-primary">
+                  {t.save}
+                </button>
+              )}
+            </footer>
+          </div>
         </div>
       </div>
     </div>,

@@ -45,6 +45,8 @@ export type PlaythroughDetail = {
 export type MyParticipation = {
   id: string;
   label: string;
+  /** Solo el nombre del personaje («Tork»), para el selector de partida. */
+  characterName?: string;
   playthroughId?: string;
   /** Su ficha de partida, si tiene. */
   sheetId?: string | null;
@@ -285,6 +287,11 @@ export type WorldContext = {
   currentPlaythrough: { id: string; name: string; campaignId?: string } | null;
   /** Todas las partidas del mundo, para el selector del GM ("Campaña · Partida"). */
   playthroughOptions: { id: string; label: string }[];
+  /**
+   * Las partidas del selector de la barra (Campaña y Partida): todas para el GM; para el jugador, solo aquellas en las que
+   * tiene un personaje (RLS ya le esconde el resto).
+   */
+  selectorPlaythroughs: { id: string; name: string; campaignId: string; campaignName: string }[];
   /** Personajes en partidas, para "Ver como…" del GM ("Lyra · Los Lobos (Ana)"). */
   viewAsOptions: { id: string; label: string }[];
 };
@@ -359,6 +366,7 @@ export async function getWorldContext(slug: string): Promise<WorldContext | null
       .map((row) => ({
         id: row.id,
         label: `${row.characters.name} · ${row.playthroughs?.name ?? "—"}`,
+        characterName: row.characters.name,
         playthroughId: row.playthrough_id,
         sheetId: row.character_sheets[0]?.id ?? null,
         sheetPageId: row.pages?.id ?? null,
@@ -382,6 +390,23 @@ export async function getWorldContext(slug: string): Promise<WorldContext | null
           .map((row) => ({ id: row.id, label: `${row.campaigns?.name ?? "—"} · ${row.name}` }))
           .sort((a, b) => a.label.localeCompare(b.label, "es"))
       : [],
+    selectorPlaythroughs: playthroughs
+      .filter(
+        (row) =>
+          isGm || (myParticipationRows ?? []).some((part) => part.playthrough_id === row.id),
+      )
+      .sort(
+        (a, b) =>
+          // position es un índice fraccionario: se compara como texto, no según el idioma
+          compareText(a.campaigns?.position ?? "", b.campaigns?.position ?? "") ||
+          a.name.localeCompare(b.name, "es"),
+      )
+      .map((row) => ({
+        id: row.id,
+        name: row.name,
+        campaignId: row.campaign_id,
+        campaignName: row.campaigns?.name ?? "—",
+      })),
   };
 }
 
@@ -417,4 +442,8 @@ export async function getNotifyReveals(worldId: string): Promise<boolean> {
     .eq("id", worldId)
     .maybeSingle();
   return data?.notify_reveals ?? true;
+}
+
+function compareText(a: string, b: string) {
+  return a < b ? -1 : a > b ? 1 : 0;
 }

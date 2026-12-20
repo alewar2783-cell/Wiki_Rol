@@ -4,10 +4,9 @@ import { MentionPreview } from "@/components/links/mention-preview";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { WorldShell } from "@/components/shell/world-shell";
 import { AllPlaythroughsToggle } from "@/components/worlds/all-playthroughs-toggle";
-import { CurrentPlaythroughSwitcher } from "@/components/worlds/current-playthrough-switcher";
-import { ParticipationSwitcher } from "@/components/worlds/participation-switcher";
 import { ViewAsBanner } from "@/components/worlds/view-as-banner";
 import { ViewAsSwitcher } from "@/components/worlds/view-as-switcher";
+import { WorldSelector } from "@/components/worlds/world-selector";
 import { es } from "@/i18n/es";
 import { getWorldCombatSettings } from "@/server/queries/combat";
 import { getWorldTree } from "@/server/queries/pages";
@@ -126,22 +125,26 @@ async function WorldFrame({
           },
           switchers: (
             <>
-              {isGm ? (
-                <>
-                  <CurrentPlaythroughSwitcher
-                    worldId={world.id}
-                    options={world.playthroughOptions}
-                    currentId={world.currentPlaythrough?.id ?? null}
-                  />
-                  {world.currentPlaythrough && (
-                    <AllPlaythroughsToggle worldId={world.id} on={scope === null && !viewAs} />
-                  )}
-                </>
-              ) : (
-                <ParticipationSwitcher
-                  participations={world.myParticipations}
-                  activeId={world.activeParticipationId}
-                />
+              <WorldSelector
+                data={{
+                  worldId: world.id,
+                  isGm,
+                  worlds: worlds.map(({ slug, name }) => ({ slug, name })),
+                  currentSlug: world.slug,
+                  playthroughs: world.selectorPlaythroughs.map((one) => ({
+                    ...one,
+                    participations: world.myParticipations
+                      .filter((part) => part.playthroughId === one.id)
+                      .map((part) => ({ id: part.id, label: part.characterName ?? part.label })),
+                  })),
+                  currentPlaythroughId: isGm
+                    ? (world.currentPlaythrough?.id ?? null)
+                    : (active?.playthroughId ?? null),
+                  activeParticipationId: world.activeParticipationId,
+                }}
+              />
+              {isGm && world.currentPlaythrough && (
+                <AllPlaythroughsToggle worldId={world.id} on={scope === null && !viewAs} />
               )}
               {worldHasTheme && <ThemeToggle enabled={useThemes} />}
             </>

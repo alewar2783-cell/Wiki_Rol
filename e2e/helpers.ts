@@ -29,8 +29,11 @@ export const shown = (page: Page) => page.locator("article").filter({ visible: t
  * En el celular los dos viven en la hoja de «Partida, ajustes y cuenta». Si lo buscado ya está a la vista no hace nada.
  */
 export async function openContext(page: Page, target: "context" | "viewAs" = "context") {
-  const wanted = target === "viewAs" ? /^Ver como$/ : /^(Partida en curso|Jugando como)$/;
-  if (await page.getByLabel(wanted).filter({ visible: true }).count()) return;
+  const wanted =
+    target === "viewAs"
+      ? page.getByLabel(/^Ver como$/)
+      : page.getByRole("group", { name: "Partida", exact: true });
+  if (await wanted.filter({ visible: true }).count()) return;
   const opener = target === "viewAs" ? "Cambiar la vista" : "Cambiar de mundo o partida";
   await page
     .getByRole("button", { name: new RegExp(`^(${opener}|Partida, ajustes y cuenta)$`) })
@@ -133,35 +136,67 @@ export async function sheetHref(page: Page, character: string): Promise<string> 
   return href;
 }
 
+/** La columna «Partida» del selector de la barra (abrirlo antes con openContext). */
+const playthroughColumn = (page: Page) =>
+  page.getByRole("group", { name: "Partida", exact: true }).filter({ visible: true });
+
+/** La partida marcada en el selector («Los Lobos»), o "" si no hay ninguna. Abre el selector. */
+export async function currentPlaythrough(page: Page): Promise<string> {
+  await openContext(page);
+  const pressed = playthroughColumn(page).locator('button[aria-pressed="true"]');
+  return (await pressed.count()) ? ((await pressed.textContent()) ?? "").trim() : "";
+}
+
+/**
+ * Elige en el selector de la barra la partida que se llama así (o ninguna, con null: solo el GM) y espera a que el
+ * servidor la guarde. Si está en otra campaña, primero elige la campaña. Devuelve si hubo que cambiarla.
+ */
+export async function choosePlaythrough(page: Page, name: string | null): Promise<boolean> {
+  await page.waitForLoadState("networkidle");
+  if ((await currentPlaythrough(page)) === (name ?? "")) return false;
+  const column = playthroughColumn(page);
+  const target = column.getByRole("button", { name: name ?? "Sin partida en curso", exact: true });
+  if (!(await target.count())) {
+    const campaigns = page
+      .getByRole("group", { name: "Campaña", exact: true })
+      .filter({ visible: true })
+      .getByRole("button");
+    for (let i = 0; i < (await campaigns.count()) && !(await target.count()); i++) {
+      await campaigns.nth(i).click();
+    }
+  }
+  await Promise.all([
+    page.waitForResponse((response) => response.request().method() === "POST"),
+    target.click(),
+  ]);
+  return true;
+}
+
 /** El GM juega en «Los Lobos» (en una base limpia no hay partida en curso) para poder revelarle cosas. */
 export async function playLosLobos(gm: Page) {
   await gm.goto("/w/eldoria");
   // (con la página ya lista: elegir antes de tiempo no llega a guardarse)
   await gm.waitForLoadState("networkidle");
-  await openContext(gm);
-  const current = gm.getByLabel("Partida en curso");
-  if (!(await current.locator("option:checked").textContent())?.includes("Los Lobos")) {
-    await Promise.all([
-      gm.waitForResponse((response) => response.request().method() === "POST"),
-      current.selectOption({ label: "La guerra del norte · Los Lobos" }),
-    ]);
-    await gm.reload();
-  }
+  if (await choosePlaythrough(gm, "Los Lobos")) await gm.reload();
+  else await closeContext(gm);
 }
 
 /** Elige el personaje con el que se juega («Lyra · Los Lobos») y espera a que el servidor lo guarde. */
 export async function playAs(page: Page, label: string) {
-  await page.waitForLoadState("networkidle");
+  const [character, playthrough] = label.split(" · ") as [string, string];
+  await choosePlaythrough(page, playthrough);
   await openContext(page);
-  const select = page.getByLabel("Jugando como");
-  if ((await select.locator("option:checked").textContent())?.includes(label)) {
-    await closeContext(page);
-    return;
+  const button = page
+    .getByRole("group", { name: "Juegas como", exact: true })
+    .filter({ visible: true })
+    .getByRole("button", { name: character, exact: true });
+  await expect(button).toBeVisible();
+  if ((await button.getAttribute("aria-pressed")) !== "true") {
+    await Promise.all([
+      page.waitForResponse((response) => response.request().method() === "POST"),
+      button.click(),
+    ]);
   }
-  await Promise.all([
-    page.waitForResponse((response) => response.request().method() === "POST"),
-    select.selectOption({ label }),
-  ]);
   await closeContext(page);
 }
 

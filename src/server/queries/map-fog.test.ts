@@ -70,6 +70,7 @@ const baseWorld: WorldContext = {
   activeParticipationId: null,
   currentPlaythrough: null,
   playthroughOptions: [],
+  selectorPlaythroughs: [],
   viewAsOptions: [],
 };
 

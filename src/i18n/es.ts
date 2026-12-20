@@ -2071,6 +2071,9 @@ QUÉ NO HACER
     notifyReveals: "Avisar a los jugadores cuando les revelas algo",
     notifyRevealsHint:
       "Apágalo para revelar en silencio. Las respuestas a sus solicitudes se avisan siempre.",
+    notifyRevealsShort: "Avisar al revelar",
+    notifyRevealsOn: "Encendido: los jugadores reciben un aviso",
+    notifyRevealsOff: "Apagado: revelas en silencio",
   },
   // F5.2: bloques de ficha (SHEET-02..05)
   sheet: {
@@ -3190,6 +3193,9 @@ QUÉ NO HACER
       trashAndAudit: "Papelera y auditoría",
       openTrash: "Abrir la papelera",
       openAudit: "Abrir la auditoría",
+      cancel: "Cerrar",
+      save: "Guardar",
+      saving: "Guardando…",
     },
     link: "Ajustes",
     currentPlaythrough: "Partida en curso",
@@ -3300,6 +3306,16 @@ QUÉ NO HACER
     sectionsLabel: "Apartados",
     tabsLabel: "Mis pestañas",
     worldHome: "Inicio del mundo",
+    goWorldHome: "Ir al inicio del mundo",
+    // El selector de la flechita junto al nombre del mundo (tanda 4 del rediseño)
+    selector: {
+      world: "Mundo",
+      campaign: "Campaña",
+      playthrough: "Partida",
+      none: "Todavía no hay partidas.",
+      noneCurrent: "Sin partida en curso",
+      playingAs: "Juegas como",
+    },
     graph: "Grafo de vínculos",
     newFolder: "Nueva carpeta",
     collapseList: "Achicar la lista",

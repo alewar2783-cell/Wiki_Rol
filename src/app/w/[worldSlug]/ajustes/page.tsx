@@ -115,18 +115,16 @@ async function SettingsContent({
     {
       id: "general",
       label: t.groups.general,
+      formId: "ajustes-mundo",
       content: (
         <>
-          <Section title={es.settings.worldSection}>
-            <WorldSettingsForm
-              worldId={world.id}
-              name={world.name}
-              description={world.description}
-            />
-          </Section>
-          <Section title={es.notifications.settingsSection}>
-            <NotifyRevealsToggle worldId={world.id} value={notifyReveals} />
-          </Section>
+          <WorldSettingsForm
+            id="ajustes-mundo"
+            worldId={world.id}
+            name={world.name}
+            description={world.description}
+          />
+          <NotifyRevealsToggle worldId={world.id} value={notifyReveals} />
         </>
       ),
     },

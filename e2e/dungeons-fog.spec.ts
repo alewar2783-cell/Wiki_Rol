@@ -1,5 +1,5 @@
 import { expect, type Page, type Request, test } from "@playwright/test";
-import { openContext, person, playAsLyra, playLosLobos, watchLeaks } from "./helpers";
+import { choosePlaythrough, person, playAsLyra, playLosLobos, watchLeaks } from "./helpers";
 
 // Mazmorras (etapa 2b): el GM dirige con el pincel de niebla (Mostrar / Tapar, también sobre una sala revelada) y con las
 // fichas de jugadores (poner, arrastrar con y sin «Revelar al entrar», «Poner a todos», quitar). Todo queda guardado por
@@ -99,15 +99,7 @@ async function playPlaythrough(gm: Page, name: string) {
   await gm.goto("/w/eldoria");
   // (con la página ya lista: elegir antes de tiempo no llega a guardarse)
   await gm.waitForLoadState("networkidle");
-  await openContext(gm);
-  const current = gm.getByLabel("Partida en curso");
-  if ((await current.locator("option:checked").textContent())?.includes(name)) return;
-  const label = (await current.locator("option", { hasText: name }).first().textContent())!;
-  await Promise.all([
-    gm.waitForResponse((response) => response.request().method() === "POST"),
-    current.selectOption({ label }),
-  ]);
-  await gm.reload();
+  if (await choosePlaythrough(gm, name)) await gm.reload();
 }
 
 /** El punto de una casilla del plano en la pantalla (`fx`, `fy` = dónde dentro de la casilla: 0.5 es el centro). */

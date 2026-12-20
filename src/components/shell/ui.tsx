@@ -107,7 +107,9 @@ export function Menu({
           role="group"
           aria-label={label}
           onClick={(event) => {
-            if (!keepOpen && (event.target as Element).closest("a[href], button")) setOpen(false);
+            // keepOpen: el menú sigue abierto al elegir, salvo en lo marcado con data-menu-close (lo que lleva a otro lado)
+            const closer = keepOpen ? "[data-menu-close]" : "a[href], button";
+            if ((event.target as Element).closest(closer)) setOpen(false);
           }}
           className={`wiki-float absolute z-50 max-h-[min(36rem,75dvh)] max-w-[calc(100vw-1rem)] overflow-y-auto p-1.5 text-[15px] ${width} ${
             align === "right"

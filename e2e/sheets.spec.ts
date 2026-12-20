@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { closeDice, openContext, openDice } from "./helpers";
+import { closeDice, openContext, openDice, playAs } from "./helpers";
 
 // Fichas modulares: lo que hace una persona con su ficha, con los usuarios del seed. Ana juega a
 // Lyra (dueña de la ficha), Bruno a Tork (compañero: solo módulos públicos), y el GM ve todo.
@@ -16,14 +16,7 @@ async function signIn(page: Page, email: string) {
 /** La dirección de la ficha de Lyra: la del enlace "Ficha" de Ana. */
 async function lyraSheet(page: Page): Promise<string> {
   await page.goto("/w/eldoria");
-  await openContext(page);
-  const select = page.getByLabel("Jugando como");
-  if (!(await select.locator("option:checked").textContent())?.includes("Lyra")) {
-    await Promise.all([
-      page.waitForResponse((response) => response.request().method() === "POST"),
-      select.selectOption({ label: "Lyra · Los Lobos" }),
-    ]);
-  }
+  await playAs(page, "Lyra · Los Lobos");
   const href = await page
     .getByRole("link", { name: "Ficha", exact: true })
     .first()

@@ -1,13 +1,13 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
-  closeContext,
+  choosePlaythrough,
   closeDice,
-  openNow,
-  openWikiList,
   createPageFromList,
-  openContext,
   openDice,
+  openNow,
   openSheet,
+  openWikiList,
+  playAs,
   sheetHref,
   signIn,
   watchLeaks,
@@ -90,21 +90,6 @@ async function shareWithTork(section: Locator) {
   await share.getByLabel(/Tork/).check();
   await share.getByRole("button", { name: "Guardar" }).click();
   await expect(section.getByText("Compartida con Tork")).toBeVisible();
-}
-
-/** Elige la participación activa y espera a que el servidor la guarde. */
-async function playAs(page: Page, label: string) {
-  await openContext(page);
-  const select = page.getByLabel("Jugando como");
-  if ((await select.locator("option:checked").textContent())?.includes(label)) {
-    await closeContext(page);
-    return;
-  }
-  await Promise.all([
-    page.waitForResponse((response) => response.request().method() === "POST"),
-    select.selectOption({ label }),
-  ]);
-  await closeContext(page);
 }
 
 test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) => {
@@ -580,13 +565,7 @@ test("el GM inicia y termina la sesión y la partida lo ve al instante", async (
   await gm.goto("/w/eldoria");
   // (con la página ya lista: elegir antes de tiempo no llega a guardarse)
   await gm.waitForLoadState("networkidle");
-  await openContext(gm);
-  const current = gm.getByLabel("Partida en curso");
-  if (!(await current.locator("option:checked").textContent())?.includes("Los Lobos")) {
-    await Promise.all([
-      gm.waitForResponse((response) => response.request().method() === "POST"),
-      current.selectOption({ label: "La guerra del norte · Los Lobos" }),
-    ]);
+  if (await choosePlaythrough(gm, "Los Lobos")) {
     // El panel de dados vuelve a empezar al cambiar de partida: se abre con la página ya al día
     await gm.reload();
   }
@@ -703,13 +682,7 @@ test("DoD F5: en el móvil, Ana tira desde su ficha y todos lo ven bajo «Sesió
   await gm.goto("/w/eldoria");
   // (con la página ya lista: elegir antes de tiempo no llega a guardarse)
   await gm.waitForLoadState("networkidle");
-  await openContext(gm);
-  const current = gm.getByLabel("Partida en curso");
-  if (!(await current.locator("option:checked").textContent())?.includes("Los Lobos")) {
-    await Promise.all([
-      gm.waitForResponse((response) => response.request().method() === "POST"),
-      current.selectOption({ label: "La guerra del norte · Los Lobos" }),
-    ]);
+  if (await choosePlaythrough(gm, "Los Lobos")) {
     await gm.reload();
   }
   // (para tirar hace falta el panel de Dados: "Registro de tiradas" solo muestra el registro)
@@ -1043,13 +1016,7 @@ test("DoD v1.0: una noche de partida con diario, solicitudes y avisos, sin fugas
   await gm.goto("/w/eldoria");
   // (con la página ya lista: elegir antes de tiempo no llega a guardarse)
   await gm.waitForLoadState("networkidle");
-  await openContext(gm);
-  const current = gm.getByLabel("Partida en curso");
-  if (!(await current.locator("option:checked").textContent())?.includes("Los Lobos")) {
-    await Promise.all([
-      gm.waitForResponse((response) => response.request().method() === "POST"),
-      current.selectOption({ label: "La guerra del norte · Los Lobos" }),
-    ]);
+  if (await choosePlaythrough(gm, "Los Lobos")) {
     await gm.reload();
   }
   await openDice(gm);
