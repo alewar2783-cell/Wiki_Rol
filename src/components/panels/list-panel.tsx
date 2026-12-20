@@ -37,9 +37,11 @@ const MAX_FLAT = 200; // con cientos de entradas, la lista plana se corta y avis
 
 /** La lista de la izquierda: el mismo lugar para todos los apartados, con distinto recorte. */
 export function ListPanel({ tree, create }: ListPanelProps) {
-  const { state, update } = useWorkspace();
-  const shown = state.list === null ? "md:hidden wide:flex" : state.list ? "md:flex" : "md:hidden";
-  const strip = state.list === null ? "md:flex wide:hidden" : state.list ? "md:hidden" : "md:flex";
+  const { state, update, isHome } = useWorkspace();
+  // En el inicio del mundo la lista va cerrada (ahí están los números y los recientes) salvo que la abran a propósito
+  const list = isHome && state.list !== true ? false : state.list;
+  const shown = list === null ? "md:hidden wide:flex" : list ? "md:flex" : "md:hidden";
+  const strip = list === null ? "md:flex wide:hidden" : list ? "md:hidden" : "md:flex";
   const toggle = (list: boolean) => update((before) => ({ ...before, list }));
   return (
     <>
@@ -104,9 +106,14 @@ function List({
   }, [isHome, main, state.side, state.active]);
 
   const flat = needle !== "" || kinds.size > 0;
-  const found = isWiki && flat ? cards.filter((card) => !card.tool && hit(card)) : [];
+  const found =
+    isWiki && flat
+      ? cards.filter((card) => !card.tool && !card.apart && card.kind !== "sheet" && hit(card))
+      : [];
   if (sort === "az") found.sort((a, b) => a.title.localeCompare(b.title, "es"));
-  const available = [...new Set(cards.filter((card) => !card.tool).map((card) => card.kind))];
+  const available = [
+    ...new Set(cards.filter((card) => !card.tool && !card.apart).map((card) => card.kind)),
+  ];
   const graph = `${home}/grafo`;
 
   return (
