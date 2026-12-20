@@ -1,15 +1,37 @@
 "use client";
 
-import { LockSimpleIcon } from "@/components/icons/lock-simple";
+import { SparkleIcon } from "@/components/icons/sparkle";
 import Link from "next/link";
+import { useState } from "react";
 import { es } from "@/i18n/es";
-import { equipmentRows } from "@/lib/sheets/equipment";
+import { equipmentRows, shortText } from "@/lib/sheets/equipment";
 import { openItemHref, type SheetItem } from "@/lib/sheets/inventory";
 import type { ModuleContext } from "../sheet-module";
 
-// Cada objeto equipado con lo que hace, en una línea corta. Para quien no ve los efectos (un
-// compañero sin acceso) la lista no existe. Los renglones ocultos solo llegan al GM: se marcan con
-// candado, porque él sabe que existen.
+// Cada objeto equipado con lo que hace: su descripción, corta y con «ver más». Para quien no ve los
+// efectos (un compañero sin acceso) la lista no existe.
+
+function Description({ text }: { text: string }) {
+  const t = es.inventory;
+  const [open, setOpen] = useState(false);
+  if (!text) return <span className="text-wiki-muted">{t.noDescription}</span>;
+  const short = shortText(text);
+  return (
+    <span className="text-wiki-muted min-w-0 flex-1">
+      {open || !short.cut ? text : short.text}
+      {short.cut && (
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+          className="text-wiki-link ml-1 hover:underline"
+        >
+          {open ? t.seeLess : t.seeMore}
+        </button>
+      )}
+    </span>
+  );
+}
 
 export function EquipmentEffects({
   items,
@@ -19,34 +41,26 @@ export function EquipmentEffects({
   context: ModuleContext;
 }) {
   const t = es.inventory;
-  const { effects } = context;
-  if (!effects) return null;
-  const rows = equipmentRows(items, context.liveLines, context.targets, effects.recipe);
+  if (!context.effects) return null;
+  const rows = equipmentRows(items, context.liveLines);
   if (rows.length === 0) return <p className="text-wiki-muted text-sm">{t.noEquipment}</p>;
   return (
     <ul className="divide-wiki-border divide-y text-sm">
       {rows.map((row) => (
-        <li
-          key={row.itemId}
-          className="flex flex-col gap-0.5 py-1.5 pane-sm:flex-row pane-sm:gap-3"
-        >
-          <Link
-            href={openItemHref(row.itemId)}
-            scroll={false}
-            className="text-wiki-link min-w-0 font-medium hover:underline pane-sm:w-2/5"
-          >
-            {row.name}
-          </Link>
-          <span className="text-wiki-muted min-w-0 flex-1">
-            {row.effects.length === 0
-              ? t.noEffects
-              : row.effects.map((effect, index) => (
-                  <span key={index} className="mr-2 inline-flex items-center gap-1">
-                    {effect.hidden && <LockSimpleIcon size={11} aria-label={t.hiddenEffect} />}
-                    {effect.text}
-                  </span>
-                ))}
+        <li key={row.itemId} className="flex flex-col gap-0.5 py-2 pane-sm:flex-row pane-sm:gap-4">
+          <span className="flex min-w-0 items-center gap-1 pane-sm:w-2/5">
+            <Link
+              href={openItemHref(row.itemId)}
+              scroll={false}
+              className="text-wiki-link min-w-0 font-medium hover:underline"
+            >
+              {row.name}
+            </Link>
+            {row.hasBonus && (
+              <SparkleIcon size={13} role="img" aria-label={es.effects.editor.itemMark} />
+            )}
           </span>
+          <Description text={row.description} />
         </li>
       ))}
     </ul>

@@ -2,17 +2,21 @@
 
 import { DiceFiveIcon } from "@/components/icons/dice-five";
 import { EyeSlashIcon } from "@/components/icons/eye-slash";
+import { HeartFillIcon } from "@/components/icons/heart-fill";
+import { LightningFillIcon } from "@/components/icons/lightning-fill";
 import { LockSimpleIcon } from "@/components/icons/lock-simple";
 import { MinusIcon } from "@/components/icons/minus";
+import { PencilSimpleIcon } from "@/components/icons/pencil-simple";
 import { PlusIcon } from "@/components/icons/plus";
 import { SlidersHorizontalIcon } from "@/components/icons/sliders-horizontal";
 import { TrashIcon } from "@/components/icons/trash";
-import { type KeyboardEvent, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
 import { es } from "@/i18n/es";
 import type { EffectRecipe } from "@/lib/sheets/effects-recipe";
 import type { EffectOutcome } from "@/server/actions/effects";
 import { type Breakdown, type EffectTarget, effectNumberText } from "@/lib/sheets/effects";
 import { atLeastZero } from "@/lib/sheets/inventory";
+import { parseShortcuts, shortcutText } from "@/lib/sheets/layout-prefs";
 import {
   applyIncomingValue,
   type FieldDisplay,
@@ -23,6 +27,7 @@ import type { EditableLine, EffectLineInput } from "./effects/effect-lines-model
 import { EffectMark } from "./effects/effect-mark";
 import { SheetStatusEffects, templateEffectsOf } from "./effects/status-effects";
 import { NegativeMark } from "./abilities/negative-mark";
+import { useSheetLayout } from "./use-sheet-layout";
 
 // Un campo de la ficha. Se edita en el lugar y se guarda solo al salir del campo (o con − y +).
 // Mientras alguien escribe, un aviso en tiempo real no pisa lo que está escribiendo.
@@ -54,6 +59,10 @@ const box =
 const iconButton =
   "text-wiki-muted hover:text-wiki-text hover:bg-wiki-hover rounded-wiki p-1 disabled:opacity-40";
 
+/** El valor grande de una tarjeta: se escribe encima, sin caja. */
+const bigInput =
+  "hover:bg-wiki-hover focus:bg-wiki-panel rounded-wiki -mx-1 w-full min-w-0 border-0 bg-transparent px-1 font-display font-bold tabular-nums outline-none";
+
 export function NumberBox({
   label,
   value,
@@ -61,6 +70,7 @@ export function NumberBox({
   min,
   onCommit,
   onInvalid,
+  className,
 }: {
   label: string;
   value: unknown;
@@ -69,6 +79,8 @@ export function NumberBox({
   min?: number;
   onCommit: (value: number | null) => void;
   onInvalid: () => void;
+  /** Otro aspecto (por ejemplo, sin borde dentro de una pastilla). */
+  className?: string;
 }) {
   const incoming = numberText(value);
   const [focused, setFocused] = useState(false);
@@ -107,7 +119,7 @@ export function NumberBox({
         if (parsed.ok) onCommit(parsed.value);
         else onInvalid();
       }}
-      className={`${box} w-16 text-right tabular-nums`}
+      className={className ?? `${box} w-16 text-right tabular-nums`}
     />
   );
 }
@@ -118,12 +130,17 @@ export function TextBox({
   disabled,
   multiline,
   onCommit,
+  className,
+  autoFocus,
 }: {
   label: string;
   value: string;
   disabled: boolean;
   multiline: boolean;
   onCommit: (value: string) => void;
+  /** Otro aspecto (por ejemplo, sin borde dentro de una pastilla). */
+  className?: string;
+  autoFocus?: boolean;
 }) {
   const [focused, setFocused] = useState(false);
   const [draft, setDraft] = useState(value);
@@ -131,6 +148,7 @@ export function TextBox({
   const shared = {
     "aria-label": label,
     disabled,
+    autoFocus,
     value: applyIncomingValue(focused, draft, value),
     onFocus: () => {
       setDraft(value);
@@ -147,7 +165,7 @@ export function TextBox({
       {...shared}
       rows={4}
       onChange={(event) => setDraft(event.target.value)}
-      className={`${box} w-full resize-y`}
+      className={className ?? `${box} w-full resize-y`}
     />
   ) : (
     <input
@@ -156,7 +174,7 @@ export function TextBox({
       onKeyDown={(event) => {
         if (event.key === "Enter") event.currentTarget.blur();
       }}
-      className={`${box} w-full min-w-0 pane-sm:w-44`}
+      className={className ?? `${box} w-full min-w-0 pane-sm:w-44`}
     />
   );
 }
@@ -217,57 +235,175 @@ function RollButton({ label, formula }: { label: string; formula: string }) {
 
 const MAX_PIPS = 40;
 
-/** Una cifra cualquiera para sumar o restar de golpe (restarse 300 de vida sin tocar el «−» 300 veces). */
-function QuickDelta({
+/** El color de un recurso: la vida en rojo, el maná en azul y el resto con el acento del tema. */
+export function resourceTone(key: string): "hp" | "mp" | "other" {
+  if (/^(vida|hp|pv|salud)/.test(key)) return "hp";
+  if (/^(mana|mp|pm|magia)/.test(key)) return "mp";
+  return "other";
+}
+
+const TONE_COLOR = {
+  hp: "var(--wiki-danger)",
+  mp: "var(--wiki-link)",
+  other: "var(--wiki-accent)",
+} as const;
+
+/** La barra de un recurso, con el color de su tipo y un degradado hacia el fondo. */
+export function ResourceBar({
   label,
   current,
+  limit,
+  tone,
+  thin = false,
+}: {
+  label: string;
+  current: number;
+  limit: number;
+  tone: keyof typeof TONE_COLOR;
+  thin?: boolean;
+}) {
+  const color = TONE_COLOR[tone];
+  return (
+    <div
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={limit}
+      aria-valuenow={current}
+      className={`bg-wiki-bg ring-wiki-hover relative overflow-hidden rounded-full ring-1 ring-inset ${thin ? "h-[7px]" : "h-3"}`}
+    >
+      <div
+        className="h-full rounded-full transition-[width]"
+        style={{
+          width: `${Math.min(100, Math.max(0, (current / limit) * 100))}%`,
+          background: `linear-gradient(90deg, color-mix(in srgb, ${color} 40%, var(--wiki-bg)), ${color})`,
+        }}
+      />
+    </div>
+  );
+}
+
+/**
+ * Sumar y restar: un campo con la cantidad, «−» y «+» a los costados, y atajos chicos debajo que cada
+ * jugador arma a su gusto con el lápiz (restarse 300 de vida sin tocar el «−» 300 veces).
+ */
+function ResourceDelta({
+  label,
+  current,
+  step,
+  layoutId,
+  fieldKey,
   onApply,
 }: {
   label: string;
   current: number | null;
+  step: number;
+  /** La ficha donde se recuerdan los atajos; sin ella no se editan. */
+  layoutId: string | null;
+  fieldKey: string;
   onApply: (value: number) => void;
 }) {
-  const [amount, setAmount] = useState("");
+  const t = es.sheets.quickDelta;
+  const layout = useSheetLayout(layoutId ?? "");
+  const shortcuts = layout.shortcuts(fieldKey);
+  const [amount, setAmount] = useState(numberText(step));
+  const [editing, setEditing] = useState<string | null>(null);
   const parsed = Number(amount.replace(",", "."));
   const valid = amount.trim() !== "" && Number.isFinite(parsed) && parsed > 0;
   const apply = (sign: 1 | -1) => {
     if (!valid) return;
-    onApply((current ?? 0) + sign * parsed);
-    setAmount("");
+    onApply(Math.round(((current ?? 0) + sign * parsed) * 1e6) / 1e6);
   };
+  const side =
+    "bg-wiki-panel text-wiki-muted hover:bg-wiki-hover rounded-wiki grid h-8 place-items-center font-bold disabled:opacity-40";
+  const draft = editing === null ? null : parseShortcuts(editing);
   return (
-    <form
-      className="flex items-center justify-end gap-1"
-      onSubmit={(event) => {
-        event.preventDefault();
-        apply(-1);
-      }}
-    >
-      <input
-        inputMode="decimal"
-        value={amount}
-        onChange={(event) => setAmount(event.target.value)}
-        aria-label={es.sheets.quickDelta.amount(label)}
-        placeholder={es.sheets.quickDelta.placeholder}
-        className={`${box} w-20 text-right tabular-nums`}
-      />
-      <button
-        type="button"
-        disabled={!valid}
-        onClick={() => apply(-1)}
-        className={`${box} hover:bg-wiki-hover`}
-      >
-        {es.sheets.quickDelta.subtract}
-      </button>
-      <button
-        type="button"
-        disabled={!valid}
-        onClick={() => apply(1)}
-        className={`${box} hover:bg-wiki-hover`}
-      >
-        {es.sheets.quickDelta.add}
-      </button>
-    </form>
+    <>
+      <div className="grid grid-cols-[34px_minmax(0,1fr)_34px] gap-1">
+        <button
+          type="button"
+          aria-label={es.sheets.decrease(label)}
+          disabled={!valid}
+          onClick={() => apply(-1)}
+          className={`${side} hover:text-wiki-danger`}
+        >
+          <MinusIcon size={14} aria-hidden />
+        </button>
+        <input
+          inputMode="decimal"
+          value={amount}
+          onChange={(event) => setAmount(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") apply(-1);
+          }}
+          aria-label={t.amount(label)}
+          placeholder={t.placeholder}
+          className="border-wiki-hover bg-wiki-panel focus:border-wiki-focus rounded-wiki h-8 min-w-0 border text-center font-bold tabular-nums"
+        />
+        <button
+          type="button"
+          aria-label={es.sheets.increase(label)}
+          disabled={!valid}
+          onClick={() => apply(1)}
+          className={`${side} hover:text-wiki-success`}
+        >
+          <PlusIcon size={14} aria-hidden />
+        </button>
+      </div>
+      {editing === null ? (
+        <div className="flex flex-wrap items-center gap-1" aria-label={t.shortcuts(label)}>
+          {shortcuts.map((value, index) => (
+            <button
+              key={`${index}:${value}`}
+              type="button"
+              aria-label={t.step(label, value)}
+              onClick={() => onApply(Math.round(((current ?? 0) + value) * 1e6) / 1e6)}
+              className="bg-wiki-bg text-wiki-muted hover:bg-wiki-hover hover:text-wiki-text h-[26px] rounded-[5px] px-2 text-xs font-semibold tabular-nums"
+            >
+              {shortcutText(value)}
+            </button>
+          ))}
+          {layoutId && (
+            <button
+              type="button"
+              aria-label={t.editShortcuts(label)}
+              title={t.editShortcuts(label)}
+              onClick={() => setEditing(shortcuts.map(shortcutText).join(", "))}
+              className={`${iconButton} grid size-[26px] place-items-center`}
+            >
+              <PencilSimpleIcon size={15} aria-hidden />
+            </button>
+          )}
+        </div>
+      ) : (
+        <form
+          className="flex items-center gap-1"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!draft) return;
+            layout.setShortcuts(fieldKey, draft);
+            setEditing(null);
+          }}
+        >
+          <input
+            autoFocus
+            value={editing}
+            onChange={(event) => setEditing(event.target.value)}
+            aria-label={t.shortcuts(label)}
+            title={t.shortcutsHint}
+            aria-invalid={draft === null}
+            className={`${box} h-[26px] min-w-0 flex-1 text-xs aria-invalid:border-wiki-danger`}
+          />
+          <button
+            type="submit"
+            disabled={!draft}
+            className="bg-wiki-panel hover:bg-wiki-hover rounded-wiki h-7 px-2 text-xs font-semibold disabled:opacity-50"
+          >
+            {t.done}
+          </button>
+        </form>
+      )}
+    </>
   );
 }
 
@@ -278,6 +414,8 @@ function ResourceControl({
   actions,
   maxBreakdown,
   onOpenBreakdown,
+  tools,
+  layoutId,
 }: {
   field: SheetField;
   display: FieldDisplay;
@@ -286,6 +424,8 @@ function ResourceControl({
   /** Cómo cambian los efectos el máximo, si lo cambian. */
   maxBreakdown: Breakdown | null;
   onOpenBreakdown: (breakdown: Breakdown) => void;
+  tools: ReactNode;
+  layoutId: string | null;
 }) {
   const current = asNumber(field.value.current);
   const max = asNumber(field.value.max);
@@ -295,31 +435,32 @@ function ResourceControl({
   const limit = Number.isFinite(shownMax) ? shownMax : field.formula ? 0 : (max ?? 0);
   const invalid = () => actions.onError(field.id, es.sheets.errors.invalid);
   const way = field.config.display ?? "bar";
+  const tone = resourceTone(field.key);
+  const Icon = tone === "hp" ? HeartFillIcon : tone === "mp" ? LightningFillIcon : null;
+  const bare =
+    "rounded-wiki border border-transparent bg-transparent px-1 tabular-nums hover:border-wiki-border focus:border-wiki-focus";
   return (
-    <div className="flex w-full flex-col gap-1">
-      <div className="flex items-center justify-between gap-1">
-        <span className="text-sm">{field.label}</span>
+    <div className="flex w-full flex-col gap-[5px]">
+      <div className="flex items-center justify-between gap-2">
+        <span className="flex min-w-0 items-center gap-1.5 text-sm font-semibold">
+          {Icon && <Icon size={18} aria-hidden style={{ color: TONE_COLOR[tone] }} />}
+          <span className="truncate">{field.label}</span>
+        </span>
         {canEdit ? (
-          <span className="flex items-center gap-1">
-            <Stepper
-              label={field.label}
-              disabled={false}
-              current={current}
-              step={field.config.step ?? 1}
-              onStep={(value) => actions.onChange(field.id, { current: value })}
-            />
+          <span className="flex items-baseline gap-0.5 tabular-nums">
             <NumberBox
               label={field.label}
               value={current}
               disabled={false}
               onCommit={(value) => actions.onChange(field.id, { current: value })}
               onInvalid={invalid}
+              className={`${bare} h-7 w-[58px] text-right text-lg font-bold`}
             />
-            <span className="text-wiki-muted">/</span>
+            <span className="text-wiki-muted text-[13px] font-semibold">/</span>
             {display.kind === "locked" ? (
               <LockSimpleIcon size={12} aria-label={es.sheets.locked} />
             ) : field.formula ? (
-              <span className="tabular-nums">
+              <span className="text-wiki-muted text-[13px] font-semibold">
                 {display.kind === "value" ? numberText(limit) : "—"}
               </span>
             ) : (
@@ -329,6 +470,7 @@ function ResourceControl({
                 disabled={false}
                 onCommit={(value) => actions.onChange(field.id, { max: value })}
                 onInvalid={invalid}
+                className={`${bare} text-wiki-muted h-6 w-11 text-[13px] font-semibold`}
               />
             )}
             {maxBreakdown && (
@@ -340,9 +482,10 @@ function ResourceControl({
               </>
             )}
             <NegativeMark current={current} />
+            {tools}
           </span>
         ) : (
-          <span className="flex items-center gap-1 text-sm tabular-nums">
+          <span className="flex items-center gap-1 text-xl font-bold tabular-nums">
             {display.kind === "value" && display.text}
             {display.kind === "locked" && (
               <LockSimpleIcon size={12} aria-label={es.sheets.locked} />
@@ -353,27 +496,18 @@ function ResourceControl({
           </span>
         )}
       </div>
+      {way === "bar" && limit > 0 && (
+        <ResourceBar label={field.label} current={current ?? 0} limit={limit} tone={tone} />
+      )}
       {canEdit && (
-        <QuickDelta
+        <ResourceDelta
           label={field.label}
           current={current}
+          step={field.config.step ?? 1}
+          layoutId={layoutId}
+          fieldKey={field.key}
           onApply={(value) => actions.onChange(field.id, { current: value })}
         />
-      )}
-      {way === "bar" && limit > 0 && (
-        <div
-          role="progressbar"
-          aria-label={field.label}
-          aria-valuemin={0}
-          aria-valuemax={limit}
-          aria-valuenow={current ?? 0}
-          className="bg-wiki-hover h-1.5 overflow-hidden rounded-full"
-        >
-          <div
-            className="bg-wiki-accent h-full"
-            style={{ width: `${Math.min(100, Math.max(0, ((current ?? 0) / limit) * 100))}%` }}
-          />
-        </div>
       )}
       {way === "pips" && limit > 0 && (
         <div className="flex flex-wrap gap-1">
@@ -509,6 +643,8 @@ export function SheetFieldView({
   maxBreakdown,
   onOpenBreakdown,
   statusEffects,
+  layoutId = null,
+  stacked = false,
 }: {
   field: SheetField;
   display: FieldDisplay;
@@ -527,6 +663,10 @@ export function SheetFieldView({
   onOpenBreakdown: (breakdown: Breakdown) => void;
   /** Solo un estado: sus efectos en esta ficha. */
   statusEffects: StatusEffectsProps | null;
+  /** La ficha donde se recuerda lo de cada jugador (los atajos de un recurso). */
+  layoutId?: string | null;
+  /** En una tarjeta: el nombre arriba, chico, y el valor abajo, grande. */
+  stacked?: boolean;
 }) {
   const invalid = () => actions.onError(field.id, es.sheets.errors.invalid);
   // El dueño cambia lo propio; lo del molde, solo el GM
@@ -544,6 +684,9 @@ export function SheetFieldView({
     ) : null;
 
   let control;
+  // En una tarjeta, el valor grande (lo que no lo tiene usa el control de siempre)
+  let big: ReactNode = null;
+  let roll: ReactNode = null;
   switch (field.kind) {
     case "number": {
       const fromFormula = Boolean(field.formula);
@@ -558,6 +701,33 @@ export function SheetFieldView({
       const overridden = display.kind === "value" && display.overridden;
       // Con efectos, lo que se edita es la base; el resultado se muestra aparte, con su marca
       const shown = breakdown ? breakdown.base : display.kind === "value" ? display.number : null;
+      roll = rollFormula && !unit ? <RollButton label={field.label} formula={rollFormula} /> : null;
+      if (stacked && display.kind !== "locked") {
+        big = (
+          <span className="flex items-baseline gap-1.5">
+            {canEdit ? (
+              <NumberBox
+                label={field.label}
+                value={shown}
+                disabled={false}
+                min={isCoin ? 0 : undefined}
+                onCommit={(value) => actions.onChange(field.id, patch(value))}
+                onInvalid={invalid}
+                className={bigInput}
+              />
+            ) : (
+              <span>{display.kind === "value" ? display.text : ""}</span>
+            )}
+            {breakdown && (
+              <span className="text-wiki-success flex items-center gap-1 text-sm">
+                → {effectNumberText(breakdown.result)}
+                <EffectMark breakdown={breakdown} onOpen={onOpenBreakdown} />
+              </span>
+            )}
+            {unit && <span className="text-wiki-muted text-xs font-normal">{unit}</span>}
+          </span>
+        );
+      }
       control =
         display.kind === "locked" ? (
           <LockSimpleIcon size={14} aria-label={es.sheets.locked} className="text-wiki-muted" />
@@ -611,7 +781,7 @@ export function SheetFieldView({
     }
     case "resource":
       return (
-        <div className="flex items-start gap-1 py-1">
+        <div className="flex flex-col gap-1">
           <ResourceControl
             field={field}
             display={display}
@@ -619,8 +789,9 @@ export function SheetFieldView({
             actions={actions}
             maxBreakdown={maxBreakdown}
             onOpenBreakdown={onOpenBreakdown}
+            tools={tools}
+            layoutId={layoutId}
           />
-          {tools}
           {error && <FieldError message={error} />}
         </div>
       );
@@ -708,6 +879,20 @@ export function SheetFieldView({
           </div>
         );
       }
+      if (stacked) {
+        big = canEdit ? (
+          <TextBox
+            label={field.label}
+            value={text}
+            disabled={false}
+            multiline={false}
+            onCommit={(value) => actions.onChange(field.id, { text: value })}
+            className={`${bigInput} text-[17px]`}
+          />
+        ) : (
+          <span className="text-[17px]">{text}</span>
+        );
+      }
       control = canEdit ? (
         <TextBox
           label={field.label}
@@ -759,6 +944,26 @@ export function SheetFieldView({
         </div>
       );
     }
+  }
+
+  if (stacked) {
+    return (
+      <div className="flex flex-col gap-1">
+        <div className="flex min-h-6 items-center justify-between gap-1">
+          <span className="text-wiki-muted flex min-w-0 items-center gap-1 text-[10.5px] font-bold tracking-[.08em] uppercase">
+            <span className="truncate">{field.label}</span>
+            {field.isHidden && <EyeSlashIcon size={12} aria-label={es.sheets.hidden} />}
+          </span>
+          <span className="flex shrink-0 items-center">
+            {roll}
+            {tools}
+          </span>
+        </div>
+        <div className="font-display text-[22px] leading-tight font-bold">{big ?? control}</div>
+        {display.kind === "error" && <FieldError message={display.message} />}
+        {error && <FieldError message={error} />}
+      </div>
+    );
   }
 
   return (

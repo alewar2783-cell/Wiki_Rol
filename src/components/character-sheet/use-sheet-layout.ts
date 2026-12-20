@@ -6,7 +6,9 @@ import {
   isFolded,
   layoutStorageKey,
   readLayout,
+  setShortcuts,
   type SheetLayoutPrefs,
+  shortcutsOf,
   toggleCompact,
   toggleFold,
   toggleSide,
@@ -59,5 +61,8 @@ export function useSheetLayout(sheetId: string) {
     compact: (key: string) => isCompact(prefs, key),
     toggleCompact: (key: string) => save((current) => toggleCompact(current, key)),
     toggleSide: () => save(toggleSide),
+    shortcuts: (key: string) => shortcutsOf(prefs, key),
+    setShortcuts: (key: string, values: readonly number[]) =>
+      save((current) => setShortcuts(current, key, values)),
   };
 }

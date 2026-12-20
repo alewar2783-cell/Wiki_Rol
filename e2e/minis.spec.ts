@@ -69,7 +69,7 @@ async function sheetOf(gm: Page, character: string): Promise<string> {
   return href as string;
 }
 
-type Tab = "Stats" | "Inventario" | "Habilidades" | "Mini-fichas";
+type Tab = "Estadísticas" | "Inventario" | "Habilidades" | "Mini-fichas";
 const subpages = (page: Page) => page.getByRole("navigation", { name: "Subpáginas de la ficha" });
 
 async function showTab(page: Page, tabName: Tab) {
@@ -78,7 +78,7 @@ async function showTab(page: Page, tabName: Tab) {
 }
 
 /** Abre una ficha (de un personaje o de una mini-ficha) y espera a que esté en vivo. */
-async function openSheet(page: Page, href: string, tabName: Tab = "Stats") {
+async function openSheet(page: Page, href: string, tabName: Tab = "Estadísticas") {
   await page.goto(href);
   await expect(page.locator("[data-live-sheet=on]")).toBeAttached({ timeout: 15_000 });
   await page.waitForLoadState("networkidle");
@@ -183,7 +183,7 @@ test("Mini-fichas 1. Ana crea una Invocación, le pone 2 rondas y se despide sol
   // En la ficha de Lyra pasan dos rondas: la segunda la despide con su aviso
   await ana.getByRole("link", { name: "Volver a la ficha de Lyra" }).click();
   await expect(ana.locator("[data-live-sheet=on]")).toBeAttached({ timeout: 15_000 });
-  await showTab(ana, "Stats");
+  await showTab(ana, "Estadísticas");
   await active(ana).getByRole("button", { name: "Pasó una ronda" }).click();
   await expect(ana.getByText(`Terminó: ${chispa}.`)).toHaveCount(0);
   await active(ana).getByRole("button", { name: "Pasó una ronda" }).click();
@@ -233,17 +233,17 @@ test("Mini-fichas 3. una habilidad de la mini-ficha cobra de su propia vida: Usa
   await panel.getByRole("link", { name: "Cerrar", exact: true }).click();
   await expect(panel).toHaveCount(0);
 
-  await showTab(ana, "Stats");
+  await showTab(ana, "Estadísticas");
   await expect(life(ana)).toHaveValue("9");
   await showTab(ana, "Habilidades");
   await ana.getByRole("button", { name: `Usar ${name}`, exact: true }).click();
   await expect(ana.getByRole("status").filter({ hasText: `Usaste ${name}` })).toBeVisible();
-  await showTab(ana, "Stats");
+  await showTab(ana, "Estadísticas");
   await expect(life(ana)).toHaveValue("7");
 
   await showTab(ana, "Habilidades");
   await abilitiesTab(ana).getByRole("button", { name: "Deshacer último uso" }).click();
-  await showTab(ana, "Stats");
+  await showTab(ana, "Estadísticas");
   await expect(life(ana)).toHaveValue("9");
 
   // Limpieza: la habilidad se borra

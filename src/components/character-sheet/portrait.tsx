@@ -45,14 +45,18 @@ export function Portrait({
   const picture = shown ? (
     // URL firmada que caduca en 1 h: next/image no la puede optimizar ni guardar en caché
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={shown.thumbUrl} alt={es.sheets.portrait(name)} className="size-full object-cover" />
+    <img
+      src={shown.thumbUrl}
+      alt={es.sheets.portrait(name)}
+      className="size-full object-cover object-[center_12%]"
+    />
   ) : (
     <span aria-hidden className="font-display text-wiki-muted text-3xl">
       {name.charAt(0)}
     </span>
   );
   const frame =
-    "ring-wiki-bg bg-wiki-bg rounded-wiki flex aspect-[3/4] w-20 shrink-0 items-center justify-center overflow-hidden shadow-lg ring-4 pane-md:w-28";
+    "ring-wiki-bg bg-wiki-hover flex aspect-[3/4] w-[118px] shrink-0 items-center justify-center overflow-hidden rounded-[var(--wiki-radius-panel)] shadow-2xl ring-[3px] pane-md:w-[190px]";
 
   if (!canEdit) return <div className={frame}>{picture}</div>;
   return (

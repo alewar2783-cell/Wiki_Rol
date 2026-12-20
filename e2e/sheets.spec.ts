@@ -161,25 +161,25 @@ test("las pestañas se recuerdan y se dividen en PC", async ({ page }) => {
   await openLive(page, await lyraSheet(page));
   const access = page.getByRole("navigation", { name: "Subpáginas de la ficha" });
   await access.getByRole("button", { name: "Notas" }).click();
-  await access.getByRole("button", { name: "Trasfondo" }).click();
-  await expect(page.getByRole("tabpanel", { name: "Trasfondo" })).toBeVisible();
-  await expect(page.getByRole("tabpanel", { name: "Stats" })).toBeHidden();
+  await access.getByRole("button", { name: "Información" }).click();
+  await expect(page.getByRole("tabpanel", { name: "Información" })).toBeVisible();
+  await expect(page.getByRole("tabpanel", { name: "Estadísticas" })).toBeHidden();
 
   await page.reload();
   await expect(page.getByRole("tab", { name: "Notas" })).toBeVisible();
-  await expect(page.getByRole("tabpanel", { name: "Trasfondo" })).toBeVisible();
+  await expect(page.getByRole("tabpanel", { name: "Información" })).toBeVisible();
 
   // Dos paneles a la vez en PC
   await page.getByRole("button", { name: "Ver Notas al lado" }).click();
-  await expect(page.getByRole("tabpanel", { name: "Trasfondo" })).toBeVisible();
+  await expect(page.getByRole("tabpanel", { name: "Información" })).toBeVisible();
   await expect(page.getByRole("tabpanel", { name: "Notas" })).toBeVisible();
 
   // En el celular se ve uno por vez, y no se ofrece dividir
   await page.setViewportSize({ width: 375, height: 812 });
-  await expect(page.getByRole("tabpanel", { name: "Trasfondo" })).toBeHidden();
+  await expect(page.getByRole("tabpanel", { name: "Información" })).toBeHidden();
   await expect(page.getByRole("tabpanel", { name: "Notas" })).toBeVisible();
-  await page.getByRole("tab", { name: "Stats" }).click();
-  await expect(page.getByRole("tabpanel", { name: "Stats" })).toBeVisible();
+  await page.getByRole("tab", { name: "Estadísticas" }).click();
+  await expect(page.getByRole("tabpanel", { name: "Estadísticas" })).toBeVisible();
   await expect(page.getByRole("tabpanel", { name: "Notas" })).toBeHidden();
   await expect(page.getByRole("button", { name: "Ver Notas al lado" })).toBeHidden();
 });
@@ -554,12 +554,12 @@ test("DoD Base: del unirse a la partida al molde aplicado", async ({ browser }) 
   await access.getByRole("button", { name: "Notas" }).click();
   await openLive(player, href);
   await expect(player.getByRole("tabpanel", { name: "Notas" })).toBeVisible();
-  await player.getByRole("button", { name: "Ver Stats al lado" }).click();
-  await expect(player.getByRole("tabpanel", { name: "Stats" })).toBeVisible();
+  await player.getByRole("button", { name: "Ver Estadísticas al lado" }).click();
+  await expect(player.getByRole("tabpanel", { name: "Estadísticas" })).toBeVisible();
   await expect(player.getByRole("tabpanel", { name: "Notas" })).toBeVisible();
   await player.setViewportSize({ width: 375, height: 812 });
   await expect(player.getByRole("tabpanel", { name: "Notas" })).toBeHidden();
-  await expect(player.getByRole("tabpanel", { name: "Stats" })).toBeVisible();
+  await expect(player.getByRole("tabpanel", { name: "Estadísticas" })).toBeVisible();
 
   await gm.context().close();
   await player.context().close();
