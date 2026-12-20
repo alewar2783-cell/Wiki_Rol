@@ -2,7 +2,7 @@ import { strToU8 } from "fflate";
 import { describe, expect, it } from "vitest";
 import { parseAiResponse } from "@/lib/sheets/import/validate";
 import { buildPlan } from "./plan";
-import { buildSheetPlan } from "./sheet";
+import { buildNotionSheetPlan, buildSheetPlan } from "./sheet";
 import type { Entry } from "./types";
 
 // Una exportación de Notion INVENTADA con la forma de una ficha de rol: estadísticas en tablas, dinero en
@@ -191,5 +191,63 @@ describe("la ficha sale de Notion sin IA", () => {
     const valores = (built.file as { valores: Record<string, unknown> }).valores;
     expect(valores.titulo).toEqual({ text: "La Primera Llama" });
     expect(valores.raza).toEqual({ text: "Elfa" });
+  });
+});
+
+describe("el árbol no repite la carpeta de la mudanza", () => {
+  const flat = buildNotionSheetPlan(buildPlan(entries), SHEET).plan;
+  const byTitle = (title: string) => flat.pages.find((p) => p.title === title)!;
+
+  it("las páginas de la raíz y de la carpeta «Información» cuelgan directo de la carpeta de la mudanza", () => {
+    for (const title of ["Estadísticas", "Inventario", "Habilidades y Rasgos"]) {
+      expect(byTitle(title).parentKey).toBeNull();
+    }
+    expect(flat.pages.some((p) => p.kind === "folder" && p.parentKey === null)).toBe(false);
+  });
+
+  it("la raíz se queda como página suelta solo si trae texto y sin hijos", () => {
+    const root = flat.pages.find((p) => p.title === "Heroína");
+    if (root) {
+      expect(root.blocks.length).toBeGreaterThan(0);
+      expect(flat.pages.some((p) => p.parentKey === root.key)).toBe(false);
+    }
+  });
+
+  it("padres antes que hijos", () => {
+    const at = (key: string) => flat.pages.findIndex((p) => p.key === key);
+    for (const page of flat.pages) if (page.parentKey) expect(at(page.parentKey)).toBeLessThan(at(page.key));
+  });
+});
+
+describe("carpetas sin id en el nombre (así vino una descarga real)", () => {
+  const A = id(21);
+  const B = id(22);
+  const C = id(23);
+  const mk = (files: Record<string, string>): Entry[] =>
+    Object.entries(files).map(([path, text]) => ({ path, data: strToU8(text) }));
+  const flat = buildNotionSheetPlan(
+    buildPlan(
+      mk({
+        [`Mundo ${A}.md`]: "Texto de la portada",
+        [`Mundo/Bestiario ${B}.md`]: "Bestias",
+        [`Mundo/Bestiario/Criaturas ${C}.csv`]: "\uFEFFNombre\nZombie\nLobo\n",
+        [`Mundo/Bestiario/Criaturas/Zombie ${id(24)}.md`]: "Lento",
+        [`Mundo/Bestiario/Criaturas/Lobo ${id(25)}.md`]: "Rápido",
+      }),
+    ),
+    SHEET,
+  ).plan;
+
+  it("la página es la carpeta: sus subpáginas cuelgan directo de la carpeta de la mudanza", () => {
+    expect(flat.pages.some((p) => p.kind === "folder")).toBe(false);
+    for (const title of ["Bestiario", "Zombie", "Lobo"]) {
+      const page = flat.pages.find((p) => p.title === title)!;
+      expect(page).toBeDefined();
+    }
+    const bestiario = flat.pages.find((p) => p.title === "Bestiario")!;
+    expect(bestiario.parentKey).toBeNull();
+    for (const title of ["Zombie", "Lobo"]) {
+      expect(flat.pages.find((p) => p.title === title)!.parentKey).toBe(bestiario.key);
+    }
   });
 });
