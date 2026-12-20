@@ -2,6 +2,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
   closeContext,
   closeDice,
+  openNow,
   openWikiList,
   createPageFromList,
   openContext,
@@ -250,6 +251,7 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   await openSheet(page, "Lyra");
   await page.waitForURL("**/fichas/**");
   await expect(page.locator('[data-live-sheet="on"]')).toBeAttached({ timeout: 15_000 });
+  await openNow(page);
   const stat = (label: string) => page.getByLabel(label, { exact: true }).filter({ visible: true });
   const resources = page.getByRole("region", { name: "Recursos" });
   await expect(stat("STR")).toHaveValue("16");
@@ -621,13 +623,19 @@ test("Ana usa su ficha y Bruno lo ve en directo; el GM crea la ficha de Tork", a
 
   // Bruno mira la ficha de Lyra (sus "Recursos" son públicos), pero no puede tocarla
   await bruno.goto(sheetPage);
-  const brunoVida = bruno.getByRole("region", { name: "Recursos" });
+  await openNow(bruno);
+  // (el resumen de «Ahora en juego» muestra la vida aunque el panel se pliegue al refrescar en directo)
+  const brunoVida = bruno
+    .getByRole("button", { name: /^Ahora en juego/ })
+    .filter({ visible: true })
+    .first();
   await expect(brunoVida).toContainText("9/10");
   await expect(bruno.getByRole("button", { name: "Restar a Vida" })).toHaveCount(0);
   await expect(bruno.locator('[data-live-sheet="on"]')).toHaveCount(1, { timeout: 15_000 });
 
   // Ana pierde un punto de vida: Bruno lo ve sin recargar
   await ana.goto(sheetPage);
+  await openNow(ana);
   await expect(ana.locator('[data-live-sheet="on"]')).toHaveCount(1, { timeout: 15_000 });
   const anaVida = ana.getByRole("region", { name: "Recursos" });
   await anaVida.getByRole("button", { name: "Restar a Vida" }).click();
@@ -719,6 +727,7 @@ test("DoD F5: en el móvil, Ana tira desde su ficha y todos lo ven bajo «Sesió
   await openSheet(ana, "Lyra", false);
   await ana.waitForURL("**/fichas/**");
   await expect(ana.locator('[data-live-sheet="on"]')).toBeAttached({ timeout: 15_000 });
+  await openNow(ana);
   await ana.getByRole("button", { name: "Tirar STR" }).first().tap();
   await expect(ana.getByRole("complementary", { name: "Dados" }).getByRole("status")).toContainText(
     "Tirar STR",
@@ -1165,6 +1174,7 @@ test("control: el GM sí recibe los CANARIO (el detector funciona)", async ({ pa
   // F5.2: el GM ve la ficha entera, y la fórmula con la Corrupción calculada (10 − 4)
   await page.goto("/w/eldoria/fichas");
   await page.getByRole("region", { name: "Los Lobos" }).getByRole("link", { name: "Lyra" }).click();
+  await openNow(page);
   await expect(
     page.getByLabel("Resistencia a la oscuridad", { exact: true }).filter({ visible: true }),
   ).toHaveValue("6");
