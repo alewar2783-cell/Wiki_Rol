@@ -22,10 +22,22 @@ async function pageOfPlaythrough(gm: Page, title: string, playthrough: string) {
   const value = await scope
     .locator("option", { hasText: `De la partida ${playthrough} (` })
     .getAttribute("value");
+  // La acción lleva el ámbito elegido en sus datos: se espera a ESA respuesta y no a otro envío cualquiera
   await Promise.all([
-    gm.waitForResponse((response) => response.request().method() === "POST"),
+    gm.waitForResponse(
+      (response) =>
+        response.request().method() === "POST" &&
+        (response.request().postData() ?? "").includes(value as string),
+    ),
     scope.selectOption(value as string),
   ]);
+  // Se espera a que quede guardado de verdad: se recarga hasta que la página muestre ese ámbito
+  await expect
+    .poll(async () => {
+      await gm.reload();
+      return gm.getByLabel(/Ámbito/).inputValue();
+    })
+    .toBe(value);
 }
 
 test("el GM ve solo la partida en curso y puede pedir todas", async ({ browser }) => {
