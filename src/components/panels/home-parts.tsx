@@ -21,7 +21,7 @@ const noSubscription = () => () => {};
 const SHOWN = 6;
 
 /** Lo último que abrió esta persona en este navegador. */
-export function Recents() {
+export function Recents({ title = es.panels.recents }: { title?: string }) {
   const { state, card } = useWorkspace();
   // El servidor no conoce los recientes ni la hora: se dibujan recién en el navegador
   const ready = useSyncExternalStore(
@@ -36,8 +36,8 @@ export function Recents() {
     })
     .slice(0, SHOWN);
   return (
-    <section aria-label={es.panels.recents}>
-      <h2 className="font-display mb-1 text-[22px] font-bold">{es.panels.recents}</h2>
+    <section aria-label={title}>
+      <h2 className="mb-1 text-[17px] font-bold">{title}</h2>
       {ready && items.length === 0 && (
         <p className="text-wiki-muted text-sm">{es.panels.recentsEmpty}</p>
       )}
@@ -77,11 +77,7 @@ export function NewPageButton({
       onClose={() => setOpen(false)}
     />
   ) : (
-    <button
-      type="button"
-      onClick={() => setOpen(true)}
-      className="bg-wiki-accent text-wiki-bg rounded-wiki flex min-h-11 items-center gap-2 self-start px-4 font-semibold md:min-h-10"
-    >
+    <button type="button" onClick={() => setOpen(true)} className="btn btn-primary self-start">
       <FilePlusIcon size={18} /> {es.pages.newPage}
     </button>
   );

@@ -1,14 +1,13 @@
 import { CrownIcon } from "@/components/icons/crown";
 import { UsersThreeIcon } from "@/components/icons/users-three";
-import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CreateWorldCanvas } from "@/components/boards/create-world-canvas";
-import { shortDate } from "@/components/worlds/campaigns-section";
 import { NewPageButton, Recents } from "@/components/panels/home-parts";
+import { NextSessionCard } from "@/components/panels/next-session";
+import { SessionList } from "@/components/panels/session-list";
 import { es } from "@/i18n/es";
-import { sessionName } from "@/lib/dice/log";
 import { BoardScreen } from "@/components/boards/board-screen";
 import { viewToSurface } from "@/lib/boards/surface";
 import { getBoard, listBoards } from "@/server/queries/boards";
@@ -21,7 +20,6 @@ import { getTemplates } from "@/server/queries/templates";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldBySlug, getWorldContext } from "@/server/queries/worlds";
 import { parseGraphParams } from "@/lib/graph/params";
-import { pageHref } from "@/lib/page-path";
 
 export const metadata: Metadata = { title: es.app.name };
 
@@ -78,7 +76,6 @@ async function WorldContent({ params }: { params: Promise<{ worldSlug: string }>
       : []),
     { value: currentSessions.length, label: es.panels.stats.sessions(currentSessions.length) },
   ];
-  const session = currentSessions[0];
 
   return (
     <div className="pane-lg:grid-cols-[minmax(17rem,22rem)_minmax(0,1fr)] mx-auto grid max-w-6xl gap-x-10 gap-y-8">
@@ -109,10 +106,17 @@ async function WorldContent({ params }: { params: Promise<{ worldSlug: string }>
           </dl>
         </header>
 
-        {session && (
-          <SessionCard worldSlug={world.slug} session={session} report={isGm && !viewAs} />
+        {/* Arriba la próxima sesión y abajo lo último que trabajaste (respuesta del dueño, 2026-12-20) */}
+        {current && (
+          <NextSessionCard
+            worldSlug={world.slug}
+            sessions={currentSessions}
+            report={isGm && !viewAs}
+          />
         )}
-        <Recents />
+        <Recents title={isGm && !viewAs ? es.panels.recents : es.panels.lastWorked} />
+        {/* Las sesiones de la partida: el único lugar donde un jugador llega a los resúmenes que puede ver */}
+        <SessionList worldSlug={world.slug} sessions={currentSessions} report={isGm && !viewAs} />
         {isGm && !viewAs && <NewPageButton worldId={world.id} templates={templates} />}
       </div>
 
@@ -127,44 +131,6 @@ async function WorldContent({ params }: { params: Promise<{ worldSlug: string }>
         />
       </div>
     </div>
-  );
-}
-
-/** La sesión en curso o la última de la partida actual. Lleva al resumen o, si es el GM, al informe. */
-function SessionCard({
-  worldSlug,
-  session,
-  report,
-}: {
-  worldSlug: string;
-  session: GameSession;
-  report: boolean;
-}) {
-  const href = session.summaryPageId
-    ? pageHref(worldSlug, session.summaryPageId)
-    : report
-      ? `/w/${worldSlug}/sesiones/${session.id}`
-      : null;
-  const body = (
-    <>
-      <span className="text-wiki-muted block text-[13.5px]">
-        {session.endedAt ? es.panels.lastSession : es.panels.sessionNow}
-      </span>
-      <span className="font-display block text-[19px] leading-snug font-bold">
-        {sessionName(session)}
-      </span>
-      <span className="text-wiki-text/85 block text-sm">{shortDate(session.startedAt)}</span>
-    </>
-  );
-  const box = `bg-wiki-panel rounded-wiki block border-l-[3px] px-4 py-3 ${
-    session.endedAt ? "border-wiki-border" : "border-wiki-accent"
-  }`;
-  return href ? (
-    <Link href={href} className={`${box} hover:bg-wiki-hover`}>
-      {body}
-    </Link>
-  ) : (
-    <div className={box}>{body}</div>
   );
 }
 

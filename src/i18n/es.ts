@@ -3355,6 +3355,16 @@ QUÉ NO HACER
       nothing: "Todavía no hay accesos. Elegí algo de la lista.",
     },
     sessionNow: "Sesión en curso",
+    // «Próxima sesión» del inicio (sistema v2): todavía no hay fecha agendada en la base
+    next: {
+      label: "Próxima sesión",
+      next: (number: number) => `Sesión ${number}`,
+      lastWas: (name: string, date: string) => `La última fue ${name}, el ${date}`,
+      first: "Todavía no jugaron ninguna sesión.",
+      open: "Ver la última sesión",
+    },
+    lastWorked: "Lo último que trabajaste",
+    sessionList: { title: "Sesiones", summary: "Resumen", report: "Informe" },
     lastSession: "Última sesión",
     recents: "Recientes",
     recentsEmpty: "Lo que abras va a aparecer acá.",
