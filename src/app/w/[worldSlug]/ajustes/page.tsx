@@ -29,6 +29,7 @@ import {
 import { removeMember, setCampaignStatus, setPlaythroughStatus } from "@/server/actions/settings";
 import { trashCampaign, trashPlaythrough, trashWorld } from "@/server/actions/trash";
 import { ThemeEditor } from "@/components/theme/theme-editor";
+import { WorldImage } from "@/components/settings/world-image";
 import { getExpansionsAdmin } from "@/server/queries/expansions";
 import { getThemeAdmin } from "@/server/queries/theme";
 import { listWorldSessions } from "@/server/queries/sessions";
@@ -118,12 +119,24 @@ async function SettingsContent({
       formId: "ajustes-mundo",
       content: (
         <>
-          <WorldSettingsForm
-            id="ajustes-mundo"
-            worldId={world.id}
-            name={world.name}
-            description={world.description}
-          />
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+            <WorldImage
+              name={world.name}
+              src={
+                themeAdmin.base.background.assetId
+                  ? `/w/${world.slug}/imagen/${themeAdmin.base.background.assetId}?t=thumb`
+                  : null
+              }
+            />
+            <div className="min-w-0 flex-1">
+              <WorldSettingsForm
+                id="ajustes-mundo"
+                worldId={world.id}
+                name={world.name}
+                description={world.description}
+              />
+            </div>
+          </div>
           <NotifyRevealsToggle worldId={world.id} value={notifyReveals} />
         </>
       ),

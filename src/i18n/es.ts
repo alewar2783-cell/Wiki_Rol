@@ -3195,6 +3195,8 @@ QUÉ NO HACER
       openAudit: "Abrir la auditoría",
       cancel: "Cerrar",
       save: "Guardar",
+      changeImage: "Cambiar imagen",
+      addImage: "Poner imagen",
       saving: "Guardando…",
     },
     link: "Ajustes",
