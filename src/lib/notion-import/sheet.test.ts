@@ -2,7 +2,7 @@ import { strToU8 } from "fflate";
 import { describe, expect, it } from "vitest";
 import { parseAiResponse } from "@/lib/sheets/import/validate";
 import { buildPlan } from "./plan";
-import { buildSheetPlan } from "./sheet";
+import { buildNotionSheetPlan, buildSheetPlan } from "./sheet";
 import type { Entry } from "./types";
 
 // Una exportación de Notion INVENTADA con la forma de una ficha de rol: estadísticas en tablas, dinero en
@@ -191,5 +191,30 @@ describe("la ficha sale de Notion sin IA", () => {
     const valores = (built.file as { valores: Record<string, unknown> }).valores;
     expect(valores.titulo).toEqual({ text: "La Primera Llama" });
     expect(valores.raza).toEqual({ text: "Elfa" });
+  });
+});
+
+describe("el árbol no repite la carpeta de la mudanza", () => {
+  const flat = buildNotionSheetPlan(buildPlan(entries), SHEET).plan;
+  const byTitle = (title: string) => flat.pages.find((p) => p.title === title)!;
+
+  it("las páginas de la raíz y de la carpeta «Información» cuelgan directo de la carpeta de la mudanza", () => {
+    for (const title of ["Estadísticas", "Inventario", "Habilidades y Rasgos"]) {
+      expect(byTitle(title).parentKey).toBeNull();
+    }
+    expect(flat.pages.some((p) => p.kind === "folder" && p.parentKey === null)).toBe(false);
+  });
+
+  it("la raíz se queda como página suelta solo si trae texto y sin hijos", () => {
+    const root = flat.pages.find((p) => p.title === "Heroína");
+    if (root) {
+      expect(root.blocks.length).toBeGreaterThan(0);
+      expect(flat.pages.some((p) => p.parentKey === root.key)).toBe(false);
+    }
+  });
+
+  it("padres antes que hijos", () => {
+    const at = (key: string) => flat.pages.findIndex((p) => p.key === key);
+    for (const page of flat.pages) if (page.parentKey) expect(at(page.parentKey)).toBeLessThan(at(page.key));
   });
 });

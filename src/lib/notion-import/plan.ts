@@ -293,6 +293,31 @@ function leadingProperties(body: string): { key: string; value: string }[] {
   return out;
 }
 
+/**
+ * Quita los niveles que solo repiten la carpeta de la mudanza: la página raíz de la exportación (su
+ * contenido pasa directo a «Original de Notion») y las carpetas de primer nivel que solo agrupan.
+ * La raíz se queda como página suelta solo si tenía texto propio; si no, desaparece.
+ */
+export function flattenRoot(plan: ImportPlan): ImportPlan {
+  let pages = plan.pages.map((p) => ({ ...p }));
+  const top = () => pages.filter((p) => p.parentKey === null);
+  const dissolve = (node: PageDraft, keep: boolean) => {
+    for (const p of pages) if (p.parentKey === node.key) p.parentKey = null;
+    if (!keep) pages = pages.filter((p) => p.key !== node.key);
+  };
+  const roots = top();
+  const root = roots.length === 1 ? roots[0]! : null;
+  if (root && root.kind === "page" && pages.some((p) => p.parentKey === root.key)) {
+    dissolve(root, root.blocks.length > 0);
+  }
+  // Un primer nivel que solo agrupa (carpeta, o página sin texto propio) no suma un nivel más
+  for (const node of top()) {
+    const groups = node.kind === "folder" || node.blocks.length === 0;
+    if (groups && pages.some((p) => p.parentKey === node.key)) dissolve(node, false);
+  }
+  return { ...plan, pages: orderPages(pages) };
+}
+
 /** Padres antes que hijos, y hermanos por título (con el id para desempatar). */
 function orderPages(all: PageDraft[]): PageDraft[] {
   const children = new Map<string | null, PageDraft[]>();
