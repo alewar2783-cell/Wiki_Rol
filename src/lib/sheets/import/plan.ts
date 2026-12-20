@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { IMPORT_LIMITS, type ImportKind } from "./format";
 import type { Note } from "./split-notes";
-import type { NewLine, ParsedImport, ValueLine } from "./validate";
+import type { ImportObject } from "./format";
+import type { NewLine, ObjectLine, ParsedImport, ValueLine } from "./validate";
 
 // La vista previa de la base (`preview_sheet_import`) y lo que la pantalla le manda de vuelta.
 // Lógica pura: la prueban Vitest y la usa la pantalla.
@@ -55,10 +56,22 @@ const noteLine = z.object({
   titulo: z.string().optional(),
 });
 
+const objectLine = z.object({
+  indice: z.number(),
+  estado: state,
+  motivo: z.string().optional(),
+  nombre: z.string().optional(),
+  ref: z.string().nullish(),
+  actual: jsonObject.optional(),
+  nuevo: jsonObject.optional(),
+});
+
 export const planSchema = z.object({
   valores: z.array(valueLine),
   nuevos: z.array(newLine),
   notas: z.array(noteLine),
+  // Sección opcional: una base sin objetos no la manda
+  objetos: z.array(objectLine).default([]),
 });
 export type Plan = z.infer<typeof planSchema>;
 export type PlanValueLine = z.infer<typeof valueLine>;
@@ -69,6 +82,7 @@ export type Batch = {
   values: ValueLine[];
   newFields: NewLine[];
   notes: Note[];
+  objects: ObjectLine[];
 };
 
 /**
@@ -78,11 +92,13 @@ export type Batch = {
  */
 export function splitIntoBatches(parsed: ParsedImport): Batch[] {
   const newFields = parsed.newFields.filter((line) => !line.invalid);
+  const objects = parsed.objects.filter((line) => !line.invalid);
   const batches: Batch[] = [];
   const count = Math.max(
     1,
     Math.ceil(newFields.length / IMPORT_LIMITS.batchNewFields),
     Math.ceil(parsed.notes.length / IMPORT_LIMITS.batchNotes),
+    Math.ceil(objects.length / IMPORT_LIMITS.batchObjects),
   );
   for (let at = 0; at < count; at++) {
     batches.push({
@@ -92,6 +108,10 @@ export function splitIntoBatches(parsed: ParsedImport): Batch[] {
         (at + 1) * IMPORT_LIMITS.batchNewFields,
       ),
       notes: parsed.notes.slice(at * IMPORT_LIMITS.batchNotes, (at + 1) * IMPORT_LIMITS.batchNotes),
+      objects: objects.slice(
+        at * IMPORT_LIMITS.batchObjects,
+        (at + 1) * IMPORT_LIMITS.batchObjects,
+      ),
     });
   }
   return batches;
@@ -102,6 +122,8 @@ export type Payload = {
   valores: Record<string, Record<string, unknown>>;
   nuevos: { nombre: string; tipo: ImportKind; valor: Record<string, unknown>; ref?: string }[];
   notas: { titulo: string; texto: string }[];
+  /** Solo si la tanda trae objetos: una base anterior al PR 4 no conoce la clave. */
+  objetos?: ImportObject[];
 };
 
 export function batchPayload(batch: Batch): Payload {
@@ -120,6 +142,9 @@ export function batchPayload(batch: Batch): Payload {
         : [],
     ),
     notas: batch.notes.map((note) => ({ titulo: note.title, texto: note.text })),
+    ...(batch.objects.length > 0
+      ? { objetos: batch.objects.flatMap((l) => (l.object ? [l.object] : [])) }
+      : {}),
   };
 }
 
@@ -128,6 +153,7 @@ export type Picks = ReadonlySet<string>;
 export const pickValue = (key: string) => `v:${key}`;
 export const pickNew = (index: number) => `n:${index}`;
 export const pickNote = (index: number) => `t:${index}`;
+export const pickObject = (index: number) => `o:${index}`;
 
 /** Lo que se marca de entrada: lo que entra sí; lo que se pisa, solo si la persona lo tilda. */
 export function defaultPicks(plan: Plan): Set<string> {
@@ -135,6 +161,7 @@ export function defaultPicks(plan: Plan): Set<string> {
   for (const line of plan.valores) if (line.estado === "entra") picks.add(pickValue(line.clave));
   for (const line of plan.nuevos) if (line.estado === "entra") picks.add(pickNew(line.indice));
   for (const line of plan.notas) if (line.estado === "entra") picks.add(pickNote(line.indice));
+  for (const line of plan.objetos) if (line.estado === "entra") picks.add(pickObject(line.indice));
   return picks;
 }
 
@@ -169,5 +196,13 @@ export function savePayload(
     const note = payload.notas[line.indice];
     if (usable(line.estado) && picks.has(pickNote(line.indice)) && note) notas.push(note);
   }
-  return { valores, nuevos, notas, vistos };
+  const objetos: ImportObject[] = [];
+  for (const line of plan.objetos) {
+    const item = payload.objetos?.[line.indice];
+    if (!usable(line.estado) || !picks.has(pickObject(line.indice)) || !item) continue;
+    objetos.push(item);
+    // Un objeto que ya existía (mismo `ref`): se guarda lo que la vista previa mostró de él
+    if (line.ref && line.actual) vistos[`objeto:${line.ref}`] = line.actual;
+  }
+  return { valores, nuevos, notas, ...(objetos.length > 0 ? { objetos } : {}), vistos };
 }

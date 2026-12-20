@@ -6,6 +6,8 @@ import {
   IMPORT_LIMITS,
   type ImportKind,
   newFieldSchema,
+  objectSchema,
+  type ImportObject,
 } from "./format";
 
 // Valida lo que devuelve la IA (texto → líneas listas para la vista previa). Todo lo que viene es
@@ -27,7 +29,7 @@ export type ImportFatal =
 
 /** Qué parte de la respuesta falló (para decirle al jugador dónde mirar). */
 export type ShapePart =
-  "formato" | "ficha_id" | "valores" | "nuevos" | "notas" | "clave_extra" | "otra";
+  "formato" | "ficha_id" | "valores" | "nuevos" | "notas" | "objetos" | "clave_extra" | "otra";
 
 export type ValueLine = {
   key: string;
@@ -48,6 +50,15 @@ export type NewLine = {
   raw: unknown;
 };
 
+/** Un objeto del inventario. `invalid`: forma mala, o sin `ref` / `ref` repetido (va a «Para revisar»). */
+export type ObjectLine = {
+  ref: string | null;
+  name: string;
+  object: ImportObject | null;
+  invalid: boolean;
+  raw: unknown;
+};
+
 export type ParsedImport = {
   values: ValueLine[];
   /** Claves que no están en el molde visible: oculta, archivada o inexistente se ven igual. */
@@ -55,6 +66,7 @@ export type ParsedImport = {
   /** Lo mismo con su valor (recortado: es texto de la IA), para pasarlo a Notas. */
   unknownEntries: { key: string; raw: unknown }[];
   newFields: NewLine[];
+  objects: ObjectLine[];
   /** El nombre de la tanda que puso la IA, si lo puso. */
   batch: string | null;
   /** Siempre una lista: un texto largo ya viene partido en notas de hasta 20 000. */
@@ -87,7 +99,8 @@ const partOf = (name: unknown): ShapePart =>
   name === "ficha_id" ||
   name === "valores" ||
   name === "nuevos" ||
-  name === "notas"
+  name === "notas" ||
+  name === "objetos"
     ? name
     : "otra";
 
@@ -174,16 +187,39 @@ export function parseAiResponse(
     };
   });
 
+  const seenRefs = new Set<string>();
+  const objects: ObjectLine[] = shape.data.objetos.map((raw) => {
+    const item = objectSchema.safeParse(raw);
+    if (!item.success) {
+      const name = isObject(raw) && typeof raw.nombre === "string" ? raw.nombre.slice(0, 60) : "";
+      return { ref: null, name, object: null, invalid: true, raw };
+    }
+    // Un `ref` repetido en el mismo archivo: el primero entra, los demás quedan para revisar
+    const repeated = seenRefs.has(item.data.ref);
+    seenRefs.add(item.data.ref);
+    return {
+      ref: item.data.ref,
+      name: item.data.nombre,
+      object: item.data,
+      invalid: repeated,
+      raw,
+    };
+  });
+
   return {
     ok: true,
     value: {
+      objects,
       values,
       unknown,
       unknownEntries,
       newFields,
       batch: shape.data.tanda?.trim() || null,
       notes,
-      hasErrors: values.some((line) => line.invalid) || newFields.some((line) => line.invalid),
+      hasErrors:
+        values.some((line) => line.invalid) ||
+        newFields.some((line) => line.invalid) ||
+        objects.some((line) => line.invalid),
     },
   };
 }
