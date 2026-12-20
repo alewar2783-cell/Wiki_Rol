@@ -225,6 +225,28 @@ export function planificar(boveda, opciones = {}) {
       bloques,
     });
   }
+  // Las notas de donde sale la ficha se dejan (traen todo el texto original), pero en su propia carpeta:
+  // así no compiten con la ficha en el árbol.
+  const origenFicha = new Set(
+    [estadisticas, basica, archivoInventario].filter(Boolean).map((a) => a.rel),
+  );
+  const carpetaOriginal = {
+    id: globalThis.crypto.randomUUID(),
+    padreId: null,
+    tipo: "folder",
+    titulo: "Original de Obsidian",
+    alias: [],
+    origen: [],
+    bloques: [],
+  };
+  let hayOriginal = false;
+  for (const p of paginas) {
+    if (p.tipo === "page" && p.origen.some((rel) => origenFicha.has(rel))) {
+      p.padreId = carpetaOriginal.id;
+      hayOriginal = true;
+    }
+  }
+  if (hayOriginal) paginas.push(carpetaOriginal);
   const objetosFicha = [];
   const avObj = [];
   for (const it of itemsPlan) {
