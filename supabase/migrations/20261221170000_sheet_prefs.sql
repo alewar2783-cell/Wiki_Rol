@@ -31,7 +31,7 @@ security definer
 set search_path = ''
 as $$
 begin
-  if public.sheet_viewer(p_sheet_id) not in ('gm', 'owner') then
+  if coalesce(public.sheet_viewer(p_sheet_id), '') not in ('gm', 'owner') then
     return '[]'::jsonb;
   end if;
   return coalesce((select p.reminders from public.sheet_prefs p where p.sheet_id = p_sheet_id),
@@ -50,7 +50,7 @@ as $$
 declare
   v_item jsonb;
 begin
-  if public.sheet_viewer(p_sheet_id) not in ('gm', 'owner') then
+  if coalesce(public.sheet_viewer(p_sheet_id), '') not in ('gm', 'owner') then
     raise exception 'no puedes cambiar esta ficha' using errcode = '42501';
   end if;
   if p_reminders is null or jsonb_typeof(p_reminders) <> 'array'
@@ -80,7 +80,7 @@ security definer
 set search_path = ''
 as $$
 begin
-  if public.sheet_viewer(p_sheet_id) not in ('gm', 'owner') then
+  if coalesce(public.sheet_viewer(p_sheet_id), '') not in ('gm', 'owner') then
     return '[]'::jsonb;
   end if;
   return coalesce((select p.tabs from public.sheet_prefs p where p.sheet_id = p_sheet_id),
@@ -95,7 +95,7 @@ security definer
 set search_path = ''
 as $$
 begin
-  if public.sheet_viewer(p_sheet_id) not in ('gm', 'owner') then
+  if coalesce(public.sheet_viewer(p_sheet_id), '') not in ('gm', 'owner') then
     raise exception 'no puedes cambiar esta ficha' using errcode = '42501';
   end if;
   if p_tabs is null or jsonb_typeof(p_tabs) <> 'array' or jsonb_array_length(p_tabs) > 12
