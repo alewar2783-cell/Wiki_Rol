@@ -21,6 +21,7 @@ import { useSheetLayout } from "../use-sheet-layout";
 import { CatalogDialog } from "./catalog-dialog";
 import type { ItemChange } from "./item-changes";
 import { useItemFilters } from "./item-filters";
+import { shortText } from "@/lib/sheets/equipment";
 
 // La tabla de objetos: búsqueda, filtros y orden, que no se recuerdan. En el celular son filas con
 // lo que se toca durante la partida: nombre, cantidad y casilla.
@@ -122,7 +123,7 @@ export function ItemsTable({
   const { shown, bar, sortable } = useItemFilters(items, options, true);
   const layout = useSheetLayout(sheetId);
   const compact = layout.compact("items");
-  const cell = compact ? "px-1.5 py-0.5" : "px-1.5 py-1";
+  const cell = compact ? "px-2.5 py-1" : "px-2.5 py-2";
 
   const equip = (item: SheetItem) => (
     <input
@@ -175,7 +176,7 @@ export function ItemsTable({
           type="button"
           aria-pressed={compact}
           onClick={() => layout.toggleCompact("items")}
-          className="border-wiki-border hover:bg-wiki-hover aria-pressed:bg-wiki-selected rounded-wiki border px-2 py-0.5 text-sm"
+          className="bg-wiki-panel hover:bg-wiki-hover aria-pressed:bg-wiki-selected rounded-wiki h-[26px] px-2.5 text-xs font-semibold"
         >
           {compact ? t.comfortableRows : t.compactRows}
         </button>
@@ -196,58 +197,66 @@ export function ItemsTable({
         <p className="text-wiki-muted text-sm">{items.length === 0 ? t.noItems : t.noMatches}</p>
       ) : (
         <>
-          <table className="hidden w-full text-sm pane-md:table">
-            <thead className="text-wiki-muted border-wiki-border border-b text-xs">
-              <tr>
-                {sortable("equipped", t.columns.equipped)}
-                {sortable("name", t.columns.name)}
-                {sortable("quantity", t.columns.quantity)}
-                {sortable("uses", t.columns.uses)}
-                <th scope="col" className="px-1.5 py-1 text-left font-semibold">
-                  {t.columns.types}
-                </th>
-                {sortable("rarity", t.columns.rarity)}
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((item) => (
-                <tr
-                  key={item.id}
-                  data-sheet-item={item.id}
-                  className={`border-wiki-border border-b ${item.quantity === 0 ? "opacity-50" : ""}`}
-                >
-                  <td className={cell}>{equip(item)}</td>
-                  <td className={`min-w-0 ${cell}`}>{name(item)}</td>
-                  <td className={`${cell} tabular-nums`}>
-                    {canEdit ? quantityBox(item) : item.quantity}
-                  </td>
-                  <td className={`${cell} tabular-nums`}>
-                    {canEdit ? (
-                      <NumberBox
-                        label={t.usesOf(item.name)}
-                        value={item.uses}
-                        disabled={false}
-                        min={0}
-                        onCommit={(value) =>
-                          change(item.id, { uses: value === null ? null : atLeastZero(value) })
-                        }
-                        onInvalid={() => invalid(item.id)}
-                      />
-                    ) : (
-                      item.uses
-                    )}
-                  </td>
-                  <td className={cell}>{item.types.join(", ")}</td>
-                  <td className={cell}>{item.rarity}</td>
+          <div className="bg-wiki-canvas hidden overflow-x-auto rounded-[var(--wiki-radius-panel)] pane-md:block">
+            <table className="w-full text-[13.5px]">
+              <thead className="text-wiki-muted border-wiki-hover border-b text-[11px] tracking-[.08em] uppercase">
+                <tr>
+                  {sortable("equipped", t.columns.equipped)}
+                  {sortable("name", t.columns.name)}
+                  {sortable("quantity", t.columns.quantity)}
+                  {sortable("uses", t.columns.uses)}
+                  <th scope="col" className="px-1.5 py-1 text-left font-semibold">
+                    {t.columns.types}
+                  </th>
+                  {sortable("rarity", t.columns.rarity)}
+                  <th scope="col" className="px-1.5 py-1 text-left font-semibold">
+                    {t.effectColumn}
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-          <ul className="flex flex-col pane-md:hidden">
+              </thead>
+              <tbody>
+                {shown.map((item) => (
+                  <tr
+                    key={item.id}
+                    data-sheet-item={item.id}
+                    className={`border-wiki-hover hover:bg-wiki-hover border-b last:border-b-0 ${item.quantity === 0 ? "opacity-50" : ""}`}
+                  >
+                    <td className={cell}>{equip(item)}</td>
+                    <td className={`min-w-0 ${cell}`}>{name(item)}</td>
+                    <td className={`${cell} tabular-nums`}>
+                      {canEdit ? quantityBox(item) : item.quantity}
+                    </td>
+                    <td className={`${cell} tabular-nums`}>
+                      {canEdit ? (
+                        <NumberBox
+                          label={t.usesOf(item.name)}
+                          value={item.uses}
+                          disabled={false}
+                          min={0}
+                          onCommit={(value) =>
+                            change(item.id, { uses: value === null ? null : atLeastZero(value) })
+                          }
+                          onInvalid={() => invalid(item.id)}
+                        />
+                      ) : (
+                        item.uses
+                      )}
+                    </td>
+                    <td className={cell}>{item.types.join(", ")}</td>
+                    <td className={cell}>{item.rarity}</td>
+                    <td className={`text-wiki-success ${cell}`}>
+                      {item.description.trim() ? shortText(item.description, 60).text : ""}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <ul className="bg-wiki-canvas flex flex-col rounded-[var(--wiki-radius-panel)] px-2.5 pane-md:hidden">
             {shown.map((item) => (
               <li
                 key={item.id}
-                className={`border-wiki-border flex items-center gap-2 border-b ${compact ? "py-0.5" : "py-1"} text-sm ${
+                className={`border-wiki-hover flex items-center gap-2 border-b last:border-b-0 ${compact ? "py-0.5" : "py-1"} text-sm ${
                   item.quantity === 0 ? "opacity-50" : ""
                 }`}
               >

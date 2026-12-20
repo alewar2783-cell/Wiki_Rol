@@ -5,7 +5,8 @@ import type { ReactNode } from "react";
 import { es } from "@/i18n/es";
 
 // Una tarjeta con título que la pliega. El título es un botón: se puede con teclado y lector de
-// pantalla. Plegada, solo queda el título (y el resumen, si lo hay).
+// pantalla. Plegada, solo queda el título (y el resumen, si lo hay). Como en el diseño aprobado:
+// ícono, título en mayúsculas y la flecha a la derecha.
 
 export function FoldCard({
   title,
@@ -34,7 +35,7 @@ export function FoldCard({
   return (
     <section
       aria-label={label ?? (typeof title === "string" ? title : undefined)}
-      className={`bg-wiki-canvas rounded-wiki shadow-sm ${className}`}
+      className={`bg-wiki-canvas wiki-shadow rounded-[var(--wiki-radius-panel)] ${className}`}
     >
       <header className="flex items-center gap-1 pr-2">
         <button
@@ -42,22 +43,24 @@ export function FoldCard({
           onClick={onToggle}
           aria-expanded={!folded}
           title={folded ? es.sheets.layout.unfold : es.sheets.layout.fold}
-          className="hover:bg-wiki-hover rounded-wiki flex min-w-0 flex-1 items-center gap-2 px-3.5 py-2.5 text-left"
+          className="hover:bg-wiki-hover flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-[var(--wiki-radius-panel)] py-2.5 pr-1 pl-3.5 text-left"
         >
-          <CaretDownIcon
-            size={14}
-            aria-hidden
-            className={`text-wiki-muted shrink-0 transition-transform ${folded ? "-rotate-90" : ""}`}
-          />
-          {icon && <span className="text-wiki-accent shrink-0">{icon}</span>}
-          <span className="text-wiki-muted truncate text-xs font-semibold tracking-wide uppercase">
+          {icon && <span className="text-wiki-muted flex shrink-0">{icon}</span>}
+          <span className="text-wiki-text truncate text-[11.5px] font-bold tracking-[.09em] uppercase opacity-85">
             {title}
           </span>
-          {folded && summary && <span className="ml-auto text-sm tabular-nums">{summary}</span>}
+          <span className="ml-auto flex shrink-0 items-center gap-2">
+            {folded && summary && <span className="text-sm tabular-nums">{summary}</span>}
+            <CaretDownIcon
+              size={16}
+              aria-hidden
+              className={`text-wiki-muted transition-transform ${folded ? "-rotate-90" : ""}`}
+            />
+          </span>
         </button>
         {actions}
       </header>
-      {!folded && <div className="flex flex-col gap-2 px-3 pt-1 pb-3">{children}</div>}
+      {!folded && <div className="flex flex-col gap-3 px-3.5 pt-0.5 pb-3">{children}</div>}
     </section>
   );
 }

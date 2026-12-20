@@ -78,13 +78,14 @@ async function WorldFrame({
   ]);
   // Los diarios no van en la Wiki: se separan del árbol y se listan en Personajes
   const tree = await scopeTree(world.id, fullTree, scope);
-  const { tree: wikiTree, diaries } = await splitDiaries(world.id, tree);
+  const { tree: wikiTree, diaries, apart } = await splitDiaries(world.id, tree);
   const { cards, sections } = await getWorkspaceCards({
     world,
     viewAs,
     scope,
     tree: wikiTree,
     diaries,
+    apart,
     hasSimulator: !!combat && combat.system !== "none",
   });
   // El tema (F7): el del mundo con lo que cambia la campaña del contexto. Si la persona prefiere el aspecto estándar,

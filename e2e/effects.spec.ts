@@ -70,15 +70,15 @@ async function sheetOf(gm: Page, character: string): Promise<string> {
 
 const subpages = (page: Page) => page.getByRole("navigation", { name: "Subpáginas de la ficha" });
 
-/** Abre la ficha en una de sus pestañas ("Stats" o "Inventario"). */
-async function openSheet(page: Page, href: string, tabName: "Stats" | "Inventario") {
+/** Abre la ficha en una de sus pestañas ("Estadísticas" o "Inventario"). */
+async function openSheet(page: Page, href: string, tabName: "Estadísticas" | "Inventario") {
   await page.goto(href);
   await expect(page.locator("[data-live-sheet=on]")).toBeAttached({ timeout: 15_000 });
   await page.waitForLoadState("networkidle");
   await showTab(page, tabName);
 }
 
-async function showTab(page: Page, tabName: "Stats" | "Inventario") {
+async function showTab(page: Page, tabName: "Estadísticas" | "Inventario") {
   await subpages(page).getByRole("button", { name: tabName, exact: true }).click();
   await expect(page.getByRole("tabpanel", { name: tabName })).toBeVisible();
 }
@@ -167,7 +167,7 @@ test("Efectos 1. Ana crea un anillo con «FUE sumar 2», lo equipa y sube la FUE
   await makeRing(ana, lyra, name);
 
   // Sin equipar, no cambia nada
-  await showTab(ana, "Stats");
+  await showTab(ana, "Estadísticas");
   await expect(attributes(ana).getByLabel("STR", { exact: true })).toHaveValue("16");
   await expect(attributes(ana).getByLabel("Mod. STR", { exact: true })).toHaveValue("3");
   await expect(
@@ -178,7 +178,7 @@ test("Efectos 1. Ana crea un anillo con «FUE sumar 2», lo equipa y sube la FUE
   await showTab(ana, "Inventario");
   await equip(ana, name).click();
   await saved(ana);
-  await showTab(ana, "Stats");
+  await showTab(ana, "Estadísticas");
   await expect(attributes(ana).getByLabel("STR", { exact: true })).toHaveValue("16");
   await expect(attributes(ana).getByText("→ 18")).toBeVisible();
   await expect(attributes(ana).getByLabel("Mod. STR", { exact: true })).toHaveValue("4");
@@ -196,7 +196,7 @@ test("Efectos 1. Ana crea un anillo con «FUE sumar 2», lo equipa y sube la FUE
   await showTab(ana, "Inventario");
   await equip(ana, name).click();
   await saved(ana);
-  await showTab(ana, "Stats");
+  await showTab(ana, "Estadísticas");
   await expect(attributes(ana).getByLabel("Mod. STR", { exact: true })).toHaveValue("3");
   await expect(
     attributes(ana).getByRole("button", { name: "Ver cómo se calcula STR" }),
@@ -212,7 +212,7 @@ test("Efectos 2. un temporal de 2 rondas se apaga con dos toques de «Pasó una 
 }) => {
   const name = `Bendición ${run}`;
   const ana = await person(browser, "ana@wiki.local");
-  await openSheet(ana, lyra, "Stats");
+  await openSheet(ana, lyra, "Estadísticas");
 
   await active(ana).getByRole("button", { name: "Nuevo efecto temporal" }).click();
   const form = active(ana).getByRole("group", { name: "Nuevo efecto temporal" });
@@ -250,7 +250,7 @@ test("Efectos 3. el GM cambia un paso de la receta y el número cambia", async (
   await makeRing(ana, lyra, name);
   await equip(ana, name).click();
   await saved(ana);
-  await showTab(ana, "Stats");
+  await showTab(ana, "Estadísticas");
   await expect(attributes(ana).getByText("→ 18")).toBeVisible();
 
   const recipe = () =>
@@ -268,7 +268,7 @@ test("Efectos 3. el GM cambia un paso de la receta y el número cambia", async (
 
     await ana.reload();
     await expect(ana.locator("[data-live-sheet=on]")).toBeAttached({ timeout: 15_000 });
-    await showTab(ana, "Stats");
+    await showTab(ana, "Estadísticas");
     await expect(attributes(ana).getByText("→ 20")).toBeVisible();
     // El desglose usa el nuevo valor
     await attributes(ana).getByRole("button", { name: "Ver cómo se calcula STR" }).click();
@@ -285,7 +285,7 @@ test("Efectos 3. el GM cambia un paso de la receta y el número cambia", async (
 
   await ana.reload();
   await expect(ana.locator("[data-live-sheet=on]")).toBeAttached({ timeout: 15_000 });
-  await showTab(ana, "Stats");
+  await showTab(ana, "Estadísticas");
   await expect(attributes(ana).getByText("→ 18")).toBeVisible();
   await showTab(ana, "Inventario");
   await deleteItem(ana, name);
@@ -311,7 +311,7 @@ test("Efectos canario. el estado oculto y su efecto nunca llegan a Ana ni a Brun
   }
   for (const page of [ana, gm]) {
     await showTab(page, "Inventario");
-    await showTab(page, "Stats");
+    await showTab(page, "Estadísticas");
   }
 
   // El estado oculto se ve como «Maldito» solo en la pantalla del GM (control)

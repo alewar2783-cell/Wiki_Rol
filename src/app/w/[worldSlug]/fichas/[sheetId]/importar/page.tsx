@@ -20,7 +20,7 @@ export const metadata: Metadata = { title: `${es.sheetImport.title} — ${es.app
 export default function ImportPage(props: PageProps<"/w/[worldSlug]/fichas/[sheetId]/importar">) {
   return (
     <Suspense fallback={<p className="text-wiki-muted">{es.panel.loading}</p>}>
-      <ImportContent params={props.params} />
+      <ImportContent params={props.params} searchParams={props.searchParams} />
     </Suspense>
   );
 }
@@ -39,10 +39,13 @@ async function isUnassigned(sheetId: string): Promise<boolean> {
 
 async function ImportContent({
   params,
+  searchParams,
 }: {
   params: Promise<{ worldSlug: string; sheetId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { worldSlug, sheetId } = await params;
+  const imagesMode = (await searchParams).imagenes === "1";
   if (!z.uuid().safeParse(sheetId).success) notFound();
   const world = await getWorldContext(worldSlug);
   if (!world) notFound();
@@ -66,7 +69,12 @@ async function ImportContent({
       >
         {es.sheetImport.back}
       </Link>
-      <h1 className="font-display text-xl">{es.sheetImport.title}</h1>
+      <h1 className="font-display text-xl">
+        {imagesMode ? es.notionImport.obsidian.imagesModeTitle : es.sheetImport.title}
+      </h1>
+      {imagesMode && (
+        <p className="text-wiki-muted text-sm">{es.notionImport.obsidian.imagesModeSteps}</p>
+      )}
       <ImportScreen
         worldSlug={world.slug}
         worldId={world.id}
@@ -74,6 +82,7 @@ async function ImportContent({
         targets={importTargets(sheet.fields)}
         initialHistory={history}
         initialNotion={notion}
+        imagesMode={imagesMode}
       />
     </div>
   );

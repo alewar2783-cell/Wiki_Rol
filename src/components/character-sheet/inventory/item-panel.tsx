@@ -213,10 +213,14 @@ export function SheetItemPanel({
             errors={error}
           />
           {effects && (canEdit || visibleLines(effects.lines).length > 0) && (
-            <section aria-label={es.effects.editor.title} className="flex flex-col gap-1">
-              <h3 className="text-wiki-muted text-xs font-semibold tracking-wide uppercase">
-                {es.effects.editor.title}
-              </h3>
+            <details
+              aria-label={es.effects.editor.title}
+              open={visibleLines(effects.lines).length > 0}
+              className="flex flex-col gap-1"
+            >
+              <summary className="text-wiki-muted cursor-pointer text-xs font-semibold tracking-wide uppercase">
+                {es.inventory.bonusTitle}
+              </summary>
               <EffectLinesEditor
                 lines={effects.lines}
                 targets={effects.targets}
@@ -234,7 +238,7 @@ export function SheetItemPanel({
                   return outcome;
                 }}
               />
-            </section>
+            </details>
           )}
         </>
       }

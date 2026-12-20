@@ -1,8 +1,10 @@
 "use client";
 
 import { useRouter } from "@/components/panels/panel-context";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getRealtimeClient } from "@/lib/supabase-browser";
+
+let channelSeq = 0;
 
 /**
  * Escucha los cambios de valor de los bloques de ficha de una página (SHEET-08) y llama a
@@ -14,6 +16,11 @@ export function useSheetEvents(
   onChange: () => void,
   onLive?: (live: boolean) => void,
 ) {
+  // Los avisos llaman a lo último que se pasó, sin volver a suscribirse cada vez que cambia
+  const handlers = useRef({ onChange, onLive });
+  useEffect(() => {
+    handlers.current = { onChange, onLive };
+  });
   useEffect(() => {
     let stop = false;
     let unsubscribe = () => {};
@@ -21,8 +28,10 @@ export function useSheetEvents(
     let timer: ReturnType<typeof setTimeout> | undefined;
     void getRealtimeClient().then((supabase) => {
       if (stop) return;
+      // Un nombre propio por suscripción: el cliente devuelve el canal que ya existe si se repite el
+      // nombre, y a uno ya suscrito no se le pueden agregar escuchas (pasaba al volver a montar)
       const channel = supabase
-        .channel(`sheet:${pageId}`)
+        .channel(`sheet:${pageId}:${++channelSeq}`)
         .on(
           "postgres_changes",
           {
@@ -33,15 +42,16 @@ export function useSheetEvents(
           },
           () => {
             clearTimeout(timer);
-            timer = setTimeout(onChange, 300);
+            timer = setTimeout(() => handlers.current.onChange(), 300);
           },
         )
         // Conectado de verdad cuando la base de datos confirma la suscripción
         .on("system", {}, (message: { extension?: string; status?: string }) => {
-          if (message.extension === "postgres_changes") onLive?.(message.status === "ok");
+          if (message.extension === "postgres_changes")
+            handlers.current.onLive?.(message.status === "ok");
         })
         .subscribe((status) => {
-          if (status !== "SUBSCRIBED") onLive?.(false);
+          if (status !== "SUBSCRIBED") handlers.current.onLive?.(false);
         });
       unsubscribe = () => void supabase.removeChannel(channel);
     });
@@ -50,7 +60,7 @@ export function useSheetEvents(
       clearTimeout(timer);
       unsubscribe();
     };
-  }, [pageId, onChange, onLive]);
+  }, [pageId]);
 }
 
 /** En la página de un jugador (o del GM "viendo como"): vuelve a dibujarla cuando cambia un valor. */

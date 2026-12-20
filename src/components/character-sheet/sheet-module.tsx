@@ -1,5 +1,9 @@
 "use client";
 
+import { ChartBarIcon } from "@/components/icons/chart-bar";
+import { HeartbeatIcon } from "@/components/icons/heartbeat";
+import { IdentificationCardIcon } from "@/components/icons/identification-card";
+import { SparkleIcon } from "@/components/icons/sparkle";
 import { es } from "@/i18n/es";
 import type { PlayerFieldKind, ResourceDisplay } from "@/lib/sheets/definition";
 import type { Breakdown, EffectLine, EffectTarget, SheetEffects } from "@/lib/sheets/effects";
@@ -13,6 +17,7 @@ import {
 } from "@/lib/sheets/variables";
 import { AddFieldForm } from "./add-field-form";
 import { FoldCard } from "./fold-card";
+import { FoldSection } from "./fold-section";
 import { useSheetLayout } from "./use-sheet-layout";
 import { type FieldActions, SheetFieldView } from "./sheet-field";
 
@@ -49,10 +54,28 @@ export type ModuleContext = {
   ) => void;
 };
 
+/** El ícono de la tarjeta de un módulo, por su grupo y su contenido. */
+function moduleIcon(module: SheetModule, fields: readonly SheetField[]) {
+  if (fields.some((field) => field.kind === "resource"))
+    return <HeartbeatIcon size={16} aria-hidden />;
+  if (fields.some((field) => field.kind === "status") || module.key === "estados")
+    return <SparkleIcon size={16} aria-hidden />;
+  if (module.group === "stats") return <ChartBarIcon size={16} aria-hidden />;
+  if (module.group === "trasfondo") return <IdentificationCardIcon size={16} aria-hidden />;
+  return undefined;
+}
+
 /** Un atributo se tira con su modificador, si la ficha lo tiene (STR 16 → 1d20 + 3). */
 function rollFormula(field: SheetField, fields: SheetField[]) {
   const modifier = `mod_${field.key}`;
   return `1d20 + @${fields.some((other) => other.key === modifier) ? modifier : field.key}`;
+}
+
+/** Un dato corto («Edad: 20»): va en una línea y en una tarjeta; lo largo y lo vacío, en un cuadro de texto. */
+export function isShortFact(field: SheetField): boolean {
+  if (field.kind !== "text") return false;
+  const text = typeof field.value.text === "string" ? field.value.text.trim() : "";
+  return text.length > 0 && text.length <= 40 && !text.includes("\n");
 }
 
 /** El título de un módulo y, para el GM, si los compañeros de partida lo ven. */
@@ -77,6 +100,46 @@ export function ModuleHeader({ module, context }: { module: SheetModule; context
   );
 }
 
+/** Cómo se dibuja cada campo de un módulo (en una fila, o apilado en una tarjeta). */
+export function fieldRenderer(
+  module: SheetModule,
+  fields: SheetField[],
+  context: ModuleContext,
+  foldIn: string | null,
+) {
+  const { variables, canEdit, isGm, errors, actions } = context;
+  return function renderField(field: SheetField, stacked = false) {
+    return (
+      <SheetFieldView
+        stacked={stacked}
+        key={field.id}
+        field={field}
+        display={fieldDisplay(field, variables)}
+        canEdit={canEdit}
+        isGm={isGm}
+        rollFormula={module.group === "stats" ? rollFormula(field, fields) : null}
+        multiline={module.group === "trasfondo" && !isShortFact(field)}
+        error={errors[field.id]}
+        actions={actions}
+        breakdown={context.breakdowns[field.key] ?? null}
+        maxBreakdown={context.breakdowns[`${field.key}_max`] ?? null}
+        onOpenBreakdown={context.onOpenBreakdown}
+        layoutId={foldIn}
+        statusEffects={
+          field.kind === "status" && context.effects
+            ? {
+                lines: context.linesOf("status", field.id),
+                targets: context.targets,
+                recipe: context.effects.recipe,
+                onSave: (lines) => context.onSaveEffects("status", field.id, lines),
+              }
+            : null
+        }
+      />
+    );
+  };
+}
+
 /** Un módulo de la ficha: su título, sus campos y (si se puede) agregar uno propio. */
 export function SheetModuleView({
   module,
@@ -84,6 +147,8 @@ export function SheetModuleView({
   context,
   allowAdd = true,
   foldIn,
+  variant = "rows",
+  narrow = false,
 }: {
   module: SheetModule;
   fields: SheetField[];
@@ -92,41 +157,120 @@ export function SheetModuleView({
   allowAdd?: boolean;
   /** La ficha donde se recuerda si la tarjeta está plegada; sin ella, la tarjeta no se pliega. */
   foldIn?: string;
+  /**
+   * «chips»: cada campo en una pastilla, para la cabecera; «tiles»: en tarjetas; «cards»: una sección
+   * de pestaña con un título grande y cada campo en una tarjeta (nombre arriba, valor grande).
+   */
+  variant?: "rows" | "chips" | "tiles" | "cards";
+  /** En la columna de al lado: las tarjetas van de a dos. */
+  narrow?: boolean;
 }) {
   const layout = useSheetLayout(foldIn ?? "");
-  const { variables, canEdit, isGm, errors, actions, onAdd } = context;
+  const { canEdit, isGm, onAdd } = context;
   const statuses = fields.filter((field) => field.kind === "status");
   const others = fields.filter((field) => field.kind !== "status");
-  const row = (field: SheetField) => (
-    <SheetFieldView
-      key={field.id}
-      field={field}
-      display={fieldDisplay(field, variables)}
-      canEdit={canEdit}
-      isGm={isGm}
-      rollFormula={module.group === "stats" ? rollFormula(field, fields) : null}
-      multiline={module.group === "trasfondo"}
-      error={errors[field.id]}
-      actions={actions}
-      breakdown={context.breakdowns[field.key] ?? null}
-      maxBreakdown={context.breakdowns[`${field.key}_max`] ?? null}
-      onOpenBreakdown={context.onOpenBreakdown}
-      statusEffects={
-        field.kind === "status" && context.effects
-          ? {
-              lines: context.linesOf("status", field.id),
-              targets: context.targets,
-              recipe: context.effects.recipe,
-              onSave: (lines) => context.onSaveEffects("status", field.id, lines),
-            }
-          : null
-      }
-    />
-  );
+  const row = fieldRenderer(module, fields, context, foldIn ?? null);
+  const publicToggle =
+    isGm && canEdit ? (
+      <label className="text-wiki-muted flex items-center gap-1 text-xs">
+        <input
+          type="checkbox"
+          aria-label={es.sheets.publicModule(module.label)}
+          checked={module.isPublic}
+          onChange={(event) => context.onPublic(module.id, event.target.checked)}
+        />
+        {es.sheets.public}
+      </label>
+    ) : null;
+  if (variant === "cards") {
+    // Lo largo (un texto de varias líneas) ocupa toda la fila; lo demás, una tarjeta
+    const wide = (field: SheetField) =>
+      field.kind === "text" && module.group === "trasfondo" && !isShortFact(field);
+    return (
+      <FoldSection
+        sheetId={foldIn ?? ""}
+        foldKey={`module:${module.id}`}
+        title={module.label}
+        icon={moduleIcon(module, fields)}
+        actions={publicToggle}
+      >
+        <div className="flex flex-col gap-2.5">
+          {statuses.length > 0 && (
+            <div className="flex flex-wrap gap-1">{statuses.map((f) => row(f))}</div>
+          )}
+          <div className="grid grid-cols-2 gap-2.5 pane-md:grid-cols-3 pane-xl:grid-cols-4">
+            {others.map((field) => (
+              <div
+                key={field.id}
+                className={`bg-wiki-canvas rounded-[var(--wiki-radius-panel)] px-3.5 py-2.5 ${wide(field) ? "col-span-full" : ""}`}
+              >
+                {wide(field) ? row(field) : row(field, true)}
+              </div>
+            ))}
+          </div>
+          {canEdit && allowAdd && (
+            <AddFieldForm
+              moduleLabel={module.label}
+              onAdd={(label, kind, display) => onAdd(module.id, label, kind, display)}
+            />
+          )}
+        </div>
+      </FoldSection>
+    );
+  }
+  if (variant === "chips") {
+    return (
+      <section aria-label={module.label} className="flex flex-wrap items-center gap-2">
+        {others.map((field) => (
+          <div
+            key={field.id}
+            className="border-wiki-border bg-wiki-canvas/70 rounded-wiki flex items-center border px-2.5 py-0.5"
+          >
+            {row(field)}
+          </div>
+        ))}
+        {canEdit && allowAdd && (
+          <AddFieldForm
+            moduleLabel={module.label}
+            onAdd={(label, kind, display) => onAdd(module.id, label, kind, display)}
+          />
+        )}
+      </section>
+    );
+  }
   const content = (
     <>
-      {statuses.length > 0 && <div className="flex flex-wrap gap-1">{statuses.map(row)}</div>}
-      {others.map(row)}
+      {statuses.length > 0 && (
+        <div className="flex flex-wrap gap-1">{statuses.map((field) => row(field))}</div>
+      )}
+      {module.group === "trasfondo" && others.some(isShortFact) && (
+        <div className="grid grid-cols-2 gap-2 pane-md:grid-cols-3">
+          {others.filter(isShortFact).map((field) => (
+            <div
+              key={field.id}
+              className="border-wiki-border bg-wiki-bg/60 rounded-wiki border px-3 py-1"
+            >
+              {row(field, true)}
+            </div>
+          ))}
+        </div>
+      )}
+      {variant === "tiles" ? (
+        <div className={`grid grid-cols-2 gap-2 ${narrow ? "" : "pane-lg:grid-cols-4"}`}>
+          {others.map((field) => (
+            <div
+              key={field.id}
+              className="bg-wiki-panel/60 rounded-[var(--wiki-radius-panel)] px-3 py-2"
+            >
+              {row(field, true)}
+            </div>
+          ))}
+        </div>
+      ) : (
+        others
+          .filter((field) => module.group !== "trasfondo" || !isShortFact(field))
+          .map((field) => row(field))
+      )}
       {canEdit && allowAdd && (
         <AddFieldForm
           moduleLabel={module.label}
@@ -140,21 +284,10 @@ export function SheetModuleView({
     return (
       <FoldCard
         title={module.label}
+        icon={moduleIcon(module, fields)}
         folded={layout.folded(key)}
         onToggle={() => layout.toggleFold(key)}
-        actions={
-          isGm && canEdit ? (
-            <label className="text-wiki-muted flex items-center gap-1 text-xs">
-              <input
-                type="checkbox"
-                aria-label={es.sheets.publicModule(module.label)}
-                checked={module.isPublic}
-                onChange={(event) => context.onPublic(module.id, event.target.checked)}
-              />
-              {es.sheets.public}
-            </label>
-          ) : null
-        }
+        actions={publicToggle}
       >
         {content}
       </FoldCard>
