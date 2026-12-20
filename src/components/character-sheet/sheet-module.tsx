@@ -55,6 +55,13 @@ function rollFormula(field: SheetField, fields: SheetField[]) {
   return `1d20 + @${fields.some((other) => other.key === modifier) ? modifier : field.key}`;
 }
 
+/** Un dato corto («Edad: 20»): va en una línea y en una tarjeta; lo largo y lo vacío, en un cuadro de texto. */
+export function isShortFact(field: SheetField): boolean {
+  if (field.kind !== "text") return false;
+  const text = typeof field.value.text === "string" ? field.value.text.trim() : "";
+  return text.length > 0 && text.length <= 40 && !text.includes("\n");
+}
+
 /** El título de un módulo y, para el GM, si los compañeros de partida lo ven. */
 export function ModuleHeader({ module, context }: { module: SheetModule; context: ModuleContext }) {
   return (
@@ -84,6 +91,7 @@ export function SheetModuleView({
   context,
   allowAdd = true,
   foldIn,
+  variant = "rows",
 }: {
   module: SheetModule;
   fields: SheetField[];
@@ -92,6 +100,8 @@ export function SheetModuleView({
   allowAdd?: boolean;
   /** La ficha donde se recuerda si la tarjeta está plegada; sin ella, la tarjeta no se pliega. */
   foldIn?: string;
+  /** «chips»: cada campo en una pastilla, para la cabecera; «tiles»: en tarjetas, para las estadísticas. */
+  variant?: "rows" | "chips" | "tiles";
 }) {
   const layout = useSheetLayout(foldIn ?? "");
   const { variables, canEdit, isGm, errors, actions, onAdd } = context;
@@ -105,7 +115,7 @@ export function SheetModuleView({
       canEdit={canEdit}
       isGm={isGm}
       rollFormula={module.group === "stats" ? rollFormula(field, fields) : null}
-      multiline={module.group === "trasfondo"}
+      multiline={module.group === "trasfondo" && !isShortFact(field)}
       error={errors[field.id]}
       actions={actions}
       breakdown={context.breakdowns[field.key] ?? null}
@@ -123,10 +133,55 @@ export function SheetModuleView({
       }
     />
   );
+  if (variant === "chips") {
+    return (
+      <section aria-label={module.label} className="flex flex-wrap items-center gap-2">
+        {others.map((field) => (
+          <div
+            key={field.id}
+            className="border-wiki-border bg-wiki-canvas/70 rounded-wiki flex items-center border px-2.5 py-0.5"
+          >
+            {row(field)}
+          </div>
+        ))}
+        {canEdit && allowAdd && (
+          <AddFieldForm
+            moduleLabel={module.label}
+            onAdd={(label, kind, display) => onAdd(module.id, label, kind, display)}
+          />
+        )}
+      </section>
+    );
+  }
   const content = (
     <>
       {statuses.length > 0 && <div className="flex flex-wrap gap-1">{statuses.map(row)}</div>}
-      {others.map(row)}
+      {module.group === "trasfondo" && others.some(isShortFact) && (
+        <div className="grid grid-cols-2 gap-2 pane-md:grid-cols-3">
+          {others.filter(isShortFact).map((field) => (
+            <div
+              key={field.id}
+              className="border-wiki-border bg-wiki-bg/60 rounded-wiki border px-3 py-1"
+            >
+              {row(field)}
+            </div>
+          ))}
+        </div>
+      )}
+      {variant === "tiles" ? (
+        <div className="grid grid-cols-1 gap-2 pane-sm:grid-cols-2 pane-lg:grid-cols-3">
+          {others.map((field) => (
+            <div
+              key={field.id}
+              className="border-wiki-border bg-wiki-bg/60 rounded-wiki border px-3 py-1"
+            >
+              {row(field)}
+            </div>
+          ))}
+        </div>
+      ) : (
+        others.filter((field) => module.group !== "trasfondo" || !isShortFact(field)).map(row)
+      )}
       {canEdit && allowAdd && (
         <AddFieldForm
           moduleLabel={module.label}

@@ -4,10 +4,11 @@ import { z } from "zod";
 // en cada dispositivo; lo guardado puede venir roto o ser de una versión vieja.
 
 export const sheetTabKeys = [
+  "resumen",
   "trasfondo",
   "stats",
-  "inventario",
   "habilidades",
+  "inventario",
   "minifichas",
   "notas",
 ] as const;
@@ -26,7 +27,7 @@ export type SheetTabsState = {
   panes: [SheetTabKey] | [SheetTabKey, SheetTabKey];
 };
 
-export const DEFAULT_TABS: SheetTabsState = { open: ["stats"], panes: ["stats"] };
+export const DEFAULT_TABS: SheetTabsState = { open: ["resumen"], panes: ["resumen"] };
 
 const storedTabs = z.object({
   open: z.array(tabKeySchema).min(1),

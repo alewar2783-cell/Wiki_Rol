@@ -1,38 +1,38 @@
-import { type EffectLine, type EffectTarget, effectNumberText } from "./effects";
-import type { EffectRecipe } from "./effects-recipe";
+import type { EffectLine } from "./effects";
 import type { SheetItem } from "./inventory";
 
-// «Equipado y efectos»: cada objeto puesto con lo que le hace al personaje, en una línea corta
-// («Sumar Armadura 2»). Los renglones ocultos solo llegan al GM, que los ve marcados.
+// «Equipado y efectos»: cada objeto puesto con su descripción, que es lo que hace (en Notion el
+// efecto de un objeto es su descripción). Si además da bonos a la ficha, se marca.
 
-export type EquipmentEffect = { text: string; hidden: boolean };
-export type EquipmentRow = { itemId: string; name: string; effects: EquipmentEffect[] };
-
-export function effectText(
-  line: Pick<EffectLine, "target" | "step" | "value">,
-  targets: readonly EffectTarget[],
-  recipe: EffectRecipe,
-): string {
-  const target = targets.find((one) => one.key === line.target)?.label ?? line.target;
-  const step = recipe.steps.find((one) => one.key === line.step)?.label ?? line.step;
-  return `${step} ${target} ${effectNumberText(line.value)}`;
-}
+export type EquipmentRow = {
+  itemId: string;
+  name: string;
+  description: string;
+  /** Da bonos a números de la ficha (renglones de efectos). */
+  hasBonus: boolean;
+};
 
 export function equipmentRows(
   items: readonly SheetItem[],
   lines: readonly EffectLine[],
-  targets: readonly EffectTarget[],
-  recipe: EffectRecipe,
 ): EquipmentRow[] {
   return items
     .filter((item) => item.equipped)
     .map((item) => ({
       itemId: item.id,
       name: item.name,
-      effects: lines
-        .filter((line) => line.sourceKind === "item" && line.sourceId === item.id)
-        .map((line) => ({ text: effectText(line, targets, recipe), hidden: line.hidden })),
+      description: item.description.trim(),
+      hasBonus: lines.some((line) => line.sourceKind === "item" && line.sourceId === item.id),
     }));
+}
+
+/** Una descripción corta: hasta `max` letras, cortada en una palabra. `cut` dice si se recortó. */
+export function shortText(text: string, max = 110): { text: string; cut: boolean } {
+  const flat = text.replace(/\s+/g, " ").trim();
+  if (flat.length <= max) return { text: flat, cut: false };
+  const head = flat.slice(0, max);
+  const space = head.lastIndexOf(" ");
+  return { text: `${(space > max / 2 ? head.slice(0, space) : head).trimEnd()}…`, cut: true };
 }
 
 /** Los espacios del muñeco: los que tienen algo se dibujan; los vacíos se juntan en una línea. */

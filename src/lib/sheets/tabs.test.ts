@@ -55,7 +55,7 @@ describe("readTabs", () => {
 describe("openTab", () => {
   it("agrega la pestaña una sola vez y la muestra", () => {
     const opened = openTab(DEFAULT_TABS, "notas");
-    expect(opened.open).toEqual(["stats", "notas"]);
+    expect(opened.open).toEqual(["resumen", "notas"]);
     expect(opened.panes).toEqual(["notas"]);
     expect(openTab(opened, "notas").open).toHaveLength(2);
   });
@@ -103,7 +103,7 @@ describe("dividir", () => {
 
 describe("onlyAvailable", () => {
   it("saca lo que quien mira no tiene, y siempre deja algo", () => {
-    expect(onlyAvailable(state2, ["stats"])).toEqual(DEFAULT_TABS);
+    expect(onlyAvailable(state2, ["stats"])).toEqual({ open: ["stats"], panes: ["stats"] });
     expect(onlyAvailable({ open: ["notas"], panes: ["notas"] }, ["stats"])).toEqual(DEFAULT_TABS);
     expect(onlyAvailable(state2, ["stats", "notas"])).toEqual(state2);
   });

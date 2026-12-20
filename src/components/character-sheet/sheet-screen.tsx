@@ -60,6 +60,7 @@ import { type ModuleContext, SheetModuleView } from "./sheet-module";
 import { CustomTabView } from "./custom-tabs/custom-tab";
 import { useCustomTabs } from "./custom-tabs/use-custom-tabs";
 import { SheetTabs, showSheetTab } from "./sheet-tabs";
+import { SheetSummary, type SummarySection } from "./summary-tab";
 
 // La pantalla de una ficha. Cada cambio se ve al instante y se guarda solo; si la base lo rechaza,
 // el campo vuelve al valor anterior y dice por qué. Los cambios de los demás llegan por el aviso en
@@ -352,6 +353,7 @@ export function SheetScreen({
             fields={fieldsOf(module.id)}
             context={context}
             foldIn={sheet.id}
+            variant={group === "stats" ? "tiles" : "rows"}
           />
         ))}
       </div>
@@ -373,6 +375,51 @@ export function SheetScreen({
     abilityPanel.kind === "open"
       ? (abilityChanges.items.find((one) => one.id === abilityPanel.item.id) ?? abilityPanel.item)
       : null;
+
+  const countFields = (group: "stats" | "trasfondo") =>
+    sheet.modules
+      .filter((module) => module.group === group && !module.hud)
+      .reduce((total, module) => total + fieldsOf(module.id).length, 0);
+  const names = es.sheets.tabs.names;
+  const summarySections: SummarySection[] = [
+    ...(trasfondo
+      ? [
+          {
+            tab: "trasfondo" as const,
+            label: names.trasfondo,
+            note: es.sheets.summary.info(countFields("trasfondo")),
+          },
+        ]
+      : []),
+    {
+      tab: "stats" as const,
+      label: names.stats,
+      note: es.sheets.summary.stats(
+        sheet.modules.filter((module) => module.group === "stats" && !module.hud).length,
+      ),
+    },
+    ...(abilities && abilitiesModule
+      ? [
+          {
+            tab: "habilidades" as const,
+            label: names.habilidades,
+            note: es.sheets.summary.abilities(abilityChanges.items.length),
+          },
+        ]
+      : []),
+    ...(inventoryModules.length > 0
+      ? [
+          {
+            tab: "inventario" as const,
+            label: names.inventario,
+            note: es.sheets.summary.items(itemChanges.items.length),
+          },
+        ]
+      : []),
+    ...(notes
+      ? [{ tab: "notas" as const, label: names.notas, note: es.sheets.summary.notes }]
+      : []),
+  ];
 
   return (
     <div data-page-id={sheet.pageId} className="mx-auto flex max-w-6xl flex-col gap-4">
@@ -464,6 +511,15 @@ export function SheetScreen({
                 : null
             }
             panels={{
+              resumen: (
+                <SheetSummary
+                  sheetId={sheet.id}
+                  journalHref={journalHref}
+                  equipped={itemChanges.items.filter((item) => item.equipped)}
+                  context={context}
+                  sections={summarySections}
+                />
+              ),
               ...(trasfondo ? { trasfondo } : {}),
               stats: moduleGrid("stats") ?? (
                 <p className="text-wiki-muted text-sm">{es.sheets.tabs.noStats}</p>

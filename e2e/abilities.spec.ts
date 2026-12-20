@@ -66,7 +66,7 @@ async function sheetOf(gm: Page, character: string): Promise<string> {
   return href as string;
 }
 
-type Tab = "Stats" | "Inventario" | "Habilidades";
+type Tab = "Estadísticas" | "Inventario" | "Habilidades";
 const subpages = (page: Page) => page.getByRole("navigation", { name: "Subpáginas de la ficha" });
 
 async function showTab(page: Page, tabName: Tab) {
@@ -193,12 +193,12 @@ test("Habilidades 1. Ana crea «Bola de fuego» con costo de 3 de Maná, la usa 
   await saved(ana);
   await closePanel(ana, name);
 
-  await showTab(ana, "Stats");
+  await showTab(ana, "Estadísticas");
   await expect(mana(ana)).toHaveAttribute("aria-valuenow", "10");
   await showTab(ana, "Habilidades");
   await ana.getByRole("button", { name: `Usar ${name}`, exact: true }).click();
   await expect(ana.getByRole("status").filter({ hasText: `Usaste ${name}` })).toBeVisible();
-  await showTab(ana, "Stats");
+  await showTab(ana, "Estadísticas");
   await expect(mana(ana)).toHaveAttribute("aria-valuenow", "7");
 
   // Bruno, en la misma partida, ve el aviso del uso
@@ -210,7 +210,7 @@ test("Habilidades 1. Ana crea «Bola de fuego» con costo de 3 de Maná, la usa 
   // Deshacer: el Maná vuelve y el aviso queda tachado
   await showTab(ana, "Habilidades");
   await abilitiesTab(ana).getByRole("button", { name: "Deshacer último uso" }).click();
-  await showTab(ana, "Stats");
+  await showTab(ana, "Estadísticas");
   await expect(mana(ana)).toHaveAttribute("aria-valuenow", "10");
   await bruno.reload();
   await bruno.waitForLoadState("networkidle");
@@ -245,7 +245,7 @@ test("Habilidades 2. un costo que deja el Maná en negativo pide confirmar; con 
     await expect(dialog).toContainText("¿Usar igual?");
     await dialog.getByRole("button", { name: "Cancelar", exact: true }).click();
     await expect(dialog).toHaveCount(0);
-    await showTab(ana, "Stats");
+    await showTab(ana, "Estadísticas");
     await expect(mana(ana)).toHaveAttribute("aria-valuenow", "10");
 
     await showTab(ana, "Habilidades");
@@ -254,12 +254,12 @@ test("Habilidades 2. un costo que deja el Maná en negativo pide confirmar; con 
       .getByRole("dialog", { name: "Confirmar el uso" })
       .getByRole("button", { name: "Usar", exact: true })
       .click();
-    await showTab(ana, "Stats");
+    await showTab(ana, "Estadísticas");
     await expect(mana(ana)).toHaveAttribute("aria-valuenow", "-2");
 
     await showTab(ana, "Habilidades");
     await abilitiesTab(ana).getByRole("button", { name: "Deshacer último uso" }).click();
-    await showTab(ana, "Stats");
+    await showTab(ana, "Estadísticas");
     await expect(mana(ana)).toHaveAttribute("aria-valuenow", "10");
 
     // Bloquear: el GM cambia la política y ya no se puede usar
@@ -270,7 +270,7 @@ test("Habilidades 2. un costo que deja el Maná en negativo pide confirmar; con 
     await ana.getByRole("button", { name: `Usar ${name}`, exact: true }).click();
     await expect(ana.getByRole("alert").first()).toBeVisible();
     await expect(ana.getByRole("dialog", { name: "Confirmar el uso" })).toHaveCount(0);
-    await showTab(ana, "Stats");
+    await showTab(ana, "Estadísticas");
     await expect(mana(ana)).toHaveAttribute("aria-valuenow", "10");
   } finally {
     // La política vuelve a la de fábrica, pase lo que pase
@@ -297,7 +297,7 @@ test("Habilidades 3. una pasiva con «FUE sumar 2» sube la FUE y su modificador
   await closePanel(ana, name);
 
   // Activa de entrada: la FUE base sigue en 16, el resultado es 18 y el modificador, 4
-  await showTab(ana, "Stats");
+  await showTab(ana, "Estadísticas");
   await expect(attributes(ana).getByLabel("STR", { exact: true })).toHaveValue("16");
   await expect(attributes(ana).getByText("→ 18")).toBeVisible();
   await expect(attributes(ana).getByLabel("Mod. STR", { exact: true })).toHaveValue("4");
@@ -314,7 +314,7 @@ test("Habilidades 3. una pasiva con «FUE sumar 2» sube la FUE y su modificador
   await open.getByRole("checkbox", { name: "Activa", exact: true }).uncheck();
   await saved(ana);
   await closePanel(ana, name);
-  await showTab(ana, "Stats");
+  await showTab(ana, "Estadísticas");
   await expect(attributes(ana).getByText("→ 18")).toHaveCount(0);
   await expect(attributes(ana).getByLabel("Mod. STR", { exact: true })).toHaveValue("3");
 
@@ -354,7 +354,7 @@ test("Habilidades 4. «Escudo mágico» crea un efecto temporal y se comporta se
     await closePanel(ana, name);
   };
   const clean = async () => {
-    await showTab(ana, "Stats");
+    await showTab(ana, "Estadísticas");
     for (;;) {
       const remove = active(ana).getByRole("button", { name: `Quitar ${effect}` });
       if ((await remove.count()) === 0) break;
@@ -367,14 +367,14 @@ test("Habilidades 4. «Escudo mágico» crea un efecto temporal y se comporta se
   try {
     // Renovar (el modo por defecto): el segundo uso vuelve a empezar la duración y no suma nada
     await tapUse().click();
-    await showTab(ana, "Stats");
+    await showTab(ana, "Estadísticas");
     await expect(temps()).toHaveValue("3");
     await expect(attributes(ana).getByText("→ 17")).toBeVisible();
     await active(ana).getByRole("button", { name: "Pasó una ronda" }).click();
     await expect(temps()).toHaveValue("2");
     await showTab(ana, "Habilidades");
     await tapUse().click();
-    await showTab(ana, "Stats");
+    await showTab(ana, "Estadísticas");
     await expect(temps()).toHaveCount(1);
     await expect(temps()).toHaveValue("3");
     await expect(attributes(ana).getByText("→ 17")).toBeVisible();
@@ -385,7 +385,7 @@ test("Habilidades 4. «Escudo mágico» crea un efecto temporal y se comporta se
     await tapUse().click();
     await expect(ana.getByRole("status").filter({ hasText: `Usaste ${name}` })).toBeVisible();
     await tapUse().click();
-    await showTab(ana, "Stats");
+    await showTab(ana, "Estadísticas");
     await expect(temps()).toHaveCount(2);
     await expect(attributes(ana).getByText("→ 18")).toBeVisible();
     await clean();
@@ -395,7 +395,7 @@ test("Habilidades 4. «Escudo mágico» crea un efecto temporal y se comporta se
     await tapUse().click();
     await expect(ana.getByRole("status").filter({ hasText: `Usaste ${name}` })).toBeVisible();
     await tapUse().click();
-    await showTab(ana, "Stats");
+    await showTab(ana, "Estadísticas");
     await expect(temps()).toHaveCount(1);
     await expect(attributes(ana).getByText("→ 18")).toBeVisible();
   } finally {
@@ -423,7 +423,7 @@ test("Habilidades 5. una favorita se usa desde la barra de la ficha, y «Descans
   await expect(abilityLink(ana, name).first()).toContainText("2/2");
 
   // La favorita aparece en la barra de la ficha y se usa desde ahí
-  await showTab(ana, "Stats");
+  await showTab(ana, "Estadísticas");
   const favorites = ana.getByRole("region", { name: "Habilidades favoritas" });
   await expect(favorites).toBeVisible();
   await favorites.getByRole("button", { name: `Usar ${name}`, exact: true }).click();
@@ -433,7 +433,7 @@ test("Habilidades 5. una favorita se usa desde la barra de la ficha, y «Descans
   await expect(abilityLink(ana, name).first()).toContainText("0/2");
 
   // Descansar devuelve los usos
-  await showTab(ana, "Stats");
+  await showTab(ana, "Estadísticas");
   await active(ana).getByRole("button", { name: "Descansé" }).click();
   await showTab(ana, "Habilidades");
   await expect(abilityLink(ana, name).first()).toContainText("2/2");
@@ -512,7 +512,7 @@ test("Habilidades canario. la habilidad oculta, su efecto y su uso nunca nombran
   }
   for (const page of [ana, gm]) {
     await showTab(page, "Inventario");
-    await showTab(page, "Stats");
+    await showTab(page, "Estadísticas");
     await showTab(page, "Habilidades");
   }
 
@@ -528,7 +528,7 @@ test("Habilidades canario. la habilidad oculta, su efecto y su uso nunca nombran
   await ana.reload();
   await expect(ana.locator("[data-live-sheet=on]")).toBeAttached({ timeout: 15_000 });
   await ana.waitForLoadState("networkidle");
-  await showTab(ana, "Stats");
+  await showTab(ana, "Estadísticas");
   await expect(attributes(ana).getByText("→ 17")).toBeVisible({ timeout: 15_000 });
   await attributes(ana).getByRole("button", { name: "Ver cómo se calcula STR" }).click();
   const dialog = ana.getByRole("dialog", { name: "Cómo se calcula STR" });
@@ -552,7 +552,7 @@ test("Habilidades canario. la habilidad oculta, su efecto y su uso nunca nombran
   await abilitiesTab(gm).getByRole("button", { name: "Deshacer último uso" }).click();
   await ana.reload();
   await expect(ana.locator("[data-live-sheet=on]")).toBeAttached({ timeout: 15_000 });
-  await showTab(ana, "Stats");
+  await showTab(ana, "Estadísticas");
   await expect(attributes(ana).getByText("→ 17")).toHaveCount(0);
 
   for (const page of [ana, bruno, gm]) await page.context().close();

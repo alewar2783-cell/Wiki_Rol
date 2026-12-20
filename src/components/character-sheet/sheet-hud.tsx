@@ -14,6 +14,7 @@ import {
 } from "@/lib/sheets/variables";
 import type { ImageInfo } from "@/server/queries/assets";
 import { ActiveEffectsZone } from "./effects/active-effects-zone";
+import { UserCircleIcon } from "@/components/icons/user-circle";
 import { SidebarSimpleIcon } from "@/components/icons/sidebar-simple";
 import { FoldCard } from "./fold-card";
 import { EquipmentEffects } from "./inventory/equipment-effects";
@@ -176,15 +177,12 @@ export function SheetHud({
           })}
         </div>
       )}
-      <header
-        data-testid="sheet-hero"
-        className="border-wiki-border bg-wiki-canvas rounded-wiki overflow-hidden border"
-      >
+      <header data-testid="sheet-hero" className="rounded-wiki overflow-hidden">
         <div
           aria-hidden
-          className="from-wiki-accent/25 via-wiki-header to-wiki-bg h-28 bg-gradient-to-b pane-md:h-44"
+          className="from-wiki-accent/35 via-wiki-header/80 to-wiki-bg h-44 bg-gradient-to-b pane-md:h-72"
         />
-        <div className="relative -mt-12 flex flex-wrap items-end gap-3 px-3 pb-3 pane-md:-mt-16 pane-md:gap-5">
+        <div className="relative -mt-32 flex flex-col gap-4 px-1 pane-md:-mt-56 pane-md:flex-row pane-md:items-end pane-md:gap-6 pane-md:px-4">
           <Portrait
             worldId={sheet.worldId}
             worldSlug={worldSlug}
@@ -199,48 +197,62 @@ export function SheetHud({
               context.canEdit && (sheet.kind !== "character" || sheet.participationId !== null)
             }
           />
-          <div className="min-w-0 flex-1 basis-48">
-            <h1 className="font-display text-wiki-title text-3xl leading-tight font-bold pane-md:text-4xl">
+          <div className="flex min-w-0 flex-1 flex-col gap-2 pb-1">
+            <p className="text-wiki-muted flex items-center gap-2 text-sm">
+              <UserCircleIcon size={16} aria-hidden />
+              {sheet.kind === "character"
+                ? es.sheets.hero.player
+                : (sheet.mini?.templateName ?? es.sheets.hero.mini)}
+            </p>
+            <h1 className="font-display text-wiki-title text-4xl leading-none font-bold pane-md:text-5xl">
               {sheet.character.name}
             </h1>
-            {sheet.kind === "character" && sheet.character.playerName && (
-              <p className="text-wiki-muted text-sm">
-                {es.sheets.playedBy(sheet.character.playerName)}
-              </p>
-            )}
-            {sheet.mini && (
-              <p data-testid="mini-subtitle" className="text-wiki-muted text-sm">
-                {[
-                  sheet.mini.templateName,
-                  sheet.kind === "model"
-                    ? es.minis.hud.model
-                    : sheet.mini.ownerCharacterName
-                      ? es.minis.hud.of(sheet.mini.ownerCharacterName)
-                      : es.minis.hud.loose,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </p>
+            <div className="flex flex-wrap items-center gap-2">
+              {sheet.kind === "character" && sheet.character.playerName && (
+                <span className="border-wiki-border bg-wiki-canvas/70 rounded-wiki flex items-baseline gap-2 border px-2.5 py-1 text-sm">
+                  <b className="text-wiki-muted text-[10.5px] font-bold tracking-wider uppercase">
+                    {es.sheets.hero.playedBy}
+                  </b>
+                  {sheet.character.playerName}
+                </span>
+              )}
+              {sheet.mini && (
+                <span
+                  data-testid="mini-subtitle"
+                  className="border-wiki-border bg-wiki-canvas/70 rounded-wiki border px-2.5 py-1 text-sm"
+                >
+                  {[
+                    sheet.kind === "model"
+                      ? es.minis.hud.model
+                      : sheet.mini.ownerCharacterName
+                        ? es.minis.hud.of(sheet.mini.ownerCharacterName)
+                        : es.minis.hud.loose,
+                  ].join(" · ")}
+                </span>
+              )}
+            </div>
+            {identity && (
+              <SheetModuleView
+                module={identity}
+                fields={fieldsOf(identity.id)}
+                context={context}
+                variant="chips"
+              />
             )}
           </div>
-          {identity && (
-            <div className="w-full pane-sm:w-72">
-              <SheetModuleView module={identity} fields={fieldsOf(identity.id)} context={context} />
-            </div>
-          )}
         </div>
       </header>
-      <div className="grid items-start gap-4 pane-xl:grid-cols-[auto_minmax(0,1fr)]">
+      <div className="grid items-start gap-4 pane-lg:grid-cols-[auto_minmax(0,1fr)]">
         <aside
           data-testid="sheet-hud"
           aria-label={es.sheets.layout.now}
-          className={`flex min-w-0 flex-col gap-3 ${layout.sideCollapsed ? "" : "pane-xl:w-80"}`}
+          className={`flex min-w-0 flex-col gap-3 ${layout.sideCollapsed ? "" : "pane-lg:w-72"}`}
         >
           <div ref={end} aria-hidden className="h-px" />
           {layout.sideCollapsed ? (
             <nav
               aria-label={es.sheets.layout.collapsedBar}
-              className="border-wiki-border bg-wiki-canvas rounded-wiki flex flex-wrap items-center gap-2 border p-1.5 pane-xl:w-16 pane-xl:flex-col"
+              className="border-wiki-border bg-wiki-canvas rounded-wiki flex flex-wrap items-center gap-2 border p-1.5 pane-lg:w-16 pane-lg:flex-col"
             >
               {sideToggle}
               {resources.map((field) => {

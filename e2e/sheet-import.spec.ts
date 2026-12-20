@@ -20,11 +20,11 @@ async function lyraSheet(ana: Page): Promise<string> {
   return href as string;
 }
 
-/** Abre la pestaña «Trasfondo» de la ficha, donde caen los campos nuevos que trae una importación. */
+/** Abre la pestaña «Información» de la ficha, donde caen los campos nuevos que trae una importación. */
 async function openBackground(ana: Page) {
   await ana
     .getByRole("navigation", { name: "Subpáginas de la ficha" })
-    .getByRole("button", { name: "Trasfondo" })
+    .getByRole("button", { name: "Información" })
     .click();
 }
 
@@ -107,7 +107,7 @@ test("Ana importa, ve qué cambia, repite la tanda sin duplicar y deshace de a u
   // En la ficha: el valor nuevo, el campo propio y las notas (texto, sin obedecer nada)
   await ana.goto(href);
   await expect(ana.getByLabel("STR", { exact: true })).toHaveValue(String(target));
-  // (los campos nuevos van a «Trasfondo»: la ficha abre en «Stats»)
+  // (los campos nuevos van a «Información»: la ficha abre en «Resumen»)
   await openBackground(ana);
   await expect(ana.getByText("Anillo de prueba", { exact: true })).toBeVisible();
 

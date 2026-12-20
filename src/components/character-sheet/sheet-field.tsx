@@ -237,19 +237,30 @@ function QuickDelta({
   };
   return (
     <form
-      className="flex items-center justify-end gap-1"
+      className="flex flex-wrap items-center gap-1 text-xs"
       onSubmit={(event) => {
         event.preventDefault();
         apply(-1);
       }}
     >
+      {[-10, -5, 5, 10].map((step) => (
+        <button
+          key={step}
+          type="button"
+          aria-label={es.sheets.quickDelta.step(label, step)}
+          onClick={() => onApply((current ?? 0) + step)}
+          className={`${box} hover:bg-wiki-hover tabular-nums`}
+        >
+          {step > 0 ? `+${step}` : `−${-step}`}
+        </button>
+      ))}
       <input
         inputMode="decimal"
         value={amount}
         onChange={(event) => setAmount(event.target.value)}
         aria-label={es.sheets.quickDelta.amount(label)}
         placeholder={es.sheets.quickDelta.placeholder}
-        className={`${box} w-20 text-right tabular-nums`}
+        className={`${box} w-16 text-right tabular-nums`}
       />
       <button
         type="button"
@@ -298,7 +309,7 @@ function ResourceControl({
   return (
     <div className="flex w-full flex-col gap-1">
       <div className="flex items-center justify-between gap-1">
-        <span className="text-sm">{field.label}</span>
+        <span className="text-sm font-semibold">{field.label}</span>
         {canEdit ? (
           <span className="flex items-center gap-1">
             <Stepper
@@ -367,7 +378,7 @@ function ResourceControl({
           aria-valuemin={0}
           aria-valuemax={limit}
           aria-valuenow={current ?? 0}
-          className="bg-wiki-hover h-1.5 overflow-hidden rounded-full"
+          className="bg-wiki-hover h-2.5 overflow-hidden rounded-full"
         >
           <div
             className="bg-wiki-accent h-full"
