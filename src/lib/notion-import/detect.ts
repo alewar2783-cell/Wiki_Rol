@@ -5,7 +5,7 @@ import type { Entry } from "./types";
 
 /** Un .zip empieza con «PK» (0x50 0x4B). */
 export function looksLikeZip(bytes: Uint8Array): boolean {
-  return bytes.length > 4 && bytes[0] === 0x50 && bytes[1] === 0x4b;
+  return bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b;
 }
 
 /** Un .zip por su nombre, su tipo o sus primeros bytes (Windows a veces lo llama «x-zip-compressed»). */
