@@ -87,6 +87,7 @@ export const es = {
     participants: (count: number) => (count === 1 ? "1 personaje" : `${count} personajes`),
     add: "Añadir",
     adding: "Añadiendo…",
+    createdNamed: (name: string) => `Creada «${name}».`,
     membersTitle: "Miembros",
     campaignStatus: { planned: "Planeada", active: "En curso", finished: "Terminada" },
     playthroughStatus: { active: "En curso", paused: "En pausa", finished: "Terminada" },
@@ -753,6 +754,30 @@ QUÉ NO HACER
         `${n} ${n === 1 ? "objeto pasado" : "objetos pasados"} a tu inventario.`,
       removeItems: "Quitar los objetos y tableros que acabo de pasar",
       removedItems: "Objetos y tableros quitados.",
+      missingImages: (n: number) =>
+        `Faltan ${n} ${n === 1 ? "imagen" : "imágenes"}. Obsidian suele guardarlas en otra carpeta (adjuntos). Elige esa carpeta.`,
+      pickAttachments: "Elegir la carpeta de adjuntos",
+      noImagesThere:
+        "Esa carpeta no tiene imágenes. Prueba con la carpeta de adjuntos de tu bóveda.",
+      stillMissing: (n: number) =>
+        `Con esa carpeta, todavía ${n === 1 ? "falta 1 imagen" : `faltan ${n} imágenes`}. Puede que estén en otra.`,
+      attachmentsFound: (n: number) =>
+        `Se leyeron ${n} ${n === 1 ? "imagen" : "imágenes"} de esa carpeta; solo se suben las que usan tus notas.`,
+      pickFolderTitle: "Qué carpeta traer",
+      pickFolderHint: "Subiste varias carpetas. Elige cuál traer; las imágenes se buscan en todas.",
+      pickFolderAll: "Todo",
+      addImagesOnly: "Solo sumar las imágenes a lo que ya traje",
+      addImagesHint:
+        "Para cuando ya trajiste estas notas: no se repite nada. Cada imagen se agrega al final de su página.",
+      workingImages: (at: number, total: number) => `Subiendo imágenes: ${at} de ${total}`,
+      addingImages: (at: number, total: number) =>
+        `Sumando imágenes a las páginas: ${at} de ${total}`,
+      imagesDone: (images: number, pages: number) =>
+        `Listo: ${images} ${images === 1 ? "imagen sumada" : "imágenes sumadas"} en ${pages} ${pages === 1 ? "página" : "páginas"}.`,
+      imagesSkipped: (n: number) =>
+        `${n} ${n === 1 ? "página ya tenía" : "páginas ya tenían"} sus imágenes y no se tocó.`,
+      imagesNotFound: (n: number) =>
+        `${n} ${n === 1 ? "página no se encontró" : "páginas no se encontraron"} en lo que ya traíste.`,
       workingBoards: (at: number, total: number) => `Armando tableros: ${at} de ${total}`,
       doneBoards: (n: number) =>
         `${n} ${n === 1 ? "lienzo pasado" : "lienzos pasados"} a tableros (los ves en Tableros, solo el GM).`,
@@ -942,6 +967,52 @@ QUÉ NO HACER
       applied: "Listo: el molde ya está aplicado.",
       seePreview: "Ver qué cambia",
       applyTo: (count: number) => (count === 1 ? "Aplicar a 1 ficha" : `Aplicar a ${count} fichas`),
+    },
+    customTabs: {
+      add: "Nueva pestaña",
+      newName: "Nombre de la pestaña",
+      create: "Crear",
+      cancel: "Cancelar",
+      tabName: "Nombre de esta pestaña",
+      addBlock: "Agregar bloque",
+      blockTitle: "Título del bloque",
+      emptyTab: "Esta pestaña está vacía. Agrega un bloque.",
+      failed: "No se pudo guardar la pestaña.",
+      types: { text: "Texto", checklist: "Lista de tareas", counters: "Contadores" },
+      textOf: (title: string) => `Texto de ${title || "un bloque"}`,
+      rowText: "Texto de la tarea",
+      addRow: "Agregar tarea",
+      addCounter: "Agregar contador",
+      counterName: "Nombre del contador",
+      less: (name: string) => `Restar a ${name}`,
+      more: (name: string) => `Sumar a ${name}`,
+      removeRow: (name: string) => `Quitar ${name || "la fila"}`,
+      removeTab: (name: string) => `Borrar la pestaña ${name}`,
+      removeBlock: (title: string) => `Quitar el bloque ${title}`,
+      moveUp: (title: string) => `Subir el bloque ${title}`,
+      moveDown: (title: string) => `Bajar el bloque ${title}`,
+    },
+    quickDelta: {
+      amount: (name: string) => `Cantidad para sumar o restar a ${name}`,
+      placeholder: "Cantidad",
+      add: "Sumar",
+      subtract: "Restar",
+    },
+    reminders: {
+      title: "Recordatorios",
+      placeholder: "Anotar algo para no olvidar",
+      add: "Anotar",
+      remove: (text: string) => `Quitar el recordatorio «${text}»`,
+      empty: "Nada anotado.",
+      failed: "No se pudo guardar el recordatorio.",
+    },
+    layout: {
+      fold: "Plegar",
+      unfold: "Desplegar",
+      collapseSide: "Contraer la barra",
+      expandSide: "Abrir la barra",
+      now: "Ahora en juego",
+      collapsedBar: "Barra contraída",
     },
     tabs: {
       access: "Subpáginas de la ficha",
@@ -1190,6 +1261,8 @@ QUÉ NO HACER
     },
   },
   abilities: {
+    compactRows: "Filas compactas",
+    comfortableRows: "Filas amplias",
     title: "Habilidades",
     newAbility: "Nueva habilidad",
     newAbilityName: "Nombre de la habilidad",
@@ -1484,6 +1557,16 @@ QUÉ NO HACER
       remove: (name: string) => `Quitar ${name}`,
       finished: "Terminados",
       lines: "Efectos",
+      examples: [
+        "Aturdido",
+        "Envenenado",
+        "Quemado",
+        "Congelado",
+        "Sangrado",
+        "Bendecido",
+        "Invisible",
+        "Cansancio",
+      ],
       ended: (names: string[]) =>
         names.length === 1 ? `Terminó: ${names[0]}.` : `Terminaron: ${names.join(", ")}.`,
       restEnded: (count: number) =>
@@ -1524,6 +1607,16 @@ QUÉ NO HACER
     },
   },
   inventory: {
+    readyToFight: "Listo para pelear",
+    onlyEquipped: "Solo equipado",
+    compactRows: "Filas compactas",
+    comfortableRows: "Filas amplias",
+    equipmentEffects: "Equipado y efectos",
+    noEquipment: "No hay nada equipado.",
+    noEffects: "Sin efectos",
+    hiddenEffect: "Oculto para los jugadores",
+    freeSlots: "Libres",
+    freeOne: (count: number) => `${count} + 1 libre`,
     economy: "Economía",
     equipped: "Equipado",
     noSlot: "Sin espacio",
@@ -1694,6 +1787,15 @@ QUÉ NO HACER
   },
   // F6.1: diario de viaje (DIA-01, DIA-02)
   journals: {
+    viewBy: "Agrupar el diario",
+    views: {
+      none: "Sin agrupar",
+      day: "Por día",
+      session: "Por sesión",
+      tag: "Por etiqueta (#palabra)",
+    },
+    noSession: "Sin sesión",
+    noTag: "Sin etiqueta",
     myJournal: "Mi diario",
     open: "Abrir mi diario",
     opening: "Abriendo…",
@@ -3125,6 +3227,7 @@ QUÉ NO HACER
       sessions: (count: number) => (count === 1 ? "sesión" : "sesiones"),
     },
     resize: "Cambiar el ancho de las ventanas",
+    resizeList: "Ajustar el ancho de la lista",
     canvas: {
       label: "Lienzo del mundo",
       empty: "Todavía no hay un lienzo para este mundo.",

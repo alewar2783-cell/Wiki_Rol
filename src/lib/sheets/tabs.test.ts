@@ -112,3 +112,13 @@ describe("onlyAvailable", () => {
 it("cada ficha guarda sus pestañas", () => {
   expect(tabsStorageKey("a")).not.toEqual(tabsStorageKey("b"));
 });
+
+describe("pestañas propias en las guardadas", () => {
+  it("acepta una pestaña custom con id y rechaza una inventada", () => {
+    const id = "11111111-1111-4111-8111-111111111111";
+    const saved = { open: ["stats", `custom:${id}`], panes: [`custom:${id}`] };
+    expect(readTabs(JSON.stringify(saved))).toEqual(saved);
+    const fake = { open: ["stats", "custom:x"], panes: ["stats"] };
+    expect(readTabs(JSON.stringify(fake))).toEqual(DEFAULT_TABS);
+  });
+});

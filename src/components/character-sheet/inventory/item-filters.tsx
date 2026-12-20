@@ -20,11 +20,13 @@ function union(listed: readonly string[], present: readonly string[]): string[] 
 export function useItemFilters<T extends SheetItem | CatalogItem>(
   items: readonly T[],
   options: { types: string[]; rarities: string[] },
+  withEquipped = false,
 ) {
   const t = es.inventory;
   const [search, setSearch] = useState("");
   const [type, setType] = useState<string | null>(null);
   const [rarity, setRarity] = useState<string | null>(null);
+  const [equippedOnly, setEquippedOnly] = useState(false);
   const [sort, setSort] = useState<ItemSort>({ column: "name", direction: "asc" });
 
   const types = union(
@@ -68,6 +70,16 @@ export function useItemFilters<T extends SheetItem | CatalogItem>(
           <option key={option}>{option}</option>
         ))}
       </select>
+      {withEquipped && (
+        <label className="flex items-center gap-1 text-sm">
+          <input
+            type="checkbox"
+            checked={equippedOnly}
+            onChange={(event) => setEquippedOnly(event.target.checked)}
+          />
+          {t.onlyEquipped}
+        </label>
+      )}
     </>
   );
 
@@ -94,5 +106,9 @@ export function useItemFilters<T extends SheetItem | CatalogItem>(
     </th>
   );
 
-  return { shown: visibleItems(items, { search, type, rarity }, sort), bar, sortable };
+  return {
+    shown: visibleItems(items, { search, type, rarity, equippedOnly }, sort),
+    bar,
+    sortable,
+  };
 }

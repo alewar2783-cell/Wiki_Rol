@@ -49,7 +49,13 @@ export type CatalogOptions = SheetInventory["options"] & {
   /** Las categorías de habilidades del molde predeterminado. */
   abilityCategories?: string[];
 };
-export type ItemFilter = { search: string; type: string | null; rarity: string | null };
+export type ItemFilter = {
+  search: string;
+  type: string | null;
+  rarity: string | null;
+  /** Solo lo que lleva puesto (los objetos del catálogo no se equipan). */
+  equippedOnly?: boolean;
+};
 export type ItemSort = {
   column: "name" | "quantity" | "uses" | "rarity" | "equipped";
   direction: "asc" | "desc";
@@ -142,7 +148,8 @@ export function visibleItems<T extends SheetItem | CatalogItem>(
       (item) =>
         folded(item.name).includes(search) &&
         (filter.type === null || item.types.includes(filter.type)) &&
-        (filter.rarity === null || item.rarity === filter.rarity),
+        (filter.rarity === null || item.rarity === filter.rarity) &&
+        (!filter.equippedOnly || ("equipped" in item && item.equipped)),
     )
     .sort((a, b) => {
       const compared = compareValues(read(a), read(b));

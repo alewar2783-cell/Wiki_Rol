@@ -351,7 +351,11 @@ export function aNodos(raw, ctx, marcas = []) {
       const destino = /^!\[[^\]]*\]\(([^)]*)\)$/.exec(t)?.[1]?.trim() ?? "";
       const ruta = /^https?:/i.test(destino) ? null : ctx.imagen?.(safeDecode(destino));
       if (ruta) ctx.cola?.push({ ruta });
-      else ctx.contar("imagen_sin_archivo", "markdown");
+      else
+        ctx.contar(
+          "imagen_sin_archivo",
+          /^https?:/i.test(destino) ? "externa" : safeDecode(destino) || "markdown",
+        );
     } else if (m[4]) {
       const enlace = { type: "link", attrs: { href: m[6] } };
       nodos.push(...aNodos(m[5], ctx, [...marcas, enlace]));

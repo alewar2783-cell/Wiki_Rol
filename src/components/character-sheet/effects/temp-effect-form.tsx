@@ -90,6 +90,7 @@ export function TempEffectForm({
           autoFocus
           value={name}
           maxLength={80}
+          list="temp-effect-examples"
           onChange={(event) => setName(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === "Enter") {
@@ -99,6 +100,12 @@ export function TempEffectForm({
           }}
           className={box}
         />
+        {/* Ejemplos hasta que el GM defina la lista oficial de su mundo */}
+        <datalist id="temp-effect-examples">
+          {t.examples.map((example) => (
+            <option key={example} value={example} />
+          ))}
+        </datalist>
       </label>
       <div className="flex flex-wrap items-end gap-2">
         <label className="flex flex-col gap-0.5 text-sm">

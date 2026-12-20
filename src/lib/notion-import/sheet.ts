@@ -1,5 +1,7 @@
 import { armarFicha } from "@/lib/obsidian-import/ficha.mjs";
 import { claveCampo, normalizar } from "@/lib/obsidian-import/texto.mjs";
+import { flattenFolders } from "@/lib/import-tree/flatten";
+import { flattenRoot } from "./plan";
 import type { ImportPlan, PageDraft, TableDraft } from "./types";
 
 // De lo que se leyó de Notion a LA FICHA: estadísticas, dinero, datos básicos, habilidades e inventario.
@@ -206,7 +208,10 @@ export type NotionSheetPlan = {
 export function buildNotionSheetPlan(plan: ImportPlan, sheetId: string): NotionSheetPlan {
   const sheet = buildSheetPlan(plan, sheetId);
   return {
-    plan,
+    plan: (() => {
+      const flat = flattenRoot(plan);
+      return { ...flat, pages: flattenFolders(flat.pages).pages };
+    })(),
     items: sheet.items.map((item) => ({ ...item, ops: [] })),
     ficha: sheet.file,
     fichaSummary: sheet.summary,

@@ -153,3 +153,64 @@ describe("fotos y tareas", () => {
     expect(mapa.blocks.some((b) => b.type === "callout")).toBe(true);
   });
 });
+
+describe("imágenes que están en otra carpeta y el árbol ordenado", () => {
+  // 1×1 px: solo importa que sean bytes de una imagen
+  const png = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
+  const base = (): Entry[] => [
+    text(".obsidian/app.json", "{}"),
+    text(
+      "Rol/Heroe/Heroe.md",
+      "---\ntipo: p\n---\nVa con ![[Retrato.png]] y ![[Otra.jpg]]. Ver [[Torre]].",
+    ),
+    text("Rol/Heroe/Torre.md", "---\ntipo: l\n---\nUna torre."),
+    text("Rol/Solo/Unica.md", "---\ntipo: l\n---\nSola en su carpeta. Ver [[Torre]]."),
+    text("Rol/Otra/Dos.md", "---\ntipo: l\n---\nUno."),
+    text("Rol/Otra/Tres.md", "---\ntipo: l\n---\nDos."),
+    { path: "Recursos/Retrato.png", data: png },
+    { path: "Recursos/Otra.jpg", data: png },
+    { path: "Recursos/Sobra.png", data: png },
+  ];
+
+  it("avisa qué imágenes faltan, y con la carpeta de adjuntos las encuentra y trae solo las usadas", () => {
+    const entries = base().filter((e) => !e.path.startsWith("Recursos/"));
+    const sin = buildObsidianPlan(entries);
+    expect(sin.missingImages.sort()).toEqual(["Otra.jpg", "Retrato.png"]);
+    expect(sin.plan.assets).toHaveLength(0);
+
+    const adjuntos = base().filter((e) => e.path.startsWith("Recursos/"));
+    const con = buildObsidianPlan(entries, { attachments: adjuntos });
+    expect(con.missingImages).toEqual([]);
+    expect(con.plan.assets.map((a) => a.path).sort()).toEqual([
+      "adjuntos/Otra.jpg",
+      "adjuntos/Retrato.png",
+    ]);
+    expect(con.bytes.get("adjuntos/Retrato.png")).toBe(adjuntos[0]!.data);
+    // Para sumarlas a una importación ya hecha: la página y sus imágenes de afuera
+    expect(con.imagePatches).toHaveLength(1);
+    expect(con.imagePatches[0]).toMatchObject({ title: "Heroe", total: 2 });
+    expect(con.imagePatches[0]!.blocks).toHaveLength(2);
+  });
+
+  it("con la bóveda entera elige la subcarpeta y busca las imágenes en el resto", () => {
+    const all = buildObsidianPlan(base());
+    expect(all.folders).toEqual(["Rol"]);
+    const only = buildObsidianPlan(base(), { only: "Rol/Heroe" });
+    expect(only.plan.pages.map((p) => p.title).sort()).toEqual(["Heroe", "Torre"]);
+    expect(only.missingImages).toEqual([]);
+    expect(only.plan.assets.map((a) => a.path).sort()).toEqual([
+      "Recursos/Otra.jpg",
+      "Recursos/Retrato.png",
+    ]);
+  });
+
+  it("no crea carpetas que solo guardan una página ni repite la raíz", () => {
+    const plan = buildObsidianPlan(base()).plan;
+    const unica = plan.pages.find((p) => p.title === "Unica")!;
+    expect(unica.parentKey).toBeNull();
+    expect(plan.pages.some((p) => p.kind === "folder" && p.title === "Solo")).toBe(false);
+    const otra = plan.pages.find((p) => p.title === "Otra" && p.kind === "folder");
+    expect(otra).toBeDefined();
+    expect(plan.pages.filter((p) => p.parentKey === otra!.key)).toHaveLength(2);
+  });
+});

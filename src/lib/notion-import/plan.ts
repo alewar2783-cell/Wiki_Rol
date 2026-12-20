@@ -67,6 +67,7 @@ export function buildPlan(rawEntries: Entry[]): ImportPlan {
   const csvText = new Map<string, string>();
   for (const entry of csvEntries) csvText.set(entry.path, text(entry));
   const dbDirs = new Set<string>();
+  const omittedLists = new Set<string>(); // carpetas de una lista de nombres que no se trae: no suman un nivel
   for (const entry of csvEntries) {
     const name = parseName(basename(entry.path));
     const isAll = /_all\.csv$/i.test(entry.path);
@@ -81,6 +82,7 @@ export function buildPlan(rawEntries: Entry[]): ImportPlan {
     // Una base que solo lista los nombres de sus páginas no dice nada que las páginas no digan
     if (table.columns.length <= 1) {
       dbDirs.add(entry.path.replace(/(_all)?\.csv$/i, ""));
+      omittedLists.add(`${dirname(entry.path)}\u0000${title}`);
       review.push({ kind: "indice_omitido", detail: title });
       continue;
     }
@@ -110,10 +112,28 @@ export function buildPlan(rawEntries: Entry[]): ImportPlan {
   }
 
   // 3) El padre de cada página: la página con el mismo nombre que su carpeta, o una carpeta nueva
+  // Notion a veces nombra la carpeta sin el id de su página («Info/» junto a «Info <id>.md»): se la reconoce
+  // también por el título, en la misma carpeta, para que la página sea el padre y no queden dos «Info»
+  const byTitleInDir = new Map<string, string>();
+  for (const page of pages.values()) {
+    if (page.kind !== "page") continue;
+    const slot = `${dirname(page.key)}\u0000${page.title}`;
+    const current = byTitleInDir.get(slot);
+    if (
+      !current ||
+      (current.toLowerCase().endsWith(".csv") && page.key.toLowerCase().endsWith(".md"))
+    )
+      byTitleInDir.set(slot, page.key);
+  }
   const parentOfDir = (dir: string): string | null => {
     if (dir === "") return null;
     for (const candidate of [`${dir}.md`, `${dir}_all.csv`, `${dir}.csv`]) {
       if (pages.has(candidate)) return candidate;
+    }
+    const sameTitle = byTitleInDir.get(`${dirname(dir)}\u0000${parseName(basename(dir)).title}`);
+    if (sameTitle && !pages.has(dir)) return sameTitle;
+    if (omittedLists.has(`${dirname(dir)}\u0000${parseName(basename(dir)).title}`)) {
+      return parentOfDir(dirname(dir));
     }
     if (!pages.has(dir)) {
       const name = parseName(basename(dir));
@@ -291,6 +311,31 @@ function leadingProperties(body: string): { key: string; value: string }[] {
     if (out.length >= 40) break;
   }
   return out;
+}
+
+/**
+ * Quita los niveles que solo repiten la carpeta de la mudanza: la página raíz de la exportación (su
+ * contenido pasa directo a «Original de Notion») y las carpetas de primer nivel que solo agrupan.
+ * La raíz se queda como página suelta solo si tenía texto propio; si no, desaparece.
+ */
+export function flattenRoot(plan: ImportPlan): ImportPlan {
+  let pages = plan.pages.map((p) => ({ ...p }));
+  const top = () => pages.filter((p) => p.parentKey === null);
+  const dissolve = (node: PageDraft, keep: boolean) => {
+    for (const p of pages) if (p.parentKey === node.key) p.parentKey = null;
+    if (!keep) pages = pages.filter((p) => p.key !== node.key);
+  };
+  const roots = top();
+  const root = roots.length === 1 ? roots[0]! : null;
+  if (root && root.kind === "page" && pages.some((p) => p.parentKey === root.key)) {
+    dissolve(root, root.blocks.length > 0);
+  }
+  // Un primer nivel que solo agrupa (carpeta, o página sin texto propio) no suma un nivel más
+  for (const node of top()) {
+    const groups = node.kind === "folder" || node.blocks.length === 0;
+    if (groups && pages.some((p) => p.parentKey === node.key)) dissolve(node, false);
+  }
+  return { ...plan, pages: orderPages(pages) };
 }
 
 /** Padres antes que hijos, y hermanos por título (con el id para desempatar). */

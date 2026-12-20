@@ -17,6 +17,7 @@ import { createSheetItem, type InventoryOutcome } from "@/server/actions/invento
 import { NumberBox, Stepper } from "../sheet-field";
 import { type ModuleContext, ModuleHeader } from "../sheet-module";
 import { itemHasEffects } from "../effects/effect-lines-model";
+import { useSheetLayout } from "../use-sheet-layout";
 import { CatalogDialog } from "./catalog-dialog";
 import type { ItemChange } from "./item-changes";
 import { useItemFilters } from "./item-filters";
@@ -118,7 +119,10 @@ export function ItemsTable({
 }) {
   const t = es.inventory;
   const { canEdit } = context;
-  const { shown, bar, sortable } = useItemFilters(items, options);
+  const { shown, bar, sortable } = useItemFilters(items, options, true);
+  const layout = useSheetLayout(sheetId);
+  const compact = layout.compact("items");
+  const cell = compact ? "px-1.5 py-0.5" : "px-1.5 py-1";
 
   const equip = (item: SheetItem) => (
     <input
@@ -167,6 +171,14 @@ export function ItemsTable({
       <ModuleHeader module={module} context={context} />
       <div className="flex flex-wrap items-center gap-2">
         {bar}
+        <button
+          type="button"
+          aria-pressed={compact}
+          onClick={() => layout.toggleCompact("items")}
+          className="border-wiki-border hover:bg-wiki-hover aria-pressed:bg-wiki-selected rounded-wiki border px-2 py-0.5 text-sm"
+        >
+          {compact ? t.comfortableRows : t.compactRows}
+        </button>
         {canEdit && (
           <span className="ml-auto flex flex-wrap items-center gap-3">
             <NewItemForm create={(name) => createSheetItem({ worldSlug, sheetId, name })} />
@@ -204,12 +216,12 @@ export function ItemsTable({
                   data-sheet-item={item.id}
                   className={`border-wiki-border border-b ${item.quantity === 0 ? "opacity-50" : ""}`}
                 >
-                  <td className="px-1.5 py-1">{equip(item)}</td>
-                  <td className="min-w-0 px-1.5 py-1">{name(item)}</td>
-                  <td className="px-1.5 py-1 tabular-nums">
+                  <td className={cell}>{equip(item)}</td>
+                  <td className={`min-w-0 ${cell}`}>{name(item)}</td>
+                  <td className={`${cell} tabular-nums`}>
                     {canEdit ? quantityBox(item) : item.quantity}
                   </td>
-                  <td className="px-1.5 py-1 tabular-nums">
+                  <td className={`${cell} tabular-nums`}>
                     {canEdit ? (
                       <NumberBox
                         label={t.usesOf(item.name)}
@@ -225,8 +237,8 @@ export function ItemsTable({
                       item.uses
                     )}
                   </td>
-                  <td className="px-1.5 py-1">{item.types.join(", ")}</td>
-                  <td className="px-1.5 py-1">{item.rarity}</td>
+                  <td className={cell}>{item.types.join(", ")}</td>
+                  <td className={cell}>{item.rarity}</td>
                 </tr>
               ))}
             </tbody>
@@ -235,7 +247,7 @@ export function ItemsTable({
             {shown.map((item) => (
               <li
                 key={item.id}
-                className={`border-wiki-border flex items-center gap-2 border-b py-1 text-sm ${
+                className={`border-wiki-border flex items-center gap-2 border-b ${compact ? "py-0.5" : "py-1"} text-sm ${
                   item.quantity === 0 ? "opacity-50" : ""
                 }`}
               >
