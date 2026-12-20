@@ -195,6 +195,9 @@ describe("imágenes que están en otra carpeta y el árbol ordenado", () => {
   it("con la bóveda entera elige la subcarpeta y busca las imágenes en el resto", () => {
     const all = buildObsidianPlan(base());
     expect(all.folders).toEqual(["Rol"]);
+    expect(
+      buildObsidianPlan(base().filter((e) => !e.path.startsWith(".obsidian"))).folders,
+    ).toEqual([]);
     const only = buildObsidianPlan(base(), { only: "Rol/Heroe" });
     expect(only.plan.pages.map((p) => p.title).sort()).toEqual(["Heroe", "Torre"]);
     expect(only.missingImages).toEqual([]);

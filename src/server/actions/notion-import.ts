@@ -208,58 +208,47 @@ export async function findMovePagesForImages(input: {
   const ctx = await owner(input.worldSlug, input.sheetId);
   if (!ctx.ok) return ctx;
   const { supabase, world } = ctx;
-  // Lo que cuelga de la carpeta de la mudanza, nivel por nivel
+  // El árbol del mundo tal como lo ve quien llama (la tabla de páginas no se lee directo)
+  const { data: tree } = await supabase.rpc("get_world_tree", { p_world_id: world.id });
+  const byId = new Map((tree ?? []).map((row) => [row.id, row]));
   const wanted = new Set(parsed.data.titles);
-  const found: { id: string; title: string; created_at: string }[] = [];
-  const all = new Map<string, { title: string; parent: string }>();
-  let level = [parsed.data.moveId];
-  for (let depth = 0; depth < 12 && level.length > 0; depth++) {
-    const next: string[] = [];
-    for (let i = 0; i < level.length; i += 50) {
-      const { data } = await supabase
-        .from("pages")
-        .select("id,title,created_at,parent_id")
-        .eq("world_id", world.id)
-        .is("deleted_at", null)
-        .in("parent_id", level.slice(i, i + 50));
-      for (const row of data ?? []) {
-        next.push(row.id);
-        all.set(row.id, { title: row.title, parent: row.parent_id ?? "" });
-        if (wanted.has(row.title)) found.push(row);
-      }
-    }
-    level = next;
-  }
-  found.sort((a, b) => a.created_at.localeCompare(b.created_at));
   const pages: MovePageForImages[] = [];
-  for (const row of found) {
-    const { count } = await supabase
-      .from("blocks")
-      .select("id", { count: "exact", head: true })
-      .eq("page_id", row.id)
-      .eq("type", "image")
-      .is("deleted_at", null);
-    const { data: last } = await supabase
-      .from("blocks")
-      .select("position")
-      .eq("page_id", row.id)
-      .is("parent_block_id", null)
-      .is("deleted_at", null)
-      .order("position", { ascending: false })
-      .limit(1);
-    const path: string[] = [];
-    for (let up = all.get(row.id)?.parent; up && up !== parsed.data.moveId;) {
-      const node = all.get(up);
-      if (!node) break;
-      path.unshift(node.title);
-      up = node.parent;
-    }
+  const found = (tree ?? [])
+    .filter((row) => wanted.has(row.title))
+    .map((row) => {
+      // Los títulos de arriba hasta la carpeta de la mudanza; si no pasa por ella, no es de esta mudanza
+      const path: string[] = [];
+      let inside = false;
+      for (let up = row.visible_parent_id; up;) {
+        if (up === parsed.data.moveId) {
+          inside = true;
+          break;
+        }
+        const node = byId.get(up);
+        if (!node) break;
+        path.unshift(node.title);
+        up = node.visible_parent_id;
+      }
+      return { row, path, inside };
+    })
+    .filter((item) => item.inside)
+    .sort(
+      (a, b) =>
+        a.path.join("/").localeCompare(b.path.join("/")) ||
+        a.row.page_position.localeCompare(b.row.page_position),
+    );
+  for (const { row, path } of found) {
+    const { data: blocks } = await supabase.rpc("get_page_blocks", { p_page_id: row.id });
+    const top = (blocks ?? [])
+      .filter((block) => !block.parent_block_id)
+      .map((block) => block.block_position)
+      .sort();
     pages.push({
       id: row.id,
       title: row.title,
       path,
-      images: count ?? 0,
-      last: last?.[0]?.position ?? null,
+      images: (blocks ?? []).filter((block) => block.type === "image").length,
+      last: top.length > 0 ? top[top.length - 1]! : null,
     });
   }
   return { ok: true, pages };

@@ -79,7 +79,9 @@ export function readVault(
   for (const e of entries)
     if (e.path.toLowerCase().endsWith(".md") && e.path.includes("/"))
       folderSet.add(e.path.split("/")[0]!);
-  const folders = [...folderSet].sort((a, b) => a.localeCompare(b, "es"));
+  // Solo una bóveda entera (con su .obsidian) ofrece elegir carpeta; una carpeta de personaje, no
+  const wholeVault = rawEntries.some((e) => normalizePath(e.path).split("/").includes(".obsidian"));
+  const folders = wholeVault ? [...folderSet].sort((a, b) => a.localeCompare(b, "es")) : [];
   // Las imágenes que no están dentro de lo que se trae (la carpeta de adjuntos, o el resto de la bóveda)
   const external = new Set<string>();
   const only = options.only ? normalizePath(options.only).replace(/\/$/, "") : "";
