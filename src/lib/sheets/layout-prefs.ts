@@ -3,13 +3,19 @@ import { z } from "zod";
 // Cómo acomoda cada jugador su ficha: qué tarjetas están plegadas y si la barra lateral está
 // contraída. Por ahora se recuerda en este dispositivo; lo guardado puede venir roto o viejo.
 
-export type SheetLayoutPrefs = { folded: string[]; sideCollapsed: boolean };
+export type SheetLayoutPrefs = {
+  folded: string[];
+  sideCollapsed: boolean;
+  /** Listas en fila compacta (por ejemplo, los objetos). */
+  compact: string[];
+};
 
-export const DEFAULT_LAYOUT: SheetLayoutPrefs = { folded: [], sideCollapsed: false };
+export const DEFAULT_LAYOUT: SheetLayoutPrefs = { folded: [], sideCollapsed: false, compact: [] };
 
 const stored = z.object({
   folded: z.array(z.string().max(80)).max(200),
   sideCollapsed: z.boolean(),
+  compact: z.array(z.string().max(80)).max(50).default([]),
 });
 
 export function layoutStorageKey(sheetId: string): string {
@@ -40,4 +46,17 @@ export function toggleFold(prefs: SheetLayoutPrefs, key: string): SheetLayoutPre
 
 export function toggleSide(prefs: SheetLayoutPrefs): SheetLayoutPrefs {
   return { ...prefs, sideCollapsed: !prefs.sideCollapsed };
+}
+
+export function isCompact(prefs: SheetLayoutPrefs, key: string): boolean {
+  return prefs.compact.includes(key);
+}
+
+export function toggleCompact(prefs: SheetLayoutPrefs, key: string): SheetLayoutPrefs {
+  return {
+    ...prefs,
+    compact: isCompact(prefs, key)
+      ? prefs.compact.filter((one) => one !== key)
+      : [...prefs.compact, key],
+  };
 }

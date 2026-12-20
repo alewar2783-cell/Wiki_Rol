@@ -16,6 +16,7 @@ import type { ImageInfo } from "@/server/queries/assets";
 import { ActiveEffectsZone } from "./effects/active-effects-zone";
 import { SidebarSimpleIcon } from "@/components/icons/sidebar-simple";
 import { FoldCard } from "./fold-card";
+import { EquipmentEffects } from "./inventory/equipment-effects";
 import { Reminders } from "./reminders";
 import { Portrait } from "./portrait";
 import { useSheetLayout } from "./use-sheet-layout";
@@ -273,8 +274,9 @@ export function SheetHud({
               {vitals.map(moduleView)}
               {stats.map(moduleView)}
               {equipped.length > 0 && (
-                <FoldCard title={es.inventory.activeGear} {...fold("side:gear")}>
+                <FoldCard title={es.inventory.readyToFight} {...fold("side:gear")}>
                   <ActiveGear sheetId={sheet.id} items={equipped} bare />
+                  <EquipmentEffects items={equipped} context={context} />
                 </FoldCard>
               )}
               {sheet.kind === "character" && (

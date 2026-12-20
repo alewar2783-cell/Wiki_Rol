@@ -10,6 +10,7 @@ import {
   unslottedEquipped,
 } from "@/lib/sheets/inventory";
 import type { SheetField, SheetModule } from "@/lib/sheets/variables";
+import { splitSlots } from "@/lib/sheets/equipment";
 import { NumberBox } from "../sheet-field";
 import { type ModuleContext, ModuleHeader } from "../sheet-module";
 
@@ -61,7 +62,7 @@ export function EquippedSlots({
         <section key={module.id} aria-label={module.label} className="flex flex-col gap-1">
           <ModuleHeader module={module} context={context} />
           <div className="grid gap-2 pane-sm:grid-cols-2 pane-lg:grid-cols-3">
-            {slots.map((slot) => {
+            {(canChangeLimit ? slots : splitSlots(slots).filled).map((slot) => {
               const error = context.errors[slot.fieldId];
               return (
                 <div
@@ -105,6 +106,14 @@ export function EquippedSlots({
               );
             })}
           </div>
+          {!canChangeLimit && splitSlots(slots).free.length > 0 && (
+            <p className="text-wiki-muted text-xs">
+              {es.inventory.freeSlots}:{" "}
+              {splitSlots(slots)
+                .free.map((slot) => slot.label)
+                .join(", ")}
+            </p>
+          )}
         </section>
       ))}
       {/* Si ninguno de los equipados tiene espacio, la lista solo repetiría la tabla de objetos */}
