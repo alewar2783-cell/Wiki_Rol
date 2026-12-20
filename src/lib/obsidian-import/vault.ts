@@ -125,8 +125,14 @@ export type ObsidianPlan = {
   /** El archivo de la ficha ya armado (`wikirol-ficha/1`), o null si no había nota de personaje. */
   ficha: Record<string, unknown> | null;
   fichaSummary: { values: number; created: number; notes: number } | null;
-  /** Lienzos que no se pasan a tableros (van a «Para revisar»). */
-  canvases: string[];
+  /** Los lienzos de Obsidian, listos para armarse como tableros (solo el GM puede crearlos). */
+  boards: ObsidianBoard[];
+};
+
+export type ObsidianBoard = {
+  name: string;
+  nodes: { id: string; pageKey?: string; note?: string; x: number; y: number }[];
+  edges: { from: string; to: string; label: string; directed: boolean }[];
 };
 
 /** Lo que devuelve `planificar` (el script lo escribe en JavaScript): solo lo que se usa acá. */
@@ -152,7 +158,11 @@ type Raw = {
   avisos: { conteos: Record<string, number>; detalle: { tipo: string; detalle: string }[] };
   avisosObjetos: { objeto: string; tipo: string }[];
   sinLugar: { origen: string; motivo: string }[];
-  lienzos: { nombre: string }[];
+  lienzos: {
+    nombre: string;
+    nodos: { id: string; pageId?: string; nota?: string; x: number; y: number }[];
+    conexiones: { desde: string; hacia: string; etiqueta: string; dirigida: boolean }[];
+  }[];
   ficha: {
     archivo: {
       formato: string;
@@ -234,7 +244,6 @@ const CONTEOS: Record<string, ReviewItem["kind"]> = {
   ancla_sin_titulo: "ancla_perdida",
   alias_perdido: "alias_perdido",
   incrustado_como_enlace: "incrustado",
-  codigo_como_texto: "codigo_como_texto",
   enlace_ambiguo: "enlace_ambiguo",
 };
 
@@ -300,9 +309,6 @@ export function buildObsidianPlan(
   for (const x of raw.sinLugar as { origen: string; motivo: string }[]) {
     review.push({ kind: SIN_LUGAR[x.motivo] ?? "archivo_ignorado", detail: x.origen });
   }
-  for (const canvas of raw.lienzos as { nombre: string }[]) {
-    review.push({ kind: "lienzo", detail: canvas.nombre });
-  }
   for (const w of raw.avisosObjetos as { objeto: string; tipo: string }[]) {
     review.push({ kind: "objeto_ajustado", detail: w.objeto });
   }
@@ -364,6 +370,22 @@ export function buildObsidianPlan(
     items,
     ficha,
     fichaSummary,
-    canvases: (raw.lienzos as { nombre: string }[]).map((l) => l.nombre),
+    boards: raw.lienzos
+      .filter((l) => l.nodos.length > 0)
+      .map((l) => ({
+        name: l.nombre,
+        nodes: l.nodos.map((n) => ({
+          id: n.id,
+          ...(n.pageId ? { pageKey: n.pageId } : { note: n.nota }),
+          x: n.x,
+          y: n.y,
+        })),
+        edges: l.conexiones.map((c) => ({
+          from: c.desde,
+          to: c.hacia,
+          label: c.etiqueta,
+          directed: c.dirigida,
+        })),
+      })),
   };
 }

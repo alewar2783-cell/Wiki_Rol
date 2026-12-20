@@ -23,12 +23,17 @@ const ES_TABLA_SEP = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
 const sangria = (s) => s.replace(/\t/g, "    ").length;
 
 function celdas(linea) {
-  return linea
-    .trim()
-    .replace(/^\|/, "")
-    .replace(/\|$/, "")
-    .split("|")
-    .map((c) => c.trim());
+  return (
+    linea
+      .trim()
+      // La barra de un [[enlace|alias]] o escapada (\|) no separa celdas
+      .replace(/\[\[[^\]]*\]\]/g, (e) => e.replace(/\\?\|/g, "\u0001"))
+      .replace(/\\\|/g, "\u0001")
+      .replace(/^\|/, "")
+      .replace(/\|$/, "")
+      .split("|")
+      .map((c) => c.trim().replace(/\u0001/g, "|"))
+  );
 }
 
 /**
@@ -158,10 +163,9 @@ export function parsearBloques(cuerpo, avisos = {}) {
         i++;
       }
       i--;
-      sumar("tablas");
       cerrarParrafo();
       pila = [];
-      raiz.push(...tablaABloques(filas));
+      raiz.push(...tablaABloques(filas, avisos));
       continue;
     }
 
@@ -203,23 +207,60 @@ export function parsearBloques(cuerpo, avisos = {}) {
   return raiz;
 }
 
-/** Una tabla se vuelve texto: una línea por fila («Clave: valor» si son dos columnas). */
-function tablaABloques(filas) {
+const TABLA_MAX_FILAS = 50;
+const TABLA_MAX_COLUMNAS = 12;
+const TABLA_MAX_CELDA = 2000;
+
+/** El texto de una celda: sin marcas de Markdown ni enlaces (la celda es texto plano). */
+const textoCelda = (celda) =>
+  textoPlano(
+    String(celda ?? "")
+      .replace(/<br\s*\/?>/gi, "\n")
+      .replace(/\\\|/g, "|"),
+  )
+    .replace(/\[\[([^\]|#]*)#[^\]|]*\]\]/g, "$1")
+    .slice(0, TABLA_MAX_CELDA);
+
+/**
+ * Una tabla de Markdown pasa a tablas reales de la página (celdas de texto plano, la primera fila de
+ * encabezado). Si trae más de 50 filas se parte en varias, repitiendo el encabezado. Con más de 12
+ * columnas no cabe: va como texto, una línea por fila («Clave: valor» si son dos columnas).
+ */
+function tablaABloques(filas, avisos) {
+  const ancho = Math.max(...filas.map((f) => f.length));
+  if (ancho <= TABLA_MAX_COLUMNAS) {
+    const rectas = filas.map((f) =>
+      Array.from({ length: ancho }, (_, i) => textoCelda(f[i] ?? "")),
+    );
+    const [cabecera, ...resto] = rectas;
+    const bloques = [];
+    const porTabla = TABLA_MAX_FILAS - 1;
+    for (let desde = 0; desde < Math.max(resto.length, 1); desde += porTabla) {
+      bloques.push({
+        id: nuevoId(),
+        tipo: "table",
+        filas: [cabecera, ...resto.slice(desde, desde + porTabla)],
+        texto: "",
+        hijos: [],
+      });
+    }
+    return bloques;
+  }
+  avisos.tablas = (avisos.tablas ?? 0) + 1;
+  return tablaATexto(filas);
+}
+
+/** Respaldo: una tabla ancha se vuelve texto, una línea por fila. */
+function tablaATexto(filas) {
   const [cabecera, ...resto] = filas;
-  const dosColumnas = cabecera.length === 2;
   const bloques = [];
-  const fila = (celdasFila, esCabecera) => {
-    const texto =
-      dosColumnas && !esCabecera
-        ? `**${celdasFila[0]}:** ${celdasFila[1] ?? ""}`
-        : esCabecera
-          ? `**${celdasFila.join(" | ")}**`
-          : celdasFila.join(" | ");
-    return { id: nuevoId(), tipo: "paragraph", texto, hijos: [] };
-  };
-  // Con dos columnas, la cabecera suele ser la primera pareja clave-valor (tablas de ficha)
-  if (dosColumnas && cabecera.every((c) => c !== "")) bloques.push(fila(cabecera, false));
-  else if (!dosColumnas) bloques.push(fila(cabecera, true));
+  const fila = (celdasFila, esCabecera) => ({
+    id: nuevoId(),
+    tipo: "paragraph",
+    texto: esCabecera ? `**${celdasFila.join(" | ")}**` : celdasFila.join(" | "),
+    hijos: [],
+  });
+  bloques.push(fila(cabecera, true));
   for (const f of resto) bloques.push(fila(f, false));
   return bloques;
 }
@@ -371,21 +412,26 @@ export function aContenido(bloque, ctx) {
     case "divider":
       return { id: bloque.id, type: "divider", content: {}, hijos: [] };
     case "code": {
-      // El editor todavía no abre los bloques de código: va como texto con marca de código
-      const lineas = bloque.codigo.split("\n");
-      const nodos = lineas.flatMap((l, i) => [
-        ...(i > 0 ? [{ type: "hardBreak" }] : []),
-        ...(l === "" ? [] : [{ type: "text", text: l, marks: [{ type: "code" }] }]),
-      ]);
-      if (nodos.length === 0) return null;
-      ctx.contar("codigo_como_texto");
+      // Un bloque de código del editor (hasta 20 000 caracteres: si es más largo, va en varios)
+      const trozos = [];
+      for (let i = 0; i < bloque.codigo.length; i += 20_000)
+        trozos.push(bloque.codigo.slice(i, i + 20_000));
+      if (trozos.length === 0 || bloque.codigo.trim() === "") return null;
+      const [primero, ...resto] = trozos.map((code, i) => ({
+        id: i === 0 ? bloque.id : globalThis.crypto.randomUUID(),
+        type: "code",
+        content: { code, ...(bloque.lenguaje ? { language: bloque.lenguaje.slice(0, 32) } : {}) },
+        hijos: [],
+      }));
+      return resto.length > 0 ? { ...primero, extras: resto } : primero;
+    }
+    case "table":
       return {
         id: bloque.id,
-        type: "paragraph",
-        content: { rich: { type: "doc", content: [{ type: "paragraph", content: nodos }] } },
+        type: "table",
+        content: { header: true, rows: bloque.filas },
         hijos: [],
       };
-    }
     case "callout": {
       const { doc } = rich(bloque.texto);
       return conFotos(

@@ -661,10 +661,11 @@ QUÉ NO HACER
     },
     // Lo que cambia cuando lo que se sube es una carpeta de Obsidian
     obsidian: {
-      recognized: "Esto es una carpeta de Obsidian. Vamos a traer sus notas a tu diario.",
+      recognized:
+        "Esto es una carpeta de Obsidian. Vamos a traer sus notas a la página de tu personaje.",
       title: "Traer mis notas de Obsidian",
       where:
-        "En una carpeta nueva dentro de tu diario, con las mismas carpetas que tenías en Obsidian. Solo la ves tú y el GM. No se publica nada. Tus enlaces entre notas siguen funcionando.",
+        "En una carpeta nueva colgada de la ficha de tu personaje, con las mismas carpetas que tenías en Obsidian, sus tablas, sus fotos y tus enlaces entre notas. Solo la ven el GM y quien juegue ese personaje. No se publica nada. No pasa por el diario.",
       objects: (n: number) =>
         `${n} ${n === 1 ? "nota es un objeto y se pasa" : "notas son objetos y se pasan"} a tu inventario, con su texto.`,
       sheet: (values: number, created: number, notes: number) =>
@@ -673,8 +674,13 @@ QUÉ NO HACER
       workingItems: (at: number, total: number) => `Pasando objetos: ${at} de ${total}`,
       doneItems: (n: number) =>
         `${n} ${n === 1 ? "objeto pasado" : "objetos pasados"} a tu inventario.`,
-      removeItems: "Quitar los objetos que acabo de pasar",
-      removedItems: "Objetos quitados del inventario.",
+      removeItems: "Quitar los objetos y tableros que acabo de pasar",
+      removedItems: "Objetos y tableros quitados.",
+      workingBoards: (at: number, total: number) => `Armando tableros: ${at} de ${total}`,
+      doneBoards: (n: number) =>
+        `${n} ${n === 1 ? "lienzo pasado" : "lienzos pasados"} a tableros (los ves en Tableros, solo el GM).`,
+      boardsFailed: (n: number) =>
+        `${n} ${n === 1 ? "lienzo no se pudo pasar" : "lienzos no se pudieron pasar"} a tablero (solo el GM puede crearlos).`,
       itemsFailed: (n: number) =>
         `${n} ${n === 1 ? "objeto no se pudo pasar" : "objetos no se pudieron pasar"}. Puedes agregarlos a mano desde tu inventario.`,
       openSheet: "Revisar los cambios de mi ficha",
@@ -703,12 +709,8 @@ QUÉ NO HACER
           `${n} ${n === 1 ? "nombre alternativo de una nota no se trae" : "nombres alternativos de notas no se traen"}.`,
         incrustado: (n: number) =>
           `${n} ${n === 1 ? "nota incrustada queda" : "notas incrustadas quedan"} como enlace, sin su texto pegado.`,
-        codigo_como_texto: (n: number) =>
-          `${n} ${n === 1 ? "bloque de código queda" : "bloques de código quedan"} como texto con marca de código.`,
         enlace_ambiguo: (n: number) =>
           `${n} ${n === 1 ? "enlace podía ir a dos notas con el mismo nombre" : "enlaces podían ir a dos notas con el mismo nombre"}: se eligió una.`,
-        lienzo: (n: number) =>
-          `${n} ${n === 1 ? "lienzo de Obsidian no se pasa" : "lienzos de Obsidian no se pasan"}: queda para armarlo a mano como tablero.`,
         objeto_ajustado: (n: number) =>
           `${n} ${n === 1 ? "objeto tenía" : "objetos tenían"} datos que no caben en la ficha: se juntaron en su descripción o se dejaron como estaban.`,
       } as Record<string, (n: number) => string>,

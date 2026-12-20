@@ -25,6 +25,7 @@ import {
   updateSheetItem,
 } from "@/server/actions/inventory";
 import { applyBlockOps } from "@/server/actions/blocks";
+import { connect, createBoard, deleteBoard, place } from "@/server/actions/boards";
 import {
   importNotionBatch,
   listNotionImports,
@@ -58,7 +59,15 @@ type Phase =
   | { name: "preview" }
   | { name: "running"; text: string }
   | { name: "stopped"; error: string }
-  | { name: "done"; pages: number; moveId: string; items: number; itemsFailed: number };
+  | {
+      name: "done";
+      pages: number;
+      moveId: string;
+      items: number;
+      itemsFailed: number;
+      boards: number;
+      boardsFailed: number;
+    };
 const OPS_PER_CALL = 150;
 
 /** Las partes de una mudanza, juntas, de la más nueva a la más vieja. */
@@ -116,6 +125,9 @@ export function NotionImport({
   const createdItems = useRef<string[]>([]);
   const itemsSent = useRef(0);
   const itemsFailed = useRef(0);
+  const createdBoards = useRef<string[]>([]);
+  const boardsSent = useRef(0);
+  const boardsFailed = useRef(0);
   const [removedItems, setRemovedItems] = useState(false);
   const [answer, setAnswer] = useState<MapAnswer | null>(null);
   const [mapText, setMapText] = useState("");
@@ -217,6 +229,9 @@ export function NotionImport({
         plan,
         ids,
         `${t.title} · ${new Date().toLocaleDateString("es")}`,
+        undefined,
+        // Lo de Obsidian cuelga de la ficha del personaje, no del diario
+        obsidian ? "personaje" : undefined,
       );
       await sendFrom(sent.current);
     } catch {
@@ -248,13 +263,55 @@ export function NotionImport({
     setItems(await listNotionImports({ worldSlug, sheetId }));
     const itemsDone = await sendObjects();
     if (!itemsDone) return;
+    await sendBoards(move);
     setPhase({
       name: "done",
       pages: plan?.pages.length ?? 0,
       moveId: move.moveId,
       items: createdItems.current.length,
       itemsFailed: itemsFailed.current,
+      boards: createdBoards.current.length,
+      boardsFailed: boardsFailed.current,
     });
+  }
+
+  /** Los lienzos de Obsidian pasan a tableros (solo el GM puede crearlos: a otra persona se le avisa). */
+  async function sendBoards(move: PreparedMove) {
+    const boards = built?.boards ?? [];
+    for (let i = boardsSent.current; i < boards.length; i++) {
+      const board = boards[i]!;
+      setPhase({ name: "running", text: notionT.obsidian.workingBoards(i + 1, boards.length) });
+      boardsSent.current = i + 1;
+      const created = await createBoard(worldSlug, { kind: "canvas", name: board.name });
+      if (!created.ok || !created.id) {
+        boardsFailed.current++;
+        continue;
+      }
+      const boardId = created.id;
+      createdBoards.current.push(boardId);
+      const nodeIds = new Map<string, string>();
+      for (const node of board.nodes) {
+        const pageId = node.pageKey ? move.pageIds.get(node.pageKey) : undefined;
+        const id = crypto.randomUUID();
+        const placed = await place(
+          worldSlug,
+          { type: "board", boardId, x: node.x, y: node.y, id },
+          pageId ? { type: "page", id: pageId } : { type: "note", text: node.note ?? "" },
+        );
+        if (placed.ok && placed.id) nodeIds.set(node.id, placed.id);
+      }
+      for (const edge of board.edges) {
+        const from = nodeIds.get(edge.from);
+        const to = nodeIds.get(edge.to);
+        if (from && to)
+          await connect(worldSlug, boardId, {
+            from,
+            to,
+            label: edge.label,
+            directed: edge.directed,
+          });
+      }
+    }
   }
 
   /** Los objetos de Obsidian van al inventario de la ficha, cada uno con la página de su texto. */
@@ -308,6 +365,8 @@ export function NotionImport({
   async function removeObjects() {
     for (const itemId of createdItems.current) await deleteSheetItem({ worldSlug, itemId });
     createdItems.current = [];
+    for (const boardId of createdBoards.current) await deleteBoard(worldSlug, boardId);
+    createdBoards.current = [];
     setRemovedItems(true);
   }
 
@@ -525,7 +584,17 @@ export function NotionImport({
               {notionT.obsidian.itemsFailed(phase.itemsFailed)}
             </p>
           )}
-          {obsidian && phase.items > 0 && !removedItems && (
+          {obsidian && phase.boards > 0 && !removedItems && (
+            <p role="status" className="text-sm">
+              {notionT.obsidian.doneBoards(phase.boards)}
+            </p>
+          )}
+          {obsidian && phase.boardsFailed > 0 && (
+            <p role="alert" className="text-wiki-danger text-sm">
+              {notionT.obsidian.boardsFailed(phase.boardsFailed)}
+            </p>
+          )}
+          {obsidian && (phase.items > 0 || phase.boards > 0) && !removedItems && (
             <button type="button" className={`${button} self-start`} onClick={removeObjects}>
               {notionT.obsidian.removeItems}
             </button>

@@ -16,7 +16,12 @@ import {
 import { armarFicha, extraerPares } from "../../../src/lib/obsidian-import/ficha.mjs";
 import { objetoDe } from "../../../src/lib/obsidian-import/inventario.mjs";
 import { lienzoATablero } from "../../../src/lib/obsidian-import/lienzo.mjs";
-import { aContenido, aNodos, indiceTitulos, parsearBloques } from "../../../src/lib/obsidian-import/markdown.mjs";
+import {
+  aContenido,
+  aNodos,
+  indiceTitulos,
+  parsearBloques,
+} from "../../../src/lib/obsidian-import/markdown.mjs";
 import { FICHA_VIRTUAL, planificar } from "../../../src/lib/obsidian-import/plan.mjs";
 import { leerArgumentos } from "../mudanza.mjs";
 
@@ -76,17 +81,41 @@ test("markdown: una línea sangrada sigue siendo del ítem", () => {
   assert.match(item.texto, /otra línea/);
 });
 
-test("markdown: tablas de dos columnas pasan a «Clave: valor»; las demás, a filas", () => {
+test("markdown: una tabla pasa a tabla real, con celdas de texto plano y encabezado", () => {
   const avisos = {};
   const bloques = parsearBloques(
-    "| a | 1 |\n| - | - |\n| b | 2 |\n\n| X | Y | Z |\n| - | - | - |\n| 1 | 2 | 3 |",
+    "| a | 1 |\n| - | - |\n| **b** | [[Gnomos|los gnomos]] |\n\n| X | Y | Z |\n| - | - | - |\n| 1 | 2 | 3 |",
     avisos,
   );
-  assert.equal(avisos.tablas, 2);
+  assert.equal(avisos.tablas, undefined);
   assert.deepEqual(
-    bloques.map((b) => b.texto),
-    ["**a:** 1", "**b:** 2", "**X | Y | Z**", "1 | 2 | 3"],
+    bloques.map((b) => b.tipo),
+    ["table", "table"],
   );
+  assert.deepEqual(bloques[0].filas, [
+    ["a", "1"],
+    ["b", "los gnomos"],
+  ]);
+  const c = aContenido(bloques[0], ctxSimple());
+  assert.deepEqual(c.content.header, true);
+});
+
+test("markdown: una tabla larga se parte en tablas de 50 filas con su encabezado; una ancha va como texto", () => {
+  const filas = Array.from({ length: 120 }, (_, i) => `| f${i} | v |`).join("\n");
+  const largas = parsearBloques(`| N | V |\n| - | - |\n${filas}`, {});
+  assert.deepEqual(
+    largas.map((b) => b.filas.length),
+    [50, 50, 23],
+  );
+  assert.ok(largas.every((b) => b.filas[0][0] === "N"));
+  const avisos = {};
+  const cols = Array.from({ length: 13 }, (_, i) => `c${i}`);
+  const ancha = parsearBloques(
+    `| ${cols.join(" | ")} |\n| ${cols.map(() => "-").join(" | ")} |\n| ${cols.join(" | ")} |`,
+    avisos,
+  );
+  assert.equal(avisos.tablas, 1);
+  assert.ok(ancha.every((b) => b.tipo === "paragraph"));
 });
 
 test("markdown: columnas del complemento se aplanan y se quita su id", () => {
@@ -403,16 +432,11 @@ test("argumentos: banderas y valores", () => {
   assert.throws(() => leerArgumentos(["suelto"]));
 });
 
-test("un bloque de código pasa a texto con marca de código (el editor aún no lo abre)", () => {
+test("un bloque de código pasa a un bloque de código del editor", () => {
   const ctx = ctxSimple();
-  const [b] = parsearBloques("```\nuno\ndos\n```");
+  const [b] = parsearBloques("```js\nuno\ndos\n```");
   const c = aContenido(b, ctx);
-  assert.equal(c.type, "paragraph");
-  const nodos = c.content.rich.content[0].content;
-  assert.deepEqual(
-    nodos.map((n) => n.type),
-    ["text", "hardBreak", "text"],
-  );
-  assert.equal(nodos[0].marks[0].type, "code");
-  assert.equal(ctx.conteos.codigo_como_texto, 1);
+  assert.equal(c.type, "code");
+  assert.deepEqual(c.content, { code: "uno\ndos", language: "js" });
+  assert.equal(ctx.conteos.codigo_como_texto, undefined);
 });

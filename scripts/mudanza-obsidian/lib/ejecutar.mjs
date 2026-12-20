@@ -62,8 +62,10 @@ function posiciones(n) {
 }
 
 /** Aplana el árbol de bloques en operaciones `insert` (padres antes que hijos). */
-export function opsDeBloques(bloques, mapa, parentId = null) {
+export function opsDeBloques(entrada, mapa, parentId = null) {
   const ops = [];
+  // Un bloque puede traer otros que lo siguen (un código muy largo, partido)
+  const bloques = entrada.flatMap((b) => [b, ...(b.extras ?? [])]);
   const pos = posiciones(bloques.length);
   bloques.forEach((b, i) => {
     const b2 = reemplazar({ content: b.content }, mapa);

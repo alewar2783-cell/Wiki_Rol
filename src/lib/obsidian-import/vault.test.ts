@@ -65,9 +65,31 @@ describe("armar el plan de la web", () => {
 
   it("cada cosa que no entra deja una línea para revisar", () => {
     const kinds = new Set(built.plan.review.map((r) => r.kind));
-    expect(kinds.has("lienzo")).toBe(true);
     expect(kinds.has("base_de_datos")).toBe(true);
-    expect(built.canvases).toEqual(["Ixia Hub"]);
+  });
+
+  it("el lienzo se arma como tablero: tarjetas con la clave de su página y conexiones válidas", () => {
+    expect(built.boards.map((b) => b.name)).toEqual(["Ixia Hub"]);
+    const board = built.boards[0]!;
+    const keys = new Set(built.plan.pages.map((p) => p.key));
+    const ids = new Set(board.nodes.map((n) => n.id));
+    for (const n of board.nodes) if (n.pageKey) expect(keys.has(n.pageKey)).toBe(true);
+    for (const e of board.edges) {
+      expect(ids.has(e.from)).toBe(true);
+      expect(ids.has(e.to)).toBe(true);
+    }
+  });
+
+  it("las tablas y el código entran como bloques reales", () => {
+    const types = new Set(built.plan.pages.flatMap((p) => p.blocks.map((b) => b.type)));
+    expect(types.has("table")).toBe(true);
+    for (const p of built.plan.pages)
+      for (const b of p.blocks)
+        if (b.type === "table") {
+          const rows = (b.content as { rows: string[][] }).rows;
+          expect(rows.length).toBeGreaterThan(0);
+          expect(new Set(rows.map((r) => r.length)).size).toBe(1);
+        }
   });
 
   it("la ficha sale en el formato público y la pantalla de siempre la acepta", () => {
