@@ -686,7 +686,7 @@ QUÉ NO HACER
       noItems:
         "Tu inventario de Notion solo tenía la plantilla vacía («Nuevo objeto»): no hay objetos que pasar.",
       sheet: (values: number, created: number, notes: number) =>
-        `Tu ficha: se completan ${values} datos (vida, maná, estadísticas, dinero…), se agregan ${created} ${created === 1 ? "campo nuevo" : "campos nuevos"} y ${notes} ${notes === 1 ? "nota" : "notas"} Primero verás qué cambia y después decides.`,
+        `Tu ficha: se completan ${values} datos (vida, maná, estadísticas, dinero…), se agregan ${created} ${created === 1 ? "campo nuevo" : "campos nuevos"} y ${notes} ${notes === 1 ? "nota" : "notas"}. Primero verás qué cambia y después decides.`,
       noSheet: "No encontré las estadísticas de tu personaje: tu ficha no se toca.",
       abilities: (n: number) =>
         `${n} ${n === 1 ? "habilidad pasa" : "habilidades pasan"} al apartado de habilidades de tu ficha, con su categoría y su texto.`,
