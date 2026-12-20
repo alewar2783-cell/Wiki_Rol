@@ -12,6 +12,7 @@ import {
 } from "@/components/journals/journal-forms";
 import { Notebook, type NotebookEntry } from "@/components/journals/notebook";
 import { es } from "@/i18n/es";
+import { dayOf, extractTags } from "@/lib/journal-groups";
 import { pageHref } from "@/lib/page-path";
 import { getImageUrls, imageAssetIds } from "@/server/queries/assets";
 import { getPageBlocks, type BlockNode } from "@/server/queries/blocks";
@@ -157,6 +158,9 @@ export async function JournalNotebook({
         </>
       ),
       searchText: blocksText(blocks),
+      day: dayOf(section.createdAt),
+      session: section.sessionTitle ?? null,
+      tags: extractTags(`${section.title} ${blocksText(blocks)}`),
       body: editing ? (
         <BlockEditor
           key={`${section.id}:${stamp ?? ""}`}

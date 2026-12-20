@@ -1762,6 +1762,15 @@ QUÉ NO HACER
   },
   // F6.1: diario de viaje (DIA-01, DIA-02)
   journals: {
+    viewBy: "Agrupar el diario",
+    views: {
+      none: "Sin agrupar",
+      day: "Por día",
+      session: "Por sesión",
+      tag: "Por etiqueta (#palabra)",
+    },
+    noSession: "Sin sesión",
+    noTag: "Sin etiqueta",
     myJournal: "Mi diario",
     open: "Abrir mi diario",
     opening: "Abriendo…",

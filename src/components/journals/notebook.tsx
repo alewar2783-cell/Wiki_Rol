@@ -4,6 +4,7 @@ import { CaretRightIcon } from "@/components/icons/caret-right";
 import { MagnifyingGlassIcon } from "@/components/icons/magnifying-glass";
 import { useEffect, useState, type ReactNode } from "react";
 import { es } from "@/i18n/es";
+import { groupEntries, type JournalView, journalViews } from "@/lib/journal-groups";
 
 // El cuaderno (FP.5): todas las secciones en una sola página, plegables. Abre con una sección
 // desplegada (la última escrita, o la elegida) y se puede buscar o desplegar todo para leerlo.
@@ -19,6 +20,10 @@ export type NotebookEntry = {
   tools?: ReactNode;
   /** El texto plano de sus bloques, para buscar. */
   searchText: string;
+  /** Día (año-mes-día), sesión y etiquetas, para agrupar. */
+  day: string;
+  session: string | null;
+  tags: string[];
   body: ReactNode;
 };
 
@@ -38,6 +43,16 @@ export function Notebook({
     () => new Set(initialOpenId ? [initialOpenId] : []),
   );
   const [query, setQuery] = useState("");
+  const [view, setView] = useState<JournalView>("none");
+  // Cada jugador recuerda cómo lleva su diario (en este dispositivo)
+  useEffect(() => {
+    const saved = window.localStorage.getItem("wiki-journal-view");
+    if (journalViews.includes(saved as JournalView)) setView(saved as JournalView);
+  }, []);
+  const changeView = (next: JournalView) => {
+    setView(next);
+    window.localStorage.setItem("wiki-journal-view", next);
+  };
 
   // Lleva a la sección abierta (o a la del enlace #s-…), como un cuaderno abierto por la página
   useEffect(() => {
@@ -76,6 +91,18 @@ export function Notebook({
               className="min-w-0 flex-1 bg-transparent text-sm outline-none"
             />
           </label>
+          <select
+            aria-label={es.journals.viewBy}
+            value={view}
+            onChange={(event) => changeView(event.target.value as JournalView)}
+            className="border-wiki-border bg-wiki-bg rounded-wiki border px-2 py-1 text-sm"
+          >
+            {journalViews.map((one) => (
+              <option key={one} value={one}>
+                {es.journals.views[one]}
+              </option>
+            ))}
+          </select>
           <button
             type="button"
             onClick={() => setOpen(new Set(entries.map((entry) => entry.id)))}
@@ -95,47 +122,62 @@ export function Notebook({
       {needle && shown.length === 0 && (
         <p className="text-wiki-muted text-sm">{es.journals.noMatches}</p>
       )}
-      <div className="flex flex-col">
-        {entries.map((entry) => {
-          // Al buscar, lo que coincide se despliega; lo demás se esconde
-          const visible = !needle || shown.includes(entry);
-          const isOpen = needle ? visible : open.has(entry.id);
-          return (
-            <section
-              key={entry.id}
-              id={`s-${entry.id}`}
-              hidden={!visible}
-              className="border-wiki-border scroll-mt-20 border-b py-3 first:border-t"
-            >
-              <h2>
-                <button
-                  type="button"
-                  aria-expanded={isOpen}
-                  onClick={() => toggle(entry.id)}
-                  className="hover:text-wiki-accent flex w-full items-center gap-2 text-left text-lg font-bold"
+      <div className="flex flex-col gap-4">
+        {groupEntries(entries, view).map((group) => (
+          <div key={group.key} className="flex flex-col">
+            {group.label !== null || view !== "none" ? (
+              <h3 className="text-wiki-muted pb-1 text-xs font-semibold tracking-wide uppercase">
+                {group.label === null
+                  ? view === "session"
+                    ? es.journals.noSession
+                    : es.journals.noTag
+                  : view === "tag"
+                    ? `#${group.label}`
+                    : group.label}
+              </h3>
+            ) : null}
+            {group.entries.map((entry) => {
+              // Al buscar, lo que coincide se despliega; lo demás se esconde
+              const visible = !needle || shown.includes(entry);
+              const isOpen = needle ? visible : open.has(entry.id);
+              return (
+                <section
+                  key={entry.id}
+                  id={`s-${entry.id}`}
+                  hidden={!visible}
+                  className="border-wiki-border scroll-mt-20 border-b py-3 first:border-t"
                 >
-                  <CaretRightIcon
-                    size={18}
-                    aria-hidden
-                    className={`text-wiki-muted shrink-0 transition-transform ${isOpen ? "rotate-90" : ""}`}
-                  />
-                  {entry.title}
-                </button>
-              </h2>
-              <div className="text-wiki-muted flex flex-wrap items-center gap-x-3 gap-y-1 pl-7 text-xs">
-                <span>{entry.meta}</span>
-                {entry.badge}
-              </div>
-              {/* Plegada sigue montada (y oculta): el editor no pierde lo que se está guardando */}
-              <div hidden={!isOpen} className="flex flex-col gap-3 pt-3 pane-md:pl-7">
-                {entry.tools && (
-                  <div className="flex flex-wrap items-center gap-3">{entry.tools}</div>
-                )}
-                {entry.body}
-              </div>
-            </section>
-          );
-        })}
+                  <h2>
+                    <button
+                      type="button"
+                      aria-expanded={isOpen}
+                      onClick={() => toggle(entry.id)}
+                      className="hover:text-wiki-accent flex w-full items-center gap-2 text-left text-lg font-bold"
+                    >
+                      <CaretRightIcon
+                        size={18}
+                        aria-hidden
+                        className={`text-wiki-muted shrink-0 transition-transform ${isOpen ? "rotate-90" : ""}`}
+                      />
+                      {entry.title}
+                    </button>
+                  </h2>
+                  <div className="text-wiki-muted flex flex-wrap items-center gap-x-3 gap-y-1 pl-7 text-xs">
+                    <span>{entry.meta}</span>
+                    {entry.badge}
+                  </div>
+                  {/* Plegada sigue montada (y oculta): el editor no pierde lo que se está guardando */}
+                  <div hidden={!isOpen} className="flex flex-col gap-3 pt-3 pane-md:pl-7">
+                    {entry.tools && (
+                      <div className="flex flex-wrap items-center gap-3">{entry.tools}</div>
+                    )}
+                    {entry.body}
+                  </div>
+                </section>
+              );
+            })}
+          </div>
+        ))}
       </div>
     </div>
   );
