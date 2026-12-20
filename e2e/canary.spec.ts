@@ -2,6 +2,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
   closeContext,
   closeDice,
+  openWikiList,
   createPageFromList,
   openContext,
   openDice,
@@ -115,6 +116,7 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   await playAs(page, "Lyra · Los Lobos"); // punto de partida conocido
 
   // Recorre todas las páginas que el árbol le muestra
+  await openWikiList(page);
   const links = await tree(page).getByRole("link").all();
   const hrefs = await Promise.all(links.map((link) => link.getAttribute("href")));
   const pagePaths = hrefs.filter((href): href is string => !!href?.includes("/p/"));
@@ -125,15 +127,18 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   }
 
   // La página revelada dentro de la carpeta oculta: ruta con ??? (S-02)
+  await openWikiList(page);
   await tree(page).getByRole("link", { name: "Profecía revelada" }).click();
   await expect(page.getByRole("navigation", { name: "Ruta" })).toContainText("???");
 
   // Con Lyra · Los Lobos activa, lo de "Solo de Ana" lleva el aviso (R-02)…
+  await openWikiList(page);
   await tree(page).getByRole("link", { name: "La cueva de Lyra" }).click();
   await expect(shown(page).getByText(UNKNOWN)).toBeVisible();
 
   // La página de NPC (DoD de la F2): Ana ve las 2 columnas y la "Verdadera lealtad" (revelada a
   // Lyra · Los Lobos); el párrafo que sabe por "Solo de Ana" lleva ⚠. El panel oculto no llega.
+  await openWikiList(page);
   await tree(page).getByRole("link", { name: "Capitana Vesna" }).click();
   const infobox = shown(page).getByRole("complementary", { name: "Infobox" });
   const warnings = shown(page).getByLabel(UNKNOWN);
@@ -161,8 +166,10 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
 
   // …y al cambiar a Lyra · Solo de Ana, el aviso pasa a lo de Los Lobos
   await playAs(page, "Lyra · Solo de Ana");
+  await openWikiList(page);
   await tree(page).getByRole("link", { name: "Fortaleza de Hierro" }).click();
   await expect(shown(page).getByText(UNKNOWN)).toBeVisible();
+  await openWikiList(page);
   await tree(page).getByRole("link", { name: "Capitana Vesna" }).click();
   await expect(shown(page).locator("h1")).toHaveText("Capitana Vesna");
   await expect(
@@ -174,6 +181,7 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   // F4: el bestiario (colección) en tabla: Ana recibe 288 de 300 criaturas + las 20 de la expansión
   // "Magia oscura" (activa en Los Lobos), pero no la de "El abismo" (solo Arena), sin la columna
   // oculta; la criatura con la celda "Notas" oculta y la relación a una página de Arena (???)
+  await openWikiList(page);
   await tree(page).getByRole("link", { name: "Bestiario" }).click();
   const table = shown(page).getByRole("table", { name: "Bestiario" });
   await expect(shown(page).getByText("308 entradas")).toBeVisible();
@@ -194,11 +202,13 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   await expect(table.getByText("???")).toBeVisible(); // aparece en el Oasis de Sal (Arena)
   await table.getByRole("link", { name: "Grifo de las cenizas" }).click();
   await expect(shown(page).locator("h1")).toHaveText("Grifo de las cenizas");
+  await openWikiList(page);
   await tree(page).getByRole("link", { name: "Bestiario" }).click();
   await shown(page).getByRole("textbox", { name: "Buscar en la colección…" }).fill("lobo de hielo");
   await table.getByRole("link", { name: "Lobo de hielo" }).click();
   await expect(shown(page).getByRole("complementary", { name: "Infobox" })).toContainText("Notas");
   // F4.3: vistas guardadas (la de "Notas del GM" llega sin su filtro secreto) y galería
+  await openWikiList(page);
   await tree(page).getByRole("link", { name: "Bestiario" }).click();
   // (Next conserva el estado de la página al volver: se vacía la búsqueda de antes)
   await shown(page).getByRole("textbox", { name: "Buscar en la colección…" }).fill("");
@@ -225,10 +235,12 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   await playAs(page, "Lyra · Los Lobos");
 
   // F4.6: lore de campaña: "Rumores de la guerra" lleva la insignia de su campaña
+  await openWikiList(page);
   await tree(page).getByRole("link", { name: "Rumores de la guerra" }).click();
   await expect(shown(page).getByText("Lore de la campaña La guerra del norte")).toBeVisible();
 
   // F4.3: la tabla incrustada en Puerto Niebla (bloque "vista de colección")
+  await openWikiList(page);
   await tree(page).getByRole("link", { name: "Puerto Niebla" }).click();
   await expect(shown(page).getByRole("table", { name: "Bestiario" })).toBeVisible();
   await expect(shown(page).getByText(/^\d+ de 308$/)).toBeVisible();
@@ -264,6 +276,7 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
     .getByRole("button", { name: "Wiki" })
     .filter({ visible: true })
     .click();
+  await openWikiList(page);
   await tree(page).getByRole("link", { name: "Ficha de Lyra" }).click();
   await shown(page)
     .getByRole("button", { name: "Ataque con espada: 1d20 + @nivel + @mod_fuerza" })
@@ -299,6 +312,7 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
     .filter({ hasText: "Sesión 1: El camino al norte" });
   await expect(sessions).toHaveCount(1);
   await expect(sessions.getByRole("link", { name: "Resumen" })).toBeVisible();
+  await openWikiList(page);
   await expect(tree(page)).not.toContainText("Sesiones · Los Lobos");
 
   // F6.2/FP.5: la sección que Bruno comparte con Lyra tiene un bloque privado (solo Bruno y el
@@ -1143,6 +1157,7 @@ test("control: el GM sí recibe los CANARIO (el detector funciona)", async ({ pa
   const leaksSoFar = watchLeaks(page);
   await signIn(page, "gm@wiki.local");
   await page.goto("/w/eldoria");
+  await openWikiList(page);
   await expect(tree(page)).toContainText("El traidor");
   // …y también los de la página de NPC (bloques, propiedades y la pestaña de imagen ocultas)
   await page.goto(NPC_PAGE);
