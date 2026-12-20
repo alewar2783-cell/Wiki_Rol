@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { es } from "@/i18n/es";
 import type { Json } from "@/lib/database.types";
@@ -18,6 +19,7 @@ const batchSchema = z.strictObject({
   seq: z.number().int().min(0).max(500),
   title: z.string().max(200).optional(),
   planned: z.array(z.uuid()).max(2000).optional(),
+  destino: z.enum(["diario", "personaje"]).optional(),
   pages: z.array(z.record(z.string(), z.unknown())).max(30),
 });
 
@@ -127,6 +129,8 @@ export async function importNotionBatch(input: {
     p_batch: body as unknown as Json,
   });
   if (error) return explain(error);
+  // El diario y el árbol de páginas se ven al instante, sin recargar
+  revalidatePath("/w/[worldSlug]", "layout");
   const result = z
     .object({ paginas: z.number(), bloques: z.number(), repetida: z.boolean() })
     .safeParse(data);
@@ -150,6 +154,7 @@ export async function undoNotionImport(input: {
   if (!ctx.ok) return ctx;
   const { error } = await ctx.supabase.rpc("undo_notion_import", { p_import_id: input.importId });
   if (error) return explain(error);
+  revalidatePath("/w/[worldSlug]", "layout");
   return { ok: true, items: await readList(ctx.supabase, ctx.participationId) };
 }
 
