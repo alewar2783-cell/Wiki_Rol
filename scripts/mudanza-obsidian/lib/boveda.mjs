@@ -1,7 +1,7 @@
 // Lee una bóveda de Obsidian en tiempo de ejecución. Solo lee: nunca escribe en la carpeta.
 import fs from "node:fs";
 import path from "node:path";
-import { normalizar } from "./texto.mjs";
+import { normalizar } from "../../../src/lib/obsidian-import/texto.mjs";
 
 /** Separa el frontmatter (--- … ---) del cuerpo. Subconjunto de YAML: claves, listas y textos. */
 export function separarFrontmatter(texto) {

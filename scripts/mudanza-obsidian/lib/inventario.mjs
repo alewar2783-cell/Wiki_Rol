@@ -1,6 +1,6 @@
 // Objetos del inventario de la bóveda (una nota por objeto, con sus datos en el frontmatter)
 // → objetos de la ficha (sheet_items). Lógica pura.
-import { normalizar } from "./texto.mjs";
+import { normalizar } from "../../../src/lib/obsidian-import/texto.mjs";
 
 /** Cómo se escribe la rareza en la ficha (el molde usa estas; lo demás se conserva tal cual). */
 const RAREZAS = {

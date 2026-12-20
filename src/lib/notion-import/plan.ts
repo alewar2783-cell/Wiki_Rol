@@ -61,7 +61,8 @@ export function buildPlan(rawEntries: Entry[]): ImportPlan {
     if (name.id) pageById.set(name.id, entry.path);
   }
 
-  // 2) Una página por cada CSV (la vista «_all» repetida se avisa y no se duplica)
+  // 2) Una página por cada CSV. Notion entrega cada base dos veces («X.csv» con lo que se ve y «X_all.csv»
+  //    con todas las columnas): se usa la completa y la otra no se repite.
   const tables: TableDraft[] = [];
   const csvText = new Map<string, string>();
   for (const entry of csvEntries) csvText.set(entry.path, text(entry));
@@ -69,14 +70,20 @@ export function buildPlan(rawEntries: Entry[]): ImportPlan {
   for (const entry of csvEntries) {
     const name = parseName(basename(entry.path));
     const isAll = /_all\.csv$/i.test(entry.path);
-    const twin = entry.path.replace(/_all\.csv$/i, ".csv");
-    const content = csvText.get(entry.path)!;
-    if (isAll && csvText.get(twin) === content) {
+    const twin = entry.path.replace(/\.csv$/i, "_all.csv");
+    if (!isAll && csvText.has(twin)) {
       review.push({ kind: "csv_repetido", detail: name.title });
       continue;
     }
-    const title = (name.title || basename(entry.path)) + (isAll ? " (todas)" : "");
+    const content = csvText.get(entry.path)!;
+    const title = name.title || basename(entry.path);
     const table = parseCsv(content);
+    // Una base que solo lista los nombres de sus páginas no dice nada que las páginas no digan
+    if (table.columns.length <= 1) {
+      dbDirs.add(entry.path.replace(/(_all)?\.csv$/i, ""));
+      review.push({ kind: "indice_omitido", detail: title });
+      continue;
+    }
     pages.set(entry.path, {
       key: entry.path,
       id: name.id,
@@ -88,10 +95,18 @@ export function buildPlan(rawEntries: Entry[]): ImportPlan {
       properties: [],
     });
     pageByPath.set(entry.path, entry.path);
-    if (name.id && !isAll) pageById.set(name.id, entry.path);
-    if (!isAll) dbDirs.add(entry.path.replace(/\.csv$/i, ""));
+    if (name.id) pageById.set(name.id, entry.path);
+    dbDirs.add(entry.path.replace(/(_all)?\.csv$/i, ""));
     tables.push({ path: entry.path, id: name.id, title, parentKey: null, ...table });
     review.push({ kind: "base_de_datos", pageKey: entry.path, detail: title });
+  }
+  // Los enlaces que apuntaban a «X.csv» llevan a la versión completa
+  for (const entry of csvEntries) {
+    if (pages.has(entry.path)) continue;
+    const full = entry.path.replace(/\.csv$/i, "_all.csv");
+    const id = parseName(basename(entry.path)).id;
+    if (pages.has(full) && id) pageById.set(id, full);
+    if (pages.has(full)) pageByPath.set(entry.path, full);
   }
 
   // 3) El padre de cada página: la página con el mismo nombre que su carpeta, o una carpeta nueva
@@ -168,14 +183,14 @@ export function buildPlan(rawEntries: Entry[]): ImportPlan {
       body = lines.slice(first + 1).join("\n");
     }
     page.title = page.title.slice(0, MAX_TITLE);
+    page.source = body;
     page.blocks = markdownToBlocks(body, links);
     if (dbDirs.has(dir)) page.properties = leadingProperties(body);
   }
   for (const table of tables) {
     const page = pages.get(table.path)!;
-    const asText = csvToText({ columns: table.columns, rows: table.rows });
     page.title = page.title.slice(0, MAX_TITLE);
-    page.blocks = chunkCode(asText, page.key, review);
+    page.blocks = tableBlocks(table, page.key, review);
   }
 
   // 5) Lo que no entra: nada se descarta en silencio
@@ -201,6 +216,28 @@ export function buildPlan(rawEntries: Entry[]): ImportPlan {
       ignored,
     },
   };
+}
+
+/** Una base de Notion como tabla del editor (50 filas por bloque, 12 columnas); si no cabe, como texto. */
+function tableBlocks(table: TableDraft, pageKey: string, review: ReviewItem[]): BlockDraft[] {
+  if (table.columns.length > 12) {
+    review.push({ kind: "tabla", pageKey });
+    return chunkCode(csvToText({ columns: table.columns, rows: table.rows }), pageKey, review);
+  }
+  const cell = (value: string) => value.replaceAll("\n", " ").trim().slice(0, 2000);
+  const all = [table.columns, ...table.rows].map((row) =>
+    Array.from({ length: table.columns.length }, (_, i) => cell(row[i] ?? "")),
+  );
+  const blocks: BlockDraft[] = [];
+  for (let at = 0; at < all.length; at += 50) {
+    blocks.push({
+      tempId: blocks.length,
+      parentTempId: null,
+      type: "table",
+      content: { header: at === 0, rows: all.slice(at, at + 50) },
+    });
+  }
+  return blocks;
 }
 
 function chunkCode(textValue: string, pageKey: string, review: ReviewItem[]): BlockDraft[] {

@@ -12,7 +12,7 @@ import {
   partirFicha,
   reemplazar,
 } from "../lib/ejecutar.mjs";
-import { armarFicha, extraerPares } from "../lib/ficha.mjs";
+import { armarFicha, extraerPares } from "../../../src/lib/obsidian-import/ficha.mjs";
 import { objetoDe } from "../lib/inventario.mjs";
 import { lienzoATablero } from "../lib/lienzo.mjs";
 import { aContenido, aNodos, indiceTitulos, parsearBloques } from "../lib/markdown.mjs";

@@ -3,7 +3,7 @@
 //   1. parsearBloques(texto): estructura, con id de bloque ya asignado.
 //   2. aContenido(bloque, ctx): el texto con marcas y menciones, cuando ya se saben todos los destinos.
 import { randomUUID } from "node:crypto";
-import { esSoloEmoji, normalizar } from "./texto.mjs";
+import { esSoloEmoji, normalizar } from "../../../src/lib/obsidian-import/texto.mjs";
 
 const nuevoId = () => randomUUID();
 

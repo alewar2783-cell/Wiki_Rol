@@ -2,11 +2,11 @@
 // Cada página, objeto y bloque ya trae su id (se crea con ese id), así todo queda registrado de antemano.
 import { randomUUID } from "node:crypto";
 import { crearResolvedor } from "./boveda.mjs";
-import { armarFicha } from "./ficha.mjs";
+import { armarFicha } from "../../../src/lib/obsidian-import/ficha.mjs";
 import { esObjeto, objetoDe } from "./inventario.mjs";
 import { lienzoATablero } from "./lienzo.mjs";
 import { aContenido, contarBloques, indiceTitulos, parsearBloques } from "./markdown.mjs";
-import { normalizar } from "./texto.mjs";
+import { normalizar } from "../../../src/lib/obsidian-import/texto.mjs";
 
 /** Id «virtual» de la ficha: al ejecutar se cambia por el de la página de ficha de verdad. */
 export const FICHA_VIRTUAL = "00000000-0000-4000-8000-00000000f1c4";
