@@ -215,7 +215,8 @@ describe("el árbol no repite la carpeta de la mudanza", () => {
 
   it("padres antes que hijos", () => {
     const at = (key: string) => flat.pages.findIndex((p) => p.key === key);
-    for (const page of flat.pages) if (page.parentKey) expect(at(page.parentKey)).toBeLessThan(at(page.key));
+    for (const page of flat.pages)
+      if (page.parentKey) expect(at(page.parentKey)).toBeLessThan(at(page.key));
   });
 });
 

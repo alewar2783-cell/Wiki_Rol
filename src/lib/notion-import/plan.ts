@@ -119,7 +119,10 @@ export function buildPlan(rawEntries: Entry[]): ImportPlan {
     if (page.kind !== "page") continue;
     const slot = `${dirname(page.key)}\u0000${page.title}`;
     const current = byTitleInDir.get(slot);
-    if (!current || (current.toLowerCase().endsWith(".csv") && page.key.toLowerCase().endsWith(".md")))
+    if (
+      !current ||
+      (current.toLowerCase().endsWith(".csv") && page.key.toLowerCase().endsWith(".md"))
+    )
       byTitleInDir.set(slot, page.key);
   }
   const parentOfDir = (dir: string): string | null => {
