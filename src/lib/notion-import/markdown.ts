@@ -371,7 +371,7 @@ type Add = (
 ) => number;
 
 /** Los íconos de adorno que Notion pone en sus recuadros («notion.com/icons/…»): no son una foto del jugador. */
-const NOTION_ICON = /^https:\/\/(?:www\.)?notion\.(?:com|so)\/icons\//i;
+const NOTION_ICON = /^https:\/\/(?:[\w-]+\.)*notion\.(?:com|so|site)\/icons\//i;
 
 function addImage(src: string, alt: string, links: LinkResolver, add: Add, parent: number | null) {
   if (NOTION_ICON.test(src)) return;

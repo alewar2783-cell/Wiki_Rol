@@ -128,10 +128,13 @@ export function buildSheetPlan(plan: ImportPlan, sheetId: string): SheetPlan {
     plan.review.filter((r) => r.kind === "plantilla" && normalizar(r.detail ?? "") === "inventario")
       .length;
 
+  // Una foto no es un valor de campo: se quita la línea de la imagen (la foto viaja con la página)
+  const noImages = (text: string | undefined) =>
+    text === undefined ? null : text.replace(/^\s*!\[[^\]]*\]\([^)]*\)\s*$/gm, "");
   const sources = {
-    principal: principal?.source ?? null,
-    estadisticas: stats?.source ?? null,
-    basica: basic?.source ?? null,
+    principal: noImages(principal?.source),
+    estadisticas: noImages(stats?.source),
+    basica: noImages(basic?.source),
     inventario: inventory?.source ? economyLines(inventory.source) : null,
   };
   const empty: SheetPlan = { file: null, summary: null, items, templateRows, sourceTitles: [] };
