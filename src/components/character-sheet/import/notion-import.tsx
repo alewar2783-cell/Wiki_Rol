@@ -17,7 +17,7 @@ import { buildPlan } from "@/lib/notion-import/plan";
 import { fichaText } from "@/lib/notion-import/text";
 import type { Entry } from "@/lib/notion-import/types";
 import { buildNotionSheetPlan } from "@/lib/notion-import/sheet";
-import { readFolder } from "@/lib/notion-import/read";
+import { readFolder, readZip } from "@/lib/notion-import/read";
 import { buildObsidianPlan } from "@/lib/obsidian-import/vault";
 import { pageHref } from "@/lib/page-path";
 import {
@@ -242,7 +242,22 @@ export function NotionImport({
   /** Elegir la carpeta de adjuntos de Obsidian: solo se leen sus imágenes. */
   async function pickAttachments(files: File[]) {
     setAttachmentsError(false);
-    const images = files.filter((f) => /\.(png|jpe?g|gif|webp|avif|bmp)$/i.test(f.name));
+    const isImage = (name: string) => /\.(png|jpe?g|gif|webp|avif|bmp)$/i.test(name);
+    // También sirve la carpeta de adjuntos comprimida en un .zip
+    const only = files.length === 1 ? files[0]! : null;
+    if (only && /\.zip$/i.test(only.name)) {
+      try {
+        const entries = (await readZip(new Uint8Array(await only.arrayBuffer()))).filter((e) =>
+          isImage(e.path),
+        );
+        if (entries.length === 0) setAttachmentsError(true);
+        else setAttachments(entries);
+      } catch {
+        setAttachmentsError(true);
+      }
+      return;
+    }
+    const images = files.filter((f) => isImage(f.name));
     if (images.length === 0) {
       setAttachmentsError(true);
       return;
