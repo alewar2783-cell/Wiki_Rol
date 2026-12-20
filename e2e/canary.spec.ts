@@ -2,6 +2,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
   closeContext,
   closeDice,
+  openNow,
   openWikiList,
   createPageFromList,
   openContext,
@@ -250,6 +251,7 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   await openSheet(page, "Lyra");
   await page.waitForURL("**/fichas/**");
   await expect(page.locator('[data-live-sheet="on"]')).toBeAttached({ timeout: 15_000 });
+  await openNow(page);
   const stat = (label: string) => page.getByLabel(label, { exact: true }).filter({ visible: true });
   const resources = page.getByRole("region", { name: "Recursos" });
   await expect(stat("STR")).toHaveValue("16");
@@ -276,8 +278,22 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
     .getByRole("button", { name: "Wiki" })
     .filter({ visible: true })
     .click();
-  await openWikiList(page);
-  await tree(page).getByRole("link", { name: "Ficha de Lyra" }).click();
+  // (la página de la ficha ya no sale en el árbol de la Wiki: se abre con la búsqueda)
+  await expect(async () => {
+    await page.keyboard.press("Control+k");
+    await expect(page.getByRole("dialog", { name: "Buscar en el mundo" })).toBeVisible({
+      timeout: 2000,
+    });
+  }).toPass({ timeout: 20000 });
+  await page
+    .getByRole("dialog", { name: "Buscar en el mundo" })
+    .getByRole("combobox")
+    .fill("ficha de lyra");
+  await page
+    .getByRole("dialog", { name: "Buscar en el mundo" })
+    .getByRole("option")
+    .first()
+    .click();
   await shown(page)
     .getByRole("button", { name: "Ataque con espada: 1d20 + @nivel + @mod_fuerza" })
     .click();
@@ -304,14 +320,7 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   await expect(dice.getByRole("button", { name: "Iniciar sesión" })).toHaveCount(0);
   await expect(dice.getByText("Borrar estas tiradas")).toHaveCount(0);
   await closeDice(dice);
-  // Las sesiones se ven en la portada; el resumen revelado tiene enlace, la carpeta oculta no sale
-  await page.goto("/w/eldoria");
-  // (las partidas del seed se crean a la vez: su orden en la portada puede cambiar)
-  const sessions = page
-    .getByRole("region", { name: "Sesiones" })
-    .filter({ hasText: "Sesión 1: El camino al norte" });
-  await expect(sessions).toHaveCount(1);
-  await expect(sessions.getByRole("link", { name: "Resumen" })).toBeVisible();
+  // (la lista de sesiones ya no está para los jugadores: la carpeta oculta tampoco sale en el árbol)
   await openWikiList(page);
   await expect(tree(page)).not.toContainText("Sesiones · Los Lobos");
 
@@ -621,13 +630,19 @@ test("Ana usa su ficha y Bruno lo ve en directo; el GM crea la ficha de Tork", a
 
   // Bruno mira la ficha de Lyra (sus "Recursos" son públicos), pero no puede tocarla
   await bruno.goto(sheetPage);
-  const brunoVida = bruno.getByRole("region", { name: "Recursos" });
+  await openNow(bruno);
+  // (el resumen de «Ahora en juego» muestra la vida aunque el panel se pliegue al refrescar en directo)
+  const brunoVida = bruno
+    .getByRole("button", { name: /^Ahora en juego/ })
+    .filter({ visible: true })
+    .first();
   await expect(brunoVida).toContainText("9/10");
   await expect(bruno.getByRole("button", { name: "Restar a Vida" })).toHaveCount(0);
   await expect(bruno.locator('[data-live-sheet="on"]')).toHaveCount(1, { timeout: 15_000 });
 
   // Ana pierde un punto de vida: Bruno lo ve sin recargar
   await ana.goto(sheetPage);
+  await openNow(ana);
   await expect(ana.locator('[data-live-sheet="on"]')).toHaveCount(1, { timeout: 15_000 });
   const anaVida = ana.getByRole("region", { name: "Recursos" });
   await anaVida.getByRole("button", { name: "Restar a Vida" }).click();
@@ -638,7 +653,7 @@ test("Ana usa su ficha y Bruno lo ve en directo; el GM crea la ficha de Tork", a
   await expect(ana.locator('[data-sheet-saving="no"]')).toBeAttached();
 
   // El GM crea la ficha de Tork en Los Lobos desde la portada (si un intento anterior no lo hizo)
-  await gm.goto("/w/eldoria");
+  await gm.goto("/w/eldoria/ajustes");
   // (la fila de Tork en su partida, no "La deuda de Tork" del árbol)
   const torkRow = (page: Page) =>
     page.getByRole("main").getByRole("listitem").filter({ hasText: /Tork/ }).first();
@@ -719,6 +734,7 @@ test("DoD F5: en el móvil, Ana tira desde su ficha y todos lo ven bajo «Sesió
   await openSheet(ana, "Lyra", false);
   await ana.waitForURL("**/fichas/**");
   await expect(ana.locator('[data-live-sheet="on"]')).toBeAttached({ timeout: 15_000 });
+  await openNow(ana);
   await ana.getByRole("button", { name: "Tirar STR" }).first().tap();
   await expect(ana.getByRole("complementary", { name: "Dados" }).getByRole("status")).toContainText(
     "Tirar STR",
@@ -744,7 +760,7 @@ test("DoD F5: en el móvil, Ana tira desde su ficha y todos lo ven bajo «Sesió
   // Al terminar, el informe de la sesión lo recoge todo
   await gmDice.getByRole("button", { name: "Terminar sesión" }).click();
   await expect(gmDice.getByText("Sin sesión en curso")).toBeVisible();
-  await gm.goto("/w/eldoria");
+  await gm.goto("/w/eldoria/ajustes");
   await gm
     .getByRole("main")
     .getByRole("listitem")
@@ -1165,6 +1181,7 @@ test("control: el GM sí recibe los CANARIO (el detector funciona)", async ({ pa
   // F5.2: el GM ve la ficha entera, y la fórmula con la Corrupción calculada (10 − 4)
   await page.goto("/w/eldoria/fichas");
   await page.getByRole("region", { name: "Los Lobos" }).getByRole("link", { name: "Lyra" }).click();
+  await openNow(page);
   await expect(
     page.getByLabel("Resistencia a la oscuridad", { exact: true }).filter({ visible: true }),
   ).toHaveValue("6");
@@ -1299,6 +1316,7 @@ test("ordenador compartido: tras cerrar sesión el GM no deja secretos en la pes
   // El GM recorre páginas secretas navegando dentro de la app (sin recargar)
   await signIn(page, "gm@wiki.local");
   await page.locator('a[href="/w/eldoria"]').first().click();
+  await openWikiList(page);
   await page.locator(`a[href$="${secretId}"]`).first().click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("CANARIO-");
   await page.getByRole("button", { name: "Cuenta", exact: true }).click();

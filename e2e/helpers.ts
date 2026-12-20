@@ -305,3 +305,11 @@ export async function center(locator: Locator) {
   const box = (await locator.boundingBox())!;
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
+
+/** En la ficha nueva los recursos, estados y atributos viven en «Ahora en juego»: lo abre si está cerrado. */
+export async function openNow(page: Page) {
+  const button = page.getByRole("button", { name: /^Ahora en juego/ }).filter({ visible: true });
+  await button.first().waitFor();
+  if ((await button.first().getAttribute("aria-expanded")) === "false")
+    await button.first().click();
+}
