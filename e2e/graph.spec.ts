@@ -196,7 +196,7 @@ test("Ana ve menos que el GM: lo oculto no llega ni al lienzo ni a la lista, y Â
   const asLyra = await viewer.newPage();
   await signIn(asLyra, GM);
   await playLosLobos(asLyra);
-  await openContext(asLyra);
+  await openContext(asLyra, "viewAs");
   const viewAs = asLyra.getByLabel("Ver como");
   const lyra = await viewAs
     .locator("option", { hasText: "Lyra Â· Los Lobos" })

@@ -11,8 +11,9 @@ import { es } from "@/i18n/es";
 import { getWorldCombatSettings } from "@/server/queries/combat";
 import { getWorldTree } from "@/server/queries/pages";
 import { getTemplates } from "@/server/queries/templates";
+import { getCurrentProfile } from "@/server/queries/profile";
 import { getViewAs } from "@/server/queries/view-as";
-import { getWorkspaceCards } from "@/server/queries/workspace";
+import { getWorkspaceCards, splitDiaries } from "@/server/queries/workspace";
 import { getWorldContext, listMyWorlds } from "@/server/queries/worlds";
 import { buildThemeCss } from "@/lib/theme/css";
 import { FACTORY_THEME } from "@/lib/theme/defaults";
@@ -61,7 +62,7 @@ async function WorldFrame({
           rollingAs: active ? es.dice.rollingAs(active.label) : null,
           blockedReason: active ? null : es.dice.errors.noActive,
         };
-  const [tree, templates, useThemes, combat, worlds] = await Promise.all([
+  const [tree, templates, useThemes, combat, worlds, profile] = await Promise.all([
     getWorldTree(world.id, viewAs?.id),
     editing ? getTemplates(world.id) : Promise.resolve([]),
     getUseWorldThemes(),
@@ -69,11 +70,15 @@ async function WorldFrame({
     // Si la lectura falla solo se esconde el enlace: no se rompe ninguna página del mundo
     editing ? getWorldCombatSettings(world.id).catch(() => null) : Promise.resolve(null),
     listMyWorlds(),
+    getCurrentProfile(),
   ]);
+  // Los diarios no van en la Wiki: se separan del árbol y se listan en Personajes
+  const { tree: wikiTree, diaries } = await splitDiaries(world.id, tree);
   const { cards, sections } = await getWorkspaceCards({
     world,
     viewAs,
-    tree,
+    tree: wikiTree,
+    diaries,
     hasSimulator: !!combat && combat.system !== "none",
   });
   // El tema (F7): el del mundo con lo que cambia la campaña del contexto. Si la persona prefiere el aspecto estándar,
@@ -92,28 +97,34 @@ async function WorldFrame({
         stamp={crypto.randomUUID()}
         cards={cards}
         sections={sections}
-        list={{ tree, create: editing ? { worldId: world.id, templates } : null }}
+        list={{ tree: wikiTree, create: editing ? { worldId: world.id, templates } : null }}
         bar={{
           context: isGm
             ? (world.currentPlaythrough?.name ?? es.panels.noPlaythrough)
             : (active?.label ?? es.panels.noPlaythrough),
           worlds: worlds.map(({ slug, name }) => ({ slug, name })),
           admin: editing,
+          viewAs: isGm ? (
+            <ViewAsSwitcher
+              worldId={world.id}
+              options={world.viewAsOptions}
+              currentId={viewAs?.id ?? null}
+            />
+          ) : null,
+          viewAsActive: !!viewAs,
+          profile: {
+            name: profile?.displayName ?? "",
+            avatarUrl: profile?.avatarUrl ?? null,
+            email: profile?.email ?? null,
+          },
           switchers: (
             <>
               {isGm ? (
-                <>
-                  <CurrentPlaythroughSwitcher
-                    worldId={world.id}
-                    options={world.playthroughOptions}
-                    currentId={world.currentPlaythrough?.id ?? null}
-                  />
-                  <ViewAsSwitcher
-                    worldId={world.id}
-                    options={world.viewAsOptions}
-                    currentId={viewAs?.id ?? null}
-                  />
-                </>
+                <CurrentPlaythroughSwitcher
+                  worldId={world.id}
+                  options={world.playthroughOptions}
+                  currentId={world.currentPlaythrough?.id ?? null}
+                />
               ) : (
                 <ParticipationSwitcher
                   participations={world.myParticipations}

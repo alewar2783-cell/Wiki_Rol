@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { AppearanceApplier } from "@/components/profile/appearance";
 import { Dock } from "@/components/dice/dock";
 import { ListPanel, type ListPanelProps } from "@/components/panels/list-panel";
 import { PanelArea } from "@/components/panels/panel-area";
@@ -52,12 +53,19 @@ export function WorldShell({
       sections={sections}
       cards={cards}
     >
-      <div className="flex h-dvh flex-col overflow-hidden text-[15px]">
+      <div
+        className="flex flex-col overflow-hidden text-[15px]"
+        // El tamaño de la interfaz (perfil) es un zoom del marco; la altura se compensa para seguir ocupando la pantalla
+        style={{ height: "calc(100dvh / var(--ui-zoom, 1))", zoom: "var(--ui-zoom, 1)" }}
+      >
+        <AppearanceApplier />
         <WorldBar {...bar} />
         <MobileHeader context={bar.context} />
         <div className="flex min-h-0 flex-1 md:gap-2 md:px-2 md:pb-2">
           <ListPanel {...list} />
-          <PanelArea banner={banner}>{children}</PanelArea>
+          <PanelArea banner={banner} create={list.create}>
+            {children}
+          </PanelArea>
           {/* Al cambiar de partida (o de personaje) los dados empiezan de cero con su registro */}
           <Dock key={diceKey} worldSlug={world.slug} isGm={world.isGm} {...diceProps} />
         </div>

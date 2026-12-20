@@ -21,6 +21,9 @@ import { sessionName } from "@/lib/dice/log";
 import { getPublicEnv } from "@/lib/env";
 import { createInvite, revokeInvite } from "@/server/actions/invites";
 import { createCampaign, createPlaythrough } from "@/server/actions/worlds";
+import { BoardScreen } from "@/components/boards/board-screen";
+import { viewToSurface } from "@/lib/boards/surface";
+import { getBoard, listBoards } from "@/server/queries/boards";
 import { getGraph } from "@/server/queries/graph";
 import { getWorldTree, type TreeNode } from "@/server/queries/pages";
 import { type GameSession, listWorldSessions } from "@/server/queries/sessions";
@@ -126,6 +129,13 @@ async function WorldContent({ params }: { params: Promise<{ worldSlug: string }>
       </div>
 
       <div className="flex min-w-0 flex-col gap-8">
+        <WorldCanvas
+          worldId={world.id}
+          worldSlug={world.slug}
+          viewAsId={viewAs?.id}
+          canEdit={isGm && !viewAs}
+          pages={isGm && !viewAs ? flatPages(tree) : []}
+        />
         <Campaigns
           world={shownWorld}
           isGm={isGm}
@@ -557,6 +567,75 @@ function Members({ world }: { world: WorldDetail }) {
           </li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+const flatPages = (nodes: TreeNode[]): { id: string; title: string }[] =>
+  nodes.flatMap((n) => [
+    ...(n.kind === "folder" ? [] : [{ id: n.id, title: n.title }]),
+    ...flatPages(n.children),
+  ]);
+
+/**
+ * El lienzo del mundo, a la derecha del inicio: el primer lienzo que esta persona ve (la base ya filtra por visibilidad).
+ * Todavía no hay forma de marcar cuál es «el lienzo del mundo»: se usa el primero (pregunta abierta en QUESTIONS.md).
+ */
+async function WorldCanvas({
+  worldId,
+  worldSlug,
+  viewAsId,
+  canEdit,
+  pages,
+}: {
+  worldId: string;
+  worldSlug: string;
+  viewAsId: string | undefined;
+  canEdit: boolean;
+  pages: { id: string; title: string }[];
+}) {
+  const boards = await listBoards(worldId, viewAsId);
+  const first = boards.find((one) => one.kind === "canvas");
+  const view = first ? await getBoard(worldId, first.id, viewAsId) : null;
+  if (!view) {
+    // Sin lienzo visible: un lugar vacío, con la invitación a crearlo solo para el GM
+    return (
+      <section
+        aria-label={es.panels.canvas.label}
+        className="border-wiki-border text-wiki-muted rounded-wiki flex min-h-48 flex-col items-center justify-center gap-3 border border-dashed p-6 text-center"
+      >
+        <p>{es.panels.canvas.empty}</p>
+        {canEdit && (
+          <Link
+            href={`/w/${worldSlug}/tableros`}
+            className="bg-wiki-accent text-wiki-bg rounded-wiki min-h-10 px-4 py-2 font-semibold"
+          >
+            {es.panels.canvas.create}
+          </Link>
+        )}
+      </section>
+    );
+  }
+  const { nodes, edges } = viewToSurface(view);
+  return (
+    <section aria-label={view.board.name} className="flex flex-col gap-2">
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 className="font-display text-[22px] font-bold">{view.board.name}</h2>
+        <Link
+          href={`/w/${worldSlug}/tableros/${view.board.id}`}
+          className="text-wiki-link text-sm underline"
+        >
+          {es.panels.canvas.open}
+        </Link>
+      </div>
+      <BoardScreen
+        worldSlug={worldSlug}
+        board={view.board}
+        initialNodes={nodes}
+        initialEdges={edges}
+        canEdit={canEdit}
+        pages={pages}
+      />
     </section>
   );
 }
