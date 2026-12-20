@@ -96,6 +96,15 @@ where t.id = (select template_id from public.character_sheets where id = pg_temp
 create function pg_temp.items() returns bigint language sql security definer as $$
   select count(*) from public.sheet_items where sheet_id = pg_temp.sheet() and deleted_at is null;
 $$;
+create function pg_temp.refs() returns bigint language sql security definer as $$
+  select count(*) from public.sheet_import_refs where sheet_id = pg_temp.sheet() and tipo = 'objeto';
+$$;
+create function pg_temp.run(p_sql text) returns void language plpgsql security definer as $$
+begin execute p_sql; end;
+$$;
+create function pg_temp.count_of(p_sql text) returns bigint language plpgsql security definer as $$
+declare v bigint; begin execute p_sql into v; return v; end;
+$$;
 create function pg_temp.item(p_name text) returns public.sheet_items language sql security definer as $$
   select * from public.sheet_items where sheet_id = pg_temp.sheet() and name = p_name and deleted_at is null limit 1;
 $$;
@@ -174,16 +183,17 @@ select is((pg_temp.item('Daga de ejemplo')).description, 'Corta; +1 al ataque', 
 select is((pg_temp.item('Daga de ejemplo')).equipped, true, 'equipada');
 select is((pg_temp.item('Arco')).equipped, false, 'el que no cabía, sin equipar');
 select is((pg_temp.item('Escudo')).quantity, 1, 'cantidad por defecto: 1');
-select is((select count(*) from public.sheet_import_refs where sheet_id = pg_temp.sheet() and tipo = 'objeto'), 3::bigint,
+select is(pg_temp.refs(), 3::bigint,
   'cada uno guarda su ref');
-select is((select count(*) from public.pages p join public.sheet_items i on i.page_id = p.id
-           where i.id = (pg_temp.item('Daga de ejemplo')).id and p.kind = 'item'), 1::bigint, 'el cuerpo es una página de objeto');
-select is((select count(*) from public.blocks b where b.page_id = (pg_temp.item('Daga de ejemplo')).page_id), 3::bigint,
+select is(pg_temp.count_of(format($q$ select count(*) from public.pages p join public.sheet_items i on i.page_id = p.id
+           where i.id = %L and p.kind = 'item' $q$, (pg_temp.item('Daga de ejemplo')).id)), 1::bigint, 'el cuerpo es una página de objeto');
+select is(pg_temp.count_of(format('select count(*) from public.blocks where page_id = %L', (pg_temp.item('Daga de ejemplo')).page_id)), 3::bigint,
   'con dos párrafos y la línea de habilidades');
-select is((select count(*) from public.sheet_items where sheet_id = pg_temp.sheet() and name = 'Escudo' and page_id is not null), 0::bigint,
+select is((pg_temp.item('Escudo')).page_id is null, true,
   'sin cuerpo no nace página');
-select is((select p.visible_to from public.pages p where p.id = (pg_temp.item('Daga de ejemplo')).page_id),
-  array['f1000000-0000-0000-0000-000000000000'::uuid], 'la página es de su dueña');
+select is(pg_temp.count_of(format($q$ select count(*) from public.pages where id = %L
+  and visible_to = array['f1000000-0000-0000-0000-000000000000']::uuid[] $q$, (pg_temp.item('Daga de ejemplo')).page_id)), 1::bigint,
+  'la página es de su dueña');
 
 -- ── Repetir: actualiza, no duplica ───────────────────────────────────
 create temp table p2 as select public.preview_sheet_import(pg_temp.sheet(), '{"objetos": [
@@ -194,9 +204,9 @@ select is(pg_temp.oline((select j from p2), 'daga') ->> 'estado', 'igual', 'lo m
 select is(pg_temp.oline((select j from p2), 'escudo') ->> 'estado', 'pisa', 'una cantidad distinta se pisa');
 select is(pg_temp.oline((select j from p2), 'escudo') -> 'actual' ->> 'cantidad', '1', 'mostrando lo de ahora');
 select is(pg_temp.oline((select j from p2), 'escudo') -> 'nuevo' ->> 'rareza', null, 'lo que no trae queda como estaba');
-select is((public.import_sheet(pg_temp.sheet(), 'c1000000-0000-0000-0000-000000000002',
+select is(coalesce((public.import_sheet(pg_temp.sheet(), 'c1000000-0000-0000-0000-000000000002',
   pg_temp.seen_o('{"objetos": [{"ref": "daga", "nombre": "Daga de ejemplo", "cantidad": 2, "tipos": ["Poli", "Arma"],
-  "rareza": "Raro", "equipado": true, "usos": 5, "efectos": "Corta; +1 al ataque", "espacio": "manos", "costo_espacio": 1}]}')) ->> 'objetos'),
+  "rareza": "Raro", "equipado": true, "usos": 5, "efectos": "Corta; +1 al ataque", "espacio": "manos", "costo_espacio": 1}]}')) ->> 'objetos'), '0'),
   '0', 'importar lo mismo no cambia nada');
 select is(pg_temp.imports(), 1::bigint, 'y no deja nada que deshacer');
 select throws_ok($$ select public.import_sheet(pg_temp.sheet(), gen_random_uuid(),
@@ -220,14 +230,14 @@ select throws_ok($$ select pg_temp.undo('c1000000-0000-0000-0000-000000000001') 
   'un objeto que cambió a mano frena el deshacer');
 select lives_ok($$ select public.update_sheet_item((pg_temp.item('Arco')).id, '{"quantity": 1}') $$, 'lo devuelvo');
 -- Con un efecto agregado después tampoco
-select lives_ok($$ insert into public.effect_lines (world_id, item_id, target, step, value)
-  select world_id, id, 'fuerza', 'add', 1 from public.sheet_items where id = (pg_temp.item('Daga de ejemplo')).id $$, 'agrego un efecto');
+select lives_ok($$ select pg_temp.run(format($q$ insert into public.effect_lines (world_id, item_id, target, step, value)
+  select world_id, id, 'fuerza', 'add', 1 from public.sheet_items where id = %L $q$, (pg_temp.item('Daga de ejemplo')).id)) $$, 'agrego un efecto');
 select throws_ok($$ select pg_temp.undo('c1000000-0000-0000-0000-000000000001') $$, 'P0001', 'sheet_import_undo_rejected',
   'un objeto con efectos agregados no se deshace');
-select lives_ok($$ delete from public.effect_lines where item_id = (pg_temp.item('Daga de ejemplo')).id $$, 'quito el efecto');
+select lives_ok($$ select pg_temp.run(format('delete from public.effect_lines where item_id = %L', (pg_temp.item('Daga de ejemplo')).id)) $$, 'quito el efecto');
 -- Un párrafo editado a mano tampoco
-select lives_ok($$ update public.blocks set content = '{"rich": {"type": "doc", "content": [{"type": "paragraph"}]}}'
-  where id = (select id from public.blocks where page_id = (pg_temp.item('Daga de ejemplo')).page_id order by position limit 1) $$,
+select lives_ok($$ select pg_temp.run(format($q$ update public.blocks set content = '{"rich": {"type": "doc", "content": [{"type": "paragraph"}]}}'
+  where id = (select id from public.blocks where page_id = %L order by position limit 1) $q$, (pg_temp.item('Daga de ejemplo')).page_id)) $$,
   'edito un párrafo');
 select throws_ok($$ select pg_temp.undo('c1000000-0000-0000-0000-000000000001') $$, 'P0001', 'sheet_import_undo_rejected',
   'una página escrita después no se pierde');

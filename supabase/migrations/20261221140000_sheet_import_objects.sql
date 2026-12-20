@@ -153,7 +153,7 @@ declare
   v_options jsonb;
   v_existing public.sheet_items;
   v_old jsonb;
-  v_new jsonb;
+  v_onew jsonb;
   v_avisos jsonb;
   v_want boolean;
   v_slot_key text;
@@ -382,20 +382,20 @@ begin
     else
       v_old := null;
     end if;
-    v_new := coalesce(v_old, jsonb_build_object(
+    v_onew := coalesce(v_old, jsonb_build_object(
                'nombre', v_name, 'cantidad', 1, 'tipos', '[]'::jsonb, 'rareza', null, 'equipado', false,
                'usos', null, 'efectos', '', 'espacio', null, 'costo_espacio', 1))
              || (v_item - 'ref' - 'cuerpo' - 'habilidades')
              || jsonb_build_object('nombre', v_name);
-    v_new := v_new || jsonb_build_object(
-      'tipos', to_jsonb(array(select btrim(t) from jsonb_array_elements_text(v_new -> 'tipos') as t)),
-      'rareza', case when jsonb_typeof(v_new -> 'rareza') = 'string' then to_jsonb(btrim(v_new ->> 'rareza')) else 'null'::jsonb end);
+    v_onew := v_onew || jsonb_build_object(
+      'tipos', to_jsonb(array(select btrim(t) from jsonb_array_elements_text(v_onew -> 'tipos') as t)),
+      'rareza', case when jsonb_typeof(v_onew -> 'rareza') = 'string' then to_jsonb(btrim(v_onew ->> 'rareza')) else 'null'::jsonb end);
     v_avisos := '[]';
 
     -- Equipar: solo si el espacio existe y alcanza (igual que al equipar a mano)
-    v_want := coalesce((v_new ->> 'equipado')::boolean, false);
-    v_slot_key := v_new ->> 'espacio';
-    v_cost := (v_new ->> 'costo_espacio')::integer;
+    v_want := coalesce((v_onew ->> 'equipado')::boolean, false);
+    v_slot_key := v_onew ->> 'espacio';
+    v_cost := (v_onew ->> 'costo_espacio')::integer;
     if v_want and v_slot_key is not null then
       select coalesce((f.value ->> 'capacity')::integer, 0) into v_cap
       from public.sheet_fields f
@@ -420,17 +420,17 @@ begin
         end if;
       end if;
     end if;
-    v_new := v_new || jsonb_build_object('equipado', v_want);
+    v_onew := v_onew || jsonb_build_object('equipado', v_want);
 
     -- Un tipo o una rareza que no está en las listas del mundo se conserva como texto, con un aviso
     if coalesce(jsonb_array_length(v_options -> 'types'), 0) > 0 and exists (
-         select 1 from jsonb_array_elements_text(v_new -> 'tipos') as t
+         select 1 from jsonb_array_elements_text(v_onew -> 'tipos') as t
          where not exists (select 1 from jsonb_array_elements_text(v_options -> 'types') as o where lower(o) = lower(t))) then
       v_avisos := v_avisos || '"tipo_fuera_de_lista"';
     end if;
-    if coalesce(jsonb_array_length(v_options -> 'rarities'), 0) > 0 and jsonb_typeof(v_new -> 'rareza') = 'string'
+    if coalesce(jsonb_array_length(v_options -> 'rarities'), 0) > 0 and jsonb_typeof(v_onew -> 'rareza') = 'string'
        and not exists (select 1 from jsonb_array_elements_text(v_options -> 'rarities') as o
-                       where lower(o) = lower(v_new ->> 'rareza')) then
+                       where lower(o) = lower(v_onew ->> 'rareza')) then
       v_avisos := v_avisos || '"rareza_fuera_de_lista"';
     end if;
 
@@ -450,15 +450,15 @@ begin
 
     if v_existing.id is not null then
       v_line := v_line || jsonb_build_object(
-        'item_id', v_existing.id, 'actual', v_old, 'nuevo', v_new,
-        'estado', case when v_old = v_new and not v_has_body then 'igual' else 'pisa' end);
+        'item_id', v_existing.id, 'actual', v_old, 'nuevo', v_onew,
+        'estado', case when v_old = v_onew and not v_has_body then 'igual' else 'pisa' end);
     elsif v_obj_created >= 100 then
       v_line := v_line || '{"estado": "revisar", "motivo": "tope_importacion"}';
     elsif v_items_live + v_obj_created >= 500 then
       v_line := v_line || '{"estado": "revisar", "motivo": "tope_ficha"}';
     else
       v_obj_created := v_obj_created + 1;
-      v_line := v_line || jsonb_build_object('estado', 'entra', 'nuevo', v_new);
+      v_line := v_line || jsonb_build_object('estado', 'entra', 'nuevo', v_onew);
     end if;
     v_out_objs := v_out_objs || v_line;
   end loop;
@@ -683,8 +683,10 @@ begin
     v_objects := v_objects + 1;
   end loop;
 
-  v_result := jsonb_build_object('id', p_import_id, 'campos', v_updated, 'nuevos', v_created, 'notas', v_noted,
-                                 'objetos', v_objects);
+  v_result := jsonb_build_object('id', p_import_id, 'campos', v_updated, 'nuevos', v_created, 'notas', v_noted);
+  if v_objects > 0 then
+    v_result := v_result || jsonb_build_object('objetos', v_objects);
+  end if;
   -- Sin cambios no hay nada que deshacer
   if v_updated + v_created + v_noted + v_objects > 0 then
     perform public.sheet_touch_session(p_sheet_id);
