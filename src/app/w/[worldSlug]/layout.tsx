@@ -127,14 +127,14 @@ async function WorldFrame({
             <>
               {isGm ? (
                 <>
-                <CurrentPlaythroughSwitcher
-                  worldId={world.id}
-                  options={world.playthroughOptions}
-                  currentId={world.currentPlaythrough?.id ?? null}
-                />
-                {world.currentPlaythrough && (
-                  <AllPlaythroughsToggle worldId={world.id} on={scope === null && !viewAs} />
-                )}
+                  <CurrentPlaythroughSwitcher
+                    worldId={world.id}
+                    options={world.playthroughOptions}
+                    currentId={world.currentPlaythrough?.id ?? null}
+                  />
+                  {world.currentPlaythrough && (
+                    <AllPlaythroughsToggle worldId={world.id} on={scope === null && !viewAs} />
+                  )}
                 </>
               ) : (
                 <ParticipationSwitcher
