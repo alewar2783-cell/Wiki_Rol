@@ -273,20 +273,26 @@ export function NotionImport({
         setPhase({ name: "stopped", error: found.error });
         return;
       }
-      // Las páginas con el mismo título se emparejan en el orden en que se crearon
-      const byTitle = new Map<string, typeof found.pages>();
-      for (const page of found.pages)
-        byTitle.set(page.title, [...(byTitle.get(page.title) ?? []), page]);
-      const used = new Map<string, number>();
+      // Mismo título: gana la que tiene más de las carpetas de arriba en común (la mudanza vieja pudo
+      // traer más carpetas); si empatan, la que se creó primero. Cada página se usa una sola vez.
+      const taken = new Set<string>();
       let added = 0;
       let pagesDone = 0;
       let skipped = 0;
       let notFound = 0;
       for (const [at, patch] of patches.entries()) {
         setPhase({ name: "running", text: notionT.obsidian.addingImages(at + 1, patches.length) });
-        const n = used.get(patch.title) ?? 0;
-        used.set(patch.title, n + 1);
-        const existing = byTitle.get(patch.title)?.[n];
+        let existing: (typeof found.pages)[number] | undefined;
+        let best = -1;
+        for (const page of found.pages) {
+          if (page.title !== patch.title || taken.has(page.id)) continue;
+          const score = patch.path.filter((title) => page.path.includes(title)).length;
+          if (score > best) {
+            best = score;
+            existing = page;
+          }
+        }
+        if (existing) taken.add(existing.id);
         if (!existing) {
           notFound++;
           continue;

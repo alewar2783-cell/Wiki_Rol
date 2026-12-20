@@ -168,6 +168,8 @@ export type ObsidianPlan = {
   imagePatches: {
     pageKey: string;
     title: string;
+    /** Los títulos de las carpetas y páginas de arriba (de la raíz hacia abajo). */
+    path: string[];
     /** Todas las imágenes de la página en el plan, y de ellas las que vienen de afuera. */
     total: number;
     blocks: BlockDraft[];
@@ -339,11 +341,26 @@ export function buildObsidianPlan(
           (assetPages.get(block.assetPath) ?? new Set()).add(page.key),
         );
       }
+  const byKey = new Map(pages.map((page) => [page.key, page]));
+  const pathOf = (page: PageDraft) => {
+    const titles: string[] = [];
+    for (let up = page.parentKey ? byKey.get(page.parentKey) : undefined; up;) {
+      titles.unshift(up.title);
+      up = up.parentKey ? byKey.get(up.parentKey) : undefined;
+    }
+    return titles;
+  };
   const imagePatches = pages
     .map((page) => {
       const images = page.blocks.filter((b) => b.type === "image" && b.assetPath);
       const outside = images.filter((b) => external.has(b.assetPath!));
-      return { pageKey: page.key, title: page.title, total: images.length, blocks: outside };
+      return {
+        pageKey: page.key,
+        title: page.title,
+        path: pathOf(page),
+        total: images.length,
+        blocks: outside,
+      };
     })
     .filter((patch) => patch.blocks.length > 0);
   const assets: AssetDraft[] = [...assetPages].map(([path, keys]) => ({

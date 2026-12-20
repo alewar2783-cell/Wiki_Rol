@@ -183,6 +183,8 @@ export async function uploadNotionPhoto(formData: FormData): Promise<NotionPhoto
 export type MovePageForImages = {
   id: string;
   title: string;
+  /** Los títulos de lo que tiene arriba, hasta la carpeta de la mudanza (sin incluirla). */
+  path: string[];
   /** Cuántas imágenes tiene ya la página. */
   images: number;
   /** La posición del último bloque de arriba (para escribir después). */
@@ -209,18 +211,20 @@ export async function findMovePagesForImages(input: {
   // Lo que cuelga de la carpeta de la mudanza, nivel por nivel
   const wanted = new Set(parsed.data.titles);
   const found: { id: string; title: string; created_at: string }[] = [];
+  const all = new Map<string, { title: string; parent: string }>();
   let level = [parsed.data.moveId];
   for (let depth = 0; depth < 12 && level.length > 0; depth++) {
     const next: string[] = [];
     for (let i = 0; i < level.length; i += 50) {
       const { data } = await supabase
         .from("pages")
-        .select("id,title,created_at")
+        .select("id,title,created_at,parent_id")
         .eq("world_id", world.id)
         .is("deleted_at", null)
         .in("parent_id", level.slice(i, i + 50));
       for (const row of data ?? []) {
         next.push(row.id);
+        all.set(row.id, { title: row.title, parent: row.parent_id ?? "" });
         if (wanted.has(row.title)) found.push(row);
       }
     }
@@ -243,9 +247,17 @@ export async function findMovePagesForImages(input: {
       .is("deleted_at", null)
       .order("position", { ascending: false })
       .limit(1);
+    const path: string[] = [];
+    for (let up = all.get(row.id)?.parent; up && up !== parsed.data.moveId;) {
+      const node = all.get(up);
+      if (!node) break;
+      path.unshift(node.title);
+      up = node.parent;
+    }
     pages.push({
       id: row.id,
       title: row.title,
+      path,
       images: count ?? 0,
       last: last?.[0]?.position ?? null,
     });
