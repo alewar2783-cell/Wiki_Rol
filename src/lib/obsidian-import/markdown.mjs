@@ -234,12 +234,21 @@ function tablaABloques(filas, avisos) {
     );
     const [cabecera, ...resto] = rectas;
     const bloques = [];
+    // Obsidian exige una fila antes de `---`, pero en una tabla «Clave | Valor» esa fila ya es un dato
+    // (el valor lleva un número, o la clave va en mayúsculas): sin encabezado.
+    const encabezado = !(
+      ancho === 2 &&
+      cabecera[1] !== "" &&
+      (/\d/.test(cabecera[1]) ||
+        (/\p{L}/u.test(cabecera[0]) && cabecera[0] === cabecera[0].toUpperCase()))
+    );
     const porTabla = TABLA_MAX_FILAS - 1;
     for (let desde = 0; desde < Math.max(resto.length, 1); desde += porTabla) {
       bloques.push({
         id: nuevoId(),
         tipo: "table",
         filas: [cabecera, ...resto.slice(desde, desde + porTabla)],
+        encabezado,
         texto: "",
         hijos: [],
       });
@@ -429,7 +438,7 @@ export function aContenido(bloque, ctx) {
       return {
         id: bloque.id,
         type: "table",
-        content: { header: true, rows: bloque.filas },
+        content: { header: bloque.encabezado !== false, rows: bloque.filas },
         hijos: [],
       };
     case "callout": {

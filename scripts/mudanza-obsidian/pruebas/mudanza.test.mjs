@@ -97,7 +97,7 @@ test("markdown: una tabla pasa a tabla real, con celdas de texto plano y encabez
     ["b", "los gnomos"],
   ]);
   const c = aContenido(bloques[0], ctxSimple());
-  assert.deepEqual(c.content.header, true);
+  assert.equal(c.content.header, false); // «Clave | Valor»: la primera fila es un dato
 });
 
 test("markdown: una tabla larga se parte en tablas de 50 filas con su encabezado; una ancha va como texto", () => {
