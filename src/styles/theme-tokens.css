@@ -21,8 +21,6 @@
   --wiki-danger: #dd7f70;
 
   /* Derivadas: nadie las edita; un tema propio las calcula de sus colores (derivedVars, src/lib/theme/css.ts) */
-  --wiki-hover: #1b2a42;
-  --wiki-selected: #243a5c;
   --wiki-focus: #7fa8d8;
   --wiki-title: var(--wiki-text);
   --wiki-decor: var(--wiki-text-muted);
@@ -33,9 +31,13 @@
   --vis-private: #b39ae0;
   --vis-unknown: #e08a3a;
 
+  /* Vida y Maná (RESOURCE_COLORS, src/lib/theme/css.ts) */
+  --res-hp: #c96a5f;
+  --res-mp: #6c9fd8;
+
   /* Forma */
   --wiki-radius: 6px;
-  --wiki-radius-panel: 10px;
+  --wiki-radius-panel: 16px;
   --wiki-border-width: 1px;
   --wiki-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
 
@@ -51,6 +53,8 @@
   --wiki-size-huge: 1.6em;
   --wiki-bg-image: none;
   --wiki-bg-veil: 70%;
+  /* La escena: la imagen del mundo, muy difusa (el desenfoque va UNA vez, acá; nunca en cada panel) */
+  --wiki-scene-blur: 0px;
   --wiki-bg-size: cover;
   --wiki-bg-repeat: no-repeat;
   --wiki-bg-attachment: fixed;
@@ -61,4 +65,32 @@
   --sidebar-width: 256px;
   --infobox-width: 320px;
   --canvas-max-width: 900px;
+}
+
+/*
+  Capa 2 del sistema de diseño (SISTEMA v2, «vidrio sobre escena»): salen de los colores del tema con color-mix, así
+  sirven en temas claros y oscuros. Se recalculan en todo elemento que aplique un tema propio ([data-theme-scope]: la
+  vista previa del editor y la galería), porque una variable con var() se resuelve donde se declara.
+*/
+:root,
+[data-theme-scope] {
+  /* vidrio: paneles translúcidos sobre la escena; el % de lienzo es GLASS.panel / GLASS.strong (glass.ts) */
+  --wiki-glass: color-mix(in srgb, var(--wiki-canvas) 72%, transparent);
+  --wiki-glass-strong: color-mix(in srgb, var(--wiki-canvas) 95%, transparent);
+  --wiki-glass-line: color-mix(in srgb, var(--wiki-text) 11%, transparent);
+  --wiki-glass-line-strong: color-mix(in srgb, var(--wiki-text) 20%, transparent);
+  /* estados: un velo del color del texto, para que se vean sobre vidrio y sobre opaco */
+  --wiki-hover: color-mix(in srgb, var(--wiki-text) 8%, transparent);
+  --wiki-selected: color-mix(in srgb, var(--wiki-text) 14%, transparent);
+  --wiki-pressed: color-mix(in srgb, var(--wiki-text) 18%, transparent);
+  --wiki-line: color-mix(in srgb, var(--wiki-text) 9%, transparent);
+  --wiki-dots: color-mix(in srgb, var(--wiki-text) 9%, transparent);
+  --wiki-control: color-mix(in srgb, var(--wiki-panel-bg) 70%, transparent);
+  --wiki-text-soft: color-mix(in srgb, var(--wiki-text) 60%, var(--wiki-text-muted));
+  --wiki-accent-hover: color-mix(in srgb, var(--wiki-accent) 84%, var(--wiki-text));
+  --wiki-accent-tint: color-mix(in srgb, var(--wiki-accent) 16%, transparent);
+  --wiki-gm-tint: color-mix(in srgb, var(--vis-gm) 15%, transparent);
+  --wiki-gm-line: color-mix(in srgb, var(--vis-gm) 45%, transparent);
+  /* sombra: los paneles no llevan; solo lo que flota (popups, menús, avisos) */
+  --wiki-shadow-pop: 0 18px 48px rgb(0 0 0 / 0.55);
 }

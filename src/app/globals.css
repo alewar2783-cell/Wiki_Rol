@@ -33,8 +33,26 @@
   --color-wiki-selected: var(--wiki-selected);
   --color-wiki-title: var(--wiki-title);
   --color-wiki-decor: var(--wiki-decor);
+  /* Sistema de diseño v2: vidrio y estados que sirven sobre él (theme-tokens.css, capa 2) */
+  --color-wiki-glass: var(--wiki-glass);
+  --color-wiki-glass-strong: var(--wiki-glass-strong);
+  --color-wiki-glass-line: var(--wiki-glass-line);
+  --color-wiki-glass-line-strong: var(--wiki-glass-line-strong);
+  --color-wiki-pressed: var(--wiki-pressed);
+  --color-wiki-line: var(--wiki-line);
+  --color-wiki-control: var(--wiki-control);
+  --color-wiki-soft: var(--wiki-text-soft);
+  --color-wiki-accent-hover: var(--wiki-accent-hover);
+  --color-wiki-accent-tint: var(--wiki-accent-tint);
+  --color-wiki-gm: var(--vis-gm);
+  --color-wiki-gm-tint: var(--wiki-gm-tint);
+  --color-wiki-gm-line: var(--wiki-gm-line);
+  --color-wiki-hp: var(--res-hp);
+  --color-wiki-mp: var(--res-mp);
+  --shadow-pop: var(--wiki-shadow-pop);
 
   --radius-wiki: var(--wiki-radius);
+  --radius-wiki-panel: var(--wiki-radius-panel);
 
   /* Desde acá entran la lista y los dados abiertos a los dos lados (1180 px; en rem, para que ordene con los demás) */
   --breakpoint-wide: 73.75rem;
@@ -58,8 +76,10 @@ body {
 }
 
 /*
-  La imagen y su capa van en una capa propia detrás de todo: fija a la pantalla o extendida por toda la página (según el
-  tema). Si fueran el fondo del body, solo cubrirían la primera pantalla de una página larga.
+  La escena (sistema v2): la imagen y su velo van en una capa propia detrás de todo, fija a la pantalla o extendida por
+  toda la página (según el tema). Si fueran el fondo del body, solo cubrirían la primera pantalla de una página larga.
+  Va MUY difusa: el desenfoque se paga una sola vez, en esta capa, y nunca en cada panel (backdrop-filter), por los
+  celulares. El velo nunca baja del mínimo fijo (GLASS.minVeil), para que el vidrio se lea sobre cualquier imagen.
 */
 body::before {
   content: "";
@@ -67,6 +87,7 @@ body::before {
   inset: 0;
   z-index: -1;
   pointer-events: none;
+  filter: blur(var(--wiki-scene-blur, 0px));
   background-image:
     linear-gradient(
       color-mix(in srgb, var(--wiki-bg) var(--wiki-bg-veil), transparent),
@@ -76,6 +97,134 @@ body::before {
   background-size: auto, var(--wiki-bg-size);
   background-repeat: no-repeat, var(--wiki-bg-repeat);
   background-position: center;
+}
+
+/* La grilla de puntos de la escena: otra capa, sin desenfocar (encima de la imagen, debajo de todo lo demás) */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(var(--wiki-dots) 1px, transparent 1.2px);
+  background-size: 18px 18px;
+}
+
+/*
+  Las piezas del sistema v2 (SISTEMA.md §5). Panel de vidrio: translúcido, borde de 1 px suave, radio grande y SIN
+  sombra. Lo que flota (popups, menús, avisos) es casi opaco y es lo único con sombra.
+*/
+@utility wiki-glass {
+  background-color: var(--wiki-glass);
+  border: 1px solid var(--wiki-glass-line);
+  border-radius: var(--wiki-radius-panel);
+}
+@utility wiki-float {
+  background-color: var(--wiki-glass-strong);
+  border: 1px solid var(--wiki-glass-line-strong);
+  border-radius: var(--wiki-radius-panel);
+  box-shadow: var(--wiki-shadow-pop);
+}
+
+/*
+  Botones (SISTEMA §5): uno de acento por zona. «btn» es el de siempre; se combina con una variante. Alto 36 px (44 en
+  pantallas táctiles), letra del cuerpo, nunca serif.
+*/
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  height: 2.25rem;
+  padding: 0 0.8rem;
+  border-radius: var(--wiki-radius);
+  border: 1px solid var(--wiki-glass-line-strong);
+  background-color: var(--wiki-glass);
+  color: var(--wiki-text);
+  font-family: var(--wiki-font-body), system-ui, sans-serif;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  &:hover:not(:disabled) {
+    background-color: var(--wiki-hover);
+    border-color: color-mix(in srgb, var(--wiki-text) 30%, transparent);
+  }
+  &:disabled {
+    opacity: 0.38;
+  }
+  @media (pointer: coarse) {
+    min-height: 2.75rem;
+  }
+}
+@utility btn-primary {
+  background-color: var(--wiki-accent);
+  color: var(--wiki-bg);
+  border-color: transparent;
+  &:hover:not(:disabled) {
+    background-color: var(--wiki-accent-hover);
+    border-color: transparent;
+  }
+}
+@utility btn-gm {
+  background-color: var(--wiki-gm-tint);
+  color: var(--vis-gm);
+  border-color: var(--wiki-gm-line);
+  &:hover:not(:disabled),
+  &[aria-pressed="true"] {
+    background-color: color-mix(in srgb, var(--vis-gm) 26%, transparent);
+    color: var(--wiki-text);
+  }
+}
+@utility btn-ghost {
+  background-color: transparent;
+  border-style: dashed;
+  color: var(--wiki-text-muted);
+  &:hover:not(:disabled) {
+    color: var(--wiki-text);
+    border-color: var(--wiki-focus);
+  }
+}
+@utility btn-danger {
+  background-color: transparent;
+  border-color: color-mix(in srgb, var(--wiki-danger) 45%, transparent);
+  color: var(--wiki-danger);
+  &:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--wiki-danger) 14%, transparent);
+    border-color: color-mix(in srgb, var(--wiki-danger) 45%, transparent);
+  }
+}
+@utility btn-quiet {
+  background-color: transparent;
+  border-color: transparent;
+  color: var(--wiki-link);
+  padding: 0 0.4rem;
+}
+@utility btn-sm {
+  height: 1.875rem;
+  padding: 0 0.625rem;
+  font-size: 0.78rem;
+}
+@utility btn-lg {
+  height: 2.625rem;
+  padding: 0 1.125rem;
+  font-size: 0.94rem;
+}
+
+/* Títulos de pantalla («¿Adónde ir?», «De nuevo en acción»): letra del cuerpo, nunca serif */
+@utility t-ui {
+  font-family: var(--wiki-font-body), system-ui, sans-serif;
+  font-size: 1.625rem;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+/* El rótulo chico en mayúsculas de las secciones */
+@utility t-label {
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--wiki-text-muted);
 }
 
 /* Las superficies de contenido (paneles, infobox, tablas, tarjetas) siguen el grosor y la sombra del tema */
