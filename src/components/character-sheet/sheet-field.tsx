@@ -217,6 +217,60 @@ function RollButton({ label, formula }: { label: string; formula: string }) {
 
 const MAX_PIPS = 40;
 
+/** Una cifra cualquiera para sumar o restar de golpe (restarse 300 de vida sin tocar el «−» 300 veces). */
+function QuickDelta({
+  label,
+  current,
+  onApply,
+}: {
+  label: string;
+  current: number | null;
+  onApply: (value: number) => void;
+}) {
+  const [amount, setAmount] = useState("");
+  const parsed = Number(amount.replace(",", "."));
+  const valid = amount.trim() !== "" && Number.isFinite(parsed) && parsed > 0;
+  const apply = (sign: 1 | -1) => {
+    if (!valid) return;
+    onApply((current ?? 0) + sign * parsed);
+    setAmount("");
+  };
+  return (
+    <form
+      className="flex items-center justify-end gap-1"
+      onSubmit={(event) => {
+        event.preventDefault();
+        apply(-1);
+      }}
+    >
+      <input
+        inputMode="decimal"
+        value={amount}
+        onChange={(event) => setAmount(event.target.value)}
+        aria-label={es.sheets.quickDelta.amount(label)}
+        placeholder={es.sheets.quickDelta.placeholder}
+        className={`${box} w-20 text-right tabular-nums`}
+      />
+      <button
+        type="button"
+        disabled={!valid}
+        onClick={() => apply(-1)}
+        className={`${box} hover:bg-wiki-hover`}
+      >
+        {es.sheets.quickDelta.subtract}
+      </button>
+      <button
+        type="button"
+        disabled={!valid}
+        onClick={() => apply(1)}
+        className={`${box} hover:bg-wiki-hover`}
+      >
+        {es.sheets.quickDelta.add}
+      </button>
+    </form>
+  );
+}
+
 function ResourceControl({
   field,
   display,
@@ -299,6 +353,13 @@ function ResourceControl({
           </span>
         )}
       </div>
+      {canEdit && (
+        <QuickDelta
+          label={field.label}
+          current={current}
+          onApply={(value) => actions.onChange(field.id, { current: value })}
+        />
+      )}
       {way === "bar" && limit > 0 && (
         <div
           role="progressbar"

@@ -16,6 +16,7 @@ import type { ImageInfo } from "@/server/queries/assets";
 import { ActiveEffectsZone } from "./effects/active-effects-zone";
 import { SidebarSimpleIcon } from "@/components/icons/sidebar-simple";
 import { FoldCard } from "./fold-card";
+import { Reminders } from "./reminders";
 import { Portrait } from "./portrait";
 import { useSheetLayout } from "./use-sheet-layout";
 import { type ModuleContext, SheetModuleView } from "./sheet-module";
@@ -275,6 +276,14 @@ export function SheetHud({
                 <FoldCard title={es.inventory.activeGear} {...fold("side:gear")}>
                   <ActiveGear sheetId={sheet.id} items={equipped} bare />
                 </FoldCard>
+              )}
+              {sheet.kind === "character" && (
+                <Reminders
+                  worldSlug={worldSlug}
+                  sheetId={sheet.id}
+                  canEdit={context.canEdit}
+                  {...fold("side:reminders")}
+                />
               )}
               {favorites}
               <ActiveEffectsZone worldSlug={worldSlug} sheetId={sheet.id} context={context} />

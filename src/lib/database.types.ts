@@ -3005,6 +3005,9 @@ isOneToOne: false
 "get_sheet_locked_variables":
 { Args: { "p_as_participation"?: string,"p_sheet_id": string }; Returns: (string)[]
                            },
+"get_sheet_reminders":
+{ Args: { "p_sheet_id": string }; Returns: Json
+                           },
 "get_timeline":
 { Args: { "p_as_participation"?: string,"p_timeline_id": string }; Returns: Json
                            },
@@ -3639,6 +3642,9 @@ isOneToOne: false
                            },
 "set_world_ability_public":
 { Args: { "p_id": string,"p_public": boolean }; Returns: undefined
+                           },
+"set_sheet_reminders":
+{ Args: { "p_reminders": Json,"p_sheet_id": string }; Returns: undefined
                            },
 "set_world_combat_settings":
 { Args: { "p_stat_map": Json,"p_system": string,"p_world_id": string }; Returns: undefined

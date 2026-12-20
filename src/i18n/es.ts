@@ -943,6 +943,20 @@ QUÉ NO HACER
       seePreview: "Ver qué cambia",
       applyTo: (count: number) => (count === 1 ? "Aplicar a 1 ficha" : `Aplicar a ${count} fichas`),
     },
+    quickDelta: {
+      amount: (name: string) => `Cantidad para sumar o restar a ${name}`,
+      placeholder: "Cantidad",
+      add: "Sumar",
+      subtract: "Restar",
+    },
+    reminders: {
+      title: "Recordatorios",
+      placeholder: "Anotar algo para no olvidar",
+      add: "Anotar",
+      remove: (text: string) => `Quitar el recordatorio «${text}»`,
+      empty: "Nada anotado.",
+      failed: "No se pudo guardar el recordatorio.",
+    },
     layout: {
       fold: "Plegar",
       unfold: "Desplegar",
@@ -1492,6 +1506,16 @@ QUÉ NO HACER
       remove: (name: string) => `Quitar ${name}`,
       finished: "Terminados",
       lines: "Efectos",
+      examples: [
+        "Aturdido",
+        "Envenenado",
+        "Quemado",
+        "Congelado",
+        "Sangrado",
+        "Bendecido",
+        "Invisible",
+        "Cansancio",
+      ],
       ended: (names: string[]) =>
         names.length === 1 ? `Terminó: ${names[0]}.` : `Terminaron: ${names.join(", ")}.`,
       restEnded: (count: number) =>
