@@ -142,10 +142,21 @@ describe("la ficha sale de Notion sin IA", () => {
     expect(parsed.ok).toBe(true);
   });
 
-  it("las habilidades pasan a notas de la ficha", () => {
+  it("las habilidades van al módulo de habilidades, con su categoría, y no a las notas", () => {
+    expect(sheet.abilities).toEqual([
+      {
+        name: "Semi Elfo",
+        category: "Habilidades Principales",
+        description: "Vive unos 300 años.",
+      },
+      {
+        name: "Meditación",
+        category: "Habilidades Principales",
+        description: "Recupera maná al descansar.",
+      },
+    ]);
     const notes = (sheet.file as { notas: { titulo: string }[] }).notas.map((n) => n.titulo);
-    expect(notes).toContain("Habilidad: Semi Elfo");
-    expect(notes).toContain("Habilidad: Meditación");
+    expect(notes.some((t) => t.startsWith("Habilidad:"))).toBe(false);
   });
 
   it("el inventario sale de la versión completa, una vez, sin la plantilla", () => {

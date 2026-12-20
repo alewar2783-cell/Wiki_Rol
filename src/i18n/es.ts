@@ -686,13 +686,18 @@ QUÉ NO HACER
       noItems:
         "Tu inventario de Notion solo tenía la plantilla vacía («Nuevo objeto»): no hay objetos que pasar.",
       sheet: (values: number, created: number, notes: number) =>
-        `Tu ficha: se completan ${values} datos (vida, maná, estadísticas, dinero…), se agregan ${created} ${created === 1 ? "campo nuevo" : "campos nuevos"} y ${notes} ${notes === 1 ? "nota" : "notas"} (por ejemplo tus habilidades). Primero verás qué cambia y después decides.`,
+        `Tu ficha: se completan ${values} datos (vida, maná, estadísticas, dinero…), se agregan ${created} ${created === 1 ? "campo nuevo" : "campos nuevos"} y ${notes} ${notes === 1 ? "nota" : "notas"}. Primero verás qué cambia y después decides.`,
       noSheet: "No encontré las estadísticas de tu personaje: tu ficha no se toca.",
+      abilities: (n: number) =>
+        `${n} ${n === 1 ? "habilidad pasa" : "habilidades pasan"} al apartado de habilidades de tu ficha, con su categoría y su texto.`,
+      workingAbilities: (at: number, total: number) => `Pasando habilidades: ${at} de ${total}`,
+      doneAbilities: (n: number) =>
+        `${n} ${n === 1 ? "habilidad pasada" : "habilidades pasadas"} a tu ficha.`,
       workingItems: (at: number, total: number) => `Pasando objetos: ${at} de ${total}`,
       doneItems: (n: number) =>
         `${n} ${n === 1 ? "objeto pasado" : "objetos pasados"} a tu inventario.`,
-      removeItems: "Quitar los objetos que acabo de pasar",
-      removedItems: "Objetos quitados del inventario.",
+      removeItems: "Quitar los objetos y habilidades que acabo de pasar",
+      removedItems: "Objetos y habilidades quitados.",
       workingBoards: (at: number, total: number) => `Armando tableros: ${at} de ${total}`,
       doneBoards: (n: number) => `${n} ${n === 1 ? "lienzo pasado" : "lienzos pasados"}.`,
       boardsFailed: (n: number) =>
@@ -749,11 +754,16 @@ QUÉ NO HACER
       sheet: (values: number, created: number, notes: number) =>
         `Tu ficha: se completan ${values} datos, se agregan ${created} campos nuevos y ${notes} ${notes === 1 ? "nota" : "notas"}. Primero verás qué cambia y después decides.`,
       noSheet: "No encontré una nota de personaje con sus estadísticas: tu ficha no se toca.",
+      abilities: (n: number) =>
+        `${n} ${n === 1 ? "habilidad pasa" : "habilidades pasan"} al apartado de habilidades de tu ficha, con su categoría y su texto.`,
+      workingAbilities: (at: number, total: number) => `Pasando habilidades: ${at} de ${total}`,
+      doneAbilities: (n: number) =>
+        `${n} ${n === 1 ? "habilidad pasada" : "habilidades pasadas"} a tu ficha.`,
       workingItems: (at: number, total: number) => `Pasando objetos: ${at} de ${total}`,
       doneItems: (n: number) =>
         `${n} ${n === 1 ? "objeto pasado" : "objetos pasados"} a tu inventario.`,
-      removeItems: "Quitar los objetos y tableros que acabo de pasar",
-      removedItems: "Objetos y tableros quitados.",
+      removeItems: "Quitar los objetos, habilidades y tableros que acabo de pasar",
+      removedItems: "Objetos, habilidades y tableros quitados.",
       missingImages: (n: number) =>
         `Faltan ${n} ${n === 1 ? "imagen" : "imágenes"}. Obsidian suele guardarlas en otra carpeta (adjuntos). Elige esa carpeta.`,
       pickAttachments: "Elegir la carpeta de adjuntos",
