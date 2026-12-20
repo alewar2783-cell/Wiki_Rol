@@ -1,10 +1,11 @@
 "use client";
 
 import { BookOpenTextIcon } from "@/components/icons/book-open-text";
-import { ChartBarHorizontalIcon } from "@/components/icons/chart-bar-horizontal";
+import { BackpackIcon } from "@/components/icons/backpack";
+import { ChartBarIcon } from "@/components/icons/chart-bar";
 import { IdentificationCardIcon } from "@/components/icons/identification-card";
-import { NoteIcon } from "@/components/icons/note";
-import { PackageIcon } from "@/components/icons/package";
+import { NotePencilIcon } from "@/components/icons/note-pencil";
+import { PlusIcon } from "@/components/icons/plus";
 import { PuzzlePieceIcon } from "@/components/icons/puzzle-piece";
 import { SparkleIcon } from "@/components/icons/sparkle";
 import { SquaresFourIcon } from "@/components/icons/squares-four";
@@ -17,7 +18,6 @@ import {
   onlyAvailable,
   openTab,
   readTabs,
-  customTabKey,
   isCustomTab,
   type SheetTabKey,
   type SheetTabsState,
@@ -34,14 +34,17 @@ import {
 const TAB_ICONS: Record<(typeof sheetTabKeys)[number], IconComponent> = {
   resumen: SquaresFourIcon,
   trasfondo: IdentificationCardIcon,
-  stats: ChartBarHorizontalIcon,
+  stats: ChartBarIcon,
   habilidades: SparkleIcon,
-  inventario: PackageIcon,
+  inventario: BackpackIcon,
   minifichas: UsersThreeIcon,
-  notas: NoteIcon,
+  notas: NotePencilIcon,
 };
 
 const TABS_EVENT = "wiki-sheet-tabs-changed";
+
+const tabClass =
+  "text-wiki-muted hover:bg-wiki-hover hover:text-wiki-text aria-selected:text-wiki-text relative flex h-10 shrink-0 items-center gap-[7px] rounded-t-[6px] px-[13px] text-[13.5px] font-semibold whitespace-nowrap aria-selected:after:absolute aria-selected:after:inset-x-2.5 aria-selected:after:-bottom-px aria-selected:after:h-0.5 aria-selected:after:rounded-sm aria-selected:after:bg-wiki-accent";
 
 function readStored(sheetId: string): string | null {
   try {
@@ -110,12 +113,17 @@ export function SheetTabs({
 
   const save = useCallback((next: SheetTabsState) => saveTabs(sheetId, next), [sheetId]);
 
+  const journal = journalHref ? (
+    <Link key="diario" href={journalHref} className={tabClass}>
+      <BookOpenTextIcon size={18} aria-hidden /> {es.sheets.tabs.journal}
+    </Link>
+  ) : null;
   const [first, second] = state.panes;
   const shown = state.panes as SheetTabKey[];
   const others = available.filter((tab) => !shown.includes(tab));
   return (
-    <div className="flex flex-col gap-4">
-      <div className="border-wiki-border flex items-end gap-2 border-b">
+    <div className="flex flex-col gap-3.5 pane-md:gap-[18px]">
+      <div className="bg-wiki-bg/95 sticky top-0 z-10 flex items-end gap-2 border-b border-[color-mix(in_srgb,var(--wiki-panel-border)_60%,transparent)] pt-1">
         <nav
           aria-label={es.sheets.tabs.access}
           role="tablist"
@@ -123,24 +131,27 @@ export function SheetTabs({
         >
           {available.map((tab) => {
             const Icon = isCustomTab(tab) ? PuzzlePieceIcon : TAB_ICONS[tab];
-            return (
+            const item = (
               <button
                 key={tab}
                 type="button"
                 role="tab"
                 aria-selected={shown.includes(tab)}
                 onClick={() => save(openTab(state, tab))}
-                className="text-wiki-muted hover:bg-wiki-hover hover:text-wiki-text aria-selected:border-wiki-accent aria-selected:text-wiki-text rounded-t-wiki flex items-center gap-2 border-b-2 border-transparent px-3 py-2.5 text-sm font-semibold whitespace-nowrap"
+                className={tabClass}
               >
-                <Icon size={16} aria-hidden />
+                <Icon size={18} aria-hidden />
                 {nameOf(tab)}
               </button>
             );
+            // El Diario va antes de las Notas, como en el diseño aprobado
+            return tab === "notas" && journal ? [journal, item] : item;
           })}
+          {!available.includes("notas") && journal}
           {onAddTab &&
             (adding ? (
               <form
-                className="flex items-center gap-1"
+                className="ml-1.5 flex items-center gap-1"
                 onSubmit={(event) => {
                   event.preventDefault();
                   if (!newName.trim()) return;
@@ -173,19 +184,13 @@ export function SheetTabs({
               <button
                 type="button"
                 onClick={() => setAdding(true)}
-                className="text-wiki-link px-2 text-sm whitespace-nowrap hover:underline"
+                title={es.sheets.customTabs.add}
+                className="border-wiki-border text-wiki-muted hover:text-wiki-text hover:border-wiki-focus rounded-wiki mb-1 ml-1.5 flex h-[30px] shrink-0 items-center gap-1.5 border border-dashed px-2.5 text-[13.5px] font-semibold whitespace-nowrap"
               >
-                + {es.sheets.customTabs.add}
+                <PlusIcon size={16} aria-hidden />
+                {es.sheets.tabs.addTab}
               </button>
             ))}
-          {journalHref && (
-            <Link
-              href={journalHref}
-              className="text-wiki-muted hover:bg-wiki-hover hover:text-wiki-text rounded-t-wiki flex items-center gap-2 px-3 py-2.5 text-sm font-semibold whitespace-nowrap"
-            >
-              <BookOpenTextIcon size={16} aria-hidden /> {es.sheets.tabs.journal}
-            </Link>
-          )}
         </nav>
         {second ? (
           <button
@@ -203,7 +208,7 @@ export function SheetTabs({
               onChange={(event) => {
                 if (event.target.value) save(splitTab(state, event.target.value as SheetTabKey));
               }}
-              className="border-wiki-border bg-wiki-bg rounded-wiki mb-1.5 hidden border px-2 py-1 text-xs pane-md:block"
+              className="border-wiki-border bg-wiki-bg text-wiki-muted rounded-wiki mb-1.5 hidden max-w-28 border px-1.5 py-1 text-xs pane-xl:block"
             >
               <option value="">{es.sheets.tabs.splitPick}</option>
               {others.map((tab) => (

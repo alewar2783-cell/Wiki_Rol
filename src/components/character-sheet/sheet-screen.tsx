@@ -26,6 +26,7 @@ import { addTab } from "@/lib/sheets/custom-tabs";
 import { customTabKey } from "@/lib/sheets/tabs";
 import type { CatalogItem, panelState, SheetInventory, SheetItem } from "@/lib/sheets/inventory";
 import type { MiniCard, WorldMini } from "@/lib/sheets/minis";
+import type { NoteAbility } from "@/lib/sheets/note-abilities";
 import type { SheetField, SheetView } from "@/lib/sheets/variables";
 import { updateAbility } from "@/server/actions/abilities";
 import { setEffectLines } from "@/server/actions/effects";
@@ -70,6 +71,7 @@ const NO_ITEMS: SheetItem[] = [];
 const NO_LINES: EffectLine[] = [];
 const NO_ABILITIES: (AbilitySummary | SheetAbility)[] = [];
 const NO_MINIS: MiniCard[] = [];
+const NO_NOTE_ABILITIES: NoteAbility[] = [];
 // A un compañero sin Objetos públicos no le llegan objetos, pero sí las monedas y espacios públicos
 const NO_INVENTORY: SheetInventory = {
   items: NO_ITEMS,
@@ -108,6 +110,7 @@ export function SheetScreen({
   minis,
   combatEnabled = false,
   aiFile = null,
+  noteAbilities = NO_NOTE_ABILITIES,
 }: {
   worldSlug: string;
   sheet: SheetView;
@@ -149,6 +152,8 @@ export function SheetScreen({
   combatEnabled?: boolean;
   /** El archivo para trabajar la ficha con una IA; solo lo recibe su dueño. */
   aiFile?: string | null;
+  /** Las habilidades que llegaron como notas «Habilidad: X» (se leen de las notas, si se ven). */
+  noteAbilities?: NoteAbility[];
 }) {
   const router = useRouter();
   const [live, setLive] = useState(false);
@@ -376,10 +381,6 @@ export function SheetScreen({
       ? (abilityChanges.items.find((one) => one.id === abilityPanel.item.id) ?? abilityPanel.item)
       : null;
 
-  const countFields = (group: "stats" | "trasfondo") =>
-    sheet.modules
-      .filter((module) => module.group === group && !module.hud)
-      .reduce((total, module) => total + fieldsOf(module.id).length, 0);
   const names = es.sheets.tabs.names;
   const summarySections: SummarySection[] = [
     ...(trasfondo
@@ -387,23 +388,21 @@ export function SheetScreen({
           {
             tab: "trasfondo" as const,
             label: names.trasfondo,
-            note: es.sheets.summary.info(countFields("trasfondo")),
+            note: es.sheets.summary.infoNote,
           },
         ]
       : []),
     {
       tab: "stats" as const,
       label: names.stats,
-      note: es.sheets.summary.stats(
-        sheet.modules.filter((module) => module.group === "stats" && !module.hud).length,
-      ),
+      note: es.sheets.summary.statsNote,
     },
     ...(abilities && abilitiesModule
       ? [
           {
             tab: "habilidades" as const,
             label: names.habilidades,
-            note: es.sheets.summary.abilities(abilityChanges.items.length),
+            note: es.sheets.summary.abilities(abilityChanges.items.length + noteAbilities.length),
           },
         ]
       : []),
@@ -412,7 +411,7 @@ export function SheetScreen({
           {
             tab: "inventario" as const,
             label: names.inventario,
-            note: es.sheets.summary.items(itemChanges.items.length),
+            note: es.sheets.summary.itemsNote(itemChanges.items.length),
           },
         ]
       : []),
@@ -518,6 +517,12 @@ export function SheetScreen({
                   equipped={itemChanges.items.filter((item) => item.equipped)}
                   context={context}
                   sections={summarySections}
+                  slotLabels={Object.fromEntries(
+                    fields
+                      .filter((field) => field.kind === "slot")
+                      .map((field) => [field.key, field.label]),
+                  )}
+                  noteAbilities={noteAbilities}
                 />
               ),
               ...(trasfondo ? { trasfondo } : {}),
@@ -558,6 +563,7 @@ export function SheetScreen({
                         costContext={{ fields, items: itemChanges.items }}
                         use={canEdit ? abilityUse : null}
                         catalog={catalogAbilities}
+                        noteAbilities={noteAbilities}
                         onStar={
                           canEdit ? (id, starred) => abilityChanges.change(id, { starred }) : null
                         }

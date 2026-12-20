@@ -1,5 +1,9 @@
 "use client";
 
+import { ChartBarIcon } from "@/components/icons/chart-bar";
+import { HeartbeatIcon } from "@/components/icons/heartbeat";
+import { IdentificationCardIcon } from "@/components/icons/identification-card";
+import { SparkleIcon } from "@/components/icons/sparkle";
 import { es } from "@/i18n/es";
 import type { PlayerFieldKind, ResourceDisplay } from "@/lib/sheets/definition";
 import type { Breakdown, EffectLine, EffectTarget, SheetEffects } from "@/lib/sheets/effects";
@@ -48,6 +52,17 @@ export type ModuleContext = {
     display: ResourceDisplay | null,
   ) => void;
 };
+
+/** El ícono de la tarjeta de un módulo, por su grupo y su contenido. */
+function moduleIcon(module: SheetModule, fields: readonly SheetField[]) {
+  if (fields.some((field) => field.kind === "resource"))
+    return <HeartbeatIcon size={16} aria-hidden />;
+  if (fields.some((field) => field.kind === "status") || module.key === "estados")
+    return <SparkleIcon size={16} aria-hidden />;
+  if (module.group === "stats") return <ChartBarIcon size={16} aria-hidden />;
+  if (module.group === "trasfondo") return <IdentificationCardIcon size={16} aria-hidden />;
+  return undefined;
+}
 
 /** Un atributo se tira con su modificador, si la ficha lo tiene (STR 16 → 1d20 + 3). */
 function rollFormula(field: SheetField, fields: SheetField[]) {
@@ -121,6 +136,7 @@ export function SheetModuleView({
       breakdown={context.breakdowns[field.key] ?? null}
       maxBreakdown={context.breakdowns[`${field.key}_max`] ?? null}
       onOpenBreakdown={context.onOpenBreakdown}
+      layoutId={foldIn ?? null}
       statusEffects={
         field.kind === "status" && context.effects
           ? {
@@ -195,6 +211,7 @@ export function SheetModuleView({
     return (
       <FoldCard
         title={module.label}
+        icon={moduleIcon(module, fields)}
         folded={layout.folded(key)}
         onToggle={() => layout.toggleFold(key)}
         actions={

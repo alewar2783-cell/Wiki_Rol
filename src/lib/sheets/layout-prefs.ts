@@ -8,14 +8,31 @@ export type SheetLayoutPrefs = {
   sideCollapsed: boolean;
   /** Listas en fila compacta (por ejemplo, los objetos). */
   compact: string[];
+  /** Los atajos de cada recurso (−50, −10, +10…), por clave del campo. */
+  shortcuts: Record<string, number[]>;
 };
 
-export const DEFAULT_LAYOUT: SheetLayoutPrefs = { folded: [], sideCollapsed: false, compact: [] };
+export const DEFAULT_LAYOUT: SheetLayoutPrefs = {
+  folded: [],
+  sideCollapsed: false,
+  compact: [],
+  shortcuts: {},
+};
+
+/** Los atajos de un recurso hasta que el jugador arma los suyos. */
+export const DEFAULT_SHORTCUTS: readonly number[] = [-50, -10, 10, 50];
+const MAX_SHORTCUTS = 8;
 
 const stored = z.object({
   folded: z.array(z.string().max(80)).max(200),
   sideCollapsed: z.boolean(),
   compact: z.array(z.string().max(80)).max(50).default([]),
+  shortcuts: z
+    .record(
+      z.string().max(80),
+      z.array(z.number().int().min(-1_000_000).max(1_000_000)).max(MAX_SHORTCUTS),
+    )
+    .default({}),
 });
 
 export function layoutStorageKey(sheetId: string): string {
@@ -59,4 +76,32 @@ export function toggleCompact(prefs: SheetLayoutPrefs, key: string): SheetLayout
       ? prefs.compact.filter((one) => one !== key)
       : [...prefs.compact, key],
   };
+}
+
+export function shortcutsOf(prefs: SheetLayoutPrefs, key: string): readonly number[] {
+  return prefs.shortcuts[key] ?? DEFAULT_SHORTCUTS;
+}
+
+export function setShortcuts(
+  prefs: SheetLayoutPrefs,
+  key: string,
+  values: readonly number[],
+): SheetLayoutPrefs {
+  return { ...prefs, shortcuts: { ...prefs.shortcuts, [key]: [...values] } };
+}
+
+/** «−50, -10, +10, 50» → [-50, -10, 10, 50]. Nulo si algo no es un entero distinto de cero. */
+export function parseShortcuts(text: string): number[] | null {
+  const parts = text
+    .replace(/[−–]/g, "-")
+    .split(/[,;\s]+/)
+    .filter((part) => part !== "");
+  if (parts.length === 0 || parts.length > MAX_SHORTCUTS) return null;
+  const values = parts.map((part) => (/^[+-]?\d{1,7}$/.test(part) ? Number(part) : NaN));
+  return values.every((value) => Number.isInteger(value) && value !== 0) ? values : null;
+}
+
+/** Cómo se escribe un atajo: −10 o +10. */
+export function shortcutText(value: number): string {
+  return value > 0 ? `+${value}` : `−${-value}`;
 }

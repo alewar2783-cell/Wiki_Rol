@@ -10,6 +10,7 @@ import { sheetFileText } from "@/lib/sheets/import/build-file";
 import type { AbilitySummary, SheetAbility } from "@/lib/sheets/abilities";
 import { resolveSheetEffects } from "@/lib/sheets/effects";
 import { panelState } from "@/lib/sheets/inventory";
+import { noteAbilities } from "@/lib/sheets/note-abilities";
 import { MINIS_MODULE } from "@/lib/sheets/definition";
 import { getImageUrls, imageAssetIds } from "@/server/queries/assets";
 import { getCatalogAbilities, getSheetAbilities } from "@/server/queries/abilities";
@@ -235,6 +236,7 @@ async function SheetContent({
           />
         ) : null
       }
+      noteAbilities={noteAbilities(blocks)}
       notes={
         showNotes ? (
           <SheetNotes
