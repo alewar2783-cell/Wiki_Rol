@@ -67,7 +67,7 @@ async function openWorld(page: Page, path = "/w/eldoria") {
 
 /** El editor de temas de Ajustes, listo para usarse. */
 async function themeEditor(gm: Page) {
-  await openWorld(gm, "/w/eldoria/ajustes");
+  await openWorld(gm, "/w/eldoria/ajustes?s=aspecto");
   const editor = gm.getByTestId("theme-editor");
   await expect(editor).toBeVisible({ timeout: 20_000 });
   return editor;

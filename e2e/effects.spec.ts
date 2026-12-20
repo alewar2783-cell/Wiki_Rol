@@ -258,7 +258,7 @@ test("Efectos 3. el GM cambia un paso de la receta y el número cambia", async (
       .locator("section")
       .filter({ has: gm.getByRole("heading", { name: "Efectos", exact: true }) });
   try {
-    await gm.goto("/w/eldoria/ajustes");
+    await gm.goto("/w/eldoria/ajustes?s=reglas");
     await gm.waitForLoadState("networkidle");
     // «Sumar» ahora suma el doble
     const formula = recipe().getByLabel("Fórmula de Sumar", { exact: true });
@@ -276,7 +276,7 @@ test("Efectos 3. el GM cambia un paso de la receta y el número cambia", async (
     await ana.getByRole("button", { name: "Cerrar", exact: true }).click();
   } finally {
     // La receta del mundo vuelve a la de fábrica, pase lo que pase
-    await gm.goto("/w/eldoria/ajustes");
+    await gm.goto("/w/eldoria/ajustes?s=reglas");
     await gm.waitForLoadState("networkidle");
     await recipe().getByRole("button", { name: "Restaurar la de fábrica" }).click();
     await recipe().getByRole("button", { name: "Guardar", exact: true }).click();

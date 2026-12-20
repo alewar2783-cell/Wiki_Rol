@@ -240,7 +240,7 @@ test("El GM agrega Agilidad al molde, revisa la vista previa y la aplica", async
   const stamp = Date.now();
   const agilidad = `Agilidad ${stamp}`;
   await signIn(page, "gm@wiki.local");
-  await page.goto("/w/eldoria/ajustes");
+  await page.goto("/w/eldoria/ajustes?s=moldes");
 
   // El molde predeterminado es el de la ficha de Lyra. El nombre cambia en cada corrida.
   const row = page.getByRole("listitem").filter({ hasText: "Predeterminado" }).first();
@@ -271,7 +271,7 @@ test("El GM agrega Agilidad al molde, revisa la vista previa y la aplica", async
   await expect(lyra.getByText("Desactualizada")).toBeVisible();
 
   // Vista previa y aplicar
-  await page.goto("/w/eldoria/ajustes");
+  await page.goto("/w/eldoria/ajustes?s=moldes");
   const again = page.getByRole("listitem").filter({ hasText: `D&D ${stamp}` });
   await again.getByRole("button", { name: /^Aplicar .* a fichas$/ }).click();
   const dialog = again.getByRole("group", { name: /^Aplicar / });
@@ -528,7 +528,7 @@ test("DoD Base: del unirse a la partida al molde aplicado", async ({ browser }) 
 
   // 7. El GM agrega un campo al molde, mira la vista previa, lo aplica y no se pisa ningún valor
   const destino = `Destino ${run}`;
-  await gm.goto("/w/eldoria/ajustes");
+  await gm.goto("/w/eldoria/ajustes?s=moldes");
   const row = gm.getByRole("listitem").filter({ hasText: "Predeterminado" }).first();
   await row.getByRole("button", { name: /^Editar / }).click();
   const templateAttributes = row.getByRole("region", { name: "Módulo Atributos" });
@@ -536,7 +536,7 @@ test("DoD Base: del unirse a la partida al molde aplicado", async ({ browser }) 
   await templateAttributes.getByRole("button", { name: "Agregar campo a Atributos" }).click();
   await row.getByRole("button", { name: "Guardar molde" }).click();
   await expect(row.getByText("Guardado. Las fichas no cambian")).toBeVisible();
-  await gm.goto("/w/eldoria/ajustes");
+  await gm.goto("/w/eldoria/ajustes?s=moldes");
   const applyRow = gm.getByRole("listitem").filter({ hasText: "Predeterminado" }).first();
   await applyRow.getByRole("button", { name: /^Aplicar .* a fichas$/ }).click();
   const dialog = applyRow.getByRole("group", { name: /^Aplicar / });

@@ -161,7 +161,7 @@ async function openLog(page: Page) {
 
 /** El estado de la política del mundo «Si no alcanza el costo». */
 async function setPolicy(gm: Page, policy: "warn" | "block") {
-  await gm.goto("/w/eldoria/ajustes");
+  await gm.goto("/w/eldoria/ajustes?s=reglas");
   await gm.waitForLoadState("networkidle");
   const select = gm.getByLabel("Si no alcanza el costo", { exact: true });
   await select.selectOption(policy);

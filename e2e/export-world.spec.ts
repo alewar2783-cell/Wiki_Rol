@@ -9,7 +9,7 @@ import { person, signIn } from "./helpers";
 // reales: ver «Qué probar» en docs/guias/F12a-exportar-mundo.md).
 const GM = "gm@wiki.local";
 const ANA = "ana@wiki.local";
-const SETTINGS = "/w/eldoria/ajustes";
+const SETTINGS = "/w/eldoria/ajustes?s=datos";
 
 test("el GM exporta el mundo y el ZIP trae manifest, datos y páginas en Markdown", async ({
   page,

@@ -3171,6 +3171,26 @@ QUÉ NO HACER
   },
   settings: {
     title: "Ajustes del mundo",
+    // El popup de ajustes (sistema v2): índice a la izquierda, un grupo a la vez
+    popup: {
+      close: "Cerrar los ajustes",
+      back: "Ajustes",
+      index: "Partes de los ajustes",
+      groups: {
+        general: "General",
+        campaigns: "Campañas y partidas",
+        characters: "Personajes",
+        members: "Miembros",
+        rules: "Reglas",
+        molds: "Moldes y plantillas",
+        look: "Aspecto",
+        data: "Datos",
+        danger: "Zona de peligro",
+      },
+      trashAndAudit: "Papelera y auditoría",
+      openTrash: "Abrir la papelera",
+      openAudit: "Abrir la auditoría",
+    },
     link: "Ajustes",
     currentPlaythrough: "Partida en curso",
     allPlaythroughs: "Todas las partidas",
