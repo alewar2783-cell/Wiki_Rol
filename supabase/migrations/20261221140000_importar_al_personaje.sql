@@ -1,6 +1,11 @@
--- Mudanza desde Notion: las tablas de Markdown llegan como tablas del editor (bloque `table`).
--- Igual que en 20261221120000, con `table` entre los tipos de bloque que se aceptan. La forma de las
--- celdas (texto plano, hasta 12 columnas y 50 filas) la arma la pantalla, igual que el editor.
+-- Traer una carpeta de Obsidian al PERSONAJE (sin pasar por el diario) y con tablas reales.
+--
+--   · notion_moves.destination: 'diario' (Notion, como hasta ahora) o 'personaje' (Obsidian: la carpeta de la
+--     mudanza cuelga de la ficha del personaje; la ven el GM y quien juegue ese personaje, no es del diario).
+--   · import_notion_batch acepta también bloques «table» (tablas de texto plano).
+alter table public.notion_moves
+  add column destination text not null default 'diario' check (destination in ('diario', 'personaje'));
+
 create or replace function public.import_notion_batch(
   p_participation_id uuid,
   p_move_id uuid,
@@ -38,6 +43,11 @@ declare
   v_page_kind text;
   v_type text;
   v_prev_seq integer;
+  v_sheet_page uuid;
+  v_vis public.visibility_level;
+  v_vis_to uuid[];
+  v_owner uuid;
+  v_jp uuid;
 begin
   -- Su jugador; o el GM, mientras el personaje no tenga jugador
   v_part := public.journal_participation(p_participation_id, false);
@@ -72,10 +82,10 @@ begin
          or char_length(btrim(coalesce(p_batch ->> 'title', ''))) not between 1 and 200 then
         raise exception 'notion_batch_invalid' using errcode = '22023';
       end if;
-      insert into public.notion_moves (id, world_id, participation_id, user_id, planned, title)
+      insert into public.notion_moves (id, world_id, participation_id, user_id, planned, title, destination)
       select p_move_id, v_part.world_id, v_part.id, v_uid,
              (select array_agg(distinct x::uuid) from jsonb_array_elements_text(p_batch -> 'planned') x),
-             btrim(p_batch ->> 'title')
+             btrim(p_batch ->> 'title'), coalesce(nullif(p_batch ->> 'destino', ''), 'diario')
       returning * into v_move;
     end if;
   elsif v_move.id is null or v_move.user_id <> v_uid or v_move.participation_id <> v_part.id then
@@ -83,13 +93,30 @@ begin
   end if;
 
   -- La carpeta de la mudanza, dentro del diario (que se abre si todavía no existe)
-  v_journal := public.open_journal(p_participation_id);
+  if v_move.destination = 'personaje' then
+    -- Páginas del personaje: cuelgan de su ficha, no del diario. Las ven el GM y el jugador de ese personaje.
+    select s.page_id into v_sheet_page from public.character_sheets s where s.participation_id = v_part.id;
+    if v_sheet_page is null then
+      raise exception 'notion_batch_invalid' using errcode = '22023';
+    end if;
+    v_journal := v_sheet_page;
+    v_vis := 'custom';
+    v_vis_to := array[v_part.id];
+    v_owner := v_part.player_user_id;
+    v_jp := null;
+  else
+    v_journal := public.open_journal(p_participation_id);
+    v_vis := 'private';
+    v_vis_to := '{}';
+    v_owner := v_uid;
+    v_jp := v_part.id;
+  end if;
   select id into v_folder from public.pages where id = p_move_id;
   if v_folder is null then
     insert into public.pages (id, world_id, playthrough_id, parent_id, kind, title, position, visibility,
-                              owner_user_id, journal_participation_id)
+                              visible_to, owner_user_id, journal_participation_id)
     values (p_move_id, v_part.world_id, v_part.playthrough_id, v_journal, 'folder', v_move.title,
-            'a0', 'private', v_uid, v_part.id);
+            'a0', v_vis, v_vis_to, v_owner, v_jp);
     v_pages := v_pages || p_move_id;
   end if;
 
@@ -125,9 +152,9 @@ begin
       raise exception 'notion_batch_invalid' using errcode = '22023';
     end if;
     insert into public.pages (id, world_id, playthrough_id, parent_id, kind, title, position, visibility,
-                              owner_user_id, journal_participation_id)
+                              visible_to, owner_user_id, journal_participation_id)
     values (v_page_id, v_part.world_id, v_part.playthrough_id, v_parent, v_kind::public.page_kind, v_title,
-            v_page ->> 'position', 'private', v_uid, v_part.id);
+            v_page ->> 'position', v_vis, v_vis_to, v_owner, v_jp);
     v_pages := v_pages || v_page_id;
   end loop;
 

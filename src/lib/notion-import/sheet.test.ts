@@ -17,7 +17,19 @@ const SKILLS = id(6);
 const INVDB = id(7);
 
 const files: Record<string, string> = {
-  [`Heroína ${ROOT}.md`]: "# Heroína\n\nUna aventurera.\n",
+  [`Heroína ${ROOT}.md`]: [
+    "# Heroína",
+    "",
+    "**NOMBRE:** Heroína | ",
+    "",
+    "**RAZA:** Elfa | ",
+    "",
+    "**TITULO:** ",
+    "”La Primera Llama”",
+    "",
+    "Una aventurera.",
+    "",
+  ].join("\n"),
   [`Heroína ${ROOT}/Información ${INFO}.md`]: "# Información\n",
   [`Heroína ${ROOT}/Información ${INFO}/Estadísticas ${STATS}.md`]: [
     "# Estadísticas",
@@ -172,5 +184,12 @@ describe("la ficha sale de Notion sin IA", () => {
     expect(kinds).toContain("plantilla");
     expect(kinds).toContain("indice_omitido");
     expect(JSON.stringify(plan.review)).not.toContain("Filosa");
+  });
+
+  it("el título de la portada, escrito en la línea de abajo y entre comillas, llega al campo", () => {
+    const built = buildSheetPlan(buildPlan(entries), SHEET);
+    const valores = (built.file as { valores: Record<string, unknown> }).valores;
+    expect(valores.titulo).toEqual({ text: "La Primera Llama" });
+    expect(valores.raza).toEqual({ text: "Elfa" });
   });
 });

@@ -16,14 +16,15 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { leerBoveda } from "./lib/boveda.mjs";
+import { leerBoveda } from "./lib/leer.mjs";
 import { deshacer, ejecutar } from "./lib/ejecutar.mjs";
-import { planificar } from "./lib/plan.mjs";
+import { planificar } from "../../src/lib/obsidian-import/plan.mjs";
 
 const BOOLEANOS = new Set([
   "ensayo",
   "crear-estructura",
   "crear-ficha",
+  "sin-jugador",
   "permitir-destino",
   "ayuda",
 ]);
@@ -52,6 +53,8 @@ const AYUDA = `Mudanza de una bóveda de Obsidian a la wiki.
   --visibilidad dueno|gm   quién ve lo importado (por defecto: la dueña y el GM)
   --salida <carpeta>   dónde se guardan el manifiesto y el archivo de ficha (fuera del repo)
   --deshacer <manifiesto.json>
+  --sin-jugador   Si el personaje no existe, el GM lo crea SIN jugador en la partida y le importa la ficha
+                  (no hace falta la sesión de la dueña; se asigna después desde la pantalla del GM).
   --crear-estructura --crear-ficha --jugador-id <uuid>   SOLO para pruebas
   --permitir-destino   acepta una base que no es la de pruebas`;
 
@@ -135,6 +138,7 @@ export async function principal(argv, log = console.log) {
       personaje: o.personaje,
       crearEstructura: Boolean(o["crear-estructura"]),
       crearFicha: Boolean(o["crear-ficha"]),
+      sinJugador: Boolean(o["sin-jugador"]),
       jugadorId: o["jugador-id"],
       visibilidad: o.visibilidad ?? "dueno",
     },

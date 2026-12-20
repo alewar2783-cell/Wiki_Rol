@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { isNotionExport, isZipFile, looksBinary } from "@/lib/notion-import/detect";
+import { isObsidianVault } from "@/lib/obsidian-import/vault";
 import { ExportTooBigError, readFolder, readZip } from "@/lib/notion-import/read";
 import type { Entry } from "@/lib/notion-import/types";
 import { listNotionImports, type NotionImportItem } from "@/server/actions/notion-import";
@@ -131,6 +132,7 @@ export function ImportScreen({
 }) {
   // Si lo que se sube es una descarga de Notion, se sigue por el camino de la mudanza
   const [notionEntries, setNotionEntries] = useState<Entry[] | null>(null);
+  const [moveSource, setMoveSource] = useState<"notion" | "obsidian">("notion");
   const [notionItems, setNotionItems] = useState(initialNotion);
   const [notionKey, setNotionKey] = useState(0);
   const [text, setText] = useState("");
@@ -214,7 +216,10 @@ export function ImportScreen({
     setError(null);
     try {
       const entries = await read();
-      if (!isNotionExport(entries)) {
+      // Notion deja códigos largos en los nombres; una bóveda de Obsidian, sus [[enlaces]] y encabezados
+      if (isNotionExport(entries)) setMoveSource("notion");
+      else if (isObsidianVault(entries)) setMoveSource("obsidian");
+      else {
         setError(es.notionImport.notNotion);
         return;
       }
@@ -335,21 +340,24 @@ export function ImportScreen({
   if (notionEntries) {
     return (
       <div className="flex flex-col gap-4">
-        <h2 className="font-display text-lg">{es.notionImport.title}</h2>
+        <h2 className="font-display text-lg">
+          {moveSource === "obsidian" ? es.notionImport.obsidian.title : es.notionImport.title}
+        </h2>
         <NotionImport
           key={notionKey}
           worldSlug={worldSlug}
           worldId={worldId}
           sheetId={sheetId}
           entries={notionEntries}
-          initialItems={notionItems}
-          onClose={closeNotion}
+          source={moveSource}
           onSheet={(fileText) => {
-            // La ficha sigue por la pantalla de siempre: se ve qué cambia antes de guardar
+            // La ficha de Obsidian sigue por la pantalla de siempre: se ve qué cambia antes de guardar
             void closeNotion();
             setText(fileText);
             void onPreview(fileText);
           }}
+          initialItems={notionItems}
+          onClose={closeNotion}
         />
       </div>
     );

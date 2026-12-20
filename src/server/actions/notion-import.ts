@@ -19,6 +19,7 @@ const batchSchema = z.strictObject({
   seq: z.number().int().min(0).max(500),
   title: z.string().max(200).optional(),
   planned: z.array(z.uuid()).max(2000).optional(),
+  destino: z.enum(["diario", "personaje"]).optional(),
   pages: z.array(z.record(z.string(), z.unknown())).max(30),
 });
 

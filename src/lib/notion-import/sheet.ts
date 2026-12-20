@@ -32,6 +32,18 @@ const MAX_NOTE = 20_000;
 const titleIs = (page: PageDraft, ...names: string[]) =>
   page.kind === "page" && page.source !== undefined && names.includes(normalizar(page.title));
 
+/**
+ * Los chips de la portada de Notion («**TITULO:**» y el valor en la línea de abajo, entre comillas) pasan a
+ * «**TITULO:** valor» en una sola línea, que es lo que lee el armador de la ficha.
+ */
+function joinChipValues(text: string): string {
+  return text.replace(
+    /^(\*\*[^*\n:]{1,30}:\*\*)[ \t|]*\n+[ \t]*([^\n*#>![<|\-][^\n]*)$/gm,
+    (_all, label: string, value: string) =>
+      `${label} ${value.replace(/^[”“"«]+|[”“"»]+$/g, "").trim()}`,
+  );
+}
+
 /** «> Platino» + un recuadro con el número (así exporta Notion el dinero) → «Platino: 0». */
 function economyLines(source: string): string {
   const lines: string[] = [];
@@ -130,7 +142,7 @@ export function buildSheetPlan(plan: ImportPlan, sheetId: string): SheetPlan {
 
   // Una foto no es un valor de campo: se quita la línea de la imagen (la foto viaja con la página)
   const noImages = (text: string | undefined) =>
-    text === undefined ? null : text.replace(/^\s*!\[[^\]]*\]\([^)]*\)\s*$/gm, "");
+    text === undefined ? null : joinChipValues(text.replace(/^\s*!\[[^\]]*\]\([^)]*\)\s*$/gm, ""));
   const sources = {
     principal: noImages(principal?.source),
     estadisticas: noImages(stats?.source),
@@ -178,5 +190,27 @@ export function buildSheetPlan(plan: ImportPlan, sheetId: string): SheetPlan {
     sourceTitles: [stats, basic, inventory, skills]
       .filter((p): p is PageDraft => Boolean(p))
       .map((p) => p.title),
+  };
+}
+
+/** Lo mismo que arma Obsidian para su pantalla: el plan de páginas, los objetos y el archivo de la ficha. */
+export type NotionSheetPlan = {
+  plan: ImportPlan;
+  items: (SheetItemDraft & { ops: Record<string, unknown>[] })[];
+  ficha: Record<string, unknown> | null;
+  fichaSummary: { values: number; created: number; notes: number } | null;
+  boards: never[];
+  templateRows: number;
+};
+
+export function buildNotionSheetPlan(plan: ImportPlan, sheetId: string): NotionSheetPlan {
+  const sheet = buildSheetPlan(plan, sheetId);
+  return {
+    plan,
+    items: sheet.items.map((item) => ({ ...item, ops: [] })),
+    ficha: sheet.file,
+    fichaSummary: sheet.summary,
+    boards: [],
+    templateRows: sheet.templateRows,
   };
 }

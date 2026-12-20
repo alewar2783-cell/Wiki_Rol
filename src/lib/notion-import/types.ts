@@ -34,8 +34,17 @@ export type ReviewKind =
   | "archivo_ignorado"
   | "bloque_largo"
   | "indice_omitido"
+  | "ficha"
+  // Solo de Obsidian
   | "plantilla"
-  | "ficha";
+  | "columnas"
+  | "ancla_perdida"
+  | "alias_perdido"
+  | "incrustado"
+  | "codigo_como_texto"
+  | "enlace_ambiguo"
+  | "lienzo"
+  | "objeto_ajustado";
 
 export type ReviewItem = {
   kind: ReviewKind;
