@@ -1,6 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { buildDocSheet, looksLikeSheetFile } from "@/lib/doc-import/build";
+import { docxToMarkdown, isDocx } from "@/lib/doc-import/docx";
 import { isNotionExport, isZipFile, looksBinary } from "@/lib/notion-import/detect";
 import { isObsidianVault } from "@/lib/obsidian-import/vault";
 import { ExportTooBigError, readFolder, readZip } from "@/lib/notion-import/read";
@@ -226,6 +228,11 @@ export function ImportScreen({
       setError(t.errors.empty);
       return;
     }
+    // Texto de una ficha pegado (sin las llaves de la IA): se arma el archivo igual que con un .docx
+    if (!looksLikeSheetFile(source) && !/^\s*(```|\{)/.test(source)) {
+      source = JSON.stringify(buildDocSheet(source, sheetId).file, null, 2);
+      setText(source);
+    }
     const parsed = parseAiResponse(source, { sheetId, targets });
     if (!parsed.ok) {
       setError(importErrorMessage(parsed, es.sheetAi.errors));
@@ -264,6 +271,22 @@ export function ImportScreen({
   async function onFile(file: File) {
     const head = new Uint8Array(await file.slice(0, 4).arrayBuffer());
     if (isZipFile(file, head)) {
+      // Un .docx también es un .zip: se lee como ficha de texto, no como descarga de Notion
+      if (/\.docx$/i.test(file.name) || isDocx(new Uint8Array(await file.arrayBuffer()))) {
+        setError(null);
+        try {
+          const doc = buildDocSheet(
+            docxToMarkdown(new Uint8Array(await file.arrayBuffer())),
+            sheetId,
+          );
+          const json = JSON.stringify(doc.file, null, 2);
+          setText(json);
+          await onPreview(json);
+        } catch {
+          setError(es.docImport.readFailed);
+        }
+        return;
+      }
       await openNotion(async () => readZip(new Uint8Array(await file.arrayBuffer())));
       return;
     }
@@ -277,6 +300,12 @@ export function ImportScreen({
       // Un archivo comprimido o con bytes raros nunca se pega como texto
       if (looksBinary(content)) {
         setError(es.notionImport.readFailed);
+        return;
+      }
+      if (!looksLikeSheetFile(content) && /\.(txt|md|markdown)$/i.test(file.name)) {
+        const json = JSON.stringify(buildDocSheet(content, sheetId).file, null, 2);
+        setText(json);
+        await onPreview(json);
         return;
       }
       setText(content);
