@@ -3360,6 +3360,7 @@ QUÉ NO HACER
       open: "Ver la última sesión",
     },
     lastWorked: "Lo último que trabajaste",
+    sessionList: { title: "Sesiones", summary: "Resumen", report: "Informe" },
     lastSession: "Última sesión",
     recents: "Recientes",
     recentsEmpty: "Lo que abras va a aparecer acá.",

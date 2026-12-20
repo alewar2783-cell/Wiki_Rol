@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { CreateWorldCanvas } from "@/components/boards/create-world-canvas";
 import { NewPageButton, Recents } from "@/components/panels/home-parts";
 import { NextSessionCard } from "@/components/panels/next-session";
+import { SessionList } from "@/components/panels/session-list";
 import { es } from "@/i18n/es";
 import { BoardScreen } from "@/components/boards/board-screen";
 import { viewToSurface } from "@/lib/boards/surface";
@@ -114,6 +115,8 @@ async function WorldContent({ params }: { params: Promise<{ worldSlug: string }>
           />
         )}
         <Recents title={isGm && !viewAs ? es.panels.recents : es.panels.lastWorked} />
+        {/* Las sesiones de la partida: el único lugar donde un jugador llega a los resúmenes que puede ver */}
+        <SessionList worldSlug={world.slug} sessions={currentSessions} report={isGm && !viewAs} />
         {isGm && !viewAs && <NewPageButton worldId={world.id} templates={templates} />}
       </div>
 

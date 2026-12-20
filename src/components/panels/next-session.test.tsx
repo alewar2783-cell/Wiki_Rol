@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameSession } from "@/server/queries/sessions";
 import { NextSessionCard } from "./next-session";
+import { SessionList } from "./session-list";
 
 const session = (over: Partial<GameSession>): GameSession => ({
   id: "s3",
@@ -42,5 +43,23 @@ describe("NextSessionCard", () => {
     const html = render([]);
     expect(html).toContain("Sesión 1");
     expect(html).toContain("Todavía no jugaron ninguna sesión.");
+  });
+});
+
+describe("SessionList", () => {
+  it("cada sesión con su resumen si se puede ver; el informe solo para el GM", () => {
+    const list = [session({ summaryPageId: "pg1" }), session({ id: "s2", number: 2, title: null })];
+    const player = renderToStaticMarkup(
+      <SessionList worldSlug="costa" sessions={list} report={false} />,
+    );
+    expect(player).toContain("Sesión 3: El faro");
+    expect(player.match(/>Resumen</g)).toHaveLength(1);
+    expect(player).not.toContain("Informe");
+    const gm = renderToStaticMarkup(<SessionList worldSlug="costa" sessions={list} report />);
+    expect(gm.match(/>Informe</g)).toHaveLength(2);
+  });
+
+  it("sin sesiones no dibuja nada", () => {
+    expect(renderToStaticMarkup(<SessionList worldSlug="costa" sessions={[]} report />)).toBe("");
   });
 });
