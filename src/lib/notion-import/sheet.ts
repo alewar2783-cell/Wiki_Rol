@@ -32,7 +32,6 @@ export type SheetPlan = {
   sourceTitles: string[];
 };
 
-
 const titleIs = (page: PageDraft, ...names: string[]) =>
   page.kind === "page" && page.source !== undefined && names.includes(normalizar(page.title));
 
