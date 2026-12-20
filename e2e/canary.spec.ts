@@ -320,14 +320,7 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   await expect(dice.getByRole("button", { name: "Iniciar sesión" })).toHaveCount(0);
   await expect(dice.getByText("Borrar estas tiradas")).toHaveCount(0);
   await closeDice(dice);
-  // Las sesiones se ven en la portada; el resumen revelado tiene enlace, la carpeta oculta no sale
-  await page.goto("/w/eldoria/ajustes");
-  // (las partidas del seed se crean a la vez: su orden en la portada puede cambiar)
-  const sessions = page
-    .getByRole("region", { name: "Sesiones" })
-    .filter({ hasText: "Sesión 1: El camino al norte" });
-  await expect(sessions).toHaveCount(1);
-  await expect(sessions.getByRole("link", { name: "Resumen" })).toBeVisible();
+  // (la lista de sesiones ya no está para los jugadores: la carpeta oculta tampoco sale en el árbol)
   await openWikiList(page);
   await expect(tree(page)).not.toContainText("Sesiones · Los Lobos");
 
