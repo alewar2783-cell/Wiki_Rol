@@ -3,6 +3,7 @@ import { Suspense, type ReactNode } from "react";
 import { MentionPreview } from "@/components/links/mention-preview";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { WorldShell } from "@/components/shell/world-shell";
+import { AllPlaythroughsToggle } from "@/components/worlds/all-playthroughs-toggle";
 import { CurrentPlaythroughSwitcher } from "@/components/worlds/current-playthrough-switcher";
 import { ParticipationSwitcher } from "@/components/worlds/participation-switcher";
 import { ViewAsBanner } from "@/components/worlds/view-as-banner";
@@ -10,6 +11,7 @@ import { ViewAsSwitcher } from "@/components/worlds/view-as-switcher";
 import { es } from "@/i18n/es";
 import { getWorldCombatSettings } from "@/server/queries/combat";
 import { getWorldTree } from "@/server/queries/pages";
+import { getPlaythroughScope, scopeTree } from "@/server/queries/playthrough-scope";
 import { getTemplates } from "@/server/queries/templates";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorkspaceCards } from "@/server/queries/workspace";
@@ -61,7 +63,9 @@ async function WorldFrame({
           rollingAs: active ? es.dice.rollingAs(active.label) : null,
           blockedReason: active ? null : es.dice.errors.noActive,
         };
-  const [tree, templates, useThemes, combat, worlds] = await Promise.all([
+  // Filtro de vista por partida (solo GM): el árbol, las tarjetas y los recientes salen ya recortados
+  const scope = await getPlaythroughScope(world, viewAs);
+  const [fullTree, templates, useThemes, combat, worlds] = await Promise.all([
     getWorldTree(world.id, viewAs?.id),
     editing ? getTemplates(world.id) : Promise.resolve([]),
     getUseWorldThemes(),
@@ -70,9 +74,11 @@ async function WorldFrame({
     editing ? getWorldCombatSettings(world.id).catch(() => null) : Promise.resolve(null),
     listMyWorlds(),
   ]);
+  const tree = await scopeTree(world.id, fullTree, scope);
   const { cards, sections } = await getWorkspaceCards({
     world,
     viewAs,
+    scope,
     tree,
     hasSimulator: !!combat && combat.system !== "none",
   });
@@ -108,6 +114,9 @@ async function WorldFrame({
                     options={world.playthroughOptions}
                     currentId={world.currentPlaythrough?.id ?? null}
                   />
+                  {world.currentPlaythrough && (
+                    <AllPlaythroughsToggle worldId={world.id} on={scope === null && !viewAs} />
+                  )}
                   <ViewAsSwitcher
                     worldId={world.id}
                     options={world.viewAsOptions}

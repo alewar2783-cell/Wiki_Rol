@@ -23,6 +23,9 @@ import { createInvite, revokeInvite } from "@/server/actions/invites";
 import { createCampaign, createPlaythrough } from "@/server/actions/worlds";
 import { getGraph } from "@/server/queries/graph";
 import { getWorldTree, type TreeNode } from "@/server/queries/pages";
+import { filterGraphByScope } from "@/lib/graph/scope";
+import { playthroughInScope } from "@/lib/scope/playthrough-scope";
+import { getPageScopes, getPlaythroughScope, scopeTree } from "@/server/queries/playthrough-scope";
 import { type GameSession, listWorldSessions } from "@/server/queries/sessions";
 import { getSheetTemplateOptions } from "@/server/queries/sheets";
 import { getTemplates } from "@/server/queries/templates";
@@ -59,17 +62,33 @@ async function WorldContent({ params }: { params: Promise<{ worldSlug: string }>
   // "Ver como…" (ROLE-08): los números y los enlaces también son los de ese personaje
   const context = await getWorldContext(worldSlug);
   const viewAs = context ? await getViewAs(context) : null;
-  const [tree, templates, sheetTemplates, allSessions, graph] = await Promise.all([
+  const scope = context ? await getPlaythroughScope(context, viewAs) : null;
+  const [fullTree, templates, sheetTemplates, allSessions, fullGraph] = await Promise.all([
     getWorldTree(world.id, viewAs?.id),
     isGm && !viewAs ? getTemplates(world.id) : Promise.resolve([]),
     isGm && !viewAs ? getSheetTemplateOptions(world.id) : Promise.resolve([]),
     listWorldSessions(world.id),
     getGraph(world.id, parseGraphParams({}), viewAs?.id),
   ]);
+  const tree = await scopeTree(world.id, fullTree, scope);
   // En "Ver como…", los enlaces a resúmenes y fichas solo salen si ese personaje puede verlos
   const seen = viewAs ? treeIds(tree) : null;
   const sessions = seen ? hideUnseenSummaries(allSessions, seen) : allSessions;
-  const shownWorld = seen ? hideUnseenSheets(world, seen) : world;
+  const seenWorld = seen ? hideUnseenSheets(world, seen) : world;
+  // Filtro de vista por partida: las campañas siguen (para crear partidas), pero solo con la partida elegida
+  const shownWorld = scope
+    ? {
+        ...seenWorld,
+        campaigns: seenWorld.campaigns.map((campaign) => ({
+          ...campaign,
+          playthroughs: campaign.playthroughs.filter((one) => playthroughInScope(scope, one.id)),
+        })),
+      }
+    : seenWorld;
+  const graph =
+    fullGraph && scope
+      ? filterGraphByScope(fullGraph, scope, await getPageScopes(world.id))
+      : fullGraph;
 
   const current = isGm
     ? context?.currentPlaythrough?.id

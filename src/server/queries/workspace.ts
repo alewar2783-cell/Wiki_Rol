@@ -2,6 +2,7 @@ import "server-only";
 import { es } from "@/i18n/es";
 import { pageHref } from "@/lib/page-path";
 import type { Card, CardGroup, Section } from "@/lib/panels/cards";
+import { type PlaythroughScope, playthroughInScope } from "@/lib/scope/playthrough-scope";
 import { listPlayerDungeons } from "@/server/queries/dungeon-player";
 import { listDungeons } from "@/server/queries/dungeons";
 import { getMapList } from "@/server/queries/maps";
@@ -23,6 +24,7 @@ type SheetRow = {
   pageId: string | null;
   character: string;
   playthrough: string;
+  playthroughId: string | null;
 };
 
 async function listSheets(worldId: string): Promise<SheetRow[]> {
@@ -30,7 +32,7 @@ async function listSheets(worldId: string): Promise<SheetRow[]> {
   const { data } = await supabase
     .from("character_sheets")
     .select(
-      "id, participations!character_sheets_participation_id_world_id_fkey ( id, sheet_page_id, playthroughs ( name ), characters ( name ) )",
+      "id, participations!character_sheets_participation_id_world_id_fkey ( id, sheet_page_id, playthroughs ( id, name ), characters ( name ) )",
     )
     .eq("world_id", worldId)
     .eq("kind", "character");
@@ -44,6 +46,7 @@ async function listSheets(worldId: string): Promise<SheetRow[]> {
               pageId: row.participations.sheet_page_id,
               character: row.participations.characters?.name ?? "—",
               playthrough: row.participations.playthroughs?.name ?? "—",
+              playthroughId: row.participations.playthroughs?.id ?? null,
             },
           ]
         : [],
@@ -75,11 +78,14 @@ function pageCards(worldSlug: string, nodes: TreeNode[], path: string): Card[] {
 export async function getWorkspaceCards({
   world,
   viewAs,
+  scope = null,
   tree,
   hasSimulator,
 }: {
   world: WorldContext;
   viewAs: { id: string } | null;
+  /** Filtro de vista por partida (solo GM): las fichas de otras partidas no entran en las listas. */
+  scope?: PlaythroughScope | null;
   tree: TreeNode[];
   hasSimulator: boolean;
 }): Promise<{ cards: Card[]; sections: Section[] }> {
@@ -99,9 +105,11 @@ export async function getWorkspaceCards({
 
   const pages = pageCards(world.slug, tree, "");
   const seen = new Set(pages.map((card) => card.id));
-  const sheets = viewAs
-    ? allSheets.filter((sheet) => sheet.pageId !== null && seen.has(sheet.pageId))
-    : allSheets;
+  const sheets = (
+    viewAs
+      ? allSheets.filter((sheet) => sheet.pageId !== null && seen.has(sheet.pageId))
+      : allSheets
+  ).filter((sheet) => !sheet.playthroughId || playthroughInScope(scope, sheet.playthroughId));
   const sheetCard = (sheet: SheetRow): Card => ({
     href: `${root}/fichas/${sheet.id}`,
     title: sheet.character,

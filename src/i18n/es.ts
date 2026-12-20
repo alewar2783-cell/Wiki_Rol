@@ -2825,6 +2825,9 @@ QUÉ NO HACER
     title: "Ajustes del mundo",
     link: "Ajustes",
     currentPlaythrough: "Partida en curso",
+    allPlaythroughs: "Todas las partidas",
+    allPlaythroughsHelp:
+      "Muestra también lo de las otras partidas. Apagado, solo se ve lo de la partida en curso y lo del mundo y la campaña.",
     noPlaythrough: "Sin partida en curso",
     revealToCurrent: (name: string) => `Revelar a la partida en curso (${name})`,
     alreadyRevealed: (name: string) => `Ya está revelada a ${name}.`,

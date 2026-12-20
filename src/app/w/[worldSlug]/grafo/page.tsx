@@ -7,6 +7,8 @@ import { es } from "@/i18n/es";
 import { parseGraphParams } from "@/lib/graph/params";
 import { getGraph } from "@/server/queries/graph";
 import { getAudienceOptions } from "@/server/queries/pages";
+import { filterGraphByScope } from "@/lib/graph/scope";
+import { getPageScopes, getPlaythroughScope } from "@/server/queries/playthrough-scope";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
 
@@ -34,7 +36,13 @@ async function GraphContent({
   if (!world) notFound();
   const viewAs = await getViewAs(world);
   const graphParams = parseGraphParams(query);
-  const data = await getGraph(world.id, graphParams, viewAs?.id);
+  const fullData = await getGraph(world.id, graphParams, viewAs?.id);
+  // Filtro de vista por partida (solo GM): nodos y conexiones de otras partidas quedan fuera
+  const scope = await getPlaythroughScope(world, viewAs);
+  const data =
+    fullData && scope
+      ? filterGraphByScope(fullData, scope, await getPageScopes(world.id))
+      : fullData;
   // Solo el GM sin «Ver como…» edita el grafo (el cliente además exige puntero fino: escritorio)
   const canEdit = world.myRole === "gm" && !viewAs;
   const groups = canEdit ? await getAudienceOptions(world.id) : null;
