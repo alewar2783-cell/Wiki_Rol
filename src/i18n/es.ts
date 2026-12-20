@@ -455,7 +455,7 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
       "Pega aquí lo que te devolvió tu IA o sube el archivo. Si subes la descarga de Notion (un archivo .zip), la reconocemos sola y traemos tus páginas. Antes de guardar vas a ver qué cambia. Nada se guarda hasta que lo confirmes y puedes deshacerlo.",
     pasteLabel: "Lo que devolvió tu IA",
     pastePlaceholder: "Pega aquí lo que te devolvió tu IA",
-    upload: "Subir archivo",
+    upload: "Subir archivo (.json, .txt, .md, .docx)",
     preview: "Ver qué va a cambiar",
     working: "Revisando…",
     clear: "Empezar de nuevo",
@@ -581,6 +581,10 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
   },
   // Mudanza desde Notion (PR 3): se entra por la misma pantalla de importar la ficha. Sin jerga: nada de
   // «CSV», «JSON» ni «tanda».
+  docImport: {
+    readFailed:
+      "No se pudo leer ese documento. Prueba guardarlo de nuevo como .docx, o pega su texto en el cuadro.",
+  },
   notionImport: {
     recognized:
       "Esto es una descarga de Notion. Vamos a traer sus páginas a la página de tu personaje.",

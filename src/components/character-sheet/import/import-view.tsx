@@ -252,7 +252,7 @@ export function ImportView(props: ImportViewProps) {
               {t.upload}
               <input
                 type="file"
-                accept=".json,.txt,.zip,application/json,text/plain,application/zip"
+                accept=".json,.txt,.md,.docx,.zip,application/json,text/plain,application/zip,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                 className="sr-only"
                 onChange={(event) => {
                   const file = event.target.files?.[0];
