@@ -7,10 +7,20 @@ import { z } from "zod";
 /** El principal y dos al lado: más no entran con un ancho de lectura cómodo. */
 export const MAX_SIDE = 2;
 const MAX_TABS = 12;
+export const MIN_WIDTH = 0.4;
+export const MAX_WIDTH = 3;
 const MAX_SHORTCUTS = 20;
 const MAX_RECENTS = 12;
 
 const tab = z.object({ href: z.string(), side: z.array(z.string()).max(MAX_SIDE) });
+
+const SECTIONS = ["wiki", "people", "world", "dungeons", "requests"] as const;
+/** Las ventanas que tenía abiertas un apartado: son solo direcciones, nunca títulos ni textos. */
+const remembered = z.object({
+  main: z.string().nullable(),
+  side: z.array(z.string()).max(MAX_SIDE),
+});
+export type Remembered = z.infer<typeof remembered>;
 
 const schema = z.object({
   side: z.array(z.string()).max(MAX_SIDE).catch([]),
@@ -30,6 +40,15 @@ const schema = z.object({
     .max(MAX_RECENTS)
     .catch([]),
   sort: z.enum(["manual", "az", "recent"]).catch("manual"),
+  /** No hay ninguna ventana abierta a propósito: el centro muestra acciones o accesos, no el inicio del mundo. */
+  empty: z.boolean().catch(false),
+  /** Qué tenía abierto cada apartado al irse de él. */
+  bySection: z.partialRecord(z.enum(SECTIONS), remembered).catch({}),
+  /** El ancho relativo de cada ventana (1 es lo normal). */
+  widths: z
+    .array(z.number().min(MIN_WIDTH).max(MAX_WIDTH))
+    .max(MAX_SIDE + 1)
+    .catch([]),
 });
 
 export type Workspace = z.infer<typeof schema>;
@@ -121,4 +140,55 @@ export function moveItem<T>(list: T[], from: number, to: number): T[] {
   const next = list.filter((_, i) => i !== from);
   next.splice(to, 0, item);
   return next;
+}
+
+/** Guarda lo abierto de un apartado. Sin ventana principal (inicio o centro vacío) no queda nada que recordar. */
+export function rememberSection(
+  state: Workspace,
+  id: (typeof SECTIONS)[number],
+  main: string | null,
+  side: string[],
+): Workspace {
+  const bySection = { ...state.bySection };
+  if (main === null && side.length === 0) delete bySection[id];
+  else bySection[id] = { main, side: side.slice(0, MAX_SIDE) };
+  return { ...state, bySection };
+}
+
+/**
+ * Lo que se restaura al volver a un apartado. `visible` es la lista que manda el servidor: lo que dejó de verse
+ * (porque el GM lo ocultó) se descarta acá, así guardar ventanas nunca devuelve algo oculto.
+ */
+export function restoreSection(
+  state: Workspace,
+  id: (typeof SECTIONS)[number],
+  visible: (href: string) => boolean,
+): Remembered | null {
+  const saved = state.bySection[id];
+  if (!saved) return null;
+  const alive = [saved.main, ...saved.side].filter(
+    (href): href is string => !!href && visible(href),
+  );
+  const [main, ...side] = alive;
+  return main ? { main, side } : null;
+}
+
+/** Cambia el ancho de una ventana y compensa en la vecina, así el total no cambia. */
+export function resizePair(
+  widths: number[],
+  index: number,
+  delta: number,
+  count: number,
+): number[] {
+  const base = Array.from({ length: count }, (_, i) => widths[i] ?? 1);
+  const left = base[index];
+  const right = base[index + 1];
+  if (left === undefined || right === undefined) return widths;
+  const next = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, left + delta));
+  const applied = next - left;
+  const other = right - applied;
+  if (other < MIN_WIDTH || other > MAX_WIDTH) return widths;
+  base[index] = next;
+  base[index + 1] = other;
+  return base;
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Fragment,
   type DragEvent,
   type ReactNode,
   startTransition,
@@ -28,20 +29,31 @@ import {
 import { es } from "@/i18n/es";
 import { cardFromDrag, dragsCard } from "@/lib/panels/drag";
 import { parsePanelHref } from "@/lib/panels/routes";
+import { resizePair } from "@/lib/panels/workspace";
 import { loadPanel } from "@/server/actions/panels";
 import { KIND_ICONS } from "./card-icon";
+import { EmptyCenter, type EmptyCreate } from "./empty-center";
 import { PanelBoundary } from "./panel-boundary";
 import { SidePanelProvider } from "./panel-context";
 import { PanelLinks } from "./panel-links";
 import { useWorkspace } from "./workspace";
 
 /** El centro de la pantalla: el panel principal (lo que dice la dirección) y los que se abren al lado. */
-export function PanelArea({ banner, children }: { banner?: ReactNode; children: ReactNode }) {
+export function PanelArea({
+  banner,
+  create,
+  children,
+}: {
+  banner?: ReactNode;
+  create?: EmptyCreate | null;
+  children: ReactNode;
+}) {
   const { state, main, isHome, worldSlug } = useWorkspace();
   const side = isHome ? [] : state.side;
   const active = Math.min(state.active, side.length);
   const alone = side.length === 0;
   const mainKey = parsePanelHref(worldSlug, main)?.key ?? main;
+  const showEmpty = isHome && state.empty;
 
   // Al cambiar de pantalla, el panel arranca desde arriba (con un ancla, la acomoda el navegador)
   const scroller = useRef<HTMLElement>(null);
@@ -64,17 +76,20 @@ export function PanelArea({ banner, children }: { banner?: ReactNode; children: 
             tabIndex={-1}
             className={`${body} ${isHome ? "md:pt-6" : ""}`}
           >
-            {children}
+            {showEmpty ? <EmptyCenter create={create ?? null} /> : children}
           </main>
         </Frame>
         {side.map((href, i) => (
-          <Frame key={i} index={i + 1} href={href} active={active === i + 1} alone={false}>
-            <SidePanel
-              key={parsePanelHref(worldSlug, href)?.key ?? href}
-              href={href}
-              index={i + 1}
-            />
-          </Frame>
+          <Fragment key={i}>
+            <ResizeHandle index={i} count={side.length + 1} />
+            <Frame index={i + 1} href={href} active={active === i + 1} alone={false}>
+              <SidePanel
+                key={parsePanelHref(worldSlug, href)?.key ?? href}
+                href={href}
+                index={i + 1}
+              />
+            </Frame>
+          </Fragment>
         ))}
       </div>
     </div>
@@ -132,6 +147,7 @@ function Frame({
         event.preventDefault();
         open(dropped, "beside");
       }}
+      style={{ flexGrow: state.widths[index] ?? 1 }}
       className={`bg-wiki-canvas min-w-0 flex-1 flex-col md:min-w-80 md:rounded-[var(--wiki-radius-panel)] md:shadow-[inset_0_1px_0_rgb(255_255_255/0.04),0_10px_30px_rgb(0_0_0/0.35)] ${hidden} ${
         over ? "ring-wiki-accent ring-2 ring-inset" : ""
       }`}
@@ -139,6 +155,51 @@ function Frame({
       {!bare && <Header index={index} href={href} active={active} alone={alone} />}
       {children}
     </section>
+  );
+}
+
+/** El asa entre dos ventanas: arrastrarla (o las flechas) cambia cuánto ocupa cada una. Solo en PC. */
+function ResizeHandle({ index, count }: { index: number; count: number }) {
+  const { update } = useWorkspace();
+  const last = useRef<number | null>(null);
+  const move = (delta: number) =>
+    update((before) => {
+      const widths = resizePair(before.widths, index, delta, count);
+      return widths === before.widths ? before : { ...before, widths };
+    });
+  return (
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={es.panels.resize}
+      tabIndex={0}
+      onKeyDown={(event) => {
+        if (event.key === "ArrowLeft") move(-0.1);
+        else if (event.key === "ArrowRight") move(0.1);
+        else return;
+        event.preventDefault();
+      }}
+      onPointerDown={(event) => {
+        last.current = event.clientX;
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }}
+      onPointerMove={(event) => {
+        if (last.current === null) return;
+        const row = event.currentTarget.parentElement;
+        const total = row ? row.clientWidth : 0;
+        if (!total) return;
+        // El ancho total son `count` partes: un arrastre de X píxeles mueve X / total * count
+        move(((event.clientX - last.current) / total) * count);
+        last.current = event.clientX;
+      }}
+      onPointerUp={() => {
+        last.current = null;
+      }}
+      onPointerCancel={() => {
+        last.current = null;
+      }}
+      className="hover:bg-wiki-accent/40 focus-visible:bg-wiki-accent/60 -mx-1 hidden w-2 shrink-0 cursor-col-resize touch-none rounded md:block"
+    />
   );
 }
 

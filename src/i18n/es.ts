@@ -45,6 +45,11 @@ export const es = {
     worldsEmpty: "Todavía no tienes mundos. Crea el primero o pide a tu GM que te invite.",
   },
   profile: {
+    myWorlds: "Mis mundos",
+    myCharacters: "Mis personajes",
+    preferences: "Preferencias",
+    fontSize: "Tamaño de la letra",
+    uiSize: "Tamaño de la interfaz",
     changePhoto: "Cambiar foto",
     uploading: "Subiendo…",
     errors: {
@@ -1950,6 +1955,7 @@ QUÉ NO HACER
     } as Record<string, string>,
   },
   viewAs: {
+    menu: "Cambiar la vista",
     label: "Ver como",
     asGm: "Ver como GM",
     banner: "Estás viendo la wiki como",
@@ -2975,6 +2981,7 @@ QUÉ NO HACER
     worlds: "Mundos",
     allWorlds: "Todos mis mundos",
     admin: "Administrar",
+    worldSettings: "Ajustes del mundo",
     mobileMenu: "Partida, ajustes y cuenta",
     noPlaythrough: "Sin partida en curso",
     pendingCount: (count: number) =>
@@ -2983,6 +2990,14 @@ QUÉ NO HACER
       cards: (count: number) => (count === 1 ? "tarjeta" : "tarjetas"),
       links: (count: number) => (count === 1 ? "vínculo" : "vínculos"),
       sessions: (count: number) => (count === 1 ? "sesión" : "sesiones"),
+    },
+    resize: "Cambiar el ancho de las ventanas",
+    center: {
+      label: "Sin ventanas abiertas",
+      youAreIn: "Estás en",
+      gmHint: "Sumá algo al centro.",
+      playerHint: "Tus accesos más usados.",
+      nothing: "Todavía no hay accesos. Elegí algo de la lista.",
     },
     sessionNow: "Sesión en curso",
     lastSession: "Última sesión",

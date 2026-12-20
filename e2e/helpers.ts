@@ -25,16 +25,15 @@ export const tree = (page: Page) => page.getByRole("navigation", { name: "Págin
 export const shown = (page: Page) => page.locator("article").filter({ visible: true });
 
 /**
- * Abre el menú de contexto de la barra (mundo, partida en curso, personaje y «Ver como»). En el celular es la hoja de «Cuenta».
- * Si ya está abierto no hace nada.
+ * Abre el menú de contexto de la barra: mundo y partida en curso o personaje («context»), o el ojito de «Ver como» («viewAs»).
+ * En el celular los dos viven en la hoja de «Partida, ajustes y cuenta». Si lo buscado ya está a la vista no hace nada.
  */
-export async function openContext(page: Page) {
-  const switchers = page
-    .getByLabel(/^(Partida en curso|Jugando como|Ver como)$/)
-    .filter({ visible: true });
-  if (await switchers.count()) return;
+export async function openContext(page: Page, target: "context" | "viewAs" = "context") {
+  const wanted = target === "viewAs" ? /^Ver como$/ : /^(Partida en curso|Jugando como)$/;
+  if (await page.getByLabel(wanted).filter({ visible: true }).count()) return;
+  const opener = target === "viewAs" ? "Cambiar la vista" : "Cambiar de mundo o partida";
   await page
-    .getByRole("button", { name: /^(Cambiar de mundo o partida|Partida, ajustes y cuenta)$/ })
+    .getByRole("button", { name: new RegExp(`^(${opener}|Partida, ajustes y cuenta)$`) })
     .filter({ visible: true })
     .first()
     .click();

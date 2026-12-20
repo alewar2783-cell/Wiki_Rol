@@ -257,7 +257,7 @@ test("«Ver como…» no ofrece herramientas de edición, y Ana tampoco las ve",
   await expect(gm.page.getByRole("button", { name: "Soltar todos" })).toBeVisible();
 
   // El GM mirando como Lyra: ni «Conectar» ni «Soltar todos», ni «Agregar conexión» en el panel de una página
-  await openContext(gm.page);
+  await openContext(gm.page, "viewAs");
   const viewAs = gm.page.getByLabel("Ver como", { exact: true });
   const lyra = await viewAs
     .locator("option", { hasText: "Lyra · Los Lobos" })

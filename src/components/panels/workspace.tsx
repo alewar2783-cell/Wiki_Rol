@@ -22,6 +22,8 @@ import {
   openPanel,
   pinTab,
   readWorkspace,
+  rememberSection,
+  restoreSection,
   type Workspace,
 } from "@/lib/panels/workspace";
 
@@ -183,7 +185,9 @@ export function WorkspaceProvider({
       update((before) => {
         const result = closePanel(before, index, home);
         go = result.go;
-        return { ...result.state, currentTab: null };
+        // Cerrar la última ventana deja el centro vacío (acciones o accesos), no el inicio del mundo
+        const lastOne = index === 0 && before.side.length === 0;
+        return { ...result.state, currentTab: null, empty: lastOne };
       });
       if (go) router.push(go);
     },
@@ -192,7 +196,14 @@ export function WorkspaceProvider({
 
   const goHome = useCallback(() => {
     setSheet(null);
-    update((before) => ({ ...before, side: [], active: 0, focus: false, currentTab: null }));
+    update((before) => ({
+      ...before,
+      side: [],
+      active: 0,
+      focus: false,
+      currentTab: null,
+      empty: false,
+    }));
     router.push(home);
   }, [home, router, update]);
 
@@ -249,15 +260,54 @@ export function WorkspaceProvider({
           ? { ...before, side: [], active: 0, focus: false, currentTab: null }
           : before;
       }
-      if (before.recents[0] && same(before.recents[0].href, route.href)) return before;
-      return addRecent(before, route.href, Date.now(), same);
+      // Algo se abrió: el centro ya no está vacío
+      const shown = before.empty ? { ...before, empty: false } : before;
+      if (shown.recents[0] && same(shown.recents[0].href, route.href)) return shown;
+      return addRecent(shown, route.href, Date.now(), same);
     });
   }, [main, same, update, worldSlug]);
 
-  const setSection = useCallback((id: SectionId) => {
-    setSectionState(id);
-    setSheet("list");
-  }, []);
+  const sectionRef = useRef(section);
+  useEffect(() => {
+    sectionRef.current = section;
+  }, [section]);
+  const cardRef = useRef(card);
+  useEffect(() => {
+    cardRef.current = card;
+  }, [card]);
+
+  // En PC cada apartado guarda y restaura sus ventanas; en el celular el apartado solo abre la lista
+  const setSection = useCallback(
+    (id: SectionId) => {
+      const previous = sectionRef.current;
+      setSectionState(id);
+      setSheet("list");
+      if (id === previous || !window.matchMedia("(min-width: 768px)").matches) return;
+      const current = mainRef.current;
+      const atHome = parsePanelHref(worldSlug, current)?.kind === "home";
+      let go = null as string | null;
+      update((before) => {
+        const shown = atHome ? null : current;
+        const saved = rememberSection(before, previous, shown, shown ? before.side : []);
+        const back = restoreSection(saved, id, (href) => cardRef.current(href) !== null);
+        if (!back) {
+          go = home;
+          return { ...saved, side: [], active: 0, focus: false, currentTab: null, empty: true };
+        }
+        go = back.main;
+        return {
+          ...saved,
+          side: back.side,
+          active: 0,
+          focus: false,
+          currentTab: null,
+          empty: false,
+        };
+      });
+      if (go) router.push(go);
+    },
+    [home, router, update, worldSlug],
+  );
 
   const api = useMemo<WorkspaceApi>(
     () => ({

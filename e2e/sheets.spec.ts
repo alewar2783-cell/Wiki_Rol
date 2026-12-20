@@ -139,7 +139,7 @@ test("Ver como es solo lectura", async ({ browser, page }) => {
 
   await signIn(page, "gm@wiki.local");
   await page.goto("/w/eldoria");
-  await openContext(page);
+  await openContext(page, "viewAs");
   const viewAs = page.getByLabel("Ver como");
   const lyra = await viewAs
     .locator("option", { hasText: "Lyra · Los Lobos" })

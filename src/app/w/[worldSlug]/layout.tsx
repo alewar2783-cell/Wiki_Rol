@@ -11,6 +11,7 @@ import { es } from "@/i18n/es";
 import { getWorldCombatSettings } from "@/server/queries/combat";
 import { getWorldTree } from "@/server/queries/pages";
 import { getTemplates } from "@/server/queries/templates";
+import { getCurrentProfile } from "@/server/queries/profile";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorkspaceCards } from "@/server/queries/workspace";
 import { getWorldContext, listMyWorlds } from "@/server/queries/worlds";
@@ -61,7 +62,7 @@ async function WorldFrame({
           rollingAs: active ? es.dice.rollingAs(active.label) : null,
           blockedReason: active ? null : es.dice.errors.noActive,
         };
-  const [tree, templates, useThemes, combat, worlds] = await Promise.all([
+  const [tree, templates, useThemes, combat, worlds, profile] = await Promise.all([
     getWorldTree(world.id, viewAs?.id),
     editing ? getTemplates(world.id) : Promise.resolve([]),
     getUseWorldThemes(),
@@ -69,6 +70,7 @@ async function WorldFrame({
     // Si la lectura falla solo se esconde el enlace: no se rompe ninguna página del mundo
     editing ? getWorldCombatSettings(world.id).catch(() => null) : Promise.resolve(null),
     listMyWorlds(),
+    getCurrentProfile(),
   ]);
   const { cards, sections } = await getWorkspaceCards({
     world,
@@ -99,21 +101,27 @@ async function WorldFrame({
             : (active?.label ?? es.panels.noPlaythrough),
           worlds: worlds.map(({ slug, name }) => ({ slug, name })),
           admin: editing,
+          viewAs: isGm ? (
+            <ViewAsSwitcher
+              worldId={world.id}
+              options={world.viewAsOptions}
+              currentId={viewAs?.id ?? null}
+            />
+          ) : null,
+          viewAsActive: !!viewAs,
+          profile: {
+            name: profile?.displayName ?? "",
+            avatarUrl: profile?.avatarUrl ?? null,
+            email: profile?.email ?? null,
+          },
           switchers: (
             <>
               {isGm ? (
-                <>
-                  <CurrentPlaythroughSwitcher
-                    worldId={world.id}
-                    options={world.playthroughOptions}
-                    currentId={world.currentPlaythrough?.id ?? null}
-                  />
-                  <ViewAsSwitcher
-                    worldId={world.id}
-                    options={world.viewAsOptions}
-                    currentId={viewAs?.id ?? null}
-                  />
-                </>
+                <CurrentPlaythroughSwitcher
+                  worldId={world.id}
+                  options={world.playthroughOptions}
+                  currentId={world.currentPlaythrough?.id ?? null}
+                />
               ) : (
                 <ParticipationSwitcher
                   participations={world.myParticipations}

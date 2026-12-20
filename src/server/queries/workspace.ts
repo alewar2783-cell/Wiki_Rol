@@ -155,9 +155,10 @@ export async function getWorkspaceCards({
     const pending = requests.filter((request) => request.status === "pending");
     const answered = requests.filter((request) => request.status !== "pending");
     const byPlaythrough = Map.groupBy(sheets, (sheet) => sheet.playthrough);
+    const calendarsCard = tool("ajustes/calendarios", "calendars", text.kinds.calendars);
     const admin = [
       tool("ajustes", "settings", es.nav.settings),
-      tool("ajustes/calendarios", "calendars", text.kinds.calendars),
+      calendarsCard,
       tool("papelera", "trash", es.pages.trashTitle),
       tool("auditoria", "audit", es.audit.title),
     ];
@@ -200,7 +201,7 @@ export async function getWorkspaceCards({
           groups: [
             group(text.groups.maps, [...mapCards, allMaps]),
             group(text.groups.quests, [quests]),
-            group(text.groups.time, time),
+            group(text.groups.time, [...time, calendarsCard]),
           ],
         },
         {
