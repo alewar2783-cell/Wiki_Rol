@@ -17,6 +17,7 @@ import { ArrowsInSimpleIcon } from "@/components/icons/arrows-in-simple";
 import { ArrowsOutSimpleIcon } from "@/components/icons/arrows-out-simple";
 import { DotsThreeIcon } from "@/components/icons/dots-three";
 import { GraphIcon } from "@/components/icons/graph";
+import { ImageIcon } from "@/components/icons/image";
 import { LightningIcon } from "@/components/icons/lightning";
 import { XIcon } from "@/components/icons/x";
 import {
@@ -267,6 +268,14 @@ export function PanelMenu({ index, href, up }: { index: number; href: string; up
       {pageId && (
         <MenuOption icon={GraphIcon} onClick={() => open(`${home}/grafo?foco=${pageId}`, "beside")}>
           {es.panels.seeInGraph}
+        </MenuOption>
+      )}
+      {route?.kind === "sheet" && route.id && (
+        <MenuOption
+          icon={ImageIcon}
+          onClick={() => open(`${home}/fichas/${route.id}/importar?imagenes=1`, "beside")}
+        >
+          {es.panels.bringImages}
         </MenuOption>
       )}
       <MenuOption icon={AppWindowIcon} onClick={() => pin(href)}>

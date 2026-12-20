@@ -18,7 +18,7 @@ import { fichaText } from "@/lib/notion-import/text";
 import type { Entry } from "@/lib/notion-import/types";
 import { buildNotionSheetPlan } from "@/lib/notion-import/sheet";
 import { readFolder, readZip } from "@/lib/notion-import/read";
-import { buildObsidianPlan } from "@/lib/obsidian-import/vault";
+import { buildObsidianPlan, noticeContent } from "@/lib/obsidian-import/vault";
 import { pageHref } from "@/lib/page-path";
 import {
   createSheetItem,
@@ -101,6 +101,7 @@ export function NotionImport({
   initialItems,
   onClose,
   onSheet,
+  imagesOnly = false,
 }: {
   worldSlug: string;
   worldId: string;
@@ -113,6 +114,8 @@ export function NotionImport({
   onClose: () => void;
   /** Obsidian: pasa el archivo de la ficha a la pantalla de importar la ficha (que muestra qué cambia). */
   onSheet?: (fileText: string) => void;
+  /** Llegó por «Traer imágenes que faltan»: solo se ofrece sumar las imágenes a lo ya traído. */
+  imagesOnly?: boolean;
 }) {
   const obsidian = source === "obsidian";
   // Lo propio de Obsidian cambia solo unos textos; el resto es lo mismo
@@ -127,9 +130,14 @@ export function NotionImport({
   const built = useMemo(() => {
     if (!entries) return null;
     return obsidian
-      ? buildObsidianPlan(entries, { sheetId, attachments, only })
+      ? buildObsidianPlan(entries, {
+          sheetId,
+          attachments,
+          only,
+          imagesHref: `/w/${worldSlug}/fichas/${sheetId}/importar?imagenes=1`,
+        })
       : buildNotionSheetPlan(buildPlan(entries), sheetId);
-  }, [entries, obsidian, sheetId, attachments, only]);
+  }, [entries, obsidian, sheetId, attachments, only, worldSlug]);
   const basePlan = built?.plan ?? null;
   const templateRows = built && "templateRows" in built ? Number(built.templateRows) : 0;
   // Los textos de la ficha y los objetos: los de Obsidian o los de Notion (mismas claves)
@@ -341,6 +349,26 @@ export function NotionImport({
         added += ops.length;
         pagesDone++;
       }
+      // El aviso de la carpeta «Original de Obsidian»: se saca si ya no falta nada, o se actualiza el número
+      if (found.notice && "missingImages" in built) {
+        const left = built.missingImages.length;
+        await applyBlockOps(
+          found.notice.pageId,
+          left === 0
+            ? [{ op: "delete", id: found.notice.blockId }]
+            : [
+                {
+                  op: "update",
+                  id: found.notice.blockId,
+                  type: "paragraph",
+                  content: noticeContent(
+                    left,
+                    `/w/${worldSlug}/fichas/${sheetId}/importar?imagenes=1`,
+                  ),
+                },
+              ],
+        );
+      }
       setPhase({ name: "images", added, pages: pagesDone, skipped, notFound });
     } catch {
       setPhase({ name: "stopped", error: t.errors.generic });
@@ -531,9 +559,100 @@ export function NotionImport({
   }
 
   const history = moves(items);
+  const imagesPanel =
+    built && "missingImages" in built ? (
+      <>
+        {built.folders.length > 1 && (
+          <div className="flex flex-col gap-1">
+            <label htmlFor="obsidian-only" className="text-sm font-semibold">
+              {notionT.obsidian.pickFolderTitle}
+            </label>
+            <p className="text-wiki-muted text-sm">{notionT.obsidian.pickFolderHint}</p>
+            <select
+              id="obsidian-only"
+              value={only}
+              onChange={(event) => setOnly(event.target.value)}
+              className="border-wiki-border bg-wiki-bg rounded-wiki min-h-11 self-start border px-2 text-sm"
+            >
+              <option value="">{notionT.obsidian.pickFolderAll}</option>
+              {built.folders.map((folder) => (
+                <option key={folder} value={folder}>
+                  {folder}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+        {(built.missingImages.length > 0 || attachments.length > 0) && (
+          <div className="flex flex-col gap-1">
+            <p role="status" className="text-sm">
+              {built.missingImages.length > 0
+                ? attachments.length > 0
+                  ? notionT.obsidian.stillMissing(built.missingImages.length)
+                  : notionT.obsidian.missingImages(built.missingImages.length)
+                : notionT.obsidian.attachmentsFound(attachments.length)}
+            </p>
+            {built.missingImages.length > 0 && (
+              <details className="text-wiki-muted text-sm">
+                <summary className="cursor-pointer">{built.missingImages.length}</summary>
+                <ul className="list-disc pl-5">
+                  {built.missingImages.map((name) => (
+                    <li key={name}>{name}</li>
+                  ))}
+                </ul>
+              </details>
+            )}
+            <label className={`${button} cursor-pointer self-start`}>
+              {notionT.obsidian.pickAttachments}
+              <input
+                type="file"
+                className="sr-only"
+                aria-label={notionT.obsidian.pickAttachments}
+                // @ts-expect-error: elegir una carpeta entera (no está en los tipos de React)
+                webkitdirectory=""
+                multiple
+                onChange={(event) => {
+                  const files = Array.from(event.target.files ?? []);
+                  event.target.value = "";
+                  if (files.length) void pickAttachments(files);
+                }}
+              />
+            </label>
+            {attachmentsError && (
+              <p role="alert" className="text-wiki-danger text-sm">
+                {notionT.obsidian.noImagesThere}
+              </p>
+            )}
+          </div>
+        )}
+        {built.imagePatches.length > 0 && history.some((m) => m.live.length > 0) && (
+          <div className="flex flex-col gap-1">
+            <button
+              type="button"
+              className={`${button} self-start`}
+              onClick={() => void addImagesOnly(history.find((m) => m.live.length > 0)!.moveId)}
+            >
+              {notionT.obsidian.addImagesOnly}
+            </button>
+            <p className="text-wiki-muted text-sm">{notionT.obsidian.addImagesHint}</p>
+          </div>
+        )}
+      </>
+    ) : null;
   return (
     <div className="flex flex-col gap-4">
-      {plan && phase.name === "preview" && (
+      {plan && phase.name === "preview" && imagesOnly && (
+        <section aria-label={notionT.obsidian.imagesModeTitle} className="flex flex-col gap-3">
+          {imagesPanel}
+          {built && "imagePatches" in built && built.imagePatches.length === 0 && (
+            <p className="text-wiki-muted text-sm">{notionT.obsidian.imagesNothingYet}</p>
+          )}
+          <button type="button" className={`${button} self-start`} onClick={onClose}>
+            {t.cancel}
+          </button>
+        </section>
+      )}
+      {plan && phase.name === "preview" && !imagesOnly && (
         <section aria-label={t.previewTitle} className="flex flex-col gap-3">
           <p className="text-sm">{t.recognized}</p>
           <h2 className="font-display text-lg">{t.previewTitle}</h2>
@@ -558,87 +677,7 @@ export function NotionImport({
                 : o.noSheet}
             </p>
           }
-          {built && "missingImages" in built && (
-            <>
-              {built.folders.length > 1 && (
-                <div className="flex flex-col gap-1">
-                  <label htmlFor="obsidian-only" className="text-sm font-semibold">
-                    {notionT.obsidian.pickFolderTitle}
-                  </label>
-                  <p className="text-wiki-muted text-sm">{notionT.obsidian.pickFolderHint}</p>
-                  <select
-                    id="obsidian-only"
-                    value={only}
-                    onChange={(event) => setOnly(event.target.value)}
-                    className="border-wiki-border bg-wiki-bg rounded-wiki min-h-11 self-start border px-2 text-sm"
-                  >
-                    <option value="">{notionT.obsidian.pickFolderAll}</option>
-                    {built.folders.map((folder) => (
-                      <option key={folder} value={folder}>
-                        {folder}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-              {(built.missingImages.length > 0 || attachments.length > 0) && (
-                <div className="flex flex-col gap-1">
-                  <p role="status" className="text-sm">
-                    {built.missingImages.length > 0
-                      ? attachments.length > 0
-                        ? notionT.obsidian.stillMissing(built.missingImages.length)
-                        : notionT.obsidian.missingImages(built.missingImages.length)
-                      : notionT.obsidian.attachmentsFound(attachments.length)}
-                  </p>
-                  {built.missingImages.length > 0 && (
-                    <details className="text-wiki-muted text-sm">
-                      <summary className="cursor-pointer">{built.missingImages.length}</summary>
-                      <ul className="list-disc pl-5">
-                        {built.missingImages.map((name) => (
-                          <li key={name}>{name}</li>
-                        ))}
-                      </ul>
-                    </details>
-                  )}
-                  <label className={`${button} cursor-pointer self-start`}>
-                    {notionT.obsidian.pickAttachments}
-                    <input
-                      type="file"
-                      className="sr-only"
-                      aria-label={notionT.obsidian.pickAttachments}
-                      // @ts-expect-error: elegir una carpeta entera (no está en los tipos de React)
-                      webkitdirectory=""
-                      multiple
-                      onChange={(event) => {
-                        const files = Array.from(event.target.files ?? []);
-                        event.target.value = "";
-                        if (files.length) void pickAttachments(files);
-                      }}
-                    />
-                  </label>
-                  {attachmentsError && (
-                    <p role="alert" className="text-wiki-danger text-sm">
-                      {notionT.obsidian.noImagesThere}
-                    </p>
-                  )}
-                </div>
-              )}
-              {built.imagePatches.length > 0 && history.some((m) => m.live.length > 0) && (
-                <div className="flex flex-col gap-1">
-                  <button
-                    type="button"
-                    className={`${button} self-start`}
-                    onClick={() =>
-                      void addImagesOnly(history.find((m) => m.live.length > 0)!.moveId)
-                    }
-                  >
-                    {notionT.obsidian.addImagesOnly}
-                  </button>
-                  <p className="text-wiki-muted text-sm">{notionT.obsidian.addImagesHint}</p>
-                </div>
-              )}
-            </>
-          )}
+          {imagesPanel}
           {plan.assets.length > PHOTO_LIMIT && (
             <p role="alert" className="text-wiki-danger text-sm">
               {t.tooManyPhotos(plan.assets.length, PHOTO_LIMIT)}

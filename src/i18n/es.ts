@@ -757,6 +757,12 @@ QUÉ NO HACER
       missingImages: (n: number) =>
         `Faltan ${n} ${n === 1 ? "imagen" : "imágenes"}. Obsidian suele guardarlas en otra carpeta (adjuntos). Elige esa carpeta.`,
       pickAttachments: "Elegir la carpeta de adjuntos",
+      imagesModeTitle: "Traer las imágenes que faltan",
+      imagesModeSteps:
+        "Elige de nuevo tu carpeta de Obsidian (o el .zip), después la carpeta de adjuntos, y toca «Solo sumar las imágenes a lo que ya traje». No se repite nada de lo que ya está.",
+      imagesNothingYet: "Con lo que elegiste todavía no hay imágenes para sumar.",
+      missingNotice: (n: number) => `Faltan ${n} ${n === 1 ? "imagen" : "imágenes"} de tus notas. `,
+      missingNoticeLink: "Traerlas",
       noImagesThere:
         "Esa carpeta no tiene imágenes. Prueba con la carpeta de adjuntos de tu bóveda.",
       stillMissing: (n: number) =>
@@ -3262,6 +3268,7 @@ QUÉ NO HACER
     beside: "Abrir al lado",
     openBeside: (title: string) => `Abrir al lado: ${title}`,
     options: "Opciones del panel",
+    bringImages: "Traer imágenes que faltan",
     pin: "Abrir en su propia pestaña",
     addShortcut: "Sumar a mis accesos",
     seeInGraph: "Ver en el grafo",
