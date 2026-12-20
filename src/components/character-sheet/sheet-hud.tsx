@@ -14,7 +14,10 @@ import {
 } from "@/lib/sheets/variables";
 import type { ImageInfo } from "@/server/queries/assets";
 import { ActiveEffectsZone } from "./effects/active-effects-zone";
+import { SidebarSimpleIcon } from "@/components/icons/sidebar-simple";
+import { FoldCard } from "./fold-card";
 import { Portrait } from "./portrait";
+import { useSheetLayout } from "./use-sheet-layout";
 import { type ModuleContext, SheetModuleView } from "./sheet-module";
 import { showSheetTab } from "./sheet-tabs";
 
@@ -24,15 +27,26 @@ import { showSheetTab } from "./sheet-tabs";
 const MAX_ACTIVE_GEAR = 8;
 
 /** Lo que el personaje lleva puesto: tocar uno abre su panel. */
-function ActiveGear({ sheetId, items }: { sheetId: string; items: SheetItem[] }) {
+function ActiveGear({
+  sheetId,
+  items,
+  bare = false,
+}: {
+  sheetId: string;
+  items: SheetItem[];
+  /** Sin título propio: lo pone la tarjeta que la contiene. */
+  bare?: boolean;
+}) {
   if (items.length === 0) return null;
   const hidden = items.length - MAX_ACTIVE_GEAR;
   const chip = "border-wiki-border hover:bg-wiki-hover rounded-full border px-2 py-0.5 text-xs";
   return (
     <section aria-label={es.inventory.activeGear} className="flex flex-col gap-1">
-      <h3 className="text-wiki-muted border-wiki-border border-b pb-0.5 text-xs font-semibold tracking-wide uppercase">
-        {es.inventory.activeGear}
-      </h3>
+      {!bare && (
+        <h3 className="text-wiki-muted border-wiki-border border-b pb-0.5 text-xs font-semibold tracking-wide uppercase">
+          {es.inventory.activeGear}
+        </h3>
+      )}
       <ul className="flex flex-wrap gap-1">
         {items.slice(0, MAX_ACTIVE_GEAR).map((item) => (
           <li key={item.id}>
@@ -67,6 +81,7 @@ export function SheetHud({
   equipped,
   context,
   favorites,
+  main,
 }: {
   worldSlug: string;
   sheet: SheetView;
@@ -77,7 +92,14 @@ export function SheetHud({
   context: ModuleContext;
   /** La zona «Habilidades favoritas» (nula si no hay módulo de habilidades). */
   favorites?: ReactNode;
+  /** Lo que va al lado de la barra: las pestañas. */
+  main: ReactNode;
 }) {
+  const layout = useSheetLayout(sheet.id);
+  const fold = (key: string) => ({
+    folded: layout.folded(key),
+    onToggle: () => layout.toggleFold(key),
+  });
   const end = useRef<HTMLDivElement>(null);
   const [compact, setCompact] = useState(false);
   useEffect(() => {
@@ -106,7 +128,23 @@ export function SheetHud({
       fields={fieldsOf(module.id)}
       context={context}
       allowAdd={!fieldsOf(module.id).some((field) => field.kind === "slot")}
+      foldIn={sheet.id}
     />
+  );
+
+  const sideToggle = (
+    <button
+      type="button"
+      onClick={layout.toggleSide}
+      aria-label={
+        layout.sideCollapsed ? es.sheets.layout.expandSide : es.sheets.layout.collapseSide
+      }
+      title={layout.sideCollapsed ? es.sheets.layout.expandSide : es.sheets.layout.collapseSide}
+      aria-expanded={!layout.sideCollapsed}
+      className="text-wiki-muted hover:bg-wiki-hover hover:text-wiki-text rounded-wiki p-1.5"
+    >
+      <SidebarSimpleIcon size={16} aria-hidden />
+    </button>
   );
 
   return (
@@ -136,11 +174,15 @@ export function SheetHud({
           })}
         </div>
       )}
-      <div
-        data-testid="sheet-hud"
-        className="border-wiki-border bg-wiki-canvas rounded-wiki flex flex-col gap-3 border p-3"
+      <header
+        data-testid="sheet-hero"
+        className="border-wiki-border bg-wiki-canvas rounded-wiki overflow-hidden border"
       >
-        <div className="flex flex-wrap items-start gap-3">
+        <div
+          aria-hidden
+          className="from-wiki-accent/25 via-wiki-header to-wiki-bg h-28 bg-gradient-to-b pane-md:h-44"
+        />
+        <div className="relative -mt-12 flex flex-wrap items-end gap-3 px-3 pb-3 pane-md:-mt-16 pane-md:gap-5">
           <Portrait
             worldId={sheet.worldId}
             worldSlug={worldSlug}
@@ -155,8 +197,8 @@ export function SheetHud({
               context.canEdit && (sheet.kind !== "character" || sheet.participationId !== null)
             }
           />
-          <div className="min-w-0 flex-1">
-            <h1 className="font-display text-wiki-title text-2xl font-bold">
+          <div className="min-w-0 flex-1 basis-48">
+            <h1 className="font-display text-wiki-title text-3xl leading-tight font-bold pane-md:text-4xl">
               {sheet.character.name}
             </h1>
             {sheet.kind === "character" && sheet.character.playerName && (
@@ -185,14 +227,61 @@ export function SheetHud({
             </div>
           )}
         </div>
-        <div className="grid gap-3 pane-md:grid-cols-2">{vitals.map(moduleView)}</div>
-        <div ref={end} aria-hidden className="h-px" />
-        <div className="grid gap-3 pane-md:grid-cols-2">{stats.map(moduleView)}</div>
-        <div className="flex flex-wrap gap-x-6 gap-y-3">
-          <ActiveGear sheetId={sheet.id} items={equipped} />
-          {favorites}
-          <ActiveEffectsZone worldSlug={worldSlug} sheetId={sheet.id} context={context} />
-        </div>
+      </header>
+      <div className="grid items-start gap-4 pane-xl:grid-cols-[auto_minmax(0,1fr)]">
+        <aside
+          data-testid="sheet-hud"
+          aria-label={es.sheets.layout.now}
+          className={`flex min-w-0 flex-col gap-3 ${layout.sideCollapsed ? "" : "pane-xl:w-80"}`}
+        >
+          <div ref={end} aria-hidden className="h-px" />
+          {layout.sideCollapsed ? (
+            <nav
+              aria-label={es.sheets.layout.collapsedBar}
+              className="border-wiki-border bg-wiki-canvas rounded-wiki flex flex-wrap items-center gap-2 border p-1.5 pane-xl:w-16 pane-xl:flex-col"
+            >
+              {sideToggle}
+              {resources.map((field) => {
+                const display = fieldDisplay(field, context.variables);
+                return (
+                  <button
+                    key={field.id}
+                    type="button"
+                    onClick={layout.toggleSide}
+                    title={field.label}
+                    className="hover:bg-wiki-hover rounded-wiki flex flex-col items-center px-1.5 text-xs tabular-nums"
+                  >
+                    <span className="text-wiki-muted max-w-12 truncate">{field.label}</span>
+                    {display.kind === "value" ? (
+                      display.text
+                    ) : (
+                      <LockSimpleIcon size={12} aria-label={es.sheets.locked} />
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+          ) : (
+            <>
+              <div className="flex items-center justify-between">
+                <span className="text-wiki-muted text-xs font-semibold tracking-wide uppercase">
+                  {es.sheets.layout.now}
+                </span>
+                {sideToggle}
+              </div>
+              {vitals.map(moduleView)}
+              {stats.map(moduleView)}
+              {equipped.length > 0 && (
+                <FoldCard title={es.inventory.activeGear} {...fold("side:gear")}>
+                  <ActiveGear sheetId={sheet.id} items={equipped} bare />
+                </FoldCard>
+              )}
+              {favorites}
+              <ActiveEffectsZone worldSlug={worldSlug} sheetId={sheet.id} context={context} />
+            </>
+          )}
+        </aside>
+        <div className="flex min-w-0 flex-col gap-2">{main}</div>
       </div>
     </>
   );

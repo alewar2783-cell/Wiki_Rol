@@ -79,14 +79,17 @@ export function SheetTabs({
   const [first, second] = state.panes;
   return (
     <div className="flex flex-col gap-2">
-      <nav aria-label={es.sheets.tabs.access} className="flex flex-wrap items-center gap-1">
+      <nav
+        aria-label={es.sheets.tabs.access}
+        className="flex flex-nowrap items-center gap-1 overflow-x-auto pb-1"
+      >
         {available.map((tab) => (
           <button
             key={tab}
             type="button"
             onClick={() => save(openTab(state, tab))}
             aria-pressed={(state.panes as SheetTabKey[]).includes(tab)}
-            className="border-wiki-border hover:bg-wiki-hover aria-pressed:border-wiki-accent aria-pressed:text-wiki-accent rounded-full border px-3 py-0.5 text-sm"
+            className="text-wiki-muted hover:bg-wiki-hover hover:text-wiki-text aria-pressed:border-wiki-accent aria-pressed:text-wiki-text rounded-t-wiki border-b-2 border-transparent px-3 py-2 text-sm font-semibold whitespace-nowrap"
           >
             {es.sheets.tabs.names[tab]}
           </button>

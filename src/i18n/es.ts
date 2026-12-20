@@ -943,6 +943,14 @@ QUÉ NO HACER
       seePreview: "Ver qué cambia",
       applyTo: (count: number) => (count === 1 ? "Aplicar a 1 ficha" : `Aplicar a ${count} fichas`),
     },
+    layout: {
+      fold: "Plegar",
+      unfold: "Desplegar",
+      collapseSide: "Contraer la barra",
+      expandSide: "Abrir la barra",
+      now: "Ahora en juego",
+      collapsedBar: "Barra contraída",
+    },
     tabs: {
       access: "Subpáginas de la ficha",
       open: "Pestañas abiertas",
