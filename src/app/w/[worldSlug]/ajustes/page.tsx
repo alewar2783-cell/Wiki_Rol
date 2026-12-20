@@ -18,14 +18,20 @@ import { ExpansionsManager } from "@/components/expansions/expansions-manager";
 import { TemplatesList } from "@/components/templates/templates-list";
 import { WorldRecipe } from "@/components/effects/world-recipe";
 import { TemplateList } from "@/components/sheet-templates/template-list";
+import { Campaigns } from "@/components/worlds/campaigns-section";
 import { es } from "@/i18n/es";
 import { getWorldEffectRecipe } from "@/server/queries/effects";
-import { getSheetTemplates, getWorldSheetList } from "@/server/queries/sheets";
+import {
+  getSheetTemplateOptions,
+  getSheetTemplates,
+  getWorldSheetList,
+} from "@/server/queries/sheets";
 import { removeMember, setCampaignStatus, setPlaythroughStatus } from "@/server/actions/settings";
 import { trashCampaign, trashPlaythrough, trashWorld } from "@/server/actions/trash";
 import { ThemeEditor } from "@/components/theme/theme-editor";
 import { getExpansionsAdmin } from "@/server/queries/expansions";
 import { getThemeAdmin } from "@/server/queries/theme";
+import { listWorldSessions } from "@/server/queries/sessions";
 import { getTemplates } from "@/server/queries/templates";
 import { getAbilityUsePolicy } from "@/server/queries/abilities";
 import { getWorldCombatSettings } from "@/server/queries/combat";
@@ -75,6 +81,8 @@ async function SettingsContent({ params }: { params: Promise<{ worldSlug: string
     abilityPolicy,
     combatSettings,
     themeAdmin,
+    sessions,
+    sheetOptions,
   ] = await Promise.all([
     listWorldCharacters(world.id),
     getTemplates(world.id),
@@ -87,6 +95,8 @@ async function SettingsContent({ params }: { params: Promise<{ worldSlug: string
     // Si falla la lectura no se muestra un formulario con los valores de fábrica: «Guardar» pisaría lo real
     getWorldCombatSettings(world.id).catch(() => null),
     getThemeAdmin(world.id),
+    listWorldSessions(world.id),
+    getSheetTemplateOptions(world.id),
   ]);
 
   return (
@@ -98,6 +108,14 @@ async function SettingsContent({ params }: { params: Promise<{ worldSlug: string
       <Section title={es.settings.worldSection}>
         <WorldSettingsForm worldId={world.id} name={world.name} description={world.description} />
       </Section>
+
+      <Campaigns
+        world={world}
+        isGm
+        sessions={sessions}
+        manageSessions
+        sheetTemplates={sheetOptions}
+      />
 
       <Section title={es.calendar.editor.title}>
         <p className="text-wiki-muted text-xs">{es.calendar.editor.settingsHint}</p>

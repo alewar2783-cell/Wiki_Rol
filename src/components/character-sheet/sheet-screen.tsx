@@ -26,6 +26,7 @@ import { addTab } from "@/lib/sheets/custom-tabs";
 import { customTabKey } from "@/lib/sheets/tabs";
 import type { CatalogItem, panelState, SheetInventory, SheetItem } from "@/lib/sheets/inventory";
 import type { MiniCard, WorldMini } from "@/lib/sheets/minis";
+import type { NoteAbility } from "@/lib/sheets/note-abilities";
 import type { SheetField, SheetView } from "@/lib/sheets/variables";
 import { updateAbility } from "@/server/actions/abilities";
 import { setEffectLines } from "@/server/actions/effects";
@@ -60,6 +61,9 @@ import { type ModuleContext, SheetModuleView } from "./sheet-module";
 import { CustomTabView } from "./custom-tabs/custom-tab";
 import { useCustomTabs } from "./custom-tabs/use-custom-tabs";
 import { SheetTabs, showSheetTab } from "./sheet-tabs";
+import type { SheetTabKey } from "@/lib/sheets/tabs";
+import { type GalleryImage, InfoTab } from "./info-tab";
+import { SheetSummary, type SummarySection } from "./summary-tab";
 
 // La pantalla de una ficha. Cada cambio se ve al instante y se guarda solo; si la base lo rechaza,
 // el campo vuelve al valor anterior y dice por qué. Los cambios de los demás llegan por el aviso en
@@ -69,6 +73,7 @@ const NO_ITEMS: SheetItem[] = [];
 const NO_LINES: EffectLine[] = [];
 const NO_ABILITIES: (AbilitySummary | SheetAbility)[] = [];
 const NO_MINIS: MiniCard[] = [];
+const NO_NOTE_ABILITIES: NoteAbility[] = [];
 // A un compañero sin Objetos públicos no le llegan objetos, pero sí las monedas y espacios públicos
 const NO_INVENTORY: SheetInventory = {
   items: NO_ITEMS,
@@ -78,6 +83,8 @@ const NO_INVENTORY: SheetInventory = {
   options: { types: [], rarities: [] },
   mates: [],
 };
+
+const NO_GALLERY: GalleryImage[] = [];
 
 function without<T>(all: Record<string, T>, key: string): Record<string, T> {
   const copy = { ...all };
@@ -92,7 +99,9 @@ export function SheetScreen({
   locked,
   canEdit,
   isGm,
-  journalHref,
+  journal = null,
+  gallery = NO_GALLERY,
+  sectionImages = {},
   notes,
   inventory,
   effects,
@@ -107,6 +116,7 @@ export function SheetScreen({
   minis,
   combatEnabled = false,
   aiFile = null,
+  noteAbilities = NO_NOTE_ABILITIES,
 }: {
   worldSlug: string;
   sheet: SheetView;
@@ -114,7 +124,12 @@ export function SheetScreen({
   locked: string[];
   canEdit: boolean;
   isGm: boolean;
-  journalHref: string | null;
+  /** El cuaderno del diario de este personaje, si quien mira lo escribe. */
+  journal?: ReactNode;
+  /** Las imágenes de las notas de la ficha (la galería «Aspecto»). */
+  gallery?: GalleryImage[];
+  /** La imagen de cada tarjeta del Resumen, si su página tiene alguna. */
+  sectionImages?: Partial<Record<SheetTabKey, GalleryImage>>;
   /** Las notas, si quien mira las puede leer. */
   notes: ReactNode;
   /** Los objetos, si quien mira los puede ver. */
@@ -148,6 +163,8 @@ export function SheetScreen({
   combatEnabled?: boolean;
   /** El archivo para trabajar la ficha con una IA; solo lo recibe su dueño. */
   aiFile?: string | null;
+  /** Las habilidades que llegaron como notas «Habilidad: X» (se leen de las notas, si se ven). */
+  noteAbilities?: NoteAbility[];
 }) {
   const router = useRouter();
   const [live, setLive] = useState(false);
@@ -341,23 +358,18 @@ export function SheetScreen({
     ]),
   );
   const fieldsOf = (moduleId: string) => fields.filter((field) => field.moduleId === moduleId);
-  const moduleGrid = (group: "stats" | "trasfondo") => {
-    const modules = sheet.modules.filter((module) => module.group === group && !module.hud);
-    return modules.length > 0 ? (
-      <div className="grid gap-4 pane-xl:grid-cols-2">
-        {modules.map((module) => (
-          <SheetModuleView
-            key={module.id}
-            module={module}
-            fields={fieldsOf(module.id)}
-            context={context}
-            foldIn={sheet.id}
-          />
-        ))}
-      </div>
+  const statsModules = sheet.modules.filter((module) => module.group === "stats" && !module.hud);
+  const infoModules = sheet.modules.filter((module) => module.group === "trasfondo" && !module.hud);
+  const trasfondo =
+    infoModules.length > 0 ? (
+      <InfoTab
+        sheetId={sheet.id}
+        modules={infoModules}
+        fieldsOf={fieldsOf}
+        context={context}
+        gallery={gallery}
+      />
     ) : null;
-  };
-  const trasfondo = moduleGrid("trasfondo");
   const inventoryModules = sheet.modules.filter((module) => module.group === "inventario");
   const sheetHref = `/w/${worldSlug}/fichas/${sheet.id}`;
   const openItem =
@@ -373,6 +385,48 @@ export function SheetScreen({
     abilityPanel.kind === "open"
       ? (abilityChanges.items.find((one) => one.id === abilityPanel.item.id) ?? abilityPanel.item)
       : null;
+
+  const names = es.sheets.tabs.names;
+  const summarySections: SummarySection[] = [
+    ...(trasfondo
+      ? [
+          {
+            tab: "trasfondo" as const,
+            label: names.trasfondo,
+            note: es.sheets.summary.infoNote,
+          },
+        ]
+      : []),
+    {
+      tab: "stats" as const,
+      label: names.stats,
+      note: es.sheets.summary.statsNote,
+    },
+    ...(abilities && abilitiesModule
+      ? [
+          {
+            tab: "habilidades" as const,
+            label: names.habilidades,
+            note: es.sheets.summary.abilities(abilityChanges.items.length + noteAbilities.length),
+          },
+        ]
+      : []),
+    ...(inventoryModules.length > 0
+      ? [
+          {
+            tab: "inventario" as const,
+            label: names.inventario,
+            note: es.sheets.summary.itemsNote(itemChanges.items.length),
+          },
+        ]
+      : []),
+    ...(journal
+      ? [{ tab: "diario" as const, label: names.diario, note: es.sheets.summary.journalNote }]
+      : []),
+    ...(notes
+      ? [{ tab: "notas" as const, label: names.notas, note: es.sheets.summary.notes }]
+      : []),
+  ];
 
   return (
     <div data-page-id={sheet.pageId} className="mx-auto flex max-w-6xl flex-col gap-4">
@@ -452,7 +506,6 @@ export function SheetScreen({
         main={
           <SheetTabs
             sheetId={sheet.id}
-            journalHref={journalHref}
             customLabels={customLabels}
             onAddTab={
               canEdit && sheet.kind === "character"
@@ -464,10 +517,39 @@ export function SheetScreen({
                 : null
             }
             panels={{
-              ...(trasfondo ? { trasfondo } : {}),
-              stats: moduleGrid("stats") ?? (
-                <p className="text-wiki-muted text-sm">{es.sheets.tabs.noStats}</p>
+              resumen: (
+                <SheetSummary
+                  sheetId={sheet.id}
+                  images={sectionImages}
+                  equipped={itemChanges.items.filter((item) => item.equipped)}
+                  context={context}
+                  sections={summarySections}
+                  slotLabels={Object.fromEntries(
+                    fields
+                      .filter((field) => field.kind === "slot")
+                      .map((field) => [field.key, field.label]),
+                  )}
+                  noteAbilities={noteAbilities}
+                />
               ),
+              ...(trasfondo ? { trasfondo } : {}),
+              stats:
+                statsModules.length > 0 ? (
+                  <div className="flex flex-col gap-[26px]">
+                    {statsModules.map((module) => (
+                      <SheetModuleView
+                        key={module.id}
+                        module={module}
+                        fields={fieldsOf(module.id)}
+                        context={context}
+                        foldIn={sheet.id}
+                        variant="cards"
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-wiki-muted text-sm">{es.sheets.tabs.noStats}</p>
+                ),
               ...(inventoryModules.length > 0
                 ? {
                     inventario: (
@@ -502,6 +584,7 @@ export function SheetScreen({
                         costContext={{ fields, items: itemChanges.items }}
                         use={canEdit ? abilityUse : null}
                         catalog={catalogAbilities}
+                        noteAbilities={noteAbilities}
                         onStar={
                           canEdit ? (id, starred) => abilityChanges.change(id, { starred }) : null
                         }
@@ -527,6 +610,7 @@ export function SheetScreen({
                     ),
                   }
                 : {}),
+              ...(journal ? { diario: journal } : {}),
               ...(notes ? { notas: notes } : {}),
               ...customPanels,
             }}

@@ -1,4 +1,6 @@
 import { generateKeyBetween } from "fractional-indexing";
+import { es } from "@/i18n/es";
+import { type AbilityDraft, abilitiesFromMarkdown } from "@/lib/import-tree/abilities";
 import { flattenFolders } from "@/lib/import-tree/flatten";
 import { normalizePath } from "@/lib/notion-import/names";
 import type {
@@ -10,7 +12,7 @@ import type {
   ReviewItem,
 } from "@/lib/notion-import/types";
 import { separarFrontmatter } from "./boveda.mjs";
-import { claveCampo } from "./texto.mjs";
+import { claveCampo, normalizar } from "./texto.mjs";
 import { planificar } from "./plan.mjs";
 
 // Una carpeta o .zip de Obsidian, ya en memoria, hacia lo mismo que usa la mudanza de Notion (`ImportPlan`),
@@ -155,6 +157,8 @@ export type ObsidianItem = {
 export type ObsidianPlan = {
   plan: ImportPlan;
   items: ObsidianItem[];
+  /** Las habilidades de la nota de habilidades (y las notas de su carpeta), para el módulo de habilidades. */
+  abilities: AbilityDraft[];
   /** El archivo de la ficha ya armado (`wikirol-ficha/1`), o null si no había nota de personaje. */
   ficha: Record<string, unknown> | null;
   fichaSummary: { values: number; created: number; notes: number } | null;
@@ -296,10 +300,31 @@ const CONTEOS: Record<string, ReviewItem["kind"]> = {
   enlace_ambiguo: "enlace_ambiguo",
 };
 
+const SKILL_NOTE = /^habilidades( y rasgos)?$/;
+
+/** La nota «Habilidades (y Rasgos)» y las notas de su carpeta: cada título con texto es una habilidad. */
+function vaultAbilities(files: { rel: string; nombre: string; ext: string; cuerpo?: string }[]) {
+  const markdown = files.filter((f) => f.ext === "md" && typeof f.cuerpo === "string");
+  const root = markdown.find((f) => SKILL_NOTE.test(normalizar(f.nombre)));
+  if (!root) return [];
+  const out: AbilityDraft[] = abilitiesFromMarkdown(root.cuerpo!, root.nombre);
+  for (const file of markdown) {
+    if (file === root) continue;
+    const folders = file.rel
+      .split("/")
+      .slice(0, -1)
+      .map((part) => normalizar(part));
+    if (folders.some((part) => SKILL_NOTE.test(part))) {
+      out.push(...abilitiesFromMarkdown(file.cuerpo!, file.nombre, file.nombre));
+    }
+  }
+  return out;
+}
+
 /** Lee la bóveda y arma todo lo que se va a traer, sin guardar nada. */
 export function buildObsidianPlan(
   entries: Entry[],
-  options: { sheetId?: string; attachments?: Entry[]; only?: string } = {},
+  options: { sheetId?: string; attachments?: Entry[]; only?: string; imagesHref?: string } = {},
 ): ObsidianPlan {
   const { files, bytes, external, folders } = readVault(entries, options);
   const vault = { raiz: "", nombre: "", archivos: files };
@@ -325,6 +350,13 @@ export function buildObsidianPlan(
       properties: [],
     };
   });
+  // Si faltan imágenes, la carpeta «Original de Obsidian» lleva el aviso con el enlace para traerlas
+  const missingNames = missingImageNames(raw);
+  const original = drafted.find((page) => page.title === "Original de Obsidian");
+  if (original && options.imagesHref && missingNames.length > 0) {
+    original.kind = "page";
+    original.blocks.push(missingNoticeBlock(missingNames.length, options.imagesHref));
+  }
   // Ordenado: sin carpetas que solo guardan una cosa ni la raíz repetida (lo de «Original de Obsidian» se deja)
   const { pages, removed } = flattenFolders(drafted, {
     keep: (page) => page.title === "Original de Obsidian",
@@ -388,16 +420,7 @@ export function buildObsidianPlan(
     review.push({ kind: "objeto_ajustado", detail: w.objeto });
   }
 
-  const missingImages = [
-    ...new Set(
-      (raw.avisos.detalle as { tipo: string; detalle: string }[])
-        .filter(
-          (d) =>
-            d.tipo === "imagen_sin_archivo" && d.detalle && !/^(markdown|externa)$/.test(d.detalle),
-        )
-        .map((d) => d.detalle.split("/").pop()!.split("|")[0]!),
-    ),
-  ];
+  const missingImages = missingNames;
 
   const items: ObsidianItem[] = raw.objetos.map((o) => ({
     name: o.nombre,
@@ -409,6 +432,8 @@ export function buildObsidianPlan(
     equipped: o.equipado,
     ops: itemOps(o.bloques as Nested[]),
   }));
+
+  const abilities = vaultAbilities(files);
 
   let ficha: ObsidianPlan["ficha"] = null;
   let fichaSummary: ObsidianPlan["fichaSummary"] = null;
@@ -454,6 +479,7 @@ export function buildObsidianPlan(
   return {
     plan,
     items,
+    abilities,
     ficha,
     fichaSummary,
     missingImages,
@@ -480,5 +506,52 @@ export function buildObsidianPlan(
           directed: c.dirigida,
         })),
       })),
+  };
+}
+
+/** Los nombres de las imágenes que las notas piden y no se encontraron (sin repetir). */
+function missingImageNames(raw: Raw): string[] {
+  return [
+    ...new Set(
+      raw.avisos.detalle
+        .filter(
+          (d) =>
+            d.tipo === "imagen_sin_archivo" && d.detalle && !/^(markdown|externa)$/.test(d.detalle),
+        )
+        .map((d) => d.detalle.split("/").pop()!.split("|")[0]!),
+    ),
+  ];
+}
+
+/** «Faltan N imágenes de tus notas. Traerlas»: el texto que se escribe en la carpeta «Original de Obsidian». */
+function missingNoticeBlock(count: number, href: string): BlockDraft {
+  return {
+    tempId: 0,
+    parentTempId: null,
+    type: "paragraph",
+    content: noticeContent(count, href),
+  };
+}
+
+/** El contenido del aviso (un párrafo con el enlace «Traerlas»); también lo usa la pantalla al actualizarlo. */
+export function noticeContent(count: number, href: string): Record<string, unknown> {
+  const t = es.notionImport.obsidian;
+  return {
+    rich: {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            { type: "text", text: t.missingNotice(count) },
+            {
+              type: "text",
+              text: t.missingNoticeLink,
+              marks: [{ type: "link", attrs: { href } }],
+            },
+          ],
+        },
+      ],
+    },
   };
 }

@@ -17,6 +17,8 @@ export type Card = {
   unknown?: boolean;
   /** No aparece en la lista general: es una herramienta, no contenido. */
   tool?: boolean;
+  /** Pertenece a Personajes (ficha, diario, lo que cuelga de ellos): no sale en la Wiki. */
+  apart?: boolean;
 };
 
 /** `folder`: se dibuja como carpeta que se abre y se cierra (cerrada al principio). */

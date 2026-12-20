@@ -1,6 +1,12 @@
 "use client";
 
+import { CaretDownIcon } from "@/components/icons/caret-down";
+import { FeatherIcon } from "@/components/icons/feather";
+import { MagnifyingGlassIcon } from "@/components/icons/magnifying-glass";
 import { PlusIcon } from "@/components/icons/plus";
+import { RowsIcon } from "@/components/icons/rows";
+import { SparkleIcon } from "@/components/icons/sparkle";
+import { SquaresFourIcon } from "@/components/icons/squares-four";
 import Link from "next/link";
 import { useRouter } from "@/components/panels/panel-context";
 import { useState, useTransition } from "react";
@@ -15,16 +21,19 @@ import {
   type SheetAbilities,
   type SheetAbility,
 } from "@/lib/sheets/abilities";
+import { matchesNoteAbility, type NoteAbility } from "@/lib/sheets/note-abilities";
 import type { SheetModule } from "@/lib/sheets/variables";
 import { createAbility, takeCatalogAbility } from "@/server/actions/abilities";
 import { type ModuleContext, ModuleHeader } from "../sheet-module";
+import { FoldSection, Segmented } from "../fold-section";
 import { useSheetLayout } from "../use-sheet-layout";
 import { DeletedAbilities } from "./deleted-abilities";
 import { StarToggle } from "./favorite-abilities";
 import type { AbilityUse } from "./use-ability";
 import { UseButton } from "./use-button";
 
-// La pestaña Habilidades: filas agrupadas por categoría. Tocar una abre su panel (?habilidad=<id>).
+// La pestaña Habilidades: tarjetas (o lista) agrupadas por categoría, con búsqueda. Tocar una abre su
+// panel (?habilidad=<id>). Las que llegaron como notas «Habilidad: X» también se ven como tarjetas.
 
 const input = "border-wiki-border bg-wiki-bg rounded-wiki min-w-0 border px-1.5 py-0.5 text-sm";
 
@@ -175,15 +184,18 @@ function CatalogPicker({
   );
 }
 
-function AbilityRow({
+const tag =
+  "bg-wiki-panel text-wiki-muted inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11.5px] font-semibold whitespace-nowrap";
+
+function AbilityCard({
   ability,
   href,
   costContext,
   use,
   onStar,
-  compact,
+  list,
 }: {
-  compact: boolean;
+  list: boolean;
   ability: AbilitySummary | SheetAbility;
   href: string;
   costContext: CostContext;
@@ -195,35 +207,95 @@ function AbilityRow({
   const full = isFull(ability) ? ability : null;
   const costs = full ? costSummary(full.costs, costContext) : "";
   return (
-    <li className="flex items-center gap-1">
-      {full && onStar && (
-        <StarToggle
-          name={full.name}
-          starred={full.starred}
-          disabled={false}
-          onToggle={() => onStar(full.id, !full.starred)}
-        />
-      )}
-      <Link
-        href={href}
-        scroll={false}
-        className={`hover:bg-wiki-hover rounded-wiki flex min-w-0 flex-1 items-center justify-between gap-2 px-1 text-sm ${compact ? "py-0" : "py-1"}`}
-      >
-        <span className="min-w-0 truncate font-medium">{ability.name}</span>
-        <span
-          className={`text-wiki-muted shrink-0 items-center gap-2 text-xs ${compact ? "hidden pane-sm:flex" : "flex"}`}
+    <li className={list ? listItem : cardItem}>
+      <div className="flex items-center gap-2.5">
+        <span className={icoBox(list)}>
+          <SparkleIcon size={list ? 14 : 18} aria-hidden />
+        </span>
+        <Link
+          href={href}
+          scroll={false}
+          className={`min-w-0 flex-1 truncate hover:underline ${list ? "text-[15px] font-semibold" : "font-display text-[19px] leading-tight font-bold"}`}
         >
-          {ability.level !== null && <span>{es.abilities.level(ability.level)}</span>}
-          {costs && <span>{costs}</span>}
+          {ability.name}
+        </Link>
+        {full && onStar && (
+          <StarToggle
+            name={full.name}
+            starred={full.starred}
+            disabled={false}
+            onToggle={() => onStar(full.id, !full.starred)}
+          />
+        )}
+        {full && use && (
+          <UseButton ability={full} pending={use.busy} onUse={() => use.use(full.id)} />
+        )}
+      </div>
+      {(ability.level !== null || costs || (full && full.usesMax !== null)) && (
+        <span className="flex flex-wrap gap-1.5">
+          {ability.level !== null && (
+            <span className={tag}>{es.abilities.level(ability.level)}</span>
+          )}
+          {costs && <span className={tag}>{costs}</span>}
           {full && full.usesMax !== null && full.usesCurrent !== null && (
-            <span className="tabular-nums">
+            <span className={`${tag} tabular-nums`}>
               {es.abilities.uses(full.usesCurrent, full.usesMax)}
             </span>
           )}
         </span>
-      </Link>
-      {full && use && (
-        <UseButton ability={full} pending={use.busy} onUse={() => use.use(full.id)} />
+      )}
+    </li>
+  );
+}
+
+const cardItem =
+  "bg-wiki-canvas wiki-shadow flex flex-col gap-2 rounded-[var(--wiki-radius-panel)] px-3.5 py-3";
+const listItem = "border-wiki-hover flex flex-col gap-1.5 border-b px-3 py-[7px] last:border-b-0";
+const icoBox = (list: boolean) =>
+  `bg-wiki-selected text-wiki-link grid shrink-0 place-items-center ${list ? "size-6 rounded-md" : "size-8 rounded-lg"}`;
+
+/** Una habilidad que llegó como nota «Habilidad: X»: se lee, se pliega y se busca. */
+function NoteAbilityCard({
+  ability,
+  shut,
+  onToggle,
+  list,
+}: {
+  ability: NoteAbility;
+  shut: boolean;
+  onToggle: () => void;
+  list: boolean;
+}) {
+  return (
+    <li className={list ? listItem : cardItem} data-note-ability={ability.id}>
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={!shut}
+        className="flex w-full items-center gap-2.5 text-left"
+      >
+        <span className={icoBox(list)}>
+          <SparkleIcon size={list ? 14 : 18} aria-hidden />
+        </span>
+        <span
+          className={`min-w-0 flex-1 ${list ? "text-[15px] font-semibold" : "font-display text-[19px] leading-tight font-bold"}`}
+        >
+          {ability.name}
+        </span>
+        <CaretDownIcon
+          size={16}
+          aria-hidden
+          className={`text-wiki-muted shrink-0 transition-transform ${shut ? "-rotate-90" : ""}`}
+        />
+      </button>
+      {shut ? (
+        !list && <p className="text-wiki-muted truncate text-[13.5px]">{ability.lines.join(" ")}</p>
+      ) : (
+        <div className="text-wiki-text flex flex-col gap-1 text-[15px] leading-normal opacity-90">
+          {ability.lines.map((line, index) => (
+            <p key={index}>{line}</p>
+          ))}
+        </div>
       )}
     </li>
   );
@@ -242,6 +314,7 @@ export function AbilitiesTab({
   onStar = null,
   catalog = null,
   initialQuery = "",
+  noteAbilities = [],
 }: {
   worldSlug: string;
   sheetId: string;
@@ -260,6 +333,8 @@ export function AbilitiesTab({
   /** Las habilidades del catálogo del mundo que esta ficha puede tomar; nulo si no hay catálogo a la vista. */
   catalog?: CatalogAbility[] | null;
   initialQuery?: string;
+  /** Las habilidades que llegaron como notas «Habilidad: X». */
+  noteAbilities?: NoteAbility[];
 }) {
   const [query, setQuery] = useState(initialQuery);
   const layout = useSheetLayout(sheetId);
@@ -269,27 +344,59 @@ export function AbilitiesTab({
     abilityCategories(data.categories, data.extraCategories),
     query,
   );
+  const t = es.abilities.look;
+  const list = compact;
+  const notes = noteAbilities.filter((ability) => matchesNoteAbility(ability, query));
+  // En lista arrancan cerradas y en tarjetas abiertas; lo guardado marca las que el jugador cambió
+  const shut = (id: string) => layout.folded(`note-ability:${id}`) !== list;
+  const anyOpen = notes.some((ability) => !shut(ability.id));
+  const toggleAll = () => {
+    for (const ability of notes) {
+      if (shut(ability.id) !== anyOpen) layout.toggleFold(`note-ability:${ability.id}`);
+    }
+  };
+  const grid = list
+    ? "bg-wiki-canvas wiki-shadow flex flex-col overflow-hidden rounded-[var(--wiki-radius-panel)]"
+    : "grid gap-3 pane-md:grid-cols-2";
   return (
-    <section aria-label={es.abilities.title} className="flex flex-col gap-3">
-      <ModuleHeader module={module} context={context} />
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <input
-          type="search"
-          aria-label={es.abilities.search}
-          placeholder={es.abilities.search}
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          className={input}
+    <section aria-label={es.abilities.title} className="flex flex-col gap-[22px]">
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="bg-wiki-panel text-wiki-muted rounded-wiki flex h-[34px] max-w-[280px] min-w-[140px] flex-1 items-center gap-1.5 px-2.5">
+          <MagnifyingGlassIcon size={16} aria-hidden />
+          <input
+            type="search"
+            aria-label={es.abilities.search}
+            placeholder={es.abilities.search}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            className="text-wiki-text min-w-0 flex-1 border-0 bg-transparent text-sm outline-none"
+          />
+        </label>
+        <span className="flex-1" />
+        <Segmented
+          label={t.view}
+          value={list ? "list" : "cards"}
+          options={[
+            { value: "cards", label: t.cards, icon: <SquaresFourIcon size={16} aria-hidden /> },
+            { value: "list", label: t.list, icon: <RowsIcon size={16} aria-hidden /> },
+          ]}
+          onChange={(value) => {
+            if ((value === "list") !== list) layout.toggleCompact("abilities");
+          }}
         />
-        <span className="flex flex-wrap items-center gap-3">
+        {notes.length > 0 && (
           <button
             type="button"
-            aria-pressed={compact}
-            onClick={() => layout.toggleCompact("abilities")}
-            className="text-wiki-link text-sm hover:underline"
+            onClick={toggleAll}
+            className="bg-wiki-panel hover:bg-wiki-hover rounded-wiki h-7 px-2.5 text-xs font-semibold"
           >
-            {compact ? es.abilities.comfortableRows : es.abilities.compactRows}
+            {anyOpen ? t.collapseAll : t.expandAll}
           </button>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <ModuleHeader module={module} context={context} />
+        <span className="flex flex-wrap items-center gap-3">
           {use && (
             <button
               type="button"
@@ -308,39 +415,58 @@ export function AbilitiesTab({
           )}
         </span>
       </div>
-      {groups.length === 0 && (
+      {groups.length === 0 && notes.length === 0 && (
         <p className="text-wiki-muted text-sm">
-          {abilities.length === 0 ? es.abilities.empty : es.abilities.noResults}
+          {abilities.length === 0 && noteAbilities.length === 0
+            ? es.abilities.empty
+            : es.abilities.noResults}
         </p>
       )}
       {groups.map((group) => (
-        <details
+        <FoldSection
           key={group.category ?? "-"}
-          open={!layout.folded(`abilities:${group.category ?? "-"}`)}
-          onToggle={(event) => {
-            const key = `abilities:${group.category ?? "-"}`;
-            if (event.currentTarget.open === layout.folded(key)) layout.toggleFold(key);
-          }}
-          className="flex flex-col gap-0.5"
+          sheetId={sheetId}
+          foldKey={`abilities:${group.category ?? "-"}`}
+          title={group.category ?? es.abilities.noCategory}
+          icon={<SparkleIcon size={20} aria-hidden />}
+          count={group.abilities.length}
         >
-          <summary className="text-wiki-muted cursor-pointer text-xs font-semibold tracking-wide uppercase">
-            {group.category ?? es.abilities.noCategory}
-          </summary>
-          <ul className="mt-0.5 flex flex-col">
+          <ul className={grid}>
             {group.abilities.map((ability) => (
-              <AbilityRow
+              <AbilityCard
                 key={ability.id}
                 ability={ability}
                 href={`${sheetHref}?habilidad=${ability.id}`}
                 costContext={costContext}
                 use={use}
                 onStar={onStar}
-                compact={compact}
+                list={list}
               />
             ))}
           </ul>
-        </details>
+        </FoldSection>
       ))}
+      {notes.length > 0 && (
+        <FoldSection
+          sheetId={sheetId}
+          foldKey="abilities:notes"
+          title={t.fromNotes}
+          icon={<FeatherIcon size={20} aria-hidden />}
+          count={notes.length}
+        >
+          <ul className={grid}>
+            {notes.map((ability) => (
+              <NoteAbilityCard
+                key={ability.id}
+                ability={ability}
+                list={list}
+                shut={shut(ability.id)}
+                onToggle={() => layout.toggleFold(`note-ability:${ability.id}`)}
+              />
+            ))}
+          </ul>
+        </FoldSection>
+      )}
       <DeletedAbilities worldSlug={worldSlug} abilities={data.deleted} canEdit={context.canEdit} />
     </section>
   );

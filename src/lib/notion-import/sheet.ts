@@ -1,5 +1,6 @@
 import { armarFicha } from "@/lib/obsidian-import/ficha.mjs";
 import { claveCampo, normalizar } from "@/lib/obsidian-import/texto.mjs";
+import { type AbilityDraft, abilitiesFromMarkdown } from "@/lib/import-tree/abilities";
 import { flattenFolders } from "@/lib/import-tree/flatten";
 import { flattenRoot } from "./plan";
 import type { ImportPlan, PageDraft, TableDraft } from "./types";
@@ -23,13 +24,13 @@ export type SheetPlan = {
   file: Record<string, unknown> | null;
   summary: { values: number; created: number; notes: number } | null;
   items: SheetItemDraft[];
+  /** Las habilidades de la página de habilidades, para el módulo de habilidades de la ficha. */
+  abilities: AbilityDraft[];
   /** Cuántas filas del inventario eran la plantilla vacía de Notion («Nuevo objeto»). */
   templateRows: number;
   /** Las páginas que se leyeron para armar la ficha (siguen existiendo como páginas). */
   sourceTitles: string[];
 };
-
-const MAX_NOTE = 20_000;
 
 const titleIs = (page: PageDraft, ...names: string[]) =>
   page.kind === "page" && page.source !== undefined && names.includes(normalizar(page.title));
@@ -111,19 +112,23 @@ export function inventoryItems(tables: TableDraft[]): {
   return { items, templateRows };
 }
 
-/** Cada título de la página de habilidades pasa a una nota de la ficha. */
-function skillNotes(source: string): { titulo: string; texto: string }[] {
-  const parts = source.split(/^(?=#{2,3}\s)/m);
-  const notes: { titulo: string; texto: string }[] = [];
-  for (const part of parts) {
-    const head = /^#{2,3}\s+(.*)\n?/.exec(part);
-    if (!head) continue;
-    const text = part.slice(head[0].length).trim();
-    const title = head[1]!.replace(/[*_`]/g, "").trim();
-    if (title === "" || text === "") continue;
-    notes.push({ titulo: `Habilidad: ${title}`.slice(0, 120), texto: text.slice(0, MAX_NOTE) });
-  }
-  return notes;
+/** Las habilidades: la página de habilidades y todas las que cuelgan de ella, cada título con texto es una. */
+/** Un texto sin las líneas de fotos (la foto viaja con la página) y con los datos sueltos de las etiquetas unidos. */
+function textWithoutImages(text: string): string {
+  return joinChipValues(text.replace(/^\s*!\[[^\]]*\]\([^)]*\)\s*$/gm, ""));
+}
+
+function skillAbilities(plan: ImportPlan, root: PageDraft): AbilityDraft[] {
+  const out: AbilityDraft[] = [];
+  const visit = (page: PageDraft, fallback: string | null) => {
+    if (page.source)
+      out.push(...abilitiesFromMarkdown(textWithoutImages(page.source), page.title, fallback));
+    for (const child of plan.pages.filter((p) => p.parentKey === page.key && p.kind === "page")) {
+      visit(child, child.title);
+    }
+  };
+  visit(root, null);
+  return out;
 }
 
 export function buildSheetPlan(plan: ImportPlan, sheetId: string): SheetPlan {
@@ -144,14 +149,22 @@ export function buildSheetPlan(plan: ImportPlan, sheetId: string): SheetPlan {
 
   // Una foto no es un valor de campo: se quita la línea de la imagen (la foto viaja con la página)
   const noImages = (text: string | undefined) =>
-    text === undefined ? null : joinChipValues(text.replace(/^\s*!\[[^\]]*\]\([^)]*\)\s*$/gm, ""));
+    text === undefined ? null : textWithoutImages(text);
   const sources = {
     principal: noImages(principal?.source),
     estadisticas: noImages(stats?.source),
     basica: noImages(basic?.source),
     inventario: inventory?.source ? economyLines(inventory.source) : null,
   };
-  const empty: SheetPlan = { file: null, summary: null, items, templateRows, sourceTitles: [] };
+  const abilities = skills ? skillAbilities(plan, skills) : [];
+  const empty: SheetPlan = {
+    file: null,
+    summary: null,
+    items,
+    abilities,
+    templateRows,
+    sourceTitles: [],
+  };
   if (!stats && !basic && !inventory && !skills) return empty;
 
   const built = armarFicha(sources, { fichaId: sheetId }) as unknown as {
@@ -164,7 +177,7 @@ export function buildSheetPlan(plan: ImportPlan, sheetId: string): SheetPlan {
     };
     resumen: { valores: number; nuevos: number; notas: number };
   };
-  const notes = [...built.archivo.notas, ...(skills?.source ? skillNotes(skills.source) : [])];
+  const notes = [...built.archivo.notas];
   if (built.resumen.valores === 0 && built.archivo.nuevos.length === 0 && notes.length === 0) {
     return empty;
   }
@@ -188,6 +201,7 @@ export function buildSheetPlan(plan: ImportPlan, sheetId: string): SheetPlan {
       notes: file.notas.length,
     },
     items,
+    abilities,
     templateRows,
     sourceTitles: [stats, basic, inventory, skills]
       .filter((p): p is PageDraft => Boolean(p))
@@ -199,6 +213,7 @@ export function buildSheetPlan(plan: ImportPlan, sheetId: string): SheetPlan {
 export type NotionSheetPlan = {
   plan: ImportPlan;
   items: (SheetItemDraft & { ops: Record<string, unknown>[] })[];
+  abilities: AbilityDraft[];
   ficha: Record<string, unknown> | null;
   fichaSummary: { values: number; created: number; notes: number } | null;
   boards: never[];
@@ -213,6 +228,7 @@ export function buildNotionSheetPlan(plan: ImportPlan, sheetId: string): NotionS
       return { ...flat, pages: flattenFolders(flat.pages).pages };
     })(),
     items: sheet.items.map((item) => ({ ...item, ops: [] })),
+    abilities: sheet.abilities,
     ficha: sheet.file,
     fichaSummary: sheet.summary,
     boards: [],

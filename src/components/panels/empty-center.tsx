@@ -47,16 +47,14 @@ export function EmptyCenter({ create }: { create: EmptyCreate | null }) {
         <h2 className="font-display text-wiki-title text-[28px] leading-tight font-bold">
           {worldName}
         </h2>
-        <p className="text-wiki-muted text-sm">
-          {manage ? es.panels.center.gmHint : es.panels.center.playerHint}
-        </p>
+        {!manage && <p className="text-wiki-muted text-sm">{es.panels.center.playerHint}</p>}
       </div>
       {manage && create && (
         <div className="flex flex-col items-center">
           <NewPageButton worldId={create.worldId} templates={create.templates} />
         </div>
       )}
-      <ul className="flex flex-wrap justify-center gap-3">
+      <ul className={`grid gap-3 ${manage ? "grid-cols-3" : "grid-cols-3 sm:grid-cols-4"}`}>
         {unique.map((one) => {
           const Icon = KIND_ICONS[one.kind];
           return (

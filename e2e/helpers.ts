@@ -66,8 +66,26 @@ export async function closeDice(scope: Page | Locator) {
   if (await close.isVisible()) await close.click();
 }
 
+/** Agranda la lista de la izquierda si está achicada (al abrir el mundo sin ventanas queda así). */
+async function expandList(page: Page) {
+  const small = page.getByRole("complementary", { name: "Lista achicada" });
+  if (await small.isVisible())
+    await small.getByRole("button", { name: "Agrandar la lista" }).click();
+}
+
+/** Deja a la vista la lista de «Wiki» (el árbol de páginas), abriéndola o agrandándola si hace falta. */
+export async function openWikiList(page: Page) {
+  const pages = page.getByRole("navigation", { name: "Páginas" });
+  if (await pages.isVisible()) return;
+  await expandList(page);
+  if (await pages.isVisible()) return;
+  await section(page, "Wiki").click();
+  await expandList(page);
+}
+
 /** Crea una página con el botón «Nueva página» de la lista de la izquierda (nace oculta) y espera a que se abra. */
 export async function createPageFromList(page: Page, title: string) {
+  await openWikiList(page);
   const list = page.getByRole("complementary", { name: "Navegación" });
   await list.getByRole("button", { name: "Nueva página" }).click();
   await list.getByLabel("Título").fill(title);
@@ -98,6 +116,7 @@ async function openFolders(page: Page) {
 /** Abre la ficha de un personaje desde «Personajes» y deja la lista en «Wiki», como estaba (en el celular no hace falta: la lista se cierra sola). */
 export async function openSheet(page: Page, character: string, restoreList = true) {
   await section(page, "Personajes").click();
+  await expandList(page);
   await openFolders(page);
   await sheetLink(page, character).click();
   // Cada apartado tiene su propia ventana: volver a «Wiki» sacaría de la ficha. La lista queda en «Personajes».
@@ -107,6 +126,7 @@ export async function openSheet(page: Page, character: string, restoreList = tru
 /** La dirección de la ficha de un personaje (sin abrirla). */
 export async function sheetHref(page: Page, character: string): Promise<string> {
   await section(page, "Personajes").click();
+  await expandList(page);
   await openFolders(page);
   const href = (await sheetLink(page, character).getAttribute("href")) as string;
   await section(page, "Wiki").click();
@@ -284,4 +304,12 @@ export async function removeMap(gm: Page, name: string) {
 export async function center(locator: Locator) {
   const box = (await locator.boundingBox())!;
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+/** En la ficha nueva los recursos, estados y atributos viven en «Ahora en juego»: lo abre si está cerrado. */
+export async function openNow(page: Page) {
+  const button = page.getByRole("button", { name: /^Ahora en juego/ }).filter({ visible: true });
+  await button.first().waitFor();
+  if ((await button.first().getAttribute("aria-expanded")) === "false")
+    await button.first().click();
 }

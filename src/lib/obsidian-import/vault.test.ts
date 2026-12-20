@@ -216,4 +216,40 @@ describe("imágenes que están en otra carpeta y el árbol ordenado", () => {
     expect(otra).toBeDefined();
     expect(plan.pages.filter((p) => p.parentKey === otra!.key)).toHaveLength(2);
   });
+
+  it("deja en «Original de Obsidian» el aviso para traer las imágenes que faltan (y no si no falta ninguna)", () => {
+    const href = "/w/x/fichas/y/importar?imagenes=1";
+    const conOriginal = (list: Entry[]) => [
+      ...list,
+      text("Informacion/Estadisticas.md", "---\ntipo: e\n---\nFuerza: 3\n"),
+    ];
+    const faltan = buildObsidianPlan(
+      conOriginal(base().filter((e) => !e.path.startsWith("Recursos/"))),
+      { imagesHref: href },
+    );
+    const aviso = faltan.plan.pages.find((p) => p.title === "Original de Obsidian");
+    expect(aviso?.blocks).toHaveLength(1);
+    expect(JSON.stringify(aviso?.blocks[0]?.content)).toContain(href);
+    const completo = buildObsidianPlan(conOriginal(base()), { imagesHref: href });
+    expect(
+      completo.plan.pages.find((p) => p.title === "Original de Obsidian")?.blocks ?? [],
+    ).toHaveLength(0);
+  });
+});
+
+describe("habilidades de una bóveda", () => {
+  it("la nota de habilidades y las de su carpeta van al módulo de habilidades, con categoría", () => {
+    const { abilities } = buildObsidianPlan([
+      text(
+        "Información/Habilidades y Rasgos.md",
+        "# Habilidades Principales\n## Eco\nRepite lo que oye.\n## Sin texto\n",
+      ),
+      text("Información/Habilidades y Rasgos/Hechizos.md", "# Hechizos\n## Chispa\nUna chispa.\n"),
+      text("Otra nota.md", "# Otra\n## Nada\nNo cuenta.\n"),
+    ]);
+    expect(abilities).toEqual([
+      { name: "Eco", category: "Habilidades Principales", description: "Repite lo que oye." },
+      { name: "Chispa", category: "Hechizos", description: "Una chispa." },
+    ]);
+  });
 });

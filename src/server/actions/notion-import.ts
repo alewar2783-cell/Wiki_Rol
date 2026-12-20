@@ -200,7 +200,10 @@ export async function findMovePagesForImages(input: {
   sheetId: string;
   moveId: string;
   titles: string[];
-}): Promise<{ ok: true; pages: MovePageForImages[] } | { ok: false; error: string }> {
+}): Promise<
+  | { ok: true; pages: MovePageForImages[]; notice: { pageId: string; blockId: string } | null }
+  | { ok: false; error: string }
+> {
   const parsed = z
     .object({ moveId: z.uuid(), titles: z.array(z.string().max(200)).max(2000) })
     .safeParse(input);
@@ -251,5 +254,17 @@ export async function findMovePagesForImages(input: {
       last: top.length > 0 ? top[top.length - 1]! : null,
     });
   }
-  return { ok: true, pages };
+  // El aviso «Faltan N imágenes · Traerlas» que quedó en la carpeta «Original de Obsidian»
+  let notice: { pageId: string; blockId: string } | null = null;
+  const original = (tree ?? []).find(
+    (row) => row.title === "Original de Obsidian" && row.visible_parent_id === parsed.data.moveId,
+  );
+  if (original) {
+    const { data: blocks } = await supabase.rpc("get_page_blocks", { p_page_id: original.id });
+    const block = (blocks ?? []).find(
+      (b) => b.type === "paragraph" && JSON.stringify(b.content).includes("Traerlas"),
+    );
+    if (block) notice = { pageId: original.id, blockId: block.id };
+  }
+  return { ok: true, pages, notice };
 }

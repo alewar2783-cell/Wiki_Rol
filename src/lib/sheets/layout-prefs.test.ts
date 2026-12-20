@@ -4,7 +4,11 @@ import {
   isCompact,
   isFolded,
   layoutStorageKey,
+  parseShortcuts,
   readLayout,
+  setShortcuts,
+  shortcutsOf,
+  shortcutText,
   toggleCompact,
   toggleFold,
   toggleSide,
@@ -18,14 +22,19 @@ describe("readLayout", () => {
   });
 
   it("lee lo guardado", () => {
-    const saved = { folded: ["a"], sideCollapsed: true, compact: ["objetos"] };
+    const saved = {
+      folded: ["a"],
+      sideCollapsed: true,
+      compact: ["objetos"],
+      shortcuts: { vida: [-5, 5] },
+    };
     expect(readLayout(JSON.stringify(saved))).toEqual(saved);
   });
 });
 
 describe("toggleFold y toggleSide", () => {
   it("pliega y vuelve a abrir una tarjeta sin tocar las demás", () => {
-    const folded = toggleFold({ folded: ["b"], sideCollapsed: false, compact: [] }, "a");
+    const folded = toggleFold({ ...DEFAULT_LAYOUT, folded: ["b"] }, "a");
     expect(isFolded(folded, "a")).toBe(true);
     expect(isFolded(folded, "b")).toBe(true);
     expect(toggleFold(folded, "a").folded).toEqual(["b"]);
@@ -45,5 +54,31 @@ describe("toggleFold y toggleSide", () => {
 
   it("guarda por ficha", () => {
     expect(layoutStorageKey("x")).not.toBe(layoutStorageKey("y"));
+  });
+});
+
+describe("atajos de los recursos", () => {
+  it("usa −50, −10, +10, +50 hasta que el jugador arma los suyos", () => {
+    expect(shortcutsOf(DEFAULT_LAYOUT, "vida")).toEqual([-50, -10, 10, 50]);
+    const own = setShortcuts(DEFAULT_LAYOUT, "vida", [-3, 3]);
+    expect(shortcutsOf(own, "vida")).toEqual([-3, 3]);
+    expect(shortcutsOf(own, "mana")).toEqual([-50, -10, 10, 50]);
+  });
+
+  it("entiende lo que se escribe, con el signo menos tipográfico", () => {
+    expect(parseShortcuts("−50, -10, +10 50")).toEqual([-50, -10, 10, 50]);
+    expect(parseShortcuts("")).toBeNull();
+    expect(parseShortcuts("10, cinco")).toBeNull();
+    expect(parseShortcuts("0")).toBeNull();
+    expect(parseShortcuts("1,2,3,4,5,6,7,8,9")).toBeNull();
+  });
+
+  it("escribe cada atajo con su signo", () => {
+    expect(shortcutText(-10)).toBe("−10");
+    expect(shortcutText(50)).toBe("+50");
+  });
+
+  it("lee lo viejo sin atajos", () => {
+    expect(readLayout('{"folded":[],"sideCollapsed":false}').shortcuts).toEqual({});
   });
 });
