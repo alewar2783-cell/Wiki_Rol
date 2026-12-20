@@ -87,16 +87,27 @@ const sheetLink = (page: Page, character: string) =>
     .getByRole("link", { name: new RegExp(`^${character}`) })
     .first();
 
+/** Abre las carpetas cerradas de la lista (Fichas, Diarios): los enlaces de adentro no se ven hasta entonces. */
+async function openFolders(page: Page) {
+  const closed = page
+    .getByRole("complementary", { name: "Navegación" })
+    .locator("details:not([open]) > summary");
+  while ((await closed.count()) > 0) await closed.first().click();
+}
+
 /** Abre la ficha de un personaje desde «Personajes» y deja la lista en «Wiki», como estaba (en el celular no hace falta: la lista se cierra sola). */
 export async function openSheet(page: Page, character: string, restoreList = true) {
   await section(page, "Personajes").click();
+  await openFolders(page);
   await sheetLink(page, character).click();
-  if (restoreList) await section(page, "Wiki").click();
+  // Cada apartado tiene su propia ventana: volver a «Wiki» sacaría de la ficha. La lista queda en «Personajes».
+  void restoreList;
 }
 
 /** La dirección de la ficha de un personaje (sin abrirla). */
 export async function sheetHref(page: Page, character: string): Promise<string> {
   await section(page, "Personajes").click();
+  await openFolders(page);
   const href = (await sheetLink(page, character).getAttribute("href")) as string;
   await section(page, "Wiki").click();
   return href;

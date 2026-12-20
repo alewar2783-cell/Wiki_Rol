@@ -259,6 +259,11 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   await expect(page.locator('[data-sheet-saving="no"]')).toBeAttached();
   // F5.3: el botón de tirada del texto tira con sus variables (1d20 + Nivel 3 + Mod. 3) en el
   // servidor; en el registro, la tirada secreta del GM llega sin nada ("El GM tiró en secreto")
+  await page
+    .getByRole("navigation", { name: "Apartados" })
+    .getByRole("button", { name: "Wiki" })
+    .filter({ visible: true })
+    .click();
   await tree(page).getByRole("link", { name: "Ficha de Lyra" }).click();
   await shown(page)
     .getByRole("button", { name: "Ataque con espada: 1d20 + @nivel + @mod_fuerza" })
