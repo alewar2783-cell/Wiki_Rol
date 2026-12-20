@@ -278,8 +278,22 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
     .getByRole("button", { name: "Wiki" })
     .filter({ visible: true })
     .click();
-  await openWikiList(page);
-  await tree(page).getByRole("link", { name: "Ficha de Lyra" }).click();
+  // (la página de la ficha ya no sale en el árbol de la Wiki: se abre con la búsqueda)
+  await expect(async () => {
+    await page.keyboard.press("Control+k");
+    await expect(page.getByRole("dialog", { name: "Buscar en el mundo" })).toBeVisible({
+      timeout: 2000,
+    });
+  }).toPass({ timeout: 20000 });
+  await page
+    .getByRole("dialog", { name: "Buscar en el mundo" })
+    .getByRole("combobox")
+    .fill("ficha de lyra");
+  await page
+    .getByRole("dialog", { name: "Buscar en el mundo" })
+    .getByRole("option")
+    .first()
+    .click();
   await shown(page)
     .getByRole("button", { name: "Ataque con espada: 1d20 + @nivel + @mod_fuerza" })
     .click();
@@ -307,7 +321,7 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   await expect(dice.getByText("Borrar estas tiradas")).toHaveCount(0);
   await closeDice(dice);
   // Las sesiones se ven en la portada; el resumen revelado tiene enlace, la carpeta oculta no sale
-  await page.goto("/w/eldoria");
+  await page.goto("/w/eldoria/ajustes");
   // (las partidas del seed se crean a la vez: su orden en la portada puede cambiar)
   const sessions = page
     .getByRole("region", { name: "Sesiones" })
@@ -646,7 +660,7 @@ test("Ana usa su ficha y Bruno lo ve en directo; el GM crea la ficha de Tork", a
   await expect(ana.locator('[data-sheet-saving="no"]')).toBeAttached();
 
   // El GM crea la ficha de Tork en Los Lobos desde la portada (si un intento anterior no lo hizo)
-  await gm.goto("/w/eldoria");
+  await gm.goto("/w/eldoria/ajustes");
   // (la fila de Tork en su partida, no "La deuda de Tork" del árbol)
   const torkRow = (page: Page) =>
     page.getByRole("main").getByRole("listitem").filter({ hasText: /Tork/ }).first();
@@ -753,7 +767,7 @@ test("DoD F5: en el móvil, Ana tira desde su ficha y todos lo ven bajo «Sesió
   // Al terminar, el informe de la sesión lo recoge todo
   await gmDice.getByRole("button", { name: "Terminar sesión" }).click();
   await expect(gmDice.getByText("Sin sesión en curso")).toBeVisible();
-  await gm.goto("/w/eldoria");
+  await gm.goto("/w/eldoria/ajustes");
   await gm
     .getByRole("main")
     .getByRole("listitem")
@@ -1309,6 +1323,7 @@ test("ordenador compartido: tras cerrar sesión el GM no deja secretos en la pes
   // El GM recorre páginas secretas navegando dentro de la app (sin recargar)
   await signIn(page, "gm@wiki.local");
   await page.locator('a[href="/w/eldoria"]').first().click();
+  await openWikiList(page);
   await page.locator(`a[href$="${secretId}"]`).first().click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("CANARIO-");
   await page.getByRole("button", { name: "Cuenta", exact: true }).click();
