@@ -30,20 +30,21 @@ const ignorable = (path: string) =>
 export function readZip(bytes: Uint8Array): Entry[] {
   if (bytes.byteLength > READ_LIMITS.zipBytes) throw new ExportTooBigError("zip");
   const out: Entry[] = [];
-  const take = (files: Record<string, Uint8Array>, prefix: string, nested: boolean) => {
+  // Notion a veces entrega zips dentro de zips («…-Part-1.zip»): se abren hasta dos niveles
+  const take = (files: Record<string, Uint8Array>, prefix: string, depth: number) => {
     for (const [name, data] of Object.entries(files)) {
       if (name.endsWith("/")) continue;
       const path = normalizePath(prefix + name);
       if (ignorable(path)) continue;
-      if (nested && path.toLowerCase().endsWith(".zip")) {
-        take(unzipSync(data), "", false);
+      if (depth < 3 && path.toLowerCase().endsWith(".zip")) {
+        take(unzipSync(data), "", depth + 1);
         continue;
       }
       out.push({ path, data });
       if (out.length > READ_LIMITS.files) throw new ExportTooBigError("files");
     }
   };
-  take(unzipSync(bytes), "", true);
+  take(unzipSync(bytes), "", 1);
   return out;
 }
 

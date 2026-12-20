@@ -4,7 +4,7 @@ import { parseCsv } from "./csv";
 import { parseName, resolveRelative } from "./names";
 import { prepareMove } from "./batches";
 import { describeReview, formatBytes } from "./describe";
-import { isNotionExport, looksLikeZip } from "./detect";
+import { isNotionExport, isZipFile, looksBinary, looksLikeZip } from "./detect";
 import { buildPlan } from "./plan";
 import { ExportTooBigError, readZip } from "./read";
 import type { Entry } from "./types";
@@ -316,6 +316,24 @@ describe("detect", () => {
     expect(isNotionExport([{ path: "ficha.json", data: new Uint8Array() }])).toBe(false);
     expect(looksLikeZip(new Uint8Array([0x50, 0x4b, 3, 4, 0]))).toBe(true);
     expect(looksLikeZip(strToU8('{"formato"'))).toBe(false);
+  });
+});
+
+describe("un zip nunca es texto", () => {
+  it("se reconoce por nombre, tipo o bytes", () => {
+    const head = new Uint8Array([1, 2, 3, 4]);
+    expect(isZipFile({ name: "Export-Part-1.zip", type: "" }, head)).toBe(true);
+    expect(isZipFile({ name: "x", type: "application/x-zip-compressed" }, head)).toBe(true);
+    expect(isZipFile({ name: "x", type: "" }, new Uint8Array([0x50, 0x4b, 3, 4]))).toBe(true);
+    expect(isZipFile({ name: "ficha.json", type: "application/json" }, head)).toBe(false);
+    expect(looksBinary("PK\u0003\u0004abc")).toBe(true);
+    expect(looksBinary('{"formato": "x"}')).toBe(false);
+  });
+  it("abre un zip dentro de otro zip dentro de otro", () => {
+    const deep = zipSync({ [`Hondo ${ID_A}.md`]: strToU8("# Hondo\n") });
+    const mid = zipSync({ "Parte-2.zip": deep });
+    const entries = readZip(zipSync({ "Parte-1.zip": mid }));
+    expect(entries.map((e) => e.path)).toEqual([`Hondo ${ID_A}.md`]);
   });
 });
 
