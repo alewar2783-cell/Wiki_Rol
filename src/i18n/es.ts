@@ -44,6 +44,26 @@ export const es = {
     worldsTitle: "Tus mundos",
     worldsEmpty: "Todavía no tienes mundos. Crea el primero o pide a tu GM que te invite.",
   },
+  // Hub de entrada «¿Adónde ir?» (sistema de diseño v2)
+  hub: {
+    title: "¿Adónde ir?",
+    worldsLabel: "Tus mundos",
+    empty: "Todavía no tienes mundos. Crea el primero o únete con el enlace que te pasó tu GM.",
+    gmLine: (count: number) =>
+      count === 0 ? "Eres el GM" : `Eres el GM · ${count} ${count === 1 ? "partida" : "partidas"}`,
+    noPlaythrough: "Todavía sin partida",
+    playsAs: (character: string) => (character ? `Juegas como ${character}` : ""),
+    sessionLive: (number: number) => `Sesión ${number} en curso`,
+    lastSession: (number: number, date: string) => `Última sesión: ${number}, ${date}`,
+    companions: (count: number) => `${count} ${count === 1 ? "compañero" : "compañeros"}`,
+    newWorld: "Nuevo mundo",
+    join: "Unirme con un enlace",
+    joinLabel: "Pega el enlace de invitación",
+    joinPlaceholder: "https://…/unirse/ABCD2345",
+    joinGo: "Ir",
+    joinInvalid: "Eso no parece un enlace de invitación.",
+    account: "Tu cuenta",
+  },
   profile: {
     myWorlds: "Mis mundos",
     myCharacters: "Mis personajes",
