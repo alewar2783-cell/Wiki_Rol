@@ -282,7 +282,7 @@ export type WorldContext = {
   myParticipations: MyParticipation[];
   activeParticipationId: string | null;
   /** Partida en curso del GM (HIER-09); null para jugadores o si no eligió ninguna. */
-  currentPlaythrough: { id: string; name: string } | null;
+  currentPlaythrough: { id: string; name: string; campaignId?: string } | null;
   /** Todas las partidas del mundo, para el selector del GM ("Campaña · Partida"). */
   playthroughOptions: { id: string; label: string }[];
   /** Personajes en partidas, para "Ver como…" del GM ("Lyra · Los Lobos (Ana)"). */
@@ -329,7 +329,7 @@ export async function getWorldContext(slug: string): Promise<WorldContext | null
     readOrThrow(
       supabase
         .from("playthroughs")
-        .select("id, name, campaigns(name, position)")
+        .select("id, name, campaign_id, campaigns(name, position)")
         .eq("world_id", world.id)
         .order("name"),
       "getWorldContext.partidas",
@@ -365,7 +365,9 @@ export async function getWorldContext(slug: string): Promise<WorldContext | null
         journalPageId: row.journal?.id ?? null,
       }))
       .sort((a, b) => a.label.localeCompare(b.label, "es")),
-    currentPlaythrough: current ? { id: current.id, name: current.name } : null,
+    currentPlaythrough: current
+      ? { id: current.id, name: current.name, campaignId: current.campaign_id }
+      : null,
     viewAsOptions: isGm
       ? (allParticipationRows ?? [])
           .map((row) => {
