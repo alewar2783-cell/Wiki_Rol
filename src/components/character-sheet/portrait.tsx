@@ -52,7 +52,7 @@ export function Portrait({
     </span>
   );
   const frame =
-    "border-wiki-border bg-wiki-bg rounded-wiki flex size-20 shrink-0 items-center justify-center overflow-hidden border";
+    "ring-wiki-bg bg-wiki-bg rounded-wiki flex aspect-[3/4] w-20 shrink-0 items-center justify-center overflow-hidden shadow-lg ring-4 pane-md:w-28";
 
   if (!canEdit) return <div className={frame}>{picture}</div>;
   return (

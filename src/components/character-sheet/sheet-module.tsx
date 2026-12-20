@@ -12,6 +12,8 @@ import {
   type sheetVariables,
 } from "@/lib/sheets/variables";
 import { AddFieldForm } from "./add-field-form";
+import { FoldCard } from "./fold-card";
+import { useSheetLayout } from "./use-sheet-layout";
 import { type FieldActions, SheetFieldView } from "./sheet-field";
 
 export type ModuleContext = {
@@ -81,13 +83,17 @@ export function SheetModuleView({
   fields,
   context,
   allowAdd = true,
+  foldIn,
 }: {
   module: SheetModule;
   fields: SheetField[];
   context: ModuleContext;
   /** Los espacios los pone el molde: ahí no se agregan campos propios. */
   allowAdd?: boolean;
+  /** La ficha donde se recuerda si la tarjeta está plegada; sin ella, la tarjeta no se pliega. */
+  foldIn?: string;
 }) {
+  const layout = useSheetLayout(foldIn ?? "");
   const { variables, canEdit, isGm, errors, actions, onAdd } = context;
   const statuses = fields.filter((field) => field.kind === "status");
   const others = fields.filter((field) => field.kind !== "status");
@@ -117,9 +123,8 @@ export function SheetModuleView({
       }
     />
   );
-  return (
-    <section aria-label={module.label} className="flex flex-col gap-1">
-      <ModuleHeader module={module} context={context} />
+  const content = (
+    <>
       {statuses.length > 0 && <div className="flex flex-wrap gap-1">{statuses.map(row)}</div>}
       {others.map(row)}
       {canEdit && allowAdd && (
@@ -128,6 +133,37 @@ export function SheetModuleView({
           onAdd={(label, kind, display) => onAdd(module.id, label, kind, display)}
         />
       )}
+    </>
+  );
+  if (foldIn) {
+    const key = `module:${module.id}`;
+    return (
+      <FoldCard
+        title={module.label}
+        folded={layout.folded(key)}
+        onToggle={() => layout.toggleFold(key)}
+        actions={
+          isGm && canEdit ? (
+            <label className="text-wiki-muted flex items-center gap-1 text-xs">
+              <input
+                type="checkbox"
+                aria-label={es.sheets.publicModule(module.label)}
+                checked={module.isPublic}
+                onChange={(event) => context.onPublic(module.id, event.target.checked)}
+              />
+              {es.sheets.public}
+            </label>
+          ) : null
+        }
+      >
+        {content}
+      </FoldCard>
+    );
+  }
+  return (
+    <section aria-label={module.label} className="flex flex-col gap-1">
+      <ModuleHeader module={module} context={context} />
+      {content}
     </section>
   );
 }

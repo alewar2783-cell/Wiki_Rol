@@ -22,6 +22,8 @@ import {
 } from "@/lib/sheets/abilities";
 import { resourceMaxes } from "@/lib/sheets/ability-use";
 import { ABILITIES_MODULE, MINIS_MODULE } from "@/lib/sheets/definition";
+import { addTab } from "@/lib/sheets/custom-tabs";
+import { customTabKey } from "@/lib/sheets/tabs";
 import type { CatalogItem, panelState, SheetInventory, SheetItem } from "@/lib/sheets/inventory";
 import type { MiniCard, WorldMini } from "@/lib/sheets/minis";
 import type { SheetField, SheetView } from "@/lib/sheets/variables";
@@ -55,7 +57,9 @@ import { SheetItemPanel } from "./inventory/item-panel";
 import type { FieldActions, FieldPatch } from "./sheet-field";
 import { SheetHud } from "./sheet-hud";
 import { type ModuleContext, SheetModuleView } from "./sheet-module";
-import { SheetTabs } from "./sheet-tabs";
+import { CustomTabView } from "./custom-tabs/custom-tab";
+import { useCustomTabs } from "./custom-tabs/use-custom-tabs";
+import { SheetTabs, showSheetTab } from "./sheet-tabs";
 
 // La pantalla de una ficha. Cada cambio se ve al instante y se guarda solo; si la base lo rechaza,
 // el campo vuelve al valor anterior y dice por qué. Los cambios de los demás llegan por el aviso en
@@ -319,6 +323,23 @@ export function SheetScreen({
       ),
   };
 
+  const custom = useCustomTabs(worldSlug, sheet.id);
+  const customLabels = Object.fromEntries(
+    custom.tabs.map((tab) => [customTabKey(tab.id), tab.name]),
+  );
+  const customPanels = Object.fromEntries(
+    custom.tabs.map((tab) => [
+      customTabKey(tab.id),
+      <CustomTabView
+        key={tab.id}
+        sheetId={sheet.id}
+        tab={tab}
+        canEdit={canEdit}
+        edit={custom.change}
+        onRemoved={() => showSheetTab(sheet.id, "stats")}
+      />,
+    ]),
+  );
   const fieldsOf = (moduleId: string) => fields.filter((field) => field.moduleId === moduleId);
   const moduleGrid = (group: "stats" | "trasfondo") => {
     const modules = sheet.modules.filter((module) => module.group === group && !module.hud);
@@ -330,6 +351,7 @@ export function SheetScreen({
             module={module}
             fields={fieldsOf(module.id)}
             context={context}
+            foldIn={sheet.id}
           />
         ))}
       </div>
@@ -353,7 +375,7 @@ export function SheetScreen({
       : null;
 
   return (
-    <div data-page-id={sheet.pageId} className="mx-auto flex max-w-5xl flex-col gap-4">
+    <div data-page-id={sheet.pageId} className="mx-auto flex max-w-6xl flex-col gap-4">
       {/* Marca invisible: los tests esperan a que el aviso esté conectado antes de cambiar nada */}
       <span
         hidden
@@ -427,76 +449,89 @@ export function SheetScreen({
             />
           ) : null
         }
-      />
-      <SheetTabs
-        sheetId={sheet.id}
-        journalHref={journalHref}
-        panels={{
-          ...(trasfondo ? { trasfondo } : {}),
-          stats: moduleGrid("stats") ?? (
-            <p className="text-wiki-muted text-sm">{es.sheets.tabs.noStats}</p>
-          ),
-          ...(inventoryModules.length > 0
-            ? {
-                inventario: (
-                  <InventoryTab
-                    worldSlug={worldSlug}
-                    sheetId={sheet.id}
-                    modules={inventoryModules}
-                    fields={fields}
-                    inventory={inventory ?? NO_INVENTORY}
-                    items={itemChanges.items}
-                    catalog={catalog}
-                    itemErrors={itemChanges.errors}
-                    change={itemChanges.change}
-                    invalid={itemChanges.invalid}
-                    context={context}
-                  />
-                ),
-              }
-            : {}),
-          ...(abilities && abilitiesModule
-            ? {
-                habilidades: (
-                  <AbilitiesTab
-                    worldSlug={worldSlug}
-                    sheetId={sheet.id}
-                    sheetHref={sheetHref}
-                    module={abilitiesModule}
-                    context={context}
-                    data={abilities}
-                    abilities={abilityChanges.items}
-                    errors={abilityChanges.errors}
-                    costContext={{ fields, items: itemChanges.items }}
-                    use={canEdit ? abilityUse : null}
-                    catalog={catalogAbilities}
-                    onStar={
-                      canEdit ? (id, starred) => abilityChanges.change(id, { starred }) : null
-                    }
-                  />
-                ),
-              }
-            : {}),
-          ...(minis && minisModule
-            ? {
-                minifichas: (
-                  <MinisTab
-                    worldSlug={worldSlug}
-                    sheet={sheet}
-                    cards={miniChanges.items}
-                    templates={minis.templates}
-                    images={minis.images}
-                    models={minis.models}
-                    errors={miniChanges.errors}
-                    canEdit={canEdit}
-                    onStar={(id, starred) => miniChanges.change(id, { starred })}
-                    onRestore={(id) => run(() => restoreMini({ worldSlug, id }))}
-                  />
-                ),
-              }
-            : {}),
-          ...(notes ? { notas: notes } : {}),
-        }}
+        main={
+          <SheetTabs
+            sheetId={sheet.id}
+            journalHref={journalHref}
+            customLabels={customLabels}
+            onAddTab={
+              canEdit && sheet.kind === "character"
+                ? (name) => {
+                    const id = crypto.randomUUID();
+                    custom.change((tabs) => addTab(tabs, id, name));
+                    showSheetTab(sheet.id, customTabKey(id));
+                  }
+                : null
+            }
+            panels={{
+              ...(trasfondo ? { trasfondo } : {}),
+              stats: moduleGrid("stats") ?? (
+                <p className="text-wiki-muted text-sm">{es.sheets.tabs.noStats}</p>
+              ),
+              ...(inventoryModules.length > 0
+                ? {
+                    inventario: (
+                      <InventoryTab
+                        worldSlug={worldSlug}
+                        sheetId={sheet.id}
+                        modules={inventoryModules}
+                        fields={fields}
+                        inventory={inventory ?? NO_INVENTORY}
+                        items={itemChanges.items}
+                        catalog={catalog}
+                        itemErrors={itemChanges.errors}
+                        change={itemChanges.change}
+                        invalid={itemChanges.invalid}
+                        context={context}
+                      />
+                    ),
+                  }
+                : {}),
+              ...(abilities && abilitiesModule
+                ? {
+                    habilidades: (
+                      <AbilitiesTab
+                        worldSlug={worldSlug}
+                        sheetId={sheet.id}
+                        sheetHref={sheetHref}
+                        module={abilitiesModule}
+                        context={context}
+                        data={abilities}
+                        abilities={abilityChanges.items}
+                        errors={abilityChanges.errors}
+                        costContext={{ fields, items: itemChanges.items }}
+                        use={canEdit ? abilityUse : null}
+                        catalog={catalogAbilities}
+                        onStar={
+                          canEdit ? (id, starred) => abilityChanges.change(id, { starred }) : null
+                        }
+                      />
+                    ),
+                  }
+                : {}),
+              ...(minis && minisModule
+                ? {
+                    minifichas: (
+                      <MinisTab
+                        worldSlug={worldSlug}
+                        sheet={sheet}
+                        cards={miniChanges.items}
+                        templates={minis.templates}
+                        images={minis.images}
+                        models={minis.models}
+                        errors={miniChanges.errors}
+                        canEdit={canEdit}
+                        onStar={(id, starred) => miniChanges.change(id, { starred })}
+                        onRestore={(id) => run(() => restoreMini({ worldSlug, id }))}
+                      />
+                    ),
+                  }
+                : {}),
+              ...(notes ? { notas: notes } : {}),
+              ...customPanels,
+            }}
+          />
+        }
       />
       {aiFile && (
         <AiPanel file={aiFile} importHref={`/w/${worldSlug}/fichas/${sheet.id}/importar`} />

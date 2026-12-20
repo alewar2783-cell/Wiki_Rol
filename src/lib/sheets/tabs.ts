@@ -11,7 +11,15 @@ export const sheetTabKeys = [
   "minifichas",
   "notas",
 ] as const;
-export type SheetTabKey = (typeof sheetTabKeys)[number];
+export type FixedTabKey = (typeof sheetTabKeys)[number];
+/** Una pestaña que armó el jugador con bloques: «custom:» y el id de la pestaña. */
+export type CustomTabKey = `custom:${string}`;
+export type SheetTabKey = FixedTabKey | CustomTabKey;
+
+export const customTabKey = (id: string): CustomTabKey => `custom:${id}`;
+export const isCustomTab = (key: string): key is CustomTabKey => key.startsWith("custom:");
+
+const tabKeySchema = z.union([z.enum(sheetTabKeys), z.templateLiteral(["custom:", z.uuid()])]);
 
 export type SheetTabsState = {
   open: SheetTabKey[];
@@ -21,11 +29,8 @@ export type SheetTabsState = {
 export const DEFAULT_TABS: SheetTabsState = { open: ["stats"], panes: ["stats"] };
 
 const storedTabs = z.object({
-  open: z.array(z.enum(sheetTabKeys)).min(1),
-  panes: z.union([
-    z.tuple([z.enum(sheetTabKeys)]),
-    z.tuple([z.enum(sheetTabKeys), z.enum(sheetTabKeys)]),
-  ]),
+  open: z.array(tabKeySchema).min(1),
+  panes: z.union([z.tuple([tabKeySchema]), z.tuple([tabKeySchema, tabKeySchema])]),
 });
 
 export function tabsStorageKey(sheetId: string): string {

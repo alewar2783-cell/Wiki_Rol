@@ -7,6 +7,7 @@ import type { SheetField, SheetModule } from "@/lib/sheets/variables";
 import { type ModuleContext, SheetModuleView } from "../sheet-module";
 import { ConvertForm } from "./convert-form";
 import { DeletedItems } from "./deleted-items";
+import { EquipmentEffects } from "./equipment-effects";
 import { EquippedSlots } from "./equipped-slots";
 import type { ItemChange } from "./item-changes";
 import { ItemsTable } from "./items-table";
@@ -76,6 +77,14 @@ export function InventoryTab({
           {context.canEdit && coins.length >= 2 && (
             <ConvertForm worldSlug={worldSlug} sheetId={sheetId} coins={coins} />
           )}
+        </section>
+      )}
+      {context.effects && items.some((item) => item.equipped) && (
+        <section aria-label={es.inventory.equipmentEffects} className="flex flex-col gap-1">
+          <h2 className="font-display text-wiki-title text-lg font-semibold">
+            {es.inventory.equipmentEffects}
+          </h2>
+          <EquipmentEffects items={items} context={context} />
         </section>
       )}
       <EquippedSlots modules={others} fields={fields} items={items} context={context} />
