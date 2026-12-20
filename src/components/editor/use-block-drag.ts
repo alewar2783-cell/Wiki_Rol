@@ -46,6 +46,10 @@ type Session = {
   row: Element;
   scroller: HTMLElement | null;
   raf: number;
+  /** Cada borde solo desplaza la página después de que el puntero haya estado fuera de su franja: así un
+   * arrastre que empieza pegado al borde (el asa de un bloque de abajo) no se va solo antes de moverse. */
+  armedTop: boolean;
+  armedBottom: boolean;
 };
 
 export function useBlockDrag(onDrop: (dragId: string, target: DropTarget) => void) {
@@ -125,6 +129,8 @@ export function useBlockDrag(onDrop: (dragId: string, target: DropTarget) => voi
       row,
       scroller: scrollParent(root),
       raf: 0,
+      armedTop: false,
+      armedBottom: false,
     };
     session.current = current;
 
@@ -134,10 +140,13 @@ export function useBlockDrag(onDrop: (dragId: string, target: DropTarget) => voi
       const viewBottom = current.scroller
         ? current.scroller.getBoundingClientRect().bottom
         : window.innerHeight;
+      const inTop = current.y < viewTop + SCROLL_EDGE;
+      const inBottom = current.y > viewBottom - SCROLL_EDGE;
+      if (!inTop) current.armedTop = true;
+      if (!inBottom) current.armedBottom = true;
       let dy = 0;
-      if (current.y < viewTop + SCROLL_EDGE)
-        dy = -Math.ceil((viewTop + SCROLL_EDGE - current.y) / 4);
-      else if (current.y > viewBottom - SCROLL_EDGE)
+      if (inTop && current.armedTop) dy = -Math.ceil((viewTop + SCROLL_EDGE - current.y) / 4);
+      else if (inBottom && current.armedBottom)
         dy = Math.ceil((current.y - (viewBottom - SCROLL_EDGE)) / 4);
       if (dy !== 0) {
         if (current.scroller) current.scroller.scrollTop += dy;
