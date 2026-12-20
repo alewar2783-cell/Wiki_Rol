@@ -179,3 +179,76 @@ export async function uploadNotionPhoto(formData: FormData): Promise<NotionPhoto
   if (result.error !== null) return failure(result.error);
   return { ok: true, assetId: result.image.assetId };
 }
+
+export type MovePageForImages = {
+  id: string;
+  title: string;
+  /** Cuántas imágenes tiene ya la página. */
+  images: number;
+  /** La posición del último bloque de arriba (para escribir después). */
+  last: string | null;
+};
+
+/**
+ * Las páginas de una mudanza ya hecha cuyo título está en `titles`, con lo que hace falta para sumarles
+ * imágenes después (Obsidian guarda las fotos en otra carpeta). Solo mira lo que cuelga de la carpeta de la mudanza.
+ */
+export async function findMovePagesForImages(input: {
+  worldSlug: string;
+  sheetId: string;
+  moveId: string;
+  titles: string[];
+}): Promise<{ ok: true; pages: MovePageForImages[] } | { ok: false; error: string }> {
+  const parsed = z
+    .object({ moveId: z.uuid(), titles: z.array(z.string().max(200)).max(2000) })
+    .safeParse(input);
+  if (!parsed.success) return failure(texts.generic);
+  const ctx = await owner(input.worldSlug, input.sheetId);
+  if (!ctx.ok) return ctx;
+  const { supabase, world } = ctx;
+  // Lo que cuelga de la carpeta de la mudanza, nivel por nivel
+  const wanted = new Set(parsed.data.titles);
+  const found: { id: string; title: string; created_at: string }[] = [];
+  let level = [parsed.data.moveId];
+  for (let depth = 0; depth < 12 && level.length > 0; depth++) {
+    const next: string[] = [];
+    for (let i = 0; i < level.length; i += 50) {
+      const { data } = await supabase
+        .from("pages")
+        .select("id,title,created_at")
+        .eq("world_id", world.id)
+        .is("deleted_at", null)
+        .in("parent_id", level.slice(i, i + 50));
+      for (const row of data ?? []) {
+        next.push(row.id);
+        if (wanted.has(row.title)) found.push(row);
+      }
+    }
+    level = next;
+  }
+  found.sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const pages: MovePageForImages[] = [];
+  for (const row of found) {
+    const { count } = await supabase
+      .from("blocks")
+      .select("id", { count: "exact", head: true })
+      .eq("page_id", row.id)
+      .eq("type", "image")
+      .is("deleted_at", null);
+    const { data: last } = await supabase
+      .from("blocks")
+      .select("position")
+      .eq("page_id", row.id)
+      .is("parent_block_id", null)
+      .is("deleted_at", null)
+      .order("position", { ascending: false })
+      .limit(1);
+    pages.push({
+      id: row.id,
+      title: row.title,
+      images: count ?? 0,
+      last: last?.[0]?.position ?? null,
+    });
+  }
+  return { ok: true, pages };
+}

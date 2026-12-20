@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { generateKeyBetween } from "fractional-indexing";
 import { useMemo, useRef, useState } from "react";
 import { es } from "@/i18n/es";
 import { compressImage } from "@/lib/images/compress-to-webp";
@@ -16,6 +17,7 @@ import { buildPlan } from "@/lib/notion-import/plan";
 import { fichaText } from "@/lib/notion-import/text";
 import type { Entry } from "@/lib/notion-import/types";
 import { buildNotionSheetPlan } from "@/lib/notion-import/sheet";
+import { readFolder } from "@/lib/notion-import/read";
 import { buildObsidianPlan } from "@/lib/obsidian-import/vault";
 import { pageHref } from "@/lib/page-path";
 import {
@@ -28,6 +30,7 @@ import {
 import { applyBlockOps } from "@/server/actions/blocks";
 import { connect, createBoard, deleteBoard, place } from "@/server/actions/boards";
 import {
+  findMovePagesForImages,
   importNotionBatch,
   listNotionImports,
   type NotionImportItem,
@@ -68,7 +71,8 @@ type Phase =
       itemsFailed: number;
       boards: number;
       boardsFailed: number;
-    };
+    }
+  | { name: "images"; added: number; pages: number; skipped: number; notFound: number };
 const OPS_PER_CALL = 150;
 
 /** Las partes de una mudanza, juntas, de la más nueva a la más vieja. */
@@ -115,12 +119,17 @@ export function NotionImport({
   const t = useMemo(() => (obsidian ? { ...notionT, ...notionT.obsidian } : notionT), [obsidian]);
   const reviewTexts = obsidian ? notionT.obsidian.review : undefined;
   // Las dos herramientas arman lo mismo: páginas, objetos y el archivo de la ficha
+  // Obsidian guarda las imágenes en otra carpeta (adjuntos): se puede sumar al elegirla
+  const [attachments, setAttachments] = useState<Entry[]>([]);
+  const [attachmentsError, setAttachmentsError] = useState(false);
+  // Si se sube la bóveda entera: cuál de sus carpetas se trae
+  const [only, setOnly] = useState("");
   const built = useMemo(() => {
     if (!entries) return null;
     return obsidian
-      ? buildObsidianPlan(entries, { sheetId })
+      ? buildObsidianPlan(entries, { sheetId, attachments, only })
       : buildNotionSheetPlan(buildPlan(entries), sheetId);
-  }, [entries, obsidian, sheetId]);
+  }, [entries, obsidian, sheetId, attachments, only]);
   const basePlan = built?.plan ?? null;
   const templateRows = built && "templateRows" in built ? Number(built.templateRows) : 0;
   // Los textos de la ficha y los objetos: los de Obsidian o los de Notion (mismas claves)
@@ -190,14 +199,21 @@ export function NotionImport({
     plan.pages.length > MAX_PAGES ||
     plan.pages.length === 0;
 
-  async function uploadPhotos() {
+  /** Sube las fotos del plan (o solo las de `onlyPaths`) ya achicadas; las que no suben quedan avisadas. */
+  async function uploadPhotos(onlyPaths?: Set<string>) {
     if (!plan || !entries) return null;
-    const byPath = new Map(entries.map((e) => [e.path, e]));
+    // Obsidian: los bytes salen de la lectura de la bóveda (con los adjuntos); Notion: de los archivos
+    const byPath = new Map<string, { data: Uint8Array }>(
+      built && "bytes" in built
+        ? [...built.bytes].map(([path, data]) => [path, { data }])
+        : entries.map((e) => [e.path, e]),
+    );
+    const assets = plan.assets.filter((a) => !onlyPaths || onlyPaths.has(a.path));
     let at = 0;
-    for (const asset of plan.assets) {
+    for (const asset of assets) {
       at++;
       if (assetIds.current.has(asset.path)) continue;
-      setPhase({ name: "running", text: t.working.photos(at, plan.assets.length) });
+      setPhase({ name: "running", text: t.working.photos(at, assets.length) });
       const entry = byPath.get(asset.path);
       if (!entry) continue;
       try {
@@ -221,6 +237,93 @@ export function NotionImport({
       }
     }
     return assetIds.current;
+  }
+
+  /** Elegir la carpeta de adjuntos de Obsidian: solo se leen sus imágenes. */
+  async function pickAttachments(files: File[]) {
+    setAttachmentsError(false);
+    const images = files.filter((f) => /\.(png|jpe?g|gif|webp|avif|bmp)$/i.test(f.name));
+    if (images.length === 0) {
+      setAttachmentsError(true);
+      return;
+    }
+    try {
+      setAttachments(await readFolder(images));
+    } catch {
+      setAttachmentsError(true);
+    }
+  }
+
+  /** Obsidian: suma solo las imágenes que vienen de afuera a la mudanza ya hecha, sin repetir nada. */
+  async function addImagesOnly(moveId: string) {
+    if (!built || !("imagePatches" in built)) return;
+    const patches = built.imagePatches;
+    try {
+      const paths = new Set(patches.flatMap((p) => p.blocks.map((b) => b.assetPath!)));
+      const ids = await uploadPhotos(paths);
+      if (!ids) return;
+      setPhase({ name: "running", text: notionT.obsidian.addingImages(0, patches.length) });
+      const found = await findMovePagesForImages({
+        worldSlug,
+        sheetId,
+        moveId,
+        titles: [...new Set(patches.map((p) => p.title))],
+      });
+      if (!found.ok) {
+        setPhase({ name: "stopped", error: found.error });
+        return;
+      }
+      // Las páginas con el mismo título se emparejan en el orden en que se crearon
+      const byTitle = new Map<string, typeof found.pages>();
+      for (const page of found.pages)
+        byTitle.set(page.title, [...(byTitle.get(page.title) ?? []), page]);
+      const used = new Map<string, number>();
+      let added = 0;
+      let pagesDone = 0;
+      let skipped = 0;
+      let notFound = 0;
+      for (const [at, patch] of patches.entries()) {
+        setPhase({ name: "running", text: notionT.obsidian.addingImages(at + 1, patches.length) });
+        const n = used.get(patch.title) ?? 0;
+        used.set(patch.title, n + 1);
+        const existing = byTitle.get(patch.title)?.[n];
+        if (!existing) {
+          notFound++;
+          continue;
+        }
+        // Si ya tiene todas sus imágenes (se corrió antes), no se repite
+        if (existing.images >= patch.total) {
+          skipped++;
+          continue;
+        }
+        let last = existing.last;
+        const ops: Record<string, unknown>[] = [];
+        for (const block of patch.blocks) {
+          const asset = ids.get(block.assetPath!);
+          if (!asset) continue;
+          last = generateKeyBetween(last, null);
+          ops.push({
+            op: "insert",
+            id: crypto.randomUUID(),
+            parent_id: null,
+            type: "image",
+            content: { ...block.content, asset_id: asset },
+            position: last,
+          });
+        }
+        if (ops.length === 0) continue;
+        const result = await applyBlockOps(existing.id, ops);
+        if (result.error) {
+          setPhase({ name: "stopped", error: result.error });
+          return;
+        }
+        added += ops.length;
+        pagesDone++;
+      }
+      setPhase({ name: "images", added, pages: pagesDone, skipped, notFound });
+    } catch {
+      setPhase({ name: "stopped", error: t.errors.generic });
+    }
   }
 
   async function start() {
@@ -434,6 +537,87 @@ export function NotionImport({
                 : o.noSheet}
             </p>
           }
+          {built && "missingImages" in built && (
+            <>
+              {built.folders.length > 1 && (
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="obsidian-only" className="text-sm font-semibold">
+                    {notionT.obsidian.pickFolderTitle}
+                  </label>
+                  <p className="text-wiki-muted text-sm">{notionT.obsidian.pickFolderHint}</p>
+                  <select
+                    id="obsidian-only"
+                    value={only}
+                    onChange={(event) => setOnly(event.target.value)}
+                    className="border-wiki-border bg-wiki-bg rounded-wiki min-h-11 self-start border px-2 text-sm"
+                  >
+                    <option value="">{notionT.obsidian.pickFolderAll}</option>
+                    {built.folders.map((folder) => (
+                      <option key={folder} value={folder}>
+                        {folder}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              {(built.missingImages.length > 0 || attachments.length > 0) && (
+                <div className="flex flex-col gap-1">
+                  <p role="status" className="text-sm">
+                    {built.missingImages.length > 0
+                      ? attachments.length > 0
+                        ? notionT.obsidian.stillMissing(built.missingImages.length)
+                        : notionT.obsidian.missingImages(built.missingImages.length)
+                      : notionT.obsidian.attachmentsFound(attachments.length)}
+                  </p>
+                  {built.missingImages.length > 0 && (
+                    <details className="text-wiki-muted text-sm">
+                      <summary className="cursor-pointer">{built.missingImages.length}</summary>
+                      <ul className="list-disc pl-5">
+                        {built.missingImages.map((name) => (
+                          <li key={name}>{name}</li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
+                  <label className={`${button} cursor-pointer self-start`}>
+                    {notionT.obsidian.pickAttachments}
+                    <input
+                      type="file"
+                      className="sr-only"
+                      aria-label={notionT.obsidian.pickAttachments}
+                      // @ts-expect-error: elegir una carpeta entera (no está en los tipos de React)
+                      webkitdirectory=""
+                      multiple
+                      onChange={(event) => {
+                        const files = Array.from(event.target.files ?? []);
+                        event.target.value = "";
+                        if (files.length) void pickAttachments(files);
+                      }}
+                    />
+                  </label>
+                  {attachmentsError && (
+                    <p role="alert" className="text-wiki-danger text-sm">
+                      {notionT.obsidian.noImagesThere}
+                    </p>
+                  )}
+                </div>
+              )}
+              {built.imagePatches.length > 0 && history.some((m) => m.live.length > 0) && (
+                <div className="flex flex-col gap-1">
+                  <button
+                    type="button"
+                    className={`${button} self-start`}
+                    onClick={() =>
+                      void addImagesOnly(history.find((m) => m.live.length > 0)!.moveId)
+                    }
+                  >
+                    {notionT.obsidian.addImagesOnly}
+                  </button>
+                  <p className="text-wiki-muted text-sm">{notionT.obsidian.addImagesHint}</p>
+                </div>
+              )}
+            </>
+          )}
           {plan.assets.length > PHOTO_LIMIT && (
             <p role="alert" className="text-wiki-danger text-sm">
               {t.tooManyPhotos(plan.assets.length, PHOTO_LIMIT)}
@@ -570,6 +754,26 @@ export function NotionImport({
               {t.cancel}
             </button>
           </div>
+        </div>
+      )}
+      {phase.name === "images" && (
+        <div className="flex flex-col gap-2">
+          <p role="status" className="text-sm font-semibold">
+            {notionT.obsidian.imagesDone(phase.added, phase.pages)}
+          </p>
+          {phase.skipped > 0 && (
+            <p className="text-wiki-muted text-sm">
+              {notionT.obsidian.imagesSkipped(phase.skipped)}
+            </p>
+          )}
+          {phase.notFound > 0 && (
+            <p role="alert" className="text-wiki-danger text-sm">
+              {notionT.obsidian.imagesNotFound(phase.notFound)}
+            </p>
+          )}
+          <button type="button" className={`${button} self-start`} onClick={onClose}>
+            {t.another}
+          </button>
         </div>
       )}
       {phase.name === "done" && (

@@ -1,4 +1,5 @@
 import { generateKeyBetween } from "fractional-indexing";
+import { flattenFolders } from "@/lib/import-tree/flatten";
 import { normalizePath } from "@/lib/notion-import/names";
 import type {
   AssetDraft,
@@ -60,7 +61,10 @@ export type VaultFile = {
 };
 
 /** Lo que la lectura de la bóveda espera: las notas con su encabezado y los lienzos. Las fotos van aparte. */
-export function readVault(rawEntries: Entry[]) {
+export function readVault(
+  rawEntries: Entry[],
+  options: { attachments?: Entry[]; only?: string } = {},
+) {
   let entries = rawEntries
     .map((e) => ({ path: normalizePath(e.path), data: e.data }))
     // Lo oculto (.obsidian, .trash, .git…) no es contenido
@@ -69,6 +73,33 @@ export function readVault(rawEntries: Entry[]) {
   const firsts = new Set(entries.map((e) => e.path.split("/")[0]));
   if (firsts.size === 1 && entries.every((e) => e.path.includes("/"))) {
     entries = entries.map((e) => ({ ...e, path: e.path.split("/").slice(1).join("/") }));
+  }
+  // Las carpetas de más arriba que tienen notas: sirven para elegir cuál traer si se sube la bóveda entera
+  const folderSet = new Set<string>();
+  for (const e of entries)
+    if (e.path.toLowerCase().endsWith(".md") && e.path.includes("/"))
+      folderSet.add(e.path.split("/")[0]!);
+  const folders = [...folderSet].sort((a, b) => a.localeCompare(b, "es"));
+  // Las imágenes que no están dentro de lo que se trae (la carpeta de adjuntos, o el resto de la bóveda)
+  const external = new Set<string>();
+  const only = options.only ? normalizePath(options.only).replace(/\/$/, "") : "";
+  if (only) {
+    entries = entries.flatMap((e) => {
+      const inside = e.path.startsWith(`${only}/`);
+      const isImage = extOf(e.path) in IMAGE_MIME;
+      if (inside) return [{ ...e, path: e.path.slice(only.length + 1) }];
+      if (isImage) {
+        external.add(e.path);
+        return [e];
+      }
+      return [];
+    });
+  }
+  for (const att of options.attachments ?? []) {
+    const path = `adjuntos/${normalizePath(att.path).split("/").pop()}`;
+    if (!(extOf(path) in IMAGE_MIME) || entries.some((e) => e.path === path)) continue;
+    external.add(path);
+    entries.push({ path, data: att.data });
   }
   const files: VaultFile[] = [];
   const bytes = new Map<string, Uint8Array>();
@@ -91,7 +122,7 @@ export function readVault(rawEntries: Entry[]) {
     files.push(file);
   }
   files.sort((a, b) => a.rel.localeCompare(b.rel, "es", { numeric: true }));
-  return { files, bytes };
+  return { files, bytes, external, folders };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -127,6 +158,20 @@ export type ObsidianPlan = {
   fichaSummary: { values: number; created: number; notes: number } | null;
   /** Los lienzos de Obsidian, listos para armarse como tableros (solo el GM puede crearlos). */
   boards: ObsidianBoard[];
+  /** Nombres de las imágenes que las notas piden y no se encontraron (sin repetir). */
+  missingImages: string[];
+  /** Las carpetas de más arriba que tienen notas (para elegir cuál traer si se sube la bóveda entera). */
+  folders: string[];
+  /** Los bytes de las imágenes, por la ruta que usa el plan (`assets[].path`). */
+  bytes: Map<string, Uint8Array>;
+  /** Por página, las imágenes que vienen de afuera (adjuntos): para sumarlas a una importación ya hecha. */
+  imagePatches: {
+    pageKey: string;
+    title: string;
+    /** Todas las imágenes de la página en el plan, y de ellas las que vienen de afuera. */
+    total: number;
+    blocks: BlockDraft[];
+  }[];
 };
 
 export type ObsidianBoard = {
@@ -250,9 +295,9 @@ const CONTEOS: Record<string, ReviewItem["kind"]> = {
 /** Lee la bóveda y arma todo lo que se va a traer, sin guardar nada. */
 export function buildObsidianPlan(
   entries: Entry[],
-  options: { sheetId?: string } = {},
+  options: { sheetId?: string; attachments?: Entry[]; only?: string } = {},
 ): ObsidianPlan {
-  const { files, bytes } = readVault(entries);
+  const { files, bytes, external, folders } = readVault(entries, options);
   const vault = { raiz: "", nombre: "", archivos: files };
   const raw = planificar(vault, { web: true }) as unknown as Raw;
 
@@ -262,7 +307,7 @@ export function buildObsidianPlan(
     lostAnchors++;
   };
 
-  const pages: PageDraft[] = raw.paginas.map((page, order) => {
+  const drafted: PageDraft[] = raw.paginas.map((page, order) => {
     const blocks: BlockDraft[] = [];
     flatten(page.bloques as Nested[], null, blocks, lostAnchor);
     return {
@@ -275,6 +320,10 @@ export function buildObsidianPlan(
       blocks,
       properties: [],
     };
+  });
+  // Ordenado: sin carpetas que solo guardan una cosa ni la raíz repetida (lo de «Original de Obsidian» se deja)
+  const { pages, removed } = flattenFolders(drafted, {
+    keep: (page) => page.title === "Original de Obsidian",
   });
   for (const page of raw.paginas as { titulo: string; alias: string[] }[]) {
     for (const alias of page.alias)
@@ -290,6 +339,13 @@ export function buildObsidianPlan(
           (assetPages.get(block.assetPath) ?? new Set()).add(page.key),
         );
       }
+  const imagePatches = pages
+    .map((page) => {
+      const images = page.blocks.filter((b) => b.type === "image" && b.assetPath);
+      const outside = images.filter((b) => external.has(b.assetPath!));
+      return { pageKey: page.key, title: page.title, total: images.length, blocks: outside };
+    })
+    .filter((patch) => patch.blocks.length > 0);
   const assets: AssetDraft[] = [...assetPages].map(([path, keys]) => ({
     path,
     bytes: bytes.get(path)?.byteLength ?? 0,
@@ -312,6 +368,17 @@ export function buildObsidianPlan(
   for (const w of raw.avisosObjetos as { objeto: string; tipo: string }[]) {
     review.push({ kind: "objeto_ajustado", detail: w.objeto });
   }
+
+  const missingImages = [
+    ...new Set(
+      (raw.avisos.detalle as { tipo: string; detalle: string }[])
+        .filter(
+          (d) =>
+            d.tipo === "imagen_sin_archivo" && d.detalle && !/^(markdown|externa)$/.test(d.detalle),
+        )
+        .map((d) => d.detalle.split("/").pop()!.split("|")[0]!),
+    ),
+  ];
 
   const items: ObsidianItem[] = raw.objetos.map((o) => ({
     name: o.nombre,
@@ -370,16 +437,23 @@ export function buildObsidianPlan(
     items,
     ficha,
     fichaSummary,
+    missingImages,
+    folders,
+    bytes,
+    imagePatches,
     boards: raw.lienzos
       .filter((l) => l.nodos.length > 0)
       .map((l) => ({
         name: l.nombre,
-        nodes: l.nodos.map((n) => ({
-          id: n.id,
-          ...(n.pageId ? { pageKey: n.pageId } : { note: n.nota }),
-          x: n.x,
-          y: n.y,
-        })),
+        // Una tarjeta que apuntaba a una carpeta que ya no se crea se va (con sus conexiones)
+        nodes: l.nodos
+          .filter((n) => !n.pageId || !removed.has(n.pageId))
+          .map((n) => ({
+            id: n.id,
+            ...(n.pageId ? { pageKey: n.pageId } : { note: n.nota }),
+            x: n.x,
+            y: n.y,
+          })),
         edges: l.conexiones.map((c) => ({
           from: c.desde,
           to: c.hacia,
