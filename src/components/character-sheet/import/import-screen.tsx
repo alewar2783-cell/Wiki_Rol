@@ -140,6 +140,7 @@ export function ImportScreen({
   targets,
   initialHistory,
   initialNotion,
+  imagesMode = false,
 }: {
   worldSlug: string;
   worldId: string;
@@ -147,6 +148,8 @@ export function ImportScreen({
   targets: ImportTarget[];
   initialHistory: ImportHistoryItem[];
   initialNotion: NotionImportItem[];
+  /** Se abrió desde «Traer imágenes que faltan». */
+  imagesMode?: boolean;
 }) {
   // Si lo que se sube es una descarga de Notion, se sigue por el camino de la mudanza
   const [notionEntries, setNotionEntries] = useState<Entry[] | null>(null);
@@ -376,6 +379,7 @@ export function ImportScreen({
           sheetId={sheetId}
           entries={notionEntries}
           source={moveSource}
+          imagesOnly={imagesMode && moveSource === "obsidian"}
           onSheet={(fileText) => {
             // La ficha de Obsidian sigue por la pantalla de siempre: se ve qué cambia antes de guardar
             void closeNotion();
