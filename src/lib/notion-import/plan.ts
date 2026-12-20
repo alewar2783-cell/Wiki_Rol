@@ -112,7 +112,7 @@ export function buildPlan(rawEntries: Entry[]): ImportPlan {
   // 3) El padre de cada página: la página con el mismo nombre que su carpeta, o una carpeta nueva
   const parentOfDir = (dir: string): string | null => {
     if (dir === "") return null;
-    for (const candidate of [`${dir}.md`, `${dir}.csv`]) {
+    for (const candidate of [`${dir}.md`, `${dir}_all.csv`, `${dir}.csv`]) {
       if (pages.has(candidate)) return candidate;
     }
     if (!pages.has(dir)) {
@@ -191,6 +191,28 @@ export function buildPlan(rawEntries: Entry[]): ImportPlan {
     const page = pages.get(table.path)!;
     page.title = page.title.slice(0, MAX_TITLE);
     page.blocks = tableBlocks(table, page.key, review);
+  }
+
+  // 4b) Las plantillas vacías de Notion («Nuevo objeto», «Sin título») no se traen: se avisan
+  const PLACEHOLDER = /^(nuev[oa]s?\b|new\b|sin t[ií]tulo$|untitled$)/i;
+  const DEFAULT_CELL = /^(1|0|no|-)?$/i;
+  const isTemplateRow = (row: string[]) =>
+    PLACEHOLDER.test(row[0]?.trim() ?? "") &&
+    row.slice(1).every((c) => DEFAULT_CELL.test(c.trim()));
+  const parentKeys = new Set([...pages.values()].map((p) => p.parentKey));
+  for (const table of [...tables]) {
+    if (table.rows.length > 0 && !table.rows.every(isTemplateRow)) continue;
+    pages.delete(table.path);
+    tables.splice(tables.indexOf(table), 1);
+    review.push({ kind: "plantilla", detail: table.title });
+  }
+  for (const page of [...pages.values()]) {
+    if (page.kind !== "page" || parentKeys.has(page.key) || !PLACEHOLDER.test(page.title)) continue;
+    const isRow = page.parentKey !== null && page.parentKey.toLowerCase().endsWith(".csv");
+    if (page.blocks.length === 0 || isRow) {
+      pages.delete(page.key);
+      review.push({ kind: "plantilla", detail: page.title });
+    }
   }
 
   // 5) Lo que no entra: nada se descarta en silencio

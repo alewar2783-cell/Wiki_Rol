@@ -1,0 +1,179 @@
+import { armarFicha } from "@/lib/obsidian-import/ficha.mjs";
+import { claveCampo, normalizar } from "@/lib/obsidian-import/texto.mjs";
+import type { ImportPlan, PageDraft, TableDraft } from "./types";
+
+// De lo que se leyó de Notion a LA FICHA: estadísticas, dinero, datos básicos, habilidades e inventario.
+// Todo mecánico (sin IA): se reconocen por el título de la página, como las nombra Notion. La IA del
+// jugador solo ayuda en lo dudoso (ver map.ts); la ficha se llena igual sin ella.
+
+export type SheetItemDraft = {
+  name: string;
+  quantity: number;
+  types: string[];
+  rarity: string | null;
+  equipped: boolean;
+  uses: number | null;
+  description: string;
+};
+
+export type SheetPlan = {
+  /** El archivo para la pantalla de importar la ficha (`wikirol-ficha/1`), o null si no hay nada que pasar. */
+  file: Record<string, unknown> | null;
+  summary: { values: number; created: number; notes: number } | null;
+  items: SheetItemDraft[];
+  /** Cuántas filas del inventario eran la plantilla vacía de Notion («Nuevo objeto»). */
+  templateRows: number;
+  /** Las páginas que se leyeron para armar la ficha (siguen existiendo como páginas). */
+  sourceTitles: string[];
+};
+
+const MAX_NOTE = 20_000;
+
+const titleIs = (page: PageDraft, ...names: string[]) =>
+  page.kind === "page" && page.source !== undefined && names.includes(normalizar(page.title));
+
+/** «> Platino» + un recuadro con el número (así exporta Notion el dinero) → «Platino: 0». */
+function economyLines(source: string): string {
+  const lines: string[] = [];
+  const re = />\s*([^\n>]{1,40})\n(?:>\s*\n)?\s*<aside>([\s\S]*?)<\/aside>/g;
+  for (const match of source.matchAll(re)) {
+    const value = match[2]!
+      .split("\n")
+      .map((l) => l.trim())
+      .filter((l) => l !== "" && !l.startsWith("<"))
+      .pop();
+    if (value) lines.push(`${match[1]!.trim()}: ${value}`);
+  }
+  return lines.join("\n");
+}
+
+const YES = /^(si|sí|yes|true|x|✓|✔|1)$/i;
+const TEMPLATE_NAME = /^(nuev[oa]s?\b|new\b|sin titulo|untitled)/;
+
+/** Las filas del inventario: la tabla con «Objeto» (o «Nombre») y «Cantidad». */
+export function inventoryItems(tables: TableDraft[]): {
+  items: SheetItemDraft[];
+  templateRows: number;
+} {
+  const items: SheetItemDraft[] = [];
+  let templateRows = 0;
+  for (const table of tables) {
+    const columns = table.columns.map((c) => normalizar(c));
+    const name = columns.findIndex((c) => ["objeto", "nombre", "item", "articulo"].includes(c));
+    const quantity = columns.indexOf("cantidad");
+    if (name < 0 || quantity < 0) continue;
+    const at = (names: string[]) => columns.findIndex((c) => names.includes(c));
+    const typeCol = at(["tipo", "tipos"]);
+    const rarityCol = at(["rareza"]);
+    const equippedCol = at(["equipado"]);
+    const usesCol = at(["usos"]);
+    const descCol = at(["descripcion", "efectos", "efecto"]);
+    for (const row of table.rows) {
+      const cell = (i: number) => (i >= 0 ? (row[i] ?? "").trim() : "");
+      const title = cell(name);
+      if (title === "") continue;
+      const otherData = [typeCol, rarityCol, usesCol, descCol].some((i) => cell(i) !== "");
+      if (TEMPLATE_NAME.test(normalizar(title)) && !otherData && !YES.test(cell(equippedCol))) {
+        templateRows++;
+        continue;
+      }
+      const qty = Number(cell(quantity).replace(",", "."));
+      const uses = Number(cell(usesCol));
+      items.push({
+        name: title.slice(0, 120),
+        quantity: Number.isInteger(qty) && qty >= 0 && qty <= 1_000_000 ? qty : 1,
+        types: cell(typeCol)
+          .split(",")
+          .map((t) => t.trim().slice(0, 60))
+          .filter(Boolean)
+          .slice(0, 40),
+        rarity: cell(rarityCol).slice(0, 60) || null,
+        equipped: YES.test(cell(equippedCol)),
+        uses: cell(usesCol) !== "" && Number.isInteger(uses) && uses >= 0 ? uses : null,
+        description: cell(descCol).slice(0, 2000),
+      });
+    }
+  }
+  return { items, templateRows };
+}
+
+/** Cada título de la página de habilidades pasa a una nota de la ficha. */
+function skillNotes(source: string): { titulo: string; texto: string }[] {
+  const parts = source.split(/^(?=#{2,3}\s)/m);
+  const notes: { titulo: string; texto: string }[] = [];
+  for (const part of parts) {
+    const head = /^#{2,3}\s+(.*)\n?/.exec(part);
+    if (!head) continue;
+    const text = part.slice(head[0].length).trim();
+    const title = head[1]!.replace(/[*_`]/g, "").trim();
+    if (title === "" || text === "") continue;
+    notes.push({ titulo: `Habilidad: ${title}`.slice(0, 120), texto: text.slice(0, MAX_NOTE) });
+  }
+  return notes;
+}
+
+export function buildSheetPlan(plan: ImportPlan, sheetId: string): SheetPlan {
+  const roots = plan.pages.filter((p) => p.parentKey === null && p.kind === "page" && p.source);
+  const find = (...names: string[]) => plan.pages.find((p) => titleIs(p, ...names));
+  const principal = roots.length === 1 ? roots[0]! : null;
+  const stats = find("estadisticas");
+  const basic = find("informacion basica");
+  const inventory = find("inventario");
+  const skills = find("habilidades y rasgos", "habilidades");
+  const found = inventoryItems(plan.tables);
+  const items = found.items;
+  // Un inventario que solo tenía la plantilla ya se descartó como tabla: cuenta igual
+  const templateRows =
+    found.templateRows +
+    plan.review.filter((r) => r.kind === "plantilla" && normalizar(r.detail ?? "") === "inventario")
+      .length;
+
+  const sources = {
+    principal: principal?.source ?? null,
+    estadisticas: stats?.source ?? null,
+    basica: basic?.source ?? null,
+    inventario: inventory?.source ? economyLines(inventory.source) : null,
+  };
+  const empty: SheetPlan = { file: null, summary: null, items, templateRows, sourceTitles: [] };
+  if (!stats && !basic && !inventory && !skills) return empty;
+
+  const built = armarFicha(sources, { fichaId: sheetId }) as unknown as {
+    archivo: {
+      formato: string;
+      ficha_id: string;
+      valores: Record<string, unknown>;
+      nuevos: { nombre: string; modulo?: string }[];
+      notas: { titulo: string; texto: string }[];
+    };
+    resumen: { valores: number; nuevos: number; notas: number };
+  };
+  const notes = [...built.archivo.notas, ...(skills?.source ? skillNotes(skills.source) : [])];
+  if (built.resumen.valores === 0 && built.archivo.nuevos.length === 0 && notes.length === 0) {
+    return empty;
+  }
+  const file = {
+    formato: built.archivo.formato,
+    ficha_id: sheetId,
+    valores: built.archivo.valores,
+    // El formato público no lleva «modulo»; el «ref» hace que repetir no duplique campos
+    nuevos: built.archivo.nuevos.map((field) => {
+      const rest = { ...field };
+      delete rest.modulo;
+      return { ref: `notion_${claveCampo(rest.nombre)}`, ...rest };
+    }),
+    notas: notes.slice(0, 190),
+  };
+  return {
+    file,
+    summary: {
+      values: built.resumen.valores,
+      created: file.nuevos.length,
+      notes: file.notas.length,
+    },
+    items,
+    templateRows,
+    sourceTitles: [stats, basic, inventory, skills]
+      .filter((p): p is PageDraft => Boolean(p))
+      .map((p) => p.title),
+  };
+}

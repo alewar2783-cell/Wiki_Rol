@@ -195,12 +195,12 @@ export function ImportScreen({
     }
   }
 
-  async function onPreview() {
-    if (text.trim() === "") {
+  async function onPreview(source: string = text) {
+    if (source.trim() === "") {
       setError(t.errors.empty);
       return;
     }
-    const parsed = parseAiResponse(text, { sheetId, targets });
+    const parsed = parseAiResponse(source, { sheetId, targets });
     if (!parsed.ok) {
       setError(importErrorMessage(parsed, es.sheetAi.errors));
       return;
@@ -344,6 +344,12 @@ export function ImportScreen({
           entries={notionEntries}
           initialItems={notionItems}
           onClose={closeNotion}
+          onSheet={(fileText) => {
+            // La ficha sigue por la pantalla de siempre: se ve qué cambia antes de guardar
+            void closeNotion();
+            setText(fileText);
+            void onPreview(fileText);
+          }}
         />
       </div>
     );
@@ -366,7 +372,7 @@ export function ImportScreen({
         undone={undone}
         onText={setText}
         onFile={onFile}
-        onPreview={onPreview}
+        onPreview={() => onPreview()}
         onClear={reset}
         onTogglePick={(id) => setPicks((current) => toggle(current, id))}
         onToggleReview={(id) => setReviewPicks((current) => toggle(current, id))}

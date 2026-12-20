@@ -268,7 +268,10 @@ function parseBlocks(lines: string[], links: LinkResolver): BlockDraft[] {
         for (let at = 0; at < grid.rows.length; at += TABLE_MAX_ROWS) {
           add(
             "table",
-            { header: at === 0 ? grid.header : false, rows: grid.rows.slice(at, at + TABLE_MAX_ROWS) },
+            {
+              header: at === 0 ? grid.header : false,
+              rows: grid.rows.slice(at, at + TABLE_MAX_ROWS),
+            },
             null,
           );
         }
@@ -367,7 +370,11 @@ type Add = (
   assetPath?: string,
 ) => number;
 
+/** Los íconos de adorno que Notion pone en sus recuadros («notion.com/icons/…»): no son una foto del jugador. */
+const NOTION_ICON = /^https:\/\/(?:www\.)?notion\.(?:com|so)\/icons\//i;
+
 function addImage(src: string, alt: string, links: LinkResolver, add: Add, parent: number | null) {
+  if (NOTION_ICON.test(src)) return;
   if (EXTERNAL.test(src)) {
     links.report("imagen_externa", src.slice(0, 80));
     add("paragraph", { rich: docFromLines([`[${alt || "imagen"}](${src})`], links) }, parent);

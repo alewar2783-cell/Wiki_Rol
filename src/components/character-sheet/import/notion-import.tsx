@@ -15,7 +15,14 @@ import {
 import { buildPlan } from "@/lib/notion-import/plan";
 import { fichaText } from "@/lib/notion-import/text";
 import type { Entry } from "@/lib/notion-import/types";
+import { buildSheetPlan } from "@/lib/notion-import/sheet";
 import { pageHref } from "@/lib/page-path";
+import {
+  createSheetItem,
+  deleteSheetItem,
+  setSheetItemEquipped,
+  updateSheetItem,
+} from "@/server/actions/inventory";
 import {
   importNotionBatch,
   listNotionImports,
@@ -49,7 +56,7 @@ type Phase =
   | { name: "preview" }
   | { name: "running"; text: string }
   | { name: "stopped"; error: string }
-  | { name: "done"; pages: number; moveId: string };
+  | { name: "done"; pages: number; moveId: string; items: number; itemsFailed: number };
 
 /** Las partes de una mudanza, juntas, de la más nueva a la más vieja. */
 function moves(items: NotionImportItem[]) {
@@ -75,6 +82,7 @@ export function NotionImport({
   entries,
   initialItems,
   onClose,
+  onSheet,
 }: {
   worldSlug: string;
   worldId: string;
@@ -83,8 +91,19 @@ export function NotionImport({
   entries: Entry[] | null;
   initialItems: NotionImportItem[];
   onClose: () => void;
+  /** Pasa el archivo de la ficha a la pantalla de importar la ficha (que muestra qué cambia antes de guardar). */
+  onSheet?: (fileText: string) => void;
 }) {
   const basePlan = useMemo(() => (entries ? buildPlan(entries) : null), [entries]);
+  // Lo que va a LA FICHA (estadísticas, dinero, habilidades, inventario): se reconoce sin IA
+  const sheetPlan = useMemo(
+    () => (basePlan ? buildSheetPlan(basePlan, sheetId) : null),
+    [basePlan, sheetId],
+  );
+  const createdItems = useRef<string[]>([]);
+  const itemsSent = useRef(0);
+  const itemsFailed = useRef(0);
+  const [removedItems, setRemovedItems] = useState(false);
   const [answer, setAnswer] = useState<MapAnswer | null>(null);
   const [mapText, setMapText] = useState("");
   const [mapError, setMapError] = useState<string | null>(null);
@@ -184,7 +203,7 @@ export function NotionImport({
       prepared.current ??= prepareMove(
         plan,
         ids,
-        `${es.notionImport.title} · ${new Date().toLocaleDateString("es")}`,
+        `${t.folderTitle} · ${new Date().toLocaleDateString("es")}`,
       );
       await sendFrom(sent.current);
     } catch {
@@ -214,7 +233,56 @@ export function NotionImport({
       sent.current = i + 1;
     }
     setItems(await listNotionImports({ worldSlug, sheetId }));
-    setPhase({ name: "done", pages: plan?.pages.length ?? 0, moveId: move.moveId });
+    if (!(await sendObjects())) return;
+    setPhase({
+      name: "done",
+      pages: plan?.pages.length ?? 0,
+      moveId: move.moveId,
+      items: createdItems.current.length,
+      itemsFailed: itemsFailed.current,
+    });
+  }
+
+  /** Los objetos del inventario van al inventario de la ficha (con tipo, rareza, equipado y usos). */
+  async function sendObjects(): Promise<boolean> {
+    const objects = sheetPlan?.items ?? [];
+    for (let i = itemsSent.current; i < objects.length; i++) {
+      const item = objects[i]!;
+      setPhase({ name: "running", text: t.working.items(i + 1, objects.length) });
+      const created = await createSheetItem({ worldSlug, sheetId, name: item.name });
+      if (!created.ok) {
+        if (createdItems.current.length === 0 && i === 0) {
+          setPhase({ name: "stopped", error: created.error });
+          return false;
+        }
+        itemsFailed.current++;
+        itemsSent.current = i + 1;
+        continue;
+      }
+      createdItems.current.push(created.id);
+      itemsSent.current = i + 1;
+      const patch = await updateSheetItem({
+        worldSlug,
+        itemId: created.id,
+        patch: {
+          quantity: item.quantity,
+          types: item.types,
+          description: item.description,
+          rarity: item.rarity,
+          ...(item.uses !== null ? { uses: item.uses } : {}),
+        },
+      });
+      if (!patch.ok) itemsFailed.current++;
+      if (item.equipped)
+        await setSheetItemEquipped({ worldSlug, itemId: created.id, equipped: true });
+    }
+    return true;
+  }
+
+  async function removeObjects() {
+    for (const itemId of createdItems.current) await deleteSheetItem({ worldSlug, itemId });
+    createdItems.current = [];
+    setRemovedItems(true);
   }
 
   async function undoMove(moveId: string) {
@@ -266,6 +334,25 @@ export function NotionImport({
             <p role="alert" className="text-wiki-danger text-sm">
               {t.tooManyPages(MAX_PAGES)}
             </p>
+          )}
+          {sheetPlan && (sheetPlan.summary || sheetPlan.items.length > 0) && (
+            <div className="flex flex-col gap-1 text-sm">
+              <h3 className="font-semibold">{t.sheet.title}</h3>
+              {sheetPlan.summary && (
+                <p>
+                  {t.sheet.fields(
+                    sheetPlan.summary.values,
+                    sheetPlan.summary.created,
+                    sheetPlan.summary.notes,
+                  )}
+                </p>
+              )}
+              {sheetPlan.items.length > 0 && <p>{t.sheet.items(sheetPlan.items.length)}</p>}
+              {sheetPlan.items.length === 0 && sheetPlan.templateRows > 0 && (
+                <p className="text-wiki-muted">{t.sheet.noItems}</p>
+              )}
+              <p className="text-wiki-muted">{t.sheet.hint}</p>
+            </div>
           )}
           <div>
             <h3 className="text-sm font-semibold">{t.whereTitle}</h3>
@@ -398,6 +485,33 @@ export function NotionImport({
           <p role="status" className="text-sm font-semibold">
             {t.done(phase.pages)}
           </p>
+          {phase.items > 0 && (
+            <p role="status" className="text-sm">
+              {removedItems ? t.sheet.removedItems : t.sheet.doneItems(phase.items)}
+            </p>
+          )}
+          {phase.itemsFailed > 0 && (
+            <p role="alert" className="text-wiki-danger text-sm">
+              {t.sheet.itemsFailed(phase.itemsFailed)}
+            </p>
+          )}
+          {phase.items > 0 && !removedItems && (
+            <button type="button" className={`${button} self-start`} onClick={removeObjects}>
+              {t.sheet.removeItems}
+            </button>
+          )}
+          {sheetPlan?.file && onSheet && (
+            <div className="flex flex-col gap-1">
+              <button
+                type="button"
+                className={`${primary} self-start`}
+                onClick={() => onSheet(JSON.stringify(sheetPlan.file, null, 2))}
+              >
+                {t.sheet.open}
+              </button>
+              <p className="text-wiki-muted text-sm">{t.sheet.openHint}</p>
+            </div>
+          )}
           {fichaPage && plan && (
             <div className="flex flex-col gap-1">
               <button

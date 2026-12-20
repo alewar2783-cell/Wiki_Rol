@@ -122,8 +122,8 @@ describe("buildPlan", () => {
     const folder = byTitle("Archivo");
     expect(folder.kind).toBe("folder");
     expect(byTitle("Nota suelta").parentKey).toBe(folder.key);
-    const db = plan.pages.find((p) => p.key.endsWith("c.csv"))!;
-    expect(byTitle("Espada").parentKey).toBe(`Objetos ${ID_C}.csv`);
+    const db = plan.pages.find((p) => p.key.endsWith("c_all.csv"))!;
+    expect(byTitle("Espada").parentKey).toBe(`Objetos ${ID_C}_all.csv`);
     expect(db.title).toBe("Objetos");
     // padres antes que hijos
     const index = (p: { key: string }) => plan.pages.findIndex((x) => x.key === p.key);
@@ -193,7 +193,6 @@ describe("buildPlan", () => {
         "enlace_a_archivo",
         "imagen_faltante",
         "imagen_externa",
-        "tabla",
         "base_de_datos",
         "csv_repetido",
         "archivo_ignorado",
@@ -209,11 +208,26 @@ describe("buildPlan", () => {
     expect(ignored).toBe(2); // el pdf y la imagen sin usar
   });
 
-  it("la tabla de la base entra como texto con sus filas completas", () => {
-    const db = plan.pages.find((p) => p.key === `Objetos ${ID_C}.csv`)!;
-    const code = String(db.blocks[0]!.content.code);
-    expect(code).toContain("Poción, roja");
+  it("la tabla de la base entra como tabla de verdad, de la versión completa, una sola vez", () => {
+    expect(plan.pages.filter((p) => p.title === "Objetos")).toHaveLength(1);
+    const db = plan.pages.find((p) => p.key === `Objetos ${ID_C}_all.csv`)!;
+    const rows = db.blocks[0]!.content.rows as string[][];
+    expect(db.blocks[0]!.type).toBe("table");
+    expect(rows[0]).toEqual(["Nombre", "Cantidad"]);
+    expect(rows[2]![0]).toBe("Poción, roja");
     expect(plan.tables.find((t) => t.path === db.key)?.rows).toHaveLength(2);
+  });
+
+  it("una tabla de Markdown pasa a tabla del editor, sin las marcas de negrita", () => {
+    const hero = plan.pages.find((p) => p.title === "Mi Héroe")!;
+    const table = hero.blocks.find((b) => b.type === "table")!;
+    expect(table.content.rows).toEqual([
+      ["Col", "Otra"],
+      ["a", "b"],
+    ]);
+    expect(hero.blocks.some((b) => b.type === "code" && b.content.language === "markdown")).toBe(
+      false,
+    );
   });
 
   it("lee las propiedades de una fila de base de datos", () => {
