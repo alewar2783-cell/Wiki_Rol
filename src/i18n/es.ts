@@ -469,6 +469,11 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
       created: "Campos nuevos",
       createdHint: "Datos que no estaban en tu ficha: se agregan como campos nuevos.",
       updated: "Campos que ya habías importado",
+      objects: "Objetos nuevos",
+      objectsHint:
+        "Van a tu inventario. Si traen texto largo, ese texto queda en la página del objeto.",
+      objectsUpdated: "Objetos que ya habías importado",
+      objectsUpdatedHint: "Ya están en tu inventario. Marca solo los que quieres cambiar.",
       notes: "Notas nuevas",
       notesHint: "Textos que van a la pestaña Notas, al final.",
       review: "Para revisar",
@@ -487,14 +492,39 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
     leaveOut: "Dejar fuera",
     noteTitle: (name: string) => `Para revisar: ${name}`,
     repeatedName: "Ya tienes un campo con ese nombre.",
+    units: (count: number) => (count === 1 ? "1 unidad" : `${count.toLocaleString("es")} unidades`),
+    equipped: "equipado",
+    uses: (count: number) => (count === 1 ? "1 uso" : `${count} usos`),
+    objectLabels: {
+      nombre: "Nombre",
+      cantidad: "Cantidad",
+      tipos: "Tipos",
+      rareza: "Rareza",
+      equipado: "Equipado",
+      usos: "Usos",
+      efectos: "Efecto",
+      espacio: "Espacio",
+      costo_espacio: "Lo que ocupa",
+    },
+    objectNotices: {
+      espacio_lleno: "No cabe en ese espacio de tu equipo: entra sin equipar.",
+      espacio_no_existe: "Tu ficha no tiene ese espacio de equipo: entra sin equipar.",
+      tipo_fuera_de_lista:
+        "Un tipo no está en la lista del mundo: se guarda igual, sin color. Si lo quieres con color, pídele al GM que lo agregue.",
+      rareza_fuera_de_lista:
+        "La rareza no está en la lista del mundo: se guarda igual, sin color. Si la quieres con color, pídele al GM que la agregue.",
+      cuerpo_no_cambia: "Este objeto ya tiene su texto escrito: no se cambia.",
+    },
     notePart: (chars: number) => `${chars.toLocaleString("es")} caracteres`,
     showMore: (count: number) => `Mostrar ${count} más`,
     nothing: "No hay nada para importar en esta parte.",
     apply: (count: number) => (count === 1 ? "Importar 1 cambio" : `Importar ${count} cambios`),
     applying: "Importando…",
     applyNext: "Importar y seguir con la siguiente tanda",
-    done: (fields: number, created: number, notes: number) =>
-      `Listo: ${fields} campos actualizados, ${created} campos nuevos y ${notes} notas.`,
+    done: (fields: number, created: number, notes: number, objects = 0) =>
+      `Listo: ${fields} campos actualizados, ${created} campos nuevos y ${notes} notas${
+        objects > 0 ? `, y ${objects === 1 ? "1 objeto" : `${objects} objetos`}` : ""
+      }.`,
     doneNothing: "Listo: no había nada que cambiar.",
     next: (at: number, total: number) => `Seguir con la parte ${at} de ${total}`,
     finished: "Terminaste con todas las partes.",
@@ -504,8 +534,10 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
     undone: "Deshecho: la ficha volvió a como estaba.",
     history: "Importaciones recientes",
     historyEmpty: "Todavía no importaste nada en esta ficha.",
-    historyRow: (date: string, fields: number, created: number, notes: number) =>
-      `${date}: ${fields} campos, ${created} nuevos, ${notes} notas`,
+    historyRow: (date: string, fields: number, created: number, notes: number, objects = 0) =>
+      `${date}: ${fields} campos, ${created} nuevos, ${notes} notas${
+        objects > 0 ? `, ${objects === 1 ? "1 objeto" : `${objects} objetos`}` : ""
+      }`,
     historyUndone: "deshecha",
     historyWait: "Primero deshaz las más nuevas.",
     reasons: {
@@ -519,6 +551,10 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
       tope_importacion: "Son demasiados campos nuevos de una vez: va en otra parte.",
       tope_ficha: "Tu ficha ya tiene el máximo de campos.",
       sin_permiso: "No se pueden agregar notas a esta ficha.",
+      sin_tabla_objetos:
+        "Tu ficha no tiene tabla de objetos. Pídele al GM que la agregue y vuelve a importar.",
+      objeto_invalido:
+        "No se pudo leer este objeto: le falta el nombre o aparece dos veces en el archivo.",
       invalido: "El valor no corresponde a este campo (por ejemplo, texto donde va un número).",
       desconocido: "Tu ficha no tiene este campo.",
       cortado: "Quedó incompleta.",

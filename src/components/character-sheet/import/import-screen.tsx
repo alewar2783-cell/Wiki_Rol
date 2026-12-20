@@ -75,6 +75,15 @@ function clientReview(parsed: ParsedImport, at: number): ReviewItem[] {
         raw: line.raw,
       });
   });
+  parsed.objects.forEach((line, index) => {
+    if (line.invalid)
+      items.push({
+        id: `co:${index}`,
+        name: line.name || t.groups.objects,
+        reason: t.reasons.objeto_invalido,
+        raw: line.raw,
+      });
+  });
   return items;
 }
 
@@ -111,6 +120,15 @@ function planReview(plan: Plan, payload: Payload): ReviewItem[] {
         raw: payload.notas[line.indice],
       });
   }
+  for (const line of plan.objetos) {
+    if (line.estado === "revisar" || line.estado === "no_reconocido")
+      items.push({
+        id: `po:${line.indice}`,
+        name: line.nombre ?? t.groups.objects,
+        reason: reason(line.motivo),
+        raw: payload.objetos?.[line.indice],
+      });
+  }
   return items;
 }
 
@@ -142,9 +160,12 @@ export function ImportScreen({
   const [picks, setPicks] = useState<Set<string>>(new Set());
   const [review, setReview] = useState<ReviewItem[]>([]);
   const [reviewPicks, setReviewPicks] = useState<Set<string>>(new Set());
-  const [result, setResult] = useState<{ fields: number; created: number; notes: number } | null>(
-    null,
-  );
+  const [result, setResult] = useState<{
+    fields: number;
+    created: number;
+    notes: number;
+    objects: number;
+  } | null>(null);
   const [history, setHistory] = useState(initialHistory);
   const [undone, setUndone] = useState(false);
   const [visible, setVisible] = useState<Record<string, number>>({});
@@ -276,7 +297,12 @@ export function ImportScreen({
         return;
       }
       pendingId.current = null;
-      setResult({ fields: outcome.fields, created: outcome.created, notes: outcome.notes });
+      setResult({
+        fields: outcome.fields,
+        created: outcome.created,
+        notes: outcome.notes,
+        objects: outcome.objects,
+      });
       setUndone(false);
       setPlan(null);
       setHistory(await listSheetImports({ worldSlug, sheetId }));

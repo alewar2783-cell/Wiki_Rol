@@ -33,6 +33,8 @@ const payloadSchema = z.strictObject({
     .array(z.strictObject({ titulo: z.string().max(500), texto: z.string().max(30_000) }))
     .max(200)
     .default([]),
+  // Sección opcional: los objetos del inventario (la base valida cada uno)
+  objetos: z.array(z.record(z.string(), z.unknown())).max(300).optional(),
   vistos: keyedObject.optional(),
 });
 
@@ -44,12 +46,13 @@ export type ImportHistoryItem = {
   fields: number;
   created: number;
   notes: number;
+  objects: number;
 };
 
 export type PreviewOutcome =
   { ok: true; plan: Plan; history: ImportHistoryItem[] } | { ok: false; error: string };
 export type ImportOutcome =
-  | { ok: true; fields: number; created: number; notes: number; repeated: boolean }
+  | { ok: true; fields: number; created: number; notes: number; objects: number; repeated: boolean }
   | { ok: false; error: string; stale?: boolean };
 export type UndoOutcome = { ok: true; history: ImportHistoryItem[] } | { ok: false; error: string };
 
@@ -75,6 +78,7 @@ const historySchema = z.array(
     campos: z.number(),
     nuevos: z.number(),
     notas: z.number(),
+    objetos: z.number().default(0),
   }),
 );
 
@@ -93,6 +97,7 @@ async function readHistory(
     fields: row.campos,
     created: row.nuevos,
     notes: row.notas,
+    objects: row.objetos,
   }));
 }
 
@@ -119,8 +124,8 @@ export async function previewSheetImport(input: {
   if (world === "view-as") return failure(texts.viewAs);
   const supabase = await createSupabaseServerClient();
   // La vista previa no lleva «vistos»: lo que se ve hoy lo calcula la base
-  const { valores, nuevos, notas } = parsed.data.payload;
-  const payload = { valores, nuevos, notas };
+  const { valores, nuevos, notas, objetos } = parsed.data.payload;
+  const payload = { valores, nuevos, notas, ...(objetos ? { objetos } : {}) };
   const { data, error } = await supabase.rpc("preview_sheet_import", {
     p_sheet_id: parsed.data.sheetId,
     p_data: payload as unknown as Json,
@@ -162,6 +167,7 @@ export async function importSheet(input: {
       campos: z.number(),
       nuevos: z.number(),
       notas: z.number(),
+      objetos: z.number().default(0),
       repetida: z.boolean().optional(),
     })
     .safeParse(data);
@@ -172,6 +178,7 @@ export async function importSheet(input: {
     fields: result.data.campos,
     created: result.data.nuevos,
     notes: result.data.notas,
+    objects: result.data.objetos,
     repeated: result.data.repetida === true,
   };
 }
