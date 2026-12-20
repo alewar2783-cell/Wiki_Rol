@@ -4,13 +4,15 @@ import { BookOpenTextIcon } from "@/components/icons/book-open-text";
 import { ColumnsIcon } from "@/components/icons/columns";
 import { XIcon } from "@/components/icons/x";
 import Link from "next/link";
-import { type ReactNode, useCallback, useMemo, useSyncExternalStore } from "react";
+import { type ReactNode, useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import { es } from "@/i18n/es";
 import {
   closeTab,
   onlyAvailable,
   openTab,
   readTabs,
+  customTabKey,
+  isCustomTab,
   type SheetTabKey,
   type SheetTabsState,
   sheetTabKeys,
@@ -60,18 +62,34 @@ export function SheetTabs({
   sheetId,
   journalHref,
   panels,
+  customLabels = {},
+  onAddTab = null,
 }: {
   sheetId: string;
   journalHref: string | null;
   /** Lo que quien mira tiene: lo que no está, no se ofrece. */
   panels: Partial<Record<SheetTabKey, ReactNode>>;
+  /** Los nombres de las pestañas propias, por clave. */
+  customLabels?: Partial<Record<SheetTabKey, string>>;
+  /** Crea una pestaña propia; nulo si quien mira no puede. */
+  onAddTab?: ((name: string) => void) | null;
 }) {
+  const [adding, setAdding] = useState(false);
+  const [newName, setNewName] = useState("");
+  const nameOf = (tab: SheetTabKey) =>
+    isCustomTab(tab) ? (customLabels[tab] ?? "") : es.sheets.tabs.names[tab];
   const raw = useSyncExternalStore(
     subscribe,
     () => readStored(sheetId),
     () => null,
   );
-  const available = useMemo(() => sheetTabKeys.filter((tab) => tab in panels), [panels]);
+  const available = useMemo<SheetTabKey[]>(
+    () => [
+      ...sheetTabKeys.filter((tab) => tab in panels),
+      ...(Object.keys(panels).filter(isCustomTab) as SheetTabKey[]),
+    ],
+    [panels],
+  );
   const state = onlyAvailable(readTabs(raw), available);
 
   const save = useCallback((next: SheetTabsState) => saveTabs(sheetId, next), [sheetId]);
@@ -91,9 +109,50 @@ export function SheetTabs({
             aria-pressed={(state.panes as SheetTabKey[]).includes(tab)}
             className="text-wiki-muted hover:bg-wiki-hover hover:text-wiki-text aria-pressed:border-wiki-accent aria-pressed:text-wiki-text rounded-t-wiki border-b-2 border-transparent px-3 py-2 text-sm font-semibold whitespace-nowrap"
           >
-            {es.sheets.tabs.names[tab]}
+            {nameOf(tab)}
           </button>
         ))}
+        {onAddTab &&
+          (adding ? (
+            <form
+              className="flex items-center gap-1"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (!newName.trim()) return;
+                onAddTab(newName);
+                setNewName("");
+                setAdding(false);
+              }}
+            >
+              <input
+                autoFocus
+                aria-label={es.sheets.customTabs.newName}
+                placeholder={es.sheets.customTabs.newName}
+                value={newName}
+                maxLength={40}
+                onChange={(event) => setNewName(event.target.value)}
+                className="border-wiki-border bg-wiki-bg rounded-wiki w-36 border px-2 py-1 text-sm"
+              />
+              <button type="submit" className="text-wiki-link text-sm hover:underline">
+                {es.sheets.customTabs.create}
+              </button>
+              <button
+                type="button"
+                onClick={() => setAdding(false)}
+                className="text-wiki-muted text-sm hover:underline"
+              >
+                {es.sheets.customTabs.cancel}
+              </button>
+            </form>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setAdding(true)}
+              className="text-wiki-link px-2 text-sm whitespace-nowrap hover:underline"
+            >
+              + {es.sheets.customTabs.add}
+            </button>
+          ))}
         {journalHref && (
           <Link
             href={journalHref}
@@ -127,13 +186,13 @@ export function SheetTabs({
               onClick={() => save(openTab(state, tab))}
               className="aria-selected:text-wiki-accent aria-selected:border-wiki-accent text-wiki-muted border-b-2 border-transparent px-2 py-1 text-sm"
             >
-              {es.sheets.tabs.names[tab]}
+              {nameOf(tab)}
             </button>
             {tab !== first && !second && (
               <button
                 type="button"
-                aria-label={es.sheets.tabs.split(es.sheets.tabs.names[tab])}
-                title={es.sheets.tabs.split(es.sheets.tabs.names[tab])}
+                aria-label={es.sheets.tabs.split(nameOf(tab))}
+                title={es.sheets.tabs.split(nameOf(tab))}
                 onClick={() => save(splitTab(state, tab))}
                 className="text-wiki-muted hover:text-wiki-text hidden p-1 pane-md:block"
               >
@@ -143,7 +202,7 @@ export function SheetTabs({
             {state.open.length > 1 && (
               <button
                 type="button"
-                aria-label={es.sheets.tabs.close(es.sheets.tabs.names[tab])}
+                aria-label={es.sheets.tabs.close(nameOf(tab))}
                 onClick={() => save(closeTab(state, tab))}
                 className="text-wiki-muted hover:text-wiki-text p-1"
               >
@@ -163,7 +222,7 @@ export function SheetTabs({
             <div
               key={tab}
               role="tabpanel"
-              aria-label={es.sheets.tabs.names[tab]}
+              aria-label={nameOf(tab)}
               data-sheet-pane={tab}
               hidden={!shown}
               style={shown ? { order: tab === first ? 0 : 1 } : undefined}

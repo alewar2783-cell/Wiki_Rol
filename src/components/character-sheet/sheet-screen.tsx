@@ -22,6 +22,8 @@ import {
 } from "@/lib/sheets/abilities";
 import { resourceMaxes } from "@/lib/sheets/ability-use";
 import { ABILITIES_MODULE, MINIS_MODULE } from "@/lib/sheets/definition";
+import { addTab } from "@/lib/sheets/custom-tabs";
+import { customTabKey } from "@/lib/sheets/tabs";
 import type { CatalogItem, panelState, SheetInventory, SheetItem } from "@/lib/sheets/inventory";
 import type { MiniCard, WorldMini } from "@/lib/sheets/minis";
 import type { SheetField, SheetView } from "@/lib/sheets/variables";
@@ -55,7 +57,9 @@ import { SheetItemPanel } from "./inventory/item-panel";
 import type { FieldActions, FieldPatch } from "./sheet-field";
 import { SheetHud } from "./sheet-hud";
 import { type ModuleContext, SheetModuleView } from "./sheet-module";
-import { SheetTabs } from "./sheet-tabs";
+import { CustomTabView } from "./custom-tabs/custom-tab";
+import { useCustomTabs } from "./custom-tabs/use-custom-tabs";
+import { SheetTabs, showSheetTab } from "./sheet-tabs";
 
 // La pantalla de una ficha. Cada cambio se ve al instante y se guarda solo; si la base lo rechaza,
 // el campo vuelve al valor anterior y dice por qué. Los cambios de los demás llegan por el aviso en
@@ -319,6 +323,23 @@ export function SheetScreen({
       ),
   };
 
+  const custom = useCustomTabs(worldSlug, sheet.id);
+  const customLabels = Object.fromEntries(
+    custom.tabs.map((tab) => [customTabKey(tab.id), tab.name]),
+  );
+  const customPanels = Object.fromEntries(
+    custom.tabs.map((tab) => [
+      customTabKey(tab.id),
+      <CustomTabView
+        key={tab.id}
+        sheetId={sheet.id}
+        tab={tab}
+        canEdit={canEdit}
+        edit={custom.change}
+        onRemoved={() => showSheetTab(sheet.id, "stats")}
+      />,
+    ]),
+  );
   const fieldsOf = (moduleId: string) => fields.filter((field) => field.moduleId === moduleId);
   const moduleGrid = (group: "stats" | "trasfondo") => {
     const modules = sheet.modules.filter((module) => module.group === group && !module.hud);
@@ -432,6 +453,16 @@ export function SheetScreen({
           <SheetTabs
             sheetId={sheet.id}
             journalHref={journalHref}
+            customLabels={customLabels}
+            onAddTab={
+              canEdit && sheet.kind === "character"
+                ? (name) => {
+                    const id = crypto.randomUUID();
+                    custom.change((tabs) => addTab(tabs, id, name));
+                    showSheetTab(sheet.id, customTabKey(id));
+                  }
+                : null
+            }
             panels={{
               ...(trasfondo ? { trasfondo } : {}),
               stats: moduleGrid("stats") ?? (
@@ -497,6 +528,7 @@ export function SheetScreen({
                   }
                 : {}),
               ...(notes ? { notas: notes } : {}),
+              ...customPanels,
             }}
           />
         }

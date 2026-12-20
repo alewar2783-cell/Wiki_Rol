@@ -1,6 +1,6 @@
 -- Tests pgTAP de los recordatorios de la ficha: los ve y cambia el dueño y el GM; nadie más.
 begin;
-select plan(9);
+select plan(16);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('11111111-1111-1111-1111-111111111111', 'gm@test.local', '{"full_name": "GM"}'),
@@ -48,11 +48,24 @@ select throws_ok($$ select public.set_sheet_reminders(pg_temp.lyra(), '[1]') $$,
 select throws_ok($$ select public.set_sheet_reminders(pg_temp.lyra(), '{"a":1}') $$, '22023', null,
   'ni algo que no es una lista');
 
+-- Las pestañas propias
+select lives_ok($$ select public.set_sheet_tabs(pg_temp.lyra(), '[{"id":"x","name":"Invocaciones","blocks":[]}]') $$,
+  'la dueña guarda sus pestañas');
+select is(jsonb_array_length(public.get_sheet_tabs(pg_temp.lyra())), 1, 'y las lee');
+select throws_ok($$ select public.set_sheet_tabs(pg_temp.lyra(), '{"a":1}') $$, '22023', null,
+  'una pestaña que no es lista no vale');
+select throws_ok($$ select public.set_sheet_tabs(pg_temp.lyra(),
+  (select jsonb_agg(jsonb_build_object('id', g)) from generate_series(1, 13) g)) $$, '22023', null,
+  'no más de 12 pestañas');
+
 -- Bruno es compañero de partida: no ve nada ni puede escribir
 select pg_temp.act_as('33333333-3333-3333-3333-333333333333');
 select is(public.get_sheet_reminders(pg_temp.lyra()), '[]'::jsonb, 'un compañero recibe una lista vacía');
 select throws_ok($$ select public.set_sheet_reminders(pg_temp.lyra(), '["hackeado"]') $$, '42501', null,
   'y no puede escribir');
+select is(public.get_sheet_tabs(pg_temp.lyra()), '[]'::jsonb, 'tampoco ve las pestañas propias');
+select throws_ok($$ select public.set_sheet_tabs(pg_temp.lyra(), '[]') $$, '42501', null,
+  'ni puede cambiarlas');
 
 -- Un ajeno al mundo, igual
 select pg_temp.act_as('44444444-4444-4444-4444-444444444444');
@@ -61,6 +74,7 @@ select is(public.get_sheet_reminders(pg_temp.lyra()), '[]'::jsonb, 'un ajeno rec
 -- El GM sí los ve
 select pg_temp.act_as('11111111-1111-1111-1111-111111111111');
 select is(public.get_sheet_reminders(pg_temp.lyra()), '["1 punto de inspiración"]'::jsonb, 'el GM los ve');
+select is(jsonb_array_length(public.get_sheet_tabs(pg_temp.lyra())), 1, 'y ve las pestañas propias');
 
 select * from finish();
 rollback;

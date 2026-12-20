@@ -3005,6 +3005,9 @@ isOneToOne: false
 "get_sheet_locked_variables":
 { Args: { "p_as_participation"?: string,"p_sheet_id": string }; Returns: (string)[]
                            },
+"get_sheet_tabs":
+{ Args: { "p_sheet_id": string }; Returns: Json
+                           },
 "get_sheet_reminders":
 { Args: { "p_sheet_id": string }; Returns: Json
                            },
@@ -3642,6 +3645,9 @@ isOneToOne: false
                            },
 "set_world_ability_public":
 { Args: { "p_id": string,"p_public": boolean }; Returns: undefined
+                           },
+"set_sheet_tabs":
+{ Args: { "p_sheet_id": string,"p_tabs": Json }; Returns: undefined
                            },
 "set_sheet_reminders":
 { Args: { "p_reminders": Json,"p_sheet_id": string }; Returns: undefined

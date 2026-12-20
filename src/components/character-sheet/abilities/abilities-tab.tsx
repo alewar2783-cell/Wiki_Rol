@@ -18,6 +18,7 @@ import {
 import type { SheetModule } from "@/lib/sheets/variables";
 import { createAbility, takeCatalogAbility } from "@/server/actions/abilities";
 import { type ModuleContext, ModuleHeader } from "../sheet-module";
+import { useSheetLayout } from "../use-sheet-layout";
 import { DeletedAbilities } from "./deleted-abilities";
 import { StarToggle } from "./favorite-abilities";
 import type { AbilityUse } from "./use-ability";
@@ -180,7 +181,9 @@ function AbilityRow({
   costContext,
   use,
   onStar,
+  compact,
 }: {
+  compact: boolean;
   ability: AbilitySummary | SheetAbility;
   href: string;
   costContext: CostContext;
@@ -204,10 +207,12 @@ function AbilityRow({
       <Link
         href={href}
         scroll={false}
-        className="hover:bg-wiki-hover rounded-wiki flex min-w-0 flex-1 items-center justify-between gap-2 px-1 py-1 text-sm"
+        className={`hover:bg-wiki-hover rounded-wiki flex min-w-0 flex-1 items-center justify-between gap-2 px-1 text-sm ${compact ? "py-0" : "py-1"}`}
       >
         <span className="min-w-0 truncate font-medium">{ability.name}</span>
-        <span className="text-wiki-muted flex shrink-0 items-center gap-2 text-xs">
+        <span
+          className={`text-wiki-muted shrink-0 items-center gap-2 text-xs ${compact ? "hidden pane-sm:flex" : "flex"}`}
+        >
           {ability.level !== null && <span>{es.abilities.level(ability.level)}</span>}
           {costs && <span>{costs}</span>}
           {full && full.usesMax !== null && full.usesCurrent !== null && (
@@ -257,6 +262,8 @@ export function AbilitiesTab({
   initialQuery?: string;
 }) {
   const [query, setQuery] = useState(initialQuery);
+  const layout = useSheetLayout(sheetId);
+  const compact = layout.compact("abilities");
   const groups = groupAbilities(
     abilities,
     abilityCategories(data.categories, data.extraCategories),
@@ -275,6 +282,14 @@ export function AbilitiesTab({
           className={input}
         />
         <span className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            aria-pressed={compact}
+            onClick={() => layout.toggleCompact("abilities")}
+            className="text-wiki-link text-sm hover:underline"
+          >
+            {compact ? es.abilities.comfortableRows : es.abilities.compactRows}
+          </button>
           {use && (
             <button
               type="button"
@@ -299,7 +314,15 @@ export function AbilitiesTab({
         </p>
       )}
       {groups.map((group) => (
-        <details key={group.category ?? "-"} open className="flex flex-col gap-0.5">
+        <details
+          key={group.category ?? "-"}
+          open={!layout.folded(`abilities:${group.category ?? "-"}`)}
+          onToggle={(event) => {
+            const key = `abilities:${group.category ?? "-"}`;
+            if (event.currentTarget.open === layout.folded(key)) layout.toggleFold(key);
+          }}
+          className="flex flex-col gap-0.5"
+        >
           <summary className="text-wiki-muted cursor-pointer text-xs font-semibold tracking-wide uppercase">
             {group.category ?? es.abilities.noCategory}
           </summary>
@@ -312,6 +335,7 @@ export function AbilitiesTab({
                 costContext={costContext}
                 use={use}
                 onStar={onStar}
+                compact={compact}
               />
             ))}
           </ul>

@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { es } from "@/i18n/es";
+import { type CustomTab, customTabsSchema, readCustomTabs } from "@/lib/sheets/custom-tabs";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
 import { createSupabaseServerClient } from "@/server/supabase";
@@ -44,4 +45,35 @@ export async function saveReminders(
   });
   if (error) return fail();
   return { ok: true, reminders: parsed.data.reminders };
+}
+
+// Las pestañas propias (bloques que arma el jugador). Mismo permiso: dueño y GM.
+
+export type TabsOutcome = { ok: true; tabs: CustomTab[] } | { ok: false; error: string };
+
+export async function loadCustomTabs(raw: z.input<typeof input>): Promise<TabsOutcome> {
+  const parsed = input.safeParse(raw);
+  if (!parsed.success) return fail();
+  const world = await getWorldContext(parsed.data.worldSlug);
+  if (!world) return fail();
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("get_sheet_tabs", { p_sheet_id: parsed.data.sheetId });
+  if (error) return fail();
+  return { ok: true, tabs: readCustomTabs(data) };
+}
+
+export async function saveCustomTabs(
+  raw: z.input<typeof input> & { tabs: unknown },
+): Promise<TabsOutcome> {
+  const parsed = input.extend({ tabs: customTabsSchema }).safeParse(raw);
+  if (!parsed.success) return fail();
+  const world = await getWorldContext(parsed.data.worldSlug);
+  if (!world || (await getViewAs(world))) return fail();
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("set_sheet_tabs", {
+    p_sheet_id: parsed.data.sheetId,
+    p_tabs: parsed.data.tabs,
+  });
+  if (error) return fail();
+  return { ok: true, tabs: parsed.data.tabs };
 }
