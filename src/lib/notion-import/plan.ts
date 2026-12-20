@@ -67,6 +67,7 @@ export function buildPlan(rawEntries: Entry[]): ImportPlan {
   const csvText = new Map<string, string>();
   for (const entry of csvEntries) csvText.set(entry.path, text(entry));
   const dbDirs = new Set<string>();
+  const omittedLists = new Set<string>(); // carpetas de una lista de nombres que no se trae: no suman un nivel
   for (const entry of csvEntries) {
     const name = parseName(basename(entry.path));
     const isAll = /_all\.csv$/i.test(entry.path);
@@ -81,6 +82,7 @@ export function buildPlan(rawEntries: Entry[]): ImportPlan {
     // Una base que solo lista los nombres de sus páginas no dice nada que las páginas no digan
     if (table.columns.length <= 1) {
       dbDirs.add(entry.path.replace(/(_all)?\.csv$/i, ""));
+      omittedLists.add(`${dirname(entry.path)}\u0000${title}`);
       review.push({ kind: "indice_omitido", detail: title });
       continue;
     }
@@ -110,10 +112,25 @@ export function buildPlan(rawEntries: Entry[]): ImportPlan {
   }
 
   // 3) El padre de cada página: la página con el mismo nombre que su carpeta, o una carpeta nueva
+  // Notion a veces nombra la carpeta sin el id de su página («Info/» junto a «Info <id>.md»): se la reconoce
+  // también por el título, en la misma carpeta, para que la página sea el padre y no queden dos «Info»
+  const byTitleInDir = new Map<string, string>();
+  for (const page of pages.values()) {
+    if (page.kind !== "page") continue;
+    const slot = `${dirname(page.key)}\u0000${page.title}`;
+    const current = byTitleInDir.get(slot);
+    if (!current || (current.toLowerCase().endsWith(".csv") && page.key.toLowerCase().endsWith(".md")))
+      byTitleInDir.set(slot, page.key);
+  }
   const parentOfDir = (dir: string): string | null => {
     if (dir === "") return null;
     for (const candidate of [`${dir}.md`, `${dir}_all.csv`, `${dir}.csv`]) {
       if (pages.has(candidate)) return candidate;
+    }
+    const sameTitle = byTitleInDir.get(`${dirname(dir)}\u0000${parseName(basename(dir)).title}`);
+    if (sameTitle && !pages.has(dir)) return sameTitle;
+    if (omittedLists.has(`${dirname(dir)}\u0000${parseName(basename(dir)).title}`)) {
+      return parentOfDir(dirname(dir));
     }
     if (!pages.has(dir)) {
       const name = parseName(basename(dir));

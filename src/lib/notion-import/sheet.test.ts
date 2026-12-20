@@ -218,3 +218,36 @@ describe("el árbol no repite la carpeta de la mudanza", () => {
     for (const page of flat.pages) if (page.parentKey) expect(at(page.parentKey)).toBeLessThan(at(page.key));
   });
 });
+
+describe("carpetas sin id en el nombre (así vino una descarga real)", () => {
+  const A = id(21);
+  const B = id(22);
+  const C = id(23);
+  const mk = (files: Record<string, string>): Entry[] =>
+    Object.entries(files).map(([path, text]) => ({ path, data: strToU8(text) }));
+  const flat = buildNotionSheetPlan(
+    buildPlan(
+      mk({
+        [`Mundo ${A}.md`]: "Texto de la portada",
+        [`Mundo/Bestiario ${B}.md`]: "Bestias",
+        [`Mundo/Bestiario/Criaturas ${C}.csv`]: "\uFEFFNombre\nZombie\nLobo\n",
+        [`Mundo/Bestiario/Criaturas/Zombie ${id(24)}.md`]: "Lento",
+        [`Mundo/Bestiario/Criaturas/Lobo ${id(25)}.md`]: "Rápido",
+      }),
+    ),
+    SHEET,
+  ).plan;
+
+  it("la página es la carpeta: sus subpáginas cuelgan directo de la carpeta de la mudanza", () => {
+    expect(flat.pages.some((p) => p.kind === "folder")).toBe(false);
+    for (const title of ["Bestiario", "Zombie", "Lobo"]) {
+      const page = flat.pages.find((p) => p.title === title)!;
+      expect(page).toBeDefined();
+    }
+    const bestiario = flat.pages.find((p) => p.title === "Bestiario")!;
+    expect(bestiario.parentKey).toBeNull();
+    for (const title of ["Zombie", "Lobo"]) {
+      expect(flat.pages.find((p) => p.title === title)!.parentKey).toBe(bestiario.key);
+    }
+  });
+});
