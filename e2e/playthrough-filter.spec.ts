@@ -20,7 +20,7 @@ async function pageOfPlaythrough(gm: Page, title: string, playthrough: string) {
   const scope = gm.getByLabel(/Ámbito/);
   await expect(scope).toBeVisible();
   const value = await scope
-    .locator("option", { hasText: `De la partida La guerra del norte · ${playthrough}` })
+    .locator("option", { hasText: `De la partida ${playthrough} (` })
     .getAttribute("value");
   await Promise.all([
     gm.waitForResponse((response) => response.request().method() === "POST"),
