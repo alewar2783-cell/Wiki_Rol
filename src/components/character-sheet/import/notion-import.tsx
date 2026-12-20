@@ -21,6 +21,12 @@ import { readFolder, readZip } from "@/lib/notion-import/read";
 import { buildObsidianPlan } from "@/lib/obsidian-import/vault";
 import { pageHref } from "@/lib/page-path";
 import {
+  addAbilityCategory,
+  createAbility,
+  deleteAbility,
+  updateAbility,
+} from "@/server/actions/abilities";
+import {
   createSheetItem,
   deleteSheetItem,
   ensureItemPage,
@@ -68,6 +74,7 @@ type Phase =
       pages: number;
       moveId: string;
       items: number;
+      abilities: number;
       itemsFailed: number;
       boards: number;
       boardsFailed: number;
@@ -135,6 +142,9 @@ export function NotionImport({
   // Los textos de la ficha y los objetos: los de Obsidian o los de Notion (mismas claves)
   const o = obsidian ? notionT.obsidian : notionT.notion;
   const objects = built?.items ?? [];
+  const abilities = built?.abilities ?? [];
+  const createdAbilities = useRef<string[]>([]);
+  const abilitiesSent = useRef(0);
   const createdItems = useRef<string[]>([]);
   const itemsSent = useRef(0);
   const itemsFailed = useRef(0);
@@ -397,6 +407,7 @@ export function NotionImport({
       pages: plan?.pages.length ?? 0,
       moveId: move.moveId,
       items: createdItems.current.length,
+      abilities: createdAbilities.current.length,
       itemsFailed: itemsFailed.current,
       boards: createdBoards.current.length,
       boardsFailed: boardsFailed.current,
@@ -487,10 +498,39 @@ export function NotionImport({
         } else itemsFailed.current++;
       }
     }
+    return sendAbilities();
+  }
+
+  /** Las habilidades van al apartado de habilidades de la ficha: nombre, categoría y texto. */
+  async function sendAbilities(): Promise<boolean> {
+    if (abilitiesSent.current === 0) {
+      for (const category of new Set(abilities.flatMap((a) => (a.category ? [a.category] : [])))) {
+        await addAbilityCategory({ worldSlug, sheetId, category });
+      }
+    }
+    for (let i = abilitiesSent.current; i < abilities.length; i++) {
+      const ability = abilities[i]!;
+      setPhase({ name: "running", text: o.workingAbilities(i + 1, abilities.length) });
+      abilitiesSent.current = i + 1;
+      const created = await createAbility({ worldSlug, sheetId, name: ability.name });
+      if (!created.ok || !created.id) {
+        itemsFailed.current++;
+        continue;
+      }
+      createdAbilities.current.push(created.id);
+      const patch = await updateAbility({
+        worldSlug,
+        id: created.id,
+        patch: { category: ability.category, description: ability.description },
+      });
+      if (!patch.ok) itemsFailed.current++;
+    }
     return true;
   }
 
   async function removeObjects() {
+    for (const id of createdAbilities.current) await deleteAbility({ worldSlug, id });
+    createdAbilities.current = [];
     for (const itemId of createdItems.current) await deleteSheetItem({ worldSlug, itemId });
     createdItems.current = [];
     for (const boardId of createdBoards.current) await deleteBoard(worldSlug, boardId);
@@ -544,6 +584,7 @@ export function NotionImport({
             <p className="text-wiki-muted text-sm">{t.photoSize(formatBytes(photoBytes))}</p>
           )}
           {objects.length > 0 && <p className="text-sm">{o.objects(objects.length)}</p>}
+          {abilities.length > 0 && <p className="text-sm">{o.abilities(abilities.length)}</p>}
           {objects.length === 0 && templateRows > 0 && (
             <p className="text-sm">{notionT.notion.noItems}</p>
           )}
@@ -807,6 +848,11 @@ export function NotionImport({
               {removedItems ? o.removedItems : o.doneItems(phase.items)}
             </p>
           )}
+          {phase.abilities > 0 && !removedItems && (
+            <p role="status" className="text-sm">
+              {o.doneAbilities(phase.abilities)}
+            </p>
+          )}
           {phase.itemsFailed > 0 && (
             <p role="alert" className="text-wiki-danger text-sm">
               {o.itemsFailed(phase.itemsFailed)}
@@ -822,7 +868,7 @@ export function NotionImport({
               {o.boardsFailed(phase.boardsFailed)}
             </p>
           )}
-          {(phase.items > 0 || phase.boards > 0) && !removedItems && (
+          {(phase.items > 0 || phase.abilities > 0 || phase.boards > 0) && !removedItems && (
             <button type="button" className={`${button} self-start`} onClick={removeObjects}>
               {o.removeItems}
             </button>

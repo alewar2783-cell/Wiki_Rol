@@ -217,3 +217,20 @@ describe("imágenes que están en otra carpeta y el árbol ordenado", () => {
     expect(plan.pages.filter((p) => p.parentKey === otra!.key)).toHaveLength(2);
   });
 });
+
+describe("habilidades de una bóveda", () => {
+  it("la nota de habilidades y las de su carpeta van al módulo de habilidades, con categoría", () => {
+    const { abilities } = buildObsidianPlan([
+      text(
+        "Información/Habilidades y Rasgos.md",
+        "# Habilidades Principales\n## Eco\nRepite lo que oye.\n## Sin texto\n",
+      ),
+      text("Información/Habilidades y Rasgos/Hechizos.md", "# Hechizos\n## Chispa\nUna chispa.\n"),
+      text("Otra nota.md", "# Otra\n## Nada\nNo cuenta.\n"),
+    ]);
+    expect(abilities).toEqual([
+      { name: "Eco", category: "Habilidades Principales", description: "Repite lo que oye." },
+      { name: "Chispa", category: "Hechizos", description: "Una chispa." },
+    ]);
+  });
+});

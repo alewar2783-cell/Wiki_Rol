@@ -1,4 +1,5 @@
 import { generateKeyBetween } from "fractional-indexing";
+import { type AbilityDraft, abilitiesFromMarkdown } from "@/lib/import-tree/abilities";
 import { flattenFolders } from "@/lib/import-tree/flatten";
 import { normalizePath } from "@/lib/notion-import/names";
 import type {
@@ -10,7 +11,7 @@ import type {
   ReviewItem,
 } from "@/lib/notion-import/types";
 import { separarFrontmatter } from "./boveda.mjs";
-import { claveCampo } from "./texto.mjs";
+import { claveCampo, normalizar } from "./texto.mjs";
 import { planificar } from "./plan.mjs";
 
 // Una carpeta o .zip de Obsidian, ya en memoria, hacia lo mismo que usa la mudanza de Notion (`ImportPlan`),
@@ -155,6 +156,8 @@ export type ObsidianItem = {
 export type ObsidianPlan = {
   plan: ImportPlan;
   items: ObsidianItem[];
+  /** Las habilidades de la nota de habilidades (y las notas de su carpeta), para el módulo de habilidades. */
+  abilities: AbilityDraft[];
   /** El archivo de la ficha ya armado (`wikirol-ficha/1`), o null si no había nota de personaje. */
   ficha: Record<string, unknown> | null;
   fichaSummary: { values: number; created: number; notes: number } | null;
@@ -297,6 +300,27 @@ const CONTEOS: Record<string, ReviewItem["kind"]> = {
 };
 
 /** Lee la bóveda y arma todo lo que se va a traer, sin guardar nada. */
+const SKILL_NOTE = /^habilidades( y rasgos)?$/;
+
+/** La nota «Habilidades (y Rasgos)» y las notas de su carpeta: cada título con texto es una habilidad. */
+function vaultAbilities(files: { rel: string; nombre: string; ext: string; cuerpo?: string }[]) {
+  const markdown = files.filter((f) => f.ext === "md" && typeof f.cuerpo === "string");
+  const root = markdown.find((f) => SKILL_NOTE.test(normalizar(f.nombre)));
+  if (!root) return [];
+  const out: AbilityDraft[] = abilitiesFromMarkdown(root.cuerpo!, root.nombre);
+  for (const file of markdown) {
+    if (file === root) continue;
+    const folders = file.rel
+      .split("/")
+      .slice(0, -1)
+      .map((part) => normalizar(part));
+    if (folders.some((part) => SKILL_NOTE.test(part))) {
+      out.push(...abilitiesFromMarkdown(file.cuerpo!, file.nombre, file.nombre));
+    }
+  }
+  return out;
+}
+
 export function buildObsidianPlan(
   entries: Entry[],
   options: { sheetId?: string; attachments?: Entry[]; only?: string } = {},
@@ -410,6 +434,8 @@ export function buildObsidianPlan(
     ops: itemOps(o.bloques as Nested[]),
   }));
 
+  const abilities = vaultAbilities(files);
+
   let ficha: ObsidianPlan["ficha"] = null;
   let fichaSummary: ObsidianPlan["fichaSummary"] = null;
   if (raw.ficha && (raw.ficha.resumen.valores > 0 || raw.ficha.resumen.nuevos > 0)) {
@@ -454,6 +480,7 @@ export function buildObsidianPlan(
   return {
     plan,
     items,
+    abilities,
     ficha,
     fichaSummary,
     missingImages,
