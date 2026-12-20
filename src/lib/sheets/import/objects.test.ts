@@ -61,14 +61,9 @@ describe("sección objetos", () => {
     });
   });
 
-  test("los valores por defecto: cantidad 1, sin tipos, sin equipar", () => {
+  test("lo que el objeto no trae no se inventa: la base decide los valores de partida", () => {
     const parsed = parse({ objetos: [{ ref: "a", nombre: "Soga" }] });
-    expect(parsed.objects[0]!.object).toMatchObject({
-      cantidad: 1,
-      tipos: [],
-      equipado: false,
-      habilidades: [],
-    });
+    expect(parsed.objects[0]!.object).toEqual({ ref: "a", nombre: "Soga" });
   });
 
   test("sin ref, con clave de más o con un tope pasado: línea inválida, el resto sigue", () => {

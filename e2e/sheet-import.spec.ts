@@ -189,3 +189,79 @@ test("el GM no tiene el botón ni la pantalla; el archivo de otra ficha no entra
   await preview(ana, reply("11111111-1111-4111-8111-111111111111", {}));
   await expect(ana.getByText("Este archivo es de otra ficha.", { exact: false })).toBeVisible();
 });
+
+test("los objetos entran al inventario, se actualizan por su nombre estable y se deshacen", async ({
+  browser,
+}) => {
+  const ana = await person(browser, "ana@wiki.local");
+  const href = await lyraSheet(ana);
+  await ana.goto(href);
+  const file = await downloadFile(ana);
+  const inventory = () => ana.getByRole("tabpanel", { name: "Inventario" });
+  const openInventory = async () => {
+    await ana.goto(href);
+    await ana
+      .getByRole("navigation", { name: "Subpáginas de la ficha" })
+      .getByRole("button", { name: "Inventario", exact: true })
+      .click();
+  };
+
+  await ana.goto(`${href}/importar`);
+  await preview(
+    ana,
+    reply(file.ficha_id, {
+      objetos: [
+        {
+          ref: "daga",
+          nombre: "Daga de prueba",
+          cantidad: 2,
+          tipos: ["Arma"],
+          rareza: "Raro",
+          usos: 5,
+          efectos: "Corta bien",
+          cuerpo: "Primer párrafo.\n\nSegundo párrafo.",
+        },
+        { ref: "soga", nombre: "Soga de prueba" },
+        { nombre: "Sin identificador" },
+      ],
+    }),
+  );
+  await expect(ana.getByRole("region", { name: /Objetos nuevos/ })).toBeVisible();
+  await expect(ana.getByText("2 unidades · Arma · Raro · 5 usos")).toBeVisible();
+  // El objeto mal escrito no frena a los demás: queda para revisar
+  await expect(ana.getByRole("region", { name: /Para revisar/ })).toContainText(
+    "Sin identificador",
+  );
+  await ana.getByRole("button", { name: /^Importar 2 cambios$/ }).click();
+  await expect(ana.getByText(/2 objetos\.$/)).toBeVisible();
+
+  await openInventory();
+  await expect(inventory().getByText("Daga de prueba", { exact: true })).toBeVisible();
+  await expect(inventory().getByText("Soga de prueba", { exact: true })).toBeVisible();
+
+  // Repetir con el mismo identificador actualiza, no duplica
+  await ana.goto(`${href}/importar`);
+  await preview(
+    ana,
+    reply(file.ficha_id, { objetos: [{ ref: "soga", nombre: "Soga de prueba", cantidad: 7 }] }),
+  );
+  await expect(ana.getByRole("region", { name: /Objetos que ya habías importado/ })).toContainText(
+    "Cantidad: 1 → 7",
+  );
+  await ana.getByRole("checkbox", { name: "Soga de prueba" }).check();
+  await ana.getByRole("button", { name: /^Importar 1 cambio$/ }).click();
+  await expect(ana.getByText(/^Listo:/)).toBeVisible();
+  await openInventory();
+  await expect(inventory().getByText("Soga de prueba", { exact: true })).toHaveCount(1);
+
+  // Deshacer las dos importaciones, de la más nueva a la más vieja
+  await ana.goto(`${href}/importar`);
+  const history = ana.getByRole("region", { name: "Importaciones recientes" });
+  await history.getByRole("button", { name: "Deshacer" }).click();
+  await expect(ana.getByText("Deshecho: la ficha volvió a como estaba.")).toBeVisible();
+  await history.getByRole("button", { name: "Deshacer" }).click();
+  await expect(history.getByRole("button", { name: "Deshacer" })).toHaveCount(0);
+  await openInventory();
+  await expect(inventory().getByText("Daga de prueba", { exact: true })).toHaveCount(0);
+  await expect(inventory().getByText("Soga de prueba", { exact: true })).toHaveCount(0);
+});

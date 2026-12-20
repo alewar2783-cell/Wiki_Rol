@@ -48,3 +48,57 @@ export function reviewNote(title: string, raw: unknown): Note[] {
   }
   return splitText(title.slice(0, 120), body);
 }
+
+/** Un objeto, corto: «2 unidades · Poli, Arma · Raro · equipado · 5 usos». */
+export function describeObject(
+  object: Record<string, unknown> | undefined,
+  texts: { units: (count: number) => string; equipped: string; uses: (count: number) => string },
+): string {
+  if (!object) return "";
+  const parts: string[] = [];
+  if (typeof object.cantidad === "number") parts.push(texts.units(object.cantidad));
+  if (Array.isArray(object.tipos) && object.tipos.length > 0)
+    parts.push(object.tipos.filter((type) => typeof type === "string").join(", "));
+  if (typeof object.rareza === "string" && object.rareza) parts.push(object.rareza);
+  if (object.equipado === true) parts.push(texts.equipped);
+  if (typeof object.usos === "number") parts.push(texts.uses(object.usos));
+  return parts.filter(Boolean).join(" · ");
+}
+
+const objectFields = [
+  "nombre",
+  "cantidad",
+  "tipos",
+  "rareza",
+  "equipado",
+  "usos",
+  "efectos",
+  "espacio",
+  "costo_espacio",
+] as const;
+export type ObjectField = (typeof objectFields)[number];
+
+const plain = (value: unknown, texts: { yes: string; no: string; empty: string }) => {
+  if (value === null || value === undefined || value === "") return texts.empty;
+  if (typeof value === "boolean") return value ? texts.yes : texts.no;
+  if (Array.isArray(value)) return value.length === 0 ? texts.empty : value.join(", ");
+  const text = String(value);
+  return text.length > 80 ? `${text.slice(0, 80)}…` : text;
+};
+
+/** Qué cambia de un objeto que ya estaba: «Cantidad: 1 → 4». Solo lo que cambia. */
+export function diffObject(
+  before: Record<string, unknown> | undefined,
+  after: Record<string, unknown> | undefined,
+  labels: Record<ObjectField, string>,
+  texts: { yes: string; no: string; empty: string },
+): string[] {
+  if (!before || !after) return [];
+  return objectFields
+    .filter(
+      (field) => JSON.stringify(before[field] ?? null) !== JSON.stringify(after[field] ?? null),
+    )
+    .map(
+      (field) => `${labels[field]}: ${plain(before[field], texts)} → ${plain(after[field], texts)}`,
+    );
+}

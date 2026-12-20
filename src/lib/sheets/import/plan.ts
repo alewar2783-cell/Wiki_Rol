@@ -62,8 +62,13 @@ const objectLine = z.object({
   motivo: z.string().optional(),
   nombre: z.string().optional(),
   ref: z.string().nullish(),
+  item_id: z.string().optional(),
   actual: jsonObject.optional(),
   nuevo: jsonObject.optional(),
+  /** Avisos que no frenan nada: «no cabe», «tipo fuera de la lista»… */
+  avisos: z.array(z.string()).optional(),
+  /** Con página de texto que se escribe. */
+  cuerpo: z.boolean().optional(),
 });
 
 export const planSchema = z.object({
@@ -76,6 +81,7 @@ export const planSchema = z.object({
 export type Plan = z.infer<typeof planSchema>;
 export type PlanValueLine = z.infer<typeof valueLine>;
 export type PlanNewLine = z.infer<typeof newLine>;
+export type PlanObjectLine = z.infer<typeof objectLine>;
 
 /** Una tanda: un pedazo de la respuesta que se previsualiza e importa por separado. */
 export type Batch = {

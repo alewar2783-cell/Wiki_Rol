@@ -27,6 +27,8 @@ export const IMPORT_LIMITS = {
   batchObjects: 40,
   fileObjects: 300,
   objectName: 120,
+  /** Un tipo o una rareza de objeto (la base y las listas del mundo usan 60). */
+  objectOption: 60,
   objectTypes: 10,
   objectEffects: 2_000,
   objectBody: 20_000,
@@ -95,19 +97,24 @@ export const valueShapes: Record<ImportKind, Record<string, unknown>> = {
 export const objectSchema = z.strictObject({
   ref: z.string().trim().min(1).max(IMPORT_LIMITS.ref),
   nombre: z.string().trim().min(1).max(IMPORT_LIMITS.objectName),
-  cantidad: z.number().int().min(0).max(IMPORT_LIMITS.objectQuantity).default(1),
+  // Lo que no trae no se toca: un objeto nuevo parte de 1, sin tipos y sin equipar (lo decide la base)
+  cantidad: z.number().int().min(0).max(IMPORT_LIMITS.objectQuantity).optional(),
   tipos: z
-    .array(z.string().trim().min(1).max(IMPORT_LIMITS.objectName))
+    .array(z.string().trim().min(1).max(IMPORT_LIMITS.objectOption))
     .max(IMPORT_LIMITS.objectTypes)
-    .default([]),
-  rareza: z.string().trim().min(1).max(IMPORT_LIMITS.objectName).optional(),
-  equipado: z.boolean().default(false),
-  usos: z.number().int().min(0).max(IMPORT_LIMITS.objectQuantity).optional(),
+    .optional(),
+  rareza: z.string().trim().min(1).max(IMPORT_LIMITS.objectOption).nullable().optional(),
+  equipado: z.boolean().optional(),
+  usos: z.number().int().min(0).max(IMPORT_LIMITS.objectQuantity).nullable().optional(),
   efectos: z.string().max(IMPORT_LIMITS.objectEffects).optional(),
-  espacio: z.string().trim().min(1).max(40).optional(),
+  espacio: z
+    .string()
+    .regex(/^[a-z0-9_]{1,40}$/)
+    .nullable()
+    .optional(),
   costo_espacio: z.number().int().min(1).max(IMPORT_LIMITS.objectSlotCost).optional(),
   cuerpo: z.string().max(IMPORT_LIMITS.objectBody).optional(),
   // Los `ref` de la sección `habilidades` (PR 5)
-  habilidades: z.array(z.string().trim().min(1).max(IMPORT_LIMITS.ref)).max(50).default([]),
+  habilidades: z.array(z.string().trim().min(1).max(IMPORT_LIMITS.ref)).max(50).optional(),
 });
 export type ImportObject = z.infer<typeof objectSchema>;
