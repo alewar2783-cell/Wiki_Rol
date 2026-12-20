@@ -4,8 +4,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { generateKeyBetween } from "fractional-indexing";
-import { claveCampo } from "./texto.mjs";
-import { FICHA_VIRTUAL } from "./plan.mjs";
+import { claveCampo } from "../../../src/lib/obsidian-import/texto.mjs";
+import { FICHA_VIRTUAL } from "../../../src/lib/obsidian-import/plan.mjs";
 
 const TANDA_OPS = 150;
 

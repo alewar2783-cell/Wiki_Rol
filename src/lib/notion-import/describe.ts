@@ -5,12 +5,15 @@ import type { ReviewItem } from "./types";
 
 export type ReviewLine = { kind: string; text: string; details: string[] };
 
-export function describeReview(items: ReviewItem[]): ReviewLine[] {
+export function describeReview(
+  items: ReviewItem[],
+  overrides: Record<string, (n: number) => string> = {},
+): ReviewLine[] {
   const groups = new Map<string, ReviewItem[]>();
   for (const item of items) groups.set(item.kind, [...(groups.get(item.kind) ?? []), item]);
   const lines: ReviewLine[] = [];
   for (const [kind, list] of groups) {
-    const say = es.notionImport.review[kind];
+    const say = overrides[kind] ?? es.notionImport.review[kind];
     if (!say) continue;
     lines.push({
       kind,

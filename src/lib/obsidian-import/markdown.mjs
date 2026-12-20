@@ -2,10 +2,9 @@
 // Dos pasos, para poder enlazar a un título de OTRA página:
 //   1. parsearBloques(texto): estructura, con id de bloque ya asignado.
 //   2. aContenido(bloque, ctx): el texto con marcas y menciones, cuando ya se saben todos los destinos.
-import { randomUUID } from "node:crypto";
 import { esSoloEmoji, normalizar } from "./texto.mjs";
 
-const nuevoId = () => randomUUID();
+const nuevoId = () => globalThis.crypto.randomUUID();
 
 /** El texto de una línea sin las marcas de Markdown (para comparar títulos). */
 export function textoPlano(raw) {
@@ -273,7 +272,10 @@ export function aNodos(raw, ctx, marcas = []) {
       // ![[...]]: una imagen (no viene en la carpeta) o un trozo de otra nota
       const { destino, ancla } = partirEnlace(t);
       if (esImagen(destino)) {
-        ctx.contar("imagen_sin_archivo", destino);
+        // En la web la foto viene en la carpeta: va como bloque de imagen después de este texto
+        const ruta = ctx.imagen?.(destino);
+        if (ruta) ctx.cola?.push({ ruta });
+        else ctx.contar("imagen_sin_archivo", destino);
         continue;
       }
       const r = ctx.enlace(destino, ancla, { incrustado: true });
@@ -296,7 +298,10 @@ export function aNodos(raw, ctx, marcas = []) {
         texto(visible);
       }
     } else if (m[3]) {
-      ctx.contar("imagen_sin_archivo", "markdown");
+      const destino = /^!\[[^\]]*\]\(([^)]*)\)$/.exec(t)?.[1]?.trim() ?? "";
+      const ruta = /^https?:/i.test(destino) ? null : ctx.imagen?.(safeDecode(destino));
+      if (ruta) ctx.cola?.push({ ruta });
+      else ctx.contar("imagen_sin_archivo", "markdown");
     } else if (m[4]) {
       const enlace = { type: "link", attrs: { href: m[6] } };
       nodos.push(...aNodos(m[5], ctx, [...marcas, enlace]));
@@ -318,15 +323,38 @@ export function aNodos(raw, ctx, marcas = []) {
   return nodos;
 }
 
+function safeDecode(texto) {
+  try {
+    return decodeURIComponent(texto);
+  } catch {
+    return texto;
+  }
+}
+
 const mencion = (r) => ({
   type: "mention",
   attrs: { page_id: r.pageId, ...(r.blockId ? { block_id: r.blockId } : {}) },
 });
 
+const bloqueFoto = (foto) => ({
+  id: globalThis.crypto.randomUUID(),
+  type: "image",
+  content: {},
+  hijos: [],
+  ruta: foto.ruta,
+});
+/** Un bloque con las fotos de su texto como bloques de imagen que lo siguen (`extras`). */
+const conFotos = (bloque, fotos) =>
+  fotos.length > 0 ? { ...bloque, extras: fotos.map(bloqueFoto) } : bloque;
+
 /** Un bloque de la estructura → { type, content, props?, hijos } listo para guardar (o null si queda vacío). */
 export function aContenido(bloque, ctx) {
+  // Las fotos que aparecen dentro de un texto (solo en la web) se juntan acá y van después, como bloques
+  let fotos = [];
   const rich = (texto) => {
+    ctx.cola = fotos = [];
     const nodos = aNodos(texto, ctx);
+    ctx.cola = null;
     // Saltos de línea al borde no aportan
     while (nodos.length > 0 && nodos[nodos.length - 1].type === "hardBreak") nodos.pop();
     while (nodos.length > 0 && nodos[0].type === "hardBreak") nodos.shift();
@@ -360,29 +388,39 @@ export function aContenido(bloque, ctx) {
     }
     case "callout": {
       const { doc } = rich(bloque.texto);
-      return {
-        id: bloque.id,
-        type: "callout",
-        content: {
-          rich: doc,
-          ...(bloque.icono ? { icon: bloque.icono.slice(0, 16) } : {}),
-          variant: bloque.variante,
+      return conFotos(
+        {
+          id: bloque.id,
+          type: "callout",
+          content: {
+            rich: doc,
+            ...(bloque.icono ? { icon: bloque.icono.slice(0, 16) } : {}),
+            variant: bloque.variante,
+          },
+          hijos,
         },
-        hijos,
-      };
+        fotos,
+      );
     }
     default: {
       const { nodos, doc } = rich(bloque.texto);
-      if (nodos.length === 0 && hijos.length === 0) return null; // solo había imágenes o nada
-      return {
-        id: bloque.id,
-        type: bloque.tipo,
-        content: {
-          rich: doc,
-          ...(bloque.marcado !== undefined ? { checked: bloque.marcado } : {}),
+      if (nodos.length === 0 && hijos.length === 0) {
+        // Solo había fotos (o nada)
+        const [primera, ...resto] = fotos.map(bloqueFoto);
+        return primera ? { ...primera, extras: resto } : null;
+      }
+      return conFotos(
+        {
+          id: bloque.id,
+          type: bloque.tipo,
+          content: {
+            rich: doc,
+            ...(bloque.marcado !== undefined ? { checked: bloque.marcado } : {}),
+          },
+          hijos,
         },
-        hijos,
-      };
+        fotos,
+      );
     }
   }
 }

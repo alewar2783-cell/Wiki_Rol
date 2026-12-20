@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { isNotionExport, looksLikeZip } from "@/lib/notion-import/detect";
+import { isObsidianVault } from "@/lib/obsidian-import/vault";
 import { ExportTooBigError, readFolder, readZip } from "@/lib/notion-import/read";
 import type { Entry } from "@/lib/notion-import/types";
 import { listNotionImports, type NotionImportItem } from "@/server/actions/notion-import";
@@ -131,6 +132,7 @@ export function ImportScreen({
 }) {
   // Si lo que se sube es una descarga de Notion, se sigue por el camino de la mudanza
   const [notionEntries, setNotionEntries] = useState<Entry[] | null>(null);
+  const [moveSource, setMoveSource] = useState<"notion" | "obsidian">("notion");
   const [notionItems, setNotionItems] = useState(initialNotion);
   const [notionKey, setNotionKey] = useState(0);
   const [text, setText] = useState("");
@@ -195,12 +197,12 @@ export function ImportScreen({
     }
   }
 
-  async function onPreview() {
-    if (text.trim() === "") {
+  async function onPreview(source: string = text) {
+    if (source.trim() === "") {
       setError(t.errors.empty);
       return;
     }
-    const parsed = parseAiResponse(text, { sheetId, targets });
+    const parsed = parseAiResponse(source, { sheetId, targets });
     if (!parsed.ok) {
       setError(importErrorMessage(parsed, es.sheetAi.errors));
       return;
@@ -214,7 +216,10 @@ export function ImportScreen({
     setError(null);
     try {
       const entries = await read();
-      if (!isNotionExport(entries)) {
+      // Notion deja códigos largos en los nombres; una bóveda de Obsidian, sus [[enlaces]] y encabezados
+      if (isNotionExport(entries)) setMoveSource("notion");
+      else if (isObsidianVault(entries)) setMoveSource("obsidian");
+      else {
         setError(es.notionImport.notNotion);
         return;
       }
@@ -329,13 +334,22 @@ export function ImportScreen({
   if (notionEntries) {
     return (
       <div className="flex flex-col gap-4">
-        <h2 className="font-display text-lg">{es.notionImport.title}</h2>
+        <h2 className="font-display text-lg">
+          {moveSource === "obsidian" ? es.notionImport.obsidian.title : es.notionImport.title}
+        </h2>
         <NotionImport
           key={notionKey}
           worldSlug={worldSlug}
           worldId={worldId}
           sheetId={sheetId}
           entries={notionEntries}
+          source={moveSource}
+          onSheet={(fileText) => {
+            // La ficha de Obsidian sigue por la pantalla de siempre: se ve qué cambia antes de guardar
+            void closeNotion();
+            setText(fileText);
+            void onPreview(fileText);
+          }}
           initialItems={notionItems}
           onClose={closeNotion}
         />
@@ -360,7 +374,7 @@ export function ImportScreen({
         undone={undone}
         onText={setText}
         onFile={onFile}
-        onPreview={onPreview}
+        onPreview={() => onPreview()}
         onClear={reset}
         onTogglePick={(id) => setPicks((current) => toggle(current, id))}
         onToggleReview={(id) => setReviewPicks((current) => toggle(current, id))}

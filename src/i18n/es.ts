@@ -540,11 +540,11 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
   notionImport: {
     recognized: "Esto es una descarga de Notion. Vamos a traer sus páginas a tu diario.",
     notNotion:
-      "Ese archivo comprimido no parece una descarga de Notion. En Notion elige Exportar, formato «Markdown y CSV», y sube el archivo que te da.",
+      "Ese archivo comprimido no parece una descarga de Notion ni una carpeta de Obsidian. En Notion elige Exportar, formato «Markdown y CSV», y sube el archivo que te da. De Obsidian, comprime la carpeta de tu bóveda y súbela.",
     tooBig:
       "Ese archivo es demasiado grande para traerlo de una vez. Prueba exportando una parte de tus páginas.",
     readFailed: "No se pudo leer ese archivo. Prueba bajarlo de nuevo desde Notion.",
-    folderLink: "¿Tienes la descarga ya descomprimida? Elige la carpeta",
+    folderLink: "¿Tienes la descarga o tu carpeta de Obsidian sin comprimir? Elige la carpeta",
     title: "Traer mis páginas de Notion",
     previewTitle: "Esto es lo que va a pasar",
     summary: (pages: number, photos: number) =>
@@ -641,7 +641,7 @@ QUÉ NO HACER
       `Listo: ${pages} ${pages === 1 ? "página traída" : "páginas traídas"}. Nada es público: solo lo ves tú y el GM.`,
     openFolder: "Abrir la carpeta",
     another: "Traer otra descarga",
-    historyTitle: "Lo que ya trajiste de Notion",
+    historyTitle: "Lo que ya trajiste de otra herramienta",
     historyRow: (date: string, pages: number) => `${date}: ${pages} páginas`,
     undoAll: "Deshacer esta mudanza",
     undoing: "Deshaciendo…",
@@ -658,6 +658,60 @@ QUÉ NO HACER
         "Ya llegaste al máximo de fotos de mudanza (300). Deshaz alguna mudanza anterior.",
       undoRejected:
         "No se pudo deshacer del todo porque ya cambiaste algo de lo que trajiste (por ejemplo, renombraste una página o agregaste una debajo). Lo más nuevo ya se quitó; lo que queda está como lo dejaste. Si quieres quitarlo, bórralo a mano o pídele ayuda al GM.",
+    },
+    // Lo que cambia cuando lo que se sube es una carpeta de Obsidian
+    obsidian: {
+      recognized: "Esto es una carpeta de Obsidian. Vamos a traer sus notas a tu diario.",
+      title: "Traer mis notas de Obsidian",
+      where:
+        "En una carpeta nueva dentro de tu diario, con las mismas carpetas que tenías en Obsidian. Solo la ves tú y el GM. No se publica nada. Tus enlaces entre notas siguen funcionando.",
+      objects: (n: number) =>
+        `${n} ${n === 1 ? "nota es un objeto y se pasa" : "notas son objetos y se pasan"} a tu inventario, con su texto.`,
+      sheet: (values: number, created: number, notes: number) =>
+        `Tu ficha: se completan ${values} datos, se agregan ${created} campos nuevos y ${notes} ${notes === 1 ? "nota" : "notas"}. Primero verás qué cambia y después decides.`,
+      noSheet: "No encontré una nota de personaje con sus estadísticas: tu ficha no se toca.",
+      workingItems: (at: number, total: number) => `Pasando objetos: ${at} de ${total}`,
+      doneItems: (n: number) =>
+        `${n} ${n === 1 ? "objeto pasado" : "objetos pasados"} a tu inventario.`,
+      removeItems: "Quitar los objetos que acabo de pasar",
+      removedItems: "Objetos quitados del inventario.",
+      itemsFailed: (n: number) =>
+        `${n} ${n === 1 ? "objeto no se pudo pasar" : "objetos no se pudieron pasar"}. Puedes agregarlos a mano desde tu inventario.`,
+      openSheet: "Revisar los cambios de mi ficha",
+      sheetHint:
+        "Se abre la misma pantalla de siempre para importar la ficha: ves qué cambia antes de guardar y puedes deshacerlo.",
+      historyTitle: "Lo que ya trajiste de Obsidian",
+      another: "Traer otra carpeta",
+      review: {
+        enlace_sin_destino: (n: number) =>
+          `${n} ${n === 1 ? "enlace lleva" : "enlaces llevan"} a notas que no están en la carpeta, o a objetos: quedan como texto.`,
+        enlace_a_archivo: (n: number) =>
+          `${n} ${n === 1 ? "enlace lleva" : "enlaces llevan"} a una foto: queda como texto.`,
+        imagen_faltante: (n: number) =>
+          `${n} ${n === 1 ? "foto no estaba" : "fotos no estaban"} en la carpeta o no se pudo traer.`,
+        base_de_datos: (n: number) =>
+          `${n} ${n === 1 ? "vista de base de datos de Obsidian no tiene" : "vistas de base de datos de Obsidian no tienen"} equivalente y se dejan fuera.`,
+        archivo_ignorado: (n: number) =>
+          `${n} ${n === 1 ? "archivo no se trae" : "archivos no se traen"} (por ejemplo PDF o fotos que ninguna nota usa).`,
+        plantilla: (n: number) =>
+          `${n} ${n === 1 ? "plantilla de Obsidian se deja" : "plantillas de Obsidian se dejan"} fuera.`,
+        columnas: (n: number) =>
+          `${n} ${n === 1 ? "bloque de columnas queda" : "bloques de columnas quedan"} como secciones una detrás de otra.`,
+        ancla_perdida: (n: number) =>
+          `${n} ${n === 1 ? "enlace a un título apunta" : "enlaces a un título apuntan"} a la nota entera, no al título.`,
+        alias_perdido: (n: number) =>
+          `${n} ${n === 1 ? "nombre alternativo de una nota no se trae" : "nombres alternativos de notas no se traen"}.`,
+        incrustado: (n: number) =>
+          `${n} ${n === 1 ? "nota incrustada queda" : "notas incrustadas quedan"} como enlace, sin su texto pegado.`,
+        codigo_como_texto: (n: number) =>
+          `${n} ${n === 1 ? "bloque de código queda" : "bloques de código quedan"} como texto con marca de código.`,
+        enlace_ambiguo: (n: number) =>
+          `${n} ${n === 1 ? "enlace podía ir a dos notas con el mismo nombre" : "enlaces podían ir a dos notas con el mismo nombre"}: se eligió una.`,
+        lienzo: (n: number) =>
+          `${n} ${n === 1 ? "lienzo de Obsidian no se pasa" : "lienzos de Obsidian no se pasan"}: queda para armarlo a mano como tablero.`,
+        objeto_ajustado: (n: number) =>
+          `${n} ${n === 1 ? "objeto tenía" : "objetos tenían"} datos que no caben en la ficha: se juntaron en su descripción o se dejaron como estaban.`,
+      } as Record<string, (n: number) => string>,
     },
   },
   sheets: {

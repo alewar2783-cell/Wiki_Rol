@@ -15,7 +15,16 @@ import {
 import { buildPlan } from "@/lib/notion-import/plan";
 import { fichaText } from "@/lib/notion-import/text";
 import type { Entry } from "@/lib/notion-import/types";
+import { buildObsidianPlan } from "@/lib/obsidian-import/vault";
 import { pageHref } from "@/lib/page-path";
+import {
+  createSheetItem,
+  deleteSheetItem,
+  ensureItemPage,
+  setSheetItemEquipped,
+  updateSheetItem,
+} from "@/server/actions/inventory";
+import { applyBlockOps } from "@/server/actions/blocks";
 import {
   importNotionBatch,
   listNotionImports,
@@ -27,7 +36,7 @@ import {
 // «Traer mis páginas de Notion»: ver qué va a pasar, subir las fotos, traer las páginas por partes y
 // deshacer. Es la misma pantalla de importar la ficha: aquí solo cambia lo que se hace con el archivo.
 
-const t = es.notionImport;
+const notionT = es.notionImport;
 const button =
   "border-wiki-border rounded-wiki hover:bg-wiki-hover flex min-h-11 items-center justify-center gap-2 border px-3 text-sm disabled:opacity-50";
 const primary = `${button} bg-wiki-accent border-wiki-accent text-white`;
@@ -49,7 +58,8 @@ type Phase =
   | { name: "preview" }
   | { name: "running"; text: string }
   | { name: "stopped"; error: string }
-  | { name: "done"; pages: number; moveId: string };
+  | { name: "done"; pages: number; moveId: string; items: number; itemsFailed: number };
+const OPS_PER_CALL = 150;
 
 /** Las partes de una mudanza, juntas, de la más nueva a la más vieja. */
 function moves(items: NotionImportItem[]) {
@@ -73,18 +83,40 @@ export function NotionImport({
   worldId,
   sheetId,
   entries,
+  source = "notion",
   initialItems,
   onClose,
+  onSheet,
 }: {
   worldSlug: string;
   worldId: string;
   sheetId: string;
   /** null = solo se muestra lo ya traído. */
   entries: Entry[] | null;
+  /** De dónde viene lo que se sube: la pantalla lo reconoce sola. */
+  source?: "notion" | "obsidian";
   initialItems: NotionImportItem[];
   onClose: () => void;
+  /** Obsidian: pasa el archivo de la ficha a la pantalla de importar la ficha (que muestra qué cambia). */
+  onSheet?: (fileText: string) => void;
 }) {
-  const basePlan = useMemo(() => (entries ? buildPlan(entries) : null), [entries]);
+  const obsidian = source === "obsidian";
+  // Lo propio de Obsidian cambia solo unos textos; el resto es lo mismo
+  const t = useMemo(() => (obsidian ? { ...notionT, ...notionT.obsidian } : notionT), [obsidian]);
+  const reviewTexts = obsidian ? notionT.obsidian.review : undefined;
+  const built = useMemo(
+    () => (entries ? (obsidian ? buildObsidianPlan(entries, { sheetId }) : null) : null),
+    [entries, obsidian, sheetId],
+  );
+  const basePlan = useMemo(
+    () => (entries ? (built ? built.plan : buildPlan(entries)) : null),
+    [entries, built],
+  );
+  const objects = built?.items ?? [];
+  const createdItems = useRef<string[]>([]);
+  const itemsSent = useRef(0);
+  const itemsFailed = useRef(0);
+  const [removedItems, setRemovedItems] = useState(false);
   const [answer, setAnswer] = useState<MapAnswer | null>(null);
   const [mapText, setMapText] = useState("");
   const [mapError, setMapError] = useState<string | null>(null);
@@ -134,7 +166,7 @@ export function NotionImport({
     ? plan?.tables.find((x) => x.path === answer.inventory!.tablePath)
     : null;
 
-  const reviewLines = plan ? describeReview(plan.review) : [];
+  const reviewLines = plan ? describeReview(plan.review, reviewTexts) : [];
   const photoBytes = plan?.assets.reduce((sum, a) => sum + a.bytes, 0) ?? 0;
   const blocked =
     !plan ||
@@ -184,7 +216,7 @@ export function NotionImport({
       prepared.current ??= prepareMove(
         plan,
         ids,
-        `${es.notionImport.title} · ${new Date().toLocaleDateString("es")}`,
+        `${t.title} · ${new Date().toLocaleDateString("es")}`,
       );
       await sendFrom(sent.current);
     } catch {
@@ -214,7 +246,74 @@ export function NotionImport({
       sent.current = i + 1;
     }
     setItems(await listNotionImports({ worldSlug, sheetId }));
-    setPhase({ name: "done", pages: plan?.pages.length ?? 0, moveId: move.moveId });
+    const itemsDone = await sendObjects();
+    if (!itemsDone) return;
+    setPhase({
+      name: "done",
+      pages: plan?.pages.length ?? 0,
+      moveId: move.moveId,
+      items: createdItems.current.length,
+      itemsFailed: itemsFailed.current,
+    });
+  }
+
+  /** Los objetos de Obsidian van al inventario de la ficha, cada uno con la página de su texto. */
+  async function sendObjects(): Promise<boolean> {
+    for (let i = itemsSent.current; i < objects.length; i++) {
+      const item = objects[i]!;
+      setPhase({ name: "running", text: notionT.obsidian.workingItems(i + 1, objects.length) });
+      const created = await createSheetItem({ worldSlug, sheetId, name: item.name });
+      if (!created.ok) {
+        // Si ni siquiera se puede crear el primero, no hay nada que seguir intentando
+        if (createdItems.current.length === 0 && i === 0) {
+          setPhase({ name: "stopped", error: created.error });
+          return false;
+        }
+        itemsFailed.current++;
+        itemsSent.current = i + 1;
+        continue;
+      }
+      createdItems.current.push(created.id);
+      itemsSent.current = i + 1;
+      const patch = await updateSheetItem({
+        worldSlug,
+        itemId: created.id,
+        patch: {
+          quantity: item.quantity,
+          types: item.types,
+          description: item.description,
+          rarity: item.rarity,
+          ...(item.uses !== null ? { uses: item.uses } : {}),
+        },
+      });
+      if (!patch.ok) itemsFailed.current++;
+      if (item.equipped)
+        await setSheetItemEquipped({ worldSlug, itemId: created.id, equipped: true });
+      if (item.ops.length > 0) {
+        const page = await ensureItemPage({ worldSlug, itemId: created.id });
+        if (page.ok) {
+          for (let at = 0; at < item.ops.length; at += OPS_PER_CALL) {
+            const saved = await applyBlockOps(page.id, item.ops.slice(at, at + OPS_PER_CALL));
+            if (saved.error) {
+              itemsFailed.current++;
+              break;
+            }
+          }
+        } else itemsFailed.current++;
+      }
+    }
+    return true;
+  }
+
+  async function removeObjects() {
+    for (const itemId of createdItems.current) await deleteSheetItem({ worldSlug, itemId });
+    createdItems.current = [];
+    setRemovedItems(true);
+  }
+
+  /** El archivo de la ficha, con el id de esta ficha, para la pantalla de importar la ficha. */
+  function openSheet() {
+    if (built?.ficha && onSheet) onSheet(JSON.stringify(built.ficha, null, 2));
   }
 
   async function undoMove(moveId: string) {
@@ -257,6 +356,20 @@ export function NotionImport({
           {plan.assets.length > 0 && (
             <p className="text-wiki-muted text-sm">{t.photoSize(formatBytes(photoBytes))}</p>
           )}
+          {obsidian && objects.length > 0 && (
+            <p className="text-sm">{notionT.obsidian.objects(objects.length)}</p>
+          )}
+          {obsidian && (
+            <p className="text-sm">
+              {built?.fichaSummary
+                ? notionT.obsidian.sheet(
+                    built.fichaSummary.values,
+                    built.fichaSummary.created,
+                    built.fichaSummary.notes,
+                  )
+                : notionT.obsidian.noSheet}
+            </p>
+          )}
           {plan.assets.length > PHOTO_LIMIT && (
             <p role="alert" className="text-wiki-danger text-sm">
               {t.tooManyPhotos(plan.assets.length, PHOTO_LIMIT)}
@@ -298,70 +411,72 @@ export function NotionImport({
               </>
             )}
           </div>
-          <section
-            aria-label={t.map.title}
-            className="border-wiki-border rounded-wiki flex flex-col gap-2 border p-3"
-          >
-            <h3 className="text-sm font-semibold">{t.map.title}</h3>
-            <p className="text-wiki-muted text-sm">{t.map.intro}</p>
-            {answer ? (
-              <div className="flex flex-col gap-1 text-sm">
-                <p>{fichaPage ? t.map.ficha(fichaPage.title) : t.map.noFicha}</p>
-                <p>{t.map.discarded(removed.length)}</p>
-                {removed.length > 0 && (
-                  <ul className="text-wiki-muted list-disc pl-5">
-                    {removed.slice(0, 20).map((page) => (
-                      <li key={page.key}>{page.title}</li>
-                    ))}
-                  </ul>
-                )}
-                {inventoryTable && <p>{t.map.inventory(inventoryTable.title)}</p>}
-                <button
-                  type="button"
-                  className={`${button} self-start`}
-                  onClick={() => {
-                    setAnswer(null);
-                    prepared.current = null;
-                  }}
-                >
-                  {t.map.clear}
-                </button>
-              </div>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  className={`${button} self-start`}
-                  onClick={() => basePlan && copy(buildMapFile(basePlan), "map")}
-                >
-                  {copied === "map"
-                    ? t.map.copied
-                    : copied === "failed"
-                      ? t.map.copyFailed
-                      : t.map.copy}
-                </button>
-                <label htmlFor="notion-map" className="text-sm font-semibold">
-                  {t.map.pasteLabel}
-                </label>
-                <textarea
-                  id="notion-map"
-                  value={mapText}
-                  onChange={(event) => setMapText(event.target.value)}
-                  rows={4}
-                  spellCheck={false}
-                  className="border-wiki-border bg-wiki-bg rounded-wiki w-full border p-2 font-mono text-xs"
-                />
-                {mapError && (
-                  <p role="alert" className="text-wiki-danger text-sm">
-                    {mapError}
-                  </p>
-                )}
-                <button type="button" className={`${button} self-start`} onClick={applyAnswer}>
-                  {t.map.use}
-                </button>
-              </>
-            )}
-          </section>
+          {!obsidian && (
+            <section
+              aria-label={t.map.title}
+              className="border-wiki-border rounded-wiki flex flex-col gap-2 border p-3"
+            >
+              <h3 className="text-sm font-semibold">{t.map.title}</h3>
+              <p className="text-wiki-muted text-sm">{t.map.intro}</p>
+              {answer ? (
+                <div className="flex flex-col gap-1 text-sm">
+                  <p>{fichaPage ? t.map.ficha(fichaPage.title) : t.map.noFicha}</p>
+                  <p>{t.map.discarded(removed.length)}</p>
+                  {removed.length > 0 && (
+                    <ul className="text-wiki-muted list-disc pl-5">
+                      {removed.slice(0, 20).map((page) => (
+                        <li key={page.key}>{page.title}</li>
+                      ))}
+                    </ul>
+                  )}
+                  {inventoryTable && <p>{t.map.inventory(inventoryTable.title)}</p>}
+                  <button
+                    type="button"
+                    className={`${button} self-start`}
+                    onClick={() => {
+                      setAnswer(null);
+                      prepared.current = null;
+                    }}
+                  >
+                    {t.map.clear}
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className={`${button} self-start`}
+                    onClick={() => basePlan && copy(buildMapFile(basePlan), "map")}
+                  >
+                    {copied === "map"
+                      ? t.map.copied
+                      : copied === "failed"
+                        ? t.map.copyFailed
+                        : t.map.copy}
+                  </button>
+                  <label htmlFor="notion-map" className="text-sm font-semibold">
+                    {t.map.pasteLabel}
+                  </label>
+                  <textarea
+                    id="notion-map"
+                    value={mapText}
+                    onChange={(event) => setMapText(event.target.value)}
+                    rows={4}
+                    spellCheck={false}
+                    className="border-wiki-border bg-wiki-bg rounded-wiki w-full border p-2 font-mono text-xs"
+                  />
+                  {mapError && (
+                    <p role="alert" className="text-wiki-danger text-sm">
+                      {mapError}
+                    </p>
+                  )}
+                  <button type="button" className={`${button} self-start`} onClick={applyAnswer}>
+                    {t.map.use}
+                  </button>
+                </>
+              )}
+            </section>
+          )}
           <div className="flex flex-wrap gap-2">
             <button type="button" className={primary} disabled={blocked} onClick={start}>
               {t.start}
@@ -398,7 +513,32 @@ export function NotionImport({
           <p role="status" className="text-sm font-semibold">
             {t.done(phase.pages)}
           </p>
-          {fichaPage && plan && (
+          {obsidian && phase.items > 0 && (
+            <p role="status" className="text-sm">
+              {removedItems
+                ? notionT.obsidian.removedItems
+                : notionT.obsidian.doneItems(phase.items)}
+            </p>
+          )}
+          {obsidian && phase.itemsFailed > 0 && (
+            <p role="alert" className="text-wiki-danger text-sm">
+              {notionT.obsidian.itemsFailed(phase.itemsFailed)}
+            </p>
+          )}
+          {obsidian && phase.items > 0 && !removedItems && (
+            <button type="button" className={`${button} self-start`} onClick={removeObjects}>
+              {notionT.obsidian.removeItems}
+            </button>
+          )}
+          {obsidian && built?.ficha && onSheet && (
+            <div className="flex flex-col gap-1">
+              <button type="button" className={`${primary} self-start`} onClick={openSheet}>
+                {notionT.obsidian.openSheet}
+              </button>
+              <p className="text-wiki-muted text-sm">{notionT.obsidian.sheetHint}</p>
+            </div>
+          )}
+          {!obsidian && fichaPage && plan && (
             <div className="flex flex-col gap-1">
               <button
                 type="button"

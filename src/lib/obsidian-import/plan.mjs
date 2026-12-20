@@ -1,6 +1,5 @@
 // El plan de la mudanza: de la bóveda a todo lo que se va a crear, SIN tocar la base.
 // Cada página, objeto y bloque ya trae su id (se crea con ese id), así todo queda registrado de antemano.
-import { randomUUID } from "node:crypto";
 import { crearResolvedor } from "./boveda.mjs";
 import { armarFicha } from "./ficha.mjs";
 import { esObjeto, objetoDe } from "./inventario.mjs";
@@ -8,8 +7,12 @@ import { lienzoATablero } from "./lienzo.mjs";
 import { aContenido, contarBloques, indiceTitulos, parsearBloques } from "./markdown.mjs";
 import { normalizar } from "./texto.mjs";
 
+const randomUUID = () => globalThis.crypto.randomUUID();
+
 /** Id «virtual» de la ficha: al ejecutar se cambia por el de la página de ficha de verdad. */
 export const FICHA_VIRTUAL = "00000000-0000-4000-8000-00000000f1c4";
+
+const FOTOS = new Set(["png", "jpg", "jpeg", "gif", "webp", "avif", "bmp"]);
 
 const esPlantilla = (a) => /^[-–]\s/.test(a.nombre) || normalizar(a.nombre).includes("plantilla");
 
@@ -21,6 +24,9 @@ const porNombre = (a, b) => a.localeCompare(b, "es", { numeric: true });
  * @param opciones { carpetaRaiz, personaje }
  */
 export function planificar(boveda, opciones = {}) {
+  // En la web (`web: true`) la nota principal y las estadísticas TAMBIÉN quedan como páginas (nada se
+  // pierde), las fotos vienen en la carpeta y los objetos no son páginas: un enlace a un objeto queda como texto.
+  const web = opciones.web === true;
   const avisos = { conteos: {}, detalle: [] };
   const contar = (k, detalle) => {
     avisos.conteos[k] = (avisos.conteos[k] ?? 0) + 1;
@@ -30,7 +36,9 @@ export function planificar(boveda, opciones = {}) {
   const md = boveda.archivos.filter((a) => a.ext === "md");
 
   // --- Qué es cada nota -----------------------------------------------------------------------
-  const principal = md.find((a) => !a.rel.includes("/"));
+  // Solo una nota suelta en la raíz es «la ficha»; con varias no se adivina cuál (cada una es una página)
+  const raices = md.filter((a) => !a.rel.includes("/"));
+  const principal = raices.length === 1 ? raices[0] : undefined;
   const fuente = (re) =>
     md.find(
       (a) => re.test(normalizar(a.nombre)) && /informacion/.test(normalizar(a.rel.split("/")[0])),
@@ -41,7 +49,7 @@ export function planificar(boveda, opciones = {}) {
   const archivoInventario = md.find((a) => normalizar(a.nombre) === "inventario" && !esObjeto(a));
   const enPagina = [];
   for (const a of md) {
-    if (a === principal || a === estadisticas || objetos.includes(a)) continue;
+    if ((!web && (a === principal || a === estadisticas)) || objetos.includes(a)) continue;
     if (esPlantilla(a)) {
       sinLugar.push({ origen: a.rel, motivo: "plantilla_de_obsidian" });
       continue;
@@ -122,8 +130,8 @@ export function planificar(boveda, opciones = {}) {
   // --- A qué página apunta cada archivo (para los [[enlaces]]) ----------------------------------
   const paginaDe = new Map(); // rel → { id, nodo }
   for (const n of nodos) for (const a of n.archivos) paginaDe.set(a.rel, n.id);
-  if (principal) paginaDe.set(principal.rel, FICHA_VIRTUAL);
-  if (estadisticas) paginaDe.set(estadisticas.rel, FICHA_VIRTUAL);
+  if (principal && !web) paginaDe.set(principal.rel, FICHA_VIRTUAL);
+  if (estadisticas && !web) paginaDe.set(estadisticas.rel, FICHA_VIRTUAL);
   const itemsPlan = objetos.map((a) => ({ archivo: a, virtualId: randomUUID() }));
   for (const it of itemsPlan) paginaDe.set(it.archivo.rel, it.virtualId);
 
@@ -145,8 +153,35 @@ export function planificar(boveda, opciones = {}) {
   if (estadisticas) titulosPorPagina.set(FICHA_VIRTUAL, new Map());
 
   const resolver = crearResolvedor(boveda.archivos);
-  const crearCtx = (archivoActual) => ({
+  const idsObjetos = new Set(itemsPlan.map((i) => i.virtualId));
+  // Fotos de la carpeta (solo en la web): por nombre de archivo y por el final de su ruta
+  const fotos = new Map();
+  const fotosUsadas = new Set();
+  if (web) {
+    for (const a of boveda.archivos) if (FOTOS.has(a.ext)) fotos.set(normalizar(a.rel), a.rel);
+  }
+  const buscarFoto = (destino) => {
+    const limpio = normalizar(
+      String(destino)
+        .split("|")[0]
+        .replace(/^\.?\//, ""),
+    );
+    if (limpio === "") return null;
+    let ruta = fotos.get(limpio);
+    if (!ruta) {
+      for (const [k, v] of fotos) {
+        if (k === limpio || k.endsWith(` ${limpio}`) || limpio.endsWith(` ${k}`)) {
+          ruta = v;
+          break;
+        }
+      }
+    }
+    if (ruta) fotosUsadas.add(ruta);
+    return ruta ?? null;
+  };
+  const crearCtx = (archivoActual, conFotos = true) => ({
     contar,
+    ...(web && conFotos ? { imagen: buscarFoto } : {}),
     enlace(destino, ancla) {
       let archivo;
       if (destino === "") archivo = archivoActual;
@@ -159,6 +194,10 @@ export function planificar(boveda, opciones = {}) {
       if (!archivo || ["png", "jpg", "jpeg", "gif", "webp", "svg"].includes(archivo.ext))
         return { imagen: true };
       const pageId = paginaDe.get(archivo.rel);
+      if (web && idsObjetos.has(pageId)) {
+        contar("enlace_a_objeto", archivo.nombre);
+        return { roto: true, motivo: "objeto" };
+      }
       if (!pageId) {
         // Una base o un lienzo: no son páginas
         return { roto: true, motivo: archivo.ext };
@@ -189,7 +228,7 @@ export function planificar(boveda, opciones = {}) {
   const objetosFicha = [];
   const avObj = [];
   for (const it of itemsPlan) {
-    const ctx = crearCtx(it.archivo);
+    const ctx = crearCtx(it.archivo, false); // el objeto es una ficha, no una página: sin fotos
     const bloques = estructuras
       .get(it.virtualId)
       .map((b) => aContenido(b, ctx))
@@ -259,7 +298,8 @@ export function planificar(boveda, opciones = {}) {
     avisosObjetos: avObj,
     ficha,
     lienzos,
-    sinLugar,
+    sinLugar: sinLugar.filter((x) => !fotosUsadas.has(x.origen)),
+    fotosUsadas: [...fotosUsadas],
     avisos,
     resumen: {
       paginas: ordenados.length,

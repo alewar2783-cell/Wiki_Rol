@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { crearResolvedor, leerBoveda, separarFrontmatter } from "../lib/boveda.mjs";
+import { crearResolvedor, separarFrontmatter } from "../../../src/lib/obsidian-import/boveda.mjs";
+import { leerBoveda } from "../lib/leer.mjs";
 import {
   archivoPublico,
   destinoPermitido,
@@ -12,11 +13,11 @@ import {
   partirFicha,
   reemplazar,
 } from "../lib/ejecutar.mjs";
-import { armarFicha, extraerPares } from "../lib/ficha.mjs";
-import { objetoDe } from "../lib/inventario.mjs";
-import { lienzoATablero } from "../lib/lienzo.mjs";
-import { aContenido, aNodos, indiceTitulos, parsearBloques } from "../lib/markdown.mjs";
-import { FICHA_VIRTUAL, planificar } from "../lib/plan.mjs";
+import { armarFicha, extraerPares } from "../../../src/lib/obsidian-import/ficha.mjs";
+import { objetoDe } from "../../../src/lib/obsidian-import/inventario.mjs";
+import { lienzoATablero } from "../../../src/lib/obsidian-import/lienzo.mjs";
+import { aContenido, aNodos, indiceTitulos, parsearBloques } from "../../../src/lib/obsidian-import/markdown.mjs";
+import { FICHA_VIRTUAL, planificar } from "../../../src/lib/obsidian-import/plan.mjs";
 import { leerArgumentos } from "../mudanza.mjs";
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));

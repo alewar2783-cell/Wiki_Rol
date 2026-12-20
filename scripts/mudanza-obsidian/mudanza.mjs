@@ -16,9 +16,9 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { leerBoveda } from "./lib/boveda.mjs";
+import { leerBoveda } from "./lib/leer.mjs";
 import { deshacer, ejecutar } from "./lib/ejecutar.mjs";
-import { planificar } from "./lib/plan.mjs";
+import { planificar } from "../../src/lib/obsidian-import/plan.mjs";
 
 const BOOLEANOS = new Set([
   "ensayo",
