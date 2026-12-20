@@ -570,7 +570,7 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
       imagen_externa: (n: number) =>
         `${n} ${n === 1 ? "imagen está" : "imágenes están"} en otra web: queda como enlace.`,
       imagen_faltante: (n: number) =>
-        `${n} ${n === 1 ? "imagen no estaba" : "imágenes no estaban"} en la descarga o no se pudo traer.`,
+        `${n} ${n === 1 ? "imagen no estaba" : "imágenes no estaban"} en la descarga o no se pudo traer. Si quieres las fotos, al exportar en Notion elige «Todo» en «Incluir contenido» (no «Sin archivos ni imágenes»).`,
       base_de_datos: (n: number) =>
         `${n} ${n === 1 ? "tabla de Notion se trae" : "tablas de Notion se traen"} como página, con su contenido en texto.`,
       csv_repetido: (n: number) =>

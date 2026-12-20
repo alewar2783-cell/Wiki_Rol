@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { isNotionExport, looksLikeZip } from "@/lib/notion-import/detect";
+import { isNotionExport, isZipFile, looksBinary } from "@/lib/notion-import/detect";
 import { isObsidianVault } from "@/lib/obsidian-import/vault";
 import { ExportTooBigError, readFolder, readZip } from "@/lib/notion-import/read";
 import type { Entry } from "@/lib/notion-import/types";
@@ -239,7 +239,7 @@ export function ImportScreen({
 
   async function onFile(file: File) {
     const head = new Uint8Array(await file.slice(0, 4).arrayBuffer());
-    if (looksLikeZip(head)) {
+    if (isZipFile(file, head)) {
       await openNotion(async () => readZip(new Uint8Array(await file.arrayBuffer())));
       return;
     }
@@ -249,7 +249,13 @@ export function ImportScreen({
       return;
     }
     try {
-      setText(await file.text());
+      const content = await file.text();
+      // Un archivo comprimido o con bytes raros nunca se pega como texto
+      if (looksBinary(content)) {
+        setError(es.notionImport.readFailed);
+        return;
+      }
+      setText(content);
     } catch {
       setError(t.errors.read);
     }
