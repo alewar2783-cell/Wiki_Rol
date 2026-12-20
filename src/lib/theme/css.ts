@@ -1,6 +1,7 @@
 import { luminance } from "./contrast";
 import { FACTORY_THEME } from "./defaults";
 import { APP_FONTS, fontVar, isFontId } from "./fonts";
+import { effectiveVeil } from "./glass";
 import { COLOR_KEYS, HEX_COLOR, type Theme, type ThemeColors, UUID } from "./schema";
 
 // De un tema a CSS. Aquí está la barrera contra la inyección: NADA del tema se copia como texto libre. Cada valor se
@@ -10,10 +11,8 @@ const SLUG = /^[a-z0-9-]{1,100}$/;
 
 /** Las variables que el rediseño sumó, con sus valores de fábrica (los mismos que theme-tokens.css). */
 export const FACTORY_EXTRAS = {
-  hover: "#1b2a42",
-  selected: "#243a5c",
   focus: "#7fa8d8",
-  radiusPanel: 10,
+  radiusPanel: 16,
   readSize: "1.0938rem",
 } as const;
 
@@ -33,6 +32,12 @@ export const VISIBILITY_COLORS = {
   },
 } as const;
 
+/** Vida y Maná: tampoco son del tema; un par por esquema, como los de visibilidad. */
+export const RESOURCE_COLORS = {
+  dark: { "--res-hp": "#c96a5f", "--res-mp": "#6c9fd8" },
+  light: { "--res-hp": "#a33a30", "--res-mp": "#2c5f9e" },
+} as const;
+
 /**
  * Las variables nuevas no se editan ni se guardan: salen de los 14 colores, las fuentes y la forma. Quien no tocó el
  * valor del que dependen tiene el de fábrica; un tema propio conserva el aspecto que esas partes tenían antes de existir
@@ -43,12 +48,6 @@ function derivedVars(colors: ThemeColors, display: string, body: string, radius:
   const panels = same("panel_bg") && same("text");
   const reading = display === APP_FONTS.display && body === APP_FONTS.body;
   return {
-    "--wiki-hover": panels
-      ? FACTORY_EXTRAS.hover
-      : "color-mix(in srgb, var(--wiki-text) 10%, transparent)",
-    "--wiki-selected": panels
-      ? FACTORY_EXTRAS.selected
-      : "color-mix(in srgb, var(--wiki-text) 10%, transparent)",
     "--wiki-focus": same("link") ? FACTORY_EXTRAS.focus : "var(--wiki-accent)",
     // El acento queda para la acción principal, lo elegido y lo pendiente; antes pintaba también títulos y carpetas
     "--wiki-title": panels ? "var(--wiki-text)" : "var(--wiki-accent)",
@@ -131,8 +130,12 @@ export function themeStyleVars(theme: Theme, worldSlug: string): Record<string, 
     "--wiki-font-body": fontVar(body),
     ...derivedVars(colors, display, body, radius),
     ...VISIBILITY_COLORS[colorSchemeOf(colors)],
+    ...RESOURCE_COLORS[colorSchemeOf(colors)],
     "--wiki-bg-image": image,
-    "--wiki-bg-veil": `${clampInt(raw.background?.veil, 0, 100, FACTORY_THEME.background.veil)}%`,
+    // sin imagen no hay nada que desenfocar: el filtro en 0 no le cuesta nada al celular
+    "--wiki-scene-blur": image === "none" ? "0px" : "28px",
+    // el vidrio necesita la imagen siempre oscurecida: el velo no baja del mínimo fijo (glass.ts)
+    "--wiki-bg-veil": `${effectiveVeil(clampInt(raw.background?.veil, 0, 100, FACTORY_THEME.background.veil))}%`,
     "--wiki-bg-size": fitKey === "cover" ? "cover" : "auto",
     "--wiki-bg-repeat": fitKey === "repeat" ? "repeat" : "no-repeat",
     "--wiki-bg-attachment": raw.background?.fixed === false ? "scroll" : "fixed",

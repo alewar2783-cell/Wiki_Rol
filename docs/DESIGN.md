@@ -92,11 +92,11 @@ Definidos en `src/styles/theme-tokens.css` (valores por defecto) y sobrescritos 
 | `--wiki-accent` | Acento: solo acción principal, elegido y pendiente | `#e2a44f` |
 | `--wiki-success` / `--wiki-warning` / `--wiki-danger` | Callouts, críticos/pifias | `#86b98a` / `#d6bd78` / `#dd7f70` |
 | `--wiki-selection` | Selección de bloques | acento al 25 % |
-| `--wiki-hover` / `--wiki-selected` | Debajo del cursor / elegido | `#1b2a42` / `#243a5c` |
+| `--wiki-hover` / `--wiki-selected` | Debajo del cursor / elegido | el texto al 8 % / 14 % (velo transparente, sirve sobre vidrio) |
 | `--wiki-focus` | Anillo de foco | `#7fa8d8` |
 | `--wiki-title` / `--wiki-decor` | Títulos / íconos que solo adornan (carpeta, casa, corona) | el texto / el texto secundario |
 
-Las tres últimas filas no se editan ni se guardan: salen de los colores del tema (`derivedVars`, `src/lib/theme/css.ts`). Con un tema anterior al rediseño valen lo que esas partes tenían antes (velo del texto; foco, títulos e íconos de acento). Un tema guardado sin la marca `@2` en `preset` se completa con la fábrica vieja (`src/lib/theme/resolve.ts`).
+Las cuatro últimas filas no se editan ni se guardan: salen de los colores del tema (`derivedVars`, `src/lib/theme/css.ts`). Con un tema anterior al rediseño valen lo que esas partes tenían antes (velo del texto; foco, títulos e íconos de acento). Un tema guardado sin la marca `@2` en `preset` se completa con la fábrica vieja (`src/lib/theme/resolve.ts`).
 
 Variantes de **panel** (`panel`, `callout`): `default`, `highlight`, `danger`, `note` → cada una con `-bg`, `-border`, `-header-bg`.
 
@@ -120,8 +120,22 @@ Ancho de línea máximo ~75 caracteres en el lienzo.
 
 ### 2.4 Forma y espacio
 - Espaciado base 4 px (`--space-1` … `--space-12`).
-- `--wiki-radius` (defecto 6 px; los paneles, `--wiki-radius-panel`, 10 px), `--wiki-border-width` (1 px), `--wiki-shadow` (sutil).
+- `--wiki-radius` (defecto 6 px; los paneles, `--wiki-radius-panel`, 16 px), `--wiki-border-width` (1 px), `--wiki-shadow` (sutil; solo contenido, nunca paneles: §2.5).
 - Marco ornamental opcional (`--wiki-panel-frame`: imagen 9-slice) — THEME-06.
+
+### 2.5 Vidrio sobre escena (sistema v2, 2026-12)
+
+El lenguaje que eligió el dueño (referencia: `.superpowers/orquestador/referencias/sistema-diseno/SISTEMA.md`, fuera del repo). Cinco reglas:
+
+1. **Escena:** detrás de todo, la imagen del tema del mundo, **muy difusa** (`--wiki-scene-blur`, 28 px; 0 sin imagen), con el velo del color de fondo y una grilla de puntos (`body::after`, `--wiki-dots`). Nunca se ve nítida. El desenfoque va **una sola vez**, en `body::before`; nunca `backdrop-filter` en cada panel, por los celulares.
+2. **Velo mínimo fijo:** el velo del tema nunca baja de **60 %** (`GLASS.minVeil`, `src/lib/theme/glass.ts`). No se configura por mundo (decisión del dueño, 2026-12-20). Es el menor valor redondo con el que el texto, el texto secundario y los enlaces de los diez estilos llegan a AA sobre vidrio con la peor imagen posible (blanca o negra): lo prueba `glass.test.ts`.
+3. **Vidrio:** paneles translúcidos (`wiki-glass`: lienzo al 72 %, borde de 1 px `--wiki-glass-line`, radio `--wiki-radius-panel`) y **sin sombra**. Lo que flota encima (popups, menús, avisos) usa `wiki-float`: lienzo al 95 % y `--wiki-shadow-pop`, la única sombra.
+4. **Letra:** serif (`font-display`) solo en títulos grandes: nombre de página, de personaje, de sección de ficha, tarjetas con imagen. Títulos de pantalla (`t-ui`), menús, botones y números en la letra del cuerpo. Rótulos de sección: `t-label`.
+5. **Botones:** `btn` + variante: `btn-primary` (acento, **uno por zona**), `btn-gm` (solo GM, color de visibilidad), `btn-ghost` (punteado), `btn-danger`, `btn-quiet` (como enlace); tamaños `btn-sm` y `btn-lg`. En pantallas táctiles miden 44 px de alto.
+
+Derivadas (capa 2, `theme-tokens.css`; se recalculan dentro de `[data-theme-scope]`, que lleva toda vista previa de un tema): `--wiki-glass(-strong)`, `--wiki-glass-line(-strong)`, `--wiki-hover`, `--wiki-selected`, `--wiki-pressed`, `--wiki-line`, `--wiki-control`, `--wiki-text-soft`, `--wiki-accent-hover`, `--wiki-accent-tint`, `--wiki-gm-tint`, `--wiki-gm-line`. En Tailwind: `bg-wiki-glass`, `border-wiki-glass-line`, `text-wiki-soft`, `bg-wiki-gm-tint`, `shadow-pop`, `rounded-wiki-panel`… Vida y Maná: `--res-hp` / `--res-mp` (`RESOURCE_COLORS`, un par por esquema claro u oscuro, como los de visibilidad).
+
+**Costo en el celular (medido 2026-12-20):** Playwright a 375 px con la CPU 6 veces más lenta, desplazando 4 s una página con imagen de escena: 60 cuadros por segundo con y sin desenfoque, con la escena fija y también con la que se desplaza con una página de 9 000 px. La emulación frena solo el hilo principal, no la GPU. Quien pide menos transparencia al sistema (`prefers-reduced-transparency`) recibe paneles opacos y la escena sin desenfoque.
 
 ---
 

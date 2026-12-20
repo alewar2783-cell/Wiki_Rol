@@ -135,7 +135,7 @@ export function WorldBar({
               draggable={dragHref !== null}
               onDragStart={(event) => dragHref && startCardDrag(event, dragHref)}
               onClick={() => setSection(one.id)}
-              className="font-display text-wiki-text/80 hover:bg-wiki-hover hover:text-wiki-text aria-[current]:bg-wiki-canvas aria-[current]:text-wiki-text aria-[current]:[&>svg]:text-wiki-accent rounded-wiki flex h-10 items-center gap-2 px-3 text-[17px] whitespace-nowrap aria-[current]:font-bold"
+              className="text-wiki-soft bg-wiki-glass border-wiki-glass-line hover:bg-wiki-hover hover:text-wiki-text aria-[current]:bg-wiki-selected aria-[current]:border-wiki-glass-line-strong aria-[current]:text-wiki-text aria-[current]:[&>svg]:text-wiki-accent flex h-9 items-center gap-2 rounded-[10px] border px-3 text-[15px] font-bold whitespace-nowrap"
             >
               <Icon size={20} className="shrink-0" />
               <span className="max-[77.5rem]:sr-only">{one.title}</span>
@@ -152,7 +152,7 @@ export function WorldBar({
         onClick={openSearch}
         aria-label={es.shell.searchPlaceholder}
         title={es.shell.searchPlaceholder}
-        className="bg-wiki-canvas text-wiki-muted hover:bg-wiki-hover hover:text-wiki-text rounded-wiki flex h-9 shrink-0 items-center gap-2 px-2.5 min-[90rem]:w-44"
+        className="bg-wiki-glass border-wiki-glass-line text-wiki-muted hover:bg-wiki-hover hover:text-wiki-text flex h-9 shrink-0 rounded-[10px] border items-center gap-2 px-2.5 min-[90rem]:w-44"
       >
         <MagnifyingGlassIcon size={18} />
         <span className="hidden flex-1 text-left min-[90rem]:inline">{es.panels.filter}</span>
@@ -409,10 +409,10 @@ function Tabs() {
           <div
             key={tab.href}
             onDrop={(event) => drop(event, tab.index)}
-            className={`rounded-wiki flex h-9 max-w-48 min-w-11 shrink items-center overflow-hidden ${
+            className={`flex h-9 max-w-48 min-w-11 shrink items-center overflow-hidden rounded-[10px] border ${
               current
-                ? "bg-wiki-canvas text-wiki-text shadow-[inset_0_2px_0_var(--wiki-accent)]"
-                : "bg-wiki-canvas/60 text-wiki-text/80 hover:bg-wiki-hover hover:text-wiki-text"
+                ? "bg-wiki-selected border-wiki-glass-line-strong text-wiki-text"
+                : "bg-wiki-glass border-wiki-glass-line text-wiki-soft hover:bg-wiki-hover hover:text-wiki-text"
             }`}
           >
             <button

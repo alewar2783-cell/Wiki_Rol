@@ -97,7 +97,19 @@ describe("las variables que nadie edita", () => {
     expect(vars["--wiki-decor"]).toBe("var(--wiki-accent)");
     expect(vars["--wiki-font-read"]).toBe("var(--font-inter)");
     expect(vars["--wiki-read-size"]).toBe("1em");
-    expect(vars["--wiki-hover"]).toContain("var(--wiki-text)");
+    // hover y elegido ya no los escribe el tema: theme-tokens.css los deriva del texto para todos (sirven sobre vidrio)
+    expect(vars["--wiki-hover"]).toBeUndefined();
+  });
+
+  it("el velo nunca baja del mínimo del vidrio, y sin imagen no se desenfoca nada", () => {
+    const veil0 = { ...FACTORY_THEME, background: { ...FACTORY_THEME.background, veil: 0 } };
+    expect(themeStyleVars(veil0, "eldoria")["--wiki-bg-veil"]).toBe("60%");
+    expect(themeStyleVars(FACTORY_THEME, "eldoria")["--wiki-scene-blur"]).toBe("0px");
+    const withImage = {
+      ...FACTORY_THEME,
+      background: { ...FACTORY_THEME.background, assetId: ASSET },
+    };
+    expect(themeStyleVars(withImage, "eldoria")["--wiki-scene-blur"]).toBe("28px");
   });
 });
 

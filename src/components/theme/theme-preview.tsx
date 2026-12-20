@@ -11,6 +11,7 @@ export function ThemePreview({ theme, worldSlug }: { theme: Theme; worldSlug: st
   return (
     <div
       data-theme-preview
+      data-theme-scope
       aria-label={t.title}
       role="group"
       className="rounded-wiki overflow-hidden border p-4"
