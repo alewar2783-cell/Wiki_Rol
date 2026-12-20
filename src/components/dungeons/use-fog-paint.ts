@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/components/panels/panel-context";
 import { type PointerEvent, useEffect, useRef, useState } from "react";
 import { es } from "@/i18n/es";
 import { cellFromPoint } from "@/lib/dungeons/editor";

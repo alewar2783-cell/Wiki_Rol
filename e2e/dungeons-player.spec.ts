@@ -1,5 +1,13 @@
 import { expect, type Page, type Request, test } from "@playwright/test";
-import { person, playAs, playAsLyra, playLosLobos, signIn, watchLeaks } from "./helpers";
+import {
+  openContext,
+  person,
+  playAs,
+  playAsLyra,
+  playLosLobos,
+  signIn,
+  watchLeaks,
+} from "./helpers";
 
 // Mazmorras (etapa 3): la vista de jugador. El GM revela una sala, pinta con el pincel y mueve una ficha; Ana (en OTRO
 // navegador, que juega la misma partida) lo ve aparecer SIN recargar, y lo oculto sigue oculto (ni en la pantalla ni en
@@ -81,6 +89,7 @@ async function idle(page: Page, settled: () => Promise<void>) {
 async function playPlaythrough(gm: Page, name: string) {
   await gm.goto("/w/eldoria");
   await gm.waitForLoadState("networkidle");
+  await openContext(gm);
   const current = gm.getByLabel("Partida en curso");
   if ((await current.locator("option:checked").textContent())?.includes(name)) return;
   const label = (await current.locator("option", { hasText: name }).first().textContent())!;
@@ -409,7 +418,11 @@ test("Vista de jugador: Bruno con Tork ve lo mismo que Ana, con Kael (otra parti
     await bruno.goto("/w/eldoria");
     await playAs(bruno, "Tork · Los Lobos");
     await bruno.goto("/w/eldoria");
-    await expect(bruno.getByRole("link", { name: "Mazmorras", exact: true }).first()).toBeVisible();
+    await expect(
+      bruno
+        .getByRole("navigation", { name: "Apartados" })
+        .getByRole("button", { name: "Mazmorras", exact: true }),
+    ).toBeVisible();
     await bruno.goto(SEED_DUNGEON);
     await expect(bruno.getByRole("heading", { name: "Cripta de prueba", level: 1 })).toBeVisible();
     await expect(rooms(bruno)).toHaveCount(2);
@@ -422,7 +435,11 @@ test("Vista de jugador: Bruno con Tork ve lo mismo que Ana, con Kael (otra parti
     await playAs(bruno, "Kael · Arena");
     await bruno.goto("/w/eldoria");
     await expect(bruno.getByRole("heading", { name: "Eldoria", level: 1 })).toBeVisible();
-    await expect(bruno.getByRole("link", { name: "Mazmorras", exact: true })).toHaveCount(0);
+    await expect(
+      bruno
+        .getByRole("navigation", { name: "Apartados" })
+        .getByRole("button", { name: "Mazmorras", exact: true }),
+    ).toHaveCount(0);
     await bruno.goto("/w/eldoria/mazmorras");
     await expect(bruno.getByText("Todavía no hay mazmorras para explorar")).toBeVisible();
     await expect(bruno.locator('a[href*="/mazmorras/"]')).toHaveCount(0);

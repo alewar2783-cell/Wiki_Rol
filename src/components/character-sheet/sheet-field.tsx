@@ -156,7 +156,7 @@ export function TextBox({
       onKeyDown={(event) => {
         if (event.key === "Enter") event.currentTarget.blur();
       }}
-      className={`${box} w-full min-w-0 sm:w-44`}
+      className={`${box} w-full min-w-0 pane-sm:w-44`}
     />
   );
 }

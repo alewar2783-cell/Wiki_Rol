@@ -96,6 +96,8 @@ describe("tablas de exportación", () => {
         "block_search",
         "sheet_imports",
         "sheet_import_refs",
+        "notion_moves",
+        "notion_imports",
       ].sort(),
     );
   });

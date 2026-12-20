@@ -3,7 +3,7 @@
 import { PackageIcon } from "@/components/icons/package";
 import { TrashIcon } from "@/components/icons/trash";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/components/panels/panel-context";
 import { type ReactNode, useCallback, useState, useTransition } from "react";
 import {
   type ItemChange,

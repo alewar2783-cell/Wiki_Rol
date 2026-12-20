@@ -1,5 +1,5 @@
 import { type Browser, expect, type Locator, type Page, test } from "@playwright/test";
-import { playAs, playAsLyra, playLosLobos, signIn, watchLeaks } from "./helpers";
+import { openContext, playAs, playAsLyra, playLosLobos, signIn, watchLeaks } from "./helpers";
 
 // El grafo de conexiones (F10a) de punta a punta, con los usuarios del seed. El lienzo se dibuja en <canvas>: no se
 // prueba con píxeles sino con lo que el contenedor publica (`data-graph-ready`, `data-graph-nodes`, `data-graph-edges` y,
@@ -196,6 +196,7 @@ test("Ana ve menos que el GM: lo oculto no llega ni al lienzo ni a la lista, y �
   const asLyra = await viewer.newPage();
   await signIn(asLyra, GM);
   await playLosLobos(asLyra);
+  await openContext(asLyra);
   const viewAs = asLyra.getByLabel("Ver como");
   const lyra = await viewAs
     .locator("option", { hasText: "Lyra · Los Lobos" })
@@ -386,7 +387,7 @@ test("una página oculta o que no existe como foco: el mismo aviso, sin ningún 
 
   for (const focus of [TRAIDOR, OASIS, "e1d00000-0000-4000-8000-000000000999"]) {
     await page.goto(`${GRAPH}?foco=${focus}`);
-    await expect(page.getByText(notice), focus).toBeVisible();
+    await expect(page.getByText(notice).first(), focus).toBeVisible();
     await expect(canvasOf(page), focus).toHaveCount(0);
     expect(await page.content(), focus).not.toMatch(/traidor|Oasis de Sal|CANARIO-/i);
   }

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/components/panels/panel-context";
 import { type ReactNode, useCallback, useMemo, useRef, useState, useTransition } from "react";
 import { useSheetEvents } from "@/components/sheet/live-sheet";
 import { es } from "@/i18n/es";
@@ -323,7 +323,7 @@ export function SheetScreen({
   const moduleGrid = (group: "stats" | "trasfondo") => {
     const modules = sheet.modules.filter((module) => module.group === group && !module.hud);
     return modules.length > 0 ? (
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid gap-4 pane-xl:grid-cols-2">
         {modules.map((module) => (
           <SheetModuleView
             key={module.id}
@@ -498,7 +498,9 @@ export function SheetScreen({
           ...(notes ? { notas: notes } : {}),
         }}
       />
-      {aiFile && <AiPanel file={aiFile} />}
+      {aiFile && (
+        <AiPanel file={aiFile} importHref={`/w/${worldSlug}/fichas/${sheet.id}/importar`} />
+      )}
       {canEdit && effects && (
         <SheetRecipe
           worldSlug={worldSlug}

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ITEM_OPTION_COLORS } from "./option-colors";
 import { MAX_FORMULA_LENGTH, parseFormula } from "@/engines/formula/parse";
 
 // Forma de un molde de ficha y de los valores de sus campos. La base comprueba lo mismo en
@@ -198,6 +199,8 @@ const itemOption = z.string().trim().min(1).max(60);
 const itemOptionsSchema = z.strictObject({
   types: z.array(itemOption).max(40),
   rarities: z.array(itemOption).max(40),
+  /** Nombre de la opción -> color del tema (ver `option-colors.ts`). Opcional: sin color se ve neutra. */
+  colors: z.record(itemOption, z.enum(ITEM_OPTION_COLORS)).optional(),
 });
 export type ItemOptions = z.infer<typeof itemOptionsSchema>;
 

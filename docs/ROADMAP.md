@@ -12,7 +12,8 @@
 
 1. **Mudanza de fichas completa** (base de datos, pantalla, objetos y habilidades). Con el rediseño, es lo que falta para decir «en producción».
    - **Primera ficha real:** ajustar el molde con una ficha de Obsidian o Notion, que cada jugador se una primero (así la ficha nace con su dueño) y una sesión de prueba.
-   - **Fichas con la IA de cada jugador** (parte del core): diseño aprobado por el usuario, en el PR 85. Orden: descargar el archivo (PR 1 de la spec, hecho en el PR 90) y la base para importar y deshacer (PR 2, hecha; falta la pantalla, PR 3), probar con fichas reales, importar con vista previa y deshacer (PR 2 y 3), importar objetos y habilidades (PR 4 a 7) y, después, la **conexión MCP** (AI-01 a AI-06).
+   - **Fichas con la IA de cada jugador** (parte del core): diseño aprobado por el usuario, en el PR 85. Orden: descargar el archivo (PR 1 de la spec, hecho en el PR 90) y la base para importar y deshacer (PR 2, hecha) y la pantalla de importación por tandas con deshacer (PR 3, hecha; ver `docs/superpowers/specs/2026-12-19-ficha-con-tu-ia-design.md`), probar con fichas reales, importar con vista previa y deshacer (PR 2 y 3), importar objetos y habilidades (PR 4 a 7) y, después, la **conexión MCP** (AI-01 a AI-06).
+   - **Mudanza desde Notion** (spec `2026-12-19-importar-notion-design.md`, 5 PR): lector mecánico hecho (PR 1); faltan base y funciones, pantalla, mapa con la IA e inventario.
    - **Reacomodar campos (después de la pantalla de importación):** hoy un jugador no puede mover un campo propio entre módulos, cambiarle el tipo sin borrarlo y crearlo de nuevo, ni pasar su texto a Notas. El usuario pidió que reacomodar sea sencillo.
 2. **Rediseño completo** (spec [2026-12-19-rediseno-design.md](superpowers/specs/2026-12-19-rediseno-design.md), 7 PR en orden):
    - Punto 1, base visual (colores, letras, íconos y dados del GM secretos): hecho en su rama, falta revisar y mergear.
@@ -68,6 +69,7 @@ A futuro: **varios DM por mundo** (hoy el índice `world_members_one_gm` lo impi
 | **Fichas modulares** (base, inventario, efectos, habilidades y magia, mini-fichas) | 46–50 | 2026-11-01 a 07 |
 | **F7** temas por mundo y campaña, íconos de página | 51 | 2026-11-08 |
 | **F8a** audio persistente · **F8b** mapas con capas y pines | 52 · 53 | 2026-11-09 · 10 |
+| **Editor tipo Notion:** arrastre con puntero (ratón y dedo), barra de formato (color, resaltado, tamaño), «+» y asa, tablas simples y código | _(en su rama)_ | 2026-12-19 |
 | **F9a** editor de imágenes · **F9b** niebla de guerra | 54 · 55–56 | 2026-11-13 · 14 |
 | **F10a** grafo de conexiones · **F10b** conexiones manuales y posiciones | 57–58 · 66 | 2026-11-14 · 12-10 |
 | **Mazmorras** (pedida 2026-11-17): editor del GM, contenido al azar, estado por partida y «Dirigir», pincel de niebla y fichas, vista para jugadores | 59, 60, 62, 63, 64 | 2026-11-17 a 12-06 |

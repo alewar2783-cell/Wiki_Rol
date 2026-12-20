@@ -2,7 +2,9 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
   canvas,
   createMap,
+  createPageFromList,
   editPanel,
+  openContext,
   person,
   placePin,
   playAs,
@@ -74,6 +76,8 @@ async function imagePoint(page: Page, mapName: string, fx: number, fy: number) {
  * Los Lobos. Se queda en la pantalla del mapa, fuera del modo edición. Devuelve la dirección del mapa.
  */
 async function mapForLosLobos(gm: Page, name: string, pins: { label: string; fx: number }[]) {
+  // (con la lista, el panel de edición y los dados a la vez, a 1280 px el mapa queda angosto)
+  await gm.setViewportSize({ width: 1800, height: 900 });
   await playLosLobos(gm);
   const mapId = await createMap(gm, name);
   await startEditing(gm);
@@ -291,9 +295,7 @@ test("Niebla: el bloque «Mapa» de una página muestra la niebla a Ana", async 
 
   // El GM crea una página con un bloque «Mapa» de ese mapa y la revela a Los Lobos
   await gm.goto("/w/eldoria");
-  await tree(gm).getByRole("button", { name: "Nueva página" }).click();
-  await tree(gm).getByLabel("Título").fill(title);
-  await tree(gm).getByRole("button", { name: "Crear" }).click();
+  await createPageFromList(gm, title);
   await expect(gm.getByRole("heading", { name: title, level: 1 })).toBeVisible();
   const pageUrl = gm.url();
   await shown(gm).locator("[contenteditable=true]").first().click();
@@ -410,6 +412,7 @@ test("Niebla (canario): la niebla de Arena nunca llega a Ana, y el GM sin partid
   const gm = await person(browser, GM);
   await gm.goto("/w/eldoria");
   await gm.waitForLoadState("networkidle");
+  await openContext(gm);
   const switcher = gm.getByLabel("Partida en curso", { exact: true });
   try {
     if ((await switcher.inputValue()) !== "") {

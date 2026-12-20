@@ -63,7 +63,7 @@ export function InventoryTab({
       />
       {economy.length > 0 && (
         <section aria-label={es.inventory.economy} className="flex flex-col gap-2">
-          <div className="grid gap-4 xl:grid-cols-2">
+          <div className="grid gap-4 pane-xl:grid-cols-2">
             {economy.map((module) => (
               <SheetModuleView
                 key={module.id}

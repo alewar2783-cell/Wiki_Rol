@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/components/panels/panel-context";
 import { useCallback, useMemo, useState, useTransition } from "react";
 import { es } from "@/i18n/es";
 import type { SheetItem } from "@/lib/sheets/inventory";

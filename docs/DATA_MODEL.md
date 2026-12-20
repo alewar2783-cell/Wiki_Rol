@@ -643,7 +643,7 @@ El contenido **nuevo** creado por IA también existe como filas normales con `vi
 | `grid` → `grid_cell` | sí | `{ columns: 3 }` |
 | `toggle` | sí | `{ rich }` |
 | `tabs` → `tab` | sí | `{ label }` |
-| `table` | no | `{ rows: TipTapJSON[][] , header_row: bool }` |
+| `table` | no | `{ header: bool, rows: string[][] }` (tabla simple de texto plano: hasta 50 filas × 12 columnas, 2 000 caracteres por celda; las bases de datos son colecciones) |
 | `collection_view` | no | `{ collection_id, view_id }` |
 | `counter` | no | `{ key, label, value, min, max, step }` |
 | `progress` | no | `{ key, label, value, max, max_formula?, color }` |
@@ -652,6 +652,8 @@ El contenido **nuevo** creado por IA también existe como filas normales con `vi
 | `math` | no | `{ latex }` |
 | `map_embed` | no | `{ map_id }` |
 | `dungeon_embed` | no | `{ dungeon_id }` (mazmorras, etapa 1: solo el GM lo inserta o le cambia el `dungeon_id`, con el mismo disparador que `audio`, `map_embed` e `image`; dibuja el primer piso en solo lectura) |
+
+Marcas del texto dentro de `TipTapJSON`: `bold`, `italic`, `underline`, `strike`, `code`, `link`, y tres que guardan un **nombre** del tema y nunca un valor suelto: `textColor { color }`, `highlight { color }` (`accent`, `link`, `success`, `warning`, `danger`, `muted`) y `textSize { size }` (`small`, `large`, `huge`). Se dibujan con clases `fmt-*` de `globals.css`, que leen las variables del tema (`src/lib/blocks/format-marks.ts`).
 
 Nodos **inline** dentro de `TipTapJSON`: `mention { page_id, block_id? }` (NAV-09), `dice_button { label, formula }`, `variable { key }`.
 El nodo `mention` **no guarda texto**: el título se resuelve al leer, o se muestra `???` si la página destino está oculta (S-02).

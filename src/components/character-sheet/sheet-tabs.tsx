@@ -103,7 +103,7 @@ export function SheetTabs({
           <button
             type="button"
             onClick={() => save(unsplit(state))}
-            className="text-wiki-link ml-auto hidden text-sm hover:underline md:block"
+            className="text-wiki-link ml-auto hidden text-sm hover:underline pane-md:block"
           >
             {es.sheets.tabs.unsplit}
           </button>
@@ -132,7 +132,7 @@ export function SheetTabs({
                 aria-label={es.sheets.tabs.split(es.sheets.tabs.names[tab])}
                 title={es.sheets.tabs.split(es.sheets.tabs.names[tab])}
                 onClick={() => save(splitTab(state, tab))}
-                className="text-wiki-muted hover:text-wiki-text hidden p-1 md:block"
+                className="text-wiki-muted hover:text-wiki-text hidden p-1 pane-md:block"
               >
                 <ColumnsIcon size={12} aria-hidden />
               </button>
@@ -151,7 +151,7 @@ export function SheetTabs({
         ))}
       </div>
 
-      <div className={second ? "grid gap-4 md:grid-cols-2" : "grid gap-4"}>
+      <div className={second ? "grid gap-4 pane-md:grid-cols-2" : "grid gap-4"}>
         {state.open.map((tab) => {
           const shown = tab === first || tab === second;
           // Con dos paneles, en el celular se ve solo el último elegido
@@ -164,7 +164,7 @@ export function SheetTabs({
               data-sheet-pane={tab}
               hidden={!shown}
               style={shown ? { order: tab === first ? 0 : 1 } : undefined}
-              className={`min-w-0 ${onlyOnPc ? "hidden md:block" : ""}`}
+              className={`min-w-0 ${onlyOnPc ? "hidden pane-md:block" : ""}`}
             >
               {panels[tab]}
             </div>

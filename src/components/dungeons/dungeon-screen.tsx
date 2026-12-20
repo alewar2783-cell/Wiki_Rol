@@ -317,7 +317,7 @@ export function DungeonScreen({ dungeon, floors, floor, content, worldSlug, play
         }}
         onDismissError={() => setError(null)}
       />
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+      <div className="flex flex-col gap-4 pane-lg:flex-row pane-lg:items-start">
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <ZoomBar cell={cell} onZoom={zoom} />
           <div className="border-wiki-border max-h-[70vh] overflow-auto border">
@@ -381,7 +381,7 @@ export function DungeonScreen({ dungeon, floors, floor, content, worldSlug, play
         </div>
         <aside
           ref={asideRef}
-          className="border-wiki-border bg-wiki-panel rounded-wiki flex w-full flex-col gap-6 border p-4 lg:w-80 lg:shrink-0"
+          className="border-wiki-border bg-wiki-panel rounded-wiki flex w-full flex-col gap-6 border p-4 pane-lg:w-80 pane-lg:shrink-0"
         >
           {directing && (
             <PlayPanelView

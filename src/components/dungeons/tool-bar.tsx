@@ -66,7 +66,7 @@ export function ToolBar({
           data-edit-toggle=""
           aria-pressed={editing}
           onClick={onToggleEdit}
-          className={`rounded-wiki hidden items-center gap-1 border px-3 py-1 text-sm md:inline-flex ${
+          className={`rounded-wiki hidden items-center gap-1 border px-3 py-1 text-sm pane-md:inline-flex ${
             editing
               ? "bg-wiki-accent text-wiki-bg border-wiki-accent font-bold"
               : "border-wiki-border bg-wiki-panel hover:bg-wiki-canvas"

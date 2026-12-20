@@ -114,7 +114,7 @@ export function SheetHud({
       {compact && resources.length > 0 && (
         <div
           data-testid="sheet-compact-bar"
-          className="border-wiki-border bg-wiki-canvas sticky top-14 z-30 flex flex-wrap gap-x-3 gap-y-0.5 border-b px-2 py-1 text-sm md:hidden"
+          className="border-wiki-border bg-wiki-canvas sticky top-0 z-30 flex flex-wrap gap-x-3 gap-y-0.5 border-b px-2 py-1 text-sm pane-md:hidden"
         >
           <span className="font-semibold">{sheet.character.name}</span>
           {resources.map((field) => {
@@ -180,14 +180,14 @@ export function SheetHud({
             )}
           </div>
           {identity && (
-            <div className="w-full sm:w-72">
+            <div className="w-full pane-sm:w-72">
               <SheetModuleView module={identity} fields={fieldsOf(identity.id)} context={context} />
             </div>
           )}
         </div>
-        <div className="grid gap-3 md:grid-cols-2">{vitals.map(moduleView)}</div>
+        <div className="grid gap-3 pane-md:grid-cols-2">{vitals.map(moduleView)}</div>
         <div ref={end} aria-hidden className="h-px" />
-        <div className="grid gap-3 md:grid-cols-2">{stats.map(moduleView)}</div>
+        <div className="grid gap-3 pane-md:grid-cols-2">{stats.map(moduleView)}</div>
         <div className="flex flex-wrap gap-x-6 gap-y-3">
           <ActiveGear sheetId={sheet.id} items={equipped} />
           {favorites}

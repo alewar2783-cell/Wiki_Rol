@@ -32,6 +32,15 @@ export const blockContentSchemas = {
     variant: z.enum(["info", "warning", "danger", "success"]).optional(),
   }),
   code: z.object({ code: z.string().max(20_000), language: z.string().max(32).optional() }),
+  // Tabla simple (celdas de texto plano); las bases de datos son colecciones
+  table: z.object({
+    header: z.boolean().optional(),
+    rows: z
+      .array(z.array(z.string().max(2000)).min(1).max(12))
+      .min(1)
+      .max(50)
+      .optional(),
+  }),
   columns: z.object({ widths: z.array(z.number().positive()).min(2).max(4).optional() }),
   column: z.object({}),
   panel: z.object({

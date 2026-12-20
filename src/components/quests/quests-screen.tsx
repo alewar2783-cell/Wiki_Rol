@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/components/panels/panel-context";
 import { useState } from "react";
 import type { Calendar } from "@/engines/calendar";
 import { es } from "@/i18n/es";
@@ -54,7 +54,7 @@ export function QuestsScreen({
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <label className="flex flex-col gap-1 sm:max-w-sm">
+      <label className="flex flex-col gap-1 pane-sm:max-w-sm">
         <span className={heading}>{text.campaign}</span>
         <select
           value={campaignId ?? ""}

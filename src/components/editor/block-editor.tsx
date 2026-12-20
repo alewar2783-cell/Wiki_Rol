@@ -12,7 +12,6 @@ import { CircleNotchIcon } from "@/components/icons/circle-notch";
 import { CloudSlashIcon } from "@/components/icons/cloud-slash";
 import { LockSimpleIcon } from "@/components/icons/lock-simple";
 import {
-  type DragEvent,
   type ReactNode,
   useCallback,
   useEffect,
@@ -21,12 +20,13 @@ import {
   useRef,
   useState,
 } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname } from "@/components/panels/panel-context";
 import { es } from "@/i18n/es";
 import { type CatalogItem, filterCatalog } from "@/lib/blocks/catalog";
 import { changedBlockIds, diffOps, HISTORY_LIMIT } from "@/lib/blocks/history";
 import { queueOp } from "@/lib/blocks/op-queue";
 import { docOf, plainText } from "@/lib/blocks/rich-text";
+import { newTable, tableOf, tableToContent } from "@/lib/blocks/table";
 import type { BlockOp, BlockType } from "@/lib/blocks/schema";
 import {
   blockRowSpacing,
@@ -66,7 +66,10 @@ import { createSavePoint } from "@/server/actions/save-points";
 import { fetchSheetValues } from "@/server/actions/sheets";
 import type { ImageInfo } from "@/server/queries/assets";
 import type { BlockNode } from "@/server/queries/blocks";
-import { BLOCK_DRAG_TYPE, SETTLE_AUTOSAVE_EVENT } from "./editor-events";
+import { CodeBlock } from "./code-block";
+import { SETTLE_AUTOSAVE_EVENT } from "./editor-events";
+import { TableBlock } from "./table-block";
+import { useBlockDrag } from "./use-block-drag";
 import { BlockMenu } from "./block-menu";
 import { AudioBlock } from "./audio-block";
 import { ImageBlock } from "./image-block";
@@ -85,11 +88,21 @@ type EditorBlock = FlatBlock;
 type SaveStatus = "saved" | "pending" | "saving" | "error";
 type FocusTarget = { id: string; where: "start" | "end" | number };
 type Slash = { blockId: string; query: string; selected: number };
-type DropTarget = { id: string; side: "before" | "after" | "inside" };
 
 const SAVE_DELAY_MS = 1000; // autoguardado ~1 s después de dejar de escribir (ED-13)
 const TYPING_BURST_MS = 1000; // escribir seguido en un bloque = un solo paso de deshacer
 const SAME_GESTURE_MS = 50; // cambios encadenados de una misma acción (Enter, "/"…) = un paso
+
+/** Pone el cursor en un campo de un bloque que aún se está dibujando (espera unos cuadros). */
+function focusInside(blockId: string, selector: string) {
+  let tries = 0;
+  const attempt = () => {
+    const field = document.querySelector<HTMLElement>(`#b-${blockId} ${selector}`);
+    if (field) field.focus();
+    else if ((tries += 1) < 20) requestAnimationFrame(attempt);
+  };
+  requestAnimationFrame(attempt);
+}
 
 /** Bloques del servidor → árbol del editor (la visibilidad solo llega al GM, que es quien edita). */
 const toNested = (nodes: BlockNode[]): NestedBlock[] =>
@@ -194,8 +207,6 @@ export function BlockEditor({
   const [revisions, setRevisions] = useState<Record<string, number>>({});
   const [slash, setSlash] = useState<Slash | null>(null);
   const [menuFor, setMenuFor] = useState<string | null>(null);
-  const [dragId, setDragId] = useState<string | null>(null);
-  const [drop, setDrop] = useState<DropTarget | null>(null);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const [historySize, setHistorySize] = useState({ past: 0, future: 0 });
   const [images, setImages] = useState<Record<string, ImageInfo>>(initialImages);
@@ -816,6 +827,18 @@ export function BlockEditor({
           updateBlock(blockId, { type: "divider", content: {} }, true);
           insertAfter(blockId, "paragraph", {});
           break;
+        case "table":
+          updateBlock(blockId, { type: "table", content: tableToContent(newTable()) }, true);
+          insertAfter(blockId, "paragraph", {});
+          pendingFocus.current = null; // el cursor va a la primera celda, no al párrafo de abajo
+          focusInside(blockId, '[data-cell="0-0"]'); // se escribe en la primera celda
+          break;
+        case "code":
+          updateBlock(blockId, { type: "code", content: { code: "", language: "" } }, true);
+          insertAfter(blockId, "paragraph", {});
+          pendingFocus.current = null;
+          focusInside(blockId, "textarea");
+          break;
         case "image":
           updateBlock(blockId, { type: "image", content: {} }, true);
           break;
@@ -1054,31 +1077,39 @@ export function BlockEditor({
     removeBlock(id);
   };
 
-  const onDragOverRow = (event: DragEvent<HTMLDivElement>, id: string) => {
-    if (!dragId) return;
-    event.preventDefault();
-    event.stopPropagation(); // el bloque más interno es el destino, no su contenedor
-    const rect = event.currentTarget.getBoundingClientRect();
-    const side = event.clientY - rect.top < rect.height / 2 ? "before" : "after";
-    if (drop?.id !== id || drop.side !== side) setDrop({ id, side });
-  };
-  const onDragOverEmpty = (event: DragEvent<HTMLElement>, containerId: string) => {
-    if (!dragId) return;
-    event.preventDefault();
-    event.stopPropagation();
-    if (drop?.id !== containerId || drop.side !== "inside") {
-      setDrop({ id: containerId, side: "inside" });
+  // Arrastrar con el puntero (ratón o dedo): al soltar, mueve el bloque junto a su destino
+  const {
+    dragId,
+    drop,
+    start: grab,
+  } = useBlockDrag((id, target) => {
+    if (target.side === "inside") moveInto(id, target.id);
+    else moveBlock(id, target.id, target.side);
+  });
+
+  /** «+»: un bloque vacío debajo con el menú «/» abierto (si este ya es un párrafo vacío, se usa este). */
+  const addBelow = (id: string) => {
+    const block = find(id);
+    if (!block) return;
+    setMenuFor(null);
+    record("structure");
+    const empty =
+      block.type === "paragraph" &&
+      plainText(docOf(block.content)) === "" &&
+      !!editors.current.get(id);
+    if (empty) {
+      editors.current.get(id)?.chain().focus().insertContent("/").run();
+      return;
     }
-  };
-  const onDropHere = (event: DragEvent<HTMLElement>) => {
-    event.preventDefault();
-    event.stopPropagation();
-    if (dragId && drop) {
-      if (drop.side === "inside") moveInto(dragId, drop.id);
-      else moveBlock(dragId, drop.id, drop.side);
-    }
-    setDragId(null);
-    setDrop(null);
+    const slashDoc = {
+      rich: {
+        type: "doc",
+        content: [{ type: "paragraph", content: [{ type: "text", text: "/" }] }],
+      },
+    };
+    const created = insertAfter(id, "paragraph", slashDoc);
+    focus({ id: created, where: "end" });
+    commitSlash({ blockId: created, query: "", selected: 0 });
   };
 
   // Clic debajo del último bloque: escribir al final
@@ -1112,8 +1143,7 @@ export function BlockEditor({
         record("structure");
         insertChild(containerId, "paragraph", {});
       }}
-      onDragOver={(event) => onDragOverEmpty(event, containerId)}
-      onDrop={onDropHere}
+      data-empty-slot={containerId}
       className={`text-wiki-muted rounded-wiki w-full border border-dashed px-2 py-2 text-left text-xs ${
         drop?.id === containerId && drop.side === "inside"
           ? "border-wiki-accent"
@@ -1136,6 +1166,7 @@ export function BlockEditor({
       worldId={worldId}
       worldSlug={worldSlug}
       pageId={pageId}
+      onInsert={() => addBelow(block.id)}
     />
   );
 
@@ -1239,6 +1270,28 @@ export function BlockEditor({
           />
         );
       }
+      case "table":
+        return (
+          <TableBlock
+            table={tableOf(block.content)}
+            onChange={(next, kind) => {
+              if (kind === "text") record("text", block.id);
+              else record("structure");
+              updateBlock(block.id, { content: tableToContent(next) });
+            }}
+          />
+        );
+      case "code":
+        return (
+          <CodeBlock
+            code={typeof block.content.code === "string" ? block.content.code : ""}
+            language={typeof block.content.language === "string" ? block.content.language : ""}
+            onChange={(patch) => {
+              record("text", block.id);
+              updateBlock(block.id, { content: patch });
+            }}
+          />
+        );
       case "audio":
         return (
           <AudioBlock
@@ -1447,9 +1500,8 @@ export function BlockEditor({
       <div
         key={block.id}
         id={`b-${block.id}`}
-        onDragOver={(event) => onDragOverRow(event, block.id)}
-        onDrop={onDropHere}
-        className={`group relative flex items-start gap-2 ${depth === 0 ? "md:-ml-7" : ""} ${
+        data-block-row={block.id}
+        className={`group relative flex items-start gap-2 ${depth === 0 ? "block-row-root" : ""} ${
           blockRowSpacing[block.type] ?? ""
         } ${restrictedClass} ${dragId === block.id ? "opacity-40" : ""} ${
           drop?.id === block.id && drop.side !== "inside"
@@ -1494,16 +1546,12 @@ export function BlockEditor({
               })}
           onDuplicate={() => duplicate(block.id)}
           onDelete={() => deleteFromMenu(block.id)}
-          onDragStart={(event) => {
-            event.dataTransfer.effectAllowed = "move";
-            event.dataTransfer.setData(BLOCK_DRAG_TYPE, block.id);
+          onGrab={(event) => {
             setMenuFor(null);
-            setDragId(block.id);
+            grab(event, block.id);
           }}
-          onDragEnd={() => {
-            setDragId(null);
-            setDrop(null);
-          }}
+          onAdd={() => addBelow(block.id)}
+          compact={depth > 0}
         />
         <ListMarker
           type={block.type}
@@ -1554,7 +1602,7 @@ export function BlockEditor({
 
   return (
     <div className="flex flex-col">
-      <div className="mb-2 flex h-6 items-center justify-end gap-3">
+      <div className="mb-2 flex min-h-6 flex-wrap items-center justify-end gap-x-3 gap-y-1">
         <SaveIndicator status={status} error={saveError} onRetry={() => void flush()} />
         {!playerMode && (
           <SaveButton
@@ -1572,7 +1620,9 @@ export function BlockEditor({
           </IconButton>
         </div>
       </div>
-      <div className="flex flex-col gap-1">{renderList("", 0)}</div>
+      <div className="flex flex-col gap-1" data-block-canvas>
+        {renderList("", 0)}
+      </div>
       <button
         type="button"
         aria-label={es.blocks.writeAtEnd}

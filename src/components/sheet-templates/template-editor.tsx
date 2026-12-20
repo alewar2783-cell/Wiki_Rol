@@ -25,6 +25,7 @@ import {
 } from "@/lib/sheets/definition";
 import { definitionEffectTargets } from "@/lib/sheets/effects";
 import type { EffectRecipe } from "@/lib/sheets/effects-recipe";
+import { ITEM_OPTION_COLORS, type ItemOptionColor, optionColor } from "@/lib/sheets/option-colors";
 import { parseNumberInput } from "@/lib/sheets/variables";
 import { TemplateStatusEffects } from "@/components/character-sheet/effects/status-effects";
 import { saveSheetTemplate } from "@/server/actions/sheet-templates";
@@ -40,6 +41,7 @@ import {
   moveField,
   moveModule,
   removeField,
+  setItemOptionColor,
   setItemOptions,
   setStatusEffects,
   type TemplateFieldKind,
@@ -49,6 +51,65 @@ import {
 
 // El editor de un molde. Guardarlo no cambia ninguna ficha: se aplica aparte. La clave y el tipo de
 // un campo ya guardado no se cambian: las fichas que lo usan dependen de ellos.
+
+/** El color de cada tipo y rareza: uno de los 8 del tema, o ninguno. */
+function ItemColors({
+  draft,
+  change,
+}: {
+  draft: SheetDefinition;
+  change: (next: SheetDefinition) => void;
+}) {
+  const t = es.sheets.templates;
+  const names = [
+    ...new Set([...(draft.itemOptions?.types ?? []), ...(draft.itemOptions?.rarities ?? [])]),
+  ];
+  if (names.length === 0) return null;
+  return (
+    <fieldset className="flex flex-col gap-1">
+      <legend className="text-sm font-semibold">{t.itemColors}</legend>
+      <p className="text-wiki-muted text-xs">{t.itemColorsHint}</p>
+      <ul className="grid gap-1 sm:grid-cols-2">
+        {names.map((name) => {
+          const color = draft.itemOptions?.colors?.[name] ?? "";
+          return (
+            <li key={name} className="flex items-center gap-2 text-sm">
+              <span
+                aria-hidden
+                className="border-wiki-border size-3 shrink-0 rounded-full border"
+                style={{
+                  background: optionColor(draft.itemOptions?.colors, name) ?? "transparent",
+                }}
+              />
+              <span className="min-w-0 flex-1 truncate">{name}</span>
+              <select
+                aria-label={`${t.itemColors}: ${name}`}
+                value={color}
+                onChange={(event) =>
+                  change(
+                    setItemOptionColor(
+                      draft,
+                      name,
+                      (event.target.value || null) as ItemOptionColor | null,
+                    ),
+                  )
+                }
+                className={input}
+              >
+                <option value="">{t.itemColorNone}</option>
+                {ITEM_OPTION_COLORS.map((id, index) => (
+                  <option key={id} value={id}>
+                    {t.itemColorN.replace("{n}", String(index + 1))}
+                  </option>
+                ))}
+              </select>
+            </li>
+          );
+        })}
+      </ul>
+    </fieldset>
+  );
+}
 
 const input =
   "border-wiki-border bg-wiki-bg rounded-wiki min-w-0 border px-1.5 py-0.5 text-sm disabled:opacity-60";
@@ -651,7 +712,7 @@ export function TemplateEditor({
       <section aria-label={t.itemLists} className="flex flex-col gap-1">
         <h3 className="text-sm font-semibold">{t.itemLists}</h3>
         <p className="text-wiki-muted text-xs">{t.itemListsHint}</p>
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="grid gap-2 pane-sm:grid-cols-2">
           {(["types", "rarities"] as const).map((list) => (
             <label key={list} className="flex flex-col gap-0.5 text-sm">
               {list === "types" ? t.itemTypes : t.itemRarities}
@@ -673,6 +734,7 @@ export function TemplateEditor({
             </label>
           ))}
         </div>
+        <ItemColors draft={draft} change={change} />
         {problem("itemOptions")}
       </section>
 

@@ -18,7 +18,7 @@ export function SlashMenu({
     <div
       role="listbox"
       aria-label={es.blocks.slashTitle}
-      className="border-wiki-border bg-wiki-panel rounded-wiki absolute top-full left-0 z-20 mt-1 w-64 border p-1 shadow-lg"
+      className="border-wiki-border bg-wiki-panel rounded-wiki absolute top-full left-0 z-20 mt-1 max-h-80 w-64 overflow-y-auto overscroll-contain border p-1 shadow-lg"
     >
       <p className="text-wiki-muted px-2 py-1 text-xs tracking-wide uppercase">
         {es.blocks.slashTitle}
@@ -37,8 +37,8 @@ export function SlashMenu({
               event.preventDefault();
               onPick(item);
             }}
-            className={`rounded-wiki block w-full px-2 py-1 text-left text-sm ${
-              index === selected ? "bg-wiki-canvas text-wiki-accent" : "hover:bg-wiki-canvas"
+            className={`rounded-wiki block w-full px-2 py-1 text-left text-sm [@media(pointer:coarse)]:py-2.5 ${
+              index === selected ? "bg-wiki-selected text-wiki-accent" : "hover:bg-wiki-hover"
             }`}
           >
             {item.label}

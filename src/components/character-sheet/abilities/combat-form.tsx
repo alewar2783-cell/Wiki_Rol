@@ -86,7 +86,7 @@ function ModsEditor({
         return (
           <div
             key={index}
-            className="border-wiki-border rounded-wiki grid grid-cols-2 items-end gap-2 border p-2 sm:grid-cols-3"
+            className="border-wiki-border rounded-wiki grid grid-cols-2 items-end gap-2 border p-2 pane-sm:grid-cols-3"
           >
             <Select
               label={t.stat}
@@ -155,7 +155,7 @@ function OptionEditor({
   const set = (patch: Partial<OptionDraft>) => onChange({ ...option, ...patch });
   return (
     <div className="border-wiki-border rounded-wiki flex flex-col gap-2 border p-2">
-      <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-2">
+      <div className="grid grid-cols-1 items-end gap-2 pane-sm:grid-cols-2">
         <Field label={t.optionLabel}>
           <input
             value={option.label}
@@ -218,7 +218,7 @@ function RollsEditor({
             key={index}
             className="border-wiki-border rounded-wiki flex flex-col gap-2 border-l-2 pl-2"
           >
-            <div className="grid grid-cols-2 items-end gap-2 sm:grid-cols-3">
+            <div className="grid grid-cols-2 items-end gap-2 pane-sm:grid-cols-3">
               <Field label={t.chance}>
                 <input
                   inputMode="numeric"
@@ -333,7 +333,7 @@ export function CombatForm({
         </label>
         {draft.enabled && (
           <>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2 pane-sm:grid-cols-2">
               <Select
                 label={t.type}
                 value={draft.type}

@@ -79,6 +79,10 @@ export const EXPORT_TABLES: ExportTable[] = [
   pk("quests"),
   pk("quest_links"),
   pk("playthrough_quests", "playthrough_id", "quest_id"),
+  pk("boards"),
+  pk("anchors"),
+  pk("board_nodes"),
+  pk("board_edges"),
 ];
 
 /** Tablas con `world_id` que NO salen: registros internos, avisos, invitaciones. */
@@ -94,6 +98,9 @@ export const EXCLUDED_TABLES: string[] = [
   // Registro técnico para deshacer importaciones: guarda valores anteriores, no datos de la ficha
   "sheet_imports",
   "sheet_import_refs",
+  // Registro técnico de la mudanza desde Notion (para deshacer): las páginas y bloques sí se exportan
+  "notion_moves",
+  "notion_imports",
 ];
 
 export function exportFilterColumn(t: ExportTable): "world_id" | "id" {

@@ -3,6 +3,8 @@ import { renderToReactElement } from "@tiptap/static-renderer/pm/react";
 import { WarningIcon } from "@/components/icons/warning";
 import type { ReactNode } from "react";
 import { AudioBlockPlayer } from "@/components/audio/audio-block-player";
+import { CodeView } from "@/components/editor/code-block";
+import { TableView } from "@/components/editor/table-view";
 import { CollectionEmbed } from "@/components/collections/collection-embed";
 import { DungeonEmbed } from "@/components/dungeons/dungeon-embed";
 import { MapEmbed } from "@/components/maps/map-embed";
@@ -21,6 +23,7 @@ import {
 import type { VariableResult } from "@/engines/formula/variables";
 import { es } from "@/i18n/es";
 import { docOf, plainText, richTextExtensions } from "@/lib/blocks/rich-text";
+import { tableOf } from "@/lib/blocks/table";
 import {
   blockRowSpacing,
   calloutVariantClass,
@@ -179,6 +182,15 @@ function body(block: BlockNode, context: Context): ReactNode {
     }
     case "divider":
       return <hr className="border-wiki-border my-3" />;
+    case "table":
+      return <TableView table={tableOf(block.content)} />;
+    case "code":
+      return (
+        <CodeView
+          code={typeof block.content.code === "string" ? block.content.code : ""}
+          language={typeof block.content.language === "string" ? block.content.language : ""}
+        />
+      );
     case "callout":
       return (
         <div

@@ -1,7 +1,7 @@
 "use client";
 
 import { TrashIcon } from "@/components/icons/trash";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/components/panels/panel-context";
 import { type ReactNode, useState, useTransition } from "react";
 import { es } from "@/i18n/es";
 import type { AbilitySummary, CostContext, SheetAbility } from "@/lib/sheets/abilities";

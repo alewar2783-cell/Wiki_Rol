@@ -67,6 +67,7 @@ const player = (overrides: Partial<WorldContext> = {}): WorldContext => ({
   name: "Mundo",
   slug: "mundo",
   myRole: "player",
+  myUserId: "u1",
   myParticipations: [{ id: PART_A, label: "Lyra · Los Lobos", playthroughId: PT_A }],
   activeParticipationId: PART_A,
   currentPlaythrough: null,

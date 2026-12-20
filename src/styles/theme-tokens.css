@@ -45,6 +45,10 @@
   /* El texto largo de las páginas. Alegreya es de ojo chico: pide un cuerpo algo mayor */
   --wiki-font-read: var(--font-wiki-numeros), var(--font-alegreya);
   --wiki-read-size: 1.0938rem;
+  /* Tamaños del formato de texto (relativos al texto del bloque) */
+  --wiki-size-small: 0.85em;
+  --wiki-size-large: 1.25em;
+  --wiki-size-huge: 1.6em;
   --wiki-bg-image: none;
   --wiki-bg-veil: 70%;
   --wiki-bg-size: cover;

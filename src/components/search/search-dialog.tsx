@@ -3,7 +3,7 @@
 import { FileTextIcon } from "@/components/icons/file-text";
 import { MagnifyingGlassIcon } from "@/components/icons/magnifying-glass";
 import { XIcon } from "@/components/icons/x";
-import { useRouter } from "next/navigation";
+import { useWorkspace } from "@/components/panels/workspace";
 import { useEffect, useRef, useState } from "react";
 import { es } from "@/i18n/es";
 import { resultPath, type SearchResult, snippetParts } from "@/lib/search/results";
@@ -14,10 +14,14 @@ import { hasPageIcon } from "@/lib/theme/page-icon";
 
 const SEARCH_DELAY_MS = 150; // espera a que se deje de escribir un momento
 
-// Buscador global (NAV-05): el cuadro de la barra superior y Ctrl+K (⌘K en Mac) abren una
+const OPEN_SEARCH = "wiki:search";
+/** Abre el buscador desde cualquier botón. */
+export const openSearch = () => window.dispatchEvent(new Event(OPEN_SEARCH));
+
+// Buscador global (NAV-05): el botón de la barra y Ctrl+K (⌘K en Mac) abren una
 // ventana; los resultados llegan ya filtrados por la base. Se maneja con ↑/↓, Enter y Escape.
 export function SearchDialog({ worldSlug, worldName }: { worldSlug: string; worldName: string }) {
-  const router = useRouter();
+  const { open: openPanel } = useWorkspace();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
@@ -35,8 +39,13 @@ export function SearchDialog({ worldSlug, worldName }: { worldSlug: string; worl
         setOpen((current) => !current);
       }
     };
+    const onOpen = () => setOpen(true);
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    window.addEventListener(OPEN_SEARCH, onOpen);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener(OPEN_SEARCH, onOpen);
+    };
   }, []);
 
   useEffect(() => {
@@ -66,7 +75,7 @@ export function SearchDialog({ worldSlug, worldName }: { worldSlug: string; worl
 
   const go = (result: SearchResult) => {
     setOpen(false);
-    router.push(pageHref(worldSlug, result.pageId, result.title));
+    openPanel(pageHref(worldSlug, result.pageId, result.title));
   };
 
   const kindLabel = (kind: SearchResult["kind"]) =>
@@ -78,25 +87,6 @@ export function SearchDialog({ worldSlug, worldName }: { worldSlug: string; worl
 
   return (
     <>
-      {/* En el ordenador, un cuadro con el atajo; en el móvil, solo la lupa */}
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="border-wiki-border bg-wiki-bg text-wiki-muted hover:text-wiki-text rounded-wiki ml-auto hidden w-72 items-center gap-2 border px-3 py-1.5 text-left text-sm md:flex"
-      >
-        <MagnifyingGlassIcon size={16} />
-        <span className="flex-1">{es.shell.searchPlaceholder}</span>
-        <kbd className="font-mono text-xs">{es.shell.searchShortcut}</kbd>
-      </button>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-label={es.shell.searchPlaceholder}
-        className="text-wiki-muted rounded-wiki ml-auto p-2 md:hidden"
-      >
-        <MagnifyingGlassIcon size={20} />
-      </button>
-
       {open && (
         <div
           className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 px-2 pt-[10vh]"

@@ -1,7 +1,7 @@
 "use client";
 
 import { PlusIcon } from "@/components/icons/plus";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/components/panels/panel-context";
 import { type FormEvent, useState } from "react";
 import { es } from "@/i18n/es";
 import { MAX_DUNGEON_NAME, MAX_SIDE } from "@/lib/dungeons/limits";

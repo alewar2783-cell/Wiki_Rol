@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/components/panels/panel-context";
 import { type FormEvent, useState, useTransition } from "react";
 import { InvokeButton } from "@/components/character-sheet/minis/invoke-mini";
 import { es } from "@/i18n/es";

@@ -3,6 +3,7 @@ import {
   canvas,
   center,
   createMap,
+  createPageFromList,
   editPanel,
   mapFile,
   person,
@@ -15,7 +16,6 @@ import {
   signIn,
   startEditing,
   stopEditing,
-  tree,
   watchLeaks,
 } from "./helpers";
 
@@ -334,9 +334,7 @@ test("Mapas: el bloque «Mapa» se ve en una página y lleva al mapa", async ({ 
   const gm = await person(browser, GM);
   await gm.goto("/w/eldoria");
   const title = `Con mapa ${Date.now().toString(36)}`;
-  await tree(gm).getByRole("button", { name: "Nueva página" }).click();
-  await tree(gm).getByLabel("Título").fill(title);
-  await tree(gm).getByRole("button", { name: "Crear" }).click();
+  await createPageFromList(gm, title);
   await expect(gm.getByRole("heading", { name: title, level: 1 })).toBeVisible();
   const pageUrl = gm.url();
 

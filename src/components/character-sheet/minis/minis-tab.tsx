@@ -69,14 +69,16 @@ export function MinisTab({
         <p className="text-wiki-muted text-sm">{es.minis.tab.empty}</p>
       )}
       {alive.length > 0 && (
-        <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{alive.map(view)}</ul>
+        <ul className="grid gap-2 pane-sm:grid-cols-2 pane-xl:grid-cols-3">{alive.map(view)}</ul>
       )}
       {dismissed.length > 0 && (
         <details>
           <summary className="text-wiki-muted cursor-pointer text-sm">
             {es.minis.tab.dismissed(dismissed.length)}
           </summary>
-          <ul className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{dismissed.map(view)}</ul>
+          <ul className="mt-2 grid gap-2 pane-sm:grid-cols-2 pane-xl:grid-cols-3">
+            {dismissed.map(view)}
+          </ul>
         </details>
       )}
     </div>

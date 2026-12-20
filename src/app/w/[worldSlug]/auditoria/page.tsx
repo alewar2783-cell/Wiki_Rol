@@ -95,7 +95,7 @@ async function AuditContent({
       <form
         method="get"
         aria-label={es.audit.filters}
-        className="border-wiki-border bg-wiki-panel rounded-wiki grid gap-2 border p-3 sm:grid-cols-3"
+        className="border-wiki-border bg-wiki-panel rounded-wiki grid gap-2 border p-3 pane-sm:grid-cols-3"
       >
         <label className="flex flex-col gap-1 text-xs">
           {es.audit.actor}
@@ -168,7 +168,9 @@ async function AuditContent({
           </Link>
         </div>
         {pageTitle && (
-          <p className="text-wiki-muted text-xs sm:col-span-3">{es.audit.pageFilter(pageTitle)}</p>
+          <p className="text-wiki-muted text-xs pane-sm:col-span-3">
+            {es.audit.pageFilter(pageTitle)}
+          </p>
         )}
       </form>
 

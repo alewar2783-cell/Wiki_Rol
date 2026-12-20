@@ -2,7 +2,7 @@
 
 import { XIcon } from "@/components/icons/x";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/components/panels/panel-context";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { PagePreviewCardView } from "@/components/pages/page-preview-card-view";
 import { es } from "@/i18n/es";

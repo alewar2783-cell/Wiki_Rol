@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/components/panels/panel-context";
 import { type FormEvent, useState, useTransition } from "react";
 import { es } from "@/i18n/es";
 import { MINI_NAME_MAX } from "@/lib/sheets/minis";

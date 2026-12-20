@@ -160,7 +160,7 @@ export function SheetBlockEditor({
         />
       );
       settings = (
-        <div className="flex flex-col gap-2 sm:col-span-2">
+        <div className="flex flex-col gap-2 pane-sm:col-span-2">
           {items.map((item, index) => (
             <div key={index} className="flex flex-wrap items-end gap-2">
               <TextField
@@ -278,7 +278,7 @@ export function SheetBlockEditor({
         </button>
       </div>
       {open && (
-        <div className="border-wiki-border rounded-wiki grid gap-3 border border-dashed p-3 sm:grid-cols-2">
+        <div className="border-wiki-border rounded-wiki grid gap-3 border border-dashed p-3 pane-sm:grid-cols-2">
           {settings}
         </div>
       )}
@@ -305,7 +305,7 @@ function TextField({
   wide?: boolean;
 }) {
   return (
-    <label className={`flex flex-col gap-1 text-xs ${wide ? "sm:col-span-2" : ""}`}>
+    <label className={`flex flex-col gap-1 text-xs ${wide ? "pane-sm:col-span-2" : ""}`}>
       {label}
       <input
         value={value}

@@ -263,7 +263,7 @@ describe("validador", () => {
       Array.from({ length: IMPORT_LIMITS.values + 1 }, (_, index) => [`k${index}`, {}]),
     );
     expect(parse(response({ valores: many }))).toEqual({ ok: false, error: "too_many_values" });
-    const news = Array.from({ length: IMPORT_LIMITS.newFields + 1 }, () => ({
+    const news = Array.from({ length: IMPORT_LIMITS.fileNewFields + 1 }, () => ({
       nombre: "a",
       tipo: "text",
       valor: { text: "a" },
@@ -273,6 +273,14 @@ describe("validador", () => {
       error: "bad_shape",
       part: "nuevos",
     });
+    // Más de 50 campos nuevos no rechaza el archivo: se importan por tandas
+    const fifty = Array.from({ length: IMPORT_LIMITS.newFields + 1 }, (_, index) => ({
+      nombre: `a${index}`,
+      tipo: "text",
+      valor: { text: "a" },
+    }));
+    const over = parse(response({ nuevos: fifty }));
+    expect(over.ok && over.value.newFields).toHaveLength(IMPORT_LIMITS.newFields + 1);
     const longText = parse(
       response({ valores: { nota: { text: "x".repeat(IMPORT_LIMITS.text + 1) } } }),
     );
@@ -381,10 +389,10 @@ describe("notas largas", () => {
     expect(parse(response({ notas }))).toEqual({ ok: false, error: "too_many_notes" });
   });
 
-  test("una nota mal formada dice que falla «notas»", () => {
+  test("una nota mal formada dice que avisa que falla en las notas", () => {
     const result = parse(response({ notas: [{ texto: 5 }] }));
     expect(result).toMatchObject({ ok: false, error: "bad_shape", part: "notas" });
-    if (!result.ok) expect(importErrorMessage(result, es.sheetAi.errors)).toContain("«notas»");
+    if (!result.ok) expect(importErrorMessage(result, es.sheetAi.errors)).toContain("las notas");
   });
 
   test("un título de más de 120 caracteres no rechaza: se recorta y el completo va al texto", () => {
@@ -415,7 +423,8 @@ describe("notas largas", () => {
     const extra = parse(response({ rareza: 1 }));
     if (!extra.ok) expect(importErrorMessage(extra, es.sheetAi.errors)).toContain("«rareza»");
     const broken = parse("{");
-    if (!broken.ok) expect(importErrorMessage(broken, es.sheetAi.errors)).toContain("JSON");
+    if (!broken.ok)
+      expect(importErrorMessage(broken, es.sheetAi.errors)).toContain("No se pudo leer");
   });
 
   test("una descarga vieja (notas como texto vacío) sigue entrando", () => {

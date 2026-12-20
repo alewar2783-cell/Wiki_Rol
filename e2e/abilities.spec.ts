@@ -1,4 +1,5 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
+import { openDice } from "./helpers";
 
 // Las habilidades (FM parte 4) de punta a punta, con los usuarios del seed: Ana juega a Lyra, Bruno a Tork
 // y el GM administra. Lyra tiene FUE 16 y un recurso «Maná» 10/10 que puede quedar en negativo. Cada corrida
@@ -153,8 +154,7 @@ async function deleteAbility(page: Page, name: string) {
 /** Abre el registro de la partida (si no estaba a la vista) y lo devuelve. */
 async function openLog(page: Page) {
   const log = page.getByRole("region", { name: "Registro de la partida" });
-  if (!(await log.isVisible()))
-    await page.getByRole("button", { name: "Registro de tiradas" }).click();
+  if (!(await log.isVisible())) await openDice(page);
   await expect(log).toBeVisible();
   return log;
 }
@@ -303,7 +303,10 @@ test("Habilidades 3. una pasiva con «FUE sumar 2» sube la FUE y su modificador
   await expect(attributes(ana).getByLabel("Mod. STR", { exact: true })).toHaveValue("4");
   await attributes(ana).getByRole("button", { name: "Ver cómo se calcula STR" }).click();
   await expect(ana.getByRole("dialog", { name: "Cómo se calcula STR" })).toContainText(name);
-  await ana.getByRole("button", { name: "Cerrar", exact: true }).click();
+  await ana
+    .getByRole("dialog", { name: "Cómo se calcula STR" })
+    .getByRole("button", { name: "Cerrar", exact: true })
+    .click();
 
   // Apagada, vuelve
   await showTab(ana, "Habilidades");
@@ -531,7 +534,10 @@ test("Habilidades canario. la habilidad oculta, su efecto y su uso nunca nombran
   const dialog = ana.getByRole("dialog", { name: "Cómo se calcula STR" });
   await expect(dialog).toContainText("Efecto");
   await expect(dialog).not.toContainText("Susurro");
-  await ana.getByRole("button", { name: "Cerrar", exact: true }).click();
+  await ana
+    .getByRole("dialog", { name: "Cómo se calcula STR" })
+    .getByRole("button", { name: "Cerrar", exact: true })
+    .click();
   const log = await openLog(ana);
   await expect(log.getByText("Susurro")).toHaveCount(0);
   await expect(ana.getByText("Susurro")).toHaveCount(0);

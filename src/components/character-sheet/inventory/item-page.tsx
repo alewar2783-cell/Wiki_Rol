@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/components/panels/panel-context";
 import { type ReactNode, useState, useTransition } from "react";
 import { es } from "@/i18n/es";
 type EnsureOutcome = { ok: true } | { ok: false; error: string };

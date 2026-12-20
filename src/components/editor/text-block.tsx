@@ -20,7 +20,7 @@ import {
   findPagesForMention,
 } from "@/server/actions/mentions";
 import { type BlockKeyHandlers, BlockKeys, type MenuKey } from "./block-keys";
-import { BLOCK_DRAG_TYPE } from "./editor-events";
+import { FormatBar } from "./format-bar";
 import { MentionMenu } from "./mention-menu";
 import { closeMentionMenu, type MentionMenuProps, MentionSuggestions } from "./mention-suggestion";
 
@@ -38,6 +38,8 @@ type Props = {
   worldId: string;
   worldSlug: string;
   pageId: string;
+  /** «+» de la barra del móvil: añadir un bloque debajo y abrir el menú de bloques. */
+  onInsert?: () => void;
 };
 
 /** El nodo que se inserta al elegir una página (el servidor solo guarda page_id). */
@@ -74,6 +76,7 @@ export function TextBlock({
   worldId,
   worldSlug,
   pageId,
+  onInsert,
 }: Props) {
   // Selector de menciones abierto ("@" o "[["), con la opción marcada
   const [menu, setMenu] = useState<MentionMenuProps | null>(null);
@@ -207,8 +210,6 @@ export function TextBlock({
       onUpdate: ({ editor }) => onChangeRef.current(editor.getJSON()),
       editorProps: {
         attributes: { class: "outline-none min-h-[1.5em]" },
-        // Un bloque arrastrado no es texto para pegar: lo mueve el lienzo (block-editor)
-        handleDrop: (_view, event) => event.dataTransfer?.types.includes(BLOCK_DRAG_TYPE) ?? false,
         // En el móvil el teclado "compone" la palabra antes de entregarla: mientras tanto el
         // bloque parece vacío y el texto guía se dibujaría encima de lo que escribes
         handleDOMEvents: {
@@ -247,6 +248,7 @@ export function TextBlock({
   return (
     <>
       <EditorContent editor={editor} />
+      <FormatBar editor={editor} {...(onInsert ? { onInsert } : {})} />
       {menu &&
         createPortal(
           <MentionMenu
