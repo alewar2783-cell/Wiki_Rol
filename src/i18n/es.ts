@@ -754,6 +754,30 @@ QUÉ NO HACER
         `${n} ${n === 1 ? "objeto pasado" : "objetos pasados"} a tu inventario.`,
       removeItems: "Quitar los objetos y tableros que acabo de pasar",
       removedItems: "Objetos y tableros quitados.",
+      missingImages: (n: number) =>
+        `Faltan ${n} ${n === 1 ? "imagen" : "imágenes"}. Obsidian suele guardarlas en otra carpeta (adjuntos). Elige esa carpeta.`,
+      pickAttachments: "Elegir la carpeta de adjuntos",
+      noImagesThere:
+        "Esa carpeta no tiene imágenes. Prueba con la carpeta de adjuntos de tu bóveda.",
+      stillMissing: (n: number) =>
+        `Con esa carpeta, todavía ${n === 1 ? "falta 1 imagen" : `faltan ${n} imágenes`}. Puede que estén en otra.`,
+      attachmentsFound: (n: number) =>
+        `Se leyeron ${n} ${n === 1 ? "imagen" : "imágenes"} de esa carpeta; solo se suben las que usan tus notas.`,
+      pickFolderTitle: "Qué carpeta traer",
+      pickFolderHint: "Subiste varias carpetas. Elige cuál traer; las imágenes se buscan en todas.",
+      pickFolderAll: "Todo",
+      addImagesOnly: "Solo sumar las imágenes a lo que ya traje",
+      addImagesHint:
+        "Para cuando ya trajiste estas notas: no se repite nada. Cada imagen se agrega al final de su página.",
+      workingImages: (at: number, total: number) => `Subiendo imágenes: ${at} de ${total}`,
+      addingImages: (at: number, total: number) =>
+        `Sumando imágenes a las páginas: ${at} de ${total}`,
+      imagesDone: (images: number, pages: number) =>
+        `Listo: ${images} ${images === 1 ? "imagen sumada" : "imágenes sumadas"} en ${pages} ${pages === 1 ? "página" : "páginas"}.`,
+      imagesSkipped: (n: number) =>
+        `${n} ${n === 1 ? "página ya tenía" : "páginas ya tenían"} sus imágenes y no se tocó.`,
+      imagesNotFound: (n: number) =>
+        `${n} ${n === 1 ? "página no se encontró" : "páginas no se encontraron"} en lo que ya traíste.`,
       workingBoards: (at: number, total: number) => `Armando tableros: ${at} de ${total}`,
       doneBoards: (n: number) =>
         `${n} ${n === 1 ? "lienzo pasado" : "lienzos pasados"} a tableros (los ves en Tableros, solo el GM).`,
