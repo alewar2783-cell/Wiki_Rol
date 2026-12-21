@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { es } from "@/i18n/es";
 import type { GraphParams } from "@/lib/graph/params";
 import type { GraphCollection, GraphEdgeKind } from "@/lib/graph/types";
-import { GraphToolbarView } from "./graph-toolbar-view";
+import { DEFAULT_GRAPH_PREFS } from "@/lib/graph/view-prefs";
+import { activeFilters, GraphActionsView, GraphFiltersView } from "./graph-filters-view";
 
 const A = "11111111-1111-4111-8111-111111111111";
 const B = "22222222-2222-4222-8222-222222222222";
@@ -24,22 +25,36 @@ function render(
     collections?: GraphCollection[];
     canEdit?: boolean;
     connectMode?: boolean;
+    prefs?: Partial<typeof DEFAULT_GRAPH_PREFS>;
+    physicsAvailable?: boolean;
+    onCollections?: (ids: string[]) => void;
   } = {},
 ) {
   return renderToStaticMarkup(
-    <GraphToolbarView
-      worldSlug="mi-mundo"
-      params={{ ...baseParams, ...overrides.params }}
-      collections={overrides.collections ?? collections}
-      enabledKinds={overrides.enabledKinds ?? both}
-      mode={overrides.mode ?? "graph"}
-      onToggleKind={() => {}}
-      onModeChange={() => {}}
-      canEdit={overrides.canEdit}
-      connectMode={overrides.connectMode}
-      onToggleConnect={() => {}}
-      onUnpinAll={() => {}}
-    />,
+    <>
+      <GraphActionsView
+        mode={overrides.mode ?? "graph"}
+        onModeChange={() => {}}
+        canEdit={overrides.canEdit}
+        connectMode={overrides.connectMode}
+        onToggleConnect={() => {}}
+        onUnpinAll={() => {}}
+      />
+      <GraphFiltersView
+        worldSlug="mi-mundo"
+        params={{ ...baseParams, ...overrides.params }}
+        collections={overrides.collections ?? collections}
+        enabledKinds={overrides.enabledKinds ?? both}
+        onToggleKind={() => {}}
+        prefs={{ ...DEFAULT_GRAPH_PREFS, ...overrides.prefs }}
+        onPrefs={() => {}}
+        minWeight={1}
+        onMinWeight={() => {}}
+        physicsAvailable={overrides.physicsAvailable ?? true}
+        onRearrange={() => {}}
+        onCollections={overrides.onCollections}
+      />
+    </>,
   );
 }
 
@@ -56,7 +71,7 @@ function linkWith(html: string, text: string): string {
   return match ? match[0] : "";
 }
 
-describe("GraphToolbarView", () => {
+describe("GraphFiltersView", () => {
   it("marca como seleccionada la colección de los parámetros", () => {
     const html = render({ params: { collectionIds: [A] } });
     const selected = linkWith(html, "Personajes");
@@ -137,12 +152,30 @@ describe("GraphToolbarView", () => {
     expect(labelWith(html, es.graph.kindRelation)).not.toContain('checked=""');
   });
 
-  it("el interruptor «Ver como lista» refleja el modo", () => {
-    const graph = labelWith(render({ mode: "graph" }), es.graph.viewAsList);
-    const list = labelWith(render({ mode: "list" }), es.graph.viewAsList);
-    expect(graph).toContain('role="switch"');
-    expect(graph).not.toContain('checked=""');
-    expect(list).toContain('checked=""');
+  it("marca si se ve el lienzo o la lista", () => {
+    expect(render({ mode: "graph" })).toMatch(/aria-pressed="true"[^>]*>Lienzo/);
+    expect(render({ mode: "list" })).toMatch(/aria-pressed="true"[^>]*>Lista/);
+  });
+
+  it("las fuerzas solo salen con las físicas encendidas y posibles", () => {
+    expect(render()).toContain(es.graph.forces.repulsion);
+    expect(render({ prefs: { physics: false } })).not.toContain(es.graph.forces.repulsion);
+    const crowded = render({ physicsAvailable: false });
+    expect(crowded).not.toContain(es.graph.forces.repulsion);
+    expect(crowded).toContain(es.graph.physicsUnavailable);
+  });
+
+  it("en el inicio del mundo las colecciones no cambian de pantalla", () => {
+    const html = render({ onCollections: () => {} });
+    expect(html).not.toContain("href=");
+    expect(html).toContain("Personajes");
+    expect(html).not.toContain(es.graph.showOrphans);
+  });
+
+  it("cuenta los filtros puestos", () => {
+    const all = new Set<GraphEdgeKind>(["mention", "relation", "manual"]);
+    expect(activeFilters(baseParams, all, 1)).toBe(0);
+    expect(activeFilters({ ...baseParams, collectionIds: [A], orphans: true }, both, 2)).toBe(4);
   });
 
   it("sin colecciones no dibuja el selector", () => {
@@ -165,8 +198,10 @@ describe("GraphToolbarView", () => {
     const gm = render({ canEdit: true });
     expect(gm).toContain(es.graph.connect);
     expect(gm).toContain(es.graph.unpinAll);
-    expect(gm).toContain('aria-pressed="false"');
-    expect(render({ canEdit: true, connectMode: true })).toContain('aria-pressed="true"');
+    expect(gm).toMatch(/aria-pressed="false"[^>]*>Conectar/);
+    expect(render({ canEdit: true, connectMode: true })).toMatch(
+      /aria-pressed="true"[^>]*>Conectar/,
+    );
   });
 
   it("el interruptor «Manuales» refleja si el tipo está activo", () => {

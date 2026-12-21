@@ -2,16 +2,35 @@
 
 import dynamic from "next/dynamic";
 import { useRouter } from "@/components/panels/panel-context";
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { es } from "@/i18n/es";
 import type { AudienceGroups } from "@/lib/visibility";
 import { pinGraphNodes, unpinGraphNodes } from "@/server/actions/graph-edit";
-import type { GraphParams } from "@/lib/graph/params";
+import { graphHref, type GraphParams } from "@/lib/graph/params";
+import Link from "next/link";
 import type { GraphData, GraphEdgeKind } from "@/lib/graph/types";
 import { GraphListView } from "./graph-list-view";
 import { GraphNoticeView } from "./graph-notice-view";
 import { useGraphPreview } from "./graph-preview";
-import { GraphToolbarView } from "./graph-toolbar-view";
+import {
+  activeFilters,
+  GraphActionsView,
+  GraphFiltersView,
+  type GraphMode as Mode,
+} from "./graph-filters-view";
+import { useGraphPrefs } from "./use-graph-prefs";
+import { PHYSICS_MAX_NODES } from "@/lib/graph/forces";
+import { filterGraph } from "@/lib/graph/weights";
+import { CaretDownIcon } from "@/components/icons/caret-down";
+import { SlidersHorizontalIcon } from "@/components/icons/sliders-horizontal";
+import { Menu } from "@/components/shell/ui";
 import { ManualLinkPanel, type ManualLinkMode } from "./manual-link-panel";
 
 // Cytoscape toca el DOM: el lienzo se carga solo en el navegador.
@@ -19,8 +38,6 @@ const GraphCanvas = dynamic(() => import("./graph-canvas").then((module) => modu
   ssr: false,
   loading: () => <div aria-busy="true" className="bg-wiki-canvas h-full w-full animate-pulse" />,
 });
-
-type Mode = "graph" | "list";
 
 const ALL_KINDS: GraphEdgeKind[] = ["mention", "relation", "manual"];
 
@@ -31,7 +48,17 @@ type Props = {
   /** El GM sin «Ver como…» (lo decide el servidor); el cliente además exige puntero fino. */
   canEdit?: boolean;
   groups?: AudienceGroups | null;
+  /** La imagen de cada página, por id. */
+  images?: Record<string, string>;
+  title: ReactNode;
+  /** Al pie del inicio del mundo: más bajo, y las colecciones se filtran sin salir de ahí. */
+  embedded?: boolean;
 };
+
+/** Las imágenes llegan con un enlace nuevo en cada visita: solo cuenta si cambió de qué páginas son. */
+const sameKeys = (a: Record<string, string>, b: Record<string, string>) =>
+  Object.keys(a).sort().join() === Object.keys(b).sort().join();
+const NO_IMAGES: Record<string, string> = {};
 
 // ¿El dispositivo tiene un puntero preciso (ratón)? Editar el grafo arrastrando solo se ofrece en escritorio.
 const subscribeFinePointer = (onChange: () => void) => {
@@ -41,16 +68,19 @@ const subscribeFinePointer = (onChange: () => void) => {
 };
 const readFinePointer = () => window.matchMedia("(pointer: fine)").matches;
 
-// La pantalla «Grafo» (F10a): barra de filtros, el lienzo (o la lista accesible) y los avisos. El servidor ya
+// La pantalla «Grafo» (F10a): el menú de filtros, el lienzo (o la lista accesible) y los avisos. El servidor ya
 // filtró todo según quién mira; acá solo se guarda lo que es del navegador (qué tipos de arista se dibujan y
 // grafo/lista). El lienzo se recrea cuando cambia la identidad de `data` o `enabledKinds`, por eso ambos se
 // mantienen estables entre renders.
 export function GraphScreen({
   data: incoming,
-  params,
+  params: urlParams,
   worldSlug,
   canEdit: serverCanEdit = false,
   groups = null,
+  images: incomingImages = NO_IMAGES,
+  title,
+  embedded = false,
 }: Props) {
   const router = useRouter();
   const finePointer = useSyncExternalStore(subscribeFinePointer, readFinePointer, () => false);
@@ -73,11 +103,27 @@ export function GraphScreen({
     if (JSON.stringify(data) !== JSON.stringify(incoming)) setData(incoming);
   }
 
+  const [images, setImages] = useState(incomingImages);
+  if (images !== incomingImages && !sameKeys(images, incomingImages)) setImages(incomingImages);
+
+  const { prefs, save } = useGraphPrefs();
+  const [minWeight, setMinWeight] = useState(1);
+  const [collectionIds, setCollectionIds] = useState<string[]>([]);
+  const [arrangement, setArrangement] = useState(0);
+  const params = embedded ? { ...urlParams, collectionIds } : urlParams;
+  const shown = useMemo(
+    () => filterGraph(data, { collectionIds, minWeight }),
+    [data, collectionIds, minWeight],
+  );
+  const physicsAvailable = shown.nodes.length <= PHYSICS_MAX_NODES;
+  const filters = activeFilters(params, enabledKinds, minWeight);
+
   const preview = useGraphPreview(worldSlug, data.nodes);
   const { clearCache } = preview;
 
   // Sin canal en vivo: el grafo se vuelve a pedir cuando la pestaña recupera el foco
   useEffect(() => {
+    if (embedded) return;
     const onVisible = () => {
       if (document.visibilityState !== "visible") return;
       clearCache();
@@ -85,7 +131,7 @@ export function GraphScreen({
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => document.removeEventListener("visibilitychange", onVisible);
-  }, [router, clearCache]);
+  }, [router, clearCache, embedded]);
 
   const toggleKind = (kind: GraphEdgeKind) =>
     setEnabledKinds((current) => {
@@ -150,50 +196,87 @@ export function GraphScreen({
           ? ("empty" as const)
           : null;
 
+  const drawn = !notice && mode === "graph";
   return (
-    <div className="flex flex-col gap-4">
-      <GraphToolbarView
-        worldSlug={worldSlug}
-        params={params}
-        collections={data.collections}
-        enabledKinds={enabledKinds}
-        mode={mode}
-        onToggleKind={toggleKind}
-        onModeChange={setMode}
-        canEdit={canEdit}
-        connectMode={connectMode}
-        onToggleConnect={() => setConnectMode((current) => !current)}
-        onUnpinAll={onUnpinAll}
-      />
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {title}
+        <GraphActionsView
+          mode={mode}
+          onModeChange={setMode}
+          canEdit={canEdit}
+          connectMode={connectMode}
+          onToggleConnect={() => setConnectMode((current) => !current)}
+          onUnpinAll={onUnpinAll}
+        />
+      </div>
 
       {editError && (
         <p role="alert" className="text-wiki-danger text-sm">
           {editError}
         </p>
       )}
-
-      {notice && (
-        <GraphNoticeView
-          kind={notice}
-          worldSlug={worldSlug}
-          totalNodes={data.totalNodes}
-          collections={data.collections}
-        />
-      )}
       {!notice && data.trimmed && <GraphNoticeView kind="trimmed" worldSlug={worldSlug} />}
 
-      {!notice &&
-        (mode === "list" ? (
-          <GraphListView data={data} worldSlug={worldSlug} />
-        ) : (
-          <div className="flex flex-col gap-4 pane-lg:flex-row">
+      <div className="flex flex-col gap-4 pane-lg:flex-row">
+        <div className={`relative min-w-0 flex-1 ${drawn ? "" : "pt-12"}`}>
+          {/* Siempre en el mismo lugar del árbol: elegir un filtro no lo cierra, aunque cambie lo de abajo */}
+          <div className="absolute top-2 right-2 z-20">
+            <Menu
+              label={es.graph.toolbarLabel}
+              align="right"
+              keepOpen
+              width="w-80"
+              triggerClass="wiki-float flex min-h-11 items-center gap-1.5 px-2.5 text-sm md:min-h-8"
+              trigger={
+                <>
+                  <SlidersHorizontalIcon size={16} />
+                  {es.graph.filters}
+                  {filters > 0 && (
+                    <span className="bg-wiki-selected rounded-full px-1.5 text-xs font-semibold tabular-nums">
+                      {filters}
+                    </span>
+                  )}
+                  <CaretDownIcon size={12} />
+                </>
+              }
+            >
+              <GraphFiltersView
+                worldSlug={worldSlug}
+                params={params}
+                collections={data.collections}
+                enabledKinds={enabledKinds}
+                onToggleKind={toggleKind}
+                prefs={prefs}
+                onPrefs={save}
+                minWeight={minWeight}
+                onMinWeight={setMinWeight}
+                physicsAvailable={physicsAvailable}
+                onRearrange={() => setArrangement((current) => current + 1)}
+                onCollections={embedded ? setCollectionIds : undefined}
+              />
+            </Menu>
+          </div>
+
+          {notice ? (
+            <GraphNoticeView
+              kind={notice}
+              worldSlug={worldSlug}
+              totalNodes={data.totalNodes}
+              collections={data.collections}
+            />
+          ) : mode === "list" ? (
+            <GraphListView data={shown} worldSlug={worldSlug} />
+          ) : (
             <div
               role="region"
               aria-label={es.graph.screenLabel}
-              className="border-wiki-border bg-wiki-canvas rounded-wiki relative isolate h-[calc(100dvh-20rem)] min-h-[24rem] min-w-0 flex-1 overflow-hidden border"
+              className={`border-wiki-border bg-wiki-canvas rounded-wiki relative isolate min-h-[24rem] overflow-hidden border ${
+                embedded ? "h-[28rem]" : "h-[calc(100dvh-15rem)]"
+              }`}
             >
               <GraphCanvas
-                data={data}
+                data={shown}
                 enabledKinds={enabledKinds}
                 worldSlug={worldSlug}
                 focusId={params.focus}
@@ -205,24 +288,44 @@ export function GraphScreen({
                 onConnect={onConnect}
                 onEdgeTap={onEdgeTap}
                 onUnpin={onUnpin}
+                images={prefs.images ? images : undefined}
+                thickness={prefs.thickness}
+                forces={prefs.physics && physicsAvailable ? prefs.forces : null}
+                arrangement={arrangement}
+                zoomButtons
+                embedded={embedded}
               />
-            </div>
-            {canEdit && panel && groups && (
-              <div className="w-full shrink-0 pane-lg:w-80">
-                <ManualLinkPanel
-                  worldSlug={worldSlug}
-                  mode={panel}
-                  groups={groups}
-                  onClose={() => setPanel(null)}
-                  onSaved={() => {
-                    setPanel(null);
-                    router.refresh();
-                  }}
+              {/* En el celular el dedo desplaza la pantalla: un toque abre el grafo entero */}
+              {embedded && (
+                <Link
+                  href={graphHref(worldSlug, {})}
+                  aria-label={es.graph.openFull}
+                  className="absolute inset-0 z-10 hidden pointer-coarse:block"
                 />
-              </div>
-            )}
+              )}
+            </div>
+          )}
+        </div>
+        {canEdit && panel && groups && drawn && (
+          <div className="w-full shrink-0 pane-lg:w-80">
+            <ManualLinkPanel
+              worldSlug={worldSlug}
+              mode={panel}
+              groups={groups}
+              onClose={() => setPanel(null)}
+              onSaved={() => {
+                setPanel(null);
+                router.refresh();
+              }}
+            />
           </div>
-        ))}
+        )}
+      </div>
+      {!notice && (
+        <p className="text-wiki-muted text-xs">
+          {es.graph.summary(shown.nodes.length, shown.edges.length)}. {es.graph.legend}
+        </p>
+      )}
 
       {preview.layer}
     </div>
