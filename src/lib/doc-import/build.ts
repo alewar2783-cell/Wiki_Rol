@@ -62,9 +62,38 @@ export function withAliases(text: string): string {
     .join("\n");
 }
 
+const labelOf = (line: string) => {
+  const m = /^\s*[*_]*([^:*|\n]{1,40}?)[*_]*\s*[:：]/.exec(line);
+  return m ? normalizar(m[1]!) : "";
+};
+
+/**
+ * Muchas fichas empiezan con los valores iniciales («Vel: 20») y más abajo, en «Stats», tienen los de ahora
+ * («Vel: 300»). Para el armador, lo que se repite antes de «Stats» no cuenta. El original queda en las notas.
+ */
+export function withoutInitialValues(text: string): string {
+  const lines = text.split("\n");
+  const isHeading = (line: string) => /^#{1,6}\s/.test(line);
+  const start = lines.findIndex(
+    (line) =>
+      isHeading(line) &&
+      /^(stats|estadisticas)( principales| actuales)?$/.test(
+        normalizar(line.replace(/^#+\s*/, "").replace(/\s*:\s*$/, "")),
+      ),
+  );
+  if (start < 0) return text;
+  const next = lines.findIndex((line, i) => i > start && isHeading(line));
+  const current = new Set(lines.slice(start + 1, next < 0 ? undefined : next).map(labelOf));
+  current.delete("");
+  return lines.filter((line, i) => i >= start || !current.has(labelOf(line))).join("\n");
+}
+
 export function buildDocSheet(markdown: string, sheetId: string): DocSheet {
   const text = plainToMarkdown(markdown);
-  const built = armarFicha({ principal: withAliases(text) }, { fichaId: sheetId }) as unknown as {
+  const built = armarFicha(
+    { principal: withoutInitialValues(withAliases(text)) },
+    { fichaId: sheetId },
+  ) as unknown as {
     archivo: {
       formato: string;
       valores: Record<string, unknown>;

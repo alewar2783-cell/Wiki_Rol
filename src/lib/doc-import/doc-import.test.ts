@@ -63,6 +63,21 @@ describe("buildDocSheet", () => {
       (file.notas as { texto: string }[]).some((n) => n.texto.includes("Una línea suelta")),
     ).toBe(true);
   });
+  it("si los valores iniciales se repiten en «Stats», usa los de «Stats» y no pierde los otros", () => {
+    const { file } = buildDocSheet(
+      "Vel: 20\nHp: 70\nAltura: 1,80\n## Stats\nVel: 300\nHp: 1.000\nHp actual: 500\n## Arma\nVel: 5",
+      ID,
+    );
+    expect(file.valores).toMatchObject({
+      velocidad: { notation: "300" },
+      vida: { current: 500, max: 1000 },
+    });
+    expect((file.nuevos as { nombre: string }[]).map((n) => n.nombre)).toContain("Altura");
+    const inicio = (file.notas as { titulo: string; texto: string }[]).find(
+      (n) => n.titulo === "Inicio",
+    );
+    expect(inicio?.texto).toContain("Vel: 20");
+  });
   it("distingue la respuesta de una IA de un texto de ficha", () => {
     expect(looksLikeSheetFile('{"formato": "wikirol-ficha/1"}')).toBe(true);
     expect(looksLikeSheetFile("Raza: elfo")).toBe(false);
