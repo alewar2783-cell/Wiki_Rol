@@ -335,3 +335,25 @@ export async function showMinisTab(page: Page) {
   }
   await tab.click();
 }
+
+/** Abre la ventana de una zona del equipamiento (Cabeza, Cuerpo, Brazos, Armas, Piernas, Reliquias). */
+export async function openZone(page: Page, zone: string): Promise<Locator> {
+  const dialog = page.getByRole("dialog", { name: `Equipado en ${zone}` });
+  if (!(await dialog.isVisible())) {
+    await page.locator(`[data-equipment-zone=${zone.toLowerCase()}]`).first().click();
+  }
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+
+export async function closeZone(page: Page) {
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: /^Equipado en / })).toHaveCount(0);
+}
+
+/** Lo que dice un espacio («1/2»), mirado en la ventana de su zona. */
+export async function expectSlot(page: Page, zone: string, key: string, text: string) {
+  const dialog = await openZone(page, zone);
+  await expect(dialog.locator(`[data-sheet-slot=${key}]`)).toContainText(text);
+  await closeZone(page);
+}

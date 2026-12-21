@@ -1,5 +1,5 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
-import { arrangeSheet, openContext } from "./helpers";
+import { arrangeSheet, closeZone, expectSlot, openContext, openZone } from "./helpers";
 
 // El Inventario de punta a punta, con los usuarios del seed: Ana juega a Lyra, Bruno a Tork y el GM
 // administra. Cada corrida usa nombres propios y borra lo suyo; si una queda a medias, `pnpm db:reset`.
@@ -212,10 +212,11 @@ test("3 y 4. el límite de un espacio bloquea, el GM lo sube y aplicar el molde 
   // Una corrida anterior lo dejó en 2
   const gm = await person(browser, "gm@wiki.local");
   await openInventory(gm, lyra);
-  const limit = tab(gm).getByLabel("Límite de Escudo", { exact: true });
+  const limit = (await openZone(gm, "Armas")).getByLabel("Límite de Escudo", { exact: true });
   await limit.fill("1");
   await limit.blur();
   await saved(gm);
+  await closeZone(gm);
 
   const ana = await person(browser, "ana@wiki.local");
   await openInventory(ana, lyra);
@@ -236,15 +237,16 @@ test("3 y 4. el límite de un espacio bloquea, el GM lo sube y aplicar el molde 
   await expect(equip(ana, second)).not.toBeChecked();
 
   // 4. El GM sube el límite solo en esta ficha, y el jugador equipa
+  await openZone(gm, "Armas");
   await limit.fill("2");
   await limit.blur();
   await saved(gm);
-  const slot = tab(ana).locator("[data-sheet-slot=esp_escudo]");
-  await expect(slot).toContainText("1/2");
+  await closeZone(gm);
+  await expectSlot(ana, "Armas", "esp_escudo", "1/2");
   await equip(ana, second).click();
   await saved(ana);
   await expect(equip(ana, second)).toBeChecked();
-  await expect(slot).toContainText("2/2");
+  await expectSlot(ana, "Armas", "esp_escudo", "2/2");
 
   // El molde cambia, con una moneda y un espacio nuevos, y se aplica: el límite de Lyra sigue en 2
   const gema = `Gema ${run}`;
@@ -293,9 +295,10 @@ test("3 y 4. el límite de un espacio bloquea, el GM lo sube y aplicar el molde 
   );
 
   await openInventory(ana, lyra);
-  await expect(tab(ana).locator("[data-sheet-slot=esp_escudo]")).toContainText("2/2");
+  await expectSlot(ana, "Armas", "esp_escudo", "2/2");
   await expect(tab(ana).getByLabel(gema, { exact: true })).toBeVisible();
-  await expect(tab(ana).getByText(anillo, { exact: true })).toBeVisible();
+  await expect((await openZone(ana, "Brazos")).getByText(anillo, { exact: true })).toBeVisible();
+  await closeZone(ana);
   const panel = await openPanel(ana, first);
   await expect(panel.getByRole("checkbox", { name: kind, exact: true })).toBeVisible();
   await closePanel(ana, first);
@@ -582,7 +585,7 @@ test("doble toque en equipar con un solo lugar libre deja uno equipado", async (
   await openInventory(page, lyra);
   const on = [await equip(page, first).isChecked(), await equip(page, second).isChecked()];
   expect(on.filter(Boolean)).toHaveLength(1);
-  await expect(tab(page).locator("[data-sheet-slot=esp_armadura]")).toContainText("1/1");
+  await expectSlot(page, "Cuerpo", "esp_armadura", "1/1");
 
   await deleteItem(page, first);
   await deleteItem(page, second);
