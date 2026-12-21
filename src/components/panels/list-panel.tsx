@@ -2,15 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FilePlusIcon } from "@/components/icons/file-plus";
 import { CaretRightIcon } from "@/components/icons/caret-right";
 import { FolderPlusIcon } from "@/components/icons/folder-plus";
 import { GraphIcon } from "@/components/icons/graph";
 import { HouseSimpleIcon } from "@/components/icons/house-simple";
 import { MagnifyingGlassIcon } from "@/components/icons/magnifying-glass";
-import { MapTrifoldIcon } from "@/components/icons/map-trifold";
-import { SquaresFourIcon } from "@/components/icons/squares-four";
-import { ClockCounterClockwiseIcon } from "@/components/icons/clock-counter-clockwise";
 import { SidebarSimpleIcon } from "@/components/icons/sidebar-simple";
 import { SlidersHorizontalIcon } from "@/components/icons/sliders-horizontal";
 import { XIcon } from "@/components/icons/x";
@@ -25,6 +21,7 @@ import { fold, sortTree } from "@/lib/panels/sort";
 import type { TreeNode } from "@/server/queries/pages";
 import { CardThumb, KIND_ICONS } from "./card-icon";
 import { CardRow } from "./card-row";
+import { CreateBar } from "./create-bar";
 import { useWorkspace } from "./workspace";
 
 export type ListPanelProps = {
@@ -84,7 +81,7 @@ function List({
   const [query, setQuery] = useState("");
   const [width, setWidth] = useListWidth();
   const [kinds, setKinds] = useState<ReadonlySet<Card["kind"]>>(new Set());
-  const [creating, setCreating] = useState<"page" | "folder" | null>(null);
+  const [creating, setCreating] = useState(false);
   const section = sections.find((one) => one.id === ws.section) ?? sections[0];
   const isWiki = !section || section.id === "wiki";
   const needle = fold(query.trim());
@@ -218,7 +215,7 @@ function List({
             icon={FolderPlusIcon}
             label={es.panels.newFolder}
             small
-            onClick={() => setCreating("folder")}
+            onClick={() => setCreating(true)}
           />
         )}
         <IconButton
@@ -233,13 +230,12 @@ function List({
       {create && creating && (
         <div className="border-wiki-border/70 shrink-0 border-b px-1 pb-2">
           <CreatePageForm
-            key={creating}
             worldId={create.worldId}
             worldSlug={worldSlug}
             label={es.pages.newPage}
             templates={create.templates}
-            startAs={creating}
-            onClose={() => setCreating(null)}
+            startAs="folder"
+            onClose={() => setCreating(false)}
           />
         </div>
       )}
@@ -298,6 +294,7 @@ function List({
               <PageTree
                 nodes={sortedTree}
                 worldSlug={worldSlug}
+                worldId={create?.worldId}
                 isGm={create !== null}
                 open={openPaths}
                 sorted={sort !== "manual"}
@@ -313,36 +310,7 @@ function List({
       </div>
 
       {create && isWiki && (
-        <div
-          role="toolbar"
-          aria-label={es.panels.createBar}
-          className="border-wiki-border/70 flex shrink-0 items-center gap-0.5 border-t px-1.5 py-1"
-        >
-          <IconButton
-            icon={FilePlusIcon}
-            label={es.pages.newPage}
-            small
-            onClick={() => setCreating("page")}
-          />
-          {(
-            [
-              [MapTrifoldIcon, es.panels.createLinks.maps, "mapas"],
-              [SquaresFourIcon, es.panels.createLinks.boards, "tableros"],
-              [ClockCounterClockwiseIcon, es.panels.createLinks.timeline, "linea"],
-            ] as const
-          ).map(([Icon, label, path]) => (
-            <Link
-              key={path}
-              href={`${home}/${path}`}
-              aria-label={label}
-              title={label}
-              onClick={() => ws.setSheet(null)}
-              className="text-wiki-muted hover:bg-wiki-hover hover:text-wiki-text rounded-wiki grid size-11 place-items-center md:size-8"
-            >
-              <Icon size={17} />
-            </Link>
-          ))}
-        </div>
+        <CreateBar worldId={create.worldId} worldSlug={worldSlug} templates={create.templates} />
       )}
     </aside>
   );

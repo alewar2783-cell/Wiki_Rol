@@ -179,6 +179,19 @@ export async function loadEventEditor(
   return { ok: true, data: { timelines, calendars, lanes, groups, expansions, campaigns } };
 }
 
+/** Los calendarios para crear una línea desde la lista: se leen recién cuando el GM abre ese menú. */
+export async function loadCalendarOptions(
+  slug: string,
+): Promise<{ ok: true; calendars: { id: string; name: string }[] } | { ok: false; error: string }> {
+  const parsed = worldSlug.safeParse(slug);
+  const world = parsed.success ? await getWorldContext(parsed.data) : null;
+  if (!world || world.myRole !== "gm") return { ok: false, error: es.timeline.errors.onlyGm };
+  if (await getViewAs(world)) return { ok: false, error: es.dice.errors.viewAs };
+  const calendars = await getCalendars(world.id);
+  if (!calendars) return { ok: false, error: es.timeline.screen.loadError };
+  return { ok: true, calendars: calendars.map(({ id, name }) => ({ id, name })) };
+}
+
 // --- Líneas ----------------------------------------------------------------------------------------
 
 const saveTimelineInput = timelineInputSchema.extend({ worldSlug, id: rowId });
