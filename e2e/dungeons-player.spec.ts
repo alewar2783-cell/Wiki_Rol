@@ -1,6 +1,6 @@
 import { expect, type Page, type Request, test } from "@playwright/test";
 import {
-  openContext,
+  choosePlaythrough,
   person,
   playAs,
   playAsLyra,
@@ -89,15 +89,7 @@ async function idle(page: Page, settled: () => Promise<void>) {
 async function playPlaythrough(gm: Page, name: string) {
   await gm.goto("/w/eldoria");
   await gm.waitForLoadState("networkidle");
-  await openContext(gm);
-  const current = gm.getByLabel("Partida en curso");
-  if ((await current.locator("option:checked").textContent())?.includes(name)) return;
-  const label = (await current.locator("option", { hasText: name }).first().textContent())!;
-  await Promise.all([
-    gm.waitForResponse((response) => response.request().method() === "POST"),
-    current.selectOption({ label }),
-  ]);
-  await gm.reload();
+  if (await choosePlaythrough(gm, name)) await gm.reload();
 }
 
 /** El punto de una casilla del plano del GM en la pantalla. */

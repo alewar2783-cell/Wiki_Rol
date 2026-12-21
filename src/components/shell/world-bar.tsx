@@ -106,16 +106,11 @@ export function WorldBar({
         <Menu
           label={es.panels.context}
           keepOpen
-          width="w-80"
+          width="w-[min(46rem,calc(100vw-2rem))]"
           triggerClass="text-wiki-muted hover:bg-wiki-hover hover:text-wiki-text aria-expanded:bg-wiki-hover rounded-wiki grid h-10 w-8 place-items-center"
           trigger={<CaretDownIcon size={14} />}
         >
-          <ContextOptions
-            worlds={worlds}
-            switchers={switchers}
-            currentSlug={worldSlug}
-            admin={admin}
-          />
+          <ContextOptions switchers={switchers} admin={admin} />
         </Menu>
       </div>
 
@@ -212,48 +207,24 @@ const WorldMark = ({ name }: { name: string }) => (
 );
 
 /** Cambiar de mundo, de partida, de personaje o de aspecto. */
-export function ContextOptions({
-  worlds,
-  switchers,
-  currentSlug,
-  admin,
-}: {
-  worlds: WorldBarProps["worlds"];
-  switchers: ReactNode;
-  currentSlug: string;
-  admin: boolean;
-}) {
+export function ContextOptions({ switchers, admin }: { switchers: ReactNode; admin: boolean }) {
   const { goHome } = useWorkspace();
-  const others = worlds.filter((world) => world.slug !== currentSlug);
   return (
     <>
-      <MenuOption icon={HouseSimpleIcon} onClick={goHome}>
-        {es.panels.worldHome}
-      </MenuOption>
-      <div className="flex flex-col gap-2.5 px-2.5 py-2 empty:hidden">{switchers}</div>
-      {others.length > 0 && (
-        <>
-          <MenuSeparator />
-          <MenuLabel>{es.panels.worlds}</MenuLabel>
-          {others.map((world) => (
-            <Link
-              key={world.slug}
-              href={`/w/${world.slug}`}
-              className="hover:bg-wiki-hover flex min-h-11 items-center gap-2.5 rounded px-1.5 md:min-h-10"
-            >
-              <WorldMark name={world.name} />
-              <span className="min-w-0 truncate">{world.name}</span>
-            </Link>
-          ))}
-        </>
-      )}
-      {admin && (
-        <>
-          <MenuSeparator />
-          <MenuLabel>{es.panels.worldSettings}</MenuLabel>
-          <AdminOptions />
-        </>
-      )}
+      <div className="flex flex-col gap-2.5 px-1.5 py-1 empty:hidden">{switchers}</div>
+      <MenuSeparator />
+      <div data-menu-close className="contents">
+        <MenuOption icon={HouseSimpleIcon} onClick={goHome}>
+          {es.panels.goWorldHome}
+        </MenuOption>
+        {admin && (
+          <>
+            <MenuSeparator />
+            <MenuLabel>{es.panels.worldSettings}</MenuLabel>
+            <AdminOptions />
+          </>
+        )}
+      </div>
     </>
   );
 }

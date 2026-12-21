@@ -1,13 +1,13 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
-  closeContext,
+  choosePlaythrough,
   closeDice,
-  openNow,
-  openWikiList,
   createPageFromList,
-  openContext,
   openDice,
+  openNow,
   openSheet,
+  openWikiList,
+  playAs,
   sheetHref,
   signIn,
   watchLeaks,
@@ -90,21 +90,6 @@ async function shareWithTork(section: Locator) {
   await share.getByLabel(/Tork/).check();
   await share.getByRole("button", { name: "Guardar" }).click();
   await expect(section.getByText("Compartida con Tork")).toBeVisible();
-}
-
-/** Elige la participación activa y espera a que el servidor la guarde. */
-async function playAs(page: Page, label: string) {
-  await openContext(page);
-  const select = page.getByLabel("Jugando como");
-  if ((await select.locator("option:checked").textContent())?.includes(label)) {
-    await closeContext(page);
-    return;
-  }
-  await Promise.all([
-    page.waitForResponse((response) => response.request().method() === "POST"),
-    select.selectOption({ label }),
-  ]);
-  await closeContext(page);
 }
 
 test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) => {
@@ -580,13 +565,7 @@ test("el GM inicia y termina la sesión y la partida lo ve al instante", async (
   await gm.goto("/w/eldoria");
   // (con la página ya lista: elegir antes de tiempo no llega a guardarse)
   await gm.waitForLoadState("networkidle");
-  await openContext(gm);
-  const current = gm.getByLabel("Partida en curso");
-  if (!(await current.locator("option:checked").textContent())?.includes("Los Lobos")) {
-    await Promise.all([
-      gm.waitForResponse((response) => response.request().method() === "POST"),
-      current.selectOption({ label: "La guerra del norte · Los Lobos" }),
-    ]);
+  if (await choosePlaythrough(gm, "Los Lobos")) {
     // El panel de dados vuelve a empezar al cambiar de partida: se abre con la página ya al día
     await gm.reload();
   }
@@ -660,11 +639,11 @@ test("Ana usa su ficha y Bruno lo ve en directo; el GM crea la ficha de Tork", a
   await expect(ana.locator('[data-sheet-saving="no"]')).toBeAttached();
 
   // El GM crea la ficha de Tork en Los Lobos desde la portada (si un intento anterior no lo hizo)
-  await gm.goto("/w/eldoria/ajustes");
-  // (la fila de Tork en su partida, no "La deuda de Tork" del árbol)
-  const torkRow = (page: Page) =>
-    page.getByRole("main").getByRole("listitem").filter({ hasText: /Tork/ }).first();
-  const tork = torkRow(gm);
+  await gm.goto("/w/eldoria/ajustes?s=campanas");
+  // (la fila de Tork en su partida, no "La deuda de Tork" del árbol; los ajustes son un popup, fuera de main)
+  const torkRow = (scope: Locator) =>
+    scope.getByRole("listitem").filter({ hasText: /Tork/ }).first();
+  const tork = torkRow(gm.getByRole("dialog", { name: /^Ajustes del mundo/ }));
   const create = tork.getByRole("button", { name: /Crear ficha/ });
   // (con la página ya lista: un clic antes de tiempo no llega al formulario)
   await gm.waitForLoadState("networkidle");
@@ -679,7 +658,9 @@ test("Ana usa su ficha y Bruno lo ve en directo; el GM crea la ficha de Tork", a
   await openSheet(bruno, "Tork");
   await expect(bruno.getByRole("heading", { name: "Tork", level: 1 })).toBeVisible();
   await ana.goto("/w/eldoria");
-  await expect(torkRow(ana).getByRole("link", { name: "Ficha", exact: true })).toHaveCount(0);
+  await expect(
+    torkRow(ana.getByRole("main")).getByRole("link", { name: "Ficha", exact: true }),
+  ).toHaveCount(0);
   await ana.close();
   await bruno.close();
   await gm.close();
@@ -701,13 +682,7 @@ test("DoD F5: en el móvil, Ana tira desde su ficha y todos lo ven bajo «Sesió
   await gm.goto("/w/eldoria");
   // (con la página ya lista: elegir antes de tiempo no llega a guardarse)
   await gm.waitForLoadState("networkidle");
-  await openContext(gm);
-  const current = gm.getByLabel("Partida en curso");
-  if (!(await current.locator("option:checked").textContent())?.includes("Los Lobos")) {
-    await Promise.all([
-      gm.waitForResponse((response) => response.request().method() === "POST"),
-      current.selectOption({ label: "La guerra del norte · Los Lobos" }),
-    ]);
+  if (await choosePlaythrough(gm, "Los Lobos")) {
     await gm.reload();
   }
   // (para tirar hace falta el panel de Dados: "Registro de tiradas" solo muestra el registro)
@@ -767,9 +742,9 @@ test("DoD F5: en el móvil, Ana tira desde su ficha y todos lo ven bajo «Sesió
   // Al terminar, el informe de la sesión lo recoge todo
   await gmDice.getByRole("button", { name: "Terminar sesión" }).click();
   await expect(gmDice.getByText("Sin sesión en curso")).toBeVisible();
-  await gm.goto("/w/eldoria/ajustes");
+  await gm.goto("/w/eldoria/ajustes?s=campanas");
   await gm
-    .getByRole("main")
+    .getByRole("dialog", { name: /^Ajustes del mundo/ })
     .getByRole("listitem")
     .filter({ hasText: night })
     .getByRole("link", { name: "Informe" })
@@ -1041,13 +1016,7 @@ test("DoD v1.0: una noche de partida con diario, solicitudes y avisos, sin fugas
   await gm.goto("/w/eldoria");
   // (con la página ya lista: elegir antes de tiempo no llega a guardarse)
   await gm.waitForLoadState("networkidle");
-  await openContext(gm);
-  const current = gm.getByLabel("Partida en curso");
-  if (!(await current.locator("option:checked").textContent())?.includes("Los Lobos")) {
-    await Promise.all([
-      gm.waitForResponse((response) => response.request().method() === "POST"),
-      current.selectOption({ label: "La guerra del norte · Los Lobos" }),
-    ]);
+  if (await choosePlaythrough(gm, "Los Lobos")) {
     await gm.reload();
   }
   await openDice(gm);

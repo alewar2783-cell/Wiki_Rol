@@ -72,6 +72,7 @@ const player = (overrides: Partial<WorldContext> = {}): WorldContext => ({
   activeParticipationId: PART_A,
   currentPlaythrough: null,
   playthroughOptions: [],
+  selectorPlaythroughs: [],
   viewAsOptions: [],
   ...overrides,
 });

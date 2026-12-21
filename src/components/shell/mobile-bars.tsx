@@ -164,12 +164,7 @@ export function MobileNav({ worlds, switchers, admin, viewAs, profile }: WorldBa
               <h2 className="font-display text-xl font-bold">{ws.worldName}</h2>
               <IconButton icon={XIcon} label={es.panels.close} onClick={() => setSheet(null)} />
             </div>
-            <ContextOptions
-              worlds={worlds}
-              switchers={switchers}
-              currentSlug={worldSlug}
-              admin={admin}
-            />
+            <ContextOptions switchers={switchers} admin={admin} />
             {viewAs && <div className="flex flex-col gap-2.5 px-2.5 py-2">{viewAs}</div>}
             <MenuSeparator />
             <MenuLabel>{es.shell.account}</MenuLabel>

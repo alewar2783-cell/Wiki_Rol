@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { closeDice, openContext, openDice } from "./helpers";
+import { closeDice, openContext, openDice, playAs } from "./helpers";
 
 // Fichas modulares: lo que hace una persona con su ficha, con los usuarios del seed. Ana juega a
 // Lyra (dueña de la ficha), Bruno a Tork (compañero: solo módulos públicos), y el GM ve todo.
@@ -16,14 +16,7 @@ async function signIn(page: Page, email: string) {
 /** La dirección de la ficha de Lyra: la del enlace "Ficha" de Ana. */
 async function lyraSheet(page: Page): Promise<string> {
   await page.goto("/w/eldoria");
-  await openContext(page);
-  const select = page.getByLabel("Jugando como");
-  if (!(await select.locator("option:checked").textContent())?.includes("Lyra")) {
-    await Promise.all([
-      page.waitForResponse((response) => response.request().method() === "POST"),
-      select.selectOption({ label: "Lyra · Los Lobos" }),
-    ]);
-  }
+  await playAs(page, "Lyra · Los Lobos");
   const href = await page
     .getByRole("link", { name: "Ficha", exact: true })
     .first()
@@ -240,7 +233,7 @@ test("El GM agrega Agilidad al molde, revisa la vista previa y la aplica", async
   const stamp = Date.now();
   const agilidad = `Agilidad ${stamp}`;
   await signIn(page, "gm@wiki.local");
-  await page.goto("/w/eldoria/ajustes");
+  await page.goto("/w/eldoria/ajustes?s=moldes");
 
   // El molde predeterminado es el de la ficha de Lyra. El nombre cambia en cada corrida.
   const row = page.getByRole("listitem").filter({ hasText: "Predeterminado" }).first();
@@ -271,7 +264,7 @@ test("El GM agrega Agilidad al molde, revisa la vista previa y la aplica", async
   await expect(lyra.getByText("Desactualizada")).toBeVisible();
 
   // Vista previa y aplicar
-  await page.goto("/w/eldoria/ajustes");
+  await page.goto("/w/eldoria/ajustes?s=moldes");
   const again = page.getByRole("listitem").filter({ hasText: `D&D ${stamp}` });
   await again.getByRole("button", { name: /^Aplicar .* a fichas$/ }).click();
   const dialog = again.getByRole("group", { name: /^Aplicar / });
@@ -528,7 +521,7 @@ test("DoD Base: del unirse a la partida al molde aplicado", async ({ browser }) 
 
   // 7. El GM agrega un campo al molde, mira la vista previa, lo aplica y no se pisa ningún valor
   const destino = `Destino ${run}`;
-  await gm.goto("/w/eldoria/ajustes");
+  await gm.goto("/w/eldoria/ajustes?s=moldes");
   const row = gm.getByRole("listitem").filter({ hasText: "Predeterminado" }).first();
   await row.getByRole("button", { name: /^Editar / }).click();
   const templateAttributes = row.getByRole("region", { name: "Módulo Atributos" });
@@ -536,7 +529,7 @@ test("DoD Base: del unirse a la partida al molde aplicado", async ({ browser }) 
   await templateAttributes.getByRole("button", { name: "Agregar campo a Atributos" }).click();
   await row.getByRole("button", { name: "Guardar molde" }).click();
   await expect(row.getByText("Guardado. Las fichas no cambian")).toBeVisible();
-  await gm.goto("/w/eldoria/ajustes");
+  await gm.goto("/w/eldoria/ajustes?s=moldes");
   const applyRow = gm.getByRole("listitem").filter({ hasText: "Predeterminado" }).first();
   await applyRow.getByRole("button", { name: /^Aplicar .* a fichas$/ }).click();
   const dialog = applyRow.getByRole("group", { name: /^Aplicar / });
