@@ -8,6 +8,9 @@ import { FolderPlusIcon } from "@/components/icons/folder-plus";
 import { GraphIcon } from "@/components/icons/graph";
 import { HouseSimpleIcon } from "@/components/icons/house-simple";
 import { MagnifyingGlassIcon } from "@/components/icons/magnifying-glass";
+import { MapTrifoldIcon } from "@/components/icons/map-trifold";
+import { SquaresFourIcon } from "@/components/icons/squares-four";
+import { ClockCounterClockwiseIcon } from "@/components/icons/clock-counter-clockwise";
 import { SidebarSimpleIcon } from "@/components/icons/sidebar-simple";
 import { SlidersHorizontalIcon } from "@/components/icons/sliders-horizontal";
 import { XIcon } from "@/components/icons/x";
@@ -127,33 +130,10 @@ function List({
       }`}
     >
       <WidthHandle width={width} setWidth={setWidth} />
-      <div className="flex h-14 shrink-0 items-center pr-1.5 pl-3.5 md:h-11">
+      <div className="flex h-14 shrink-0 items-center pr-1.5 pl-3.5 md:hidden">
         <h2 className="font-display text-wiki-title flex-1 truncate text-[19px] font-bold">
           {section?.title ?? es.panels.sections.wiki}
         </h2>
-        {create && isWiki && (
-          <>
-            <IconButton
-              icon={FilePlusIcon}
-              label={es.pages.newPage}
-              small
-              onClick={() => setCreating("page")}
-            />
-            <IconButton
-              icon={FolderPlusIcon}
-              label={es.panels.newFolder}
-              small
-              onClick={() => setCreating("folder")}
-            />
-          </>
-        )}
-        <IconButton
-          icon={SidebarSimpleIcon}
-          label={es.panels.collapseList}
-          small
-          className="max-md:hidden"
-          onClick={onCollapse}
-        />
         <IconButton
           icon={XIcon}
           label={es.shell.closeMenu}
@@ -163,8 +143,8 @@ function List({
         />
       </div>
 
-      <div className="flex shrink-0 items-center gap-1 px-2 pb-2">
-        <label className="bg-wiki-bg border-wiki-border/70 focus-within:border-[var(--wiki-focus)] rounded-wiki text-wiki-muted flex h-11 min-w-0 flex-1 items-center gap-2 border px-2.5 md:h-[34px]">
+      <div className="flex shrink-0 items-center gap-1 px-2 pb-2 md:pt-2">
+        <div className="bg-wiki-bg border-wiki-border/70 focus-within:border-[var(--wiki-focus)] rounded-wiki text-wiki-muted flex h-11 min-w-0 flex-1 items-center gap-2 border pr-0.5 pl-2.5 md:h-[34px]">
           <MagnifyingGlassIcon size={16} className="shrink-0" />
           <input
             value={query}
@@ -174,65 +154,80 @@ function List({
             aria-label={es.panels.filterLabel}
             className="text-wiki-text placeholder:text-wiki-muted min-w-0 flex-1 bg-transparent outline-none"
           />
-        </label>
-        {isWiki && (
-          <Menu
-            label={es.panels.sortAndFilter}
-            align="right-then-left"
-            keepOpen
-            width="w-72"
-            trigger={<SlidersHorizontalIcon size={18} />}
-            triggerClass={`${menuIconTrigger()} ${
-              kinds.size > 0 || sort !== "manual" ? "!text-wiki-accent" : ""
-            }`}
-          >
-            <MenuLabel>{es.panels.sort}</MenuLabel>
-            <div className="bg-wiki-bg rounded-wiki mx-1 flex p-0.5">
-              {(["manual", "az", "recent"] as const).map((one) => (
-                <button
-                  key={one}
-                  type="button"
-                  aria-pressed={sort === one}
-                  onClick={() => update((before) => ({ ...before, sort: one }))}
-                  className="text-wiki-muted aria-pressed:bg-wiki-selected aria-pressed:text-wiki-text min-h-10 flex-1 rounded text-center aria-pressed:font-semibold md:min-h-8"
-                >
-                  {es.panels.sorts[one]}
-                </button>
-              ))}
-            </div>
-            <MenuLabel>{es.panels.show}</MenuLabel>
-            <div className="flex flex-wrap gap-1 px-1 pb-1">
-              {available.map((kind) => {
-                const Icon = KIND_ICONS[kind];
-                return (
+          {isWiki && (
+            <Menu
+              label={es.panels.sortAndFilter}
+              align="right-then-left"
+              keepOpen
+              width="w-72"
+              trigger={<SlidersHorizontalIcon size={18} />}
+              triggerClass={`${menuIconTrigger()} ${
+                kinds.size > 0 || sort !== "manual" ? "!text-wiki-accent" : ""
+              }`}
+            >
+              <MenuLabel>{es.panels.sort}</MenuLabel>
+              <div className="bg-wiki-bg rounded-wiki mx-1 flex p-0.5">
+                {(["manual", "az", "recent"] as const).map((one) => (
                   <button
-                    key={kind}
+                    key={one}
                     type="button"
-                    aria-pressed={kinds.has(kind)}
-                    onClick={() => {
-                      const next = new Set(kinds);
-                      if (!next.delete(kind)) next.add(kind);
-                      setKinds(next);
-                    }}
-                    className="bg-wiki-hover aria-pressed:bg-wiki-selected aria-pressed:ring-wiki-accent flex min-h-10 items-center gap-1.5 rounded px-2 text-[13.5px] aria-pressed:ring-1 md:min-h-7"
+                    aria-pressed={sort === one}
+                    onClick={() => update((before) => ({ ...before, sort: one }))}
+                    className="text-wiki-muted aria-pressed:bg-wiki-selected aria-pressed:text-wiki-text min-h-10 flex-1 rounded text-center aria-pressed:font-semibold md:min-h-8"
                   >
-                    <Icon size={15} className="text-wiki-muted" />
-                    {es.panels.kinds[kind]}
+                    {es.panels.sorts[one]}
                   </button>
-                );
-              })}
-            </div>
-            {kinds.size > 0 && (
-              <button
-                type="button"
-                onClick={() => setKinds(new Set())}
-                className="bg-wiki-hover rounded-wiki mx-1 mb-1 min-h-10 w-[calc(100%-0.5rem)] font-semibold md:min-h-9"
-              >
-                {es.panels.clearFilter}
-              </button>
-            )}
-          </Menu>
+                ))}
+              </div>
+              <MenuLabel>{es.panels.show}</MenuLabel>
+              <div className="flex flex-wrap gap-1 px-1 pb-1">
+                {available.map((kind) => {
+                  const Icon = KIND_ICONS[kind];
+                  return (
+                    <button
+                      key={kind}
+                      type="button"
+                      aria-pressed={kinds.has(kind)}
+                      onClick={() => {
+                        const next = new Set(kinds);
+                        if (!next.delete(kind)) next.add(kind);
+                        setKinds(next);
+                      }}
+                      className="bg-wiki-hover aria-pressed:bg-wiki-selected aria-pressed:ring-wiki-accent flex min-h-10 items-center gap-1.5 rounded px-2 text-[13.5px] aria-pressed:ring-1 md:min-h-7"
+                    >
+                      <Icon size={15} className="text-wiki-muted" />
+                      {es.panels.kinds[kind]}
+                    </button>
+                  );
+                })}
+              </div>
+              {kinds.size > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setKinds(new Set())}
+                  className="bg-wiki-hover rounded-wiki mx-1 mb-1 min-h-10 w-[calc(100%-0.5rem)] font-semibold md:min-h-9"
+                >
+                  {es.panels.clearFilter}
+                </button>
+              )}
+            </Menu>
+          )}
+        </div>
+        {create && isWiki && (
+          <IconButton
+            icon={FolderPlusIcon}
+            label={es.panels.newFolder}
+            small
+            onClick={() => setCreating("folder")}
+          />
         )}
+        <IconButton
+          icon={SidebarSimpleIcon}
+          label={es.panels.collapseList}
+          small
+          className="max-md:hidden"
+          onClick={onCollapse}
+        />
       </div>
 
       {create && creating && (
@@ -316,6 +311,39 @@ function List({
           </nav>
         )}
       </div>
+
+      {create && isWiki && (
+        <div
+          role="toolbar"
+          aria-label={es.panels.createBar}
+          className="border-wiki-border/70 flex shrink-0 items-center gap-0.5 border-t px-1.5 py-1"
+        >
+          <IconButton
+            icon={FilePlusIcon}
+            label={es.pages.newPage}
+            small
+            onClick={() => setCreating("page")}
+          />
+          {(
+            [
+              [MapTrifoldIcon, es.panels.createLinks.maps, "mapas"],
+              [SquaresFourIcon, es.panels.createLinks.boards, "tableros"],
+              [ClockCounterClockwiseIcon, es.panels.createLinks.timeline, "linea"],
+            ] as const
+          ).map(([Icon, label, path]) => (
+            <Link
+              key={path}
+              href={`${home}/${path}`}
+              aria-label={label}
+              title={label}
+              onClick={() => ws.setSheet(null)}
+              className="text-wiki-muted hover:bg-wiki-hover hover:text-wiki-text rounded-wiki grid size-11 place-items-center md:size-8"
+            >
+              <Icon size={17} />
+            </Link>
+          ))}
+        </div>
+      )}
     </aside>
   );
 }

@@ -187,6 +187,8 @@ export const es = {
     },
   },
   pages: {
+    moreOptions: (title: string) => `Más opciones de ${title}`,
+    copyLink: "Copiar el enlace",
     treeTitle: "Páginas",
     treeEmpty: "Todavía no hay páginas.",
     treeEmptyPlayer: "Aún no se ha revelado ninguna página.",
@@ -3348,6 +3350,8 @@ QUÉ NO HACER
     filter: "Buscar",
     filterLabel: "Buscar en la lista",
     sortAndFilter: "Ordenar y filtrar",
+    createBar: "Crear",
+    createLinks: { maps: "Mapas", boards: "Lienzos", timeline: "Línea de tiempo" },
     sort: "Ordenar",
     sorts: { manual: "A mano", az: "A a Z", recent: "Recientes" },
     show: "Mostrar solo",

@@ -4,6 +4,9 @@ import { CaretDownIcon } from "@/components/icons/caret-down";
 import { CaretRightIcon } from "@/components/icons/caret-right";
 import { EyeIcon } from "@/components/icons/eye";
 import { ColumnsPlusRightIcon } from "@/components/icons/columns-plus-right";
+import { DotsThreeIcon } from "@/components/icons/dots-three";
+import { LinkIcon } from "@/components/icons/link";
+import { Menu, MenuOption, menuIconTrigger } from "@/components/shell/ui";
 import { FolderIcon } from "@/components/icons/folder";
 import { FolderOpenIcon } from "@/components/icons/folder-open";
 import { LockSimpleIcon } from "@/components/icons/lock-simple";
@@ -318,15 +321,26 @@ function TreeList({
                 )}
               </Link>
               {onOpenBeside && (
-                <button
-                  type="button"
-                  onClick={() => onOpenBeside(href)}
-                  aria-label={es.panels.openBeside(node.title)}
-                  title={es.panels.beside}
-                  className={besideButton}
-                >
-                  <ColumnsPlusRightIcon size={16} />
-                </button>
+                <span className="hidden shrink-0 md:group-hover:block md:group-focus-within:block md:has-[[aria-expanded=true]]:block">
+                  <Menu
+                    label={es.pages.moreOptions(node.title)}
+                    align="right"
+                    trigger={<DotsThreeIcon size={18} />}
+                    triggerClass={menuIconTrigger(true)}
+                  >
+                    <MenuOption icon={ColumnsPlusRightIcon} onClick={() => onOpenBeside(href)}>
+                      {es.panels.beside}
+                    </MenuOption>
+                    <MenuOption
+                      icon={LinkIcon}
+                      onClick={() =>
+                        void navigator.clipboard?.writeText(new URL(href, location.href).href)
+                      }
+                    >
+                      {es.pages.copyLink}
+                    </MenuOption>
+                  </Menu>
+                </span>
               )}
               {hasChildren && (
                 <button
