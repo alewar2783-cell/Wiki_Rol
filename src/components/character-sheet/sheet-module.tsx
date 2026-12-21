@@ -55,7 +55,17 @@ export type ModuleContext = {
   ) => void;
   /** Las barras del mundo (Vida, Maná…) que se suman con un clic a un módulo con barras. */
   barCatalog?: string[];
+  /**
+   * Se está acomodando la ficha («Editar»): se ven los ajustes de cada campo, «Público» y «Agregar
+   * campo». Sin acomodar, la ficha se juega: los valores se cambian igual. Sin dato, se ven.
+   */
+  arranging?: boolean;
 };
+
+/** Si se ven los controles para acomodar la ficha (no los de jugar). */
+export function isArranging(context: ModuleContext): boolean {
+  return context.canEdit && context.arranging !== false;
+}
 
 /** El ícono de la tarjeta de un módulo, por su grupo y su contenido. */
 function moduleIcon(module: SheetModule, fields: readonly SheetField[]) {
@@ -88,7 +98,7 @@ export function ModuleHeader({ module, context }: { module: SheetModule; context
       <h3 className="text-wiki-muted text-xs font-semibold tracking-wide uppercase">
         {module.label}
       </h3>
-      {context.isGm && context.canEdit && (
+      {context.isGm && isArranging(context) && (
         <label className="text-wiki-muted flex items-center gap-1 text-xs">
           <input
             type="checkbox"
@@ -127,6 +137,7 @@ export function fieldRenderer(
         breakdown={context.breakdowns[field.key] ?? null}
         maxBreakdown={context.breakdowns[`${field.key}_max`] ?? null}
         onOpenBreakdown={context.onOpenBreakdown}
+        showTools={isArranging(context)}
         layoutId={foldIn}
         statusEffects={
           field.kind === "status" && context.effects
@@ -169,7 +180,8 @@ export function SheetModuleView({
   narrow?: boolean;
 }) {
   const layout = useSheetLayout(foldIn ?? "");
-  const { canEdit, isGm, onAdd } = context;
+  const { isGm, onAdd } = context;
+  const arrange = isArranging(context);
   // En un módulo con barras, las del mundo que todavía no tiene
   const worldBars = fields.some(
     (field) => field.kind === "resource" && field.config.display === "bar",
@@ -183,7 +195,7 @@ export function SheetModuleView({
   const others = fields.filter((field) => field.kind !== "status");
   const row = fieldRenderer(module, fields, context, foldIn ?? null);
   const publicToggle =
-    isGm && canEdit ? (
+    isGm && arrange ? (
       <label className="text-wiki-muted flex items-center gap-1 text-xs">
         <input
           type="checkbox"
@@ -220,7 +232,7 @@ export function SheetModuleView({
               </div>
             ))}
           </div>
-          {canEdit && allowAdd && (
+          {arrange && allowAdd && (
             <AddFieldForm
               moduleLabel={module.label}
               onAdd={(label, kind, display) => onAdd(module.id, label, kind, display)}
@@ -242,7 +254,7 @@ export function SheetModuleView({
             {row(field)}
           </div>
         ))}
-        {canEdit && allowAdd && (
+        {arrange && allowAdd && (
           <AddFieldForm
             moduleLabel={module.label}
             onAdd={(label, kind, display) => onAdd(module.id, label, kind, display)}
@@ -285,7 +297,7 @@ export function SheetModuleView({
           .filter((field) => module.group !== "trasfondo" || !isShortFact(field))
           .map((field) => row(field))
       )}
-      {canEdit && allowAdd && (
+      {arrange && allowAdd && (
         <AddFieldForm
           moduleLabel={module.label}
           onAdd={(label, kind, display) => onAdd(module.id, label, kind, display)}

@@ -61,6 +61,7 @@ import { SheetHud } from "./sheet-hud";
 import { type ModuleContext, SheetModuleView } from "./sheet-module";
 import { CustomTabView } from "./custom-tabs/custom-tab";
 import { useCustomTabs } from "./custom-tabs/use-custom-tabs";
+import { useSheetLayout } from "./use-sheet-layout";
 import { SheetTabs, showSheetTab } from "./sheet-tabs";
 import type { SheetTabKey } from "@/lib/sheets/tabs";
 import { type GalleryImage, InfoTab } from "./info-tab";
@@ -95,6 +96,8 @@ function without<T>(all: Record<string, T>, key: string): Record<string, T> {
 
 const NO_ENTITY_IMAGES: Record<string, ImageInfo> = {};
 const NO_BARS: string[] = [];
+/** La marca, entre las preferencias de la ficha, de que el jugador prendió Mini-fichas. */
+const MINIS_TAB_ON = "tab:minifichas";
 
 export function SheetScreen({
   worldSlug,
@@ -189,6 +192,8 @@ export function SheetScreen({
   const [pending, setPending] = useState<Record<string, FieldPatch>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [generalError, setGeneralError] = useState<string | null>(null);
+  // «Editar»: se ven los ajustes de cada campo, «Público» y «Agregar campo»
+  const [arranging, setArranging] = useState(false);
   const [, startTransition] = useTransition();
   // Con − − − seguidos hay varios guardados en camino: lo optimista se quita con el último
   const inFlight = useRef(new Map<string, number>());
@@ -345,6 +350,7 @@ export function SheetScreen({
     onPublic: (moduleId, isPublic) =>
       run(() => setSheetModulePublic({ worldSlug, moduleId, isPublic })),
     barCatalog,
+    arranging,
     onAdd: (moduleId, label, kind: PlayerFieldKind, display: ResourceDisplay | null) =>
       run(() =>
         addSheetField({
@@ -358,6 +364,9 @@ export function SheetScreen({
   };
 
   const custom = useCustomTabs(worldSlug, sheet.id);
+  // Mini-fichas arranca apagada: se ve si ya hay alguna o si el jugador la prendió
+  const tabsLayout = useSheetLayout(sheet.id);
+  const minisShown = miniChanges.items.length > 0 || tabsLayout.compact(MINIS_TAB_ON);
   const customLabels = Object.fromEntries(
     custom.tabs.map((tab) => [customTabKey(tab.id), tab.name]),
   );
@@ -509,6 +518,8 @@ export function SheetScreen({
         fieldsOf={fieldsOf}
         equipped={itemChanges.items.filter((item) => item.equipped)}
         context={context}
+        arranging={arranging}
+        onArrange={setArranging}
         favorites={
           abilitiesModule && abilities ? (
             <FavoriteAbilities
@@ -532,6 +543,14 @@ export function SheetScreen({
                     const id = crypto.randomUUID();
                     custom.change((tabs) => addTab(tabs, id, name));
                     showSheetTab(sheet.id, customTabKey(id));
+                  }
+                : null
+            }
+            onAddMinis={
+              canEdit && minis && minisModule && !minisShown
+                ? () => {
+                    tabsLayout.toggleCompact(MINIS_TAB_ON);
+                    showSheetTab(sheet.id, "minifichas");
                   }
                 : null
             }
@@ -613,7 +632,7 @@ export function SheetScreen({
                     ),
                   }
                 : {}),
-              ...(minis && minisModule
+              ...(minis && minisModule && minisShown
                 ? {
                     minifichas: (
                       <MinisTab

@@ -2,11 +2,10 @@
 
 import { SheetImagePicker, type SheetImagePickerData } from "./sheet-image-picker";
 import { LockSimpleIcon } from "@/components/icons/lock-simple";
-import Link from "next/link";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { es } from "@/i18n/es";
 import { OBJECTS_MODULE } from "@/lib/sheets/definition";
-import { openItemHref, type SheetItem } from "@/lib/sheets/inventory";
+import type { SheetItem } from "@/lib/sheets/inventory";
 import {
   fieldDisplay,
   type SheetField,
@@ -16,15 +15,13 @@ import {
 import type { ImageInfo } from "@/server/queries/assets";
 import { ActiveEffectsZone } from "./effects/active-effects-zone";
 import { CaretDownIcon } from "@/components/icons/caret-down";
-import { DiceFiveIcon } from "@/components/icons/dice-five";
+import { CaretRightIcon } from "@/components/icons/caret-right";
 import { EyeIcon } from "@/components/icons/eye";
 import { SwordIcon } from "@/components/icons/sword";
 import { PencilSimpleIcon } from "@/components/icons/pencil-simple";
 import { UserCircleIcon } from "@/components/icons/user-circle";
 import { SidebarSimpleIcon } from "@/components/icons/sidebar-simple";
-import { FoldCard } from "./fold-card";
 import { epithetOf, IdentityChips } from "./identity-chips";
-import { EquipmentEffects } from "./inventory/equipment-effects";
 import { Reminders } from "./reminders";
 import { Portrait } from "./portrait";
 import { useSheetLayout } from "./use-sheet-layout";
@@ -34,56 +31,8 @@ import { showSheetTab } from "./sheet-tabs";
 // Lo que siempre está a la vista: identidad, recursos, estados y stats principales. En el celular,
 // al hacer scroll, queda una barra fija con los recursos.
 
-const MAX_ACTIVE_GEAR = 8;
-
 const heroButton =
   "bg-wiki-panel text-wiki-text hover:bg-wiki-hover rounded-wiki inline-flex h-[34px] items-center gap-[7px] px-3 text-[13.5px] font-semibold whitespace-nowrap";
-
-/** Lo que el personaje lleva puesto: tocar uno abre su panel. */
-function ActiveGear({
-  sheetId,
-  items,
-  bare = false,
-}: {
-  sheetId: string;
-  items: SheetItem[];
-  /** Sin título propio: lo pone la tarjeta que la contiene. */
-  bare?: boolean;
-}) {
-  if (items.length === 0) return null;
-  const hidden = items.length - MAX_ACTIVE_GEAR;
-  const chip = "border-wiki-border hover:bg-wiki-hover rounded-full border px-2 py-0.5 text-xs";
-  return (
-    <section aria-label={es.inventory.activeGear} className="flex flex-col gap-1">
-      {!bare && (
-        <h3 className="text-wiki-muted border-wiki-border border-b pb-0.5 text-xs font-semibold tracking-wide uppercase">
-          {es.inventory.activeGear}
-        </h3>
-      )}
-      <ul className="flex flex-wrap gap-1">
-        {items.slice(0, MAX_ACTIVE_GEAR).map((item) => (
-          <li key={item.id}>
-            <Link href={openItemHref(item.id)} scroll={false} className={`${chip} block`}>
-              {item.name}
-            </Link>
-          </li>
-        ))}
-        {hidden > 0 && (
-          <li>
-            <button
-              type="button"
-              aria-label={es.inventory.moreGearLabel(hidden)}
-              onClick={() => showSheetTab(sheetId, "inventario")}
-              className={chip}
-            >
-              {es.inventory.moreGear(hidden)}
-            </button>
-          </li>
-        )}
-      </ul>
-    </section>
-  );
-}
 
 export function SheetHud({
   worldSlug,
@@ -97,6 +46,8 @@ export function SheetHud({
   context,
   favorites,
   main,
+  arranging,
+  onArrange,
 }: {
   worldSlug: string;
   sheet: SheetView;
@@ -113,6 +64,9 @@ export function SheetHud({
   favorites?: ReactNode;
   /** Lo que va al lado de la barra: las pestañas. */
   main: ReactNode;
+  /** Se está acomodando la ficha («Editar»). */
+  arranging: boolean;
+  onArrange: (on: boolean) => void;
 }) {
   const layout = useSheetLayout(sheet.id);
   const fold = (key: string) => ({
@@ -120,7 +74,7 @@ export function SheetHud({
     onToggle: () => layout.toggleFold(key),
   });
   const end = useRef<HTMLDivElement>(null);
-  const [editingIdentity, setEditingIdentity] = useState(false);
+  const editingIdentity = arranging;
   const [revealing, setRevealing] = useState(false);
   // En el celular, lo de ahora va plegado en una barra: se abre al tocarla
   const [nowOpen, setNowOpen] = useState(false);
@@ -277,70 +231,66 @@ export function SheetHud({
                   />
                 ))}
             </div>
-          </div>
-          <div className="flex gap-1.5 pb-1.5">
-            <button
-              type="button"
-              data-dice-formula="1d20"
-              data-dice-label={es.sheets.hero.rollLabel}
-              title={es.sheets.rollHint}
-              className={`${heroButton} hidden pane-md:inline-flex`}
-            >
-              <DiceFiveIcon size={18} aria-hidden />
-              {es.sheets.hero.roll}
-            </button>
-            {context.isGm && context.canEdit && (
-              <span className="relative">
+            <div className="mt-3 flex flex-wrap justify-end gap-1.5">
+              {context.isGm && context.canEdit && (
+                <span className="relative">
+                  <button
+                    type="button"
+                    aria-expanded={revealing}
+                    onClick={() => setRevealing(!revealing)}
+                    className={`${heroButton} text-wiki-accent aria-expanded:bg-wiki-selected`}
+                  >
+                    <EyeIcon size={18} aria-hidden />
+                    {es.sheets.hero.reveal}
+                  </button>
+                  {revealing && (
+                    <div
+                      role="dialog"
+                      aria-label={es.sheets.hero.revealTitle}
+                      className="bg-wiki-canvas border-wiki-border rounded-wiki absolute top-full right-0 z-30 mt-1.5 flex w-64 flex-col gap-1 border p-3 shadow-xl"
+                    >
+                      <p className="text-wiki-muted mb-1 text-xs">{es.sheets.hero.revealHint}</p>
+                      {modules
+                        .filter((module) => module.key !== "identidad")
+                        .map((module) => (
+                          <label
+                            key={module.id}
+                            className="hover:bg-wiki-hover rounded-wiki flex items-center gap-2 px-1.5 py-1 text-sm"
+                          >
+                            <input
+                              type="checkbox"
+                              checked={module.isPublic}
+                              onChange={(event) =>
+                                context.onPublic(module.id, event.target.checked)
+                              }
+                            />
+                            {module.label}
+                          </label>
+                        ))}
+                    </div>
+                  )}
+                </span>
+              )}
+              {imagePicker && (
+                <SheetImagePicker
+                  worldSlug={worldSlug}
+                  data={imagePicker}
+                  buttonClass={heroButton}
+                />
+              )}
+              {context.canEdit && (
                 <button
                   type="button"
-                  aria-expanded={revealing}
-                  onClick={() => setRevealing(!revealing)}
-                  className={`${heroButton} text-wiki-accent aria-expanded:bg-wiki-selected`}
+                  aria-pressed={arranging}
+                  title={es.sheets.hero.editHint}
+                  onClick={() => onArrange(!arranging)}
+                  className={`${heroButton} aria-pressed:bg-wiki-selected`}
                 >
-                  <EyeIcon size={18} aria-hidden />
-                  {es.sheets.hero.reveal}
+                  <PencilSimpleIcon size={18} aria-hidden />
+                  {arranging ? es.sheets.hero.done : es.sheets.hero.edit}
                 </button>
-                {revealing && (
-                  <div
-                    role="dialog"
-                    aria-label={es.sheets.hero.revealTitle}
-                    className="bg-wiki-canvas border-wiki-border rounded-wiki absolute top-full right-0 z-30 mt-1.5 flex w-64 flex-col gap-1 border p-3 shadow-xl"
-                  >
-                    <p className="text-wiki-muted mb-1 text-xs">{es.sheets.hero.revealHint}</p>
-                    {modules
-                      .filter((module) => module.key !== "identidad")
-                      .map((module) => (
-                        <label
-                          key={module.id}
-                          className="hover:bg-wiki-hover rounded-wiki flex items-center gap-2 px-1.5 py-1 text-sm"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={module.isPublic}
-                            onChange={(event) => context.onPublic(module.id, event.target.checked)}
-                          />
-                          {module.label}
-                        </label>
-                      ))}
-                  </div>
-                )}
-              </span>
-            )}
-            {imagePicker && (
-              <SheetImagePicker worldSlug={worldSlug} data={imagePicker} buttonClass={heroButton} />
-            )}
-            {context.canEdit && identity && (
-              <button
-                type="button"
-                aria-pressed={editingIdentity}
-                title={es.sheets.hero.editHint}
-                onClick={() => setEditingIdentity(!editingIdentity)}
-                className={`${heroButton} aria-pressed:bg-wiki-selected`}
-              >
-                <PencilSimpleIcon size={18} aria-hidden />
-                {editingIdentity ? es.sheets.hero.done : es.sheets.hero.edit}
-              </button>
-            )}
+              )}
+            </div>
           </div>
         </div>
       </header>
@@ -423,14 +373,18 @@ export function SheetHud({
                   />
                 ))}
                 {equipped.length > 0 && (
-                  <FoldCard
-                    title={es.inventory.readyToFight}
-                    icon={<SwordIcon size={16} aria-hidden />}
-                    {...fold("side:gear")}
+                  <button
+                    type="button"
+                    onClick={() => showSheetTab(sheet.id, "inventario")}
+                    className="bg-wiki-canvas hover:bg-wiki-hover flex items-center gap-2 rounded-[var(--wiki-radius-panel)] px-3 py-2.5 text-sm"
                   >
-                    <ActiveGear sheetId={sheet.id} items={equipped} bare />
-                    <EquipmentEffects items={equipped} context={context} />
-                  </FoldCard>
+                    <SwordIcon size={16} aria-hidden />
+                    <span className="flex-1 text-left font-semibold">{es.inventory.gearLink}</span>
+                    <span className="text-wiki-muted text-xs">
+                      {es.inventory.gearCount(equipped.length)}
+                    </span>
+                    <CaretRightIcon size={14} aria-hidden className="text-wiki-muted" />
+                  </button>
                 )}
                 {sheet.kind === "character" && (
                   <Reminders
