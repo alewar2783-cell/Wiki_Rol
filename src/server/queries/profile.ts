@@ -31,7 +31,15 @@ export async function getCurrentProfile(): Promise<CurrentProfile | null> {
     .eq("id", user.id)
     .maybeSingle();
   if (!data) {
-    return null;
+    // Hay sesión pero no hay fila de perfil (un usuario creado por script, por ejemplo). Devolver null mandaría a
+    // /panel → "/" → /panel sin fin (el proxy lleva de la portada al panel a quien tiene sesión): se arma uno mínimo.
+    const email = user.email ?? null;
+    return {
+      id: user.id,
+      displayName: email?.split("@")[0] || user.id.slice(0, 8),
+      avatarUrl: null,
+      email,
+    };
   }
 
   // La foto subida tiene prioridad sobre la de Google. El bucket es privado:
