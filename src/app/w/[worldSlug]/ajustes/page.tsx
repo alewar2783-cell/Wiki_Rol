@@ -1,4 +1,6 @@
 import { CrownIcon } from "@/components/icons/crown";
+import { BarCatalogSetting } from "@/components/settings/bar-catalog-setting";
+import { getBarCatalog, getBarSuggestions } from "@/server/queries/bar-catalog";
 import { GearSixIcon } from "@/components/icons/gear-six";
 import { SwordIcon } from "@/components/icons/sword";
 import type { Metadata } from "next";
@@ -83,6 +85,8 @@ async function SettingsContent({ params }: { params: Promise<{ worldSlug: string
     themeAdmin,
     sessions,
     sheetOptions,
+    barCatalog,
+    barSuggestions,
   ] = await Promise.all([
     listWorldCharacters(world.id),
     getTemplates(world.id),
@@ -97,6 +101,8 @@ async function SettingsContent({ params }: { params: Promise<{ worldSlug: string
     getThemeAdmin(world.id),
     listWorldSessions(world.id),
     getSheetTemplateOptions(world.id),
+    getBarCatalog(world.id),
+    getBarSuggestions(world.id),
   ]);
 
   return (
@@ -236,6 +242,14 @@ async function SettingsContent({ params }: { params: Promise<{ worldSlug: string
           templates={sheetTemplates}
           sheets={sheets}
           recipe={effectRecipe}
+        />
+      </Section>
+
+      <Section title={es.sheets.bars.title}>
+        <BarCatalogSetting
+          worldSlug={world.slug}
+          catalog={barCatalog}
+          suggestions={barSuggestions}
         />
       </Section>
 

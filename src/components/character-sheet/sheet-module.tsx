@@ -1,5 +1,6 @@
 "use client";
 
+import { missingBars } from "@/lib/sheets/bar-catalog";
 import { ChartBarIcon } from "@/components/icons/chart-bar";
 import { HeartbeatIcon } from "@/components/icons/heartbeat";
 import { IdentificationCardIcon } from "@/components/icons/identification-card";
@@ -52,6 +53,8 @@ export type ModuleContext = {
     kind: PlayerFieldKind,
     display: ResourceDisplay | null,
   ) => void;
+  /** Las barras del mundo (Vida, Maná…) que se suman con un clic a un módulo con barras. */
+  barCatalog?: string[];
 };
 
 /** El ícono de la tarjeta de un módulo, por su grupo y su contenido. */
@@ -167,6 +170,15 @@ export function SheetModuleView({
 }) {
   const layout = useSheetLayout(foldIn ?? "");
   const { canEdit, isGm, onAdd } = context;
+  // En un módulo con barras, las del mundo que todavía no tiene
+  const worldBars = fields.some(
+    (field) => field.kind === "resource" && field.config.display === "bar",
+  )
+    ? missingBars(
+        context.barCatalog ?? [],
+        fields.map((field) => field.label),
+      )
+    : [];
   const statuses = fields.filter((field) => field.kind === "status");
   const others = fields.filter((field) => field.kind !== "status");
   const row = fieldRenderer(module, fields, context, foldIn ?? null);
@@ -212,6 +224,7 @@ export function SheetModuleView({
             <AddFieldForm
               moduleLabel={module.label}
               onAdd={(label, kind, display) => onAdd(module.id, label, kind, display)}
+              bars={worldBars}
             />
           )}
         </div>
@@ -233,6 +246,7 @@ export function SheetModuleView({
           <AddFieldForm
             moduleLabel={module.label}
             onAdd={(label, kind, display) => onAdd(module.id, label, kind, display)}
+            bars={worldBars}
           />
         )}
       </section>
@@ -275,6 +289,7 @@ export function SheetModuleView({
         <AddFieldForm
           moduleLabel={module.label}
           onAdd={(label, kind, display) => onAdd(module.id, label, kind, display)}
+          bars={worldBars}
         />
       )}
     </>

@@ -94,6 +94,7 @@ function without<T>(all: Record<string, T>, key: string): Record<string, T> {
 }
 
 const NO_ENTITY_IMAGES: Record<string, ImageInfo> = {};
+const NO_BARS: string[] = [];
 
 export function SheetScreen({
   worldSlug,
@@ -102,6 +103,7 @@ export function SheetScreen({
   cover = null,
   imagePicker = null,
   entityImages = NO_ENTITY_IMAGES,
+  barCatalog = NO_BARS,
   locked,
   canEdit,
   isGm,
@@ -133,6 +135,8 @@ export function SheetScreen({
   imagePicker?: SheetImagePickerData | null;
   /** La imagen de cada habilidad u objeto que tiene una, por su id. */
   entityImages?: Record<string, ImageInfo>;
+  /** Las barras del mundo que se suman con un clic (Vida, Maná…). */
+  barCatalog?: string[];
   locked: string[];
   canEdit: boolean;
   isGm: boolean;
@@ -340,6 +344,7 @@ export function SheetScreen({
     actions,
     onPublic: (moduleId, isPublic) =>
       run(() => setSheetModulePublic({ worldSlug, moduleId, isPublic })),
+    barCatalog,
     onAdd: (moduleId, label, kind: PlayerFieldKind, display: ResourceDisplay | null) =>
       run(() =>
         addSheetField({

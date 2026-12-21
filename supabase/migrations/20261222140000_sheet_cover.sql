@@ -1,4 +1,5 @@
--- La portada de la ficha y elegir retrato o portada entre las imágenes que ya están en la wiki.
+-- La portada de la ficha, elegir retrato o portada entre las imágenes que ya están en la wiki, y las
+-- barras que ya usan las fichas de un mundo (sugerencias para la lista de barras del GM).
 --
 -- La portada es la imagen ancha detrás del nombre. Como el retrato, vive en el personaje.
 -- No abre ninguna imagen: quien mira la ficha la ve solo si ya podía ver esa imagen
@@ -93,3 +94,28 @@ $$;
 revoke all on function public.can_use_sheet_image(uuid, uuid, boolean),
   public.set_character_cover(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.set_character_cover(uuid, uuid) to authenticated;
+
+-- Las barras que ya usan las fichas de un mundo, de la más usada a la menos. Solo el GM: le sirven
+-- de sugerencias para la lista de barras del mundo (que se guarda en worlds.settings.sheetBars).
+create function public.world_bar_labels(p_world_id uuid)
+returns table (label text, uses integer)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if not (p_world_id = any (public.my_gm_world_ids())) then
+    raise exception 'not your world' using errcode = '42501';
+  end if;
+  return query
+    select f.label, count(*)::integer
+    from public.sheet_fields f
+    where f.world_id = p_world_id and f.kind = 'resource' and f.config ->> 'display' = 'bar'
+    group by f.label
+    order by count(*) desc, f.label;
+end;
+$$;
+
+revoke all on function public.world_bar_labels(uuid) from public, anon;
+grant execute on function public.world_bar_labels(uuid) to authenticated;

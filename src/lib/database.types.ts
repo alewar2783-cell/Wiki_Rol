@@ -3586,6 +3586,9 @@ isOneToOne: false
 "set_cell_values":
 { Args: { "p_page_ids": (string)[],"p_property_id": string,"p_value": Json }; Returns: number
                            },
+"world_bar_labels":
+{ Args: { "p_world_id": string }; Returns: { "label": string,"uses": number }[]
+                           },
 "set_character_cover":
 { Args: { "p_asset_id": string,"p_character_id": string }; Returns: undefined
                            },

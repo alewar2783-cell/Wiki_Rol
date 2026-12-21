@@ -1023,6 +1023,22 @@ QUÉ NO HACER
       showNow: "Mostrar lo de ahora",
       hideNow: "Ocultar lo de ahora",
     },
+    bars: {
+      title: "Barras de la ficha",
+      hint: "Las barras que cualquier ficha del mundo puede sumar con un clic, como Maná o Poder demoníaco. Vida va siempre. Un jugador también puede crear la suya.",
+      always: "Siempre",
+      remove: (label: string) => `Quitar ${label} de la lista`,
+      add: "Sumar",
+      newLabel: "Nueva barra",
+      suggested: "Ya las usan fichas de este mundo:",
+      fromWorld: "Barras del mundo:",
+      addBar: (label: string) => `Sumar la barra ${label}`,
+      errors: {
+        invalid: "Revisa los nombres: hasta 30 barras de 40 letras.",
+        notGm: "Solo el GM arma la lista de barras.",
+        generic: "No se pudo guardar la lista de barras. Prueba de nuevo.",
+      },
+    },
     imagePicker: {
       open: "Imágenes",
       openHint: "Elegir el retrato y la portada entre las imágenes de la ficha",

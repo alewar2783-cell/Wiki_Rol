@@ -21,6 +21,7 @@ import { getJournalFolderId } from "@/server/queries/journals";
 import { getCatalogAbilities, getSheetAbilities } from "@/server/queries/abilities";
 import { getPageBlocks } from "@/server/queries/blocks";
 import { getCharacterCover, getSubpageImages } from "@/server/queries/sheet-images";
+import { getBarCatalog } from "@/server/queries/bar-catalog";
 import { getSheetEffects } from "@/server/queries/effects";
 import { getCatalogItems, getSheetInventory } from "@/server/queries/inventory";
 import {
@@ -121,6 +122,7 @@ async function SheetContent({
     combatSettings,
     subpageImages,
     coverId,
+    barCatalog,
   ] = await Promise.all([
     showNotes ? getPageBlocks(sheet.pageId, viewAs?.id) : Promise.resolve([]),
     gmEditor ? getAudienceOptions(world.id) : Promise.resolve(null),
@@ -146,6 +148,8 @@ async function SheetContent({
     showNotes && sheet.kind === "character" && sheet.participationId
       ? getCharacterCover(sheet.participationId)
       : Promise.resolve(null),
+    // Las barras del mundo, para sumar una con un clic: solo a quien puede editar
+    canEdit ? getBarCatalog(world.id) : Promise.resolve([]),
   ]);
   const picked = pickSheetImages(subpageImages, sheet.character.portraitAssetId, coverId);
   const portraitId = picked.portraitId;
@@ -265,6 +269,7 @@ async function SheetContent({
       cover={cover}
       imagePicker={imagePicker}
       entityImages={entityImages}
+      barCatalog={barCatalog}
       locked={locked}
       canEdit={canEdit}
       isGm={isGm}
