@@ -1,5 +1,6 @@
 "use client";
 
+import type { ImageInfo } from "@/server/queries/assets";
 import { CaretDownIcon } from "@/components/icons/caret-down";
 import { FeatherIcon } from "@/components/icons/feather";
 import { MagnifyingGlassIcon } from "@/components/icons/magnifying-glass";
@@ -194,9 +195,12 @@ function AbilityCard({
   use,
   onStar,
   list,
+  image = null,
 }: {
   list: boolean;
   ability: AbilitySummary | SheetAbility;
+  /** Su imagen, si tiene (la que estaba bajo su título en lo importado). */
+  image?: ImageInfo | null;
   href: string;
   costContext: CostContext;
   /** Quien puede usar; nulo si no (un compañero, o «Ver como…»). */
@@ -209,9 +213,19 @@ function AbilityCard({
   return (
     <li className={list ? listItem : cardItem}>
       <div className="flex items-center gap-2.5">
-        <span className={icoBox(list)}>
-          <SparkleIcon size={list ? 14 : 18} aria-hidden />
-        </span>
+        {image ? (
+          // URL firmada que caduca en 1 h: next/image no la puede optimizar ni guardar en caché
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={image.thumbUrl}
+            alt=""
+            className={`shrink-0 object-cover ${list ? "size-6 rounded-md" : "size-12 rounded-lg"}`}
+          />
+        ) : (
+          <span className={icoBox(list)}>
+            <SparkleIcon size={list ? 14 : 18} aria-hidden />
+          </span>
+        )}
         <Link
           href={href}
           scroll={false}
@@ -315,6 +329,7 @@ export function AbilitiesTab({
   catalog = null,
   initialQuery = "",
   noteAbilities = [],
+  images = {},
 }: {
   worldSlug: string;
   sheetId: string;
@@ -335,6 +350,8 @@ export function AbilitiesTab({
   initialQuery?: string;
   /** Las habilidades que llegaron como notas «Habilidad: X». */
   noteAbilities?: NoteAbility[];
+  /** La imagen de cada habilidad que tiene una, por su id. */
+  images?: Record<string, ImageInfo>;
 }) {
   const [query, setQuery] = useState(initialQuery);
   const layout = useSheetLayout(sheetId);
@@ -441,6 +458,7 @@ export function AbilitiesTab({
                 use={use}
                 onStar={onStar}
                 list={list}
+                image={images[ability.id] ?? null}
               />
             ))}
           </ul>

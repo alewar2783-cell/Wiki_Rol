@@ -1,5 +1,6 @@
 "use client";
 
+import { SheetImagePicker, type SheetImagePickerData } from "./sheet-image-picker";
 import { LockSimpleIcon } from "@/components/icons/lock-simple";
 import Link from "next/link";
 import { type ReactNode, useEffect, useRef, useState } from "react";
@@ -89,6 +90,7 @@ export function SheetHud({
   sheet,
   portrait,
   cover = null,
+  imagePicker = null,
   modules,
   fieldsOf,
   equipped,
@@ -101,6 +103,8 @@ export function SheetHud({
   portrait: ImageInfo | null;
   /** La imagen ancha de la cabecera; sin ella, un degradado con los colores del tema. */
   cover?: ImageInfo | null;
+  /** Elegir retrato y portada entre las imágenes de la ficha; nulo si quien mira no puede. */
+  imagePicker?: SheetImagePickerData | null;
   modules: SheetModule[];
   fieldsOf: (moduleId: string) => SheetField[];
   equipped: SheetItem[];
@@ -321,6 +325,9 @@ export function SheetHud({
                   </div>
                 )}
               </span>
+            )}
+            {imagePicker && (
+              <SheetImagePicker worldSlug={worldSlug} data={imagePicker} buttonClass={heroButton} />
             )}
             {context.canEdit && identity && (
               <button

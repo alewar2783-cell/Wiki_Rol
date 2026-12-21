@@ -10,6 +10,8 @@ export type SubpageImage = {
   caption: string;
   /** Los títulos de las carpetas y páginas desde debajo de la ficha hasta la página de la imagen. */
   path: string[];
+  /** El título más cercano que tiene arriba en su página: dice de qué habilidad u objeto es. */
+  heading: string;
   width: number | null;
   height: number | null;
 };
@@ -32,6 +34,9 @@ const SECTION_WORDS: [FixedTabKey, RegExp][] = [
   ["notas", /nota/],
 ];
 
+// Carpetas de OTROS: los personajes, el bestiario… Sus fotos no son del personaje de la ficha
+const OTHERS = /\b(personajes|npcs?|bestiario|criaturas|enemigos|aliados|companeros)\b/;
+
 const normal = (text: string) =>
   text
     .normalize("NFD")
@@ -53,11 +58,20 @@ const isTall = (image: SubpageImage) =>
 const isWide = (image: SubpageImage) =>
   image.width !== null && image.height !== null && image.width >= image.height * 1.3;
 
+/** Si la imagen está en la carpeta de otros personajes o criaturas. */
+export const isOthers = (image: SubpageImage) =>
+  image.path.some((title) => OTHERS.test(normal(title)));
+
 /**
  * Elige las imágenes de la ficha. `images` viene en el orden del árbol (lo más cerca de la ficha
- * primero); `portraitId` es el retrato elegido a mano, que siempre gana.
+ * primero); `portraitId` y `coverId` son los elegidos a mano, que siempre ganan.
  */
-export function pickSheetImages(images: SubpageImage[], portraitId: string | null): SheetImagePick {
+export function pickSheetImages(
+  all: SubpageImage[],
+  portraitId: string | null,
+  coverId: string | null = null,
+): SheetImagePick {
+  const images = all.filter((image) => !isOthers(image));
   const section = new Map(images.map((image) => [image.assetId, sectionOf(image.path)]));
   // Las de la página principal del personaje (sin sección) van antes que las de la información
   const personal = [
@@ -67,6 +81,7 @@ export function pickSheetImages(images: SubpageImage[], portraitId: string | nul
   const portrait =
     portraitId ?? (personal.find(isTall) ?? personal[0] ?? images.find(isTall))?.assetId ?? null;
   const cover =
+    coverId ??
     images.find((image) => image.assetId !== portrait && isWide(image) && personal.includes(image))
       ?.assetId ??
     images.find((image) => image.assetId !== portrait && isWide(image))?.assetId ??
@@ -97,4 +112,25 @@ export function pickSheetImages(images: SubpageImage[], portraitId: string | nul
       .filter((image) => section.get(image.assetId) === "trasfondo")
       .map((image) => image.assetId),
   };
+}
+
+/**
+ * La imagen de cada habilidad u objeto que tiene una: la primera que aparece bajo un título con su
+ * nombre (así quedan las invocaciones importadas: el título, la foto y después el texto).
+ */
+export function matchEntityImages(
+  images: SubpageImage[],
+  names: { id: string; name: string }[],
+): Record<string, string> {
+  const byHeading = new Map<string, string>();
+  for (const image of images) {
+    const key = normal(image.heading).trim();
+    if (key && !byHeading.has(key)) byHeading.set(key, image.assetId);
+  }
+  const found: Record<string, string> = {};
+  for (const { id, name } of names) {
+    const assetId = byHeading.get(normal(name).trim());
+    if (assetId) found[id] = assetId;
+  }
+  return found;
 }

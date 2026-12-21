@@ -12,7 +12,7 @@ import { resolveSheetEffects } from "@/lib/sheets/effects";
 import { panelState } from "@/lib/sheets/inventory";
 import { noteAbilities } from "@/lib/sheets/note-abilities";
 import { noteImages } from "@/lib/sheets/note-images";
-import { pickSheetImages } from "@/lib/sheets/sheet-images";
+import { matchEntityImages, pickSheetImages } from "@/lib/sheets/sheet-images";
 import { OpenJournalButton } from "@/components/journals/journal-forms";
 import { JournalNotebook } from "@/components/journals/journal-notebook";
 import { MINIS_MODULE } from "@/lib/sheets/definition";
@@ -20,7 +20,7 @@ import { getImageUrls, imageAssetIds } from "@/server/queries/assets";
 import { getJournalFolderId } from "@/server/queries/journals";
 import { getCatalogAbilities, getSheetAbilities } from "@/server/queries/abilities";
 import { getPageBlocks } from "@/server/queries/blocks";
-import { getSubpageImages } from "@/server/queries/sheet-images";
+import { getCharacterCover, getSubpageImages } from "@/server/queries/sheet-images";
 import { getSheetEffects } from "@/server/queries/effects";
 import { getCatalogItems, getSheetInventory } from "@/server/queries/inventory";
 import {
@@ -120,6 +120,7 @@ async function SheetContent({
     miniModels,
     combatSettings,
     subpageImages,
+    coverId,
   ] = await Promise.all([
     showNotes ? getPageBlocks(sheet.pageId, viewAs?.id) : Promise.resolve([]),
     gmEditor ? getAudienceOptions(world.id) : Promise.resolve(null),
@@ -141,14 +142,24 @@ async function SheetContent({
       : Promise.resolve(null),
     // Lo importado deja sus fotos en las páginas que cuelgan de la ficha (el compañero no las ve)
     showNotes ? getSubpageImages(world.id, sheet.pageId, viewAs?.id) : Promise.resolve([]),
+    // La portada elegida a mano: solo la busca quien ve las notas (un compañero ve la automática)
+    showNotes && sheet.kind === "character" && sheet.participationId
+      ? getCharacterCover(sheet.participationId)
+      : Promise.resolve(null),
   ]);
-  const picked = pickSheetImages(subpageImages, sheet.character.portraitAssetId);
+  const picked = pickSheetImages(subpageImages, sheet.character.portraitAssetId, coverId);
   const portraitId = picked.portraitId;
+  // La imagen de cada habilidad u objeto: la que está bajo un título con su nombre
+  const entityImageIds = matchEntityImages(subpageImages, [
+    ...abilityList.map(({ id, name }) => ({ id, name })),
+    ...(inventory?.items ?? []).map(({ id, name }) => ({ id, name })),
+  ]);
   const images = await getImageUrls([
     ...imageAssetIds(blocks),
     ...imageAssetIds(itemBlocks),
     ...imageAssetIds(abilityBlocks),
     ...(portraitId ? [portraitId] : []),
+    ...(coverId ? [coverId] : []),
     ...subpageImages.map((image) => image.assetId),
     ...miniCards.flatMap((card) => (card.portraitAssetId ? [card.portraitAssetId] : [])),
   ]);
@@ -186,6 +197,29 @@ async function SheetContent({
     ...(secondImage || firstImage ? { notas: secondImage ?? firstImage } : {}),
   };
   const cover = (picked.coverId && images[picked.coverId]) || null;
+  const entityImages = Object.fromEntries(
+    Object.entries(entityImageIds).flatMap(([id, assetId]) => {
+      const image = images[assetId];
+      return image ? [[id, image]] : [];
+    }),
+  );
+  // Elegir retrato y portada: quien maneja la ficha de un personaje, entre las imágenes que ve
+  const pickable = [
+    ...noteImages(blocks).map(({ assetId }) => assetId),
+    ...subpageImages.map((image) => image.assetId),
+  ];
+  const imagePicker =
+    canEdit && sheet.kind === "character" && sheet.participationId
+      ? {
+          participationId: sheet.participationId,
+          options: [...new Set(pickable)].flatMap((assetId) => {
+            const image = images[assetId];
+            return image ? [{ assetId, image }] : [];
+          }),
+          portraitId,
+          coverId: picked.coverId,
+        }
+      : null;
   // El diario va como pestaña de la ficha: lo escribe su dueño (fuera de «Ver como…») y el GM lo lee
   const mine =
     sheet.viewer === "owner" && !viewAs && sheet.kind === "character"
@@ -229,6 +263,8 @@ async function SheetContent({
       sheet={sheet}
       portrait={(portraitId && images[portraitId]) || null}
       cover={cover}
+      imagePicker={imagePicker}
+      entityImages={entityImages}
       locked={locked}
       canEdit={canEdit}
       isGm={isGm}

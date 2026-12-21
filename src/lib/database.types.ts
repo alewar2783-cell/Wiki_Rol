@@ -509,14 +509,14 @@ isOneToOne: false
                   ]
                 },"characters": {
                   Row: {
-                    "created_at": string,"id": string,"name": string,"player_user_id": string | null,"portrait_asset_id": string | null,"status": Database["public"]['Enums']["character_status"],"updated_at": string,"world_id": string
+                    "cover_asset_id": string | null,"created_at": string,"id": string,"name": string,"player_user_id": string | null,"portrait_asset_id": string | null,"status": Database["public"]['Enums']["character_status"],"updated_at": string,"world_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"name": string,"player_user_id"?: string | null,"portrait_asset_id"?: string | null,"status"?: Database["public"]['Enums']["character_status"],"updated_at"?: string,"world_id": string
+                    "cover_asset_id"?: string | null,"created_at"?: string,"id"?: string,"name": string,"player_user_id"?: string | null,"portrait_asset_id"?: string | null,"status"?: Database["public"]['Enums']["character_status"],"updated_at"?: string,"world_id": string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"name"?: string,"player_user_id"?: string | null,"portrait_asset_id"?: string | null,"status"?: Database["public"]['Enums']["character_status"],"updated_at"?: string,"world_id"?: string
+                    "cover_asset_id"?: string | null,"created_at"?: string,"id"?: string,"name"?: string,"player_user_id"?: string | null,"portrait_asset_id"?: string | null,"status"?: Database["public"]['Enums']["character_status"],"updated_at"?: string,"world_id"?: string
                   }
                   Relationships: [
                     {
@@ -3585,6 +3585,9 @@ isOneToOne: false
                            },
 "set_cell_values":
 { Args: { "p_page_ids": (string)[],"p_property_id": string,"p_value": Json }; Returns: number
+                           },
+"set_character_cover":
+{ Args: { "p_asset_id": string,"p_character_id": string }; Returns: undefined
                            },
 "set_character_portrait":
 { Args: { "p_asset_id": string,"p_character_id": string }; Returns: undefined

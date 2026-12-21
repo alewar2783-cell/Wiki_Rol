@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { pickSheetImages, sectionOf, type SubpageImage } from "./sheet-images";
+import { matchEntityImages, pickSheetImages, sectionOf, type SubpageImage } from "./sheet-images";
 
-const img = (assetId: string, path: string[], width: number, height: number): SubpageImage => ({
-  assetId,
-  caption: "",
-  path,
-  width,
-  height,
-});
+const img = (
+  assetId: string,
+  path: string[],
+  width: number,
+  height: number,
+  heading = "",
+): SubpageImage => ({ assetId, caption: "", path, heading, width, height });
 
 // Un personaje inventado, importado como lo deja Notion: la página principal y sus carpetas
 const tree = [
@@ -41,8 +41,23 @@ describe("pickSheetImages", () => {
     expect(pick.galleryIds).toEqual(["cuerpo", "cara"]);
   });
 
-  it("respeta el retrato elegido a mano", () => {
-    expect(pickSheetImages(tree, "propio").portraitId).toBe("propio");
+  it("respeta el retrato y la portada elegidos a mano", () => {
+    const pick = pickSheetImages(tree, "propio", "otra");
+    expect(pick.portraitId).toBe("propio");
+    expect(pick.coverId).toBe("otra");
+  });
+
+  it("no usa las fotos de otros personajes ni del bestiario", () => {
+    const pick = pickSheetImages(
+      [
+        img("npc", ["Original de Notion", "Kira", "Información", "Personajes", "Ruka"], 400, 900),
+        img("lobo", ["Original de Notion", "Kira", "Bestiario", "Criaturas", "Lobo"], 400, 900),
+        ...tree,
+      ],
+      null,
+    );
+    expect(pick.portraitId).toBe("cuerpo");
+    expect(pick.galleryIds).toEqual(["cuerpo", "cara"]);
   });
 
   it("sin imágenes no inventa nada", () => {
@@ -59,5 +74,21 @@ describe("pickSheetImages", () => {
     expect(pick.portraitId).toBe("ancha");
     expect(pick.coverId).toBeNull();
     expect(pick.sections.trasfondo).toBe("cuadrada");
+  });
+});
+
+describe("matchEntityImages", () => {
+  it("da a cada habilidad u objeto la imagen que está bajo un título con su nombre", () => {
+    const images = [
+      img("gato", ["Kira", "Invocaciones"], 500, 400, "Nébula"),
+      img("otra-gato", ["Kira", "Invocaciones"], 500, 400, "Nebula"),
+      img("suelta", ["Kira"], 500, 400, ""),
+    ];
+    expect(
+      matchEntityImages(images, [
+        { id: "h1", name: "nébula " },
+        { id: "h2", name: "Bola de fuego" },
+      ]),
+    ).toEqual({ h1: "gato" });
   });
 });

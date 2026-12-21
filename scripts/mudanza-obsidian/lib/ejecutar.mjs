@@ -429,10 +429,17 @@ export async function ejecutar(plan, cfg, log = () => {}) {
     manifiesto.tableros.push(tablero.id);
     guardar();
     const idsNodo = new Map();
-    const filasNodo = l.nodos.map((n) => {
+    // Una página va una sola vez por tablero: otra tarjeta que apunta a la misma usa esa tarjeta
+    const nodoDePagina = new Map();
+    const filasNodo = l.nodos.flatMap((n) => {
+      const real = n.pageId ? reemplazar(n.pageId, mapa) : null;
+      if (real && nodoDePagina.has(real)) {
+        idsNodo.set(n.id, nodoDePagina.get(real));
+        return [];
+      }
       const id = crypto.randomUUID();
       idsNodo.set(n.id, id);
-      const real = n.pageId ? reemplazar(n.pageId, mapa) : null;
+      if (real) nodoDePagina.set(real, id);
       return {
         id,
         world_id: worldId,

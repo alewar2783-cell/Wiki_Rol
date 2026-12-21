@@ -51,6 +51,7 @@ import { AbilityPanel, type AbilityChange } from "./abilities/ability-panel";
 import { SheetRecipe } from "./effects/sheet-recipe";
 import { BreakdownDialog } from "./effects/breakdown-dialog";
 import { InventoryTab } from "./inventory/inventory-tab";
+import type { SheetImagePickerData } from "./sheet-image-picker";
 import { MinisTab } from "./minis/minis-tab";
 import { PinnedMinis } from "./minis/pinned-minis";
 import { useItemChanges, useItemSaver } from "./inventory/item-changes";
@@ -92,11 +93,15 @@ function without<T>(all: Record<string, T>, key: string): Record<string, T> {
   return copy;
 }
 
+const NO_ENTITY_IMAGES: Record<string, ImageInfo> = {};
+
 export function SheetScreen({
   worldSlug,
   sheet,
   portrait,
   cover = null,
+  imagePicker = null,
+  entityImages = NO_ENTITY_IMAGES,
   locked,
   canEdit,
   isGm,
@@ -124,6 +129,10 @@ export function SheetScreen({
   portrait: ImageInfo | null;
   /** La imagen ancha de la cabecera; sin ella, un degradado. */
   cover?: ImageInfo | null;
+  /** Para elegir el retrato y la portada entre las imágenes de la ficha; nulo si quien mira no puede. */
+  imagePicker?: SheetImagePickerData | null;
+  /** La imagen de cada habilidad u objeto que tiene una, por su id. */
+  entityImages?: Record<string, ImageInfo>;
   locked: string[];
   canEdit: boolean;
   isGm: boolean;
@@ -490,6 +499,7 @@ export function SheetScreen({
         sheet={sheet}
         portrait={portrait}
         cover={cover}
+        imagePicker={imagePicker}
         modules={sheet.modules}
         fieldsOf={fieldsOf}
         equipped={itemChanges.items.filter((item) => item.equipped)}
@@ -569,6 +579,7 @@ export function SheetScreen({
                         change={itemChanges.change}
                         invalid={itemChanges.invalid}
                         context={context}
+                        images={entityImages}
                       />
                     ),
                   }
@@ -589,6 +600,7 @@ export function SheetScreen({
                         use={canEdit ? abilityUse : null}
                         catalog={catalogAbilities}
                         noteAbilities={noteAbilities}
+                        images={entityImages}
                         onStar={
                           canEdit ? (id, starred) => abilityChanges.change(id, { starred }) : null
                         }
