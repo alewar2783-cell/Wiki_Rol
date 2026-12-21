@@ -5,6 +5,7 @@ import { parsePageSegment } from "@/lib/page-path";
 
 export type PanelKind =
   | "home"
+  | "wiki"
   | "page"
   | "sheet"
   | "sheets"
@@ -40,6 +41,7 @@ export type PanelRoute = {
 
 const STATIC: Record<string, PanelKind> = {
   "": "home",
+  wiki: "wiki",
   fichas: "sheets",
   mapas: "maps",
   mazmorras: "dungeons",

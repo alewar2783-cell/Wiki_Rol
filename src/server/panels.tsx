@@ -5,6 +5,7 @@ import CalendarsPage from "@/app/w/[worldSlug]/ajustes/calendarios/page";
 import SettingsPage from "@/app/w/[worldSlug]/ajustes/page";
 import CalendarPage from "@/app/w/[worldSlug]/calendario/page";
 import CatalogPage from "@/app/w/[worldSlug]/catalogo/page";
+import WikiHomePage from "@/app/w/[worldSlug]/wiki/page";
 import JournalPage from "@/app/w/[worldSlug]/diario/page";
 import SheetPage from "@/app/w/[worldSlug]/fichas/[sheetId]/page";
 import SheetsPage from "@/app/w/[worldSlug]/fichas/page";
@@ -56,6 +57,8 @@ export function panelElement(worldSlug: string, route: PanelRoute): ReactNode {
       return <QuestsPage {...world} />;
     case "graph":
       return <GraphPage {...world} />;
+    case "wiki":
+      return <WikiHomePage {...world} />;
     case "catalog":
       return <CatalogPage {...world} />;
     case "journal":

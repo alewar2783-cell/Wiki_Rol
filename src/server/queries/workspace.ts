@@ -183,6 +183,7 @@ export async function getWorkspaceCards({
   const allDungeons = tool("mazmorras", "dungeons", es.nav.dungeons);
   const inbox = tool("solicitudes", "requests", es.nav.requests);
   const graph = tool("grafo", "graph", text.graph);
+  const wikiHome = tool("wiki", "wiki", es.wikiHome.card);
   const group = (title: string, cards: (Card | false)[]): CardGroup => ({
     title,
     cards: cards.filter((card) => card !== false),
@@ -219,6 +220,7 @@ export async function getWorkspaceCards({
         ...mapCards,
         ...dungeonCards,
         graph,
+        wikiHome,
         allMaps,
         quests,
         ...time,
@@ -314,6 +316,7 @@ export async function getWorkspaceCards({
       ...mapCards,
       ...dungeonCards,
       graph,
+      wikiHome,
       allMaps,
       quests,
       ...time,
