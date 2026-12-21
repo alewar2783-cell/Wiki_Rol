@@ -57,10 +57,7 @@ const isWide = (image: SubpageImage) =>
  * Elige las imágenes de la ficha. `images` viene en el orden del árbol (lo más cerca de la ficha
  * primero); `portraitId` es el retrato elegido a mano, que siempre gana.
  */
-export function pickSheetImages(
-  images: SubpageImage[],
-  portraitId: string | null,
-): SheetImagePick {
+export function pickSheetImages(images: SubpageImage[], portraitId: string | null): SheetImagePick {
   const section = new Map(images.map((image) => [image.assetId, sectionOf(image.path)]));
   // Las de la página principal del personaje (sin sección) van antes que las de la información
   const personal = [
