@@ -279,6 +279,13 @@ async function PageContent({
           .map(mateOption),
       }
     : null;
+  // La partida que se juega ahora (la en curso del GM o la del personaje activo): sus capas y notas van desplegadas
+  const currentPlaythroughId = isGm
+    ? world.currentPlaythrough?.id
+    : world.myParticipations.find((p) => p.id === world.activeParticipationId)?.playthroughId;
+  const currentPlaythrough = viewAs
+    ? undefined
+    : world.selectorPlaythroughs.find((pt) => pt.id === currentPlaythroughId);
   // Variables de las fórmulas de la ficha (F5.2): lo que el usuario ve, y 🔒 en lo que la base
   // dice que existe pero está oculto para él (el GM editando lo ve todo)
   const flatBlocks = flattenBlocks(blocks);
@@ -623,6 +630,11 @@ async function PageContent({
           scopes={layerScopes}
           isGm={isGm && !viewAs}
           table={noteTable}
+          current={
+            currentPlaythrough
+              ? { campaignId: currentPlaythrough.campaignId, playthroughId: currentPlaythrough.id }
+              : null
+          }
         />
       )}
 

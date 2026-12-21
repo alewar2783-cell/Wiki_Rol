@@ -1,13 +1,24 @@
 "use client";
 
 import { useId, useOptimistic, useState, useTransition, type ReactNode } from "react";
+import { CaretRightIcon } from "@/components/icons/caret-right";
+import { DotsThreeIcon } from "@/components/icons/dots-three";
 import { EyeSlashIcon } from "@/components/icons/eye-slash";
 import { FlagIcon } from "@/components/icons/flag";
 import { NotePencilIcon } from "@/components/icons/note-pencil";
 import { PencilSimpleIcon } from "@/components/icons/pencil-simple";
 import { PlusIcon } from "@/components/icons/plus";
+import { ShareNetworkIcon } from "@/components/icons/share-network";
 import { TrashIcon } from "@/components/icons/trash";
 import { UsersThreeIcon } from "@/components/icons/users-three";
+import {
+  IconButton,
+  Menu,
+  menuIconTrigger,
+  MenuLabel,
+  MenuOption,
+  MenuSeparator,
+} from "@/components/shell/ui";
 import { es } from "@/i18n/es";
 import type { PageLayer, PageNote } from "@/lib/layers/types";
 import { deleteLayer, deleteNote, saveLayer, saveNote } from "@/server/actions/layers";
@@ -43,7 +54,12 @@ type Props = {
   isGm: boolean;
   /** null = no puede escribir notas (el GM, «Ver como…» o un jugador sin personaje activo). */
   table: NoteTable | null;
+  /** La partida que se está jugando: lo suyo va desplegado y lo demás, plegado. null = todo a la vista. */
+  current: { campaignId: string; playthroughId: string } | null;
 };
+
+/** Cuántas notas se ven antes de «Ver todas». */
+const NOTES_SHOWN = 5;
 
 type Outcome = { ok: true } | { ok: false; error: string };
 
@@ -62,22 +78,72 @@ function useAction() {
   return { busy, error, run, start, setError };
 }
 
-export function PageLayers({ worldSlug, pageId, layers, notes, scopes, isGm, table }: Props) {
-  const layerOf = (scope: LayerScope) =>
-    layers.find((l) => l.scope === scope.scope && l.scopeId === scope.id);
-  const showNotes = notes.length > 0 || table !== null;
-  if (!scopes?.length && layers.length === 0 && !showNotes) return null;
+export function PageLayers(props: Props) {
+  const { layers, notes, scopes, table, current } = props;
+  const isCurrent = (scopeId: string) =>
+    !current || scopeId === current.campaignId || scopeId === current.playthroughId;
+  const split = (mine: boolean) => ({
+    layers: layers.filter((layer) => isCurrent(layer.scopeId) === mine),
+    notes: notes.filter((note) => isCurrent(note.playthroughId) === mine),
+    scopes: scopes?.filter((scope) => isCurrent(scope.id) === mine) ?? null,
+  });
+  const here = split(true);
+  const elsewhere = split(false);
+  const hasElsewhere =
+    elsewhere.layers.length > 0 || elsewhere.notes.length > 0 || !!elsewhere.scopes?.length;
+  if (!scopes?.length && layers.length === 0 && notes.length === 0 && !table) return null;
   return (
     <section aria-label={t.title} className="mt-8 flex flex-col gap-3">
+      <Group {...props} {...here} compose={table !== null} />
+      {hasElsewhere && (
+        <details className="group">
+          <summary className="text-wiki-muted hover:text-wiki-text flex min-h-9 cursor-pointer list-none items-center gap-2 text-sm pointer-coarse:min-h-11">
+            <CaretRightIcon size={14} className="transition-transform group-open:rotate-90" />
+            {t.elsewhere}
+          </summary>
+          <div className="mt-2 flex flex-col gap-3">
+            <Group {...props} {...elsewhere} compose={false} />
+          </div>
+        </details>
+      )}
+    </section>
+  );
+}
+
+/** Las capas y las notas de un grupo de campañas y partidas. */
+function Group({
+  worldSlug,
+  pageId,
+  layers,
+  notes,
+  scopes,
+  isGm,
+  table,
+  compose,
+}: Props & { compose: boolean }) {
+  return (
+    <>
       {scopes ? (
-        <GmLayers worldSlug={worldSlug} pageId={pageId} scopes={scopes} layerOf={layerOf} />
+        <GmLayers
+          worldSlug={worldSlug}
+          pageId={pageId}
+          scopes={scopes}
+          layerOf={(scope) => layers.find((l) => l.scope === scope.scope && l.scopeId === scope.id)}
+        />
       ) : (
         layers.map((layer) => <LayerView key={layer.id} layer={layer} />)
       )}
-      {showNotes && (
-        <Notes worldSlug={worldSlug} pageId={pageId} notes={notes} table={table} isGm={isGm} />
+      {(notes.length > 0 || compose) && (
+        <Notes
+          worldSlug={worldSlug}
+          pageId={pageId}
+          notes={notes}
+          table={table}
+          compose={compose}
+          isGm={isGm}
+        />
       )}
-    </section>
+    </>
   );
 }
 
@@ -101,14 +167,14 @@ function Box({
   const id = useId();
   return (
     <article aria-labelledby={id} className={`wiki-glass ${hidden ? gmOnly : ""}`}>
-      <header className="border-wiki-line flex flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-2">
+      <header className="border-wiki-line flex flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-1.5">
         <h2 id={id} className="t-label flex min-w-0 flex-[1_1_12rem] items-center gap-2">
           <span className="shrink-0">{icon}</span>
           {title}
         </h2>
         {aside}
       </header>
-      <div className="flex flex-col gap-3 px-4 py-3">{children}</div>
+      <div className="flex flex-col gap-2 px-4 py-2.5">{children}</div>
     </article>
   );
 }
@@ -280,6 +346,24 @@ function LayerEditor({
                 </option>
               ))}
             </select>
+            <span className="flex">
+              <IconButton
+                small
+                icon={PencilSimpleIcon}
+                label={t.editLayer(title)}
+                onClick={() => setDraft(layer.body)}
+              />
+              <IconButton
+                small
+                icon={TrashIcon}
+                label={t.removeLayer(title)}
+                disabled={busy}
+                onClick={() => {
+                  if (!window.confirm(t.confirmRemoveLayer)) return;
+                  run(() => deleteLayer(worldSlug, layer.id));
+                }}
+              />
+            </span>
           </span>
         ) : (
           <span className="text-wiki-gm flex items-center gap-1.5 text-xs">
@@ -290,33 +374,7 @@ function LayerEditor({
       }
     >
       {draft === null ? (
-        <>
-          <LayerText body={layer?.body ?? ""} />
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              className="btn btn-sm"
-              onClick={() => setDraft(layer?.body ?? "")}
-            >
-              <PencilSimpleIcon size={14} />
-              {t.edit}
-            </button>
-            {layer && (
-              <button
-                type="button"
-                disabled={busy}
-                className="btn btn-danger btn-sm"
-                onClick={() => {
-                  if (!window.confirm(t.confirmRemoveLayer)) return;
-                  run(() => deleteLayer(worldSlug, layer.id));
-                }}
-              >
-                <TrashIcon size={14} />
-                {t.remove}
-              </button>
-            )}
-          </div>
-        </>
+        <LayerText body={layer?.body ?? ""} />
       ) : (
         <form
           className="flex flex-col gap-2"
@@ -370,16 +428,21 @@ function Notes({
   pageId,
   notes,
   table,
+  compose,
   isGm,
 }: {
   worldSlug: string;
   pageId: string;
   notes: PageNote[];
   table: NoteTable | null;
+  /** Si va el campo para anotar (solo en la partida actual). */
+  compose: boolean;
   isGm: boolean;
 }) {
   const [body, setBody] = useState("");
+  const [all, setAll] = useState(false);
   const { busy, error, run } = useAction();
+  const visible = all ? notes : notes.slice(0, NOTES_SHOWN);
   return (
     <Box
       icon={<NotePencilIcon size={16} />}
@@ -388,9 +451,36 @@ function Notes({
         <span className="text-wiki-muted text-xs">{isGm ? t.gmSeesAll : t.playerSeesOwn}</span>
       }
     >
+      {compose && (
+        <form
+          className="flex items-start gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            run(
+              () => saveNote(worldSlug, { pageId, body }),
+              () => setBody(""),
+            );
+          }}
+        >
+          <textarea
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+            maxLength={4000}
+            rows={1}
+            required
+            aria-label={t.noteLabel}
+            placeholder={t.notePlaceholder}
+            className={`${field} field-sizing-content max-h-60 min-h-9 py-1.5 pointer-coarse:min-h-11`}
+          />
+          <button type="submit" disabled={busy} className="btn">
+            {t.addNote}
+          </button>
+        </form>
+      )}
+      <ErrorText error={error} />
       {notes.length > 0 ? (
         <ul className="divide-wiki-line divide-y">
-          {notes.map((note) => (
+          {visible.map((note) => (
             <Note
               key={note.id}
               worldSlug={worldSlug}
@@ -404,36 +494,20 @@ function Notes({
       ) : (
         <p className="text-wiki-muted text-sm">{t.noNotes}</p>
       )}
-      {table && (
-        <form
-          className="flex flex-col items-start gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            run(
-              () => saveNote(worldSlug, { pageId, body }),
-              () => setBody(""),
-            );
-          }}
+      {notes.length > NOTES_SHOWN && (
+        <button
+          type="button"
+          className="btn btn-quiet btn-sm self-start"
+          onClick={() => setAll(!all)}
         >
-          <textarea
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-            maxLength={4000}
-            rows={2}
-            required
-            aria-label={t.noteLabel}
-            placeholder={t.notePlaceholder}
-            className={field}
-          />
-          <button type="submit" disabled={busy} className="btn btn-sm">
-            {t.addNote}
-          </button>
-        </form>
+          {all ? t.showFewer : t.showAll(notes.length)}
+        </button>
       )}
-      <ErrorText error={error} />
     </Box>
   );
 }
+
+const noteDate = new Intl.DateTimeFormat("es-AR", { dateStyle: "medium", timeStyle: "short" });
 
 function Note({
   worldSlug,
@@ -464,9 +538,17 @@ function Note({
     : note.mine
       ? t.onlyYouAndGm
       : t.notShared;
+  const startShare = () => {
+    setShared(sharedIds);
+    setMode("share");
+  };
+  const startEdit = () => {
+    setBody(note.body);
+    setMode("edit");
+  };
 
   return (
-    <li className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
+    <li className="flex flex-col gap-2 py-1">
       {mode === "edit" ? (
         <form
           className="flex flex-col gap-2"
@@ -491,60 +573,75 @@ function Note({
           <FormButtons busy={busy} label={t.save} onCancel={close} />
         </form>
       ) : (
-        <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
-          <div className="min-w-48 flex-1">
-            <p className="text-sm whitespace-pre-wrap">{note.body}</p>
-            <p className="text-wiki-muted mt-0.5 text-xs">
-              {[
-                note.mine ? t.you : t.noteBy(note.authorName, note.authorPlayer),
-                audience,
-                note.playthroughName,
-              ].join(" · ")}
-            </p>
-          </div>
-          {mode === "read" && (own || isGm) && (
-            <div className="flex flex-wrap gap-1.5">
+        <div className="flex items-start gap-2">
+          <p className="min-w-0 flex-1 py-1 text-sm wrap-break-word whitespace-pre-wrap">
+            {note.body}
+          </p>
+          <div className="flex shrink-0 items-center">
+            {!note.mine && (
+              <span className="text-wiki-muted mr-1 max-w-28 truncate text-xs font-semibold">
+                {note.authorName}
+              </span>
+            )}
+            {mates.length > 0 && (
+              <IconButton
+                small
+                icon={ShareNetworkIcon}
+                label={t.shareNote(audience)}
+                className={`max-md:hidden ${sharedIds.length ? "text-wiki-accent" : ""}`}
+                onClick={startShare}
+              />
+            )}
+            {own && (
+              <IconButton
+                small
+                icon={PencilSimpleIcon}
+                label={t.edit}
+                className="max-md:hidden"
+                onClick={startEdit}
+              />
+            )}
+            <Menu
+              label={t.noteOptions}
+              trigger={<DotsThreeIcon size={18} />}
+              triggerClass={menuIconTrigger(true)}
+              align="right"
+              width="w-64"
+            >
+              <MenuLabel>{t.whoCanSee}</MenuLabel>
+              <p className="px-2.5 text-sm">{audience}</p>
+              <MenuLabel>{t.writtenBy}</MenuLabel>
+              <p className="px-2.5 pb-1 text-sm">
+                {note.mine ? t.you : t.author(note.authorName, note.authorPlayer)}
+                <span className="text-wiki-muted block text-xs">
+                  {note.playthroughName} · {noteDate.format(new Date(note.createdAt))}
+                </span>
+              </p>
+              {(own || isGm) && <MenuSeparator />}
               {mates.length > 0 && (
-                <button
-                  type="button"
-                  className="btn btn-sm"
-                  onClick={() => {
-                    setShared(sharedIds);
-                    setMode("share");
-                  }}
-                >
-                  <UsersThreeIcon size={14} />
+                <MenuOption icon={ShareNetworkIcon} onClick={startShare}>
                   {t.share}
-                </button>
+                </MenuOption>
               )}
               {own && (
-                <button
-                  type="button"
-                  className="btn btn-sm"
+                <MenuOption icon={PencilSimpleIcon} onClick={startEdit}>
+                  {t.edit}
+                </MenuOption>
+              )}
+              {(own || isGm) && (
+                <MenuOption
+                  icon={TrashIcon}
+                  disabled={busy}
                   onClick={() => {
-                    setBody(note.body);
-                    setMode("edit");
+                    if (!window.confirm(t.confirmRemoveNote)) return;
+                    run(() => deleteNote(worldSlug, note.id));
                   }}
                 >
-                  <PencilSimpleIcon size={14} />
-                  {t.edit}
-                </button>
+                  {t.removeNote}
+                </MenuOption>
               )}
-              <button
-                type="button"
-                disabled={busy}
-                aria-label={t.removeNote}
-                title={t.removeNote}
-                className="btn btn-danger btn-sm"
-                onClick={() => {
-                  if (!window.confirm(t.confirmRemoveNote)) return;
-                  run(() => deleteNote(worldSlug, note.id));
-                }}
-              >
-                <TrashIcon size={14} />
-              </button>
-            </div>
-          )}
+            </Menu>
+          </div>
         </div>
       )}
       {mode === "share" && (
