@@ -9,7 +9,7 @@ import { openDice, person, playLosLobos } from "./helpers";
 test.setTimeout(120_000);
 
 async function setSystem(gm: Page, value: "none" | "rolleandou") {
-  await gm.goto("/w/eldoria/ajustes");
+  await gm.goto("/w/eldoria/ajustes?s=reglas");
   await gm.waitForLoadState("networkidle");
   const system = gm.getByLabel("Sistema de combate", { exact: true });
   await system.selectOption(value);

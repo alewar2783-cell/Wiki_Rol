@@ -1783,14 +1783,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "avatar_path": string | null,"avatar_url": string | null,"created_at": string,"display_name": string,"id": string,"updated_at": string,"use_world_themes": boolean
+                    "avatar_path": string | null,"avatar_url": string | null,"created_at": string,"display_name": string,"id": string,"personal_theme": string | null,"updated_at": string,"use_world_themes": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "avatar_path"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"display_name": string,"id": string,"updated_at"?: string,"use_world_themes"?: boolean
+                    "avatar_path"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"display_name": string,"id": string,"personal_theme"?: string | null,"updated_at"?: string,"use_world_themes"?: boolean
                   }
                   Update: {
-                    "avatar_path"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"display_name"?: string,"id"?: string,"updated_at"?: string,"use_world_themes"?: boolean
+                    "avatar_path"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"display_name"?: string,"id"?: string,"personal_theme"?: string | null,"updated_at"?: string,"use_world_themes"?: boolean
                   }
                   Relationships: [
                     
@@ -3642,6 +3642,9 @@ isOneToOne: false
                            },
 "set_sheet_module_public":
 { Args: { "p_module_id": string,"p_public": boolean }; Returns: undefined
+                           },
+"set_personal_theme":
+{ Args: { "p_preset": string }; Returns: undefined
                            },
 "set_use_world_themes":
 { Args: { "p_enabled": boolean }; Returns: undefined

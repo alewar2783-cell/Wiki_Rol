@@ -1,10 +1,10 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
   canvas,
+  choosePlaythrough,
   createMap,
   createPageFromList,
   editPanel,
-  openContext,
   person,
   placePin,
   playAs,
@@ -412,15 +412,8 @@ test("Niebla (canario): la niebla de Arena nunca llega a Ana, y el GM sin partid
   const gm = await person(browser, GM);
   await gm.goto("/w/eldoria");
   await gm.waitForLoadState("networkidle");
-  await openContext(gm);
-  const switcher = gm.getByLabel("Partida en curso", { exact: true });
   try {
-    if ((await switcher.inputValue()) !== "") {
-      await Promise.all([
-        gm.waitForResponse((response) => response.request().method() === "POST"),
-        switcher.selectOption({ value: "" }),
-      ]);
-    }
+    await choosePlaythrough(gm, null);
     await gm.goto(SEED_MAP_URL);
     await expect(region(gm, SEED_MAP)).toBeVisible();
     await fogButton(gm).click();

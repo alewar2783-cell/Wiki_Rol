@@ -1,13 +1,11 @@
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { MentionPreview } from "@/components/links/mention-preview";
-import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { WorldShell } from "@/components/shell/world-shell";
 import { AllPlaythroughsToggle } from "@/components/worlds/all-playthroughs-toggle";
-import { CurrentPlaythroughSwitcher } from "@/components/worlds/current-playthrough-switcher";
-import { ParticipationSwitcher } from "@/components/worlds/participation-switcher";
 import { ViewAsBanner } from "@/components/worlds/view-as-banner";
 import { ViewAsSwitcher } from "@/components/worlds/view-as-switcher";
+import { WorldSelector } from "@/components/worlds/world-selector";
 import { es } from "@/i18n/es";
 import { getWorldCombatSettings } from "@/server/queries/combat";
 import { getWorldTree } from "@/server/queries/pages";
@@ -18,8 +16,8 @@ import { getViewAs } from "@/server/queries/view-as";
 import { getWorkspaceCards, splitDiaries } from "@/server/queries/workspace";
 import { getWorldContext, listMyWorlds } from "@/server/queries/worlds";
 import { buildThemeCss } from "@/lib/theme/css";
-import { FACTORY_THEME } from "@/lib/theme/defaults";
-import { getResolvedTheme, getThemeCampaignId, getUseWorldThemes } from "@/server/queries/theme";
+import { getResolvedTheme, getThemeCampaignId, getThemePrefs } from "@/server/queries/theme";
+import { THEME_PRESETS, presetToTheme } from "@/lib/theme/presets";
 
 // Marco común de todo lo que hay dentro de un mundo (WorldShell). Las páginas hijas solo dibujan su contenido, y la misma
 // página puede estar en el panel principal (children) o en uno lateral (server/actions/panels.tsx).
@@ -66,10 +64,10 @@ async function WorldFrame({
         };
   // Filtro de vista por partida (solo GM): el árbol, las tarjetas y los recientes salen ya recortados
   const scope = await getPlaythroughScope(world, viewAs);
-  const [fullTree, templates, useThemes, combat, worlds, profile] = await Promise.all([
+  const [fullTree, templates, themePrefs, combat, worlds, profile] = await Promise.all([
     getWorldTree(world.id, viewAs?.id),
     editing ? getTemplates(world.id) : Promise.resolve([]),
-    getUseWorldThemes(),
+    getThemePrefs(),
     // El simulador solo aparece para el GM y con un sistema de combate elegido
     // Si la lectura falla solo se esconde el enlace: no se rompe ninguna página del mundo
     editing ? getWorldCombatSettings(world.id).catch(() => null) : Promise.resolve(null),
@@ -91,9 +89,13 @@ async function WorldFrame({
   // El tema (F7): el del mundo con lo que cambia la campaña del contexto. Si la persona prefiere el aspecto estándar,
   // no se escribe ninguno. El CSS sale solo de buildThemeCss, que verifica cada valor: nada del tema entra como texto libre.
   const resolvedTheme = await getResolvedTheme(world.id, await getThemeCampaignId(world, viewAs));
-  // Si el mundo no cambió nada respecto de la fábrica, el interruptor «Aspecto» no tendría efecto: no se muestra.
-  const worldHasTheme = JSON.stringify(resolvedTheme) !== JSON.stringify(FACTORY_THEME);
-  const themeCss = useThemes ? buildThemeCss(resolvedTheme, world.slug) : null;
+  // Quien apaga «Usar el tema de cada mundo» ve todo con su tema (un estilo listo, sin imagen) o con el estándar
+  const personal = THEME_PRESETS.find((preset) => preset.id === themePrefs.personalTheme);
+  const themeCss = themePrefs.useWorldThemes
+    ? buildThemeCss(resolvedTheme, world.slug)
+    : personal
+      ? buildThemeCss(presetToTheme(personal), world.slug)
+      : null;
 
   return (
     <>
@@ -123,27 +125,32 @@ async function WorldFrame({
             name: profile?.displayName ?? "",
             avatarUrl: profile?.avatarUrl ?? null,
             email: profile?.email ?? null,
+            useWorldThemes: themePrefs.useWorldThemes,
+            personalTheme: themePrefs.personalTheme,
           },
           switchers: (
             <>
-              {isGm ? (
-                <>
-                  <CurrentPlaythroughSwitcher
-                    worldId={world.id}
-                    options={world.playthroughOptions}
-                    currentId={world.currentPlaythrough?.id ?? null}
-                  />
-                  {world.currentPlaythrough && (
-                    <AllPlaythroughsToggle worldId={world.id} on={scope === null && !viewAs} />
-                  )}
-                </>
-              ) : (
-                <ParticipationSwitcher
-                  participations={world.myParticipations}
-                  activeId={world.activeParticipationId}
-                />
+              <WorldSelector
+                data={{
+                  worldId: world.id,
+                  isGm,
+                  worlds: worlds.map(({ slug, name }) => ({ slug, name })),
+                  currentSlug: world.slug,
+                  playthroughs: world.selectorPlaythroughs.map((one) => ({
+                    ...one,
+                    participations: world.myParticipations
+                      .filter((part) => part.playthroughId === one.id)
+                      .map((part) => ({ id: part.id, label: part.characterName ?? part.label })),
+                  })),
+                  currentPlaythroughId: isGm
+                    ? (world.currentPlaythrough?.id ?? null)
+                    : (active?.playthroughId ?? null),
+                  activeParticipationId: world.activeParticipationId,
+                }}
+              />
+              {isGm && world.currentPlaythrough && (
+                <AllPlaythroughsToggle worldId={world.id} on={scope === null && !viewAs} />
               )}
-              {worldHasTheme && <ThemeToggle enabled={useThemes} />}
             </>
           ),
         }}

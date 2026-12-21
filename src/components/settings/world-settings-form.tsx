@@ -8,20 +8,23 @@ import type { FormState } from "@/server/actions/worlds";
 const initialState: FormState = { error: null };
 const inputClass = "border-wiki-border bg-wiki-bg rounded-wiki border px-2 py-1 text-sm";
 
-// Nombre y descripción del mundo (GM).
+// Nombre y descripción del mundo (GM). Con `id`, el botón de guardar es el del pie del popup de Ajustes
+// (`<button form={id}>`) y acá no se dibuja ninguno.
 export function WorldSettingsForm({
   worldId,
   name,
   description,
+  id,
 }: {
   worldId: string;
   name: string;
   description: string | null;
+  id?: string;
 }) {
   const [state, formAction, pending] = useActionState(updateWorld, initialState);
 
   return (
-    <form action={formAction} className="flex flex-col gap-3">
+    <form id={id} action={formAction} className="flex flex-col gap-3">
       <input type="hidden" name="worldId" value={worldId} />
       <label className="flex flex-col gap-1 text-sm">
         {es.settings.nameLabel}
@@ -37,16 +40,20 @@ export function WorldSettingsForm({
           className={inputClass}
         />
       </label>
-      <div className="flex items-center gap-3">
-        <button
-          type="submit"
-          disabled={pending}
-          className="bg-wiki-accent text-wiki-bg rounded-wiki px-3 py-1.5 text-sm font-bold disabled:opacity-60"
-        >
-          {pending ? es.settings.saving : es.settings.save}
-        </button>
-        {state.error && <p className="text-wiki-danger text-sm">{state.error}</p>}
-      </div>
+      {id ? (
+        state.error && <p className="text-wiki-danger text-sm">{state.error}</p>
+      ) : (
+        <div className="flex items-center gap-3">
+          <button
+            type="submit"
+            disabled={pending}
+            className="bg-wiki-accent text-wiki-bg rounded-wiki px-3 py-1.5 text-sm font-bold disabled:opacity-60"
+          >
+            {pending ? es.settings.saving : es.settings.save}
+          </button>
+          {state.error && <p className="text-wiki-danger text-sm">{state.error}</p>}
+        </div>
+      )}
     </form>
   );
 }

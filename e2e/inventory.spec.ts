@@ -251,7 +251,7 @@ test("3 y 4. el límite de un espacio bloquea, el GM lo sube y aplicar el molde 
   // El molde cambia, con una moneda y un espacio nuevos, y se aplica: el límite de Lyra sigue en 2
   const gema = `Gema ${run}`;
   const anillo = `Anillo ${run}`;
-  await gm.goto("/w/eldoria/ajustes");
+  await gm.goto("/w/eldoria/ajustes?s=moldes");
   await gm.waitForLoadState("networkidle");
   const row = gm.getByRole("listitem").filter({ hasText: "Predeterminado" }).first();
   await row.getByRole("button", { name: /^Editar / }).click();
@@ -287,7 +287,7 @@ test("3 y 4. el límite de un espacio bloquea, el GM lo sube y aplicar el molde 
 
   await row.getByRole("button", { name: "Guardar molde" }).click();
   await expect(row.getByText("Guardado. Las fichas no cambian")).toBeVisible();
-  await gm.goto("/w/eldoria/ajustes");
+  await gm.goto("/w/eldoria/ajustes?s=moldes");
   await gm.waitForLoadState("networkidle");
   await applyDefaultTemplate(
     gm,
@@ -774,7 +774,7 @@ test("un compañero ve las monedas públicas aunque los objetos sean privados", 
 
 test("mover una moneda en el molde no le cambia el valor a otra", async ({ page }) => {
   await signIn(page, "gm@wiki.local");
-  await page.goto("/w/eldoria/ajustes");
+  await page.goto("/w/eldoria/ajustes?s=moldes");
   await page.waitForLoadState("networkidle");
   const row = page.getByRole("listitem").filter({ hasText: "Predeterminado" }).first();
   await row.getByRole("button", { name: /^Editar / }).click();

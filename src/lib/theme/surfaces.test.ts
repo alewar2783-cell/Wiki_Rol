@@ -7,10 +7,10 @@ import { describe, expect, test } from "vitest";
 // y la clase que debe llevar.
 const SURFACES: { file: string; anchor: string; cls: string; why: string }[] = [
   {
-    file: "src/app/w/[worldSlug]/ajustes/page.tsx",
-    anchor: "flex flex-col gap-3 border p-4",
+    file: "src/components/panels/settings-popup.tsx",
+    anchor: "wiki-float wiki-surface relative flex",
     cls: "wiki-surface",
-    why: "los paneles de Ajustes son lo primero que el GM ve al probar un tema",
+    why: "el popup de Ajustes es lo primero que el GM ve al probar un tema",
   },
   {
     file: "src/components/infobox/infobox-view.tsx",

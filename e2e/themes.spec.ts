@@ -1,5 +1,5 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
-import { openContext, playLosLobos } from "./helpers";
+import { choosePlaythrough, currentPlaythrough, playLosLobos } from "./helpers";
 
 // Los temas e íconos de página (F7) de punta a punta, con los usuarios del seed: Ana juega a Lyra en «Los Lobos»
 // (campaña «La guerra del norte»), Bruno a Tork y el GM administra. El seed trae un tema del mundo con acento #c9a24a y
@@ -67,7 +67,12 @@ async function openWorld(page: Page, path = "/w/eldoria") {
 
 /** El editor de temas de Ajustes, listo para usarse. */
 async function themeEditor(gm: Page) {
-  await openWorld(gm, "/w/eldoria/ajustes");
+  await openWorld(gm, "/w/eldoria/ajustes?s=aspecto");
+  // Aspecto abre en la galería («Elegir»): el editor está en «Editar»
+  await gm
+    .getByRole("group", { name: "Elegir o editar el tema" })
+    .getByRole("button", { name: "Editar", exact: true })
+    .click();
   const editor = gm.getByTestId("theme-editor");
   await expect(editor).toBeVisible({ timeout: 20_000 });
   return editor;
@@ -79,12 +84,8 @@ async function saveTheme(editor: ReturnType<Page["getByTestId"]>) {
 }
 
 /** Elige la partida en curso del GM y espera a que el servidor la guarde (elegir antes de tiempo no llega a guardarse). */
-async function chooseCurrent(gm: Page, value: string) {
-  await openContext(gm);
-  await Promise.all([
-    gm.waitForResponse((response) => response.request().method() === "POST"),
-    gm.getByLabel("Partida en curso", { exact: true }).selectOption({ value }),
-  ]);
+async function chooseCurrent(gm: Page, name: string) {
+  await choosePlaythrough(gm, name || null);
   await gm.reload();
   await gm.waitForLoadState("networkidle");
 }
@@ -135,8 +136,7 @@ test("Temas: Ana ve el acento de la campaña y el GM sin partida en curso, el de
 
   // El test pone él mismo la partida en curso (en una base limpia el GM no tiene ninguna) y deja la que había.
   await openWorld(gm);
-  await openContext(gm);
-  const original = await gm.getByLabel("Partida en curso", { exact: true }).inputValue();
+  const original = await currentPlaythrough(gm);
   await playLosLobos(gm);
   try {
     await expect.poll(() => cssVar(gm, "--wiki-accent")).toBe(CAMPAIGN_ACCENT);
@@ -151,14 +151,24 @@ test("Temas: Ana ve el acento de la campaña y el GM sin partida en curso, el de
 test("Temas: el interruptor personal vuelve al aspecto estándar y de nuevo al tema", async () => {
   await openWorld(ana);
   expect(await cssVar(ana, "--wiki-accent")).toBe(CAMPAIGN_ACCENT);
+  // Está en Cuenta, Preferencias: «Usar el tema de cada mundo»
+  const useWorld = async () => {
+    await ana
+      .getByRole("button", { name: "Cuenta", exact: true })
+      .filter({ visible: true })
+      .first()
+      .click();
+    return ana.getByRole("switch", { name: "Usar el tema de cada mundo" });
+  };
   try {
-    await openContext(ana);
-    await ana.getByRole("button", { name: "Aspecto: tema del mundo" }).click();
+    const sw = await useWorld();
+    await expect(sw).toBeChecked();
+    await sw.click();
     await expect.poll(() => cssVar(ana, "--wiki-accent")).toBe(FACTORY_ACCENT);
   } finally {
-    await openContext(ana);
-    const on = ana.getByRole("button", { name: "Aspecto: estándar" });
-    if (await on.isVisible()) await on.click();
+    await openWorld(ana);
+    const sw = await useWorld();
+    if ((await sw.getAttribute("aria-checked")) === "false") await sw.click();
   }
   await expect.poll(() => cssVar(ana, "--wiki-accent")).toBe(CAMPAIGN_ACCENT);
 });
