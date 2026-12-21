@@ -4408,6 +4408,43 @@ QUÉ NO HACER
     badge: "Vista previa del diseño (F0) — los datos son de ejemplo",
   },
   // Anclas y tableros (datos de los puntos 4 y 5 del rediseño)
+  // NPC en capas (mundo / campaña / partida) y notas de jugadores compartibles
+  layers: {
+    title: "Capas del personaje",
+    inCampaign: (name: string) => `En la campaña ${name}`,
+    inPlaythrough: (name: string) => `En la partida ${name}`,
+    revealedToYou: "Revelada a vos",
+    revealedToAll: "Revelada a todos",
+    unknown: "¡El personaje no sabe esto!",
+    placeholder: "Qué se sabe de este personaje en esta campaña o partida.",
+    whoSees: "Quién la ve",
+    hidden: "Oculta",
+    allPlayers: "Todos los jugadores",
+    severalPlayers: "Varios jugadores",
+    onlyOne: (label: string) => `Solo ${label}`,
+    save: "Guardar",
+    remove: "Quitar",
+    notesTitle: "Notas de los jugadores",
+    gmSeesAll: "Como GM ves todas las notas.",
+    you: "Tu nota",
+    sharedBy: (author: string, player: string) =>
+      player ? `${author} (${player}) compartió una nota` : `${author} compartió una nota`,
+    notShared: "No está compartida.",
+    sharedWithList: (names: string) => `Compartida con: ${names}`,
+    edit: "Editar",
+    noteLabel: "Nota nueva",
+    notePlaceholder: "Escribí lo que descubriste o sospechás.",
+    shareWith: "Compartir con",
+    addNote: "Agregar nota",
+    saveChanges: "Guardar cambios",
+    cancel: "Cancelar",
+    errors: {
+      invalid: "Los datos no son válidos.",
+      notAllowed: "No tenés permiso para hacer esto.",
+      limit: "Llegaste al máximo de notas en esta página.",
+      generic: "No se pudo guardar. Probá de nuevo.",
+    },
+  },
   boards: {
     errors: {
       invalid: "Los datos no son válidos.",
