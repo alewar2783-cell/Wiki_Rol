@@ -3199,7 +3199,7 @@ QUÉ NO HACER
         general: "General",
         campaigns: "Campañas y partidas",
         characters: "Personajes",
-        members: "Miembros",
+        members: "Miembros y personajes",
         rules: "Reglas",
         molds: "Moldes y plantillas",
         look: "Aspecto",
@@ -3228,6 +3228,9 @@ QUÉ NO HACER
     descriptionLabel: "Descripción",
     statusSection: "Campañas y partidas",
     statusHint: "Las partidas terminadas siguen guardadas; solo cambian de estado.",
+    tablesIntro:
+      "Cada partida es su propia mesa: lo revelado, la niebla, los dados, las sesiones y las notas de una no tocan a las otras, aunque sean de la misma campaña.",
+    playthroughIsolated: "Su propia mesa: no comparte nada con otras partidas",
     charactersSection: "Personajes",
     charactersEmpty: "Todavía no hay personajes. Los crean los jugadores al unirse con un enlace.",
     playerOf: (name: string) => `de ${name}`,

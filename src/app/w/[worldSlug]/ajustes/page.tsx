@@ -156,10 +156,11 @@ async function SettingsContent({
             sheetTemplates={sheetOptions}
           />
           <Section title={es.settings.statusSection}>
+            <p className="text-wiki-muted text-xs">{es.settings.tablesIntro}</p>
             <p className="text-wiki-muted text-xs">{es.settings.statusHint}</p>
             <ul className="flex flex-col gap-3">
               {world.campaigns.map((campaign) => (
-                <li key={campaign.id} className="flex flex-col gap-2">
+                <li key={campaign.id} className="wiki-glass flex flex-col gap-2 p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-bold">{campaign.name}</span>
                     <span className="flex flex-wrap items-center justify-end gap-3">
@@ -178,14 +179,21 @@ async function SettingsContent({
                       />
                     </span>
                   </div>
-                  <ul className="border-wiki-border flex flex-col gap-1 border-l pl-4">
+                  <ul className="flex flex-col gap-2">
                     {campaign.playthroughs.map((playthrough) => (
                       <li
                         key={playthrough.id}
-                        className="flex flex-wrap items-center justify-between gap-2"
+                        data-playthrough-table
+                        className="border-wiki-glass-line bg-wiki-control/40 rounded-wiki flex flex-wrap items-center gap-3 border px-3 py-2.5"
                       >
-                        <span className="flex items-center gap-2 text-sm">
-                          <SwordIcon size={12} className="text-wiki-decor" /> {playthrough.name}
+                        <SwordIcon size={16} className="text-wiki-decor shrink-0" />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-bold">
+                            {playthrough.name}
+                          </span>
+                          <span className="text-wiki-muted block text-xs">
+                            {es.settings.playthroughIsolated}
+                          </span>
                         </span>
                         <span className="flex flex-wrap items-center justify-end gap-3">
                           <StatusSelect
@@ -209,30 +217,6 @@ async function SettingsContent({
               ))}
             </ul>
             <p className="text-wiki-muted text-xs">{es.settings.invitesHint}</p>
-          </Section>
-        </>
-      ),
-    },
-    {
-      id: "personajes",
-      label: t.groups.characters,
-      content: (
-        <>
-          <Section title={es.settings.charactersSection}>
-            {characters.length === 0 ? (
-              <p className="text-wiki-muted text-sm">{es.settings.charactersEmpty}</p>
-            ) : (
-              <ul className="flex flex-col gap-2">
-                {characters.map((character) => (
-                  <li key={character.id}>
-                    <CharacterForm
-                      key={`${character.name}-${character.status}`}
-                      character={character}
-                    />
-                  </li>
-                ))}
-              </ul>
-            )}
           </Section>
         </>
       ),
@@ -266,6 +250,22 @@ async function SettingsContent({
                 </li>
               ))}
             </ul>
+          </Section>
+          <Section title={es.settings.charactersSection}>
+            {characters.length === 0 ? (
+              <p className="text-wiki-muted text-sm">{es.settings.charactersEmpty}</p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {characters.map((character) => (
+                  <li key={character.id}>
+                    <CharacterForm
+                      key={`${character.name}-${character.status}`}
+                      character={character}
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
           </Section>
         </>
       ),
