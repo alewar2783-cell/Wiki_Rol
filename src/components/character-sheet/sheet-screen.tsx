@@ -384,7 +384,11 @@ export function SheetScreen({
     ]),
   );
   const fieldsOf = (moduleId: string) => fields.filter((field) => field.moduleId === moduleId);
-  const statsModules = sheet.modules.filter((module) => module.group === "stats" && !module.hud);
+  // Las Primarias (las que el molde marca para la cabecera) van primero, en grupos
+  const statsModules = [
+    ...sheet.modules.filter((module) => module.group === "stats" && module.hud),
+    ...sheet.modules.filter((module) => module.group === "stats" && !module.hud),
+  ];
   const infoModules = sheet.modules.filter((module) => module.group === "trasfondo" && !module.hud);
   const trasfondo =
     infoModules.length > 0 ? (
@@ -581,7 +585,7 @@ export function SheetScreen({
                         fields={fieldsOf(module.id)}
                         context={context}
                         foldIn={sheet.id}
-                        variant="cards"
+                        variant={module.hud ? "primary" : "meters"}
                       />
                     ))}
                   </div>

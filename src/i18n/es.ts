@@ -873,6 +873,13 @@ QUÉ NO HACER
     increase: (label: string) => `Sumar a ${label}`,
     maxOf: (label: string) => `Máximo de ${label}`,
     resourceOpen: (label: string) => `Sumar o restar ${label}`,
+    primaries: "Primarias",
+    primaryGroups: {
+      defensa: "Defensa",
+      movimiento: "Movimiento y alcance",
+      dano: "Daño",
+      otras: "Otras",
+    },
     targetOf: (label: string) => `Objetivo de ${label}`,
     pip: (label: string, index: number) => `${label}: casilla ${index}`,
     roll: (label: string) => `Tirar ${label}`,

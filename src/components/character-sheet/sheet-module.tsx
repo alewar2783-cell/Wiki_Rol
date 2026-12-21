@@ -19,6 +19,7 @@ import {
 import { AddFieldForm } from "./add-field-form";
 import { FoldCard } from "./fold-card";
 import { FoldSection } from "./fold-section";
+import { meterPercent, primaryGroups } from "@/lib/sheets/stat-groups";
 import { useSheetLayout } from "./use-sheet-layout";
 import { type FieldActions, SheetFieldView } from "./sheet-field";
 
@@ -173,9 +174,11 @@ export function SheetModuleView({
   foldIn?: string;
   /**
    * «chips»: cada campo en una pastilla, para la cabecera; «tiles»: en tarjetas; «cards»: una sección
-   * de pestaña con un título grande y cada campo en una tarjeta (nombre arriba, valor grande).
+   * de pestaña con un título grande y cada campo en una tarjeta (nombre arriba, valor grande);
+   * «primary»: las Primarias en grupos (Defensa, Movimiento y alcance, Daño); «meters»: filas en dos
+   * columnas con una barra (roja si el número es negativo; en un entrenamiento, lo que falta).
    */
-  variant?: "rows" | "chips" | "tiles" | "cards";
+  variant?: "rows" | "chips" | "tiles" | "cards" | "primary" | "meters";
   /** En la columna de al lado: las tarjetas van de a dos. */
   narrow?: boolean;
 }) {
@@ -240,6 +243,91 @@ export function SheetModuleView({
             />
           )}
         </div>
+      </FoldSection>
+    );
+  }
+  const addForm = arrange && allowAdd && (
+    <AddFieldForm
+      moduleLabel={module.label}
+      onAdd={(label, kind, display) => onAdd(module.id, label, kind, display)}
+      bars={worldBars}
+    />
+  );
+  if (variant === "primary") {
+    const groupLabels = es.sheets.primaryGroups;
+    return (
+      <FoldSection
+        sheetId={foldIn ?? ""}
+        foldKey={`module:${module.id}`}
+        title={es.sheets.primaries}
+        icon={moduleIcon(module, fields)}
+        actions={publicToggle}
+      >
+        <div className="flex flex-col gap-3">
+          {primaryGroups(others).map((group) => (
+            <section
+              key={group.key}
+              aria-label={groupLabels[group.key]}
+              className="bg-wiki-canvas rounded-[var(--wiki-radius-panel)] px-3.5 pt-2.5 pb-3"
+            >
+              <h3 className="text-wiki-muted mb-2 text-xs font-semibold tracking-wide uppercase">
+                {groupLabels[group.key]}
+              </h3>
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-2">
+                {group.fields.map((field) => (
+                  <div
+                    key={field.id}
+                    className="bg-wiki-panel/60 min-w-0 rounded-[var(--wiki-radius-panel)] px-3 py-2"
+                  >
+                    {row(field, true)}
+                  </div>
+                ))}
+              </div>
+            </section>
+          ))}
+          {addForm}
+        </div>
+      </FoldSection>
+    );
+  }
+  if (variant === "meters") {
+    const meter = (field: SheetField) => {
+      if (field.kind === "training") {
+        const current = Number(field.value.current ?? 0);
+        const target = Number(field.value.target ?? 0);
+        return { percent: target > 0 ? meterPercent(current, target) : 0, negative: false };
+      }
+      const display = fieldDisplay(field, context.variables);
+      const value = display.kind === "value" ? display.number : null;
+      return value === null ? null : { percent: meterPercent(value), negative: value < 0 };
+    };
+    return (
+      <FoldSection
+        sheetId={foldIn ?? ""}
+        foldKey={`module:${module.id}`}
+        title={module.label}
+        icon={moduleIcon(module, fields)}
+        actions={publicToggle}
+      >
+        <div className="bg-wiki-canvas grid gap-x-6 gap-y-2.5 rounded-[var(--wiki-radius-panel)] px-3.5 py-3 pane-md:grid-cols-2">
+          {fields.map((field) => {
+            const bar = meter(field);
+            return (
+              <div key={field.id} className="flex min-w-0 flex-col gap-1">
+                {row(field)}
+                {bar && (
+                  <div className="bg-wiki-panel h-1 overflow-hidden rounded-full">
+                    <div
+                      className={`h-full rounded-full ${bar.negative ? "bg-wiki-danger" : "bg-wiki-accent"}`}
+                      style={{ width: `${bar.percent}%` }}
+                    />
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        {addForm}
       </FoldSection>
     );
   }

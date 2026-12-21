@@ -95,7 +95,6 @@ export function SheetHud({
   const epithet = identity ? epithetOf(fieldsOf(identity.id)) : "";
   const rest = inHud.filter((module) => module !== identity);
   const vitals = rest.filter((module) => module.group === "hud");
-  const stats = rest.filter((module) => module.group !== "hud");
   const resources = vitals
     .flatMap((module) => fieldsOf(module.id))
     .filter((field) => field.kind === "resource");
@@ -361,17 +360,6 @@ export function SheetHud({
               </div>
               <div className={`${nowOpen ? "flex" : "hidden"} flex-col gap-2.5 pane-lg:flex`}>
                 {vitals.map(moduleView)}
-                {stats.map((module) => (
-                  <SheetModuleView
-                    key={module.id}
-                    module={module}
-                    fields={fieldsOf(module.id)}
-                    context={context}
-                    foldIn={sheet.id}
-                    variant="tiles"
-                    narrow
-                  />
-                ))}
                 {equipped.length > 0 && (
                   <button
                     type="button"
