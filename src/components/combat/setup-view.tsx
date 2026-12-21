@@ -59,21 +59,9 @@ export function SetupView(props: SetupViewProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm">{t.count(total, MAX_COMBATANTS)}</p>
-        <button
-          type="button"
-          disabled={!canAddSide(state)}
-          title={canAddSide(state) ? undefined : t.tooMany(MAX_SIDES)}
-          onClick={props.onAddSide}
-          className={buttonClass}
-        >
-          <PlusIcon size={14} className="mr-1 inline" aria-hidden />
-          {t.addSide}
-        </button>
-      </div>
+      <p className="text-sm">{t.count(total, MAX_COMBATANTS)}</p>
 
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] gap-4">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] items-stretch gap-4">
         {state.sides.map((side) => (
           <SideColumn
             key={side.id}
@@ -83,6 +71,17 @@ export function SetupView(props: SetupViewProps) {
             {...props}
           />
         ))}
+        {/* mockup v3: «Agregar bando» es una tarjeta más, anclada al final de los bandos */}
+        <button
+          type="button"
+          disabled={!canAddSide(state)}
+          title={canAddSide(state) ? undefined : t.tooMany(MAX_SIDES)}
+          onClick={props.onAddSide}
+          className="border-wiki-glass-line-strong text-wiki-muted hover:border-wiki-accent hover:text-wiki-text flex min-h-40 flex-col items-center justify-center gap-2 rounded-[var(--wiki-radius-panel)] border border-dashed font-semibold disabled:opacity-40"
+        >
+          <PlusIcon size={22} aria-hidden />
+          {t.addSide}
+        </button>
       </div>
 
       {(props.warnings ?? []).length > 0 && (

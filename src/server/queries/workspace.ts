@@ -264,9 +264,10 @@ export async function getWorkspaceCards({
           id: "world",
           title: text.sections.world,
           groups: [
-            group(text.groups.maps, [...mapCards, allMaps]),
             group(text.groups.quests, [quests]),
             group(text.groups.time, [...time, calendarsCard]),
+            // mockup v3: los mapas van al final
+            group(text.groups.maps, [...mapCards, allMaps]),
           ],
         },
         {
