@@ -6,6 +6,7 @@ import {
   createPageFromList,
   openDice,
   openNow,
+  openStats,
   openSheet,
   openWikiList,
   playAs,
@@ -240,13 +241,14 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   await openNow(page);
   const stat = (label: string) => page.getByLabel(label, { exact: true }).filter({ visible: true });
   const resources = page.getByRole("region", { name: "Recursos" });
+  await openStats(page);
   await expect(stat("STR")).toHaveValue("16");
   await expect(stat("Mod. STR")).toHaveValue("3");
   const life = resources.getByRole("textbox", { name: "Vida", exact: true });
   await expect(life).toHaveValue("9");
   await expect(
     page
-      .getByRole("region", { name: "Atributos" })
+      .getByRole("tabpanel", { name: "Estadísticas" })
       .getByLabel("Depende de un valor que no puedes ver"),
   ).toBeVisible();
   await expect(page.getByRole("checkbox", { name: "Envenenado" })).toBeChecked();
@@ -720,7 +722,8 @@ test("DoD F5: en el móvil, Ana tira desde su ficha y todos lo ven bajo «Sesió
   await ana.waitForURL("**/fichas/**");
   await expect(ana.locator('[data-live-sheet="on"]')).toBeAttached({ timeout: 15_000 });
   await openNow(ana);
-  await ana.getByRole("button", { name: "Tirar STR" }).first().tap();
+  await openStats(ana);
+  await ana.getByRole("button", { name: "Tirar STR" }).filter({ visible: true }).first().tap();
   await expect(ana.getByRole("complementary", { name: "Dados" }).getByRole("status")).toContainText(
     "Tirar STR",
   );
@@ -1161,6 +1164,7 @@ test("control: el GM sí recibe los CANARIO (el detector funciona)", async ({ pa
   await page.goto("/w/eldoria/fichas");
   await page.getByRole("region", { name: "Los Lobos" }).getByRole("link", { name: "Lyra" }).click();
   await openNow(page);
+  await openStats(page);
   await expect(
     page.getByLabel("Resistencia a la oscuridad", { exact: true }).filter({ visible: true }),
   ).toHaveValue("6");

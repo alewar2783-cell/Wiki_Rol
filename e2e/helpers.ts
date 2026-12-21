@@ -392,3 +392,9 @@ export async function expectSlot(page: Page, zone: string, key: string, text: st
   await expect(dialog.locator(`[data-sheet-slot=${key}]`)).toContainText(text);
   await closeZone(page);
 }
+
+/** Pasa a la pestaña Estadísticas: los atributos y sus tiradas viven ahí, no en el Resumen. */
+export async function openStats(page: Page) {
+  await page.getByRole("tab", { name: "Estadísticas", exact: true }).click();
+  await expect(page.getByRole("tabpanel", { name: "Estadísticas" })).toBeVisible();
+}

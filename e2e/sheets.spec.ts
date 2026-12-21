@@ -1,5 +1,15 @@
 import { expect, type Page, test } from "@playwright/test";
-import { arrangeSheet, closeDice, openBar, openContext, openDice, playAs } from "./helpers";
+import {
+  arrangeSheet,
+  closeDice,
+  openBar,
+  openContext,
+  openDice,
+  openNow,
+  openSheet,
+  openStats,
+  playAs,
+} from "./helpers";
 
 // Fichas modulares: lo que hace una persona con su ficha, con los usuarios del seed. Ana juega a
 // Lyra (dueña de la ficha), Bruno a Tork (compañero: solo módulos públicos), y el GM ve todo.
@@ -13,21 +23,21 @@ async function signIn(page: Page, email: string) {
   await page.waitForURL("**/panel");
 }
 
-/** La dirección de la ficha de Lyra: la del enlace "Ficha" de Ana. */
+/** La dirección de la ficha de Lyra, la que se abre desde la lista de Personajes. */
 async function lyraSheet(page: Page): Promise<string> {
   await page.goto("/w/eldoria");
   await playAs(page, "Lyra · Los Lobos");
-  const href = await page
-    .getByRole("link", { name: "Ficha", exact: true })
-    .first()
-    .getAttribute("href");
-  expect(href).toMatch(/\/w\/eldoria\/fichas\//);
-  return href as string;
+  await openSheet(page, "Lyra");
+  await page.waitForURL("**/fichas/**");
+  return new URL(page.url()).pathname;
 }
 
-async function openLive(page: Page, href: string) {
+/** Abre la ficha conectada y, si no se pide otra cosa, en Estadísticas (arranca en el Resumen). */
+async function openLive(page: Page, href: string, stats = true) {
   await page.goto(href);
   await expect(page.locator("[data-live-sheet=on]")).toBeAttached({ timeout: 15_000 });
+  await openNow(page);
+  if (stats) await openStats(page);
 }
 
 /** Espera a que lleguen a la base los cambios en camino: cerrar la página antes los cancelaría. */
@@ -112,14 +122,14 @@ test("Bruno ve solo los módulos públicos de Lyra", async ({ browser }) => {
   await expect(bruno.getByRole("region", { name: "Recursos" }).getByText("Vida")).toBeVisible();
   await expect(bruno.getByRole("region", { name: "Atributos" })).toHaveCount(0);
   await expect(bruno.getByLabel("Sumar a Vida")).toHaveCount(0);
-  await expect(bruno.getByText("9/10")).toBeVisible();
+  await expect(bruno.getByText("9/10", { exact: true })).toBeVisible();
 
   // Le llega el cambio en vivo
   await openBar(ana, "Vida");
-  await ana.getByLabel("Restar a Vida").click();
-  await expect(bruno.getByText("8/10")).toBeVisible();
-  await ana.getByLabel("Sumar a Vida").click();
-  await expect(bruno.getByText("9/10")).toBeVisible();
+  await ana.getByRole("button", { name: "Restar a Vida", exact: true }).click();
+  await expect(bruno.getByText("8/10", { exact: true })).toBeVisible();
+  await ana.getByRole("button", { name: "Sumar a Vida", exact: true }).click();
+  await expect(bruno.getByText("9/10", { exact: true })).toBeVisible();
   await saved(ana);
   await bruno.context().close();
   await ana.context().close();
@@ -144,6 +154,8 @@ test("Ver como es solo lectura", async ({ browser, page }) => {
   ]);
   await expect(page.getByText("Estás viendo la wiki como")).toBeVisible();
   await page.goto(href);
+  await openNow(page);
+  await openStats(page);
   await expect(page.getByRole("region", { name: "Atributos" })).toBeVisible();
   await expect(page.getByLabel("Sumar a Vida")).toHaveCount(0);
   await expect(page.getByLabel("STR", { exact: true })).toHaveCount(0);
@@ -153,9 +165,9 @@ test("Ver como es solo lectura", async ({ browser, page }) => {
 test("las pestañas se recuerdan y se dividen en PC", async ({ page }) => {
   await signIn(page, "ana@wiki.local");
   await openLive(page, await lyraSheet(page));
-  const access = page.getByRole("navigation", { name: "Subpáginas de la ficha" });
-  await access.getByRole("button", { name: "Notas" }).click();
-  await access.getByRole("button", { name: "Información" }).click();
+  const access = page.getByRole("tablist", { name: "Subpáginas de la ficha" });
+  await access.getByRole("tab", { name: "Notas" }).click();
+  await access.getByRole("tab", { name: "Información" }).click();
   await expect(page.getByRole("tabpanel", { name: "Información" })).toBeVisible();
   await expect(page.getByRole("tabpanel", { name: "Estadísticas" })).toBeHidden();
 
@@ -164,7 +176,9 @@ test("las pestañas se recuerdan y se dividen en PC", async ({ page }) => {
   await expect(page.getByRole("tabpanel", { name: "Información" })).toBeVisible();
 
   // Dos paneles a la vez en PC
-  await page.getByRole("button", { name: "Ver Notas al lado" }).click();
+  // (solo se ofrece dividir cuando la ventana es ancha)
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.getByLabel("Ver al lado…").selectOption({ label: "Notas" });
   await expect(page.getByRole("tabpanel", { name: "Información" })).toBeVisible();
   await expect(page.getByRole("tabpanel", { name: "Notas" })).toBeVisible();
 
@@ -175,7 +189,7 @@ test("las pestañas se recuerdan y se dividen en PC", async ({ page }) => {
   await page.getByRole("tab", { name: "Estadísticas" }).click();
   await expect(page.getByRole("tabpanel", { name: "Estadísticas" })).toBeVisible();
   await expect(page.getByRole("tabpanel", { name: "Notas" })).toBeHidden();
-  await expect(page.getByRole("button", { name: "Ver Notas al lado" })).toBeHidden();
+  await expect(page.getByLabel("Ver al lado…")).toBeHidden();
 });
 
 test("Ana escribe una nota y el GM la lee", async ({ browser }) => {
@@ -185,8 +199,8 @@ test("Ana escribe una nota y el GM la lee", async ({ browser }) => {
   const href = await lyraSheet(ana);
   await openLive(ana, href);
   await ana
-    .getByRole("navigation", { name: "Subpáginas de la ficha" })
-    .getByRole("button", { name: "Notas" })
+    .getByRole("tablist", { name: "Subpáginas de la ficha" })
+    .getByRole("tab", { name: "Notas" })
     .click();
   const notes = ana.getByRole("tabpanel", { name: "Notas" });
   await notes.locator("[contenteditable=true]").last().click();
@@ -200,8 +214,8 @@ test("Ana escribe una nota y el GM la lee", async ({ browser }) => {
   await signIn(gm, "gm@wiki.local");
   await openLive(gm, href);
   await gm
-    .getByRole("navigation", { name: "Subpáginas de la ficha" })
-    .getByRole("button", { name: "Notas" })
+    .getByRole("tablist", { name: "Subpáginas de la ficha" })
+    .getByRole("tab", { name: "Notas" })
     .click();
   await expect(gm.getByRole("tabpanel", { name: "Notas" }).getByText(stamp)).toBeVisible();
   await gm.context().close();
@@ -278,6 +292,7 @@ test("El GM agrega Agilidad al molde, revisa la vista previa y la aplica", async
   await page.goto("/w/eldoria/fichas");
   await expect(lyra.getByText("Desactualizada")).toHaveCount(0);
   await lyra.getByRole("link", { name: "Lyra" }).click();
+  await openStats(page);
   await expect(page.getByLabel("STR", { exact: true })).toHaveValue("16");
   await expect(page.getByLabel(agilidad, { exact: true })).toBeVisible();
 });
@@ -391,10 +406,10 @@ test("dos toques seguidos no pierden ninguno, aunque la ficha tarde en volver", 
     },
   );
   const firstSave = page.waitForResponse((response) => response.request().method() === "POST");
-  await page.getByLabel("Restar a Vida").click();
+  await page.getByRole("button", { name: "Restar a Vida", exact: true }).click();
   await firstSave;
   await expect(life).toHaveValue(String(before - 1));
-  await page.getByLabel("Restar a Vida").click();
+  await page.getByRole("button", { name: "Restar a Vida", exact: true }).click();
   await expect(life).toHaveValue(String(before - 2));
   release();
   await saved(page);
@@ -414,10 +429,10 @@ test("DoD Base: del unirse a la partida al molde aplicado", async ({ browser }) 
 
   const gm = await (await browser.newContext()).newPage();
   await signIn(gm, "gm@wiki.local");
-  await gm.goto("/w/eldoria");
+  await gm.goto("/w/eldoria/ajustes?s=campanas");
   // (la tarjeta de esa partida: la de la campaña tiene también la otra partida)
   const lobos = gm
-    .getByRole("main")
+    .getByRole("dialog", { name: /^Ajustes del mundo/ })
     .locator("div")
     .filter({ has: gm.getByText("Los Lobos", { exact: true }) })
     .filter({ hasText: /Crear enlace de invitación|\/unirse\// })
@@ -446,16 +461,9 @@ test("DoD Base: del unirse a la partida al molde aplicado", async ({ browser }) 
   await player.getByRole("button", { name: "Unirme" }).click();
   await player.waitForURL("**/w/eldoria**");
   // (la ficha viva está en el apartado «Personajes»; «Ficha de …» de la lista Wiki es la página de texto)
-  await player
-    .getByRole("navigation", { name: "Apartados" })
-    .getByRole("button", { name: "Personajes" })
-    .filter({ visible: true })
-    .click();
-  const href = (await player
-    .getByRole("complementary", { name: "Navegación" })
-    .getByRole("link", { name: new RegExp(`^${character}`) })
-    .first()
-    .getAttribute("href")) as string;
+  await openSheet(player, character);
+  await player.waitForURL("**/fichas/**");
+  const href = new URL(player.url()).pathname;
   await openLive(player, href);
   await expect(player.getByRole("heading", { name: character, level: 1 })).toBeVisible();
   await expect(player.getByLabel("Nivel", { exact: true })).toHaveValue("1");
@@ -466,6 +474,8 @@ test("DoD Base: del unirse a la partida al molde aplicado", async ({ browser }) 
   await gm.goto("/w/eldoria/fichas");
   await gm.getByRole("link", { name: character, exact: true }).click();
   await expect(gm.locator("[data-live-sheet=on]")).toBeAttached({ timeout: 15_000 });
+  await openNow(gm);
+  await openStats(gm);
   await setNumber(player, "STR", "14");
   await expect(gm.getByLabel("STR", { exact: true })).toHaveValue("14");
 
@@ -548,11 +558,13 @@ test("DoD Base: del unirse a la partida al molde aplicado", async ({ browser }) 
   await expect(player.getByText("Maldad")).toHaveCount(0);
 
   // 8. Las pestañas se abren, se recuerdan y se dividen en PC; en el celular se ve una por vez
-  const access = player.getByRole("navigation", { name: "Subpáginas de la ficha" });
-  await access.getByRole("button", { name: "Notas" }).click();
-  await openLive(player, href);
+  const access = player.getByRole("tablist", { name: "Subpáginas de la ficha" });
+  await access.getByRole("tab", { name: "Notas" }).click();
+  await openLive(player, href, false);
   await expect(player.getByRole("tabpanel", { name: "Notas" })).toBeVisible();
-  await player.getByRole("button", { name: "Ver Estadísticas al lado" }).click();
+  // (solo se ofrece dividir cuando la ventana es ancha)
+  await player.setViewportSize({ width: 1920, height: 1080 });
+  await player.getByLabel("Ver al lado…").selectOption({ label: "Estadísticas" });
   await expect(player.getByRole("tabpanel", { name: "Estadísticas" })).toBeVisible();
   await expect(player.getByRole("tabpanel", { name: "Notas" })).toBeVisible();
   await player.setViewportSize({ width: 375, height: 812 });
