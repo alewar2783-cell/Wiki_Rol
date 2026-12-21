@@ -25,6 +25,8 @@ export const EXPORT_TABLES: ExportTable[] = [
   pk("characters"),
   pk("participations"),
   pk("pages"),
+  pk("page_layers"),
+  pk("page_player_notes"),
   pk("blocks"),
   pk("assets"),
   pk("property_definitions"),
