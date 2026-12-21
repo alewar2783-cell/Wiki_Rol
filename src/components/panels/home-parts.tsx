@@ -37,7 +37,7 @@ export function Recents({ title = es.panels.recents }: { title?: string }) {
     .slice(0, SHOWN);
   return (
     <section aria-label={title}>
-      <h2 className="mb-1 text-[17px] font-bold">{title}</h2>
+      <h2 className="t-label mb-1.5">{title}</h2>
       {ready && items.length === 0 && (
         <p className="text-wiki-muted text-sm">{es.panels.recentsEmpty}</p>
       )}

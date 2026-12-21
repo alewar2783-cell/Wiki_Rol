@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { CalendarBlankIcon } from "@/components/icons/calendar-blank";
 import { PlusIcon } from "@/components/icons/plus";
 import { es } from "@/i18n/es";
 import type { HubCompanion, HubWorld } from "@/server/queries/hub";
@@ -10,22 +11,23 @@ import type { HubCompanion, HubWorld } from "@/server/queries/hub";
 const t = es.hub;
 const dateFormat = new Intl.DateTimeFormat("es", { dateStyle: "medium" });
 
-/** La línea chica de cada tarjeta: qué hacés en ese mundo y cuándo fue la última sesión. */
+/** La línea chica de cada tarjeta: qué hacés en ese mundo. */
 export function hubSubtitle(world: HubWorld): string {
   if (world.myRole === "gm") return t.gmLine(world.playthroughCount);
   if (!world.playthrough) return t.noPlaythrough;
-  const parts = [t.playsAs(world.playthrough.character), world.playthrough.name];
-  if (world.lastSession) {
-    parts.push(
-      world.lastSession.live
-        ? t.sessionLive(world.lastSession.number)
-        : t.lastSession(
-            world.lastSession.number,
-            dateFormat.format(new Date(world.lastSession.at)),
-          ),
-    );
-  }
-  return parts.filter(Boolean).join(" · ");
+  return [t.playsAs(world.playthrough.character), world.playthrough.name]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/** La fila de abajo (mockup v3, punto 2): la sesión, junto a los compañeros. */
+export function hubSessionLine(world: HubWorld): string | null {
+  // El GM lleva varias partidas: no hay «su» sesión que mostrar
+  if (world.myRole === "gm") return null;
+  if (!world.lastSession) return t.noSession;
+  return world.lastSession.live
+    ? t.sessionLive(world.lastSession.number)
+    : t.lastSession(world.lastSession.number, dateFormat.format(new Date(world.lastSession.at)));
 }
 
 function Companions({ people }: { people: HubCompanion[] }) {
@@ -37,14 +39,14 @@ function Companions({ people }: { people: HubCompanion[] }) {
         <span
           key={one.id}
           title={one.name}
-          className="bg-wiki-selected text-wiki-text -ml-1.5 grid size-7 place-items-center overflow-hidden rounded-full border-2 border-[var(--wiki-bg)] bg-cover bg-center text-xs font-bold"
+          className="bg-wiki-selected text-wiki-text -ml-1.5 grid size-6 place-items-center overflow-hidden rounded-full border-2 border-[var(--wiki-bg)] bg-cover bg-center text-xs font-bold"
           style={one.portraitUrl ? { backgroundImage: `url("${one.portraitUrl}")` } : undefined}
         >
           {one.portraitUrl ? null : one.name.charAt(0).toUpperCase()}
         </span>
       ))}
       {people.length > shown.length && (
-        <span className="bg-wiki-selected text-wiki-soft -ml-1.5 grid size-7 place-items-center rounded-full border-2 border-[var(--wiki-bg)] text-[11px] font-bold">
+        <span className="bg-wiki-selected text-wiki-soft -ml-1.5 grid size-6 place-items-center rounded-full border-2 border-[var(--wiki-bg)] text-[11px] font-bold">
           +{people.length - shown.length}
         </span>
       )}
@@ -52,26 +54,36 @@ function Companions({ people }: { people: HubCompanion[] }) {
   );
 }
 
-/** Tarjeta con imagen (`.icard`): el texto va sobre un degradé oscuro fijo, así se lee con cualquier imagen. */
+/** Tarjeta del mundo (mockup v3, punto 1): la imagen arriba y, abajo, el nombre en serif grande. */
 function WorldCard({ world }: { world: HubWorld }) {
+  const sessionLine = hubSessionLine(world);
   return (
     <Link
       href={`/w/${world.slug}`}
       data-hub-world={world.slug}
-      className="group border-wiki-glass-line bg-wiki-control hover:border-wiki-glass-line-strong relative flex h-24 flex-col justify-end overflow-hidden rounded-[var(--wiki-radius-panel)] border bg-cover bg-center"
-      style={world.imageUrl ? { backgroundImage: `url("${world.imageUrl}")` } : undefined}
+      className="border-wiki-glass-line bg-wiki-glass text-wiki-text hover:border-wiki-glass-line-strong flex h-full flex-col overflow-hidden rounded-[var(--wiki-radius-panel)] border"
     >
-      {/* el degradé es fijo (no del tema): sobre una foto el texto va siempre claro */}
       <span
         aria-hidden
-        className="absolute inset-0 bg-[linear-gradient(180deg,transparent_25%,rgb(5_10_18/0.85))]"
+        className="bg-wiki-control block h-[130px] bg-cover bg-center"
+        style={world.imageUrl ? { backgroundImage: `url("${world.imageUrl}")` } : undefined}
       />
-      <span className="relative flex items-end gap-2 px-3 py-2.5 text-[#f2efe8]">
-        <span className="min-w-0">
-          <span className="block truncate text-lg leading-tight font-bold">{world.name}</span>
-          <span className="block truncate text-[12.5px] opacity-85">{hubSubtitle(world)}</span>
+      <span className="flex flex-1 flex-col gap-0.5 px-3.5 py-3">
+        <span className="font-display block truncate text-[1.375rem] leading-tight font-bold">
+          {world.name}
         </span>
-        <Companions people={world.companions} />
+        <span className="text-wiki-muted block truncate text-xs">{hubSubtitle(world)}</span>
+        {(sessionLine || world.companions.length > 0) && (
+          <span className="text-wiki-soft mt-2 flex items-center gap-2 text-xs">
+            {sessionLine && (
+              <span className="flex min-w-0 items-center gap-1.5">
+                <CalendarBlankIcon size={14} className="shrink-0" />
+                <span className="truncate">{sessionLine}</span>
+              </span>
+            )}
+            <Companions people={world.companions} />
+          </span>
+        )}
       </span>
     </Link>
   );
@@ -88,14 +100,17 @@ export function HubView({
   footer?: ReactNode;
 }) {
   return (
-    <div className="mx-auto flex w-full max-w-[29rem] flex-col items-center gap-5 py-6">
+    <div className="mx-auto flex w-full max-w-[55rem] flex-col items-center gap-5 py-6">
       <h1 className="t-ui text-center">{t.title}</h1>
       {worlds.length === 0 ? (
         <p className="border-wiki-glass-line-strong text-wiki-muted w-full rounded-[var(--wiki-radius-panel)] border border-dashed p-6 text-center text-sm">
           {t.empty}
         </p>
       ) : (
-        <ul className="flex w-full flex-col gap-2.5" aria-label={t.worldsLabel}>
+        <ul
+          className="grid w-full grid-cols-[repeat(auto-fill,minmax(min(20rem,100%),1fr))] gap-3.5"
+          aria-label={t.worldsLabel}
+        >
           {worlds.map((world) => (
             <li key={world.id}>
               <WorldCard world={world} />
@@ -103,7 +118,6 @@ export function HubView({
           ))}
         </ul>
       )}
-      <hr className="border-wiki-line w-full" />
       <div className="flex w-full flex-wrap items-start justify-center gap-2">
         <Link href="/mundos/nuevo" className="btn">
           <PlusIcon size={18} />
