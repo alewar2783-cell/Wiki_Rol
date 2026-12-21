@@ -17,10 +17,29 @@ type Props = {
   templates?: { id: string; name: string; icon: string | null }[];
   /** Abierto desde otro botón (la lista): con qué tipo empieza y qué hacer al cancelar. */
   startAs?: "page" | "folder";
+  /** Plantilla preseleccionada por id o por nombre (si existe en el mundo). */
+  initialTemplateId?: string;
+  initialTemplateName?: string;
   onClose?: () => void;
 };
 
 const initialState: FormState = { error: null };
+
+function resolveInitialTemplateId(
+  templates: { id: string; name: string }[],
+  initialTemplateId?: string,
+  initialTemplateName?: string,
+): string {
+  if (initialTemplateId && templates.some((t) => t.id === initialTemplateId)) {
+    return initialTemplateId;
+  }
+  if (initialTemplateName) {
+    const target = initialTemplateName.trim().toLocaleLowerCase("es");
+    const match = templates.find((t) => t.name.trim().toLocaleLowerCase("es") === target);
+    if (match) return match.id;
+  }
+  return "";
+}
 
 // Formulario plegable para que el GM cree una página o carpeta (nace oculta), en blanco o
 // desde una plantilla.
@@ -31,10 +50,14 @@ export function CreatePageForm({
   label,
   templates = [],
   startAs,
+  initialTemplateId,
+  initialTemplateName,
   onClose,
 }: Props) {
   const [open, setOpen] = useState(startAs !== undefined);
-  const [templateId, setTemplateId] = useState("");
+  const [templateId, setTemplateId] = useState(() =>
+    resolveInitialTemplateId(templates, initialTemplateId, initialTemplateName),
+  );
   const [state, formAction, pending] = useActionState(createPage, initialState);
 
   if (!open) {
