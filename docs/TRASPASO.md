@@ -55,6 +55,6 @@ En 111 están el equipamiento por zonas, habilidades Activa/Pasiva, el diario en
 
 ## Para saber
 - Las capturas y notas del mockup hablan de un mundo «Vitrina»: existe solo en la PC del dueño. En otra PC se usa el mundo demo del `seed.sql`.
-- GitHub Actions no tiene minutos hasta el reinicio mensual: los checks en rojo o salteados no indican error. Se verifica en local con `pnpm verificar --e2e canary` (con Docker abierto). No usar `[skip ci]`.
+- Los checks de GitHub Actions están corriendo: un check en rojo puede ser una falla real, mirarlo con `gh pr checks`. Antes de subir, verificar en local con `pnpm verificar --e2e canary` (con Docker abierto). No usar `[skip ci]`.
 - El servidor de desarrollo tarda varios minutos en la primera carga de cada ruta.
 - Fecha que importa: los jugadores entran el 2027-01-01.
