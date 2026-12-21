@@ -313,3 +313,25 @@ export async function openNow(page: Page) {
   if ((await button.first().getAttribute("aria-expanded")) === "false")
     await button.first().click();
 }
+
+/** Prende «Editar» en la ficha: se ven los ajustes de cada campo, «Público» y «Agregar campo». */
+export async function arrangeSheet(page: Page) {
+  const button = page.getByRole("button", { name: "Editar", exact: true });
+  if (await button.isVisible()) await button.click();
+}
+
+/** Abre sumar y restar de una barra (las barras arrancan compactas). */
+export async function openBar(page: Page, label: string) {
+  const toggle = page.getByRole("button", { name: `Sumar o restar ${label}`, exact: true }).first();
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+}
+
+/** Muestra la pestaña Mini-fichas, que arranca apagada si el personaje no tiene ninguna. */
+export async function showMinisTab(page: Page) {
+  const tab = page.getByRole("tab", { name: "Mini-fichas" });
+  if (!(await tab.isVisible())) {
+    await page.getByRole("button", { name: /Pestaña/ }).click();
+    await page.getByRole("button", { name: "Mini-fichas", exact: true }).click();
+  }
+  await tab.click();
+}

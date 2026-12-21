@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { closeDice, openContext, openDice } from "./helpers";
+import { arrangeSheet, closeDice, openBar, openContext, openDice } from "./helpers";
 
 // Fichas modulares: lo que hace una persona con su ficha, con los usuarios del seed. Ana juega a
 // Lyra (dueña de la ficha), Bruno a Tork (compañero: solo módulos públicos), y el GM ve todo.
@@ -122,6 +122,7 @@ test("Bruno ve solo los módulos públicos de Lyra", async ({ browser }) => {
   await expect(bruno.getByText("9/10")).toBeVisible();
 
   // Le llega el cambio en vivo
+  await openBar(ana, "Vida");
   await ana.getByLabel("Restar a Vida").click();
   await expect(bruno.getByText("8/10")).toBeVisible();
   await ana.getByLabel("Sumar a Vida").click();
@@ -291,6 +292,7 @@ test("El GM agrega Agilidad al molde, revisa la vista previa y la aplica", async
 test("agregar un recurso propio", async ({ page }) => {
   await signIn(page, "ana@wiki.local");
   await openLive(page, await lyraSheet(page));
+  await arrangeSheet(page);
   const resources = page.getByRole("region", { name: "Recursos" });
   await resources.getByRole("button", { name: "Agregar campo a Recursos" }).click();
   await resources.getByPlaceholder("Nombre").fill("Poder Demoníaco");
@@ -335,6 +337,7 @@ test("el máximo calculado de un recurso muestra candado o error, no un número 
   await openLive(ana, href);
 
   const resources = gm.getByRole("region", { name: "Recursos" });
+  await arrangeSheet(gm);
   await resources.getByRole("button", { name: "Agregar campo a Recursos" }).click();
   await resources.getByLabel("Nombre", { exact: true }).filter({ visible: true }).fill("Aguante");
   await resources.getByLabel("Tipo").filter({ visible: true }).selectOption("resource");
@@ -382,6 +385,7 @@ test("dos toques seguidos no pierden ninguno, aunque la ficha tarde en volver", 
     exact: true,
   });
   const before = Number(await life.inputValue());
+  await openBar(page, "Vida");
 
   // La ficha actualizada tarda: guardar ya terminó, pero la nueva queda retenida hasta soltarla
   let release = () => {};
@@ -492,6 +496,7 @@ test("DoD Base: del unirse a la partida al molde aplicado", async ({ browser }) 
   await closeDice(player);
 
   // 5. Lo oculto no le llega, y una fórmula que lo usa se ve con candado
+  await arrangeSheet(gm);
   const attributes = gm.getByRole("region", { name: "Atributos" });
   const addToAttributes = async (label: string) => {
     await attributes.getByRole("button", { name: "Agregar campo a Atributos" }).click();

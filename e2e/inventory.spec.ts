@@ -1,5 +1,5 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
-import { openContext } from "./helpers";
+import { arrangeSheet, openContext } from "./helpers";
 
 // El Inventario de punta a punta, con los usuarios del seed: Ana juega a Lyra, Bruno a Tork y el GM
 // administra. Cada corrida usa nombres propios y borra lo suyo; si una queda a medias, `pnpm db:reset`.
@@ -526,6 +526,7 @@ test("9. un compañero ve la lista solo si el módulo es público, y nunca la p�
 
   const gm = await person(browser, "gm@wiki.local");
   await openInventory(gm, lyra);
+  await arrangeSheet(gm);
   const open = gm.getByRole("checkbox", { name: "Público: Objetos" });
   await open.click();
   await expect(open).toBeChecked();
@@ -749,6 +750,7 @@ test("un compañero ve las monedas públicas aunque los objetos sean privados", 
 }) => {
   const gm = await person(browser, "gm@wiki.local");
   await openInventory(gm, lyra);
+  await arrangeSheet(gm);
   const economy = gm.getByRole("checkbox", { name: "Público: Economía" });
   await economy.click();
   await expect(economy).toBeChecked();

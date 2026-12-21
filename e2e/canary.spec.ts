@@ -2,6 +2,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
   closeContext,
   closeDice,
+  openBar,
   openNow,
   openWikiList,
   createPageFromList,
@@ -266,6 +267,7 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   await expect(page.getByRole("checkbox", { name: "Envenenado" })).toBeChecked();
   await expect(page.getByText("Corrupción").filter({ visible: true })).toHaveCount(0);
   // F5.5: es la ficha de partida de Lyra en Los Lobos: Ana puede usarla (no la Corrupción oculta)
+  await openBar(page, "Vida");
   await resources.getByRole("button", { name: "Restar a Vida" }).click();
   await expect(life).toHaveValue("8");
   await resources.getByRole("button", { name: "Sumar a Vida" }).click();
@@ -652,6 +654,7 @@ test("Ana usa su ficha y Bruno lo ve en directo; el GM crea la ficha de Tork", a
   await openNow(ana);
   await expect(ana.locator('[data-live-sheet="on"]')).toHaveCount(1, { timeout: 15_000 });
   const anaVida = ana.getByRole("region", { name: "Recursos" });
+  await openBar(ana, "Vida");
   await anaVida.getByRole("button", { name: "Restar a Vida" }).click();
   await expect(anaVida.getByRole("textbox", { name: "Vida", exact: true })).toHaveValue("8");
   await expect(brunoVida).toContainText("8/10", { timeout: 15_000 });
