@@ -86,13 +86,14 @@ export async function openWikiList(page: Page) {
   await expandList(page);
 }
 
-/** Crea una página con el botón «Nueva página» de la lista de la izquierda (nace oculta) y espera a que se abra. */
+/** Crea una página con «Tarjeta», «Crear sin tipo», de la barra de abajo de la lista de la izquierda (nace oculta) y espera a que se abra. */
 export async function createPageFromList(page: Page, title: string) {
   await openWikiList(page);
   const list = page.getByRole("complementary", { name: "Navegación" });
-  await list.getByRole("button", { name: "Nueva página" }).click();
+  await list.getByRole("button", { name: "Tarjeta", exact: true }).click();
+  await list.getByRole("button", { name: "Crear sin tipo" }).click();
   await list.getByLabel("Título").fill(title);
-  await list.getByRole("button", { name: "Crear" }).click();
+  await list.getByRole("button", { name: "Crear", exact: true }).click();
 }
 
 const section = (page: Page, name: string) =>
