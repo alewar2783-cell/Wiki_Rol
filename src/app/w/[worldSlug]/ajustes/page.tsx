@@ -29,6 +29,8 @@ import {
 import { removeMember, setCampaignStatus, setPlaythroughStatus } from "@/server/actions/settings";
 import { trashCampaign, trashPlaythrough, trashWorld } from "@/server/actions/trash";
 import { ThemeEditor } from "@/components/theme/theme-editor";
+import { ThemeGallery } from "@/components/theme/theme-gallery";
+import { ThemeLook } from "@/components/theme/theme-look";
 import { WorldImage } from "@/components/settings/world-image";
 import { getExpansionsAdmin } from "@/server/queries/expansions";
 import { getThemeAdmin } from "@/server/queries/theme";
@@ -344,14 +346,19 @@ async function SettingsContent({
       label: t.groups.look,
       content: (
         <>
-          <Section title={es.theme.title}>
-            <ThemeEditor
-              worldId={world.id}
-              worldSlug={world.slug}
-              base={themeAdmin.base}
-              campaigns={themeAdmin.campaigns}
-            />
-          </Section>
+          <ThemeLook
+            gallery={
+              <ThemeGallery base={themeAdmin.base} worldSlug={world.slug} worldName={world.name} />
+            }
+            editor={
+              <ThemeEditor
+                worldId={world.id}
+                worldSlug={world.slug}
+                base={themeAdmin.base}
+                campaigns={themeAdmin.campaigns}
+              />
+            }
+          />
         </>
       ),
     },

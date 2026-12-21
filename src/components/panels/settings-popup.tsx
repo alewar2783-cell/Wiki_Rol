@@ -59,8 +59,14 @@ const GROUP_ICONS: Record<string, IconComponent> = {
 const noSubscription = () => () => {};
 
 // Para que el contenido de un grupo lleve a otro («Cambiar imagen» → Aspecto) sin recargar
-const GoToGroup = createContext<(id: string) => void>(() => {});
-export const useGoToGroup = () => useContext(GoToGroup);
+// `view` es una vista dentro del grupo (Aspecto: «editar»), con un número que cambia en cada pedido para poder repetirlo
+type GroupNav = {
+  goTo: (id: string, view?: string) => void;
+  view: { name: string; seq: number } | null;
+};
+const GoToGroup = createContext<GroupNav>({ goTo: () => {}, view: null });
+export const useGoToGroup = () => useContext(GoToGroup).goTo;
+export const useGroupView = () => useContext(GoToGroup).view;
 
 export function SettingsPopup({
   title,
@@ -78,6 +84,7 @@ export function SettingsPopup({
   const [current, setCurrent] = useState(start ?? groups[0]?.id ?? "");
   // En el celular se ve el índice o el contenido: arranca en el índice, salvo que la dirección pida un grupo
   const [showIndex, setShowIndex] = useState(start === undefined);
+  const [view, setView] = useState<GroupNav["view"]>(null);
   const dialog = useRef<HTMLDivElement>(null);
   const titleId = useId();
   // El portal necesita document: recién en el navegador
@@ -108,13 +115,14 @@ export function SettingsPopup({
   if (!mounted) return null;
   const active = groups.find((group) => group.id === current) ?? groups[0];
 
-  const goTo = (id: string) => {
+  const goTo = (id: string, name?: string) => {
     setCurrent(id);
     setShowIndex(false);
+    if (name) setView((before) => ({ name, seq: (before?.seq ?? 0) + 1 }));
   };
 
   return createPortal(
-    <GoToGroup value={goTo}>
+    <GoToGroup value={{ goTo, view }}>
       <div className="fixed inset-0 z-[60] flex items-start justify-center md:p-6 md:pt-16">
         <button
           type="button"
