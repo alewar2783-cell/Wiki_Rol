@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "@/components/panels/panel-context";
 import { useMemo, useState } from "react";
 import type { Calendar } from "@/engines/calendar";
 import { es } from "@/i18n/es";
@@ -13,6 +12,7 @@ import { PredefinedEvents } from "../quests/predefined-events";
 import { BulkVisibility } from "./bulk-visibility";
 import { EventForm } from "./event-form";
 import { ScopeControls, validFilter } from "./scope-controls";
+import { TimelineMenu } from "./timeline-menu";
 import { TimelineSettings } from "./timeline-settings";
 import {
   TimelineBody,
@@ -38,6 +38,7 @@ const reveal = (node: HTMLDivElement | null) => node?.scrollIntoView({ block: "n
 // La pantalla «Línea de tiempo»: elegir línea, verla como lista o dibujada, moverse y ver el detalle de un evento.
 export function TimelineScreen({
   worldSlug,
+  worldName = "",
   timelines,
   calendar,
   data,
@@ -45,6 +46,8 @@ export function TimelineScreen({
   journalEntries,
 }: {
   worldSlug: string;
+  /** Para saber cuál es la línea Global en el menú. */
+  worldName?: string | undefined;
   timelines: TimelineInfo[];
   calendar: Calendar;
   data: Timeline;
@@ -52,7 +55,6 @@ export function TimelineScreen({
   /** Solo para el jugador que puede pedir información desde un «???». */
   journalEntries?: { id: string; title: string }[] | undefined;
 }) {
-  const router = useRouter();
   const { lanes, campaigns } = data;
   // el filtro es solo del GM; lo que se muestra sale de lo que la base ya dejó pasar
   const [chosenFilter, setFilter] = useState<ScopeFilter>(EVERYTHING);
@@ -89,21 +91,12 @@ export function TimelineScreen({
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <label className="flex max-w-full min-w-0 items-center gap-2 text-sm">
-          <span className="sr-only">{text.picker}</span>
-          {/* el nombre de la línea como pastilla (mockup v3, estilo vvd): se cambia desde acá */}
-          <select
-            value={data.timeline.id}
-            onChange={(event) => router.push(`/w/${worldSlug}/linea?linea=${event.target.value}`)}
-            className="border-wiki-glass-line bg-wiki-glass-strong text-wiki-text h-[34px] max-w-full min-w-0 rounded-[10px] border px-3 text-sm font-bold"
-          >
-            {timelines.map((one) => (
-              <option key={one.id} value={one.id}>
-                {one.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <TimelineMenu
+          worldSlug={worldSlug}
+          worldName={worldName}
+          timelines={timelines}
+          currentId={data.timeline.id}
+        />
         <TimelineControls view={view} />
       </div>
 

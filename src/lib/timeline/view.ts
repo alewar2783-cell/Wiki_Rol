@@ -113,12 +113,14 @@ export function laneRows(
   calendar: Source,
   lanes: Lane[],
   events: TimelineEvent[],
+  /** Cuando cada evento se fecha con su calendario (todas en paralelo). */
+  calendarOf?: (event: TimelineEvent) => Source,
 ): { lane: Lane | undefined; spans: Span[] }[] {
   const byLane = new Map<string, Span[]>(lanes.map((lane) => [lane.id, []]));
   const loose: Span[] = [];
   for (const event of events) {
     const own = byLane.get(event.laneId ?? "") ?? loose;
-    own.push({ id: event.id, ...eventSpan(calendar, event) });
+    own.push({ id: event.id, ...eventSpan(calendarOf?.(event) ?? calendar, event) });
   }
   const rows: { lane: Lane | undefined; spans: Span[] }[] = lanes.map((lane) => ({
     lane,

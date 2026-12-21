@@ -45,6 +45,8 @@ const readNarrow = () => window.matchMedia(NARROW).matches;
 // en el servidor no se sabe el ancho: no se dibuja ninguna vista hasta saberlo
 const unknownWidth = () => null;
 
+type CalendarOf = (event: TimelineEvent) => Calendar;
+
 // al cambiar de línea la pantalla empieza de cero, pero la vista elegida se recuerda (solo cambia en el navegador)
 const NO_DAYS: number[] = [];
 
@@ -55,6 +57,7 @@ export function useTimelineView(
   events: TimelineEvent[],
   /** Días de las marcas (inicios y «hoy»): también entran en «ver todo». */
   markDays: number[] = NO_DAYS,
+  calendarOf?: CalendarOf,
 ) {
   const narrow = useSyncExternalStore<boolean | null>(subscribeNarrow, readNarrow, unknownWidth);
   const [chosenMode, setChosenMode] = useState(() => rememberedMode);
@@ -69,10 +72,13 @@ export function useTimelineView(
 
   const spans = useMemo(
     () => [
-      ...events.map((event) => ({ id: event.id, ...eventSpan(calendar, event) })),
+      ...events.map((event) => ({
+        id: event.id,
+        ...eventSpan(calendarOf?.(event) ?? calendar, event),
+      })),
       ...markDays.map((day, index) => ({ id: `mark${index}`, from: day, to: day })),
     ],
-    [calendar, events, markDays],
+    [calendar, events, markDays, calendarOf],
   );
   const fit = useMemo(
     () => fitView(spans, width, yearLength(calendar.config)),
@@ -328,6 +334,10 @@ export function TimelineBody({
   onToggle,
   onFilter,
   marks,
+  calendarOf,
+  laneHeader,
+  hideEras,
+  hideLaneFilter,
 }: {
   view: TimelineView;
   calendar: Calendar;
@@ -340,6 +350,11 @@ export function TimelineBody({
   onFilter?: (() => void) | undefined;
   /** Inicios de campaña y «hoy» que se dibujan. */
   marks?: ScopeMark[] | undefined;
+  calendarOf?: CalendarOf | undefined;
+  /** Qué va arriba de cada fila en lugar del nombre del carril. */
+  laneHeader?: ((lane: Lane) => ReactNode) | undefined;
+  hideEras?: boolean | undefined;
+  hideLaneFilter?: boolean | undefined;
 }) {
   const { mode, width, scale, select, zoomCluster, list, viewport, pointerHandlers } = view;
   if (mode === null) return null;
@@ -356,6 +371,8 @@ export function TimelineBody({
           onToggle={onToggle}
           onFilter={onFilter}
           marks={marks}
+          calendarOf={calendarOf}
+          hideLaneFilter={hideLaneFilter}
         />
       </div>
     );
@@ -374,6 +391,9 @@ export function TimelineBody({
           scale={scale}
           width={width}
           marks={marks}
+          calendarOf={calendarOf}
+          laneHeader={laneHeader}
+          hideEras={hideEras}
           onSelect={select}
           onZoomCluster={zoomCluster}
         />
@@ -392,9 +412,11 @@ export function TimelinePanels({
   onEdit,
   partidas,
   journalEntries,
+  calendarOf,
 }: {
   view: TimelineView;
   calendar: Calendar;
+  calendarOf?: CalendarOf | undefined;
   lanes: Lane[];
   events: TimelineEvent[];
   worldSlug: string;
@@ -420,7 +442,7 @@ export function TimelinePanels({
               onClick={() => select(event.id)}
               className="hover:bg-wiki-hover rounded-wiki px-2 py-1 text-left text-sm"
             >
-              {event.title} · {eventDateText(calendar, event)}
+              {event.title} · {eventDateText(calendarOf?.(event) ?? calendar, event)}
             </button>
           ))}
         </section>
@@ -428,7 +450,7 @@ export function TimelinePanels({
 
       {open && (
         <EventDetail
-          calendar={calendar}
+          calendar={calendarOf?.(open) ?? calendar}
           lanes={lanes}
           event={open}
           worldSlug={worldSlug}
