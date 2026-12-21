@@ -49,6 +49,15 @@ export function crearResolvedor(archivos) {
     if (!porNombre.has(k)) porNombre.set(k, []);
     porNombre.get(k).push(a);
   }
+  // [[Alias]]: el `aliases:` de la cabecera de una nota también vale como nombre (solo si no hay una nota con ese nombre)
+  const porAlias = new Map();
+  for (const a of archivos) {
+    const al = a.fm?.aliases;
+    for (const x of Array.isArray(al) ? al : al ? [al] : []) {
+      const k = normalizar(String(x));
+      if (k !== "" && !porAlias.has(k)) porAlias.set(k, a);
+    }
+  }
   return function resolver(destino) {
     const limpio = destino.trim().replace(/\.(md|canvas|base)$/i, "");
     if (limpio === "") return { archivo: null, motivo: "vacio" };
@@ -69,7 +78,10 @@ export function crearResolvedor(archivos) {
     }
     const nombre = partes[partes.length - 1];
     const candidatos = porNombre.get(nombre) ?? [];
-    if (candidatos.length === 0) return { archivo: null, motivo: "no_existe" };
+    if (candidatos.length === 0) {
+      const porApodo = porAlias.get(nombre);
+      return porApodo ? { archivo: porApodo } : { archivo: null, motivo: "no_existe" };
+    }
     // Si hay varios con el mismo nombre, gana una nota .md antes que una base o un lienzo
     const md = candidatos.filter((c) => c.ext === "md");
     return { archivo: (md.length > 0 ? md : candidatos)[0], ambiguo: candidatos.length > 1 };
