@@ -3,6 +3,7 @@
 import { useTransition } from "react";
 import { es } from "@/i18n/es";
 import { clearAudioData } from "@/lib/audio/clear-audio-data";
+import { clearSavedFights } from "@/lib/combat/saved-fights";
 import { signOut } from "@/server/actions/auth";
 
 // Cerrar sesión. Después se RECARGA la página entera en vez de navegar dentro de la app:
@@ -13,6 +14,7 @@ export function useSignOut() {
   const run = () =>
     startTransition(async () => {
       await clearAudioData(); // los audios guardados en este dispositivo no son de quien venga después
+      clearSavedFights(); // y las peleas que guardó el GM tampoco
       await signOut();
       window.location.replace("/");
     });
