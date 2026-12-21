@@ -53,13 +53,13 @@ export function WorldThumb({
       }}
     >
       <span
-        className="absolute inset-0 scale-110 bg-cover bg-center"
-        style={{ backgroundImage: "var(--wiki-bg-image)", filter: "blur(2px)" }}
+        className="absolute inset-0 bg-cover bg-center"
+        style={{ backgroundImage: "var(--wiki-bg-image)" }}
       />
       <span
         className="absolute inset-0"
         style={{
-          background: "color-mix(in srgb, var(--wiki-bg) 45%, transparent)",
+          background: "color-mix(in srgb, var(--wiki-bg) 20%, transparent)",
         }}
       />
       <span className="bg-wiki-glass border-wiki-glass-line rounded-wiki absolute bottom-[9%] left-[8%] w-[66%] flex flex-col gap-1 overflow-hidden border p-2.5 text-left [&>*]:shrink-0">
