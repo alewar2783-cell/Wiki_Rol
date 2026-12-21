@@ -588,15 +588,16 @@ export function SheetScreen({
               stats:
                 statsModules.length > 0 ? (
                   <div className="flex flex-col gap-[26px]">
-                    {statsModules.map((module) => (
+                    {statsModules.map((module, index) => (
                       <SheetModuleView
                         key={module.id}
                         module={module}
                         fields={fieldsOf(module.id)}
                         context={context}
                         foldIn={sheet.id}
-                        variant={module.hud ? "primary" : "meters"}
-                        basics={module.hud ? basics : undefined}
+                        // Las Primarias son una sola; otro módulo de la cabecera (Atributos) va con su nombre
+                        variant={!module.hud ? "meters" : index === 0 ? "primary" : "cards"}
+                        basics={module.hud && index === 0 ? basics : undefined}
                       />
                     ))}
                   </div>

@@ -751,6 +751,15 @@ export function SheetFieldView({
               </span>
             )}
             {unit && <span className="text-wiki-muted text-xs font-normal">{unit}</span>}
+            {canEdit && overridden && (
+              <button
+                type="button"
+                onClick={() => actions.onChange(field.id, { override: null })}
+                className="text-wiki-link shrink-0 text-xs font-normal hover:underline"
+              >
+                {es.sheets.removeOverride}
+              </button>
+            )}
           </span>
         );
       }
