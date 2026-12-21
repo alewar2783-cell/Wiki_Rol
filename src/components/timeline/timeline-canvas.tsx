@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
 import type { Calendar } from "@/engines/calendar";
 import { dayToX, eraBands, layoutLane, type Scale, ticks } from "@/engines/timeline";
 import { es } from "@/i18n/es";
@@ -31,6 +31,9 @@ export function TimelineCanvas({
   marks = [],
   onSelect,
   onZoomCluster,
+  calendarOf,
+  laneHeader,
+  hideEras = false,
 }: {
   calendar: Calendar;
   lanes: Lane[];
@@ -41,6 +44,9 @@ export function TimelineCanvas({
   marks?: ScopeMark[];
   onSelect: (id: string) => void;
   onZoomCluster: (ids: string[], from: number, to: number) => void;
+  calendarOf?: ((event: TimelineEvent) => Calendar) | undefined;
+  laneHeader?: ((lane: Lane) => ReactNode) | undefined;
+  hideEras?: boolean | undefined;
 }) {
   // los tramos se calculan una vez, no en cada paso del arrastre
   const byId = useMemo(() => new Map(events.map((event) => [event.id, event])), [events]);
@@ -54,9 +60,12 @@ export function TimelineCanvas({
         .sort((a, b) => a.day - b.day),
     [marks, scale, width],
   );
-  const rows = useMemo(() => laneRows(calendar, lanes, events), [calendar, lanes, events]);
+  const rows = useMemo(
+    () => laneRows(calendar, lanes, events, calendarOf),
+    [calendar, lanes, events, calendarOf],
+  );
 
-  const bands = eraBands(calendar, scale, width);
+  const bands = hideEras ? [] : eraBands(calendar, scale, width);
 
   return (
     // estilo vvd (mockup v3): fondo de puntos, eje fino con puntas, eventos como pastillas y eras como barras de color
@@ -86,10 +95,21 @@ export function TimelineCanvas({
             data-lane={lane?.id ?? "general"}
             className="relative py-1"
           >
-            {lanes.length > 0 && (
-              <p className="text-wiki-muted relative flex max-w-full px-1 pb-0.5 text-[11px] font-bold tracking-wide uppercase">
-                <LaneName lane={lane} />
-              </p>
+            {lane && laneHeader ? (
+              <div className="text-wiki-muted relative flex max-w-full gap-1 px-1 text-[11px] font-bold tracking-wide uppercase">
+                <span
+                  aria-hidden
+                  className="size-2.5 shrink-0 self-center rounded-full"
+                  style={{ backgroundColor: fill }}
+                />
+                {laneHeader(lane)}
+              </div>
+            ) : (
+              lanes.length > 0 && (
+                <p className="text-wiki-muted relative flex max-w-full px-1 pb-0.5 text-[11px] font-bold tracking-wide uppercase">
+                  <LaneName lane={lane} />
+                </p>
+              )
             )}
             <div className="relative" style={{ height }}>
               {placed.map((one) => {
@@ -113,7 +133,7 @@ export function TimelineCanvas({
                   <button
                     key={one.id}
                     type="button"
-                    title={`${event.title} · ${eventDateText(calendar, event)}${event.playthroughName ? ` · ${es.timeline.scope.tag(event.playthroughName)}` : ""}`}
+                    title={`${event.title} · ${eventDateText(calendarOf?.(event) ?? calendar, event)}${event.playthroughName ? ` · ${es.timeline.scope.tag(event.playthroughName)}` : ""}`}
                     onClick={() => onSelect(one.id)}
                     className="border-wiki-glass-line-strong bg-wiki-glass-strong text-wiki-text hover:border-wiki-accent absolute flex items-center gap-1.5 overflow-hidden rounded-full border px-2.5 text-left text-xs font-bold whitespace-nowrap"
                     style={{ left: one.x, top, width: long ? one.width : TITLE, height: ROW - 6 }}

@@ -65,9 +65,7 @@ test("el GM arma una línea y revela un evento; Ana ve solo ese y pide informaci
     .last();
   await block.getByRole("textbox", { name: "Nombre" }).fill(name);
   await block.getByRole("button", { name: "Crear línea de tiempo" }).click();
-  await expect(gm.getByRole("combobox", { name: "Línea:" }).locator("option:checked")).toHaveText(
-    name,
-  );
+  await expect(gm.getByRole("button", { name: `Línea: ${name}` })).toBeVisible();
   lineUrl = gm.url();
   cleanup = async () => {
     await ana.goto("/w/eldoria/solicitudes");
@@ -174,4 +172,27 @@ test("el GM arma una línea y revela un evento; Ana ve solo ese y pide informaci
   expect(overflow).toBeLessThanOrEqual(0);
 
   expect(await leaks()).toEqual([]);
+});
+
+test("el menú lleva a la vista en paralelo, con un filtro por línea", async ({ browser }) => {
+  const ana = await person(browser, "ana@wiki.local");
+  const leaks = watchLeaks(ana);
+  await ana.goto("/w/eldoria");
+  await playAsLyra(ana);
+  await ana.goto(LINE);
+  await ana.waitForLoadState("networkidle");
+
+  await ana.getByRole("button", { name: /^Línea: / }).click();
+  const menu = ana.getByRole("navigation", { name: "Líneas de tiempo" });
+  await menu.getByRole("link", { name: "Ver todas en paralelo" }).click();
+  await ana.waitForURL(/vista=todas/);
+
+  const filters = ana.getByRole("group", { name: "Líneas a mostrar" });
+  const chip = filters.getByRole("button", { name: "Historia de Eldoria" });
+  await expect(chip).toHaveAttribute("aria-pressed", "true");
+  await chip.click();
+  await expect(chip).toHaveAttribute("aria-pressed", "false");
+  await expect(ana.getByRole("main")).not.toContainText("CANARIO-");
+  expect(await leaks()).toEqual([]);
+  await ana.context().close();
 });

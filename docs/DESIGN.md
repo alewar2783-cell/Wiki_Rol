@@ -342,6 +342,7 @@ Cuando el jugador ve algo gracias a otra de sus participaciones (otro personaje,
 
 - **Insignia de expansión:** el contenido que viene de una expansión lleva un pequeño sello con su ícono y nombre (`🧩 Magia oscura`) en el título de la página, en tarjetas de galería y en filas de tabla.
 - **Panel de la partida (GM):** sección "Expansiones" con interruptores por expansión (activar/desactivar), fecha y sesión de activación, y el botón opcional "Revelar todo lo público de la expansión".
+- **Líneas de tiempo:** el nombre de la línea es una pastilla que abre el menú de líneas, con la Global arriba (la que se llama «Global» o como el mundo) y «Ver todas en paralelo» (`?vista=todas`): una fila por línea, misma escala, filtros por línea, eras y (GM) campaña o partida. Solo para mirar.
 - **Línea de tiempo:**
   ```
   ───●──────●───────────┃▶ Inicio: La guerra del norte ┃──◆────◆──────●(hoy, Los Lobos)

@@ -4204,6 +4204,15 @@ QUÉ NO HACER
   },
   // F11b: línea de tiempo (TL-03 a TL-07)
   timeline: {
+    lines: {
+      menu: "Líneas de tiempo",
+      parallel: "Todas en paralelo",
+      seeAll: "Ver todas en paralelo",
+      show: "Líneas a mostrar",
+      eras: "Eras",
+      noneShown: "Elige al menos una línea.",
+      axisCalendar: (name: string) => `El eje usa el calendario «${name}».`,
+    },
     screen: {
       title: "Línea de tiempo",
       picker: "Línea:",
