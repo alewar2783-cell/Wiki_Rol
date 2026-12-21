@@ -68,6 +68,12 @@ export function isArranging(context: ModuleContext): boolean {
   return context.canEdit && context.arranging !== false;
 }
 
+/** El grupo Básico va primero aunque el módulo no tenga Armadura, si hay barras para mostrar. */
+function withBasics<T extends { key: string; fields: unknown[] }>(groups: T[], bars: number): T[] {
+  if (bars === 0 || groups.some((group) => group.key === "basico")) return groups;
+  return [{ key: "basico", fields: [] } as unknown as T, ...groups];
+}
+
 /** El ícono de la tarjeta de un módulo, por su grupo y su contenido. */
 function moduleIcon(module: SheetModule, fields: readonly SheetField[]) {
   if (fields.some((field) => field.kind === "resource"))
@@ -164,6 +170,7 @@ export function SheetModuleView({
   foldIn,
   variant = "rows",
   narrow = false,
+  basics = [],
 }: {
   module: SheetModule;
   fields: SheetField[];
@@ -181,6 +188,8 @@ export function SheetModuleView({
   variant?: "rows" | "chips" | "tiles" | "cards" | "primary" | "meters";
   /** En la columna de al lado: las tarjetas van de a dos. */
   narrow?: boolean;
+  /** En las Primarias, el máximo de cada barra del personaje (van al grupo Básico). */
+  basics?: { id: string; label: string; value: string }[];
 }) {
   const layout = useSheetLayout(foldIn ?? "");
   const { isGm, onAdd } = context;
@@ -263,28 +272,47 @@ export function SheetModuleView({
         icon={moduleIcon(module, fields)}
         actions={publicToggle}
       >
-        <div className="flex flex-col gap-3">
-          {primaryGroups(others).map((group) => (
-            <section
-              key={group.key}
-              aria-label={groupLabels[group.key]}
-              className="bg-wiki-canvas rounded-[var(--wiki-radius-panel)] px-3.5 pt-2.5 pb-3"
-            >
-              <h3 className="text-wiki-muted mb-2 text-xs font-semibold tracking-wide uppercase">
-                {groupLabels[group.key]}
-              </h3>
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-2">
-                {group.fields.map((field) => (
-                  <div
-                    key={field.id}
-                    className="bg-wiki-panel/60 min-w-0 rounded-[var(--wiki-radius-panel)] px-3 py-2"
-                  >
-                    {row(field, true)}
-                  </div>
-                ))}
-              </div>
-            </section>
-          ))}
+        {/* Cada grupo crece según cuántas tarjetas tiene: las filas se llenan sin huecos */}
+        <div className="flex flex-wrap items-stretch gap-3">
+          {withBasics(primaryGroups(others), basics.length).map((group) => {
+            const tiles = group.fields.length + (group.key === "basico" ? basics.length : 0);
+            return (
+              <section
+                key={group.key}
+                aria-label={groupLabels[group.key]}
+                style={{ flexGrow: tiles, flexBasis: `${Math.min(tiles, 3) * 150}px` }}
+                className="bg-wiki-canvas min-w-0 rounded-[var(--wiki-radius-panel)] px-3.5 pt-2.5 pb-3"
+              >
+                <h3 className="text-wiki-muted mb-2 text-xs font-semibold tracking-wide uppercase">
+                  {groupLabels[group.key]}
+                </h3>
+                <div className="flex flex-wrap gap-2">
+                  {group.key === "basico" &&
+                    basics.map((bar) => (
+                      <div
+                        key={bar.id}
+                        className="bg-wiki-panel/60 min-w-0 flex-[1_1_140px] rounded-[var(--wiki-radius-panel)] px-3 py-2"
+                      >
+                        <span className="text-wiki-muted line-clamp-2 text-[10.5px] font-bold tracking-[.08em] uppercase">
+                          {es.sheets.maxOf(bar.label)}
+                        </span>
+                        <span className="font-display mt-1 block text-[22px] leading-tight font-bold tabular-nums">
+                          {bar.value}
+                        </span>
+                      </div>
+                    ))}
+                  {group.fields.map((field) => (
+                    <div
+                      key={field.id}
+                      className="bg-wiki-panel/60 min-w-0 flex-[1_1_140px] rounded-[var(--wiki-radius-panel)] px-3 py-2"
+                    >
+                      {row(field, true)}
+                    </div>
+                  ))}
+                </div>
+              </section>
+            );
+          })}
           {addForm}
         </div>
       </FoldSection>

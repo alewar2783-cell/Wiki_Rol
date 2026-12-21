@@ -977,7 +977,7 @@ export function SheetFieldView({
       <div className="flex flex-col gap-1">
         <div className="flex min-h-6 items-center justify-between gap-1">
           <span className="text-wiki-muted flex min-w-0 items-center gap-1 text-[10.5px] font-bold tracking-[.08em] uppercase">
-            <span className="truncate">{field.label}</span>
+            <span className="line-clamp-2 break-words">{field.label}</span>
             {field.isHidden && <EyeSlashIcon size={12} aria-label={es.sheets.hidden} />}
           </span>
           <span className="flex shrink-0 items-center">

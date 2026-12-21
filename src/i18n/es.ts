@@ -875,7 +875,7 @@ QUÉ NO HACER
     resourceOpen: (label: string) => `Sumar o restar ${label}`,
     primaries: "Primarias",
     primaryGroups: {
-      defensa: "Defensa",
+      basico: "Básico",
       movimiento: "Movimiento y alcance",
       dano: "Daño",
       otras: "Otras",

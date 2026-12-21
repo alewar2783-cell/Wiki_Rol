@@ -148,20 +148,30 @@ export function EquippedSlots({
         type="button"
         data-equipment-zone={zone}
         onClick={() => setOpenZone(zone)}
-        className="bg-wiki-canvas hover:bg-wiki-hover flex min-w-0 flex-col gap-0.5 rounded-[var(--wiki-radius-panel)] px-3 py-2 text-left"
+        className="bg-wiki-canvas hover:bg-wiki-hover flex h-[92px] min-w-0 items-stretch gap-3 rounded-[var(--wiki-radius-panel)] p-2.5 text-left"
       >
-        <span className="flex items-center gap-1.5 text-sm font-semibold">
-          <Icon size={16} aria-hidden className="text-wiki-muted" />
-          <span className="flex-1">{t.zones[zone]}</span>
-          <span className="text-wiki-muted text-xs tabular-nums">{worn.length}</span>
+        <span className="bg-wiki-panel/70 text-wiki-link grid aspect-square h-full shrink-0 place-items-center rounded-[var(--wiki-radius-panel)]">
+          <Icon size={40} aria-hidden />
         </span>
-        <span className="text-wiki-muted truncate text-xs">
-          {worn.length === 0
-            ? t.zoneFree
-            : worn
-                .slice(0, 2)
-                .map((item) => item.name)
-                .join(" · ") + (worn.length > 2 ? ` ${t.zoneMore(worn.length - 2)}` : "")}
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="flex items-center gap-1.5 text-sm font-semibold">
+            <span className="flex-1 truncate">{t.zones[zone]}</span>
+            <span className="text-wiki-muted text-xs tabular-nums">{worn.length}</span>
+          </span>
+          {worn.length === 0 ? (
+            <span className="text-wiki-muted text-xs">{t.zoneFree}</span>
+          ) : (
+            <span className="text-wiki-text flex min-w-0 flex-col text-xs opacity-85">
+              {worn.slice(0, 3).map((item) => (
+                <span key={item.id} className="truncate">
+                  {item.name}
+                </span>
+              ))}
+              {worn.length > 3 && (
+                <span className="text-wiki-muted">{t.zoneMore(worn.length - 3)}</span>
+              )}
+            </span>
+          )}
         </span>
       </button>
     );

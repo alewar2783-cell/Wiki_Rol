@@ -1,12 +1,12 @@
 import type { SheetField } from "./variables";
 
-// Las Primarias se ven en grupos (Defensa, Movimiento y alcance, Daño), por la clave de cada campo.
+// Las Primarias se ven en grupos (Básico, Movimiento y alcance, Daño), por la clave de cada campo.
 // Lo que no está en ningún grupo va al final, en «Otras».
 
-export type PrimaryGroupKey = "defensa" | "movimiento" | "dano" | "otras";
+export type PrimaryGroupKey = "basico" | "movimiento" | "dano" | "otras";
 
 const GROUPS: readonly { key: Exclude<PrimaryGroupKey, "otras">; keys: readonly string[] }[] = [
-  { key: "defensa", keys: ["armadura", "defensa", "vida_max", "mana_max", "resistencia"] },
+  { key: "basico", keys: ["armadura", "defensa", "vida_max", "mana_max", "resistencia"] },
   {
     key: "movimiento",
     keys: ["velocidad", "precision", "rango", "rango_invocaciones", "alcance", "esquiva"],

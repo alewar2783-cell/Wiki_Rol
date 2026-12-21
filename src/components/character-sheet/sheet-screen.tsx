@@ -27,7 +27,7 @@ import { customTabKey } from "@/lib/sheets/tabs";
 import type { CatalogItem, panelState, SheetInventory, SheetItem } from "@/lib/sheets/inventory";
 import type { MiniCard, WorldMini } from "@/lib/sheets/minis";
 import type { NoteAbility } from "@/lib/sheets/note-abilities";
-import type { SheetField, SheetView } from "@/lib/sheets/variables";
+import { fieldDisplay, type SheetField, type SheetView } from "@/lib/sheets/variables";
 import { updateAbility } from "@/server/actions/abilities";
 import { setEffectLines } from "@/server/actions/effects";
 import { restoreMini, updateMini } from "@/server/actions/minis";
@@ -385,6 +385,16 @@ export function SheetScreen({
   );
   const fieldsOf = (moduleId: string) => fields.filter((field) => field.moduleId === moduleId);
   // Las Primarias (las que el molde marca para la cabecera) van primero, en grupos
+  // Las barras del personaje (Vida, Maná…) con su máximo: van al grupo Básico de las Primarias
+  const basics = sheet.modules
+    .filter((module) => module.group === "hud")
+    .flatMap((module) => fieldsOf(module.id))
+    .filter((field) => field.kind === "resource")
+    .map((field) => {
+      const display = fieldDisplay(field, variables);
+      const max = display.kind === "value" ? (display.text.split("/")[1]?.trim() ?? "") : "";
+      return { id: field.id, label: field.label, value: max || "—" };
+    });
   const statsModules = [
     ...sheet.modules.filter((module) => module.group === "stats" && module.hud),
     ...sheet.modules.filter((module) => module.group === "stats" && !module.hud),
@@ -586,6 +596,7 @@ export function SheetScreen({
                         context={context}
                         foldIn={sheet.id}
                         variant={module.hud ? "primary" : "meters"}
+                        basics={module.hud ? basics : undefined}
                       />
                     ))}
                   </div>
