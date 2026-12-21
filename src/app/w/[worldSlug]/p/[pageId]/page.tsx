@@ -263,16 +263,22 @@ async function PageContent({
           })),
         ])
       : null;
-  const myMates =
+  const myPlaythrough =
     !isGm && !viewAs && world.activeParticipationId && roster
       ? roster.campaigns
           .flatMap((campaign) => campaign.playthroughs)
           .find((pt) =>
             pt.participants.some((p) => p.participationId === world.activeParticipationId),
           )
-          ?.participants.filter((p) => p.participationId !== world.activeParticipationId)
-          .map(mateOption)
       : undefined;
+  const noteTable = myPlaythrough
+    ? {
+        playthroughId: myPlaythrough.id,
+        mates: myPlaythrough.participants
+          .filter((p) => p.participationId !== world.activeParticipationId)
+          .map(mateOption),
+      }
+    : null;
   // Variables de las fórmulas de la ficha (F5.2): lo que el usuario ve, y 🔒 en lo que la base
   // dice que existe pero está oculto para él (el GM editando lo ve todo)
   const flatBlocks = flattenBlocks(blocks);
@@ -616,7 +622,7 @@ async function PageContent({
           notes={pageNotes}
           scopes={layerScopes}
           isGm={isGm && !viewAs}
-          mates={myMates ?? null}
+          table={noteTable}
         />
       )}
 
