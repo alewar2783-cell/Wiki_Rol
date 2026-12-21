@@ -21,7 +21,13 @@ import {
 } from "@/components/shell/ui";
 import { es } from "@/i18n/es";
 import type { PageLayer, PageNote } from "@/lib/layers/types";
-import { deleteLayer, deleteNote, saveLayer, saveNote } from "@/server/actions/layers";
+import {
+  addNoteToLayer,
+  deleteLayer,
+  deleteNote,
+  saveLayer,
+  saveNote,
+} from "@/server/actions/layers";
 
 const t = es.layers;
 const field =
@@ -138,6 +144,7 @@ function Group({
           worldSlug={worldSlug}
           pageId={pageId}
           notes={notes}
+          layers={layers}
           table={table}
           compose={compose}
           isGm={isGm}
@@ -427,6 +434,7 @@ function Notes({
   worldSlug,
   pageId,
   notes,
+  layers,
   table,
   compose,
   isGm,
@@ -434,6 +442,7 @@ function Notes({
   worldSlug: string;
   pageId: string;
   notes: PageNote[];
+  layers: PageLayer[];
   table: NoteTable | null;
   /** Si va el campo para anotar (solo en la partida actual). */
   compose: boolean;
@@ -486,6 +495,7 @@ function Notes({
               worldSlug={worldSlug}
               pageId={pageId}
               note={note}
+              layer={layers.find((layer) => layer.scopeId === note.playthroughId)}
               table={table}
               isGm={isGm}
             />
@@ -513,12 +523,15 @@ function Note({
   worldSlug,
   pageId,
   note,
+  layer,
   table,
   isGm,
 }: {
   worldSlug: string;
   pageId: string;
   note: PageNote;
+  /** La capa de la partida de la nota, si ya existe. */
+  layer: PageLayer | undefined;
   table: NoteTable | null;
   isGm: boolean;
 }) {
@@ -530,6 +543,7 @@ function Note({
   // Solo se comparte con la mesa de la nota: si es de otra partida, primero hay que jugar en esa
   const mates = own && table.playthroughId === note.playthroughId ? table.mates : [];
   const sharedIds = note.sharedWith.map((m) => m.participationId);
+  const inLayer = layer?.body.includes(note.body) ?? false;
   const close = () => setMode("read");
   const audience = note.sharedWith.length
     ? t.sharedWithList(
@@ -626,6 +640,20 @@ function Note({
               {own && (
                 <MenuOption icon={PencilSimpleIcon} onClick={startEdit}>
                   {t.edit}
+                </MenuOption>
+              )}
+              {isGm && (
+                <MenuOption
+                  icon={UsersThreeIcon}
+                  disabled={busy || inLayer}
+                  onClick={() => {
+                    // Si la capa ya la ven jugadores, el texto de la nota les llega en el acto
+                    if (layer && audienceOf(layer) !== "gm" && !window.confirm(t.confirmToLayer))
+                      return;
+                    run(() => addNoteToLayer(worldSlug, note.id));
+                  }}
+                >
+                  {inLayer ? t.inLayer : t.toLayer}
                 </MenuOption>
               )}
               {(own || isGm) && (
