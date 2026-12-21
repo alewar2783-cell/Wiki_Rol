@@ -74,3 +74,19 @@ export function computeMove(
     position: generateKeyBetween(prev?.position ?? null, next?.position ?? null),
   };
 }
+
+type TargetNode = { id: string; title: string; children: TargetNode[] };
+
+/** Destinos de «Mover a…»: todo el árbol menos la propia página y su rama, con sangría según la profundidad. */
+export function moveTargets(
+  nodes: readonly TargetNode[],
+  skipId: string,
+  depth = 0,
+): { id: string; label: string }[] {
+  return nodes
+    .filter((node) => node.id !== skipId)
+    .flatMap((node) => [
+      { id: node.id, label: `${"— ".repeat(depth)}${node.title}` },
+      ...moveTargets(node.children, skipId, depth + 1),
+    ]);
+}
