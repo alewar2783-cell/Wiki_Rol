@@ -3740,7 +3740,7 @@ QUÉ NO HACER
     },
     setup: {
       title: "Simulador de combate",
-      intro: "Armá los bandos y corré la pelea. Nada de esto se guarda: las fichas no cambian.",
+      intro: "Armá los bandos y corré la pelea. Las fichas no cambian.",
       system: (name: string) => `Sistema: ${name}`,
       count: (n: number, max: number) => `${n} / ${max}`,
       sideName: "Nombre del bando",
