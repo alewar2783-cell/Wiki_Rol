@@ -5,6 +5,7 @@ import { es } from "@/i18n/es";
 import { diffAgainst } from "@/lib/theme/merge";
 import { markPreset, PRESET_MAX, storableFonts } from "@/lib/theme/resolve";
 import { FACTORY_THEME } from "@/lib/theme/defaults";
+import { THEME_PRESETS } from "@/lib/theme/presets";
 import { parseTheme, type Theme } from "@/lib/theme/schema";
 import { getResolvedTheme } from "@/server/queries/theme";
 import { getViewAs } from "@/server/queries/view-as";
@@ -115,4 +116,20 @@ export async function setUseWorldThemes(raw: { enabled: boolean }): Promise<Them
   if (!parsed.success) return failure(es.theme.errors.invalid);
   const supabase = await createSupabaseServerClient();
   return write(await supabase.rpc("set_use_world_themes", { p_enabled: parsed.data.enabled }));
+}
+
+/** «Tu tema»: el estilo listo con que la persona ve todo cuando apaga los temas de los mundos (nulo: el estándar). */
+export async function setPersonalTheme(raw: { preset: string | null }): Promise<ThemeOutcome> {
+  const ids = THEME_PRESETS.map((preset) => preset.id);
+  const parsed = z
+    .object({
+      preset: z
+        .string()
+        .refine((id) => ids.includes(id))
+        .nullable(),
+    })
+    .safeParse(raw);
+  if (!parsed.success) return failure(es.theme.errors.invalid);
+  const supabase = await createSupabaseServerClient();
+  return write(await supabase.rpc("set_personal_theme", { p_preset: parsed.data.preset ?? "" }));
 }

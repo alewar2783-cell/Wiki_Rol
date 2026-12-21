@@ -98,15 +98,26 @@ export async function getThemeAdmin(
 
 /** ¿La persona quiere ver los temas de los mundos? (su interruptor personal; por defecto sí) */
 export async function getUseWorldThemes(): Promise<boolean> {
+  return (await getThemePrefs()).useWorldThemes;
+}
+
+/** Las dos preferencias de tema de la persona: ver el de cada mundo y, si no, cuál es el suyo (nulo: el estándar). */
+export async function getThemePrefs(): Promise<{
+  useWorldThemes: boolean;
+  personalTheme: string | null;
+}> {
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return true;
+  if (!user) return { useWorldThemes: true, personalTheme: null };
   const { data } = await supabase
     .from("profiles")
-    .select("use_world_themes")
+    .select("use_world_themes, personal_theme")
     .eq("id", user.id)
     .maybeSingle();
-  return data?.use_world_themes ?? true;
+  return {
+    useWorldThemes: data?.use_world_themes ?? true,
+    personalTheme: data?.personal_theme ?? null,
+  };
 }

@@ -27,7 +27,7 @@ export function WorldImage({ src, name }: { src: string | null; name: string }) 
           {name.slice(0, 1)}
         </span>
       )}
-      <button type="button" onClick={() => goTo("aspecto")} className="btn btn-sm">
+      <button type="button" onClick={() => goTo("aspecto", "editar")} className="btn btn-sm">
         <ImageIcon size={15} />
         {src ? t.changeImage : t.addImage}
       </button>

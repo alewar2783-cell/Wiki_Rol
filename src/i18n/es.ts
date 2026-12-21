@@ -1300,6 +1300,26 @@ QUÉ NO HACER
       fixed: "Fija al desplazar",
     },
     presets: { apply: (name: string) => `Aplicar el estilo ${name}` },
+    // La galería del GM en Ajustes, Aspecto (tanda 5 del rediseño)
+    gallery: {
+      title: "Tema del mundo",
+      choose: "Elegir",
+      edit: "Editar",
+      mode: "Elegir o editar el tema",
+      intro:
+        "Lo ven todos, salvo quien elija su propio tema en su cuenta. Cada campaña puede cambiar partes en Editar.",
+      label: "Estilos listos",
+      sampleLink: "Puerto Niebla",
+      custom: "El mundo tiene un tema propio, hecho en Editar. Elegir un estilo lo reemplaza.",
+    },
+    // Apariencia de la cuenta: el tema de cada mundo o uno propio
+    personal: {
+      title: "Apariencia",
+      useWorld: "Usar el tema de cada mundo",
+      useWorldHint: "Apagado, ves todo con tu tema",
+      mine: "Tu tema",
+      standard: "Estándar",
+    },
     contrast: {
       title: "Contraste",
       ok: "Todo se lee bien (cumple AA).",
@@ -1339,12 +1359,6 @@ QUÉ NO HACER
         invalid: "Ese ícono no es válido: usá un emoji corto o una imagen de este mundo.",
         generic: "No se pudo guardar el ícono. Probá de nuevo.",
       },
-    },
-    toggle: {
-      on: "Aspecto: tema del mundo",
-      off: "Aspecto: estándar",
-      hint: "Toca para cambiar entre el tema del mundo y el aspecto estándar",
-      short: { on: "Tema del mundo", off: "Estándar" },
     },
     errors: {
       onlyGm: "Solo el GM puede cambiar el tema.",

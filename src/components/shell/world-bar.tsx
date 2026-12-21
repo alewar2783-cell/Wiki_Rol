@@ -28,6 +28,7 @@ import { useSignOut } from "@/components/auth/sign-out-button";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { AvatarUploader } from "@/components/profile/avatar-uploader";
 import { AppearanceControls } from "@/components/profile/appearance";
+import { ThemePrefs } from "@/components/profile/theme-prefs";
 import { CardThumb, KIND_ICONS } from "@/components/panels/card-icon";
 import { CardPicker } from "@/components/panels/card-picker";
 import { useWorkspace } from "@/components/panels/workspace";
@@ -50,7 +51,14 @@ export type WorldBarProps = {
   /** El selector de «Ver como» (solo el GM), y si ahora está mirando como alguien. */
   viewAs: ReactNode;
   viewAsActive: boolean;
-  profile: { name: string; avatarUrl: string | null; email: string | null };
+  profile: {
+    name: string;
+    avatarUrl: string | null;
+    email: string | null;
+    /** Apariencia: ver el tema de cada mundo y, si no, cuál usar (nulo: el estándar). */
+    useWorldThemes: boolean;
+    personalTheme: string | null;
+  };
 };
 
 /** Los apartados: el actual va con el ícono relleno. */
@@ -323,6 +331,7 @@ export function ProfileOptions({
       )}
       <MenuSeparator />
       <MenuLabel>{es.profile.preferences}</MenuLabel>
+      <ThemePrefs useWorldThemes={profile.useWorldThemes} personalTheme={profile.personalTheme} />
       <AppearanceControls />
       <MenuSeparator />
       <MenuOption icon={SquaresFourIcon} href="/panel">

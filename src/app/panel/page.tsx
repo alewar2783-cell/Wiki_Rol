@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { AvatarUploader } from "@/components/profile/avatar-uploader";
+import { ThemePrefs } from "@/components/profile/theme-prefs";
 import { ConfirmButton } from "@/components/pages/confirm-button";
 import { AppShell } from "@/components/shell/app-shell";
 import { HubView } from "@/components/worlds/hub-view";
@@ -15,6 +16,9 @@ import { purgeWorld, restoreWorld } from "@/server/actions/trash";
 import { getCurrentProfile } from "@/server/queries/profile";
 import { getTrashedWorlds } from "@/server/queries/trash";
 import { listHubWorlds } from "@/server/queries/hub";
+import { getThemePrefs } from "@/server/queries/theme";
+import { buildThemeCss } from "@/lib/theme/css";
+import { presetToTheme, THEME_PRESETS } from "@/lib/theme/presets";
 
 export const metadata: Metadata = { title: `${es.hub.title} — ${es.app.name}` };
 
@@ -36,41 +40,58 @@ async function Hub() {
     // Sin sesión: de vuelta a la portada
     redirect("/");
   }
-  const worlds = await listHubWorlds();
+  const [worlds, themePrefs] = await Promise.all([listHubWorlds(), getThemePrefs()]);
+  // El hub no es de ningún mundo: solo se ve con «Tu tema» si la persona apagó los temas de cada mundo
+  const personal = themePrefs.useWorldThemes
+    ? null
+    : (THEME_PRESETS.find((preset) => preset.id === themePrefs.personalTheme) ?? null);
 
   return (
-    <HubView
-      worlds={worlds}
-      joinForm={<JoinByLink />}
-      footer={
-        <div className="mt-6 flex w-full flex-col gap-4">
-          <section aria-label={es.hub.account} className="wiki-glass flex items-center gap-3 p-3">
-            {profile.avatarUrl ? (
-              // unoptimized: las fotos vienen con URL firmada temporal; no pasan por el optimizador
-              <Image
-                src={profile.avatarUrl}
-                alt=""
-                width={40}
-                height={40}
-                unoptimized
-                className="size-10 rounded-full object-cover"
-              />
-            ) : (
-              <div className="bg-wiki-selected text-wiki-text grid size-10 place-items-center rounded-full text-lg font-bold">
-                {profile.displayName.charAt(0)}
+    <>
+      {personal && (
+        <style dangerouslySetInnerHTML={{ __html: buildThemeCss(presetToTheme(personal), "") }} />
+      )}
+      <HubView
+        worlds={worlds}
+        joinForm={<JoinByLink />}
+        footer={
+          <div className="mt-6 flex w-full flex-col gap-4">
+            <section aria-label={es.hub.account} className="wiki-glass flex items-center gap-3 p-3">
+              {profile.avatarUrl ? (
+                // unoptimized: las fotos vienen con URL firmada temporal; no pasan por el optimizador
+                <Image
+                  src={profile.avatarUrl}
+                  alt=""
+                  width={40}
+                  height={40}
+                  unoptimized
+                  className="size-10 rounded-full object-cover"
+                />
+              ) : (
+                <div className="bg-wiki-selected text-wiki-text grid size-10 place-items-center rounded-full text-lg font-bold">
+                  {profile.displayName.charAt(0)}
+                </div>
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-bold">{profile.displayName}</p>
+                {profile.email && (
+                  <p className="text-wiki-muted truncate text-xs">{profile.email}</p>
+                )}
+                <AvatarUploader />
               </div>
-            )}
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-bold">{profile.displayName}</p>
-              {profile.email && <p className="text-wiki-muted truncate text-xs">{profile.email}</p>}
-              <AvatarUploader />
-            </div>
-            <SignOutButton />
-          </section>
-          <TrashedWorlds />
-        </div>
-      }
-    />
+              <SignOutButton />
+            </section>
+            <section aria-label={es.theme.personal.title} className="wiki-glass p-1.5">
+              <ThemePrefs
+                useWorldThemes={themePrefs.useWorldThemes}
+                personalTheme={themePrefs.personalTheme}
+              />
+            </section>
+            <TrashedWorlds />
+          </div>
+        }
+      />
+    </>
   );
 }
 
