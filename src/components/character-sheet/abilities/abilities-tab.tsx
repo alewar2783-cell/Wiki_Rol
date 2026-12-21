@@ -27,6 +27,7 @@ import type { SheetModule } from "@/lib/sheets/variables";
 import { createAbility, takeCatalogAbility } from "@/server/actions/abilities";
 import { type ModuleContext, ModuleHeader } from "../sheet-module";
 import { FoldSection, Segmented } from "../fold-section";
+import { type AbilityNature, guessNature, natureOf } from "@/lib/sheets/ability-nature";
 import { useSheetLayout } from "../use-sheet-layout";
 import { DeletedAbilities } from "./deleted-abilities";
 import { StarToggle } from "./favorite-abilities";
@@ -210,6 +211,21 @@ function AbilityCard({
 }) {
   const full = isFull(ability) ? ability : null;
   const costs = full ? costSummary(full.costs, costContext) : "";
+  const nature = natureOf(full ?? ability);
+  const summary = firstLine(ability.description);
+  const tags =
+    nature || ability.level !== null || costs || (full && full.usesMax !== null) ? (
+      <span className="flex flex-wrap gap-1.5">
+        {nature && <NatureTag nature={nature} />}
+        {ability.level !== null && <span className={tag}>{es.abilities.level(ability.level)}</span>}
+        {costs && <span className={tag}>{costs}</span>}
+        {full && full.usesMax !== null && full.usesCurrent !== null && (
+          <span className={`${tag} tabular-nums`}>
+            {es.abilities.uses(full.usesCurrent, full.usesMax)}
+          </span>
+        )}
+      </span>
+    ) : null;
   return (
     <li className={list ? listItem : cardItem}>
       <div className="flex items-center gap-2.5">
@@ -233,6 +249,7 @@ function AbilityCard({
         >
           {ability.name}
         </Link>
+        {list && tags}
         {full && onStar && (
           <StarToggle
             name={full.name}
@@ -245,21 +262,42 @@ function AbilityCard({
           <UseButton ability={full} pending={use.busy} onUse={() => use.use(full.id)} />
         )}
       </div>
-      {(ability.level !== null || costs || (full && full.usesMax !== null)) && (
-        <span className="flex flex-wrap gap-1.5">
-          {ability.level !== null && (
-            <span className={tag}>{es.abilities.level(ability.level)}</span>
-          )}
-          {costs && <span className={tag}>{costs}</span>}
-          {full && full.usesMax !== null && full.usesCurrent !== null && (
-            <span className={`${tag} tabular-nums`}>
-              {es.abilities.uses(full.usesCurrent, full.usesMax)}
-            </span>
-          )}
-        </span>
-      )}
+      {!list && summary && <p className="text-wiki-muted truncate text-[13px]">{summary}</p>}
+      {!list && tags}
     </li>
   );
+}
+
+/** La primera línea con texto de una descripción. */
+function firstLine(text: string): string {
+  return (
+    text
+      .split("\n")
+      .map((line) => line.trim())
+      .find(Boolean) ?? ""
+  );
+}
+
+function NatureTag({ nature }: { nature: AbilityNature }) {
+  return (
+    <span
+      className={`rounded-full px-2 py-px text-[11.5px] font-semibold ${
+        nature === "active"
+          ? "bg-[color-mix(in_srgb,var(--wiki-accent)_18%,transparent)] text-wiki-accent"
+          : "bg-[color-mix(in_srgb,var(--wiki-success)_16%,transparent)] text-wiki-success"
+      }`}
+    >
+      {es.abilities.nature[nature]}
+    </span>
+  );
+}
+
+type KindFilter = "all" | "active" | "passive" | "cost";
+
+function passesKind(filter: KindFilter, nature: AbilityNature | null, hasCost: boolean): boolean {
+  if (filter === "all") return true;
+  if (filter === "cost") return hasCost;
+  return nature === filter;
 }
 
 const cardItem =
@@ -267,6 +305,8 @@ const cardItem =
 const listItem = "border-wiki-hover flex flex-col gap-1.5 border-b px-3 py-[7px] last:border-b-0";
 const icoBox = (list: boolean) =>
   `bg-wiki-selected text-wiki-link grid shrink-0 place-items-center ${list ? "size-6 rounded-md" : "size-8 rounded-lg"}`;
+
+const noteNature = (ability: NoteAbility) => guessNature(ability.lines.join(" "));
 
 /** Una habilidad que llegó como nota «Habilidad: X»: se lee, se pliega y se busca. */
 function NoteAbilityCard({
@@ -296,6 +336,7 @@ function NoteAbilityCard({
         >
           {ability.name}
         </span>
+        {noteNature(ability) && <NatureTag nature={noteNature(ability)!} />}
         <CaretDownIcon
           size={16}
           aria-hidden
@@ -354,16 +395,27 @@ export function AbilitiesTab({
   images?: Record<string, ImageInfo>;
 }) {
   const [query, setQuery] = useState(initialQuery);
+  const [kind, setKind] = useState<KindFilter>("all");
   const layout = useSheetLayout(sheetId);
   const compact = layout.compact("abilities");
   const groups = groupAbilities(
-    abilities,
+    abilities.filter((ability) =>
+      passesKind(
+        kind,
+        natureOf(ability),
+        isFull(ability) && (ability.costs.length > 0 || ability.usesMax !== null),
+      ),
+    ),
     abilityCategories(data.categories, data.extraCategories),
     query,
   );
   const t = es.abilities.look;
   const list = compact;
-  const notes = noteAbilities.filter((ability) => matchesNoteAbility(ability, query));
+  const notes = noteAbilities.filter(
+    (ability) =>
+      matchesNoteAbility(ability, query) &&
+      passesKind(kind, noteNature(ability), /man[aá]|cuesta|usos/i.test(ability.lines.join(" "))),
+  );
   // En lista arrancan cerradas y en tarjetas abiertas; lo guardado marca las que el jugador cambió
   const shut = (id: string) => layout.folded(`note-ability:${id}`) !== list;
   const anyOpen = notes.some((ability) => !shut(ability.id));
@@ -389,6 +441,19 @@ export function AbilitiesTab({
             className="text-wiki-text min-w-0 flex-1 border-0 bg-transparent text-sm outline-none"
           />
         </label>
+        <span role="group" aria-label={t.kindLabel} className="flex flex-wrap gap-1">
+          {(["all", "active", "passive", "cost"] as const).map((value) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={kind === value}
+              onClick={() => setKind(value)}
+              className="border-wiki-border text-wiki-muted aria-pressed:bg-wiki-selected aria-pressed:text-wiki-text aria-pressed:border-wiki-focus hover:text-wiki-text h-7 rounded-full border px-2.5 text-xs font-semibold"
+            >
+              {t.kinds[value]}
+            </button>
+          ))}
+        </span>
         <span className="flex-1" />
         <Segmented
           label={t.view}

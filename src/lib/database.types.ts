@@ -1981,14 +1981,14 @@ isOneToOne: false
                   ]
                 },"sheet_abilities": {
                   Row: {
-                    "catalog_ability_id": string | null,"category": string | null,"combat": Json | null,"costs": NonNullable<Json>,"created_at": string,"deleted_at": string | null,"description": string,"id": string,"is_active": boolean,"is_hidden": boolean,"level": number | null,"name": string,"notify": string,"page_id": string | null,"position": string,"range_text": string | null,"recovery": string,"sheet_id": string,"starred": boolean,"updated_at": string,"updated_by": string | null,"use_kind": string | null,"use_mode": string,"use_name": string | null,"use_rounds": number | null,"uses_current": number | null,"uses_max": number | null,"world_id": string,"sheet_ability_assert_live": undefined | null
+                    "catalog_ability_id": string | null,"category": string | null,"combat": Json | null,"costs": NonNullable<Json>,"created_at": string,"deleted_at": string | null,"description": string,"id": string,"is_active": boolean,"is_hidden": boolean,"level": number | null,"name": string,"nature": string | null,"notify": string,"page_id": string | null,"position": string,"range_text": string | null,"recovery": string,"sheet_id": string,"starred": boolean,"updated_at": string,"updated_by": string | null,"use_kind": string | null,"use_mode": string,"use_name": string | null,"use_rounds": number | null,"uses_current": number | null,"uses_max": number | null,"world_id": string,"sheet_ability_assert_live": undefined | null
                   }
                   ComputedFields: "sheet_ability_assert_live"
                   Insert: {
-                    "catalog_ability_id"?: string | null,"category"?: string | null,"combat"?: Json | null,"costs"?: NonNullable<Json>,"created_at"?: string,"deleted_at"?: string | null,"description"?: string,"id"?: string,"is_active"?: boolean,"is_hidden"?: boolean,"level"?: number | null,"name": string,"notify"?: string,"page_id"?: string | null,"position"?: string,"range_text"?: string | null,"recovery"?: string,"sheet_id": string,"starred"?: boolean,"updated_at"?: string,"updated_by"?: string | null,"use_kind"?: string | null,"use_mode"?: string,"use_name"?: string | null,"use_rounds"?: number | null,"uses_current"?: number | null,"uses_max"?: number | null,"world_id": string
+                    "catalog_ability_id"?: string | null,"category"?: string | null,"combat"?: Json | null,"costs"?: NonNullable<Json>,"created_at"?: string,"deleted_at"?: string | null,"description"?: string,"id"?: string,"is_active"?: boolean,"is_hidden"?: boolean,"level"?: number | null,"name": string,"nature"?: string | null,"notify"?: string,"page_id"?: string | null,"position"?: string,"range_text"?: string | null,"recovery"?: string,"sheet_id": string,"starred"?: boolean,"updated_at"?: string,"updated_by"?: string | null,"use_kind"?: string | null,"use_mode"?: string,"use_name"?: string | null,"use_rounds"?: number | null,"uses_current"?: number | null,"uses_max"?: number | null,"world_id": string
                   }
                   Update: {
-                    "catalog_ability_id"?: string | null,"category"?: string | null,"combat"?: Json | null,"costs"?: NonNullable<Json>,"created_at"?: string,"deleted_at"?: string | null,"description"?: string,"id"?: string,"is_active"?: boolean,"is_hidden"?: boolean,"level"?: number | null,"name"?: string,"notify"?: string,"page_id"?: string | null,"position"?: string,"range_text"?: string | null,"recovery"?: string,"sheet_id"?: string,"starred"?: boolean,"updated_at"?: string,"updated_by"?: string | null,"use_kind"?: string | null,"use_mode"?: string,"use_name"?: string | null,"use_rounds"?: number | null,"uses_current"?: number | null,"uses_max"?: number | null,"world_id"?: string
+                    "catalog_ability_id"?: string | null,"category"?: string | null,"combat"?: Json | null,"costs"?: NonNullable<Json>,"created_at"?: string,"deleted_at"?: string | null,"description"?: string,"id"?: string,"is_active"?: boolean,"is_hidden"?: boolean,"level"?: number | null,"name"?: string,"nature"?: string | null,"notify"?: string,"page_id"?: string | null,"position"?: string,"range_text"?: string | null,"recovery"?: string,"sheet_id"?: string,"starred"?: boolean,"updated_at"?: string,"updated_by"?: string | null,"use_kind"?: string | null,"use_mode"?: string,"use_name"?: string | null,"use_rounds"?: number | null,"uses_current"?: number | null,"uses_max"?: number | null,"world_id"?: string
                   }
                   Relationships: [
                     {
@@ -3627,6 +3627,9 @@ isOneToOne: false
                            },
 "set_sheet_ability_hidden":
 { Args: { "p_hidden": boolean,"p_id": string }; Returns: undefined
+                           },
+"set_sheet_ability_nature":
+{ Args: { "p_id": string,"p_nature": string }; Returns: undefined
                            },
 "set_sheet_effect_recipe":
 { Args: { "p_recipe": Json,"p_sheet_id": string }; Returns: undefined

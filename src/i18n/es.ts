@@ -1403,7 +1403,12 @@ QUÉ NO HACER
     },
   },
   abilities: {
+    nature: { active: "Activa", passive: "Pasiva" },
+    natureLabel: "Tipo",
+    natureUnset: "Sin decidir (se lee del texto)",
     look: {
+      kindLabel: "Filtrar por tipo",
+      kinds: { all: "Todas", active: "Activas", passive: "Pasivas", cost: "Con costo" },
       view: "Cómo se ven las habilidades",
       cards: "Tarjetas",
       list: "Lista",
