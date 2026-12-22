@@ -285,6 +285,18 @@ test("El GM agrega Agilidad al molde, revisa la vista previa y la aplica", async
   await row.getByRole("button", { name: "Guardar plantilla" }).click();
   await expect(row.getByText("Guardado. Las fichas no cambian")).toBeVisible();
 
+  // El cartel pregunta dónde aplicarlo; de entrada, solo en lo nuevo. Escape lo cierra a él, no a Ajustes
+  const ask = page.getByRole("dialog", { name: /¿Dónde lo aplico\?$/ });
+  await expect(ask.getByRole("radio", { name: /^Solo en las tarjetas nuevas/ })).toBeChecked();
+  await page.keyboard.press("Escape");
+  await expect(ask).toHaveCount(0);
+  await expect(row.getByText(/desactualizadas?$/)).toBeVisible();
+
+  // «Aplicar» abierto sin recargar ya trae marcadas las desactualizadas
+  await row.getByRole("button", { name: /^Aplicar .* a fichas$/ }).click();
+  await expect(row.getByRole("checkbox", { name: /^Lyra · Los Lobos/ })).toBeChecked();
+  await expect(row.getByRole("button", { name: "Ver qué cambia" })).toBeEnabled();
+
   // La lista avisa que quedó desactualizada
   await page.goto("/w/eldoria/fichas");
   const lyra = page
@@ -310,6 +322,46 @@ test("El GM agrega Agilidad al molde, revisa la vista previa y la aplica", async
   await openStats(page);
   await expect(page.getByLabel("STR", { exact: true })).toHaveValue("16");
   await expect(page.getByLabel(agilidad, { exact: true })).toBeVisible();
+});
+
+test("Plantillas: buscar, filtrar, duplicar y borrar", async ({ page }) => {
+  await signIn(page, "gm@wiki.local");
+  await page.goto("/w/eldoria/ajustes?s=plantillas");
+  await page.waitForLoadState("networkidle");
+  const popup = page.getByRole("dialog", { name: /^Ajustes del mundo/ });
+  const card = (name: string) => popup.getByRole("listitem", { name, exact: true });
+
+  await card("Compañero").getByRole("button", { name: "Más opciones de Compañero" }).click();
+  await card("Compañero").getByRole("button", { name: "Duplicar" }).click();
+  const copy = card("Compañero (2)");
+  await expect(copy).toContainText("Ficha · mini-ficha");
+
+  await popup.getByRole("searchbox", { name: "Buscar plantilla" }).fill("companero (2");
+  await expect(card("Compañero")).toHaveCount(0);
+  await expect(copy).toBeVisible();
+  await popup.getByRole("button", { name: "De página", exact: true }).click();
+  await expect(copy).toBeHidden();
+  await popup.getByRole("button", { name: "De ficha", exact: true }).click();
+
+  // Una mini-ficha no admite «Aplicar»: se guarda sin cartel y lo dice
+  await copy.getByRole("button", { name: /^Editar / }).click();
+  await copy
+    .getByRole("region", { name: "Módulo Identidad" })
+    .getByLabel("Nombre del módulo", { exact: true })
+    .fill("Quién es");
+  await copy.getByRole("button", { name: "Guardar plantilla" }).click();
+  await expect(copy.getByText("Guardado. Solo cambia en las mini-fichas nuevas")).toBeVisible();
+  await expect(page.getByRole("dialog", { name: /¿Dónde lo aplico\?$/ })).toHaveCount(0);
+
+  const asked = page.waitForEvent("dialog").then(async (confirm) => {
+    const message = confirm.message();
+    await confirm.accept();
+    return message;
+  });
+  await copy.getByRole("button", { name: "Más opciones de Compañero (2)" }).click();
+  await copy.getByRole("button", { name: "Borrar", exact: true }).click();
+  expect(await asked).toContain("Ninguna ficha la usa");
+  await expect(copy).toHaveCount(0);
 });
 
 test("agregar un recurso propio", async ({ page }) => {
@@ -560,10 +612,8 @@ test("DoD Base: del unirse a la partida al molde aplicado", async ({ browser }) 
   await templateAttributes.getByRole("button", { name: "Agregar campo a Atributos" }).click();
   await row.getByRole("button", { name: "Guardar plantilla" }).click();
   await expect(row.getByText("Guardado. Las fichas no cambian")).toBeVisible();
-  await gm.goto("/w/eldoria/ajustes?s=moldes");
-  const applyRow = gm.getByRole("listitem").filter({ hasText: "Predeterminada" }).first();
-  await applyRow.getByRole("button", { name: /^Aplicar .* a fichas$/ }).click();
-  const dialog = applyRow.getByRole("group", { name: /^Aplicar / });
+  const dialog = gm.getByRole("dialog", { name: /¿Dónde lo aplico\?$/ });
+  await dialog.getByRole("radio", { name: /^También en las que ya existen/ }).check();
   await dialog.getByRole("button", { name: "Ver qué cambia" }).click();
   await expect(dialog.getByText(destino).first()).toBeVisible();
   await dialog.getByRole("button", { name: /^Aplicar a \d+ fichas?$/ }).click();

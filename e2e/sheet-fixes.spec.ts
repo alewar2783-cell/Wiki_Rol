@@ -192,8 +192,11 @@ test("el GM suma una moneda propia al molde y Ana la guarda y la convierte", asy
   await economy.getByLabel(`Valor de ${coin}`, { exact: true }).blur();
   await row.getByRole("button", { name: "Guardar plantilla" }).click();
   await expect(row.getByText("Guardado. Las fichas no cambian")).toBeVisible();
-  await row.getByRole("button", { name: /^Aplicar .* a fichas$/ }).click();
-  const apply = row.getByRole("group", { name: /^Aplicar / });
+  // El cartel de guardar: también en las fichas que ya existen
+  const ask = gm.getByRole("dialog", { name: /¿Dónde lo aplico\?$/ });
+  await ask.getByRole("radio", { name: /^También en las que ya existen/ }).check();
+  const apply = ask.getByRole("group", { name: /^Aplicar / });
+  await expect(apply.getByRole("checkbox", { name: /^Lyra · Los Lobos/ })).toBeChecked();
   await apply.getByRole("button", { name: "Ver qué cambia" }).click();
   await apply.getByRole("button", { name: /^Aplicar a \d+ fichas?$/ }).click();
   await expect(apply.getByText("Listo: la plantilla ya está aplicada.")).toBeVisible();

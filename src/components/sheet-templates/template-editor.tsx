@@ -49,6 +49,7 @@ import {
   withCoinValue,
   withFieldKind,
 } from "./template-draft";
+import { type TemplateChange, templateChange } from "./template-use";
 
 // El editor de un molde. Guardarlo no cambia ninguna ficha: se aplica aparte. La clave y el tipo de
 // un campo ya guardado no se cambian: las fichas que lo usan dependen de ellos.
@@ -243,17 +244,21 @@ export function TemplateEditor({
   worldSlug,
   template,
   recipe,
+  uses,
   saved,
   onSavedChange,
   onClose,
 }: {
   worldSlug: string;
   template: SheetTemplate;
+  /** Cuántas fichas la usan. */
+  uses: number;
   /** La receta de efectos del mundo. */
   recipe: EffectRecipe;
   /** Se acaba de guardar. Lo recuerda la lista: guardar sube la versión y este editor nace de nuevo. */
   saved: boolean;
-  onSavedChange: (saved: boolean) => void;
+  /** Al guardar viaja también qué cambió: la lista pregunta dónde aplicarlo. */
+  onSavedChange: (saved: boolean, change?: TemplateChange) => void;
   onClose: () => void;
 }) {
   const t = es.sheets.templates;
@@ -283,6 +288,10 @@ export function TemplateEditor({
   const issues = useMemo(() => (showIssues ? issuesOf(draft) : []), [draft, showIssues]);
   // Lo que un efecto puede cambiar, según el borrador (se actualiza al agregar o quitar campos)
   const effectTargets = useMemo(() => definitionEffectTargets(draft), [draft]);
+  const listsChanged = useMemo(
+    () => templateChange(template.definition, draft).lists,
+    [template.definition, draft],
+  );
   const problem = (path: string) => {
     const found = issues.filter(
       (issue) => issue.path === path || issue.path.startsWith(`${path}.`),
@@ -352,8 +361,9 @@ export function TemplateEditor({
         name,
         definition: draft,
       });
-      if (outcome.ok) onSavedChange(true);
-      else setError(outcome.error);
+      if (!outcome.ok) setError(outcome.error);
+      else if (outcome.version === template.version) onSavedChange(true);
+      else onSavedChange(true, templateChange(template.definition, draft));
     });
   };
 
@@ -366,6 +376,9 @@ export function TemplateEditor({
           onChange={(event) => setName(event.target.value)}
           className={`${input} max-w-sm`}
         />
+        {template.kind === "mini" && (
+          <span className="text-wiki-muted text-xs">{t.miniNameSeen}</span>
+        )}
       </label>
 
       {issues.some((issue) => issue.path === "modules") && (
@@ -766,9 +779,10 @@ export function TemplateEditor({
           {error}
         </p>
       )}
+      {uses > 0 && listsChanged && <p className="text-wiki-warning text-sm">{t.liveLists(uses)}</p>}
       {saved && (
         <p role="status" className="text-wiki-muted text-sm">
-          {t.savedHint}
+          {template.kind === "mini" ? t.savedHintMini : t.savedHint}
         </p>
       )}
       <div className="flex items-center gap-3">
