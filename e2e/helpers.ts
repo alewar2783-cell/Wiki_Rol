@@ -399,3 +399,23 @@ export async function openStats(page: Page) {
   await page.getByRole("tab", { name: "Estadísticas", exact: true }).click();
   await expect(page.getByRole("tabpanel", { name: "Estadísticas" })).toBeVisible();
 }
+
+/** Abre una ventanita de la cabecera de la página (GM): «Más ajustes», «Compartir», «Imagen de la página»… */
+export async function openPageMenu(gm: Page, name: string | RegExp) {
+  const button = shown(gm).getByRole("button", { name }).first();
+  await button.click();
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+}
+
+/** Despliega las «Herramientas del GM» del pie de la página: siempre arrancan cerradas. */
+export async function openGmTools(gm: Page) {
+  await shown(gm).locator("summary", { hasText: "Herramientas del GM" }).click();
+}
+
+/** Con el ojito de la cabecera, revela la página a Los Lobos (la partida en curso). */
+export async function revealToCurrent(gm: Page) {
+  await openPageMenu(gm, /^Visibilidad:/);
+  await gm.getByRole("button", { name: "Revelar a la partida en curso (Los Lobos)" }).click();
+  await expect(gm.getByText("Ya está revelada a Los Lobos")).toBeVisible();
+  await gm.keyboard.press("Escape");
+}

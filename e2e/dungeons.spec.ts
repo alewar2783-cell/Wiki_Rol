@@ -1,5 +1,14 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { createPageFromList, person, playAsLyra, playLosLobos, shown, watchLeaks } from "./helpers";
+import {
+  createPageFromList,
+  openPageMenu,
+  person,
+  playAsLyra,
+  playLosLobos,
+  revealToCurrent,
+  shown,
+  watchLeaks,
+} from "./helpers";
 
 // Las mazmorras (etapa 1) de punta a punta, con los usuarios del seed: el GM dibuja salas arrastrando sobre el plano,
 // pone puertas y pines, agrega pisos, genera un piso con semilla y las incrusta en una página; Ana (jugadora) ve la Cripta recortada a lo revelado.
@@ -463,8 +472,7 @@ test("Mazmorras: el bloque «Mazmorra» muestra el plano al GM y «Mazmorra no d
     `/w/eldoria/mazmorras/${dungeonId}`,
   );
   await expect(shown(gm).getByText("Autoguardado", { exact: true })).toBeVisible();
-  await gm.getByRole("button", { name: "Revelar a la partida en curso (Los Lobos)" }).click();
-  await expect(gm.getByText("Ya está revelada a Los Lobos")).toBeVisible();
+  await revealToCurrent(gm);
 
   // Ana abre la página (revelada): el bloque dice que no está disponible y no trae nada de la mazmorra
   const ana = await person(browser, "ana@wiki.local");
@@ -481,6 +489,7 @@ test("Mazmorras: el bloque «Mazmorra» muestra el plano al GM y «Mazmorra no d
 
   // Se limpia: la página a la papelera y la mazmorra borrada
   await gm.goto(pageUrl);
+  await openPageMenu(gm, "Más ajustes");
   await gm.getByRole("button", { name: "Mandar a la papelera" }).click();
   await expect(gm).not.toHaveURL(pageUrl);
   await gm.goto(dungeonUrl);

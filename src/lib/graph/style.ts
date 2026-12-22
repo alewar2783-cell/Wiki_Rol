@@ -1,5 +1,6 @@
 import { contrastRatio, luminance } from "@/lib/theme/contrast";
 import { parsePageIcon } from "@/lib/theme/page-icon";
+import type { GalleryIcon } from "@/lib/theme/page-icon-gallery";
 import { PIN_COLORS } from "@/lib/maps/pins";
 import type { GraphCollection, GraphEdgeKind, ManualColor } from "./types";
 
@@ -134,12 +135,26 @@ export function edgeStyle(kind: GraphEdgeKind, options: EdgeStyleOptions = {}): 
 const escapeXml = (text: string): string =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
+/** Los trazos de la galería y su color: el lienzo dibuja cada ícono como una imagen aparte. */
+export type NodeIconArt = { paths: Readonly<Record<GalleryIcon, string>>; ink: string };
+
 /**
- * La imagen del ícono de un nodo: un emoji como SVG en un data URL, una imagen subida como la ruta
+ * La imagen del ícono de un nodo: un emoji o uno de la galería como SVG en un data URL, una imagen subida como la ruta
  * del mundo, y `null` si no hay ícono o no es válido.
  */
-export function nodeIconUrl(icon: string | null, worldSlug: string): string | null {
+export function nodeIconUrl(
+  icon: string | null,
+  worldSlug: string,
+  art?: NodeIconArt,
+): string | null {
   const parsed = parsePageIcon(icon);
+  if (parsed.kind === "gallery") {
+    if (!art) return null;
+    const svg =
+      `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 256 256">` +
+      `<path fill="${escapeXml(art.ink)}" d="${art.paths[parsed.key]}"/></svg>`;
+    return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+  }
   if (parsed.kind === "image")
     return `/w/${encodeURIComponent(worldSlug)}/imagen/${parsed.assetId}`;
   if (parsed.kind === "emoji") {

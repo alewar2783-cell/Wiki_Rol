@@ -5,7 +5,7 @@ import { refresh, revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { es } from "@/i18n/es";
-import { assetIcon, parsePageIcon } from "@/lib/theme/page-icon";
+import { assetIcon, galleryIcon, parsePageIcon } from "@/lib/theme/page-icon";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
 import { createSupabaseServerClient } from "@/server/supabase";
@@ -155,8 +155,8 @@ const iconInput = z.object({
 });
 
 /**
- * El GM pone o quita el ícono de una página (F7): un emoji de hasta 16 letras o `asset:<uuid>` de una imagen DE ESE
- * MUNDO (si no, un GM podría apuntar a la imagen de otro mundo). Nulo o vacío lo quita.
+ * El GM pone o quita el ícono de una página (F7): uno de la galería, un emoji de hasta 16 letras o `asset:<uuid>` de una
+ * imagen DE ESE MUNDO (si no, un GM podría apuntar a la imagen de otro mundo). Nulo o vacío lo quita.
  */
 export async function setPageIcon(
   raw: z.input<typeof iconInput>,
@@ -186,7 +186,13 @@ export async function setPageIcon(
     if (!data) return fail(es.theme.pageIcon.errors.invalid);
   }
   const value =
-    icon.kind === "emoji" ? icon.text : icon.kind === "image" ? assetIcon(icon.assetId) : null;
+    icon.kind === "gallery"
+      ? galleryIcon(icon.key)
+      : icon.kind === "emoji"
+        ? icon.text
+        : icon.kind === "image"
+          ? assetIcon(icon.assetId)
+          : null;
   const { error } = await supabase
     .from("pages")
     .update({ icon: value })

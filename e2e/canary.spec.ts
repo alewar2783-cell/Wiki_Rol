@@ -2,14 +2,15 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
   choosePlaythrough,
   closeDice,
-  openBar,
   createPageFromList,
+  openBar,
   openDice,
   openNow,
-  openStats,
   openSheet,
+  openStats,
   openWikiList,
   playAs,
+  revealToCurrent,
   sheetHref,
   signIn,
   watchLeaks,
@@ -1054,8 +1055,7 @@ test("DoD v1.0: una noche de partida con diario, solicitudes y avisos, sin fugas
   await gm.getByRole("menu").getByRole("radio", { name: "Oculto (solo tú)" }).check();
   await gm.mouse.click(700, 700); // fuera del menú (en el contenido): se cierra
   await expect(shown(gm).getByText("Autoguardado", { exact: true })).toBeVisible();
-  await gm.getByRole("button", { name: "Revelar a la partida en curso (Los Lobos)" }).click();
-  await expect(gm.getByText("Ya está revelada a Los Lobos")).toBeVisible();
+  await revealToCurrent(gm);
 
   // 3. Bruno y Ana ven la página, pero no el secreto
   for (const player of [ana, bruno]) {

@@ -153,21 +153,25 @@ describe("getMapData", () => {
     ]);
   });
 
-  test("el ícono de la página solo pasa si es un emoji", async () => {
+  test("el ícono de la página solo pasa si es un emoji o uno conocido de la galería", async () => {
     mocks.rows.map_pins = [
       pin(1, { target_page_id: PAGE_OK }),
       pin(2, { target_page_id: ID(22) }),
       pin(3, { target_page_id: ID(23) }),
+      pin(4, { target_page_id: ID(24) }),
+      pin(5, { target_page_id: ID(25) }),
     ];
     mocks.rows.pages = [
       { id: PAGE_OK, title: "A", icon: `asset:${ID(50)}` },
       { id: ID(22), title: "B", icon: "" },
       { id: ID(23), title: "C", icon: "⚔️" },
+      { id: ID(24), title: "D", icon: "icon:faro" },
+      { id: ID(25), title: "E", icon: "icon:nada" },
     ];
     const data = await getMapData("mundo", MAP);
     expect(
       data?.pins.map((one) => (one.target.kind === "page" ? one.target.pageIcon : "otro")),
-    ).toEqual([null, null, "⚔️"]);
+    ).toEqual([null, null, "⚔️", "icon:faro", null]);
   });
 
   test("un pin hacia una página que la consulta no devuelve sale «???» y no filtra título ni id", async () => {

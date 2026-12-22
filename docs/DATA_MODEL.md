@@ -154,7 +154,7 @@ PK `(playthrough_id, expansion_id)`. Check (trigger): la expansión debe estar h
 | `role` | `lore` \| `character_identity` \| `character_sheet` \| `journal` \| `journal_entry` \| `session_summary` \| `playthrough_notes` |
 | `participation_id` | para `character_sheet`, `journal`, `journal_entry` |
 | `title`, `aliases text[]` | |
-| `icon` | emoji (hasta 16 letras) o `asset:<uuid>` de una imagen del mismo mundo (THEME-05); lo comprueba `pages_icon_check`. Se pide la imagen por `/w/<slug>/imagen/<id>` |
+| `icon` | uno de la galería (`icon:<clave>`, claves en `src/lib/theme/page-icon-gallery.ts`), un emoji (hasta 16 letras) o `asset:<uuid>` de una imagen del mismo mundo (THEME-05); lo comprueba `pages_icon_check`. Se pide la imagen por `/w/<slug>/imagen/<id>` |
 | `cover_asset_id` | |
 | `collection_id → collections` | null si no es entrada de colección |
 | `template_id → templates` | origen (informativo) |

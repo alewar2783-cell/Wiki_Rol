@@ -396,6 +396,24 @@ body::after {
   }
 }
 
+/* Formularios compactos (cabecera y herramientas del GM): una lista con opciones largas no se sale de su columna y, con el
+   dedo, todo lo que se toca mide 44 px de alto */
+.touch-form select {
+  max-width: 100%;
+}
+@media (pointer: coarse) {
+  .touch-form
+    :is(
+      button,
+      select,
+      summary,
+      label:has(> input:is([type="radio"], [type="checkbox"], [type="file"])),
+      input:not([type="radio"], [type="checkbox"], [type="file"], [type="hidden"])
+    ) {
+    min-height: 2.75rem;
+  }
+}
+
 /* Bloque que no ven todos (PERM-07): franja a la izquierda y fondo tenue de su color. Se dibuja aparte para
    no pisar el borde ni el fondo propios del bloque, y a la derecha queda lugar para el ícono */
 .block-restricted {
