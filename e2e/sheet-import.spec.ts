@@ -254,7 +254,7 @@ test("los objetos entran al inventario, se actualizan por su nombre estable y se
   await ana.getByRole("button", { name: /^Importar 1 cambio$/ }).click();
   await expect(ana.getByText(/^Listo:/)).toBeVisible();
   await openInventory();
-  await expect(inventory().getByText("Soga de prueba", { exact: true })).toHaveCount(1);
+  await expect(row("Soga de prueba")).toHaveCount(1);
 
   // Deshacer las dos importaciones, de la más nueva a la más vieja
   await ana.goto(`${href}/importar`);
