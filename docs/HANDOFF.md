@@ -25,11 +25,20 @@ El 146 y el 147 no dependen entre sí. Cada migración, de a una y en ese orden:
 
 No queda trabajo de Tamara sin subir.
 
-## Qué decide Alejo
+## Preguntas para Alejo
 
-- Los textos de las 8 plantillas: `docs/plantillas-base-textos.md`, en el PR 147. Tamara ya los aprobó.
-- Si la etapa 8, con otra migración, entra antes del 2027-01-01 o después.
-- Las decisiones 5, 6 y 7 del plan, si no está de acuerdo con lo recomendado.
+Se contestan acá mismo, después de «Respuesta:», o en un comentario del PR 148.
+
+1. **Urgente: ¿aplicaste a la base real las migraciones `20261230120000` y `20261230130000` antes de mergear el PR 144?** Si no, hay que hacerlo ya, con respaldo y `--dry-run`.
+   Respuesta:
+2. ¿Das el OK para aplicar a la base real la de mapas, `20261231120000` (PR 146)?
+   Respuesta:
+3. ¿Aprobás los textos de las 8 plantillas, `docs/plantillas-base-textos.md` en el PR 147? Tamara ya los aprobó.
+   Respuesta:
+4. ¿La plantilla de resumen de sesión (etapa 8), que lleva otra migración, entra antes del 2027-01-01 o después?
+   Respuesta:
+5. ¿Estás de acuerdo con lo recomendado en las decisiones 5, 6 y 7 del [plan](PLAN-PLANTILLAS.md)?
+   Respuesta:
 
 ## Para tener en cuenta
 
