@@ -77,6 +77,7 @@ export type ShapedDie = keyof typeof SHAPES;
 export const SHAPED_DICE: readonly ShapedDie[] = [4, 6, 8, 10, 12, 20, 100];
 
 const TONES = {
+  line: "[&_[data-face]]:fill-none [&_[data-face]]:stroke-current [&_[data-edges]]:stroke-current [&_[data-edges]]:opacity-55",
   idle: "[&_[data-face]]:fill-wiki-panel [&_[data-face]]:stroke-wiki-muted [&_[data-edges]]:stroke-wiki-muted [&_[data-edges]]:opacity-55 [&_text]:fill-wiki-text",
   on: "[&_[data-face]]:fill-wiki-selected [&_[data-face]]:stroke-wiki-text [&_[data-edges]]:stroke-wiki-text [&_[data-edges]]:opacity-55 [&_text]:fill-wiki-text",
   solid:
@@ -86,10 +87,13 @@ const TONES = {
 export function Die({
   sides,
   tone = "idle",
+  number = true,
   className = "",
 }: {
   sides: ShapedDie;
   tone?: keyof typeof TONES;
+  /** El número dentro del dado (en la bandeja va abajo, como nombre). */
+  number?: boolean;
   className?: string;
 }) {
   const shape = SHAPES[sides];
@@ -97,18 +101,20 @@ export function Die({
     <svg
       viewBox="0 0 40 40"
       aria-hidden
-      className={`overflow-visible [&_[data-edges]]:fill-none [&_[data-edges]]:[stroke-width:0.8] [&_[data-face]]:[stroke-linejoin:round] [&_[data-face]]:[stroke-width:1.2] ${TONES[tone]} ${className}`}
+      className={`overflow-visible [&_[data-edges]]:fill-none [&_[data-face]]:[stroke-linejoin:round] ${tone === "line" ? "[&_[data-edges]]:[stroke-width:1] [&_[data-face]]:[stroke-width:1.6]" : "[&_[data-edges]]:[stroke-width:0.8] [&_[data-face]]:[stroke-width:1.2]"} ${TONES[tone]} ${className}`}
     >
       {shape.body}
-      <text
-        x={shape.x}
-        y={shape.y}
-        textAnchor="middle"
-        fontSize={sides === 100 ? 9.5 : 12}
-        fontWeight={700}
-      >
-        {sides}
-      </text>
+      {number && (
+        <text
+          x={shape.x}
+          y={shape.y}
+          textAnchor="middle"
+          fontSize={sides === 100 ? 9.5 : 12}
+          fontWeight={700}
+        >
+          {sides}
+        </text>
+      )}
     </svg>
   );
 }

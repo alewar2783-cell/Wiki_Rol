@@ -1,5 +1,6 @@
 "use client";
 
+import type { IconComponent } from "@/components/icons/icon";
 import { PlayIcon } from "@/components/icons/play";
 import { StopFillIcon } from "@/components/icons/stop-fill";
 import { type FormEvent, useState, useTransition } from "react";
@@ -13,12 +14,15 @@ export function SessionControls({
   worldSlug,
   playthroughId,
   active,
+  compact = false,
   onChange,
 }: {
   worldSlug: string;
   playthroughId: string;
   /** Hay una sesión en curso en esta partida. */
   active: boolean;
+  /** En una sola fila, sin ayuda (el panel de dados). */
+  compact?: boolean;
   /** Después de iniciar o terminar (el panel de dados vuelve a pedir su registro). */
   onChange?: () => void;
 }) {
@@ -50,10 +54,29 @@ export function SessionControls({
           type="button"
           disabled={busy}
           onClick={() => run(endSession)}
-          className="border-wiki-border hover:border-wiki-danger rounded-wiki flex items-center gap-1 self-start border px-2 py-1 text-xs disabled:opacity-50"
+          className={
+            compact
+              ? "btn btn-sm hover:border-wiki-danger"
+              : "border-wiki-border hover:border-wiki-danger rounded-wiki flex items-center gap-1 self-start border px-2 py-1 text-xs disabled:opacity-50"
+          }
         >
           <StopFillIcon size={12} aria-hidden /> {busy ? es.sessions.ending : es.sessions.end}
         </button>
+      ) : compact ? (
+        <form onSubmit={submit} className="flex items-center gap-1.5">
+          <input
+            aria-label={es.sessions.titleLabel}
+            title={es.sessions.titleHint}
+            value={title}
+            maxLength={120}
+            onChange={(event) => setTitle(event.target.value)}
+            placeholder={es.sessions.titleLabel}
+            className="border-wiki-glass-line h-[1.875rem] min-w-0 flex-1 rounded-[var(--wiki-radius)] border bg-[color-mix(in_srgb,var(--wiki-bg)_45%,transparent)] px-2 text-xs max-md:h-11"
+          />
+          <button type="submit" disabled={busy} className="btn btn-sm">
+            <PlayIcon size={12} aria-hidden /> {busy ? es.sessions.starting : es.sessions.start}
+          </button>
+        </form>
       ) : (
         <form onSubmit={submit} className="flex flex-wrap items-end gap-1">
           <label className="flex min-w-0 flex-1 flex-col gap-0.5 text-[11px]">
@@ -88,21 +111,38 @@ export function SessionControls({
 /** Un botón que pide confirmación antes de borrar ("¿Seguro?"). */
 export function ConfirmButton({
   label,
+  icon: Icon,
   onConfirm,
   disabled,
 }: {
   label: string;
+  /** Con ícono, el texto queda como nombre accesible. */
+  icon?: IconComponent;
   onConfirm: () => void;
   disabled?: boolean;
 }) {
   const [asking, setAsking] = useState(false);
+  if (!asking && Icon) {
+    return (
+      <button
+        type="button"
+        aria-label={label}
+        title={label}
+        disabled={disabled}
+        onClick={() => setAsking(true)}
+        className="text-wiki-muted hover:text-wiki-danger hover:bg-wiki-hover grid size-7 shrink-0 place-items-center rounded-[var(--wiki-radius)] disabled:opacity-50 max-md:size-11"
+      >
+        <Icon size={15} />
+      </button>
+    );
+  }
   if (!asking) {
     return (
       <button
         type="button"
         disabled={disabled}
         onClick={() => setAsking(true)}
-        className="text-wiki-danger text-[11px] font-normal tracking-normal normal-case hover:underline disabled:opacity-50"
+        className="text-wiki-danger min-h-7 self-start text-[11px] font-normal tracking-normal normal-case hover:underline disabled:opacity-50 max-md:min-h-11"
       >
         {label}
       </button>
@@ -112,7 +152,7 @@ export function ConfirmButton({
     <span
       role="group"
       aria-label={label}
-      className="flex items-center gap-2 text-[11px] font-normal tracking-normal normal-case"
+      className="flex flex-wrap items-center gap-2 text-[11px] font-normal tracking-normal normal-case max-md:[&>button]:min-h-11"
     >
       <span className="text-wiki-muted">{es.sessions.confirm}</span>
       <button

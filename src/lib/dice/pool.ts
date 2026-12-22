@@ -7,6 +7,11 @@ export function poolFormula(pool: Pool, modifier: number): string {
     .filter(([, count]) => count > 0)
     .map(([sides, count]) => `${count}d${sides}`)
     .join(" + ");
-  if (!dice || modifier === 0) return dice;
-  return `${dice} ${modifier > 0 ? "+" : "-"} ${Math.abs(modifier)}`;
+  return withModifier(dice, modifier);
+}
+
+/** La fórmula (elegida o escrita) con el modificador de la bandeja: "3d7 + 2" y −1 → "3d7 + 2 - 1". */
+export function withModifier(formula: string, modifier: number): string {
+  if (!formula || modifier === 0) return formula;
+  return `${formula} ${modifier > 0 ? "+" : "-"} ${Math.abs(modifier)}`;
 }
