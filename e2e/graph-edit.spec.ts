@@ -16,6 +16,7 @@ const GRAPH = "/w/eldoria/grafo";
 const ID = (suffix: string) => `e1d00000-0000-4000-8000-000000000${suffix}`;
 const ALDRIC = ID("106");
 const VESNA = ID("115");
+const VESNA_PAGE = `/w/eldoria/p/${VESNA}`;
 const ALDRIC_PAGE = `/w/eldoria/p/${ALDRIC}`;
 const FOCUS = `${GRAPH}?foco=${ALDRIC}`; // Aldric III y la Capitana Vesna (la une un bloque `gm`)
 
@@ -76,6 +77,14 @@ async function expectStillOpen(page: Page) {
   await page.waitForLoadState("networkidle");
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await expect(page).toHaveURL(/\/p\/aldric-iii-00000106$/);
+}
+
+/** Aldric III no tiene ninguna conexión que Lyra vea: el panel no se dibuja, igual que en una página que no tiene ninguna. */
+async function expectNoPanel(page: Page) {
+  await page.goto(ALDRIC_PAGE);
+  await expect(page.getByRole("heading", { name: "Aldric III", level: 1 })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await expect(page.getByRole("region", { name: "Conexiones", exact: true })).toHaveCount(0);
 }
 
 /** Borra desde el panel de Aldric III todas las conexiones manuales de estas pruebas («E2E-…»). */
@@ -271,7 +280,8 @@ test("«Ver como…» no ofrece herramientas de edición, y Ana tampoco las ve",
   await readyCanvas(gm.page);
   await expect(gm.page.getByRole("button", { name: "Conectar", exact: true })).toHaveCount(0);
   await expect(gm.page.getByRole("button", { name: "Soltar todos" })).toHaveCount(0);
-  await gm.page.goto(ALDRIC_PAGE);
+  await expectNoPanel(gm.page);
+  await gm.page.goto(VESNA_PAGE);
   const viewPanel = await openPanel(gm.page);
   await expect(viewPanel.getByRole("button", { name: "Agregar conexión" })).toHaveCount(0);
   await expect(viewPanel.getByText("Conexiones manuales")).toHaveCount(0);
@@ -284,7 +294,8 @@ test("«Ver como…» no ofrece herramientas de edición, y Ana tampoco las ve",
   await readyCanvas(ana.page);
   await expect(ana.page.getByRole("button", { name: "Conectar", exact: true })).toHaveCount(0);
   await expect(ana.page.getByRole("button", { name: "Soltar todos" })).toHaveCount(0);
-  await ana.page.goto(ALDRIC_PAGE);
+  await expectNoPanel(ana.page);
+  await ana.page.goto(VESNA_PAGE);
   const anaPanel = await openPanel(ana.page);
   await expect(anaPanel.getByRole("button", { name: "Agregar conexión" })).toHaveCount(0);
   await expect(anaPanel.getByText("Conexiones manuales")).toHaveCount(0);

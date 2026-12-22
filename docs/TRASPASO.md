@@ -21,7 +21,7 @@ El 22 al mediodía ese merge no daba conflictos. Trae los PR 130 y 131, que esa 
 
 En orden, **un PR por punto**, cada uno en su rama desde `main` y solo con lo suyo:
 
-1. **Páginas** (galería o tabla, «Sin agrupar», lectura). Lo más cerca de terminar: falta actualizar los e2e de «Herramientas del GM» y «Más ajustes».
+1. **Páginas** (galería o tabla, «Sin agrupar», lectura). Terminado, con sus e2e al día.
 2. **Lienzo** (arrastrar tarjetas desde el panel). Falta comprobar que una tarjeta repetida se mueva en vez de duplicarse, el celular, «Ver como…» y sumar un e2e de arrastre.
 3. **Ventana de Ajustes**, con campañas y partidas. Falla un e2e, el de la ventana que tiene que tomar la forma del tema. Falta terminar de mirarla en pantalla.
 4. **Plantillas:** solo está el plan. Antes de programarlo, mostrárselo al dueño.
