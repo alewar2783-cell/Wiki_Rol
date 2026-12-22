@@ -30,14 +30,14 @@ import { NotifyRevealsToggle } from "@/components/settings/notify-reveals-toggle
 import { TrashByName } from "@/components/settings/trash-by-name";
 import { WorldSettingsForm } from "@/components/settings/world-settings-form";
 import { ExpansionsManager } from "@/components/expansions/expansions-manager";
-import { TemplatesList } from "@/components/templates/templates-list";
 import { WorldRecipe } from "@/components/effects/world-recipe";
-import { TemplateList } from "@/components/sheet-templates/template-list";
+import { TemplatesScreen } from "@/components/sheet-templates/templates-screen";
 import { Campaigns } from "@/components/worlds/campaigns-section";
 import { type SettingsGroup, SettingsPopup } from "@/components/panels/settings-popup";
 import { es } from "@/i18n/es";
 import { getWorldEffectRecipe } from "@/server/queries/effects";
 import {
+  getMiniTemplateUse,
   getSheetTemplateOptions,
   getSheetTemplates,
   getWorldSheetList,
@@ -53,7 +53,7 @@ import { getThemeAdmin } from "@/server/queries/theme";
 import { getTrash } from "@/server/queries/pages";
 import { getTrashedScopes } from "@/server/queries/trash";
 import { getAuditLog, listWorldSessions } from "@/server/queries/sessions";
-import { getTemplates } from "@/server/queries/templates";
+import { getTemplateSummaries } from "@/server/queries/templates";
 import { getAbilityUsePolicy } from "@/server/queries/abilities";
 import { getWorldCombatSettings } from "@/server/queries/combat";
 import {
@@ -92,6 +92,7 @@ async function SettingsContent({
     notifyReveals,
     sheetTemplates,
     sheets,
+    miniUse,
     effectRecipe,
     abilityPolicy,
     combatSettings,
@@ -106,11 +107,12 @@ async function SettingsContent({
     trashedScopes,
   ] = await Promise.all([
     listWorldCharacters(world.id),
-    getTemplates(world.id),
+    getTemplateSummaries(world.id),
     getExpansionsAdmin(world.id),
     getNotifyReveals(world.id),
     getSheetTemplates(world.id),
     getWorldSheetList(world.id),
+    getMiniTemplateUse(world.id),
     getWorldEffectRecipe(world.id),
     getAbilityUsePolicy(world.id),
     // Si falla la lectura no se muestra un formulario con los valores de fábrica: «Guardar» pisaría lo real
@@ -346,19 +348,17 @@ async function SettingsContent({
       label: t.groups.molds,
       intro: t.intros.molds,
       content: (
-        <>
-          <SubSection title={es.sheets.templates.title}>
-            <TemplateList
-              worldSlug={world.slug}
-              templates={sheetTemplates}
-              sheets={sheets}
-              recipe={effectRecipe}
-            />
-          </SubSection>
-          <SubSection title={es.templates.settingsTitle} hint={es.templates.settingsHint}>
-            <TemplatesList templates={templates} />
-          </SubSection>
-        </>
+        <TemplatesScreen
+          worldSlug={world.slug}
+          templates={sheetTemplates}
+          sheets={sheets}
+          miniUse={miniUse}
+          livePlaythroughs={[...sessions]
+            .filter(([, list]) => list.some((session) => !session.endedAt))
+            .map(([playthroughId]) => playthroughId)}
+          recipe={effectRecipe}
+          pageTemplates={templates}
+        />
       ),
     },
     {

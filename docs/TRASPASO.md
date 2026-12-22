@@ -1,6 +1,6 @@
 # Traspaso: por dónde seguir (2026-12-22, tarde)
 
-Para Tamara y su Claude. Antes: [COLABORAR.md](COLABORAR.md) (instalar y publicar) y [AGENTS.md](../AGENTS.md) (reglas).
+Para Tamara y su Claude. Antes: [COLABORAR.md](COLABORAR.md) (instalar y publicar) y [AGENTS.md](../AGENTS.md) (reglas). Lo último de Tamara, para retomar: [HANDOFF.md](HANDOFF.md).
 
 ## Cómo está todo
 - `main` tiene todo hasta el PR 141 (migración `20261229130000`). No quedan PR de código abiertos; las plantillas están en marcha.
@@ -15,10 +15,8 @@ Actualizado el 2026-12-22 a la noche.
 |---|---|---|
 | Páginas ([136](https://github.com/alewar2783-cell/Wiki_Rol/pull/136)), Lienzo ([137](https://github.com/alewar2783-cell/Wiki_Rol/pull/137)) y Ajustes ([138](https://github.com/alewar2783-cell/Wiki_Rol/pull/138)) | Publicado | No |
 | Al guardar una plantilla de ficha a veces no se ve el aviso «Guardado» | Corregido; sale con Plantillas 1. No pierde datos | No |
-| Plantillas 1: pantalla nueva y cartel al guardar | En curso | No |
-| Plantillas 2: copiar módulos entre plantillas de ficha | En curso | No |
-| Plantillas 3: exportar, importar y traer de otro mundo | En curso | No |
-| Plantillas 4: plantillas de página y su cartel | En curso | **Sí, dos:** `20261230120000` y `20261230130000` |
+| **Plantillas de ficha:** pantalla nueva, dónde aplicar los cambios, copiar módulos, exportar e importar | Terminado, rama `claude/plantillas-fichas`, con PR. **Se mergea primero** | No |
+| **Plantillas de página:** editarlas, tipo y dónde aplicar los cambios | Terminado, rama `claude/plantillas-paginas`, con PR. Se mergea segundo; **espera el OK del dueño a sus migraciones** | **Sí, dos:** `20261230120000` y `20261230130000` |
 | Mapas: error al borrar una partida | [Diagnóstico y propuesta](superpowers/plans/2026-12-22-mapas-borrar-partida.md) listos, sin ejecutar. **Autorizado por el dueño (22/12): opción A**, lo hace Tamara | Sí, una: `20261231120000` |
 
 - **Cuándo mergear:** cuando el PR lo diga y sus controles estén en verde. Las ramas de plantillas pueden tener trabajo a medias. Vercel publica solo con cada merge.
