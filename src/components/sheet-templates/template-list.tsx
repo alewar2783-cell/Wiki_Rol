@@ -181,6 +181,7 @@ export function TemplateList({
             key={`${template.id}:${template.version}`}
             worldSlug={worldSlug}
             template={template}
+            templates={templates}
             recipe={recipe}
             saved={saved}
             onSavedChange={setSaved}
