@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { es } from "@/i18n/es";
+import { auditTables } from "@/i18n/es-gm";
 import type { AuditEntry } from "@/server/queries/sessions";
 import { Initial, linedItem, linedList } from "./parts";
 
@@ -21,7 +22,7 @@ export function AuditPeek({ entries, worldSlug }: { entries: AuditEntry[]; world
                 <Initial name={actor} />
                 <span className="min-w-0 flex-1 break-words">
                   {actor} {(t.ops[entry.op] ?? entry.op).toLowerCase()}{" "}
-                  {t.tables[entry.table] ?? entry.table}
+                  {auditTables[entry.table] ?? entry.table}
                   {entry.pageTitle && (
                     <>
                       {" "}

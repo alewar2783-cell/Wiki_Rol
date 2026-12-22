@@ -2273,8 +2273,6 @@ QUÉ NO HACER
       templates: "plantilla",
       assets: "archivo",
       anchors: "marca de texto",
-      bestiary_pieces: "pieza del bestiario",
-      bestiary_recipes: "receta del bestiario",
       board_edges: "línea de un lienzo",
       board_nodes: "tarjeta de un lienzo",
       boards: "lienzo",
