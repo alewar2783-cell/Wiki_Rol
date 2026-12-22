@@ -2,6 +2,7 @@ import { type Browser, expect, type Page, test } from "@playwright/test";
 import {
   arrangeSheet,
   closeZone,
+  editData,
   expectSlot,
   openContext,
   openZone,
@@ -90,6 +91,7 @@ async function closePanel(page: Page, name: string) {
 /** Le asigna un espacio a un objeto desde su panel. */
 async function setSlot(page: Page, name: string, slot: string) {
   const panel = await openPanel(page, name);
+  await editData(panel);
   await panel.getByLabel("Espacio", { exact: true }).selectOption({ label: slot });
   await saved(page);
   await closePanel(page, name);
@@ -285,6 +287,7 @@ test("3 y 4. el límite de un espacio bloquea, el GM lo sube y aplicar el molde 
   await expect((await openZone(ana, "Brazos")).getByText(anillo, { exact: true })).toBeVisible();
   await closeZone(ana);
   const panel = await openPanel(ana, first);
+  await editData(panel);
   await expect(panel.getByRole("checkbox", { name: kind, exact: true })).toBeVisible();
   await closePanel(ana, first);
 

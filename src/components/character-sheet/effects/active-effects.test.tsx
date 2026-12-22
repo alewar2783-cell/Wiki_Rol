@@ -94,13 +94,14 @@ describe("ActiveEffects", () => {
     expect(html).not.toContain("Dormido");
   });
 
-  it("without effects, the rest and what can be added wait behind «Agregar»", () => {
+  it("without effects, what can be added waits behind «Agregar», but the round and the rest are at hand", () => {
     const props = { temps: [], statusesOff: [<b key="b">Dormido</b>] };
     expect(render(props)).toContain(es.sheets.statuses.none);
-    expect(render(props)).not.toContain(t.advance);
+    // Sin efectos también hacen falta: las invocaciones duran rondas y las habilidades recuperan usos
+    expect(render(props)).toContain(t.advance);
+    expect(render(props)).toContain(t.rest);
+    expect(render(props)).not.toContain("Dormido");
     const open = render({ ...props, picking: true });
-    expect(open).toContain(t.advance);
-    expect(open).toContain(t.rest);
     expect(open).toContain("Dormido");
   });
 

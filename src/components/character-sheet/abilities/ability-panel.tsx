@@ -4,6 +4,7 @@ import { TrashIcon } from "@/components/icons/trash";
 import { useRouter } from "@/components/panels/panel-context";
 import { type ReactNode, useState, useTransition } from "react";
 import { es } from "@/i18n/es";
+import { RollText } from "@/components/dice/roll-text";
 import { SparkleIcon } from "@/components/icons/sparkle";
 import {
   type AbilitySummary,
@@ -357,7 +358,7 @@ export function AbilityPanel({
             )}
             {ability.description ? (
               <p className="text-sm leading-relaxed break-words whitespace-pre-wrap">
-                {ability.description}
+                {canEdit ? <RollText text={ability.description} /> : ability.description}
               </p>
             ) : (
               canEdit && <p className="text-wiki-muted text-sm">{es.inventory.noDescription}</p>

@@ -1,5 +1,13 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
-import { openBar, openDice, showMinisTab, lobosSheetHref, openNow } from "./helpers";
+import {
+  editData,
+  lobosSheetHref,
+  openBar,
+  openDice,
+  openNow,
+  openPart,
+  showMinisTab,
+} from "./helpers";
 
 // Las mini-fichas (FM parte 5) de punta a punta, con los usuarios del seed: Ana juega a Lyra, Bruno a Tork y el GM
 // administra. Cada flujo usa nombres propios (`run`) y borra lo suyo; si una corrida queda a medias, hay que
@@ -74,7 +82,7 @@ async function saved(page: Page) {
 
 const minisTab = (page: Page) => page.getByRole("tabpanel", { name: "Mini-fichas" });
 const abilitiesTab = (page: Page) => page.getByRole("tabpanel", { name: "Habilidades" });
-const active = (page: Page) => page.getByRole("region", { name: "Efectos activos" });
+const active = (page: Page) => page.getByRole("region", { name: "Efectos de estado" });
 const life = (page: Page) =>
   page
     .getByRole("region", { name: "Recursos" })
@@ -116,6 +124,7 @@ async function createAbility(page: Page, name: string) {
 }
 
 async function addCost(panel: ReturnType<Page["getByRole"]>, resource: string, amount: string) {
+  await openPart(panel, "Costo, usos y avisos");
   await panel.getByRole("button", { name: "Agregar costo", exact: true }).click();
   await panel.getByLabel("Qué se gasta", { exact: true }).selectOption({ label: resource });
   const box = panel.getByLabel("Cantidad", { exact: true });
@@ -237,6 +246,7 @@ test("Mini-fichas 3. una habilidad de la mini-ficha cobra de su propia vida: Usa
   await showTab(ana, "Habilidades");
   await abilitiesTab(ana).getByRole("link", { name }).first().click();
   const open = await panelOf(ana, name);
+  await editData(open);
   ana.once("dialog", (dialog) => dialog.accept());
   await open.getByRole("button", { name: "Borrar", exact: true }).click();
   await expect(abilitiesTab(ana).getByRole("link", { name })).toHaveCount(0);
