@@ -6,6 +6,7 @@ import { tidyTree, type LayoutNode } from "./layout";
 import { edgeText, relationsOf, TEMPLATE_IDS } from "./templates";
 import type { SurfaceEdge } from "./types";
 import {
+  dropPoint,
   fitView,
   MAX_ZOOM,
   MIN_ZOOM,
@@ -29,6 +30,16 @@ describe("encuadre", () => {
       expect(next.z).toBeGreaterThanOrEqual(MIN_ZOOM);
       expect(next.z).toBeLessThanOrEqual(MAX_ZOOM);
     }
+  });
+
+  it("lo soltado queda centrado en el cursor con cualquier zoom y desplazamiento", () => {
+    const size = { w: 160, h: 56 };
+    expect(dropPoint({ x: 0, y: 0, z: 1 }, { x: 200, y: 100 }, size)).toEqual({ x: 120, y: 72 });
+    expect(dropPoint({ x: 40, y: -20, z: 0.5 }, { x: 200, y: 100 }, size)).toEqual({
+      x: 240,
+      y: 212,
+    });
+    expect(dropPoint({ x: 40, y: -20, z: 2 }, { x: 200, y: 100 }, size)).toEqual({ x: 0, y: 32 });
   });
 
   it("la rueda acerca hacia arriba y aleja hacia abajo", () => {
