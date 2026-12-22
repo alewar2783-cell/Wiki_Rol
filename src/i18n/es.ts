@@ -225,6 +225,7 @@ export const es = {
     catalogNote: "Objetos del mundo",
     dungeons: (count: number) =>
       count === 0 ? "Ninguna todavía" : count === 1 ? "1 mazmorra" : `${count} mazmorras`,
+    bestiaryNote: "Criaturas para armar por piezas",
     requestsNote: "Lo que le pediste al GM",
     allMaps: "Ver todos",
     mapNote: (pins: number, layers: number) =>

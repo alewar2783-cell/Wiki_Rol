@@ -9,6 +9,7 @@ import { ChatTeardropTextIcon } from "@/components/icons/chat-teardrop-text";
 import { ClockCounterClockwiseIcon } from "@/components/icons/clock-counter-clockwise";
 import type { IconComponent } from "@/components/icons/icon";
 import { PackageIcon } from "@/components/icons/package";
+import { PawPrintIcon } from "@/components/icons/paw-print";
 import { ScrollIcon } from "@/components/icons/scroll";
 import { SquaresFourIcon } from "@/components/icons/squares-four";
 import { SwordIcon } from "@/components/icons/sword";
@@ -23,6 +24,7 @@ const ICONS = {
   quests: ScrollIcon,
   catalog: PackageIcon,
   dungeons: CastleTurretIcon,
+  bestiary: PawPrintIcon,
   simulator: SwordIcon,
   requests: ChatTeardropTextIcon,
 } satisfies Record<string, IconComponent>;

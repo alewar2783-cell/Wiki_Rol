@@ -110,6 +110,13 @@ async function Links({ world, viewAs }: { world: WorldContext; viewAs: ViewAs })
       title: es.nav.dungeons,
       note: t.dungeons(dungeons.length),
     },
+    // Solo del GM: un jugador no puede enterarse de que existe
+    editing && {
+      id: "bestiary",
+      href: `${root}/bestiario`,
+      title: es.nav.bestiary,
+      note: t.bestiaryNote,
+    },
     !!combat &&
       combat.system !== "none" && {
         id: "simulator",
