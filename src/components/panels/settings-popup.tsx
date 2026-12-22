@@ -146,7 +146,7 @@ export function SettingsPopup({
           aria-label={`${es.settings.title}: ${worldName}`}
           tabIndex={-1}
           data-settings-popup
-          className="wiki-float wiki-surface bg-wiki-canvas! touch-form relative flex max-h-full w-full max-w-[50rem] overflow-hidden outline-none! max-md:flex-col"
+          className="wiki-float wiki-surface relative flex bg-wiki-canvas! touch-form max-h-full w-full max-w-[50rem] overflow-hidden outline-none! max-md:flex-col"
         >
           <nav
             aria-label={t.index}
