@@ -296,7 +296,8 @@ Críticos/pifias resaltados con `--wiki-success`/`--wiki-danger`. **Las tiradas 
 │ ⚡ Revelar a la partida en curso (Los Lobos)│
 └───────────────────────────────────────────┘
 ```
-- **Cabecera de página (GM):** el ícono es un botón que abre su selector; la etiqueta con el ojito («Oculta», «Revelada a algunos», «Visible para todos») abre la visibilidad; al lado, imagen, compartir y tres puntos (renombrar, mover, convertir, papelera). Son ventanitas `HeaderPopover` (hoja inferior en el celular). Copiar el enlace no cambia permisos y, si no la ven todos, va sin el título. Lo demás está al pie, en «Herramientas del GM», siempre cerradas al llegar y en dos columnas.
+- **Página para el GM:** el ícono de la cabecera es un botón que abre su selector. Lo demás va en la **cápsula** pegada abajo (opaca; en el celular, a la izquierda para no chocar con el dado): el ojito con quién la ve, imagen, compartir y «Herramientas del GM». Son ventanitas `HeaderPopover` (hoja inferior en el celular). «Herramientas del GM» es un **cajón** al costado, cerrado al llegar, con una fila por ajuste y «Más» al final; no se cierra al tocar la página, sí con Escape. Copiar el enlace no cambia permisos y, si no la ven todos, va sin el título.
+- **Contenido de una carpeta:** galería o tabla (se recuerda en el dispositivo). Lo que no está en ninguna carpeta va en «Sin agrupar», al final de la lista, con filtros por tipo. Una carpeta con todo oculto dice lo mismo que una vacía; «Relacionado» y «Conexiones» no se dibujan si no hay nada que ver.
 - Las audiencias se muestran como chips con ícono: 📜 campaña, ⚔ partida, 🧝 personaje (todas sus partidas), 🧝· personaje en partida.
 - **"Ver como…"**: banda superior de color fija `Viendo como Lyra (Ana) — [Salir]`; edición deshabilitada.
 - Para jugadores no existe ningún indicador de que haya algo oculto (nada de "contenido oculto aquí"), salvo los `???` de menciones y breadcrumbs (S-02).

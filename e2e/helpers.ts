@@ -444,16 +444,26 @@ export async function openStats(page: Page) {
   await expect(page.getByRole("tabpanel", { name: "Estadísticas" })).toBeVisible();
 }
 
-/** Abre una ventanita de la cabecera de la página (GM): «Más ajustes», «Compartir», «Imagen de la página»… */
+/** Abre una ventanita del GM en la página: «Cambiar el ícono», «Compartir», «Imagen de la página»… */
 export async function openPageMenu(gm: Page, name: string | RegExp) {
   const button = shown(gm).getByRole("button", { name }).first();
   await button.click();
   await expect(button).toHaveAttribute("aria-expanded", "true");
 }
 
-/** Despliega las «Herramientas del GM» del pie de la página: siempre arrancan cerradas. */
-export async function openGmTools(gm: Page) {
-  await shown(gm).locator("summary", { hasText: "Herramientas del GM" }).click();
+/**
+ * Abre el cajón «Herramientas del GM» de la cápsula de la página (siempre arranca cerrado) y, si se pide, una de sus filas:
+ * «Renombrar», «Mover», «Ámbito»… Lo que está en «Más» no tiene fila. Devuelve el cajón.
+ */
+export async function openGmTools(gm: Page, row?: string): Promise<Locator> {
+  await openPageMenu(gm, "Herramientas del GM");
+  const drawer = shown(gm).getByRole("dialog", { name: /^Página · / });
+  if (row)
+    await drawer
+      .locator("summary")
+      .filter({ has: gm.getByText(row, { exact: true }) })
+      .click();
+  return drawer;
 }
 
 /** Con el ojito de la cabecera, revela la página a Los Lobos (la partida en curso). */

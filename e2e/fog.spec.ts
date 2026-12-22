@@ -5,7 +5,7 @@ import {
   createMap,
   createPageFromList,
   editPanel,
-  openPageMenu,
+  openGmTools,
   person,
   placePin,
   playAs,
@@ -185,7 +185,7 @@ async function savedPins(ana: Page, name: string, labels: string[]) {
 /** Manda la página a la papelera (nada queda en el árbol de la base local). */
 async function trashPage(gm: Page, url: string) {
   await gm.goto(url);
-  await openPageMenu(gm, "Más ajustes");
+  await openGmTools(gm);
   await gm.getByRole("button", { name: "Mandar a la papelera" }).click();
   await expect(gm).not.toHaveURL(url);
 }

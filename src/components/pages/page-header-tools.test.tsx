@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
-import { GmTools } from "./gm-tools";
-import { PageHeaderTools } from "./page-header-tools";
+import { DrawerRow } from "./gm-tools";
+import { PageCapsule } from "./page-header-tools";
 import { shareHref } from "./share-link";
 
 vi.mock("@/server/actions/pages", () => ({}));
@@ -12,18 +12,16 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({}), usePathname: () => "/
 const ID = "e1d00000-0000-4000-8000-0000abcd1234";
 const LYRA = { id: "p1", label: "Lyra" };
 
-const header = (page: Partial<Parameters<typeof PageHeaderTools>[0]["page"]>, folder = false) =>
+const header = (page: Partial<Parameters<typeof PageCapsule>[0]["page"]>, folder = false) =>
   renderToStaticMarkup(
-    <PageHeaderTools
+    <PageCapsule
       worldId="w"
       worldSlug="eldoria"
       page={{
         id: ID,
         title: "La torre",
-        kind: folder ? "folder" : "page",
         visibility: "gm",
         visibleTo: [],
-        parentId: null,
         ...page,
       }}
       audiences={{ campaigns: [], playthroughs: [], characters: [LYRA], participations: [] }}
@@ -31,12 +29,12 @@ const header = (page: Partial<Parameters<typeof PageHeaderTools>[0]["page"]>, fo
       imageTabs={folder ? null : []}
       images={{}}
       sheetHref={null}
-      moveTargets={[]}
-      protectTrash={false}
-    />,
+    >
+      contenido del cajón
+    </PageCapsule>,
   );
 
-describe("PageHeaderTools", () => {
+describe("PageCapsule", () => {
   test("la etiqueta es un botón que dice el estado, también cuando la ven todos", () => {
     expect(header({})).toContain('aria-label="Visibilidad: Oculta"');
     expect(header({ visibility: "all" })).toContain('aria-label="Visibilidad: Visible para todos"');
@@ -45,6 +43,8 @@ describe("PageHeaderTools", () => {
 
   test("las ventanitas arrancan cerradas y vacías", () => {
     const html = header({});
+    expect(html).toContain("Herramientas del GM");
+    expect(html).not.toContain("contenido del cajón");
     expect(html).not.toContain("<form");
     expect(html).not.toContain('aria-expanded="true"');
   });
@@ -64,7 +64,12 @@ describe("shareHref", () => {
   });
 });
 
-test("las herramientas del GM arrancan cerradas", () => {
-  const html = renderToStaticMarkup(<GmTools>contenido</GmTools>);
+test("cada herramienta del cajón arranca plegada, con su valor a la vista", () => {
+  const html = renderToStaticMarkup(
+    <DrawerRow icon={() => null} title="Alias" value="El viejo faro">
+      contenido
+    </DrawerRow>,
+  );
   expect(html).toMatch(/^<details(?![^>]* open)/);
+  expect(html).toContain("El viejo faro");
 });
