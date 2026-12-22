@@ -1,6 +1,14 @@
 "use client";
 
-import { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { XIcon } from "@/components/icons/x";
 import { es } from "@/i18n/es";
 
@@ -12,6 +20,9 @@ const EDGE = 8;
  * Un botón de la cabecera de la página con su ventanita. Usa el `popover` del navegador: Escape y tocar afuera la
  * cierran, el foco vuelve al botón y ningún panel con desplazamiento la recorta. En el celular es una hoja que sube desde
  * abajo. El contenido se dibuja recién al abrirla.
+ *
+ * Con `drawer` es un cajón al costado que no se cierra al tocar la página: deja seguir leyendo o escribiendo con las
+ * herramientas a la vista.
  */
 export function HeaderPopover({
   label,
@@ -19,6 +30,7 @@ export function HeaderPopover({
   trigger,
   triggerClass,
   closeOn = "",
+  drawer = false,
   children,
 }: {
   /** Nombre accesible del botón. */
@@ -29,6 +41,7 @@ export function HeaderPopover({
   triggerClass: string;
   /** Cuando este texto cambia (ya se guardó lo que se vino a hacer), se cierra sola. */
   closeOn?: string;
+  drawer?: boolean;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -45,7 +58,7 @@ export function HeaderPopover({
   }, [closeOn]);
 
   useLayoutEffect(() => {
-    if (!open) return;
+    if (!open || drawer) return;
     const place = () => {
       const element = panel.current;
       const anchor = button.current?.getBoundingClientRect();
@@ -70,7 +83,14 @@ export function HeaderPopover({
       window.removeEventListener("scroll", place, true);
       window.removeEventListener("resize", place);
     };
-  }, [open]);
+  }, [open, drawer]);
+
+  // El navegador solo hace esto en las ventanitas que se cierran al tocar afuera
+  const onEscape = (event: KeyboardEvent) => {
+    if (event.key !== "Escape" || event.defaultPrevented) return;
+    event.preventDefault();
+    panel.current?.hidePopover();
+  };
 
   return (
     <>
@@ -89,10 +109,11 @@ export function HeaderPopover({
       <div
         ref={panel}
         id={id}
-        popover="auto"
+        popover={drawer ? "manual" : "auto"}
         role="dialog"
         aria-label={title}
         tabIndex={-1}
+        onKeyDown={drawer ? onEscape : undefined}
         onBeforeToggle={(event) => {
           if (event.target === event.currentTarget && event.newState === "open") setOpen(true);
         }}
@@ -100,14 +121,23 @@ export function HeaderPopover({
           if (event.target !== event.currentTarget) return;
           if (event.newState === "open") panel.current?.focus({ preventScroll: true });
           // Recién acá se saca el contenido: si se va antes, el navegador no devuelve el foco al botón
-          else setOpen(false);
+          else {
+            const inside = panel.current?.contains(document.activeElement);
+            if (drawer && (inside || document.activeElement === document.body))
+              button.current?.focus({ preventScroll: true });
+            setOpen(false);
+          }
         }}
-        className="wiki-float text-wiki-text @container/panel fixed inset-x-0 top-auto bottom-0 max-h-[85dvh] w-full overflow-y-auto outline-none max-md:rounded-b-none max-md:pb-[env(safe-area-inset-bottom)] max-md:backdrop:bg-black/50 md:right-auto md:w-88"
+        className={`wiki-float text-wiki-text @container/panel fixed inset-x-0 top-auto bottom-0 w-full overflow-y-auto outline-none max-md:rounded-b-none max-md:pb-[env(safe-area-inset-bottom)] md:w-88 ${
+          drawer
+            ? "max-md:max-h-[76dvh] md:top-3 md:right-3 md:bottom-3 md:left-auto md:h-auto"
+            : "max-h-[85dvh] max-md:backdrop:bg-black/50 md:right-auto"
+        }`}
       >
         {open && (
           <div className="touch-form flex flex-col gap-2 p-3">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-[15px] font-bold">{title}</p>
+              <p className="min-w-0 truncate text-[15px] font-bold">{title}</p>
               <button
                 type="button"
                 popoverTarget={id}

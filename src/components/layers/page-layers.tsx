@@ -99,7 +99,7 @@ export function PageLayers(props: Props) {
     elsewhere.layers.length > 0 || elsewhere.notes.length > 0 || !!elsewhere.scopes?.length;
   if (!scopes?.length && layers.length === 0 && notes.length === 0 && !table) return null;
   return (
-    <section aria-label={t.title} className="mt-8 flex flex-col gap-3">
+    <section aria-label={t.title} className="flex flex-col gap-3">
       <Group {...props} {...here} compose={table !== null} />
       {hasElsewhere && (
         <details className="group">
@@ -256,13 +256,13 @@ function GmLayers({
         );
       })}
       {missing.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-wiki-muted text-xs">{t.addLayer}</span>
+        <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5">
+          <span className="t-label mr-1">{t.addLayer}</span>
           {missing.map((scope) => (
             <button
               key={scope.id}
               type="button"
-              className="btn btn-ghost btn-sm max-w-full"
+              className="btn btn-quiet btn-sm max-w-full px-2"
               onClick={() => setAdding(scope.id)}
             >
               <PlusIcon size={14} className="shrink-0" />
