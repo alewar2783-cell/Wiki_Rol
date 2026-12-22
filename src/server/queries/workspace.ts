@@ -153,6 +153,7 @@ export async function getWorkspaceCards({
     title: sheet.character,
     kind: "sheet",
     note: sheet.playthrough,
+    ...(editing && sheet.pageId ? { pageId: sheet.pageId } : {}),
   });
   // «Ver como…»: la lista de mapas llega con los permisos del GM, así que no se muestra mapa por
   // mapa (solo el acceso a «Mapas», que ya filtra la base): así no asoma nada que el jugador no vea
