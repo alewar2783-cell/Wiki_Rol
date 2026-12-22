@@ -115,12 +115,12 @@ select is((select count(*) from public.world_items where name = 'Reliquia de pru
 
 -- ── Quién la ve ──────────────────────────────────────────────────────
 select pg_temp.as_admin();
-update public.sheet_modules set visibility = 'public' where key = 'objetos' and sheet_id = pg_temp.lyra();
+update public.sheet_modules set is_public = true where key = 'objetos' and sheet_id = pg_temp.lyra();
 select pg_temp.as_bruno();
 select is(public.get_sheet_items(pg_temp.lyra()) -> 'options' -> 'graded', '["Reliquia"]'::jsonb,
   'un compañero recibe solo los tipos que ya ve en la tabla: el Orbe no se nombra');
 select pg_temp.as_admin();
-update public.sheet_modules set visibility = 'private' where key = 'objetos' and sheet_id = pg_temp.lyra();
+update public.sheet_modules set is_public = false where key = 'objetos' and sheet_id = pg_temp.lyra();
 select pg_temp.as_bruno();
 select ok(coalesce(public.get_sheet_items(pg_temp.lyra())::text, '') not like '%Reliquia%', 'con la tabla privada no le llega nada');
 select pg_temp.act_as('44444444-4444-4444-4444-444444444444');
