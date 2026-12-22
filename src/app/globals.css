@@ -7,6 +7,8 @@
 */
 @custom-variant pane-sm (@container panel (width >= 30rem));
 @custom-variant pane-md (@container panel (width >= 34rem));
+/* Dos columnas en una notebook de 1280 px con las listas abiertas (bestiario) */
+@custom-variant pane-duo (@container panel (width >= 40rem));
 @custom-variant pane-lg (@container panel (width >= 48rem));
 @custom-variant pane-xl (@container panel (width >= 64rem));
 
@@ -391,6 +393,24 @@ body::after {
   .block-row-root {
     margin-left: -2.5rem;
     column-gap: 0.5rem;
+  }
+}
+
+/* Formularios compactos (cabecera y herramientas del GM): una lista con opciones largas no se sale de su columna y, con el
+   dedo, todo lo que se toca mide 44 px de alto */
+.touch-form select {
+  max-width: 100%;
+}
+@media (pointer: coarse) {
+  .touch-form
+    :is(
+      button,
+      select,
+      summary,
+      label:has(> input:is([type="radio"], [type="checkbox"], [type="file"])),
+      input:not([type="radio"], [type="checkbox"], [type="file"], [type="hidden"])
+    ) {
+    min-height: 2.75rem;
   }
 }
 

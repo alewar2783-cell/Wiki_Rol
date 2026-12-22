@@ -86,3 +86,14 @@ export async function deleteNote(worldSlug: string, noteId: string): Promise<Res
   const { error } = await supabase.rpc("delete_page_note", { p_note_id: noteId });
   return error ? translate(error.code) : done();
 }
+
+/** El GM suma el texto de una nota a la capa de esa partida (nace oculta si no existía). */
+export async function addNoteToLayer(worldSlug: string, noteId: string): Promise<Result> {
+  if (!idInput.safeParse(noteId).success) return fail(t.invalid);
+  const world = await writableWorld(worldSlug);
+  if (!world || world.myRole !== "gm") return fail(t.notAllowed);
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("add_note_to_layer", { p_note_id: noteId });
+  if (error?.code === "54000") return fail(t.layerFull);
+  return error ? translate(error.code) : done();
+}

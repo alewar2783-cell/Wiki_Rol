@@ -121,7 +121,9 @@ export async function getMapData(worldSlug: string, mapId: string): Promise<MapD
     pages: new Map(
       [...pages].map(([id, row]) => {
         const icon = parsePageIcon(row.icon);
-        return [id, { icon: icon.kind === "emoji" ? icon.text : null }];
+        // Una imagen no entra en un pin: queda el ícono genérico
+        const drawable = icon.kind === "emoji" || icon.kind === "gallery";
+        return [id, { icon: drawable ? row.icon : null }];
       }),
     ),
     maps,

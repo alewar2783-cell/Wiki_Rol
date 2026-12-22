@@ -2,14 +2,15 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
   choosePlaythrough,
   closeDice,
-  openBar,
   createPageFromList,
+  openBar,
   openDice,
   openNow,
-  openStats,
   openSheet,
+  openStats,
   openWikiList,
   playAs,
+  revealToCurrent,
   sheetHref,
   signIn,
   watchLeaks,
@@ -373,7 +374,7 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   // F8b: la lista de mapas solo trae el visible y el mapa deja los pines ocultos como «???», sin destino
   await page.goto("/w/eldoria/mapas");
   await expect(page.getByRole("heading", { name: "Mapas", level: 1 })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Mapa de Eldoria" })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "Mapa de Eldoria" })).toBeVisible();
   await page.goto(VISIBLE_MAP);
   await expect(page.getByRole("region", { name: "Mapa: Mapa de Eldoria" })).toBeVisible();
   await expect(page.locator(".wiki-map-pin__label", { hasText: "Capitana Vesna" })).toBeVisible();
@@ -1053,8 +1054,7 @@ test("DoD v1.0: una noche de partida con diario, solicitudes y avisos, sin fugas
   await gm.getByRole("menu").getByRole("radio", { name: "Oculto (solo tú)" }).check();
   await gm.mouse.click(700, 700); // fuera del menú (en el contenido): se cierra
   await expect(shown(gm).getByText("Autoguardado", { exact: true })).toBeVisible();
-  await gm.getByRole("button", { name: "Revelar a la partida en curso (Los Lobos)" }).click();
-  await expect(gm.getByText("Ya está revelada a Los Lobos")).toBeVisible();
+  await revealToCurrent(gm);
 
   // 3. Bruno y Ana ven la página, pero no el secreto
   for (const player of [ana, bruno]) {
@@ -1161,7 +1161,11 @@ test("control: el GM sí recibe los CANARIO (el detector funciona)", async ({ pa
   await expect(page.getByRole("heading", { name: "Capitana Vesna", level: 1 })).toBeVisible();
   // F5.2: el GM ve la ficha entera, y la fórmula con la Corrupción calculada (10 − 4)
   await page.goto("/w/eldoria/fichas");
-  await page.getByRole("region", { name: "Los Lobos" }).getByRole("link", { name: "Lyra" }).click();
+  await page
+    .getByRole("main")
+    .getByRole("region", { name: "Los Lobos" })
+    .getByRole("link", { name: "Lyra" })
+    .click();
   await openNow(page);
   await openStats(page);
   await expect(

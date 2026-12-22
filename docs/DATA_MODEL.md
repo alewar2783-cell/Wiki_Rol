@@ -154,7 +154,7 @@ PK `(playthrough_id, expansion_id)`. Check (trigger): la expansión debe estar h
 | `role` | `lore` \| `character_identity` \| `character_sheet` \| `journal` \| `journal_entry` \| `session_summary` \| `playthrough_notes` |
 | `participation_id` | para `character_sheet`, `journal`, `journal_entry` |
 | `title`, `aliases text[]` | |
-| `icon` | emoji (hasta 16 letras) o `asset:<uuid>` de una imagen del mismo mundo (THEME-05); lo comprueba `pages_icon_check`. Se pide la imagen por `/w/<slug>/imagen/<id>` |
+| `icon` | uno de la galería (`icon:<clave>`, claves en `src/lib/theme/page-icon-gallery.ts`), un emoji (hasta 16 letras) o `asset:<uuid>` de una imagen del mismo mundo (THEME-05); lo comprueba `pages_icon_check`. Se pide la imagen por `/w/<slug>/imagen/<id>` |
 | `cover_asset_id` | |
 | `collection_id → collections` | null si no es entrada de colección |
 | `template_id → templates` | origen (informativo) |
@@ -540,6 +540,23 @@ Ninguna tabla nueva ni columna nueva: dos funciones de lectura. Migración `supa
 **`list_player_dungeons(p_playthrough_id uuid) returns table (id uuid, name text)`** — mismas reglas de permiso; las mazmorras del mundo de la partida con alguna casilla visible.
 
 Dos ayudantes internos (`dungeon_player_access`, `dungeon_floor_visible`) sin `execute` para nadie desde afuera. Los avisos del tiempo real son los `dungeon_events` de la 2a (quienes juegan en la partida ya los leen; no traen datos). Una sala revelada y tapada en parte con el pincel manda su rectángulo, nombre y texto completos mientras tenga una casilla visible. Tipos en `src/lib/database.types.ts`; la forma del JSON se comprueba además con zod en `src/lib/dungeons/player-parse.ts`.
+
+### 3.9g Bestiario por piezas (solo del GM)
+
+Migración `supabase/migrations/20261225120000_bestiary.sql`; pruebas `supabase/tests/bestiary.test.sql`. Una criatura armada **nunca se guarda**: se guarda la receta (qué piezas usa) y se calcula al mostrarla, así cambiar una pieza actualiza todo lo que la usa.
+
+| Tabla | Para qué |
+|---|---|
+| `bestiary_pieces` | Las siete clases de pieza en una sola tabla: `kind` (`species`, `modifier`, `gear`, `material`, `ability`, `type`, `group`), `name`, `data` (jsonb, hasta 12 000 bytes; su forma por clase está en `src/lib/bestiary/schema.ts`), `origin` (`base` u `own`) y `base_key` (cuál es de la base de fábrica: cargarla otra vez no la repite), `starred`, `hidden` (fuera del armador; **no** es visibilidad de jugadores), `position` y `deleted_at`. |
+| `bestiary_recipes` | Lo guardado en «Mis combinaciones»: `kind` `combo` (una receta) o `group` (hasta 20 renglones con cantidad), `name` (vacío en una combinación: el nombre se arma solo), `data` (hasta 24 000 bytes) y `deleted_at`. |
+
+- **Límites por mundo** (disparador `bestiary_check_limit`, error `54000`), para cuidar el plan gratuito.
+- **Referencias blandas:** los ids dentro de `data` no tienen clave foránea. Borrar una pieza no toca nada más: lo que la nombraba la saltea y la app avisa antes dónde se usa. «Deshacer» la trae de vuelta con todo en su lugar.
+- **La cuenta** (`src/lib/bestiary/calc.ts`): especie, después multiplicar, sumar y fijar; se redondea una sola vez al final. El material multiplica lo bueno del equipo y deja igual lo malo.
+- **La dificultad** (`src/lib/bestiary/difficulty.ts`) tampoco se guarda: es una fórmula ajustada al motor de combate, y `difficulty.test.ts` avisa si deja de ordenar igual que él. En la galería compara contra un personaje; en el armador, contra el grupo.
+- **Base de fábrica:** `src/lib/bestiary/factory-base.json`, en el repo; la carga el GM con «Empezar con la base». No viaja con la migración.
+- **Exportación:** las dos tablas salen en el `.zip` del mundo.
+- **Volver atrás la migración:** `drop table public.bestiary_recipes, public.bestiary_pieces; drop function public.bestiary_check_limit();` (se pierde lo cargado en el bestiario y nada más: ninguna otra tabla las nombra).
 
 ### 3.10 Calendarios y líneas de tiempo
 

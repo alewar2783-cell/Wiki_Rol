@@ -1,5 +1,12 @@
 import { type Browser, type CDPSession, expect, type Page, test } from "@playwright/test";
-import { createPageFromList, PASSWORD, playAsLyra, playLosLobos, shown } from "./helpers";
+import {
+  createPageFromList,
+  PASSWORD,
+  playAsLyra,
+  playLosLobos,
+  revealToCurrent,
+  shown,
+} from "./helpers";
 
 // El editor de páginas (bloques tipo Notion): arrastrar, formatos, menú «+»/«/», tablas y código, en
 // el escritorio y en el celular (375 px, con el dedo). Cada prueba crea su propia página.
@@ -36,7 +43,11 @@ const texts = async (page: Page) =>
 async function typeBlocks(page: Page, lines: string[]) {
   await shown(page).locator("[contenteditable=true]").first().click();
   for (const [index, line] of lines.entries()) {
-    if (index > 0) await page.keyboard.press("Enter");
+    if (index > 0) {
+      await page.keyboard.press("Enter");
+      // el robot escribe más rápido de lo que el foco pasa al bloque nuevo (igual que en el canario)
+      await expect(page.locator("[contenteditable=true]:focus")).toHaveText("");
+    }
     await page.keyboard.type(line);
   }
   await expect(shown(page).getByText("Autoguardado", { exact: true })).toBeVisible();
@@ -120,6 +131,8 @@ test("Celular (375 px): arrastrar el asa con el dedo mueve el bloque y la barra 
   await expect(handle).toBeVisible();
   expect((await handle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 
+  // como haría una persona: se desplaza hasta el bloque (al entrar queda debajo de la barra fija de abajo)
+  await handle.evaluate((element) => element.scrollIntoView({ block: "center" }));
   const cdp = await context.newCDPSession(gm);
   const grip = (await handle.boundingBox())!;
   const first = (await rows(gm).nth(0).boundingBox())!;
@@ -174,19 +187,25 @@ test("Formatos: negrita, color, resaltado y tamaño del tema; el jugador los ve 
       var: getComputedStyle(document.documentElement).getPropertyValue("--wiki-danger").trim(),
       hasHighlight: !!highlight,
       large: !!element.closest(".fmt-size-large"),
-      inlineStyle: element.closest("[style]")?.getAttribute("style") ?? null,
+      // (solo dentro del editor: el marco de la página sí usa estilos para repartir el espacio)
+      inlineStyles: (() => {
+        const root = element.closest(".tiptap");
+        const around: Element[] = [...element.querySelectorAll("*")];
+        for (let el: Element | null = element; el && el !== root; el = el.parentElement)
+          around.push(el);
+        return around.flatMap((el) => el.getAttribute("style") ?? []);
+      })(),
     };
   });
   expect(styles.color).not.toBeNull();
   expect(styles.hasHighlight).toBe(true);
   expect(styles.large).toBe(true);
-  expect(styles.inlineStyle).toBeNull();
+  expect(styles.inlineStyles).toEqual([]);
   await expect(shown(gm).getByText("Autoguardado", { exact: true })).toBeVisible();
 
   // el GM lo revela a la partida y Ana lo ve, formateado y sin controles de edición
   const url = gm.url();
-  await gm.getByRole("button", { name: "Revelar a la partida en curso (Los Lobos)" }).click();
-  await expect(gm.getByText("Ya está revelada a Los Lobos")).toBeVisible();
+  await revealToCurrent(gm);
   const ana = await person(browser, "ana@wiki.local");
   await ana.goto("/w/eldoria");
   await playAsLyra(ana);

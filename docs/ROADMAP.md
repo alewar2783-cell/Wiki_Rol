@@ -27,6 +27,7 @@
 8. **Error en mapas** al borrar una partida nombrada en una audiencia (el PR 72 lo arregló en el resto). `maps` es intocable: necesita permiso del usuario.
 9. **F13, resto:** instrucciones para IAs (AI-07), solicitudes de conocimiento redactadas por la IA (REQ-07), exportar a bóveda Obsidian (AI-08) y leer toda la wiki.
 10. **Errores visibles:** hecho en el PR 88 (ver «Hecho»). Queda el historial de más de una hora (Vercel gratis guarda 1 hora; Sentry solo si no pide tarjeta) y las unas 80 lecturas sin cubrir (ver Rendimiento y deuda técnica). Pendiente chico: `readOrThrow` (`src/server/read.ts`) trata `42501` y `PGRST301` como lectura vacía sin dejar registro.
+11. **Portada de una página común** (PG-01): hoy solo la tiene la ficha de un personaje (`characters.cover_asset_id`). Una página guarda ícono e imágenes de la Infobox. Falta una migración: columna `pages.cover_asset_id` (imagen del mismo mundo), sumarla a `can_read_asset` y a `get_page_view`, con pgTAP. El lugar ya está: el botón de imagen de la cabecera.
 
 Según lo que pida la mesa: plantillas de ejemplo (TPL-05), presets de tema, importador de Obsidian (IMP-01), otras notaciones de dados (DICE-02b), audio para todos (AUD-05), relaciones bidireccionales (DB-05), vista de sesión (SES-04), expansiones que cambian información (EXP-09, pregunta X-07), y el simulador de combate: la 2b (Lazo curativo y Maná del invocado) espera las pruebas del usuario; de las partes 3 y 4 están «Comparar» (dos variantes, muchas peleas) y «Guardadas» (solo en el navegador); falta la calculadora rápida y guardar en la base.
 A futuro: **varios DM por mundo** (hoy el índice `world_members_one_gm` lo impide a propósito); **DM desconocidos con su propia copia** (repo nuevo con un solo commit, licencia, guía de instalación desde cero, revisión de seguridad completa).
@@ -85,6 +86,7 @@ A futuro: **varios DM por mundo** (hoy el índice `world_members_one_gm` lo impi
 | **Errores visibles:** `error.tsx`, registro y lecturas principales que ya no ignoran fallos | 88 | 2026-12-19 |
 | **Ficha con IA, PR 1 de la spec:** formato, validador y descarga | 90 | 2026-12-19 |
 | **Menos minutos de CI:** un PR que solo toca `docs/` ya no los gasta | 91 | 2026-12-19 |
+| **Bestiario por piezas, PR 1 de 2** (pedido 2026-12-21): piezas propias, armador, combinaciones y grupos, y «Probar en el Simulador». Falta: «Poner en la partida» | _(en su rama)_ | 2026-12-21 |
 
 ---
 

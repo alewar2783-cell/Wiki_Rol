@@ -5,6 +5,7 @@ import {
   createMap,
   createPageFromList,
   editPanel,
+  openPageMenu,
   person,
   placePin,
   playAs,
@@ -12,6 +13,7 @@ import {
   playLosLobos,
   region,
   removeMap,
+  revealToCurrent,
   shown,
   startEditing,
   stopEditing,
@@ -184,6 +186,7 @@ async function savedPins(ana: Page, name: string, labels: string[]) {
 /** Manda la página a la papelera (nada queda en el árbol de la base local). */
 async function trashPage(gm: Page, url: string) {
   await gm.goto(url);
+  await openPageMenu(gm, "Más ajustes");
   await gm.getByRole("button", { name: "Mandar a la papelera" }).click();
   await expect(gm).not.toHaveURL(url);
 }
@@ -308,8 +311,7 @@ test("Niebla: el bloque «Mapa» de una página muestra la niebla a Ana", async 
   await expect(region(shown(gm), name)).toBeVisible();
   await expect(fogLayer(shown(gm), name)).toHaveCount(1);
   await expect(shown(gm).getByText("Autoguardado", { exact: true })).toBeVisible();
-  await gm.getByRole("button", { name: "Revelar a la partida en curso (Los Lobos)" }).click();
-  await expect(gm.getByText("Ya está revelada a Los Lobos")).toBeVisible();
+  await revealToCurrent(gm);
 
   // Ana, en la página: el mapa lleva la niebla y solo el pin de la zona revelada
   await ana.goto(pageUrl);

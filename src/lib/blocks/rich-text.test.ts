@@ -17,6 +17,15 @@ describe("mención", () => {
     );
   });
 
+  it("con un ícono de la galería lleva su dibujo; con una clave desconocida, solo el título", () => {
+    const known = html({ page_id: "p1", title: "Puerto Niebla", icon: "icon:puerto" });
+    expect(known).toMatch(/<svg[^>]*class="mention-icon"/);
+    expect(known).toMatch(/<use href="\/iconos-pagina\.svg\?v=[0-9a-f]+#puerto"/);
+    const unknown = html({ page_id: "p1", title: "Puerto Niebla", icon: "icon:nada" });
+    expect(unknown).toContain(">Puerto Niebla<");
+    expect(unknown).not.toContain("icon:");
+  });
+
   it("una mención a un bloque enlaza a ese bloque: «Aldric › Trasfondo» (F6.5)", () => {
     const out = html({ page_id: "p1", title: "Aldric", block_id: "b1", block_label: "Trasfondo" });
     expect(out).toContain('href="/w/eldoria/p/p1#b-b1"');

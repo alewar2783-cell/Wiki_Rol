@@ -5,12 +5,14 @@ import {
   createPageFromList,
   editPanel,
   mapFile,
+  openPageMenu,
   person,
   placePin,
   playAsLyra,
   playLosLobos,
   region,
   removeMap,
+  revealToCurrent,
   shown,
   solidPng,
   startEditing,
@@ -92,6 +94,7 @@ async function pageWithImage(gm: Page, title: string) {
 /** Manda la página a la papelera (nada queda en el árbol de la base local). */
 async function trashPage(gm: Page, url: string) {
   await gm.goto(url);
+  await openPageMenu(gm, "Más ajustes");
   await gm.getByRole("button", { name: "Mandar a la papelera" }).click();
   await expect(gm).not.toHaveURL(url);
 }
@@ -313,7 +316,7 @@ test("Editor de imágenes: editar una capa del mapa cambia solo el archivo de es
 
   // Un pin y una capa translúcida
   await startEditing(gm);
-  await placePin(gm, name, -150, -80, "Atalaya");
+  await placePin(gm, name, -60, -80, "Atalaya");
   const panel = editPanel(gm);
   await panel.getByRole("tab", { name: "Capas" }).click();
   const form = panel.getByRole("form", { name: "Añadir capa" });
@@ -382,7 +385,7 @@ test("Editor de imágenes: aplicar un filtro a la base de un mapa no mueve los p
   const baseSrc = (await baseImage.getAttribute("src"))!;
 
   await startEditing(gm);
-  await placePin(gm, name, -150, -80, "Atalaya");
+  await placePin(gm, name, -60, -80, "Atalaya");
   const pin = region(gm, name).locator(".wiki-map-pin", { hasText: "Atalaya" });
   await editPanel(gm).getByRole("tab", { name: "Ajustes" }).click();
   await expect(baseImage).toBeVisible();
@@ -446,8 +449,7 @@ test("Editor de imágenes: Ana ve la imagen nueva pero no el botón, y ni ella n
   await expect(shown(gm).getByText("Autoguardado", { exact: true })).toBeVisible();
   await playLosLobos(gm);
   await gm.goto(pageUrl);
-  await gm.getByRole("button", { name: "Revelar a la partida en curso (Los Lobos)" }).click();
-  await expect(gm.getByText("Ya está revelada a Los Lobos")).toBeVisible();
+  await revealToCurrent(gm);
   const editedFile = fileOf(await blockImage(gm).getAttribute("src"));
 
   // Ana: ve la imagen editada, sin botones del editor

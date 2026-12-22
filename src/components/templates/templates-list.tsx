@@ -3,7 +3,9 @@
 import { FileTextIcon } from "@/components/icons/file-text";
 import { TrashIcon } from "@/components/icons/trash";
 import { useState, useTransition } from "react";
+import { PageIconInWorld } from "@/components/pages/page-icon-in-world";
 import { es } from "@/i18n/es";
+import { hasPageIcon } from "@/lib/theme/page-icon";
 import { deleteTemplate, renameTemplate } from "@/server/actions/templates";
 
 // Ajustes del mundo: las plantillas (cambiar el nombre o borrarlas). Se crean desde una página.
@@ -26,7 +28,11 @@ export function TemplatesList({
         {templates.map((template) => (
           <li key={template.id} className="flex items-center gap-2">
             <span aria-hidden className="flex w-5 justify-center">
-              {template.icon ?? <FileTextIcon size={16} className="text-wiki-muted" />}
+              {hasPageIcon(template.icon) ? (
+                <PageIconInWorld icon={template.icon} />
+              ) : (
+                <FileTextIcon size={16} className="text-wiki-muted" />
+              )}
             </span>
             <input
               key={template.name}

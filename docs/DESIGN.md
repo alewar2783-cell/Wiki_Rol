@@ -180,7 +180,7 @@ Derivadas (capa 2, `theme-tokens.css`; se recalculan dentro de `[data-theme-scop
 
 ### 3.2f Grafo de conexiones (F10a)
 - **Pantalla «Grafo»** (`/w/<slug>/grafo`, entrada en la barra lateral): barra de filtros arriba (colecciones, «Menciones» y «Relaciones», «Mostrar páginas sin conexiones», «Ver como lista» y, solo con una página enfocada, los chips de **saltos** 1–3) y el lienzo debajo. El estado vive en la dirección (`c`, `foco`, `saltos`, `huerfanas`), así que se puede compartir.
-- **Nodos:** círculo con el **ícono de la página** (emoji o imagen de F7), borde con el **color de su colección** y **tamaño de 24 a 56 px** según la raíz cuadrada de sus conexiones. Los colores salen de los tokens `--wiki-*` del tema; el color de cada colección es una función pura del orden y del tema con **contraste mínimo 3:1** contra el fondo (probado). Si el ícono no carga, queda el círculo de color.
+- **Nodos:** círculo con el **ícono de la página** (de la galería, imagen o emoji), borde con el **color de su colección** y **tamaño de 24 a 56 px** según la raíz cuadrada de sus conexiones. Los colores salen de los tokens `--wiki-*` del tema; el color de cada colección es una función pura del orden y del tema con **contraste mínimo 3:1** contra el fondo (probado). Si el ícono no carga, queda el círculo de color.
 - **Aristas:** **mención** = línea fina gris, sin flecha; **relación** = línea sólida más gruesa, con flecha y el nombre de la propiedad como etiqueta. Varias menciones entre las mismas dos páginas se dibujan como una sola línea. La **conexión manual** (F10b) es una línea con color propio (los 8 de los pines de mapa, en hex fijos), etiqueta y flecha opcional; punteada si solo la ve el GM.
 - **Disposición:** `fcose`, sin animación (`animate: false`, siempre: con animación, tildar dos filtros muy seguido dejaba el grafo sin terminar) y con calidad «draft» por encima de 300 nodos. Desde la F10b los nodos fijados (borde más grueso) se quedan en su lugar y el resto se acomoda alrededor; fijar, o conectar dos nodos ya dibujados, no reacomoda lo que está en pantalla. El grafo local ignora las posiciones.
 - **Ratón:** pasar sobre un nodo muestra la **vista previa** de la página (la misma tarjeta de las menciones, `role="tooltip"`); el clic abre la página. **Celular:** un toque selecciona el nodo y abre una **tarjeta** (`role="dialog"`) con la vista previa y un botón **«Abrir página»**. Pan y zoom con los dedos.
@@ -296,6 +296,7 @@ Críticos/pifias resaltados con `--wiki-success`/`--wiki-danger`. **Las tiradas 
 │ ⚡ Revelar a la partida en curso (Los Lobos)│
 └───────────────────────────────────────────┘
 ```
+- **Cabecera de página (GM):** el ícono es un botón que abre su selector; la etiqueta con el ojito («Oculta», «Revelada a algunos», «Visible para todos») abre la visibilidad; al lado, imagen, compartir y tres puntos (renombrar, mover, convertir, papelera). Son ventanitas `HeaderPopover` (hoja inferior en el celular). Copiar el enlace no cambia permisos y, si no la ven todos, va sin el título. Lo demás está al pie, en «Herramientas del GM», siempre cerradas al llegar y en dos columnas.
 - Las audiencias se muestran como chips con ícono: 📜 campaña, ⚔ partida, 🧝 personaje (todas sus partidas), 🧝· personaje en partida.
 - **"Ver como…"**: banda superior de color fija `Viendo como Lyra (Ana) — [Salir]`; edición deshabilitada.
 - Para jugadores no existe ningún indicador de que haya algo oculto (nada de "contenido oculto aquí"), salvo los `???` de menciones y breadcrumbs (S-02).
@@ -366,7 +367,7 @@ Cuando el jugador ve algo gracias a otra de sus participaciones (otro personaje,
 - **UI de la app:** Phosphor 2.1.1 (MIT), grosor normal; la versión rellena (`…FillIcon`) marca lo elegido y va en los pines. **Sin emojis en la interfaz** (los que alguien ponga en su contenido se respetan).
 - Cada ícono es un archivo de `src/components/icons/`, generado. Para sumar uno: agregar su nombre a `scripts/iconos/lista.json` y correr `scripts/iconos/generar.mjs`. No instalar `@phosphor-icons/react` (trae los seis grosores de cada uno).
 - Sin etiqueta, el ícono es decorativo (`aria-hidden`); un botón de solo ícono lleva su `aria-label`.
-- **Contenido de rol:** set de íconos temáticos ❓ (propuesta: game-icons.net, CC BY 3.0, con atribución en "Acerca de") + emojis + imágenes subidas.
+- **Ícono de una página:** galería de 60 íconos de rol (Phosphor, grosor relleno) en Personajes, Lugares, Objetos, Criaturas y Lore, con buscador; o una imagen subida; o un emoji, detrás de «Más». Los de la galería toman el color del texto y salen de un solo archivo (`public/iconos-pagina.svg`). Para sumar uno: `scripts/iconos/galeria.json`, `src/lib/theme/page-icon-gallery.ts` y su nombre en `es.ts`, y correr el generador. Una clave guardada no se renombra ni se borra.
 - Íconos inline de páginas: 16 px (texto), 24 px (árbol), 64 px (tarjetas de galería, fallback si no hay imagen).
 
 ---

@@ -12,7 +12,9 @@ import { PlusIcon } from "@/components/icons/plus";
 import { TrashIcon } from "@/components/icons/trash";
 import { UsersThreeIcon } from "@/components/icons/users-three";
 import { RenamePageForm } from "@/components/pages/rename-page-form";
+import { PageIconView } from "@/components/pages/page-icon-view";
 import { CardThumb } from "@/components/panels/card-icon";
+import { hasPageIcon } from "@/lib/theme/page-icon";
 import { IconButton } from "@/components/shell/ui";
 import { es } from "@/i18n/es";
 import { stepPosition } from "@/lib/wiki/sections";
@@ -140,7 +142,13 @@ export function WikiHome({
               className={`bg-wiki-control text-wiki-muted aspect-video place-items-center bg-cover bg-center sm:grid ${one.image ? "grid" : "hidden"}`}
               style={one.image ? { backgroundImage: `url("${one.image}")` } : undefined}
             >
-              {!one.image && <FolderIcon size={30} />}
+              {one.image ? null : hasPageIcon(one.icon) ? (
+                <span className="text-[30px] leading-none">
+                  <PageIconView icon={one.icon} worldSlug={worldSlug} size="40px" />
+                </span>
+              ) : (
+                <FolderIcon size={30} />
+              )}
             </span>
           );
           if (!edit) {

@@ -1,6 +1,6 @@
 import { es } from "@/i18n/es";
 import { HIDDEN_LABEL } from "@/lib/hidden-label";
-import { parsePageIcon } from "@/lib/theme/page-icon";
+import { galleryIconHref, parsePageIcon } from "@/lib/theme/page-icon";
 import type { MapPin, PinTarget, RawPin } from "./types";
 
 // Pines de un mapa (F8b): claves de íconos y colores, coordenadas y el HTML del marcador.
@@ -92,7 +92,7 @@ export type PinHtmlInput = {
   label: string;
   icon: PinIconKey;
   color: PinColorKey;
-  /** El ícono de la página destino (solo se usa con el ícono «page» y si es un emoji). */
+  /** El ícono de la página destino (solo se usa con el ícono «page» y si es un emoji o uno de la galería). */
   pageIcon: string | null;
   href: string | null;
   mentionId: string | null;
@@ -109,7 +109,12 @@ export function pinHtml(pin: PinHtmlInput): string {
   const ink = DARK_INK.has(pin.color) ? "#1a1a1a" : "#ffffff";
 
   const pageIcon = pin.icon === "page" ? parsePageIcon(pin.pageIcon) : null;
-  const glyph = pageIcon?.kind === "emoji" ? escapeHtml(pageIcon.text) : pin.iconSvg;
+  const glyph =
+    pageIcon?.kind === "emoji"
+      ? escapeHtml(pageIcon.text)
+      : pageIcon?.kind === "gallery"
+        ? `<svg width="16" height="16" aria-hidden="true"><use href="${galleryIconHref(pageIcon.key)}"/></svg>`
+        : pin.iconSvg;
 
   const label = pin.label
     ? `<span class="wiki-map-pin__label">${escapeHtml(pin.label)}</span>`

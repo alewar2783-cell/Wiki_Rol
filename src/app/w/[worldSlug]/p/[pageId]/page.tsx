@@ -1,9 +1,7 @@
-import { EyeIcon } from "@/components/icons/eye";
 import { FileTextIcon } from "@/components/icons/file-text";
 import { FlagIcon } from "@/components/icons/flag";
 import { FolderIcon } from "@/components/icons/folder";
 import { IdentificationCardIcon } from "@/components/icons/identification-card";
-import { LockSimpleIcon } from "@/components/icons/lock-simple";
 import { NotebookIcon } from "@/components/icons/notebook";
 import { WarningIcon } from "@/components/icons/warning";
 import type { Metadata } from "next";
@@ -33,11 +31,10 @@ import { getPageLayers, getPageNotes } from "@/server/queries/layers";
 import { InfoboxView } from "@/components/infobox/infobox-view";
 import { AliasesForm } from "@/components/pages/aliases-form";
 import { CreatePageForm } from "@/components/pages/create-page-form";
+import { GmTools, GmToolsColumn, GmToolsGroup } from "@/components/pages/gm-tools";
+import { PageHeaderTools, PageIconButton } from "@/components/pages/page-header-tools";
+import { PageIconView } from "@/components/pages/page-icon-view";
 import { moveTargets } from "@/lib/tree-move";
-import { MovePageForm } from "@/components/pages/move-page-form";
-import { PageIconForm } from "@/components/pages/page-icon-form";
-import { RenamePageForm } from "@/components/pages/rename-page-form";
-import { TrashPageButton } from "@/components/pages/trash-page-button";
 import { AddToTimeline } from "@/components/timeline/add-from-page";
 import { PagePlaythroughEvents } from "@/components/timeline/page-playthrough-events";
 import { getPageTimelineEvents } from "@/server/queries/timelines";
@@ -45,9 +42,7 @@ import { ExpansionBadge, ExpansionSelect } from "@/components/expansions/expansi
 import { ScopeSelect } from "@/components/pages/scope-select";
 import { DefaultTemplateSelect } from "@/components/templates/default-template-select";
 import { SaveAsTemplate } from "@/components/templates/save-as-template";
-import { VisibilityEditor } from "@/components/pages/visibility-editor";
 import { es } from "@/i18n/es";
-import { setPageKind } from "@/server/actions/pages";
 import {
   getAudienceOptions,
   getPageAliases,
@@ -74,6 +69,7 @@ import { createSupabaseServerClient } from "@/server/supabase";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldBySlug, getWorldContext } from "@/server/queries/worlds";
 import { pageHref } from "@/lib/page-path";
+import { hasPageIcon } from "@/lib/theme/page-icon";
 import { CanonicalPagePath } from "@/components/pages/canonical-page-path";
 
 const emptyAudiences = { campaigns: [], playthroughs: [], characters: [], participations: [] };
@@ -329,6 +325,17 @@ async function PageContent({
   const children = (node?.children ?? []).filter(
     (child) => !collectionId || child.collectionId !== collectionId,
   );
+  const pageIcon = hasPageIcon(page.icon) ? (
+    <span className="text-wiki-decor grid shrink-0 place-items-center text-[28px] leading-none">
+      <PageIconView icon={page.icon} worldSlug={world.slug} size="36px" />
+    </span>
+  ) : journal ? (
+    <NotebookIcon size={28} className="text-wiki-decor shrink-0" />
+  ) : page.kind === "folder" ? (
+    <FolderIcon size={28} className="text-wiki-decor shrink-0" />
+  ) : (
+    <FileTextIcon size={28} className="text-wiki-muted shrink-0" />
+  );
   // Tras restaurar una versión, el editor empieza de cero con lo que trae el servidor
   const lastRestore = history.points.find((point) => point.kind === "restore")?.id ?? "";
 
@@ -364,30 +371,27 @@ async function PageContent({
         ))}
       </nav>
 
-      <header className="flex items-center gap-3">
-        {journal ? (
-          <NotebookIcon size={28} className="text-wiki-decor" />
-        ) : page.kind === "folder" ? (
-          <FolderIcon size={28} className="text-wiki-decor" />
-        ) : (
-          <FileTextIcon size={28} className="text-wiki-muted" />
-        )}
-        {/* El diario, con la letra de siempre (Cinzel lo pone todo en mayúsculas) */}
-        <h1
-          className={`${journal ? "" : "font-display "}text-wiki-title text-3xl font-bold pane-md:text-4xl`}
-        >
-          {page.title}
-        </h1>
-        {page.visibility === "gm" && (
-          <span className="flex items-center gap-1 rounded-full border border-[var(--vis-gm)] px-2 py-0.5 text-xs text-[var(--vis-gm)]">
-            <LockSimpleIcon size={12} /> {es.pages.badgeGm}
-          </span>
-        )}
-        {page.visibility === "custom" && (
-          <span className="flex items-center gap-1 rounded-full border border-[var(--vis-custom)] px-2 py-0.5 text-xs text-[var(--vis-custom)]">
-            <EyeIcon size={12} /> {es.pages.badgeCustom}
-          </span>
-        )}
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="flex min-w-0 items-center gap-3">
+          {editing ? (
+            <PageIconButton
+              worldId={world.id}
+              worldSlug={world.slug}
+              pageId={page.id}
+              icon={page.icon}
+            >
+              {pageIcon}
+            </PageIconButton>
+          ) : (
+            pageIcon
+          )}
+          {/* El diario, con la letra de siempre (Cinzel lo pone todo en mayúsculas) */}
+          <h1
+            className={`${journal ? "" : "font-display "}text-wiki-title min-w-0 text-3xl font-bold break-words pane-md:text-4xl`}
+          >
+            {page.title}
+          </h1>
+        </div>
         {/* EXP-08: contenido de una expansión */}
         {expansion && <ExpansionBadge name={expansion.name} icon={expansion.icon} />}
         {/* HIER-10: lore de una campaña o de una partida */}
@@ -398,6 +402,30 @@ async function PageContent({
               ? es.scope.campaign(badges.scope.name)
               : es.scope.playthrough(badges.scope.name)}
           </span>
+        )}
+        {/* Solo el GM editando: un jugador (o «Ver como…») no recibe ningún control ni indicio */}
+        {editing && audienceOptions && (
+          <div className="pane-md:ml-auto">
+            <PageHeaderTools
+              worldId={world.id}
+              worldSlug={world.slug}
+              page={{
+                id: page.id,
+                title: page.title,
+                kind: page.kind,
+                visibility: page.visibility ?? "gm",
+                visibleTo: page.visibleTo,
+                parentId: node?.parentId ?? null,
+              }}
+              audiences={audienceOptions}
+              currentPlaythrough={world.currentPlaythrough}
+              imageTabs={isPage ? infobox.images : null}
+              images={images}
+              sheetHref={sheetId ? `/w/${world.slug}/fichas/${sheetId}` : null}
+              moveTargets={moveTargets(tree, page.id)}
+              protectTrash={children.length > 0 || countBlocks(blocks) >= PROTECTED_BLOCKS}
+            />
+          </div>
         )}
       </header>
 
@@ -642,90 +670,76 @@ async function PageContent({
       )}
 
       {editing && audienceOptions && (
-        <section className="border-wiki-border bg-wiki-panel rounded-wiki flex flex-col gap-5 border p-4">
-          <h2 className="text-wiki-header-fg font-bold">{es.pages.gmTools}</h2>
-          <VisibilityEditor
-            key={`${page.visibility}-${page.visibleTo.join(",")}`}
-            pageId={page.id}
-            visibility={page.visibility ?? "gm"}
-            visibleTo={page.visibleTo}
-            options={audienceOptions}
-            currentPlaythrough={world.currentPlaythrough}
-          />
-          <RenamePageForm key={page.title} pageId={page.id} title={page.title} />
-          <PageIconForm
-            key={page.icon ?? ""}
-            worldId={world.id}
-            worldSlug={world.slug}
-            pageId={page.id}
-            icon={page.icon}
-          />
-          <AliasesForm key={`aliases:${aliases.join("|")}`} pageId={page.id} aliases={aliases} />
-          {!node?.collectionId && (
-            <CollectionToggle worldId={world.id} pageId={page.id} collectionId={collectionId} />
-          )}
-          {collectionId && (
-            <DefaultTemplateSelect
-              key={defaultTemplateId ?? ""}
-              collectionId={collectionId}
-              value={defaultTemplateId}
-              templates={templates}
-            />
-          )}
-          <ScopeSelect
-            key={badges.scope ? `${badges.scope.kind}:${badges.scope.id}` : "world"}
-            pageId={page.id}
-            value={badges.scope ? `${badges.scope.kind}:${badges.scope.id}` : "world"}
-            campaigns={audienceOptions.campaigns}
-            playthroughs={audienceOptions.playthroughs}
-          />
-          <ExpansionSelect
-            key={`expansion:${expansion?.id ?? ""}`}
-            target="page"
-            targetId={page.id}
-            value={expansion?.id ?? null}
-            expansions={expansions}
-          />
-          {isPage && <SaveAsTemplate pageId={page.id} title={page.title} />}
-          {/* F11b: las del diario no van a la línea de tiempo */}
-          {!journal && (
-            <AddToTimeline
-              key={`timeline:${page.id}`}
-              worldSlug={world.slug}
-              pageId={page.id}
-              pageTitle={page.title}
-            />
-          )}
-          <MovePageForm
-            worldId={world.id}
-            pageId={page.id}
-            currentParentId={node?.parentId ?? null}
-            targets={moveTargets(tree, page.id)}
-          />
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <CreatePageForm
-              worldId={world.id}
-              worldSlug={world.slug}
-              parentId={page.id}
-              templates={templates}
-              label={es.pages.newSubpage}
-            />
-            <form action={setPageKind}>
-              <input type="hidden" name="pageId" value={page.id} />
-              <input type="hidden" name="kind" value={page.kind === "folder" ? "page" : "folder"} />
-              <button type="submit" className="text-wiki-link text-xs hover:underline">
-                {page.kind === "folder" ? es.pages.toPage : es.pages.toFolder}
-              </button>
-            </form>
-            <TrashPageButton
-              pageId={page.id}
-              worldSlug={world.slug}
-              title={page.title}
-              protect={children.length > 0 || countBlocks(blocks) >= PROTECTED_BLOCKS}
-            />
-          </div>
-          {isPage && <PageHistoryPanel history={history} />}
-        </section>
+        <GmTools key={`gm:${page.id}`}>
+          <GmToolsColumn>
+            <GmToolsGroup title={es.pageHeader.groupOrganize}>
+              <AliasesForm
+                key={`aliases:${aliases.join("|")}`}
+                pageId={page.id}
+                aliases={aliases}
+              />
+              <ScopeSelect
+                key={badges.scope ? `${badges.scope.kind}:${badges.scope.id}` : "world"}
+                pageId={page.id}
+                value={badges.scope ? `${badges.scope.kind}:${badges.scope.id}` : "world"}
+                campaigns={audienceOptions.campaigns}
+                playthroughs={audienceOptions.playthroughs}
+              />
+              <ExpansionSelect
+                key={`expansion:${expansion?.id ?? ""}`}
+                target="page"
+                targetId={page.id}
+                value={expansion?.id ?? null}
+                expansions={expansions}
+              />
+            </GmToolsGroup>
+            {(!node?.collectionId || collectionId) && (
+              <GmToolsGroup title={es.pageHeader.groupCollection}>
+                {!node?.collectionId && (
+                  <CollectionToggle
+                    worldId={world.id}
+                    pageId={page.id}
+                    collectionId={collectionId}
+                  />
+                )}
+                {collectionId && (
+                  <DefaultTemplateSelect
+                    key={defaultTemplateId ?? ""}
+                    collectionId={collectionId}
+                    value={defaultTemplateId}
+                    templates={templates}
+                  />
+                )}
+              </GmToolsGroup>
+            )}
+          </GmToolsColumn>
+          <GmToolsColumn>
+            <GmToolsGroup title={es.pageHeader.groupCreate}>
+              <CreatePageForm
+                worldId={world.id}
+                worldSlug={world.slug}
+                parentId={page.id}
+                templates={templates}
+                label={es.pages.newSubpage}
+              />
+              {isPage && <SaveAsTemplate pageId={page.id} title={page.title} />}
+              {/* F11b: las del diario no van a la línea de tiempo */}
+              {!journal && (
+                <AddToTimeline
+                  key={`timeline:${page.id}`}
+                  worldSlug={world.slug}
+                  pageId={page.id}
+                  pageTitle={page.title}
+                />
+              )}
+            </GmToolsGroup>
+            {isPage && (
+              <GmToolsGroup title={es.pageHeader.groupHistory}>
+                <PageHistoryPanel history={history} />
+              </GmToolsGroup>
+            )}
+          </GmToolsColumn>
+        </GmTools>
       )}
     </article>
   );
