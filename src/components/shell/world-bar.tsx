@@ -9,8 +9,6 @@ import { CastleTurretIcon } from "@/components/icons/castle-turret";
 import { CastleTurretFillIcon } from "@/components/icons/castle-turret-fill";
 import { ChatTeardropTextIcon } from "@/components/icons/chat-teardrop-text";
 import { ChatTeardropTextFillIcon } from "@/components/icons/chat-teardrop-text-fill";
-import { CompassIcon } from "@/components/icons/compass";
-import { CompassFillIcon } from "@/components/icons/compass-fill";
 import { EyeIcon } from "@/components/icons/eye";
 import { HouseSimpleIcon } from "@/components/icons/house-simple";
 import { HouseSimpleFillIcon } from "@/components/icons/house-simple-fill";
@@ -65,15 +63,14 @@ export type WorldBarProps = {
 };
 
 /** Los apartados: el actual va con el ícono relleno. */
-export function sectionIcon(id: SectionId, isCurrent: boolean, isGm: boolean): IconComponent {
+export function sectionIcon(id: SectionId, isCurrent: boolean): IconComponent {
   switch (id) {
     case "wiki":
       return isCurrent ? BookOpenTextFillIcon : BookOpenTextIcon;
     case "people":
       return isCurrent ? UsersThreeFillIcon : UsersThreeIcon;
     case "world":
-      if (isGm) return isCurrent ? MapTrifoldFillIcon : MapTrifoldIcon;
-      return isCurrent ? CompassFillIcon : CompassIcon;
+      return isCurrent ? MapTrifoldFillIcon : MapTrifoldIcon;
     case "dungeons":
       return isCurrent ? CastleTurretFillIcon : CastleTurretIcon;
     case "requests":
@@ -92,7 +89,7 @@ export function WorldBar({
   viewAsActive,
   profile,
 }: WorldBarProps) {
-  const { worldSlug, worldName, sections, section, setSection, isGm, isHome, state, goHome } =
+  const { worldSlug, worldName, sections, section, setSection, isHome, state, goHome } =
     useWorkspace();
   const { card, cards, open } = useWorkspace();
   // Sin nada abierto (el centro vacío) la dirección es la del inicio, pero lo que se ve es el apartado
@@ -140,7 +137,7 @@ export function WorldBar({
       <nav aria-label={es.panels.sectionsLabel} className="flex shrink-0 gap-1.5">
         {sections.map((one) => {
           const current = one.id === section && !state.currentTab && !atHome;
-          const Icon = sectionIcon(one.id, current, isGm);
+          const Icon = sectionIcon(one.id, current);
           // Arrastrar un apartado al centro abre lo último que tenía: dos apartados a la vez
           const last = state.bySection[one.id]?.main ?? null;
           const dragHref = last && card(last) ? last : null;

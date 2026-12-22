@@ -18,6 +18,7 @@ import { es } from "@/i18n/es";
 import { isPagePath } from "@/lib/page-path";
 import type { Card } from "@/lib/panels/cards";
 import { parsePanelHref, samePanel } from "@/lib/panels/routes";
+import { isWideScreen } from "@/lib/panels/sections";
 import { fold, sortTree } from "@/lib/panels/sort";
 import type { TreeNode } from "@/server/queries/pages";
 import { CardThumb, KIND_ICONS } from "./card-icon";
@@ -38,9 +39,11 @@ const MAX_FLAT = 200; // con cientos de entradas, la lista plana se corta y avis
 
 /** La lista de la izquierda: el mismo lugar para todos los apartados, con distinto recorte. */
 export function ListPanel({ tree, create }: ListPanelProps) {
-  const { state, update, isHome } = useWorkspace();
-  // En el inicio del mundo la lista va cerrada (ahí están los números y los recientes) salvo que la abran a propósito
-  const list = isHome && state.list !== true ? false : state.list;
+  const { state, update, isHome, main, worldSlug } = useWorkspace();
+  // En el inicio y en las pantallas de Personajes, Mundo y Mazmorras la lista va achicada (ahí ya está todo) salvo que la
+  // abran a propósito
+  const wide = isHome || (state.side.length === 0 && isWideScreen(worldSlug, main));
+  const list = wide && state.list !== true ? false : state.list;
   const shown = list === null ? "md:hidden wide:flex" : list ? "md:flex" : "md:hidden";
   const strip = list === null ? "md:flex wide:hidden" : list ? "md:hidden" : "md:flex";
   const toggle = (list: boolean) => update((before) => ({ ...before, list }));

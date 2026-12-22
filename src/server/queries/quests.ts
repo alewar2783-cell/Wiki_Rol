@@ -1,7 +1,8 @@
 import "server-only";
 import { z } from "zod";
 import { parseDiary, parseQuestLinks, parseQuests, parseQuestStates } from "@/lib/quests/parse";
-import type { DiaryPlaythrough, QuestLibrary } from "@/lib/quests/types";
+import type { DiaryPlaythrough, QuestLibrary, QuestStatus } from "@/lib/quests/types";
+import type { WorldContext } from "@/server/queries/worlds";
 import { createSupabaseServerClient } from "@/server/supabase";
 
 // Lectura de misiones (F11d). El GM lee las tablas (RLS solo-GM); los jugadores, solo get_quest_diary, que ya filtra
@@ -110,6 +111,31 @@ export async function getQuestDiary(
     return null;
   }
   return parseDiary(data);
+}
+
+const OPEN = new Set<QuestStatus>(["available", "active"]);
+
+/**
+ * Cuántas misiones hay abiertas (disponibles o en curso): para el GM, en su partida en curso; para un jugador, las de su
+ * diario, que ya viene recortado. Null si no se puede saber.
+ */
+export async function countOpenQuests(
+  world: WorldContext,
+  viewAs?: string | null,
+): Promise<number | null> {
+  if (world.myRole === "gm" && !viewAs) {
+    const current = world.currentPlaythrough;
+    if (!current?.campaignId) return null;
+    const library = await getQuestLibrary(world.id, current.campaignId);
+    return (
+      library?.states.filter((one) => one.playthroughId === current.id && OPEN.has(one.status))
+        .length ?? null
+    );
+  }
+  const diary = await getQuestDiary(world.id, viewAs);
+  return (
+    diary?.flatMap((one) => one.quests).filter((quest) => OPEN.has(quest.status)).length ?? null
+  );
 }
 
 /** Las campañas del mundo (sin las de la papelera), en su orden; null si la lectura falla. Para el GM. */

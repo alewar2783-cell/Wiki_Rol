@@ -26,3 +26,7 @@ Vitest de la lógica pura (`src/lib/panels/workspace.ts`), lint, y al final `pnp
 
 - «Lienzo del mundo» a la derecha del inicio: se usa el inicio actual (campañas y miembros). No existe un lienzo todavía.
 - «Wiki, Mundo y Aventura en una sola sección»: se deja como está (la pregunta queda abierta).
+
+## Cambio posterior (mockup v3, 2026-12-21)
+
+Tocar un apartado abre su pantalla (`/wiki`, `/personajes`, `/mundo`, `/mazmorras`, `/solicitudes`) si no tenía ventanas guardadas, y tocarlo de nuevo siempre lleva a ella; el centro vacío queda para cuando se cierra la última ventana. En el celular, Wiki y Solicitudes siguen abriendo su lista; los otros abren su pantalla y, con un segundo toque, la lista. «Aventura» pasa a llamarse «Mundo» también para los jugadores, que ven «Mazmorras» solo si la base les muestra alguna. La lógica está en `src/lib/panels/sections.ts`.

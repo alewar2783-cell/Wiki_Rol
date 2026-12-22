@@ -185,6 +185,51 @@ export const es = {
       youAreGm: "Eres el GM de este mundo: no necesitas invitación.",
     },
   },
+  // La pantalla Personajes
+  people: {
+    title: "Personajes",
+    search: "Buscar personaje",
+    viewLabel: "Cómo ver los personajes",
+    cards: "Tarjetas",
+    list: "Lista",
+    newNpc: "NPC",
+    newNpcTitle: "Nuevo NPC",
+    newNpcHint: "Es una página en la carpeta de personajes de la Wiki. Nace oculta.",
+    newCharacter: "Personaje",
+    playthrough: (name: string, isCurrent: boolean) =>
+      `${isCurrent ? "Partida en curso" : "Partida"}: ${name}`,
+    mine: "Tus personajes",
+    mates: "De tu partida",
+    matesOf: (name: string) => `De la partida ${name}`,
+    npc: "NPC",
+    hidden: "Oculto",
+    life: (label: string, current: number, max: number) => `${label}: ${current} de ${max}`,
+    noMatch: "Nadie coincide",
+    noMatchHint: "Prueba con otro nombre.",
+    empty: "Todavía no hay personajes.",
+    more: "Más de los personajes",
+  },
+  // La pantalla Mundo
+  worldHome: {
+    title: "Mundo",
+    more: "Más del mundo",
+    lines: (count: number, hasGlobal: boolean) =>
+      count === 0
+        ? "Todavía no hay ninguna"
+        : `${count === 1 ? "1 línea" : `${count} líneas`}${hasGlobal && count > 1 ? " · la Global arriba" : ""}`,
+    chooseLine: "Elegir una línea de tiempo",
+    boards: "Lienzos",
+    boardsNote: "Tableros y árboles de relaciones",
+    openQuests: (count: number) =>
+      count === 0 ? "Ninguna abierta" : count === 1 ? "1 abierta" : `${count} abiertas`,
+    catalogNote: "Objetos del mundo",
+    dungeons: (count: number) =>
+      count === 0 ? "Ninguna todavía" : count === 1 ? "1 mazmorra" : `${count} mazmorras`,
+    requestsNote: "Lo que le pediste al GM",
+    allMaps: "Ver todos",
+    mapNote: (pins: number, layers: number) =>
+      `${pins === 1 ? "1 lugar" : `${pins} lugares`} · ${layers === 1 ? "1 capa" : `${layers} capas`}`,
+  },
   wikiHome: {
     card: "Secciones de la Wiki",
     title: (world: string) => `Wiki de ${world}`,
@@ -2969,6 +3014,9 @@ QUÉ NO HACER
     rooms: "Salas",
     floorsCount: (n: number) => (n === 1 ? "1 piso" : `${n} pisos`),
     roomsCount: (n: number) => (n === 1 ? "1 sala" : `${n} salas`),
+    revealedCount: (n: number, total: number) => `reveladas ${n}/${total}`,
+    playersNotice:
+      "Los jugadores ven el apartado Mazmorras cuando hay alguna con algo revelado, y solo esa parte.",
     floorTabs: "Pisos de la mazmorra",
     noFloors: "Esta mazmorra todavía no tiene pisos.",
     noRooms: "Este piso todavía no tiene salas.",
@@ -3280,6 +3328,7 @@ QUÉ NO HACER
       resolved: "resuelto",
       quantity: (n: number) => `×${n}`,
       listTitle: "Mazmorras",
+      seen: "Lo que el grupo ya vio",
       listEmpty:
         "Todavía no hay mazmorras para explorar. Cuando el GM muestre una, va a aparecer acá.",
       openDungeon: (name: string) => `Abrir la mazmorra ${name}`,
@@ -3377,7 +3426,6 @@ QUÉ NO HACER
       wiki: "Wiki",
       people: "Personajes",
       world: "Mundo",
-      adventure: "Aventura",
       dungeons: "Mazmorras",
       requests: "Solicitudes",
     },
@@ -3398,6 +3446,8 @@ QUÉ NO HACER
     kinds: {
       home: "Inicio",
       wiki: "Wiki",
+      people: "Personajes",
+      world: "Mundo",
       page: "Página",
       folder: "Carpeta",
       collection: "Colección",

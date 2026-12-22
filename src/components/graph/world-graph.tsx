@@ -11,7 +11,7 @@ import { GraphScreen } from "./graph-screen";
 
 const WHOLE_WORLD: GraphParams = { collectionIds: [], focus: null, hops: 1, orphans: false };
 
-/** El grafo al pie del inicio del mundo. El lienzo (y su librería) se carga recién al llegar hasta él. */
+/** El grafo de la pantalla Mundo. El lienzo (y su librería) se carga recién al llegar hasta él. */
 export function WorldGraph({
   data,
   worldSlug,
@@ -35,8 +35,8 @@ export function WorldGraph({
   }, [near]);
 
   const title = (
-    <h2 className="flex items-center gap-2 text-lg font-bold">
-      <GraphIcon size={20} className="text-wiki-decor" />
+    <h2 className="flex items-center gap-2 font-display text-[21px] leading-tight font-bold">
+      <GraphIcon size={18} className="text-wiki-muted" />
       {es.graph.worldTitle}
       <Link
         href={graphHref(worldSlug, {})}

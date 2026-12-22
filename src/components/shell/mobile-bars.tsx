@@ -46,7 +46,7 @@ export function MobileHeader({ context }: { context: string }) {
 
 export function MobileNav({ worlds, switchers, admin, viewAs, profile }: WorldBarProps) {
   const ws = useWorkspace();
-  const { worldSlug, main, isHome, state, update, sections, section, isGm, sheet, setSheet } = ws;
+  const { worldSlug, main, isHome, state, update, sections, section, sheet, setSheet } = ws;
   const panels = isHome ? [] : [main, ...state.side];
   const active = panels[state.active] ?? main;
   // Con una ficha a la vista, la barra de abajo es la de la ficha
@@ -127,8 +127,8 @@ export function MobileNav({ worlds, switchers, admin, viewAs, profile }: WorldBa
           className="bg-wiki-bg flex h-14 pb-[env(safe-area-inset-bottom)]"
         >
           {sections.map((one) => {
-            const current = one.id === section;
-            const Icon = sectionIcon(one.id, current, isGm);
+            const current = one.id === section && !isHome;
+            const Icon = sectionIcon(one.id, current);
             return (
               <button
                 key={one.id}
