@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CaretRightIcon } from "@/components/icons/caret-right";
 import { FolderPlusIcon } from "@/components/icons/folder-plus";
+import { BookOpenTextIcon } from "@/components/icons/book-open-text";
 import { GraphIcon } from "@/components/icons/graph";
 import { HouseSimpleIcon } from "@/components/icons/house-simple";
 import { MagnifyingGlassIcon } from "@/components/icons/magnifying-glass";
@@ -115,6 +116,7 @@ function List({
     ...new Set(cards.filter((card) => !card.tool && !card.apart).map((card) => card.kind)),
   ];
   const graph = `${home}/grafo`;
+  const wikiHome = `${home}/wiki`;
 
   return (
     <aside
@@ -250,6 +252,18 @@ function List({
           >
             <HouseSimpleIcon size={18} /> {es.panels.worldHome}
           </button>
+          <Link
+            href={wikiHome}
+            onClick={() => ws.setSheet(null)}
+            aria-current={
+              !isHome && [main, ...state.side].some((href) => samePanel(worldSlug, href, wikiHome))
+                ? "page"
+                : undefined
+            }
+            className={quickRow}
+          >
+            <BookOpenTextIcon size={18} /> {es.wikiHome.card}
+          </Link>
           <Link
             href={graph}
             onClick={() => ws.setSheet(null)}

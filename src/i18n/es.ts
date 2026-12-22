@@ -186,6 +186,35 @@ export const es = {
       youAreGm: "Eres el GM de este mundo: no necesitas invitación.",
     },
   },
+  wikiHome: {
+    card: "Secciones de la Wiki",
+    title: (world: string) => `Wiki de ${world}`,
+    hint: "Elige una sección. Cada una es su propia página.",
+    editHint:
+      "Mueve, renombra o borra secciones. Las páginas de una sección borrada quedan en «Sin sección».",
+    edit: "Editar secciones",
+    done: "Listo",
+    sectionsLabel: "Secciones",
+    pages: (count: number) =>
+      count === 0 ? "Sin páginas" : count === 1 ? "1 página" : `${count} páginas`,
+    toolbar: (title: string) => `Editar «${title}»`,
+    before: (title: string) => `Mover «${title}» antes`,
+    after: (title: string) => `Mover «${title}» después`,
+    rename: (title: string) => `Renombrar «${title}»`,
+    remove: (title: string) => `Borrar la sección «${title}»`,
+    removeQuestion: "La sección va a la papelera. Sus páginas quedan en «Sin sección».",
+    removeConfirm: "Borrar la sección",
+    add: "Nueva sección",
+    newName: "Nombre de la sección",
+    newHint: "Nace oculta: la revelas desde su página.",
+    characters: "Personajes",
+    charactersHint: "Abre la pantalla Personajes",
+    loose: "Sin sección",
+    errors: {
+      remove: "No se pudo borrar la sección. Vuelve a intentarlo.",
+      collection: "Es una colección: se borra desde su página.",
+    },
+  },
   pages: {
     moreOptions: (title: string) => `Más opciones de ${title}`,
     open: "Abrir",
@@ -3376,6 +3405,7 @@ QUÉ NO HACER
     },
     kinds: {
       home: "Inicio",
+      wiki: "Wiki",
       page: "Página",
       folder: "Carpeta",
       collection: "Colección",
