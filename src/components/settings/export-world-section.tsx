@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { DownloadSimpleIcon } from "@/components/icons/download-simple";
+import { InfoIcon } from "@/components/icons/info";
 import { es } from "@/i18n/es";
 import { buildWorldZip, type ExportProgress } from "@/lib/export/build-zip";
 import { formatBytes } from "@/lib/export/format";
 import { exportWorldPlan } from "@/server/actions/export-world";
+import { settingsRow } from "./parts";
 
 const BIG_BYTES = 1.5 * 1024 ** 3;
 
@@ -15,9 +18,8 @@ type View =
   | { kind: "running"; progress: ExportProgress | null }
   | { kind: "done"; fileName: string; size: number; missing: number };
 
-const buttonClass =
-  "border-wiki-border rounded-wiki bg-wiki-accent px-3 py-1.5 text-sm font-bold text-white disabled:opacity-50";
-const secondaryClass = "border-wiki-border rounded-wiki border px-3 py-1.5 text-sm";
+const buttonClass = "btn btn-sm btn-primary";
+const secondaryClass = "btn btn-sm";
 
 // Respaldo (F12a): el GM baja un ZIP del mundo, armado en su navegador.
 export function ExportWorldSection({ worldSlug }: { worldSlug: string }) {
@@ -91,7 +93,10 @@ export function ExportWorldSection({ worldSlug }: { worldSlug: string }) {
 
   return (
     <div className="flex flex-col gap-3 text-sm">
-      <p className="text-wiki-muted text-xs">{es.export.hint}</p>
+      <p className={`${settingsRow} flex items-center gap-3 px-3.5 py-3`}>
+        <InfoIcon size={18} className="text-wiki-muted shrink-0" />
+        <span className="min-w-0">{es.export.hint}</span>
+      </p>
 
       {(view.kind === "idle" || view.kind === "loading" || view.kind === "done") && (
         <button
@@ -100,6 +105,7 @@ export function ExportWorldSection({ worldSlug }: { worldSlug: string }) {
           disabled={view.kind === "loading"}
           className={`${buttonClass} self-start`}
         >
+          <DownloadSimpleIcon size={15} />
           {view.kind === "loading" ? es.export.preparing : es.export.button}
         </button>
       )}

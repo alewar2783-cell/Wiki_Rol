@@ -2,6 +2,9 @@
 
 import { useRouter } from "@/components/panels/panel-context";
 import { useState, useTransition } from "react";
+import { IdentificationCardIcon } from "@/components/icons/identification-card";
+import { PlusIcon } from "@/components/icons/plus";
+import { RowText, settingsInput, settingsRow, settingsSelect } from "@/components/settings/parts";
 import { es } from "@/i18n/es";
 import {
   createSheetTemplate,
@@ -13,8 +16,6 @@ import type { SheetTemplate, WorldSheetItem } from "@/server/queries/sheets";
 import { ApplyTemplateDialog } from "./apply-template-dialog";
 import type { EffectRecipe } from "@/lib/sheets/effects-recipe";
 import { TemplateEditor } from "./template-editor";
-
-const field = "border-wiki-border bg-wiki-bg rounded-wiki min-w-0 border px-2 py-1";
 
 /** «Nombre + Empezar desde + Crear»: un molde nuevo parte de otro del mismo tipo (el de personaje, también en blanco). */
 function NewTemplateForm({
@@ -36,7 +37,7 @@ function NewTemplateForm({
   return (
     <form
       aria-label={isMini ? t.createMini : t.create}
-      className="flex flex-wrap items-center gap-2 text-sm"
+      className="flex flex-wrap items-center gap-2 text-sm [&>input]:min-w-[min(12rem,100%)] [&>input]:flex-1"
       onSubmit={(event) => {
         event.preventDefault();
         if (!name.trim() || (isMini && !chosen)) return;
@@ -49,13 +50,13 @@ function NewTemplateForm({
         placeholder={isMini ? t.newMiniName : t.newTemplateName}
         value={name}
         onChange={(event) => setName(event.target.value)}
-        className={field}
+        className={settingsInput}
       />
       <select
         aria-label={isMini ? `${t.newTemplateBase} (${t.minis})` : t.newTemplateBase}
         value={chosen}
         onChange={(event) => setBase(event.target.value)}
-        className={field}
+        className={settingsSelect}
       >
         {!isMini && <option value="">{t.emptyBase}</option>}
         {bases.map((template) => (
@@ -64,7 +65,8 @@ function NewTemplateForm({
           </option>
         ))}
       </select>
-      <button type="submit" disabled={pending} className="text-wiki-link hover:underline">
+      <button type="submit" disabled={pending} className="btn btn-sm">
+        <PlusIcon size={14} />
         {isMini ? t.createMini : t.create}
       </button>
     </form>
@@ -108,29 +110,23 @@ export function TemplateList({
   const row = (template: SheetTemplate) => {
     const isMini = template.kind === "mini";
     return (
-      <li key={template.id} aria-label={template.name} className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-          <span className="font-semibold">{template.name}</span>
-          <span className="text-wiki-muted text-xs">{t.version(template.version)}</span>
-          {template.isDefault && (
-            <span className="border-wiki-border rounded-full border px-2 text-xs">
-              {t.isDefault}
-            </span>
-          )}
-          <button
-            type="button"
-            aria-label={t.editNamed(template.name)}
-            onClick={() => setOpen({ id: template.id, panel: "edit" })}
-            className="text-wiki-link hover:underline"
-          >
-            {t.edit}
-          </button>
+      <li
+        key={template.id}
+        aria-label={template.name}
+        className={`${settingsRow} flex flex-col gap-2 px-3.5 py-2`}
+      >
+        <div className="flex min-h-9 flex-wrap items-center gap-x-2 gap-y-1.5 text-sm">
+          <RowText
+            icon={IdentificationCardIcon}
+            title={template.name}
+            hint={`${template.isDefault ? `${t.isDefault} · ` : ""}${t.version(template.version)}`}
+          />
           {!isMini && (
             <button
               type="button"
               aria-label={t.applyNamed(template.name)}
               onClick={() => setOpen({ id: template.id, panel: "apply" })}
-              className="text-wiki-link hover:underline"
+              className="btn btn-sm btn-quiet"
             >
               {t.apply}
             </button>
@@ -142,7 +138,7 @@ export function TemplateList({
               onClick={() =>
                 run(() => setDefaultSheetTemplate({ worldSlug, templateId: template.id }))
               }
-              className="text-wiki-link hover:underline"
+              className="btn btn-sm btn-quiet"
             >
               {t.makeDefault}
             </button>
@@ -156,11 +152,20 @@ export function TemplateList({
                   run(() => deleteSheetTemplate({ worldSlug, templateId: template.id }));
                 }
               }}
-              className="text-wiki-danger hover:underline"
+              aria-label={es.sheets.remove(template.name)}
+              className="btn btn-sm btn-quiet text-wiki-danger"
             >
-              {es.sheets.remove(template.name)}
+              {t.remove}
             </button>
           )}
+          <button
+            type="button"
+            aria-label={t.editNamed(template.name)}
+            onClick={() => setOpen({ id: template.id, panel: "edit" })}
+            className="btn btn-sm"
+          >
+            {t.edit}
+          </button>
         </div>
         {open?.id === template.id && open.panel === "edit" && (
           <TemplateEditor
@@ -186,16 +191,14 @@ export function TemplateList({
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-wiki-muted text-sm">{t.intro}</p>
+      <p className="text-wiki-muted text-[12.5px]">{t.intro}</p>
       {error && (
         <p role="alert" className="text-wiki-danger text-sm">
           {error}
         </p>
       )}
       <section aria-label={t.characters} className="flex flex-col gap-2">
-        <h3 className="text-wiki-muted text-xs font-semibold tracking-wide uppercase">
-          {t.characters}
-        </h3>
+        <h5 className="text-wiki-soft text-[13px] font-semibold">{t.characters}</h5>
         <ul className="flex flex-col gap-2">{characters.map(row)}</ul>
         <NewTemplateForm
           kind="character"
@@ -209,7 +212,7 @@ export function TemplateList({
         />
       </section>
       <section aria-label={t.minis} className="flex flex-col gap-2">
-        <h3 className="text-wiki-muted text-xs font-semibold tracking-wide uppercase">{t.minis}</h3>
+        <h5 className="text-wiki-soft text-[13px] font-semibold">{t.minis}</h5>
         <p className="text-wiki-muted text-xs">{t.minisIntro}</p>
         <ul className="flex flex-col gap-2">{minis.map(row)}</ul>
         <NewTemplateForm

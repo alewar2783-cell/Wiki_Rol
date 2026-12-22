@@ -1,4 +1,6 @@
-import { CrownIcon } from "@/components/icons/crown";
+import { CalendarBlankIcon } from "@/components/icons/calendar-blank";
+import { LightningIcon } from "@/components/icons/lightning";
+import { MagicWandIcon } from "@/components/icons/magic-wand";
 import { BarCatalogSetting } from "@/components/settings/bar-catalog-setting";
 import { getBarCatalog, getBarSuggestions } from "@/server/queries/bar-catalog";
 import { SwordIcon } from "@/components/icons/sword";
@@ -10,6 +12,20 @@ import { ConfirmButton } from "@/components/pages/confirm-button";
 import { CharacterForm } from "@/components/settings/character-form";
 import { AbilityPolicySetting } from "@/components/settings/ability-policy-setting";
 import { CombatSettings } from "@/components/settings/combat-settings";
+import { AuditPeek } from "@/components/settings/audit-peek";
+import { CurrentPlaythrough } from "@/components/settings/current-playthrough";
+import { EditRow } from "@/components/settings/fold";
+import { InviteRow } from "@/components/settings/invite-row";
+import {
+  Chip,
+  Initial,
+  linedItem,
+  linedList,
+  Row,
+  RowText,
+  SubSection,
+} from "@/components/settings/parts";
+import { TrashPeek } from "@/components/settings/trash-peek";
 import { ExportWorldSection } from "@/components/settings/export-world-section";
 import { NotifyRevealsToggle } from "@/components/settings/notify-reveals-toggle";
 import { StatusSelect } from "@/components/settings/status-select";
@@ -36,11 +52,18 @@ import { ThemeLook } from "@/components/theme/theme-look";
 import { WorldImage } from "@/components/settings/world-image";
 import { getExpansionsAdmin } from "@/server/queries/expansions";
 import { getThemeAdmin } from "@/server/queries/theme";
-import { listWorldSessions } from "@/server/queries/sessions";
+import { getTrash } from "@/server/queries/pages";
+import { getTrashedScopes } from "@/server/queries/trash";
+import { getAuditLog, listWorldSessions } from "@/server/queries/sessions";
 import { getTemplates } from "@/server/queries/templates";
 import { getAbilityUsePolicy } from "@/server/queries/abilities";
 import { getWorldCombatSettings } from "@/server/queries/combat";
-import { getNotifyReveals, getWorldBySlug, listWorldCharacters } from "@/server/queries/worlds";
+import {
+  getNotifyReveals,
+  getWorldBySlug,
+  getWorldContext,
+  listWorldCharacters,
+} from "@/server/queries/worlds";
 
 export const metadata: Metadata = { title: `${es.settings.title} — ${es.app.name}` };
 
@@ -59,19 +82,6 @@ export default function SettingsPage(props: PageProps<"/w/[worldSlug]/ajustes">)
     <Suspense fallback={<p className="text-wiki-muted">{es.panel.loading}</p>}>
       <SettingsContent params={props.params} searchParams={props.searchParams} />
     </Suspense>
-  );
-}
-
-/** Una parte de un grupo del popup: sin caja propia (el popup ya es la superficie; nada de panel dentro de panel). */
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section
-      aria-label={title}
-      className="border-wiki-line flex flex-col gap-3 border-t pt-4 first-of-type:border-t-0 first-of-type:pt-0"
-    >
-      <h4 className="t-label">{title}</h4>
-      {children}
-    </section>
   );
 }
 
@@ -101,6 +111,10 @@ async function SettingsContent({
     sheetOptions,
     barCatalog,
     barSuggestions,
+    context,
+    audit,
+    trashed,
+    trashedScopes,
   ] = await Promise.all([
     listWorldCharacters(world.id),
     getTemplates(world.id),
@@ -117,17 +131,27 @@ async function SettingsContent({
     getSheetTemplateOptions(world.id),
     getBarCatalog(world.id),
     getBarSuggestions(world.id),
+    getWorldContext(worldSlug),
+    getAuditLog(world.id, {}),
+    getTrash(world.id),
+    getTrashedScopes(world.id),
   ]);
+  const playthroughs = world.campaigns.flatMap((campaign) =>
+    campaign.playthroughs.map((playthrough) => ({ ...playthrough, campaignName: campaign.name })),
+  );
+  const participants = playthroughs.flatMap((playthrough) => playthrough.participants);
+  const currentId = context?.currentPlaythrough?.id ?? null;
 
   const t = es.settings.popup;
   const groups: SettingsGroup[] = [
     {
       id: "general",
       label: t.groups.general,
+      intro: t.intros.general,
       formId: "ajustes-mundo",
       content: (
         <>
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+          <div className="flex items-start gap-3.5 max-md:flex-col">
             <WorldImage
               name={world.name}
               src={
@@ -136,7 +160,7 @@ async function SettingsContent({
                   : null
               }
             />
-            <div className="min-w-0 flex-1">
+            <div className="w-full min-w-0 flex-1">
               <WorldSettingsForm
                 id="ajustes-mundo"
                 worldId={world.id}
@@ -145,7 +169,24 @@ async function SettingsContent({
               />
             </div>
           </div>
-          <NotifyRevealsToggle worldId={world.id} value={notifyReveals} />
+          <SubSection title={es.settings.currentPlaythrough}>
+            <Row
+              icon={LightningIcon}
+              title={es.settings.currentPlaythrough}
+              hint={es.settings.currentPlaythroughHint}
+            >
+              <CurrentPlaythrough
+                worldId={world.id}
+                value={currentId}
+                options={playthroughs.map((one) => ({
+                  id: one.id,
+                  label:
+                    world.campaigns.length > 1 ? `${one.name} (${one.campaignName})` : one.name,
+                }))}
+              />
+            </Row>
+            <NotifyRevealsToggle worldId={world.id} value={notifyReveals} />
+          </SubSection>
         </>
       ),
     },
@@ -161,7 +202,7 @@ async function SettingsContent({
             manageSessions
             sheetTemplates={sheetOptions}
           />
-          <Section title={es.settings.statusSection}>
+          <SubSection title={es.settings.statusSection}>
             <p className="text-wiki-muted text-xs">{es.settings.tablesIntro}</p>
             <p className="text-wiki-muted text-xs">{es.settings.statusHint}</p>
             <ul className="flex flex-col gap-3">
@@ -222,141 +263,202 @@ async function SettingsContent({
                 </li>
               ))}
             </ul>
-            <p className="text-wiki-muted text-xs">{es.settings.invitesHint}</p>
-          </Section>
+          </SubSection>
         </>
       ),
     },
     {
       id: "miembros",
+      aliases: ["personajes"],
       label: t.groups.members,
+      intro: t.intros.members,
       content: (
         <>
-          <Section title={es.settings.membersSection}>
-            <ul className="divide-wiki-border flex flex-col divide-y">
-              {world.members.map((member) => (
-                <li key={member.userId} className="flex items-center gap-2 py-2 text-sm">
-                  {member.role === "gm" && <CrownIcon size={12} className="text-wiki-decor" />}
-                  <span className="flex-1">{member.displayName}</span>
-                  <span className="text-wiki-muted text-xs">
-                    {member.role === "gm" ? es.worlds.roleGm : es.worlds.rolePlayer}
+          <ul aria-label={es.settings.membersSection} className={linedList}>
+            {world.members.map((member) => {
+              const names = [
+                ...new Set(
+                  participants
+                    .filter((one) => one.playerUserId === member.userId)
+                    .map((one) => one.characterName),
+                ),
+              ];
+              const role = member.role === "gm" ? es.worlds.roleGm : es.worlds.rolePlayer;
+              return (
+                <li key={member.userId} className={linedItem}>
+                  <Initial name={member.displayName} />
+                  <span className="min-w-0 flex-1">
+                    <b className="block text-[14px] font-semibold break-words">
+                      {member.displayName}
+                    </b>
+                    <span className="text-wiki-muted block text-[12.5px]">
+                      {[role, names.join(", ")].filter(Boolean).join(" · ")}
+                    </span>
                   </span>
+                  {member.userId === context?.myUserId && (
+                    <Chip tone="gm">{es.settings.memberYou}</Chip>
+                  )}
                   {member.role === "player" && (
-                    <form action={removeMember}>
+                    <form action={removeMember} className="ml-auto">
                       <input type="hidden" name="worldId" value={world.id} />
                       <input type="hidden" name="userId" value={member.userId} />
                       <ConfirmButton
                         message={es.settings.confirmRemove(member.displayName)}
-                        className="text-wiki-danger text-xs hover:underline"
+                        className="btn btn-sm btn-quiet text-wiki-danger"
                       >
                         {es.settings.removeMember}
                       </ConfirmButton>
                     </form>
                   )}
                 </li>
-              ))}
-            </ul>
-          </Section>
-          <Section title={es.settings.charactersSection}>
+              );
+            })}
+          </ul>
+          <SubSection
+            title={es.settings.invitesSection}
+            hint={playthroughs.length > 0 ? es.settings.invitesHint : es.settings.invitesEmpty}
+          >
+            {playthroughs.map((playthrough) => (
+              <InviteRow
+                key={playthrough.id}
+                worldId={world.id}
+                playthrough={playthrough}
+                title={playthrough.name}
+              />
+            ))}
+          </SubSection>
+          <SubSection title={es.settings.charactersSection} hint={es.settings.charactersHint}>
             {characters.length === 0 ? (
               <p className="text-wiki-muted text-sm">{es.settings.charactersEmpty}</p>
             ) : (
-              <ul className="flex flex-col gap-2">
-                {characters.map((character) => (
-                  <li key={character.id}>
-                    <CharacterForm
-                      key={`${character.name}-${character.status}`}
-                      character={character}
-                    />
-                  </li>
-                ))}
+              <ul className={linedList}>
+                {characters.map((character) => {
+                  // La ficha de la partida en curso, si tiene; si no, la primera que haya
+                  const sheetOwners = playthroughs
+                    .filter((one) =>
+                      one.participants.some(
+                        (part) => part.characterId === character.id && part.sheetId,
+                      ),
+                    )
+                    .sort((a, b) => Number(b.id === currentId) - Number(a.id === currentId));
+                  const sheetId = sheetOwners[0]?.participants.find(
+                    (part) => part.characterId === character.id && part.sheetId,
+                  )?.sheetId;
+                  return (
+                    <li key={character.id}>
+                      <CharacterForm
+                        key={`${character.name}-${character.status}`}
+                        character={character}
+                        sheetHref={sheetId ? `/w/${world.slug}/fichas/${sheetId}` : undefined}
+                      />
+                    </li>
+                  );
+                })}
               </ul>
             )}
-          </Section>
+          </SubSection>
         </>
       ),
     },
     {
       id: "reglas",
       label: t.groups.rules,
+      intro: t.intros.rules,
       content: (
         <>
-          <Section title={es.calendar.editor.title}>
-            <p className="text-wiki-muted text-xs">{es.calendar.editor.settingsHint}</p>
-            <Link
-              href={`/w/${world.slug}/ajustes/calendarios`}
-              className="text-wiki-link self-start text-sm hover:underline"
-            >
-              {es.calendar.editor.settingsLink}
-            </Link>
-          </Section>
-          <Section title={es.sheets.bars.title}>
+          <AbilityPolicySetting worldSlug={world.slug} value={abilityPolicy} />
+          {combatSettings ? (
+            <CombatSettings
+              worldSlug={world.slug}
+              system={combatSettings.system}
+              statMap={combatSettings.statMap}
+            />
+          ) : (
+            <p role="alert" className="text-wiki-danger text-sm">
+              {es.combat.settings.loadError}
+            </p>
+          )}
+          <EditRow
+            name={es.effects.recipe.worldTitle}
+            head={
+              <RowText
+                icon={MagicWandIcon}
+                title={es.effects.recipe.worldTitle}
+                hint={es.effects.recipe.worldShort}
+              />
+            }
+          >
+            <WorldRecipe worldSlug={world.slug} recipe={effectRecipe} />
+          </EditRow>
+          <SubSection title={es.sheets.bars.title} hint={es.sheets.bars.hint}>
             <BarCatalogSetting
               worldSlug={world.slug}
               catalog={barCatalog}
               suggestions={barSuggestions}
             />
-          </Section>
-          <Section title={es.abilities.policy.title}>
-            <AbilityPolicySetting worldSlug={world.slug} value={abilityPolicy} />
-          </Section>
-          <Section title={es.combat.settings.title}>
-            {combatSettings ? (
-              <CombatSettings
-                worldSlug={world.slug}
-                system={combatSettings.system}
-                statMap={combatSettings.statMap}
-              />
-            ) : (
-              <p role="alert" className="text-wiki-danger text-sm">
-                {es.combat.settings.loadError}
-              </p>
-            )}
-          </Section>
-          <Section title={es.effects.recipe.title}>
-            <WorldRecipe worldSlug={world.slug} recipe={effectRecipe} />
-          </Section>
+          </SubSection>
+          <SubSection title={t.timeSection}>
+            <Row
+              icon={CalendarBlankIcon}
+              title={es.calendar.editor.title}
+              hint={es.calendar.editor.settingsHint}
+            >
+              <Link
+                href={`/w/${world.slug}/ajustes/calendarios`}
+                aria-label={es.calendar.editor.settingsLink}
+                className="btn btn-sm max-md:min-h-11"
+              >
+                {t.open}
+              </Link>
+            </Row>
+          </SubSection>
         </>
       ),
     },
     {
       id: "moldes",
+      aliases: ["plantillas"],
       label: t.groups.molds,
+      intro: t.intros.molds,
       content: (
         <>
-          <Section title={es.expansions.title}>
-            <p className="text-wiki-muted text-xs">{es.expansions.hint}</p>
-            <ExpansionsManager
-              worldId={world.id}
-              expansions={expansions}
-              campaigns={world.campaigns.map((campaign) => ({
-                id: campaign.id,
-                name: campaign.name,
-                playthroughs: campaign.playthroughs.map((playthrough) => ({
-                  id: playthrough.id,
-                  name: playthrough.name,
-                })),
-              }))}
-            />
-          </Section>
-          <Section title={es.sheets.templates.title}>
+          <SubSection title={es.sheets.templates.title}>
             <TemplateList
               worldSlug={world.slug}
               templates={sheetTemplates}
               sheets={sheets}
               recipe={effectRecipe}
             />
-          </Section>
-          <Section title={es.templates.title}>
-            <p className="text-wiki-muted text-xs">{es.templates.settingsHint}</p>
+          </SubSection>
+          <SubSection title={es.templates.settingsTitle} hint={es.templates.settingsHint}>
             <TemplatesList templates={templates} />
-          </Section>
+          </SubSection>
         </>
+      ),
+    },
+    {
+      id: "expansiones",
+      label: t.groups.expansions,
+      intro: t.intros.expansions,
+      content: (
+        <ExpansionsManager
+          worldId={world.id}
+          expansions={expansions}
+          campaigns={world.campaigns.map((campaign) => ({
+            id: campaign.id,
+            name: campaign.name,
+            playthroughs: campaign.playthroughs.map((playthrough) => ({
+              id: playthrough.id,
+              name: playthrough.name,
+            })),
+          }))}
+        />
       ),
     },
     {
       id: "aspecto",
       label: t.groups.look,
+      ownTitle: true,
       content: (
         <>
           <ThemeLook
@@ -378,48 +480,46 @@ async function SettingsContent({
     {
       id: "datos",
       label: t.groups.data,
-      content: (
-        <>
-          <Section title={es.export.title}>
-            <ExportWorldSection worldSlug={world.slug} />
-          </Section>
-          <Section title={t.trashAndAudit}>
-            <div className="flex flex-wrap gap-2">
-              <Link href={`/w/${world.slug}/papelera`} className="btn btn-sm">
-                {t.openTrash}
-              </Link>
-              <Link href={`/w/${world.slug}/auditoria`} className="btn btn-sm">
-                {t.openAudit}
-              </Link>
-            </div>
-          </Section>
-        </>
-      ),
+      intro: t.intros.data,
+      content: <ExportWorldSection worldSlug={world.slug} />,
     },
     {
-      id: "peligro",
-      label: t.groups.danger,
-      danger: true,
+      id: "auditoria",
+      label: t.groups.audit,
+      intro: t.intros.audit,
+      content: <AuditPeek entries={audit.entries.slice(0, 8)} worldSlug={world.slug} />,
+    },
+    {
+      id: "papelera",
+      aliases: ["peligro"],
+      label: t.groups.trash,
+      intro: t.intros.trash,
+      bottom: true,
       content: (
         <>
-          <Section title={es.trash.dangerZone}>
-            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-              <span>{world.name}</span>
-              <TrashByName
-                id={world.id}
-                name={world.name}
-                warning={es.trash.worldWarning}
-                action={trashWorld}
-              />
-            </div>
-          </Section>
+          <TrashPeek worldSlug={world.slug} items={trashed} scopes={trashedScopes} />
+          <section
+            aria-label={es.trash.dangerZone}
+            className="mt-2 flex flex-col gap-1.5 rounded-[12px] border border-[color-mix(in_srgb,var(--wiki-danger)_40%,transparent)] px-3.5 py-3"
+          >
+            <h4 className="t-label text-wiki-danger">{es.trash.dangerZone}</h4>
+            <p className="text-wiki-muted text-[12.5px]">{es.trash.dangerHint}</p>
+            <TrashByName
+              id={world.id}
+              name={world.name}
+              warning={es.trash.worldWarning}
+              action={trashWorld}
+              look="button"
+              label={es.trash.worldToTrash}
+            />
+          </section>
         </>
       ),
     },
   ];
   return (
     <SettingsPopup
-      title={`${es.settings.title}: ${world.name}`}
+      worldName={world.name}
       groups={groups}
       initial={typeof wanted === "string" ? wanted : undefined}
     />

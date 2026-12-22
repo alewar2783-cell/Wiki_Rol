@@ -79,7 +79,7 @@ export function WorldThumb({
 }
 
 /**
- * La galería del GM (mockup aprobado: 5 columnas): cada estilo listo se ve como el mundo con ese tema. Elegir uno lo
+ * La galería del GM (mockup v3: 4 columnas): cada estilo listo se ve como el mundo con ese tema. Elegir uno lo
  * aplica al mundo al instante (con su imagen); para retocar colores o letras está «Editar».
  */
 export function ThemeGallery({
@@ -111,7 +111,7 @@ export function ThemeGallery({
 
   return (
     <div className="flex flex-col gap-3" aria-busy={pending || undefined}>
-      <ul aria-label={t.label} className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <ul aria-label={t.label} className="grid grid-cols-2 gap-2.5 pane-sm:grid-cols-4">
         {THEME_PRESETS.map((preset) => {
           const on = preset.id === current;
           return (

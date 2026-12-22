@@ -17,12 +17,12 @@ export function WorldImage({ src, name }: { src: string | null; name: string }) 
         <img
           src={src}
           alt=""
-          className="rounded-wiki border-wiki-line size-28 border object-cover"
+          className="border-wiki-glass-line size-[6.5rem] rounded-[14px] border object-cover"
         />
       ) : (
         <span
           aria-hidden
-          className="rounded-wiki bg-wiki-selected text-wiki-muted font-display grid size-28 place-items-center text-4xl font-bold uppercase"
+          className="bg-wiki-selected text-wiki-muted font-display grid size-[6.5rem] rounded-[14px] place-items-center text-4xl font-bold uppercase"
         >
           {name.slice(0, 1)}
         </span>

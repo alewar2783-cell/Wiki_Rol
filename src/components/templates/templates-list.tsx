@@ -1,9 +1,9 @@
 "use client";
 
 import { FileTextIcon } from "@/components/icons/file-text";
-import { TrashIcon } from "@/components/icons/trash";
 import { useState, useTransition } from "react";
 import { PageIconInWorld } from "@/components/pages/page-icon-in-world";
+import { settingsRow } from "@/components/settings/parts";
 import { es } from "@/i18n/es";
 import { hasPageIcon } from "@/lib/theme/page-icon";
 import { deleteTemplate, renameTemplate } from "@/server/actions/templates";
@@ -26,7 +26,10 @@ export function TemplatesList({
     <div className={`flex flex-col gap-2 ${pending ? "opacity-70" : ""}`}>
       <ul className="flex flex-col gap-2">
         {templates.map((template) => (
-          <li key={template.id} className="flex items-center gap-2">
+          <li
+            key={template.id}
+            className={`${settingsRow} flex min-h-[52px] items-center gap-3 px-3.5 py-2`}
+          >
             <span aria-hidden className="flex w-5 justify-center">
               {hasPageIcon(template.icon) ? (
                 <PageIconInWorld icon={template.icon} />
@@ -45,7 +48,7 @@ export function TemplatesList({
                   run(() => renameTemplate(template.id, name));
                 }
               }}
-              className="border-wiki-border bg-wiki-bg rounded-wiki min-w-0 flex-1 border px-2 py-1 text-sm"
+              className="hover:border-wiki-glass-line focus:border-wiki-glass-line-strong rounded-wiki -ml-1.5 h-8 min-w-0 flex-1 border border-transparent bg-transparent px-1.5 text-[14px] font-bold"
             />
             <button
               type="button"
@@ -55,9 +58,9 @@ export function TemplatesList({
                   run(() => deleteTemplate(template.id));
                 }
               }}
-              className="text-wiki-muted hover:text-wiki-danger"
+              className="btn btn-sm btn-quiet text-wiki-danger"
             >
-              <TrashIcon size={14} />
+              {es.templates.deleteShort}
             </button>
           </li>
         ))}
