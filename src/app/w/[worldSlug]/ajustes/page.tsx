@@ -3,7 +3,6 @@ import { LightningIcon } from "@/components/icons/lightning";
 import { MagicWandIcon } from "@/components/icons/magic-wand";
 import { BarCatalogSetting } from "@/components/settings/bar-catalog-setting";
 import { getBarCatalog, getBarSuggestions } from "@/server/queries/bar-catalog";
-import { SwordIcon } from "@/components/icons/sword";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -28,7 +27,6 @@ import {
 import { TrashPeek } from "@/components/settings/trash-peek";
 import { ExportWorldSection } from "@/components/settings/export-world-section";
 import { NotifyRevealsToggle } from "@/components/settings/notify-reveals-toggle";
-import { StatusSelect } from "@/components/settings/status-select";
 import { TrashByName } from "@/components/settings/trash-by-name";
 import { WorldSettingsForm } from "@/components/settings/world-settings-form";
 import { ExpansionsManager } from "@/components/expansions/expansions-manager";
@@ -44,8 +42,8 @@ import {
   getSheetTemplates,
   getWorldSheetList,
 } from "@/server/queries/sheets";
-import { removeMember, setCampaignStatus, setPlaythroughStatus } from "@/server/actions/settings";
-import { trashCampaign, trashPlaythrough, trashWorld } from "@/server/actions/trash";
+import { removeMember } from "@/server/actions/settings";
+import { trashWorld } from "@/server/actions/trash";
 import { ThemeEditor } from "@/components/theme/theme-editor";
 import { ThemeGallery } from "@/components/theme/theme-gallery";
 import { ThemeLook } from "@/components/theme/theme-look";
@@ -66,15 +64,6 @@ import {
 } from "@/server/queries/worlds";
 
 export const metadata: Metadata = { title: `${es.settings.title} — ${es.app.name}` };
-
-const campaignOptions = (["planned", "active", "finished"] as const).map((value) => ({
-  value,
-  label: es.worlds.campaignStatus[value],
-}));
-const playthroughOptions = (["active", "paused", "finished"] as const).map((value) => ({
-  value,
-  label: es.worlds.playthroughStatus[value],
-}));
 
 // Ajustes del mundo (solo el GM): el mundo, campañas y partidas, personajes y miembros.
 export default function SettingsPage(props: PageProps<"/w/[worldSlug]/ajustes">) {
@@ -193,78 +182,14 @@ async function SettingsContent({
     {
       id: "campanas",
       label: t.groups.campaigns,
+      intro: t.intros.campaigns,
       content: (
-        <>
-          <Campaigns
-            world={world}
-            isGm
-            sessions={sessions}
-            manageSessions
-            sheetTemplates={sheetOptions}
-          />
-          <SubSection title={es.settings.statusSection}>
-            <p className="text-wiki-muted text-xs">{es.settings.tablesIntro}</p>
-            <p className="text-wiki-muted text-xs">{es.settings.statusHint}</p>
-            <ul className="flex flex-col gap-3">
-              {world.campaigns.map((campaign) => (
-                <li key={campaign.id} className="wiki-glass flex flex-col gap-2 p-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-bold">{campaign.name}</span>
-                    <span className="flex flex-wrap items-center justify-end gap-3">
-                      <StatusSelect
-                        action={setCampaignStatus}
-                        id={campaign.id}
-                        value={campaign.status}
-                        options={campaignOptions}
-                        label={`${campaign.name}: estado`}
-                      />
-                      <TrashByName
-                        id={campaign.id}
-                        name={campaign.name}
-                        warning={es.trash.campaignWarning}
-                        action={trashCampaign}
-                      />
-                    </span>
-                  </div>
-                  <ul className="flex flex-col gap-2">
-                    {campaign.playthroughs.map((playthrough) => (
-                      <li
-                        key={playthrough.id}
-                        data-playthrough-table
-                        className="border-wiki-glass-line bg-wiki-control/40 rounded-wiki flex flex-wrap items-center gap-3 border px-3 py-2.5"
-                      >
-                        <SwordIcon size={16} className="text-wiki-decor shrink-0" />
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-bold">
-                            {playthrough.name}
-                          </span>
-                          <span className="text-wiki-muted block text-xs">
-                            {es.settings.playthroughIsolated}
-                          </span>
-                        </span>
-                        <span className="flex flex-wrap items-center justify-end gap-3">
-                          <StatusSelect
-                            action={setPlaythroughStatus}
-                            id={playthrough.id}
-                            value={playthrough.status}
-                            options={playthroughOptions}
-                            label={`${playthrough.name}: estado`}
-                          />
-                          <TrashByName
-                            id={playthrough.id}
-                            name={playthrough.name}
-                            warning={es.trash.playthroughWarning}
-                            action={trashPlaythrough}
-                          />
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </li>
-              ))}
-            </ul>
-          </SubSection>
-        </>
+        <Campaigns
+          world={world}
+          sessions={sessions}
+          sheetTemplates={sheetOptions}
+          currentPlaythroughId={currentId}
+        />
       ),
     },
     {

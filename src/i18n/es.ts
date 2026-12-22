@@ -108,6 +108,13 @@ export const es = {
     add: "Añadir",
     adding: "Añadiendo…",
     createdNamed: (name: string) => `Creada «${name}».`,
+    sessionCount: (count: number) =>
+      count === 0 ? "sin sesiones" : count === 1 ? "1 sesión" : `${count} sesiones`,
+    noSheet: "sin ficha",
+    inUse: "partida en curso",
+    inCampaign: "En qué campaña",
+    settingsOf: "Invitación y estado",
+    statusTitle: "Estado de la partida",
     membersTitle: "Miembros",
     campaignStatus: { planned: "Planeada", active: "En curso", finished: "Terminada" },
     playthroughStatus: { active: "En curso", paused: "En pausa", finished: "Terminada" },
@@ -126,6 +133,7 @@ export const es = {
     newCharacter: "Nuevo personaje",
     newCharacterHint: "Sin jugador todavía: lo preparas tú y se lo pasas cuando tenga cuenta.",
     namePlaceholder: "Nombre del personaje",
+    inPlaythrough: "En qué partida",
     add: "Crear",
     noPlayer: "sin jugador",
     importSheet: "Importar ficha",
@@ -474,6 +482,12 @@ export const es = {
     start: "Iniciar sesión",
     starting: "Iniciando…",
     end: "Terminar sesión",
+    startShort: "Iniciar",
+    endShort: "Terminar",
+    startIn: (name: string) => `Iniciar sesión en ${name}`,
+    endIn: (name: string) => `Terminar la sesión de ${name}`,
+    older: (count: number) =>
+      count === 1 ? "Ver 1 sesión anterior" : `Ver ${count} sesiones anteriores`,
     ending: "Terminando…",
     titleLabel: "Título (opcional)",
     titlePlaceholder: "Ej.: La cripta",
@@ -3517,6 +3531,8 @@ QUÉ NO HACER
       },
       intros: {
         general: "Lo ven todos los miembros del mundo.",
+        campaigns:
+          "Cada partida es su propia mesa: lo revelado, la niebla, los dados, las sesiones y las notas de una no tocan a las otras, aunque sean de la misma campaña.",
         members: "Quitar a alguien hace que deje de ver todo. Sus personajes se quedan.",
         rules: "Valen para todo el mundo; cada ficha puede tener su propia receta.",
         molds: "Cada plantilla crea una tarjeta ya armada, de dos tipos: ficha o página.",
@@ -3551,11 +3567,7 @@ QUÉ NO HACER
     worldSection: "El mundo",
     nameLabel: "Nombre",
     descriptionLabel: "Descripción",
-    statusSection: "Campañas y partidas",
     statusHint: "Las partidas terminadas siguen guardadas; solo cambian de estado.",
-    tablesIntro:
-      "Cada partida es su propia mesa: lo revelado, la niebla, los dados, las sesiones y las notas de una no tocan a las otras, aunque sean de la misma campaña.",
-    playthroughIsolated: "Su propia mesa: no comparte nada con otras partidas",
     charactersSection: "Personajes",
     charactersEmpty: "Todavía no hay personajes. Los crean los jugadores al unirse con un enlace.",
     charactersHint:
