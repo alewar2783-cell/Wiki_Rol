@@ -1,0 +1,686 @@
+/*
+  Las animaciones de la Ruleta (orbe, ruleta, cartas, rodillos y plinko). Los colores de cada rango son fijos, como los
+  dados: identifican el rango en cualquier tema. Todo lo demás toma los colores del mundo.
+*/
+:root {
+  --rank-ink: #0a0f18; /* el texto que va encima del color de un rango */
+}
+
+/* ---------- Rangos: cualquier elemento con data-rank recibe su color ---------- */
+[data-rank="F"] {
+  --rank: #9ca3af;
+  --rank-grad: linear-gradient(135deg, #d1d5db, #6b7280);
+}
+[data-rank="E"] {
+  --rank: #22c55e;
+  --rank-grad: linear-gradient(135deg, #86efac, #16a34a);
+}
+[data-rank="D"] {
+  --rank: #3b82f6;
+  --rank-grad: linear-gradient(135deg, #93c5fd, #2563eb);
+}
+[data-rank="C"] {
+  --rank: #a855f7;
+  --rank-grad: linear-gradient(135deg, #d8b4fe, #9333ea);
+}
+[data-rank="B"] {
+  --rank: #f59e0b;
+  --rank-grad: linear-gradient(135deg, #fde68a, #f59e0b 55%, #ea580c);
+}
+[data-rank="A"] {
+  --rank: #ede4ff;
+  --rank-grad: linear-gradient(135deg, #a78bfa, #ffffff 48%, #fbbf24);
+}
+[data-rank="S"] {
+  --rank: #ef4444;
+  --rank-grad: linear-gradient(135deg, #fca5a5, #dc2626 60%, #7f1d1d);
+}
+[data-rank="SS"] {
+  --rank: #f5c2ff;
+  --rank-grad: linear-gradient(
+    120deg,
+    #f87171,
+    #fbbf24,
+    #4ade80,
+    #38bdf8,
+    #a78bfa,
+    #f472b6,
+    #f87171
+  );
+}
+
+.rank-fill {
+  background: var(--rank-grad);
+  color: var(--rank-ink);
+}
+[data-rank="SS"].rank-fill,
+[data-rank="SS"] .rank-fill {
+  background-size: 300% 100%;
+  animation: roulette-prism-slide 6s linear infinite;
+}
+
+/* ---------- Orbe ---------- */
+.orb {
+  position: relative;
+  width: min(62vw, 230px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 28%, rgb(255 255 255 / 0.85), transparent 30%),
+    radial-gradient(circle at 50% 55%, transparent 35%, rgb(0 0 0 / 0.55) 100%), var(--rank-grad);
+  background-size:
+    auto,
+    auto,
+    100% 100%;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--rank) 60%, transparent),
+    0 0 36px 4px color-mix(in srgb, var(--rank) 55%, transparent),
+    0 0 110px 20px color-mix(in srgb, var(--rank) 28%, transparent);
+  transition: box-shadow 0.4s;
+  animation: orb-float 4.5s ease-in-out infinite;
+}
+.orb::before {
+  /* núcleo que gira por dentro */
+  content: "";
+  position: absolute;
+  inset: 14%;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    transparent,
+    rgb(255 255 255 / 0.5),
+    transparent 40%,
+    rgb(255 255 255 / 0.35),
+    transparent 75%
+  );
+  filter: blur(10px);
+  animation: roulette-spin 3.2s linear infinite;
+}
+.orb--idle {
+  --rank: #6f7890;
+  --rank-grad: linear-gradient(135deg, #8b93a8, #3b4256);
+}
+.orb--charging {
+  animation: orb-shake 0.45s ease-in-out;
+}
+.orb--charging::before {
+  animation-duration: 1s;
+}
+.orb--launch {
+  animation: orb-launch 0.5s ease-in forwards;
+}
+.orb-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 3px solid var(--rank);
+  opacity: 0;
+  pointer-events: none;
+}
+.orb-ring--go {
+  animation: roulette-ring-out 0.7s ease-out forwards;
+}
+
+/*
+  Estrella fugaz (el "deseo"): escena a pantalla completa. La duración total, la del vuelo y el tamaño de la estrella
+  llegan como variables desde orb-star.ts (--wish-total, --wish-flight, --star-size) y crecen con el rango.
+    0,0 s            el orbe sale disparado hacia arriba (orb-launch) y el cielo se oscurece
+    0,5 s            la estrella sale de la esquina inferior izquierda y sube en curva (62 % del vuelo); nace blanca y
+                     en plena curva toma el color del rango; va dejando chispas
+    resto del vuelo  se queda en su punto y viene hacia la pantalla: la cabeza crece hasta llenarla
+    últimos 0,8 s    destello; al apagarse aparece la habilidad
+  La curva (centro, radio y ángulos) la calcula orb-star.ts según el tamaño de la pantalla (--orbit-*).
+  Es un botón: tocarlo salta la escena.
+*/
+.wish {
+  --orbit-x: 120vw;
+  --orbit-y: 110vh;
+  --orbit-r: 100vh;
+  --orbit-from: 170deg;
+  --orbit-to: 240deg;
+  --near-scale: 80;
+  --wish-total: 2400ms;
+  --wish-flight: 1100ms;
+  --star-size: 14px;
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  cursor: pointer;
+}
+.wish > span {
+  display: block;
+}
+.wish-sky {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #05070f 0%, #0b1026 55%, #161a3a 100%);
+  opacity: 0;
+  animation: wish-sky var(--wish-total) ease-out forwards;
+}
+.wish-stars {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(1.5px 1.5px at 12% 18%, #fff, transparent 60%),
+    radial-gradient(1px 1px at 27% 62%, #fff, transparent 60%),
+    radial-gradient(2px 2px at 41% 9%, #fff, transparent 60%),
+    radial-gradient(1px 1px at 55% 37%, #fff, transparent 60%),
+    radial-gradient(1.5px 1.5px at 68% 74%, #fff, transparent 60%),
+    radial-gradient(1px 1px at 79% 22%, #fff, transparent 60%),
+    radial-gradient(2px 2px at 88% 55%, #fff, transparent 60%),
+    radial-gradient(1px 1px at 19% 84%, #fff, transparent 60%),
+    radial-gradient(1.5px 1.5px at 34% 41%, #fff, transparent 60%),
+    radial-gradient(1px 1px at 61% 88%, #fff, transparent 60%),
+    radial-gradient(1px 1px at 93% 12%, #fff, transparent 60%),
+    radial-gradient(1.5px 1.5px at 6% 47%, #fff, transparent 60%),
+    radial-gradient(1px 1px at 47% 68%, #fff, transparent 60%),
+    radial-gradient(1.5px 1.5px at 73% 44%, #fff, transparent 60%);
+  opacity: 0;
+  animation: wish-stars var(--wish-total) ease-in-out forwards;
+}
+
+/* La estrella gira alrededor de (--orbit-x, --orbit-y); después se apaga debajo del destello. */
+.wish-orbit {
+  position: absolute;
+  left: var(--orbit-x);
+  top: var(--orbit-y);
+  width: 0;
+  height: 0;
+  opacity: 0;
+  transform: rotate(var(--orbit-from));
+  animation:
+    wish-orbit var(--wish-flight) linear 0.5s forwards,
+    wish-orbit-out 0.1s linear calc(var(--wish-total) - 0.5s) forwards;
+}
+.wish-orbit > span {
+  display: block;
+  position: absolute;
+}
+/* La estela es un anillo del que solo se ve un tramo (degradado cónico), así sigue la curva del arco. */
+.wish-tail-glow {
+  left: calc(var(--orbit-r) * -1);
+  top: calc(var(--orbit-r) * -1);
+  width: calc(var(--orbit-r) * 2);
+  height: calc(var(--orbit-r) * 2);
+  filter: drop-shadow(0 0 calc(var(--star-size) * 0.8) var(--tail)) brightness(1.2);
+}
+.wish-tail {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  /* 90° del degradado = la posición de la estrella; la cola se desvanece 26° hacia atrás */
+  background: conic-gradient(
+    from 64deg,
+    transparent 0deg,
+    color-mix(in srgb, var(--tail) 30%, transparent) 11deg,
+    var(--tail) 22deg,
+    #fff 26deg,
+    transparent 26deg
+  );
+  animation: wish-tail-out var(--wish-flight) linear 0.5s both;
+  /* solo queda un aro del grosor de la estrella, más fino hacia el borde interior */
+  mask-image: radial-gradient(
+    circle closest-side,
+    transparent calc(100% - var(--star-size)),
+    rgb(0 0 0 / 0.55) calc(100% - var(--star-size) * 0.75),
+    #000 calc(100% - var(--star-size) * 0.5),
+    rgb(0 0 0 / 0.55) calc(100% - var(--star-size) * 0.25),
+    transparent 100%
+  );
+}
+.wish-head {
+  left: calc(var(--orbit-r) - var(--star-size) * 0.5);
+  top: 0;
+  width: var(--star-size);
+  height: var(--star-size);
+  margin: calc(var(--star-size) * -0.5);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 var(--star-size) calc(var(--star-size) * 0.4) #fff,
+    0 0 calc(var(--star-size) * 3) var(--star-size) var(--tail),
+    0 0 calc(var(--star-size) * 8) calc(var(--star-size) * 2.5)
+      color-mix(in srgb, var(--tail) 55%, transparent);
+}
+/* Dos copias superpuestas, una blanca y otra del color del rango: se cruzan en plena curva. */
+.wish-white {
+  --tail: #eaf2ff;
+  animation: wish-white var(--wish-flight) linear 0.5s both;
+}
+.wish-rank {
+  --tail: var(--rank);
+  animation: wish-rank var(--wish-flight) linear 0.5s both;
+}
+/* La cabeza además crece: de lejos (chica) a encima de la pantalla. */
+.wish-head.wish-white {
+  animation:
+    wish-white var(--wish-flight) linear 0.5s both,
+    wish-near var(--wish-flight) linear 0.5s both;
+}
+.wish-head.wish-rank {
+  animation:
+    wish-rank var(--wish-flight) linear 0.5s both,
+    wish-near var(--wish-flight) linear 0.5s both;
+}
+[data-rank="SS"] .wish-rank .wish-tail {
+  background: conic-gradient(
+    from 64deg,
+    transparent 0deg,
+    rgb(167 139 250 / 0.35) 6deg,
+    #38bdf8 11deg,
+    #4ade80 15deg,
+    #fbbf24 19deg,
+    #f87171 23deg,
+    #fff 26deg,
+    transparent 26deg
+  );
+}
+
+/* Chispas: quedan quietas en el arco y se encienden cuando la estrella pasa por ahí. */
+.wish-spark {
+  --spark-color: #eaf2ff;
+  position: absolute;
+  left: var(--orbit-x);
+  top: var(--orbit-y);
+  width: calc(var(--star-size) * 0.3);
+  height: calc(var(--star-size) * 0.3);
+  margin: calc(var(--star-size) * -0.15);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 6px 1px #fff,
+    0 0 14px 4px var(--spark-color);
+  opacity: 0;
+  transform: rotate(var(--spark-angle))
+    translateX(calc(var(--orbit-r) - var(--star-size) * 0.5 + var(--spark-jitter)));
+  animation: wish-spark 0.9s ease-out var(--spark-delay) forwards;
+}
+.wish-spark--rank {
+  --spark-color: var(--rank);
+}
+.wish-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 50% 50%,
+    #fff 0%,
+    color-mix(in srgb, var(--rank) 70%, #fff) 45%,
+    var(--rank) 100%
+  );
+  opacity: 0;
+  animation: wish-flash 0.8s ease-out calc(var(--wish-total) - 0.8s) forwards;
+}
+
+/* ---------- Ruleta ---------- */
+.wheel-ring {
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.wheel-pointer {
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.6));
+}
+
+/* ---------- Draft de cartas ---------- */
+.draft-card {
+  width: 29%;
+  max-width: 132px;
+  aspect-ratio: 5 / 7;
+  perspective: 800px;
+  border-radius: calc(var(--wiki-radius) + 4px);
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    box-shadow 0.4s;
+}
+.draft-card:enabled:hover {
+  transform: translateY(-6px);
+}
+.draft-deck .draft-card + .draft-card {
+  margin-left: -22%;
+}
+.draft-card--dealt {
+  animation: roulette-deal-in 0.4s cubic-bezier(0.2, 0.9, 0.25, 1.1) both;
+}
+.draft-card--flipped {
+  box-shadow: 0 0 26px 0 color-mix(in srgb, var(--rank) 60%, transparent);
+}
+.draft-card--discarded {
+  opacity: 0.25;
+  transform: scale(0.94);
+}
+.draft-card__inner {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.7s cubic-bezier(0.3, 0.1, 0.2, 1);
+}
+.draft-card--flipped .draft-card__inner {
+  transform: rotateY(180deg);
+}
+.draft-card__face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: calc(var(--wiki-radius) + 4px);
+  backface-visibility: hidden;
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.45);
+}
+.draft-card__back {
+  border: 2px solid var(--wiki-accent);
+  background:
+    repeating-linear-gradient(
+      45deg,
+      color-mix(in srgb, var(--wiki-accent) 16%, transparent) 0 2px,
+      transparent 2px 11px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      color-mix(in srgb, var(--wiki-accent) 16%, transparent) 0 2px,
+      transparent 2px 11px
+    ),
+    var(--wiki-panel-header-bg);
+}
+.draft-card__front {
+  transform: rotateY(180deg);
+  border: 2px solid var(--wiki-bg);
+}
+
+/* ---------- Tragaperras ---------- */
+.slot-window {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--wiki-panel-border);
+  border-radius: var(--wiki-radius);
+  background: var(--wiki-bg);
+}
+.slot-strip {
+  transition-property: transform;
+  transition-timing-function: cubic-bezier(0.16, 0.72, 0.24, 1.03);
+  will-change: transform;
+}
+.slot-strip--blur {
+  filter: blur(1.2px);
+}
+.slot-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(var(--wiki-bg), transparent 32%, transparent 68%, var(--wiki-bg));
+}
+.slot-line {
+  position: absolute;
+  inset-inline: 0;
+  pointer-events: none;
+  border-block: 2px solid var(--wiki-panel-border);
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.slot-line--hit {
+  border-color: var(--rank);
+  box-shadow: inset 0 0 18px color-mix(in srgb, var(--rank) 45%, transparent);
+}
+
+/* ---------- Plinko ---------- */
+.plinko-ball {
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--wiki-accent) 70%, transparent));
+}
+.plinko-slot--hit {
+  transform: scaleY(1.25);
+  transform-origin: top;
+  box-shadow: 0 0 26px 2px color-mix(in srgb, var(--rank) 70%, transparent);
+  z-index: 1;
+}
+
+/* ---------- Tarjeta ---------- */
+.card-in {
+  animation: roulette-card-in 0.45s cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
+}
+.card-frame {
+  background: var(--rank-grad);
+  padding: 2px;
+  border-radius: calc(var(--wiki-radius) + 6px);
+  box-shadow: 0 0 60px -8px color-mix(in srgb, var(--rank) 60%, transparent);
+}
+[data-rank="SS"].card-frame {
+  background-size: 300% 100%;
+  animation: roulette-prism-slide 6s linear infinite;
+}
+.sheet-in {
+  animation: roulette-sheet-in 0.25s ease-out both;
+}
+.fade-in {
+  animation: roulette-fade-in 0.2s ease-out both;
+}
+
+@keyframes roulette-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes roulette-prism-slide {
+  to {
+    background-position: 300% 0;
+  }
+}
+@keyframes orb-float {
+  50% {
+    transform: translateY(-8px);
+  }
+}
+@keyframes orb-shake {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  15% {
+    transform: translate(-6px, 3px) scale(1.04);
+  }
+  30% {
+    transform: translate(6px, -4px) scale(1.07);
+  }
+  45% {
+    transform: translate(-5px, -2px) scale(1.05);
+  }
+  60% {
+    transform: translate(5px, 4px) scale(1.08);
+  }
+  80% {
+    transform: translate(-2px, 1px) scale(1.03);
+  }
+}
+@keyframes orb-launch {
+  0% {
+    transform: translateY(0) scale(1);
+    filter: brightness(1);
+  }
+  35% {
+    transform: translateY(10px) scale(0.86, 0.8);
+    filter: brightness(1.7);
+  }
+  100% {
+    transform: translateY(-70vh) scale(0.12, 0.5);
+    filter: brightness(3);
+    opacity: 0;
+  }
+}
+@keyframes wish-sky {
+  0%,
+  3% {
+    opacity: 0;
+  }
+  14%,
+  88% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes wish-stars {
+  0%,
+  8% {
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.9;
+  }
+  42% {
+    opacity: 0.45;
+  }
+  58% {
+    opacity: 0.9;
+  }
+  75% {
+    opacity: 0.5;
+  }
+  88% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+/* La curva ocupa el 62 % del vuelo (ARC_PART); después la estrella se queda en su punto. */
+@keyframes wish-orbit {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--orbit-from));
+  }
+  4% {
+    opacity: 1;
+  }
+  62%,
+  100% {
+    opacity: 1;
+    transform: rotate(var(--orbit-to));
+  }
+}
+@keyframes wish-orbit-out {
+  to {
+    opacity: 0;
+  }
+}
+/* El cambio de color: del 30 % al 46 % del vuelo (COLOR_AT = 0,38 queda en el medio) */
+@keyframes wish-white {
+  0%,
+  30% {
+    opacity: 1;
+  }
+  46%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes wish-rank {
+  0%,
+  30% {
+    opacity: 0;
+  }
+  46%,
+  100% {
+    opacity: 1;
+  }
+}
+/* Acercamiento: chica mientras sube (está lejos); al terminar la curva viene hacia la pantalla, cada vez más rápido. */
+@keyframes wish-near {
+  0% {
+    scale: 0.45;
+  }
+  62% {
+    scale: 1;
+    animation-timing-function: cubic-bezier(0.7, 0, 0.9, 0.4);
+  }
+  100% {
+    scale: var(--near-scale);
+  }
+}
+/* La estela se recoge cuando la estrella deja de avanzar de costado. */
+@keyframes wish-tail-out {
+  0%,
+  58% {
+    opacity: 1;
+  }
+  76%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes wish-spark {
+  0% {
+    opacity: 0;
+    scale: 0.3;
+    translate: 0 0;
+  }
+  15% {
+    opacity: 1;
+    scale: 1.3;
+  }
+  100% {
+    opacity: 0;
+    scale: 0.2;
+    translate: 0 28px;
+  }
+}
+@keyframes wish-flash {
+  0% {
+    opacity: 0;
+  }
+  38% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes roulette-ring-out {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(3.2);
+    opacity: 0;
+  }
+}
+@keyframes roulette-deal-in {
+  from {
+    transform: translateY(-60px) rotate(-10deg) scale(0.8);
+    opacity: 0;
+  }
+}
+@keyframes roulette-card-in {
+  from {
+    transform: translateY(24px) scale(0.92);
+    opacity: 0;
+  }
+}
+@keyframes roulette-sheet-in {
+  from {
+    transform: translateY(32px);
+    opacity: 0;
+  }
+}
+@keyframes roulette-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .roulette,
+  .roulette * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

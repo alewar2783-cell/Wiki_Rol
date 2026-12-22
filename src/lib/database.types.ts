@@ -2287,6 +2287,84 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"roulette_skills": {
+                  Row: {
+                    "created_at": string,"data": NonNullable<Json>,"game": string,"id": string,"key": string,"name": string,"rank": string,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"data"?: NonNullable<Json>,"game": string,"id"?: string,"key": string,"name": string,"rank": string,"world_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"data"?: NonNullable<Json>,"game"?: string,"id"?: string,"key"?: string,"name"?: string,"rank"?: string,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "roulette_skills_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"roulette_states": {
+                  Row: {
+                    "playthrough_id": string,"state": NonNullable<Json>,"version": number,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "playthrough_id": string,"state": NonNullable<Json>,"version"?: number,"world_id": string
+                  }
+                  Update: {
+                    "playthrough_id"?: string,"state"?: NonNullable<Json>,"version"?: number,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "roulette_states_playthrough_id_fkey"
+      columns: ["playthrough_id"]
+isOneToOne: true
+      referencedRelation: "playthroughs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "roulette_states_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"roulette_views": {
+                  Row: {
+                    "participation_id": string,"playthrough_id": string,"view": NonNullable<Json>,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "participation_id": string,"playthrough_id": string,"view": NonNullable<Json>,"world_id": string
+                  }
+                  Update: {
+                    "participation_id"?: string,"playthrough_id"?: string,"view"?: NonNullable<Json>,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "roulette_views_participation_id_fkey"
+      columns: ["participation_id"]
+isOneToOne: true
+      referencedRelation: "participations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "roulette_views_playthrough_id_fkey"
+      columns: ["playthrough_id"]
+isOneToOne: false
+      referencedRelation: "playthroughs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "roulette_views_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"sheet_abilities": {
                   Row: {
                     "catalog_ability_id": string | null,"category": string | null,"combat": Json | null,"costs": NonNullable<Json>,"created_at": string,"deleted_at": string | null,"description": string,"id": string,"is_active": boolean,"is_hidden": boolean,"level": number | null,"name": string,"nature": string | null,"notify": string,"page_id": string | null,"position": string,"range_text": string | null,"recovery": string,"sheet_id": string,"starred": boolean,"updated_at": string,"updated_by": string | null,"use_kind": string | null,"use_mode": string,"use_name": string | null,"use_rounds": number | null,"uses_current": number | null,"uses_max": number | null,"world_id": string,"sheet_ability_assert_live": undefined | null
@@ -3792,6 +3870,9 @@ isOneToOne: false
 "property_value_text":
 { Args: { "p_config": Json,"p_type": Database["public"]['Enums']["property_type"],"p_value": Json }; Returns: string
                            },
+"pull_roulette":
+{ Args: { "p_choice"?: number,"p_participation_id": string }; Returns: undefined
+                           },
 "purge_campaign":
 { Args: { "p_campaign_id": string }; Returns: undefined
                            },
@@ -3906,6 +3987,9 @@ isOneToOne: false
 "roll_dice":
 { Args: { "p_expression": string,"p_modifiers"?: Json,"p_original_formula"?: string,"p_source_label"?: string,"p_source_page_id"?: string,"p_visibility"?: Database["public"]['Enums']["roll_visibility"],"p_world_id": string }; Returns: Json
                            },
+"roulette_give":
+{ Args: { "p_ability": Json,"p_participation_id": string,"p_world_id": string }; Returns: undefined
+                           },
 "save_calendar":
 { Args: { "p_config": Json,"p_epoch_day": number,"p_id": string,"p_moons": Json,"p_name": string,"p_world_id": string }; Returns: string
                            },
@@ -3926,6 +4010,9 @@ isOneToOne: false
                            },
 "save_page_note":
 { Args: { "p_body": string,"p_note_id"?: string,"p_page_id": string,"p_shared_with"?: (string)[] }; Returns: string
+                           },
+"save_roulette":
+{ Args: { "p_give"?: Json,"p_playthrough_id": string,"p_state": Json,"p_take"?: (string)[],"p_version": number,"p_views"?: Json }; Returns: number
                            },
 "save_sheet_ability_to_catalog":
 { Args: { "p_ability_id": string }; Returns: string

@@ -96,6 +96,7 @@ describe("tablas de exportación", () => {
         "live_combat_views",
         "live_combat_inputs",
         "live_combat_undos",
+        "roulette_views",
         "block_search",
         "sheet_imports",
         "sheet_import_refs",
