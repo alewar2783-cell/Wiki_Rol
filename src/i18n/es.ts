@@ -3513,6 +3513,29 @@ QUÉ NO HACER
       description: "Descripción",
       gmNotes: "Notas del GM",
     },
+    /** De la mazmorra al combate (solo GM) */
+    fight: {
+      start: (n: number) =>
+        n === 1 ? "Empezar combate (1 enemigo)" : `Empezar combate (${n} enemigos)`,
+      simulate: "Simular esta sala",
+      cleared: "Los enemigos de esta sala ya están resueltos.",
+      noPlaythrough: "Para empezar un combate, elegí primero la partida en curso.",
+      noBeasts: "Ningún enemigo de la sala está en el Bestiario: no hay con qué simular.",
+    },
+    beast: {
+      title: "Criatura del Bestiario",
+      search: "Buscar criatura",
+      placeholder: "Buscar, o escribir: lobo gigante",
+      hint: "Con esto entra al combate con sus números. Si no elegís ninguna, se busca por la etiqueta.",
+      nothing: "No hay ninguna con ese nombre.",
+      empty: "El Bestiario está vacío.",
+      failed: "No se pudo leer el Bestiario.",
+      gone: "Esa criatura ya no existe",
+      chosen: (name: string, hp: number) => `${name} · vida ${hp}`,
+      hp: (hp: number) => `Vida ${hp}`,
+      clear: "Quitar la criatura",
+      open: "Abrir el Bestiario",
+    },
     pinForm: {
       titleNew: "Pin nuevo",
       titleEdit: "Editar pin",
@@ -4579,6 +4602,19 @@ QUÉ NO HACER
       retry: "Reintentar",
       reloaded: "La pelea cambió en otra pantalla: se cargó lo último.",
       stale: "Sin conexión: se muestra lo último que se supo.",
+    },
+    /** La pelea se armó desde una sala de mazmorra */
+    room: {
+      from: (room: string) => `Enemigos de «${room}».`,
+      empty: (room: string) => `En «${room}» no queda ningún enemigo sin resolver.`,
+      hidden: "Los que los jugadores no ven en la mazmorra entran ocultos.",
+      showAll: "Mostrar a todos",
+      unknown: (names: string) => `No están en el Bestiario y entran con 10 de vida: ${names}.`,
+      guessed: (name: string, beast: string) => `«${name}» usa los números de ${beast}.`,
+      busy: (room: string) =>
+        `Ya hay una pelea abierta. Termínala para empezar la de «${room}», o súmalos con «Refuerzo».`,
+      closes: (room: string) => `Al cerrar, los enemigos vencidos quedan resueltos en «${room}».`,
+      back: "Volver a la mazmorra",
     },
     setup: {
       noPlaythrough: "Elige primero la partida con la que estás jugando, en el inicio del mundo.",

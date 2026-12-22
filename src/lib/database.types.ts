@@ -845,14 +845,14 @@ isOneToOne: false
                   ]
                 },"dungeon_pins": {
                   Row: {
-                    "created_at": string,"dx": number | null,"dy": number | null,"id": string,"kind": string,"label": string,"notes": string,"player_visible": boolean,"quantity": number,"room_id": string,"target_floor_id": string | null,"target_page_id": string | null,"updated_at": string,"world_id": string
+                    "beast": Json | null,"created_at": string,"dx": number | null,"dy": number | null,"id": string,"kind": string,"label": string,"notes": string,"player_visible": boolean,"quantity": number,"room_id": string,"target_floor_id": string | null,"target_page_id": string | null,"updated_at": string,"world_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"dx"?: number | null,"dy"?: number | null,"id"?: string,"kind": string,"label"?: string,"notes"?: string,"player_visible"?: boolean,"quantity"?: number,"room_id": string,"target_floor_id"?: string | null,"target_page_id"?: string | null,"updated_at"?: string,"world_id": string
+                    "beast"?: Json | null,"created_at"?: string,"dx"?: number | null,"dy"?: number | null,"id"?: string,"kind": string,"label"?: string,"notes"?: string,"player_visible"?: boolean,"quantity"?: number,"room_id": string,"target_floor_id"?: string | null,"target_page_id"?: string | null,"updated_at"?: string,"world_id": string
                   }
                   Update: {
-                    "created_at"?: string,"dx"?: number | null,"dy"?: number | null,"id"?: string,"kind"?: string,"label"?: string,"notes"?: string,"player_visible"?: boolean,"quantity"?: number,"room_id"?: string,"target_floor_id"?: string | null,"target_page_id"?: string | null,"updated_at"?: string,"world_id"?: string
+                    "beast"?: Json | null,"created_at"?: string,"dx"?: number | null,"dy"?: number | null,"id"?: string,"kind"?: string,"label"?: string,"notes"?: string,"player_visible"?: boolean,"quantity"?: number,"room_id"?: string,"target_floor_id"?: string | null,"target_page_id"?: string | null,"updated_at"?: string,"world_id"?: string
                   }
                   Relationships: [
                     {

@@ -17,6 +17,7 @@ import { createSupabaseServerClient } from "@/server/supabase";
 import { getSheetAbilities } from "./abilities";
 import { getBestiary } from "./bestiary";
 import { getCombatRoster, getWorldCombatSettings, type RosterEntry } from "./combat";
+import { getRoomFight, type RoomFight } from "./dungeon-fight";
 import { getSheetEffects } from "./effects";
 import { getSheetInventory } from "./inventory";
 import { getSheet, getSheetLockedVariables } from "./sheets";
@@ -232,10 +233,15 @@ export type CombatDesk = {
   saved: Saved;
   /** Mini-fichas de esta partida y modelos del catálogo. */
   roster: RosterEntry[];
+  /** La sala de mazmorra desde la que se vino a pelear. */
+  room: RoomFight | null;
 };
 
-/** Todo lo que necesita la pantalla del GM. null: no hay partida actual. */
-export async function getCombatDesk(world: WorldContext): Promise<CombatDesk | null> {
+/** Todo lo que necesita la pantalla del GM. null: no hay partida actual. `roomId`: la sala de mazmorra a pelear. */
+export async function getCombatDesk(
+  world: WorldContext,
+  roomId: string | null = null,
+): Promise<CombatDesk | null> {
   const playthrough = world.currentPlaythrough;
   if (!playthrough) return null;
   const settings = await getWorldCombatSettings(world.id);
@@ -246,16 +252,18 @@ export async function getCombatDesk(world: WorldContext): Promise<CombatDesk | n
     getBestiary(world.id),
     getCombatRoster(world.id),
   ]);
+  const lib = toLibrary(bestiary.pieces);
   return {
     playthrough: { id: playthrough.id, name: playthrough.name },
     combat,
     party,
     past,
-    lib: toLibrary(bestiary.pieces),
+    lib,
     saved: bestiary.saved,
     roster: roster.filter(
       (one) => one.kind === "model" || (one.kind === "mini" && one.group === playthrough.name),
     ),
+    room: roomId ? await getRoomFight(world.id, playthrough.id, roomId, lib) : null,
   };
 }
 

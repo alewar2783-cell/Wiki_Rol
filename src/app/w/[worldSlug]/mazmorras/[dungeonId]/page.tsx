@@ -9,6 +9,7 @@ import { PlayerDungeonView } from "@/components/dungeons/player-dungeon-view";
 import { es } from "@/i18n/es";
 import type { PlayInfo } from "@/lib/dungeons/play-types";
 import { pageHref } from "@/lib/page-path";
+import { getWorldCombatSettings } from "@/server/queries/combat";
 import { getPlaythroughRoster, getPlayContext, getPlayState } from "@/server/queries/dungeon-play";
 import { getPlayerDungeon } from "@/server/queries/dungeon-player";
 import { getDungeon, getFloorContent } from "@/server/queries/dungeons";
@@ -20,6 +21,7 @@ export const metadata: Metadata = { title: `${es.dungeons.title} — ${es.app.na
 // Una mazmorra del mundo. El GM ve el editor; un jugador (o el GM en «Ver como…») ve la vista de jugador, que solo
 // muestra lo que el GM reveló a su partida (si no hay nada visible, o no existe, es una página que no existe).
 // `?piso=<id>` elige el piso; uno desconocido cae en el primero (editor) o en el que el servidor elija (jugador).
+// `?sala=<id>` abre la ficha de esa sala (solo en la pantalla del GM).
 export default function DungeonPage(props: PageProps<"/w/[worldSlug]/mazmorras/[dungeonId]">) {
   return (
     <Suspense fallback={<p className="text-wiki-muted">{es.panel.loading}</p>}>
@@ -46,7 +48,10 @@ async function DungeonContent({
   if (!dungeon) notFound();
 
   const floor = dungeon.floors.find((one) => one.id === wantedFloor) ?? dungeon.floors[0];
-  const content = floor ? await getFloorContent(world.id, floor.id) : null;
+  const [content, combatSettings] = await Promise.all([
+    floor ? getFloorContent(world.id, floor.id) : null,
+    getWorldCombatSettings(world.id),
+  ]);
   // «Dirigir»: el estado de la partida en curso (sin partida en curso, la pantalla solo avisa)
   const playContext = await getPlayContext(world);
   // y, para ponerles ficha, los jugadores de esa partida (solo se piden acá: la página ya es solo del GM)
@@ -94,6 +99,8 @@ async function DungeonContent({
             content={content}
             worldSlug={world.slug}
             play={play}
+            initialRoomId={content.rooms.find((room) => room.id === query.sala)?.id ?? null}
+            combat={combatSettings.system === "rolleandou"}
           />
         </>
       ) : (

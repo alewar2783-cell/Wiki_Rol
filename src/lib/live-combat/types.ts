@@ -33,6 +33,8 @@ export type Shown = { hp: "" | "words" | "numbers"; effects: boolean };
 
 export type Fighter = {
   id: string;
+  /** El pin de la mazmorra del que salió. Solo del GM: nunca va en la vista de un jugador. */
+  pin?: string | null | undefined;
   /** Cómo lo nombra el celular. Cambia al ocultarlo o cambiarle el nombre: así no se sabe que es el mismo. */
   key: string;
   /** Su participación, si es el personaje de un jugador. */
@@ -167,6 +169,16 @@ export type Summary = {
   pub: { rounds: number; enemies: { name: string; word: string | null }[] } | null;
 };
 
+/** La sala de la mazmorra donde se armó la pelea. Solo del GM. */
+export type FightOrigin = {
+  dungeonId: string;
+  floorId: string;
+  roomId: string;
+  room: string;
+  /** Cuántos enemigos tiene cada pin: queda resuelto recién cuando cayeron todos. */
+  pins: Record<string, number>;
+};
+
 export type Fight = {
   people: Fighter[];
   order: string[];
@@ -185,4 +197,5 @@ export type Fight = {
   proposal: Proposal | null;
   startedAt: number;
   summary: Summary | null;
+  origin?: FightOrigin | null | undefined;
 };
