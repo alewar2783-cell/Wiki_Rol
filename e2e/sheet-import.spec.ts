@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { person, playAsLyra } from "./helpers";
+import { openStats, person, playAsLyra, sheetHref } from "./helpers";
 
 // Importar lo que devolvió la IA (PR 3 de la ficha con tu IA). Todo inventado. Ana (dueña de Lyra)
 // pega una respuesta, mira qué cambia, importa por tandas y deshace; el GM no tiene ni el botón ni la
@@ -12,10 +12,7 @@ async function lyraSheet(ana: Page): Promise<string> {
   await ana.goto("/w/eldoria");
   await playAsLyra(ana);
   await ana.goto("/w/eldoria");
-  const href = await ana
-    .getByRole("link", { name: "Ficha", exact: true })
-    .first()
-    .getAttribute("href");
+  const href = await sheetHref(ana, "Lyra");
   expect(href).toMatch(/\/w\/eldoria\/fichas\//);
   return href as string;
 }
@@ -23,8 +20,8 @@ async function lyraSheet(ana: Page): Promise<string> {
 /** Abre la pestaña «Información» de la ficha, donde caen los campos nuevos que trae una importación. */
 async function openBackground(ana: Page) {
   await ana
-    .getByRole("navigation", { name: "Subpáginas de la ficha" })
-    .getByRole("button", { name: "Información" })
+    .getByRole("tablist", { name: "Subpáginas de la ficha" })
+    .getByRole("tab", { name: "Información" })
     .click();
 }
 
@@ -106,6 +103,7 @@ test("Ana importa, ve qué cambia, repite la tanda sin duplicar y deshace de a u
 
   // En la ficha: el valor nuevo, el campo propio y las notas (texto, sin obedecer nada)
   await ana.goto(href);
+  await openStats(ana);
   await expect(ana.getByLabel("STR", { exact: true })).toHaveValue(String(target));
   // (los campos nuevos van a «Información»: la ficha abre en «Resumen»)
   await openBackground(ana);
@@ -137,6 +135,7 @@ test("Ana importa, ve qué cambia, repite la tanda sin duplicar y deshace de a u
   await history.getByRole("button", { name: "Deshacer" }).click();
   await expect(history.getByRole("button", { name: "Deshacer" })).toHaveCount(0);
   await ana.goto(href);
+  await openStats(ana);
   await expect(ana.getByLabel("STR", { exact: true })).toHaveValue(String(before));
   await openBackground(ana);
   await expect(ana.getByText("Anillo de prueba", { exact: true })).toHaveCount(0);
@@ -198,11 +197,14 @@ test("los objetos entran al inventario, se actualizan por su nombre estable y se
   await ana.goto(href);
   const file = await downloadFile(ana);
   const inventory = () => ana.getByRole("tabpanel", { name: "Inventario" });
+  // (el objeto puede nombrarse además en el equipamiento: se mira su renglón de la tabla)
+  const row = (name: string) =>
+    inventory().getByRole("table").getByRole("link", { name, exact: true });
   const openInventory = async () => {
     await ana.goto(href);
     await ana
-      .getByRole("navigation", { name: "Subpáginas de la ficha" })
-      .getByRole("button", { name: "Inventario", exact: true })
+      .getByRole("tablist", { name: "Subpáginas de la ficha" })
+      .getByRole("tab", { name: "Inventario", exact: true })
       .click();
   };
 
@@ -236,8 +238,8 @@ test("los objetos entran al inventario, se actualizan por su nombre estable y se
   await expect(ana.getByText(/2 objetos\.$/)).toBeVisible();
 
   await openInventory();
-  await expect(inventory().getByText("Daga de prueba", { exact: true })).toBeVisible();
-  await expect(inventory().getByText("Soga de prueba", { exact: true })).toBeVisible();
+  await expect(row("Daga de prueba")).toBeVisible();
+  await expect(row("Soga de prueba")).toBeVisible();
 
   // Repetir con el mismo identificador actualiza, no duplica
   await ana.goto(`${href}/importar`);

@@ -187,13 +187,20 @@ test("Formatos: negrita, color, resaltado y tamaño del tema; el jugador los ve 
       var: getComputedStyle(document.documentElement).getPropertyValue("--wiki-danger").trim(),
       hasHighlight: !!highlight,
       large: !!element.closest(".fmt-size-large"),
-      inlineStyle: element.closest("[style]")?.getAttribute("style") ?? null,
+      // (solo dentro del editor: el marco de la página sí usa estilos para repartir el espacio)
+      inlineStyles: (() => {
+        const root = element.closest(".tiptap");
+        const around: Element[] = [...element.querySelectorAll("*")];
+        for (let el: Element | null = element; el && el !== root; el = el.parentElement)
+          around.push(el);
+        return around.flatMap((el) => el.getAttribute("style") ?? []);
+      })(),
     };
   });
   expect(styles.color).not.toBeNull();
   expect(styles.hasHighlight).toBe(true);
   expect(styles.large).toBe(true);
-  expect(styles.inlineStyle).toBeNull();
+  expect(styles.inlineStyles).toEqual([]);
   await expect(shown(gm).getByText("Autoguardado", { exact: true })).toBeVisible();
 
   // el GM lo revela a la partida y Ana lo ve, formateado y sin controles de edición

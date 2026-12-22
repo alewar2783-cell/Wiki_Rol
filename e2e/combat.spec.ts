@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { openDice, person, playLosLobos } from "./helpers";
+import { openDice, openNow, openSection, openSheet, person, playLosLobos } from "./helpers";
 
 // El simulador de combate (parte 1) de punta a punta, con los usuarios del seed: el GM activa Rolleandou en Ajustes,
 // arma una pelea (Lyra contra un enemigo rápido), la corre y la mira paso a paso; las fichas no cambian; Ana no lo ve.
@@ -62,18 +62,15 @@ const sideOf = (page: Page, index: number) =>
     .nth(index)
     .locator("xpath=ancestor::section[1]");
 
-/** La Vida (y el Maná) que muestra la ficha de Lyra (la abre el GM desde el panel del mundo). */
+/** La Vida (y el Maná) que muestra la ficha de Lyra (la abre el GM desde «Personajes»). */
 async function lyraLife(gm: Page): Promise<string> {
   await gm.goto("/w/eldoria");
   await gm.waitForLoadState("networkidle");
-  const row = gm
-    .getByRole("listitem")
-    .filter({ hasText: "Lyra" })
-    .filter({ has: gm.getByRole("link", { name: "Ficha", exact: true }) })
-    .first();
-  await row.getByRole("link", { name: "Ficha", exact: true }).click();
+  await openSheet(gm, "Lyra");
   await gm.waitForURL("**/fichas/**");
   await expect(gm.locator('[data-live-sheet="on"]')).toBeAttached({ timeout: 15_000 });
+  // (los recursos viven en «Ahora en juego»)
+  await openNow(gm);
   const life = gm
     .getByRole("region", { name: "Recursos" })
     .getByRole("textbox", { name: "Vida", exact: true });
@@ -121,10 +118,7 @@ test("el GM activa Rolleandou, arma y corre una pelea sin tocar las fichas, y An
   // …y en el menú aparece «Simulador»
   await gm.goto("/w/eldoria");
   await gm.waitForLoadState("networkidle");
-  await gm
-    .getByRole("navigation", { name: "Apartados" })
-    .getByRole("button", { name: "Mazmorras", exact: true })
-    .click();
+  await openSection(gm, "Mazmorras");
   const menu = gm.getByRole("link", { name: "Simulador", exact: true }).filter({ visible: true });
   await expect(menu.first()).toBeVisible();
 
