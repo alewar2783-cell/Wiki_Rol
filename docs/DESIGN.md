@@ -296,6 +296,7 @@ Críticos/pifias resaltados con `--wiki-success`/`--wiki-danger`. **Las tiradas 
 │ ⚡ Revelar a la partida en curso (Los Lobos)│
 └───────────────────────────────────────────┘
 ```
+- **Cabecera de página (GM):** el ícono es un botón que abre su selector; la etiqueta con el ojito («Oculta», «Revelada a algunos», «Visible para todos») abre la visibilidad; al lado, imagen, compartir y tres puntos (renombrar, mover, convertir, papelera). Son ventanitas `HeaderPopover` (hoja inferior en el celular). Copiar el enlace no cambia permisos y, si no la ven todos, va sin el título. Lo demás está al pie, en «Herramientas del GM», siempre cerradas al llegar y en dos columnas.
 - Las audiencias se muestran como chips con ícono: 📜 campaña, ⚔ partida, 🧝 personaje (todas sus partidas), 🧝· personaje en partida.
 - **"Ver como…"**: banda superior de color fija `Viendo como Lyra (Ana) — [Salir]`; edición deshabilitada.
 - Para jugadores no existe ningún indicador de que haya algo oculto (nada de "contenido oculto aquí"), salvo los `???` de menciones y breadcrumbs (S-02).

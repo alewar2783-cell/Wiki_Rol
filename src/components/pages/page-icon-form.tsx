@@ -6,7 +6,6 @@ import { useImageUpload } from "@/components/editor/use-image-upload";
 import { es } from "@/i18n/es";
 import { assetIcon, hasPageIcon } from "@/lib/theme/page-icon";
 import { setPageIcon } from "@/server/actions/pages";
-import { PageIconView } from "./page-icon-view";
 
 // El ícono de una página (GM): un emoji escrito o una imagen subida; «Quitar» lo borra. Se ve en menciones, búsqueda,
 // colecciones y enlaces de vuelta.
@@ -43,10 +42,6 @@ export function PageIconForm({
 
   return (
     <div className="flex flex-col gap-1">
-      <span className="flex items-center gap-2 text-sm font-bold">
-        {t.title}
-        {hasPageIcon(icon) && <PageIconView icon={icon} worldSlug={worldSlug} size="1.5em" />}
-      </span>
       <div className="flex flex-wrap items-center gap-2">
         <input
           aria-label={t.emoji}
@@ -64,7 +59,7 @@ export function PageIconForm({
         >
           {t.useEmoji}
         </button>
-        <label className="border-wiki-border hover:bg-wiki-hover rounded-wiki cursor-pointer border px-3 py-1 text-sm">
+        <label className="border-wiki-border hover:bg-wiki-hover rounded-wiki flex cursor-pointer items-center border px-3 py-1 text-sm">
           {uploading ? t.uploading : t.upload}
           <input
             type="file"

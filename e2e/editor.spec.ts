@@ -1,5 +1,12 @@
 import { type Browser, type CDPSession, expect, type Page, test } from "@playwright/test";
-import { createPageFromList, PASSWORD, playAsLyra, playLosLobos, shown } from "./helpers";
+import {
+  createPageFromList,
+  PASSWORD,
+  playAsLyra,
+  playLosLobos,
+  revealToCurrent,
+  shown,
+} from "./helpers";
 
 // El editor de páginas (bloques tipo Notion): arrastrar, formatos, menú «+»/«/», tablas y código, en
 // el escritorio y en el celular (375 px, con el dedo). Cada prueba crea su propia página.
@@ -185,8 +192,7 @@ test("Formatos: negrita, color, resaltado y tamaño del tema; el jugador los ve 
 
   // el GM lo revela a la partida y Ana lo ve, formateado y sin controles de edición
   const url = gm.url();
-  await gm.getByRole("button", { name: "Revelar a la partida en curso (Los Lobos)" }).click();
-  await expect(gm.getByText("Ya está revelada a Los Lobos")).toBeVisible();
+  await revealToCurrent(gm);
   const ana = await person(browser, "ana@wiki.local");
   await ana.goto("/w/eldoria");
   await playAsLyra(ana);

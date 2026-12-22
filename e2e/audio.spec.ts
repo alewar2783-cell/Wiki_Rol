@@ -4,6 +4,7 @@ import {
   person,
   playAsLyra,
   playLosLobos,
+  revealToCurrent,
   shown,
   signIn,
   tree,
@@ -154,8 +155,7 @@ test("Audio: Ana escucha un audio que el GM reveló a su partida", async ({ brow
   await playLosLobos(gm);
   await pageWithAudio(gm, "Tema de la tormenta", 4);
   const url = gm.url();
-  await gm.getByRole("button", { name: "Revelar a la partida en curso (Los Lobos)" }).click();
-  await expect(gm.getByText("Ya está revelada a Los Lobos")).toBeVisible();
+  await revealToCurrent(gm);
 
   const ana = await person(browser, "ana@wiki.local");
   await ana.goto("/w/eldoria");
