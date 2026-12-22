@@ -1,5 +1,6 @@
 "use client";
 
+import { EyeSlashIcon } from "@/components/icons/eye-slash";
 import { useState } from "react";
 import { type Calendar, formatDate } from "@/engines/calendar";
 import { eventSpan } from "@/engines/timeline";
@@ -117,7 +118,7 @@ export function TimelineList({
                   key={item.key}
                   data-day={item.day}
                   data-mark={item.mark.kind}
-                  className="border-wiki-border text-wiki-muted border-y border-dashed py-0.5 text-center text-xs font-bold break-words"
+                  className="border-wiki-line text-wiki-muted border-y py-0.5 text-center text-xs font-bold break-words"
                 >
                   {item.mark.kind === "start"
                     ? es.timeline.scope.startFlag(item.mark.name)
@@ -139,12 +140,24 @@ export function TimelineList({
                   <button
                     type="button"
                     onClick={() => onSelect(item.event.id)}
-                    className="border-wiki-border hover:bg-wiki-hover rounded-wiki flex min-h-11 min-w-0 flex-1 flex-col items-start border px-3 py-1 text-left"
+                    className="border-wiki-glass-line bg-wiki-glass hover:border-wiki-glass-line-strong flex min-h-11 min-w-0 flex-1 flex-col items-start rounded-xl border px-3 py-1.5 text-left"
                   >
                     <span className="text-wiki-muted text-xs">
                       {eventDateText(calendarOf?.(item.event) ?? calendar, item.event)}
                     </span>
-                    <span className="max-w-full font-bold break-words">{item.event.title}</span>
+                    <span
+                      className={`max-w-full font-bold break-words ${item.event.visibility === "gm" ? "text-wiki-gm" : ""}`}
+                    >
+                      {item.event.title}
+                      {item.event.visibility === "gm" && (
+                        <EyeSlashIcon
+                          size={14}
+                          role="img"
+                          aria-label={text.gmOnly}
+                          className="ml-1.5 inline"
+                        />
+                      )}
+                    </span>
                     <PlaythroughTag name={item.event.playthroughName} />
                     {lanes.length > 0 && (
                       <span className="text-wiki-muted flex max-w-full text-xs">

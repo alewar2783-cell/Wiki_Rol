@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { type Calendar, exampleCalendar } from "@/engines/calendar";
 import { es } from "@/i18n/es";
 import type { CampaignScope, TimelineEvent } from "@/lib/timeline/types";
-import { ScopeControls, validFilter } from "./scope-controls";
+import { canMark, MarkPanel, ScopeFilterSelect, validFilter } from "./scope-controls";
 import { TimelineCanvas } from "./timeline-canvas";
 import { TimelineList } from "./timeline-list";
 
@@ -42,30 +42,11 @@ const event = (id: string, playthroughId: string | null, name: string | null): T
   playthroughName: name,
 });
 
-const controls = (
-  canEdit: boolean,
-  filter = { kind: "all" } as Parameters<typeof ScopeControls>[0]["filter"],
-) =>
-  renderToStaticMarkup(
-    <ScopeControls
-      worldSlug="mundo"
-      calendar={calendar}
-      campaigns={campaigns}
-      filter={filter}
-      onFilter={() => {}}
-      canEdit={canEdit}
-    />,
-  );
-
-describe("ScopeControls", () => {
-  it("el jugador no ve ni filtro ni botones de edición", () => {
-    expect(controls(false)).toBe("");
-  });
-
-  it("el GM ve el filtro y los dos botones", () => {
-    const html = controls(true);
-    expect(html).toContain(text.markStart);
-    expect(html).toContain(text.moveToday);
+describe("el filtro y las marcas", () => {
+  it("el filtro ofrece todo, lo común, cada campaña y cada partida", () => {
+    const html = renderToStaticMarkup(
+      <ScopeFilterSelect campaigns={campaigns} filter={{ kind: "all" }} onFilter={() => {}} />,
+    );
     for (const label of [
       text.all,
       text.common,
@@ -77,17 +58,38 @@ describe("ScopeControls", () => {
   });
 
   it("sin campañas no hay nada que mostrar", () => {
+    expect(canMark([])).toEqual({ start: false, today: false });
+    expect(canMark([{ ...campaigns[1]!, playthroughs: [] }])).toEqual({
+      start: true,
+      today: false,
+    });
     const html = renderToStaticMarkup(
-      <ScopeControls
-        worldSlug="m"
-        calendar={calendar}
-        campaigns={[]}
-        filter={{ kind: "all" }}
-        onFilter={() => {}}
-        canEdit
-      />,
+      <>
+        <ScopeFilterSelect campaigns={[]} filter={{ kind: "all" }} onFilter={() => {}} />
+        <MarkPanel
+          kind="start"
+          worldSlug="m"
+          calendar={calendar}
+          campaigns={[]}
+          onDone={() => {}}
+        />
+      </>,
     );
     expect(html).toBe("");
+  });
+
+  it("mover el «hoy» deja elegir la partida", () => {
+    const html = renderToStaticMarkup(
+      <MarkPanel
+        kind="today"
+        worldSlug="m"
+        calendar={calendar}
+        campaigns={campaigns}
+        onDone={() => {}}
+      />,
+    );
+    expect(html).toContain(text.moveToday);
+    expect(html).toContain("Mesa B (Cenizas)");
   });
 
   it("un filtro que ya no existe vuelve a «Todo»", () => {
@@ -173,7 +175,8 @@ describe("marcas en el dibujo y la lista", () => {
         onZoomCluster={() => {}}
       />,
     );
-    const tops = [...html.matchAll(/top:(\d+)px;max-width/g)].map((one) => one[1]);
-    expect(tops).toEqual(["4", "20"]);
+    const tops = [...html.matchAll(/data-mark="[^>]*top:(\d+)px/g)].map((one) => Number(one[1]));
+    expect(tops).toHaveLength(2);
+    expect(Math.abs(tops[0]! - tops[1]!)).toBeGreaterThanOrEqual(24);
   });
 });

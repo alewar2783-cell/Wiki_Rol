@@ -50,12 +50,14 @@ type Choice = { id: string; label: string; day: number | null };
 // Elegir una campaña (o una partida) y su fecha; guardar o quitar la marca.
 function MarkEditor({
   calendar,
+  title,
   label,
   choices,
   save,
   onDone,
 }: {
   calendar: Calendar;
+  title: string;
   label: string;
   choices: Choice[];
   save: (id: string, day: number | null) => Promise<TimelineOutcome>;
@@ -75,7 +77,8 @@ function MarkEditor({
   };
 
   return (
-    <div className="border-wiki-border bg-wiki-panel rounded-wiki flex max-w-full flex-col gap-2 border p-3 text-sm">
+    <div className="flex max-w-full flex-col gap-2 p-3 text-sm">
+      <h2 className="font-bold">{title}</h2>
       <label className="flex min-w-0 flex-col gap-1">
         {label}
         <select
@@ -130,104 +133,95 @@ function MarkEditor({
   );
 }
 
-// El filtro por campaña o partida y las marcas de inicio y «hoy». Solo el GM lo ve (y no cuando «ve como» otro).
-export function ScopeControls({
-  worldSlug,
-  calendar,
+const playthroughsOf = (campaigns: CampaignScope[]) =>
+  campaigns.flatMap((campaign) =>
+    campaign.playthroughs.map((one) => ({ ...one, campaign: campaign.name })),
+  );
+
+/** Qué marcas se pueden poner: el inicio de una campaña y el «hoy» de una partida. */
+export const canMark = (campaigns: CampaignScope[]) => ({
+  start: campaigns.length > 0,
+  today: campaigns.some((one) => one.playthroughs.length > 0),
+});
+
+/** El filtro por campaña o partida. Solo del GM (y no cuando «ve como» otro): decide quien lo usa. */
+export function ScopeFilterSelect({
   campaigns,
   filter,
   onFilter,
-  canEdit,
-  onlyFilter = false,
 }: {
-  worldSlug: string;
-  calendar: Calendar;
   campaigns: CampaignScope[];
   filter: ScopeFilter;
   onFilter: (filter: ScopeFilter) => void;
-  canEdit: boolean;
-  /** Sin las marcas de inicio y «hoy» (la vista en paralelo es solo para mirar). */
-  onlyFilter?: boolean;
 }) {
-  const [open, setOpen] = useState<"start" | "today" | null>(null);
-  if (!canEdit || campaigns.length === 0) return null;
-
-  const playthroughs = campaigns.flatMap((campaign) =>
-    campaign.playthroughs.map((one) => ({ ...one, campaign: campaign.name })),
-  );
-  const toggle = (which: "start" | "today") => setOpen(open === which ? null : which);
-
+  if (campaigns.length === 0) return null;
   return (
-    <div className="flex min-w-0 flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="flex max-w-full min-w-0 items-center gap-2 text-sm">
-          {text.filter}
-          <select
-            value={encode(filter)}
-            onChange={(event) => onFilter(decode(event.target.value))}
-            className={field}
-          >
-            <option value="all">{text.all}</option>
-            <option value="common">{text.common}</option>
-            {campaigns.map((campaign) => (
-              <option key={campaign.id} value={`c:${campaign.id}`}>
-                {text.campaign(campaign.name)}
-              </option>
-            ))}
-            {playthroughs.map((one) => (
-              <option key={one.id} value={`p:${one.id}`}>
-                {text.playthrough(one.name, one.campaign)}
-              </option>
-            ))}
-          </select>
-        </label>
-        {!onlyFilter && (
-          <>
-            <button
-              type="button"
-              aria-expanded={open === "start"}
-              onClick={() => toggle("start")}
-              className={button}
-            >
-              {text.markStart}
-            </button>
-            {playthroughs.length > 0 && (
-              <button
-                type="button"
-                aria-expanded={open === "today"}
-                onClick={() => toggle("today")}
-                className={button}
-              >
-                {text.moveToday}
-              </button>
-            )}
-          </>
-        )}
-      </div>
-      {open === "start" && (
+    <label className="flex max-w-full min-w-0 items-center gap-2 text-sm">
+      {text.filter}
+      <select
+        value={encode(filter)}
+        onChange={(event) => onFilter(decode(event.target.value))}
+        className={`${field} min-h-11 flex-1 md:min-h-8`}
+      >
+        <option value="all">{text.all}</option>
+        <option value="common">{text.common}</option>
+        {campaigns.map((campaign) => (
+          <option key={campaign.id} value={`c:${campaign.id}`}>
+            {text.campaign(campaign.name)}
+          </option>
+        ))}
+        {playthroughsOf(campaigns).map((one) => (
+          <option key={one.id} value={`p:${one.id}`}>
+            {text.playthrough(one.name, one.campaign)}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+/** Marcar el inicio de una campaña o mover el «hoy» de una partida. */
+export function MarkPanel({
+  kind,
+  worldSlug,
+  calendar,
+  campaigns,
+  onDone,
+}: {
+  kind: "start" | "today";
+  worldSlug: string;
+  calendar: Calendar;
+  campaigns: CampaignScope[];
+  onDone: () => void;
+}) {
+  if (!canMark(campaigns)[kind]) return null;
+  return (
+    <section aria-label={kind === "start" ? text.markStart : text.moveToday}>
+      {kind === "start" ? (
         <MarkEditor
           key="start"
           calendar={calendar}
+          title={text.markStart}
           label={text.pickCampaign}
           choices={campaigns.map((one) => ({ id: one.id, label: one.name, day: one.startDay }))}
           save={(campaignId, day) => setCampaignStart({ worldSlug, campaignId, day })}
-          onDone={() => setOpen(null)}
+          onDone={onDone}
         />
-      )}
-      {open === "today" && playthroughs.length > 0 && (
+      ) : (
         <MarkEditor
           key="today"
           calendar={calendar}
+          title={text.moveToday}
           label={text.pickPlaythrough}
-          choices={playthroughs.map((one) => ({
+          choices={playthroughsOf(campaigns).map((one) => ({
             id: one.id,
             label: `${one.name} (${one.campaign})`,
             day: one.currentDay,
           }))}
           save={(playthroughId, day) => setPlaythroughToday({ worldSlug, playthroughId, day })}
-          onDone={() => setOpen(null)}
+          onDone={onDone}
         />
       )}
-    </div>
+    </section>
   );
 }

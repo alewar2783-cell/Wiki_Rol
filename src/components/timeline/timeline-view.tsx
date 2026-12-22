@@ -11,6 +11,13 @@ import {
   useSyncExternalStore,
 } from "react";
 import { DateInput } from "@/components/calendar/date-input";
+import { CornersOutIcon } from "@/components/icons/corners-out";
+import { CrosshairIcon } from "@/components/icons/crosshair";
+import type { IconComponent } from "@/components/icons/icon";
+import { ListBulletsIcon } from "@/components/icons/list-bullets";
+import { MinusIcon } from "@/components/icons/minus";
+import { PlusIcon } from "@/components/icons/plus";
+import { TrendUpIcon } from "@/components/icons/trend-up";
 import { type Calendar, yearLength } from "@/engines/calendar";
 import { eventSpan, type Scale, zoomAt } from "@/engines/timeline";
 import { es } from "@/i18n/es";
@@ -19,15 +26,18 @@ import type { ScopeMark } from "@/lib/timeline/partidas";
 import { eventDateText, fitView, gesture, jumpScale, wheelAction } from "@/lib/timeline/view";
 import type { CampaignScope, Lane, TimelineEvent } from "@/lib/timeline/types";
 import { EventDetail } from "./event-detail";
-import { TimelineCanvas } from "./timeline-canvas";
+import { dotted, TimelineCanvas } from "./timeline-canvas";
 import { TimelineList } from "./timeline-list";
 
 // Mirar eventos en el tiempo (la pantalla «Línea de tiempo» y la vista de una colección): lista o línea, moverse,
 // acercar, «ir a fecha» y el detalle de un evento.
 
 const text = es.timeline.screen;
-export const timelineButton =
-  "border-wiki-border hover:bg-wiki-hover rounded-wiki border px-3 py-1 text-sm aria-pressed:bg-wiki-panel aria-pressed:font-bold";
+/** Los botones de las barras de la línea de tiempo: 36 px, 44 en un celular. */
+export const toolButton =
+  "text-wiki-muted hover:bg-wiki-hover hover:text-wiki-text aria-pressed:bg-wiki-selected aria-pressed:text-wiki-text aria-expanded:text-wiki-text rounded-wiki grid size-11 shrink-0 place-items-center md:size-9";
+/** La caja de una barra que flota sobre el lienzo. */
+export const toolBox = "border-wiki-glass-line bg-wiki-glass-strong flex rounded-[14px] border p-1";
 
 // una barra de desplazamiento que aparece (al abrir un grupo, por ejemplo) angosta el dibujo pero no cambia qué se ve
 const SAME_WIDTH = 32;
@@ -63,6 +73,7 @@ export function useTimelineView(
   const [chosenMode, setChosenMode] = useState(() => rememberedMode);
   const mode = chosenMode ?? (narrow === null ? null : narrow ? "list" : "canvas");
   const [width, setWidth] = useState(0);
+  const [height, setHeight] = useState(0);
   // null: «ver todo», que se recalcula con el ancho
   const [chosenScale, setScale] = useState<Scale | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -110,6 +121,7 @@ export function useTimelineView(
           lastWidth.current = next;
         }
         setWidth(next);
+        setHeight(node.clientHeight);
       };
       // Se mide ya (sin esperar al primer aviso del observador) y después en cada cambio de tamaño
       measure();
@@ -120,7 +132,8 @@ export function useTimelineView(
         const action = wheelAction(event);
         // el navegador, con Shift, desplazaría de costado: la página se mueve a mano
         if (action.kind === "page") {
-          node.closest("[data-panel-scroll]")?.scrollBy(0, action.pixels);
+          const own = node.scrollHeight > node.clientHeight ? node : null;
+          (own ?? node.closest("[data-panel-scroll]"))?.scrollBy(0, action.pixels);
           return;
         }
         const x = event.clientX - node.getBoundingClientRect().left;
@@ -149,7 +162,9 @@ export function useTimelineView(
   );
 
   // Arrastrar con un dedo o el ratón, pellizcar con dos
-  const pointers = useRef(new Map<number, { x: number; y: number; start: number }>());
+  const pointers = useRef(
+    new Map<number, { x: number; y: number; start: { x: number; y: number } }>(),
+  );
   const dragged = useRef(false);
   const localPoint = (event: PointerEvent<HTMLDivElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
@@ -159,18 +174,25 @@ export function useTimelineView(
     if (event.button !== 0) return;
     if (pointers.current.size === 0) dragged.current = false;
     const point = localPoint(event);
-    pointers.current.set(event.pointerId, { ...point, start: point.x });
+    pointers.current.set(event.pointerId, { ...point, start: point });
   };
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     const pointer = pointers.current.get(event.pointerId);
     if (!pointer) return;
     const { x, y } = localPoint(event);
+    // con el ratón también se arrastra hacia arriba y abajo; con el dedo, de eso se encarga el navegador
+    const mouse = event.pointerType === "mouse";
     if (!dragged.current) {
-      if (pointers.current.size < 2 && Math.abs(x - pointer.start) < DRAG) return;
+      const moved = Math.max(
+        Math.abs(x - pointer.start.x),
+        mouse ? Math.abs(y - pointer.start.y) : 0,
+      );
+      if (pointers.current.size < 2 && moved < DRAG) return;
       dragged.current = true;
     }
     // recién ahora se captura: capturar al apoyar le robaría el clic a los eventos
     event.currentTarget.setPointerCapture(event.pointerId);
+    if (mouse) event.currentTarget.scrollTop -= y - pointer.y;
     const before = Array.from(pointers.current.values());
     pointers.current.set(event.pointerId, { ...pointer, x, y });
     const after = Array.from(pointers.current.values());
@@ -234,6 +256,7 @@ export function useTimelineView(
     mode,
     setMode,
     width,
+    height,
     scale,
     zoom,
     showAll,
@@ -257,58 +280,81 @@ export function useTimelineView(
   };
 }
 
-type TimelineView = ReturnType<typeof useTimelineView>;
+export type TimelineView = ReturnType<typeof useTimelineView>;
 
-/** Lista o línea, «ir a fecha» y los botones de zoom. */
-export function TimelineControls({ view }: { view: TimelineView }) {
-  const { mode, setMode, jump, toggleJump, zoom, showAll } = view;
+const MODES: { id: "canvas" | "list"; icon: IconComponent }[] = [
+  { id: "canvas", icon: TrendUpIcon },
+  { id: "list", icon: ListBulletsIcon },
+];
+
+/** Verla dibujada o como lista. */
+export function ModeButtons({ view }: { view: TimelineView }) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <div role="group" aria-label={text.view} className="flex gap-1">
-        {(["list", "canvas"] as const).map((one) => (
-          <button
-            key={one}
-            type="button"
-            aria-pressed={mode === one}
-            onClick={() => setMode(one)}
-            className={timelineButton}
-          >
-            {text.modes[one]}
-          </button>
-        ))}
-      </div>
+    <div role="group" aria-label={text.view} className="flex gap-0.5">
+      {MODES.map(({ id, icon: Icon }) => (
+        <button
+          key={id}
+          type="button"
+          aria-label={text.modes[id]}
+          title={text.modes[id]}
+          aria-pressed={view.mode === id}
+          onClick={() => view.setMode(id)}
+          className={toolButton}
+        >
+          <Icon size={18} />
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Acercar, alejar y «ver todo». */
+export function ZoomButtons({ view }: { view: TimelineView }) {
+  const buttons = [
+    { label: text.zoomIn, icon: PlusIcon, act: () => view.zoom(0.5) },
+    { label: text.zoomOut, icon: MinusIcon, act: () => view.zoom(2) },
+    { label: text.fit, icon: CornersOutIcon, act: view.showAll },
+  ];
+  return buttons.map(({ label, icon: Icon, act }) => (
+    <button
+      key={label}
+      type="button"
+      aria-label={label}
+      title={label === text.fit ? label : `${label}. ${text.wheelHint}`}
+      onClick={act}
+      className={toolButton}
+    >
+      <Icon size={18} />
+    </button>
+  ));
+}
+
+export const ToolSeparator = () => (
+  <span aria-hidden className="bg-wiki-line mx-1 h-5 w-px shrink-0 self-center" />
+);
+
+/** La barra de una línea que no ocupa todo el panel: lista o línea, «ir a fecha» y el zoom. */
+export function TimelineControls({ view }: { view: TimelineView }) {
+  const { mode, jump, toggleJump } = view;
+  return (
+    <div className={`${toolBox} w-max max-w-full items-center`}>
+      <ModeButtons view={view} />
+      <ToolSeparator />
       <button
         type="button"
+        aria-label={es.calendar.screen.goTo}
+        title={es.calendar.screen.goTo}
         aria-expanded={jump !== null}
         onClick={toggleJump}
-        className={timelineButton}
+        className={toolButton}
       >
-        {es.calendar.screen.goTo}
+        <CrosshairIcon size={18} />
       </button>
       {mode === "canvas" && (
-        <div className="flex flex-wrap items-center gap-1">
-          <button
-            type="button"
-            aria-label={text.zoomOut}
-            onClick={() => zoom(2)}
-            className={timelineButton}
-          >
-            −
-          </button>
-          <button
-            type="button"
-            aria-label={text.zoomIn}
-            onClick={() => zoom(0.5)}
-            className={timelineButton}
-          >
-            +
-          </button>
-          <button type="button" onClick={showAll} className={timelineButton}>
-            {text.fit}
-          </button>
-          {/* sin rueda (pantallas angostas) no hace falta */}
-          <span className="text-wiki-muted hidden text-xs pane-md:inline">{text.wheelHint}</span>
-        </div>
+        <>
+          <ToolSeparator />
+          <ZoomButtons view={view} />
+        </>
       )}
     </div>
   );
@@ -335,9 +381,9 @@ export function TimelineBody({
   onFilter,
   marks,
   calendarOf,
-  laneHeader,
   hideEras,
   hideLaneFilter,
+  fill = false,
 }: {
   view: TimelineView;
   calendar: Calendar;
@@ -351,16 +397,34 @@ export function TimelineBody({
   /** Inicios de campaña y «hoy» que se dibujan. */
   marks?: ScopeMark[] | undefined;
   calendarOf?: CalendarOf | undefined;
-  /** Qué va arriba de cada fila en lugar del nombre del carril. */
-  laneHeader?: ((lane: Lane) => ReactNode) | undefined;
   hideEras?: boolean | undefined;
   hideLaneFilter?: boolean | undefined;
+  /** Ocupa toda la caja que lo contiene, con las barras flotando encima. */
+  fill?: boolean;
 }) {
-  const { mode, width, scale, select, zoomCluster, list, viewport, pointerHandlers } = view;
+  const {
+    mode,
+    width,
+    height,
+    scale,
+    selected,
+    select,
+    zoomCluster,
+    list,
+    viewport,
+    pointerHandlers,
+  } = view;
   if (mode === null) return null;
   if (mode === "list") {
     return (
-      <div ref={list} className="flex flex-col gap-3">
+      <div
+        ref={list}
+        className={
+          fill
+            ? "absolute inset-0 flex flex-col gap-3 overflow-y-auto px-3 pt-16 pb-24 md:px-6"
+            : "flex flex-col gap-3"
+        }
+      >
         {listHeader}
         <TimelineList
           calendar={calendar}
@@ -381,7 +445,12 @@ export function TimelineBody({
     <div
       ref={viewport}
       {...pointerHandlers}
-      className="border-wiki-border bg-wiki-canvas rounded-wiki cursor-grab touch-pan-y overflow-clip border select-none active:cursor-grabbing"
+      style={{ background: `${dotted}, var(--wiki-bg)` }}
+      className={`cursor-grab touch-pan-y select-none active:cursor-grabbing ${
+        fill
+          ? "absolute inset-0 overflow-x-hidden overflow-y-auto"
+          : "border-wiki-glass-line overflow-clip rounded-[14px] border"
+      }`}
     >
       {width > 0 && (
         <TimelineCanvas
@@ -390,9 +459,9 @@ export function TimelineBody({
           events={events}
           scale={scale}
           width={width}
+          height={fill ? height : 0}
           marks={marks}
-          calendarOf={calendarOf}
-          laneHeader={laneHeader}
+          selected={selected}
           hideEras={hideEras}
           onSelect={select}
           onZoomCluster={zoomCluster}
@@ -413,9 +482,12 @@ export function TimelinePanels({
   partidas,
   journalEntries,
   calendarOf,
+  floating = false,
 }: {
   view: TimelineView;
   calendar: Calendar;
+  /** Van en una columna que flota sobre el lienzo, no pegados abajo. */
+  floating?: boolean;
   calendarOf?: CalendarOf | undefined;
   lanes: Lane[];
   events: TimelineEvent[];
@@ -433,16 +505,20 @@ export function TimelinePanels({
       {grouped.length > 0 && (
         <section
           aria-label={text.cluster(grouped.length)}
-          className="border-wiki-border bg-wiki-panel rounded-wiki sticky inset-x-0 bottom-2 z-20 flex max-h-64 flex-col gap-1 overflow-y-auto border p-2 shadow-2xl"
+          className={`wiki-float z-20 flex max-h-64 shrink-0 flex-col gap-0.5 overflow-y-auto p-1.5 ${floating ? "" : "sticky inset-x-0 bottom-2"}`}
         >
           {grouped.map((event) => (
             <button
               key={event.id}
               type="button"
               onClick={() => select(event.id)}
-              className="hover:bg-wiki-hover rounded-wiki px-2 py-1 text-left text-sm"
+              className="hover:bg-wiki-hover rounded-wiki min-h-11 px-2 py-1 text-left text-sm md:min-h-8"
             >
-              {event.title} · {eventDateText(calendarOf?.(event) ?? calendar, event)}
+              {event.title}
+              <span className="text-wiki-muted">
+                {" · "}
+                {eventDateText(calendarOf?.(event) ?? calendar, event)}
+              </span>
             </button>
           ))}
         </section>
@@ -455,6 +531,7 @@ export function TimelinePanels({
           event={open}
           worldSlug={worldSlug}
           onClose={() => select(null)}
+          floating={floating}
           journalEntries={journalEntries}
           onEdit={onEdit ? () => onEdit(open) : undefined}
           partidas={partidas}

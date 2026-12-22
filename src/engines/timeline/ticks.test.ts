@@ -77,6 +77,21 @@ describe("ticks", () => {
     expect(labels(cal, { fromDay: -58 * 150, daysPerPixel: 58 }, 200)).toContain("100 A.C.");
   });
 
+  it("los años van de a 1, 2, 5, 10, 20… y se destaca la decena siguiente", () => {
+    const step = (daysPerPixel: number) => {
+      const list = ticks(plain, { fromDay: 0, daysPerPixel }, 800);
+      return Math.round(((list[1]!.x - list[0]!.x) * daysPerPixel) / 58);
+    };
+    expect([1, 2, 5, 10, 20, 50].map((pixels) => step((58 * pixels) / 75))).toEqual([
+      1, 2, 5, 10, 20, 50,
+    ]);
+    const major = ticks(cal, { fromDay: 0, daysPerPixel: (58 * 20) / 75 }, 800).filter(
+      (one) => one.major,
+    );
+    expect(major.map((one) => one.label)).toContain("100 E.H.");
+    expect(major.map((one) => one.label)).not.toContain("20 E.H.");
+  });
+
   it("sin era anterior sigue con años negativos", () => {
     expect(labels(plain, { fromDay: -58 * 25, daysPerPixel: 6 }, 300)).toEqual([
       "-30",
@@ -115,8 +130,8 @@ describe("ticks", () => {
   it("cubre una pantalla a cada lado, como el apilado", () => {
     const s = { fromDay: 0, daysPerPixel: 1 };
     const xs = ticks(cal, s, 800).map((t) => t.x);
-    expect(Math.min(...xs)).toBe(-580);
-    expect(Math.max(...xs)).toBe(1102);
+    expect(Math.min(...xs)).toBe(-696);
+    expect(Math.max(...xs)).toBe(1566);
     expect(eraBands(cal, s, 800)).toEqual([
       { x: -800, width: 800, label: "Antes del Cataclismo" },
       { x: 0, width: 1600, label: "Era de Hierro" },

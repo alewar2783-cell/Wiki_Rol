@@ -63,7 +63,13 @@ export function TimelineMenuList({
 }
 
 // El nombre de la línea como pastilla: al tocarlo se abre el menú de líneas.
-export function TimelineMenu(props: Omit<Parameters<typeof TimelineMenuList>[0], "onPick">) {
+export function TimelineMenu({
+  description = "",
+  ...props
+}: Omit<Parameters<typeof TimelineMenuList>[0], "onPick"> & {
+  /** Lo que el GM escribió sobre la línea abierta. */
+  description?: string;
+}) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -88,13 +94,13 @@ export function TimelineMenu(props: Omit<Parameters<typeof TimelineMenuList>[0],
   }, [open]);
 
   return (
-    <div ref={root} className="relative max-w-full min-w-0">
+    <div ref={root} className="relative max-w-full min-w-0 shrink-0">
       <button
         ref={button}
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="border-wiki-glass-line bg-wiki-glass-strong text-wiki-text flex min-h-11 max-w-full min-w-0 items-center gap-2 rounded-[10px] border px-3 text-sm font-bold md:min-h-8"
+        className="border-wiki-glass-line bg-wiki-glass-strong text-wiki-text flex min-h-11 max-w-full min-w-0 items-center gap-2 rounded-[10px] border px-3 text-sm font-bold md:min-h-[34px]"
       >
         <span className="sr-only">{es.timeline.screen.picker}</span>
         <span className="truncate">{current?.name ?? text.parallel}</span>
@@ -105,6 +111,11 @@ export function TimelineMenu(props: Omit<Parameters<typeof TimelineMenuList>[0],
           aria-label={text.menu}
           className="wiki-float absolute top-[calc(100%+6px)] left-0 z-50 max-h-[min(24rem,60dvh)] w-72 max-w-[calc(100vw-2rem)] overflow-y-auto p-1.5 backdrop-blur-md"
         >
+          {description && (
+            <p className="text-wiki-muted border-wiki-glass-line mb-1 border-b px-2.5 pt-1 pb-2 text-xs break-words">
+              {description}
+            </p>
+          )}
           <TimelineMenuList {...props} onPick={() => setOpen(false)} />
         </nav>
       )}

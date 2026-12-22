@@ -10,14 +10,16 @@ export type Scale = { fromDay: number; daysPerPixel: number };
 export type Span = { id: string; from: number; to: number };
 export type Tick = { day: number; x: number; label: string; major: boolean };
 export type EraBand = { x: number; width: number; label: string };
-export type Placed =
-  | { kind: "event"; id: string; row: number; x: number; width: number }
-  | {
-      kind: "cluster";
-      ids: string[];
-      row: number;
-      x: number;
-      width: number;
-      from: number;
-      to: number;
-    };
+/** Un punto del eje, en píxeles. */
+export type Point = { id: string; x: number };
+/** Una etiqueta unida al eje en `x`; `center` es donde se dibuja (cerca del borde se corre para que entre). */
+export type Pill = Point & { center: number; size: number };
+/** Una pastilla puesta en su fila; con varios `ids` es un grupo, que va de `x` a `to`. */
+export type Placed = {
+  ids: string[];
+  row: number;
+  x: number;
+  center: number;
+  size: number;
+  to: number;
+};
