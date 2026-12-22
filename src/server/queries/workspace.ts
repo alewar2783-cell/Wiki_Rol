@@ -190,6 +190,7 @@ export async function getWorkspaceCards({
   });
 
   if (editing) {
+    const bestiary = tool("bestiario", "bestiary", es.nav.bestiary);
     const simulator = tool("simulador", "simulator", es.nav.simulator);
     const allSheetsCard = tool("fichas", "sheets", es.nav.sheets);
     const requestCard = (request: GmRequest): Card => ({
@@ -226,6 +227,7 @@ export async function getWorkspaceCards({
         ...time,
         allDungeons,
         ...(hasSimulator ? [simulator] : []),
+        bestiary,
         allSheetsCard,
         catalog,
         inbox,
@@ -268,6 +270,7 @@ export async function getWorkspaceCards({
           groups: [
             group(text.groups.quests, [quests]),
             group(text.groups.time, [...time, calendarsCard]),
+            group(text.groups.creatures, [bestiary]),
             // mockup v3: los mapas van al final
             group(text.groups.maps, [...mapCards, allMaps]),
           ],

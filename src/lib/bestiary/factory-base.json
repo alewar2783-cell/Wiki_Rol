@@ -1,0 +1,1165 @@
+{
+  "type": [
+    {
+      "key": "bestias",
+      "name": "Bestias",
+      "icon": "paw-print",
+      "tone": 1
+    },
+    {
+      "key": "no-muertos",
+      "name": "No muertos",
+      "icon": "skull",
+      "tone": 2
+    },
+    {
+      "key": "humanoides",
+      "name": "Humanoides",
+      "icon": "person",
+      "tone": 3
+    },
+    {
+      "key": "gigantes",
+      "name": "Gigantes",
+      "icon": "mountains",
+      "tone": 4
+    },
+    {
+      "key": "monstruos",
+      "name": "Monstruos",
+      "icon": "flame",
+      "tone": 5
+    }
+  ],
+  "group": [
+    {
+      "key": "tamano",
+      "name": "Tamaño",
+      "single": true
+    },
+    {
+      "key": "rango",
+      "name": "Rango",
+      "single": true
+    },
+    {
+      "key": "origen",
+      "name": "Origen",
+      "single": true
+    },
+    {
+      "key": "rasgos",
+      "name": "Rasgos",
+      "single": false
+    }
+  ],
+  "ability": [
+    {
+      "key": "golpe-fuerte",
+      "name": "Golpe fuerte",
+      "icon": "hand-fist",
+      "text": "Un ataque que hace el doble de daño. Después se queda sin reacción.",
+      "combat": null,
+      "manaCost": 0,
+      "uses": null
+    },
+    {
+      "key": "regenerar",
+      "name": "Regenerar",
+      "icon": "heartbeat",
+      "text": "Al empezar su turno recupera la décima parte de su vida.",
+      "combat": null,
+      "manaCost": 0,
+      "uses": null
+    },
+    {
+      "key": "veneno",
+      "name": "Veneno",
+      "icon": "skull",
+      "text": "Si golpea, el objetivo pierde 3 de vida por turno durante 3 turnos.",
+      "combat": null,
+      "manaCost": 0,
+      "uses": null
+    },
+    {
+      "key": "aliento",
+      "name": "Aliento",
+      "icon": "fire",
+      "text": "Daño mágico a todos los que tenga delante. Vuelve a estar listo a los 3 turnos.",
+      "combat": null,
+      "manaCost": 0,
+      "uses": null
+    },
+    {
+      "key": "pedir-refuerzos",
+      "name": "Pedir refuerzos",
+      "icon": "megaphone",
+      "text": "Una vez por pelea llama a otro de los suyos, que llega al turno siguiente.",
+      "combat": null,
+      "manaCost": 0,
+      "uses": null
+    },
+    {
+      "key": "carga",
+      "name": "Carga",
+      "icon": "arrow-circle-right",
+      "text": "Corre en línea recta y derriba al primero que se cruza.",
+      "combat": null,
+      "manaCost": 0,
+      "uses": null
+    },
+    {
+      "key": "atrapar",
+      "name": "Atrapar",
+      "icon": "hand-grabbing",
+      "text": "Sujeta al objetivo, que no puede moverse hasta que logre soltarse.",
+      "combat": null,
+      "manaCost": 0,
+      "uses": null
+    },
+    {
+      "key": "curar",
+      "name": "Curar",
+      "icon": "first-aid",
+      "text": "Gasta 10 de maná y devuelve 15 de vida a un aliado.",
+      "combat": null,
+      "manaCost": 0,
+      "uses": null
+    },
+    {
+      "key": "robar-vida",
+      "name": "Robar vida",
+      "icon": "heart-half",
+      "text": "Al golpear, recupera de vida la mitad del daño que hizo.",
+      "combat": null,
+      "manaCost": 0,
+      "uses": null
+    },
+    {
+      "key": "proyectil-magico",
+      "name": "Proyectil mágico",
+      "icon": "magic-wand",
+      "text": "Gasta 8 de maná y ataca a distancia con daño mágico.",
+      "combat": {
+        "type": "attack",
+        "target": "enemy",
+        "attack": "magic",
+        "damageMult": "1",
+        "critBonus": 0,
+        "concentration": null,
+        "onHit": []
+      },
+      "manaCost": 8,
+      "uses": null
+    },
+    {
+      "key": "invisibilidad",
+      "name": "Invisibilidad",
+      "icon": "eye-slash",
+      "text": "No se lo ve hasta que ataca o recibe daño.",
+      "combat": null,
+      "manaCost": 0,
+      "uses": null
+    },
+    {
+      "key": "grito-de-terror",
+      "name": "Grito de terror",
+      "icon": "speaker-high",
+      "text": "Todos los que lo oyen pierden 2 de precisión hasta el turno siguiente.",
+      "combat": null,
+      "manaCost": 0,
+      "uses": null
+    }
+  ],
+  "material": [
+    {
+      "key": "hueso",
+      "name": "Hueso",
+      "icon": "bone",
+      "factor": 1,
+      "changes": [],
+      "rule": "",
+      "aliases": []
+    },
+    {
+      "key": "hierro",
+      "name": "Hierro",
+      "icon": "nut",
+      "factor": 1.5,
+      "changes": [],
+      "rule": "",
+      "aliases": []
+    },
+    {
+      "key": "plata",
+      "name": "Plata",
+      "icon": null,
+      "factor": 1.5,
+      "changes": [
+        {
+          "stat": "dmgM",
+          "op": "add",
+          "value": 2
+        }
+      ],
+      "rule": "",
+      "aliases": ["plateado", "plateada"]
+    },
+    {
+      "key": "oro",
+      "name": "Oro",
+      "icon": null,
+      "factor": 2,
+      "changes": [],
+      "rule": "",
+      "aliases": ["dorado", "dorada"]
+    }
+  ],
+  "gear": [
+    {
+      "key": "espada",
+      "name": "Espada",
+      "icon": "sword",
+      "changes": [
+        {
+          "stat": "dmg",
+          "op": "add",
+          "value": 4
+        }
+      ],
+      "common": ["hierro"]
+    },
+    {
+      "key": "hacha",
+      "name": "Hacha",
+      "icon": "axe",
+      "changes": [
+        {
+          "stat": "dmg",
+          "op": "add",
+          "value": 6
+        },
+        {
+          "stat": "precision",
+          "op": "add",
+          "value": -1
+        }
+      ],
+      "common": []
+    },
+    {
+      "key": "arco",
+      "name": "Arco",
+      "icon": "target",
+      "changes": [
+        {
+          "stat": "dmgD",
+          "op": "add",
+          "value": 6
+        }
+      ],
+      "common": ["hueso"]
+    },
+    {
+      "key": "baston",
+      "name": "Bastón",
+      "icon": "magic-wand",
+      "changes": [
+        {
+          "stat": "dmgM",
+          "op": "add",
+          "value": 5
+        },
+        {
+          "stat": "mana",
+          "op": "add",
+          "value": 10
+        }
+      ],
+      "common": []
+    },
+    {
+      "key": "escudo",
+      "name": "Escudo",
+      "icon": "shield",
+      "changes": [
+        {
+          "stat": "hp",
+          "op": "add",
+          "value": 6
+        }
+      ],
+      "common": ["hierro"]
+    },
+    {
+      "key": "armadura",
+      "name": "Armadura",
+      "icon": "t-shirt",
+      "changes": [
+        {
+          "stat": "hp",
+          "op": "add",
+          "value": 12
+        },
+        {
+          "stat": "v",
+          "op": "add",
+          "value": -2
+        }
+      ],
+      "common": ["hierro", "oro"]
+    }
+  ],
+  "modifier": [
+    {
+      "key": "chico",
+      "name": "Chico",
+      "icon": "arrows-in",
+      "feminine": "Chica",
+      "groupId": "tamano",
+      "changes": [
+        {
+          "stat": "hp",
+          "op": "mul",
+          "value": 0.5
+        },
+        {
+          "stat": "dmg",
+          "op": "mul",
+          "value": 0.75
+        },
+        {
+          "stat": "v",
+          "op": "add",
+          "value": 3
+        }
+      ],
+      "abilityId": null,
+      "rule": "",
+      "description": "Más escurridizo y frágil; entra donde los otros no.",
+      "before": false
+    },
+    {
+      "key": "grande",
+      "name": "Grande",
+      "icon": "arrow-fat-up",
+      "feminine": "Grande",
+      "groupId": "tamano",
+      "changes": [
+        {
+          "stat": "hp",
+          "op": "mul",
+          "value": 1.5
+        },
+        {
+          "stat": "dmg",
+          "op": "add",
+          "value": 2
+        },
+        {
+          "stat": "v",
+          "op": "add",
+          "value": -1
+        }
+      ],
+      "abilityId": null,
+      "rule": "",
+      "description": "Un ejemplar pasado de talla: aguanta y pega más, se mueve algo peor.",
+      "before": false
+    },
+    {
+      "key": "gigante",
+      "name": "Gigante",
+      "icon": "arrows-out",
+      "feminine": "Gigante",
+      "groupId": "tamano",
+      "changes": [
+        {
+          "stat": "hp",
+          "op": "mul",
+          "value": 2
+        },
+        {
+          "stat": "dmg",
+          "op": "add",
+          "value": 4
+        },
+        {
+          "stat": "v",
+          "op": "add",
+          "value": -2
+        }
+      ],
+      "abilityId": null,
+      "rule": "",
+      "description": "Ocupa todo el pasillo: el doble de vida y golpes mucho más duros, pero torpe.",
+      "before": false
+    },
+    {
+      "key": "debil",
+      "name": "Débil",
+      "icon": "trend-down",
+      "feminine": "Débil",
+      "groupId": "rango",
+      "changes": [
+        {
+          "stat": "hp",
+          "op": "mul",
+          "value": 0.7
+        },
+        {
+          "stat": "dmg",
+          "op": "mul",
+          "value": 0.75
+        },
+        {
+          "stat": "precision",
+          "op": "add",
+          "value": -2
+        }
+      ],
+      "abilityId": null,
+      "rule": "",
+      "description": "Hambriento, viejo o novato: falla más y cae antes.",
+      "before": false
+    },
+    {
+      "key": "veterano",
+      "name": "Veterano",
+      "icon": "medal",
+      "feminine": "Veterana",
+      "groupId": "rango",
+      "changes": [
+        {
+          "stat": "hp",
+          "op": "mul",
+          "value": 1.2
+        },
+        {
+          "stat": "dmg",
+          "op": "add",
+          "value": 2
+        },
+        {
+          "stat": "precision",
+          "op": "add",
+          "value": 3
+        }
+      ],
+      "abilityId": null,
+      "rule": "",
+      "description": "Ya sobrevivió a varias peleas y se nota en la puntería.",
+      "before": false
+    },
+    {
+      "key": "elite",
+      "name": "Élite",
+      "icon": "shield-star",
+      "feminine": "Élite",
+      "groupId": "rango",
+      "changes": [
+        {
+          "stat": "hp",
+          "op": "mul",
+          "value": 1.5
+        },
+        {
+          "stat": "dmg",
+          "op": "add",
+          "value": 4
+        },
+        {
+          "stat": "precision",
+          "op": "add",
+          "value": 4
+        }
+      ],
+      "abilityId": null,
+      "rule": "",
+      "description": "De lo mejor de su especie: preciso, duro y peligroso.",
+      "before": false
+    },
+    {
+      "key": "jefe",
+      "name": "Jefe",
+      "icon": "crown-simple",
+      "feminine": "Jefa",
+      "groupId": "rango",
+      "changes": [
+        {
+          "stat": "hp",
+          "op": "mul",
+          "value": 2.5
+        },
+        {
+          "stat": "dmg",
+          "op": "add",
+          "value": 6
+        },
+        {
+          "stat": "precision",
+          "op": "add",
+          "value": 4
+        }
+      ],
+      "abilityId": null,
+      "rule": "Tiene una acción extra, que se recarga en su turno.",
+      "description": "El que manda al resto. Pensalo como el centro del encuentro.",
+      "before": true
+    },
+    {
+      "key": "de-fuego",
+      "name": "De fuego",
+      "icon": "flame",
+      "feminine": "De fuego",
+      "groupId": "origen",
+      "changes": [
+        {
+          "stat": "dmgM",
+          "op": "add",
+          "value": 6
+        }
+      ],
+      "abilityId": null,
+      "rule": "El fuego no lo daña.",
+      "description": "Arde sin consumirse y suma daño mágico de fuego.",
+      "before": false
+    },
+    {
+      "key": "de-hielo",
+      "name": "De hielo",
+      "icon": "snowflake",
+      "feminine": "De hielo",
+      "groupId": "origen",
+      "changes": [
+        {
+          "stat": "dmgM",
+          "op": "add",
+          "value": 4
+        },
+        {
+          "stat": "hp",
+          "op": "add",
+          "value": 6
+        }
+      ],
+      "abilityId": null,
+      "rule": "El frío no lo daña.",
+      "description": "Cubierto de escarcha: algo más resistente y con daño mágico helado.",
+      "before": false
+    },
+    {
+      "key": "de-rayo",
+      "name": "De rayo",
+      "icon": "lightning",
+      "feminine": "De rayo",
+      "groupId": "origen",
+      "changes": [
+        {
+          "stat": "dmgM",
+          "op": "add",
+          "value": 5
+        },
+        {
+          "stat": "v",
+          "op": "add",
+          "value": 3
+        }
+      ],
+      "abilityId": null,
+      "rule": "El rayo no lo daña.",
+      "description": "Chisporrotea, se mueve más rápido y descarga electricidad.",
+      "before": false
+    },
+    {
+      "key": "de-sombra",
+      "name": "De sombra",
+      "icon": "moon",
+      "feminine": "De sombra",
+      "groupId": "origen",
+      "changes": [
+        {
+          "stat": "dmgM",
+          "op": "add",
+          "value": 4
+        },
+        {
+          "stat": "precision",
+          "op": "add",
+          "value": 2
+        }
+      ],
+      "abilityId": "invisibilidad",
+      "rule": "",
+      "description": "Se funde con la oscuridad, apunta mejor y puede volverse invisible.",
+      "before": false
+    },
+    {
+      "key": "acorazado",
+      "name": "Acorazado",
+      "icon": "shield",
+      "feminine": "Acorazada",
+      "groupId": "rasgos",
+      "changes": [
+        {
+          "stat": "hp",
+          "op": "add",
+          "value": 15
+        },
+        {
+          "stat": "v",
+          "op": "add",
+          "value": -2
+        }
+      ],
+      "abilityId": null,
+      "rule": "",
+      "description": "Caparazón, placas o piel gruesa: más vida a cambio de velocidad.",
+      "before": false
+    },
+    {
+      "key": "furioso",
+      "name": "Furioso",
+      "icon": "smiley-angry",
+      "feminine": "Furiosa",
+      "groupId": "rasgos",
+      "changes": [
+        {
+          "stat": "dmg",
+          "op": "mul",
+          "value": 1.5
+        },
+        {
+          "stat": "precision",
+          "op": "add",
+          "value": -2
+        }
+      ],
+      "abilityId": null,
+      "rule": "",
+      "description": "Pega mucho más fuerte y apunta peor. No retrocede.",
+      "before": false
+    },
+    {
+      "key": "venenoso",
+      "name": "Venenoso",
+      "icon": "skull",
+      "feminine": "Venenosa",
+      "groupId": "rasgos",
+      "changes": [
+        {
+          "stat": "dmg",
+          "op": "add",
+          "value": 1
+        }
+      ],
+      "abilityId": "veneno",
+      "rule": "",
+      "description": "Cada herida que hace puede envenenar.",
+      "before": false
+    },
+    {
+      "key": "volador",
+      "name": "Volador",
+      "icon": "bird",
+      "feminine": "Voladora",
+      "groupId": "rasgos",
+      "changes": [
+        {
+          "stat": "v",
+          "op": "add",
+          "value": 6
+        }
+      ],
+      "abilityId": null,
+      "rule": "En el aire solo lo alcanzan los ataques a distancia o mágicos.",
+      "description": "Alas o magia lo levantan del suelo y lo vuelven mucho más rápido.",
+      "before": false
+    },
+    {
+      "key": "herido",
+      "name": "Herido",
+      "icon": "bandaids",
+      "feminine": "Herida",
+      "groupId": "rasgos",
+      "changes": [
+        {
+          "stat": "hp",
+          "op": "mul",
+          "value": 0.5
+        },
+        {
+          "stat": "v",
+          "op": "add",
+          "value": -2
+        }
+      ],
+      "abilityId": null,
+      "rule": "",
+      "description": "Llega a la pelea ya golpeado, con la mitad de la vida y más lento.",
+      "before": false
+    }
+  ],
+  "species": [
+    {
+      "key": "lobo",
+      "name": "Lobo",
+      "icon": "dog",
+      "gender": "m",
+      "typeId": "bestias",
+      "stats": {
+        "hp": 22,
+        "mana": 0,
+        "v": 16,
+        "precision": 12,
+        "f": 4,
+        "dmg": 6,
+        "dmgD": 0,
+        "dmgM": 0
+      },
+      "abilities": ["pedir-refuerzos"],
+      "description": "Cazador de manada, flaco y paciente, que sigue a su presa durante horas.",
+      "weakness": "Solo duda: si el grupo se mantiene junto, da vueltas sin animarse.",
+      "fights": "Rodea y ataca al que quedó solo.",
+      "loot": "Piel de lobo.",
+      "image": null
+    },
+    {
+      "key": "oso",
+      "name": "Oso",
+      "icon": "paw-print",
+      "gender": "m",
+      "typeId": "bestias",
+      "stats": {
+        "hp": 45,
+        "mana": 0,
+        "v": 10,
+        "precision": 10,
+        "f": 9,
+        "dmg": 10,
+        "dmgD": 0,
+        "dmgM": 0
+      },
+      "abilities": ["atrapar", "golpe-fuerte"],
+      "description": "Mole de pelo y garras que defiende su comida y su cueva con la misma furia.",
+      "weakness": "Se distrae con comida: tirarle provisiones compra un turno.",
+      "fights": "Se para en dos patas, agarra al más cercano y no lo suelta.",
+      "loot": "Piel gruesa y garras.",
+      "image": null
+    },
+    {
+      "key": "arana",
+      "name": "Araña",
+      "icon": "bug",
+      "gender": "f",
+      "typeId": "bestias",
+      "stats": {
+        "hp": 18,
+        "mana": 0,
+        "v": 14,
+        "precision": 13,
+        "f": 3,
+        "dmg": 5,
+        "dmgD": 0,
+        "dmgM": 0
+      },
+      "abilities": ["veneno", "atrapar"],
+      "description": "Cazadora del tamaño de un perro que teje en techos, pozos y pasillos.",
+      "weakness": "El fuego abre camino en sus telas y la obliga a bajar.",
+      "fights": "Espera quieta en la tela, cae sobre uno y lo envuelve antes de morderlo.",
+      "loot": "Seda resistente y una bolsa de veneno.",
+      "image": null
+    },
+    {
+      "key": "serpiente",
+      "name": "Serpiente",
+      "icon": "wave-sine",
+      "gender": "f",
+      "typeId": "bestias",
+      "stats": {
+        "hp": 14,
+        "mana": 0,
+        "v": 15,
+        "precision": 14,
+        "f": 2,
+        "dmg": 4,
+        "dmgD": 0,
+        "dmgM": 0
+      },
+      "abilities": ["veneno"],
+      "description": "Reptil silencioso que se confunde con raíces, sogas y sombras.",
+      "weakness": "Poca vida: un par de golpes bien puestos la terminan.",
+      "fights": "Muerde primero al que pisa cerca, se retira y espera que haga efecto.",
+      "loot": "Colmillos y piel escamada.",
+      "image": null
+    },
+    {
+      "key": "esqueleto",
+      "name": "Esqueleto",
+      "icon": "skull",
+      "gender": "m",
+      "typeId": "no-muertos",
+      "stats": {
+        "hp": 30,
+        "mana": 0,
+        "v": 10,
+        "precision": 10,
+        "f": 4,
+        "dmg": 6,
+        "dmgD": 4,
+        "dmgM": 0
+      },
+      "abilities": ["golpe-fuerte"],
+      "description": "Restos animados que siguen cumpliendo la última orden que recibieron.",
+      "weakness": "No piensa: se lo puede llevar a un pozo, una trampa o un cuello de botella.",
+      "fights": "Avanza en línea recta; no siente miedo ni dolor.",
+      "loot": "Huesos y alguna moneda vieja.",
+      "image": null
+    },
+    {
+      "key": "zombi",
+      "name": "Zombi",
+      "icon": "brain",
+      "gender": "m",
+      "typeId": "no-muertos",
+      "stats": {
+        "hp": 36,
+        "mana": 0,
+        "v": 5,
+        "precision": 7,
+        "f": 6,
+        "dmg": 7,
+        "dmgD": 0,
+        "dmgM": 0
+      },
+      "abilities": ["atrapar"],
+      "description": "Cadáver torpe e insistente que camina hacia cualquier ruido.",
+      "weakness": "Muy lento: se lo puede esquivar, rodear o dejar atrás caminando.",
+      "fights": "Se amontona, agarra brazos y ropa, y muerde al que no logra zafarse.",
+      "loot": "Lo que llevaba encima al morir.",
+      "image": null
+    },
+    {
+      "key": "fantasma",
+      "name": "Fantasma",
+      "icon": "ghost",
+      "gender": "m",
+      "typeId": "no-muertos",
+      "stats": {
+        "hp": 20,
+        "mana": 30,
+        "v": 14,
+        "precision": 11,
+        "f": 0,
+        "dmg": 0,
+        "dmgD": 0,
+        "dmgM": 9
+      },
+      "abilities": ["invisibilidad", "grito-de-terror"],
+      "description": "Eco de alguien que dejó algo pendiente y no sabe cómo irse.",
+      "weakness": "Descubrir y resolver lo que dejó pendiente lo calma sin pelear.",
+      "fights": "Aparece junto a alguien, grita, lo daña con su magia y vuelve a esfumarse.",
+      "loot": "Un objeto ligado a su historia.",
+      "image": null
+    },
+    {
+      "key": "vampiro",
+      "name": "Vampiro",
+      "icon": "moon-stars",
+      "gender": "m",
+      "typeId": "no-muertos",
+      "stats": {
+        "hp": 60,
+        "mana": 40,
+        "v": 18,
+        "precision": 15,
+        "f": 9,
+        "dmg": 12,
+        "dmgD": 0,
+        "dmgM": 8
+      },
+      "abilities": ["robar-vida", "invisibilidad"],
+      "description": "Noble de modales impecables que vive de la sangre ajena hace siglos.",
+      "weakness": "La luz del sol: no sale de día ni persigue fuera de la sombra.",
+      "fights": "Conversa, elige al más herido, lo ataca y desaparece antes de que lo rodeen.",
+      "loot": "Joyas antiguas y la llave de su refugio.",
+      "image": null
+    },
+    {
+      "key": "bandido",
+      "name": "Bandido",
+      "icon": "detective",
+      "gender": "m",
+      "typeId": "humanoides",
+      "stats": {
+        "hp": 24,
+        "mana": 0,
+        "v": 12,
+        "precision": 11,
+        "f": 4,
+        "dmg": 6,
+        "dmgD": 5,
+        "dmgM": 0
+      },
+      "abilities": ["pedir-refuerzos"],
+      "description": "Asaltante de caminos que prefiere cobrar antes que pelear.",
+      "weakness": "Pelea por plata: si cae la mitad de su banda, huye o negocia.",
+      "fights": "Pide la bolsa, dispara desde cubierto y llama a los suyos si se complica.",
+      "loot": "Unas monedas y mercadería robada.",
+      "image": null
+    },
+    {
+      "key": "guardia",
+      "name": "Guardia",
+      "icon": "shield-chevron",
+      "gender": "m",
+      "typeId": "humanoides",
+      "stats": {
+        "hp": 32,
+        "mana": 0,
+        "v": 9,
+        "precision": 12,
+        "f": 5,
+        "dmg": 7,
+        "dmgD": 4,
+        "dmgM": 0
+      },
+      "abilities": ["pedir-refuerzos"],
+      "description": "Soldado de puesto, entrenado para cerrar el paso y dar la alarma.",
+      "weakness": "Cumple órdenes: un buen engaño o un permiso falso lo hace dudar.",
+      "fights": "Traba la puerta con su cuerpo, pide refuerzos y aguanta hasta que lleguen.",
+      "loot": "Paga de la semana y las llaves del puesto.",
+      "image": null
+    },
+    {
+      "key": "mago",
+      "name": "Mago",
+      "icon": "magic-wand",
+      "gender": "m",
+      "typeId": "humanoides",
+      "stats": {
+        "hp": 20,
+        "mana": 60,
+        "v": 9,
+        "precision": 13,
+        "f": 2,
+        "dmg": 3,
+        "dmgD": 0,
+        "dmgM": 12
+      },
+      "abilities": ["proyectil-magico", "curar"],
+      "description": "Estudioso de lo arcano, frágil de cuerpo y peligroso de lejos.",
+      "weakness": "Sin maná o cuerpo a cuerpo vale poco: hay que llegar hasta él.",
+      "fights": "Se queda detrás de otros, lanza proyectiles y cura al aliado que flaquea.",
+      "loot": "Libro de notas y componentes raros.",
+      "image": null
+    },
+    {
+      "key": "goblin",
+      "name": "Goblin",
+      "icon": "knife",
+      "gender": "m",
+      "typeId": "humanoides",
+      "stats": {
+        "hp": 14,
+        "mana": 0,
+        "v": 13,
+        "precision": 10,
+        "f": 2,
+        "dmg": 4,
+        "dmgD": 4,
+        "dmgM": 0
+      },
+      "abilities": ["pedir-refuerzos"],
+      "description": "Ladronzuelo chico y gritón que solo es valiente cuando son muchos.",
+      "weakness": "Cobarde: si cae el que grita más fuerte, los demás salen corriendo.",
+      "fights": "Pincha y corre, tira cosas desde arriba y chilla para que vengan más.",
+      "loot": "Chucherías, comida dudosa y algo robado.",
+      "image": null
+    },
+    {
+      "key": "orco",
+      "name": "Orco",
+      "icon": "axe",
+      "gender": "m",
+      "typeId": "humanoides",
+      "stats": {
+        "hp": 40,
+        "mana": 0,
+        "v": 9,
+        "precision": 10,
+        "f": 8,
+        "dmg": 10,
+        "dmgD": 3,
+        "dmgM": 0
+      },
+      "abilities": ["golpe-fuerte", "carga"],
+      "description": "Guerrero de clan que mide el respeto por las cicatrices.",
+      "weakness": "El orgullo: un desafío directo lo aparta del resto y de la formación.",
+      "fights": "Carga contra el que parece más fuerte y descarga todo en un golpe.",
+      "loot": "Arma pesada y trofeos de guerra.",
+      "image": null
+    },
+    {
+      "key": "ogro",
+      "name": "Ogro",
+      "icon": "hand-fist",
+      "gender": "m",
+      "typeId": "gigantes",
+      "stats": {
+        "hp": 70,
+        "mana": 0,
+        "v": 6,
+        "precision": 8,
+        "f": 13,
+        "dmg": 14,
+        "dmgD": 0,
+        "dmgM": 0
+      },
+      "abilities": ["golpe-fuerte"],
+      "description": "Grandote hambriento, de pocas ideas y muy mal genio.",
+      "weakness": "Tonto y lento: acepta tratos malos y cae en engaños simples.",
+      "fights": "Arranca lo que tenga a mano y lo revolea contra el que más lo molesta.",
+      "loot": "Una bolsa mugrienta con comida y monedas sueltas.",
+      "image": null
+    },
+    {
+      "key": "troll",
+      "name": "Troll",
+      "icon": "footprints",
+      "gender": "m",
+      "typeId": "gigantes",
+      "stats": {
+        "hp": 80,
+        "mana": 0,
+        "v": 7,
+        "precision": 9,
+        "f": 12,
+        "dmg": 13,
+        "dmgD": 0,
+        "dmgM": 0
+      },
+      "abilities": ["regenerar"],
+      "description": "Habitante de puentes y pantanos cuyas heridas se cierran solas.",
+      "weakness": "Cura poco a poco: si todo el grupo le pega a la vez, no le alcanza.",
+      "fights": "Avanza sin cuidarse, confiado en que lo que le hagan se va a curar.",
+      "loot": "Peajes cobrados, guardados bajo su puente.",
+      "image": null
+    },
+    {
+      "key": "dragon",
+      "name": "Dragón",
+      "icon": "fire",
+      "gender": "m",
+      "typeId": "monstruos",
+      "stats": {
+        "hp": 160,
+        "mana": 80,
+        "v": 16,
+        "precision": 16,
+        "f": 18,
+        "dmg": 22,
+        "dmgD": 0,
+        "dmgM": 20
+      },
+      "abilities": ["aliento", "grito-de-terror"],
+      "description": "Criatura antigua, lista y vanidosa que duerme sobre lo que junta.",
+      "weakness": "La vanidad: escucha halagos y ofertas antes de atacar.",
+      "fights": "Arranca con el grito, sopla cuando el grupo está junto y remata al aislado.",
+      "loot": "Un tesoro grande y escamas muy buscadas.",
+      "image": null
+    },
+    {
+      "key": "demonio",
+      "name": "Demonio",
+      "icon": "flame",
+      "gender": "m",
+      "typeId": "monstruos",
+      "stats": {
+        "hp": 90,
+        "mana": 60,
+        "v": 14,
+        "precision": 15,
+        "f": 13,
+        "dmg": 16,
+        "dmgD": 0,
+        "dmgM": 14
+      },
+      "abilities": ["carga", "grito-de-terror"],
+      "description": "Ser de otro plano que llega por un pacto y busca cobrar de más.",
+      "weakness": "Está atado a la letra del pacto: romper o torcer el contrato lo frena.",
+      "fights": "Ofrece un trato; si lo rechazan, grita y embiste al que dudó.",
+      "loot": "El contrato que lo trajo y un cuerno humeante.",
+      "image": null
+    },
+    {
+      "key": "elemental",
+      "name": "Elemental",
+      "icon": "wind",
+      "gender": "m",
+      "typeId": "monstruos",
+      "stats": {
+        "hp": 55,
+        "mana": 50,
+        "v": 12,
+        "precision": 12,
+        "f": 6,
+        "dmg": 8,
+        "dmgD": 0,
+        "dmgM": 12
+      },
+      "abilities": ["aliento"],
+      "description": "Fuerza de la naturaleza con voluntad propia y forma apenas reconocible.",
+      "weakness": "Fuera de los 3 turnos sin aliento pega poco: ese es el momento.",
+      "fights": "Se planta en medio del grupo y suelta su aliento apenas lo tiene listo.",
+      "loot": "Un núcleo que sigue tibio, frío o chispeante.",
+      "image": null
+    },
+    {
+      "key": "golem",
+      "name": "Gólem",
+      "icon": "wall",
+      "gender": "m",
+      "typeId": "monstruos",
+      "stats": {
+        "hp": 100,
+        "mana": 0,
+        "v": 4,
+        "precision": 9,
+        "f": 16,
+        "dmg": 15,
+        "dmgD": 0,
+        "dmgM": 0
+      },
+      "abilities": ["golpe-fuerte"],
+      "description": "Estatua de piedra y barro que obedece una sola instrucción.",
+      "weakness": "Lentísimo y literal: no sale de su zona ni improvisa.",
+      "fights": "Camina hacia el intruso y lo golpea hasta que salga de la zona que cuida.",
+      "loot": "Piedra grabada que le daba vida.",
+      "image": null
+    },
+    {
+      "key": "limo",
+      "name": "Limo",
+      "icon": "drop-half-bottom",
+      "gender": "m",
+      "typeId": "monstruos",
+      "stats": {
+        "hp": 28,
+        "mana": 0,
+        "v": 5,
+        "precision": 8,
+        "f": 3,
+        "dmg": 5,
+        "dmgD": 0,
+        "dmgM": 0
+      },
+      "abilities": ["atrapar", "veneno"],
+      "description": "Masa viscosa que limpia túneles tragando todo lo que no se mueve.",
+      "weakness": "No ve ni oye bien: rodearlo o poner un señuelo alcanza.",
+      "fights": "Se arrastra o cae del techo, envuelve un pie y va quemando de a poco.",
+      "loot": "Objetos sin digerir flotando adentro.",
+      "image": null
+    }
+  ]
+}

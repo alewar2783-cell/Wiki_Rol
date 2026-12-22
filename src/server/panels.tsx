@@ -1,6 +1,7 @@
 import "server-only";
 import type { ReactNode } from "react";
 import AuditPage from "@/app/w/[worldSlug]/auditoria/page";
+import BestiaryPage from "@/app/w/[worldSlug]/bestiario/page";
 import CalendarsPage from "@/app/w/[worldSlug]/ajustes/calendarios/page";
 import SettingsPage from "@/app/w/[worldSlug]/ajustes/page";
 import CalendarPage from "@/app/w/[worldSlug]/calendario/page";
@@ -71,6 +72,8 @@ export function panelElement(worldSlug: string, route: PanelRoute): ReactNode {
       return <SessionPage {...withParams({ sessionId: id })} />;
     case "simulator":
       return <SimulatorPage {...world} />;
+    case "bestiary":
+      return <BestiaryPage {...world} />;
     case "settings":
       return <SettingsPage {...world} />;
     case "calendars":
