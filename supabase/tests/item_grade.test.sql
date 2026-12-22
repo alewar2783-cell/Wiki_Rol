@@ -31,7 +31,7 @@ create function pg_temp.catalog(p_name text) returns uuid language sql security 
   select id from public.world_items where world_id = pg_temp.world() and name = p_name;
 $$;
 create function pg_temp.first_item(p_sheet uuid, p_name text) returns public.sheet_items language sql security definer as $$
-  select * from public.sheet_items where sheet_id = p_sheet and name = p_name order by created_at, id limit 1;
+  select * from public.sheet_items where sheet_id = p_sheet and name = p_name and pending_to_sheet_id is null order by created_at, id limit 1;
 $$;
 
 insert into public.worlds (id, name, slug, owner_id)
