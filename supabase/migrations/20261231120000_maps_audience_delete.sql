@@ -4,6 +4,7 @@
 -- Autorizado por el dueño el 2026-12-22 (docs/ROADMAP.md, punto 8): toca visible_to en maps / map_layers / map_pins. No toca map_fog.
 
 -- 1) Igual que en 20261220120000, más las tres tablas de mapas
+-- y la salida si el mundo ya se borró (antes, una página con dos audiencias impedía borrar su mundo)
 -- DEFINER: la llama un disparador y tiene que alcanzar todas las filas del mundo.
 create or replace function public.prune_deleted_audience()
 returns trigger
@@ -12,6 +13,10 @@ security definer
 set search_path = ''
 as $$
 begin
+  -- Si se está borrando el mundo entero, sus filas se van solas: reescribirlas daría 23503
+  if not exists (select 1 from public.worlds where id = old.world_id) then
+    return old;
+  end if;
   update public.pages set visible_to = array_remove(visible_to, old.id)
     where world_id = old.world_id and visible_to @> array[old.id];
   update public.blocks set visible_to = array_remove(visible_to, old.id)

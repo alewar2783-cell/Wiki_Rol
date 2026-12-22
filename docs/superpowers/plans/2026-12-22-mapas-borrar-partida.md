@@ -1,6 +1,6 @@
 # Mapas: borrar una partida nombrada en una audiencia — diagnóstico y propuesta
 
-**Estado:** autorizado por Alejo el 2026-12-22, opción A; **programado y frenado: el SQL de abajo tiene un error, ver «Lo que apareció al probarlo»**. Aplicarlo a la base real pide un OK aparte.
+**Estado:** autorizado por Alejo el 2026-12-22, opción A; programado en `20261231120000_maps_audience_delete.sql` con su prueba. La migración vale por sobre el SQL de abajo: suma una línea, ver «Lo que apareció al probarlo». Aplicarlo a la base real pide un OK aparte.
 **Pendiente:** punto 8 de `docs/ROADMAP.md`. **Fecha buscada:** en `main` antes del 1 de enero de 2027.
 **Cómo se hizo:** leyendo las migraciones y el código. Al programarlo se reprodujo el error (`23514`) en la base de pruebas. La prueba final suma dos controles de permisos a la de abajo y purga la partida con el rol del GM.
 
@@ -21,9 +21,9 @@ Qué incluye el sí:
 ## Lo que apareció al probarlo
 
 - El arreglo cumple lo pedido: sin él la prueba falla con `23514`; con él pasan los casos de partida, campaña, personaje y limpieza.
-- **Pero rompe borrar un mundo.** Si un mapa nombra dos audiencias del mismo mundo (por ejemplo, una campaña y una de sus partidas), borrar el mundo da `23503` y se deshace. Al borrar el mundo se borran sus campañas, y la poda reescribe mapas de un mundo que ya no está. Sin este cambio, ese mismo caso funciona.
+- **Pero el SQL de abajo, solo, rompe borrar un mundo.** Si un mapa nombra dos audiencias del mismo mundo (por ejemplo, una campaña y una de sus partidas), borrar el mundo da `23503` y se deshace. Al borrar el mundo se borran sus campañas, y la poda reescribe mapas de un mundo que ya no está. Sin este cambio, ese mismo caso funciona.
 - **Con páginas ya pasa hoy**, desde `20261216120000`: una página que nombra dos audiencias impide borrar su mundo para siempre. También frenaría el vaciado nocturno, que borra mundos en la misma operación.
-- **Corrección probada en la base de pruebas, sin incluir en la migración:** que `prune_deleted_audience()` empiece con
+- **Corrección incluida en la migración** (el dueño dijo que sí el 2026-12-22): `prune_deleted_audience()` empieza con
 
   ```sql
   if not exists (select 1 from public.worlds where id = old.world_id) then
@@ -31,7 +31,7 @@ Qué incluye el sí:
   end if;
   ```
 
-  Con esa línea se borra el mundo en los cuatro casos probados (mapa y página, con una y con dos audiencias). Cambia también lo que hace la función con las demás tablas, por eso falta decidirlo.
+  Con esa línea se borra el mundo en los cuatro casos probados (mapa y página, con una y con dos audiencias). Vale para todas las tablas de la función, no solo las de mapas.
 
 ## Causa
 

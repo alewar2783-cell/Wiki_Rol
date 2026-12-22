@@ -1,6 +1,6 @@
 -- Borrar una audiencia nombrada en mapas, capas y pines no falla, no abre nada y no deja ids muertos.
 begin;
-select plan(26);
+select plan(28);
 
 create function pg_temp.act_as(p_user uuid) returns void language sql as $$
   select set_config('role', 'authenticated', true),
@@ -132,6 +132,25 @@ select is((select visible_to from public.maps where name = 'M7'), '{c2000000-000
 -- 6) El mundo entero
 select lives_ok($$ delete from public.worlds where id = 'a0000000-0000-0000-0000-000000000000' $$, 'borrar el mundo con mapas custom no falla');
 select is((select count(*)::int from public.maps where world_id = 'a0000000-0000-0000-0000-000000000000'), 0, 'y se lleva sus mapas');
+
+-- 7) Mundos con algo que nombra dos audiencias suyas: la poda no toca filas de un mundo que ya no está
+insert into public.worlds (id, name, slug, owner_id) values
+  ('a1000000-0000-0000-0000-000000000000', 'Mundo con mapa', 'prueba-mapas-ad-m', '11111111-1111-1111-1111-111111111111'),
+  ('a2000000-0000-0000-0000-000000000000', 'Mundo con página', 'prueba-mapas-ad-p', '11111111-1111-1111-1111-111111111111');
+insert into public.campaigns (id, world_id, name) values
+  ('c3000000-0000-0000-0000-000000000000', 'a1000000-0000-0000-0000-000000000000', 'Campaña 3'),
+  ('c4000000-0000-0000-0000-000000000000', 'a2000000-0000-0000-0000-000000000000', 'Campaña 4');
+insert into public.playthroughs (id, world_id, campaign_id, name) values
+  ('d5000000-0000-0000-0000-000000000000', 'a1000000-0000-0000-0000-000000000000', 'c3000000-0000-0000-0000-000000000000', 'Partida E'),
+  ('d6000000-0000-0000-0000-000000000000', 'a2000000-0000-0000-0000-000000000000', 'c4000000-0000-0000-0000-000000000000', 'Partida F');
+insert into public.assets (id, world_id, storage_path, kind, mime, size_bytes, width, height) values
+  ('c0000000-0000-0000-0000-000000000003', 'a1000000-0000-0000-0000-000000000000', 'a1000000-0000-0000-0000-000000000000/m3.webp', 'map', 'image/webp', 100, 100, 100);
+insert into public.maps (world_id, name, base_asset_id, width, height, visibility, visible_to) values
+  ('a1000000-0000-0000-0000-000000000000', 'M8', 'c0000000-0000-0000-0000-000000000003', 100, 100, 'custom', '{c3000000-0000-0000-0000-000000000000,d5000000-0000-0000-0000-000000000000}');
+insert into public.pages (world_id, title, visibility, visible_to) values
+  ('a2000000-0000-0000-0000-000000000000', 'Página 1', 'custom', '{c4000000-0000-0000-0000-000000000000,d6000000-0000-0000-0000-000000000000}');
+select lives_ok($$ delete from public.worlds where id = 'a1000000-0000-0000-0000-000000000000' $$, 'borrar un mundo con un mapa que nombra dos audiencias no falla');
+select lives_ok($$ delete from public.worlds where id = 'a2000000-0000-0000-0000-000000000000' $$, 'borrar un mundo con una página que nombra dos audiencias no falla');
 
 select * from finish();
 rollback;
