@@ -391,7 +391,7 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
     .soft((await graphCanvas.getAttribute("data-node-positions")) ?? "")
     .not.toContain(SOLO_CONEXION);
   await expect.soft(page.getByRole("button", { name: "Conectar", exact: true })).toHaveCount(0);
-  await page.getByRole("switch", { name: "Ver como lista" }).check();
+  await page.getByRole("button", { name: "Lista", exact: true }).click();
   const graphList = page.getByRole("table", { name: "Conexiones entre páginas" });
   await expect(graphList).toBeVisible();
   await expect(graphList).not.toContainText("CANARIO-");
@@ -1268,7 +1268,7 @@ test("Bruno ve lo de Tork en la página de NPC, pero no lo de Lyra ni lo oculto"
   expect
     .soft((await brunoCanvas.getAttribute("data-node-positions")) ?? "")
     .not.toContain(SOLO_CONEXION);
-  await page.getByRole("switch", { name: "Ver como lista" }).check();
+  await page.getByRole("button", { name: "Lista", exact: true }).click();
   const brunoList = page.getByRole("table", { name: "Conexiones entre páginas" });
   await expect(brunoList).toBeVisible();
   await expect.soft(brunoList).not.toContainText("CANARIO-conexion");

@@ -18,6 +18,8 @@ type Props = {
   templates?: { id: string; name: string; icon: string | null }[];
   /** Abierto desde otro botón (la lista): con qué tipo empieza y qué hacer al cancelar. */
   startAs?: "page" | "folder";
+  /** Plantilla ya elegida (el menú «Tarjeta»). */
+  initialTemplateId?: string | undefined;
   onClose?: () => void;
 };
 
@@ -32,10 +34,11 @@ export function CreatePageForm({
   label,
   templates = [],
   startAs,
+  initialTemplateId = "",
   onClose,
 }: Props) {
   const [open, setOpen] = useState(startAs !== undefined);
-  const [templateId, setTemplateId] = useState("");
+  const [templateId, setTemplateId] = useState(initialTemplateId);
   const [state, formAction, pending] = useActionState(createPage, initialState);
 
   if (!open) {

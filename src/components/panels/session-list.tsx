@@ -24,7 +24,7 @@ export function SessionList({
   if (sessions.length === 0) return null;
   return (
     <section aria-label={t.title}>
-      <h2 className="mb-1 text-[17px] font-bold">{t.title}</h2>
+      <h2 className="t-label mb-1.5">{t.title}</h2>
       <ul className="flex flex-col">
         {sessions.map((session) => (
           <li

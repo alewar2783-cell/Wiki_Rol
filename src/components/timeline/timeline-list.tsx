@@ -29,6 +29,8 @@ export function TimelineList({
   onToggle,
   onFilter,
   marks = [],
+  calendarOf,
+  hideLaneFilter = false,
 }: {
   calendar: Calendar;
   lanes: Lane[];
@@ -40,6 +42,9 @@ export function TimelineList({
   onFilter?: (() => void) | undefined;
   /** Inicios de campaña y «hoy»: filas separadoras en su lugar por fecha. */
   marks?: ScopeMark[] | undefined;
+  calendarOf?: ((event: TimelineEvent) => Calendar) | undefined;
+  /** Cuando las filas ya se eligen afuera (todas en paralelo). */
+  hideLaneFilter?: boolean | undefined;
 }) {
   const [filter, setFilter] = useState(ALL);
   const byId = new Map(lanes.map((lane) => [lane.id, lane]));
@@ -56,7 +61,7 @@ export function TimelineList({
       kind: "event" as const,
       key: event.id,
       event,
-      day: eventSpan(calendar, event).from,
+      day: eventSpan(calendarOf?.(event) ?? calendar, event).from,
     })),
     ...marks.map((mark) => ({ kind: "mark" as const, key: mark.key, mark, day: mark.day })),
   ].sort(
@@ -76,7 +81,7 @@ export function TimelineList({
 
   return (
     <div className="flex flex-col gap-3">
-      {lanes.length > 0 && (
+      {lanes.length > 0 && !hideLaneFilter && (
         <label className="flex min-w-0 items-center gap-2 text-sm">
           {text.laneFilter}
           <select
@@ -137,7 +142,7 @@ export function TimelineList({
                     className="border-wiki-border hover:bg-wiki-hover rounded-wiki flex min-h-11 min-w-0 flex-1 flex-col items-start border px-3 py-1 text-left"
                   >
                     <span className="text-wiki-muted text-xs">
-                      {eventDateText(calendar, item.event)}
+                      {eventDateText(calendarOf?.(item.event) ?? calendar, item.event)}
                     </span>
                     <span className="max-w-full font-bold break-words">{item.event.title}</span>
                     <PlaythroughTag name={item.event.playthroughName} />

@@ -414,6 +414,8 @@ export type CharacterSummary = {
   name: string;
   status: Database["public"]["Enums"]["character_status"];
   playerName: string | null;
+  /** Las partidas donde juega: dos personajes con el mismo nombre se distinguen por su mesa. */
+  playthroughNames: string[];
 };
 
 /** Los personajes del mundo, para los ajustes del GM. */
@@ -421,7 +423,7 @@ export async function listWorldCharacters(worldId: string): Promise<CharacterSum
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase
     .from("characters")
-    .select("id, name, status, profiles(display_name)")
+    .select("id, name, status, profiles(display_name), participations(playthroughs(name))")
     .eq("world_id", worldId)
     .order("name");
   return (data ?? []).map((row) => ({
@@ -429,6 +431,9 @@ export async function listWorldCharacters(worldId: string): Promise<CharacterSum
     name: row.name,
     status: row.status,
     playerName: row.profiles?.display_name ?? null,
+    playthroughNames: (row.participations ?? [])
+      .map((one) => one.playthroughs?.name)
+      .filter((name): name is string => Boolean(name)),
   }));
 }
 

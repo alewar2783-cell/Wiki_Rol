@@ -277,7 +277,7 @@ Críticos/pifias resaltados con `--wiki-success`/`--wiki-danger`. **Las tiradas 
 |---|---|---|
 | `all` | ninguno | — |
 | `gm` | borde izquierdo punteado + candado + fondo tenue rayado | terracota `--vis-gm` |
-| `custom` | borde punteado + ojo + avatares de personajes (máx. 3 + "+N") | ámbar `--vis-custom` |
+| `custom` | borde izquierdo liso + fondo tenue + ojo + avatares de personajes (máx. 3 + "+N") | ámbar `--vis-custom` |
 | `private` | "Privado" | violeta `--vis-private` |
 | (jugador) desconocido para la participación activa | aviso "¡El personaje no sabe esto!" (§4.1) | naranja `--vis-unknown` |
 | Heredada | el indicador aparece en el contenedor, los hijos muestran un ícono pequeño "hereda" | gris |
@@ -343,6 +343,7 @@ Cuando el jugador ve algo gracias a otra de sus participaciones (otro personaje,
 
 - **Insignia de expansión:** el contenido que viene de una expansión lleva un pequeño sello con su ícono y nombre (`🧩 Magia oscura`) en el título de la página, en tarjetas de galería y en filas de tabla.
 - **Panel de la partida (GM):** sección "Expansiones" con interruptores por expansión (activar/desactivar), fecha y sesión de activación, y el botón opcional "Revelar todo lo público de la expansión".
+- **Líneas de tiempo:** el nombre de la línea es una pastilla que abre el menú de líneas, con la Global arriba (la que se llama «Global» o como el mundo) y «Ver todas en paralelo» (`?vista=todas`): una fila por línea, misma escala, filtros por línea, eras y (GM) campaña o partida. Solo para mirar.
 - **Línea de tiempo:**
   ```
   ───●──────●───────────┃▶ Inicio: La guerra del norte ┃──◆────◆──────●(hoy, Los Lobos)

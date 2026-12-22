@@ -9,11 +9,16 @@ import { ACCEPTED_MAP_TYPES } from "@/lib/maps/upload";
 import { createMap } from "@/server/actions/maps";
 import { type UploadedMapImage, useMapUpload } from "./use-map-upload";
 
-type Props = { worldId: string; worldSlug: string };
+type Props = {
+  worldId: string;
+  worldSlug: string;
+  /** Dentro de un menú: sin recuadro propio. */
+  bare?: boolean;
+};
 
 // Alta de un mapa (solo el GM): nombre + imagen. La imagen se sube directo a Storage (con su miniatura) y después se
 // crea el mapa; nace oculto.
-export function NewMapForm({ worldId, worldSlug }: Props) {
+export function NewMapForm({ worldId, worldSlug, bare = false }: Props) {
   const router = useRouter();
   const { upload, uploading, warning, error: uploadError, clear } = useMapUpload(worldId);
   const [name, setName] = useState("");
@@ -75,7 +80,9 @@ export function NewMapForm({ worldId, worldSlug }: Props) {
     <form
       onSubmit={submit}
       aria-label={es.maps.newMap}
-      className="border-wiki-border bg-wiki-panel rounded-wiki flex max-w-xl flex-col gap-3 border p-4"
+      className={`flex max-w-xl flex-col gap-3 ${
+        bare ? "p-1.5" : "border-wiki-border bg-wiki-panel rounded-wiki border p-4"
+      }`}
     >
       <h2 className="font-bold">{es.maps.newMap}</h2>
       <label className="flex flex-col gap-1 text-sm">

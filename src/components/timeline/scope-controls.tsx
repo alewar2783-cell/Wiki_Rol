@@ -138,6 +138,7 @@ export function ScopeControls({
   filter,
   onFilter,
   canEdit,
+  onlyFilter = false,
 }: {
   worldSlug: string;
   calendar: Calendar;
@@ -145,6 +146,8 @@ export function ScopeControls({
   filter: ScopeFilter;
   onFilter: (filter: ScopeFilter) => void;
   canEdit: boolean;
+  /** Sin las marcas de inicio y «hoy» (la vista en paralelo es solo para mirar). */
+  onlyFilter?: boolean;
 }) {
   const [open, setOpen] = useState<"start" | "today" | null>(null);
   if (!canEdit || campaigns.length === 0) return null;
@@ -178,23 +181,27 @@ export function ScopeControls({
             ))}
           </select>
         </label>
-        <button
-          type="button"
-          aria-expanded={open === "start"}
-          onClick={() => toggle("start")}
-          className={button}
-        >
-          {text.markStart}
-        </button>
-        {playthroughs.length > 0 && (
-          <button
-            type="button"
-            aria-expanded={open === "today"}
-            onClick={() => toggle("today")}
-            className={button}
-          >
-            {text.moveToday}
-          </button>
+        {!onlyFilter && (
+          <>
+            <button
+              type="button"
+              aria-expanded={open === "start"}
+              onClick={() => toggle("start")}
+              className={button}
+            >
+              {text.markStart}
+            </button>
+            {playthroughs.length > 0 && (
+              <button
+                type="button"
+                aria-expanded={open === "today"}
+                onClick={() => toggle("today")}
+                className={button}
+              >
+                {text.moveToday}
+              </button>
+            )}
+          </>
         )}
       </div>
       {open === "start" && (

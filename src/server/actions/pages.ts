@@ -212,6 +212,8 @@ export async function trashPage(formData: FormData): Promise<void> {
   await supabase.rpc("trash_page", { p_page_id: text(formData, "pageId") });
   const worldSlug = text(formData, "worldSlug");
   revalidatePath(`/w/${worldSlug}`, "layout");
+  // Borrada desde el árbol mientras se mira otra página: no hace falta irse
+  if (text(formData, "stay")) return;
   redirect(`/w/${worldSlug}`);
 }
 

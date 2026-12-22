@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { HubWorld } from "@/server/queries/hub";
-import { hubSubtitle, HubView } from "./hub-view";
+import { hubSessionLine, hubSubtitle, HubView } from "./hub-view";
 import { inviteCodeFrom } from "./join-by-link";
 
 const base: HubWorld = {
@@ -23,11 +23,11 @@ describe("hubSubtitle", () => {
     );
   });
 
-  it("el jugador ve con quién juega, la partida y la sesión en curso", () => {
+  it("el jugador ve con quién juega y la partida; la sesión va en la fila de abajo", () => {
     const live = { number: 4, title: null, live: true, at: "2026-12-18T21:00:00Z" };
-    expect(hubSubtitle({ ...base, lastSession: live })).toBe(
-      "Juegas como Mara · Mesa del jueves · Sesión 4 en curso",
-    );
+    expect(hubSubtitle({ ...base, lastSession: live })).toBe("Juegas como Mara · Mesa del jueves");
+    expect(hubSessionLine({ ...base, lastSession: live })).toBe("Sesión 4 en curso");
+    expect(hubSessionLine({ ...base, lastSession: null })).toBe("Sin sesiones todavía");
   });
 
   it("sin partida activa lo dice", () => {

@@ -75,6 +75,13 @@ test("El GM cambia todo desde la cabecera y un jugador no recibe ningún control
   const sprite = await gm.request.get(href!.split("#")[0]!);
   expect(sprite.headers()["cache-control"]).toContain("immutable");
   expect(await sprite.text()).toContain('id="hacha"');
+  // El mismo dibujo en la lista de páginas
+  await expect(
+    gm
+      .getByRole("navigation", { name: "Páginas" })
+      .getByRole("link", { name: title })
+      .locator('[data-page-icon="hacha"]'),
+  ).toBeVisible();
   // El emoji sigue estando, detrás de «Más»
   await openPageMenu(gm, "Cambiar el ícono");
   await expect(icons.getByRole("button", { name: "Hacha" })).toHaveAttribute(

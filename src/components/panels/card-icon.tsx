@@ -25,6 +25,7 @@ import { hasPageIcon, parsePageIcon } from "@/lib/theme/page-icon";
 
 export const KIND_ICONS: Record<Card["kind"], IconComponent> = {
   home: BookOpenTextIcon,
+  wiki: BookOpenTextIcon,
   page: FileTextIcon,
   folder: FolderIcon,
   collection: TableIcon,

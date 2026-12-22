@@ -54,7 +54,9 @@ export function ThemePrefs({
         <PaletteIcon size={18} className="text-wiki-muted shrink-0" />
         <span className="min-w-0 flex-1">
           <span className="block text-[14px] font-semibold">{t.useWorld}</span>
-          <span className="text-wiki-muted block text-[12.5px]">{t.useWorldHint}</span>
+          <span className="text-wiki-muted block text-[12.5px]">
+            {on ? t.useWorldHintOn : t.useWorldHint}
+          </span>
         </span>
         <button
           type="button"
