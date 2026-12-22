@@ -4,7 +4,9 @@ import {
   addAbilitiesModule,
   addField,
   addObjectsModule,
+  copyModule,
   issuesOf,
+  moduleCopyBlock,
   moveField,
   moveModule,
   removeField,
@@ -355,5 +357,194 @@ describe("habilidades en el molde", () => {
     expect(on.config).toEqual({ display: "bar", negative: true });
     expect(withNegative(on, false).config).toEqual({ display: "bar" });
     expect(withFieldKind(on, "number").config).toBeUndefined();
+  });
+});
+
+describe("copyModule", () => {
+  const identity = {
+    key: "identidad",
+    label: "Identidad",
+    group: "hud" as const,
+    fields: [],
+  };
+  const resources = {
+    key: "recursos",
+    label: "Recursos",
+    group: "stats" as const,
+    public: true,
+    fields: [
+      {
+        key: "aliento",
+        label: "Aliento",
+        kind: "resource" as const,
+        config: { display: "bar" as const },
+        formula: "@temple * 2",
+      },
+      {
+        key: "ritmo",
+        label: "Ritmo",
+        kind: "number" as const,
+        formula: "@{Aliento} + @aliento_max",
+      },
+      {
+        key: "golpe",
+        label: "Golpe",
+        kind: "dice" as const,
+        default: { notation: "1d6 + @ritmo" },
+      },
+      {
+        key: "sin_aire",
+        label: "Sin aire",
+        kind: "status" as const,
+        config: { effects: [{ target: "aliento_max", step: "suma", value: -2 }] },
+      },
+    ],
+  };
+  const source: SheetDefinition = {
+    modules: [
+      identity,
+      {
+        key: "base",
+        label: "Base",
+        group: "stats",
+        fields: [{ key: "temple", label: "Temple", kind: "number" }],
+      },
+      resources,
+      { key: "objetos", label: "Objetos", group: "inventario", fields: [] },
+      { key: "minifichas", label: "Mini-fichas", group: "minifichas", fields: [] },
+    ],
+  };
+  const copy = (
+    into: SheetDefinition,
+    moduleKey = "recursos",
+    {
+      kind = "character",
+      saved = into,
+      from = source,
+    }: {
+      kind?: "character" | "mini";
+      saved?: SheetDefinition;
+      from?: SheetDefinition;
+    } = {},
+  ) => copyModule({ draft: into, kind, saved, source: from, moduleKey });
+  const copied = (result: ReturnType<typeof copy>) => {
+    if (!result.ok) throw new Error(result.reason);
+    expect(issuesOf(result.draft)).toEqual([]);
+    return { ...result, module: result.draft.modules.at(-1)! };
+  };
+
+  it("sin choques lo copia igual y avisa qué campo falta", () => {
+    const result = copied(copy(draft));
+    expect(result.module).toEqual(resources);
+    expect(result.renamed).toEqual([]);
+    expect(result.missing).toEqual([{ key: "temple", label: "Temple" }]);
+  });
+
+  it("con claves repetidas, las fórmulas, tiradas y efectos siguen a su campo", () => {
+    const once = copied(copy(source));
+    expect(once.missing).toEqual([]);
+    const { module } = once;
+    expect(module.key).toBe("recursos_2");
+    expect(module.fields.map((field) => field.key)).toEqual([
+      "aliento_2",
+      "ritmo_2",
+      "golpe_2",
+      "sin_aire_2",
+    ]);
+    // Lo de afuera del módulo no cambia
+    expect(module.fields[0]!.formula).toBe("@temple * 2");
+    expect(module.fields[1]!.formula).toBe("@{aliento_2} + @aliento_2_max");
+    expect(module.fields[2]!.default).toEqual({ notation: "1d6 + @ritmo_2" });
+    expect(module.fields[3]!.config?.effects?.[0]?.target).toBe("aliento_2_max");
+    expect(once.renamed[0]).toEqual({ label: "Aliento", from: "aliento", to: "aliento_2" });
+    // Ni la plantilla de origen ni la otra copia
+    expect(source.modules[2]).toEqual(resources);
+    expect(keys(copied(copy(once.draft)).draft)).toContain("aliento_3");
+  });
+
+  it("el máximo de un recurso también choca", () => {
+    const into = addField(draft, 1, "Aliento max", "number");
+    const { module } = copied(copy(into));
+    expect(module.fields[0]!.key).toBe("aliento_2");
+    expect(module.fields[1]!.formula).toBe("@{aliento_2} + @aliento_2_max");
+  });
+
+  it("la clave nueva no pisa otra del módulo ni una que ya se nombra", () => {
+    const from: SheetDefinition = {
+      modules: [
+        identity,
+        {
+          key: "marcial",
+          label: "Marcial",
+          group: "stats",
+          fields: [
+            { key: "fuerza", label: "Fuerza", kind: "number", formula: "@fuerza_3" },
+            { key: "fuerza_2", label: "Otra", kind: "number", formula: "@fuerza" },
+          ],
+        },
+      ],
+    };
+    const { module, missing } = copied(copy(draft, "marcial", { from }));
+    expect(module.fields).toMatchObject([
+      { key: "fuerza_4", formula: "@fuerza_3" },
+      { key: "fuerza_2", formula: "@fuerza_4" },
+    ]);
+    expect(missing).toEqual([{ key: "fuerza_3", label: "fuerza_3" }]);
+  });
+
+  it("un campo de texto o de un módulo apagado no sirve para una fórmula", () => {
+    const withTemple = (kind: "text" | "number", enabled: boolean): SheetDefinition => ({
+      modules: [
+        ...draft.modules,
+        {
+          key: "otro",
+          label: "Otro",
+          group: "stats",
+          enabled,
+          fields: [{ key: "temple", label: "Temple", kind }],
+        },
+      ],
+    });
+    expect(copied(copy(withTemple("text", true))).missing).toHaveLength(1);
+    expect(copied(copy(withTemple("number", false))).missing).toHaveLength(1);
+    expect(copied(copy(withTemple("number", true))).missing).toEqual([]);
+  });
+
+  it("una clave ya guardada con otro tipo no se reusa aunque el borrador la haya quitado", () => {
+    const saved = addField(draft, 1, "Ritmo", "text");
+    expect(copied(copy(draft, "recursos", { saved })).module.fields[1]!.key).toBe("ritmo_2");
+    const same = addField(draft, 1, "Ritmo", "number");
+    expect(copied(copy(draft, "recursos", { saved: same })).module.fields[1]!.key).toBe("ritmo");
+  });
+
+  it("los módulos únicos entran una sola vez, y una mini-ficha no lleva mini-fichas", () => {
+    expect(copy(draft, "identidad")).toEqual({ ok: false, reason: "already" });
+    const withObjects = copied(copy(draft, "objetos", { kind: "mini" })).draft;
+    expect(copy(withObjects, "objetos")).toEqual({ ok: false, reason: "already" });
+    expect(copied(copy(draft, "minifichas")).module.key).toBe("minifichas");
+    expect(copy(draft, "minifichas", { kind: "mini" })).toEqual({ ok: false, reason: "notInMini" });
+    expect(moduleCopyBlock(source, "mini", "recursos")).toBeNull();
+    expect(copy(draft, "no_existe")).toEqual({ ok: false, reason: "notFound" });
+  });
+
+  it("si al cambiar las claves una fórmula pasa el tope, no copia nada", () => {
+    const formula = `${"@a+".repeat(166)}@a`;
+    const from: SheetDefinition = {
+      modules: [
+        identity,
+        {
+          key: "largo",
+          label: "Largo",
+          group: "stats",
+          fields: [
+            { key: "a", label: "A", kind: "number" },
+            { key: "b", label: "B", kind: "number", formula },
+          ],
+        },
+      ],
+    };
+    expect(copied(copy(draft, "largo", { from })).module.fields[1]!.formula).toBe(formula);
+    const into = addField(draft, 1, "a", "number");
+    expect(copy(into, "largo", { from })).toEqual({ ok: false, reason: "limits" });
   });
 });

@@ -64,20 +64,28 @@ const saveInput = z.object({
   definition: sheetDefinitionSchema,
 });
 
-export async function saveSheetTemplate(raw: z.input<typeof saveInput>): Promise<TemplateOutcome> {
+/** La versión en la que quedó: si es la misma que antes, no cambió nada. */
+export type SaveTemplateOutcome = { ok: true; version: number } | { ok: false; error: string };
+
+export async function saveSheetTemplate(
+  raw: z.input<typeof saveInput>,
+): Promise<SaveTemplateOutcome> {
   const parsed = saveInput.safeParse(raw);
   if (!parsed.success) {
-    return failure(parsed.error.issues[0]?.message ?? es.sheets.errors.invalidTemplate);
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? es.sheets.errors.invalidTemplate,
+    };
   }
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.rpc("save_sheet_template", {
+  const { data, error } = await supabase.rpc("save_sheet_template", {
     p_template_id: parsed.data.templateId,
     p_name: parsed.data.name,
     p_definition: parsed.data.definition as unknown as Json,
   });
-  if (error) return databaseFailure(error);
+  if (error) return databaseFailure(error) as { ok: false; error: string };
   refresh();
-  return { ok: true };
+  return { ok: true, version: data };
 }
 
 const templateInput = z.object({ worldSlug: worldSlugSchema, templateId: z.uuid() });
