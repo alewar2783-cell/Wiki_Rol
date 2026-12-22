@@ -4,6 +4,7 @@ import { noteImages } from "@/lib/sheets/note-images";
 import { getImageUrls } from "@/server/queries/assets";
 import { getPageBlocks } from "@/server/queries/blocks";
 import { getPageInfobox } from "@/server/queries/infobox";
+import { readOrThrow } from "@/server/read";
 import { createSupabaseServerClient } from "@/server/supabase";
 
 type Found = { page: string; asset: string; position: string };
@@ -20,7 +21,8 @@ function firstOf(found: Found[]): Map<string, string> {
 
 /**
  * La imagen de cada página, por id: la de su Infobox o, si no tiene, la primera de su texto. Se lee con los permisos de quien
- * mira: lo oculto no llega. En «Ver como…» se vuelve a leer como ese personaje.
+ * mira: lo oculto no llega. En «Ver como…» se vuelve a leer como ese personaje. Si la lectura falla queda en el registro y no
+ * hay imagen: es un adorno, no rompe la página.
  */
 export async function getPageImages(
   pageIds: string[],
@@ -31,19 +33,25 @@ export async function getPageImages(
   const parts = await Promise.all(
     chunks(pageIds).map(async (ids) => {
       const [box, blocks] = await Promise.all([
-        supabase
-          .from("infobox_images")
-          .select("page_id, asset_id, position")
-          .in("page_id", ids)
-          .not("asset_id", "is", null),
-        supabase
-          .from("blocks")
-          .select("page_id, content, position")
-          .eq("type", "image")
-          .in("page_id", ids)
-          .is("deleted_at", null),
+        readOrThrow(
+          supabase
+            .from("infobox_images")
+            .select("page_id, asset_id, position")
+            .in("page_id", ids)
+            .not("asset_id", "is", null),
+          "getPageImages",
+        ).catch(() => null),
+        readOrThrow(
+          supabase
+            .from("blocks")
+            .select("page_id, content, position")
+            .eq("type", "image")
+            .in("page_id", ids)
+            .is("deleted_at", null),
+          "getPageImages",
+        ).catch(() => null),
       ]);
-      return { box: box.data ?? [], blocks: blocks.data ?? [] };
+      return { box: box ?? [], blocks: blocks ?? [] };
     }),
   );
   const images = new Map([
@@ -91,9 +99,14 @@ export async function getPageDates(pageIds: string[]): Promise<Record<string, st
   if (pageIds.length === 0) return {};
   const supabase = await createSupabaseServerClient();
   const parts = await Promise.all(
-    chunks(pageIds).map((ids) => supabase.from("pages").select("id, updated_at").in("id", ids)),
+    chunks(pageIds).map((ids) =>
+      readOrThrow(
+        supabase.from("pages").select("id, updated_at").in("id", ids),
+        "getPageDates",
+      ).catch(() => null),
+    ),
   );
   return Object.fromEntries(
-    parts.flatMap(({ data }) => (data ?? []).map((row) => [row.id, row.updated_at])),
+    parts.flatMap((data) => (data ?? []).map((row) => [row.id, row.updated_at])),
   );
 }

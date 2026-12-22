@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openPageMenu, person } from "./helpers";
+import { openGmTools, openPageMenu, person } from "./helpers";
 
 // La portada de la Wiki: una tarjeta por carpeta de arriba. El GM crea, ordena, renombra y borra; las páginas de una
 // sección borrada quedan sueltas y no cambia quién ve cada una.
@@ -63,8 +63,7 @@ test("el GM arma las secciones de la Wiki y borrar una no cambia quién ve sus p
       );
       await gm.keyboard.press("Escape");
     }
-    await openPageMenu(gm, "Más ajustes");
-    await page.getByRole("button", { name: "Mover a" }).click();
+    await openGmTools(gm, "Mover");
     await page.getByLabel("Mover a").selectOption({ label: renamed });
     await page.getByRole("button", { name: "Mover", exact: true }).click();
     await expect(page.getByLabel("Ruta").getByRole("link", { name: renamed })).toBeVisible();
@@ -92,7 +91,7 @@ test("el GM arma las secciones de la Wiki y borrar una no cambia quién ve sus p
     await expect(main.getByRole("toolbar", { name: `Editar «${name}»` })).toHaveCount(0);
   }
   await expect(
-    main.getByRole("region", { name: "Sin sección" }).getByRole("link", { name: secret }),
+    main.getByRole("region", { name: "Sin agrupar" }).getByRole("link", { name: secret }),
   ).toBeVisible();
   html = await anaSees();
   expect(html).toContain(shown);

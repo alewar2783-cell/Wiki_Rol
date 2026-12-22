@@ -3,6 +3,7 @@ import { chunks } from "@/lib/chunks";
 import { type LooseExtras, noExtras } from "@/lib/panels/loose";
 import { listBoards } from "@/server/queries/boards";
 import type { TreeNode } from "@/server/queries/pages";
+import { readOrThrow } from "@/server/read";
 import { createSupabaseServerClient } from "@/server/supabase";
 
 /**
@@ -37,15 +38,18 @@ async function looseMedia(ids: string[]): Promise<LooseExtras["media"]> {
   const rows = (
     await Promise.all(
       chunks(ids).map((chunk) =>
-        supabase
-          .from("blocks")
-          .select("page_id, type")
-          .in("page_id", chunk)
-          .in("type", ["audio", "image"])
-          .is("deleted_at", null),
+        readOrThrow(
+          supabase
+            .from("blocks")
+            .select("page_id, type")
+            .in("page_id", chunk)
+            .in("type", ["audio", "image"])
+            .is("deleted_at", null),
+          "getLooseExtras",
+        ).catch(() => null),
       ),
     )
-  ).flatMap(({ data }) => data ?? []);
+  ).flatMap((data) => data ?? []);
   const of = (type: string) => [
     ...new Set(rows.filter((row) => row.type === type).map((row) => row.page_id)),
   ];

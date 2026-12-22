@@ -12,19 +12,20 @@ import {
   shown,
 } from "./helpers";
 
-// La cabecera de una página para el GM (visibilidad, ícono, imagen, compartir, ajustes rápidos) y las «Herramientas del GM»
-// del pie, siempre cerradas al llegar. Lo que un jugador NO recibe es lo que más importa acá.
+// Los controles del GM en una página: el ícono en la cabecera, y la cápsula de abajo con la visibilidad, la imagen, compartir
+// y el cajón «Herramientas del GM», siempre cerrado al llegar. Lo que un jugador NO recibe es lo que más importa acá.
 const run = Date.now().toString(36);
 
 const visibility = (page: Page) => shown(page).getByRole("button", { name: /^Visibilidad:/ });
-const tools = (page: Page) => shown(page).locator("details", { hasText: "Herramientas del GM" });
+const tools = (page: Page) => shown(page).getByRole("button", { name: "Herramientas del GM" });
 
 /** Ningún control del GM en la página. */
 async function expectNoControls(page: Page) {
   await expect(shown(page).getByRole("group", { name: "Ajustes de la página" })).toHaveCount(0);
   await expect(shown(page).getByRole("button", { name: "Cambiar el ícono" })).toHaveCount(0);
   await expect(visibility(page)).toHaveCount(0);
-  await expect(shown(page).getByText("Herramientas del GM")).toHaveCount(0);
+  await expect(tools(page)).toHaveCount(0);
+  expect(await page.content()).not.toContain("Herramientas del GM");
   await expect(shown(page).getByText("Oculta", { exact: true })).toHaveCount(0);
   await expect(shown(page).getByText("Revelada a algunos")).toHaveCount(0);
 }
@@ -54,7 +55,7 @@ test("El GM cambia todo desde la cabecera y un jugador no recibe ningún control
   await gm.reload();
   await expect(visibility(gm)).toHaveText("Oculta");
 
-  // Ícono e imagen, sin bajar al pie
+  // Ícono e imagen
   // La galería: se busca en español y se elige con el teclado; al guardar se cierra
   await openPageMenu(gm, "Cambiar el ícono");
   const icons = gm.getByRole("dialog", { name: "Ícono de la página" });
@@ -101,25 +102,27 @@ test("El GM cambia todo desde la cabecera y un jugador no recibe ningún control
   await expect(image.getByText("Cambiar imagen")).toBeVisible();
   await gm.keyboard.press("Escape");
 
-  // Renombrar en los tres puntos: al guardar se cierra
-  await openPageMenu(gm, "Más ajustes");
-  await gm.getByRole("button", { name: "Renombrar" }).click();
-  await gm.getByRole("textbox", { name: "Renombrar" }).fill(`${title} viejo`);
-  await gm
-    .getByRole("dialog", { name: "Más ajustes" })
-    .getByRole("button", { name: "Guardar" })
-    .click();
+  // Renombrar en el cajón: al guardar sigue abierto, con el título nuevo
+  const drawer = await openGmTools(gm, "Renombrar");
+  await drawer.getByRole("textbox", { name: "Renombrar" }).fill(`${title} viejo`);
+  await drawer.getByRole("button", { name: "Guardar", exact: true }).click();
   await expect(shown(gm).getByRole("heading", { name: `${title} viejo`, level: 1 })).toBeVisible();
-  await expect(gm.getByRole("dialog", { name: "Más ajustes" })).toBeHidden();
+  await expect(drawer).toHaveAccessibleName(`Página · ${title} viejo`);
+  // Tocar la página no lo cierra; Escape sí, y el foco vuelve a su botón
+  await shown(gm).getByRole("heading", { level: 1 }).click();
+  await expect(drawer).toBeVisible();
+  await drawer.locator("summary").first().focus();
+  await gm.keyboard.press("Escape");
+  await expect(drawer).toBeHidden();
+  await expect(tools(gm)).toBeFocused();
 
-  // Las herramientas del pie: cerradas al llegar, y cerradas otra vez al volver
-  await expect(tools(gm)).not.toHaveAttribute("open");
-  await openGmTools(gm);
-  await expect(shown(gm).getByLabel(/Ámbito/)).toBeVisible();
+  // Cerrado al volver a la página, aunque se haya dejado abierto
+  await openGmTools(gm, "Ámbito");
+  await expect(drawer.getByLabel(/Ámbito/)).toBeVisible();
   await gm.goto("/w/eldoria");
   await gm.goBack();
   await expect(tools(gm)).toBeVisible();
-  await expect(tools(gm)).not.toHaveAttribute("open");
+  await expect(tools(gm)).toHaveAttribute("aria-expanded", "false");
 
   // Oculta: Ana no la abre, ni con el enlace
   const ana = await person(browser, "ana@wiki.local");
