@@ -86,7 +86,7 @@ test("el GM marca un tipo con categoría y Ana le pone 3,5 a su reliquia", async
   const small = await phone(browser, ana);
   await openInventory(small, lyra);
   const smallLine = tab(small)
-    .getByRole("row")
+    .getByRole("listitem")
     .filter({ has: small.getByRole("link", { name, exact: true }) });
   await expect(smallLine.getByText("4 usos").filter({ visible: true })).toBeVisible();
   await expect(smallLine.getByText(`${kind} 3,5`).filter({ visible: true })).toBeVisible();
