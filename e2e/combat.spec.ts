@@ -275,3 +275,25 @@ test.afterAll(async ({ browser }) => {
   await setSystem(gm, "none");
   await gm.context().close();
 });
+
+test("una ficha sin sus dados de combate igual se simula, con lo que falta en 0", async ({
+  browser,
+}) => {
+  const gm = await person(browser, "gm@wiki.local");
+  await setSystem(gm, "rolleandou");
+  await gm.goto("/w/eldoria/simulador");
+  await gm.waitForLoadState("networkidle");
+  // La ficha D&D de Lyra no tiene los dados de Rolleandou: entra con 0 y un aviso, y nada se traba
+  for (const index of [0, 1]) {
+    const side = sideOf(gm, index);
+    await side.locator("select").selectOption({ label: "Lyra" });
+    await side.getByRole("button", { name: "Agregar", exact: true }).click();
+    await expect(side.getByText(/^En 0 en la ficha: /)).toBeVisible();
+    await expect(side.getByText(/no puede lastimar a nadie/)).toBeVisible();
+  }
+  const start = gm.getByRole("button", { name: "Pelea única" });
+  await expect(start).toBeEnabled();
+  await start.click();
+  await expect(gm.getByText(/La pelea termina/).first()).toBeVisible({ timeout: 20_000 });
+  await setSystem(gm, "none");
+});

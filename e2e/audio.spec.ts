@@ -94,7 +94,11 @@ test("Audio: el service worker guarda el audio una vez y, sin permiso, no lo ent
   // cuentan los que terminaron.)
   const downloads: string[] = [];
   gm.context().on("requestfinished", (request) => {
-    if (request.url().includes("/storage/v1/object/sign/")) downloads.push(request.url());
+    const url = request.url();
+    // (los retratos del inicio también bajan de Storage, y no son audio)
+    if (url.includes("/storage/v1/object/sign/") && !url.includes("/portraits/")) {
+      downloads.push(url);
+    }
   });
   await gm.goto("/w/eldoria");
   // el worker tiene que estar activo y controlando la pestaña antes de la primera reproducción
