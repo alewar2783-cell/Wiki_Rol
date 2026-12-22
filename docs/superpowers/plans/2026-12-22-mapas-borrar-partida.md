@@ -57,7 +57,7 @@ El PR 72 lo resolvió con `prune_deleted_audience()`: **antes** de borrar, quita
 
 ## SQL propuesto
 
-Archivo sugerido: `supabase/migrations/20261230120000_maps_audience_delete.sql`, o el siguiente número libre (`20261229120000` ya está usado en `main`). **Antes de escribirlo, buscar la última versión de `prune_deleted_audience()`** y partir de ella: si otra migración la cambió, copiar este cuerpo borraría ese cambio.
+Archivo sugerido: `supabase/migrations/20261231120000_maps_audience_delete.sql`, o el siguiente número libre (`20261229120000` es de mazmorras, y `20261230120000` y `20261230130000`, de plantillas). **Antes de escribirlo, buscar la última versión de `prune_deleted_audience()`** y partir de ella: si otra migración la cambió, copiar este cuerpo borraría ese cambio.
 
 ```sql
 -- Borrar una campaña, partida, personaje o participación nombrada en la audiencia de un mapa, una capa

@@ -3,7 +3,7 @@
 Para Tamara y su Claude. Antes: [COLABORAR.md](COLABORAR.md) (instalar y publicar) y [AGENTS.md](../AGENTS.md) (reglas).
 
 ## Cómo está todo
-- La web tiene todo hasta el PR 135, y la base real, las migraciones hasta `20261228120000`. Quedan abiertos los PR 136 a 138, de Tamara.
+- `main` tiene todo hasta el PR 139 (migración `20261229120000`). No quedan PR de código abiertos; las plantillas están en marcha.
 - Ya se publicó, a partir de `tamara/v4-todo`: el rediseño v3 ([128](https://github.com/alewar2783-cell/Wiki_Rol/pull/128)), la ficha ([129](https://github.com/alewar2783-cell/Wiki_Rol/pull/129)), las categorías y usos de los objetos ([130](https://github.com/alewar2783-cell/Wiki_Rol/pull/130)) y «Agregar dato» con los datos faltantes en 0 ([131](https://github.com/alewar2783-cell/Wiki_Rol/pull/131)).
 - Los jugadores entran el 2027-01-01.
 
@@ -13,14 +13,13 @@ Actualizado el 2026-12-22 a la noche.
 
 | Qué | Estado | Migración |
 |---|---|---|
-| Páginas ([136](https://github.com/alewar2783-cell/Wiki_Rol/pull/136)) | Listo para mergear | No |
-| Lienzo ([137](https://github.com/alewar2783-cell/Wiki_Rol/pull/137)) | Listo para mergear, después del 136 | No |
-| Ajustes ([138](https://github.com/alewar2783-cell/Wiki_Rol/pull/138)) | **Esperar:** falta subir un arreglo (al guardar una plantilla a veces no se veía el aviso «Guardado») | No |
+| Páginas ([136](https://github.com/alewar2783-cell/Wiki_Rol/pull/136)), Lienzo ([137](https://github.com/alewar2783-cell/Wiki_Rol/pull/137)) y Ajustes ([138](https://github.com/alewar2783-cell/Wiki_Rol/pull/138)) | Publicado | No |
+| Al guardar una plantilla de ficha a veces no se ve el aviso «Guardado» | Corregido; sale con Plantillas 1. No pierde datos | No |
 | Plantillas 1: pantalla nueva y cartel al guardar | En curso | No |
 | Plantillas 2: copiar módulos entre plantillas de ficha | En curso | No |
 | Plantillas 3: exportar, importar y traer de otro mundo | En curso | No |
 | Plantillas 4: plantillas de página y su cartel | En curso | **Sí, dos:** `20261230120000` y `20261230130000` |
-| Mapas: error al borrar una partida | Solo diagnóstico; no se toca nada sin el permiso del dueño | A definir |
+| Mapas: error al borrar una partida | [Diagnóstico y propuesta](superpowers/plans/2026-12-22-mapas-borrar-partida.md) listos, sin ejecutar. **Espera el permiso del dueño** | Sí, una: `20261231120000` |
 
 - **Cuándo mergear:** cuando el PR lo diga y sus controles estén en verde. Las ramas de plantillas pueden tener trabajo a medias. Vercel publica solo con cada merge.
 - **Plantillas:** Tamara aprobó el [plan](PLAN-PLANTILLAS.md) y pidió que entre todo antes del 2027-01-01. Al guardar una plantilla se va a preguntar si el cambio va solo a las tarjetas nuevas o también a las que ya existen.
@@ -30,14 +29,15 @@ Actualizado el 2026-12-22 a la noche.
 1. Limitar quién puede crear mundos (ROADMAP, pendiente 5), antes de que entren los jugadores. Si lleva migración, que sea **anterior** a `20261230120000`, y se publica antes que las de plantillas: nunca dos a la vez.
 2. Preparar la entrada del 2027-01-01: el ingreso con Google, una primera ficha real y la app instalada en un Android.
 3. Responder las decisiones 5, 6 y 7 del plan de plantillas, si no está de acuerdo con lo recomendado.
+4. **Decidir sobre mapas:** ¿autoriza que, al borrar una partida, su id salga de la visibilidad de mapas, capas y pines, y una limpieza única de los restos? Al borrarse la partida se va también su niebla. Conviene contestar antes del 2026-12-29.
 
-Mejor no tocar por ahora Ajustes, plantillas, Páginas, la lista lateral ni el lienzo.
+Mejor no tocar por ahora Ajustes, las plantillas ni el menú que crea tarjetas.
 
 ## Alejo y su Claude: publicado hoy
 
-Los tres puntos que estaban en marcha ya están en `main`: Ruleta ([133](https://github.com/alewar2783-cell/Wiki_Rol/pull/133)), el aviso de cambios de la ficha ([134](https://github.com/alewar2783-cell/Wiki_Rol/pull/134)) y «Poner en la partida» del Bestiario ([135](https://github.com/alewar2783-cell/Wiki_Rol/pull/135)). 
+Los tres puntos que estaban en marcha ya están en `main`: Ruleta ([133](https://github.com/alewar2783-cell/Wiki_Rol/pull/133)), el aviso de cambios de la ficha ([134](https://github.com/alewar2783-cell/Wiki_Rol/pull/134)) y «Poner en la partida» del Bestiario ([135](https://github.com/alewar2783-cell/Wiki_Rol/pull/135)). Después salió Mazmorras con criaturas del Bestiario ([139](https://github.com/alewar2783-cell/Wiki_Rol/pull/139)).
 
-**Migraciones:** de Tamara, solo las dos de plantillas de página. La fecha tiene que ser posterior a `20261228120000`.
+**Migraciones:** de Tamara, las dos de plantillas de página y, si hay permiso, la de mapas. La próxima tiene que ser posterior a `20261229120000`.
 
 `src/i18n/es.ts` y `e2e/helpers.ts` los tocan los dos: unir `main` antes de abrir cada PR.
 
