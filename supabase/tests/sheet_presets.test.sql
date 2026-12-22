@@ -30,7 +30,8 @@ select public.install_sheet_presets('a0000000-0000-0000-0000-000000000000');
 select is((select count(*)::int from public.sheet_templates where world_id = 'a0000000-0000-0000-0000-000000000000'), 7,
   'instalarlos dos veces no los duplica');
 select is((select count(*)::int from public.sheet_templates
-           where world_id = 'e1d00000-0000-4000-8000-000000000001' and preset is not null), 7,
+           -- (el molde «Criatura» aparece recién al poner una criatura del bestiario)
+           where world_id = 'e1d00000-0000-4000-8000-000000000001' and preset <> 'mini_criatura'), 7,
   'los mundos existentes también los tienen');
 
 select * from finish();
