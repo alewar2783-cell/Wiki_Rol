@@ -93,6 +93,7 @@ A futuro: **varios DM por mundo** (hoy el índice `world_members_one_gm` lo impi
 | **Ruleta de habilidades** (pedido 2026-12-22): catálogo del GM y tiradas por partida; migración `20261227120000` | 133 | 2026-12-22 |
 | **De la mazmorra al combate** (pedido 2026-12-22): un pin de enemigo lleva su criatura del Bestiario, la sala arma la pelea o la simulación, y al terminar los vencidos quedan resueltos; migración `20261229120000` | _(en su rama)_ | 2026-12-22 |
 | **Ficha:** los cambios hechos mientras se abre se ven sin recargar | 134 | 2026-12-22 |
+| **Plantillas de página** (pedido 2026-12-22): por tipo, con la habitual, duplicar y editar en un borrador; sumar los datos que faltan a las páginas que ya existen, con vista previa y deshacer; migraciones `20261230120000` y `20261230130000`. Falta: quitar a los jugadores la lectura de `collections.default_template_id` (un id sin nombre) cuando la versión nueva ya esté publicada | sin PR | 2026-12-22 |
 
 ---
 

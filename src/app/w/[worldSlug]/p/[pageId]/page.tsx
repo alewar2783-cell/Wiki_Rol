@@ -52,6 +52,7 @@ import { getPageTimelineEvents } from "@/server/queries/timelines";
 import { ExpansionBadge, ExpansionSelect } from "@/components/expansions/expansion-select";
 import { ScopeSelect } from "@/components/pages/scope-select";
 import { DefaultTemplateSelect } from "@/components/templates/default-template-select";
+import { DraftBar } from "@/components/templates/draft-bar";
 import { SaveAsTemplate } from "@/components/templates/save-as-template";
 import { es } from "@/i18n/es";
 import {
@@ -74,7 +75,7 @@ import { getMapList } from "@/server/queries/maps";
 import { getPageBacklinks } from "@/server/queries/links";
 import { getPageInfobox, infoboxAssetIds } from "@/server/queries/infobox";
 import { getPageHistory } from "@/server/queries/save-points";
-import { getDefaultTemplateId, getTemplates } from "@/server/queries/templates";
+import { getDefaultTemplateId, getTemplateDraft, getTemplates } from "@/server/queries/templates";
 import { getExpansions, getPageBadges } from "@/server/queries/expansions";
 import { createSupabaseServerClient } from "@/server/supabase";
 import { getViewAs } from "@/server/queries/view-as";
@@ -164,19 +165,15 @@ async function PageContent({
   const [world, ownPage] = await Promise.all([getWorldContext(worldSlug), getPageView(pageId)]);
   // No existe, no es de este mundo o no se puede ver: misma respuesta (F-20).
   // La página de un objeto solo se abre desde el objeto.
-  if (
-    !world ||
-    !ownPage ||
-    ownPage.worldId !== world.id ||
-    ownPage.kind === "item" ||
-    ownPage.kind === "ability"
-  )
-    notFound();
+  if (!world || !ownPage || ownPage.worldId !== world.id || ownPage.kind === "ability") notFound();
 
   const isGm = world.myRole === "gm";
   // "Ver como…" (ROLE-08): todo se pide como ese personaje y se muestra como a un jugador
   const viewAs = await getViewAs(world);
   const editing = isGm && !viewAs;
+  // El borrador de una plantilla es una página interna, como la de un objeto: solo lo abre el GM editando
+  const draft = editing && ownPage.kind === "item" ? await getTemplateDraft(ownPage.id) : null;
+  if (ownPage.kind === "item" && !draft) notFound();
   const page = viewAs ? await getPageView(pageId, viewAs.id) : ownPage;
   if (!page) {
     return (
@@ -186,7 +183,7 @@ async function PageContent({
     );
   }
 
-  const isPage = page.kind === "page";
+  const isPage = page.kind === "page" || !!draft;
   // F6.1/FP.5: un cuaderno o una de sus secciones. Si es MÍO (un jugador), escribo en él
   const journal = await getJournalPageInfo(page.id);
   const myJournal = journal?.mine && !isGm && !viewAs ? journal : null;
@@ -355,9 +352,11 @@ async function PageContent({
     editing ? getPageDates(childIds) : Promise.resolve<Record<string, string>>({}),
   ]);
   const isFolder = page.kind === "folder";
-  const pageType = journal
-    ? es.pageHeader.journal
-    : es.folderContents.kinds[collectionId ? "collection" : isFolder ? "folder" : "page"];
+  const pageType = draft
+    ? es.pageTemplates.draftType
+    : journal
+      ? es.pageHeader.journal
+      : es.folderContents.kinds[collectionId ? "collection" : isFolder ? "folder" : "page"];
   const scopeName =
     badges.scope &&
     (badges.scope.kind === "campaign"
@@ -377,6 +376,14 @@ async function PageContent({
       }`}
     >
       <CanonicalPagePath href={pageHref(world.slug, page.id, page.title)} />
+      {draft && (
+        <DraftBar
+          worldSlug={world.slug}
+          pageId={page.id}
+          templateId={draft.templateId}
+          name={draft.name}
+        />
+      )}
       {/* Ruta: los ancestros ocultos aparecen como ??? (S-02, PERMISSIONS §4) */}
       <nav aria-label="Ruta" className="text-wiki-muted flex flex-wrap items-center gap-1 text-sm">
         <Link href={`/w/${world.slug}`} className="hover:text-wiki-text">
@@ -669,7 +676,7 @@ async function PageContent({
       )}
 
       {/* PG-06: quién menciona esta página (solo lo que quien lee puede ver) */}
-      <Backlinks groups={backlinks} worldSlug={world.slug} />
+      {!draft && <Backlinks groups={backlinks} worldSlug={world.slug} />}
 
       {/* F10a: lo relacionado y el grafo local (las del diario no son parte del grafo). Llega después, sin demorar el
           texto; Cytoscape se carga recién al desplegar el panel */}
@@ -688,7 +695,7 @@ async function PageContent({
       )}
 
       {/* Solo el GM editando: un jugador (o «Ver como…») no recibe ningún control ni indicio */}
-      {editing && audienceOptions && (
+      {editing && !draft && audienceOptions && (
         <PageCapsule
           key={`gm:${page.id}`}
           worldId={world.id}
@@ -785,7 +792,14 @@ async function PageContent({
               templates={templates}
               label={es.pages.newSubpage}
             />
-            {isPage && <SaveAsTemplate pageId={page.id} title={page.title} />}
+            {isPage && (
+              <SaveAsTemplate
+                worldSlug={world.slug}
+                pageId={page.id}
+                title={page.title}
+                templates={templates}
+              />
+            )}
             {/* F11b: las del diario no van a la línea de tiempo */}
             {!journal && (
               <AddToTimeline

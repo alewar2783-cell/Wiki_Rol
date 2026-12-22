@@ -22,6 +22,7 @@ import { parsePanelHref, samePanel } from "@/lib/panels/routes";
 import { isWideScreen } from "@/lib/panels/sections";
 import { startCardDrag } from "@/lib/panels/drag";
 import { fold, sortTree } from "@/lib/panels/sort";
+import type { TemplateRef } from "@/lib/panels/card-types";
 import type { TreeNode } from "@/server/queries/pages";
 import { CardThumb, KIND_ICONS } from "./card-icon";
 import { CardRow } from "./card-row";
@@ -35,7 +36,7 @@ export type ListPanelProps = {
   /** null: quien mira no crea páginas. */
   create: {
     worldId: string;
-    templates: { id: string; name: string; icon: string | null }[];
+    templates: TemplateRef[];
   } | null;
 };
 

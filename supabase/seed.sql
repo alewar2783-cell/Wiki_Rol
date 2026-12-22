@@ -906,3 +906,16 @@ insert into public.bestiary_recipes (id, world_id, kind, name, data, position) v
    'CANARIO-bestiario-combinacion',
    '{"items": [{"count": 1, "recipe": {"species": null, "mods": [], "gear": [], "abilities": ["e1d00000-0000-4000-8000-000000009001"], "adjust": {}, "name": "CANARIO-bestiario-combinacion", "fights": "", "loot": ""}}], "fights": "", "loot": ""}',
    'a0');
+
+-- Plantillas de página: solo del GM. Una plantilla y su borrador abierto que ningún jugador debe recibir nunca (ni el nombre,
+-- ni el id …9101, ni que «Puerto Niebla», que Ana ve, salió de ella).
+insert into public.templates (id, world_id, name, kind, description, blocks, infobox) values
+  ('e1d00000-0000-4000-8000-000000009101', 'e1d00000-0000-4000-8000-000000000001', 'CANARIO-plantilla-pagina', 'other',
+   'CANARIO-plantilla-descripcion',
+   '[{"id": "a", "parent_block_id": null, "type": "panel", "content": {"title": "CANARIO-plantilla-panel"}, "props": {}, "position": "a0", "visibility": "gm", "visible_to": []}]',
+   '{"properties": [{"key": "secreto", "label": "CANARIO-plantilla-dato", "type": "text", "config": {}, "section": null, "position": "a0", "visibility": "all", "visible_to": [], "value": null}], "images": [], "cells": {}}');
+update public.pages set template_id = 'e1d00000-0000-4000-8000-000000009101'
+where id = 'e1d00000-0000-4000-8000-000000000102';
+select set_config('request.jwt.claims', '{"sub": "aaaaaaaa-0000-4000-8000-000000000001", "role": "authenticated"}', false);
+select public.open_template_draft('e1d00000-0000-4000-8000-000000009101');
+select set_config('request.jwt.claims', '', false);
