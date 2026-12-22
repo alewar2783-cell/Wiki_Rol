@@ -104,12 +104,7 @@ export function FavoriteAbilities({
         ))}
       </ul>
       {canEdit && lastUse && (
-        <button
-          type="button"
-          disabled={pending}
-          onClick={onUndo}
-          className="text-wiki-link self-start text-xs hover:underline disabled:opacity-50"
-        >
+        <button type="button" disabled={pending} onClick={onUndo} className="btn btn-sm self-start">
           {t.undo}
         </button>
       )}

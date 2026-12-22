@@ -109,9 +109,10 @@ function SectionCard({
           aria-hidden
           className={`text-wiki-muted shrink-0 ${compact ? "" : "mt-0.5"}`}
         />
-        <span className="min-w-0">
+        <span className="@container min-w-0 flex-1">
           <span
-            className={`block truncate leading-tight font-bold ${compact ? "text-[15px]" : "font-display text-[17px]"}`}
+            // El tamaño lo da el ancho de la tarjeta: el nombre entra entero también con la ficha angosta
+            className={`block leading-tight font-bold break-words ${compact ? "text-[clamp(11px,10cqi,15px)]" : "font-display text-[clamp(11px,9.5cqi,17px)]"}`}
           >
             {label}
           </span>

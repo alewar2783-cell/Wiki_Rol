@@ -464,7 +464,7 @@ export function AbilitiesTab({
             type="button"
             disabled={use.busy || !data.lastUse}
             onClick={use.undo}
-            className="btn btn-sm btn-quiet"
+            className="btn btn-sm"
           >
             {es.abilities.undo}
           </button>

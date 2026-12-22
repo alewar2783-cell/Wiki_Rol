@@ -1188,6 +1188,8 @@ QUÉ NO HACER
       hint: "Las imágenes de la ficha y de lo que importaste. La portada es la imagen ancha de arriba.",
       portrait: "Retrato",
       cover: "Portada",
+      uploadCover: "Subir portada",
+      uploading: "Subiendo…",
       isPortrait: "Es el retrato",
       isCover: "Es la portada",
       usePortrait: "Usar como retrato",

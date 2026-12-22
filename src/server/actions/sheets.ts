@@ -62,11 +62,24 @@ const sheetFailure = (code: string | undefined): SheetOutcome => {
   return failure(es.sheets.errors.generic);
 };
 
+/** Sube y pone el retrato del personaje de esta participación. */
+export async function uploadSheetPortrait(formData: FormData): Promise<UploadImageResult> {
+  return uploadCharacterImage(formData, "set_character_portrait");
+}
+
+/** Sube y pone la portada: la imagen ancha de la cabecera. */
+export async function uploadSheetCover(formData: FormData): Promise<UploadImageResult> {
+  return uploadCharacterImage(formData, "set_character_cover");
+}
+
 /**
- * Sube el retrato del personaje de esta participación a la carpeta de quien lo sube, y lo pone.
+ * Sube una imagen del personaje a la carpeta de quien la sube, y la pone.
  * Antes de guardar nada mira que pueda: un archivo rechazado después quedaría huérfano.
  */
-export async function uploadSheetPortrait(formData: FormData): Promise<UploadImageResult> {
+async function uploadCharacterImage(
+  formData: FormData,
+  save: "set_character_portrait" | "set_character_cover",
+): Promise<UploadImageResult> {
   const input = z
     .object({ worldSlug: z.string().min(1).max(100), participationId: z.uuid() })
     .safeParse({
@@ -102,7 +115,7 @@ export async function uploadSheetPortrait(formData: FormData): Promise<UploadIma
   formData.set("worldId", world.id);
   const stored = await storeWebpImage(formData, (worldId) => `${worldId}/portraits/${userId}`);
   if (!stored.image) return stored;
-  const { error } = await supabase.rpc("set_character_portrait", {
+  const { error } = await supabase.rpc(save, {
     p_character_id: participation.character_id,
     p_asset_id: stored.image.assetId,
   });
