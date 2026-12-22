@@ -236,7 +236,7 @@ export const es = {
     title: (world: string) => `Wiki de ${world}`,
     hint: "Elige una sección. Cada una es su propia página.",
     editHint:
-      "Mueve, renombra o borra secciones. Las páginas de una sección borrada quedan en «Sin sección».",
+      "Mueve, renombra o borra secciones. Las páginas de una sección borrada quedan en «Sin agrupar».",
     edit: "Editar secciones",
     done: "Listo",
     sectionsLabel: "Secciones",
@@ -247,14 +247,14 @@ export const es = {
     after: (title: string) => `Mover «${title}» después`,
     rename: (title: string) => `Renombrar «${title}»`,
     remove: (title: string) => `Borrar la sección «${title}»`,
-    removeQuestion: "La sección va a la papelera. Sus páginas quedan en «Sin sección».",
+    removeQuestion: "La sección va a la papelera. Sus páginas quedan en «Sin agrupar».",
     removeConfirm: "Borrar la sección",
     add: "Nueva sección",
     newName: "Nombre de la sección",
     newHint: "Nace oculta: la revelas desde su página.",
     characters: "Personajes",
     charactersHint: "Abre la pantalla Personajes",
-    loose: "Sin sección",
+    loose: "Sin agrupar",
     errors: {
       remove: "No se pudo borrar la sección. Vuelve a intentarlo.",
       collection: "Es una colección: se borra desde su página.",
@@ -3560,6 +3560,20 @@ QUÉ NO HACER
   },
   // Los paneles, la lista, los accesos y las pestañas (rediseño)
   panels: {
+    loose: {
+      title: "Sin agrupar",
+      filter: "Filtrar por tipo",
+      all: "Todo",
+      option: (kind: string, count: number) => `${kind} (${count})`,
+      kinds: {
+        page: "Tarjetas",
+        canvas: "Lienzos",
+        tree: "Árboles",
+        audio: "Audio",
+        image: "Imágenes",
+      },
+      empty: "Suelta aquí una página para sacarla de su carpeta.",
+    },
     sections: {
       wiki: "Wiki",
       people: "Personajes",

@@ -11,6 +11,7 @@ import { PencilSimpleIcon } from "@/components/icons/pencil-simple";
 import { TrashIcon } from "@/components/icons/trash";
 import { Menu, MenuOption, MenuSeparator, menuIconTrigger } from "@/components/shell/ui";
 import { hasPageIcon } from "@/lib/theme/page-icon";
+import { LooseFolder } from "./loose-folder";
 import { TreeRowEdit, type TreeEdit } from "./tree-row-edit";
 import { FolderIcon } from "@/components/icons/folder";
 import { FolderOpenIcon } from "@/components/icons/folder-open";
@@ -28,13 +29,16 @@ import {
 import { CardThumb } from "@/components/panels/card-icon";
 import { es } from "@/i18n/es";
 import { startCardDrag } from "@/lib/panels/drag";
+import { type LooseExtras, type LooseKind, moveOut } from "@/lib/panels/loose";
 import { computeMove, type DropZone, zoneAt } from "@/lib/tree-move";
 import { movePage } from "@/server/actions/pages";
 import type { TreeNode } from "@/server/queries/pages";
+import { wikiSections } from "@/lib/wiki/sections";
 import { isPagePath, pageHref } from "@/lib/page-path";
 
 type Props = {
   nodes: TreeNode[];
+  loose: LooseExtras;
   worldSlug: string;
   /** Con él, el GM renombra, mueve y elimina desde los tres puntos. */
   worldId?: string | undefined;
@@ -53,6 +57,9 @@ type EditApi = {
   row: { id: string; edit: TreeEdit } | null;
   set: (row: { id: string; edit: TreeEdit } | null) => void;
 };
+
+/** «Sin agrupar» no es una página: se pliega y recibe lo soltado con este id. */
+const LOOSE_ID = "sin-agrupar";
 
 type Drop = { id: string; zone: DropZone };
 
@@ -116,6 +123,7 @@ type DragApi = {
 // aquí se dibuja, se resalta la página abierta y el GM puede arrastrar para mover (TREE-04).
 export function PageTree({
   nodes,
+  loose,
   worldSlug,
   worldId,
   isGm,
@@ -127,6 +135,7 @@ export function PageTree({
   const [dragId, setDragId] = useState<string | null>(null);
   const [drop, setDrop] = useState<Drop | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [kind, setKind] = useState<LooseKind | null>(null);
   const [row, setRow] = useState<EditApi["row"]>(null);
   const [pending, startTransition] = useTransition();
 
@@ -153,13 +162,17 @@ export function PageTree({
   useEffect(() => {
     const saved = parseCollapsed(readCollapsed(worldSlug));
     const path = ancestorsOf(nodes, (id) => isPagePath(current, worldSlug, id));
+    const root = nodes.find(
+      (node) => node.id === path[0] || isPagePath(current, worldSlug, node.id),
+    );
+    if (root && root.kind !== "folder") path.push(LOOSE_ID);
     if (path.some((id) => saved.has(id))) {
       path.forEach((id) => saved.delete(id));
       writeCollapsed(worldSlug, saved);
     }
   }, [nodes, worldSlug, current]);
 
-  if (nodes.length === 0) {
+  if (nodes.length === 0 && loose.boards.length === 0) {
     return (
       <p className="text-wiki-muted px-2 text-xs">
         {isGm ? es.pages.treeEmpty : es.pages.treeEmptyPlayer}
@@ -195,7 +208,8 @@ export function PageTree({
             if (!pageId) return;
             let move;
             try {
-              move = computeMove(nodes, pageId, id, zone);
+              move =
+                id === LOOSE_ID ? moveOut(nodes, pageId) : computeMove(nodes, pageId, id, zone);
             } catch {
               setError(es.pages.errors.badMove);
               return;
@@ -211,18 +225,41 @@ export function PageTree({
         }
       : null;
 
+  // Las carpetas primero; lo suelto va junto en «Sin agrupar» (una carpeta no se suelta ahí: ya agrupa)
+  const { sections, loose: pages } = wikiSections(nodes);
+  const draggingPage = dragId !== null && !sections.some((one) => one.id === dragId);
+  const rows = {
+    worldSlug,
+    open,
+    dnd,
+    fold,
+    editing: isGm && worldId ? { worldId, tree: nodes, row, set: setRow } : null,
+    onOpenBeside,
+  };
+
   return (
     <div className={pending ? "opacity-60" : undefined}>
-      <TreeList
-        nodes={nodes}
-        worldSlug={worldSlug}
-        open={open}
-        top
-        dnd={dnd}
-        fold={fold}
-        editing={isGm && worldId ? { worldId, tree: nodes, row, set: setRow } : null}
-        onOpenBeside={onOpenBeside}
-      />
+      <TreeList nodes={sections} top {...rows} />
+      {(pages.length > 0 || loose.boards.length > 0 || draggingPage) && (
+        <LooseFolder
+          extras={loose}
+          pages={pages}
+          kind={kind}
+          onKind={setKind}
+          current={current}
+          open={!fold.collapsed.has(LOOSE_ID)}
+          onToggle={() => fold.toggle(LOOSE_ID)}
+          dropping={drop?.id === LOOSE_ID}
+          {...(dnd && draggingPage
+            ? {
+                onDragOver: (event: DragEvent<HTMLElement>) => dnd.over(event, LOOSE_ID),
+                onDrop: () => dnd.release(LOOSE_ID),
+              }
+            : {})}
+        >
+          {(shown) => <TreeList nodes={shown} {...rows} />}
+        </LooseFolder>
+      )}
       {error && <p className="text-wiki-danger px-2 pt-1 text-xs">{error}</p>}
     </div>
   );
