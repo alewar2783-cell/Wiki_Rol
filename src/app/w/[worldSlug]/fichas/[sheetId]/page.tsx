@@ -209,6 +209,9 @@ async function SheetContent({
   );
   // Elegir retrato y portada: quien maneja la ficha de un personaje, entre las imágenes que ve
   const pickable = [
+    // (las que ya están puestas, primero: una subida desde acá no está en ninguna página)
+    ...(portraitId ? [portraitId] : []),
+    ...(coverId ? [coverId] : []),
     ...noteImages(blocks).map(({ assetId }) => assetId),
     ...subpageImages.map((image) => image.assetId),
   ];

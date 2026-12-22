@@ -161,9 +161,9 @@ test("Ana sube la portada desde «Imágenes», y Bruno no tiene ese botón", asy
     buffer: solidPng(640, 240, [30, 80, 130, 255]),
   });
   const options = ana.getByRole("dialog", { name: "Retrato y portada" });
-  await expect(options.getByRole("button", { name: "Es la portada" })).toBeVisible({
-    timeout: 20_000,
-  });
+  await expect(
+    options.getByRole("button", { name: "Usar como portada", pressed: true }),
+  ).toBeVisible({ timeout: 20_000 });
   expect(await options.innerHTML()).not.toContain("spoiler");
 
   const bruno = await person(browser, "bruno@wiki.local");

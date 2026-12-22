@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useImageUpload } from "@/components/editor/use-image-upload";
 import { es } from "@/i18n/es";
 import { uploadMiniPortrait } from "@/server/actions/minis";
-import { uploadSheetPortrait } from "@/server/actions/sheets";
+import { uploadSheetImage } from "@/server/actions/sheets";
 import type { ImageInfo } from "@/server/queries/assets";
 
 /** De quién es el retrato: de un personaje (por su participación) o de una mini-ficha (por su ficha). */
@@ -40,7 +40,8 @@ export function Portrait({
       return uploadMiniPortrait(formData);
     }
     formData.set("participationId", target.participationId);
-    return uploadSheetPortrait(formData);
+    formData.set("target", "portrait");
+    return uploadSheetImage(formData);
   });
   const [uploaded, setUploaded] = useState<ImageInfo | null>(null);
   const shown = uploaded ?? image;
