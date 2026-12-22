@@ -37,7 +37,9 @@ export function DrawerMore({ children }: { children: ReactNode }) {
   return (
     <section className="flex flex-col gap-2 pt-3">
       <h3 className="t-label px-1.5">{es.pageHeader.moreGroup}</h3>
-      <div className="flex flex-col items-start gap-2.5 px-1.5">{children}</div>
+      <div className="flex flex-col items-start gap-2.5 px-1.5 [&>button]:px-0 [&>button]:text-sm [&>form>button]:text-sm">
+        {children}
+      </div>
     </section>
   );
 }

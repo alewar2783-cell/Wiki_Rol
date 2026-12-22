@@ -370,7 +370,7 @@ async function PageContent({
   return (
     <article
       data-page-id={page.id}
-      className={`mx-auto flex flex-col gap-6 ${
+      className={`mx-auto flex min-h-full flex-col gap-6 ${
         isPage || collection
           ? "max-w-[calc(var(--canvas-max-width)+20rem)]"
           : "max-w-[var(--canvas-max-width)]"
