@@ -188,7 +188,7 @@ test("el GM conecta dos páginas arrastrando en el modo «Conectar»", async ({ 
   });
 
   // Y aparece en la lista, con su etiqueta
-  await page.getByRole("switch", { name: "Ver como lista" }).check();
+  await page.getByRole("button", { name: "Lista", exact: true }).click();
   await expect(
     page
       .getByRole("table", { name: "Conexiones entre páginas" })
@@ -307,7 +307,7 @@ test("el GM revela una conexión a Lyra: Ana la ve en la lista y Bruno no", asyn
   const inList = async (page: Page) => {
     await page.goto(GRAPH);
     await readyCanvas(page);
-    await page.getByRole("switch", { name: "Ver como lista" }).check();
+    await page.getByRole("button", { name: "Lista", exact: true }).click();
     const table = page.getByRole("table", { name: "Conexiones entre páginas" });
     await expect(table).toBeVisible();
     return table.getByRole("row").filter({ hasText: "E2E-revelada" });

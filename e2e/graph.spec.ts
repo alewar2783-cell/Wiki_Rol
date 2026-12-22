@@ -60,9 +60,18 @@ async function positionsOf(canvas: Locator): Promise<Record<string, [number, num
   return JSON.parse(raw!);
 }
 
-/** Pasa a la tabla de conexiones («Ver como lista») y la devuelve. */
+/** Abre el menú de filtros (arriba a la derecha del grafo) y lo devuelve. */
+async function openFilters(page: Page) {
+  const filters = page.getByRole("group", { name: "Filtros del grafo" });
+  if (!(await filters.isVisible()))
+    await page.getByRole("button", { name: "Filtros del grafo" }).click();
+  await expect(filters).toBeVisible();
+  return filters;
+}
+
+/** Pasa a la tabla de conexiones («Lista») y la devuelve. */
 async function showList(page: Page) {
-  await page.getByRole("switch", { name: "Ver como lista" }).check();
+  await page.getByRole("button", { name: "Lista", exact: true }).click();
   const table = page.getByRole("table", { name: "Conexiones entre páginas" });
   await expect(table).toBeVisible();
   return table;
@@ -206,7 +215,13 @@ test("Ana ve menos que el GM: lo oculto no llega ni al lienzo ni a la lista, y �
     viewAs.selectOption(lyra as string),
   ]);
   await expect(asLyra.getByText("Estás viendo la wiki como")).toBeVisible();
-  const asLyraLeaks = watchLeaks(asLyra); // desde aquí: todo llega ya filtrado como a Lyra
+  // Desde aquí todo llega ya filtrado como a Lyra. (El selector «Ver como» del propio GM sí nombra a todos los
+  // personajes, también a «CANARIO-sin-jugador»: por eso se vigila cada secreto y no el prefijo.)
+  const asLyraLeaks = watchLeaks(asLyra, [
+    ...NOT_FOR_BRUNO,
+    "CANARIO-5d1f0c2e", // Oasis de Sal (Arena)
+    "CANARIO-8a3b71d4", // La deuda de Tork
+  ]);
   await asLyra.goto(GRAPH);
   const asLyraCanvas = await readyCanvas(asLyra);
   expect(await counts(asLyraCanvas)).toEqual(anaCounts);
@@ -271,6 +286,7 @@ test("el filtro por colección, las páginas sin conexiones y los avisos de vac�
 
   // Relaciones y menciones se pueden apagar: sin relaciones solo quedan las dos menciones entre Vesna y Puerto Niebla y
   // la conexión manual «Aliados» (revelada a todos en el seed; las manuales ocultas no le llegan a Ana)
+  const toolbar = await openFilters(page);
   const relations = page.getByRole("checkbox", { name: "Relaciones" });
   await relations.uncheck();
   await expect(world).toHaveAttribute("data-graph-edges", "3");
@@ -287,7 +303,6 @@ test("el filtro por colección, las páginas sin conexiones y los avisos de vac�
   await readyCanvas(page);
 
   // Elegir el Bestiario: sus criaturas no se enlazan entre sí, así que sin «páginas sin conexiones» no queda nada
-  const toolbar = page.getByRole("group", { name: "Filtros del grafo" });
   const chip = toolbar.getByRole("link", { name: /^Bestiario/ });
   const bestiary = Number((await chip.textContent())!.match(/(\d+)\s*$/)![1]);
   expect(bestiary).toBeGreaterThan(300);
@@ -357,9 +372,10 @@ test("el panel «Conexiones» de la Capitana Vesna: 1 salto, 2 saltos y «Ver en
   await page.waitForURL(`**/w/eldoria/grafo?foco=${VESNA}&saltos=2`);
   const screen = await readyCanvas(page);
   expect(await counts(screen)).toEqual(twoHopsCounts);
-  await expect(
-    page.getByRole("group", { name: "Filtros del grafo" }).getByRole("link", { name: "2 saltos" }),
-  ).toHaveAttribute("aria-current", "true");
+  await expect((await openFilters(page)).getByRole("link", { name: "2 saltos" })).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
 
   // El GM, en el mismo panel, ve también lo que a Ana no le llega: Aldric III (bloque `gm`) y El traidor (oculta)
   await gm.page.goto(VESNA_PAGE);
@@ -477,4 +493,69 @@ test("móvil: tocar un nodo abre la tarjeta con «Abrir página» y NO navega; e
 
   expect(await leaks()).toEqual([]);
   await context.close();
+});
+
+test("las físicas: arrastrar una página mueve a las que tiene conectadas, y se pueden apagar", async ({
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  const ana = await openAsLyra(browser);
+  const { page } = ana;
+  await page.goto(`${GRAPH}?foco=${VESNA}`);
+  const canvas = await readyCanvas(page);
+
+  /** Arrastra a la Capitana Vesna y dice cuánto se movió Puerto Niebla. */
+  const dragVesna = async () => {
+    const before = await positionsOf(canvas);
+    const box = (await canvas.boundingBox())!;
+    const [x, y] = before[VESNA]!;
+    await page.mouse.move(box.x + x, box.y + y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + x + 60, box.y + y + 60, { steps: 10 });
+    await page.waitForTimeout(400); // unos cuadros de movimiento
+    const after = await positionsOf(canvas);
+    await page.mouse.up();
+    const [ax, ay] = before[PUERTO_NIEBLA]!;
+    const [bx, by] = after[PUERTO_NIEBLA]!;
+    return Math.hypot(ax - bx, ay - by);
+  };
+  expect(await dragVesna()).toBeGreaterThan(5);
+
+  await page.reload();
+  await readyCanvas(page);
+  await openFilters(page);
+  await page.getByRole("checkbox", { name: "Físicas" }).uncheck();
+  await page.keyboard.press("Escape");
+  expect(await dragVesna()).toBeLessThan(2);
+
+  // Lo elegido se recuerda en este navegador
+  await page.reload();
+  await readyCanvas(page);
+  await openFilters(page);
+  await expect(page.getByRole("checkbox", { name: "Físicas" })).not.toBeChecked();
+  expect(await ana.leaks()).toEqual([]);
+  await page.context().close();
+});
+
+test("el inicio del mundo muestra el grafo al pie, con lo que ve cada uno", async ({ browser }) => {
+  test.setTimeout(90_000);
+  const ana = await openAsLyra(browser);
+  const { page } = ana;
+  await page.goto("/w/eldoria");
+  const title = page.getByRole("heading", { name: /^Grafo del mundo/ });
+  await title.scrollIntoViewIfNeeded();
+  const canvas = await readyCanvas(page);
+  expect((await counts(canvas)).nodes).toBeGreaterThan(0);
+  const filters = await openFilters(page);
+  await filters.getByRole("button", { name: /^Bestiario/ }).click();
+  await expect(page).toHaveURL(/\/w\/eldoria$/); // se filtra ahí mismo
+  await expect(filters.getByRole("button", { name: /^Bestiario/ })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.keyboard.press("Escape");
+  await title.getByRole("link", { name: "Abrir el grafo en grande" }).click();
+  await page.waitForURL("**/grafo");
+  expect(await ana.leaks()).toEqual([]);
+  await page.context().close();
 });

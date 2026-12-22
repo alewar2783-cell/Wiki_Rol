@@ -7,6 +7,20 @@ import { collectionColors, edgeStyle } from "@/lib/graph/style";
 import { pinnedAfterFailure, savedPositions } from "@/lib/graph/pins";
 import { toElements } from "@/lib/graph/elements";
 import type { GraphData, GraphEdgeKind } from "@/lib/graph/types";
+import {
+  type Body,
+  centerOf,
+  DEFAULT_FORCES,
+  type GraphForces,
+  type Point,
+  restingForces,
+  type Spring,
+  stepForces,
+} from "@/lib/graph/forces";
+import { CornersOutIcon } from "@/components/icons/corners-out";
+import { MinusIcon } from "@/components/icons/minus";
+import { PlusIcon } from "@/components/icons/plus";
+import { IconButton } from "@/components/shell/ui";
 
 // El lienzo del grafo de conexiones (F10a): Cytoscape.js directo, sin wrapper, con el layout `fcose`.
 // Cytoscape solo se carga en el cliente (import dinámico dentro de un efecto). No se prueba con Vitest
@@ -36,6 +50,18 @@ type Props = {
   /** Clic en una línea manual (su id de arista). */
   onEdgeTap?(edgeId: string): void;
   onUnpin?(pageId: string): void;
+  /** La imagen de cada página, por id. */
+  images?: Readonly<Record<string, string>> | undefined;
+  /** Las uniones con más peso, más gruesas. */
+  thickness?: boolean;
+  /** Las físicas (sin ellas, nada se mueve solo). */
+  forces?: GraphForces | null;
+  /** Cada vez que cambia, el grafo se vuelve a acomodar. */
+  arrangement?: number;
+  /** Los botones de acercar, alejar y encuadrar. */
+  zoomButtons?: boolean;
+  /** Dentro de una pantalla que se desplaza: la rueda del ratón no acerca. */
+  embedded?: boolean;
 };
 
 /** Los colores del tema que usa el lienzo (variables CSS `--wiki-*`). */
@@ -49,8 +75,12 @@ const FALLBACK_THEME: GraphTheme = {
   border: "#34486a",
 };
 
-// Por encima de este número de nodos el layout no se anima y usa la calidad «draft».
-const BIG_GRAPH = 300;
+// Por encima de este número de nodos el layout usa la calidad «draft»: rápida, pero encima las páginas que cuelgan de la misma.
+const BIG_GRAPH = 600;
+// Tamaño desde el que una página cuenta como centro de su grupo.
+const HUB_SIZE = 40;
+// Desde este número de páginas los nombres se muestran solo al acercarse.
+const CROWDED_GRAPH = 80;
 // Con pocos nodos se publican sus posiciones en pantalla (las usa Playwright).
 const POSITIONS_MAX_NODES = 200;
 // Opacidad de las aristas atenuadas (las menciones).
@@ -74,7 +104,7 @@ function readTheme(): GraphTheme {
   };
 }
 
-function buildStyle(theme: GraphTheme): cytoscape.StylesheetJson {
+function buildStyle(theme: GraphTheme, crowded: boolean): cytoscape.StylesheetJson {
   const mention = edgeStyle("mention");
   const relation = edgeStyle("relation");
   const opacity = (key: "muted" | "normal") => (key === "muted" ? MUTED_EDGE_OPACITY : 1);
@@ -98,8 +128,19 @@ function buildStyle(theme: GraphTheme): cytoscape.StylesheetJson {
         "text-background-color": theme.bg,
         "text-background-opacity": 0.7,
         "text-background-padding": "1px",
-        // Con mucho alejamiento las etiquetas solo estorban
-        "min-zoomed-font-size": 7,
+        // De lejos las etiquetas solo estorban: con muchas páginas aparecen al acercarse. (Cytoscape redondea el zoom
+        // hacia arriba a 0,5 / 1 / 2: por eso el mínimo pasa el tamaño de la letra.)
+        "min-zoomed-font-size": crowded ? 11 : 7,
+      },
+    },
+    // Las páginas con más conexiones conservan su nombre desde más lejos: sirven para ubicarse
+    {
+      selector: `node[size >= ${HUB_SIZE}]`,
+      style: {
+        "font-size": 15,
+        "min-zoomed-font-size": 5,
+        "text-max-width": "180px",
+        "z-index": 10,
       },
     },
     // Si la imagen del ícono no carga, queda el círculo de color
@@ -111,6 +152,19 @@ function buildStyle(theme: GraphTheme): cytoscape.StylesheetJson {
         "background-height": "70%",
         "background-fit": "none",
         "background-clip": "node",
+      },
+    },
+    // La imagen de la página llena el círculo
+    {
+      selector: "node[image]",
+      style: {
+        "background-image": "data(image)",
+        "background-width": "100%",
+        "background-height": "100%",
+        "background-fit": "cover",
+        "background-clip": "node",
+        "border-width": 2,
+        "border-color": "data(color)",
       },
     },
     { selector: 'node[kind = "folder"]', style: { shape: "round-rectangle" } },
@@ -201,6 +255,13 @@ function buildStyle(theme: GraphTheme): cytoscape.StylesheetJson {
   ];
 }
 
+/** ¿Cambió alguna fuerza de fábrica? Entonces el acomodo inicial no alcanza: hay que moverlo. */
+const hasOwnForces = (forces: GraphForces | null) =>
+  forces !== null &&
+  (Object.keys(DEFAULT_FORCES) as (keyof GraphForces)[]).some(
+    (key) => forces[key] !== DEFAULT_FORCES[key],
+  );
+
 // `fcose` se registra una sola vez en la vida de la página.
 let fcoseRegistered = false;
 
@@ -220,6 +281,12 @@ function GraphCanvasView({
   onConnect,
   onEdgeTap,
   onUnpin,
+  images,
+  thickness = false,
+  forces = null,
+  arrangement = 0,
+  zoomButtons = false,
+  embedded = false,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [cy, setCy] = useState<cytoscape.Core | null>(null);
@@ -227,7 +294,16 @@ function GraphCanvasView({
   // El nodo fijado que está seleccionado (para el botón «Soltar»)
   const [selectedPinned, setSelectedPinned] = useState<{ id: string; title: string } | null>(null);
   // Cómo estaba el lienzo la última vez que se armó: si no cambió nada estructural no se vuelve a acomodar
-  const lastRun = useRef<{ nodeKey: string; kindsKey: string; focus: string | null } | null>(null);
+  const lastRun = useRef<{
+    nodeKey: string;
+    kindsKey: string;
+    focus: string | null;
+    arrangement: number;
+  } | null>(null);
+  // El punto de reposo del último acomodo (las físicas parten de ahí) y cómo moverlas
+  const rest = useRef<{ forces: Map<string, Point>; center: Point } | null>(null);
+  const warmUp = useRef<(heat: number, fit?: boolean) => void>(() => undefined);
+  const forcesRef = useRef(forces);
 
   const data = useMemo(
     () => (ignorePositions ? { ...incoming, positions: {} } : incoming),
@@ -300,6 +376,7 @@ function GraphCanvasView({
         elements: [],
         minZoom: 0.1,
         maxZoom: 3,
+        userZoomingEnabled: !embedded,
       });
       setCy(instance);
     })();
@@ -307,7 +384,9 @@ function GraphCanvasView({
       cancelled = true;
       instance?.destroy();
     };
-  }, []);
+  }, [embedded]);
+
+  const crowded = data.nodes.length > CROWDED_GRAPH;
 
   // Los colores del tema: se leen al montar y cuando cambia el atributo `style` o `class` de <html>.
   useEffect(() => {
@@ -315,7 +394,7 @@ function GraphCanvasView({
     const apply = () => {
       const theme = readTheme();
       themeRef.current = theme;
-      cy.style(buildStyle(theme));
+      cy.style(buildStyle(theme, crowded));
       // Los colores de las colecciones dependen del fondo: se recalculan sin tocar el layout
       const { data: current, enabledKinds: kinds, worldSlug: slug } = latest.current;
       const colors = collectionColors(current.collections, theme);
@@ -339,7 +418,7 @@ function GraphCanvasView({
       attributeFilter: ["style", "class"],
     });
     return () => observer.disconnect();
-  }, [cy]);
+  }, [cy, crowded]);
 
   // Los elementos y el layout: se recrean cuando cambian los datos o los tipos de arista.
   useEffect(() => {
@@ -352,6 +431,8 @@ function GraphCanvasView({
       worldSlug,
       colors,
       fallbackColor: theme.muted,
+      images,
+      thickness,
     });
 
     const publishPositions = () => {
@@ -392,6 +473,7 @@ function GraphCanvasView({
       previous.nodeKey === nodeKey &&
       previous.kindsKey === kindsKey &&
       previous.focus === (focusId ?? null) &&
+      previous.arrangement === arrangement &&
       cy.nodes().not(".ghost").length === nodes.length;
     const oldPositions = new Map<string, { x: number; y: number }>();
     if (reuse) {
@@ -402,7 +484,8 @@ function GraphCanvasView({
         });
     }
     const wasSelected = cy.nodes(":selected").map((node) => node.id());
-    lastRun.current = { nodeKey, kindsKey, focus: focusId ?? null };
+    lastRun.current = { nodeKey, kindsKey, focus: focusId ?? null, arrangement };
+    if (!reuse) rest.current = null;
 
     cy.batch(() => {
       cy.elements().remove();
@@ -473,6 +556,7 @@ function GraphCanvasView({
       }
       container.dataset.graphReady = "true";
       publishPositions();
+      if (hasOwnForces(forcesRef.current)) warmUp.current(0.8, true);
     });
     layout.run();
 
@@ -482,7 +566,117 @@ function GraphCanvasView({
       cy.off("pan zoom position", schedulePositions);
       if (frame) cancelAnimationFrame(frame);
     };
-  }, [cy, data, enabledKinds, worldSlug, focusId, publishPinned]);
+  }, [cy, data, enabledKinds, worldSlug, focusId, publishPinned, images, thickness, arrangement]);
+
+  // Las físicas: un cuadro tras otro hasta enfriarse. El acomodo de `fcose` es el punto de reposo.
+  const physics = forces !== null;
+  useEffect(() => {
+    if (!cy || cy.destroyed() || !physics) return;
+    let frame = 0;
+    let heat = 0;
+    let fitAtEnd = false;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const read = () => {
+      const nodes: cytoscape.NodeSingular[] = [];
+      cy.nodes().forEach((node) => {
+        if (!node.hasClass("ghost")) nodes.push(node);
+      });
+      const index = new Map(nodes.map((node, at) => [node.id(), at]));
+      const springs: Spring[] = [];
+      cy.edges()
+        .not(".ghost")
+        .forEach((edge) => {
+          const a = index.get(edge.source().id());
+          const b = index.get(edge.target().id());
+          if (a === undefined || b === undefined) return;
+          springs.push({ a, b, weight: Number(edge.data("weight")) || 1 });
+        });
+      return { nodes, springs };
+    };
+    const takeRest = () => {
+      const { nodes, springs } = read();
+      const points = nodes.map((node) => ({ ...node.position() }));
+      const center = centerOf(points);
+      const resting = restingForces(points, springs, center);
+      rest.current = {
+        center,
+        forces: new Map(nodes.map((node, at) => [node.id(), resting[at]!])),
+      };
+      return rest.current;
+    };
+    const speeds = new Map<string, Point>();
+    const advance = () => {
+      const base = rest.current ?? takeRest();
+      const { nodes, springs } = read();
+      const bodies: Body[] = nodes.map((node) => {
+        const speed = speeds.get(node.id());
+        return {
+          ...node.position(),
+          vx: speed?.x ?? 0,
+          vy: speed?.y ?? 0,
+          fixed: node.grabbed() || node.hasClass("pinned"),
+        };
+      });
+      const resting = nodes.map((node) => base.forces.get(node.id()) ?? { x: 0, y: 0 });
+      heat = stepForces(
+        bodies,
+        springs,
+        forcesRef.current ?? DEFAULT_FORCES,
+        base.center,
+        resting,
+        heat,
+      );
+      cy.batch(() =>
+        nodes.forEach((node, at) => {
+          const body = bodies[at]!;
+          speeds.set(node.id(), { x: body.vx, y: body.vy });
+          if (!body.fixed) node.position({ x: body.x, y: body.y });
+        }),
+      );
+    };
+    const finish = () => {
+      speeds.clear();
+      if (fitAtEnd) cy.fit(undefined, 30);
+      fitAtEnd = false;
+    };
+    const tick = () => {
+      frame = 0;
+      if (cy.destroyed()) return;
+      advance();
+      if (heat > 0) frame = requestAnimationFrame(tick);
+      else finish();
+    };
+    warmUp.current = (warmth, fit = false) => {
+      heat = Math.max(heat, warmth);
+      fitAtEnd ||= fit;
+      if (still.matches) {
+        // Quien pidió menos movimiento ve el resultado de una vez
+        while (heat > 0) advance();
+        finish();
+      } else if (!frame) frame = requestAnimationFrame(tick);
+    };
+    const onGrab = () => {
+      if (!rest.current) takeRest();
+    };
+    const onDrag = () => warmUp.current(0.4);
+    cy.on("grab", "node", onGrab);
+    cy.on("drag", "node", onDrag);
+    if (hasOwnForces(forcesRef.current)) warmUp.current(0.8, true);
+    return () => {
+      cancelAnimationFrame(frame);
+      warmUp.current = () => undefined;
+      if (cy.destroyed()) return;
+      cy.off("grab", "node", onGrab);
+      cy.off("drag", "node", onDrag);
+    };
+  }, [cy, physics]);
+
+  // Al mover una fuerza el grafo se vuelve a calentar (al montar no: ya está acomodado)
+  useEffect(() => {
+    const changed = forcesRef.current !== forces && forcesRef.current !== null;
+    forcesRef.current = forces;
+    if (changed && forces) warmUp.current(0.8, true);
+  }, [forces]);
 
   // Los eventos del ratón y del toque sobre los nodos.
   useEffect(() => {
@@ -688,6 +882,12 @@ function GraphCanvasView({
     };
   }, [cy, canEdit, connectMode, publishPinned]);
 
+  const zoom = (factor: number) =>
+    cy?.zoom({
+      level: cy.zoom() * factor,
+      renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 },
+    });
+
   return (
     <div className="relative h-full min-h-[24rem] w-full">
       <div
@@ -705,6 +905,27 @@ function GraphCanvasView({
         >
           {es.graph.unpin}
         </button>
+      )}
+      {zoomButtons && cy && (
+        <div
+          role="group"
+          aria-label={es.graph.zoom.label}
+          className="wiki-float absolute right-2 bottom-2 z-10 flex p-0.5"
+        >
+          <IconButton small icon={PlusIcon} label={es.graph.zoom.in} onClick={() => zoom(1.3)} />
+          <IconButton
+            small
+            icon={MinusIcon}
+            label={es.graph.zoom.out}
+            onClick={() => zoom(1 / 1.3)}
+          />
+          <IconButton
+            small
+            icon={CornersOutIcon}
+            label={es.graph.zoom.fit}
+            onClick={() => cy.fit(undefined, 30)}
+          />
+        </div>
       )}
     </div>
   );
