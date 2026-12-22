@@ -185,13 +185,18 @@ const addFieldInput = z.object({
   label: labelSchema,
   kind: z.enum(playerFieldKinds),
   config: configSchema.optional(),
+  /** Con qué valor arranca (una barra nueva: lleno hasta su máximo). */
+  value: configSchema.optional(),
 });
 
 /** Agrega un campo propio a un módulo; su clave (@clave) sale de su nombre. */
 export async function addSheetField(raw: z.input<typeof addFieldInput>): Promise<SheetOutcome> {
   const parsed = addFieldInput.safeParse(raw);
   if (!parsed.success) return failure(es.sheets.errors.invalid);
-  const { worldSlug, moduleId, label, kind, config } = parsed.data;
+  const { worldSlug, moduleId, label, kind, config, value } = parsed.data;
+  if (value && !fieldValueSchema(kind).safeParse(value).success) {
+    return failure(es.sheets.errors.invalid);
+  }
   const blocked = await blockedWriter(worldSlug);
   if (blocked) return blocked;
   const supabase = await createSupabaseServerClient();
@@ -205,7 +210,7 @@ export async function addSheetField(raw: z.input<typeof addFieldInput>): Promise
     .from("sheet_fields")
     .select("key")
     .eq("sheet_id", sheetModule.sheet_id);
-  const { error } = await supabase.rpc("add_sheet_field", {
+  const { data: fieldId, error } = await supabase.rpc("add_sheet_field", {
     p_module_id: moduleId,
     p_key: uniqueKey(
       label,
@@ -215,7 +220,13 @@ export async function addSheetField(raw: z.input<typeof addFieldInput>): Promise
     p_kind: kind,
     ...(config ? { p_config: config as unknown as Json } : {}),
   });
-  return error ? sheetFailure(error.code) : { ok: true };
+  if (error) return sheetFailure(error.code);
+  if (!value) return { ok: true };
+  const { error: valueError } = await supabase.rpc("change_sheet_field", {
+    p_field_id: fieldId,
+    p_value: value as unknown as Json,
+  });
+  return valueError ? sheetFailure(valueError.code) : { ok: true };
 }
 
 const updateFieldInput = z.object({

@@ -328,6 +328,13 @@ export function SheetScreen({
             }),
           fieldId,
         ),
+      onConfigure: (fieldId, label, config) => {
+        // El valor de una moneda es del molde: la base lo conserva y rechaza que se lo manden
+        const kept = Object.fromEntries(
+          Object.entries(config).filter(([key]) => key !== "coin_value"),
+        );
+        run(() => updateSheetField({ worldSlug, fieldId, label, config: kept }), fieldId);
+      },
     }),
     [onChange, run, setError, worldSlug],
   );
@@ -353,6 +360,18 @@ export function SheetScreen({
       run(() => setSheetModulePublic({ worldSlug, moduleId, isPublic })),
     barCatalog,
     arranging,
+    onAddBar: (moduleId, { label, max, display, color }) =>
+      run(() =>
+        addSheetField({
+          worldSlug,
+          moduleId,
+          label,
+          kind: "resource",
+          config: { display, ...(color ? { color } : {}) },
+          // Una barra nueva empieza llena
+          value: { current: max, max },
+        }),
+      ),
     onAdd: (moduleId, label, kind: PlayerFieldKind, display: ResourceDisplay | null) =>
       run(() =>
         addSheetField({

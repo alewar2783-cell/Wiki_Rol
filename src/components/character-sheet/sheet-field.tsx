@@ -28,6 +28,12 @@ import type { EditableLine, EffectLineInput } from "./effects/effect-lines-model
 import { EffectMark } from "./effects/effect-mark";
 import { SheetStatusEffects, templateEffectsOf } from "./effects/status-effects";
 import { NegativeMark } from "./abilities/negative-mark";
+import { BarSettings, ColorDots } from "./bar-settings";
+import { barColorOf, barColorVar } from "@/lib/sheets/resource-colors";
+import { DiamondFillIcon } from "@/components/icons/diamond-fill";
+import { FlameFillIcon } from "@/components/icons/flame-fill";
+import type { IconComponent } from "@/components/icons/icon";
+import { ShieldCheckIcon } from "@/components/icons/shield-check";
 import { useSheetLayout } from "./use-sheet-layout";
 
 // Un campo de la ficha. Se edita en el lugar y se guarda solo al salir del campo (o con − y +).
@@ -49,6 +55,8 @@ export type FieldActions = {
   onHide: (fieldId: string, hidden: boolean) => void;
   onDelete: (fieldId: string) => void;
   onUpdate: (fieldId: string, label: string, formula: string | undefined) => void;
+  /** Cambia el nombre y cómo se ve (color, barra o contador) de una barra o de una moneda. */
+  onConfigure: (fieldId: string, label: string, config: SheetField["config"]) => void;
 };
 
 const numberText = (value: unknown) =>
@@ -237,34 +245,34 @@ function RollButton({ label, formula }: { label: string; formula: string }) {
 
 const MAX_PIPS = 40;
 
-/** El color de un recurso: la vida en rojo, el maná en azul y el resto con el acento del tema. */
-export function resourceTone(key: string): "hp" | "mp" | "other" {
-  if (/^(vida|hp|pv|salud)/.test(key)) return "hp";
-  if (/^(mana|mp|pm|magia)/.test(key)) return "mp";
-  return "other";
-}
+const RESOURCE_ICONS: readonly [RegExp, IconComponent][] = [
+  [/^(vida|hp|pv|salud)/, HeartFillIcon],
+  [/^(mana|mp|pm|magia|energia)/, LightningFillIcon],
+  [/^(armadura|escudo|defensa)/, ShieldCheckIcon],
+  [/^(poder|furia|ira|fuego)/, FlameFillIcon],
+];
 
-const TONE_COLOR = {
-  hp: "var(--res-hp)",
-  mp: "var(--res-mp)",
-  other: "var(--wiki-accent)",
-} as const;
+/** El ícono de una barra, por su nombre. */
+function ResourceIcon({ fieldKey, color }: { fieldKey: string; color: string }) {
+  const Icon = RESOURCE_ICONS.find(([name]) => name.test(fieldKey))?.[1] ?? DiamondFillIcon;
+  return <Icon size={18} aria-hidden className="shrink-0" style={{ color }} />;
+}
 
 /** La barra de un recurso, con el color de su tipo y un degradado hacia el fondo. */
 export function ResourceBar({
   label,
   current,
   limit,
-  tone,
+  color,
   thin = false,
 }: {
   label: string;
   current: number;
   limit: number;
-  tone: keyof typeof TONE_COLOR;
+  /** Un color del tema (`barColorVar`). */
+  color: string;
   thin?: boolean;
 }) {
-  const color = TONE_COLOR[tone];
   return (
     <div
       role="progressbar"
@@ -296,6 +304,7 @@ function ResourceDelta({
   layoutId,
   fieldKey,
   onApply,
+  extra,
 }: {
   label: string;
   current: number | null;
@@ -304,6 +313,8 @@ function ResourceDelta({
   layoutId: string | null;
   fieldKey: string;
   onApply: (value: number) => void;
+  /** Un botón más, al final de los atajos. */
+  extra?: ReactNode;
 }) {
   const t = es.sheets.quickDelta;
   const layout = useSheetLayout(layoutId ?? "");
@@ -360,7 +371,7 @@ function ResourceDelta({
               type="button"
               aria-label={t.step(label, value)}
               onClick={() => onApply(Math.round(((current ?? 0) + value) * 1e6) / 1e6)}
-              className="bg-wiki-control border-wiki-glass-line text-wiki-muted hover:bg-wiki-hover hover:text-wiki-text h-[26px] min-w-[38px] rounded-[7px] border px-1.5 text-xs font-bold tabular-nums pointer-coarse:h-11"
+              className={`bg-wiki-control border-wiki-glass-line hover:bg-wiki-hover h-[26px] min-w-[38px] rounded-[7px] border px-1.5 text-xs font-bold tabular-nums pointer-coarse:h-11 ${value < 0 ? "text-wiki-danger" : "text-wiki-success"}`}
             >
               {shortcutText(value)}
             </button>
@@ -376,6 +387,7 @@ function ResourceDelta({
               <PencilSimpleIcon size={15} aria-hidden />
             </button>
           )}
+          {extra}
         </div>
       ) : (
         <form
@@ -418,10 +430,13 @@ function ResourceControl({
   onOpenBreakdown,
   tools,
   layoutId,
+  canManage,
 }: {
   field: SheetField;
   display: FieldDisplay;
   canEdit: boolean;
+  /** Puede cambiarle el nombre y el color, y quitarla. */
+  canManage: boolean;
   actions: FieldActions;
   /** Cómo cambian los efectos el máximo, si lo cambian. */
   maxBreakdown: Breakdown | null;
@@ -437,15 +452,19 @@ function ResourceControl({
   const limit = Number.isFinite(shownMax) ? shownMax : field.formula ? 0 : (max ?? 0);
   const invalid = () => actions.onError(field.id, es.sheets.errors.invalid);
   const way = field.config.display ?? "bar";
-  const tone = resourceTone(field.key);
-  const Icon = tone === "hp" ? HeartFillIcon : tone === "mp" ? LightningFillIcon : null;
+  const color = barColorVar(barColorOf(field));
   const bare =
     "rounded-wiki border border-transparent bg-transparent px-1 tabular-nums hover:border-wiki-border focus:border-wiki-focus";
   // Compacta: el nombre, el número y la barra; tocar el nombre abre sumar y restar
   const [open, setOpen] = useState(false);
+  const [settings, setSettings] = useState(false);
+  const toggle = () => {
+    setOpen(!open);
+    setSettings(false);
+  };
   const name = (
     <>
-      {Icon && <Icon size={18} aria-hidden style={{ color: TONE_COLOR[tone] }} />}
+      <ResourceIcon fieldKey={field.key} color={color} />
       <span className="truncate">{field.label}</span>
     </>
   );
@@ -457,7 +476,7 @@ function ResourceControl({
             type="button"
             aria-expanded={open}
             aria-label={es.sheets.resourceOpen(field.label)}
-            onClick={() => setOpen(!open)}
+            onClick={toggle}
             className="hover:text-wiki-link flex min-w-0 items-center gap-1.5 text-sm font-semibold"
           >
             {name}
@@ -521,7 +540,19 @@ function ResourceControl({
         )}
       </div>
       {way === "bar" && limit > 0 && (
-        <ResourceBar label={field.label} current={current ?? 0} limit={limit} tone={tone} />
+        <div className="relative">
+          <ResourceBar label={field.label} current={current ?? 0} limit={limit} color={color} />
+          {/* Tocar la barra hace lo mismo que tocar el nombre, que es el que se alcanza con el teclado */}
+          {canEdit && (
+            <button
+              type="button"
+              tabIndex={-1}
+              aria-hidden
+              onClick={toggle}
+              className="absolute inset-x-0 -inset-y-2 cursor-pointer"
+            />
+          )}
+        </div>
       )}
       {canEdit && open && (
         <ResourceDelta
@@ -531,6 +562,27 @@ function ResourceControl({
           layoutId={layoutId}
           fieldKey={field.key}
           onApply={(value) => actions.onChange(field.id, { current: value })}
+          extra={
+            canManage && (
+              <button
+                type="button"
+                aria-expanded={settings}
+                aria-label={es.sheets.bar.editNamed(field.label)}
+                onClick={() => setSettings(!settings)}
+                className="btn btn-sm btn-quiet ml-auto h-[26px]"
+              >
+                {es.sheets.bar.edit}
+              </button>
+            )
+          }
+        />
+      )}
+      {canManage && open && settings && (
+        <BarSettings
+          key={`${field.label}:${field.config.color ?? ""}:${way}:${max ?? ""}`}
+          field={field}
+          onClose={() => setSettings(false)}
+          actions={actions}
         />
       )}
       {way === "pips" && limit > 0 && (
@@ -621,6 +673,14 @@ function FieldTools({
             </button>
           </form>
         )}
+        {canManage && field.config.coin_value !== undefined && (
+          <ColorDots
+            value={field.config.color}
+            onChange={(color) =>
+              actions.onConfigure(field.id, field.label, { ...field.config, color })
+            }
+          />
+        )}
         {statusEffects && (
           <SheetStatusEffects
             templateEffects={templateEffectsOf(field.config)}
@@ -690,8 +750,8 @@ export function SheetFieldView({
   statusEffects: StatusEffectsProps | null;
   /** La ficha donde se recuerda lo de cada jugador (los atajos de un recurso). */
   layoutId?: string | null;
-  /** En una tarjeta: el nombre arriba, chico, y el valor abajo, grande. */
-  stacked?: boolean;
+  /** En una tarjeta: el nombre arriba, chico, y el valor abajo, grande; «below», el nombre abajo (una moneda). */
+  stacked?: boolean | "below";
   /** Los ajustes del campo (nombre, fórmula, ocultar): solo al acomodar la ficha. */
   showTools?: boolean;
 }) {
@@ -827,6 +887,7 @@ export function SheetFieldView({
             onOpenBreakdown={onOpenBreakdown}
             tools={tools}
             layoutId={layoutId}
+            canManage={canManage}
           />
           {error && <FieldError message={error} />}
         </div>
@@ -986,13 +1047,24 @@ export function SheetFieldView({
 
   if (stacked) {
     return (
-      <div className="flex flex-col gap-1">
-        <span className="text-wiki-muted flex min-w-0 items-center gap-1 text-[10.5px] font-bold tracking-[.06em] uppercase">
-          <span className="min-w-0 break-words hyphens-auto">{field.label}</span>
+      <div className={`flex ${stacked === "below" ? "flex-col-reverse" : "flex-col gap-1"}`}>
+        <span
+          className={`text-wiki-muted flex min-w-0 items-center gap-1 ${stacked === "below" ? "text-xs" : "text-[10.5px] font-bold tracking-[.06em] uppercase"}`}
+        >
+          <span
+            title={stacked === "below" ? field.label : undefined}
+            className={`min-w-0 ${stacked === "below" ? "truncate" : "break-words hyphens-auto"}`}
+          >
+            {field.label}
+          </span>
           {field.isHidden && <EyeSlashIcon size={12} aria-label={es.sheets.hidden} />}
         </span>
         <div className="flex items-center gap-1">
-          <div className="min-w-0 flex-1 text-2xl leading-tight font-bold">{big ?? control}</div>
+          <div
+            className={`min-w-0 flex-1 leading-tight font-bold ${stacked === "below" ? "text-lg" : "text-2xl"}`}
+          >
+            {big ?? control}
+          </div>
           {roll}
           {tools}
         </div>

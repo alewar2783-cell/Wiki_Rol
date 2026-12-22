@@ -1,5 +1,9 @@
 "use client";
 
+import { BackpackIcon } from "@/components/icons/backpack";
+import { MinusIcon } from "@/components/icons/minus";
+import { PlusIcon } from "@/components/icons/plus";
+import { EditToggle, PanelSection, panelTag } from "../panel-parts";
 import { TrashIcon } from "@/components/icons/trash";
 import { XIcon } from "@/components/icons/x";
 import Link from "next/link";
@@ -21,6 +25,9 @@ import { ItemPage } from "./item-page";
 // El panel de un objeto, sin salir de la ficha: la dirección suma ?objeto=<id>, para poder recargar
 // o compartir el enlace. En PC ocupa un costado; en el celular, toda la pantalla.
 
+const stepButton =
+  "text-wiki-muted hover:text-wiki-text hover:bg-wiki-hover rounded-wiki grid size-7 place-items-center disabled:opacity-40 pointer-coarse:size-11";
+
 /** El armazón; también lo usa el catálogo. */
 export function ItemPanel({
   title,
@@ -28,9 +35,14 @@ export function ItemPanel({
   data,
   page,
   actions,
+  icon,
+  tags,
 }: {
   title: string;
   closeHref: string;
+  /** El panel de una ficha es angosto y lleva ícono y datos cortos bajo el nombre. */
+  icon?: ReactNode;
+  tags?: ReactNode;
   data: ReactNode;
   page: ReactNode;
   actions: ReactNode;
@@ -55,24 +67,39 @@ export function ItemPanel({
   return (
     <aside
       aria-label={title}
-      className="border-wiki-border bg-wiki-canvas fixed inset-0 z-50 flex flex-col gap-3 overflow-y-auto p-3 shadow-2xl md:top-14 md:left-auto md:z-40 md:w-full md:max-w-xl md:border-l"
+      className={`border-wiki-border bg-wiki-canvas fixed inset-0 z-50 flex flex-col gap-3 overflow-y-auto p-3 shadow-2xl md:top-14 md:left-auto md:z-40 md:w-full md:border-l ${
+        icon
+          ? "transition-[translate,opacity] duration-200 motion-reduce:transition-none md:max-w-[400px] md:p-4 starting:translate-x-6 starting:opacity-0"
+          : "md:max-w-xl"
+      }`}
     >
-      <header className="flex items-start justify-between gap-2">
-        <h2 className="font-display text-wiki-title min-w-0 text-xl font-bold break-words">
-          {title}
-        </h2>
+      <header className="flex items-start gap-3">
+        {icon && (
+          <span
+            aria-hidden
+            className="bg-wiki-accent-tint text-wiki-accent grid size-10 shrink-0 place-items-center rounded-lg"
+          >
+            {icon}
+          </span>
+        )}
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <h2 className="font-display text-wiki-title text-xl leading-tight font-bold break-words">
+            {title}
+          </h2>
+          {tags && <div className="flex flex-wrap gap-1 empty:hidden">{tags}</div>}
+        </div>
         <Link
           href={closeHref}
           scroll={false}
           aria-label={es.inventory.form.close}
-          className="text-wiki-muted hover:text-wiki-text hover:bg-wiki-hover rounded-wiki p-1"
+          className="text-wiki-muted hover:text-wiki-text hover:bg-wiki-hover rounded-wiki grid size-8 shrink-0 place-items-center pointer-coarse:size-11"
         >
           <XIcon size={18} aria-hidden />
         </Link>
       </header>
       {data}
       {page}
-      {actions && <div className="flex flex-wrap items-center gap-3">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-x-3 gap-y-2">{actions}</div>}
     </aside>
   );
 }
@@ -189,61 +216,151 @@ export function SheetItemPanel({
   effects: { lines: EffectLine[]; targets: EffectTarget[]; recipe: EffectRecipe } | null;
 }) {
   const router = useRouter();
+  const t = es.inventory;
+  // Un objeto recién creado no tiene nada para leer: se abre para completarlo
+  const [editing, setEditing] = useState(
+    canEdit &&
+      !item.description &&
+      item.types.length === 0 &&
+      !item.rarity &&
+      !item.slotKey &&
+      item.uses === null,
+  );
+  const slot = slots.find((one) => one.key === item.slotKey);
+  const lines = effects ? visibleLines(effects.lines) : [];
+  const editor = (readOnly: boolean) =>
+    effects && (
+      <EffectLinesEditor
+        lines={effects.lines}
+        targets={effects.targets}
+        recipe={effects.recipe}
+        canHide={isGm}
+        readOnly={readOnly}
+        onSave={async (next) => {
+          const outcome = await setEffectLines({
+            worldSlug,
+            sourceKind: "item",
+            sourceId: item.id,
+            lines: next,
+          });
+          if (outcome.ok) router.refresh();
+          return outcome;
+        }}
+      />
+    );
   return (
     <ItemPanel
       title={item.name}
       closeHref={closeHref}
+      icon={<BackpackIcon size={20} />}
+      tags={
+        <>
+          {item.rarity && <span className={panelTag}>{item.rarity}</span>}
+          {item.types.map((type) => (
+            <span key={type} className={panelTag}>
+              {type}
+            </span>
+          ))}
+        </>
+      }
       data={
         <>
-          <label className="flex items-center gap-1 text-sm">
-            <input
-              type="checkbox"
-              disabled={!canEdit}
-              checked={item.equipped}
-              onChange={(event) => change(item.id, { equipped: event.target.checked })}
-            />
-            {es.inventory.columns.equipped}
-          </label>
-          <ItemForm
-            item={item}
-            options={options}
-            slots={slots}
-            canEdit={canEdit}
-            onChange={(patch) => change(item.id, patch)}
-            errors={error}
-          />
-          {effects && (canEdit || visibleLines(effects.lines).length > 0) && (
-            <details
+          {!editing && lines.length > 0 && (
+            <section
               aria-label={es.effects.editor.title}
-              open={visibleLines(effects.lines).length > 0}
-              className="flex flex-col gap-1"
+              className="bg-wiki-accent-tint rounded-[10px] px-3 py-2"
             >
-              <summary className="text-wiki-muted cursor-pointer text-xs font-semibold tracking-wide uppercase">
-                {es.inventory.bonusTitle}
-              </summary>
-              <EffectLinesEditor
-                lines={effects.lines}
-                targets={effects.targets}
-                recipe={effects.recipe}
-                canHide={isGm}
-                readOnly={!canEdit}
-                onSave={async (lines) => {
-                  const outcome = await setEffectLines({
-                    worldSlug,
-                    sourceKind: "item",
-                    sourceId: item.id,
-                    lines,
-                  });
-                  if (outcome.ok) router.refresh();
-                  return outcome;
-                }}
+              {editor(true)}
+            </section>
+          )}
+          <div className="divide-wiki-line border-wiki-line flex flex-col divide-y border-y text-sm">
+            <label className="flex min-h-10 items-center gap-2 pointer-coarse:min-h-11">
+              <span className="text-wiki-muted mr-auto">{t.columns.equipped}</span>
+              {slot && <span className="text-wiki-muted text-xs">{slot.label}</span>}
+              <input
+                type="checkbox"
+                aria-label={t.columns.equipped}
+                disabled={!canEdit}
+                checked={item.equipped}
+                onChange={(event) => change(item.id, { equipped: event.target.checked })}
+                className="size-4"
               />
-            </details>
+            </label>
+            {!editing && (
+              <div className="flex min-h-10 items-center gap-1 pointer-coarse:min-h-11">
+                <span className="text-wiki-muted mr-auto">{t.form.quantity}</span>
+                {canEdit && (
+                  <button
+                    type="button"
+                    aria-label={t.panel.less}
+                    disabled={item.quantity <= 0}
+                    onClick={() => change(item.id, { quantity: item.quantity - 1 })}
+                    className={stepButton}
+                  >
+                    <MinusIcon size={14} aria-hidden />
+                  </button>
+                )}
+                <span className="min-w-8 text-center font-bold tabular-nums">{item.quantity}</span>
+                {canEdit && (
+                  <button
+                    type="button"
+                    aria-label={t.panel.more}
+                    onClick={() => change(item.id, { quantity: item.quantity + 1 })}
+                    className={stepButton}
+                  >
+                    <PlusIcon size={14} aria-hidden />
+                  </button>
+                )}
+              </div>
+            )}
+            {!editing && item.uses !== null && (
+              <div className="flex min-h-10 items-center gap-2 pointer-coarse:min-h-11">
+                <span className="text-wiki-muted mr-auto">{t.form.uses}</span>
+                <span className="font-bold tabular-nums">{item.uses}</span>
+                {canEdit && (
+                  <button
+                    type="button"
+                    disabled={item.uses < 1}
+                    onClick={() => change(item.id, { uses: (item.uses ?? 1) - 1 })}
+                    className="btn btn-sm"
+                  >
+                    {t.panel.useOne}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+          {!editing && item.description && (
+            <p className="text-sm leading-relaxed break-words whitespace-pre-wrap">
+              {item.description}
+            </p>
+          )}
+          {!editing && error && (
+            <p role="alert" className="text-wiki-danger text-xs">
+              {error}
+            </p>
+          )}
+          {editing && (
+            <>
+              <ItemForm
+                item={item}
+                options={options}
+                slots={slots}
+                canEdit={canEdit}
+                onChange={(patch) => change(item.id, patch)}
+                errors={error}
+              />
+              {effects && (
+                <PanelSection title={t.bonusTitle} open={lines.length > 0}>
+                  <section aria-label={es.effects.editor.title}>{editor(false)}</section>
+                </PanelSection>
+              )}
+            </>
           )}
         </>
       }
       page={
-        showPage ? (
+        showPage && (item.pageId || editing) ? (
           <ItemPage
             pageId={item.pageId}
             ensure={canEdit ? () => ensureItemPage({ worldSlug, itemId: item.id }) : null}
@@ -255,6 +372,7 @@ export function SheetItemPanel({
       actions={
         canEdit ? (
           <>
+            <EditToggle editing={editing} onToggle={() => setEditing(!editing)} />
             <GiveForm worldSlug={worldSlug} item={item} mates={mates} closeHref={closeHref} />
             {isGm && <SaveToCatalog worldSlug={worldSlug} itemId={item.id} />}
             <DeleteItem worldSlug={worldSlug} item={item} closeHref={closeHref} />

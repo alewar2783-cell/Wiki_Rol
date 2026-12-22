@@ -29,6 +29,10 @@ const handlers = () => ({
   onRest: vi.fn(),
   onUpdate: vi.fn(),
   onRemove: vi.fn(),
+  openTemp: null,
+  onOpenTemp: vi.fn(),
+  picking: false,
+  onPick: vi.fn(),
 });
 const render = (props: Partial<Parameters<typeof ActiveEffects>[0]> = {}) =>
   renderToStaticMarkup(
@@ -68,8 +72,36 @@ describe("ActiveEffects", () => {
     const html = render();
     expect(html).toContain("Bendición");
     expect(html).toContain("Furia");
-    expect(html).toContain('value="3"');
+    expect(html).toContain(t.roundsShort(3));
     expect(html).toContain(t.untilRest);
+  });
+
+  it("changes the rounds of the open one only", () => {
+    expect(render()).not.toContain("<input");
+    const html = render({ openTemp: "t1" });
+    expect(html).toContain('value="3"');
+    expect(html).toContain(t.turnOff("Bendición"));
+    expect(html).not.toContain(t.turnOff("Furia"));
+  });
+
+  it("puts states and temporary effects in the same card", () => {
+    const html = render({
+      statusesOn: [<b key="a">Cegado</b>],
+      statusesOff: [<b key="b">Dormido</b>],
+    });
+    expect(html).toContain(`aria-label="${t.title}"`);
+    expect(html).toContain("Cegado");
+    expect(html).not.toContain("Dormido");
+  });
+
+  it("without effects, the rest and what can be added wait behind «Agregar»", () => {
+    const props = { temps: [], statusesOff: [<b key="b">Dormido</b>] };
+    expect(render(props)).toContain(es.sheets.statuses.none);
+    expect(render(props)).not.toContain(t.advance);
+    const open = render({ ...props, picking: true });
+    expect(open).toContain(t.advance);
+    expect(open).toContain(t.rest);
+    expect(open).toContain("Dormido");
   });
 
   it("«Pasó una ronda» calls onAdvance once per tap", () => {

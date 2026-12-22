@@ -1,6 +1,5 @@
 "use client";
 
-import { ArrowsLeftRightIcon } from "@/components/icons/arrows-left-right";
 import { sheetTile } from "../look";
 import { useRouter } from "@/components/panels/panel-context";
 import { useState, useTransition } from "react";
@@ -18,28 +17,20 @@ export function ConvertForm({
   worldSlug,
   sheetId,
   coins,
+  onClose,
 }: {
   worldSlug: string;
   sheetId: string;
   coins: SheetField[];
+  onClose: () => void;
 }) {
   const t = es.inventory.convert;
   const router = useRouter();
-  const [open, setOpen] = useState(false);
   const [from, setFrom] = useState(coins[0]?.key ?? "");
   const [to, setTo] = useState(coins[1]?.key ?? "");
   const [amount, setAmount] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, startTransition] = useTransition();
-
-  if (!open) {
-    return (
-      <button type="button" onClick={() => setOpen(true)} className="btn btn-sm self-start">
-        <ArrowsLeftRightIcon size={15} aria-hidden />
-        {t.open}
-      </button>
-    );
-  }
 
   const source = coins.find((coin) => coin.key === from);
   const target = coins.find((coin) => coin.key === to);
@@ -88,8 +79,7 @@ export function ConvertForm({
             setError(outcome.error);
             return;
           }
-          setAmount("");
-          setOpen(false);
+          onClose();
           router.refresh();
         });
       }}
@@ -127,7 +117,7 @@ export function ConvertForm({
         >
           {t.confirm}
         </button>
-        <button type="button" onClick={() => setOpen(false)} className="btn btn-sm btn-quiet">
+        <button type="button" onClick={onClose} className="btn btn-sm btn-quiet">
           {es.inventory.cancel}
         </button>
       </div>

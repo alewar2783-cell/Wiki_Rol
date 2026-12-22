@@ -121,7 +121,7 @@ export function Segmented<T extends string>({
     <span
       role="group"
       aria-label={label}
-      className="border-wiki-glass-line bg-wiki-bg/45 rounded-wiki inline-flex max-w-full shrink-0 gap-0.5 overflow-x-auto border p-[3px]"
+      className="border-wiki-glass-line bg-wiki-bg/45 rounded-wiki inline-flex max-w-full shrink-0 gap-0.5 overflow-x-auto border p-[3px] [scrollbar-width:none]!"
     >
       {options.map((option) => (
         <button
