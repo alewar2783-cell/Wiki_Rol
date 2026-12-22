@@ -8,6 +8,7 @@ import { es } from "@/i18n/es";
 import { importTargets } from "@/lib/sheets/import/build-file";
 import { listNotionImports } from "@/server/actions/notion-import";
 import { listSheetImports } from "@/server/actions/sheet-import";
+import { getSheetAbilities } from "@/server/queries/abilities";
 import { getSheet } from "@/server/queries/sheets";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
@@ -57,9 +58,10 @@ async function ImportContent({
   if (sheet.viewer !== "owner" && !(sheet.viewer === "gm" && (await isUnassigned(sheetId)))) {
     notFound();
   }
-  const [history, notion] = await Promise.all([
+  const [history, notion, abilities] = await Promise.all([
     listSheetImports({ worldSlug, sheetId }),
     listNotionImports({ worldSlug, sheetId }),
+    getSheetAbilities(sheetId),
   ]);
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-3 sm:p-4">
@@ -82,6 +84,7 @@ async function ImportContent({
         targets={importTargets(sheet.fields)}
         initialHistory={history}
         initialNotion={notion}
+        abilityNames={(abilities?.abilities ?? []).map((ability) => ability.name)}
         imagesMode={imagesMode}
       />
     </div>

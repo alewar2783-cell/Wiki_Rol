@@ -604,6 +604,16 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
   docImport: {
     readFailed:
       "No se pudo leer ese documento. Prueba guardarlo de nuevo como .docx, o pega su texto en el cuadro.",
+    abilitiesTitle: "Habilidades encontradas",
+    abilitiesHint:
+      "Van como tarjetas a la pestaña Habilidades cuando importas la última tanda. Desmarca las que no quieras: su texto no se guarda en la ficha.",
+    abilityExists: "Ya tienes una habilidad con ese nombre.",
+    addAbilities: (n: number) => (n === 1 ? "Agregar 1 habilidad" : `Agregar ${n} habilidades`),
+    addingAbilities: (at: number, total: number) => `Agregando habilidades: ${at} de ${total}`,
+    addedAbilities: (n: number) =>
+      n === 1 ? "1 habilidad agregada a tu ficha." : `${n} habilidades agregadas a tu ficha.`,
+    abilitiesFailed: "Algunas no se pudieron agregar: siguen marcadas para probar de nuevo.",
+    removeAbilities: "Quitar las que acabo de agregar",
   },
   notionImport: {
     recognized:

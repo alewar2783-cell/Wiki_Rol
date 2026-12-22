@@ -5,6 +5,7 @@ import { prepareMove } from "@/lib/notion-import/batches";
 import { isNotionExport } from "@/lib/notion-import/detect";
 import type { Entry } from "@/lib/notion-import/types";
 import { parseAiResponse } from "@/lib/sheets/import/validate";
+import { leerYaml } from "./boveda.mjs";
 import { buildObsidianPlan, isObsidianVault } from "./vault";
 
 // La bóveda inventada del script (no tiene nada real). Se arma como la web: una lista de archivos.
@@ -251,5 +252,20 @@ describe("habilidades de una bóveda", () => {
       { name: "Eco", category: "Habilidades Principales", description: "Repite lo que oye." },
       { name: "Chispa", category: "Hechizos", description: "Una chispa." },
     ]);
+  });
+});
+
+describe("encabezado de una nota", () => {
+  it("lee los textos de varios renglones (|- y >) sin comerse la clave que sigue", () => {
+    const fm = leerYaml(
+      "Equipado: true\nDescripción: |-\n  • Suma 1.\n  • Nota: dura 5 turnos.\nCantidad: 2\nResumen: >\n  uno\n  dos\nTipo:\n  - Arma",
+    );
+    expect(fm).toEqual({
+      Equipado: true,
+      Descripción: "• Suma 1.\n• Nota: dura 5 turnos.",
+      Cantidad: 2,
+      Resumen: "uno dos",
+      Tipo: ["Arma"],
+    });
   });
 });
