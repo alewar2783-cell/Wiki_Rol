@@ -130,10 +130,10 @@ select pg_temp.as_admin();
 select results_eq($$ select a.name, a.description, a.nature from public.sheet_abilities a join sheet_of s on s.id = a.sheet_id
   where s.participation_id = 'f0000000-0000-0000-0000-000000000001' and a.deleted_at is null $$,
   $$ values ('Llama', 'Quema', 'active') $$, 'queda en la ficha de Nira');
-select is((select state -> 'session' from public.roulette_states),
+select is((select state -> 'session' from public.roulette_states where playthrough_id = 'd0000000-0000-0000-0000-000000000000'),
   '{"pity":1,"out":{"x":{"reason":"manual","at":1},"a":{"reason":"drawn","at":1}},"history":[{"id":"e-a"}]}'::jsonb, 'la bolsa se actualiza');
-select is((select state -> 'turn' from public.roulette_states), 'null'::jsonb, 'el turno se cierra');
-select is((select version from public.roulette_states), 3, 'sube la versión');
+select is((select state -> 'turn' from public.roulette_states where playthrough_id = 'd0000000-0000-0000-0000-000000000000'), 'null'::jsonb, 'el turno se cierra');
+select is((select version from public.roulette_states where playthrough_id = 'd0000000-0000-0000-0000-000000000000'), 3, 'sube la versión');
 
 -- Devolver
 select pg_temp.as_gm();
