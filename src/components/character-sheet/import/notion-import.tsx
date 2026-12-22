@@ -4,6 +4,7 @@ import Link from "next/link";
 import { generateKeyBetween } from "fractional-indexing";
 import { useMemo, useRef, useState } from "react";
 import { es } from "@/i18n/es";
+import { guessNature } from "@/lib/sheets/ability-nature";
 import { compressImage } from "@/lib/images/compress-to-webp";
 import { prepareMove, type PreparedMove } from "@/lib/notion-import/batches";
 import { describeReview, formatBytes, PHOTO_LIMIT } from "@/lib/notion-import/describe";
@@ -24,6 +25,7 @@ import {
   addAbilityCategory,
   createAbility,
   deleteAbility,
+  setAbilityNature,
   updateAbility,
 } from "@/server/actions/abilities";
 import {
@@ -552,6 +554,9 @@ export function NotionImport({
         patch: { category: ability.category, description: ability.description },
       });
       if (!patch.ok) itemsFailed.current++;
+      // Activa o Pasiva, leído del texto; si no alcanza, queda sin decidir
+      const nature = guessNature(ability.description);
+      if (nature) await setAbilityNature({ worldSlug, id: created.id, nature });
     }
     return true;
   }

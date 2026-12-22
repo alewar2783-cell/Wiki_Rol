@@ -20,6 +20,8 @@ export type AbilitySummary = {
   level: number | null;
   rangeText: string | null;
   description: string;
+  /** Activa o Pasiva, si se decidió (si no, se deduce del texto). */
+  nature?: "active" | "passive" | null;
 };
 
 /** Un renglón de efecto de una habilidad, como lo manda el servidor (los ocultos no llegan al jugador). */

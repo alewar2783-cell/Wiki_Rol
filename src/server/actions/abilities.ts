@@ -144,6 +144,19 @@ export async function setAbilityHidden(raw: z.input<typeof hiddenInput>): Promis
   );
 }
 
+const natureInput = abilityInput.extend({ nature: z.enum(["active", "passive"]).nullable() });
+
+/** Activa, Pasiva o sin decidir (nulo: se deduce del texto). */
+export async function setAbilityNature(raw: z.input<typeof natureInput>): Promise<AbilityOutcome> {
+  const parsed = natureInput.safeParse(raw);
+  if (!parsed.success) return invalid();
+  const { worldSlug, id, nature } = parsed.data;
+  return run(worldSlug, (supabase) =>
+    // La base acepta el nulo (sin decidir); los tipos generados no lo dicen
+    supabase.rpc("set_sheet_ability_nature", { p_id: id, p_nature: nature as string }),
+  );
+}
+
 export async function addAbilityCategory(
   raw: z.input<typeof categoryInput>,
 ): Promise<AbilityOutcome> {

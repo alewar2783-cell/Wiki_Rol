@@ -1,4 +1,6 @@
 import { CrownIcon } from "@/components/icons/crown";
+import { BarCatalogSetting } from "@/components/settings/bar-catalog-setting";
+import { getBarCatalog, getBarSuggestions } from "@/server/queries/bar-catalog";
 import { SwordIcon } from "@/components/icons/sword";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -97,6 +99,8 @@ async function SettingsContent({
     themeAdmin,
     sessions,
     sheetOptions,
+    barCatalog,
+    barSuggestions,
   ] = await Promise.all([
     listWorldCharacters(world.id),
     getTemplates(world.id),
@@ -111,6 +115,8 @@ async function SettingsContent({
     getThemeAdmin(world.id),
     listWorldSessions(world.id),
     getSheetTemplateOptions(world.id),
+    getBarCatalog(world.id),
+    getBarSuggestions(world.id),
   ]);
 
   const t = es.settings.popup;
@@ -283,6 +289,13 @@ async function SettingsContent({
             >
               {es.calendar.editor.settingsLink}
             </Link>
+          </Section>
+          <Section title={es.sheets.bars.title}>
+            <BarCatalogSetting
+              worldSlug={world.slug}
+              catalog={barCatalog}
+              suggestions={barSuggestions}
+            />
           </Section>
           <Section title={es.abilities.policy.title}>
             <AbilityPolicySetting worldSlug={world.slug} value={abilityPolicy} />

@@ -27,7 +27,7 @@ import { customTabKey } from "@/lib/sheets/tabs";
 import type { CatalogItem, panelState, SheetInventory, SheetItem } from "@/lib/sheets/inventory";
 import type { MiniCard, WorldMini } from "@/lib/sheets/minis";
 import type { NoteAbility } from "@/lib/sheets/note-abilities";
-import type { SheetField, SheetView } from "@/lib/sheets/variables";
+import { fieldDisplay, type SheetField, type SheetView } from "@/lib/sheets/variables";
 import { updateAbility } from "@/server/actions/abilities";
 import { setEffectLines } from "@/server/actions/effects";
 import { restoreMini, updateMini } from "@/server/actions/minis";
@@ -51,6 +51,7 @@ import { AbilityPanel, type AbilityChange } from "./abilities/ability-panel";
 import { SheetRecipe } from "./effects/sheet-recipe";
 import { BreakdownDialog } from "./effects/breakdown-dialog";
 import { InventoryTab } from "./inventory/inventory-tab";
+import type { SheetImagePickerData } from "./sheet-image-picker";
 import { MinisTab } from "./minis/minis-tab";
 import { PinnedMinis } from "./minis/pinned-minis";
 import { useItemChanges, useItemSaver } from "./inventory/item-changes";
@@ -60,6 +61,7 @@ import { SheetHud } from "./sheet-hud";
 import { type ModuleContext, SheetModuleView } from "./sheet-module";
 import { CustomTabView } from "./custom-tabs/custom-tab";
 import { useCustomTabs } from "./custom-tabs/use-custom-tabs";
+import { useSheetLayout } from "./use-sheet-layout";
 import { SheetTabs, showSheetTab } from "./sheet-tabs";
 import type { SheetTabKey } from "@/lib/sheets/tabs";
 import { type GalleryImage, InfoTab } from "./info-tab";
@@ -92,10 +94,19 @@ function without<T>(all: Record<string, T>, key: string): Record<string, T> {
   return copy;
 }
 
+const NO_ENTITY_IMAGES: Record<string, ImageInfo> = {};
+const NO_BARS: string[] = [];
+/** La marca, entre las preferencias de la ficha, de que el jugador prendió Mini-fichas. */
+const MINIS_TAB_ON = "tab:minifichas";
+
 export function SheetScreen({
   worldSlug,
   sheet,
   portrait,
+  cover = null,
+  imagePicker = null,
+  entityImages = NO_ENTITY_IMAGES,
+  barCatalog = NO_BARS,
   locked,
   canEdit,
   isGm,
@@ -121,6 +132,14 @@ export function SheetScreen({
   worldSlug: string;
   sheet: SheetView;
   portrait: ImageInfo | null;
+  /** La imagen ancha de la cabecera; sin ella, un degradado. */
+  cover?: ImageInfo | null;
+  /** Para elegir el retrato y la portada entre las imágenes de la ficha; nulo si quien mira no puede. */
+  imagePicker?: SheetImagePickerData | null;
+  /** La imagen de cada habilidad u objeto que tiene una, por su id. */
+  entityImages?: Record<string, ImageInfo>;
+  /** Las barras del mundo que se suman con un clic (Vida, Maná…). */
+  barCatalog?: string[];
   locked: string[];
   canEdit: boolean;
   isGm: boolean;
@@ -173,6 +192,8 @@ export function SheetScreen({
   const [pending, setPending] = useState<Record<string, FieldPatch>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [generalError, setGeneralError] = useState<string | null>(null);
+  // «Editar»: se ven los ajustes de cada campo, «Público» y «Agregar campo»
+  const [arranging, setArranging] = useState(false);
   const [, startTransition] = useTransition();
   // Con − − − seguidos hay varios guardados en camino: lo optimista se quita con el último
   const inFlight = useRef(new Map<string, number>());
@@ -328,6 +349,8 @@ export function SheetScreen({
     actions,
     onPublic: (moduleId, isPublic) =>
       run(() => setSheetModulePublic({ worldSlug, moduleId, isPublic })),
+    barCatalog,
+    arranging,
     onAdd: (moduleId, label, kind: PlayerFieldKind, display: ResourceDisplay | null) =>
       run(() =>
         addSheetField({
@@ -341,6 +364,9 @@ export function SheetScreen({
   };
 
   const custom = useCustomTabs(worldSlug, sheet.id);
+  // Mini-fichas arranca apagada: se ve si ya hay alguna o si el jugador la prendió
+  const tabsLayout = useSheetLayout(sheet.id);
+  const minisShown = miniChanges.items.length > 0 || tabsLayout.compact(MINIS_TAB_ON);
   const customLabels = Object.fromEntries(
     custom.tabs.map((tab) => [customTabKey(tab.id), tab.name]),
   );
@@ -358,7 +384,21 @@ export function SheetScreen({
     ]),
   );
   const fieldsOf = (moduleId: string) => fields.filter((field) => field.moduleId === moduleId);
-  const statsModules = sheet.modules.filter((module) => module.group === "stats" && !module.hud);
+  // Las Primarias (las que el molde marca para la cabecera) van primero, en grupos
+  // Las barras del personaje (Vida, Maná…) con su máximo: van al grupo Básico de las Primarias
+  const basics = sheet.modules
+    .filter((module) => module.group === "hud")
+    .flatMap((module) => fieldsOf(module.id))
+    .filter((field) => field.kind === "resource")
+    .map((field) => {
+      const display = fieldDisplay(field, variables);
+      const max = display.kind === "value" ? (display.text.split("/")[1]?.trim() ?? "") : "";
+      return { id: field.id, label: field.label, value: max || "—" };
+    });
+  const statsModules = [
+    ...sheet.modules.filter((module) => module.group === "stats" && module.hud),
+    ...sheet.modules.filter((module) => module.group === "stats" && !module.hud),
+  ];
   const infoModules = sheet.modules.filter((module) => module.group === "trasfondo" && !module.hud);
   const trasfondo =
     infoModules.length > 0 ? (
@@ -486,10 +526,14 @@ export function SheetScreen({
         worldSlug={worldSlug}
         sheet={sheet}
         portrait={portrait}
+        cover={cover}
+        imagePicker={imagePicker}
         modules={sheet.modules}
         fieldsOf={fieldsOf}
         equipped={itemChanges.items.filter((item) => item.equipped)}
         context={context}
+        arranging={arranging}
+        onArrange={setArranging}
         favorites={
           abilitiesModule && abilities ? (
             <FavoriteAbilities
@@ -516,6 +560,14 @@ export function SheetScreen({
                   }
                 : null
             }
+            onAddMinis={
+              canEdit && minis && minisModule && !minisShown
+                ? () => {
+                    tabsLayout.toggleCompact(MINIS_TAB_ON);
+                    showSheetTab(sheet.id, "minifichas");
+                  }
+                : null
+            }
             panels={{
               resumen: (
                 <SheetSummary
@@ -536,14 +588,16 @@ export function SheetScreen({
               stats:
                 statsModules.length > 0 ? (
                   <div className="flex flex-col gap-[26px]">
-                    {statsModules.map((module) => (
+                    {statsModules.map((module, index) => (
                       <SheetModuleView
                         key={module.id}
                         module={module}
                         fields={fieldsOf(module.id)}
                         context={context}
                         foldIn={sheet.id}
-                        variant="cards"
+                        // Las Primarias son una sola; otro módulo de la cabecera (Atributos) va con su nombre
+                        variant={!module.hud ? "meters" : index === 0 ? "primary" : "cards"}
+                        basics={module.hud && index === 0 ? basics : undefined}
                       />
                     ))}
                   </div>
@@ -565,6 +619,7 @@ export function SheetScreen({
                         change={itemChanges.change}
                         invalid={itemChanges.invalid}
                         context={context}
+                        images={entityImages}
                       />
                     ),
                   }
@@ -585,6 +640,7 @@ export function SheetScreen({
                         use={canEdit ? abilityUse : null}
                         catalog={catalogAbilities}
                         noteAbilities={noteAbilities}
+                        images={entityImages}
                         onStar={
                           canEdit ? (id, starred) => abilityChanges.change(id, { starred }) : null
                         }
@@ -592,7 +648,7 @@ export function SheetScreen({
                     ),
                   }
                 : {}),
-              ...(minis && minisModule
+              ...(minis && minisModule && minisShown
                 ? {
                     minifichas: (
                       <MinisTab

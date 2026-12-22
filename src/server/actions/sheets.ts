@@ -109,6 +109,38 @@ export async function uploadSheetPortrait(formData: FormData): Promise<UploadIma
   return error ? { error: es.sheets.errors.generic } : stored;
 }
 
+const sheetImageInput = z.object({
+  worldSlug: z.string().min(1).max(100),
+  participationId: z.uuid(),
+  assetId: z.uuid(),
+  target: z.enum(["portrait", "cover"]),
+});
+
+/**
+ * Pone como retrato o portada una imagen que ya está en la wiki (la elige del selector de la ficha).
+ * Qué imagen puede usar cada uno lo decide la base: el GM, cualquiera del mundo; el jugador, las suyas.
+ */
+export async function setSheetImage(raw: z.input<typeof sheetImageInput>): Promise<SheetOutcome> {
+  const parsed = sheetImageInput.safeParse(raw);
+  if (!parsed.success) return failure(es.sheets.errors.invalid);
+  const blocked = await blockedWriter(parsed.data.worldSlug);
+  if (blocked) return blocked;
+  const supabase = await createSupabaseServerClient();
+  const { data: participation } = await supabase
+    .from("participations")
+    .select("character_id")
+    .eq("id", parsed.data.participationId)
+    .maybeSingle();
+  if (!participation) return failure(es.sheets.errors.notYours);
+  const { error } = await supabase.rpc(
+    parsed.data.target === "portrait" ? "set_character_portrait" : "set_character_cover",
+    { p_character_id: participation.character_id, p_asset_id: parsed.data.assetId },
+  );
+  if (error) return sheetFailure(error.code);
+  refresh();
+  return { ok: true };
+}
+
 /** Quién escribe: "Ver como…" es para mirar, así que ahí nada llega a la base. */
 async function blockedWriter(worldSlug: string): Promise<SheetOutcome | null> {
   const world = await getWorldContext(worldSlug);

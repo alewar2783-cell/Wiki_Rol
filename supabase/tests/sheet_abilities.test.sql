@@ -131,8 +131,8 @@ update public.sheet_modules set is_public = true where sheet_id = pg_temp.lyra()
 select pg_temp.as_bruno();
 select is((select string_agg(k, ',' order by k)
            from jsonb_object_keys(public.get_sheet_abilities(pg_temp.lyra()) #> '{abilities,0}') as k),
-          'category,description,id,level,name,rangeText',
-          'con el módulo público, Bruno recibe solo nombre, categoría, nivel, alcance y descripción');
+          'category,description,id,level,name,nature,rangeText',
+          'con el módulo público, Bruno recibe solo nombre, categoría, nivel, alcance, descripción y si es activa o pasiva');
 select is(pg_temp.names(), 'Bola de fuego', 'sin las ocultas') ;
 
 -- ── Categorías propias ──────────────────────────────────────────────────
