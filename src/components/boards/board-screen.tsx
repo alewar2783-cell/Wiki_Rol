@@ -230,9 +230,13 @@ export function BoardScreen({ worldSlug, board, initialNodes, initialEdges, canE
       const card = cardAt(address);
       const placed = card && toPlaceable(card, slug);
       setRejected(!placed);
-      if (placed) add({ type: placed.type, id: placed.id }, at, placed.title);
+      if (!placed) return;
+      // Cada tarjeta va una sola vez por tablero: si ya estaba, se trae hasta el cursor
+      const here = live.current.nodes.find((n) => n.card?.id === placed.id);
+      if (here) onMove([{ id: here.id, ...at }]);
+      else add({ type: placed.type, id: placed.id }, at, placed.title);
     },
-    [slug, cardAt, add],
+    [slug, cardAt, add, onMove],
   );
 
   const onOpen = useCallback(
@@ -287,10 +291,11 @@ export function BoardScreen({ worldSlug, board, initialNodes, initialEdges, canE
   const results = useMemo(() => {
     const q = fold(query.trim());
     if (!q || !canEdit) return [];
+    const here = new Set(nodes.map((n) => n.card?.id));
     return listPlaceable(cards, slug)
-      .filter((p) => fold(p.title).includes(q))
+      .filter((p) => !here.has(p.id) && fold(p.title).includes(q))
       .slice(0, 8);
-  }, [cards, slug, canEdit, query]);
+  }, [cards, slug, canEdit, query, nodes]);
 
   const stagger = (nodes.length % 8) * 28;
   const toolbar = canEdit ? (
