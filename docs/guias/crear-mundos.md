@@ -12,7 +12,7 @@ A esa persona le aparece «Nuevo mundo» en su panel. Vos no ves los mundos que 
 **Quitar** le impide crear otros. Los que ya tiene los conserva.
 
 ## Quién es administrador
-La migración `20261230120000` dejó como administradores a los dueños de los mundos que ya existían. Desde la app no se nombran ni se quitan administradores.
+La migración `20261229130000` dejó como administradores a los dueños de los mundos que ya existían. Desde la app no se nombran ni se quitan administradores.
 
 En una instalación nueva no hay ninguno, así que nadie puede crear el primer mundo. Después de entrar una vez, se agrega con SQL:
 
