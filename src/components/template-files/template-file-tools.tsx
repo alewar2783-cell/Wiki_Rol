@@ -391,17 +391,19 @@ export function TemplateFileTools({
 }) {
   const [open, setOpen] = useState<"export" | "import" | "bring" | null>(null);
   const close = () => setOpen(null);
+  // Escape cierra esta ventana, no la de Ajustes que está atrás (escucha en `document`). Va en la captura porque el foco
+  // puede haber quedado fuera de la ventana: el botón que se tocó se deshabilita mientras responde el servidor
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") event.stopPropagation();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [open]);
   const titles = { export: t.exportTitle, import: t.importTitle, bring: t.bringTitle };
   return (
-    // Escape cierra esta ventana, no la de Ajustes que está atrás
-    <div
-      role="group"
-      aria-label={t.toolbar}
-      className="flex flex-wrap gap-2"
-      onKeyDown={(event) => {
-        if (open && event.key === "Escape") event.stopPropagation();
-      }}
-    >
+    <div role="group" aria-label={t.toolbar} className="flex flex-wrap gap-2">
       <button type="button" onClick={() => setOpen("bring")} className="btn btn-sm">
         {t.bring}
       </button>
