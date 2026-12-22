@@ -243,12 +243,17 @@ export function TemplateEditor({
   worldSlug,
   template,
   recipe,
+  saved,
+  onSavedChange,
   onClose,
 }: {
   worldSlug: string;
   template: SheetTemplate;
   /** La receta de efectos del mundo. */
   recipe: EffectRecipe;
+  /** Se acaba de guardar. Lo recuerda la lista: guardar sube la versión y este editor nace de nuevo. */
+  saved: boolean;
+  onSavedChange: (saved: boolean) => void;
   onClose: () => void;
 }) {
   const t = es.sheets.templates;
@@ -256,7 +261,6 @@ export function TemplateEditor({
   const [draft, setDraft] = useState<SheetDefinition>(template.definition);
   const [showIssues, setShowIssues] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
   const [pending, startTransition] = useTransition();
   const dragging = useRef<Dragging | null>(null);
 
@@ -291,7 +295,7 @@ export function TemplateEditor({
   };
 
   const change = (next: SheetDefinition) => {
-    setSaved(false);
+    onSavedChange(false);
     setDraft(next);
   };
   const setModule = (index: number, patch: Partial<SheetModuleDefinition>) =>
@@ -335,7 +339,7 @@ export function TemplateEditor({
   const save = () => {
     const found = issuesOf(draft);
     setShowIssues(true);
-    setSaved(false);
+    onSavedChange(false);
     if (found.length > 0 || !name.trim()) {
       setError(t.fixFirst);
       return;
@@ -348,7 +352,7 @@ export function TemplateEditor({
         name,
         definition: draft,
       });
-      if (outcome.ok) setSaved(true);
+      if (outcome.ok) onSavedChange(true);
       else setError(outcome.error);
     });
   };

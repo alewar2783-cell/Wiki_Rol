@@ -89,9 +89,14 @@ export function TemplateList({
   const t = es.sheets.templates;
   const router = useRouter();
   const [open, setOpen] = useState<{ id: string; panel: "edit" | "apply" } | null>(null);
+  const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
+  const show = (next: typeof open) => {
+    setSaved(false);
+    setOpen(next);
+  };
   const run = (task: () => Promise<TemplateOutcome>) =>
     startTransition(async () => {
       setError(null);
@@ -100,7 +105,7 @@ export function TemplateList({
       else setError(outcome.error);
     });
   const close = () => {
-    setOpen(null);
+    show(null);
     router.refresh();
   };
 
@@ -128,7 +133,7 @@ export function TemplateList({
               <button
                 type="button"
                 aria-label={t.applyNamed(template.name)}
-                onClick={() => setOpen({ id: template.id, panel: "apply" })}
+                onClick={() => show({ id: template.id, panel: "apply" })}
                 className="btn btn-sm btn-quiet"
               >
                 {t.apply}
@@ -165,7 +170,7 @@ export function TemplateList({
           <button
             type="button"
             aria-label={t.editNamed(template.name)}
-            onClick={() => setOpen({ id: template.id, panel: "edit" })}
+            onClick={() => show({ id: template.id, panel: "edit" })}
             className="btn btn-sm"
           >
             {t.edit}
@@ -177,6 +182,8 @@ export function TemplateList({
             worldSlug={worldSlug}
             template={template}
             recipe={recipe}
+            saved={saved}
+            onSavedChange={setSaved}
             onClose={close}
           />
         )}
