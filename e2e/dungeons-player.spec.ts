@@ -1,6 +1,7 @@
 import { expect, type Page, type Request, test } from "@playwright/test";
 import {
   choosePlaythrough,
+  openSection,
   person,
   playAs,
   playAsLyra,
@@ -410,11 +411,12 @@ test("Vista de jugador: Bruno con Tork ve lo mismo que Ana, con Kael (otra parti
     await bruno.goto("/w/eldoria");
     await playAs(bruno, "Tork · Los Lobos");
     await bruno.goto("/w/eldoria");
-    await expect(
-      bruno
-        .getByRole("navigation", { name: "Apartados" })
-        .getByRole("button", { name: "Mazmorras", exact: true }),
-    ).toBeVisible();
+    // (un jugador no tiene apartado propio: las mazmorras van en «Aventura»)
+    const list = bruno.getByRole("complementary", { name: "Navegación" });
+    await bruno.waitForLoadState("networkidle");
+    await openSection(bruno, "Aventura");
+    await expect(list.getByRole("link", { name: /^Cripta de prueba/ })).toBeVisible();
+    await expect(list.locator('a[href*="/mazmorras/"]')).toHaveCount(1);
     await bruno.goto(SEED_DUNGEON);
     await expect(bruno.getByRole("heading", { name: "Cripta de prueba", level: 1 })).toBeVisible();
     await expect(rooms(bruno)).toHaveCount(2);
@@ -427,6 +429,12 @@ test("Vista de jugador: Bruno con Tork ve lo mismo que Ana, con Kael (otra parti
     await playAs(bruno, "Kael · Arena");
     await bruno.goto("/w/eldoria");
     await expect(bruno.getByRole("heading", { name: "Eldoria", level: 1 })).toBeVisible();
+    await bruno.waitForLoadState("networkidle");
+    await openSection(bruno, "Aventura");
+    // (primero algo que sí está, para que los «no» signifiquen algo)
+    await expect(list.getByRole("link", { name: "Mapas", exact: true })).toBeVisible();
+    await expect(list.locator('a[href*="/mazmorras"]')).toHaveCount(0);
+    await expect(list.getByText("Mazmorras", { exact: true })).toHaveCount(0);
     await expect(
       bruno
         .getByRole("navigation", { name: "Apartados" })

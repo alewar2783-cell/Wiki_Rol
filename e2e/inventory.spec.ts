@@ -1,5 +1,13 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
-import { arrangeSheet, closeZone, expectSlot, openContext, openZone } from "./helpers";
+import {
+  arrangeSheet,
+  closeZone,
+  expectSlot,
+  openContext,
+  openZone,
+  lobosSheetHref,
+  openNow,
+} from "./helpers";
 
 // El Inventario de punta a punta, con los usuarios del seed: Ana juega a Lyra, Bruno a Tork y el GM
 // administra. Cada corrida usa nombres propios y borra lo suyo; si una queda a medias, `pnpm db:reset`.
@@ -21,37 +29,14 @@ async function person(browser: Browser, email: string): Promise<Page> {
 }
 
 /** La tarjeta de la partida Los Lobos, en la portada del mundo. */
-function lobos(page: Page) {
-  return page
-    .getByRole("main")
-    .locator("div")
-    .filter({ has: page.getByText("Los Lobos", { exact: true }) })
-    .filter({ has: page.getByRole("list") })
-    .last();
-}
-
-/** La dirección de la ficha de un personaje de Los Lobos, vista por el GM. */
-async function sheetOf(gm: Page, character: string): Promise<string> {
-  await gm.goto("/w/eldoria");
-  await gm.waitForLoadState("networkidle");
-  const row = lobos(gm).getByRole("listitem").filter({ hasText: character }).first();
-  const create = row.getByRole("button", { name: /Crear ficha/ });
-  if (await create.isVisible()) await create.click();
-  const link = row.getByRole("link", { name: "Ficha", exact: true });
-  await expect(link).toBeVisible({ timeout: 15_000 });
-  const href = await link.getAttribute("href");
-  expect(href).toMatch(/\/w\/eldoria\/fichas\//);
-  return href as string;
-}
-
 /** Abre la ficha en su pestaña Inventario. */
 async function openInventory(page: Page, href: string) {
   await page.goto(href);
   await expect(page.locator("[data-live-sheet=on]")).toBeAttached({ timeout: 15_000 });
   await page.waitForLoadState("networkidle");
   await page
-    .getByRole("navigation", { name: "Subpáginas de la ficha" })
-    .getByRole("button", { name: "Inventario", exact: true })
+    .getByRole("tablist", { name: "Subpáginas de la ficha" })
+    .getByRole("tab", { name: "Inventario", exact: true })
     .click();
   await expect(tab(page)).toBeVisible();
 }
@@ -158,8 +143,8 @@ let tork = "";
 test.beforeAll(async ({ browser }) => {
   test.setTimeout(120_000);
   const gm = await person(browser, "gm@wiki.local");
-  lyra = await sheetOf(gm, "Lyra");
-  tork = await sheetOf(gm, "Tork");
+  lyra = await lobosSheetHref(gm, "Lyra");
+  tork = await lobosSheetHref(gm, "Tork");
   await gm.context().close();
 });
 
@@ -320,16 +305,37 @@ test("5 y 10. sin espacio se equipa sin límite, y se ve en el HUD; borrar y res
   await saved(page);
 
   // 5. Sin espacio
-  const loose = tab(page).getByRole("region", { name: "Sin espacio" });
+  // (va a su zona del equipamiento: un amuleto cae en «Reliquias», en la parte «Sin espacio» de la ventana)
+  const zone = await openZone(page, "Reliquias");
+  const loose = zone.getByRole("region", { name: "Sin espacio" });
   await expect(loose.getByRole("link", { name, exact: true })).toBeVisible();
+  await closeZone(page);
 
-  // 10. Equipo activo en el HUD
-  const gear = page.getByRole("region", { name: "Equipo activo" });
-  await expect(gear.getByRole("link", { name, exact: true })).toBeVisible();
+  // 10. Lo equipado se ve fuera del inventario: el acceso «Equipamiento» de la columna y «Para pelear rápido» del Resumen
+  const sheetTab = (tabName: string) =>
+    page
+      .getByRole("tablist", { name: "Subpáginas de la ficha" })
+      .getByRole("tab", { name: tabName, exact: true });
+  const gear = page.getByRole("tabpanel", { name: "Resumen" });
+  // (en una pantalla angosta la columna va plegada en «Ahora en juego»)
+  await openNow(page);
+  await expect(page.getByRole("button", { name: /^Equipamiento \d+ puestos?$/ })).toBeVisible();
+  await sheetTab("Resumen").click();
+  // (la sección puede venir plegada, y muestra cuatro renglones hasta pedir el resto)
+  const quick = gear.getByRole("region", { name: "Para pelear rápido" });
+  const unfold = quick.getByRole("button", { name: "Desplegar", exact: true });
+  if (await unfold.isVisible()) await unfold.click();
+  const all = quick.getByRole("button", { name: /^Ver los \d+$/ });
+  if (await all.isVisible()) await all.click();
+  await expect(quick.getByRole("link", { name, exact: true })).toBeVisible();
+  await sheetTab("Inventario").click();
 
-  // Borrado: sale de la tabla y del HUD, y al restaurar vuelve desequipado
+  // Borrado: sale de la tabla y del Resumen, y al restaurar vuelve desequipado
   await deleteItem(page, name);
+  await sheetTab("Resumen").click();
+  await expect(gear).toBeVisible();
   await expect(gear.getByRole("link", { name, exact: true })).toHaveCount(0);
+  await sheetTab("Inventario").click();
   await tab(page).getByText("Objetos borrados").click();
   await tab(page)
     .getByRole("button", { name: `Restaurar ${name}` })
@@ -524,8 +530,11 @@ test("9. un compañero ve la lista solo si el módulo es público, y nunca la p�
   const bruno = await person(browser, "bruno@wiki.local");
   await bruno.goto(lyra);
   await expect(bruno.locator("[data-live-sheet=on]")).toBeAttached({ timeout: 15_000 });
+  await bruno.waitForLoadState("networkidle");
   await expect(bruno.getByText(name, { exact: true })).toHaveCount(0);
-  await expect(bruno.getByRole("region", { name: "Equipo activo" })).toHaveCount(0);
+  // (lo equipado hoy se muestra en el acceso «Equipamiento» y en las regiones del equipamiento: ninguno aparece)
+  await expect(bruno.getByRole("button", { name: /^Equipamiento \d+ puestos?$/ })).toHaveCount(0);
+  await expect(bruno.getByRole("region", { name: /^Equipado( y efectos)?$/ })).toHaveCount(0);
 
   const gm = await person(browser, "gm@wiki.local");
   await openInventory(gm, lyra);
@@ -539,8 +548,13 @@ test("9. un compañero ve la lista solo si el módulo es público, y nunca la p�
   await openInventory(bruno, lyra);
   await expect(itemLink(bruno, name)).toBeVisible();
   await expect(bruno.getByRole("textbox", { name: `Cantidad de ${name}` })).toHaveCount(0);
+  await openNow(bruno);
+  await expect(bruno.getByRole("button", { name: /^Equipamiento \d+ puestos?$/ })).toBeVisible();
   await expect(
-    bruno.getByRole("region", { name: "Equipo activo" }).getByRole("link", { name, exact: true }),
+    bruno
+      .getByRole("region", { name: "Equipado y efectos", exact: true })
+      .first()
+      .getByRole("link", { name, exact: true }),
   ).toBeVisible();
   const panel = await openPanel(bruno, name);
   await expect(panel.locator("[contenteditable=true]")).toHaveCount(0);

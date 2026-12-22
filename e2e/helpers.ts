@@ -102,6 +102,12 @@ const section = (page: Page, name: string) =>
     .getByRole("button", { name })
     .filter({ visible: true });
 
+/** Abre un apartado de la barra («Personajes», «Aventura»…) y deja su lista a la vista, agrandada. */
+export async function openSection(page: Page, name: string) {
+  await section(page, name).click();
+  await expandList(page);
+}
+
 /** El enlace a la ficha de un personaje: está en el apartado «Personajes» (ahí van primero las fichas propias). */
 const sheetLink = (page: Page, character: string) =>
   page
@@ -135,6 +141,29 @@ export async function sheetHref(page: Page, character: string): Promise<string> 
   const href = (await sheetLink(page, character).getAttribute("href")) as string;
   await section(page, "Wiki").click();
   return href;
+}
+
+/**
+ * La dirección de la ficha de un personaje de Los Lobos, vista por el GM en Ajustes → Campañas (un popup, fuera de `main`).
+ * Si todavía no tiene ficha, la crea.
+ */
+export async function lobosSheetHref(gm: Page, character: string): Promise<string> {
+  await gm.goto("/w/eldoria/ajustes?s=campanas");
+  await gm.waitForLoadState("networkidle");
+  const lobos = gm
+    .getByRole("dialog", { name: /^Ajustes del mundo/ })
+    .locator("div")
+    .filter({ has: gm.getByText("Los Lobos", { exact: true }) })
+    .filter({ has: gm.getByRole("list") })
+    .last();
+  const row = lobos.getByRole("listitem").filter({ hasText: character }).first();
+  const create = row.getByRole("button", { name: /Crear ficha/ });
+  if (await create.isVisible()) await create.click();
+  const link = row.getByRole("link", { name: "Ficha", exact: true });
+  await expect(link).toBeVisible({ timeout: 15_000 });
+  const href = await link.getAttribute("href");
+  expect(href).toMatch(/\/w\/eldoria\/fichas\//);
+  return href as string;
 }
 
 /** La columna «Partida» del selector de la barra (abrirlo antes con openContext). */

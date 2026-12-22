@@ -1,5 +1,13 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { createPageFromList, person, playAsLyra, playLosLobos, shown, watchLeaks } from "./helpers";
+import {
+  createPageFromList,
+  person,
+  playAsLyra,
+  playLosLobos,
+  shown,
+  watchLeaks,
+  openSection,
+} from "./helpers";
 
 // Las mazmorras (etapa 1) de punta a punta, con los usuarios del seed: el GM dibuja salas arrastrando sobre el plano,
 // pone puertas y pines, agrega pisos, genera un piso con semilla y las incrusta en una página; Ana (jugadora) ve la Cripta recortada a lo revelado.
@@ -384,7 +392,7 @@ test("Mazmorras: arrastrar una sala sobre otra la devuelve a su lugar con el avi
   await removeDungeon(gm, name);
 });
 
-test("Mazmorras: Ana tiene Mazmorras en el menú solo con la Cripta (recortada) y la del canario da 404", async ({
+test("Mazmorras: Ana ve en «Aventura» solo la Cripta (recortada) y la del canario da 404", async ({
   browser,
 }) => {
   test.setTimeout(120_000);
@@ -406,12 +414,13 @@ test("Mazmorras: Ana tiene Mazmorras en el menú solo con la Cripta (recortada) 
   await playAsLyra(ana);
   await ana.goto("/w/eldoria");
   await expect(ana.getByRole("heading", { name: "Eldoria", level: 1 })).toBeVisible();
-  // El menú trae «Mazmorras» porque «Los Lobos» ya tiene algo visible; la lista tiene solo la Cripta
-  await expect(
-    ana
-      .getByRole("navigation", { name: "Apartados" })
-      .getByRole("button", { name: "Mazmorras", exact: true }),
-  ).toBeVisible();
+  // Un jugador no tiene apartado propio: las mazmorras van en «Aventura», y solo está la Cripta porque «Los Lobos» ya
+  // tiene algo visible en ella
+  await ana.waitForLoadState("networkidle");
+  await openSection(ana, "Aventura");
+  const list = ana.getByRole("complementary", { name: "Navegación" });
+  await expect(list.getByRole("link", { name: /^Cripta de prueba/ })).toBeVisible();
+  await expect(list.locator('a[href*="/mazmorras/"]')).toHaveCount(1);
   await ana.goto("/w/eldoria/mazmorras");
   await expect(ana.getByRole("heading", { name: "Mazmorras", level: 1 })).toBeVisible();
   await expect(ana.getByRole("link", { name: "Abrir la mazmorra Cripta de prueba" })).toBeVisible();

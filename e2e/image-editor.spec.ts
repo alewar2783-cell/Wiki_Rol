@@ -313,7 +313,7 @@ test("Editor de imágenes: editar una capa del mapa cambia solo el archivo de es
 
   // Un pin y una capa translúcida
   await startEditing(gm);
-  await placePin(gm, name, -150, -80, "Atalaya");
+  await placePin(gm, name, -60, -80, "Atalaya");
   const panel = editPanel(gm);
   await panel.getByRole("tab", { name: "Capas" }).click();
   const form = panel.getByRole("form", { name: "Añadir capa" });
@@ -382,7 +382,7 @@ test("Editor de imágenes: aplicar un filtro a la base de un mapa no mueve los p
   const baseSrc = (await baseImage.getAttribute("src"))!;
 
   await startEditing(gm);
-  await placePin(gm, name, -150, -80, "Atalaya");
+  await placePin(gm, name, -60, -80, "Atalaya");
   const pin = region(gm, name).locator(".wiki-map-pin", { hasText: "Atalaya" });
   await editPanel(gm).getByRole("tab", { name: "Ajustes" }).click();
   await expect(baseImage).toBeVisible();

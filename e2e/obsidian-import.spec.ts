@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { strToU8, zipSync } from "fflate";
-import { person, playAsLyra } from "./helpers";
+import { person, playAsLyra, sheetHref } from "./helpers";
 
 // Una carpeta de Obsidian (inventada) en la pantalla de importar. Va en su propio archivo para no depender
 // del orden de las pruebas de importar la ficha.
@@ -8,10 +8,7 @@ async function lyraSheet(ana: import("@playwright/test").Page): Promise<string> 
   await ana.goto("/w/eldoria");
   await playAsLyra(ana);
   await ana.goto("/w/eldoria");
-  const href = await ana
-    .getByRole("link", { name: "Ficha", exact: true })
-    .first()
-    .getAttribute("href");
+  const href = await sheetHref(ana, "Lyra");
   expect(href).toMatch(/\/w\/eldoria\/fichas\//);
   return href as string;
 }
@@ -64,9 +61,9 @@ test("Ana trae una carpeta de Obsidian desde la misma pantalla y la deshace", as
 
   // Se quita el objeto y se deshace la mudanza de las páginas
   await ana
-    .getByRole("button", { name: "Quitar los objetos y tableros que acabo de pasar" })
+    .getByRole("button", { name: "Quitar los objetos, habilidades y tableros que acabo de pasar" })
     .click();
-  await expect(ana.getByText("Objetos y tableros quitados.")).toBeVisible();
+  await expect(ana.getByText("Objetos, habilidades y tableros quitados.")).toBeVisible();
   await ana.getByRole("button", { name: "Deshacer esta mudanza" }).first().click();
   await expect(ana.getByText(/^Deshecho:/)).toBeVisible({ timeout: 30_000 });
 });
