@@ -6,7 +6,6 @@ import { BoardScreen } from "@/components/boards/board-screen";
 import { es } from "@/i18n/es";
 import { viewToSurface } from "@/lib/boards/surface";
 import { getBoard } from "@/server/queries/boards";
-import { getWorldTree, type TreeNode } from "@/server/queries/pages";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
 
@@ -22,12 +21,6 @@ export default function BoardPage(props: PageProps<"/w/[worldSlug]/tableros/[boa
   );
 }
 
-const flatten = (nodes: TreeNode[]): { id: string; title: string }[] =>
-  nodes.flatMap((n) => [
-    ...(n.kind === "folder" ? [] : [{ id: n.id, title: n.title }]),
-    ...flatten(n.children),
-  ]);
-
 async function BoardContent({
   params,
 }: {
@@ -40,7 +33,6 @@ async function BoardContent({
   const view = await getBoard(world.id, boardId, viewAs?.id);
   if (!view) notFound();
   const canEdit = world.myRole === "gm" && !viewAs;
-  const pages = canEdit ? flatten(await getWorldTree(world.id)) : [];
   const { nodes, edges } = viewToSurface(view);
 
   return (
@@ -57,7 +49,6 @@ async function BoardContent({
         initialNodes={nodes}
         initialEdges={edges}
         canEdit={canEdit}
-        pages={pages}
       />
     </div>
   );

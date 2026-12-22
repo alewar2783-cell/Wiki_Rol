@@ -127,7 +127,6 @@ async function WorldContent({ params }: { params: Promise<{ worldSlug: string }>
           worldSlug={world.slug}
           viewAsId={viewAs?.id}
           canEdit={isGm && !viewAs}
-          pages={isGm && !viewAs ? flatPages(tree) : []}
         />
       </div>
     </div>
@@ -162,12 +161,6 @@ function hideUnseenSummaries(
   );
 }
 
-const flatPages = (nodes: TreeNode[]): { id: string; title: string }[] =>
-  nodes.flatMap((n) => [
-    ...(n.kind === "folder" ? [] : [{ id: n.id, title: n.title }]),
-    ...flatPages(n.children),
-  ]);
-
 /**
  * El lienzo del mundo, a la derecha del inicio: el primer lienzo que esta persona ve (la base ya filtra por visibilidad).
  * Todavía no hay forma de marcar cuál es «el lienzo del mundo»: se usa el primero (pregunta abierta en QUESTIONS.md).
@@ -178,14 +171,12 @@ async function WorldCanvas({
   worldSlug,
   viewAsId,
   canEdit,
-  pages,
 }: {
   worldId: string;
   worldName: string;
   worldSlug: string;
   viewAsId: string | undefined;
   canEdit: boolean;
-  pages: { id: string; title: string }[];
 }) {
   // El lienzo del mundo es el lienzo que se llama como el mundo (los de personajes tienen otro nombre)
   const boards = await listBoards(worldId, viewAsId);
@@ -212,7 +203,6 @@ async function WorldCanvas({
         initialNodes={nodes}
         initialEdges={edges}
         canEdit={canEdit}
-        pages={pages}
       />
     </section>
   );

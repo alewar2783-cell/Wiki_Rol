@@ -1,6 +1,7 @@
 // Puente entre lo que guarda la base (src/lib/boards/types.ts) y lo que dibuja el motor de
 // superficie (src/lib/surface). Funciones puras: sin React ni servidor.
 import type { BoardKind, BoardTemplate, BoardView, Card, EdgeColor } from "@/lib/boards/types";
+import type { Card as PanelCard } from "@/lib/panels/cards";
 import type { Direction, SurfaceColor, SurfaceEdge, SurfaceNode } from "@/lib/surface/types";
 import type { TemplateId } from "@/lib/surface/templates";
 
@@ -110,6 +111,33 @@ export function parseCardAddress(
   if (w !== "w" || slug !== worldSlug || rest.length > 0 || !route || !id) return null;
   const type = ADDRESS_ROUTES[route];
   return type && UUID.test(id) ? { type, id } : null;
+}
+
+export type Placeable = { type: Card["type"]; id: string; title: string };
+
+/**
+ * Una tarjeta de la lista → lo que se pone en un tablero; null si es una herramienta o un diario (la base no los acepta).
+ * Hace falta la tarjeta y no alcanza su dirección: la de una página lleva el título y el id corto, no el id completo.
+ */
+export function toPlaceable(card: PanelCard, worldSlug: string): Placeable | null {
+  if (card.tool || card.kind === "journal") return null;
+  const pageId = card.kind === "sheet" ? card.pageId : card.id;
+  if (pageId) return { type: "page", id: pageId, title: card.title };
+  const parsed = parseCardAddress(card.href, worldSlug);
+  return parsed && { ...parsed, title: card.title };
+}
+
+/** Todo lo que se puede poner, una vez cada cosa (una ficha y su página son la misma tarjeta). */
+export function listPlaceable(
+  cards: PanelCard[],
+  worldSlug: string,
+): (Placeable & { kind: PanelCard["kind"] })[] {
+  const byId = new Map<string, Placeable & { kind: PanelCard["kind"] }>();
+  for (const card of cards) {
+    const found = toPlaceable(card, worldSlug);
+    if (found && !byId.has(found.id)) byId.set(found.id, { ...found, kind: card.kind });
+  }
+  return [...byId.values()];
 }
 
 export function cardHref(worldSlug: string, card: Card): string {

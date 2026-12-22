@@ -3,10 +3,14 @@ import {
   cardHref,
   colorToData,
   directionToData,
+  listPlaceable,
   parseCardAddress,
   templateToSurface,
+  toPlaceable,
   viewToSurface,
 } from "./surface";
+import { pageHref } from "@/lib/page-path";
+import type { Card } from "@/lib/panels/cards";
 import type { BoardView } from "./types";
 
 const A = "11111111-1111-4111-8111-111111111111";
@@ -71,6 +75,38 @@ describe("hacia la base", () => {
   it("plantillas", () => {
     expect(templateToSurface("blank")).toBe("blanco");
     expect(templateToSurface("court")).toBe("corte");
+  });
+});
+
+describe("poner una tarjeta de la lista", () => {
+  const page: Card = { href: pageHref("m", A, "El faro"), id: A, title: "El faro", kind: "page" };
+
+  it("una página del árbol: su dirección trae el id corto y se usa el completo", () => {
+    expect(page.href).not.toContain(A);
+    expect(toPlaceable(page, "m")).toEqual({ type: "page", id: A, title: "El faro" });
+    expect(toPlaceable({ ...page, kind: "folder" }, "m")?.type).toBe("page");
+  });
+  it("mapas y mazmorras salen de su dirección", () => {
+    const map: Card = { href: `/w/m/mapas/${B}`, title: "Costa", kind: "map" };
+    expect(toPlaceable(map, "m")).toEqual({ type: "map", id: B, title: "Costa" });
+    expect(toPlaceable({ ...map, href: `/w/m/mazmorras/${B}`, kind: "dungeon" }, "m")?.type).toBe(
+      "dungeon",
+    );
+  });
+  it("una ficha es su página; sin ella, un diario o una herramienta no van", () => {
+    const sheet: Card = { href: `/w/m/fichas/${B}`, title: "Nadia", kind: "sheet" };
+    expect(toPlaceable(sheet, "m")).toBeNull();
+    expect(toPlaceable({ ...sheet, pageId: A }, "m")).toMatchObject({ type: "page", id: A });
+    expect(toPlaceable({ ...page, kind: "journal" }, "m")).toBeNull();
+    expect(
+      toPlaceable({ href: "/w/m/mapas", title: "Mapas", kind: "maps", tool: true }, "m"),
+    ).toBeNull();
+  });
+  it("la lista para elegir no repite", () => {
+    const sheet: Card = { href: `/w/m/fichas/${B}`, title: "x", kind: "sheet", pageId: A };
+    expect(listPlaceable([page, sheet], "m")).toEqual([
+      { type: "page", id: A, title: "El faro", kind: "page" },
+    ]);
   });
 });
 
