@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mockup: Combate en vivo</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,700;1,500&family=Source+Sans+3:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="sistema.css?v=2">
+<link rel="stylesheet" href="combate.css?v=2">
+</head>
+<body>
+<!-- Controles de la prueba: no son parte de la app -->
+<div class="ctl">
+ <b class="solo-pc">Mockup</b>
+ <span class="sg" role="group" aria-label="Qué pantalla mirar"><button data-ver="gm">GM</button><button data-ver="jug">Jugador</button><button data-ver="dos" class="solo-pc">Los dos</button></span>
+ <label id="quien">Celular de <select id="pj"></select></label>
+ <span class="solo-pc">Clics del GM: <b id="clics">0</b> <button class="lk" id="clics0">poner en cero</button></span>
+ <button class="lk" id="reset">Empezar de nuevo</button>
+</div>
+<div class="stage" id="stage">
+ <div class="app" id="gm" data-lado="gm" style="--wiki-scene:url(fondo.jpg)"><div class="scene"></div><div class="fondo"><div class="arriba"></div><main class="main"></main><div class="nav"></div></div><div class="pops"></div></div>
+ <div class="app" id="jug" data-lado="jug" style="--wiki-scene:url(fondo.jpg)"><div class="scene"></div><div class="fondo"><div class="arriba"></div><main class="main"></main><div class="nav"></div></div><div class="pops"></div></div>
+</div>
+<script src="bestiario-datos.js?v=2"></script>
+<script src="bestiario-motor.js?v=2"></script>
+<script src="datos.js?v=2"></script>
+<script src="reglas.js?v=2"></script>
+<script src="combate.js?v=2"></script>
+<script src="app.js?v=2"></script>
+<script src="gm.js?v=2"></script>
+<script src="jugador.js?v=2"></script>
+<script src="inicio.js?v=2"></script>
+</body>
+</html>
