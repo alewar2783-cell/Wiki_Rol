@@ -103,6 +103,7 @@ async function Links({ world, viewAs }: { world: WorldContext; viewAs: ViewAs })
       title: es.nav.liveCombat,
       note: t.combatNote,
     },
+    { id: "roulette", href: `${root}/ruleta`, title: es.nav.roulette, note: t.rouletteNote },
     { id: "boards", href: `${root}/tableros`, title: t.boards, note: t.boardsNote },
     {
       id: "quests",

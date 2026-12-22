@@ -192,6 +192,7 @@ export async function getWorkspaceCards({
   const worldHome = tool("mundo", "world", text.sections.world);
   const wikiHome = tool("wiki", "wiki", es.wikiHome.card);
   const combat = tool("combate", "combat", es.nav.liveCombat);
+  const roulette = tool("ruleta", "roulette", es.nav.roulette);
   const group = (title: string, cards: (Card | false)[]): CardGroup => ({
     title,
     cards: cards.filter((card) => card !== false),
@@ -240,6 +241,7 @@ export async function getWorkspaceCards({
         ...(hasCombat ? [combat] : []),
         ...(hasSimulator ? [simulator] : []),
         music,
+        roulette,
         bestiary,
         allSheetsCard,
         catalog,
@@ -293,7 +295,12 @@ export async function getWorkspaceCards({
           title: text.sections.dungeons,
           groups: [
             group(text.groups.dungeons, [...dungeonCards, allDungeons]),
-            group(text.groups.tools, [hasCombat && combat, hasSimulator && simulator, music]),
+            group(text.groups.tools, [
+              hasCombat && combat,
+              hasSimulator && simulator,
+              music,
+              roulette,
+            ]),
           ],
         },
         {
@@ -339,6 +346,7 @@ export async function getWorkspaceCards({
       quests,
       ...time,
       ...(hasCombat ? [combat] : []),
+      roulette,
       ...(dungeonCards.length > 0 ? [allDungeons] : []),
       catalog,
       inbox,
@@ -366,7 +374,7 @@ export async function getWorkspaceCards({
         id: "world",
         title: text.sections.world,
         groups: [
-          group(text.groups.combat, [hasCombat && combat]),
+          group(text.groups.combat, [hasCombat && combat, roulette]),
           group(text.groups.quests, [quests, inbox]),
           group(text.groups.time, time),
           group(text.groups.maps, [...mapCards, allMaps]),

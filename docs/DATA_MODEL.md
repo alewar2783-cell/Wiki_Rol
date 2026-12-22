@@ -557,6 +557,7 @@ Migración `supabase/migrations/20261225120000_bestiary.sql`; pruebas `supabase/
 - **La dificultad** (`src/lib/bestiary/difficulty.ts`) tampoco se guarda: es una fórmula ajustada al motor de combate, y `difficulty.test.ts` avisa si deja de ordenar igual que él. En la galería compara contra un personaje; en el armador, contra el grupo.
 - **Base de fábrica:** `src/lib/bestiary/factory-base.json`, en el repo; la carga el GM con «Empezar con la base». No viaja con la migración.
 - **Exportación:** las dos tablas salen en el `.zip` del mundo.
+- **Poner en la partida** (`20261228120000_place_beasts.sql`): `place_beasts(p_playthrough_id, p_beasts)` crea una mini-ficha suelta por criatura, con los números ya calculados: cambiar una pieza después no la toca. Todas o ninguna, dentro de las 40 vivas por partida. Usa el molde «Criatura» (`preset = 'mini_criatura'`), que aparece en el mundo la primera vez. Pruebas: `supabase/tests/place_beasts.test.sql`.
 - **Volver atrás la migración:** `drop table public.bestiary_recipes, public.bestiary_pieces; drop function public.bestiary_check_limit();` (se pierde lo cargado en el bestiario y nada más: ninguna otra tabla las nombra).
 
 ### 3.9h Combate en vivo
@@ -575,6 +576,18 @@ Migración `supabase/migrations/20261226120000_live_combat.sql`; pruebas `supaba
 - **Estados «hasta quitarlo»:** pasan a la próxima pelea de la misma partida; no se escriben en la ficha.
 - **Exportación:** sale `live_combats`; las otras tres son de paso y no se exportan.
 - **Volver atrás la migración:** los `drop` están al principio del archivo. Se pierden las peleas guardadas y nada más.
+
+### 3.9i Ruleta
+
+Migración `supabase/migrations/20261227120000_roulette.sql`; pruebas `supabase/tests/roulette.test.sql`. Permisos: PERMISSIONS §3.16.
+
+| Tabla | Qué guarda |
+|---|---|
+| `roulette_skills` | El catálogo del mundo: `key` (el id del archivo: volver a cargarlo actualiza), `game`, `name`, `rank` (F a SS) y `data` con el resto. |
+| `roulette_states` | Por partida: `version` (sube con cada guardado) y `state` (jsonb: bolsa, Pity, historial, dueños, probabilidades y turno; su forma está en `src/lib/roulette/desk.ts`). |
+| `roulette_views` | Lo que ve cada jugador, ya recortado: una fila por participación. Solo se toca si cambió. |
+
+El catálogo es aparte de `world_abilities` porque de ese un jugador recibe las habilidades públicas.
 
 ### 3.10 Calendarios y líneas de tiempo
 

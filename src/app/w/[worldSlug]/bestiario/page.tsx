@@ -37,6 +37,8 @@ async function BestiaryContent({ params }: { params: Promise<{ worldSlug: string
       userId={userId}
       pieces={pieces}
       saved={saved}
+      playthroughs={world.playthroughOptions}
+      currentPlaythroughId={world.currentPlaythrough?.id ?? null}
       canSimulate={settings.system === "rolleandou"}
     />
   );

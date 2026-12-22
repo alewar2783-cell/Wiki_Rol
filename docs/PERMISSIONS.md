@@ -314,7 +314,8 @@ El simulador **no guarda nada**: corre en el navegador sobre copias de las ficha
 - **«Ver como…»:** estas tablas no pasan por las funciones de §3.4, así que la base **no** sabe que el GM está mirando como otro. Lo corta la app: la página da 404, la tarjeta no está y cada acción de `src/server/actions/bestiary.ts` responde «Solo el GM puede cambiar el bestiario». Es el mismo criterio que el simulador (§3.11).
 - **Imágenes de las especies:** se suben como cualquier imagen del mundo; como no están en ningún bloque, ficha ni mapa que un jugador vea, su dirección le da 404 (§6).
 - **Lo que queda en el navegador:** la criatura a medio armar vive en `localStorage`, por mundo y por usuario, y «Cerrar sesión» la borra. Al Simulador viaja por `sessionStorage`: no se escribe nada en la base.
-- **Pruebas:** `supabase/tests/bestiary.test.sql` y `e2e/bestiary.spec.ts`.
+- **«Poner en la partida»:** `place_beasts` solo la usa el GM de esa partida; a cualquier otra persona le da el mismo `42501`, exista o no la partida. Las criaturas nacen sueltas (sin dueño), así que su ficha la ve solo el GM hasta que la asigne a alguien. El servidor calcula los números con las piezas guardadas, no con lo que mande el navegador.
+- **Pruebas:** `supabase/tests/bestiary.test.sql`, `supabase/tests/place_beasts.test.sql` y `e2e/bestiary.spec.ts`.
 
 ### 3.15 Combate en vivo
 
@@ -326,6 +327,15 @@ El simulador **no guarda nada**: corre en el navegador sobre copias de las ficha
 - **«Ver como…»:** el GM ve la pantalla de ese jugador, y las acciones de llevar la pelea se rechazan.
 - **Límites aceptados:** un enemigo caído desaparece de la lista del jugador sin decir por qué, y un jugador atento puede sospechar de una pausa larga.
 - **Pruebas:** `supabase/tests/live_combat.test.sql`, `src/lib/live-combat/live-combat.test.ts` (la vista es idéntica con y sin un oculto) y `e2e/live-combat.spec.ts`.
+
+### 3.16 Ruleta
+
+- **Tablas:** `roulette_skills` (el catálogo del mundo) y `roulette_states` (la bolsa de una partida, las probabilidades y el turno ya sorteado) las lee solo el GM. `roulette_views` tiene una fila por personaje, ya recortada: la leen su jugador y el GM.
+- **El sorteo** lo hace el servidor como GM al dar el turno (`src/server/actions/roulette.ts`) y queda en `roulette_states`. `pull_roulette` solo revela lo ya sorteado, a quien tiene el turno: el catálogo nunca pasa por el jugador y volver a pedirlo no cambia el resultado.
+- **Qué ve un jugador** (`src/lib/roulette/desk.ts`): si le toca, qué rangos pueden salir según las probabilidades, lo que le tocó y, en el modo de cartas, las que se le ofrecen. Sin notas del GM ni de qué juego vienen. Los demás casilleros de la animación se inventan en su pantalla y son siempre 12: no dicen cuántas habilidades hay.
+- **La ficha:** lo que sale entra en `sheet_abilities` con `roulette_give`, que nadie llama de afuera; «Devolver» y la Forja la marcan como borrada. Quedan auditadas como cualquier cambio de la ficha.
+- **«Ver como…»:** el GM ve la pantalla de ese jugador y no puede tirar en su lugar.
+- **Pruebas:** `supabase/tests/roulette.test.sql`, `src/lib/roulette/desk.test.ts` y `e2e/roulette.spec.ts`.
 
 ## 4. Jerarquía de páginas (S-01)
 
@@ -366,6 +376,7 @@ El simulador **no guarda nada**: corre en el navegador sobre copias de las ficha
 | Mazmorras (etapa 2b) | `dungeon_fog` y `dungeon_tokens` se escriben directo desde el servidor con la sesión del GM y la RLS (`*_gm`); sus reglas (medidas del piso, casilla dentro del piso, tope de 40 fichas, borrado al redimensionar) las hacen cumplir disparadores de la base. `dungeon_move_token` es `security invoker`. §3.10. |
 | Mazmorras (etapa 1) | Las cinco tablas se escriben directo desde el servidor con la sesión del GM y la RLS (`*_gm`); las reglas de geometría y los límites los hacen cumplir disparadores de la base, así que ninguna ruta de escritura (la app, un script, `replace_floor_content`, `replace_room_content`) las esquiva (DATA_MODEL §3.9c). Un jugador obtiene `42501` al insertar y 0 filas al actualizar o borrar. §3.10. |
 | Bestiario por piezas | `bestiary_pieces` y `bestiary_recipes` se escriben directo desde el servidor con la sesión del GM y la RLS (`*_gm`). El tope por mundo y el tamaño de cada fila los hace cumplir la base (`54000`, `23514`); la forma de `data` la valida la acción con Zod. Borrar es `deleted_at` y se deshace. §3.14. |
+| Ruleta | El catálogo lo escribe el GM. Lo demás, nadie directo: `save_roulette` (solo GM) y `pull_roulette` (solo quien tiene el turno). |
 | Combate en vivo | Nadie escribe las tablas directo: `start_live_combat` y `save_live_combat` (solo GM) y `send_combat_input` (solo el jugador de ese personaje, y solo si está en una pelea). `save_live_combat` exige la `version` que leyó, así dos pestañas no se pisan. La forma la valida la acción con Zod. §3.15. |
 | Calendarios (F11a) | `calendars` la lee cualquier miembro del mundo; `calendar_moons`, los miembros **solo si `secret = false`**; escribir, solo el GM (RLS); `anon`, nada. La app lee con `get_calendars` (`security definer`), porque «Ver como…» solo vale dentro de una función. `save_calendar` y `set_default_calendar` son `security invoker` y exigen ser GM (`42501`). Las fechas respetan la visibilidad de su propiedad. Los jugadores ven todos los calendarios; una luna secreta no se revela por partida. Test `calendars.test.sql`. |
 | Misiones (F11d) | `quests`, `quest_links` y `playthrough_quests` las lee y escribe **solo el GM** (RLS; el estado se escribe solo con `set_quest_status`, que exige ser GM, `42501`); un jugador lee con `get_quest_diary` (`security definer`), que entrega solo las misiones **reveladas** (con fila y estado distinto de oculta o descartada) de las partidas **donde participa** (todas, también en «Ver como…», que sigue al jugador entero), de campañas y partidas vivas y de expansiones activas. **Sin fila = oculta.** Nunca viajan las fechas sugeridas; un enlace llega solo si **las dos** misiones están reveladas en esa partida; una página que no se ve llega como `{"hidden": true}` (sin id ni título) y la página de una misión no se revela sola. `request_from_quest` responde igual (`P0002`) si la misión está oculta, descartada, de otra partida o no existe, o si la página ya se ve. Tests `quests.test.sql` y `requests_from_quests.test.sql`. |
