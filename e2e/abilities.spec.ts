@@ -160,9 +160,11 @@ async function openLog(page: Page) {
 async function setPolicy(gm: Page, policy: "warn" | "block") {
   await gm.goto("/w/eldoria/ajustes?s=reglas");
   await gm.waitForLoadState("networkidle");
-  const select = gm.getByLabel("Si no alcanza el costo", { exact: true });
-  await select.selectOption(policy);
-  await expect(select).toHaveValue(policy);
+  const option = gm
+    .getByRole("group", { name: "Si no alcanza el costo", exact: true })
+    .getByRole("button", { name: policy === "warn" ? "Avisar" : "Bloquear", exact: true });
+  await option.click();
+  await expect(option).toHaveAttribute("aria-pressed", "true");
   await gm.waitForLoadState("networkidle");
 }
 

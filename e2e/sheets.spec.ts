@@ -5,6 +5,7 @@ import {
   openBar,
   openContext,
   openDice,
+  openLobosSettings,
   openNow,
   openSheet,
   openStats,
@@ -265,9 +266,9 @@ test("El GM agrega Agilidad al molde, revisa la vista previa y la aplica", async
   await page.goto("/w/eldoria/ajustes?s=moldes");
 
   // El molde predeterminado es el de la ficha de Lyra. El nombre cambia en cada corrida.
-  const row = page.getByRole("listitem").filter({ hasText: "Predeterminado" }).first();
+  const row = page.getByRole("listitem").filter({ hasText: "Predeterminada" }).first();
   await row.getByRole("button", { name: /^Editar / }).click();
-  await row.getByLabel("Nombre del molde", { exact: true }).fill(`D&D ${stamp}`);
+  await row.getByLabel("Nombre de la plantilla", { exact: true }).fill(`D&D ${stamp}`);
   const attributes = row.getByRole("region", { name: "Módulo Atributos" });
   await attributes.getByLabel("Campo nuevo en Atributos", { exact: true }).fill(agilidad);
   await attributes.getByRole("button", { name: "Agregar campo a Atributos" }).click();
@@ -278,10 +279,10 @@ test("El GM agrega Agilidad al molde, revisa la vista previa y la aplica", async
 
   // Una clave repetida no se guarda, y dice dónde
   await attributes.getByLabel(`Clave de ${agilidad}`).fill("fuerza");
-  await row.getByRole("button", { name: "Guardar molde" }).click();
+  await row.getByRole("button", { name: "Guardar plantilla" }).click();
   await expect(attributes.getByText("Hay dos campos con la clave fuerza.")).toBeVisible();
   await attributes.getByLabel(`Clave de ${agilidad}`).fill(`agilidad_${stamp}`);
-  await row.getByRole("button", { name: "Guardar molde" }).click();
+  await row.getByRole("button", { name: "Guardar plantilla" }).click();
   await expect(row.getByText("Guardado. Las fichas no cambian")).toBeVisible();
 
   // La lista avisa que quedó desactualizada
@@ -300,7 +301,7 @@ test("El GM agrega Agilidad al molde, revisa la vista previa y la aplica", async
   await dialog.getByRole("button", { name: "Ver qué cambia" }).click();
   await expect(dialog.getByText(agilidad).first()).toBeVisible();
   await dialog.getByRole("button", { name: /^Aplicar a \d+ fichas?$/ }).click();
-  await expect(dialog.getByText("Listo: el molde ya está aplicado.")).toBeVisible();
+  await expect(dialog.getByText("Listo: la plantilla ya está aplicada.")).toBeVisible();
 
   // Ya no está desactualizada, Lyra conserva sus valores y tiene el campo nuevo
   await page.goto("/w/eldoria/fichas");
@@ -443,22 +444,21 @@ test("DoD Base: del unirse a la partida al molde aplicado", async ({ browser }) 
 
   const gm = await (await browser.newContext()).newPage();
   await signIn(gm, "gm@wiki.local");
-  await gm.goto("/w/eldoria/ajustes?s=campanas");
-  // (la tarjeta de esa partida: la de la campaña tiene también la otra partida)
-  const lobos = gm
-    .getByRole("dialog", { name: /^Ajustes del mundo/ })
-    .locator("div")
-    .filter({ has: gm.getByText("Los Lobos", { exact: true }) })
-    .filter({ hasText: /Crear enlace de invitación|\/unirse\// })
-    .last();
-  await gm.waitForLoadState("networkidle");
-  const create = lobos.getByRole("button", { name: /Crear enlace de invitación/ });
+  const settings = await openLobosSettings(gm);
+  const create = settings.getByRole("button", {
+    name: "Crear enlace de invitación para Los Lobos",
+    exact: true,
+  });
   if (await create.isVisible()) await create.click();
-  const link = (await lobos
-    .locator("code")
-    .filter({ hasNotText: "CANARIO-enlace-personaje" })
-    .first()
-    .textContent()) as string;
+  // El enlace es una llave: no está a la vista hasta pedirlo
+  const show = settings.getByRole("button", {
+    name: "Mostrar el enlace de Los Lobos",
+    exact: true,
+  });
+  await expect(show).toBeVisible();
+  await expect(settings.getByText(/\/unirse\//)).toHaveCount(0);
+  await show.click();
+  const link = (await settings.getByText(/\/unirse\//).textContent()) as string;
   const code = link.split("/unirse/")[1] as string;
 
   // 1. Alguien nuevo se une y recibe su ficha, con los valores por defecto
@@ -553,21 +553,21 @@ test("DoD Base: del unirse a la partida al molde aplicado", async ({ browser }) 
   // 7. El GM agrega un campo al molde, mira la vista previa, lo aplica y no se pisa ningún valor
   const destino = `Destino ${run}`;
   await gm.goto("/w/eldoria/ajustes?s=moldes");
-  const row = gm.getByRole("listitem").filter({ hasText: "Predeterminado" }).first();
+  const row = gm.getByRole("listitem").filter({ hasText: "Predeterminada" }).first();
   await row.getByRole("button", { name: /^Editar / }).click();
   const templateAttributes = row.getByRole("region", { name: "Módulo Atributos" });
   await templateAttributes.getByLabel("Campo nuevo en Atributos", { exact: true }).fill(destino);
   await templateAttributes.getByRole("button", { name: "Agregar campo a Atributos" }).click();
-  await row.getByRole("button", { name: "Guardar molde" }).click();
+  await row.getByRole("button", { name: "Guardar plantilla" }).click();
   await expect(row.getByText("Guardado. Las fichas no cambian")).toBeVisible();
   await gm.goto("/w/eldoria/ajustes?s=moldes");
-  const applyRow = gm.getByRole("listitem").filter({ hasText: "Predeterminado" }).first();
+  const applyRow = gm.getByRole("listitem").filter({ hasText: "Predeterminada" }).first();
   await applyRow.getByRole("button", { name: /^Aplicar .* a fichas$/ }).click();
   const dialog = applyRow.getByRole("group", { name: /^Aplicar / });
   await dialog.getByRole("button", { name: "Ver qué cambia" }).click();
   await expect(dialog.getByText(destino).first()).toBeVisible();
   await dialog.getByRole("button", { name: /^Aplicar a \d+ fichas?$/ }).click();
-  await expect(dialog.getByText("Listo: el molde ya está aplicado.")).toBeVisible();
+  await expect(dialog.getByText("Listo: la plantilla ya está aplicada.")).toBeVisible();
   await openLive(player, href);
   await expect(player.getByLabel(destino, { exact: true })).toBeVisible();
   await expect(player.getByLabel("STR", { exact: true })).toHaveValue("14");

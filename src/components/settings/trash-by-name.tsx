@@ -2,6 +2,7 @@
 
 import { TrashIcon } from "@/components/icons/trash";
 import { useState } from "react";
+import { settingsInput } from "./parts";
 import { es } from "@/i18n/es";
 
 // "Mandar a la papelera" un mundo, una campaña o una partida (FP.3). Se lleva mucho consigo,
@@ -11,12 +12,17 @@ export function TrashByName({
   name,
   warning,
   action,
+  look = "icon",
+  label = es.trash.toTrash,
 }: {
   id: string;
   name: string;
   /** Qué se va con ello ("Se van también sus partidas…"). */
   warning: string;
   action: (formData: FormData) => Promise<void>;
+  /** «icon»: solo el tacho, junto al nombre. «button»: con su texto (la zona de peligro). */
+  look?: "icon" | "button";
+  label?: string;
 }) {
   const [asking, setAsking] = useState(false);
   const [typed, setTyped] = useState("");
@@ -28,9 +34,14 @@ export function TrashByName({
         type="button"
         onClick={() => setAsking(true)}
         aria-label={`${es.trash.toTrash}: ${name}`}
-        className="text-wiki-danger flex shrink-0 items-center gap-1 text-xs hover:underline"
+        title={es.trash.toTrash}
+        className={
+          look === "button"
+            ? "btn btn-sm btn-danger self-start"
+            : "text-wiki-muted hover:text-wiki-danger hover:bg-wiki-hover rounded-wiki ml-auto grid size-11 shrink-0 place-items-center md:size-8"
+        }
       >
-        <TrashIcon size={12} /> {es.trash.toTrash}
+        <TrashIcon size={look === "button" ? 14 : 16} /> {look === "button" && label}
       </button>
     );
   }
@@ -38,7 +49,7 @@ export function TrashByName({
   return (
     <form
       action={action}
-      className="border-wiki-danger rounded-wiki flex basis-full flex-col gap-2 border border-dashed p-3 text-xs"
+      className="border-wiki-danger rounded-wiki order-last flex basis-full flex-col gap-2 border border-dashed p-3 text-[12.5px]"
     >
       <input type="hidden" name="id" value={id} />
       <p className="text-wiki-muted">{warning}</p>
@@ -49,15 +60,11 @@ export function TrashByName({
           value={typed}
           onChange={(event) => setTyped(event.target.value)}
           aria-label={es.trash.typeNameLabel}
-          className="border-wiki-border bg-wiki-bg rounded-wiki border px-2 py-1 text-sm"
+          className={settingsInput}
         />
       </label>
       <div className="flex items-center gap-3">
-        <button
-          type="submit"
-          disabled={!matches}
-          className="text-wiki-danger flex items-center gap-1 font-bold hover:underline disabled:opacity-40 disabled:hover:no-underline"
-        >
+        <button type="submit" disabled={!matches} className="btn btn-sm btn-danger">
           <TrashIcon size={12} /> {es.trash.confirm}
         </button>
         <button
@@ -66,7 +73,7 @@ export function TrashByName({
             setAsking(false);
             setTyped("");
           }}
-          className="text-wiki-muted hover:text-wiki-text"
+          className="btn btn-sm btn-quiet"
         >
           {es.savePoints.cancel}
         </button>

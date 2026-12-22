@@ -8,7 +8,7 @@ import { es } from "@/i18n/es";
 import { endSession, startSession } from "@/server/actions/sessions";
 
 // Botones del GM para iniciar y terminar la sesión de juego de una partida (F5.4, SES-01).
-// Se usan en la portada del mundo (cada partida) y en el panel de dados (la partida en curso).
+// Se usan en Ajustes (cada partida) y en el panel de dados (la partida en curso).
 
 export function SessionControls({
   worldSlug,
@@ -54,11 +54,7 @@ export function SessionControls({
           type="button"
           disabled={busy}
           onClick={() => run(endSession)}
-          className={
-            compact
-              ? "btn btn-sm hover:border-wiki-danger"
-              : "border-wiki-border hover:border-wiki-danger rounded-wiki flex items-center gap-1 self-start border px-2 py-1 text-xs disabled:opacity-50"
-          }
+          className="btn btn-sm hover:border-wiki-danger self-start"
         >
           <StopFillIcon size={12} aria-hidden /> {busy ? es.sessions.ending : es.sessions.end}
         </button>
@@ -78,25 +74,21 @@ export function SessionControls({
           </button>
         </form>
       ) : (
-        <form onSubmit={submit} className="flex flex-wrap items-end gap-1">
-          <label className="flex min-w-0 flex-1 flex-col gap-0.5 text-[11px]">
+        <form onSubmit={submit} className="flex flex-wrap items-end gap-2">
+          <label className="text-wiki-soft flex min-w-0 flex-1 flex-col gap-1 text-[12.5px] font-semibold">
             {es.sessions.titleLabel}
             <input
               value={title}
               maxLength={120}
               onChange={(event) => setTitle(event.target.value)}
               placeholder={es.sessions.titlePlaceholder}
-              className="border-wiki-border bg-wiki-bg rounded-wiki border px-2 py-1 text-xs"
+              className="border-wiki-glass-line text-wiki-text rounded-wiki h-[1.875rem] border bg-[color-mix(in_srgb,var(--wiki-bg)_45%,transparent)] px-2.5 text-sm font-normal"
             />
           </label>
-          <button
-            type="submit"
-            disabled={busy}
-            className="bg-wiki-accent text-wiki-bg rounded-wiki flex items-center gap-1 px-2 py-1 text-xs font-bold disabled:opacity-50"
-          >
+          <button type="submit" disabled={busy} className="btn btn-sm">
             <PlayIcon size={12} aria-hidden /> {busy ? es.sessions.starting : es.sessions.start}
           </button>
-          <p className="text-wiki-muted w-full text-[11px]">{es.sessions.titleHint}</p>
+          <p className="text-wiki-muted w-full text-[12.5px]">{es.sessions.titleHint}</p>
         </form>
       )}
       {error && (

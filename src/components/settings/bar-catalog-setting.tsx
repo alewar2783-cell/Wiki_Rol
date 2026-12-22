@@ -1,12 +1,15 @@
 "use client";
 
+import { DropIcon } from "@/components/icons/drop";
+import { HeartIcon } from "@/components/icons/heart";
 import { PlusIcon } from "@/components/icons/plus";
-import { XIcon } from "@/components/icons/x";
+
 import { useRouter } from "@/components/panels/panel-context";
 import { useState, useTransition } from "react";
 import { es } from "@/i18n/es";
 import { DEFAULT_BAR, MAX_BAR_LABEL, missingBars } from "@/lib/sheets/bar-catalog";
 import { setBarCatalog } from "@/server/actions/bar-catalog";
+import { Chip, Row, settingsInput } from "./parts";
 
 /** El GM arma la lista de barras del mundo: Vida fija, las demás se suman o se quitan. */
 export function BarCatalogSetting({
@@ -46,34 +49,42 @@ export function BarCatalogSetting({
     save([...labels, clean]);
   };
   const pending = missingBars(suggestions, labels);
-  const chip =
-    "border-wiki-border bg-wiki-canvas rounded-wiki inline-flex items-center gap-1.5 border px-2.5 py-1 text-sm";
 
   return (
-    <div className="flex flex-col gap-2.5 text-sm">
-      <p className="text-wiki-muted text-xs">{t.hint}</p>
-      <ul className="flex flex-wrap gap-1.5">
-        {labels.map((label) => (
-          <li key={label} className={chip}>
-            {label}
-            {label === DEFAULT_BAR ? (
-              <span className="text-wiki-muted text-xs">{t.always}</span>
-            ) : (
-              <button
-                type="button"
-                disabled={busy}
-                aria-label={t.remove(label)}
-                onClick={() => save(labels.filter((other) => other !== label))}
-                className="text-wiki-muted hover:text-wiki-text"
+    <div className="flex flex-col gap-2 text-sm">
+      <ul className="flex flex-col gap-2">
+        {labels.map((label) => {
+          const fixed = label === DEFAULT_BAR;
+          return (
+            <li key={label}>
+              <Row
+                icon={fixed ? HeartIcon : DropIcon}
+                title={
+                  <span className="flex flex-wrap items-center gap-2">
+                    {label}
+                    {fixed && <Chip>{t.always}</Chip>}
+                  </span>
+                }
               >
-                <XIcon size={12} aria-hidden />
-              </button>
-            )}
-          </li>
-        ))}
+                {!fixed && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    aria-label={t.remove(label)}
+                    title={t.removeHint}
+                    onClick={() => save(labels.filter((other) => other !== label))}
+                    className="btn btn-sm btn-quiet"
+                  >
+                    {t.removeShort}
+                  </button>
+                )}
+              </Row>
+            </li>
+          );
+        })}
       </ul>
       <form
-        className="flex flex-wrap items-center gap-1.5"
+        className="flex flex-wrap items-center gap-2"
         onSubmit={(event) => {
           event.preventDefault();
           add(draft);
@@ -86,19 +97,15 @@ export function BarCatalogSetting({
           maxLength={MAX_BAR_LABEL}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
-          className="border-wiki-border bg-wiki-bg rounded-wiki border px-1.5 py-0.5"
+          className={`${settingsInput} w-48`}
         />
-        <button
-          type="submit"
-          disabled={busy || !draft.trim()}
-          className="text-wiki-link text-sm hover:underline disabled:opacity-50"
-        >
-          {t.add}
+        <button type="submit" disabled={busy || !draft.trim()} className="btn btn-sm">
+          <PlusIcon size={14} aria-hidden /> {t.add}
         </button>
       </form>
       {pending.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-wiki-muted text-xs">{t.suggested}</span>
+          <span className="text-wiki-muted text-[12.5px]">{t.suggested}</span>
           {pending.map((label) => (
             <button
               key={label}
@@ -106,7 +113,7 @@ export function BarCatalogSetting({
               disabled={busy}
               aria-label={t.addBar(label)}
               onClick={() => add(label)}
-              className={`${chip} hover:bg-wiki-hover`}
+              className="btn btn-sm btn-ghost"
             >
               <PlusIcon size={12} aria-hidden /> {label}
             </button>

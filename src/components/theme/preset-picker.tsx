@@ -6,7 +6,7 @@ import { presetToTheme, THEME_PRESETS, type ThemePreset } from "@/lib/theme/pres
 // Los diez estilos listos: cada botón muestra la paleta del estilo. Aplicar uno reemplaza todo lo de esa pestaña.
 export function PresetPicker({ onApply }: { onApply: (preset: ThemePreset) => void }) {
   return (
-    <ul className="grid grid-cols-2 gap-2 pane-sm:grid-cols-3">
+    <ul className="grid grid-cols-2 gap-2 pane-lg:grid-cols-3">
       {THEME_PRESETS.map((preset) => {
         const { colors } = presetToTheme(preset);
         return (

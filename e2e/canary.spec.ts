@@ -3,8 +3,10 @@ import {
   choosePlaythrough,
   closeDice,
   createPageFromList,
+  lobosSheetHref,
   openBar,
   openDice,
+  openLobosSettings,
   openNow,
   openSheet,
   openStats,
@@ -643,19 +645,11 @@ test("Ana usa su ficha y Bruno lo ve en directo; el GM crea la ficha de Tork", a
   await expect(brunoVida).toContainText("9/10", { timeout: 15_000 });
   await expect(ana.locator('[data-sheet-saving="no"]')).toBeAttached();
 
-  // El GM crea la ficha de Tork en Los Lobos desde la portada (si un intento anterior no lo hizo)
-  await gm.goto("/w/eldoria/ajustes?s=campanas");
-  // (la fila de Tork en su partida, no "La deuda de Tork" del árbol; los ajustes son un popup, fuera de main)
+  // El GM crea la ficha de Tork en Los Lobos desde Ajustes (si un intento anterior no lo hizo)
+  await lobosSheetHref(gm, "Tork");
+  // (la fila de Tork en su partida, no "La deuda de Tork" del árbol)
   const torkRow = (scope: Locator) =>
     scope.getByRole("listitem").filter({ hasText: /Tork/ }).first();
-  const tork = torkRow(gm.getByRole("dialog", { name: /^Ajustes del mundo/ }));
-  const create = tork.getByRole("button", { name: /Crear ficha/ });
-  // (con la página ya lista: un clic antes de tiempo no llega al formulario)
-  await gm.waitForLoadState("networkidle");
-  if (await create.isVisible()) await create.click();
-  await expect(tork.getByRole("link", { name: "Ficha", exact: true })).toBeVisible({
-    timeout: 15_000,
-  });
 
   // Bruno la ve en su partida y en "Mi ficha"; Ana no ve la de Tork
   await bruno.goto("/w/eldoria");
@@ -748,9 +742,8 @@ test("DoD F5: en el móvil, Ana tira desde su ficha y todos lo ven bajo «Sesió
   // Al terminar, el informe de la sesión lo recoge todo
   await gmDice.getByRole("button", { name: "Terminar sesión" }).click();
   await expect(gmDice.getByText("Sin sesión en curso")).toBeVisible();
-  await gm.goto("/w/eldoria/ajustes?s=campanas");
-  await gm
-    .getByRole("dialog", { name: /^Ajustes del mundo/ })
+  const campaigns = await openLobosSettings(gm);
+  await campaigns
     .getByRole("listitem")
     .filter({ hasText: night })
     .getByRole("link", { name: "Informe" })

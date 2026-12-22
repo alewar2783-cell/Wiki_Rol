@@ -10,10 +10,16 @@ export function CopyLinkButton({
   value,
   label = es.invites.copy,
   copiedLabel = es.invites.copied,
+  name,
+  onBlocked,
 }: {
   value: string;
   label?: string;
   copiedLabel?: string;
+  /** De qué es lo que se copia, cuando hay varios botones iguales en la pantalla. */
+  name?: string;
+  /** El navegador no dejó copiar: quien lo usa puede mostrar el texto para copiarlo a mano. */
+  onBlocked?: () => void;
 }) {
   const [copied, setCopied] = useState(false);
 
@@ -23,7 +29,8 @@ export function CopyLinkButton({
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Algunos navegadores bloquean el portapapeles: el texto sigue visible para copiarlo a mano
+      // Algunos navegadores bloquean el portapapeles
+      onBlocked?.();
     }
   }
 
@@ -31,7 +38,8 @@ export function CopyLinkButton({
     <button
       type="button"
       onClick={copy}
-      className="border-wiki-border text-wiki-muted hover:text-wiki-text rounded-wiki flex items-center gap-1 border px-2 py-1 text-xs"
+      aria-label={name ? `${copied ? copiedLabel : label}: ${name}` : undefined}
+      className="btn btn-sm"
     >
       {copied ? <CheckIcon size={14} className="text-wiki-success" /> : <CopyIcon size={14} />}
       {copied ? copiedLabel : label}
