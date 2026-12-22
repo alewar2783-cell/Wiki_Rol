@@ -326,8 +326,8 @@ test("5 y 10. sin espacio se equipa sin límite, y se ve en el HUD; borrar y res
   await sheetTab("Resumen").click();
   // (la sección puede venir plegada, y muestra cuatro renglones hasta pedir el resto)
   const quick = gear.getByRole("region", { name: "Para pelear rápido" });
-  const unfold = quick.getByRole("button", { name: "Desplegar", exact: true });
-  if (await unfold.isVisible()) await unfold.click();
+  const fold = quick.getByRole("button", { name: /^Para pelear rápido/ });
+  if ((await fold.getAttribute("aria-expanded")) === "false") await fold.click();
   const all = quick.getByRole("button", { name: /^Ver los \d+$/ });
   if (await all.isVisible()) await all.click();
   await expect(quick.getByRole("link", { name, exact: true })).toBeVisible();

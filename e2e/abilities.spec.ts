@@ -547,6 +547,7 @@ test("Habilidades canario. la habilidad oculta, su efecto y su uso nunca nombran
   // El GM deshace el uso y la ficha vuelve a como estaba
   await showTab(gm, "Habilidades");
   await abilitiesTab(gm).getByRole("button", { name: "Deshacer último uso" }).click();
+  await expect(gm.getByRole("status").filter({ hasText: "Se deshizo el uso" })).toBeVisible();
   await ana.reload();
   await expect(ana.locator("[data-live-sheet=on]")).toBeAttached({ timeout: 15_000 });
   await showTab(ana, "Estadísticas");

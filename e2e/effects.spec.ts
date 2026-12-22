@@ -301,6 +301,13 @@ test("Efectos canario. el estado oculto y su efecto nunca llegan a Ana ni a Brun
     await showTab(page, "Estadísticas");
   }
 
+  // Los estados apagados se eligen en «Agregar»: se abre en las dos pantallas que lo tienen
+  for (const page of [ana, gm])
+    await page
+      .getByRole("region", { name: "Efectos de estado", exact: true })
+      .getByRole("button", { name: "Agregar", exact: true })
+      .click();
+
   // El estado oculto se ve como «Maldito» solo en la pantalla del GM (control)
   await expect(gm.getByText("Maldito", { exact: false }).first()).toBeAttached();
   await expect(ana.getByText("Maldito")).toHaveCount(0);
