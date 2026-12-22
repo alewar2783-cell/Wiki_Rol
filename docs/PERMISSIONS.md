@@ -337,6 +337,12 @@ El simulador **no guarda nada**: corre en el navegador sobre copias de las ficha
 - **«Ver como…»:** el GM ve la pantalla de ese jugador y no puede tirar en su lugar.
 - **Pruebas:** `supabase/tests/roulette.test.sql`, `src/lib/roulette/desk.test.ts` y `e2e/roulette.spec.ts`.
 
+### 3.17 Quién crea mundos
+
+- Crear un mundo pide `can_create_worlds()`: ser administrador (por cuenta) o tener el email confirmado en `world_creators`. La exige la política `worlds_insert_own`, no solo la pantalla.
+- `world_creators` la lee y la cambia solo el administrador. El resto recibe cero filas, también quien está en la lista.
+- Desde la app no se nombran ni se quitan administradores. Unirse a una partida con un enlace no pasa por acá.
+
 ## 4. Jerarquía de páginas (S-01)
 
 - Cada página tiene **visibilidad propia**, independiente de su carpeta/página padre. Como todo nace oculto (R-06), en la práctica todo está oculto hasta que el GM revela una página concreta.

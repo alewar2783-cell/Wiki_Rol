@@ -8,12 +8,14 @@ import { AppearanceApplier } from "@/components/profile/appearance";
 import { AccountMenu } from "@/components/shell/account-menu";
 import { HubView } from "@/components/worlds/hub-view";
 import { JoinByLink } from "@/components/worlds/join-by-link";
+import { WorldCreators } from "@/components/worlds/world-creators";
 import { es } from "@/i18n/es";
 import { purgeWorld, restoreWorld } from "@/server/actions/trash";
 import { getCurrentProfile } from "@/server/queries/profile";
 import { getTrashedWorlds } from "@/server/queries/trash";
 import { listHubWorlds } from "@/server/queries/hub";
 import { getThemePrefs } from "@/server/queries/theme";
+import { canCreateWorlds, listWorldCreators } from "@/server/queries/world-creators";
 import { buildThemeCss } from "@/lib/theme/css";
 import { presetToTheme, THEME_PRESETS } from "@/lib/theme/presets";
 
@@ -35,7 +37,12 @@ async function Hub() {
     // Sin sesión: de vuelta a la portada
     redirect("/");
   }
-  const [worlds, themePrefs] = await Promise.all([listHubWorlds(), getThemePrefs()]);
+  const [worlds, themePrefs, canCreate, creators] = await Promise.all([
+    listHubWorlds(),
+    getThemePrefs(),
+    canCreateWorlds(),
+    listWorldCreators(),
+  ]);
   // El hub no es de ningún mundo: solo se ve con «Tu tema» si la persona apagó los temas de cada mundo
   const personal = themePrefs.useWorldThemes
     ? null
@@ -49,6 +56,7 @@ async function Hub() {
       )}
       <HubView
         worlds={worlds}
+        canCreate={canCreate}
         joinForm={<JoinByLink />}
         account={
           <AccountMenu
@@ -60,7 +68,12 @@ async function Hub() {
             }}
           />
         }
-        footer={<TrashedWorlds />}
+        footer={
+          <>
+            {creators && <WorldCreators creators={creators} />}
+            <TrashedWorlds />
+          </>
+        }
       />
     </>
   );

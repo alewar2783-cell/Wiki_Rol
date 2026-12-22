@@ -5,6 +5,9 @@ select plan(12);
 insert into auth.users (id, email, raw_user_meta_data) values
   ('11111111-1111-1111-1111-111111111111', 'gm@test.local', '{"full_name": "GM"}'),
   ('22222222-2222-2222-2222-222222222222', 'ana@test.local', '{"full_name": "Ana"}');
+-- Estas personas pueden crear mundos (quién puede y quién no lo prueba world_creators.test.sql)
+insert into public.world_creators (user_id, is_admin) select id, true from auth.users
+on conflict do nothing;
 
 create function pg_temp.act_as(p_user uuid, p_batch text default null) returns void language sql as $$
   select set_config('role', 'authenticated', true),

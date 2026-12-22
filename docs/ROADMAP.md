@@ -21,7 +21,7 @@
    - Con la próxima migración: sumar `alegreya` y `source-sans-3` a `theme_font_ids()` (hoy no se pueden elegir sobre un mundo con otras letras) y poder **mostrar después** una tirada secreta ya hecha.
 3. **Información del jugador** (spec `2026-12-19-informacion-del-jugador-design.md`, 7 PR): nota rápida «sobre» y fuentes propias, vínculo con la página base, pedir algo que aún no existe, mudanza y capa «cambios de partida» (objetos y mapas al final; mapas necesita permiso expreso). Se coordina con los puntos 4 y 6 del rediseño.
 4. **Leer sin internet y escribir solo el diario.** Hoy la PWA solo guarda la pantalla «Sin conexión»; ninguna página del mundo se guarda en el celular (decisión de privacidad a rediseñar).
-5. **DM invitados** (ver SPECS §0 y QUESTIONS): lista de habilitados que revise la base (hoy cualquiera con Google puede crear un mundo), tope de mundos por DM, uso visible, borrado de los archivos de un mundo borrado y qué pasa al borrar la cuenta de un DM.
+5. **DM invitados** (ver SPECS §0 y QUESTIONS): la lista de habilitados ya está ([guía](guias/crear-mundos.md)); falta tope de mundos por DM, uso visible, borrado de los archivos de un mundo borrado y qué pasa al borrar la cuenta de un DM.
 6. **Restaurar un mundo suelto desde el ZIP** de la F12a (hoy el ZIP es para llevarse los datos, no para volver a cargarlos). Antes de sumar varios DM.
 7. **Accesibilidad:** revisión automática (axe), recorrido con teclado y contraste, empezando por ficha, dados, diario y lectura en el celular.
 8. **Error en mapas** al borrar una partida nombrada en una audiencia (el PR 72 lo arregló en el resto). `maps` es intocable: necesita permiso del usuario.

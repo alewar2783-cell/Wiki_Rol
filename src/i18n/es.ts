@@ -49,6 +49,7 @@ export const es = {
     title: "¿Adónde ir?",
     worldsLabel: "Tus mundos",
     empty: "Todavía no tienes mundos. Crea el primero o únete con el enlace que te pasó tu GM.",
+    emptyJoin: "Todavía no estás en ningún mundo. Únete con el enlace que te pasó tu GM.",
     gmLine: (count: number) =>
       count === 0 ? "Eres el GM" : `Eres el GM · ${count} ${count === 1 ? "partida" : "partidas"}`,
     noPlaythrough: "Todavía sin partida",
@@ -124,9 +125,30 @@ export const es = {
       missingName: "Escribe un nombre.",
       invalidName: "El nombre debe tener entre 1 y 120 caracteres.",
       invalidSlug: "La dirección necesita al menos una letra o número.",
+      notAllowed:
+        "Tu cuenta no está habilitada para crear mundos. Pídeselo a quien administra la wiki.",
       slugTaken: "Esa dirección ya la usa otro mundo. Prueba con otra.",
       onlyGm: "Solo el GM del mundo puede hacer esto.",
       generic: "Algo salió mal. Prueba otra vez en unos segundos.",
+    },
+  },
+  // Panel: quién puede crear mundos (solo lo ve el administrador)
+  creators: {
+    title: "Quién puede crear mundos",
+    intro:
+      "Solo tú y las personas de esta lista. Para jugar no hace falta: a los jugadores los invitas con el enlace de su partida.",
+    empty: "Por ahora, solo tú.",
+    emailLabel: "Email de Google de la persona",
+    emailPlaceholder: "nombre@gmail.com",
+    allow: "Habilitar",
+    remove: "Quitar",
+    removeNamed: (email: string) => `Quitar a ${email}`,
+    confirmRemove: (email: string) =>
+      `¿Quitar a ${email}? No podrá crear mundos nuevos. Los que ya tiene los conserva.`,
+    errors: {
+      badEmail: "Escribe un email válido.",
+      taken: "Esa persona ya está en la lista.",
+      generic: "No se pudo guardar. Prueba otra vez.",
     },
   },
   gmCharacters: {

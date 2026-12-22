@@ -21,7 +21,7 @@ Una wiki colaborativa para mundos y campañas de rol que combina:
 | **Kanka / World Anvil / vvd.world** | Mundos cerrados, roles GM/Jugador/Personaje, secretos granulares, líneas de tiempo con calendarios propios |
 | **VTTs (Roll20, Foundry)** | Botones de tirada, registro de tiradas en tiempo real, mapas con niebla de guerra |
 
-**Contexto de uso (A-01, A-03, A-07, A-14):** herramienta de uso personal que se abre a **DM invitados**: cada DM tiene sus propios mundos y grupos, y solo puede crear mundos quien el dueño del proyecto habilite (hoy cualquiera con una cuenta de Google puede; la habilitación está pendiente, ver ROADMAP). Hay **un solo GM por mundo**.
+**Contexto de uso (A-01, A-03, A-07, A-14):** herramienta de uso personal que se abre a **DM invitados**: cada DM tiene sus propios mundos y grupos, y solo puede crear mundos quien el dueño del proyecto habilite (lista del administrador, ver [guía](guias/crear-mundos.md)). Hay **un solo GM por mundo**.
 Cada mundo se organiza en **Mundo → Campañas → Partidas → Personajes** (§4.0).
 Sistemas **homebrew**, así que nada asume reglas de un sistema concreto. Se juega en persona y online, y los jugadores usan el **móvil** durante la sesión.
 
@@ -252,7 +252,7 @@ Mundo "Eldoria"  (lore común: wiki, mapas, calendarios, plantillas, tema)
 |---|---|---|
 | ROLE-01 | Login **con Google** en producción (Supabase Auth, R-07). En desarrollo local, **email y contraseña** con cuentas de prueba. | P0 |
 | ROLE-02 | Quien crea un mundo es su **único GM** (R-01). Cualquier usuario puede unirse a partidas de mundos ajenos como jugador. | P0 |
-| ROLE-02b | **DM invitados** (A-14): solo quien el dueño habilite crea mundos propios; cada DM ve únicamente los suyos. Una lista de habilitados que revisa la base (no solo esconder el botón), con tope de mundos por DM y uso de almacenamiento visible. Pendiente. | P1 |
+| ROLE-02b | **DM invitados** (A-14): solo quien el dueño habilite crea mundos propios; cada DM ve únicamente los suyos. Una lista de habilitados que revisa la base (no solo esconder el botón), con tope de mundos por DM y uso de almacenamiento visible. La lista está hecha; tope y uso, pendientes. | P1 |
 | ROLE-03 | **Invitación a una partida** por código/enlace generado por el GM, con caducidad y número máximo de usos opcionales, revocable. | P0 |
 | ROLE-04 | El GM puede expulsar jugadores y regenerar códigos. | P0 |
 | ROLE-05 | **Personajes y participaciones**: tras entrar con el código, el GM asigna al jugador un personaje existente o crea uno nuevo para esa partida (❓ R-03). Un jugador puede tener varios personajes y un personaje varias participaciones. | P0 |
