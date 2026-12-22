@@ -72,7 +72,9 @@ test("una plantilla sale en un archivo, vuelve a entrar sin pisar a nadie y viaj
   // Traer una mini-ficha del otro mundo
   await page.getByRole("button", { name: "Traer de otro mundo mío" }).click();
   const bringing = page.getByRole("dialog", { name: "Traer de otro mundo mío" });
-  await bringing.getByLabel("Mundo", { exact: true }).selectOption({ value: "eldoria" });
+  await bringing
+    .getByRole("combobox", { name: "Mundo", exact: true })
+    .selectOption({ value: "eldoria" });
   await bringing.getByRole("checkbox", { name: /^Compañero/ }).check();
   await bringing.getByRole("button", { name: "Ver qué entra" }).click();
   await bringing.getByRole("button", { name: "Agregar 1 plantilla" }).click();
