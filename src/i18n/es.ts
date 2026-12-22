@@ -227,6 +227,7 @@ export const es = {
       count === 0 ? "Ninguna todavía" : count === 1 ? "1 mazmorra" : `${count} mazmorras`,
     combatNote: "La pelea en curso y las anteriores",
     bestiaryNote: "Criaturas para armar por piezas",
+    musicNote: "Escenas, mezcla y efectos",
     requestsNote: "Lo que le pediste al GM",
     allMaps: "Ver todos",
     mapNote: (pins: number, layers: number) =>

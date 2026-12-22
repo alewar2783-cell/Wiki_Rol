@@ -132,6 +132,12 @@ async function Links({ world, viewAs }: { world: WorldContext; viewAs: ViewAs })
         title: es.nav.simulator,
         note: es.combat.settings.rolleandou,
       },
+    editing && {
+      id: "music",
+      href: `${root}/musica`,
+      title: es.nav.music,
+      note: t.musicNote,
+    },
     // El GM las tiene en su propio apartado
     !editing && {
       id: "requests",

@@ -8,6 +8,7 @@ import { CastleTurretIcon } from "@/components/icons/castle-turret";
 import { ChatTeardropTextIcon } from "@/components/icons/chat-teardrop-text";
 import { ClockCounterClockwiseIcon } from "@/components/icons/clock-counter-clockwise";
 import type { IconComponent } from "@/components/icons/icon";
+import { MusicNotesIcon } from "@/components/icons/music-notes";
 import { PackageIcon } from "@/components/icons/package";
 import { PawPrintIcon } from "@/components/icons/paw-print";
 import { ScrollIcon } from "@/components/icons/scroll";
@@ -28,6 +29,7 @@ const ICONS = {
   dungeons: CastleTurretIcon,
   bestiary: PawPrintIcon,
   simulator: SwordIcon,
+  music: MusicNotesIcon,
   requests: ChatTeardropTextIcon,
 } satisfies Record<string, IconComponent>;
 
