@@ -11,6 +11,7 @@ import type { IconComponent } from "@/components/icons/icon";
 import { PackageIcon } from "@/components/icons/package";
 import { PawPrintIcon } from "@/components/icons/paw-print";
 import { ScrollIcon } from "@/components/icons/scroll";
+import { ShieldChevronIcon } from "@/components/icons/shield-chevron";
 import { SquaresFourIcon } from "@/components/icons/squares-four";
 import { SwordIcon } from "@/components/icons/sword";
 import { TimelineMenuList } from "@/components/timeline/timeline-menu";
@@ -20,6 +21,7 @@ import type { TimelineInfo } from "@/lib/timeline/types";
 const ICONS = {
   calendar: CalendarDotsIcon,
   timelines: ClockCounterClockwiseIcon,
+  combat: ShieldChevronIcon,
   boards: SquaresFourIcon,
   quests: ScrollIcon,
   catalog: PackageIcon,

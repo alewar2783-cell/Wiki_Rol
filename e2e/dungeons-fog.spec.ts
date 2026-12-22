@@ -39,6 +39,7 @@ async function createDungeon(gm: Page, name: string): Promise<string> {
   await gm.goto("/w/eldoria/mazmorras");
   // (con la página ya lista: escribir antes de hidratar se pierde)
   await gm.waitForLoadState("networkidle");
+  await gm.getByRole("button", { name: "Nueva mazmorra", exact: true }).click();
   const form = gm.getByRole("form", { name: "Nueva mazmorra" });
   await form.getByLabel("Nombre", { exact: true }).fill(name);
   await expect(form.getByLabel("Nombre", { exact: true })).toHaveValue(name);

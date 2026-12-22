@@ -1325,6 +1325,122 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"live_combat_inputs": {
+                  Row: {
+                    "created_at": string,"id": string,"kind": string,"participation_id": string,"payload": NonNullable<Json>,"playthrough_id": string,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"kind": string,"participation_id": string,"payload"?: NonNullable<Json>,"playthrough_id": string,"world_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"kind"?: string,"participation_id"?: string,"payload"?: NonNullable<Json>,"playthrough_id"?: string,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "live_combat_inputs_participation_id_fkey"
+      columns: ["participation_id"]
+isOneToOne: false
+      referencedRelation: "participations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "live_combat_inputs_playthrough_id_fkey"
+      columns: ["playthrough_id"]
+isOneToOne: false
+      referencedRelation: "playthroughs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "live_combat_inputs_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"live_combat_undos": {
+                  Row: {
+                    "combat_id": string,"id": number,"label": string,"state": NonNullable<Json>,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "combat_id": string,"id"?: never,"label": string,"state": NonNullable<Json>,"world_id": string
+                  }
+                  Update: {
+                    "combat_id"?: string,"id"?: never,"label"?: string,"state"?: NonNullable<Json>,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "live_combat_undos_combat_id_fkey"
+      columns: ["combat_id"]
+isOneToOne: false
+      referencedRelation: "live_combats"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "live_combat_undos_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"live_combat_views": {
+                  Row: {
+                    "participation_id": string,"playthrough_id": string,"view": NonNullable<Json>,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "participation_id": string,"playthrough_id": string,"view": NonNullable<Json>,"world_id": string
+                  }
+                  Update: {
+                    "participation_id"?: string,"playthrough_id"?: string,"view"?: NonNullable<Json>,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "live_combat_views_participation_id_fkey"
+      columns: ["participation_id"]
+isOneToOne: true
+      referencedRelation: "participations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "live_combat_views_playthrough_id_fkey"
+      columns: ["playthrough_id"]
+isOneToOne: false
+      referencedRelation: "playthroughs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "live_combat_views_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"live_combats": {
+                  Row: {
+                    "created_at": string,"id": string,"playthrough_id": string,"state": NonNullable<Json>,"status": string,"updated_at": string,"version": number,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"playthrough_id": string,"state": NonNullable<Json>,"status"?: string,"updated_at"?: string,"version"?: number,"world_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"playthrough_id"?: string,"state"?: NonNullable<Json>,"status"?: string,"updated_at"?: string,"version"?: number,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "live_combats_playthrough_id_fkey"
+      columns: ["playthrough_id"]
+isOneToOne: false
+      referencedRelation: "playthroughs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "live_combats_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"map_fog": {
                   Row: {
                     "cell": number,"cols": number,"map_id": string,"mask": string,"playthrough_id": string,"rows": number,"updated_at": string,"updated_by": string | null,"world_id": string
@@ -3413,6 +3529,9 @@ isOneToOne: false
               "deleted_at": string,"id": string,"name": string,"purge_at": string
             }[]
                            },
+"live_combat_apply_views":
+{ Args: { "p_playthrough_id": string,"p_views": Json,"p_world_id": string }; Returns: undefined
+                           },
 "make_event_common":
 { Args: { "p_event_id": string }; Returns: number
                            },
@@ -3787,6 +3906,9 @@ isOneToOne: false
 "save_item_to_catalog":
 { Args: { "p_item_id": string }; Returns: string
                            },
+"save_live_combat":
+{ Args: { "p_consumed"?: (string)[],"p_id": string,"p_pop"?: number,"p_state": Json,"p_status": string,"p_undo"?: string,"p_version": number,"p_views": Json }; Returns: number
+                           },
 "save_mini_as_model":
 { Args: { "p_sheet_id": string }; Returns: string
                            },
@@ -3821,6 +3943,9 @@ isOneToOne: false
 { Args: { "p_as_participation"?: string,"p_limit"?: number,"p_query": string,"p_world_id": string }; Returns: {
               "block_id": string,"crumbs": Json,"icon": string,"kind": string,"page_id": string,"rank": number,"snippet": string,"title": string
             }[]
+                           },
+"send_combat_input":
+{ Args: { "p_kind": string,"p_participation_id": string,"p_payload"?: Json }; Returns: undefined
                            },
 "send_sheet_item":
 { Args: { "p_item_id": string,"p_quantity": number,"p_to_sheet_id": string }; Returns: string
@@ -4225,6 +4350,9 @@ isOneToOne: false
                            },
 "start_game_session":
 { Args: { "p_folder_position"?: string,"p_page_position"?: string,"p_playthrough_id": string,"p_title"?: string,"p_world_id": string }; Returns: string
+                           },
+"start_live_combat":
+{ Args: { "p_playthrough_id": string,"p_state": Json,"p_views": Json }; Returns: string
                            },
 "status_config_for_viewer":
 { Args: { "p_config": Json,"p_sheet_id": string,"p_viewer": string }; Returns: Json

@@ -25,6 +25,7 @@ export type PanelKind =
   | "request"
   | "session"
   | "simulator"
+  | "combat"
   | "bestiary"
   | "settings"
   | "calendars"
@@ -58,6 +59,7 @@ const STATIC: Record<string, PanelKind> = {
   diario: "journal",
   solicitudes: "requests",
   simulador: "simulator",
+  combate: "combat",
   bestiario: "bestiary",
   ajustes: "settings",
   "ajustes/calendarios": "calendars",

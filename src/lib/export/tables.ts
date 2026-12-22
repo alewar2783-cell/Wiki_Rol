@@ -87,6 +87,7 @@ export const EXPORT_TABLES: ExportTable[] = [
   pk("board_edges"),
   pk("bestiary_pieces"),
   pk("bestiary_recipes"),
+  pk("live_combats"),
 ];
 
 /** Tablas con `world_id` que NO salen: registros internos, avisos, invitaciones. */
@@ -98,6 +99,10 @@ export const EXCLUDED_TABLES: string[] = [
   "map_fog_events",
   "dungeon_events",
   "roll_events",
+  // Combate en vivo: copias recortadas para cada jugador, mensajes de paso y «Deshacer» (la pelea sí sale)
+  "live_combat_views",
+  "live_combat_inputs",
+  "live_combat_undos",
   "block_search",
   // Registro técnico para deshacer importaciones: guarda valores anteriores, no datos de la ficha
   "sheet_imports",
