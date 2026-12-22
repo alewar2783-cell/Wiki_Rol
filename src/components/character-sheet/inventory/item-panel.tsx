@@ -99,7 +99,11 @@ export function ItemPanel({
       </header>
       {data}
       {page}
-      {actions && <div className="flex flex-wrap items-center gap-x-3 gap-y-2">{actions}</div>}
+      {actions && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pointer-coarse:[&_button]:min-h-11">
+          {actions}
+        </div>
+      )}
     </aside>
   );
 }

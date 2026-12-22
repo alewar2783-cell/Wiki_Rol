@@ -554,37 +554,6 @@ function ResourceControl({
           )}
         </div>
       )}
-      {canEdit && open && (
-        <ResourceDelta
-          label={field.label}
-          current={current}
-          step={field.config.step ?? 1}
-          layoutId={layoutId}
-          fieldKey={field.key}
-          onApply={(value) => actions.onChange(field.id, { current: value })}
-          extra={
-            canManage && (
-              <button
-                type="button"
-                aria-expanded={settings}
-                aria-label={es.sheets.bar.editNamed(field.label)}
-                onClick={() => setSettings(!settings)}
-                className="btn btn-sm btn-quiet ml-auto h-[26px]"
-              >
-                {es.sheets.bar.edit}
-              </button>
-            )
-          }
-        />
-      )}
-      {canManage && open && settings && (
-        <BarSettings
-          key={`${field.label}:${field.config.color ?? ""}:${way}:${max ?? ""}`}
-          field={field}
-          onClose={() => setSettings(false)}
-          actions={actions}
-        />
-      )}
       {way === "pips" && limit > 0 && (
         <div className="flex flex-wrap gap-1">
           {Array.from({ length: Math.min(limit, MAX_PIPS) }, (_, index) => {
@@ -602,11 +571,44 @@ function ResourceControl({
                     current: on && index + 1 === current ? index : index + 1,
                   })
                 }
-                className={`border-wiki-border size-4 rounded-full border ${on ? "bg-wiki-accent" : "bg-wiki-bg"}`}
+                className="border-wiki-border bg-wiki-bg size-4 rounded-full border"
+                style={on ? { background: color } : undefined}
               />
             );
           })}
         </div>
+      )}
+      {canEdit && open && (
+        <ResourceDelta
+          label={field.label}
+          current={current}
+          step={field.config.step ?? 1}
+          layoutId={layoutId}
+          fieldKey={field.key}
+          onApply={(value) => actions.onChange(field.id, { current: value })}
+          extra={
+            canManage && (
+              <button
+                type="button"
+                aria-expanded={settings}
+                aria-label={es.sheets.bar.editNamed(field.label)}
+                title={es.sheets.bar.editNamed(field.label)}
+                onClick={() => setSettings(!settings)}
+                className="text-wiki-muted hover:text-wiki-text hover:bg-wiki-hover aria-expanded:bg-wiki-selected rounded-wiki ml-auto grid size-[26px] place-items-center pointer-coarse:size-11"
+              >
+                <SlidersHorizontalIcon size={15} aria-hidden />
+              </button>
+            )
+          }
+        />
+      )}
+      {canManage && open && settings && (
+        <BarSettings
+          key={`${field.label}:${field.config.color ?? ""}:${way}:${max ?? ""}`}
+          field={field}
+          onClose={() => setSettings(false)}
+          actions={actions}
+        />
       )}
       {display.kind === "error" && <FieldError message={display.message} />}
     </div>

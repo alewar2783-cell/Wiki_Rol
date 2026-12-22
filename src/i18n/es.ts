@@ -1213,7 +1213,6 @@ QUÉ NO HACER
         link: "Enlace",
         gm: "GM",
       },
-      edit: "Cambiar",
       editNamed: (name: string) => `Cambiar la barra ${name}`,
       removeConfirm: (name: string) => `¿Quitar la barra ${name} de esta ficha?`,
       close: "Cerrar",

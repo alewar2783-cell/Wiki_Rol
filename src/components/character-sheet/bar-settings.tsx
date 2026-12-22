@@ -24,7 +24,7 @@ export function ColorDots({
 }) {
   const t = es.sheets.bar;
   return (
-    <div role="group" aria-label={t.color} className="flex flex-wrap gap-1">
+    <div role="group" aria-label={t.color} className="flex flex-wrap">
       {BAR_COLORS.map((color) => (
         <button
           key={color}
@@ -33,7 +33,7 @@ export function ColorDots({
           aria-label={t.colors[color]}
           title={t.colors[color]}
           onClick={() => onChange(color)}
-          className="hover:bg-wiki-hover aria-pressed:border-wiki-text grid size-7 place-items-center rounded-full border border-transparent pointer-coarse:size-11"
+          className="hover:bg-wiki-hover aria-pressed:border-wiki-text grid size-[27px] place-items-center rounded-full border border-transparent pointer-coarse:size-11"
         >
           <span
             aria-hidden

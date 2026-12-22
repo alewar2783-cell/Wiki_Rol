@@ -200,10 +200,9 @@ export function ActiveEffects({
           aria-label={t.editing(editing.name)}
           className="border-wiki-glass-line bg-wiki-bg/35 flex flex-col gap-2 rounded-[10px] border p-2.5"
         >
+          <span className="text-[13px] font-bold break-words">{editing.name}</span>
           <div className="flex items-center gap-1">
-            <span className="mr-auto min-w-0 text-[13px] font-bold break-words">
-              {editing.name}
-            </span>
+            <span className="text-wiki-muted mr-auto text-xs">{t.form.duration}</span>
             {editing.durationKind === "rest" ? (
               <span className="text-wiki-muted text-xs">{t.untilRest}</span>
             ) : (
