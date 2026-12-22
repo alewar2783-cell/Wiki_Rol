@@ -18,6 +18,7 @@ import MapPage from "@/app/w/[worldSlug]/mapas/[mapId]/page";
 import MapsPage from "@/app/w/[worldSlug]/mapas/page";
 import LiveCombatPage from "@/app/w/[worldSlug]/combate/page";
 import MusicPage from "@/app/w/[worldSlug]/musica/page";
+import RoulettePage from "@/app/w/[worldSlug]/ruleta/page";
 import DungeonPage from "@/app/w/[worldSlug]/mazmorras/[dungeonId]/page";
 import DungeonsPage from "@/app/w/[worldSlug]/mazmorras/page";
 import QuestsPage from "@/app/w/[worldSlug]/misiones/page";
@@ -84,6 +85,8 @@ export function panelElement(worldSlug: string, route: PanelRoute): ReactNode {
       return <LiveCombatPage {...world} />;
     case "music":
       return <MusicPage {...world} />;
+    case "roulette":
+      return <RoulettePage {...world} />;
     case "bestiary":
       return <BestiaryPage {...world} />;
     case "settings":

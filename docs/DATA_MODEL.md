@@ -576,6 +576,18 @@ Migración `supabase/migrations/20261226120000_live_combat.sql`; pruebas `supaba
 - **Exportación:** sale `live_combats`; las otras tres son de paso y no se exportan.
 - **Volver atrás la migración:** los `drop` están al principio del archivo. Se pierden las peleas guardadas y nada más.
 
+### 3.9i Ruleta
+
+Migración `supabase/migrations/20261227120000_roulette.sql`; pruebas `supabase/tests/roulette.test.sql`. Permisos: PERMISSIONS §3.16.
+
+| Tabla | Qué guarda |
+|---|---|
+| `roulette_skills` | El catálogo del mundo: `key` (el id del archivo: volver a cargarlo actualiza), `game`, `name`, `rank` (F a SS) y `data` con el resto. |
+| `roulette_states` | Por partida: `version` (sube con cada guardado) y `state` (jsonb: bolsa, Pity, historial, dueños, probabilidades y turno; su forma está en `src/lib/roulette/desk.ts`). |
+| `roulette_views` | Lo que ve cada jugador, ya recortado: una fila por participación. Solo se toca si cambió. |
+
+El catálogo es aparte de `world_abilities` porque de ese un jugador recibe las habilidades públicas.
+
 ### 3.10 Calendarios y líneas de tiempo
 
 **`calendars`** (T-01, hecho en F11a) — `id`, `world_id`, `name` (1–60), `epoch_day bigint` (número de día del primer día del año interno 1), `config jsonb` (hasta 20 000 caracteres), `is_default` (uno solo por mundo), `created_at`, `updated_at`. Con auditoría.
