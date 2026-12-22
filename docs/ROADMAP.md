@@ -88,6 +88,7 @@ A futuro: **varios DM por mundo** (hoy el índice `world_members_one_gm` lo impi
 | **Menos minutos de CI:** un PR que solo toca `docs/` ya no los gasta | 91 | 2026-12-19 |
 | **Bestiario por piezas, PR 1 de 2** (pedido 2026-12-21): piezas propias, armador, combinaciones y grupos, y «Probar en el Simulador». Falta: «Poner en la partida» | _(en su rama)_ | 2026-12-21 |
 | **Combate en vivo** (pedido 2026-12-21): el GM lleva la pelea y cada jugador juega desde su celular; migración `20261226120000` | _(en su rama)_ | 2026-12-22 |
+| **Música** (pedido 2026-12-22): escenas, mezcla y efectos para el GM, con su carpeta de la PC (nada se sube) y música libre de Incompetech | _(en su rama)_ | 2026-12-22 |
 
 ---
 
