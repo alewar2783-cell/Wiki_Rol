@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { recipeSchema } from "@/lib/bestiary/schema";
 import {
   MAX_DUNGEON_DESCRIPTION,
   MAX_DUNGEON_NAME,
@@ -82,6 +83,8 @@ export const pinInput = z
     target_floor_id: id.nullable(),
     /** Si los jugadores ven el pin (etapa 3). Ausente: no se toca al editar y es falso al crear. */
     player_visible: z.boolean().optional(),
+    /** La criatura de un enemigo. Ausente: no se toca al editar y queda sin criatura al crear. */
+    beast: recipeSchema.nullable().optional(),
   })
   .refine((pin) => (pin.dx === null) === (pin.dy === null), {
     message: "dx y dy van los dos o ninguno",
@@ -90,6 +93,10 @@ export const pinInput = z
   .refine((pin) => pin.target_floor_id === null || pin.kind === "stairs", {
     message: "Solo una escalera puede llevar a otro piso",
     path: ["target_floor_id"],
+  })
+  .refine((pin) => !pin.beast || pin.kind === "enemy", {
+    message: "Solo un enemigo puede ser una criatura del bestiario",
+    path: ["beast"],
   });
 export type PinInput = z.infer<typeof pinInput>;
 

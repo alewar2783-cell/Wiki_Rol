@@ -6,6 +6,7 @@ import { BandaidsIcon } from "@/components/icons/bandaids";
 import { CheckIcon } from "@/components/icons/check";
 import { EyeIcon } from "@/components/icons/eye";
 import { EyeSlashIcon } from "@/components/icons/eye-slash";
+import { InfoIcon } from "@/components/icons/info";
 import { PlusIcon } from "@/components/icons/plus";
 import { SwordIcon } from "@/components/icons/sword";
 import { IconButton } from "@/components/shell/ui";
@@ -18,6 +19,7 @@ import { Catalog, type Incoming } from "./catalog";
 import { Avatar, Count, list, Note } from "./parts";
 
 const t = es.liveCombat.setup;
+const rt = es.liveCombat.room;
 type Enemy = Incoming & { key: string; hidden: boolean };
 
 /** Armar la pelea: quiénes van del grupo y contra quiénes. */
@@ -30,7 +32,7 @@ export function Setup({
   desk: CombatDesk;
   onStart: (fighters: FighterInput[]) => Promise<boolean>;
 }) {
-  const { past } = desk;
+  const { past, room } = desk;
   // Cada personaje, su color: así se distinguen de un vistazo
   const party = desk.party.map((one, index) => ({
     ...one,
@@ -40,7 +42,9 @@ export function Setup({
   const [out, setOut] = useState(
     () => new Set(party.filter((one) => !one.hasPlayer).map((one) => one.participationId)),
   );
-  const [enemies, setEnemies] = useState<Enemy[]>([]);
+  const [enemies, setEnemies] = useState<Enemy[]>(() =>
+    (room?.enemies ?? []).map((one) => ({ ...one, key: crypto.randomUUID() })),
+  );
   const [starting, setStarting] = useState(false);
 
   const going = party.filter((one) => !out.has(one.participationId));
@@ -154,6 +158,34 @@ export function Setup({
           </div>
           <div>
             <h2 className="mb-1 text-lg font-bold">{t.enemies}</h2>
+            {room && (
+              <div className="mb-2 flex flex-col gap-1.5">
+                <Note icon={InfoIcon}>
+                  <span className="min-w-0 flex-1">
+                    {[
+                      room.enemies.length > 0
+                        ? rt.from(room.origin.room)
+                        : rt.empty(room.origin.room),
+                      ...(enemies.some((one) => one.hidden) ? [rt.hidden] : []),
+                      ...room.guessed.map(([name, beast]) => rt.guessed(name, beast)),
+                      ...(room.unknown.length > 0 ? [rt.unknown(list(room.unknown))] : []),
+                    ].join(" ")}
+                  </span>
+                </Note>
+                {enemies.some((one) => one.hidden) && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEnemies((current) => current.map((one) => ({ ...one, hidden: false })))
+                    }
+                    className="btn btn-sm self-start max-md:h-11"
+                  >
+                    <EyeIcon size={16} />
+                    {rt.showAll}
+                  </button>
+                )}
+              </div>
+            )}
             {enemies.length === 0 && <p className="text-wiki-muted text-sm">{t.noEnemies}</p>}
             <ul className="divide-wiki-line divide-y">
               {enemies.map(({ key, fighter, count, hidden }) => (

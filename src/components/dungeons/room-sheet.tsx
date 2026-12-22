@@ -160,6 +160,7 @@ function pinName(pin: Pin): string {
   const { target } = pin;
   return (
     pin.label ||
+    pin.beast?.name ||
     (target.kind === "page" ? target.title : target.kind === "floor" ? target.floorName : "") ||
     t.pinKinds[pin.kind]
   );

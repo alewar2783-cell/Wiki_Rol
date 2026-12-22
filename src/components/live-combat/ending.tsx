@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { BandaidsIcon } from "@/components/icons/bandaids";
 import { BedIcon } from "@/components/icons/bed";
+import { CastleTurretIcon } from "@/components/icons/castle-turret";
 import { CheckIcon } from "@/components/icons/check";
 import { SwordIcon } from "@/components/icons/sword";
 import { es } from "@/i18n/es";
@@ -26,7 +27,8 @@ export function Ending({
   fight: Fight;
   summary: Summary;
   live: LiveCombat;
-  onClosed: () => void;
+  /** `next`: a dónde ir; null, a armar otra. */
+  onClosed: (next: string | null) => void;
 }) {
   const [busy, setBusy] = useState(false);
   const { count } = es.liveCombat;
@@ -54,11 +56,12 @@ export function Ending({
       for (const row of f.summary.party) if (row.pj) row.hp = row.max;
     });
   };
-  const again = async () => {
+  const { origin } = fight;
+  const close = async (next: string | null) => {
     setBusy(true);
     const closed = await live.close();
     setBusy(false);
-    if (closed) onClosed();
+    if (closed) onClosed(next);
   };
 
   return (
@@ -83,6 +86,9 @@ export function Ending({
           <span className="min-w-0 flex-1">{t.rested}</span>
         </Note>
       )}
+      {origin && (
+        <p className="text-wiki-muted text-sm">{es.liveCombat.room.closes(origin.room)}</p>
+      )}
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
@@ -97,12 +103,27 @@ export function Ending({
         <button
           type="button"
           disabled={busy}
-          onClick={() => void again()}
+          onClick={() => void close(null)}
           className={`btn btn-lg max-md:w-full ${summary.rested ? "btn-primary" : ""}`}
         >
           <SwordIcon size={18} />
           {t.again}
         </button>
+        {origin && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() =>
+              void close(
+                `/w/${worldSlug}/mazmorras/${origin.dungeonId}?piso=${origin.floorId}&sala=${origin.roomId}`,
+              )
+            }
+            className="btn btn-lg max-md:w-full"
+          >
+            <CastleTurretIcon size={18} />
+            {es.liveCombat.room.back}
+          </button>
+        )}
       </div>
     </section>
   );
