@@ -1126,7 +1126,7 @@ QUÉ NO HACER
     templates: {
       title: "De ficha",
       intro:
-        "Cada personaje nuevo recibe la ficha de la plantilla predeterminada. Cambiar una plantilla no toca las fichas que ya existen: se aplica aparte, después de mirar qué cambia.",
+        "Cada personaje nuevo recibe la ficha de la plantilla predeterminada. Cambiar una plantilla no toca las fichas que ya existen, salvo que lo elijas al guardar o al tocar «Aplicar a fichas».",
       isDefault: "Predeterminada",
       makeDefault: "Usar por defecto",
       duplicate: "Duplicar",

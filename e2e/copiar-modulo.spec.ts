@@ -66,7 +66,9 @@ test("el GM copia un módulo a otra plantilla, y se guarda recién con «Guardar
   await expect(aguante(target)).toHaveCount(0);
   await copy();
   await row(target).getByRole("button", { name: "Guardar plantilla" }).click();
-  await expect(row(target).getByText("Guardado. Las fichas no cambian")).toBeVisible();
+  await expect(
+    row(target).getByText("Guardado. Solo cambia en las mini-fichas nuevas"),
+  ).toBeVisible();
   await open(target);
   await expect(aguante(target).getByLabel("Fórmula de Coraza", { exact: true })).toHaveValue(
     "@vida_2 + @temple_raro",
