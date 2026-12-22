@@ -4,15 +4,13 @@ Para Tamara y su Claude. Antes: [COLABORAR.md](COLABORAR.md) (instalar y publica
 
 ## Cómo está todo
 - La web tiene todo hasta el PR 122. En producción están las migraciones hasta `20261224150000`.
-- Queda **un PR de código abierto: [123](https://github.com/alewar2783-cell/Wiki_Rol/pull/123)**, en borrador, con una migración **sin aplicar**.
+- Queda **un PR de código abierto: [123](https://github.com/alewar2783-cell/Wiki_Rol/pull/123)**, listo para publicar, con una migración **sin aplicar**.
 - Los jugadores entran el 2027-01-01.
 
 ## Qué hacer, en orden
 
-### 1. Terminar el Bestiario (PR 123)
-Rama `claude/bestiario-piezas-e4c4b0`. La descripción del PR dice qué está hecho, qué falta y cómo probarlo. En corto:
-1. `pnpm verificar --e2e canary,bestiary,combat-compare` en verde.
-2. Sacarlo de borrador y avisarle al dueño. Él hace el respaldo, aplica `20261225120000_bestiary.sql` y mergea.
+### 1. Publicar el Bestiario (PR 123)
+Rama `claude/bestiario-piezas-e4c4b0`. Terminado y verificado en local (pgTAP y 17 e2e en verde). Falta el dueño: OK, respaldo, `--dry-run`, aplicar `20261225120000_bestiary.sql` y recién después mergear. Mientras tanto se puede avanzar con la ficha, **sin migraciones**.
 
 **Ninguna otra migración** hasta que esa esté aplicada.
 
