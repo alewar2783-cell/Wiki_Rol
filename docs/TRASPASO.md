@@ -3,38 +3,39 @@
 Para Tamara y su Claude. Antes: [COLABORAR.md](COLABORAR.md) (instalar y publicar) y [AGENTS.md](../AGENTS.md) (reglas).
 
 ## Cómo está todo
-- La web tiene todo hasta el PR 135, y la base real, las migraciones hasta `20261228120000`. No quedan PR de código abiertos.
+- `main` tiene todo hasta el PR 141 (migración `20261229130000`). No quedan PR de código abiertos; las plantillas están en marcha.
 - Ya se publicó, a partir de `tamara/v4-todo`: el rediseño v3 ([128](https://github.com/alewar2783-cell/Wiki_Rol/pull/128)), la ficha ([129](https://github.com/alewar2783-cell/Wiki_Rol/pull/129)), las categorías y usos de los objetos ([130](https://github.com/alewar2783-cell/Wiki_Rol/pull/130)) y «Agregar dato» con los datos faltantes en 0 ([131](https://github.com/alewar2783-cell/Wiki_Rol/pull/131)).
 - Los jugadores entran el 2027-01-01.
 
-## Tamara: lo que falta de su rediseño
+## Tamara: en marcha
 
-**Seguir desde `claude/fichas-v4`, no desde `tamara/v4-todo`.** Es la misma rama con los arreglos posteriores de la ficha. Su [traspaso](https://github.com/alewar2783-cell/Wiki_Rol/blob/claude/fichas-v4/docs/TRASPASO-TAMARA.md) y su [plan de plantillas](https://github.com/alewar2783-cell/Wiki_Rol/blob/claude/fichas-v4/docs/PLAN-PLANTILLAS.md) están ahí; de ese traspaso, lo de la ficha ya está hecho.
+Actualizado el 2026-12-22 a la noche.
 
-```bash
-git fetch
-git switch -c tamara/v5 origin/claude/fichas-v4
-git merge origin/main
-```
+| Qué | Estado | Migración |
+|---|---|---|
+| Páginas ([136](https://github.com/alewar2783-cell/Wiki_Rol/pull/136)), Lienzo ([137](https://github.com/alewar2783-cell/Wiki_Rol/pull/137)) y Ajustes ([138](https://github.com/alewar2783-cell/Wiki_Rol/pull/138)) | Publicado | No |
+| Al guardar una plantilla de ficha a veces no se ve el aviso «Guardado» | Corregido; sale con Plantillas 1. No pierde datos | No |
+| **Plantillas de ficha:** pantalla nueva, dónde aplicar los cambios, copiar módulos, exportar e importar | Terminado, rama `claude/plantillas-fichas`, con PR. **Se mergea primero** | No |
+| **Plantillas de página:** editarlas, tipo y dónde aplicar los cambios | Terminado, rama `claude/plantillas-paginas`, con PR. Se mergea segundo; **espera el OK del dueño a sus migraciones** | **Sí, dos:** `20261230120000` y `20261230130000` |
+| Mapas: error al borrar una partida | [Diagnóstico y propuesta](superpowers/plans/2026-12-22-mapas-borrar-partida.md) listos, sin ejecutar. **Autorizado por el dueño (22/12): opción A**, lo hace Tamara | Sí, una: `20261231120000` |
 
-El 22 a la tarde ese merge no daba conflictos. Trae los PR 130 a 135, que esa rama todavía no tiene.
+- **Cuándo mergear:** cuando el PR lo diga y sus controles estén en verde. Las ramas de plantillas pueden tener trabajo a medias. Vercel publica solo con cada merge.
+- **Plantillas:** Tamara aprobó el [plan](PLAN-PLANTILLAS.md) y pidió que entre todo antes del 2027-01-01. Al guardar una plantilla se va a preguntar si el cambio va solo a las tarjetas nuevas o también a las que ya existen.
+- **Las migraciones de plantillas** adelantan la decisión 9 del plan, que las dejaba para después del 1/1. Si el dueño prefiere esperar, que lo diga: las demás partes salen igual.
 
-En orden, **un PR por punto**, cada uno en su rama desde `main` y solo con lo suyo:
+### Lo que puede ir haciendo Alejo
+1. **Hecho:** limitar quién puede crear mundos ([PR 141](https://github.com/alewar2783-cell/Wiki_Rol/pull/141), [guía](guias/crear-mundos.md)). Solo crea quien el administrador habilite en su panel.
+2. **En curso:** preparar la entrada del 2027-01-01. El recorrido de un jugador nuevo, en tamaño celular, pasó en local. Las primeras fichas reales ya están cargadas y asignadas. Falta probar el ingreso con Google de un jugador y la app instalada en un Android.
+3. **Sin contestar:** las decisiones 5, 6 y 7 del plan de plantillas, y si sus dos migraciones entran antes del 2027-01-01.
+4. **Contestado, mapas:** sí a la opción A, el arreglo y la limpieza única. El conteo de restos en la base real dio 0. Aplicarla ahí sigue pidiendo el OK del dueño, un respaldo y `--dry-run`.
 
-1. **Páginas** (galería o tabla, «Sin agrupar», lectura). Terminado, con sus e2e al día.
-2. **Lienzo** (arrastrar tarjetas desde el panel). Falta comprobar que una tarjeta repetida se mueva en vez de duplicarse, el celular, «Ver como…» y sumar un e2e de arrastre.
-3. **Ventana de Ajustes**, con campañas y partidas. Falla un e2e, el de la ventana que tiene que tomar la forma del tema. Falta terminar de mirarla en pantalla.
-4. **Plantillas:** solo está el plan. Antes de programarlo, mostrárselo al dueño.
-
-Al terminar cada uno, mirarlo también con un tema claro: nadie revisó el rediseño en temas claros.
-
-Hay tres ramas con un borrador que no está en `claude/fichas-v4`: `tamara/wip-ficha` (sus tres detalles ya se rehicieron), `tamara/wip-ajustes` y `tamara/e2e-al-dia`. Mirar las dos últimas antes de empezar los puntos 3 y 1.
+Mejor no tocar por ahora Ajustes, las plantillas ni el menú que crea tarjetas.
 
 ## Alejo y su Claude: publicado hoy
 
-Los tres puntos que estaban en marcha ya están en `main`: Ruleta ([133](https://github.com/alewar2783-cell/Wiki_Rol/pull/133)), el aviso de cambios de la ficha ([134](https://github.com/alewar2783-cell/Wiki_Rol/pull/134)) y «Poner en la partida» del Bestiario ([135](https://github.com/alewar2783-cell/Wiki_Rol/pull/135)). No queda nada en marcha.
+Los tres puntos que estaban en marcha ya están en `main`: Ruleta ([133](https://github.com/alewar2783-cell/Wiki_Rol/pull/133)), el aviso de cambios de la ficha ([134](https://github.com/alewar2783-cell/Wiki_Rol/pull/134)) y «Poner en la partida» del Bestiario ([135](https://github.com/alewar2783-cell/Wiki_Rol/pull/135)). Después salió Mazmorras con criaturas del Bestiario ([139](https://github.com/alewar2783-cell/Wiki_Rol/pull/139)).
 
-**Migraciones:** los puntos de Tamara no llevan ninguna; si aparece la necesidad, avisar antes de escribirla. La fecha tiene que ser posterior a `20261228120000`.
+**Migraciones:** de Tamara, las dos de plantillas de página y, si hay permiso, la de mapas. La próxima tiene que ser posterior a `20261229130000`.
 
 `src/i18n/es.ts` y `e2e/helpers.ts` los tocan los dos: unir `main` antes de abrir cada PR.
 
