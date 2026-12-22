@@ -22,7 +22,7 @@ export function DungeonCard({
       aria-label={label}
       className="border-wiki-glass-line bg-wiki-glass hover:border-wiki-glass-line-strong flex h-full flex-col overflow-hidden rounded-[var(--wiki-radius-panel)] border"
     >
-      <span aria-hidden className="bg-wiki-control block aspect-[4/3] p-2.5">
+      <span aria-hidden className="bg-wiki-control block aspect-[2/1] p-2.5 sm:aspect-[4/3]">
         {plan && <PlanDrawing plan={plan} />}
       </span>
       <span className="block px-3 pt-2.5 pb-3">
