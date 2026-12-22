@@ -1261,6 +1261,32 @@ QUÉ NO HACER
       seePreview: "Ver qué cambia",
       applyTo: (count: number) => (count === 1 ? "Aplicar a 1 ficha" : `Aplicar a ${count} fichas`),
     },
+    copyModule: {
+      open: "Copiar módulo de otra plantilla",
+      hint: "Trae una copia: la otra plantilla no cambia, y esta tampoco hasta que la guardes.",
+      template: "Plantilla de origen",
+      module: "Módulo para copiar",
+      choose: "Elegir…",
+      onlyOne: "No hay otras plantillas en este mundo.",
+      copy: "Copiar",
+      blocked: {
+        already: "ya está en esta plantilla",
+        notInMini: "una mini-ficha no lo lleva",
+      },
+      done: (label: string) => `«${label}» copiado al final. Falta guardar la plantilla.`,
+      renamed: (list: string) => `Claves cambiadas porque ya estaban usadas: ${list}.`,
+      missing: (list: string) =>
+        `El módulo usa campos que esta plantilla no tiene o tiene apagados: ${list}. Agrégalos o corrige las fórmulas y los efectos que los nombran.`,
+      listsStay:
+        "Los tipos, rarezas y categorías no se copian: son los de esta plantilla, más abajo.",
+      errors: {
+        already: "Ese módulo ya está en esta plantilla, y va una sola vez.",
+        notInMini: "Una mini-ficha no lleva mini-fichas.",
+        notFound: "Ese módulo ya no está en la otra plantilla.",
+        limits:
+          "No se puede copiar: el módulo tiene algo que no es válido o una fórmula muy larga.",
+      },
+    },
     hero: {
       player: "Personaje jugador",
       mini: "Mini-ficha",

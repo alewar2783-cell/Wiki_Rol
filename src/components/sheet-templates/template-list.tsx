@@ -263,6 +263,7 @@ export function TemplateList({
             key={`${template.id}:${template.version}`}
             worldSlug={worldSlug}
             template={template}
+            templates={templates}
             recipe={recipe}
             uses={uses}
             saved={saved}

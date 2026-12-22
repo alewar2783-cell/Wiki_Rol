@@ -1,16 +1,21 @@
+import { variableKey } from "@/engines/formula/parse";
 import { uniqueKey } from "@/lib/sheet/sheet";
 import type { ItemOptionColor } from "@/lib/sheets/option-colors";
 import { es } from "@/i18n/es";
 import {
   type ItemOptions,
   ABILITIES_MODULE,
+  IDENTITY_MODULE,
+  MINIS_MODULE,
   OBJECTS_MODULE,
   type SheetDefinition,
   sheetDefinitionSchema,
   type SheetFieldDefinition,
   type SheetFieldKind,
+  type SheetModuleDefinition,
   type StatusEffect,
 } from "@/lib/sheets/definition";
+import { definitionEffectTargets } from "@/lib/sheets/effects";
 
 // El borrador de un molde mientras el GM lo edita. Cada cambio devuelve un borrador nuevo.
 
@@ -245,4 +250,203 @@ export function setStatusEffects(
       return Object.keys(config).length > 0 ? { ...next, config } : next;
     }),
   );
+}
+
+// ---- Copiar un módulo de otra plantilla ----
+
+const UNIQUE_MODULES: readonly string[] = [
+  IDENTITY_MODULE,
+  OBJECTS_MODULE,
+  ABILITIES_MODULE,
+  MINIS_MODULE,
+];
+
+/** Por qué un módulo no se puede copiar: ya está (y es uno solo) o una mini-ficha no lo admite. */
+export type ModuleCopyBlock = "already" | "notInMini";
+
+export function moduleCopyBlock(
+  draft: SheetDefinition,
+  kind: "character" | "mini",
+  moduleKey: string,
+): ModuleCopyBlock | null {
+  if (kind === "mini" && moduleKey === MINIS_MODULE) return "notInMini";
+  const present = draft.modules.some((module) => module.key === moduleKey);
+  return present && UNIQUE_MODULES.includes(moduleKey) ? "already" : null;
+}
+
+export type ModuleCopy =
+  | {
+      ok: true;
+      draft: SheetDefinition;
+      /** Los campos que cambiaron de clave porque la suya ya estaba usada. */
+      renamed: { label: string; from: string; to: string }[];
+      /** De qué depende el módulo que esta plantilla no tiene (o tiene apagado). */
+      missing: { key: string; label: string }[];
+    }
+  | { ok: false; reason: ModuleCopyBlock | "notFound" | "limits" };
+
+/** Los nombres que ocupa un campo en las fórmulas: un recurso también define su máximo. */
+const namesOf = (field: Pick<SheetFieldDefinition, "key" | "kind">): string[] =>
+  field.kind === "resource" ? [field.key, `${field.key}_max`] : [field.key];
+
+// Lo mismo que reconoce el lector de fórmulas: @{Con espacios} y @clave
+const REFERENCE = /@\{([^}]*)\}|@([\p{L}_][\p{L}\p{N}_]*)/gu;
+
+function referencesIn(text: string): string[] {
+  return [...text.matchAll(REFERENCE)].map((match) => variableKey(match[1] ?? match[2] ?? ""));
+}
+
+function renameReferences(text: string, names: ReadonlyMap<string, string>): string {
+  return text.replace(REFERENCE, (all, braced?: string, plain?: string) => {
+    const next = names.get(variableKey(braced ?? plain ?? ""));
+    if (next === undefined) return all;
+    return braced === undefined ? `@${next}` : `@{${next}}`;
+  });
+}
+
+const notationOf = (field: SheetFieldDefinition): string =>
+  field.kind === "dice" && typeof field.default?.notation === "string"
+    ? field.default.notation
+    : "";
+
+/** Todo lo que un campo nombra de otros: en su fórmula, en su tirada y en sus efectos. */
+function referencesOf(field: SheetFieldDefinition) {
+  return {
+    formula: referencesIn(field.formula ?? ""),
+    dice: referencesIn(notationOf(field)),
+    effects: (field.config?.effects ?? []).map((effect) => effect.target),
+  };
+}
+
+function withRenamedReferences(
+  field: SheetFieldDefinition,
+  names: ReadonlyMap<string, string>,
+): SheetFieldDefinition {
+  const next = { ...field, key: names.get(field.key) ?? field.key };
+  if (field.formula) next.formula = renameReferences(field.formula, names);
+  const notation = notationOf(field);
+  if (notation) next.default = { ...field.default, notation: renameReferences(notation, names) };
+  if (field.config?.effects) {
+    next.config = {
+      ...field.config,
+      effects: field.config.effects.map((effect) => ({
+        ...effect,
+        target: names.get(effect.target) ?? effect.target,
+      })),
+    };
+  }
+  return next;
+}
+
+/** Lo que el módulo necesita y el borrador no le da. */
+function missingFor(
+  draft: SheetDefinition,
+  copied: SheetModuleDefinition,
+  source: SheetDefinition,
+): { key: string; label: string }[] {
+  // Los campos de un módulo apagado no llegan a la ficha; los del propio módulo cuentan siempre
+  const available = [
+    ...draft.modules.filter((module) => module.enabled !== false).flatMap((m) => m.fields),
+    ...copied.fields,
+  ];
+  const variables = new Set(
+    available
+      .filter((field) => !["text", "dice", "slot"].includes(field.kind))
+      .flatMap((field) => namesOf(field)),
+  );
+  const dice = new Set(available.filter((field) => field.kind === "dice").map((f) => f.key));
+  const targets = new Set(
+    definitionEffectTargets({
+      modules: [...draft.modules, { ...copied, enabled: true }],
+    }).map((target) => target.key),
+  );
+  const missing = new Set<string>();
+  for (const field of copied.fields) {
+    const used = referencesOf(field);
+    for (const key of used.formula) if (!variables.has(key)) missing.add(key);
+    for (const key of used.dice) if (!variables.has(key) && !dice.has(key)) missing.add(key);
+    for (const key of used.effects) if (!targets.has(key)) missing.add(key);
+  }
+  const labels = new Map(
+    source.modules
+      .flatMap((module) => module.fields)
+      .flatMap((field) => namesOf(field).map((name) => [name, field.label] as const)),
+  );
+  return [...missing].map((key) => ({ key, label: labels.get(key) ?? key }));
+}
+
+/**
+ * Copia un módulo de otra plantilla al final del borrador. Si una clave ya está usada, el campo
+ * recibe otra y lo que lo nombra dentro del módulo lo sigue. Lo que nombra de afuera se queda igual:
+ * si esta plantilla tiene ese campo, lo usa; si no, sale en `missing`.
+ */
+export function copyModule({
+  draft,
+  kind,
+  saved,
+  source,
+  moduleKey,
+}: {
+  draft: SheetDefinition;
+  /** De qué es la plantilla que se edita. */
+  kind: "character" | "mini";
+  /** Lo último que se guardó de ella: un campo que las fichas ya usan no puede volver con otro tipo. */
+  saved: SheetDefinition;
+  source: SheetDefinition;
+  moduleKey: string;
+}): ModuleCopy {
+  const original = source.modules.find((module) => module.key === moduleKey);
+  if (!original) return { ok: false, reason: "notFound" };
+  const block = moduleCopyBlock(draft, kind, moduleKey);
+  if (block) return { ok: false, reason: block };
+
+  const present = draft.modules.flatMap((module) => module.fields);
+  const occupied = new Set(present.flatMap(namesOf));
+  const savedKinds = new Map(
+    saved.modules.flatMap((module) => module.fields.map((field) => [field.key, field.kind])),
+  );
+  // Una clave nueva tampoco puede ser una que alguien ya nombra: pasaría a apuntar a otra cosa
+  const taken = [
+    ...occupied,
+    ...savedKinds.keys(),
+    ...original.fields.flatMap(namesOf),
+    ...[...present, ...original.fields].flatMap((field) =>
+      Object.values(referencesOf(field)).flat(),
+    ),
+  ];
+  const names = new Map<string, string>();
+  const renamed: { label: string; from: string; to: string }[] = [];
+  for (const field of original.fields) {
+    const savedKind = savedKinds.get(field.key);
+    const clashes =
+      namesOf(field).some((name) => occupied.has(name)) ||
+      (savedKind !== undefined && savedKind !== field.kind);
+    if (!clashes) continue;
+    let key = uniqueKey(field.key, taken);
+    while (namesOf({ ...field, key }).some((name) => taken.includes(name))) {
+      taken.push(key);
+      key = uniqueKey(field.key, taken);
+    }
+    const next = namesOf({ ...field, key });
+    namesOf(field).forEach((name, index) => names.set(name, next[index]!));
+    taken.push(...next);
+    renamed.push({ label: field.label, from: field.key, to: key });
+  }
+
+  const moduleKeys = draft.modules.map((module) => module.key);
+  const copied: SheetModuleDefinition = {
+    ...structuredClone(original),
+    key: moduleKeys.includes(original.key) ? uniqueKey(original.key, moduleKeys) : original.key,
+    fields: original.fields.map((field) => withRenamedReferences(structuredClone(field), names)),
+  };
+  // Se mira solo el módulo: lo que el borrador ya tenga por corregir no impide copiar
+  const identity = { key: IDENTITY_MODULE, label: "-", group: "hud" as const, fields: [] };
+  const alone = copied.key === IDENTITY_MODULE ? [copied] : [identity, copied];
+  if (issuesOf({ modules: alone }).length > 0) return { ok: false, reason: "limits" };
+  return {
+    ok: true,
+    draft: { ...draft, modules: [...draft.modules, copied] },
+    renamed,
+    missing: missingFor(draft, copied, source),
+  };
 }

@@ -30,6 +30,7 @@ import { parseNumberInput } from "@/lib/sheets/variables";
 import { TemplateStatusEffects } from "@/components/character-sheet/effects/status-effects";
 import { saveSheetTemplate } from "@/server/actions/sheet-templates";
 import type { SheetTemplate } from "@/server/queries/sheets";
+import { CopyModule } from "./copy-module";
 import {
   addField,
   addAbilitiesModule,
@@ -243,6 +244,7 @@ function AddField({
 export function TemplateEditor({
   worldSlug,
   template,
+  templates,
   recipe,
   uses,
   saved,
@@ -253,6 +255,8 @@ export function TemplateEditor({
   template: SheetTemplate;
   /** Cuántas fichas la usan. */
   uses: number;
+  /** Todas las del mundo: de las otras se pueden copiar módulos. */
+  templates: SheetTemplate[];
   /** La receta de efectos del mundo. */
   recipe: EffectRecipe;
   /** Se acaba de guardar. Lo recuerda la lista: guardar sube la versión y este editor nace de nuevo. */
@@ -713,6 +717,7 @@ export function TemplateEditor({
           <PlusIcon size={14} aria-hidden /> {t.addAbilities}
         </button>
       )}
+      <CopyModule draft={draft} template={template} templates={templates} onCopy={change} />
 
       <section aria-label={t.abilityCategories} className="flex flex-col gap-1">
         <h3 className="text-sm font-semibold">{t.abilityCategories}</h3>
