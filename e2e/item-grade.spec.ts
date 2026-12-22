@@ -79,7 +79,7 @@ test("el GM marca un tipo con categoría y Ana le pone 3,5 a su reliquia", async
   await openInventory(ana, lyra);
   const line = tab(ana)
     .getByRole("row")
-    .filter({ has: link(ana) });
+    .filter({ has: ana.getByRole("link", { name, exact: true }) });
   await expect(line.getByText(`${kind} 3,5`).filter({ visible: true })).toBeVisible();
 
   // En el celular, los usos y el tipo van debajo del nombre
@@ -87,7 +87,7 @@ test("el GM marca un tipo con categoría y Ana le pone 3,5 a su reliquia", async
   await openInventory(small, lyra);
   const smallLine = tab(small)
     .getByRole("row")
-    .filter({ has: link(small) });
+    .filter({ has: small.getByRole("link", { name, exact: true }) });
   await expect(smallLine.getByText("4 usos").filter({ visible: true })).toBeVisible();
   await expect(smallLine.getByText(`${kind} 3,5`).filter({ visible: true })).toBeVisible();
 
