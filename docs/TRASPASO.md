@@ -3,16 +3,13 @@
 Para Tamara y su Claude. Antes: [COLABORAR.md](COLABORAR.md) (instalar y publicar) y [AGENTS.md](../AGENTS.md) (reglas).
 
 ## Cómo está todo
-- La web tiene todo hasta el PR 122. En producción están las migraciones hasta `20261224150000`.
-- Queda **un PR de código abierto: [123](https://github.com/alewar2783-cell/Wiki_Rol/pull/123)**, listo para publicar, con una migración **sin aplicar**.
+- La web tiene todo hasta el PR 123, y la base real, las migraciones hasta `20261225120000`. No quedan PR de código abiertos.
 - Los jugadores entran el 2027-01-01.
 
 ## Qué hacer, en orden
 
-### 1. Publicar el Bestiario (PR 123)
-Rama `claude/bestiario-piezas-e4c4b0`. Terminado y verificado en local (pgTAP y 17 e2e en verde). Falta el dueño: OK, respaldo, `--dry-run`, aplicar `20261225120000_bestiary.sql` y recién después mergear. Mientras tanto se puede avanzar con la ficha, **sin migraciones**.
-
-**Ninguna otra migración** hasta que esa esté aplicada.
+### 1. Hecho: el Bestiario, primera parte
+Publicado el 2026-12-22 ([PR 123](https://github.com/alewar2783-cell/Wiki_Rol/pull/123)); su descripción explica cómo está armado y cómo probarlo. Falta que el dueño lo use y diga qué cambiar.
 
 ### 2. La ficha
 La lleva Tamara; desde esta PC no se tocó, para no pisarla. El dueño pidió sumar:
@@ -23,7 +20,7 @@ La lleva Tamara; desde esta PC no se tocó, para no pisarla. El dueño pidió su
 También quedó anotado: notas en capas dentro de objetos y habilidades (hoy solo en páginas de la wiki).
 
 ### 3. Bestiario, segundo PR: «Poner en la partida»
-Después de 1 y 2, porque crea mini-fichas. [Plan](superpowers/plans/2026-12-21-bestiario-por-piezas.md).
+Después de la ficha, porque crea mini-fichas. [Plan](superpowers/plans/2026-12-21-bestiario-por-piezas.md).
 
 ### 4. Combate en vivo
 Hay plan y mockup; **no hay código**. El dueño contestó las dudas, y el mockup ya las aplica, pero todavía tiene que probarlo y aprobarlo. [Plan y decisiones](superpowers/plans/2026-12-21-combate-en-vivo.md). Lleva migración, permisos y tiempo real, y cambia la vida de las fichas.
