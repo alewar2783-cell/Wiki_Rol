@@ -205,6 +205,20 @@ test("Ana escribe una nota y el GM la lee", async ({ browser }) => {
   const notes = ana.getByRole("tabpanel", { name: "Notas" });
   await notes.locator("[contenteditable=true]").last().click();
   await ana.keyboard.press("Control+End");
+  // (el editor se entera un instante después de que el cursor se movió: un Enter pegado partiría la
+  // nota donde cayó el clic. Una persona no llega a apretar tan rápido; el test, sí)
+  await expect
+    .poll(() =>
+      ana.locator("[contenteditable=true]:focus").evaluate((element) => {
+        const { state } = (
+          element as unknown as {
+            editor: { state: { selection: { to: number }; doc: { content: { size: number } } } };
+          }
+        ).editor;
+        return state.doc.content.size - 1 - state.selection.to;
+      }),
+    )
+    .toBe(0);
   await ana.keyboard.press("Enter");
   await expect(ana.locator("[contenteditable=true]:focus")).toHaveText("");
   await ana.keyboard.type(stamp);
