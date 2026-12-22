@@ -7,6 +7,8 @@ export type Card = {
   kind: PanelKind | "folder" | "collection";
   /** El id completo de una página (para pedir su grafo). */
   id?: string;
+  /** La página de una ficha de personaje: es lo que se pone en un lienzo. Solo le llega al GM. */
+  pageId?: string;
   /** Una línea chica debajo del nombre. */
   note?: string;
   /** El ícono propio de una página (una imagen o un símbolo). */

@@ -20,6 +20,7 @@ import type { Card } from "@/lib/panels/cards";
 import type { LooseExtras } from "@/lib/panels/loose";
 import { parsePanelHref, samePanel } from "@/lib/panels/routes";
 import { isWideScreen } from "@/lib/panels/sections";
+import { startCardDrag } from "@/lib/panels/drag";
 import { fold, sortTree } from "@/lib/panels/sort";
 import type { TreeNode } from "@/server/queries/pages";
 import { CardThumb, KIND_ICONS } from "./card-icon";
@@ -425,6 +426,7 @@ function Strip({ className, onExpand }: { className: string; onExpand: () => voi
           href={one.href}
           aria-label={one.title}
           title={one.title}
+          onDragStart={(event) => startCardDrag(event, one.href)}
           className={`hover:bg-wiki-hover rounded-wiki p-1 ${
             openNow.some((href) => samePanel(worldSlug, href, one.href))
               ? "ring-wiki-accent ring-2 ring-inset"
