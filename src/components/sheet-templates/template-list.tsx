@@ -15,6 +15,7 @@ import {
 import type { SheetTemplate, WorldSheetItem } from "@/server/queries/sheets";
 import { ApplyTemplateDialog } from "./apply-template-dialog";
 import type { EffectRecipe } from "@/lib/sheets/effects-recipe";
+import { TemplateFileTools } from "@/components/template-files/template-file-tools";
 import { TemplateEditor } from "./template-editor";
 
 /** «Nombre + Empezar desde + Crear»: un molde nuevo parte de otro del mismo tipo (el de personaje, también en blanco). */
@@ -203,6 +204,7 @@ export function TemplateList({
   return (
     <div className="flex flex-col gap-3">
       <p className="text-wiki-muted text-[12.5px]">{t.intro}</p>
+      <TemplateFileTools worldSlug={worldSlug} templates={templates} />
       {error && (
         <p role="alert" className="text-wiki-danger text-sm">
           {error}

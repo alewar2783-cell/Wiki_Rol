@@ -6390,4 +6390,85 @@ QUÉ NO HACER
       vinculo: "Vínculo",
     },
   },
+  // Exportar, importar y traer plantillas (Ajustes > Plantillas)
+  templateFiles: {
+    toolbar: "Llevar y traer plantillas",
+    export: "Exportar",
+    import: "Importar",
+    bring: "Traer de otro mundo mío",
+    exportTitle: "Exportar plantillas",
+    exportHint:
+      "Se baja un archivo con las plantillas elegidas. No lleva imágenes, el nombre del mundo ni nada de las fichas.",
+    choose: "Plantillas",
+    texts: "Incluir los textos ya escritos en los campos",
+    textsWarning:
+      "Revisa esos textos antes de compartirlos: pueden tener secretos o nombres de tu mundo.",
+    download: "Bajar archivo",
+    downloaded: "Listo: se bajó el archivo.",
+    importTitle: "Importar plantillas",
+    importHint: "Elige un archivo de plantillas. Antes de agregar nada, vas a ver qué trae.",
+    file: "Archivo de plantillas",
+    bringTitle: "Traer de otro mundo mío",
+    bringHint: "Se copian: el otro mundo no cambia.",
+    world: "Mundo",
+    noWorlds: "No diriges otro mundo que tenga plantillas.",
+    loading: "Buscando…",
+    review: "Ver qué entra",
+    reading: "Leyendo…",
+    previewTitle: "Qué va a entrar",
+    kinds: { character: "Ficha de personaje", mini: "Mini-ficha" },
+    summary: (kind: string, modules: number, fields: number) =>
+      `${kind} · ${modules} ${modules === 1 ? "módulo" : "módulos"}, ${fields} ${fields === 1 ? "campo" : "campos"}`,
+    renamed: (from: string) =>
+      `Ya hay una plantilla «${from}»: entra con otro nombre y no la reemplaza.`,
+    idle: (names: string) =>
+      `La receta de efectos de este mundo es otra. No van a funcionar los efectos de: ${names}.`,
+    bringsTexts: (names: string) => `Trae textos ya escritos en: ${names}.`,
+    list: (names: readonly string[]) =>
+      names.length > 8
+        ? `${names.slice(0, 8).join(", ")} y ${names.length - 8} más`
+        : names.join(", "),
+    wholeTemplate: "la plantilla",
+    unnamed: "Plantilla sin nombre",
+    removed: {
+      unknown: (where: string) => `Se quitaron datos desconocidos en: ${where}.`,
+      text: (where: string) => `No viene el texto ya escrito en: ${where}.`,
+      links: (where: string) =>
+        `Se quitaron imágenes, enlaces a páginas o identificadores en: ${where}.`,
+      color: (where: string) => `Se quitó un color que no es del tema en: ${where}.`,
+      default: (where: string) => `Se quitó un valor inicial que no corresponde en: ${where}.`,
+      minis: (where: string) => `Una mini-ficha no lleva mini-fichas. Se quitó: ${where}.`,
+    },
+    rejected: {
+      unknownType: "No entra: es un tipo de plantilla que esta versión no conoce.",
+      tooLarge: "No entra: tiene demasiados módulos o campos.",
+      invalid: "No entra: está incompleta o dañada.",
+      noMiniBase:
+        "No entra: este mundo no tiene ninguna plantilla de mini-ficha para partir de ella.",
+    },
+    invalidBecause: (detail: string) => `No entra: ${detail}`,
+    add: (count: number) => (count === 1 ? "Agregar 1 plantilla" : `Agregar ${count} plantillas`),
+    created: (names: string) => `Se agregó: ${names}.`,
+    failed: (names: string) => `No se pudo agregar: ${names}.`,
+    leftover: (names: string) => `Quedó a medio hacer, bórrala de la lista: ${names}.`,
+    back: "Volver",
+    cancel: "Cancelar",
+    close: "Cerrar",
+    problems: {
+      tooBig: "El archivo pesa demasiado (máximo 1 MB). Prueba con menos plantillas o sin textos.",
+      notJson: "No se pudo leer: no es un archivo de plantillas.",
+      notOurs: "Ese archivo no es de plantillas.",
+      newer: "El archivo es de una versión más nueva de la wiki.",
+      empty: "El archivo no trae ninguna plantilla.",
+      tooMany: "Son demasiadas: hasta 20 plantillas por vez.",
+    },
+    errors: {
+      unavailable: "Esto no está disponible.",
+      invalid: "Hay algo mal en lo que elegiste.",
+      nothing: "No hay ninguna plantilla para agregar.",
+      generic: "Algo falló. Prueba de nuevo.",
+      cannotExport: (name: string) =>
+        `«${name}» no se puede exportar: ábrela, revisa sus campos y guárdala.`,
+    },
+  },
 } as const;

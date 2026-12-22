@@ -31,6 +31,7 @@
 | Cambiar estructura de la ficha (campos propios) | ✅ | ✅ agrega, renombra y borra los suyos (R-05) | ❌ |
 | Cambiar campos del molde, ocultar campos y hacer público un módulo | ✅ | ❌ | ❌ |
 | Editar y aplicar moldes de ficha | ✅ | ❌ | ❌ |
+| Exportar, importar y traer plantillas de ficha entre mundos propios (`src/server/actions/template-files.ts`) | ✅ (con «Ver como…» se rechaza; el otro mundo tiene que ser suyo también) | ❌ (la misma respuesta que si no existiera) | ❌ |
 | Ver la ficha de otro jugador | ✅ | Solo sus módulos públicos | ❌ |
 | Crear, cambiar, equipar y borrar objetos de su ficha, y convertir monedas | ✅ | ✅ solo los de **su** ficha | ❌ |
 | Ver los objetos de otro jugador | ✅ | Solo si el módulo `objetos` es público, y nunca su página | ❌ |
