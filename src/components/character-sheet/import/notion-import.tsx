@@ -122,7 +122,7 @@ export function NotionImport({
   initialItems: NotionImportItem[];
   onClose: () => void;
   /** Obsidian: pasa el archivo de la ficha a la pantalla de importar la ficha (que muestra qué cambia). */
-  onSheet?: (fileText: string) => void;
+  onSheet?: (file: Record<string, unknown>) => void;
   /** Llegó por «Traer imágenes que faltan»: solo se ofrece sumar las imágenes a lo ya traído. */
   imagesOnly?: boolean;
 }) {
@@ -573,7 +573,7 @@ export function NotionImport({
 
   /** El archivo de la ficha, con el id de esta ficha, para la pantalla de importar la ficha. */
   function openSheet() {
-    if (built?.ficha && onSheet) onSheet(JSON.stringify(built.ficha, null, 2));
+    if (built?.ficha && onSheet) onSheet(built.ficha);
   }
 
   async function undoMove(moveId: string) {

@@ -15,7 +15,12 @@ import {
 // línea la marcan (y la vista previa bloqueará guardar hasta quitarla: todo o nada).
 
 /** Los campos que esta ficha deja importar (el armado del archivo y el validador usan la misma lista). */
-export type ImportTarget = { key: string; kind: ImportKind };
+export type ImportTarget = {
+  key: string;
+  kind: ImportKind;
+  /** Un dato numérico del molde que la ficha todavía no tiene. */
+  missing?: boolean;
+};
 
 export type ImportFatal =
   | "too_big"

@@ -2,7 +2,13 @@ import { describe, expect, test } from "vitest";
 import { es } from "@/i18n/es";
 import type { SheetField, SheetView } from "@/lib/sheets/variables";
 import { fieldValueSchema } from "@/lib/sheets/definition";
-import { buildSheetFile, importTargets, NotOwnerError, sheetFileText } from "./build-file";
+import {
+  buildSheetFile,
+  importTargets,
+  NotOwnerError,
+  sheetFileText,
+  withZeros,
+} from "./build-file";
 import { IMPORT_LIMITS, valueShapes } from "./format";
 import { importErrorMessage } from "./messages";
 import { splitText, toNotes } from "./split-notes";
@@ -438,5 +444,44 @@ describe("notas largas", () => {
       notas: "",
     };
     expect(parse(JSON.stringify(old)).ok).toBe(true);
+  });
+});
+
+describe("lo que un documento no trae entra en 0", () => {
+  const targets = importTargets([
+    field({ key: "altura", kind: "number" }),
+    field({ key: "peso", kind: "number", value: { number: 0 } }),
+    field({ key: "dano", kind: "dice", value: { notation: "" } }),
+    field({ key: "vida", kind: "resource", value: { current: null, max: null } }),
+    field({ key: "mana", kind: "resource", value: { current: null, max: 5 } }),
+    field({ key: "apodo", kind: "text" }),
+    field({ key: "propio", kind: "number", origin: "player" }),
+    field({ key: "calculado", kind: "number", formula: "1 + 1" }),
+    field({ key: "oculto", kind: "number", isHidden: true }),
+  ]);
+
+  test("solo los números, dados y barras del molde que están vacíos", () => {
+    expect(withZeros({ notas: [] }, targets)).toEqual({
+      notas: [],
+      valores: {
+        altura: { number: 0 },
+        dano: { notation: "0" },
+        vida: { current: 0, max: 0 },
+      },
+    });
+  });
+
+  test("lo que el documento trae manda", () => {
+    const file = withZeros({ valores: { altura: { number: 170 } } }, targets);
+    expect(file.valores).toMatchObject({ altura: { number: 170 }, dano: { notation: "0" } });
+  });
+
+  test("los ceros son valores válidos para la ficha", () => {
+    const parsed = parseAiResponse(
+      JSON.stringify(withZeros({ formato: "wikirol-ficha/1", ficha_id: SHEET_ID }, targets)),
+      { sheetId: SHEET_ID, targets },
+    );
+    expect(parsed.ok && parsed.value.values.filter((line) => line.invalid)).toEqual([]);
+    expect(parsed.ok && parsed.value.values).toHaveLength(3);
   });
 });
