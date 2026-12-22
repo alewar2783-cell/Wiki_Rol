@@ -425,7 +425,7 @@ async function SettingsContent({
           <TrashPeek worldSlug={world.slug} items={trashed} scopes={trashedScopes} />
           <section
             aria-label={es.trash.dangerZone}
-            className="mt-2 flex flex-col gap-1.5 rounded-[12px] border border-[color-mix(in_srgb,var(--wiki-danger)_40%,transparent)] px-3.5 py-3"
+            className="mt-2 flex flex-col gap-1.5 rounded-[min(12px,var(--wiki-radius-panel))] border border-[color-mix(in_srgb,var(--wiki-danger)_40%,transparent)] px-3.5 py-3"
           >
             <h4 className="t-label text-wiki-danger">{es.trash.dangerZone}</h4>
             <p className="text-wiki-muted text-[12.5px]">{es.trash.dangerHint}</p>

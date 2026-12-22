@@ -240,7 +240,7 @@ test("3 y 4. el límite de un espacio bloquea, el GM lo sube y aplicar el molde 
   const anillo = `Anillo ${run}`;
   await gm.goto("/w/eldoria/ajustes?s=moldes");
   await gm.waitForLoadState("networkidle");
-  const row = gm.getByRole("listitem").filter({ hasText: "Predeterminado" }).first();
+  const row = gm.getByRole("listitem").filter({ hasText: "Predeterminada" }).first();
   await row.getByRole("button", { name: /^Editar / }).click();
 
   const economy = row.getByRole("region", { name: "Módulo Economía" });
@@ -278,7 +278,7 @@ test("3 y 4. el límite de un espacio bloquea, el GM lo sube y aplicar el molde 
   await gm.waitForLoadState("networkidle");
   await applyDefaultTemplate(
     gm,
-    gm.getByRole("listitem").filter({ hasText: "Predeterminado" }).first(),
+    gm.getByRole("listitem").filter({ hasText: "Predeterminada" }).first(),
   );
 
   await openInventory(ana, lyra);
@@ -799,7 +799,7 @@ test("mover una moneda en el molde no le cambia el valor a otra", async ({ page 
   await signIn(page, "gm@wiki.local");
   await page.goto("/w/eldoria/ajustes?s=moldes");
   await page.waitForLoadState("networkidle");
-  const row = page.getByRole("listitem").filter({ hasText: "Predeterminado" }).first();
+  const row = page.getByRole("listitem").filter({ hasText: "Predeterminada" }).first();
   await row.getByRole("button", { name: /^Editar / }).click();
   const economy = row.getByRole("region", { name: "Módulo Economía" });
   await expect(economy.getByLabel("Valor de Cobre", { exact: true })).toHaveValue("1");

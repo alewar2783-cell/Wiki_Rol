@@ -180,7 +180,7 @@ test("el GM suma una moneda propia al molde y Ana la guarda y la convierte", asy
   const gm = await person(browser, "gm@wiki.local");
   await gm.goto("/w/eldoria/ajustes?s=moldes");
   await gm.waitForLoadState("networkidle");
-  const row = gm.getByRole("listitem").filter({ hasText: "Predeterminado" }).first();
+  const row = gm.getByRole("listitem").filter({ hasText: "Predeterminada" }).first();
   await row.getByRole("button", { name: /^Editar / }).click();
   const economy = row.getByRole("region", { name: "Módulo Economía" });
   await economy.getByLabel("Campo nuevo en Economía", { exact: true }).fill(coin);

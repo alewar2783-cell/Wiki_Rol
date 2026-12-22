@@ -266,7 +266,7 @@ test("El GM agrega Agilidad al molde, revisa la vista previa y la aplica", async
   await page.goto("/w/eldoria/ajustes?s=moldes");
 
   // El molde predeterminado es el de la ficha de Lyra. El nombre cambia en cada corrida.
-  const row = page.getByRole("listitem").filter({ hasText: "Predeterminado" }).first();
+  const row = page.getByRole("listitem").filter({ hasText: "Predeterminada" }).first();
   await row.getByRole("button", { name: /^Editar / }).click();
   await row.getByLabel("Nombre de la plantilla", { exact: true }).fill(`D&D ${stamp}`);
   const attributes = row.getByRole("region", { name: "Módulo Atributos" });
@@ -553,7 +553,7 @@ test("DoD Base: del unirse a la partida al molde aplicado", async ({ browser }) 
   // 7. El GM agrega un campo al molde, mira la vista previa, lo aplica y no se pisa ningún valor
   const destino = `Destino ${run}`;
   await gm.goto("/w/eldoria/ajustes?s=moldes");
-  const row = gm.getByRole("listitem").filter({ hasText: "Predeterminado" }).first();
+  const row = gm.getByRole("listitem").filter({ hasText: "Predeterminada" }).first();
   await row.getByRole("button", { name: /^Editar / }).click();
   const templateAttributes = row.getByRole("region", { name: "Módulo Atributos" });
   await templateAttributes.getByLabel("Campo nuevo en Atributos", { exact: true }).fill(destino);
@@ -561,7 +561,7 @@ test("DoD Base: del unirse a la partida al molde aplicado", async ({ browser }) 
   await row.getByRole("button", { name: "Guardar plantilla" }).click();
   await expect(row.getByText("Guardado. Las fichas no cambian")).toBeVisible();
   await gm.goto("/w/eldoria/ajustes?s=moldes");
-  const applyRow = gm.getByRole("listitem").filter({ hasText: "Predeterminado" }).first();
+  const applyRow = gm.getByRole("listitem").filter({ hasText: "Predeterminada" }).first();
   await applyRow.getByRole("button", { name: /^Aplicar .* a fichas$/ }).click();
   const dialog = applyRow.getByRole("group", { name: /^Aplicar / });
   await dialog.getByRole("button", { name: "Ver qué cambia" }).click();

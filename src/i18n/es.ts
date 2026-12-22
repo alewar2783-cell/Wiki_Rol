@@ -1086,7 +1086,7 @@ QUÉ NO HACER
       intro:
         "Cada personaje nuevo recibe la ficha de la plantilla predeterminada. Cambiar una plantilla no toca las fichas que ya existen: se aplica aparte, después de mirar qué cambia.",
       version: (version: number) => `versión ${version}`,
-      isDefault: "Predeterminado",
+      isDefault: "Predeterminada",
       makeDefault: "Usar por defecto",
       remove: "Borrar",
       edit: "Editar",

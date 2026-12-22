@@ -38,7 +38,7 @@ test("el GM marca un tipo con categoría y Ana le pone 3,5 a su reliquia", async
   const gm = await person(browser, "gm@wiki.local");
   await gm.goto("/w/eldoria/ajustes?s=moldes");
   await gm.waitForLoadState("networkidle");
-  const row = gm.getByRole("listitem").filter({ hasText: "Predeterminado" }).first();
+  const row = gm.getByRole("listitem").filter({ hasText: "Predeterminada" }).first();
   await row.getByRole("button", { name: /^Editar / }).click();
   const lists = row.getByRole("region", { name: "Listas de objetos" });
   const types = lists.getByLabel("Tipos", { exact: true });

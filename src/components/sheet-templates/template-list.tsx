@@ -122,7 +122,8 @@ export function TemplateList({
             title={template.name}
             hint={`${template.isDefault ? `${t.isDefault} · ` : ""}${t.version(template.version)}`}
           />
-          <span className="ml-auto flex flex-wrap items-center justify-end gap-1.5">
+          {/* En el celular: el nombre y «Editar» arriba; lo demás, en su propio renglón */}
+          <span className="ml-auto flex flex-wrap items-center justify-end gap-1.5 max-md:order-last max-md:basis-full empty:hidden">
             {!isMini && (
               <button
                 type="button"
@@ -160,15 +161,15 @@ export function TemplateList({
                 {t.remove}
               </button>
             )}
-            <button
-              type="button"
-              aria-label={t.editNamed(template.name)}
-              onClick={() => setOpen({ id: template.id, panel: "edit" })}
-              className="btn btn-sm"
-            >
-              {t.edit}
-            </button>
           </span>
+          <button
+            type="button"
+            aria-label={t.editNamed(template.name)}
+            onClick={() => setOpen({ id: template.id, panel: "edit" })}
+            className="btn btn-sm"
+          >
+            {t.edit}
+          </button>
         </div>
         {open?.id === template.id && open.panel === "edit" && (
           <TemplateEditor

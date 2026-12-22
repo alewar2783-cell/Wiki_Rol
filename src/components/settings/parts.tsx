@@ -8,8 +8,9 @@ export const settingsInput =
   "border-wiki-glass-line rounded-wiki min-w-0 border bg-[color-mix(in_srgb,var(--wiki-bg)_45%,transparent)] px-2.5 py-1.5 text-sm";
 export const settingsSelect =
   "border-wiki-glass-line rounded-wiki h-[1.875rem] min-w-0 max-w-full border bg-[color-mix(in_srgb,var(--wiki-bg)_45%,transparent)] px-2 text-[13px]";
+// (las filas van dentro de la ventana: siguen la forma del tema, pero nunca más redondeadas que 12 px)
 export const settingsRow =
-  "border-wiki-glass-line rounded-[12px] border bg-[color-mix(in_srgb,var(--wiki-bg)_35%,transparent)]";
+  "border-wiki-glass-line rounded-[min(12px,var(--wiki-radius-panel))] border bg-[color-mix(in_srgb,var(--wiki-bg)_35%,transparent)]";
 
 export function SubTitle({ id, children }: { id?: string; children: ReactNode }) {
   return (
