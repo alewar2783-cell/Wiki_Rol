@@ -1,12 +1,14 @@
 "use client";
 
+import { ImageIcon } from "@/components/icons/image";
 import { ImagesIcon } from "@/components/icons/images";
 import { XIcon } from "@/components/icons/x";
 import { useRouter } from "@/components/panels/panel-context";
+import { useImageUpload } from "@/components/editor/use-image-upload";
 import { useEffect, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { es } from "@/i18n/es";
-import { setSheetImage } from "@/server/actions/sheets";
+import { setSheetImage, uploadSheetImage } from "@/server/actions/sheets";
 import type { ImageInfo } from "@/server/queries/assets";
 
 /** Lo que necesita el selector: las imágenes que se pueden elegir y cuáles están puestas. */
@@ -24,10 +26,12 @@ type Target = "portrait" | "cover";
  * para usar una como retrato o como portada. En el celular es una hoja que sube desde abajo.
  */
 export function SheetImagePicker({
+  worldId,
   worldSlug,
   data,
   buttonClass,
 }: {
+  worldId: string;
   worldSlug: string;
   data: SheetImagePickerData;
   buttonClass: string;
@@ -39,6 +43,17 @@ export function SheetImagePicker({
   const [pending, start] = useTransition();
   // Lo recién elegido, hasta que llega la ficha nueva
   const [chosen, setChosen] = useState<Partial<Record<Target, string>>>({});
+  const {
+    upload,
+    uploading,
+    error: uploadError,
+  } = useImageUpload(worldId, (formData) => {
+    formData.set("worldSlug", worldSlug);
+    formData.set("participationId", data.participationId);
+    formData.set("target", "cover");
+    return uploadSheetImage(formData);
+  });
+  const problem = error ?? uploadError;
   const current = {
     portrait: chosen.portrait ?? data.portraitId,
     cover: chosen.cover ?? data.coverId,
@@ -123,9 +138,31 @@ export function SheetImagePicker({
                 </button>
               </header>
               <p className="text-wiki-muted text-sm">{t.hint}</p>
-              {error && (
+              <label
+                className={`btn btn-sm focus-within:ring-wiki-accent cursor-pointer self-start focus-within:ring-2 pointer-coarse:min-h-11 ${uploading ? "opacity-50" : ""}`}
+              >
+                <ImageIcon size={16} aria-hidden />
+                {uploading ? t.uploading : t.uploadCover}
+                <input
+                  type="file"
+                  accept="image/*"
+                  aria-label={t.uploadCover}
+                  disabled={uploading}
+                  className="sr-only"
+                  onChange={async (event) => {
+                    const image = await upload(event.target.files?.[0]);
+                    event.target.value = "";
+                    if (!image) return;
+                    setError(null);
+                    setChosen((before) => ({ ...before, cover: image.assetId }));
+                    router.refresh();
+                  }}
+                />
+              </label>
+              <p className="text-wiki-muted text-xs">{t.uploadHint}</p>
+              {problem && (
                 <p role="alert" className="text-wiki-danger text-sm">
-                  {error}
+                  {problem}
                 </p>
               )}
               {data.options.length === 0 ? (

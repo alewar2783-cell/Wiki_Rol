@@ -1,5 +1,5 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
-import { lobosSheetHref, openNow } from "./helpers";
+import { lobosSheetHref, openNow, openPart, tempChip } from "./helpers";
 
 // Los efectos (FM parte 3) de punta a punta, con los usuarios del seed: Ana juega a Lyra, Bruno a Tork
 // y el GM administra. Cada corrida usa nombres propios y borra lo suyo; si una queda a medias,
@@ -65,7 +65,7 @@ async function showTab(page: Page, tabName: "Estadísticas" | "Inventario") {
 
 const inventory = (page: Page) => page.getByRole("tabpanel", { name: "Inventario" });
 const attributes = (page: Page) => page.getByRole("region", { name: "Atributos" });
-const active = (page: Page) => page.getByRole("region", { name: "Efectos activos" });
+const active = (page: Page) => page.getByRole("region", { name: "Efectos de estado" });
 
 async function saved(page: Page) {
   await expect(page.locator("[data-sheet-saving=no]")).toBeAttached();
@@ -122,8 +122,8 @@ async function makeRing(ana: Page, href: string, name: string, value = "2") {
   await expect(itemLink(ana, name)).toBeVisible();
   const panel = await openPanel(ana, name);
   // (en el panel los bonos arrancan plegados)
-  const effects = panel.getByRole("group", { name: "Efectos", exact: true });
-  await effects.getByText("Bonos a la ficha (opcional)").click();
+  await openPart(panel, "Bonos a la ficha (opcional)");
+  const effects = panel.getByRole("region", { name: "Efectos", exact: true });
   await addLine(effects, "STR", "Sumar", value);
   await expect(effects.getByLabel("Valor del efecto sobre STR")).toHaveValue(value);
   await closePanel(ana, name);
@@ -196,6 +196,7 @@ test("Efectos 2. un temporal de 2 rondas se apaga con dos toques de «Pasó una 
   const ana = await person(browser, "ana@wiki.local");
   await openSheet(ana, lyra, "Estadísticas");
 
+  await active(ana).getByRole("button", { name: "Agregar", exact: true }).click();
   await active(ana).getByRole("button", { name: "Nuevo efecto temporal" }).click();
   const form = active(ana).getByRole("group", { name: "Nuevo efecto temporal" });
   await form.getByLabel("Nombre del efecto").fill(name);
@@ -203,19 +204,18 @@ test("Efectos 2. un temporal de 2 rondas se apaga con dos toques de «Pasó una 
   await addLine(form, "STR", "Sumar", "3");
   await form.getByRole("button", { name: "Crear", exact: true }).click();
 
-  await expect(active(ana).getByText(name, { exact: true })).toBeVisible();
-  await expect(active(ana).getByLabel(`Rondas de ${name}`)).toHaveValue("2");
+  await expect(tempChip(ana, name)).toContainText("2 t");
   await expect(attributes(ana).getByText("→ 19")).toBeVisible();
 
   await active(ana).getByRole("button", { name: "Pasó una ronda" }).click();
-  await expect(active(ana).getByLabel(`Rondas de ${name}`)).toHaveValue("1");
+  await expect(tempChip(ana, name)).toContainText("1 t");
   await expect(attributes(ana).getByText("→ 19")).toBeVisible();
 
   await active(ana).getByRole("button", { name: "Pasó una ronda" }).click();
   await expect(active(ana).getByRole("status")).toHaveText(`Terminó: ${name}.`);
   await expect(attributes(ana).getByText("→ 19")).toHaveCount(0);
   await expect(attributes(ana).getByLabel("Mod. STR", { exact: true })).toHaveValue("3");
-  await expect(active(ana).getByText("Terminados", { exact: true })).toBeVisible();
+  await active(ana).getByText("Terminados").click();
 
   // Terminado: se quita y no deja nada
   await active(ana)
@@ -300,6 +300,13 @@ test("Efectos canario. el estado oculto y su efecto nunca llegan a Ana ni a Brun
     await showTab(page, "Inventario");
     await showTab(page, "Estadísticas");
   }
+
+  // Los estados apagados se eligen en «Agregar»: se abre en las dos pantallas que lo tienen
+  for (const page of [ana, gm])
+    await page
+      .getByRole("region", { name: "Efectos de estado", exact: true })
+      .getByRole("button", { name: "Agregar", exact: true })
+      .click();
 
   // El estado oculto se ve como «Maldito» solo en la pantalla del GM (control)
   await expect(gm.getByText("Maldito", { exact: false }).first()).toBeAttached();

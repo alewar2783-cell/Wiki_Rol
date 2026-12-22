@@ -222,14 +222,15 @@ export function SheetTabs({
       >
         <div className="relative min-w-0 flex-1">
           {edges.left && arrow(-1)}
-          {/* Una sola fila: lo que no entra se corre de costado */}
+          {/* Una sola fila: lo que no entra se corre de costado. El «!» hace falta: la regla general de
+              globals.css para las barras de desplazamiento va fuera de las capas y les gana a las utilidades */}
           <nav
             ref={nav}
             aria-label={es.sheets.tabs.access}
             role="tablist"
             onScroll={measure}
             style={{ maskImage: mask }}
-            className="relative flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="relative flex items-center gap-1 overflow-x-auto [scrollbar-width:none]!"
           >
             {available.map((tab) => {
               const Icon = isCustomTab(tab) ? PuzzlePieceIcon : TAB_ICONS[tab];

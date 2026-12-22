@@ -66,7 +66,9 @@ export function FoldCard({
           </span>
         </button>
         {actions && (
-          <span className="flex shrink-0 items-center gap-2 pr-3 empty:hidden">{actions}</span>
+          <span className="flex shrink-0 items-center gap-2 pr-3 empty:hidden pointer-coarse:py-1.5">
+            {actions}
+          </span>
         )}
       </header>
       {!folded && <div className="flex flex-col gap-3 px-3.5 pt-0.5 pb-3">{children}</div>}

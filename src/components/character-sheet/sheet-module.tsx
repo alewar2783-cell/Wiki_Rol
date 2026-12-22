@@ -22,7 +22,9 @@ import {
   type SheetModule,
   type sheetVariables,
 } from "@/lib/sheets/variables";
+import { AddBar, type NewBar } from "./add-bar";
 import { AddFieldForm } from "./add-field-form";
+import { coinColors } from "@/lib/sheets/resource-colors";
 import { FoldCard } from "./fold-card";
 import { sheetCard, sheetTile } from "./look";
 import { StatusChips } from "./status-chips";
@@ -62,6 +64,8 @@ export type ModuleContext = {
     kind: PlayerFieldKind,
     display: ResourceDisplay | null,
   ) => void;
+  /** Suma una barra con su máximo, su tipo y su color. */
+  onAddBar: (moduleId: string, bar: NewBar) => void;
   /** Las barras del mundo (Vida, Maná…) que se suman con un clic a un módulo con barras. */
   barCatalog?: string[];
   /**
@@ -92,14 +96,6 @@ const GROUP_ICONS: Record<PrimaryGroupKey, IconComponent> = {
 /** Cuántos estados están puestos; nada si no hay ninguno. */
 function activeCount(statuses: readonly SheetField[]): number | undefined {
   return statuses.filter((field) => field.value.on === true).length || undefined;
-}
-
-/** El color de una moneda, mezclado de los del tema; una que no se conoce lleva el acento. */
-function coinColor(key: string): string {
-  if (/^plat(a|as)$/.test(key)) return "var(--wiki-text-muted)";
-  if (/^platino/.test(key)) return "color-mix(in srgb, var(--wiki-text) 85%, var(--wiki-link))";
-  if (/^cobre/.test(key)) return "color-mix(in srgb, var(--wiki-danger) 50%, var(--wiki-warning))";
-  return "var(--wiki-accent)";
 }
 
 /** El ícono de la tarjeta de un módulo, por su grupo y su contenido. */
@@ -164,7 +160,7 @@ export function fieldRenderer(
   foldIn: string | null,
 ) {
   const { variables, canEdit, isGm, errors, actions } = context;
-  return function renderField(field: SheetField, stacked = false) {
+  return function renderField(field: SheetField, stacked: boolean | "below" = false) {
     return (
       <SheetFieldView
         stacked={stacked}
@@ -207,6 +203,7 @@ export function SheetModuleView({
   variant = "rows",
   basics = [],
   footer = null,
+  headerActions = null,
 }: {
   module: SheetModule;
   fields: SheetField[];
@@ -224,8 +221,10 @@ export function SheetModuleView({
   variant?: "rows" | "chips" | "tiles" | "cards" | "primary" | "meters";
   /** En las Primarias, el máximo de cada barra del personaje (van al grupo Básico). */
   basics?: { id: string; label: string; value: string }[];
-  /** Lo que va al pie de la tarjeta (en Economía, «Convertir»). */
+  /** Lo que va al pie de la tarjeta (en Economía, el formulario de «Convertir»). */
   footer?: ReactNode;
+  /** Botones en el título de la tarjeta. */
+  headerActions?: ReactNode;
 }) {
   const layout = useSheetLayout(foldIn ?? "");
   const { onAdd } = context;
@@ -241,6 +240,7 @@ export function SheetModuleView({
     : [];
   const statuses = fields.filter((field) => field.kind === "status");
   const others = fields.filter((field) => field.kind !== "status");
+  const coins = coinColors(fields);
   const row = fieldRenderer(module, fields, context, foldIn ?? null);
   const publicToggle = <PublicToggle module={module} context={context} />;
   if (variant === "cards") {
@@ -504,22 +504,31 @@ export function SheetModuleView({
         </div>
       )}
       {variant === "tiles" ? (
-        <div className="flex flex-wrap gap-1.5">
-          {others.map((field) => (
-            <div
-              key={field.id}
-              className={`${sheetTile} flex flex-[1_1_112px] items-center gap-2 px-2.5 py-2`}
-            >
-              {field.config.coin_value !== undefined && (
-                <span
-                  aria-hidden
-                  className="size-[18px] shrink-0 rounded-full"
-                  style={{ background: coinColor(field.key) }}
-                />
-              )}
-              <div className="min-w-0 flex-1">{row(field, true)}</div>
-            </div>
-          ))}
+        // Columnas iguales: un nombre largo se corta, no empuja a los demás
+        <div className="grid grid-cols-2 gap-1.5 pane-md:grid-cols-[repeat(auto-fill,minmax(136px,1fr))]">
+          {others.map((field) => {
+            const color = coins[field.id];
+            return (
+              <div
+                key={field.id}
+                // Toda la ficha de la moneda lleva a su número: con el dedo, el número solo es chico
+                onClick={(event) => {
+                  if ((event.target as Element).closest("input, button, a, select, label")) return;
+                  event.currentTarget.querySelector("input")?.focus();
+                }}
+                className={`${sheetTile} flex items-center gap-2.5 px-3 py-2`}
+              >
+                {color && (
+                  <span
+                    aria-hidden
+                    className="size-[18px] shrink-0 rounded-full"
+                    style={{ background: color }}
+                  />
+                )}
+                <div className="min-w-0 flex-1">{row(field, color ? "below" : true)}</div>
+              </div>
+            );
+          })}
         </div>
       ) : (
         others.length > 0 && (
@@ -535,6 +544,14 @@ export function SheetModuleView({
               .map((field) => row(field))}
           </div>
         )
+      )}
+      {/* Sumar una barra es de jugar: no pide «Editar» */}
+      {context.canEdit && allowAdd && others.some((field) => field.kind === "resource") && (
+        <AddBar
+          catalog={context.barCatalog ?? []}
+          present={fields.map((field) => field.label)}
+          onAdd={(bar) => context.onAddBar(module.id, bar)}
+        />
       )}
       {arrange && allowAdd && (
         <AddFieldForm
@@ -555,7 +572,12 @@ export function SheetModuleView({
         count={module.key === "estados" || statuses.length > 0 ? activeCount(statuses) : undefined}
         folded={layout.folded(key)}
         onToggle={() => layout.toggleFold(key)}
-        actions={publicToggle}
+        actions={
+          <>
+            {publicToggle}
+            {headerActions}
+          </>
+        }
       >
         {content}
       </FoldCard>

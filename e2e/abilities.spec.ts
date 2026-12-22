@@ -1,5 +1,13 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
-import { openDice, lobosSheetHref, openNow } from "./helpers";
+import {
+  editData,
+  lobosSheetHref,
+  openDice,
+  openNow,
+  openPart,
+  removeTemp,
+  tempChip,
+} from "./helpers";
 
 // Las habilidades (FM parte 4) de punta a punta, con los usuarios del seed: Ana juega a Lyra, Bruno a Tork
 // y el GM administra. Lyra tiene FUE 16 y un recurso «Maná» 10/10 que puede quedar en negativo. Cada corrida
@@ -63,7 +71,7 @@ async function openSheet(page: Page, href: string, tabName: Tab) {
 
 const abilitiesTab = (page: Page) => page.getByRole("tabpanel", { name: "Habilidades" });
 const attributes = (page: Page) => page.getByRole("region", { name: "Atributos" });
-const active = (page: Page) => page.getByRole("region", { name: "Efectos activos" });
+const active = (page: Page) => page.getByRole("region", { name: "Efectos de estado" });
 const mana = (page: Page) => page.getByRole("progressbar", { name: "Maná" }).first();
 
 async function saved(page: Page) {
@@ -123,6 +131,7 @@ async function addLine(
 
 /** Un costo de Maná con la cantidad dada. */
 async function addManaCost(panel: ReturnType<Page["getByRole"]>, amount: string) {
+  await openPart(panel, "Costo, usos y avisos");
   await panel.getByRole("button", { name: "Agregar costo", exact: true }).click();
   await panel.getByLabel("Qué se gasta", { exact: true }).selectOption({ label: "Maná" });
   const box = panel.getByLabel("Cantidad", { exact: true });
@@ -133,6 +142,7 @@ async function addManaCost(panel: ReturnType<Page["getByRole"]>, amount: string)
 
 async function deleteAbility(page: Page, name: string) {
   const panel = await openAbility(page, name);
+  await editData(panel);
   page.once("dialog", (dialog) => dialog.accept());
   await panel.getByRole("button", { name: "Borrar", exact: true }).click();
   await expect(abilityLink(page, name)).toHaveCount(0);
@@ -277,6 +287,7 @@ test("Habilidades 3. una pasiva con «FUE sumar 2» sube la FUE y su modificador
   const ana = await person(browser, "ana@wiki.local");
   await openSheet(ana, lyra, "Habilidades");
   const panel = await createAbility(ana, name);
+  await openPart(panel, "Efectos");
   const passive = panel.getByRole("region", { name: "Efectos pasivos", exact: true });
   await addLine(passive, "STR", "Sumar", "2");
   await expect(passive.getByLabel("Valor del efecto sobre STR")).toHaveValue("2");
@@ -318,6 +329,7 @@ test("Habilidades 4. «Escudo mágico» crea un efecto temporal y se comporta se
   const ana = await person(browser, "ana@wiki.local");
   await openSheet(ana, lyra, "Habilidades");
   const panel = await createAbility(ana, name);
+  await openPart(panel, "Efectos");
   const onUse = panel.getByRole("region", { name: "Al usar", exact: true });
   const nameBox = onUse.getByLabel("Nombre del efecto", { exact: true });
   await nameBox.fill(effect);
@@ -332,21 +344,20 @@ test("Habilidades 4. «Escudo mágico» crea un efecto temporal y se comporta se
   await closePanel(ana, name);
 
   const tapUse = () => ana.getByRole("button", { name: `Usar ${name}`, exact: true });
-  const temps = () => active(ana).getByLabel(`Rondas de ${effect}`);
+  const temps = () => tempChip(ana, effect);
   const setMode = async (mode: "Renovar" | "Apilar" | "Acumular") => {
     await showTab(ana, "Habilidades");
     const open = await openAbility(ana, name);
+    await openPart(open, "Efectos");
     await open.getByLabel("Si ya está activo", { exact: true }).selectOption({ label: mode });
     await saved(ana);
     await closePanel(ana, name);
   };
   const clean = async () => {
     await showTab(ana, "Estadísticas");
-    for (;;) {
-      const remove = active(ana).getByRole("button", { name: `Quitar ${effect}` });
-      if ((await remove.count()) === 0) break;
-      await remove.first().click();
-      await expect(remove).toHaveCount((await remove.count()) - 1);
+    for (let left = await temps().count(); left > 0; left--) {
+      await removeTemp(ana, effect);
+      await expect(temps()).toHaveCount(left - 1);
     }
     await showTab(ana, "Habilidades");
   };
@@ -355,15 +366,15 @@ test("Habilidades 4. «Escudo mágico» crea un efecto temporal y se comporta se
     // Renovar (el modo por defecto): el segundo uso vuelve a empezar la duración y no suma nada
     await tapUse().click();
     await showTab(ana, "Estadísticas");
-    await expect(temps()).toHaveValue("3");
+    await expect(temps()).toContainText("3 t");
     await expect(attributes(ana).getByText("→ 17")).toBeVisible();
     await active(ana).getByRole("button", { name: "Pasó una ronda" }).click();
-    await expect(temps()).toHaveValue("2");
+    await expect(temps()).toContainText("2 t");
     await showTab(ana, "Habilidades");
     await tapUse().click();
     await showTab(ana, "Estadísticas");
     await expect(temps()).toHaveCount(1);
-    await expect(temps()).toHaveValue("3");
+    await expect(temps()).toContainText("3 t");
     await expect(attributes(ana).getByText("→ 17")).toBeVisible();
     await clean();
 
@@ -400,6 +411,7 @@ test("Habilidades 5. una favorita se usa desde la barra de la ficha, y «Descans
   const ana = await person(browser, "ana@wiki.local");
   await openSheet(ana, lyra, "Habilidades");
   const panel = await createAbility(ana, name);
+  await openPart(panel, "Costo, usos y avisos");
   const max = panel.getByLabel("Usos máximos", { exact: true });
   await max.fill("2");
   await max.press("Enter");
@@ -535,6 +547,7 @@ test("Habilidades canario. la habilidad oculta, su efecto y su uso nunca nombran
   // El GM deshace el uso y la ficha vuelve a como estaba
   await showTab(gm, "Habilidades");
   await abilitiesTab(gm).getByRole("button", { name: "Deshacer último uso" }).click();
+  await expect(gm.getByRole("status").filter({ hasText: "Se deshizo el uso" })).toBeVisible();
   await ana.reload();
   await expect(ana.locator("[data-live-sheet=on]")).toBeAttached({ timeout: 15_000 });
   await showTab(ana, "Estadísticas");

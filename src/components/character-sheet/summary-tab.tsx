@@ -54,7 +54,7 @@ const SECTION_TINT: Partial<Record<SheetTabKey, string>> = {
 };
 
 const cardLink =
-  "text-wiki-link hover:bg-wiki-hover rounded-wiki h-7 px-2 text-xs font-bold pointer-coarse:h-11";
+  "text-wiki-soft hover:text-wiki-text hover:bg-wiki-hover rounded-wiki h-7 px-2 text-xs font-bold pointer-coarse:h-11";
 
 export type SummarySection = { tab: SheetTabKey; label: string; note: string };
 
@@ -111,7 +111,7 @@ function SectionCard({
         />
         <span className="min-w-0">
           <span
-            className={`block truncate leading-tight font-bold ${compact ? "text-[15px]" : "font-display text-[17px]"}`}
+            className={`block leading-tight font-bold break-words ${compact ? "text-[15px]" : "font-display text-sm pane-md:text-[17px]"}`}
           >
             {label}
           </span>
@@ -264,7 +264,7 @@ export function SheetSummary({
                 <button
                   type="button"
                   onClick={() => setAllGear(!allGear)}
-                  className="text-wiki-link self-start text-xs font-semibold hover:underline pointer-coarse:min-h-11"
+                  className="text-wiki-soft hover:text-wiki-text self-start text-xs font-semibold hover:underline pointer-coarse:min-h-11"
                 >
                   {allGear ? t.fewerGear : t.allGear(allRows.length)}
                 </button>

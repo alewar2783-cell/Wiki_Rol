@@ -63,13 +63,19 @@ const sheetFailure = (code: string | undefined): SheetOutcome => {
 };
 
 /**
- * Sube el retrato del personaje de esta participación a la carpeta de quien lo sube, y lo pone.
+ * Sube el retrato o la portada del personaje de esta participación a la carpeta de quien lo sube, y lo pone.
+ * El retrato lo ven también los compañeros; la portada, solo quien la subió y el GM (`can_read_asset`).
  * Antes de guardar nada mira que pueda: un archivo rechazado después quedaría huérfano.
  */
-export async function uploadSheetPortrait(formData: FormData): Promise<UploadImageResult> {
+export async function uploadSheetImage(formData: FormData): Promise<UploadImageResult> {
   const input = z
-    .object({ worldSlug: z.string().min(1).max(100), participationId: z.uuid() })
+    .object({
+      worldSlug: z.string().min(1).max(100),
+      participationId: z.uuid(),
+      target: z.enum(["portrait", "cover"]),
+    })
     .safeParse({
+      target: formData.get("target"),
       worldSlug: formData.get("worldSlug"),
       participationId: formData.get("participationId"),
     });
@@ -102,10 +108,10 @@ export async function uploadSheetPortrait(formData: FormData): Promise<UploadIma
   formData.set("worldId", world.id);
   const stored = await storeWebpImage(formData, (worldId) => `${worldId}/portraits/${userId}`);
   if (!stored.image) return stored;
-  const { error } = await supabase.rpc("set_character_portrait", {
-    p_character_id: participation.character_id,
-    p_asset_id: stored.image.assetId,
-  });
+  const { error } = await supabase.rpc(
+    input.data.target === "portrait" ? "set_character_portrait" : "set_character_cover",
+    { p_character_id: participation.character_id, p_asset_id: stored.image.assetId },
+  );
   return error ? { error: es.sheets.errors.generic } : stored;
 }
 
@@ -185,13 +191,18 @@ const addFieldInput = z.object({
   label: labelSchema,
   kind: z.enum(playerFieldKinds),
   config: configSchema.optional(),
+  /** Con qué valor arranca (una barra nueva: lleno hasta su máximo). */
+  value: configSchema.optional(),
 });
 
 /** Agrega un campo propio a un módulo; su clave (@clave) sale de su nombre. */
 export async function addSheetField(raw: z.input<typeof addFieldInput>): Promise<SheetOutcome> {
   const parsed = addFieldInput.safeParse(raw);
   if (!parsed.success) return failure(es.sheets.errors.invalid);
-  const { worldSlug, moduleId, label, kind, config } = parsed.data;
+  const { worldSlug, moduleId, label, kind, config, value } = parsed.data;
+  if (value && !fieldValueSchema(kind).safeParse(value).success) {
+    return failure(es.sheets.errors.invalid);
+  }
   const blocked = await blockedWriter(worldSlug);
   if (blocked) return blocked;
   const supabase = await createSupabaseServerClient();
@@ -205,7 +216,7 @@ export async function addSheetField(raw: z.input<typeof addFieldInput>): Promise
     .from("sheet_fields")
     .select("key")
     .eq("sheet_id", sheetModule.sheet_id);
-  const { error } = await supabase.rpc("add_sheet_field", {
+  const { data: fieldId, error } = await supabase.rpc("add_sheet_field", {
     p_module_id: moduleId,
     p_key: uniqueKey(
       label,
@@ -215,7 +226,13 @@ export async function addSheetField(raw: z.input<typeof addFieldInput>): Promise
     p_kind: kind,
     ...(config ? { p_config: config as unknown as Json } : {}),
   });
-  return error ? sheetFailure(error.code) : { ok: true };
+  if (error) return sheetFailure(error.code);
+  if (!value) return { ok: true };
+  const { error: valueError } = await supabase.rpc("change_sheet_field", {
+    p_field_id: fieldId,
+    p_value: value as unknown as Json,
+  });
+  return valueError ? sheetFailure(valueError.code) : { ok: true };
 }
 
 const updateFieldInput = z.object({

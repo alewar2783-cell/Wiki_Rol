@@ -99,6 +99,23 @@ export function SheetHud({
   const resources = vitals
     .flatMap((module) => fieldsOf(module.id))
     .filter((field) => field.kind === "resource");
+  // Los estados y los efectos temporales van juntos, en una sola tarjeta
+  const statusModule =
+    vitals.find((module) => module.key === "estados") ??
+    vitals.find((module) => {
+      const own = fieldsOf(module.id);
+      return own.length > 0 && own.every((field) => field.kind === "status");
+    });
+  const effectsZone = (
+    <ActiveEffectsZone
+      key="effects"
+      worldSlug={worldSlug}
+      sheetId={sheet.id}
+      context={context}
+      module={statusModule ?? null}
+      fields={statusModule ? fieldsOf(statusModule.id) : []}
+    />
+  );
   const moduleView = (module: SheetModule) => (
     <SheetModuleView
       key={module.id}
@@ -201,6 +218,7 @@ export function SheetHud({
         {imagePicker && !compactHead && (
           <div className="absolute top-0 right-0 z-[3] md:top-3">
             <SheetImagePicker
+              worldId={sheet.worldId}
               worldSlug={worldSlug}
               data={imagePicker}
               buttonClass="btn btn-sm bg-wiki-glass-strong"
@@ -402,8 +420,10 @@ export function SheetHud({
                 {sideToggle}
               </div>
               <div className={`${nowOpen ? "flex" : "hidden"} flex-col gap-2.5 pane-lg:flex`}>
-                {vitals.map(moduleView)}
-                <ActiveEffectsZone worldSlug={worldSlug} sheetId={sheet.id} context={context} />
+                {vitals.map((module) =>
+                  module === statusModule ? effectsZone : moduleView(module),
+                )}
+                {!statusModule && effectsZone}
                 {favorites}
                 {sheet.kind === "character" && (
                   <Reminders

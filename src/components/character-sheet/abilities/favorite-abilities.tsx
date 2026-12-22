@@ -31,7 +31,7 @@ export function StarToggle({
       aria-label={starred ? t.unstar(name) : t.star(name)}
       disabled={disabled}
       onClick={onToggle}
-      className="text-wiki-muted hover:text-wiki-accent rounded-wiki shrink-0 p-0.5 disabled:opacity-50"
+      className="text-wiki-muted hover:text-wiki-accent rounded-wiki shrink-0 p-0.5 pointer-coarse:p-[15px] disabled:opacity-50"
     >
       {starred ? <StarFillIcon size={14} aria-hidden /> : <StarIcon size={14} aria-hidden />}
     </button>

@@ -205,6 +205,20 @@ test("Ana escribe una nota y el GM la lee", async ({ browser }) => {
   const notes = ana.getByRole("tabpanel", { name: "Notas" });
   await notes.locator("[contenteditable=true]").last().click();
   await ana.keyboard.press("Control+End");
+  // (el editor se entera un instante después de que el cursor se movió: un Enter pegado partiría la
+  // nota donde cayó el clic. Una persona no llega a apretar tan rápido; el test, sí)
+  await expect
+    .poll(() =>
+      ana.locator("[contenteditable=true]:focus").evaluate((element) => {
+        const { state } = (
+          element as unknown as {
+            editor: { state: { selection: { to: number }; doc: { content: { size: number } } } };
+          }
+        ).editor;
+        return state.doc.content.size - 1 - state.selection.to;
+      }),
+    )
+    .toBe(0);
   await ana.keyboard.press("Enter");
   await expect(ana.locator("[contenteditable=true]:focus")).toHaveText("");
   await ana.keyboard.type(stamp);
@@ -464,15 +478,17 @@ test("DoD Base: del unirse a la partida al molde aplicado", async ({ browser }) 
   await openSheet(player, character);
   await player.waitForURL("**/fichas/**");
   const href = new URL(player.url()).pathname;
-  await openLive(player, href);
+  await openLive(player, href, false);
   await expect(player.getByRole("heading", { name: character, level: 1 })).toBeVisible();
+  // (la cabecera muestra la identidad en el Resumen; en las demás pestañas se achica)
   await expect(player.getByLabel("Nivel", { exact: true })).toHaveValue("1");
+  await openStats(player);
   await expect(player.getByLabel("STR", { exact: true })).toHaveValue("10");
   await expect(player.getByLabel("Mod. STR", { exact: true })).toHaveValue("0");
 
   // 2. Cambia sus stats y el GM lo ve sin recargar
   await gm.goto("/w/eldoria/fichas");
-  await gm.getByRole("link", { name: character, exact: true }).click();
+  await gm.getByRole("link", { name: character, exact: true }).first().click();
   await expect(gm.locator("[data-live-sheet=on]")).toBeAttached({ timeout: 15_000 });
   await openNow(gm);
   await openStats(gm);

@@ -1,28 +1,47 @@
 "use client";
 
+import { CaretRightIcon } from "@/components/icons/caret-right";
+import { MinusIcon } from "@/components/icons/minus";
+import { PlusIcon } from "@/components/icons/plus";
+import { SparkleIcon } from "@/components/icons/sparkle";
 import { TrashIcon } from "@/components/icons/trash";
 import type { ReactNode } from "react";
 import { es } from "@/i18n/es";
 import type { TempEffect } from "@/lib/sheets/effects";
-import { MagicWandIcon } from "@/components/icons/magic-wand";
 import { FoldCard } from "../fold-card";
 import { NumberBox } from "../sheet-field";
 import { MAX_TEMP_ROUNDS, splitTemps } from "./temp-effects-model";
 
-// La zona «Efectos activos» del HUD: los temporales de la ficha, con sus rondas. Solo muestra y
-// avisa lo que se toca; guardar es de quien lo usa (ActiveEffectsZone).
+// La tarjeta «Efectos de estado» del HUD, como en el diseño aprobado: los estados puestos y los efectos
+// temporales, juntos en pastillas; lo demás se abre con «Agregar» o tocando una pastilla. Solo muestra y
+// avisa lo que se toca; guardar es de quien la usa (ActiveEffectsZone).
 
 export type TempPatch = { roundsLeft?: number; isActive?: boolean };
 
-const button = "btn btn-sm";
 const iconButton =
-  "text-wiki-muted hover:text-wiki-text hover:bg-wiki-hover rounded-wiki p-1 disabled:opacity-40";
+  "text-wiki-muted hover:text-wiki-text hover:bg-wiki-hover rounded-wiki grid size-7 shrink-0 place-items-center disabled:opacity-40 pointer-coarse:size-11";
+const chip =
+  "inline-flex h-7 max-w-full items-center gap-1.5 rounded-full border px-2.5 text-xs font-bold pointer-coarse:h-11 pointer-coarse:px-3.5";
+const row = "flex flex-wrap items-center gap-1.5";
 
 export function ActiveEffects({
+  title = es.effects.active.title,
+  statusesOn = [],
+  statusesOff = [],
+  onCount = statusesOn.length,
+  notes = null,
+  moreNotes = null,
+  manage = null,
+  headerActions = null,
   temps,
   canEdit,
+  canTemps = canEdit,
   notice,
   error,
+  openTemp,
+  onOpenTemp,
+  picking,
+  onPick,
   onAdvance,
   onRest,
   onUpdate,
@@ -33,12 +52,34 @@ export function ActiveEffects({
   folded = false,
   onToggle = () => {},
 }: {
+  title?: string;
+  /** Las pastillas de los estados puestos. */
+  statusesOn?: ReactNode[];
+  /** Cuántos estados están puestos (al acomodar se ven también los que no). */
+  onCount?: number;
+  /** Las de los que se pueden poner: se ven con «Agregar». */
+  statusesOff?: ReactNode[];
+  /** Los otros campos del módulo que tienen algo (un número, «Otros efectos» escrito). */
+  notes?: ReactNode;
+  /** Los que están vacíos: se escriben desde «Agregar». */
+  moreNotes?: ReactNode;
+  /** Agregar un campo al módulo (al acomodar la ficha). */
+  manage?: ReactNode;
+  headerActions?: ReactNode;
   temps: readonly TempEffect[];
-  /** Solo quien juega la ficha (o el GM) toca los temporales; los demás los leen. */
+  /** Solo quien juega la ficha (o el GM) toca los efectos; los demás los leen. */
   canEdit: boolean;
+  /** Quien mira recibe los temporales de esta ficha y puede crearlos. */
+  canTemps?: boolean;
   /** Lo que terminó al pasar la ronda: un aviso breve. */
   notice: string | null;
   error: string | null;
+  /** El temporal que se está cambiando. */
+  openTemp: string | null;
+  onOpenTemp: (id: string | null) => void;
+  /** «Agregar» está abierto. */
+  picking: boolean;
+  onPick: (open: boolean) => void;
   onAdvance: () => void;
   onRest: () => void;
   onUpdate: (id: string, patch: TempPatch) => void;
@@ -54,87 +95,184 @@ export function ActiveEffects({
 }) {
   const t = es.effects.active;
   const { running, finished } = splitTemps(temps);
+  const editing = canEdit ? running.find((temp) => temp.id === openTemp) : undefined;
+  const count = onCount + running.length;
 
-  const rounds = (temp: TempEffect, finishedRow: boolean) => {
-    if (temp.durationKind === "rest") {
-      return <span className="text-wiki-muted text-xs">{t.untilRest}</span>;
+  const setRounds = (temp: TempEffect, value: number | null) => {
+    // Entero de 0 a 9.999; en un efecto que terminó, ponerle rondas lo vuelve a prender
+    if (value === null || !Number.isInteger(value) || value < 0 || value > MAX_TEMP_ROUNDS) {
+      onInvalid?.();
+      return;
     }
-    const left = temp.roundsLeft ?? 0;
-    if (!canEdit) return <span className="text-wiki-muted text-xs">{t.rounds(left)}</span>;
-    return (
-      <NumberBox
-        label={t.roundsOf(temp.name)}
-        value={left}
-        disabled={false}
-        min={0}
-        onCommit={(value) => {
-          // Entero de 0 a 9.999; en un efecto que terminó, ponerle rondas lo vuelve a prender
-          if (value === null || !Number.isInteger(value) || value > MAX_TEMP_ROUNDS) {
-            onInvalid?.();
-            return;
-          }
-          onUpdate(temp.id, {
-            roundsLeft: value,
-            ...(value === 0 ? { isActive: false } : finishedRow ? { isActive: true } : {}),
-          });
-        }}
-        onInvalid={() => onInvalid?.()}
-      />
+    onUpdate(temp.id, {
+      roundsLeft: value,
+      ...(value === 0 ? { isActive: false } : temp.isActive ? {} : { isActive: true }),
+    });
+  };
+  const roundsBox = (temp: TempEffect) => (
+    <NumberBox
+      label={t.roundsOf(temp.name)}
+      value={temp.roundsLeft ?? 0}
+      disabled={false}
+      min={0}
+      onCommit={(value) => setRounds(temp, value)}
+      onInvalid={() => onInvalid?.()}
+    />
+  );
+  const remove = (temp: TempEffect) => (
+    <button
+      type="button"
+      aria-label={t.remove(temp.name)}
+      title={t.remove(temp.name)}
+      onClick={() => onRemove(temp.id)}
+      className={iconButton}
+    >
+      <TrashIcon size={14} aria-hidden />
+    </button>
+  );
+
+  const tempChip = (temp: TempEffect) => {
+    const rest = temp.durationKind === "rest";
+    const left = rest ? t.untilRest : t.rounds(temp.roundsLeft ?? 0);
+    const body = (
+      <>
+        <span className="truncate">{temp.name}</span>
+        <span
+          aria-hidden
+          title={left}
+          className="bg-wiki-bg/45 text-wiki-soft shrink-0 rounded-full px-1.5 text-[11px] tabular-nums"
+        >
+          {rest ? t.restShort : t.roundsShort(temp.roundsLeft ?? 0)}
+        </span>
+      </>
+    );
+    const look = `${chip} bg-wiki-accent-tint border-wiki-accent/40 text-wiki-text`;
+    return canEdit ? (
+      <button
+        key={temp.id}
+        type="button"
+        aria-expanded={editing?.id === temp.id}
+        aria-label={t.change(temp.name, left)}
+        onClick={() => onOpenTemp(editing?.id === temp.id ? null : temp.id)}
+        className={`${look} hover:border-wiki-focus aria-expanded:border-wiki-focus`}
+      >
+        {body}
+      </button>
+    ) : (
+      <span key={temp.id} className={look}>
+        {body}
+        <span className="sr-only">{left}</span>
+      </span>
     );
   };
 
-  const remove = (temp: TempEffect) =>
-    canEdit && (
-      <button
-        type="button"
-        aria-label={t.remove(temp.name)}
-        onClick={() => onRemove(temp.id)}
-        className={iconButton}
-      >
-        <TrashIcon size={14} aria-hidden />
-      </button>
-    );
-
   return (
     <FoldCard
-      title={t.title}
-      icon={<MagicWandIcon size={16} aria-hidden />}
-      count={running.length > 0 ? running.length : undefined}
+      title={title}
+      icon={<SparkleIcon size={16} aria-hidden />}
+      count={count > 0 ? count : undefined}
       folded={folded}
       onToggle={onToggle}
+      actions={headerActions}
     >
-      {running.length === 0 ? (
-        <p className="text-wiki-muted text-[13.5px]">{t.none}</p>
-      ) : (
-        <ul className="flex flex-col gap-1.5">
-          {running.map((temp) => (
-            <li key={temp.id} className="flex flex-col gap-0.5 text-sm">
-              <span className="flex flex-wrap items-center gap-2">
-                <span className="font-medium">{temp.name}</span>
-                {rounds(temp, false)}
-                {canEdit && (
-                  <button
-                    type="button"
-                    aria-label={t.turnOff(temp.name)}
-                    onClick={() => onUpdate(temp.id, { isActive: false })}
-                    className="text-wiki-muted text-xs hover:underline"
-                  >
-                    {t.turnOffLabel}
-                  </button>
-                )}
-                {remove(temp)}
-              </span>
-              {canEdit && lineEditor(temp)}
-            </li>
-          ))}
-        </ul>
+      <div className={row}>
+        {statusesOn}
+        {running.map(tempChip)}
+        {statusesOn.length + running.length === 0 && (
+          <span className="text-wiki-muted text-[13.5px]">{es.sheets.statuses.none}</span>
+        )}
+        {canEdit && (
+          <button
+            type="button"
+            aria-expanded={picking}
+            onClick={() => onPick(!picking)}
+            className={`${chip} border-wiki-glass-line-strong text-wiki-muted hover:text-wiki-text hover:border-wiki-focus border-dashed`}
+          >
+            <PlusIcon size={13} aria-hidden />
+            {es.sheets.statuses.add}
+          </button>
+        )}
+      </div>
+
+      {editing && (
+        <div
+          role="group"
+          aria-label={t.editing(editing.name)}
+          className="border-wiki-glass-line bg-wiki-bg/35 flex flex-col gap-2 rounded-[10px] border p-2.5"
+        >
+          <span className="text-[13px] font-bold break-words">{editing.name}</span>
+          <div className="flex items-center gap-1">
+            <span className="text-wiki-muted mr-auto text-xs">{t.form.duration}</span>
+            {editing.durationKind === "rest" ? (
+              <span className="text-wiki-muted text-xs">{t.untilRest}</span>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  aria-label={t.less(editing.name)}
+                  disabled={(editing.roundsLeft ?? 0) <= 0}
+                  onClick={() => setRounds(editing, (editing.roundsLeft ?? 0) - 1)}
+                  className={iconButton}
+                >
+                  <MinusIcon size={14} aria-hidden />
+                </button>
+                {roundsBox(editing)}
+                <button
+                  type="button"
+                  aria-label={t.more(editing.name)}
+                  disabled={(editing.roundsLeft ?? 0) >= MAX_TEMP_ROUNDS}
+                  onClick={() => setRounds(editing, (editing.roundsLeft ?? 0) + 1)}
+                  className={iconButton}
+                >
+                  <PlusIcon size={14} aria-hidden />
+                </button>
+                <span className="text-wiki-muted text-xs">{t.form.rounds.toLowerCase()}</span>
+              </>
+            )}
+          </div>
+          {lineEditor(editing)}
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              aria-label={t.turnOff(editing.name)}
+              onClick={() => onUpdate(editing.id, { isActive: false })}
+              className="btn btn-sm"
+            >
+              {t.turnOffLabel}
+            </button>
+            {remove(editing)}
+            <button
+              type="button"
+              onClick={() => onOpenTemp(null)}
+              className="btn btn-sm btn-quiet ml-auto"
+            >
+              {t.done}
+            </button>
+          </div>
+        </div>
       )}
-      {canEdit && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button type="button" onClick={onAdvance} className={button}>
+
+      {canEdit && picking && (
+        <div
+          role="group"
+          aria-label={es.sheets.statuses.pick}
+          className="border-wiki-glass-line bg-wiki-bg/35 flex flex-col gap-2.5 rounded-[10px] border p-2.5"
+        >
+          {statusesOff.length > 0 && <div className={row}>{statusesOff}</div>}
+          {canTemps && addForm}
+          {moreNotes}
+        </div>
+      )}
+
+      {notes}
+
+      {/* Siempre a mano: también corren las rondas de las invocaciones y devuelven los usos al descansar */}
+      {canTemps && (
+        <div className={row}>
+          <button type="button" onClick={onAdvance} className="btn btn-sm">
             {t.advance}
           </button>
-          <button type="button" onClick={onRest} className={button}>
+          <button type="button" onClick={onRest} className="btn btn-sm">
             {t.rest}
           </button>
         </div>
@@ -149,18 +287,24 @@ export function ActiveEffects({
           {error}
         </p>
       )}
-      {canEdit && addForm}
+
       {finished.length > 0 && (
-        <div className="flex flex-col gap-0.5">
-          <h4 className="text-wiki-muted text-xs font-semibold">{t.finished}</h4>
-          <ul className="flex flex-col gap-0.5">
+        <details className="group text-sm">
+          <summary className="text-wiki-muted hover:text-wiki-text flex cursor-pointer list-none items-center gap-1 text-xs font-semibold pointer-coarse:min-h-11">
+            <CaretRightIcon size={12} aria-hidden className="group-open:rotate-90" />
+            {t.finished} <span className="tabular-nums">{finished.length}</span>
+          </summary>
+          <ul className="flex flex-col gap-0.5 pt-1">
             {finished.map((temp) => (
-              <li
-                key={temp.id}
-                className="text-wiki-muted flex flex-wrap items-center gap-2 text-sm"
-              >
-                <span>{temp.name}</span>
-                {rounds(temp, true)}
+              <li key={temp.id} className="text-wiki-muted flex items-center gap-2">
+                <span className="mr-auto min-w-0 break-words">{temp.name}</span>
+                {temp.durationKind === "rest" ? (
+                  <span className="text-xs">{t.untilRest}</span>
+                ) : canEdit ? (
+                  roundsBox(temp)
+                ) : (
+                  <span className="text-xs">{t.rounds(temp.roundsLeft ?? 0)}</span>
+                )}
                 {canEdit && temp.durationKind === "rest" && (
                   <button
                     type="button"
@@ -171,12 +315,13 @@ export function ActiveEffects({
                     {t.reactivateLabel}
                   </button>
                 )}
-                {remove(temp)}
+                {canEdit && remove(temp)}
               </li>
             ))}
           </ul>
-        </div>
+        </details>
       )}
+      {manage}
     </FoldCard>
   );
 }

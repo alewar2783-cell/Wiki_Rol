@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+import { ArrowsLeftRightIcon } from "@/components/icons/arrows-left-right";
 import type { ImageInfo } from "@/server/queries/assets";
 import { es } from "@/i18n/es";
 import { OBJECTS_MODULE } from "@/lib/sheets/definition";
@@ -68,6 +70,8 @@ export function InventoryTab({
   const layout = useSheetLayout(sheetId);
   const equipped = items.filter((item) => item.equipped);
   const t = es.inventory;
+  const [converting, setConverting] = useState(false);
+  const canConvert = context.canEdit && coins.length >= 2;
   return (
     <div className="flex flex-col gap-[22px]">
       <Transfers
@@ -86,9 +90,27 @@ export function InventoryTab({
               context={context}
               foldIn={sheetId}
               variant="tiles"
+              headerActions={
+                canConvert && index === economy.length - 1 ? (
+                  <button
+                    type="button"
+                    aria-expanded={converting}
+                    onClick={() => setConverting(!converting)}
+                    className="btn btn-sm"
+                  >
+                    <ArrowsLeftRightIcon size={15} aria-hidden />
+                    {t.convert.open}
+                  </button>
+                ) : null
+              }
               footer={
-                context.canEdit && coins.length >= 2 && index === economy.length - 1 ? (
-                  <ConvertForm worldSlug={worldSlug} sheetId={sheetId} coins={coins} />
+                canConvert && converting && index === economy.length - 1 ? (
+                  <ConvertForm
+                    worldSlug={worldSlug}
+                    sheetId={sheetId}
+                    coins={coins}
+                    onClose={() => setConverting(false)}
+                  />
                 ) : null
               }
             />

@@ -88,6 +88,8 @@ const fieldConfigSchema = z.looseObject({
   coin_value: z.number().int().min(1).max(MAX_COIN).optional(),
   /** Un recurso que puede quedar bajo 0 (hasta 1 − su máximo), como un maná que se pide prestado. */
   negative: z.boolean().optional(),
+  /** El color de una barra o de una moneda (ver `resource-colors.ts`). */
+  color: z.string().max(20).optional(),
 });
 export type SheetFieldConfig = z.infer<typeof fieldConfigSchema>;
 
