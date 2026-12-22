@@ -58,7 +58,7 @@ create function pg_temp.grade_of(p_sheet uuid, p_name text) returns numeric lang
 $$;
 create function pg_temp.definition(p_options jsonb) returns jsonb language sql security definer as $$
   select jsonb_set(definition, '{itemOptions}', p_options)
-  from public.sheet_templates where world_id = pg_temp.world() and is_default;
+  from public.sheet_templates where id = (select default_sheet_template_id from public.worlds where id = pg_temp.world());
 $$;
 
 -- ── El molde dice qué tipos la llevan ────────────────────────────────
@@ -69,7 +69,7 @@ select ok(not public.sheet_definition_is_valid(pg_temp.definition('{"types": [],
 select ok(not public.sheet_definition_is_valid(pg_temp.definition('{"types": [], "rarities": [], "otra": []}')), 'y nada más que lo conocido');
 update public.sheet_templates
   set definition = pg_temp.definition('{"types": ["Arma", "Reliquia", "Orbe"], "rarities": ["Común", "Raro"], "graded": ["Reliquia", "Orbe"]}')
-  where world_id = pg_temp.world() and is_default;
+  where id = (select default_sheet_template_id from public.worlds where id = pg_temp.world());
 
 -- ── Qué se acepta ────────────────────────────────────────────────────
 select ok(public.sheet_item_patch_is_valid('{"grade": 1}'), '1 vale');
