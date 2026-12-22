@@ -3,38 +3,41 @@
 Para Tamara y su Claude. Antes: [COLABORAR.md](COLABORAR.md) (instalar y publicar) y [AGENTS.md](../AGENTS.md) (reglas).
 
 ## Cómo está todo
-- La web tiene todo hasta el PR 135, y la base real, las migraciones hasta `20261228120000`. No quedan PR de código abiertos.
+- La web tiene todo hasta el PR 135, y la base real, las migraciones hasta `20261228120000`. Quedan abiertos los PR 136 a 138, de Tamara.
 - Ya se publicó, a partir de `tamara/v4-todo`: el rediseño v3 ([128](https://github.com/alewar2783-cell/Wiki_Rol/pull/128)), la ficha ([129](https://github.com/alewar2783-cell/Wiki_Rol/pull/129)), las categorías y usos de los objetos ([130](https://github.com/alewar2783-cell/Wiki_Rol/pull/130)) y «Agregar dato» con los datos faltantes en 0 ([131](https://github.com/alewar2783-cell/Wiki_Rol/pull/131)).
 - Los jugadores entran el 2027-01-01.
 
-## Tamara: lo que falta de su rediseño
+## Tamara: en marcha
 
-**Seguir desde `claude/fichas-v4`, no desde `tamara/v4-todo`.** Es la misma rama con los arreglos posteriores de la ficha. Su [traspaso](https://github.com/alewar2783-cell/Wiki_Rol/blob/claude/fichas-v4/docs/TRASPASO-TAMARA.md) y su [plan de plantillas](https://github.com/alewar2783-cell/Wiki_Rol/blob/claude/fichas-v4/docs/PLAN-PLANTILLAS.md) están ahí; de ese traspaso, lo de la ficha ya está hecho.
+Actualizado el 2026-12-22 a la noche.
 
-```bash
-git fetch
-git switch -c tamara/v5 origin/claude/fichas-v4
-git merge origin/main
-```
+| Qué | Estado | Migración |
+|---|---|---|
+| Páginas ([136](https://github.com/alewar2783-cell/Wiki_Rol/pull/136)) | Listo para mergear | No |
+| Lienzo ([137](https://github.com/alewar2783-cell/Wiki_Rol/pull/137)) | Listo para mergear, después del 136 | No |
+| Ajustes ([138](https://github.com/alewar2783-cell/Wiki_Rol/pull/138)) | **Esperar:** falta subir un arreglo (al guardar una plantilla a veces no se veía el aviso «Guardado») | No |
+| Plantillas 1: pantalla nueva y cartel al guardar | En curso | No |
+| Plantillas 2: copiar módulos entre plantillas de ficha | En curso | No |
+| Plantillas 3: exportar, importar y traer de otro mundo | En curso | No |
+| Plantillas 4: plantillas de página y su cartel | En curso | **Sí, dos:** `20261230120000` y `20261230130000` |
+| Mapas: error al borrar una partida | Solo diagnóstico; no se toca nada sin el permiso del dueño | A definir |
 
-El 22 a la tarde ese merge no daba conflictos. Trae los PR 130 a 135, que esa rama todavía no tiene.
+- **Cuándo mergear:** cuando el PR lo diga y sus controles estén en verde. Las ramas de plantillas pueden tener trabajo a medias. Vercel publica solo con cada merge.
+- **Plantillas:** Tamara aprobó el [plan](PLAN-PLANTILLAS.md) y pidió que entre todo antes del 2027-01-01. Al guardar una plantilla se va a preguntar si el cambio va solo a las tarjetas nuevas o también a las que ya existen.
+- **Las migraciones de plantillas** adelantan la decisión 9 del plan, que las dejaba para después del 1/1. Si el dueño prefiere esperar, que lo diga: las demás partes salen igual.
 
-En orden, **un PR por punto**, cada uno en su rama desde `main` y solo con lo suyo:
+### Lo que puede ir haciendo Alejo
+1. Limitar quién puede crear mundos (ROADMAP, pendiente 5), antes de que entren los jugadores. Si lleva migración, que sea **anterior** a `20261230120000`, y se publica antes que las de plantillas: nunca dos a la vez.
+2. Preparar la entrada del 2027-01-01: el ingreso con Google, una primera ficha real y la app instalada en un Android.
+3. Responder las decisiones 5, 6 y 7 del plan de plantillas, si no está de acuerdo con lo recomendado.
 
-1. **Páginas** (galería o tabla, «Sin agrupar», lectura). Terminado, con sus e2e al día.
-2. **Lienzo** (arrastrar tarjetas desde el panel). Falta comprobar que una tarjeta repetida se mueva en vez de duplicarse, el celular, «Ver como…» y sumar un e2e de arrastre.
-3. **Ventana de Ajustes**, con campañas y partidas. Falla un e2e, el de la ventana que tiene que tomar la forma del tema. Falta terminar de mirarla en pantalla.
-4. **Plantillas:** solo está el plan. Antes de programarlo, mostrárselo al dueño.
-
-Al terminar cada uno, mirarlo también con un tema claro: nadie revisó el rediseño en temas claros.
-
-Hay tres ramas con un borrador que no está en `claude/fichas-v4`: `tamara/wip-ficha` (sus tres detalles ya se rehicieron), `tamara/wip-ajustes` y `tamara/e2e-al-dia`. Mirar las dos últimas antes de empezar los puntos 3 y 1.
+Mejor no tocar por ahora Ajustes, plantillas, Páginas, la lista lateral ni el lienzo.
 
 ## Alejo y su Claude: publicado hoy
 
-Los tres puntos que estaban en marcha ya están en `main`: Ruleta ([133](https://github.com/alewar2783-cell/Wiki_Rol/pull/133)), el aviso de cambios de la ficha ([134](https://github.com/alewar2783-cell/Wiki_Rol/pull/134)) y «Poner en la partida» del Bestiario ([135](https://github.com/alewar2783-cell/Wiki_Rol/pull/135)). No queda nada en marcha.
+Los tres puntos que estaban en marcha ya están en `main`: Ruleta ([133](https://github.com/alewar2783-cell/Wiki_Rol/pull/133)), el aviso de cambios de la ficha ([134](https://github.com/alewar2783-cell/Wiki_Rol/pull/134)) y «Poner en la partida» del Bestiario ([135](https://github.com/alewar2783-cell/Wiki_Rol/pull/135)). 
 
-**Migraciones:** los puntos de Tamara no llevan ninguna; si aparece la necesidad, avisar antes de escribirla. La fecha tiene que ser posterior a `20261228120000`.
+**Migraciones:** de Tamara, solo las dos de plantillas de página. La fecha tiene que ser posterior a `20261228120000`.
 
 `src/i18n/es.ts` y `e2e/helpers.ts` los tocan los dos: unir `main` antes de abrir cada PR.
 
