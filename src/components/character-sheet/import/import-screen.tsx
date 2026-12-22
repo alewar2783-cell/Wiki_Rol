@@ -1,5 +1,6 @@
 "use client";
 
+import { withZeros } from "@/lib/sheets/import/build-file";
 import { useRef, useState } from "react";
 import { buildDocSheet, looksLikeSheetFile } from "@/lib/doc-import/build";
 import { docxToMarkdown, isDocx } from "@/lib/doc-import/docx";
@@ -188,7 +189,7 @@ export function ImportScreen({
   function fromDocument(content: string): string {
     const doc = buildDocSheet(content, sheetId);
     docAbilities.load(doc.abilities);
-    return JSON.stringify(doc.file, null, 2);
+    return JSON.stringify(withZeros(doc.file, targets), null, 2);
   }
 
   function reset() {
@@ -420,7 +421,8 @@ export function ImportScreen({
           entries={notionEntries}
           source={moveSource}
           imagesOnly={imagesMode && moveSource === "obsidian"}
-          onSheet={(fileText) => {
+          onSheet={(file) => {
+            const fileText = JSON.stringify(withZeros(file, targets), null, 2);
             // La ficha de Obsidian sigue por la pantalla de siempre: se ve qué cambia antes de guardar
             void closeNotion();
             setText(fileText);

@@ -167,6 +167,20 @@ export function isStatEmpty(text: string): boolean {
   return text.trim() === "";
 }
 
+/** Una stat que vale siempre 0 (lo que la ficha no trae entra así). */
+export function isStatZero(text: string): boolean {
+  return text.trim() === "0";
+}
+
+/** Ninguno de sus ataques puede hacer daño y no tiene habilidades: la pelea corre, pero no lastima a nadie. */
+export function cannotHurt(c: Combatant): boolean {
+  if (c.abilities.some((ability) => ability.enabled)) return false;
+  return c.attacks.every((kind) => {
+    const damage = c.stats[ATTACK_STATS[kind].damage];
+    return isStatEmpty(damage) || isStatZero(damage);
+  });
+}
+
 /** Los ataques básicos para los que el combatiente tiene sus dos dados (velocidad y daño). */
 export function usableAttacks(stats: Record<StatKey, string>): BasicAttackKind[] {
   return ATTACK_KINDS.filter((kind) => missingStats(kind, stats).length === 0);

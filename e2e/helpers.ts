@@ -90,6 +90,13 @@ export async function openWikiList(page: Page) {
   await expandList(page);
 }
 
+/** «Añadir» de la barra de la línea de tiempo: «Nuevo evento», «Marcar inicio de campaña»… */
+export async function addToTimeline(gm: Page, what: string) {
+  const tools = gm.getByRole("toolbar", { name: "Herramientas de la línea" });
+  await tools.getByRole("button", { name: "Añadir", exact: true }).click();
+  await tools.getByRole("button", { name: what, exact: true }).click();
+}
+
 /** Crea una página con «Tarjeta», «Crear sin tipo», de la barra de abajo de la lista de la izquierda (nace oculta) y espera a que se abra. */
 export async function createPageFromList(page: Page, title: string) {
   await openWikiList(page);

@@ -142,6 +142,7 @@ export function TextBox({
   onCommit,
   className,
   autoFocus,
+  placeholder,
 }: {
   label: string;
   value: string;
@@ -151,6 +152,7 @@ export function TextBox({
   /** Otro aspecto (por ejemplo, sin borde dentro de una pastilla). */
   className?: string;
   autoFocus?: boolean;
+  placeholder?: string;
 }) {
   const [focused, setFocused] = useState(false);
   const [draft, setDraft] = useState(value);
@@ -159,6 +161,7 @@ export function TextBox({
     "aria-label": label,
     disabled,
     autoFocus,
+    placeholder,
     value: applyIncomingValue(focused, draft, value),
     onFocus: () => {
       setDraft(value);
@@ -628,7 +631,7 @@ function keepInside(panel: Element | null) {
 }
 
 /** Nombre, fórmula, ocultar y quitar: lo que no se toca durante la partida. */
-function FieldTools({
+export function FieldTools({
   field,
   isGm,
   canManage,
@@ -772,7 +775,7 @@ export function SheetFieldView({
   layoutId?: string | null;
   /** En una tarjeta: el nombre arriba, chico, y el valor abajo, grande; «below», el nombre abajo (una moneda). */
   stacked?: boolean | "below";
-  /** Los ajustes del campo (nombre, fórmula, ocultar): solo al acomodar la ficha. */
+  /** Los ajustes del campo (nombre, fórmula, ocultar) al acomodar la ficha; los de un dato propio, siempre. */
   showTools?: boolean;
 }) {
   const invalid = () => actions.onError(field.id, es.sheets.errors.invalid);
@@ -780,7 +783,8 @@ export function SheetFieldView({
   const canManage = canEdit && (isGm || field.origin === "player");
   // Los efectos de un estado también los suma el dueño, aunque el estado sea del molde
   const tools =
-    showTools && canEdit && (canManage || isGm || statusEffects) ? (
+    canEdit &&
+    (showTools ? canManage || isGm || statusEffects : canManage && field.origin === "player") ? (
       <FieldTools
         field={field}
         isGm={isGm}

@@ -63,14 +63,15 @@ export type ModuleContext = {
     label: string,
     kind: PlayerFieldKind,
     display: ResourceDisplay | null,
+    value?: Record<string, unknown>,
   ) => void;
   /** Suma una barra con su máximo, su tipo y su color. */
   onAddBar: (moduleId: string, bar: NewBar) => void;
   /** Las barras del mundo (Vida, Maná…) que se suman con un clic a un módulo con barras. */
   barCatalog?: string[];
   /**
-   * Se está acomodando la ficha («Editar»): se ven los ajustes de cada campo, «Público» y «Agregar
-   * campo». Sin acomodar, la ficha se juega: los valores se cambian igual. Sin dato, se ven.
+   * Se está acomodando la ficha («Editar»): se ven los ajustes de cada campo del molde y «Público».
+   * Sin acomodar, la ficha se juega: los valores se cambian y se suman datos igual. Sin dato, se ven.
    */
   arranging?: boolean;
 };
@@ -117,8 +118,9 @@ function rollFormula(field: SheetField, fields: SheetField[]) {
   return `1d20 + @${fields.some((other) => other.key === modifier) ? modifier : field.key}`;
 }
 
-/** Un dato corto («Edad: 20»): va en una línea y en una tarjeta; lo largo y lo vacío, en un cuadro de texto. */
+/** Un dato corto («Edad: 20», un número): va en una línea y en una tarjeta; lo largo y lo vacío, en un cuadro de texto. */
 export function isShortFact(field: SheetField): boolean {
+  if (field.kind === "number") return true;
   if (field.kind !== "text") return false;
   const text = typeof field.value.text === "string" ? field.value.text.trim() : "";
   return text.length > 0 && text.length <= 40 && !text.includes("\n");
@@ -229,6 +231,9 @@ export function SheetModuleView({
   const layout = useSheetLayout(foldIn ?? "");
   const { onAdd } = context;
   const arrange = isArranging(context);
+  // Sumar un dato está siempre a la vista; en un módulo de barras ya está «Agregar barra»
+  const canAdd =
+    context.canEdit && allowAdd && (arrange || !fields.some((field) => field.kind === "resource"));
   // En un módulo con barras, las del mundo que todavía no tiene
   const worldBars = fields.some(
     (field) => field.kind === "resource" && field.config.display === "bar",
@@ -278,10 +283,10 @@ export function SheetModuleView({
               </div>
             ))}
           </div>
-          {arrange && allowAdd && (
+          {canAdd && (
             <AddFieldForm
               moduleLabel={module.label}
-              onAdd={(label, kind, display) => onAdd(module.id, label, kind, display)}
+              onAdd={(...added) => onAdd(module.id, ...added)}
               bars={worldBars}
             />
           )}
@@ -289,10 +294,10 @@ export function SheetModuleView({
       </FoldSection>
     );
   }
-  const addForm = arrange && allowAdd && (
+  const addForm = canAdd && (
     <AddFieldForm
       moduleLabel={module.label}
-      onAdd={(label, kind, display) => onAdd(module.id, label, kind, display)}
+      onAdd={(...added) => onAdd(module.id, ...added)}
       bars={worldBars}
     />
   );
@@ -450,12 +455,11 @@ export function SheetModuleView({
             );
           })}
         </div>
-        {/* Sumar un manejo o un entrenamiento es de todos los días: no pide «Editar» */}
-        {context.canEdit && allowAdd && (
+        {canAdd && (
           <div className="mt-2.5">
             <AddFieldForm
               moduleLabel={module.label}
-              onAdd={(label, kind, display) => onAdd(module.id, label, kind, display)}
+              onAdd={(...added) => onAdd(module.id, ...added)}
               bars={worldBars}
             />
           </div>
@@ -474,10 +478,10 @@ export function SheetModuleView({
             {row(field)}
           </div>
         ))}
-        {arrange && allowAdd && (
+        {canAdd && (
           <AddFieldForm
             moduleLabel={module.label}
-            onAdd={(label, kind, display) => onAdd(module.id, label, kind, display)}
+            onAdd={(...added) => onAdd(module.id, ...added)}
             bars={worldBars}
           />
         )}
@@ -553,10 +557,10 @@ export function SheetModuleView({
           onAdd={(bar) => context.onAddBar(module.id, bar)}
         />
       )}
-      {arrange && allowAdd && (
+      {canAdd && (
         <AddFieldForm
           moduleLabel={module.label}
-          onAdd={(label, kind, display) => onAdd(module.id, label, kind, display)}
+          onAdd={(...added) => onAdd(module.id, ...added)}
           bars={worldBars}
         />
       )}

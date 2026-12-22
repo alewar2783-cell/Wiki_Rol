@@ -78,7 +78,10 @@ test("Mapas: el GM crea un mapa con una imagen, pone un pin que enlaza a una pá
   // El mapa nace oculto: aparece en la lista del GM con su insignia
   await gm.goto("/w/eldoria/mapas");
   await expect(gm.getByRole("link", { name: new RegExp(`${name}.*Oculto`) })).toBeVisible();
-  await gm.getByRole("link", { name: new RegExp(name) }).click();
+  await gm
+    .getByRole("main")
+    .getByRole("link", { name: new RegExp(name) })
+    .click();
   await expect(gm.getByRole("heading", { name, level: 1 })).toBeVisible();
 
   // Un clic en el mapa, en modo edición, pone un pin; se le da etiqueta y una página de destino
@@ -160,8 +163,11 @@ test("Mapas: Ana ve solo lo revelado, prende y apaga una capa y ve ??? en un pin
   await ana.goto("/w/eldoria");
   await playAsLyra(ana);
   await ana.goto("/w/eldoria/mapas");
-  await expect(ana.getByRole("link", { name: new RegExp(name) })).toBeVisible();
-  await ana.getByRole("link", { name: new RegExp(name) }).click();
+  await expect(ana.getByRole("main").getByRole("link", { name: new RegExp(name) })).toBeVisible();
+  await ana
+    .getByRole("main")
+    .getByRole("link", { name: new RegExp(name) })
+    .click();
   await expect(ana.getByRole("heading", { name, level: 1 })).toBeVisible();
   const mine = region(ana, name);
   await expect(mine.locator(".wiki-map-pin__label", { hasText: shownPin })).toBeVisible();
@@ -199,7 +205,10 @@ test("Mapas: Ana ve solo lo revelado, prende y apaga una capa y ve ??? en un pin
 /** El id de un mapa de la lista del GM, por su nombre. */
 async function mapIdOf(gm: Page, name: string): Promise<string> {
   await gm.goto("/w/eldoria/mapas");
-  const href = await gm.getByRole("link", { name: new RegExp(name) }).getAttribute("href");
+  const href = await gm
+    .getByRole("main")
+    .getByRole("link", { name: new RegExp(name) })
+    .getAttribute("href");
   return href!.split("/").pop()!;
 }
 
@@ -369,7 +378,9 @@ test("Mapas: el service worker descarga la imagen una sola vez", async ({ browse
   const downloads: string[] = [];
   gm.context().on("requestfinished", (request) => {
     const url = request.url();
-    if (url.includes("/storage/v1/object/sign/") && !url.includes("_thumb")) downloads.push(url);
+    // (tampoco los retratos del inicio)
+    if (!url.includes("/storage/v1/object/sign/") || /_thumb|\/portraits\//.test(url)) return;
+    downloads.push(url);
   });
   await gm.goto("/w/eldoria/mapas");
   // el worker tiene que estar activo y controlando la pestaña antes de la primera imagen
@@ -468,7 +479,9 @@ test("Mapas (canario): un mapa, una capa o un pin ocultos nunca llegan a Ana ni 
   const gm = await person(browser, GM);
   const gmSeen = watchLeaks(gm, markers);
   await gm.goto("/w/eldoria/mapas");
-  await expect(gm.getByRole("link", { name: /CANARIO-mapa-oculto/ })).toBeVisible();
+  await expect(
+    gm.getByRole("main").getByRole("link", { name: /CANARIO-mapa-oculto/ }),
+  ).toBeVisible();
   await gm.goto(`/w/eldoria/mapas/${HIDDEN_MAP}`);
   await expect(gm.getByRole("heading", { name: "CANARIO-mapa-oculto", level: 1 })).toBeVisible();
   await expect(
@@ -495,7 +508,9 @@ test("Mapas (canario): un mapa, una capa o un pin ocultos nunca llegan a Ana ni 
     // La lista solo trae el mapa visible
     await player.goto("/w/eldoria/mapas");
     await expect(player.getByRole("heading", { name: "Mapas", level: 1 })).toBeVisible();
-    await expect(player.getByRole("link", { name: "Mapa de Eldoria" })).toBeVisible();
+    await expect(
+      player.getByRole("main").getByRole("link", { name: "Mapa de Eldoria" }),
+    ).toBeVisible();
     await expect(player.getByText("CANARIO-mapa-oculto")).toHaveCount(0);
 
     // El mapa visible: el pin a la Capitana Vesna sí. El pin al mapa oculto es «???» sin enlace; el de la página

@@ -21,8 +21,39 @@ export function importableFields(fields: readonly SheetField[]): SheetField[] {
 
 export function importTargets(fields: readonly SheetField[]): ImportTarget[] {
   return importableFields(fields).flatMap((field) =>
-    isImportKind(field.kind) ? [{ key: field.key, kind: field.kind }] : [],
+    isImportKind(field.kind)
+      ? [{ key: field.key, kind: field.kind, ...(isMissing(field) ? { missing: true } : {}) }]
+      : [],
   );
+}
+
+// Un documento (Word, Google Docs, Notion, Obsidian) casi nunca trae todos los números del molde. Los que
+// faltan entran en 0: así se ven en la ficha y el combate tiene con qué contar.
+const ZEROS: Partial<Record<ImportKind, Record<string, unknown>>> = {
+  number: { number: 0 },
+  dice: { notation: "0" },
+  resource: { current: 0, max: 0 },
+};
+
+/** Un número, un dado o una barra del molde sin nada escrito. */
+function isMissing(field: SheetField): boolean {
+  const zero = isImportKind(field.kind) && ZEROS[field.kind];
+  if (!zero || field.origin !== "template") return false;
+  return Object.keys(zero).every((key) => (field.value[key] ?? "") === "");
+}
+
+/** El archivo que salió de un documento, con 0 en lo que falta. Lo que la ficha ya tiene no se toca. */
+export function withZeros(
+  file: Record<string, unknown>,
+  targets: readonly ImportTarget[],
+): Record<string, unknown> {
+  const given = (file.valores ?? {}) as Record<string, unknown>;
+  const zeros = Object.fromEntries(
+    targets
+      .filter(({ key, missing }) => missing && !Object.hasOwn(given, key))
+      .map(({ key, kind }) => [key, ZEROS[kind]]),
+  );
+  return { ...file, valores: { ...given, ...zeros } };
 }
 
 export type SheetFile = {

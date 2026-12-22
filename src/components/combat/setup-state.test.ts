@@ -11,6 +11,7 @@ import {
   initialSetup,
   pruneAttacks,
   removeAbility,
+  cannotHurt,
   startsDown,
   toggleAbility,
   updateAbility,
@@ -191,6 +192,14 @@ describe("avisos del armado", () => {
     expect(startsDown({ ...c, hp: 0 })).toBe(true);
     expect(startsDown({ ...c, hp: -3 })).toBe(true);
     expect(startsDown({ ...c, hp: 1 })).toBe(false);
+  });
+
+  it("cannotHurt avisa si ningún ataque hace daño y no hay habilidades prendidas", () => {
+    const zero = { v: "0", precision: "0", f: "0", dmg: "0", dmgD: "0", dmgM: "0" };
+    const c = { ...ogre, id: "a", side: 0, abilities: [], attacks: ["unarmed" as const] };
+    expect(cannotHurt({ ...c, stats: zero })).toBe(true);
+    expect(cannotHurt({ ...c, attacks: [], stats: zero })).toBe(true);
+    expect(cannotHurt({ ...c, stats: { ...zero, f: "1d6" } })).toBe(false);
   });
 });
 

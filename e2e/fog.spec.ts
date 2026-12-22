@@ -17,7 +17,6 @@ import {
   shown,
   startEditing,
   stopEditing,
-  tree,
   watchLeaks,
 } from "./helpers";
 
@@ -457,8 +456,12 @@ test("Niebla (Activity): al volver a la pantalla del mapa la niebla sigue dibuja
   await ana.waitForLoadState("networkidle");
   await setMarker(ana);
 
-  await tree(ana).getByRole("link", { name: "Capitana Vesna" }).first().click();
-  await expect(ana.getByRole("heading", { name: "Capitana Vesna", level: 1 })).toBeVisible();
+  // (con el enlace de la lista de «Mundo», que es la que acompaña al mapa)
+  await ana
+    .getByRole("complementary", { name: "Navegación" })
+    .getByRole("link", { name: "Línea de tiempo", exact: true })
+    .click();
+  await ana.waitForURL("**/linea**");
   const mark = fog.mark();
   await ana.goBack();
   await expect(region(ana, name)).toBeVisible();

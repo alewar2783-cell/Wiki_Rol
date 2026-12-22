@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { person, playAsLyra, watchLeaks } from "./helpers";
+import { addToTimeline, openGmTools, person, playAsLyra, watchLeaks } from "./helpers";
 
 // La línea de tiempo (F11b) de punta a punta, con los usuarios del seed. El GM arma una línea con un carril y tres
 // eventos (todos nacen ocultos) y revela uno, que enlaza a una página que Ana no ve. Lo que sigue oculto lleva
@@ -93,7 +93,7 @@ test("el GM arma una línea y revela un evento; Ana ve solo ese y pide informaci
 
   // Dos eventos desde la línea: uno enlazado a una página oculta, en el carril, y uno secreto
   const form = gm.getByRole("region", { name: "Nuevo evento" });
-  await gm.getByRole("button", { name: "Nuevo evento" }).click();
+  await addToTimeline(gm, "Nuevo evento");
   await fillEvent(form, shownEvent, "1100");
   await form.getByRole("combobox", { name: "Carril" }).selectOption({ label: lane });
   await form.getByRole("searchbox").fill(HIDDEN_PAGE);
@@ -101,7 +101,7 @@ test("el GM arma una línea y revela un evento; Ana ve solo ese y pide informaci
   await form.getByRole("button", { name: "Guardar" }).click();
   await expect(form).toHaveCount(0);
 
-  await gm.getByRole("button", { name: "Nuevo evento" }).click();
+  await addToTimeline(gm, "Nuevo evento");
   await fillEvent(form, secret, "1110");
   await form.getByRole("button", { name: "Guardar" }).click();
   await expect(form).toHaveCount(0);
@@ -109,6 +109,7 @@ test("el GM arma una línea y revela un evento; Ana ve solo ese y pide informaci
   // El tercero, desde una página (llega con el título y el enlace puestos)
   await gm.goto(PAGE);
   await gm.waitForLoadState("networkidle");
+  await openGmTools(gm);
   await gm.getByRole("button", { name: "Agregar a la línea de tiempo" }).click();
   await expect(form.getByRole("textbox", { name: "Título" })).toHaveValue("Puerto Niebla");
   await expect(form).toContainText("Enlazada: Puerto Niebla");

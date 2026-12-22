@@ -372,7 +372,7 @@ export function SheetScreen({
           value: { current: max, max },
         }),
       ),
-    onAdd: (moduleId, label, kind: PlayerFieldKind, display: ResourceDisplay | null) =>
+    onAdd: (moduleId, label, kind: PlayerFieldKind, display: ResourceDisplay | null, value) =>
       run(() =>
         addSheetField({
           worldSlug,
@@ -380,6 +380,7 @@ export function SheetScreen({
           label,
           kind,
           ...(display ? { config: { display } } : {}),
+          ...(value ? { value } : {}),
         }),
       ),
   };

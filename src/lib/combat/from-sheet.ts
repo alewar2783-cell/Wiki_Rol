@@ -17,7 +17,8 @@ function numberOf(variables: Record<string, VariableResult>, key: string): numbe
 
 /**
  * Una ficha ya resuelta (con sus efectos) como combatiente. Los stats son las notaciones de dado
- * de los campos que dice el mapa, con el bono de los efectos; si la ficha no tiene ese campo, vacío.
+ * de los campos que dice el mapa, con el bono de los efectos. Lo que falta,
+ * está vacío o no es un dado (la FUE 16 de D&D no es un golpe de 16) vale 0: la pelea igual se simula.
  * Pura: no lee ni escribe en la base.
  */
 export function combatantFromSheet(input: {
@@ -30,9 +31,11 @@ export function combatantFromSheet(input: {
 }): Combatant {
   const { id, side, sheet, variables, diceBonus, map } = input;
   const notations = sheetDiceNotations(sheet.fields, diceBonus);
-  const stats = Object.fromEntries(
-    STAT_KEYS.map((key) => [key, notations[map[key]] ?? ""]),
-  ) as Record<StatKey, string>;
+  const written = (key: StatKey): string | undefined => notations[map[key]];
+  const stats = Object.fromEntries(STAT_KEYS.map((key) => [key, written(key) ?? "0"])) as Record<
+    StatKey,
+    string
+  >;
 
   // Las variables numéricas, para las notaciones con @ (1d20 + @mod_destreza)
   const vars: Record<string, number> = {};
@@ -41,10 +44,12 @@ export function combatantFromSheet(input: {
   }
 
   const attacks: BasicAttackKind[] = [];
-  if (stats.dmg) attacks.push("melee");
-  if (stats.f) attacks.push("unarmed");
-  if (stats.precision && stats.dmgD) attacks.push("ranged");
-  if (stats.dmgM) attacks.push("magic");
+  if (written("dmg")) attacks.push("melee");
+  if (written("f")) attacks.push("unarmed");
+  if (written("dmgD")) attacks.push("ranged");
+  if (written("dmgM")) attacks.push("magic");
+  // Sin ningún daño cargado igual pelea, a puño y con 0
+  if (attacks.length === 0) attacks.push("unarmed");
 
   return {
     id,

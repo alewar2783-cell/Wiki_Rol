@@ -108,7 +108,7 @@ export function ActiveEffectsZone({
         arrange && (
           <AddFieldForm
             moduleLabel={module.label}
-            onAdd={(label, kind, display) => context.onAdd(module.id, label, kind, display)}
+            onAdd={(...added) => context.onAdd(module.id, ...added)}
           />
         )
       }

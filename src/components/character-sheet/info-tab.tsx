@@ -4,6 +4,7 @@ import { IdentificationCardIcon } from "@/components/icons/identification-card";
 import { ImagesIcon } from "@/components/icons/images";
 import { es } from "@/i18n/es";
 import type { SheetField, SheetModule } from "@/lib/sheets/variables";
+import { AddFieldForm } from "./add-field-form";
 import { sheetCard } from "./look";
 import { FoldSection } from "./fold-section";
 import { fieldRenderer, isShortFact, type ModuleContext, SheetModuleView } from "./sheet-module";
@@ -38,16 +39,17 @@ export function InfoTab({
   name: string;
 }) {
   // Los datos cortos, una tarjeta por módulo y un renglón por dato
-  const facts = modules
-    .map((module) => {
-      const fields = fieldsOf(module.id);
-      const row = fieldRenderer(module, fields, context, sheetId);
-      return {
-        module,
-        rows: fields.filter(isShortFact).map((field) => ({ id: field.id, view: row(field) })),
-      };
-    })
-    .filter((group) => group.rows.length > 0);
+  const groups = modules.map((module) => {
+    const fields = fieldsOf(module.id);
+    const row = fieldRenderer(module, fields, context, sheetId);
+    return {
+      module,
+      rows: fields.filter(isShortFact).map((field) => ({ id: field.id, view: row(field) })),
+    };
+  });
+  const withRows = groups.filter((group) => group.rows.length > 0);
+  // Sin ningún dato corto, quien edita igual ve dónde agregar el primero (altura, edad…)
+  const facts = withRows.length > 0 || !context.canEdit ? withRows : groups.slice(0, 1);
   const looksModule = modules.find((module) =>
     fieldsOf(module.id).some((field) => field.key === LOOKS_KEY && !isShortFact(field)),
   );
@@ -73,6 +75,14 @@ export function InfoTab({
                     <div key={id}>{view}</div>
                   ))}
                 </div>
+                {context.canEdit && (
+                  <div className="mt-1.5">
+                    <AddFieldForm
+                      moduleLabel={module.label}
+                      onAdd={(...added) => context.onAdd(module.id, ...added)}
+                    />
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -114,7 +124,9 @@ export function InfoTab({
       )}
       {modules.map((module) => {
         const long = fieldsOf(module.id).filter((field) => !isShortFact(field) && field !== looks);
-        if (long.length === 0 && !context.canEdit) return null;
+        // «Agregar dato» va una sola vez por módulo: en su tarjeta de datos cortos, si la tiene
+        const inFacts = facts.some((group) => group.module.id === module.id);
+        if (long.length === 0 && (inFacts || !context.canEdit)) return null;
         return (
           <SheetModuleView
             key={module.id}
@@ -122,6 +134,7 @@ export function InfoTab({
             fields={long}
             context={context}
             foldIn={sheetId}
+            allowAdd={!inFacts}
             variant="cards"
           />
         );

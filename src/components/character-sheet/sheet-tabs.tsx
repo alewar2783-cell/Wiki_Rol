@@ -217,7 +217,9 @@ export function SheetTabs({
       {/* En PC la fila acompaña al bajar; solo entonces lleva fondo, para que se lea sobre lo que pasa */}
       <div
         className={`flex items-center gap-2 pane-md:sticky pane-md:top-1 pane-md:z-10 ${
-          stuck ? "pane-md:wiki-float pane-md:-mx-1.5 pane-md:rounded-full pane-md:p-1" : ""
+          stuck
+            ? "pane-md:wiki-float pane-md:bg-wiki-canvas pane-md:-mx-1.5 pane-md:rounded-full pane-md:p-1"
+            : ""
         }`}
       >
         <div className="relative min-w-0 flex-1">
