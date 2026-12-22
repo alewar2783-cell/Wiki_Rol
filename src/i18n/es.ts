@@ -1127,19 +1127,39 @@ QUÉ NO HACER
       title: "De ficha",
       intro:
         "Cada personaje nuevo recibe la ficha de la plantilla predeterminada. Cambiar una plantilla no toca las fichas que ya existen: se aplica aparte, después de mirar qué cambia.",
-      version: (version: number) => `versión ${version}`,
       isDefault: "Predeterminada",
       makeDefault: "Usar por defecto",
+      duplicate: "Duplicar",
+      moreFor: (name: string) => `Más opciones de ${name}`,
+      sheetOfCharacter: "Ficha · personaje",
+      sheetOfMini: "Ficha · mini-ficha",
+      size: (modules: number, fields: number) =>
+        `${modules === 1 ? "1 módulo" : `${modules} módulos`}, ${fields === 1 ? "1 campo" : `${fields} campos`}`,
+      inUse: (count: number) =>
+        count === 0 ? "Sin fichas" : count === 1 ? "La usa 1 ficha" : `La usan ${count} fichas`,
+      outdatedCount: (count: number) =>
+        count === 1 ? "1 desactualizada" : `${count} desactualizadas`,
+      searchLabel: "Buscar plantilla",
+      searchPlaceholder: "Buscar por nombre",
+      filterLabel: "Qué plantillas mostrar",
+      filterAll: "Todos",
+      filterSheets: "De ficha",
+      filterPages: "De página",
+      noMatch: "Ninguna plantilla coincide con la búsqueda.",
       remove: "Borrar",
       edit: "Editar",
       editNamed: (name: string) => `Editar ${name}`,
       apply: "Aplicar a fichas",
       applyNamed: (name: string) => `Aplicar ${name} a fichas`,
-      confirmDelete: (name: string) => `¿Quitar la plantilla ${name}? Las fichas no cambian.`,
+      confirmDelete: (name: string, uses: number) =>
+        uses === 0
+          ? `¿Borrar la plantilla ${name}? Ninguna ficha la usa. No se puede deshacer.`
+          : `¿Borrar la plantilla ${name}? ${uses === 1 ? "La usa 1 ficha: conserva" : `La usan ${uses} fichas: conservan`} sus campos y valores, pero ${uses === 1 ? "pierde" : "pierden"} las listas de tipos, rarezas y categorías, y ya no se les podrá aplicar una plantilla. No se puede deshacer.`,
       characters: "Personajes",
       minis: "Mini-fichas",
       minisIntro:
-        "Con estas plantillas se crean las mini-fichas (invocaciones, compañeros, objetos vivos, aliados). Un jugador usa «Invocación»; el GM elige la plantilla al crear.",
+        "Con estas plantillas se crean las mini-fichas (invocaciones, compañeros, objetos vivos, aliados). Un jugador usa «Invocación»; el GM elige la plantilla al crear. Cambiar una plantilla solo cambia las mini-fichas nuevas. Los jugadores pueden ver su nombre.",
+      miniNameSeen: "Los jugadores pueden ver este nombre en la mini-ficha.",
       newMiniName: "Nombre de la plantilla de mini-ficha nueva",
       createMini: "Nueva plantilla de mini-ficha",
       minisHint:
@@ -1207,7 +1227,24 @@ QUÉ NO HACER
       itemColorNone: "Sin color",
       itemColorN: "Color {n}",
       fixFirst: "Hay cosas para corregir antes de guardar.",
-      savedHint: "Guardado. Las fichas no cambian hasta que apliques la plantilla.",
+      savedHint:
+        "Guardado. Las fichas no cambian hasta que apliques la plantilla, salvo sus listas de tipos, rarezas y categorías.",
+      savedHintMini:
+        "Guardado. Solo cambia en las mini-fichas nuevas: las que ya existen quedan igual, salvo sus listas de tipos, rarezas y categorías.",
+      liveLists: (count: number) =>
+        `Los tipos, rarezas y categorías se leen de la plantilla: al guardar cambian al instante en ${count === 1 ? "la ficha que la usa" : `las ${count} fichas que la usan`}.`,
+      askTitle: (name: string) => `Cambiaste la plantilla ${name}. ¿Dónde lo aplico?`,
+      askNew: "Solo en las tarjetas nuevas",
+      askNewHint:
+        "Las que ya existen quedan como están. Puedes aplicarla más tarde desde esta pantalla.",
+      askExisting: (count: number) =>
+        `También en las que ya existen: ${count === 1 ? "1 tarjeta" : `${count} tarjetas`}`,
+      askExistingHint: "Eliges cuáles y ves qué cambia antes de confirmar.",
+      askLists:
+        "Las listas de tipos, rarezas y categorías ya cambiaron en todas las fichas que usan esta plantilla.",
+      askAccept: "Aceptar",
+      liveSession: (names: string) =>
+        `Hay una sesión abierta en ${names}: el cambio se ve en el momento.`,
       saveTemplate: "Guardar plantilla",
       closeEditor: "Cerrar",
       outdated: "Desactualizada",

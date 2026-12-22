@@ -8,6 +8,7 @@ import {
   type TemplateApplyPreview,
 } from "@/server/actions/sheet-templates";
 import type { WorldSheetItem } from "@/server/queries/sheets";
+import { liveNames } from "./template-use";
 
 /** Aplicar un molde: se eligen las fichas, se mira qué le pasaría a cada una, y se confirma. */
 export function ApplyTemplateDialog({
@@ -15,30 +16,49 @@ export function ApplyTemplateDialog({
   templateId,
   templateName,
   sheets,
+  livePlaythroughs,
+  bare = false,
+  onApplied,
   onClose,
 }: {
   worldSlug: string;
   templateId: string;
   templateName: string;
   sheets: WorldSheetItem[];
+  /** Las partidas con una sesión abierta: ahí el cambio se ve en el momento. */
+  livePlaythroughs: string[];
+  /** Adentro del cartel de guardar: sin marco ni título, y con todas marcadas (la plantilla recién cambió). */
+  bare?: boolean;
+  onApplied?: () => void;
   onClose: () => void;
 }) {
   const t = es.sheets.templates;
-  const [selected, setSelected] = useState(
-    () => new Set(sheets.filter((sheet) => sheet.outdated).map((sheet) => sheet.sheetId)),
+  // Solo lo que la persona tocó: lo demás sale de la lista, que recién guardada la plantilla puede refrescarse después
+  const [touched, setTouched] = useState<ReadonlyMap<string, boolean>>(new Map());
+  const selected = new Set(
+    sheets
+      .filter((sheet) => touched.get(sheet.sheetId) ?? (bare || sheet.outdated))
+      .map((sheet) => sheet.sheetId),
   );
-  const [preview, setPreview] = useState<TemplateApplyPreview[] | null>(null);
+  const [lastPreview, setPreview] = useState<TemplateApplyPreview[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [pending, startTransition] = useTransition();
+  // Nunca se aplica a una ficha que no se miró: si la selección cambió (también por un refresco), hay que volver a mirar
+  const preview =
+    lastPreview?.length === selected.size && lastPreview.every((row) => selected.has(row.sheetId))
+      ? lastPreview
+      : null;
   const nameOf = (sheetId: string) =>
     sheets.find((sheet) => sheet.sheetId === sheetId)?.characterName ?? "";
 
+  const live = liveNames(
+    sheets.filter((sheet) => selected.has(sheet.sheetId)),
+    livePlaythroughs,
+  );
+
   const toggle = (sheetId: string, on: boolean) => {
-    const next = new Set(selected);
-    if (on) next.add(sheetId);
-    else next.delete(sheetId);
-    setSelected(next);
+    setTouched(new Map(touched).set(sheetId, on));
     setPreview(null);
     setDone(false);
   };
@@ -62,6 +82,7 @@ export function ApplyTemplateDialog({
       if (outcome.ok) {
         setPreview(null);
         setDone(true);
+        onApplied?.();
       } else setError(outcome.error);
     });
 
@@ -69,9 +90,9 @@ export function ApplyTemplateDialog({
     <div
       role="group"
       aria-label={t.applyTitle(templateName)}
-      className="border-wiki-border rounded-wiki flex flex-col gap-2 border p-3 text-sm"
+      className={`flex flex-col gap-2 text-sm ${bare ? "" : "border-wiki-border rounded-wiki border p-3"}`}
     >
-      <h3 className="font-semibold">{t.applyTitle(templateName)}</h3>
+      {!bare && <h3 className="font-semibold">{t.applyTitle(templateName)}</h3>}
       {sheets.length === 0 && <p className="text-wiki-muted">{t.noSheets}</p>}
       <ul className="flex flex-col gap-1">
         {sheets.map((sheet) => (
@@ -117,18 +138,21 @@ export function ApplyTemplateDialog({
         </ul>
       )}
 
+      {live.length > 0 && !done && (
+        <p className="text-wiki-warning text-[12.5px]">{t.liveSession(live.join(", "))}</p>
+      )}
       {error && (
         <p role="alert" className="text-wiki-danger">
           {error}
         </p>
       )}
       {done && <p role="status">{t.applied}</p>}
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center justify-end gap-2">
         <button
           type="button"
           disabled={pending || selected.size === 0}
           onClick={showPreview}
-          className="text-wiki-link hover:underline disabled:opacity-40"
+          className="btn"
         >
           {t.seePreview}
         </button>
@@ -137,12 +161,12 @@ export function ApplyTemplateDialog({
             type="button"
             disabled={pending || selected.size === 0}
             onClick={apply}
-            className="bg-wiki-accent text-wiki-bg rounded-wiki px-3 py-1 font-semibold disabled:opacity-60"
+            className="btn btn-primary"
           >
             {t.applyTo(selected.size)}
           </button>
         )}
-        <button type="button" onClick={onClose} className="text-wiki-muted hover:underline">
+        <button type="button" onClick={onClose} className="btn btn-quiet order-first">
           {t.closeEditor}
         </button>
       </div>

@@ -95,6 +95,24 @@ export async function getWorldSheetList(worldId: string): Promise<WorldSheetItem
     );
 }
 
+/** Cuántas mini-fichas en uso y modelos del catálogo salieron de cada plantilla (solo el GM los ve todos). */
+export async function getMiniTemplateUse(worldId: string): Promise<Record<string, number>> {
+  const supabase = await createSupabaseServerClient();
+  const rows = await readOrThrow(
+    supabase
+      .from("character_sheets")
+      .select("template_id")
+      .eq("world_id", worldId)
+      .neq("kind", "character")
+      .is("dismissed_at", null)
+      .not("template_id", "is", null),
+    "getMiniTemplateUse",
+  );
+  const use: Record<string, number> = {};
+  for (const { template_id: id } of rows ?? []) if (id) use[id] = (use[id] ?? 0) + 1;
+  return use;
+}
+
 export type WorldSheets = {
   playthroughId: string;
   playthroughName: string;
