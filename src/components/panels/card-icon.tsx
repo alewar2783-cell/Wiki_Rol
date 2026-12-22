@@ -19,6 +19,7 @@ import { PackageIcon } from "@/components/icons/package";
 import { PawPrintIcon } from "@/components/icons/paw-print";
 import { ScrollIcon } from "@/components/icons/scroll";
 import { ShieldChevronIcon } from "@/components/icons/shield-chevron";
+import { SpinnerBallIcon } from "@/components/icons/spinner-ball";
 import { SwordIcon } from "@/components/icons/sword";
 import { TableIcon } from "@/components/icons/table";
 import { TrashIcon } from "@/components/icons/trash";
@@ -54,6 +55,7 @@ export const KIND_ICONS: Record<Card["kind"], IconComponent> = {
   simulator: SwordIcon,
   combat: ShieldChevronIcon,
   music: MusicNotesIcon,
+  roulette: SpinnerBallIcon,
   bestiary: PawPrintIcon,
   settings: GearSixIcon,
   trash: TrashIcon,
