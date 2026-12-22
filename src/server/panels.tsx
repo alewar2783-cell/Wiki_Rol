@@ -14,6 +14,7 @@ import GraphPage from "@/app/w/[worldSlug]/grafo/page";
 import TimelinePage from "@/app/w/[worldSlug]/linea/page";
 import MapPage from "@/app/w/[worldSlug]/mapas/[mapId]/page";
 import MapsPage from "@/app/w/[worldSlug]/mapas/page";
+import LiveCombatPage from "@/app/w/[worldSlug]/combate/page";
 import DungeonPage from "@/app/w/[worldSlug]/mazmorras/[dungeonId]/page";
 import DungeonsPage from "@/app/w/[worldSlug]/mazmorras/page";
 import QuestsPage from "@/app/w/[worldSlug]/misiones/page";
@@ -72,6 +73,8 @@ export function panelElement(worldSlug: string, route: PanelRoute): ReactNode {
       return <SessionPage {...withParams({ sessionId: id })} />;
     case "simulator":
       return <SimulatorPage {...world} />;
+    case "combat":
+      return <LiveCombatPage {...world} />;
     case "bestiary":
       return <BestiaryPage {...world} />;
     case "settings":

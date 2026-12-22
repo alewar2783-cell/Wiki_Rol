@@ -107,6 +107,7 @@ export async function getWorkspaceCards({
   diaries = [],
   apart = [],
   hasSimulator,
+  hasCombat,
 }: {
   world: WorldContext;
   viewAs: { id: string } | null;
@@ -116,6 +117,8 @@ export async function getWorkspaceCards({
   diaries?: TreeNode[];
   apart?: TreeNode[];
   hasSimulator: boolean;
+  /** Combate en vivo: el sistema del mundo es Rolleandou. */
+  hasCombat: boolean;
 }): Promise<{ cards: Card[]; sections: Section[] }> {
   const root = `/w/${world.slug}`;
   const editing = world.myRole === "gm" && !viewAs;
@@ -184,6 +187,7 @@ export async function getWorkspaceCards({
   const inbox = tool("solicitudes", "requests", es.nav.requests);
   const graph = tool("grafo", "graph", text.graph);
   const wikiHome = tool("wiki", "wiki", es.wikiHome.card);
+  const combat = tool("combate", "combat", es.nav.liveCombat);
   const group = (title: string, cards: (Card | false)[]): CardGroup => ({
     title,
     cards: cards.filter((card) => card !== false),
@@ -226,6 +230,7 @@ export async function getWorkspaceCards({
         quests,
         ...time,
         allDungeons,
+        ...(hasCombat ? [combat] : []),
         ...(hasSimulator ? [simulator] : []),
         bestiary,
         allSheetsCard,
@@ -280,7 +285,7 @@ export async function getWorkspaceCards({
           title: text.sections.dungeons,
           groups: [
             group(text.groups.dungeons, [...dungeonCards, allDungeons]),
-            group(text.groups.tools, [hasSimulator && simulator]),
+            group(text.groups.tools, [hasCombat && combat, hasSimulator && simulator]),
           ],
         },
         {
@@ -323,6 +328,7 @@ export async function getWorkspaceCards({
       allMaps,
       quests,
       ...time,
+      ...(hasCombat ? [combat] : []),
       ...(dungeonCards.length > 0 ? [allDungeons] : []),
       catalog,
       inbox,
@@ -350,6 +356,7 @@ export async function getWorkspaceCards({
         id: "world",
         title: text.sections.adventure,
         groups: [
+          group(text.groups.combat, [hasCombat && combat]),
           group(text.groups.maps, [...mapCards, allMaps]),
           group(text.groups.quests, [quests, inbox]),
           group(text.groups.time, time),

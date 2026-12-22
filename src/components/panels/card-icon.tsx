@@ -17,6 +17,7 @@ import { NotebookIcon } from "@/components/icons/notebook";
 import { PackageIcon } from "@/components/icons/package";
 import { PawPrintIcon } from "@/components/icons/paw-print";
 import { ScrollIcon } from "@/components/icons/scroll";
+import { ShieldChevronIcon } from "@/components/icons/shield-chevron";
 import { SwordIcon } from "@/components/icons/sword";
 import { TableIcon } from "@/components/icons/table";
 import { TrashIcon } from "@/components/icons/trash";
@@ -47,6 +48,7 @@ export const KIND_ICONS: Record<Card["kind"], IconComponent> = {
   request: ChatTeardropTextIcon,
   session: FilmSlateIcon,
   simulator: SwordIcon,
+  combat: ShieldChevronIcon,
   bestiary: PawPrintIcon,
   settings: GearSixIcon,
   trash: TrashIcon,
