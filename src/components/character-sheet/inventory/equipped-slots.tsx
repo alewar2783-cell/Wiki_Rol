@@ -11,9 +11,26 @@ import {
   unslottedEquipped,
 } from "@/lib/sheets/inventory";
 import type { SheetField, SheetModule } from "@/lib/sheets/variables";
-import { splitSlots } from "@/lib/sheets/equipment";
+import { type EquipmentZone, itemZone, ZONES, zoneOf } from "@/lib/sheets/equipment-zones";
+import { CrownIcon } from "@/components/icons/crown";
+import { DiamondIcon } from "@/components/icons/diamond";
+import { HandIcon } from "@/components/icons/hand";
+import { ShieldCheckIcon } from "@/components/icons/shield-check";
+import { SwordIcon } from "@/components/icons/sword";
+import type { IconComponent } from "@/components/icons/icon";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { NumberBox } from "../sheet-field";
 import type { ModuleContext } from "../sheet-module";
+
+const ZONE_ICONS: Record<EquipmentZone, IconComponent> = {
+  cabeza: CrownIcon,
+  cuerpo: ShieldCheckIcon,
+  brazos: HandIcon,
+  armas: SwordIcon,
+  piernas: PersonArmsSpreadIcon,
+  reliquias: DiamondIcon,
+};
 
 // Lo que el personaje lleva puesto, por espacio. Si el GM baja un límite por debajo de lo usado no
 // se desequipa nada: se ve en rojo y no entra nada más.
@@ -47,6 +64,16 @@ export function EquippedSlots({
   items: SheetItem[];
   context: ModuleContext;
 }) {
+  const [openZone, setOpenZone] = useState<EquipmentZone | null>(null);
+  const t = es.inventory;
+  useEffect(() => {
+    if (!openZone) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpenZone(null);
+    };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [openZone]);
   const usage = slotUsage(fields, items);
   const loose = unslottedEquipped(fields, items);
   const groups = modules
@@ -101,41 +128,114 @@ export function EquippedSlots({
       </div>
     );
   };
-  // El muñeco: los espacios a los dos lados de la figura (los vacíos, si no se cambian, en una línea)
-  const shown = groups.flatMap(({ slots }) => (canChangeLimit ? slots : splitSlots(slots).filled));
-  const free = canChangeLimit ? [] : groups.flatMap(({ slots }) => splitSlots(slots).free);
-  const half = Math.ceil(shown.length / 2);
+  // La figura en el medio y las zonas a los costados; cada zona abre una ventana con sus espacios
+  const all = groups.flatMap(({ slots }) => slots);
+  const byZone = new Map<EquipmentZone, typeof all>(ZONES.map((zone) => [zone, []]));
+  for (const slot of all) byZone.get(zoneOf(slot.label))?.push(slot);
+  // Lo equipado sin espacio también va a su zona (por tipo o por nombre)
+  const looseIn = new Map<EquipmentZone, SheetItem[]>(ZONES.map((zone) => [zone, []]));
+  for (const item of loose) looseIn.get(itemZone(item))?.push(item);
+  const zones = ZONES.filter(
+    (zone) => (byZone.get(zone)?.length ?? 0) > 0 || (looseIn.get(zone)?.length ?? 0) > 0,
+  );
+  const zoneButton = (zone: EquipmentZone) => {
+    const slots = byZone.get(zone) ?? [];
+    const worn = [...slots.flatMap((slot) => slot.items), ...(looseIn.get(zone) ?? [])];
+    const Icon = ZONE_ICONS[zone];
+    return (
+      <button
+        key={zone}
+        type="button"
+        data-equipment-zone={zone}
+        onClick={() => setOpenZone(zone)}
+        className="bg-wiki-canvas hover:bg-wiki-hover flex h-[92px] min-w-0 items-stretch gap-3 rounded-[var(--wiki-radius-panel)] p-2.5 text-left"
+      >
+        <span className="bg-wiki-panel/70 text-wiki-link grid aspect-square h-full shrink-0 place-items-center rounded-[var(--wiki-radius-panel)]">
+          <Icon size={40} aria-hidden />
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="flex items-center gap-1.5 text-sm font-semibold">
+            <span className="flex-1 truncate">{t.zones[zone]}</span>
+            <span className="text-wiki-muted text-xs tabular-nums">{worn.length}</span>
+          </span>
+          {worn.length === 0 ? (
+            <span className="text-wiki-muted text-xs">{t.zoneFree}</span>
+          ) : (
+            <span className="text-wiki-text flex min-w-0 flex-col text-xs opacity-85">
+              {worn.slice(0, 3).map((item) => (
+                <span key={item.id} className="truncate">
+                  {item.name}
+                </span>
+              ))}
+              {worn.length > 3 && (
+                <span className="text-wiki-muted">{t.zoneMore(worn.length - 3)}</span>
+              )}
+            </span>
+          )}
+        </span>
+      </button>
+    );
+  };
+  const half = Math.ceil(zones.length / 2);
   return (
-    <section aria-label={es.inventory.equipped} className="flex flex-col gap-3">
+    <section aria-label={t.equipped} className="flex flex-col gap-3">
       <h2 className="font-display text-wiki-title text-[22px] leading-tight font-bold">
-        {es.inventory.equipped}
+        {t.equipped}
       </h2>
-      {shown.length > 0 && (
-        <div className="grid items-start gap-2.5 pane-md:grid-cols-[1fr_140px_1fr]">
-          <div className="flex flex-col gap-2.5">{shown.slice(0, half).map(slotCard)}</div>
+      {zones.length > 0 && (
+        <div className="grid items-stretch gap-2.5 pane-md:grid-cols-[minmax(0,1fr)_120px_minmax(0,1fr)]">
+          <div className="flex flex-col gap-2.5">{zones.slice(0, half).map(zoneButton)}</div>
           <div
             aria-hidden
-            className="bg-wiki-canvas text-wiki-muted hidden h-full min-h-48 place-items-center rounded-[var(--wiki-radius-panel)] pane-md:grid"
+            className="bg-wiki-canvas text-wiki-muted hidden min-h-48 place-items-center rounded-[var(--wiki-radius-panel)] pane-md:grid"
           >
             <PersonArmsSpreadIcon size={96} className="opacity-60" />
           </div>
-          <div className="flex flex-col gap-2.5">{shown.slice(half).map(slotCard)}</div>
+          <div className="flex flex-col gap-2.5">{zones.slice(half).map(zoneButton)}</div>
         </div>
       )}
-      {free.length > 0 && (
-        <p className="text-wiki-muted text-xs">
-          {es.inventory.freeSlots}: {free.map((slot) => slot.label).join(", ")}
-        </p>
-      )}
-      {/* Si ninguno de los equipados tiene espacio, la lista solo repetiría la tabla de objetos */}
-      {loose.length > 0 && items.some((item) => item.equipped && !loose.includes(item)) && (
-        <section aria-label={es.inventory.noSlot} className="flex flex-col gap-1">
-          <h3 className="text-wiki-muted border-wiki-border border-b pb-0.5 text-xs font-semibold tracking-wide uppercase">
-            {es.inventory.noSlot}
-          </h3>
-          <ItemLinks items={loose} />
-        </section>
-      )}
+      {openZone &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4"
+            onClick={(event) => {
+              if (event.target === event.currentTarget) setOpenZone(null);
+            }}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={t.zoneTitle(t.zones[openZone])}
+              className="bg-wiki-bg border-wiki-border rounded-wiki flex max-h-[85vh] w-[min(560px,100%)] flex-col gap-3 overflow-auto border p-4 shadow-xl"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-display text-wiki-title text-lg font-bold">
+                  {t.zoneTitle(t.zones[openZone])}
+                </h3>
+                <button
+                  type="button"
+                  autoFocus
+                  onClick={() => setOpenZone(null)}
+                  className="text-wiki-link text-sm hover:underline"
+                >
+                  {t.zoneClose}
+                </button>
+              </div>
+              <div className="grid gap-2.5 pane-md:grid-cols-2">
+                {(byZone.get(openZone) ?? []).map(slotCard)}
+              </div>
+              {(looseIn.get(openZone)?.length ?? 0) > 0 && (
+                <section aria-label={t.noSlot} className="flex flex-col gap-1">
+                  <h4 className="text-wiki-muted text-xs font-semibold tracking-wide uppercase">
+                    {t.noSlot}
+                  </h4>
+                  <ItemLinks items={looseIn.get(openZone) ?? []} />
+                </section>
+              )}
+            </div>
+          </div>,
+          document.body,
+        )}
     </section>
   );
 }

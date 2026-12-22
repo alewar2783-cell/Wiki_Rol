@@ -93,15 +93,21 @@ export function useTimelineView(
   const viewport = useCallback(
     (node: HTMLDivElement | null) => {
       if (!node) return;
-      const observer = new ResizeObserver(() => {
+      const measure = () => {
         const next = node.clientWidth;
+        // Oculta (pantalla en espera) o sin medir todavía: el ancho 0 no sirve, se conserva el último y se espera
+        // al próximo aviso. Con 0 el lienzo no se dibuja.
+        if (next === 0 && lastWidth.current > 0) return;
         // se compara con el último ancho que contó: achicar de a poco también suma
         if (Math.abs(next - lastWidth.current) > SAME_WIDTH) {
           setCluster(null);
           lastWidth.current = next;
         }
         setWidth(next);
-      });
+      };
+      // Se mide ya (sin esperar al primer aviso del observador) y después en cada cambio de tamaño
+      measure();
+      const observer = new ResizeObserver(measure);
       observer.observe(node);
       const onWheel = (event: WheelEvent) => {
         event.preventDefault();

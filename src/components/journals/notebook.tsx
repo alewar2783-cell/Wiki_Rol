@@ -159,26 +159,29 @@ export function Notebook({
                   key={entry.id}
                   id={`s-${entry.id}`}
                   hidden={!visible}
-                  className="border-wiki-border scroll-mt-20 border-b py-3 first:border-t"
+                  className="bg-wiki-canvas mb-2 scroll-mt-20 rounded-[var(--wiki-radius-panel)] px-3.5 py-2.5"
                 >
-                  <h2>
-                    <button
-                      type="button"
-                      aria-expanded={isOpen}
-                      onClick={() => toggle(entry.id)}
-                      className="hover:text-wiki-accent flex w-full items-center gap-2 text-left text-lg font-bold"
-                    >
-                      <CaretRightIcon
-                        size={18}
-                        aria-hidden
-                        className={`text-wiki-muted shrink-0 transition-transform ${isOpen ? "rotate-90" : ""}`}
-                      />
-                      {entry.title}
-                    </button>
-                  </h2>
-                  <div className="text-wiki-muted flex flex-wrap items-center gap-x-3 gap-y-1 pl-7 text-xs">
-                    <span>{entry.meta}</span>
-                    {entry.badge}
+                  {/* La cabecera entera pliega la tarjeta; la fecha y las marcas van en la misma línea */}
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <h2 className="min-w-0 flex-1">
+                      <button
+                        type="button"
+                        aria-expanded={isOpen}
+                        onClick={() => toggle(entry.id)}
+                        className="font-display hover:text-wiki-accent flex w-full items-center gap-2 text-left text-[17px] font-bold"
+                      >
+                        <CaretRightIcon
+                          size={16}
+                          aria-hidden
+                          className={`text-wiki-muted shrink-0 transition-transform ${isOpen ? "rotate-90" : ""}`}
+                        />
+                        <span className="min-w-0 truncate">{entry.title}</span>
+                      </button>
+                    </h2>
+                    <span className="text-wiki-muted flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                      <span>{entry.meta}</span>
+                      {entry.badge}
+                    </span>
                   </div>
                   {/* Plegada sigue montada (y oculta): el editor no pierde lo que se está guardando */}
                   <div hidden={!isOpen} className="flex flex-col gap-3 pt-3 pane-md:pl-7">

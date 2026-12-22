@@ -143,6 +143,8 @@ export function planificar(boveda, opciones = {}) {
   for (const n of nodos) {
     const e = [];
     for (const a of n.archivos) e.push(...parsearBloques(a.cuerpo, avMd));
+    // Un primer `# Título` igual al de la página la repetiría arriba del texto: se saltea
+    if (e[0]?.tipo === "heading_1" && normalizar(e[0].texto) === normalizar(n.titulo)) e.shift();
     estructuras.set(n.id, e);
   }
   for (const it of itemsPlan)

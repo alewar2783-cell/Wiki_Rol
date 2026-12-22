@@ -11,6 +11,7 @@ import {
   saveAbilityToCatalog,
   setAbilityCombat,
   setAbilityHidden,
+  setAbilityNature,
 } from "@/server/actions/abilities";
 import { ItemPage } from "../inventory/item-page";
 import { ItemPanel } from "../inventory/item-panel";
@@ -170,6 +171,45 @@ function HideAbility({ worldSlug, ability }: { worldSlug: string; ability: Sheet
   );
 }
 
+/** Activa, Pasiva o sin decidir (entonces se lee del texto). */
+function AbilityNatureSelect({ worldSlug, ability }: { worldSlug: string; ability: SheetAbility }) {
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [busy, startTransition] = useTransition();
+  return (
+    <label className="flex flex-wrap items-center gap-2 text-sm">
+      {es.abilities.natureLabel}
+      <select
+        disabled={busy}
+        value={ability.nature ?? ""}
+        onChange={(event) => {
+          const value = event.target.value;
+          setError(null);
+          startTransition(async () => {
+            const outcome = await setAbilityNature({
+              worldSlug,
+              id: ability.id,
+              nature: value === "active" || value === "passive" ? value : null,
+            });
+            if (outcome.ok) router.refresh();
+            else setError(outcome.error);
+          });
+        }}
+        className="border-wiki-border bg-wiki-bg rounded-wiki border px-2 py-1 text-sm"
+      >
+        <option value="">{es.abilities.natureUnset}</option>
+        <option value="active">{es.abilities.nature.active}</option>
+        <option value="passive">{es.abilities.nature.passive}</option>
+      </select>
+      {error && (
+        <span role="alert" className="text-wiki-danger text-xs">
+          {error}
+        </span>
+      )}
+    </label>
+  );
+}
+
 /** Una habilidad de una ficha: sus datos y debajo su página. Un compañero ve solo los datos. */
 export function AbilityPanel({
   worldSlug,
@@ -243,6 +283,7 @@ export function AbilityPanel({
               )}
             </div>
           )}
+          {full && canEdit && <AbilityNatureSelect worldSlug={worldSlug} ability={full} />}
           {full && (
             <AbilityRules
               ability={full}
