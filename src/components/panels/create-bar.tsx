@@ -73,6 +73,20 @@ export function CreateBar({ worldId, worldSlug, templates }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const close = () => setOpened(null);
 
+  // Al llegar a lo recién creado se cierra el menú y, en el celular, la lista: si no, taparía la página nueva
+  const isOpen = useRef(false);
+  useEffect(() => {
+    isOpen.current = opened !== null;
+  }, [opened]);
+  useEffect(
+    () => () => {
+      if (!isOpen.current) return;
+      setOpened(null);
+      setSheet(null);
+    },
+    [pathname, setSheet],
+  );
+
   useEffect(() => {
     if (!kind) return;
     const onDown = (event: PointerEvent) => {
