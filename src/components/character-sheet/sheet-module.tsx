@@ -509,7 +509,15 @@ export function SheetModuleView({
           {others.map((field) => {
             const color = coins[field.id];
             return (
-              <div key={field.id} className={`${sheetTile} flex items-center gap-2.5 px-3 py-2`}>
+              <div
+                key={field.id}
+                // Toda la ficha de la moneda lleva a su número: con el dedo, el número solo es chico
+                onClick={(event) => {
+                  if ((event.target as Element).closest("input, button, a, select, label")) return;
+                  event.currentTarget.querySelector("input")?.focus();
+                }}
+                className={`${sheetTile} flex items-center gap-2.5 px-3 py-2`}
+              >
                 {color && (
                   <span
                     aria-hidden

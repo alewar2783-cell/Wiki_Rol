@@ -9,7 +9,7 @@ export function RollText({ text }: { text: string }) {
       <button
         key={index}
         type="button"
-        className="dice-button"
+        className="dice-button pointer-coarse:min-h-11"
         data-dice-label={piece.label}
         data-dice-formula={piece.formula}
         aria-label={`${piece.label}: ${piece.formula}`}
