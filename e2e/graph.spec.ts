@@ -537,18 +537,18 @@ test("las físicas: arrastrar una página mueve a las que tiene conectadas, y se
   await page.context().close();
 });
 
-test("el inicio del mundo muestra el grafo al pie, con lo que ve cada uno", async ({ browser }) => {
+test("la pantalla Mundo muestra el grafo al pie, con lo que ve cada uno", async ({ browser }) => {
   test.setTimeout(90_000);
   const ana = await openAsLyra(browser);
   const { page } = ana;
-  await page.goto("/w/eldoria");
+  await page.goto("/w/eldoria/mundo");
   const title = page.getByRole("heading", { name: /^Grafo del mundo/ });
   await title.scrollIntoViewIfNeeded();
   const canvas = await readyCanvas(page);
   expect((await counts(canvas)).nodes).toBeGreaterThan(0);
   const filters = await openFilters(page);
   await filters.getByRole("button", { name: /^Bestiario/ }).click();
-  await expect(page).toHaveURL(/\/w\/eldoria$/); // se filtra ahí mismo
+  await expect(page).toHaveURL(/\/w\/eldoria\/mundo$/); // se filtra ahí mismo
   await expect(filters.getByRole("button", { name: /^Bestiario/ })).toHaveAttribute(
     "aria-pressed",
     "true",

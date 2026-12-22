@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { person, playAsLyra, watchLeaks } from "./helpers";
+import { addToTimeline, person, playAsLyra, watchLeaks } from "./helpers";
 
 // Las partidas en la línea de tiempo (F11c) con los usuarios del seed. El seed ya trae el inicio de «La guerra del
 // norte», el «hoy» de «Los Lobos» y tres eventos de partida (Los Lobos, Solo de Ana y Arena); lo de Arena y de «El
@@ -53,7 +53,7 @@ test("el GM marca el inicio y crea un evento de una partida; solo esa partida lo
   await gm.goto(LINE);
   await gm.waitForLoadState("networkidle"); // un clic antes de tiempo no llega
   await gm.getByRole("button", { name: "Lista", exact: true }).click();
-  await gm.getByRole("button", { name: "Marcar inicio de campaña" }).click();
+  await addToTimeline(gm, "Marcar inicio de campaña");
   const year = gm.getByRole("spinbutton", { name: "Año" });
   await year.fill("1201");
   await year.press("Enter");
@@ -66,7 +66,7 @@ test("el GM marca el inicio y crea un evento de una partida; solo esa partida lo
   await expect(gmMain).toContainText("hoy · Los Lobos");
 
   // Un evento después del inicio pregunta de qué partida es: se elige «Solo de Ana», y lo ve «Como la línea»
-  await gm.getByRole("button", { name: "Nuevo evento" }).click();
+  await addToTimeline(gm, "Nuevo evento");
   const form = gm.getByRole("region", { name: "Nuevo evento" });
   await form.getByRole("textbox", { name: "Título" }).fill(title);
   const start = form
@@ -114,7 +114,7 @@ test("el GM marca el inicio y crea un evento de una partida; solo esa partida lo
     await expect(anaMain).not.toContainText("El desierto");
   }
   // Un jugador no tiene los controles del GM
-  await expect(ana.getByRole("button", { name: "Marcar inicio de campaña" })).toHaveCount(0);
+  await expect(ana.getByRole("button", { name: "Añadir", exact: true })).toHaveCount(0);
 
   // «En tu partida…» en la página enlazada: los de Ana, no el de Arena
   await ana.goto(PAGE);

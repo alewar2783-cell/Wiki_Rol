@@ -16,6 +16,7 @@ test("el GM renombra, mueve y elimina una página desde la lista sin irse de don
   await gm.waitForURL(/\/p\//);
   await gm.goto("/w/eldoria/tableros");
   await openWikiList(gm);
+  const here = new URL(gm.url()).pathname;
 
   const choose = async (title: string, option: string) => {
     await tree(gm).getByRole("link", { name: title }).hover();
@@ -48,7 +49,7 @@ test("el GM renombra, mueve y elimina una página desde la lista sin irse de don
   await edit.getByLabel("Nombre de la página").fill(renamed);
   await confirm.click();
   await expect(tree(gm).getByRole("link", { name: renamed })).toHaveCount(0);
-  expect(new URL(gm.url()).pathname).toBe("/w/eldoria/tableros");
+  expect(new URL(gm.url()).pathname).toBe(here);
 
   const ana = await person(browser, "ana@wiki.local");
   await ana.goto("/w/eldoria/tableros");
