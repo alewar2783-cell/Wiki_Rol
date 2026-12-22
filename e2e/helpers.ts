@@ -165,15 +165,23 @@ export async function sheetHref(page: Page, character: string): Promise<string> 
 export async function lobosSheetHref(gm: Page, character: string): Promise<string> {
   await gm.goto("/w/eldoria/ajustes?s=campanas");
   await gm.waitForLoadState("networkidle");
-  const lobos = gm
-    .getByRole("dialog", { name: /^Ajustes del mundo/ })
+  const dialog = gm.getByRole("dialog", { name: /^Ajustes del mundo/ });
+  // La partida y cada personaje se abren tocando su renglón
+  const open = async (opener: Locator) => {
+    if ((await opener.getAttribute("aria-expanded")) === "false") await opener.click();
+  };
+  await open(dialog.getByRole("button", { name: /^Los Lobos/ }));
+  const lobos = dialog
     .locator("div")
     .filter({ has: gm.getByText("Los Lobos", { exact: true }) })
     .filter({ has: gm.getByRole("list") })
     .last();
   const row = lobos.getByRole("listitem").filter({ hasText: character }).first();
-  const create = row.getByRole("button", { name: /Crear ficha/ });
-  if (await create.isVisible()) await create.click();
+  await expect(row).toBeVisible();
+  if (!(await row.getByRole("link", { name: "Ficha", exact: true }).isVisible())) {
+    await open(row.getByRole("button", { expanded: false }).first());
+    await row.getByRole("button", { name: /Crear ficha/ }).click();
+  }
   const link = row.getByRole("link", { name: "Ficha", exact: true });
   await expect(link).toBeVisible({ timeout: 15_000 });
   const href = await link.getAttribute("href");
