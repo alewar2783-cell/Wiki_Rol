@@ -63,6 +63,15 @@ Diseño completo: [spec del Inventario](../superpowers/specs/2026-11-01-fichas-m
 - **Moldes.** En Ajustes, el selector de tipo suma **Moneda** y **Espacio**. La sección **Listas de objetos** define tipos y
   rarezas, una opción por línea. **Agregar tabla de objetos** suma la tabla a un molde que no la tenga.
 
+## Barras y paneles
+
+- **Barras.** Tocar una barra abre sumar y restar; **Cambiar** le pone nombre, máximo, color y cómo se ve, o la quita. El jugador
+  cambia así las que agregó; las del molde, el GM. **Agregar barra** ofrece las del mundo o crear una nueva.
+- **Monedas.** Cada moneda propia lleva un color distinto del oro. El GM le cambia el nombre y el color, o la quita, con **Editar**
+  y los ajustes de la moneda. Una moneda nueva se agrega en el molde.
+- **Paneles.** Una habilidad o un objeto se abre para leer y usar; **Editar** muestra el resto, por partes. Si está recién creado
+  y vacío, se abre ya en edición.
+
 ## Efectos
 
 Diseño completo: [spec de los Efectos](../superpowers/specs/2026-11-04-fichas-modulares-efectos-design.md).
@@ -80,8 +89,9 @@ Diseño completo: [spec de los Efectos](../superpowers/specs/2026-11-04-fichas-m
   también puede subir su máximo.
 - **Desglose.** El botón **Ver cómo se calcula …** de cada número muestra la base, cada paso con su origen y el resultado, y
   los renglones que no se aplicaron (por ejemplo, porque el destino ya no existe).
-- **Temporales.** En **Efectos activos** (HUD) se crea un efecto con nombre, renglones y duración: **por rondas** o **hasta
-  descansar**. **Pasó una ronda** baja el contador de todos y avisa cuáles terminaron; **Descansé** apaga los de «hasta
+- **Temporales.** En **Efectos de estado** (HUD), junto a los estados del molde, **Agregar → Nuevo efecto temporal** crea uno con
+  nombre, renglones y duración: **por rondas** o **hasta descansar**. Tocar su pastilla deja cambiarle las rondas, apagarlo o
+  quitarlo. **Pasó una ronda** baja el contador de todos y avisa cuáles terminaron; **Descansé** apaga los de «hasta
   descansar». Los terminados quedan en **Terminados**, se pueden reactivar o quitar.
 - **Oculto.** Solo el GM puede ocultar un renglón: el jugador sigue viendo el efecto y su resultado, pero sin el origen (en el
   desglose, **Efecto oculto**). Los renglones de un campo oculto nunca le llegan. Un compañero ve solo los efectos activos de
@@ -183,7 +193,7 @@ Para los Efectos, abrí la ficha de Lyra (o la tuya) con la cuenta de Ana:
    nada; al equiparlo, STR muestra **→ 18** y su modificador sube. Al desequiparlo, vuelve.
 2. **Desglose:** tocá **Ver cómo se calcula STR**: aparecen la base, el anillo y el resultado.
 3. **Estado:** como GM, en el molde dale a un estado un efecto; al prender ese estado en la ficha, el número cambia.
-4. **Temporal:** en **Efectos activos** tocá **Nuevo efecto temporal**, 2 rondas, «STR · Sumar · 3». Tocá **Pasó una ronda**
+4. **Temporal:** en **Efectos de estado** tocá **Agregar** y **Nuevo efecto temporal**, 2 rondas, «STR · Sumar · 3». Tocá **Pasó una ronda**
    dos veces: avisa **Terminó** y pasa a **Terminados**. Probá también «hasta descansar» con **Descansé**.
 5. **Receta del mundo:** como GM, en **Ajustes → Efectos** cambiá la fórmula de Sumar a `@v + @x * 2` y guardá; el anillo
    suma el doble. Tocá **Restaurar la de fábrica** y guardá para dejarlo como estaba.
@@ -200,7 +210,7 @@ Para las Habilidades, con la cuenta de Ana en la ficha de Lyra (en el seed tiene
    «Bloquear siempre que no alcance» y probá de nuevo: no deja.
 3. **Pasiva:** creá «Piel de roca» con «STR · Sumar · 2» en **Efectos pasivos**: STR muestra **→ 18**. Destildá **Activa** y vuelve.
 4. **Efecto al usar:** en **Al usar** poné 3 rondas y «STR · Sumar · 1». Usala dos veces con cada modo (**Renovar**, **Apilar**,
-   **Acumular**) y mirá **Efectos activos**.
+   **Acumular**) y mirá **Efectos de estado**.
 5. **Favorita y descanso:** con 2 usos que se recuperan al descansar, marcá la estrella, usala dos veces desde la barra y tocá
    **Descansé**.
 6. **Catálogo:** como GM, en **Catálogo → Habilidades** creá una y marcá **Visible para jugadores**. Ana la toma con **Del
