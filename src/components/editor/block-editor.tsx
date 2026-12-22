@@ -1481,14 +1481,14 @@ export function BlockEditor({
         ? inheritedVisibility
         : { visibility: block.visibility, visibleTo: block.visibleTo ?? [] };
     const inheritLabel = block.parentId ? es.visibility.asContainer : es.visibility.asPage;
-    // PERM-07: borde punteado del color del tipo de visibilidad
+    // PERM-07: franja a la izquierda del color del tipo de visibilidad (con trama si es solo del GM)
     const restrictedClass =
       ownVisibility.visibility === "gm"
-        ? "rounded-wiki outline outline-1 outline-offset-2 outline-dashed outline-[var(--vis-gm)]"
+        ? "block-restricted block-restricted-gm"
         : ownVisibility.visibility === "custom"
-          ? "rounded-wiki outline outline-1 outline-offset-2 outline-dashed outline-[var(--vis-custom)]"
+          ? "block-restricted block-restricted-custom"
           : isPrivate
-            ? "rounded-wiki outline outline-1 outline-offset-2 outline-dashed outline-[var(--vis-private)]"
+            ? "block-restricted block-restricted-private"
             : "";
     const variants =
       block.type === "panel"
@@ -1503,7 +1503,7 @@ export function BlockEditor({
         data-block-row={block.id}
         className={`group relative flex items-start gap-2 ${depth === 0 ? "block-row-root" : ""} ${
           blockRowSpacing[block.type] ?? ""
-        } ${restrictedClass} ${dragId === block.id ? "opacity-40" : ""} ${
+        } ${dragId === block.id ? "opacity-40" : ""} ${
           drop?.id === block.id && drop.side !== "inside"
             ? drop.side === "before"
               ? "shadow-[inset_0_2px_0_var(--wiki-accent)]"
@@ -1563,7 +1563,7 @@ export function BlockEditor({
           }}
         />
         <div
-          className={`relative min-w-0 flex-1 ${textBlockClass[block.type] ?? ""} ${
+          className={`relative min-w-0 flex-1 ${restrictedClass} ${textBlockClass[block.type] ?? ""} ${
             block.type === "todo_item" && block.content.checked === true
               ? "text-wiki-muted line-through"
               : ""
@@ -1572,7 +1572,7 @@ export function BlockEditor({
           {body(block, depth)}
           {isPrivate && (
             <span
-              className="absolute -top-2 right-0 text-[var(--vis-private)]"
+              className="absolute top-1 right-1 text-[var(--vis-private)]"
               title={playerMode ? es.journals.privateBlock : es.journals.privateBlockGm}
               aria-label={playerMode ? es.journals.privateBlock : es.journals.privateBlockGm}
             >
@@ -1580,7 +1580,7 @@ export function BlockEditor({
             </span>
           )}
           {ownVisibility.visibility !== "all" && (
-            <span className="absolute -top-2 right-0">
+            <span className="absolute top-1 right-1">
               <VisibilityBadge
                 value={ownVisibility}
                 groups={audiences}
