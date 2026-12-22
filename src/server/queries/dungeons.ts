@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import type { DungeonPlan } from "@/lib/dungeons/plan";
 import type {
   Danger,
   Door,
@@ -14,6 +15,7 @@ import type {
   Room,
   RoomType,
 } from "@/lib/dungeons/types";
+import { readOrThrow } from "@/server/read";
 import { createSupabaseServerClient } from "@/server/supabase";
 
 // Lectura de mazmorras (etapa 1). Todo va con el cliente del usuario y filtra por mundo: RLS decide, y
@@ -41,6 +43,70 @@ export async function listDungeons(worldId: string): Promise<DungeonSummary[]> {
     floors: row.dungeon_floors.length,
     rooms: row.dungeon_floors.reduce((sum, floor) => sum + (floor.dungeon_rooms[0]?.count ?? 0), 0),
   }));
+}
+
+export type DungeonOverview = DungeonSummary & {
+  /** Salas reveladas a la partida en curso; null si no hay ninguna partida elegida. */
+  revealed: number | null;
+  /** El primer piso, en miniatura. */
+  plan: DungeonPlan | null;
+};
+
+/** Las mazmorras para la pantalla del GM: con el plano del primer piso y lo revelado a una partida. */
+export async function listDungeonOverviews(
+  worldId: string,
+  playthroughId: string | null,
+): Promise<DungeonOverview[]> {
+  if (!isUuid(worldId)) return [];
+  const supabase = await createSupabaseServerClient();
+  const [dungeons, states] = await Promise.all([
+    readOrThrow(
+      supabase
+        .from("dungeons")
+        .select("id, name, dungeon_floors(id, cols, rows, position, dungeon_rooms(id, x, y, w, h))")
+        .eq("world_id", worldId)
+        .order("name", { ascending: true }),
+      "listDungeonOverviews",
+    ),
+    playthroughId
+      ? readOrThrow(
+          supabase
+            .from("dungeon_room_states")
+            .select("room_id")
+            .eq("world_id", worldId)
+            .eq("playthrough_id", playthroughId)
+            .eq("revealed", true),
+          "listDungeonOverviews states",
+        )
+      : null,
+  ]);
+  const revealed = new Set((states ?? []).map((row) => row.room_id));
+  return (dungeons ?? []).map((row) => {
+    const rooms = row.dungeon_floors.flatMap((floor) => floor.dungeon_rooms);
+    const first = row.dungeon_floors.toSorted((a, b) =>
+      a.position < b.position ? -1 : a.position > b.position ? 1 : 0,
+    )[0];
+    return {
+      id: row.id,
+      name: row.name,
+      floors: row.dungeon_floors.length,
+      rooms: rooms.length,
+      revealed: states ? rooms.filter((room) => revealed.has(room.id)).length : null,
+      plan: first
+        ? {
+            cols: first.cols,
+            rows: first.rows,
+            shapes: first.dungeon_rooms.map(({ id, x, y, w, h }) => ({
+              x,
+              y,
+              w,
+              h,
+              state: revealed.has(id) ? "solid" : "pending",
+            })),
+          }
+        : null,
+    };
+  });
 }
 
 /** Una mazmorra con sus pisos en orden, o null si no existe o quien mira no la ve. */

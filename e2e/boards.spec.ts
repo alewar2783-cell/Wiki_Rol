@@ -10,7 +10,7 @@ const NAME = `Intriga CANARIO-tablero-${Date.now()}`;
 test("el GM crea un tablero y su nota queda guardada; un jugador no lo ve", async ({ browser }) => {
   const gm = await person(browser, GM);
   await gm.goto("/w/eldoria/tableros");
-  await gm.getByLabel("Nombre").fill(NAME);
+  await gm.getByLabel("Nombre", { exact: true }).fill(NAME);
   await gm.getByRole("button", { name: "Crear", exact: true }).click();
   await gm.waitForURL(/\/tableros\/[0-9a-f-]{36}$/);
   const boardUrl = gm.url();

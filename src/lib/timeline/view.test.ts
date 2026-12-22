@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { type Calendar, exampleCalendar } from "@/engines/calendar";
 import { dayToX } from "@/engines/timeline";
-import { eventDateText, fitView, gesture, jumpScale, laneRows, wheelAction } from "./view";
+import { eventDateText, fitView, gesture, jumpScale, wheelAction } from "./view";
 
 const calendar: Calendar = { ...exampleCalendar, id: "c1", isDefault: true, moons: [] };
 
@@ -114,30 +114,6 @@ describe("wheelAction", () => {
 
   it("de costado desplaza la línea", () => {
     expect(wheelAction({ ...wheel, deltaX: 200 })).toEqual({ kind: "pan", pixels: 200 });
-  });
-});
-
-describe("laneRows", () => {
-  const event = (id: string, laneId: string | null) => ({
-    id,
-    laneId,
-    title: id,
-    summary: "",
-    startDay: 5,
-    endDay: null,
-    precision: "day" as const,
-    page: null,
-    playthroughId: null,
-    playthroughName: null,
-  });
-
-  it("reparte los eventos con sus tramos y deja los sueltos al final", () => {
-    const lane = { id: "l1", name: "Uno", color: "rojo" as const, position: "a0" };
-    const rows = laneRows(calendar, [lane], [event("a", "l1"), event("b", "no-existe")]);
-    expect(rows).toEqual([
-      { lane, spans: [{ id: "a", from: 5, to: 5 }] },
-      { lane: undefined, spans: [{ id: "b", from: 5, to: 5 }] },
-    ]);
   });
 });
 

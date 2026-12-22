@@ -250,7 +250,7 @@ Dos herramientas más en «Dirigir»; la barra pasa a **Revelar salas · Pincel 
   ┌ Ataque con Espada ─────────── 1d20 + 3 ┐
   │ [+] [−] [×]  [ 3 ]  etiqueta: [ventaja táctica] │
   │ + 3  ventaja táctica             ✕             │
-  │ ☐ Mostrar a los jugadores   Repetir: [1]       │
+  │ Quién la ve: [Secreta ▾]    Repetir: [1]       │
   │                     [ Tirar 1d20 + 3 + 3 ]     │
   └────────────────────────────────────────────────┘
   ```
@@ -262,7 +262,7 @@ Cada entrada:
 🧝 Lyra (Ana) · Ataque con Espada · 21:04
 1d20 [17] + 3 + 3 (ventaja táctica)            = 23
 ```
-Críticos/pifias resaltados con `--wiki-success`/`--wiki-danger`. **Las tiradas del GM son secretas por defecto** en todos lados (bandeja, dados rápidos y botones del texto o la ficha): los jugadores leen «El GM tiró en secreto». La casilla «Mostrar a los jugadores» está siempre a la vista en la bandeja y vuelve a destildarse al cerrarla.
+Críticos/pifias resaltados con `--wiki-success`/`--wiki-danger`. **Las tiradas del GM son secretas por defecto** en todos lados (bandeja, dados rápidos y botones del texto o la ficha): los jugadores leen «El GM tiró en secreto». «Quién la ve» está siempre a la vista en la bandeja y vuelve a «Secreta» al cerrarla.
 
 ### 3.6 Bloques de ficha
 - **Barra**: altura 20 px, relleno de color configurable, texto `actual / máx` centrado; clic → editar número; botones ± al hover.

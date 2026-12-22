@@ -54,23 +54,26 @@ export function Reminders({
   return (
     <FoldCard
       title={t.title}
-      icon={<PushPinIcon size={14} aria-hidden />}
+      icon={<PushPinIcon size={16} aria-hidden />}
       folded={folded}
       onToggle={onToggle}
     >
-      {list.length === 0 && <p className="text-wiki-muted text-sm">{t.empty}</p>}
-      <ul className="flex flex-col gap-1">
+      {list.length === 0 && <p className="text-wiki-muted text-[13.5px]">{t.empty}</p>}
+      <ul className="flex flex-col gap-px empty:hidden">
         {list.map((item, index) => (
-          <li key={`${index}-${item}`} className="flex items-start gap-2 text-sm">
+          <li
+            key={`${index}-${item}`}
+            className="hover:bg-wiki-hover flex items-center gap-1 rounded-lg py-0.5 pl-1 text-[13.5px]"
+          >
             <span className="min-w-0 flex-1 break-words">{item}</span>
             {canEdit && (
               <button
                 type="button"
                 aria-label={t.remove(item)}
                 onClick={() => void save(list.filter((_, i) => i !== index))}
-                className="text-wiki-muted hover:text-wiki-text p-0.5"
+                className="text-wiki-muted hover:text-wiki-text grid size-[26px] shrink-0 place-items-center pointer-coarse:size-11"
               >
-                <XIcon size={12} aria-hidden />
+                <XIcon size={13} aria-hidden />
               </button>
             )}
           </li>
@@ -93,12 +96,9 @@ export function Reminders({
             onChange={(event) => setText(event.target.value)}
             aria-label={t.placeholder}
             placeholder={t.placeholder}
-            className="border-wiki-border bg-wiki-bg rounded-wiki min-w-0 flex-1 border px-2 py-1 text-sm"
+            className="border-wiki-glass-line bg-wiki-bg/45 focus:border-wiki-focus rounded-wiki h-8 min-w-0 flex-1 border px-2.5 text-[13.5px] pointer-coarse:h-11"
           />
-          <button
-            type="submit"
-            className="border-wiki-border hover:bg-wiki-hover rounded-wiki border px-2 py-1 text-sm"
-          >
+          <button type="submit" className="btn btn-sm h-8">
             {t.add}
           </button>
         </form>

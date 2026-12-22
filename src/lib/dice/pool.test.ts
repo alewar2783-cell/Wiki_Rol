@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { poolFormula } from "./pool";
+import { poolFormula, withModifier } from "./pool";
 
 describe("poolFormula", () => {
   it("junta los dados y el modificador", () => {
@@ -9,5 +9,10 @@ describe("poolFormula", () => {
   });
   it("sin dados no hay nada que tirar", () => {
     expect(poolFormula({}, 4)).toBe("");
+  });
+  it("el modificador también se suma a una fórmula escrita", () => {
+    expect(withModifier("3d7 + 2", 0)).toBe("3d7 + 2");
+    expect(withModifier("3d7 + 2", -1)).toBe("3d7 + 2 - 1");
+    expect(withModifier("", 3)).toBe("");
   });
 });

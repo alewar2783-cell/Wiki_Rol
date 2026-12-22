@@ -374,7 +374,7 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   // F8b: la lista de mapas solo trae el visible y el mapa deja los pines ocultos como «???», sin destino
   await page.goto("/w/eldoria/mapas");
   await expect(page.getByRole("heading", { name: "Mapas", level: 1 })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Mapa de Eldoria" })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "Mapa de Eldoria" })).toBeVisible();
   await page.goto(VISIBLE_MAP);
   await expect(page.getByRole("region", { name: "Mapa: Mapa de Eldoria" })).toBeVisible();
   await expect(page.locator(".wiki-map-pin__label", { hasText: "Capitana Vesna" })).toBeVisible();
@@ -543,7 +543,6 @@ test("las tiradas llegan al instante a toda la partida (tiempo real)", async ({ 
   await playAs(ana, "Lyra · Los Lobos");
   await openDice(ana);
   const anaDice = ana.getByRole("complementary", { name: "Dados" });
-  await anaDice.getByText("Fórmula y modificadores").click();
   await anaDice.getByLabel("Fórmula").fill("3d7 + 2");
   await anaDice.getByRole("button", { name: "Tirar 3d7 + 2" }).click();
   await expect(anaDice.getByRole("status")).toContainText("3d7");
@@ -731,8 +730,8 @@ test("DoD F5: en el móvil, Ana tira desde su ficha y todos lo ven bajo «Sesió
   await expect(tonight).toContainText("Tirar STR", { timeout: 15_000 });
 
   // El GM tira sin tocar nada: es secreta y Bruno solo sabe que tiró
-  const showIt = gmDice.getByRole("checkbox", { name: "Mostrar a los jugadores" });
-  await expect(showIt).not.toBeChecked();
+  const whoSees = gmDice.getByLabel("Quién la ve");
+  await expect(whoSees).toHaveValue("gm");
   await gmDice.getByRole("button", { name: "Tirar 1d20" }).click();
   const secret = tonight.getByRole("listitem").filter({ hasText: "El GM tiró en secreto" });
   // (solo el aviso y la hora: ni dado, ni fórmula, ni resultado)
@@ -740,8 +739,8 @@ test("DoD F5: en el móvil, Ana tira desde su ficha y todos lo ven bajo «Sesió
     timeout: 15_000,
   });
 
-  // Con la casilla tildada, esa tirada sí la ve Bruno
-  await showIt.check();
+  // Si elige a toda la partida, esa tirada sí la ve Bruno
+  await whoSees.selectOption("all");
   await gmDice.getByRole("button", { name: "Sumar un d12" }).click();
   await gmDice.getByRole("button", { name: "Tirar 1d12" }).click();
   await expect(tonight).toContainText("1d12", { timeout: 15_000 });
@@ -1162,7 +1161,11 @@ test("control: el GM sí recibe los CANARIO (el detector funciona)", async ({ pa
   await expect(page.getByRole("heading", { name: "Capitana Vesna", level: 1 })).toBeVisible();
   // F5.2: el GM ve la ficha entera, y la fórmula con la Corrupción calculada (10 − 4)
   await page.goto("/w/eldoria/fichas");
-  await page.getByRole("region", { name: "Los Lobos" }).getByRole("link", { name: "Lyra" }).click();
+  await page
+    .getByRole("main")
+    .getByRole("region", { name: "Los Lobos" })
+    .getByRole("link", { name: "Lyra" })
+    .click();
   await openNow(page);
   await openStats(page);
   await expect(
@@ -1307,6 +1310,7 @@ test("ordenador compartido: tras cerrar sesión el GM no deja secretos en la pes
   await page.waitForURL("**/panel");
 
   // Al salir se recarga el documento: Next ya no guarda escondidas las pantallas del GM
+  await page.getByRole("button", { name: "Cuenta", exact: true }).click();
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
   await page.waitForURL((url) => url.pathname === "/");
   await expect(page.getByLabel("Email")).toBeVisible();

@@ -1,4 +1,5 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
+import { lobosSheetHref, openNow } from "./helpers";
 
 // Los efectos (FM parte 3) de punta a punta, con los usuarios del seed: Ana juega a Lyra, Bruno a Tork
 // y el GM administra. Cada corrida usa nombres propios y borra lo suyo; si una queda a medias,
@@ -45,30 +46,7 @@ function watchLeaks(page: Page, markers: string[]) {
   };
 }
 
-function lobos(page: Page) {
-  return page
-    .getByRole("main")
-    .locator("div")
-    .filter({ has: page.getByText("Los Lobos", { exact: true }) })
-    .filter({ has: page.getByRole("list") })
-    .last();
-}
-
-/** La dirección de la ficha de un personaje de Los Lobos, vista por el GM. */
-async function sheetOf(gm: Page, character: string): Promise<string> {
-  await gm.goto("/w/eldoria");
-  await gm.waitForLoadState("networkidle");
-  const row = lobos(gm).getByRole("listitem").filter({ hasText: character }).first();
-  const create = row.getByRole("button", { name: /Crear ficha/ });
-  if (await create.isVisible()) await create.click();
-  const link = row.getByRole("link", { name: "Ficha", exact: true });
-  await expect(link).toBeVisible({ timeout: 15_000 });
-  const href = await link.getAttribute("href");
-  expect(href).toMatch(/\/w\/eldoria\/fichas\//);
-  return href as string;
-}
-
-const subpages = (page: Page) => page.getByRole("navigation", { name: "Subpáginas de la ficha" });
+const subpages = (page: Page) => page.getByRole("tablist", { name: "Subpáginas de la ficha" });
 
 /** Abre la ficha en una de sus pestañas ("Estadísticas" o "Inventario"). */
 async function openSheet(page: Page, href: string, tabName: "Estadísticas" | "Inventario") {
@@ -79,7 +57,9 @@ async function openSheet(page: Page, href: string, tabName: "Estadísticas" | "I
 }
 
 async function showTab(page: Page, tabName: "Estadísticas" | "Inventario") {
-  await subpages(page).getByRole("button", { name: tabName, exact: true }).click();
+  // (recursos, estados y atributos viven en «Ahora en juego», que arranca cerrado tras cada carga)
+  await openNow(page);
+  await subpages(page).getByRole("tab", { name: tabName, exact: true }).click();
   await expect(page.getByRole("tabpanel", { name: tabName })).toBeVisible();
 }
 
@@ -141,7 +121,9 @@ async function makeRing(ana: Page, href: string, name: string, value = "2") {
   await inventory(ana).getByRole("button", { name: "Crear", exact: true }).click();
   await expect(itemLink(ana, name)).toBeVisible();
   const panel = await openPanel(ana, name);
-  const effects = panel.getByRole("region", { name: "Efectos", exact: true });
+  // (en el panel los bonos arrancan plegados)
+  const effects = panel.getByRole("group", { name: "Efectos", exact: true });
+  await effects.getByText("Bonos a la ficha (opcional)").click();
   await addLine(effects, "STR", "Sumar", value);
   await expect(effects.getByLabel("Valor del efecto sobre STR")).toHaveValue(value);
   await closePanel(ana, name);
@@ -155,7 +137,7 @@ let lyra = "";
 test.beforeAll(async ({ browser }) => {
   test.setTimeout(120_000);
   const gm = await person(browser, "gm@wiki.local");
-  lyra = await sheetOf(gm, "Lyra");
+  lyra = await lobosSheetHref(gm, "Lyra");
   await gm.context().close();
 });
 
@@ -253,10 +235,12 @@ test("Efectos 3. el GM cambia un paso de la receta y el número cambia", async (
   await showTab(ana, "Estadísticas");
   await expect(attributes(ana).getByText("→ 18")).toBeVisible();
 
+  // (la sección más interna con ese título: el popup de ajustes, que las envuelve, también lo es)
   const recipe = () =>
     gm
       .locator("section")
-      .filter({ has: gm.getByRole("heading", { name: "Efectos", exact: true }) });
+      .filter({ has: gm.getByRole("heading", { name: "Efectos", exact: true }) })
+      .last();
   try {
     await gm.goto("/w/eldoria/ajustes?s=reglas");
     await gm.waitForLoadState("networkidle");
@@ -273,7 +257,10 @@ test("Efectos 3. el GM cambia un paso de la receta y el número cambia", async (
     // El desglose usa el nuevo valor
     await attributes(ana).getByRole("button", { name: "Ver cómo se calcula STR" }).click();
     await expect(ana.getByRole("dialog", { name: "Cómo se calcula STR" })).toContainText("20");
-    await ana.getByRole("button", { name: "Cerrar", exact: true }).click();
+    await ana
+      .getByRole("dialog", { name: "Cómo se calcula STR" })
+      .getByRole("button", { name: "Cerrar", exact: true })
+      .click();
   } finally {
     // La receta del mundo vuelve a la de fábrica, pase lo que pase
     await gm.goto("/w/eldoria/ajustes?s=reglas");

@@ -21,12 +21,15 @@ export function EventDetail({
   onEdit,
   partidas,
   journalEntries,
+  floating = false,
 }: {
   calendar: Calendar;
   lanes: Lane[];
   event: TimelineEvent;
   worldSlug: string;
   onClose: () => void;
+  /** Va en una columna que flota sobre el lienzo, no pegado abajo. */
+  floating?: boolean;
   /** Solo si quien mira puede editar. */
   onEdit?: (() => void) | undefined;
   /** Solo para el GM: copiar a otras partidas y convertir en historia común. */
@@ -39,21 +42,23 @@ export function EventDetail({
     <section
       aria-live="polite"
       aria-label={event.title}
-      className="border-wiki-border bg-wiki-panel rounded-wiki wiki-surface sticky inset-x-0 bottom-2 z-20 flex max-h-[50vh] flex-col gap-2 overflow-y-auto border p-4 shadow-2xl"
+      className={`wiki-float bg-wiki-canvas z-20 flex max-h-[50vh] shrink-0 flex-col gap-2 overflow-y-auto p-3.5 ${floating ? "" : "sticky inset-x-0 bottom-2"}`}
     >
-      <div className="flex items-start justify-between gap-2">
-        <h2 className="min-w-0 font-bold break-words">{event.title}</h2>
+      <p className="t-label pr-8">{eventDateText(calendar, event)}</p>
+      <div className="-mt-1 flex items-start justify-between gap-2">
+        <h2 className="font-display text-wiki-title min-w-0 text-lg leading-tight font-bold break-words">
+          {event.title}
+        </h2>
         <button
           type="button"
           aria-label={text.close}
           onClick={onClose}
-          className="text-wiki-muted hover:text-wiki-text rounded-wiki shrink-0 p-2"
+          className="text-wiki-muted hover:text-wiki-text rounded-wiki -mt-5 -mr-2 grid size-11 shrink-0 place-items-center md:size-8"
         >
           <XIcon size={16} />
         </button>
       </div>
-      <p className="text-wiki-muted flex flex-wrap gap-x-2 text-sm">
-        <span>{eventDateText(calendar, event)}</span>
+      <p className="text-wiki-muted flex flex-wrap gap-x-2 text-sm empty:hidden">
         {lanes.length > 0 && <LaneName lane={lanes.find((one) => one.id === event.laneId)} />}
         <PlaythroughTag name={event.playthroughName} />
       </p>
@@ -93,11 +98,7 @@ export function EventDetail({
         />
       )}
       {onEdit && (
-        <button
-          type="button"
-          onClick={onEdit}
-          className="border-wiki-border hover:bg-wiki-hover rounded-wiki self-start border px-3 py-1 text-sm"
-        >
+        <button type="button" onClick={onEdit} className="btn btn-sm self-start">
           {es.timeline.edit.edit}
         </button>
       )}

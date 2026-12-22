@@ -244,7 +244,7 @@ export function WikiHome({
         {!edit && (
           <li>
             <Link
-              href={`/w/${worldSlug}/fichas`}
+              href={`/w/${worldSlug}/personajes`}
               className={`${cardBox} hover:border-wiki-glass-line-strong`}
             >
               <span

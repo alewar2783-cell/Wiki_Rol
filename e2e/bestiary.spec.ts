@@ -92,6 +92,11 @@ test("una jugadora no ve ni rastro del bestiario", async ({ browser }) => {
   await ana.waitForLoadState("networkidle");
   await expect(ana.getByRole("link", { name: /Bestiario/ })).toHaveCount(0);
   await expect(ana.getByRole("button", { name: /Bestiario/ })).toHaveCount(0);
+  // Tampoco en la pantalla Mundo, donde el GM tiene su acceso
+  await ana.goto("/w/eldoria/mundo");
+  await expect(ana.getByRole("heading", { name: "Más del mundo" })).toBeVisible();
+  await expect(ana.getByRole("link", { name: /Calendario/ }).first()).toBeVisible();
+  await expect(ana.getByRole("link", { name: /Bestiario/ })).toHaveCount(0);
 
   // Escribir la dirección da lo mismo que una que nunca existió
   const seen = async (url: string) => {
@@ -109,6 +114,8 @@ test("una jugadora no ve ni rastro del bestiario", async ({ browser }) => {
 
 test("con «Ver como…» el GM tampoco lo ve", async ({ browser }) => {
   const gm = await person(browser, "gm@wiki.local");
+  await gm.goto("/w/eldoria/mundo");
+  await expect(gm.locator(`main a[href="${URL}"]`).filter({ visible: true }).first()).toBeVisible();
   await gm.goto("/w/eldoria");
   await gm.waitForLoadState("networkidle");
   await openContext(gm, "viewAs");
@@ -122,6 +129,9 @@ test("con «Ver como…» el GM tampoco lo ve", async ({ browser }) => {
   ]);
   await expect(gm.getByText("Estás viendo la wiki como")).toBeVisible();
   const leaks = watchLeaks(gm, [MARK, "CANARIO-bestiario"]);
+  await gm.goto("/w/eldoria/mundo");
+  await expect(gm.getByRole("heading", { name: "Más del mundo" })).toBeVisible();
+  await expect(gm.locator(`a[href="${URL}"]`)).toHaveCount(0);
   await gm.goto(URL);
   await gm.waitForLoadState("networkidle");
   await expect(gm.getByRole("heading", { name: "Bestiario" })).toHaveCount(0);

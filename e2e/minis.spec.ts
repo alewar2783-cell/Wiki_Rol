@@ -1,5 +1,5 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
-import { openBar, openDice, showMinisTab } from "./helpers";
+import { openBar, openDice, showMinisTab, lobosSheetHref, openNow } from "./helpers";
 
 // Las mini-fichas (FM parte 5) de punta a punta, con los usuarios del seed: Ana juega a Lyra, Bruno a Tork y el GM
 // administra. Cada flujo usa nombres propios (`run`) y borra lo suyo; si una corrida queda a medias, hay que
@@ -46,38 +46,17 @@ function watchLeaks(page: Page, markers: string[]) {
   };
 }
 
-function lobos(page: Page) {
-  return page
-    .getByRole("main")
-    .locator("div")
-    .filter({ has: page.getByText("Los Lobos", { exact: true }) })
-    .filter({ has: page.getByRole("list") })
-    .last();
-}
-
-/** La dirección de la ficha de un personaje de Los Lobos, vista por el GM. */
-async function sheetOf(gm: Page, character: string): Promise<string> {
-  await gm.goto("/w/eldoria");
-  await gm.waitForLoadState("networkidle");
-  const row = lobos(gm).getByRole("listitem").filter({ hasText: character }).first();
-  const create = row.getByRole("button", { name: /Crear ficha/ });
-  if (await create.isVisible()) await create.click();
-  const link = row.getByRole("link", { name: "Ficha", exact: true });
-  await expect(link).toBeVisible({ timeout: 15_000 });
-  const href = await link.getAttribute("href");
-  expect(href).toMatch(/\/w\/eldoria\/fichas\//);
-  return href as string;
-}
-
 type Tab = "Estadísticas" | "Inventario" | "Habilidades" | "Mini-fichas";
-const subpages = (page: Page) => page.getByRole("navigation", { name: "Subpáginas de la ficha" });
+const subpages = (page: Page) => page.getByRole("tablist", { name: "Subpáginas de la ficha" });
 
 async function showTab(page: Page, tabName: Tab) {
+  // (recursos, estados y atributos viven en «Ahora en juego», que arranca cerrado tras cada carga)
+  await openNow(page);
   if (tabName === "Mini-fichas") {
     await showMinisTab(page);
     return;
   }
-  await subpages(page).getByRole("button", { name: tabName, exact: true }).click();
+  await subpages(page).getByRole("tab", { name: tabName, exact: true }).click();
   await expect(page.getByRole("tabpanel", { name: tabName })).toBeVisible();
 }
 
@@ -155,7 +134,7 @@ let chispaHref = "";
 test.beforeAll(async ({ browser }) => {
   test.setTimeout(120_000);
   const gm = await person(browser, "gm@wiki.local");
-  lyra = await sheetOf(gm, "Lyra");
+  lyra = await lobosSheetHref(gm, "Lyra");
   await gm.context().close();
   chispa = `Chispa ${run}`;
 });
@@ -187,7 +166,10 @@ test("Mini-fichas 1. Ana crea una Invocación, le pone 2 rondas y se despide sol
 
   // En la ficha de Lyra pasan dos rondas: la segunda la despide con su aviso
   await ana.getByRole("link", { name: "Volver a la ficha de Lyra" }).click();
-  await expect(ana.locator("[data-live-sheet=on]")).toBeAttached({ timeout: 15_000 });
+  // (con la ficha de Lyra ya puesta: antes de eso las pestañas a la vista son las de la mini-ficha, y la pantalla
+  // anterior queda oculta en el HTML)
+  await expect(ana.getByRole("heading", { name: "Lyra", level: 1 })).toBeVisible();
+  await expect(ana.locator("[data-live-sheet=on]").last()).toBeAttached({ timeout: 15_000 });
   await showTab(ana, "Estadísticas");
   await active(ana).getByRole("button", { name: "Pasó una ronda" }).click();
   await expect(ana.getByText(`Terminó: ${chispa}.`)).toHaveCount(0);

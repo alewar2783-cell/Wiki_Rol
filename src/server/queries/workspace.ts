@@ -186,6 +186,9 @@ export async function getWorkspaceCards({
   const allDungeons = tool("mazmorras", "dungeons", es.nav.dungeons);
   const inbox = tool("solicitudes", "requests", es.nav.requests);
   const graph = tool("grafo", "graph", text.graph);
+  // Las pantallas de los apartados
+  const people = tool("personajes", "people", text.sections.people);
+  const worldHome = tool("mundo", "world", text.sections.world);
   const wikiHome = tool("wiki", "wiki", es.wikiHome.card);
   const combat = tool("combate", "combat", es.nav.liveCombat);
   const group = (title: string, cards: (Card | false)[]): CardGroup => ({
@@ -227,6 +230,8 @@ export async function getWorkspaceCards({
         ...dungeonCards,
         graph,
         wikiHome,
+        people,
+        worldHome,
         allMaps,
         quests,
         ...time,
@@ -327,6 +332,8 @@ export async function getWorkspaceCards({
       ...dungeonCards,
       graph,
       wikiHome,
+      people,
+      worldHome,
       allMaps,
       quests,
       ...time,
@@ -356,15 +363,24 @@ export async function getWorkspaceCards({
       },
       {
         id: "world",
-        title: text.sections.adventure,
+        title: text.sections.world,
         groups: [
           group(text.groups.combat, [hasCombat && combat]),
-          group(text.groups.maps, [...mapCards, allMaps]),
           group(text.groups.quests, [quests, inbox]),
           group(text.groups.time, time),
-          group(text.groups.dungeons, dungeonCards),
+          group(text.groups.maps, [...mapCards, allMaps]),
         ],
       },
+      // Solo si la base le mostró alguna: sin mazmorras visibles, ni el apartado aparece
+      ...(dungeonCards.length > 0
+        ? [
+            {
+              id: "dungeons" as const,
+              title: text.sections.dungeons,
+              groups: [group(text.groups.dungeons, [...dungeonCards, allDungeons])],
+            },
+          ]
+        : []),
     ],
   };
 }

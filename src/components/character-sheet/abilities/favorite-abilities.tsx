@@ -5,6 +5,7 @@ import { StarFillIcon } from "@/components/icons/star-fill";
 import Link from "next/link";
 import { es } from "@/i18n/es";
 import type { AbilitySummary, SheetAbility } from "@/lib/sheets/abilities";
+import { FoldCard } from "../fold-card";
 import { UseButton } from "./use-button";
 
 // La zona «Habilidades favoritas» del HUD: las que la persona marcó con la estrella, con sus usos y el botón
@@ -49,6 +50,8 @@ export function FavoriteAbilities({
   onUndo,
   lastUse,
   hrefOf,
+  folded = false,
+  onToggle = () => {},
 }: {
   abilities: readonly (AbilitySummary | SheetAbility)[];
   /** Solo quien juega la ficha (o el GM) usa y deshace; los demás las leen. */
@@ -61,16 +64,21 @@ export function FavoriteAbilities({
   lastUse: { id: string } | null;
   /** A dónde lleva tocar el nombre (el panel de la habilidad). */
   hrefOf?: (id: string) => string;
+  folded?: boolean;
+  onToggle?: () => void;
 }) {
   const favorites = abilities.filter(isFavorite);
   if (favorites.length === 0) return null;
   const t = es.abilities;
   return (
-    <section aria-label={t.favorites.title} className="flex min-w-0 flex-col gap-1">
-      <h3 className="text-wiki-muted border-wiki-border border-b pb-0.5 text-xs font-semibold tracking-wide uppercase">
-        {t.favorites.title}
-      </h3>
-      <ul className="flex flex-col gap-0.5">
+    <FoldCard
+      title={t.favorites.title}
+      icon={<StarIcon size={16} aria-hidden />}
+      count={favorites.length}
+      folded={folded}
+      onToggle={onToggle}
+    >
+      <ul className="flex flex-col gap-1">
         {favorites.map((ability) => (
           <li key={ability.id} className="flex items-center gap-2 text-sm">
             {hrefOf ? (
@@ -105,6 +113,6 @@ export function FavoriteAbilities({
           {t.undo}
         </button>
       )}
-    </section>
+    </FoldCard>
   );
 }

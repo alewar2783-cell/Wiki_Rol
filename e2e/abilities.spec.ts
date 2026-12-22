@@ -1,5 +1,5 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
-import { openDice } from "./helpers";
+import { openDice, lobosSheetHref, openNow } from "./helpers";
 
 // Las habilidades (FM parte 4) de punta a punta, con los usuarios del seed: Ana juega a Lyra, Bruno a Tork
 // y el GM administra. Lyra tiene FUE 16 y un recurso «Maná» 10/10 que puede quedar en negativo. Cada corrida
@@ -43,34 +43,13 @@ function watchLeaks(page: Page, markers: string[]) {
   };
 }
 
-function lobos(page: Page) {
-  return page
-    .getByRole("main")
-    .locator("div")
-    .filter({ has: page.getByText("Los Lobos", { exact: true }) })
-    .filter({ has: page.getByRole("list") })
-    .last();
-}
-
-/** La dirección de la ficha de un personaje de Los Lobos, vista por el GM. */
-async function sheetOf(gm: Page, character: string): Promise<string> {
-  await gm.goto("/w/eldoria");
-  await gm.waitForLoadState("networkidle");
-  const row = lobos(gm).getByRole("listitem").filter({ hasText: character }).first();
-  const create = row.getByRole("button", { name: /Crear ficha/ });
-  if (await create.isVisible()) await create.click();
-  const link = row.getByRole("link", { name: "Ficha", exact: true });
-  await expect(link).toBeVisible({ timeout: 15_000 });
-  const href = await link.getAttribute("href");
-  expect(href).toMatch(/\/w\/eldoria\/fichas\//);
-  return href as string;
-}
-
 type Tab = "Estadísticas" | "Inventario" | "Habilidades";
-const subpages = (page: Page) => page.getByRole("navigation", { name: "Subpáginas de la ficha" });
+const subpages = (page: Page) => page.getByRole("tablist", { name: "Subpáginas de la ficha" });
 
 async function showTab(page: Page, tabName: Tab) {
-  await subpages(page).getByRole("button", { name: tabName, exact: true }).click();
+  // (recursos, estados y atributos viven en «Ahora en juego», que arranca cerrado tras cada carga)
+  await openNow(page);
+  await subpages(page).getByRole("tab", { name: tabName, exact: true }).click();
   await expect(page.getByRole("tabpanel", { name: tabName })).toBeVisible();
 }
 
@@ -93,6 +72,14 @@ async function saved(page: Page) {
 
 function abilityLink(page: Page, name: string) {
   return abilitiesTab(page).getByRole("link", { name, exact: false }).filter({ hasText: name });
+}
+
+/** La tarjeta entera de la habilidad: el nombre es el enlace; los usos y el costo van aparte. */
+function abilityCard(page: Page, name: string) {
+  return abilitiesTab(page)
+    .getByRole("listitem")
+    .filter({ has: page.getByRole("link", { name }) })
+    .first();
 }
 
 async function panelOf(page: Page, name: string) {
@@ -177,7 +164,7 @@ let lyra = "";
 test.beforeAll(async ({ browser }) => {
   test.setTimeout(120_000);
   const gm = await person(browser, "gm@wiki.local");
-  lyra = await sheetOf(gm, "Lyra");
+  lyra = await lobosSheetHref(gm, "Lyra");
   await gm.context().close();
 });
 
@@ -420,7 +407,7 @@ test("Habilidades 5. una favorita se usa desde la barra de la ficha, y «Descans
   await panel.getByRole("button", { name: `Marcar ${name} como favorita` }).click();
   await saved(ana);
   await closePanel(ana, name);
-  await expect(abilityLink(ana, name).first()).toContainText("2/2");
+  await expect(abilityCard(ana, name)).toContainText("2/2");
 
   // La favorita aparece en la barra de la ficha y se usa desde ahí
   await showTab(ana, "Estadísticas");
@@ -430,13 +417,13 @@ test("Habilidades 5. una favorita se usa desde la barra de la ficha, y «Descans
   await expect(ana.getByRole("status").filter({ hasText: `Usaste ${name}` })).toBeVisible();
   await favorites.getByRole("button", { name: `Usar ${name}`, exact: true }).click();
   await showTab(ana, "Habilidades");
-  await expect(abilityLink(ana, name).first()).toContainText("0/2");
+  await expect(abilityCard(ana, name)).toContainText("0/2");
 
   // Descansar devuelve los usos
   await showTab(ana, "Estadísticas");
   await active(ana).getByRole("button", { name: "Descansé" }).click();
   await showTab(ana, "Habilidades");
-  await expect(abilityLink(ana, name).first()).toContainText("2/2");
+  await expect(abilityCard(ana, name)).toContainText("2/2");
 
   await deleteAbility(ana, name);
   await ana.context().close();
@@ -505,9 +492,7 @@ test("Habilidades canario. la habilidad oculta, su efecto y su uso nunca nombran
     await expect(page.locator("[data-live-sheet=on]")).toBeAttached({ timeout: 15_000 });
     await page.waitForLoadState("networkidle");
     // Un compañero puede no tener la pestaña (el módulo no es público): entra a ella solo si está
-    if (
-      (await subpages(page).getByRole("button", { name: "Habilidades", exact: true }).count()) > 0
-    )
+    if ((await subpages(page).getByRole("tab", { name: "Habilidades", exact: true }).count()) > 0)
       await showTab(page, "Habilidades");
   }
   for (const page of [ana, gm]) {

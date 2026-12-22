@@ -1,10 +1,12 @@
 "use client";
 
+import { CaretRightIcon } from "@/components/icons/caret-right";
+import { DiceFiveIcon } from "@/components/icons/dice-five";
 import { FilmSlateIcon } from "@/components/icons/film-slate";
-import { LockSimpleIcon } from "@/components/icons/lock-simple";
 import { MinusIcon } from "@/components/icons/minus";
 import { PlusIcon } from "@/components/icons/plus";
 import { SidebarSimpleIcon } from "@/components/icons/sidebar-simple";
+import { TrashIcon } from "@/components/icons/trash";
 import { XIcon } from "@/components/icons/x";
 import {
   type FormEvent,
@@ -19,10 +21,8 @@ import { Shortcuts, ShortcutStrip } from "@/components/panels/shortcuts";
 import { useWorkspace } from "@/components/panels/workspace";
 import { Die, SHAPED_DICE, type ShapedDie } from "@/components/shell/die";
 import { IconButton } from "@/components/shell/ui";
-import type { RolledTerm } from "@/engines/dice/roll";
 import { es } from "@/i18n/es";
-import { UseEntry } from "./use-entry";
-import { type Pool, poolFormula } from "@/lib/dice/pool";
+import { type Pool, poolFormula, withModifier } from "@/lib/dice/pool";
 import { groupBySession, type RollEntry, type SessionRef, sessionName } from "@/lib/dice/log";
 import {
   defaultVisibility,
@@ -34,9 +34,10 @@ import { getRealtimeClient } from "@/lib/supabase-browser";
 import { ConfirmButton, SessionControls } from "@/components/sessions/session-controls";
 import { fetchRollLog, type RolledResult, rollDice } from "@/server/actions/dice";
 import { clearRollLog } from "@/server/actions/sessions";
+import { DiceFaces, RollItem } from "./roll-item";
 
 // La columna derecha: los dados de la mesa (F5.3) y los accesos de cada uno. En el celular es una hoja que sube desde abajo.
-// Se eligen los dados y el modificador y se tira; la fórmula libre y los modificadores al vuelo (DICE-04) están a un toque.
+// Se eligen los dados, el modificador, la ventaja y quién la ve, y se tira (mockup v3); lo demás de DICE-04 va en «Más opciones».
 // El registro de la partida se actualiza solo cuando alguien tira (LOG-01, tiempo real), va agrupado por sesión y se pide por
 // páginas; el GM inicia y termina la sesión y puede borrar tiradas (LOG-05, SES-01).
 // Los botones de tirada del texto ([Ataque: 1d20 + @fuerza], DICE-03) se escuchan desde aquí: clic = tirar; clic derecho o
@@ -97,6 +98,21 @@ const onPhone = onMedia(PHONE);
 
 const FIRST_POOL: Pool = { 20: 1 };
 
+// Las piezas de la bandeja (mockup v3): selector, tecla de dado, paso del modificador y campo
+const segments =
+  "border-wiki-glass-line flex gap-0.5 rounded-[var(--wiki-radius)] border bg-[color-mix(in_srgb,var(--wiki-bg)_45%,transparent)] p-[3px]";
+const segment =
+  "text-wiki-muted hover:text-wiki-text flex h-[26px] min-w-[30px] items-center justify-center rounded-[calc(var(--wiki-radius)-3px)] px-2.5 text-[12.5px] font-bold max-md:h-11";
+const key =
+  "bg-wiki-control hover:bg-wiki-hover text-wiki-soft hover:text-wiki-text relative flex h-[52px] flex-col items-center justify-center gap-px rounded-[10px] border text-[12.5px] leading-tight font-bold tabular-nums";
+const step =
+  "border-wiki-glass-line bg-wiki-control hover:bg-wiki-hover grid size-[26px] place-items-center rounded-lg border max-md:size-11";
+const field = "flex flex-col gap-1.5 text-[12.5px] font-semibold";
+const control =
+  "border-wiki-glass-line bg-[color-mix(in_srgb,var(--wiki-bg)_45%,transparent)] h-9 w-full min-w-0 rounded-[var(--wiki-radius)] border px-3 text-[15px] font-normal max-md:h-11 max-md:text-base";
+const resultBox =
+  "border-wiki-glass-line flex min-h-[84px] items-center gap-3 rounded-xl border bg-[color-mix(in_srgb,var(--wiki-bg)_40%,transparent)] p-3";
+
 export function Dock({
   worldSlug,
   isGm,
@@ -142,6 +158,7 @@ export function Dock({
   const [pending, setPending] = useState<Pending | null>(null);
   const [extras, setExtras] = useState<Extras>(noExtras);
   const [entries, setEntries] = useState<RollEntry[]>([]);
+  const [portraits, setPortraits] = useState<Record<string, string>>({});
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, startLoadingMore] = useTransition();
   /** La partida del registro y su sesión en curso (las dice el servidor). */
@@ -151,6 +168,8 @@ export function Dock({
     /** Ya llegó del servidor (hasta entonces no se dice nada de la sesión). */
     loaded: boolean;
   }>({ playthroughId: null, active: null, loaded: false });
+  /** El nombre que se le pone a la próxima tirada de la bandeja. */
+  const [rollName, setRollName] = useState("");
   const [last, setLast] = useState<{ label: string; rolls: RolledResult[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [rolling, startRolling] = useTransition();
@@ -160,6 +179,7 @@ export function Dock({
   const reload = useCallback(async () => {
     const log = await fetchRollLog(worldSlug);
     setEntries(log.entries);
+    setPortraits(log.portraits);
     setHasMore(log.hasMore);
     setSession({ playthroughId: log.playthroughId, active: log.activeSession, loaded: true });
   }, [worldSlug]);
@@ -171,6 +191,7 @@ export function Dock({
       if (!oldest) return;
       const log = await fetchRollLog(worldSlug, oldest.createdAt);
       setEntries((current) => [...current, ...log.entries]);
+      setPortraits((current) => ({ ...current, ...log.portraits }));
       setHasMore(log.hasMore);
     });
 
@@ -235,7 +256,7 @@ export function Dock({
   }, [playthroughId, reload]);
 
   const roll = useCallback(
-    (what: Pending, chosen: Extras) => {
+    (what: Pending, chosen: Extras, plus = 0) => {
       setError(null);
       startRolling(async () => {
         const outcome = await rollDice({
@@ -243,7 +264,8 @@ export function Dock({
           formula: what.formula,
           label: what.label || undefined,
           sourcePageId: what.sourcePageId,
-          modifiers: modifiersOf(chosen),
+          // El modificador de la bandeja: con una tirada del texto no se puede escribir en su fórmula, va aparte
+          modifiers: [...(plus ? [{ op: "+" as const, value: plus }] : []), ...modifiersOf(chosen)],
           visibility,
           repeat: chosen.repeat,
         });
@@ -254,6 +276,7 @@ export function Dock({
         }
         setLast({ label: what.label || what.formula, rolls: outcome.rolls });
         setExtras(noExtras);
+        setRollName("");
         await reload();
       });
     },
@@ -285,6 +308,7 @@ export function Dock({
       if (!button) return;
       event.preventDefault();
       setPending(read(button));
+      setModifier(0); // el que quedó de la bandeja no es de esta tirada
       setError(null);
       show();
     };
@@ -298,7 +322,7 @@ export function Dock({
 
   const typed = formula.trim();
   /** Lo que se va a tirar: la fórmula escrita gana sobre los dados elegidos. */
-  const chosen = typed || poolFormula(pool, modifier);
+  const chosen = typed ? withModifier(typed, modifier) : poolFormula(pool, modifier);
   const addDie = (sides: number) => {
     setPending(null);
     setFormula("");
@@ -312,8 +336,9 @@ export function Dock({
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (pending) roll(pending, extras);
-    else if (chosen) roll({ formula: chosen, label: "" }, extras);
+    if (rolling || blockedReason) return;
+    if (pending) roll(pending, extras, modifier);
+    else if (chosen) roll({ formula: chosen, label: rollName.trim() }, extras);
   };
 
   const shown = state.dock === null ? "md:hidden wide:flex" : state.dock ? "md:flex" : "md:hidden";
@@ -324,11 +349,12 @@ export function Dock({
       type="button"
       aria-pressed={state.dockTab === id}
       onClick={() => update((before) => ({ ...before, dockTab: id }))}
-      className="font-display text-wiki-muted hover:text-wiki-text aria-pressed:border-wiki-accent aria-pressed:text-wiki-text h-full border-b-2 border-transparent px-2 text-[17px] aria-pressed:font-bold"
+      className={`${segment} aria-pressed:bg-wiki-selected aria-pressed:text-wiki-text max-md:flex-1`}
     >
       {label}
     </button>
   );
+  const visibilities: RollVisibility[] = isGm ? ["all", "gm"] : ["all", "private"];
 
   return (
     <>
@@ -341,16 +367,22 @@ export function Dock({
       )}
       <aside
         aria-label={es.dice.title}
-        className={`bg-wiki-canvas min-h-0 flex-col md:relative md:z-10 md:w-72 md:shrink-0 md:rounded-[var(--wiki-radius-panel)] ${shown} ${
+        className={`border-wiki-glass-line md:bg-wiki-glass bg-wiki-canvas min-h-0 flex-col md:relative md:z-10 md:w-74 md:shrink-0 md:rounded-[var(--wiki-radius-panel)] md:border ${shown} ${
           sheet === "dock"
             ? "max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-50 max-md:flex max-md:h-[80dvh] max-md:rounded-t-2xl"
             : "max-md:hidden"
         }`}
       >
-        <header className="border-wiki-border/70 flex h-14 shrink-0 items-center border-b pr-1.5 pl-2 md:h-11">
-          {tab("dice", es.dice.title)}
-          {tab("shortcuts", es.panels.shortcuts)}
-          <span className="flex-1" />
+        <span
+          aria-hidden
+          className="bg-wiki-glass-line-strong mx-auto mt-2 h-1 w-10 shrink-0 rounded-full md:hidden"
+        />
+        <header className="border-wiki-line flex shrink-0 items-center gap-1.5 border-b py-2 pr-1.5 pl-2">
+          <div className={`${segments} max-md:flex-1`}>
+            {tab("dice", es.dice.title)}
+            {tab("shortcuts", es.panels.shortcuts)}
+          </div>
+          <span className="flex-1 max-md:hidden" />
           <IconButton
             icon={SidebarSimpleIcon}
             label={es.panels.collapseDock}
@@ -362,41 +394,41 @@ export function Dock({
             icon={XIcon}
             label={es.dice.close}
             small
-            className="md:hidden"
+            className="size-11! md:hidden"
             onClick={() => setSheet(null)}
           />
         </header>
-        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-3 py-3 text-[15px]">
+        <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto overscroll-contain p-2.5 pb-4 text-[15px]">
           {state.dockTab === "shortcuts" ? (
             <Shortcuts />
           ) : (
             <>
               {error ? (
-                <p role="alert" className="text-wiki-danger flex min-h-16 items-center text-sm">
+                <p role="alert" className={`${resultBox} text-wiki-danger text-sm`}>
                   {error}
                 </p>
               ) : (
-                <LastRoll last={last} />
+                <LastRoll last={last} idle={rollingAs ? `${rollingAs}.` : es.dice.pickDice} />
               )}
 
-              <form onSubmit={submit} className="flex flex-col gap-3">
+              <form onSubmit={submit} className="flex flex-col gap-2.5">
                 {pending ? (
-                  <div className="border-wiki-accent bg-wiki-panel flex items-center gap-2 border-l-2 px-3 py-2 text-sm">
+                  <div className="border-wiki-accent bg-wiki-control flex items-center gap-2 rounded-[10px] border px-3 py-2 text-sm">
                     <span className="min-w-0 flex-1">
                       <span className="text-wiki-muted block text-xs">{es.dice.fromButton}</span>
                       <strong>{pending.label}</strong>{" "}
-                      <code className="text-wiki-muted">{pending.formula}</code>
+                      <code className="text-wiki-muted break-words">{pending.formula}</code>
                     </span>
                     <button
                       type="button"
                       onClick={() => setPending(null)}
-                      className="text-wiki-link min-h-9 text-sm hover:underline"
+                      className="btn btn-sm btn-quiet"
                     >
                       {es.dice.clearButton}
                     </button>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-4 gap-y-1">
+                  <div className="grid grid-cols-4 gap-[5px]">
                     {SHAPED_DICE.map((sides) => (
                       <DieButton
                         key={sides}
@@ -412,76 +444,138 @@ export function Dock({
                         setFormula("");
                         setModifier(0);
                       }}
-                      className="text-wiki-muted hover:bg-wiki-hover hover:text-wiki-text rounded-wiki text-sm"
+                      className={`${key} border-wiki-glass-line`}
                     >
+                      <span className="grid h-[26px] place-items-center">
+                        <TrashIcon size={18} />
+                      </span>
                       {es.dice.empty}
                     </button>
                   </div>
                 )}
 
-                <div className="flex gap-2">
-                  {!pending && !typed && (
-                    <div className="bg-wiki-bg border-wiki-border/70 rounded-wiki flex items-center border">
-                      <IconButton
-                        icon={MinusIcon}
-                        label={es.dice.minusOne}
-                        small
-                        iconSize={16}
-                        onClick={() => setModifier((current) => Math.max(-99, current - 1))}
-                      />
-                      <b
-                        title={es.dice.modifierValue(modifier)}
-                        className="min-w-7 text-center font-semibold tabular-nums"
-                      >
-                        {modifier > 0 ? `+${modifier}` : modifier}
-                      </b>
-                      <IconButton
-                        icon={PlusIcon}
-                        label={es.dice.plusOne}
-                        small
-                        iconSize={16}
-                        onClick={() => setModifier((current) => Math.min(99, current + 1))}
-                      />
-                    </div>
-                  )}
+                <div role="group" aria-label={es.dice.modifier} className="flex items-center">
+                  <span className="t-label flex-1">{es.dice.modifier}</span>
                   <button
-                    type="submit"
-                    disabled={rolling || !!blockedReason || (!pending && !chosen)}
-                    className="bg-wiki-accent text-wiki-bg rounded-wiki min-h-12 min-w-0 flex-1 truncate px-3 font-semibold tabular-nums disabled:opacity-50 md:min-h-10"
+                    type="button"
+                    aria-label={es.dice.minusOne}
+                    title={es.dice.minusOne}
+                    onClick={() => setModifier((current) => Math.max(-99, current - 1))}
+                    className={step}
                   >
-                    {rolling ? es.dice.rolling : `${es.dice.roll} ${pending ? "" : chosen}`.trim()}
+                    <MinusIcon size={13} />
+                  </button>
+                  <b
+                    title={es.dice.modifierValue(modifier)}
+                    className="min-w-[4.125rem] text-center text-sm font-bold tabular-nums"
+                  >
+                    {modifier > 0 ? `+${modifier}` : modifier}
+                  </b>
+                  <button
+                    type="button"
+                    aria-label={es.dice.plusOne}
+                    title={es.dice.plusOne}
+                    onClick={() => setModifier((current) => Math.min(99, current + 1))}
+                    className={step}
+                  >
+                    <PlusIcon size={13} />
                   </button>
                 </div>
 
-                {isGm && <ShowToPlayers visibility={visibility} onVisibility={setVisibility} />}
-                {blockedReason ? (
-                  <p className="text-wiki-warning text-sm">{blockedReason}</p>
-                ) : (
-                  rollingAs && <p className="text-wiki-muted text-[12.5px]">{rollingAs}</p>
+                <fieldset className={segments}>
+                  <legend className="sr-only">{es.dice.advantage}</legend>
+                  {(["dis", "none", "adv"] as const).map((mode) => (
+                    <label
+                      key={mode}
+                      className={`${segment} has-checked:bg-wiki-selected has-checked:text-wiki-text has-focus-visible:outline-wiki-focus relative flex-1 cursor-pointer has-focus-visible:outline-2`}
+                    >
+                      <input
+                        type="radio"
+                        name="advantage"
+                        className="absolute inset-0 cursor-pointer opacity-0"
+                        checked={extras.advantage === mode}
+                        onChange={() => setExtras({ ...extras, advantage: mode })}
+                      />
+                      {mode === "none"
+                        ? es.dice.normal
+                        : mode === "adv"
+                          ? es.dice.advantage
+                          : es.dice.disadvantage}
+                    </label>
+                  ))}
+                </fieldset>
+
+                {!pending && (
+                  <label className={field}>
+                    {es.dice.formula}
+                    <input
+                      aria-label={es.dice.formulaLabel}
+                      value={formula}
+                      onChange={(event) => setFormula(event.target.value)}
+                      placeholder={es.dice.formulaPlaceholder}
+                      className={control}
+                      spellCheck={false}
+                      autoComplete="off"
+                    />
+                  </label>
                 )}
+                {!pending && (
+                  <label className={field}>
+                    {es.dice.rollName}
+                    <input
+                      aria-label={es.dice.rollNameLabel}
+                      value={rollName}
+                      onChange={(event) => setRollName(event.target.value)}
+                      placeholder={es.dice.rollNamePlaceholder}
+                      maxLength={100}
+                      className={control}
+                      autoComplete="off"
+                    />
+                  </label>
+                )}
+                {/* Un jugador, como mucho en privado con el GM (D-03, D-04); para el GM, privada y secreta son lo mismo */}
+                <label className={field}>
+                  {es.dice.visibility}
+                  <select
+                    value={visibility}
+                    onChange={(event) => setVisibility(event.target.value as RollVisibility)}
+                    className={control}
+                  >
+                    {visibilities.map((one) => (
+                      <option key={one} value={one}>
+                        {es.dice.visibilities[one]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <button
+                  type="submit"
+                  aria-label={
+                    rolling ? undefined : `${es.dice.roll} ${pending ? "" : chosen}`.trim()
+                  }
+                  title={pending ? undefined : chosen || undefined}
+                  disabled={rolling || !!blockedReason || (!pending && !chosen)}
+                  className="btn btn-primary w-full max-md:h-11"
+                >
+                  <DiceFiveIcon size={18} />
+                  {rolling ? es.dice.rolling : es.dice.roll}
+                </button>
+                {blockedReason && <p className="text-wiki-warning text-sm">{blockedReason}</p>}
 
                 <details
                   // Con clic derecho en un botón de tirada, los modificadores salen ya abiertos
                   key={pending ? `button:${pending.formula}` : "tray"}
                   open={!!pending}
-                  className="border-wiki-border/70 border-y py-1.5"
+                  className="group"
                 >
-                  <summary className="text-wiki-muted hover:text-wiki-text min-h-9 cursor-pointer content-center text-sm font-semibold">
+                  <summary className="text-wiki-muted hover:text-wiki-text flex min-h-7 cursor-pointer list-none items-center gap-1.5 text-[12.5px] font-semibold max-md:min-h-11">
+                    <CaretRightIcon size={12} className="group-open:rotate-90" />
                     {es.dice.advanced}
                   </summary>
                   {!pending && (
                     <>
-                      <label className="mt-1 flex flex-col gap-1 text-xs">
-                        {es.dice.formula}
-                        <input
-                          value={formula}
-                          onChange={(event) => setFormula(event.target.value)}
-                          placeholder={es.dice.formulaPlaceholder}
-                          className="border-wiki-border bg-wiki-bg rounded-wiki min-h-9 border px-2 font-mono text-sm"
-                          spellCheck={false}
-                        />
-                      </label>
-                      <p className="text-wiki-muted mt-2 text-xs">{es.dice.others}</p>
+                      <p className="text-wiki-muted mt-1 text-xs">{es.dice.others}</p>
                       <div className="mt-1 flex flex-wrap gap-1">
                         {quickDice
                           .filter((sides) => !(SHAPED_DICE as readonly number[]).includes(sides))
@@ -491,10 +585,10 @@ export function Dock({
                               type="button"
                               aria-label={es.dice.addDie(sides)}
                               onClick={() => addDie(sides)}
-                              className={`rounded-wiki min-h-9 min-w-11 px-1.5 text-sm md:min-h-8 ${
+                              className={`bg-wiki-control hover:bg-wiki-hover min-h-8 min-w-11 rounded-[10px] border px-1.5 text-xs font-bold max-md:min-h-11 ${
                                 pool[sides] && !typed
-                                  ? "bg-wiki-selected font-semibold"
-                                  : "bg-wiki-hover"
+                                  ? "border-wiki-accent"
+                                  : "border-wiki-glass-line"
                               }`}
                             >
                               {pool[sides] && !typed ? pool[sides] : ""}d{sides}
@@ -503,51 +597,50 @@ export function Dock({
                       </div>
                     </>
                   )}
-                  <Modifiers
-                    extras={extras}
-                    onChange={setExtras}
-                    visibility={visibility}
-                    onVisibility={setVisibility}
-                    isGm={isGm}
-                  />
+                  <Modifiers extras={extras} onChange={setExtras} />
                 </details>
               </form>
 
               <section
                 aria-label={es.dice.log}
                 data-live={live ? "true" : undefined}
-                className="flex flex-col gap-2"
+                className="flex flex-col gap-1.5"
               >
-                <h3 className="flex items-center gap-2 text-sm font-bold">
-                  {es.dice.log}
+                <div className="flex min-h-6 items-center gap-2">
+                  <h3 className="t-label flex-1">{es.dice.log}</h3>
                   {live && (
-                    <span className="text-wiki-success flex items-center gap-1 text-[11px] font-normal">
-                      <span aria-hidden className="bg-wiki-success size-2 rounded-full" />
+                    <span className="text-wiki-success rounded-full bg-[color-mix(in_srgb,var(--wiki-success)_15%,transparent)] px-2.5 py-0.5 text-[11.5px] font-bold">
                       {es.dice.live}
                     </span>
                   )}
-                </h3>
+                </div>
                 {/* La sesión de juego en curso (F5.4) */}
                 {session.loaded && (
                   <div
                     data-session={session.active ? session.active.number : "none"}
-                    className="border-wiki-border rounded-wiki flex flex-col gap-2 border px-3 py-2 text-xs"
+                    className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs"
                   >
-                    <p className="flex items-center gap-1">
-                      <FilmSlateIcon size={14} aria-hidden className="text-wiki-decor" />
-                      {session.active ? (
-                        <strong>{es.sessions.activeNow(sessionName(session.active))}</strong>
-                      ) : (
-                        <span className="text-wiki-muted">{es.sessions.noneActive}</span>
-                      )}
+                    <p className="flex min-w-0 flex-1 items-center gap-1.5">
+                      <FilmSlateIcon size={14} aria-hidden className="text-wiki-decor shrink-0" />
+                      <span
+                        title={session.active ? sessionName(session.active) : undefined}
+                        className={`truncate ${session.active ? "font-bold" : "text-wiki-muted"}`}
+                      >
+                        {session.active
+                          ? es.sessions.activeNow(sessionName(session.active))
+                          : es.sessions.noneActive}
+                      </span>
                     </p>
                     {manages && session.playthroughId && (
-                      <SessionControls
-                        worldSlug={worldSlug}
-                        playthroughId={session.playthroughId}
-                        active={!!session.active}
-                        onChange={() => void reload()}
-                      />
+                      <div className={session.active ? "shrink-0" : "w-full"}>
+                        <SessionControls
+                          worldSlug={worldSlug}
+                          playthroughId={session.playthroughId}
+                          active={!!session.active}
+                          compact
+                          onChange={() => void reload()}
+                        />
+                      </div>
                     )}
                   </div>
                 )}
@@ -555,38 +648,53 @@ export function Dock({
                 {entries.length === 0 ? (
                   <p className="text-wiki-muted text-sm">{es.dice.logEmpty}</p>
                 ) : (
-                  groupBySession(entries).map((group) => (
-                    <section
-                      key={`${group.session?.id ?? "none"}:${group.entries[0]?.id}`}
-                      aria-label={group.session ? sessionName(group.session) : es.sessions.outside}
-                      className="flex flex-col gap-2"
-                    >
-                      <h4 className="text-wiki-muted border-wiki-border flex items-center gap-2 border-b pb-0.5 text-[11px] font-bold tracking-wide uppercase">
-                        <span className="min-w-0 flex-1">
-                          {group.session ? sessionName(group.session) : es.sessions.outside}
-                        </span>
-                        {manages && (
-                          <ConfirmButton
-                            label={es.sessions.clearGroup}
-                            disabled={rolling}
-                            onConfirm={() => clear(group.session?.id ?? null)}
-                          />
-                        )}
-                      </h4>
-                      <ol className="flex flex-col">
-                        {group.entries.map((entry) => (
-                          <RollItem key={entry.id} entry={entry} />
-                        ))}
-                      </ol>
-                    </section>
-                  ))
+                  groupBySession(entries).map((group) => {
+                    const title = group.session ? sessionName(group.session) : es.sessions.outside;
+                    return (
+                      <section
+                        key={`${group.session?.id ?? "none"}:${group.entries[0]?.id}`}
+                        aria-label={title}
+                        className="flex flex-col gap-0.5"
+                      >
+                        <div className="border-wiki-line flex min-h-7 flex-wrap items-center gap-x-2 border-b">
+                          <h4
+                            title={title}
+                            className="text-wiki-muted min-w-0 flex-1 truncate text-[11.5px] font-semibold"
+                          >
+                            {title}
+                          </h4>
+                          {manages && (
+                            <ConfirmButton
+                              label={es.sessions.clearGroup}
+                              icon={TrashIcon}
+                              disabled={rolling}
+                              onConfirm={() => clear(group.session?.id ?? null)}
+                            />
+                          )}
+                        </div>
+                        <ol className="flex flex-col gap-0.5">
+                          {group.entries.map((entry) => (
+                            <RollItem
+                              key={entry.id}
+                              entry={entry}
+                              portraitUrl={
+                                entry.who.character && !entry.who.gm
+                                  ? portraits[entry.who.character]
+                                  : undefined
+                              }
+                            />
+                          ))}
+                        </ol>
+                      </section>
+                    );
+                  })
                 )}
                 {hasMore && (
                   <button
                     type="button"
                     disabled={loadingMore}
                     onClick={loadMore}
-                    className="text-wiki-link self-start text-xs hover:underline disabled:opacity-50"
+                    className="text-wiki-link min-h-7 self-start text-xs hover:underline disabled:opacity-50 max-md:min-h-11"
                   >
                     {loadingMore ? es.sessions.loading : es.sessions.loadMore}
                   </button>
@@ -606,7 +714,7 @@ export function Dock({
       </aside>
       <aside
         aria-label={es.panels.dockStrip}
-        className={`bg-wiki-canvas hidden w-13 shrink-0 flex-col items-center gap-1 overflow-y-auto rounded-[var(--wiki-radius-panel)] py-1 ${strip}`}
+        className={`wiki-glass hidden w-13.5 shrink-0 flex-col items-center gap-1 overflow-y-auto py-1.5 ${strip}`}
       >
         <IconButton
           icon={SidebarSimpleIcon}
@@ -646,13 +754,14 @@ function DieButton({
       aria-label={count > 0 ? es.dice.addDieCount(sides, count) : es.dice.addDie(sides)}
       title={es.dice.addDie(sides)}
       onClick={onAdd}
-      className="hover:bg-wiki-hover rounded-wiki relative grid h-16 place-items-center md:h-14"
+      className={`${key} ${count > 0 ? "border-wiki-accent text-wiki-text" : "border-wiki-glass-line"}`}
     >
-      <Die sides={sides} tone={count > 0 ? "on" : "idle"} className="size-12 md:size-11" />
+      <Die sides={sides} tone="line" number={false} className="size-[26px]" />
+      <span aria-hidden>d{sides}</span>
       {count > 0 && (
         <span
           aria-hidden
-          className="text-wiki-accent absolute top-0.5 right-1.5 text-[13.5px] font-bold"
+          className="bg-wiki-accent text-wiki-bg absolute top-[3px] right-1 h-[17px] min-w-[17px] rounded-full px-1 text-center text-[11px] leading-[17px] font-extrabold tabular-nums"
         >
           {count}
         </span>
@@ -661,11 +770,18 @@ function DieButton({
   );
 }
 
-/** El resultado en grande. Con un solo d20, el 20 y el 1 se notan. */
-function LastRoll({ last }: { last: { label: string; rolls: RolledResult[] } | null }) {
+/** El último resultado, en grande. Con un solo d20, el 20 y el 1 se notan. */
+function LastRoll({
+  last,
+  idle,
+}: {
+  last: { label: string; rolls: RolledResult[] } | null;
+  /** Lo que dice antes de tirar: como quién se tira. */
+  idle: string;
+}) {
   return (
-    <div role="status" className="flex min-h-16 flex-col justify-center gap-1">
-      {!last && <p className="text-wiki-muted text-sm">{es.dice.pickDice}</p>}
+    <div role="status" className={`${resultBox} flex-col items-stretch justify-center gap-2`}>
+      {!last && <p className="text-wiki-muted text-[12.5px]">{idle}</p>}
       {last?.rolls.map((result, index) => {
         const only = result.terms.length === 1 ? result.terms[0] : undefined;
         const face =
@@ -675,15 +791,28 @@ function LastRoll({ last }: { last: { label: string; rolls: RolledResult[] } | n
         return (
           <div key={index} className="flex items-center gap-3">
             <strong
-              className={`leading-none font-bold tabular-nums ${
-                last.rolls.length > 1 ? "text-3xl" : "text-[56px] tracking-tight"
+              className={`min-w-14 text-center leading-none font-extrabold tabular-nums ${
+                last.rolls.length > 1 ? "text-2xl" : "text-[40px]"
               } ${face === 20 ? "text-wiki-success" : face === 1 ? "text-wiki-danger" : ""}`}
             >
               {result.total}
             </strong>
-            <span className="min-w-0 leading-snug">
-              {index === 0 && <span className="block truncate">{last.label}</span>}
-              <Breakdown terms={result.terms} />
+            <span className="text-wiki-muted min-w-0 text-[12.5px] leading-[1.4] break-words tabular-nums">
+              {index === 0 && last.label !== result.expression && (
+                <b className="text-wiki-text block text-[13.5px]">{last.label}</b>
+              )}
+              <span className="block">{result.expression}</span>
+              {result.terms.length > 0 && (
+                <span className="block">
+                  {es.dice.diceRolled}:{" "}
+                  {result.terms.map((term, position) => (
+                    <span key={position}>
+                      {position > 0 && " · "}
+                      <DiceFaces term={term} />
+                    </span>
+                  ))}
+                </span>
+              )}
             </span>
           </div>
         );
@@ -692,59 +821,28 @@ function LastRoll({ last }: { last: { label: string; rolls: RolledResult[] } | n
   );
 }
 
-function Modifiers({
-  extras,
-  onChange,
-  visibility,
-  onVisibility,
-  isGm,
-}: {
-  extras: Extras;
-  onChange: (extras: Extras) => void;
-  visibility: RollVisibility;
-  onVisibility: (visibility: RollVisibility) => void;
-  isGm: boolean;
-}) {
+function Modifiers({ extras, onChange }: { extras: Extras; onChange: (extras: Extras) => void }) {
   const set = (patch: Partial<Extras>) => onChange({ ...extras, ...patch });
-  const field = "border-wiki-border bg-wiki-bg rounded-wiki border px-2 py-1 text-sm";
   return (
     <>
       <p className="text-wiki-muted mt-3 text-xs">{es.dice.modifiers}</p>
-      <div className="mt-1 grid grid-cols-2 gap-2 pb-1 text-xs">
-        <fieldset className="col-span-2 flex flex-wrap items-center gap-2">
-          <legend className="sr-only">{es.dice.advantage}</legend>
-          {(["none", "adv", "dis"] as const).map((mode) => (
-            <label key={mode} className="flex items-center gap-1">
-              <input
-                type="radio"
-                name="advantage"
-                checked={extras.advantage === mode}
-                onChange={() => set({ advantage: mode })}
-              />
-              {mode === "none"
-                ? es.dice.normal
-                : mode === "adv"
-                  ? es.dice.advantage
-                  : es.dice.disadvantage}
-            </label>
-          ))}
-          {extras.advantage !== "none" && (
-            <label className="flex items-center gap-1">
-              {es.dice.extraDice}
-              <select
-                value={extras.extraDice}
-                onChange={(event) => set({ extraDice: Number(event.target.value) })}
-                className={field}
-              >
-                {[1, 2, 3].map((count) => (
-                  <option key={count} value={count}>
-                    +{count}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-        </fieldset>
+      <div className="mt-1 grid grid-cols-2 items-end gap-2 pb-1 text-xs">
+        {extras.advantage !== "none" && (
+          <label className="col-span-2 flex flex-col gap-1">
+            {es.dice.extraDice}
+            <select
+              value={extras.extraDice}
+              onChange={(event) => set({ extraDice: Number(event.target.value) })}
+              className={control}
+            >
+              {[1, 2, 3].map((count) => (
+                <option key={count} value={count}>
+                  +{count}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label className="flex flex-col gap-1">
           {es.dice.add}
           <input
@@ -752,7 +850,7 @@ function Modifiers({
             value={extras.add}
             onChange={(event) => set({ add: event.target.value.replace(/[^\d-]/g, "") })}
             placeholder="+3 / -2"
-            className={field}
+            className={control}
           />
         </label>
         <label className="flex flex-col gap-1">
@@ -761,7 +859,7 @@ function Modifiers({
             value={extras.addLabel}
             maxLength={60}
             onChange={(event) => set({ addLabel: event.target.value })}
-            className={field}
+            className={control}
           />
         </label>
         <label className="flex flex-col gap-1">
@@ -769,7 +867,7 @@ function Modifiers({
           <select
             value={extras.times}
             onChange={(event) => set({ times: Number(event.target.value) })}
-            className={field}
+            className={control}
           >
             <option value={1}>{es.dice.timesNone}</option>
             {[2, 3, 4].map((times) => (
@@ -785,7 +883,7 @@ function Modifiers({
             value={extras.timesLabel}
             maxLength={60}
             onChange={(event) => set({ timesLabel: event.target.value })}
-            className={field}
+            className={control}
           />
         </label>
         <label className="flex flex-col gap-1">
@@ -793,7 +891,7 @@ function Modifiers({
           <select
             value={extras.repeat}
             onChange={(event) => set({ repeat: Number(event.target.value) })}
-            className={field}
+            className={control}
           >
             {[1, 2, 3, 4, 5, 6, 8, 10].map((count) => (
               <option key={count} value={count}>
@@ -802,130 +900,7 @@ function Modifiers({
             ))}
           </select>
         </label>
-        {/* Un jugador, como mucho en privado con el GM (D-03, D-04); el GM tiene su casilla a la vista */}
-        {!isGm && (
-          <label className="flex flex-col gap-1">
-            {es.dice.visibility}
-            <select
-              value={visibility}
-              onChange={(event) => onVisibility(event.target.value as RollVisibility)}
-              className={field}
-            >
-              <option value="all">{es.dice.visibilities.all}</option>
-              <option value="private">{es.dice.visibilities.private}</option>
-            </select>
-          </label>
-        )}
       </div>
     </>
-  );
-}
-
-/** La casilla del GM: sin tildar, los jugadores solo saben que tiró. */
-function ShowToPlayers({
-  visibility,
-  onVisibility,
-}: {
-  visibility: RollVisibility;
-  onVisibility: (visibility: RollVisibility) => void;
-}) {
-  return (
-    <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm md:min-h-7">
-      <input
-        type="checkbox"
-        checked={visibility === "all"}
-        onChange={(event) => onVisibility(event.target.checked ? "all" : "gm")}
-        className="accent-wiki-accent size-4"
-      />
-      {es.dice.showToPlayers}
-    </label>
-  );
-}
-
-function RollItem({ entry }: { entry: RollEntry }) {
-  if (entry.kind === "use") return <UseEntry entry={entry} />;
-  const time = new Date(entry.createdAt).toLocaleTimeString("es", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-  const who = entry.who.gm
-    ? es.dice.gm
-    : entry.who.character
-      ? `${entry.who.character} (${entry.who.player})`
-      : entry.who.player;
-  if (entry.secret) {
-    return (
-      <li className={`${logRow} text-wiki-muted text-sm`}>
-        <span className={logFace}>
-          <LockSimpleIcon size={14} aria-hidden />
-        </span>
-        {es.dice.secretRoll}
-        <span className="text-xs">{time}</span>
-      </li>
-    );
-  }
-  return (
-    <li className={logRow}>
-      <span aria-hidden className={logFace}>
-        {(entry.who.gm ? es.dice.gm : (entry.who.character ?? entry.who.player)).slice(0, 1)}
-      </span>
-      <div className="min-w-0 leading-snug">
-        <p className="truncate">{entry.label || es.dice.loose}</p>
-        <p className="text-wiki-muted text-[12.5px]">
-          {who}, {time}
-          {entry.visibility !== "all" && (
-            <span className="text-[var(--vis-gm)]">
-              {" "}
-              {entry.visibility === "gm" ? es.dice.secretBadge : es.dice.privateBadge}
-            </span>
-          )}
-        </p>
-        <details className="text-wiki-muted text-[12.5px]">
-          <summary className="cursor-pointer truncate">
-            <code>{entry.expression}</code>
-          </summary>
-          {entry.result ? (
-            <Breakdown terms={entry.result.terms} />
-          ) : (
-            <span>{es.dice.invalidRoll}</span>
-          )}
-          {entry.originalFormula && entry.originalFormula !== entry.expression && (
-            <code className="block">{`${entry.originalFormula} → ${entry.expression}`}</code>
-          )}
-          {entry.modifiers.length > 0 && (
-            <span className="block">{entry.modifiers.join(" · ")}</span>
-          )}
-        </details>
-      </div>
-      <strong className="text-[19px] font-semibold tabular-nums">
-        {entry.result ? entry.result.total : "—"}
-      </strong>
-    </li>
-  );
-}
-
-const logRow =
-  "border-wiki-border/70 grid grid-cols-[1.625rem_1fr_auto] items-center gap-2.5 border-t py-1.5";
-const logFace =
-  "bg-wiki-selected text-wiki-text font-display grid size-6.5 place-items-center rounded-full text-sm font-bold uppercase";
-
-/** El desglose por dado: "4d6kh3 [6, 5, ~~2~~, 4] = 15", con los descartados tachados (DICE-02). */
-function Breakdown({ terms }: { terms: RolledTerm[] }) {
-  return (
-    <span className="text-wiki-muted min-w-0 text-xs break-words">
-      {terms.map((term, index) => (
-        <span key={index}>
-          {index > 0 && " · "}
-          {term.notation} [
-          {term.dice.map((die, position) => (
-            <span key={position}>
-              {position > 0 && ", "}
-              {die.kept ? die.value : <s aria-label={`${die.value} (descartado)`}>{die.value}</s>}
-            </span>
-          ))}
-          ] = {term.subtotal}
-        </span>
-      ))}
-    </span>
   );
 }

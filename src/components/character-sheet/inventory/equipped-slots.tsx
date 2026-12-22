@@ -20,6 +20,9 @@ import { SwordIcon } from "@/components/icons/sword";
 import type { IconComponent } from "@/components/icons/icon";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import type { ImageInfo } from "@/server/queries/assets";
+import { FoldSection } from "../fold-section";
+import { sheetCard, sheetTile } from "../look";
 import { NumberBox } from "../sheet-field";
 import type { ModuleContext } from "../sheet-module";
 
@@ -58,11 +61,16 @@ export function EquippedSlots({
   fields,
   items,
   context,
+  sheetId,
+  figure = null,
 }: {
+  sheetId: string;
   modules: SheetModule[];
   fields: SheetField[];
   items: SheetItem[];
   context: ModuleContext;
+  /** El retrato del personaje; sin él, una silueta. */
+  figure?: ImageInfo | null;
 }) {
   const [openZone, setOpenZone] = useState<EquipmentZone | null>(null);
   const t = es.inventory;
@@ -87,7 +95,7 @@ export function EquippedSlots({
       <div
         key={slot.fieldId}
         data-sheet-slot={slot.key}
-        className="bg-wiki-canvas flex min-w-0 flex-col gap-0.5 rounded-[var(--wiki-radius-panel)] px-3 py-2"
+        className={`${sheetTile} flex flex-col gap-0.5 px-3 py-2`}
       >
         <div className="flex items-center justify-between gap-2">
           <span className="text-wiki-muted min-w-0 truncate text-[10.5px] font-bold tracking-[.08em] uppercase">
@@ -148,20 +156,22 @@ export function EquippedSlots({
         type="button"
         data-equipment-zone={zone}
         onClick={() => setOpenZone(zone)}
-        className="bg-wiki-canvas hover:bg-wiki-hover flex h-[92px] min-w-0 items-stretch gap-3 rounded-[var(--wiki-radius-panel)] p-2.5 text-left"
+        className={`${sheetCard} hover:border-wiki-glass-line-strong flex h-24 min-w-0 items-stretch gap-2.5 p-2 text-left`}
       >
-        <span className="bg-wiki-panel/70 text-wiki-link grid aspect-square h-full shrink-0 place-items-center rounded-[var(--wiki-radius-panel)]">
+        <span className="bg-wiki-control text-wiki-soft grid w-14 shrink-0 place-items-center rounded-xl pane-xl:w-[78px]">
           <Icon size={40} aria-hidden />
         </span>
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="flex items-center gap-1.5 text-sm font-semibold">
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5 py-0.5">
+          <span className="flex items-center gap-1.5 text-xs font-bold tracking-[.06em] uppercase">
             <span className="flex-1 truncate">{t.zones[zone]}</span>
-            <span className="text-wiki-muted text-xs tabular-nums">{worn.length}</span>
+            {worn.length > 0 && (
+              <span className="text-wiki-muted text-xs tabular-nums">{worn.length}</span>
+            )}
           </span>
           {worn.length === 0 ? (
             <span className="text-wiki-muted text-xs">{t.zoneFree}</span>
           ) : (
-            <span className="text-wiki-text flex min-w-0 flex-col text-xs opacity-85">
+            <span className="text-wiki-soft flex min-w-0 flex-col text-xs leading-[1.35]">
               {worn.slice(0, 3).map((item) => (
                 <span key={item.id} className="truncate">
                   {item.name}
@@ -176,20 +186,34 @@ export function EquippedSlots({
       </button>
     );
   };
+  const wornCount = items.filter((item) => item.equipped).length;
   const half = Math.ceil(zones.length / 2);
   return (
-    <section aria-label={t.equipped} className="flex flex-col gap-3">
-      <h2 className="font-display text-wiki-title text-[22px] leading-tight font-bold">
-        {t.equipped}
-      </h2>
+    <FoldSection
+      sheetId={sheetId}
+      foldKey="inventory:equipped"
+      title={t.gearLink}
+      icon={<PersonArmsSpreadIcon size={20} aria-hidden />}
+      count={wornCount > 0 ? t.gearCount(wornCount) : undefined}
+    >
       {zones.length > 0 && (
-        <div className="grid items-stretch gap-2.5 pane-md:grid-cols-[minmax(0,1fr)_120px_minmax(0,1fr)]">
+        <div className="grid items-stretch gap-2.5 pane-md:grid-cols-[minmax(0,1fr)_minmax(104px,0.7fr)_minmax(0,1fr)]">
           <div className="flex flex-col gap-2.5">{zones.slice(0, half).map(zoneButton)}</div>
           <div
             aria-hidden
-            className="bg-wiki-canvas text-wiki-muted hidden min-h-48 place-items-center rounded-[var(--wiki-radius-panel)] pane-md:grid"
+            className="border-wiki-glass-line bg-wiki-control text-wiki-muted relative hidden min-h-48 place-items-center overflow-hidden rounded-[14px] border pane-md:grid"
           >
-            <PersonArmsSpreadIcon size={96} className="opacity-60" />
+            {figure ? (
+              // URL firmada que caduca en 1 h: next/image no la puede guardar en caché
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={figure.url}
+                alt=""
+                className="absolute inset-0 size-full object-cover object-[center_15%]"
+              />
+            ) : (
+              <PersonArmsSpreadIcon size={96} className="opacity-60" />
+            )}
           </div>
           <div className="flex flex-col gap-2.5">{zones.slice(half).map(zoneButton)}</div>
         </div>
@@ -206,7 +230,7 @@ export function EquippedSlots({
               role="dialog"
               aria-modal="true"
               aria-label={t.zoneTitle(t.zones[openZone])}
-              className="bg-wiki-bg border-wiki-border rounded-wiki flex max-h-[85vh] w-[min(560px,100%)] flex-col gap-3 overflow-auto border p-4 shadow-xl"
+              className="wiki-float flex max-h-[85vh] w-[min(560px,100%)] flex-col gap-3 overflow-auto p-4"
             >
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-display text-wiki-title text-lg font-bold">
@@ -216,7 +240,7 @@ export function EquippedSlots({
                   type="button"
                   autoFocus
                   onClick={() => setOpenZone(null)}
-                  className="text-wiki-link text-sm hover:underline"
+                  className="btn btn-sm"
                 >
                   {t.zoneClose}
                 </button>
@@ -236,6 +260,6 @@ export function EquippedSlots({
           </div>,
           document.body,
         )}
-    </section>
+    </FoldSection>
   );
 }

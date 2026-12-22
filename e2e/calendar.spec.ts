@@ -17,11 +17,16 @@ const BESTIARY = "/w/eldoria/p/e1d00000-0000-4000-8000-000000000201";
 // (títulos únicos: en la base local pueden quedar restos de una ejecución cortada)
 const run = Date.now().toString(36);
 
-/** La pantalla «Calendario», ya lista, con el detalle del primer día del mes abierto. */
+/** La pantalla «Calendario», ya lista, con el detalle del primer día del año 1 abierto. */
 async function openFirstDay(page: Page) {
   await page.goto(CALENDAR);
   await expect(page.getByRole("heading", { name: "Calendario", level: 1 })).toBeVisible();
   await page.waitForLoadState("networkidle"); // un clic antes de tiempo no llega
+  // Abre en el «hoy» de la partida: se va al año 1, donde las dos lunas están nuevas
+  await page.getByRole("button", { name: "Ir a fecha" }).click();
+  await page.getByRole("spinbutton", { name: "Año" }).fill("1");
+  await page.getByRole("combobox", { name: "Mes" }).selectOption({ label: "Albor" });
+  await page.getByRole("button", { name: "Ir", exact: true }).click();
   await page.locator("main [data-view] button").first().click();
   return page.locator("main section");
 }

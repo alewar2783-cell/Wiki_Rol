@@ -126,7 +126,7 @@ export async function signInWithGoogle(formData: FormData) {
   redirect(data.url);
 }
 
-/** Cierra la sesión. El botón luego recarga la página entera (ver SignOutButton). */
+/** Cierra la sesión. El botón luego recarga la página entera (ver useSignOut). */
 export async function signOut(): Promise<void> {
   const supabase = await createSupabaseServerClient();
   await supabase.auth.signOut();

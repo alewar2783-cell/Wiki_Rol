@@ -5,8 +5,8 @@ import type { ReactNode } from "react";
 import { es } from "@/i18n/es";
 import { useSheetLayout } from "./use-sheet-layout";
 
-// Una sección de una pestaña de la ficha: título grande con su flecha para plegarla, un contador y
-// botones a la derecha. Lo plegado se recuerda por ficha, en este dispositivo.
+// Una sección de una pestaña de la ficha: título grande con una línea debajo, un contador y, a
+// la derecha, sus botones y la flecha para plegarla. Lo plegado se recuerda por ficha, en este dispositivo.
 
 export function FoldSection({
   sheetId,
@@ -17,6 +17,7 @@ export function FoldSection({
   actions,
   children,
   className = "",
+  small = false,
 }: {
   sheetId: string;
   /** Con qué nombre se recuerda si está plegada. */
@@ -27,41 +28,78 @@ export function FoldSection({
   actions?: ReactNode;
   children: ReactNode;
   className?: string;
+  /** Un grupo dentro de una lista (Principales, Hechizos…): título chico, sin línea. */
+  small?: boolean;
 }) {
   const layout = useSheetLayout(sheetId);
   const key = `section:${foldKey}`;
   const folded = layout.folded(key);
   return (
     <section aria-label={title} className={`flex flex-col ${className}`}>
-      <h2
-        className={`font-display flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[22px] leading-tight font-bold ${folded ? "text-wiki-muted" : "text-wiki-title mb-3"}`}
-      >
-        <button
-          type="button"
-          onClick={() => layout.toggleFold(key)}
-          aria-expanded={!folded}
-          title={folded ? es.sheets.layout.unfold : es.sheets.layout.fold}
-          className="text-wiki-muted hover:bg-wiki-hover hover:text-wiki-text rounded-wiki -ml-1.5 grid size-[26px] shrink-0 place-items-center"
-        >
-          <CaretDownIcon
-            size={16}
-            aria-hidden
-            className={`transition-transform ${folded ? "-rotate-90" : ""}`}
-          />
-        </button>
-        {icon && <span className="text-wiki-muted flex shrink-0">{icon}</span>}
-        <span className="min-w-0">{title}</span>
-        {count !== undefined && (
-          <span className="text-wiki-muted font-sans text-[13.5px] font-semibold">{count}</span>
-        )}
-        {actions && (
-          <span className="ml-auto flex items-center gap-1.5 font-sans text-sm font-normal">
+      <SectionHeading
+        icon={icon}
+        count={count}
+        className={folded ? "" : small ? "mb-1.5" : "mb-3"}
+        small={small}
+        actions={
+          <>
             {actions}
-          </span>
-        )}
-      </h2>
+            <button
+              type="button"
+              onClick={() => layout.toggleFold(key)}
+              aria-expanded={!folded}
+              aria-label={folded ? es.sheets.layout.unfold : es.sheets.layout.fold}
+              title={folded ? es.sheets.layout.unfold : es.sheets.layout.fold}
+              className="text-wiki-muted hover:bg-wiki-hover hover:text-wiki-text rounded-wiki -mr-1 grid size-7 shrink-0 place-items-center pointer-coarse:size-11"
+            >
+              <CaretDownIcon
+                size={16}
+                aria-hidden
+                className={`transition-transform motion-reduce:transition-none ${folded ? "-rotate-90" : ""}`}
+              />
+            </button>
+          </>
+        }
+      >
+        {title}
+      </SectionHeading>
       {!folded && children}
     </section>
+  );
+}
+
+/** El título de una sección de la ficha: ícono, nombre, contador y botones, con una línea debajo. */
+export function SectionHeading({
+  children,
+  icon,
+  count,
+  actions,
+  small = false,
+  className = "",
+}: {
+  children: ReactNode;
+  icon?: ReactNode;
+  count?: ReactNode;
+  actions?: ReactNode;
+  /** Un grupo dentro de una lista: más chico, con la letra del cuerpo y sin línea. */
+  small?: boolean;
+  className?: string;
+}) {
+  return (
+    <div
+      className={`flex flex-wrap items-center gap-x-2.5 gap-y-1.5 ${small ? "" : "border-wiki-line min-h-10 border-b pb-2"} ${className}`}
+    >
+      {icon && <span className="text-wiki-muted flex shrink-0">{icon}</span>}
+      <h2
+        className={`min-w-0 leading-tight font-bold ${small ? "text-wiki-text text-[17px]" : "font-display text-wiki-title text-[21px]"}`}
+      >
+        {children}
+      </h2>
+      {count !== undefined && (
+        <span className="text-wiki-muted text-[13px] font-semibold tabular-nums">{count}</span>
+      )}
+      {actions && <span className="ml-auto flex flex-wrap items-center gap-1.5">{actions}</span>}
+    </div>
   );
 }
 
@@ -83,7 +121,7 @@ export function Segmented<T extends string>({
     <span
       role="group"
       aria-label={label}
-      className="bg-wiki-panel rounded-wiki inline-flex shrink-0 gap-0.5 p-[3px]"
+      className="border-wiki-glass-line bg-wiki-bg/45 rounded-wiki inline-flex max-w-full shrink-0 gap-0.5 overflow-x-auto border p-[3px]"
     >
       {options.map((option) => (
         <button
@@ -91,8 +129,8 @@ export function Segmented<T extends string>({
           type="button"
           aria-pressed={option.value === value}
           onClick={() => onChange(option.value)}
-          className={`text-wiki-muted aria-pressed:bg-wiki-selected aria-pressed:text-wiki-text rounded-wiki flex items-center gap-1.5 font-semibold whitespace-nowrap ${
-            small ? "h-6 px-2 text-xs" : "h-7 px-2.5 text-[13.5px]"
+          className={`text-wiki-muted hover:text-wiki-text aria-pressed:bg-wiki-selected aria-pressed:text-wiki-text flex items-center gap-1.5 rounded-[calc(var(--wiki-radius)-3px)] px-2.5 text-xs font-bold whitespace-nowrap pointer-coarse:h-10 ${
+            small ? "h-6" : "h-[26px]"
           }`}
         >
           {option.icon}

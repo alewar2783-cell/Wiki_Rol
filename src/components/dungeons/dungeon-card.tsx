@@ -1,22 +1,57 @@
-import { CastleTurretIcon } from "@/components/icons/castle-turret";
 import Link from "next/link";
-import { es } from "@/i18n/es";
-import type { DungeonSummary } from "@/lib/dungeons/types";
+import type { DungeonPlan } from "@/lib/dungeons/plan";
 
-// Una tarjeta de la lista de mazmorras: nombre y cuántos pisos y salas tiene. Solo dibuja.
-export function DungeonCard({ dungeon, href }: { dungeon: DungeonSummary; href: string }) {
+/** Una tarjeta de la lista de mazmorras: el plano en miniatura, el nombre y una línea. Solo dibuja. */
+export function DungeonCard({
+  name,
+  note,
+  href,
+  plan,
+  label,
+}: {
+  name: string;
+  note: string;
+  href: string;
+  /** Null: sin pisos, o no se pudo leer. */
+  plan: DungeonPlan | null;
+  label?: string;
+}) {
   return (
     <Link
       href={href}
-      className="border-wiki-border bg-wiki-panel rounded-wiki hover:border-wiki-accent flex flex-col gap-1 border p-4"
+      aria-label={label}
+      className="border-wiki-glass-line bg-wiki-glass hover:border-wiki-glass-line-strong flex h-full flex-col overflow-hidden rounded-[var(--wiki-radius-panel)] border"
     >
-      <span className="flex items-center gap-2 font-bold break-words">
-        <CastleTurretIcon size={16} className="text-wiki-decor shrink-0" aria-hidden />{" "}
-        {dungeon.name}
+      <span aria-hidden className="bg-wiki-control block aspect-[2/1] p-2.5 sm:aspect-[4/3]">
+        {plan && <PlanDrawing plan={plan} />}
       </span>
-      <span className="text-wiki-muted text-sm">
-        {es.dungeons.floorsCount(dungeon.floors)} · {es.dungeons.roomsCount(dungeon.rooms)}
+      <span className="block px-3 pt-2.5 pb-3">
+        <span className="block font-bold break-words">{name}</span>
+        <span className="text-wiki-muted block text-[12.5px]">{note}</span>
       </span>
     </Link>
+  );
+}
+
+function PlanDrawing({ plan }: { plan: DungeonPlan }) {
+  return (
+    <svg viewBox={`0 0 ${plan.cols} ${plan.rows}`} className="size-full">
+      {plan.shapes.map(({ state, ...rect }) => (
+        <rect
+          key={`${rect.x}-${rect.y}`}
+          x={rect.x}
+          y={rect.y}
+          width={rect.w}
+          height={rect.h}
+          vectorEffect="non-scaling-stroke"
+          strokeWidth={1}
+          className={
+            state === "solid"
+              ? "fill-wiki-text/20 stroke-wiki-text/45"
+              : "stroke-wiki-gm-line fill-none [stroke-dasharray:3_3]"
+          }
+        />
+      ))}
+    </svg>
   );
 }

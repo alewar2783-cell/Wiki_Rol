@@ -2,6 +2,8 @@
 
 import { BookOpenTextIcon } from "@/components/icons/book-open-text";
 import { BackpackIcon } from "@/components/icons/backpack";
+import { CaretLeftIcon } from "@/components/icons/caret-left";
+import { CaretRightIcon } from "@/components/icons/caret-right";
 import { ChartBarIcon } from "@/components/icons/chart-bar";
 import { IdentificationCardIcon } from "@/components/icons/identification-card";
 import { NotePencilIcon } from "@/components/icons/note-pencil";
@@ -13,6 +15,7 @@ import { UsersThreeIcon } from "@/components/icons/users-three";
 import type { IconComponent } from "@/components/icons/icon";
 import {
   type ReactNode,
+  type RefObject,
   useCallback,
   useEffect,
   useMemo,
@@ -51,8 +54,17 @@ const TAB_ICONS: Record<(typeof sheetTabKeys)[number], IconComponent> = {
 
 const TABS_EVENT = "wiki-sheet-tabs-changed";
 
-const tabClass =
-  "text-wiki-muted hover:bg-wiki-hover hover:text-wiki-text aria-selected:text-wiki-text relative flex h-10 shrink-0 items-center gap-[7px] rounded-t-[6px] px-[13px] text-[13.5px] font-semibold whitespace-nowrap aria-selected:after:absolute aria-selected:after:inset-x-2.5 aria-selected:after:-bottom-px aria-selected:after:h-0.5 aria-selected:after:rounded-sm aria-selected:after:bg-wiki-accent";
+const pill =
+  "flex h-8 shrink-0 items-center gap-[7px] rounded-full border px-[13px] text-[13.5px] font-bold whitespace-nowrap pointer-coarse:h-11";
+const tabClass = `${pill} text-wiki-muted hover:bg-wiki-hover hover:text-wiki-text aria-selected:bg-wiki-selected aria-selected:text-wiki-text aria-selected:border-wiki-glass-line-strong border-transparent`;
+
+/** Lo que quien mira tiene, en el orden de la fila. */
+function availableTabs(panels: Partial<Record<SheetTabKey, unknown>>): SheetTabKey[] {
+  return [
+    ...sheetTabKeys.filter((tab) => tab in panels),
+    ...(Object.keys(panels).filter(isCustomTab) as SheetTabKey[]),
+  ];
+}
 
 function readStored(sheetId: string): string | null {
   try {
@@ -85,6 +97,41 @@ function subscribe(onChange: () => void) {
   };
 }
 
+/** Si el Resumen está a la vista: afuera de él, la cabecera de la ficha va chica. */
+export function useSummaryShown(
+  sheetId: string,
+  panels: Partial<Record<SheetTabKey, unknown>>,
+): boolean {
+  const raw = useSyncExternalStore(
+    subscribe,
+    () => readStored(sheetId),
+    () => null,
+  );
+  const { panes } = onlyAvailable(readTabs(raw), availableTabs(panels));
+  return (panes as SheetTabKey[]).includes("resumen");
+}
+
+/** Cuánto queda escondido a cada lado de la fila, para ofrecer las flechas. */
+function useRowEdges(row: RefObject<HTMLElement | null>) {
+  const [edges, setEdges] = useState({ left: false, right: false });
+  const measure = () => {
+    const node = row.current;
+    if (!node) return;
+    const left = node.scrollLeft > 4;
+    const right = node.scrollLeft + node.clientWidth < node.scrollWidth - 4;
+    setEdges((now) => (now.left === left && now.right === right ? now : { left, right }));
+  };
+  useEffect(() => {
+    const node = row.current;
+    if (!node) return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    for (const child of node.children) observer.observe(child);
+    return () => observer.disconnect();
+  });
+  return { edges, measure };
+}
+
 export function SheetTabs({
   sheetId,
   panels,
@@ -111,13 +158,7 @@ export function SheetTabs({
     () => readStored(sheetId),
     () => null,
   );
-  const available = useMemo<SheetTabKey[]>(
-    () => [
-      ...sheetTabKeys.filter((tab) => tab in panels),
-      ...(Object.keys(panels).filter(isCustomTab) as SheetTabKey[]),
-    ],
-    [panels],
-  );
+  const available = useMemo(() => availableTabs(panels), [panels]);
   const state = onlyAvailable(readTabs(raw), available);
 
   const save = useCallback((next: SheetTabsState) => saveTabs(sheetId, next), [sheetId]);
@@ -129,98 +170,103 @@ export function SheetTabs({
     const row = nav.current;
     const selected = row?.querySelector<HTMLElement>("[aria-selected=true]");
     if (!row || !selected) return;
-    const left = selected.offsetLeft - row.offsetLeft;
-    if (left < row.scrollLeft || left + selected.offsetWidth > row.scrollLeft + row.clientWidth)
-      row.scrollTo({ left: Math.max(0, left - 24), behavior: "smooth" });
+    // En el medio: así se ve que hay más pestañas a los dos lados
+    const left = selected.offsetLeft - (row.clientWidth - selected.offsetWidth) / 2;
+    row.scrollTo({ left: Math.max(0, left), behavior: "smooth" });
   }, [first, second]);
+  const { edges, measure } = useRowEdges(nav);
+  const sentinel = useRef<HTMLDivElement>(null);
+  const [stuck, setStuck] = useState(false);
+  useEffect(() => {
+    if (!sentinel.current) return;
+    const observer = new IntersectionObserver(([entry]) =>
+      setStuck(
+        entry ? !entry.isIntersecting && entry.boundingClientRect.top < innerHeight / 2 : false,
+      ),
+    );
+    observer.observe(sentinel.current);
+    return () => observer.disconnect();
+  }, []);
+  const slide = (direction: 1 | -1) => {
+    const row = nav.current;
+    row?.scrollBy({ left: direction * row.clientWidth * 0.7, behavior: "smooth" });
+  };
+  const arrow = (direction: 1 | -1) => {
+    const Icon = direction === 1 ? CaretRightIcon : CaretLeftIcon;
+    return (
+      // Con el teclado no hace falta: la pestaña con foco se corre sola a la vista
+      <button
+        type="button"
+        aria-hidden
+        tabIndex={-1}
+        onClick={() => slide(direction)}
+        className={`text-wiki-muted hover:text-wiki-text absolute inset-y-0 z-[1] hidden w-6 place-items-center pointer-fine:grid ${direction === 1 ? "right-0" : "left-0"}`}
+      >
+        <Icon size={16} />
+      </button>
+    );
+  };
+  const mask = `linear-gradient(90deg, ${edges.left ? "transparent 20px, #000 56px" : "#000 0"}, ${
+    edges.right ? "#000 calc(100% - 56px), transparent calc(100% - 20px)" : "#000 100%"
+  })`;
   const shown = state.panes as SheetTabKey[];
   const others = available.filter((tab) => !shown.includes(tab));
   return (
-    <div data-sheet-tabs className="flex scroll-mt-2 flex-col gap-3.5 pane-md:gap-[18px]">
-      <div className="bg-wiki-bg/95 sticky top-0 z-10 flex items-end gap-2 border-b border-[color-mix(in_srgb,var(--wiki-panel-border)_60%,transparent)] pt-1">
-        <nav
-          ref={nav}
-          aria-label={es.sheets.tabs.access}
-          role="tablist"
-          className="flex min-w-0 flex-1 flex-wrap items-center gap-0.5"
-        >
-          {available.map((tab) => {
-            const Icon = isCustomTab(tab) ? PuzzlePieceIcon : TAB_ICONS[tab];
-            return (
-              <button
-                key={tab}
-                type="button"
-                role="tab"
-                aria-selected={shown.includes(tab)}
-                onClick={() => save(openTab(state, tab))}
-                className={tabClass}
-              >
-                <Icon size={18} aria-hidden />
-                {nameOf(tab)}
-              </button>
-            );
-          })}
-          {onAddTab &&
-            (adding ? (
-              <form
-                className="ml-1.5 flex items-center gap-1"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  if (!newName.trim()) return;
-                  onAddTab(newName);
-                  setNewName("");
-                  setAdding(false);
-                }}
-              >
-                <input
-                  autoFocus
-                  aria-label={es.sheets.customTabs.newName}
-                  placeholder={es.sheets.customTabs.newName}
-                  value={newName}
-                  maxLength={40}
-                  onChange={(event) => setNewName(event.target.value)}
-                  className="border-wiki-border bg-wiki-bg rounded-wiki w-36 border px-2 py-1 text-sm"
-                />
-                <button type="submit" className="text-wiki-link text-sm hover:underline">
-                  {es.sheets.customTabs.create}
-                </button>
-                {onAddMinis && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onAddMinis();
-                      setAdding(false);
-                    }}
-                    className="text-wiki-link text-sm whitespace-nowrap hover:underline"
-                  >
-                    {es.sheets.customTabs.addMinis}
-                  </button>
-                )}
+    <div data-sheet-tabs className="flex scroll-mt-2 flex-col gap-3.5">
+      <div ref={sentinel} aria-hidden className="-mb-3.5 h-px" />
+      {/* En PC la fila acompaña al bajar; solo entonces lleva fondo, para que se lea sobre lo que pasa */}
+      <div
+        className={`flex items-center gap-2 pane-md:sticky pane-md:top-1 pane-md:z-10 ${
+          stuck ? "pane-md:wiki-float pane-md:-mx-1.5 pane-md:rounded-full pane-md:p-1" : ""
+        }`}
+      >
+        <div className="relative min-w-0 flex-1">
+          {edges.left && arrow(-1)}
+          {/* Una sola fila: lo que no entra se corre de costado */}
+          <nav
+            ref={nav}
+            aria-label={es.sheets.tabs.access}
+            role="tablist"
+            onScroll={measure}
+            style={{ maskImage: mask }}
+            className="relative flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {available.map((tab) => {
+              const Icon = isCustomTab(tab) ? PuzzlePieceIcon : TAB_ICONS[tab];
+              return (
                 <button
+                  key={tab}
                   type="button"
-                  onClick={() => setAdding(false)}
-                  className="text-wiki-muted text-sm hover:underline"
+                  role="tab"
+                  aria-selected={shown.includes(tab)}
+                  onClick={() => save(openTab(state, tab))}
+                  className={tabClass}
                 >
-                  {es.sheets.customTabs.cancel}
+                  <Icon size={18} aria-hidden />
+                  {nameOf(tab)}
                 </button>
-              </form>
-            ) : (
+              );
+            })}
+            {onAddTab && (
               <button
                 type="button"
-                onClick={() => setAdding(true)}
+                aria-expanded={adding}
+                onClick={() => setAdding(!adding)}
                 title={es.sheets.customTabs.add}
-                className="border-wiki-border text-wiki-muted hover:text-wiki-text hover:border-wiki-focus rounded-wiki mb-1 ml-1.5 flex h-[30px] shrink-0 items-center gap-1.5 border border-dashed px-2.5 text-[13.5px] font-semibold whitespace-nowrap"
+                className={`${pill} border-wiki-glass-line-strong text-wiki-muted hover:text-wiki-text hover:border-wiki-focus border-dashed`}
               >
                 <PlusIcon size={16} aria-hidden />
                 {es.sheets.tabs.addTab}
               </button>
-            ))}
-        </nav>
+            )}
+          </nav>
+          {edges.right && arrow(1)}
+        </div>
         {second ? (
           <button
             type="button"
             onClick={() => save(unsplit(state))}
-            className="text-wiki-link hidden pb-2 text-sm whitespace-nowrap hover:underline pane-md:block"
+            className="btn btn-sm hidden shrink-0 pane-md:inline-flex"
           >
             {es.sheets.tabs.unsplit}
           </button>
@@ -232,7 +278,7 @@ export function SheetTabs({
               onChange={(event) => {
                 if (event.target.value) save(splitTab(state, event.target.value as SheetTabKey));
               }}
-              className="border-wiki-border bg-wiki-bg text-wiki-muted rounded-wiki mb-1.5 hidden max-w-28 border px-1.5 py-1 text-xs pane-xl:block"
+              className="border-wiki-glass-line bg-wiki-control text-wiki-muted hidden h-8 max-w-32 shrink-0 rounded-full border px-2.5 text-xs font-semibold pane-xl:block"
             >
               <option value="">{es.sheets.tabs.splitPick}</option>
               {others.map((tab) => (
@@ -244,6 +290,46 @@ export function SheetTabs({
           )
         )}
       </div>
+      {onAddTab && adding && (
+        <form
+          className="flex flex-wrap items-center gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!newName.trim()) return;
+            onAddTab?.(newName);
+            setNewName("");
+            setAdding(false);
+          }}
+        >
+          <input
+            autoFocus
+            aria-label={es.sheets.customTabs.newName}
+            placeholder={es.sheets.customTabs.newName}
+            value={newName}
+            maxLength={40}
+            onChange={(event) => setNewName(event.target.value)}
+            className="border-wiki-glass-line bg-wiki-bg/45 rounded-wiki h-8 w-44 border px-2.5 text-sm pointer-coarse:h-11"
+          />
+          <button type="submit" className="btn btn-sm">
+            {es.sheets.customTabs.create}
+          </button>
+          {onAddMinis && (
+            <button
+              type="button"
+              onClick={() => {
+                onAddMinis();
+                setAdding(false);
+              }}
+              className="btn btn-sm"
+            >
+              {es.sheets.customTabs.addMinis}
+            </button>
+          )}
+          <button type="button" onClick={() => setAdding(false)} className="btn btn-sm btn-quiet">
+            {es.sheets.customTabs.cancel}
+          </button>
+        </form>
+      )}
 
       <div className={second ? "grid gap-4 pane-md:grid-cols-2" : "grid gap-4"}>
         {state.open.map((tab) => {

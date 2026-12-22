@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { DungeonCard } from "@/components/dungeons/dungeon-card";
-import { NewDungeonForm } from "@/components/dungeons/new-dungeon-form";
+import { DungeonsHeader } from "@/components/dungeons/new-dungeon-form";
 import { PlayerList } from "@/components/dungeons/player-list";
+import { InfoIcon } from "@/components/icons/info";
 import { es } from "@/i18n/es";
-import { listPlayerDungeons } from "@/server/queries/dungeon-player";
-import { listDungeons } from "@/server/queries/dungeons";
+import { visiblePlan } from "@/lib/dungeons/plan";
+import { getPlayerDungeon, listPlayerDungeons } from "@/server/queries/dungeon-player";
+import { listDungeonOverviews } from "@/server/queries/dungeons";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext, type WorldContext } from "@/server/queries/worlds";
 
@@ -27,23 +29,37 @@ async function DungeonsContent({ params }: { params: Promise<{ worldSlug: string
   const world = await getWorldContext(worldSlug);
   if (!world) notFound();
   if (world.myRole !== "gm" || (await getViewAs(world))) return <PlayerDungeons world={world} />;
-  const dungeons = await listDungeons(world.id);
+  const dungeons = await listDungeonOverviews(world.id, world.currentPlaythrough?.id ?? null);
 
   return (
-    <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-bold">{es.dungeons.title}</h1>
-      <NewDungeonForm worldSlug={world.slug} />
+    <div className="flex flex-col gap-3.5">
+      <DungeonsHeader worldSlug={world.slug} />
       {dungeons.length === 0 ? (
         <p className="text-wiki-muted">{es.dungeons.empty}</p>
       ) : (
-        <ul className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-4">
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(14.375rem,100%),1fr))] gap-3">
           {dungeons.map((dungeon) => (
             <li key={dungeon.id}>
-              <DungeonCard dungeon={dungeon} href={`/w/${world.slug}/mazmorras/${dungeon.id}`} />
+              <DungeonCard
+                name={dungeon.name}
+                note={[
+                  es.dungeons.floorsCount(dungeon.floors),
+                  es.dungeons.roomsCount(dungeon.rooms),
+                  ...(dungeon.revealed === null
+                    ? []
+                    : [es.dungeons.revealedCount(dungeon.revealed, dungeon.rooms)]),
+                ].join(" · ")}
+                href={`/w/${world.slug}/mazmorras/${dungeon.id}`}
+                plan={dungeon.plan}
+              />
             </li>
           ))}
         </ul>
       )}
+      <p className="border-wiki-glass-line bg-wiki-glass flex items-start gap-2.5 rounded-[12px] border px-3 py-2.5 text-[13.5px]">
+        <InfoIcon size={18} className="text-wiki-muted shrink-0" />
+        {es.dungeons.playersNotice}
+      </p>
     </div>
   );
 }
@@ -52,11 +68,19 @@ async function PlayerDungeons({ world }: { world: WorldContext }) {
   const result = await listPlayerDungeons(world);
   // Un error de lectura no se disfraza de «no hay mazmorras»: sube al límite de errores de la página
   if (result.status === "failed") throw new Error("No se pudieron leer las mazmorras");
-  const dungeons = result.status === "ok" ? result.data : [];
+  // El plano sale de la misma lectura recortada que la pantalla de la mazmorra; si falla, la tarjeta va sin dibujo
+  const dungeons = await Promise.all(
+    (result.status === "ok" ? result.data : []).map(async (one) => {
+      const floor = await getPlayerDungeon(world, one.id);
+      return { ...one, plan: floor.status === "ok" ? visiblePlan(floor.data) : null };
+    }),
+  );
 
   return (
-    <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-bold">{es.dungeons.title}</h1>
+    <div className="flex flex-col gap-3.5">
+      <h1 className="font-display text-wiki-title text-[34px] leading-[1.1] font-bold">
+        {es.dungeons.title}
+      </h1>
       <PlayerList worldSlug={world.slug} dungeons={dungeons} />
     </div>
   );

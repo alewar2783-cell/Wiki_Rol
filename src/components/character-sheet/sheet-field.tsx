@@ -56,13 +56,13 @@ const numberText = (value: unknown) =>
 const asNumber = (value: unknown) => (typeof value === "number" ? value : null);
 
 const box =
-  "border-wiki-border bg-wiki-bg rounded-wiki border px-1.5 py-0.5 text-sm disabled:opacity-60";
+  "border-wiki-glass-line bg-wiki-bg/45 focus:border-wiki-focus rounded-wiki border px-1.5 py-0.5 text-sm disabled:opacity-60";
 const iconButton =
   "text-wiki-muted hover:text-wiki-text hover:bg-wiki-hover rounded-wiki p-1 disabled:opacity-40";
 
 /** El valor grande de una tarjeta: se escribe encima, sin caja. */
 const bigInput =
-  "hover:bg-wiki-hover focus:bg-wiki-panel rounded-wiki -mx-1 w-full min-w-0 border-0 bg-transparent px-1 font-display font-bold tabular-nums outline-none";
+  "hover:bg-wiki-hover focus:bg-wiki-panel rounded-wiki -mx-1 w-full min-w-0 border-0 bg-transparent px-1 font-bold tabular-nums outline-none";
 
 export function NumberBox({
   label,
@@ -100,6 +100,7 @@ export function NumberBox({
     <input
       aria-label={label}
       inputMode="decimal"
+      placeholder="—"
       disabled={disabled}
       value={applyIncomingValue(focused, draft, incoming)}
       onFocus={() => {
@@ -175,7 +176,7 @@ export function TextBox({
       onKeyDown={(event) => {
         if (event.key === "Enter") event.currentTarget.blur();
       }}
-      className={className ?? `${box} w-full min-w-0 pane-sm:w-44`}
+      className={className ?? `${box} w-full min-w-0 pane-sm:max-w-44`}
     />
   );
 }
@@ -244,8 +245,8 @@ export function resourceTone(key: string): "hp" | "mp" | "other" {
 }
 
 const TONE_COLOR = {
-  hp: "var(--wiki-danger)",
-  mp: "var(--wiki-link)",
+  hp: "var(--res-hp)",
+  mp: "var(--res-mp)",
   other: "var(--wiki-accent)",
 } as const;
 
@@ -271,7 +272,7 @@ export function ResourceBar({
       aria-valuemin={0}
       aria-valuemax={limit}
       aria-valuenow={current}
-      className={`bg-wiki-bg ring-wiki-hover relative overflow-hidden rounded-full ring-1 ring-inset ${thin ? "h-[7px]" : "h-3"}`}
+      className={`bg-wiki-bg/45 border-wiki-glass-line relative overflow-hidden rounded-full border ${thin ? "h-1" : "h-[7px]"}`}
     >
       <div
         className="h-full rounded-full transition-[width]"
@@ -316,7 +317,7 @@ function ResourceDelta({
     onApply(Math.round(((current ?? 0) + sign * parsed) * 1e6) / 1e6);
   };
   const side =
-    "bg-wiki-panel text-wiki-muted hover:bg-wiki-hover rounded-wiki grid h-8 place-items-center font-bold disabled:opacity-40";
+    "bg-wiki-control border-wiki-glass-line text-wiki-muted hover:bg-wiki-hover rounded-wiki grid h-8 place-items-center border font-bold disabled:opacity-40 pointer-coarse:h-11";
   const draft = editing === null ? null : parseShortcuts(editing);
   return (
     <>
@@ -339,7 +340,7 @@ function ResourceDelta({
           }}
           aria-label={t.amount(label)}
           placeholder={t.placeholder}
-          className="border-wiki-hover bg-wiki-panel focus:border-wiki-focus rounded-wiki h-8 min-w-0 border text-center font-bold tabular-nums"
+          className="border-wiki-glass-line bg-wiki-bg/45 focus:border-wiki-focus rounded-wiki h-8 min-w-0 pointer-coarse:h-11 border text-center font-bold tabular-nums"
         />
         <button
           type="button"
@@ -359,7 +360,7 @@ function ResourceDelta({
               type="button"
               aria-label={t.step(label, value)}
               onClick={() => onApply(Math.round(((current ?? 0) + value) * 1e6) / 1e6)}
-              className="bg-wiki-bg text-wiki-muted hover:bg-wiki-hover hover:text-wiki-text h-[26px] rounded-[5px] px-2 text-xs font-semibold tabular-nums"
+              className="bg-wiki-control border-wiki-glass-line text-wiki-muted hover:bg-wiki-hover hover:text-wiki-text h-[26px] min-w-[38px] rounded-[7px] border px-1.5 text-xs font-bold tabular-nums pointer-coarse:h-11"
             >
               {shortcutText(value)}
             </button>
@@ -449,7 +450,7 @@ function ResourceControl({
     </>
   );
   return (
-    <div className="flex w-full flex-col gap-[5px]">
+    <div className="flex w-full flex-col gap-1.5">
       <div className="flex items-center justify-between gap-2">
         {canEdit ? (
           <button
@@ -477,7 +478,7 @@ function ResourceControl({
               disabled={false}
               onCommit={(value) => actions.onChange(field.id, { current: value })}
               onInvalid={invalid}
-              className={`${bare} h-7 w-[58px] text-right text-lg font-bold`}
+              className={`${bare} h-7 max-w-24 min-w-[2ch] text-right text-[19px] font-bold [field-sizing:content]`}
             />
             <span className="text-wiki-muted text-[13px] font-semibold">/</span>
             {display.kind === "locked" ? (
@@ -493,7 +494,7 @@ function ResourceControl({
                 disabled={false}
                 onCommit={(value) => actions.onChange(field.id, { max: value })}
                 onInvalid={invalid}
-                className={`${bare} text-wiki-muted h-6 w-11 text-[13px] font-semibold`}
+                className={`${bare} text-wiki-muted -mr-1 h-6 max-w-16 min-w-[2ch] text-[13px] font-semibold [field-sizing:content]`}
               />
             )}
             {maxBreakdown && (
@@ -960,7 +961,7 @@ export function SheetFieldView({
     case "status": {
       const on = field.value.on === true;
       return (
-        <div className="inline-flex items-center gap-0.5 py-0.5">
+        <div className="inline-flex items-center gap-0.5">
           <button
             type="button"
             role="checkbox"
@@ -968,8 +969,10 @@ export function SheetFieldView({
             aria-label={field.label}
             disabled={!canEdit}
             onClick={() => actions.onChange(field.id, { on: !on })}
-            className={`border-wiki-border rounded-full border px-2 py-0.5 text-xs ${
-              on ? "bg-wiki-accent text-wiki-bg" : "bg-wiki-bg text-wiki-muted"
+            className={`h-7 rounded-full border px-2.5 text-xs font-bold pointer-coarse:h-11 pointer-coarse:px-3.5 ${
+              on
+                ? "bg-wiki-accent-tint border-wiki-accent/40 text-wiki-text"
+                : "bg-wiki-control border-wiki-glass-line text-wiki-muted hover:text-wiki-text"
             }`}
           >
             {field.label}
@@ -984,17 +987,15 @@ export function SheetFieldView({
   if (stacked) {
     return (
       <div className="flex flex-col gap-1">
-        <div className="flex min-h-6 items-center justify-between gap-1">
-          <span className="text-wiki-muted flex min-w-0 items-center gap-1 text-[10.5px] font-bold tracking-[.08em] uppercase">
-            <span className="line-clamp-2 break-words">{field.label}</span>
-            {field.isHidden && <EyeSlashIcon size={12} aria-label={es.sheets.hidden} />}
-          </span>
-          <span className="flex shrink-0 items-center">
-            {roll}
-            {tools}
-          </span>
+        <span className="text-wiki-muted flex min-w-0 items-center gap-1 text-[10.5px] font-bold tracking-[.06em] uppercase">
+          <span className="min-w-0 break-words hyphens-auto">{field.label}</span>
+          {field.isHidden && <EyeSlashIcon size={12} aria-label={es.sheets.hidden} />}
+        </span>
+        <div className="flex items-center gap-1">
+          <div className="min-w-0 flex-1 text-2xl leading-tight font-bold">{big ?? control}</div>
+          {roll}
+          {tools}
         </div>
-        <div className="font-display text-[22px] leading-tight font-bold">{big ?? control}</div>
         {display.kind === "error" && <FieldError message={display.message} />}
         {error && <FieldError message={error} />}
       </div>

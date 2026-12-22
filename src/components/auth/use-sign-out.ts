@@ -1,7 +1,6 @@
 "use client";
 
 import { useTransition } from "react";
-import { es } from "@/i18n/es";
 import { clearAudioData } from "@/lib/audio/clear-audio-data";
 import { clearBestiaryDrafts } from "@/lib/bestiary/draft-storage";
 import { clearSavedFights } from "@/lib/combat/saved-fights";
@@ -21,18 +20,4 @@ export function useSignOut() {
       window.location.replace("/");
     });
   return { pending, run };
-}
-
-export function SignOutButton() {
-  const { pending, run } = useSignOut();
-  return (
-    <button
-      type="button"
-      disabled={pending}
-      onClick={run}
-      className="border-wiki-border text-wiki-muted hover:text-wiki-text rounded-wiki border px-3 py-2 text-sm disabled:opacity-50"
-    >
-      {es.auth.signOut}
-    </button>
-  );
 }

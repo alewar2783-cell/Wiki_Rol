@@ -20,6 +20,7 @@ import { sheetDiceNotations } from "@/lib/sheets/variables";
 import { flattenBlocks, getLockedVariables, getPageBlocks } from "@/server/queries/blocks";
 import { getSheetEffects } from "@/server/queries/effects";
 import { getPageInfobox } from "@/server/queries/infobox";
+import { getRollPortraits } from "@/server/queries/roll-portraits";
 import { getActiveSession } from "@/server/queries/sessions";
 import { getSheet, getSheetIdOfPage, getSheetLockedVariables } from "@/server/queries/sheets";
 import { getViewAs } from "@/server/queries/view-as";
@@ -142,6 +143,8 @@ export type RollLog = {
   /** La partida del registro y su sesión de juego en curso (F5.4). */
   playthroughId: string | null;
   activeSession: SessionRef | null;
+  /** Los retratos de los personajes que aparecen en estas tiradas, por nombre. */
+  portraits: Record<string, string>;
 };
 
 const PAGE_SIZE = 50;
@@ -151,7 +154,13 @@ const PAGE_SIZE = 50;
  * como…"), por páginas de 50: `before` pide las anteriores a esa hora (LOG-05).
  */
 export async function fetchRollLog(worldSlug: string, before?: string): Promise<RollLog> {
-  const empty: RollLog = { entries: [], hasMore: false, playthroughId: null, activeSession: null };
+  const empty: RollLog = {
+    entries: [],
+    hasMore: false,
+    playthroughId: null,
+    activeSession: null,
+    portraits: {},
+  };
   const world = await getWorldContext(worldSlug);
   if (!world) return empty;
   const viewAs = await getViewAs(world);
@@ -182,12 +191,21 @@ export async function fetchRollLog(worldSlug: string, before?: string): Promise<
       world.myParticipations.find((part) => part.id === world.activeParticipationId)
         ?.playthroughId ?? null;
   }
-  const active = playthroughId ? await getActiveSession(playthroughId) : null;
+  const entries = rows.slice(0, PAGE_SIZE).map(toRollEntry);
+  const names = new Set(entries.flatMap((entry) => entry.who.character ?? []));
+  const [active, portraits] = playthroughId
+    ? await Promise.all([
+        getActiveSession(playthroughId),
+        // Un retrato que no se pudo leer no tapa el registro: queda la inicial
+        names.size > 0 ? getRollPortraits(world.slug, playthroughId, names).catch(() => ({})) : {},
+      ])
+    : [null, {}];
 
   return {
-    entries: rows.slice(0, PAGE_SIZE).map(toRollEntry),
+    entries,
     hasMore: rows.length > PAGE_SIZE,
     playthroughId,
     activeSession: active ? { id: active.id, number: active.number, title: active.title } : null,
+    portraits,
   };
 }

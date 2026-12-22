@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { person, playAsLyra } from "./helpers";
+import { person, playAsLyra, sheetHref } from "./helpers";
 
 // «Trabajar con mi IA» (PR 1 de la ficha con tu IA): Ana baja el archivo de su ficha y lo oculto no
 // está. El seed esconde en Lyra el campo «Corrupción CANARIO-…», que una fórmula visible nombra.
@@ -8,10 +8,7 @@ test("Ana descarga su ficha y no lleva nada oculto; el GM no ve el panel", async
   await ana.goto("/w/eldoria");
   await playAsLyra(ana);
   await ana.goto("/w/eldoria");
-  const href = await ana
-    .getByRole("link", { name: "Ficha", exact: true })
-    .first()
-    .getAttribute("href");
+  const href = await sheetHref(ana, "Lyra");
   expect(href).toMatch(/\/w\/eldoria\/fichas\//);
   await ana.goto(href as string);
 

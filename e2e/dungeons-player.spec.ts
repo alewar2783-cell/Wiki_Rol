@@ -1,6 +1,7 @@
 import { expect, type Page, type Request, test } from "@playwright/test";
 import {
   choosePlaythrough,
+  openSection,
   person,
   playAs,
   playAsLyra,
@@ -39,6 +40,7 @@ async function createDungeon(gm: Page, name: string): Promise<string> {
   await gm.goto("/w/eldoria/mazmorras");
   // (con la página ya lista: escribir antes de hidratar se pierde)
   await gm.waitForLoadState("networkidle");
+  await gm.getByRole("button", { name: "Nueva mazmorra", exact: true }).click();
   const form = gm.getByRole("form", { name: "Nueva mazmorra" });
   await form.getByLabel("Nombre", { exact: true }).fill(name);
   await expect(form.getByLabel("Nombre", { exact: true })).toHaveValue(name);
@@ -410,11 +412,12 @@ test("Vista de jugador: Bruno con Tork ve lo mismo que Ana, con Kael (otra parti
     await bruno.goto("/w/eldoria");
     await playAs(bruno, "Tork · Los Lobos");
     await bruno.goto("/w/eldoria");
-    await expect(
-      bruno
-        .getByRole("navigation", { name: "Apartados" })
-        .getByRole("button", { name: "Mazmorras", exact: true }),
-    ).toBeVisible();
+    // (el apartado sale solo porque su partida ya tiene algo revelado)
+    const list = bruno.getByRole("complementary", { name: "Navegación" });
+    await bruno.waitForLoadState("networkidle");
+    await openSection(bruno, "Mazmorras");
+    await expect(list.getByRole("link", { name: /^Cripta de prueba/ })).toBeVisible();
+    await expect(list.locator('a[href*="/mazmorras/"]')).toHaveCount(1);
     await bruno.goto(SEED_DUNGEON);
     await expect(bruno.getByRole("heading", { name: "Cripta de prueba", level: 1 })).toBeVisible();
     await expect(rooms(bruno)).toHaveCount(2);
@@ -427,6 +430,12 @@ test("Vista de jugador: Bruno con Tork ve lo mismo que Ana, con Kael (otra parti
     await playAs(bruno, "Kael · Arena");
     await bruno.goto("/w/eldoria");
     await expect(bruno.getByRole("heading", { name: "Eldoria", level: 1 })).toBeVisible();
+    await bruno.waitForLoadState("networkidle");
+    await openSection(bruno, "Mundo");
+    // (primero algo que sí está, para que los «no» signifiquen algo)
+    await expect(list.getByRole("link", { name: "Mapas", exact: true })).toBeVisible();
+    await expect(list.locator('a[href*="/mazmorras"]')).toHaveCount(0);
+    await expect(list.getByText("Mazmorras", { exact: true })).toHaveCount(0);
     await expect(
       bruno
         .getByRole("navigation", { name: "Apartados" })
