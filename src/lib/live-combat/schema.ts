@@ -14,6 +14,7 @@ const stat = z.enum(["v", "precision", "f", "dmg", "dmgD", "dmgM"]);
 
 const fighter = z.object({
   id,
+  pin: z.uuid().nullish(),
   key: id,
   pj: z.uuid().nullable(),
   name: text,
@@ -181,6 +182,15 @@ export const fightSchema: z.ZodType<Fight> = z.object({
   proposal: proposal.nullable(),
   startedAt: z.number(),
   summary: summary.nullable(),
+  origin: z
+    .object({
+      dungeonId: z.uuid(),
+      floorId: z.uuid(),
+      roomId: z.uuid(),
+      room: text,
+      pins: z.record(z.uuid(), z.number().int().min(1).max(20_000)),
+    })
+    .nullish(),
 });
 
 /** De una pelea archivada solo queda el resumen. */

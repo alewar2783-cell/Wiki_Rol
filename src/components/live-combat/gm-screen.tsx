@@ -51,6 +51,7 @@ export function LiveCombatDesk({ worldSlug, desk }: { worldSlug: string; desk: C
   });
   const { combat, notice, setNotice, unsaved } = live;
   const fight = combat?.fight;
+  const { room } = desk;
   return (
     <div className="flex flex-col gap-2">
       <Header live={live} playthrough={desk.playthrough.name} />
@@ -74,8 +75,19 @@ export function LiveCombatDesk({ worldSlug, desk }: { worldSlug: string; desk: C
           />
         </Note>
       )}
+      {room && fight && fight.origin?.roomId !== room.origin.roomId && (
+        <Note icon={InfoIcon}>
+          <span className="min-w-0 flex-1">{es.liveCombat.room.busy(room.origin.room)}</span>
+        </Note>
+      )}
       {!combat || !fight ? (
-        <Setup worldSlug={worldSlug} desk={desk} onStart={live.start} />
+        // Otra sala, o la misma con otros enemigos: se arma de nuevo
+        <Setup
+          key={JSON.stringify(room?.origin)}
+          worldSlug={worldSlug}
+          desk={desk}
+          onStart={(fighters) => live.start(fighters, room?.origin ?? null)}
+        />
       ) : fight.summary ? (
         <Ending
           worldSlug={worldSlug}
@@ -83,7 +95,12 @@ export function LiveCombatDesk({ worldSlug, desk }: { worldSlug: string; desk: C
           summary={fight.summary}
           live={live}
           // La vida del grupo y los estados que siguen cambiaron
-          onClosed={() => router.refresh()}
+          onClosed={(next) => {
+            if (next) router.push(next);
+            // Sin la sala en la dirección: la próxima pelea empieza de cero
+            else if (room) router.replace(`/w/${worldSlug}/combate`);
+            else router.refresh();
+          }}
         />
       ) : (
         <FightDesk key={combat.id} worldSlug={worldSlug} desk={desk} live={live} fight={fight} />

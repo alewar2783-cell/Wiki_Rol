@@ -1,51 +1,45 @@
-"use client";
-
-import { type ReactNode, useEffect, useRef } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { CaretRightIcon } from "@/components/icons/caret-right";
-import { SlidersHorizontalIcon } from "@/components/icons/sliders-horizontal";
 import { es } from "@/i18n/es";
 
-// Las herramientas del GM al pie de una página: siempre arrancan cerradas. Abiertas, dos columnas (una sola si el panel es
-// angosto). Lo de todos los días (visibilidad, ícono, imagen, renombrar, mover, borrar) está en la cabecera.
-export function GmTools({ children }: { children: ReactNode }) {
-  const box = useRef<HTMLDetailsElement>(null);
-  // Next guarda las páginas visitadas ocultas: al irse se cierra, así al volver no aparece abierto
-  useEffect(() => {
-    const element = box.current;
-    return () => {
-      if (element) element.open = false;
-    };
-  }, []);
+// Lo que va dentro del cajón «Página · …» del GM: filas que se despliegan y, al final, «Más».
+
+/** Una herramienta: su nombre, cómo está hoy y, al desplegarla, su formulario. */
+export function DrawerRow({
+  icon: Icon,
+  title,
+  value,
+  children,
+}: {
+  icon: ComponentType<{ size?: number; className?: string }>;
+  title: string;
+  value?: string | undefined;
+  children: ReactNode;
+}) {
   return (
-    <details ref={box} className="wiki-glass group/gm touch-form">
-      <summary className="hover:bg-wiki-hover flex min-h-11 cursor-pointer list-none items-center gap-2.5 rounded-[inherit] px-4 [&::-webkit-details-marker]:hidden">
-        <SlidersHorizontalIcon size={18} className="text-wiki-muted shrink-0" />
-        <h2 className="text-[15px] font-bold whitespace-nowrap">{es.pages.gmTools}</h2>
-        <span className="text-wiki-muted hidden min-w-0 truncate text-xs pane-md:block">
-          {es.pageHeader.gmToolsHint}
-        </span>
-        <CaretRightIcon
-          size={16}
-          className="text-wiki-muted ml-auto shrink-0 group-open/gm:rotate-90"
-        />
+    <details className="border-wiki-line group/row border-b">
+      <summary className="hover:bg-wiki-hover rounded-wiki flex min-h-10 cursor-pointer list-none items-center gap-2.5 px-1.5 text-sm pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden">
+        <Icon size={18} className="text-wiki-muted shrink-0" />
+        <span className="shrink-0 font-semibold">{title}</span>
+        <span className="text-wiki-muted min-w-0 flex-1 truncate text-right text-xs">{value}</span>
+        <CaretRightIcon size={14} className="text-wiki-muted shrink-0 group-open/row:rotate-90" />
       </summary>
-      <div className="border-wiki-line grid grid-cols-1 items-start gap-x-8 gap-y-6 border-t p-4 pane-md:grid-cols-2">
+      {/* El título del formulario ya lo dice la fila: queda solo para el lector de pantalla */}
+      <div className="px-1.5 pt-1 pb-3 [&_select]:w-full [&>form>label]:sr-only [&>label>span:first-child]:sr-only [&>section>h3]:sr-only">
         {children}
       </div>
     </details>
   );
 }
 
-/** Una de las dos columnas. */
-export function GmToolsColumn({ children }: { children: ReactNode }) {
-  return <div className="flex min-w-0 flex-col gap-6">{children}</div>;
-}
-
-export function GmToolsGroup({ title, children }: { title: string; children: ReactNode }) {
+/** «Más»: las acciones que no guardan un valor. */
+export function DrawerMore({ children }: { children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-3">
-      <h3 className="t-label border-wiki-line border-b pb-1.5">{title}</h3>
-      {children}
+    <section className="flex flex-col gap-2 pt-3">
+      <h3 className="t-label px-1.5">{es.pageHeader.moreGroup}</h3>
+      <div className="flex flex-col items-start gap-2.5 px-1.5 [&>button]:px-0 [&>button]:text-sm [&>form>button]:text-sm">
+        {children}
+      </div>
     </section>
   );
 }

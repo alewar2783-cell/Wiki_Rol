@@ -13,6 +13,12 @@ export const screenToWorld = (view: View, p: Point): Point => ({
   y: (p.y - view.y) / view.z,
 });
 
+/** Dónde queda algo de tamaño `size` soltado en `at`: centrado en el cursor, con cualquier zoom y desplazamiento. */
+export function dropPoint(view: View, at: Point, size: Size): Point {
+  const world = screenToWorld(view, at);
+  return { x: Math.round(world.x - size.w / 2), y: Math.round(world.y - size.h / 2) };
+}
+
 export const panBy = (view: View, dx: number, dy: number): View => ({
   x: view.x + dx,
   y: view.y + dy,

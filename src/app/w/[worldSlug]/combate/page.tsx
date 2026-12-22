@@ -16,15 +16,22 @@ import { getWorldContext } from "@/server/queries/worlds";
 export const metadata: Metadata = { title: `${es.liveCombat.title} — ${es.app.name}` };
 
 // Combate en vivo (solo Rolleandou). El GM lleva la pelea; un jugador ve la vista de su personaje y nada más.
+// `?sala=<id>` arma la pelea con los enemigos de esa sala de mazmorra (solo lo lee la pantalla del GM).
 export default function LiveCombatPage(props: PageProps<"/w/[worldSlug]/combate">) {
   return (
     <Suspense fallback={<p className="text-wiki-muted">{es.panel.loading}</p>}>
-      <LiveCombatContent params={props.params} />
+      <LiveCombatContent params={props.params} searchParams={props.searchParams} />
     </Suspense>
   );
 }
 
-async function LiveCombatContent({ params }: { params: Promise<{ worldSlug: string }> }) {
+async function LiveCombatContent({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ worldSlug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { worldSlug } = await params;
   const world = await getWorldContext(worldSlug);
   if (!world) notFound();
@@ -35,7 +42,8 @@ async function LiveCombatContent({ params }: { params: Promise<{ worldSlug: stri
   if (settings.system !== "rolleandou") notFound();
 
   if (world.myRole === "gm" && !viewAs) {
-    const desk = await getCombatDesk(world);
+    const { sala } = await searchParams;
+    const desk = await getCombatDesk(world, typeof sala === "string" ? sala : null);
     if (!desk) return <Empty text={es.liveCombat.setup.noPlaythrough} />;
     return <LiveCombatDesk key={desk.playthrough.id} worldSlug={world.slug} desk={desk} />;
   }

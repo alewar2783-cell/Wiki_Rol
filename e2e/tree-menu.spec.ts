@@ -16,6 +16,8 @@ test("el GM renombra, mueve y elimina una página desde la lista sin irse de don
   await gm.waitForURL(/\/p\//);
   await gm.goto("/w/eldoria/tableros");
   await openWikiList(gm);
+  // (tocar «Wiki» también lleva a su portada)
+  await gm.waitForURL("**/w/eldoria/wiki");
   const here = new URL(gm.url()).pathname;
 
   const choose = async (title: string, option: string) => {

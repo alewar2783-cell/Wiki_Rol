@@ -127,6 +127,11 @@ function Frame({
   };
   const onDragOver = (event: DragEvent) => {
     if (!dragsCard(event)) return;
+    // Un lienzo de adentro la recibe él: el panel no se ofrece
+    if (event.defaultPrevented) {
+      if (over) setOver(false);
+      return;
+    }
     event.preventDefault();
     if (!over) setOver(true);
   };

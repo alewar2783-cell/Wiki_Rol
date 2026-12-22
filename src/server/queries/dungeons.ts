@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { recipeSchema } from "@/lib/bestiary/schema";
 import type { DungeonPlan } from "@/lib/dungeons/plan";
 import type {
   Danger,
@@ -26,7 +27,7 @@ const isUuid = (value: string) => z.uuid().safeParse(value).success;
 const ROOM_COLUMNS =
   "id, x, y, w, h, name, room_type, danger, light, length_text, width_text, height_text, read_aloud, description, gm_notes";
 const PIN_COLUMNS =
-  "id, room_id, dx, dy, kind, label, quantity, notes, player_visible, target_page_id, target_floor_id";
+  "id, room_id, dx, dy, kind, label, quantity, notes, player_visible, target_page_id, target_floor_id, beast";
 
 /** Las mazmorras del mundo con cuántos pisos y salas tiene cada una. */
 export async function listDungeons(worldId: string): Promise<DungeonSummary[]> {
@@ -262,6 +263,7 @@ export async function getFloorContent(worldId: string, floorId: string): Promise
       quantity: row.quantity,
       notes: row.notes,
       playerVisible: row.player_visible,
+      beast: recipeSchema.nullable().catch(null).parse(row.beast),
       target,
     };
   });

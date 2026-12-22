@@ -32,6 +32,7 @@ const pin = (extra: Partial<Pin> = {}): Pin => ({
   quantity: 4,
   notes: "",
   playerVisible: false,
+  beast: null,
   target: { kind: "none" },
   ...extra,
 });

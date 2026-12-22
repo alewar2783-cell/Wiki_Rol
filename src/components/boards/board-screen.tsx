@@ -2,17 +2,20 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useWorkspace } from "@/components/panels/workspace";
 import { es } from "@/i18n/es";
 import {
   cardHref,
   colorToData,
   directionToData,
-  parseCardAddress,
+  listPlaceable,
   templateToSurface,
+  toPlaceable,
   type BoardSurfaceEdge,
   type BoardSurfaceNode,
 } from "@/lib/boards/surface";
 import type { BoardSummary } from "@/lib/boards/types";
+import { fold } from "@/lib/panels/sort";
 import { newId } from "@/lib/surface/card";
 import type { EdgeChanges, NodeMove } from "@/lib/surface/types";
 import {
@@ -32,8 +35,6 @@ type Props = {
   initialNodes: BoardSurfaceNode[];
   initialEdges: BoardSurfaceEdge[];
   canEdit: boolean;
-  /** Páginas que se pueden poner (solo para quien edita). */
-  pages: { id: string; title: string }[];
 };
 
 const t = es.boards.screen;
@@ -42,18 +43,13 @@ const t = es.boards.screen;
  * Un tablero (lienzo o árbol) con datos reales. Todo se aplica al instante en pantalla y después se
  * manda al servidor; si el servidor lo rechaza, se vuelve a lo anterior y se avisa.
  */
-export function BoardScreen({
-  worldSlug,
-  board,
-  initialNodes,
-  initialEdges,
-  canEdit,
-  pages,
-}: Props) {
+export function BoardScreen({ worldSlug, board, initialNodes, initialEdges, canEdit }: Props) {
+  const { cards, card: cardAt } = useWorkspace();
   const router = useRouter();
   const [nodes, setNodes] = useState(initialNodes);
   const [edges, setEdges] = useState(initialEdges);
   const [failed, setFailed] = useState(false);
+  const [rejected, setRejected] = useState(false);
   // Lo último que confirmó el servidor, para volver atrás si algo falla
   const confirmed = useRef({ nodes: initialNodes, edges: initialEdges });
   const pending = useRef(0);
@@ -213,6 +209,7 @@ export function BoardScreen({
   /** Agrega una tarjeta o nota; el servidor devuelve la fila completa con el refresh. */
   const add = useCallback(
     (placed: Parameters<typeof place>[2], at: { x: number; y: number }, title: string) => {
+      setRejected(false);
       const id = newId();
       const card = placed.type === "note" ? null : { type: placed.type, id: placed.id, title };
       setNodes((l) => [
@@ -230,12 +227,16 @@ export function BoardScreen({
 
   const onDropCard = useCallback(
     (address: string, at: { x: number; y: number }) => {
-      const card = parseCardAddress(address, slug);
-      if (!card) return;
-      const known = pages.find((p) => p.id === card.id)?.title;
-      add(card, at, known ?? "…");
+      const card = cardAt(address);
+      const placed = card && toPlaceable(card, slug);
+      setRejected(!placed);
+      if (!placed) return;
+      // Cada tarjeta va una sola vez por tablero: si ya estaba, se trae hasta el cursor
+      const here = live.current.nodes.find((n) => n.card?.id === placed.id);
+      if (here) onMove([{ id: here.id, ...at }]);
+      else add({ type: placed.type, id: placed.id }, at, placed.title);
     },
-    [slug, pages, add],
+    [slug, cardAt, add, onMove],
   );
 
   const onOpen = useCallback(
@@ -288,10 +289,13 @@ export function BoardScreen({
   );
 
   const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return [];
-    return pages.filter((p) => p.title.toLowerCase().includes(q)).slice(0, 8);
-  }, [pages, query]);
+    const q = fold(query.trim());
+    if (!q || !canEdit) return [];
+    const here = new Set(nodes.map((n) => n.card?.id));
+    return listPlaceable(cards, slug)
+      .filter((p) => !here.has(p.id) && fold(p.title).includes(q))
+      .slice(0, 8);
+  }, [cards, slug, canEdit, query, nodes]);
 
   const stagger = (nodes.length % 8) * 28;
   const toolbar = canEdit ? (
@@ -323,28 +327,33 @@ export function BoardScreen({
           {t.saving}
         </p>
       ) : null}
+      {rejected ? (
+        <p role="alert" className="text-wiki-danger text-sm">
+          {t.notPlaceable}
+        </p>
+      ) : null}
       {canEdit && picking ? (
         <div className="border-wiki-border bg-wiki-panel flex flex-col gap-2 rounded border p-2">
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={t.searchPages}
-            aria-label={t.searchPages}
+            placeholder={t.searchCards}
+            aria-label={t.searchCards}
             className="border-wiki-border min-h-9 rounded border bg-transparent px-2 text-sm"
           />
           {query.trim() && results.length === 0 ? (
-            <p className="text-wiki-muted text-sm">{t.noPages}</p>
+            <p className="text-wiki-muted text-sm">{t.noCards}</p>
           ) : (
             <ul className="flex flex-col">
               {results.map((p) => (
                 <li key={p.id}>
                   <button
                     type="button"
-                    className="hover:bg-wiki-hover min-h-9 w-full rounded px-2 text-left text-sm"
+                    className="hover:bg-wiki-hover flex min-h-9 w-full items-center gap-2 rounded px-2 text-left text-sm"
                     onClick={() => {
                       add(
-                        { type: "page", id: p.id },
+                        { type: p.type, id: p.id },
                         { x: 40 + stagger, y: 40 + stagger },
                         p.title,
                       );
@@ -352,7 +361,10 @@ export function BoardScreen({
                       setQuery("");
                     }}
                   >
-                    {p.title}
+                    <span className="min-w-0 flex-1 truncate">{p.title}</span>
+                    <span className="text-wiki-muted shrink-0 text-xs">
+                      {es.panels.kinds[p.kind]}
+                    </span>
                   </button>
                 </li>
               ))}
