@@ -4898,6 +4898,7 @@ QUÉ NO HACER
       groupCount: (name: string) => `Cantidad de ${name}`,
       removeFromGroup: (name: string) => `Quitar ${name} del grupo`,
       simulate: "Probar en el Simulador",
+      place: "Poner en la partida",
       simulateOff: "Para probar peleas, elegí el sistema de combate en",
       simulateOffLink: "Ajustes",
       save: "Guardar",
@@ -5145,8 +5146,24 @@ QUÉ NO HACER
             ? "Entró 1 criatura del bestiario. Sumá a tu grupo en el otro bando."
             : `Entraron ${n} criaturas del bestiario. Sumá a tu grupo en el otro bando.`,
     },
+    place: {
+      where: "Partida",
+      choose: "Elegí la partida",
+      hint: "Cada una entra como una mini-ficha propia, con su vida y sus habilidades. Solo la ves vos, y está lista para el combate en vivo.",
+      fixed: "Si después cambiás una pieza del bestiario, estas quedan como están.",
+      tooMany: (max: number) => `Una partida lleva ${max} mini-fichas vivas como mucho.`,
+      go: "Poner en la partida",
+      done: (n: number, playthrough: string) =>
+        n === 1
+          ? `Entró 1 criatura en ${playthrough}.`
+          : `Entraron ${n} criaturas en ${playthrough}.`,
+      see: "Ver las fichas",
+    },
     errors: {
       notAllowed: "Solo el GM puede cambiar el bestiario.",
+      noSpace:
+        "No entran: la partida llegaría a más de 40 mini-fichas. Despedí las que ya no uses.",
+      noPlaythrough: "Esa partida ya no está. Recargá la página.",
       invalid: "Hay algo que no se puede guardar así. Revisá los datos.",
       notFound: "Esa pieza ya no está. Recargá la página.",
       repeated: "Ya hay otra con ese nombre.",

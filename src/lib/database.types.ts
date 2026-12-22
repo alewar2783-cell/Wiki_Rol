@@ -3062,6 +3062,9 @@ isOneToOne: false
 "audiences_belong_to_world":
 { Args: { "p_audiences": (string)[],"p_world_id": string }; Returns: boolean
                            },
+"beast_template_definition":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "block_plain_text":
 { Args: { "p_content": Json,"p_resolve"?: boolean,"p_world_id": string }; Returns: string
                            },
@@ -3801,6 +3804,9 @@ isOneToOne: false
                            },
 "pin_unchosen":
 { Args: { "p_chosen": (string)[],"p_page_id": string,"p_parent_block_id": string,"p_part": string,"p_visibility": Database["public"]['Enums']["visibility_level"],"p_visible_to": (string)[] }; Returns: undefined
+                           },
+"place_beasts":
+{ Args: { "p_beasts": Json,"p_playthrough_id": string }; Returns: number
                            },
 "player_event":
 { Args: { "p_event_id": string }; Returns: {

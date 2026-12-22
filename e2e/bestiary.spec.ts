@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { openContext, person, watchLeaks } from "./helpers";
+import { openContext, openNow, person, playLosLobos, watchLeaks } from "./helpers";
 
 // Bestiario por piezas: el circuito del GM (base de fábrica, armar, crear, guardar, recargar, probar en el Simulador) y que
 // a una jugadora no le llegue ni rastro. Lo que se crea lleva una marca inventada para poder buscarla en las respuestas.
@@ -78,7 +78,64 @@ test("el GM arma, crea, guarda y prueba una criatura", async ({ browser }) => {
     await gm.getByRole("button", { name: "Abrir el Simulador" }).click();
     await gm.waitForURL("**/simulador");
     await expect(gm.getByText("Entraron 2 criaturas del bestiario.")).toBeVisible();
-    await expect(gm.getByText(new RegExp(`${MARK}.* 2$`)).first()).toBeVisible();
+    await expect(
+      gm
+        .getByText(new RegExp(`${MARK}.* 2$`))
+        .filter({ visible: true })
+        .first(),
+    ).toBeVisible();
+
+    // A la partida: dos mini-fichas con su vida, que quedan para el GM
+    await gm.goto(URL);
+    await gm.getByRole("button", { name: "Mis combinaciones" }).click();
+    await gm.getByRole("button", { name: new RegExp(`^${MARK} gigante de cristal`) }).click();
+    await result.getByRole("button", { name: "Uno más" }).click();
+    await result.getByRole("button", { name: "Poner en la partida" }).click();
+    const place = gm.getByRole("dialog", { name: "Poner en la partida" });
+    await expect(place.getByRole("listitem")).toHaveCount(2);
+    const where = place.getByRole("combobox");
+    const lobos = where.locator("option", { hasText: "Los Lobos" });
+    await where.selectOption((await lobos.getAttribute("value"))!);
+    await place.getByRole("button", { name: "Poner en la partida" }).click();
+    await expect(gm.getByText(/^Entraron 2 criaturas en .*Los Lobos\.$/)).toBeVisible();
+    await gm.getByRole("button", { name: "Ver las fichas" }).click();
+    await gm.waitForURL("**/fichas");
+    await gm
+      .getByRole("link", { name: new RegExp(`${MARK}.* 1$`) })
+      .first()
+      .click();
+    await openNow(gm);
+    await expect(gm.getByRole("progressbar", { name: "Vida" }).first()).toBeVisible();
+
+    // Y entra al combate en vivo con los dados de su ficha: ataca a Lyra con números de verdad
+    // (en pantalla grande el panel del turno queda siempre abierto)
+    await gm.setViewportSize({ width: 1440, height: 900 });
+    await playLosLobos(gm);
+    await gm.goto("/w/eldoria/combate");
+    await gm.getByLabel("Buscar enemigos").fill(MARK);
+    await gm.getByRole("button", { name: new RegExp(`${MARK}.* 1\\s*Mini-ficha`) }).click();
+    // Oculta: así tampoco llega a los jugadores de las pruebas que siguen
+    await gm.getByRole("button", { name: new RegExp(`^Ocultar a ${MARK}`) }).click();
+    await gm.getByRole("button", { name: /^Empezar la pelea/ }).click();
+    await expect(gm.getByText("Ronda 1", { exact: true })).toBeVisible();
+    await expect(gm.locator("li[data-row]").filter({ hasText: MARK })).toHaveCount(1);
+    const turn = gm.getByRole("complementary", { name: "Turno de" });
+    const itsTurn = turn.getByRole("heading", { name: new RegExp(`^${MARK}`) });
+    await expect(turn.getByRole("heading").first()).toBeVisible();
+    // El orden sale por azar: si ya le tocó primero, no hay turno que darle
+    if (!(await itsTurn.isVisible())) {
+      await gm.getByRole("button", { name: new RegExp(`^Más opciones de ${MARK}`) }).click();
+      await gm.getByRole("button", { name: "Darle el turno ahora" }).click();
+    }
+    await expect(itsTurn).toBeVisible();
+    await turn.getByRole("button", { name: /^Cuerpo a cuerpo/ }).click();
+    await gm.getByRole("button", { name: "Lyra", exact: true }).click();
+    await expect(gm.getByLabel("Velocidad", { exact: true })).toHaveValue(/^[1-9]\d*$/);
+    await expect(gm.getByLabel("Daño", { exact: true })).toHaveValue(/^[1-9]\d*$/);
+    await gm.getByRole("button", { name: "Dejar el ataque (Esc)" }).click();
+    await gm.getByRole("button", { name: "Terminar la pelea" }).click();
+    await gm.getByRole("button", { name: "Armar otra pelea" }).click();
+    await expect(gm.getByRole("heading", { name: "Enemigos" })).toBeVisible();
   } finally {
     await setSystem(gm, "none");
     await gm.context().close();
@@ -108,6 +165,8 @@ test("una jugadora no ve ni rastro del bestiario", async ({ browser }) => {
   expect(real).toBe(await seen("/w/eldoria/simulador"));
   expect(real).not.toContain("Bestiario");
   await seen(`${URL}?v=piezas`);
+  // Ni las criaturas que el GM puso en su partida
+  expect(await seen("/w/eldoria/fichas")).not.toContain(MARK);
   expect(await leaks()).toEqual([]);
   await ana.context().close();
 });

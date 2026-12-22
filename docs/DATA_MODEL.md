@@ -557,6 +557,7 @@ Migración `supabase/migrations/20261225120000_bestiary.sql`; pruebas `supabase/
 - **La dificultad** (`src/lib/bestiary/difficulty.ts`) tampoco se guarda: es una fórmula ajustada al motor de combate, y `difficulty.test.ts` avisa si deja de ordenar igual que él. En la galería compara contra un personaje; en el armador, contra el grupo.
 - **Base de fábrica:** `src/lib/bestiary/factory-base.json`, en el repo; la carga el GM con «Empezar con la base». No viaja con la migración.
 - **Exportación:** las dos tablas salen en el `.zip` del mundo.
+- **Poner en la partida** (`20261228120000_place_beasts.sql`): `place_beasts(p_playthrough_id, p_beasts)` crea una mini-ficha suelta por criatura, con los números ya calculados: cambiar una pieza después no la toca. Todas o ninguna, dentro de las 40 vivas por partida. Usa el molde «Criatura» (`preset = 'mini_criatura'`), que aparece en el mundo la primera vez. Pruebas: `supabase/tests/place_beasts.test.sql`.
 - **Volver atrás la migración:** `drop table public.bestiary_recipes, public.bestiary_pieces; drop function public.bestiary_check_limit();` (se pierde lo cargado en el bestiario y nada más: ninguna otra tabla las nombra).
 
 ### 3.9h Combate en vivo
