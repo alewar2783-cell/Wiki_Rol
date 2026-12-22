@@ -1,36 +1,94 @@
 # ROADMAP — Qué falta y qué se hizo
 
 > Pendientes primero. Lo hecho está resumido con su PR; el detalle de cada entrega está en su [guía](guias/) (histórica) y en los specs de `docs/superpowers/` (históricos).
-> Los IDs remiten a [SPECS.md](SPECS.md). El **orden** de la cola está en [ORQUESTADOR.md](ORQUESTADOR.md); cómo se trabaja cada entrega, en [CODESTYLE.md §10](CODESTYLE.md#10-flujo-de-trabajo).
-> Al 2026-12-19: las 121 migraciones están en la nube y `main` está al día.
+> Los IDs remiten a [SPECS.md](SPECS.md). El **orden** de la cola y quién hace cada cosa están acá; cómo se trabaja cada entrega, en [CODESTYLE.md §10](CODESTYLE.md#10-flujo-de-trabajo).
+> Al 2026-12-22 a la noche: `main` está al día y todas las migraciones, hasta `20261231120000`, están en la base real.
 
 ---
 
 ## Pendientes
 
-### Cola aprobada (orden en ORQUESTADOR)
+### Quién hace qué (decidido por el dueño, 2026-12-22)
 
-1. **Mudanza de fichas completa** (base de datos, pantalla, objetos y habilidades). Con el rediseño, es lo que falta para decir «en producción».
-   - **Primera ficha real:** ajustar el molde con una ficha de Obsidian o Notion, que cada jugador se una primero (así la ficha nace con su dueño) y una sesión de prueba.
-   - **Fichas con la IA de cada jugador** (parte del core): diseño aprobado por el usuario, en el PR 85. Orden: descargar el archivo (PR 1 de la spec, hecho en el PR 90) y la base para importar y deshacer (PR 2, hecha) y la pantalla de importación por tandas con deshacer (PR 3, hecha; ver `docs/superpowers/specs/2026-12-19-ficha-con-tu-ia-design.md`), probar con fichas reales, importar con vista previa y deshacer (PR 2 y 3), importar objetos y habilidades (PR 4 a 7) y, después, la **conexión MCP** (AI-01 a AI-06).
-   - **Mudanza desde Notion** (spec `2026-12-19-importar-notion-design.md`, 5 PR): lector mecánico hecho (PR 1); faltan base y funciones, pantalla, mapa con la IA e inventario.
-   - **Reacomodar campos (después de la pantalla de importación):** hoy un jugador no puede mover un campo propio entre módulos, cambiarle el tipo sin borrarlo y crearlo de nuevo, ni pasar su texto a Notas. El usuario pidió que reacomodar sea sencillo.
-2. **Rediseño completo** (spec [2026-12-19-rediseno-design.md](superpowers/specs/2026-12-19-rediseno-design.md), 7 PR en orden):
-   - Punto 1, base visual (colores, letras, íconos y dados del GM secretos): hecho en su rama, falta revisar y mergear.
-   - Quedan: 2 barra, paneles, lista y celular; 3 inicio y pestañas propias; 4 anclas, selector único y vínculos; 5 superficie, lienzo y árbol; 6 tarjetas y lienzos de jugadores; 7 grafo con fuerzas, tiempo en tres vistas y anclas en salas y pines (los pines de mapas requieren permiso expreso aparte).
-   - Con la próxima migración: sumar `alegreya` y `source-sans-3` a `theme_font_ids()` (hoy no se pueden elegir sobre un mundo con otras letras) y poder **mostrar después** una tirada secreta ya hecha.
-3. **Información del jugador** (spec `2026-12-19-informacion-del-jugador-design.md`, 7 PR): nota rápida «sobre» y fuentes propias, vínculo con la página base, pedir algo que aún no existe, mudanza y capa «cambios de partida» (objetos y mapas al final; mapas necesita permiso expreso). Se coordina con los puntos 4 y 6 del rediseño.
-4. **Leer sin internet y escribir solo el diario.** Hoy la PWA solo guarda la pantalla «Sin conexión»; ninguna página del mundo se guarda en el celular (decisión de privacidad a rediseñar).
-5. **DM invitados** (ver SPECS §0 y QUESTIONS): la lista de habilitados ya está ([guía](guias/crear-mundos.md)); falta tope de mundos por DM, uso visible, borrado de los archivos de un mundo borrado y qué pasa al borrar la cuenta de un DM.
-6. **Restaurar un mundo suelto desde el ZIP** de la F12a (hoy el ZIP es para llevarse los datos, no para volver a cargarlos). Antes de sumar varios DM.
-7. **Accesibilidad:** revisión automática (axe), recorrido con teclado y contraste, empezando por ficha, dados, diario y lectura en el celular.
-8. **Error en mapas** al borrar una partida nombrada en una audiencia (el PR 72 lo arregló en el resto). Autorizado por el dueño el 2026-12-22 (opción A de la [propuesta](superpowers/plans/2026-12-22-mapas-borrar-partida.md)). Programado en su rama, migración `20261231120000`; también arregla borrar un mundo con una página que nombra dos audiencias. Falta mergear y aplicarla a la base real, con otro OK.
-9. **F13, resto:** instrucciones para IAs (AI-07), solicitudes de conocimiento redactadas por la IA (REQ-07), exportar a bóveda Obsidian (AI-08) y leer toda la wiki.
-10. **Errores visibles:** hecho en el PR 88 (ver «Hecho»). Queda el historial de más de una hora (Vercel gratis guarda 1 hora; Sentry solo si no pide tarjeta) y las unas 80 lecturas sin cubrir (ver Rendimiento y deuda técnica). Pendiente chico: `readOrThrow` (`src/server/read.ts`) trata `42501` y `PGRST301` como lectura vacía sin dejar registro.
-11. **Portada de una página común** (PG-01): hoy solo la tiene la ficha de un personaje (`characters.cover_asset_id`). Una página guarda ícono e imágenes de la Infobox. Falta una migración: columna `pages.cover_asset_id` (imagen del mismo mundo), sumarla a `can_read_asset` y a `get_page_view`, con pgTAP. El lugar ya está: el botón de imagen de la cabecera.
+| Quién | Qué hace |
+|---|---|
+| **Tamara y su Claude** | Programan lo grande: las tareas T1 a T5, de a una y en ese orden. Prueban en su PC y dejan el PR en verde |
+| **Alejo y su Claude** | Revisan cada PR, aplican las migraciones a la base real, mergean y comprueban la web. Cargan fichas y datos, y hacen arreglos chicos (A1 a A5) |
 
-Según lo que pida la mesa: presets de tema, importador de Obsidian (IMP-01), otras notaciones de dados (DICE-02b), audio para todos (AUD-05), relaciones bidireccionales (DB-05), vista de sesión (SES-04), expansiones que cambian información (EXP-09, pregunta X-07), y el simulador de combate: la 2b (Lazo curativo y Maná del invocado) espera las pruebas del usuario; de las partes 3 y 4 están «Comparar» (dos variantes, muchas peleas) y «Guardadas» (solo en el navegador); falta la calculadora rápida y guardar en la base.
-A futuro: **varios DM por mundo** (hoy el índice `world_members_one_gm` lo impide a propósito); **DM desconocidos con su propia copia** (repo nuevo con un solo commit, licencia, guía de instalación desde cero, revisión de seguridad completa).
+- **Publica siempre Alejo.** Cada migración pide su OK, un respaldo del momento y `--dry-run`, y va antes del merge.
+- **Dos migraciones a la vez, nunca.** La última en `main` es `20261231120000`. Reservadas, en este orden: `20261231130000` (T2) y `20261231140000` (T3). Alejo no hace migraciones mientras Tamara tenga una abierta.
+- **Para no pisarse:** Tamara toca mazmorras, sesiones y la app instalable. Alejo, el importador de fichas y los documentos. `src/i18n/es.ts` y `e2e/helpers.ts` los tocan los dos: unir `main` antes de abrir cada PR.
+- Un PR por tarea, con `pnpm verificar` y los e2e de lo tocado antes de subir.
+
+### Antes del 2027-01-01, cuando entran los jugadores
+
+Las cuatro cosas las eligió el dueño: mazmorras seguras, entrada de jugadores, resumen de sesión y leer sin internet. **Desde el 30 de diciembre solo se publican arreglos.** Lo que no llegue pasa a enero, y lo primero que se deja es T4.
+
+#### Tamara
+
+**T1. Mazmorras: dirigir sin accidentes.** Sin migración. Código en `src/components/dungeons/`.
+- «Dirigir» empieza en una herramienta «Mirar», que solo abre la ficha de la sala. Hoy arranca en «Revelar salas» y un toque de más la muestra (`use-play-tools.ts`, `use-direct-mode.ts`).
+- Revelar es un botón de esa ficha. «Revelar piso» y «Ocultar piso» piden confirmación, y hay «Deshacer» de los últimos cambios.
+- Borrar una sala con nombre, textos o notas pide confirmación aunque no tenga pines (`room-has-content.ts` ya existe).
+- Si falla el guardado de una sala, el texto escrito no se pierde y se puede reintentar (`room-form.tsx`).
+- Cambiar el tamaño de un piso avisa que borra la niebla pintada de todas las partidas (`floor-settings.tsx`, Z-43).
+- La pantalla de los jugadores sigue al grupo cuando cambia de piso, y junta los avisos en una sola lectura (`use-player-dungeon-live.ts`; el combate ya lo hace en `use-live-combat.ts`).
+- Desde el celular, la ficha de la sala permite revelar, traer al grupo, abrir puertas y resolver pines. Dibujar y el pincel quedan para la computadora.
+- *Terminado cuando:* un e2e muestra que tocar una sala no revela nada, que «Deshacer» la vuelve a ocultar y que en 375 px se puede dirigir.
+
+**T2. Mazmorras: que el jugador no se entere de más.** Migración `20261231130000`, en un PR aparte de T1.
+- La lectura del jugador no distingue las salas de jefe y de tesoro de una sala común. Se resuelve en la base: taparlo solo en la pantalla no alcanza. Cambia la decisión Z-49.
+- Los avisos en vivo salen solo si cambió algo que los jugadores ven, y solo para quien participa hoy de la partida.
+- *Terminado cuando:* pgTAP lo prueba como jugadora, como alguien que ya no juega y como GM.
+
+**T3. Plantilla de resumen de sesión** (etapa 8, M3 del [plan](PLAN-PLANTILLAS.md)). Migración `20261231140000`, después de T2.
+- Una plantilla de resumen por partida, que se usa sola al empezar una sesión. Sin plantilla elegida, todo sigue como hoy.
+- *Terminado cuando:* pgTAP prueba que un jugador no se entera de que existe, y un e2e empieza una sesión con y sin plantilla.
+
+**T4. Leer sin internet** (NFR-04c). **Primero el diseño, en una página, y el OK del dueño; recién después el código.** Hoy no se guarda nada del mundo en el celular, por decisión de privacidad.
+- El diseño contesta: qué páginas se guardan y cuánto ocupan, qué pasa al cerrar sesión o si el celular es compartido, y qué pasa si el GM vuelve a ocultar algo ya guardado.
+- Primera versión: solo leer, en el celular de cada uno, lo que esa persona ya podía ver. Escribir el diario sin conexión va después.
+- *Terminado cuando:* en modo avión se abre una página ya visitada, y al cerrar sesión no queda nada guardado.
+
+#### Alejo y su Claude
+
+- **A1. Publicar** lo que Tamara deje listo, el mismo día si está en verde.
+- **A2. Entrada de jugadores:** cargar las fichas que faltan, asignarlas, y comprobar con los permisos de cada uno que vean solo lo suyo.
+- **A3. Qué saben los jugadores al empezar:** el dueño lo define y su Claude lo carga con la visibilidad que corresponde.
+- **A4. Suite e2e completa** una vez, el 29 o el 30, con todo unido.
+- **A5. Arreglos chicos** que aparezcan al probar.
+
+#### Solo el dueño puede hacerlo, antes del 2027-01-01
+
+- Que un jugador entre con su cuenta de Google desde su celular, con el enlace de invitación.
+- Instalar la app en un Android, abrirla desde el ícono y probar el modo avión: [guía F12d](guias/F12d-pwa.md).
+- Confirmar que la app de Google no siga «En prueba»: si lo está, solo entran los correos anotados ahí.
+
+### Después del 2027-01-01
+
+Lo primero es lo que moleste en la primera sesión real. Después, en este orden:
+
+| # | Qué | Quién |
+|---|---|---|
+| T5 | **Mazmorras, etapa 2:** descubrir pines por partida, turnos con luz y encuentros, trampas con tirada, y que cambiar el tamaño de un piso no borre la niebla | Tamara |
+| T6 | **Escribir el diario sin internet**, como segunda parte de T4 | Tamara |
+| T7 | **Árbol completo:** sin el corte de 1 000 filas y con una sola lectura por página (ver Rendimiento) | Tamara |
+| T8 | **Páginas largas más rápidas** en el celular (ver Rendimiento) | Tamara |
+| T9 | **Restaurar un mundo desde su ZIP** (F12a). Antes de sumar otros DM | Tamara |
+| T10 | **Conexión de la IA de cada jugador** (MCP, AI-01 a AI-06) y el resto de la F13 | Tamara |
+| A6 | **Reacomodar campos de la ficha:** mover uno propio entre módulos, cambiarle el tipo o pasarlo a Notas | Alejo |
+| A7 | **Accesibilidad:** revisión automática (axe), teclado y contraste en ficha, dados, diario y lectura | Alejo |
+| A8 | **DM invitados:** tope de mundos por DM, uso a la vista, y qué pasa con los archivos al borrar un mundo y con los mundos al borrar una cuenta | Alejo |
+| A9 | **Cerrar una lectura:** un jugador puede leer el id, sin nombre, de la plantilla habitual de una colección (`collections.default_template_id`). Migración chica | Alejo |
+
+**Sin dueño todavía, según lo que pida la mesa:**
+- **Mazmorras, etapa 3:** botín a la ficha, llaves, relojes de peligro, música por sala y notas de la partida.
+- **Portadas:** una para las páginas comunes (PG-01: `pages.cover_asset_id`, `can_read_asset` y `get_page_view`), y que los compañeros vean la que sube un jugador.
+- **Combate:** simulador más rápido ([propuesta](superpowers/plans/2026-12-21-propuesta-combate.md)), calculadora rápida, la parte 2b (Lazo curativo y Maná del invocado) y abrir el armador del Bestiario desde la partida.
+- **Notas:** en capas dentro de objetos y habilidades, y lo que quede de la [información del jugador](superpowers/specs/2026-12-19-informacion-del-jugador-design.md).
+- **Errores visibles:** historial de más de una hora, y que `readOrThrow` (`src/server/read.ts`) deje registro de `42501` y `PGRST301`.
+- **Otros:** ofrecer plantillas al crear un mundo, presets de tema, otras notaciones de dados (DICE-02b), audio para todos (AUD-05), relaciones bidireccionales (DB-05), vista de sesión (SES-04) y expansiones que cambian información (EXP-09, pregunta X-07).
+- **A futuro:** varios DM por mundo (hoy lo impide a propósito el índice `world_members_one_gm`), y DM desconocidos con su propia copia.
 
 ### Rendimiento y deuda técnica
 
@@ -44,12 +102,11 @@ A futuro: **varios DM por mundo** (hoy el índice `world_members_one_gm` lo impi
 - Un e2e intermitente en la spec de mini-fichas (visto una vez en el CI del PR 75).
 - **Menores aplazados.** F12a: el guardián no verifica que `order` sea la clave primaria real; el chequeo de correos cubre 2 tablas; el texto y los enlaces de Markdown no se escapan; los conteos del plan incluyen filas en papelera; barra de progreso y `aria-live`. F12b: el diálogo no atrapa el foco; ambigüedad con ` | ` o `, ` en títulos u opciones; el texto `'=` se pierde en ida y vuelta; el mismo `entryId` dos veces en un lote se aplica dos veces. F12e: la guarda «el jugador ve menos que el GM» corre después de medir; `next build` incrusta la URL de Supabase; la mediana descarta `null` sin avisar. F11d: no hay «Crear página» desde una misión.
 
-### Solo el usuario puede hacerlo
+### Solo el usuario puede hacerlo, sin apuro
 
-- Probar la PWA en un Android (instalar, abrir desde el ícono, modo avión): [guía F12d](guias/F12d-pwa.md).
 - Probar el ZIP del mundo con archivos reales. (El respaldo diario ya se abrió con la llave real el 2026-12-19: 70 tablas y 9 905 filas, igual que la copia manual; solo se abrió y se comparó, no se restauró en una base.)
 - Bajar el ZIP de archivos cada tanto: el respaldo diario no incluye Storage.
-- Confirmar que la app de Google no siga «En prueba» y a qué base apuntan las vistas previas de Vercel (no comprobado).
+- Confirmar a qué base apuntan las vistas previas de Vercel (no comprobado).
 - Jugar una sesión real con los jugadores y anotar qué molesta: es la mejor fuente de tareas.
 - Cualquier pago (Supabase Pro, Vercel Pro) es decisión suya: ninguna sesión registra tarjetas.
 
@@ -93,7 +150,9 @@ A futuro: **varios DM por mundo** (hoy el índice `world_members_one_gm` lo impi
 | **Ruleta de habilidades** (pedido 2026-12-22): catálogo del GM y tiradas por partida; migración `20261227120000` | 133 | 2026-12-22 |
 | **De la mazmorra al combate** (pedido 2026-12-22): un pin de enemigo lleva su criatura del Bestiario, la sala arma la pelea o la simulación, y al terminar los vencidos quedan resueltos; migración `20261229120000` | [139](https://github.com/alewar2783-cell/Wiki_Rol/pull/139) | 2026-12-22 |
 | **Ficha:** los cambios hechos mientras se abre se ven sin recargar | 134 | 2026-12-22 |
-| **Plantillas de página** (pedido 2026-12-22): por tipo, con la habitual, duplicar y editar en un borrador; sumar los datos que faltan a las páginas que ya existen, con vista previa y deshacer; migraciones `20261230120000` y `20261230130000`. Falta: quitar a los jugadores la lectura de `collections.default_template_id` (un id sin nombre) cuando la versión nueva ya esté publicada | sin PR | 2026-12-22 |
+| **Plantillas** (pedido 2026-12-22): las de ficha con pantalla nueva, dónde aplicar los cambios, copiar módulos y archivos (143); las de página por tipo, con la habitual, borrador, y sumar los datos que faltan con vista previa y deshacer, migraciones `20261230120000` y `20261230130000` (144); «Empezar con la base», con 8 plantillas de fábrica, y archivos con páginas (147) | 143, 144, 147 | 2026-12-22 |
+| **Mapas:** borrar una partida o un mundo nombrado en una audiencia; migración `20261231120000` | 146 | 2026-12-22 |
+| **Crear mundos solo por invitación** del administrador; migración `20261229130000` ([guía](guias/crear-mundos.md)) | 141 | 2026-12-22 |
 | **Base de fábrica de plantillas de página** (TPL-05): 8 plantillas, una por tipo del menú «Tarjeta», con «Empezar con la base»; sin migración. Falta: que Alejo apruebe los [textos](plantillas-base-textos.md) | sin PR | 2026-12-22 |
 
 ---
@@ -104,7 +163,7 @@ A futuro: **varios DM por mundo** (hoy el índice `world_members_one_gm` lo impi
 |---|---|---|
 | Fugas de secretos | Crítico | RLS probada con pgTAP, canario en cada PR y [PERMISSIONS.md](PERMISSIONS.md) |
 | Pérdida de datos (borrado, IA, error) | Alto | Auditoría con restauración, papelera de 30 días, respaldo diario cifrado (ADR-010); los archivos de Storage requieren el ZIP |
-| Una IA que escribe de más | Alto | Solo propone; el jugador revisa y puede deshacer todo (ítem 3 de la cola) |
+| Una IA que escribe de más | Alto | Solo propone; el jugador revisa y puede deshacer todo (ver «Conexión de la IA» en Pendientes) |
 | Minutos de CI (~2 000 al mes) | Medio | Canario por PR, completo semanal ([CODESTYLE §10](CODESTYLE.md#10-flujo-de-trabajo)); si se agotan también se frena el respaldo |
 | Límites de los planes gratuitos (1 GB de archivos, 500 MB de base, pausa a los 7 días sin uso) | Medio | Compresión y caché ([STRUCTURE §6.1](STRUCTURE.md)); robot anti-pausa; pagar Supabase Pro primero si hace falta (decisión del usuario) |
 | Vercel Hobby es solo para uso no comercial | Medio | Cobrar a los DM obligaría a cambiar de plan; hoy no se cobra |

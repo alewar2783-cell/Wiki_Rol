@@ -210,4 +210,4 @@ Cada una es un PR que sirve por sí solo.
 | 6   | ¿Listas de tipos, rarezas y categorías en vivo, o copiadas a cada ficha?              | Alejo   | En vivo, con aviso, y no dejar borrar una plantilla en uso                                      |
 | 7   | ¿El número del 1 al 10 para reliquias va en la plantilla?                                 | Alejo   | Resolverlo en el PR de la ficha como dato fijo del objeto, no con campos libres por objeto |
 | 8   | ¿Qué trae un mundo nuevo?                                                             | Los dos | Las plantillas de ficha de hoy y un botón «Empezar con la base» para las de página             |
-| 9   | ¿Cuándo entra M1? | Tamara, falta el OK de Alejo | **Propuesto (22/12):** antes del 1/1, con respaldo y `--dry-run`. La recomendación original era después |
+| 9   | ¿Cuándo entra M1? | Los dos | **Decidido (22/12):** antes del 1/1. M1 y M2 están publicadas; M3 es la T3 del [ROADMAP](ROADMAP.md#pendientes) |

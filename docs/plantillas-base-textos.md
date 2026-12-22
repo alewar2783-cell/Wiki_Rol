@@ -1,6 +1,6 @@
 # Base de fábrica: textos de las 8 plantillas de página
 
-**Estado: aprobado por Tamara (22/12). Falta Alejo.** Son los textos que carga «Empezar con la base» en Ajustes, Plantillas. Todo es inventado y genérico.
+**Estado: aprobado por Tamara y Alejo (22/12).** Son los textos que carga «Empezar con la base» en Ajustes, Plantillas. Todo es inventado y genérico.
 
 Cómo leerlo:
 
@@ -32,7 +32,7 @@ Tipo: **Personaje**. «Alguien de la historia: quién es, cómo se comporta y qu
 
 Queda oculto: Actitud con el grupo, Qué busca, Secretos, En la partida.
 
-Aprobada por: Tamara [x] · Alejo [ ]
+Aprobada por: Tamara [x] · Alejo [x]
 
 ## 2. Lugar
 
@@ -57,7 +57,7 @@ Tipo: **Lugar**. «Una ciudad, un edificio o una zona para visitar.»
 
 Queda oculto: Peligro, Secretos, Qué puede pasar.
 
-Aprobada por: Tamara [x] · Alejo [ ]
+Aprobada por: Tamara [x] · Alejo [x]
 
 ## 3. Objeto
 
@@ -79,7 +79,7 @@ Tipo: **Objeto**. «La historia de un objeto. Sus números van en el Catálogo.�
 
 Queda oculto: Qué hace en realidad, Secretos.
 
-Aprobada por: Tamara [x] · Alejo [ ]
+Aprobada por: Tamara [x] · Alejo [x]
 
 ## 4. Conocimiento
 
@@ -101,7 +101,7 @@ Tipo: **Conocimiento**. «Algo que se sabe del mundo, y cuánto hay de cierto.»
 
 Queda oculto: Qué tan cierto es, Quién sabe la verdad, La verdad, Cómo descubrirla.
 
-Aprobada por: Tamara [x] · Alejo [ ]
+Aprobada por: Tamara [x] · Alejo [x]
 
 ## 5. Mecánica
 
@@ -122,7 +122,7 @@ Tipo: **Mecánica**. «Una regla de la mesa, explicada corto y con un ejemplo.»
 
 Queda oculto: Notas del GM.
 
-Aprobada por: Tamara [x] · Alejo [ ]
+Aprobada por: Tamara [x] · Alejo [x]
 
 ## 6. Criatura
 
@@ -146,7 +146,7 @@ Tipo: **Criatura**. «Cómo es y cómo vive una criatura. Sus números van en el
 
 Queda oculto: Peligro, Punto débil, Qué quiere, En combate.
 
-Aprobada por: Tamara [x] · Alejo [ ]
+Aprobada por: Tamara [x] · Alejo [x]
 
 ## 7. Evento
 
@@ -169,7 +169,7 @@ Tipo: **Evento**. «Algo que pasó, está pasando o está por pasar.»
 
 Queda oculto: Quién lo provocó, Lo que nadie vio, Si nadie hace nada.
 
-Aprobada por: Tamara [x] · Alejo [ ]
+Aprobada por: Tamara [x] · Alejo [x]
 
 ## 8. Facción
 
@@ -194,4 +194,4 @@ Tipo: **Facción**. «Un gremio, una orden o una banda, con lo que muestra y lo 
 
 Queda oculto: Qué piensa del grupo, Qué quiere en realidad, Planes, Puntos débiles.
 
-Aprobada por: Tamara [x] · Alejo [ ]
+Aprobada por: Tamara [x] · Alejo [x]
