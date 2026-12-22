@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
   createPageFromList,
-  openPageMenu,
+  openGmTools,
   openSection,
   person,
   playAsLyra,
@@ -494,7 +494,7 @@ test("Mazmorras: el bloque «Mazmorra» muestra el plano al GM y «Mazmorra no d
 
   // Se limpia: la página a la papelera y la mazmorra borrada
   await gm.goto(pageUrl);
-  await openPageMenu(gm, "Más ajustes");
+  await openGmTools(gm);
   await gm.getByRole("button", { name: "Mandar a la papelera" }).click();
   await expect(gm).not.toHaveURL(pageUrl);
   await gm.goto(dungeonUrl);

@@ -20,7 +20,7 @@ async function pageOfPlaythrough(gm: Page, title: string, playthrough: string) {
   await createPageFromList(gm, title);
   // Hasta que no se abra la página nueva, el selector visible sería el de la anterior
   await gm.waitForURL((url) => url.pathname.includes(title.toLowerCase().replaceAll(" ", "-")));
-  await openGmTools(gm);
+  await openGmTools(gm, "Ámbito");
   const scope = gm.getByLabel(/Ámbito/).filter({ visible: true });
   await expect(scope).toBeVisible();
   const value = await scope
@@ -39,7 +39,7 @@ async function pageOfPlaythrough(gm: Page, title: string, playthrough: string) {
   await expect
     .poll(async () => {
       await gm.reload();
-      await openGmTools(gm); // siempre arrancan cerradas
+      await openGmTools(gm, "Ámbito"); // siempre arrancan cerradas
       return gm
         .getByLabel(/Ámbito/)
         .filter({ visible: true })

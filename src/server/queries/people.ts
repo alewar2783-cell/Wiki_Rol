@@ -15,7 +15,7 @@ import { getImageUrls } from "@/server/queries/assets";
 import { getWorldTree, type TreeNode } from "@/server/queries/pages";
 import { getPlaythroughScope, scopeTree } from "@/server/queries/playthrough-scope";
 import { getSheet, getWorldSheetList } from "@/server/queries/sheets";
-import { getSectionImages } from "@/server/queries/wiki-sections";
+import { getPageImages } from "@/server/queries/wiki-sections";
 import { splitDiaries } from "@/server/queries/workspace";
 import type { WorldContext } from "@/server/queries/worlds";
 
@@ -110,7 +110,7 @@ async function npcGroup(
   const { loose, folders } = folderPeople(folder);
   const all = [...loose, ...folders.flatMap((one) => one.pages)];
   if (all.length === 0) return null;
-  const images = await getSectionImages(
+  const images = await getPageImages(
     all.map((one) => one.id),
     viewAsId,
   );
