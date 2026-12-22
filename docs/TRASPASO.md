@@ -23,7 +23,7 @@ También quedó anotado: notas en capas dentro de objetos y habilidades (hoy sol
 Después de la ficha, porque crea mini-fichas. [Plan](superpowers/plans/2026-12-21-bestiario-por-piezas.md).
 
 ### 4. Combate en vivo
-Hay plan y mockup; **no hay código**. El dueño contestó las dudas, y el mockup ya las aplica, pero todavía tiene que probarlo y aprobarlo. [Plan y decisiones](superpowers/plans/2026-12-21-combate-en-vivo.md). Lleva migración, permisos y tiempo real, y cambia la vida de las fichas.
+Programado en la rama `claude/combate-en-vivo`: el dueño aprobó el mockup el 2026-12-22. Lleva la migración `20261226120000_live_combat.sql`, sin aplicar en la base real: **no subir otra migración a la vez**. No toca el código de la ficha; le escribe la vida y el maná con `change_sheet_field`. Dónde está cada cosa: [STRUCTURE §3.4](STRUCTURE.md). [Plan y decisiones](superpowers/plans/2026-12-21-combate-en-vivo.md).
 
 ### 5. Otras mejoras, sin decidir
 Mazmorra a combate, simulador más rápido y mapas: [propuesta](superpowers/plans/2026-12-21-propuesta-combate.md). `maps` y `map_fog` no se tocan sin permiso expreso del dueño.
