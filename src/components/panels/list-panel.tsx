@@ -17,6 +17,7 @@ import { IconButton, Menu, menuIconTrigger, MenuLabel } from "@/components/shell
 import { es } from "@/i18n/es";
 import { isPagePath } from "@/lib/page-path";
 import type { Card } from "@/lib/panels/cards";
+import type { LooseExtras } from "@/lib/panels/loose";
 import { parsePanelHref, samePanel } from "@/lib/panels/routes";
 import { isWideScreen } from "@/lib/panels/sections";
 import { fold, sortTree } from "@/lib/panels/sort";
@@ -28,6 +29,8 @@ import { useWorkspace } from "./workspace";
 
 export type ListPanelProps = {
   tree: TreeNode[];
+  /** Lo que se suma a las páginas sueltas en «Sin agrupar». */
+  loose: LooseExtras;
   /** null: quien mira no crea páginas. */
   create: {
     worldId: string;
@@ -38,7 +41,7 @@ export type ListPanelProps = {
 const MAX_FLAT = 200; // con cientos de entradas, la lista plana se corta y avisa
 
 /** La lista de la izquierda: el mismo lugar para todos los apartados, con distinto recorte. */
-export function ListPanel({ tree, create }: ListPanelProps) {
+export function ListPanel({ tree, loose, create }: ListPanelProps) {
   const { state, update, isHome, main, worldSlug } = useWorkspace();
   // En el inicio y en las pantallas de Personajes, Mundo y Mazmorras la lista va achicada (ahí ya está todo) salvo que la
   // abran a propósito
@@ -50,7 +53,13 @@ export function ListPanel({ tree, create }: ListPanelProps) {
   return (
     <>
       <MobileSheet>
-        <List tree={tree} create={create} onCollapse={() => toggle(false)} shown={shown} />
+        <List
+          tree={tree}
+          loose={loose}
+          create={create}
+          onCollapse={() => toggle(false)}
+          shown={shown}
+        />
       </MobileSheet>
       <Strip className={strip} onExpand={() => toggle(true)} />
     </>
@@ -76,6 +85,7 @@ function MobileSheet({ children }: { children: React.ReactNode }) {
 
 function List({
   tree,
+  loose,
   create,
   onCollapse,
   shown,
@@ -310,6 +320,7 @@ function List({
             ) : (
               <PageTree
                 nodes={sortedTree}
+                loose={loose}
                 worldSlug={worldSlug}
                 worldId={create?.worldId}
                 isGm={create !== null}

@@ -108,20 +108,17 @@ export function LocalGraphPanelView({
   const bodyId = `${uid}-body`;
   const hopsLabelId = `${uid}-hops`;
   return (
-    <section
-      aria-labelledby={titleId}
-      className="border-wiki-border flex flex-col gap-3 border-t pt-4"
-    >
-      <h2 id={titleId} className="text-lg font-bold">
+    <section aria-labelledby={titleId} className="flex flex-col gap-3">
+      <h2 id={titleId} className="t-label">
         <button
           type="button"
           onClick={onToggle}
           aria-expanded={open}
           aria-controls={open ? bodyId : undefined}
           title={es.graph.panelToggle}
-          className="hover:text-wiki-accent flex items-center gap-1"
+          className="hover:text-wiki-text -ml-1 flex min-h-8 items-center gap-1 uppercase pointer-coarse:min-h-11"
         >
-          <Chevron size={18} aria-hidden />
+          <Chevron size={14} aria-hidden />
           {es.graph.panelTitle}
         </button>
       </h2>

@@ -8,6 +8,7 @@ import { ViewAsSwitcher } from "@/components/worlds/view-as-switcher";
 import { WorldSelector } from "@/components/worlds/world-selector";
 import { es } from "@/i18n/es";
 import { getWorldCombatSettings } from "@/server/queries/combat";
+import { getLooseExtras } from "@/server/queries/loose";
 import { getWorldTree } from "@/server/queries/pages";
 import { getPlaythroughScope, scopeTree } from "@/server/queries/playthrough-scope";
 import { getTemplates } from "@/server/queries/templates";
@@ -78,6 +79,7 @@ async function WorldFrame({
   // Los diarios no van en la Wiki: se separan del árbol y se listan en Personajes
   const tree = await scopeTree(world.id, fullTree, scope);
   const { tree: wikiTree, diaries, apart } = await splitDiaries(world.id, tree);
+  const looseExtras = getLooseExtras(world, wikiTree, viewAs?.id);
   const { cards, sections } = await getWorkspaceCards({
     world,
     viewAs,
@@ -111,7 +113,11 @@ async function WorldFrame({
         stamp={crypto.randomUUID()}
         cards={cards}
         sections={sections}
-        list={{ tree: wikiTree, create: editing ? { worldId: world.id, templates } : null }}
+        list={{
+          tree: wikiTree,
+          loose: await looseExtras,
+          create: editing ? { worldId: world.id, templates } : null,
+        }}
         bar={{
           context: isGm
             ? (world.currentPlaythrough?.name ?? es.panels.noPlaythrough)

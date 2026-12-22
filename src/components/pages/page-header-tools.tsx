@@ -1,33 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { type ReactNode, useState } from "react";
-import { ArrowsLeftRightIcon } from "@/components/icons/arrows-left-right";
-import { CaretLeftIcon } from "@/components/icons/caret-left";
-import { DotsThreeIcon } from "@/components/icons/dots-three";
+import type { ReactNode } from "react";
+import { CrownSimpleIcon } from "@/components/icons/crown-simple";
 import { EyeIcon } from "@/components/icons/eye";
 import { EyeSlashIcon } from "@/components/icons/eye-slash";
-import { FileTextIcon } from "@/components/icons/file-text";
-import { FolderIcon } from "@/components/icons/folder";
 import { ImageIcon } from "@/components/icons/image";
-import { PencilSimpleIcon } from "@/components/icons/pencil-simple";
 import { ShareNetworkIcon } from "@/components/icons/share-network";
-import { MenuOption, menuIconTrigger, MenuSeparator } from "@/components/shell/ui";
+import { SlidersHorizontalIcon } from "@/components/icons/sliders-horizontal";
+import { menuIconTrigger } from "@/components/shell/ui";
 import { es } from "@/i18n/es";
 import { type AudienceGroups, describeVisibility } from "@/lib/visibility";
-import { setPageKind } from "@/server/actions/pages";
 import type { ImageInfo } from "@/server/queries/assets";
-import type { PageKind, Visibility } from "@/server/queries/pages";
+import type { Visibility } from "@/server/queries/pages";
 import { HeaderPopover } from "./header-popover";
-import { MovePageForm } from "./move-page-form";
 import { PageIconForm } from "./page-icon-form";
 import { PageImageForm, type PageImageTab } from "./page-image-form";
-import { RenamePageForm } from "./rename-page-form";
 import { shareHref, ShareLink } from "./share-link";
-import { TrashPageButton } from "./trash-page-button";
 import { VisibilityEditor } from "./visibility-editor";
 
-// Los controles del GM en la cabecera de una página. La pantalla solo los dibuja si el GM está editando: un jugador, o el
+// Los controles del GM en una página. La pantalla solo los dibuja si el GM está editando: un jugador, o el
 // GM con «Ver como…», no los recibe.
 
 /** El ícono de la página como botón: abre el selector. */
@@ -81,10 +73,8 @@ type Props = {
   page: {
     id: string;
     title: string;
-    kind: PageKind;
     visibility: Visibility;
     visibleTo: string[];
-    parentId: string | null;
   };
   audiences: AudienceGroups;
   currentPlaythrough: { id: string; name: string } | null;
@@ -93,14 +83,17 @@ type Props = {
   images: Record<string, ImageInfo>;
   /** Si la página es una ficha: su retrato y su portada se eligen allá. */
   sheetHref: string | null;
-  moveTargets: { id: string; label: string }[];
-  /** Página grande o con subpáginas: borrarla pide escribir su nombre (ROLL-03). */
-  protectTrash: boolean;
+  /** Lo que va en el cajón. */
+  children: ReactNode;
 };
 
-/** Visibilidad, imagen, compartir y los tres puntos. */
-export function PageHeaderTools(props: Props) {
-  const { worldId, worldSlug, page, audiences, currentPlaythrough, imageTabs, images } = props;
+/**
+ * La cápsula del GM, pegada abajo de la página: quién la ve, su imagen, compartir y el cajón con todo lo demás. Queda fuera
+ * del texto para que la página se lea igual que la lee un jugador.
+ */
+export function PageCapsule(props: Props) {
+  const { worldId, worldSlug, page, audiences, currentPlaythrough, imageTabs, images, children } =
+    props;
   const t = es.pageHeader;
   const badge = BADGES[page.visibility];
   const Eye = badge.icon;
@@ -127,7 +120,12 @@ export function PageHeaderTools(props: Props) {
   );
 
   return (
-    <div role="group" aria-label={t.tools} className="flex items-center gap-1">
+    <div
+      role="group"
+      aria-label={t.tools}
+      className="wiki-float border-wiki-gm-line sticky bottom-2 z-20 flex max-w-full items-center gap-0.5 self-center rounded-[14px] p-1.5"
+    >
+      <CrownSimpleIcon size={18} aria-hidden className="text-wiki-gm mx-1.5 hidden pane-sm:block" />
       <HeaderPopover
         label={t.visibilityButton(who)}
         title={es.pages.visibilityTitle}
@@ -174,78 +172,19 @@ export function PageHeaderTools(props: Props) {
         />
       </HeaderPopover>
       <HeaderPopover
-        label={t.more}
-        title={t.more}
-        closeOn={`${page.title}|${page.parentId ?? ""}|${page.kind}`}
-        trigger={<DotsThreeIcon size={22} />}
-        triggerClass={menuIconTrigger()}
+        drawer
+        label={es.pages.gmTools}
+        title={t.drawerTitle(page.title)}
+        trigger={
+          <>
+            <SlidersHorizontalIcon size={16} aria-hidden />
+            <span className="hidden pane-sm:inline">{t.toolsShort}</span>
+          </>
+        }
+        triggerClass="btn btn-sm btn-quiet text-wiki-text px-2.5"
       >
-        <QuickSettings {...props} />
+        <div>{children}</div>
       </HeaderPopover>
-    </div>
-  );
-}
-
-/** Los ajustes rápidos: la lista y, al elegir, su formulario en la misma ventanita. */
-function QuickSettings({ worldId, worldSlug, page, moveTargets, protectTrash }: Props) {
-  const t = es.pageHeader;
-  const [view, setView] = useState<"list" | "rename" | "move">("list");
-
-  if (view !== "list") {
-    return (
-      <div className="flex flex-col items-start gap-2">
-        <button type="button" onClick={() => setView("list")} className="btn btn-sm">
-          <CaretLeftIcon size={14} aria-hidden /> {t.back}
-        </button>
-        <div className="w-full">
-          {view === "rename" ? (
-            <RenamePageForm pageId={page.id} title={page.title} />
-          ) : (
-            <MovePageForm
-              worldId={worldId}
-              pageId={page.id}
-              currentParentId={page.parentId}
-              targets={moveTargets}
-            />
-          )}
-        </div>
-      </div>
-    );
-  }
-
-  const isFolder = page.kind === "folder";
-  return (
-    <div className="flex flex-col text-[15px]">
-      <MenuOption icon={PencilSimpleIcon} onClick={() => setView("rename")}>
-        {es.pages.rename}
-      </MenuOption>
-      <MenuOption icon={ArrowsLeftRightIcon} onClick={() => setView("move")}>
-        {t.move}
-      </MenuOption>
-      <form action={setPageKind} className="contents">
-        <input type="hidden" name="pageId" value={page.id} />
-        <input type="hidden" name="kind" value={isFolder ? "page" : "folder"} />
-        <button
-          type="submit"
-          className="hover:bg-wiki-hover flex min-h-11 w-full items-center gap-2.5 rounded px-2.5 text-left md:min-h-9"
-        >
-          {isFolder ? (
-            <FileTextIcon size={18} className="text-wiki-muted shrink-0" />
-          ) : (
-            <FolderIcon size={18} className="text-wiki-muted shrink-0" />
-          )}
-          {isFolder ? es.pages.toPage : es.pages.toFolder}
-        </button>
-      </form>
-      <MenuSeparator />
-      <div className="px-2.5 [&_button]:min-h-11 [&_button]:gap-2.5 [&_button]:text-[15px] md:[&_button]:min-h-9 [&_svg]:size-[18px]">
-        <TrashPageButton
-          pageId={page.id}
-          worldSlug={worldSlug}
-          title={page.title}
-          protect={protectTrash}
-        />
-      </div>
     </div>
   );
 }
