@@ -51,7 +51,7 @@ export function MiniPlayerView({
   return (
     <aside
       aria-label={es.audio.player}
-      className="border-wiki-border bg-wiki-panel text-wiki-text rounded-wiki wiki-surface wiki-shadow fixed right-2 bottom-28 left-2 z-50 flex flex-col gap-2 p-3 md:right-auto md:bottom-4 md:left-4 md:w-80"
+      className="border-wiki-border bg-wiki-panel text-wiki-text rounded-wiki wiki-surface wiki-shadow fixed right-2 bottom-[calc(7rem+var(--music-bar,0px))] left-2 z-50 flex flex-col gap-2 p-3 md:right-auto md:bottom-[calc(1rem+var(--music-bar,0px))] md:left-4 md:w-80"
     >
       <div className="flex items-center gap-2">
         {coverUrl && (
