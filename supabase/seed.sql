@@ -885,3 +885,10 @@ insert into public.quest_links (world_id, from_quest_id, to_quest_id, kind) valu
 insert into public.playthrough_quests (playthrough_id, quest_id, world_id, status) values
   ('e1d00000-0000-4000-8000-0000000000d1', 'e1d00000-0000-4000-8000-000000007201', 'e1d00000-0000-4000-8000-000000000001', 'active'),
   ('e1d00000-0000-4000-8000-0000000000d2', 'e1d00000-0000-4000-8000-000000007202', 'e1d00000-0000-4000-8000-000000000001', 'available');
+
+-- NPC en capas: una capa de la partida «Arena» sobre una página que Ana ve. Aunque está revelada a
+-- «todos», solo la reciben quienes juegan en Arena (una capa de partida no cruza a otras mesas):
+-- Ana no juega en Arena, así que `CANARIO-capa-arena` nunca puede llegarle.
+insert into public.page_layers (world_id, page_id, playthrough_id, body, visibility) values
+  ('e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000115',
+   'e1d00000-0000-4000-8000-0000000000d3', 'CANARIO-capa-arena', 'all');

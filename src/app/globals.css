@@ -394,6 +394,38 @@ body::after {
   }
 }
 
+/* Bloque que no ven todos (PERM-07): franja a la izquierda y fondo tenue de su color. Se dibuja aparte para
+   no pisar el borde ni el fondo propios del bloque, y a la derecha queda lugar para el ícono */
+.block-restricted {
+  padding-right: 1.5rem;
+}
+.block-restricted::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 -0.625rem;
+  border-left: 2px solid var(--block-vis);
+  border-radius: 0 var(--wiki-radius) var(--wiki-radius) 0;
+  background: color-mix(in srgb, var(--block-vis) 7%, transparent);
+  pointer-events: none;
+}
+.block-restricted-gm {
+  --block-vis: var(--vis-gm);
+}
+.block-restricted-gm::before {
+  border-left-style: dashed;
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--vis-gm) 7%, transparent) 0 6px,
+    transparent 6px 12px
+  );
+}
+.block-restricted-custom {
+  --block-vis: var(--vis-custom);
+}
+.block-restricted-private {
+  --block-vis: var(--vis-private);
+}
+
 /* Campos dentro de una superficie con bordes recortados (tabla, código): el recuadro de foco va por dentro
    para que no lo corte el borde */
 .wiki-inset-focus :focus-visible {
