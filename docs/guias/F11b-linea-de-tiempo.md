@@ -44,7 +44,7 @@ Menú de la izquierda → **«Línea de tiempo»**.
 
 Hay dos formas:
 
-- **Desde la línea:** **«Nuevo evento»** → título → **Inicio** (año y, si querés, mes y día) → **Fin** si dura → carril,
+- **Desde la línea:** **«Añadir»** → **«Nuevo evento»** → título → **Inicio** (año y, si querés, mes y día) → **Fin** si dura → carril,
   texto corto, página, expansión y «quién puede verlo» → **«Guardar»**.
 - **Desde una página:** abrí la página → **«Agregar a la línea de tiempo»** (junto a las otras opciones de la página).
   El título y el enlace ya vienen puestos. En las páginas del diario no aparece.
@@ -66,7 +66,7 @@ Si la línea está oculta, la app te avisa que los jugadores todavía no van a v
   celular se pellizca con dos dedos.
 - Se arrastra para los costados.
 - **«Ir a fecha»** te lleva a un año.
-- Si ves «3 eventos» en un recuadro punteado, tocalo: se acerca (o te los lista).
+- Si ves «3 eventos» en una pastilla, tocala: se acerca (o te los lista).
 
 ### La vista en una colección
 
@@ -108,7 +108,7 @@ carril: ese nombre raro es una marca que usa la prueba automática para detectar
 **Cargar y cambiar:**
 
 8. Como GM: «Líneas y carriles» → creá una línea nueva y un carril.
-9. «Nuevo evento»: probá uno con solo año y otro con inicio y fin.
+9. «Añadir» → «Nuevo evento»: probá uno con solo año y otro con inicio y fin.
 10. Abrí «Puerto Niebla» → «Agregar a la línea de tiempo».
 11. En «Lista», marcá dos eventos → «Como la línea» → «Cambiar quién los ve». Mirá como Ana.
 12. Ocultá la línea entera y fijate que Ana no la vea más. Volvé a mostrarla.

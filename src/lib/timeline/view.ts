@@ -1,7 +1,7 @@
 import { type Calendar, eraOf, formatDate, type Precision, toDate } from "@/engines/calendar";
 import { eventSpan, fitScale, type Scale, type Span, zoomAt } from "@/engines/timeline";
 import type { DateValue } from "@/lib/infobox/schema";
-import type { Lane, LaneColor, TimelineEvent } from "./types";
+import type { LaneColor } from "./types";
 
 // Lo que la pantalla de la línea de tiempo calcula sin React.
 
@@ -30,6 +30,12 @@ export function eventDateText(
 
 export function eraName(calendar: Source, day: number): string | null {
   return eraOf(calendar.config, toDate(calendar, day).year).era?.name ?? null;
+}
+
+/** Los nombres de las eras, en orden. */
+export function eraNames({ config }: Source): string[] {
+  const names = config.eras.map((era) => era.name);
+  return config.beforeEra ? [config.beforeEra.name, ...names] : names;
 }
 
 /** El lugar que ocupa el título de un evento corto a la derecha de su marca. */
@@ -106,26 +112,4 @@ export function wheelAction(
   // más grande y se recorta
   const pinch = Math.max(-CTRL_STEP, Math.min(CTRL_STEP, delta));
   return { kind: "zoom", factor: Math.exp(pinch * 0.01) };
-}
-
-/** Los carriles con los tramos de sus eventos; al final, los que no tienen carril. */
-export function laneRows(
-  calendar: Source,
-  lanes: Lane[],
-  events: TimelineEvent[],
-  /** Cuando cada evento se fecha con su calendario (todas en paralelo). */
-  calendarOf?: (event: TimelineEvent) => Source,
-): { lane: Lane | undefined; spans: Span[] }[] {
-  const byLane = new Map<string, Span[]>(lanes.map((lane) => [lane.id, []]));
-  const loose: Span[] = [];
-  for (const event of events) {
-    const own = byLane.get(event.laneId ?? "") ?? loose;
-    own.push({ id: event.id, ...eventSpan(calendarOf?.(event) ?? calendar, event) });
-  }
-  const rows: { lane: Lane | undefined; spans: Span[] }[] = lanes.map((lane) => ({
-    lane,
-    spans: byLane.get(lane.id)!,
-  }));
-  if (loose.length > 0 || lanes.length === 0) rows.push({ lane: undefined, spans: loose });
-  return rows;
 }

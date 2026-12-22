@@ -39,12 +39,17 @@ const render = (withEditing: boolean) =>
     />,
   );
 
-describe("«Eventos predeterminados» en la línea de tiempo", () => {
-  it("el GM tiene el botón", () => {
-    expect(render(true)).toContain(es.quests.predefined.button);
+describe("las herramientas de la línea de tiempo", () => {
+  it("el GM tiene «Añadir» y los ajustes", () => {
+    const html = render(true);
+    expect(html).toContain(`aria-label="${es.timeline.screen.add}"`);
+    expect(html).toContain(`aria-label="${es.timeline.edit.settings}"`);
   });
 
   it("un jugador (o el GM «viendo como», que llega sin edición) no", () => {
-    expect(render(false)).not.toContain(es.quests.predefined.button);
+    const html = render(false);
+    expect(html).not.toContain(`aria-label="${es.timeline.screen.add}"`);
+    expect(html).not.toContain(`aria-label="${es.timeline.edit.settings}"`);
+    expect(html).toContain(`aria-label="${es.calendar.screen.goTo}"`);
   });
 });

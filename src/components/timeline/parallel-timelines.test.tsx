@@ -49,12 +49,12 @@ describe("todas en paralelo", () => {
         timelines={timelines}
         lines={lines}
         calendars={[calendar]}
-        isGm={false}
       />,
     );
     const chips = html.slice(html.indexOf(`aria-label="${es.timeline.lines.show}"`));
     expect(chips.indexOf("Global")).toBeLessThan(chips.indexOf("Gremio"));
     expect(html).not.toContain(es.timeline.scope.filter);
     expect(html).not.toContain(es.timeline.edit.newEvent);
+    expect(html).not.toContain(es.timeline.lines.newLine);
   });
 });

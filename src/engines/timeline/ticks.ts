@@ -50,6 +50,8 @@ function monthMarks(
 /** Una marca cada `step` años, en números redondos también antes de la era 1. */
 function yearMarks(calendar: Source, first: number, last: number, step: number): Mark[] {
   const marks: Mark[] = [];
+  /** Se destacan los múltiplos de la potencia de diez siguiente. */
+  const decade = 10 ** (Math.floor(Math.log10(step) + 1e-9) + 1);
   const from = toDate(calendar, first).year;
   const to = toDate(calendar, last).year;
   const add = (year: number, number: number) => {
@@ -58,7 +60,7 @@ function yearMarks(calendar: Source, first: number, last: number, step: number):
     marks.push({
       day,
       label: formatDate(calendar, day, "year"),
-      major: number % (step * 10) === 0,
+      major: number % decade === 0,
     });
   };
 
@@ -73,7 +75,7 @@ function yearMarks(calendar: Source, first: number, last: number, step: number):
   return marks;
 }
 
-/** La unidad más fina que deje al menos 70 px entre marcas: días, meses o años de a 1, 10, 100… */
+/** La unidad más fina que deje al menos 70 px entre marcas: días, meses o años de a 1, 2, 5, 10, 20… */
 export function ticks(calendar: Source, s: Scale, width: number): Tick[] {
   const range = dayRange(calendar);
   // Una pantalla a cada lado, igual que el apilado
@@ -93,7 +95,10 @@ export function ticks(calendar: Source, s: Scale, width: number): Tick[] {
     marks = monthMarks(calendar, first, last, null, minDays);
   } else {
     let years = 1;
-    while (years * yearLength(calendar.config) < minDays) years *= 10;
+    // 1, 2, 5, 10, 20, 50…
+    for (let turn = 0; years * yearLength(calendar.config) < minDays; turn++) {
+      years = turn % 3 === 1 ? years * 2.5 : years * 2;
+    }
     marks = yearMarks(calendar, first, last, years);
   }
   return marks.map((mark) => ({ ...mark, x: dayToX(s, mark.day) }));

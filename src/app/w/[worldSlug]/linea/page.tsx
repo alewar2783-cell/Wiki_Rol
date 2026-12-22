@@ -71,32 +71,38 @@ async function TimelineContent({
   const shown = lines.filter((line) => line !== null);
   const failed = timelines === null || calendars === null || wanted !== undefined || parallel;
 
+  if (parallel && calendars && shown.length === lines.length && calendars.length > 0) {
+    return (
+      <ParallelTimelines
+        worldSlug={world.slug}
+        worldName={world.name}
+        timelines={timelines!}
+        lines={shown}
+        calendars={calendars}
+        editing={editing ?? undefined}
+        journalEntries={journalEntries}
+      />
+    );
+  }
+  if (timelines && data && calendar) {
+    return (
+      // al cambiar de línea se empieza de cero (zoom, filtro y detalle)
+      <TimelineScreen
+        key={data.timeline.id}
+        worldSlug={world.slug}
+        worldName={world.name}
+        timelines={timelines}
+        calendar={calendar}
+        data={data}
+        editing={editing ?? undefined}
+        journalEntries={journalEntries}
+      />
+    );
+  }
   return (
-    <div className="mx-auto flex w-full max-w-[var(--canvas-max-width)] min-w-0 flex-col gap-4">
-      <h1 className="text-2xl font-bold">{text.title}</h1>
-      {parallel && calendars && shown.length === lines.length && calendars.length > 0 ? (
-        <ParallelTimelines
-          worldSlug={world.slug}
-          worldName={world.name}
-          timelines={timelines!}
-          lines={shown}
-          calendars={calendars}
-          isGm={editing !== null}
-          journalEntries={journalEntries}
-        />
-      ) : timelines && data && calendar ? (
-        // al cambiar de línea se empieza de cero (zoom, filtro y detalle)
-        <TimelineScreen
-          key={data.timeline.id}
-          worldSlug={world.slug}
-          worldName={world.name}
-          timelines={timelines}
-          calendar={calendar}
-          data={data}
-          editing={editing ?? undefined}
-          journalEntries={journalEntries}
-        />
-      ) : failed ? (
+    <div className="flex min-w-0 flex-col gap-4">
+      <h1 className="font-display text-wiki-title text-3xl font-bold">{text.title}</h1>
+      {failed ? (
         <p role="alert" className="text-wiki-danger text-sm">
           {text.loadError}
         </p>
