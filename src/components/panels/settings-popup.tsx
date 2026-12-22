@@ -146,11 +146,11 @@ export function SettingsPopup({
           aria-label={`${es.settings.title}: ${worldName}`}
           tabIndex={-1}
           data-settings-popup
-          className="wiki-float wiki-surface touch-form relative flex max-h-full w-full max-w-[50rem] overflow-hidden outline-none max-md:flex-col"
+          className="wiki-float wiki-surface bg-wiki-canvas! touch-form relative flex max-h-full w-full max-w-[50rem] overflow-hidden outline-none! max-md:flex-col"
         >
           <nav
             aria-label={t.index}
-            className={`border-wiki-line shrink-0 flex-col gap-px overflow-y-auto p-2 md:flex md:w-[13.375rem] md:border-r ${
+            className={`border-wiki-line shrink-0 flex-col gap-px overflow-y-auto p-2 md:flex md:w-[14.25rem] md:border-r ${
               showIndex ? "flex" : "max-md:hidden"
             }`}
           >
@@ -165,7 +165,7 @@ export function SettingsPopup({
                     type="button"
                     aria-current={group.id === active?.id ? "true" : undefined}
                     onClick={() => goTo(group.id)}
-                    className="hover:bg-wiki-hover md:aria-[current]:bg-wiki-selected aria-[current]:text-wiki-text text-wiki-soft rounded-wiki flex min-h-11 w-full items-center gap-2.5 px-2.5 text-left text-[14px] font-semibold md:min-h-9"
+                    className="hover:bg-wiki-hover md:aria-[current]:bg-wiki-selected aria-[current]:text-wiki-text text-wiki-soft rounded-wiki flex min-h-11 w-full items-center gap-2 px-2.5 text-left text-[14px] md:text-[13.5px] font-semibold md:min-h-9"
                   >
                     {Icon && <Icon size={17} className="shrink-0" />}
                     {group.label}

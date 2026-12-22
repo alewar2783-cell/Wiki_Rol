@@ -56,7 +56,7 @@ function NewTemplateForm({
         aria-label={isMini ? `${t.newTemplateBase} (${t.minis})` : t.newTemplateBase}
         value={chosen}
         onChange={(event) => setBase(event.target.value)}
-        className={settingsSelect}
+        className={`${settingsSelect} w-44`}
       >
         {!isMini && <option value="">{t.emptyBase}</option>}
         {bases.map((template) => (
@@ -117,55 +117,58 @@ export function TemplateList({
       >
         <div className="flex min-h-9 flex-wrap items-center gap-x-2 gap-y-1.5 text-sm">
           <RowText
+            tight
             icon={IdentificationCardIcon}
             title={template.name}
             hint={`${template.isDefault ? `${t.isDefault} · ` : ""}${t.version(template.version)}`}
           />
-          {!isMini && (
-            <button
-              type="button"
-              aria-label={t.applyNamed(template.name)}
-              onClick={() => setOpen({ id: template.id, panel: "apply" })}
-              className="btn btn-sm btn-quiet"
-            >
-              {t.apply}
-            </button>
-          )}
-          {!isMini && !template.isDefault && (
-            <button
-              type="button"
-              disabled={pending}
-              onClick={() =>
-                run(() => setDefaultSheetTemplate({ worldSlug, templateId: template.id }))
-              }
-              className="btn btn-sm btn-quiet"
-            >
-              {t.makeDefault}
-            </button>
-          )}
-          {!template.isDefault && (
-            <button
-              type="button"
-              disabled={pending}
-              onClick={() => {
-                if (window.confirm(t.confirmDelete(template.name))) {
-                  run(() => deleteSheetTemplate({ worldSlug, templateId: template.id }));
+          <span className="ml-auto flex flex-wrap items-center justify-end gap-1.5">
+            {!isMini && (
+              <button
+                type="button"
+                aria-label={t.applyNamed(template.name)}
+                onClick={() => setOpen({ id: template.id, panel: "apply" })}
+                className="btn btn-sm btn-quiet"
+              >
+                {t.apply}
+              </button>
+            )}
+            {!isMini && !template.isDefault && (
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() =>
+                  run(() => setDefaultSheetTemplate({ worldSlug, templateId: template.id }))
                 }
-              }}
-              aria-label={es.sheets.remove(template.name)}
-              className="btn btn-sm btn-quiet text-wiki-danger"
+                className="btn btn-sm btn-quiet"
+              >
+                {t.makeDefault}
+              </button>
+            )}
+            {!template.isDefault && (
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => {
+                  if (window.confirm(t.confirmDelete(template.name))) {
+                    run(() => deleteSheetTemplate({ worldSlug, templateId: template.id }));
+                  }
+                }}
+                aria-label={es.sheets.remove(template.name)}
+                className="btn btn-sm btn-quiet text-wiki-danger"
+              >
+                {t.remove}
+              </button>
+            )}
+            <button
+              type="button"
+              aria-label={t.editNamed(template.name)}
+              onClick={() => setOpen({ id: template.id, panel: "edit" })}
+              className="btn btn-sm"
             >
-              {t.remove}
+              {t.edit}
             </button>
-          )}
-          <button
-            type="button"
-            aria-label={t.editNamed(template.name)}
-            onClick={() => setOpen({ id: template.id, panel: "edit" })}
-            className="btn btn-sm"
-          >
-            {t.edit}
-          </button>
+          </span>
         </div>
         {open?.id === template.id && open.panel === "edit" && (
           <TemplateEditor

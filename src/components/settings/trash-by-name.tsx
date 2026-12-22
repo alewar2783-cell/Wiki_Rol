@@ -38,7 +38,7 @@ export function TrashByName({
         className={
           look === "button"
             ? "btn btn-sm btn-danger self-start"
-            : "text-wiki-muted hover:text-wiki-danger hover:bg-wiki-hover rounded-wiki grid size-11 shrink-0 place-items-center md:size-8"
+            : "text-wiki-muted hover:text-wiki-danger hover:bg-wiki-hover rounded-wiki ml-auto grid size-11 shrink-0 place-items-center md:size-8"
         }
       >
         <TrashIcon size={look === "button" ? 14 : 16} /> {look === "button" && label}
