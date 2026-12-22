@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { es } from "@/i18n/es";
 import { pageHref } from "@/lib/page-path";
+import type { FillPreview } from "@/lib/templates/fill";
 import { TEMPLATE_KINDS } from "@/lib/templates/kinds";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
@@ -53,7 +54,30 @@ export async function saveAsTemplate(raw: z.input<typeof saveAsInput>): Promise<
   return { error: null };
 }
 
-const overInput = z.object({ worldSlug: slug, pageId: id, templateId: id });
+const previewInput = z.object({ worldSlug: slug, pageId: id, templateId: id });
+
+/** «¿Dónde lo aplico?»: qué datos les faltarían a las páginas de la plantilla si se guarda esta página sobre ella. */
+export async function previewTemplateFill(
+  raw: z.input<typeof previewInput>,
+): Promise<{ error: string | null; pages: FillPreview[] }> {
+  const failed = (code: string | undefined) => ({ error: fail(code).error, pages: [] });
+  const parsed = previewInput.safeParse(raw);
+  if (!parsed.success) return failed("22023");
+  if (!(await gmWorld(parsed.data.worldSlug))) return failed("42501");
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("preview_template_missing", {
+    p_template_id: parsed.data.templateId,
+    p_source_page_id: parsed.data.pageId,
+  });
+  if (error) return failed(error.code);
+  const pages = z
+    .array(z.object({ id: z.string(), title: z.string(), missing: z.array(z.string()) }))
+    .safeParse(data);
+  return pages.success ? { error: null, pages: pages.data } : failed(undefined);
+}
+
+/** `fillPageIds`: las páginas que ya existen a las que además se les agrega lo que falta (nada, si está vacío). */
+const overInput = previewInput.extend({ fillPageIds: z.array(id).max(1000).default([]) });
 
 /** Guardar una página sobre una plantilla que ya existe. Conserva su nombre, tipo, colección y expansión. */
 export async function saveOverTemplate(raw: z.input<typeof overInput>): Promise<FormState> {
@@ -61,10 +85,15 @@ export async function saveOverTemplate(raw: z.input<typeof overInput>): Promise<
   if (!parsed.success) return fail("22023");
   if (!(await gmWorld(parsed.data.worldSlug))) return fail("42501");
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.rpc("save_page_over_template", {
-    p_page_id: parsed.data.pageId,
-    p_template_id: parsed.data.templateId,
-  });
+  const { pageId, templateId, fillPageIds } = parsed.data;
+  const target = { p_page_id: pageId, p_template_id: templateId };
+  const { error } =
+    fillPageIds.length > 0
+      ? await supabase.rpc("save_page_over_template_filling", {
+          ...target,
+          p_page_ids: fillPageIds,
+        })
+      : await supabase.rpc("save_page_over_template", target);
   if (error) return fail(error.code);
   refresh();
   return { error: null };
@@ -192,6 +221,25 @@ export async function deleteTemplate(raw: z.input<typeof templateInput>): Promis
   if (error) return fail(error.code);
   refresh();
   return { error: null };
+}
+
+const undoInput = z.object({ worldSlug: slug, batchId: id });
+
+/** Deshacer el último agregado de una plantilla. Lo que ya se completó o se reveló se queda (`kept`). */
+export async function undoTemplateFill(
+  raw: z.input<typeof undoInput>,
+): Promise<{ error: string | null; kept: number }> {
+  const failed = (code: string | undefined) => ({ error: fail(code).error, kept: 0 });
+  const parsed = undoInput.safeParse(raw);
+  if (!parsed.success) return failed("22023");
+  if (!(await gmWorld(parsed.data.worldSlug))) return failed("42501");
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("undo_template_missing", {
+    p_batch_id: parsed.data.batchId,
+  });
+  if (error) return failed(error.code);
+  refresh();
+  return { error: null, kept: z.object({ kept: z.number() }).catch({ kept: 0 }).parse(data).kept };
 }
 
 /** Plantilla de las entradas nuevas de una colección (null = en blanco). */

@@ -455,14 +455,14 @@ isOneToOne: false
                   ]
                 },"change_batches": {
                   Row: {
-                    "actor_user_id": string | null,"created_at": string,"id": string,"kind": string,"label": string | null,"page_id": string | null,"playthrough_id": string | null,"reverted_by_batch_id": string | null,"snapshot": Json | null,"via": string,"world_id": string | null
+                    "actor_user_id": string | null,"created_at": string,"id": string,"kind": string,"label": string | null,"page_id": string | null,"playthrough_id": string | null,"reverted_by_batch_id": string | null,"snapshot": Json | null,"template_id": string | null,"via": string,"world_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "actor_user_id"?: string | null,"created_at"?: string,"id"?: string,"kind"?: string,"label"?: string | null,"page_id"?: string | null,"playthrough_id"?: string | null,"reverted_by_batch_id"?: string | null,"snapshot"?: Json | null,"via"?: string,"world_id"?: string | null
+                    "actor_user_id"?: string | null,"created_at"?: string,"id"?: string,"kind"?: string,"label"?: string | null,"page_id"?: string | null,"playthrough_id"?: string | null,"reverted_by_batch_id"?: string | null,"snapshot"?: Json | null,"template_id"?: string | null,"via"?: string,"world_id"?: string | null
                   }
                   Update: {
-                    "actor_user_id"?: string | null,"created_at"?: string,"id"?: string,"kind"?: string,"label"?: string | null,"page_id"?: string | null,"playthrough_id"?: string | null,"reverted_by_batch_id"?: string | null,"snapshot"?: Json | null,"via"?: string,"world_id"?: string | null
+                    "actor_user_id"?: string | null,"created_at"?: string,"id"?: string,"kind"?: string,"label"?: string | null,"page_id"?: string | null,"playthrough_id"?: string | null,"reverted_by_batch_id"?: string | null,"snapshot"?: Json | null,"template_id"?: string | null,"via"?: string,"world_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -482,6 +482,12 @@ isOneToOne: false
       columns: ["reverted_by_batch_id"]
 isOneToOne: false
       referencedRelation: "change_batches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "change_batches_template_id_fkey"
+      columns: ["template_id"]
+isOneToOne: false
+      referencedRelation: "templates"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "change_batches_world_id_fkey"
@@ -3050,6 +3056,9 @@ isOneToOne: false
 "apply_sheet_template":
 { Args: { "p_sheet_ids": (string)[],"p_template_id": string }; Returns: number
                            },
+"apply_template_missing":
+{ Args: { "p_page_ids": (string)[],"p_template_id": string }; Returns: Json
+                           },
 "apply_view_as":
 { Args: { "p_participation_id": string,"p_world_id": string }; Returns: undefined
                            },
@@ -3474,6 +3483,9 @@ isOneToOne: false
 "get_template_draft":
 { Args: { "p_page_id": string }; Returns: Json
                            },
+"get_template_fills":
+{ Args: { "p_world_id": string }; Returns: Json
+                           },
 "get_timeline":
 { Args: { "p_as_participation"?: string,"p_timeline_id": string }; Returns: Json
                            },
@@ -3897,6 +3909,9 @@ isOneToOne: false
               "added": (string)[],"archived": (string)[],"conflicts": (string)[],"restored": (string)[],"sheet_id": string,"updated": (string)[]
             }[]
                            },
+"preview_template_missing":
+{ Args: { "p_source_page_id"?: string,"p_template_id": string }; Returns: Json
+                           },
 "property_value_text":
 { Args: { "p_config": Json,"p_type": Database["public"]['Enums']["property_type"],"p_value": Json }; Returns: string
                            },
@@ -4046,6 +4061,9 @@ isOneToOne: false
                            },
 "save_page_over_template":
 { Args: { "p_page_id": string,"p_template_id": string }; Returns: string
+                           },
+"save_page_over_template_filling":
+{ Args: { "p_page_id": string,"p_page_ids": (string)[],"p_template_id": string }; Returns: Json
                            },
 "save_roulette":
 { Args: { "p_give"?: Json,"p_playthrough_id": string,"p_state": Json,"p_take"?: (string)[],"p_version": number,"p_views"?: Json }; Returns: number
@@ -4509,6 +4527,11 @@ isOneToOne: false
 "template_kind_for_name":
 { Args: { "p_name": string }; Returns: string
                            },
+"template_missing":
+{ Args: { "p_properties": Json,"p_template_id": string }; Returns: {
+              "n": number,"page_id": string,"property": Json,"title": string,"world_id": string
+            }[]
+                           },
 "text_match_score":
 { Args: { "p_query": string,"p_text": string }; Returns: number
                            },
@@ -4558,6 +4581,9 @@ isOneToOne: false
                            },
 "undo_sheet_import":
 { Args: { "p_import_id": string,"p_sheet_id": string }; Returns: Json
+                           },
+"undo_template_missing":
+{ Args: { "p_batch_id": string }; Returns: Json
                            },
 "unpin_graph_nodes":
 { Args: { "p_page_ids"?: (string)[],"p_world_id": string }; Returns: number

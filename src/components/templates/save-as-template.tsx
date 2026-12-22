@@ -8,6 +8,7 @@ import type { TemplateKind } from "@/lib/templates/kinds";
 import { saveAsTemplate, saveOverTemplate } from "@/server/actions/templates";
 import { KindSelect } from "./kind-select";
 import { settleAutosave } from "./settle";
+import { useSaveOver } from "./use-save-over";
 
 const t = es.pageTemplates;
 
@@ -28,24 +29,35 @@ export function SaveAsTemplate({ worldSlug, pageId, title, templates }: Props) {
   const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
 
-  const submit = () =>
+  const over = useSaveOver(saveOverTemplate, (filled) => {
+    setMessage({ error: false, text: filled > 0 ? t.fill.savedAndAdded(filled) : t.savedAs });
+    setOpen(false);
+  });
+  const busy = pending || over.pending;
+
+  const submit = () => {
+    const chosen = templates.find((template) => template.id === target);
+    if (chosen) {
+      setMessage(null);
+      return over.start({ worldSlug, pageId, templateId: chosen.id }, chosen.name);
+    }
     start(async () => {
       setMessage(null);
       if (!(await settleAutosave())) return setMessage({ error: true, text: t.errors.unsaved });
-      const result = target
-        ? await saveOverTemplate({ worldSlug, pageId, templateId: target })
-        : await saveAsTemplate({ worldSlug, pageId, name, kind });
+      const result = await saveAsTemplate({ worldSlug, pageId, name, kind });
       if (result.error) return setMessage({ error: true, text: result.error });
       setMessage({ error: false, text: t.savedAs });
       setOpen(false);
     });
+  };
 
-  const note = message && (
+  const shown = over.error ? { error: true, text: over.error } : message;
+  const note = shown && (
     <p
-      role={message.error ? "alert" : "status"}
-      className={`text-xs ${message.error ? "text-wiki-danger" : "text-wiki-muted"}`}
+      role={shown.error ? "alert" : "status"}
+      className={`text-xs ${shown.error ? "text-wiki-danger" : "text-wiki-muted"}`}
     >
-      {message.text}
+      {shown.text}
     </p>
   );
   if (!open) {
@@ -113,10 +125,11 @@ export function SaveAsTemplate({ worldSlug, pageId, title, templates }: Props) {
         <button type="button" onClick={() => setOpen(false)} className="btn btn-sm">
           {t.cancel}
         </button>
-        <button type="submit" disabled={pending} className="btn btn-sm btn-primary">
-          {pending ? t.saving : target ? t.replace : t.save}
+        <button type="submit" disabled={busy} className="btn btn-sm btn-primary">
+          {busy ? t.saving : target ? t.replace : t.save}
         </button>
       </div>
+      {over.dialog}
     </form>
   );
 }

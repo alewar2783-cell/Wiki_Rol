@@ -13,6 +13,7 @@ import {
   deleteTemplate,
   duplicateTemplate,
   editTemplate,
+  undoTemplateFill,
   updateTemplate,
 } from "@/server/actions/templates";
 import type { TemplateSummary } from "@/server/queries/templates";
@@ -67,10 +68,19 @@ export function TemplatesList({
 
 function TemplateItem({ worldSlug, template }: { worldSlug: string; template: TemplateSummary }) {
   const [open, setOpen] = useState(false);
+  const [undone, setUndone] = useState<string | null>(null);
   const { error, pending, run } = useAction();
   const panel = useId();
   const target = { worldSlug, templateId: template.id };
-  const { name } = template;
+  const { name, lastFill } = template;
+  const undo = (batchId: string) => {
+    if (!window.confirm(t.fill.confirmUndo)) return;
+    run(async () => {
+      const result = await undoTemplateFill({ worldSlug, batchId });
+      if (!result.error) setUndone(t.fill.undone(result.kept));
+      return result;
+    });
+  };
   return (
     <li className={settingsRow} aria-label={name}>
       <div className="flex min-h-[52px] flex-wrap items-center gap-x-3 gap-y-2 px-3.5 py-2">
@@ -141,6 +151,25 @@ function TemplateItem({ worldSlug, template }: { worldSlug: string; template: Te
             {t.delete}
           </button>
         </span>
+        {lastFill && (
+          <span className="text-wiki-muted flex basis-full flex-wrap items-center gap-x-2 text-[12.5px]">
+            {t.fill.last(lastFill.pages)}
+            <button
+              type="button"
+              disabled={pending}
+              aria-label={t.fill.undoNamed(name)}
+              onClick={() => undo(lastFill.batchId)}
+              className="text-wiki-link hover:underline max-md:min-h-11"
+            >
+              {t.fill.undo}
+            </button>
+          </span>
+        )}
+        {undone && (
+          <p role="status" className="text-wiki-muted basis-full text-[12.5px]">
+            {undone}
+          </p>
+        )}
         <Problem text={error} />
       </div>
       {open && (

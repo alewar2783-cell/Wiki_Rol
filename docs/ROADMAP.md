@@ -92,6 +92,7 @@ A futuro: **varios DM por mundo** (hoy el índice `world_members_one_gm` lo impi
 | **Música** (pedido 2026-12-22): escenas, mezcla y efectos para el GM, con su carpeta de la PC (nada se sube) y música libre de Incompetech | 127 | 2026-12-22 |
 | **Ruleta de habilidades** (pedido 2026-12-22): catálogo del GM y tiradas por partida; migración `20261227120000` | 133 | 2026-12-22 |
 | **Ficha:** los cambios hechos mientras se abre se ven sin recargar | 134 | 2026-12-22 |
+| **Plantillas de página** (pedido 2026-12-22): por tipo, con la habitual, duplicar y editar en un borrador; sumar los datos que faltan a las páginas que ya existen, con vista previa y deshacer; migraciones `20261230120000` y `20261230130000`. Falta: quitar a los jugadores la lectura de `collections.default_template_id` (un id sin nombre) cuando la versión nueva ya esté publicada | sin PR | 2026-12-22 |
 
 ---
 

@@ -5,6 +5,7 @@ import { LayoutIcon } from "@/components/icons/layout";
 import { es } from "@/i18n/es";
 import { discardTemplateDraft, saveTemplateDraft } from "@/server/actions/templates";
 import { settleAutosave } from "./settle";
+import { useSaveOver } from "./use-save-over";
 
 const t = es.pageTemplates;
 
@@ -15,13 +16,10 @@ export function DraftBar({ worldSlug, pageId, templateId, name }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
-  const save = () =>
-    start(async () => {
-      setError(null);
-      if (!(await settleAutosave())) return setError(t.errors.unsaved);
-      // Si sale bien, la acción lleva a Ajustes
-      setError((await saveTemplateDraft({ worldSlug, pageId, templateId }))?.error ?? null);
-    });
+  // Si sale bien, la acción lleva a Ajustes
+  const save = useSaveOver(saveTemplateDraft);
+  const busy = pending || save.pending;
+  const problem = error ?? save.error;
   const discard = () => {
     if (!window.confirm(t.confirmDiscard)) return;
     start(async () => {
@@ -41,18 +39,27 @@ export function DraftBar({ worldSlug, pageId, templateId, name }: Props) {
         <span className="text-wiki-muted block text-[12.5px]">{t.editingHint}</span>
       </span>
       <span className="ml-auto flex gap-2">
-        <button type="button" disabled={pending} onClick={discard} className="btn">
+        <button type="button" disabled={busy} onClick={discard} className="btn">
           {t.discard}
         </button>
-        <button type="button" disabled={pending} onClick={save} className="btn btn-primary">
-          {pending ? t.saving : t.saveTemplate}
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            setError(null);
+            save.start({ worldSlug, pageId, templateId }, name);
+          }}
+          className="btn btn-primary"
+        >
+          {busy ? t.saving : t.saveTemplate}
         </button>
       </span>
-      {error && (
+      {problem && (
         <p role="alert" className="text-wiki-danger basis-full text-sm">
-          {error}
+          {problem}
         </p>
       )}
+      {save.dialog}
     </section>
   );
 }

@@ -50,16 +50,29 @@ const summarySchema = z.array(
     hasDraft: z.boolean(),
   }),
 );
-export type TemplateSummary = z.infer<typeof summarySchema>[number];
+const fillSchema = z.array(
+  z.object({ templateId: z.string(), batchId: z.string(), pages: z.number() }),
+);
+export type TemplateSummary = z.infer<typeof summarySchema>[number] & {
+  /** La última vez que se agregaron datos a sus páginas, si todavía se puede deshacer. */
+  lastFill: { batchId: string; pages: number } | null;
+};
 
 /** Las plantillas con su resumen, para Ajustes. Lee su contenido: no va en el marco del mundo, que se pide en cada pantalla. */
 export async function getTemplateSummaries(worldId: string): Promise<TemplateSummary[]> {
   const supabase = await createSupabaseServerClient();
-  const data = await readOrThrow(
-    supabase.rpc("get_page_templates", { p_world_id: worldId }),
-    "getTemplateSummaries",
-  );
-  return summarySchema.parse(data ?? []);
+  const [data, filled] = await Promise.all([
+    readOrThrow(
+      supabase.rpc("get_page_templates", { p_world_id: worldId }),
+      "getTemplateSummaries",
+    ),
+    readOrThrow(supabase.rpc("get_template_fills", { p_world_id: worldId }), "getTemplateFills"),
+  ]);
+  const fills = fillSchema.parse(filled ?? []);
+  return summarySchema.parse(data ?? []).map((template) => {
+    const fill = fills.find((one) => one.templateId === template.id);
+    return { ...template, lastFill: fill ? { batchId: fill.batchId, pages: fill.pages } : null };
+  });
 }
 
 /** De qué plantilla es un borrador, o null si esa página no lo es (o no sos el GM: la misma respuesta). */

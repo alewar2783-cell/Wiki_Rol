@@ -2860,6 +2860,32 @@ QUÉ NO HACER
       "Cambia el contenido de esa plantilla por el de esta página. Conserva su nombre, su tipo y las páginas ya creadas.",
     replace: "Reemplazar",
     savedAs: "Plantilla guardada.",
+    // «¿Dónde lo aplico?»: al guardar una plantilla que ya usan páginas
+    fill: {
+      title: (name: string) => `Cambiaste la plantilla ${name}. ¿Dónde lo aplico?`,
+      onlyNew: "Solo en las tarjetas nuevas",
+      onlyNewHint: "Las que ya creaste quedan como están.",
+      existing: (count: number) => `También en las que ya existen: ${count}`,
+      existingHint:
+        "Solo suma los datos que faltan en el panel, ocultos para los jugadores. No cambia textos ni valores. Se puede deshacer.",
+      preview: "Qué se agrega a cada una",
+      upToDate: (count: number) =>
+        count === 1 ? "1 más ya está al día." : `${count} más ya están al día.`,
+      saveAndAdd: (count: number) =>
+        count === 1 ? "Guardar y agregar en 1" : `Guardar y agregar en ${count}`,
+      savedAndAdded: (count: number) =>
+        `Plantilla guardada y datos agregados en ${count === 1 ? "1 página" : `${count} páginas`}. Se deshace en Ajustes, Plantillas.`,
+      last: (pages: number) =>
+        `Último agregado: datos ocultos en ${pages === 1 ? "1 página" : `${pages} páginas`}.`,
+      undo: "Deshacer",
+      undoNamed: (name: string) => `Deshacer el último agregado de la plantilla ${name}`,
+      confirmUndo:
+        "¿Quitar los datos que se agregaron? Los que ya completaste o revelaste se quedan.",
+      undone: (kept: number) =>
+        kept === 0
+          ? "Deshecho."
+          : `Deshecho. ${kept === 1 ? "Se quedó 1 dato que ya habías cambiado" : `Se quedaron ${kept} datos que ya habías cambiado`}.`,
+    },
     errors: {
       notAllowed: "Solo el GM puede cambiar las plantillas de su mundo.",
       invalid: "Revisá el nombre (hasta 80 letras) y la descripción (hasta 300).",
