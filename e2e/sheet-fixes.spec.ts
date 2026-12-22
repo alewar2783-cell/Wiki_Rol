@@ -188,13 +188,13 @@ test("el GM suma una moneda propia al molde y Ana la guarda y la convierte", asy
   await economy.getByRole("button", { name: "Agregar campo a Economía" }).click();
   await economy.getByLabel(`Valor de ${coin}`, { exact: true }).fill("5");
   await economy.getByLabel(`Valor de ${coin}`, { exact: true }).blur();
-  await row.getByRole("button", { name: "Guardar molde" }).click();
+  await row.getByRole("button", { name: "Guardar plantilla" }).click();
   await expect(row.getByText("Guardado. Las fichas no cambian")).toBeVisible();
   await row.getByRole("button", { name: /^Aplicar .* a fichas$/ }).click();
   const apply = row.getByRole("group", { name: /^Aplicar / });
   await apply.getByRole("button", { name: "Ver qué cambia" }).click();
   await apply.getByRole("button", { name: /^Aplicar a \d+ fichas?$/ }).click();
-  await expect(apply.getByText("Listo: el molde ya está aplicado.")).toBeVisible();
+  await expect(apply.getByText("Listo: la plantilla ya está aplicada.")).toBeVisible();
   await gm.context().close();
 
   const ana = await person(browser, "ana@wiki.local");

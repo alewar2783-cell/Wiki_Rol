@@ -46,7 +46,7 @@ test("el GM marca un tipo con categoría y Ana le pone 3,5 a su reliquia", async
   await types.blur();
   await lists.getByRole("checkbox", { name: kind, exact: true }).check();
   await lists.getByRole("checkbox", { name: unused, exact: true }).check();
-  await row.getByRole("button", { name: "Guardar molde" }).click();
+  await row.getByRole("button", { name: "Guardar plantilla" }).click();
   await expect(row.getByText("Guardado. Las fichas no cambian")).toBeVisible();
 
   // Sin aplicar el molde, la ficha ya lo toma

@@ -158,19 +158,22 @@ export async function sheetHref(page: Page, character: string): Promise<string> 
   return href;
 }
 
+/** Ajustes → Campañas con Los Lobos abierta (cada partida se despliega tocando su renglón). Devuelve la ventana. */
+export async function openLobosSettings(gm: Page): Promise<Locator> {
+  await gm.goto("/w/eldoria/ajustes?s=campanas");
+  await gm.waitForLoadState("networkidle");
+  const dialog = gm.getByRole("dialog", { name: /^Ajustes del mundo/ });
+  const row = dialog.getByRole("button", { name: /^Los Lobos/ });
+  if ((await row.getAttribute("aria-expanded")) === "false") await row.click();
+  return dialog;
+}
+
 /**
  * La dirección de la ficha de un personaje de Los Lobos, vista por el GM en Ajustes → Campañas (un popup, fuera de `main`).
  * Si todavía no tiene ficha, la crea.
  */
 export async function lobosSheetHref(gm: Page, character: string): Promise<string> {
-  await gm.goto("/w/eldoria/ajustes?s=campanas");
-  await gm.waitForLoadState("networkidle");
-  const dialog = gm.getByRole("dialog", { name: /^Ajustes del mundo/ });
-  // La partida y cada personaje se abren tocando su renglón
-  const open = async (opener: Locator) => {
-    if ((await opener.getAttribute("aria-expanded")) === "false") await opener.click();
-  };
-  await open(dialog.getByRole("button", { name: /^Los Lobos/ }));
+  const dialog = await openLobosSettings(gm);
   const lobos = dialog
     .locator("div")
     .filter({ has: gm.getByText("Los Lobos", { exact: true }) })
@@ -179,7 +182,8 @@ export async function lobosSheetHref(gm: Page, character: string): Promise<strin
   const row = lobos.getByRole("listitem").filter({ hasText: character }).first();
   await expect(row).toBeVisible();
   if (!(await row.getByRole("link", { name: "Ficha", exact: true }).isVisible())) {
-    await open(row.getByRole("button", { expanded: false }).first());
+    // (crear la ficha está dentro del personaje, que también se despliega)
+    await row.getByRole("button", { expanded: false }).first().click();
     await row.getByRole("button", { name: /Crear ficha/ }).click();
   }
   const link = row.getByRole("link", { name: "Ficha", exact: true });
