@@ -2469,14 +2469,14 @@ isOneToOne: false
                   ]
                 },"sheet_items": {
                   Row: {
-                    "catalog_item_id": string | null,"created_at": string,"deleted_at": string | null,"description": string,"equipped": boolean,"id": string,"name": string,"page_id": string | null,"pending_to_sheet_id": string | null,"position": string,"quantity": number,"rarity": string | null,"sheet_id": string,"slot_cost": number,"slot_key": string | null,"split_from_item_id": string | null,"types": (string)[],"updated_at": string,"updated_by": string | null,"uses": number | null,"world_id": string,"return_sheet_item": undefined | null,"sheet_import_object_snapshot": Json | null,"sheet_item_assert_live": undefined | null
+                    "catalog_item_id": string | null,"created_at": string,"deleted_at": string | null,"description": string,"equipped": boolean,"grade": number | null,"id": string,"name": string,"page_id": string | null,"pending_to_sheet_id": string | null,"position": string,"quantity": number,"rarity": string | null,"sheet_id": string,"slot_cost": number,"slot_key": string | null,"split_from_item_id": string | null,"types": (string)[],"updated_at": string,"updated_by": string | null,"uses": number | null,"world_id": string,"return_sheet_item": undefined | null,"sheet_import_object_snapshot": Json | null,"sheet_item_assert_live": undefined | null
                   }
                   ComputedFields: "return_sheet_item" | "sheet_import_object_snapshot" | "sheet_item_assert_live"
                   Insert: {
-                    "catalog_item_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"description"?: string,"equipped"?: boolean,"id"?: string,"name": string,"page_id"?: string | null,"pending_to_sheet_id"?: string | null,"position"?: string,"quantity"?: number,"rarity"?: string | null,"sheet_id": string,"slot_cost"?: number,"slot_key"?: string | null,"split_from_item_id"?: string | null,"types"?: (string)[],"updated_at"?: string,"updated_by"?: string | null,"uses"?: number | null,"world_id": string
+                    "catalog_item_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"description"?: string,"equipped"?: boolean,"grade"?: number | null,"id"?: string,"name": string,"page_id"?: string | null,"pending_to_sheet_id"?: string | null,"position"?: string,"quantity"?: number,"rarity"?: string | null,"sheet_id": string,"slot_cost"?: number,"slot_key"?: string | null,"split_from_item_id"?: string | null,"types"?: (string)[],"updated_at"?: string,"updated_by"?: string | null,"uses"?: number | null,"world_id": string
                   }
                   Update: {
-                    "catalog_item_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"description"?: string,"equipped"?: boolean,"id"?: string,"name"?: string,"page_id"?: string | null,"pending_to_sheet_id"?: string | null,"position"?: string,"quantity"?: number,"rarity"?: string | null,"sheet_id"?: string,"slot_cost"?: number,"slot_key"?: string | null,"split_from_item_id"?: string | null,"types"?: (string)[],"updated_at"?: string,"updated_by"?: string | null,"uses"?: number | null,"world_id"?: string
+                    "catalog_item_id"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"description"?: string,"equipped"?: boolean,"grade"?: number | null,"id"?: string,"name"?: string,"page_id"?: string | null,"pending_to_sheet_id"?: string | null,"position"?: string,"quantity"?: number,"rarity"?: string | null,"sheet_id"?: string,"slot_cost"?: number,"slot_key"?: string | null,"split_from_item_id"?: string | null,"types"?: (string)[],"updated_at"?: string,"updated_by"?: string | null,"uses"?: number | null,"world_id"?: string
                   }
                   Relationships: [
                     {
@@ -2821,14 +2821,14 @@ isOneToOne: false
                   ]
                 },"world_items": {
                   Row: {
-                    "created_at": string,"description": string,"id": string,"is_public": boolean,"name": string,"page_id": string | null,"position": string,"quantity": number,"rarity": string | null,"slot_cost": number,"slot_key": string | null,"types": (string)[],"updated_at": string,"updated_by": string | null,"uses": number | null,"world_id": string
+                    "created_at": string,"description": string,"grade": number | null,"id": string,"is_public": boolean,"name": string,"page_id": string | null,"position": string,"quantity": number,"rarity": string | null,"slot_cost": number,"slot_key": string | null,"types": (string)[],"updated_at": string,"updated_by": string | null,"uses": number | null,"world_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"description"?: string,"id"?: string,"is_public"?: boolean,"name": string,"page_id"?: string | null,"position"?: string,"quantity"?: number,"rarity"?: string | null,"slot_cost"?: number,"slot_key"?: string | null,"types"?: (string)[],"updated_at"?: string,"updated_by"?: string | null,"uses"?: number | null,"world_id": string
+                    "created_at"?: string,"description"?: string,"grade"?: number | null,"id"?: string,"is_public"?: boolean,"name": string,"page_id"?: string | null,"position"?: string,"quantity"?: number,"rarity"?: string | null,"slot_cost"?: number,"slot_key"?: string | null,"types"?: (string)[],"updated_at"?: string,"updated_by"?: string | null,"uses"?: number | null,"world_id": string
                   }
                   Update: {
-                    "created_at"?: string,"description"?: string,"id"?: string,"is_public"?: boolean,"name"?: string,"page_id"?: string | null,"position"?: string,"quantity"?: number,"rarity"?: string | null,"slot_cost"?: number,"slot_key"?: string | null,"types"?: (string)[],"updated_at"?: string,"updated_by"?: string | null,"uses"?: number | null,"world_id"?: string
+                    "created_at"?: string,"description"?: string,"grade"?: number | null,"id"?: string,"is_public"?: boolean,"name"?: string,"page_id"?: string | null,"position"?: string,"quantity"?: number,"rarity"?: string | null,"slot_cost"?: number,"slot_key"?: string | null,"types"?: (string)[],"updated_at"?: string,"updated_by"?: string | null,"uses"?: number | null,"world_id"?: string
                   }
                   Relationships: [
                     {
@@ -4215,6 +4215,7 @@ isOneToOne: false
 "deleted_at": string | null,
 "description": string,
 "equipped": boolean,
+"grade": number | null,
 "id": string,
 "name": string,
 "page_id": string | null,
@@ -4245,6 +4246,7 @@ isOneToOne: false
 "deleted_at": string | null,
 "description": string,
 "equipped": boolean,
+"grade": number | null,
 "id": string,
 "name": string,
 "page_id": string | null,

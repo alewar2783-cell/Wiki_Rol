@@ -4,6 +4,7 @@ import { z } from "zod";
 import { es } from "@/i18n/es";
 import type { Json } from "@/lib/database.types";
 import { MAX_COIN } from "@/lib/sheets/definition";
+import { isGrade } from "@/lib/sheets/inventory";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
 import { createSupabaseServerClient } from "@/server/supabase";
@@ -72,6 +73,7 @@ const itemPatch = z.strictObject({
   uses: z.number().int().min(0).max(1_000_000).nullable().optional(),
   types: z.array(z.string().trim().min(1).max(60)).max(40).optional(),
   rarity: z.string().trim().min(1).max(60).nullable().optional(),
+  grade: z.number().refine(isGrade).nullable().optional(),
   slot_key: z
     .string()
     .regex(/^[a-z0-9_]{1,40}$/)

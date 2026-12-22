@@ -11,6 +11,8 @@ export type SheetItem = {
   uses: number | null;
   types: string[];
   rarity: string | null;
+  /** La categoría de 1 a 10, con un decimal (3,5): solo la usan los tipos que el molde marque. */
+  grade: number | null;
   slotKey: string | null;
   slotCost: number;
   description: string;
@@ -21,12 +23,20 @@ export type IncomingItem = Pick<SheetItem, "id" | "name" | "quantity" | "types" 
   fromCharacter: string;
 };
 export type OutgoingItem = Pick<SheetItem, "id" | "name" | "quantity"> & { toCharacter: string };
+/** Las listas del molde, en el orden del GM. */
+export type ItemOptionLists = {
+  types: string[];
+  rarities: string[];
+  colors?: Record<string, string>;
+  /** Los tipos cuyos objetos llevan una categoría de 1 a 10. */
+  graded?: string[];
+};
 export type SheetInventory = {
   items: SheetItem[];
   deleted: SheetItem[];
   incoming: IncomingItem[];
   outgoing: OutgoingItem[];
-  options: { types: string[]; rarities: string[]; colors?: Record<string, string> };
+  options: ItemOptionLists;
   mates: { sheetId: string; characterName: string }[];
 };
 export type SlotUsage = {
@@ -79,6 +89,35 @@ export function panelState<T extends { id: string }>(
 /** Para quién se toma del catálogo: el GM elige la ficha; un jugador, la de su personaje activo. */
 export function catalogTakeTarget(role: string, activeSheetId: string | null): string | null {
   return role === "gm" ? "choose" : activeSheetId;
+}
+
+export const MIN_GRADE = 1;
+export const MAX_GRADE = 10;
+
+/** Una categoría válida: de 1 a 10, con un decimal como mucho (la misma regla que la base). */
+export function isGrade(value: number): boolean {
+  return value >= MIN_GRADE && value <= MAX_GRADE && Number(value.toFixed(1)) === value;
+}
+
+/** Si el objeto lleva categoría: por su tipo, o porque ya tiene una (cambiar el molde no la esconde). */
+export function takesGrade(
+  item: Pick<SheetItem, "types" | "grade">,
+  graded: readonly string[] | undefined,
+): boolean {
+  return item.grade !== null || item.types.some((type) => graded?.includes(type));
+}
+
+/** Los tipos para leer, con la categoría al lado del que la usa: «Reliquia 3,5». */
+export function typeLabels(
+  item: Pick<SheetItem, "types" | "grade">,
+  graded: readonly string[] | undefined,
+): string[] {
+  if (item.grade === null) return [...item.types];
+  const grade = String(item.grade).replace(".", ",");
+  const owner = item.types.findIndex((type) => graded?.includes(type));
+  // Sin un tipo que la use (el molde cambió), la categoría se lee igual
+  if (owner < 0) return [...item.types, grade];
+  return item.types.map((type, index) => (index === owner ? `${type} ${grade}` : type));
 }
 
 /** Una moneda o una cantidad: borrar el número deja 0, y − no baja de 0. */
@@ -136,11 +175,18 @@ export function visibleItems<T extends SheetItem | CatalogItem>(
   items: readonly T[],
   filter: ItemFilter,
   sort: ItemSort,
+  /** Las rarezas en el orden del GM (de Común a la más alta): así se ordenan, no por abecedario. */
+  rarities: readonly string[] = [],
 ): T[] {
   const search = folded(filter.search.trim());
   const sign = sort.direction === "asc" ? 1 : -1;
   const read = (item: T): string | number | null => {
     if (sort.column === "equipped") return "equipped" in item && item.equipped ? 1 : 0;
+    if (sort.column === "rarity" && item.rarity !== null) {
+      const place = rarities.indexOf(item.rarity);
+      // Una que ya no está en la lista va después de las que sí
+      return place < 0 ? rarities.length : place;
+    }
     return item[sort.column];
   };
   return items

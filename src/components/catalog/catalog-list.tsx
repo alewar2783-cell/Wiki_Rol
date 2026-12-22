@@ -5,8 +5,14 @@ import Link from "next/link";
 import { useRouter } from "@/components/panels/panel-context";
 import { type ReactNode, useState, useTransition } from "react";
 import { useItemFilters } from "@/components/character-sheet/inventory/item-filters";
+import { ItemFacts } from "@/components/character-sheet/inventory/item-facts";
 import { es } from "@/i18n/es";
-import { type CatalogItem, openItemHref } from "@/lib/sheets/inventory";
+import {
+  type CatalogItem,
+  type ItemOptionLists,
+  openItemHref,
+  typeLabels,
+} from "@/lib/sheets/inventory";
 import { parseNumberInput } from "@/lib/sheets/variables";
 import { takeCatalogItem } from "@/server/actions/inventory";
 
@@ -124,7 +130,7 @@ export function CatalogList({
   action,
 }: {
   items: CatalogItem[];
-  options: { types: string[]; rarities: string[] };
+  options: ItemOptionLists;
   /** El nombre abre el panel del objeto. */
   linked: boolean;
   toolbar: ReactNode;
@@ -192,12 +198,15 @@ export function CatalogList({
                       <SparkleIcon size={14} className="inline align-[-2px]" />
                     </span>
                   )}
+                  <ItemFacts item={item} graded={options.graded} className="pane-md:hidden" />
                 </td>
                 <td className="hidden px-1.5 py-1 tabular-nums pane-md:table-cell">
                   {item.quantity}
                 </td>
                 <td className="hidden px-1.5 py-1 tabular-nums pane-md:table-cell">{item.uses}</td>
-                <td className="hidden px-1.5 py-1 pane-md:table-cell">{item.types.join(", ")}</td>
+                <td className="hidden px-1.5 py-1 pane-md:table-cell">
+                  {typeLabels(item, options.graded).join(", ")}
+                </td>
                 <td className="hidden px-1.5 py-1 pane-md:table-cell">{item.rarity}</td>
                 {visibleToggle && <td className="px-1.5 py-1">{visibleToggle(item)}</td>}
                 {action && <td className="px-1.5 py-1">{action(item)}</td>}

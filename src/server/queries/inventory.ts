@@ -24,7 +24,7 @@ export async function getCatalogItems(worldId: string): Promise<CatalogItem[]> {
     supabase
       .from("world_items")
       .select(
-        "id, name, quantity, uses, types, rarity, slot_key, slot_cost, description, page_id, position, is_public",
+        "id, name, quantity, uses, types, rarity, grade, slot_key, slot_cost, description, page_id, position, is_public",
       )
       .eq("world_id", worldId)
       .order("position")
@@ -38,6 +38,7 @@ export async function getCatalogItems(worldId: string): Promise<CatalogItem[]> {
     uses: row.uses,
     types: row.types,
     rarity: row.rarity,
+    grade: row.grade,
     slotKey: row.slot_key,
     slotCost: row.slot_cost,
     description: row.description,

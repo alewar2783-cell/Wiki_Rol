@@ -203,6 +203,8 @@ const itemOptionsSchema = z.strictObject({
   rarities: z.array(itemOption).max(40),
   /** Nombre de la opción -> color del tema (ver `option-colors.ts`). Opcional: sin color se ve neutra. */
   colors: z.record(itemOption, z.enum(ITEM_OPTION_COLORS)).optional(),
+  /** Los tipos cuyos objetos llevan una categoría de 1 a 10 (en el mundo del dueño, las reliquias). */
+  graded: z.array(itemOption).max(40).optional(),
 });
 export type ItemOptions = z.infer<typeof itemOptionsSchema>;
 

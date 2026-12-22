@@ -12,6 +12,7 @@ const item = (id: string, name: string, patch: Partial<SheetItem> = {}): SheetIt
   uses: null,
   types: [],
   rarity: null,
+  grade: null,
   slotKey: null,
   slotCost: 1,
   description: "",

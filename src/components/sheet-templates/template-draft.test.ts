@@ -11,6 +11,7 @@ import {
   setAbilityCategories,
   setItemOptionColor,
   setItemOptions,
+  toggleGradedType,
   setStatusEffects,
   withNegative,
   withCoinValue,
@@ -188,6 +189,19 @@ describe("inventario", () => {
     expect(kept.itemOptions?.colors).toEqual({ Poli: "accent" });
     const removed = setItemOptions(painted, { types: ["Arma"], rarities: [] });
     expect(removed.itemOptions?.colors).toBeUndefined();
+  });
+
+  it("toggleGradedType marca y desmarca; un tipo borrado deja de llevar categoría", () => {
+    const base = setItemOptions(draft, { types: ["Arma", "Reliquia"], rarities: [] });
+    const marked = toggleGradedType(base, "Reliquia");
+    expect(marked.itemOptions?.graded).toEqual(["Reliquia"]);
+    expect(toggleGradedType(marked, "Reliquia").itemOptions).toEqual(base.itemOptions);
+    expect(
+      setItemOptions(marked, { types: ["Arma"], rarities: [] }).itemOptions?.graded,
+    ).toBeUndefined();
+    expect(
+      setItemOptions(marked, { types: ["Reliquia"], rarities: ["Raro"] }).itemOptions?.graded,
+    ).toEqual(["Reliquia"]);
   });
 
   it("addObjectsModule agrega objetos con grupo inventario, una sola vez", () => {

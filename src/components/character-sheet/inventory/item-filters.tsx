@@ -4,6 +4,7 @@ import { MagnifyingGlassIcon } from "@/components/icons/magnifying-glass";
 import { type ReactNode, useState } from "react";
 import { es } from "@/i18n/es";
 import {
+  type ItemOptionLists,
   type CatalogItem,
   type ItemSort,
   type SheetItem,
@@ -15,12 +16,14 @@ import { Segmented } from "../fold-section";
 // Búsqueda, filtros y orden de una lista de objetos. No se recuerdan: al volver, se ve todo.
 
 function union(listed: readonly string[], present: readonly string[]): string[] {
-  return [...new Set([...listed, ...present])].sort((a, b) => a.localeCompare(b, "es"));
+  // En el orden del GM; lo que ya no está en la lista, al final y por abecedario
+  const extra = [...present].sort((a, b) => a.localeCompare(b, "es"));
+  return [...new Set([...listed, ...extra])];
 }
 
 export function useItemFilters<T extends SheetItem | CatalogItem>(
   items: readonly T[],
-  options: { types: string[]; rarities: string[] },
+  options: ItemOptionLists,
   withEquipped = false,
   /** Más botones, al lado de los filtros. */
   extra: ReactNode = null,
@@ -144,6 +147,7 @@ export function useItemFilters<T extends SheetItem | CatalogItem>(
       items,
       { search, type, rarity, equippedOnly: where === "equipped" },
       sort,
+      options.rarities,
     ).filter((item) => where !== "bag" || !("equipped" in item) || !item.equipped),
     bar,
     sortable,

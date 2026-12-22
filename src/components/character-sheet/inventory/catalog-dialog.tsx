@@ -4,7 +4,7 @@ import { XIcon } from "@/components/icons/x";
 import { useEffect, useState } from "react";
 import { CatalogList, TakeForm } from "@/components/catalog/catalog-list";
 import { es } from "@/i18n/es";
-import type { CatalogItem } from "@/lib/sheets/inventory";
+import type { ItemOptionLists, CatalogItem } from "@/lib/sheets/inventory";
 
 /** "Del catálogo" en la pestaña Inventario: la misma lista, para tomar a esta ficha. */
 export function CatalogDialog({
@@ -16,7 +16,7 @@ export function CatalogDialog({
   worldSlug: string;
   sheetId: string;
   items: CatalogItem[];
-  options: { types: string[]; rarities: string[] };
+  options: ItemOptionLists;
 }) {
   const t = es.inventory.catalog;
   const [open, setOpen] = useState(false);

@@ -2,14 +2,29 @@
 
 import { type ReactNode, useState } from "react";
 import { es } from "@/i18n/es";
-import { atLeastZero, type SheetItem } from "@/lib/sheets/inventory";
+import {
+  atLeastZero,
+  isGrade,
+  type ItemOptionLists,
+  type SheetItem,
+  takesGrade,
+  typeLabels,
+} from "@/lib/sheets/inventory";
 import { NumberBox, TextBox } from "../sheet-field";
 
 // Los datos de un objeto, editables en el lugar. Sirve para una ficha y para el catálogo.
 
 export type ItemFormValues = Pick<
   SheetItem,
-  "name" | "quantity" | "uses" | "types" | "rarity" | "slotKey" | "slotCost" | "description"
+  | "name"
+  | "quantity"
+  | "uses"
+  | "types"
+  | "rarity"
+  | "grade"
+  | "slotKey"
+  | "slotCost"
+  | "description"
 >;
 
 const input = "border-wiki-border bg-wiki-bg rounded-wiki min-w-0 border px-1.5 py-0.5 text-sm";
@@ -32,7 +47,7 @@ export function ItemForm({
   errors,
 }: {
   item: ItemFormValues;
-  options: { types: string[]; rarities: string[] };
+  options: ItemOptionLists;
   /** Los espacios a los que puede ir. */
   slots: { key: string; label: string }[];
   canEdit: boolean;
@@ -41,6 +56,7 @@ export function ItemForm({
 }) {
   const t = es.inventory.form;
   const [badNumber, setBadNumber] = useState(false);
+  const [badGrade, setBadGrade] = useState(false);
   const number = (commit: (value: number | null) => void) => ({
     disabled: false,
     min: 0,
@@ -65,7 +81,9 @@ export function ItemForm({
             <span className="tabular-nums">{item.uses}</span>
           </Row>
         )}
-        {item.types.length > 0 && <Row label={t.types}>{item.types.join(", ")}</Row>}
+        {item.types.length > 0 && (
+          <Row label={t.types}>{typeLabels(item, options.graded).join(", ")}</Row>
+        )}
         {item.rarity && <Row label={t.rarity}>{item.rarity}</Row>}
         {slot && (
           <Row label={t.slot}>
@@ -143,6 +161,26 @@ export function ItemForm({
           ))}
         </select>
       </Row>
+      {takesGrade(item, options.graded) && (
+        <Row label={t.grade}>
+          <NumberBox
+            label={t.grade}
+            value={item.grade}
+            disabled={false}
+            onCommit={(value) => {
+              const ok = value === null || isGrade(value);
+              setBadGrade(!ok);
+              if (ok) onChange({ grade: value });
+            }}
+            onInvalid={() => setBadGrade(true)}
+          />
+        </Row>
+      )}
+      {badGrade && (
+        <p role="alert" className="text-wiki-danger text-xs">
+          {t.badGrade}
+        </p>
+      )}
       <Row label={t.slot}>
         <select
           aria-label={t.slot}

@@ -11,8 +11,10 @@ import { es } from "@/i18n/es";
 import {
   atLeastZero,
   type CatalogItem,
+  type ItemOptionLists,
   openItemHref,
   type SheetItem,
+  typeLabels,
 } from "@/lib/sheets/inventory";
 import type { SheetModule } from "@/lib/sheets/variables";
 import { createSheetItem, type InventoryOutcome } from "@/server/actions/inventory";
@@ -22,6 +24,7 @@ import { itemHasEffects } from "../effects/effect-lines-model";
 import { useSheetLayout } from "../use-sheet-layout";
 import { SectionHeading, Segmented } from "../fold-section";
 import { sheetCard } from "../look";
+import { ItemFacts } from "./item-facts";
 import { ColumnGrip, useColumnWidths } from "./column-widths";
 import { CatalogDialog } from "./catalog-dialog";
 import type { ItemChange } from "./item-changes";
@@ -124,7 +127,7 @@ export function ItemsTable({
   sheetId: string;
   module: SheetModule;
   items: SheetItem[];
-  options: { types: string[]; rarities: string[] };
+  options: ItemOptionLists;
   /** Lo que se puede tomar del catálogo. */
   catalog: CatalogItem[];
   context: ModuleContext;
@@ -300,7 +303,7 @@ export function ItemsTable({
                         item.uses
                       )}
                     </td>
-                    <td className={cell}>{item.types.join(", ")}</td>
+                    <td className={cell}>{typeLabels(item, options.graded).join(", ")}</td>
                     <td className={cell}>{item.rarity}</td>
                     <td
                       title={item.description.trim() || undefined}
@@ -322,7 +325,10 @@ export function ItemsTable({
                 }`}
               >
                 {equip(item)}
-                <span className="min-w-0 flex-1">{name(item)}</span>
+                <span className="min-w-0 flex-1">
+                  {name(item)}
+                  <ItemFacts item={item} graded={options.graded} />
+                </span>
                 {canEdit ? (
                   <span className="flex items-center gap-1">
                     <Stepper
