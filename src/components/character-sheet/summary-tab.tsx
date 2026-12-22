@@ -10,7 +10,7 @@ import { ShieldCheckIcon } from "@/components/icons/shield-check";
 import { SparkleIcon } from "@/components/icons/sparkle";
 import { UsersThreeIcon } from "@/components/icons/users-three";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { es } from "@/i18n/es";
 import type { IconComponent } from "@/components/icons/icon";
 import { equipmentRows, shortText } from "@/lib/sheets/equipment";
@@ -22,6 +22,9 @@ import type { GalleryImage } from "./info-tab";
 import type { ModuleContext } from "./sheet-module";
 import { showSheetTab } from "./sheet-tabs";
 import { useSheetLayout } from "./use-sheet-layout";
+
+/** Cuántas filas de lo equipado se ven antes de «Ver los N». */
+const QUICK_GEAR = 4;
 
 // El Resumen, como en el diseño aprobado: las secciones como tarjetas con la primera imagen de su
 // página (sin imagen, un degradado del tema con el ícono grande), lo equipado con lo que hace y notas rápidas de las
@@ -123,6 +126,7 @@ export function SheetSummary({
   const t = es.sheets.summary;
   const layout = useSheetLayout(sheetId);
   const compact = layout.compact("summary");
+  const [allGear, setAllGear] = useState(false);
   const card = `bg-wiki-canvas wiki-shadow flex flex-col overflow-hidden rounded-[var(--wiki-radius-panel)] text-left transition-transform hover:-translate-y-0.5`;
   const cards: ReactNode[] = sections.map(({ tab, label, note }) => (
     <button key={tab} type="button" onClick={() => showSheetTab(sheetId, tab)} className={card}>
@@ -136,7 +140,8 @@ export function SheetSummary({
       />
     </button>
   ));
-  const rows = context.effects ? equipmentRows(equipped, context.liveLines) : [];
+  const allRows = context.effects ? equipmentRows(equipped, context.liveLines) : [];
+  const rows = allGear ? allRows : allRows.slice(0, QUICK_GEAR);
   const quick = noteAbilities.filter((ability) => ability.lines.length > 0).slice(0, 12);
   return (
     <div className="flex flex-col gap-[26px]">
@@ -169,9 +174,9 @@ export function SheetSummary({
         <FoldSection
           sheetId={sheetId}
           foldKey="summary:equipment"
-          title={es.inventory.equipmentEffects}
+          title={t.quickGear}
           icon={<ShieldCheckIcon size={20} aria-hidden />}
-          count={rows.length > 0 ? t.equippedCount(rows.length) : undefined}
+          count={allRows.length > 0 ? t.equippedCount(allRows.length) : undefined}
           actions={
             <button
               type="button"
@@ -186,12 +191,12 @@ export function SheetSummary({
             {rows.length === 0 ? (
               <p className="text-wiki-muted px-3 py-2.5 text-sm">{es.inventory.noEquipment}</p>
             ) : (
-              <table className="w-full border-collapse text-[13.5px]">
+              <table className="w-full border-collapse text-[12.5px]">
                 <thead>
-                  <tr className="text-wiki-muted border-wiki-hover border-b text-left text-[11px] tracking-[.08em] uppercase">
-                    <th className="px-2.5 py-1.5 font-bold">{t.columns.item}</th>
-                    <th className="px-2.5 py-1.5 font-bold">{t.columns.slot}</th>
-                    <th className="px-2.5 py-1.5 font-bold">{t.columns.effect}</th>
+                  <tr className="text-wiki-muted border-wiki-hover border-b text-left text-[10.5px] tracking-[.08em] uppercase">
+                    <th className="px-2.5 py-1 font-bold">{t.columns.item}</th>
+                    <th className="px-2.5 py-1 font-bold">{t.columns.slot}</th>
+                    <th className="px-2.5 py-1 font-bold">{t.columns.effect}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -202,7 +207,7 @@ export function SheetSummary({
                         key={row.itemId}
                         className="border-wiki-hover hover:bg-wiki-hover border-b last:border-b-0"
                       >
-                        <td className="px-2.5 py-[7px] font-semibold">
+                        <td className="px-2.5 py-[5px] font-semibold">
                           <Link
                             href={openItemHref(row.itemId)}
                             scroll={false}
@@ -219,10 +224,10 @@ export function SheetSummary({
                             />
                           )}
                         </td>
-                        <td className="text-wiki-muted px-2.5 py-[7px]">
+                        <td className="text-wiki-muted px-2.5 py-[5px]">
                           {(item?.slotKey && slotLabels[item.slotKey]) || "—"}
                         </td>
-                        <td className="text-wiki-success px-2.5 py-[7px]">
+                        <td className="text-wiki-success px-2.5 py-[5px]">
                           {row.description ? shortText(row.description, 90).text : "—"}
                         </td>
                       </tr>
@@ -230,6 +235,15 @@ export function SheetSummary({
                   })}
                 </tbody>
               </table>
+            )}
+            {allRows.length > QUICK_GEAR && (
+              <button
+                type="button"
+                onClick={() => setAllGear(!allGear)}
+                className="text-wiki-link px-2.5 py-1.5 text-xs font-semibold hover:underline"
+              >
+                {allGear ? t.fewerGear : t.allGear(allRows.length)}
+              </button>
             )}
           </div>
         </FoldSection>

@@ -509,14 +509,14 @@ isOneToOne: false
                   ]
                 },"characters": {
                   Row: {
-                    "created_at": string,"id": string,"name": string,"player_user_id": string | null,"portrait_asset_id": string | null,"status": Database["public"]['Enums']["character_status"],"updated_at": string,"world_id": string
+                    "cover_asset_id": string | null,"created_at": string,"id": string,"name": string,"player_user_id": string | null,"portrait_asset_id": string | null,"status": Database["public"]['Enums']["character_status"],"updated_at": string,"world_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"name": string,"player_user_id"?: string | null,"portrait_asset_id"?: string | null,"status"?: Database["public"]['Enums']["character_status"],"updated_at"?: string,"world_id": string
+                    "cover_asset_id"?: string | null,"created_at"?: string,"id"?: string,"name": string,"player_user_id"?: string | null,"portrait_asset_id"?: string | null,"status"?: Database["public"]['Enums']["character_status"],"updated_at"?: string,"world_id": string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"name"?: string,"player_user_id"?: string | null,"portrait_asset_id"?: string | null,"status"?: Database["public"]['Enums']["character_status"],"updated_at"?: string,"world_id"?: string
+                    "cover_asset_id"?: string | null,"created_at"?: string,"id"?: string,"name"?: string,"player_user_id"?: string | null,"portrait_asset_id"?: string | null,"status"?: Database["public"]['Enums']["character_status"],"updated_at"?: string,"world_id"?: string
                   }
                   Relationships: [
                     {
@@ -1981,14 +1981,14 @@ isOneToOne: false
                   ]
                 },"sheet_abilities": {
                   Row: {
-                    "catalog_ability_id": string | null,"category": string | null,"combat": Json | null,"costs": NonNullable<Json>,"created_at": string,"deleted_at": string | null,"description": string,"id": string,"is_active": boolean,"is_hidden": boolean,"level": number | null,"name": string,"notify": string,"page_id": string | null,"position": string,"range_text": string | null,"recovery": string,"sheet_id": string,"starred": boolean,"updated_at": string,"updated_by": string | null,"use_kind": string | null,"use_mode": string,"use_name": string | null,"use_rounds": number | null,"uses_current": number | null,"uses_max": number | null,"world_id": string,"sheet_ability_assert_live": undefined | null
+                    "catalog_ability_id": string | null,"category": string | null,"combat": Json | null,"costs": NonNullable<Json>,"created_at": string,"deleted_at": string | null,"description": string,"id": string,"is_active": boolean,"is_hidden": boolean,"level": number | null,"name": string,"nature": string | null,"notify": string,"page_id": string | null,"position": string,"range_text": string | null,"recovery": string,"sheet_id": string,"starred": boolean,"updated_at": string,"updated_by": string | null,"use_kind": string | null,"use_mode": string,"use_name": string | null,"use_rounds": number | null,"uses_current": number | null,"uses_max": number | null,"world_id": string,"sheet_ability_assert_live": undefined | null
                   }
                   ComputedFields: "sheet_ability_assert_live"
                   Insert: {
-                    "catalog_ability_id"?: string | null,"category"?: string | null,"combat"?: Json | null,"costs"?: NonNullable<Json>,"created_at"?: string,"deleted_at"?: string | null,"description"?: string,"id"?: string,"is_active"?: boolean,"is_hidden"?: boolean,"level"?: number | null,"name": string,"notify"?: string,"page_id"?: string | null,"position"?: string,"range_text"?: string | null,"recovery"?: string,"sheet_id": string,"starred"?: boolean,"updated_at"?: string,"updated_by"?: string | null,"use_kind"?: string | null,"use_mode"?: string,"use_name"?: string | null,"use_rounds"?: number | null,"uses_current"?: number | null,"uses_max"?: number | null,"world_id": string
+                    "catalog_ability_id"?: string | null,"category"?: string | null,"combat"?: Json | null,"costs"?: NonNullable<Json>,"created_at"?: string,"deleted_at"?: string | null,"description"?: string,"id"?: string,"is_active"?: boolean,"is_hidden"?: boolean,"level"?: number | null,"name": string,"nature"?: string | null,"notify"?: string,"page_id"?: string | null,"position"?: string,"range_text"?: string | null,"recovery"?: string,"sheet_id": string,"starred"?: boolean,"updated_at"?: string,"updated_by"?: string | null,"use_kind"?: string | null,"use_mode"?: string,"use_name"?: string | null,"use_rounds"?: number | null,"uses_current"?: number | null,"uses_max"?: number | null,"world_id": string
                   }
                   Update: {
-                    "catalog_ability_id"?: string | null,"category"?: string | null,"combat"?: Json | null,"costs"?: NonNullable<Json>,"created_at"?: string,"deleted_at"?: string | null,"description"?: string,"id"?: string,"is_active"?: boolean,"is_hidden"?: boolean,"level"?: number | null,"name"?: string,"notify"?: string,"page_id"?: string | null,"position"?: string,"range_text"?: string | null,"recovery"?: string,"sheet_id"?: string,"starred"?: boolean,"updated_at"?: string,"updated_by"?: string | null,"use_kind"?: string | null,"use_mode"?: string,"use_name"?: string | null,"use_rounds"?: number | null,"uses_current"?: number | null,"uses_max"?: number | null,"world_id"?: string
+                    "catalog_ability_id"?: string | null,"category"?: string | null,"combat"?: Json | null,"costs"?: NonNullable<Json>,"created_at"?: string,"deleted_at"?: string | null,"description"?: string,"id"?: string,"is_active"?: boolean,"is_hidden"?: boolean,"level"?: number | null,"name"?: string,"nature"?: string | null,"notify"?: string,"page_id"?: string | null,"position"?: string,"range_text"?: string | null,"recovery"?: string,"sheet_id"?: string,"starred"?: boolean,"updated_at"?: string,"updated_by"?: string | null,"use_kind"?: string | null,"use_mode"?: string,"use_name"?: string | null,"use_rounds"?: number | null,"uses_current"?: number | null,"uses_max"?: number | null,"world_id"?: string
                   }
                   Relationships: [
                     {
@@ -2774,6 +2774,12 @@ isOneToOne: false
 "delete_catalog_item":
 { Args: { "p_id": string }; Returns: undefined
                            },
+"delete_page_layer":
+{ Args: { "p_layer_id": string }; Returns: undefined
+                           },
+"delete_page_note":
+{ Args: { "p_note_id": string }; Returns: undefined
+                           },
 "delete_manual_link":
 { Args: { "p_link_id": number }; Returns: undefined
                            },
@@ -2935,6 +2941,12 @@ isOneToOne: false
 { Args: { "p_as_participation"?: string,"p_sheet_id": string }; Returns: Json
                            },
 "get_page_anchors":
+{ Args: { "p_as_participation"?: string,"p_page_id": string,"p_world_id": string }; Returns: Json
+                           },
+"get_page_layers":
+{ Args: { "p_as_participation"?: string,"p_page_id": string,"p_world_id": string }; Returns: Json
+                           },
+"get_page_notes":
 { Args: { "p_as_participation"?: string,"p_page_id": string,"p_world_id": string }; Returns: Json
                            },
 "get_page_backlinks":
@@ -3539,6 +3551,12 @@ isOneToOne: false
 "save_calendar":
 { Args: { "p_config": Json,"p_epoch_day": number,"p_id": string,"p_moons": Json,"p_name": string,"p_world_id": string }; Returns: string
                            },
+"save_page_layer":
+{ Args: { "p_body": string,"p_page_id": string,"p_scope": string,"p_scope_id": string,"p_visibility"?: Database["public"]['Enums']["visibility_level"],"p_visible_to"?: (string)[] }; Returns: string
+                           },
+"save_page_note":
+{ Args: { "p_body": string,"p_note_id"?: string,"p_page_id": string,"p_shared_with"?: (string)[] }; Returns: string
+                           },
 "save_item_to_catalog":
 { Args: { "p_item_id": string }; Returns: string
                            },
@@ -3586,6 +3604,12 @@ isOneToOne: false
 "set_cell_values":
 { Args: { "p_page_ids": (string)[],"p_property_id": string,"p_value": Json }; Returns: number
                            },
+"world_bar_labels":
+{ Args: { "p_world_id": string }; Returns: { "label": string,"uses": number }[]
+                           },
+"set_character_cover":
+{ Args: { "p_asset_id": string,"p_character_id": string }; Returns: undefined
+                           },
 "set_character_portrait":
 { Args: { "p_asset_id": string,"p_character_id": string }; Returns: undefined
                            },
@@ -3621,6 +3645,9 @@ isOneToOne: false
                            },
 "set_sheet_ability_hidden":
 { Args: { "p_hidden": boolean,"p_id": string }; Returns: undefined
+                           },
+"set_sheet_ability_nature":
+{ Args: { "p_id": string,"p_nature": string }; Returns: undefined
                            },
 "set_sheet_effect_recipe":
 { Args: { "p_recipe": Json,"p_sheet_id": string }; Returns: undefined

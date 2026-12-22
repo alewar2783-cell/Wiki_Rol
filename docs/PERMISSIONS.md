@@ -59,6 +59,8 @@
 | Mapas: pines, capas | ✅ | Ver lo visible (❓ M-04 pines propios) | ❌ |
 | Grafo de conexiones (F10a): ver la pantalla «Grafo» y el panel «Conexiones» | ✅ (todo lo no borrado; con «Ver como…», lo del jugador simulado) | ✅ (solo lo que ve; sin editar) | ❌ |
 | Grafo (F10b): crear, editar, revelar y borrar conexiones manuales; fijar y soltar nodos | ✅ (con «Ver como…» no hay herramientas y las acciones se rechazan) | ❌ | ❌ |
+| Capas de un NPC (campaña / partida): crear, editar, revelar y quitar | ✅ (con «Ver como…» se rechaza) | ❌ | ❌ |
+| Ver las capas de una página; escribir notas propias y compartirlas con su mesa | ✅ todas las capas y todas las notas | ✅ solo las capas reveladas a **sus** partidas; notas propias y las que le compartieron (ver §3.13) | ❌ |
 | Anclas y tableros (rediseño, puntos 4 y 5): crear, mover, conectar, revelar y quitar | ✅ (con «Ver como…» las acciones se rechazan) | ❌ (solo lee lo que ve; ver §3.12) | ❌ |
 | Mazmorras (etapa 1): ver la sección «Mazmorras» y leer o escribir `dungeons`, `dungeon_floors`, `dungeon_rooms`, `dungeon_doors` y `dungeon_pins` (salas, puertas, pines, notas del GM), y generar pisos o el contenido de una sala | ✅ (con «Ver como…» recibe 404, ver §8) | ❌ (ni la entrada del menú ni una sola fila: 404 en las pantallas) | ❌ |
 | Simulador de combate (parte 1): ver la pantalla «Simulador» y su entrada del menú, y elegir el sistema de combate y el mapa de stats en Ajustes (`set_world_combat_settings`) | ✅ (solo con un sistema elegido; con «Ver como…» recibe 404, ver §8) | ❌ (ni la entrada del menú ni la pantalla: 404) | ❌ |
@@ -295,6 +297,14 @@ El simulador **no guarda nada**: corre en el navegador sobre copias de las ficha
 - **`map_id` sin clave foránea** (no se toca `maps`): se valida al insertar y las lecturas omiten lo que ya no existe.
 - **Referencian, no copian:** quitar un nodo o un ancla nunca borra lo referenciado.
 
+### 3.13 Capas de un NPC y notas de jugador
+
+- **Capas (`page_layers`):** una página tiene su base (la propia página) y, aparte, capas de **campaña** (la ven las partidas de esa campaña) y de **partida** (una sola mesa; `playthrough_id` no se puede cambiar). Nacen `gm`. Su visibilidad efectiva es `combine(combine(página, alcance de la capa), propia)`: «a todos» en una capa de partida solo llega a quienes juegan en esa partida, y revelar a un jugador guarda **participaciones** de ese alcance (otra partida da `42501`). Un grupo no es audiencia. Alguien que entra a la partida hereda lo que su mesa ya sabía (disparador de `participations`). Una página oculta esconde todas sus capas.
+- **Lectura:** RLS con `can_see`, y la pantalla lee por `get_page_layers` (`security definer`), que al jugador le da solo las capas que ve, `revealedToMeOnly` y `knownByActive`, nunca `visible_to` (F-21); al GM, además, `manage`. Página oculta o inexistente: `null` igual. Sin contadores ni huecos.
+- **Escritura:** solo `save_page_layer` y `delete_page_layer` (GM, `42501` si no); la tabla no tiene permisos de escritura. La acción además rechaza «Ver como…».
+- **Notas (`page_player_notes`):** de una participación (la activa) y su partida; `shared_with` son participaciones **de esa misma partida** (otra partida o la propia: `42501`). Las ve su autor, quienes las reciben y el GM (todas); si la página deja de verse, no salen. Se escriben con `save_page_note` y se borran con `delete_page_note` (autor o GM, que no edita). El compañero recibe nombre del autor y de los destinatarios (misma mesa, W-06).
+- **Pendiente:** aviso al compartir, búsqueda sobre capas, y capas con bloques (hoy son texto). Tests: `supabase/tests/page_layers.test.sql`; canario `CANARIO-capa-arena` en el seed.
+
 ## 4. Jerarquía de páginas (S-01)
 
 - Cada página tiene **visibilidad propia**, independiente de su carpeta/página padre. Como todo nace oculto (R-06), en la práctica todo está oculto hasta que el GM revela una página concreta.
@@ -433,6 +443,7 @@ El simulador **no guarda nada**: corre en el navegador sobre copias de las ficha
 | F-32 | **Mazmorras**: datos del GM (salas, notas, pines) y el `dungeon_id` del bloque | Las tablas son solo del GM (RLS); un jugador solo recibe lo que devuelven `get_player_dungeon` y `list_player_dungeons` (lo revelado a su partida) y las demás pantallas dan 404. El bloque «Mazmorra» solo lo inserta el GM y a un jugador le dice «Mazmorra no disponible» sin traer ningún dato; el único dato que viaja con la página es el uuid de la mazmorra (aceptado). Canario `CANARIO-mazmorra`. §3.10. |
 | F-33 | **Simulador de combate**: la pantalla y la configuración del sistema | Solo el GM: 404 en la pantalla (también con «Ver como…» o con el sistema en «Ninguno») y sin entrada en el menú; `set_world_combat_settings` rechaza a cualquiera que no sea el GM. No guarda nada en fichas ni en el Registro de tiradas. §3.11. |
 | F-34 | **Luna secreta** de un calendario | Tabla aparte con RLS por fila; `get_calendars` la omite para quien no actúa como GM. Canario: la luna secreta del seed lleva `CANARIO-`. |
+| F-35 | **Capas de NPC y notas de jugador** | Una capa de partida nunca llega a otra mesa (alcance en la visibilidad efectiva); las notas solo a su autor, a quienes las reciben y al GM; `visible_to` nunca viaja al jugador; sin contadores. Canario: `CANARIO-capa-arena` del seed. §3.13. |
 
 ---
 

@@ -4,6 +4,7 @@ import { DiceFiveIcon } from "@/components/icons/dice-five";
 import { EyeSlashIcon } from "@/components/icons/eye-slash";
 import { HeartFillIcon } from "@/components/icons/heart-fill";
 import { LightningFillIcon } from "@/components/icons/lightning-fill";
+import { CaretDownIcon } from "@/components/icons/caret-down";
 import { LockSimpleIcon } from "@/components/icons/lock-simple";
 import { MinusIcon } from "@/components/icons/minus";
 import { PencilSimpleIcon } from "@/components/icons/pencil-simple";
@@ -439,13 +440,35 @@ function ResourceControl({
   const Icon = tone === "hp" ? HeartFillIcon : tone === "mp" ? LightningFillIcon : null;
   const bare =
     "rounded-wiki border border-transparent bg-transparent px-1 tabular-nums hover:border-wiki-border focus:border-wiki-focus";
+  // Compacta: el nombre, el número y la barra; tocar el nombre abre sumar y restar
+  const [open, setOpen] = useState(false);
+  const name = (
+    <>
+      {Icon && <Icon size={18} aria-hidden style={{ color: TONE_COLOR[tone] }} />}
+      <span className="truncate">{field.label}</span>
+    </>
+  );
   return (
     <div className="flex w-full flex-col gap-[5px]">
       <div className="flex items-center justify-between gap-2">
-        <span className="flex min-w-0 items-center gap-1.5 text-sm font-semibold">
-          {Icon && <Icon size={18} aria-hidden style={{ color: TONE_COLOR[tone] }} />}
-          <span className="truncate">{field.label}</span>
-        </span>
+        {canEdit ? (
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-label={es.sheets.resourceOpen(field.label)}
+            onClick={() => setOpen(!open)}
+            className="hover:text-wiki-link flex min-w-0 items-center gap-1.5 text-sm font-semibold"
+          >
+            {name}
+            <CaretDownIcon
+              size={12}
+              aria-hidden
+              className={`text-wiki-muted shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
+            />
+          </button>
+        ) : (
+          <span className="flex min-w-0 items-center gap-1.5 text-sm font-semibold">{name}</span>
+        )}
         {canEdit ? (
           <span className="flex items-baseline gap-0.5 tabular-nums">
             <NumberBox
@@ -499,7 +522,7 @@ function ResourceControl({
       {way === "bar" && limit > 0 && (
         <ResourceBar label={field.label} current={current ?? 0} limit={limit} tone={tone} />
       )}
-      {canEdit && (
+      {canEdit && open && (
         <ResourceDelta
           label={field.label}
           current={current}
@@ -645,6 +668,7 @@ export function SheetFieldView({
   statusEffects,
   layoutId = null,
   stacked = false,
+  showTools = true,
 }: {
   field: SheetField;
   display: FieldDisplay;
@@ -667,13 +691,15 @@ export function SheetFieldView({
   layoutId?: string | null;
   /** En una tarjeta: el nombre arriba, chico, y el valor abajo, grande. */
   stacked?: boolean;
+  /** Los ajustes del campo (nombre, fórmula, ocultar): solo al acomodar la ficha. */
+  showTools?: boolean;
 }) {
   const invalid = () => actions.onError(field.id, es.sheets.errors.invalid);
   // El dueño cambia lo propio; lo del molde, solo el GM
   const canManage = canEdit && (isGm || field.origin === "player");
   // Los efectos de un estado también los suma el dueño, aunque el estado sea del molde
   const tools =
-    canEdit && (canManage || isGm || statusEffects) ? (
+    showTools && canEdit && (canManage || isGm || statusEffects) ? (
       <FieldTools
         field={field}
         isGm={isGm}
@@ -725,6 +751,15 @@ export function SheetFieldView({
               </span>
             )}
             {unit && <span className="text-wiki-muted text-xs font-normal">{unit}</span>}
+            {canEdit && overridden && (
+              <button
+                type="button"
+                onClick={() => actions.onChange(field.id, { override: null })}
+                className="text-wiki-link shrink-0 text-xs font-normal hover:underline"
+              >
+                {es.sheets.removeOverride}
+              </button>
+            )}
           </span>
         );
       }
@@ -951,7 +986,7 @@ export function SheetFieldView({
       <div className="flex flex-col gap-1">
         <div className="flex min-h-6 items-center justify-between gap-1">
           <span className="text-wiki-muted flex min-w-0 items-center gap-1 text-[10.5px] font-bold tracking-[.08em] uppercase">
-            <span className="truncate">{field.label}</span>
+            <span className="line-clamp-2 break-words">{field.label}</span>
             {field.isHidden && <EyeSlashIcon size={12} aria-label={es.sheets.hidden} />}
           </span>
           <span className="flex shrink-0 items-center">
