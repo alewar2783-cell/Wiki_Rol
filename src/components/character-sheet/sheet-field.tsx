@@ -382,7 +382,7 @@ function ResourceDelta({
               aria-label={t.editShortcuts(label)}
               title={t.editShortcuts(label)}
               onClick={() => setEditing(shortcuts.map(shortcutText).join(", "))}
-              className={`${iconButton} grid size-[26px] place-items-center`}
+              className={`${iconButton} grid size-[26px] place-items-center pointer-coarse:size-11`}
             >
               <PencilSimpleIcon size={15} aria-hidden />
             </button>
@@ -477,7 +477,7 @@ function ResourceControl({
             aria-expanded={open}
             aria-label={es.sheets.resourceOpen(field.label)}
             onClick={toggle}
-            className="hover:text-wiki-link flex min-w-0 items-center gap-1.5 text-sm font-semibold"
+            className="hover:text-wiki-link flex min-w-0 items-center gap-1.5 text-sm font-semibold pointer-coarse:min-h-11"
           >
             {name}
             <CaretDownIcon

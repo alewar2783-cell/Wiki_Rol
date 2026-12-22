@@ -456,3 +456,41 @@ export async function revealToCurrent(gm: Page) {
   await expect(gm.getByText("Ya está revelada a Los Lobos")).toBeVisible();
   await gm.keyboard.press("Escape");
 }
+
+// --- El panel de una habilidad o de un objeto: abre para leer --------------------------------------------
+
+/** Pasa el panel a «Editar» (lo recién creado ya se abre así). */
+export async function editData(panel: Locator) {
+  const edit = panel.getByRole("button", { name: "Editar", exact: true });
+  await edit
+    .or(panel.getByRole("button", { name: "Listo", exact: true }))
+    .first()
+    .waitFor();
+  if (await edit.isVisible()) await edit.click();
+}
+
+/** Despliega una parte de la edición («Costo, usos y avisos», «Efectos», «Bonos a la ficha (opcional)»). */
+export async function openPart(panel: Locator, title: string) {
+  await editData(panel);
+  const part = panel.locator("details").filter({
+    has: panel.page().locator("summary").getByText(title, { exact: true }),
+  });
+  if ((await part.first().getAttribute("open")) === null)
+    await part.first().locator("summary").first().click();
+}
+
+/** La pastilla de un efecto temporal en «Efectos de estado»; dice cuánto le queda («3 t»). */
+export const tempChip = (page: Page, name: string) =>
+  page
+    .getByRole("region", { name: "Efectos de estado" })
+    .getByRole("button", { name: new RegExp(`^Cambiar ${name} \\(`) });
+
+/** Quita un efecto temporal que está corriendo: tocar su pastilla y el tacho. */
+export async function removeTemp(page: Page, name: string) {
+  const zone = page.getByRole("region", { name: "Efectos de estado" });
+  await tempChip(page, name).first().click();
+  await zone
+    .getByRole("group", { name: `Efecto ${name}` })
+    .getByRole("button", { name: `Quitar ${name}` })
+    .click();
+}

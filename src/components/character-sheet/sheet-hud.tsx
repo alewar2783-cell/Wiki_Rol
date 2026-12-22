@@ -218,6 +218,7 @@ export function SheetHud({
         {imagePicker && !compactHead && (
           <div className="absolute top-0 right-0 z-[3] md:top-3">
             <SheetImagePicker
+              worldId={sheet.worldId}
               worldSlug={worldSlug}
               data={imagePicker}
               buttonClass="btn btn-sm bg-wiki-glass-strong"

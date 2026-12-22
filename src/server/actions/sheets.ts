@@ -63,13 +63,19 @@ const sheetFailure = (code: string | undefined): SheetOutcome => {
 };
 
 /**
- * Sube el retrato del personaje de esta participación a la carpeta de quien lo sube, y lo pone.
+ * Sube el retrato o la portada del personaje de esta participación a la carpeta de quien lo sube, y lo pone.
+ * El retrato lo ven también los compañeros; la portada, solo quien la subió y el GM (`can_read_asset`).
  * Antes de guardar nada mira que pueda: un archivo rechazado después quedaría huérfano.
  */
-export async function uploadSheetPortrait(formData: FormData): Promise<UploadImageResult> {
+export async function uploadSheetImage(formData: FormData): Promise<UploadImageResult> {
   const input = z
-    .object({ worldSlug: z.string().min(1).max(100), participationId: z.uuid() })
+    .object({
+      worldSlug: z.string().min(1).max(100),
+      participationId: z.uuid(),
+      target: z.enum(["portrait", "cover"]),
+    })
     .safeParse({
+      target: formData.get("target"),
       worldSlug: formData.get("worldSlug"),
       participationId: formData.get("participationId"),
     });
@@ -102,10 +108,10 @@ export async function uploadSheetPortrait(formData: FormData): Promise<UploadIma
   formData.set("worldId", world.id);
   const stored = await storeWebpImage(formData, (worldId) => `${worldId}/portraits/${userId}`);
   if (!stored.image) return stored;
-  const { error } = await supabase.rpc("set_character_portrait", {
-    p_character_id: participation.character_id,
-    p_asset_id: stored.image.assetId,
-  });
+  const { error } = await supabase.rpc(
+    input.data.target === "portrait" ? "set_character_portrait" : "set_character_cover",
+    { p_character_id: participation.character_id, p_asset_id: stored.image.assetId },
+  );
   return error ? { error: es.sheets.errors.generic } : stored;
 }
 

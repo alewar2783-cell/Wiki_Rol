@@ -96,7 +96,7 @@ export function InventoryTab({
                     type="button"
                     aria-expanded={converting}
                     onClick={() => setConverting(!converting)}
-                    className="btn btn-sm btn-quiet"
+                    className="btn btn-sm"
                   >
                     <ArrowsLeftRightIcon size={15} aria-hidden />
                     {t.convert.open}

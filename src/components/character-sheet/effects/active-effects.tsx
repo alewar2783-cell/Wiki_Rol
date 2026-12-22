@@ -266,7 +266,8 @@ export function ActiveEffects({
 
       {notes}
 
-      {canTemps && (temps.length > 0 || picking) && (
+      {/* Siempre a mano: también corren las rondas de las invocaciones y devuelven los usos al descansar */}
+      {canTemps && (
         <div className={row}>
           <button type="button" onClick={onAdvance} className="btn btn-sm">
             {t.advance}
