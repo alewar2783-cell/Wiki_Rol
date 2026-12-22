@@ -15,6 +15,7 @@ import { IdentificationCardIcon } from "@/components/icons/identification-card";
 import { MapTrifoldIcon } from "@/components/icons/map-trifold";
 import { NotebookIcon } from "@/components/icons/notebook";
 import { PackageIcon } from "@/components/icons/package";
+import { PawPrintIcon } from "@/components/icons/paw-print";
 import { ScrollIcon } from "@/components/icons/scroll";
 import { SwordIcon } from "@/components/icons/sword";
 import { TableIcon } from "@/components/icons/table";
@@ -49,6 +50,7 @@ export const KIND_ICONS: Record<Card["kind"], IconComponent> = {
   request: ChatTeardropTextIcon,
   session: FilmSlateIcon,
   simulator: SwordIcon,
+  bestiary: PawPrintIcon,
   settings: GearSixIcon,
   trash: TrashIcon,
   audit: ClockCounterClockwiseIcon,

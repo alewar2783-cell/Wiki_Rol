@@ -98,6 +98,33 @@ export function addCombatants(
   };
 }
 
+/**
+ * Las criaturas que llegan del bestiario, en un bando enemigo: el que ya se llama así, uno vacío (el último) o uno nuevo.
+ * `replace` empieza un armado de cero. Las que no entran quedan afuera (MAX_COMBATANTS).
+ */
+export function receiveCreatures(
+  state: SetupState,
+  arrival: { replace: boolean; sideName: string; entries: Arrival[] },
+  newId: () => string,
+): SetupState {
+  let next = arrival.replace ? initialSetup(newId) : state;
+  let side =
+    next.sides.find((one) => one.name === arrival.sideName) ??
+    next.sides.findLast((one) => one.combatants.length === 0);
+  if (!side) {
+    next = addSide(next, newId);
+    side = next.sides.at(-1);
+  }
+  if (!side) return next;
+  const { id } = side;
+  if (side.combatants.length === 0) next = renameSide(next, id, arrival.sideName);
+  for (const { template, count } of arrival.entries) {
+    next = addCombatants(next, id, template, count, newId);
+  }
+  return next;
+}
+export type Arrival = { template: CombatantTemplate; count: number };
+
 export function removeCombatant(state: SetupState, combatantId: string): SetupState {
   return {
     sides: state.sides.map((s) => ({

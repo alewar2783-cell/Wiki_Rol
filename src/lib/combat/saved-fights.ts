@@ -23,7 +23,7 @@ const adjust = z.object({
   bothPct: num,
 });
 
-const combatantSchema = z.object({
+export const combatantSchema = z.object({
   id,
   name: z.string().max(100),
   side: z.number().int().min(0),

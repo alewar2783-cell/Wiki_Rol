@@ -1,11 +1,12 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { rolleandou, validateFight } from "@/engines/combat/rolleandou/fight";
 import { runFight } from "@/engines/combat/system";
 import type { CombatAbility } from "@/engines/combat/ability";
 import type { Combatant } from "@/engines/combat/types";
 import { es } from "@/i18n/es";
+import { subscribeHandoff, takeHandoff } from "@/lib/combat/handoff";
 import { fightSummary } from "@/lib/combat/log-text";
 import {
   MAX_SAVED,
@@ -29,6 +30,7 @@ import {
   flattenSetup,
   initialSetup,
   mergeWarnings,
+  receiveCreatures,
   removeCombatant,
   removeSide,
   renameSide,
@@ -84,6 +86,27 @@ export function Simulator({
   const [run, setRun] = useState<Run | null>(null);
   const [runError, setRunError] = useState<string | null>(null);
   const [tab, setTab] = useState<SimTab>("setup");
+
+  // Lo que manda el bestiario («Probar en el Simulador»): entra una sola vez, al mostrarse esta pantalla
+  const [arrived, setArrived] = useState<string | null>(null);
+  useEffect(() => {
+    const receive = () => {
+      const handoff = takeHandoff(worldId);
+      if (!handoff) return;
+      setSetup((current) => {
+        const kept = handoff.replace ? 0 : countCombatants(current);
+        const next = receiveCreatures(current, handoff, newId);
+        const total = handoff.entries.reduce((sum, one) => sum + one.count, 0);
+        setArrived(es.bestiary.simulate.arrived(countCombatants(next) - kept, total));
+        return next;
+      });
+      setEditingId(null);
+      setRunError(null);
+      setTab("setup");
+    };
+    receive();
+    return subscribeHandoff(receive);
+  }, [worldId]);
 
   const storageKey = savedKey(worldId, userId);
   const rawSaved = useSyncExternalStore(
@@ -176,6 +199,11 @@ export function Simulator({
 
       {/* Armar, Pelea y Comparar quedan montadas: cambiar de pestaña no pierde nada */}
       <div hidden={tab !== "setup"} className={tab === "setup" ? "flex flex-col gap-4" : undefined}>
+        {arrived && (
+          <p role="status" className="text-wiki-muted text-sm">
+            {arrived}
+          </p>
+        )}
         <SetupView
           state={setup}
           roster={roster}

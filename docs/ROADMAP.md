@@ -86,6 +86,7 @@ A futuro: **varios DM por mundo** (hoy el índice `world_members_one_gm` lo impi
 | **Errores visibles:** `error.tsx`, registro y lecturas principales que ya no ignoran fallos | 88 | 2026-12-19 |
 | **Ficha con IA, PR 1 de la spec:** formato, validador y descarga | 90 | 2026-12-19 |
 | **Menos minutos de CI:** un PR que solo toca `docs/` ya no los gasta | 91 | 2026-12-19 |
+| **Bestiario por piezas, PR 1 de 2** (pedido 2026-12-21): piezas propias, armador, combinaciones y grupos, y «Probar en el Simulador». Falta: «Poner en la partida» | _(en su rama)_ | 2026-12-21 |
 
 ---
 

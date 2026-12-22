@@ -892,3 +892,14 @@ insert into public.playthrough_quests (playthrough_id, quest_id, world_id, statu
 insert into public.page_layers (world_id, page_id, playthrough_id, body, visibility) values
   ('e1d00000-0000-4000-8000-000000000001', 'e1d00000-0000-4000-8000-000000000115',
    'e1d00000-0000-4000-8000-0000000000d3', 'CANARIO-capa-arena', 'all');
+
+-- Bestiario por piezas: solo del GM. Una pieza y una combinación que ningún jugador debe recibir nunca (la pieza no es una
+-- especie: el GM sigue viendo «Tu bestiario está vacío» y puede probar «Empezar con la base»).
+insert into public.bestiary_pieces (id, world_id, kind, name, data, position) values
+  ('e1d00000-0000-4000-8000-000000009001', 'e1d00000-0000-4000-8000-000000000001', 'ability',
+   'CANARIO-bestiario-pieza', '{"icon": null, "text": "CANARIO-bestiario-texto"}', 'a0');
+insert into public.bestiary_recipes (id, world_id, kind, name, data, position) values
+  ('e1d00000-0000-4000-8000-000000009002', 'e1d00000-0000-4000-8000-000000000001', 'combo',
+   'CANARIO-bestiario-combinacion',
+   '{"items": [{"count": 1, "recipe": {"species": null, "mods": [], "gear": [], "abilities": ["e1d00000-0000-4000-8000-000000009001"], "adjust": {}, "name": "CANARIO-bestiario-combinacion", "fights": "", "loot": ""}}], "fights": "", "loot": ""}',
+   'a0');

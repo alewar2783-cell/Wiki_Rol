@@ -85,6 +85,8 @@ export const EXPORT_TABLES: ExportTable[] = [
   pk("anchors"),
   pk("board_nodes"),
   pk("board_edges"),
+  pk("bestiary_pieces"),
+  pk("bestiary_recipes"),
 ];
 
 /** Tablas con `world_id` que NO salen: registros internos, avisos, invitaciones. */

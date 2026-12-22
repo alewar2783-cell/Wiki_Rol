@@ -1,60 +1,58 @@
-# Traspaso: terminar de pasar el mockup a la página real (2026-12-21)
+# Traspaso: por dónde seguir (2026-12-22)
 
-Para quien sigue este trabajo desde otra computadora. Primero leer [COLABORAR.md](COLABORAR.md) (instalación y reglas para publicar) y [AGENTS.md](../AGENTS.md).
+Para Tamara y su Claude. Antes: [COLABORAR.md](COLABORAR.md) (instalar y publicar) y [AGENTS.md](../AGENTS.md) (reglas).
 
-## La tarea
-La web funciona; falta que se vea y se use como el mockup aprobado.
+## Cómo está todo
+- La web tiene todo hasta el PR 123, y la base real, las migraciones hasta `20261225120000`. No quedan PR de código abiertos.
+- Los jugadores entran el 2027-01-01.
 
-## El mockup (no está en el repo)
-Tiene datos reales, así que el dueño lo manda aparte: `mockup-para-companera.zip`.
+## Qué hacer, en orden
 
-1. Descomprimirlo **fuera del repositorio**.
-2. Dentro de la carpeta `referencias`: `py -m http.server 5199 --bind 127.0.0.1`
-3. Abrir `http://127.0.0.1:5199/sistema-diseno/index.html`.
+### 1. Hecho: el Bestiario, primera parte
+Publicado el 2026-12-22 ([PR 123](https://github.com/alewar2783-cell/Wiki_Rol/pull/123)); su descripción explica cómo está armado y cómo probarlo. Falta que el dueño lo use y diga qué cambiar.
 
-Qué leer ahí:
-- `sistema-diseno/SISTEMA.md`: reglas visuales (es la referencia, no código para copiar).
-- `sistema-diseno/V3-NOTAS.md`: rutas del mockup y qué datos son de ejemplo.
-- `feedback-2026-12-21-mockup-v3`, `-v3b`, `-v3c`, `-v3d`: lo que pidió el dueño, en ese orden; las capturas marcan el elemento. Lo más nuevo manda.
+### 2. La ficha
+La lleva Tamara; desde esta PC no se tocó, para no pisarla. El dueño pidió sumar:
+- Para armas, herramientas y armaduras, las **categorías y tipos de objeto** de su mundo. Las listas del molde que viene con la app no coinciden: pedírselas a él.
+- Para reliquias, una **categoría numérica del 1 al 10 con intermedios** (3,5), aparte de la rareza.
+- Que se vean los **usos** de cada objeto (revisar primero qué hay ya).
 
-Nada de ese zip se sube al repositorio.
+También quedó anotado: notas en capas dentro de objetos y habilidades (hoy solo en páginas de la wiki).
 
-## Ramas y PR abiertos
+### 3. Bestiario, segundo PR: «Poner en la partida»
+Después de la ficha, porque crea mini-fichas. [Plan](superpowers/plans/2026-12-21-bestiario-por-piezas.md).
 
-| PR | Rama | Qué es | Estado al 2026-12-21 |
-|---|---|---|---|
-| [110](https://github.com/alewar2783-cell/Wiki_Rol/pull/110) | `claude/arreglos-carga` | Arreglos: `/panel` en bucle, línea de tiempo en blanco, importador | Listo para publicar (verificado por quien lo hizo) |
-| [111](https://github.com/alewar2783-cell/Wiki_Rol/pull/111) | `claude/ficha-real-c78745` | La ficha como el mockup | Ver «Ficha», abajo |
-| [112](https://github.com/alewar2783-cell/Wiki_Rol/pull/112) | `claude/mockup-v3-local` | Hub, ajustes, lista lateral, línea de tiempo, Mundo | A medias; solo se probaron los tipos |
-| [113](https://github.com/alewar2783-cell/Wiki_Rol/pull/113) | `claude/npc-capas-dabc01` | NPC en tres capas y notas compartibles | Borrador; cambia datos y seguridad: lo decide el dueño |
+### 4. Combate en vivo
+Hay plan y mockup; **no hay código**. El dueño contestó las dudas, y el mockup ya las aplica, pero todavía tiene que probarlo y aprobarlo. [Plan y decisiones](superpowers/plans/2026-12-21-combate-en-vivo.md). Lleva migración, permisos y tiempo real, y cambia la vida de las fichas.
 
-`claude/mudanza-obsidian-c68c71` (guiones de importación) está subida y no es parte de esta tarea.
+### 5. Otras mejoras, sin decidir
+Mazmorra a combate, simulador más rápido y mapas: [propuesta](superpowers/plans/2026-12-21-propuesta-combate.md). `maps` y `map_fog` no se tocan sin permiso expreso del dueño.
 
-## Orden sugerido
-1. **Publicar 110** y después **111** (el merge lo hace el dueño).
-2. **Terminar 112**: traer `main` (y 111 ya publicado) y verificar. El último commit es un `wip`: `src/lib/panels/card-types.ts`, `src/i18n/es-crear.ts` y las props `initialTemplate*` del formulario de crear son para el menú «Tarjeta» y **todavía no están conectados** (los textos deben acabar en `es.ts`).
-3. **Portar lo que falta**, comparando pantalla por pantalla contra el mockup.
+## Mockups
+Bestiario (aprobado) y Combate en vivo están en la rama `claude/mockups-bestiario-combate`, que **no se mergea**:
 
-### Lo que probablemente falta
-No se comparó la web punto por punto; confirmar cada uno antes de hacerlo.
+```bash
+git fetch
+git worktree add ../wiki-mockups origin/claude/mockups-bestiario-combate
+```
 
-- Wiki: cada sección como hub propio y editable por el GM (v3: 6-10, 13; v3c: 2, 3).
-- Árbol lateral: menú de tres puntos, ordenar y filtrar dentro del buscador, barra de crear con mini menús y plantillas de árbol de relaciones (v3b: 1-3; v3c: 1).
-- Grafo al estilo Obsidian: filtros en menú, imágenes, físicas, pesos, sin números en las aristas (v3c: 5-7).
-- Líneas de tiempo: menú con la Global primero y vista en paralelo (v3b: 14).
-- Simulador de combate (v3b: 16; v3c: 8).
-- Celular: unificar con `mockup-celular/` (táctil de 44 px).
+Abrir `mockup-bestiario/index.html` o `mockup-combate/index.html` con doble clic. Cada carpeta tiene su `NOTAS.md`. Los datos son inventados.
 
-### Ficha
-En 111 están el equipamiento por zonas, habilidades Activa/Pasiva, el diario en tarjetas, las barras del mundo, las imágenes importadas y la tanda de «Básico» (v3d). Hoy se le trajo `main` y se resolvieron los conflictos: en Ajustes, «barras del mundo» quedó dentro del grupo Reglas. Revisarlo mirando la pantalla.
+El mockup general (`mockup-para-companera.zip`) tiene datos reales: lo pasa el dueño y nunca se sube al repositorio.
 
-## Base de datos
-- Producción tiene las migraciones de `main`, incluida `20261223120000_personal_theme`.
-- **Sin aplicar:** `20261224120000_sheet_cover` y `20261224130000_ability_nature` (PR 111), y `20261224140000_page_layers` (PR 113).
-- Las aplica **solo el dueño**, antes del merge, con respaldo y `--dry-run`.
+## Qué puede hacer cada uno
 
-## Para saber
-- Las capturas y notas del mockup hablan de un mundo «Vitrina»: existe solo en la PC del dueño. En otra PC se usa el mundo demo del `seed.sql`.
-- Los checks de GitHub Actions están corriendo: un check en rojo puede ser una falla real, mirarlo con `gh pr checks`. Antes de subir, verificar en local con `pnpm verificar --e2e canary` (con Docker abierto). No usar `[skip ci]`.
-- El servidor de desarrollo tarda varios minutos en la primera carga de cada ruta.
-- Fecha que importa: los jugadores entran el 2027-01-01.
+| Tamara, sola | Necesita al dueño |
+|---|---|
+| Programar, probar, abrir PR y dejarlos en verde | Mergear a `main` |
+| Migraciones en su base local | Respaldo y migraciones en la base real |
+| Mockups y documentos | Todo lo que toque datos de la web, `maps` o `map_fog` |
+
+## Solo en la PC del dueño
+- Los respaldos de la base y los textos de sus mundos. El repositorio es **público**: nada de eso se sube.
+- El mundo de prueba «Ensayo». En otra PC se usa el mundo demo de `seed.sql`.
+
+## Para mirar
+- El respaldo diario (`respaldo.yml`) falló el 20 y el 21 de diciembre por el límite de GitHub Actions. Falta confirmar que volvió a salir bien.
+- `e2e/combat.spec.ts` da 2 rojos que parecen anteriores al PR 123; no se confirmó en `main`. CI no lo corre.
+- Los calendarios no se pueden ocultar: los ve cualquier miembro del mundo. Las líneas de tiempo sí.
