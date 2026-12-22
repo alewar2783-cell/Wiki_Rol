@@ -2152,6 +2152,7 @@ QUÉ NO HACER
     newRequest: (who: string, title: string) => `${who} pidió información sobre «${title}»`,
     resolved: (title: string, status: string) => `Tu solicitud sobre «${title}» fue ${status}`,
     revealed: (title: string) => `Nueva información en «${title}»`,
+    noteShared: (who: string, title: string) => `${who} te compartió una nota sobre «${title}»`,
     settingsSection: "Avisos",
     notifyReveals: "Avisar a los jugadores cuando les revelas algo",
     notifyRevealsHint:
@@ -4524,12 +4525,17 @@ QUÉ NO HACER
     shareHint: "Solo se comparte con tu misma partida. Se muestra que la compartiste vos.",
     addNote: "Anotar",
     removeNote: "Borrar la nota",
+    toLayer: "Pasar a la capa",
+    inLayer: "Ya está en la capa",
+    confirmToLayer:
+      "Esta capa ya la ven jugadores: van a poder leer el texto de la nota. ¿Pasarla igual?",
     confirmRemoveNote: "¿Borrar esta nota? No se puede deshacer.",
     cancel: "Cancelar",
     errors: {
       invalid: "Los datos no son válidos.",
       notAllowed: "No tenés permiso para hacer esto.",
       limit: "Llegaste al máximo de notas en esta página.",
+      layerFull: "La capa está llena: acortá su texto y probá de nuevo.",
       generic: "No se pudo guardar. Probá de nuevo.",
     },
   },

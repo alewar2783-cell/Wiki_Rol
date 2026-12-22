@@ -1467,17 +1467,23 @@ isOneToOne: false
                   ]
                 },"notifications": {
                   Row: {
-                    "created_at": string,"id": string,"kind": string,"page_id": string | null,"read_at": string | null,"request_id": string | null,"user_id": string,"world_id": string
+                    "created_at": string,"id": string,"kind": string,"note_id": string | null,"page_id": string | null,"read_at": string | null,"request_id": string | null,"user_id": string,"world_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"kind": string,"page_id"?: string | null,"read_at"?: string | null,"request_id"?: string | null,"user_id": string,"world_id": string
+                    "created_at"?: string,"id"?: string,"kind": string,"note_id"?: string | null,"page_id"?: string | null,"read_at"?: string | null,"request_id"?: string | null,"user_id": string,"world_id": string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"kind"?: string,"page_id"?: string | null,"read_at"?: string | null,"request_id"?: string | null,"user_id"?: string,"world_id"?: string
+                    "created_at"?: string,"id"?: string,"kind"?: string,"note_id"?: string | null,"page_id"?: string | null,"read_at"?: string | null,"request_id"?: string | null,"user_id"?: string,"world_id"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "notifications_note_id_fkey"
+      columns: ["note_id"]
+isOneToOne: false
+      referencedRelation: "page_player_notes"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "notifications_page_id_fkey"
       columns: ["page_id"]
 isOneToOne: false
@@ -2610,6 +2616,9 @@ isOneToOne: false
                            },
 "add_journal_note":
 { Args: { "p_new_title": string,"p_participation_id": string,"p_text": string }; Returns: string
+                           },
+"add_note_to_layer":
+{ Args: { "p_note_id": string }; Returns: string
                            },
 "add_sheet_ability_category":
 { Args: { "p_category": string,"p_sheet_id": string }; Returns: undefined
