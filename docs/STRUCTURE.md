@@ -95,7 +95,7 @@ wiki-rol/
     └── proxy.ts           # Antes `middleware` (Next 16): refresca la sesión
 ```
 
-**Rutas de un mundo** (`src/app/w/[worldSlug]/`, en español): `p/[pageId]` (página), `fichas`, `diario`, `sesiones`, `mapas`, `mapa`, `imagen`, `audio`, `grafo`, `calendario`, `linea`, `misiones`, `mazmorras`, `simulador`, `catalogo`, `solicitudes`, `auditoria`, `papelera` y `ajustes`. Otras rutas raíz: `mundos`, `panel`, `unirse/[code]`, `auth` y `demo`.
+**Rutas de un mundo** (`src/app/w/[worldSlug]/`, en español): `p/[pageId]` (página), `fichas`, `diario`, `sesiones`, `mapas`, `mapa`, `imagen`, `audio`, `grafo`, `calendario`, `linea`, `misiones`, `mazmorras`, `simulador`, `bestiario`, `catalogo`, `solicitudes`, `auditoria`, `papelera` y `ajustes`. Otras rutas raíz: `mundos`, `panel`, `unirse/[code]`, `auth` y `demo`.
 
 **Capas** (convención, hoy sin vigilancia automática; ver «Pendiente» de [CODESTYLE.md](CODESTYLE.md)): `app` → `components` → `lib`/`engines`/`stores`; `components` y `app` llaman al servidor solo mediante `server/queries` y `server/actions`; `engines` no importa nada del proyecto. Hay dos cruces conocidos que la rompen.
 
@@ -166,6 +166,17 @@ Función pedida el 2026-11-18/19 (fuera del ROADMAP original; ver [guía](guias/
 | Base | `supabase/migrations/20261125120000_combat_settings.sql` (`worlds.combat_system`, `worlds.combat_stat_map` y `set_world_combat_settings`); tipos en `src/lib/database.types.ts` |
 | Pruebas | Vitest junto al código (los motores exigen cobertura ≥ 95 %); pgTAP `supabase/tests/combat_settings.test.sql`; e2e `e2e/combat.spec.ts` |
 | Textos | `src/i18n/es.ts` (sección `combat`, `nav.simulator`) |
+
+### 3.3 Bestiario por piezas: dónde está cada cosa
+
+| Qué | Dónde |
+|---|---|
+| Pantalla | `src/app/w/[worldSlug]/bestiario/page.tsx` (solo GM; las partes van en `?v=`) |
+| Lógica pura | `src/lib/bestiary/`: `calc.ts` (la cuenta y el nombre), `difficulty.ts`, `recipe.ts`, `read-text.ts` (leer «esqueleto gigante armadura de oro»), `search.ts`, `gallery.ts`, `form.ts`, `combatant.ts` (criatura → Simulador), `schema.ts` (Zod), `factory.ts` y `factory-base.json` |
+| Componentes | `src/components/bestiary/`: `store.tsx` (estado), `gallery-view`, `builder-view`, `result-panel`, `saved-view`, `pieces-view`, `piece-editor`, `dialogs` |
+| Servidor | `src/server/queries/bestiary.ts` y `src/server/actions/bestiary.ts` |
+| Al Simulador | `src/lib/combat/handoff.ts` (por `sessionStorage`) y `receiveCreatures` en `src/components/combat/setup-state.ts` |
+| Base | `supabase/migrations/20261225120000_bestiary.sql` (DATA_MODEL §3.9g, PERMISSIONS §3.14) |
 
 ---
 
