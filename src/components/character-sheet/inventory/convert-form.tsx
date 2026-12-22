@@ -1,5 +1,7 @@
 "use client";
 
+import { ArrowsLeftRightIcon } from "@/components/icons/arrows-left-right";
+import { sheetTile } from "../look";
 import { useRouter } from "@/components/panels/panel-context";
 import { useState, useTransition } from "react";
 import { es } from "@/i18n/es";
@@ -32,11 +34,8 @@ export function ConvertForm({
 
   if (!open) {
     return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="text-wiki-link self-start text-sm hover:underline"
-      >
+      <button type="button" onClick={() => setOpen(true)} className="btn btn-sm self-start">
+        <ArrowsLeftRightIcon size={15} aria-hidden />
         {t.open}
       </button>
     );
@@ -72,7 +71,7 @@ export function ConvertForm({
   return (
     <form
       aria-label={t.title}
-      className="border-wiki-border rounded-wiki flex flex-col gap-2 border p-2"
+      className={`${sheetTile} flex flex-col gap-2 p-2.5`}
       onSubmit={(event) => {
         event.preventDefault();
         if (!preview || value === null) return;
@@ -124,15 +123,11 @@ export function ConvertForm({
         <button
           type="submit"
           disabled={busy || !preview || preview.received === 0}
-          className="text-wiki-link text-sm hover:underline disabled:opacity-50"
+          className="btn btn-sm"
         >
           {t.confirm}
         </button>
-        <button
-          type="button"
-          onClick={() => setOpen(false)}
-          className="text-wiki-muted text-sm hover:underline"
-        >
+        <button type="button" onClick={() => setOpen(false)} className="btn btn-sm btn-quiet">
           {es.inventory.cancel}
         </button>
       </div>

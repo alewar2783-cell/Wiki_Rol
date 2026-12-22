@@ -11,9 +11,7 @@ import { es } from "@/i18n/es";
 import { BoardScreen } from "@/components/boards/board-screen";
 import { viewToSurface } from "@/lib/boards/surface";
 import { getBoard, listBoards } from "@/server/queries/boards";
-import { WorldGraph } from "@/components/graph/world-graph";
 import { getGraph } from "@/server/queries/graph";
-import { getGraphImages } from "@/server/queries/graph-images";
 import { getWorldTree, type TreeNode } from "@/server/queries/pages";
 import { filterGraphByScope } from "@/lib/graph/scope";
 import { getPageScopes, getPlaythroughScope, scopeTree } from "@/server/queries/playthrough-scope";
@@ -22,7 +20,6 @@ import { getTemplates } from "@/server/queries/templates";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldBySlug, getWorldContext } from "@/server/queries/worlds";
 import { parseGraphParams } from "@/lib/graph/params";
-import type { GraphData } from "@/lib/graph/types";
 
 export const metadata: Metadata = { title: es.app.name };
 
@@ -133,31 +130,7 @@ async function WorldContent({ params }: { params: Promise<{ worldSlug: string }>
           pages={isGm && !viewAs ? flatPages(tree) : []}
         />
       </div>
-
-      {/* El grafo, al pie (mockup v3b). Un mundo sin conexiones todavía no lo muestra. */}
-      {graph && graph.edges.length > 0 && (
-        <Suspense fallback={null}>
-          <WorldGraphSection data={graph} worldSlug={world.slug} viewAsId={viewAs?.id} />
-        </Suspense>
-      )}
     </div>
-  );
-}
-
-async function WorldGraphSection({
-  data,
-  worldSlug,
-  viewAsId,
-}: {
-  data: GraphData;
-  worldSlug: string;
-  viewAsId: string | undefined;
-}) {
-  const images = await getGraphImages(data, viewAsId);
-  return (
-    <section className="pane-lg:col-span-2 min-w-0">
-      <WorldGraph data={data} worldSlug={worldSlug} images={images} />
-    </section>
   );
 }
 

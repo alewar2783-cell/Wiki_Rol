@@ -1,14 +1,11 @@
 import type { Metadata } from "next";
 import { ArrowCounterClockwiseIcon } from "@/components/icons/arrow-counter-clockwise";
 import { TrashIcon } from "@/components/icons/trash";
-import Image from "next/image";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { SignOutButton } from "@/components/auth/sign-out-button";
-import { AvatarUploader } from "@/components/profile/avatar-uploader";
-import { ThemePrefs } from "@/components/profile/theme-prefs";
 import { ConfirmButton } from "@/components/pages/confirm-button";
-import { AppShell } from "@/components/shell/app-shell";
+import { AppearanceApplier } from "@/components/profile/appearance";
+import { AccountMenu } from "@/components/shell/account-menu";
 import { HubView } from "@/components/worlds/hub-view";
 import { JoinByLink } from "@/components/worlds/join-by-link";
 import { es } from "@/i18n/es";
@@ -22,15 +19,13 @@ import { presetToTheme, THEME_PRESETS } from "@/lib/theme/presets";
 
 export const metadata: Metadata = { title: `${es.hub.title} — ${es.app.name}` };
 
-// La entrada: el hub «¿Adónde ir?» con los mundos de la persona (sistema de diseño v2) y, abajo, su cuenta y la
-// papelera. Con Cache Components, todo lo que lee la sesión (cookies) va dentro de un <Suspense> (STRUCTURE ADR-012).
+// La entrada: el hub «¿Adónde ir?» con los mundos de la persona (mockup v3): la cuenta va en su menú, arriba a la
+// derecha, y la papelera abajo, solo si tiene algo. Con Cache Components, todo lo que lee la sesión (cookies) va dentro de un <Suspense> (STRUCTURE ADR-012).
 export default function PanelPage() {
   return (
-    <AppShell>
-      <Suspense fallback={<p className="text-wiki-muted text-center">{es.panel.loading}</p>}>
-        <Hub />
-      </Suspense>
-    </AppShell>
+    <Suspense fallback={<p className="text-wiki-muted p-8 text-center">{es.panel.loading}</p>}>
+      <Hub />
+    </Suspense>
   );
 }
 
@@ -48,48 +43,24 @@ async function Hub() {
 
   return (
     <>
+      <AppearanceApplier />
       {personal && (
         <style dangerouslySetInnerHTML={{ __html: buildThemeCss(presetToTheme(personal), "") }} />
       )}
       <HubView
         worlds={worlds}
         joinForm={<JoinByLink />}
-        footer={
-          <div className="mt-6 flex w-full flex-col gap-4">
-            <section aria-label={es.hub.account} className="wiki-glass flex items-center gap-3 p-3">
-              {profile.avatarUrl ? (
-                // unoptimized: las fotos vienen con URL firmada temporal; no pasan por el optimizador
-                <Image
-                  src={profile.avatarUrl}
-                  alt=""
-                  width={40}
-                  height={40}
-                  unoptimized
-                  className="size-10 rounded-full object-cover"
-                />
-              ) : (
-                <div className="bg-wiki-selected text-wiki-text grid size-10 place-items-center rounded-full text-lg font-bold">
-                  {profile.displayName.charAt(0)}
-                </div>
-              )}
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-bold">{profile.displayName}</p>
-                {profile.email && (
-                  <p className="text-wiki-muted truncate text-xs">{profile.email}</p>
-                )}
-                <AvatarUploader />
-              </div>
-              <SignOutButton />
-            </section>
-            <section aria-label={es.theme.personal.title} className="wiki-glass p-1.5">
-              <ThemePrefs
-                useWorldThemes={themePrefs.useWorldThemes}
-                personalTheme={themePrefs.personalTheme}
-              />
-            </section>
-            <TrashedWorlds />
-          </div>
+        account={
+          <AccountMenu
+            profile={{
+              name: profile.displayName,
+              avatarUrl: profile.avatarUrl,
+              email: profile.email ?? null,
+              ...themePrefs,
+            }}
+          />
         }
+        footer={<TrashedWorlds />}
       />
     </>
   );
@@ -102,11 +73,11 @@ async function TrashedWorlds() {
   const worlds = await getTrashedWorlds();
   if (worlds.length === 0) return null;
   return (
-    <section className="flex flex-col gap-2">
-      <h2 className="flex items-center gap-2 text-lg font-bold">
-        <TrashIcon size={18} /> {es.trash.worldsTitle}
+    <section className="mt-6 flex w-full flex-col gap-2">
+      <h2 className="t-label flex items-center gap-2">
+        <TrashIcon size={15} /> {es.trash.worldsTitle}
       </h2>
-      <ul className="border-wiki-border bg-wiki-panel rounded-wiki divide-wiki-border divide-y border">
+      <ul className="wiki-glass divide-wiki-line divide-y">
         {worlds.map((world) => (
           <li key={world.id} className="flex flex-wrap items-center gap-3 p-3">
             <div className="min-w-0 flex-1">
@@ -117,10 +88,7 @@ async function TrashedWorlds() {
             </div>
             <form action={restoreWorld}>
               <input type="hidden" name="id" value={world.id} />
-              <button
-                type="submit"
-                className="border-wiki-accent text-wiki-accent rounded-wiki flex items-center gap-1 border px-2 py-1 text-xs font-bold"
-              >
+              <button type="submit" className="btn btn-sm">
                 <ArrowCounterClockwiseIcon size={12} /> {es.pages.restore}
               </button>
             </form>

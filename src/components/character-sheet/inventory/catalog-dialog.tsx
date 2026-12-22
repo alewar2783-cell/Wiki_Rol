@@ -30,11 +30,7 @@ export function CatalogDialog({
   }, [open]);
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="text-wiki-link text-sm hover:underline"
-      >
+      <button type="button" onClick={() => setOpen(true)} className="btn btn-sm">
         {t.fromCatalog}
       </button>
       {open && (

@@ -105,10 +105,10 @@ describe("ActiveEffects", () => {
     expect(render()).not.toContain(t.finished);
   });
 
-  it("has no buttons or fields when the person cannot edit", () => {
+  it("only lets you fold the card when the person cannot edit", () => {
     const html = render({ canEdit: false, temps: [bless, rage, over] });
     expect(html).toContain("Bendición");
-    expect(html).not.toContain("<button");
+    expect(html.match(/<button[^>]*>/g)).toEqual([expect.stringContaining("aria-expanded")]);
     expect(html).not.toContain("<input");
   });
 

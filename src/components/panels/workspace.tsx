@@ -14,6 +14,7 @@ import {
 } from "react";
 import type { Card, Section, SectionId } from "@/lib/panels/cards";
 import { canSitBeside, parsePanelHref, samePanel } from "@/lib/panels/routes";
+import { belongsTo, screenSection, sectionHref, startSection } from "@/lib/panels/sections";
 import {
   addRecent,
   addShortcut,
@@ -134,7 +135,14 @@ export function WorkspaceProvider({
     [key],
   );
 
-  const [section, setSectionState] = useState<SectionId>("wiki");
+  const [section, setSectionState] = useState<SectionId>(() => startSection(worldSlug, main));
+  // Llegar por un enlace a la pantalla de un apartado también lo marca en la barra
+  const [lastMain, setLastMain] = useState(main);
+  if (lastMain !== main) {
+    setLastMain(main);
+    const own = screenSection(worldSlug, main);
+    if (own) setSectionState(own);
+  }
   const [sheet, setSheet] = useState<"list" | "dock" | "more" | null>(null);
   const same = useCallback((a: string, b: string) => samePanel(worldSlug, a, b), [worldSlug]);
 
@@ -196,6 +204,7 @@ export function WorkspaceProvider({
 
   const goHome = useCallback(() => {
     setSheet(null);
+    setSectionState("wiki");
     update((before) => ({
       ...before,
       side: [],
@@ -276,23 +285,38 @@ export function WorkspaceProvider({
     cardRef.current = card;
   }, [card]);
 
-  // En PC cada apartado guarda y restaura sus ventanas; en el celular el apartado solo abre la lista
+  // Tocar un apartado abre su pantalla. En PC, al cambiar de uno a otro, se guardan las ventanas y vuelven las que tenía;
+  // tocarlo de nuevo lleva a su pantalla. En el celular, la Wiki y las solicitudes abren su lista, y los demás también si
+  // su pantalla ya está a la vista.
   const setSection = useCallback(
     (id: SectionId) => {
       const previous = sectionRef.current;
-      setSectionState(id);
-      setSheet("list");
-      if (id === previous || !window.matchMedia("(min-width: 768px)").matches) return;
       const current = mainRef.current;
       const atHome = parsePanelHref(worldSlug, current)?.kind === "home";
+      const screen = sectionHref(worldSlug, id);
+      setSectionState(id);
+      if (!window.matchMedia("(min-width: 768px)").matches) {
+        const listed = id === "wiki" || id === "requests" || same(current, screen);
+        if (listed) setSheet("list");
+        else open(screen, 0);
+        return;
+      }
+      if (id === previous) {
+        open(screen, 0);
+        return;
+      }
       let go = null as string | null;
       update((before) => {
         const shown = atHome ? null : current;
         const saved = rememberSection(before, previous, shown, shown ? before.side : []);
-        const back = restoreSection(saved, id, (href) => cardRef.current(href) !== null);
+        const back = restoreSection(
+          saved,
+          id,
+          (href) => cardRef.current(href) !== null && belongsTo(worldSlug, id, href),
+        );
         if (!back) {
-          go = home;
-          return { ...saved, side: [], active: 0, focus: false, currentTab: null, empty: true };
+          go = screen;
+          return { ...saved, side: [], active: 0, focus: false, currentTab: null, empty: false };
         }
         go = back.main;
         return {
@@ -306,7 +330,7 @@ export function WorkspaceProvider({
       });
       if (go) router.push(go);
     },
-    [home, router, update, worldSlug],
+    [open, router, same, update, worldSlug],
   );
 
   const api = useMemo<WorkspaceApi>(

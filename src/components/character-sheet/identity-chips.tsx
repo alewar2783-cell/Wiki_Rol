@@ -37,11 +37,17 @@ export function IdentityChips({
   const { canEdit, actions, variables } = context;
   const invalid = (id: string) => actions.onError(id, es.sheets.errors.invalid);
   const chip =
-    "bg-wiki-canvas/60 border-wiki-border rounded-wiki inline-flex items-baseline gap-[7px] border px-2 py-1 text-xs pane-md:px-2.5 pane-md:py-[5px] pane-md:text-[13.5px]";
-  const tag = "text-wiki-muted text-[10.5px] font-bold tracking-[.09em] uppercase";
-  const shown = fields.filter(
-    (field) => field.key !== EPITHET_KEY && (field.kind === "text" || field.kind === "number"),
-  );
+    "bg-wiki-glass border-wiki-glass-line rounded-wiki inline-flex max-w-full items-baseline gap-[7px] border px-2.5 py-1 text-[13.5px]";
+  const tag = "text-wiki-muted text-[10.5px] font-bold tracking-[.08em] uppercase";
+  // Lo que está sin escribir no se muestra vacío: se completa desde «Editar»
+  const shown = fields.filter((field) => {
+    if (field.key === EPITHET_KEY) return false;
+    if (field.kind === "text")
+      return typeof field.value.text === "string" && field.value.text.trim() !== "";
+    if (field.kind !== "number") return false;
+    const display = fieldDisplay(field, variables);
+    return display.kind !== "value" || display.text.trim() !== "";
+  });
   return (
     <ul aria-label={es.sheets.hero.editHint} className="flex flex-wrap gap-1.5">
       {playerName && (

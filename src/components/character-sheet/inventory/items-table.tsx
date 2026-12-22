@@ -1,6 +1,7 @@
 "use client";
 
 import type { ImageInfo } from "@/server/queries/assets";
+import { BackpackIcon } from "@/components/icons/backpack";
 import { SparkleIcon } from "@/components/icons/sparkle";
 import { PlusIcon } from "@/components/icons/plus";
 import Link from "next/link";
@@ -16,9 +17,12 @@ import {
 import type { SheetModule } from "@/lib/sheets/variables";
 import { createSheetItem, type InventoryOutcome } from "@/server/actions/inventory";
 import { NumberBox, Stepper } from "../sheet-field";
-import { type ModuleContext, ModuleHeader } from "../sheet-module";
+import { type ModuleContext, PublicToggle } from "../sheet-module";
 import { itemHasEffects } from "../effects/effect-lines-model";
 import { useSheetLayout } from "../use-sheet-layout";
+import { SectionHeading, Segmented } from "../fold-section";
+import { sheetCard } from "../look";
+import { ColumnGrip, useColumnWidths } from "./column-widths";
 import { CatalogDialog } from "./catalog-dialog";
 import type { ItemChange } from "./item-changes";
 import { useItemFilters } from "./item-filters";
@@ -37,11 +41,7 @@ export function NewItemForm({ create }: { create: (name: string) => Promise<Inve
   const [busy, startTransition] = useTransition();
   if (!open) {
     return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="text-wiki-link flex items-center gap-1 text-sm hover:underline"
-      >
+      <button type="button" onClick={() => setOpen(true)} className="btn btn-sm btn-primary">
         <PlusIcon size={14} aria-hidden /> {es.inventory.newItem}
       </button>
     );
@@ -95,6 +95,18 @@ export function NewItemForm({ create }: { create: (name: string) => Promise<Inve
   );
 }
 
+/** Las columnas y su ancho de siempre (la del efecto se lleva lo que sobra). */
+const COLUMNS: readonly [string, number | undefined][] = [
+  ["equipped", 74],
+  ["name", 130],
+  ["quantity", 72],
+  ["uses", 72],
+  ["types", 88],
+  ["rarity", 80],
+  ["effect", undefined],
+];
+const plainHead = "relative px-2.5 py-2 text-left font-bold whitespace-nowrap";
+
 export function ItemsTable({
   worldSlug,
   sheetId,
@@ -124,10 +136,36 @@ export function ItemsTable({
 }) {
   const t = es.inventory;
   const { canEdit } = context;
-  const { shown, bar, sortable } = useItemFilters(items, options, true);
   const layout = useSheetLayout(sheetId);
   const compact = layout.compact("items");
-  const cell = compact ? "px-2.5 py-1" : "px-2.5 py-2";
+  const cell = `truncate px-2.5 ${compact ? "py-[3px]" : "py-2"}`;
+  const { widths, resize } = useColumnWidths(sheetId);
+  const grip = (column: string, label: string) => (
+    <ColumnGrip column={column} label={label} resize={resize} />
+  );
+  const { shown, bar, sortable } = useItemFilters(
+    items,
+    options,
+    true,
+    <Segmented
+      small
+      label={t.rowHeight}
+      value={compact ? "compact" : "comfortable"}
+      options={[
+        { value: "comfortable", label: t.comfortableRows },
+        { value: "compact", label: t.compactRows },
+      ]}
+      onChange={(value) => {
+        if ((value === "compact") !== compact) layout.toggleCompact("items");
+      }}
+    />,
+    grip,
+  );
+
+  const tableWidth = COLUMNS.reduce(
+    (sum, [column, width]) => sum + (widths[column] ?? width ?? 120),
+    0,
+  );
 
   const equip = (item: SheetItem) => (
     <input
@@ -159,7 +197,7 @@ export function ItemsTable({
           className="mr-1.5 inline-block size-6 rounded-md object-cover align-middle"
         />
       )}
-      <Link href={openItemHref(item.id)} scroll={false} className="text-wiki-link hover:underline">
+      <Link href={openItemHref(item.id)} scroll={false} className="font-bold hover:underline">
         {item.name}
       </Link>
       {itemHasEffects(context.liveLines, item.id) && (
@@ -181,49 +219,56 @@ export function ItemsTable({
   );
 
   return (
-    <section aria-label={module.label} className="flex flex-col gap-2">
-      <ModuleHeader module={module} context={context} />
-      <div className="flex flex-wrap items-center gap-2">
-        {bar}
-        <button
-          type="button"
-          aria-pressed={compact}
-          onClick={() => layout.toggleCompact("items")}
-          className="bg-wiki-panel hover:bg-wiki-hover aria-pressed:bg-wiki-selected rounded-wiki h-[26px] px-2.5 text-xs font-semibold"
-        >
-          {compact ? t.comfortableRows : t.compactRows}
-        </button>
-        {canEdit && (
-          <span className="ml-auto flex flex-wrap items-center gap-3">
-            <NewItemForm create={(name) => createSheetItem({ worldSlug, sheetId, name })} />
-            <CatalogDialog
-              worldSlug={worldSlug}
-              sheetId={sheetId}
-              items={catalog}
-              options={options}
-            />
-          </span>
-        )}
-      </div>
+    <section aria-label={module.label} className="flex flex-col gap-2.5">
+      <SectionHeading
+        icon={<BackpackIcon size={20} aria-hidden />}
+        count={items.length > 0 ? items.length : undefined}
+        actions={
+          <>
+            <PublicToggle module={module} context={context} />
+            {canEdit && (
+              <>
+                <CatalogDialog
+                  worldSlug={worldSlug}
+                  sheetId={sheetId}
+                  items={catalog}
+                  options={options}
+                />
+                <NewItemForm create={(name) => createSheetItem({ worldSlug, sheetId, name })} />
+              </>
+            )}
+          </>
+        }
+      >
+        {module.label}
+      </SectionHeading>
+      <div className="flex flex-wrap items-center gap-2">{bar}</div>
 
       {shown.length === 0 ? (
         <p className="text-wiki-muted text-sm">{items.length === 0 ? t.noItems : t.noMatches}</p>
       ) : (
         <>
-          <div className="bg-wiki-canvas hidden overflow-x-auto rounded-[var(--wiki-radius-panel)] pane-md:block">
-            <table className="w-full text-[13.5px]">
-              <thead className="text-wiki-muted border-wiki-hover border-b text-[11px] tracking-[.08em] uppercase">
+          <div className={`${sheetCard} hidden overflow-x-auto pane-md:block`}>
+            <table className="w-full table-fixed text-[13.5px]" style={{ minWidth: tableWidth }}>
+              <colgroup>
+                {COLUMNS.map(([column, width]) => (
+                  <col key={column} style={{ width: widths[column] ?? width }} />
+                ))}
+              </colgroup>
+              <thead className="text-wiki-muted border-wiki-line border-b text-[11px]">
                 <tr>
                   {sortable("equipped", t.columns.equipped)}
                   {sortable("name", t.columns.name)}
                   {sortable("quantity", t.columns.quantity)}
                   {sortable("uses", t.columns.uses)}
-                  <th scope="col" className="px-1.5 py-1 text-left font-semibold">
+                  <th scope="col" className={plainHead}>
                     {t.columns.types}
+                    {grip("types", t.columns.types)}
                   </th>
                   {sortable("rarity", t.columns.rarity)}
-                  <th scope="col" className="px-1.5 py-1 text-left font-semibold">
+                  <th scope="col" className={plainHead}>
                     {t.effectColumn}
+                    {grip("effect", t.effectColumn)}
                   </th>
                 </tr>
               </thead>
@@ -232,7 +277,7 @@ export function ItemsTable({
                   <tr
                     key={item.id}
                     data-sheet-item={item.id}
-                    className={`border-wiki-hover hover:bg-wiki-hover border-b last:border-b-0 ${item.quantity === 0 ? "opacity-50" : ""}`}
+                    className={`border-wiki-line hover:bg-wiki-hover border-b last:border-b-0 ${item.quantity === 0 ? "opacity-50" : ""}`}
                   >
                     <td className={cell}>{equip(item)}</td>
                     <td className={`min-w-0 ${cell}`}>{name(item)}</td>
@@ -257,7 +302,10 @@ export function ItemsTable({
                     </td>
                     <td className={cell}>{item.types.join(", ")}</td>
                     <td className={cell}>{item.rarity}</td>
-                    <td className={`text-wiki-success ${cell}`}>
+                    <td
+                      title={item.description.trim() || undefined}
+                      className={`text-wiki-soft ${cell}`}
+                    >
                       {item.description.trim() ? shortText(item.description, 60).text : ""}
                     </td>
                   </tr>
@@ -265,11 +313,11 @@ export function ItemsTable({
               </tbody>
             </table>
           </div>
-          <ul className="bg-wiki-canvas flex flex-col rounded-[var(--wiki-radius-panel)] px-2.5 pane-md:hidden">
+          <ul className={`${sheetCard} flex flex-col px-3 pane-md:hidden`}>
             {shown.map((item) => (
               <li
                 key={item.id}
-                className={`border-wiki-hover flex items-center gap-2 border-b last:border-b-0 ${compact ? "py-0.5" : "py-1"} text-sm ${
+                className={`border-wiki-line flex items-center gap-2 border-b last:border-b-0 ${compact ? "py-0.5" : "py-1"} text-sm ${
                   item.quantity === 0 ? "opacity-50" : ""
                 }`}
               >

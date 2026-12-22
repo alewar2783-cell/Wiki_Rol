@@ -69,7 +69,7 @@ function WorldCard({ world }: { world: HubWorld }) {
         style={world.imageUrl ? { backgroundImage: `url("${world.imageUrl}")` } : undefined}
       />
       <span className="flex flex-1 flex-col gap-0.5 px-3.5 py-3">
-        <span className="font-display block truncate text-[1.375rem] leading-tight font-bold">
+        <span className="font-display block truncate text-[1.3125rem] leading-[1.15] font-bold">
           {world.name}
         </span>
         <span className="text-wiki-muted block truncate text-xs">{hubSubtitle(world)}</span>
@@ -92,40 +92,46 @@ function WorldCard({ world }: { world: HubWorld }) {
 export function HubView({
   worlds,
   joinForm,
+  account,
   footer,
 }: {
   worlds: HubWorld[];
   /** El formulario de «Unirme con un enlace» (es de cliente: va aparte). */
   joinForm: ReactNode;
+  /** El menú de la cuenta, arriba a la derecha. */
+  account?: ReactNode;
   footer?: ReactNode;
 }) {
   return (
-    <div className="mx-auto flex w-full max-w-[55rem] flex-col items-center gap-5 py-6">
-      <h1 className="t-ui text-center">{t.title}</h1>
-      {worlds.length === 0 ? (
-        <p className="border-wiki-glass-line-strong text-wiki-muted w-full rounded-[var(--wiki-radius-panel)] border border-dashed p-6 text-center text-sm">
-          {t.empty}
-        </p>
-      ) : (
-        <ul
-          className="grid w-full grid-cols-[repeat(auto-fill,minmax(min(20rem,100%),1fr))] gap-3.5"
-          aria-label={t.worldsLabel}
-        >
-          {worlds.map((world) => (
-            <li key={world.id}>
-              <WorldCard world={world} />
-            </li>
-          ))}
-        </ul>
-      )}
-      <div className="flex w-full flex-wrap items-start justify-center gap-2">
-        <Link href="/mundos/nuevo" className="btn">
-          <PlusIcon size={18} />
-          {t.newWorld}
-        </Link>
-        {joinForm}
-      </div>
-      {footer}
+    <div className="flex min-h-dvh flex-col px-4">
+      <header className="flex h-12 shrink-0 items-center justify-end md:-mx-2">{account}</header>
+      {/* Centrado en alto; con más mundos que pantalla, crece hacia abajo */}
+      <main className="mx-auto flex w-full max-w-[55rem] flex-1 flex-col items-center justify-center gap-[1.125rem] py-6 md:pb-18">
+        <h1 className="text-center text-[1.875rem] leading-[1.45] font-bold tracking-[-0.01em]">
+          {t.title}
+        </h1>
+        {worlds.length === 0 ? (
+          <p className="border-wiki-glass-line-strong text-wiki-muted w-full rounded-[var(--wiki-radius-panel)] border border-dashed p-6 text-center text-sm">
+            {t.empty}
+          </p>
+        ) : (
+          <ul className="flex w-full flex-wrap justify-center gap-3.5" aria-label={t.worldsLabel}>
+            {worlds.map((world) => (
+              <li key={world.id} className="w-full max-w-[27.0625rem] grow basis-[min(20rem,100%)]">
+                <WorldCard world={world} />
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="flex w-full flex-wrap items-start justify-center gap-2">
+          <Link href="/mundos/nuevo" className="btn">
+            <PlusIcon size={18} />
+            {t.newWorld}
+          </Link>
+          {joinForm}
+        </div>
+        {footer}
+      </main>
     </div>
   );
 }
