@@ -5,3 +5,6 @@ practica
 supabase/.temp
 src/lib/database.types.ts
 docs
+
+# Datos generados por scripts/musica/generar.mjs
+public/musica/
