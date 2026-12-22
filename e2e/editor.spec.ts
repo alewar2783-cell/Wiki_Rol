@@ -43,7 +43,11 @@ const texts = async (page: Page) =>
 async function typeBlocks(page: Page, lines: string[]) {
   await shown(page).locator("[contenteditable=true]").first().click();
   for (const [index, line] of lines.entries()) {
-    if (index > 0) await page.keyboard.press("Enter");
+    if (index > 0) {
+      await page.keyboard.press("Enter");
+      // el robot escribe más rápido de lo que el foco pasa al bloque nuevo (igual que en el canario)
+      await expect(page.locator("[contenteditable=true]:focus")).toHaveText("");
+    }
     await page.keyboard.type(line);
   }
   await expect(shown(page).getByText("Autoguardado", { exact: true })).toBeVisible();
