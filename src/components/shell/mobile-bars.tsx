@@ -18,10 +18,10 @@ import { useWorkspace } from "@/components/panels/workspace";
 import { openSearch } from "@/components/search/search-dialog";
 import { es } from "@/i18n/es";
 import { parsePanelHref, samePanel } from "@/lib/panels/routes";
+import { Avatar } from "./avatar";
 import { Die } from "./die";
 import { IconButton, MenuLabel, MenuSeparator } from "./ui";
 import {
-  Avatar,
   ContextOptions,
   ProfileOptions,
   Count,

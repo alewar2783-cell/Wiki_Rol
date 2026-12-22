@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { type DragEvent, type ReactNode, useState } from "react";
 import { BookOpenTextIcon } from "@/components/icons/book-open-text";
@@ -14,6 +13,7 @@ import { CompassIcon } from "@/components/icons/compass";
 import { CompassFillIcon } from "@/components/icons/compass-fill";
 import { EyeIcon } from "@/components/icons/eye";
 import { HouseSimpleIcon } from "@/components/icons/house-simple";
+import { HouseSimpleFillIcon } from "@/components/icons/house-simple-fill";
 import type { IconComponent } from "@/components/icons/icon";
 import { MagnifyingGlassIcon } from "@/components/icons/magnifying-glass";
 import { MapTrifoldIcon } from "@/components/icons/map-trifold";
@@ -24,7 +24,7 @@ import { SquaresFourIcon } from "@/components/icons/squares-four";
 import { UsersThreeIcon } from "@/components/icons/users-three";
 import { UsersThreeFillIcon } from "@/components/icons/users-three-fill";
 import { XIcon } from "@/components/icons/x";
-import { useSignOut } from "@/components/auth/sign-out-button";
+import { useSignOut } from "@/components/auth/use-sign-out";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { AvatarUploader } from "@/components/profile/avatar-uploader";
 import { AppearanceControls } from "@/components/profile/appearance";
@@ -38,11 +38,14 @@ import type { SectionId } from "@/lib/panels/cards";
 import { cardFromDrag, dragsCard, startCardDrag } from "@/lib/panels/drag";
 import { samePanel } from "@/lib/panels/routes";
 import { moveItem } from "@/lib/panels/workspace";
+import { Avatar } from "./avatar";
 import { IconButton, Menu, MenuLabel, MenuOption, MenuSeparator } from "./ui";
 
 export type WorldBarProps = {
   /** Debajo del nombre del mundo: la partida en curso, o con quién se juega. */
   context: string;
+  /** La imagen del mundo (la de fondo de su tema), o nulo: va la inicial. */
+  imageUrl: string | null;
   worlds: { slug: string; name: string }[];
   /** Los selectores de partida, participación y «Ver como», y el interruptor del tema. */
   switchers: ReactNode;
@@ -81,6 +84,7 @@ export function sectionIcon(id: SectionId, isCurrent: boolean, isGm: boolean): I
 /** La barra de arriba (en PC y tableta). */
 export function WorldBar({
   context,
+  imageUrl,
   worlds,
   switchers,
   admin,
@@ -88,43 +92,54 @@ export function WorldBar({
   viewAsActive,
   profile,
 }: WorldBarProps) {
-  const { worldSlug, worldName, sections, section, setSection, isGm, state, goHome } =
+  const { worldSlug, worldName, sections, section, setSection, isGm, isHome, state, goHome } =
     useWorkspace();
-  const { card } = useWorkspace();
+  const { card, cards, open } = useWorkspace();
+  // Sin nada abierto (el centro vacío) la dirección es la del inicio, pero lo que se ve es el apartado
+  const atHome = isHome && !state.empty;
+  const settings = admin ? cards.find((one) => one.kind === "settings") : undefined;
+  const nameLabel = settings
+    ? es.panels.openWorldSettings(worldName)
+    : es.panels.openWorldHome(worldName);
   return (
-    <header className="relative z-30 hidden h-13 shrink-0 items-center gap-1 px-2 md:flex">
-      {/* El nombre lleva al inicio del mundo; la flechita, a cambiar de mundo y a sus ajustes */}
-      <div className="flex items-center">
+    <header className="relative z-30 hidden h-12 shrink-0 items-center gap-1.5 px-2 md:flex">
+      {/* El nombre abre los ajustes (o el inicio, si no los administra); la flechita, el cambio de mundo o de partida */}
+      <div className={`${tabBox} border-wiki-glass-line shrink-0 pr-[3px]`}>
         <button
           type="button"
-          onClick={goHome}
-          title={es.panels.worldHome}
-          className="hover:bg-wiki-hover rounded-wiki flex h-10 max-w-52 items-center gap-2.5 pr-2 pl-1 text-left"
+          onClick={() => (settings ? open(settings.href) : goHome())}
+          aria-label={nameLabel}
+          title={`${nameLabel} · ${context}`}
+          className="hover:bg-wiki-hover text-wiki-text flex h-full max-w-52 min-w-0 items-center gap-2 rounded-l-[9px] pr-2 pl-1.5 text-left text-[13.5px] font-bold"
         >
-          <WorldMark name={worldName} />
-          <span className="min-w-0 max-[66rem]:hidden">
-            <span className="font-display text-wiki-title block truncate text-[17px] leading-tight font-bold">
-              {worldName}
-            </span>
-            <span className="text-wiki-muted block truncate text-[12.5px] leading-tight">
-              {context}
-            </span>
-          </span>
+          <WorldMark name={worldName} imageUrl={imageUrl} />
+          <span className="min-w-0 truncate max-[66rem]:hidden">{worldName}</span>
         </button>
         <Menu
           label={es.panels.context}
           keepOpen
           width="w-[min(46rem,calc(100vw-2rem))]"
-          triggerClass="text-wiki-muted hover:bg-wiki-hover hover:text-wiki-text aria-expanded:bg-wiki-hover rounded-wiki grid h-10 w-8 place-items-center"
+          triggerClass="text-wiki-muted hover:bg-wiki-hover hover:text-wiki-text aria-expanded:bg-wiki-hover aria-expanded:text-wiki-text grid size-[26px] place-items-center rounded-[7px]"
           trigger={<CaretDownIcon size={14} />}
         >
           <ContextOptions switchers={switchers} admin={admin} />
         </Menu>
       </div>
 
-      <nav aria-label={es.panels.sectionsLabel} className="ml-2 flex gap-0.5">
+      <button
+        type="button"
+        aria-label={es.panels.worldHome}
+        title={es.panels.worldHome}
+        aria-current={atHome ? "true" : undefined}
+        onClick={goHome}
+        className={`${tabBox} ${tabLook} w-[34px] shrink-0 justify-center`}
+      >
+        {atHome ? <HouseSimpleFillIcon size={16} /> : <HouseSimpleIcon size={16} />}
+      </button>
+
+      <nav aria-label={es.panels.sectionsLabel} className="flex shrink-0 gap-1.5">
         {sections.map((one) => {
-          const current = one.id === section && !state.currentTab;
+          const current = one.id === section && !state.currentTab && !atHome;
           const Icon = sectionIcon(one.id, current, isGm);
           // Arrastrar un apartado al centro abre lo último que tenía: dos apartados a la vez
           const last = state.bySection[one.id]?.main ?? null;
@@ -138,9 +153,9 @@ export function WorldBar({
               draggable={dragHref !== null}
               onDragStart={(event) => dragHref && startCardDrag(event, dragHref)}
               onClick={() => setSection(one.id)}
-              className="text-wiki-soft bg-wiki-glass border-wiki-glass-line hover:bg-wiki-hover hover:text-wiki-text aria-[current]:bg-wiki-selected aria-[current]:border-wiki-glass-line-strong aria-[current]:text-wiki-text aria-[current]:[&>svg]:text-wiki-accent flex h-9 items-center gap-2 rounded-[10px] border px-3 text-[15px] font-bold whitespace-nowrap"
+              className={`${tabBox} ${tabLook} gap-2 pr-3 pl-2 text-[13.5px] font-bold whitespace-nowrap`}
             >
-              <Icon size={20} className="shrink-0" />
+              <Icon size={16} className="shrink-0" />
               <span className="max-[77.5rem]:sr-only">{one.title}</span>
               <Count value={one.count} />
             </button>
@@ -155,11 +170,11 @@ export function WorldBar({
         onClick={openSearch}
         aria-label={es.shell.searchPlaceholder}
         title={es.shell.searchPlaceholder}
-        className="bg-wiki-glass border-wiki-glass-line text-wiki-muted hover:bg-wiki-hover hover:text-wiki-text flex h-9 shrink-0 rounded-[10px] border items-center gap-2 px-2.5 min-[90rem]:w-44"
+        className={`${tabBox} border-wiki-glass-line hover:border-wiki-glass-line-strong text-wiki-muted hover:text-wiki-text shrink-0 gap-2 px-2.5 text-[13.5px] min-[85rem]:w-[190px]`}
       >
         <MagnifyingGlassIcon size={18} />
-        <span className="hidden flex-1 text-left min-[90rem]:inline">{es.panels.filter}</span>
-        <kbd className="hidden font-sans text-[12.5px] min-[90rem]:inline">
+        <span className="hidden flex-1 text-left min-[85rem]:inline">{es.panels.filter}</span>
+        <kbd className="hidden font-sans text-[12.5px] min-[85rem]:inline">
           {es.shell.searchShortcut}
         </kbd>
       </button>
@@ -172,7 +187,7 @@ export function WorldBar({
           triggerClass="text-wiki-muted hover:bg-wiki-hover hover:text-wiki-text aria-expanded:bg-wiki-hover rounded-wiki grid size-9 shrink-0 place-items-center"
           trigger={
             <EyeIcon
-              size={20}
+              size={18}
               className={viewAsActive ? "text-wiki-accent" : "text-[var(--vis-gm)]"}
             />
           }
@@ -186,7 +201,7 @@ export function WorldBar({
         align="right"
         keepOpen
         width="w-80"
-        triggerClass="hover:bg-wiki-hover aria-expanded:bg-wiki-hover rounded-full grid size-10 shrink-0 place-items-center"
+        triggerClass="hover:bg-wiki-hover aria-expanded:bg-wiki-hover rounded-full grid size-9 shrink-0 place-items-center"
         trigger={<Avatar profile={profile} size={30} />}
       >
         <ProfileOptions worlds={worlds} profile={profile} />
@@ -194,6 +209,11 @@ export function WorldBar({
     </header>
   );
 }
+
+/** La caja de una pestaña de la barra (mockup v3: 34 px, vidrio con borde fino) y su aspecto según esté elegida o no. */
+const tabBox = "bg-wiki-glass flex h-[34px] items-center rounded-[10px] border";
+const tabLook =
+  "text-wiki-soft border-wiki-glass-line [&>svg]:text-wiki-muted hover:bg-wiki-hover hover:text-wiki-text aria-[current]:bg-wiki-selected aria-[current]:border-wiki-glass-line-strong aria-[current]:text-wiki-text aria-[current]:[&>svg]:text-wiki-accent";
 
 export const Count = ({ value }: { value: number | undefined }) =>
   value ? (
@@ -205,12 +225,13 @@ export const Count = ({ value }: { value: number | undefined }) =>
     </span>
   ) : null;
 
-const WorldMark = ({ name }: { name: string }) => (
+const WorldMark = ({ name, imageUrl = null }: { name: string; imageUrl?: string | null }) => (
   <span
     aria-hidden
-    className="bg-wiki-selected text-wiki-text font-display grid size-[30px] shrink-0 place-items-center rounded text-lg font-bold uppercase"
+    className="bg-wiki-selected text-wiki-text grid size-6 shrink-0 place-items-center rounded-md bg-cover bg-center text-sm font-bold uppercase"
+    style={imageUrl ? { backgroundImage: `url("${imageUrl}")` } : undefined}
   >
-    {name.slice(0, 1)}
+    {imageUrl ? null : name.slice(0, 1)}
   </span>
 );
 
@@ -253,30 +274,6 @@ export function AdminOptions() {
       )
     );
   });
-}
-
-/** La foto de perfil, o la inicial si no hay. */
-export function Avatar({ profile, size }: { profile: WorldBarProps["profile"]; size: number }) {
-  return profile.avatarUrl ? (
-    // unoptimized: la foto viene con una URL firmada temporal
-    <Image
-      src={profile.avatarUrl}
-      alt=""
-      width={size}
-      height={size}
-      unoptimized
-      className="rounded-full object-cover"
-      style={{ width: size, height: size }}
-    />
-  ) : (
-    <span
-      aria-hidden
-      className="bg-wiki-selected text-wiki-text font-display grid place-items-center rounded-full font-bold uppercase"
-      style={{ width: size, height: size, fontSize: size * 0.5 }}
-    >
-      {profile.name.slice(0, 1)}
-    </span>
-  );
 }
 
 /** El perfil: quién sos, tus mundos y personajes, cómo ves la app y salir. */
@@ -379,7 +376,7 @@ function Tabs() {
       }}
       onDragLeave={() => setOver(false)}
       onDrop={drop}
-      className={`rounded-wiki mx-1 flex h-11 min-w-0 flex-1 items-center gap-1 ${
+      className={`flex h-10 min-w-0 flex-1 items-center gap-1.5 rounded-[10px] ${
         over ? "ring-wiki-accent ring-2 ring-inset" : ""
       }`}
     >
@@ -389,7 +386,7 @@ function Tabs() {
           <div
             key={tab.href}
             onDrop={(event) => drop(event, tab.index)}
-            className={`flex h-9 max-w-48 min-w-11 shrink items-center overflow-hidden rounded-[10px] border ${
+            className={`flex h-[34px] max-w-48 min-w-11 shrink items-center overflow-hidden rounded-[10px] border ${
               current
                 ? "bg-wiki-selected border-wiki-glass-line-strong text-wiki-text"
                 : "bg-wiki-glass border-wiki-glass-line text-wiki-soft hover:bg-wiki-hover hover:text-wiki-text"
@@ -404,12 +401,8 @@ function Tabs() {
               onDragStart={(event) => startCardDrag(event, tab.href)}
               className="flex h-full min-w-0 items-center gap-1.5 pl-1.5"
             >
-              <CardThumb card={tab.card} worldSlug={worldSlug} size={24} />
-              <span
-                className={`font-display truncate text-[15.5px] ${current ? "font-bold" : "font-medium"}`}
-              >
-                {tab.card.title}
-              </span>
+              <CardThumb card={tab.card} worldSlug={worldSlug} size={22} />
+              <span className="truncate text-[13.5px] font-bold">{tab.card.title}</span>
             </button>
             <button
               type="button"

@@ -63,7 +63,6 @@ export const es = {
     joinPlaceholder: "https://…/unirse/ABCD2345",
     joinGo: "Ir",
     joinInvalid: "Eso no parece un enlace de invitación.",
-    account: "Tu cuenta",
   },
   profile: {
     myWorlds: "Mis mundos",
@@ -3528,6 +3527,8 @@ QUÉ NO HACER
     moveDown: (title: string) => `Bajar ${title}`,
     removeShortcut: (title: string) => `Quitar ${title}`,
     context: "Cambiar de mundo o partida",
+    openWorldSettings: (name: string) => `${name}: ajustes del mundo`,
+    openWorldHome: (name: string) => `${name}: inicio del mundo`,
     worlds: "Mundos",
     allWorlds: "Todos mis mundos",
     admin: "Administrar",

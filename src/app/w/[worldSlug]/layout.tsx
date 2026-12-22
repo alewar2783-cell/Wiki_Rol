@@ -18,6 +18,7 @@ import { getWorldContext, listMyWorlds } from "@/server/queries/worlds";
 import { buildThemeCss } from "@/lib/theme/css";
 import { getResolvedTheme, getThemeCampaignId, getThemePrefs } from "@/server/queries/theme";
 import { THEME_PRESETS, presetToTheme } from "@/lib/theme/presets";
+import { UUID } from "@/lib/theme/schema";
 
 // Marco común de todo lo que hay dentro de un mundo (WorldShell). Las páginas hijas solo dibujan su contenido, y la misma
 // página puede estar en el panel principal (children) o en uno lateral (server/actions/panels.tsx).
@@ -97,6 +98,10 @@ async function WorldFrame({
       ? buildThemeCss(presetToTheme(personal), world.slug)
       : null;
 
+  // La imagen del mundo en la barra: la misma que va de fondo
+  const imageId = resolvedTheme.background.assetId;
+  const imageUrl = imageId && UUID.test(imageId) ? `/w/${world.slug}/imagen/${imageId}` : null;
+
   return (
     <>
       {themeCss && <style dangerouslySetInnerHTML={{ __html: themeCss }} />}
@@ -111,6 +116,7 @@ async function WorldFrame({
           context: isGm
             ? (world.currentPlaythrough?.name ?? es.panels.noPlaythrough)
             : (active?.label ?? es.panels.noPlaythrough),
+          imageUrl,
           worlds: worlds.map(({ slug, name }) => ({ slug, name })),
           admin: editing,
           viewAs: isGm ? (
