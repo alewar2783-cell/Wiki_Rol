@@ -426,7 +426,10 @@ test("Mazmorras: Ana ve en su apartado solo la Cripta (recortada) y la del canar
   await ana.goto("/w/eldoria/mazmorras");
   await expect(ana.getByRole("heading", { name: "Mazmorras", level: 1 })).toBeVisible();
   await expect(ana.getByRole("link", { name: "Abrir la mazmorra Cripta de prueba" })).toBeVisible();
-  await expect(ana.locator('a[href*="/mazmorras/"]')).toHaveCount(1);
+  // (la nombran la tarjeta y la lista de la izquierda: todo enlace a una mazmorra es el de la Cripta)
+  const links = ana.locator('a[href*="/mazmorras/"]');
+  await expect(links).toHaveCount(2);
+  for (const link of await links.all()) await expect(link).toHaveAttribute("href", SEED_DUNGEON);
   // La Cripta abre en la vista de jugador (sin editor); la del canario no existe para ella
   // (la pantalla se transmite con 200 aunque sea un 404: se comprueba lo que se ve)
   await ana.goto(SEED_DUNGEON);
