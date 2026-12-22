@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { expect, type Page, test } from "@playwright/test";
 import { signIn } from "./helpers";
 
-// Exportar, importar y traer plantillas de ficha, de punta a punta y con la base de verdad. Quién puede y qué se limpia
+// Exportar, importar y traer plantillas de ficha y de página, de punta a punta y con la base de verdad. Quién puede y qué se limpia
 // se prueba en los unitarios (src/lib/template-files y src/server/actions/template-files.test.ts).
 
 const templateRow = (page: Page, name: string) =>
@@ -53,6 +53,47 @@ test("una plantilla sale en un archivo, vuelve a entrar sin pisar a nadie y viaj
       asset_id: "x",
       config: { effects: [{ target: "fuerza", step: "marea", value: 1 }] },
     });
+  // …y, en el mismo archivo, una plantilla de página con un poco de todo: la base la tiene que aceptar
+  const words = (text: string) => ({
+    rich: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text }] }] },
+  });
+  file.templates.push({
+    type: "page",
+    name: "Pueblo costero",
+    kind: "place",
+    icon: "icon:no-existe",
+    description: "Con puerto",
+    blocks: [
+      { type: "heading_2", content: words("Rumores"), visibility: "all" },
+      { type: "map_embed", content: {}, visibility: "all" },
+      {
+        type: "columns",
+        visibility: "all",
+        children: [
+          {
+            type: "column",
+            visibility: "all",
+            children: [{ type: "todo_item", content: words("Falta un barco"), visibility: "all" }],
+          },
+          {
+            type: "column",
+            visibility: "gm",
+            children: [{ type: "table", content: { rows: [["a"]] }, visibility: "gm" }],
+          },
+        ],
+      },
+    ],
+    properties: [
+      { label: "Clima", type: "select", config: { options: [{ id: "x", label: "Niebla" }] } },
+      { label: "Fundado", type: "date" },
+      { label: "Quién manda", type: "relation" },
+    ].map((one) => ({
+      ...one,
+      visibility: "all",
+      ...(one.type === "select" ? { value: { option_id: "x" }, valueVisibility: "all" } : {}),
+    })),
+    images: [{ label: "De día", visibility: "all" }],
+  });
   await page.getByRole("button", { name: "Importar", exact: true }).click();
   const importing = page.getByRole("dialog", { name: "Importar plantillas" });
   await importing.getByLabel("Archivo de plantillas").setInputFiles({
@@ -63,22 +104,31 @@ test("una plantilla sale en un archivo, vuelve a entrar sin pisar a nadie y viaj
   await expect(importing.getByText("Rolleandou (2)", { exact: true })).toBeVisible();
   await expect(importing.getByText("Se quitaron datos desconocidos en: Empapado.")).toBeVisible();
   await expect(importing.getByText(/No van a funcionar los efectos de: Empapado\./)).toBeVisible();
-  await importing.getByRole("button", { name: "Agregar 1 plantilla" }).click();
-  await expect(importing.getByRole("status")).toHaveText("Se agregó: Rolleandou (2).");
+  await expect(importing.getByText("Página · Lugar · 3 datos, 1 sección")).toBeVisible();
+  await expect(importing.getByText(/^Se quitó un mapa/)).toBeVisible();
+  await importing.getByRole("button", { name: "Agregar 2 plantillas" }).click();
+  await expect(importing.getByRole("status")).toHaveText(
+    "Se agregó: Rolleandou (2), Pueblo costero.",
+  );
   await importing.getByRole("button", { name: "Cerrar", exact: true }).last().click();
   await expect(templateRow(page, "Rolleandou (2)")).toBeVisible();
   await expect(templateRow(page, "Rolleandou")).toBeVisible();
+  await expect(templateRow(page, "Pueblo costero")).toBeVisible();
 
-  // Traer una mini-ficha del otro mundo
+  // Traer una mini-ficha y una plantilla de página del otro mundo, juntas
   await page.getByRole("button", { name: "Traer de otro mundo mío" }).click();
   const bringing = page.getByRole("dialog", { name: "Traer de otro mundo mío" });
   await bringing
     .getByRole("combobox", { name: "Mundo", exact: true })
     .selectOption({ value: "eldoria" });
   await bringing.getByRole("checkbox", { name: /^Compañero/ }).check();
+  await bringing.getByRole("checkbox", { name: /^CANARIO-plantilla-pagina/ }).check();
   await bringing.getByRole("button", { name: "Ver qué entra" }).click();
-  await bringing.getByRole("button", { name: "Agregar 1 plantilla" }).click();
-  await expect(bringing.getByRole("status")).toHaveText("Se agregó: Compañero (2).");
+  await bringing.getByRole("button", { name: "Agregar 2 plantillas" }).click();
+  await expect(bringing.getByRole("status")).toHaveText(
+    "Se agregó: Compañero (2), CANARIO-plantilla-pagina.",
+  );
   await bringing.getByRole("button", { name: "Cerrar", exact: true }).last().click();
   await expect(templateRow(page, "Compañero (2)")).toBeVisible();
+  await expect(templateRow(page, "CANARIO-plantilla-pagina")).toBeVisible();
 });

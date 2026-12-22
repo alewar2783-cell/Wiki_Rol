@@ -10,13 +10,26 @@ import { BAR_COLORS } from "@/lib/sheets/resource-colors";
 // solo queda lo que se conoce, y lo que se quita se anota para mostrarlo antes de importar.
 
 /** Por qué se quitó algo. */
-export type RemovedReason = "unknown" | "text" | "links" | "color" | "default" | "minis";
+export type RemovedReason =
+  | "unknown"
+  | "text"
+  | "links"
+  | "color"
+  | "default"
+  | "minis"
+  // De una página
+  | "media"
+  | "embeds"
+  | "mentions"
+  | "relations"
+  | "dates"
+  | "audience";
 /** `where`: el módulo o el campo, por su nombre; vacío si es la plantilla entera. */
 export type Removed = { where: string; reason: RemovedReason };
 
-type Raw = Record<string, unknown>;
+export type Raw = Record<string, unknown>;
 
-const isRecord = (value: unknown): value is Raw =>
+export const isRecord = (value: unknown): value is Raw =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 // Caracteres de control (salvo tabulación y salto de línea), los que cambian el sentido del texto y las mitades sueltas
@@ -38,7 +51,7 @@ export function withoutLinks(text: string): string {
 }
 
 /** Todos los textos de adentro, sin caracteres raros. */
-function deepPlain(value: unknown): unknown {
+export function deepPlain(value: unknown): unknown {
   if (typeof value === "string") return plainText(value);
   if (Array.isArray(value)) return value.map(deepPlain);
   if (!isRecord(value)) return value;
