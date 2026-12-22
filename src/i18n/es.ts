@@ -6643,11 +6643,11 @@ QUÉ NO HACER
     bring: "Traer de otro mundo mío",
     exportTitle: "Exportar plantillas",
     exportHint:
-      "Se baja un archivo con las plantillas elegidas. No lleva imágenes, el nombre del mundo ni nada de las fichas.",
+      "Se baja un archivo con las plantillas elegidas. No lleva imágenes, el nombre del mundo ni nada de tus fichas o páginas.",
     choose: "Plantillas",
-    texts: "Incluir los textos ya escritos en los campos",
+    texts: "Incluir los textos y datos ya escritos",
     textsWarning:
-      "Revisa esos textos antes de compartirlos: pueden tener secretos o nombres de tu mundo.",
+      "Revísalos antes de compartir el archivo: pueden tener secretos o nombres de tu mundo.",
     download: "Bajar archivo",
     downloaded: "Listo: se bajó el archivo.",
     importTitle: "Importar plantillas",
@@ -6662,13 +6662,16 @@ QUÉ NO HACER
     reading: "Leyendo…",
     previewTitle: "Qué va a entrar",
     kinds: { character: "Ficha de personaje", mini: "Mini-ficha" },
+    pageKind: (kind: string) => `Página · ${kind}`,
+    pageSummary: (kind: string, summary: string) => `Página · ${kind} · ${summary}`,
+    pageText: "el cuerpo de la página",
     summary: (kind: string, modules: number, fields: number) =>
       `${kind} · ${modules} ${modules === 1 ? "módulo" : "módulos"}, ${fields} ${fields === 1 ? "campo" : "campos"}`,
     renamed: (from: string) =>
       `Ya hay una plantilla «${from}»: entra con otro nombre y no la reemplaza.`,
     idle: (names: string) =>
       `La receta de efectos de este mundo es otra. No van a funcionar los efectos de: ${names}.`,
-    bringsTexts: (names: string) => `Trae textos ya escritos en: ${names}.`,
+    bringsTexts: (names: string) => `Trae textos o datos ya escritos en: ${names}.`,
     list: (names: readonly string[]) =>
       names.length > 8
         ? `${names.slice(0, 8).join(", ")} y ${names.length - 8} más`
@@ -6677,16 +6680,22 @@ QUÉ NO HACER
     unnamed: "Plantilla sin nombre",
     removed: {
       unknown: (where: string) => `Se quitaron datos desconocidos en: ${where}.`,
-      text: (where: string) => `No viene el texto ya escrito en: ${where}.`,
+      text: (where: string) => `No viene lo ya escrito en: ${where}.`,
       links: (where: string) =>
         `Se quitaron imágenes, enlaces a páginas o identificadores en: ${where}.`,
       color: (where: string) => `Se quitó un color que no es del tema en: ${where}.`,
       default: (where: string) => `Se quitó un valor inicial que no corresponde en: ${where}.`,
+      media: (where: string) => `Se quitaron imágenes o audios en: ${where}.`,
+      embeds: (where: string) => `Se quitó un mapa, una mazmorra o una colección en: ${where}.`,
+      mentions: (where: string) => `Se quitaron menciones a otras páginas en: ${where}.`,
+      relations: (where: string) => `Se quitaron los vínculos con otras páginas en: ${where}.`,
+      dates: (where: string) => `Se quitó la fecha y su calendario en: ${where}.`,
+      audience: (where: string) => `No era para todos: llega solo para el GM en: ${where}.`,
       minis: (where: string) => `Una mini-ficha no lleva mini-fichas. Se quitó: ${where}.`,
     },
     rejected: {
       unknownType: "No entra: es un tipo de plantilla que esta versión no conoce.",
-      tooLarge: "No entra: tiene demasiados módulos o campos.",
+      tooLarge: "No entra: es demasiado grande.",
       invalid: "No entra: está incompleta o dañada.",
       noMiniBase:
         "No entra: este mundo no tiene ninguna plantilla de mini-ficha para partir de ella.",
