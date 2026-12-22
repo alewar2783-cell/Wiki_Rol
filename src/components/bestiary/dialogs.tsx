@@ -5,7 +5,9 @@ import { es } from "@/i18n/es";
 import { MAX_COMBATANTS } from "@/engines/combat/rolleandou/fight";
 import { copiesOf, ignoredInFight } from "@/lib/bestiary/combatant";
 import { usesOf } from "@/lib/bestiary/recipe";
+import { placedBeasts } from "@/lib/bestiary/placement";
 import type { GroupItem, Piece } from "@/lib/bestiary/types";
+import { MAX_MINIS_PER_PLAYTHROUGH } from "@/lib/sheets/minis";
 import { useBestiary } from "./store";
 import { Field, Modal, Segmented } from "./ui";
 
@@ -114,6 +116,56 @@ export function SimulateDialog({
       )}
       {copies.length > MAX_COMBATANTS && (
         <p className="text-wiki-warning text-sm">{t.simulate.tooMany(MAX_COMBATANTS)}</p>
+      )}
+    </Modal>
+  );
+}
+
+/** Antes de poner criaturas en la partida: cuáles entran y con qué nombre. */
+export function PlaceDialog({
+  items,
+  returnTo,
+}: {
+  items: GroupItem[];
+  returnTo: HTMLElement | null;
+}) {
+  const { lib, playthrough, placeInPlaythrough, closeDialog, busy } = useBestiary();
+  const beasts = placedBeasts(lib, items);
+  const tooMany = beasts.length > MAX_MINIS_PER_PLAYTHROUGH;
+  return (
+    <Modal
+      title={t.place.title(playthrough?.name ?? "")}
+      returnTo={returnTo}
+      onClose={closeDialog}
+      onSubmit={() => placeInPlaythrough(items)}
+      footer={
+        <>
+          <button type="button" className="btn" onClick={closeDialog}>
+            {t.cancel}
+          </button>
+          <button
+            type="submit"
+            data-autofocus
+            disabled={busy || tooMany || beasts.length === 0}
+            className="btn btn-primary"
+          >
+            {t.place.go}
+          </button>
+        </>
+      }
+    >
+      <ul className="border-wiki-line max-h-60 overflow-y-auto border-t text-sm">
+        {beasts.map((beast, index) => (
+          <li key={index} className="border-wiki-line flex justify-between gap-3 border-b py-1.5">
+            <span>{beast.name}</span>
+            <span className="text-wiki-muted shrink-0">{t.simulate.hp(beast.hp)}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="text-wiki-muted text-sm">{t.place.hint}</p>
+      <p className="text-wiki-muted text-sm">{t.place.fixed}</p>
+      {tooMany && (
+        <p className="text-wiki-warning text-sm">{t.place.tooMany(MAX_MINIS_PER_PLAYTHROUGH)}</p>
       )}
     </Modal>
   );

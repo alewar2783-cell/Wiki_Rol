@@ -314,7 +314,8 @@ El simulador **no guarda nada**: corre en el navegador sobre copias de las ficha
 - **«Ver como…»:** estas tablas no pasan por las funciones de §3.4, así que la base **no** sabe que el GM está mirando como otro. Lo corta la app: la página da 404, la tarjeta no está y cada acción de `src/server/actions/bestiary.ts` responde «Solo el GM puede cambiar el bestiario». Es el mismo criterio que el simulador (§3.11).
 - **Imágenes de las especies:** se suben como cualquier imagen del mundo; como no están en ningún bloque, ficha ni mapa que un jugador vea, su dirección le da 404 (§6).
 - **Lo que queda en el navegador:** la criatura a medio armar vive en `localStorage`, por mundo y por usuario, y «Cerrar sesión» la borra. Al Simulador viaja por `sessionStorage`: no se escribe nada en la base.
-- **Pruebas:** `supabase/tests/bestiary.test.sql` y `e2e/bestiary.spec.ts`.
+- **«Poner en la partida»:** `place_beasts` solo la usa el GM de esa partida; a cualquier otra persona le da el mismo `42501`, exista o no la partida. Las criaturas nacen sueltas (sin dueño), así que su ficha la ve solo el GM hasta que la asigne a alguien. El servidor calcula los números con las piezas guardadas, no con lo que mande el navegador.
+- **Pruebas:** `supabase/tests/bestiary.test.sql`, `supabase/tests/place_beasts.test.sql` y `e2e/bestiary.spec.ts`.
 
 ### 3.15 Combate en vivo
 

@@ -54,6 +54,7 @@ import { sameName, upperFirst } from "@/lib/bestiary/words";
 import { sendHandoff } from "@/lib/combat/handoff";
 import {
   loadBestiaryBase,
+  placeBeasts,
   savePiece,
   saveRecipe,
   setBestiaryDeleted,
@@ -94,7 +95,8 @@ export type EditorRequest = {
 };
 export type Dialog =
   | { kind: "remove"; piece: Piece; returnTo: HTMLElement | null }
-  | { kind: "simulate"; items: GroupItem[]; returnTo: HTMLElement | null };
+  | { kind: "simulate"; items: GroupItem[]; returnTo: HTMLElement | null }
+  | { kind: "place"; items: GroupItem[]; returnTo: HTMLElement | null };
 
 export type BestiaryProps = {
   worldId: string;
@@ -104,10 +106,12 @@ export type BestiaryProps = {
   saved: Saved;
   /** El mundo tiene elegido el sistema de combate del Simulador. */
   canSimulate: boolean;
+  /** La partida elegida en la barra: ahí se ponen las criaturas. */
+  playthrough: { id: string; name: string } | null;
 };
 
 export function useBestiaryStore(props: BestiaryProps) {
-  const { worldId, worldSlug, userId, canSimulate } = props;
+  const { worldId, worldSlug, userId, canSimulate, playthrough } = props;
   const router = useRouter();
 
   // --- Lo guardado -------------------------------------------------------
@@ -612,12 +616,27 @@ export function useBestiaryStore(props: BestiaryProps) {
     router.push(`/w/${worldSlug}/simulador`);
   };
 
+  /** Deja las criaturas en la partida elegida, como mini-fichas del GM. */
+  const placeInPlaythrough = async (items: GroupItem[]) => {
+    if (!playthrough) return;
+    const result = await run(() =>
+      placeBeasts(worldSlug, { playthroughId: playthrough.id, items }),
+    );
+    if (!result) return;
+    setDialog(null);
+    notify(t.place.done(result.placed, playthrough.name), {
+      label: t.place.see,
+      run: () => router.push(`/w/${worldSlug}/fichas`),
+    });
+  };
+
   const species = byId(lib.species, draft.recipe.species);
   const canBuild = species !== undefined || draft.group.items.length > 0;
   return {
     worldId,
     worldSlug,
     canSimulate,
+    playthrough,
     lib,
     saved,
     busy: pending > 0,
@@ -680,6 +699,8 @@ export function useBestiaryStore(props: BestiaryProps) {
     askRemove: (piece: Piece) => setDialog({ kind: "remove", piece, returnTo: focusTarget() }),
     askSimulate: (items: GroupItem[]) =>
       setDialog({ kind: "simulate", items, returnTo: focusTarget() }),
+    askPlace: (items: GroupItem[]) => setDialog({ kind: "place", items, returnTo: focusTarget() }),
+    placeInPlaythrough,
     closeDialog: () => setDialog(null),
     simulate,
     notice,

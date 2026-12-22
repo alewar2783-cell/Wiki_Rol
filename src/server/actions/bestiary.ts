@@ -13,8 +13,10 @@ import {
   pieceNameSchema,
   recipeDataSchema,
   type RecipeRow,
+  toLibrary,
   toSaved,
 } from "@/lib/bestiary/schema";
+import { placedBeasts } from "@/lib/bestiary/placement";
 import { MAX_RECIPE_NAME, type Piece, type Saved } from "@/lib/bestiary/types";
 import { sameName } from "@/lib/bestiary/words";
 import { parseAbilityCombat } from "@/lib/combat/ability-schema";
@@ -297,4 +299,44 @@ export async function listAbilitiesToBring(
       uses: one.usesMax ?? null,
     })),
   };
+}
+
+const placeInput = z.strictObject({
+  playthroughId: idInput,
+  items: recipeDataSchema.shape.items,
+});
+
+/**
+ * «Poner en la partida»: cada criatura queda como mini-ficha suelta, que solo ve el GM. Los números se calculan acá con las
+ * piezas guardadas, no con lo que mande el navegador. Entran todas o ninguna.
+ */
+export async function placeBeasts(
+  worldSlug: string,
+  input: z.input<typeof placeInput>,
+): Promise<Result<{ placed: number }>> {
+  const parsed = placeInput.safeParse(input);
+  if (!parsed.success) return failure(errors.invalid);
+  const world = await gmWorld(worldSlug);
+  if (!world) return failure(errors.notAllowed);
+  const { playthroughId, items } = parsed.data;
+  const supabase = await createSupabaseServerClient();
+  const { data: playthrough } = await supabase
+    .from("playthroughs")
+    .select("id")
+    .eq("id", playthroughId)
+    .eq("world_id", world.id)
+    .is("deleted_at", null)
+    .maybeSingle();
+  if (!playthrough) return failure(errors.noPlaythrough);
+  const beasts = placedBeasts(toLibrary((await getBestiary(world.id)).pieces), items);
+  if (beasts.length === 0) return failure(errors.notFound);
+  const { error } = await supabase.rpc("place_beasts", {
+    p_playthrough_id: playthroughId,
+    p_beasts: beasts.map(({ name, fields, abilities }) => ({ name, fields, abilities })) as Data,
+  });
+  if (error?.message === "mini_limit") return failure(errors.noSpace);
+  if (error?.code === "22023") return failure(errors.invalid);
+  if (error) return fail(error.code);
+  revalidatePath("/w/[worldSlug]/fichas", "page");
+  return { ok: true, placed: beasts.length };
 }

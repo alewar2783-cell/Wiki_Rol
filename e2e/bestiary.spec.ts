@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { openContext, person, watchLeaks } from "./helpers";
+import { openContext, openNow, person, watchLeaks } from "./helpers";
 
 // Bestiario por piezas: el circuito del GM (base de fábrica, armar, crear, guardar, recargar, probar en el Simulador) y que
 // a una jugadora no le llegue ni rastro. Lo que se crea lleva una marca inventada para poder buscarla en las respuestas.
@@ -78,7 +78,31 @@ test("el GM arma, crea, guarda y prueba una criatura", async ({ browser }) => {
     await gm.getByRole("button", { name: "Abrir el Simulador" }).click();
     await gm.waitForURL("**/simulador");
     await expect(gm.getByText("Entraron 2 criaturas del bestiario.")).toBeVisible();
-    await expect(gm.getByText(new RegExp(`${MARK}.* 2$`)).first()).toBeVisible();
+    await expect(
+      gm
+        .getByText(new RegExp(`${MARK}.* 2$`))
+        .filter({ visible: true })
+        .first(),
+    ).toBeVisible();
+
+    // A la partida: dos mini-fichas con su vida, que quedan para el GM
+    await gm.goto(URL);
+    await gm.getByRole("button", { name: "Mis combinaciones" }).click();
+    await gm.getByRole("button", { name: new RegExp(`^${MARK} gigante de cristal`) }).click();
+    await result.getByRole("button", { name: "Uno más" }).click();
+    await result.getByRole("button", { name: "Poner en la partida" }).click();
+    const place = gm.getByRole("dialog", { name: "Poner en Los Lobos" });
+    await expect(place.getByRole("listitem")).toHaveCount(2);
+    await place.getByRole("button", { name: "Poner en la partida" }).click();
+    await expect(gm.getByText("Entraron 2 criaturas en Los Lobos.")).toBeVisible();
+    await gm.getByRole("button", { name: "Ver las fichas" }).click();
+    await gm.waitForURL("**/fichas");
+    await gm
+      .getByRole("link", { name: new RegExp(`${MARK}.* 1$`) })
+      .first()
+      .click();
+    await openNow(gm);
+    await expect(gm.getByRole("progressbar", { name: "Vida" }).first()).toBeVisible();
   } finally {
     await setSystem(gm, "none");
     await gm.context().close();
@@ -108,6 +132,8 @@ test("una jugadora no ve ni rastro del bestiario", async ({ browser }) => {
   expect(real).toBe(await seen("/w/eldoria/simulador"));
   expect(real).not.toContain("Bestiario");
   await seen(`${URL}?v=piezas`);
+  // Ni las criaturas que el GM puso en su partida
+  expect(await seen("/w/eldoria/fichas")).not.toContain(MARK);
   expect(await leaks()).toEqual([]);
   await ana.context().close();
 });
