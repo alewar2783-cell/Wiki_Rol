@@ -1,6 +1,6 @@
 # Mapas: borrar una partida nombrada en una audiencia — diagnóstico y propuesta
 
-**Estado:** propuesta, sin aplicar. `maps` y `map_fog` no se tocan sin permiso expreso de Alejo, y ese permiso todavía no está.
+**Estado:** autorizado por Alejo el 2026-12-22, opción A; sin programar. Aplicarlo a la base real pide un OK aparte.
 **Pendiente:** punto 8 de `docs/ROADMAP.md`. **Fecha buscada:** en `main` antes del 1 de enero de 2027.
 **Cómo se hizo:** leyendo las migraciones y el código. No se ejecutó nada: ni el error se reprodujo, ni el SQL y las pruebas de abajo se corrieron.
 
