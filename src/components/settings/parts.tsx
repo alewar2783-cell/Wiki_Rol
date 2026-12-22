@@ -43,13 +43,18 @@ export function RowText({
   icon: Icon,
   title,
   hint,
+  tight = false,
 }: {
   icon?: IconComponent | undefined;
   title: ReactNode;
   hint?: ReactNode;
+  /** La fila lleva varios botones: el texto cede lugar antes de que bajen de renglón. */
+  tight?: boolean;
 }) {
   return (
-    <span className="flex min-w-[min(12rem,100%)] flex-1 items-center gap-3">
+    <span
+      className={`flex flex-1 items-center gap-3 ${tight ? "min-w-28" : "min-w-[min(12rem,100%)]"}`}
+    >
       {Icon && <Icon size={18} className="text-wiki-muted shrink-0" />}
       <span className="min-w-0 flex-1">
         <span className="block text-[14px] font-bold break-words">{title}</span>

@@ -87,7 +87,9 @@ export function Campaigns({
         >
           <header className="border-wiki-line flex min-h-11 flex-wrap items-center gap-2 border-b px-3 py-1.5">
             <FlagIcon size={17} className="text-wiki-muted shrink-0" />
-            <h4 className="min-w-0 text-[14px] font-bold break-words">{campaign.name}</h4>
+            <h4 className="min-w-0 text-[14px] max-md:flex-1 max-md:basis-[35%] font-bold break-words">
+              {campaign.name}
+            </h4>
             <StatusSelect
               action={setCampaignStatus}
               id={campaign.id}
@@ -95,7 +97,6 @@ export function Campaigns({
               options={campaignOptions}
               label={`${campaign.name}: estado`}
             />
-            <span className="ml-auto" />
             <TrashByName
               id={campaign.id}
               name={campaign.name}

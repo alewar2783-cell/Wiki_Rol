@@ -43,7 +43,7 @@ export function WorldThumb({
     <span
       data-theme-scope
       aria-hidden
-      className="relative block aspect-[4/3] overflow-hidden"
+      className="relative block aspect-[4/3] overflow-hidden pane-sm:aspect-square"
       style={{
         ...themeStyleVars(theme, worldSlug),
         colorScheme: colorSchemeOf(theme.colors),

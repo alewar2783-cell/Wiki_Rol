@@ -11,7 +11,7 @@ const t = es.settings.popup;
 export function WorldImage({ src, name }: { src: string | null; name: string }) {
   const goTo = useGoToGroup();
   return (
-    <div className="flex shrink-0 flex-col items-center gap-2">
+    <div className="flex shrink-0 flex-col items-start gap-2">
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element -- imagen propia del mundo, ya en miniatura
         <img

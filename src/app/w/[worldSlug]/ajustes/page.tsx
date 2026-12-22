@@ -140,7 +140,7 @@ async function SettingsContent({
       formId: "ajustes-mundo",
       content: (
         <>
-          <div className="flex items-start gap-3.5 max-md:flex-col">
+          <div className="flex items-start gap-3.5">
             <WorldImage
               name={world.name}
               src={
