@@ -127,6 +127,8 @@ test("Celular (375 px): arrastrar el asa con el dedo mueve el bloque y la barra 
   await expect(handle).toBeVisible();
   expect((await handle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 
+  // como haría una persona: se desplaza hasta el bloque (al entrar queda debajo de la barra fija de abajo)
+  await handle.evaluate((element) => element.scrollIntoView({ block: "center" }));
   const cdp = await context.newCDPSession(gm);
   const grip = (await handle.boundingBox())!;
   const first = (await rows(gm).nth(0).boundingBox())!;
