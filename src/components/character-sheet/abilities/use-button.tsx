@@ -13,10 +13,13 @@ export function UseButton({
   ability,
   pending,
   onUse,
+  large = false,
 }: {
   ability: SheetAbility;
   pending: boolean;
   onUse: () => void;
+  /** El del panel, que es la acción principal. */
+  large?: boolean;
 }) {
   if (isCompetency(ability)) return null;
   return (
@@ -25,7 +28,11 @@ export function UseButton({
       disabled={pending}
       aria-label={es.abilities.useAbility(ability.name)}
       onClick={onUse}
-      className="bg-wiki-accent text-wiki-bg rounded-wiki shrink-0 px-2 py-0.5 text-xs font-semibold disabled:opacity-50"
+      className={
+        large
+          ? "btn btn-sm btn-primary px-4"
+          : "bg-wiki-accent text-wiki-bg rounded-wiki shrink-0 px-2 py-0.5 text-xs font-semibold disabled:opacity-50"
+      }
     >
       {es.abilities.use}
     </button>

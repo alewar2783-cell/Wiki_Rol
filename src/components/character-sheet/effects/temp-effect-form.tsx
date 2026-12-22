@@ -36,11 +36,7 @@ export function TempEffectForm({
 
   if (!open) {
     return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="text-wiki-link flex items-center gap-1 self-start text-sm hover:underline"
-      >
+      <button type="button" onClick={() => setOpen(true)} className="btn btn-sm self-start">
         <PlusIcon size={14} aria-hidden /> {t.add}
       </button>
     );
@@ -79,11 +75,7 @@ export function TempEffectForm({
   };
 
   return (
-    <div
-      role="group"
-      aria-label={t.add}
-      className="border-wiki-border rounded-wiki flex flex-col gap-1.5 border p-2"
-    >
+    <div role="group" aria-label={t.add} className="flex flex-col gap-2">
       <label className="flex flex-col gap-0.5 text-sm">
         {t.form.name}
         <input
@@ -151,16 +143,11 @@ export function TempEffectForm({
           }}
         />
       </div>
-      <div className="flex items-center gap-3">
-        <button
-          type="button"
-          onClick={submit}
-          disabled={busy}
-          className="text-wiki-link text-sm hover:underline disabled:opacity-50"
-        >
+      <div className="flex items-center gap-1.5">
+        <button type="button" onClick={submit} disabled={busy} className="btn btn-sm">
           {t.form.create}
         </button>
-        <button type="button" onClick={reset} className="text-wiki-muted text-sm hover:underline">
+        <button type="button" onClick={reset} className="btn btn-sm btn-quiet">
           {t.form.cancel}
         </button>
       </div>

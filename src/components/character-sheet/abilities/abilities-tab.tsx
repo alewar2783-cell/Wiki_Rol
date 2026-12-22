@@ -28,6 +28,7 @@ import { createAbility, takeCatalogAbility } from "@/server/actions/abilities";
 import { type ModuleContext, PublicToggle } from "../sheet-module";
 import { filterChip, searchBox, sheetTile } from "../look";
 import { FoldSection, Segmented } from "../fold-section";
+import { NatureTag } from "../panel-parts";
 import { type AbilityNature, guessNature, natureOf } from "@/lib/sheets/ability-nature";
 import { useSheetLayout } from "../use-sheet-layout";
 import { DeletedAbilities } from "./deleted-abilities";
@@ -275,20 +276,6 @@ function firstLine(text: string): string {
       .split("\n")
       .map((line) => line.trim())
       .find(Boolean) ?? ""
-  );
-}
-
-function NatureTag({ nature }: { nature: AbilityNature }) {
-  return (
-    <span
-      className={`rounded-full px-2 py-px text-[11.5px] font-bold ${
-        nature === "active"
-          ? "bg-[color-mix(in_srgb,var(--wiki-accent)_18%,transparent)] text-wiki-accent"
-          : "bg-[color-mix(in_srgb,var(--wiki-success)_16%,transparent)] text-wiki-success"
-      }`}
-    >
-      {es.abilities.nature[nature]}
-    </span>
   );
 }
 
