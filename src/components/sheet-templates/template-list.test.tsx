@@ -11,6 +11,7 @@ vi.mock("@/server/actions/sheet-templates", () => ({
   saveSheetTemplate: vi.fn(),
   setDefaultSheetTemplate: vi.fn(),
 }));
+vi.mock("@/server/actions/template-files", () => ({}));
 
 const template = (name: string, kind: SheetTemplate["kind"], isDefault = false): SheetTemplate => ({
   id: `id-${name}`,
