@@ -86,7 +86,8 @@ test("el GM marca el inicio y crea un evento de una partida; solo esa partida lo
   ]);
   await expect(form).toHaveCount(0);
   await expect(gmMain).toContainText(title);
-  // El GM puede filtrar por una partida
+  // El GM puede filtrar por una partida, desde «Filtros»
+  await gm.getByRole("button", { name: "Filtros", exact: true }).click();
   await gm
     .getByRole("combobox", { name: "Ver:" })
     .selectOption({ label: "Partida Arena (El desierto)" });
