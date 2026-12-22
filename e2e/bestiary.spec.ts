@@ -68,6 +68,10 @@ test("el GM arma, crea, guarda y prueba una criatura", async ({ browser }) => {
     await gm.getByRole("button", { name: "Mis combinaciones" }).click();
     await gm.getByRole("button", { name: new RegExp(`^${MARK} gigante de cristal`) }).click();
 
+    // Peleas de verdad, en un worker
+    await result.getByRole("button", { name: "Probar 10 peleas" }).click();
+    await expect(result.getByText(/el grupo (gana|ganó) \d+ de/i)).toBeVisible({ timeout: 20_000 });
+
     // Al Simulador, dos copias
     await result.getByRole("button", { name: "Uno más" }).click();
     await result.getByRole("button", { name: "Probar en el Simulador" }).click();

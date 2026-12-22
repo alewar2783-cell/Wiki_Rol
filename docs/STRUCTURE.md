@@ -172,7 +172,7 @@ Función pedida el 2026-11-18/19 (fuera del ROADMAP original; ver [guía](guias/
 | Qué | Dónde |
 |---|---|
 | Pantalla | `src/app/w/[worldSlug]/bestiario/page.tsx` (solo GM; las partes van en `?v=`) |
-| Lógica pura | `src/lib/bestiary/`: `calc.ts` (la cuenta y el nombre), `difficulty.ts`, `recipe.ts`, `read-text.ts` (leer «esqueleto gigante armadura de oro»), `search.ts`, `gallery.ts`, `form.ts`, `combatant.ts` (criatura → Simulador), `schema.ts` (Zod), `factory.ts` y `factory-base.json` |
+| Lógica pura | `src/lib/bestiary/`: `calc.ts` (la cuenta y el nombre), `difficulty.ts`, `recipe.ts`, `read-text.ts` (leer «esqueleto gigante armadura de oro»), `search.ts`, `gallery.ts`, `form.ts`, `combatant.ts` (criatura → Simulador), `trial.ts` y `trial-worker.ts` («Probar 10 peleas», en otro hilo), `schema.ts` (Zod), `factory.ts` y `factory-base.json` |
 | Componentes | `src/components/bestiary/`: `store.tsx` (estado), `gallery-view`, `builder-view`, `result-panel`, `saved-view`, `pieces-view`, `piece-editor`, `dialogs` |
 | Servidor | `src/server/queries/bestiary.ts` y `src/server/actions/bestiary.ts` |
 | Al Simulador | `src/lib/combat/handoff.ts` (por `sessionStorage`) y `receiveCreatures` en `src/components/combat/setup-state.ts` |

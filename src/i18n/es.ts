@@ -3952,7 +3952,8 @@ QUÉ NO HACER
       label: "Filtros",
       all: "Todas",
       starred: "Favoritas",
-      difficulty: "Dificultad",
+      difficulty: "Dificultad contra un personaje",
+      difficultyAll: "Dificultad (contra uno)",
       origin: "De quién",
       originAll: "Mías y de fábrica",
       mine: "Mías",
@@ -3969,6 +3970,7 @@ QUÉ NO HACER
     },
     card: {
       numbers: (hp: string, attack: string) => `Vida ${hp} · Ataque ${attack}`,
+      difficultyHint: "Sola, contra un personaje",
       star: (name: string) => `Favorita: ${name}`,
       starOn: "Marcar como favorita",
       starOff: "Sacar de favoritas",
@@ -4017,7 +4019,8 @@ QUÉ NO HACER
       name: "Nombre (se puede cambiar)",
       autoName: "Volver al nombre automático",
       against: (party: string) => `contra ${party}`,
-      partyHint: "La dificultad es una guía rápida: compara con estos números.",
+      partyHint:
+        "La dificultad es una estimación rápida contra estos números. No mira habilidades ni reglas especiales.",
       partyCount: "Personajes",
       partyHp: "Vida de cada uno",
       partyDmg: "Daño de cada uno",
@@ -4254,6 +4257,23 @@ QUÉ NO HACER
       },
       confirm: "Borrar",
       done: (name: string) => `Listo: «${name}» se borró.`,
+    },
+    trial: {
+      run: (n: number) => `Probar ${n} peleas`,
+      again: "Probar de nuevo",
+      cancel: "Cancelar",
+      progress: (done: number, total: number) => `${done} de ${total}`,
+      result: (wins: number, runs: number, lostPct: number) =>
+        `${
+          runs === 10
+            ? `El grupo gana ${wins} de cada 10`
+            : `Se cortó por tiempo: el grupo ganó ${wins} de ${runs}`
+        } y pierde cerca del ${lostPct} % de su vida.`,
+      how: (hp: number, dmg: number) =>
+        `Personajes de vida ${hp} y daño 1 a ${dmg}, sin habilidades. Con pocas peleas, el número baila.`,
+      failed: "No se pudo probar. Usá el Simulador para esta pelea.",
+      unavailable: "Esta pelea no se puede probar acá: hay demasiados combatientes o nadie ataca.",
+      ignored: (names: string) => `Ni la dificultad ni las peleas cuentan: ${names}.`,
     },
     simulate: {
       title: "Probar en el Simulador",

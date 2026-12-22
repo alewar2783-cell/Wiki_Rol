@@ -325,8 +325,8 @@
         },
         {
           "stat": "dmg",
-          "op": "add",
-          "value": -2
+          "op": "mul",
+          "value": 0.75
         },
         {
           "stat": "v",
@@ -409,8 +409,8 @@
         },
         {
           "stat": "dmg",
-          "op": "add",
-          "value": -2
+          "op": "mul",
+          "value": 0.75
         },
         {
           "stat": "precision",

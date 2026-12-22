@@ -139,7 +139,8 @@ select pg_temp.as_admin();
 select ok(exists (select 1 from public.audit_log where table_name = 'bestiary_pieces' and row_id = 'b0000000-0000-0000-0000-000000000001'),
   'los cambios quedan en la auditoría');
 delete from public.worlds where id = 'a0000000-0000-0000-0000-000000000000';
-select is((select count(*) from public.bestiary_pieces)::int, 0, 'borrar el mundo borra su bestiario');
+select is((select count(*) from public.bestiary_pieces
+  where world_id = 'a0000000-0000-0000-0000-000000000000')::int, 0, 'borrar el mundo borra su bestiario');
 
 select * from finish();
 rollback;

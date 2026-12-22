@@ -47,7 +47,7 @@ export function GalleryView() {
   const total = DIFFICULTIES.reduce((sum, level) => sum + result.counts[level], 0);
   const nothing =
     filters.difficulty && total > 0
-      ? t.filters.noDifficulty(t.characters(draft.party.count))
+      ? t.filters.noDifficulty(t.characters(1))
       : filters.starred
         ? t.filters.noStarred
         : t.filters.none;
@@ -115,6 +115,11 @@ function SpeciesCard({ species }: { species: Piece<"species"> }) {
           <span className="text-wiki-muted text-[13px]">
             {byId(lib.type, species.typeId)?.name ?? t.noType}
           </span>
+          {species.description && (
+            <span className="text-wiki-soft line-clamp-2 text-[13px] leading-snug">
+              {species.description}
+            </span>
+          )}
           <span className="text-wiki-soft pane-lg:text-[13px] text-xs whitespace-nowrap tabular-nums">
             {t.card.numbers(
               formatNumber(stats.hp),
@@ -125,6 +130,7 @@ function SpeciesCard({ species }: { species: Piece<"species"> }) {
       </button>
       <DifficultyTag
         level={aloneDifficulty(lib, species.id, draft.party)}
+        title={t.card.difficultyHint}
         className="pointer-events-none absolute top-2 left-2"
       />
       <button
@@ -189,7 +195,7 @@ function Filters({ counts }: { counts: Record<Difficulty, number> }) {
         value={filters.difficulty ?? ""}
         onChange={(event) => set({ difficulty: (event.target.value || null) as Difficulty | null })}
       >
-        <option value="">{t.filters.difficulty}</option>
+        <option value="">{t.filters.difficultyAll}</option>
         {DIFFICULTIES.map((level) => (
           <option key={level} value={level}>
             {`${t.difficulty[level]} (${counts[level]})`}

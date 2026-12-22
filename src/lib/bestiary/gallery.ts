@@ -1,5 +1,5 @@
 import { byId } from "./calc";
-import { type Difficulty, DIFFICULTIES, difficultyOf } from "./difficulty";
+import { type Difficulty, levelOf, lossOf } from "./difficulty";
 import { readText } from "./read-text";
 import { emptyRecipe, type Library, type Party, type Piece } from "./types";
 import { plain } from "./words";
@@ -26,9 +26,11 @@ export const NO_FILTERS: GalleryFilters = {
 export const hasFilters = (f: GalleryFilters) =>
   Boolean(f.typeId || f.starred || f.difficulty || f.origin || f.text.trim());
 
-/** La dificultad de una sola criatura, sin nada puesto. */
+/** La dificultad de una criatura sola contra UN personaje: contra el grupo entero casi todas darían «Fácil». */
+const aloneLoss = (lib: Library, id: string, party: Party) =>
+  lossOf(lib, [{ recipe: emptyRecipe(id), count: 1 }], { ...party, count: 1 });
 export const aloneDifficulty = (lib: Library, id: string, party: Party) =>
-  difficultyOf(lib, [{ recipe: emptyRecipe(id), count: 1 }], party);
+  levelOf(aloneLoss(lib, id, party));
 
 export type GalleryResult = {
   species: Piece<"species">[];
@@ -62,7 +64,10 @@ export function galleryOf(
         (!filters.origin || (filters.origin === "mine") === (one.baseKey === null)) &&
         matches(one),
     )
-    .map((one) => ({ one, difficulty: aloneDifficulty(lib, one.id, party) }));
+    .map((one) => {
+      const loss = aloneLoss(lib, one.id, party);
+      return { one, loss, difficulty: levelOf(loss) };
+    });
 
   const counts: Record<Difficulty, number> = { easy: 0, even: 0, hard: 0, deadly: 0 };
   for (const { difficulty } of rated) counts[difficulty]++;
@@ -71,8 +76,7 @@ export function galleryOf(
   const byName = (a: Rated, b: Rated) => a.one.name.localeCompare(b.one.name, "es");
   const orders: Record<GalleryFilters["sort"], (a: Rated, b: Rated) => number> = {
     name: byName,
-    difficulty: (a, b) =>
-      DIFFICULTIES.indexOf(a.difficulty) - DIFFICULTIES.indexOf(b.difficulty) || byName(a, b),
+    difficulty: (a, b) => a.loss - b.loss || byName(a, b),
     recent: (a, b) => (usedAt[b.one.id] ?? 0) - (usedAt[a.one.id] ?? 0) || byName(a, b),
   };
   return {

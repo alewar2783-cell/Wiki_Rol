@@ -553,6 +553,7 @@ Migración `supabase/migrations/20261225120000_bestiary.sql`; pruebas `supabase/
 - **Límites por mundo** (disparador `bestiary_check_limit`, error `54000`), para cuidar el plan gratuito.
 - **Referencias blandas:** los ids dentro de `data` no tienen clave foránea. Borrar una pieza no toca nada más: lo que la nombraba la saltea y la app avisa antes dónde se usa. «Deshacer» la trae de vuelta con todo en su lugar.
 - **La cuenta** (`src/lib/bestiary/calc.ts`): especie, después multiplicar, sumar y fijar; se redondea una sola vez al final. El material multiplica lo bueno del equipo y deja igual lo malo.
+- **La dificultad** (`src/lib/bestiary/difficulty.ts`) tampoco se guarda: es una fórmula ajustada al motor de combate, y `difficulty.test.ts` avisa si deja de ordenar igual que él. En la galería compara contra un personaje; en el armador, contra el grupo.
 - **Base de fábrica:** `src/lib/bestiary/factory-base.json`, en el repo; la carga el GM con «Empezar con la base». No viaja con la migración.
 - **Exportación:** las dos tablas salen en el `.zip` del mundo.
 - **Volver atrás la migración:** `drop table public.bestiary_recipes, public.bestiary_pieces; drop function public.bestiary_check_limit();` (se pierde lo cargado en el bestiario y nada más: ninguna otra tabla las nombra).

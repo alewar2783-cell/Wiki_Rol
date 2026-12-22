@@ -44,12 +44,17 @@ export function toCombatant(beast: Beast): BeastCombatant {
   };
 }
 
-/** Las habilidades que el Simulador no usa: son solo texto. */
-export const textOnlyAbilities = (lib: Library, items: readonly GroupItem[]): string[] => [
+/** Lo que el Simulador no usa porque es solo texto: habilidades y piezas con una regla especial. */
+export const ignoredInFight = (lib: Library, items: readonly GroupItem[]): string[] => [
   ...new Set(
-    items.flatMap(({ recipe }) =>
-      (calculate(lib, recipe)?.abilities ?? []).filter((one) => !one.combat).map((one) => one.name),
-    ),
+    items.flatMap(({ recipe }) => {
+      const beast = calculate(lib, recipe);
+      if (!beast) return [];
+      return [
+        ...beast.abilities.filter((one) => !one.combat).map((one) => one.name),
+        ...beast.rules.map((rule) => rule.from),
+      ];
+    }),
   ),
 ];
 

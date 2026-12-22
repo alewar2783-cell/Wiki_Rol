@@ -74,13 +74,16 @@ const DIFFICULTY_TONE: Record<Difficulty, string> = {
 };
 export function DifficultyTag({
   level,
+  title,
   className = "",
 }: {
   level: Difficulty;
+  title?: string;
   className?: string;
 }) {
   return (
     <span
+      title={title}
       className={`border-wiki-glass-line bg-wiki-canvas inline-flex h-6 shrink-0 items-center rounded-full border px-2.5 text-xs font-bold ${DIFFICULTY_TONE[level]} ${className}`}
     >
       {t.difficulty[level]}

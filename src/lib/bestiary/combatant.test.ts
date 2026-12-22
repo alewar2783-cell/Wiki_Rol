@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { rolleandou, validateFight } from "@/engines/combat/rolleandou/fight";
 import { runFight } from "@/engines/combat/system";
 import { calculate } from "./calc";
-import { copiesOf, dieNotation, textOnlyAbilities, toCombatant } from "./combatant";
+import { copiesOf, dieNotation, ignoredInFight, toCombatant } from "./combatant";
 import { factoryLibrary, recipeOf } from "./test-library";
 import type { Recipe } from "./types";
 
@@ -34,7 +34,7 @@ describe("al Simulador", () => {
     expect(toCombatant(calculate(lib, mage)!).abilities).toMatchObject([
       { name: "Proyectil mágico", manaCost: 8, usesLeft: null, enabled: true },
     ]);
-    expect(textOnlyAbilities(lib, [{ recipe: mage, count: 2 }])).toEqual(["Curar"]);
+    expect(ignoredInFight(lib, [{ recipe: mage, count: 2 }])).toEqual(["Curar"]);
   });
 
   // El motor no se limita a los dados de una caja: cualquier cantidad de caras entera sirve

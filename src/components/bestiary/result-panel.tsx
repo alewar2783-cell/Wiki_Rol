@@ -18,7 +18,9 @@ import { XIcon } from "@/components/icons/x";
 import { IconButton, Menu, MenuOption } from "@/components/shell/ui";
 import { es } from "@/i18n/es";
 import { type Beast, bestAttack, breakdown, byId } from "@/lib/bestiary/calc";
+import { ignoredInFight } from "@/lib/bestiary/combatant";
 import { type Difficulty, difficultyOf } from "@/lib/bestiary/difficulty";
+import { measuredLevel, trialCombatants } from "@/lib/bestiary/trial";
 import {
   BEAST_STATS,
   type BeastStat,
@@ -32,6 +34,7 @@ import { NumberInput } from "./number-input";
 import { STAT_ICONS } from "./piece-icon";
 import { useBestiary } from "./store";
 import { TextInput } from "./text-input";
+import { TrialFights } from "./trial-fights";
 import { DifficultyTag, Field, Segmented, Stepper } from "./ui";
 
 const t = es.bestiary;
@@ -45,12 +48,28 @@ export function ResultPanel() {
   const { lib, draft, beast, resultTab, sheetOpen, setSheetOpen, saved } = store;
   const { group } = draft;
   const showGroup = resultTab === "group";
+  const [measured, setMeasured] = useState<{ key: string; level: Difficulty } | null>(null);
   if (!showGroup && !beast) return null;
   const inGroup = group.items.reduce((sum, one) => sum + one.count, 0);
   const items: GroupItem[] = showGroup
     ? group.items
     : [{ recipe: draft.recipe, count: draft.count }];
-  const level = difficultyOf(lib, items, draft.party);
+  // Lo medido con peleas le gana a la estimación mientras no cambie nada de lo que peleó
+  const fighters = store.canSimulate ? trialCombatants(lib, items, draft.party) : null;
+  const trialKey = JSON.stringify([fighters, draft.party]);
+  const level = measured?.key === trialKey ? measured.level : difficultyOf(lib, items, draft.party);
+  const difficulty = (
+    <DifficultyBlock level={level} items={items}>
+      {store.canSimulate && items.length > 0 && (
+        <TrialFights
+          key={trialKey}
+          combatants={fighters}
+          party={draft.party}
+          onResult={(result) => setMeasured({ key: trialKey, level: measuredLevel(result) })}
+        />
+      )}
+    </DifficultyBlock>
+  );
   const isSaved = showGroup
     ? byId(saved.groups, draft.groupId) !== undefined
     : byId(saved.combos, draft.comboId) !== undefined;
@@ -104,9 +123,9 @@ export function ResultPanel() {
             />
           )}
           {showGroup || !beast ? (
-            <GroupBody level={level} />
+            <GroupBody>{difficulty}</GroupBody>
           ) : (
-            <CreatureBody beast={beast} level={level} />
+            <CreatureBody beast={beast}>{difficulty}</CreatureBody>
           )}
         </div>
         <div className="border-wiki-line flex shrink-0 flex-wrap items-center gap-1.5 border-t p-3 max-md:pr-20">
@@ -177,6 +196,31 @@ export function ResultPanel() {
   );
 }
 
+/** La etiqueta, contra quién se compara, las peleas de prueba y lo que ninguna de las dos cuenta. */
+function DifficultyBlock({
+  level,
+  items,
+  children,
+}: {
+  level: Difficulty;
+  items: GroupItem[];
+  children: ReactNode;
+}) {
+  const { lib } = useBestiary();
+  const ignored = ignoredInFight(lib, items);
+  return (
+    <div className="flex flex-col gap-2">
+      <DifficultyLine level={level} />
+      {children}
+      {ignored.length > 0 && (
+        <p className="text-wiki-muted text-[13px] leading-snug">
+          {t.trial.ignored(ignored.join(", "))}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function DifficultyLine({ level }: { level: Difficulty }) {
   const { draft, setDraft } = useBestiary();
   const { party } = draft;
@@ -217,7 +261,7 @@ function DifficultyLine({ level }: { level: Difficulty }) {
   );
 }
 
-function CreatureBody({ beast, level }: { beast: Beast; level: Difficulty }) {
+function CreatureBody({ beast, children }: { beast: Beast; children: ReactNode }) {
   const store = useBestiary();
   const { draft, setRecipe, setDraft } = store;
   const [open, setOpen] = useState<BeastStat | null>(null);
@@ -246,7 +290,7 @@ function CreatureBody({ beast, level }: { beast: Beast; level: Difficulty }) {
           />
         )}
       </div>
-      <DifficultyLine level={level} />
+      {children}
       <div className="border-wiki-line border-t">
         {shown.map((stat) => (
           <StatRow
@@ -461,7 +505,7 @@ function Extras({
   );
 }
 
-function GroupBody({ level }: { level: Difficulty }) {
+function GroupBody({ children }: { children: ReactNode }) {
   const { draft, setGroup, nameOf } = useBestiary();
   const { group } = draft;
   return (
@@ -507,7 +551,7 @@ function GroupBody({ level }: { level: Difficulty }) {
           );
         })}
       </ul>
-      <DifficultyLine level={level} />
+      {children}
       <Extras
         fights={group.fights}
         loot={group.loot}

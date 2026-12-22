@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { es } from "@/i18n/es";
 import { MAX_COMBATANTS } from "@/engines/combat/rolleandou/fight";
-import { copiesOf, textOnlyAbilities } from "@/lib/bestiary/combatant";
+import { copiesOf, ignoredInFight } from "@/lib/bestiary/combatant";
 import { usesOf } from "@/lib/bestiary/recipe";
 import type { GroupItem, Piece } from "@/lib/bestiary/types";
 import { useBestiary } from "./store";
@@ -71,7 +71,7 @@ export function SimulateDialog({
   const { lib, simulate, closeDialog } = useBestiary();
   const [mode, setMode] = useState<"add" | "replace">("add");
   const copies = copiesOf(lib, items);
-  const textOnly = textOnlyAbilities(lib, items);
+  const textOnly = ignoredInFight(lib, items);
   return (
     <Modal
       title={t.simulate.title}

@@ -50,8 +50,8 @@ describe("la cuenta", () => {
   });
 
   it("la vida no baja de 1 ni el resto de 0, y nada pasa del tope", () => {
-    const beast = calc({ ...recipeOf(lib, "goblin", ["chico", "debil"]) });
-    expect(beast.stats.dmg.value).toBe(0);
+    const beast = calc({ ...recipeOf(lib, "golem", ["gigante", "acorazado", "herido"]) });
+    expect(beast.stats.v.value).toBe(0);
     const huge: Library = {
       ...lib,
       modifier: lib.modifier.map((mod) => ({
@@ -219,8 +219,9 @@ describe("la dificultad", () => {
   const of = (recipe: Recipe, count = 1) => difficultyOf(lib, [{ recipe, count }], DEFAULT_PARTY);
   it("crece con la cantidad y con el rango", () => {
     expect(of(recipeOf(lib, "goblin"))).toBe("easy");
-    expect(of(recipeOf(lib, "dragon"))).toBe("even");
-    expect(of(recipeOf(lib, "dragon", ["jefe"]))).toBe("deadly");
+    expect(of(recipeOf(lib, "dragon"))).toBe("deadly");
+    expect(of(recipeOf(lib, "orco", ["jefe"]))).toBe("even");
+    expect(of(recipeOf(lib, "orco"), 4)).toBe("hard");
     expect(of(recipeOf(lib, "goblin"), 20)).toBe("deadly");
   });
   it("Sorprendeme respeta tipo y dificultad, y avisa si no se puede", () => {
