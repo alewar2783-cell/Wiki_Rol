@@ -235,7 +235,7 @@ export function Setup({
           )}
         </section>
       </div>
-      <div className="bg-wiki-canvas border-wiki-glass-line-strong rounded-wiki-panel sticky -bottom-8 z-10 flex flex-wrap items-center justify-end gap-x-4 gap-y-1 border p-2">
+      <div className="bg-wiki-canvas border-wiki-glass-line-strong rounded-wiki-panel sticky -bottom-8 z-10 flex flex-wrap items-center justify-end gap-x-4 gap-y-1 border p-2 max-md:pr-20">
         {total > MAX_FIGHTERS ? (
           <p className="text-wiki-danger text-sm">{t.tooMany}</p>
         ) : (

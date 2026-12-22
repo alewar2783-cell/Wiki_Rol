@@ -97,9 +97,9 @@ test("una sala de la mazmorra se pelea y sus enemigos quedan resueltos", async (
     // Huyen los dos: al cerrar, el pin queda resuelto y se vuelve a la misma sala
     for (const letter of ["A", "B"]) {
       await gm.getByRole("button", { name: `Más opciones de Lobo gigante ${letter}` }).click();
-      await gm.getByRole("button", { name: "Huyó" }).click();
+      await gm.getByRole("button", { name: "Huyó", exact: true }).click();
     }
-    await gm.getByRole("button", { name: "Terminar la pelea" }).click();
+    await gm.getByRole("button", { name: "Terminar la pelea" }).first().click();
     await gm.getByRole("button", { name: "Volver a la mazmorra" }).click();
     await gm.waitForURL(/\/mazmorras\/.*sala=/);
     await expect(gm.getByText("Los enemigos de esta sala ya están resueltos.")).toBeVisible();
