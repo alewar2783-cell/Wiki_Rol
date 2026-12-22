@@ -615,6 +615,18 @@ function ResourceControl({
   );
 }
 
+/**
+ * Las opciones se abren hacia la izquierda de su botón. En un campo de la primera columna quedaban
+ * debajo de la navegación (o fuera de la pantalla, en el celular): se corren hasta entrar en la ficha.
+ */
+function keepInside(panel: Element | null) {
+  if (!(panel instanceof HTMLElement)) return;
+  panel.style.translate = "";
+  const area = panel.closest("main")?.getBoundingClientRect().left ?? 0;
+  const hidden = Math.max(area, 0) + 8 - panel.getBoundingClientRect().left;
+  if (hidden > 0) panel.style.translate = `${Math.ceil(hidden)}px`;
+}
+
 /** Nombre, fórmula, ocultar y quitar: lo que no se toca durante la partida. */
 function FieldTools({
   field,
@@ -633,7 +645,13 @@ function FieldTools({
   const [formula, setFormula] = useState(field.formula ?? "");
   const hasFormula = field.kind === "number" || field.kind === "resource";
   return (
-    <details name="sheet-field-tools" className="relative">
+    <details
+      name="sheet-field-tools"
+      className="relative"
+      onToggle={(event) => {
+        if (event.currentTarget.open) keepInside(event.currentTarget.lastElementChild);
+      }}
+    >
       <summary aria-label={es.sheets.fieldTools(field.label)} className={`${iconButton} list-none`}>
         <SlidersHorizontalIcon size={14} aria-hidden />
       </summary>
