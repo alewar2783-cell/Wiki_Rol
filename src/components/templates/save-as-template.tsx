@@ -1,16 +1,53 @@
 "use client";
 
-import { LayoutIcon } from "@/components/icons/layout";
 import { useState, useTransition } from "react";
+import { LayoutIcon } from "@/components/icons/layout";
+import { settingsInput, settingsSelect } from "@/components/settings/parts";
 import { es } from "@/i18n/es";
-import { saveAsTemplate } from "@/server/actions/templates";
+import type { TemplateKind } from "@/lib/templates/kinds";
+import { saveAsTemplate, saveOverTemplate } from "@/server/actions/templates";
+import { KindSelect } from "./kind-select";
+import { settleAutosave } from "./settle";
 
-// Herramientas del GM: "Guardar como plantilla" (TPL-01). Copia la página tal como está.
-export function SaveAsTemplate({ pageId, title }: { pageId: string; title: string }) {
+const t = es.pageTemplates;
+
+type Props = {
+  worldSlug: string;
+  pageId: string;
+  title: string;
+  templates: { id: string; name: string }[];
+};
+
+// Herramientas del GM: «Guardar como plantilla» (TPL-01). Copia la página tal como está, en una plantilla nueva o sobre
+// una que se elige a propósito.
+export function SaveAsTemplate({ worldSlug, pageId, title, templates }: Props) {
   const [open, setOpen] = useState(false);
+  const [target, setTarget] = useState("");
+  const [name, setName] = useState(title.slice(0, 80));
+  const [kind, setKind] = useState<TemplateKind>("other");
   const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, start] = useTransition();
 
+  const submit = () =>
+    start(async () => {
+      setMessage(null);
+      if (!(await settleAutosave())) return setMessage({ error: true, text: t.errors.unsaved });
+      const result = target
+        ? await saveOverTemplate({ worldSlug, pageId, templateId: target })
+        : await saveAsTemplate({ worldSlug, pageId, name, kind });
+      if (result.error) return setMessage({ error: true, text: result.error });
+      setMessage({ error: false, text: t.savedAs });
+      setOpen(false);
+    });
+
+  const note = message && (
+    <p
+      role={message.error ? "alert" : "status"}
+      className={`text-xs ${message.error ? "text-wiki-danger" : "text-wiki-muted"}`}
+    >
+      {message.text}
+    </p>
+  );
   if (!open) {
     return (
       <div className="flex flex-col gap-1">
@@ -21,55 +58,63 @@ export function SaveAsTemplate({ pageId, title }: { pageId: string; title: strin
         >
           <LayoutIcon size={14} /> {es.templates.saveAs}
         </button>
-        {message && (
-          <p className={`text-xs ${message.error ? "text-wiki-danger" : "text-wiki-muted"}`}>
-            {message.text}
-          </p>
-        )}
+        {note}
       </div>
     );
   }
   return (
     <form
-      className="flex flex-col gap-1"
+      aria-label={es.templates.saveAs}
+      className="flex w-full flex-col gap-2 text-sm"
       onSubmit={(event) => {
         event.preventDefault();
-        const name = String(new FormData(event.currentTarget).get("name") ?? "");
-        startTransition(async () => {
-          const result = await saveAsTemplate(pageId, name);
-          setMessage(
-            result.error
-              ? { error: true, text: result.error }
-              : { error: false, text: es.templates.saved },
-          );
-          if (!result.error) setOpen(false);
-        });
+        submit();
       }}
     >
-      <label className="text-sm font-bold" htmlFor="template-name">
-        {es.templates.saveAs}
-      </label>
-      <p className="text-wiki-muted text-xs">{es.templates.saveAsHint}</p>
-      <div className="flex gap-2">
-        <input
-          id="template-name"
-          name="name"
-          required
-          autoFocus
-          maxLength={80}
-          defaultValue={title}
-          aria-label={es.templates.nameLabel}
-          className="border-wiki-border bg-wiki-bg rounded-wiki min-w-0 flex-1 border px-2 py-1 text-sm"
-        />
-        <button
-          type="submit"
-          disabled={pending}
-          className="bg-wiki-accent text-wiki-bg rounded-wiki px-3 py-1 text-xs font-bold disabled:opacity-60"
-        >
-          {es.infobox.add}
+      <b>{es.templates.saveAs}</b>
+      <p className="text-wiki-muted text-xs">{target ? t.replaceHint : es.templates.saveAsHint}</p>
+      {templates.length > 0 && (
+        <label className="flex flex-col gap-1">
+          <span className="text-wiki-muted text-[12.5px] font-semibold">{t.target}</span>
+          <select
+            value={target}
+            onChange={(event) => setTarget(event.target.value)}
+            className={`${settingsSelect} max-md:h-11`}
+          >
+            <option value="">{t.newTarget}</option>
+            {templates.map((template) => (
+              <option key={template.id} value={template.id}>
+                {t.replaceTarget(template.name)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {!target && (
+        <>
+          <label className="flex flex-col gap-1">
+            <span className="text-wiki-muted text-[12.5px] font-semibold">
+              {es.templates.nameLabel}
+            </span>
+            <input
+              required
+              autoFocus
+              maxLength={80}
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              className={settingsInput}
+            />
+          </label>
+          <KindSelect value={kind} onChange={setKind} />
+        </>
+      )}
+      {note}
+      <div className="flex justify-end gap-2">
+        <button type="button" onClick={() => setOpen(false)} className="btn btn-sm">
+          {t.cancel}
         </button>
-        <button type="button" onClick={() => setOpen(false)} className="text-wiki-muted text-xs">
-          {es.infobox.cancel}
+        <button type="submit" disabled={pending} className="btn btn-sm btn-primary">
+          {pending ? t.saving : target ? t.replace : t.save}
         </button>
       </div>
     </form>

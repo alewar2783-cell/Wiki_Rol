@@ -53,7 +53,7 @@ import { getThemeAdmin } from "@/server/queries/theme";
 import { getTrash } from "@/server/queries/pages";
 import { getTrashedScopes } from "@/server/queries/trash";
 import { getAuditLog, listWorldSessions } from "@/server/queries/sessions";
-import { getTemplates } from "@/server/queries/templates";
+import { getTemplateSummaries } from "@/server/queries/templates";
 import { getAbilityUsePolicy } from "@/server/queries/abilities";
 import { getWorldCombatSettings } from "@/server/queries/combat";
 import {
@@ -106,7 +106,7 @@ async function SettingsContent({
     trashedScopes,
   ] = await Promise.all([
     listWorldCharacters(world.id),
-    getTemplates(world.id),
+    getTemplateSummaries(world.id),
     getExpansionsAdmin(world.id),
     getNotifyReveals(world.id),
     getSheetTemplates(world.id),
@@ -356,7 +356,7 @@ async function SettingsContent({
             />
           </SubSection>
           <SubSection title={es.templates.settingsTitle} hint={es.templates.settingsHint}>
-            <TemplatesList templates={templates} />
+            <TemplatesList worldSlug={world.slug} templates={templates} />
           </SubSection>
         </>
       ),

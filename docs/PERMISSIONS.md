@@ -457,7 +457,7 @@ El simulador **no guarda nada**: corre en el navegador sobre copias de las ficha
 | F-11 | **Historial/papelera** con contenido oculto | Papelera solo para GM. |
 | F-12 | **Niebla de guerra** retirable con DevTools | **Riesgo aceptado** (S-05): niebla solo visual. Lo que **sí** se blinda: la máscara de otra partida nunca llega a un jugador (RLS de `map_fog` y elección de una sola fila en el servidor; §3.6) y los avisos no llevan datos. Los pines tapados dejan de dibujarse pero su posición viaja al navegador (aceptado). |
 | F-13 | **Metadatos** (`updated_at`, `position`, IDs secuenciales) | UUIDs aleatorios; no exponer `updated_at` de objetos padres ocultos. |
-| F-14 | **Plantillas** con contenido secreto | Tabla `templates` solo GM. |
+| F-14 | **Plantillas** con contenido secreto | Tabla `templates` solo GM. De qué plantilla salió una página (`pages.template_id`) no se lee por la API. El borrador de una plantilla es una página interna solo del GM: para los demás su dirección no existe. |
 | F-15 | **Tirada oculta del GM** en el roll log | `get_roll_log` la devuelve a los jugadores sin etiqueta, fórmula, modificadores ni dados ("El GM tiró en secreto", D-03); las privadas de otro jugador no llegan (D-04). Canario: la tirada secreta del seed lleva `CANARIO-`. |
 | F-16 | **Vista previa al hover** de una mención | Misma consulta con RLS que la página. |
 | F-17 | **`<title>` / metadatos** de la página | Generados en Server Components con el cliente del usuario (RLS). `noindex`. |

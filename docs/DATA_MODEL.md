@@ -157,7 +157,8 @@ PK `(playthrough_id, expansion_id)`. Check (trigger): la expansión debe estar h
 | `icon` | uno de la galería (`icon:<clave>`, claves en `src/lib/theme/page-icon-gallery.ts`), un emoji (hasta 16 letras) o `asset:<uuid>` de una imagen del mismo mundo (THEME-05); lo comprueba `pages_icon_check`. Se pide la imagen por `/w/<slug>/imagen/<id>` |
 | `cover_asset_id` | |
 | `collection_id → collections` | null si no es entrada de colección |
-| `template_id → templates` | origen (informativo) |
+| `template_id → templates` | origen (informativo). No se puede leer por la API: diría a un jugador que existe una plantilla |
+| `draft_template_id → templates` | la página es el **borrador** de esa plantilla: siempre `kind = 'item'` y solo GM, uno por plantilla, se borra con ella |
 | `session_id → game_sessions` | sesión en la que se escribió (diario, resúmenes) |
 | `position` | orden entre hermanos |
 | `search_tsv tsvector` | título + alias (generada) |
@@ -264,6 +265,8 @@ Las filas `mention`/`relation` las mantienen **triggers** (nunca la app). Las `m
 `id`, `world_id`, `name`, `description`, `icon`, `collection_id (opcional)`, `role` (para qué tipo de página sirve: lore, ficha de partida, identidad…),
 `blocks jsonb` (árbol con tipos, contenido, props y visibilidad relativa), `infobox jsonb` (propiedades, pestañas de imagen),
 `created_by`. Solo GM.
+- **Tipo y habitual:** `kind` (`character` · `place` · `item` · `knowledge` · `mechanic` · `creature` · `event` · `faction` · `session` · `other`) e `is_default` (una por tipo y mundo; `other` no tiene). El menú «Tarjeta» busca por tipo: la habitual y, si no hay, la primera. `base_key`: de qué plantilla de fábrica salió. Tope: 200 por mundo.
+- **Funciones** (todas comprueban que seas el GM; a los demás, la misma respuesta que con un id que no existe): `get_page_templates`, `create_page_template` (desde contenido validado), `save_page_as_new_template`, `save_page_over_template`, `duplicate_page_template`, `set_default_page_template`; el borrador, con `open_template_draft`, `get_template_draft` y `discard_template_draft`.
 
 **`themes`** (W-09)
 `id`, `world_id`, `campaign_id` (null = tema base del mundo), `colors jsonb` (14 colores `#rrggbb`), `fonts jsonb` (`display`, `body`: ids de la lista curada), `shape jsonb` (`radius`, `borderWidth`, `shadow`), `background jsonb` (`assetId`, `fit`, `veil`, `fixed`), `preset`, `updated_by`, `updated_at`. Sin CSS libre: se escribe solo con `save_theme` (valida todo) y `reset_campaign_theme`. Además `profiles.use_world_themes` (interruptor personal, `set_use_world_themes`).
