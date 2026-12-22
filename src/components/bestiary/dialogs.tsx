@@ -5,9 +5,11 @@ import { es } from "@/i18n/es";
 import { MAX_COMBATANTS } from "@/engines/combat/rolleandou/fight";
 import { copiesOf, ignoredInFight } from "@/lib/bestiary/combatant";
 import { usesOf } from "@/lib/bestiary/recipe";
+import { placedBeasts } from "@/lib/bestiary/placement";
 import type { GroupItem, Piece } from "@/lib/bestiary/types";
+import { MAX_MINIS_PER_PLAYTHROUGH } from "@/lib/sheets/minis";
 import { useBestiary } from "./store";
-import { Field, Modal, Segmented } from "./ui";
+import { Field, Modal, Segmented, selectClass } from "./ui";
 
 const t = es.bestiary;
 const MAX_SHOWN = 6;
@@ -114,6 +116,76 @@ export function SimulateDialog({
       )}
       {copies.length > MAX_COMBATANTS && (
         <p className="text-wiki-warning text-sm">{t.simulate.tooMany(MAX_COMBATANTS)}</p>
+      )}
+    </Modal>
+  );
+}
+
+/** Antes de poner criaturas en la partida: cuáles entran y con qué nombre. */
+export function PlaceDialog({
+  items,
+  returnTo,
+}: {
+  items: GroupItem[];
+  returnTo: HTMLElement | null;
+}) {
+  const { lib, playthroughs, currentPlaythroughId, placeInPlaythrough, closeDialog, busy } =
+    useBestiary();
+  // Con una sola partida no hay nada que elegir; con varias y ninguna elegida en la barra, la elige el GM
+  const [chosen, setChosen] = useState(
+    currentPlaythroughId ?? (playthroughs.length === 1 ? playthroughs[0]!.id : ""),
+  );
+  const playthrough = playthroughs.find((one) => one.id === chosen);
+  const beasts = placedBeasts(lib, items);
+  const tooMany = beasts.length > MAX_MINIS_PER_PLAYTHROUGH;
+  return (
+    <Modal
+      title={t.place.go}
+      returnTo={returnTo}
+      onClose={closeDialog}
+      onSubmit={() => playthrough && placeInPlaythrough(items, playthrough)}
+      footer={
+        <>
+          <button type="button" className="btn" onClick={closeDialog}>
+            {t.cancel}
+          </button>
+          <button
+            type="submit"
+            data-autofocus
+            disabled={busy || !playthrough || tooMany || beasts.length === 0}
+            className="btn btn-primary"
+          >
+            {t.place.go}
+          </button>
+        </>
+      }
+    >
+      <Field label={t.place.where}>
+        <select
+          className={selectClass}
+          value={chosen}
+          onChange={(event) => setChosen(event.target.value)}
+        >
+          {!playthrough && <option value="">{t.place.choose}</option>}
+          {playthroughs.map(({ id, label }) => (
+            <option key={id} value={id}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <ul className="border-wiki-line max-h-60 overflow-y-auto border-t text-sm">
+        {beasts.map((beast, index) => (
+          <li key={index} className="border-wiki-line flex justify-between gap-3 border-b py-1.5">
+            <span>{beast.name}</span>
+            <span className="text-wiki-muted shrink-0">{t.simulate.hp(beast.hp)}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="text-wiki-muted text-sm">{t.place.hint}</p>
+      <p className="text-wiki-muted text-sm">{t.place.fixed}</p>
+      {tooMany && (
+        <p className="text-wiki-warning text-sm">{t.place.tooMany(MAX_MINIS_PER_PLAYTHROUGH)}</p>
       )}
     </Modal>
   );

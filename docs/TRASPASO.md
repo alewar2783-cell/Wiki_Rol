@@ -1,9 +1,9 @@
-# Traspaso: por dónde seguir (2026-12-22, mediodía)
+# Traspaso: por dónde seguir (2026-12-22, tarde)
 
 Para Tamara y su Claude. Antes: [COLABORAR.md](COLABORAR.md) (instalar y publicar) y [AGENTS.md](../AGENTS.md) (reglas).
 
 ## Cómo está todo
-- La web tiene todo hasta el PR 131, y la base real, las migraciones hasta `20261226130000`. No quedan PR de código abiertos.
+- La web tiene todo hasta el PR 135, y la base real, las migraciones hasta `20261228120000`. No quedan PR de código abiertos.
 - Ya se publicó, a partir de `tamara/v4-todo`: el rediseño v3 ([128](https://github.com/alewar2783-cell/Wiki_Rol/pull/128)), la ficha ([129](https://github.com/alewar2783-cell/Wiki_Rol/pull/129)), las categorías y usos de los objetos ([130](https://github.com/alewar2783-cell/Wiki_Rol/pull/130)) y «Agregar dato» con los datos faltantes en 0 ([131](https://github.com/alewar2783-cell/Wiki_Rol/pull/131)).
 - Los jugadores entran el 2027-01-01.
 
@@ -17,7 +17,7 @@ git switch -c tamara/v5 origin/claude/fichas-v4
 git merge origin/main
 ```
 
-El 22 al mediodía ese merge no daba conflictos. Trae los PR 130 y 131, que esa rama todavía no tiene.
+El 22 a la tarde ese merge no daba conflictos. Trae los PR 130 a 135, que esa rama todavía no tiene.
 
 En orden, **un PR por punto**, cada uno en su rama desde `main` y solo con lo suyo:
 
@@ -30,15 +30,11 @@ Al terminar cada uno, mirarlo también con un tema claro: nadie revisó el redis
 
 Hay tres ramas con un borrador que no está en `claude/fichas-v4`: `tamara/wip-ficha` (sus tres detalles ya se rehicieron), `tamara/wip-ajustes` y `tamara/e2e-al-dia`. Mirar las dos últimas antes de empezar los puntos 3 y 1.
 
-## Alejo y su Claude: en marcha hoy
+## Alejo y su Claude: publicado hoy
 
-Para no pisarse, Tamara no toca esto:
+Los tres puntos que estaban en marcha ya están en `main`: Ruleta ([133](https://github.com/alewar2783-cell/Wiki_Rol/pull/133)), el aviso de cambios de la ficha ([134](https://github.com/alewar2783-cell/Wiki_Rol/pull/134)) y «Poner en la partida» del Bestiario ([135](https://github.com/alewar2783-cell/Wiki_Rol/pull/135)). No queda nada en marcha.
 
-1. **Ruleta** (pantalla nueva).
-2. **Ficha** (`src/components/character-sheet/**`, `src/lib/sheets/**`): un cambio hecho mientras otro abre la ficha no se ve hasta recargar.
-3. **Bestiario, «Poner en la partida»**. [Plan](superpowers/plans/2026-12-21-bestiario-por-piezas.md).
-
-**Migraciones:** el Bestiario puede necesitar una. Los puntos de Tamara no llevan ninguna; si aparece la necesidad, avisar antes de escribirla. La fecha tiene que ser posterior a `20261226130000`.
+**Migraciones:** los puntos de Tamara no llevan ninguna; si aparece la necesidad, avisar antes de escribirla. La fecha tiene que ser posterior a `20261228120000`.
 
 `src/i18n/es.ts` y `e2e/helpers.ts` los tocan los dos: unir `main` antes de abrir cada PR.
 
@@ -72,5 +68,5 @@ El mockup general (`mockup-para-companera.zip`) tiene datos reales: lo pasa el d
 - El mundo de prueba «Ensayo». En otra PC se usa el mundo demo de `seed.sql`.
 
 ## Para mirar
-- Con el rediseño no se corrieron los e2e de Bestiario, tableros, calendario, barra de crear y app instalable. CI solo corre el canario.
+- Con el rediseño no se corrieron los e2e de tableros, calendario, barra de crear y app instalable. CI solo corre el canario.
 - Los calendarios no se pueden ocultar: los ve cualquier miembro del mundo. Las líneas de tiempo sí.

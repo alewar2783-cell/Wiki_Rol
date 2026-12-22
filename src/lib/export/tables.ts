@@ -88,6 +88,8 @@ export const EXPORT_TABLES: ExportTable[] = [
   pk("bestiary_pieces"),
   pk("bestiary_recipes"),
   pk("live_combats"),
+  pk("roulette_skills"),
+  pk("roulette_states", "playthrough_id"),
 ];
 
 /** Tablas con `world_id` que NO salen: registros internos, avisos, invitaciones. */
@@ -103,6 +105,8 @@ export const EXCLUDED_TABLES: string[] = [
   "live_combat_views",
   "live_combat_inputs",
   "live_combat_undos",
+  // Ruleta: la copia recortada para cada jugador (el catálogo y la bolsa sí salen)
+  "roulette_views",
   "block_search",
   // Registro técnico para deshacer importaciones: guarda valores anteriores, no datos de la ficha
   "sheet_imports",

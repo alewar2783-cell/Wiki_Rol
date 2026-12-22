@@ -172,7 +172,7 @@ Función pedida el 2026-11-18/19 (fuera del ROADMAP original; ver [guía](guias/
 | Qué | Dónde |
 |---|---|
 | Pantalla | `src/app/w/[worldSlug]/bestiario/page.tsx` (solo GM; las partes van en `?v=`) |
-| Lógica pura | `src/lib/bestiary/`: `calc.ts` (la cuenta y el nombre), `difficulty.ts`, `recipe.ts`, `read-text.ts` (leer «esqueleto gigante armadura de oro»), `search.ts`, `gallery.ts`, `form.ts`, `combatant.ts` (criatura → Simulador), `trial.ts` y `trial-worker.ts` («Probar 10 peleas», en otro hilo), `schema.ts` (Zod), `factory.ts` y `factory-base.json` |
+| Lógica pura | `src/lib/bestiary/`: `calc.ts` (la cuenta y el nombre), `difficulty.ts`, `recipe.ts`, `read-text.ts` (leer «esqueleto gigante armadura de oro»), `search.ts`, `gallery.ts`, `form.ts`, `placement.ts` (criatura → mini-ficha), `combatant.ts` (criatura → Simulador), `trial.ts` y `trial-worker.ts` («Probar 10 peleas», en otro hilo), `schema.ts` (Zod), `factory.ts` y `factory-base.json` |
 | Componentes | `src/components/bestiary/`: `store.tsx` (estado), `gallery-view`, `builder-view`, `result-panel`, `saved-view`, `pieces-view`, `piece-editor`, `dialogs` |
 | Servidor | `src/server/queries/bestiary.ts` y `src/server/actions/bestiary.ts` |
 | Al Simulador | `src/lib/combat/handoff.ts` (por `sessionStorage`) y `receiveCreatures` en `src/components/combat/setup-state.ts` |
@@ -187,6 +187,16 @@ Función pedida el 2026-11-18/19 (fuera del ROADMAP original; ver [guía](guias/
 | Componentes | `src/components/live-combat/`: `gm-screen`, `fight-list`, `turn-panel`, `setup`, `catalog`, `row-menu`, `ending`, `player-screen`; `use-live-combat.ts` (guardado en orden y reintento) y `use-player-combat.ts` |
 | Servidor | `src/server/queries/live-combat.ts` y `src/server/actions/live-combat.ts` |
 | Base | `supabase/migrations/20261226120000_live_combat.sql` (DATA_MODEL §3.9h, PERMISSIONS §3.15) |
+
+### 3.5 Ruleta: dónde está cada cosa
+
+| Qué | Dónde |
+|---|---|
+| Pantalla | `src/app/w/[worldSlug]/ruleta/page.tsx`: el GM tira o da el turno; un jugador ve la suya |
+| Lógica pura | `src/lib/roulette/`: `engine.ts` (sorteo, Pity, forja), `odds.ts`, `catalog.ts` (leer el archivo) y `desk.ts` (qué guarda cada acción y qué ve cada jugador) |
+| Componentes | `src/components/roulette/`: `gm-screen`, `catalog-tab`, `player-screen`, `forge-sheet`, `odds-sheet`; `modes/` (ruleta, orbe, cartas, rodillos, plinko) y `roulette.css` |
+| Servidor | `src/server/queries/roulette.ts` y `src/server/actions/roulette.ts` |
+| Base | `supabase/migrations/20261227120000_roulette.sql` (DATA_MODEL §3.9i, PERMISSIONS §3.16) |
 
 ---
 

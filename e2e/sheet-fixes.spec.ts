@@ -1,5 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
 import {
+  PASSWORD,
   editData,
   lobosSheetHref,
   openBar,
@@ -213,4 +215,62 @@ test("el GM suma una moneda propia al molde y Ana la guarda y la convierte", asy
     form.getByRole("combobox").first().locator("option", { hasText: coin }),
   ).toBeAttached();
   await ana.context().close();
+});
+
+test("un cambio hecho mientras la ficha se abría, o durante un corte, se ve sin recargar", async ({
+  browser,
+}) => {
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL) process.loadEnvFile(".env.local");
+  const client = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    { auth: { persistSession: false } },
+  );
+  await client.auth.signInWithPassword({ email: "ana@wiki.local", password: PASSWORD });
+  const field = await client
+    .from("sheet_fields")
+    .select("id, value")
+    .eq("sheet_id", lyra.split("/").at(-1)!)
+    .eq("key", "vida")
+    .single();
+  const life = field.data!.value as { current: number };
+  const setLife = async (current: number) => {
+    const { error } = await client.rpc("change_sheet_field", {
+      p_field_id: field.data!.id,
+      p_value: { current },
+    });
+    expect(error).toBeNull();
+  };
+
+  const ana = await person(browser, "ana@wiki.local");
+  // Los avisos en vivo no se conectan hasta que la prueba lo diga
+  let connect = () => {};
+  const gate = new Promise<void>((resolve) => (connect = resolve));
+  let sockets: { close: () => Promise<void> }[] = [];
+  await ana.routeWebSocket(/\/realtime\/v1/, async (socket) => {
+    await gate;
+    socket.connectToServer();
+    sockets.push(socket);
+  });
+  const bar = ana.getByRole("progressbar", { name: "Vida" }).first();
+  try {
+    await ana.goto(lyra);
+    await openNow(ana);
+    await expect(bar).toHaveAttribute("aria-valuenow", String(life.current));
+    await setLife(life.current - 1);
+    await ana.waitForTimeout(3000); // que el aviso salga y se pierda antes de conectar
+    connect();
+    await expect(bar).toHaveAttribute("aria-valuenow", String(life.current - 1));
+
+    // Se corta y vuelve: lo que cambió en el medio también aparece
+    await expect(ana.locator("[data-live-sheet=on]")).toBeAttached();
+    const open = sockets;
+    sockets = [];
+    await Promise.all(open.map((socket) => socket.close()));
+    await setLife(life.current - 2);
+    await expect(bar).toHaveAttribute("aria-valuenow", String(life.current - 2));
+  } finally {
+    await setLife(life.current);
+    await ana.context().close();
+  }
 });

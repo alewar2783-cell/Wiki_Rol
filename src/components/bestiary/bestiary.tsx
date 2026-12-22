@@ -9,7 +9,7 @@ import { XIcon } from "@/components/icons/x";
 import { IconButton, Menu, MenuOption } from "@/components/shell/ui";
 import { es } from "@/i18n/es";
 import { BuilderView } from "./builder-view";
-import { RemoveDialog, SimulateDialog } from "./dialogs";
+import { PlaceDialog, RemoveDialog, SimulateDialog } from "./dialogs";
 import { GalleryView } from "./gallery-view";
 import { KIND_PIECE_ICONS } from "./piece-icon";
 import { PieceEditor } from "./piece-editor";
@@ -55,6 +55,7 @@ export function Bestiary(props: BestiaryProps) {
       {dialog?.kind === "simulate" && (
         <SimulateDialog items={dialog.items} returnTo={dialog.returnTo} />
       )}
+      {dialog?.kind === "place" && <PlaceDialog items={dialog.items} returnTo={dialog.returnTo} />}
       {notice && <Toast key={notice.id} notice={notice} onClose={store.dismissNotice} />}
     </BestiaryProvider>
   );

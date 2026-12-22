@@ -9,6 +9,7 @@ import { CaretUpIcon } from "@/components/icons/caret-up";
 import { CopyIcon } from "@/components/icons/copy";
 import { DotsThreeIcon } from "@/components/icons/dots-three";
 import { EraserIcon } from "@/components/icons/eraser";
+import { FlagIcon } from "@/components/icons/flag";
 import { NotePencilIcon } from "@/components/icons/note-pencil";
 import { PawPrintIcon } from "@/components/icons/paw-print";
 import { PencilSimpleIcon } from "@/components/icons/pencil-simple";
@@ -149,6 +150,17 @@ export function ResultPanel() {
               </Link>
               .
             </p>
+          )}
+          {store.playthroughs.length > 0 && (
+            <button
+              type="button"
+              className="btn flex-[1_0_100%]"
+              disabled={items.length === 0}
+              onClick={() => store.askPlace(items)}
+            >
+              <FlagIcon size={18} />
+              {t.result.place}
+            </button>
           )}
           <button
             type="button"
