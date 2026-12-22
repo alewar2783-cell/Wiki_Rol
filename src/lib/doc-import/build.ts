@@ -1,11 +1,15 @@
 import { armarFicha, seccionesDe } from "@/lib/obsidian-import/ficha.mjs";
 import { claveCampo, normalizar } from "@/lib/obsidian-import/texto.mjs";
+import { cardsFromText, type DocAbility } from "./cards";
 
 // De un texto de ficha (Word, Google Docs, .txt o .md) al archivo `wikirol-ficha/1` que ya sabe
-// mostrar la pantalla de importar: datos reconocibles → campos; cada título → una nota; nada se pierde.
+// mostrar la pantalla de importar: datos reconocibles → campos; objetos y habilidades → tarjetas; el resto,
+// cada título → una nota. Nada se pierde.
 
 export type DocSheet = {
   file: Record<string, unknown>;
+  /** Las habilidades van aparte: el archivo `wikirol-ficha` no las lleva. */
+  abilities: DocAbility[];
   summary: { values: number; created: number; notes: number };
 };
 
@@ -89,7 +93,8 @@ export function withoutInitialValues(text: string): string {
 }
 
 export function buildDocSheet(markdown: string, sheetId: string): DocSheet {
-  const text = plainToMarkdown(markdown);
+  const cards = cardsFromText(plainToMarkdown(markdown));
+  const text = plainToMarkdown(cards.rest);
   const built = armarFicha(
     { principal: withoutInitialValues(withAliases(text)) },
     { fichaId: sheetId },
@@ -101,10 +106,10 @@ export function buildDocSheet(markdown: string, sheetId: string): DocSheet {
       notas: { titulo: string; texto: string }[];
     };
   };
-  const notes = [...built.archivo.notas];
+  const notes = [...built.archivo.notas, ...cards.overflow];
   const taken = new Set(notes.map((n) => normalizar(n.titulo)));
   // Texto antes del primer título: la presentación de la ficha
-  const lead = /^(?!#)([\s\S]*?)(?=^#{1,6}\s|(?![\s\S]))/m.exec(text)?.[1]?.trim();
+  const lead = text.split(/^#{1,6}\s/m)[0]!.trim();
   if (lead) notes.push({ titulo: "Inicio", texto: lead.slice(0, MAX_NOTE) });
   for (const section of seccionesDe(text)) {
     if (section.titulo === "") continue;
@@ -121,9 +126,11 @@ export function buildDocSheet(markdown: string, sheetId: string): DocSheet {
       return { ref: `doc_${claveCampo(String(field.nombre ?? ""))}`, ...rest };
     }),
     notas: notes.slice(0, 190),
+    ...(cards.objects.length > 0 ? { objetos: cards.objects } : {}),
   };
   return {
     file,
+    abilities: cards.abilities,
     summary: {
       values: Object.keys(file.valores).length,
       created: file.nuevos.length,
