@@ -17,8 +17,8 @@ function numberOf(variables: Record<string, VariableResult>, key: string): numbe
 
 /**
  * Una ficha ya resuelta (con sus efectos) como combatiente. Los stats son las notaciones de dado
- * de los campos que dice el mapa, con el bono de los efectos. Un campo numérico vale como un número
- * fijo; lo que falta o está vacío vale 0, para que la pelea igual se pueda simular.
+ * de los campos que dice el mapa, con el bono de los efectos. Lo que falta,
+ * está vacío o no es un dado (la FUE 16 de D&D no es un golpe de 16) vale 0: la pelea igual se simula.
  * Pura: no lee ni escribe en la base.
  */
 export function combatantFromSheet(input: {
@@ -31,13 +31,7 @@ export function combatantFromSheet(input: {
 }): Combatant {
   const { id, side, sheet, variables, diceBonus, map } = input;
   const notations = sheetDiceNotations(sheet.fields, diceBonus);
-  const written = (key: StatKey): string | null => {
-    const notation = notations[map[key]];
-    if (notation) return notation;
-    const isNumber = sheet.fields.some((one) => one.key === map[key] && one.kind === "number");
-    const result = isNumber ? variables[map[key]] : undefined;
-    return result?.ok && typeof result.value === "number" ? String(result.value) : null;
-  };
+  const written = (key: StatKey): string | undefined => notations[map[key]];
   const stats = Object.fromEntries(STAT_KEYS.map((key) => [key, written(key) ?? "0"])) as Record<
     StatKey,
     string

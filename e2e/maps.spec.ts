@@ -508,7 +508,9 @@ test("Mapas (canario): un mapa, una capa o un pin ocultos nunca llegan a Ana ni 
     // La lista solo trae el mapa visible
     await player.goto("/w/eldoria/mapas");
     await expect(player.getByRole("heading", { name: "Mapas", level: 1 })).toBeVisible();
-    await expect(player.getByRole("link", { name: "Mapa de Eldoria" })).toBeVisible();
+    await expect(
+      player.getByRole("main").getByRole("link", { name: "Mapa de Eldoria" }),
+    ).toBeVisible();
     await expect(player.getByText("CANARIO-mapa-oculto")).toHaveCount(0);
 
     // El mapa visible: el pin a la Capitana Vesna sí. El pin al mapa oculto es «???» sin enlace; el de la página

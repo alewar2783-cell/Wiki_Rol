@@ -122,11 +122,11 @@ describe("combatantFromSheet", () => {
     expect(result).toMatchObject({ hp: 0, hpMax: 0, mana: 0, attacks: ["unarmed"] });
   });
 
-  test("una stat cargada como número vale como un número fijo", () => {
-    const result = build([field("fuerza", "number", { number: 4 })], {
-      variables: { fuerza: ok(4) },
+  test("un número (la FUE de D&D) no es un dado: no se inventa un golpe con él", () => {
+    const result = build([field("fuerza", "number", { number: 16 })], {
+      variables: { fuerza: ok(16) },
     });
-    expect(result.stats.f).toBe("4");
+    expect(result.stats.f).toBe("0");
     expect(result.attacks).toEqual(["unarmed"]);
   });
 

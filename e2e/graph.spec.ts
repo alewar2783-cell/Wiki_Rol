@@ -542,6 +542,7 @@ test("la pantalla Mundo muestra el grafo al pie, con lo que ve cada uno", async 
   const ana = await openAsLyra(browser);
   const { page } = ana;
   await page.goto("/w/eldoria/mundo");
+  await page.waitForLoadState("networkidle"); // la pantalla llega por partes
   const title = page.getByRole("heading", { name: /^Grafo del mundo/ });
   await title.scrollIntoViewIfNeeded();
   const canvas = await readyCanvas(page);

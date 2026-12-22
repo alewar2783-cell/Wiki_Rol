@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { addToTimeline, person, playAsLyra, watchLeaks } from "./helpers";
+import { addToTimeline, openGmTools, person, playAsLyra, watchLeaks } from "./helpers";
 
 // La línea de tiempo (F11b) de punta a punta, con los usuarios del seed. El GM arma una línea con un carril y tres
 // eventos (todos nacen ocultos) y revela uno, que enlaza a una página que Ana no ve. Lo que sigue oculto lleva
@@ -109,6 +109,7 @@ test("el GM arma una línea y revela un evento; Ana ve solo ese y pide informaci
   // El tercero, desde una página (llega con el título y el enlace puestos)
   await gm.goto(PAGE);
   await gm.waitForLoadState("networkidle");
+  await openGmTools(gm);
   await gm.getByRole("button", { name: "Agregar a la línea de tiempo" }).click();
   await expect(form.getByRole("textbox", { name: "Título" })).toHaveValue("Puerto Niebla");
   await expect(form).toContainText("Enlazada: Puerto Niebla");

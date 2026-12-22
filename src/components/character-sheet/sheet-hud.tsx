@@ -225,8 +225,9 @@ export function SheetHud({
             />
           </div>
         )}
+        {/* Con un menú abierto (las opciones de un dato) va por encima de las pestañas, que quedan pegadas */}
         <div
-          className={`relative flex ${revealing ? "z-20" : "z-[2]"} ${
+          className={`relative flex has-[details[open]]:z-20 ${revealing ? "z-20" : "z-[2]"} ${
             compactHead
               ? "-mt-[34px] items-center gap-3.5"
               : "-mt-[70px] flex-col items-start gap-2.5 pane-md:-mt-14 pane-md:flex-row pane-md:items-end pane-md:gap-5"
