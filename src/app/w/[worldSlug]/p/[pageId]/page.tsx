@@ -28,6 +28,8 @@ import { PageHistoryPanel } from "@/components/history/page-history";
 import { InfoboxEditor } from "@/components/infobox/infobox-editor";
 import { LocalGraphPanel } from "@/components/graph/local-graph-panel";
 import { Backlinks } from "@/components/links/backlinks";
+import { PageLayers, type LayerScope } from "@/components/layers/page-layers";
+import { getPageLayers, getPageNotes } from "@/server/queries/layers";
 import { InfoboxView } from "@/components/infobox/infobox-view";
 import { AliasesForm } from "@/components/pages/aliases-form";
 import { CreatePageForm } from "@/components/pages/create-page-form";
@@ -69,7 +71,7 @@ import { getDefaultTemplateId, getTemplates } from "@/server/queries/templates";
 import { getExpansions, getPageBadges } from "@/server/queries/expansions";
 import { createSupabaseServerClient } from "@/server/supabase";
 import { getViewAs } from "@/server/queries/view-as";
-import { getWorldContext } from "@/server/queries/worlds";
+import { getWorldBySlug, getWorldContext } from "@/server/queries/worlds";
 import { pageHref } from "@/lib/page-path";
 import { CanonicalPagePath } from "@/components/pages/canonical-page-path";
 
@@ -142,6 +144,15 @@ function moveTargets(
 function param(value: string | string[] | undefined): string | null {
   return typeof value === "string" ? value : null;
 }
+
+const mateOption = (p: {
+  participationId: string;
+  characterName: string;
+  playerName: string | null;
+}) => ({
+  participationId: p.participationId,
+  label: p.playerName ? `${p.characterName} (${p.playerName})` : p.characterName,
+});
 
 async function PageContent({
   params,
@@ -224,6 +235,57 @@ async function PageContent({
       : Promise.resolve(null),
   ]);
   const hasPlaythroughEvents = (playthroughEvents?.length ?? 0) > 0;
+  // Capas del NPC (campaña / partida) y notas de jugadores: solo en una página normal
+  const showLayers = !journal && page.kind === "page";
+  const [pageLayers, pageNotes] = showLayers
+    ? await Promise.all([
+        getPageLayers(world.id, page.id, viewAs?.id),
+        getPageNotes(world.id, page.id, viewAs?.id),
+      ])
+    : [null, null];
+  const needsRoster =
+    showLayers && (editing || (!isGm && !viewAs && !!world.activeParticipationId));
+  const roster = needsRoster ? await getWorldBySlug(world.slug) : null;
+  const layerScopes: LayerScope[] | null =
+    editing && roster
+      ? roster.campaigns.flatMap((campaign) => [
+          {
+            scope: "campaign" as const,
+            id: campaign.id,
+            name: campaign.name,
+            participants: campaign.playthroughs.flatMap((pt) => pt.participants).map(mateOption),
+          },
+          ...campaign.playthroughs.map((pt) => ({
+            scope: "playthrough" as const,
+            id: pt.id,
+            name: pt.name,
+            participants: pt.participants.map(mateOption),
+          })),
+        ])
+      : null;
+  const myPlaythrough =
+    !isGm && !viewAs && world.activeParticipationId && roster
+      ? roster.campaigns
+          .flatMap((campaign) => campaign.playthroughs)
+          .find((pt) =>
+            pt.participants.some((p) => p.participationId === world.activeParticipationId),
+          )
+      : undefined;
+  const noteTable = myPlaythrough
+    ? {
+        playthroughId: myPlaythrough.id,
+        mates: myPlaythrough.participants
+          .filter((p) => p.participationId !== world.activeParticipationId)
+          .map(mateOption),
+      }
+    : null;
+  // La partida que se juega ahora (la en curso del GM o la del personaje activo): sus capas y notas van desplegadas
+  const currentPlaythroughId = isGm
+    ? world.currentPlaythrough?.id
+    : world.myParticipations.find((p) => p.id === world.activeParticipationId)?.playthroughId;
+  const currentPlaythrough = viewAs
+    ? undefined
+    : world.selectorPlaythroughs.find((pt) => pt.id === currentPlaythroughId);
   // Variables de las fórmulas de la ficha (F5.2): lo que el usuario ve, y 🔒 en lo que la base
   // dice que existe pero está oculto para él (el GM editando lo ve todo)
   const flatBlocks = flattenBlocks(blocks);
@@ -556,6 +618,23 @@ async function PageContent({
           events={playthroughEvents}
           calendars={eventCalendars ?? []}
           asGm={editing}
+        />
+      )}
+
+      {pageLayers && pageNotes && (
+        <PageLayers
+          worldSlug={world.slug}
+          pageId={page.id}
+          layers={pageLayers}
+          notes={pageNotes}
+          scopes={layerScopes}
+          isGm={isGm && !viewAs}
+          table={noteTable}
+          current={
+            currentPlaythrough
+              ? { campaignId: currentPlaythrough.campaignId, playthroughId: currentPlaythrough.id }
+              : null
+          }
         />
       )}
 
