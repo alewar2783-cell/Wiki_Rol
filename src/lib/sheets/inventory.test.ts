@@ -3,9 +3,12 @@ import {
   atLeastZero,
   catalogTakeTarget,
   coinConversion,
+  isGrade,
   openItemHref,
   panelState,
   slotUsage,
+  takesGrade,
+  typeLabels,
   unslottedEquipped,
   visibleItems,
   type ItemFilter,
@@ -22,6 +25,7 @@ const item = (name: string, extra: Partial<SheetItem> = {}): SheetItem => ({
   uses: null,
   types: [],
   rarity: null,
+  grade: null,
   slotKey: null,
   slotCost: 1,
   description: "",
@@ -216,5 +220,43 @@ describe("el catálogo", () => {
     expect(catalogTakeTarget("gm", "ficha")).toBe("choose");
     expect(catalogTakeTarget("player", "ficha")).toBe("ficha");
     expect(catalogTakeTarget("player", null)).toBeNull();
+  });
+});
+
+describe("la categoría de 1 a 10", () => {
+  test("va de 1 a 10, con un decimal como mucho", () => {
+    expect([1, 3.5, 10, 9.9].map(isGrade)).toEqual([true, true, true, true]);
+    expect([0, 0.9, 10.1, 3.55, Number.NaN].some(isGrade)).toBe(false);
+  });
+
+  test("la piden los tipos que marcó el molde, y no se esconde si el objeto ya tiene una", () => {
+    expect(takesGrade(item("Orbe", { types: ["Reliquia"] }), ["Reliquia"])).toBe(true);
+    expect(takesGrade(item("Daga", { types: ["Arma"] }), ["Reliquia"])).toBe(false);
+    expect(takesGrade(item("Daga", { types: ["Arma"] }), undefined)).toBe(false);
+    expect(takesGrade(item("Orbe", { grade: 2 }), [])).toBe(true);
+  });
+
+  test("se lee al lado de su tipo", () => {
+    const orbe = item("Orbe", { types: ["Arma", "Reliquia"], grade: 3.5 });
+    expect(typeLabels(orbe, ["Reliquia"])).toEqual(["Arma", "Reliquia 3,5"]);
+    expect(typeLabels(orbe, [])).toEqual(["Arma", "Reliquia", "3,5"]);
+    expect(typeLabels(item("Daga", { types: ["Arma"] }), ["Arma"])).toEqual(["Arma"]);
+  });
+
+  test("las rarezas se ordenan como las puso el GM, no por abecedario", () => {
+    const list = [
+      item("A", { rarity: "Divino" }),
+      item("B", { rarity: "Común" }),
+      item("C"),
+      item("D", { rarity: "Vieja" }),
+      item("E", { rarity: "Raro" }),
+    ];
+    const names = visibleItems(
+      list,
+      { search: "", type: null, rarity: null },
+      { column: "rarity", direction: "asc" },
+      ["Común", "Raro", "Divino"],
+    ).map((one) => one.name);
+    expect(names).toEqual(["B", "E", "A", "D", "C"]);
   });
 });

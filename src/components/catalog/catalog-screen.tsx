@@ -18,7 +18,7 @@ import { NewItemForm } from "@/components/character-sheet/inventory/items-table"
 import { es } from "@/i18n/es";
 import type { EffectTarget } from "@/lib/sheets/effects";
 import type { EffectRecipe } from "@/lib/sheets/effects-recipe";
-import type { CatalogItem, panelState } from "@/lib/sheets/inventory";
+import type { ItemOptionLists, CatalogItem, panelState } from "@/lib/sheets/inventory";
 import { setEffectLines } from "@/server/actions/effects";
 import {
   createCatalogItem,
@@ -49,7 +49,7 @@ export function CatalogScreen({
 }: {
   worldSlug: string;
   items: CatalogItem[];
-  options: { types: string[]; rarities: string[]; slots: { key: string; label: string }[] };
+  options: ItemOptionLists & { slots: { key: string; label: string }[] };
   /** Los números que un efecto puede cambiar (los del molde predeterminado). */
   effectTargets: EffectTarget[];
   /** La receta de efectos del mundo. */

@@ -42,6 +42,7 @@ import {
   moveModule,
   removeField,
   setItemOptionColor,
+  toggleGradedType,
   setItemOptions,
   setStatusEffects,
   type TemplateFieldKind,
@@ -734,6 +735,24 @@ export function TemplateEditor({
             </label>
           ))}
         </div>
+        {(draft.itemOptions?.types ?? []).length > 0 && (
+          <fieldset className="flex flex-col gap-1 text-sm">
+            <legend>{t.gradedTypes}</legend>
+            <p className="text-wiki-muted text-xs">{t.gradedTypesHint}</p>
+            <div className="flex flex-wrap gap-x-4">
+              {(draft.itemOptions?.types ?? []).map((type) => (
+                <label key={type} className="flex items-center gap-1.5 pointer-coarse:min-h-11">
+                  <input
+                    type="checkbox"
+                    checked={draft.itemOptions?.graded?.includes(type) ?? false}
+                    onChange={() => change(toggleGradedType(draft, type))}
+                  />
+                  {type}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
         <ItemColors draft={draft} change={change} />
         {problem("itemOptions")}
       </section>

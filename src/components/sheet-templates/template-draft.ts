@@ -129,9 +129,18 @@ export function setItemOptions(draft: SheetDefinition, options: ItemOptions): Sh
       kept.has(name),
     ),
   );
+  // Lo mismo con los tipos que llevan categoría
+  const graded = cleanList(options.graded ?? draft.itemOptions?.graded ?? []).filter((type) =>
+    types.includes(type),
+  );
   return {
     ...draft,
-    itemOptions: { types, rarities, ...(Object.keys(colors).length > 0 ? { colors } : {}) },
+    itemOptions: {
+      types,
+      rarities,
+      ...(Object.keys(colors).length > 0 ? { colors } : {}),
+      ...(graded.length > 0 ? { graded } : {}),
+    },
   };
 }
 
@@ -146,6 +155,16 @@ export function setItemOptionColor(
   if (color) colors[name] = color;
   else delete colors[name];
   return setItemOptions(draft, { ...options, colors });
+}
+
+/** Marca o desmarca un tipo cuyos objetos llevan una categoría de 1 a 10. */
+export function toggleGradedType(draft: SheetDefinition, type: string): SheetDefinition {
+  const options = draft.itemOptions ?? { types: [], rarities: [] };
+  const graded = options.graded ?? [];
+  return setItemOptions(draft, {
+    ...options,
+    graded: graded.includes(type) ? graded.filter((other) => other !== type) : [...graded, type],
+  });
 }
 
 /** La tabla de objetos de la ficha. Es una sola: si ya está, no hace nada. */

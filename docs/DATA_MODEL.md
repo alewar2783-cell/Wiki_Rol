@@ -292,7 +292,8 @@ Se leen con `get_sheet` (sin lo oculto para el jugador) y `get_sheet_locked_vari
 El inventario se lee y se escribe solo con funciones: objetos (`create_sheet_item`, `set_sheet_item_equipped`…), monedas
 (`convert_sheet_currency`), catálogo y entregas (`send_sheet_item`, `accept_sheet_item`, `reject_sheet_item`,
 `cancel_sheet_item`). La página de un objeto es `pages.kind = 'item'`, nace cuando alguien va a escribir, y queda fuera de
-las listas de la wiki. `definition.itemOptions` guarda las listas de tipos y rarezas del molde.
+las listas de la wiki. `definition.itemOptions` guarda las listas de tipos y rarezas del molde, y en `graded` los tipos cuyos
+objetos llevan además una categoría: `sheet_items.grade` y `world_items.grade`, de 1 a 10 con un decimal (3,5).
 Los efectos van por funciones: `set_effect_lines`, `set_effect_line_hidden`, `get_sheet_effects`, `get_catalog_effect_lines`,
 `add_temp_effect`, `update_temp_effect`, `remove_temp_effect`, `advance_sheet_round` y `rest_sheet`. La receta de cálculo
 (pasos `{key, label, join, formula}`) está en `worlds.effect_recipe` (`get_world_effect_recipe` / `set_world_effect_recipe`) y,

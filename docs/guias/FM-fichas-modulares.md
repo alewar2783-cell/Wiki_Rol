@@ -61,7 +61,8 @@ Diseño completo: [spec del Inventario](../superpowers/specs/2026-11-01-fichas-m
 - **Quién ve qué.** Los objetos de una ficha los ven su jugador y el GM. Si el GM marca **Público: Objetos**, los compañeros
   ven la lista, pero nunca la página.
 - **Moldes.** En Ajustes, el selector de tipo suma **Moneda** y **Espacio**. La sección **Listas de objetos** define tipos y
-  rarezas, una opción por línea. **Agregar tabla de objetos** suma la tabla a un molde que no la tenga.
+  rarezas, una opción por línea y en el orden que quiera el GM: así se ordenan en la ficha. **Tipos con categoría de 1 a
+  10** marca los que llevan un número aparte de la rareza, con intermedios: «Reliquia 3,5». **Agregar tabla de objetos** suma la tabla a un molde que no la tenga.
 
 ## Barras y paneles
 

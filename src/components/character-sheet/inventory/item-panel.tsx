@@ -13,7 +13,12 @@ import { type ReactNode, useEffect, useState, useTransition } from "react";
 import { es } from "@/i18n/es";
 import type { EffectLine, EffectTarget } from "@/lib/sheets/effects";
 import type { EffectRecipe } from "@/lib/sheets/effects-recipe";
-import type { SheetInventory, SheetItem } from "@/lib/sheets/inventory";
+import {
+  type ItemOptionLists,
+  type SheetInventory,
+  type SheetItem,
+  typeLabels,
+} from "@/lib/sheets/inventory";
 import { setEffectLines } from "@/server/actions/effects";
 import { deleteSheetItem, ensureItemPage, saveItemToCatalog } from "@/server/actions/inventory";
 import { EffectLinesEditor } from "../effects/effect-lines-editor";
@@ -210,7 +215,7 @@ export function SheetItemPanel({
   canEdit: boolean;
   isGm: boolean;
   showPage: boolean;
-  options: { types: string[]; rarities: string[] };
+  options: ItemOptionLists;
   slots: { key: string; label: string }[];
   mates: SheetInventory["mates"];
   change: (id: string, patch: ItemChange) => void;
@@ -261,7 +266,7 @@ export function SheetItemPanel({
       tags={
         <>
           {item.rarity && <span className={panelTag}>{item.rarity}</span>}
-          {item.types.map((type) => (
+          {typeLabels(item, options.graded).map((type) => (
             <span key={type} className={panelTag}>
               {type}
             </span>

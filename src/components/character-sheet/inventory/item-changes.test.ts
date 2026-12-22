@@ -24,6 +24,7 @@ const anillo: SheetItem = {
   uses: null,
   types: [],
   rarity: null,
+  grade: null,
   slotKey: null,
   slotCost: 1,
   description: "",
