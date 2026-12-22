@@ -488,7 +488,7 @@ test("DoD Base: del unirse a la partida al molde aplicado", async ({ browser }) 
 
   // 2. Cambia sus stats y el GM lo ve sin recargar
   await gm.goto("/w/eldoria/fichas");
-  await gm.getByRole("link", { name: character, exact: true }).click();
+  await gm.getByRole("link", { name: character, exact: true }).first().click();
   await expect(gm.locator("[data-live-sheet=on]")).toBeAttached({ timeout: 15_000 });
   await openNow(gm);
   await openStats(gm);
