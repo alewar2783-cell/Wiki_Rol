@@ -62,7 +62,7 @@ test("el GM copia un módulo a otra plantilla, y se guarda recién con «Guardar
 
   // Sin guardar no queda nada; guardando, sí, y con la fórmula apuntando a la clave nueva
   await open(target);
-  await expect(row(target).getByLabel("Nombre de la plantilla", { exact: true })).toBeVisible();
+  await expect(row(target).getByRole("textbox", { name: /^Nombre de la plantilla/ })).toBeVisible();
   await expect(aguante(target)).toHaveCount(0);
   await copy();
   await row(target).getByRole("button", { name: "Guardar plantilla" }).click();
