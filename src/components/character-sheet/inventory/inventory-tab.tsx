@@ -1,5 +1,6 @@
 "use client";
 
+import type { ImageInfo } from "@/server/queries/assets";
 import { es } from "@/i18n/es";
 import { OBJECTS_MODULE } from "@/lib/sheets/definition";
 import type { CatalogItem, SheetInventory, SheetItem } from "@/lib/sheets/inventory";
@@ -32,6 +33,7 @@ export function InventoryTab({
   change,
   invalid,
   context,
+  images = {},
 }: {
   worldSlug: string;
   sheetId: string;
@@ -46,6 +48,8 @@ export function InventoryTab({
   change: (id: string, patch: ItemChange) => void;
   invalid: (id: string) => void;
   context: ModuleContext;
+  /** La imagen de cada objeto que tiene una, por su id. */
+  images?: Record<string, ImageInfo>;
 }) {
   const objects = modules.find((module) => module.key === OBJECTS_MODULE);
   const others = modules.filter((module) => module !== objects);
@@ -116,6 +120,7 @@ export function InventoryTab({
           change={change}
           invalid={invalid}
           errors={itemErrors}
+          images={images}
         />
       )}
       <DeletedItems worldSlug={worldSlug} items={inventory.deleted} canEdit={context.canEdit} />

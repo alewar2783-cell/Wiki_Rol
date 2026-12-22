@@ -12,6 +12,7 @@ import { resolveSheetEffects } from "@/lib/sheets/effects";
 import { panelState } from "@/lib/sheets/inventory";
 import { noteAbilities } from "@/lib/sheets/note-abilities";
 import { noteImages } from "@/lib/sheets/note-images";
+import { matchEntityImages, pickSheetImages } from "@/lib/sheets/sheet-images";
 import { OpenJournalButton } from "@/components/journals/journal-forms";
 import { JournalNotebook } from "@/components/journals/journal-notebook";
 import { MINIS_MODULE } from "@/lib/sheets/definition";
@@ -19,6 +20,8 @@ import { getImageUrls, imageAssetIds } from "@/server/queries/assets";
 import { getJournalFolderId } from "@/server/queries/journals";
 import { getCatalogAbilities, getSheetAbilities } from "@/server/queries/abilities";
 import { getPageBlocks } from "@/server/queries/blocks";
+import { getCharacterCover, getSubpageImages } from "@/server/queries/sheet-images";
+import { getBarCatalog } from "@/server/queries/bar-catalog";
 import { getSheetEffects } from "@/server/queries/effects";
 import { getCatalogItems, getSheetInventory } from "@/server/queries/inventory";
 import {
@@ -117,6 +120,9 @@ async function SheetContent({
     miniTemplates,
     miniModels,
     combatSettings,
+    subpageImages,
+    coverId,
+    barCatalog,
   ] = await Promise.all([
     showNotes ? getPageBlocks(sheet.pageId, viewAs?.id) : Promise.resolve([]),
     gmEditor ? getAudienceOptions(world.id) : Promise.resolve(null),
@@ -136,13 +142,29 @@ async function SheetContent({
     canEdit && abilityPanel.kind === "open"
       ? getWorldCombatSettings(world.id).catch(() => null)
       : Promise.resolve(null),
+    // Lo importado deja sus fotos en las páginas que cuelgan de la ficha (el compañero no las ve)
+    showNotes ? getSubpageImages(world.id, sheet.pageId, viewAs?.id) : Promise.resolve([]),
+    // La portada elegida a mano: solo la busca quien ve las notas (un compañero ve la automática)
+    showNotes && sheet.kind === "character" && sheet.participationId
+      ? getCharacterCover(sheet.participationId)
+      : Promise.resolve(null),
+    // Las barras del mundo, para sumar una con un clic: solo a quien puede editar
+    canEdit ? getBarCatalog(world.id) : Promise.resolve([]),
   ]);
-  const portraitId = sheet.character.portraitAssetId;
+  const picked = pickSheetImages(subpageImages, sheet.character.portraitAssetId, coverId);
+  const portraitId = picked.portraitId;
+  // La imagen de cada habilidad u objeto: la que está bajo un título con su nombre
+  const entityImageIds = matchEntityImages(subpageImages, [
+    ...abilityList.map(({ id, name }) => ({ id, name })),
+    ...(inventory?.items ?? []).map(({ id, name }) => ({ id, name })),
+  ]);
   const images = await getImageUrls([
     ...imageAssetIds(blocks),
     ...imageAssetIds(itemBlocks),
     ...imageAssetIds(abilityBlocks),
     ...(portraitId ? [portraitId] : []),
+    ...(coverId ? [coverId] : []),
+    ...subpageImages.map((image) => image.assetId),
     ...miniCards.flatMap((card) => (card.portraitAssetId ? [card.portraitAssetId] : [])),
   ]);
   // Los números ya con los efectos de lo equipado y lo prendido
@@ -155,15 +177,53 @@ async function SheetContent({
       : null;
   const mode = canEdit ? (gmEditor ? "gm" : "owner") : "read";
   // Las imágenes de las notas: la galería «Aspecto» y la imagen de las tarjetas del Resumen
-  const gallery = noteImages(blocks).flatMap(({ assetId, caption }) => {
+  // (las de las notas de la ficha primero; después, las de la información importada)
+  const captionOf = new Map(subpageImages.map((image) => [image.assetId, image.caption]));
+  const galleryOf = (assetId: string, caption: string) => {
     const image = images[assetId];
     return image ? [{ url: image.url, thumbUrl: image.thumbUrl, caption }] : [];
-  });
-  const [firstImage, secondImage] = gallery;
+  };
+  const ownGallery = noteImages(blocks).flatMap(({ assetId, caption }) =>
+    galleryOf(assetId, caption),
+  );
+  const gallery = [
+    ...ownGallery,
+    ...picked.galleryIds.flatMap((assetId) => galleryOf(assetId, captionOf.get(assetId) ?? "")),
+  ];
+  const [firstImage, secondImage] = ownGallery;
   const sectionImages = {
+    ...Object.fromEntries(
+      Object.entries(picked.sections).flatMap(([tab, assetId]) =>
+        galleryOf(assetId, "").map((image) => [tab, image]),
+      ),
+    ),
     ...(firstImage ? { trasfondo: firstImage } : {}),
     ...(secondImage || firstImage ? { notas: secondImage ?? firstImage } : {}),
   };
+  const cover = (picked.coverId && images[picked.coverId]) || null;
+  const entityImages = Object.fromEntries(
+    Object.entries(entityImageIds).flatMap(([id, assetId]) => {
+      const image = images[assetId];
+      return image ? [[id, image]] : [];
+    }),
+  );
+  // Elegir retrato y portada: quien maneja la ficha de un personaje, entre las imágenes que ve
+  const pickable = [
+    ...noteImages(blocks).map(({ assetId }) => assetId),
+    ...subpageImages.map((image) => image.assetId),
+  ];
+  const imagePicker =
+    canEdit && sheet.kind === "character" && sheet.participationId
+      ? {
+          participationId: sheet.participationId,
+          options: [...new Set(pickable)].flatMap((assetId) => {
+            const image = images[assetId];
+            return image ? [{ assetId, image }] : [];
+          }),
+          portraitId,
+          coverId: picked.coverId,
+        }
+      : null;
   // El diario va como pestaña de la ficha: lo escribe su dueño (fuera de «Ver como…») y el GM lo lee
   const mine =
     sheet.viewer === "owner" && !viewAs && sheet.kind === "character"
@@ -206,6 +266,10 @@ async function SheetContent({
       worldSlug={world.slug}
       sheet={sheet}
       portrait={(portraitId && images[portraitId]) || null}
+      cover={cover}
+      imagePicker={imagePicker}
+      entityImages={entityImages}
+      barCatalog={barCatalog}
       locked={locked}
       canEdit={canEdit}
       isGm={isGm}
