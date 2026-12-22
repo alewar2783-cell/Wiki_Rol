@@ -11,6 +11,8 @@ import SheetPage from "@/app/w/[worldSlug]/fichas/[sheetId]/page";
 import SheetsPage from "@/app/w/[worldSlug]/fichas/page";
 import GraphPage from "@/app/w/[worldSlug]/grafo/page";
 import TimelinePage from "@/app/w/[worldSlug]/linea/page";
+import WorldHomePage from "@/app/w/[worldSlug]/mundo/page";
+import PeoplePage from "@/app/w/[worldSlug]/personajes/page";
 import MapPage from "@/app/w/[worldSlug]/mapas/[mapId]/page";
 import MapsPage from "@/app/w/[worldSlug]/mapas/page";
 import DungeonPage from "@/app/w/[worldSlug]/mazmorras/[dungeonId]/page";
@@ -59,6 +61,10 @@ export function panelElement(worldSlug: string, route: PanelRoute): ReactNode {
       return <GraphPage {...world} />;
     case "wiki":
       return <WikiHomePage {...world} />;
+    case "people":
+      return <PeoplePage {...world} />;
+    case "world":
+      return <WorldHomePage {...world} />;
     case "catalog":
       return <CatalogPage {...world} />;
     case "journal":

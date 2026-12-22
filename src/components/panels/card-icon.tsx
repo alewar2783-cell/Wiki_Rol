@@ -19,6 +19,7 @@ import { ScrollIcon } from "@/components/icons/scroll";
 import { SwordIcon } from "@/components/icons/sword";
 import { TableIcon } from "@/components/icons/table";
 import { TrashIcon } from "@/components/icons/trash";
+import { UsersThreeIcon } from "@/components/icons/users-three";
 import { PageIconView } from "@/components/pages/page-icon-view";
 import type { Card } from "@/lib/panels/cards";
 import { hasPageIcon, parsePageIcon } from "@/lib/theme/page-icon";
@@ -26,6 +27,8 @@ import { hasPageIcon, parsePageIcon } from "@/lib/theme/page-icon";
 export const KIND_ICONS: Record<Card["kind"], IconComponent> = {
   home: BookOpenTextIcon,
   wiki: BookOpenTextIcon,
+  people: UsersThreeIcon,
+  world: MapTrifoldIcon,
   page: FileTextIcon,
   folder: FolderIcon,
   collection: TableIcon,
