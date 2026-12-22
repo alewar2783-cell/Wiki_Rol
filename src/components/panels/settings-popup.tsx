@@ -5,55 +5,62 @@ import {
   type ReactNode,
   useContext,
   useEffect,
-  useId,
   useRef,
   useState,
   useSyncExternalStore,
 } from "react";
 import { createPortal } from "react-dom";
 import { CaretLeftIcon } from "@/components/icons/caret-left";
+import { ClockCounterClockwiseIcon } from "@/components/icons/clock-counter-clockwise";
 import { DownloadSimpleIcon } from "@/components/icons/download-simple";
-import { FlagIcon } from "@/components/icons/flag";
-import { GearSixIcon } from "@/components/icons/gear-six";
 import type { IconComponent } from "@/components/icons/icon";
+import { InfoIcon } from "@/components/icons/info";
 import { PaletteIcon } from "@/components/icons/palette";
+import { PuzzlePieceIcon } from "@/components/icons/puzzle-piece";
 import { ScrollIcon } from "@/components/icons/scroll";
 import { StackIcon } from "@/components/icons/stack";
-import { UserIcon } from "@/components/icons/user";
+import { SwordIcon } from "@/components/icons/sword";
+import { TrashIcon } from "@/components/icons/trash";
 import { UsersThreeIcon } from "@/components/icons/users-three";
-import { WarningIcon } from "@/components/icons/warning";
-import { XIcon } from "@/components/icons/x";
 import { es } from "@/i18n/es";
 import { useIsSidePanel } from "./panel-context";
 import { useWorkspace } from "./workspace";
 
-// Ajustes del mundo como popup (sistema v2, decisión del dueño: «nunca en el panel central»). La pantalla sigue siendo la
-// dirección /ajustes (así se abre desde la barra, un enlace o una pestaña), pero lo dibuja encima de todo con un portal:
-// el panel donde vive queda vacío detrás. Índice a la izquierda; en el celular ocupa la pantalla y muestra el índice o el
-// contenido de a uno.
+// Ajustes del mundo como popup (mockup v3: cuelga del nombre del mundo, arriba a la izquierda, y mide lo que su contenido).
+// La pantalla sigue siendo la dirección /ajustes (así se abre desde la barra, un enlace o una pestaña), pero lo dibuja
+// encima de todo con un portal: el panel donde vive queda vacío detrás. Índice a la izquierda; en el celular se muestra el
+// índice o el contenido, de a uno.
 
 const t = es.settings.popup;
 
 export type SettingsGroup = {
   id: string;
   label: string;
+  /** Una línea debajo del título: qué es esta parte. */
+  intro?: string;
   content: ReactNode;
-  danger?: boolean;
+  /** El contenido ya trae su propio título (Tema: el título va junto a «Elegir / Editar»). */
+  ownTitle?: boolean;
+  /** Va al pie del índice, separado por una línea (Papelera). */
+  bottom?: boolean;
+  /** Direcciones de antes (`?s=`) que llevan a este grupo. */
+  aliases?: string[];
   /** El formulario que guarda el botón «Guardar» del pie (si el grupo tiene uno). */
   formId?: string;
 };
 
 // El ícono de cada grupo del índice (el servidor no puede pasar componentes: se eligen acá por el id)
 const GROUP_ICONS: Record<string, IconComponent> = {
-  general: GearSixIcon,
-  campanas: FlagIcon,
-  personajes: UserIcon,
+  general: InfoIcon,
+  campanas: SwordIcon,
   miembros: UsersThreeIcon,
   reglas: ScrollIcon,
   moldes: StackIcon,
+  expansiones: PuzzlePieceIcon,
   aspecto: PaletteIcon,
   datos: DownloadSimpleIcon,
-  peligro: WarningIcon,
+  auditoria: ClockCounterClockwiseIcon,
+  papelera: TrashIcon,
 };
 
 const noSubscription = () => () => {};
@@ -69,16 +76,18 @@ export const useGoToGroup = () => useContext(GoToGroup).goTo;
 export const useGroupView = () => useContext(GoToGroup).view;
 
 export function SettingsPopup({
-  title,
+  worldName,
   groups,
   initial,
 }: {
-  title: string;
+  worldName: string;
   groups: SettingsGroup[];
   /** El grupo que se abre primero (`?s=` en la dirección: así un enlace lleva directo a «Miembros»). */
   initial?: string | undefined;
 }) {
-  const start = groups.find((group) => group.id === initial)?.id;
+  const start = groups.find(
+    (group) => initial && (group.id === initial || group.aliases?.includes(initial)),
+  )?.id;
   const { state, close } = useWorkspace();
   const inSide = useIsSidePanel();
   const [current, setCurrent] = useState(start ?? groups[0]?.id ?? "");
@@ -86,7 +95,6 @@ export function SettingsPopup({
   const [showIndex, setShowIndex] = useState(start === undefined);
   const [view, setView] = useState<GroupNav["view"]>(null);
   const dialog = useRef<HTMLDivElement>(null);
-  const titleId = useId();
   // El portal necesita document: recién en el navegador
   const mounted = useSyncExternalStore(
     noSubscription,
@@ -123,100 +131,96 @@ export function SettingsPopup({
 
   return createPortal(
     <GoToGroup value={{ goTo, view }}>
-      <div className="fixed inset-0 z-[60] flex items-start justify-center md:p-6 md:pt-16">
+      <div className="fixed inset-0 z-[60] flex items-start px-2 pt-[3.25rem] pb-2 md:pt-[2.875rem]">
         <button
           type="button"
           aria-label={t.close}
           tabIndex={-1}
           onClick={closeMe}
-          className="absolute inset-0 cursor-default bg-black/55"
+          className="absolute inset-0 cursor-default bg-black/25"
         />
         <div
           ref={dialog}
           role="dialog"
           aria-modal="true"
-          aria-labelledby={titleId}
+          aria-label={`${es.settings.title}: ${worldName}`}
           tabIndex={-1}
           data-settings-popup
-          className="wiki-float wiki-surface relative flex h-dvh w-full flex-col overflow-hidden outline-none max-md:rounded-none max-md:bg-wiki-glass-strong md:h-auto md:max-h-[calc(100dvh-6rem)] md:max-w-5xl"
+          className="wiki-float wiki-surface bg-wiki-canvas! touch-form relative flex max-h-full w-full max-w-[50rem] overflow-hidden outline-none! max-md:flex-col"
         >
-          <header className="border-wiki-line flex h-13 shrink-0 items-center gap-2 border-b px-3">
-            {!showIndex && (
-              <button
-                type="button"
-                onClick={() => setShowIndex(true)}
-                className="btn btn-sm md:hidden"
-              >
-                <CaretLeftIcon size={15} />
-                {t.back}
-              </button>
-            )}
-            <h2 id={titleId} className="truncate text-[15px] font-bold">
-              {title}
-            </h2>
-            <button
-              type="button"
-              onClick={closeMe}
-              aria-label={t.close}
-              title={t.close}
-              className="text-wiki-muted hover:bg-wiki-hover hover:text-wiki-text rounded-wiki ml-auto grid size-11 place-items-center md:size-9"
-            >
-              <XIcon size={18} />
-            </button>
-          </header>
-          <div className="flex min-h-0 flex-1">
-            <nav
-              aria-label={t.index}
-              className={`border-wiki-line shrink-0 flex-col gap-0.5 overflow-y-auto p-2 max-md:w-full md:flex md:w-56 md:border-r ${
-                showIndex ? "flex" : "max-md:hidden"
-              }`}
-            >
-              {groups.map((group) => (
-                <button
+          <nav
+            aria-label={t.index}
+            className={`border-wiki-line shrink-0 flex-col gap-px overflow-y-auto p-2 md:flex md:w-[14.25rem] md:border-r ${
+              showIndex ? "flex" : "max-md:hidden"
+            }`}
+          >
+            {groups.map((group) => {
+              const Icon = GROUP_ICONS[group.id];
+              return (
+                <div
                   key={group.id}
-                  type="button"
-                  aria-current={group.id === active?.id ? "true" : undefined}
-                  onClick={() => {
-                    setCurrent(group.id);
-                    setShowIndex(false);
-                  }}
-                  className={`hover:bg-wiki-hover aria-[current]:bg-wiki-selected aria-[current]:text-wiki-text rounded-wiki flex min-h-11 items-center gap-2.5 px-3 text-left text-[14px] font-semibold md:min-h-9 ${
-                    group.danger ? "text-wiki-danger mt-auto" : "text-wiki-soft"
-                  }`}
+                  className={group.bottom ? "border-wiki-line mt-1.5 border-t pt-1.5" : undefined}
                 >
-                  {(() => {
-                    const Icon = GROUP_ICONS[group.id];
-                    return Icon && <Icon size={17} className="shrink-0" />;
-                  })()}
-                  {group.label}
-                </button>
-              ))}
-            </nav>
-            <div className={`min-w-0 flex-1 flex-col ${showIndex ? "hidden md:flex" : "flex"}`}>
-              {groups.map((group) => (
-                <section
-                  key={group.id}
-                  aria-label={group.label}
-                  hidden={group.id !== active?.id}
-                  className={`@container/panel min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 md:p-6 ${
-                    group.id === active?.id ? "flex" : ""
-                  }`}
-                >
-                  <h3 className="text-[19px] font-bold">{group.label}</h3>
-                  {group.content}
-                </section>
-              ))}
-              <footer className="border-wiki-line flex shrink-0 justify-end gap-2 border-t px-4 py-3">
-                <button type="button" onClick={closeMe} className="btn">
-                  {t.cancel}
-                </button>
-                {active?.formId && (
-                  <button type="submit" form={active.formId} className="btn btn-primary">
-                    {t.save}
+                  <button
+                    type="button"
+                    aria-current={group.id === active?.id ? "true" : undefined}
+                    onClick={() => goTo(group.id)}
+                    className="hover:bg-wiki-hover md:aria-[current]:bg-wiki-selected aria-[current]:text-wiki-text text-wiki-soft rounded-wiki flex min-h-11 w-full items-center gap-2 px-2.5 text-left text-[14px] md:text-[13.5px] font-semibold md:min-h-9"
+                  >
+                    {Icon && <Icon size={17} className="shrink-0" />}
+                    {group.label}
                   </button>
+                </div>
+              );
+            })}
+            <button type="button" onClick={closeMe} className="btn mt-2 md:hidden">
+              {t.cancel}
+            </button>
+          </nav>
+          <div
+            className={`min-w-0 flex-1 flex-col ${showIndex ? "hidden md:flex" : "flex"} min-h-0`}
+          >
+            {groups.map((group) => (
+              <section
+                key={group.id}
+                aria-label={group.label}
+                hidden={group.id !== active?.id}
+                className={`@container/panel min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-4 pt-3.5 pb-4 md:px-[1.125rem] ${
+                  group.id === active?.id ? "flex" : ""
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => setShowIndex(true)}
+                  className="btn btn-sm shrink-0 self-start md:hidden"
+                >
+                  <CaretLeftIcon size={15} />
+                  {t.back}
+                </button>
+                {!group.ownTitle && (
+                  <div className="mb-1">
+                    <h3 className="text-[18px] leading-tight font-bold">{group.label}</h3>
+                    {group.intro && (
+                      <p className="text-wiki-muted mt-0.5 text-[12.5px]">{group.intro}</p>
+                    )}
+                  </div>
                 )}
-              </footer>
-            </div>
+                {group.content}
+              </section>
+            ))}
+            <footer className="border-wiki-line flex shrink-0 items-center gap-2 border-t px-3.5 py-2.5">
+              <span className="text-wiki-muted mr-auto min-w-0 truncate text-[12.5px]">
+                {t.footer(worldName)}
+              </span>
+              <button type="button" onClick={closeMe} className="btn btn-sm">
+                {t.cancel}
+              </button>
+              {active?.formId && (
+                <button type="submit" form={active.formId} className="btn btn-sm btn-primary">
+                  {t.save}
+                </button>
+              )}
+            </footer>
           </div>
         </div>
       </div>

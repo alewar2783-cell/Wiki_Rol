@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import { settingsSelect } from "./parts";
 
 type Props = {
   action: (formData: FormData) => Promise<void>;
@@ -24,7 +25,7 @@ export function StatusSelect({ action, id, value, options, label, name = "status
         defaultValue={value}
         aria-label={label}
         onChange={() => formRef.current?.requestSubmit()}
-        className="border-wiki-border bg-wiki-bg rounded-wiki border px-2 py-1 text-xs"
+        className={settingsSelect}
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>

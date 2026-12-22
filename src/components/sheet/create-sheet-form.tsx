@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { settingsSelect } from "@/components/settings/parts";
 import { es } from "@/i18n/es";
 import { createSheet } from "@/server/actions/sheets";
 
@@ -23,7 +24,6 @@ export function CreateSheetForm({
   const [source, setSource] = useState(first ? `template:${first.id}` : "");
   const [error, setError] = useState<string | null>(null);
   const [busy, startBusy] = useTransition();
-  const field = "border-wiki-border bg-wiki-bg rounded-wiki min-w-0 border px-1 py-0.5 text-xs";
   return (
     <form
       onSubmit={(event) => {
@@ -34,13 +34,13 @@ export function CreateSheetForm({
           if (!outcome.ok) setError(outcome.error);
         });
       }}
-      className="flex flex-wrap items-center gap-1"
+      className="flex flex-wrap items-center gap-2"
     >
       <select
         aria-label={es.playerSheets.source}
         value={source}
         onChange={(event) => setSource(event.target.value)}
-        className={field}
+        className={settingsSelect}
       >
         {templates.map((template) => (
           <option key={template.id} value={`template:${template.id}`}>
@@ -57,9 +57,9 @@ export function CreateSheetForm({
         type="submit"
         disabled={busy || !source}
         title={es.playerSheets.createHint}
-        className="text-wiki-link text-xs hover:underline disabled:opacity-50"
+        className="btn btn-sm"
       >
-        + {busy ? es.playerSheets.creating : es.playerSheets.create}
+        {busy ? es.playerSheets.creating : es.playerSheets.create}
       </button>
       {error && (
         <p role="alert" className="text-wiki-danger w-full text-xs">
