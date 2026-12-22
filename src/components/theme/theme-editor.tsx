@@ -151,8 +151,9 @@ export function ThemeEditor({
 
   return (
     <div data-testid="theme-editor" className="flex flex-col gap-4">
-      <p className="text-wiki-muted pane-md:hidden text-sm">{es.theme.desktopOnly}</p>
-      <div className="hidden flex-col gap-4 pane-md:flex">
+      <p className="text-wiki-muted pane-sm:hidden text-sm">{es.theme.desktopOnly}</p>
+      {/* (en la ventana de Ajustes el contenido mide unos 33rem: el corte tiene que quedar por debajo) */}
+      <div className="hidden flex-col gap-4 pane-sm:flex">
         <p className="text-wiki-muted text-sm">{es.theme.intro}</p>
 
         <div role="tablist" aria-label={es.theme.tabs.label} className="flex flex-wrap gap-1">
@@ -177,7 +178,7 @@ export function ThemeEditor({
           ))}
         </div>
 
-        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-6">
+        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-4">
           <div className="flex flex-col gap-5">
             <section className="flex flex-col gap-2">
               <h3 className="font-bold">{es.theme.groups.presets}</h3>
