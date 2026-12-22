@@ -478,9 +478,11 @@ test("DoD Base: del unirse a la partida al molde aplicado", async ({ browser }) 
   await openSheet(player, character);
   await player.waitForURL("**/fichas/**");
   const href = new URL(player.url()).pathname;
-  await openLive(player, href);
+  await openLive(player, href, false);
   await expect(player.getByRole("heading", { name: character, level: 1 })).toBeVisible();
+  // (la cabecera muestra la identidad en el Resumen; en las demás pestañas se achica)
   await expect(player.getByLabel("Nivel", { exact: true })).toHaveValue("1");
+  await openStats(player);
   await expect(player.getByLabel("STR", { exact: true })).toHaveValue("10");
   await expect(player.getByLabel("Mod. STR", { exact: true })).toHaveValue("0");
 
