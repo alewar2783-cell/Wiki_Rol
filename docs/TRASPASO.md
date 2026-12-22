@@ -1,6 +1,6 @@
 # Traspaso: por dónde seguir (2026-12-22, tarde)
 
-Para Tamara y su Claude. Antes: [COLABORAR.md](COLABORAR.md) (instalar y publicar) y [AGENTS.md](../AGENTS.md) (reglas).
+Para Tamara y su Claude. Antes: [COLABORAR.md](COLABORAR.md) (instalar y publicar) y [AGENTS.md](../AGENTS.md) (reglas). Lo último de Tamara, para retomar: [HANDOFF.md](HANDOFF.md).
 
 ## Cómo está todo
 - `main` tiene todo hasta el PR 141 (migración `20261229130000`). No quedan PR de código abiertos; las plantillas están en marcha.
