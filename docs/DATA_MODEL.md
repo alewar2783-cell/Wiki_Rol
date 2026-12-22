@@ -558,6 +558,23 @@ Migración `supabase/migrations/20261225120000_bestiary.sql`; pruebas `supabase/
 - **Exportación:** las dos tablas salen en el `.zip` del mundo.
 - **Volver atrás la migración:** `drop table public.bestiary_recipes, public.bestiary_pieces; drop function public.bestiary_check_limit();` (se pierde lo cargado en el bestiario y nada más: ninguna otra tabla las nombra).
 
+### 3.9h Combate en vivo
+
+Migración `supabase/migrations/20261226120000_live_combat.sql`; pruebas `supabase/tests/live_combat.test.sql`. Permisos: PERMISSIONS §3.15.
+
+| Tabla | Qué guarda |
+|---|---|
+| `live_combats` | La pelea de una partida: `status` (`active`, `finished`, `closed`), `version` (sube con cada guardado) y `state` (jsonb, hasta 600 000 bytes; su forma está en `src/lib/live-combat/schema.ts`). |
+| `live_combat_undos` | Los últimos 40 estados con su `label`, para «Deshacer». |
+| `live_combat_views` | Lo que ve cada jugador, ya recortado: una fila por participación. Solo se toca si cambió. |
+| `live_combat_inputs` | El buzón: `kind` (`defend`, `tie`, `attack`, `again`, `hp`, `mana`) y `payload`. Se borra al aplicarlo; hasta 20 por personaje. |
+
+- **Quién hace la cuenta:** el navegador del GM, con las reglas de `src/engines/combat`. El servidor valida la forma, arma las vistas recortadas y guarda todo junto.
+- **La vida y el maná** de los personajes viven en su ficha. La pelea los copia, y si la ficha cambia por otro lado, la pantalla del GM lo toma.
+- **Estados «hasta quitarlo»:** pasan a la próxima pelea de la misma partida; no se escriben en la ficha.
+- **Exportación:** sale `live_combats`; las otras tres son de paso y no se exportan.
+- **Volver atrás la migración:** los `drop` están al principio del archivo. Se pierden las peleas guardadas y nada más.
+
 ### 3.10 Calendarios y líneas de tiempo
 
 **`calendars`** (T-01, hecho en F11a) — `id`, `world_id`, `name` (1–60), `epoch_day bigint` (número de día del primer día del año interno 1), `config jsonb` (hasta 20 000 caracteres), `is_default` (uno solo por mundo), `created_at`, `updated_at`. Con auditoría.

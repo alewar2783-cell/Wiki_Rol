@@ -95,7 +95,7 @@ wiki-rol/
     └── proxy.ts           # Antes `middleware` (Next 16): refresca la sesión
 ```
 
-**Rutas de un mundo** (`src/app/w/[worldSlug]/`, en español): `p/[pageId]` (página), `fichas`, `diario`, `sesiones`, `mapas`, `mapa`, `imagen`, `audio`, `grafo`, `calendario`, `linea`, `misiones`, `mazmorras`, `simulador`, `bestiario`, `catalogo`, `solicitudes`, `auditoria`, `papelera` y `ajustes`. Otras rutas raíz: `mundos`, `panel`, `unirse/[code]`, `auth` y `demo`.
+**Rutas de un mundo** (`src/app/w/[worldSlug]/`, en español): `p/[pageId]` (página), `fichas`, `diario`, `sesiones`, `mapas`, `mapa`, `imagen`, `audio`, `grafo`, `calendario`, `linea`, `misiones`, `mazmorras`, `simulador`, `combate`, `bestiario`, `catalogo`, `solicitudes`, `auditoria`, `papelera` y `ajustes`. Otras rutas raíz: `mundos`, `panel`, `unirse/[code]`, `auth` y `demo`.
 
 **Capas** (convención, hoy sin vigilancia automática; ver «Pendiente» de [CODESTYLE.md](CODESTYLE.md)): `app` → `components` → `lib`/`engines`/`stores`; `components` y `app` llaman al servidor solo mediante `server/queries` y `server/actions`; `engines` no importa nada del proyecto. Hay dos cruces conocidos que la rompen.
 
@@ -177,6 +177,16 @@ Función pedida el 2026-11-18/19 (fuera del ROADMAP original; ver [guía](guias/
 | Servidor | `src/server/queries/bestiary.ts` y `src/server/actions/bestiary.ts` |
 | Al Simulador | `src/lib/combat/handoff.ts` (por `sessionStorage`) y `receiveCreatures` en `src/components/combat/setup-state.ts` |
 | Base | `supabase/migrations/20261225120000_bestiary.sql` (DATA_MODEL §3.9g, PERMISSIONS §3.14) |
+
+### 3.4 Combate en vivo: dónde está cada cosa
+
+| Qué | Dónde |
+|---|---|
+| Pantalla | `src/app/w/[worldSlug]/combate/page.tsx`: el GM lleva la pelea; un jugador ve la suya. 404 sin el sistema Rolleandou |
+| Lógica pura | `src/lib/live-combat/`: `types.ts`, `fight.ts` (turnos, vida, estados), `attack.ts` (ataque y defensa), `player-view.ts` (el recorte), `inputs.ts` (lo que mandan los jugadores), `sync.ts` (ida y vuelta con la ficha), `from-app.ts`, `schema.ts` (Zod), `same.ts` |
+| Componentes | `src/components/live-combat/`: `gm-screen`, `fight-list`, `turn-panel`, `setup`, `catalog`, `row-menu`, `ending`, `player-screen`; `use-live-combat.ts` (guardado en orden y reintento) y `use-player-combat.ts` |
+| Servidor | `src/server/queries/live-combat.ts` y `src/server/actions/live-combat.ts` |
+| Base | `supabase/migrations/20261226120000_live_combat.sql` (DATA_MODEL §3.9h, PERMISSIONS §3.15) |
 
 ---
 

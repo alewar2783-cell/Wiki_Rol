@@ -73,7 +73,7 @@ async function Links({ world, viewAs }: { world: WorldContext; viewAs: ViewAs })
     getCalendars(world.id, viewAs?.id),
     countOpenQuests(world, viewAs?.id),
     editing ? listDungeons(world.id) : null,
-    editing ? getWorldCombatSettings(world.id).catch(() => null) : null,
+    getWorldCombatSettings(world.id).catch(() => null),
   ]);
   const root = `/w/${world.slug}`;
   const lines = timelines ?? [];
@@ -96,6 +96,13 @@ async function Links({ world, viewAs }: { world: WorldContext; viewAs: ViewAs })
               lines.some((one) => isGlobalLine(one.name, world.name)),
             ),
     },
+    // Para todos, igual que en la lista lateral
+    combat?.system === "rolleandou" && {
+      id: "combat",
+      href: `${root}/combate`,
+      title: es.nav.liveCombat,
+      note: t.combatNote,
+    },
     { id: "boards", href: `${root}/tableros`, title: t.boards, note: t.boardsNote },
     {
       id: "quests",
@@ -117,7 +124,8 @@ async function Links({ world, viewAs }: { world: WorldContext; viewAs: ViewAs })
       title: es.nav.bestiary,
       note: t.bestiaryNote,
     },
-    !!combat &&
+    editing &&
+      !!combat &&
       combat.system !== "none" && {
         id: "simulator",
         href: `${root}/simulador`,
