@@ -642,6 +642,16 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
   docImport: {
     readFailed:
       "No se pudo leer ese documento. Prueba guardarlo de nuevo como .docx, o pega su texto en el cuadro.",
+    abilitiesTitle: "Habilidades encontradas",
+    abilitiesHint:
+      "Van como tarjetas a la pestaña Habilidades cuando importas la última tanda. Desmarca las que no quieras: su texto no se guarda en la ficha.",
+    abilityExists: "Ya tienes una habilidad con ese nombre.",
+    addAbilities: (n: number) => (n === 1 ? "Agregar 1 habilidad" : `Agregar ${n} habilidades`),
+    addingAbilities: (at: number, total: number) => `Agregando habilidades: ${at} de ${total}`,
+    addedAbilities: (n: number) =>
+      n === 1 ? "1 habilidad agregada a tu ficha." : `${n} habilidades agregadas a tu ficha.`,
+    abilitiesFailed: "Algunas no se pudieron agregar: siguen marcadas para probar de nuevo.",
+    removeAbilities: "Quitar las que acabo de agregar",
   },
   notionImport: {
     recognized:
@@ -2180,6 +2190,7 @@ QUÉ NO HACER
     newRequest: (who: string, title: string) => `${who} pidió información sobre «${title}»`,
     resolved: (title: string, status: string) => `Tu solicitud sobre «${title}» fue ${status}`,
     revealed: (title: string) => `Nueva información en «${title}»`,
+    noteShared: (who: string, title: string) => `${who} te compartió una nota sobre «${title}»`,
     settingsSection: "Avisos",
     notifyReveals: "Avisar a los jugadores cuando les revelas algo",
     notifyRevealsHint:
@@ -4552,12 +4563,17 @@ QUÉ NO HACER
     shareHint: "Solo se comparte con tu misma partida. Se muestra que la compartiste vos.",
     addNote: "Anotar",
     removeNote: "Borrar la nota",
+    toLayer: "Pasar a la capa",
+    inLayer: "Ya está en la capa",
+    confirmToLayer:
+      "Esta capa ya la ven jugadores: van a poder leer el texto de la nota. ¿Pasarla igual?",
     confirmRemoveNote: "¿Borrar esta nota? No se puede deshacer.",
     cancel: "Cancelar",
     errors: {
       invalid: "Los datos no son válidos.",
       notAllowed: "No tenés permiso para hacer esto.",
       limit: "Llegaste al máximo de notas en esta página.",
+      layerFull: "La capa está llena: acortá su texto y probá de nuevo.",
       generic: "No se pudo guardar. Probá de nuevo.",
     },
   },

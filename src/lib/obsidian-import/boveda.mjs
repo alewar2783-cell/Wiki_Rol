@@ -22,7 +22,9 @@ function valorYaml(crudo) {
 export function leerYaml(texto) {
   const fm = {};
   let clave = null;
-  for (const linea of texto.split("\n")) {
+  const lineas = texto.split("\n");
+  for (let i = 0; i < lineas.length; i++) {
+    const linea = lineas[i];
     const item = /^\s+-\s*(.*)$/.exec(linea);
     if (item && clave) {
       if (!Array.isArray(fm[clave])) fm[clave] = fm[clave] === "" ? [] : [fm[clave]];
@@ -30,10 +32,19 @@ export function leerYaml(texto) {
       continue;
     }
     const par = /^([^\s:#][^:]*):\s*(.*)$/.exec(linea);
-    if (par) {
-      clave = par[1].trim();
+    if (!par) continue;
+    clave = par[1].trim();
+    // «Descripción: |-»: el texto son los renglones con sangría que siguen («>» los junta en uno)
+    const bloque = /^([|>])[+-]?\s*$/.exec(par[2]);
+    if (!bloque) {
       fm[clave] = valorYaml(par[2]);
+      continue;
     }
+    const renglones = [];
+    while (i + 1 < lineas.length && /^(\s|$)/.test(lineas[i + 1]))
+      renglones.push(lineas[++i].trim());
+    fm[clave] = renglones.join(bloque[1] === "|" ? "\n" : " ").trim();
+    clave = null;
   }
   return fm;
 }

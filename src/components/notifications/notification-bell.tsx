@@ -28,6 +28,8 @@ function describe(notification: Notification): string {
       );
     case "revealed":
       return es.notifications.revealed(title);
+    case "note_shared":
+      return es.notifications.noteShared(notification.who ?? "", title);
   }
 }
 
@@ -35,7 +37,10 @@ function describe(notification: Notification): string {
 function hrefOf(worldSlug: string, notification: Notification): string {
   if (notification.kind === "knowledge_request" && notification.requestId)
     return `/w/${worldSlug}/solicitudes/${notification.requestId}`;
-  if (notification.kind === "revealed" && notification.pageId)
+  if (
+    (notification.kind === "revealed" || notification.kind === "note_shared") &&
+    notification.pageId
+  )
     return pageHref(worldSlug, notification.pageId);
   return `/w/${worldSlug}/solicitudes`;
 }

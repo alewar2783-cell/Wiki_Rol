@@ -34,6 +34,7 @@ import {
   previewSheetImport,
   undoSheetImport,
 } from "@/server/actions/sheet-import";
+import { DocAbilities, useDocAbilities } from "./doc-abilities";
 import { ImportView, type ReviewItem } from "./import-view";
 
 // «Importar desde mi IA»: pega o sube lo que devolvió la IA, mira qué cambia, importa por tandas y
@@ -142,6 +143,7 @@ export function ImportScreen({
   targets,
   initialHistory,
   initialNotion,
+  abilityNames,
   imagesMode = false,
 }: {
   worldSlug: string;
@@ -150,6 +152,8 @@ export function ImportScreen({
   targets: ImportTarget[];
   initialHistory: ImportHistoryItem[];
   initialNotion: NotionImportItem[];
+  /** Las habilidades que la ficha ya tiene: no se vuelven a agregar. */
+  abilityNames: string[];
   /** Se abrió desde «Traer imágenes que faltan». */
   imagesMode?: boolean;
 }) {
@@ -178,8 +182,17 @@ export function ImportScreen({
   const [visible, setVisible] = useState<Record<string, number>>({});
   // El identificador de la importación en curso: un doble toque o un reintento no duplica
   const pendingId = useRef<string | null>(null);
+  const docAbilities = useDocAbilities({ worldSlug, sheetId, existing: abilityNames });
+
+  /** Del texto de una ficha al archivo que se importa; las habilidades encontradas van aparte. */
+  function fromDocument(content: string): string {
+    const doc = buildDocSheet(content, sheetId);
+    docAbilities.load(doc.abilities);
+    return JSON.stringify(doc.file, null, 2);
+  }
 
   function reset() {
+    docAbilities.load([]);
     setText("");
     setError(null);
     setLoaded(null);
@@ -230,7 +243,7 @@ export function ImportScreen({
     }
     // Texto de una ficha pegado (sin las llaves de la IA): se arma el archivo igual que con un .docx
     if (!looksLikeSheetFile(source) && !/^\s*(```|\{)/.test(source)) {
-      source = JSON.stringify(buildDocSheet(source, sheetId).file, null, 2);
+      source = fromDocument(source);
       setText(source);
     }
     const parsed = parseAiResponse(source, { sheetId, targets });
@@ -275,11 +288,7 @@ export function ImportScreen({
       if (/\.docx$/i.test(file.name) || isDocx(new Uint8Array(await file.arrayBuffer()))) {
         setError(null);
         try {
-          const doc = buildDocSheet(
-            docxToMarkdown(new Uint8Array(await file.arrayBuffer())),
-            sheetId,
-          );
-          const json = JSON.stringify(doc.file, null, 2);
+          const json = fromDocument(docxToMarkdown(new Uint8Array(await file.arrayBuffer())));
           setText(json);
           await onPreview(json);
         } catch {
@@ -303,11 +312,12 @@ export function ImportScreen({
         return;
       }
       if (!looksLikeSheetFile(content) && /\.(txt|md|markdown)$/i.test(file.name)) {
-        const json = JSON.stringify(buildDocSheet(content, sheetId).file, null, 2);
+        const json = fromDocument(content);
         setText(json);
         await onPreview(json);
         return;
       }
+      docAbilities.load([]);
       setText(content);
     } catch {
       setError(t.errors.read);
@@ -348,6 +358,7 @@ export function ImportScreen({
       });
       setUndone(false);
       setPlan(null);
+      if (loaded.at + 1 >= loaded.batches.length) await docAbilities.send();
       setHistory(await listSheetImports({ worldSlug, sheetId }));
     } catch {
       // Sin respuesta: se conserva el identificador, así un reintento no duplica
@@ -451,6 +462,7 @@ export function ImportScreen({
           setVisible((current) => ({ ...current, [group]: (current[group] ?? 30) + 30 }))
         }
       />
+      <DocAbilities state={docAbilities} disabled={busy !== null} />
       <div>
         <label className="text-wiki-link cursor-pointer text-sm hover:underline">
           {es.notionImport.folderLink}
