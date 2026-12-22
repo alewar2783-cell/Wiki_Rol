@@ -72,8 +72,12 @@ export async function closeDice(scope: Page | Locator) {
 /** Agranda la lista de la izquierda si está achicada (al abrir el mundo sin ventanas queda así). */
 async function expandList(page: Page) {
   const small = page.getByRole("complementary", { name: "Lista achicada" });
-  if (await small.isVisible())
-    await small.getByRole("button", { name: "Agrandar la lista" }).click();
+  // Tocar un apartado también la agranda, y puede ganarle a este clic: se reintenta hasta que no quede achicada
+  await expect(async () => {
+    if (await small.isVisible())
+      await small.getByRole("button", { name: "Agrandar la lista" }).click({ timeout: 2_000 });
+    await expect(small).toBeHidden({ timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
 }
 
 /** Deja a la vista la lista de «Wiki» (el árbol de páginas), abriéndola o agrandándola si hace falta. */
@@ -90,9 +94,16 @@ export async function openWikiList(page: Page) {
 export async function createPageFromList(page: Page, title: string) {
   await openWikiList(page);
   const list = page.getByRole("complementary", { name: "Navegación" });
-  await list.getByRole("button", { name: "Tarjeta", exact: true }).click();
-  await list.getByRole("button", { name: "Crear sin tipo" }).click();
-  await list.getByLabel("Título").fill(title);
+  const blank = list.getByRole("button", { name: "Crear sin tipo" });
+  const titleField = list.getByLabel("Título");
+  // Al terminar de cambiar de pantalla el menú se cierra: si pasó justo en el medio, se vuelve a abrir
+  await expect(async () => {
+    if (!(await blank.isVisible()))
+      await list.getByRole("button", { name: "Tarjeta", exact: true }).click({ timeout: 2_000 });
+    await blank.click({ timeout: 2_000 });
+    await expect(titleField).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
+  await titleField.fill(title);
   await list.getByRole("button", { name: "Crear", exact: true }).click();
 }
 
@@ -108,12 +119,9 @@ export async function openSection(page: Page, name: string) {
   await expandList(page);
 }
 
-/** El enlace a la ficha de un personaje: está en el apartado «Personajes» (ahí van primero las fichas propias). */
+/** El enlace a la ficha de un personaje, en «Personajes»: en PC, el de la lista; en el celular, el de la pantalla. */
 const sheetLink = (page: Page, character: string) =>
-  page
-    .getByRole("complementary", { name: "Navegación" })
-    .getByRole("link", { name: new RegExp(`^${character}`) })
-    .first();
+  page.locator('a[href*="/fichas/"]').filter({ hasText: character, visible: true }).first();
 
 /** Abre las carpetas cerradas de la lista (Fichas, Diarios): los enlaces de adentro no se ven hasta entonces. */
 async function openFolders(page: Page) {

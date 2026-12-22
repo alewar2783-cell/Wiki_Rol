@@ -374,7 +374,7 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   // F8b: la lista de mapas solo trae el visible y el mapa deja los pines ocultos como «???», sin destino
   await page.goto("/w/eldoria/mapas");
   await expect(page.getByRole("heading", { name: "Mapas", level: 1 })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Mapa de Eldoria" })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "Mapa de Eldoria" })).toBeVisible();
   await page.goto(VISIBLE_MAP);
   await expect(page.getByRole("region", { name: "Mapa: Mapa de Eldoria" })).toBeVisible();
   await expect(page.locator(".wiki-map-pin__label", { hasText: "Capitana Vesna" })).toBeVisible();
@@ -1161,7 +1161,11 @@ test("control: el GM sí recibe los CANARIO (el detector funciona)", async ({ pa
   await expect(page.getByRole("heading", { name: "Capitana Vesna", level: 1 })).toBeVisible();
   // F5.2: el GM ve la ficha entera, y la fórmula con la Corrupción calculada (10 − 4)
   await page.goto("/w/eldoria/fichas");
-  await page.getByRole("region", { name: "Los Lobos" }).getByRole("link", { name: "Lyra" }).click();
+  await page
+    .getByRole("main")
+    .getByRole("region", { name: "Los Lobos" })
+    .getByRole("link", { name: "Lyra" })
+    .click();
   await openNow(page);
   await openStats(page);
   await expect(
