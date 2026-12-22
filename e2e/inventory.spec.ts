@@ -655,7 +655,13 @@ test("en móvil: panel a pantalla completa, y sumar cantidad en la fila", async 
   await row.getByRole("link", { name, exact: true }).click();
   const panel = page.getByRole("complementary", { name, exact: true });
   await expect(panel).toBeVisible({ timeout: 15_000 });
-  expect(await panel.boundingBox()).toMatchObject({ x: 0, y: 0, width: 375, height: 812 });
+  // (entra deslizándose: se mide cuando se detiene)
+  await expect
+    .poll(async () => {
+      const box = await panel.boundingBox();
+      return box && [box.x, box.y, box.width, box.height].map(Math.round);
+    })
+    .toEqual([0, 0, 375, 812]);
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
   );

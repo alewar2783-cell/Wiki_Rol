@@ -133,7 +133,8 @@ test("Ana importa, ve qué cambia, repite la tanda sin duplicar y deshace de a u
   await history.getByRole("button", { name: "Deshacer" }).click();
   await expect(ana.getByText("Deshecho: la ficha volvió a como estaba.")).toBeVisible();
   await history.getByRole("button", { name: "Deshacer" }).click();
-  await expect(history.getByRole("button", { name: "Deshacer" })).toHaveCount(0);
+  // (mientras trabaja, el botón dice «Deshaciendo…»)
+  await expect(history.getByRole("button", { name: /^Desha/ })).toHaveCount(0);
   await ana.goto(href);
   await openStats(ana);
   await expect(ana.getByLabel("STR", { exact: true })).toHaveValue(String(before));
@@ -262,7 +263,7 @@ test("los objetos entran al inventario, se actualizan por su nombre estable y se
   await history.getByRole("button", { name: "Deshacer" }).click();
   await expect(ana.getByText("Deshecho: la ficha volvió a como estaba.")).toBeVisible();
   await history.getByRole("button", { name: "Deshacer" }).click();
-  await expect(history.getByRole("button", { name: "Deshacer" })).toHaveCount(0);
+  await expect(history.getByRole("button", { name: /^Desha/ })).toHaveCount(0);
   await openInventory();
   await expect(inventory().getByText("Daga de prueba", { exact: true })).toHaveCount(0);
   await expect(inventory().getByText("Soga de prueba", { exact: true })).toHaveCount(0);
