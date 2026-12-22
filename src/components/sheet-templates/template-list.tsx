@@ -181,7 +181,7 @@ export function TemplateList({
           {template.isDefault && <Chip>{t.isDefault}</Chip>}
           <span>{t.inUse(uses)}</span>
           {outdated > 0 && (
-            <span className="text-wiki-warning font-semibold">· {t.outdatedCount(outdated)}</span>
+            <span className="text-wiki-warning font-semibold">{t.outdatedCount(outdated)}</span>
           )}
         </div>
         <div className="mt-auto flex flex-wrap items-center gap-1.5">
