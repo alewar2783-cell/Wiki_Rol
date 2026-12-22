@@ -89,7 +89,7 @@ type Props = {
 
 /**
  * La cápsula del GM, pegada abajo de la página: quién la ve, su imagen, compartir y el cajón con todo lo demás. Queda fuera
- * del texto para que la página se lea igual que la lee un jugador.
+ * del texto para que la página se lea igual que la lee un jugador. En el celular va a la izquierda: a la derecha está el dado.
  */
 export function PageCapsule(props: Props) {
   const { worldId, worldSlug, page, audiences, currentPlaythrough, imageTabs, images, children } =
@@ -123,7 +123,7 @@ export function PageCapsule(props: Props) {
     <div
       role="group"
       aria-label={t.tools}
-      className="wiki-float border-wiki-gm-line sticky bottom-2 z-20 flex max-w-full items-center gap-0.5 self-center rounded-[14px] p-1.5"
+      className="wiki-float border-wiki-gm-line sticky bottom-2 z-20 mt-auto flex items-center self-center rounded-[14px] p-1.5 max-md:-ml-2 max-md:self-start max-md:p-1 md:gap-0.5"
     >
       <CrownSimpleIcon size={18} aria-hidden className="text-wiki-gm mx-1.5 hidden pane-sm:block" />
       <HeaderPopover
@@ -134,7 +134,7 @@ export function PageCapsule(props: Props) {
             <Eye size={15} aria-hidden /> {badgeText[page.visibility]}
           </>
         }
-        triggerClass={`mr-1 flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold whitespace-nowrap [@media(pointer:coarse)]:min-h-11 ${badge.className}`}
+        triggerClass={`flex min-h-8 items-center gap-1.5 rounded-full border px-2 text-xs md:mr-1 md:px-3 font-semibold whitespace-nowrap [@media(pointer:coarse)]:min-h-11 ${badge.className}`}
       >
         {visibilityEditor(true)}
       </HeaderPopover>
@@ -181,7 +181,7 @@ export function PageCapsule(props: Props) {
             <span className="hidden pane-sm:inline">{t.toolsShort}</span>
           </>
         }
-        triggerClass="btn btn-sm btn-quiet text-wiki-text px-2.5"
+        triggerClass="btn btn-sm btn-quiet text-wiki-text px-2.5 pointer-coarse:min-w-11"
       >
         <div>{children}</div>
       </HeaderPopover>

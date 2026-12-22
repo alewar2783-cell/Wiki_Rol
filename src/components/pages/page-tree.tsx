@@ -257,7 +257,7 @@ export function PageTree({
               }
             : {})}
         >
-          {(shown) => <TreeList nodes={shown} {...rows} />}
+          {(shown) => <TreeList nodes={shown} top {...rows} />}
         </LooseFolder>
       )}
       {error && <p className="text-wiki-danger px-2 pt-1 text-xs">{error}</p>}
@@ -335,7 +335,7 @@ function TreeList({
                     : undefined
                 }
                 onDragEnd={dnd?.end}
-                className={`rounded-wiki flex min-h-12 min-w-0 flex-1 items-center gap-2.5 py-0.5 pr-1 pl-1 pane-md:min-h-[34px] ${
+                className={`rounded-wiki flex min-h-12 min-w-0 flex-1 items-center gap-2.5 py-0.5 pr-1 pl-1 md:min-h-[34px] ${
                   node.kind === "folder" ? "text-wiki-text/85 font-semibold" : ""
                 }`}
               >
@@ -438,7 +438,7 @@ function TreeList({
                   onClick={() => fold.toggle(node.id)}
                   aria-expanded={open}
                   aria-label={open ? es.pages.collapse(node.title) : es.pages.expand(node.title)}
-                  className="text-wiki-muted hover:text-wiki-text rounded-wiki grid h-12 w-11 shrink-0 place-items-center pane-md:h-[34px] pane-md:w-7"
+                  className="text-wiki-muted hover:text-wiki-text rounded-wiki grid h-12 w-11 shrink-0 place-items-center md:h-[34px] md:w-7"
                 >
                   {open ? <CaretDownIcon size={14} /> : <CaretRightIcon size={14} />}
                 </button>

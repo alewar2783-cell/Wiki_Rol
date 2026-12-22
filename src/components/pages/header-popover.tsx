@@ -1,14 +1,6 @@
 "use client";
 
-import {
-  type KeyboardEvent,
-  type ReactNode,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { XIcon } from "@/components/icons/x";
 import { es } from "@/i18n/es";
 
@@ -85,12 +77,25 @@ export function HeaderPopover({
     };
   }, [open, drawer]);
 
-  // El navegador solo hace esto en las ventanitas que se cierran al tocar afuera
-  const onEscape = (event: KeyboardEvent) => {
-    if (event.key !== "Escape" || event.defaultPrevented) return;
-    event.preventDefault();
-    panel.current?.hidePopover();
-  };
+  // Escape solo lo atiende el navegador en las ventanitas que se cierran al tocar afuera. Se escucha en el documento porque al
+  // guardar un formulario se redibuja y el foco queda suelto; si está en otra parte de la página, Escape es de ella
+  useEffect(() => {
+    if (!open || !drawer) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      const focus = document.activeElement;
+      const mine =
+        !focus ||
+        focus === document.body ||
+        focus === button.current ||
+        panel.current?.contains(focus);
+      if (!mine) return;
+      event.preventDefault();
+      panel.current?.hidePopover();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open, drawer]);
 
   return (
     <>
@@ -113,7 +118,6 @@ export function HeaderPopover({
         role="dialog"
         aria-label={title}
         tabIndex={-1}
-        onKeyDown={drawer ? onEscape : undefined}
         onBeforeToggle={(event) => {
           if (event.target === event.currentTarget && event.newState === "open") setOpen(true);
         }}
@@ -128,9 +132,9 @@ export function HeaderPopover({
             setOpen(false);
           }
         }}
-        className={`wiki-float text-wiki-text @container/panel fixed inset-x-0 top-auto bottom-0 w-full overflow-y-auto outline-none max-md:rounded-b-none max-md:pb-[env(safe-area-inset-bottom)] md:w-88 ${
+        className={`wiki-float bg-wiki-bg! text-wiki-text @container/panel fixed inset-x-0 top-auto bottom-0 w-full overflow-y-auto outline-none max-md:rounded-b-none max-md:pb-[env(safe-area-inset-bottom)] md:w-88 ${
           drawer
-            ? "max-md:max-h-[76dvh] md:top-3 md:right-3 md:bottom-3 md:left-auto md:h-auto"
+            ? "max-md:max-h-[76dvh] md:top-12 md:right-2 md:bottom-2 md:left-auto md:h-auto"
             : "max-h-[85dvh] max-md:backdrop:bg-black/50 md:right-auto"
         }`}
       >
