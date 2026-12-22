@@ -2,7 +2,7 @@
 
 import { LockSimpleIcon } from "@/components/icons/lock-simple";
 import { es } from "@/i18n/es";
-import { fieldDisplay, type SheetField } from "@/lib/sheets/variables";
+import { fieldDisplay, type SheetField, type SheetModule } from "@/lib/sheets/variables";
 import { AddFieldForm } from "./add-field-form";
 import { FieldTools, NumberBox, TextBox } from "./sheet-field";
 import type { ModuleContext } from "./sheet-module";
@@ -27,10 +27,12 @@ export function epithetOf(fields: readonly SheetField[]): string {
 }
 
 export function IdentityChips({
+  module,
   fields,
   context,
   playerName,
 }: {
+  module: SheetModule;
   fields: SheetField[];
   context: ModuleContext;
   playerName: string | null;
@@ -123,6 +125,14 @@ export function IdentityChips({
           </li>
         );
       })}
+      {canEdit && (
+        <li className="flex max-w-full items-center">
+          <AddFieldForm
+            moduleLabel={module.label}
+            onAdd={(...added) => context.onAdd(module.id, ...added)}
+          />
+        </li>
+      )}
     </ul>
   );
 }

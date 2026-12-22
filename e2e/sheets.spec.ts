@@ -316,7 +316,7 @@ test("agregar un recurso propio", async ({ page }) => {
   await openLive(page, await lyraSheet(page));
   await arrangeSheet(page);
   const resources = page.getByRole("region", { name: "Recursos" });
-  await resources.getByRole("button", { name: "Agregar campo a Recursos" }).click();
+  await resources.getByRole("button", { name: "Agregar dato a Recursos" }).click();
   await resources.getByPlaceholder("Nombre").fill("Poder Demoníaco");
   await resources.getByLabel("Tipo").selectOption("resource");
   await resources.getByLabel("Cómo se muestra").selectOption("pips");
@@ -360,7 +360,7 @@ test("el máximo calculado de un recurso muestra candado o error, no un número 
 
   const resources = gm.getByRole("region", { name: "Recursos" });
   await arrangeSheet(gm);
-  await resources.getByRole("button", { name: "Agregar campo a Recursos" }).click();
+  await resources.getByRole("button", { name: "Agregar dato a Recursos" }).click();
   await resources.getByLabel("Nombre", { exact: true }).filter({ visible: true }).fill("Aguante");
   await resources.getByLabel("Tipo").filter({ visible: true }).selectOption("resource");
   await resources.getByRole("button", { name: "Agregar", exact: true }).click();
@@ -518,7 +518,7 @@ test("DoD Base: del unirse a la partida al molde aplicado", async ({ browser }) 
   await arrangeSheet(gm);
   const attributes = gm.getByRole("region", { name: "Atributos" });
   const addToAttributes = async (label: string) => {
-    await attributes.getByRole("button", { name: "Agregar campo a Atributos" }).click();
+    await attributes.getByRole("button", { name: "Agregar dato a Atributos" }).click();
     await attributes.getByLabel("Nombre", { exact: true }).filter({ visible: true }).fill(label);
     await attributes.getByRole("button", { name: "Agregar", exact: true }).click();
     await expect(gm.getByLabel(label, { exact: true })).toBeVisible();

@@ -291,6 +291,7 @@ export function SheetHud({
                   />
                 ) : (
                   <IdentityChips
+                    module={identity}
                     fields={fieldsOf(identity.id)}
                     context={context}
                     playerName={sheet.kind === "character" ? sheet.character.playerName : null}

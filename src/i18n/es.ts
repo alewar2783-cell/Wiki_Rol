@@ -4978,6 +4978,8 @@ QUÉ NO HACER
       runSingle: "Pelea única",
       runStep: "Paso a paso",
       startsDown: "Empieza fuera de combate (HP 0 o menos).",
+      cannotHurt: "No tiene daño cargado: no puede lastimar a nadie.",
+      zeroStats: (stats: string) => `En 0 en la ficha: ${stats}`,
       blankName: "Hay un combatiente sin nombre: poneselo para poder correr la pelea.",
       tooMany: (max: number) => `Puede haber hasta ${max} bandos.`,
       abilitiesCount: (n: number) => (n === 1 ? "1 habilidad" : `${n} habilidades`),

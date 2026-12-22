@@ -118,8 +118,9 @@ function rollFormula(field: SheetField, fields: SheetField[]) {
   return `1d20 + @${fields.some((other) => other.key === modifier) ? modifier : field.key}`;
 }
 
-/** Un dato corto («Edad: 20»): va en una línea y en una tarjeta; lo largo y lo vacío, en un cuadro de texto. */
+/** Un dato corto («Edad: 20», un número): va en una línea y en una tarjeta; lo largo y lo vacío, en un cuadro de texto. */
 export function isShortFact(field: SheetField): boolean {
+  if (field.kind === "number") return true;
   if (field.kind !== "text") return false;
   const text = typeof field.value.text === "string" ? field.value.text.trim() : "";
   return text.length > 0 && text.length <= 40 && !text.includes("\n");
@@ -232,9 +233,7 @@ export function SheetModuleView({
   const arrange = isArranging(context);
   // Sumar un dato está siempre a la vista; en un módulo de barras ya está «Agregar barra»
   const canAdd =
-    context.canEdit &&
-    allowAdd &&
-    (arrange || !fields.some((field) => field.kind === "resource"));
+    context.canEdit && allowAdd && (arrange || !fields.some((field) => field.kind === "resource"));
   // En un módulo con barras, las del mundo que todavía no tiene
   const worldBars = fields.some(
     (field) => field.kind === "resource" && field.config.display === "bar",

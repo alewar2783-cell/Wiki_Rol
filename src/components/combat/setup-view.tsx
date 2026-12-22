@@ -16,7 +16,9 @@ import {
   type CombatantTemplate,
   countCombatants,
   flattenSetup,
+  cannotHurt,
   isStatEmpty,
+  isStatZero,
   startsDown,
   type SetupSide,
   type SetupState,
@@ -170,6 +172,7 @@ function SideColumn({
         <ul className="flex flex-col gap-2">
           {side.combatants.map((c) => {
             const empty = STAT_KEYS.filter((key) => isStatEmpty(c.stats[key]));
+            const zero = STAT_KEYS.filter((key) => isStatZero(c.stats[key]));
             return (
               <li key={c.id} className="border-wiki-border rounded-wiki border px-2 py-1 text-sm">
                 <div className="flex items-center gap-2">
@@ -196,6 +199,12 @@ function SideColumn({
                   {c.abilities.length > 0 && ` · ${t.abilitiesCount(c.abilities.length)}`}
                 </p>
                 {startsDown(c) && <p className="text-wiki-danger text-xs">{t.startsDown}</p>}
+                {cannotHurt(c) && <p className="text-wiki-danger text-xs">{t.cannotHurt}</p>}
+                {zero.length > 0 && (
+                  <p className="text-wiki-muted text-xs">
+                    {t.zeroStats(zero.map((key) => labels[key]).join(", "))}
+                  </p>
+                )}
                 {empty.length > 0 && (
                   <p className="text-wiki-danger text-xs">
                     {empty.map((key) => t.noValueFor(labels[key])).join(" · ")}

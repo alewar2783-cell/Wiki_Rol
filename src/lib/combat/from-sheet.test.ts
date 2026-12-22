@@ -98,9 +98,9 @@ describe("combatantFromSheet", () => {
     expect(result.manaMax).toBe(8);
   });
 
-  test("sin dano_distancia no hay stat de distancia ni ataque a distancia", () => {
+  test("sin dano_distancia la stat de distancia vale 0 y no hay ataque a distancia", () => {
     const result = build(rolleandou);
-    expect(result.stats.dmgD).toBe("");
+    expect(result.stats.dmgD).toBe("0");
     expect(result.attacks).not.toContain("ranged");
     expect(result.attacks).toEqual(["melee", "unarmed", "magic"]);
   });
@@ -110,10 +110,24 @@ describe("combatantFromSheet", () => {
     expect(result.attacks).toContain("ranged");
   });
 
-  test("una ficha de D&D (sin velocidad) deja V vacío", () => {
+  test("una ficha de D&D (sin velocidad) deja V en 0", () => {
     const result = build([dice("fuerza", "1d6"), dice("dano", "1d8")]);
-    expect(result.stats.v).toBe("");
+    expect(result.stats.v).toBe("0");
     expect(result.attacks).toEqual(["melee", "unarmed"]);
+  });
+
+  test("una ficha sin ningún dato pelea igual, con todo en 0", () => {
+    const result = build([dice("dano", "")]);
+    expect(Object.values(result.stats)).toEqual(["0", "0", "0", "0", "0", "0"]);
+    expect(result).toMatchObject({ hp: 0, hpMax: 0, mana: 0, attacks: ["unarmed"] });
+  });
+
+  test("una stat cargada como número vale como un número fijo", () => {
+    const result = build([field("fuerza", "number", { number: 4 })], {
+      variables: { fuerza: ok(4) },
+    });
+    expect(result.stats.f).toBe("4");
+    expect(result.attacks).toEqual(["unarmed"]);
   });
 
   test("un dado con @variable conserva la notación y las variables traen el número", () => {

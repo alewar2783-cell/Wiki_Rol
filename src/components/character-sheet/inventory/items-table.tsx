@@ -104,8 +104,8 @@ const COLUMNS: readonly [string, number | undefined][] = [
   ["name", 130],
   ["quantity", 72],
   ["uses", 72],
-  ["types", 88],
-  ["rarity", 80],
+  ["types", 106],
+  ["rarity", 98],
   ["effect", undefined],
 ];
 const plainHead = "relative px-2.5 py-2 text-left font-bold whitespace-nowrap";
