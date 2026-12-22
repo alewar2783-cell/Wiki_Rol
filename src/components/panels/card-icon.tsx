@@ -13,6 +13,7 @@ import { GearSixIcon } from "@/components/icons/gear-six";
 import { GraphIcon } from "@/components/icons/graph";
 import { IdentificationCardIcon } from "@/components/icons/identification-card";
 import { MapTrifoldIcon } from "@/components/icons/map-trifold";
+import { MusicNotesIcon } from "@/components/icons/music-notes";
 import { NotebookIcon } from "@/components/icons/notebook";
 import { PackageIcon } from "@/components/icons/package";
 import { PawPrintIcon } from "@/components/icons/paw-print";
@@ -52,6 +53,7 @@ export const KIND_ICONS: Record<Card["kind"], IconComponent> = {
   session: FilmSlateIcon,
   simulator: SwordIcon,
   combat: ShieldChevronIcon,
+  music: MusicNotesIcon,
   bestiary: PawPrintIcon,
   settings: GearSixIcon,
   trash: TrashIcon,
