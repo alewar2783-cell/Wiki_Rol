@@ -44,6 +44,8 @@ export async function createWorld(_previous: FormState, formData: FormData): Pro
     .from("worlds")
     .insert({ name, slug, description, owner_id: user.id });
   if (error) {
+    // La única regla para crear es estar habilitado (can_create_worlds)
+    if (error.code === "42501") return { error: es.worlds.errors.notAllowed };
     return {
       error: error.code === "23505" ? es.worlds.errors.slugTaken : dbErrorMessage(error.code),
     };

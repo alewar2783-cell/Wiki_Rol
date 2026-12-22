@@ -7,6 +7,9 @@ insert into auth.users (id, email, raw_user_meta_data) values
   ('11111111-1111-1111-1111-111111111111', 'gm@test.local', '{"full_name": "GM"}'),
   ('22222222-2222-2222-2222-222222222222', 'ana@test.local', '{"full_name": "Ana"}'),
   ('33333333-3333-3333-3333-333333333333', 'bruno@test.local', '{"full_name": "Bruno"}');
+-- Estas personas pueden crear mundos (quién puede y quién no lo prueba world_creators.test.sql)
+insert into public.world_creators (user_id, is_admin) select id, true from auth.users
+on conflict do nothing;
 
 -- Helpers para cambiar de persona dentro del test
 create function pg_temp.act_as(p_user uuid) returns void language sql as $$
@@ -20,7 +23,7 @@ select pg_temp.act_as('11111111-1111-1111-1111-111111111111');
 select lives_ok(
   $$ insert into public.worlds (id, name, slug, owner_id)
      values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Eldoria', 'eldoria-test', '11111111-1111-1111-1111-111111111111') $$,
-  'cualquiera con sesión puede crear un mundo'
+  'quien está habilitado puede crear un mundo'
 );
 
 select is(
