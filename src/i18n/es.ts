@@ -5408,7 +5408,7 @@ QUÉ NO HACER
       addNote: "Nota",
       newNote: "Nota nueva",
       searchCards: "Buscar una tarjeta",
-      noCards: "No hay tarjetas con ese nombre.",
+      noCards: "No hay tarjetas para agregar con ese nombre.",
       notPlaceable: "Eso no se puede poner en un lienzo.",
       noteLabel: "Texto de la nota",
       saving: "No se pudo guardar el último cambio. Se volvió a como estaba.",
