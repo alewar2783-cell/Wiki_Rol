@@ -39,16 +39,17 @@ export function InfoTab({
   name: string;
 }) {
   // Los datos cortos, una tarjeta por módulo y un renglón por dato
-  const facts = modules
-    .map((module) => {
-      const fields = fieldsOf(module.id);
-      const row = fieldRenderer(module, fields, context, sheetId);
-      return {
-        module,
-        rows: fields.filter(isShortFact).map((field) => ({ id: field.id, view: row(field) })),
-      };
-    })
-    .filter((group) => group.rows.length > 0);
+  const groups = modules.map((module) => {
+    const fields = fieldsOf(module.id);
+    const row = fieldRenderer(module, fields, context, sheetId);
+    return {
+      module,
+      rows: fields.filter(isShortFact).map((field) => ({ id: field.id, view: row(field) })),
+    };
+  });
+  const withRows = groups.filter((group) => group.rows.length > 0);
+  // Sin ningún dato corto, quien edita igual ve dónde agregar el primero (altura, edad…)
+  const facts = withRows.length > 0 || !context.canEdit ? withRows : groups.slice(0, 1);
   const looksModule = modules.find((module) =>
     fieldsOf(module.id).some((field) => field.key === LOOKS_KEY && !isShortFact(field)),
   );
