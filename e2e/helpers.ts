@@ -113,7 +113,7 @@ const section = (page: Page, name: string) =>
     .getByRole("button", { name })
     .filter({ visible: true });
 
-/** Abre un apartado de la barra («Personajes», «Aventura»…) y deja su lista a la vista, agrandada. */
+/** Abre un apartado de la barra («Personajes», «Mundo»…) y deja su lista a la vista, agrandada. */
 export async function openSection(page: Page, name: string) {
   await section(page, name).click();
   await expandList(page);
