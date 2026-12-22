@@ -66,7 +66,7 @@ export function MobileNav({ worlds, switchers, admin, viewAs, profile }: WorldBa
         type="button"
         onClick={() => setSheet("dock")}
         aria-label={es.nav.dice}
-        className="absolute right-4 bottom-[calc(100%+0.75rem)] grid size-16 place-items-center rounded-full [filter:drop-shadow(0_4px_10px_rgb(0_0_0/0.55))]"
+        className="absolute right-4 bottom-[calc(100%+0.75rem+var(--music-bar,0px))] grid size-16 place-items-center rounded-full [filter:drop-shadow(0_4px_10px_rgb(0_0_0/0.55))]"
       >
         <Die sides={20} tone="solid" className="size-[62px]" />
       </button>

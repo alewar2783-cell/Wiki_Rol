@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { AppearanceApplier } from "@/components/profile/appearance";
 import { Dock } from "@/components/dice/dock";
 import { ListPanel, type ListPanelProps } from "@/components/panels/list-panel";
+import { MusicBar } from "@/components/music/music-bar";
 import { PanelArea } from "@/components/panels/panel-area";
 import { WorkspaceProvider } from "@/components/panels/workspace";
 import { SearchDialog } from "@/components/search/search-dialog";
@@ -69,6 +70,7 @@ export function WorldShell({
           {/* Al cambiar de partida (o de personaje) los dados empiezan de cero con su registro */}
           <Dock key={diceKey} worldSlug={world.slug} isGm={world.isGm} {...diceProps} />
         </div>
+        {world.isGm && <MusicBar worldSlug={world.slug} userId={world.userId} />}
         <MobileNav {...bar} />
         <SearchDialog worldSlug={world.slug} worldName={world.name} />
       </div>

@@ -89,6 +89,7 @@ A futuro: **varios DM por mundo** (hoy el índice `world_members_one_gm` lo impi
 | **Bestiario por piezas, PR 1 de 2** (pedido 2026-12-21): piezas propias, armador, combinaciones y grupos, y «Probar en el Simulador». Falta: «Poner en la partida» | _(en su rama)_ | 2026-12-21 |
 | **Combate en vivo** (pedido 2026-12-21): el GM lleva la pelea y cada jugador juega desde su celular; migración `20261226120000` | _(en su rama)_ | 2026-12-22 |
 | **Objetos: categorías del mundo** (pedido 2026-12-22): rarezas y tipos en el orden del GM, categoría de 1 a 10 para los tipos que él marque y usos a la vista; migración `20261226130000`, sin aplicar en la base real | _(en su rama)_ | 2026-12-22 |
+| **Música** (pedido 2026-12-22): escenas, mezcla y efectos para el GM, con su carpeta de la PC (nada se sube) y música libre de Incompetech | _(en su rama)_ | 2026-12-22 |
 
 ---
 
