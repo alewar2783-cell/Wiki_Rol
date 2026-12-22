@@ -168,6 +168,8 @@ export function Dock({
     /** Ya llegó del servidor (hasta entonces no se dice nada de la sesión). */
     loaded: boolean;
   }>({ playthroughId: null, active: null, loaded: false });
+  /** El nombre que se le pone a la próxima tirada de la bandeja. */
+  const [rollName, setRollName] = useState("");
   const [last, setLast] = useState<{ label: string; rolls: RolledResult[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [rolling, startRolling] = useTransition();
@@ -274,6 +276,7 @@ export function Dock({
         }
         setLast({ label: what.label || what.formula, rolls: outcome.rolls });
         setExtras(noExtras);
+        setRollName("");
         await reload();
       });
     },
@@ -335,7 +338,7 @@ export function Dock({
     event.preventDefault();
     if (rolling || blockedReason) return;
     if (pending) roll(pending, extras, modifier);
-    else if (chosen) roll({ formula: chosen, label: "" }, extras);
+    else if (chosen) roll({ formula: chosen, label: rollName.trim() }, extras);
   };
 
   const shown = state.dock === null ? "md:hidden wide:flex" : state.dock ? "md:flex" : "md:hidden";
@@ -512,6 +515,20 @@ export function Dock({
                       placeholder={es.dice.formulaPlaceholder}
                       className={control}
                       spellCheck={false}
+                      autoComplete="off"
+                    />
+                  </label>
+                )}
+                {!pending && (
+                  <label className={field}>
+                    {es.dice.rollName}
+                    <input
+                      aria-label={es.dice.rollNameLabel}
+                      value={rollName}
+                      onChange={(event) => setRollName(event.target.value)}
+                      placeholder={es.dice.rollNamePlaceholder}
+                      maxLength={100}
+                      className={control}
                       autoComplete="off"
                     />
                   </label>

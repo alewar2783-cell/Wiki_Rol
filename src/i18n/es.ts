@@ -362,6 +362,9 @@ export const es = {
     pickDice: "Elegí los dados y tirá.",
     /** El nombre accesible del campo: «Fórmula» a secas ya lo usan los campos de la ficha. */
     formulaLabel: "Fórmula de la tirada",
+    rollName: "Nombre (opcional)",
+    rollNameLabel: "Nombre de la tirada",
+    rollNamePlaceholder: "Ej.: Trepar el muro",
     modifier: "Modificador",
     diceRolled: "Dados",
     addDie: (sides: number) => `Sumar un d${sides}`,
