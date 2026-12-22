@@ -279,6 +279,7 @@ export const es = {
     creating: "Creando…",
     contentSoon: "El contenido de las páginas (editor de bloques, Infobox) llega en la F2.",
     childrenTitle: "Contenido de esta carpeta",
+    subpagesTitle: "Subpáginas",
     unknownBanner: "¡El personaje no sabe esto!",
     unknownHint:
       "Lo ves gracias a otro de tus personajes o partidas, pero el personaje con el que juegas ahora no lo conoce.",
@@ -329,6 +330,20 @@ export const es = {
     },
   },
   // La cabecera de una página para el GM: visibilidad, imagen, compartir y ajustes rápidos
+  folderContents: {
+    view: "Cómo se ve",
+    views: { gallery: "Galería", table: "Tabla" },
+    empty: "Todavía no hay páginas aquí.",
+    newHere: "Nueva página aquí",
+    kinds: { page: "Página", folder: "Carpeta", collection: "Colección" },
+    columns: {
+      name: "Nombre",
+      kind: "Tipo",
+      inside: "Adentro",
+      audience: "Quién la ve",
+      updated: "Editada",
+    },
+  },
   pageHeader: {
     tools: "Ajustes de la página",
     close: "Cerrar",

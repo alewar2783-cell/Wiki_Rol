@@ -1,10 +1,9 @@
 import "server-only";
+import { chunks } from "@/lib/chunks";
 import { type LooseExtras, noExtras } from "@/lib/panels/loose";
 import { listBoards } from "@/server/queries/boards";
 import type { TreeNode } from "@/server/queries/pages";
 import { createSupabaseServerClient } from "@/server/supabase";
-
-const CHUNK = 100; // los ids viajan en la dirección de la consulta
 
 /**
  * Lo que «Sin agrupar» necesita además del árbol: los tableros que ve la persona y qué páginas sueltas llevan audio o imagen.
@@ -35,12 +34,9 @@ export async function getLooseExtras(
 async function looseMedia(ids: string[]): Promise<LooseExtras["media"]> {
   if (ids.length === 0) return noExtras.media;
   const supabase = await createSupabaseServerClient();
-  const chunks = Array.from({ length: Math.ceil(ids.length / CHUNK) }, (_, i) =>
-    ids.slice(i * CHUNK, (i + 1) * CHUNK),
-  );
   const rows = (
     await Promise.all(
-      chunks.map((chunk) =>
+      chunks(ids).map((chunk) =>
         supabase
           .from("blocks")
           .select("page_id, type")

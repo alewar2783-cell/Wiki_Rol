@@ -31,6 +31,7 @@ import { getPageLayers, getPageNotes } from "@/server/queries/layers";
 import { InfoboxView } from "@/components/infobox/infobox-view";
 import { AliasesForm } from "@/components/pages/aliases-form";
 import { CreatePageForm } from "@/components/pages/create-page-form";
+import { FolderContents } from "@/components/pages/folder-contents";
 import { GmTools, GmToolsColumn, GmToolsGroup } from "@/components/pages/gm-tools";
 import { PageHeaderTools, PageIconButton } from "@/components/pages/page-header-tools";
 import { PageIconView } from "@/components/pages/page-icon-view";
@@ -69,6 +70,8 @@ import { createSupabaseServerClient } from "@/server/supabase";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldBySlug, getWorldContext } from "@/server/queries/worlds";
 import { pageHref } from "@/lib/page-path";
+import { pageCount } from "@/lib/wiki/sections";
+import { getPageDates, getPageImages } from "@/server/queries/wiki-sections";
 import { hasPageIcon } from "@/lib/theme/page-icon";
 import { CanonicalPagePath } from "@/components/pages/canonical-page-path";
 
@@ -336,6 +339,11 @@ async function PageContent({
   ) : (
     <FileTextIcon size={28} className="text-wiki-muted shrink-0" />
   );
+  const childIds = journal ? [] : children.map((child) => child.id);
+  const [childImages, childDates] = await Promise.all([
+    getPageImages(childIds, viewAs?.id),
+    editing ? getPageDates(childIds) : Promise.resolve<Record<string, string>>({}),
+  ]);
   // Tras restaurar una versión, el editor empieza de cero con lo que trae el servidor
   const lastRestore = history.points.find((point) => point.kind === "restore")?.id ?? "";
 
@@ -602,28 +610,38 @@ async function PageContent({
       )}
 
       {!journal && (children.length > 0 || (page.kind === "folder" && !collection)) && (
-        <section className="flex flex-col gap-2">
-          <h2 className="text-lg font-bold">{es.pages.childrenTitle}</h2>
-          {children.length > 0 && (
-            <ul className="flex flex-col gap-1">
-              {children.map((child) => (
-                <li key={child.id}>
-                  <Link
-                    href={pageHref(world.slug, child.id, child.title)}
-                    className="text-wiki-link flex items-center gap-2 hover:underline"
-                  >
-                    {child.kind === "folder" ? (
-                      <FolderIcon size={14} />
-                    ) : (
-                      <FileTextIcon size={14} />
-                    )}
-                    {child.title}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        <FolderContents
+          worldSlug={world.slug}
+          title={page.kind === "folder" ? es.pages.childrenTitle : es.pages.subpagesTitle}
+          asGm={editing}
+          items={children.map((child) => ({
+            id: child.id,
+            title: child.title,
+            href: pageHref(world.slug, child.id, child.title),
+            kind: child.ownCollectionId
+              ? "collection"
+              : child.kind === "folder"
+                ? "folder"
+                : "page",
+            icon: child.icon,
+            image: childImages[child.id] ?? null,
+            inside: pageCount(child.children),
+            visibility: editing ? child.visibility : null,
+            updatedAt: childDates[child.id] ?? null,
+            unknown: !child.knownByActive,
+          }))}
+          action={
+            editing && (
+              <CreatePageForm
+                worldId={world.id}
+                worldSlug={world.slug}
+                parentId={page.id}
+                templates={templates}
+                label={es.folderContents.newHere}
+              />
+            )
+          }
+        />
       )}
 
       {/* F11c: los eventos de tu partida que enlazan esta página (no dibuja nada si no hay) */}
