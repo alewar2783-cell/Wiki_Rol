@@ -94,3 +94,10 @@ export async function getCatalogCombatAbilities(
     settings.statMap.mana,
   );
 }
+
+/** El id de quien tiene la sesión: separa lo que el simulador guarda en el navegador. */
+export async function getSimulatorUserId(): Promise<string | null> {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase.auth.getUser();
+  return data.user?.id ?? null;
+}

@@ -6,6 +6,7 @@ import { es } from "@/i18n/es";
 import {
   getCatalogCombatAbilities,
   getCombatRoster,
+  getSimulatorUserId,
   getWorldCombatSettings,
 } from "@/server/queries/combat";
 import { getViewAs } from "@/server/queries/view-as";
@@ -29,10 +30,12 @@ async function SimulatorContent({ params }: { params: Promise<{ worldSlug: strin
   if (!world || world.myRole !== "gm" || (await getViewAs(world))) notFound();
   const settings = await getWorldCombatSettings(world.id);
   if (settings.system !== "rolleandou") notFound();
-  const [roster, catalog] = await Promise.all([
+  const [userId, roster, catalog] = await Promise.all([
+    getSimulatorUserId(),
     getCombatRoster(world.id),
     getCatalogCombatAbilities(world.id),
   ]);
+  if (!userId) notFound();
 
   return (
     <div className="flex flex-col gap-4">
@@ -42,6 +45,8 @@ async function SimulatorContent({ params }: { params: Promise<{ worldSlug: strin
       </p>
       <Simulator
         worldSlug={world.slug}
+        worldId={world.id}
+        userId={userId}
         roster={roster}
         catalog={catalog.abilities}
         catalogWarnings={catalog.warnings}
