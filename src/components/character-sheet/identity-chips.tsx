@@ -3,7 +3,8 @@
 import { LockSimpleIcon } from "@/components/icons/lock-simple";
 import { es } from "@/i18n/es";
 import { fieldDisplay, type SheetField } from "@/lib/sheets/variables";
-import { NumberBox, TextBox } from "./sheet-field";
+import { AddFieldForm } from "./add-field-form";
+import { FieldTools, NumberBox, TextBox } from "./sheet-field";
 import type { ModuleContext } from "./sheet-module";
 
 // La identidad en pastillas compactas, como en el diseño aprobado: la etiqueta chica en mayúsculas y
@@ -39,8 +40,9 @@ export function IdentityChips({
   const chip =
     "bg-wiki-glass border-wiki-glass-line rounded-wiki inline-flex max-w-full items-baseline gap-[7px] border px-2.5 py-1 text-[13.5px]";
   const tag = "text-wiki-muted text-[10.5px] font-bold tracking-[.08em] uppercase";
-  // Lo que está sin escribir no se muestra vacío: se completa desde «Editar»
+  // Lo que está sin escribir solo lo ve quien puede completarlo
   const shown = fields.filter((field) => {
+    if (canEdit && (field.kind === "text" || field.kind === "number")) return true;
     if (field.key === EPITHET_KEY) return false;
     if (field.kind === "text")
       return typeof field.value.text === "string" && field.value.text.trim() !== "";
@@ -88,6 +90,7 @@ export function IdentityChips({
               disabled={false}
               multiline={false}
               onCommit={(next) => actions.onChange(field.id, { text: next })}
+              placeholder="—"
               className={`${bare} max-w-[14rem]`}
             />
           ) : (
@@ -101,6 +104,17 @@ export function IdentityChips({
           >
             <b className={tag}>{field.label}</b>
             {value}
+            {canEdit && field.origin === "player" && (
+              <span className="self-center">
+                <FieldTools
+                  field={field}
+                  isGm={context.isGm}
+                  canManage
+                  actions={actions}
+                  statusEffects={null}
+                />
+              </span>
+            )}
             {error && (
               <span role="alert" className="text-wiki-danger text-xs">
                 {error}
