@@ -1,5 +1,8 @@
 "use client";
 
+import { searchBox, sheetCard } from "@/components/character-sheet/look";
+import { SectionHeading, Segmented } from "@/components/character-sheet/fold-section";
+import { BookOpenTextIcon } from "@/components/icons/book-open-text";
 import { CaretRightIcon } from "@/components/icons/caret-right";
 import { MagnifyingGlassIcon } from "@/components/icons/magnifying-glass";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -92,9 +95,12 @@ export function Notebook({
 
   return (
     <div className="flex flex-col gap-3">
+      <SectionHeading icon={<BookOpenTextIcon size={20} aria-hidden />} count={entries.length}>
+        {es.journals.entries}
+      </SectionHeading>
       {entries.length > 1 && (
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="border-wiki-border bg-wiki-bg rounded-wiki flex min-w-48 flex-1 items-center gap-2 border px-2 py-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <label className={`${searchBox} w-full pane-sm:w-auto pane-sm:max-w-60 pane-sm:flex-1`}>
             <MagnifyingGlassIcon size={14} className="text-wiki-muted shrink-0" aria-hidden />
             <span className="sr-only">{es.journals.search}</span>
             <input
@@ -105,30 +111,20 @@ export function Notebook({
               className="min-w-0 flex-1 bg-transparent text-sm outline-none"
             />
           </label>
-          <select
-            aria-label={es.journals.viewBy}
+          <Segmented
+            label={es.journals.viewBy}
             value={view}
-            onChange={(event) => changeView(event.target.value as JournalView)}
-            className="border-wiki-border bg-wiki-bg rounded-wiki border px-2 py-1 text-sm"
-          >
-            {journalViews.map((one) => (
-              <option key={one} value={one}>
-                {es.journals.views[one]}
-              </option>
-            ))}
-          </select>
+            options={journalViews.map((one) => ({ value: one, label: es.journals.views[one] }))}
+            onChange={changeView}
+          />
           <button
             type="button"
             onClick={() => setOpen(new Set(entries.map((entry) => entry.id)))}
-            className="text-wiki-link text-sm hover:underline"
+            className="btn btn-sm btn-quiet"
           >
             {es.journals.expandAll}
           </button>
-          <button
-            type="button"
-            onClick={() => setOpen(new Set())}
-            className="text-wiki-link text-sm hover:underline"
-          >
+          <button type="button" onClick={() => setOpen(new Set())} className="btn btn-sm btn-quiet">
             {es.journals.collapseAll}
           </button>
         </div>
@@ -140,7 +136,7 @@ export function Notebook({
         {groupEntries(entries, view).map((group) => (
           <div key={group.key} className="flex flex-col">
             {group.label !== null || view !== "none" ? (
-              <h3 className="text-wiki-muted pb-1 text-xs font-semibold tracking-wide uppercase">
+              <h3 className="t-label pb-1.5">
                 {group.label === null
                   ? view === "session"
                     ? es.journals.noSession
@@ -159,32 +155,32 @@ export function Notebook({
                   key={entry.id}
                   id={`s-${entry.id}`}
                   hidden={!visible}
-                  className="bg-wiki-canvas mb-2 scroll-mt-20 rounded-[var(--wiki-radius-panel)] px-3.5 py-2.5"
+                  className={`${sheetCard} mb-2 scroll-mt-20 px-3.5 ${isOpen ? "py-3" : "py-2"}`}
                 >
-                  {/* La cabecera entera pliega la tarjeta; la fecha y las marcas van en la misma línea */}
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <h2 className="min-w-0 flex-1">
+                  {/* El título pliega la tarjeta; la fecha y las marcas van debajo si no entran al lado */}
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                    <h3 className="max-w-full min-w-0 flex-[1_1_auto]">
                       <button
                         type="button"
                         aria-expanded={isOpen}
                         onClick={() => toggle(entry.id)}
-                        className="font-display hover:text-wiki-accent flex w-full items-center gap-2 text-left text-[17px] font-bold"
+                        className="hover:text-wiki-link flex min-h-7 w-full items-center gap-2 text-left text-[15px] font-bold pointer-coarse:min-h-11"
                       >
                         <CaretRightIcon
                           size={16}
                           aria-hidden
-                          className={`text-wiki-muted shrink-0 transition-transform ${isOpen ? "rotate-90" : ""}`}
+                          className={`text-wiki-muted shrink-0 transition-transform motion-reduce:transition-none ${isOpen ? "rotate-90" : ""}`}
                         />
-                        <span className="min-w-0 truncate">{entry.title}</span>
+                        <span className="min-w-0 break-words">{entry.title}</span>
                       </button>
-                    </h2>
-                    <span className="text-wiki-muted flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                    </h3>
+                    <span className="text-wiki-muted flex flex-wrap items-center gap-x-3 gap-y-1 pl-6 text-xs">
                       <span>{entry.meta}</span>
                       {entry.badge}
                     </span>
                   </div>
                   {/* Plegada sigue montada (y oculta): el editor no pierde lo que se está guardando */}
-                  <div hidden={!isOpen} className="flex flex-col gap-3 pt-3 pane-md:pl-7">
+                  <div hidden={!isOpen} className="flex flex-col gap-3 pt-2.5 pane-md:pl-6">
                     {entry.tools && (
                       <div className="flex flex-wrap items-center gap-3">{entry.tools}</div>
                     )}

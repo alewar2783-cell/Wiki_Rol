@@ -26,13 +26,14 @@ export function AddFieldForm({
   const [label, setLabel] = useState("");
   const [kind, setKind] = useState<PlayerFieldKind>("number");
   const [display, setDisplay] = useState<ResourceDisplay>("bar");
-  const field = "border-wiki-border bg-wiki-bg rounded-wiki min-w-0 border px-1.5 py-0.5 text-sm";
+  const field =
+    "border-wiki-glass-line bg-wiki-bg/45 rounded-wiki h-8 min-w-0 border px-2 text-sm pointer-coarse:h-11";
   if (!open) {
     return (
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="text-wiki-link flex items-center gap-1 self-start text-xs hover:underline"
+        className="btn btn-sm btn-ghost self-start"
       >
         <PlusIcon size={12} aria-hidden /> {es.sheets.addField(moduleLabel)}
       </button>
@@ -104,14 +105,10 @@ export function AddFieldForm({
             ))}
           </select>
         )}
-        <button type="submit" className="text-wiki-link text-sm hover:underline">
+        <button type="submit" className="btn btn-sm">
           {es.sheets.add}
         </button>
-        <button
-          type="button"
-          onClick={() => setOpen(false)}
-          className="text-wiki-muted text-sm hover:underline"
-        >
+        <button type="button" onClick={() => setOpen(false)} className="btn btn-sm btn-quiet">
           {es.sheets.cancel}
         </button>
       </form>

@@ -15,8 +15,9 @@ type Props = {
   shortcutSignal: number;
 };
 
-// Botón "Guardar" (ED-13b): abre una ventanita para ponerle nombre al punto (opcional).
-// Ctrl+S guarda directamente, sin preguntar el nombre.
+// Botón "Guardar versión" (ED-13b): abre una ventanita para ponerle nombre (opcional). El texto ya se
+// guarda solo; esto crea una copia a la que volver, así que va sin color de aviso ni de acento.
+// Ctrl+S la guarda directamente, sin preguntar el nombre.
 export function SaveButton({ unsaved, onSave, shortcutSignal }: Props) {
   const [open, setOpen] = useState(false);
   const [label, setLabel] = useState("");
@@ -50,7 +51,7 @@ export function SaveButton({ unsaved, onSave, shortcutSignal }: Props) {
     if (shortcutSignal > 0) void saveRef.current("");
   }, [shortcutSignal]);
 
-  // El "✓ Punto guardado" se va solo a los pocos segundos
+  // El "✓ Versión guardada" se va solo a los pocos segundos
   useEffect(() => {
     if (!justSaved) return;
     const timer = setTimeout(() => setJustSaved(false), 2500);
@@ -80,8 +81,8 @@ export function SaveButton({ unsaved, onSave, shortcutSignal }: Props) {
             <CheckIcon size={12} /> {es.savePoints.savedOk}
           </span>
         ) : unsaved ? (
-          <span className="text-wiki-accent flex items-center gap-1">
-            <span className="bg-wiki-accent h-2 w-2 rounded-full" /> {es.savePoints.unsaved}
+          <span className="text-wiki-muted" title={es.savePoints.saveHint}>
+            {es.savePoints.unsaved}
           </span>
         ) : null}
       </span>
@@ -90,11 +91,7 @@ export function SaveButton({ unsaved, onSave, shortcutSignal }: Props) {
         title={es.savePoints.saveHint}
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className={`rounded-wiki flex h-6 items-center gap-1 border px-2 text-xs font-bold ${
-          unsaved
-            ? "border-wiki-accent bg-wiki-accent text-wiki-bg"
-            : "border-wiki-border text-wiki-muted hover:text-wiki-text"
-        }`}
+        className="btn btn-sm h-7"
       >
         <FloppyDiskIcon size={12} /> {es.savePoints.save}
       </button>

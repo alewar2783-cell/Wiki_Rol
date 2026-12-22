@@ -25,7 +25,8 @@ import {
 import { matchesNoteAbility, type NoteAbility } from "@/lib/sheets/note-abilities";
 import type { SheetModule } from "@/lib/sheets/variables";
 import { createAbility, takeCatalogAbility } from "@/server/actions/abilities";
-import { type ModuleContext, ModuleHeader } from "../sheet-module";
+import { type ModuleContext, PublicToggle } from "../sheet-module";
+import { filterChip, searchBox, sheetTile } from "../look";
 import { FoldSection, Segmented } from "../fold-section";
 import { type AbilityNature, guessNature, natureOf } from "@/lib/sheets/ability-nature";
 import { useSheetLayout } from "../use-sheet-layout";
@@ -59,11 +60,7 @@ function NewAbilityForm({
   const [busy, startTransition] = useTransition();
   if (!open) {
     return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="text-wiki-link flex items-center gap-1 text-sm hover:underline"
-      >
+      <button type="button" onClick={() => setOpen(true)} className="btn btn-sm">
         <PlusIcon size={14} aria-hidden /> {es.abilities.newAbility}
       </button>
     );
@@ -130,17 +127,17 @@ function CatalogPicker({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [, startTransition] = useTransition();
   return (
-    <div className="flex flex-col items-end gap-1">
+    <div className="flex flex-col items-start gap-1">
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="text-wiki-link text-sm hover:underline"
+        className="btn btn-sm"
       >
         {t.fromCatalog}
       </button>
       {open && (
-        <div className="border-wiki-border bg-wiki-canvas rounded-wiki flex w-full max-w-sm flex-col gap-1 border p-2">
+        <div className={`${sheetTile} flex w-full max-w-sm flex-col gap-1 p-2`}>
           <p className="text-wiki-muted text-xs">{catalog.length === 0 ? t.none : t.pick}</p>
           <ul className="flex flex-col gap-0.5">
             {catalog.map((ability) => (
@@ -187,7 +184,7 @@ function CatalogPicker({
 }
 
 const tag =
-  "bg-wiki-panel text-wiki-muted inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11.5px] font-semibold whitespace-nowrap";
+  "bg-wiki-control border-wiki-glass-line text-wiki-soft inline-flex items-center gap-1 rounded-full border px-2 py-px text-[11.5px] font-bold whitespace-nowrap";
 
 function AbilityCard({
   ability,
@@ -215,7 +212,7 @@ function AbilityCard({
   const summary = firstLine(ability.description);
   const tags =
     nature || ability.level !== null || costs || (full && full.usesMax !== null) ? (
-      <span className="flex flex-wrap gap-1.5">
+      <span className={`flex gap-1 ${list ? "shrink-0" : "flex-wrap"}`}>
         {nature && <NatureTag nature={nature} />}
         {ability.level !== null && <span className={tag}>{es.abilities.level(ability.level)}</span>}
         {costs && <span className={tag}>{costs}</span>}
@@ -239,16 +236,19 @@ function AbilityCard({
           />
         ) : (
           <span className={icoBox(list)}>
-            <SparkleIcon size={list ? 14 : 18} aria-hidden />
+            <SparkleIcon size={list ? 13 : 16} aria-hidden />
           </span>
         )}
         <Link
           href={href}
           scroll={false}
-          className={`min-w-0 flex-1 truncate hover:underline ${list ? "text-[15px] font-semibold" : "font-display text-[19px] leading-tight font-bold"}`}
+          className={`truncate text-[13.5px] font-bold hover:underline ${list && summary ? "max-w-[55%] shrink-0" : "min-w-0 flex-1"}`}
         >
           {ability.name}
         </Link>
+        {list && summary && (
+          <span className="text-wiki-muted min-w-0 flex-1 truncate text-xs">{summary}</span>
+        )}
         {list && tags}
         {full && onStar && (
           <StarToggle
@@ -281,7 +281,7 @@ function firstLine(text: string): string {
 function NatureTag({ nature }: { nature: AbilityNature }) {
   return (
     <span
-      className={`rounded-full px-2 py-px text-[11.5px] font-semibold ${
+      className={`rounded-full px-2 py-px text-[11.5px] font-bold ${
         nature === "active"
           ? "bg-[color-mix(in_srgb,var(--wiki-accent)_18%,transparent)] text-wiki-accent"
           : "bg-[color-mix(in_srgb,var(--wiki-success)_16%,transparent)] text-wiki-success"
@@ -300,11 +300,11 @@ function passesKind(filter: KindFilter, nature: AbilityNature | null, hasCost: b
   return nature === filter;
 }
 
-const cardItem =
-  "bg-wiki-canvas wiki-shadow flex flex-col gap-2 rounded-[var(--wiki-radius-panel)] px-3.5 py-3";
-const listItem = "border-wiki-hover flex flex-col gap-1.5 border-b px-3 py-[7px] last:border-b-0";
+const cardItem = `${sheetTile} flex flex-col gap-2 px-3 py-2.5`;
+const listItem =
+  "border-wiki-line hover:bg-wiki-hover flex min-h-[38px] flex-col justify-center gap-1.5 border-b px-1.5 py-1 last:border-b-0 pointer-coarse:min-h-12";
 const icoBox = (list: boolean) =>
-  `bg-wiki-selected text-wiki-link grid shrink-0 place-items-center ${list ? "size-6 rounded-md" : "size-8 rounded-lg"}`;
+  `bg-wiki-accent-tint text-wiki-accent grid shrink-0 place-items-center ${list ? "size-[22px] rounded-md" : "size-7 rounded-lg"}`;
 
 const noteNature = (ability: NoteAbility) => guessNature(ability.lines.join(" "));
 
@@ -329,13 +329,18 @@ function NoteAbilityCard({
         className="flex w-full items-center gap-2.5 text-left"
       >
         <span className={icoBox(list)}>
-          <SparkleIcon size={list ? 14 : 18} aria-hidden />
+          <SparkleIcon size={list ? 13 : 16} aria-hidden />
         </span>
         <span
-          className={`min-w-0 flex-1 ${list ? "text-[15px] font-semibold" : "font-display text-[19px] leading-tight font-bold"}`}
+          className={`text-[13.5px] font-bold ${list && shut ? "max-w-[55%] shrink-0 truncate" : "min-w-0 flex-1"}`}
         >
           {ability.name}
         </span>
+        {list && shut && (
+          <span className="text-wiki-muted min-w-0 flex-1 truncate text-xs">
+            {ability.lines.join(" ")}
+          </span>
+        )}
         {noteNature(ability) && <NatureTag nature={noteNature(ability)!} />}
         <CaretDownIcon
           size={16}
@@ -346,7 +351,9 @@ function NoteAbilityCard({
       {shut ? (
         !list && <p className="text-wiki-muted truncate text-[13.5px]">{ability.lines.join(" ")}</p>
       ) : (
-        <div className="text-wiki-text flex flex-col gap-1 text-[15px] leading-normal opacity-90">
+        <div
+          className={`text-wiki-soft flex flex-col gap-1 text-[13.5px] leading-normal ${list ? "pb-1.5 pl-8" : ""}`}
+        >
           {ability.lines.map((line, index) => (
             <p key={index}>{line}</p>
           ))}
@@ -424,13 +431,11 @@ export function AbilitiesTab({
       if (shut(ability.id) !== anyOpen) layout.toggleFold(`note-ability:${ability.id}`);
     }
   };
-  const grid = list
-    ? "bg-wiki-canvas wiki-shadow flex flex-col overflow-hidden rounded-[var(--wiki-radius-panel)]"
-    : "grid gap-3 pane-md:grid-cols-2";
+  const grid = list ? "flex flex-col" : "grid items-start gap-2 pane-md:grid-cols-2";
   return (
-    <section aria-label={es.abilities.title} className="flex flex-col gap-[22px]">
+    <section aria-label={es.abilities.title} className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
-        <label className="bg-wiki-panel text-wiki-muted rounded-wiki flex h-[34px] max-w-[280px] min-w-[140px] flex-1 items-center gap-1.5 px-2.5">
+        <label className={`${searchBox} w-full pane-sm:w-auto pane-sm:max-w-60 pane-sm:flex-1`}>
           <MagnifyingGlassIcon size={16} aria-hidden />
           <input
             type="search"
@@ -448,54 +453,49 @@ export function AbilitiesTab({
               type="button"
               aria-pressed={kind === value}
               onClick={() => setKind(value)}
-              className="border-wiki-border text-wiki-muted aria-pressed:bg-wiki-selected aria-pressed:text-wiki-text aria-pressed:border-wiki-focus hover:text-wiki-text h-7 rounded-full border px-2.5 text-xs font-semibold"
+              className={filterChip}
             >
               {t.kinds[value]}
             </button>
           ))}
         </span>
-        <span className="flex-1" />
-        <Segmented
-          label={t.view}
-          value={list ? "list" : "cards"}
-          options={[
-            { value: "cards", label: t.cards, icon: <SquaresFourIcon size={16} aria-hidden /> },
-            { value: "list", label: t.list, icon: <RowsIcon size={16} aria-hidden /> },
-          ]}
-          onChange={(value) => {
-            if ((value === "list") !== list) layout.toggleCompact("abilities");
-          }}
-        />
+      </div>
+      <div className="-mt-2 flex flex-wrap items-center gap-1.5">
         {notes.length > 0 && (
-          <button
-            type="button"
-            onClick={toggleAll}
-            className="bg-wiki-panel hover:bg-wiki-hover rounded-wiki h-7 px-2.5 text-xs font-semibold"
-          >
+          <button type="button" onClick={toggleAll} className="btn btn-sm">
             {anyOpen ? t.collapseAll : t.expandAll}
           </button>
         )}
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <ModuleHeader module={module} context={context} />
-        <span className="flex flex-wrap items-center gap-3">
-          {use && (
-            <button
-              type="button"
-              disabled={use.busy || !data.lastUse}
-              onClick={use.undo}
-              className="text-wiki-link text-sm hover:underline disabled:opacity-50"
-            >
-              {es.abilities.undo}
-            </button>
-          )}
-          {context.canEdit && catalog && (
-            <CatalogPicker worldSlug={worldSlug} sheetId={sheetId} catalog={catalog} />
-          )}
-          {context.canEdit && (
-            <NewAbilityForm worldSlug={worldSlug} sheetId={sheetId} sheetHref={sheetHref} />
-          )}
-        </span>
+        {context.canEdit && (
+          <NewAbilityForm worldSlug={worldSlug} sheetId={sheetId} sheetHref={sheetHref} />
+        )}
+        {context.canEdit && catalog && (
+          <CatalogPicker worldSlug={worldSlug} sheetId={sheetId} catalog={catalog} />
+        )}
+        {use && (
+          <button
+            type="button"
+            disabled={use.busy || !data.lastUse}
+            onClick={use.undo}
+            className="btn btn-sm btn-quiet"
+          >
+            {es.abilities.undo}
+          </button>
+        )}
+        <PublicToggle module={module} context={context} />
+        <div className="ml-auto">
+          <Segmented
+            label={t.view}
+            value={list ? "list" : "cards"}
+            options={[
+              { value: "cards", label: t.cards, icon: <SquaresFourIcon size={16} aria-hidden /> },
+              { value: "list", label: t.list, icon: <RowsIcon size={16} aria-hidden /> },
+            ]}
+            onChange={(value) => {
+              if ((value === "list") !== list) layout.toggleCompact("abilities");
+            }}
+          />
+        </div>
       </div>
       {groups.length === 0 && notes.length === 0 && (
         <p className="text-wiki-muted text-sm">
@@ -506,6 +506,7 @@ export function AbilitiesTab({
       )}
       {groups.map((group) => (
         <FoldSection
+          small
           key={group.category ?? "-"}
           sheetId={sheetId}
           foldKey={`abilities:${group.category ?? "-"}`}
@@ -531,6 +532,7 @@ export function AbilitiesTab({
       ))}
       {notes.length > 0 && (
         <FoldSection
+          small
           sheetId={sheetId}
           foldKey="abilities:notes"
           title={t.fromNotes}

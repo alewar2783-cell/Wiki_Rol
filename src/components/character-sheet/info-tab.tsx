@@ -1,8 +1,10 @@
 "use client";
 
+import { IdentificationCardIcon } from "@/components/icons/identification-card";
 import { ImagesIcon } from "@/components/icons/images";
 import { es } from "@/i18n/es";
 import type { SheetField, SheetModule } from "@/lib/sheets/variables";
+import { sheetCard } from "./look";
 import { FoldSection } from "./fold-section";
 import { fieldRenderer, isShortFact, type ModuleContext, SheetModuleView } from "./sheet-module";
 
@@ -12,6 +14,10 @@ import { fieldRenderer, isShortFact, type ModuleContext, SheetModuleView } from 
 /** La clave del campo que describe cómo se ve el personaje. */
 const LOOKS_KEY = "apariencia";
 
+// El dato a la derecha y en negrita; se escribe encima, sin caja hasta tocarlo
+const factRows =
+  "divide-wiki-line [&_label]:text-wiki-muted flex flex-col divide-y [&_input]:border-transparent [&_input]:bg-transparent [&_input]:text-right [&_input]:font-bold [&_input:hover]:border-wiki-glass-line [&_input:focus]:border-wiki-focus [&_span]:font-bold [&_span:first-child]:font-normal";
+
 export type GalleryImage = { url: string; thumbUrl: string; caption: string };
 
 export function InfoTab({
@@ -20,6 +26,7 @@ export function InfoTab({
   fieldsOf,
   context,
   gallery,
+  name,
 }: {
   sheetId: string;
   modules: SheetModule[];
@@ -27,12 +34,20 @@ export function InfoTab({
   context: ModuleContext;
   /** Las imágenes de las notas de la ficha, en orden. */
   gallery: GalleryImage[];
+  /** El nombre del personaje. */
+  name: string;
 }) {
-  const facts = modules.flatMap((module) => {
-    const fields = fieldsOf(module.id);
-    const row = fieldRenderer(module, fields, context, sheetId);
-    return fields.filter(isShortFact).map((field) => ({ field, view: row(field, true) }));
-  });
+  // Los datos cortos, una tarjeta por módulo y un renglón por dato
+  const facts = modules
+    .map((module) => {
+      const fields = fieldsOf(module.id);
+      const row = fieldRenderer(module, fields, context, sheetId);
+      return {
+        module,
+        rows: fields.filter(isShortFact).map((field) => ({ id: field.id, view: row(field) })),
+      };
+    })
+    .filter((group) => group.rows.length > 0);
   const looksModule = modules.find((module) =>
     fieldsOf(module.id).some((field) => field.key === LOOKS_KEY && !isShortFact(field)),
   );
@@ -41,18 +56,27 @@ export function InfoTab({
     : undefined;
   const [first, ...rest] = gallery;
   return (
-    <div className="flex flex-col gap-[26px]">
+    <div className="flex flex-col gap-[22px]">
       {facts.length > 0 && (
-        <div className="grid grid-cols-2 gap-2.5 pane-md:grid-cols-3 pane-xl:grid-cols-6">
-          {facts.map(({ field, view }) => (
-            <div
-              key={field.id}
-              className="bg-wiki-canvas rounded-[var(--wiki-radius-panel)] px-3.5 py-2.5"
-            >
-              {view}
-            </div>
-          ))}
-        </div>
+        <FoldSection
+          sheetId={sheetId}
+          foldKey="info:facts"
+          title={es.sheets.info.facts(name)}
+          icon={<IdentificationCardIcon size={20} aria-hidden />}
+        >
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-2.5">
+            {facts.map(({ module, rows }) => (
+              <div key={module.id} className={`${sheetCard} px-3 py-2`}>
+                <h3 className="t-label mb-1">{module.label}</h3>
+                <div className={factRows}>
+                  {rows.map(({ id, view }) => (
+                    <div key={id}>{view}</div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </FoldSection>
       )}
       {(first || looks) && (
         <FoldSection
@@ -73,7 +97,7 @@ export function InfoTab({
             ))}
             {looks && looksModule && (
               <div
-                className={`bg-wiki-canvas rounded-[var(--wiki-radius-panel)] border-l-[3px] border-[color-mix(in_srgb,var(--vis-private)_70%,transparent)] px-4 py-3 ${first ? "pane-md:col-span-2" : "pane-md:col-span-3"}`}
+                className={`${sheetCard} px-3.5 py-3 ${first ? "pane-md:col-span-2" : "pane-md:col-span-3"}`}
               >
                 {fieldRenderer(looksModule, fieldsOf(looksModule.id), context, sheetId)(looks)}
               </div>
@@ -108,9 +132,7 @@ export function InfoTab({
 
 function Figure({ image, className }: { image: GalleryImage; className: string }) {
   return (
-    <figure
-      className={`bg-wiki-canvas relative overflow-hidden rounded-[var(--wiki-radius-panel)] ${className}`}
-    >
+    <figure className={`${sheetCard} relative overflow-hidden ${className}`}>
       {/* eslint-disable-next-line @next/next/no-img-element -- imágenes del almacenamiento, con tamaño libre */}
       <img
         src={image.url}

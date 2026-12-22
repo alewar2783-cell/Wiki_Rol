@@ -2,8 +2,14 @@
 
 import { missingBars } from "@/lib/sheets/bar-catalog";
 import { ChartBarIcon } from "@/components/icons/chart-bar";
+import { CoinsIcon } from "@/components/icons/coins";
 import { HeartbeatIcon } from "@/components/icons/heartbeat";
 import { IdentificationCardIcon } from "@/components/icons/identification-card";
+import type { IconComponent } from "@/components/icons/icon";
+import { ShieldCheckIcon } from "@/components/icons/shield-check";
+import { SwordIcon } from "@/components/icons/sword";
+import { WindIcon } from "@/components/icons/wind";
+import type { ReactNode } from "react";
 import { SparkleIcon } from "@/components/icons/sparkle";
 import { es } from "@/i18n/es";
 import type { PlayerFieldKind, ResourceDisplay } from "@/lib/sheets/definition";
@@ -18,8 +24,10 @@ import {
 } from "@/lib/sheets/variables";
 import { AddFieldForm } from "./add-field-form";
 import { FoldCard } from "./fold-card";
-import { FoldSection } from "./fold-section";
-import { meterPercent, primaryGroups } from "@/lib/sheets/stat-groups";
+import { sheetCard, sheetTile } from "./look";
+import { StatusChips } from "./status-chips";
+import { FoldSection, Segmented } from "./fold-section";
+import { meterPercent, type PrimaryGroupKey, primaryGroups } from "@/lib/sheets/stat-groups";
 import { useSheetLayout } from "./use-sheet-layout";
 import { type FieldActions, SheetFieldView } from "./sheet-field";
 
@@ -74,10 +82,32 @@ function withBasics<T extends { key: string; fields: unknown[] }>(groups: T[], b
   return [{ key: "basico", fields: [] } as unknown as T, ...groups];
 }
 
+const GROUP_ICONS: Record<PrimaryGroupKey, IconComponent> = {
+  basico: ShieldCheckIcon,
+  movimiento: WindIcon,
+  dano: SwordIcon,
+  otras: ChartBarIcon,
+};
+
+/** Cuántos estados están puestos; nada si no hay ninguno. */
+function activeCount(statuses: readonly SheetField[]): number | undefined {
+  return statuses.filter((field) => field.value.on === true).length || undefined;
+}
+
+/** El color de una moneda, mezclado de los del tema; una que no se conoce lleva el acento. */
+function coinColor(key: string): string {
+  if (/^plat(a|as)$/.test(key)) return "var(--wiki-text-muted)";
+  if (/^platino/.test(key)) return "color-mix(in srgb, var(--wiki-text) 85%, var(--wiki-link))";
+  if (/^cobre/.test(key)) return "color-mix(in srgb, var(--wiki-danger) 50%, var(--wiki-warning))";
+  return "var(--wiki-accent)";
+}
+
 /** El ícono de la tarjeta de un módulo, por su grupo y su contenido. */
 function moduleIcon(module: SheetModule, fields: readonly SheetField[]) {
   if (fields.some((field) => field.kind === "resource"))
     return <HeartbeatIcon size={16} aria-hidden />;
+  if (fields.some((field) => field.config.coin_value !== undefined))
+    return <CoinsIcon size={16} aria-hidden />;
   if (fields.some((field) => field.kind === "status") || module.key === "estados")
     return <SparkleIcon size={16} aria-hidden />;
   if (module.group === "stats") return <ChartBarIcon size={16} aria-hidden />;
@@ -98,6 +128,22 @@ export function isShortFact(field: SheetField): boolean {
   return text.length > 0 && text.length <= 40 && !text.includes("\n");
 }
 
+/** Para el GM, al acomodar: si los compañeros de partida ven este módulo. */
+export function PublicToggle({ module, context }: { module: SheetModule; context: ModuleContext }) {
+  if (!context.isGm || !isArranging(context)) return null;
+  return (
+    <label className="text-wiki-muted flex items-center gap-1.5 text-xs pointer-coarse:min-h-11">
+      <input
+        type="checkbox"
+        aria-label={es.sheets.publicModule(module.label)}
+        checked={module.isPublic}
+        onChange={(event) => context.onPublic(module.id, event.target.checked)}
+      />
+      {es.sheets.public}
+    </label>
+  );
+}
+
 /** El título de un módulo y, para el GM, si los compañeros de partida lo ven. */
 export function ModuleHeader({ module, context }: { module: SheetModule; context: ModuleContext }) {
   return (
@@ -105,17 +151,7 @@ export function ModuleHeader({ module, context }: { module: SheetModule; context
       <h3 className="text-wiki-muted text-xs font-semibold tracking-wide uppercase">
         {module.label}
       </h3>
-      {context.isGm && isArranging(context) && (
-        <label className="text-wiki-muted flex items-center gap-1 text-xs">
-          <input
-            type="checkbox"
-            aria-label={es.sheets.publicModule(module.label)}
-            checked={module.isPublic}
-            onChange={(event) => context.onPublic(module.id, event.target.checked)}
-          />
-          {es.sheets.public}
-        </label>
-      )}
+      <PublicToggle module={module} context={context} />
     </header>
   );
 }
@@ -169,8 +205,8 @@ export function SheetModuleView({
   allowAdd = true,
   foldIn,
   variant = "rows",
-  narrow = false,
   basics = [],
+  footer = null,
 }: {
   module: SheetModule;
   fields: SheetField[];
@@ -186,13 +222,13 @@ export function SheetModuleView({
    * columnas con una barra (roja si el número es negativo; en un entrenamiento, lo que falta).
    */
   variant?: "rows" | "chips" | "tiles" | "cards" | "primary" | "meters";
-  /** En la columna de al lado: las tarjetas van de a dos. */
-  narrow?: boolean;
   /** En las Primarias, el máximo de cada barra del personaje (van al grupo Básico). */
   basics?: { id: string; label: string; value: string }[];
+  /** Lo que va al pie de la tarjeta (en Economía, «Convertir»). */
+  footer?: ReactNode;
 }) {
   const layout = useSheetLayout(foldIn ?? "");
-  const { isGm, onAdd } = context;
+  const { onAdd } = context;
   const arrange = isArranging(context);
   // En un módulo con barras, las del mundo que todavía no tiene
   const worldBars = fields.some(
@@ -206,18 +242,7 @@ export function SheetModuleView({
   const statuses = fields.filter((field) => field.kind === "status");
   const others = fields.filter((field) => field.kind !== "status");
   const row = fieldRenderer(module, fields, context, foldIn ?? null);
-  const publicToggle =
-    isGm && arrange ? (
-      <label className="text-wiki-muted flex items-center gap-1 text-xs">
-        <input
-          type="checkbox"
-          aria-label={es.sheets.publicModule(module.label)}
-          checked={module.isPublic}
-          onChange={(event) => context.onPublic(module.id, event.target.checked)}
-        />
-        {es.sheets.public}
-      </label>
-    ) : null;
+  const publicToggle = <PublicToggle module={module} context={context} />;
   if (variant === "cards") {
     // Lo largo (un texto de varias líneas) ocupa toda la fila; lo demás, una tarjeta
     const wide = (field: SheetField) =>
@@ -232,13 +257,22 @@ export function SheetModuleView({
       >
         <div className="flex flex-col gap-2.5">
           {statuses.length > 0 && (
-            <div className="flex flex-wrap gap-1">{statuses.map((f) => row(f))}</div>
+            <StatusChips
+              statuses={statuses}
+              renderStatus={(field) => row(field)}
+              canEdit={context.canEdit}
+              showAll={arrange}
+            />
           )}
-          <div className="grid grid-cols-2 gap-2.5 pane-md:grid-cols-3 pane-xl:grid-cols-4">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(112px,1fr))] gap-2">
             {others.map((field) => (
               <div
                 key={field.id}
-                className={`bg-wiki-canvas rounded-[var(--wiki-radius-panel)] px-3.5 py-2.5 ${wide(field) ? "col-span-full" : ""}`}
+                className={
+                  wide(field)
+                    ? `${sheetCard} col-span-full px-3.5 py-2.5`
+                    : `${sheetTile} px-3 py-2`
+                }
               >
                 {wide(field) ? row(field) : row(field, true)}
               </div>
@@ -264,62 +298,123 @@ export function SheetModuleView({
   );
   if (variant === "primary") {
     const groupLabels = es.sheets.primaryGroups;
+    const groups = withBasics(primaryGroups(others), basics.length);
+    const tilesIn = (group: (typeof groups)[number]) =>
+      group.fields.length + (group.key === "basico" ? basics.length : 0);
+    const [first, ...rest] = groups;
+    const beside =
+      first !== undefined &&
+      rest.length > 0 &&
+      rest.reduce((sum, group) => sum + tilesIn(group), 0) <= tilesIn(first);
+    const compact = layout.compact("stats");
+    const groupCard = (group: (typeof groups)[number], size: string) => {
+      const Icon = GROUP_ICONS[group.key];
+      return (
+        <section
+          key={group.key}
+          aria-label={groupLabels[group.key]}
+          className={`${sheetCard} flex min-w-0 flex-col px-3 pt-2.5 pb-3 ${size}`}
+        >
+          <h3 className="mb-2 flex items-center gap-2 text-[13.5px] font-bold">
+            <Icon size={16} aria-hidden className="text-wiki-muted" />
+            {groupLabels[group.key]}
+          </h3>
+          <div
+            className={
+              compact
+                ? "divide-wiki-line flex flex-col divide-y [&>*]:py-1"
+                : "flex flex-1 flex-wrap items-stretch gap-2"
+            }
+          >
+            {group.key === "basico" &&
+              basics.map((bar) => (
+                <div
+                  key={bar.id}
+                  className={
+                    compact
+                      ? "flex items-center justify-between gap-2"
+                      : `${sheetTile} flex flex-[1_1_104px] flex-col justify-center gap-1 px-2.5 py-2`
+                  }
+                >
+                  <span
+                    className={
+                      compact
+                        ? "text-sm"
+                        : "text-wiki-muted text-[10.5px] font-bold tracking-[.06em] break-words hyphens-auto uppercase"
+                    }
+                  >
+                    {es.sheets.statsView.max(bar.label)}
+                  </span>
+                  <span
+                    className={`font-bold tabular-nums ${compact ? "text-[15px]" : "text-2xl leading-tight"}`}
+                  >
+                    {bar.value}
+                  </span>
+                </div>
+              ))}
+            {group.fields.map((field) => (
+              <div
+                key={field.id}
+                className={
+                  compact
+                    ? ""
+                    : `${sheetTile} flex flex-[1_1_104px] flex-col justify-center px-2.5 py-2`
+                }
+              >
+                {row(field, !compact)}
+              </div>
+            ))}
+          </div>
+        </section>
+      );
+    };
     return (
       <FoldSection
         sheetId={foldIn ?? ""}
         foldKey={`module:${module.id}`}
         title={es.sheets.primaries}
         icon={moduleIcon(module, fields)}
-        actions={publicToggle}
+        actions={
+          <>
+            {publicToggle}
+            <Segmented
+              label={es.sheets.statsView.view}
+              value={compact ? "compact" : "cards"}
+              options={[
+                { value: "cards", label: es.sheets.statsView.cards },
+                { value: "compact", label: es.sheets.statsView.compact },
+              ]}
+              onChange={(value) => {
+                if ((value === "compact") !== compact) layout.toggleCompact("stats");
+              }}
+            />
+          </>
+        }
       >
-        {/* Cada grupo crece según cuántas tarjetas tiene: las filas se llenan sin huecos */}
-        <div className="flex flex-wrap items-stretch gap-3">
-          {withBasics(primaryGroups(others), basics.length).map((group) => {
-            const tiles = group.fields.length + (group.key === "basico" ? basics.length : 0);
-            return (
-              <section
-                key={group.key}
-                aria-label={groupLabels[group.key]}
-                style={{ flexGrow: tiles, flexBasis: `${Math.min(tiles, 3) * 150}px` }}
-                className="bg-wiki-canvas min-w-0 rounded-[var(--wiki-radius-panel)] px-3.5 pt-2.5 pb-3"
-              >
-                <h3 className="text-wiki-muted mb-2 text-xs font-semibold tracking-wide uppercase">
-                  {groupLabels[group.key]}
-                </h3>
-                <div className="flex flex-wrap gap-2">
-                  {group.key === "basico" &&
-                    basics.map((bar) => (
-                      <div
-                        key={bar.id}
-                        className="bg-wiki-panel/60 min-w-0 flex-[1_1_140px] rounded-[var(--wiki-radius-panel)] px-3 py-2"
-                      >
-                        <span className="text-wiki-muted line-clamp-2 text-[10.5px] font-bold tracking-[.08em] uppercase">
-                          {es.sheets.maxOf(bar.label)}
-                        </span>
-                        <span className="font-display mt-1 block text-[22px] leading-tight font-bold tabular-nums">
-                          {bar.value}
-                        </span>
-                      </div>
-                    ))}
-                  {group.fields.map((field) => (
-                    <div
-                      key={field.id}
-                      className="bg-wiki-panel/60 min-w-0 flex-[1_1_140px] rounded-[var(--wiki-radius-panel)] px-3 py-2"
-                    >
-                      {row(field, true)}
-                    </div>
-                  ))}
-                </div>
-              </section>
-            );
-          })}
-          {addForm}
+        {/* Básico manda el alto y los demás se apilan al lado; si son muchos, cada grupo toma su fila.
+            En los dos casos los casilleros crecen hasta llenar: no quedan huecos */}
+        <div className={`flex flex-col gap-2.5 ${beside ? "pane-lg:flex-row" : ""}`}>
+          {beside && first ? (
+            <>
+              {groupCard(first, "pane-lg:flex-[1.4_1_0]")}
+              <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+                {rest.map((group) => groupCard(group, "flex-auto"))}
+              </div>
+            </>
+          ) : (
+            <div className="flex flex-wrap items-stretch gap-2.5">
+              {groups.map((group) => groupCard(group, "flex-[1_1_240px]"))}
+            </div>
+          )}
         </div>
+        {addForm && <div className="mt-2.5">{addForm}</div>}
       </FoldSection>
     );
   }
   if (variant === "meters") {
     const meter = (field: SheetField) => {
+      // Una casilla está puesta o no: no tiene nada que medir
+      if (field.kind === "checkbox") return null;
       if (field.kind === "training") {
         const current = Number(field.value.current ?? 0);
         const target = Number(field.value.target ?? 0);
@@ -337,16 +432,16 @@ export function SheetModuleView({
         icon={moduleIcon(module, fields)}
         actions={publicToggle}
       >
-        <div className="bg-wiki-canvas grid gap-x-6 gap-y-2.5 rounded-[var(--wiki-radius-panel)] px-3.5 py-3 pane-md:grid-cols-2">
+        <div className={`${sheetCard} grid gap-x-6 gap-y-2 px-3.5 py-3 pane-md:grid-cols-2`}>
           {fields.map((field) => {
             const bar = meter(field);
             return (
               <div key={field.id} className="flex min-w-0 flex-col gap-1">
                 {row(field)}
                 {bar && (
-                  <div className="bg-wiki-panel h-1 overflow-hidden rounded-full">
+                  <div className="bg-wiki-bg/45 border-wiki-glass-line h-1.5 overflow-hidden rounded-full border">
                     <div
-                      className={`h-full rounded-full ${bar.negative ? "bg-wiki-danger" : "bg-wiki-accent"}`}
+                      className={`h-full rounded-full ${bar.negative ? "bg-wiki-danger" : field.kind === "training" ? "bg-wiki-accent" : "bg-wiki-soft"}`}
                       style={{ width: `${bar.percent}%` }}
                     />
                   </div>
@@ -355,7 +450,16 @@ export function SheetModuleView({
             );
           })}
         </div>
-        {addForm}
+        {/* Sumar un manejo o un entrenamiento es de todos los días: no pide «Editar» */}
+        {context.canEdit && allowAdd && (
+          <div className="mt-2.5">
+            <AddFieldForm
+              moduleLabel={module.label}
+              onAdd={(label, kind, display) => onAdd(module.id, label, kind, display)}
+              bars={worldBars}
+            />
+          </div>
+        )}
       </FoldSection>
     );
   }
@@ -365,7 +469,7 @@ export function SheetModuleView({
         {others.map((field) => (
           <div
             key={field.id}
-            className="border-wiki-border bg-wiki-canvas/70 rounded-wiki flex items-center border px-2.5 py-0.5"
+            className="border-wiki-glass-line bg-wiki-glass rounded-wiki flex items-center border px-2.5 py-0.5"
           >
             {row(field)}
           </div>
@@ -383,35 +487,54 @@ export function SheetModuleView({
   const content = (
     <>
       {statuses.length > 0 && (
-        <div className="flex flex-wrap gap-1">{statuses.map((field) => row(field))}</div>
+        <StatusChips
+          statuses={statuses}
+          renderStatus={(field) => row(field)}
+          canEdit={context.canEdit}
+          showAll={arrange}
+        />
       )}
       {module.group === "trasfondo" && others.some(isShortFact) && (
         <div className="grid grid-cols-2 gap-2 pane-md:grid-cols-3">
           {others.filter(isShortFact).map((field) => (
-            <div
-              key={field.id}
-              className="border-wiki-border bg-wiki-bg/60 rounded-wiki border px-3 py-1"
-            >
+            <div key={field.id} className={`${sheetTile} px-3 py-1.5`}>
               {row(field, true)}
             </div>
           ))}
         </div>
       )}
       {variant === "tiles" ? (
-        <div className={`grid grid-cols-2 gap-2 ${narrow ? "" : "pane-lg:grid-cols-4"}`}>
+        <div className="flex flex-wrap gap-1.5">
           {others.map((field) => (
             <div
               key={field.id}
-              className="bg-wiki-panel/60 rounded-[var(--wiki-radius-panel)] px-3 py-2"
+              className={`${sheetTile} flex flex-[1_1_112px] items-center gap-2 px-2.5 py-2`}
             >
-              {row(field, true)}
+              {field.config.coin_value !== undefined && (
+                <span
+                  aria-hidden
+                  className="size-[18px] shrink-0 rounded-full"
+                  style={{ background: coinColor(field.key) }}
+                />
+              )}
+              <div className="min-w-0 flex-1">{row(field, true)}</div>
             </div>
           ))}
         </div>
       ) : (
-        others
-          .filter((field) => module.group !== "trasfondo" || !isShortFact(field))
-          .map((field) => row(field))
+        others.length > 0 && (
+          <div
+            className={
+              others.some((field) => field.kind === "resource")
+                ? "divide-wiki-line flex flex-col divide-y [&>*]:py-2.5 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0.5"
+                : "flex flex-col gap-2"
+            }
+          >
+            {others
+              .filter((field) => module.group !== "trasfondo" || !isShortFact(field))
+              .map((field) => row(field))}
+          </div>
+        )
       )}
       {arrange && allowAdd && (
         <AddFieldForm
@@ -420,6 +543,7 @@ export function SheetModuleView({
           bars={worldBars}
         />
       )}
+      {footer}
     </>
   );
   if (foldIn) {
@@ -428,6 +552,7 @@ export function SheetModuleView({
       <FoldCard
         title={module.label}
         icon={moduleIcon(module, fields)}
+        count={module.key === "estados" || statuses.length > 0 ? activeCount(statuses) : undefined}
         folded={layout.folded(key)}
         onToggle={() => layout.toggleFold(key)}
         actions={publicToggle}
