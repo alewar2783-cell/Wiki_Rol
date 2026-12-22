@@ -8,7 +8,7 @@ import { pageCount, wikiSections } from "@/lib/wiki/sections";
 import { getWorldTree } from "@/server/queries/pages";
 import { getPlaythroughScope, scopeTree } from "@/server/queries/playthrough-scope";
 import { getViewAs } from "@/server/queries/view-as";
-import { getSectionImages } from "@/server/queries/wiki-sections";
+import { getPageImages } from "@/server/queries/wiki-sections";
 import { splitDiaries } from "@/server/queries/workspace";
 import { getWorldContext } from "@/server/queries/worlds";
 
@@ -35,7 +35,7 @@ async function WikiContent({ params }: { params: Promise<{ worldSlug: string }> 
   // Lo mismo que muestra la lista: sin los diarios ni las fichas, que van en Personajes
   const { tree } = await splitDiaries(world.id, await scopeTree(world.id, fullTree, scope));
   const { sections, loose } = wikiSections(tree);
-  const images = await getSectionImages(
+  const images = await getPageImages(
     sections.map((one) => one.id),
     viewAs?.id,
   );

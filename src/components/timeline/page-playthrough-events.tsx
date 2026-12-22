@@ -65,17 +65,14 @@ export function PagePlaythroughEvents({
       }))
     : [{ id: "mine", title: es.timeline.page.player, list: events }];
   return (
-    <section
-      aria-labelledby="page-playthrough-title"
-      className="border-wiki-border flex flex-col gap-3 border-t pt-4"
-    >
+    <section aria-labelledby="page-playthrough-title" className="flex flex-col gap-3">
       {groups.map((group, index) => (
-        <div key={group.id} className="flex flex-col gap-2">
+        <div key={group.id} className="flex flex-col gap-1.5">
           <h2
             id={index === 0 ? "page-playthrough-title" : undefined}
-            className="flex items-center gap-2 text-lg font-bold"
+            className="t-label flex items-center gap-2"
           >
-            <CalendarBlankIcon size={18} aria-hidden className="text-wiki-muted shrink-0" />
+            <CalendarBlankIcon size={16} aria-hidden className="shrink-0" />
             {group.title}
           </h2>
           <EventList worldSlug={worldSlug} events={group.list} calendars={calendars} />
