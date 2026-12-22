@@ -2905,6 +2905,15 @@ QUÉ NO HACER
     },
     empty:
       "Todavía no hay plantillas de página. Creá una acá, o abrí una página y elegí «Guardar como plantilla».",
+    base: {
+      start: "Empezar con la base",
+      add: "Sumar lo que falte de la base",
+      hint: "Una plantilla de fábrica por cada tipo de tarjeta. No cambia las que ya tenés.",
+      loading: "Cargando…",
+      loaded: (count: number) =>
+        count === 1 ? "Listo: se sumó 1 plantilla." : `Listo: se sumaron ${count} plantillas.`,
+      complete: "Ya tenías toda la base.",
+    },
     create: "Plantilla nueva",
     createSubmit: "Crear y editar",
     name: "Nombre",
