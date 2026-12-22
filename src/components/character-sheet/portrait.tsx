@@ -21,6 +21,7 @@ export function Portrait({
   name,
   image,
   canEdit,
+  compact = false,
 }: {
   worldId: string;
   worldSlug: string;
@@ -28,6 +29,8 @@ export function Portrait({
   name: string;
   image: ImageInfo | null;
   canEdit: boolean;
+  /** En la cabecera chica (fuera del Resumen). */
+  compact?: boolean;
 }) {
   const router = useRouter();
   const { upload, uploading, error } = useImageUpload(worldId, (formData) => {
@@ -51,12 +54,16 @@ export function Portrait({
       className="size-full object-cover object-[center_12%]"
     />
   ) : (
-    <span aria-hidden className="font-display text-wiki-muted text-3xl">
+    <span
+      aria-hidden
+      className={`font-display text-wiki-muted ${compact ? "text-xl" : "text-3xl"}`}
+    >
       {name.charAt(0)}
     </span>
   );
-  const frame =
-    "ring-wiki-bg bg-wiki-hover flex aspect-[3/4] w-[118px] shrink-0 items-center justify-center overflow-hidden rounded-[var(--wiki-radius-panel)] shadow-2xl ring-[3px] pane-md:w-[190px]";
+  const frame = `border-wiki-glass-line-strong bg-wiki-canvas flex aspect-[3/4] shrink-0 items-center justify-center overflow-hidden border ${
+    compact ? "w-14 rounded-[10px]" : "w-[92px] rounded-[14px] pane-md:w-[140px]"
+  }`;
 
   if (!canEdit) return <div className={frame}>{picture}</div>;
   return (
@@ -66,7 +73,13 @@ export function Portrait({
         className={`${frame} group relative cursor-pointer ${uploading ? "opacity-50" : ""}`}
       >
         {picture}
-        <span className="bg-wiki-canvas/80 absolute right-0 bottom-0 rounded-tl p-0.5">
+        <span
+          className={`bg-wiki-glass-strong border-wiki-glass-line absolute rounded-lg border p-1 ${
+            compact
+              ? "right-0.5 bottom-0.5 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
+              : "right-1.5 bottom-1.5"
+          }`}
+        >
           <ImageIcon size={14} aria-hidden />
         </span>
         <input

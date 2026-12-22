@@ -17,7 +17,7 @@ function Description({ text }: { text: string }) {
   if (!text) return <span className="text-wiki-muted">{t.noDescription}</span>;
   const short = shortText(text);
   return (
-    <span className="text-wiki-muted min-w-0 flex-1">
+    <span className="text-wiki-soft min-w-0 flex-1">
       {open || !short.cut ? text : short.text}
       {short.cut && (
         <button
@@ -45,14 +45,17 @@ export function EquipmentEffects({
   const rows = equipmentRows(items, context.liveLines);
   if (rows.length === 0) return <p className="text-wiki-muted text-sm">{t.noEquipment}</p>;
   return (
-    <ul className="divide-wiki-border divide-y text-sm">
+    <ul className="divide-wiki-line divide-y text-xs">
       {rows.map((row) => (
-        <li key={row.itemId} className="flex flex-col gap-0.5 py-2 pane-sm:flex-row pane-sm:gap-4">
+        <li
+          key={row.itemId}
+          className="hover:bg-wiki-hover flex flex-col gap-0.5 py-1 pane-sm:flex-row pane-sm:gap-4"
+        >
           <span className="flex min-w-0 items-center gap-1 pane-sm:w-2/5">
             <Link
               href={openItemHref(row.itemId)}
               scroll={false}
-              className="text-wiki-link min-w-0 font-medium hover:underline"
+              className="text-wiki-text min-w-0 font-bold hover:underline"
             >
               {row.name}
             </Link>

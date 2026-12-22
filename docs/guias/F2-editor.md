@@ -97,7 +97,7 @@ Es la fase más grande. Como en F1, se hace **en local** y cada parte se prueba 
 ## Guardar, versiones y restaurar (F2.8)
 
 - **Dos niveles de guardado.** El **autoguardado** (cada ~1 s) protege lo que escribes: nunca se pierde nada. El botón **Guardar** (o **Ctrl+S**) crea un **punto de guardado**, una versión a la que se puede volver. Al pulsar el botón se le puede poner nombre ("Antes del combate"); Ctrl+S guarda sin preguntar.
-- Junto al botón, **● Cambios sin guardar** avisa que hay ediciones (en los bloques, la Infobox o el título) desde el último punto.
+- Junto al botón, **Sin versión guardada** avisa que hay ediciones (en los bloques, la Infobox o el título) desde el último punto.
 - **Compactar (AUDIT-08):** al guardar, todos los autoguardados de la página desde el punto anterior pasan a ser de este punto, y se juntan **una entrada por fila** (primer "antes", último "después"). Lo que se creó y se borró antes de guardar no cuenta. Así el historial no crece con cada tecla.
 - **Versiones** (en Herramientas del GM): cada punto con fecha, autor y sus cambios legibles ("Cambiado · Texto: ~~hola~~ → adiós"). Solo el GM lo ve: el antes/después puede tener secretos, así que la base no se lo da a nadie más.
 - **Volver a esta versión (ROLL-01):** cada punto guarda una **foto** de la página (bloques, Infobox y título). Restaurar deja la página como en la foto. Si había algo sin guardar, antes se guarda solo en un punto **"Antes de restaurar"**, y la restauración queda como un punto más: **todo se puede deshacer**.
@@ -116,7 +116,7 @@ Es la fase más grande. Como en F1, se hace **en local** y cada parte se prueba 
   - **Ana** jugando con Lyra · Los Lobos: las 2 columnas, la "Verdadera lealtad" y el párrafo de la cueva con ⚠ (lo sabe por "Solo de Ana"). Si cambia a Lyra · Solo de Ana, el ⚠ pasa a la "Verdadera lealtad". Ve la fila "Nombre real", pero sin valor.
   - **Bruno** (Tork): lo de Tork (párrafo y deuda), pero ni la lealtad de Lyra ni el párrafo de la cueva.
   - **Nadie más que el GM** recibe el panel oculto, el plan, el nombre real ni la pestaña oculta: todo eso lleva textos `CANARIO-…` y el test canario falla si alguno llega al navegador de Ana.
-- Como el contenido viene del seed y no del editor, al abrirla el GM ve **● Cambios sin guardar** hasta que pulse Guardar por primera vez.
+- Como el contenido viene del seed y no del editor, al abrirla el GM ve **Sin versión guardada** hasta que pulse «Guardar versión» por primera vez.
 
 ## F2 completa (en local) 🎉
 

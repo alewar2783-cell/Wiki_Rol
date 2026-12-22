@@ -4,9 +4,10 @@ import { BackpackIcon } from "@/components/icons/backpack";
 import { BookOpenTextIcon } from "@/components/icons/book-open-text";
 import { ChartBarIcon } from "@/components/icons/chart-bar";
 import { IdentificationCardIcon } from "@/components/icons/identification-card";
+import { LightningIcon } from "@/components/icons/lightning";
 import { ListBulletsIcon } from "@/components/icons/list-bullets";
 import { NotePencilIcon } from "@/components/icons/note-pencil";
-import { ShieldCheckIcon } from "@/components/icons/shield-check";
+import { SquaresFourIcon } from "@/components/icons/squares-four";
 import { SparkleIcon } from "@/components/icons/sparkle";
 import { UsersThreeIcon } from "@/components/icons/users-three";
 import Link from "next/link";
@@ -17,6 +18,8 @@ import { equipmentRows, shortText } from "@/lib/sheets/equipment";
 import { openItemHref, type SheetItem } from "@/lib/sheets/inventory";
 import type { NoteAbility } from "@/lib/sheets/note-abilities";
 import type { SheetTabKey } from "@/lib/sheets/tabs";
+import { FoldCard } from "./fold-card";
+import { sheetCard } from "./look";
 import { FoldSection, Segmented } from "./fold-section";
 import type { GalleryImage } from "./info-tab";
 import type { ModuleContext } from "./sheet-module";
@@ -50,6 +53,9 @@ const SECTION_TINT: Partial<Record<SheetTabKey, string>> = {
   notas: "var(--wiki-danger)",
 };
 
+const cardLink =
+  "text-wiki-link hover:bg-wiki-hover rounded-wiki h-7 px-2 text-xs font-bold pointer-coarse:h-11";
+
 export type SummarySection = { tab: SheetTabKey; label: string; note: string };
 
 function SectionCard({
@@ -71,7 +77,10 @@ function SectionCard({
   return (
     <>
       {!compact && image && (
-        <span aria-hidden className="bg-wiki-selected relative block aspect-video overflow-hidden">
+        <span
+          aria-hidden
+          className="bg-wiki-selected relative block aspect-video w-full overflow-hidden"
+        >
           {/* eslint-disable-next-line @next/next/no-img-element -- imágenes del almacenamiento, con tamaño libre */}
           <img
             src={image.thumbUrl || image.url}
@@ -84,20 +93,32 @@ function SectionCard({
       {!compact && !image && (
         <span
           aria-hidden
-          className="grid aspect-video place-items-center"
+          className="grid aspect-video w-full place-items-center"
           style={{
-            background: `radial-gradient(circle at 50% 55%, color-mix(in srgb, ${tint} 30%, transparent), transparent 65%), linear-gradient(135deg, var(--wiki-selected), var(--wiki-canvas))`,
+            background: `radial-gradient(circle at 50% 55%, color-mix(in srgb, ${tint} 30%, transparent), transparent 65%), var(--wiki-control)`,
           }}
         >
           <Icon size={52} style={{ color: tint }} className="opacity-70" />
         </span>
       )}
-      <span className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 px-3 py-2.5 leading-tight font-semibold">
-        <Icon size={18} aria-hidden className="text-wiki-muted" />
-        <span className="truncate text-sm pane-md:text-[15px]">{label}</span>
-        <small className="text-wiki-muted col-start-2 mt-0.5 hidden text-xs font-normal pane-md:block">
-          {note}
-        </small>
+      <span
+        className={`flex min-w-0 gap-2 px-3 ${compact ? "items-center py-2.5" : "items-start pt-2.5 pb-3"}`}
+      >
+        <Icon
+          size={18}
+          aria-hidden
+          className={`text-wiki-muted shrink-0 ${compact ? "" : "mt-0.5"}`}
+        />
+        <span className="min-w-0">
+          <span
+            className={`block truncate leading-tight font-bold ${compact ? "text-[15px]" : "font-display text-[17px]"}`}
+          >
+            {label}
+          </span>
+          <small className="text-wiki-muted mt-0.5 line-clamp-2 text-xs leading-snug font-normal">
+            {note}
+          </small>
+        </span>
       </span>
     </>
   );
@@ -127,7 +148,7 @@ export function SheetSummary({
   const layout = useSheetLayout(sheetId);
   const compact = layout.compact("summary");
   const [allGear, setAllGear] = useState(false);
-  const card = `bg-wiki-canvas wiki-shadow flex flex-col overflow-hidden rounded-[var(--wiki-radius-panel)] text-left transition-transform hover:-translate-y-0.5`;
+  const card = `${sheetCard} hover:border-wiki-glass-line-strong flex min-w-0 flex-col overflow-hidden text-left`;
   const cards: ReactNode[] = sections.map(({ tab, label, note }) => (
     <button key={tab} type="button" onClick={() => showSheetTab(sheetId, tab)} className={card}>
       <SectionCard
@@ -144,11 +165,12 @@ export function SheetSummary({
   const rows = allGear ? allRows : allRows.slice(0, QUICK_GEAR);
   const quick = noteAbilities.filter((ability) => ability.lines.length > 0).slice(0, 12);
   return (
-    <div className="flex flex-col gap-[26px]">
+    <div className="flex flex-col gap-[22px]">
       <FoldSection
         sheetId={sheetId}
         foldKey="summary:sections"
         title={t.sections}
+        icon={<SquaresFourIcon size={20} aria-hidden />}
         actions={
           <Segmented
             small
@@ -165,108 +187,126 @@ export function SheetSummary({
         }
       >
         <div
-          className={`grid grid-cols-2 pane-lg:grid-cols-3 ${compact ? "gap-2" : "gap-2.5 pane-md:gap-3.5"}`}
+          className={`grid grid-cols-2 pane-lg:grid-cols-3 ${compact ? "gap-2" : "gap-2.5 pane-md:gap-3"}`}
         >
           {cards}
         </div>
       </FoldSection>
-      {context.effects && (
-        <FoldSection
-          sheetId={sheetId}
-          foldKey="summary:equipment"
-          title={t.quickGear}
-          icon={<ShieldCheckIcon size={20} aria-hidden />}
-          count={allRows.length > 0 ? t.equippedCount(allRows.length) : undefined}
-          actions={
-            <button
-              type="button"
-              onClick={() => showSheetTab(sheetId, "inventario")}
-              className="bg-wiki-panel hover:bg-wiki-hover rounded-wiki h-7 px-2.5 text-xs font-semibold"
+      {(context.effects || quick.length > 0) && (
+        <div className="flex flex-col gap-2.5">
+          {context.effects && (
+            <FoldCard
+              title={t.quickGear}
+              icon={<LightningIcon size={16} aria-hidden />}
+              count={allRows.length > 0 ? t.equippedCount(allRows.length) : undefined}
+              folded={layout.folded("section:summary:equipment")}
+              onToggle={() => layout.toggleFold("section:summary:equipment")}
+              actions={
+                <button
+                  type="button"
+                  aria-label={t.openInInventory}
+                  onClick={() => showSheetTab(sheetId, "inventario")}
+                  className={cardLink}
+                >
+                  {es.inventory.gearLink}
+                </button>
+              }
             >
-              {t.openInInventory}
-            </button>
-          }
-        >
-          <div className="bg-wiki-canvas wiki-shadow overflow-auto rounded-[var(--wiki-radius-panel)]">
-            {rows.length === 0 ? (
-              <p className="text-wiki-muted px-3 py-2.5 text-sm">{es.inventory.noEquipment}</p>
-            ) : (
-              <table className="w-full border-collapse text-[12.5px]">
-                <thead>
-                  <tr className="text-wiki-muted border-wiki-hover border-b text-left text-[10.5px] tracking-[.08em] uppercase">
-                    <th className="px-2.5 py-1 font-bold">{t.columns.item}</th>
-                    <th className="px-2.5 py-1 font-bold">{t.columns.slot}</th>
-                    <th className="px-2.5 py-1 font-bold">{t.columns.effect}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((row) => {
-                    const item = equipped.find((one) => one.id === row.itemId);
-                    return (
-                      <tr
-                        key={row.itemId}
-                        className="border-wiki-hover hover:bg-wiki-hover border-b last:border-b-0"
-                      >
-                        <td className="px-2.5 py-[5px] font-semibold">
-                          <Link
-                            href={openItemHref(row.itemId)}
-                            scroll={false}
-                            className="hover:underline"
+              {rows.length === 0 ? (
+                <p className="text-wiki-muted text-[13.5px]">{es.inventory.noEquipment}</p>
+              ) : (
+                <table className="w-full table-fixed border-collapse text-xs">
+                  <thead className="sr-only">
+                    <tr>
+                      <th scope="col">{t.columns.item}</th>
+                      <th scope="col">{t.columns.effect}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((row) => {
+                      const slot = equipped.find((one) => one.id === row.itemId)?.slotKey;
+                      return (
+                        <tr
+                          key={row.itemId}
+                          className="border-wiki-line hover:bg-wiki-hover border-t first:border-t-0"
+                        >
+                          <th
+                            scope="row"
+                            title={slot ? slotLabels[slot] : undefined}
+                            className="w-[38%] truncate py-1 pr-2 text-left font-bold pointer-coarse:py-3"
                           >
-                            {row.name}
-                          </Link>
-                          {row.hasBonus && (
-                            <SparkleIcon
-                              size={13}
-                              role="img"
-                              aria-label={es.effects.editor.itemMark}
-                              className="ml-1 inline align-[-2px]"
-                            />
-                          )}
-                        </td>
-                        <td className="text-wiki-muted px-2.5 py-[5px]">
-                          {(item?.slotKey && slotLabels[item.slotKey]) || "—"}
-                        </td>
-                        <td className="text-wiki-success px-2.5 py-[5px]">
-                          {row.description ? shortText(row.description, 90).text : "—"}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            )}
-            {allRows.length > QUICK_GEAR && (
-              <button
-                type="button"
-                onClick={() => setAllGear(!allGear)}
-                className="text-wiki-link px-2.5 py-1.5 text-xs font-semibold hover:underline"
-              >
-                {allGear ? t.fewerGear : t.allGear(allRows.length)}
-              </button>
-            )}
-          </div>
-        </FoldSection>
-      )}
-      {quick.length > 0 && (
-        <FoldSection
-          sheetId={sheetId}
-          foldKey="summary:notes"
-          title={t.quickNotes}
-          icon={<ListBulletsIcon size={20} aria-hidden />}
-        >
-          <ul className="bg-wiki-canvas grid gap-x-5 gap-y-1.5 rounded-[var(--wiki-radius-panel)] px-4 py-3.5 pane-md:grid-cols-2">
-            {quick.map((ability) => (
-              <li key={ability.id} className="text-wiki-text flex gap-2 text-[13.5px] opacity-90">
-                <SparkleIcon size={15} aria-hidden className="text-wiki-muted mt-0.5 shrink-0" />
-                <span>
-                  <b className="font-semibold">{ability.name}:</b>{" "}
-                  {shortText(ability.lines[0] ?? "", 70).text}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </FoldSection>
+                            <Link
+                              href={openItemHref(row.itemId)}
+                              scroll={false}
+                              className="hover:underline"
+                            >
+                              {row.name}
+                            </Link>
+                            {row.hasBonus && (
+                              <SparkleIcon
+                                size={13}
+                                role="img"
+                                aria-label={es.effects.editor.itemMark}
+                                className="ml-1 inline align-[-2px]"
+                              />
+                            )}
+                          </th>
+                          <td className="text-wiki-soft truncate py-1 pl-2">
+                            {row.description ? shortText(row.description, 90).text : "—"}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              )}
+              {allRows.length > QUICK_GEAR && (
+                <button
+                  type="button"
+                  onClick={() => setAllGear(!allGear)}
+                  className="text-wiki-link self-start text-xs font-semibold hover:underline pointer-coarse:min-h-11"
+                >
+                  {allGear ? t.fewerGear : t.allGear(allRows.length)}
+                </button>
+              )}
+            </FoldCard>
+          )}
+          {quick.length > 0 && (
+            <FoldCard
+              title={t.quickNotes}
+              icon={<ListBulletsIcon size={16} aria-hidden />}
+              count={quick.length}
+              folded={layout.folded("section:summary:notes")}
+              onToggle={() => layout.toggleFold("section:summary:notes")}
+              actions={
+                <button
+                  type="button"
+                  aria-label={t.openInAbilities}
+                  onClick={() => showSheetTab(sheetId, "habilidades")}
+                  className={cardLink}
+                >
+                  {es.sheets.tabs.names.habilidades}
+                </button>
+              }
+            >
+              <ul className="grid gap-x-5 gap-y-1 pane-md:grid-cols-2">
+                {quick.map((ability) => (
+                  <li key={ability.id} className="text-wiki-soft flex gap-2 text-[13.5px]">
+                    <SparkleIcon
+                      size={15}
+                      aria-hidden
+                      className="text-wiki-muted mt-0.5 shrink-0"
+                    />
+                    <span>
+                      <b className="text-wiki-text font-bold">{ability.name}:</b>{" "}
+                      {shortText(ability.lines[0] ?? "", 70).text}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </FoldCard>
+          )}
+        </div>
       )}
     </div>
   );

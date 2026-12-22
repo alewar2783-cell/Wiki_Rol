@@ -12,6 +12,7 @@ import {
   updateTempEffect,
 } from "@/server/actions/effects";
 import type { ModuleContext } from "../sheet-module";
+import { useSheetLayout } from "../use-sheet-layout";
 import { ActiveEffects, type TempPatch } from "./active-effects";
 import { EffectLinesEditor } from "./effect-lines-editor";
 import { advanceNotice, restNotice } from "./temp-effects-model";
@@ -32,6 +33,7 @@ export function ActiveEffectsZone({
 }) {
   const t = es.effects.active;
   const router = useRouter();
+  const layout = useSheetLayout(sheetId);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
@@ -65,6 +67,8 @@ export function ActiveEffectsZone({
 
   return (
     <ActiveEffects
+      folded={layout.folded("side:effects")}
+      onToggle={() => layout.toggleFold("side:effects")}
       temps={effects.temps}
       canEdit={canEdit}
       notice={notice}

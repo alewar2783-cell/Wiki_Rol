@@ -81,10 +81,10 @@ describe("FavoriteAbilities", () => {
     expect(render({ lastUse: { id: "u" } })).toContain(es.abilities.undo);
   });
 
-  test("quien no puede editar no tiene botones", () => {
+  test("quien no puede editar solo puede plegar la tarjeta", () => {
     const html = render({ canEdit: false, lastUse: { id: "u" } });
     expect(html).toContain("Rayo");
-    expect(html).not.toContain("<button");
+    expect(html.match(/<button[^>]*>/g)).toEqual([expect.stringContaining("aria-expanded")]);
   });
 });
 

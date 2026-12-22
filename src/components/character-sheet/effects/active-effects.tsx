@@ -1,7 +1,11 @@
+"use client";
+
 import { TrashIcon } from "@/components/icons/trash";
 import type { ReactNode } from "react";
 import { es } from "@/i18n/es";
 import type { TempEffect } from "@/lib/sheets/effects";
+import { MagicWandIcon } from "@/components/icons/magic-wand";
+import { FoldCard } from "../fold-card";
 import { NumberBox } from "../sheet-field";
 import { MAX_TEMP_ROUNDS, splitTemps } from "./temp-effects-model";
 
@@ -10,7 +14,7 @@ import { MAX_TEMP_ROUNDS, splitTemps } from "./temp-effects-model";
 
 export type TempPatch = { roundsLeft?: number; isActive?: boolean };
 
-const button = "text-wiki-link text-sm hover:underline disabled:opacity-50";
+const button = "btn btn-sm";
 const iconButton =
   "text-wiki-muted hover:text-wiki-text hover:bg-wiki-hover rounded-wiki p-1 disabled:opacity-40";
 
@@ -26,6 +30,8 @@ export function ActiveEffects({
   onInvalid,
   lineEditor,
   addForm,
+  folded = false,
+  onToggle = () => {},
 }: {
   temps: readonly TempEffect[];
   /** Solo quien juega la ficha (o el GM) toca los temporales; los demás los leen. */
@@ -43,6 +49,8 @@ export function ActiveEffects({
   lineEditor: (temp: TempEffect) => ReactNode;
   /** El formulario de un temporal nuevo. */
   addForm: ReactNode;
+  folded?: boolean;
+  onToggle?: () => void;
 }) {
   const t = es.effects.active;
   const { running, finished } = splitTemps(temps);
@@ -88,14 +96,17 @@ export function ActiveEffects({
     );
 
   return (
-    <section aria-label={t.title} className="flex min-w-0 flex-col gap-1">
-      <h3 className="text-wiki-muted border-wiki-border border-b pb-0.5 text-xs font-semibold tracking-wide uppercase">
-        {t.title}
-      </h3>
+    <FoldCard
+      title={t.title}
+      icon={<MagicWandIcon size={16} aria-hidden />}
+      count={running.length > 0 ? running.length : undefined}
+      folded={folded}
+      onToggle={onToggle}
+    >
       {running.length === 0 ? (
-        <p className="text-wiki-muted text-xs">{t.none}</p>
+        <p className="text-wiki-muted text-[13.5px]">{t.none}</p>
       ) : (
-        <ul className="flex flex-col gap-1">
+        <ul className="flex flex-col gap-1.5">
           {running.map((temp) => (
             <li key={temp.id} className="flex flex-col gap-0.5 text-sm">
               <span className="flex flex-wrap items-center gap-2">
@@ -119,7 +130,7 @@ export function ActiveEffects({
         </ul>
       )}
       {canEdit && (
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-1.5">
           <button type="button" onClick={onAdvance} className={button}>
             {t.advance}
           </button>
@@ -166,6 +177,6 @@ export function ActiveEffects({
           </ul>
         </div>
       )}
-    </section>
+    </FoldCard>
   );
 }

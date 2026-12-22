@@ -21,6 +21,7 @@ import { SwordIcon } from "@/components/icons/sword";
 import { PencilSimpleIcon } from "@/components/icons/pencil-simple";
 import { UserCircleIcon } from "@/components/icons/user-circle";
 import { SidebarSimpleIcon } from "@/components/icons/sidebar-simple";
+import { sheetCard } from "./look";
 import { epithetOf, IdentityChips } from "./identity-chips";
 import { Reminders } from "./reminders";
 import { Portrait } from "./portrait";
@@ -30,9 +31,6 @@ import { showSheetTab } from "./sheet-tabs";
 
 // Lo que siempre está a la vista: identidad, recursos, estados y stats principales. En el celular,
 // al hacer scroll, queda una barra fija con los recursos.
-
-const heroButton =
-  "bg-wiki-panel text-wiki-text hover:bg-wiki-hover rounded-wiki inline-flex h-[34px] items-center gap-[7px] px-3 text-[13.5px] font-semibold whitespace-nowrap";
 
 export function SheetHud({
   worldSlug,
@@ -48,6 +46,7 @@ export function SheetHud({
   main,
   arranging,
   onArrange,
+  compactHead = false,
 }: {
   worldSlug: string;
   sheet: SheetView;
@@ -67,6 +66,8 @@ export function SheetHud({
   /** Se está acomodando la ficha («Editar»). */
   arranging: boolean;
   onArrange: (on: boolean) => void;
+  /** Fuera del Resumen: portada fina, retrato chico y el nombre, sin datos ni subtítulo. */
+  compactHead?: boolean;
 }) {
   const layout = useSheetLayout(sheet.id);
   const fold = (key: string) => ({
@@ -108,6 +109,25 @@ export function SheetHud({
       foldIn={sheet.id}
     />
   );
+
+  // La columna acompaña al bajar. Si es más alta que el panel se detiene en su final, para que lo de abajo se alcance
+  const side = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const node = side.current;
+    const scroller = node?.closest<HTMLElement>(".overflow-y-auto");
+    if (!node || !scroller) return;
+    const place = () =>
+      node.style.setProperty(
+        "--side-top",
+        `${Math.min(12, scroller.clientHeight - node.offsetHeight - 12)}px`,
+      );
+    const observer = new ResizeObserver(place);
+    observer.observe(node);
+    observer.observe(scroller);
+    return () => observer.disconnect();
+  }, []);
+  // En la cabecera chica del celular los botones van solo con su ícono
+  const narrowText = compactHead ? "sr-only pane-md:not-sr-only" : "";
 
   const sideToggle = (
     <button
@@ -151,13 +171,21 @@ export function SheetHud({
           })}
         </div>
       )}
-      <header data-testid="sheet-hero" className="flex flex-col">
+      <header
+        data-testid="sheet-hero"
+        data-compact={compactHead || undefined}
+        className="relative flex flex-col"
+      >
+        {/* La portada llega hasta los bordes del panel (su margen: px-4 en el celular, px-6 en PC) */}
         <div
           aria-hidden
-          className="relative h-[150px] overflow-hidden rounded-t-[var(--wiki-radius-panel)] pane-md:h-[230px]"
+          className={`relative -mx-4 -mt-4 overflow-hidden md:-mx-6 md:mt-0 md:rounded-t-[var(--wiki-radius-panel)] ${
+            compactHead ? "h-16" : "h-[130px] pane-md:h-[190px]"
+          }`}
           style={{
             background:
-              "radial-gradient(ellipse 60% 90% at 62% 0%, color-mix(in srgb, var(--wiki-accent) 26%, transparent), transparent 70%), radial-gradient(ellipse 50% 80% at 15% 10%, color-mix(in srgb, var(--wiki-link) 22%, transparent), transparent 70%), linear-gradient(180deg, var(--wiki-selected), var(--wiki-canvas))",
+              "radial-gradient(ellipse 60% 90% at 62% 0%, color-mix(in srgb, var(--wiki-accent) 26%, transparent), transparent 70%), radial-gradient(ellipse 50% 80% at 15% 10%, color-mix(in srgb, var(--wiki-link) 22%, transparent), transparent 70%), var(--wiki-control)",
+            maskImage: "linear-gradient(180deg, #000 30%, transparent)",
           }}
         >
           {cover && (
@@ -166,13 +194,25 @@ export function SheetHud({
             <img
               src={cover.url}
               alt=""
-              className="absolute inset-0 size-full object-cover object-[center_35%]"
+              className="absolute inset-0 size-full object-cover object-[center_40%]"
             />
           )}
-          <div className="to-wiki-bg absolute inset-0 bg-gradient-to-b from-transparent from-40% via-[color-mix(in_srgb,var(--wiki-bg)_80%,transparent)] via-85%" />
         </div>
+        {imagePicker && !compactHead && (
+          <div className="absolute top-0 right-0 z-[3] md:top-3">
+            <SheetImagePicker
+              worldSlug={worldSlug}
+              data={imagePicker}
+              buttonClass="btn btn-sm bg-wiki-glass-strong"
+            />
+          </div>
+        )}
         <div
-          className={`relative ${revealing ? "z-20" : "z-[2]"} -mt-20 flex flex-col items-start gap-3 px-4 pane-md:-mt-[120px] pane-md:flex-row pane-md:items-end pane-md:gap-6 pane-md:px-7`}
+          className={`relative flex ${revealing ? "z-20" : "z-[2]"} ${
+            compactHead
+              ? "-mt-[34px] items-center gap-3.5"
+              : "-mt-[70px] flex-col items-start gap-2.5 pane-md:-mt-14 pane-md:flex-row pane-md:items-end pane-md:gap-5"
+          }`}
         >
           <Portrait
             worldId={sheet.worldId}
@@ -184,12 +224,15 @@ export function SheetHud({
             }
             name={sheet.character.name}
             image={portrait}
+            compact={compactHead}
             canEdit={
               context.canEdit && (sheet.kind !== "character" || sheet.participationId !== null)
             }
           />
-          <div className="flex min-w-0 flex-1 flex-col pb-1">
-            <p className="text-wiki-muted mb-1 flex items-center gap-2 text-[13.5px]">
+          <div className={`flex min-w-0 flex-1 flex-col ${compactHead ? "" : "pb-1"}`}>
+            <p
+              className={`text-wiki-muted flex flex-wrap items-center gap-1.5 text-[13.5px] ${compactHead ? "" : "mb-1"}`}
+            >
               <UserCircleIcon size={18} aria-hidden />
               {sheet.kind === "character"
                 ? es.sheets.hero.player
@@ -197,7 +240,7 @@ export function SheetHud({
               {sheet.mini && (
                 <span
                   data-testid="mini-subtitle"
-                  className="border-wiki-border rounded-full border px-2 py-px text-xs"
+                  className="border-wiki-glass-line bg-wiki-control rounded-full border px-2 py-px text-xs font-semibold"
                 >
                   {sheet.kind === "model"
                     ? es.minis.hud.model
@@ -207,15 +250,21 @@ export function SheetHud({
                 </span>
               )}
             </p>
-            <h1 className="font-display text-wiki-title text-[30px] leading-[1.05] font-bold break-words pane-md:text-[38px]">
+            <h1
+              className={`font-display text-wiki-title leading-[1.1] font-bold break-words ${
+                compactHead ? "text-2xl pane-md:text-[28px]" : "text-[30px] pane-md:text-[34px]"
+              }`}
+            >
               {sheet.character.name}
             </h1>
-            {epithet && (
-              <p className="font-display text-wiki-link mt-1.5 text-lg italic">{epithet}</p>
+            {epithet && !compactHead && (
+              <p className="font-display text-wiki-soft mt-0.5 text-lg leading-snug italic">
+                {epithet}
+              </p>
             )}
-            <div className="mt-3">
-              {identity &&
-                (editingIdentity ? (
+            {identity && !compactHead && (
+              <div className="mt-2.5">
+                {editingIdentity ? (
                   <SheetModuleView
                     module={identity}
                     fields={fieldsOf(identity.id)}
@@ -228,82 +277,80 @@ export function SheetHud({
                     context={context}
                     playerName={sheet.kind === "character" ? sheet.character.playerName : null}
                   />
-                ))}
-            </div>
-            <div className="mt-3 flex flex-wrap justify-end gap-1.5">
-              {context.isGm && context.canEdit && (
-                <span className="relative">
-                  <button
-                    type="button"
-                    aria-expanded={revealing}
-                    onClick={() => setRevealing(!revealing)}
-                    className={`${heroButton} text-wiki-accent aria-expanded:bg-wiki-selected`}
-                  >
-                    <EyeIcon size={18} aria-hidden />
-                    {es.sheets.hero.reveal}
-                  </button>
-                  {revealing && (
-                    <div
-                      role="dialog"
-                      aria-label={es.sheets.hero.revealTitle}
-                      className="bg-wiki-canvas border-wiki-border rounded-wiki absolute top-full right-0 z-30 mt-1.5 flex w-64 flex-col gap-1 border p-3 shadow-xl"
-                    >
-                      <p className="text-wiki-muted mb-1 text-xs">{es.sheets.hero.revealHint}</p>
-                      {modules
-                        .filter((module) => module.key !== "identidad")
-                        .map((module) => (
-                          <label
-                            key={module.id}
-                            className="hover:bg-wiki-hover rounded-wiki flex items-center gap-2 px-1.5 py-1 text-sm"
-                          >
-                            <input
-                              type="checkbox"
-                              checked={module.isPublic}
-                              onChange={(event) =>
-                                context.onPublic(module.id, event.target.checked)
-                              }
-                            />
-                            {module.label}
-                          </label>
-                        ))}
-                    </div>
-                  )}
-                </span>
-              )}
-              {imagePicker && (
-                <SheetImagePicker
-                  worldSlug={worldSlug}
-                  data={imagePicker}
-                  buttonClass={heroButton}
-                />
-              )}
-              {context.canEdit && (
+                )}
+              </div>
+            )}
+          </div>
+          <div
+            className={`flex shrink-0 gap-1.5 ${compactHead ? "self-center" : "self-end pane-md:pb-1.5"}`}
+          >
+            {context.isGm && context.canEdit && (
+              <span className="relative">
                 <button
                   type="button"
-                  aria-pressed={arranging}
-                  title={es.sheets.hero.editHint}
-                  onClick={() => onArrange(!arranging)}
-                  className={`${heroButton} aria-pressed:bg-wiki-selected`}
+                  aria-expanded={revealing}
+                  onClick={() => setRevealing(!revealing)}
+                  title={es.sheets.hero.revealTitle}
+                  className="btn btn-gm"
                 >
-                  <PencilSimpleIcon size={18} aria-hidden />
-                  {arranging ? es.sheets.hero.done : es.sheets.hero.edit}
+                  <EyeIcon size={18} aria-hidden />
+                  <span className={narrowText}>{es.sheets.hero.reveal}</span>
                 </button>
-              )}
-            </div>
+                {revealing && (
+                  <div
+                    role="dialog"
+                    aria-label={es.sheets.hero.revealTitle}
+                    className="wiki-float absolute top-full right-0 z-30 mt-1.5 flex w-64 flex-col gap-1 p-3"
+                  >
+                    <p className="text-wiki-muted mb-1 text-xs">{es.sheets.hero.revealHint}</p>
+                    {modules
+                      .filter((module) => module.key !== "identidad")
+                      .map((module) => (
+                        <label
+                          key={module.id}
+                          className="hover:bg-wiki-hover rounded-wiki flex items-center gap-2 px-1.5 py-1 text-sm"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={module.isPublic}
+                            onChange={(event) => context.onPublic(module.id, event.target.checked)}
+                          />
+                          {module.label}
+                        </label>
+                      ))}
+                  </div>
+                )}
+              </span>
+            )}
+            {context.canEdit && (
+              <button
+                type="button"
+                aria-pressed={arranging}
+                title={es.sheets.hero.editHint}
+                onClick={() => onArrange(!arranging)}
+                className="btn aria-pressed:bg-wiki-selected"
+              >
+                <PencilSimpleIcon size={18} aria-hidden />
+                <span className={narrowText}>
+                  {arranging ? es.sheets.hero.done : es.sheets.hero.edit}
+                </span>
+              </button>
+            )}
           </div>
         </div>
       </header>
-      <div className="mt-2 grid items-start gap-3.5 pane-lg:mt-4 pane-lg:grid-cols-[auto_minmax(0,1fr)] pane-lg:gap-5">
+      <div className="grid items-start gap-3.5 pane-lg:grid-cols-[auto_minmax(0,1fr)] pane-lg:gap-4">
         <aside
+          ref={side}
           data-testid="sheet-hud"
           aria-label={es.sheets.layout.now}
-          className={`flex min-w-0 flex-col gap-2.5 ${layout.sideCollapsed ? "" : "pane-lg:w-[300px]"}`}
+          className={`flex min-w-0 flex-col gap-2.5 ${layout.sideCollapsed ? "" : "pane-lg:w-[272px]"} pane-lg:sticky pane-lg:top-[var(--side-top,12px)]`}
         >
           <div ref={end} aria-hidden className="h-px" />
           {layout.sideCollapsed ? (
             <nav
               aria-label={es.sheets.layout.collapsedBar}
-              className="border-wiki-border bg-wiki-canvas rounded-wiki flex flex-wrap items-center gap-2 border p-1.5 pane-lg:w-16 pane-lg:flex-col"
+              className={`${sheetCard} flex flex-wrap items-center gap-1 p-1.5 pane-lg:w-14 pane-lg:flex-col`}
             >
               {sideToggle}
               {resources.map((field) => {
@@ -314,7 +361,7 @@ export function SheetHud({
                     type="button"
                     onClick={layout.toggleSide}
                     title={field.label}
-                    className="hover:bg-wiki-hover rounded-wiki flex flex-col items-center px-1.5 text-xs tabular-nums"
+                    className="hover:bg-wiki-hover flex min-h-11 flex-col items-center justify-center rounded-[10px] px-1 text-xs font-bold tabular-nums"
                   >
                     <span className="text-wiki-muted max-w-12 truncate">{field.label}</span>
                     {display.kind === "value" ? (
@@ -333,11 +380,9 @@ export function SheetHud({
                 aria-expanded={nowOpen}
                 title={nowOpen ? es.sheets.hero.hideNow : es.sheets.hero.showNow}
                 onClick={() => setNowOpen(!nowOpen)}
-                className="bg-wiki-canvas flex items-center gap-3 rounded-[var(--wiki-radius-panel)] px-3 py-2 text-sm pane-lg:hidden"
+                className={`${sheetCard} flex min-h-11 flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-2 text-left text-sm pane-lg:hidden`}
               >
-                <span className="text-wiki-muted text-[11px] font-bold tracking-[.09em] uppercase">
-                  {es.sheets.layout.now}
-                </span>
+                <span className="t-label">{es.sheets.layout.now}</span>
                 {resources.map((field) => {
                   const display = fieldDisplay(field, context.variables);
                   return (
@@ -352,28 +397,14 @@ export function SheetHud({
                   className={`text-wiki-muted ml-auto transition-transform ${nowOpen ? "rotate-180" : ""}`}
                 />
               </button>
-              <div className="hidden items-center justify-between pane-lg:flex">
-                <span className="text-wiki-muted px-0.5 text-[11px] font-bold tracking-[.09em] uppercase">
-                  {es.sheets.layout.now}
-                </span>
+              <div className="hidden h-8 items-center justify-between pane-lg:flex">
+                <span className="t-label px-0.5">{es.sheets.layout.now}</span>
                 {sideToggle}
               </div>
               <div className={`${nowOpen ? "flex" : "hidden"} flex-col gap-2.5 pane-lg:flex`}>
                 {vitals.map(moduleView)}
-                {equipped.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => showSheetTab(sheet.id, "inventario")}
-                    className="bg-wiki-canvas hover:bg-wiki-hover flex items-center gap-2 rounded-[var(--wiki-radius-panel)] px-3 py-2.5 text-sm"
-                  >
-                    <SwordIcon size={16} aria-hidden />
-                    <span className="flex-1 text-left font-semibold">{es.inventory.gearLink}</span>
-                    <span className="text-wiki-muted text-xs">
-                      {es.inventory.gearCount(equipped.length)}
-                    </span>
-                    <CaretRightIcon size={14} aria-hidden className="text-wiki-muted" />
-                  </button>
-                )}
+                <ActiveEffectsZone worldSlug={worldSlug} sheetId={sheet.id} context={context} />
+                {favorites}
                 {sheet.kind === "character" && (
                   <Reminders
                     worldSlug={worldSlug}
@@ -382,8 +413,20 @@ export function SheetHud({
                     {...fold("side:reminders")}
                   />
                 )}
-                {favorites}
-                <ActiveEffectsZone worldSlug={worldSlug} sheetId={sheet.id} context={context} />
+                {equipped.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => showSheetTab(sheet.id, "inventario")}
+                    className={`${sheetCard} hover:border-wiki-glass-line-strong flex min-h-11 items-center gap-2 px-3.5 text-[13.5px]`}
+                  >
+                    <SwordIcon size={16} aria-hidden />
+                    <span className="flex-1 text-left font-bold">{es.inventory.gearLink}</span>
+                    <span className="text-wiki-muted text-xs font-semibold">
+                      {es.inventory.gearCount(equipped.length)}
+                    </span>
+                    <CaretRightIcon size={14} aria-hidden className="text-wiki-muted" />
+                  </button>
+                )}
               </div>
             </>
           )}
