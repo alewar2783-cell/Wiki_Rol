@@ -55,10 +55,39 @@ test("El GM cambia todo desde la cabecera y un jugador no recibe ningún control
   await expect(visibility(gm)).toHaveText("Oculta");
 
   // Ícono e imagen, sin bajar al pie
+  // La galería: se busca en español y se elige con el teclado; al guardar se cierra
   await openPageMenu(gm, "Cambiar el ícono");
-  await gm.getByLabel("Emoji", { exact: true }).filter({ visible: true }).fill("★");
-  await gm.getByRole("button", { name: "Poner emoji" }).click();
+  const icons = gm.getByRole("dialog", { name: "Ícono de la página" });
+  await icons.getByRole("searchbox", { name: "Buscar un ícono" }).fill("montana");
+  await expect(icons.getByRole("button", { name: "Montaña" })).toBeVisible();
+  await expect(icons.getByRole("button", { name: "Espada" })).toHaveCount(0);
+  await icons.getByRole("searchbox").fill("arma");
+  await gm.keyboard.press("Tab");
+  await expect(icons.getByRole("button", { name: "Espada" })).toBeFocused();
+  await gm.keyboard.press("ArrowRight");
+  await expect(icons.getByRole("button", { name: "Hacha" })).toBeFocused();
+  await gm.keyboard.press("Enter");
+  await expect(icons).toBeHidden();
+  const header = shown(gm).locator("header");
+  await expect(header.locator('[data-page-icon="hacha"]')).toBeVisible();
+  // El dibujo compartido existe y trae esa clave
+  const href = await header.locator('[data-page-icon="hacha"] use').getAttribute("href");
+  const sprite = await gm.request.get(href!.split("#")[0]!);
+  expect(sprite.headers()["cache-control"]).toContain("immutable");
+  expect(await sprite.text()).toContain('id="hacha"');
+  // El emoji sigue estando, detrás de «Más»
+  await openPageMenu(gm, "Cambiar el ícono");
+  await expect(icons.getByRole("button", { name: "Hacha" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await icons.getByText("Más: usar un emoji").click();
+  await icons.getByLabel("Emoji", { exact: true }).fill("★");
+  await icons.getByRole("button", { name: "Poner emoji" }).click();
   await expect(shown(gm).getByRole("button", { name: "Cambiar el ícono" })).toHaveText("★");
+  await openPageMenu(gm, "Cambiar el ícono");
+  await icons.getByRole("button", { name: "Hacha" }).click();
+  await expect(header.locator('[data-page-icon="hacha"]')).toBeVisible();
   await openPageMenu(gm, "Imagen de la página");
   const image = gm.getByRole("dialog", { name: "Imagen de la página" });
   await image.locator('input[type="file"]').setInputFiles(mapFile());
@@ -97,7 +126,7 @@ test("El GM cambia todo desde la cabecera y un jugador no recibe ningún control
   await expect(visibility(gm)).toHaveText("Revelada a algunos");
   await ana.goto(link);
   await expect(shown(ana).getByRole("heading", { level: 1 })).toHaveText(`${title} viejo`);
-  await expect(shown(ana).locator("header").getByText("★")).toBeVisible();
+  await expect(shown(ana).locator('header [data-page-icon="hacha"]')).toBeVisible();
   await expectNoControls(ana);
 
   // El GM con «Ver como…» tampoco los tiene

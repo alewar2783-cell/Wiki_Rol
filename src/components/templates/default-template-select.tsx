@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { es } from "@/i18n/es";
+import { iconPrefix } from "@/lib/theme/page-icon";
 import { setDefaultTemplate } from "@/server/actions/templates";
 
 // Herramientas del GM en una colección: con qué plantilla nacen sus entradas nuevas (TPL-04).
@@ -33,7 +34,7 @@ export function DefaultTemplateSelect({
         <option value="">{es.templates.none}</option>
         {templates.map((template) => (
           <option key={template.id} value={template.id}>
-            {template.icon ? `${template.icon} ` : ""}
+            {iconPrefix(template.icon)}
             {template.name}
           </option>
         ))}

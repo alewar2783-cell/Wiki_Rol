@@ -3,7 +3,7 @@
 import type cytoscape from "cytoscape";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { es } from "@/i18n/es";
-import { collectionColors, edgeStyle } from "@/lib/graph/style";
+import { collectionColors, edgeStyle, type NodeIconArt } from "@/lib/graph/style";
 import { pinnedAfterFailure, savedPositions } from "@/lib/graph/pins";
 import { toElements } from "@/lib/graph/elements";
 import type { GraphData, GraphEdgeKind } from "@/lib/graph/types";
@@ -224,6 +224,8 @@ function GraphCanvasView({
   const containerRef = useRef<HTMLDivElement>(null);
   const [cy, setCy] = useState<cytoscape.Core | null>(null);
   const themeRef = useRef<GraphTheme | null>(null);
+  // Los trazos de la galería de íconos: llegan junto con Cytoscape
+  const iconPaths = useRef<NodeIconArt["paths"] | null>(null);
   // El nodo fijado que está seleccionado (para el botón «Soltar»)
   const [selectedPinned, setSelectedPinned] = useState<{ id: string; title: string } | null>(null);
   // Cómo estaba el lienzo la última vez que se armó: si no cambió nada estructural no se vuelve a acomodar
@@ -283,13 +285,18 @@ function GraphCanvasView({
     void (async () => {
       let modules;
       try {
-        modules = await Promise.all([import("cytoscape"), import("cytoscape-fcose")]);
+        modules = await Promise.all([
+          import("cytoscape"),
+          import("cytoscape-fcose"),
+          import("@/lib/theme/page-icon-art"),
+        ]);
       } catch {
         // Sin las librerías no hay lienzo: queda marcado para quien lo observe
         if (!cancelled && containerRef.current) containerRef.current.dataset.graphReady = "error";
         return;
       }
-      const [{ default: cytoscapeLib }, { default: fcose }] = modules;
+      const [{ default: cytoscapeLib }, { default: fcose }, { PAGE_ICON_ART }] = modules;
+      iconPaths.current = PAGE_ICON_ART;
       if (cancelled || !containerRef.current) return;
       if (!fcoseRegistered) {
         cytoscapeLib.use(fcose);
@@ -322,13 +329,18 @@ function GraphCanvasView({
       const { nodes } = toElements(current, {
         enabledKinds: kinds,
         worldSlug: slug,
+        // El ícono va del color del fondo: todo color de nodo contrasta con él
+        iconArt: iconPaths.current ? { paths: iconPaths.current, ink: theme.bg } : undefined,
         colors,
         fallbackColor: theme.muted,
       });
       cy.batch(() => {
         for (const node of nodes) {
           const id = node.data.id;
-          if (id) cy.getElementById(id).data("color", node.data.color);
+          if (!id) continue;
+          const element = cy.getElementById(id);
+          element.data("color", node.data.color);
+          if (node.data.icon) element.data("icon", node.data.icon);
         }
       });
     };
@@ -350,6 +362,7 @@ function GraphCanvasView({
     const { nodes, edges } = toElements(data, {
       enabledKinds,
       worldSlug,
+      iconArt: iconPaths.current ? { paths: iconPaths.current, ink: theme.bg } : undefined,
       colors,
       fallbackColor: theme.muted,
     });

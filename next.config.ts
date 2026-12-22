@@ -19,6 +19,11 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        // Los íconos de página: la dirección lleva la huella del contenido (?v=), así que se guardan para siempre
+        source: "/iconos-pagina.svg",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
         // El navegador siempre revisa si hay un service worker nuevo
         source: "/sw.js",
         headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }],

@@ -339,7 +339,7 @@ async function PageContent({
     (child) => !collectionId || child.collectionId !== collectionId,
   );
   const pageIcon = hasPageIcon(page.icon) ? (
-    <span className="grid shrink-0 place-items-center text-[28px] leading-none">
+    <span className="text-wiki-decor grid shrink-0 place-items-center text-[28px] leading-none">
       <PageIconView icon={page.icon} worldSlug={world.slug} size="36px" />
     </span>
   ) : journal ? (

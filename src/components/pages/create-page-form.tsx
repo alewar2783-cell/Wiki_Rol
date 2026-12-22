@@ -4,6 +4,7 @@ import { XIcon } from "@/components/icons/x";
 import { PlusIcon } from "@/components/icons/plus";
 import { useActionState, useState } from "react";
 import { es } from "@/i18n/es";
+import { iconPrefix } from "@/lib/theme/page-icon";
 import { createPage } from "@/server/actions/pages";
 import type { FormState } from "@/server/actions/worlds";
 
@@ -75,7 +76,7 @@ export function CreatePageForm({
             <option value="">{es.templates.blank}</option>
             {templates.map((template) => (
               <option key={template.id} value={template.id}>
-                {template.icon ? `${template.icon} ` : ""}
+                {iconPrefix(template.icon)}
                 {template.name}
               </option>
             ))}
