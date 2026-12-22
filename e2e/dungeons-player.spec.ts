@@ -412,10 +412,10 @@ test("Vista de jugador: Bruno con Tork ve lo mismo que Ana, con Kael (otra parti
     await bruno.goto("/w/eldoria");
     await playAs(bruno, "Tork · Los Lobos");
     await bruno.goto("/w/eldoria");
-    // (un jugador no tiene apartado propio: las mazmorras van en «Aventura»)
+    // (el apartado sale solo porque su partida ya tiene algo revelado)
     const list = bruno.getByRole("complementary", { name: "Navegación" });
     await bruno.waitForLoadState("networkidle");
-    await openSection(bruno, "Aventura");
+    await openSection(bruno, "Mazmorras");
     await expect(list.getByRole("link", { name: /^Cripta de prueba/ })).toBeVisible();
     await expect(list.locator('a[href*="/mazmorras/"]')).toHaveCount(1);
     await bruno.goto(SEED_DUNGEON);
@@ -431,7 +431,7 @@ test("Vista de jugador: Bruno con Tork ve lo mismo que Ana, con Kael (otra parti
     await bruno.goto("/w/eldoria");
     await expect(bruno.getByRole("heading", { name: "Eldoria", level: 1 })).toBeVisible();
     await bruno.waitForLoadState("networkidle");
-    await openSection(bruno, "Aventura");
+    await openSection(bruno, "Mundo");
     // (primero algo que sí está, para que los «no» signifiquen algo)
     await expect(list.getByRole("link", { name: "Mapas", exact: true })).toBeVisible();
     await expect(list.locator('a[href*="/mazmorras"]')).toHaveCount(0);
