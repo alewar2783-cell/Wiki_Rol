@@ -133,7 +133,7 @@ async function applyDefaultTemplate(gm: Page, row: ReturnType<Page["getByRole"]>
   const dialog = row.getByRole("group", { name: /^Aplicar / });
   await dialog.getByRole("button", { name: "Ver qué cambia" }).click();
   await dialog.getByRole("button", { name: /^Aplicar a \d+ fichas?$/ }).click();
-  await expect(dialog.getByText("Listo: el molde ya está aplicado.")).toBeVisible();
+  await expect(dialog.getByText("Listo: la plantilla ya está aplicada.")).toBeVisible();
 }
 
 test.describe.configure({ mode: "serial" });
@@ -240,7 +240,7 @@ test("3 y 4. el límite de un espacio bloquea, el GM lo sube y aplicar el molde 
   const anillo = `Anillo ${run}`;
   await gm.goto("/w/eldoria/ajustes?s=moldes");
   await gm.waitForLoadState("networkidle");
-  const row = gm.getByRole("listitem").filter({ hasText: "Predeterminado" }).first();
+  const row = gm.getByRole("listitem").filter({ hasText: "Predeterminada" }).first();
   await row.getByRole("button", { name: /^Editar / }).click();
 
   const economy = row.getByRole("region", { name: "Módulo Economía" });
@@ -272,13 +272,13 @@ test("3 y 4. el límite de un espacio bloquea, el GM lo sube y aplicar el molde 
   await types.fill(`${await types.inputValue()}\n${kind}`);
   await types.blur();
 
-  await row.getByRole("button", { name: "Guardar molde" }).click();
+  await row.getByRole("button", { name: "Guardar plantilla" }).click();
   await expect(row.getByText("Guardado. Las fichas no cambian")).toBeVisible();
   await gm.goto("/w/eldoria/ajustes?s=moldes");
   await gm.waitForLoadState("networkidle");
   await applyDefaultTemplate(
     gm,
-    gm.getByRole("listitem").filter({ hasText: "Predeterminado" }).first(),
+    gm.getByRole("listitem").filter({ hasText: "Predeterminada" }).first(),
   );
 
   await openInventory(ana, lyra);
@@ -799,7 +799,7 @@ test("mover una moneda en el molde no le cambia el valor a otra", async ({ page 
   await signIn(page, "gm@wiki.local");
   await page.goto("/w/eldoria/ajustes?s=moldes");
   await page.waitForLoadState("networkidle");
-  const row = page.getByRole("listitem").filter({ hasText: "Predeterminado" }).first();
+  const row = page.getByRole("listitem").filter({ hasText: "Predeterminada" }).first();
   await row.getByRole("button", { name: /^Editar / }).click();
   const economy = row.getByRole("region", { name: "Módulo Economía" });
   await expect(economy.getByLabel("Valor de Cobre", { exact: true })).toHaveValue("1");
@@ -823,7 +823,7 @@ test("mover una moneda en el molde no le cambia el valor a otra", async ({ page 
   await plata.fill("0");
   await plata.blur();
   await expect(plata).toHaveValue("0");
-  await row.getByRole("button", { name: "Guardar molde" }).click();
+  await row.getByRole("button", { name: "Guardar plantilla" }).click();
   await expect(economy.getByRole("alert")).toBeVisible();
   await expect(row.getByText("Guardado. Las fichas no cambian")).toHaveCount(0);
 });

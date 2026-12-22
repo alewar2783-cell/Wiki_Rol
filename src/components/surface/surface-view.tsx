@@ -49,6 +49,7 @@ import {
   panBy,
   pinchView,
   revealRect,
+  dropPoint,
   screenToWorld,
   wheelFactor,
   zoomAt,
@@ -136,6 +137,7 @@ export function SurfaceView<N extends SurfaceNode, E extends SurfaceEdge>({
   const [history, setHistory] = useState(emptyHistory);
   const [chosenRelation, setRelation] = useState<RelationId | null>(null);
   const [message, setMessage] = useState("");
+  const [dropping, setDropping] = useState(false);
 
   const stageRef = useRef<HTMLDivElement | null>(null);
   const pointers = useRef(new Map<number, Point>());
@@ -595,15 +597,21 @@ export function SurfaceView<N extends SurfaceNode, E extends SurfaceEdge>({
   function dragOver(event: DragEvent) {
     if (!acceptsDrop || !event.dataTransfer.types.includes(CARD_DRAG_TYPE)) return;
     event.preventDefault();
+    if (!dropping) setDropping(true);
+  }
+  function dragLeave(event: DragEvent) {
+    // relatedTarget: a dónde pasa el cursor (null fuera de la ventana)
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDropping(false);
   }
   function drop(event: DragEvent) {
+    setDropping(false);
     if (!acceptsDrop || !event.dataTransfer.types.includes(CARD_DRAG_TYPE)) return;
     event.preventDefault();
     const address = event.dataTransfer.getData(CARD_DRAG_TYPE);
     if (!isCardAddress(address)) return;
-    const at = screenToWorld(view, localPoint(event));
+    const at = dropPoint(view, localPoint(event), DEFAULT_SIZE);
     freeze();
-    onDropCard!(address, { x: Math.round(at.x), y: Math.round(at.y) });
+    onDropCard!(address, at);
   }
 
   return (
@@ -629,13 +637,16 @@ export function SurfaceView<N extends SurfaceNode, E extends SurfaceEdge>({
           role="application"
           aria-label={t.region}
           tabIndex={0}
-          className="absolute inset-0 cursor-grab touch-none overflow-clip"
+          className={`absolute inset-0 cursor-grab touch-none overflow-clip ${
+            dropping ? "ring-wiki-accent ring-2 ring-inset" : ""
+          }`}
           onPointerDown={pointerDown}
           onPointerMove={pointerMove}
           onPointerUp={pointerUp}
           onPointerCancel={pointerUp}
           onFocus={focused}
           onDragOver={dragOver}
+          onDragLeave={dragLeave}
           onDrop={drop}
         >
           <div

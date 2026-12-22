@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 import { es } from "@/i18n/es";
+import { auditTables } from "@/i18n/es-gm";
 import { sessionName } from "@/lib/dice/log";
 import { auditChanges } from "@/lib/sessions/report";
 import { type AuditFilters, getAuditLog, listWorldSessions } from "@/server/queries/sessions";
@@ -187,8 +188,7 @@ async function AuditContent({
                 <p className="flex flex-wrap items-baseline gap-x-2">
                   <strong>{entry.actor ?? es.audit.system}</strong>
                   <span>
-                    {es.audit.ops[entry.op] ?? entry.op}{" "}
-                    {es.audit.tables[entry.table] ?? entry.table}
+                    {es.audit.ops[entry.op] ?? entry.op} {auditTables[entry.table] ?? entry.table}
                   </span>
                   {entry.pageId && entry.pageTitle && (
                     <Link

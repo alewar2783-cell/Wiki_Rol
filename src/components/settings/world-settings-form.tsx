@@ -3,10 +3,12 @@
 import { useActionState } from "react";
 import { es } from "@/i18n/es";
 import { updateWorld } from "@/server/actions/settings";
+import { settingsInput } from "./parts";
 import type { FormState } from "@/server/actions/worlds";
 
 const initialState: FormState = { error: null };
-const inputClass = "border-wiki-border bg-wiki-bg rounded-wiki border px-2 py-1 text-sm";
+const labelClass = "text-wiki-soft flex flex-col gap-1.5 text-[12.5px] font-semibold";
+const inputClass = `${settingsInput} text-wiki-text font-normal`;
 
 // Nombre y descripción del mundo (GM). Con `id`, el botón de guardar es el del pie del popup de Ajustes
 // (`<button form={id}>`) y acá no se dibuja ninguno.
@@ -26,11 +28,11 @@ export function WorldSettingsForm({
   return (
     <form id={id} action={formAction} className="flex flex-col gap-3">
       <input type="hidden" name="worldId" value={worldId} />
-      <label className="flex flex-col gap-1 text-sm">
+      <label className={labelClass}>
         {es.settings.nameLabel}
         <input name="name" required maxLength={80} defaultValue={name} className={inputClass} />
       </label>
-      <label className="flex flex-col gap-1 text-sm">
+      <label className={labelClass}>
         {es.settings.descriptionLabel}
         <textarea
           name="description"
@@ -41,7 +43,9 @@ export function WorldSettingsForm({
         />
       </label>
       {id ? (
-        state.error && <p className="text-wiki-danger text-sm">{state.error}</p>
+        <p aria-live="polite" className={state.error ? "text-wiki-danger text-sm" : "sr-only"}>
+          {pending ? es.settings.saving : state.error}
+        </p>
       ) : (
         <div className="flex items-center gap-3">
           <button

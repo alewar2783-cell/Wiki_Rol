@@ -158,22 +158,34 @@ export async function sheetHref(page: Page, character: string): Promise<string> 
   return href;
 }
 
+/** Ajustes → Campañas con Los Lobos abierta (cada partida se despliega tocando su renglón). Devuelve la ventana. */
+export async function openLobosSettings(gm: Page): Promise<Locator> {
+  await gm.goto("/w/eldoria/ajustes?s=campanas");
+  await gm.waitForLoadState("networkidle");
+  const dialog = gm.getByRole("dialog", { name: /^Ajustes del mundo/ });
+  const row = dialog.getByRole("button", { name: /^Los Lobos/ });
+  if ((await row.getAttribute("aria-expanded")) === "false") await row.click();
+  return dialog;
+}
+
 /**
  * La dirección de la ficha de un personaje de Los Lobos, vista por el GM en Ajustes → Campañas (un popup, fuera de `main`).
  * Si todavía no tiene ficha, la crea.
  */
 export async function lobosSheetHref(gm: Page, character: string): Promise<string> {
-  await gm.goto("/w/eldoria/ajustes?s=campanas");
-  await gm.waitForLoadState("networkidle");
-  const lobos = gm
-    .getByRole("dialog", { name: /^Ajustes del mundo/ })
+  const dialog = await openLobosSettings(gm);
+  const lobos = dialog
     .locator("div")
     .filter({ has: gm.getByText("Los Lobos", { exact: true }) })
     .filter({ has: gm.getByRole("list") })
     .last();
   const row = lobos.getByRole("listitem").filter({ hasText: character }).first();
-  const create = row.getByRole("button", { name: /Crear ficha/ });
-  if (await create.isVisible()) await create.click();
+  await expect(row).toBeVisible();
+  if (!(await row.getByRole("link", { name: "Ficha", exact: true }).isVisible())) {
+    // (crear la ficha está dentro del personaje, que también se despliega)
+    await row.getByRole("button", { expanded: false }).first().click();
+    await row.getByRole("button", { name: /Crear ficha/ }).click();
+  }
   const link = row.getByRole("link", { name: "Ficha", exact: true });
   await expect(link).toBeVisible({ timeout: 15_000 });
   const href = await link.getAttribute("href");
@@ -444,16 +456,26 @@ export async function openStats(page: Page) {
   await expect(page.getByRole("tabpanel", { name: "Estadísticas" })).toBeVisible();
 }
 
-/** Abre una ventanita de la cabecera de la página (GM): «Más ajustes», «Compartir», «Imagen de la página»… */
+/** Abre una ventanita del GM en la página: «Cambiar el ícono», «Compartir», «Imagen de la página»… */
 export async function openPageMenu(gm: Page, name: string | RegExp) {
   const button = shown(gm).getByRole("button", { name }).first();
   await button.click();
   await expect(button).toHaveAttribute("aria-expanded", "true");
 }
 
-/** Despliega las «Herramientas del GM» del pie de la página: siempre arrancan cerradas. */
-export async function openGmTools(gm: Page) {
-  await shown(gm).locator("summary", { hasText: "Herramientas del GM" }).click();
+/**
+ * Abre el cajón «Herramientas del GM» de la cápsula de la página (siempre arranca cerrado) y, si se pide, una de sus filas:
+ * «Renombrar», «Mover», «Ámbito»… Lo que está en «Más» no tiene fila. Devuelve el cajón.
+ */
+export async function openGmTools(gm: Page, row?: string): Promise<Locator> {
+  await openPageMenu(gm, "Herramientas del GM");
+  const drawer = shown(gm).getByRole("dialog", { name: /^Página · / });
+  if (row)
+    await drawer
+      .locator("summary")
+      .filter({ has: gm.getByText(row, { exact: true }) })
+      .click();
+  return drawer;
 }
 
 /** Con el ojito de la cabecera, revela la página a Los Lobos (la partida en curso). */

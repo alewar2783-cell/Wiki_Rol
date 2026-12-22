@@ -1,7 +1,7 @@
 "use client";
 
-import { PlusIcon } from "@/components/icons/plus";
-import { useActionState, useEffect, useRef } from "react";
+import { type ReactNode, useActionState, useEffect, useRef } from "react";
+import { settingsInput } from "@/components/settings/parts";
 import { es } from "@/i18n/es";
 import type { FormState } from "@/server/actions/worlds";
 
@@ -12,13 +12,20 @@ type InlineCreateFormProps = {
   hidden: Record<string, string>;
   label: string;
   placeholder: string;
+  /** Un campo más junto al nombre (en qué campaña va la partida). */
+  children?: ReactNode;
 };
 
 const initialState: FormState = { error: null };
 
-// Formulario de una línea "nombre + Añadir", para que el GM cree campañas y partidas
-// sin salir de la portada del mundo.
-export function InlineCreateForm({ action, hidden, label, placeholder }: InlineCreateFormProps) {
+// Formulario de una línea «nombre + Añadir», para que el GM cree campañas y partidas en Ajustes.
+export function InlineCreateForm({
+  action,
+  hidden,
+  label,
+  placeholder,
+  children,
+}: InlineCreateFormProps) {
   const [state, formAction, pending] = useActionState(action, initialState);
   const formRef = useRef<HTMLFormElement>(null);
   // Un segundo envío (doble clic, Enter repetido) no crea otra cosa mientras la primera sigue en marcha
@@ -42,22 +49,19 @@ export function InlineCreateForm({ action, hidden, label, placeholder }: InlineC
       {Object.entries(hidden).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <input
           name="name"
           required
           maxLength={120}
           aria-label={label}
           placeholder={placeholder}
-          className="border-wiki-border bg-wiki-bg rounded-wiki placeholder:text-wiki-muted min-w-0 flex-1 border px-3 py-1.5 text-sm"
+          className={`${settingsInput} min-w-[min(12rem,100%)] flex-1`}
+          autoFocus
         />
-        <button
-          type="submit"
-          disabled={pending}
-          className="border-wiki-accent text-wiki-accent rounded-wiki hover:bg-wiki-panel flex items-center gap-1 border px-3 py-1.5 text-sm font-bold disabled:opacity-60"
-        >
-          <PlusIcon size={14} />
-          {pending ? es.worlds.adding : label}
+        {children}
+        <button type="submit" disabled={pending} className="btn btn-sm btn-primary">
+          {pending ? es.worlds.adding : es.worlds.add}
         </button>
       </div>
       {state.done && !pending && (

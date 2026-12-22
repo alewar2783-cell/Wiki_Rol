@@ -2,8 +2,12 @@
 
 import { useRouter } from "@/components/panels/panel-context";
 import { useState, useTransition } from "react";
+import { LightningIcon } from "@/components/icons/lightning";
 import { es } from "@/i18n/es";
 import { setAbilityUsePolicy } from "@/server/actions/abilities";
+import { Row } from "./parts";
+
+const t = es.abilities.policy;
 
 // «Si no alcanza el costo»: avisar y dejar usar (si la barra puede quedar en negativo) o bloquear siempre.
 export function AbilityPolicySetting({
@@ -16,31 +20,38 @@ export function AbilityPolicySetting({
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [busy, startTransition] = useTransition();
-  const t = es.abilities.policy;
+  const choose = (policy: "warn" | "block") => {
+    if (policy === value) return;
+    setError(null);
+    startTransition(async () => {
+      const outcome = await setAbilityUsePolicy({ worldSlug, policy });
+      if (outcome.ok) router.refresh();
+      else setError(outcome.error);
+    });
+  };
   return (
-    <div className="flex flex-col gap-1 text-sm">
-      <label className="flex flex-col gap-0.5">
-        {t.label}
-        <select
+    <div className="flex flex-col gap-1">
+      <Row icon={LightningIcon} title={t.label} hint={`${t[value]}. ${t.hint}`}>
+        <span
+          role="group"
           aria-label={t.label}
-          value={value}
-          disabled={busy}
-          onChange={(event) => {
-            const policy = event.target.value === "block" ? "block" : "warn";
-            setError(null);
-            startTransition(async () => {
-              const outcome = await setAbilityUsePolicy({ worldSlug, policy });
-              if (outcome.ok) router.refresh();
-              else setError(outcome.error);
-            });
-          }}
-          className="border-wiki-border bg-wiki-bg rounded-wiki max-w-md border px-1.5 py-0.5"
+          className="border-wiki-glass-line rounded-wiki inline-flex gap-0.5 border bg-[color-mix(in_srgb,var(--wiki-bg)_45%,transparent)] p-[3px]"
         >
-          <option value="warn">{t.warn}</option>
-          <option value="block">{t.block}</option>
-        </select>
-      </label>
-      <p className="text-wiki-muted text-xs">{t.hint}</p>
+          {(["warn", "block"] as const).map((policy) => (
+            <button
+              key={policy}
+              type="button"
+              aria-pressed={policy === value}
+              disabled={busy}
+              title={t[policy]}
+              onClick={() => choose(policy)}
+              className="text-wiki-muted hover:text-wiki-text aria-pressed:bg-wiki-selected aria-pressed:text-wiki-text h-[1.625rem] rounded-[calc(var(--wiki-radius)-3px)] px-2.5 text-[12.5px] font-bold"
+            >
+              {policy === "warn" ? t.warnShort : t.blockShort}
+            </button>
+          ))}
+        </span>
+      </Row>
       {error && (
         <p role="alert" className="text-wiki-danger text-xs">
           {error}

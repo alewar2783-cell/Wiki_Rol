@@ -11,18 +11,18 @@ const t = es.settings.popup;
 export function WorldImage({ src, name }: { src: string | null; name: string }) {
   const goTo = useGoToGroup();
   return (
-    <div className="flex shrink-0 flex-col items-center gap-2">
+    <div className="flex shrink-0 flex-col items-start gap-2">
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element -- imagen propia del mundo, ya en miniatura
         <img
           src={src}
           alt=""
-          className="rounded-wiki border-wiki-line size-28 border object-cover"
+          className="border-wiki-glass-line size-[6.5rem] rounded-[min(14px,var(--wiki-radius-panel))] border object-cover"
         />
       ) : (
         <span
           aria-hidden
-          className="rounded-wiki bg-wiki-selected text-wiki-muted font-display grid size-28 place-items-center text-4xl font-bold uppercase"
+          className="bg-wiki-selected text-wiki-muted font-display grid size-[6.5rem] rounded-[min(14px,var(--wiki-radius-panel))] place-items-center text-4xl font-bold uppercase"
         >
           {name.slice(0, 1)}
         </span>

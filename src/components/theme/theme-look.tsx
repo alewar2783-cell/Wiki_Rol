@@ -20,7 +20,7 @@ export function ThemeLook({ gallery, editor }: { gallery: ReactNode; editor: Rea
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">
-        <h4 className="text-[16px] font-bold">{t.title}</h4>
+        <h3 className="text-[18px] leading-tight font-bold">{t.title}</h3>
         <div
           role="group"
           aria-label={t.mode}
@@ -39,7 +39,7 @@ export function ThemeLook({ gallery, editor }: { gallery: ReactNode; editor: Rea
           ))}
         </div>
       </div>
-      <p className="text-wiki-muted text-[13px]">{t.intro}</p>
+      <p className="text-wiki-muted -mt-1 text-[12.5px]">{t.intro}</p>
       <div hidden={mode !== "choose"}>{gallery}</div>
       <div hidden={mode !== "edit"}>{editor}</div>
     </div>

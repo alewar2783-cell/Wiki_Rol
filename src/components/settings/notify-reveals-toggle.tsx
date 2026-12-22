@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { BellIcon } from "@/components/icons/bell";
 import { es } from "@/i18n/es";
+import { settingsRow } from "./parts";
 import { setNotifyReveals } from "@/server/actions/settings";
 
 const t = es.notifications;
@@ -18,11 +19,11 @@ export function NotifyRevealsToggle({ worldId, value }: { worldId: string; value
       <input type="hidden" name="worldId" value={worldId} />
       <label
         title={t.notifyRevealsHint}
-        className="border-wiki-line rounded-wiki hover:bg-wiki-hover flex min-h-14 cursor-pointer items-center gap-3 border px-3 py-2.5"
+        className={`${settingsRow} hover:bg-wiki-hover flex min-h-[52px] cursor-pointer items-center gap-3 px-3.5 py-2`}
       >
         <BellIcon size={18} className="text-wiki-muted shrink-0" />
         <span className="min-w-0 flex-1">
-          <span className="block text-[14px] font-semibold">{t.notifyRevealsShort}</span>
+          <span className="block text-[14px] font-bold">{t.notifyRevealsShort}</span>
           <span className="text-wiki-muted block text-[12.5px]">
             {on ? t.notifyRevealsOn : t.notifyRevealsOff}
           </span>

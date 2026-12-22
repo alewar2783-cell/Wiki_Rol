@@ -275,6 +275,8 @@ test("el GM lleva la pelea y Ana juega desde su celular sin enterarse de lo ocul
     await expect(ana.getByText("No hay ninguna pelea en curso")).toBeVisible();
     expect(await leaks()).toEqual([]);
   } finally {
+    // La vida vuelve a la del seed: otros e2e (sheets) la esperan así
+    await client.rpc("change_sheet_field", { p_field_id: lifeId, p_value: { current: 9 } });
     await setSystem(client, worldId, "none");
   }
   // Sin Rolleandou la pantalla no existe para nadie

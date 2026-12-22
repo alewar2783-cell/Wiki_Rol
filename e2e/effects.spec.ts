@@ -235,15 +235,20 @@ test("Efectos 3. el GM cambia un paso de la receta y el número cambia", async (
   await showTab(ana, "Estadísticas");
   await expect(attributes(ana).getByText("→ 18")).toBeVisible();
 
-  // (la sección más interna con ese título: el popup de ajustes, que las envuelve, también lo es)
+  // (la receta está plegada en su renglón: el bloque más chico que tiene su botón y sus fórmulas)
   const recipe = () =>
     gm
-      .locator("section")
-      .filter({ has: gm.getByRole("heading", { name: "Efectos", exact: true }) })
+      .locator("div")
+      .filter({ has: gm.getByRole("button", { name: "Cerrar: Receta de efectos del mundo" }) })
+      .filter({ has: gm.getByLabel("Fórmula de Sumar", { exact: true }) })
       .last();
-  try {
+  const openRecipe = async () => {
     await gm.goto("/w/eldoria/ajustes?s=reglas");
     await gm.waitForLoadState("networkidle");
+    await gm.getByRole("button", { name: "Editar: Receta de efectos del mundo" }).click();
+  };
+  try {
+    await openRecipe();
     // «Sumar» ahora suma el doble
     const formula = recipe().getByLabel("Fórmula de Sumar", { exact: true });
     await formula.fill("@v + @x * 2");
@@ -263,8 +268,7 @@ test("Efectos 3. el GM cambia un paso de la receta y el número cambia", async (
       .click();
   } finally {
     // La receta del mundo vuelve a la de fábrica, pase lo que pase
-    await gm.goto("/w/eldoria/ajustes?s=reglas");
-    await gm.waitForLoadState("networkidle");
+    await openRecipe();
     await recipe().getByRole("button", { name: "Restaurar la de fábrica" }).click();
     await recipe().getByRole("button", { name: "Guardar", exact: true }).click();
     await expect(recipe().getByRole("status")).toHaveText("Receta guardada.");

@@ -56,7 +56,7 @@ describe("TemplateList", () => {
   });
 
   test("hay un formulario de molde nuevo en cada lista, el de mini-ficha parte de uno de mini-ficha", () => {
-    expect(minis).toContain("Nuevo molde de mini-ficha");
+    expect(minis).toContain("Nueva plantilla de mini-ficha");
     expect(minis).toContain("Copia de Compañero");
     expect(minis).not.toContain("En blanco");
     expect(characters).toContain("En blanco");
