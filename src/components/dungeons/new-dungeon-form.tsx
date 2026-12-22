@@ -7,6 +7,32 @@ import { es } from "@/i18n/es";
 import { MAX_DUNGEON_NAME, MAX_SIDE } from "@/lib/dungeons/limits";
 import { createDungeon } from "@/server/actions/dungeons";
 
+const field =
+  "border-wiki-glass-line-strong bg-wiki-control rounded-wiki placeholder:text-wiki-muted h-11 border px-2.5 disabled:opacity-60 md:h-9";
+
+/** El título de la pantalla del GM con su botón «Nueva mazmorra», que despliega el alta. */
+export function DungeonsHeader({ worldSlug }: { worldSlug: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-display text-wiki-title text-[34px] leading-[1.1] font-bold">
+          {es.dungeons.title}
+        </h1>
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+          className="btn btn-primary btn-sm max-md:h-11"
+        >
+          <PlusIcon size={15} /> {es.dungeons.newDungeon}
+        </button>
+      </header>
+      {open && <NewDungeonForm worldSlug={worldSlug} />}
+    </>
+  );
+}
+
 // Alta de una mazmorra (solo el GM): nombre y tamaño de su primer piso.
 export function NewDungeonForm({ worldSlug }: { worldSlug: string }) {
   const router = useRouter();
@@ -49,7 +75,7 @@ export function NewDungeonForm({ worldSlug }: { worldSlug: string }) {
         onChange={(event) => onChange(event.target.valueAsNumber)}
         required
         disabled={creating}
-        className="border-wiki-border bg-wiki-bg rounded-wiki w-24 border px-2 py-1 disabled:opacity-60"
+        className={`${field} w-24`}
       />
     </label>
   );
@@ -58,7 +84,7 @@ export function NewDungeonForm({ worldSlug }: { worldSlug: string }) {
     <form
       onSubmit={submit}
       aria-label={es.dungeons.newDungeon}
-      className="border-wiki-border bg-wiki-panel rounded-wiki flex max-w-xl flex-col gap-3 border p-4"
+      className="wiki-glass flex max-w-xl flex-col gap-3 p-4"
     >
       <h2 className="font-bold">{es.dungeons.newDungeon}</h2>
       <label className="flex flex-col gap-1 text-sm">
@@ -71,9 +97,10 @@ export function NewDungeonForm({ worldSlug }: { worldSlug: string }) {
           }}
           maxLength={MAX_DUNGEON_NAME}
           required
+          autoFocus
           disabled={creating}
           placeholder={es.dungeons.namePlaceholder}
-          className="border-wiki-border bg-wiki-bg rounded-wiki placeholder:text-wiki-muted border px-2 py-1 disabled:opacity-60"
+          className={field}
         />
       </label>
       <div className="flex flex-wrap gap-3">
@@ -88,7 +115,7 @@ export function NewDungeonForm({ worldSlug }: { worldSlug: string }) {
         <button
           type="submit"
           disabled={creating || name.trim() === ""}
-          className="bg-wiki-accent text-wiki-bg rounded-wiki inline-flex items-center gap-1 px-3 py-1 text-sm font-bold disabled:opacity-60"
+          className="btn btn-primary max-md:h-11"
         >
           <PlusIcon size={14} /> {creating ? es.dungeons.creating : es.dungeons.create}
         </button>
