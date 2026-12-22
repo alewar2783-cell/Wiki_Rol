@@ -2,13 +2,14 @@
 
 import { es } from "@/i18n/es";
 import type { Card } from "@/lib/panels/cards";
+import type { TemplateRef } from "@/lib/panels/card-types";
 import { CardThumb, KIND_ICONS } from "./card-icon";
 import { NewPageButton } from "./home-parts";
 import { useWorkspace } from "./workspace";
 
 export type EmptyCreate = {
   worldId: string;
-  templates: { id: string; name: string; icon: string | null }[];
+  templates: TemplateRef[];
 };
 
 // Las herramientas que el GM suele querer a mano, en este orden

@@ -2890,6 +2890,96 @@ QUÉ NO HACER
     campaignsGroup: "Campañas",
     playthroughsGroup: "Partidas",
   },
+  pageTemplates: {
+    kinds: {
+      character: "Personaje",
+      place: "Lugar",
+      item: "Objeto",
+      knowledge: "Conocimiento",
+      mechanic: "Mecánica",
+      creature: "Criatura",
+      event: "Evento",
+      faction: "Facción",
+      session: "Sesión",
+      other: "Otro",
+    },
+    empty:
+      "Todavía no hay plantillas de página. Creá una acá, o abrí una página y elegí «Guardar como plantilla».",
+    create: "Plantilla nueva",
+    createSubmit: "Crear y editar",
+    name: "Nombre",
+    kind: "Tipo",
+    description: "Para qué sirve",
+    isDefault: "Es la habitual de su tipo",
+    isDefaultHint: "La que usa el menú Tarjeta.",
+    default: "La habitual",
+    pendingDraft: "Borrador sin guardar",
+    summary: (fields: number, sections: number) =>
+      `${fields} ${fields === 1 ? "dato" : "datos"}, ${sections} ${sections === 1 ? "sección" : "secciones"}`,
+    uses: (count: number) => (count === 1 ? "1 página" : `${count} páginas`),
+    edit: "Editar",
+    editNamed: (name: string) => `Editar la plantilla ${name}`,
+    details: "Detalles",
+    detailsNamed: (name: string) => `Detalles de la plantilla ${name}`,
+    duplicate: "Duplicar",
+    duplicateNamed: (name: string) => `Duplicar la plantilla ${name}`,
+    delete: "Borrar",
+    deleteNamed: (name: string) => `Borrar la plantilla ${name}`,
+    confirmDelete: (name: string, uses: number) =>
+      uses === 0
+        ? `¿Borrar la plantilla «${name}»?`
+        : `¿Borrar la plantilla «${name}»? ${uses === 1 ? "La página que salió de ella no cambia" : `Las ${uses} páginas que salieron de ella no cambian`}.`,
+    save: "Guardar",
+    cancel: "Cancelar",
+    saving: "Guardando…",
+    draftType: "Plantilla de página",
+    editing: (name: string) => `Estás editando la plantilla ${name}`,
+    editingHint: "Es un borrador oculto: nada cambia hasta que la guardes.",
+    saveTemplate: "Guardar plantilla",
+    discard: "Descartar",
+    confirmDiscard: "¿Descartar los cambios de este borrador? La plantilla queda como estaba.",
+    target: "Guardar en",
+    newTarget: "Una plantilla nueva",
+    replaceTarget: (name: string) => `Reemplazar «${name}»`,
+    replaceHint:
+      "Cambia el contenido de esa plantilla por el de esta página. Conserva su nombre, su tipo y las páginas ya creadas.",
+    replace: "Reemplazar",
+    savedAs: "Plantilla guardada.",
+    // «¿Dónde lo aplico?»: al guardar una plantilla que ya usan páginas
+    fill: {
+      title: (name: string) => `Cambiaste la plantilla ${name}. ¿Dónde lo aplico?`,
+      onlyNew: "Solo en las tarjetas nuevas",
+      onlyNewHint: "Las que ya creaste quedan como están.",
+      existing: (count: number) => `También en las que ya existen: ${count}`,
+      existingHint:
+        "Solo suma los datos que faltan en el panel, ocultos para los jugadores. No cambia textos ni valores. Se puede deshacer.",
+      preview: "Qué se agrega a cada una",
+      upToDate: (count: number) =>
+        count === 1 ? "1 más ya está al día." : `${count} más ya están al día.`,
+      saveAndAdd: (count: number) =>
+        count === 1 ? "Guardar y agregar en 1" : `Guardar y agregar en ${count}`,
+      savedAndAdded: (count: number) =>
+        `Plantilla guardada y datos agregados en ${count === 1 ? "1 página" : `${count} páginas`}. Se deshace en Ajustes, Plantillas.`,
+      last: (pages: number) =>
+        `Último agregado: datos ocultos en ${pages === 1 ? "1 página" : `${pages} páginas`}.`,
+      undo: "Deshacer",
+      undoNamed: (name: string) => `Deshacer el último agregado de la plantilla ${name}`,
+      confirmUndo:
+        "¿Quitar los datos que se agregaron? Los que ya completaste o revelaste se quedan.",
+      undone: (kept: number) =>
+        kept === 0
+          ? "Deshecho."
+          : `Deshecho. ${kept === 1 ? "Se quedó 1 dato que ya habías cambiado" : `Se quedaron ${kept} datos que ya habías cambiado`}.`,
+    },
+    errors: {
+      notAllowed: "Solo el GM puede cambiar las plantillas de su mundo.",
+      invalid: "Revisá el nombre (hasta 80 letras) y la descripción (hasta 300).",
+      duplicate: "Ya hay una plantilla con ese nombre.",
+      limit: "Este mundo ya tiene el máximo de plantillas (200). Borrá alguna para sumar otra.",
+      unsaved: "Todavía hay cambios sin guardar en la página. Probá de nuevo.",
+      generic: "No se pudo guardar. Probá de nuevo.",
+    },
+  },
   templates: {
     title: "Plantillas",
     settingsTitle: "De página",
@@ -2897,7 +2987,7 @@ QUÉ NO HACER
     blank: "En blanco",
     saveAs: "Guardar como plantilla",
     saveAsHint:
-      "Copia sus bloques (con quién ve cada uno), su Infobox y los valores de sus columnas. Si ya hay una plantilla con ese nombre, la reemplaza.",
+      "Copia sus bloques (con quién ve cada uno), su Infobox y los valores de sus columnas.",
     nameLabel: "Nombre de la plantilla",
     saved: "Plantilla guardada.",
     defaultForCollection: "Plantilla para las entradas nuevas",
@@ -2905,7 +2995,7 @@ QUÉ NO HACER
     empty:
       "Todavía no hay plantillas. Se crean desde una página: Herramientas del GM → Guardar como plantilla.",
     settingsHint:
-      "Las páginas creadas con una plantilla son independientes: cambiarla o borrarla no las cambia.",
+      "Las páginas creadas con una plantilla son independientes. Al guardar un cambio eliges si se suman los datos nuevos a las que ya existen.",
     rename: "Nombre",
     delete: (name: string) => `¿Eliminar la plantilla «${name}»?`,
     deleteLabel: "Eliminar plantilla",

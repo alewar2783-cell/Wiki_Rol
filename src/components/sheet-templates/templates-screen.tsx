@@ -76,7 +76,7 @@ export function TemplatesScreen({
           {pages.length === 0 && pageTemplates.length > 0 ? (
             <p className="text-wiki-muted text-sm">{t.noMatch}</p>
           ) : (
-            <TemplatesList templates={pages} />
+            <TemplatesList worldSlug={sheetProps.worldSlug} templates={pages} />
           )}
         </SubSection>
       </div>
