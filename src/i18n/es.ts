@@ -4923,7 +4923,8 @@ QUÉ NO HACER
             : `Entraron ${n} criaturas del bestiario. Sumá a tu grupo en el otro bando.`,
     },
     place: {
-      title: (playthrough: string) => `Poner en ${playthrough}`,
+      where: "Partida",
+      choose: "Elegí la partida",
       hint: "Cada una entra como una mini-ficha propia, con su vida y sus habilidades. Solo la ves vos, y está lista para el combate en vivo.",
       fixed: "Si después cambiás una pieza del bestiario, estas quedan como están.",
       tooMany: (max: number) => `Una partida lleva ${max} mini-fichas vivas como mucho.`,

@@ -91,10 +91,13 @@ test("el GM arma, crea, guarda y prueba una criatura", async ({ browser }) => {
     await gm.getByRole("button", { name: new RegExp(`^${MARK} gigante de cristal`) }).click();
     await result.getByRole("button", { name: "Uno más" }).click();
     await result.getByRole("button", { name: "Poner en la partida" }).click();
-    const place = gm.getByRole("dialog", { name: "Poner en Los Lobos" });
+    const place = gm.getByRole("dialog", { name: "Poner en la partida" });
     await expect(place.getByRole("listitem")).toHaveCount(2);
+    const where = place.getByRole("combobox");
+    const lobos = where.locator("option", { hasText: "Los Lobos" });
+    await where.selectOption((await lobos.getAttribute("value"))!);
     await place.getByRole("button", { name: "Poner en la partida" }).click();
-    await expect(gm.getByText("Entraron 2 criaturas en Los Lobos.")).toBeVisible();
+    await expect(gm.getByText(/^Entraron 2 criaturas en .*Los Lobos\.$/)).toBeVisible();
     await gm.getByRole("button", { name: "Ver las fichas" }).click();
     await gm.waitForURL("**/fichas");
     await gm

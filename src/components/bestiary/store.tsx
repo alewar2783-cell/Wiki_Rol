@@ -106,12 +106,13 @@ export type BestiaryProps = {
   saved: Saved;
   /** El mundo tiene elegido el sistema de combate del Simulador. */
   canSimulate: boolean;
-  /** La partida elegida en la barra: ahí se ponen las criaturas. */
-  playthrough: { id: string; name: string } | null;
+  /** Dónde se pueden poner criaturas, y la partida elegida en la barra. */
+  playthroughs: { id: string; label: string }[];
+  currentPlaythroughId: string | null;
 };
 
 export function useBestiaryStore(props: BestiaryProps) {
-  const { worldId, worldSlug, userId, canSimulate, playthrough } = props;
+  const { worldId, worldSlug, userId, canSimulate, playthroughs, currentPlaythroughId } = props;
   const router = useRouter();
 
   // --- Lo guardado -------------------------------------------------------
@@ -616,18 +617,22 @@ export function useBestiaryStore(props: BestiaryProps) {
     router.push(`/w/${worldSlug}/simulador`);
   };
 
-  /** Deja las criaturas en la partida elegida, como mini-fichas del GM. */
-  const placeInPlaythrough = async (items: GroupItem[]) => {
-    if (!playthrough) return;
+  /** Deja las criaturas en una partida, como mini-fichas del GM. */
+  const placeInPlaythrough = async (
+    items: GroupItem[],
+    playthrough: { id: string; label: string },
+  ) => {
     const result = await run(() =>
       placeBeasts(worldSlug, { playthroughId: playthrough.id, items }),
     );
     if (!result) return;
     setDialog(null);
-    notify(t.place.done(result.placed, playthrough.name), {
-      label: t.place.see,
-      run: () => router.push(`/w/${worldSlug}/fichas`),
-    });
+    // «Fichas» muestra la partida elegida en la barra, o todas si no hay ninguna
+    const see = { label: t.place.see, run: () => router.push(`/w/${worldSlug}/fichas`) };
+    notify(
+      t.place.done(result.placed, playthrough.label),
+      [null, playthrough.id].includes(currentPlaythroughId) ? see : undefined,
+    );
   };
 
   const species = byId(lib.species, draft.recipe.species);
@@ -636,7 +641,8 @@ export function useBestiaryStore(props: BestiaryProps) {
     worldId,
     worldSlug,
     canSimulate,
-    playthrough,
+    playthroughs,
+    currentPlaythroughId,
     lib,
     saved,
     busy: pending > 0,

@@ -151,7 +151,7 @@ export function ResultPanel() {
               .
             </p>
           )}
-          {store.playthrough && (
+          {store.playthroughs.length > 0 && (
             <button
               type="button"
               className="btn flex-[1_0_100%]"
