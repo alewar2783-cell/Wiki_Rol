@@ -10,6 +10,7 @@ import { LinkIcon } from "@/components/icons/link";
 import { PencilSimpleIcon } from "@/components/icons/pencil-simple";
 import { TrashIcon } from "@/components/icons/trash";
 import { Menu, MenuOption, MenuSeparator, menuIconTrigger } from "@/components/shell/ui";
+import { hasPageIcon } from "@/lib/theme/page-icon";
 import { TreeRowEdit, type TreeEdit } from "./tree-row-edit";
 import { FolderIcon } from "@/components/icons/folder";
 import { FolderOpenIcon } from "@/components/icons/folder-open";
@@ -301,7 +302,7 @@ function TreeList({
                   node.kind === "folder" ? "text-wiki-text/85 font-semibold" : ""
                 }`}
               >
-                {node.kind === "folder" && !node.ownCollectionId ? (
+                {node.kind === "folder" && !node.ownCollectionId && !hasPageIcon(node.icon) ? (
                   <span className="text-wiki-muted grid size-7 shrink-0 place-items-center">
                     {open ? <FolderOpenIcon size={18} /> : <FolderIcon size={18} />}
                   </span>

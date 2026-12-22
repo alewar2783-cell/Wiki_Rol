@@ -1,5 +1,5 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
-import { choosePlaythrough, currentPlaythrough, playLosLobos } from "./helpers";
+import { choosePlaythrough, currentPlaythrough, openPageMenu, playLosLobos } from "./helpers";
 
 // Los temas e íconos de página (F7) de punta a punta, con los usuarios del seed: Ana juega a Lyra en «Los Lobos»
 // (campaña «La guerra del norte»), Bruno a Tork y el GM administra. El seed trae un tema del mundo con acento #c9a24a y
@@ -197,11 +197,29 @@ test("Temas: exportar baja un .json válido y una importación rota avisa del er
   await expect(editor.getByRole("button", { name: "Guardar", exact: true })).toBeDisabled();
 });
 
-test("Temas: el GM pone un emoji a una página y Ana lo ve en la mención", async () => {
+test("Temas: el GM pone un ícono a una página y Ana lo ve en la mención", async () => {
   await openWorld(gm, PUERTO);
+  await openPageMenu(gm, "Cambiar el ícono");
+  await gm.getByRole("button", { name: "Faro", exact: true }).click();
+  await expect(gm.locator('header [data-page-icon="faro"]').first()).toBeVisible({
+    timeout: 20_000,
+  });
+  await openWorld(ana, VESNA);
+  await expect(
+    ana
+      .getByRole("main")
+      .locator("a.mention", { hasText: "Puerto Niebla" })
+      .first()
+      .locator('use[href$="#faro"]'),
+  ).toHaveCount(1);
+
+  await openPageMenu(gm, "Cambiar el ícono");
+  await gm.getByText("Más: usar un emoji").click();
   await gm.getByLabel("Emoji", { exact: true }).fill("⚓");
   await gm.getByRole("button", { name: "Poner emoji" }).click();
-  await expect(gm.getByRole("button", { name: "Quitar ícono" })).toBeVisible({ timeout: 20_000 });
+  await expect(gm.getByRole("button", { name: "Cambiar el ícono" }).first()).toHaveText("⚓", {
+    timeout: 20_000,
+  });
   try {
     await openWorld(ana, VESNA);
     await expect(
@@ -209,8 +227,14 @@ test("Temas: el GM pone un emoji a una página y Ana lo ve en la mención", asyn
     ).toContainText("⚓");
   } finally {
     await openWorld(gm, PUERTO);
+    await openPageMenu(gm, "Cambiar el ícono");
     await gm.getByRole("button", { name: "Quitar ícono" }).click();
-    await expect(gm.getByRole("button", { name: "Quitar ícono" })).toBeHidden({ timeout: 20_000 });
+    await expect(gm.getByRole("button", { name: "Cambiar el ícono" }).first()).not.toHaveText(
+      "⚓",
+      {
+        timeout: 20_000,
+      },
+    );
   }
 });
 

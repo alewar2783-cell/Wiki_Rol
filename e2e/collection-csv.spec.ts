@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, type Page, test } from "@playwright/test";
-import { person, shown, signIn } from "./helpers";
+import { openPageMenu, person, shown, signIn } from "./helpers";
 
 // El CSV de colecciones (F12b) de punta a punta, con el Bestiario del seed. El GM baja el CSV, sube uno armado en Node (una
 // criatura con otro Nivel y una criatura nueva), mira la vista previa, aplica y comprueba la tabla. Cada prueba deja el
@@ -88,6 +88,9 @@ test("el GM exporta el Bestiario, importa cambios y una criatura nueva, y repeti
     await page.waitForTimeout(500); // el filtro de la tabla no es instantáneo
     if (await link.count()) {
       await link.click();
+      // Hasta que se abra la criatura, el menú a la vista sería el del Bestiario
+      await expect(shown(page).getByRole("heading", { name: NEW_TITLE, level: 1 })).toBeVisible();
+      await openPageMenu(page, "Más ajustes");
       const trash = page.getByRole("button", { name: "Mandar a la papelera" });
       await expect(trash).toBeVisible();
       const entryUrl = page.url();

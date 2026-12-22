@@ -14,6 +14,8 @@ type Props = {
   options: AudienceOptions;
   /** Partida en curso del GM (HIER-09): habilita el atajo "Revelar a la partida en curso". */
   currentPlaythrough: { id: string; name: string } | null;
+  /** La ventanita que lo contiene ya pregunta «¿Quién puede ver esta página?». */
+  hideTitle?: boolean;
 };
 
 const initialState: FormState = { error: null };
@@ -25,6 +27,7 @@ export function VisibilityEditor({
   visibleTo,
   options,
   currentPlaythrough,
+  hideTitle = false,
 }: Props) {
   const [state, formAction, pending] = useActionState(setPageVisibility, initialState);
   const [mode, setMode] = useState<Visibility>(visibility === "private" ? "gm" : visibility);
@@ -43,7 +46,9 @@ export function VisibilityEditor({
       >
         <input type="hidden" name="pageId" value={pageId} />
         <fieldset className="flex flex-col gap-1 text-sm">
-          <legend className="mb-1 font-bold">{es.pages.visibilityTitle}</legend>
+          <legend className={hideTitle ? "sr-only" : "mb-1 font-bold"}>
+            {es.pages.visibilityTitle}
+          </legend>
           {(
             [
               ["gm", es.pages.visibilityGm],
@@ -89,7 +94,8 @@ export function VisibilityEditor({
           </div>
         )}
 
-        <div className="flex items-center gap-3">
+        {/* Pegado abajo: con «Revelar a…» la lista es larga y «Guardar» quedaba fuera de la vista */}
+        <div className="bg-wiki-canvas sticky bottom-0 flex items-center gap-3 py-1.5">
           <button
             type="submit"
             disabled={pending}

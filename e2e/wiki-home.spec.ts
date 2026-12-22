@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { person } from "./helpers";
+import { openPageMenu, person } from "./helpers";
 
 // La portada de la Wiki: una tarjeta por carpeta de arriba. El GM crea, ordena, renombra y borra; las páginas de una
 // sección borrada quedan sueltas y no cambia quién ve cada una.
@@ -54,14 +54,17 @@ test("el GM arma las secciones de la Wiki y borrar una no cambia quién ve sus p
     const page = main.getByRole("article").filter({ hasText: title });
     await expect(page.getByRole("heading", { name: title, level: 1 })).toBeVisible();
     if (title === shown) {
-      await page.getByLabel("Todos los jugadores del mundo").check();
-      await page
-        .locator("form")
-        .filter({ hasText: "¿Quién puede ver esta página?" })
-        .getByRole("button", { name: "Guardar" })
-        .click();
-      await expect(page.getByText("Guardado.")).toBeVisible();
+      await openPageMenu(gm, /^Visibilidad:/);
+      const visibility = page.getByRole("dialog", { name: "¿Quién puede ver esta página?" });
+      await visibility.getByLabel("Todos los jugadores del mundo").check();
+      await visibility.getByRole("button", { name: "Guardar" }).click();
+      await expect(page.getByRole("button", { name: /^Visibilidad:/ })).toHaveText(
+        "Visible para todos",
+      );
+      await gm.keyboard.press("Escape");
     }
+    await openPageMenu(gm, "Más ajustes");
+    await page.getByRole("button", { name: "Mover a" }).click();
     await page.getByLabel("Mover a").selectOption({ label: renamed });
     await page.getByRole("button", { name: "Mover", exact: true }).click();
     await expect(page.getByLabel("Ruta").getByRole("link", { name: renamed })).toBeVisible();

@@ -5,7 +5,7 @@ import type { DOMOutputSpec } from "@tiptap/pm/model";
 import { HIDDEN_LABEL } from "@/lib/hidden-label";
 import { formatExtensions } from "./format-marks";
 import { pageHref } from "@/lib/page-path";
-import { parsePageIcon } from "@/lib/theme/page-icon";
+import { galleryIconHref, parsePageIcon } from "@/lib/theme/page-icon";
 
 // Texto enriquecido DENTRO de un bloque (ADR-001): un único párrafo con marcas inline
 // (negrita, cursiva, subrayado, tachado, código, enlace, y color, resaltado y tamaño de format-marks.ts) y saltos de línea con Shift+Enter.
@@ -44,8 +44,8 @@ const mentionLabel = (attrs: MentionAttrs) => {
 };
 
 /**
- * Lo que va dentro del enlace de una mención: «🏰 Título» con emoji, una imagen chica y el título con ícono de imagen
- * (F7), o solo el título. La base solo manda el ícono de lo que quien lee puede ver.
+ * Lo que va dentro del enlace de una mención: «🏰 Título» con emoji, un dibujo chico y el título con un ícono de la
+ * galería o de imagen (F7), o solo el título. La base solo manda el ícono de lo que quien lee puede ver.
  */
 function mentionContent(
   icon: string | null,
@@ -54,6 +54,16 @@ function mentionContent(
 ): (string | DOMOutputSpec)[] {
   const parsed = parsePageIcon(icon);
   if (parsed.kind === "emoji") return [`${parsed.text} ${label}`];
+  if (parsed.kind === "gallery") {
+    return [
+      [
+        "http://www.w3.org/2000/svg svg",
+        { class: "mention-icon", "aria-hidden": "true" },
+        ["use", { href: galleryIconHref(parsed.key) }],
+      ],
+      ` ${label}`,
+    ];
+  }
   if (parsed.kind === "image") {
     return [
       [

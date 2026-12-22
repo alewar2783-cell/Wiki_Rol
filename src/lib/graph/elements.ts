@@ -1,12 +1,14 @@
 import type { ElementDefinition } from "cytoscape";
 import { edgeWeights, weightedWidth } from "./weights";
-import { edgeStyle, nodeIconUrl, nodeSize } from "./style";
+import { edgeStyle, type NodeIconArt, nodeIconUrl, nodeSize } from "./style";
 import type { GraphData, GraphEdgeKind } from "./types";
 
 export type ElementsOptions = {
   /** Qué tipos de arista se dibujan. */
   enabledKinds: ReadonlySet<GraphEdgeKind>;
   worldSlug: string;
+  /** Los trazos de los íconos de la galería, con su color. */
+  iconArt?: NodeIconArt | undefined;
   /** Color por id de colección. */
   colors: Map<string, string>;
   /** Color de los nodos sin colección (o sin color asignado). */
@@ -26,7 +28,7 @@ export function toElements(
   const ids = new Set(data.nodes.map((node) => node.id));
 
   const nodes: ElementDefinition[] = data.nodes.map((node) => {
-    const icon = nodeIconUrl(node.icon, options.worldSlug);
+    const icon = nodeIconUrl(node.icon, options.worldSlug, options.iconArt);
     const image = options.images?.[node.id];
     const position = data.positions[node.id];
     return {

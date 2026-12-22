@@ -174,6 +174,8 @@ export async function addImageTab(input: {
   worldId: string;
   pageId: string;
   label: string;
+  /** Con la imagen ya puesta (la cabecera de la página); sin ella nace vacía. */
+  assetId?: string;
 }): Promise<FormState> {
   const label = input.label.trim();
   if (!label) return { error: es.infobox.errors.missingLabel };
@@ -182,6 +184,7 @@ export async function addImageTab(input: {
     world_id: input.worldId,
     page_id: input.pageId,
     label: label.slice(0, 40),
+    ...(input.assetId ? { asset_id: input.assetId } : {}),
     position: await lastPosition(supabase, "infobox_images", input.pageId),
   });
   return error ? fail(error.code) : done();

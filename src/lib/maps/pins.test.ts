@@ -168,6 +168,13 @@ describe("pinHtml", () => {
     expect(html).not.toContain("<svg");
   });
 
+  it("con ícono «page» y uno de la galería usa su dibujo; con una clave desconocida, el del pin", () => {
+    expect(pinHtml({ ...base, icon: "page", pageIcon: "icon:faro" })).toContain("#faro");
+    const unknown = pinHtml({ ...base, icon: "page", pageIcon: "icon:nada" });
+    expect(unknown).toContain("<svg");
+    expect(unknown).not.toContain("icon:");
+  });
+
   it("con ícono «page» sin emoji (o con una imagen) cae al SVG del pin", () => {
     expect(pinHtml({ ...base, icon: "page", pageIcon: null })).toContain("<svg");
     expect(

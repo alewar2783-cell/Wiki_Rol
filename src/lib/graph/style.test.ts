@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { contrastRatio } from "@/lib/theme/contrast";
 import { collectionColors, edgeStyle, manualColor, nodeIconUrl, nodeSize } from "./style";
+import { PAGE_ICON_ART } from "@/lib/theme/page-icon-art";
 import { MANUAL_COLORS, type GraphCollection } from "./types";
 
 const UUID = "11111111-1111-4111-8111-111111111111";
@@ -113,6 +114,14 @@ describe("nodeIconUrl", () => {
 
   it("codifica el slug del mundo en la ruta", () => {
     expect(nodeIconUrl(`asset:${UUID}`, "a/b?x")).toBe(`/w/a%2Fb%3Fx/imagen/${UUID}`);
+  });
+
+  it("uno de la galería se dibuja con sus trazos y el color pedido", () => {
+    const url = nodeIconUrl("icon:espada", "eldoria", { paths: PAGE_ICON_ART, ink: "#0b1a30" });
+    const svg = decodeURIComponent(url ?? "");
+    expect(svg).toContain('fill="#0b1a30"');
+    expect(svg).toContain(PAGE_ICON_ART.espada);
+    expect(nodeIconUrl("icon:nada", "eldoria", { paths: PAGE_ICON_ART, ink: "#000" })).toBeNull();
   });
 
   it("nulo o inválido da null", () => {
