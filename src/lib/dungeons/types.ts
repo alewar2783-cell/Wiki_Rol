@@ -1,3 +1,5 @@
+import type { Recipe } from "@/lib/bestiary/types";
+
 // Tipos de las mazmorras (etapa 1). Coordenadas en casillas: x a la derecha, y hacia abajo,
 // origen arriba a la izquierda. Una sala ocupa [x, x+w) × [y, y+h).
 
@@ -67,6 +69,8 @@ export type Pin = {
   notes: string;
   /** Si los jugadores ven este pin (etapa 2): lo decide el GM en el formulario. */
   playerVisible: boolean;
+  /** Solo en un enemigo: qué criatura del bestiario es (la receta). Null: se busca por su etiqueta. */
+  beast: Recipe | null;
   target:
     | { kind: "none" }
     | { kind: "page"; pageId: string; title: string; icon: string | null }

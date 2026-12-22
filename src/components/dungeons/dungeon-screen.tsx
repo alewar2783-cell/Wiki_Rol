@@ -25,6 +25,7 @@ import type { DungeonInfo } from "./dungeon-settings";
 import { EditExtras } from "./edit-extras";
 import { PinEditorPanel, type PinEditor } from "./pin-editor-panel";
 import { PlayPanelView } from "./play-panel";
+import { RoomFight } from "./room-fight";
 import { RoomForm } from "./room-form";
 import { RoomPinsView, RoomSheetView } from "./room-sheet";
 import { ToolBar } from "./tool-bar";
@@ -43,6 +44,10 @@ type Props = {
   worldSlug: string;
   /** La partida en curso con el estado de esta mazmorra para dirigir; `null` si no hay partida en curso. */
   play: PlayInfo;
+  /** El mundo usa el combate de Rolleandou: las salas se pueden pelear y simular. */
+  combat: boolean;
+  /** La sala que se muestra al llegar (de vuelta de una pelea): directo a «Dirigir». */
+  initialRoomId?: string | null | undefined;
 };
 
 /** Mirar, editar el plano o dirigir la partida: los dos últimos son excluyentes. */
@@ -56,10 +61,19 @@ const sameRect = (a: Rect, b: Rect) => a.x === b.x && a.y === b.y && a.w === b.w
 // La pantalla de un piso: el plano con zoom y, al lado (abajo en pantallas chicas), la ficha de la sala elegida.
 // En modo edición (solo desde `md`) suma la barra de herramientas, los gestos sobre el plano y los ajustes.
 // En modo Dirigir dibuja encima el estado de la partida en curso y, desde `md`, deja cambiarlo.
-export function DungeonScreen({ dungeon, floors, floor, content, worldSlug, play }: Props) {
+export function DungeonScreen({
+  dungeon,
+  floors,
+  floor,
+  content,
+  worldSlug,
+  play,
+  combat,
+  initialRoomId = null,
+}: Props) {
   const [cell, setCell] = useState(DEFAULT_CELL);
-  const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null);
-  const [mode, setMode] = useState<Mode>("view");
+  const [selectedRoomId, setSelectedRoomId] = useState(initialRoomId);
+  const [mode, setMode] = useState<Mode>(initialRoomId && play ? "direct" : "view");
   const [tool, setTool] = useState<Tool>("select");
   const [optimistic, setOptimistic] = useState<Optimistic | null>(null);
   const [creating, setCreating] = useState<Rect | null>(null);
@@ -419,6 +433,7 @@ export function DungeonScreen({ dungeon, floors, floor, content, worldSlug, play
               roomId={pinFormRoomId}
               pin={editedPin}
               worldSlug={worldSlug}
+              withBeasts={combat}
               otherFloors={otherFloors}
               pending={pending}
               onSave={saveEditorPin}
@@ -445,11 +460,23 @@ export function DungeonScreen({ dungeon, floors, floor, content, worldSlug, play
                 />
               </>
             ) : (
-              <RoomSheetView
-                room={selected}
-                pins={content.pins.filter((pin) => pin.roomId === selected.id)}
-                worldSlug={worldSlug}
-              />
+              <>
+                {combat && (
+                  <RoomFight
+                    key={selected.id}
+                    worldSlug={worldSlug}
+                    roomId={selected.id}
+                    pins={content.pins.filter((pin) => pin.roomId === selected.id)}
+                    states={shownPlay.pins}
+                    canFight={play !== null}
+                  />
+                )}
+                <RoomSheetView
+                  room={selected}
+                  pins={content.pins.filter((pin) => pin.roomId === selected.id)}
+                  worldSlug={worldSlug}
+                />
+              </>
             )
           ) : (
             <p className="text-wiki-muted text-sm">{es.dungeons.sheet.none}</p>

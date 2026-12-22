@@ -39,6 +39,7 @@ describe("HubView", () => {
   it("una tarjeta por mundo con su imagen y sus compañeros", () => {
     const html = renderToStaticMarkup(
       <HubView
+        canCreate
         worlds={[
           {
             ...base,
@@ -57,8 +58,14 @@ describe("HubView", () => {
   });
 
   it("sin mundos invita a crear uno o a unirse", () => {
-    const html = renderToStaticMarkup(<HubView worlds={[]} joinForm={null} />);
+    const html = renderToStaticMarkup(<HubView worlds={[]} canCreate joinForm={null} />);
     expect(html).toContain("Todavía no tienes mundos");
+  });
+
+  it("a quien no está habilitado no le ofrece crear mundos", () => {
+    const html = renderToStaticMarkup(<HubView worlds={[]} canCreate={false} joinForm={null} />);
+    expect(html).not.toContain("/mundos/nuevo");
+    expect(html).toContain("Únete con el enlace");
   });
 });
 

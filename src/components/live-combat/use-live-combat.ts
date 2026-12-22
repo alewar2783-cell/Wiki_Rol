@@ -7,7 +7,7 @@ import { type FighterInput, makeFighter, startFight } from "@/lib/live-combat/fi
 import { applyInput } from "@/lib/live-combat/inputs";
 import { same } from "@/lib/live-combat/same";
 import { takeFromSheets } from "@/lib/live-combat/sync";
-import type { Fight } from "@/lib/live-combat/types";
+import type { Fight, FightOrigin } from "@/lib/live-combat/types";
 import { getRealtimeClient } from "@/lib/supabase-browser";
 import {
   closeCombat,
@@ -195,7 +195,7 @@ export function useLiveCombat({
 
   /** Empieza la pelea. Devuelve si pudo. */
   const start = useCallback(
-    async (fighters: FighterInput[]): Promise<boolean> => {
+    async (fighters: FighterInput[], origin: FightOrigin | null): Promise<boolean> => {
       // La vida, la de este momento: la pantalla pudo quedar abierta un rato
       const fresh = await read();
       if (!fresh?.ok) {
@@ -217,6 +217,7 @@ export function useLiveCombat({
           });
         }),
       );
+      fight.origin = origin;
       const started = await startCombat({ worldSlug, playthroughId, fight }).catch(() => null);
       if (!started?.ok) {
         setNotice(started?.error ?? t.errors.generic);

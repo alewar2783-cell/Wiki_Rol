@@ -40,6 +40,9 @@ select pg_temp.create_test_user('aaaaaaaa-0000-4000-8000-000000000002', 'ana@wik
 select pg_temp.create_test_user('aaaaaaaa-0000-4000-8000-000000000003', 'bruno@wiki.local', 'Bruno');
 select pg_temp.create_test_user('aaaaaaaa-0000-4000-8000-000000000004', 'intruso@wiki.local', 'Intruso');
 
+-- El GM de prueba administra quién puede crear mundos
+insert into public.world_creators (user_id, is_admin) values ('aaaaaaaa-0000-4000-8000-000000000001', true);
+
 -- ── Mundo demo Eldoria (PERMISSIONS §9.1) ─────────────────────────────
 --   Campaña "La guerra del norte" → partidas "Los Lobos" (Ana como Lyra, Bruno como Tork)
 --                                    y "Solo de Ana" (Ana como Lyra)

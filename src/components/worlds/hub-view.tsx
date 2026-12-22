@@ -91,11 +91,14 @@ function WorldCard({ world }: { world: HubWorld }) {
 
 export function HubView({
   worlds,
+  canCreate,
   joinForm,
   account,
   footer,
 }: {
   worlds: HubWorld[];
+  /** Si puede crear mundos: solo quien el administrador habilitó (lo decide la base). */
+  canCreate: boolean;
   /** El formulario de «Unirme con un enlace» (es de cliente: va aparte). */
   joinForm: ReactNode;
   /** El menú de la cuenta, arriba a la derecha. */
@@ -112,7 +115,7 @@ export function HubView({
         </h1>
         {worlds.length === 0 ? (
           <p className="border-wiki-glass-line-strong text-wiki-muted w-full rounded-[var(--wiki-radius-panel)] border border-dashed p-6 text-center text-sm">
-            {t.empty}
+            {canCreate ? t.empty : t.emptyJoin}
           </p>
         ) : (
           <ul className="flex w-full flex-wrap justify-center gap-3.5" aria-label={t.worldsLabel}>
@@ -124,10 +127,12 @@ export function HubView({
           </ul>
         )}
         <div className="flex w-full flex-wrap items-start justify-center gap-2">
-          <Link href="/mundos/nuevo" className="btn">
-            <PlusIcon size={18} />
-            {t.newWorld}
-          </Link>
+          {canCreate && (
+            <Link href="/mundos/nuevo" className="btn">
+              <PlusIcon size={18} />
+              {t.newWorld}
+            </Link>
+          )}
           {joinForm}
         </div>
         {footer}

@@ -851,14 +851,14 @@ isOneToOne: false
                   ]
                 },"dungeon_pins": {
                   Row: {
-                    "created_at": string,"dx": number | null,"dy": number | null,"id": string,"kind": string,"label": string,"notes": string,"player_visible": boolean,"quantity": number,"room_id": string,"target_floor_id": string | null,"target_page_id": string | null,"updated_at": string,"world_id": string
+                    "beast": Json | null,"created_at": string,"dx": number | null,"dy": number | null,"id": string,"kind": string,"label": string,"notes": string,"player_visible": boolean,"quantity": number,"room_id": string,"target_floor_id": string | null,"target_page_id": string | null,"updated_at": string,"world_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"dx"?: number | null,"dy"?: number | null,"id"?: string,"kind": string,"label"?: string,"notes"?: string,"player_visible"?: boolean,"quantity"?: number,"room_id": string,"target_floor_id"?: string | null,"target_page_id"?: string | null,"updated_at"?: string,"world_id": string
+                    "beast"?: Json | null,"created_at"?: string,"dx"?: number | null,"dy"?: number | null,"id"?: string,"kind": string,"label"?: string,"notes"?: string,"player_visible"?: boolean,"quantity"?: number,"room_id": string,"target_floor_id"?: string | null,"target_page_id"?: string | null,"updated_at"?: string,"world_id": string
                   }
                   Update: {
-                    "created_at"?: string,"dx"?: number | null,"dy"?: number | null,"id"?: string,"kind"?: string,"label"?: string,"notes"?: string,"player_visible"?: boolean,"quantity"?: number,"room_id"?: string,"target_floor_id"?: string | null,"target_page_id"?: string | null,"updated_at"?: string,"world_id"?: string
+                    "beast"?: Json | null,"created_at"?: string,"dx"?: number | null,"dy"?: number | null,"id"?: string,"kind"?: string,"label"?: string,"notes"?: string,"player_visible"?: boolean,"quantity"?: number,"room_id"?: string,"target_floor_id"?: string | null,"target_page_id"?: string | null,"updated_at"?: string,"world_id"?: string
                   }
                   Relationships: [
                     {
@@ -2909,6 +2909,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"world_creators": {
+                  Row: {
+                    "created_at": string,"email": string | null,"id": string,"is_admin": boolean,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"email"?: string | null,"id"?: string,"is_admin"?: boolean,"user_id"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"email"?: string | null,"id"?: string,"is_admin"?: boolean,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "world_creators_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"world_items": {
                   Row: {
                     "created_at": string,"description": string,"grade": number | null,"id": string,"is_public": boolean,"name": string,"page_id": string | null,"position": string,"quantity": number,"rarity": string | null,"slot_cost": number,"slot_key": string | null,"types": (string)[],"updated_at": string,"updated_by": string | null,"uses": number | null,"world_id": string
@@ -3091,6 +3111,9 @@ isOneToOne: false
                            },
 "build_participation_sheet":
 { Args: { "p_copy_from"?: string,"p_folder_position"?: string,"p_page_position"?: string,"p_participation_id": string,"p_template_id"?: string }; Returns: string
+                           },
+"can_create_worlds":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "can_read_asset":
 { Args: { "p_asset_id": string }; Returns: boolean
@@ -3548,6 +3571,9 @@ isOneToOne: false
                            },
 "instantiate_template":
 { Args: { "p_collection_id"?: string,"p_parent_id"?: string,"p_position"?: string,"p_template_id": string,"p_title": string }; Returns: string
+                           },
+"is_app_admin":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "is_gm_world_folder":
 { Args: { "p_name": string }; Returns: boolean

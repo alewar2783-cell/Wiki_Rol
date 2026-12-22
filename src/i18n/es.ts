@@ -49,6 +49,7 @@ export const es = {
     title: "¿Adónde ir?",
     worldsLabel: "Tus mundos",
     empty: "Todavía no tienes mundos. Crea el primero o únete con el enlace que te pasó tu GM.",
+    emptyJoin: "Todavía no estás en ningún mundo. Únete con el enlace que te pasó tu GM.",
     gmLine: (count: number) =>
       count === 0 ? "Eres el GM" : `Eres el GM · ${count} ${count === 1 ? "partida" : "partidas"}`,
     noPlaythrough: "Todavía sin partida",
@@ -124,9 +125,30 @@ export const es = {
       missingName: "Escribe un nombre.",
       invalidName: "El nombre debe tener entre 1 y 120 caracteres.",
       invalidSlug: "La dirección necesita al menos una letra o número.",
+      notAllowed:
+        "Tu cuenta no está habilitada para crear mundos. Pídeselo a quien administra la wiki.",
       slugTaken: "Esa dirección ya la usa otro mundo. Prueba con otra.",
       onlyGm: "Solo el GM del mundo puede hacer esto.",
       generic: "Algo salió mal. Prueba otra vez en unos segundos.",
+    },
+  },
+  // Panel: quién puede crear mundos (solo lo ve el administrador)
+  creators: {
+    title: "Quién puede crear mundos",
+    intro:
+      "Solo tú y las personas de esta lista. Para jugar no hace falta: a los jugadores los invitas con el enlace de su partida.",
+    empty: "Por ahora, solo tú.",
+    emailLabel: "Email de Google de la persona",
+    emailPlaceholder: "nombre@gmail.com",
+    allow: "Habilitar",
+    remove: "Quitar",
+    removeNamed: (email: string) => `Quitar a ${email}`,
+    confirmRemove: (email: string) =>
+      `¿Quitar a ${email}? No podrá crear mundos nuevos. Los que ya tiene los conserva.`,
+    errors: {
+      badEmail: "Escribe un email válido.",
+      taken: "Esa persona ya está en la lista.",
+      generic: "No se pudo guardar. Prueba otra vez.",
     },
   },
   gmCharacters: {
@@ -3603,6 +3625,29 @@ QUÉ NO HACER
       description: "Descripción",
       gmNotes: "Notas del GM",
     },
+    /** De la mazmorra al combate (solo GM) */
+    fight: {
+      start: (n: number) =>
+        n === 1 ? "Empezar combate (1 enemigo)" : `Empezar combate (${n} enemigos)`,
+      simulate: "Simular esta sala",
+      cleared: "Los enemigos de esta sala ya están resueltos.",
+      noPlaythrough: "Para empezar un combate, elegí primero la partida en curso.",
+      noBeasts: "Ningún enemigo de la sala está en el Bestiario: no hay con qué simular.",
+    },
+    beast: {
+      title: "Criatura del Bestiario",
+      search: "Buscar criatura",
+      placeholder: "Buscar, o escribir: lobo gigante",
+      hint: "Con esto entra al combate con sus números. Si no elegís ninguna, se busca por la etiqueta.",
+      nothing: "No hay ninguna con ese nombre.",
+      empty: "El Bestiario está vacío.",
+      failed: "No se pudo leer el Bestiario.",
+      gone: "Esa criatura ya no existe",
+      chosen: (name: string, hp: number) => `${name} · vida ${hp}`,
+      hp: (hp: number) => `Vida ${hp}`,
+      clear: "Quitar la criatura",
+      open: "Abrir el Bestiario",
+    },
     pinForm: {
       titleNew: "Pin nuevo",
       titleEdit: "Editar pin",
@@ -4669,6 +4714,19 @@ QUÉ NO HACER
       retry: "Reintentar",
       reloaded: "La pelea cambió en otra pantalla: se cargó lo último.",
       stale: "Sin conexión: se muestra lo último que se supo.",
+    },
+    /** La pelea se armó desde una sala de mazmorra */
+    room: {
+      from: (room: string) => `Enemigos de «${room}».`,
+      empty: (room: string) => `En «${room}» no queda ningún enemigo sin resolver.`,
+      hidden: "Los que los jugadores no ven en la mazmorra entran ocultos.",
+      showAll: "Mostrar a todos",
+      unknown: (names: string) => `No están en el Bestiario y entran con 10 de vida: ${names}.`,
+      guessed: (name: string, beast: string) => `«${name}» usa los números de ${beast}.`,
+      busy: (room: string) =>
+        `Ya hay una pelea abierta. Termínala para empezar la de «${room}», o súmalos con «Refuerzo».`,
+      closes: (room: string) => `Al cerrar, los enemigos vencidos quedan resueltos en «${room}».`,
+      back: "Volver a la mazmorra",
     },
     setup: {
       noPlaythrough: "Elige primero la partida con la que estás jugando, en el inicio del mundo.",

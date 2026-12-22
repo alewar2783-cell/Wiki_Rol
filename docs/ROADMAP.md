@@ -21,7 +21,7 @@
    - Con la próxima migración: sumar `alegreya` y `source-sans-3` a `theme_font_ids()` (hoy no se pueden elegir sobre un mundo con otras letras) y poder **mostrar después** una tirada secreta ya hecha.
 3. **Información del jugador** (spec `2026-12-19-informacion-del-jugador-design.md`, 7 PR): nota rápida «sobre» y fuentes propias, vínculo con la página base, pedir algo que aún no existe, mudanza y capa «cambios de partida» (objetos y mapas al final; mapas necesita permiso expreso). Se coordina con los puntos 4 y 6 del rediseño.
 4. **Leer sin internet y escribir solo el diario.** Hoy la PWA solo guarda la pantalla «Sin conexión»; ninguna página del mundo se guarda en el celular (decisión de privacidad a rediseñar).
-5. **DM invitados** (ver SPECS §0 y QUESTIONS): lista de habilitados que revise la base (hoy cualquiera con Google puede crear un mundo), tope de mundos por DM, uso visible, borrado de los archivos de un mundo borrado y qué pasa al borrar la cuenta de un DM.
+5. **DM invitados** (ver SPECS §0 y QUESTIONS): la lista de habilitados ya está ([guía](guias/crear-mundos.md)); falta tope de mundos por DM, uso visible, borrado de los archivos de un mundo borrado y qué pasa al borrar la cuenta de un DM.
 6. **Restaurar un mundo suelto desde el ZIP** de la F12a (hoy el ZIP es para llevarse los datos, no para volver a cargarlos). Antes de sumar varios DM.
 7. **Accesibilidad:** revisión automática (axe), recorrido con teclado y contraste, empezando por ficha, dados, diario y lectura en el celular.
 8. **Error en mapas** al borrar una partida nombrada en una audiencia (el PR 72 lo arregló en el resto). `maps` es intocable: necesita permiso del usuario.
@@ -87,10 +87,11 @@ A futuro: **varios DM por mundo** (hoy el índice `world_members_one_gm` lo impi
 | **Ficha con IA, PR 1 de la spec:** formato, validador y descarga | 90 | 2026-12-19 |
 | **Menos minutos de CI:** un PR que solo toca `docs/` ya no los gasta | 91 | 2026-12-19 |
 | **Objetos: categorías del mundo** (pedido 2026-12-22): rarezas y tipos en el orden del GM, categoría de 1 a 10 para los tipos que él marque y usos a la vista; migración `20261226130000` | 130 | 2026-12-22 |
-| **Bestiario por piezas** (pedido 2026-12-21): piezas propias, armador, combinaciones y grupos, «Probar en el Simulador» y «Poner en la partida» (migración `20261228120000`). Falta: abrir el armador desde una mazmorra o la partida | 123, 135 | 2026-12-21 y 22 |
+| **Bestiario por piezas** (pedido 2026-12-21): piezas propias, armador, combinaciones y grupos, «Probar en el Simulador» y «Poner en la partida» (migración `20261228120000`). Falta: abrir el armador desde la partida | 123, 135 | 2026-12-21 y 22 |
 | **Combate en vivo** (pedido 2026-12-21): el GM lleva la pelea y cada jugador juega desde su celular; migración `20261226120000` | 125 | 2026-12-22 |
 | **Música** (pedido 2026-12-22): escenas, mezcla y efectos para el GM, con su carpeta de la PC (nada se sube) y música libre de Incompetech | 127 | 2026-12-22 |
 | **Ruleta de habilidades** (pedido 2026-12-22): catálogo del GM y tiradas por partida; migración `20261227120000` | 133 | 2026-12-22 |
+| **De la mazmorra al combate** (pedido 2026-12-22): un pin de enemigo lleva su criatura del Bestiario, la sala arma la pelea o la simulación, y al terminar los vencidos quedan resueltos; migración `20261229120000` | _(en su rama)_ | 2026-12-22 |
 | **Ficha:** los cambios hechos mientras se abre se ven sin recargar | 134 | 2026-12-22 |
 | **Plantillas de página** (pedido 2026-12-22): por tipo, con la habitual, duplicar y editar en un borrador; sumar los datos que faltan a las páginas que ya existen, con vista previa y deshacer; migraciones `20261230120000` y `20261230130000`. Falta: quitar a los jugadores la lectura de `collections.default_template_id` (un id sin nombre) cuando la versión nueva ya esté publicada | sin PR | 2026-12-22 |
 

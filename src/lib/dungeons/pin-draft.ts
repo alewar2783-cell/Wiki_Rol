@@ -1,3 +1,4 @@
+import type { Recipe } from "@/lib/bestiary/types";
 import { MAX_PIN_QUANTITY } from "./limits";
 import type { Pin, PinKind } from "./types";
 
@@ -15,6 +16,8 @@ export type PinDraft = {
   targetPageId: string | null;
   targetPageTitle: string | null;
   targetFloorId: string | null;
+  /** La criatura del bestiario, si es un enemigo que ya la tiene elegida. */
+  beast: Recipe | null;
 };
 
 /** Los campos de `savePin` (sin el mundo, la sala ni el id del pin). */
@@ -28,6 +31,7 @@ export type PinFields = {
   player_visible: boolean;
   target_page_id: string | null;
   target_floor_id: string | null;
+  beast: Recipe | null;
 };
 
 export const emptyDraft = (): PinDraft => ({
@@ -39,6 +43,7 @@ export const emptyDraft = (): PinDraft => ({
   targetPageId: null,
   targetPageTitle: null,
   targetFloorId: null,
+  beast: null,
 });
 
 export function draftOfPin(pin: Pin): PinDraft {
@@ -51,17 +56,19 @@ export function draftOfPin(pin: Pin): PinDraft {
     targetPageId: pin.target.kind === "page" ? pin.target.pageId : null,
     targetPageTitle: pin.target.kind === "page" ? pin.target.title : null,
     targetFloorId: pin.target.kind === "floor" ? pin.target.floorId : null,
+    beast: pin.beast,
   };
 }
 
 /**
  * Aplica un cambio al borrador. Un pin lleva a una página o a un piso, nunca a los dos: elegir uno suelta el otro.
- * Un tipo que no es escalera tampoco puede llevar a otro piso: lo suelta.
+ * Un tipo que no es escalera tampoco puede llevar a otro piso, y solo un enemigo es una criatura: lo suelta.
  */
 export function patchDraft(draft: PinDraft, patch: Partial<PinDraft>): PinDraft {
   let next = { ...draft, ...patch };
   if (patch.targetPageId) next = { ...next, targetFloorId: null };
   else if (patch.targetFloorId) next = { ...next, targetPageId: null, targetPageTitle: null };
+  if (next.kind !== "enemy") next = { ...next, beast: null };
   return next.kind === "stairs" ? next : { ...next, targetFloorId: null };
 }
 
@@ -93,5 +100,6 @@ export function draftToFields(
     // por las dudas, si hubiera los dos destinos gana la página (la base y la pantalla solo guardan uno)
     target_floor_id:
       draft.kind === "stairs" && draft.targetPageId === null ? draft.targetFloorId : null,
+    beast: draft.kind === "enemy" ? draft.beast : null,
   };
 }

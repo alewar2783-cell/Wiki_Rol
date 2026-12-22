@@ -6,6 +6,7 @@ import { AppShell } from "@/components/shell/app-shell";
 import { CreateWorldForm } from "@/components/worlds/create-world-form";
 import { es } from "@/i18n/es";
 import { getCurrentProfile } from "@/server/queries/profile";
+import { canCreateWorlds } from "@/server/queries/world-creators";
 
 export const metadata: Metadata = { title: `${es.worlds.createTitle} — ${es.app.name}` };
 
@@ -20,17 +21,21 @@ export default function NewWorldPage() {
         <p className="text-wiki-muted">{es.worlds.createIntro}</p>
         {/* Comprobar la sesión lee cookies: va dentro de Suspense (ADR-012) */}
         <Suspense fallback={null}>
-          <RequireSession>
+          <RequireAllowed>
             <CreateWorldForm />
-          </RequireSession>
+          </RequireAllowed>
         </Suspense>
       </div>
     </AppShell>
   );
 }
 
-async function RequireSession({ children }: { children: React.ReactNode }) {
+async function RequireAllowed({ children }: { children: React.ReactNode }) {
   const profile = await getCurrentProfile();
   if (!profile) redirect("/");
+  // La base también lo impide: esto solo evita llenar un formulario en vano
+  if (!(await canCreateWorlds())) {
+    return <p className="wiki-glass p-4 text-sm">{es.worlds.errors.notAllowed}</p>;
+  }
   return children;
 }
