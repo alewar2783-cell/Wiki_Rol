@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeMove, type MovableNode, zoneAt } from "./tree-move";
+import { computeMove, type MovableNode, moveTargets, zoneAt } from "./tree-move";
 
 const node = (id: string, position: string, children: MovableNode[] = []): MovableNode => ({
   id,
@@ -50,5 +50,20 @@ describe("computeMove", () => {
   it("no deja meter una página dentro de sí misma ni de su rama", () => {
     expect(computeMove(tree(), "lugares", "lugares", "inside")).toBeNull();
     expect(computeMove(tree(), "lugares", "muelle", "after")).toBeNull();
+  });
+});
+
+describe("moveTargets", () => {
+  it("ofrece todo el árbol con sangría, menos la propia página y lo que tiene adentro", () => {
+    const leaf = (id: string) => ({ id, title: id.toUpperCase(), children: [] });
+    const tree = [
+      { ...leaf("a"), children: [{ ...leaf("b"), children: [leaf("c")] }, leaf("d")] },
+      leaf("e"),
+    ];
+    expect(moveTargets(tree, "b")).toEqual([
+      { id: "a", label: "A" },
+      { id: "d", label: "— D" },
+      { id: "e", label: "E" },
+    ]);
   });
 });

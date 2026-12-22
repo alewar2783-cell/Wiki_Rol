@@ -33,6 +33,7 @@ import { getPageLayers, getPageNotes } from "@/server/queries/layers";
 import { InfoboxView } from "@/components/infobox/infobox-view";
 import { AliasesForm } from "@/components/pages/aliases-form";
 import { CreatePageForm } from "@/components/pages/create-page-form";
+import { moveTargets } from "@/lib/tree-move";
 import { MovePageForm } from "@/components/pages/move-page-form";
 import { PageIconForm } from "@/components/pages/page-icon-form";
 import { RenamePageForm } from "@/components/pages/rename-page-form";
@@ -124,20 +125,6 @@ function collectionsOf(nodes: TreeNode[]): { id: string; title: string }[] {
     ...(node.ownCollectionId ? [{ id: node.ownCollectionId, title: node.title }] : []),
     ...collectionsOf(node.children),
   ]);
-}
-
-/** Destinos para "Mover a…": todo el árbol menos la propia página y su rama, con sangría. */
-function moveTargets(
-  nodes: TreeNode[],
-  skipId: string,
-  depth = 0,
-): { id: string; label: string }[] {
-  return nodes
-    .filter((node) => node.id !== skipId)
-    .flatMap((node) => [
-      { id: node.id, label: `${"— ".repeat(depth)}${node.title}` },
-      ...moveTargets(node.children, skipId, depth + 1),
-    ]);
 }
 
 /** Un parámetro de la dirección como texto (o null). */

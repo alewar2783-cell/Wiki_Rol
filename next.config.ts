@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
+  // Solo en desarrollo: abajo a la izquierda taparía la barra de crear de la lista
+  devIndicators: { position: "bottom-right" },
   images: {
     // Fotos de perfil de Google (login, F0 paso 2)
     remotePatterns: [new URL("https://lh3.googleusercontent.com/**")],

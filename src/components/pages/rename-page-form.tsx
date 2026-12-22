@@ -8,8 +8,24 @@ import type { FormState } from "@/server/actions/worlds";
 const initialState: FormState = { error: null };
 
 // Cambiar el título de una página (GM).
-export function RenamePageForm({ pageId, title }: { pageId: string; title: string }) {
-  const [state, formAction, pending] = useActionState(renamePage, initialState);
+export function RenamePageForm({
+  pageId,
+  title,
+  onDone,
+}: {
+  pageId: string;
+  title: string;
+  /** Se guardó (el menú del árbol se cierra). */
+  onDone?: () => void;
+}) {
+  const [state, formAction, pending] = useActionState(
+    async (previous: FormState, formData: FormData) => {
+      const result = await renamePage(previous, formData);
+      if (!result.error) onDone?.();
+      return result;
+    },
+    initialState,
+  );
 
   return (
     <form action={formAction} className="flex flex-col gap-1">

@@ -4,6 +4,13 @@ import { CaretDownIcon } from "@/components/icons/caret-down";
 import { CaretRightIcon } from "@/components/icons/caret-right";
 import { EyeIcon } from "@/components/icons/eye";
 import { ColumnsPlusRightIcon } from "@/components/icons/columns-plus-right";
+import { DotsThreeIcon } from "@/components/icons/dots-three";
+import { FileTextIcon } from "@/components/icons/file-text";
+import { LinkIcon } from "@/components/icons/link";
+import { PencilSimpleIcon } from "@/components/icons/pencil-simple";
+import { TrashIcon } from "@/components/icons/trash";
+import { Menu, MenuOption, MenuSeparator, menuIconTrigger } from "@/components/shell/ui";
+import { TreeRowEdit, type TreeEdit } from "./tree-row-edit";
 import { FolderIcon } from "@/components/icons/folder";
 import { FolderOpenIcon } from "@/components/icons/folder-open";
 import { LockSimpleIcon } from "@/components/icons/lock-simple";
@@ -28,12 +35,22 @@ import { isPagePath, pageHref } from "@/lib/page-path";
 type Props = {
   nodes: TreeNode[];
   worldSlug: string;
+  /** Con él, el GM renombra, mueve y elimina desde los tres puntos. */
+  worldId?: string | undefined;
   isGm: boolean;
   /** Las direcciones abiertas: la del panel activo primero. */
   open: string[];
   /** Con otro orden que el hecho a mano no se puede mover nada de lugar. */
   sorted?: boolean;
   onOpenBeside?: ((href: string) => void) | undefined;
+};
+
+/** La fila que se está cambiando desde sus tres puntos (solo el GM). */
+type EditApi = {
+  worldId: string;
+  tree: TreeNode[];
+  row: { id: string; edit: TreeEdit } | null;
+  set: (row: { id: string; edit: TreeEdit } | null) => void;
 };
 
 type Drop = { id: string; zone: DropZone };
@@ -96,11 +113,20 @@ type DragApi = {
 
 // Árbol de páginas del panel lateral (TREE-03). Ya llega filtrado por permisos desde el servidor;
 // aquí se dibuja, se resalta la página abierta y el GM puede arrastrar para mover (TREE-04).
-export function PageTree({ nodes, worldSlug, isGm, open, sorted = false, onOpenBeside }: Props) {
+export function PageTree({
+  nodes,
+  worldSlug,
+  worldId,
+  isGm,
+  open,
+  sorted = false,
+  onOpenBeside,
+}: Props) {
   const current = open[0] ?? "";
   const [dragId, setDragId] = useState<string | null>(null);
   const [drop, setDrop] = useState<Drop | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [row, setRow] = useState<EditApi["row"]>(null);
   const [pending, startTransition] = useTransition();
 
   const stored = useSyncExternalStore(
@@ -193,6 +219,7 @@ export function PageTree({ nodes, worldSlug, isGm, open, sorted = false, onOpenB
         top
         dnd={dnd}
         fold={fold}
+        editing={isGm && worldId ? { worldId, tree: nodes, row, set: setRow } : null}
         onOpenBeside={onOpenBeside}
       />
       {error && <p className="text-wiki-danger px-2 pt-1 text-xs">{error}</p>}
@@ -215,6 +242,7 @@ function TreeList({
   top = false,
   dnd,
   fold,
+  editing,
   onOpenBeside,
 }: {
   nodes: TreeNode[];
@@ -223,6 +251,7 @@ function TreeList({
   top?: boolean;
   dnd: DragApi | null;
   fold: FoldApi;
+  editing: EditApi | null;
   onOpenBeside: ((href: string) => void) | undefined;
 }) {
   return (
@@ -318,15 +347,52 @@ function TreeList({
                 )}
               </Link>
               {onOpenBeside && (
-                <button
-                  type="button"
-                  onClick={() => onOpenBeside(href)}
-                  aria-label={es.panels.openBeside(node.title)}
-                  title={es.panels.beside}
-                  className={besideButton}
-                >
-                  <ColumnsPlusRightIcon size={16} />
-                </button>
+                <span className="hidden shrink-0 md:group-hover:block md:group-focus-within:block md:has-[[aria-expanded=true]]:block">
+                  <Menu
+                    label={es.pages.moreOptions(node.title)}
+                    align="right"
+                    trigger={<DotsThreeIcon size={18} />}
+                    triggerClass={menuIconTrigger(true)}
+                  >
+                    <MenuOption icon={FileTextIcon} href={href}>
+                      {es.pages.open}
+                    </MenuOption>
+                    <MenuOption icon={ColumnsPlusRightIcon} onClick={() => onOpenBeside(href)}>
+                      {es.panels.beside}
+                    </MenuOption>
+                    <MenuOption
+                      icon={LinkIcon}
+                      onClick={() =>
+                        void navigator.clipboard?.writeText(new URL(href, location.href).href)
+                      }
+                    >
+                      {es.pages.copyLink}
+                    </MenuOption>
+                    {editing && (
+                      <>
+                        <MenuSeparator />
+                        <MenuOption
+                          icon={PencilSimpleIcon}
+                          onClick={() => editing.set({ id: node.id, edit: "rename" })}
+                        >
+                          {es.pages.rename}
+                        </MenuOption>
+                        <MenuOption
+                          icon={FolderIcon}
+                          onClick={() => editing.set({ id: node.id, edit: "move" })}
+                        >
+                          {es.pages.moveTo}
+                        </MenuOption>
+                        <MenuOption
+                          icon={TrashIcon}
+                          onClick={() => editing.set({ id: node.id, edit: "trash" })}
+                        >
+                          {es.pages.trash}
+                        </MenuOption>
+                      </>
+                    )}
+                  </Menu>
+                </span>
               )}
               {hasChildren && (
                 <button
@@ -340,6 +406,18 @@ function TreeList({
                 </button>
               )}
             </div>
+            {editing?.row?.id === node.id && (
+              <TreeRowEdit
+                key={editing.row.edit}
+                edit={editing.row.edit}
+                node={node}
+                tree={editing.tree}
+                worldId={editing.worldId}
+                worldSlug={worldSlug}
+                stay={index !== 0}
+                onClose={() => editing.set(null)}
+              />
+            )}
             {open && (
               <TreeList
                 nodes={children}
@@ -347,6 +425,7 @@ function TreeList({
                 open={openPaths}
                 dnd={dnd}
                 fold={fold}
+                editing={editing}
                 onOpenBeside={onOpenBeside}
               />
             )}

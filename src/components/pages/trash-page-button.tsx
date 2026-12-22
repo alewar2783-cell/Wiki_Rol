@@ -12,13 +12,19 @@ export function TrashPageButton({
   worldSlug,
   title,
   protect,
+  stay = false,
+  onCancel,
 }: {
   pageId: string;
   worldSlug: string;
   title: string;
   protect: boolean;
+  /** Desde el árbol: quien borra otra página sigue donde estaba. */
+  stay?: boolean;
+  /** Abierto desde el menú del árbol: ya se está preguntando. */
+  onCancel?: () => void;
 }) {
-  const [asking, setAsking] = useState(false);
+  const [asking, setAsking] = useState(onCancel !== undefined && protect);
   const [typed, setTyped] = useState("");
   const matches = typed.trim() === title.trim();
 
@@ -48,6 +54,7 @@ export function TrashPageButton({
     <form action={trashPage} className="flex flex-wrap items-center gap-2">
       <input type="hidden" name="pageId" value={pageId} />
       <input type="hidden" name="worldSlug" value={worldSlug} />
+      {stay && <input type="hidden" name="stay" value="1" />}
       {asking && (
         <label className="flex flex-col gap-1 text-xs">
           <span className="text-wiki-muted">{es.pages.trashProtected(title)}</span>
@@ -61,12 +68,13 @@ export function TrashPageButton({
         </label>
       )}
       {button}
-      {asking && (
+      {(asking || onCancel) && (
         <button
           type="button"
           onClick={() => {
             setAsking(false);
             setTyped("");
+            onCancel?.();
           }}
           className="text-wiki-muted hover:text-wiki-text text-xs"
         >

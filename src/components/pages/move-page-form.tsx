@@ -11,13 +11,22 @@ type Props = {
   currentParentId: string | null;
   /** Destinos posibles (ya sin la propia página ni su rama), con sangría según la profundidad. */
   targets: { id: string; label: string }[];
+  /** Se movió (el menú del árbol se cierra). */
+  onDone?: () => void;
 };
 
 const initialState: FormState = { error: null };
 
 // "Mover a…": alternativa a arrastrar en el árbol, pensada para el móvil (TREE-04).
-export function MovePageForm({ worldId, pageId, currentParentId, targets }: Props) {
-  const [state, formAction, pending] = useActionState(movePageTo, initialState);
+export function MovePageForm({ worldId, pageId, currentParentId, targets, onDone }: Props) {
+  const [state, formAction, pending] = useActionState(
+    async (previous: FormState, formData: FormData) => {
+      const result = await movePageTo(previous, formData);
+      if (!result.error) onDone?.();
+      return result;
+    },
+    initialState,
+  );
 
   return (
     <form action={formAction} className="flex flex-col gap-1">

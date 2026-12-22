@@ -25,7 +25,6 @@ import {
 
 const text = es.timeline.screen;
 const EVERYTHING: ScopeFilter = { kind: "all" };
-const field = "border-wiki-border bg-wiki-canvas rounded-wiki min-w-0 border px-2 py-1 text-sm";
 /** Lo que necesita la edición: solo llega al GM, y no cuando «ve como» otro. */
 export type TimelineEditing = {
   calendars: Calendar[];
@@ -91,11 +90,12 @@ export function TimelineScreen({
     <div className="flex min-w-0 flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <label className="flex max-w-full min-w-0 items-center gap-2 text-sm">
-          {text.picker}
+          <span className="sr-only">{text.picker}</span>
+          {/* el nombre de la línea como pastilla (mockup v3, estilo vvd): se cambia desde acá */}
           <select
             value={data.timeline.id}
             onChange={(event) => router.push(`/w/${worldSlug}/linea?linea=${event.target.value}`)}
-            className={field}
+            className="border-wiki-glass-line bg-wiki-glass-strong text-wiki-text h-[34px] max-w-full min-w-0 rounded-[10px] border px-3 text-sm font-bold"
           >
             {timelines.map((one) => (
               <option key={one.id} value={one.id}>

@@ -37,7 +37,10 @@ export function CharacterForm({ character }: { character: CharacterSummary }) {
         ))}
       </select>
       <span className="text-wiki-muted text-xs">
-        {character.playerName ? es.settings.playerOf(character.playerName) : es.settings.noPlayer}
+        {[
+          character.playerName ? es.settings.playerOf(character.playerName) : es.settings.noPlayer,
+          ...character.playthroughNames,
+        ].join(" · ")}
       </span>
       <button
         type="submit"

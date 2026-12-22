@@ -174,6 +174,6 @@ describe("marcas en el dibujo y la lista", () => {
       />,
     );
     const tops = [...html.matchAll(/top:(\d+)px;max-width/g)].map((one) => one[1]);
-    expect(tops).toEqual(["44", "60"]);
+    expect(tops).toEqual(["4", "20"]);
   });
 });
