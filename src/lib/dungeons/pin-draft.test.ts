@@ -12,6 +12,7 @@ const pin: Pin = {
   quantity: 1,
   notes: "",
   playerVisible: false,
+  beast: null,
   target: { kind: "floor", floorId: "f2", floorName: "Sótano" },
 };
 
@@ -30,6 +31,7 @@ describe("pin-draft", () => {
       targetPageTitle: null,
       targetFloorId: "f2",
       playerVisible: false,
+      beast: null,
     });
     const withPage = draftOfPin({
       ...pin,
@@ -67,6 +69,7 @@ describe("pin-draft", () => {
       targetPageTitle: "Clan",
     };
     expect(draftToFields(draft, { dx: 2, dy: 1 })).toEqual({
+      beast: null,
       dx: 2,
       dy: 1,
       kind: "enemy",

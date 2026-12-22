@@ -1,8 +1,10 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { es } from "@/i18n/es";
 import type { Json } from "@/lib/database.types";
+import { clearedPins } from "@/lib/dungeons/room-fight";
 import type { FighterInput } from "@/lib/live-combat/fight";
 import { get, lastSeen } from "@/lib/live-combat/fight";
 import { type InboxRow, playerInputSchema } from "@/lib/live-combat/inputs";
@@ -155,7 +157,10 @@ export async function undoCombat(
   return { ok: true, combat: await getOpenCombat(playthroughId) };
 }
 
-/** Cierra el resumen para armar otra pelea. De la que terminó queda solo el resumen. */
+/**
+ * Cierra el resumen para armar otra pelea. De la que terminó queda solo el resumen. Si se armó en una sala de mazmorra,
+ * sus enemigos vencidos quedan resueltos en esta partida.
+ */
 export async function closeCombat(raw: z.input<typeof combatInput>): Promise<Outcome> {
   const parsed = combatInput.safeParse(raw);
   if (!parsed.success) return failure(errors.invalid);
@@ -163,9 +168,35 @@ export async function closeCombat(raw: z.input<typeof combatInput>): Promise<Out
   const desk = await gmDesk(worldSlug);
   if (!desk.ok) return desk;
   const supabase = await createSupabaseServerClient();
-  const { data } = await supabase.from("live_combats").select("state").eq("id", id).maybeSingle();
+  const { data } = await supabase
+    .from("live_combats")
+    .select("state, playthrough_id")
+    .eq("id", id)
+    .eq("world_id", desk.world.id)
+    .maybeSingle();
   const fight = fightSchema.safeParse(data?.state);
-  if (!fight.success || !fight.data.summary) return failure(errors.noFight);
+  if (!data || !fight.success || !fight.data.summary) return failure(errors.noFight);
+  const cleared = clearedPins(fight.data);
+  if (cleared.length > 0) {
+    // (un pin pudo borrarse mientras se peleaba)
+    const pins = await supabase
+      .from("dungeon_pins")
+      .select("id")
+      .eq("world_id", desk.world.id)
+      .in("id", cleared);
+    if (pins.error) return failure(errors.generic);
+    const { error } = await supabase.from("dungeon_pin_states").upsert(
+      pins.data.map((pin) => ({
+        playthrough_id: data.playthrough_id,
+        pin_id: pin.id,
+        world_id: desk.world.id,
+        resolved: true,
+      })),
+      { onConflict: "playthrough_id,pin_id" },
+    );
+    if (error) return failure(errors.generic);
+    revalidatePath("/w/[worldSlug]/mazmorras/[dungeonId]", "page");
+  }
   const { error } = await supabase.rpc("save_live_combat", {
     p_id: id,
     p_version: version,

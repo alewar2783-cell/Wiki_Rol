@@ -87,10 +87,11 @@ A futuro: **varios DM por mundo** (hoy el índice `world_members_one_gm` lo impi
 | **Ficha con IA, PR 1 de la spec:** formato, validador y descarga | 90 | 2026-12-19 |
 | **Menos minutos de CI:** un PR que solo toca `docs/` ya no los gasta | 91 | 2026-12-19 |
 | **Objetos: categorías del mundo** (pedido 2026-12-22): rarezas y tipos en el orden del GM, categoría de 1 a 10 para los tipos que él marque y usos a la vista; migración `20261226130000` | 130 | 2026-12-22 |
-| **Bestiario por piezas** (pedido 2026-12-21): piezas propias, armador, combinaciones y grupos, «Probar en el Simulador» y «Poner en la partida» (migración `20261228120000`). Falta: abrir el armador desde una mazmorra o la partida | 123, 135 | 2026-12-21 y 22 |
+| **Bestiario por piezas** (pedido 2026-12-21): piezas propias, armador, combinaciones y grupos, «Probar en el Simulador» y «Poner en la partida» (migración `20261228120000`). Falta: abrir el armador desde la partida | 123, 135 | 2026-12-21 y 22 |
 | **Combate en vivo** (pedido 2026-12-21): el GM lleva la pelea y cada jugador juega desde su celular; migración `20261226120000` | 125 | 2026-12-22 |
 | **Música** (pedido 2026-12-22): escenas, mezcla y efectos para el GM, con su carpeta de la PC (nada se sube) y música libre de Incompetech | 127 | 2026-12-22 |
 | **Ruleta de habilidades** (pedido 2026-12-22): catálogo del GM y tiradas por partida; migración `20261227120000` | 133 | 2026-12-22 |
+| **De la mazmorra al combate** (pedido 2026-12-22): un pin de enemigo lleva su criatura del Bestiario, la sala arma la pelea o la simulación, y al terminar los vencidos quedan resueltos; migración `20261229120000` | _(en su rama)_ | 2026-12-22 |
 | **Ficha:** los cambios hechos mientras se abre se ven sin recargar | 134 | 2026-12-22 |
 
 ---

@@ -14,6 +14,7 @@ type Props = {
   /** El pin que se edita (`null` si es nuevo). */
   pin: Pin | null;
   worldSlug: string;
+  withBeasts?: boolean | undefined;
   /** Los otros pisos de la mazmorra, para el destino de una escalera. */
   otherFloors: { id: string; name: string }[];
   pending: boolean;
@@ -28,6 +29,7 @@ export function PinEditorPanel({
   roomId,
   pin,
   worldSlug,
+  withBeasts,
   otherFloors,
   pending,
   onSave,
@@ -38,6 +40,7 @@ export function PinEditorPanel({
     <PinForm
       key={editor.mode === "edit" ? editor.pinId : `${editor.roomId}:${editor.dx}:${editor.dy}`}
       worldSlug={worldSlug}
+      withBeasts={withBeasts}
       floors={otherFloors}
       initial={pin ? normalizeDraft(draftOfPin(pin), otherFloors) : emptyDraft()}
       place={

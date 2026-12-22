@@ -6,6 +6,7 @@ import { es } from "@/i18n/es";
 import { MAX_PIN_LABEL, MAX_PIN_NOTES, MAX_PIN_QUANTITY } from "@/lib/dungeons/limits";
 import { draftToFields, patchDraft, type PinDraft, type PinFields } from "@/lib/dungeons/pin-draft";
 import { PIN_KINDS } from "@/lib/dungeons/types";
+import { BeastPicker } from "./beast-picker";
 import { PageSearch, type PickedPage } from "../maps/page-search";
 
 const t = es.dungeons.pinForm;
@@ -19,6 +20,8 @@ type ViewProps = {
   /** Los OTROS pisos de la mazmorra, para el destino de una escalera. */
   floors: { id: string; name: string }[];
   worldSlug: string;
+  /** El mundo usa el combate: un enemigo puede ser una criatura del bestiario. */
+  withBeasts?: boolean | undefined;
   /** Un pin nuevo no se puede borrar todavía. */
   isNew: boolean;
   pending: boolean;
@@ -37,6 +40,7 @@ export function PinFormView({
   pin,
   floors,
   worldSlug,
+  withBeasts = false,
   isNew,
   pending,
   placeText,
@@ -74,6 +78,16 @@ export function PinFormView({
           ))}
         </select>
       </label>
+
+      {/* La etiqueta no se completa sola con la criatura: un pin visible se la muestra a los jugadores */}
+      {withBeasts && pin.kind === "enemy" && (
+        <BeastPicker
+          worldSlug={worldSlug}
+          value={pin.beast}
+          disabled={pending}
+          onPick={(beast) => onChange({ beast })}
+        />
+      )}
 
       <label className="flex flex-col gap-1">
         <span className={label}>{t.label}</span>
@@ -214,6 +228,7 @@ export function PinFormView({
 
 type Props = {
   worldSlug: string;
+  withBeasts?: boolean | undefined;
   floors: { id: string; name: string }[];
   /** El borrador con el que arranca (si cambia el pin, quien lo usa cambia la `key`). */
   initial: PinDraft;
@@ -231,6 +246,7 @@ type Props = {
 // destino colgado (lo suelta `patchDraft`).
 export function PinForm({
   worldSlug,
+  withBeasts,
   floors,
   initial,
   place,
@@ -258,6 +274,7 @@ export function PinForm({
       pin={draft}
       floors={floors}
       worldSlug={worldSlug}
+      withBeasts={withBeasts}
       isNew={isNew}
       pending={pending}
       placeText={place.dx === null || place.dy === null ? t.unplaced : t.placed(place.dx, place.dy)}

@@ -6,6 +6,9 @@ import { PIN_KINDS, type Pin } from "@/lib/dungeons/types";
 import { PinFormView } from "./pin-form";
 
 vi.mock("@/server/actions/search", () => ({ searchWorld: vi.fn(async () => []) }));
+vi.mock("@/server/actions/dungeon-fight", () => ({
+  loadBeastShelf: vi.fn(async () => ({ ok: false })),
+}));
 
 const noop = () => {};
 const floors = [
@@ -39,6 +42,7 @@ const existing: Pin = {
   quantity: 3,
   notes: "Duerme hasta el segundo turno.",
   playerVisible: true,
+  beast: null,
   target: { kind: "page", pageId: "pg1", title: "Clan del Colmillo", icon: null },
 };
 
