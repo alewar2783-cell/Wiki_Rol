@@ -2995,7 +2995,7 @@ QUÉ NO HACER
     empty:
       "Todavía no hay plantillas. Se crean desde una página: Herramientas del GM → Guardar como plantilla.",
     settingsHint:
-      "Las páginas creadas con una plantilla son independientes: cambiarla o borrarla no las cambia.",
+      "Las páginas creadas con una plantilla son independientes. Al guardar un cambio eliges si se suman los datos nuevos a las que ya existen.",
     rename: "Nombre",
     delete: (name: string) => `¿Eliminar la plantilla «${name}»?`,
     deleteLabel: "Eliminar plantilla",
