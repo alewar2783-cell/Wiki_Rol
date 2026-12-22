@@ -124,6 +124,7 @@ eff_visible_to          = (⋃ expand(audiencia)) ∩ eff_visible_to del padre
 ```
 
 - Si un personaje se une **después** a una partida, el trigger de `participations` re-expande los objetos cuyo `visible_to` contenga su partida, su campaña o su personaje (índice GIN sobre `visible_to`). Así hereda lo que "ya sabía" su grupo o su personaje.
+- Al **borrar** una campaña, partida, personaje o participación, `prune_deleted_audience()` quita antes su id de `visible_to`, también en `maps`, `map_layers` y `map_pins`. Si la lista queda vacía sigue siendo `custom`: solo la ve el GM. Si lo que se borra es el mundo entero, no hace nada: sus filas se van con él.
 - La UI del GM muestra las audiencias **declaradas** (`visible_to`), no la expansión.
 
 ### 3.4 Funciones auxiliares
