@@ -17,6 +17,7 @@ import {
   updateTemplate,
 } from "@/server/actions/templates";
 import type { TemplateSummary } from "@/server/queries/templates";
+import { BaseButton } from "./base-button";
 import { KindSelect } from "./kind-select";
 
 const t = es.pageTemplates;
@@ -61,6 +62,7 @@ export function TemplatesList({
           ))}
         </ul>
       )}
+      <BaseButton worldSlug={worldSlug} empty={templates.length === 0} />
       <NewTemplate worldSlug={worldSlug} />
     </div>
   );

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { MagnifyingGlassIcon } from "@/components/icons/magnifying-glass";
 import { settingsInput, SubSection } from "@/components/settings/parts";
+import { TemplateFileTools } from "@/components/template-files/template-file-tools";
 import { TemplatesList } from "@/components/templates/templates-list";
 import { es } from "@/i18n/es";
 import { TemplateList } from "./template-list";
@@ -66,6 +67,11 @@ export function TemplatesScreen({
           ))}
         </div>
       </div>
+      <TemplateFileTools
+        worldSlug={sheetProps.worldSlug}
+        sheets={sheetProps.templates}
+        pages={pageTemplates}
+      />
       <div hidden={filter === "pages"}>
         <SubSection title={t.title}>
           <TemplateList {...sheetProps} query={query} />

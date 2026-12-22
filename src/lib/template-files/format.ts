@@ -1,17 +1,16 @@
 import { z } from "zod";
 import { type SheetDefinition, sheetDefinitionSchema } from "@/lib/sheets/definition";
 import type { EffectRecipe } from "@/lib/sheets/effects-recipe";
-import { cleanDefinition, plainText, type Removed } from "./clean";
+import { cleanDefinition, deepPlain, isRecord, plainText, type Raw, type Removed } from "./clean";
+import { MAX_TEMPLATE_FILE_BYTES, MAX_TEMPLATES_PER_FILE } from "./limits";
+import { cleanPage, MAX_PAGE_NAME, type PageTemplateFile, pageTooLarge } from "./page";
 
-// El archivo de plantillas: un .json con número de formato y una lista. Cada plantilla dice su tipo («sheet»; más
-// adelante, «page»): sumar un tipo es agregar su lector en `readTemplate`, sin cambiar el sobre. No lleva
-// identificadores, imágenes, el nombre del mundo ni nada de fichas reales.
+// El archivo de plantillas: un .json con número de formato y una lista. Cada plantilla dice su tipo («sheet» o «page») y
+// pueden ir mezcladas: eso es un paquete. Sumar un tipo es agregar su lector en `readTemplate`, sin cambiar el sobre. No
+// lleva identificadores, imágenes, el nombre del mundo ni nada de fichas o páginas reales.
 
 export const TEMPLATE_FILE_FORMAT = "wiki-rol/plantillas";
 export const TEMPLATE_FILE_VERSION = 1;
-export const TEMPLATE_FILE_NAME = "plantillas.json";
-export const MAX_TEMPLATE_FILE_BYTES = 1_000_000;
-export const MAX_TEMPLATES_PER_FILE = 20;
 export const MAX_TEMPLATE_MODULES = 60;
 export const MAX_TEMPLATE_FIELDS = 500;
 export const MAX_TEMPLATE_NAME = 120;
@@ -35,7 +34,7 @@ export type SheetTemplateFile = {
   kind: "character" | "mini";
   definition: SheetDefinition;
 };
-export type TemplateFileEntry = SheetTemplateFile;
+export type TemplateFileEntry = SheetTemplateFile | PageTemplateFile;
 
 /** Lo que hay que saber de cada plantilla del archivo antes de importarla. */
 export type ReadEntry =
@@ -54,9 +53,19 @@ export type ReadResult = { ok: true; entries: ReadEntry[] } | { ok: false; probl
 
 const byteLength = (text: string) => new TextEncoder().encode(text).length;
 
+function readPage(raw: unknown, name: string): ReadEntry {
+  const source = deepPlain(raw);
+  if (!isRecord(source) || !name || name.length > MAX_PAGE_NAME)
+    return { ok: false, name, reason: "invalid" };
+  const { removed, ...page } = cleanPage(source, { texts: true });
+  if (pageTooLarge(page)) return { ok: false, name, reason: "tooLarge" };
+  return { ok: true, template: { type: "page", name, ...page }, removed };
+}
+
 function readTemplate(raw: unknown): ReadEntry {
   const loose = z.object({ type: z.unknown(), name: templateName.catch("") }).safeParse(raw);
   const name = loose.success ? loose.data.name : "";
+  if (loose.success && loose.data.type === "page") return readPage(raw, name);
   if (loose.success && typeof loose.data.type === "string" && loose.data.type !== "sheet")
     return { ok: false, name, reason: "unknownType" };
   const entry = sheetEntrySchema.safeParse(raw);
@@ -87,6 +96,20 @@ const envelopeSchema = z.object({
   templates: z.unknown(),
 });
 
+const MAX_NESTING = 100;
+
+/** Un archivo hecho para agotar la memoria: miles de listas una adentro de otra. */
+function tooNested(value: unknown): boolean {
+  let level = [value];
+  for (let depth = 0; level.length > 0; depth += 1) {
+    if (depth > MAX_NESTING) return true;
+    level = level.flatMap((one) =>
+      typeof one === "object" && one !== null ? (Object.values(one) as unknown[]) : [],
+    );
+  }
+  return false;
+}
+
 /** Lee un archivo de plantillas, propio o ajeno. Una plantilla mala no impide que entren las demás. */
 export function readTemplateFile(text: string): ReadResult {
   if (byteLength(text) > MAX_TEMPLATE_FILE_BYTES) return { ok: false, problem: "tooBig" };
@@ -96,6 +119,7 @@ export function readTemplateFile(text: string): ReadResult {
   } catch {
     return { ok: false, problem: "notJson" };
   }
+  if (tooNested(raw)) return { ok: false, problem: "notOurs" };
   const envelope = envelopeSchema.safeParse(raw);
   if (!envelope.success) return { ok: false, problem: "notOurs" };
   if (envelope.data.version > TEMPLATE_FILE_VERSION) return { ok: false, problem: "newer" };
@@ -112,25 +136,29 @@ export type SheetTemplateSource = {
   definition: unknown;
 };
 
+/** Una plantilla de página con la forma del archivo (`pageFromRow`), todavía sin limpiar. */
+export type PageTemplateSource = { name: string; page: Raw };
+export type TemplateSourceItem = SheetTemplateSource | PageTemplateSource;
+
 /** Arma el archivo. `removed` dice, plantilla por plantilla, qué se quedó en el mundo de origen. */
 export function buildTemplateFile(
-  sources: readonly SheetTemplateSource[],
+  sources: readonly TemplateSourceItem[],
   { texts }: { texts: boolean },
 ): { text: string; removed: Removed[][] } {
-  const cleaned = sources.map((source) => ({
-    source,
-    ...cleanDefinition(source.definition, { texts, kind: source.kind }),
-  }));
+  const cleaned = sources.map((source): { template: Raw; removed: Removed[] } => {
+    if ("page" in source) {
+      const { removed, ...page } = cleanPage(source.page, { texts });
+      return { template: { type: "page", name: source.name, ...page }, removed };
+    }
+    const { name, kind } = source;
+    const { definition, removed } = cleanDefinition(source.definition, { texts, kind });
+    return { template: { type: "sheet", name, kind, definition }, removed };
+  });
   const text = JSON.stringify(
     {
       format: TEMPLATE_FILE_FORMAT,
       version: TEMPLATE_FILE_VERSION,
-      templates: cleaned.map(({ source, definition }) => ({
-        type: "sheet",
-        name: source.name,
-        kind: source.kind,
-        definition,
-      })),
+      templates: cleaned.map((one) => one.template),
     },
     null,
     1,
@@ -141,13 +169,17 @@ export function buildTemplateFile(
 const comparable = (name: string) => name.trim().toLocaleLowerCase("es");
 
 /** Un nombre libre: si «Lugar» ya está, «Lugar (2)». Importar nunca reemplaza. */
-export function freeName(name: string, taken: readonly string[]): string {
+export function freeName(
+  name: string,
+  taken: readonly string[],
+  max: number = MAX_TEMPLATE_NAME,
+): string {
   const used = new Set(taken.map(comparable));
   if (!used.has(comparable(name))) return name;
   const base = name.replace(/ \(\d{1,4}\)$/, "");
   for (let number = 2; ; number += 1) {
     const suffix = ` (${number})`;
-    const candidate = `${base.slice(0, MAX_TEMPLATE_NAME - suffix.length).trimEnd()}${suffix}`;
+    const candidate = `${base.slice(0, max - suffix.length).trimEnd()}${suffix}`;
     if (!used.has(comparable(candidate))) return candidate;
   }
 }

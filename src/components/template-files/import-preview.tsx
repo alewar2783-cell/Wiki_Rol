@@ -27,9 +27,7 @@ export function ImportPreview({
                 />
                 <span className="min-w-0">{entry.name}</span>
               </label>
-              <p className="text-wiki-muted">
-                {t.summary(t.kinds[entry.kind], entry.modules, entry.fields)}
-              </p>
+              <p className="text-wiki-muted">{entry.summary}</p>
               {entry.renamedFrom && <p>{t.renamed(entry.renamedFrom)}</p>}
               {entry.removed.map((line) => (
                 <p key={line}>{line}</p>

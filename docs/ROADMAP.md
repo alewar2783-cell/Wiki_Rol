@@ -29,7 +29,7 @@
 10. **Errores visibles:** hecho en el PR 88 (ver «Hecho»). Queda el historial de más de una hora (Vercel gratis guarda 1 hora; Sentry solo si no pide tarjeta) y las unas 80 lecturas sin cubrir (ver Rendimiento y deuda técnica). Pendiente chico: `readOrThrow` (`src/server/read.ts`) trata `42501` y `PGRST301` como lectura vacía sin dejar registro.
 11. **Portada de una página común** (PG-01): hoy solo la tiene la ficha de un personaje (`characters.cover_asset_id`). Una página guarda ícono e imágenes de la Infobox. Falta una migración: columna `pages.cover_asset_id` (imagen del mismo mundo), sumarla a `can_read_asset` y a `get_page_view`, con pgTAP. El lugar ya está: el botón de imagen de la cabecera.
 
-Según lo que pida la mesa: plantillas de ejemplo (TPL-05), presets de tema, importador de Obsidian (IMP-01), otras notaciones de dados (DICE-02b), audio para todos (AUD-05), relaciones bidireccionales (DB-05), vista de sesión (SES-04), expansiones que cambian información (EXP-09, pregunta X-07), y el simulador de combate: la 2b (Lazo curativo y Maná del invocado) espera las pruebas del usuario; de las partes 3 y 4 están «Comparar» (dos variantes, muchas peleas) y «Guardadas» (solo en el navegador); falta la calculadora rápida y guardar en la base.
+Según lo que pida la mesa: presets de tema, importador de Obsidian (IMP-01), otras notaciones de dados (DICE-02b), audio para todos (AUD-05), relaciones bidireccionales (DB-05), vista de sesión (SES-04), expansiones que cambian información (EXP-09, pregunta X-07), y el simulador de combate: la 2b (Lazo curativo y Maná del invocado) espera las pruebas del usuario; de las partes 3 y 4 están «Comparar» (dos variantes, muchas peleas) y «Guardadas» (solo en el navegador); falta la calculadora rápida y guardar en la base.
 A futuro: **varios DM por mundo** (hoy el índice `world_members_one_gm` lo impide a propósito); **DM desconocidos con su propia copia** (repo nuevo con un solo commit, licencia, guía de instalación desde cero, revisión de seguridad completa).
 
 ### Rendimiento y deuda técnica
@@ -94,6 +94,7 @@ A futuro: **varios DM por mundo** (hoy el índice `world_members_one_gm` lo impi
 | **De la mazmorra al combate** (pedido 2026-12-22): un pin de enemigo lleva su criatura del Bestiario, la sala arma la pelea o la simulación, y al terminar los vencidos quedan resueltos; migración `20261229120000` | [139](https://github.com/alewar2783-cell/Wiki_Rol/pull/139) | 2026-12-22 |
 | **Ficha:** los cambios hechos mientras se abre se ven sin recargar | 134 | 2026-12-22 |
 | **Plantillas de página** (pedido 2026-12-22): por tipo, con la habitual, duplicar y editar en un borrador; sumar los datos que faltan a las páginas que ya existen, con vista previa y deshacer; migraciones `20261230120000` y `20261230130000`. Falta: quitar a los jugadores la lectura de `collections.default_template_id` (un id sin nombre) cuando la versión nueva ya esté publicada | sin PR | 2026-12-22 |
+| **Base de fábrica de plantillas de página** (TPL-05): 8 plantillas, una por tipo del menú «Tarjeta», con «Empezar con la base»; sin migración. Falta: que Alejo apruebe los [textos](plantillas-base-textos.md) | sin PR | 2026-12-22 |
 
 ---
 

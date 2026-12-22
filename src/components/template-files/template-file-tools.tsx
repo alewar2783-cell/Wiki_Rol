@@ -10,7 +10,8 @@ import {
   MAX_TEMPLATE_FILE_BYTES,
   MAX_TEMPLATES_PER_FILE,
   TEMPLATE_FILE_NAME,
-} from "@/lib/template-files/format";
+} from "@/lib/template-files/limits";
+import type { TemplateKind } from "@/lib/templates/kinds";
 import {
   exportTemplates,
   type ImportOutcome,
@@ -25,7 +26,7 @@ import { ImportPreview } from "./import-preview";
 
 const t = es.templateFiles;
 
-type Choice = { id: string; name: string; kind: "character" | "mini" };
+type Choice = OtherWorld["templates"][number];
 
 function downloadText(name: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
@@ -97,7 +98,7 @@ function Chooser({
               }}
             />
             <span className="min-w-0 break-words">{one.name}</span>
-            <span className="text-wiki-muted shrink-0 text-xs">{t.kinds[one.kind]}</span>
+            <span className="text-wiki-muted shrink-0 text-xs">{one.type}</span>
           </label>
         ))}
       </fieldset>
@@ -381,14 +382,24 @@ function BringPanel({ worldSlug, onClose }: { worldSlug: string; onClose: () => 
   );
 }
 
-/** Los botones de Ajustes > Plantillas para sacar, meter y traer plantillas de ficha. */
+/** Los botones de Ajustes > Plantillas para sacar, meter y traer plantillas, de ficha o de página. */
 export function TemplateFileTools({
   worldSlug,
-  templates,
+  sheets,
+  pages,
 }: {
   worldSlug: string;
-  templates: Choice[];
+  sheets: readonly { id: string; name: string; kind: "character" | "mini" }[];
+  pages: readonly { id: string; name: string; kind: TemplateKind }[];
 }) {
+  const templates: Choice[] = [
+    ...sheets.map(({ id, name, kind }) => ({ id, name, type: t.kinds[kind] })),
+    ...pages.map(({ id, name, kind }) => ({
+      id,
+      name,
+      type: t.pageKind(es.pageTemplates.kinds[kind]),
+    })),
+  ];
   const [open, setOpen] = useState<"export" | "import" | "bring" | null>(null);
   const close = () => setOpen(null);
   // Escape cierra esta ventana, no la de Ajustes que está atrás (escucha en `document`). Va en la captura porque el foco

@@ -7,13 +7,12 @@ import {
   freeName,
   idleEffects,
   MAX_TEMPLATE_FIELDS,
-  MAX_TEMPLATE_FILE_BYTES,
   MAX_TEMPLATE_NAME,
-  MAX_TEMPLATES_PER_FILE,
   type ReadEntry,
   readTemplateFile,
   TEMPLATE_FILE_FORMAT,
 } from "./format";
+import { MAX_TEMPLATE_FILE_BYTES, MAX_TEMPLATES_PER_FILE } from "./limits";
 
 const identity = (fields: unknown[] = []) => ({
   key: "identidad",
@@ -43,8 +42,8 @@ function entries(source: string): ReadEntry[] {
 }
 function accepted(source: string) {
   const [entry] = entries(source);
-  if (!entry?.ok) throw new Error(JSON.stringify(entry));
-  return entry;
+  if (!entry?.ok || entry.template.type !== "sheet") throw new Error(JSON.stringify(entry));
+  return { ...entry, template: entry.template };
 }
 
 describe("el sobre del archivo", () => {
@@ -67,7 +66,7 @@ describe("el sobre del archivo", () => {
   test("una plantilla mala o de un tipo futuro no frena a las demás", () => {
     const result = entries(
       file([
-        { type: "page", name: "Lugar", blocks: [] },
+        { type: "mazmorra", name: "Lugar", blocks: [] },
         { ...sheet(), name: "Rota", definition: { modules: [] } },
         7,
         sheet(),
@@ -81,6 +80,11 @@ describe("el sobre del archivo", () => {
     ]);
     expect(result[0]).toMatchObject({ name: "Lugar" });
     expect(result[1]).toMatchObject({ detail: expect.stringContaining("identidad") });
+  });
+
+  test("un archivo con miles de listas anidadas no se lee", () => {
+    const nested = `${"[".repeat(50_000)}${"]".repeat(50_000)}`;
+    expect(readTemplateFile(nested)).toEqual({ ok: false, problem: "notOurs" });
   });
 
   test("tope de campos por plantilla", () => {

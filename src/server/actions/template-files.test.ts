@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   rpc: vi.fn(),
   refresh: vi.fn(),
   rows: [] as unknown[],
+  pages: [] as unknown[],
 }));
 
 vi.mock("next/cache", () => ({ refresh: mocks.refresh }));
@@ -35,8 +36,8 @@ vi.mock("@/server/queries/worlds", () => ({
 vi.mock("@/server/supabase", () => ({
   createSupabaseServerClient: async () => ({
     rpc: mocks.rpc,
-    from: () => {
-      let rows = mocks.rows as Row[];
+    from: (table: string) => {
+      let rows = (table === "templates" ? mocks.pages : mocks.rows) as Row[];
       const query = {
         select: () => query,
         order: () => query,
@@ -102,6 +103,7 @@ beforeEach(() => {
   mocks.listMyWorlds.mockResolvedValue(
     Object.entries(roles).map(([slug, myRole]) => ({ id: slug, slug, name: slug, myRole })),
   );
+  mocks.pages = [];
   mocks.rows = [
     row(1, "islas", "Navegante"),
     row(2, "costa", "Farero"),
@@ -154,7 +156,7 @@ describe("quién puede", () => {
         {
           slug: "costa",
           name: "costa",
-          templates: [{ id: uuid(2), name: "Farero", kind: "character" }],
+          templates: [{ id: uuid(2), name: "Farero", type: es.templateFiles.kinds.character }],
         },
       ],
     });
@@ -183,9 +185,7 @@ test("la vista previa dice el nombre nuevo, lo que se quitó y los efectos sin r
         ok: true,
         name: "Navegante (2)",
         renamedFrom: "Navegante",
-        kind: "character",
-        modules: 1,
-        fields: 2,
+        summary: es.templateFiles.summary(es.templateFiles.kinds.character, 1, 2),
         removed: [es.templateFiles.removed.text("Pacto")],
         idle: ["Empapado"],
         texts: [],
@@ -235,5 +235,78 @@ describe("importar", () => {
     }));
     const result = await importTemplates({ worldSlug, source: fileOf("Farero"), picks: [0] });
     expect(result).toMatchObject({ created: [], failed: [], leftover: ["Farero"] });
+  });
+});
+
+describe("plantillas de página", () => {
+  const page = (id: number, world: string, name: string, extra: object = {}) => ({
+    id: uuid(id),
+    world_id: world,
+    name,
+    kind: "place",
+    icon: null,
+    description: "",
+    is_default: false,
+    blocks: [],
+    infobox: {
+      properties: [{ key: "clima", label: "Clima", type: "text", visibility: "all", value: null }],
+      images: [],
+    },
+    ...extra,
+  });
+  const calls = () => mocks.rpc.mock.calls.map(([name]) => name);
+  beforeEach(() => {
+    mocks.rpc.mockImplementation(async (name: string) => ({
+      data: name.startsWith("create_") ? uuid(9) : null,
+      error: null,
+    }));
+  });
+
+  test("un paquete de ficha y página se previsualiza y entra junto, sin pisar a nadie", async () => {
+    mocks.pages = [page(6, "costa", "Lugar"), page(7, "islas", "Lugar", { is_default: true })];
+    const source = {
+      from: "world" as const,
+      slug: "costa",
+      templateIds: [uuid(6), uuid(2)],
+      texts: false,
+    };
+    const preview = await previewTemplateImport({ worldSlug, source });
+    expect(preview).toMatchObject({
+      ok: true,
+      entries: [
+        {
+          ok: true,
+          name: "Lugar (2)",
+          renamedFrom: "Lugar",
+          summary: "Página · Lugar · 1 dato, 0 secciones",
+        },
+        { ok: true, name: "Farero", renamedFrom: null },
+      ],
+    });
+    const result = await importTemplates({ worldSlug, source, picks: [0, 1] });
+    expect(result).toMatchObject({ created: ["Lugar (2)", "Farero"], failed: [] });
+    expect(calls()).toEqual([
+      "create_page_template",
+      "create_sheet_template",
+      "save_sheet_template",
+    ]);
+    expect(mocks.rpc.mock.calls[0]?.[1]).toMatchObject({
+      p_world_id: "islas",
+      p_name: "Lugar (2)",
+      p_kind: "place",
+    });
+  });
+
+  test("si el GM dejó un tipo sin habitual, lo importado no la ocupa", async () => {
+    mocks.pages = [page(6, "costa", "Lugar"), page(7, "islas", "Pueblo")];
+    await importTemplates({
+      worldSlug,
+      source: { from: "world", slug: "costa", templateIds: [uuid(6)], texts: false },
+      picks: [0],
+    });
+    expect(mocks.rpc).toHaveBeenLastCalledWith("set_default_page_template", {
+      p_template_id: uuid(9),
+      p_on: false,
+    });
   });
 });
