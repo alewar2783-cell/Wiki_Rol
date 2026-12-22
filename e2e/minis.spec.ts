@@ -1,5 +1,5 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
-import { openDice } from "./helpers";
+import { openBar, openDice, showMinisTab } from "./helpers";
 
 // Las mini-fichas (FM parte 5) de punta a punta, con los usuarios del seed: Ana juega a Lyra, Bruno a Tork y el GM
 // administra. Cada flujo usa nombres propios (`run`) y borra lo suyo; si una corrida queda a medias, hay que
@@ -73,6 +73,10 @@ type Tab = "Estadísticas" | "Inventario" | "Habilidades" | "Mini-fichas";
 const subpages = (page: Page) => page.getByRole("navigation", { name: "Subpáginas de la ficha" });
 
 async function showTab(page: Page, tabName: Tab) {
+  if (tabName === "Mini-fichas") {
+    await showMinisTab(page);
+    return;
+  }
   await subpages(page).getByRole("button", { name: tabName, exact: true }).click();
   await expect(page.getByRole("tabpanel", { name: tabName })).toBeVisible();
 }
@@ -166,6 +170,7 @@ test("Mini-fichas 1. Ana crea una Invocación, le pone 2 rondas y se despide sol
   // En su propia pantalla: baja la vida y le pone 2 rondas
   await openSheet(ana, chispaHref);
   await expect(life(ana)).toHaveValue("10");
+  await openBar(ana, "Vida");
   await ana
     .getByRole("region", { name: "Recursos" })
     .getByRole("button", { name: "Restar a Vida" })

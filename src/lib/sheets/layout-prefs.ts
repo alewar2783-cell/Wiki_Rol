@@ -49,13 +49,23 @@ export function readLayout(raw: string | null): SheetLayoutPrefs {
   }
 }
 
+/**
+ * Lo que arranca plegado o compacto (el mockup: todo corto de entrada). Para estas claves, estar en
+ * la lista guardada quiere decir lo contrario: el jugador la abrió o la agrandó.
+ */
+export const FOLDED_BY_DEFAULT: readonly string[] = [
+  "section:summary:equipment",
+  "section:summary:notes",
+];
+export const COMPACT_BY_DEFAULT: readonly string[] = ["abilities", "items"];
+
 export function isFolded(prefs: SheetLayoutPrefs, key: string): boolean {
-  return prefs.folded.includes(key);
+  return prefs.folded.includes(key) !== FOLDED_BY_DEFAULT.includes(key);
 }
 
 /** Pliega la tarjeta si estaba abierta y la abre si estaba plegada. */
 export function toggleFold(prefs: SheetLayoutPrefs, key: string): SheetLayoutPrefs {
-  const folded = isFolded(prefs, key)
+  const folded = prefs.folded.includes(key)
     ? prefs.folded.filter((one) => one !== key)
     : [...prefs.folded, key];
   return { ...prefs, folded };
@@ -66,13 +76,13 @@ export function toggleSide(prefs: SheetLayoutPrefs): SheetLayoutPrefs {
 }
 
 export function isCompact(prefs: SheetLayoutPrefs, key: string): boolean {
-  return prefs.compact.includes(key);
+  return prefs.compact.includes(key) !== COMPACT_BY_DEFAULT.includes(key);
 }
 
 export function toggleCompact(prefs: SheetLayoutPrefs, key: string): SheetLayoutPrefs {
   return {
     ...prefs,
-    compact: isCompact(prefs, key)
+    compact: prefs.compact.includes(key)
       ? prefs.compact.filter((one) => one !== key)
       : [...prefs.compact, key],
   };

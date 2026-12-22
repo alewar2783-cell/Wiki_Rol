@@ -1,5 +1,6 @@
 "use client";
 
+import type { ImageInfo } from "@/server/queries/assets";
 import { SparkleIcon } from "@/components/icons/sparkle";
 import { PlusIcon } from "@/components/icons/plus";
 import Link from "next/link";
@@ -105,6 +106,7 @@ export function ItemsTable({
   change,
   invalid,
   errors,
+  images = {},
 }: {
   worldSlug: string;
   sheetId: string;
@@ -117,6 +119,8 @@ export function ItemsTable({
   change: (id: string, patch: ItemChange) => void;
   invalid: (id: string) => void;
   errors: Record<string, string>;
+  /** La imagen de cada objeto que tiene una, por su id. */
+  images?: Record<string, ImageInfo>;
 }) {
   const t = es.inventory;
   const { canEdit } = context;
@@ -146,6 +150,15 @@ export function ItemsTable({
   );
   const name = (item: SheetItem) => (
     <>
+      {images[item.id] && (
+        // URL firmada que caduca en 1 h: next/image no la puede optimizar ni guardar en caché
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={images[item.id]!.thumbUrl}
+          alt=""
+          className="mr-1.5 inline-block size-6 rounded-md object-cover align-middle"
+        />
+      )}
       <Link href={openItemHref(item.id)} scroll={false} className="text-wiki-link hover:underline">
         {item.name}
       </Link>

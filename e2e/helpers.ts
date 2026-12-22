@@ -348,3 +348,53 @@ export async function openNow(page: Page) {
   if ((await button.first().getAttribute("aria-expanded")) === "false")
     await button.first().click();
 }
+
+/** Prende «Editar» en la ficha: se ven los ajustes de cada campo, «Público» y «Agregar campo». */
+export async function arrangeSheet(page: Page) {
+  const button = page.getByRole("button", { name: "Editar", exact: true });
+  if (await button.isVisible()) await button.click();
+}
+
+/** Abre sumar y restar de una barra (las barras arrancan compactas). */
+export async function openBar(page: Page, label: string) {
+  const toggle = page.getByRole("button", { name: `Sumar o restar ${label}`, exact: true }).first();
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+}
+
+/** Muestra la pestaña Mini-fichas, que arranca apagada si el personaje no tiene ninguna. */
+export async function showMinisTab(page: Page) {
+  const tab = page.getByRole("tab", { name: "Mini-fichas" });
+  if (!(await tab.isVisible())) {
+    await page.getByRole("button", { name: /Pestaña/ }).click();
+    await page.getByRole("button", { name: "Mini-fichas", exact: true }).click();
+  }
+  await tab.click();
+}
+
+/** Abre la ventana de una zona del equipamiento (Cabeza, Cuerpo, Brazos, Armas, Piernas, Reliquias). */
+export async function openZone(page: Page, zone: string): Promise<Locator> {
+  const dialog = page.getByRole("dialog", { name: `Equipado en ${zone}` });
+  if (!(await dialog.isVisible())) {
+    await page.locator(`[data-equipment-zone=${zone.toLowerCase()}]`).first().click();
+  }
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+
+export async function closeZone(page: Page) {
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: /^Equipado en / })).toHaveCount(0);
+}
+
+/** Lo que dice un espacio («1/2»), mirado en la ventana de su zona. */
+export async function expectSlot(page: Page, zone: string, key: string, text: string) {
+  const dialog = await openZone(page, zone);
+  await expect(dialog.locator(`[data-sheet-slot=${key}]`)).toContainText(text);
+  await closeZone(page);
+}
+
+/** Pasa a la pestaña Estadísticas: los atributos y sus tiradas viven ahí, no en el Resumen. */
+export async function openStats(page: Page) {
+  await page.getByRole("tab", { name: "Estadísticas", exact: true }).click();
+  await expect(page.getByRole("tabpanel", { name: "Estadísticas" })).toBeVisible();
+}

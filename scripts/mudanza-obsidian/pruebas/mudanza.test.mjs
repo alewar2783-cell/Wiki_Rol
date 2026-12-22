@@ -440,3 +440,13 @@ test("un bloque de código pasa a un bloque de código del editor", () => {
   assert.deepEqual(c.content, { code: "uno\ndos", language: "js" });
   assert.equal(ctx.conteos.codigo_como_texto, undefined);
 });
+
+test("un [[Alias]] de la cabecera resuelve a su nota, sin pisar a una nota con ese nombre", () => {
+  const r = crearResolvedor([
+    { rel: "Gente/Aldric.md", nombre: "Aldric", ext: "md", fm: { aliases: ["El Herrero", "Al"] } },
+    { rel: "Gente/Al.md", nombre: "Al", ext: "md", fm: {} },
+  ]);
+  assert.equal(r("el herrero").archivo?.nombre, "Aldric");
+  assert.equal(r("Al").archivo?.rel, "Gente/Al.md");
+  assert.equal(r("Nadie").archivo, null);
+});

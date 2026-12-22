@@ -90,6 +90,7 @@ export function SheetTabs({
   panels,
   customLabels = {},
   onAddTab = null,
+  onAddMinis = null,
 }: {
   sheetId: string;
   /** Lo que quien mira tiene: lo que no está, no se ofrece. */
@@ -98,6 +99,8 @@ export function SheetTabs({
   customLabels?: Partial<Record<SheetTabKey, string>>;
   /** Crea una pestaña propia; nulo si quien mira no puede. */
   onAddTab?: ((name: string) => void) | null;
+  /** Prende la pestaña Mini-fichas (apagada de entrada); nulo si ya está o no se puede. */
+  onAddMinis?: (() => void) | null;
 }) {
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState("");
@@ -139,7 +142,7 @@ export function SheetTabs({
           ref={nav}
           aria-label={es.sheets.tabs.access}
           role="tablist"
-          className="flex min-w-0 flex-1 flex-nowrap items-center gap-0.5 overflow-x-auto [scrollbar-width:none]"
+          className="flex min-w-0 flex-1 flex-wrap items-center gap-0.5"
         >
           {available.map((tab) => {
             const Icon = isCustomTab(tab) ? PuzzlePieceIcon : TAB_ICONS[tab];
@@ -181,6 +184,18 @@ export function SheetTabs({
                 <button type="submit" className="text-wiki-link text-sm hover:underline">
                   {es.sheets.customTabs.create}
                 </button>
+                {onAddMinis && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onAddMinis();
+                      setAdding(false);
+                    }}
+                    className="text-wiki-link text-sm whitespace-nowrap hover:underline"
+                  >
+                    {es.sheets.customTabs.addMinis}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setAdding(false)}
