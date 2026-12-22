@@ -3,7 +3,7 @@
 Para Tamara y su Claude. Antes: [COLABORAR.md](COLABORAR.md) (instalar y publicar) y [AGENTS.md](../AGENTS.md) (reglas).
 
 ## Cómo está todo
-- La web tiene todo hasta el PR 123, y la base real, las migraciones hasta `20261225120000`. No quedan PR de código abiertos.
+- La web tiene todo hasta el PR 125, y la base real, las migraciones hasta `20261226120000`. No quedan PR de código abiertos.
 - Los jugadores entran el 2027-01-01.
 
 ## Qué hacer, en orden
@@ -23,7 +23,7 @@ También quedó anotado: notas en capas dentro de objetos y habilidades (hoy sol
 Después de la ficha, porque crea mini-fichas. [Plan](superpowers/plans/2026-12-21-bestiario-por-piezas.md).
 
 ### 4. Combate en vivo
-Programado en la rama `claude/combate-en-vivo`: el dueño aprobó el mockup el 2026-12-22. Lleva la migración `20261226120000_live_combat.sql`, sin aplicar en la base real: **no subir otra migración a la vez**. No toca el código de la ficha; le escribe la vida y el maná con `change_sheet_field`. Dónde está cada cosa: [STRUCTURE §3.4](STRUCTURE.md). [Plan y decisiones](superpowers/plans/2026-12-21-combate-en-vivo.md).
+Publicado el 2026-12-22 ([PR 125](https://github.com/alewar2783-cell/Wiki_Rol/pull/125)), con su migración ya aplicada. Una migración nueva tiene que llevar fecha posterior a `20261226120000`. Falta que el dueño lo use y diga qué cambiar. No toca el código de la ficha; le escribe la vida y el maná con `change_sheet_field`. Dónde está cada cosa: [STRUCTURE §3.4](STRUCTURE.md). [Plan y decisiones](superpowers/plans/2026-12-21-combate-en-vivo.md).
 
 ### 5. Otras mejoras, sin decidir
 Mazmorra a combate, simulador más rápido y mapas: [propuesta](superpowers/plans/2026-12-21-propuesta-combate.md). `maps` y `map_fog` no se tocan sin permiso expreso del dueño.
@@ -53,6 +53,6 @@ El mockup general (`mockup-para-companera.zip`) tiene datos reales: lo pasa el d
 - El mundo de prueba «Ensayo». En otra PC se usa el mundo demo de `seed.sql`.
 
 ## Para mirar
-- El respaldo diario (`respaldo.yml`) falló el 20 y el 21 de diciembre por el límite de GitHub Actions. Falta confirmar que volvió a salir bien.
+- El respaldo diario (`respaldo.yml`) falló el 20 y el 21 de diciembre: GitHub no lo arrancó por el límite de gasto de Actions. Falta confirmar que volvió a salir bien.
 - `e2e/combat.spec.ts` da 2 rojos que parecen anteriores al PR 123; no se confirmó en `main`. CI no lo corre.
 - Los calendarios no se pueden ocultar: los ve cualquier miembro del mundo. Las líneas de tiempo sí.
