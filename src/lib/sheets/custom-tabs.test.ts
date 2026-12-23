@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   addBlock,
   addTab,
+  currentStageIndex,
   customBlockTypes,
   emptyBlock,
   moveBlock,
@@ -10,6 +11,8 @@ import {
   removeBlock,
   removeTab,
   renameTab,
+  stageAbilities,
+  type StagesBlock,
   updateBlock,
   MAX_TABS,
 } from "./custom-tabs";
@@ -97,5 +100,57 @@ describe("readCustomTabs", () => {
         { id: "c", type: "text", title: "", text: "" },
       ]),
     ).toEqual([page]);
+  });
+});
+
+describe("etapas", () => {
+  const ability = (id: string) => ({ id, name: id, text: "", passive: false });
+  const stage = (id: string, ...abilities: string[]) => ({
+    id,
+    name: id,
+    form: "",
+    price: "",
+    stats: [],
+    abilities: abilities.map(ability),
+  });
+  const block: StagesBlock = {
+    id: "b",
+    type: "stages",
+    title: "Brasa",
+    text: "",
+    current: "dos",
+    stages: [stage("uno", "Chispa"), stage("dos", "Llama"), stage("tres")],
+  };
+
+  it("cada etapa conserva las habilidades de las anteriores", () => {
+    const { own, kept } = stageAbilities(block, 2);
+    expect(own).toEqual([]);
+    expect(kept.map((one) => [one.from, one.ability.name])).toEqual([
+      [0, "Chispa"],
+      [1, "Llama"],
+    ]);
+    expect(stageAbilities(block, 0).kept).toEqual([]);
+  });
+
+  it("sin etapa marcada, o si ya no existe, la actual es la primera", () => {
+    expect(currentStageIndex(block)).toBe(1);
+    expect(currentStageIndex({ ...block, current: null })).toBe(0);
+    expect(currentStageIndex({ ...block, current: "borrada" })).toBe(0);
+  });
+
+  it("lo guardado con lo justo se completa", () => {
+    const [tab] = readCustomTabs([
+      {
+        id: T1,
+        name: "x",
+        blocks: [{ id: "b", type: "stages", title: "", stages: [{ id: "a" }] }],
+      },
+    ]);
+    expect(tab?.blocks[0]).toEqual({
+      ...block,
+      title: "",
+      current: null,
+      stages: [{ ...stage("a"), name: "" }],
+    });
   });
 });
