@@ -114,7 +114,7 @@ describe("tablas de exportación", () => {
   it("lo que se exporta es lo que se restaura", () => {
     const bodies = [
       ...sql.matchAll(
-        /function public\.restore_world_tables\(\)[\s\S]*?unnest\(array\[([^\]]+)\]/g,
+        /create (?:or replace )?function public\.restore_world_tables\(\)[\s\S]*?unnest\(array\[([^\]]+)\]/g,
       ),
     ];
     const restored = [...bodies.at(-1)![1]!.matchAll(/'(\w+)'/g)].map((m) => m[1]!);
