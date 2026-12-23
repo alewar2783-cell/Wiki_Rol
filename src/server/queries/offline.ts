@@ -53,7 +53,10 @@ async function playerWorlds(account: string): Promise<Map<string, World>> {
   return new Map((rows ?? []).flatMap((row) => (row.worlds ? [[row.worlds.id, row.worlds]] : [])));
 }
 
-/** De esas páginas, las de la wiki que esta persona ve (RLS): ni carpetas, ni diarios, ni páginas internas. */
+/**
+ * De esas páginas, las de la wiki que esta persona ve (RLS): ni carpetas, ni diarios, ni páginas internas. Las de la papelera
+ * las descarta después get_page_view (`deleted_at` no se puede leer por la API).
+ */
 async function wikiPages(ids: string[], worlds: Map<string, World>): Promise<string[]> {
   if (worlds.size === 0) return [];
   const supabase = await createSupabaseServerClient();
@@ -65,7 +68,6 @@ async function wikiPages(ids: string[], worlds: Map<string, World>): Promise<str
           .select("id, world_id")
           .in("id", part)
           .eq("kind", "page")
-          .is("deleted_at", null)
           .is("journal_participation_id", null),
         "offline.paginas",
       ),
