@@ -403,7 +403,23 @@ El simulador **no guarda nada**: corre en el navegador sobre copias de las ficha
 - Un agente actúa **con la identidad de quien lo conectó** y con los permisos (scopes) de su conexión, que solo pueden **reducir** lo que ese usuario puede hacer.
 - El agente **nunca** escribe directamente: crea `proposals` o contenido nuevo oculto con `ai_pending_review = true`. Las RPC del MCP rechazan cambios de visibilidad, borrados definitivos y aprobaciones.
 - Freno: máximo de operaciones por conversación; si una propuesta borra más de N bloques de una página, queda marcada como "⚠ borrado grande".
-- Tokens: se guarda solo su hash; caducan; se revocan desde Ajustes; uno por mundo.
+- Llaves: las emite Supabase Auth y la app no las guarda. La conexión vence (30 días, 90 como máximo), es para un solo mundo y se corta desde «Conectar mi IA», al salir del mundo o al vencer. El corte vale desde el pedido siguiente.
+
+**Cómo lo impone la base (T10a).** La llave de una IA es una sesión de la persona con una marca, `client_id`. Sin frenos tendría todos sus permisos:
+
+| Puerta | Freno |
+|---|---|
+| Tablas, funciones y GraphQL | `check_ai_request()` corre antes de cada pedido (`pgrst.db_pre_request`). Con la marca, solo pasan las funciones de `ai_allowed_functions()`, y solo con una conexión activa |
+| Storage y tiempo real | No pasan por ahí. Regla restrictiva `no_ai` en `storage.objects` y en cada tabla publicada en `supabase_realtime` |
+| Cuenta (Supabase Auth) | Lo frena Supabase desde la 2.198.0. La app no conecta con una versión anterior a la 2.200.0, la probada |
+
+- **Al agregar una función para la IA:** sumarla a `ai_allowed_functions()`, hacer que filtre con `ai_connection()` (mundo y permisos de esa conexión) y que no sea `stable`, o no se anota el uso. El pgTAP falla si la lista cambia sin actualizar el test.
+- **Al publicar una tabla en tiempo real:** necesita su regla `no_ai`. El pgTAP falla si falta.
+- Todo rechazo es el mismo, `AI_NOT_ALLOWED`: no dice si algo existe, está vencido o está prohibido.
+- La IA puede ver el **nombre y el email** de quien la conectó, y no se puede evitar. La pantalla del permiso lo dice.
+- El permiso solo se puede mandar a Claude o a un programa de la propia computadora (Claude Code). Cualquier otra dirección se rechaza.
+- Conexiones: cada persona ve y corta solo las suyas.
+- Qué se intentó y qué pasó: [PRUEBA-IA](PRUEBA-IA.md).
 
 ### 5.2 Auditoría
 

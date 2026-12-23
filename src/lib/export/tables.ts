@@ -98,6 +98,8 @@ export const EXPORT_TABLES: ExportTable[] = [
 export const EXCLUDED_TABLES: string[] = [
   "audit_log",
   "change_batches",
+  // Qué IA conectó cada uno (T10a): es un permiso de la persona, no contenido. Restaurar un mundo no conecta nada
+  "agent_connections",
   "playthrough_invites",
   "notifications",
   "map_fog_events",

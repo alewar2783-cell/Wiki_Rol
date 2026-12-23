@@ -59,6 +59,8 @@ La prueba, en local y antes de programar el resto:
 3. Con una llave de prueba se intenta todo lo prohibido. **Si una sola escritura directa pasa, este camino no se usa.**
 4. Conectar un Claude real, gratis y pago.
 
+**Resultado (2026-12-23):** el camino sirve solo con Supabase Auth 2.200.0 o posterior. Detalle en [PRUEBA-IA](PRUEBA-IA.md). Falta el punto 4.
+
 Si falla, la alternativa es no entregar nunca una llave de Supabase: la wiki da su propia llave y atiende cada pedido con funciones que reciben de qué conexión viene. Es más trabajo y necesita otro repaso de seguridad con Alejo. La llave maestra (`service_role`) no se usa en ningún caso (ADR-011).
 
 ## Entregas

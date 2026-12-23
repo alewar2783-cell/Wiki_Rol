@@ -24,7 +24,10 @@ Actualizado el 2026-12-23 por Tamara. Para retomar en una sesión nueva, sin lee
 2. **T9, restaurar un mundo:** [plan](PLAN-RESTAURAR.md). Lleva migración.
 3. **A10:** Pendientes en el Diario, historial de vida y maná, y notas secretas del GM (con migración, en un PR propio; probar con pgTAP que un jugador no se entera de que las notas existen). Después, sin migración: el bloque «Etapas» de las invocaciones, las notas ancladas y «Acomodar imágenes».
 4. **A4:** la suite e2e completa, el 29 o el 30, con todo unido. Desde el 30, solo arreglos: lo que no llegue pasa a enero.
-5. **T10, conectar la IA:** [plan](PLAN-IA.md). Antes de empezar, Alejo decide si la IA del GM lee siempre los secretos.
+5. **T10, conectar la IA:** [plan](PLAN-IA.md). La **T10a** está en un PR, con la migración `20261231230000`: conectar, ver y desconectar, sin herramientas para leer todavía.
+   - **Solo funciona con Supabase Auth 2.200.0 o posterior.** Con una versión anterior la IA podría cambiar la contraseña de la persona; la app lo comprueba y no deja conectar. Ver [PRUEBA-IA](PRUEBA-IA.md).
+   - Alejo: aplicar la migración, encender la entrada OAuth y probar con un Claude real. Los pasos están en el PR.
+   - Antes de la T10b, Alejo confirma que la IA del GM lea siempre los secretos (así lo decidió Tamara).
 6. **A6 a A9.**
 
 La T8 y el error del panel lateral ya están (PR 170 y 171). **Una sola migración abierta a la vez:** `20261231180000` la toma la primera que llegue, y la siguiente sigue después.

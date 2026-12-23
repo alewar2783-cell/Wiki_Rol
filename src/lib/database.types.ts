@@ -23,7 +23,27 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "anchors": {
+            "agent_connections": {
+                  Row: {
+                    "client_id": string,"created_at": string,"expires_at": string,"id": string,"last_used_at": string | null,"name": string,"revoked_at": string | null,"scopes": (string)[],"user_id": string,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "client_id": string,"created_at"?: string,"expires_at": string,"id"?: string,"last_used_at"?: string | null,"name": string,"revoked_at"?: string | null,"scopes": (string)[],"user_id": string,"world_id": string
+                  }
+                  Update: {
+                    "client_id"?: string,"created_at"?: string,"expires_at"?: string,"id"?: string,"last_used_at"?: string | null,"name"?: string,"revoked_at"?: string | null,"scopes"?: (string)[],"user_id"?: string,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "agent_connections_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"anchors": {
                   Row: {
                     "container_page_id": string,"created_at": string,"created_by": string | null,"eff_owner_user_id": string | null,"eff_visibility": Database["public"]['Enums']["visibility_level"],"eff_visible_to": (string)[],"id": string,"position": string,"target_board_id": string | null,"target_dungeon_id": string | null,"target_map_id": string | null,"target_page_id": string | null,"visibility": Database["public"]['Enums']["visibility_level"] | null,"visible_to": (string)[],"world_id": string
                   }
@@ -3215,6 +3235,31 @@ isOneToOne: false
 "advance_sheet_round":
 { Args: { "p_sheet_id": string }; Returns: Json
                            },
+"ai_allowed_functions":
+{ Args: Record<PropertyKey, never>; Returns: (string)[]
+                           },
+"ai_connection":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "client_id": string,
+"created_at": string,
+"expires_at": string,
+"id": string,
+"last_used_at": string | null,
+"name": string,
+"revoked_at": string | null,
+"scopes": (string)[],
+"user_id": string,
+"world_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "agent_connections"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"ai_connection_status":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "apply_block_ops":
 { Args: { "p_ops": Json,"p_page_id": string }; Returns: undefined
                            },
@@ -3304,6 +3349,9 @@ isOneToOne: false
 "character_has_player":
 { Args: { "p_character_id": string }; Returns: boolean
                            },
+"check_ai_request":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "clear_roll_log":
 { Args: { "p_all"?: boolean,"p_playthrough_id": string,"p_session_id"?: string,"p_world_id": string }; Returns: number
                            },
@@ -3315,6 +3363,9 @@ isOneToOne: false
                            },
 "combine_visibility":
 { Args: { "p_child_to": (string)[],"p_child_visibility": Database["public"]['Enums']["visibility_level"],"p_parent_owner": string,"p_parent_to": (string)[],"p_parent_visibility": Database["public"]['Enums']["visibility_level"] }; Returns: Record<string, unknown>
+                           },
+"connect_agent":
+{ Args: { "p_client_id": string,"p_days"?: number,"p_name": string,"p_propose"?: boolean,"p_world_id": string }; Returns: string
                            },
 "convert_sheet_currency":
 { Args: { "p_amount": number,"p_from": string,"p_sheet_id": string,"p_to": string }; Returns: Json
@@ -3433,6 +3484,9 @@ isOneToOne: false
                            },
 "discard_template_draft":
 { Args: { "p_page_id": string }; Returns: undefined
+                           },
+"disconnect_agent":
+{ Args: { "p_id": string }; Returns: string
                            },
 "dismiss_mini_sheet":
 { Args: { "p_sheet_id": string }; Returns: undefined
@@ -3747,6 +3801,9 @@ isOneToOne: false
 "instantiate_template":
 { Args: { "p_collection_id"?: string,"p_parent_id"?: string,"p_position"?: string,"p_template_id": string,"p_title": string }; Returns: string
                            },
+"is_ai_request":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "is_app_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
@@ -3989,6 +4046,11 @@ isOneToOne: false
                            },
 "my_active_playthrough_ids":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
+                           },
+"my_agent_connections":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "can_propose": boolean,"client_id": string,"created_at": string,"expired": boolean,"expires_at": string,"id": string,"is_gm": boolean,"last_used_at": string,"name": string,"world_name": string
+            }[]
                            },
 "my_gm_world_ids":
 { Args: Record<PropertyKey, never>; Returns: (string)[]

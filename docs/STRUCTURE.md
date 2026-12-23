@@ -72,6 +72,7 @@ wiki-rol/
 ├── e2e/                   # Playwright: *.spec.ts, canary.spec.ts y helpers.ts
 ├── public/                # Service worker (sw*.js) y pantalla «Sin conexión»
 ├── scripts/
+│   ├── prueba-ia/         # Intenta todo lo prohibido con la llave de una IA
 │   ├── verificar/         # `pnpm verificar`: todas las pruebas locales
 │   └── rendimiento/       # Supabase aparte y mediciones de rendimiento
 ├── supabase/
@@ -95,7 +96,7 @@ wiki-rol/
     └── proxy.ts           # Antes `middleware` (Next 16): refresca la sesión
 ```
 
-**Rutas de un mundo** (`src/app/w/[worldSlug]/`, en español): `p/[pageId]` (página), `menu` (el árbol, que se pide después de la página), `fichas`, `diario`, `sesiones`, `mapas`, `mapa`, `imagen`, `audio`, `grafo`, `calendario`, `linea`, `misiones`, `mazmorras`, `simulador`, `combate`, `bestiario`, `catalogo`, `solicitudes`, `auditoria`, `papelera` y `ajustes`. Otras rutas raíz: `mundos`, `panel`, `unirse/[code]`, `auth` y `demo`.
+**Rutas de un mundo** (`src/app/w/[worldSlug]/`, en español): `p/[pageId]` (página), `menu` (el árbol, que se pide después de la página), `fichas`, `diario`, `sesiones`, `mapas`, `mapa`, `imagen`, `audio`, `grafo`, `calendario`, `linea`, `misiones`, `mazmorras`, `simulador`, `combate`, `bestiario`, `catalogo`, `solicitudes`, `auditoria`, `papelera` y `ajustes`. Otras rutas raíz: `mundos`, `panel`, `unirse/[code]`, `auth`, `conectar-ia`, `oauth/consent`, `api/mcp` y `demo`.
 
 **Capas** (convención, hoy sin vigilancia automática; ver «Pendiente» de [CODESTYLE.md](CODESTYLE.md)): `app` → `components` → `lib`/`engines`/`stores`; `components` y `app` llaman al servidor solo mediante `server/queries` y `server/actions`; `engines` no importa nada del proyecto. Hay dos cruces conocidos que la rompen.
 
@@ -197,6 +198,18 @@ Función pedida el 2026-11-18/19 (fuera del ROADMAP original; ver [guía](guias/
 | Componentes | `src/components/roulette/`: `gm-screen`, `catalog-tab`, `player-screen`, `forge-sheet`, `odds-sheet`; `modes/` (ruleta, orbe, cartas, rodillos, plinko) y `roulette.css` |
 | Servidor | `src/server/queries/roulette.ts` y `src/server/actions/roulette.ts` |
 | Base | `supabase/migrations/20261227120000_roulette.sql` (DATA_MODEL §3.9i, PERMISSIONS §3.16) |
+
+### 3.6 Conectar la IA (T10a): dónde está cada cosa
+
+| Qué | Dónde |
+|---|---|
+| Pantallas | `src/app/conectar-ia/page.tsx` (dirección, pasos y lista) y `src/app/oauth/consent/page.tsx` (el permiso; Supabase manda ahí a la persona) |
+| Lo que usa la IA | `src/app/api/mcp/route.ts` (servidor MCP) y `src/app/.well-known/oauth-protected-resource/` (dónde pedir permiso) |
+| Lógica sin React | `src/lib/agents/`: `mcp.ts` (qué se contesta y las herramientas) y `oauth.ts` (direcciones y versión mínima de Auth) |
+| Servidor | `src/server/agent-authorization.ts` (leer y validar el pedido), `src/server/queries/agents.ts` y `src/server/actions/agents.ts` |
+| Textos | `src/i18n/agents.ts`, `agents-menu.ts` y `agent-tools.ts` |
+| Base | `supabase/migrations/20261231230000_agent_connections.sql` (DATA_MODEL §3.12, PERMISSIONS §5.1) |
+| Prueba de seguridad | `scripts/prueba-ia/probar.mjs` ([PRUEBA-IA](PRUEBA-IA.md)) |
 
 ---
 
@@ -327,10 +340,10 @@ El plan gratuito de Supabase tiene poco espacio de archivos (~1 GB) y un límite
 - **Consecuencias:** límite de ~1 GB de archivos y de transferencia mensual. El acceso a archivos queda aislado en `src/server/storage/` para poder migrar.
 - **Si se queda corto (en este orden):** limpiar archivos sin uso desde el panel → Supabase Pro (25 USD/mes, 100 GB) → mover solo los archivos a otro proveedor (Cloudflare R2, Backblaze B2) cambiando ese módulo.
 
-### ADR-008 — Preparados para agentes de IA (decidido; **sin construir**)
+### ADR-008 — Preparados para agentes de IA (decidido; en construcción, ver ADR-011)
 - **Decisión:** la lógica de lectura y escritura vive en `src/server/queries` y `src/server/actions`, que reciben el cliente Supabase **del usuario**. Un futuro servidor MCP y el exportador Markdown reutilizan esas funciones en vez de hablar directo con la base de datos.
 - **Consecuencia:** el agente hereda los permisos (RLS) de quien lo conecta. Prohibido conectar agentes con la `service_role` o con el MCP oficial de Supabase en producción (acceso directo sin las reglas de la app).
-- **Estado:** el servidor MCP todavía no existe (no hay `app/api/`). El convertidor `blocks → Markdown` sí existe, en `src/lib/export/markdown.ts`, y lo usa la exportación del mundo.
+- **Estado:** el servidor MCP existe desde la T10a, sin herramientas de lectura todavía. El convertidor `blocks → Markdown` sí existe, en `src/lib/export/markdown.ts`, y lo usa la exportación del mundo.
 
 ### ADR-009 — Auditoría en la base de datos
 - **Decisión:** un trigger genérico registra toda escritura de contenido en `audit_log` con antes/después, agrupada en lotes (`change_batches`). Restaurar = aplicar las operaciones inversas de un lote o volver una fila a su `old_row`, como un lote nuevo (también deshacible).
@@ -346,9 +359,10 @@ El plan gratuito de Supabase tiene poco espacio de archivos (~1 GB) y un límite
 - **Qué no cubre:** los **archivos de Storage** no entran; se bajan con el ZIP del mundo (Ajustes → Respaldo). No hay respaldo al terminar cada sesión ni botón «Respaldar ahora» dentro de la web.
 - **Por qué no un respaldo por cada «Guardar»:** gasta minutos de Actions; el **historial** (ADR-009) ya guarda cada punto de guardado y es lo que sirve para deshacer. El respaldo completo es para catástrofes.
 
-### ADR-011 — IA por propuestas y MCP remoto (decidido; **sin construir**)
+### ADR-011 — IA por propuestas y MCP remoto (decidido; construida la conexión, T10a)
 - **Decisión:** un servidor MCP (transporte HTTP estándar, autorización por conexión) que reutiliza `src/server/queries` y `src/server/actions` con la identidad del usuario. Las herramientas de escritura solo crean propuestas o contenido oculto marcado «🤖 Pendiente de revisión».
-- **Consecuencia:** cualquier cliente MCP sirve y ninguno puede hacer más que su usuario ni saltarse la revisión. Ojo: el permiso de Supabase para una IA aplica las reglas del usuario; para que «la IA solo propone» la base debe distinguir esas conexiones y bloquear su escritura directa (deducido de la documentación, sin probar).
+- **Consecuencia:** cualquier cliente MCP sirve y ninguno puede hacer más que su usuario ni saltarse la revisión. Ojo: el permiso de Supabase para una IA aplica las reglas del usuario; para que «la IA solo propone» la base distingue esas conexiones y bloquea todo pedido directo (PERMISSIONS §5.1).
+- **Entrada:** la OAuth de Supabase Auth, desde la versión 2.200.0. Con versiones anteriores la llave de una IA podía cambiar la cuenta de la persona, y la app no conecta ([PRUEBA-IA](PRUEBA-IA.md)).
 - **Orden** (SPECS §7.2): primero un formato importable de fichas que llena cualquier IA, después este servidor.
 
 ### ADR-012 — Next.js 16 con Cache Components
