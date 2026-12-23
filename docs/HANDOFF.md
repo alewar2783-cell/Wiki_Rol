@@ -6,12 +6,13 @@ Actualizado el 2026-12-23 por Tamara. Para retomar en una sesión nueva, sin lee
 
 **Cambio de plan (Tamara, 2026-12-23):** lo que estaba para enero se adelanta. T3, T4 y T11 se programan ahora, cada una en su PR. **Cuándo se publica lo sigue decidiendo Alejo:** desde el 30 de diciembre, solo arreglos.
 
-**Orden para publicar** (los PR abiertos están en [GitHub](https://github.com/alewar2783-cell/Wiki_Rol/pulls)):
+**Falta publicar, en este orden:**
 
-1. **T3, plantilla de resumen de sesión.** Respaldo, `--dry-run`, migración `20261231140000`, y después el merge.
-2. **T4, leer sin internet.** Sin migración: puede ir antes o después de las otras.
-3. **T11, enlaces lindos, fichas.** Migración `20261231150000`, siempre después de la de la T3.
-4. **T11, enlaces lindos, páginas.** Sale de la rama de las fichas: se mergea después de ella.
+1. **T4, leer sin internet:** [PR 158](https://github.com/alewar2783-cell/Wiki_Rol/pull/158). Sin migración.
+2. **T11, enlaces lindos, fichas:** [PR 159](https://github.com/alewar2783-cell/Wiki_Rol/pull/159). Respaldo, `--dry-run`, migración `20261231150000`, y después el merge. Comprobar antes que la `20261231140000` (T3) esté aplicada.
+3. **T11, enlaces lindos, páginas:** [PR 160](https://github.com/alewar2783-cell/Wiki_Rol/pull/160). Sale de la rama del 159 y ya trae unida la T4. Se mergea al final, cambiando antes su base a `main`.
+
+**Probar a mano:** la T4 en un celular real, sobre todo en iPhone, y con una página larga.
 
 **Después:** T5 a T10, en el orden del ROADMAP.
 
@@ -21,9 +22,9 @@ Actualizado el 2026-12-23 por Tamara. Para retomar en una sesión nueva, sin lee
 | --- | --- |
 | T1, dirigir mazmorras sin accidentes | En la web, [PR 151](https://github.com/alewar2783-cell/Wiki_Rol/pull/151) |
 | T2, que el jugador no se entere de más | En la web, [PR 153](https://github.com/alewar2783-cell/Wiki_Rol/pull/153). Migración `20261231130000` aplicada con respaldo |
-| T3, plantilla de resumen de sesión | Programada. Migración `20261231140000` sin aplicar |
-| T4, leer sin internet | En curso, en la rama `claude/sin-internet-…` |
-| T11, enlaces lindos | En curso, en la rama `claude/enlaces-lindos-fichas-…`. La hace Tamara |
+| T3, plantilla de resumen de sesión | En `main`, [PR 157](https://github.com/alewar2783-cell/Wiki_Rol/pull/157). Migración `20261231140000`: confirmar que esté aplicada; sin ella, «Ajustes» del mundo da error |
+| T4, leer sin internet | Lista para publicar, [PR 158](https://github.com/alewar2783-cell/Wiki_Rol/pull/158) |
+| T11, enlaces lindos | Lista para publicar, [PR 159](https://github.com/alewar2783-cell/Wiki_Rol/pull/159) y [PR 160](https://github.com/alewar2783-cell/Wiki_Rol/pull/160) |
 | Plantillas y mapas (PR 143 a 148) | En la web, con sus migraciones |
 | Ofrecer un paquete de plantillas al crear un mundo | Afuera: obliga a tocar el formulario del PR 141. Mientras tanto, «Traer de otro mundo mío» |
 
@@ -49,6 +50,9 @@ Lo hizo Alejo, con las migraciones `20261231125500`, `20261231125600` y `2026123
 **Las del 2026-12-22, todas cerradas:** migraciones de los PR 144 y 146 aplicadas antes de mergear, textos de las 8 plantillas aprobados, y se sigue lo recomendado en las decisiones 5, 6 y 7 del [plan de plantillas](PLAN-PLANTILLAS.md).
 
 ## Para tener en cuenta
+
+- **Error anterior a la T11, sin arreglar:** en la app compilada, el panel lateral no abre una página o una ficha al lado de una pantalla de otro tipo, por ejemplo Misiones. El arreglo directo sube el JavaScript de cada pantalla de 1,4 a 3 MB, así que hay que buscar otro. Va aparte.
+- **T4, volver atrás:** revertir el merge no borra las copias ya guardadas en los celulares.
 
 - **Aplicar una plantilla a fichas que ya existen no se puede deshacer.** No pisa valores, pero sí nombre, configuración y fórmula de los campos. En páginas sí hay «Deshacer», y lo agregado nace oculto.
 - **Sin probar:** la suite completa de e2e, las plantillas en un tema claro, las pantallas del PR 147 a ojo y en celular, y las migraciones sobre una copia de la base real.

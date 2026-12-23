@@ -41,11 +41,11 @@ Las cuatro cosas las eligió el dueño: mazmorras seguras, entrada de jugadores,
 - Los avisos en vivo salen solo si cambió algo que los jugadores ven, y solo para quien participa hoy de la partida.
 - *Terminado cuando:* pgTAP lo prueba como jugadora, como alguien que ya no juega y como GM.
 
-**T3. Plantilla de resumen de sesión** (etapa 8, M3 del [plan](PLAN-PLANTILLAS.md)). Migración `20261231140000`, después de T2. *Programada el 2026-12-23, falta publicarla. Decisión: Z-62 en [QUESTIONS](QUESTIONS.md).*
+**T3. Plantilla de resumen de sesión** (etapa 8, M3 del [plan](PLAN-PLANTILLAS.md)). Migración `20261231140000`, después de T2. *En `main` desde el 2026-12-23 (PR 157). Decisión: Z-62 en [QUESTIONS](QUESTIONS.md).*
 - Una plantilla de resumen por partida, que se usa sola al empezar una sesión. Sin plantilla elegida, todo sigue como hoy.
 - *Terminado cuando:* pgTAP prueba que un jugador no se entera de que existe, y un e2e empieza una sesión con y sin plantilla.
 
-**T4. Leer sin internet** (NFR-04c). **Primero el diseño, en una página, y el OK del dueño; recién después el código.** Hoy no se guarda nada del mundo en el celular, por decisión de privacidad. *Diseño aprobado por el dueño el 2026-12-23, con las cuatro recomendaciones: [PLAN-SIN-INTERNET](PLAN-SIN-INTERNET.md). En curso desde el 2026-12-23.*
+**T4. Leer sin internet** (NFR-04c). **Primero el diseño, en una página, y el OK del dueño; recién después el código.** Hoy no se guarda nada del mundo en el celular, por decisión de privacidad. *Diseño aprobado por el dueño el 2026-12-23, con las cuatro recomendaciones: [PLAN-SIN-INTERNET](PLAN-SIN-INTERNET.md). Lista para publicar: PR 158.*
 - El diseño contesta: qué páginas se guardan y cuánto ocupan, qué pasa al cerrar sesión o si el celular es compartido, y qué pasa si el GM vuelve a ocultar algo ya guardado.
 - Primera versión: solo leer, en el celular de cada uno, lo que esa persona ya podía ver. Escribir el diario sin conexión va después.
 - *Terminado cuando:* en modo avión se abre una página ya visitada, y al cerrar sesión no queda nada guardado.
@@ -76,7 +76,7 @@ Lo primero es lo que moleste en la primera sesión real. Después, en este orden
 | T8 | **Páginas largas más rápidas** en el celular (ver Rendimiento) | Tamara |
 | T9 | **Restaurar un mundo desde su ZIP** (F12a). Antes de sumar otros DM | Tamara |
 | T10 | **Conexión de la IA de cada jugador** (MCP, AI-01 a AI-06) y el resto de la F13 | Tamara |
-| T11 | **Enlaces lindos:** direcciones sin códigos para fichas y páginas, y un solo personaje con cada nombre por partida. [Plan aprobado](PLAN-ENLACES.md) el 2026-12-23. Migración `20261231150000`. En curso desde el 2026-12-23 | Tamara |
+| T11 | **Enlaces lindos:** direcciones sin códigos para fichas y páginas, y un solo personaje con cada nombre por partida. [Plan aprobado](PLAN-ENLACES.md) el 2026-12-23. Migración `20261231150000`. Lista para publicar: PR 159 y 160 | Tamara |
 | A6 | **Reacomodar campos de la ficha:** mover uno propio entre módulos, cambiarle el tipo o pasarlo a Notas | Alejo |
 | A7 | **Accesibilidad:** revisión automática (axe), teclado y contraste en ficha, dados, diario y lectura | Alejo |
 | A8 | **DM invitados:** tope de mundos por DM, uso a la vista, y qué pasa con los archivos al borrar un mundo y con los mundos al borrar una cuenta | Alejo |
