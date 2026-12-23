@@ -126,8 +126,9 @@ select public.rename_game_session(pg_temp.session(4), '  De compras ');
 select is(split_part(pg_temp.lobos(), ', ', 4), '4:De compras:false:true',
   'el GM la renombra (y deja de ser automática: ya no se cierra sola)');
 select public.rename_game_session(pg_temp.session(3), 'La cripta de Varn');
-select is((select p.title from public.pages p join public.game_sessions gs on gs.summary_page_id = p.id
-           where gs.id = pg_temp.session(3)),
+select is((select p.title from public.pages p
+           join public.get_session_summaries('a0000000-0000-0000-0000-000000000000') s on s.page_id = p.id
+           where s.session_id = pg_temp.session(3)),
   'Sesión 3: La cripta de Varn', 'renombrar también cambia el título de su resumen');
 select public.merge_game_session(pg_temp.session(2), pg_temp.session(1));
 select is(pg_temp.sessions_count(), 3, 'unir la Sesión 2 a la 1: la 2 desaparece');

@@ -81,10 +81,9 @@ select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
 select is((select count(*)::int from public.playthrough_session_templates), 0, 'Ana no ve qué partidas tienen plantilla');
 select throws_ok($$ select pg_temp.choose('70000000-0000-0000-0000-000000000001') $$, '42501', null, 'ni puede elegir una');
 delete from public.playthrough_session_templates;
-select is((select count(*)::int from public.pages p join public.game_sessions gs on gs.summary_page_id = p.id), 0,
+select is((select count(*)::int from public.get_session_summaries('a0000000-0000-0000-0000-000000000000')), 0,
   'no ve ningún resumen, con plantilla o sin ella');
-select is((select count(distinct to_jsonb(gs) - 'id' - 'number' - 'title' - 'started_at' - 'ended_at' - 'last_activity_at'
-                                - 'summary_page_id')::int
+select is((select count(distinct (gs.world_day, gs.created_by, gs.auto_created))::int
            from public.game_sessions gs where gs.playthrough_id = 'd1000000-0000-0000-0000-000000000000'), 1,
   'y las dos sesiones le llegan iguales');
 
