@@ -98,7 +98,9 @@ export function MentionMenu({
         </button>
       ))}
       {items.some((item) => item.kind === "page") && (
-        <p className="text-wiki-muted px-2 pt-1 text-xs">{es.mentions.blockHint}</p>
+        <p className="text-wiki-muted px-2 pt-1 text-xs">
+          {es.mentions.blockHint} {es.mentions.aliasHint}
+        </p>
       )}
     </div>
   );

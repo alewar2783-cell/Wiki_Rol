@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode, useState } from "react";
+import { LinkedText } from "@/components/links/linked-text";
 import { es } from "@/i18n/es";
 import {
   atLeastZero,
@@ -90,7 +91,11 @@ export function ItemForm({
             {slot.label} ({item.slotCost})
           </Row>
         )}
-        {item.description && <p className="text-sm whitespace-pre-wrap">{item.description}</p>}
+        {item.description && (
+          <p className="text-sm whitespace-pre-wrap">
+            <LinkedText text={item.description} />
+          </p>
+        )}
       </div>
     );
   }

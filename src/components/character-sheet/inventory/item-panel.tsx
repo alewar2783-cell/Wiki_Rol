@@ -4,7 +4,7 @@ import { BackpackIcon } from "@/components/icons/backpack";
 import { MinusIcon } from "@/components/icons/minus";
 import { PlusIcon } from "@/components/icons/plus";
 import { EditToggle, PanelSection, panelTag } from "../panel-parts";
-import { RollText } from "@/components/dice/roll-text";
+import { LinkedText } from "@/components/links/linked-text";
 import { TrashIcon } from "@/components/icons/trash";
 import { XIcon } from "@/components/icons/x";
 import Link from "next/link";
@@ -342,7 +342,7 @@ export function SheetItemPanel({
           </div>
           {!editing && item.description && (
             <p className="text-sm leading-relaxed break-words whitespace-pre-wrap">
-              {canEdit ? <RollText text={item.description} /> : item.description}
+              <LinkedText text={item.description} rolls={canEdit} />
             </p>
           )}
           {!editing && error && (

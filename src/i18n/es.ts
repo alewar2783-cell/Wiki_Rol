@@ -436,6 +436,7 @@ export const es = {
     alias: (alias: string) => `alias: ${alias}`,
     // F6.5: menciones a bloques (NAV-09)
     blockHint: "Escribe › o > después del nombre para enlazar una parte de la página.",
+    aliasHint: "Con [[Nombre|texto]] el enlace se lee como «texto».",
     inPage: (title: string) => `en ${title}`,
     createFailed: "No se pudo crear la página.",
     hidden: "Una página que no puedes ver",
@@ -964,6 +965,10 @@ QUÉ NO HACER
         "No se pudo deshacer del todo porque ya cambiaste algo de lo que trajiste (por ejemplo, renombraste una página o agregaste una debajo). Lo más nuevo ya se quitó; lo que queda está como lo dejaste. Si quieres quitarlo, bórralo a mano o pídele ayuda al GM.",
     },
     // Lo que cambia cuando lo que se sube es una carpeta de Obsidian
+    reminders: (n: number) =>
+      `${n} ${n === 1 ? "renglón de tus notas pasa" : "renglones de tus notas pasan"} a los recordatorios de la ficha.`,
+    remindersFailed:
+      "No se pudieron pasar todos los recordatorios (entran hasta 30). Puedes escribirlos en la ficha.",
     obsidian: {
       recognized:
         "Esto es una carpeta de Obsidian. Vamos a traer sus notas a la página de tu personaje.",

@@ -26,6 +26,8 @@ export type SheetPlan = {
   items: SheetItemDraft[];
   /** Las habilidades de la página de habilidades, para el módulo de habilidades de la ficha. */
   abilities: AbilityDraft[];
+  /** Los renglones de «Notas»: van a los recordatorios de la ficha. */
+  reminders: string[];
   /** Cuántas filas del inventario eran la plantilla vacía de Notion («Nuevo objeto»). */
   templateRows: number;
   /** Las páginas que se leyeron para armar la ficha (siguen existiendo como páginas). */
@@ -115,7 +117,9 @@ export function inventoryItems(tables: TableDraft[]): {
 /** Las habilidades: la página de habilidades y todas las que cuelgan de ella, cada título con texto es una. */
 /** Un texto sin las líneas de fotos (la foto viaja con la página) y con los datos sueltos de las etiquetas unidos. */
 function textWithoutImages(text: string): string {
-  return joinChipValues(text.replace(/^\s*!\[[^\]]*\]\([^)]*\)\s*$/gm, ""));
+  return joinChipValues(
+    text.replace(/^\s*!\[[^\]]*\]\([^)]*\)\s*$/gm, "").replace(/<img\b[^>]*>/gi, ""),
+  );
 }
 
 function skillAbilities(plan: ImportPlan, root: PageDraft): AbilityDraft[] {
@@ -162,6 +166,7 @@ export function buildSheetPlan(plan: ImportPlan, sheetId: string): SheetPlan {
     summary: null,
     items,
     abilities,
+    reminders: [],
     templateRows,
     sourceTitles: [],
   };
@@ -175,11 +180,12 @@ export function buildSheetPlan(plan: ImportPlan, sheetId: string): SheetPlan {
       nuevos: { nombre: string; modulo?: string }[];
       notas: { titulo: string; texto: string }[];
     };
+    recordatorios: string[];
     resumen: { valores: number; nuevos: number; notas: number };
   };
   const notes = [...built.archivo.notas];
   if (built.resumen.valores === 0 && built.archivo.nuevos.length === 0 && notes.length === 0) {
-    return empty;
+    return { ...empty, reminders: built.recordatorios };
   }
   const file = {
     formato: built.archivo.formato,
@@ -202,6 +208,7 @@ export function buildSheetPlan(plan: ImportPlan, sheetId: string): SheetPlan {
     },
     items,
     abilities,
+    reminders: built.recordatorios,
     templateRows,
     sourceTitles: [stats, basic, inventory, skills]
       .filter((p): p is PageDraft => Boolean(p))
@@ -216,6 +223,7 @@ export type NotionSheetPlan = {
   abilities: AbilityDraft[];
   ficha: Record<string, unknown> | null;
   fichaSummary: { values: number; created: number; notes: number } | null;
+  reminders: string[];
   boards: never[];
   templateRows: number;
 };
@@ -231,6 +239,7 @@ export function buildNotionSheetPlan(plan: ImportPlan, sheetId: string): NotionS
     abilities: sheet.abilities,
     ficha: sheet.file,
     fichaSummary: sheet.summary,
+    reminders: sheet.reminders,
     boards: [],
     templateRows: sheet.templateRows,
   };

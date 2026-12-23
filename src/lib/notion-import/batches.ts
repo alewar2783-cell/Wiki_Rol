@@ -54,12 +54,12 @@ function withMentions(value: unknown, pageIds: Map<string, string>, lost: () => 
   if (value && typeof value === "object") {
     const node = value as Record<string, unknown>;
     if (node.type === "mention") {
-      const key = (node.attrs as { page_key?: string } | undefined)?.page_key;
+      const { page_key: key, alias } = (node.attrs ?? {}) as { page_key?: string; alias?: string };
       const id = key ? pageIds.get(key) : undefined;
       if (!id) lost();
       return id
-        ? { type: "mention", attrs: { page_id: id } }
-        : { type: "text", text: "(enlace perdido)" };
+        ? { type: "mention", attrs: { page_id: id, ...(alias ? { alias } : {}) } }
+        : { type: "text", text: alias ?? "(enlace perdido)" };
     }
     return Object.fromEntries(
       Object.entries(node).map(([k, v]) => [k, withMentions(v, pageIds, lost)]),

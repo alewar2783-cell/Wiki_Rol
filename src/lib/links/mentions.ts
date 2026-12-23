@@ -44,6 +44,8 @@ export function splitBlockQuery(raw: string): { page: string; block: string } | 
 }
 
 const MAX_TITLE = 200;
+/** El tope de un alias, igual que en la base. */
+const MAX_ALIAS = 120;
 
 /** Igual que normalize_text en la base: sin tildes ni mayúsculas ni espacios de más. */
 export function normalize(text: string): string {
@@ -57,10 +59,28 @@ export function normalize(text: string): string {
 
 /**
  * Lo escrito después de "@" o "[[" como texto de búsqueda: sin espacios de más y sin los "]]"
- * de cierre (en "[[Aldric]]" se busca "Aldric").
+ * de cierre (en "[[Aldric]]" se busca "Aldric"). Lo que va después de "|" es el alias: no se busca.
  */
 export function mentionQuery(raw: string): string {
-  return raw.replace(/\]+$/, "").replace(/\s+/g, " ").trim().slice(0, MAX_TITLE);
+  return raw
+    .replace(/\|[\s\S]*$/, "")
+    .replace(/\]+$/, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, MAX_TITLE);
+}
+
+/** El alias escrito después de "|" ("[[Mímicos|Mímico" → "Mímico"), o null. */
+export function mentionAlias(raw: string): string | null {
+  const at = raw.indexOf("|");
+  if (at < 0) return null;
+  const alias = raw
+    .slice(at + 1)
+    .replace(/\]+$/, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, MAX_ALIAS);
+  return alias || null;
 }
 
 /**

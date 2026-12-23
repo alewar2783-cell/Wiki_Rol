@@ -707,5 +707,5 @@ El contenido **nuevo** creado por IA también existe como filas normales con `vi
 
 Marcas del texto dentro de `TipTapJSON`: `bold`, `italic`, `underline`, `strike`, `code`, `link`, y tres que guardan un **nombre** del tema y nunca un valor suelto: `textColor { color }`, `highlight { color }` (`accent`, `link`, `success`, `warning`, `danger`, `muted`) y `textSize { size }` (`small`, `large`, `huge`). Se dibujan con clases `fmt-*` de `globals.css`, que leen las variables del tema (`src/lib/blocks/format-marks.ts`).
 
-Nodos **inline** dentro de `TipTapJSON`: `mention { page_id, block_id? }` (NAV-09), `dice_button { label, formula }`, `variable { key }`.
-El nodo `mention` **no guarda texto**: el título se resuelve al leer, o se muestra `???` si la página destino está oculta (S-02).
+Nodos **inline** dentro de `TipTapJSON`: `mention { page_id, block_id?, alias? }` (NAV-09), `dice_button { label, formula }`, `variable { key }`.
+El nodo `mention` **no guarda texto**: el título se resuelve al leer, o se muestra `???` si la página destino está oculta (S-02). El **alias** (`[[Página|texto]]`, 1 a 120 letras) tampoco queda en `blocks.content`, que un jugador puede leer: el trigger de los bloques lo saca y lo guarda en **`mention_aliases`** (`block_id`, `target` = página o `página#bloque`, `occurrence`, `alias`), sin políticas ni permisos, y `get_page_blocks` lo entrega solo a quien ve el destino. Una mención que llega sin la clave `alias` conserva el que tenía.

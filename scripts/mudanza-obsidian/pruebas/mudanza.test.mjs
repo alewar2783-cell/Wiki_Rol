@@ -135,11 +135,13 @@ test("texto en línea: negrita, cursiva, tachado, código, enlace web y salto de
   assert.ok(nodos.some((n) => n.type === "hardBreak"));
 });
 
-test("enlaces: mención con título, alias perdido contado, roto como texto, imágenes descartadas", () => {
+test("enlaces: mención con su alias, roto como texto, imágenes descartadas", () => {
   const ctx = ctxSimple({ Villa: { pageId: "P1", titulo: "Villa" } });
   const nodos = aNodos("Voy a [[Villa|el pueblo]], a [[Nada|nadie]] ![[foto.png]]", ctx);
-  assert.deepEqual(nodos.find((n) => n.type === "mention").attrs, { page_id: "P1" });
-  assert.equal(ctx.conteos.alias_perdido, 1, "«el pueblo» no es el título «Villa»: se cuenta");
+  assert.deepEqual(nodos.find((n) => n.type === "mention").attrs, {
+    page_id: "P1",
+    alias: "el pueblo",
+  });
   assert.ok(nodos.some((n) => n.type === "text" && n.text === "nadie"));
   assert.equal(ctx.conteos.enlace_roto, 1);
   assert.equal(ctx.conteos.imagen_sin_archivo, 1);
@@ -201,10 +203,8 @@ test("ficha: tablas, líneas, barras, entrenamientos, dinero y campos nuevos", (
   assert.equal(v.anillos, undefined, "los espacios no se importan");
   assert.ok(f.archivo.nuevos.some((n) => n.nombre === "Chispa" && n.tipo === "resource"));
   assert.ok(f.archivo.nuevos.some((n) => n.nombre === "Edad"));
-  assert.deepEqual(f.archivo.notas.map((n) => n.titulo).sort(), [
-    "Aclaraciones de valores",
-    "Notas",
-  ]);
+  assert.deepEqual(f.archivo.notas, []);
+  assert.ok(f.recordatorios.length >= 2, "«Notas» y las aclaraciones son recordatorios");
   assert.equal(f.archivo.ficha_id, "F");
 });
 

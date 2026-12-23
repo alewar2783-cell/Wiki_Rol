@@ -12,6 +12,7 @@ import Link from "next/link";
 import { useRouter } from "@/components/panels/panel-context";
 import { useState, useTransition } from "react";
 import { es } from "@/i18n/es";
+import { withoutLinkMarks } from "@/lib/links/text-links";
 import {
   abilityCategories,
   type AbilitySummary,
@@ -272,7 +273,7 @@ function AbilityCard({
 /** La primera línea con texto de una descripción. */
 function firstLine(text: string): string {
   return (
-    text
+    withoutLinkMarks(text)
       .split("\n")
       .map((line) => line.trim())
       .find(Boolean) ?? ""

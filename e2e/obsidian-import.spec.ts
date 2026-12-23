@@ -24,7 +24,7 @@ test("Ana trae una carpeta de Obsidian desde la misma pantalla y la deshace", as
 
   const zip = zipSync({
     "Boveda/Mapa.md": strToU8(
-      "---\ntipo: lugar\n---\nEl camino lleva a [[Torre]].\n\n- [x] salir\n- [ ] llegar\n\n| Tramo | Dias |\n| - | - |\n| Puente | 2 |\n",
+      "---\ntipo: lugar\n---\nEl camino lleva a [[Torre|la torre vieja]].\n\n- [x] salir\n- [ ] llegar\n\n| Tramo | Dias |\n| - | - |\n| Puente | 2 |\n",
     ),
     "Boveda/Torre.md": strToU8("---\ntipo: lugar\n---\nUna torre vieja. Vuelve a [[Mapa]]."),
     "Boveda/Objetos/Cuerda magica.md": strToU8(
@@ -57,7 +57,12 @@ test("Ana trae una carpeta de Obsidian desde la misma pantalla y la deshace", as
   await ana.getByRole("link", { name: "Abrir la carpeta" }).first().click();
   await expect(ana.getByRole("navigation", { name: "Ruta" })).toContainText("Ficha de");
   await expect(ana.getByRole("navigation", { name: "Ruta" })).not.toContainText("Diario");
-  await ana.goBack();
+  await ana.getByRole("main").getByRole("link", { name: /^Mapa/ }).first().click();
+  // [[Torre|la torre vieja]]: se lee el alias y lleva a la página
+  const alias = ana.getByRole("main").getByRole("link", { name: "la torre vieja" });
+  await expect(alias).toHaveAttribute("title", "Torre");
+  await expect(alias).toHaveAttribute("href", /\/p\/torre-/);
+  await ana.goto(`${href}/importar`);
 
   // Se quita el objeto y se deshace la mudanza de las páginas
   await ana

@@ -36,6 +36,7 @@ import {
   updateSheetItem,
 } from "@/server/actions/inventory";
 import { applyBlockOps } from "@/server/actions/blocks";
+import { loadReminders, saveReminders } from "@/server/actions/sheet-prefs";
 import { connect, createBoard, deleteBoard, place } from "@/server/actions/boards";
 import {
   findMovePagesForImages,
@@ -162,6 +163,7 @@ export function NotionImport({
   const boardsSent = useRef(0);
   const boardsFailed = useRef(0);
   const [removedItems, setRemovedItems] = useState(false);
+  const [remindersFailed, setRemindersFailed] = useState(false);
   const [answer, setAnswer] = useState<MapAnswer | null>(null);
   const [mapText, setMapText] = useState("");
   const [mapError, setMapError] = useState<string | null>(null);
@@ -558,7 +560,19 @@ export function NotionImport({
       const nature = guessNature(ability.description);
       if (nature) await setAbilityNature({ worldSlug, id: created.id, nature });
     }
+    await sendReminders();
     return true;
+  }
+
+  /** Los renglones de «Notas» se suman a los recordatorios que ya había, sin repetir ninguno. */
+  async function sendReminders() {
+    if (!built || built.reminders.length === 0) return;
+    const current = await loadReminders({ worldSlug, sheetId });
+    if (!current.ok) return setRemindersFailed(true);
+    const all = [...new Set([...current.reminders, ...built.reminders])];
+    if (all.length === current.reminders.length) return;
+    const saved = await saveReminders({ worldSlug, sheetId, reminders: all.slice(0, 30) });
+    setRemindersFailed(!saved.ok || all.length > 30);
   }
 
   async function removeObjects() {
@@ -723,6 +737,9 @@ export function NotionImport({
                 : o.noSheet}
             </p>
           }
+          {built && built.reminders.length > 0 && (
+            <p className="text-sm">{notionT.reminders(built.reminders.length)}</p>
+          )}
           {imagesPanel}
           {plan.assets.length > PHOTO_LIMIT && (
             <p role="alert" className="text-wiki-danger text-sm">
@@ -900,6 +917,11 @@ export function NotionImport({
           {phase.itemsFailed > 0 && (
             <p role="alert" className="text-wiki-danger text-sm">
               {o.itemsFailed(phase.itemsFailed)}
+            </p>
+          )}
+          {remindersFailed && (
+            <p role="alert" className="text-wiki-danger text-sm">
+              {notionT.remindersFailed}
             </p>
           )}
           {phase.boards > 0 && !removedItems && (
