@@ -375,6 +375,8 @@ test("Habilidades 4. «Escudo mágico» crea un efecto temporal y se comporta se
       .getByRole("button", { name: `Una ronda menos de ${effect}` })
       .click();
     await expect(temps()).toContainText("2 t");
+    // (se cierra: al quitarlo después, tocarlo lo vuelve a abrir)
+    await temps().click();
     await showTab(ana, "Habilidades");
     await tapUse().click();
     await showTab(ana, "Estadísticas");

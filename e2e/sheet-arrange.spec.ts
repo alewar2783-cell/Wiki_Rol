@@ -31,11 +31,11 @@ test("Vida pasa de barra a puntitos y sigue así al recargar", async ({ browser 
   await openBar(ana, "Vida");
   const look = ana.getByRole("group", { name: "Cómo se ve" });
   await look.getByRole("button", { name: "Puntitos", exact: true }).click();
-  await expect(ana.getByRole("checkbox", { name: "Vida: casilla 1" })).toBeVisible();
+  await expect(ana.getByRole("checkbox", { name: "Vida: casilla 1", exact: true })).toBeVisible();
   await saved(ana);
 
   await openLive(ana);
-  await expect(ana.getByRole("checkbox", { name: "Vida: casilla 1" })).toBeVisible();
+  await expect(ana.getByRole("checkbox", { name: "Vida: casilla 1", exact: true })).toBeVisible();
   await expect(ana.getByRole("progressbar", { name: "Vida" })).toHaveCount(0);
 
   await openBar(ana, "Vida");
@@ -60,19 +60,27 @@ test("se crean espacios por nivel, una fila por nivel", async ({ browser }) => {
   await dialog.getByLabel("Espacios de nivel 2").fill("2");
   await dialog.getByLabel("Espacios de nivel 3").fill("");
   await dialog.getByRole("button", { name: "Agregar espacios", exact: true }).click();
-  await expect(ana.getByRole("checkbox", { name: `${name} nivel 1: casilla 3` })).toBeChecked();
-  await expect(ana.getByRole("checkbox", { name: `${name} nivel 2: casilla 2` })).toBeChecked();
+  await expect(
+    ana.getByRole("checkbox", { name: `${name} nivel 1: casilla 3`, exact: true }),
+  ).toBeChecked();
+  await expect(
+    ana.getByRole("checkbox", { name: `${name} nivel 2: casilla 2`, exact: true }),
+  ).toBeChecked();
   await saved(ana);
 
   await openLive(ana);
-  await expect(ana.getByRole("checkbox", { name: `${name} nivel 2: casilla 2` })).toBeVisible();
+  await expect(
+    ana.getByRole("checkbox", { name: `${name} nivel 2: casilla 2`, exact: true }),
+  ).toBeVisible();
   for (const level of [1, 2]) {
     const label = `${name} nivel ${level}`;
     await openBar(ana, label);
     await ana.getByRole("button", { name: `Cambiar la barra ${label}` }).click();
     ana.once("dialog", (confirm) => confirm.accept());
     await ana.getByRole("button", { name: `Quitar ${label}` }).click();
-    await expect(ana.getByRole("checkbox", { name: `${label}: casilla 1` })).toHaveCount(0);
+    await expect(
+      ana.getByRole("checkbox", { name: `${label}: casilla 1`, exact: true }),
+    ).toHaveCount(0);
   }
   await ana.context().close();
 });

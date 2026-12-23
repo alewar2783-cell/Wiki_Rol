@@ -121,6 +121,7 @@ select lives_ok($$ select public.move_journal_day(pg_temp.entry('Capítulo 1'),
     array[(select id from public.blocks where type = 'toggle' and page_id = pg_temp.entry('Capítulo 1'))],
     array['a0'], null, null, null, 'Día 2 de vuelta') $$,
   'Ana saca el día');
+select pg_temp.as_admin();
 select is((select visibility::text from public.pages where id = pg_temp.entry('Día 2 de vuelta')),
   'private', 'la sección nueva es privada');
 select is((select eff_visibility::text from public.blocks where id = 'b1000000-0000-4000-8000-000000000001'),
