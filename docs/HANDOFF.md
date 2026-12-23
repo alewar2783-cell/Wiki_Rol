@@ -8,7 +8,7 @@ Actualizado el 2026-12-23 por Tamara. Para retomar en una sesión nueva, sin lee
 
 **No queda nada por publicar.** T3, T4, T5, T7 y T11 están en `main`, con sus migraciones aplicadas y respaldo previo. Las decisiones de la T5 (fila Z-71 de [QUESTIONS.md](QUESTIONS.md)) las mira Alejo al probarla.
 
-**Próxima migración:** cualquiera nueva va después de `20261231170000`. Una sola abierta a la vez. Todavía no hay ninguna empezada.
+**Próxima migración:** cualquiera nueva va después de `20261231170000`. Una sola abierta a la vez. La de la ficha (A10) toma `20261231180000`; todavía no está empezada. La T9 usa `20261231190000`; de `20261231200000` en adelante, la T6.
 
 **Cambió la pantalla (A10, 2026-12-23), para tener en cuenta al programar:**
 
@@ -55,6 +55,7 @@ Al 2026-12-23 a la tarde: publicados la T8, el arreglo de los paneles y los plan
 | T11, enlaces lindos | En `main`, [PR 159](https://github.com/alewar2783-cell/Wiki_Rol/pull/159) y [PR 160](https://github.com/alewar2783-cell/Wiki_Rol/pull/160). Migración `20261231150000` aplicada con respaldo |
 | T5, mazmorras etapa 2 | En `main`, unida a la pantalla nueva. Migración `20261231170000` aplicada con respaldo. Falta probarla a mano en un celular: el ojo de cada pin, una trampa y los turnos |
 | T7, árbol completo | En `main`, [PR 163](https://github.com/alewar2783-cell/Wiki_Rol/pull/163). Sin migración |
+| T9a, restaurar un mundo: la base | En su PR, sin pantalla. Migración `20261231190000`, sin aplicar. Antes de aplicarla, los pasos del PR. Sigue la T9b |
 | Plantillas y mapas (PR 143 a 148) | En la web, con sus migraciones |
 | Ofrecer un paquete de plantillas al crear un mundo | Afuera: obliga a tocar el formulario del PR 141. Mientras tanto, «Traer de otro mundo mío» |
 

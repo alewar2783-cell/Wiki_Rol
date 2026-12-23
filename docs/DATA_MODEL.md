@@ -680,6 +680,8 @@ Lo escribe un trigger genérico `audit_row()` en **todas** las tablas de conteni
 
 **`backup_runs`** — `id`, `trigger` (`daily` | `session_end` | `manual`), `started_at`, `finished_at`, `status` (`ok` | `failed`), `size_bytes`, `location`, `error`. Lo escribe el robot de respaldo (BAK-04).
 
+**`world_restores`** (T9a) — un mundo a medio restaurar: `world_id` (PK), `user_id` (único: una a la vez por persona), `source` (huella del ZIP), `expected` y `loaded` (`{tabla: filas}`), `step` (0 = recibiendo filas; 1 a 4 = pasos de la comprobación ya hechos), `report`. Sin políticas ni permisos: solo la tocan sus funciones. Mientras existe la fila, el mundo tiene `deleted_at`. Al terminar se borra.
+
 ### 3.12 Agentes de IA y propuestas
 
 **`agent_connections`**

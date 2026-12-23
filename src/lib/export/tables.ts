@@ -117,6 +117,8 @@ export const EXCLUDED_TABLES: string[] = [
   // Registro técnico de la mudanza desde Notion (para deshacer): las páginas y bloques sí se exportan
   "notion_moves",
   "notion_imports",
+  // La restauración sin terminar de cada usuario: se borra sola al terminarla
+  "world_restores",
 ];
 
 export function exportFilterColumn(t: ExportTable): "world_id" | "id" {

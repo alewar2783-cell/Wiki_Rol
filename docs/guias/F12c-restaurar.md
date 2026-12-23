@@ -108,4 +108,4 @@ Si la llave no abre el archivo, cambiá el secreto `AGE_RECIPIENT` por una llave
 
 ## Qué sigue abierto
 
-- **Restaurar un mundo suelto desde el ZIP de F12a** (no desde el respaldo completo). Todavía no existe.
+- **Restaurar un mundo suelto desde el ZIP de F12a** (no desde el respaldo completo). La parte de la base está hecha (T9a, migración `20261231190000`); falta la pantalla (T9b). Qué protege: [PERMISSIONS §5.5](../PERMISSIONS.md).

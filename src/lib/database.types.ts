@@ -3141,6 +3141,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"world_restores": {
+                  Row: {
+                    "created_at": string,"expected": NonNullable<Json>,"loaded": NonNullable<Json>,"report": NonNullable<Json>,"source": string,"step": number,"updated_at": string,"user_id": string,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"expected": NonNullable<Json>,"loaded"?: NonNullable<Json>,"report"?: NonNullable<Json>,"source": string,"step"?: number,"updated_at"?: string,"user_id": string,"world_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"expected"?: NonNullable<Json>,"loaded"?: NonNullable<Json>,"report"?: NonNullable<Json>,"source"?: string,"step"?: number,"updated_at"?: string,"user_id"?: string,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "world_restores_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "world_restores_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: true
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"worlds": {
                   Row: {
                     "ability_use_policy": string,"combat_stat_map": NonNullable<Json>,"combat_system": string,"created_at": string,"default_sheet_template_id": string | null,"deleted_at": string | null,"description": string | null,"effect_recipe": NonNullable<Json>,"id": string,"journals_folder_id": string | null,"mini_models_folder_id": string | null,"name": string,"notify_reveals": boolean,"owner_id": string,"settings": NonNullable<Json>,"slug": string,"updated_at": string
@@ -3214,6 +3240,12 @@ isOneToOne: false
                            },
 "advance_sheet_round":
 { Args: { "p_sheet_id": string }; Returns: Json
+                           },
+"advance_world_restore":
+{ Args: { "p_world_id": string }; Returns: Json
+                           },
+"app_schema_version":
+{ Args: Record<PropertyKey, never>; Returns: string
                            },
 "apply_block_ops":
 { Args: { "p_ops": Json,"p_page_id": string }; Returns: undefined
@@ -3434,6 +3466,9 @@ isOneToOne: false
 "discard_template_draft":
 { Args: { "p_page_id": string }; Returns: undefined
                            },
+"discard_world_restore":
+{ Args: { "p_world_id": string }; Returns: undefined
+                           },
 "dismiss_mini_sheet":
 { Args: { "p_sheet_id": string }; Returns: undefined
                            },
@@ -3521,11 +3556,17 @@ isOneToOne: false
 "export_world_count":
 { Args: { "p_table": string,"p_world_id": string }; Returns: number
                            },
+"export_world_from":
+{ Args: { "p_table": string }; Returns: string
+                           },
 "export_world_rows":
 { Args: { "p_limit": number,"p_offset": number,"p_order": (string)[],"p_table": string,"p_world_id": string }; Returns: Json
                            },
 "export_world_table_ok":
 { Args: { "p_table": string }; Returns: boolean
+                           },
+"export_world_via":
+{ Args: { "p_table": string }; Returns: Record<string, unknown>
                            },
 "f_unaccent":
 { Args: { "p_text": string }; Returns: string
@@ -3766,6 +3807,9 @@ isOneToOne: false
 { Args: { "p_name": string }; Returns: boolean
                            },
 "is_my_portrait_path":
+{ Args: { "p_name": string }; Returns: boolean
+                           },
+"is_my_restore_folder":
 { Args: { "p_name": string }; Returns: boolean
                            },
 "is_my_sheet_page":
@@ -4015,6 +4059,9 @@ isOneToOne: false
 "my_world_ids":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
                            },
+"my_world_restore":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "name_key":
 { Args: { "p_text": string }; Returns: string
                            },
@@ -4249,8 +4296,34 @@ isOneToOne: false
 "restore_sheet_item":
 { Args: { "p_item_id": string }; Returns: undefined
                            },
+"restore_space_used":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "restore_world":
 { Args: { "p_world_id": string }; Returns: undefined
+                           },
+"restore_world_columns":
+{ Args: { "p_table": string }; Returns: {
+              "handling": string,"name": string,"required": boolean
+            }[]
+                           },
+"restore_world_prune":
+{ Args: { "p_world_id": string }; Returns: Json
+                           },
+"restore_world_rows":
+{ Args: { "p_offset": number,"p_rows": Json,"p_table": string,"p_world_id": string }; Returns: number
+                           },
+"restore_world_schema":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"restore_world_tables":
+{ Args: Record<PropertyKey, never>; Returns: string[]
+                           },
+"restore_world_tidy":
+{ Args: { "p_world_id": string }; Returns: number
+                           },
+"restore_world_visibility":
+{ Args: { "p_table": string,"p_world_id": string }; Returns: number
                            },
 "return_sheet_item":
 { Args: { "p_item": Omit<Database["public"]['Tables']["sheet_items"]['Row'], Database["public"]['Tables']["sheet_items"]['ComputedFields']> }; Returns: undefined
@@ -4746,6 +4819,9 @@ isOneToOne: false
                            },
 "start_live_combat":
 { Args: { "p_playthrough_id": string,"p_state": Json,"p_views": Json }; Returns: string
+                           },
+"start_world_restore":
+{ Args: { "p_expected": Json,"p_name": string,"p_slug": string,"p_source": string }; Returns: Json
                            },
 "status_config_for_viewer":
 { Args: { "p_config": Json,"p_sheet_id": string,"p_viewer": string }; Returns: Json

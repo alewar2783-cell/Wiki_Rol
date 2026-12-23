@@ -103,8 +103,24 @@ describe("tablas de exportación", () => {
         "sheet_import_refs",
         "notion_moves",
         "notion_imports",
+        "world_restores",
       ].sort(),
     );
+  });
+
+  // Quien agregue una tabla decide también si se restaura: la lista vive en la base (restore_world_tables).
+  it("lo que se exporta es lo que se restaura", () => {
+    const bodies = [
+      ...sql.matchAll(
+        /function public\.restore_world_tables\(\)[\s\S]*?unnest\(array\[([^\]]+)\]/g,
+      ),
+    ];
+    const restored = [...bodies.at(-1)![1]!.matchAll(/'(\w+)'/g)].map((m) => m[1]!);
+    // Sin `world_id`: cuelgan de otra tabla. El ZIP las suma con la pantalla de restaurar (T9b)
+    const withoutWorld = ["mention_aliases", "sheet_prefs", "sheet_tab_pages"];
+    // Los miembros se tratan aparte: el mundo restaurado nace solo con el GM
+    const exported = EXPORT_TABLES.map((t) => t.name).filter((n) => n !== "world_members");
+    expect([...restored].sort()).toEqual([...new Set([...exported, ...withoutWorld])].sort());
   });
 
   it("no exporta perfiles ni emails", () => {

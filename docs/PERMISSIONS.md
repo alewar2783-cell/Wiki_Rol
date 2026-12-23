@@ -440,6 +440,21 @@ El simulador **no guarda nada**: corre en el navegador sobre copias de las ficha
 
 ---
 
+### 5.5 Restaurar un mundo desde su ZIP (T9)
+
+El ZIP es un archivo que cualquiera pudo editar: la base no cree nada de lo que dice. Migración `20261231190000`, test `restore_world.test.sql`.
+
+- **Quién:** quien puede crear mundos (`can_create_worlds`), de a una restauración por persona. Siempre en un mundo nuevo; ninguna función acepta uno que ya existe.
+- **A medio hacer no lo ve nadie**, ni quien lo restaura: está en la papelera y tiene una fila en `world_restores`. La papelera no lo lista, ni lo recupera, ni lo borra.
+- **Identificadores:** todos los que trae una tanda, también los de adentro de los textos, tienen que empezar con los 12 dígitos del mundo nuevo (`restore_world_rows`). Si queda uno sin cambiar, se rechaza la tanda, exista o no ese identificador: no sirve para averiguar nada de otro mundo.
+- **Usuarios:** los pone la base. El GM donde hace falta alguien (dueño de un diario, autor de una nota o de una tirada) y vacío en el resto. Una columna de usuario nueva se reconoce por su nombre; un test avisa si alguna se escapa.
+- **Quién ve cada cosa:** los `eff_*` del ZIP no se usan. Se calculan con los mismos disparadores de cada tabla, sobre una copia temporal. Una fila que no valida queda solo para el GM.
+- **Temas y menciones:** el tema pasa por `theme_problem`, como en `save_theme`; las menciones se guardan sin título ni alias.
+- **Los disparadores se apagan solo durante la carga** (`session_replication_role`, con `set local`). Por eso la comprobación final revisa todas las relaciones entre tablas antes de publicar el mundo.
+- **Archivos:** solo a la carpeta del mundo que uno está restaurando, con los tipos y tamaños del bucket. El tamaño y el tipo que quedan anotados son los del almacenamiento, no los del ZIP.
+
+---
+
 ## 6. Archivos (Supabase Storage, ver STRUCTURE ADR-007)
 
 - Bucket **privado** `world-assets`, sin acceso público.
