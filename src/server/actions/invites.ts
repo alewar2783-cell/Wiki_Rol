@@ -62,6 +62,8 @@ export async function joinPlaythrough(
         return { error: es.invites.errors.invalid };
       case "22023":
         return { error: es.invites.errors.youAreGm };
+      case "23505":
+        return { error: es.invites.errors.nameTaken };
       case "23514":
         return { error: es.invites.errors.badCharacterName };
       default:

@@ -25,6 +25,7 @@ import { QuickSession } from "@/components/worlds/quick-session";
 import { es } from "@/i18n/es";
 import { sessionName } from "@/lib/dice/log";
 import { pageHref } from "@/lib/page-path";
+import { sheetPath } from "@/lib/sheet-path";
 import { setCampaignStatus, setPlaythroughStatus } from "@/server/actions/settings";
 import { trashCampaign, trashPlaythrough } from "@/server/actions/trash";
 import type { GameSession } from "@/server/queries/sessions";
@@ -339,7 +340,7 @@ function CharacterRow({
         // El enlace solo sale si quien mira puede ver la ficha (F5.5)
         participant.sheetId && (
           <Link
-            href={`/w/${worldSlug}/fichas/${participant.sheetId}`}
+            href={sheetPath(worldSlug, participant.sheetId)}
             className="btn btn-sm max-md:min-h-11"
           >
             {es.playerSheets.sheet}

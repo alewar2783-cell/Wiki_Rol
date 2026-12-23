@@ -18,6 +18,9 @@ import { resolveTextLinks } from "@/lib/links/text-links";
 import { OpenJournalButton } from "@/components/journals/journal-forms";
 import { JournalNotebook } from "@/components/journals/journal-notebook";
 import { MINIS_MODULE } from "@/lib/sheets/definition";
+import { sheetPath } from "@/lib/sheet-path";
+import { CanonicalPagePath } from "@/components/pages/canonical-page-path";
+import { getSheetAddress } from "@/server/queries/addresses";
 import { getImageUrls, imageAssetIds } from "@/server/queries/assets";
 import { getJournalFolderId } from "@/server/queries/journals";
 import { getCatalogAbilities, getSheetAbilities } from "@/server/queries/abilities";
@@ -126,6 +129,7 @@ async function SheetContent({
     subpageImages,
     coverId,
     barCatalog,
+    address,
   ] = await Promise.all([
     showNotes ? getPageBlocks(sheet.pageId, viewAs?.id) : Promise.resolve([]),
     gmEditor ? getAudienceOptions(world.id) : Promise.resolve(null),
@@ -153,6 +157,8 @@ async function SheetContent({
       : Promise.resolve(null),
     // Las barras del mundo, para sumar una con un clic: solo a quien puede editar
     canEdit ? getBarCatalog(world.id) : Promise.resolve([]),
+    // Lo que muestra la barra: «los-lobos/lyra». Las mini-fichas y los modelos conservan el código
+    sheet.kind === "character" ? getSheetAddress(sheet.id) : Promise.resolve(null),
   ]);
   // Las pestañas propias y sus páginas: un compañero no recibe ni unas ni otras
   const custom = showNotes ? await getSheetTabs(sheet.id) : { tabs: [], pageIds: [] };
@@ -300,6 +306,7 @@ async function SheetContent({
       : {};
   return (
     <TextLinksProvider worldSlug={world.slug} links={textLinks}>
+      {address && <CanonicalPagePath href={sheetPath(world.slug, address)} />}
       <SheetScreen
         key={sheet.id}
         worldSlug={world.slug}
@@ -346,7 +353,7 @@ async function SheetContent({
               sheet={sheet}
               ownerSheetHref={
                 miniInfo.ownerSheetId
-                  ? `/w/${world.slug}/fichas/${miniInfo.ownerSheetId}`
+                  ? sheetPath(world.slug, miniInfo.ownerSheetId)
                   : `/w/${world.slug}/fichas`
               }
               isGm={gmEditor}

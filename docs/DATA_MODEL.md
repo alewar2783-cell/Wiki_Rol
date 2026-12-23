@@ -351,6 +351,11 @@ sin permiso para `authenticated`); `create_participation_sheet` y `create_page_f
 se busca con `resolve_page_short_id(world_slug, short_id)` (security invoker: respeta RLS; índice `pages_short_id_idx`).
 Las direcciones con el id completo siguen funcionando.
 
+**Direcciones lindas** (T11, [PLAN-ENLACES](PLAN-ENLACES.md); migración `20261231150000`): `/fichas/<partida>/<nombre>`, `/p/<título>` y `/p/<campaña o partida>/<título>`.
+No se guarda ninguna dirección: se calculan con `address_slug(texto)` (igual que `slugify`; índice `pages_address_idx`), así que cambiar un nombre la cambia.
+`resolve_sheet_address` / `resolve_page_address` devuelven lo que ve quien pregunta (0, 1 o varias, hasta 20) y `get_sheet_address` / `get_page_address`, la dirección linda de algo o `null` si le queda el código: hay otra igual a la vista, el nombre es solo de símbolos, el título termina como un código o el personaje se llama «Importar».
+`page_title_taken(world, title)`: ¿ya hay una página con ese título entre las que ve?
+
 **Diario de viaje** (F6.1, DIA-01/02; cuaderno privado desde FP.5): una carpeta por participación
 (`participations.journal_page_id`) dentro de la carpeta "Diarios" del mundo (`worlds.journals_folder_id`); sus secciones
 son páginas con `journal_participation_id`, `owner_user_id` del jugador, `visibility` `private` (autor + GM) o `custom`

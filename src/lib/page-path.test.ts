@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { isPagePath, pageHref, pageSegment, parsePageSegment, samePagePath } from "./page-path";
+import {
+  isPagePath,
+  pageAddressHref,
+  pageHref,
+  pageSegment,
+  parsePageSegment,
+  samePagePath,
+} from "./page-path";
 
 const ID = "d03cf18b-de26-46b7-8089-fbdaf5270756";
 
@@ -33,6 +40,12 @@ describe("parsePageSegment", () => {
     expect(parsePageSegment("xf5270756")).toBeNull();
     expect(parsePageSegment("zzzzzzzz")).toBeNull();
   });
+
+  it("ni una dirección linda con partida, ni una mal escrita", () => {
+    expect(parsePageSegment("los-lobos/la-cueva-f5270756")).toBeNull();
+    expect(parsePageSegment("los-lobos%2Fla-cueva-f5270756")).toBeNull();
+    expect(parsePageSegment("%")).toBeNull();
+  });
 });
 
 describe("isPagePath", () => {
@@ -42,6 +55,7 @@ describe("isPagePath", () => {
     expect(isPagePath("/w/eldoria/p/otra-1234abcd", "eldoria", ID)).toBe(false);
     expect(isPagePath("/w/otro/p/f5270756", "eldoria", ID)).toBe(false);
     expect(isPagePath("/w/eldoria/ajustes", "eldoria", ID)).toBe(false);
+    expect(isPagePath(pageAddressHref("eldoria", "los-lobos/la-cueva"), "eldoria", ID)).toBe(false);
   });
 });
 

@@ -42,6 +42,8 @@ export type PanelRoute = {
   href: string;
   /** El tramo variable de la dirección (la página, la ficha, el mapa…). */
   id: string | null;
+  /** Una dirección linda («/fichas/los-lobos/lyra», «/p/la-cueva»): sus tramos. La base dice a qué lleva; no sirve para comparar paneles. */
+  named?: [name: string] | [scope: string, name: string];
   query: Record<string, string>;
 };
 
@@ -103,15 +105,17 @@ export function parsePanelHref(worldSlug: string, href: string): PanelRoute | nu
 
   const [section = "", id = "", ...rest] = path.split("/");
   const kind = Object.hasOwn(WITH_ID, section) ? WITH_ID[section] : undefined;
-  if (!kind || !id || rest.length > 0) return null;
-  if (kind !== "page") return { ...base, kind, key: `${section}/${id}`, id };
-  let parsed: ReturnType<typeof parsePageSegment>;
-  try {
-    parsed = parsePageSegment(id);
-  } catch {
-    return null; // un "%" suelto en la dirección
+  if (!kind || !id) return null;
+  if (rest.length > 0) {
+    const [name] = rest;
+    if ((kind !== "sheet" && kind !== "page") || rest.length > 1 || !name) return null;
+    // /fichas/<id>/importar es otra pantalla, no un personaje
+    if (kind === "sheet" && name === "importar") return null;
+    return { ...base, kind, key: path, id: null, named: [id, name] };
   }
-  if (!parsed) return null;
+  if (kind !== "page") return { ...base, kind, key: `${section}/${id}`, id };
+  const parsed = parsePageSegment(id);
+  if (!parsed) return { ...base, kind, key: path, id: null, named: [id] };
   const short = ("fullId" in parsed ? parsed.fullId : parsed.shortId).slice(-8);
   return { ...base, kind, key: `p/${short}`, id };
 }

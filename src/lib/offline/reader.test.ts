@@ -77,6 +77,22 @@ describe("public/sin-conexion.js", () => {
     expect(reader.copyForPath(pretty, "/w/eldoria/p/los-lobos/la-cuevá")?.id).toBe(ID);
   });
 
+  it("encuentra la guardada con su dirección linda, del mundo o de una partida, y también por su código", () => {
+    for (const path of ["/w/eldoria/p/la-cueva", "/w/eldoria/p/los-lobos/la-cueva"]) {
+      const copies = [copy({ id: "otra", path: "/w/eldoria/p/el-faro" }), copy({ path })];
+      for (const asked of [
+        path,
+        `${path}/`,
+        "/w/eldoria/p/la-cueva-f5270756",
+        `/w/eldoria/p/${ID}`,
+      ])
+        expect(reader.copyForPath(copies, asked)?.id, asked).toBe(ID);
+    }
+    // La de una partida no responde por la del mundo con el mismo título, ni al revés
+    const scoped = [copy({ path: "/w/eldoria/p/los-lobos/la-cueva" })];
+    expect(reader.copyForPath(scoped, "/w/eldoria/p/la-cueva")).toBeNull();
+  });
+
   it("no confunde otra página, otro mundo ni otra pantalla", () => {
     for (const path of [
       "/w/eldoria/p/la-cueva",

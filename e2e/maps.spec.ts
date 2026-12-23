@@ -234,7 +234,7 @@ test("Mapas: pasar el ratón sobre un pin de página abre la vista previa y el c
 
   // El clic abre la página SIN recargar el documento (así el audio persistente no se corta)
   await pin.click();
-  await expect(ana).toHaveURL(/\/p\/capitana-vesna-00000115$/);
+  await expect(ana).toHaveURL(/\/p\/capitana-vesna(-00000115)?$/);
   await expect(ana.getByRole("heading", { name: "Capitana Vesna", level: 1 })).toBeVisible();
   expect(await readMarker(ana)).toBe(1);
 
@@ -251,7 +251,7 @@ test("Mapas: pasar el ratón sobre un pin de página abre la vista previa y el c
   }
   expect(focused).toBe(true);
   await ana.keyboard.press("Enter");
-  await expect(ana).toHaveURL(/\/p\/capitana-vesna-00000115$/);
+  await expect(ana).toHaveURL(/\/p\/capitana-vesna(-00000115)?$/);
   await expect(ana.getByRole("heading", { name: "Capitana Vesna", level: 1 })).toBeVisible();
   expect(await readMarker(ana)).toBe(1);
 });

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { es } from "@/i18n/es";
+import { sheetPath } from "@/lib/sheet-path";
 import type { Json } from "@/lib/database.types";
 import { type Plan, planSchema } from "@/lib/sheets/import/plan";
 import { getViewAs } from "@/server/queries/view-as";
@@ -172,7 +173,7 @@ export async function importSheet(input: {
     })
     .safeParse(data);
   if (!result.success) return failure(texts.generic);
-  revalidatePath(`/w/${parsed.data.worldSlug}/fichas/${parsed.data.sheetId}`);
+  revalidatePath(sheetPath(parsed.data.worldSlug, parsed.data.sheetId));
   return {
     ok: true,
     fields: result.data.campos,
@@ -202,7 +203,7 @@ export async function undoSheetImport(input: {
     p_import_id: parsed.data.importId,
   });
   if (error) return explain(error);
-  revalidatePath(`/w/${parsed.data.worldSlug}/fichas/${parsed.data.sheetId}`);
+  revalidatePath(sheetPath(parsed.data.worldSlug, parsed.data.sheetId));
   return { ok: true, history: await readHistory(supabase, parsed.data.sheetId) };
 }
 

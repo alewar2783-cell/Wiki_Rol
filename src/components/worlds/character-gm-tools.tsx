@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { InviteLink } from "@/components/settings/invite-link";
-import { settingsSelect } from "@/components/settings/parts";
 import { es } from "@/i18n/es";
 import { getPublicEnv } from "@/lib/env";
-import { assignCharacterPlayer, createCharacterInvite } from "@/server/actions/gm-characters";
+import { sheetImportPath } from "@/lib/sheet-path";
+import { createCharacterInvite } from "@/server/actions/gm-characters";
 import { revokeInvite } from "@/server/actions/invites";
 import type { Participant } from "@/server/queries/worlds";
+import { AssignPlayerForm } from "./assign-player-form";
 
 type Props = {
   worldSlug: string;
@@ -26,28 +27,11 @@ export function CharacterGmTools({ worldSlug, participant, players }: Props) {
   return (
     <>
       {players.length > 0 && (
-        <form action={assignCharacterPlayer} className="flex flex-wrap items-center gap-2">
-          <input type="hidden" name="characterId" value={participant.characterId} />
-          <label className="flex min-w-0 items-center gap-2 text-[12.5px]">
-            <span className="text-wiki-soft font-semibold">{texts.assignLabel}</span>
-            <select
-              key={participant.playerUserId ?? ""}
-              name="userId"
-              defaultValue={participant.playerUserId ?? ""}
-              className={settingsSelect}
-            >
-              <option value="">{texts.assignNone}</option>
-              {players.map((player) => (
-                <option key={player.userId} value={player.userId}>
-                  {player.displayName}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button type="submit" className="btn btn-sm">
-            {free ? texts.assign : texts.change}
-          </button>
-        </form>
+        <AssignPlayerForm
+          characterId={participant.characterId}
+          playerUserId={participant.playerUserId}
+          players={players}
+        />
       )}
 
       {free && (
@@ -60,7 +44,7 @@ export function CharacterGmTools({ worldSlug, participant, players }: Props) {
           </form>
           {participant.sheetId && (
             <Link
-              href={`/w/${worldSlug}/fichas/${participant.sheetId}/importar`}
+              href={sheetImportPath(worldSlug, participant.sheetId)}
               className="btn btn-sm max-md:min-h-11"
             >
               {texts.importSheet}
