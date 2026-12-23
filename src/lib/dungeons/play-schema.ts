@@ -33,6 +33,9 @@ export const doorStateInput = z.object({ doorId: id, state: z.enum(DOOR_STATE_IN
 
 export const pinResolvedInput = z.object({ pinId: id, resolved: z.boolean() });
 
+/** Mostrar u ocultar un pin en la partida, diga lo que diga «Visible para jugadores». */
+export const pinRevealedInput = z.object({ pinId: id, revealed: z.boolean() });
+
 /** `roomId` nulo saca al grupo de la sala sin borrar su fila; `revealOnEnter` (por defecto no) revela y marca visitada. */
 export const partyInput = z.object({
   dungeonId: id,
@@ -50,7 +53,8 @@ export const restorePlayInput = z.object({
   dungeonId: id,
   rooms: z.array(z.object({ roomId: id, ...ROOM_STATE })).max(MAX_ROOMS),
   doors: z.array(doorStateInput).max(MAX_DOORS),
-  pins: z.array(pinResolvedInput).max(1),
+  // `revealed` ausente: vuelve a mandar lo que diga el pin
+  pins: z.array(pinResolvedInput.extend({ revealed: z.boolean().optional() })).max(1),
   party: z.object({ roomId: id.nullable() }).nullable(),
 });
 export type RestorePlayInput = z.infer<typeof restorePlayInput>;

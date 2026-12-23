@@ -54,23 +54,23 @@ export async function getRoomEnemies(
       ? await readOrThrow(
           supabase
             .from("dungeon_pin_states")
-            .select("pin_id")
+            .select("pin_id, resolved, revealed")
             .eq("playthrough_id", playthroughId)
-            .eq("resolved", true)
             .in("pin_id", ids),
           "getRoomEnemies:states",
         )
       : [];
-  const resolved = new Set((states ?? []).map((one) => one.pin_id));
+  const stateOf = new Map((states ?? []).map((one) => [one.pin_id, one]));
   const enemies = roomEnemies(
     lib,
     (pins ?? [])
-      .filter((pin) => !resolved.has(pin.id))
+      .filter((pin) => !stateOf.get(pin.id)?.resolved)
       .map((pin) => ({
         id: pin.id,
         label: pin.label,
         quantity: pin.quantity,
-        playerVisible: pin.player_visible,
+        // lo que el GM mostró u ocultó en esta partida manda sobre el pin
+        playerVisible: stateOf.get(pin.id)?.revealed ?? pin.player_visible,
         beast: recipeSchema.nullable().catch(null).parse(pin.beast),
       })),
     es.dungeons.pinKinds.enemy,

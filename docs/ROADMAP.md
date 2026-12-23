@@ -16,7 +16,7 @@
 | **Alejo y su Claude** | Revisan cada PR, aplican las migraciones a la base real, mergean y comprueban la web. Cargan fichas y datos, y hacen arreglos chicos (A1 a A5) |
 
 - **Publica siempre Alejo.** Cada migración pide su OK, un respaldo del momento y `--dry-run`, y va antes del merge.
-- **Dos migraciones a la vez, nunca.** La última en `main` es `20261231150000`. Reservadas: `20261231160000` (A10) y `20261231170000` (T5). Alejo no hace migraciones mientras Tamara tenga una abierta.
+- **Dos migraciones a la vez, nunca.** La última en `main` es `20261231170000` (T5). Reservada: `20261231180000` (A10). Alejo no hace migraciones mientras Tamara tenga una abierta.
 - **Para no pisarse:** Tamara toca mazmorras, sesiones y la app instalable. Alejo, el importador de fichas y los documentos. `src/i18n/es.ts` y `e2e/helpers.ts` los tocan los dos: unir `main` antes de abrir cada PR.
 - Un PR por tarea, con `pnpm verificar` y los e2e de lo tocado antes de subir.
 
@@ -57,7 +57,7 @@ Las cuatro cosas las eligió el dueño: mazmorras seguras, entrada de jugadores,
 - **A3. Qué saben los jugadores al empezar:** el dueño lo define y su Claude lo carga con la visibilidad que corresponde.
 - **A4. Suite e2e completa** una vez, el 29 o el 30, con todo unido.
 - **A5. Arreglos chicos** que aparezcan al probar.
-- **A10. Las pantallas como el mockup aprobado** (decidido por el dueño el 2026-12-23). *Hecho sin migración el 2026-12-23:* la ficha con más lugar, las páginas de la wiki en modo lectura, los botones flotantes del GM en fichas, mapas y mazmorras, «Para atender» en el inicio y plantillas de lienzos. *Falta:* el bloque «Etapas» para invocaciones, notas ancladas y «Acomodar imágenes»; y con la migración `20261231160000`: Pendientes en el Diario, historial de vida y maná, y notas secretas del GM.
+- **A10. Las pantallas como el mockup aprobado** (decidido por el dueño el 2026-12-23). *Hecho sin migración el 2026-12-23:* la ficha con más lugar, las páginas de la wiki en modo lectura, los botones flotantes del GM en fichas, mapas y mazmorras, «Para atender» en el inicio y plantillas de lienzos. *Falta:* el bloque «Etapas» para invocaciones, notas ancladas y «Acomodar imágenes»; y con la migración `20261231180000`: Pendientes en el Diario, historial de vida y maná, y notas secretas del GM.
 
 #### Solo el dueño puede hacerlo, antes del 2027-01-01
 
@@ -71,9 +71,9 @@ Lo primero es lo que moleste en la primera sesión real. Después, en este orden
 
 | # | Qué | Quién |
 |---|---|---|
-| T5 | **Mazmorras, etapa 2:** descubrir pines por partida, turnos con luz y encuentros, trampas con tirada, y que cambiar el tamaño de un piso no borre la niebla | Tamara |
+| T5 | **Mazmorras, etapa 2:** descubrir pines por partida, turnos con luz y encuentros, trampas con tirada, y que cambiar el tamaño de un piso no borre la niebla. **Hecho** | Tamara |
 | T6 | **Escribir el diario sin internet**, como segunda parte de T4 | Tamara |
-| T7 | **Árbol completo:** sin el corte de 1 000 filas y con una sola lectura por página (ver Rendimiento) | Tamara |
+| T7 | **Árbol completo:** sin el corte de 1 000 filas y con una sola lectura por página (ver Rendimiento). **Hecho** ([PR 163](https://github.com/alewar2783-cell/Wiki_Rol/pull/163)) | Tamara |
 | T8 | **Páginas largas más rápidas** en el celular (ver Rendimiento) | Tamara |
 | T9 | **Restaurar un mundo desde su ZIP** (F12a). Antes de sumar otros DM | Tamara |
 | T10 | **Conexión de la IA de cada jugador** (MCP, AI-01 a AI-06) y el resto de la F13 | Tamara |

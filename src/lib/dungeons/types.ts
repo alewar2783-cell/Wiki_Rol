@@ -1,4 +1,5 @@
 import type { Recipe } from "@/lib/bestiary/types";
+import type { Trap } from "./trap";
 
 // Tipos de las mazmorras (etapa 1). Coordenadas en casillas: x a la derecha, y hacia abajo,
 // origen arriba a la izquierda. Una sala ocupa [x, x+w) × [y, y+h).
@@ -71,6 +72,8 @@ export type Pin = {
   playerVisible: boolean;
   /** Solo en un enemigo: qué criatura del bestiario es (la receta). Null: se busca por su etiqueta. */
   beast: Recipe | null;
+  /** Solo en una trampa: con qué se tira y cuánto daña. */
+  trap: Trap;
   target:
     | { kind: "none" }
     | { kind: "page"; pageId: string; title: string; icon: string | null }

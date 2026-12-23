@@ -289,7 +289,7 @@ select throws_ok($$ update public.dungeon_fog set world_id = 'a1000000-0000-0000
 select pg_temp.as_admin();
 delete from public.dungeon_fog where playthrough_id = pg_temp.tid(3);
 
--- ── (5) Achicar o agrandar un piso borra su niebla; achicarlo borra las fichas que quedan afuera ─
+-- ── (5) Achicar o agrandar un piso recorta o completa su niebla; achicarlo borra las fichas que quedan afuera ─
 -- piso 3: niebla de Los Lobos y de Los Cuervos; fichas en (9,7), (2,2) y (5,7)
 select pg_temp.as_gm();
 insert into public.dungeon_fog (playthrough_id, floor_id, world_id, dungeon_id, cols, rows, cells) values
@@ -305,26 +305,26 @@ select lives_ok($$ update public.dungeon_floors set cols = cols, rows = rows whe
 select is(pg_temp.n_fog_floor(pg_temp.fid(3)) || '/' || pg_temp.n_tokens_floor(pg_temp.fid(3)), '2/3',
   '(5) la niebla y las fichas del piso siguen igual');
 select lives_ok($$ update public.dungeon_floors set cols = 8 where id = pg_temp.fid(3) $$, '(5) achicar el ancho del piso a 8');
-select is(pg_temp.n_fog_floor(pg_temp.fid(3)), 0, '(5) borró la niebla del piso de TODAS las partidas');
+select is((select array_agg(cells order by cells) from public.dungeon_fog where floor_id = pg_temp.fid(3)),
+  array['1' || repeat('0', 63), '2' || repeat('0', 63)], '(5) la niebla se recortó en las dos partidas');
 select is((select array_agg(label order by label) from public.dungeon_tokens where floor_id = pg_temp.fid(3)), array['B', 'C'],
   '(5) y las fichas que quedaron fuera (col 9) se borraron; las otras siguen');
 select is(pg_temp.n_fog_floor(pg_temp.fid(1)) || '/' || pg_temp.n_fog_floor(pg_temp.fid(2)), '2/1',
   '(5) la niebla de los otros pisos no se tocó');
-select lives_ok($$
-  insert into public.dungeon_fog (playthrough_id, floor_id, world_id, dungeon_id, cols, rows, cells)
-    values (pg_temp.tid(1), pg_temp.fid(3), 'a0000000-0000-0000-0000-000000000000', pg_temp.did(1), 8, 8, repeat('1', 64))
-$$, '(5) con el tamaño nuevo se vuelve a pintar (8 × 8)');
+select lives_ok($$ update public.dungeon_fog set cells = repeat('0', 56) || '10000001'
+  where floor_id = pg_temp.fid(3) and playthrough_id = pg_temp.tid(1) $$, '(5) con el tamaño nuevo se sigue pintando (8 × 8)');
 select lives_ok($$ update public.dungeon_floors set rows = 7 where id = pg_temp.fid(3) $$, '(5) achicar el alto del piso a 7');
-select is(pg_temp.n_fog_floor(pg_temp.fid(3)), 0, '(5) borró la niebla otra vez');
+select is((select cells from public.dungeon_fog where floor_id = pg_temp.fid(3) and playthrough_id = pg_temp.tid(1)),
+  repeat('0', 56), '(5) la fila que se fue se llevó lo suyo y nada más');
 select is((select array_agg(label order by label) from public.dungeon_tokens where floor_id = pg_temp.fid(3)), array['B'],
   '(5) y la ficha de la fila 7 quedó fuera y se borró');
 select lives_ok($$
-  insert into public.dungeon_fog (playthrough_id, floor_id, world_id, dungeon_id, cols, rows, cells)
-    values (pg_temp.tid(2), pg_temp.fid(3), 'a0000000-0000-0000-0000-000000000000', pg_temp.did(1), 8, 7, repeat('2', 56))
+  update public.dungeon_fog set cells = repeat('00000002', 7) where floor_id = pg_temp.fid(3) and playthrough_id = pg_temp.tid(2)
 $$, '(5) se pinta con 8 × 7');
 select lives_ok($$ update public.dungeon_floors set cols = 12, rows = 9 where id = pg_temp.fid(3) $$, '(5) agrandar el piso a 12 × 9');
-select is(pg_temp.n_fog_floor(pg_temp.fid(3)) || '/' || pg_temp.n_tokens_floor(pg_temp.fid(3)), '0/1',
-  '(5) agrandar borra la niebla (ya no cuadra) pero no las fichas');
+select is((select cells from public.dungeon_fog where floor_id = pg_temp.fid(3) and playthrough_id = pg_temp.tid(2))
+    || '/' || pg_temp.n_tokens_floor(pg_temp.fid(3)), repeat('000000020000', 7) || repeat('0', 24) || '/1',
+  '(5) agrandar completa con casillas sin pintar, cada una en su lugar, y no toca las fichas');
 select pg_temp.as_admin();
 select is((select count(*)::int from public.dungeon_events
            where playthrough_id in (pg_temp.tid(1), pg_temp.tid(2)) and dungeon_id is null), 0,
@@ -616,7 +616,7 @@ select ok((select count(*) from public.dungeon_events where id > (select m from 
 
 -- partida: se va todo lo suyo
 select is((select count(*)::int from public.dungeon_fog where playthrough_id = pg_temp.tid(2))
-        + (select count(*)::int from public.dungeon_tokens where playthrough_id = pg_temp.tid(2)), 2,
+        + (select count(*)::int from public.dungeon_tokens where playthrough_id = pg_temp.tid(2)), 3,
   '(10) Los Cuervos tienen niebla (piso 1 y 3) y fichas (C y «Otra partida»)... ');
 delete from public.playthroughs where id = pg_temp.tid(2);
 select is((select count(*)::int from public.dungeon_fog where playthrough_id = pg_temp.tid(2))

@@ -1,8 +1,8 @@
 import { cellFromPoint } from "./editor";
 import { doorCells, roomAt } from "./geometry";
 import type { DoorStateInput, FloorRevealMode } from "./play-schema";
-import type { DoorState, Party, PlayState, RoomState } from "./play-types";
-import type { Door, DoorKind, FloorContent, Rect, Room } from "./types";
+import type { DoorState, Party, PinState, PlayState, RoomState } from "./play-types";
+import type { Door, DoorKind, FloorContent, Pin, Rect, Room } from "./types";
 
 // Cuentas puras de la pantalla «Dirigir»: cómo se ve una puerta según su estado, a qué estado pasa al
 // tocarla, los contadores del piso y dónde está el grupo. Sin React: se prueban solas.
@@ -74,6 +74,11 @@ export function partyPlace(rooms: readonly Room[], party: Party | null): PartyPl
 
 /** Una sala sin fila de estado: ni revelada ni visitada. */
 export const NO_ROOM_STATE: RoomState = { revealed: false, visited: false };
+export const NO_PIN_STATE: PinState = { resolved: false };
+
+/** Si los jugadores de la partida pueden ver el pin (falta que se vea su casilla). */
+export const pinShown = (pin: Pick<Pin, "playerVisible">, state: PinState | undefined): boolean =>
+  state?.revealed ?? pin.playerVisible;
 
 /** El estado de una mazmorra sin nada marcado (para los contadores cuando no hay partida). */
 export const EMPTY_PLAY_STATE: PlayState = {

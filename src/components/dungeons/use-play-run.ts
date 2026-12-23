@@ -15,11 +15,12 @@ import {
 } from "@/lib/dungeons/play-optimistic";
 import { dropStep, pushStep, type PlayStep } from "@/lib/dungeons/play-history";
 import type { DoorStateInput, FloorRevealMode } from "@/lib/dungeons/play-schema";
-import type { PlayState, RoomState } from "@/lib/dungeons/play-types";
+import type { PinState, PlayState, RoomState } from "@/lib/dungeons/play-types";
 import {
   doorKey,
   floorRevealKeys,
   nextDoorState,
+  NO_PIN_STATE,
   NO_ROOM_STATE,
   partyKeys,
   roomKey,
@@ -32,6 +33,7 @@ import {
   setFloorReveal,
   setParty,
   setPinResolved,
+  setPinRevealed,
   setRoomState,
   type PlayOutcome,
 } from "@/server/actions/dungeon-play";
@@ -172,13 +174,13 @@ export function usePlayRun({
       putOverride(o, "doors", doorId, { base: server?.doors[doorId] ?? "hidden", value }),
   });
 
-  const pinChange = (pinId: string, resolved: boolean) => ({
+  const pinChange = (pinId: string, value: PinState) => ({
     group: "pins" as const,
     ids: [pinId],
     apply: (o: PlayOverrides) =>
       putOverride(o, "pins", pinId, {
-        base: server?.pins[pinId] ?? { resolved: false },
-        value: { resolved },
+        base: server?.pins[pinId] ?? NO_PIN_STATE,
+        value,
       }),
   });
 
@@ -227,13 +229,27 @@ export function usePlayRun({
 
   const togglePin = (pinId: string) => {
     if (!shown) return;
-    const resolved = !(shown.pins[pinId]?.resolved === true);
+    const current = shown.pins[pinId] ?? NO_PIN_STATE;
+    const resolved = !current.resolved;
     return perform({
       group: "pins",
       keys: [`pin:${pinId}`],
-      changes: [pinChange(pinId, resolved)],
+      changes: [pinChange(pinId, { ...current, resolved })],
       call: () => setPinResolved({ worldSlug, pinId, resolved }),
-      step: { label: undoText.pin, pins: { [pinId]: { resolved: !resolved } } },
+      step: { label: undoText.pin, pins: { [pinId]: current } },
+    });
+  };
+
+  /** Muestra u oculta un pin a los jugadores de esta partida. */
+  const revealPin = (pinId: string, revealed: boolean) => {
+    if (!shown) return;
+    const current = shown.pins[pinId] ?? NO_PIN_STATE;
+    return perform({
+      group: "pins",
+      keys: [`pin:${pinId}`],
+      changes: [pinChange(pinId, { ...current, revealed })],
+      call: () => setPinRevealed({ worldSlug, pinId, revealed }),
+      step: { label: undoText.pin, pins: { [pinId]: current } },
     });
   };
 
@@ -309,7 +325,7 @@ export function usePlayRun({
       changes: [
         ...stepRooms.map(([id, value]) => roomChange(id, value)),
         ...stepDoors.map(([id, value]) => doorChange(id, value)),
-        ...stepPins.map(([id, value]) => pinChange(id, value.resolved)),
+        ...stepPins.map(([id, value]) => pinChange(id, value)),
         ...(step.party ? [partyChange(step.party.roomId)] : []),
         ...(token && tokenBase
           ? [
@@ -335,7 +351,7 @@ export function usePlayRun({
           dungeonId,
           rooms: stepRooms.map(([roomId, value]) => ({ roomId, ...value })),
           doors: stepDoors.map(([doorId, value]) => ({ doorId, state: value })),
-          pins: stepPins.map(([pinId, value]) => ({ pinId, resolved: value.resolved })),
+          pins: stepPins.map(([pinId, value]) => ({ pinId, ...value })),
           party: step.party ?? null,
         });
       },
@@ -362,6 +378,7 @@ export function usePlayRun({
     toggleRoom,
     cycleDoor,
     togglePin,
+    revealPin,
     moveParty,
     setFloor,
     undo,

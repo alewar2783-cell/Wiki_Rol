@@ -48,6 +48,7 @@ const pin = (id: string, roomId = "r1"): Pin => ({
   notes: "",
   playerVisible: false,
   beast: null,
+  trap: { target: null, checkDice: "", damageDice: "" },
   target: { kind: "none" },
 });
 const empty = (): PlayState => ({

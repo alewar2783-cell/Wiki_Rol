@@ -6,19 +6,19 @@ Actualizado el 2026-12-23 por Tamara. Para retomar en una sesión nueva, sin lee
 
 **Cambio de plan (Tamara, 2026-12-23):** lo que estaba para enero se adelanta. T3, T4 y T11 se programan ahora, cada una en su PR. **Cuándo se publica lo sigue decidiendo Alejo:** desde el 30 de diciembre, solo arreglos.
 
-**No queda nada por publicar.** T3, T4 y T11 están en `main` desde el 2026-12-23, con sus migraciones aplicadas y respaldo previo. Los PR 159 y 160 entraron juntos, desde la rama `claude/publicar-t11`, porque GitHub marcaba un conflicto que Git no tenía.
+**No queda nada por publicar.** T3, T4, T5, T7 y T11 están en `main`, con sus migraciones aplicadas y respaldo previo. Las decisiones de la T5 (fila Z-71 de [QUESTIONS.md](QUESTIONS.md)) las mira Alejo al probarla.
 
-**Próximas migraciones, reservadas:** `20261231160000` para la ficha (A10, Alejo) y `20261231170000` para la T5 (Tamara). Quien abra la suya primero avisa; la otra espera.
+**Próxima migración:** cualquiera nueva va después de `20261231170000`. Una sola abierta a la vez. La de la ficha (A10) toma `20261231180000`; todavía no está empezada.
 
 **Cambió la pantalla (A10, 2026-12-23), para tener en cuenta al programar:**
 
-- **Mazmorras y mapas** ocupan todo el panel. Ver, Editar y Dirigir están en una cápsula flotante (`dungeons/mode-capsule.tsx`, sobre `shell/gm-capsule.tsx`) y ya no en `tool-bar.tsx`. **La T5 conviene empezarla desde este `main`.**
+- **Mazmorras y mapas** ocupan todo el panel. Ver, Editar y Dirigir están en una cápsula flotante (`dungeons/mode-capsule.tsx`, sobre `shell/gm-capsule.tsx`) y ya no en `tool-bar.tsx`. La T5 ya está unida a esto.
 - **Las páginas `/p/…` se abren para leer.** Para escribir hay que tocar «Editar»; en los e2e, `editPage` de `e2e/helpers.ts`. Lo recién creado, lo vacío, los borradores de plantilla y los resúmenes de sesión se abren en edición.
 - **En una ficha, la lista y los dados arrancan achicados**, y lo que se elija ahí no cambia el resto de las pantallas.
 
 **Probar a mano:** la T4 en un celular real, sobre todo en iPhone, y con una página larga.
 
-**Después:** T5 a T10, en el orden del ROADMAP.
+**Después:** T6, T8, T9 y T10, en el orden del ROADMAP. La T6 (escribir sin internet) guarda textos del mundo en el celular: primero el diseño y el OK del dueño, como en la T4.
 
 ## En qué está cada parte
 
@@ -29,6 +29,8 @@ Actualizado el 2026-12-23 por Tamara. Para retomar en una sesión nueva, sin lee
 | T3, plantilla de resumen de sesión | En la web, [PR 157](https://github.com/alewar2783-cell/Wiki_Rol/pull/157). Migración `20261231140000` aplicada con respaldo |
 | T4, leer sin internet | En `main`, [PR 158](https://github.com/alewar2783-cell/Wiki_Rol/pull/158). Sin migración |
 | T11, enlaces lindos | En `main`, [PR 159](https://github.com/alewar2783-cell/Wiki_Rol/pull/159) y [PR 160](https://github.com/alewar2783-cell/Wiki_Rol/pull/160). Migración `20261231150000` aplicada con respaldo |
+| T5, mazmorras etapa 2 | En `main`, unida a la pantalla nueva. Migración `20261231170000` aplicada con respaldo. Falta probarla a mano en un celular: el ojo de cada pin, una trampa y los turnos |
+| T7, árbol completo | En `main`, [PR 163](https://github.com/alewar2783-cell/Wiki_Rol/pull/163). Sin migración |
 | Plantillas y mapas (PR 143 a 148) | En la web, con sus migraciones |
 | Ofrecer un paquete de plantillas al crear un mundo | Afuera: obliga a tocar el formulario del PR 141. Mientras tanto, «Traer de otro mundo mío» |
 

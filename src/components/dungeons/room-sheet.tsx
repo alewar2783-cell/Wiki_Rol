@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { es } from "@/i18n/es";
 import { summarizePins } from "@/lib/dungeons/geometry";
+import { canRollTrap } from "@/lib/dungeons/trap";
 import { PIN_KINDS, type Pin, type PinKind, type Room } from "@/lib/dungeons/types";
 import { pageHref } from "@/lib/page-path";
 import { PIN_KIND_ICONS } from "./pin-icons";
@@ -196,6 +197,11 @@ function PinRow({ pin, worldSlug, editing }: { pin: Pin; worldSlug: string; edit
       )}
       {pin.quantity > 1 && <span className="text-wiki-muted"> ×{pin.quantity}</span>}
       {pin.dx === null && <span className="text-wiki-muted"> ({t.sheet.unplaced})</span>}
+      {canRollTrap(pin) && (
+        <p className="text-wiki-muted text-xs">
+          {t.sheet.trap(pin.trap.target, pin.trap.damageDice)}
+        </p>
+      )}
       {pin.notes && <p className="text-wiki-muted text-xs whitespace-pre-wrap">{pin.notes}</p>}
     </>
   );

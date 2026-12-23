@@ -1,5 +1,5 @@
 import type { DoorStateInput } from "./play-schema";
-import type { RoomState } from "./play-types";
+import type { PinState, RoomState } from "./play-types";
 
 // El «Deshacer» de Dirigir como funciones puras: cada cambio que salió bien deja anotado cómo estaba lo que tocó, y
 // deshacer es volver a escribir eso. Vive solo en la pantalla (no sobrevive a recargar) y no hay rehacer.
@@ -10,7 +10,7 @@ export type PlayStep = {
   label: string;
   rooms?: Record<string, RoomState>;
   doors?: Record<string, DoorStateInput>;
-  pins?: Record<string, { resolved: boolean }>;
+  pins?: Record<string, PinState>;
   party?: { roomId: string | null };
   token?: { tokenId: string; floorId: string; col: number; row: number };
   /** Lo pintado con el pincel que borró «Ocultar piso». */

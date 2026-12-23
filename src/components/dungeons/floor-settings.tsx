@@ -45,9 +45,9 @@ export function FloorSettings({ worldSlug, dungeonId, floors, floor, roomCount }
 
   const save = async (next: { name: string; cols: number; rows: number }) => {
     if (next.name === floor.name && next.cols === floor.cols && next.rows === floor.rows) return;
-    // Cambiar el tamaño borra la niebla pintada del piso en todas las partidas (Z-43): se avisa antes
+    // Achicar pierde la niebla pintada y las fichas de la parte que se saca, en todas las partidas (Z-43): se avisa antes
     const sides = [next.cols, next.rows];
-    const resized = next.cols !== floor.cols || next.rows !== floor.rows;
+    const resized = next.cols < floor.cols || next.rows < floor.rows;
     const valid = sides.every((side) => side >= 1 && side <= MAX_SIDE);
     if (resized && valid && !window.confirm(t.resizeConfirm)) {
       setResets((count) => count + 1);
