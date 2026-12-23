@@ -443,6 +443,7 @@ El simulador **no guarda nada**: corre en el navegador sobre copias de las ficha
 ## 6. Archivos (Supabase Storage, ver STRUCTURE ADR-007)
 
 - Bucket **privado** `world-assets`, sin acceso público.
+- **Un archivo solo se abre desde contenido de su propio mundo:** bloque, infobox, propiedad, fondo de un tema, ícono, audio y mapa (`can_read_asset`, migración `20261231191000`, test `images_same_world.test.sql`). Los retratos lo garantizan al guardarse.
 - El servidor Next.js consulta el objeto que referencia el asset **con el cliente Supabase del usuario** (RLS aplica); solo si lo devuelve, genera una **URL firmada** (TTL corto, p. ej. 1 h).
 - Subidas: el servidor verifica que el usuario puede escribir en el objeto destino y entrega una URL firmada de subida con tamaño y tipo limitados.
 - Rutas `/{world_id}/{asset_id}.{ext}`: nunca el título ni el nombre original del archivo (podría contener spoilers, p. ej. `traidor_final.png`).
