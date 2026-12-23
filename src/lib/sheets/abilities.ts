@@ -154,3 +154,12 @@ export function groupAbilities<T extends AbilitySummary>(
 export function abilityCategories(template: readonly string[], extra: readonly string[]): string[] {
   return [...new Set([...template, ...extra])];
 }
+
+/** STUB A: las categorías y sus caminos («Magia / Fuego» ofrece también «Magia»). */
+export function categoryOptions(categories: string[]): { path: string; label: string }[] {
+  const paths = categories.flatMap((category) => {
+    const parts = category.split("/").map((part) => part.trim());
+    return parts.map((_, index) => parts.slice(0, index + 1).join(" / "));
+  });
+  return [...new Set(paths)].map((path) => ({ path, label: path }));
+}
