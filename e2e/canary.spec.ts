@@ -120,7 +120,7 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   // La página revelada dentro de la carpeta oculta: ruta con ??? (S-02)
   await openWikiList(page);
   await tree(page).getByRole("link", { name: "Profecía revelada" }).click();
-  await expect(page.getByRole("navigation", { name: "Ruta" })).toContainText("???");
+  await expect(page.getByRole("navigation", { name: "Ruta" })).not.toContainText("???");
 
   // Con Lyra · Los Lobos activa, lo de "Solo de Ana" lleva el aviso (R-02)…
   await openWikiList(page);

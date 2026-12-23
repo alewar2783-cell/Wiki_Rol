@@ -97,6 +97,23 @@ export async function addToTimeline(gm: Page, what: string) {
   await tools.getByRole("button", { name: what, exact: true }).click();
 }
 
+/**
+ * Pasa la página abierta a edición: el GM entra leyéndola. No hace nada si ya se está editando (lo recién creado, lo
+ * vacío, los borradores de plantilla y los resúmenes de sesión se abren así).
+ */
+export async function editPage(page: Page) {
+  const button = shown(page).locator("[data-page-mode]");
+  await button.waitFor();
+  if ((await button.getAttribute("data-page-mode")) === "reading") {
+    // (antes de que la página responda, el clic se pierde: se reintenta)
+    await expect(async () => {
+      if ((await button.getAttribute("data-page-mode")) === "reading")
+        await button.click({ timeout: 2_000 });
+      await expect(button).toHaveAttribute("data-page-mode", "editing", { timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
+  }
+}
+
 /** Crea una página con «Tarjeta», «Crear sin tipo», de la barra de abajo de la lista de la izquierda (nace oculta) y espera a que se abra. */
 export async function createPageFromList(page: Page, title: string) {
   await openWikiList(page);

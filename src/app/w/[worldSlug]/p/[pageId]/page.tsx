@@ -12,6 +12,7 @@ import { NotebookIcon } from "@/components/icons/notebook";
 import { WarningIcon } from "@/components/icons/warning";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CollectionView } from "@/components/collections/collection-view";
@@ -85,6 +86,16 @@ import { pageCount } from "@/lib/wiki/sections";
 import { getPageDates, getPageImages } from "@/server/queries/wiki-sections";
 import { hasPageIcon } from "@/lib/theme/page-icon";
 import { CanonicalPagePath } from "@/components/pages/canonical-page-path";
+import { PageModeButton, PageModeProvider, PageModeSwitch } from "@/components/pages/page-mode";
+import {
+  isBlankPage,
+  latestDate,
+  NEW_PAGE_COOKIE,
+  startsInEdit,
+  timeAgo,
+  visibleCrumbs,
+} from "@/lib/page-mode";
+import { isSessionSummary } from "@/server/queries/sessions";
 
 const emptyAudiences = { campaigns: [], playthroughs: [], characters: [], participations: [] };
 const noHistory = { hasUnsaved: false, points: [] };
@@ -347,10 +358,25 @@ async function PageContent({
     <FileTextIcon size={28} className="text-wiki-muted shrink-0" />
   );
   const childIds = journal ? [] : children.map((child) => child.id);
-  const [childImages, childDates] = await Promise.all([
+  const [childImages, childDates, ownDates, sessionSummary, cookieStore] = await Promise.all([
     getPageImages(childIds, viewAs?.id),
     editing ? getPageDates(childIds) : Promise.resolve<Record<string, string>>({}),
+    editing ? getPageDates([page.id]) : Promise.resolve<Record<string, string>>({}),
+    editing && isPage ? isSessionSummary(page.id) : Promise.resolve(false),
+    cookies(),
   ]);
+  // Quien no es el GM solo cuenta lo que ve: la fecha de la página diría que cambió algo oculto
+  const editedAt = latestDate([ownDates[page.id], ...flatBlocks.map((block) => block.updatedAt)]);
+  const hasInfobox = infobox.images.length > 0 || infobox.properties.length > 0;
+  const initialEditing =
+    editing &&
+    isPage &&
+    startsInEdit({
+      blank: isBlankPage(blocks, infobox),
+      justCreated: cookieStore.get(NEW_PAGE_COOKIE)?.value === page.id,
+      draft: !!draft,
+      sessionSummary,
+    });
   const isFolder = page.kind === "folder";
   const pageType = draft
     ? es.pageTemplates.draftType
@@ -363,16 +389,49 @@ async function PageContent({
       ? es.scope.campaign(badges.scope.name)
       : es.scope.playthrough(badges.scope.name));
   const parentCrumb = page.breadcrumbs.at(-1);
+  const crumbs = visibleCrumbs(page.breadcrumbs);
+  const readView = (
+    <>
+      {usable && hasSheetBlocks && (
+        <p className="text-wiki-muted mb-2 text-xs">{es.playerSheets.youCanUse}</p>
+      )}
+      <BlockView
+        blocks={blocks}
+        images={images}
+        worldSlug={world.slug}
+        variables={pageVariables(flatBlocks, sheetProperties, locked)}
+        usable={usable}
+        askable={canRequest}
+      />
+      {/* Los valores de la ficha llegan al instante (SHEET-08) */}
+      {sheetId && (
+        <Link
+          href={`/w/${world.slug}/fichas/${sheetId}`}
+          className="text-wiki-link flex items-center gap-1 text-sm hover:underline"
+        >
+          <IdentificationCardIcon size={14} aria-hidden /> {es.sheets.open}
+        </Link>
+      )}
+      {hasSheetBlocks && <LiveSheet pageId={page.id} />}
+    </>
+  );
+  const infoboxView = hasInfobox ? (
+    <div data-infobox-column className="pane-lg:col-start-2 pane-lg:row-start-1">
+      <InfoboxView title={page.title} infobox={infobox} images={images} worldSlug={world.slug} />
+    </div>
+  ) : null;
   // Tras restaurar una versión, el editor empieza de cero con lo que trae el servidor
   const lastRestore = history.points.find((point) => point.kind === "restore")?.id ?? "";
 
-  return (
+  const article = (
     <article
       data-page-id={page.id}
       className={`mx-auto flex min-h-full flex-col gap-6 ${
-        isPage || collection
+        collection
           ? "max-w-[calc(var(--canvas-max-width)+20rem)]"
-          : "max-w-[var(--canvas-max-width)]"
+          : isPage
+            ? "max-w-[var(--canvas-max-width)] has-[[data-infobox-column]]:max-w-[calc(var(--canvas-max-width)+20rem)]"
+            : "max-w-[var(--canvas-max-width)]"
       }`}
     >
       <CanonicalPagePath href={pageHref(world.slug, page.id, page.title)} />
@@ -384,24 +443,20 @@ async function PageContent({
           name={draft.name}
         />
       )}
-      {/* Ruta: los ancestros ocultos aparecen como ??? (S-02, PERMISSIONS §4) */}
+      {/* Ruta: solo los ancestros que se ven; los ocultos se omiten (PERMISSIONS §4) */}
       <nav aria-label="Ruta" className="text-wiki-muted flex flex-wrap items-center gap-1 text-sm">
         <Link href={`/w/${world.slug}`} className="hover:text-wiki-text">
           {world.name}
         </Link>
-        {page.breadcrumbs.map((crumb, index) => (
-          <span key={"id" in crumb ? crumb.id : `hidden-${index}`} className="flex gap-1">
+        {crumbs.map((crumb) => (
+          <span key={crumb.id} className="flex gap-1">
             <span>›</span>
-            {"id" in crumb ? (
-              <Link
-                href={pageHref(world.slug, crumb.id, crumb.title)}
-                className="hover:text-wiki-text"
-              >
-                {crumb.title}
-              </Link>
-            ) : (
-              <span>{es.pages.hiddenCrumb}</span>
-            )}
+            <Link
+              href={pageHref(world.slug, crumb.id, crumb.title)}
+              className="hover:text-wiki-text"
+            >
+              {crumb.title}
+            </Link>
           </span>
         ))}
       </nav>
@@ -409,6 +464,11 @@ async function PageContent({
       <header className="flex flex-col gap-1.5">
         <div className="t-label flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <span>{pageType}</span>
+          {editedAt && (
+            <time dateTime={editedAt} data-edited-at>
+              {es.pageHeader.edited(timeAgo(editedAt))}
+            </time>
+          )}
           {/* EXP-08: contenido de una expansión */}
           {expansion && <ExpansionBadge name={expansion.name} icon={expansion.icon} />}
           {/* HIER-10: lore de una campaña o de una partida */}
@@ -517,44 +577,52 @@ async function PageContent({
       {/* El lienzo y la Infobox (las carpetas solo agrupan, TREE-02). En el móvil la Infobox va
           arriba; en pantallas anchas, a la derecha (PG-02) */}
       {isPage && (
-        <div className="grid items-start gap-6 pane-lg:grid-cols-[minmax(0,1fr)_18rem]">
-          <div className="pane-lg:col-start-2 pane-lg:row-start-1">
-            {editing ? (
-              <InfoboxEditor
-                worldId={world.id}
-                worldSlug={world.slug}
-                pageId={page.id}
-                title={page.title}
-                infobox={infobox}
-                images={images}
-                audiences={audienceOptions ?? emptyAudiences}
-                calendars={calendars}
-              />
-            ) : (
-              <InfoboxView
-                title={page.title}
-                infobox={infobox}
-                images={images}
-                worldSlug={world.slug}
-              />
-            )}
-          </div>
+        <div className="grid items-start gap-6 pane-lg:has-[[data-infobox-column]]:grid-cols-[minmax(0,1fr)_18rem]">
+          {editing ? (
+            <PageModeSwitch
+              read={infoboxView}
+              edit={
+                <div data-infobox-column className="pane-lg:col-start-2 pane-lg:row-start-1">
+                  <InfoboxEditor
+                    worldId={world.id}
+                    worldSlug={world.slug}
+                    pageId={page.id}
+                    title={page.title}
+                    infobox={infobox}
+                    images={images}
+                    audiences={audienceOptions ?? emptyAudiences}
+                    calendars={calendars}
+                  />
+                </div>
+              }
+            />
+          ) : (
+            infoboxView
+          )}
           <div className="min-w-0 pane-lg:col-start-1 pane-lg:row-start-1">
             {editing ? (
-              <BlockEditor
-                key={`${page.id}:${lastRestore}`}
-                worldId={world.id}
-                worldSlug={world.slug}
-                pageId={page.id}
-                initialBlocks={blocks}
-                initialImages={images}
-                editedSources={editedSources}
-                audiences={audienceOptions ?? emptyAudiences}
-                hasUnsaved={history.hasUnsaved}
-                collections={collectionsOf(tree)}
-                maps={mapOptions.map((map) => ({ id: map.id, name: map.name }))}
-                dungeons={dungeonOptions.map((dungeon) => ({ id: dungeon.id, name: dungeon.name }))}
-                properties={sheetProperties}
+              <PageModeSwitch
+                read={readView}
+                edit={
+                  <BlockEditor
+                    key={`${page.id}:${lastRestore}`}
+                    worldId={world.id}
+                    worldSlug={world.slug}
+                    pageId={page.id}
+                    initialBlocks={blocks}
+                    initialImages={images}
+                    editedSources={editedSources}
+                    audiences={audienceOptions ?? emptyAudiences}
+                    hasUnsaved={history.hasUnsaved}
+                    collections={collectionsOf(tree)}
+                    maps={mapOptions.map((map) => ({ id: map.id, name: map.name }))}
+                    dungeons={dungeonOptions.map((dungeon) => ({
+                      id: dungeon.id,
+                      name: dungeon.name,
+                    }))}
+                    properties={sheetProperties}
+                  />
+                }
               />
             ) : writingEntry ? (
               // Mi entrada del diario: la escribo yo (sin "¿Quién lo ve?" ni puntos de guardado)
@@ -571,29 +639,7 @@ async function PageContent({
                 privateBlocks
               />
             ) : (
-              <>
-                {usable && hasSheetBlocks && (
-                  <p className="text-wiki-muted mb-2 text-xs">{es.playerSheets.youCanUse}</p>
-                )}
-                <BlockView
-                  blocks={blocks}
-                  images={images}
-                  worldSlug={world.slug}
-                  variables={pageVariables(flatBlocks, sheetProperties, locked)}
-                  usable={usable}
-                  askable={canRequest}
-                />
-                {/* Los valores de la ficha llegan al instante (SHEET-08) */}
-                {sheetId && (
-                  <Link
-                    href={`/w/${world.slug}/fichas/${sheetId}`}
-                    className="text-wiki-link flex items-center gap-1 text-sm hover:underline"
-                  >
-                    <IdentificationCardIcon size={14} aria-hidden /> {es.sheets.open}
-                  </Link>
-                )}
-                {hasSheetBlocks && <LiveSheet pageId={page.id} />}
-              </>
+              readView
             )}
           </div>
         </div>
@@ -670,7 +716,10 @@ async function PageContent({
           table={noteTable}
           current={
             currentPlaythrough
-              ? { campaignId: currentPlaythrough.campaignId, playthroughId: currentPlaythrough.id }
+              ? {
+                  campaignId: currentPlaythrough.campaignId,
+                  playthroughId: currentPlaythrough.id,
+                }
               : null
           }
         />
@@ -712,6 +761,7 @@ async function PageContent({
           imageTabs={isPage ? infobox.images : null}
           images={images}
           sheetHref={sheetId ? `/w/${world.slug}/fichas/${sheetId}` : null}
+          lead={isPage ? <PageModeButton /> : null}
         >
           <DrawerRow icon={PencilSimpleIcon} title={es.pages.rename} value={page.title}>
             <RenamePageForm key={page.title} pageId={page.id} title={page.title} />
@@ -834,5 +884,10 @@ async function PageContent({
         </PageCapsule>
       )}
     </article>
+  );
+  return (
+    <PageModeProvider key={page.id} initialEditing={initialEditing} stamp={crypto.randomUUID()}>
+      {article}
+    </PageModeProvider>
   );
 }

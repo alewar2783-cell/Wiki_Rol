@@ -104,7 +104,12 @@ function renderList(blocks: BlockNode[], context: Context): ReactNode {
         checked={block.content.checked === true}
       />
       <div
-        className={`min-w-0 flex-1 ${textBlockClass[block.type] ?? ""} ${
+        // PERM-07: el GM ve marcado lo que no ven todos (a un jugador no le llega la visibilidad)
+        className={`min-w-0 flex-1 ${
+          block.visibility && block.visibility !== "all"
+            ? `block-restricted block-restricted-${block.visibility}`
+            : ""
+        } ${textBlockClass[block.type] ?? ""} ${
           block.type === "todo_item" && block.content.checked === true
             ? "text-wiki-muted line-through"
             : ""

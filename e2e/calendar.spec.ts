@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { person, playAsLyra, shown, signIn, watchLeaks } from "./helpers";
+import { person, playAsLyra, shown, signIn, watchLeaks, editPage } from "./helpers";
 
 // Los calendarios (F11a) de punta a punta, con los usuarios del seed. El seed trae el «Calendario de Eldoria» con dos
 // lunas: «Selene» y la secreta «Ira CANARIO-…», que a un jugador no le llega ni en la pantalla ni en ninguna respuesta.
@@ -105,6 +105,7 @@ test("el GM agrega una Fecha a una página y Ana la lee escrita", async ({ brows
 
   await gm.goto(PAGE);
   await gm.waitForLoadState("networkidle");
+  await editPage(gm);
   const infobox = shown(gm).getByRole("complementary", { name: "Infobox" });
   await infobox.getByRole("button", { name: "Añadir propiedad" }).click();
   await infobox.getByPlaceholder("Nombre (p. ej. Rango)").fill(label);
@@ -117,6 +118,7 @@ test("el GM agrega una Fecha a una página y Ana la lee escrita", async ({ brows
   cleanup = async () => {
     await gm.goto(PAGE);
     await gm.waitForLoadState("networkidle");
+    await editPage(gm);
     await options.click();
     await infobox.getByRole("button", { name: "Eliminar", exact: true }).click();
     await expect(options).toHaveCount(0);
@@ -140,6 +142,7 @@ test("el GM agrega una Fecha a una página y Ana la lee escrita", async ({ brows
   await idle();
   // se guardó: sigue ahí al recargar
   await gm.reload();
+  await editPage(gm);
   await expect(day).toHaveValue("12");
 
   await ana.goto("/w/eldoria");

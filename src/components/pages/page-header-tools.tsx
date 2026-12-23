@@ -83,6 +83,8 @@ type Props = {
   images: Record<string, ImageInfo>;
   /** Si la página es una ficha: su retrato y su portada se eligen allá. */
   sheetHref: string | null;
+  /** Lo que va primero en la cápsula («Editar» / «Listo»). */
+  lead?: ReactNode;
   /** Lo que va en el cajón. */
   children: ReactNode;
 };
@@ -126,6 +128,7 @@ export function PageCapsule(props: Props) {
       className="wiki-float bg-wiki-bg! border-wiki-gm-line sticky bottom-2 z-20 mt-auto flex items-center self-center rounded-[14px] p-1.5 max-md:-ml-2 max-md:self-start max-md:p-1 md:gap-0.5"
     >
       <CrownSimpleIcon size={18} aria-hidden className="text-wiki-gm mx-1.5 hidden pane-sm:block" />
+      {props.lead}
       <HeaderPopover
         label={t.visibilityButton(who)}
         title={es.pages.visibilityTitle}
