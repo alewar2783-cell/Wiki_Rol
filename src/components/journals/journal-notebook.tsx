@@ -1,8 +1,10 @@
 import { ArrowSquareOutIcon } from "@/components/icons/arrow-square-out";
-import { NotePencilIcon } from "@/components/icons/note-pencil";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { BlockEditor } from "@/components/editor/block-editor";
 import { BlockView } from "@/components/editor/block-view";
+import { SectionDayFold } from "@/components/journals/day-fold";
+import { NewChapterForm } from "@/components/journals/day-tools";
 import {
   NewSectionForm,
   QuickNote,
@@ -11,8 +13,10 @@ import {
   type CompanionOption,
 } from "@/components/journals/journal-forms";
 import { Notebook, type NotebookEntry } from "@/components/journals/notebook";
+import type { NotebookWriter } from "@/components/journals/notebook-context";
 import { es } from "@/i18n/es";
-import { dayOf, extractTags } from "@/lib/journal-groups";
+import { analyzeSection, nextChapterNumber, nextDayNumber } from "@/lib/journal-days";
+import { dateLabel, extractTags } from "@/lib/journal-groups";
 import { pageHref } from "@/lib/page-path";
 import { getImageUrls, imageAssetIds } from "@/server/queries/assets";
 import { getPageBlocks, type BlockNode } from "@/server/queries/blocks";
@@ -26,7 +30,9 @@ import {
 // Su autor escribe en una a la vez (la última escrita, o la que elija); las demás se leen.
 
 const emptyAudiences = { campaigns: [], playthroughs: [], characters: [], participations: [] };
-const dateFormat = new Intl.DateTimeFormat("es", { dateStyle: "long" });
+/** Los párrafos vacíos no son contenido. */
+const hasContent = (block: BlockNode) =>
+  block.type !== "paragraph" || block.children.length > 0 || blocksText([block]).trim() !== "";
 
 /** El texto de los bloques, para buscar en el cuaderno sin ir al servidor. */
 function plainText(value: unknown): string[] {
@@ -52,6 +58,7 @@ export async function JournalNotebook({
   isGm,
   viewAs,
   selected,
+  day = null,
   stamp,
 }: {
   worldId: string;
@@ -65,7 +72,9 @@ export async function JournalNotebook({
   viewAs: string | null;
   /** La sección elegida (?s=…), si no la última escrita. */
   selected: string | null;
-  /** Cambia tras una nota rápida: el editor vuelve a empezar con la nota dentro. */
+  /** El día que hay que desplegar (?d=sección:día). */
+  day?: string | null;
+  /** Cambia tras una nota rápida o mover un día: el editor vuelve a empezar con lo guardado. */
   stamp: string | null;
 }) {
   const all = await getNotebook(folderId);
@@ -106,17 +115,64 @@ export async function JournalNotebook({
       : (lastWritten?.id ?? null);
   const editingId = writer ? openId : null;
 
+  // Sin «writer», nadie escribe: solo se lee
+  const read = (blocks: BlockNode[]) => (
+    <BlockView blocks={blocks} images={images} worldSlug={worldSlug} />
+  );
   const entries: NotebookEntry[] = sections.map((section, index) => {
     const blocks = blocksBySection[index] ?? [];
     const editing = section.id === editingId;
     const sectionHref = pageHref(worldSlug, section.id, section.title);
     const shared = section.sharedWith ?? [];
+    const analyzed = analyzeSection(section.title, blocks);
+
+    // Cada día y cada tramo se dibuja una vez y se reusa en todas las vistas
+    const days: NotebookEntry["days"] = [];
+    const restBlocks: BlockNode[] = [];
+    const restViews: ReactNode[] = [];
+    const parts = analyzed.segments.map((segment) => {
+      if (segment.kind === "rest") {
+        const view = <div key={segment.blocks[0]!.id}>{read(segment.blocks)}</div>;
+        if (segment.blocks.some(hasContent)) {
+          restBlocks.push(...segment.blocks);
+          restViews.push(view);
+        }
+        return view;
+      }
+      const body = segment.body.some(hasContent) ? (
+        read(segment.body)
+      ) : (
+        <p className="text-wiki-muted text-sm">{es.journals.emptyDay}</p>
+      );
+      const searchText = blocksText(segment.blocks);
+      days.push({
+        dayKey: segment.key,
+        title: segment.title,
+        number: segment.number,
+        searchText,
+        body,
+      });
+      return analyzed.isDay ? (
+        <div key={segment.key}>{body}</div>
+      ) : (
+        <SectionDayFold
+          key={segment.key}
+          sectionId={section.id}
+          dayKey={segment.key}
+          title={segment.title}
+          searchText={searchText}
+        >
+          {body}
+        </SectionDayFold>
+      );
+    });
+    const readBody = blocks.length === 0 ? read(blocks) : <>{parts}</>;
+    const text = blocksText(blocks);
+
     return {
       id: section.id,
       title: section.title,
-      meta: [dateFormat.format(new Date(section.createdAt)), section.sessionTitle]
-        .filter(Boolean)
-        .join(" · "),
+      meta: [dateLabel(section.createdAt), section.sessionTitle].filter(Boolean).join(" · "),
       badge:
         section.sharedWith !== null ? (
           <SharingBadge names={shared.map((id) => names[id] ?? "—")} />
@@ -124,21 +180,6 @@ export async function JournalNotebook({
       // (con keys: llegan del servidor como una lista)
       tools: (
         <>
-          {writer &&
-            (editing ? (
-              <span key="write" className="text-wiki-accent flex items-center gap-1 text-xs">
-                <NotePencilIcon size={12} aria-hidden /> {es.journals.writingHere}
-              </span>
-            ) : (
-              <Link
-                key="write"
-                href={`?s=${section.id}#s-${section.id}`}
-                scroll={false}
-                className="text-wiki-link flex items-center gap-1 text-xs hover:underline"
-              >
-                <NotePencilIcon size={12} aria-hidden /> {es.journals.writeHere}
-              </Link>
-            ))}
           {writer && (
             <ShareSection
               key={`share:${shared.join(",")}`}
@@ -151,16 +192,22 @@ export async function JournalNotebook({
           <Link
             key="alone"
             href={sectionHref}
-            className="text-wiki-link flex items-center gap-1 text-xs hover:underline"
+            className="text-wiki-link flex min-h-7 items-center gap-1 text-xs hover:underline pointer-coarse:min-h-11"
           >
             <ArrowSquareOutIcon size={12} aria-hidden /> {es.journals.openAlone}
           </Link>
         </>
       ),
-      searchText: blocksText(blocks),
-      day: dayOf(section.createdAt),
+      searchText: text,
       session: section.sessionTitle ?? null,
-      tags: extractTags(`${section.title} ${blocksText(blocks)}`),
+      tags: extractTags(`${section.title} ${text}`),
+      dateLabel: dateLabel(section.createdAt),
+      isNote: section.title.startsWith(es.journals.noteTitle("").trim()),
+      isChapter: analyzed.isChapter,
+      isDay: analyzed.isDay,
+      days,
+      rest: restViews.length > 0 ? <>{restViews}</> : null,
+      restText: blocksText(restBlocks),
       body: editing ? (
         <BlockEditor
           key={`${section.id}:${stamp ?? ""}`}
@@ -175,10 +222,29 @@ export async function JournalNotebook({
           privateBlocks
         />
       ) : (
-        <BlockView blocks={blocks} images={images} worldSlug={worldSlug} />
+        readBody
       ),
+      readBody,
     };
   });
+
+  const notebookWriter: NotebookWriter | null = writer
+    ? {
+        worldSlug,
+        folderId,
+        editingId,
+        sections: sections.map((section, index) => ({
+          id: section.id,
+          title: section.title,
+          isChapter: entries[index]!.isChapter,
+          readers: (section.sharedWith ?? []).map((id) => names[id] ?? "—"),
+        })),
+        nextDay: nextDayNumber(entries.flatMap((entry) => entry.days.map((one) => one.number))),
+      }
+    : null;
+  const nextChapter = nextChapterNumber(
+    entries.filter((entry) => entry.isChapter).map((entry) => entry.title),
+  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -187,7 +253,14 @@ export async function JournalNotebook({
           {writer ? es.journals.notebookEmpty : es.journals.notebookEmptyOther}
         </p>
       ) : (
-        <Notebook key={`${openId ?? ""}:${stamp ?? ""}`} entries={entries} initialOpenId={openId} />
+        <Notebook
+          key={`${openId ?? ""}:${stamp ?? ""}`}
+          entries={entries}
+          initialOpenId={openId}
+          initialDay={day}
+          selected={selected}
+          writer={notebookWriter}
+        />
       )}
       {writer && (
         <>
@@ -196,6 +269,11 @@ export async function JournalNotebook({
             worldSlug={worldSlug}
             participationId={participationId}
             folderId={folderId}
+          />
+          <NewChapterForm
+            worldSlug={worldSlug}
+            participationId={participationId}
+            nextNumber={nextChapter}
           />
         </>
       )}

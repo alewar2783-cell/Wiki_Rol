@@ -495,6 +495,7 @@ async function PageContent({
           isGm={isGm}
           viewAs={viewAs?.id ?? null}
           selected={param(query.s)}
+          day={param(query.d)}
           stamp={param(query.n)}
         />
       )}
