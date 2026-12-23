@@ -59,6 +59,8 @@ La prueba, en local y antes de programar el resto:
 3. Con una llave de prueba se intenta todo lo prohibido. **Si una sola escritura directa pasa, este camino no se usa.**
 4. Conectar un Claude real, gratis y pago.
 
+**Resultado (2026-12-23):** el camino sirve solo con Supabase Auth 2.200.0 o posterior. Detalle en [PRUEBA-IA](PRUEBA-IA.md). Falta el punto 4.
+
 Si falla, la alternativa es no entregar nunca una llave de Supabase: la wiki da su propia llave y atiende cada pedido con funciones que reciben de qué conexión viene. Es más trabajo y necesita otro repaso de seguridad con Alejo. La llave maestra (`service_role`) no se usa en ningún caso (ADR-011).
 
 ## Entregas
@@ -66,8 +68,8 @@ Si falla, la alternativa es no entregar nunca una llave de Supabase: la wiki da 
 | Parte | Qué trae | Migración |
 |---|---|---|
 | **T10a** | La prueba de arriba, `agent_connections`, conectar, ver y desconectar | Sí |
-| **T10b** | Herramientas de lectura e **instrucciones para la IA**: un archivo descargable con cómo usar la wiki, proponer en vez de cambiar, y no inventar historia como si fuera cierta | No, si alcanza con las funciones actuales |
-| **T10c** | `proposals`, propuestas en ficha y diario, revisión, aviso al GM y deshacer | Sí |
+| **T10b** | Herramientas de lectura e **instrucciones para la IA**: un archivo descargable con cómo usar la wiki, proponer en vez de cambiar, y no inventar historia como si fuera cierta | Sí, `20261231231000`: cada herramienta es una función propia, para que respete un solo mundo |
+| **T10c** | `proposals`, propuestas en ficha y diario, revisión, aviso al GM y deshacer | Sí, `20261231232000`: aprobar usa el mismo motor que «Importar desde mi IA» |
 | **T10d** | La IA del GM: propone páginas y cambios en la wiki. Lo nuevo nace oculto y marcado; los cambios esperan su OK | Sí |
 
 T10b ya es útil sola: una IA que contesta preguntas sobre la campaña.

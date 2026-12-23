@@ -2,6 +2,7 @@ import { NotebookIcon } from "@/components/icons/notebook";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
+import { PendingProposals } from "@/components/agents/pending-proposals";
 import { OpenJournalButton } from "@/components/journals/journal-forms";
 import { es } from "@/i18n/es";
 import { getWorldContext } from "@/server/queries/worlds";
@@ -27,6 +28,7 @@ async function JournalContent({ params }: { params: Promise<{ worldSlug: string 
 
   return (
     <div className="mx-auto flex max-w-[var(--canvas-max-width)] flex-col gap-4">
+      {active && <PendingProposals worldId={world.id} worldSlug={world.slug} />}
       <h1 className="font-display text-wiki-title flex items-center gap-3 text-3xl font-bold">
         <NotebookIcon size={28} /> {es.journals.myJournal}
       </h1>

@@ -2329,6 +2329,11 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
     resolved: (title: string, status: string) => `Tu solicitud sobre «${title}» fue ${status}`,
     revealed: (title: string) => `Nueva información en «${title}»`,
     noteShared: (who: string, title: string) => `${who} te compartió una nota sobre «${title}»`,
+    ai: {
+      ai_proposal: (title: string) => `🤖 Tu IA propuso cambios en «${title}»`,
+      ai_sheet_change: (title: string) => `🤖 La IA cambió «${title}»`,
+      ai_change_undone: (title: string) => `El GM deshizo lo que cambió tu IA en «${title}»`,
+    },
     settingsSection: "Avisos",
     notifyReveals: "Avisar a los jugadores cuando les revelas algo",
     notifyRevealsHint:

@@ -1,0 +1,71 @@
+// Textos de «Propuestas de mi IA» (T10c). Aparte de es.ts para que leer una página no los baje.
+export const esProposals = {
+  title: "Propuestas de mi IA",
+  loading: "Cargando…",
+  intro: "Tu IA no cambia nada sola. Marcá lo que querés y aprobalo: el resto queda como está.",
+  empty: "No hay nada para revisar.",
+  pendingTag: "🤖 Pendiente de revisión",
+  pendingCount: (count: number) =>
+    count === 1 ? "Tu IA propuso un cambio" : `Tu IA hizo ${count} propuestas`,
+  by: (connection: string, date: string) => `${connection} · ${date}`,
+  summary: "Lo que dijo la IA",
+  changes: "Lo que cambiaría",
+  sides: { before: "Ahora", after: "Quedaría" },
+  doneSides: { before: "Antes", after: "Quedó" },
+  removed: "Se borra",
+  empty_value: "vacío",
+  approve: "Aprobar lo marcado",
+  reject: "No aprobar nada",
+  privacy: {
+    sheet: "Al aprobar, quien dirige recibe un aviso y puede deshacerlo.",
+    journal:
+      "Lo nuevo queda privado, como todo tu diario: lo ven solo vos y quien dirige, que no recibe ningún aviso.",
+  },
+  bigRemoval: "Atención: esta propuesta borra mucho texto. Compará antes de aprobar.",
+  note: "Nota nueva",
+  notes: "Notas nuevas",
+  newField: "Campo nuevo",
+  newItem: "Objeto nuevo",
+  newChapter: (title: string) => `Capítulo nuevo: ${title}`,
+  append: "Texto nuevo, al final del capítulo",
+  paragraph: (n: number) => `Párrafo ${n}`,
+  objectText: "Texto del objeto",
+  objectAbilities: "Habilidades",
+  blocked: {
+    changed:
+      "Cambió desde que se propuso: no se puede aprobar. Pedile a tu IA que lo mire de nuevo.",
+    same: "Ya está así.",
+    gone: "Ya no se puede aplicar.",
+  },
+  shared: "Este párrafo está compartido: también lo van a leer las personas que lo ven hoy.",
+  formatted: "Pierde el formato y los enlaces que tiene.",
+  decided: "Las últimas que decidiste",
+  status: {
+    approved: "Aprobada",
+    partially_approved: "Aprobada en parte",
+    rejected: "No aprobada",
+  },
+  verified: "Verificada por el GM",
+  undone: "Deshecha",
+  undo: "Deshacer",
+  undoWait: "Para deshacerla, primero deshacé los cambios más nuevos de esa ficha.",
+  gm: {
+    title: "Cambios de la IA en las fichas",
+    intro: "Los propuso la IA de un jugador, y esa persona los aprobó.",
+    verify: "Marcar como visto",
+    unavailable: "El detalle ya no está guardado. Se puede ver en la auditoría.",
+  },
+  results: {
+    approved: "Listo: se aplicó lo que marcaste.",
+    rejected: "No se cambió nada.",
+    undone: "Deshecho: la ficha volvió a como estaba.",
+    verified: "Marcado como visto.",
+    changed:
+      "No se aplicó nada: algo cambió mientras mirabas. Revisalo de nuevo; lo que cambió ya no se puede marcar.",
+    nothing: "Marcá al menos un cambio, o tocá «No aprobar nada».",
+    gone: "Esa propuesta ya no está.",
+    undoRejected: "No se puede deshacer: algo se cambió después. Corregilo a mano en la ficha.",
+    failed: "No se pudo. Probá de nuevo.",
+  },
+};
+export type ProposalResult = keyof typeof esProposals.results;

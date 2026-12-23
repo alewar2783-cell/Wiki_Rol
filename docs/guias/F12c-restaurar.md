@@ -122,4 +122,4 @@ Si se corta o lo cancelás, en el panel queda **«Restauración sin terminar»**
 
 **Un ZIP viejo sirve**, aunque no traiga tres cosas que se exportan recién desde la T9: los alias de las menciones, las preferencias de cada ficha y las páginas que se muestran en una pestaña de la ficha. Conviene bajar uno nuevo.
 
-Qué protege de un ZIP alterado: [PERMISSIONS §5.5](../PERMISSIONS.md). Cómo está hecho: [STRUCTURE §3.6](../STRUCTURE.md).
+Qué protege de un ZIP alterado: [PERMISSIONS §5.5](../PERMISSIONS.md). Cómo está hecho: [STRUCTURE §3.7](../STRUCTURE.md).

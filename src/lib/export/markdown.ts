@@ -155,6 +155,22 @@ function renderLevel(
   return out;
 }
 
+/** Los bloques de una página → Markdown, sin encabezado. */
+export function blocksToMarkdown(
+  blocks: readonly ExportBlock[],
+  ctx: Ctx = { pageTitleById: new Map(), assetFileById: new Map(), up: "" },
+): string {
+  const byParent = new Map<string | null, ExportBlock[]>();
+  for (const block of blocks) {
+    const list = byParent.get(block.parent_block_id) ?? [];
+    list.push(block);
+    byParent.set(block.parent_block_id, list);
+  }
+  for (const list of byParent.values())
+    list.sort((a, b) => (a.position < b.position ? -1 : a.position > b.position ? 1 : 0));
+  return renderLevel(null, byParent, ctx, "").join("\n").trimEnd();
+}
+
 const yamlValue = (value: unknown) => {
   if (typeof value === "string") return JSON.stringify(value);
   return JSON.stringify(value ?? null);
@@ -167,15 +183,6 @@ export function pageToMarkdown(input: PageToMarkdownInput): string {
     up: "../".repeat((input.depth ?? 0) + 1),
   };
 
-  const byParent = new Map<string | null, ExportBlock[]>();
-  for (const block of input.blocks) {
-    const list = byParent.get(block.parent_block_id) ?? [];
-    list.push(block);
-    byParent.set(block.parent_block_id, list);
-  }
-  for (const list of byParent.values())
-    list.sort((a, b) => (a.position < b.position ? -1 : a.position > b.position ? 1 : 0));
-
   const front = ["---", `title: ${JSON.stringify(input.page.title)}`];
   if (input.collectionTitle !== null)
     front.push(`collection: ${JSON.stringify(input.collectionTitle)}`);
@@ -184,6 +191,5 @@ export function pageToMarkdown(input: PageToMarkdownInput): string {
     front.push(`${p.label.replace(/[\r\n:]+/g, " ")}: ${yamlValue(p.value)}`);
   front.push("---", "");
 
-  const body = renderLevel(null, byParent, ctx, "");
-  return `${front.join("\n")}\n${body.join("\n").trimEnd()}\n`;
+  return `${front.join("\n")}\n${blocksToMarkdown(input.blocks, ctx)}\n`;
 }

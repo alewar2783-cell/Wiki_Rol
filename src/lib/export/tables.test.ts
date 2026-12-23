@@ -86,6 +86,8 @@ describe("tablas de exportación", () => {
       [
         "audit_log",
         "change_batches",
+        "agent_connections",
+        "proposals",
         "playthrough_invites",
         "notifications",
         "map_fog_events",
