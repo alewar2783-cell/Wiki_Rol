@@ -15,7 +15,7 @@ Primera prueba del dueño sobre el rediseño publicado (PR 97). El punto 1 (filt
 ## Seguridad
 
 - Nada oculto se guarda: el almacenamiento solo tiene direcciones. Los títulos y qué se ve los pone `cards` (RLS).
-- Los paneles laterales se piden con `loadPanel`, que pasa por RLS.
+- Los paneles laterales se piden con `loadPanel`, que pasa por RLS. El proxy lleva ese pedido a la dirección del panel, solo dentro del mismo mundo; no decide permisos.
 - El centro vacío y el perfil usan solo `cards` y datos del propio usuario.
 
 ## Pruebas

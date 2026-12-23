@@ -1,8 +1,5 @@
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
-// Una dirección linda abierta en un panel lateral: la app compilada solo encuentra ahí los componentes de cliente que ya
-// conoce la pantalla principal, y este no lo usa casi ninguna.
-import "@/components/addresses/open-address";
 import { MentionPreview } from "@/components/links/mention-preview";
 import { OfflineAccount } from "@/components/offline/offline-account";
 import { WorldShell } from "@/components/shell/world-shell";
