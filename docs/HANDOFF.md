@@ -23,7 +23,7 @@ Actualizado el 2026-12-23 por Tamara. Para retomar en una sesión nueva, sin lee
 | Tarea | Plan | Migración | Qué necesita de Alejo |
 | --- | --- | --- | --- |
 | T8, páginas largas más rápidas | [PLAN-RENDIMIENTO](PLAN-RENDIMIENTO.md) | No | Nada. Es la próxima |
-| T6, usar la app sin internet | [PLAN-SIN-INTERNET-2](PLAN-SIN-INTERNET-2.md) | Desde la segunda entrega | **Su OK a los cuatro puntos del plan.** Con los dos primeros se puede empezar |
+| T6, usar la app sin internet | [PLAN-SIN-INTERNET-2](PLAN-SIN-INTERNET-2.md) | Desde la segunda entrega | Leer los cuatro puntos del final del plan antes de publicar. Tamara ya dio el OK para programarla |
 | T9, restaurar un mundo | [PLAN-RESTAURAR](PLAN-RESTAURAR.md) | Sí | Nada para empezar |
 | T10, conectar la IA | [PLAN-IA](PLAN-IA.md) | Sí | Revisar que la IA del GM lea siempre los secretos |
 

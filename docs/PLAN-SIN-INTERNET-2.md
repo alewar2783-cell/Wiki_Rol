@@ -1,6 +1,6 @@
 # Usar la app sin internet (T6, NFR-04c): plan
 
-**Estado:** decidido por Tamara el 2026-12-23. **Falta el OK de Alejo** para lo marcado en [Qué necesita el OK del dueño](#qué-necesita-el-ok-del-dueño): cambia la decisión A-18, que dejaba afuera todo menos leer y escribir el diario.
+**Estado:** decidido por Tamara el 2026-12-23. Tamara dio el OK para programarla el mismo día, con los cuatro puntos de [Qué cambia de lo decidido antes](#qué-cambia-de-lo-decidido-antes). Reemplaza la decisión A-18, que dejaba afuera todo menos leer y escribir el diario. Si Alejo no está de acuerdo con alguno, lo dice antes de publicar esa entrega.
 
 **Qué se logra:** un jugador sin conexión lee y escribe su diario, usa su ficha con inventario y habilidades, tira dados y lee las partes de la wiki que eligió bajar. Al volver la conexión, todo se envía.
 
@@ -85,7 +85,7 @@ Cada una es un PR y se publica sola, en este orden.
 - Si la persona deja de tener acceso al mundo, lo no enviado se le muestra para copiarlo y nunca se borra solo.
 - Si el navegador se queda sin espacio puede borrar todo. Se le pide que guarde estos datos como permanentes, pero la decisión es del navegador.
 
-## Qué necesita el OK del dueño
+## Qué cambia de lo decidido antes
 
 | Nº | Qué cambia | Recomendación |
 |---|---|---|
@@ -94,7 +94,7 @@ Cada una es un PR y se publica sola, en este orden.
 | 3 | Lo no enviado queda en el celular después de cerrar sesión, sin cifrar | Sí, con el aviso al salir |
 | 4 | Hay tiradas que no hizo el servidor, marcadas | Sí, con la etiqueta siempre visible |
 
-La T6a se puede empezar con los puntos 1 y 2.
+La T6a usa los puntos 1 y 2; el 3 entra con la T6b y el 4, con la T6d.
 
 ## Riesgos
 
