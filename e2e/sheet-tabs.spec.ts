@@ -1,5 +1,5 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
-import { lobosSheetHref } from "./helpers";
+import { editData, lobosSheetHref } from "./helpers";
 
 // Las pestañas de la ficha: la habilidad u objeto abierto es una pestaña más, y las pestañas propias
 // tienen páginas de verdad. Cada corrida usa nombres propios y borra lo suyo.
@@ -95,9 +95,7 @@ for (const kind of [
     await expect(tab(ana, kind.name)).toBeVisible();
 
     const article = ana.getByRole("article", { name: kind.name, exact: true });
-    if (kind.param === "habilidad") {
-      await article.getByRole("button", { name: "Editar", exact: true }).click();
-    }
+    if (kind.param === "habilidad") await editData(article);
     ana.once("dialog", (dialog) => dialog.accept());
     await article.getByRole("button", { name: "Borrar", exact: true }).click();
     await expect(tab(ana, kind.name)).toHaveCount(0);

@@ -437,7 +437,8 @@ test("7. el GM crea uno oculto y uno visible: el jugador toma el visible, y su c
   const renamed = `Elixir ${run}`;
   await panel.getByLabel("Nombre", { exact: true }).fill(renamed);
   await panel.getByLabel("Nombre", { exact: true }).blur();
-  await expect(gm.getByRole("link", { name: renamed, exact: true })).toBeVisible();
+  // (abierto ocupa el lugar de la lista: el nombre nuevo se ve en su título)
+  await expect(gm.getByRole("article", { name: renamed, exact: true })).toBeVisible();
   gm.once("dialog", (confirm) => confirm.accept());
   await gm
     .getByRole("article", { name: renamed, exact: true })

@@ -107,7 +107,7 @@ test("una habilidad muestra su costo y la tirada de su descripción se tira con 
   await tab.getByRole("button", { name: "Nueva habilidad", exact: true }).click();
   await tab.getByLabel("Nombre de la habilidad").fill(name);
   await tab.getByRole("button", { name: "Crear", exact: true }).click();
-  const panel = ana.getByRole("complementary", { name, exact: true });
+  const panel = ana.getByRole("article", { name, exact: true });
   await openPart(panel, "Costo, usos y avisos");
   await panel.getByRole("button", { name: "Agregar costo", exact: true }).click();
   await panel.getByLabel("Qué se gasta", { exact: true }).selectOption({ label: "Maná" });

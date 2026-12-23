@@ -110,7 +110,7 @@ async function openLog(page: Page) {
 }
 
 async function panelOf(page: Page, name: string) {
-  const panel = page.getByRole("complementary", { name, exact: true });
+  const panel = page.getByRole("article", { name, exact: true });
   await expect(panel).toBeVisible({ timeout: 15_000 });
   return panel;
 }
@@ -222,7 +222,7 @@ test("Mini-fichas 3. una habilidad de la mini-ficha cobra de su propia vida: Usa
   const panel = await createAbility(ana, name);
   await addCost(panel, "Vida", "2");
   await saved(ana);
-  await panel.getByRole("link", { name: "Cerrar", exact: true }).click();
+  await ana.getByRole("link", { name: `Cerrar ${name}`, exact: true }).click();
   await expect(panel).toHaveCount(0);
 
   await showTab(ana, "Estadísticas");
