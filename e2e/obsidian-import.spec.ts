@@ -24,7 +24,7 @@ test("Ana trae una carpeta de Obsidian desde la misma pantalla y la deshace", as
 
   const zip = zipSync({
     "Boveda/Mapa.md": strToU8(
-      "---\ntipo: lugar\n---\nEl camino lleva a [[Torre]].\n\n- [x] salir\n- [ ] llegar\n\n| Tramo | Dias |\n| - | - |\n| Puente | 2 |\n",
+      "---\ntipo: lugar\n---\nEl camino lleva a [[Torre|la torre vieja]].\n\n- [x] salir\n- [ ] llegar\n\n| Tramo | Dias |\n| - | - |\n| Puente | 2 |\n",
     ),
     "Boveda/Torre.md": strToU8("---\ntipo: lugar\n---\nUna torre vieja. Vuelve a [[Mapa]]."),
     "Boveda/Objetos/Cuerda magica.md": strToU8(
@@ -53,11 +53,22 @@ test("Ana trae una carpeta de Obsidian desde la misma pantalla y la deshace", as
   });
   await expect(ana.getByText("1 objeto pasado a tu inventario.")).toBeVisible();
 
-  // La carpeta cuelga de la ficha (no del diario) y la tabla es una tabla real
-  await ana.getByRole("link", { name: "Abrir la carpeta" }).first().click();
-  await expect(ana.getByRole("navigation", { name: "Ruta" })).toContainText("Ficha de");
-  await expect(ana.getByRole("navigation", { name: "Ruta" })).not.toContainText("Diario");
-  await ana.goBack();
+  // La carpeta cuelga de la ficha (no del diario) y la tabla es una tabla real. Se mira en otra pestaña:
+  // al salir de la pantalla de importar se pierde el botón de quitar lo que se acaba de pasar
+  const folder = await ana
+    .getByRole("link", { name: "Abrir la carpeta" })
+    .first()
+    .getAttribute("href");
+  const notes = await ana.context().newPage();
+  await notes.goto(folder as string);
+  await expect(notes.getByRole("navigation", { name: "Ruta" })).toContainText("Ficha de");
+  await expect(notes.getByRole("navigation", { name: "Ruta" })).not.toContainText("Diario");
+  await notes.getByRole("main").getByRole("link", { name: /^Mapa/ }).first().click();
+  // [[Torre|la torre vieja]]: se lee el alias y lleva a la página
+  const alias = notes.getByRole("main").getByRole("link", { name: "la torre vieja" });
+  await expect(alias).toHaveAttribute("title", "Torre");
+  await expect(alias).toHaveAttribute("href", /\/p\/[0-9a-f]{8}$/);
+  await notes.close();
 
   // Se quita el objeto y se deshace la mudanza de las páginas
   await ana

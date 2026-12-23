@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode, useState, useTransition } from "react";
+import { LinkedText } from "@/components/links/linked-text";
 import { es } from "@/i18n/es";
 import type { AbilitySummary } from "@/lib/sheets/abilities";
 import { addAbilityCategory } from "@/server/actions/abilities";
@@ -56,7 +57,9 @@ export function AbilityForm({
         {ability.level !== null && <Row label={t.level}>{ability.level}</Row>}
         {ability.rangeText && <Row label={t.range}>{ability.rangeText}</Row>}
         {ability.description && (
-          <p className="text-sm whitespace-pre-wrap">{ability.description}</p>
+          <p className="text-sm whitespace-pre-wrap">
+            <LinkedText text={ability.description} />
+          </p>
         )}
       </div>
     );

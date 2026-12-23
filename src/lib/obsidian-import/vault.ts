@@ -162,6 +162,8 @@ export type ObsidianPlan = {
   /** El archivo de la ficha ya armado (`wikirol-ficha/1`), o null si no había nota de personaje. */
   ficha: Record<string, unknown> | null;
   fichaSummary: { values: number; created: number; notes: number } | null;
+  /** Los renglones de «## Notas»: van a los recordatorios de la ficha. */
+  reminders: string[];
   /** Los lienzos de Obsidian, listos para armarse como tableros (solo el GM puede crearlos). */
   boards: ObsidianBoard[];
   /** Nombres de las imágenes que las notas piden y no se encontraron (sin repetir). */
@@ -223,6 +225,7 @@ type Raw = {
       nuevos: { nombre: string; modulo?: string }[];
       notas: unknown[];
     };
+    recordatorios: string[];
     resumen: { valores: number; nuevos: number; notas: number };
   };
 };
@@ -233,9 +236,12 @@ function withKeys(value: unknown, lostAnchor: () => void): unknown {
   if (value && typeof value === "object") {
     const node = value as Record<string, unknown>;
     if (node.type === "mention") {
-      const attrs = (node.attrs ?? {}) as { page_id?: string; block_id?: string };
+      const attrs = (node.attrs ?? {}) as { page_id?: string; block_id?: string; alias?: string };
       if (attrs.block_id) lostAnchor();
-      return { type: "mention", attrs: { page_key: attrs.page_id } };
+      return {
+        type: "mention",
+        attrs: { page_key: attrs.page_id, ...(attrs.alias ? { alias: attrs.alias } : {}) },
+      };
     }
     return Object.fromEntries(Object.entries(node).map(([k, v]) => [k, withKeys(v, lostAnchor)]));
   }
@@ -295,7 +301,6 @@ const CONTEOS: Record<string, ReviewItem["kind"]> = {
   md_tablas: "tabla",
   md_columnas: "columnas",
   ancla_sin_titulo: "ancla_perdida",
-  alias_perdido: "alias_perdido",
   incrustado_como_enlace: "incrustado",
   enlace_ambiguo: "enlace_ambiguo",
 };
@@ -482,6 +487,7 @@ export function buildObsidianPlan(
     abilities,
     ficha,
     fichaSummary,
+    reminders: raw.ficha?.recordatorios ?? [],
     missingImages,
     folders,
     bytes,

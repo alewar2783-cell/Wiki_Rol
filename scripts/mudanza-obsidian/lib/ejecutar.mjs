@@ -466,6 +466,12 @@ export async function ejecutar(plan, cfg, log = () => {}) {
 
   // --- La ficha: se arma el archivo y, si hay sesión de la dueña, se importa ----------------------
   const archivoFicha = { ...plan.ficha.archivo, ficha_id: hoja.id };
+  // El script no escribe los recordatorios de la ficha: van como una nota, para no perderlos
+  if (plan.ficha.recordatorios.length > 0)
+    archivoFicha.notas = [
+      ...archivoFicha.notas,
+      { titulo: "Recordatorios", texto: plan.ficha.recordatorios.join("\n") },
+    ];
   const rutaFicha = path.join(cfg.salida, `ficha-${sello}.json`);
   fs.writeFileSync(rutaFicha, JSON.stringify(archivoPublico(archivoFicha), null, 2));
   manifiesto.archivoFicha = rutaFicha;

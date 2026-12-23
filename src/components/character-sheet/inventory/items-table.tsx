@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useRouter } from "@/components/panels/panel-context";
 import { useState, useTransition } from "react";
 import { es } from "@/i18n/es";
+import { withoutLinkMarks } from "@/lib/links/text-links";
 import {
   atLeastZero,
   type CatalogItem,
@@ -306,7 +307,7 @@ export function ItemsTable({
                     <td className={cell}>{typeLabels(item, options.graded).join(", ")}</td>
                     <td className={cell}>{item.rarity}</td>
                     <td
-                      title={item.description.trim() || undefined}
+                      title={withoutLinkMarks(item.description).trim() || undefined}
                       className={`text-wiki-soft ${cell}`}
                     >
                       {item.description.trim() ? shortText(item.description, 60).text : ""}

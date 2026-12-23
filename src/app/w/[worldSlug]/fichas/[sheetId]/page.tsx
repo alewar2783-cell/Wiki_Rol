@@ -13,6 +13,8 @@ import { panelState } from "@/lib/sheets/inventory";
 import { noteAbilities } from "@/lib/sheets/note-abilities";
 import { noteImages } from "@/lib/sheets/note-images";
 import { matchEntityImages, pickSheetImages } from "@/lib/sheets/sheet-images";
+import { TextLinksProvider } from "@/components/links/linked-text";
+import { resolveTextLinks } from "@/lib/links/text-links";
 import { OpenJournalButton } from "@/components/journals/journal-forms";
 import { JournalNotebook } from "@/components/journals/journal-notebook";
 import { MINIS_MODULE } from "@/lib/sheets/definition";
@@ -31,7 +33,7 @@ import {
   getOwnedMinis,
   getWorldMinis,
 } from "@/server/queries/minis";
-import { getAudienceOptions } from "@/server/queries/pages";
+import { getAudienceOptions, getWorldTree } from "@/server/queries/pages";
 import { getPageHistory } from "@/server/queries/save-points";
 import { getWorldCombatSettings } from "@/server/queries/combat";
 import { getSheet, getSheetLockedVariables } from "@/server/queries/sheets";
@@ -264,110 +266,120 @@ async function SheetContent({
     sheet.kind === "mini" && sheet.mini
       ? await getMiniScreenInfo(sheet.playthroughId, sheet.mini.ownerParticipationId, gmEditor)
       : null;
+  // Los [[enlaces]] de las descripciones llevan a las páginas que ve quien mira (el árbol ya viene filtrado)
+  const linkedTexts = [...abilityList, ...(inventory?.items ?? [])]
+    .map((row) => row.description)
+    .filter((text) => text.includes("[["));
+  const textLinks =
+    linkedTexts.length > 0
+      ? resolveTextLinks(linkedTexts, await getWorldTree(world.id, viewAs?.id), sheet.pageId)
+      : {};
   return (
-    <SheetScreen
-      worldSlug={world.slug}
-      sheet={sheet}
-      portrait={(portraitId && images[portraitId]) || null}
-      cover={cover}
-      imagePicker={imagePicker}
-      entityImages={entityImages}
-      barCatalog={barCatalog}
-      locked={locked}
-      canEdit={canEdit}
-      isGm={isGm}
-      journal={journal}
-      gallery={gallery}
-      sectionImages={sectionImages}
-      inventory={inventory}
-      effects={effects}
-      catalog={catalog}
-      abilities={abilities}
-      catalogAbilities={catalogAbilities}
-      combatEnabled={combatSettings?.system === "rolleandou"}
-      aiFile={aiFile}
-      abilityPanel={abilityPanel}
-      minis={
-        hasMinisTab
-          ? { cards: miniCards, templates: miniTemplates, images, models: miniModels }
-          : null
-      }
-      header={
-        sheet.kind === "model" && sheet.mini ? (
-          <MiniHeader
-            key={sheet.id}
-            worldSlug={world.slug}
-            sheet={sheet}
-            ownerSheetHref={null}
-            isGm={gmEditor}
-            canEdit={manages}
-            participations={[]}
-          />
-        ) : sheet.mini && miniInfo ? (
-          <MiniHeader
-            key={sheet.id}
-            worldSlug={world.slug}
-            sheet={sheet}
-            ownerSheetHref={
-              miniInfo.ownerSheetId
-                ? `/w/${world.slug}/fichas/${miniInfo.ownerSheetId}`
-                : `/w/${world.slug}/fichas`
-            }
-            isGm={gmEditor}
-            canEdit={manages}
-            participations={miniInfo.participations}
-          />
-        ) : null
-      }
-      abilityPage={
-        abilityPageId ? (
-          <SheetNotes
-            key={abilityPageId}
-            worldId={world.id}
-            worldSlug={world.slug}
-            pageId={abilityPageId}
-            blocks={abilityBlocks}
-            images={images}
-            variables={variables}
-            mode={mode}
-            audiences={audiences}
-            hasUnsaved={abilityHistory.hasUnsaved}
-          />
-        ) : null
-      }
-      panel={panel}
-      itemPage={
-        itemPageId ? (
-          <SheetNotes
-            key={itemPageId}
-            worldId={world.id}
-            worldSlug={world.slug}
-            pageId={itemPageId}
-            blocks={itemBlocks}
-            images={images}
-            variables={variables}
-            mode={mode}
-            audiences={audiences}
-            hasUnsaved={itemHistory.hasUnsaved}
-          />
-        ) : null
-      }
-      noteAbilities={noteAbilities(blocks)}
-      notes={
-        showNotes ? (
-          <SheetNotes
-            worldId={world.id}
-            worldSlug={world.slug}
-            pageId={sheet.pageId}
-            blocks={blocks}
-            images={images}
-            variables={variables}
-            mode={mode}
-            audiences={audiences}
-            hasUnsaved={history.hasUnsaved}
-          />
-        ) : null
-      }
-    />
+    <TextLinksProvider worldSlug={world.slug} links={textLinks}>
+      <SheetScreen
+        worldSlug={world.slug}
+        sheet={sheet}
+        portrait={(portraitId && images[portraitId]) || null}
+        cover={cover}
+        imagePicker={imagePicker}
+        entityImages={entityImages}
+        barCatalog={barCatalog}
+        locked={locked}
+        canEdit={canEdit}
+        isGm={isGm}
+        journal={journal}
+        gallery={gallery}
+        sectionImages={sectionImages}
+        inventory={inventory}
+        effects={effects}
+        catalog={catalog}
+        abilities={abilities}
+        catalogAbilities={catalogAbilities}
+        combatEnabled={combatSettings?.system === "rolleandou"}
+        aiFile={aiFile}
+        abilityPanel={abilityPanel}
+        minis={
+          hasMinisTab
+            ? { cards: miniCards, templates: miniTemplates, images, models: miniModels }
+            : null
+        }
+        header={
+          sheet.kind === "model" && sheet.mini ? (
+            <MiniHeader
+              key={sheet.id}
+              worldSlug={world.slug}
+              sheet={sheet}
+              ownerSheetHref={null}
+              isGm={gmEditor}
+              canEdit={manages}
+              participations={[]}
+            />
+          ) : sheet.mini && miniInfo ? (
+            <MiniHeader
+              key={sheet.id}
+              worldSlug={world.slug}
+              sheet={sheet}
+              ownerSheetHref={
+                miniInfo.ownerSheetId
+                  ? `/w/${world.slug}/fichas/${miniInfo.ownerSheetId}`
+                  : `/w/${world.slug}/fichas`
+              }
+              isGm={gmEditor}
+              canEdit={manages}
+              participations={miniInfo.participations}
+            />
+          ) : null
+        }
+        abilityPage={
+          abilityPageId ? (
+            <SheetNotes
+              key={abilityPageId}
+              worldId={world.id}
+              worldSlug={world.slug}
+              pageId={abilityPageId}
+              blocks={abilityBlocks}
+              images={images}
+              variables={variables}
+              mode={mode}
+              audiences={audiences}
+              hasUnsaved={abilityHistory.hasUnsaved}
+            />
+          ) : null
+        }
+        panel={panel}
+        itemPage={
+          itemPageId ? (
+            <SheetNotes
+              key={itemPageId}
+              worldId={world.id}
+              worldSlug={world.slug}
+              pageId={itemPageId}
+              blocks={itemBlocks}
+              images={images}
+              variables={variables}
+              mode={mode}
+              audiences={audiences}
+              hasUnsaved={itemHistory.hasUnsaved}
+            />
+          ) : null
+        }
+        noteAbilities={noteAbilities(blocks)}
+        notes={
+          showNotes ? (
+            <SheetNotes
+              worldId={world.id}
+              worldSlug={world.slug}
+              pageId={sheet.pageId}
+              blocks={blocks}
+              images={images}
+              variables={variables}
+              mode={mode}
+              audiences={audiences}
+              hasUnsaved={history.hasUnsaved}
+            />
+          ) : null
+        }
+      />
+    </TextLinksProvider>
   );
 }

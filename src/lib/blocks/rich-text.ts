@@ -35,10 +35,13 @@ export type MentionAttrs = {
   /** Si apunta a un bloque concreto (NAV-09): su id y su texto actual ("Trasfondo"). */
   block_id: string | null;
   block_label: string | null;
+  /** El texto con que se lee el enlace en vez del título: [[Mímicos|Mímico]]. */
+  alias: string | null;
 };
 
-/** "Aldric" o "Aldric › Trasfondo". */
+/** El alias si tiene; si no, "Aldric" o "Aldric › Trasfondo". */
 const mentionLabel = (attrs: MentionAttrs) => {
+  if (attrs.alias) return attrs.alias;
   const title = attrs.title ?? HIDDEN_LABEL;
   return attrs.block_label ? `${title} › ${attrs.block_label}` : title;
 };
@@ -116,6 +119,7 @@ export const Mention = Node.create<{ worldSlug: string }>({
       ref: quietAttribute((element) => element.getAttribute("data-mention-ref")),
       block_id: quietAttribute((element) => element.getAttribute("data-mention-block")),
       block_label: quietAttribute((element) => element.getAttribute("data-mention-block-label")),
+      alias: quietAttribute((element) => element.getAttribute("data-mention-alias")),
       trashed: quietAttribute(),
     };
   },
@@ -150,6 +154,8 @@ export const Mention = Node.create<{ worldSlug: string }>({
         }`,
         "data-mention-id": attrs.page_id,
         "data-mention-title": title,
+        // con alias, el nombre real de la página se lee al pasar el ratón
+        ...(attrs.alias ? { "data-mention-alias": attrs.alias, title } : {}),
         ...(attrs.block_id
           ? {
               "data-mention-block": attrs.block_id,
@@ -282,6 +288,7 @@ export function plainText(doc: JSONContent): string {
   if (doc.type === "mention") {
     const attrs = (doc.attrs ?? {}) as Partial<MentionAttrs>;
     if (attrs.hidden) return HIDDEN_LABEL;
+    if (attrs.alias) return attrs.alias;
     return `@${attrs.title ?? "…"}${attrs.block_label ? ` › ${attrs.block_label}` : ""}`;
   }
   return (doc.content ?? []).map(plainText).join("");

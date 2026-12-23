@@ -3,6 +3,7 @@
 import { SparkleIcon } from "@/components/icons/sparkle";
 import Link from "next/link";
 import { useState } from "react";
+import { LinkedText } from "@/components/links/linked-text";
 import { es } from "@/i18n/es";
 import { equipmentRows, shortText } from "@/lib/sheets/equipment";
 import { openItemHref, type SheetItem } from "@/lib/sheets/inventory";
@@ -18,7 +19,7 @@ function Description({ text }: { text: string }) {
   const short = shortText(text);
   return (
     <span className="text-wiki-soft min-w-0 flex-1">
-      {open || !short.cut ? text : short.text}
+      {open || !short.cut ? <LinkedText text={text} /> : short.text}
       {short.cut && (
         <button
           type="button"

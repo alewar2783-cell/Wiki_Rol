@@ -1,5 +1,6 @@
 // De las notas de personaje de la bóveda al archivo `wikirol-ficha/1` (el mismo que usa
 // «Trabajar mi ficha con mi propia IA» → import_sheet). Lógica pura.
+import { textoPlano } from "./markdown.mjs";
 import { claveCampo, limpiarEtiqueta, normalizar, parRecurso, primerNumero } from "./texto.mjs";
 
 export const FORMATO = "wikirol-ficha/1";
@@ -180,6 +181,22 @@ export function textoDe(cuerpo, etiqueta) {
   return null;
 }
 
+/** Lo que entra en los recordatorios de una ficha (la base pone el mismo tope). */
+const MAX_RECORDATORIOS = 30;
+
+/** Los renglones de una lista de pendientes, sin viñetas ni etiquetas; null si es un texto para leer. */
+function renglonesCortos(texto) {
+  const renglones = texto
+    .replace(/!\[\[[^\]]*\]\]|!\[[^\]]*\]\([^)]*\)|<[^>]+>/g, "")
+    .split("\n")
+    .map((r) => textoPlano(r.replace(/^[\s>]*(?:[-*+]|\d+[.)])?\s*(?:\[[ xX]\]\s*)?/, "")))
+    .filter(Boolean);
+  if (renglones.length === 0) return [];
+  return renglones.length <= MAX_RECORDATORIOS && renglones.every((r) => r.length <= 200)
+    ? renglones
+    : null;
+}
+
 /**
  * Arma el archivo de importación.
  * `fuentes`: { principal, estadisticas, basica, inventario } con el texto (cuerpo) de cada nota, o null.
@@ -295,10 +312,15 @@ export function armarFicha(fuentes, { fichaId }) {
     valores[clave] = { current, max };
   }
 
-  // Notas: lo que está bajo «## Notas» del archivo principal (y lo que no tiene campo)
+  // «## Notas» del archivo principal: si son renglones sueltos («1 tirada gratis») son recordatorios; si
+  // es un texto largo, una nota. Las aclaraciones de un número también se recuerdan.
+  const recordatorios = [];
   if (fuentes.principal) {
     for (const s of seccionesDe(fuentes.principal)) {
-      if (normalizar(s.titulo) === "notas") notas.push({ titulo: "Notas", texto: s.texto });
+      if (normalizar(s.titulo) !== "notas") continue;
+      const cortos = renglonesCortos(s.texto);
+      if (cortos) recordatorios.push(...cortos);
+      else notas.push({ titulo: "Notas", texto: s.texto });
     }
   }
   if (sinLugar.length > 0) {
@@ -308,12 +330,11 @@ export function armarFicha(fuentes, { fichaId }) {
     });
   }
 
-  if (detalles.length > 0) {
-    notas.push({ titulo: "Aclaraciones de valores", texto: detalles.join("\n") });
-  }
+  recordatorios.push(...detalles.map((d) => textoPlano(d).slice(0, 200)));
 
   return {
     archivo: { formato: FORMATO, ficha_id: fichaId, valores, nuevos, notas },
+    recordatorios: [...new Set(recordatorios)].slice(0, MAX_RECORDATORIOS),
     resumen: {
       valores: Object.keys(valores).length,
       nuevos: nuevos.length,

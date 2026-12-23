@@ -339,8 +339,7 @@ export function aNodos(raw, ctx, marcas = []) {
       const { destino, ancla, alias } = partirEnlace(t);
       const r = ctx.enlace(destino, ancla, { alias });
       if (r?.pageId) {
-        nodos.push(mencion(r));
-        if (alias && normalizar(alias) !== normalizar(r.titulo)) ctx.contar("alias_perdido", alias);
+        nodos.push(mencion(r, alias && alias !== r.titulo ? alias.slice(0, 120) : null));
       } else {
         // Sin página a la que apuntar: queda el texto, sin enlace
         const visible = alias ?? (destino.split("/").pop() || ancla || "");
@@ -385,12 +384,16 @@ function safeDecode(texto) {
   }
 }
 
-const mencion = (r) => ({
+const mencion = (r, alias = null) => ({
   type: "mention",
-  attrs: { page_id: r.pageId, ...(r.blockId ? { block_id: r.blockId } : {}) },
+  attrs: {
+    page_id: r.pageId,
+    ...(r.blockId ? { block_id: r.blockId } : {}),
+    ...(alias ? { alias } : {}),
+  },
 });
 
-const bloqueFoto = (foto) => ({
+export const bloqueFoto = (foto) => ({
   id: globalThis.crypto.randomUUID(),
   type: "image",
   content: {},

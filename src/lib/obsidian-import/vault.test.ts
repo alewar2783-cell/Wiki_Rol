@@ -269,3 +269,51 @@ describe("encabezado de una nota", () => {
     });
   });
 });
+
+describe("lo que lee la ficha", () => {
+  const png = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
+  const files = (notes: string): Entry[] => [
+    text(".obsidian/app.json", "{}"),
+    text("Lyra.md", `**Nivel:** 3\n**Oro:** 96 (Bolsa mágica)\n\n## Notas\n${notes}`),
+    text(
+      "Información/Estadísticas.md",
+      '---\nPortada: "[[Escudo.png]]"\n---\nPeleó con un [[Mímicos|mímico]] y otros [[Mímicos]].',
+    ),
+    text("Wiki/Mímicos.md", '---\nPortada: "[[Falta.png]]"\n---\nCofres.'),
+    text("Wiki/Villa.md", '---\nPortada: "[[Escudo.png]]"\n---\n![[Escudo.png]]'),
+    { path: "Recursos/Escudo.png", data: png },
+  ];
+  const built = buildObsidianPlan(files("- [ ] 3 tiradas gratis\n- ==Devolver el anillo=="));
+  const page = (title: string) => built.plan.pages.find((p) => p.title === title)!;
+
+  it("la portada de la nota es su primera imagen, sin repetirla", () => {
+    expect(page("Estadísticas").blocks[0]).toMatchObject({
+      type: "image",
+      assetPath: "Recursos/Escudo.png",
+    });
+    expect(page("Villa").blocks.filter((b) => b.type === "image")).toHaveLength(1);
+    expect(built.missingImages).toEqual(["Falta.png"]);
+  });
+
+  it("los enlaces conservan su alias hasta guardarse", () => {
+    const move = prepareMove(built.plan, new Map(), "Mudanza", () => crypto.randomUUID());
+    const json = JSON.stringify(move.batches);
+    expect(json).toContain('"alias":"mímico"');
+    expect(json.match(/"alias":/g)).toHaveLength(1);
+  });
+
+  it("los renglones de «Notas» y las aclaraciones son recordatorios, no notas", () => {
+    expect(built.reminders).toEqual([
+      "3 tiradas gratis",
+      "Devolver el anillo",
+      "Oro: 96 (Bolsa mágica)",
+    ]);
+    expect((built.ficha as { notas: unknown[] }).notas).toEqual([]);
+  });
+
+  it("un texto largo sigue siendo una nota", () => {
+    const long = buildObsidianPlan(files("Había una vez ".repeat(30)));
+    expect(long.reminders).toEqual(["Oro: 96 (Bolsa mágica)"]);
+    expect((long.ficha as { notas: { titulo: string }[] }).notas[0]!.titulo).toBe("Notas");
+  });
+});

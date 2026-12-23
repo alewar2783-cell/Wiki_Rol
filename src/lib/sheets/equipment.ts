@@ -1,3 +1,4 @@
+import { withoutLinkMarks } from "@/lib/links/text-links";
 import type { EffectLine } from "./effects";
 import type { SheetItem } from "./inventory";
 
@@ -28,7 +29,7 @@ export function equipmentRows(
 
 /** Una descripción corta: hasta `max` letras, cortada en una palabra. `cut` dice si se recortó. */
 export function shortText(text: string, max = 110): { text: string; cut: boolean } {
-  const flat = text.replace(/\s+/g, " ").trim();
+  const flat = withoutLinkMarks(text).replace(/\s+/g, " ").trim();
   if (flat.length <= max) return { text: flat, cut: false };
   const head = flat.slice(0, max);
   const space = head.lastIndexOf(" ");

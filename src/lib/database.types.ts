@@ -1613,6 +1613,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"mention_aliases": {
+                  Row: {
+                    "alias": string,"block_id": string,"occurrence": number,"target": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "alias": string,"block_id": string,"occurrence": number,"target": string
+                  }
+                  Update: {
+                    "alias"?: string,"block_id"?: string,"occurrence"?: number,"target"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "mention_aliases_block_id_fkey"
+      columns: ["block_id"]
+isOneToOne: false
+      referencedRelation: "blocks"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"mention_ref_key": {
                   Row: {
                     "id": boolean,"key": string
@@ -3690,6 +3710,9 @@ isOneToOne: false
 "max_pending_requests":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"mention_attrs_in_order":
+{ Args: { "p_node": Json }; Returns: (Json)[]
+                           },
 "mention_ids_in_order":
 { Args: { "p_node": Json }; Returns: (string)[]
                            },
@@ -4069,6 +4092,9 @@ isOneToOne: false
                            },
 "save_live_combat":
 { Args: { "p_consumed"?: (string)[],"p_id": string,"p_pop"?: number,"p_state": Json,"p_status": string,"p_undo"?: string,"p_version": number,"p_views": Json }; Returns: number
+                           },
+"save_mention_aliases":
+{ Args: { "p_block_id": string,"p_content": Json }; Returns: undefined
                            },
 "save_mini_as_model":
 { Args: { "p_sheet_id": string }; Returns: string

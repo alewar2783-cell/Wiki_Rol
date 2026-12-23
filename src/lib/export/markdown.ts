@@ -61,7 +61,9 @@ function richToMarkdown(node: RichNode | undefined, ctx: Ctx): string {
     const attrs = node.attrs ?? {};
     if (attrs.hidden) return HIDDEN;
     const known = typeof attrs.page_id === "string" ? ctx.pageTitleById.get(attrs.page_id) : null;
-    if (known) return `[[${known}]]`;
+    const alias = typeof attrs.alias === "string" ? attrs.alias : "";
+    if (known) return alias ? `[[${known}|${alias}]]` : `[[${known}]]`;
+    if (alias) return alias;
     return typeof attrs.title === "string" && attrs.title !== "" ? attrs.title : HIDDEN;
   }
   if (node.type === "dice_button") {

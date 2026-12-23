@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { plainText } from "@/lib/blocks/rich-text";
 import {
   crumbsLabel,
+  mentionAlias,
   mentionItems,
   mentionQuery,
   normalize,
@@ -31,6 +32,15 @@ describe("mentionQuery", () => {
   it("quita los ]] de cierre y los espacios de más", () => {
     expect(mentionQuery("Aldric III]]")).toBe("Aldric III");
     expect(mentionQuery("  Puerto   Niebla ")).toBe("Puerto Niebla");
+  });
+});
+
+describe("mentionAlias", () => {
+  it("lo que va después de la barra es el alias, y no se busca", () => {
+    expect(mentionQuery("Mímicos|un  mímico]]")).toBe("Mímicos");
+    expect(mentionAlias("Mímicos|un  mímico]]")).toBe("un mímico");
+    expect(mentionAlias("Mímicos|")).toBeNull();
+    expect(mentionAlias("Mímicos")).toBeNull();
   });
 });
 

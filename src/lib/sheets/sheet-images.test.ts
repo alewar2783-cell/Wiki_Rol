@@ -24,6 +24,7 @@ describe("sectionOf", () => {
     expect(sectionOf(["Kira", "Información", "Datos"])).toBe("trasfondo");
     expect(sectionOf(["Kira", "Habilidades y Rasgos", "Invocaciones"])).toBe("habilidades");
     expect(sectionOf(["Original de Notion", "Kira"])).toBeNull();
+    expect(sectionOf(["Traer mis notas de Obsidian · 1/1/2026", "Kira"])).toBeNull();
   });
 });
 

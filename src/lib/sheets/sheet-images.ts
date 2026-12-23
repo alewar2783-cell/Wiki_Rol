@@ -47,6 +47,8 @@ const normal = (text: string) =>
 export function sectionOf(path: string[]): FixedTabKey | null {
   for (let i = path.length - 1; i >= 0; i--) {
     const title = normal(path[i]!);
+    // La carpeta de la mudanza («Traer mis notas de Obsidian…») no dice de qué es la imagen
+    if (i === 0 && /^traer mis /.test(title)) continue;
     const hit = SECTION_WORDS.find(([, words]) => words.test(title));
     if (hit) return hit[0];
   }

@@ -8,6 +8,7 @@ import { createPortal } from "react-dom";
 import { es } from "@/i18n/es";
 import { docOf, richTextExtensions } from "@/lib/blocks/rich-text";
 import {
+  mentionAlias,
   mentionItems,
   mentionQuery,
   type MentionItem,
@@ -43,13 +44,16 @@ type Props = {
 };
 
 /** El nodo que se inserta al elegir una página (el servidor solo guarda page_id). */
-const mentionNodes = (page: {
-  id: string;
-  title: string;
-  icon?: string | null;
-  blockId?: string;
-  blockLabel?: string;
-}) => [
+const mentionNodes = (
+  page: {
+    id: string;
+    title: string;
+    icon?: string | null;
+    blockId?: string;
+    blockLabel?: string;
+  },
+  alias: string | null,
+) => [
   {
     type: "mention",
     attrs: {
@@ -59,6 +63,7 @@ const mentionNodes = (page: {
       // NAV-09: "@Aldric › Trasfondo"
       block_id: page.blockId ?? null,
       block_label: page.blockLabel ?? null,
+      alias,
     },
   },
   { type: "text", text: " " },
@@ -107,8 +112,10 @@ export function TextBlock({
   };
 
   const pick = async (editor: Editor, range: Range, item: MentionItem) => {
+    // "[[Mímicos|Mímico": el enlace se lee «Mímico»
+    const alias = mentionAlias(menuRef.current?.query ?? "");
     if (item.kind === "page") {
-      editor.chain().focus().insertContentAt(range, mentionNodes(item)).run();
+      editor.chain().focus().insertContentAt(range, mentionNodes(item, alias)).run();
       return;
     }
     if (item.kind === "block") {
@@ -119,7 +126,7 @@ export function TextBlock({
         blockId: item.blockId,
         blockLabel: item.label,
       };
-      editor.chain().focus().insertContentAt(range, mentionNodes(node)).run();
+      editor.chain().focus().insertContentAt(range, mentionNodes(node, alias)).run();
       return;
     }
     // Crear la página primero y enlazarla después: así el enlace nunca apunta a una que no existe
@@ -133,7 +140,7 @@ export function TextBlock({
       window.alert(`${es.mentions.createFailed} ${created.error}`);
       return;
     }
-    editor.chain().focus().insertContent(mentionNodes(created)).run();
+    editor.chain().focus().insertContent(mentionNodes(created, alias)).run();
   };
 
   /** Flechas, Enter y Escape mientras el selector está abierto. */

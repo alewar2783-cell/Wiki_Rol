@@ -109,7 +109,8 @@ select throws_ok(pg_temp.imp(10, 11, 0, jsonb_build_array(pg_temp.pg(1, null, js
   '22023', 'notion_batch_invalid', 'una foto que no es suya se rechaza');
 select pg_temp.as_admin();
 select is(pg_temp.live(array[1, 2, 10]), 0, 'los rechazos no dejaron nada (ni la carpeta)');
-select is((select count(*)::int from public.notion_moves), 0, 'ni el registro de la mudanza');
+select is((select count(*)::int from public.notion_moves
+           where world_id = 'a0000000-0000-0000-0000-000000000000'), 0, 'ni el registro de la mudanza');
 select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
 
 -- ── Fotos: solo a su carpeta de mudanza ──────────────────────────────

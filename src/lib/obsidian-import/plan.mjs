@@ -4,7 +4,13 @@ import { crearResolvedor } from "./boveda.mjs";
 import { armarFicha } from "../../../src/lib/obsidian-import/ficha.mjs";
 import { esObjeto, objetoDe } from "./inventario.mjs";
 import { lienzoATablero } from "./lienzo.mjs";
-import { aContenido, contarBloques, indiceTitulos, parsearBloques } from "./markdown.mjs";
+import {
+  aContenido,
+  bloqueFoto,
+  contarBloques,
+  indiceTitulos,
+  parsearBloques,
+} from "./markdown.mjs";
 import { normalizar } from "../../../src/lib/obsidian-import/texto.mjs";
 
 const randomUUID = () => globalThis.crypto.randomUUID();
@@ -210,6 +216,37 @@ export function planificar(boveda, opciones = {}) {
     },
   });
 
+  // «Portada: "[[Mapa.png]]"» en la cabecera de la nota: es su primera imagen (la ficha la usa para
+  // la sección). Si el texto ya la muestra, no se repite.
+  const portadas = (archivos, bloques) => {
+    const usadas = new Set();
+    const juntar = (lista) => {
+      for (const b of lista) {
+        if (b.ruta) usadas.add(b.ruta);
+        juntar(b.hijos ?? []);
+        juntar(b.extras ?? []);
+      }
+    };
+    juntar(bloques);
+    const salida = [];
+    for (const a of archivos) {
+      const campo = Object.entries(a.fm ?? {}).find(([k]) =>
+        /^(portada|cover|banner)$/.test(normalizar(k)),
+      )?.[1];
+      const nombre = String((Array.isArray(campo) ? campo[0] : campo) ?? "")
+        .replace(/^!?\[\[|\]\]$/g, "")
+        .trim();
+      if (nombre === "" || /^https?:/i.test(nombre)) continue;
+      const ruta = buscarFoto(nombre);
+      if (!ruta) contar("imagen_sin_archivo", nombre.split("|")[0]);
+      else if (!usadas.has(ruta)) {
+        usadas.add(ruta);
+        salida.push(bloqueFoto({ ruta }));
+      }
+    }
+    return salida;
+  };
+
   const paginas = [];
   for (const n of nodos) {
     const ctx = crearCtx(n.archivos[0] ?? null);
@@ -217,6 +254,7 @@ export function planificar(boveda, opciones = {}) {
       .get(n.id)
       .map((b) => aContenido(b, ctx))
       .filter(Boolean);
+    if (web) bloques.unshift(...portadas(n.archivos, bloques));
     paginas.push({
       id: n.id,
       padreId: n.padre ? n.padre.id : null,
