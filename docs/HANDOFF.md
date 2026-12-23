@@ -18,18 +18,22 @@ Actualizado el 2026-12-23 por Tamara. Para retomar en una sesión nueva, sin lee
 
 **Probar a mano:** la T4 en un celular real, sobre todo en iPhone, y con una página larga.
 
-**Después:** T6, T8, T9 y T10, en el orden del ROADMAP. La T6 (escribir sin internet) guarda textos del mundo en el celular: primero el diseño y el OK del dueño, como en la T4.
+**Reparto nuevo (Alejo, 2026-12-23):** Tamara toma todo lo pesado. Alejo carga datos en la base real, aplica migraciones y publica. Para Tamara, en este orden:
+
+1. **A10 con migración, sin empezar:** Pendientes en el Diario, historial de vida y maná, y notas secretas del GM. Migración `20261231180000`, en un PR propio. Un jugador no puede enterarse de que existen las notas secretas: probarlo con pgTAP.
+2. **A10 sin migración:** el bloque «Etapas» de las invocaciones, las notas ancladas y «Acomodar imágenes».
+3. **El error del panel lateral** (está en «Para tener en cuenta»).
+4. **A4:** la suite e2e completa, el 29 o el 30, con todo unido. Desde el 30, solo arreglos: lo que no llegue pasa a enero.
+
+**Después:** T6, T8, T9 y T10, en el orden del ROADMAP, y A6 a A9. La T6 (escribir sin internet) guarda textos del mundo en el celular: primero el diseño y el OK del dueño, como en la T4.
 
 ## Para retomar del lado de Alejo
 
 Al 2026-12-23 a la mañana: todo publicado, sin PR abiertos y sin nada nuevo de Tamara después de la T5 y la T7. En este orden:
 
 1. **Alejo prueba lo publicado** y anota qué molesta. En el celular, la T5: el ojo de un pin, una trampa y pasar un turno (Mazmorras, «Dirigir», tocar una sala). Y si le cierran las decisiones de la fila Z-71 de [QUESTIONS.md](QUESTIONS.md).
-2. **A10 con migración, sin empezar:** Pendientes en el Diario, historial de vida y maná, y notas secretas del GM. Migración `20261231180000`. Aplicarla a la base real pide el OK de Alejo, un respaldo y `--dry-run`.
-3. **A10 sin migración:** el bloque «Etapas» de las invocaciones, las notas ancladas y «Acomodar imágenes».
-4. **El error del panel lateral** (está en «Para tener en cuenta»).
-5. **A2 y A3:** las fichas que falten y qué saben los jugadores al empezar.
-6. **A4:** la suite e2e completa, el 29 o el 30. Desde el 30, solo arreglos.
+2. **A2 y A3:** cargar las fichas que falten y qué saben los jugadores al empezar. Los textos van a la base, nunca al repo.
+3. **Publicar** lo que Tamara deje en verde. Cada migración pide el OK de Alejo, un respaldo y `--dry-run`.
 
 **Detalles vistos, sin arreglar:**
 
@@ -81,5 +85,5 @@ Lo hizo Alejo, con las migraciones `20261231125500`, `20261231125600` y `2026123
 - **Aplicar una plantilla a fichas que ya existen no se puede deshacer.** No pisa valores, pero sí nombre, configuración y fórmula de los campos. En páginas sí hay «Deshacer», y lo agregado nace oculto.
 - **Sin probar:** las plantillas en un tema claro, las pantallas del PR 147 a ojo y en celular, y las migraciones sobre una copia de la base real.
 - **Pendiente aparte:** un jugador todavía puede leer por la API el id, sin nombre, de la plantilla habitual de una colección (`collections.default_template_id`).
-- **Pruebas:** solo lo indispensable. Un control por PR y los e2e de lo tocado. La suite completa la corre Alejo una vez, el 29 o el 30.
+- **Pruebas:** solo lo indispensable. Un control por PR y los e2e de lo tocado. La suite completa la corre Tamara una vez, el 29 o el 30.
 - **Entorno de pruebas:** es uno solo por PC. Si `pnpm verificar` avisa que otra corrida lo está usando, esperar. Con la PC cargada, algunos tests de combate se pasan de tiempo; solos pasan.
