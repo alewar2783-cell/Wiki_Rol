@@ -27,6 +27,7 @@ test("el GM guarda un armado, compara dos variantes y lo borra", async ({ browse
     await gm.waitForLoadState("networkidle");
     const quick = gm.getByRole("group", { name: "Enemigo rápido" });
     for (const [side, name] of ["Uno", "Dos"].entries()) {
+      await quick.nth(side).locator("summary").click();
       await quick.nth(side).getByLabel("Nombre", { exact: true }).fill(name);
       await quick.nth(side).getByLabel("HP", { exact: true }).fill("10");
       await quick.nth(side).getByRole("button", { name: "Agregar enemigo" }).click();

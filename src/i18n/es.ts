@@ -4329,6 +4329,17 @@ QUÉ NO HACER
       links: (count: number) => (count === 1 ? "vínculo" : "vínculos"),
       sessions: (count: number) => (count === 1 ? "sesión" : "sesiones"),
     },
+    attention: {
+      title: "Para atender",
+      requests: (n: number) =>
+        n === 1
+          ? "1 solicitud de conocimiento pendiente"
+          : `${n} solicitudes de conocimiento pendientes`,
+      deliveries: (n: number) =>
+        n === 1 ? "1 entrega de objetos sin aceptar" : `${n} entregas de objetos sin aceptar`,
+      offers: (n: number, character: string) =>
+        `${character}: ${n === 1 ? "1 objeto que te ofrecieron" : `${n} objetos que te ofrecieron`}`,
+    },
     resize: "Cambiar el ancho de las ventanas",
     resizeList: "Ajustar el ancho de la lista",
     canvas: {
@@ -6724,6 +6735,38 @@ QUÉ NO HACER
     },
   },
   boards: {
+    starters: {
+      blank: { title: "En blanco", note: "Tarjetas, notas y flechas" },
+      family: {
+        title: "Árbol familiar",
+        note: "Una familia de ejemplo para completar",
+        grandmother: "Aldara (abuela)",
+        grandfather: "Bruno (abuelo)",
+        daughter: "Celia (hija)",
+        son: "Dario (hijo)",
+      },
+      factions: {
+        title: "Facciones",
+        note: "Tres bandos y cómo se llevan",
+        guild: "Gremio del Faro",
+        crown: "Corona de Ceniza",
+        outlaws: "Los Sin Bandera",
+        rivals: "rivales",
+        alliance: "alianza frágil",
+        hunts: "persigue",
+      },
+      party: {
+        title: "Grupo y rivales",
+        note: "Compañeros, quien guía y un rival",
+        first: "Nira (exploradora)",
+        second: "Teo (herrero)",
+        mentor: "Maestra Olvena",
+        rival: "Vesk (rival)",
+        mates: "compañeros",
+        teaches: "enseña a",
+        rivals: "rivales",
+      },
+    },
     errors: {
       invalid: "Los datos no son válidos.",
       notFound: "No se encontró.",
@@ -6733,13 +6776,15 @@ QUÉ NO HACER
       generic: "No se pudo guardar. Probá de nuevo.",
     },
     screen: {
-      title: "Tableros",
+      title: "Lienzos",
+      new: "Nuevo",
+      startWith: "Empezar con",
       canvas: "Lienzo",
       tree: "Árbol de relaciones",
-      empty: "Todavía no hay tableros.",
+      empty: "Todavía no hay lienzos.",
       emptyPlayer: "Todavía no hay nada para ver.",
-      backToList: "Todos los tableros",
-      createTitle: "Tablero nuevo",
+      backToList: "Todos los lienzos",
+      createTitle: "Lienzo nuevo",
       name: "Nombre",
       kind: "Tipo",
       template: "Plantilla",
