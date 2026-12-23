@@ -1,4 +1,5 @@
-// Textos de los Pendientes del diario, el historial de vida y maná y las notas secretas del GM (A10).
+// Textos de lo que la A10 sumó a la ficha: Pendientes, historial de vida y maná, notas secretas del GM, el bloque
+// «Etapas», «Ancladas acá» y «Acomodar imágenes».
 
 export const sheetExtras = {
   todos: {
@@ -45,5 +46,54 @@ export const sheetExtras = {
     removeConfirm: (title: string) => `¿Borrar «${title}»? No se puede deshacer.`,
     failed: "No se pudo guardar la nota.",
     limit: "Esta ficha ya tiene 100 notas secretas.",
+  },
+  stages: {
+    bar: (title: string) => `Etapas de ${title || "la invocación"}`,
+    name: (index: number, name: string) => `${index + 1}. ${name || "Sin nombre"}`,
+    current: "actual",
+    makeCurrent: "Marcar como actual",
+    kept: "Conserva de las etapas anteriores",
+    keptFrom: (index: number) => `Etapa ${index + 1}`,
+    passive: "Pasiva",
+    empty: "Todavía no hay etapas.",
+    look: "Descripción",
+    stageName: "Nombre de la etapa",
+    form: "Forma (opcional)",
+    price: "Precio (opcional)",
+    statLabel: "Dato",
+    statValue: "Valor",
+    addStat: "Agregar dato",
+    abilityName: "Habilidad",
+    abilityText: "Qué hace",
+    addAbility: "Agregar habilidad",
+    add: "Agregar etapa",
+    before: "Mover la etapa antes",
+    after: "Mover la etapa después",
+    remove: "Quitar esta etapa",
+    removeConfirm: "¿Quitar esta etapa con todo lo que tiene escrito?",
+    removeRow: (name: string) => `Quitar ${name || "la fila"}`,
+  },
+  pins: {
+    title: "Ancladas acá",
+    add: "Anclar algo",
+    empty: "Ancla páginas, mapas o personajes para tenerlos a mano.",
+    remove: (title: string) => `Quitar el ancla de «${title}»`,
+    onlyGm: "Solo GM",
+    show: (title: string) => `Mostrar «${title}» al jugador`,
+    hide: (title: string) => `Dejar «${title}» solo para el GM`,
+    notAllowed: "Eso no se puede anclar aquí.",
+    limit: "Ya hay 60 cosas ancladas.",
+  },
+  gallery: {
+    arrange: "Acomodar imágenes",
+    done: "Listo",
+    hint: "Mueve cada imagen con las flechas y elige su tamaño. Se guarda solo para esta ficha.",
+    before: (name: string) => `Mover ${name} antes`,
+    after: (name: string) => `Mover ${name} después`,
+    size: (name: string) => `Tamaño de ${name}`,
+    image: (index: number) => `la imagen ${index + 1}`,
+    small: "Chica",
+    wide: "Ancha",
+    tall: "Alta",
   },
 } as const;

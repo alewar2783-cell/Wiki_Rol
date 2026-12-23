@@ -1065,6 +1065,7 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
         text: "Texto",
         checklist: "Lista de tareas",
         counters: "Contadores",
+        stages: "Etapas",
       },
       edit: "Editar pestaña",
       done: "Listo",

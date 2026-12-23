@@ -44,6 +44,7 @@ import { getWorldCombatSettings } from "@/server/queries/combat";
 import { getPlaythroughName, getSheet, getSheetLockedVariables } from "@/server/queries/sheets";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
+import { getPageAnchors } from "@/server/queries/anchors";
 import { getSheetGmNotes, getSheetTodos } from "@/server/queries/sheet-extras";
 import { getSheetTabs } from "@/server/queries/sheet-tabs";
 
@@ -136,6 +137,7 @@ async function SheetContent({
     address,
     todos,
     gmNotes,
+    anchors,
   ] = await Promise.all([
     showNotes ? getPageBlocks(sheet.pageId, viewAs?.id) : Promise.resolve([]),
     gmEditor ? getAudienceOptions(world.id) : Promise.resolve(null),
@@ -171,6 +173,10 @@ async function SheetContent({
       : Promise.resolve([]),
     // Las notas secretas: a quien no es el GM (o mira con «Ver como…») no le llega ni la sección
     gmEditor ? getSheetGmNotes(sheet.id) : Promise.resolve(null),
+    // Lo que el GM ancló en las notas: la base manda solo lo que ve quien mira
+    showNotes && sheet.kind === "character"
+      ? getPageAnchors(world.id, sheet.pageId, viewAs?.id)
+      : Promise.resolve(null),
   ]);
   // Las pestañas propias y sus páginas: un compañero no recibe ni unas ni otras
   const custom = showNotes ? await getSheetTabs(sheet.id) : { tabs: [], pageIds: [] };
@@ -214,7 +220,7 @@ async function SheetContent({
   const captionOf = new Map(subpageImages.map((image) => [image.assetId, image.caption]));
   const galleryOf = (assetId: string, caption: string) => {
     const image = images[assetId];
-    return image ? [{ url: image.url, thumbUrl: image.thumbUrl, caption }] : [];
+    return image ? [{ assetId, url: image.url, thumbUrl: image.thumbUrl, caption }] : [];
   };
   const ownGallery = noteImages(blocks).flatMap(({ assetId, caption }) =>
     galleryOf(assetId, caption),
@@ -316,7 +322,12 @@ async function SheetContent({
           ? [block.text]
           : block.type === "checklist"
             ? block.items.map((item) => item.text)
-            : [],
+            : block.type === "stages"
+              ? [
+                  block.text,
+                  ...block.stages.flatMap((stage) => stage.abilities.map((one) => one.text)),
+                ]
+              : [],
       ),
     ),
   ].filter((text) => text.includes("[["));
@@ -341,6 +352,7 @@ async function SheetContent({
         isGm={isGm}
         journal={journal}
         gallery={gallery}
+        anchors={anchors}
         sectionImages={sectionImages}
         playthroughName={playthroughName}
         inventory={inventory}

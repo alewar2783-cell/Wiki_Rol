@@ -13,6 +13,33 @@ const title = z.string().trim().max(80);
 const row = z.object({ id, text: z.string().max(300), done: z.boolean().default(false) });
 const counter = z.object({ id, label: z.string().max(80), value: z.number().min(-1e9).max(1e9) });
 
+export const MAX_STAGES = 12;
+export const MAX_STAGE_STATS = 12;
+export const MAX_STAGE_ABILITIES = 15;
+const stage = z.object({
+  id,
+  name: z.string().max(80).default(""),
+  /** Qué forma tiene en esa etapa («cría», «adulta»…). */
+  form: z.string().max(80).default(""),
+  price: z.string().max(40).default(""),
+  stats: z
+    .array(z.object({ id, label: z.string().max(20), value: z.string().max(40) }))
+    .max(MAX_STAGE_STATS)
+    .default([]),
+  abilities: z
+    .array(
+      z.object({
+        id,
+        name: z.string().max(120),
+        text: z.string().max(1000),
+        passive: z.boolean().default(false),
+      }),
+    )
+    .max(MAX_STAGE_ABILITIES)
+    .default([]),
+});
+export type Stage = z.infer<typeof stage>;
+
 export const customBlockSchema = z.discriminatedUnion("type", [
   // Una página de verdad de la wiki; nula mientras no se creó
   z.object({ id, type: z.literal("page"), title, pageId: z.uuid().nullable().default(null) }),
@@ -35,8 +62,19 @@ export const customBlockSchema = z.discriminatedUnion("type", [
   z.object({ id, type: z.literal("text"), title, text: z.string().max(5000) }),
   z.object({ id, type: z.literal("checklist"), title, items: z.array(row).max(MAX_ROWS) }),
   z.object({ id, type: z.literal("counters"), title, items: z.array(counter).max(MAX_ROWS) }),
+  // Una invocación que crece: cómo es y qué hace en cada etapa
+  z.object({
+    id,
+    type: z.literal("stages"),
+    title,
+    text: z.string().max(1000).default(""),
+    /** La etapa en la que está hoy; nula o de una que ya no existe = la primera. */
+    current: id.nullable().default(null),
+    stages: z.array(stage).max(MAX_STAGES),
+  }),
 ]);
 export type CustomBlock = z.infer<typeof customBlockSchema>;
+export type StagesBlock = Extract<CustomBlock, { type: "stages" }>;
 export type CustomBlockType = CustomBlock["type"];
 export const customBlockTypes = [
   "page",
@@ -46,6 +84,7 @@ export const customBlockTypes = [
   "text",
   "checklist",
   "counters",
+  "stages",
 ] as const;
 
 export const customTabSchema = z.object({
@@ -76,12 +115,44 @@ export function readCustomTabs(raw: unknown): CustomTab[] {
   });
 }
 
+export function emptyStage(stageId: string): Stage {
+  return { id: stageId, name: "", form: "", price: "", stats: [], abilities: [] };
+}
+
+/** El lugar de la etapa actual en la lista. */
+export function currentStageIndex(block: StagesBlock): number {
+  return Math.max(
+    0,
+    block.stages.findIndex((one) => one.id === block.current),
+  );
+}
+
+/** Lo que sabe hacer en una etapa: lo de esa y, aparte, lo que conserva de las anteriores. */
+export function stageAbilities(block: StagesBlock, index: number) {
+  return {
+    own: block.stages[index]?.abilities ?? [],
+    kept: block.stages
+      .slice(0, index)
+      .flatMap((one, from) => one.abilities.map((ability) => ({ from, ability }))),
+  };
+}
+
 export function emptyBlock(type: CustomBlockType, blockId: string): CustomBlock {
   if (type === "page") return { id: blockId, type, title: "", pageId: null };
   if (type === "abilities") return { id: blockId, type, title: "", category: null };
   if (type === "objects") return { id: blockId, type, title: "", itemType: null };
   if (type === "module") return { id: blockId, type, title: "", moduleId: null };
   if (type === "text") return { id: blockId, type, title: "", text: "" };
+  if (type === "stages") {
+    return {
+      id: blockId,
+      type,
+      title: "",
+      text: "",
+      current: null,
+      stages: [emptyStage(`${blockId}-1`)],
+    };
+  }
   return { id: blockId, type, title: "", items: [] };
 }
 
