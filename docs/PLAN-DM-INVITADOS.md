@@ -1,6 +1,6 @@
 # DM invitados: tope, uso y borrado (A8, A-14, ROLE-02b): plan
 
-**Estado:** propuesta del 2026-12-23, sin código. Falta que Tamara y Alejo confirmen lo del final. Lleva migración. Va después de la T9.
+**Estado:** propuesta del 2026-12-23, sin código. Tamara ya confirmó lo suyo (2026-12-23); faltan las tres preguntas para Alejo, al final. Lleva migración. Va después de la T9.
 
 **Qué se logra:** Alejo puede sumar otros DM sin que uno llene el espacio gratis de todos, cada DM ve cuánto usa, y borrar un mundo o una cuenta no deja restos ni se lleva nada por sorpresa.
 
@@ -48,7 +48,7 @@
 
 - **Primero los mundos, después la cuenta.** Mientras la persona tenga alguno, también en la papelera, no se puede borrar. Es lo que ya hace la base; falta explicarlo.
 - **Pasarle un mundo a otro DM:** se baja el ZIP y la otra persona lo restaura (T9). No hace falta programar un traspaso.
-- **Un jugador** se va sin afectar al mundo: el personaje, su ficha y su diario quedan, sin jugador. Sus tiradas también deberían quedar, sin nombre: hoy se borran y dejan huecos en el registro de la partida.
+- **Un jugador** se va sin afectar al mundo: el personaje, su ficha y su diario quedan, sin jugador. Sus tiradas también quedan, sin nombre (hoy se borran y dejan huecos en el registro de la partida).
 - Al borrar la cuenta se borra también su foto y su email de la lista de habilitados.
 - **Por ahora lo hace Alejo a pedido**, con una guía paso a paso. Un botón «Borrar mi cuenta» queda para cuando haya más gente.
 - Los respaldos nocturnos conservan lo borrado hasta 30 días más, cifrado. Hay que decírselo a quien lo pida.
@@ -74,6 +74,6 @@ Las dos van en enero: desde el 30 de diciembre se publican solo arreglos.
 2. **¿Qué se hace con un DM que no aparece más?** Propuesta: avisarle por email, esperar 30 días, guardar su ZIP y recién ahí borrar.
 3. **Los datos de otros DM en el respaldo.** Va cifrado, pero se guarda en un repositorio público y solo Alejo puede abrirlo. Propuesta: contárselo a cada DM al invitarlo.
 
-**Tamara**
-1. **Al llegar al tope de espacio, ¿alcanza con no dejar subir más?** Es la propuesta. La otra opción es solo avisar, con el riesgo de que uno llene el espacio de todos.
-2. **¿Las tiradas de un jugador que se va quedan sin nombre?** Es la propuesta. La otra opción es que se borren, como hoy.
+**Tamara, confirmado el 2026-12-23**
+1. Al llegar al tope de espacio no se deja subir más. No se borra nada y todo lo demás sigue andando.
+2. Las tiradas de un jugador que se va quedan en el registro, sin nombre.
