@@ -84,6 +84,7 @@ import { pageHref } from "@/lib/page-path";
 import { pageCount } from "@/lib/wiki/sections";
 import { getPageDates, getPageImages } from "@/server/queries/wiki-sections";
 import { hasPageIcon } from "@/lib/theme/page-icon";
+import { OfflineVisit } from "@/components/offline/offline-visit";
 import { CanonicalPagePath } from "@/components/pages/canonical-page-path";
 
 const emptyAudiences = { campaigns: [], playthroughs: [], characters: [], participations: [] };
@@ -366,6 +367,8 @@ async function PageContent({
   // Tras restaurar una versión, el editor empieza de cero con lo que trae el servidor
   const lastRestore = history.points.find((point) => point.kind === "restore")?.id ?? "";
 
+  const href = pageHref(world.slug, page.id, page.title);
+
   return (
     <article
       data-page-id={page.id}
@@ -375,7 +378,11 @@ async function PageContent({
           : "max-w-[var(--canvas-max-width)]"
       }`}
     >
-      <CanonicalPagePath href={pageHref(world.slug, page.id, page.title)} />
+      <CanonicalPagePath href={href} />
+      {/* T4: solo páginas de la wiki y nunca al GM ni con «Ver como…»; el servidor vuelve a comprobarlo */}
+      {!isGm && page.kind === "page" && !journal && !sheetId && (
+        <OfflineVisit id={page.id} worldSlug={world.slug} path={href} />
+      )}
       {draft && (
         <DraftBar
           worldSlug={world.slug}

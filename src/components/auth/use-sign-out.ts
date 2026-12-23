@@ -4,6 +4,7 @@ import { useTransition } from "react";
 import { clearAudioData } from "@/lib/audio/clear-audio-data";
 import { clearBestiaryDrafts } from "@/lib/bestiary/draft-storage";
 import { clearSavedFights } from "@/lib/combat/saved-fights";
+import { clearOfflineCopies } from "@/lib/offline/clear-offline-copies";
 import { signOut } from "@/server/actions/auth";
 
 // Cerrar sesión. Después se RECARGA la página entera en vez de navegar dentro de la app:
@@ -14,6 +15,7 @@ export function useSignOut() {
   const run = () =>
     startTransition(async () => {
       await clearAudioData(); // los audios guardados en este dispositivo no son de quien venga después
+      await clearOfflineCopies(); // ni las páginas guardadas para leer sin internet
       clearSavedFights(); // y las peleas que guardó el GM tampoco
       clearBestiaryDrafts(); // ni lo que dejó a medio armar en el bestiario
       await signOut();

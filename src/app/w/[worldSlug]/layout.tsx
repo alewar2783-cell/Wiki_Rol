@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { MentionPreview } from "@/components/links/mention-preview";
+import { OfflineAccount } from "@/components/offline/offline-account";
 import { WorldShell } from "@/components/shell/world-shell";
 import { AllPlaythroughsToggle } from "@/components/worlds/all-playthroughs-toggle";
 import { ViewAsBanner } from "@/components/worlds/view-as-banner";
@@ -173,6 +174,7 @@ async function WorldFrame({
         {children}
       </WorldShell>
       <MentionPreview worldSlug={world.slug} />
+      <OfflineAccount account={world.myUserId} />
     </>
   );
 }

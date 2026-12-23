@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 // public/sw-offline.js lo usa el service worker (importScripts) y lo prueba este archivo (CommonJS).
 const {
   OFFLINE_URL,
+  OFFLINE_SCRIPT,
   SHELL_CACHE,
   isNavigation,
   precacheOffline,
@@ -12,6 +13,7 @@ const {
   staleShellCaches,
 } = createRequire(import.meta.url)("../../../public/sw-offline.js") as {
   OFFLINE_URL: string;
+  OFFLINE_SCRIPT: string;
   SHELL_CACHE: string;
   isNavigation: (request: { mode: string; method: string }) => boolean;
   precacheOffline: (cachesApi: CacheStorage) => Promise<void>;
@@ -19,23 +21,25 @@ const {
     request: Request,
     fetchFn: typeof fetch,
     cachesApi: CacheStorage,
+    saved?: string,
   ) => Promise<Response>;
   staleShellCaches: (names: string[]) => string[];
 };
 
 /** Un CacheStorage mínimo en memoria que registra qué se abrió y qué se pidió guardar. */
-function fakeCaches(options: { stored?: Response; addFails?: boolean } = {}) {
+function fakeCaches(options: { stored?: Response; script?: Response; addFails?: boolean } = {}) {
   const opened: string[] = [];
   const added: string[] = [];
   const cachesApi = {
     async open(name: string) {
       opened.push(name);
       return {
-        async add(url: string) {
+        async addAll(urls: string[]) {
           if (options.addFails) throw new TypeError("sin red");
-          added.push(url);
+          added.push(...urls);
         },
         async match(url: string) {
+          if (url === OFFLINE_SCRIPT) return options.script;
           return url === OFFLINE_URL ? options.stored : undefined;
         },
       };
@@ -47,9 +51,10 @@ function fakeCaches(options: { stored?: Response; addFails?: boolean } = {}) {
 const request = new Request("https://wiki.test/panel");
 
 describe("constantes", () => {
-  it("la única página guardada es la de sin conexión, en la caché del shell", () => {
+  it("lo único guardado es la pantalla de sin conexión y su script, en la caché del shell", () => {
     expect(OFFLINE_URL).toBe("/sin-conexion.html");
-    expect(SHELL_CACHE).toBe("wiki-shell-v1");
+    expect(OFFLINE_SCRIPT).toBe("/sin-conexion.js");
+    expect(SHELL_CACHE).toBe("wiki-shell-v2");
   });
 });
 
@@ -63,11 +68,11 @@ describe("isNavigation", () => {
 });
 
 describe("precacheOffline", () => {
-  it("guarda solo /sin-conexion.html y solo en la caché del shell", async () => {
+  it("guarda solo la pantalla y su script, y solo en la caché del shell", async () => {
     const { cachesApi, opened, added } = fakeCaches();
     await precacheOffline(cachesApi);
-    expect(opened).toEqual(["wiki-shell-v1"]);
-    expect(added).toEqual(["/sin-conexion.html"]);
+    expect(opened).toEqual(["wiki-shell-v2"]);
+    expect(added).toEqual(["/sin-conexion.html", "/sin-conexion.js"]);
   });
 
   it("si no se puede guardar, no lanza (la instalación del worker no depende de esto)", async () => {
@@ -111,6 +116,17 @@ describe("fetchWithOfflineFallback", () => {
     expect(result).toBe(stored);
   });
 
+  it("sin red, el script de la pantalla sale de lo guardado", async () => {
+    const script = new Response("lector");
+    const { cachesApi } = fakeCaches({ stored: new Response("offline"), script });
+    const offline = async () => {
+      throw new TypeError("Failed to fetch");
+    };
+    expect(await fetchWithOfflineFallback(request, offline, cachesApi, OFFLINE_SCRIPT)).toBe(
+      script,
+    );
+  });
+
   it("sin red y sin nada guardado devuelve un error de red", async () => {
     const { cachesApi } = fakeCaches();
     const result = await fetchWithOfflineFallback(
@@ -126,8 +142,8 @@ describe("fetchWithOfflineFallback", () => {
 
 describe("staleShellCaches", () => {
   it("devuelve las cachés del shell viejas y nunca las de audio", () => {
-    expect(staleShellCaches(["wiki-shell-v0", "wiki-shell-v1", "wiki-audio-v1", "otra"])).toEqual([
-      "wiki-shell-v0",
+    expect(staleShellCaches(["wiki-shell-v1", "wiki-shell-v2", "wiki-audio-v1", "otra"])).toEqual([
+      "wiki-shell-v1",
     ]);
   });
 });
@@ -141,7 +157,10 @@ describe("public/sin-conexion.html", () => {
     expect(html).toContain("Reintentar");
   });
 
-  it("es autosuficiente: sin scripts, estilos ni recursos de afuera", () => {
-    expect(html).not.toMatch(/<script[^>]+src=|<link\b|https?:\/\/|\/_next\//i);
+  it("es autosuficiente: de afuera solo pide su script, que también se guarda", () => {
+    expect([...html.matchAll(/<script[^>]*>/gi)].map(([tag]) => tag)).toEqual([
+      `<script src="${OFFLINE_SCRIPT}">`,
+    ]);
+    expect(html).not.toMatch(/<link\b|https?:\/\/|\/_next\//i);
   });
 });
