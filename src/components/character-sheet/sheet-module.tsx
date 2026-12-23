@@ -470,17 +470,20 @@ export function SheetModuleView({
         actions={
           <>
             {headerTools}
-            <Segmented
-              label={es.sheets.statsView.view}
-              value={compact ? "compact" : "cards"}
-              options={[
-                { value: "cards", label: es.sheets.statsView.cards },
-                { value: "compact", label: es.sheets.statsView.compact },
-              ]}
-              onChange={(value) => {
-                if ((value === "compact") !== compact) layout.toggleCompact("stats");
-              }}
-            />
+            {/* Al acomodar manda «Ver como»: dos controles de tarjetas juntos confunden */}
+            {!moduleTools && (
+              <Segmented
+                label={es.sheets.statsView.view}
+                value={compact ? "compact" : "cards"}
+                options={[
+                  { value: "cards", label: es.sheets.statsView.cards },
+                  { value: "compact", label: es.sheets.statsView.compact },
+                ]}
+                onChange={(value) => {
+                  if ((value === "compact") !== compact) layout.toggleCompact("stats");
+                }}
+              />
+            )}
           </>
         }
       >

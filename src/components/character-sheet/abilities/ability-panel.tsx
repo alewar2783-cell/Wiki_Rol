@@ -8,6 +8,7 @@ import { LinkedText } from "@/components/links/linked-text";
 import { SparkleIcon } from "@/components/icons/sparkle";
 import {
   type AbilitySummary,
+  categoryLabel,
   type CostContext,
   costSummary,
   type SheetAbility,
@@ -286,7 +287,7 @@ export function AbilityPanel({
       tags={
         <>
           {nature && <NatureTag nature={nature} />}
-          {ability.category && <span className={panelTag}>{ability.category}</span>}
+          {ability.category && <span className={panelTag}>{categoryLabel(ability.category)}</span>}
           {ability.level !== null && <span className={panelTag}>{t.level(ability.level)}</span>}
         </>
       }

@@ -498,7 +498,14 @@ export function SheetScreen({
       : null;
 
   const sheetCategories = abilities
-    ? abilityCategories(abilities.categories, abilities.extraCategories)
+    ? abilityCategories(
+        abilities.categories,
+        // (y las que solo están puestas en una habilidad, como las importadas)
+        [
+          ...abilities.extraCategories,
+          ...abilityChanges.items.flatMap((one) => one.category ?? []),
+        ],
+      )
     : [];
   // Lo de la ficha que un bloque de una pestaña propia puede mostrar
   const renderBlock = (block: CustomBlock): ReactNode => {

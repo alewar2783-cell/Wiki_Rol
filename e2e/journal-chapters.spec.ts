@@ -65,6 +65,8 @@ test("Ana agrupa sus días en capítulos", async ({ page }) => {
   await move.getByRole("combobox").selectOption({ label: chapter });
   await move.getByRole("button", { name: "Mover", exact: true }).click();
   await expect(move).toHaveCount(0);
+  // (la página se rehace con el día en su lugar nuevo; buscar antes perdería lo escrito)
+  await page.waitForURL(/[?&]n=\d+/);
 
   await page.getByRole("button", { name: "Por capítulo" }).click();
   await page.getByRole("button", { name: "Expandir todo" }).click();

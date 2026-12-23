@@ -371,7 +371,7 @@ test("agregar un recurso propio", async ({ page }) => {
   const resources = page.getByRole("region", { name: "Recursos" });
   await resources.getByRole("button", { name: "Agregar dato a Recursos" }).click();
   await resources.getByPlaceholder("Nombre").fill("Poder Demoníaco");
-  await resources.getByLabel("Tipo").selectOption("resource");
+  await resources.getByLabel("Tipo", { exact: true }).selectOption("resource");
   await resources.getByLabel("Cómo se ve").selectOption("pips");
   await resources.getByRole("button", { name: "Agregar", exact: true }).click();
   await setNumber(page, "Máximo de Poder Demoníaco", "5");
