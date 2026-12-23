@@ -2627,6 +2627,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"sheet_gm_notes": {
+                  Row: {
+                    "body": string,"created_at": string,"id": string,"sheet_id": string,"title": string,"updated_at": string,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body"?: string,"created_at"?: string,"id"?: string,"sheet_id": string,"title"?: string,"updated_at"?: string,"world_id": string
+                  }
+                  Update: {
+                    "body"?: string,"created_at"?: string,"id"?: string,"sheet_id"?: string,"title"?: string,"updated_at"?: string,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sheet_gm_notes_sheet_id_world_id_fkey"
+      columns: ["sheet_id","world_id"]
+isOneToOne: false
+      referencedRelation: "character_sheets"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "sheet_gm_notes_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"sheet_import_refs": {
                   Row: {
                     "destino": string,"ref": string,"sheet_id": string,"tipo": string,"world_id": string
@@ -2841,6 +2867,38 @@ isOneToOne: false
                   Relationships: [
                     {
       foreignKeyName: "sheet_templates_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"sheet_todos": {
+                  Row: {
+                    "body": string,"created_at": string,"created_by": string | null,"done": boolean,"group_name": string,"id": string,"sheet_id": string,"updated_at": string,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"created_at"?: string,"created_by"?: string | null,"done"?: boolean,"group_name"?: string,"id"?: string,"sheet_id": string,"updated_at"?: string,"world_id": string
+                  }
+                  Update: {
+                    "body"?: string,"created_at"?: string,"created_by"?: string | null,"done"?: boolean,"group_name"?: string,"id"?: string,"sheet_id"?: string,"updated_at"?: string,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sheet_todos_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sheet_todos_sheet_id_world_id_fkey"
+      columns: ["sheet_id","world_id"]
+isOneToOne: false
+      referencedRelation: "character_sheets"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "sheet_todos_world_id_fkey"
       columns: ["world_id"]
 isOneToOne: false
       referencedRelation: "worlds"
@@ -3414,11 +3472,17 @@ isOneToOne: false
 "delete_sheet_field":
 { Args: { "p_field_id": string }; Returns: undefined
                            },
+"delete_sheet_gm_note":
+{ Args: { "p_note_id": string }; Returns: undefined
+                           },
 "delete_sheet_item":
 { Args: { "p_item_id": string }; Returns: undefined
                            },
 "delete_sheet_template":
 { Args: { "p_template_id": string }; Returns: undefined
+                           },
+"delete_sheet_todo":
+{ Args: { "p_todo_id": string }; Returns: undefined
                            },
 "delete_world_ability":
 { Args: { "p_id": string }; Returns: undefined
@@ -3660,6 +3724,9 @@ isOneToOne: false
 "get_sheet_effects":
 { Args: { "p_as_participation"?: string,"p_sheet_id": string }; Returns: Json
                            },
+"get_sheet_gm_notes":
+{ Args: { "p_sheet_id": string }; Returns: Json
+                           },
 "get_sheet_items":
 { Args: { "p_as_participation"?: string,"p_sheet_id": string }; Returns: Json
                            },
@@ -3672,11 +3739,17 @@ isOneToOne: false
 "get_sheet_reminders":
 { Args: { "p_sheet_id": string }; Returns: Json
                            },
+"get_sheet_resource_history":
+{ Args: { "p_as_participation"?: string,"p_sheet_id": string }; Returns: Json
+                           },
 "get_sheet_tab_page_ids":
 { Args: { "p_sheet_id": string }; Returns: (string)[]
                            },
 "get_sheet_tabs":
 { Args: { "p_sheet_id": string }; Returns: Json
+                           },
+"get_sheet_todos":
+{ Args: { "p_as_participation"?: string,"p_sheet_id": string }; Returns: Json
                            },
 "get_template_draft":
 { Args: { "p_page_id": string }; Returns: Json
@@ -4306,8 +4379,14 @@ isOneToOne: false
 "save_sheet_ability_to_catalog":
 { Args: { "p_ability_id": string }; Returns: string
                            },
+"save_sheet_gm_note":
+{ Args: { "p_note_id": string,"p_sheet_id": string,"p_text": string,"p_title": string }; Returns: string
+                           },
 "save_sheet_template":
 { Args: { "p_definition": Json,"p_name": string,"p_template_id": string }; Returns: number
+                           },
+"save_sheet_todo":
+{ Args: { "p_group": string,"p_sheet_id": string,"p_text": string,"p_todo_id": string }; Returns: string
                            },
 "save_theme":
 { Args: { "p_background": Json,"p_campaign_id": string,"p_colors": Json,"p_fonts": Json,"p_preset"?: string,"p_shape": Json,"p_world_id": string }; Returns: undefined
@@ -4412,6 +4491,9 @@ isOneToOne: false
                            },
 "set_sheet_tabs":
 { Args: { "p_sheet_id": string,"p_tabs": Json }; Returns: undefined
+                           },
+"set_sheet_todo_done":
+{ Args: { "p_done": boolean,"p_todo_id": string }; Returns: undefined
                            },
 "set_use_world_themes":
 { Args: { "p_enabled": boolean }; Returns: undefined

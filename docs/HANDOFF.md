@@ -22,7 +22,7 @@ Actualizado el 2026-12-23 por Tamara. Para retomar en una sesión nueva, sin lee
 
 1. **T6, usar la app sin internet:** [plan](PLAN-SIN-INTERNET-2.md). Lleva migración desde la segunda entrega. Antes de publicar cada una, Alejo confirma los puntos del final del plan.
 2. **T9, restaurar un mundo:** [plan](PLAN-RESTAURAR.md). Lleva migración.
-3. **A10:** Pendientes en el Diario, historial de vida y maná, y notas secretas del GM (con migración, en un PR propio; probar con pgTAP que un jugador no se entera de que las notas existen). Después, sin migración: el bloque «Etapas» de las invocaciones, las notas ancladas y «Acomodar imágenes».
+3. **A10:** Pendientes en el Diario, historial de vida y maná, y notas secretas del GM ya están programados, con la migración `20261231234000`; falta que Alejo la aplique (respaldo y `--dry-run`) y mire la fila Z-73 de [QUESTIONS.md](QUESTIONS.md). Después, sin migración: el bloque «Etapas» de las invocaciones, las notas ancladas y «Acomodar imágenes».
 4. **A4:** la suite e2e completa, el 29 o el 30, con todo unido. Desde el 30, solo arreglos: lo que no llegue pasa a enero.
 5. **T10, conectar la IA:** [plan](PLAN-IA.md). Antes de empezar, Alejo decide si la IA del GM lee siempre los secretos.
 6. **A6 a A9.**
