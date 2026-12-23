@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { es } from "@/i18n/es";
+import { fieldChangesText } from "@/i18n/field-changes";
 import {
   type Arrangement,
   chooseField,
@@ -141,7 +142,10 @@ export type FieldArrange = {
   /** Los tipos a los que se puede convertir. */
   kinds: ConvertibleKind[];
   change: Change;
+  onMove: (target: { id: string; label: string }) => void;
   onConvert: (kind: ConvertibleKind) => void;
+  /** Pasarlo a Notas; nulo si ese campo no se puede. */
+  onNotes: (() => void) | null;
 };
 
 export function FieldArrangeTools({
@@ -195,11 +199,10 @@ export function FieldArrangeTools({
         <select
           aria-label={t.moveTo(field.label)}
           value=""
-          onChange={(event) =>
-            change((current) =>
-              chooseField(current, field.id, { module: event.target.value || undefined }),
-            )
-          }
+          onChange={(event) => {
+            const target = targets.find((one) => one.id === event.target.value);
+            if (target) arrange.onMove(target);
+          }}
           className={select}
         >
           <option value="">{t.moveChoose}</option>
@@ -227,6 +230,16 @@ export function FieldArrangeTools({
             </option>
           ))}
         </select>
+      )}
+      {arrange.onNotes && (
+        <button
+          type="button"
+          aria-label={fieldChangesText.toNotesNamed(field.label)}
+          onClick={arrange.onNotes}
+          className={small}
+        >
+          {fieldChangesText.toNotes}
+        </button>
       )}
     </div>
   );
