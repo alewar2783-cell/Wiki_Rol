@@ -2153,6 +2153,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"playthrough_session_templates": {
+                  Row: {
+                    "playthrough_id": string,"template_id": string,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "playthrough_id": string,"template_id": string,"world_id": string
+                  }
+                  Update: {
+                    "playthrough_id"?: string,"template_id"?: string,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "playthrough_session_templates_playthrough_id_world_id_fkey"
+      columns: ["playthrough_id","world_id"]
+isOneToOne: false
+      referencedRelation: "playthroughs"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "playthrough_session_templates_template_id_world_id_fkey"
+      columns: ["template_id","world_id"]
+isOneToOne: false
+      referencedRelation: "templates"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "playthrough_session_templates_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "avatar_path": string | null,"avatar_url": string | null,"created_at": string,"display_name": string,"id": string,"personal_theme": string | null,"updated_at": string,"use_world_themes": boolean
