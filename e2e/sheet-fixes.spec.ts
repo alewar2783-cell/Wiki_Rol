@@ -56,8 +56,8 @@ test("una barra nueva se edita sin entrar a «Editar», y al recargar sigue con 
   const ana = await person(browser, "ana@wiki.local");
   await openLive(ana, lyra);
   await openNow(ana);
-  await ana.getByRole("button", { name: "Agregar barra", exact: true }).click();
-  const dialog = ana.getByRole("dialog", { name: "Agregar barra" });
+  await ana.getByRole("button", { name: "Agregar recurso", exact: true }).click();
+  const dialog = ana.getByRole("dialog", { name: "Agregar recurso" });
   await dialog.getByRole("button", { name: "Crear nueva", exact: true }).click();
   await dialog.getByLabel("Nombre", { exact: true }).fill(before);
   await dialog.getByLabel("Máximo", { exact: true }).fill("8");

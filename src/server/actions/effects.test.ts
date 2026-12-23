@@ -3,9 +3,7 @@ import { es } from "@/i18n/es";
 import { defaultEffectRecipe } from "@/lib/sheets/effects-recipe";
 import {
   addTempEffect,
-  advanceRound,
   removeTempEffect,
-  restSheet,
   setEffectLineHidden,
   setEffectLines,
   setSheetRecipe,
@@ -152,7 +150,7 @@ describe("entradas", () => {
 describe("Ver como", () => {
   test("responde el error de solo lectura", async () => {
     mocks.getViewAs.mockResolvedValue({ id: "p", label: "Lyra" });
-    expect(await restSheet({ worldSlug, sheetId })).toEqual({
+    expect(await removeTempEffect({ worldSlug, id })).toEqual({
       ok: false,
       error: es.dice.errors.viewAs,
     });
@@ -211,48 +209,6 @@ describe("llamadas a la base", () => {
     });
   });
 
-  test("pasar la ronda devuelve los efectos que vencieron y los usos recuperados", async () => {
-    mocks.rpc.mockResolvedValue({
-      data: { expired: ["Bendición"], recovered: 2, minisEnded: ["Lobo gris"] },
-      error: null,
-    });
-    expect(await advanceRound({ worldSlug, sheetId })).toEqual({
-      ok: true,
-      expired: ["Bendición"],
-      recovered: 2,
-      minisEnded: ["Lobo gris"],
-    });
-  });
-
-  test("descansar devuelve cuántos se apagaron y los usos recuperados", async () => {
-    mocks.rpc.mockResolvedValue({
-      data: { ended: 2, recovered: 3, minisEnded: ["Piedra"] },
-      error: null,
-    });
-    expect(await restSheet({ worldSlug, sheetId })).toEqual({
-      ok: true,
-      ended: 2,
-      recovered: 3,
-      minisEnded: ["Piedra"],
-    });
-  });
-
-  test("una respuesta rara cuenta como nada recuperado", async () => {
-    mocks.rpc.mockResolvedValue({ data: null, error: null });
-    expect(await restSheet({ worldSlug, sheetId })).toEqual({
-      ok: true,
-      ended: 0,
-      recovered: 0,
-      minisEnded: [],
-    });
-    expect(await advanceRound({ worldSlug, sheetId })).toEqual({
-      ok: true,
-      expired: [],
-      recovered: 0,
-      minisEnded: [],
-    });
-  });
-
   test("borrar un temporal y cambiar la receta de la ficha", async () => {
     expect(await removeTempEffect({ worldSlug, id })).toEqual({ ok: true });
     expect(await setSheetRecipe({ worldSlug, sheetId, recipe: null })).toEqual({ ok: true });
@@ -300,12 +256,12 @@ describe("errores de la base", () => {
       data: null,
       error: { code: "P0001", hint: "No se puede ahora." },
     });
-    expect(await restSheet({ worldSlug, sheetId })).toEqual({
+    expect(await removeTempEffect({ worldSlug, id })).toEqual({
       ok: false,
       error: "No se puede ahora.",
     });
     mocks.rpc.mockResolvedValue({ data: null, error: { code: "XX000" } });
-    expect(await restSheet({ worldSlug, sheetId })).toEqual({
+    expect(await removeTempEffect({ worldSlug, id })).toEqual({
       ok: false,
       error: es.effects.errors.generic,
     });

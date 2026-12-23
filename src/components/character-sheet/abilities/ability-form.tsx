@@ -3,7 +3,16 @@
 import { type ReactNode, useState, useTransition } from "react";
 import { LinkedText } from "@/components/links/linked-text";
 import { es } from "@/i18n/es";
-import type { AbilitySummary } from "@/lib/sheets/abilities";
+import {
+  type AbilitySummary,
+  CATEGORY_MAX_DEPTH,
+  CATEGORY_MAX_LENGTH,
+  categoryChoices,
+  categoryLabel,
+  categoryOptions,
+  categoryPath,
+  composeCategory,
+} from "@/lib/sheets/abilities";
 import { addAbilityCategory } from "@/server/actions/abilities";
 import { NumberBox, TextBox } from "../sheet-field";
 
@@ -46,14 +55,18 @@ export function AbilityForm({
   const t = es.abilities.form;
   const [badNumber, setBadNumber] = useState(false);
   const [newCategory, setNewCategory] = useState("");
+  const [parent, setParent] = useState("");
   const [categoryError, setCategoryError] = useState<string | null>(null);
   const [busy, startTransition] = useTransition();
-  const options = [...new Set([...categories, ...(ability.category ? [ability.category] : [])])];
+  const known = [...new Set([...categories, ...(ability.category ? [ability.category] : [])])];
+  const parents = categoryOptions(known).filter(
+    (option) => categoryPath(option.path).length < CATEGORY_MAX_DEPTH,
+  );
 
   if (!canEdit) {
     return (
       <div className="flex flex-col gap-1">
-        {ability.category && <Row label={t.category}>{ability.category}</Row>}
+        {ability.category && <Row label={t.category}>{categoryLabel(ability.category)}</Row>}
         {ability.level !== null && <Row label={t.level}>{ability.level}</Row>}
         {ability.rangeText && <Row label={t.range}>{ability.rangeText}</Row>}
         {ability.description && (
@@ -66,8 +79,16 @@ export function AbilityForm({
   }
 
   const addCategory = () => {
-    const category = newCategory.trim();
-    if (!category) return;
+    const composed = composeCategory(parent, newCategory);
+    if (!composed.ok) {
+      if (composed.reason === "tooLong") {
+        setCategoryError(t.categoryTooLong(CATEGORY_MAX_LENGTH));
+      } else if (composed.reason === "tooDeep") {
+        setCategoryError(t.categoryTooDeep(CATEGORY_MAX_DEPTH));
+      }
+      return;
+    }
+    const category = composed.value;
     setCategoryError(null);
     startTransition(async () => {
       const outcome = await addAbilityCategory({ worldSlug, sheetId, category });
@@ -99,18 +120,41 @@ export function AbilityForm({
           className={input}
         >
           <option value="">{t.noCategory}</option>
-          {options.map((category) => (
-            <option key={category}>{category}</option>
+          {categoryChoices(known).map((choice) => (
+            <option key={choice.value} value={choice.value}>
+              {choice.label}
+            </option>
           ))}
         </select>
       </Row>
       {allowNewCategory && (
-        <div className="flex items-center justify-end gap-1">
+        <div className="flex flex-wrap items-center justify-end gap-1">
+          {parents.length > 0 && (
+            <select
+              aria-label={t.parentCategory}
+              title={t.parentCategory}
+              value={parent}
+              onChange={(event) => {
+                setParent(event.target.value);
+                setCategoryError(null);
+              }}
+              className={`${input} max-w-full pointer-coarse:min-h-11`}
+            >
+              <option value="">
+                {t.parentCategory} {t.noParent}
+              </option>
+              {parents.map((option) => (
+                <option key={option.path} value={option.path}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          )}
           <input
             aria-label={t.newCategory}
             placeholder={t.newCategory}
             value={newCategory}
-            maxLength={40}
+            maxLength={CATEGORY_MAX_LENGTH}
             onChange={(event) => setNewCategory(event.target.value)}
             className={input}
           />

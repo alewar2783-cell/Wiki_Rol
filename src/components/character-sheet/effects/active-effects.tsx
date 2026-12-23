@@ -36,14 +36,11 @@ export function ActiveEffects({
   temps,
   canEdit,
   canTemps = canEdit,
-  notice,
   error,
   openTemp,
   onOpenTemp,
   picking,
   onPick,
-  onAdvance,
-  onRest,
   onUpdate,
   onRemove,
   onInvalid,
@@ -71,8 +68,6 @@ export function ActiveEffects({
   canEdit: boolean;
   /** Quien mira recibe los temporales de esta ficha y puede crearlos. */
   canTemps?: boolean;
-  /** Lo que terminó al pasar la ronda: un aviso breve. */
-  notice: string | null;
   error: string | null;
   /** El temporal que se está cambiando. */
   openTemp: string | null;
@@ -80,8 +75,6 @@ export function ActiveEffects({
   /** «Agregar» está abierto. */
   picking: boolean;
   onPick: (open: boolean) => void;
-  onAdvance: () => void;
-  onRest: () => void;
   onUpdate: (id: string, patch: TempPatch) => void;
   onRemove: (id: string) => void;
   /** Lo escrito en las rondas no era un número entero entre 0 y 9.999. */
@@ -266,22 +259,6 @@ export function ActiveEffects({
 
       {notes}
 
-      {/* Siempre a mano: también corren las rondas de las invocaciones y devuelven los usos al descansar */}
-      {canTemps && (
-        <div className={row}>
-          <button type="button" onClick={onAdvance} className="btn btn-sm">
-            {t.advance}
-          </button>
-          <button type="button" onClick={onRest} className="btn btn-sm">
-            {t.rest}
-          </button>
-        </div>
-      )}
-      {notice && (
-        <p role="status" className="text-wiki-muted text-xs">
-          {notice}
-        </p>
-      )}
       {error && (
         <p role="alert" className="text-wiki-danger text-xs">
           {error}

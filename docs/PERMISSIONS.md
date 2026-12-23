@@ -42,6 +42,7 @@
 | Copiar una ficha de otra partida a una nueva participación | ✅ | ❌ (lo hace el GM al crearla) | ❌ |
 | Elegir participación activa | — | ✅ | ❌ |
 | Escribir en su diario | ✅ (ve todos) | ✅ (solo el de sus participaciones) | ❌ |
+| Mover días entre capítulos de su diario (`move_journal_day`); lo movido hereda con quién se comparte el destino y lo privado sigue privado | ❌ (no es su diario) | ✅ (solo entre secciones de un diario suyo) | ❌ |
 | Cambiar visibilidad | ✅ (todo) | Solo pública/privada en su diario | ❌ |
 | Plantillas, temas (mundo y campañas), calendarios, colecciones (esquema), expansiones | ✅ | ❌ | ❌ |
 | Ver la pantalla «Calendario» y las fechas (F11a) | ✅ (con las lunas secretas) | ✅ sin las lunas secretas | ❌ |

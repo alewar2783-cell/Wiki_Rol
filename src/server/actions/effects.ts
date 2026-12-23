@@ -8,7 +8,7 @@ import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
 import { createSupabaseServerClient } from "@/server/supabase";
 
-// Efectos de la ficha: renglones, efectos temporales, rondas y la receta. Quién puede qué (y qué
+// Efectos de la ficha: renglones, efectos temporales y la receta. Quién puede qué (y qué
 // ve cada quien) lo decide la base de datos; aquí solo se preparan los datos. La pantalla se
 // refresca sola con el aviso de la ficha.
 
@@ -157,62 +157,6 @@ export async function removeTempEffect(
   if (!parsed.success) return invalid();
   const { worldSlug, id } = parsed.data;
   return run(worldSlug, (supabase) => supabase.rpc("remove_temp_effect", { p_id: id }));
-}
-
-const sheetInput = z.object({ worldSlug: worldSlugSchema, sheetId: z.uuid() });
-
-/** Un número entero que viene de la base; cualquier otra cosa cuenta como 0. */
-const countOf = (value: unknown) => (typeof value === "number" && value > 0 ? value : 0);
-const namesOf = (value: unknown): string[] =>
-  Array.isArray(value) ? value.filter((name): name is string => typeof name === "string") : [];
-const objectOf = (data: unknown): Record<string, unknown> =>
-  typeof data === "object" && data !== null && !Array.isArray(data)
-    ? (data as Record<string, unknown>)
-    : {};
-
-/**
- * Pasa una ronda: los temporales por rondas pierden una y las habilidades «cada ronda» recuperan sus usos.
- * Devuelve los nombres de los que vencieron, cuántos usos se recuperaron y qué mini-fichas terminaron.
- */
-export async function advanceRound(
-  raw: z.input<typeof sheetInput>,
-): Promise<EffectOutcome<{ expired: string[]; recovered: number; minisEnded: string[] }>> {
-  const parsed = sheetInput.safeParse(raw);
-  if (!parsed.success) return invalid();
-  const { worldSlug, sheetId } = parsed.data;
-  return run(
-    worldSlug,
-    (supabase) => supabase.rpc("advance_sheet_round", { p_sheet_id: sheetId }),
-    (data) => {
-      const { expired, recovered, minisEnded } = objectOf(data);
-      return {
-        expired: namesOf(expired),
-        recovered: countOf(recovered),
-        minisEnded: namesOf(minisEnded),
-      };
-    },
-  );
-}
-
-/** Descansar: apaga los temporales «hasta descansar» y recupera usos. Devuelve cuántos de cada cosa. */
-export async function restSheet(
-  raw: z.input<typeof sheetInput>,
-): Promise<EffectOutcome<{ ended: number; recovered: number; minisEnded: string[] }>> {
-  const parsed = sheetInput.safeParse(raw);
-  if (!parsed.success) return invalid();
-  const { worldSlug, sheetId } = parsed.data;
-  return run(
-    worldSlug,
-    (supabase) => supabase.rpc("rest_sheet", { p_sheet_id: sheetId }),
-    (data) => {
-      const { ended, recovered, minisEnded } = objectOf(data);
-      return {
-        ended: countOf(ended),
-        recovered: countOf(recovered),
-        minisEnded: namesOf(minisEnded),
-      };
-    },
-  );
 }
 
 const worldRecipeInput = z.object({ worldSlug: worldSlugSchema, recipe: effectRecipeSchema });

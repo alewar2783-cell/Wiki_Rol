@@ -9,7 +9,8 @@ import { parseAtLeast, type SheetField } from "@/lib/sheets/variables";
 import { Segmented } from "./fold-section";
 import type { FieldActions } from "./sheet-field";
 
-// Lo que se cambia de una barra sin entrar a «Editar»: nombre, máximo, color, cómo se ve y quitarla.
+// Lo que se cambia de una barra sin entrar a «Editar»: nombre, máximo, color y quitarla. Cómo se ve
+// (barra, puntitos…) está a la vista al abrirla, porque también lo cambia quien no puede tocar lo demás.
 
 const box =
   "border-wiki-glass-line bg-wiki-bg/45 focus:border-wiki-focus rounded-wiki h-8 w-full min-w-0 border px-2 text-sm pointer-coarse:h-11";
@@ -46,7 +47,7 @@ export function ColorDots({
   );
 }
 
-/** Barra, casillas o contador. */
+/** Barra, puntitos, casillas o número. */
 export function DisplayPicker({
   value,
   onChange,
@@ -82,7 +83,6 @@ export function BarSettings({
   const [label, setLabel] = useState(field.label);
   const [maxText, setMaxText] = useState(max === null ? "" : String(max).replace(".", ","));
   const [color, setColor] = useState<BarColor>(barColorOf(field));
-  const [display, setDisplay] = useState<ResourceDisplay>(field.config.display ?? "bar");
   const parsed = parseAtLeast(maxText, 0);
   const valid = label.trim() !== "" && parsed.ok;
   return (
@@ -92,9 +92,8 @@ export function BarSettings({
       onSubmit={(event) => {
         event.preventDefault();
         if (!valid || !parsed.ok) return;
-        const looks = color !== barColorOf(field) || display !== (field.config.display ?? "bar");
-        if (looks || label.trim() !== field.label) {
-          actions.onConfigure(field.id, label.trim(), { ...field.config, color, display });
+        if (color !== barColorOf(field) || label.trim() !== field.label) {
+          actions.onConfigure(field.id, label.trim(), { ...field.config, color });
         }
         if (!field.formula && parsed.value !== max) {
           actions.onChange(field.id, { max: parsed.value });
@@ -127,7 +126,6 @@ export function BarSettings({
         )}
       </div>
       <ColorDots value={color} onChange={setColor} />
-      <DisplayPicker value={display} onChange={setDisplay} />
       <div className="flex items-center gap-1.5">
         <button type="submit" disabled={!valid} className="btn btn-sm">
           {es.sheets.save}

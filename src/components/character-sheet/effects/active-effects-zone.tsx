@@ -1,14 +1,12 @@
 "use client";
 
 import { useRouter } from "@/components/panels/panel-context";
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { es } from "@/i18n/es";
 import {
   addTempEffect,
-  advanceRound,
   type EffectOutcome,
   removeTempEffect,
-  restSheet,
   updateTempEffect,
 } from "@/server/actions/effects";
 import type { SheetField, SheetModule } from "@/lib/sheets/variables";
@@ -17,7 +15,6 @@ import { fieldRenderer, isArranging, type ModuleContext, PublicToggle } from "..
 import { useSheetLayout } from "../use-sheet-layout";
 import { ActiveEffects, type TempPatch } from "./active-effects";
 import { EffectLinesEditor } from "./effect-lines-editor";
-import { advanceNotice, restNotice } from "./temp-effects-model";
 import { TempEffectForm } from "./temp-effect-form";
 
 /**
@@ -42,18 +39,10 @@ export function ActiveEffectsZone({
   const t = es.effects.active;
   const router = useRouter();
   const layout = useSheetLayout(sheetId);
-  const [notice, setNotice] = useState<string | null>(null);
   const [openTemp, setOpenTemp] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
-
-  // El aviso de lo que terminó dura un momento
-  useEffect(() => {
-    if (!notice) return;
-    const timer = window.setTimeout(() => setNotice(null), 8000);
-    return () => window.clearTimeout(timer);
-  }, [notice]);
 
   const { effects, canEdit, isGm } = context;
   const temps = effects?.temps ?? [];
@@ -73,19 +62,14 @@ export function ActiveEffectsZone({
   const filled = others.filter((field) => !isEmpty(field));
   const empty = others.filter(isEmpty);
 
-  const run = <Extra extends object>(
-    task: () => Promise<EffectOutcome<Extra>>,
-    then?: (outcome: { ok: true } & Extra) => void,
-  ) => {
+  const run = (task: () => Promise<EffectOutcome>) => {
     setError(null);
-    setNotice(null);
     startTransition(async () => {
       const outcome = await task();
       if (!outcome.ok) {
         setError(outcome.error);
         return;
       }
-      then?.(outcome);
       router.refresh();
     });
   };
@@ -119,21 +103,7 @@ export function ActiveEffectsZone({
       onOpenTemp={setOpenTemp}
       picking={picking}
       onPick={setPicking}
-      notice={notice}
       error={error}
-      onAdvance={() =>
-        run(
-          () => advanceRound({ worldSlug, sheetId }),
-          ({ expired, recovered, minisEnded }) =>
-            setNotice(advanceNotice(expired, recovered, minisEnded)),
-        )
-      }
-      onRest={() =>
-        run(
-          () => restSheet({ worldSlug, sheetId }),
-          ({ ended, recovered, minisEnded }) => setNotice(restNotice(ended, recovered, minisEnded)),
-        )
-      }
       onUpdate={(id: string, patch: TempPatch) =>
         run(() => updateTempEffect({ worldSlug, id, patch }))
       }

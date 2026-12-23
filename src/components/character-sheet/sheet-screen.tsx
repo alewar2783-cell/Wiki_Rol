@@ -45,6 +45,7 @@ import { restoreMini, updateMini } from "@/server/actions/minis";
 import {
   addSheetField,
   changeSheetField,
+  convertSheetField,
   deleteSheetField,
   setSheetFieldHidden,
   setSheetModulePublic,
@@ -75,6 +76,9 @@ import { type ModuleContext, SheetModuleView } from "./sheet-module";
 import { CustomTabView } from "./custom-tabs/custom-tab";
 import { useCustomTabs } from "./custom-tabs/use-custom-tabs";
 import { useSheetLayout } from "./use-sheet-layout";
+import { useSheetArrangement } from "./use-sheet-arrangement";
+import { HiddenList } from "./arrange-tools";
+import { applyArrangement, areaModules, chooseField } from "@/lib/sheets/arrangement";
 import { type SheetDetail, SheetTabs, showSheetTab, useSummaryShown } from "./sheet-tabs";
 import type { SheetTabKey } from "@/lib/sheets/tabs";
 import { type GalleryImage, InfoTab } from "./info-tab";
@@ -315,6 +319,9 @@ export function SheetScreen({
     [router, setError, worldSlug],
   );
 
+  const arrangement = useSheetArrangement(worldSlug, sheet.id);
+  const { loaded: arranged, change: rearrange } = arrangement;
+
   // Lo que no es un valor: se espera a la respuesta y se vuelve a pedir la ficha
   const run = useCallback(
     (task: () => Promise<SheetOutcome>, fieldId?: string) => {
@@ -333,6 +340,13 @@ export function SheetScreen({
     () => ({
       onChange,
       onError: setError,
+      // Sin haber leído el acomodo guardado no se ofrece: un cambio lo pisaría
+      ...(arranged
+        ? {
+            onLook: (fieldId: string, display: ResourceDisplay) =>
+              rearrange((current) => chooseField(current, fieldId, { display })),
+          }
+        : {}),
       onHide: (fieldId, isHidden) =>
         run(() => setSheetFieldHidden({ worldSlug, fieldId, isHidden }), fieldId),
       onDelete: (fieldId) => run(() => deleteSheetField({ worldSlug, fieldId }), fieldId),
@@ -355,9 +369,12 @@ export function SheetScreen({
         run(() => updateSheetField({ worldSlug, fieldId, label, config: kept }), fieldId);
       },
     }),
-    [onChange, run, setError, worldSlug],
+    [onChange, run, setError, worldSlug, arranged, rearrange],
   );
 
+  // El acomodo del jugador (orden, formas y lo que sacó de su vista) solo cambia cómo se dibuja
+  const view = applyArrangement(sheet.modules, fields, arrangement.data);
+  const { fieldsOf } = view;
   const context: ModuleContext = {
     variables,
     effects,
@@ -375,6 +392,16 @@ export function SheetScreen({
     isGm,
     errors,
     actions,
+    arrangement: arranged
+      ? {
+          data: arrangement.data,
+          modules: view.modules,
+          fieldsOf,
+          change: rearrange,
+          onConvert: (fieldId, kind) =>
+            run(() => convertSheetField({ worldSlug, fieldId, kind }), fieldId),
+        }
+      : undefined,
     onPublic: (moduleId, isPublic) =>
       run(() => setSheetModulePublic({ worldSlug, moduleId, isPublic })),
     barCatalog,
@@ -391,6 +418,22 @@ export function SheetScreen({
           value: { current: max, max },
         }),
       ),
+    onAddBars: (moduleId, bars) =>
+      // Una atrás de otra: así quedan en orden de nivel
+      run(async () => {
+        for (const { label, max, display, color, level } of bars) {
+          const outcome = await addSheetField({
+            worldSlug,
+            moduleId,
+            label,
+            kind: "resource",
+            config: { display, ...(color ? { color } : {}), ...(level ? { level } : {}) },
+            value: { current: max, max },
+          });
+          if (!outcome.ok) return outcome;
+        }
+        return { ok: true };
+      }),
     onAdd: (moduleId, label, kind: PlayerFieldKind, display: ResourceDisplay | null, value) =>
       run(() =>
         addSheetField({
@@ -411,10 +454,9 @@ export function SheetScreen({
   const customLabels = Object.fromEntries(
     custom.tabs.map((tab) => [customTabKey(tab.id), tab.name]),
   );
-  const fieldsOf = (moduleId: string) => fields.filter((field) => field.moduleId === moduleId);
   // Las Primarias (las que el molde marca para la cabecera) van primero, en grupos
   // Las barras del personaje (Vida, Maná…) con su máximo: van al grupo Básico de las Primarias
-  const basics = sheet.modules
+  const basics = view.modules
     .filter((module) => module.group === "hud")
     .flatMap((module) => fieldsOf(module.id))
     .filter((field) => field.kind === "resource")
@@ -423,11 +465,11 @@ export function SheetScreen({
       const max = display.kind === "value" ? (display.text.split("/")[1]?.trim() ?? "") : "";
       return { id: field.id, label: field.label, value: max || "—" };
     });
-  const statsModules = [
-    ...sheet.modules.filter((module) => module.group === "stats" && module.hud),
-    ...sheet.modules.filter((module) => module.group === "stats" && !module.hud),
-  ];
-  const infoModules = sheet.modules.filter((module) => module.group === "trasfondo" && !module.hud);
+  const { moduleOrder } = arrangement.data;
+  const statsModules = areaModules(view.modules, "stats", moduleOrder);
+  // Las Primarias son el primer módulo de stats de la cabecera según el molde, aunque se lo mueva
+  const primaryId = areaModules(sheet.modules, "stats").find((module) => module.hud)?.id;
+  const infoModules = view.modules.filter((module) => module.group === "trasfondo" && !module.hud);
   const trasfondo =
     infoModules.length > 0 ? (
       <InfoTab
@@ -652,7 +694,7 @@ export function SheetScreen({
     stats:
       statsModules.length > 0 ? (
         <div className="flex flex-col gap-[26px]">
-          {statsModules.map((module, index) => (
+          {statsModules.map((module) => (
             <SheetModuleView
               key={module.id}
               module={module}
@@ -660,8 +702,8 @@ export function SheetScreen({
               context={context}
               foldIn={sheet.id}
               // Las Primarias son una sola; otro módulo de la cabecera (Atributos) va con su nombre
-              variant={!module.hud ? "meters" : index === 0 ? "primary" : "cards"}
-              basics={module.hud && index === 0 ? basics : undefined}
+              variant={!module.hud ? "meters" : module.id === primaryId ? "primary" : "cards"}
+              basics={module.id === primaryId ? basics : undefined}
             />
           ))}
         </div>
@@ -756,7 +798,8 @@ export function SheetScreen({
           Object.keys(pending).length > 0 ||
           itemChanges.saving ||
           abilityChanges.saving ||
-          miniChanges.saving
+          miniChanges.saving ||
+          arrangement.saving
             ? "yes"
             : "no"
         }
@@ -804,6 +847,18 @@ export function SheetScreen({
           {generalError}
         </p>
       )}
+      {arrangement.error && (
+        <p role="alert" className="text-wiki-danger text-sm">
+          {arrangement.error}
+        </p>
+      )}
+      {arranging && canEdit && (
+        <HiddenList
+          modules={view.hiddenModules}
+          fields={view.hiddenFields}
+          change={arrangement.change}
+        />
+      )}
       {minis && minisModule && <PinnedMinis worldSlug={worldSlug} cards={miniChanges.items} />}
       <SheetHud
         worldSlug={worldSlug}
@@ -811,7 +866,8 @@ export function SheetScreen({
         portrait={portrait}
         cover={cover}
         imagePicker={imagePicker}
-        modules={sheet.modules}
+        modules={view.modules}
+        allModules={sheet.modules}
         fieldsOf={fieldsOf}
         equipped={itemChanges.items.filter((item) => item.equipped)}
         context={context}

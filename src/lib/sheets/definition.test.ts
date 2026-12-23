@@ -60,6 +60,7 @@ describe("sheetDefinitionSchema", () => {
     expect(sheetDefinitionSchema.safeParse(withConfig({})).success).toBe(false);
     expect(sheetDefinitionSchema.safeParse(withConfig({ display: "torta" })).success).toBe(false);
     expect(sheetDefinitionSchema.safeParse(withConfig({ display: "pips" })).success).toBe(true);
+    expect(sheetDefinitionSchema.safeParse(withConfig({ display: "boxes" })).success).toBe(true);
   });
 
   test("rechaza un valor por defecto que no corresponde a su tipo", () => {

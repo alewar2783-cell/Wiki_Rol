@@ -1,3 +1,4 @@
+import { es } from "@/i18n/es";
 import type { EffectTarget } from "./effects";
 import type { SheetField } from "./variables";
 
@@ -155,11 +156,164 @@ export function abilityCategories(template: readonly string[], extra: readonly s
   return [...new Set([...template, ...extra])];
 }
 
-/** STUB A: las categorías y sus caminos («Magia / Fuego» ofrece también «Magia»). */
-export function categoryOptions(categories: string[]): { path: string; label: string }[] {
-  const paths = categories.flatMap((category) => {
-    const parts = category.split("/").map((part) => part.trim());
-    return parts.map((_, index) => parts.slice(0, index + 1).join(" / "));
-  });
-  return [...new Set(paths)].map((path) => ({ path, label: path }));
+// Categorías dentro de categorías: la categoría sigue siendo un texto, leído como un camino.
+
+export const CATEGORY_MAX_LENGTH = 40;
+export const CATEGORY_MAX_DEPTH = 3;
+const CATEGORY_SEPARATOR = " / ";
+const TO_LEARN = /^(.*\S)\s+por aprender$/i;
+
+const segmentsOf = (category: string) =>
+  category
+    .trim()
+    .split(/\s+\/\s+/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+
+/**
+ * El camino de una categoría, de hasta 3 niveles (lo que sobra queda en el último). «X por aprender»
+ * se lee como el subgrupo «Por aprender» de X, sin tocar lo guardado.
+ */
+export function categoryPath(category: string): string[] {
+  const parts = segmentsOf(category);
+  if (parts.length > CATEGORY_MAX_DEPTH) {
+    const rest = parts.splice(CATEGORY_MAX_DEPTH - 1);
+    parts.push(rest.join(CATEGORY_SEPARATOR));
+  }
+  const match = parts.length < CATEGORY_MAX_DEPTH ? TO_LEARN.exec(parts.at(-1) ?? "") : null;
+  if (match?.[1]) parts.splice(-1, 1, match[1], es.abilities.look.toLearn);
+  return parts;
 }
+
+/** «Invocaciones › Permanentes». */
+export function categoryLabel(category: string): string {
+  return categoryPath(category).join(" › ");
+}
+
+export type AbilityNode<T> = {
+  /** El camino con « / » (sirve de `root`); null en «sin categoría». */
+  path: string | null;
+  label: string | null;
+  abilities: T[];
+  children: AbilityNode<T>[];
+  /** Cuántas hay adentro, contando los subgrupos. */
+  count: number;
+};
+
+/** El nodo de un camino, creando los que falten en orden de aparición. */
+function nodeAt<T>(roots: AbilityNode<T>[], parts: readonly string[]): AbilityNode<T> | null {
+  let level = roots;
+  let node: AbilityNode<T> | null = null;
+  for (const [index, label] of parts.entries()) {
+    let next: AbilityNode<T> | undefined = level.find(
+      (other) => plain(other.label ?? "") === plain(label),
+    );
+    if (!next) {
+      const path: string[] = [...(node?.path ? [node.path] : parts.slice(0, index)), label];
+      next = {
+        path: path.join(CATEGORY_SEPARATOR),
+        label,
+        abilities: [],
+        children: [],
+        count: 0,
+      };
+      level.push(next);
+    }
+    node = next;
+    level = next.children;
+  }
+  return node;
+}
+
+/** Quita los grupos vacíos y suma lo de adentro. */
+function prune<T>(nodes: AbilityNode<T>[]): AbilityNode<T>[] {
+  return nodes.flatMap((node) => {
+    const children = prune(node.children);
+    const count = node.abilities.length + children.reduce((sum, child) => sum + child.count, 0);
+    return count > 0 ? [{ ...node, children, count }] : [];
+  });
+}
+
+/**
+ * El árbol de habilidades: el orden es el de las categorías de la ficha (luego las que aparecen
+ * solas y al final «sin categoría»). La búsqueda no deja grupos vacíos.
+ */
+export function abilityTree<T extends AbilitySummary>(
+  list: readonly T[],
+  categories: readonly string[],
+  query = "",
+): AbilityNode<T>[] {
+  const needle = plain(query.trim());
+  const shown = needle ? list.filter((ability) => plain(ability.name).includes(needle)) : list;
+  const roots: AbilityNode<T>[] = [];
+  for (const category of categories) nodeAt(roots, categoryPath(category));
+  const loose: T[] = [];
+  for (const ability of shown) {
+    const node = ability.category === null ? null : nodeAt(roots, categoryPath(ability.category));
+    if (node) node.abilities.push(ability);
+    else loose.push(ability);
+  }
+  const tree = prune(roots);
+  if (loose.length > 0) {
+    tree.push({ path: null, label: null, abilities: loose, children: [], count: loose.length });
+  }
+  return tree;
+}
+
+/** El grupo de un camino («Invocaciones» o «Invocaciones / Permanentes»), si tiene algo. */
+export function findAbilityNode<T>(
+  tree: readonly AbilityNode<T>[],
+  root: string,
+): AbilityNode<T> | null {
+  let level = tree;
+  let found: AbilityNode<T> | null = null;
+  for (const label of categoryPath(root)) {
+    found = level.find((node) => node.label !== null && plain(node.label) === plain(label)) ?? null;
+    if (!found) return null;
+    level = found.children;
+  }
+  return found;
+}
+
+/** Todos los caminos posibles, padres incluidos, cada uno seguido de lo suyo. */
+export function categoryOptions(categories: string[]): { path: string; label: string }[] {
+  const roots: AbilityNode<never>[] = [];
+  for (const category of categories) nodeAt(roots, categoryPath(category));
+  const walk = (nodes: AbilityNode<never>[]): { path: string; label: string }[] =>
+    nodes.flatMap((node) => [
+      { path: node.path ?? "", label: categoryLabel(node.path ?? "") },
+      ...walk(node.children),
+    ]);
+  return walk(roots);
+}
+
+/**
+ * Lo que se puede elegir como categoría de una habilidad: el valor es el texto ya guardado cuando
+ * existe (no se reescribe «X por aprender»); para un padre que solo es camino, el camino.
+ */
+export function categoryChoices(categories: string[]): { value: string; label: string }[] {
+  const key = (category: string) => plain(categoryPath(category).join(CATEGORY_SEPARATOR));
+  return categoryOptions(categories).flatMap(({ path, label }) => {
+    const stored = categories.filter((category) => key(category) === key(path));
+    return (stored.length > 0 ? stored : [path]).map((value) => ({ value, label }));
+  });
+}
+
+/** El texto de una categoría nueva, opcionalmente dentro de otra. */
+export function composeCategory(
+  parent: string,
+  name: string,
+): { ok: true; value: string } | { ok: false; reason: "empty" | "tooDeep" | "tooLong" } {
+  const own = segmentsOf(name);
+  if (own.length === 0) return { ok: false, reason: "empty" };
+  const above = parent ? categoryPath(parent) : [];
+  if (above.length + own.length > CATEGORY_MAX_DEPTH) return { ok: false, reason: "tooDeep" };
+  const value = [...above, ...own].join(CATEGORY_SEPARATOR);
+  return value.length > CATEGORY_MAX_LENGTH
+    ? { ok: false, reason: "tooLong" }
+    : { ok: true, value };
+}
+
+/** Con qué nombre se recuerda si el jugador comprimió (tarjetas) o abrió (lista) una habilidad. */
+export const abilityFoldKey = (id: string, list: boolean) =>
+  `${list ? "ability-row" : "ability"}:${id}`;

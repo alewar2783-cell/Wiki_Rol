@@ -1,4 +1,3 @@
-import { es } from "@/i18n/es";
 import { describe, expect, test } from "vitest";
 import {
   durationText,
@@ -65,16 +64,6 @@ describe("groupMinis", () => {
       card("A", { position: "a0" }),
     ]);
     expect(alive.map((one) => one.name)).toEqual(["C", "A", "B"]);
-  });
-});
-
-describe("es.minis.ended", () => {
-  test("una sola terminó", () => {
-    expect(es.minis.ended(["Lobo gris"])).toBe("Terminó: Lobo gris.");
-  });
-
-  test("varias terminaron", () => {
-    expect(es.minis.ended(["A", "B"])).toBe("Terminaron: A, B.");
   });
 });
 

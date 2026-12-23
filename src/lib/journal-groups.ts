@@ -2,10 +2,20 @@
 // suelto). Las etiquetas son palabras con # escritas en el título o en el texto («#importante»):
 // no se guardan aparte, así que nadie tiene que mantenerlas.
 
-export type JournalView = "none" | "day" | "session" | "tag";
-export const journalViews: readonly JournalView[] = ["none", "day", "session", "tag"];
+// «Por día» y «Por capítulo» son los días de la historia (journal-days), no la fecha real.
 
-export type Groupable = { id: string; day: string; session: string | null; tags: string[] };
+export type JournalView = "none" | "chapter" | "day" | "session" | "tag";
+export const journalViews: readonly JournalView[] = ["none", "chapter", "day", "session", "tag"];
+/** Las vistas que solo reparten secciones enteras. */
+export type SectionView = "none" | "session" | "tag";
+
+/** Lo guardado manda; sin nada válido, por capítulo si el diario tiene capítulos. */
+export function pickView(stored: string | null, hasChapters: boolean): JournalView {
+  if (journalViews.includes(stored as JournalView)) return stored as JournalView;
+  return hasChapters ? "chapter" : "none";
+}
+
+export type Groupable = { id: string; session: string | null; tags: string[] };
 export type Group<T> = { key: string; label: string | null; entries: T[] };
 
 /** Las etiquetas de un texto, sin tildes ni mayúsculas y sin repetir. */
@@ -16,11 +26,11 @@ export function extractTags(text: string): string[] {
   return [...new Set(found)].sort();
 }
 
-/** El día (año-mes-día) de una fecha, en hora local, para agrupar. */
-export function dayOf(iso: string): string {
-  const date = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+const dateFormat = new Intl.DateTimeFormat("es", { dateStyle: "long" });
+
+/** La fecha real de una sección, escrita en español («3 de enero de 2026»). */
+export function dateLabel(iso: string): string {
+  return dateFormat.format(new Date(iso));
 }
 
 /**
@@ -29,13 +39,12 @@ export function dayOf(iso: string): string {
  */
 export function groupEntries<T extends Groupable>(
   entries: readonly T[],
-  view: JournalView,
+  view: SectionView,
 ): Group<T>[] {
   if (view === "none") return [{ key: "all", label: null, entries: [...entries] }];
   const groups = new Map<string, Group<T>>();
   for (const entry of entries) {
-    const label =
-      view === "day" ? entry.day : view === "session" ? entry.session : (entry.tags[0] ?? null);
+    const label = view === "session" ? entry.session : (entry.tags[0] ?? null);
     const key = label ?? "";
     const group = groups.get(key) ?? { key, label, entries: [] };
     group.entries.push(entry);

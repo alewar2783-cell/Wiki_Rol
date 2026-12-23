@@ -265,6 +265,7 @@ async function SheetContent({
         isGm={isGm}
         viewAs={mine ? null : (viewAs?.id ?? null)}
         selected={typeof query.s === "string" ? query.s : null}
+        day={typeof query.d === "string" ? query.d : null}
         stamp={typeof query.n === "string" ? query.n : null}
       />
     ) : mine ? (

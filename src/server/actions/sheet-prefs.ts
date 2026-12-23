@@ -3,6 +3,8 @@
 import { z } from "zod";
 import { es } from "@/i18n/es";
 import { type CustomTab, customTabsSchema } from "@/lib/sheets/custom-tabs";
+import type { Json } from "@/lib/database.types";
+import { type Arrangement, readArrangement } from "@/lib/sheets/arrangement";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
 import { createSupabaseServerClient } from "@/server/supabase";
@@ -131,4 +133,39 @@ export async function trashTabPages(raw: z.input<typeof pagesInput>): Promise<bo
     ),
   );
   return done.every((one) => !one.error);
+}
+
+// El acomodo de la ficha (vistas, orden y lo que se oculta de la vista). Mismo permiso: dueño y GM.
+
+export type ArrangementOutcome =
+  { ok: true; arrangement: Arrangement } | { ok: false; error: string };
+
+export async function loadArrangement(raw: z.input<typeof input>): Promise<ArrangementOutcome> {
+  const parsed = input.safeParse(raw);
+  if (!parsed.success) return fail();
+  const world = await getWorldContext(parsed.data.worldSlug);
+  if (!world) return fail();
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("get_sheet_layout", {
+    p_sheet_id: parsed.data.sheetId,
+  });
+  if (error) return fail();
+  return { ok: true, arrangement: readArrangement(data) };
+}
+
+export async function saveArrangement(
+  raw: z.input<typeof input> & { arrangement: unknown },
+): Promise<ArrangementOutcome> {
+  const parsed = input.safeParse(raw);
+  if (!parsed.success) return fail();
+  const arrangement = readArrangement(raw.arrangement);
+  const world = await getWorldContext(parsed.data.worldSlug);
+  if (!world || (await getViewAs(world))) return fail();
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("set_sheet_layout", {
+    p_sheet_id: parsed.data.sheetId,
+    p_layout: arrangement as unknown as Json,
+  });
+  if (error) return fail();
+  return { ok: true, arrangement };
 }
