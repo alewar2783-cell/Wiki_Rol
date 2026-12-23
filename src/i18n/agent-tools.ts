@@ -27,6 +27,8 @@ export const esAgentTools = {
   rewards: "Recompensas",
   someone: "Alguien",
   undone: "deshecha",
+  /** T6d: la tiró el celular, no el servidor. */
+  offline: "sin conexión",
   equipped: "equipado",
   blank: "(vacío)",
   fieldRef: (key: string, kind: string) => `{clave ${key} · ${kind}}`,

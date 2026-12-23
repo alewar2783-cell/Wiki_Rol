@@ -1,7 +1,7 @@
 -- Tests pgTAP de las tiradas hechas sin internet (T6d, receive_offline_roll): la base comprueba la fórmula, los dados y la fecha,
 -- pone ella la marca, no repite un envío, y una privada no se le nota a nadie más.
 begin;
-select plan(33);
+select plan(34);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('11111111-1111-1111-1111-111111111111', 'gm@test.local', '{"full_name": "GM"}'),
@@ -116,6 +116,15 @@ select pg_temp.act_as('11111111-1111-1111-1111-111111111111');
 select is(pg_temp.log(), 'Tirada 1[all]!,Tirada 5[private]!,Tirada 6[private]!,Tirada 3[all]!', 'el GM las ve todas');
 select is((select public.get_session_report('ab000000-0000-0000-0000-000000000000') #>> '{rolls,0,offline}'), 'true',
   'y en el informe de la sesión también está la marca');
+
+-- La IA conectada (T10b) también lee la marca
+select pg_temp.as_admin();
+insert into public.agent_connections (world_id, user_id, client_id, name, scopes, expires_at) values
+  ('a0000000-0000-0000-0000-000000000000', '33333333-3333-3333-3333-333333333333', 'ia', 'Claude', '{read}', now() + interval '1 day');
+select pg_temp.act_as('33333333-3333-3333-3333-333333333333');
+select set_config('request.jwt.claims', (current_setting('request.jwt.claims')::jsonb || '{"client_id": "ia"}')::text, true);
+select is((select string_agg((r ->> 'label') || (r ->> 'offline'), ',') from jsonb_array_elements(public.ai_rolls() -> 'items') r),
+  'Tirada 3true,Tirada 1true', 'la IA del compañero lee la marca, y nada de las privadas');
 
 -- ── Ya no es del mundo ──────────────────────────────────────────────────
 select pg_temp.as_admin();

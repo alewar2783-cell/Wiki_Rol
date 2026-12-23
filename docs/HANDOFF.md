@@ -24,7 +24,7 @@ Actualizado el 2026-12-23 por Tamara. Para retomar en una sesión nueva, sin lee
 
 **T6c, segunda parte, en otro PR, que va después:** usar, agregar, editar y borrar habilidades sin internet. Sin migración.
 
-**T6d, programada, en su PR, que va después de los dos de la T6c:** tirar los dados sin internet. Lleva la migración `20261231220000`, que aplica Alejo antes de publicar. **Alejo tiene que confirmar el punto 4 de [«Qué cambia de lo decidido antes»](PLAN-SIN-INTERNET-2.md):** hay tiradas que no hizo el servidor, siempre marcadas «Sin conexión». Con esto termina la T6.
+**T6d, programada, en su PR, que va después del PR 183** (el que une T6a a T6c, T9 y T10a a T10c)**:** tirar los dados sin internet. Lleva la migración `20261231232500`, que aplica Alejo antes de publicar. **Alejo tiene que confirmar el punto 4 de [«Qué cambia de lo decidido antes»](PLAN-SIN-INTERNET-2.md):** hay tiradas que no hizo el servidor, siempre marcadas «Sin conexión». Con esto termina la T6.
 
 **Probar a mano:** la T4 y la T6a a T6d en un Android real, con una página larga, una ficha cargada y un capítulo compartido ([guía](guias/F12d-pwa.md)).
 

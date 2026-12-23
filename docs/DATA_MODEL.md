@@ -423,7 +423,7 @@ Sin `INSERT` ni `SELECT` para `authenticated`: se escribe con la RPC `roll_dice`
 Las hechas sin internet entran con `receive_offline_roll` (T6d), de a una y solo para el personaje propio: comprueba con `is_valid_roll` que
 la fórmula se lea y que los dados sean los que pide (mismas reglas que `engines/formula`), que la fecha no sea futura (perdona 5 minutos)
 ni de hace más de 30 días, y la guarda con su hora real en la sesión que había entonces, sin abrir ninguna. Una privada no deja aviso en
-`roll_events`.
+`roll_events`. La marca también la lee la IA de cada uno (`ai_rolls`).
 `roll_dice` apunta la tirada en la sesión en curso de la partida (`session_id`). `get_roll_log` devuelve el número y el título de la
 sesión de cada tirada y se pide por páginas (`p_before`). El GM borra tiradas con `clear_roll_log` (todo, una sesión o las de fuera
 de sesión; LOG-05).

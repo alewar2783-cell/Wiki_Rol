@@ -198,10 +198,21 @@ describe("herramientas", () => {
             modifiers: [],
             dice: [[15]],
           },
+          {
+            at: "2026-12-23T19:01:00+00:00",
+            who: "Tork",
+            expression: "1d20",
+            modifiers: [],
+            dice: [[20]],
+            offline: true,
+          },
         ],
       },
     );
-    expect(rolls).toBe("- 2026-12-23 19:04 Tork · Romper la puerta · 1d20 + 4 = **19**");
+    expect(rolls).toBe(
+      "- 2026-12-23 19:04 Tork · Romper la puerta · 1d20 + 4 = **19**\n" +
+        "- 2026-12-23 19:01 Tork · 1d20 = **20** · sin conexión",
+    );
   });
 
   it("en la ficha calcula las fórmulas, pero no las muestra ni nombra lo que está oculto", async () => {

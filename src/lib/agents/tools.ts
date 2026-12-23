@@ -218,6 +218,7 @@ const rollsText = (data: unknown) =>
       original_formula: null,
       modifiers: one.modifiers,
       dice: one.dice,
+      offline: one.offline === true,
     });
     return join(
       [
@@ -226,6 +227,7 @@ const rollsText = (data: unknown) =>
         str(one.text),
         roll.expression && `${roll.expression}${roll.result ? ` = **${roll.result.total}**` : ""}`,
         ...roll.modifiers,
+        roll.offline && t.offline,
         one.undone === true && t.undone,
       ],
       " · ",

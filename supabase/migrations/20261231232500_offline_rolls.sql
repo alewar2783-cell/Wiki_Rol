@@ -337,3 +337,21 @@ begin
         and a.at between v_from and v_to), '[]'));
 end;
 $$;
+
+-- La IA de cada uno (T10b) también lee la marca, para que no cuente una tirada sin conexión como si la hubiera hecho el servidor.
+-- Es la función de 20261231231000 con ese dato más.
+create or replace function public.ai_rolls()
+returns jsonb
+language sql
+volatile
+security invoker
+set search_path = ''
+as $$
+  select public.ai_slice((
+    select jsonb_agg(jsonb_build_object(
+             'at', r.created_at, 'who', case when r.by_gm then 'GM' else r.character_name end, 'label', r.source_label,
+             'expression', r.expression, 'modifiers', r.modifiers, 'dice', r.dice, 'kind', r.kind, 'text', r.message,
+             'undone', r.undone_at is not null, 'offline', r.offline) order by r.created_at desc, r.id)
+    from public.get_roll_log(public.ai_world_id(), null, 50) r
+    where not r.secret), 0);
+$$;
