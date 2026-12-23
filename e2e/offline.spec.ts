@@ -166,6 +166,10 @@ test("Leer sin internet: guarda lo visitado, no lo oculto, y no deja nada al cer
 
   // Modo avión: la página pedida se abre directo, como texto, y desde la lista se abren las demás
   await ana.context().setOffline(true);
+  // Por la dirección linda, la que muestra la barra (T11), y por la que lleva el código
+  await ana.goto("/w/eldoria/p/capitana-vesna");
+  await expect(ana.getByRole("heading", { name: "Capitana Vesna", level: 1 })).toBeVisible();
+  await expect(ana).toHaveTitle("Capitana Vesna · Sin conexión");
   await ana.goto(`/w/eldoria/p/${lamp}`);
   await expect(ana.getByRole("heading", { name: LAMP, level: 1 })).toBeVisible();
   await expect(ana.getByText(`Luz verde ${HTML}`)).toBeVisible();
@@ -177,11 +181,6 @@ test("Leer sin internet: guarda lo visitado, no lo oculto, y no deja nada al cer
   await expect(ana.getByRole("listitem")).toHaveCount(3);
   await ana.getByRole("button", { name: new RegExp(ISLE) }).click();
   await expect(ana.getByRole("heading", { name: ISLE, level: 1 })).toBeVisible();
-
-  // También por la dirección linda, la que muestra la barra (T11)
-  await ana.goto("/w/eldoria/p/capitana-vesna");
-  await expect(ana.getByRole("heading", { name: "Capitana Vesna", level: 1 })).toBeVisible();
-  await expect(ana).toHaveTitle("Capitana Vesna · Sin conexión");
 
   // Mientras tanto el GM oculta una y cambia otra: al volver la conexión, una desaparece y la otra se actualiza
   const hide = await client.from("pages").update({ visibility: "gm" }).eq("id", isle);
