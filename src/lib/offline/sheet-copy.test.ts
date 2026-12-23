@@ -76,7 +76,7 @@ const effects: SheetEffects = {
   temps: [],
 };
 const item = {
-  id: "SECRETO-id-objeto",
+  id: "objeto",
   sheetId: "ficha",
   name: "Espada",
   equipped: true,
@@ -85,7 +85,7 @@ const item = {
   types: [],
   rarity: null,
   grade: null,
-  slotKey: null,
+  slotKey: "SECRETO-espacio",
   slotCost: 1,
   description: "Filo mellado",
   pageId: null,
@@ -134,7 +134,8 @@ describe("buildSheetCopy", () => {
     const text = JSON.stringify(copy);
     expect(text).not.toContain("SECRETO");
     expect(text).not.toMatch(/hidden|Bendición|origen/);
-    expect(copy.items.map((one) => one.name)).toEqual(["Espada"]);
+    // Un espacio que no ve en su ficha se cambia con internet, sin decir cuál es
+    expect(copy.items).toMatchObject([{ name: "Espada", slot: null, fixed: ["slot_key"] }]);
     // Los dos que actúan, indistinguibles: el que ve y el anónimo
     expect(copy.effects.lines.map((one) => Object.keys(one))).toEqual([
       ["target", "step", "value"],

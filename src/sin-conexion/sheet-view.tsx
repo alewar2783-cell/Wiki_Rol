@@ -1,4 +1,4 @@
-import { type ReactNode, useMemo, useState } from "react";
+import { createContext, type ReactNode, use, useMemo, useState } from "react";
 import { offlineAppText } from "@/i18n/sin-conexion";
 import type {
   SheetCopy,
@@ -7,15 +7,25 @@ import type {
   SheetCopyModule,
   SheetCopyTabBlock,
 } from "@/lib/offline/own-copy";
+import { slotLabels } from "@/lib/offline/sheet-changes";
+import { typeLabels } from "@/lib/sheets/item-labels";
 import { Blocks, SavedPicture } from "./blocks";
+import { type SheetEditing, SheetChanges, useSheetEditing } from "./changing";
+import { canChange, FieldEditor } from "./field-editor";
+import { AddItem, ItemActions } from "./item-editor";
 import { sheetNumbers } from "./sheet-numbers";
 
 const t = offlineAppText.sheetView;
+const { change } = offlineAppText;
+const EditingContext = createContext<SheetEditing | null>(null);
+const useEditing = () => use(EditingContext)!;
 
 type Part = { name: string; body: ReactNode };
 
-/** Mi ficha, entera y solo para leer: resumen, habilidades, inventario, las pestañas propias y las notas. */
-export function SheetReader({ copy }: { copy: SheetCopy }) {
+/** Mi ficha, entera: resumen, habilidades, inventario, las pestañas propias y las notas. Los valores y los objetos se cambian. */
+export function SheetReader({ copy: saved }: { copy: SheetCopy }) {
+  const editing = useSheetEditing(saved);
+  const { copy } = editing;
   const show = useMemo(() => sheetNumbers(copy), [copy]);
   const [open, setOpen] = useState(0);
   const drawModule = (one: SheetCopyModule) => <Module key={one.id} module={one} show={show} />;
@@ -38,7 +48,19 @@ export function SheetReader({ copy }: { copy: SheetCopy }) {
     ...(copy.abilities.length > 0
       ? [{ name: t.abilities, body: <Abilities all={copy.abilities} order={copy.categories} /> }]
       : []),
-    ...(copy.items.length > 0 ? [{ name: t.items, body: <Items items={copy.items} /> }] : []),
+    ...(copy.items.length > 0 || editing.wish
+      ? [
+          {
+            name: t.items,
+            body: (
+              <>
+                <AddItem editing={editing} />
+                <Items items={copy.items} />
+              </>
+            ),
+          },
+        ]
+      : []),
     ...copy.tabs.map((tab) => ({
       name: tab.name,
       body: tab.blocks.map((block, index) => (
@@ -49,7 +71,8 @@ export function SheetReader({ copy }: { copy: SheetCopy }) {
   ];
   const shown = parts[open] ?? parts[0]!;
   return (
-    <>
+    <EditingContext value={editing}>
+      <SheetChanges copy={copy} rows={editing.rows} />
       <nav className="partes" aria-label={t.parts}>
         {parts.map((part, index) => (
           <button
@@ -63,7 +86,7 @@ export function SheetReader({ copy }: { copy: SheetCopy }) {
         ))}
       </nav>
       <section aria-label={shown.name}>{shown.body}</section>
-    </>
+    </EditingContext>
   );
 }
 
@@ -74,14 +97,39 @@ function Module({
   module: SheetCopyModule;
   show: (field: SheetCopyModule["fields"][number]) => string;
 }) {
+  const { wish, rows } = useEditing();
+  const [changing, setChanging] = useState(false);
+  const canEdit = wish !== null && module.fields.some(canChange);
   return (
     <section className="panel">
-      <h2>{module.label}</h2>
-      <dl className="campos">
+      <div className="titulo">
+        <h2>{module.label}</h2>
+        {canEdit && (
+          <button
+            type="button"
+            className="suave"
+            aria-pressed={changing}
+            aria-label={changing ? undefined : change.editThis(module.label)}
+            onClick={() => setChanging(!changing)}
+          >
+            {changing ? change.done : change.edit}
+          </button>
+        )}
+      </div>
+      <dl className={changing ? "campos cambiando" : "campos"}>
         {module.fields.map((field) => (
           <div key={field.key} className={field.kind === "text" ? "ancho" : undefined}>
-            <dt>{field.label}</dt>
-            <dd>{show(field)}</dd>
+            <dt>
+              {field.label}
+              {rows.some((row) => row.target === field.id) && ` · ${change.unsent}`}
+            </dt>
+            <dd>
+              {changing && wish && canChange(field) ? (
+                <FieldEditor field={field} wish={wish} />
+              ) : (
+                show(field)
+              )}
+            </dd>
           </div>
         ))}
       </dl>
@@ -145,25 +193,31 @@ function Abilities({ all, order }: { all: SheetCopyAbility[]; order: string[] })
   });
 }
 
-const Items = ({ items }: { items: SheetCopyItem[] }) =>
+function Items({ items }: { items: SheetCopyItem[] }) {
+  const editing = useEditing();
+  const { copy, rows } = editing;
+  const slots = useMemo(() => slotLabels(copy), [copy]);
   // Lo que lleva puesto, primero; el resto, en su orden
-  [...items]
+  return [...items]
     .sort((a, b) => Number(b.equipped) - Number(a.equipped))
-    .map((item, index) => (
+    .map((item) => (
       <Fold
-        key={index}
+        key={item.id}
         title={item.quantity === 1 ? item.name : `${item.name} × ${item.quantity}`}
         detail={joined([
-          item.equipped && (item.slot ? `${t.equipped}: ${item.slot}` : t.equipped),
-          ...item.typeLabels,
+          item.equipped && (item.slot ? `${t.equipped}: ${slots.get(item.slot)}` : t.equipped),
+          ...typeLabels(item, copy.itemOptions.graded),
           item.rarity,
           item.uses !== null && t.usesLeft(item.uses),
+          rows.some((row) => row.target === item.id) && change.unsent,
         ])}
       >
         {item.description && <p>{item.description}</p>}
         <Blocks blocks={item.notes} />
+        <ItemActions item={item} editing={editing} />
       </Fold>
     ));
+}
 
 function TabBlock({
   block,

@@ -4,8 +4,9 @@ import { emptyState, type OfflineState } from "./policy";
 import { REFUSED_EVERY_MS, sendUnsent } from "./send";
 import type { OfflineStore } from "./store";
 import { arrive } from "./sync";
+import type { SheetChange } from "./sheet-changes";
 import { keepUnsent, listUnsent, type Unsent } from "./unsent";
-import { memoryUnsent } from "./unsent.fixture";
+import { memoryRows, memoryUnsent } from "./unsent.fixture";
 
 const NOW = 1_800_000_000_000;
 const row = (id: string, over: Partial<Unsent> = {}): Unsent => ({
@@ -54,6 +55,7 @@ function device(
   const deps: Deps = {
     store,
     unsent,
+    changes: memoryRows<SheetChange>().store,
     now: () => NOW,
     shrink: async () => null,
     fetch: (async (_url: string, init: RequestInit) => {
@@ -118,7 +120,7 @@ describe("sendUnsent", () => {
     expect(one.left.size).toBe(1);
 
     // Entra Bruno en el mismo celular: lo guardado de Ana se borra; lo que no envió, no
-    await arrive("bruno", one.deps);
+    await arrive("bruno", undefined, one.deps);
     expect(one.state()).toBeNull();
     expect(one.left.get("a")?.text).toBe("Texto a");
   });

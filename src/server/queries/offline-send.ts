@@ -55,3 +55,23 @@ export async function receiveJournalSend(send: JournalSend): Promise<boolean> {
   if (REFUSED.test(error.code)) return false;
   throw new Error("offline.enviar", { cause: error });
 }
+
+export type ChangeResult = { id: string; result: "applied" | "changed" | "failed" };
+
+/**
+ * Aplica los cambios de una ficha hechos sin conexión (T6c), en orden y en una sola transacción: la base usa las mismas funciones
+ * que la web. Si ya no tiene acceso a la ficha, ninguno se pudo aplicar. Lanza si no se pudo averiguar.
+ */
+export async function receiveSheetChanges(
+  sheet: string,
+  changes: { id: string }[],
+): Promise<ChangeResult[]> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("receive_sheet_sends", {
+    p_sheet_id: sheet,
+    p_changes: changes as unknown as Json,
+  });
+  if (!error) return data as unknown as ChangeResult[];
+  if (REFUSED.test(error.code)) return changes.map(({ id }) => ({ id, result: "failed" }));
+  throw new Error("offline.cambios", { cause: error });
+}

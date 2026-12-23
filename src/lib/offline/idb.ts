@@ -29,3 +29,34 @@ export const table = <T>(store: IDBObjectStore): Table<T> => ({
   delete: (id) => done(store.delete(id)),
   clear: () => done(store.clear()),
 });
+
+/** Una base con una sola lista de filas: cada `run` es una transacción (en los tests, una versión en memoria). */
+export type RowStore<T> = {
+  run<R>(mode: "readonly" | "readwrite", work: (rows: Table<T>) => Promise<R>): Promise<R>;
+};
+export const rowStore = <T>(base: string, name: string): RowStore<T> => ({
+  async run(mode, work) {
+    const request = indexedDB.open(base, 1);
+    request.onupgradeneeded = () => request.result.createObjectStore(name, { keyPath: "id" });
+    const db = await done(request);
+    try {
+      const tx = db.transaction(name, mode);
+      const [result] = await Promise.all([work(table<T>(tx.objectStore(name))), finished(tx)]);
+      return result;
+    } finally {
+      db.close();
+    }
+  },
+});
+
+/** Toma un candado mientras dura `work`, también entre pestañas. `wait`: espera su turno; si no, null cuando está tomado. */
+export async function withLock<T>(
+  name: string,
+  wait: boolean,
+  work: () => Promise<T>,
+): Promise<T | null> {
+  // (un navegador sin candados sigue sin ellos)
+  const locks = globalThis.navigator?.locks;
+  if (!locks) return work();
+  return locks.request(name, { ifAvailable: !wait }, async (lock) => (lock ? work() : null));
+}

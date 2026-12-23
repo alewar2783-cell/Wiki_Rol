@@ -7,7 +7,8 @@ export const offlineText = {
   intro:
     "Elige qué guardar en este dispositivo para leerlo sin conexión. Solo se guarda lo que tú ves. Actívalo si no lo compartes.",
   sheet: "Mi ficha",
-  sheetHint: "Tus personajes, con su inventario, sus habilidades y sus notas.",
+  sheetHint:
+    "Tus personajes, con su inventario, sus habilidades y sus notas. Sin conexión puedes cambiar los valores y los objetos.",
   journal: "Mi diario",
   journalHint: "Todos los capítulos de tus diarios. Sin conexión puedes leerlos y escribir.",
   wiki: "Wiki",
@@ -33,7 +34,7 @@ export const offlineText = {
   usageText: (used: string, max: string) => `Texto: ${used} de ${max}`,
   usageImages: (used: string, max: string) => `Imágenes: ${used} de ${max}`,
   expires:
-    "Las copias se actualizan solas cuando usas la app con internet. Después de 7 días sin conexión dejan de mostrarse. Se borran al cerrar sesión. Lo que escribas y no se haya enviado no vence ni se borra solo.",
+    "Las copias se actualizan solas cuando usas la app con internet. Después de 7 días sin conexión dejan de mostrarse. Se borran al cerrar sesión. Lo que escribas o cambies y no se haya enviado no vence ni se borra solo.",
   /** La marca de un texto que también cambió en la web. */
   writtenOffline: (stamp: string) => `Escrito sin conexión, ${stamp}`,
   unsent: {
@@ -54,6 +55,33 @@ export const offlineText = {
     dismiss: "Cerrar",
     none: "En esta cuenta no hay nada para guardar sin internet.",
   },
+  changes: {
+    title: "Cambios de tu ficha",
+    intro:
+      "Los hiciste sin conexión. Los números se suman a lo que haya ahora en la ficha. Saca lo que no quieras y confirma.",
+    notice: (count: number) =>
+      count === 1
+        ? "Hiciste 1 cambio en tu ficha sin conexión. Falta confirmarlo."
+        : `Hiciste ${count} cambios en tu ficha sin conexión. Falta confirmarlos.`,
+    see: "Revisar",
+    loading: "Mirando cómo está tu ficha…",
+    noAnswer: "No se pudo consultar tu ficha. Revisa la conexión.",
+    retry: "Reintentar",
+    remove: "Sacar",
+    removeThis: (text: string) => `Sacar: ${text}`,
+    failed: "No se pudo aplicar",
+    sending: "No hubo respuesta. Se vuelve a intentar solo.",
+    clash: "También cambió en la web. ¿Con cuál te quedas?",
+    mine: (value: string) => `Lo tuyo: ${value}`,
+    web: (value: string) => `Lo de la web: ${value}`,
+    links: "Ahora tiene enlaces: para cambiarla, ábrela en tu ficha.",
+    apply: (count: number) =>
+      count === 0 ? "Listo" : count === 1 ? "Aplicar el cambio" : `Aplicar ${count} cambios`,
+    applying: "Aplicando…",
+    choose: "Elige con cuál te quedas para poder aplicar.",
+    applied: "Listo, tu ficha está al día.",
+    open: (name: string) => `Abrir la ficha de ${name}`,
+  },
   signOut: {
     title: "Falta enviar algo",
     left: (count: number) =>
@@ -61,7 +89,7 @@ export const offlineText = {
         ? "Queda 1 cosa sin enviar guardada en este celular."
         : `Quedan ${count} cosas sin enviar guardadas en este celular.`,
     explain:
-      "Si cierras sesión, se quedan acá y se envían cuando vuelvas a entrar con esta cuenta. No están cifradas: si el celular no es tuyo, bórralas.",
+      "Si cierras sesión, se quedan acá hasta que vuelvas a entrar con esta cuenta. No están cifradas: si el celular no es tuyo, bórralas.",
     keep: "Cerrar sesión y dejarlas",
     remove: "Borrarlas y cerrar sesión",
     stay: "No cerrar sesión",

@@ -3,13 +3,14 @@ import { offlineAppText as t } from "@/i18n/sin-conexion";
 import type { JournalChapterCopy } from "@/lib/offline/own-copy";
 import type { SavedCopy } from "@/lib/offline/store";
 import { Blocks, Facts } from "./blocks";
+import { LostChanges, useChangeCount } from "./changing";
 import { markOpened, type Saved } from "./data";
 import { type View, viewFor, wantsSomething } from "./paths";
 import { SheetReader } from "./sheet-view";
 import { ChapterText, JournalNotes, LostTexts, useUnsentCount } from "./writing";
 
 // La app sin conexión: Ficha, Diario y Wiki, con lo que esta persona eligió guardar (T6a). En el diario también se escribe
-// (T6b, writing.tsx); lo demás solo se lee.
+// (T6b, writing.tsx) y la ficha se cambia (T6c, changing.tsx); la wiki solo se lee.
 
 const dates = new Intl.DateTimeFormat("es", { dateStyle: "long", timeStyle: "short" });
 const days = new Intl.DateTimeFormat("es", { dateStyle: "long" });
@@ -108,7 +109,7 @@ const chapterDetail = (chapter: JournalChapterCopy) =>
 
 /** «Sin conexión» y cuántas cosas faltan enviar. */
 const Status = () => {
-  const count = useUnsentCount();
+  const count = useUnsentCount() + useChangeCount();
   return (
     <span className="nota">{count > 0 ? `${t.title} · ${t.write.count(count)}` : t.title}</span>
   );
@@ -183,6 +184,7 @@ function Home({
   ];
   const tab = tabs.find((one) => one === view.tab) ?? tabs[0];
   const count = useUnsentCount();
+  const changes = useChangeCount();
   const open = (next: (typeof tabs)[number]) =>
     go(next === "journal" ? { tab: next, id: null, chapter: null } : { tab: next, id: null });
   return (
@@ -191,11 +193,13 @@ function Home({
         <h1>{t.title}</h1>
         <p>{t.explain}</p>
         {count > 0 && <p className="faltan">{t.write.pending(count)}</p>}
+        {changes > 0 && <p className="faltan">{t.change.pending(changes)}</p>}
         {notSaved && <p>{t.notSaved}</p>}
         {!tab && <p>{t.nothing}</p>}
         <Retry />
       </div>
       <LostTexts journals={saved.journals.map((row) => row.copy)} />
+      <LostChanges sheets={saved.sheets.map((row) => row.copy)} />
       {tab && (
         <>
           <nav className="partes" aria-label={t.sections}>

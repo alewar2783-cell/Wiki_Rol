@@ -2054,10 +2054,13 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
     empty: "No hay cambios con esos filtros.",
     more: "Ver más antiguos",
     system: "Sistema",
-    vias: { web: "Web", ai: "IA", system: "Sistema", restore: "Restauración" } as Record<
-      string,
-      string
-    >,
+    vias: {
+      web: "Web",
+      ai: "IA",
+      system: "Sistema",
+      restore: "Restauración",
+      offline: "Sin conexión",
+    } as Record<string, string>,
     ops: { insert: "Creó", update: "Cambió", delete: "Borró" } as Record<string, string>,
     tables: {
       pages: "página",

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { OfflineAccount } from "@/components/offline/offline-account";
 import { OfflineScreen } from "@/components/offline/offline-screen";
+import { SheetChanges } from "@/components/offline/sheet-changes";
 import { UnsentList } from "@/components/offline/unsent-list";
 import { AppearanceApplier } from "@/components/profile/appearance";
 import { AppShell } from "@/components/shell/app-shell";
@@ -41,6 +42,7 @@ async function Options() {
       <>
         <AppearanceApplier />
         <OfflineAccount account={account} notice={false} />
+        <SheetChanges account={account} />
         <UnsentList account={account} empty={offlineText.unsent.none} />
       </>
     );
@@ -48,6 +50,7 @@ async function Options() {
     <>
       <AppearanceApplier />
       <OfflineAccount account={account} notice={false} />
+      <SheetChanges account={account} />
       <UnsentList account={account} />
       <OfflineScreen
         account={account}

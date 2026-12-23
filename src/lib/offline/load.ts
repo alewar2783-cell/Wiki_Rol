@@ -1,4 +1,4 @@
-import { DB_NAME, UNSENT_DB } from "./policy";
+import { CHANGES_DB, DB_NAME, UNSENT_DB } from "./policy";
 
 /** ¿Hay algo guardado en este dispositivo? Un navegador sin `databases` no lo puede saber: se supone que sí. */
 async function hasAny(names: readonly string[]): Promise<boolean> {
@@ -12,9 +12,10 @@ async function hasAny(names: readonly string[]): Promise<boolean> {
  * código en cada página. Null si no hay nada.
  */
 export const loadSync = async (): Promise<typeof import("./sync") | null> =>
-  (await hasAny([DB_NAME, UNSENT_DB])) ? import("./sync") : null;
+  (await hasAny([DB_NAME, UNSENT_DB, CHANGES_DB])) ? import("./sync") : null;
 
 /** Lo mismo para el aviso de lo que falta enviar, al cerrar sesión (T6b). */
 export const loadSignOut = async (): Promise<
   typeof import("@/components/offline/unsent-sign-out") | null
-> => ((await hasAny([UNSENT_DB])) ? import("@/components/offline/unsent-sign-out") : null);
+> =>
+  (await hasAny([UNSENT_DB, CHANGES_DB])) ? import("@/components/offline/unsent-sign-out") : null;

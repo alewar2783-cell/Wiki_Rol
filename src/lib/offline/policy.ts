@@ -18,6 +18,10 @@ export const UNSENT_DB = "wiki-sin-enviar";
 /** Se avisa en la ventana cuando se envió algo, o el servidor no lo aceptó (`detail`: cuántas de cada una). */
 export const UNSENT_EVENT = "wiki:sin-enviar";
 export type UnsentDetail = { sent: number; refused: number };
+/** Los cambios de la ficha hechos sin conexión (T6c), también en su propia base: ver sheet-changes.ts. */
+export const CHANGES_DB = "wiki-cambios-ficha";
+/** Se avisa en la ventana cuando el servidor contestó por alguno. */
+export const CHANGES_EVENT = "wiki:cambios-ficha";
 
 export const MAX_COPIES = 1000;
 export const MAX_BYTES = 20 * 1024 * 1024;
@@ -32,7 +36,7 @@ export const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 /** Una fecha más adelantada que esto es un reloj cambiado: la copia no vale. */
 const CLOCK_SLACK_MS = 24 * 60 * 60 * 1000;
 /** La forma de la copia de la ficha y del diario. Sube al cambiarla: la app sin conexión solo abre las de su forma. */
-export const OWN_FORMAT = 2;
+export const OWN_FORMAT = 3;
 
 export type SavedSection = { id: string; title: string; worldSlug: string; worldName: string };
 

@@ -16,6 +16,8 @@ import {
 } from "./policy";
 import { copyImages, type ReadingCopy } from "./reading-copy-shape";
 import { sendUnsent } from "./send";
+import { editChanges, listChanges, pendingChanges, withChangesLock } from "./sheet-changes";
+import { sendChanges } from "./sheet-send";
 import {
   type OfflineStore,
   type OwnKind,
@@ -363,8 +365,25 @@ function sheetImages(copy: SheetCopy): string[] {
 const journalImages = (copy: JournalCopy) =>
   [...copy.chapters].reverse().flatMap((chapter) => copyImages(chapter.blocks));
 
+/** Los cambios de la ficha que ya llegaron dejan de sumarse a la copia vieja: la nueva los trae (T6c). */
+const dropDone = (account: string, deps: Deps) =>
+  editChanges(account, pendingChanges, deps.changes);
+
 /** Baja la ficha o el diario, si cambiaron. */
-async function pullOwn(
+const pullOwn = (account: string, kind: OwnKind, now: number, deps: Deps) =>
+  kind === "journal"
+    ? pull(account, kind, now, deps)
+    : withChangesLock(async () => {
+        // Un cambio que quizá llegó y no se sabe: la ficha nueva ya podría traerlo, y se contaría dos veces
+        const rows = await listChanges(account, deps.changes);
+        if (rows.some((row) => row.state === "sending"))
+          return { outcome: "failed" as const, fits: true };
+        const result = await pull(account, kind, now, deps);
+        if (result.outcome === "ok" && rows.length > 0) await dropDone(account, deps);
+        return result;
+      });
+
+async function pull(
   account: string,
   kind: OwnKind,
   now: number,
@@ -489,6 +508,10 @@ async function syncAll(force: boolean, deps: Deps): Promise<boolean> {
   if (send.outcome === "stop") return true;
   const all = force || state.used || send.sent > 0;
   let complete = send.outcome === "ok";
+  // Los cambios de la ficha esperan a que el jugador los confirme; acá solo se repite lo confirmado sin respuesta (T6c)
+  const resent = await sendChanges(account, undefined, deps);
+  if (resent === "stop") return true;
+  if (resent === "failed") complete = false;
 
   if (state.sheet || state.journal) {
     if (all || Math.abs(now - state.ownAt) > OWN_EVERY_MS) {
@@ -670,9 +693,45 @@ export async function claimDevice(account: string, { store }: Deps = device): Pr
   else if (state?.closed) await change(account, store, (one) => ({ ...one, closed: false }));
 }
 
-/** Entró esta cuenta: se envía lo que escribió sin conexión, aunque ya no guarde nada acá, y se pone al día lo demás. */
-export async function arrive(account: string, deps: Deps = device): Promise<void> {
+/**
+ * Entró esta cuenta: se envía lo que escribió sin conexión, aunque ya no guarde nada acá, y se pone al día lo demás.
+ * `onChanges`: cuántos cambios de la ficha esperan que los confirme (T6c); se sabe antes de bajar nada.
+ */
+export async function arrive(
+  account: string,
+  onChanges: (count: number) => void = () => {},
+  deps: Deps = device,
+): Promise<void> {
   await claimDevice(account, deps);
   const { outcome, sent } = await sendUnsent(account, deps);
-  if (outcome !== "stop") await syncOffline(sent > 0, deps);
+  if (outcome === "stop") return;
+  if ((await sendChanges(account, undefined, deps)) === "stop") return;
+  onChanges(pendingChanges(await listChanges(account, deps.changes)).length);
+  await syncOffline(sent > 0, deps);
+  if (!(await readDevice(deps.store))?.sheet) await dropDone(account, deps);
+}
+
+/**
+ * Aplica los cambios de la ficha que el jugador confirmó, y recién después baja la ficha nueva (T6c). Sin la ficha guardada en
+ * este dispositivo no hay nada que bajar.
+ */
+export async function applyChanges(
+  account: string,
+  ids: ReadonlySet<string>,
+  deps: Deps = device,
+): Promise<"ok" | "failed" | "stop"> {
+  const sent = await sendChanges(account, ids, deps);
+  if (sent === "stop") return sent;
+  if ((await readDevice(deps.store))?.sheet) await pullOwn(account, "sheet", deps.now(), deps);
+  else await dropDone(account, deps);
+  return sent;
+}
+
+/** Las fichas como están ahora en la web, para mostrar qué cambió mientras tanto. Null si no se pudo preguntar. */
+export async function freshSheets(
+  account: string,
+  deps: Deps = device,
+): Promise<SheetCopy[] | null> {
+  const answer = await ask(OWN_URL.sheet, ownSchema, account, deps);
+  return answer.kind === "ok" ? (answer.data.copies as unknown as SheetCopy[]) : null;
 }

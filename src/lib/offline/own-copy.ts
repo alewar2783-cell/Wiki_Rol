@@ -18,10 +18,15 @@ type OwnBase = {
 
 /** Un campo de la ficha, sin resolver: los números se calculan en el dispositivo con el mismo motor (src/engines). */
 export type SheetCopyField = {
+  id: string;
   key: string;
   label: string;
   kind: SheetFieldKind;
   unit?: string;
+  /** Para cambiarlo sin conexión (T6c): de a cuánto, si es una moneda y si puede quedar bajo 0. */
+  step?: number;
+  coin?: true;
+  negative?: true;
   value: Record<string, unknown>;
   formula: string | null;
 };
@@ -32,16 +37,20 @@ export type SheetCopyModule = {
   fields: SheetCopyField[];
 };
 export type SheetCopyItem = {
+  id: string;
   name: string;
   equipped: boolean;
   quantity: number;
   uses: number | null;
-  /** Los tipos sin adornos (para las pestañas propias) y como se leen («Reliquia 3,5»). */
   types: string[];
-  typeLabels: string[];
   rarity: string | null;
+  grade: number | null;
+  /** Solo un espacio que ve en su ficha. */
   slot: string | null;
+  slotCost: number;
   description: string;
+  /** Lo que se cambia con internet: una descripción con enlaces, o un espacio que ya no está en su ficha. */
+  fixed?: ("description" | "slot_key")[];
   notes: CopyBlock[];
 };
 export type SheetCopyAbility = {
@@ -76,6 +85,8 @@ export type SheetCopy = OwnBase & {
   effects: { steps: EffectStep[]; lines: { target: string; step: string; value: number }[] };
   temps: string[];
   items: SheetCopyItem[];
+  /** Las listas del molde para elegir. */
+  itemOptions: { types: string[]; rarities: string[]; graded: string[] };
   categories: string[];
   abilities: SheetCopyAbility[];
   tabs: { name: string; blocks: SheetCopyTabBlock[] }[];

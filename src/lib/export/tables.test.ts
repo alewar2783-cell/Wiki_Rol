@@ -104,6 +104,7 @@ describe("tablas de exportación", () => {
         "notion_moves",
         "notion_imports",
         "journal_sends",
+        "sheet_sends",
       ].sort(),
     );
   });

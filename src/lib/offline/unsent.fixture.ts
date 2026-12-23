@@ -1,9 +1,10 @@
-import type { Unsent, UnsentStore } from "./unsent";
+import type { RowStore } from "./idb";
+import type { Unsent } from "./unsent";
 
-/** Lo que falta enviar, en memoria: el mismo contrato que `deviceUnsent` (solo para los tests). */
-export function memoryUnsent(initial: Unsent[] = []) {
+/** Una lista de filas en memoria: el mismo contrato que `rowStore` (solo para los tests). */
+export function memoryRows<T extends { id: string }>(initial: T[] = []) {
   const rows = new Map(initial.map((row) => [row.id, row]));
-  const store: UnsentStore = {
+  const store: RowStore<T> = {
     run: (_mode, work) =>
       work({
         all: async () => [...rows.values()],
@@ -15,3 +16,5 @@ export function memoryUnsent(initial: Unsent[] = []) {
   };
   return { store, rows };
 }
+
+export const memoryUnsent = (initial: Unsent[] = []) => memoryRows(initial);

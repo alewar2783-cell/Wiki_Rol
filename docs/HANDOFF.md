@@ -18,9 +18,11 @@ Actualizado el 2026-12-23 por Tamara. Para retomar en una sesión nueva, sin lee
 
 **T6a, programada, en su PR:** elegir qué guardar (mi ficha, mi diario, la wiki por secciones) y leerlo sin internet. Sin migración. Dónde está cada cosa: [STRUCTURE §3.6](STRUCTURE.md). 
 
-**T6b, programada, en su PR, que va después del de la T6a:** escribir el diario sin internet. Lleva la migración `20261231200000`, que aplica Alejo antes de publicar. Sigue la T6c.
+**T6b, programada, en su PR, que va después del de la T6a:** escribir el diario sin internet. Lleva la migración `20261231200000`, que aplica Alejo antes de publicar.
 
-**Probar a mano:** la T4, la T6a y la T6b en un Android real, con una página larga, una ficha cargada y un capítulo compartido ([guía](guias/F12d-pwa.md)).
+**T6c, primera parte, en su PR, que va después del de la T6b:** cambiar los valores y los objetos de la ficha sin internet, y confirmar la lista al volver. Lleva la migración `20261231210000`, que ya sirve para la segunda parte. Sigue la segunda, las habilidades, sin otra migración.
+
+**Probar a mano:** la T4, la T6a, la T6b y la T6c en un Android real, con una página larga, una ficha cargada y un capítulo compartido ([guía](guias/F12d-pwa.md)).
 
 **Reparto (Alejo, 2026-12-23):** Tamara toma todo lo pesado. Alejo carga datos en la base real, aplica migraciones y publica. Para Tamara, en este orden:
 

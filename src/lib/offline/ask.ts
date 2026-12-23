@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import { shrinkImage } from "./shrink-image";
+import { type ChangesStore, deviceChanges } from "./sheet-changes";
 import { deviceStore, type OfflineStore, wipe } from "./store";
 import { deviceUnsent, type UnsentStore } from "./unsent";
 
@@ -12,6 +13,8 @@ export type Deps = {
   shrink: (blob: Blob) => Promise<Blob | null>;
   /** Lo escrito sin conexión (T6b): está en otra base y nada de acá lo borra. */
   unsent: UnsentStore;
+  /** Los cambios de la ficha hechos sin conexión (T6c): tampoco. */
+  changes: ChangesStore;
 };
 export const device: Deps = {
   store: deviceStore,
@@ -19,6 +22,7 @@ export const device: Deps = {
   now: () => Date.now(),
   shrink: shrinkImage,
   unsent: deviceUnsent,
+  changes: deviceChanges,
 };
 
 /** Cómo terminó: `failed` = no se pudo averiguar (conviene reintentar); `stop` = se perdió la sesión o es otra cuenta. */

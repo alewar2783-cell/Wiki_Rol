@@ -60,6 +60,16 @@ Es lo único que no se puede automatizar, así que falta hacerlo una vez a mano:
 5. En modo avión escribí otra nota. Sin sacar el modo avión no se puede cerrar sesión; con la señal muy floja, al cerrarla tiene
    que avisar que queda algo sin enviar.
 
+**Cambiar la ficha (T6c), con una ficha que tenga vida, monedas y objetos:**
+
+1. Con **Mi ficha** prendida, modo avión. Abrí la ficha y tocá **Cambiar** en el módulo de la vida: en «de a» poné 5 y tocá «−».
+   Cambiá también un texto. En **Inventario**, agregá un objeto, equipalo y gastá uno de otro.
+2. Cerrá la app del todo y volvé a abrirla en modo avión: la ficha muestra los cambios, y arriba está la lista.
+3. Con el GM, desde otra computadora: curale 2 de vida, cambiá el mismo texto y ocultá otro campo que hayas tocado.
+4. Sacá el modo avión: **no se aplica nada solo**. Aparece un aviso con «Revisar». En la lista, el texto muestra los dos valores
+   para elegir. Al confirmar, la vida queda con los 5 menos y los 2 más, el objeto está una sola vez, y el campo oculto dice «No se
+   pudo aplicar», sin explicar por qué.
+
 ## Cambiar el ícono o los colores
 
 - Ícono: editá `src/lib/pwa/icon.tsx` (se dibuja con código; no hay imágenes que reemplazar).

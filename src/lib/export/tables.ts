@@ -119,6 +119,8 @@ export const EXCLUDED_TABLES: string[] = [
   "notion_imports",
   // Qué se recibió de lo escrito sin internet, para no guardarlo dos veces: el texto está en el diario, que sí se exporta
   "journal_sends",
+  // Lo mismo con los cambios de la ficha hechos sin internet: el resultado está en la ficha
+  "sheet_sends",
 ];
 
 export function exportFilterColumn(t: ExportTable): "world_id" | "id" {

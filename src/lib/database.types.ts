@@ -2795,6 +2795,31 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"sheet_sends": {
+                  Row: {
+                    "id": string,"made_id": string | null,"received_at": string,"user_id": string,"world_id": string
+                  }
+                  Insert: {
+                    "id": string,"made_id"?: string | null,"received_at"?: string,"user_id": string,"world_id": string
+                  }
+                  Update: {
+                    "id"?: string,"made_id"?: string | null,"received_at"?: string,"user_id"?: string,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sheet_sends_user_id_fkey"
+      columns: ["user_id"]
+      isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sheet_sends_world_id_fkey"
+      columns: ["world_id"]
+      isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"sheet_tab_pages": {
                   Row: {
                     "created_at": string,"page_id": string,"sheet_id": string
@@ -4186,6 +4211,9 @@ isOneToOne: false
                            },
 "receive_journal_send":
 { Args: { "p_block_id"?: string,"p_blocks": Json,"p_id": string,"p_mark": string,"p_page_id"?: string,"p_participation_id": string,"p_seen"?: string,"p_title": string,"p_written_at": string }; Returns: Json
+                           },
+"receive_sheet_sends":
+{ Args: { "p_changes": Json,"p_sheet_id": string }; Returns: Json
                            },
 "refresh_expansion":
 { Args: { "p_expansion_id": string }; Returns: undefined

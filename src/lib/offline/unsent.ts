@@ -1,4 +1,4 @@
-import { done, finished, table, type Table } from "./idb";
+import { rowStore, type RowStore, withLock } from "./idb";
 import { UNSENT_DB } from "./policy";
 
 // Lo escrito en el diario sin conexión y todavía sin enviar (T6b, NFR-04c). Vive en una base APARTE de las copias
@@ -42,25 +42,8 @@ export function stampOf(at: number): string {
   return `${date.getDate()}/${date.getMonth() + 1} ${two(date.getHours())}:${two(date.getMinutes())}`;
 }
 
-/** Como OfflineStore: cada `run` es una transacción (en los tests, una versión en memoria). */
-export type UnsentStore = {
-  run<T>(mode: "readonly" | "readwrite", work: (rows: Table<Unsent>) => Promise<T>): Promise<T>;
-};
-
-export const deviceUnsent: UnsentStore = {
-  async run(mode, work) {
-    const request = indexedDB.open(UNSENT_DB, 1);
-    request.onupgradeneeded = () => request.result.createObjectStore(STORE, { keyPath: "id" });
-    const db = await done(request);
-    try {
-      const tx = db.transaction(STORE, mode);
-      const [result] = await Promise.all([work(table(tx.objectStore(STORE))), finished(tx)]);
-      return result;
-    } finally {
-      db.close();
-    }
-  },
-};
+export type UnsentStore = RowStore<Unsent>;
+export const deviceUnsent: UnsentStore = rowStore(UNSENT_DB, STORE);
 
 /** Lo que esta cuenta escribió y falta enviar, en el orden en que lo escribió. */
 export const listUnsent = (account: string, store: UnsentStore = deviceUnsent): Promise<Unsent[]> =>
@@ -82,10 +65,6 @@ export const dropUnsent = (ids: readonly string[], store: UnsentStore = deviceUn
     for (const id of ids) await rows.delete(id);
   });
 
-/** Toma el candado mientras dura `work`. `wait`: espera su turno; si no, devuelve null cuando está tomado. */
-export async function withUnsentLock<T>(wait: boolean, work: () => Promise<T>): Promise<T | null> {
-  // (un navegador sin candados sigue sin ellos: lo peor es un envío a mitad de una frase)
-  const locks = globalThis.navigator?.locks;
-  if (!locks) return work();
-  return locks.request(LOCK, { ifAvailable: !wait }, async (lock) => (lock ? work() : null));
-}
+/** Con el candado de la lista. (Sin candados en el navegador, lo peor es un envío a mitad de una frase.) */
+export const withUnsentLock = <T>(wait: boolean, work: () => Promise<T>) =>
+  withLock(LOCK, wait, work);

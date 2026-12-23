@@ -13,15 +13,15 @@ import {
   type SheetEffects,
 } from "@/lib/sheets/effects";
 import { defaultEffectRecipe } from "@/lib/sheets/effect-steps";
-import { type SheetInventory, typeLabels } from "@/lib/sheets/inventory";
+import type { SheetInventory } from "@/lib/sheets/inventory";
 import type { SheetView } from "@/lib/sheets/variables";
 import type { VariableResult } from "@/engines/formula/variables";
 import type { SheetCopy, SheetCopyTabBlock } from "./own-copy";
 import { buildCopyContent, type CopyBlock, type CopySourceBlock } from "./reading-copy";
 
 // La copia de mi ficha (T6a, NFR-04c). Función pura: recibe lo que la base ya filtró para su dueño y pasa SOLO lo que hace
-// falta para leerla. Lo que no está escrito acá no viaja: ni ids de objetos o habilidades, ni la papelera, ni envíos, ni
-// compañeros, ni qué efecto está oculto.
+// falta para leerla y cambiarla (T6c). Lo que no está escrito acá no viaja: ni la papelera, ni envíos, ni compañeros, ni qué
+// efecto está oculto.
 
 /** El texto y las imágenes de una página propia. `variables`: las de la ficha, que sus notas pueden usar. */
 export function ownBlocks(
@@ -83,9 +83,7 @@ export function buildSheetCopy(input: {
   const { variables } = resolveSheetEffects(fields, input.locked, effects, items, abilities);
   const page = (id: string | null) =>
     ownBlocks((id ? input.pages.get(id) : undefined) ?? [], { variables });
-  const slotLabels = new Map(
-    fields.filter((field) => field.kind === "slot").map((field) => [field.key, field.label]),
-  );
+  const slots = new Set(fields.filter((field) => field.kind === "slot").map((field) => field.key));
   const moduleIds = new Set(sheet.modules.map((module) => module.id));
 
   const tabBlock = (block: CustomTab["blocks"][number]): SheetCopyTabBlock[] => {
@@ -138,10 +136,14 @@ export function buildSheetCopy(input: {
       fields: fields
         .filter((field) => field.moduleId === module.id)
         .map((field) => ({
+          id: field.id,
           key: field.key,
           label: field.label,
           kind: field.kind,
           ...(field.config.unit ? { unit: field.config.unit } : {}),
+          ...(field.config.step ? { step: field.config.step } : {}),
+          ...(field.config.coin_value !== undefined ? { coin: true as const } : {}),
+          ...(field.config.negative ? { negative: true as const } : {}),
           value: field.value,
           formula: field.formula,
         })),
@@ -154,18 +156,35 @@ export function buildSheetCopy(input: {
         .map(({ target, step, value }) => ({ target, step, value })),
     },
     temps: effects.temps.filter((temp) => temp.isActive).map((temp) => temp.name),
-    items: items.map((item) => ({
-      name: item.name,
-      equipped: item.equipped,
-      quantity: item.quantity,
-      uses: item.uses,
-      types: item.types,
-      typeLabels: typeLabels(item, inventory?.options.graded),
-      rarity: item.rarity,
-      slot: item.slotKey ? (slotLabels.get(item.slotKey) ?? null) : null,
-      description: withoutLinkMarks(item.description),
-      notes: page(item.pageId),
-    })),
+    items: items.map((item) => {
+      const description = withoutLinkMarks(item.description);
+      // Un espacio que no ve en su ficha (oculto o borrado) no viaja: solo que eso se cambia con internet
+      const slot = item.slotKey !== null && slots.has(item.slotKey) ? item.slotKey : null;
+      const fixed = [
+        ...(description !== item.description ? (["description"] as const) : []),
+        ...(slot !== item.slotKey ? (["slot_key"] as const) : []),
+      ];
+      return {
+        id: item.id,
+        name: item.name,
+        equipped: item.equipped,
+        quantity: item.quantity,
+        uses: item.uses,
+        types: item.types,
+        rarity: item.rarity,
+        grade: item.grade,
+        slot,
+        slotCost: item.slotCost,
+        description,
+        ...(fixed.length > 0 ? { fixed } : {}),
+        notes: page(item.pageId),
+      };
+    }),
+    itemOptions: {
+      types: inventory?.options.types ?? [],
+      rarities: inventory?.options.rarities ?? [],
+      graded: inventory?.options.graded ?? [],
+    },
     categories: [
       ...new Set([
         ...(input.abilities?.categories ?? []),

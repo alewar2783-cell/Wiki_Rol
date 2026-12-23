@@ -377,6 +377,15 @@ capítulo de cuando se escribió (el de esa sesión o el de las 12 h de antes) o
 Con párrafo, lo cambia si su `updated_at` es el que se vio; si no, deja el de la web y agrega el otro debajo, con la marca. Si
 el capítulo ya no está, va a uno nuevo. Todo lo que agrega nace `private`. Solo texto, títulos y listas, sin menciones.
 
+**`sheet_sends`** (T6c, NFR-04c): qué cambios de la ficha hechos sin internet ya se aplicaron. `user_id` + `id` (clave: el id lo
+elige el dispositivo), `world_id`, `made_id` (el objeto o la habilidad que creó, para que lo que se le cambió después lo nombre
+por el id del envío) y `received_at`. No guarda el cambio, nadie la lee ni la escribe directamente y no se exporta. La llena
+`receive_sheet_sends(ficha, cambios[])`, que recibe la lista en orden y responde por cada uno `applied`, `changed` (en la web
+dice otra cosa), `confirm` (usar esa habilidad dejaría algo bajo 0) o `failed`. No tiene reglas propias: cada cambio llama a la
+función que usa la web (`change_sheet_field`, `update_sheet_item`, `use_sheet_ability`…). Los números traen
+`delta` y se suman a lo que haya; lo demás trae `value` y `seen`. Uno que falla no frena a los demás, y uno repetido no se
+aplica de nuevo. En la auditoría todo queda en un lote con `via = 'offline'`.
+
 **Usar la ficha** (F5.5): el jugador cambia valores con `use_sheet_block(block, change)` (contador/barra `{value}`, casillas
 `{index, on}`), solo en la ficha de **su** participación y en bloques que ve. Un trigger en `blocks` deja un aviso en
 **`sheet_events`** (`world_id`, `page_id`, sin datos; en `supabase_realtime`; lo lee quien puede ver la página) cada vez que
