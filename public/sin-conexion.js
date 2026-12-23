@@ -275,11 +275,41 @@
   });
   root.addEventListener("popstate", show);
 
-  // Volvió internet: se abre la página de verdad, y la app comprueba si las copias siguen valiendo
+  // Volvió internet: se abre la página de verdad, y la app comprueba si las copias siguen valiendo. El aviso «online» puede
+  // llegar antes de que la red funcione y no se repite: primero se prueba, y si falla se vuelve a probar más tarde. Si no,
+  // la persona quedaría leyendo, con internet, una copia de algo que quizá ya no puede ver.
+  var RETRIES_MS = [3000, 20000, 60000]; // el último se repite
+  var timer;
+
+  function retryLater(attempt) {
+    root.clearTimeout(timer);
+    if (root.navigator.onLine === false) return; // sin red: ya va a avisar «online»
+    timer = root.setTimeout(
+      function () {
+        reconnect(attempt + 1);
+      },
+      RETRIES_MS[Math.min(attempt, RETRIES_MS.length - 1)],
+    );
+  }
+
+  function reconnect(attempt) {
+    root.clearTimeout(timer);
+    root
+      .fetch("/sin-conexion.html", { method: "HEAD", cache: "no-store" })
+      .then(function (response) {
+        if (!response.ok) return retryLater(attempt);
+        if (root.location.pathname === "/sin-conexion.html") root.location.replace("/");
+        else root.location.reload();
+      })
+      .catch(function () {
+        retryLater(attempt);
+      });
+  }
+
   root.addEventListener("online", function () {
-    if (root.location.pathname === "/sin-conexion.html") root.location.replace("/");
-    else root.location.reload();
+    reconnect(0);
   });
+  retryLater(0); // esta pantalla también aparece si el dispositivo cree tener red pero el pedido falló
 
   load()
     .catch(function () {
