@@ -14,17 +14,14 @@ const TORK_JOURNAL = "e1d00000-0000-4000-8000-000000000132"; // una sección de 
 const SECRET = `Zurcidora${run}`;
 const HTML = `<img src=x onerror="document.title='ejecutado'">`;
 
-async function gmClient(): Promise<SupabaseClient> {
+async function clientOf(email: string): Promise<SupabaseClient> {
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL) process.loadEnvFile(".env.local");
   const client = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
     { auth: { persistSession: false } },
   );
-  const { error } = await client.auth.signInWithPassword({
-    email: "gm@wiki.local",
-    password: PASSWORD,
-  });
+  const { error } = await client.auth.signInWithPassword({ email, password: PASSWORD });
   expect(error).toBeNull();
   return client;
 }
@@ -61,7 +58,7 @@ test("Leer sin internet: guarda lo visitado, no lo oculto, y no deja nada al cer
   browser,
 }) => {
   test.setTimeout(150_000);
-  const client = await gmClient();
+  const client = await clientOf("gm@wiki.local");
   const [lamp, isle, lampText] = [randomUUID(), randomUUID(), randomUUID()];
   const [LAMP, ISLE] = [`Faro ${run}`, `Isla ${run}`];
   const pages = await client.from("pages").insert([
@@ -109,20 +106,38 @@ test("Leer sin internet: guarda lo visitado, no lo oculto, y no deja nada al cer
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-checked", "true");
   await expect.poll(() => titles(ana)).toEqual([LAMP]);
-  for (const id of [isle, VESNA]) await ana.goto(`/w/eldoria/p/${id}`);
+  // Se espera cada una: irse de la página antes de que baje la copia corta la descarga
+  await ana.goto(`/w/eldoria/p/${isle}`);
+  await expect.poll(() => titles(ana)).toEqual([LAMP, ISLE].sort());
+  await ana.goto(`/w/eldoria/p/${VESNA}`);
   await expect.poll(() => titles(ana)).toEqual(["Capitana Vesna", LAMP, ISLE].sort());
   const { copies } = await stored(ana);
   expect(JSON.stringify(copies)).not.toMatch(/CANARIO-/);
-  console.log("bytes por copia:", copies.map((copy) => `${copy.title}=${copy.bytes}`).join(", "));
 
-  // Lo que no se copia responde igual que lo que no existe: oculta, carpeta, diario; y todo, para el GM
+  // Lo que no se copia responde igual que lo que no existe: oculta, carpeta, diario, ficha; y todo, para el GM
   const answer = async (page: Page, id: string) => {
     const response = await page.request.get(`/w/eldoria/copia/${id}`);
     return [response.status(), await response.text(), response.headers()["cache-control"]];
   };
   const missing = await answer(ana, randomUUID());
   expect(missing).toEqual([404, "", "private, no-store"]);
-  for (const id of [HIDDEN, FOLDER, TORK_JOURNAL]) expect(await answer(ana, id)).toEqual(missing);
+  // Una ficha que Ana sí ve: tampoco se copia
+  const anaClient = await clientOf("ana@wiki.local");
+  const sheets = await anaClient
+    .from("character_sheets")
+    .select("page_id")
+    .not("page_id", "is", null);
+  const seen = await anaClient
+    .from("pages")
+    .select("id")
+    .in(
+      "id",
+      (sheets.data ?? []).map((row) => row.page_id as string),
+    );
+  const sheetPage = seen.data?.[0]?.id as string;
+  expect(sheetPage).toBeTruthy();
+  for (const id of [HIDDEN, FOLDER, TORK_JOURNAL, sheetPage])
+    expect(await answer(ana, id)).toEqual(missing);
   const gm = await person(browser, "gm@wiki.local");
   expect(await answer(gm, lamp)).toEqual(missing);
 
@@ -176,7 +191,12 @@ test("Leer sin internet: guarda lo visitado, no lo oculto, y no deja nada al cer
     .update({ content: rich("Luz roja") })
     .eq("id", lampText);
   expect(change.error).toBeNull();
+  // Un aviso «online» antes de que la red ande no saca a nadie de lo que está leyendo
+  await ana.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect(ana.getByRole("heading", { name: ISLE, level: 1 })).toBeVisible();
   await ana.context().setOffline(false);
+  // El lector recarga la página real, que ahora está oculta: desde ese 404 también se borra la copia
+  await expect(ana.getByRole("heading", { name: "Página no encontrada" })).toBeVisible();
   await expect.poll(() => titles(ana)).toEqual(["Capitana Vesna", LAMP]);
   await expect.poll(async () => JSON.stringify(await stored(ana))).toContain("Luz roja");
 

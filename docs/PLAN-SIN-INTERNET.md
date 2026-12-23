@@ -17,7 +17,7 @@ Se guarda una copia de lectura y no la pantalla entera porque la pantalla depend
 | Pregunta | Propuesta |
 |---|---|
 | ¿Qué páginas se guardan? | Las de la wiki que esa persona visitó con la opción activada. Las fichas, el diario, los mapas y las mazmorras quedan afuera de la primera versión |
-| ¿Cuánto ocupan? | Tope de 200 páginas y 20 MB por dispositivo; al llegar se borran las que hace más que no se abren. Falta medir cuánto pesa una página real |
+| ¿Cuánto ocupan? | Tope de 200 páginas y 20 MB por dispositivo; al llegar se borran las que hace más que no se abren. Medido con el mundo de ejemplo: 1 KB la página de un personaje del ejemplo, 0,3 KB una de un párrafo. Falta medirlo con páginas largas de una campaña real |
 | ¿Qué pasa al cerrar sesión? | Se borra todo, igual que hoy el audio y los mapas guardados, y la opción vuelve a quedar apagada |
 | ¿Y si el celular es compartido? | Está apagado por defecto y solo vale para ese dispositivo. Si entra otra cuenta, se borra lo de la anterior antes de guardar nada |
 | ¿Y si la sesión vence sola, o echan a la persona del mundo? | Al volver la conexión, el servidor responde que ya no tiene acceso y se borran las copias |
