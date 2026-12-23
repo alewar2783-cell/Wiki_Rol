@@ -2333,6 +2333,7 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
       ai_proposal: (title: string) => `🤖 Tu IA propuso cambios en «${title}»`,
       ai_sheet_change: (title: string) => `🤖 La IA cambió «${title}»`,
       ai_change_undone: (title: string) => `El GM deshizo lo que cambió tu IA en «${title}»`,
+      newPage: "🤖 Tu IA propuso una página nueva",
     },
     settingsSection: "Avisos",
     notifyReveals: "Avisar a los jugadores cuando les revelas algo",

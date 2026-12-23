@@ -3429,6 +3429,9 @@ isOneToOne: false
 "ai_page_ref":
 { Args: { "p_page": Json,"p_titles": Json }; Returns: Json
                            },
+"ai_page_state":
+{ Args: { "p_page_id": string }; Returns: Json
+                           },
 "ai_page_titles":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -3449,6 +3452,9 @@ isOneToOne: false
 "ai_propose_sheet":
 { Args: { "p_data": Json,"p_sheet_id"?: string,"p_summary": string }; Returns: Json
                            },
+"ai_propose_wiki":
+{ Args: { "p_changes"?: Json,"p_page_id"?: string,"p_parent_id"?: string,"p_summary": string,"p_text"?: string,"p_title"?: string }; Returns: Json
+                           },
 "ai_quests":
 { Args: { "p_from"?: number }; Returns: Json
                            },
@@ -3461,6 +3467,9 @@ isOneToOne: false
 "ai_save_proposal":
 { Args: { "p_conn": Omit<Database["public"]['Tables']["agent_connections"]['Row'], Database["public"]['Tables']["agent_connections"]['ComputedFields']>,"p_notice_page_id": string,"p_ops": Json,"p_page_id": string,"p_participation_id": string,"p_seen": Json,"p_sheet_id": string,"p_summary": string,"p_target": string }; Returns: Json
                            },
+"ai_save_wiki_proposal":
+{ Args: { "p_changes": Json,"p_page_id": string,"p_parent_id": string,"p_summary": string,"p_text": string,"p_title": string }; Returns: Json
+                           },
 "ai_search":
 { Args: { "p_query": string }; Returns: Json
                            },
@@ -3470,8 +3479,16 @@ isOneToOne: false
 "ai_slice":
 { Args: { "p_from": number,"p_items": Json }; Returns: Json
                            },
+"ai_text_blocks":
+{ Args: { "p_text": string }; Returns: {
+              "content": Json,"n": number,"type": string
+            }[]
+                           },
 "ai_timelines":
 { Args: { "p_from"?: number,"p_timeline_id"?: string }; Returns: Json
+                           },
+"ai_wiki_target":
+{ Args: { "p_page_id"?: string }; Returns: boolean
                            },
 "ai_world_id":
 { Args: Record<PropertyKey, never>; Returns: string
@@ -3703,6 +3720,9 @@ isOneToOne: false
 { Args: { "p_expression": string }; Returns: {
               "count": number,"ord": number,"sides": number
             }[]
+                           },
+"directs_world":
+{ Args: { "p_world_id": string }; Returns: boolean
                            },
 "discard_template_draft":
 { Args: { "p_page_id": string }; Returns: undefined
@@ -4609,6 +4629,9 @@ isOneToOne: false
                            },
 "reveal_expansion_pages":
 { Args: { "p_expansion_id": string }; Returns: number
+                           },
+"review_ai_page":
+{ Args: { "p_page_id": string }; Returns: undefined
                            },
 "rich_plain_text":
 { Args: { "p_node": Json,"p_resolve"?: boolean,"p_world_id": string }; Returns: string

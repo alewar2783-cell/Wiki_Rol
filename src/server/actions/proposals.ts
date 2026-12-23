@@ -65,3 +65,13 @@ export async function verifyAiChange(formData: FormData): Promise<void> {
     supabase.rpc("verify_ai_change", { p_id: id }),
   );
 }
+
+/** «Ya lo revisé» en una página que escribió la IA: saca la marca y se queda en la página. No le muestra nada a nadie. */
+export async function reviewAiPage(formData: FormData): Promise<void> {
+  const parsed = input.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return;
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("review_ai_page", { p_page_id: parsed.data.id });
+  if (error) console.error("reviewAiPage", error.code);
+  revalidatePath(`/w/${parsed.data.slug}`, "layout");
+}

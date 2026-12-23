@@ -44,7 +44,7 @@ describe("answerMcp", () => {
     const answer = (await ask("tools/list")) as {
       result: { tools: { name: string; annotations: object }[] };
     };
-    expect(answer.result.tools).toHaveLength(12);
+    expect(answer.result.tools).toHaveLength(13);
     for (const tool of answer.result.tools) {
       expect(tool.annotations, tool.name).toMatchObject(
         tool.name.startsWith("proponer_")
@@ -291,6 +291,30 @@ describe("proponer", () => {
       p_page_id: ID,
       p_changes: [{ parrafo: "a1", texto: "" }],
     });
+  });
+  it("en la wiki: una página nueva o cambios en una que ya está, y nunca quién la ve", async () => {
+    const nueva = await call(
+      "proponer_en_la_wiki",
+      { resumen: "Una taberna", titulo: "La taberna", texto: "## Sala", adentro_de: ID },
+      { id: ID, pending: 1 },
+    );
+    expect(nueva.db.mock.calls).toEqual([
+      [
+        "ai_propose_wiki",
+        {
+          p_summary: "Una taberna",
+          p_text: "## Sala",
+          p_page_id: null,
+          p_title: "La taberna",
+          p_changes: [],
+          p_parent_id: ID,
+        },
+      ],
+    ]);
+    const mostrar = { resumen: "x", pagina: ID, texto: "y", visibilidad: "all" };
+    expect(
+      await ask("tools/call", { name: "proponer_en_la_wiki", arguments: mostrar }),
+    ).toMatchObject({ error: { code: -32602 } });
   });
   it("si la base no la guardó, le dice qué corregir", async () => {
     const answer = await call(

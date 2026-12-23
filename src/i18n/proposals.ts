@@ -18,6 +18,7 @@ export const esProposals = {
   reject: "No aprobar nada",
   privacy: {
     sheet: "Al aprobar, quien dirige recibe un aviso y puede deshacerlo.",
+    wiki: "Lo nuevo queda oculto: lo ves solo vos hasta que lo muestres. Un cambio en un párrafo lo sigue viendo quien ya lo veía. Desde el historial de la página podés volver atrás.",
     journal:
       "Lo nuevo queda privado, como todo tu diario: lo ven solo vos y quien dirige, que no recibe ningún aviso.",
   },
@@ -26,6 +27,17 @@ export const esProposals = {
   notes: "Notas nuevas",
   newField: "Campo nuevo",
   newItem: "Objeto nuevo",
+  playersRead:
+    "Esto lo van a leer los jugadores: la página está a la vista. Fijate que no cuente ningún secreto.",
+  newPage: (title: string) => `Página nueva: ${title}`,
+  newPageTitle: "Página nueva",
+  inside: (folder: string) => `Va adentro de «${folder}».`,
+  titleTaken: "Ya hay una página con ese nombre.",
+  namesHidden: (names: string) =>
+    `Cuidado: nombra «${names}», que no ven todos los jugadores. Si lo aprobás, lo van a leer.`,
+  hiddenParagraph: "Este párrafo está oculto, y sigue así.",
+  bornHidden: "Nace oculto: los jugadores no lo ven.",
+  appendPage: "Texto nuevo, al final de la página",
   newChapter: (title: string) => `Capítulo nuevo: ${title}`,
   append: "Texto nuevo, al final del capítulo",
   paragraph: (n: number) => `Párrafo ${n}`,
@@ -36,6 +48,7 @@ export const esProposals = {
       "Cambió desde que se propuso: no se puede aprobar. Pedile a tu IA que lo mire de nuevo.",
     same: "Ya está así.",
     gone: "Ya no se puede aplicar.",
+    nested: "Tiene algo adentro: no se puede borrar desde acá.",
   },
   shared: "Este párrafo está compartido: también lo van a leer las personas que lo ven hoy.",
   formatted: "Pierde el formato y los enlaces que tiene.",
@@ -50,10 +63,17 @@ export const esProposals = {
   undo: "Deshacer",
   undoWait: "Para deshacerla, primero deshacé los cambios más nuevos de esa ficha.",
   gm: {
+    pendingIntro:
+      "Tu IA no cambia nada sola, ni muestra nada a los jugadores. Marcá lo que querés y aprobalo.",
     title: "Cambios de la IA en las fichas",
     intro: "Los propuso la IA de un jugador, y esa persona los aprobó.",
     verify: "Marcar como visto",
     unavailable: "El detalle ya no está guardado. Se puede ver en la auditoría.",
+  },
+  mark: {
+    tag: "🤖 Escrito por la IA",
+    body: "Hay texto de tu IA sin revisar. Nació oculto para los jugadores.",
+    done: "Ya lo revisé",
   },
   results: {
     approved: "Listo: se aplicó lo que marcaste.",

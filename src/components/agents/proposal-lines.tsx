@@ -20,7 +20,7 @@ export function ProposalLines({
                 type="checkbox"
                 name="pick"
                 value={line.pick}
-                defaultChecked={!line.blocked}
+                defaultChecked={!line.blocked && !line.risky}
                 disabled={!!line.blocked}
                 className="mt-0.5 size-5 shrink-0"
               />
