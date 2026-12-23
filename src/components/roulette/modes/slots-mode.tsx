@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import type { Outcome, Rank } from "@/lib/roulette";
-import { es } from "@/i18n/es";
+import { esRoulette } from "@/i18n/roulette";
 import { motionFactor, type ModeProps } from "./types";
 
-const words = es.roulette;
+const words = esRoulette;
 
 type Cell = { text: string; rank?: Rank };
 

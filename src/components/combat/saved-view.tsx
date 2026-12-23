@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { BookBookmarkIcon } from "@/components/icons/book-bookmark";
-import { es } from "@/i18n/es";
+import { esCombat } from "@/i18n/combat";
 import type { SavedFight } from "@/lib/combat/saved-fights";
 import { buttonClass, panelClass } from "./sim-ui";
 
@@ -17,7 +17,7 @@ const dateFormat = new Intl.DateTimeFormat("es", { dateStyle: "medium" });
 
 /** Las peleas guardadas en este navegador: abrirlas, volver a correrlas o borrarlas. */
 export function SavedView({ saved, onOpen, onReplay, onRemove }: SavedViewProps) {
-  const t = es.combat.saved;
+  const t = esCombat.saved;
   // Borrar pide un segundo clic
   const [confirming, setConfirming] = useState<string | null>(null);
   return (

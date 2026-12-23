@@ -9,7 +9,7 @@ import { EyeSlashIcon } from "@/components/icons/eye-slash";
 import { FlagIcon } from "@/components/icons/flag";
 import { XIcon } from "@/components/icons/x";
 import { IconButton } from "@/components/shell/ui";
-import { es } from "@/i18n/es";
+import { esLiveCombat } from "@/i18n/live-combat";
 import {
   activeEffects,
   get,
@@ -26,7 +26,7 @@ import type { Fight, Fighter } from "@/lib/live-combat/types";
 import { Avatar, Bar, list, Note, SectionTitle } from "./parts";
 import type { Commit } from "./use-live-combat";
 
-const { desk: t, did } = es.liveCombat;
+const { desk: t, did } = esLiveCombat;
 
 export type OpenMenu =
   | { kind: "fighter"; id: string; anchor: HTMLElement }

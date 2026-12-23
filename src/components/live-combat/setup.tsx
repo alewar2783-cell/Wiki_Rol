@@ -10,7 +10,7 @@ import { InfoIcon } from "@/components/icons/info";
 import { PlusIcon } from "@/components/icons/plus";
 import { SwordIcon } from "@/components/icons/sword";
 import { IconButton } from "@/components/shell/ui";
-import { es } from "@/i18n/es";
+import { esLiveCombat } from "@/i18n/live-combat";
 import type { FighterInput } from "@/lib/live-combat/fight";
 import { lower } from "@/lib/live-combat/fight";
 import { MAX_FIGHTERS } from "@/lib/live-combat/schema";
@@ -18,8 +18,8 @@ import type { CombatDesk } from "@/server/queries/live-combat";
 import { Catalog, type Incoming } from "./catalog";
 import { Avatar, Count, list, Note } from "./parts";
 
-const t = es.liveCombat.setup;
-const rt = es.liveCombat.room;
+const t = esLiveCombat.setup;
+const rt = esLiveCombat.room;
 type Enemy = Incoming & { key: string; hidden: boolean };
 
 /** Armar la pelea: quiénes van del grupo y contra quiénes. */
@@ -208,8 +208,8 @@ export function Setup({
                     icon={hidden ? EyeSlashIcon : EyeIcon}
                     label={
                       hidden
-                        ? es.liveCombat.desk.showTo(fighter.name)
-                        : es.liveCombat.desk.hideFrom(fighter.name)
+                        ? esLiveCombat.desk.showTo(fighter.name)
+                        : esLiveCombat.desk.hideFrom(fighter.name)
                     }
                     onClick={() => hide(key)}
                     className={hidden ? "text-wiki-gm! bg-wiki-gm-tint" : ""}
@@ -241,7 +241,7 @@ export function Setup({
         ) : (
           past.last && (
             <p className="text-wiki-muted pane-md:block hidden min-w-0 flex-1 truncate text-sm">
-              {t.last(list(past.last.enemies), es.liveCombat.count.rounds(past.last.rounds))}
+              {t.last(list(past.last.enemies), esLiveCombat.count.rounds(past.last.rounds))}
             </p>
           )
         )}

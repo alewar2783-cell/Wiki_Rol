@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { es } from "@/i18n/es";
+import { esNotionImport } from "@/i18n/notion-import";
 import { blocksText, descendants, titlesOf } from "./text";
 import type { ImportPlan, PageDraft } from "./types";
 
@@ -37,7 +37,7 @@ export function buildMapFile(plan: ImportPlan): string {
   };
   const file = {
     formato: MAP_FORMAT,
-    instrucciones: es.notionImport.map.instructions,
+    instrucciones: esNotionImport.map.instructions,
     paginas: plan.pages
       .filter((p) => !plan.tables.some((t) => t.path === p.key))
       .map((page) => ({
@@ -89,7 +89,7 @@ const fail = (error: string): MapResult => ({ ok: false, error });
 
 /** Lee lo que contestó la IA. Todo error dice qué falló en palabras simples; nada se guarda si algo no cuadra. */
 export function parseMapAnswer(text: string, plan: ImportPlan): MapResult {
-  const t = es.notionImport.map.errors;
+  const t = esNotionImport.map.errors;
   if (text.trim() === "") return fail(t.empty);
   let json: unknown;
   try {

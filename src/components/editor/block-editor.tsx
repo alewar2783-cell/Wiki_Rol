@@ -22,10 +22,11 @@ import {
 } from "react";
 import { usePathname } from "@/components/panels/panel-context";
 import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import { type CatalogItem, filterCatalog } from "@/lib/blocks/catalog";
 import { changedBlockIds, diffOps, HISTORY_LIMIT } from "@/lib/blocks/history";
 import { queueOp } from "@/lib/blocks/op-queue";
-import { docOf, plainText } from "@/lib/blocks/rich-text";
+import { docOf, plainText } from "@/lib/blocks/plain-text";
 import { newTable, tableOf, tableToContent } from "@/lib/blocks/table";
 import type { BlockOp, BlockType } from "@/lib/blocks/schema";
 import {
@@ -1341,7 +1342,7 @@ export function BlockEditor({
           <div className="flex flex-col gap-2">
             <select
               value={dungeonId}
-              aria-label={es.dungeons.embedPick}
+              aria-label={esDungeons.embedPick}
               onChange={(event) => {
                 record("structure");
                 updateBlock(
@@ -1352,7 +1353,7 @@ export function BlockEditor({
               }}
               className="border-wiki-border bg-wiki-bg rounded-wiki self-start border px-2 py-1 text-sm"
             >
-              <option value="">{es.dungeons.embedPick}</option>
+              <option value="">{esDungeons.embedPick}</option>
               {dungeons.map((dungeon) => (
                 <option key={dungeon.id} value={dungeon.id}>
                   {dungeon.name}

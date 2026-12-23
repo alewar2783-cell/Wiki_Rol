@@ -64,8 +64,10 @@ export function useAudioUpload(worldId: string) {
         setError(ticket.error);
         return null;
       }
-      const { error: uploadError } = await getSupabaseBrowserClient()
-        .storage.from(BUCKET)
+      const { error: uploadError } = await (
+        await getSupabaseBrowserClient()
+      ).storage
+        .from(BUCKET)
         .uploadToSignedUrl(ticket.path, ticket.token, file, {
           contentType: ticket.mime,
           cacheControl: ONE_YEAR_SECONDS,

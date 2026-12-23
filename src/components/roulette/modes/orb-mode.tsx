@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { RANKS, rankIndex } from "@/lib/roulette";
-import { es } from "@/i18n/es";
+import { esRoulette } from "@/i18n/roulette";
 import { starPath, starScene, starSparks, type StarScene } from "./orb-star";
 import { motionFactor, type ModeProps } from "./types";
 
-const words = es.roulette;
+const words = esRoulette;
 
 const STEP_MS = 1000; // si no se toca, el orbe sube solo de color
 const HOLD_MS = 750; // pausa en el color final antes de salir disparado

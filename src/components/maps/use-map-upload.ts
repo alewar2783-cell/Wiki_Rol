@@ -58,7 +58,7 @@ export function useMapUpload(worldId: string) {
         return null;
       }
 
-      const bucket = getSupabaseBrowserClient().storage.from(BUCKET);
+      const bucket = (await getSupabaseBrowserClient()).storage.from(BUCKET);
       const sent = await bucket.uploadToSignedUrl(ticket.path, ticket.token, image.blob, {
         contentType: MIME,
         cacheControl: ONE_YEAR_SECONDS,

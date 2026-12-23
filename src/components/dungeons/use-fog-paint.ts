@@ -2,7 +2,7 @@
 
 import { useRouter } from "@/components/panels/panel-context";
 import { type PointerEvent, useEffect, useRef, useState } from "react";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import { cellFromPoint } from "@/lib/dungeons/editor";
 import {
   canUndoPaint,
@@ -121,7 +121,7 @@ export function useFogPaint({
         try {
           result = await saveDungeonFog({ worldSlug, floorId: id, cells });
         } catch {
-          result = { ok: false, error: es.dungeons.errors.failed };
+          result = { ok: false, error: esDungeons.errors.failed };
         }
         const apply = result.ok ? saveSucceeded : saveFailed;
         setEdits((now) => (now[id] ? { ...now, [id]: apply(now[id]) } : now));
@@ -187,7 +187,7 @@ export function useFogPaint({
 
   const clear = () => {
     if (live.current || !hasPaint(edit)) return;
-    if (!window.confirm(es.dungeons.play.paint.clearConfirm)) return;
+    if (!window.confirm(esDungeons.play.paint.clearConfirm)) return;
     setEdit(floorId, clearPaint);
   };
 

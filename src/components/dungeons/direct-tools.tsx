@@ -1,5 +1,5 @@
 import { ArrowUUpLeftIcon } from "@/components/icons/arrow-u-up-left";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import type { useDirectMode } from "./use-direct-mode";
 import { FogToolbarView } from "./fog-toolbar";
 import { PlayToolsView } from "./play-toolbar";
@@ -26,7 +26,7 @@ export function DirectToolsView({
         className="border-wiki-border bg-wiki-panel hover:bg-wiki-canvas rounded-wiki inline-flex max-w-full items-center gap-1 border px-3 py-1 text-sm disabled:opacity-40 max-md:min-h-11"
       >
         <ArrowUUpLeftIcon size={14} aria-hidden className="shrink-0" />
-        <span className="truncate">{es.dungeons.play.undo.button(playRun.undoLabel)}</span>
+        <span className="truncate">{esDungeons.play.undo.button(playRun.undoLabel)}</span>
       </button>
       {tools && <PlayToolsView tool={direct.directTool} onTool={playTools.setTool} />}
       {direct.paintActive && (

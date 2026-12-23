@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { PropertyAudio } from "@/components/audio/property-audio";
 import { es } from "@/i18n/es";
-import { HIDDEN_LABEL } from "@/lib/blocks/rich-text";
+import { HIDDEN_LABEL } from "@/lib/hidden-label";
 import { relatedPages, valueText } from "@/lib/infobox/values";
 import type { ImageInfo } from "@/server/queries/assets";
 import type { Infobox, InfoboxProperty } from "@/server/queries/infobox";

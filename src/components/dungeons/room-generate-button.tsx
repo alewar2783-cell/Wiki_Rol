@@ -1,7 +1,7 @@
 import { DiceFiveIcon } from "@/components/icons/dice-five";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 
-const t = es.dungeons.roomForm;
+const t = esDungeons.roomForm;
 
 // El botón «Generar contenido» de la ficha de una sala en modo edición (vista pura). Queda desactivado mientras
 // la acción trabaja; la confirmación y la llamada las hace la ficha.

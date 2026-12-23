@@ -5,6 +5,8 @@ import { Suspense } from "react";
 import { z } from "zod";
 import { ImportScreen } from "@/components/character-sheet/import/import-screen";
 import { es } from "@/i18n/es";
+import { esNotionImport } from "@/i18n/notion-import";
+import { esSheetImport } from "@/i18n/sheet-import";
 import { importTargets } from "@/lib/sheets/import/build-file";
 import { sheetPath } from "@/lib/sheet-path";
 import { listNotionImports } from "@/server/actions/notion-import";
@@ -15,7 +17,7 @@ import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
 import { createSupabaseServerClient } from "@/server/supabase";
 
-export const metadata: Metadata = { title: `${es.sheetImport.title} — ${es.app.name}` };
+export const metadata: Metadata = { title: `${esSheetImport.title} — ${es.app.name}` };
 
 // Importar lo que devolvió la IA: la dueña o el dueño de una ficha de personaje; o el GM, mientras el
 // personaje no tenga jugador. Un compañero y «Ver como…» ven lo mismo que si la página no existiera.
@@ -70,13 +72,13 @@ async function ImportContent({
         href={sheetPath(world.slug, sheetId)}
         className="text-wiki-link text-sm hover:underline"
       >
-        {es.sheetImport.back}
+        {esSheetImport.back}
       </Link>
       <h1 className="font-display text-xl">
-        {imagesMode ? es.notionImport.obsidian.imagesModeTitle : es.sheetImport.title}
+        {imagesMode ? esNotionImport.obsidian.imagesModeTitle : esSheetImport.title}
       </h1>
       {imagesMode && (
-        <p className="text-wiki-muted text-sm">{es.notionImport.obsidian.imagesModeSteps}</p>
+        <p className="text-wiki-muted text-sm">{esNotionImport.obsidian.imagesModeSteps}</p>
       )}
       <ImportScreen
         worldSlug={world.slug}

@@ -6,7 +6,7 @@ import { PlusIcon } from "@/components/icons/plus";
 import { XIcon } from "@/components/icons/x";
 import { useImageUpload } from "@/components/editor/use-image-upload";
 import { IconButton } from "@/components/shell/ui";
-import { es } from "@/i18n/es";
+import { esBestiary } from "@/i18n/bestiary";
 import { byId, calculate, gearChanges } from "@/lib/bestiary/calc";
 import {
   dataOfForm,
@@ -45,8 +45,8 @@ import {
   selectClass,
 } from "./ui";
 
-const t = es.bestiary.editor;
-const all = es.bestiary;
+const t = esBestiary.editor;
+const all = esBestiary;
 
 type Set = (change: Partial<PieceForm>) => void;
 type PartProps = { form: PieceForm; set: Set };

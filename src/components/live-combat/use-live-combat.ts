@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLatest } from "./parts";
-import { es } from "@/i18n/es";
+import { esLiveCombat } from "@/i18n/live-combat";
 import { type FighterInput, makeFighter, startFight } from "@/lib/live-combat/fight";
 import { applyInput } from "@/lib/live-combat/inputs";
 import { same } from "@/lib/live-combat/same";
@@ -28,7 +28,7 @@ export type Commit = (
   consumed?: string[],
 ) => void;
 
-const t = es.liveCombat;
+const t = esLiveCombat;
 const RETRY_MS = 4000;
 /** Por si se perdió un aviso o alguien cambió su vida desde la ficha. */
 const LOOK_MS = 20_000;

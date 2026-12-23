@@ -3,6 +3,7 @@
 import { z } from "zod";
 import type { Combatant } from "@/engines/combat/types";
 import { es } from "@/i18n/es";
+import { esCombat } from "@/i18n/combat";
 import { EXAMPLE_ABILITIES } from "@/lib/combat/examples";
 import type { Json } from "@/lib/database.types";
 import { combatAbilities, combatantFromSheet } from "@/lib/combat/from-sheet";
@@ -81,10 +82,10 @@ export async function loadCombatant(
   if (!parsed.success) return { ok: false, error: es.sheets.errors.invalid };
   const { worldSlug, sheetId } = parsed.data;
   const world = await getWorldContext(worldSlug);
-  if (!world || world.myRole !== "gm") return { ok: false, error: es.combat.errors.onlyGm };
+  if (!world || world.myRole !== "gm") return { ok: false, error: esCombat.errors.onlyGm };
   // Defensa en profundidad: sin Rolleandou elegido no hay simulador (la pantalla ya lo exige)
   const settings = await getWorldCombatSettings(world.id);
-  if (settings.system !== "rolleandou") return { ok: false, error: es.combat.errors.notEnabled };
+  if (settings.system !== "rolleandou") return { ok: false, error: esCombat.errors.notEnabled };
   const [sheet, locked, inventory, effects, abilities] = await Promise.all([
     getSheet(sheetId),
     getSheetLockedVariables(sheetId),
@@ -92,7 +93,7 @@ export async function loadCombatant(
     getSheetEffects(sheetId),
     getSheetAbilities(sheetId),
   ]);
-  if (!sheet || sheet.worldId !== world.id) return { ok: false, error: es.combat.errors.noSheet };
+  if (!sheet || sheet.worldId !== world.id) return { ok: false, error: esCombat.errors.noSheet };
   const abilityList: (AbilitySummary | SheetAbility)[] = abilities?.abilities ?? [];
   // Los números ya con los efectos de lo equipado y de las habilidades prendidas, como en la ficha
   const { variables, diceBonus } = resolveSheetEffects(
@@ -153,10 +154,10 @@ export async function addExampleAbilities(
   const parsed = exampleInput.safeParse(raw);
   if (!parsed.success) return { ok: false, error: es.sheets.errors.invalid };
   const world = await getWorldContext(parsed.data.worldSlug);
-  if (!world || world.myRole !== "gm") return { ok: false, error: es.combat.errors.onlyGm };
+  if (!world || world.myRole !== "gm") return { ok: false, error: esCombat.errors.onlyGm };
   if (await getViewAs(world)) return { ok: false, error: es.dice.errors.viewAs };
   const settings = await getWorldCombatSettings(world.id);
-  if (settings.system !== "rolleandou") return { ok: false, error: es.combat.errors.notEnabled };
+  if (settings.system !== "rolleandou") return { ok: false, error: esCombat.errors.notEnabled };
   const existing = new Map(
     (await getCatalogAbilities(world.id)).map((ability) => [
       ability.name.trim().toLowerCase(),

@@ -2,7 +2,7 @@ import { CheckIcon } from "@/components/icons/check";
 import { UsersThreeIcon } from "@/components/icons/users-three";
 import Link from "next/link";
 import type { KeyboardEvent, PointerEvent } from "react";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import type { Edge } from "@/lib/dungeons/editor";
 import type { DoorLook } from "@/lib/dungeons/play-view";
 import type { Door, Pin, Room } from "@/lib/dungeons/types";
@@ -75,7 +75,7 @@ export function DoorMark({
   // Un trazo corto y grueso en la mitad del borde (la puerta no ocupa toda la casilla)
   const [x1, y1, x2, y2] = doorSegment(door, cell, cell * 0.2);
   const look_ = doorStroke(door, look, cell);
-  const name = es.dungeons.doorKinds[door.kind];
+  const name = esDungeons.doorKinds[door.kind];
   // Zona de toque: todo el borde y bastante más ancha que el trazo, para acertarle con el puntero
   const [hx1, hy1, hx2, hy2] = doorSegment(door, cell, 0);
   const activate = onClick ?? onActivate;
@@ -108,7 +108,7 @@ export function DoorMark({
         opacity={look_.opacity}
         pointerEvents="none"
       >
-        <title>{look ? `${name}: ${es.dungeons.play.doorLooks[look]}` : name}</title>
+        <title>{look ? `${name}: ${esDungeons.play.doorLooks[look]}` : name}</title>
       </line>
       {(editing || onClick) && (
         <line
@@ -123,7 +123,7 @@ export function DoorMark({
           pointerEvents="stroke"
           role="button"
           tabIndex={0}
-          aria-label={`${es.dungeons.doorMenu.title}: ${name}${look ? `, ${es.dungeons.play.doorLooks[look]}` : ""}`}
+          aria-label={`${esDungeons.doorMenu.title}: ${name}${look ? `, ${esDungeons.play.doorLooks[look]}` : ""}`}
           onClick={onClick ? () => onClick(door.id) : undefined}
           onKeyDown={(event) => {
             if (event.key === "Enter" || event.key === " ") {
@@ -183,7 +183,7 @@ export function PinMark({
 }) {
   const Icon = PIN_KIND_ICONS[pin.kind];
   const size = radius * 1.4;
-  const name = pin.label || es.dungeons.pinKinds[pin.kind];
+  const name = pin.label || esDungeons.pinKinds[pin.kind];
   // En edición (y en Dirigir) el pin es un botón, no un enlace: tocarlo nunca navega
   const press = onPinClick ?? onActivate;
   const asButton = editing || onPinClick !== undefined;
@@ -192,7 +192,7 @@ export function PinMark({
         "data-pin-hit": pin.id,
         role: "button",
         tabIndex: 0,
-        "aria-label": resolved ? `${name} (${es.dungeons.play.resolved})` : name,
+        "aria-label": resolved ? `${name} (${esDungeons.play.resolved})` : name,
         // En Dirigir (con herramienta Pin) el pin es un interruptor: presionado = resuelto
         "aria-pressed": onPinClick ? resolved === true : undefined,
         onKeyDown: (event: KeyboardEvent) => {
@@ -240,14 +240,14 @@ export function PinMark({
           strokeLinecap="round"
         />
       )}
-      <title>{resolved ? `${name} (${es.dungeons.play.resolved})` : name}</title>
+      <title>{resolved ? `${name} (${esDungeons.play.resolved})` : name}</title>
     </g>
   );
   if (!asButton && stairLinks && pin.kind === "stairs" && pin.target.kind === "floor") {
     return (
       <Link
         href={`?piso=${pin.target.floorId}`}
-        aria-label={es.dungeons.stairsTo(pin.target.floorName)}
+        aria-label={esDungeons.stairsTo(pin.target.floorName)}
       >
         {mark}
       </Link>
@@ -336,7 +336,7 @@ export function RoomStateMarks({
             color="var(--wiki-bg)"
             aria-hidden
           />
-          <title>{es.dungeons.play.visited}</title>
+          <title>{esDungeons.play.visited}</title>
         </g>
       )}
     </>
@@ -364,7 +364,7 @@ export function PartyToken({
       // Arrastrar no tiene teclado: se llega igual con las salas (herramienta Grupo, Enter o espacio)
       role={draggable ? "button" : "img"}
       tabIndex={draggable ? 0 : undefined}
-      aria-label={es.dungeons.play.partyToken}
+      aria-label={esDungeons.play.partyToken}
       transform={`translate(${cx} ${cy})`}
       pointerEvents={draggable ? undefined : "none"}
       onPointerDown={onPointerDown}
@@ -379,7 +379,7 @@ export function PartyToken({
         color="var(--wiki-bg)"
         aria-hidden
       />
-      <title>{es.dungeons.play.partyToken}</title>
+      <title>{esDungeons.play.partyToken}</title>
     </g>
   );
 }

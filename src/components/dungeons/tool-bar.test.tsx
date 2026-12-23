@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import { ToolBar } from "./tool-bar";
 
 const noop = () => {};
@@ -34,21 +34,21 @@ describe("ToolBar", () => {
   });
 
   it("muestra el error de la última acción", () => {
-    const html = render({ error: es.dungeons.errors.overlap });
+    const html = render({ error: esDungeons.errors.overlap });
     expect(html).toContain("data-dungeon-error");
-    expect(html).toContain(es.dungeons.errors.overlap);
+    expect(html).toContain(esDungeons.errors.overlap);
   });
 
   it("las seis herramientas están habilitadas (puerta y pin ya funcionan)", () => {
     const html = render();
     expect(html).not.toMatch(/ disabled(=""| )/);
-    expect(html).not.toContain(es.dungeons.tools.soon);
+    expect(html).not.toContain(esDungeons.tools.soon);
   });
 
   it("muestra las herramientas de Dirigir, sin la ayuda ni las del editor", () => {
     const html = render({ editing: false, directTools: <span data-test-direct-tools="" /> });
     expect(html).toContain("data-test-direct-tools");
     expect(html).not.toContain("data-tool=");
-    expect(html).not.toContain(es.dungeons.editHint);
+    expect(html).not.toContain(esDungeons.editHint);
   });
 });

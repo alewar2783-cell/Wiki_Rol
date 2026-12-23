@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import { confirmGenerate, roomHasAnything, roomHasContent } from "./room-has-content";
 
 describe("roomHasContent", () => {
@@ -34,7 +34,7 @@ describe("confirmGenerate", () => {
     const ask = vi.fn<(text: string) => boolean>(() => true);
     expect(confirmGenerate(true, ask)).toBe(true);
     expect(ask).toHaveBeenCalledTimes(1);
-    expect(ask).toHaveBeenCalledWith(es.dungeons.roomForm.generateConfirm);
+    expect(ask).toHaveBeenCalledWith(esDungeons.roomForm.generateConfirm);
     const text = ask.mock.calls[0]?.[0] ?? "";
     expect(text).toContain("pines resueltos");
     expect(text).toContain("todas las partidas");

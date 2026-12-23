@@ -1,6 +1,6 @@
 import { MinusIcon } from "@/components/icons/minus";
 import { PlusIcon } from "@/components/icons/plus";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 
 export const MIN_CELL = 16;
 export const MAX_CELL = 48;
@@ -16,7 +16,7 @@ export function ZoomBar({ cell, onZoom }: { cell: number; onZoom: (delta: number
       <button
         type="button"
         className={button}
-        aria-label={es.dungeons.zoomOut}
+        aria-label={esDungeons.zoomOut}
         disabled={cell <= MIN_CELL}
         onClick={() => onZoom(-CELL_STEP)}
       >
@@ -25,13 +25,13 @@ export function ZoomBar({ cell, onZoom }: { cell: number; onZoom: (delta: number
       <button
         type="button"
         className={button}
-        aria-label={es.dungeons.zoomIn}
+        aria-label={esDungeons.zoomIn}
         disabled={cell >= MAX_CELL}
         onClick={() => onZoom(CELL_STEP)}
       >
         <PlusIcon size={16} aria-hidden />
       </button>
-      <span className="text-wiki-muted text-xs">{es.dungeons.zoomLevel(cell)}</span>
+      <span className="text-wiki-muted text-xs">{esDungeons.zoomLevel(cell)}</span>
     </div>
   );
 }

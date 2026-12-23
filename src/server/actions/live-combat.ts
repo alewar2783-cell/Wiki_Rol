@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { es } from "@/i18n/es";
+import { esCombat } from "@/i18n/combat";
+import { esLiveCombat } from "@/i18n/live-combat";
 import type { Json } from "@/lib/database.types";
 import { clearedPins } from "@/lib/dungeons/room-fight";
 import type { FighterInput } from "@/lib/live-combat/fight";
@@ -32,7 +33,7 @@ import { createSupabaseServerClient } from "@/server/supabase";
 
 type Failure = { ok: false; error: string };
 type Outcome<T = object> = ({ ok: true } & T) | Failure;
-const errors = es.liveCombat.errors;
+const errors = esLiveCombat.errors;
 const failure = (error: string): Failure => ({ ok: false, error });
 
 const slug = z.string().min(1).max(100);
@@ -43,7 +44,7 @@ async function gmDesk(worldSlug: string) {
   if (!world || world.myRole !== "gm") return failure(errors.onlyGm);
   if (await getViewAs(world)) return failure(errors.viewAs);
   const settings = await getWorldCombatSettings(world.id);
-  if (settings.system !== "rolleandou") return failure(es.combat.errors.notEnabled);
+  if (settings.system !== "rolleandou") return failure(esCombat.errors.notEnabled);
   return { ok: true as const, world, map: settings.statMap };
 }
 

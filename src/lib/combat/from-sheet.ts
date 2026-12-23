@@ -1,7 +1,7 @@
 import type { CombatAbility } from "@/engines/combat/ability";
 import type { BasicAttackKind, Combatant, StatKey } from "@/engines/combat/types";
 import type { VariableResult } from "@/engines/formula/variables";
-import { es } from "@/i18n/es";
+import { esCombat } from "@/i18n/combat";
 import type { AbilityCost } from "@/lib/sheets/abilities";
 import { type SheetView, sheetDiceNotations } from "@/lib/sheets/variables";
 import { parseAbilityCombat } from "./ability-schema";
@@ -90,7 +90,7 @@ export function combatAbilities(
     if (item.combat === null || item.combat === undefined) continue;
     const combat = parseAbilityCombat(item.combat);
     if (!combat) {
-      warnings.push(es.combat.warnings.invalidCombat(item.name));
+      warnings.push(esCombat.warnings.invalidCombat(item.name));
       continue;
     }
     let manaCost = 0;
@@ -99,7 +99,7 @@ export function combatAbilities(
       if (cost.kind === "resource" && cost.key === manaKey) manaCost += cost.amount;
       else ignored = true;
     }
-    if (ignored) warnings.push(es.combat.warnings.otherCosts(item.name));
+    if (ignored) warnings.push(esCombat.warnings.otherCosts(item.name));
     abilities.push({
       id: item.id,
       name: item.name,

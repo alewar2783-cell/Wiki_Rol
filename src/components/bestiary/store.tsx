@@ -11,7 +11,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { useIsSidePanel, usePathname, useRouter } from "@/components/panels/panel-context";
-import { es } from "@/i18n/es";
+import { esBestiary } from "@/i18n/bestiary";
 import { autoName, byId, calculate } from "@/lib/bestiary/calc";
 import { toCombatant } from "@/lib/bestiary/combatant";
 import { type Draft, emptyDraft, parseDraft, remember } from "@/lib/bestiary/draft";
@@ -65,7 +65,7 @@ import { focusTarget } from "./ui";
 // El estado del bestiario: las piezas (de la base), lo que está a medio armar (de este navegador) y qué se está viendo.
 // Todo cambio se ve al instante; si la base lo rechaza, vuelve atrás con un aviso.
 
-const t = es.bestiary;
+const t = esBestiary;
 
 const VIEWS = { galeria: "gallery", armar: "build", guardadas: "saved", piezas: "pieces" } as const;
 export type View = (typeof VIEWS)[keyof typeof VIEWS];

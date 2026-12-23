@@ -90,12 +90,12 @@ wiki-rol/
     │   ├── actions/       # Server Actions (escrituras) con Zod
     │   └── storage/       # Único módulo que habla con Storage (URLs firmadas)
     ├── stores/            # Zustand globales (audio, UI)
-    ├── i18n/es.ts         # Todos los textos de interfaz
+    ├── i18n/              # Textos de interfaz: `es.ts` y, aparte, los de pantallas grandes (`dungeons.ts`, `combat.ts`…)
     ├── styles/            # Tokens del tema
     └── proxy.ts           # Antes `middleware` (Next 16): refresca la sesión
 ```
 
-**Rutas de un mundo** (`src/app/w/[worldSlug]/`, en español): `p/[pageId]` (página), `fichas`, `diario`, `sesiones`, `mapas`, `mapa`, `imagen`, `audio`, `grafo`, `calendario`, `linea`, `misiones`, `mazmorras`, `simulador`, `combate`, `bestiario`, `catalogo`, `solicitudes`, `auditoria`, `papelera` y `ajustes`. Otras rutas raíz: `mundos`, `panel`, `unirse/[code]`, `auth` y `demo`.
+**Rutas de un mundo** (`src/app/w/[worldSlug]/`, en español): `p/[pageId]` (página), `menu` (el árbol, que se pide después de la página), `fichas`, `diario`, `sesiones`, `mapas`, `mapa`, `imagen`, `audio`, `grafo`, `calendario`, `linea`, `misiones`, `mazmorras`, `simulador`, `combate`, `bestiario`, `catalogo`, `solicitudes`, `auditoria`, `papelera` y `ajustes`. Otras rutas raíz: `mundos`, `panel`, `unirse/[code]`, `auth` y `demo`.
 
 **Capas** (convención, hoy sin vigilancia automática; ver «Pendiente» de [CODESTYLE.md](CODESTYLE.md)): `app` → `components` → `lib`/`engines`/`stores`; `components` y `app` llaman al servidor solo mediante `server/queries` y `server/actions`; `engines` no importa nada del proyecto. Hay dos cruces conocidos que la rompen.
 
@@ -113,7 +113,7 @@ Función pedida el 2026-11-17 (fuera del ROADMAP original; ver [guía](guias/maz
 | Menú | `dungeonsHref` en `src/components/shell/sidebar.tsx`, `app-shell.tsx` y `src/app/w/[worldSlug]/layout.tsx` (solo se pasa al GM sin «Ver como…») |
 | Base | `supabase/migrations/20261123120000_dungeons.sql` (tablas, reglas, RLS, `replace_floor_content`), `20261123120100_dungeon_embed_gm_only.sql` (bloque solo del GM) y `20261124120000_dungeon_generated_content.sql` (1b: contenido en `replace_floor_content` y `replace_room_content`); tipos en `src/lib/database.types.ts` |
 | Pruebas | Vitest junto al código; pgTAP `supabase/tests/dungeons.test.sql`, `dungeon_embed_blocks.test.sql` y `dungeon_generated_content.test.sql`; e2e `e2e/dungeons.spec.ts` y el canario en `e2e/canary.spec.ts`; datos en el final de `supabase/seed.sql` |
-| Textos | `src/i18n/es.ts` (sección `dungeons`, `nav.dungeons`, `blocks.types.dungeon_embed`) |
+| Textos | `src/i18n/dungeons.ts`; `nav.dungeons` y `blocks.types.dungeon_embed` en `es.ts` |
 
 **Etapa 2a (estado por partida y «Dirigir»;** ver [guía](guias/mazmorras-2a-estado-y-dirigir.md)**):**
 
@@ -124,7 +124,7 @@ Función pedida el 2026-11-17 (fuera del ROADMAP original; ver [guía](guias/maz
 | Servidor | `src/server/queries/dungeon-play.ts` (`getPlayContext`: la partida en curso del GM, o `no-playthrough` / `view-as`; `getPlayState`: el estado de una mazmorra en esa partida) y `src/server/actions/dungeon-play.ts` (`setRoomState`, `setDoorState`, `setPinResolved`, `setParty`, `setFloorReveal`); `savePin` acepta `player_visible` |
 | Base | `supabase/migrations/20261126120000_dungeon_play_state.sql` (cuatro tablas de estado, `dungeon_events`, `player_visible`, `dungeon_move_party`); tipos en `src/lib/database.types.ts` |
 | Pruebas | Vitest junto al código; pgTAP `supabase/tests/dungeon_play_state.test.sql`; e2e `e2e/dungeons-play.spec.ts`; el seed («Mazmorras, etapa 2a», al final de `supabase/seed.sql`) trae estado de ejemplo |
-| Textos | `src/i18n/es.ts` (`dungeons.play`, `dungeons.pinForm.playerVisible`) |
+| Textos | `src/i18n/dungeons.ts` (`play`, `pinForm.playerVisible`) |
 
 **Etapa 2b (pincel de niebla y fichas de jugadores;** ver [guía](guias/mazmorras-2b-pincel-y-fichas.md)**):**
 
@@ -135,7 +135,7 @@ Función pedida el 2026-11-17 (fuera del ROADMAP original; ver [guía](guias/maz
 | Servidor | `src/server/actions/dungeon-tokens.ts` (`saveDungeonFog`, `clearDungeonFog`, `addToken`, `moveToken`, `removeToken`; las ayudas comunes con la 2a están en `dungeon-play-core.ts`) y `src/server/queries/dungeon-play.ts` (`getPlayState` trae también `fog` y `tokens`; `getPlaythroughRoster`: los jugadores activos de la partida, solo para la página del GM) |
 | Base | `supabase/migrations/20261127120000_dungeon_fog_tokens.sql` (`dungeon_fog`, `dungeon_tokens`, disparadores, avisos, `dungeon_move_token`); tipos en `src/lib/database.types.ts` |
 | Pruebas | Vitest junto al código; pgTAP `supabase/tests/dungeon_fog_tokens.test.sql`; e2e `e2e/dungeons-fog.spec.ts`; el seed («Mazmorras, etapa 2b», al final de `supabase/seed.sql`) trae niebla y fichas de ejemplo |
-| Textos | `src/i18n/es.ts` (`dungeons.play.paint`, `dungeons.play.players`, `dungeons.play.tools`, `dungeons.play.toolHints`) |
+| Textos | `src/i18n/dungeons.ts` (`play.paint`, `play.players`, `play.tools`, `play.toolHints`) |
 
 **Etapa 3 (vista para jugadores;** ver [guía](guias/mazmorras-3-vista-jugadores.md)**):**
 
@@ -147,7 +147,7 @@ Función pedida el 2026-11-17 (fuera del ROADMAP original; ver [guía](guias/maz
 | Pantallas | `src/app/w/[worldSlug]/mazmorras/page.tsx` y `…/[dungeonId]/page.tsx` (para un jugador o «Ver como…», la vista de jugador; para el GM, el editor); la entrada del menú en `src/components/shell/` |
 | Componentes | `src/components/dungeons/`: `player-dungeon-view.tsx` (cliente: tiempo real + pantalla completa + zoom), `player-layout.tsx`, `player-grid.tsx`, `player-panel.tsx`, `player-floor-tabs.tsx`, `player-list.tsx`, `player-calc.ts`, `fullscreen-button.tsx`, `use-fullscreen.ts`, `use-element-size.ts`, `use-player-dungeon-live.ts` |
 | Pruebas | Vitest junto al código; pgTAP `supabase/tests/dungeon_player_view.test.sql`; e2e `e2e/dungeons-player.spec.ts` (y ajustes en `dungeons*.spec.ts` y `canary.spec.ts`); el seed («Mazmorras, etapa 3», al final de `supabase/seed.sql`) lleva textos `CANARIO-mazmorra…` en lo que el jugador no ve |
-| Textos | `src/i18n/es.ts` (`dungeons.player`) |
+| Textos | `src/i18n/dungeons.ts` (`player`) |
 
 **Regla del proyecto que se cumplió acá:** cada pantalla con estado tiene una **vista pura** (`DungeonGridView`, `RoomSheetView`, `PinFormView`, `DungeonEmbedView`, `GenerateDialogView`, `PlayToolsView`, `PlayPanelView`…) que se prueba con `renderToStaticMarkup`, porque Vitest no trae una librería de DOM.
 
@@ -165,7 +165,7 @@ Función pedida el 2026-11-18/19 (fuera del ROADMAP original; ver [guía](guias/
 | Menú | la entrada «Simulador» en `src/components/shell/sidebar.tsx`, `app-shell.tsx` y `src/app/w/[worldSlug]/layout.tsx` (solo se muestra al GM sin «Ver como…» y con un sistema elegido) |
 | Base | `supabase/migrations/20261125120000_combat_settings.sql` (`worlds.combat_system`, `worlds.combat_stat_map` y `set_world_combat_settings`); tipos en `src/lib/database.types.ts` |
 | Pruebas | Vitest junto al código (los motores exigen cobertura ≥ 95 %); pgTAP `supabase/tests/combat_settings.test.sql`; e2e `e2e/combat.spec.ts` |
-| Textos | `src/i18n/es.ts` (sección `combat`, `nav.simulator`) |
+| Textos | `src/i18n/combat.ts`; `nav.simulator` en `es.ts` |
 
 ### 3.3 Bestiario por piezas: dónde está cada cosa
 

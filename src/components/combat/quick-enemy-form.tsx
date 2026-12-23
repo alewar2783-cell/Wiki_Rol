@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { LightningIcon } from "@/components/icons/lightning";
 import type { StatKey } from "@/engines/combat/types";
-import { es } from "@/i18n/es";
+import { esCombat } from "@/i18n/combat";
 import {
   type CombatantTemplate,
   formulaError,
@@ -30,8 +30,8 @@ function parseWhole(text: string): number | null {
 
 /** «Enemigo rápido»: un combatiente armado a mano (nombre, HP, maná y los 6 dados), sin ficha. */
 export function QuickEnemyForm({ onAdd }: { onAdd: (template: CombatantTemplate) => void }) {
-  const t = es.combat.setup.quick;
-  const labels = es.combat.log.statLabel;
+  const t = esCombat.setup.quick;
+  const labels = esCombat.log.statLabel;
   const [name, setName] = useState("");
   const [hp, setHp] = useState("10");
   const [mana, setMana] = useState("0");

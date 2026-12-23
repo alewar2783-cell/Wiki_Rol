@@ -10,7 +10,7 @@ import { SwordIcon } from "@/components/icons/sword";
 import { TrashIcon } from "@/components/icons/trash";
 import { UsersThreeIcon } from "@/components/icons/users-three";
 import { IconButton, Menu, MenuOption } from "@/components/shell/ui";
-import { es } from "@/i18n/es";
+import { esBestiary } from "@/i18n/bestiary";
 import { byId, gearName, gearOf, modsOf } from "@/lib/bestiary/calc";
 import { difficultyOf } from "@/lib/bestiary/difficulty";
 import type { GroupItem, Library, Recipe } from "@/lib/bestiary/types";
@@ -19,7 +19,7 @@ import { Cover } from "./piece-icon";
 import { useBestiary } from "./store";
 import { DifficultyTag } from "./ui";
 
-const t = es.bestiary;
+const t = esBestiary;
 
 /** «Araña · Gigante · Arco de hierro»: de qué está hecha. */
 export const partsOf = (lib: Library, recipe: Recipe): string =>

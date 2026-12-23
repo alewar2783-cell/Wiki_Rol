@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import {
   addToken,
   clearDungeonFog,
@@ -98,8 +99,8 @@ const gmWorld = {
   currentPlaythrough: { id: PLAYTHROUGH, name: "Los Lobos" },
 };
 
-const errors = es.dungeons.errors;
-const noPlaythrough = es.dungeons.play.errors.noPlaythrough;
+const errors = esDungeons.errors;
+const noPlaythrough = esDungeons.play.errors.noPlaythrough;
 
 type Outcome = { ok: boolean; error?: string };
 
@@ -494,7 +495,7 @@ describe("addToken", () => {
     mocks.errors["dungeon_tokens.insert"] = { code: "23505" };
     expect(await add()).toEqual({
       ok: false,
-      error: es.dungeons.play.errors.tokenExists,
+      error: esDungeons.play.errors.tokenExists,
     });
     expect(mocks.refresh).not.toHaveBeenCalled();
   });

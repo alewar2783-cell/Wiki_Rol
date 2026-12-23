@@ -1,4 +1,4 @@
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import { boundarySegments, flagRuns } from "@/lib/dungeons/fog-view";
 import type { PlayerDungeon, PlayerPin, PlayerRoom } from "@/lib/dungeons/player-types";
 import type { Door } from "@/lib/dungeons/types";
@@ -65,7 +65,7 @@ export function PlayerGridView({ data, cell }: Props) {
       height={height}
       viewBox={`0 0 ${width} ${height}`}
       role="group"
-      aria-label={es.dungeons.player.planLabel(data.dungeon.name, floorName)}
+      aria-label={esDungeons.player.planLabel(data.dungeon.name, floorName)}
       style={{ color: "var(--wiki-text)", display: "block" }}
     >
       <defs>
@@ -244,7 +244,7 @@ function RoomName({
           fontWeight={700}
           fill="currentColor"
         >
-          {room.name || es.dungeons.defaultRoomName}
+          {room.name || esDungeons.defaultRoomName}
         </text>
       )}
     </svg>
@@ -266,10 +266,9 @@ function PlayerPinMark({
   const kind = pinKindOf(pin.pinType);
   const Icon = PIN_KIND_ICONS[kind];
   const size = radius * 1.4;
-  const name = pin.label || es.dungeons.pinKinds[kind];
-  const full =
-    pin.quantity !== null ? `${name} ${es.dungeons.player.quantity(pin.quantity)}` : name;
-  const title = pin.resolved ? `${full} (${es.dungeons.player.resolved})` : full;
+  const name = pin.label || esDungeons.pinKinds[kind];
+  const full = pin.quantity !== null ? `${name} ${esDungeons.player.quantity(pin.quantity)}` : name;
+  const title = pin.resolved ? `${full} (${esDungeons.player.resolved})` : full;
   return (
     <g opacity={pin.resolved ? 0.45 : undefined} pointerEvents="none">
       <circle

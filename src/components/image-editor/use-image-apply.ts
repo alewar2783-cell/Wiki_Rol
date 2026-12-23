@@ -52,8 +52,10 @@ async function exportBlobs(
 }
 
 async function uploadFile(path: string, token: string, blob: Blob): Promise<boolean> {
-  const sent = await getSupabaseBrowserClient()
-    .storage.from(BUCKET)
+  const sent = await (
+    await getSupabaseBrowserClient()
+  ).storage
+    .from(BUCKET)
     .uploadToSignedUrl(path, token, blob, { contentType: MIME, cacheControl: ONE_YEAR_SECONDS });
   return !sent.error;
 }

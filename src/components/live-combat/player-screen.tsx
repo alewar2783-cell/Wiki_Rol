@@ -10,7 +10,7 @@ import { WarningIcon } from "@/components/icons/warning";
 import { IconButton } from "@/components/shell/ui";
 import { diceMax, rollStat } from "@/engines/combat/dice";
 import { chance } from "@/engines/combat/rng";
-import { es } from "@/i18n/es";
+import { esLiveCombat } from "@/i18n/live-combat";
 import { lower } from "@/lib/live-combat/fight";
 import type { PlayerInput } from "@/lib/live-combat/inputs";
 import type { PlayerView, ViewAttack, ViewMe, ViewRow } from "@/lib/live-combat/player-view";
@@ -19,7 +19,7 @@ import { ATTACK_ICONS, DEFENSE_ICONS, speedLabel } from "./kinds";
 import { Avatar, Bar, DiceBox, diceInput, digits, Note, SectionTitle, whole } from "./parts";
 import { usePlayerCombat } from "./use-player-combat";
 
-const { player: t, words } = es.liveCombat;
+const { player: t, words } = esLiveCombat;
 const decimal = (value: number) => String(value).replace(".", ",");
 type FightView = Extract<PlayerView, { state: "fight" }>;
 type Send = (input: PlayerInput) => Promise<boolean>;
@@ -56,7 +56,7 @@ export function PlayerCombatScreen({
       )}
       {stale && (
         <Note icon={CloudSlashIcon} live>
-          <span className="min-w-0 flex-1">{es.liveCombat.sync.stale}</span>
+          <span className="min-w-0 flex-1">{esLiveCombat.sync.stale}</span>
         </Note>
       )}
       {error && (
@@ -69,7 +69,7 @@ export function PlayerCombatScreen({
         <>
           <Banner
             title={t.ended}
-            note={`${es.liveCombat.count.rounds(view.rounds)}.`}
+            note={`${esLiveCombat.count.rounds(view.rounds)}.`}
             label={t.title}
           />
           {view.enemies.length > 0 && (
@@ -209,7 +209,7 @@ function Request({
     return (
       <section role="status" className={`${urgent} border-wiki-glass-line-strong border`}>
         {request.chosen && !waiting
-          ? t.chose(lower(es.liveCombat.defenses[request.chosen].name))
+          ? t.chose(lower(esLiveCombat.defenses[request.chosen].name))
           : t.delivering}
       </section>
     );
@@ -222,14 +222,14 @@ function Request({
   }[] = request.tied
     ? (["quick", "weak"] as const).map((choice) => ({
         key: choice,
-        ...es.liveCombat.ties[choice],
+        ...esLiveCombat.ties[choice],
         input: { kind: "tie", choice },
       }))
     : request.options.map((defense) => {
         const Icon = DEFENSE_ICONS[defense];
         return {
           key: defense,
-          ...es.liveCombat.defenses[defense],
+          ...esLiveCombat.defenses[defense],
           input: { kind: "defend", defense },
           icon: <Icon size={22} className="text-wiki-muted" />,
         };
@@ -347,7 +347,7 @@ function MyAttack({
               key={keyOf(one)}
               type="button"
               disabled={off || !one.affordable}
-              title={one.affordable ? undefined : es.liveCombat.desk.noMana}
+              title={one.affordable ? undefined : esLiveCombat.desk.noMana}
               onClick={() => {
                 setWithKey(keyOf(one));
                 clear();
@@ -358,10 +358,10 @@ function MyAttack({
               <span>
                 <b className="block">{one.label}</b>
                 <small className="text-wiki-muted font-normal">
-                  {speedLabel(one.kind)} {one.speed || es.liveCombat.noDice} ·{" "}
-                  {es.liveCombat.damage} {one.damage}
+                  {speedLabel(one.kind)} {one.speed || esLiveCombat.noDice} · {esLiveCombat.damage}{" "}
+                  {one.damage}
                   {one.mult !== 1 && ` × ${decimal(one.mult)}`}
-                  {one.cost > 0 && ` · ${es.liveCombat.desk.cost(one.cost)}`}
+                  {one.cost > 0 && ` · ${esLiveCombat.desk.cost(one.cost)}`}
                 </small>
               </span>
             </button>
@@ -431,7 +431,7 @@ function MyAttack({
       {back(() => setToKey(null), t.whatTo(weapon.label, target.name))}
       <div className="flex gap-2">
         {box(speed, weapon.speed, speedLabel(weapon.kind), setSpeed)}
-        {box(damage, weapon.damage, es.liveCombat.damage, setDamage)}
+        {box(damage, weapon.damage, esLiveCombat.damage, setDamage)}
       </div>
       {crit && (
         <p className="font-bold" role="status">
@@ -627,8 +627,8 @@ function Skills({
                   <div className="min-w-0 flex-1">
                     <b className="text-sm">{one.label}</b>
                     <p className="text-wiki-muted text-[13px]">
-                      {speedLabel(one.kind)} {one.speed || es.liveCombat.noDice} ·{" "}
-                      {es.liveCombat.damage} {one.damage}
+                      {speedLabel(one.kind)} {one.speed || esLiveCombat.noDice} ·{" "}
+                      {esLiveCombat.damage} {one.damage}
                     </p>
                   </div>
                   <Icon size={18} className="text-wiki-muted" />
@@ -648,7 +648,7 @@ function Skills({
                   <b className="mr-2 text-sm">{one.name}</b>
                   {one.cost > 0 && (
                     <span className="text-wiki-mp text-xs font-bold whitespace-nowrap">
-                      {es.liveCombat.desk.cost(one.cost)}
+                      {esLiveCombat.desk.cost(one.cost)}
                     </span>
                   )}
                   {one.text && <p className="text-wiki-muted text-[13px]">{one.text}</p>}

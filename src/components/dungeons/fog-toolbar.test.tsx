@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import { FogToolbarView } from "./fog-toolbar";
 
 const noop = () => {};
@@ -31,8 +31,8 @@ const isDisabled = (markup: string) => /\sdisabled(=|\s|>)/.test(markup);
 describe("FogToolbarView", () => {
   it("ofrece Mostrar/Tapar, los tres tamaños, Pincel/Rectángulo, Deshacer y Borrar pincel", () => {
     const html = render();
-    expect(html).toContain(es.dungeons.play.paint.show);
-    expect(html).toContain(es.dungeons.play.paint.hide);
+    expect(html).toContain(esDungeons.play.paint.show);
+    expect(html).toContain(esDungeons.play.paint.hide);
     for (const hook of [
       'data-paint-mode="show"',
       'data-paint-mode="hide"',
@@ -75,11 +75,11 @@ describe("FogToolbarView", () => {
 
   it("agrupa los controles con nombre y tiene una leyenda de una línea", () => {
     const html = render();
-    expect(html).toContain(`aria-label="${es.dungeons.play.paint.label}"`);
-    expect(html).toContain(`aria-label="${es.dungeons.play.paint.sizeLabel}"`);
-    expect(html).toContain(es.dungeons.play.paint.legendHidden);
-    expect(html).toContain(es.dungeons.play.paint.legendShown);
-    expect(html).toContain(es.dungeons.play.paint.legendCovered);
+    expect(html).toContain(`aria-label="${esDungeons.play.paint.label}"`);
+    expect(html).toContain(`aria-label="${esDungeons.play.paint.sizeLabel}"`);
+    expect(html).toContain(esDungeons.play.paint.legendHidden);
+    expect(html).toContain(esDungeons.play.paint.legendShown);
+    expect(html).toContain(esDungeons.play.paint.legendCovered);
   });
 
   it("solo usa tokens del tema, nunca colores fijos", () => {

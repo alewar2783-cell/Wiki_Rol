@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import type { Room } from "@/lib/dungeons/types";
 import { PlayPanelView } from "./play-panel";
 import { PlayToolsView, type PlayTool } from "./play-toolbar";
@@ -62,15 +62,13 @@ describe("PlayPanelView", () => {
     const html = renderPanel();
     expect(html).toContain("Los Lobos");
     expect(html).toContain("Reveladas 3/9 · Pines resueltos 2/7");
-    expect(html).toContain(es.dungeons.play.countsScope);
+    expect(html).toContain(esDungeons.play.countsScope);
   });
 
   it("dice dónde está el grupo: en una sala, en otro piso o sin ubicar", () => {
     expect(renderPanel()).toContain("El grupo está en «Sala del trono».");
-    expect(renderPanel({ place: { kind: "elsewhere" } })).toContain(
-      es.dungeons.play.partyElsewhere,
-    );
-    expect(renderPanel({ place: { kind: "none" } })).toContain(es.dungeons.play.partyNowhere);
+    expect(renderPanel({ place: { kind: "elsewhere" } })).toContain(esDungeons.play.partyElsewhere);
+    expect(renderPanel({ place: { kind: "none" } })).toContain(esDungeons.play.partyNowhere);
   });
 
   it("el nombre de la sala sale como texto, nunca como HTML", () => {
@@ -136,7 +134,7 @@ describe("PlayPanelView", () => {
   it("sin permiso para cambiar (pantalla chica) solo se ve el estado", () => {
     const html = renderPanel({ canChange: false });
     expect(html).toContain("data-direct-counts");
-    expect(html).toContain(es.dungeons.play.desktopOnly);
+    expect(html).toContain(esDungeons.play.desktopOnly);
     expect(html).not.toContain("data-direct-reveal-floor");
     expect(html).not.toContain("data-direct-hide-floor");
     expect(html).not.toContain("data-reveal-on-enter");
@@ -144,8 +142,8 @@ describe("PlayPanelView", () => {
   });
 
   it("si falló la lectura del estado lo avisa", () => {
-    expect(renderPanel({ readFailed: true })).toContain(es.dungeons.play.errors.readFailed);
-    expect(renderPanel()).not.toContain(es.dungeons.play.errors.readFailed);
+    expect(renderPanel({ readFailed: true })).toContain(esDungeons.play.errors.readFailed);
+    expect(renderPanel()).not.toContain(esDungeons.play.errors.readFailed);
   });
 });
 
@@ -159,7 +157,7 @@ describe("PlayToolsView", () => {
       expect(tag(html, "button", `data-direct-tool="${tool}"`)).toContain('type="button"');
     }
     expect(html).toContain('role="toolbar"');
-    expect(html).toContain(es.dungeons.play.toolsLabel);
+    expect(html).toContain(esDungeons.play.toolsLabel);
   });
 
   it("marca la herramienta elegida y muestra su ayuda", () => {
@@ -169,9 +167,9 @@ describe("PlayToolsView", () => {
     expect(tag(renderTools("door"), "button", 'data-direct-tool="look"')).toContain(
       'aria-pressed="false"',
     );
-    expect(renderTools("paint")).toContain(es.dungeons.play.toolHints.paint);
-    expect(renderTools("pin")).toContain(es.dungeons.play.toolHints.pin);
-    expect(renderTools("players")).toContain(es.dungeons.play.toolHints.players);
-    expect(renderTools("party")).toContain(es.dungeons.play.toolHints.party);
+    expect(renderTools("paint")).toContain(esDungeons.play.toolHints.paint);
+    expect(renderTools("pin")).toContain(esDungeons.play.toolHints.pin);
+    expect(renderTools("players")).toContain(esDungeons.play.toolHints.players);
+    expect(renderTools("party")).toContain(esDungeons.play.toolHints.party);
   });
 });

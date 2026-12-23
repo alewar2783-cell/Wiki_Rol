@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CaretRightIcon } from "@/components/icons/caret-right";
@@ -11,13 +12,12 @@ import { MagnifyingGlassIcon } from "@/components/icons/magnifying-glass";
 import { SidebarSimpleIcon } from "@/components/icons/sidebar-simple";
 import { SlidersHorizontalIcon } from "@/components/icons/sliders-horizontal";
 import { XIcon } from "@/components/icons/x";
-import { CreatePageForm } from "@/components/pages/create-page-form";
+import { CreatePageForm } from "@/components/pages/lazy-tools";
 import { PageTree } from "@/components/pages/page-tree";
 import { IconButton, Menu, menuIconTrigger, MenuLabel } from "@/components/shell/ui";
 import { es } from "@/i18n/es";
 import { isPagePath } from "@/lib/page-path";
 import type { Card } from "@/lib/panels/cards";
-import type { LooseExtras } from "@/lib/panels/loose";
 import { parsePanelHref, samePanel } from "@/lib/panels/routes";
 import { isSheet, isWideScreen } from "@/lib/panels/sections";
 import { startCardDrag } from "@/lib/panels/drag";
@@ -26,13 +26,9 @@ import type { TemplateRef } from "@/lib/panels/card-types";
 import type { TreeNode } from "@/server/queries/pages";
 import { CardThumb, KIND_ICONS } from "./card-icon";
 import { CardRow } from "./card-row";
-import { CreateBar } from "./create-bar";
 import { useWorkspace } from "./workspace";
 
 export type ListPanelProps = {
-  tree: TreeNode[];
-  /** Lo que se suma a las páginas sueltas en «Sin agrupar». */
-  loose: LooseExtras;
   /** null: quien mira no crea páginas. */
   create: {
     worldId: string;
@@ -40,10 +36,14 @@ export type ListPanelProps = {
   } | null;
 };
 
+// Solo la usa el GM: quien lee no la baja (T8)
+const CreateBar = dynamic(() => import("./create-bar").then((module) => module.CreateBar));
+
+const NO_PAGES: TreeNode[] = [];
 const MAX_FLAT = 200; // con cientos de entradas, la lista plana se corta y avisa
 
 /** La lista de la izquierda: el mismo lugar para todos los apartados, con distinto recorte. */
-export function ListPanel({ tree, loose, create }: ListPanelProps) {
+export function ListPanel({ create }: ListPanelProps) {
   const { state, update, isHome, main, worldSlug } = useWorkspace();
   // En el inicio y en las pantallas de Personajes, Mundo y Mazmorras la lista va achicada (ahí ya está todo) salvo que la
   // abran a propósito
@@ -57,13 +57,7 @@ export function ListPanel({ tree, loose, create }: ListPanelProps) {
   return (
     <>
       <MobileSheet>
-        <List
-          tree={tree}
-          loose={loose}
-          create={create}
-          onCollapse={() => toggle(false)}
-          shown={shown}
-        />
+        <List create={create} onCollapse={() => toggle(false)} shown={shown} />
       </MobileSheet>
       <Strip className={strip} onExpand={() => toggle(true)} />
     </>
@@ -88,14 +82,14 @@ function MobileSheet({ children }: { children: React.ReactNode }) {
 }
 
 function List({
-  tree,
-  loose,
   create,
   onCollapse,
   shown,
 }: ListPanelProps & { onCollapse: () => void; shown: string }) {
   const { worldSlug, main, isHome, state, update, open, home, goHome, cards, sections, ...ws } =
     useWorkspace();
+  const { menu } = ws;
+  const tree = menu?.tree ?? NO_PAGES;
   const [query, setQuery] = useState("");
   const [width, setWidth] = useListWidth();
   const [kinds, setKinds] = useState<ReadonlySet<Card["kind"]>>(new Set());
@@ -304,7 +298,9 @@ function List({
       >
         {isWiki ? (
           <nav aria-label={es.pages.treeTitle}>
-            {flat ? (
+            {!menu ? (
+              <MenuPending failed={ws.menuFailed} onRetry={ws.retryMenu} />
+            ) : flat ? (
               found.length > 0 ? (
                 <>
                   {found.slice(0, MAX_FLAT).map((card) => (
@@ -324,7 +320,7 @@ function List({
             ) : (
               <PageTree
                 nodes={sortedTree}
-                loose={loose}
+                loose={menu.loose}
                 worldSlug={worldSlug}
                 worldId={create?.worldId}
                 isGm={create !== null}
@@ -393,6 +389,26 @@ const quickRow =
 const Nothing = ({ children }: { children: React.ReactNode }) => (
   <p className="text-wiki-muted px-2 py-3.5 text-sm">{children}</p>
 );
+
+/** El menú llega después de la página: mientras, renglones grises; si falla, se puede pedir de nuevo. */
+function MenuPending({ failed, onRetry }: { failed: boolean; onRetry: () => void }) {
+  if (failed)
+    return (
+      <div role="alert" className="text-wiki-muted px-2 py-3.5 text-sm">
+        <p>{es.panels.menuFailed}</p>
+        <button type="button" onClick={onRetry} className="text-wiki-link min-h-10 hover:underline">
+          {es.panels.menuRetry}
+        </button>
+      </div>
+    );
+  return (
+    <div role="status" aria-label={es.panels.menuLoading} className="flex flex-col gap-2 px-2 py-2">
+      {["w-3/4", "w-1/2", "w-2/3", "w-3/5", "w-1/2"].map((width, index) => (
+        <div key={index} className={`bg-wiki-hover h-6 animate-pulse rounded ${width}`} />
+      ))}
+    </div>
+  );
+}
 
 /** La lista achicada: una tira con el inicio, lo abierto y lo último. */
 function Strip({ className, onExpand }: { className: string; onExpand: () => void }) {

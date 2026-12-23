@@ -1,4 +1,4 @@
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import type { PlayerFloor } from "@/lib/dungeons/player-types";
 
 // Las pestañas de pisos de la vista de jugadores: botones (el piso vive en el estado, no en la dirección, porque el
@@ -14,7 +14,7 @@ export function PlayerFloorTabs({
 }) {
   if (floors.length < 2) return null;
   return (
-    <nav aria-label={es.dungeons.floorTabs} className="flex flex-wrap gap-1">
+    <nav aria-label={esDungeons.floorTabs} className="flex flex-wrap gap-1">
       {floors.map((floor) => {
         const current = floor.id === currentId;
         return (

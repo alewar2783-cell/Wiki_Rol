@@ -1,5 +1,5 @@
 import type { RefObject } from "react";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import type { PlayerDungeon } from "@/lib/dungeons/player-types";
 import { FullscreenButtonView } from "./fullscreen-button";
 import { hasVisibleCell } from "./player-calc";
@@ -64,12 +64,12 @@ export function PlayerLayoutView({
       )}
       {stale && (
         <p role="status" className="border-wiki-warning rounded-wiki border px-3 py-1 text-sm">
-          {es.dungeons.player.offline}
+          {esDungeons.player.offline}
         </p>
       )}
       {pendingFloor && (
         <p role="status" className="text-wiki-muted text-sm">
-          {es.dungeons.player.loadingFloor}
+          {esDungeons.player.loadingFloor}
         </p>
       )}
       <div
@@ -90,7 +90,7 @@ export function PlayerLayoutView({
             {shown ? (
               <PlayerGridView data={shown} cell={cell} />
             ) : (
-              <p className="text-wiki-muted p-4 text-center">{es.dungeons.player.nothingYet}</p>
+              <p className="text-wiki-muted p-4 text-center">{esDungeons.player.nothingYet}</p>
             )}
           </div>
         </div>

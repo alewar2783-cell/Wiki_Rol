@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { RANKS, rankIndex, type Outcome, type Rank } from "@/lib/roulette";
-import { es } from "@/i18n/es";
+import { esRoulette } from "@/i18n/roulette";
 import { motionFactor, type ModeProps } from "./types";
 
-const words = es.roulette;
+const words = esRoulette;
 
 type Phase = "idle" | "outer" | "hop" | "inner" | "done";
 

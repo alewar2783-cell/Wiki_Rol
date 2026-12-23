@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { PlusIcon } from "@/components/icons/plus";
-import { es } from "@/i18n/es";
+import { esBestiary } from "@/i18n/bestiary";
 import { byId } from "@/lib/bestiary/calc";
 import {
   BEAST_STATS,
@@ -19,7 +19,7 @@ import { iconOf, PieceIcon, toneStyle } from "./piece-icon";
 import { PieceMenu } from "./piece-menu";
 import { type PieceTab, useBestiary } from "./store";
 
-const t = es.bestiary;
+const t = esBestiary;
 const TABS = Object.keys(t.pieces.tabs) as PieceTab[];
 
 const cellClass =

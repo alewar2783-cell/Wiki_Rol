@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import { draftOfPin, emptyDraft, type PinDraft } from "@/lib/dungeons/pin-draft";
 import { PIN_KINDS, type Pin } from "@/lib/dungeons/types";
 import { PinFormView } from "./pin-form";
@@ -55,22 +55,20 @@ describe("PinFormView", () => {
     expect(PIN_KINDS).toHaveLength(8);
     for (const kind of PIN_KINDS) {
       expect(html).toContain(`value="${kind}"`);
-      expect(html).toContain(es.dungeons.pinKinds[kind]);
+      expect(html).toContain(esDungeons.pinKinds[kind]);
     }
   });
 
   it("«Piso destino» solo aparece con una escalera", () => {
-    expect(render(emptyDraft())).not.toContain(es.dungeons.pinForm.targetFloor);
-    expect(render({ ...emptyDraft(), kind: "loot" })).not.toContain(
-      es.dungeons.pinForm.targetFloor,
-    );
+    expect(render(emptyDraft())).not.toContain(esDungeons.pinForm.targetFloor);
+    expect(render({ ...emptyDraft(), kind: "loot" })).not.toContain(esDungeons.pinForm.targetFloor);
     const html = render({ ...emptyDraft(), kind: "stairs" });
-    expect(html).toContain(es.dungeons.pinForm.targetFloor);
+    expect(html).toContain(esDungeons.pinForm.targetFloor);
     expect(html).toContain("data-pin-floor");
     // lista los demás pisos y deja no elegir ninguno
     expect(html).toContain("Sótano");
     expect(html).toContain("Torre");
-    expect(html).toContain(es.dungeons.pinForm.noFloor);
+    expect(html).toContain(esDungeons.pinForm.noFloor);
   });
 
   it("la cantidad va de 1 a 999", () => {
@@ -89,7 +87,7 @@ describe("PinFormView", () => {
     expect(html).toContain("Duerme hasta el segundo turno.");
     expect(html).toMatch(/<option[^>]*value="enemy"[^>]*selected/);
     // la página destino se muestra y se puede quitar
-    expect(html).toContain(es.dungeons.pinForm.targetPage("Clan del Colmillo"));
+    expect(html).toContain(esDungeons.pinForm.targetPage("Clan del Colmillo"));
     expect(html).toContain("data-pin-clear-page");
     // un pin existente se puede borrar; uno nuevo, no
     expect(html).toContain("data-pin-delete");
@@ -103,14 +101,14 @@ describe("PinFormView", () => {
 
   it("sin página destino no ofrece quitarla", () => {
     const html = render(emptyDraft());
-    expect(html).toContain(es.dungeons.pinForm.noTarget);
+    expect(html).toContain(esDungeons.pinForm.noTarget);
     expect(html).not.toContain("data-pin-clear-page");
   });
 
   it("tiene el botón de guardar y dice dónde cae el pin", () => {
-    const html = render(emptyDraft(), { placeText: es.dungeons.pinForm.placed(0, 1) });
+    const html = render(emptyDraft(), { placeText: esDungeons.pinForm.placed(0, 1) });
     expect(html).toContain("data-pin-save");
-    expect(html).toContain(es.dungeons.pinForm.placed(0, 1));
+    expect(html).toContain(esDungeons.pinForm.placed(0, 1));
   });
 
   it("ofrece «Visible para jugadores»: apagado en un pin nuevo y prendido si el pin ya lo es", () => {
@@ -118,7 +116,7 @@ describe("PinFormView", () => {
     const offInput = off.match(/<input[^>]*data-pin-visible[^>]*>/)?.[0] ?? "";
     expect(offInput).toContain('type="checkbox"');
     expect(offInput).not.toContain("checked");
-    expect(off).toContain(es.dungeons.pinForm.playerVisible);
+    expect(off).toContain(esDungeons.pinForm.playerVisible);
     const on = render(draftOfPin(existing), { isNew: false });
     expect(on.match(/<input[^>]*data-pin-visible[^>]*>/)?.[0]).toContain("checked");
   });

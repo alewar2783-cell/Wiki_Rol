@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import type { Floor, FloorContent, Pin, Room } from "@/lib/dungeons/types";
 import { DungeonEmbedView } from "./dungeon-embed";
 
@@ -54,13 +55,13 @@ describe("DungeonEmbedView", () => {
     const html = render({ status: "loading" });
     expect(html).toContain(es.mentions.previewLoading);
     expect(html).not.toContain("<svg");
-    expect(html).not.toContain(es.dungeons.openDungeon);
+    expect(html).not.toContain(esDungeons.openDungeon);
   });
 
   it("no disponible: muestra «Mazmorra no disponible» y ningún plano ni enlace", () => {
     const html = render({ status: "unavailable" });
     expect(html).toContain("Mazmorra no disponible");
-    expect(html).toContain(es.dungeons.unavailable);
+    expect(html).toContain(esDungeons.unavailable);
     // ni el plano (el único otro SVG es el ícono del aviso)
     expect(html).not.toContain("data-room-id");
     expect(html).not.toContain('role="group"');
@@ -79,9 +80,9 @@ describe("DungeonEmbedView", () => {
     expect(html).toContain("data-room-id");
     expect(html).toContain("Salón del trono");
     expect(html).toContain("Cripta olvidada");
-    expect(html).toContain(es.dungeons.openDungeon);
+    expect(html).toContain(esDungeons.openDungeon);
     expect(html).toContain(`href="/w/eldoria/mazmorras/${DUNGEON_ID}"`);
-    expect(html).not.toContain(es.dungeons.unavailable);
+    expect(html).not.toContain(esDungeons.unavailable);
   });
 
   it("listo: el plano va en una caja de 360px de alto con scroll", () => {

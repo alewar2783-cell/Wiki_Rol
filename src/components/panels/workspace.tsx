@@ -13,6 +13,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { Card, Section, SectionId } from "@/lib/panels/cards";
+import { type WorldMenu, withMenu } from "@/lib/panels/menu";
 import { canSitBeside, parsePanelHref, samePanel } from "@/lib/panels/routes";
 import { belongsTo, screenSection, sectionHref, startSection } from "@/lib/panels/sections";
 import {
@@ -27,6 +28,7 @@ import {
   restoreSection,
   type Workspace,
 } from "@/lib/panels/workspace";
+import { useWorldMenu } from "./use-world-menu";
 
 type WorkspaceApi = {
   worldSlug: string;
@@ -55,6 +57,15 @@ type WorkspaceApi = {
   /** La tarjeta de una dirección, o null si ya no está (o dejó de verse). */
   card: (href: string) => Card | null;
   cards: Card[];
+  /** El árbol del mundo: llega después de la página (T8). null mientras no está. */
+  menu: WorldMenu | null;
+  /** No se pudo traer el menú. */
+  menuFailed: boolean;
+  retryMenu: () => void;
+  /** Lo que hay en pantalla necesita las tarjetas de todas las páginas: se pide ya. */
+  needMenu: () => void;
+  /** El nombre de la página abierta, para mostrarlo hasta que llegue el menú. */
+  know: (card: Card) => void;
   /** Celular: qué hoja está abierta desde abajo. */
   sheet: "list" | "dock" | "more" | null;
   setSheet: (sheet: "list" | "dock" | "more" | null) => void;
@@ -99,8 +110,9 @@ export function WorkspaceProvider({
   isGm,
   userId,
   stamp,
-  sections,
-  cards,
+  menuKey,
+  sections: baseSections,
+  cards: baseCards,
   children,
 }: {
   worldSlug: string;
@@ -109,6 +121,7 @@ export function WorkspaceProvider({
   /** Cada cuenta tiene su mesa, aunque compartan navegador. */
   userId: string;
   stamp: string;
+  menuKey: string;
   sections: Section[];
   cards: Card[];
   children: ReactNode;
@@ -148,6 +161,24 @@ export function WorkspaceProvider({
   const [sheet, setSheet] = useState<"list" | "dock" | "more" | null>(null);
   const same = useCallback((a: string, b: string) => samePanel(worldSlug, a, b), [worldSlug]);
 
+  const [asked, setAsked] = useState(false);
+  const needMenu = useCallback(() => setAsked(true), []);
+  // En el celular también hace falta con pestañas o paneles guardados: hay que nombrarlos
+  const { menu, failed, retry } = useWorldMenu({
+    worldSlug,
+    menuKey,
+    stamp,
+    needed: asked || isHome || sheet !== null || state.tabs.length > 0 || state.side.length > 0,
+  });
+  const { cards, sections } = useMemo(
+    () =>
+      menu
+        ? withMenu(worldSlug, menu, baseCards, baseSections)
+        : { cards: baseCards, sections: baseSections },
+    [menu, worldSlug, baseCards, baseSections],
+  );
+  const [known, setKnown] = useState<Card | null>(null);
+
   const byKey = useMemo(() => {
     const map = new Map<string, Card>();
     for (const card of cards) {
@@ -157,8 +188,10 @@ export function WorkspaceProvider({
     return map;
   }, [cards, worldSlug]);
   const card = useCallback(
-    (href: string) => byKey.get(parsePanelHref(worldSlug, href)?.key ?? "") ?? null,
-    [byKey, worldSlug],
+    (href: string) =>
+      byKey.get(parsePanelHref(worldSlug, href)?.key ?? "") ??
+      (!menu && known && samePanel(worldSlug, known.href, href) ? known : null),
+    [byKey, worldSlug, menu, known],
   );
 
   const mainRef = useRef(main);
@@ -360,6 +393,11 @@ export function WorkspaceProvider({
       setSection,
       card,
       cards,
+      menu,
+      menuFailed: failed,
+      retryMenu: retry,
+      needMenu,
+      know: setKnown,
       sheet,
       setSheet,
     }),
@@ -385,6 +423,10 @@ export function WorkspaceProvider({
       setSection,
       card,
       cards,
+      menu,
+      failed,
+      retry,
+      needMenu,
       sheet,
     ],
   );

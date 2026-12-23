@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { es } from "@/i18n/es";
+import { esCombat } from "@/i18n/combat";
 import { getCatalogCombatAbilities, getCombatRoster, getWorldCombatSettings } from "./combat";
 
 const mocks = vi.hoisted(() => ({
@@ -59,7 +59,7 @@ describe("getCombatRoster", () => {
       { sheetId: "c1", name: "Brisa", kind: "character", group: "Partida A" },
       { sheetId: "m1", name: "Lobo", kind: "mini", group: "Partida A" },
       { sheetId: "m2", name: "Trasgo", kind: "mini", group: "Partida B" },
-      { sheetId: "mod1", name: "Esqueleto", kind: "model", group: es.combat.roster.models },
+      { sheetId: "mod1", name: "Esqueleto", kind: "model", group: esCombat.roster.models },
     ]);
   });
 
@@ -116,6 +116,6 @@ describe("getCatalogCombatAbilities", () => {
     expect(result.abilities).toEqual([
       { id: "a1", name: "Batido", manaCost: 15, usesLeft: 2, enabled: true, combat: buff },
     ]);
-    expect(result.warnings).toEqual([es.combat.warnings.invalidCombat("Rota")]);
+    expect(result.warnings).toEqual([esCombat.warnings.invalidCombat("Rota")]);
   });
 });

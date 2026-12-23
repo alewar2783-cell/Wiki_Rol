@@ -4,6 +4,7 @@ import { generateKeyBetween } from "fractional-indexing";
 import { refresh, revalidatePath } from "next/cache";
 import { z } from "zod";
 import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import { generateFloor } from "@/lib/dungeons/generator";
 import {
   addContentToRooms,
@@ -38,7 +39,7 @@ type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>;
 type DbError = { code?: string; message?: string };
 type Written = { error: DbError | null; data: unknown[] | null };
 
-const errors = es.dungeons.errors;
+const errors = esDungeons.errors;
 const failure = (error: string) => ({ ok: false as const, error });
 const invalid = () => failure(errors.invalid);
 
@@ -108,7 +109,7 @@ export async function createDungeon(input: {
     const floor = await supabase.from("dungeon_floors").insert({
       world_id: worldId,
       dungeon_id: dungeonId,
-      name: es.dungeons.firstFloorName,
+      name: esDungeons.firstFloorName,
       cols,
       rows,
     });

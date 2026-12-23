@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import type { Database } from "@/lib/database.types";
 import { readOrThrow } from "@/server/read";
 import { createSupabaseServerClient } from "@/server/supabase";
@@ -104,7 +105,7 @@ export async function listMyWorlds(): Promise<WorldSummary[]> {
  * Devuelve null si no existe O si el usuario no es miembro: RLS lo oculta y,
  * para no revelar que existe, ambos casos se tratan igual (PERMISSIONS F-20).
  */
-export async function getWorldBySlug(slug: string): Promise<WorldDetail | null> {
+async function readWorldBySlug(slug: string): Promise<WorldDetail | null> {
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -300,7 +301,7 @@ export type WorldContext = {
  * Lo mínimo para el marco de un mundo (barra superior, árbol lateral):
  * nombre, rol y participaciones del usuario. Null si no existe o no es miembro (F-20).
  */
-export async function getWorldContext(slug: string): Promise<WorldContext | null> {
+async function readWorldContext(slug: string): Promise<WorldContext | null> {
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -451,3 +452,9 @@ export async function getNotifyReveals(worldId: string): Promise<boolean> {
 function compareText(a: string, b: string) {
   return a < b ? -1 : a > b ? 1 : 0;
 }
+
+/** Una sola lectura por pedido, aunque la necesiten el marco y la pantalla. */
+export const getWorldBySlug = cache(readWorldBySlug);
+
+/** Una sola lectura por pedido, aunque la necesiten el marco y la pantalla. */
+export const getWorldContext = cache(readWorldContext);

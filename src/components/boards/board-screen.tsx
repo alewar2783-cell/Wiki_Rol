@@ -44,7 +44,9 @@ const t = es.boards.screen;
  * manda al servidor; si el servidor lo rechaza, se vuelve a lo anterior y se avisa.
  */
 export function BoardScreen({ worldSlug, board, initialNodes, initialEdges, canEdit }: Props) {
-  const { cards, card: cardAt } = useWorkspace();
+  const { cards, card: cardAt, needMenu } = useWorkspace();
+  // Para nombrar y agregar páginas hace falta el menú entero, también en el celular
+  useEffect(needMenu, [needMenu]);
   const router = useRouter();
   const [nodes, setNodes] = useState(initialNodes);
   const [edges, setEdges] = useState(initialEdges);

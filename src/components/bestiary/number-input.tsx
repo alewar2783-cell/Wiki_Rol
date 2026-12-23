@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { es } from "@/i18n/es";
+import { esBestiary } from "@/i18n/bestiary";
 import { formatNumber, parseNumber } from "@/lib/bestiary/words";
 import { useBestiary } from "./store";
 import { inputClass } from "./ui";
@@ -29,7 +29,7 @@ export function NumberInput({
       return;
     }
     const next = parseNumber(typed);
-    if (next === null) notify(es.bestiary.notANumber);
+    if (next === null) notify(esBestiary.notANumber);
     else if (next !== value) onSave(next);
   };
   return (

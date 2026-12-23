@@ -1,4 +1,4 @@
-import { HIDDEN_LABEL } from "@/lib/blocks/rich-text";
+import { HIDDEN_LABEL } from "@/lib/hidden-label";
 import type { Crumb } from "@/lib/links/mentions";
 
 // Lógica pura de la búsqueda global (NAV-05): cómo se muestra cada resultado.

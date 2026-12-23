@@ -1,6 +1,6 @@
 import { CornersInIcon } from "@/components/icons/corners-in";
 import { CornersOutIcon } from "@/components/icons/corners-out";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 
 // El botón de pantalla completa. Puro: quien lo usa le pasa lo que dice `useFullscreen`. Si el navegador no soporta
 // la pantalla completa, no se dibuja.
@@ -15,7 +15,7 @@ export function FullscreenButtonView({
 }) {
   if (!supported) return null;
   const Icon = active ? CornersInIcon : CornersOutIcon;
-  const label = active ? es.dungeons.player.exitFullscreen : es.dungeons.player.fullscreen;
+  const label = active ? esDungeons.player.exitFullscreen : esDungeons.player.fullscreen;
   return (
     <button
       type="button"

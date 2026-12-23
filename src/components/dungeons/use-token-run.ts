@@ -1,6 +1,6 @@
 "use client";
 
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import { putOverride } from "@/lib/dungeons/play-optimistic";
 import type { PlayState, RoomState, RosterEntry } from "@/lib/dungeons/play-types";
 import {
@@ -117,7 +117,7 @@ export function useTokenRun({
       call: () => moveToken({ worldSlug, tokenId, floorId, col, row, revealOnEnter: reveal }),
       resyncOnError: true,
       step: {
-        label: es.dungeons.play.undo.token(current.label),
+        label: esDungeons.play.undo.token(current.label),
         token: { tokenId, floorId: current.floorId, col: current.col, row: current.row },
         ...(revealRoomId ? { rooms: roomsNow([revealRoomId]) } : {}),
       },
@@ -144,7 +144,7 @@ export function useTokenRun({
 
   const run = (plan: TokenPlan | null) => {
     if (!plan) return;
-    if (plan.kind === "full") return setError(es.dungeons.play.players.floorFull);
+    if (plan.kind === "full") return setError(esDungeons.play.players.floorFull);
     if (plan.kind === "add") return add(plan.entry, plan.col, plan.row);
     return move(plan.tokenId, plan.col, plan.row, plan.reveal);
   };
@@ -171,7 +171,7 @@ export function useTokenRun({
     for (const one of placements) {
       void add({ participationId: one.participationId, name: one.name }, one.col, one.row);
     }
-    if (full) setError(es.dungeons.play.players.floorFull);
+    if (full) setError(esDungeons.play.players.floorFull);
   };
 
   return { placeAt, move, remove, put, putAll };

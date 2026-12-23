@@ -2,7 +2,7 @@ import type { AbilityCombat, EffectRoll } from "@/engines/combat/ability";
 import { rollStat } from "@/engines/combat/dice";
 import type { Combatant, StatKey } from "@/engines/combat/types";
 import { type Node, parseFormula, variablesOf } from "@/engines/formula/parse";
-import { es } from "@/i18n/es";
+import { esLiveCombat } from "@/i18n/live-combat";
 import { type Beast, byId, calculate } from "@/lib/bestiary/calc";
 import { toCombatant } from "@/lib/bestiary/combatant";
 import type { Library, Recipe } from "@/lib/bestiary/types";
@@ -66,7 +66,7 @@ const describeRolls = (rolls: readonly EffectRoll[]): string =>
   rolls
     .map(
       (roll) =>
-        `${roll.options.map((option) => option.label).join(" / ")} (${es.liveCombat.percent(roll.chance)})`,
+        `${roll.options.map((option) => option.label).join(" / ")} (${esLiveCombat.percent(roll.chance)})`,
     )
     .join(", ")
     .slice(0, 600);

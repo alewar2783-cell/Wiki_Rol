@@ -6,6 +6,8 @@ import { runFight } from "@/engines/combat/system";
 import type { CombatAbility } from "@/engines/combat/ability";
 import type { Combatant } from "@/engines/combat/types";
 import { es } from "@/i18n/es";
+import { esBestiary } from "@/i18n/bestiary";
+import { esCombat } from "@/i18n/combat";
 import { subscribeHandoff, takeHandoff } from "@/lib/combat/handoff";
 import { fightSummary } from "@/lib/combat/log-text";
 import {
@@ -47,13 +49,13 @@ import { type RunMode, SetupView } from "./setup-view";
 const newId = () => crypto.randomUUID();
 
 const sideNamesOf = (setup: SetupState): string[] =>
-  setup.sides.map((side, i) => side.name.trim() || es.combat.log.summary.sideFallback(i));
+  setup.sides.map((side, i) => side.name.trim() || esCombat.log.summary.sideFallback(i));
 
 /** El armado listo para el motor, o el mensaje de por qué no se puede correr. */
 function fightOf(setup: SetupState, source: string): VariantResult {
   const combatants = flattenSetup(setup);
   const problem = blankNameProblem(setup) ?? validateFight(combatants);
-  if (problem) return es.combat.run.invalid(problem);
+  if (problem) return esCombat.run.invalid(problem);
   return { source, combatants, sideNames: sideNamesOf(setup) };
 }
 
@@ -97,7 +99,7 @@ export function Simulator({
         const kept = handoff.replace ? 0 : countCombatants(current);
         const next = receiveCreatures(current, handoff, newId);
         const total = handoff.entries.reduce((sum, one) => sum + one.count, 0);
-        setArrived(es.bestiary.simulate.arrived(countCombatants(next) - kept, total));
+        setArrived(esBestiary.simulate.arrived(countCombatants(next) - kept, total));
         return next;
       });
       setEditingId(null);
@@ -136,7 +138,7 @@ export function Simulator({
 
   /** Guarda una pelea (con su semilla y titular) o solo el armado; devuelve el error, si hubo. */
   const save = (name: string, from: SetupState, seed: number | null): string | null => {
-    const t = es.combat.saved;
+    const t = esCombat.saved;
     // (se relee: otra pestaña pudo guardar mientras tanto)
     const list = parseSaved(readSaved(storageKey));
     if (list.length >= MAX_SAVED) return t.full(MAX_SAVED);
@@ -191,7 +193,7 @@ export function Simulator({
 
   const editing = setup.sides.flatMap((s) => s.combatants).find((c) => c.id === editingId);
 
-  const defaultName = (from: SetupState) => sideNamesOf(from).join(es.combat.saved.versus);
+  const defaultName = (from: SetupState) => sideNamesOf(from).join(esCombat.saved.versus);
 
   return (
     <div className="flex flex-col gap-4">
@@ -226,7 +228,7 @@ export function Simulator({
         )}
         {countCombatants(setup) > 0 && (
           <SaveFight
-            label={es.combat.saved.saveSetup}
+            label={esCombat.saved.saveSetup}
             defaultName={defaultName(setup)}
             onSave={(name) => save(name, setup, null)}
           />
@@ -249,20 +251,20 @@ export function Simulator({
             />
             <SaveFight
               key={`save-${run.n}`}
-              label={es.combat.saved.save}
+              label={esCombat.saved.save}
               defaultName={defaultName(run.setup)}
               onSave={(name) => save(name, run.setup, run.seed)}
             />
           </>
         ) : (
-          <p className="text-wiki-muted text-sm">{es.combat.tabs.noFight}</p>
+          <p className="text-wiki-muted text-sm">{esCombat.tabs.noFight}</p>
         )}
       </div>
 
       <div hidden={tab !== "compare"}>
         <CompareView
           saved={saved}
-          current={() => fightOf(setup, es.combat.compare.current)}
+          current={() => fightOf(setup, esCombat.compare.current)}
           fromSaved={(fight) => fightOf(fight.setup, fight.name)}
         />
       </div>

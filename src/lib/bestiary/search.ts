@@ -1,4 +1,4 @@
-import { es } from "@/i18n/es";
+import { esBestiary } from "@/i18n/bestiary";
 import { autoName, byId, gearName, gearOf, modsOf } from "./calc";
 import { type ReadResult, readText } from "./read-text";
 import type { Library, Piece, PieceKind, Recipe } from "./types";
@@ -23,7 +23,7 @@ export type SearchOption = { label: string; note: string } & (
 );
 
 const MAX_OPTIONS = 7;
-const t = es.bestiary.search;
+const t = esBestiary.search;
 
 const namesOf = (lib: Library, recipe: Recipe) => [
   ...modsOf(lib, recipe).map((one) => one.name),
@@ -83,7 +83,7 @@ export function searchOptions(
         kind,
         id: one.id,
         label: one.name,
-        note: es.bestiary.kinds[kind],
+        note: esBestiary.kinds[kind],
       });
     }
   };

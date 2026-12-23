@@ -5,12 +5,13 @@ import { useEffect, useMemo, useState } from "react";
 import { PawPrintIcon } from "@/components/icons/paw-print";
 import { XIcon } from "@/components/icons/x";
 import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import { calculate } from "@/lib/bestiary/calc";
 import type { Recipe } from "@/lib/bestiary/types";
 import { beastChoices, type Shelf } from "@/lib/dungeons/beast-choices";
 import { loadBeastShelf } from "@/server/actions/dungeon-fight";
 
-const t = es.dungeons.beast;
+const t = esDungeons.beast;
 
 /** Qué criatura del bestiario es un pin de enemigo. El bestiario se pide recién al abrir el formulario. */
 export function BeastPicker({

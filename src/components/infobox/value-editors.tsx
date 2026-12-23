@@ -4,7 +4,7 @@ import { FileTextIcon } from "@/components/icons/file-text";
 import { XIcon } from "@/components/icons/x";
 import { useRef, useState } from "react";
 import { es } from "@/i18n/es";
-import { HIDDEN_LABEL } from "@/lib/blocks/rich-text";
+import { HIDDEN_LABEL } from "@/lib/hidden-label";
 import type { SelectOption } from "@/lib/infobox/schema";
 import { optionIds, relatedPages } from "@/lib/infobox/values";
 import { crumbsLabel, type PageOption } from "@/lib/links/mentions";

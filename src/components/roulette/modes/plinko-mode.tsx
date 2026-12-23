@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { RANKS, type Rank } from "@/lib/roulette";
-import { es } from "@/i18n/es";
+import { esRoulette } from "@/i18n/roulette";
 import { motionFactor, type ModeProps } from "./types";
 
-const words = es.roulette;
+const words = esRoulette;
 
 type Point = { x: number; y: number };
 type Segment = { from: Point; to: Point; ms: number; hop: number };

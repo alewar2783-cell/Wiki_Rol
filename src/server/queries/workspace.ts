@@ -60,23 +60,6 @@ async function listSheets(worldId: string): Promise<SheetRow[]> {
     );
 }
 
-/** Las páginas del árbol, en orden, con su carpeta como línea chica. */
-function pageCards(worldSlug: string, nodes: TreeNode[], path: string): Card[] {
-  return nodes.flatMap((node) => [
-    {
-      href: pageHref(worldSlug, node.id, node.title),
-      id: node.id,
-      title: node.title,
-      kind: node.ownCollectionId ? "collection" : node.kind === "folder" ? "folder" : "page",
-      ...(path ? { note: path } : {}),
-      icon: node.icon,
-      visibility: node.visibility,
-      unknown: !node.knownByActive,
-    } satisfies Card,
-    ...pageCards(worldSlug, node.children, path ? `${path} / ${node.title}` : node.title),
-  ]);
-}
-
 /**
  * Lo de Personajes no va en la Wiki: la carpeta «Diarios», las fichas de personaje y lo que cuelga de ellas (por ejemplo
  * las páginas «Original de Notion»). La base ya filtró qué ve cada persona (vienen dentro del árbol), así que acá solo se
@@ -104,9 +87,7 @@ export async function getWorkspaceCards({
   world,
   viewAs,
   scope = null,
-  tree,
-  diaries = [],
-  apart = [],
+  seen,
   hasSimulator,
   hasCombat,
 }: {
@@ -114,9 +95,8 @@ export async function getWorkspaceCards({
   viewAs: { id: string } | null;
   /** Filtro de vista por partida (solo GM): las fichas de otras partidas no entran en las listas. */
   scope?: PlaythroughScope | null;
-  tree: TreeNode[];
-  diaries?: TreeNode[];
-  apart?: TreeNode[];
+  /** «Ver como…»: las páginas que ve ese personaje. */
+  seen: ReadonlySet<string> | null;
   hasSimulator: boolean;
   /** Combate en vivo: el sistema del mundo es Rolleandou. */
   hasCombat: boolean;
@@ -135,22 +115,8 @@ export async function getWorkspaceCards({
     editing ? getGmRequests(world.id).catch((): GmRequest[] => []) : Promise.resolve([]),
   ]);
 
-  const pages = pageCards(world.slug, tree, "");
-  // Los diarios son páginas (se abren como cualquier otra), pero se listan en Personajes y no en la Wiki
-  const diaryCards = pageCards(world.slug, diaries, "").map((card): Card => ({
-    ...card,
-    kind: "journal",
-    apart: true,
-  }));
-  const apartCards = pageCards(world.slug, apart, "").map((card): Card => ({
-    ...card,
-    apart: true,
-  }));
-  const seen = new Set([...pages, ...diaryCards, ...apartCards].map((card) => card.id));
   const sheets = (
-    viewAs
-      ? allSheets.filter((sheet) => sheet.pageId !== null && seen.has(sheet.pageId))
-      : allSheets
+    seen ? allSheets.filter((sheet) => sheet.pageId !== null && seen.has(sheet.pageId)) : allSheets
   ).filter((sheet) => !sheet.playthroughId || playthroughInScope(scope, sheet.playthroughId));
   const sheetCard = (sheet: SheetRow): Card => ({
     href: sheetPath(world.slug, sheet.id),
@@ -224,10 +190,6 @@ export async function getWorkspaceCards({
     ];
     return {
       cards: [
-        ...pages,
-        ...diaryCards,
-        ...apartCards,
-        ...apartCards,
         ...sheets.map(sheetCard),
         ...mapCards,
         ...dungeonCards,
@@ -277,7 +239,7 @@ export async function getWorkspaceCards({
               ]),
               folder: true,
             },
-            { ...group(text.groups.diaries, diaryCards), folder: true },
+            { ...group(text.groups.diaries, []), folder: true, fill: "diaries" },
           ],
         },
         {
@@ -334,8 +296,6 @@ export async function getWorkspaceCards({
       };
   return {
     cards: [
-      ...pages,
-      ...diaryCards,
       ...sheets.map(sheetCard),
       ...mapCards,
       ...dungeonCards,
@@ -368,7 +328,7 @@ export async function getWorkspaceCards({
             sheets.filter((sheet) => !mine.has(sheet.participationId)).map(sheetCard),
           ),
           group(text.groups.reference, [catalog]),
-          { ...group(text.groups.diaries, diaryCards), folder: true },
+          { ...group(text.groups.diaries, []), folder: true, fill: "diaries" },
         ],
       },
       {

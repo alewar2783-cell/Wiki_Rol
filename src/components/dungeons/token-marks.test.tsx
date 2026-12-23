@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import type { Token } from "@/lib/dungeons/tokens";
 import { TokenMarks, type TokenLayer } from "./token-marks";
 
@@ -41,7 +41,7 @@ describe("TokenMarks", () => {
     expect(group).toContain("translate(100 140)");
     expect(html).toContain('fill="red"');
     expect(html).toContain(">LD<");
-    expect(html).toContain(es.dungeons.play.players.tokenName("Lyra del Bosque"));
+    expect(html).toContain(esDungeons.play.players.tokenName("Lyra del Bosque"));
   });
 
   it("sin manejador son solo para mirar (no atrapan el puntero)", () => {

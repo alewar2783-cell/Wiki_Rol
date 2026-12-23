@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { SwordIcon } from "@/components/icons/sword";
-import { es } from "@/i18n/es";
+import { esBestiary } from "@/i18n/bestiary";
 import {
   TRIAL_FIGHTS,
   TRIAL_MS,
@@ -14,7 +14,7 @@ import type { Party } from "@/lib/bestiary/types";
 import type { Combatant } from "@/engines/combat/types";
 import type { Tally } from "@/lib/combat/compare";
 
-const t = es.bestiary.trial;
+const t = esBestiary.trial;
 
 type State =
   | { step: "idle" }

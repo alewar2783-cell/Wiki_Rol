@@ -1,5 +1,5 @@
 import { UsersThreeIcon } from "@/components/icons/users-three";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import type { PlayerDungeon, PlayerPin, PlayerRoom } from "@/lib/dungeons/player-types";
 import { PIN_KIND_ICONS, ROOM_TYPE_ICONS } from "./pin-icons";
 import {
@@ -36,14 +36,14 @@ export function PlayerPanelView({ data, compact = false }: Props) {
 
   return (
     <section
-      aria-label={es.dungeons.player.panelTitle}
+      aria-label={esDungeons.player.panelTitle}
       data-compact={compact ? "true" : undefined}
       className={`flex flex-col ${compact ? "gap-2" : "gap-4"} ${text}`}
     >
       <h2 className={`font-bold ${compact ? "text-base" : "text-lg"}`}>
-        {es.dungeons.player.panelTitle}
+        {esDungeons.player.panelTitle}
       </h2>
-      {rooms.length === 0 && <p className="text-wiki-muted">{es.dungeons.player.nothingYet}</p>}
+      {rooms.length === 0 && <p className="text-wiki-muted">{esDungeons.player.nothingYet}</p>}
       {rooms.map((room) => (
         <RoomEntry
           key={room.id}
@@ -55,7 +55,7 @@ export function PlayerPanelView({ data, compact = false }: Props) {
       ))}
       {loose.length > 0 && (
         <section className="flex flex-col gap-1">
-          <h3 className="text-wiki-muted text-sm font-bold">{es.dungeons.player.loosePins}</h3>
+          <h3 className="text-wiki-muted text-sm font-bold">{esDungeons.player.loosePins}</h3>
           <PinList pins={loose} />
         </section>
       )}
@@ -86,28 +86,28 @@ function RoomEntry({
       <header className="flex flex-col gap-1">
         <h3 className="flex items-center gap-2 font-bold break-words">
           <TypeIcon size={16} className="shrink-0" aria-hidden />
-          <span>{room.name || es.dungeons.defaultRoomName}</span>
+          <span>{room.name || esDungeons.defaultRoomName}</span>
         </h3>
         <p className="text-wiki-muted text-xs">
-          {es.dungeons.roomTypes[room.roomType]} · {es.dungeons.lights[room.light]}
+          {esDungeons.roomTypes[room.roomType]} · {esDungeons.lights[room.light]}
         </p>
         {party && (
           <p className="text-wiki-accent flex items-center gap-1 text-sm font-bold">
-            <UsersThreeIcon size={14} aria-hidden /> {es.dungeons.player.partyHere}
+            <UsersThreeIcon size={14} aria-hidden /> {esDungeons.player.partyHere}
           </p>
         )}
       </header>
       {room.readAloud.trim() === "" ? (
-        <p className="text-wiki-muted text-sm">{es.dungeons.player.noReadAloud}</p>
+        <p className="text-wiki-muted text-sm">{esDungeons.player.noReadAloud}</p>
       ) : (
         <div className="flex flex-col gap-1">
-          <p className="text-wiki-muted text-xs font-bold">{es.dungeons.player.readAloud}</p>
+          <p className="text-wiki-muted text-xs font-bold">{esDungeons.player.readAloud}</p>
           <p className="break-words whitespace-pre-wrap">{room.readAloud}</p>
         </div>
       )}
       {pins.length > 0 && (
         <div className="flex flex-col gap-1">
-          <p className="text-wiki-muted text-xs font-bold">{es.dungeons.player.roomPins}</p>
+          <p className="text-wiki-muted text-xs font-bold">{esDungeons.player.roomPins}</p>
           <PinList pins={pins} />
         </div>
       )}
@@ -131,9 +131,9 @@ function PinList({ pins }: { pins: readonly PlayerPin[] }) {
           >
             <Icon size={14} className="shrink-0" aria-hidden />
             <span>
-              {pin.label || es.dungeons.pinKinds[kind]}
-              {pin.quantity !== null && ` ${es.dungeons.player.quantity(pin.quantity)}`}
-              {pin.resolved && ` (${es.dungeons.player.resolved})`}
+              {pin.label || esDungeons.pinKinds[kind]}
+              {pin.quantity !== null && ` ${esDungeons.player.quantity(pin.quantity)}`}
+              {pin.resolved && ` (${esDungeons.player.resolved})`}
             </span>
           </li>
         );

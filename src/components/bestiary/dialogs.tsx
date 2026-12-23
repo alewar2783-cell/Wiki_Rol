@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { es } from "@/i18n/es";
+import { esBestiary } from "@/i18n/bestiary";
 import { MAX_COMBATANTS } from "@/engines/combat/rolleandou/fight";
 import { copiesOf, ignoredInFight } from "@/lib/bestiary/combatant";
 import { usesOf } from "@/lib/bestiary/recipe";
@@ -11,7 +11,7 @@ import { MAX_MINIS_PER_PLAYTHROUGH } from "@/lib/sheets/minis";
 import { useBestiary } from "./store";
 import { Field, Modal, Segmented, selectClass } from "./ui";
 
-const t = es.bestiary;
+const t = esBestiary;
 const MAX_SHOWN = 6;
 
 /** Antes de borrar una pieza: dónde se usa y qué pasa con eso. */

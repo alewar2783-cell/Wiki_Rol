@@ -1,8 +1,5 @@
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
-// Una dirección linda abierta en un panel lateral: la app compilada solo encuentra ahí los componentes de cliente que ya
-// conoce la pantalla principal, y este no lo usa casi ninguna.
-import "@/components/addresses/open-address";
 import { MentionPreview } from "@/components/links/mention-preview";
 import { OfflineAccount } from "@/components/offline/offline-account";
 import { WorldShell } from "@/components/shell/world-shell";
@@ -12,13 +9,14 @@ import { ViewAsSwitcher } from "@/components/worlds/view-as-switcher";
 import { WorldSelector } from "@/components/worlds/world-selector";
 import { es } from "@/i18n/es";
 import { getWorldCombatSettings } from "@/server/queries/combat";
-import { getLooseExtras } from "@/server/queries/loose";
+import { treeIds } from "@/lib/panels/menu";
 import { getWorldTree } from "@/server/queries/pages";
-import { getPlaythroughScope, scopeTree } from "@/server/queries/playthrough-scope";
+import { getPlaythroughScope } from "@/server/queries/playthrough-scope";
 import { getTemplates } from "@/server/queries/templates";
 import { getCurrentProfile } from "@/server/queries/profile";
 import { getViewAs } from "@/server/queries/view-as";
-import { getWorkspaceCards, splitDiaries } from "@/server/queries/workspace";
+import { menuKeyOf } from "@/server/queries/world-menu";
+import { getWorkspaceCards } from "@/server/queries/workspace";
 import { getWorldContext, listMyWorlds } from "@/server/queries/worlds";
 import { buildThemeCss } from "@/lib/theme/css";
 import { getResolvedTheme, getThemeCampaignId, getThemePrefs } from "@/server/queries/theme";
@@ -68,10 +66,12 @@ async function WorldFrame({
           rollingAs: active ? es.dice.rollingAs(active.label) : null,
           blockedReason: active ? null : es.dice.errors.noActive,
         };
-  // Filtro de vista por partida (solo GM): el árbol, las tarjetas y los recientes salen ya recortados
+  // Filtro de vista por partida (solo GM): las tarjetas y los recientes salen ya recortados. El árbol viaja aparte, después
+  // de la página (T8): ver la ruta /menu
   const scope = await getPlaythroughScope(world, viewAs);
-  const [fullTree, templates, themePrefs, combat, worlds, profile] = await Promise.all([
-    getWorldTree(world.id, viewAs?.id),
+  const [viewAsTree, templates, themePrefs, combat, worlds, profile] = await Promise.all([
+    // Solo para recortar las fichas a las que ve ese personaje
+    viewAs ? getWorldTree(world.id, viewAs.id) : Promise.resolve(null),
     editing ? getTemplates(world.id) : Promise.resolve([]),
     getThemePrefs(),
     // Con qué sistema se pelea: de eso dependen «Combate» (todos) y el Simulador (solo el GM)
@@ -80,17 +80,11 @@ async function WorldFrame({
     listMyWorlds(),
     getCurrentProfile(),
   ]);
-  // Los diarios no van en la Wiki: se separan del árbol y se listan en Personajes
-  const tree = await scopeTree(world.id, fullTree, scope);
-  const { tree: wikiTree, diaries, apart } = await splitDiaries(world.id, tree);
-  const looseExtras = getLooseExtras(world, wikiTree, viewAs?.id);
   const { cards, sections } = await getWorkspaceCards({
     world,
     viewAs,
     scope,
-    tree: wikiTree,
-    diaries,
-    apart,
+    seen: viewAsTree && treeIds(viewAsTree),
     hasSimulator: editing && !!combat && combat.system !== "none",
     hasCombat: combat?.system === "rolleandou",
   });
@@ -118,9 +112,8 @@ async function WorldFrame({
         stamp={crypto.randomUUID()}
         cards={cards}
         sections={sections}
+        menuKey={menuKeyOf(world, viewAs, scope)}
         list={{
-          tree: wikiTree,
-          loose: await looseExtras,
           create: editing ? { worldId: world.id, templates } : null,
         }}
         bar={{

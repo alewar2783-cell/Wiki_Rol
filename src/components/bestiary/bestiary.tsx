@@ -7,7 +7,7 @@ import { EyeSlashIcon } from "@/components/icons/eye-slash";
 import { PlusIcon } from "@/components/icons/plus";
 import { XIcon } from "@/components/icons/x";
 import { IconButton, Menu, MenuOption } from "@/components/shell/ui";
-import { es } from "@/i18n/es";
+import { esBestiary } from "@/i18n/bestiary";
 import { BuilderView } from "./builder-view";
 import { PlaceDialog, RemoveDialog, SimulateDialog } from "./dialogs";
 import { GalleryView } from "./gallery-view";
@@ -23,7 +23,7 @@ import {
   useBestiaryStore,
 } from "./store";
 
-const t = es.bestiary;
+const t = esBestiary;
 const NOTICE_MS = 8000;
 
 /** Bestiario por piezas: la galería, el armador, lo guardado y las piezas. Solo del GM. */

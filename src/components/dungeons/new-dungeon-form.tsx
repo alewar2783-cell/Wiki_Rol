@@ -3,7 +3,7 @@
 import { PlusIcon } from "@/components/icons/plus";
 import { useRouter } from "@/components/panels/panel-context";
 import { type FormEvent, useState } from "react";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import { MAX_DUNGEON_NAME, MAX_SIDE } from "@/lib/dungeons/limits";
 import { createDungeon } from "@/server/actions/dungeons";
 
@@ -17,7 +17,7 @@ export function DungeonsHeader({ worldSlug }: { worldSlug: string }) {
     <>
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-wiki-title text-[34px] leading-[1.1] font-bold">
-          {es.dungeons.title}
+          {esDungeons.title}
         </h1>
         <button
           type="button"
@@ -25,7 +25,7 @@ export function DungeonsHeader({ worldSlug }: { worldSlug: string }) {
           onClick={() => setOpen(!open)}
           className="btn btn-primary btn-sm max-md:h-11"
         >
-          <PlusIcon size={15} /> {es.dungeons.newDungeon}
+          <PlusIcon size={15} /> {esDungeons.newDungeon}
         </button>
       </header>
       {open && <NewDungeonForm worldSlug={worldSlug} />}
@@ -58,7 +58,7 @@ export function NewDungeonForm({ worldSlug }: { worldSlug: string }) {
       created = true;
       router.push(`/w/${worldSlug}/mazmorras/${result.id}`);
     } catch {
-      setError(es.dungeons.errors.failed);
+      setError(esDungeons.errors.failed);
     } finally {
       if (!created) setCreating(false);
     }
@@ -83,12 +83,12 @@ export function NewDungeonForm({ worldSlug }: { worldSlug: string }) {
   return (
     <form
       onSubmit={submit}
-      aria-label={es.dungeons.newDungeon}
+      aria-label={esDungeons.newDungeon}
       className="wiki-glass flex max-w-xl flex-col gap-3 p-4"
     >
-      <h2 className="font-bold">{es.dungeons.newDungeon}</h2>
+      <h2 className="font-bold">{esDungeons.newDungeon}</h2>
       <label className="flex flex-col gap-1 text-sm">
-        <span className="text-wiki-muted">{es.dungeons.nameLabel}</span>
+        <span className="text-wiki-muted">{esDungeons.nameLabel}</span>
         <input
           value={name}
           onChange={(event) => {
@@ -99,15 +99,15 @@ export function NewDungeonForm({ worldSlug }: { worldSlug: string }) {
           required
           autoFocus
           disabled={creating}
-          placeholder={es.dungeons.namePlaceholder}
+          placeholder={esDungeons.namePlaceholder}
           className={field}
         />
       </label>
       <div className="flex flex-wrap gap-3">
-        {sideInput(es.dungeons.colsLabel, cols, setCols)}
-        {sideInput(es.dungeons.rowsLabel, rows, setRows)}
+        {sideInput(esDungeons.colsLabel, cols, setCols)}
+        {sideInput(esDungeons.rowsLabel, rows, setRows)}
       </div>
-      <p className="text-wiki-muted text-xs">{es.dungeons.sizeHint}</p>
+      <p className="text-wiki-muted text-xs">{esDungeons.sizeHint}</p>
       <p role="alert" className="text-wiki-danger text-xs empty:hidden">
         {error}
       </p>
@@ -117,7 +117,7 @@ export function NewDungeonForm({ worldSlug }: { worldSlug: string }) {
           disabled={creating || name.trim() === ""}
           className="btn btn-primary max-md:h-11"
         >
-          <PlusIcon size={14} /> {creating ? es.dungeons.creating : es.dungeons.create}
+          <PlusIcon size={14} /> {creating ? esDungeons.creating : esDungeons.create}
         </button>
       </div>
     </form>

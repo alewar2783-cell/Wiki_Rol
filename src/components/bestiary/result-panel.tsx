@@ -17,7 +17,7 @@ import { SwordIcon } from "@/components/icons/sword";
 import { UsersThreeIcon } from "@/components/icons/users-three";
 import { XIcon } from "@/components/icons/x";
 import { IconButton, Menu, MenuOption } from "@/components/shell/ui";
-import { es } from "@/i18n/es";
+import { esBestiary } from "@/i18n/bestiary";
 import { type Beast, bestAttack, breakdown, byId } from "@/lib/bestiary/calc";
 import { ignoredInFight } from "@/lib/bestiary/combatant";
 import { type Difficulty, difficultyOf } from "@/lib/bestiary/difficulty";
@@ -38,7 +38,7 @@ import { TextInput } from "./text-input";
 import { TrialFights } from "./trial-fights";
 import { DifficultyTag, Field, Segmented, Stepper } from "./ui";
 
-const t = es.bestiary;
+const t = esBestiary;
 
 /**
  * El resultado en vivo: la criatura o el grupo. En angosto queda pegado abajo (descontando el aire del panel) y se

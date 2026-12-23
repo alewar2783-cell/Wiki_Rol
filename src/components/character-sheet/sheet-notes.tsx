@@ -1,4 +1,4 @@
-import { BlockEditor } from "@/components/editor/block-editor";
+import { BlockEditor } from "@/components/pages/lazy-tools";
 import { BlockView } from "@/components/editor/block-view";
 import { es } from "@/i18n/es";
 import type { VariableResult } from "@/engines/formula/variables";

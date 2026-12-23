@@ -7,11 +7,11 @@ import { EyeSlashIcon } from "@/components/icons/eye-slash";
 import { PencilSimpleIcon } from "@/components/icons/pencil-simple";
 import { TrashIcon } from "@/components/icons/trash";
 import { Menu, MenuOption } from "@/components/shell/ui";
-import { es } from "@/i18n/es";
+import { esBestiary } from "@/i18n/bestiary";
 import type { Piece } from "@/lib/bestiary/types";
 import { useBestiary } from "./store";
 
-const t = es.bestiary;
+const t = esBestiary;
 
 /** Los tres puntitos de una pieza. */
 export function PieceMenu({ piece, up }: { piece: Piece; up?: boolean }) {

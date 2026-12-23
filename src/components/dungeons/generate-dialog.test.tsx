@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import { GenerateDialogView } from "./generate-dialog";
 
 vi.mock("@/server/actions/dungeons", () => ({ generateFloorContent: vi.fn() }));
@@ -43,7 +43,7 @@ describe("GenerateDialogView", () => {
     const label =
       html
         .match(/<label[^>]*>[^<]*<\/label>/g)
-        ?.find((one) => one.includes(es.dungeons.generate.seed)) ?? "";
+        ?.find((one) => one.includes(esDungeons.generate.seed)) ?? "";
     expect(label).not.toBe("");
     expect(label).not.toContain("data-generate-random");
     // la etiqueta apunta al campo por id
@@ -66,12 +66,12 @@ describe("GenerateDialogView", () => {
     expect(input).toContain('max="2147483647"');
     expect(input).toContain('value="1234"');
     expect(html).toMatch(/<button[^>]*data-generate-random[^>]*>/);
-    expect(html).toContain(es.dungeons.generate.random);
+    expect(html).toContain(esDungeons.generate.random);
     expect(html).toMatch(/<button[^>]*data-generate-submit[^>]*>/);
   });
 
   it("avisa que reemplaza el contenido del piso si el piso tiene algo", () => {
-    expect(render({ floorIsEmpty: false })).toContain(es.dungeons.generate.replaceWarning);
+    expect(render({ floorIsEmpty: false })).toContain(esDungeons.generate.replaceWarning);
   });
 
   it("el aviso también dice que se pierde lo revelado y los pines resueltos de todas las partidas", () => {
@@ -82,14 +82,14 @@ describe("GenerateDialogView", () => {
   });
 
   it("si el piso está vacío, no muestra el aviso", () => {
-    expect(render({ floorIsEmpty: true })).not.toContain(es.dungeons.generate.replaceWarning);
+    expect(render({ floorIsEmpty: true })).not.toContain(esDungeons.generate.replaceWarning);
   });
 
   it("tras generar dice cuántas salas se colocaron y recuerda la semilla", () => {
     const html = render({ result: { placed: 6, requested: 6, seed: 42 } });
     expect(html).toContain("data-generate-result");
     expect(html).toContain("Se colocaron 6 salas (más los pasillos que las unen).");
-    expect(html).toContain(es.dungeons.generate.seedUsed(42));
+    expect(html).toContain(esDungeons.generate.seedUsed(42));
   });
 
   it("si entraron menos salas de las pedidas, lo dice", () => {
@@ -99,7 +99,7 @@ describe("GenerateDialogView", () => {
 
   it("si no entró ninguna, también lo dice", () => {
     const html = render({ result: { placed: 0, requested: 10, seed: 7 } });
-    expect(html).toContain(es.dungeons.generate.placedNone);
+    expect(html).toContain(esDungeons.generate.placedNone);
   });
 
   it("sin resultado no muestra la línea de resultado y muestra el error si hay", () => {
@@ -112,8 +112,8 @@ describe("GenerateDialogView", () => {
     const input = html.match(/<input[^>]*data-generate-content[^>]*>/)?.[0] ?? "";
     expect(input).toContain('type="checkbox"');
     expect(input).toContain("checked");
-    expect(html).toContain(es.dungeons.generate.withContent);
-    expect(es.dungeons.generate.withContent).toBe("Incluir contenido y descripciones de las salas");
+    expect(html).toContain(esDungeons.generate.withContent);
+    expect(esDungeons.generate.withContent).toBe("Incluir contenido y descripciones de las salas");
   });
 
   it("la casilla de contenido se puede dejar sin marcar", () => {
@@ -132,7 +132,7 @@ describe("GenerateDialogView", () => {
     const label = form.match(
       /<label[^>]*>(?:(?!<\/label>)[\s\S])*data-generate-content[\s\S]*?<\/label>/,
     )?.[0];
-    expect(label).toContain(es.dungeons.generate.withContent);
+    expect(label).toContain(esDungeons.generate.withContent);
   });
 
   it("no deja cambiar la casilla de contenido mientras trabaja", () => {

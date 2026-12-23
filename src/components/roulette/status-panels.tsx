@@ -1,9 +1,9 @@
 import { SparkleIcon } from "@/components/icons/sparkle";
 import { poolSummary, type Catalog, type Rank, type SessionState } from "@/lib/roulette";
-import { es } from "@/i18n/es";
+import { esRoulette } from "@/i18n/roulette";
 import { RankBadge } from "./rank-badge";
 
-const words = es.roulette;
+const words = esRoulette;
 
 type PityProps = {
   pity: number;

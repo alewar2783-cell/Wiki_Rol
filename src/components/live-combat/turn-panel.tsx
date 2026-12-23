@@ -8,7 +8,7 @@ import { PersonArmsSpreadIcon } from "@/components/icons/person-arms-spread";
 import { XIcon } from "@/components/icons/x";
 import { IconButton } from "@/components/shell/ui";
 import { ATTACK_STATS, type Defense } from "@/engines/combat/types";
-import { es } from "@/i18n/es";
+import { esLiveCombat } from "@/i18n/live-combat";
 import {
   abilityAttack,
   aimAt,
@@ -44,7 +44,7 @@ import { Avatar, DiceBox, list, Note, NumberBox, SectionTitle } from "./parts";
 import { coverers } from "./row-menu";
 import type { Commit } from "./use-live-combat";
 
-const { desk: t, did } = es.liveCombat;
+const { desk: t, did } = esLiveCombat;
 const DEFENSES: Defense[] = ["dodge", "block", "deflect", "counter"];
 const decimal = (value: number) => String(Math.round(value * 100) / 100).replace(".", ",");
 
@@ -126,15 +126,15 @@ function TurnOf({ fight, commit, c }: Props & { c: Fighter }) {
         </div>
         {c.hidden && <p className="text-wiki-muted mt-1.5 text-[13px]">{t.hiddenTurn}</p>}
         <p className="text-wiki-soft mt-1.5 text-sm">
-          {es.liveCombat.hp} <b>{c.hp}</b> / {c.hpMax}
+          {esLiveCombat.hp} <b>{c.hp}</b> / {c.hpMax}
           {c.manaMax > 0 && (
             <>
               {" · "}
-              {es.liveCombat.mana} <b>{c.mana}</b> / {c.manaMax}
+              {esLiveCombat.mana} <b>{c.mana}</b> / {c.manaMax}
             </>
           )}
           {" · "}
-          {es.liveCombat.reaction} <b>{reactionOf(c)}</b>
+          {esLiveCombat.reaction} <b>{reactionOf(c)}</b>
         </p>
       </div>
       {attacks.length === 0 && <p className="text-wiki-muted text-[13px]">{t.noAttacks}</p>}
@@ -154,11 +154,11 @@ function TurnOf({ fight, commit, c }: Props & { c: Fighter }) {
                 >
                   <Icon size={22} className="text-wiki-muted shrink-0" />
                   <span>
-                    <b className="block text-[15px]">{es.liveCombat.kinds[kind]}</b>
+                    <b className="block text-[15px]">{esLiveCombat.kinds[kind]}</b>
                     <small className="text-wiki-muted font-normal">
-                      {speedLabel(kind)} {c.stats[ATTACK_STATS[kind].speed] || es.liveCombat.noDice}
+                      {speedLabel(kind)} {c.stats[ATTACK_STATS[kind].speed] || esLiveCombat.noDice}
                       {" · "}
-                      {es.liveCombat.damage} {c.stats[ATTACK_STATS[kind].damage]}
+                      {esLiveCombat.damage} {c.stats[ATTACK_STATS[kind].damage]}
                     </small>
                   </span>
                 </button>
@@ -245,7 +245,7 @@ function AttackSteps({ fight, commit, onMenu, a }: Props & { a: Attack }) {
     <div className="flex items-start gap-2">
       <div className="min-w-0 flex-1">
         <small className="text-wiki-muted block text-xs">
-          {ability?.name ?? es.liveCombat.kinds[a.kind]}
+          {ability?.name ?? esLiveCombat.kinds[a.kind]}
         </small>
         <h2 className="text-lg leading-tight font-bold wrap-anywhere">
           {t.attackTitle(name(from), t.origins[a.origin], target ? name(target) : "")}
@@ -317,7 +317,7 @@ function AttackSteps({ fight, commit, onMenu, a }: Props & { a: Attack }) {
               }
             />
             <DiceBox
-              label={es.liveCombat.damage}
+              label={esLiveCombat.damage}
               notation={from.stats[stats.damage]}
               value={a.damage}
               onCommit={(value) =>
@@ -395,12 +395,12 @@ function AttackSteps({ fight, commit, onMenu, a }: Props & { a: Attack }) {
                   type="button"
                   aria-pressed={a.defense === one}
                   disabled={!options.includes(one)}
-                  title={es.liveCombat.defenses[one].help}
+                  title={esLiveCombat.defenses[one].help}
                   onClick={() => a.defense !== one && commit(null, (f) => defend(f, one))}
                   className={choiceClass}
                 >
                   <Icon size={18} />
-                  {es.liveCombat.defenses[one].name}
+                  {esLiveCombat.defenses[one].name}
                 </button>
               );
             })}
@@ -424,7 +424,7 @@ function AttackSteps({ fight, commit, onMenu, a }: Props & { a: Attack }) {
           )}
           {a.defDamage !== null && (
             <DiceBox
-              label={es.liveCombat.damage}
+              label={esLiveCombat.damage}
               notation={target.stats[defenseStat(target)]}
               value={a.defDamage}
               onCommit={(value) =>
@@ -455,11 +455,11 @@ function AttackSteps({ fight, commit, onMenu, a }: Props & { a: Attack }) {
                 key={one}
                 type="button"
                 aria-pressed={a.tie === one}
-                title={es.liveCombat.ties[one].help}
+                title={esLiveCombat.ties[one].help}
                 onClick={() => commit(null, (f) => breakTie(f, one))}
                 className={choiceClass}
               >
-                {es.liveCombat.ties[one].name}
+                {esLiveCombat.ties[one].name}
               </button>
             ))}
           </Choices>

@@ -10,7 +10,7 @@ import { PlusIcon } from "@/components/icons/plus";
 import { PlusCircleIcon } from "@/components/icons/plus-circle";
 import { ShuffleIcon } from "@/components/icons/shuffle";
 import { Menu } from "@/components/shell/ui";
-import { es } from "@/i18n/es";
+import { esBestiary } from "@/i18n/bestiary";
 import { type Difficulty, DIFFICULTIES } from "@/lib/bestiary/difficulty";
 import { randomRecipe } from "@/lib/bestiary/recipe";
 import { type SearchOption, searchOptions } from "@/lib/bestiary/search";
@@ -18,7 +18,7 @@ import { KIND_PIECE_ICONS } from "./piece-icon";
 import { useBestiary } from "./store";
 import { Field, selectClass } from "./ui";
 
-const t = es.bestiary;
+const t = esBestiary;
 
 const optionIcon = (option: SearchOption): IconComponent => {
   switch (option.do) {

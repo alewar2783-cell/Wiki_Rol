@@ -7,7 +7,7 @@ import { XIcon } from "@/components/icons/x";
 import { useState } from "react";
 import { MAX_COMBATANTS, MAX_SIDES, validateFight } from "@/engines/combat/rolleandou/fight";
 import type { Combatant } from "@/engines/combat/types";
-import { es } from "@/i18n/es";
+import { esCombat } from "@/i18n/combat";
 import type { RosterEntry } from "@/server/queries/combat";
 import { QuickEnemyForm } from "./quick-enemy-form";
 import {
@@ -52,7 +52,7 @@ type SetupViewProps = {
 
 /** Armar la pelea: bandos, combatientes y los botones para correrla. No toca la red: todo llega por props. */
 export function SetupView(props: SetupViewProps) {
-  const t = es.combat.setup;
+  const t = esCombat.setup;
   const { state } = props;
   const total = countCombatants(state);
   const combatants = flattenSetup(state);
@@ -137,8 +137,8 @@ function SideColumn({
   onRemoveCombatant,
   onEdit,
 }: SetupViewProps & { side: SetupSide; canRemove: boolean; atLimit: boolean }) {
-  const t = es.combat.setup;
-  const labels = es.combat.log.statLabel;
+  const t = esCombat.setup;
+  const labels = esCombat.log.statLabel;
   const [sheetId, setSheetId] = useState("");
   const [quantity, setQuantity] = useState(1);
   // El selector va agrupado por partida y «Modelos», en el orden en que llegan

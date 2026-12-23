@@ -87,6 +87,32 @@ Mismos scripts (`medir-db.mjs`, 20 corridas, p95, mundo de 10 000 páginas):
 - **Navegador como GM:** solo se midió el jugador.
 - **Mundo de 5 000 páginas** (la escala objetivo): se midió con 10 000 (el doble) para tener margen. A mitad de tamaño los tiempos serán menores, pero no se midió.
 
+## Página larga en el celular (T8, 2026-12-23)
+
+La misma página de 200 bloques en el mundo de 10 000 páginas, como jugador. «Red frenada» retiene de verdad la red y el procesador (`--throttling-method=devtools`); «simulada» es la cuenta de Lighthouse que usa `medir-web.mjs`.
+
+| | Antes | Ahora | Meta |
+|---|---|---|---|
+| Texto a la vista, red frenada | 14,9 s | **2,5 s** | 2 s |
+| Todo cargado, red frenada | 27,0 s | **5,1 s** | 4 s |
+| Texto a la vista, simulada | 13,5 s | **4,3 s** | 2 s |
+| Todo cargado, simulada | 23,4 s | **4,4 s** | 4 s |
+| HTML (comprimido) | 22 MB (1 640 kB) | 0,35 MB (68 kB) | |
+| JavaScript | 711 kB | 364 kB | |
+
+«Ahora» es la mediana de 3 corridas; «Antes», una sola. La PC tenía otros entornos de Docker abiertos.
+
+**Qué era.** El menú: desde la T7 viajaba entero, tres veces (dibujado, como árbol y como lista de tarjetas), dentro de cada página. Los botones de «Pedir más» casi no pesaban y no se tocaron.
+
+**Qué se hizo**
+
+- El menú se pide aparte, a `GET /w/<mundo>/menu`: enseguida en la PC y al primer toque en el celular.
+- El texto ya no espera al árbol, las menciones, las capas ni los eventos: llegan después.
+- El código del editor, las herramientas del GM y los bloques especiales baja solo cuando la página los usa (`lazy-tools.tsx`, `lazy-blocks.tsx`).
+- Siete secciones grandes de textos salieron de `es.ts`.
+
+**Qué queda** para llegar a la meta: `zod` (33 kB), más textos de `es.ts` y las tipografías (76 kB). Cada uno ahorra una o dos décimas. Falta también medir en un Android real y en Vercel.
+
 ## Lo que quedaba por arreglar (los puntos 1 y 2 se hicieron en A1, ver arriba)
 
 1. **Árbol del mundo** (`get_world_tree`): hace fallar al GM y lleva al jugador a 6 s. Es lo que domina abrir cualquier página. Idea: calcular la visibilidad una sola vez por página en vez de por cada llamada anidada.

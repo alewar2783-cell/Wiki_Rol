@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import {
   restorePlay,
   setDoorState,
@@ -95,8 +96,8 @@ const gmWorld = {
   currentPlaythrough: { id: PLAYTHROUGH, name: "Los Lobos" },
 };
 
-const errors = es.dungeons.errors;
-const noPlaythrough = es.dungeons.play.errors.noPlaythrough;
+const errors = esDungeons.errors;
+const noPlaythrough = esDungeons.play.errors.noPlaythrough;
 
 /** Cada acción con una entrada válida: para probar lo común a todas. */
 const actions: [string, () => Promise<{ ok: boolean; error?: string }>][] = [

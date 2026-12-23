@@ -1,6 +1,6 @@
 "use server";
 
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import { isValidFog } from "@/lib/dungeons/fog";
 import {
   addTokenInput,
@@ -155,7 +155,7 @@ export async function addToken(input: {
       })
       .select("id");
     // 23505 = ya hay una ficha de esa participación en la partida
-    if (result.error?.code === "23505") return failure(es.dungeons.play.errors.tokenExists);
+    if (result.error?.code === "23505") return failure(esDungeons.play.errors.tokenExists);
     return settle(result);
   });
 }

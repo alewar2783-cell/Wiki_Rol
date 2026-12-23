@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { es } from "@/i18n/es";
+import { esNotionImport } from "@/i18n/notion-import";
+import { esSheetImport } from "@/i18n/sheet-import";
 import type { Json } from "@/lib/database.types";
 import { storeWebpImage } from "@/server/upload-image";
 import { getViewAs } from "@/server/queries/view-as";
@@ -12,7 +13,7 @@ import { createSupabaseServerClient } from "@/server/supabase";
 // Traer las páginas de una exportación de Notion (PR 3 de la mudanza). Quién puede y qué entra lo
 // decide la base (import_notion_batch, undo_notion_import): acá solo se prepara el pedido.
 
-const texts = es.notionImport.errors;
+const texts = esNotionImport.errors;
 const failure = (error: string) => ({ ok: false as const, error });
 
 const batchSchema = z.strictObject({
@@ -59,7 +60,7 @@ async function owner(worldSlug: string, sheetId: string) {
     return failure(texts.generic);
   const world = await getWorldContext(worldSlug);
   if (!world) return failure(texts.notYours);
-  if (await getViewAs(world)) return failure(es.sheetImport.errors.viewAs);
+  if (await getViewAs(world)) return failure(esSheetImport.errors.viewAs);
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase
     .from("character_sheets")

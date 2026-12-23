@@ -6,14 +6,14 @@ import { BedIcon } from "@/components/icons/bed";
 import { CastleTurretIcon } from "@/components/icons/castle-turret";
 import { CheckIcon } from "@/components/icons/check";
 import { SwordIcon } from "@/components/icons/sword";
-import { es } from "@/i18n/es";
+import { esLiveCombat } from "@/i18n/live-combat";
 import { lower } from "@/lib/live-combat/fight";
 import type { Fight, Summary, SummaryRow } from "@/lib/live-combat/types";
 import { restParty } from "@/server/actions/live-combat";
 import { list, Note, SectionTitle } from "./parts";
 import type { LiveCombat } from "./use-live-combat";
 
-const t = es.liveCombat.end;
+const t = esLiveCombat.end;
 
 /** Cómo terminó, descansar y armar otra. */
 export function Ending({
@@ -31,7 +31,7 @@ export function Ending({
   onClosed: (next: string | null) => void;
 }) {
   const [busy, setBusy] = useState(false);
-  const { count } = es.liveCombat;
+  const { count } = esLiveCombat;
   const lasting = summary.lasting.flatMap((one) =>
     one.effects.map((effect) => `${one.name}: ${lower(effect.name)}`),
   );
@@ -43,8 +43,8 @@ export function Ending({
       participationIds: fight.people.flatMap((c) => c.pj ?? []),
     }).catch(() => null);
     setBusy(false);
-    if (!done?.ok) return live.setNotice(done?.error ?? es.liveCombat.errors.generic);
-    live.commit(es.liveCombat.did.rest, (f) => {
+    if (!done?.ok) return live.setNotice(done?.error ?? esLiveCombat.errors.generic);
+    live.commit(esLiveCombat.did.rest, (f) => {
       for (const c of f.people) {
         if (!c.pj) continue;
         c.hp = c.hpMax;
@@ -73,8 +73,8 @@ export function Ending({
         </p>
       </div>
       <div className="pane-md:grid-cols-2 grid gap-x-6 gap-y-3">
-        <Rows title={es.liveCombat.setup.party} rows={summary.party} />
-        <Rows title={es.liveCombat.setup.enemies} rows={summary.enemies} />
+        <Rows title={esLiveCombat.setup.party} rows={summary.party} />
+        <Rows title={esLiveCombat.setup.enemies} rows={summary.enemies} />
       </div>
       {lasting.length > 0 && !summary.rested && (
         <Note icon={BandaidsIcon}>
@@ -86,9 +86,7 @@ export function Ending({
           <span className="min-w-0 flex-1">{t.rested}</span>
         </Note>
       )}
-      {origin && (
-        <p className="text-wiki-muted text-sm">{es.liveCombat.room.closes(origin.room)}</p>
-      )}
+      {origin && <p className="text-wiki-muted text-sm">{esLiveCombat.room.closes(origin.room)}</p>}
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
@@ -121,7 +119,7 @@ export function Ending({
             className="btn btn-lg max-md:w-full"
           >
             <CastleTurretIcon size={18} />
-            {es.liveCombat.room.back}
+            {esLiveCombat.room.back}
           </button>
         )}
       </div>

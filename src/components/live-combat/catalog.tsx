@@ -5,7 +5,7 @@ import { inputClass } from "@/components/bestiary/ui";
 import { MagnifyingGlassIcon } from "@/components/icons/magnifying-glass";
 import { PlusIcon } from "@/components/icons/plus";
 import { UsersThreeIcon } from "@/components/icons/users-three";
-import { es } from "@/i18n/es";
+import { esLiveCombat } from "@/i18n/live-combat";
 import { toneStyle } from "@/components/bestiary/piece-icon";
 import { readText } from "@/lib/bestiary/read-text";
 import { emptyRecipe, type Library, type Saved } from "@/lib/bestiary/types";
@@ -16,7 +16,7 @@ import { loadFighter } from "@/server/actions/live-combat";
 import type { RosterEntry } from "@/server/queries/combat";
 import { Avatar, digits, SectionTitle, whole } from "./parts";
 
-const t = es.liveCombat.setup;
+const t = esLiveCombat.setup;
 
 export type Incoming = { fighter: FighterInput; count: number };
 type Entry = {
@@ -115,7 +115,7 @@ export function Catalog({
     const read = await loadFighter({ worldSlug, sheetId: one.sheetId }).catch(() => null);
     setLoading(null);
     if (read?.ok) onAdd([{ fighter: read.fighter, count: 1 }]);
-    else setError(read?.error ?? es.liveCombat.errors.load);
+    else setError(read?.error ?? esLiveCombat.errors.load);
   };
   const addFirst = () => {
     const first = [...written, ...groups, ...combos][0];
@@ -270,8 +270,8 @@ function ByHand({ onAdd }: { onAdd: (incoming: Incoming[]) => void }) {
           value={hp}
           inputMode="numeric"
           onChange={(event) => setHp(digits(event.target.value))}
-          placeholder={es.liveCombat.hp}
-          aria-label={es.liveCombat.hp}
+          placeholder={esLiveCombat.hp}
+          aria-label={esLiveCombat.hp}
           className={`${inputClass} text-center font-bold`}
         />
         <button type="submit" className="btn max-md:h-11">

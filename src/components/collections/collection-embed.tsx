@@ -4,7 +4,7 @@ import { ArrowSquareOutIcon } from "@/components/icons/arrow-square-out";
 import { TableIcon } from "@/components/icons/table";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { HIDDEN_LABEL } from "@/lib/blocks/rich-text";
+import { HIDDEN_LABEL } from "@/lib/hidden-label";
 import { es } from "@/i18n/es";
 import { type CollectionEmbedData, loadCollectionEmbed } from "@/server/actions/collections";
 import { CollectionView } from "./collection-view";

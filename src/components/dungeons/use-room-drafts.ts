@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import {
   draftAfterGenerate,
   pruneDraft,
@@ -83,7 +83,7 @@ export function useRoomDrafts(worldSlug: string, rooms: readonly Room[]) {
       const result = await updateRoom({ worldSlug, roomId: room.id, ...values });
       if (!result.ok) error = result.error;
     } catch {
-      error = es.dungeons.errors.failed;
+      error = esDungeons.errors.failed;
     }
     if (error) delete sent.current[room.id];
     change(room.id, (entry) => ({ ...entry, error, saving: entry.saving - 1 }));

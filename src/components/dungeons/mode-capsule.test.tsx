@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import { ModeCapsule } from "./mode-capsule";
 
 const render = (editing: boolean, directing: boolean) =>
@@ -14,21 +14,21 @@ describe("ModeCapsule", () => {
     expect(button(html, "view")).toContain('aria-pressed="true"');
     expect(button(html, "edit")).toContain('aria-pressed="false"');
     expect(button(html, "direct")).toContain('aria-pressed="false"');
-    expect(html).toContain(es.dungeons.edit);
-    expect(html).toContain(es.dungeons.play.direct);
+    expect(html).toContain(esDungeons.edit);
+    expect(html).toContain(esDungeons.play.direct);
   });
 
   it("editando, el botón dice Listo y está prendido", () => {
     const html = render(true, false);
     expect(button(html, "edit")).toContain('aria-pressed="true"');
     expect(button(html, "view")).toContain('aria-pressed="false"');
-    expect(html).toContain(es.dungeons.done);
+    expect(html).toContain(esDungeons.done);
   });
 
   it("dirigiendo, el botón dice Listo y está prendido", () => {
     const html = render(false, true);
     expect(button(html, "direct")).toContain('aria-pressed="true"');
-    expect(html).toContain(es.dungeons.play.directDone);
+    expect(html).toContain(esDungeons.play.directDone);
   });
 
   it("Dirigir se ve también en pantallas chicas; Editar no", () => {

@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { rolleandou } from "@/engines/combat/rolleandou/fight";
 import { runFight } from "@/engines/combat/system";
 import type { Combatant } from "@/engines/combat/types";
-import { es } from "@/i18n/es";
+import { esCombat } from "@/i18n/combat";
 import { fightSummary, logLines } from "@/lib/combat/log-text";
 import { effectNumberText } from "@/lib/sheets/effects";
 import { LogView } from "./log-view";
@@ -46,7 +46,7 @@ function Summary({ summary }: { summary: string[] }) {
 }
 
 function SingleRun({ combatants, seed, sideNames, onBack }: RunViewProps) {
-  const t = es.combat.run;
+  const t = esCombat.run;
   const names = useMemo(() => namesOf(combatants), [combatants]);
   const result = useMemo(() => runFight(rolleandou, { combatants, seed }), [combatants, seed]);
   const lines = useMemo(() => logLines(result.events, names), [result, names]);
@@ -78,7 +78,7 @@ export function StepButtons({
   onToEnd: () => void;
   onBack: () => void;
 }) {
-  const t = es.combat.run;
+  const t = esCombat.run;
   return (
     <div className="flex flex-wrap gap-2">
       <button type="button" disabled={done} onClick={onNext} className={buttonClass}>
@@ -95,7 +95,7 @@ export function StepButtons({
 }
 
 function StepRun({ combatants, seed, sideNames, onBack }: RunViewProps) {
-  const t = es.combat.run;
+  const t = esCombat.run;
   const names = useMemo(() => namesOf(combatants), [combatants]);
   // La pelea es un objeto con estado propio; solo se toca desde los clics, nunca al renderizar
   const [fight] = useState(() => rolleandou.createFight({ combatants, seed }));
@@ -124,8 +124,8 @@ function StepRun({ combatants, seed, sideNames, onBack }: RunViewProps) {
         <ul className="text-sm">
           {combatants.map((c) => {
             const status = live.status[c.id] ?? "active";
-            const label = es.combat.log.summary.status[status];
-            const side = sideNames[c.side] ?? es.combat.log.summary.sideFallback(c.side);
+            const label = esCombat.log.summary.status[status];
+            const side = sideNames[c.side] ?? esCombat.log.summary.sideFallback(c.side);
             return (
               <li key={c.id}>
                 {c.name} ({side}):{" "}

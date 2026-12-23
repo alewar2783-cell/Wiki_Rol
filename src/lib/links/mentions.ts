@@ -1,4 +1,4 @@
-import { HIDDEN_LABEL } from "@/lib/blocks/rich-text";
+import { HIDDEN_LABEL } from "@/lib/hidden-label";
 
 // Lógica pura del selector de menciones (NAV-01) y de los alias (NAV-04).
 

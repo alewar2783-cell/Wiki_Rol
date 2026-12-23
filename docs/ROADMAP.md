@@ -16,7 +16,7 @@
 | **Alejo y su Claude** | Revisan cada PR, aplican las migraciones a la base real, mergean y comprueban la web. Cargan fichas y datos en la base real. Solo programan arreglos mínimos (A1, A2, A3 y A5) |
 
 - **Publica siempre Alejo.** Cada migración pide su OK, un respaldo del momento y `--dry-run`, y va antes del merge.
-- **Dos migraciones a la vez, nunca.** La última en `main` es `20261231170000` (T5). Reservada: `20261231180000` (A10). Las programa Tamara; Alejo las aplica.
+- **Dos migraciones a la vez, nunca.** La última en `main` es `20261231170000` (T5). La próxima, `20261231180000`, es de la primera tarea que llegue (T6, T9 o A10). Las programa Tamara; Alejo las aplica.
 - **Para no pisarse:** Tamara toca el código de la app. Alejo, los datos, el importador de fichas y los documentos. `src/i18n/es.ts` y `e2e/helpers.ts` los tocan los dos: unir `main` antes de abrir cada PR.
 - Un PR por tarea, con `pnpm verificar` y los e2e de lo tocado antes de subir.
 
@@ -70,16 +70,16 @@ Las cuatro cosas las eligió el dueño: mazmorras seguras, entrada de jugadores,
 
 ### Después del 2027-01-01
 
-Lo primero es lo que moleste en la primera sesión real. Después, en este orden:
+Lo primero es lo que moleste en la primera sesión real. Las cuatro tareas que le quedan a Tamara tienen su plan escrito (2026-12-23) y van en este orden: **T6, T9, T10**; la T8 ya está. Alejo confirmó el 2026-12-23 que siga con T6 y T9.
 
 | # | Qué | Quién |
 |---|---|---|
 | T5 | **Mazmorras, etapa 2:** descubrir pines por partida, turnos con luz y encuentros, trampas con tirada, y que cambiar el tamaño de un piso no borre la niebla. **Hecho** | Tamara |
-| T6 | **Escribir el diario sin internet**, como segunda parte de T4 | Tamara |
-| T7 | **Árbol completo:** sin el corte de 1 000 filas y con una sola lectura por página. **Hecho** ([PR 163](https://github.com/alewar2783-cell/Wiki_Rol/pull/163)) | Tamara |
-| T8 | **Páginas largas más rápidas** en el celular (ver Rendimiento) | Tamara |
-| T9 | **Restaurar un mundo desde su ZIP** (F12a). Antes de sumar otros DM | Tamara |
-| T10 | **Conexión de la IA de cada jugador** (MCP, AI-01 a AI-06) y el resto de la F13 | Tamara |
+| T6 | **Usar la app sin internet:** ficha, diario, dados y las secciones de la wiki que cada uno elija, en cuatro entregas. [Plan](PLAN-SIN-INTERNET-2.md). Con el OK de Tamara (2026-12-23); reemplaza a A-18 | Tamara |
+| T7 | **Árbol completo:** sin el corte de 1 000 filas y con una sola lectura por página (ver Rendimiento). **Hecho** ([PR 163](https://github.com/alewar2783-cell/Wiki_Rol/pull/163)) | Tamara |
+| T8 | **Páginas largas más rápidas** en el celular: texto en 2 s y todo en 4 s. **Hecho** (PR 170; quedó en 2,5 s y 5,1 s). [Plan](PLAN-RENDIMIENTO.md) | Tamara |
+| T9 | **Restaurar un mundo desde su ZIP** (F12a), siempre como mundo nuevo. Antes de sumar otros DM. [Plan](PLAN-RESTAURAR.md) | Tamara |
+| T10 | **Conectar la IA de cada uno** (MCP, AI-01 a AI-07), primero con Claude. [Plan](PLAN-IA.md). Quedan para después AI-08 y REQ-07 | Tamara |
 | T11 | **Enlaces lindos:** direcciones sin códigos para fichas y páginas, y un solo personaje con cada nombre por partida. [Plan aprobado](PLAN-ENLACES.md) el 2026-12-23. Migración `20261231150000`. Publicada el 2026-12-23 (PR 159 y 160) | Tamara |
 | A6 | **Reacomodar campos de la ficha:** mover uno propio entre módulos, cambiarle el tipo o pasarlo a Notas | Tamara |
 | A7 | **Accesibilidad:** revisión automática (axe), teclado y contraste en ficha, dados, diario y lectura | Tamara |
@@ -97,7 +97,7 @@ Lo primero es lo que moleste en la primera sesión real. Después, en este orden
 
 ### Rendimiento y deuda técnica
 
-- **Una página de 200 bloques tarda ~6,5 s en 4G simulada** (meta NFR-02: 2 s). El cuello pasó al navegador: hidratar los bloques. Medición en la [guía F12e](guias/F12e-rendimiento.md).
+- **Una página de 200 bloques, en un mundo de 10 000, muestra el texto en 2,5 s y termina en unos 5 s con la red frenada** (metas de la T8: 2 y 4; antes de la T8, 15 y 27). Qué queda por hacer, en la [guía F12e](guias/F12e-rendimiento.md).
 - **`inventory.spec.ts:193` tuvo un primer fallo sin causa probada** (Ana no ve en 20 s el límite que sube el GM; no se reproduce en local). Su reintento ya no arrastra escudos del primer intento.
 - Búsqueda abierta de ~405 ms a menos de 300 ms (opcional; la base responde en ~65 ms).
 - Unas **80** lecturas de `src/server` con la forma `const { data } = await …` siguen sin mirar el error (87 en la auditoría; con el mismo criterio de conteo, 133 → 126 líneas). Ya pasan por `readOrThrow` (`src/server/read.ts`: registra código, ruta y causa y lanza un error con código para `error.tsx`) las de mundo, árbol, página con bloques, ficha y diario; el resto se pasa de a poco con esa misma función. Falta además guardar el registro más de una hora (Vercel gratis lo borra): ver las opciones en el informe del PR de errores.

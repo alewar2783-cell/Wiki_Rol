@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { es } from "@/i18n/es";
+import { esRoulette } from "@/i18n/roulette";
 import type { Json } from "@/lib/database.types";
 import {
   act,
@@ -28,7 +28,7 @@ import { createSupabaseServerClient } from "@/server/supabase";
 
 type Failure = { ok: false; error: string };
 type Outcome<T> = ({ ok: true } & T) | Failure;
-const errors = es.roulette.errors;
+const errors = esRoulette.errors;
 const failure = (error: string): Failure => ({ ok: false, error });
 const slug = z.string().min(1).max(100);
 const MAX_SKILLS = 5000;
@@ -90,7 +90,7 @@ export async function actOnRoulette(
   let action: DeskAction;
   if (parsed.data.action.type === "odds") {
     const odds = parseOdds(parsed.data.action.odds);
-    if (!isValidOdds(odds)) return { error: es.roulette.odds.invalid };
+    if (!isValidOdds(odds)) return { error: esRoulette.odds.invalid };
     action = { type: "odds", odds };
   } else {
     action = parsed.data.action;
@@ -107,7 +107,7 @@ export async function actOnRoulette(
     read.state,
     action,
     { rng, now: Date.now(), newId: () => crypto.randomUUID() },
-    es.roulette.sheetLabels,
+    esRoulette.sheetLabels,
   );
   if (!done.ok) return { read, error: errors[done.error.code] };
   const { state, views, give, take } = done.value;

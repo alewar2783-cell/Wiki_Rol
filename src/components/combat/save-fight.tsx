@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { es } from "@/i18n/es";
+import { esCombat } from "@/i18n/combat";
 import { MAX_NAME } from "@/lib/combat/saved-fights";
 import { buttonClass, fieldClass } from "./sim-ui";
 
@@ -15,7 +15,7 @@ export function SaveFight({
   defaultName: string;
   onSave: (name: string) => string | null;
 }) {
-  const t = es.combat.saved;
+  const t = esCombat.saved;
   const [typed, setTyped] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const name = typed ?? defaultName.slice(0, MAX_NAME);

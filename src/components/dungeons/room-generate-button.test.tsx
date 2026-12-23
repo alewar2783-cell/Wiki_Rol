@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import { RoomGenerateButtonView } from "./room-generate-button";
 
 const noop = () => {};
@@ -13,14 +13,14 @@ describe("RoomGenerateButtonView", () => {
     const button = html.match(/<button[^>]*data-room-generate[^>]*>/)?.[0] ?? "";
     expect(button).toContain('type="button"');
     expect(button).not.toMatch(/\sdisabled[=\s>]/);
-    expect(html).toContain(es.dungeons.roomForm.generate);
-    expect(es.dungeons.roomForm.generate).toBe("Generar contenido");
+    expect(html).toContain(esDungeons.roomForm.generate);
+    expect(esDungeons.roomForm.generate).toBe("Generar contenido");
   });
 
   it("mientras trabaja queda desactivado y lo dice", () => {
     const html = render(true);
     expect(html.match(/<button[^>]*data-room-generate[^>]*>/)?.[0]).toMatch(/\sdisabled[=\s>]/);
-    expect(html).toContain(es.dungeons.roomForm.generating);
-    expect(html).not.toContain(es.dungeons.roomForm.generate);
+    expect(html).toContain(esDungeons.roomForm.generating);
+    expect(html).not.toContain(esDungeons.roomForm.generate);
   });
 });
