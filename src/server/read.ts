@@ -82,3 +82,22 @@ export async function readOrThrow<T>(read: PromiseLike<ReadResult<T>>, source: s
   );
   throw new ReadError(code);
 }
+
+/** Lo que la API entrega como máximo por lectura (`max_rows` en `supabase/config.toml`). */
+export const PAGE_SIZE = 1000;
+
+/**
+ * Lee una lista entera, de a `PAGE_SIZE` filas: la API corta ahí sin avisar. `read` tiene que pedir siempre el mismo
+ * orden y que ese orden no tenga empates (por ejemplo, el id); si no, una fila podría repetirse o faltar entre tandas.
+ */
+export async function readAllOrThrow<T>(
+  read: (from: number, to: number) => PromiseLike<ReadResult<T[] | null>>,
+  source: string,
+): Promise<T[]> {
+  const all: T[] = [];
+  for (;;) {
+    const part = (await readOrThrow(read(all.length, all.length + PAGE_SIZE - 1), source)) ?? [];
+    all.push(...part);
+    if (part.length < PAGE_SIZE) return all;
+  }
+}

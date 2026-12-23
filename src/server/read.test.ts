@@ -1,5 +1,12 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { newErrorCode, ReadError, readOrThrow, sanitizeCause } from "./read";
+import {
+  newErrorCode,
+  PAGE_SIZE,
+  readAllOrThrow,
+  ReadError,
+  readOrThrow,
+  sanitizeCause,
+} from "./read";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({
@@ -58,6 +65,23 @@ describe("readOrThrow", () => {
       cause: { db: "42P01" },
     });
     expect(JSON.stringify(line)).not.toContain("ana@correo.com");
+  });
+});
+
+describe("readAllOrThrow", () => {
+  test("sigue leyendo hasta una tanda incompleta y no pierde ni repite filas", async () => {
+    const rows = Array.from({ length: 2 * PAGE_SIZE + 5 }, (_, i) => i);
+    const read = vi.fn((from: number, to: number) =>
+      Promise.resolve({ data: rows.slice(from, to + 1), error: null }),
+    );
+    expect(await readAllOrThrow(read, "lista")).toEqual(rows);
+    expect(read).toHaveBeenCalledTimes(3);
+  });
+
+  test("una lista corta se lee una sola vez; una vacía o que no se puede ver, también", async () => {
+    const read = vi.fn(() => Promise.resolve({ data: null, error: { code: "42501" } }));
+    expect(await readAllOrThrow(read, "lista")).toEqual([]);
+    expect(read).toHaveBeenCalledOnce();
   });
 });
 
