@@ -52,7 +52,7 @@ import { getExpansionsAdmin } from "@/server/queries/expansions";
 import { getThemeAdmin } from "@/server/queries/theme";
 import { getTrash } from "@/server/queries/pages";
 import { getTrashedScopes } from "@/server/queries/trash";
-import { getAuditLog, listWorldSessions } from "@/server/queries/sessions";
+import { getAuditLog, getSummaryTemplates, listWorldSessions } from "@/server/queries/sessions";
 import { getTemplateSummaries } from "@/server/queries/templates";
 import { getAbilityUsePolicy } from "@/server/queries/abilities";
 import { getWorldCombatSettings } from "@/server/queries/combat";
@@ -98,6 +98,7 @@ async function SettingsContent({
     combatSettings,
     themeAdmin,
     sessions,
+    summaryTemplates,
     sheetOptions,
     barCatalog,
     barSuggestions,
@@ -119,6 +120,7 @@ async function SettingsContent({
     getWorldCombatSettings(world.id).catch(() => null),
     getThemeAdmin(world.id),
     listWorldSessions(world.id),
+    getSummaryTemplates(world.id),
     getSheetTemplateOptions(world.id),
     getBarCatalog(world.id),
     getBarSuggestions(world.id),
@@ -132,6 +134,9 @@ async function SettingsContent({
   );
   const participants = playthroughs.flatMap((playthrough) => playthrough.participants);
   const currentId = context?.currentPlaythrough?.id ?? null;
+  // Las de tipo «Sesión», y la que una partida ya use aunque después le hayan cambiado el tipo
+  const inUse = new Set(summaryTemplates.values());
+  const sessionTemplates = templates.filter((one) => one.kind === "session" || inUse.has(one.id));
 
   const t = es.settings.popup;
   const groups: SettingsGroup[] = [
@@ -190,6 +195,8 @@ async function SettingsContent({
           world={world}
           sessions={sessions}
           sheetTemplates={sheetOptions}
+          sessionTemplates={sessionTemplates}
+          summaryTemplates={summaryTemplates}
           currentPlaythroughId={currentId}
         />
       ),
