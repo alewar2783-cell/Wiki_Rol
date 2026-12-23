@@ -82,6 +82,22 @@ export const es = {
       unreadable: "No se pudo leer esa imagen. Prueba con otra (JPG, PNG o WebP).",
     },
   },
+  // Leer sin internet (T4). Los textos de la pantalla «Sin conexión» están en public/sin-conexion.html y .js: sin red no
+  // se puede cargar este archivo
+  offline: {
+    toggle: "Guardar páginas para leer sin internet",
+    hintOff: "Solo en este dispositivo. Actívalo si no lo compartes.",
+    hintOn:
+      "Se guardan las páginas de la wiki que visites. Se borran al apagarlo o al cerrar sesión.",
+    failed: "Este navegador no deja guardar páginas.",
+    copy: {
+      onlyOnline: "solo con internet",
+      image: "Imagen",
+      audio: "Audio",
+      embed: "Esta parte solo se ve con internet.",
+      noResult: "sin resultado",
+    },
+  },
   worlds: {
     create: "Crear mundo",
     createTitle: "Nuevo mundo",
