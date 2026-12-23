@@ -80,7 +80,6 @@ export function useWorkspace(): WorkspaceApi {
 }
 
 const CHANGED = "wiki:workspace";
-const PHONE = "(max-width: 767.98px)";
 
 function readRaw(key: string): string {
   try {
@@ -160,28 +159,14 @@ export function WorkspaceProvider({
     if (own) setSectionState(own);
   }
   const [sheet, setSheet] = useState<"list" | "dock" | "more" | null>(null);
-  // Las hojas del celular, con el teclado (también en una PC con mucho zoom): el foco entra al abrirlas y no se va a lo que
-  // tapan, y Escape las cierra y vuelve a donde estaba
+  // Las hojas del celular guardan el foco mientras están abiertas (sheet-focus.ts)
   useEffect(() => {
-    const box = sheet && document.querySelector<HTMLElement>(`[data-mobile-sheet="${sheet}"]`);
-    if (!box || !window.matchMedia(PHONE).matches) return;
+    if (!sheet) return;
     const before = document.activeElement;
-    box.focus();
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !event.defaultPrevented) setSheet(null);
-    };
-    const onFocus = (event: FocusEvent) => {
-      const target = event.target as Element;
-      if (box.contains(target) || target.closest("dialog, [role=dialog]")) return;
-      if (window.matchMedia(PHONE).matches) box.focus();
-    };
-    document.addEventListener("keydown", onKey);
-    document.addEventListener("focusin", onFocus);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.removeEventListener("focusin", onFocus);
-      if (before instanceof HTMLElement && before.isConnected) before.focus();
-    };
+    const held = import("./sheet-focus").then((m) =>
+      m.holdFocus(sheet, before, () => setSheet(null)),
+    );
+    return () => void held.then((release) => release());
   }, [sheet]);
   const same = useCallback((a: string, b: string) => samePanel(worldSlug, a, b), [worldSlug]);
 

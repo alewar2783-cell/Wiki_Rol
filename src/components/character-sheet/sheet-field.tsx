@@ -380,7 +380,11 @@ function ResourceDelta({
         </button>
       </div>
       {editing === null ? (
-        <div className="flex flex-wrap items-center gap-1" aria-label={t.shortcuts(label)}>
+        <div
+          role="group"
+          className="flex flex-wrap items-center gap-1"
+          aria-label={t.shortcuts(label)}
+        >
           {shortcuts.map((value, index) => (
             <button
               key={`${index}:${value}`}

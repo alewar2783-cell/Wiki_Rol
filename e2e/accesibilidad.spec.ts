@@ -1,8 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
+import { createClient } from "@supabase/supabase-js";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { buildThemeCss } from "@/lib/theme/css";
 import { presetToTheme, THEME_PRESETS } from "@/lib/theme/presets";
-import { openDice, openNow, openSheet, playAs, signIn } from "./helpers";
+import { openDice, openNow, openSheet, PASSWORD, playAs, signIn } from "./helpers";
 
 // Accesibilidad (A7, NFR-05): la revisión automática de axe (WCAG 2.2 AA) en la ficha, los dados, el diario y la lectura, con el
 // tema de fábrica y uno claro, y lo que axe no ve: que con el teclado se llegue, se vuelva y no se pierda el foco.
@@ -16,6 +17,27 @@ async function enter(browser: Browser, email: string, viewport = PC) {
   const page = await (await browser.newContext({ viewport })).newPage();
   await signIn(page, email);
   return page;
+}
+
+/** Llama a la base como esa persona: carga lo que en el mundo de ejemplo no está (algo privado, un objeto). */
+async function call(email: string, name: string, args: object): Promise<string> {
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL) process.loadEnvFile(".env.local");
+  const client = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    { auth: { persistSession: false } },
+  );
+  await client.auth.signInWithPassword({ email, password: PASSWORD });
+  const { data, error } = await client.rpc(name, args);
+  expect(error).toBeNull();
+  if (name === "create_journal_entry") {
+    const block = { type: "paragraph", visibility: "private", content: {}, position: "a0" };
+    const written = await client
+      .from("blocks")
+      .insert({ ...block, world_id: "e1d00000-0000-4000-8000-000000000001", page_id: data });
+    expect(written.error).toBeNull();
+  }
+  return data as string;
 }
 
 /** Viste la página con uno de los estilos listos, sin tocar el tema guardado (Eldoria trae uno que no llega a AA). */
@@ -62,7 +84,11 @@ test("La lectura y el diario pasan la revisión", async ({ browser }) => {
     await expect(bruno.locator("article").filter({ visible: true }).first()).toBeVisible();
     await check(bruno, `lectura ${id}`);
   }
-  await bruno.goto("/w/eldoria/diario");
+  const chapter = await call("bruno@wiki.local", "create_journal_entry", {
+    p_participation_id: "e1d00000-0000-4000-8000-0000000000f3",
+    p_title: "Con algo privado",
+  });
+  await bruno.goto(`/w/eldoria/p/${chapter}`);
   await expect(bruno.locator("[contenteditable=true]").first()).toBeVisible();
   await check(bruno, "diario");
   await bruno.context().close();
@@ -83,6 +109,9 @@ test("La ficha y los dados pasan la revisión, y se usan con el teclado", async 
   await playAs(ana, "Lyra · Los Lobos");
   await openSheet(ana, "Lyra");
   await ana.waitForURL("**/fichas/**");
+  const [sheetId] = ana.url().split("/").at(-1)!.split("?");
+  await call("ana@wiki.local", "create_sheet_item", { p_sheet_id: sheetId, p_name: "Cuerda" });
+  await ana.reload();
   await openNow(ana);
   const tabs = subpages(ana).getByRole("tab");
   await expect(tabs.first()).toBeVisible();
