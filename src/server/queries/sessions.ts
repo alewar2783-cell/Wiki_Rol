@@ -242,3 +242,14 @@ export async function getAuditLog(
     hasMore: rows.length > AUDIT_PAGE_SIZE,
   };
 }
+
+/** ¿Es la página de resumen de una sesión? Esas se abren para escribir. */
+export async function isSessionSummary(pageId: string): Promise<boolean> {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("game_sessions")
+    .select("id")
+    .eq("summary_page_id", pageId)
+    .limit(1);
+  return !!data?.length;
+}

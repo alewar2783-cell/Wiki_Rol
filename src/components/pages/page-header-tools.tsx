@@ -83,6 +83,8 @@ type Props = {
   images: Record<string, ImageInfo>;
   /** Si la página es una ficha: su retrato y su portada se eligen allá. */
   sheetHref: string | null;
+  /** Lo que va primero en la cápsula («Editar» / «Listo»). */
+  lead?: ReactNode;
   /** Lo que va en el cajón. */
   children: ReactNode;
 };
@@ -121,6 +123,7 @@ export function PageCapsule(props: Props) {
 
   return (
     <GmCapsule label={t.tools}>
+      {props.lead}
       <HeaderPopover
         label={t.visibilityButton(who)}
         title={es.pages.visibilityTitle}

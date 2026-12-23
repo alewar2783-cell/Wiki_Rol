@@ -17,6 +17,7 @@ import {
   solidPng,
   startEditing,
   watchLeaks,
+  editPage,
 } from "./helpers";
 
 // El editor de imágenes de la F9a de punta a punta, con los usuarios del seed: el GM edita la imagen de un bloque y la
@@ -190,6 +191,7 @@ test("Editor de imágenes: el GM dibuja y aplica sepia en una imagen de bloque, 
   // es el mismo la segunda vez (una página recién creada se abre con la dirección corta y solo cambia la barra).
   await expect(gm).toHaveURL(/\/p\/con-imagen-/); // la barra ya pasó a la dirección legible
   await gm.reload(); // y ahora el router también la usa
+  await editPage(gm);
   await openEditor(gm);
   const firstEditor = gm.url();
   await expect(apply(gm)).toBeDisabled(); // sin cambios todavía
@@ -207,6 +209,7 @@ test("Editor de imágenes: el GM dibuja y aplica sepia en una imagen de bloque, 
     .poll(() => naturalSize(gm, "article figure img"), { message: "medidas del archivo nuevo" })
     .toBe(`${SIZE.width}x${SIZE.height}`);
   await gm.reload();
+  await editPage(gm);
   await expect(blockImage(gm)).toBeVisible();
   expect(fileOf(await blockImage(gm).getAttribute("src"))).toBe(editedFile);
   await expect
@@ -270,6 +273,7 @@ test("Editor de imágenes: escribir el pie tras aplicar no devuelve la imagen vi
   // aquí el servidor volvería a ella. Tras recargar tienen que seguir la imagen editada y el pie
   await typeCaption(gm, "Pie después de aplicar");
   await gm.reload();
+  await editPage(gm);
   await expect(blockImage(gm)).toBeVisible();
   expect(fileOf(await blockImage(gm).getAttribute("src"))).toBe(editedFile);
   await expect(shown(gm).getByLabel("Pie de imagen (opcional)")).toHaveValue(
@@ -288,6 +292,7 @@ test("Editor de imágenes: escribir el pie tras aplicar no devuelve la imagen vi
   // …y otro pie encima no la deshace: tras recargar siguen la original y el pie nuevo
   await typeCaption(gm, "Pie después de volver");
   await gm.reload();
+  await editPage(gm);
   await expect(blockImage(gm)).toBeVisible();
   expect(fileOf(await blockImage(gm).getAttribute("src"))).toBe(firstFile);
   await expect(shown(gm).getByLabel("Pie de imagen (opcional)")).toHaveValue(
