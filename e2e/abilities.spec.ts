@@ -91,7 +91,7 @@ function abilityCard(page: Page, name: string) {
 }
 
 async function panelOf(page: Page, name: string) {
-  const panel = page.getByRole("complementary", { name, exact: true });
+  const panel = page.getByRole("article", { name, exact: true });
   await expect(panel).toBeVisible({ timeout: 15_000 });
   return panel;
 }
@@ -102,8 +102,8 @@ async function openAbility(page: Page, name: string) {
 }
 
 async function closePanel(page: Page, name: string) {
-  const panel = page.getByRole("complementary", { name, exact: true });
-  await panel.getByRole("link", { name: "Cerrar", exact: true }).click();
+  const panel = page.getByRole("article", { name, exact: true });
+  await page.getByRole("link", { name: `Cerrar ${name}`, exact: true }).click();
   await expect(panel).toHaveCount(0);
 }
 
@@ -456,7 +456,7 @@ test("Habilidades 6. el GM publica una habilidad en el catálogo y Ana la toma c
   await gm.getByLabel("Nombre de la habilidad").fill(name);
   await gm.getByRole("button", { name: "Crear", exact: true }).click();
   await panelOf(gm, name);
-  await gm.getByRole("link", { name: "Cerrar", exact: true }).click();
+  await gm.getByRole("link", { name: `Cerrar ${name}`, exact: true }).click();
 
   // Sin publicar, Ana no la ve; publicada, sí
   await openSheet(ana, lyra, "Habilidades");

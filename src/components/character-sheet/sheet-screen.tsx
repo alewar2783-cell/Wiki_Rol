@@ -21,10 +21,21 @@ import {
   type SheetAbility,
 } from "@/lib/sheets/abilities";
 import { resourceMaxes } from "@/lib/sheets/ability-use";
-import { ABILITIES_MODULE, MINIS_MODULE } from "@/lib/sheets/definition";
-import { addTab } from "@/lib/sheets/custom-tabs";
+import { ABILITIES_MODULE, MINIS_MODULE, OBJECTS_MODULE } from "@/lib/sheets/definition";
+import { addTab, type CustomBlock, type CustomTab } from "@/lib/sheets/custom-tabs";
 import { customTabKey } from "@/lib/sheets/tabs";
-import type { CatalogItem, panelState, SheetInventory, SheetItem } from "@/lib/sheets/inventory";
+import { categoryOptions } from "@/lib/sheets/abilities";
+import { BackpackIcon } from "@/components/icons/backpack";
+import { SparkleIcon } from "@/components/icons/sparkle";
+import { AbilityGroups } from "./abilities/ability-groups";
+import { ItemsTable } from "./inventory/items-table";
+import {
+  type CatalogItem,
+  openItemHref,
+  type panelState,
+  type SheetInventory,
+  type SheetItem,
+} from "@/lib/sheets/inventory";
 import type { MiniCard, WorldMini } from "@/lib/sheets/minis";
 import type { NoteAbility } from "@/lib/sheets/note-abilities";
 import { fieldDisplay, type SheetField, type SheetView } from "@/lib/sheets/variables";
@@ -64,7 +75,7 @@ import { type ModuleContext, SheetModuleView } from "./sheet-module";
 import { CustomTabView } from "./custom-tabs/custom-tab";
 import { useCustomTabs } from "./custom-tabs/use-custom-tabs";
 import { useSheetLayout } from "./use-sheet-layout";
-import { SheetTabs, showSheetTab, useSummaryShown } from "./sheet-tabs";
+import { type SheetDetail, SheetTabs, showSheetTab, useSummaryShown } from "./sheet-tabs";
 import type { SheetTabKey } from "@/lib/sheets/tabs";
 import { type GalleryImage, InfoTab } from "./info-tab";
 import { SheetSummary, type SummarySection } from "./summary-tab";
@@ -97,6 +108,8 @@ function without<T>(all: Record<string, T>, key: string): Record<string, T> {
 }
 
 const NO_ENTITY_IMAGES: Record<string, ImageInfo> = {};
+const NO_TABS: CustomTab[] = [];
+const NO_TAB_PAGES: Record<string, ReactNode> = {};
 const NO_BARS: string[] = [];
 /** La marca, entre las preferencias de la ficha, de que el jugador prendió Mini-fichas. */
 const MINIS_TAB_ON = "tab:minifichas";
@@ -130,6 +143,8 @@ export function SheetScreen({
   combatEnabled = false,
   aiFile = null,
   noteAbilities = NO_NOTE_ABILITIES,
+  customTabs = NO_TABS,
+  tabPages = NO_TAB_PAGES,
 }: {
   worldSlug: string;
   sheet: SheetView;
@@ -186,6 +201,10 @@ export function SheetScreen({
   aiFile?: string | null;
   /** Las habilidades que llegaron como notas «Habilidad: X» (se leen de las notas, si se ven). */
   noteAbilities?: NoteAbility[];
+  /** Las pestañas propias, si quien mira es el dueño o el GM. */
+  customTabs?: CustomTab[];
+  /** El editor (o la lectura) de cada página de esas pestañas, por id de página. */
+  tabPages?: Record<string, ReactNode>;
 }) {
   const router = useRouter();
   const [live, setLive] = useState(false);
@@ -385,25 +404,12 @@ export function SheetScreen({
       ),
   };
 
-  const custom = useCustomTabs(worldSlug, sheet.id);
+  const custom = useCustomTabs(worldSlug, sheet.id, customTabs);
   // Mini-fichas arranca apagada: se ve si ya hay alguna o si el jugador la prendió
   const tabsLayout = useSheetLayout(sheet.id);
   const minisShown = miniChanges.items.length > 0 || tabsLayout.compact(MINIS_TAB_ON);
   const customLabels = Object.fromEntries(
     custom.tabs.map((tab) => [customTabKey(tab.id), tab.name]),
-  );
-  const customPanels = Object.fromEntries(
-    custom.tabs.map((tab) => [
-      customTabKey(tab.id),
-      <CustomTabView
-        key={tab.id}
-        sheetId={sheet.id}
-        tab={tab}
-        canEdit={canEdit}
-        edit={custom.change}
-        onRemoved={() => showSheetTab(sheet.id, "stats")}
-      />,
-    ]),
   );
   const fieldsOf = (moduleId: string) => fields.filter((field) => field.moduleId === moduleId);
   // Las Primarias (las que el molde marca para la cabecera) van primero, en grupos
@@ -448,6 +454,143 @@ export function SheetScreen({
     abilityPanel.kind === "open"
       ? (abilityChanges.items.find((one) => one.id === abilityPanel.item.id) ?? abilityPanel.item)
       : null;
+
+  const sheetCategories = abilities
+    ? abilityCategories(abilities.categories, abilities.extraCategories)
+    : [];
+  // Lo de la ficha que un bloque de una pestaña propia puede mostrar
+  const renderBlock = (block: CustomBlock): ReactNode => {
+    if (block.type === "abilities") {
+      return abilities && abilitiesModule ? (
+        <AbilityGroups
+          sheetId={sheet.id}
+          sheetHref={sheetHref}
+          abilities={abilityChanges.items}
+          categories={sheetCategories}
+          root={block.category}
+          costContext={{ fields, items: itemChanges.items }}
+          use={canEdit ? abilityUse : null}
+          onStar={canEdit ? (id, starred) => abilityChanges.change(id, { starred }) : null}
+          images={entityImages}
+        />
+      ) : null;
+    }
+    if (block.type === "objects") {
+      const objects = inventoryModules.find((module) => module.key === OBJECTS_MODULE);
+      const type = block.itemType;
+      return inventory && objects ? (
+        <ItemsTable
+          worldSlug={worldSlug}
+          sheetId={sheet.id}
+          module={objects}
+          items={
+            type ? itemChanges.items.filter((item) => item.types.includes(type)) : itemChanges.items
+          }
+          options={inventory.options}
+          catalog={catalog}
+          context={context}
+          change={itemChanges.change}
+          invalid={itemChanges.invalid}
+          errors={itemChanges.errors}
+          images={entityImages}
+          allowAdd={!type}
+        />
+      ) : null;
+    }
+    if (block.type === "module") {
+      const chosen = sheet.modules.find((one) => one.id === block.moduleId);
+      return chosen ? (
+        <SheetModuleView
+          module={chosen}
+          fields={fieldsOf(chosen.id)}
+          context={context}
+          foldIn={sheet.id}
+          variant={chosen.group === "stats" && !chosen.hud ? "meters" : "cards"}
+        />
+      ) : null;
+    }
+    return null;
+  };
+  const blockOptions = {
+    categories: categoryOptions(sheetCategories),
+    itemTypes: inventory?.options.types ?? [],
+    modules: sheet.modules
+      .filter((module) => fieldsOf(module.id).length > 0)
+      .map((module) => ({ id: module.id, label: module.label })),
+  };
+  const customPanels = Object.fromEntries(
+    custom.tabs.map((tab) => [
+      customTabKey(tab.id),
+      <CustomTabView
+        key={tab.id}
+        tab={tab}
+        canEdit={canEdit}
+        custom={custom}
+        pages={tabPages}
+        renderBlock={renderBlock}
+        options={blockOptions}
+        onRemoved={() => showSheetTab(sheet.id, "stats")}
+      />,
+    ]),
+  );
+
+  // La habilidad u objeto que pide la dirección: una pestaña más, con su X
+  let detail: SheetDetail | null = null;
+  if (openAbility && abilities) {
+    detail = {
+      id: openAbility.id,
+      label: openAbility.name,
+      icon: SparkleIcon,
+      href: `${sheetHref}?habilidad=${openAbility.id}`,
+      closeHref: sheetHref,
+      content: (
+        <AbilityPanel
+          key={openAbility.id}
+          worldSlug={worldSlug}
+          sheetId={sheet.id}
+          ability={openAbility}
+          closeHref={sheetHref}
+          canEdit={canEdit}
+          isGm={isGm}
+          showPage={sheet.viewer !== "mate"}
+          categories={sheetCategories}
+          change={abilityChanges.change}
+          error={abilityChanges.errors[openAbility.id]}
+          page={abilityPage}
+          costContext={{ fields, items: itemChanges.items }}
+          use={canEdit ? abilityUse : null}
+          effects={{ targets, recipe: resolved.recipe }}
+          combatEnabled={combatEnabled}
+        />
+      ),
+    };
+  } else if (openItem && inventory) {
+    detail = {
+      id: openItem.id,
+      label: openItem.name,
+      icon: BackpackIcon,
+      href: openItemHref(openItem.id),
+      closeHref: sheetHref,
+      content: (
+        <SheetItemPanel
+          key={openItem.id}
+          worldSlug={worldSlug}
+          item={openItem}
+          closeHref={sheetHref}
+          canEdit={canEdit}
+          isGm={isGm}
+          showPage={sheet.viewer !== "mate"}
+          options={inventory.options}
+          mates={inventory.mates}
+          slots={fields.filter((field) => field.kind === "slot")}
+          change={itemChanges.change}
+          error={itemChanges.errors[openItem.id]}
+          page={itemPage}
+          effects={effects ? { lines: openItemLines, targets, recipe: effects.recipe } : null}
+        />
+      ),
+    };
+  }
 
   const names = es.sheets.tabs.names;
   const summarySections: SummarySection[] = [
@@ -651,6 +794,11 @@ export function SheetScreen({
         />
       )}
       {header}
+      {custom.error && (
+        <p role="alert" className="text-wiki-danger text-sm">
+          {custom.error}
+        </p>
+      )}
       {generalError && (
         <p role="alert" className="text-wiki-danger text-sm">
           {generalError}
@@ -669,7 +817,7 @@ export function SheetScreen({
         context={context}
         arranging={arranging}
         onArrange={setArranging}
-        compactHead={!summaryShown}
+        compactHead={!summaryShown || detail !== null}
         favorites={
           abilitiesModule && abilities ? (
             <FavoriteAbilities
@@ -693,7 +841,9 @@ export function SheetScreen({
               canEdit && sheet.kind === "character"
                 ? (name) => {
                     const id = crypto.randomUUID();
-                    custom.change((tabs) => addTab(tabs, id, name));
+                    const blockId = crypto.randomUUID().slice(0, 8);
+                    custom.change((tabs) => addTab(tabs, id, name, blockId));
+                    void custom.createPage(id, blockId);
                     showSheetTab(sheet.id, customTabKey(id));
                   }
                 : null
@@ -707,6 +857,7 @@ export function SheetScreen({
                 : null
             }
             panels={panels}
+            detail={detail}
           />
         }
       />
@@ -723,52 +874,6 @@ export function SheetScreen({
       )}
       {openBreakdown && (
         <BreakdownDialog breakdown={openBreakdown} onClose={() => setOpenKey(null)} />
-      )}
-      {openAbility && abilities && (
-        <AbilityPanel
-          key={openAbility.id}
-          worldSlug={worldSlug}
-          sheetId={sheet.id}
-          ability={openAbility}
-          closeHref={sheetHref}
-          canEdit={canEdit}
-          isGm={isGm}
-          showPage={sheet.viewer !== "mate"}
-          categories={abilityCategories(abilities.categories, abilities.extraCategories)}
-          change={abilityChanges.change}
-          error={abilityChanges.errors[openAbility.id]}
-          page={abilityPage}
-          costContext={{ fields, items: itemChanges.items }}
-          use={canEdit ? abilityUse : null}
-          effects={{ targets, recipe: resolved.recipe }}
-          combatEnabled={combatEnabled}
-        />
-      )}
-      {openItem && inventory && (
-        <SheetItemPanel
-          key={openItem.id}
-          worldSlug={worldSlug}
-          item={openItem}
-          closeHref={sheetHref}
-          canEdit={canEdit}
-          isGm={isGm}
-          showPage={sheet.viewer !== "mate"}
-          options={inventory.options}
-          mates={inventory.mates}
-          slots={fields.filter((field) => field.kind === "slot")}
-          change={itemChanges.change}
-          error={itemChanges.errors[openItem.id]}
-          page={itemPage}
-          effects={
-            effects
-              ? {
-                  lines: openItemLines,
-                  targets,
-                  recipe: effects.recipe,
-                }
-              : null
-          }
-        />
       )}
     </div>
   );

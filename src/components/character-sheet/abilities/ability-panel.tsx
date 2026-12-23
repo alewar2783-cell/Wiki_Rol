@@ -35,8 +35,8 @@ import { AbilityRules } from "./ability-rules";
 import type { AbilityUse } from "./use-ability";
 import { UseButton } from "./use-button";
 
-// El panel de una habilidad, sin salir de la ficha: la dirección suma ?habilidad=<id>, para poder recargar
-// o compartir el enlace. En PC ocupa un costado; en el celular, toda la pantalla.
+// Una habilidad abierta, sin salir de la ficha: la dirección suma ?habilidad=<id>, para poder recargar
+// o compartir el enlace. Se ve en su propia pestaña de la ficha.
 
 export type AbilityChange = Partial<
   Pick<
@@ -357,7 +357,7 @@ export function AbilityPanel({
               </dl>
             )}
             {ability.description ? (
-              <p className="text-sm leading-relaxed break-words whitespace-pre-wrap">
+              <p className="text-[15px] leading-relaxed break-words whitespace-pre-wrap">
                 <LinkedText text={ability.description} rolls={canEdit} />
               </p>
             ) : (

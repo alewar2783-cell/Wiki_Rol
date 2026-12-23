@@ -299,88 +299,92 @@ export function CatalogAbilities({
           {error}
         </p>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="flex flex-wrap items-center gap-2">
-          <input
-            type="search"
-            aria-label={es.abilities.search}
-            placeholder={es.abilities.search}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            className={input}
-          />
-          <select
-            aria-label={t.category}
-            value={category}
-            onChange={(event) => setCategory(event.target.value)}
-            className={input}
-          >
-            <option value="">{t.allCategories}</option>
-            {options.map((one) => (
-              <option key={one} value={one}>
-                {one}
-              </option>
-            ))}
-          </select>
-        </span>
-        {isGm && <NewCatalogAbility worldSlug={worldSlug} listHref={listHref} />}
-      </div>
-      {isGm && combatEnabled && <ExampleAbilities worldSlug={worldSlug} />}
-      {groups.length === 0 && (
-        <p className="text-wiki-muted text-sm">
-          {shown.length === 0 ? t.empty : es.abilities.noResults}
-        </p>
-      )}
-      {groups.map((group) => (
-        <section key={group.category ?? "-"} className="flex flex-col gap-0.5">
-          <h2 className="text-wiki-muted text-xs font-semibold tracking-wide uppercase">
-            {group.category ?? es.abilities.noCategory}
-          </h2>
-          <ul className="flex flex-col">
-            {group.abilities.map((ability) => (
-              <li key={ability.id} className="flex items-center gap-2">
-                <Link
-                  href={`${listHref}&habilidad=${ability.id}`}
-                  scroll={false}
-                  className="hover:bg-wiki-hover rounded-wiki flex min-w-0 flex-1 items-center justify-between gap-2 px-1 py-1 text-sm"
-                >
-                  <span className="min-w-0 truncate font-medium">{ability.name}</span>
-                  {ability.level !== null && (
-                    <span className="text-wiki-muted text-xs">
-                      {es.abilities.level(ability.level)}
-                    </span>
+      {/* Con una habilidad abierta, la lista queda escondida: al volver conserva lo buscado */}
+      <div hidden={open !== null} className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="flex flex-wrap items-center gap-2">
+            <input
+              type="search"
+              aria-label={es.abilities.search}
+              placeholder={es.abilities.search}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              className={input}
+            />
+            <select
+              aria-label={t.category}
+              value={category}
+              onChange={(event) => setCategory(event.target.value)}
+              className={input}
+            >
+              <option value="">{t.allCategories}</option>
+              {options.map((one) => (
+                <option key={one} value={one}>
+                  {one}
+                </option>
+              ))}
+            </select>
+          </span>
+          {isGm && <NewCatalogAbility worldSlug={worldSlug} listHref={listHref} />}
+        </div>
+        {isGm && combatEnabled && <ExampleAbilities worldSlug={worldSlug} />}
+        {groups.length === 0 && (
+          <p className="text-wiki-muted text-sm">
+            {shown.length === 0 ? t.empty : es.abilities.noResults}
+          </p>
+        )}
+        {groups.map((group) => (
+          <section key={group.category ?? "-"} className="flex flex-col gap-0.5">
+            <h2 className="text-wiki-muted text-xs font-semibold tracking-wide uppercase">
+              {group.category ?? es.abilities.noCategory}
+            </h2>
+            <ul className="flex flex-col">
+              {group.abilities.map((ability) => (
+                <li key={ability.id} className="flex items-center gap-2">
+                  <Link
+                    href={`${listHref}&habilidad=${ability.id}`}
+                    scroll={false}
+                    className="hover:bg-wiki-hover rounded-wiki flex min-w-0 flex-1 items-center justify-between gap-2 px-1 py-1 text-sm"
+                  >
+                    <span className="min-w-0 truncate font-medium">{ability.name}</span>
+                    {ability.level !== null && (
+                      <span className="text-wiki-muted text-xs">
+                        {es.abilities.level(ability.level)}
+                      </span>
+                    )}
+                  </Link>
+                  {isGm && (
+                    <input
+                      type="checkbox"
+                      aria-label={t.visibleOf(ability.name)}
+                      disabled={busy}
+                      checked={ability.isPublic}
+                      onChange={(event) => {
+                        const isPublic = event.target.checked;
+                        run(() => setCatalogAbilityPublic({ worldSlug, id: ability.id, isPublic }));
+                      }}
+                    />
                   )}
-                </Link>
-                {isGm && (
-                  <input
-                    type="checkbox"
-                    aria-label={t.visibleOf(ability.name)}
-                    disabled={busy}
-                    checked={ability.isPublic}
-                    onChange={(event) => {
-                      const isPublic = event.target.checked;
-                      run(() => setCatalogAbilityPublic({ worldSlug, id: ability.id, isPublic }));
-                    }}
-                  />
-                )}
-                {takeTarget && (
-                  <TakeAbility
-                    worldSlug={worldSlug}
-                    ability={ability}
-                    target={takeTarget}
-                    sheets={sheets}
-                  />
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
+                  {takeTarget && (
+                    <TakeAbility
+                      worldSlug={worldSlug}
+                      ability={ability}
+                      target={takeTarget}
+                      sheets={sheets}
+                    />
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
       {open && (
         <ItemPanel
           key={open.id}
           title={open.name}
           closeHref={listHref}
+          closable
           data={
             <>
               <AbilityForm

@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   addBlock,
   addTab,
+  customBlockTypes,
   emptyBlock,
   moveBlock,
+  pageIdsOf,
   readCustomTabs,
   removeBlock,
   removeTab,
@@ -17,9 +19,15 @@ const T2 = "22222222-2222-4222-8222-222222222222";
 
 describe("pestañas propias", () => {
   it("agrega, renombra y quita pestañas sin tocar la lista vieja", () => {
-    const base = addTab([], T1, "  Invocaciones ");
-    expect(base).toEqual([{ id: T1, name: "Invocaciones", blocks: [] }]);
-    expect(addTab(base, T2, "   ")).toBe(base);
+    const base = addTab([], T1, "  Invocaciones ", "p");
+    expect(base).toEqual([
+      {
+        id: T1,
+        name: "Invocaciones",
+        blocks: [{ id: "p", type: "page", title: "", pageId: null }],
+      },
+    ]);
+    expect(addTab(base, T2, "   ", "q")).toBe(base);
     expect(renameTab(base, T1, "Aliados")[0]?.name).toBe("Aliados");
     expect(renameTab(base, T1, " ")).toBe(base);
     expect(removeTab(base, T1)).toEqual([]);
@@ -27,13 +35,13 @@ describe("pestañas propias", () => {
   });
 
   it("no pasa del máximo de pestañas", () => {
-    let tabs = addTab([], T1, "uno");
-    for (let i = 0; i < MAX_TABS + 2; i += 1) tabs = addTab(tabs, `t${i}`, "otra");
+    let tabs = addTab([], T1, "uno", "p");
+    for (let i = 0; i < MAX_TABS + 2; i += 1) tabs = addTab(tabs, `t${i}`, "otra", "p");
     expect(tabs).toHaveLength(MAX_TABS);
   });
 
   it("agrega, edita, mueve y quita bloques", () => {
-    let tabs = addTab([], T1, "Mía");
+    let tabs = removeBlock(addTab([], T1, "Mía", "p"), T1, "p");
     tabs = addBlock(tabs, T1, emptyBlock("text", "a"));
     tabs = addBlock(tabs, T1, emptyBlock("checklist", "b"));
     tabs = addBlock(tabs, T1, emptyBlock("counters", "c"));
@@ -54,5 +62,40 @@ describe("readCustomTabs", () => {
     expect(readCustomTabs([good, { id: "x", name: "" }])).toEqual([good]);
     expect(readCustomTabs("nada")).toEqual([]);
     expect(readCustomTabs(null)).toEqual([]);
+  });
+
+  it("un bloque desconocido se saltea solo él, no la pestaña", () => {
+    const raw = [
+      {
+        id: T1,
+        name: "Buena",
+        blocks: [
+          { id: "a", type: "text", title: "", text: "hola" },
+          { id: "b", type: "del-futuro", title: "" },
+          { id: "c", type: "page", title: "" },
+        ],
+      },
+    ];
+    expect(readCustomTabs(raw)[0]?.blocks).toEqual([
+      { id: "a", type: "text", title: "", text: "hola" },
+      { id: "c", type: "page", title: "", pageId: null },
+    ]);
+  });
+
+  it("todo bloque vacío del menú se vuelve a leer igual", () => {
+    const blocks = customBlockTypes.map((type) => emptyBlock(type, type));
+    const tabs = [{ id: T1, name: "Todo", blocks }];
+    expect(readCustomTabs(tabs)).toEqual(tabs);
+  });
+
+  it("junta las páginas que usan los bloques", () => {
+    const page = "33333333-3333-4333-8333-333333333333";
+    expect(
+      pageIdsOf([
+        { id: "a", type: "page", title: "", pageId: page },
+        { id: "b", type: "page", title: "", pageId: null },
+        { id: "c", type: "text", title: "", text: "" },
+      ]),
+    ).toEqual([page]);
   });
 });

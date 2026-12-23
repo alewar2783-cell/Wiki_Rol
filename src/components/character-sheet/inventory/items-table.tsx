@@ -123,7 +123,10 @@ export function ItemsTable({
   invalid,
   errors,
   images = {},
+  allowAdd = true,
 }: {
+  /** En una lista filtrada no se agregan: lo nuevo no saldría en ella. */
+  allowAdd?: boolean;
   worldSlug: string;
   sheetId: string;
   module: SheetModule;
@@ -230,7 +233,7 @@ export function ItemsTable({
         actions={
           <>
             <PublicToggle module={module} context={context} />
-            {canEdit && (
+            {canEdit && allowAdd && (
               <>
                 <CatalogDialog
                   worldSlug={worldSlug}

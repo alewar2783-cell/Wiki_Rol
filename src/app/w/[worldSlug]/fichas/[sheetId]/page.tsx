@@ -39,6 +39,7 @@ import { getWorldCombatSettings } from "@/server/queries/combat";
 import { getSheet, getSheetLockedVariables } from "@/server/queries/sheets";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
+import { getSheetTabs } from "@/server/queries/sheet-tabs";
 
 // El título de la pestaña: «Ficha» o, en una mini-ficha, su nombre
 export async function generateMetadata(
@@ -153,6 +154,17 @@ async function SheetContent({
     // Las barras del mundo, para sumar una con un clic: solo a quien puede editar
     canEdit ? getBarCatalog(world.id) : Promise.resolve([]),
   ]);
+  // Las pestañas propias y sus páginas: un compañero no recibe ni unas ni otras
+  const custom = showNotes ? await getSheetTabs(sheet.id) : { tabs: [], pageIds: [] };
+  const tabPages = await Promise.all(
+    custom.pageIds.map(async (pageId) => {
+      const [pageBlocks, pageHistory] = await Promise.all([
+        getPageBlocks(pageId, viewAs?.id),
+        gmEditor ? getPageHistory(pageId) : Promise.resolve({ hasUnsaved: false }),
+      ]);
+      return { pageId, blocks: pageBlocks, hasUnsaved: pageHistory.hasUnsaved };
+    }),
+  );
   const picked = pickSheetImages(subpageImages, sheet.character.portraitAssetId, coverId);
   const portraitId = picked.portraitId;
   // La imagen de cada habilidad u objeto: la que está bajo un título con su nombre
@@ -164,6 +176,7 @@ async function SheetContent({
     ...imageAssetIds(blocks),
     ...imageAssetIds(itemBlocks),
     ...imageAssetIds(abilityBlocks),
+    ...tabPages.flatMap((page) => imageAssetIds(page.blocks)),
     ...(portraitId ? [portraitId] : []),
     ...(coverId ? [coverId] : []),
     ...subpageImages.map((image) => image.assetId),
@@ -267,9 +280,19 @@ async function SheetContent({
       ? await getMiniScreenInfo(sheet.playthroughId, sheet.mini.ownerParticipationId, gmEditor)
       : null;
   // Los [[enlaces]] de las descripciones llevan a las páginas que ve quien mira (el árbol ya viene filtrado)
-  const linkedTexts = [...abilityList, ...(inventory?.items ?? [])]
-    .map((row) => row.description)
-    .filter((text) => text.includes("[["));
+  const linkedTexts = [
+    ...[...abilityList, ...(inventory?.items ?? [])].map((row) => row.description),
+    // Lo escrito en los bloques de texto y las tareas de las pestañas propias
+    ...custom.tabs.flatMap((tab) =>
+      tab.blocks.flatMap((block) =>
+        block.type === "text"
+          ? [block.text]
+          : block.type === "checklist"
+            ? block.items.map((item) => item.text)
+            : [],
+      ),
+    ),
+  ].filter((text) => text.includes("[["));
   const textLinks =
     linkedTexts.length > 0
       ? resolveTextLinks(linkedTexts, await getWorldTree(world.id, viewAs?.id), sheet.pageId)
@@ -277,6 +300,7 @@ async function SheetContent({
   return (
     <TextLinksProvider worldSlug={world.slug} links={textLinks}>
       <SheetScreen
+        key={sheet.id}
         worldSlug={world.slug}
         sheet={sheet}
         portrait={(portraitId && images[portraitId]) || null}
@@ -364,6 +388,24 @@ async function SheetContent({
           ) : null
         }
         noteAbilities={noteAbilities(blocks)}
+        customTabs={custom.tabs}
+        tabPages={Object.fromEntries(
+          tabPages.map((page) => [
+            page.pageId,
+            <SheetNotes
+              key={page.pageId}
+              worldId={world.id}
+              worldSlug={world.slug}
+              pageId={page.pageId}
+              blocks={page.blocks}
+              images={images}
+              variables={variables}
+              mode={mode}
+              audiences={audiences}
+              hasUnsaved={page.hasUnsaved}
+            />,
+          ]),
+        )}
         notes={
           showNotes ? (
             <SheetNotes

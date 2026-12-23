@@ -81,14 +81,14 @@ function equip(page: Page, name: string) {
 
 async function openPanel(page: Page, name: string) {
   await itemLink(page, name).click();
-  const panel = page.getByRole("complementary", { name, exact: true });
+  const panel = page.getByRole("article", { name, exact: true });
   await expect(panel).toBeVisible({ timeout: 15_000 });
   return panel;
 }
 
 async function closePanel(page: Page, name: string) {
-  const panel = page.getByRole("complementary", { name, exact: true });
-  await panel.getByRole("link", { name: "Cerrar", exact: true }).click();
+  const panel = page.getByRole("article", { name, exact: true });
+  await page.getByRole("link", { name: `Cerrar ${name}`, exact: true }).click();
   await expect(panel).toHaveCount(0);
 }
 
