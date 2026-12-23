@@ -25,6 +25,7 @@ import { itemHasEffects } from "../effects/effect-lines-model";
 import { useSheetLayout } from "../use-sheet-layout";
 import { SectionHeading, Segmented } from "../fold-section";
 import { sheetCard } from "../look";
+import { ItemTypeIcon } from "./item-type-icon";
 import { ItemFacts } from "./item-facts";
 import { ColumnGrip, useColumnWidths } from "./column-widths";
 import { CatalogDialog } from "./catalog-dialog";
@@ -102,12 +103,12 @@ export function NewItemForm({ create }: { create: (name: string) => Promise<Inve
 /** Las columnas y su ancho de siempre (la del efecto se lleva lo que sobra). */
 const COLUMNS: readonly [string, number | undefined][] = [
   ["equipped", 74],
-  ["name", 130],
+  ["name", 210],
+  ["effect", undefined],
   ["quantity", 72],
   ["uses", 72],
   ["types", 106],
   ["rarity", 98],
-  ["effect", undefined],
 ];
 const plainHead = "relative px-2.5 py-2 text-left font-bold whitespace-nowrap";
 
@@ -194,35 +195,39 @@ export function ItemsTable({
     />
   );
   const name = (item: SheetItem) => (
-    <>
-      {images[item.id] && (
+    <span className="flex items-center gap-2">
+      {images[item.id] ? (
         // URL firmada que caduca en 1 h: next/image no la puede optimizar ni guardar en caché
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={images[item.id]!.thumbUrl}
           alt=""
-          className="mr-1.5 inline-block size-6 rounded-md object-cover align-middle"
+          className="size-6 shrink-0 rounded-md object-cover"
         />
+      ) : (
+        <ItemTypeIcon types={item.types} />
       )}
-      <Link href={openItemHref(item.id)} scroll={false} className="font-bold hover:underline">
-        {item.name}
-      </Link>
-      {itemHasEffects(context.liveLines, item.id) && (
-        <span
-          role="img"
-          aria-label={item.equipped ? es.effects.editor.itemMark : es.effects.editor.itemMarkOff}
-          title={item.equipped ? es.effects.editor.itemMark : es.effects.editor.itemMarkOff}
-          className={`ml-1 ${item.equipped ? "" : "opacity-30 grayscale"}`}
-        >
-          <SparkleIcon size={14} className="inline align-[-2px]" />
-        </span>
-      )}
-      {errors[item.id] && (
-        <p role="alert" className="text-wiki-danger text-xs">
-          {errors[item.id]}
-        </p>
-      )}
-    </>
+      <span className="min-w-0">
+        <Link href={openItemHref(item.id)} scroll={false} className="font-bold hover:underline">
+          {item.name}
+        </Link>
+        {itemHasEffects(context.liveLines, item.id) && (
+          <span
+            role="img"
+            aria-label={item.equipped ? es.effects.editor.itemMark : es.effects.editor.itemMarkOff}
+            title={item.equipped ? es.effects.editor.itemMark : es.effects.editor.itemMarkOff}
+            className={`ml-1 ${item.equipped ? "" : "opacity-30 grayscale"}`}
+          >
+            <SparkleIcon size={14} className="inline align-[-2px]" />
+          </span>
+        )}
+        {errors[item.id] && (
+          <p role="alert" className="text-wiki-danger text-xs">
+            {errors[item.id]}
+          </p>
+        )}
+      </span>
+    </span>
   );
 
   return (
@@ -266,6 +271,10 @@ export function ItemsTable({
                 <tr>
                   {sortable("equipped", t.columns.equipped)}
                   {sortable("name", t.columns.name)}
+                  <th scope="col" className={plainHead}>
+                    {t.effectColumn}
+                    {grip("effect", t.effectColumn)}
+                  </th>
                   {sortable("quantity", t.columns.quantity)}
                   {sortable("uses", t.columns.uses)}
                   <th scope="col" className={plainHead}>
@@ -273,10 +282,6 @@ export function ItemsTable({
                     {grip("types", t.columns.types)}
                   </th>
                   {sortable("rarity", t.columns.rarity)}
-                  <th scope="col" className={plainHead}>
-                    {t.effectColumn}
-                    {grip("effect", t.effectColumn)}
-                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -287,7 +292,16 @@ export function ItemsTable({
                     className={`border-wiki-line hover:bg-wiki-hover border-b last:border-b-0 ${item.quantity === 0 ? "opacity-50" : ""}`}
                   >
                     <td className={cell}>{equip(item)}</td>
-                    <td className={`min-w-0 ${cell}`}>{name(item)}</td>
+                    {/* El nombre se lee entero: si no entra, baja de renglón */}
+                    <td className={`min-w-0 px-2.5 break-words ${compact ? "py-[3px]" : "py-2"}`}>
+                      {name(item)}
+                    </td>
+                    <td
+                      title={withoutLinkMarks(item.description).trim() || undefined}
+                      className={`text-wiki-soft ${cell}`}
+                    >
+                      {item.description.trim() ? shortText(item.description, 60).text : ""}
+                    </td>
                     <td className={`${cell} tabular-nums`}>
                       {canEdit ? quantityBox(item) : item.quantity}
                     </td>
@@ -309,12 +323,6 @@ export function ItemsTable({
                     </td>
                     <td className={cell}>{typeLabels(item, options.graded).join(", ")}</td>
                     <td className={cell}>{item.rarity}</td>
-                    <td
-                      title={withoutLinkMarks(item.description).trim() || undefined}
-                      className={`text-wiki-soft ${cell}`}
-                    >
-                      {item.description.trim() ? shortText(item.description, 60).text : ""}
-                    </td>
                   </tr>
                 ))}
               </tbody>

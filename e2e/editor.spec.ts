@@ -6,6 +6,7 @@ import {
   playLosLobos,
   revealToCurrent,
   shown,
+  editPage,
 } from "./helpers";
 
 // El editor de páginas (bloques tipo Notion): arrastrar, formatos, menú «+»/«/», tablas y código, en
@@ -107,6 +108,7 @@ test("Arrastrar bloques con el ratón los reacomoda y queda guardado", async ({ 
 
   await expect(shown(gm).getByText("Autoguardado", { exact: true })).toBeVisible();
   await gm.reload();
+  await editPage(gm);
   await expect.poll(() => texts(gm)).toEqual(["Dos", "Uno", "Tres"]);
   await gm.close();
 });
@@ -258,6 +260,7 @@ test("Insertar: el menú «/» busca en español, «+» abre el menú y la tabla
   await expect(shown(gm).getByText("Autoguardado", { exact: true })).toBeVisible();
 
   await gm.reload();
+  await editPage(gm);
   await expect(shown(gm).getByLabel("Fila 1, columna 2")).toHaveValue("Peso");
   await expect(shown(gm).getByLabel("Fila 2, columna 1")).toHaveValue("Daga");
   await expect(shown(gm).getByLabel("Código", { exact: true })).toHaveValue("const dado = 20;");

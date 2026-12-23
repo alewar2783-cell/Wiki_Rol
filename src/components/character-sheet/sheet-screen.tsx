@@ -83,6 +83,7 @@ import { type SheetDetail, SheetTabs, showSheetTab, useSummaryShown } from "./sh
 import type { SheetTabKey } from "@/lib/sheets/tabs";
 import { sheetImportPath, sheetPath } from "@/lib/sheet-path";
 import { type GalleryImage, InfoTab } from "./info-tab";
+import { quickNotes } from "./quick-notes";
 import { SheetSummary, type SummarySection } from "./summary-tab";
 
 // La pantalla de una ficha. Cada cambio se ve al instante y se guarda solo; si la base lo rechaza,
@@ -150,7 +151,10 @@ export function SheetScreen({
   noteAbilities = NO_NOTE_ABILITIES,
   customTabs = NO_TABS,
   tabPages = NO_TAB_PAGES,
+  playthroughName = null,
 }: {
+  /** El nombre de la partida, si quien mira la ve. */
+  playthroughName?: string | null;
   worldSlug: string;
   sheet: SheetView;
   portrait: ImageInfo | null;
@@ -676,6 +680,15 @@ export function SheetScreen({
           },
         ]
       : []),
+    ...custom.tabs.map((tab) => ({
+      tab: customTabKey(tab.id),
+      label: tab.name,
+      note:
+        tab.blocks
+          .map((block) => block.title)
+          .filter((title) => title !== "" && title !== tab.name)
+          .join(", ") || es.sheets.summary.customNote,
+    })),
     ...(journal
       ? [{ tab: "diario" as const, label: names.diario, note: es.sheets.summary.journalNote }]
       : []),
@@ -684,18 +697,36 @@ export function SheetScreen({
       : []),
   ];
 
+  // La tarjeta de una pestaña propia lleva la imagen de su primera habilidad que tenga una
+  const customImages = Object.fromEntries(
+    custom.tabs.flatMap((tab) => {
+      const roots = tab.blocks.flatMap((block) =>
+        block.type === "abilities" ? [block.category] : [],
+      );
+      const image = abilityChanges.items
+        .filter((one) =>
+          roots.some((root) => root === null || (one.category ?? "").startsWith(root)),
+        )
+        .map((one) => entityImages[one.id])
+        .find((one) => one !== undefined);
+      return image
+        ? [[customTabKey(tab.id), { url: image.url, thumbUrl: image.thumbUrl, caption: "" }]]
+        : [];
+    }),
+  );
+
   const panels: Partial<Record<SheetTabKey, ReactNode>> = {
     resumen: (
       <SheetSummary
         sheetId={sheet.id}
-        images={sectionImages}
+        images={{ ...customImages, ...sectionImages }}
         equipped={itemChanges.items.filter((item) => item.equipped)}
         context={context}
         sections={summarySections}
         slotLabels={Object.fromEntries(
           fields.filter((field) => field.kind === "slot").map((field) => [field.key, field.label]),
         )}
-        noteAbilities={noteAbilities}
+        quick={quickNotes(abilities ? abilityChanges.items : [], noteAbilities)}
       />
     ),
     ...(trasfondo ? { trasfondo } : {}),
@@ -874,6 +905,7 @@ export function SheetScreen({
         portrait={portrait}
         cover={cover}
         imagePicker={imagePicker}
+        playthroughName={playthroughName}
         modules={view.modules}
         allModules={sheet.modules}
         fieldsOf={fieldsOf}
@@ -926,7 +958,7 @@ export function SheetScreen({
         }
       />
       {aiFile && <AiPanel file={aiFile} importHref={sheetImportPath(worldSlug, sheet.id)} />}
-      {canEdit && effects && (
+      {canEdit && arranging && effects && (
         <SheetRecipe
           worldSlug={worldSlug}
           sheetId={sheet.id}

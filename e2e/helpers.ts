@@ -55,11 +55,15 @@ export async function closeContext(page: Page) {
  * Devuelve el panel.
  */
 export async function openDice(page: Page) {
-  const dock = page.getByRole("complementary", { name: "Dados" });
+  const dock = page.getByRole("complementary", { name: "Dados", exact: true });
   const opener = page.getByRole("button", { name: "Dados", exact: true });
   await dock.or(opener).first().waitFor();
-  if (!(await dock.isVisible())) await opener.filter({ visible: true }).first().click();
-  await expect(dock).toBeVisible();
+  // Una tirada también los abre sola, y puede ganarle a este clic: se reintenta
+  await expect(async () => {
+    if (!(await dock.isVisible()))
+      await opener.filter({ visible: true }).first().click({ timeout: 2_000 });
+    await expect(dock).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
   return dock;
 }
 
@@ -95,6 +99,23 @@ export async function addToTimeline(gm: Page, what: string) {
   const tools = gm.getByRole("toolbar", { name: "Herramientas de la línea" });
   await tools.getByRole("button", { name: "Añadir", exact: true }).click();
   await tools.getByRole("button", { name: what, exact: true }).click();
+}
+
+/**
+ * Pasa la página abierta a edición: el GM entra leyéndola. No hace nada si ya se está editando (lo recién creado, lo
+ * vacío, los borradores de plantilla y los resúmenes de sesión se abren así).
+ */
+export async function editPage(page: Page) {
+  const button = shown(page).locator("[data-page-mode]");
+  await button.waitFor();
+  if ((await button.getAttribute("data-page-mode")) === "reading") {
+    // (antes de que la página responda, el clic se pierde: se reintenta)
+    await expect(async () => {
+      if ((await button.getAttribute("data-page-mode")) === "reading")
+        await button.click({ timeout: 2_000 });
+      await expect(button).toHaveAttribute("data-page-mode", "editing", { timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
+  }
 }
 
 /** Crea una página con «Tarjeta», «Crear sin tipo», de la barra de abajo de la lista de la izquierda (nace oculta) y espera a que se abra. */
@@ -354,6 +375,7 @@ export const stopEditing = (page: Page) =>
 /** El GM crea un mapa con una imagen (nace oculto) y se queda en su pantalla. Devuelve su id. */
 export async function createMap(gm: Page, name: string): Promise<string> {
   await gm.goto("/w/eldoria/mapas");
+  await gm.locator("[data-new-map]").filter({ visible: true }).click();
   const form = gm.getByRole("form", { name: "Nuevo mapa" });
   await form.getByLabel("Nombre del mapa").fill(name);
   await form.getByLabel("Imagen del mapa").setInputFiles(mapFile());
@@ -398,10 +420,15 @@ export async function center(locator: Locator) {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
-/** En la ficha nueva los recursos, estados y atributos viven en «Ahora en juego»: lo abre si está cerrado. */
+/**
+ * Los recursos y estados viven en «Ahora en juego»: con lugar es una columna abierta; en una ficha angosta es un botón, y se
+ * abre si está cerrado.
+ */
 export async function openNow(page: Page) {
   const button = page.getByRole("button", { name: /^Ahora en juego/ }).filter({ visible: true });
-  await button.first().waitFor();
+  const column = page.getByRole("complementary", { name: "Ahora en juego", exact: true });
+  await button.or(column).filter({ visible: true }).first().waitFor();
+  if ((await button.count()) === 0) return;
   if ((await button.first().getAttribute("aria-expanded")) === "false")
     await button.first().click();
 }

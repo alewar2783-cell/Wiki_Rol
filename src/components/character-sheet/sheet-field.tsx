@@ -139,6 +139,13 @@ export function NumberBox({
   );
 }
 
+/** Cuántas filas ocupa un texto, a ojo (unas 90 letras por renglón). */
+const textRows = (text: string) =>
+  Math.max(
+    4,
+    text.split("\n").reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / 90)), 0),
+  );
+
 export function TextBox({
   label,
   value,
@@ -181,9 +188,12 @@ export function TextBox({
   return multiline ? (
     <textarea
       {...shared}
-      rows={4}
+      // Se lee entero, sin barra propia; las filas son para el navegador que no conoce `field-sizing`
+      rows={textRows(shared.value)}
       onChange={(event) => setDraft(event.target.value)}
-      className={className ?? `${box} w-full resize-y`}
+      className={
+        className ?? `${box} min-h-24 w-full resize-y leading-relaxed [field-sizing:content]`
+      }
     />
   ) : (
     <input

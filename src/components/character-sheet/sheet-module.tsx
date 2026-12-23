@@ -39,7 +39,12 @@ import { FoldCard } from "./fold-card";
 import { sheetCard, sheetTile } from "./look";
 import { StatusChips } from "./status-chips";
 import { FoldSection, Segmented } from "./fold-section";
-import { meterPercent, type PrimaryGroupKey, primaryGroups } from "@/lib/sheets/stat-groups";
+import {
+  meterPercent,
+  type PrimaryGroupKey,
+  primaryGroups,
+  statGroups,
+} from "@/lib/sheets/stat-groups";
 import { useSheetLayout } from "./use-sheet-layout";
 import { type FieldActions, SheetFieldView } from "./sheet-field";
 
@@ -399,6 +404,9 @@ export function SheetModuleView({
       first !== undefined &&
       rest.length > 0 &&
       rest.reduce((sum, group) => sum + tilesIn(group), 0) <= tilesIn(first);
+    // Con pocas barras, Básico va en su propia fila: al lado de grupos más largos quedaba alto y vacío
+    const short =
+      first !== undefined && rest.length > 0 && rest.some((one) => tilesIn(one) > tilesIn(first));
     const compact = layout.compact("stats");
     const groupCard = (group: (typeof groups)[number], size: string) => {
       const Icon = GROUP_ICONS[group.key];
@@ -499,7 +507,9 @@ export function SheetModuleView({
             </>
           ) : (
             <div className="flex flex-wrap items-stretch gap-2.5">
-              {groups.map((group) => groupCard(group, "flex-[1_1_240px]"))}
+              {groups.map((group) =>
+                groupCard(group, short && group === first ? "basis-full" : "flex-[1_1_240px]"),
+              )}
             </div>
           )}
         </div>
@@ -520,6 +530,8 @@ export function SheetModuleView({
       const value = display.kind === "value" ? display.number : null;
       return value === null ? null : { percent: meterPercent(value), negative: value < 0 };
     };
+    const parts = statGroups(fields);
+    const titled = parts.some((part) => part.key !== "otras");
     return (
       <FoldSection
         sheetId={foldIn ?? ""}
@@ -528,23 +540,38 @@ export function SheetModuleView({
         icon={moduleIcon(module, fields)}
         actions={headerTools}
       >
-        <div className={`${sheetCard} grid gap-x-6 gap-y-2 px-3.5 py-3 pane-md:grid-cols-2`}>
-          {fields.map((field) => {
-            const bar = meter(field);
-            return (
-              <div key={field.id} className="flex min-w-0 flex-col gap-1">
-                {row(field)}
-                {bar && (
-                  <div className="bg-wiki-bg/45 border-wiki-glass-line h-1.5 overflow-hidden rounded-full border">
-                    <div
-                      className={`h-full rounded-full ${bar.negative ? "bg-wiki-danger" : field.kind === "training" ? "bg-wiki-accent" : "bg-wiki-soft"}`}
-                      style={{ width: `${bar.percent}%` }}
-                    />
-                  </div>
-                )}
+        <div className="flex flex-wrap items-start gap-2.5">
+          {parts.map((part) => (
+            <section
+              key={part.key}
+              aria-label={titled ? es.sheets.statGroups[part.key] : undefined}
+              className={`${sheetCard} min-w-0 flex-[1_1_300px] px-3.5 py-3`}
+            >
+              {titled && (
+                <h3 className="mb-2 text-[13.5px] font-bold">{es.sheets.statGroups[part.key]}</h3>
+              )}
+              <div
+                className={`grid gap-x-6 gap-y-2 ${parts.length === 1 ? "pane-md:grid-cols-2" : ""}`}
+              >
+                {part.fields.map((field) => {
+                  const bar = meter(field);
+                  return (
+                    <div key={field.id} className="flex min-w-0 flex-col gap-1">
+                      {row(field)}
+                      {bar && (
+                        <div className="bg-wiki-bg/45 border-wiki-glass-line h-1.5 overflow-hidden rounded-full border">
+                          <div
+                            className={`h-full rounded-full ${bar.negative ? "bg-wiki-danger" : field.kind === "training" ? "bg-wiki-accent" : "bg-wiki-soft"}`}
+                            style={{ width: `${bar.percent}%` }}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
-            );
-          })}
+            </section>
+          ))}
         </div>
         {addResource && <div className="mt-2.5">{addResource}</div>}
         {canAdd && (

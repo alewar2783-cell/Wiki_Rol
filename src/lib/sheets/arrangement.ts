@@ -21,6 +21,8 @@ export type Arrangement = {
   fields: Record<string, FieldChoice>;
   moduleOrder: string[];
   fieldOrder: string[];
+  /** Los recordatorios destacados (su texto): van primero y en color. */
+  starredReminders: string[];
 };
 
 export const EMPTY_ARRANGEMENT: Arrangement = {
@@ -28,6 +30,7 @@ export const EMPTY_ARRANGEMENT: Arrangement = {
   fields: {},
   moduleOrder: [],
   fieldOrder: [],
+  starredReminders: [],
 };
 
 const MAX_ENTRIES = 500;
@@ -76,6 +79,7 @@ export function readArrangement(raw: unknown): Arrangement {
     }),
     moduleOrder: ids(data.moduleOrder),
     fieldOrder: ids(data.fieldOrder),
+    starredReminders: ids(data.starredReminders),
   };
 }
 
@@ -129,11 +133,20 @@ export function applyArrangement(
   const isHidden = (module: SheetModule) =>
     canArrange(module) && arrangement.modules[module.id]?.hidden === true;
 
+  // Una barra cargada en Información (pasa al importar) se ve con los demás recursos, si quien mira los ve
+  const resourcesHome = modules.find(
+    (module) =>
+      module.group === "hud" &&
+      fields.some((field) => field.moduleId === module.id && field.kind === "resource"),
+  );
   // A dónde va cada campo: a otro módulo solo si existe y es del mismo grupo; si no, al suyo
   const homeOf = (field: SheetField) => {
     const target = byId.get(arrangement.fields[field.id]?.module ?? "");
-    const own = byId.get(field.moduleId);
-    return target && own && canMoveField(field, own, target) ? target.id : field.moduleId;
+    const saved = byId.get(field.moduleId);
+    const own =
+      field.kind === "resource" && saved?.group === "trasfondo" ? (resourcesHome ?? saved) : saved;
+    if (target && own && canMoveField(field, own, target)) return target.id;
+    return own?.id ?? field.moduleId;
   };
   const byModule = new Map<string, SheetField[]>();
   const hiddenFields: SheetField[] = [];

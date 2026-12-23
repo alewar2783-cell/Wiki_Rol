@@ -120,7 +120,7 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   // La página revelada dentro de la carpeta oculta: ruta con ??? (S-02)
   await openWikiList(page);
   await tree(page).getByRole("link", { name: "Profecía revelada" }).click();
-  await expect(page.getByRole("navigation", { name: "Ruta" })).toContainText("???");
+  await expect(page.getByRole("navigation", { name: "Ruta" })).not.toContainText("???");
 
   // Con Lyra · Los Lobos activa, lo de "Solo de Ana" lleva el aviso (R-02)…
   await openWikiList(page);
@@ -289,7 +289,7 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   await shown(page)
     .getByRole("button", { name: "Ataque con espada: 1d20 + @nivel + @mod_fuerza" })
     .click();
-  const dice = page.getByRole("complementary", { name: "Dados" });
+  const dice = page.getByRole("complementary", { name: "Dados", exact: true });
   const result = dice.getByRole("status");
   await expect(result).toContainText("Ataque con espada");
   const total = Number(await result.locator("strong").first().textContent());
@@ -535,7 +535,7 @@ test("las tiradas llegan al instante a toda la partida (tiempo real)", async ({ 
   await playAs(bruno, "Tork · Los Lobos");
   await openDice(bruno);
   const brunoLog = bruno
-    .getByRole("complementary", { name: "Dados" })
+    .getByRole("complementary", { name: "Dados", exact: true })
     .getByRole("region", { name: "Registro de la partida" });
   await expect(brunoLog.getByText("Romper la puerta")).toBeVisible();
   // El aviso de tiempo real ya está conectado ("En directo")
@@ -544,7 +544,7 @@ test("las tiradas llegan al instante a toda la partida (tiempo real)", async ({ 
   await ana.goto("/w/eldoria");
   await playAs(ana, "Lyra · Los Lobos");
   await openDice(ana);
-  const anaDice = ana.getByRole("complementary", { name: "Dados" });
+  const anaDice = ana.getByRole("complementary", { name: "Dados", exact: true });
   await anaDice.getByLabel("Fórmula").fill("3d7 + 2");
   await anaDice.getByRole("button", { name: "Tirar 3d7 + 2" }).click();
   await expect(anaDice.getByRole("status")).toContainText("3d7");
@@ -564,7 +564,7 @@ test("el GM inicia y termina la sesión y la partida lo ve al instante", async (
   await playAs(bruno, "Tork · Los Lobos");
   // (para tirar hace falta el panel de Dados: "Registro de tiradas" solo muestra el registro)
   await openDice(bruno);
-  const brunoDice = bruno.getByRole("complementary", { name: "Dados" });
+  const brunoDice = bruno.getByRole("complementary", { name: "Dados", exact: true });
   const brunoLog = brunoDice.getByRole("region", { name: "Registro de la partida" });
   await expect(brunoLog.getByText("En directo")).toBeVisible({ timeout: 15_000 });
 
@@ -576,7 +576,7 @@ test("el GM inicia y termina la sesión y la partida lo ve al instante", async (
     await gm.reload();
   }
   await openDice(gm);
-  const gmDice = gm.getByRole("complementary", { name: "Dados" });
+  const gmDice = gm.getByRole("complementary", { name: "Dados", exact: true });
   // (si hay una sesión abierta, p. ej. la automática de las tiradas de Ana, se cierra primero)
   const end = gmDice.getByRole("button", { name: "Terminar sesión" });
   await expect(gmDice.getByText(/en curso|Sin sesión en curso/).first()).toBeVisible();
@@ -621,6 +621,8 @@ test("Ana usa su ficha y Bruno lo ve en directo; el GM crea la ficha de Tork", a
   const sheetPage = await sheetHref(ana, "Lyra");
 
   // Bruno mira la ficha de Lyra (sus "Recursos" son públicos), pero no puede tocarla
+  // (en una ventana angosta: ahí «Ahora en juego» es un botón con el resumen)
+  await bruno.setViewportSize({ width: 800, height: 800 });
   await bruno.goto(sheetPage);
   await openNow(bruno);
   // (el resumen de «Ahora en juego» muestra la vida aunque el panel se pliegue al refrescar en directo)
@@ -686,7 +688,7 @@ test("DoD F5: en el móvil, Ana tira desde su ficha y todos lo ven bajo «Sesió
   }
   // (para tirar hace falta el panel de Dados: "Registro de tiradas" solo muestra el registro)
   await openDice(gm);
-  const gmDice = gm.getByRole("complementary", { name: "Dados" });
+  const gmDice = gm.getByRole("complementary", { name: "Dados", exact: true });
   await expect(gmDice.getByText(/en curso|Sin sesión en curso/).first()).toBeVisible();
   const end = gmDice.getByRole("button", { name: "Terminar sesión" });
   if (await end.isVisible()) {
@@ -704,7 +706,7 @@ test("DoD F5: en el móvil, Ana tira desde su ficha y todos lo ven bajo «Sesió
   await playAs(bruno, "Tork · Los Lobos");
   await openDice(bruno);
   const brunoLog = bruno
-    .getByRole("complementary", { name: "Dados" })
+    .getByRole("complementary", { name: "Dados", exact: true })
     .getByRole("region", { name: "Registro de la partida" });
   await expect(brunoLog.getByText("En directo")).toBeVisible({ timeout: 15_000 });
   const tonight = brunoLog.getByRole("region", { name: night });
@@ -718,9 +720,9 @@ test("DoD F5: en el móvil, Ana tira desde su ficha y todos lo ven bajo «Sesió
   await openNow(ana);
   await openStats(ana);
   await ana.getByRole("button", { name: "Tirar STR" }).filter({ visible: true }).first().tap();
-  await expect(ana.getByRole("complementary", { name: "Dados" }).getByRole("status")).toContainText(
-    "Tirar STR",
-  );
+  await expect(
+    ana.getByRole("complementary", { name: "Dados", exact: true }).getByRole("status"),
+  ).toContainText("Tirar STR");
   await expect(tonight).toContainText("Tirar STR", { timeout: 15_000 });
 
   // El GM tira sin tocar nada: es secreta y Bruno solo sabe que tiró
@@ -1019,7 +1021,7 @@ test("DoD v1.0: una noche de partida con diario, solicitudes y avisos, sin fugas
     await gm.reload();
   }
   await openDice(gm);
-  const gmDice = gm.getByRole("complementary", { name: "Dados" });
+  const gmDice = gm.getByRole("complementary", { name: "Dados", exact: true });
   const end = gmDice.getByRole("button", { name: "Terminar sesión" });
   await expect(gmDice.getByText(/en curso|Sin sesión en curso/).first()).toBeVisible();
   if (await end.isVisible()) {

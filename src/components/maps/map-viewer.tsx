@@ -27,6 +27,8 @@ type Props = {
   backTo?: { mapId: string; name: string };
   /** Alto del mapa (cualquier valor de CSS). */
   height?: string;
+  /** Sin recuadro: cuando el mapa ocupa todo el panel. */
+  frameless?: boolean;
   /** Modo edición (Tarea 8). Sin él, el mapa es de solo lectura. */
   editor?: MapEditorHandlers;
   /** Niebla de guerra (F9b); sin ella el mapa se ve entero. */
@@ -42,13 +44,16 @@ export function MapViewer({
   worldSlug,
   backTo,
   height = DEFAULT_MAP_HEIGHT,
+  frameless = false,
   editor,
   fog,
   paint,
 }: Props) {
   return (
     <div
-      className="border-wiki-border rounded-wiki relative isolate overflow-hidden border"
+      className={`relative isolate overflow-hidden ${
+        frameless ? "" : "border-wiki-border rounded-wiki border"
+      }`}
       style={{ height }}
     >
       <MapCanvas data={data} worldSlug={worldSlug} editor={editor} fog={fog} paint={paint} />

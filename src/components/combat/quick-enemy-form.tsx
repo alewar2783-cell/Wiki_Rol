@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { LightningIcon } from "@/components/icons/lightning";
 import type { StatKey } from "@/engines/combat/types";
 import { es } from "@/i18n/es";
 import {
@@ -73,66 +74,72 @@ export function QuickEnemyForm({ onAdd }: { onAdd: (template: CombatantTemplate)
   };
 
   return (
-    <fieldset className="border-wiki-border rounded-wiki flex flex-col gap-2 border p-2 text-sm">
-      <legend className="px-1 font-bold">{t.title}</legend>
-      <div className="grid grid-cols-2 gap-2">
-        <label className="col-span-2 flex flex-col gap-1">
-          {t.name}
-          <input
-            className={inputClass}
-            value={name}
-            maxLength={60}
-            onChange={(event) => setName(event.target.value)}
-          />
-        </label>
-        <label className="flex flex-col gap-1">
-          {t.hp}
-          <input
-            className={inputClass}
-            inputMode="numeric"
-            value={hp}
-            onChange={(event) => setHp(event.target.value)}
-          />
-        </label>
-        <label className="flex flex-col gap-1">
-          {t.mana}
-          <input
-            className={inputClass}
-            inputMode="numeric"
-            value={mana}
-            onChange={(event) => setMana(event.target.value)}
-          />
-        </label>
-        {STAT_KEYS.map((key, index) => (
-          <label key={key} className="flex flex-col gap-1">
-            {labels[key]}
+    // Plegado en un renglón: se abre al tocarlo y queda abierto para cargar varios seguidos
+    <details aria-label={t.title} className="border-wiki-border rounded-wiki border text-sm">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-2 font-bold md:min-h-9 [&::-webkit-details-marker]:hidden">
+        <LightningIcon size={16} aria-hidden />
+        {t.title}
+      </summary>
+      <div className="flex flex-col gap-2 p-2 pt-0">
+        <div className="grid grid-cols-2 gap-2">
+          <label className="col-span-2 flex flex-col gap-1">
+            {t.name}
             <input
               className={inputClass}
-              value={stats[key]}
-              aria-invalid={statErrors[index] !== null}
-              onChange={(event) => setStats({ ...stats, [key]: event.target.value })}
+              value={name}
+              maxLength={60}
+              onChange={(event) => setName(event.target.value)}
             />
-            {statErrors[index] && (
-              <span role="alert" className="text-wiki-danger text-xs">
-                {statErrors[index]}
-              </span>
-            )}
           </label>
-        ))}
+          <label className="flex flex-col gap-1">
+            {t.hp}
+            <input
+              className={inputClass}
+              inputMode="numeric"
+              value={hp}
+              onChange={(event) => setHp(event.target.value)}
+            />
+          </label>
+          <label className="flex flex-col gap-1">
+            {t.mana}
+            <input
+              className={inputClass}
+              inputMode="numeric"
+              value={mana}
+              onChange={(event) => setMana(event.target.value)}
+            />
+          </label>
+          {STAT_KEYS.map((key, index) => (
+            <label key={key} className="flex flex-col gap-1">
+              {labels[key]}
+              <input
+                className={inputClass}
+                value={stats[key]}
+                aria-invalid={statErrors[index] !== null}
+                onChange={(event) => setStats({ ...stats, [key]: event.target.value })}
+              />
+              {statErrors[index] && (
+                <span role="alert" className="text-wiki-danger text-xs">
+                  {statErrors[index]}
+                </span>
+              )}
+            </label>
+          ))}
+        </div>
+        {(errors.hp ?? errors.mana) && (
+          <p role="alert" className="text-wiki-danger text-xs">
+            {errors.hp ?? errors.mana}
+          </p>
+        )}
+        <button
+          type="button"
+          disabled={invalid}
+          onClick={submit}
+          className="border-wiki-border rounded-wiki min-h-11 self-start border px-3 py-1 md:min-h-0 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {t.add}
+        </button>
       </div>
-      {(errors.hp ?? errors.mana) && (
-        <p role="alert" className="text-wiki-danger text-xs">
-          {errors.hp ?? errors.mana}
-        </p>
-      )}
-      <button
-        type="button"
-        disabled={invalid}
-        onClick={submit}
-        className="border-wiki-border rounded-wiki self-start border px-3 py-1 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        {t.add}
-      </button>
-    </fieldset>
+    </details>
   );
 }

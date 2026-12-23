@@ -35,6 +35,9 @@ async function pageOfPlaythrough(gm: Page, title: string, playthrough: string) {
     ),
     scope.selectOption(value as string),
   ]);
+  // Al ser de una partida, su dirección pasa a /p/<partida>/<título>: recargar antes sería la dirección vieja
+  const home = playthrough.toLowerCase().replaceAll(" ", "-");
+  await gm.waitForURL((url) => url.pathname.includes(`/p/${home}/`));
   // Se espera a que quede guardado de verdad: se recarga hasta que la página muestre ese ámbito
   await expect
     .poll(async () => {

@@ -58,7 +58,7 @@ test("el GM crea una tarjeta, un lienzo y un árbol desde la barra; un jugador n
 
   const ana = await person(browser, "ana@wiki.local");
   await ana.goto("/w/eldoria/tableros");
-  await expect(ana.getByRole("heading", { name: "Tableros" })).toBeVisible();
+  await expect(ana.getByRole("heading", { name: "Lienzos", exact: true })).toBeVisible();
   await expect(bar(ana)).toHaveCount(0);
   await ana.context().close();
   await gm.context().close();

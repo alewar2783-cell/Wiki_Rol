@@ -19,7 +19,7 @@ import { isPagePath } from "@/lib/page-path";
 import type { Card } from "@/lib/panels/cards";
 import type { LooseExtras } from "@/lib/panels/loose";
 import { parsePanelHref, samePanel } from "@/lib/panels/routes";
-import { isWideScreen } from "@/lib/panels/sections";
+import { isSheet, isWideScreen } from "@/lib/panels/sections";
 import { startCardDrag } from "@/lib/panels/drag";
 import { fold, sortTree } from "@/lib/panels/sort";
 import type { TemplateRef } from "@/lib/panels/card-types";
@@ -48,10 +48,12 @@ export function ListPanel({ tree, loose, create }: ListPanelProps) {
   // En el inicio y en las pantallas de Personajes, Mundo y Mazmorras la lista va achicada (ahí ya está todo) salvo que la
   // abran a propósito
   const wide = isHome || (state.side.length === 0 && isWideScreen(worldSlug, main));
-  const list = wide && state.list !== true ? false : state.list;
+  const onSheet = isSheet(worldSlug, main);
+  const list = onSheet ? state.sheetList : wide && state.list !== true ? false : state.list;
   const shown = list === null ? "md:hidden wide:flex" : list ? "md:flex" : "md:hidden";
   const strip = list === null ? "md:flex wide:hidden" : list ? "md:hidden" : "md:flex";
-  const toggle = (list: boolean) => update((before) => ({ ...before, list }));
+  const toggle = (list: boolean) =>
+    update((before) => (onSheet ? { ...before, sheetList: list } : { ...before, list }));
   return (
     <>
       <MobileSheet>

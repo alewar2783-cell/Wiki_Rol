@@ -351,7 +351,8 @@ El simulador **no guarda nada**: corre en el navegador sobre copias de las ficha
 - Cada página tiene **visibilidad propia**, independiente de su carpeta/página padre. Como todo nace oculto (R-06), en la práctica todo está oculto hasta que el GM revela una página concreta.
 - Revelar una carpeta **no** revela su contenido, y revelar una página **no** revela sus ancestros.
 - **Árbol del jugador:** una página visible cuyo padre está oculto cuelga del **ancestro visible más cercano** (o de la raíz). El servidor devuelve `visible_parent_id` ya calculado; nunca el `parent_id` real.
-- **Breadcrumbs:** los ancestros ocultos se muestran como `???` (S-02). Varios ancestros ocultos seguidos se colapsan en un único `???`. Nunca se envía el título ni el ID del ancestro oculto.
+- **Breadcrumbs:** `get_page_view` marca los ancestros ocultos como `{hidden: true}` (varios seguidos, uno solo) y nunca envía su título ni su ID. La pantalla de página los omite sin dejar marca.
+- **«Editada hace…»:** al GM, la fecha más nueva entre la página y sus bloques; al resto, solo entre los bloques que ve (F-13).
 - Dentro de una página, **los bloques sí heredan** de su contenedor (LAY-07).
 
 ---

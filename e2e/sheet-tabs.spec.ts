@@ -133,6 +133,8 @@ test("una pestaña propia tiene una página con enlaces, que queda al recargar; 
   await ana.keyboard.type(`Nos reunimos en [[${target}`);
   await ana
     .getByRole("option", { name: new RegExp(target) })
+    // («Ver al lado…» también tiene una opción con ese nombre)
+    .filter({ visible: true })
     .first()
     .click();
   await expect(panel.getByText("Autoguardado", { exact: true })).toBeVisible({ timeout: 15_000 });

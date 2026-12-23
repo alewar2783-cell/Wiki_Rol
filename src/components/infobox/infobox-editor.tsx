@@ -7,7 +7,7 @@ import { MusicNotesIcon } from "@/components/icons/music-notes";
 import { PlusIcon } from "@/components/icons/plus";
 import { TableIcon } from "@/components/icons/table";
 import { TrashIcon } from "@/components/icons/trash";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import type { Calendar } from "@/engines/calendar";
 import { es } from "@/i18n/es";
 import { propertyTypes, propertyValueSchemas } from "@/lib/infobox/schema";
@@ -31,6 +31,7 @@ import type { Infobox, InfoboxImage, InfoboxProperty } from "@/server/queries/in
 import { DateInput } from "@/components/calendar/date-input";
 import { PropertyAudio } from "@/components/audio/property-audio";
 import { useAudioUpload } from "@/components/audio/use-audio-upload";
+import { SETTLE_AUTOSAVE_EVENT } from "../editor/editor-events";
 import { useImageUpload } from "../editor/use-image-upload";
 import { VisibilityBadge, VisibilityPicker } from "../visibility/visibility-picker";
 import { bySection, InfoboxFrame } from "./infobox-view";
@@ -78,9 +79,28 @@ export function InfoboxEditor({
   const [pending, startTransition] = useTransition();
   const allImages = { ...images, ...uploaded };
 
+  // Lo que se está guardando: quien sale de la edición («Listo») espera a que llegue
+  const saving = useRef(new Set<Promise<boolean>>());
+  useEffect(() => {
+    const onSettle = (event: Event) => {
+      (event as CustomEvent<Promise<unknown>[]>).detail.push(
+        Promise.all(saving.current).then((saved) => !saved.includes(false)),
+      );
+    };
+    window.addEventListener(SETTLE_AUTOSAVE_EVENT, onSettle);
+    return () => window.removeEventListener(SETTLE_AUTOSAVE_EVENT, onSettle);
+  }, []);
+
   const run: Run = (action) =>
     startTransition(async () => {
-      const result = await action();
+      const request = action();
+      const saved = request.then(
+        (result) => !result.error,
+        () => false,
+      );
+      saving.current.add(saved);
+      void saved.then(() => saving.current.delete(saved));
+      const result = await request;
       setError(result.error);
     });
   const remember = (assetId: string, image: ImageInfo) =>

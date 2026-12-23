@@ -21,6 +21,8 @@ import { SwordIcon } from "@/components/icons/sword";
 import { PencilSimpleIcon } from "@/components/icons/pencil-simple";
 import { UserCircleIcon } from "@/components/icons/user-circle";
 import { SidebarSimpleIcon } from "@/components/icons/sidebar-simple";
+import { capsuleButton, GmCapsule } from "@/components/shell/gm-capsule";
+import { setViewAs } from "@/server/actions/view-as";
 import { sheetCard } from "./look";
 import { epithetOf, IdentityChips } from "./identity-chips";
 import { Reminders } from "./reminders";
@@ -48,7 +50,10 @@ export function SheetHud({
   arranging,
   onArrange,
   compactHead = false,
+  playthroughName = null,
 }: {
+  /** La partida del personaje, al lado del nombre. */
+  playthroughName?: string | null;
   worldSlug: string;
   sheet: SheetView;
   portrait: ImageInfo | null;
@@ -164,6 +169,23 @@ export function SheetHud({
     </button>
   );
 
+  // El GM tiene sus botones en la cápsula de abajo, como en las páginas; quien juega, «Editar» arriba
+  const gmTools = context.isGm && context.canEdit;
+  const editButton = context.canEdit ? (
+    <button
+      type="button"
+      aria-pressed={arranging}
+      title={es.sheets.hero.editHint}
+      onClick={() => onArrange(!arranging)}
+      className={gmTools ? capsuleButton : "btn aria-pressed:bg-wiki-selected"}
+    >
+      <PencilSimpleIcon size={18} aria-hidden />
+      <span className={gmTools ? "" : narrowText}>
+        {arranging ? es.sheets.hero.done : es.sheets.hero.edit}
+      </span>
+    </button>
+  ) : null;
+
   return (
     <>
       {compact && resources.length > 0 && (
@@ -259,6 +281,14 @@ export function SheetHud({
               {sheet.kind === "character"
                 ? es.sheets.hero.player
                 : (sheet.mini?.templateName ?? es.sheets.hero.mini)}
+              {playthroughName && (
+                <span
+                  title={es.sheets.hero.playthrough}
+                  className="border-wiki-glass-line bg-wiki-control rounded-full border px-2 py-px text-xs font-semibold"
+                >
+                  {playthroughName}
+                </span>
+              )}
               {sheet.mini && (
                 <span
                   data-testid="mini-subtitle"
@@ -307,58 +337,7 @@ export function SheetHud({
           <div
             className={`flex shrink-0 gap-1.5 ${compactHead ? "self-center" : "self-end pane-md:pb-1.5"}`}
           >
-            {context.isGm && context.canEdit && (
-              <span className="relative">
-                <button
-                  type="button"
-                  aria-expanded={revealing}
-                  onClick={() => setRevealing(!revealing)}
-                  title={es.sheets.hero.revealTitle}
-                  className="btn btn-gm"
-                >
-                  <EyeIcon size={18} aria-hidden />
-                  <span className={narrowText}>{es.sheets.hero.reveal}</span>
-                </button>
-                {revealing && (
-                  <div
-                    role="dialog"
-                    aria-label={es.sheets.hero.revealTitle}
-                    className="wiki-float absolute top-full right-0 z-30 mt-1.5 flex w-64 flex-col gap-1 p-3"
-                  >
-                    <p className="text-wiki-muted mb-1 text-xs">{es.sheets.hero.revealHint}</p>
-                    {allModules
-                      .filter((module) => module.key !== "identidad")
-                      .map((module) => (
-                        <label
-                          key={module.id}
-                          className="hover:bg-wiki-hover rounded-wiki flex items-center gap-2 px-1.5 py-1 text-sm"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={module.isPublic}
-                            onChange={(event) => context.onPublic(module.id, event.target.checked)}
-                          />
-                          {module.label}
-                        </label>
-                      ))}
-                  </div>
-                )}
-              </span>
-            )}
-            {context.canEdit && (
-              <button
-                type="button"
-                aria-pressed={arranging}
-                title={es.sheets.hero.editHint}
-                onClick={() => onArrange(!arranging)}
-                className="btn aria-pressed:bg-wiki-selected"
-              >
-                <PencilSimpleIcon size={18} aria-hidden />
-                <span className={narrowText}>
-                  {arranging ? es.sheets.hero.done : es.sheets.hero.edit}
-                </span>
-              </button>
-            )}
+            {!gmTools && editButton}
           </div>
         </div>
       </header>
@@ -435,6 +414,16 @@ export function SheetHud({
                     worldSlug={worldSlug}
                     sheetId={sheet.id}
                     canEdit={context.canEdit}
+                    starred={context.arrangement?.data.starredReminders}
+                    onStarred={
+                      context.arrangement && context.canEdit
+                        ? (starredReminders) =>
+                            context.arrangement?.change((current) => ({
+                              ...current,
+                              starredReminders,
+                            }))
+                        : null
+                    }
                     {...fold("side:reminders")}
                   />
                 )}
@@ -458,6 +447,57 @@ export function SheetHud({
         </aside>
         <div className="flex min-w-0 flex-col gap-2">{main}</div>
       </div>
+      {gmTools && (
+        <GmCapsule label={es.sheets.hero.capsule}>
+          {editButton}
+          <span className="relative">
+            <button
+              type="button"
+              aria-expanded={revealing}
+              onClick={() => setRevealing(!revealing)}
+              title={es.sheets.hero.revealTitle}
+              className={capsuleButton}
+            >
+              <EyeIcon size={16} aria-hidden />
+              <span className="sr-only pane-sm:not-sr-only">{es.sheets.hero.reveal}</span>
+            </button>
+            {revealing && (
+              <div
+                role="dialog"
+                aria-label={es.sheets.hero.revealTitle}
+                className="wiki-float absolute bottom-full left-0 z-30 mb-3 max-h-[60vh] overflow-y-auto flex w-64 flex-col gap-1 p-3"
+              >
+                <p className="text-wiki-muted mb-1 text-xs">{es.sheets.hero.revealHint}</p>
+                {allModules
+                  .filter((module) => module.key !== "identidad")
+                  .map((module) => (
+                    <label
+                      key={module.id}
+                      className="hover:bg-wiki-hover rounded-wiki flex items-center gap-2 px-1.5 py-1 text-sm"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={module.isPublic}
+                        onChange={(event) => context.onPublic(module.id, event.target.checked)}
+                      />
+                      {module.label}
+                    </label>
+                  ))}
+              </div>
+            )}
+          </span>
+          {sheet.kind === "character" && sheet.participationId && (
+            <form action={setViewAs}>
+              <input type="hidden" name="worldId" value={sheet.worldId} />
+              <input type="hidden" name="participationId" value={sheet.participationId} />
+              <button type="submit" title={es.sheets.hero.asPlayerHint} className={capsuleButton}>
+                <UserCircleIcon size={16} aria-hidden />
+                <span className="sr-only pane-sm:not-sr-only">{es.sheets.hero.asPlayer}</span>
+              </button>
+            </form>
+          )}
+        </GmCapsule>
+      )}
     </>
   );
 }

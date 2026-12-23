@@ -73,10 +73,27 @@ async function DungeonContent({
         }
       : null;
 
+  const info = {
+    id: dungeon.id,
+    name: dungeon.name,
+    description: dungeon.description,
+    page: dungeon.page,
+  };
+  const full = floor && content;
+
   return (
-    <div className="flex flex-col gap-3">
-      <header className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <h1 className="text-2xl font-bold break-words">{dungeon.name}</h1>
+    // Con un piso a la vista, el plano ocupa todo el panel, sin su margen
+    <div
+      className={
+        full
+          ? "absolute inset-0 flex flex-col overflow-hidden md:rounded-b-[var(--wiki-radius-panel)]"
+          : "flex flex-col gap-3"
+      }
+    >
+      <header
+        className={`flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 ${full ? "px-3 pt-2" : ""}`}
+      >
+        <h1 className={`font-bold break-words ${full ? "text-lg" : "text-2xl"}`}>{dungeon.name}</h1>
         {dungeon.page && (
           <Link
             href={pageHref(world.slug, dungeon.page.id, dungeon.page.title)}
@@ -86,39 +103,29 @@ async function DungeonContent({
             {es.dungeons.pageLink(dungeon.page.title)}
           </Link>
         )}
+        {full && <FloorTabs floors={dungeon.floors} currentId={floor.id} />}
       </header>
       {dungeon.description && (
-        <p className="text-wiki-muted text-sm whitespace-pre-wrap">{dungeon.description}</p>
+        <p
+          title={full ? dungeon.description : undefined}
+          className={`text-wiki-muted text-sm whitespace-pre-wrap ${full ? "line-clamp-2 shrink-0 px-3 pt-1" : ""}`}
+        >
+          {dungeon.description}
+        </p>
       )}
-      {floor && content ? (
-        <>
-          <FloorTabs floors={dungeon.floors} currentId={floor.id} />
-          <DungeonScreen
-            dungeon={{
-              id: dungeon.id,
-              name: dungeon.name,
-              description: dungeon.description,
-              page: dungeon.page,
-            }}
-            floors={dungeon.floors}
-            floor={floor}
-            content={content}
-            worldSlug={world.slug}
-            play={play}
-            initialRoomId={content.rooms.find((room) => room.id === query.sala)?.id ?? null}
-            combat={combatSettings.system === "rolleandou"}
-          />
-        </>
-      ) : (
-        <EmptyDungeon
+      {full ? (
+        <DungeonScreen
+          dungeon={info}
+          floors={dungeon.floors}
+          floor={floor}
+          content={content}
           worldSlug={world.slug}
-          dungeon={{
-            id: dungeon.id,
-            name: dungeon.name,
-            description: dungeon.description,
-            page: dungeon.page,
-          }}
+          play={play}
+          initialRoomId={content.rooms.find((room) => room.id === query.sala)?.id ?? null}
+          combat={combatSettings.system === "rolleandou"}
         />
+      ) : (
+        <EmptyDungeon worldSlug={world.slug} dungeon={info} />
       )}
     </div>
   );

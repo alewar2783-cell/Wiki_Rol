@@ -64,8 +64,10 @@ test("el GM carga la base una sola vez y sus secretos no le llegan a una jugador
   gm.on("dialog", (dialog) => void dialog.accept());
   await gm.goto(SETTINGS);
   for (const name of NAMES) {
-    await gm.getByRole("button", { name: `Borrar la plantilla ${name}`, exact: true }).click();
-    await expect(gm.getByRole("listitem", { name, exact: true })).toHaveCount(0);
+    // (se mira el botón y no el renglón: puede haber una mini-ficha con el mismo nombre)
+    const remove = gm.getByRole("button", { name: `Borrar la plantilla ${name}`, exact: true });
+    await remove.click();
+    await expect(remove).toHaveCount(0);
   }
   await gm.context().close();
 });

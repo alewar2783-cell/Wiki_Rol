@@ -2,6 +2,7 @@
 
 import { generateKeyBetween } from "fractional-indexing";
 import { refresh, revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { es } from "@/i18n/es";
@@ -10,6 +11,7 @@ import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
 import { createSupabaseServerClient } from "@/server/supabase";
 import type { FormState } from "@/server/actions/worlds";
+import { NEW_PAGE_COOKIE } from "@/lib/page-mode";
 import { pageHref } from "@/lib/page-path";
 
 function text(formData: FormData, field: string): string {
@@ -78,6 +80,8 @@ export async function createPage(_previous: FormState, formData: FormData): Prom
     if (error) return { error: pageError(error.code) };
   }
 
+  // La página nueva se abre en edición (con plantilla no nace vacía)
+  (await cookies()).set(NEW_PAGE_COOKIE, id, { maxAge: 60, path: "/", sameSite: "lax" });
   // El árbol vive en el layout del mundo: sin esto, la redirección reutiliza el árbol viejo
   revalidatePath(`/w/${worldSlug}`, "layout");
   redirect(pageHref(worldSlug, id));

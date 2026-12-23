@@ -4,7 +4,14 @@ import { equipmentRows, shortText, splitSlots } from "./equipment";
 import type { SheetItem } from "./inventory";
 
 const item = (id: string, equipped: boolean, description = "") =>
-  ({ id, name: `Objeto ${id}`, equipped, description }) as SheetItem;
+  ({
+    id,
+    name: `Objeto ${id}`,
+    equipped,
+    description,
+    types: [],
+    slotKey: null,
+  }) as unknown as SheetItem;
 const line = (sourceId: string): EffectLine => ({
   id: `l-${sourceId}`,
   sourceKind: "item",
@@ -27,6 +34,12 @@ describe("equipmentRows", () => {
       { itemId: "a", name: "Objeto a", description: "Una capa pesada.", hasBonus: true },
       { itemId: "c", name: "Objeto c", description: "", hasBonus: false },
     ]);
+  });
+
+  it("van de la cabeza a los pies, por su espacio o por su nombre", () => {
+    const boots = { ...item("a", true), slotKey: "esp_botas" };
+    const hat = { ...item("b", true), name: "Gorro de lana" };
+    expect(equipmentRows([boots, hat], []).map((row) => row.itemId)).toEqual(["b", "a"]);
   });
 });
 

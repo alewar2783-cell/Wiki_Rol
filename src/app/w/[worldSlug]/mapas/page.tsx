@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { MapCard } from "@/components/maps/map-card";
-import { NewMapForm } from "@/components/maps/new-map-form";
+import { NewMapButton } from "@/components/maps/new-map-form";
 import { es } from "@/i18n/es";
 import { getMapGmInfo, getMapList } from "@/server/queries/maps";
 import { getViewAs } from "@/server/queries/view-as";
@@ -34,8 +34,12 @@ async function MapsContent({ params }: { params: Promise<{ worldSlug: string }> 
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-bold">{es.maps.title}</h1>
-      {gmEditor && <NewMapForm worldId={world.id} worldSlug={world.slug} />}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">{es.maps.title}</h1>
+        {gmEditor && (
+          <NewMapButton worldId={world.id} worldSlug={world.slug} highlight={maps.length === 0} />
+        )}
+      </div>
       {maps.length === 0 ? (
         <p className="text-wiki-muted">{es.maps.empty}</p>
       ) : (

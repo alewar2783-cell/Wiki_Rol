@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { person, shown, watchLeaks } from "./helpers";
+import { person, shown, watchLeaks, editPage } from "./helpers";
 
 // Plantillas de página: se editan en un borrador con el editor de siempre, el menú «Tarjeta» las encuentra por tipo y, al
 // guardar un cambio, se elige si se suma a las páginas que ya existen (y se puede deshacer). Un jugador no se entera de nada.
@@ -68,6 +68,7 @@ test("editar una plantilla en borrador, sumar lo que falta a una página que ya 
   await gm.waitForURL(/\/ajustes/);
   await expect(row(gm)).toContainText("Último agregado: datos ocultos en 1 página.");
   await gm.goto(pageUrl);
+  await editPage(gm);
   await expect(field("Quién manda")).toBeVisible();
 
   await gm.goto(SETTINGS);
@@ -76,6 +77,7 @@ test("editar una plantilla en borrador, sumar lo que falta a una página que ya 
     .click();
   await expect(row(gm)).toContainText("Deshecho.");
   await gm.goto(pageUrl);
+  await editPage(gm);
   await expect(field("Clima")).toBeVisible();
   await expect(field("Quién manda")).toHaveCount(0);
 

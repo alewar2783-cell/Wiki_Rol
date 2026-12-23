@@ -23,7 +23,6 @@ type ViewProps = {
   brushSize: number;
   bounds: BrushBounds;
   canUndo: boolean;
-  asPlayer: boolean;
   busy: boolean;
   error: string | null;
   onTool: (tool: FogTool) => void;
@@ -33,7 +32,6 @@ type ViewProps = {
   onRevealAll: () => void;
   onHideAll: () => void;
   onUndo: () => void;
-  onAsPlayer: () => void;
 };
 
 const t = es.maps.fog;
@@ -109,7 +107,6 @@ function FogTools({
   brushSize,
   bounds,
   canUndo,
-  asPlayer,
   busy,
   onTool,
   onBrushSize,
@@ -117,7 +114,6 @@ function FogTools({
   onRevealAll,
   onHideAll,
   onUndo,
-  onAsPlayer,
 }: ViewProps) {
   const reveals = FOG_TOOLS.filter((candidate) => toolReveals(candidate));
   const hides = FOG_TOOLS.filter((candidate) => !toolReveals(candidate));
@@ -179,20 +175,6 @@ function FogTools({
 
       <button
         type="button"
-        aria-pressed={asPlayer}
-        title={t.asPlayerHint}
-        onClick={onAsPlayer}
-        className={`rounded-wiki border px-2 py-1 text-sm ${
-          asPlayer
-            ? "bg-wiki-accent text-wiki-bg border-wiki-accent font-bold"
-            : "border-wiki-border bg-wiki-panel hover:bg-wiki-canvas"
-        }`}
-      >
-        {t.asPlayer}
-      </button>
-
-      <button
-        type="button"
         disabled={busy}
         onClick={onDisable}
         className={`${ACTION} text-wiki-danger mt-auto`}
@@ -240,14 +222,13 @@ type PanelProps = Pick<
   | "onRevealAll"
   | "onHideAll"
   | "onUndo"
-> & { asPlayer: boolean; onAsPlayer: (value: boolean) => void };
+>;
 
 /** El panel conectado: pide confirmación antes de desactivar la niebla. */
-export function FogPanel({ onAsPlayer, onDisable, ...props }: PanelProps) {
+export function FogPanel({ onDisable, ...props }: PanelProps) {
   return (
     <FogPanelView
       {...props}
-      onAsPlayer={() => onAsPlayer(!props.asPlayer)}
       onDisable={() => {
         if (!window.confirm(t.disableConfirm(props.playthroughName ?? ""))) return;
         onDisable();

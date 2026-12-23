@@ -20,7 +20,9 @@ async function addFact(page: Page, module: string, name: string, value: string) 
     .click();
   await seen(page, "Nombre").fill(name);
   await seen(page, "Valor").fill(value);
+  // Un estado también se agrega con un botón «Agregar»: acá, el del formulario
   await page
+    .locator("form")
     .getByRole("button", { name: "Agregar", exact: true })
     .filter({ visible: true })
     .click();

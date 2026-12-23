@@ -556,7 +556,7 @@ test("9. un compañero ve la lista solo si el módulo es público, y nunca la p�
   await expect(bruno.getByRole("button", { name: /^Equipamiento \d+ puestos?$/ })).toBeVisible();
   await expect(
     bruno
-      .getByRole("region", { name: "Equipado y efectos", exact: true })
+      .getByRole("region", { name: "Para pelear rápido", exact: true })
       .first()
       .getByRole("link", { name, exact: true }),
   ).toBeVisible();

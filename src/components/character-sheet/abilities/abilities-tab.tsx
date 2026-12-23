@@ -30,6 +30,7 @@ import { filterChip, searchBox, sheetTile } from "../look";
 import { FoldSection, Segmented } from "../fold-section";
 import { NatureTag } from "../panel-parts";
 import { type AbilityNature, guessNature, natureOf } from "@/lib/sheets/ability-nature";
+import { QuickNotesCard, quickNotes } from "../quick-notes";
 import { useSheetLayout } from "../use-sheet-layout";
 import { DeletedAbilities } from "./deleted-abilities";
 import { AbilityGroups } from "./ability-groups";
@@ -400,6 +401,14 @@ export function AbilitiesTab({
             ? es.abilities.empty
             : es.abilities.noResults}
         </p>
+      )}
+      {query === "" && kind === "all" && (
+        <QuickNotesCard
+          sheetId={sheetId}
+          foldKey="abilities:quick"
+          notes={quickNotes(abilities, noteAbilities)}
+          startShut
+        />
       )}
       <AbilityGroups
         sheetId={sheetId}

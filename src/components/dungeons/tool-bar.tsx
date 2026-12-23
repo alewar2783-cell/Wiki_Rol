@@ -2,9 +2,7 @@ import type { IconComponent } from "@/components/icons/icon";
 import { CursorIcon } from "@/components/icons/cursor";
 import { DoorOpenIcon } from "@/components/icons/door-open";
 import { EraserIcon } from "@/components/icons/eraser";
-import { FilmSlateIcon } from "@/components/icons/film-slate";
 import { MapPinIcon } from "@/components/icons/map-pin";
-import { PencilSimpleIcon } from "@/components/icons/pencil-simple";
 import { RectangleIcon } from "@/components/icons/rectangle";
 import { SquareIcon } from "@/components/icons/square";
 import { XIcon } from "@/components/icons/x";
@@ -12,9 +10,9 @@ import type { ReactNode } from "react";
 import { es } from "@/i18n/es";
 import type { Tool } from "@/lib/dungeons/editor";
 
-// La barra de herramientas, sin estado (se prueba con renderToStaticMarkup): el botón Editar/Listo con sus seis
-// herramientas, el botón Dirigir/Listo con las suyas (llegan como `directTools`) y el aviso de error de la
-// última acción. Editar y Dirigir son excluyentes: quien usa la barra apaga uno al prender el otro.
+// La barra de arriba del plano, sin estado (se prueba con renderToStaticMarkup): lo que va siempre (`lead`, el zoom), las
+// seis herramientas de Editar, las de Dirigir (llegan como `directTools`) y el aviso de error de la última acción. Los
+// botones para cambiar de modo están en la cápsula (`ModeCapsule`).
 
 const t = es.dungeons;
 
@@ -35,14 +33,11 @@ type Props = {
   tool: Tool;
   error: string | null;
   pending: boolean;
-  onToggleEdit: () => void;
   onTool: (tool: Tool) => void;
   onDismissError: () => void;
-  /** Modo Dirigir (etapa 2): si se dirige ahora. Sin `onToggleDirect` no hay botón Dirigir. */
-  directing?: boolean | undefined;
-  onToggleDirect?: (() => void) | undefined;
-  /** Las herramientas de Dirigir, que se muestran en la barra solo mientras se dirige. */
+  /** Las herramientas de Dirigir, que se muestran solo mientras se dirige. */
   directTools?: ReactNode;
+  lead?: ReactNode;
 };
 
 export function ToolBar({
@@ -50,48 +45,16 @@ export function ToolBar({
   tool,
   error,
   pending,
-  onToggleEdit,
   onTool,
   onDismissError,
-  directing = false,
-  onToggleDirect,
   directTools,
+  lead,
 }: Props) {
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex shrink-0 flex-col gap-2 px-3 py-2">
       <div className="flex flex-wrap items-center gap-2">
-        {/* Editar con el puntero no es para pantallas táctiles: el botón solo aparece desde `md` */}
-        <button
-          type="button"
-          data-edit-toggle=""
-          aria-pressed={editing}
-          onClick={onToggleEdit}
-          className={`rounded-wiki hidden items-center gap-1 border px-3 py-1 text-sm pane-md:inline-flex ${
-            editing
-              ? "bg-wiki-accent text-wiki-bg border-wiki-accent font-bold"
-              : "border-wiki-border bg-wiki-panel hover:bg-wiki-canvas"
-          }`}
-        >
-          <PencilSimpleIcon size={14} aria-hidden /> {editing ? t.done : t.edit}
-        </button>
-        {/* Dirigir sí se ve en pantallas chicas: allá solo se mira el estado (las herramientas no se ofrecen) */}
-        {onToggleDirect && (
-          <button
-            type="button"
-            data-direct-toggle=""
-            aria-pressed={directing}
-            onClick={onToggleDirect}
-            className={`rounded-wiki inline-flex items-center gap-1 border px-3 py-1 text-sm ${
-              directing
-                ? "bg-wiki-accent text-wiki-bg border-wiki-accent font-bold"
-                : "border-wiki-border bg-wiki-panel hover:bg-wiki-canvas"
-            }`}
-          >
-            <FilmSlateIcon size={14} aria-hidden />{" "}
-            {directing ? es.dungeons.play.directDone : es.dungeons.play.direct}
-          </button>
-        )}
-        {directing && directTools}
+        {lead}
+        {directTools}
         {editing && (
           <div role="toolbar" aria-label={t.toolsLabel} className="flex flex-wrap gap-1">
             {TOOLS.map(({ tool: one, Icon }) => {

@@ -136,6 +136,8 @@ test("el GM arma, crea, guarda y prueba una criatura", async ({ browser }) => {
     await gm.getByRole("button", { name: "Terminar la pelea" }).click();
     await gm.getByRole("button", { name: "Armar otra pelea" }).click();
     await expect(gm.getByRole("heading", { name: "Enemigos" })).toBeVisible();
+    // Que el cierre termine de guardarse: irse antes dejaba la pelea abierta para las pruebas que siguen
+    await gm.waitForTimeout(1_500);
   } finally {
     await setSystem(gm, "none");
     await gm.context().close();

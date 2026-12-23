@@ -22,6 +22,7 @@ import { useWorkspace } from "@/components/panels/workspace";
 import { Die, SHAPED_DICE, type ShapedDie } from "@/components/shell/die";
 import { IconButton } from "@/components/shell/ui";
 import { es } from "@/i18n/es";
+import { isSheet } from "@/lib/panels/sections";
 import { type Pool, poolFormula, withModifier } from "@/lib/dice/pool";
 import { groupBySession, type RollEntry, type SessionRef, sessionName } from "@/lib/dice/log";
 import {
@@ -129,7 +130,9 @@ export function Dock({
   /** Por qué no se puede tirar ahora (sin partida, "Ver como…"), o null. */
   blockedReason: string | null;
 }) {
-  const { state, update, sheet, setSheet } = useWorkspace();
+  const { state, update, sheet, setSheet, main } = useWorkspace();
+  const onSheet = isSheet(worldSlug, main);
+  const docked = onSheet ? state.sheetDock : state.dock;
   const wide = useSyncExternalStore(
     onWide,
     () => window.matchMedia(WIDE).matches,
@@ -141,7 +144,7 @@ export function Dock({
     () => false,
   );
   /** La bandeja está a la vista. */
-  const open = state.dockTab === "dice" && (phone ? sheet === "dock" : (state.dock ?? wide));
+  const open = state.dockTab === "dice" && (phone ? sheet === "dock" : (docked ?? wide));
   /**
    * Las tiradas del GM nacen secretas. Lo que elija vale mientras la bandeja está a la vista: al cerrarla vuelve a secreta,
    * para que un botón de tirada del texto nunca muestre un resultado sin que la casilla esté a la vista.
@@ -208,9 +211,13 @@ export function Dock({
   const manages = isGm && !blockedReason && !!session.playthroughId;
 
   const show = useCallback(() => {
-    update((before) => ({ ...before, dockTab: "dice", dock: true }));
+    update((before) => ({
+      ...before,
+      dockTab: "dice",
+      ...(onSheet ? { sheetDock: true } : { dock: true }),
+    }));
     if (window.matchMedia(PHONE).matches) setSheet("dock");
-  }, [setSheet, update]);
+  }, [onSheet, setSheet, update]);
   // El registro se pide al abrir, y cada vez que llega un aviso de tirada nueva de la partida
   useEffect(() => {
     openRef.current = open;
@@ -341,9 +348,10 @@ export function Dock({
     else if (chosen) roll({ formula: chosen, label: rollName.trim() }, extras);
   };
 
-  const shown = state.dock === null ? "md:hidden wide:flex" : state.dock ? "md:flex" : "md:hidden";
-  const strip = state.dock === null ? "md:flex wide:hidden" : state.dock ? "md:hidden" : "md:flex";
-  const toggle = (dock: boolean) => update((before) => ({ ...before, dock }));
+  const shown = docked === null ? "md:hidden wide:flex" : docked ? "md:flex" : "md:hidden";
+  const strip = docked === null ? "md:flex wide:hidden" : docked ? "md:hidden" : "md:flex";
+  const toggle = (dock: boolean) =>
+    update((before) => (onSheet ? { ...before, sheetDock: dock } : { ...before, dock }));
   const tab = (id: "dice" | "shortcuts", label: string) => (
     <button
       type="button"

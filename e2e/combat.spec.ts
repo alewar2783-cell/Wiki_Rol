@@ -44,6 +44,7 @@ async function buildFight(gm: Page) {
 
   const two = sideOf(gm, 1);
   const quick = two.getByRole("group", { name: "Enemigo rápido" });
+  await quick.locator("summary").click();
   await quick.getByLabel("Nombre", { exact: true }).fill("Bandido");
   await quick.getByLabel("HP", { exact: true }).fill("60");
   await quick.getByRole("button", { name: "Agregar enemigo" }).click();
@@ -247,6 +248,7 @@ test("el GM suma habilidades de ejemplo a Lyra en el simulador, la pelea las usa
 
   const two = sideOf(gm, 1);
   const quick = two.getByRole("group", { name: "Enemigo rápido" });
+  await quick.locator("summary").click();
   await quick.getByLabel("Nombre", { exact: true }).fill("Bandido");
   await quick.getByLabel("HP", { exact: true }).fill("60");
   await quick.getByRole("button", { name: "Agregar enemigo" }).click();

@@ -4,21 +4,23 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CreateWorldCanvas } from "@/components/boards/create-world-canvas";
-import { NewPageButton, Recents } from "@/components/panels/home-parts";
+import { Attention, NewPageButton, Recents } from "@/components/panels/home-parts";
 import { NextSessionCard } from "@/components/panels/next-session";
 import { SessionList } from "@/components/panels/session-list";
 import { es } from "@/i18n/es";
 import { BoardScreen } from "@/components/boards/board-screen";
 import { viewToSurface } from "@/lib/boards/surface";
+import { getAttention } from "@/server/queries/attention";
 import { getBoard, listBoards } from "@/server/queries/boards";
 import { getGraph } from "@/server/queries/graph";
 import { getWorldTree, type TreeNode } from "@/server/queries/pages";
 import { filterGraphByScope } from "@/lib/graph/scope";
+import type { PlaythroughScope } from "@/lib/scope/playthrough-scope";
 import { getPageScopes, getPlaythroughScope, scopeTree } from "@/server/queries/playthrough-scope";
 import { type GameSession, listWorldSessions } from "@/server/queries/sessions";
 import { getTemplates } from "@/server/queries/templates";
 import { getViewAs } from "@/server/queries/view-as";
-import { getWorldBySlug, getWorldContext } from "@/server/queries/worlds";
+import { getWorldBySlug, getWorldContext, type WorldContext } from "@/server/queries/worlds";
 import { parseGraphParams } from "@/lib/graph/params";
 
 export const metadata: Metadata = { title: es.app.name };
@@ -115,6 +117,11 @@ async function WorldContent({ params }: { params: Promise<{ worldSlug: string }>
           />
         )}
         <Recents title={isGm && !viewAs ? es.panels.recents : es.panels.lastWorked} />
+        {context && (
+          <Suspense fallback={null}>
+            <PendingThings world={context} viewAs={viewAs} scope={scope} />
+          </Suspense>
+        )}
         {/* Las sesiones de la partida: el único lugar donde un jugador llega a los resúmenes que puede ver */}
         <SessionList worldSlug={world.slug} sessions={currentSessions} report={isGm && !viewAs} />
         {isGm && !viewAs && <NewPageButton worldId={world.id} templates={templates} />}
@@ -131,6 +138,18 @@ async function WorldContent({ params }: { params: Promise<{ worldSlug: string }>
       </div>
     </div>
   );
+}
+
+async function PendingThings({
+  world,
+  viewAs,
+  scope,
+}: {
+  world: WorldContext;
+  viewAs: { id: string } | null;
+  scope: PlaythroughScope | null;
+}) {
+  return <Attention items={await getAttention(world, viewAs, scope)} />;
 }
 
 /** Las páginas que se ven en el árbol (en "Ver como…", las que ve ese personaje). */

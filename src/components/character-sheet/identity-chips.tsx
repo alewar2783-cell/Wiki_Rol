@@ -44,6 +44,8 @@ export function IdentityChips({
   const tag = "text-wiki-muted text-[10.5px] font-bold tracking-[.08em] uppercase";
   // Lo que está sin escribir solo lo ve quien puede completarlo
   const shown = fields.filter((field) => {
+    // El título ya se lee debajo del nombre: para cambiarlo está «Editar»
+    if (field.key === EPITHET_KEY && epithetOf([field])) return false;
     if (canEdit && (field.kind === "text" || field.kind === "number")) return true;
     if (field.key === EPITHET_KEY) return false;
     if (field.kind === "text")

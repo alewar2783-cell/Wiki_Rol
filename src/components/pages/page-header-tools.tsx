@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { CrownSimpleIcon } from "@/components/icons/crown-simple";
 import { EyeIcon } from "@/components/icons/eye";
 import { EyeSlashIcon } from "@/components/icons/eye-slash";
 import { ImageIcon } from "@/components/icons/image";
 import { ShareNetworkIcon } from "@/components/icons/share-network";
 import { SlidersHorizontalIcon } from "@/components/icons/sliders-horizontal";
+import { GmCapsule } from "@/components/shell/gm-capsule";
 import { menuIconTrigger } from "@/components/shell/ui";
 import { es } from "@/i18n/es";
 import { type AudienceGroups, describeVisibility } from "@/lib/visibility";
@@ -83,6 +83,8 @@ type Props = {
   images: Record<string, ImageInfo>;
   /** Si la página es una ficha: su retrato y su portada se eligen allá. */
   sheetHref: string | null;
+  /** Lo que va primero en la cápsula («Editar» / «Listo»). */
+  lead?: ReactNode;
   /** Lo que va en el cajón. */
   children: ReactNode;
 };
@@ -120,21 +122,19 @@ export function PageCapsule(props: Props) {
   );
 
   return (
-    <div
-      role="group"
-      aria-label={t.tools}
-      className="wiki-float bg-wiki-bg! border-wiki-gm-line sticky bottom-2 z-20 mt-auto flex items-center self-center rounded-[14px] p-1.5 max-md:-ml-2 max-md:self-start max-md:p-1 md:gap-0.5"
-    >
-      <CrownSimpleIcon size={18} aria-hidden className="text-wiki-gm mx-1.5 hidden pane-sm:block" />
+    <GmCapsule label={t.tools}>
+      {props.lead}
       <HeaderPopover
         label={t.visibilityButton(who)}
         title={es.pages.visibilityTitle}
         trigger={
           <>
-            <Eye size={15} aria-hidden /> {badgeText[page.visibility]}
+            <Eye size={15} aria-hidden />
+            {/* En el celular va solo el ícono: con el texto la cápsula tapaba el dado */}
+            <span className="hidden pane-sm:inline">{badgeText[page.visibility]}</span>
           </>
         }
-        triggerClass={`flex min-h-8 items-center gap-1.5 rounded-full border px-2 text-xs md:mr-1 md:px-3 font-semibold whitespace-nowrap [@media(pointer:coarse)]:min-h-11 ${badge.className}`}
+        triggerClass={`flex min-h-8 items-center justify-center gap-1.5 pointer-coarse:min-w-11 rounded-full border px-2 text-xs md:mr-1 md:px-3 font-semibold whitespace-nowrap [@media(pointer:coarse)]:min-h-11 ${badge.className}`}
       >
         {visibilityEditor(true)}
       </HeaderPopover>
@@ -185,6 +185,6 @@ export function PageCapsule(props: Props) {
       >
         <div>{children}</div>
       </HeaderPopover>
-    </div>
+    </GmCapsule>
   );
 }
