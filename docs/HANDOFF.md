@@ -6,15 +6,25 @@ Actualizado el 2026-12-23 por Tamara. Para retomar en una sesión nueva, sin lee
 
 **Cambio de plan (Tamara, 2026-12-23):** lo que estaba para enero se adelanta. T3, T4 y T11 se programan ahora, cada una en su PR. **Cuándo se publica lo sigue decidiendo Alejo:** desde el 30 de diciembre, solo arreglos.
 
-**No queda nada por publicar.** T3, T4 y T11 están en `main` desde el 2026-12-23, con sus migraciones aplicadas y respaldo previo. Los PR 159 y 160 entraron juntos, desde la rama `claude/publicar-t11`, porque GitHub marcaba un conflicto que Git no tenía.
+**T3, T4 y T11 ya están en la web**, con sus migraciones aplicadas.
 
-**Próximas migraciones, reservadas:** `20261231160000` para la ficha (A10, Alejo) y `20261231170000` para la T5 (Tamara). Quien abra la suya primero avisa; la otra espera.
+### Tareas para Alejo, en este orden
 
-**Alejo está cambiando ahora** (sin migración): la ficha (`src/components/character-sheet/`), los botones flotantes del GM en mapas y mazmorras, la página de la wiki en modo lectura, y el inicio, los lienzos y el simulador. Si la T5 toca `dungeon-screen.tsx` o sus barras, conviene partir de `main` cuando eso esté unido.
+1. **T7, árbol completo** ([PR 163](https://github.com/alewar2783-cell/Wiki_Rol/pull/163)). Sin migración. Revisar, mergear y mirar que el menú de la wiki salga en el orden de siempre.
+2. **T5, mazmorras etapa 2** (rama `claude/mazmorras-etapa-2`). Lleva la migración `20261231170000_dungeon_stage_two.sql`: respaldo, `--dry-run`, aplicarla y **recién después** mergear. Sin ella no abre ninguna mazmorra del GM. La versión anterior de la app funciona igual con la migración puesta.
+3. **Decidir el número de la migración de la ficha (A10).** Tiene reservada `20261231160000`, que es menor que la de la T5. Si la T5 se aplica primero, hay que renombrarla a un número mayor que `20261231170000`.
+4. **Probar a mano la T5 en el celular:** el ojo de cada pin, tirar una trampa y pasar turnos. Se ve en «Dirigir», al tocar una sala y más abajo en el panel.
+5. **Revisar las decisiones de la fila Z-71** de [QUESTIONS.md](QUESTIONS.md).
+
+La T5 toca poco `dungeon-screen.tsx` (dos bloques nuevos en el panel y una propiedad), para no chocar con los botones flotantes de Alejo.
+
+**Próxima migración:** cualquiera nueva va después de `20261231170000`. Una sola abierta a la vez.
+
+**Alejo está cambiando ahora** (sin migración): la ficha (`src/components/character-sheet/`), los botones flotantes del GM en mapas y mazmorras, la página de la wiki en modo lectura, y el inicio, los lienzos y el simulador.
 
 **Probar a mano:** la T4 en un celular real, sobre todo en iPhone, y con una página larga.
 
-**Después:** T5 a T10, en el orden del ROADMAP.
+**Después:** T6, T8, T9 y T10, en el orden del ROADMAP. La T6 (escribir sin internet) guarda textos del mundo en el celular: primero el diseño y el OK del dueño, como en la T4.
 
 ## En qué está cada parte
 
@@ -25,6 +35,8 @@ Actualizado el 2026-12-23 por Tamara. Para retomar en una sesión nueva, sin lee
 | T3, plantilla de resumen de sesión | En la web, [PR 157](https://github.com/alewar2783-cell/Wiki_Rol/pull/157). Migración `20261231140000` aplicada con respaldo |
 | T4, leer sin internet | En `main`, [PR 158](https://github.com/alewar2783-cell/Wiki_Rol/pull/158). Sin migración |
 | T11, enlaces lindos | En `main`, [PR 159](https://github.com/alewar2783-cell/Wiki_Rol/pull/159) y [PR 160](https://github.com/alewar2783-cell/Wiki_Rol/pull/160). Migración `20261231150000` aplicada con respaldo |
+| T5, mazmorras etapa 2 | Lista para publicar, con la migración `20261231170000` sin aplicar |
+| T7, árbol completo | Lista para publicar. Sin migración |
 | Plantillas y mapas (PR 143 a 148) | En la web, con sus migraciones |
 | Ofrecer un paquete de plantillas al crear un mundo | Afuera: obliga a tocar el formulario del PR 141. Mientras tanto, «Traer de otro mundo mío» |
 

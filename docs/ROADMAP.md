@@ -16,7 +16,7 @@
 | **Alejo y su Claude** | Revisan cada PR, aplican las migraciones a la base real, mergean y comprueban la web. Cargan fichas y datos, y hacen arreglos chicos (A1 a A5) |
 
 - **Publica siempre Alejo.** Cada migración pide su OK, un respaldo del momento y `--dry-run`, y va antes del merge.
-- **Dos migraciones a la vez, nunca.** La última en `main` es `20261231150000`. Reservadas: `20261231160000` (A10) y `20261231170000` (T5). Alejo no hace migraciones mientras Tamara tenga una abierta.
+- **Dos migraciones a la vez, nunca.** La última en `main` es `20261231150000`. La T5 usa `20261231170000`, sin aplicar todavía. Reservada: `20261231160000` (A10); si la T5 se aplica antes, la de A10 necesita un número mayor. Alejo no hace migraciones mientras Tamara tenga una abierta.
 - **Para no pisarse:** Tamara toca mazmorras, sesiones y la app instalable. Alejo, el importador de fichas y los documentos. `src/i18n/es.ts` y `e2e/helpers.ts` los tocan los dos: unir `main` antes de abrir cada PR.
 - Un PR por tarea, con `pnpm verificar` y los e2e de lo tocado antes de subir.
 
@@ -71,9 +71,9 @@ Lo primero es lo que moleste en la primera sesión real. Después, en este orden
 
 | # | Qué | Quién |
 |---|---|---|
-| T5 | **Mazmorras, etapa 2:** descubrir pines por partida, turnos con luz y encuentros, trampas con tirada, y que cambiar el tamaño de un piso no borre la niebla | Tamara |
+| T5 | **Mazmorras, etapa 2:** descubrir pines por partida, turnos con luz y encuentros, trampas con tirada, y que cambiar el tamaño de un piso no borre la niebla. Lista para publicar (rama `claude/mazmorras-etapa-2`) | Tamara |
 | T6 | **Escribir el diario sin internet**, como segunda parte de T4 | Tamara |
-| T7 | **Árbol completo:** sin el corte de 1 000 filas y con una sola lectura por página (ver Rendimiento) | Tamara |
+| T7 | **Árbol completo:** sin el corte de 1 000 filas y con una sola lectura por página (ver Rendimiento). Lista para publicar ([PR 163](https://github.com/alewar2783-cell/Wiki_Rol/pull/163)) | Tamara |
 | T8 | **Páginas largas más rápidas** en el celular (ver Rendimiento) | Tamara |
 | T9 | **Restaurar un mundo desde su ZIP** (F12a). Antes de sumar otros DM | Tamara |
 | T10 | **Conexión de la IA de cada jugador** (MCP, AI-01 a AI-06) y el resto de la F13 | Tamara |

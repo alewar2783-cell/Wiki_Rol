@@ -605,7 +605,7 @@ test("Etapa 2: un pin se muestra solo en esta partida, la trampa se tira y pasan
   gm.on("dialog", (dialog) => void dialog.accept());
   const url = await dungeonToDirect(gm, name);
 
-  // El pin pasa a ser una trampa con dificultad y daño fijos (así la tirada tiene un solo resultado posible)
+  // El pin pasa a ser una trampa con una dificultad que nadie alcanza
   await startEditing(gm);
   await rooms(gm)
     .first()
@@ -617,7 +617,7 @@ test("Etapa 2: un pin se muestra solo en esta partida, la trampa se tira y pasan
   await form.locator('[data-pin-trap-field="damageDice"]').fill("hola");
   await form.locator("[data-pin-save]").click();
   await expect(form.getByRole("alert")).toContainText("Revisá la trampa");
-  await form.locator('[data-pin-trap-field="damageDice"]').fill("3d1");
+  await form.locator('[data-pin-trap-field="damageDice"]').fill("1d2 + 40");
   await form.locator("[data-pin-save]").click();
   await expect(form).toHaveCount(0);
   await stopEditing(gm);
@@ -629,11 +629,12 @@ test("Etapa 2: un pin se muestra solo en esta partida, la trampa se tira y pasan
   await trap.locator("[data-trap-check]").click();
   await expect(trap.locator("[data-trap-result]")).toContainText("no llega a la dificultad 999");
   await trap.locator("[data-trap-damage]").click();
-  await expect(trap.locator("[data-trap-result]")).toHaveText("Daño: 3.");
+  await expect(trap.locator("[data-trap-result]")).toHaveText(/^Daño: 4[12]\.$/);
 
   // La sala se ve, el pin no; al mostrarlo aparece, sin la dificultad ni los turnos del GM
   const ana = await person(browser, "ana@wiki.local");
-  const leaked = watchLeaks(ana, ["CANARIO-", "Tres ratas e2e", "3d1"]);
+  const leaked = watchLeaks(ana, ["CANARIO-", "Tres ratas e2e", "1d2 + 40"]);
+  await ana.goto("/w/eldoria");
   await playAsLyra(ana);
   await ana.goto(url);
   await expect(ana.locator("[data-room-id]")).toHaveCount(1);
