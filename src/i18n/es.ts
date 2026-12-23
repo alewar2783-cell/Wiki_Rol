@@ -4285,6 +4285,17 @@ QUÉ NO HACER
       links: (count: number) => (count === 1 ? "vínculo" : "vínculos"),
       sessions: (count: number) => (count === 1 ? "sesión" : "sesiones"),
     },
+    attention: {
+      title: "Para atender",
+      requests: (n: number) =>
+        n === 1
+          ? "1 solicitud de conocimiento pendiente"
+          : `${n} solicitudes de conocimiento pendientes`,
+      deliveries: (n: number) =>
+        n === 1 ? "1 entrega de objetos sin aceptar" : `${n} entregas de objetos sin aceptar`,
+      offers: (n: number, character: string) =>
+        `${character}: ${n === 1 ? "1 objeto que te ofrecieron" : `${n} objetos que te ofrecieron`}`,
+    },
     resize: "Cambiar el ancho de las ventanas",
     resizeList: "Ajustar el ancho de la lista",
     canvas: {
