@@ -129,12 +129,8 @@ Cada decisión dice **qué cuesta si estaba mal**. Las que cambian el significad
   aviso «Ese jugador ya tiene una ficha en el plano.», sin decir dónde está. El GM tiene que **volver a la mazmorra donde
   está y quitarla** antes de ponerla en la nueva. Arreglarlo bien es una mejora aparte (borrar y recrear al poner desde
   otra mazmorra, o decir en qué mazmorra está); está en «Menores diferidos».
-- **Redimensionar un piso (ancho o alto) borra su niebla pintada en TODAS las partidas** y las fichas que quedan fuera de
-  la grilla nueva. Un disparador lo hace en la base: la niebla ya no cuadra con la grilla. **Hoy el editor no lo avisa** (ver
-  «Menores diferidos»): quien cambia el ancho o alto de un piso en modo Editar pierde, sin aviso, el pincel de todas las
-  partidas sobre ese piso. Las fichas que siguen dentro de la grilla se quedan donde estaban. _Si estaba mal:_ el GM
-  pierde lo pintado de partidas en curso; copiar la niebla a la grilla nueva tendría que decidir qué hacer con cada casilla.
-  Es la misma regla de siempre para los mapas (M-23: cambiar el tamaño borra la niebla).
+- **Redimensionar un piso conserva su niebla pintada** (desde la T5, Z-71): se recorta o se completa con casillas sin pintar.
+  Al achicar se pierde, en todas las partidas, lo pintado y las fichas de la parte que se saca; el editor pregunta antes.
 - **«Ocultar piso» borra también el pincel del piso y no se deshace.** Así «ocultar todo» oculta de verdad (si quedara un
   pincel «mostrado», el piso no estaría oculto). Se borra **solo si las salas se ocultaron bien**. Lo dice la nota del
   panel. _Si estaba mal:_ el GM puede perder un pincel trabajoso de un golpe; un «Deshacer» de ese botón costaría guardar
@@ -199,9 +195,9 @@ prueba» con niebla y fichas de ejemplo.
 12. **Una ficha en otra mazmorra.** Poné a un jugador en la «Cripta» y, en otra mazmorra con la misma partida, probá
     **Poner** al mismo jugador.
     _Debería (y es un límite conocido):_ el aviso «Ese jugador ya tiene una ficha en el plano.» Quitala en la Cripta y volvé a probar.
-13. **Redimensionar un piso borra la niebla.** En una mazmorra de prueba, pintá algo, pasá a **Editar**, cambiá el ancho
-    del piso y volvé a **Dirigir**.
-    _Debería (y es un límite conocido, sin aviso):_ la niebla del piso desapareció y las fichas fuera de la grilla nueva también.
+13. **Redimensionar un piso conserva la niebla.** En una mazmorra de prueba, pintá algo, pasá a **Editar**, agrandá el
+    ancho del piso y volvé a **Dirigir**.
+    _Debería:_ lo pintado sigue en su lugar. Al achicar, pregunta antes y se pierde solo la parte que se saca.
 14. **Ana no ve nada.** En otra ventana entrá como `ana@wiki.local`.
     _Debería:_ «Página no encontrada» en la lista y en las mazmorras, aunque juegue la misma partida.
 15. **Móvil.** Con el ancho de un teléfono, entrá a **Dirigir**.
