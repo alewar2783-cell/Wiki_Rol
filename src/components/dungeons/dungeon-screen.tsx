@@ -24,6 +24,7 @@ import { DoorMenu } from "./door-menu";
 import { DungeonGridView } from "./dungeon-grid";
 import type { DungeonInfo } from "./dungeon-settings";
 import { EditExtras } from "./edit-extras";
+import { ModeCapsule } from "./mode-capsule";
 import { PinEditorPanel, type PinEditor } from "./pin-editor-panel";
 import { PlayPanelView } from "./play-panel";
 import { RoomFight } from "./room-fight";
@@ -63,7 +64,8 @@ type Optimistic = { roomId: string; base: Rect; rect: Rect };
 
 const sameRect = (a: Rect, b: Rect) => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
 
-// La pantalla de un piso: el plano con zoom y, al lado (abajo en pantallas chicas), la ficha de la sala elegida.
+// La pantalla de un piso: el plano a todo el panel y, al lado (abajo en pantallas chicas), la ficha de la sala elegida.
+// Abajo, la cápsula con los tres modos: Ver, Editar y Dirigir.
 // En modo edición (solo desde `md`) suma la barra de herramientas, los gestos sobre el plano y los ajustes.
 // En modo Dirigir dibuja encima el estado de la partida en curso y deja cambiarlo: desde la ficha de la sala en cualquier
 // pantalla y, desde `md`, también con herramientas sobre el plano.
@@ -329,36 +331,51 @@ export function DungeonScreen({
     onPointerLeave: tools.handlers.onPointerLeave,
   };
 
+  // Sin nada que mostrar al lado, el plano se queda con todo el ancho
+  const withAside =
+    editing || directing || selected !== null || drafts.failed.length > 0 || !!direct.tokenPanel;
+
   return (
     <div
       data-mode={directing ? "direct" : editing ? "edit" : "view"}
-      className="flex flex-col gap-3"
+      className="relative flex min-h-0 flex-1 flex-col"
     >
       <ToolBar
         editing={editing}
         tool={tool}
         error={error}
         pending={pending || drafts.saving || playRun.anyPending || fogPaint.saving}
-        onToggleEdit={() => switchMode(mode === "edit" ? "view" : "edit")}
-        directing={directing}
-        onToggleDirect={() => switchMode(mode === "direct" ? "view" : "direct")}
-        directTools={play ? <DirectToolsView direct={direct} tools={canDirect} /> : null}
+        lead={
+          <>
+            <ZoomBar cell={cell} onZoom={zoom} />
+            {!withAside && <p className="text-wiki-muted text-xs">{es.dungeons.sheet.none}</p>}
+          </>
+        }
+        directTools={
+          directing && play ? <DirectToolsView direct={direct} tools={canDirect} /> : null
+        }
         onTool={(next) => {
           setTool(next);
           setSelectedDoorId(null);
         }}
         onDismissError={() => setError(null)}
       />
-      <div className="flex flex-col gap-4 pane-lg:flex-row pane-lg:items-start">
-        <div className="flex min-w-0 flex-1 flex-col gap-2">
-          <ZoomBar cell={cell} onZoom={zoom} />
-          <div className="border-wiki-border max-h-[70vh] overflow-auto border">
+      <div className="border-wiki-border flex min-h-0 flex-1 scroll-pb-20 flex-col overflow-y-auto border-t pane-lg:flex-row pane-lg:overflow-hidden">
+        <div
+          className={`relative min-w-0 ${
+            withAside
+              ? "h-[70%] min-h-60 shrink-0 pane-lg:h-auto pane-lg:min-h-0 pane-lg:flex-1 pane-lg:shrink"
+              : "min-h-0 flex-1"
+          }`}
+        >
+          <div className="absolute inset-0 overflow-auto p-3 pb-20">
             {/* Los gestos se escuchan en este contenedor (el plano sigue siendo una vista pura) */}
             <div
               data-dungeon-canvas=""
               {...(editing ? handlers : direct.canvasHandlers)}
               style={{
                 width: "fit-content",
+                margin: "0 auto",
                 // Con el pincel (como al editar) el plano no se desplaza con el dedo: el gesto pinta
                 touchAction: editing || paintActive ? "none" : undefined,
               }}
@@ -406,139 +423,139 @@ export function DungeonScreen({
                 tokens={direct.tokenLayer}
               />
             </div>
+            {content.rooms.length === 0 && (
+              <p className="text-wiki-muted mt-2 text-center text-sm">{es.dungeons.noRooms}</p>
+            )}
           </div>
-          {content.rooms.length === 0 && (
-            <p className="text-wiki-muted text-sm">{es.dungeons.noRooms}</p>
-          )}
         </div>
-        <aside
-          ref={asideRef}
-          className="border-wiki-border bg-wiki-panel rounded-wiki flex w-full flex-col gap-6 border p-4 pane-lg:w-80 pane-lg:shrink-0"
-        >
-          <UnsavedRoomsView rooms={drafts.failed} saving={drafts.saving} onRetry={drafts.retry} />
-          {directing && play && selected && (
-            <div ref={roomPlayRef}>
-              <RoomPlayView
-                room={selected}
-                doors={roomDoors(selected, rooms, content.doors)}
-                pins={content.pins.filter((pin) => pin.roomId === selected.id)}
-                state={shownPlay}
+        {withAside && (
+          <aside
+            ref={asideRef}
+            className="border-wiki-border bg-wiki-panel flex w-full shrink-0 flex-col gap-6 border-t p-4 pb-20 pane-lg:w-80 pane-lg:overflow-y-auto pane-lg:border-t-0 pane-lg:border-l"
+          >
+            <UnsavedRoomsView rooms={drafts.failed} saving={drafts.saving} onRetry={drafts.retry} />
+            {directing && play && selected && (
+              <div ref={roomPlayRef}>
+                <RoomPlayView
+                  room={selected}
+                  doors={roomDoors(selected, rooms, content.doors)}
+                  pins={content.pins.filter((pin) => pin.roomId === selected.id)}
+                  state={shownPlay}
+                  revealOnEnter={playRun.revealOnEnter}
+                  busy={direct.floorBusy}
+                  onToggleRoom={() => void playRun.toggleRoom(selected.id)}
+                  onBringParty={() => void playRun.moveParty(selected.id)}
+                  onRevealOnEnter={playRun.setRevealOnEnter}
+                  onDoor={direct.doorClick}
+                  onPin={(pinId) => void playRun.togglePin(pinId)}
+                />
+              </div>
+            )}
+            {directing && (
+              <PlayPanelView
+                playthroughName={play?.playthroughName ?? null}
+                counts={playCounts(content, shownPlay)}
+                place={partyPlace(rooms, shownPlay.party)}
+                canChange={canDirect}
                 revealOnEnter={playRun.revealOnEnter}
-                busy={direct.floorBusy}
-                onToggleRoom={() => void playRun.toggleRoom(selected.id)}
-                onBringParty={() => void playRun.moveParty(selected.id)}
+                revealToggle={direct.directTool === "party"}
+                floorBusy={direct.floorBusy}
+                hideBusy={direct.hideBusy}
+                partyBusy={playRun.pending.party > 0}
+                readFailed={playRun.readFailed}
                 onRevealOnEnter={playRun.setRevealOnEnter}
-                onDoor={direct.doorClick}
-                onPin={(pinId) => void playRun.togglePin(pinId)}
+                onRevealFloor={direct.revealFloor}
+                onHideFloor={() => void direct.hideFloor()}
+                onRemoveParty={() => void playRun.moveParty(null)}
               />
-            </div>
-          )}
-          {directing && (
-            <PlayPanelView
-              playthroughName={play?.playthroughName ?? null}
-              counts={playCounts(content, shownPlay)}
-              place={partyPlace(rooms, shownPlay.party)}
-              canChange={canDirect}
-              revealOnEnter={playRun.revealOnEnter}
-              revealToggle={direct.directTool === "party"}
-              floorBusy={direct.floorBusy}
-              hideBusy={direct.hideBusy}
-              partyBusy={playRun.pending.party > 0}
-              readFailed={playRun.readFailed}
-              onRevealOnEnter={playRun.setRevealOnEnter}
-              onRevealFloor={direct.revealFloor}
-              onHideFloor={() => void direct.hideFloor()}
-              onRemoveParty={() => void playRun.moveParty(null)}
-            />
-          )}
-          {direct.tokenPanel && <TokenPanelView {...direct.tokenPanel} />}
-          {editing && selectedDoor && (
-            <DoorMenu
-              kind={selectedDoor.kind}
-              pending={pending}
-              onKind={(kind) => {
-                if (kind !== selectedDoor.kind) void changeDoor(selectedDoor, kind);
-              }}
-              onDelete={() => void removeDoor(selectedDoor.id)}
-              onClose={() => setSelectedDoorId(null)}
-            />
-          )}
-          {showPinForm && pinEditor && pinFormRoomId && (
-            <PinEditorPanel
-              editor={pinEditor}
-              roomId={pinFormRoomId}
-              pin={editedPin}
-              worldSlug={worldSlug}
-              withBeasts={combat}
-              otherFloors={otherFloors}
-              pending={pending}
-              onSave={saveEditorPin}
-              onDelete={(pinId) => void removePin(pinId)}
-              onCancel={() => setPinEditor(null)}
-            />
-          )}
-          {selected ? (
-            editing ? (
-              <>
-                <RoomForm
-                  key={selected.id}
-                  room={selected}
-                  values={drafts.valuesOf(selected)}
-                  pinCount={content.pins.filter((pin) => pin.roomId === selected.id).length}
-                  pending={pending}
-                  onEdit={(field, value) => drafts.edit(selected, field, value)}
-                  onSave={(field, value) => void drafts.save(selected, { [field]: value })}
-                  onGenerate={() => void generateRoom(selected.id)}
-                />
-                <RoomPinsView
-                  pins={content.pins.filter((pin) => pin.roomId === selected.id)}
-                  worldSlug={worldSlug}
-                  onEditPin={openPin}
-                  onAddUnplaced={() => openNewPin(selected.id, null, null)}
-                />
-              </>
-            ) : (
-              <>
-                {combat && (
-                  <RoomFight
+            )}
+            {direct.tokenPanel && <TokenPanelView {...direct.tokenPanel} />}
+            {editing && selectedDoor && (
+              <DoorMenu
+                kind={selectedDoor.kind}
+                pending={pending}
+                onKind={(kind) => {
+                  if (kind !== selectedDoor.kind) void changeDoor(selectedDoor, kind);
+                }}
+                onDelete={() => void removeDoor(selectedDoor.id)}
+                onClose={() => setSelectedDoorId(null)}
+              />
+            )}
+            {showPinForm && pinEditor && pinFormRoomId && (
+              <PinEditorPanel
+                editor={pinEditor}
+                roomId={pinFormRoomId}
+                pin={editedPin}
+                worldSlug={worldSlug}
+                withBeasts={combat}
+                otherFloors={otherFloors}
+                pending={pending}
+                onSave={saveEditorPin}
+                onDelete={(pinId) => void removePin(pinId)}
+                onCancel={() => setPinEditor(null)}
+              />
+            )}
+            {selected &&
+              (editing ? (
+                <>
+                  <RoomForm
                     key={selected.id}
-                    worldSlug={worldSlug}
-                    roomId={selected.id}
-                    pins={content.pins.filter((pin) => pin.roomId === selected.id)}
-                    states={shownPlay.pins}
-                    canFight={play !== null}
+                    room={selected}
+                    values={drafts.valuesOf(selected)}
+                    pinCount={content.pins.filter((pin) => pin.roomId === selected.id).length}
+                    pending={pending}
+                    onEdit={(field, value) => drafts.edit(selected, field, value)}
+                    onSave={(field, value) => void drafts.save(selected, { [field]: value })}
+                    onGenerate={() => void generateRoom(selected.id)}
                   />
-                )}
-                <RoomSheetView
-                  room={selected}
-                  pins={content.pins.filter((pin) => pin.roomId === selected.id)}
-                  worldSlug={worldSlug}
-                />
-              </>
-            )
-          ) : (
-            <p className="text-wiki-muted text-sm">{es.dungeons.sheet.none}</p>
-          )}
-          {canDirect && (
-            <TapRevealView
-              active={direct.directTool === "reveal"}
-              onToggle={direct.toggleTapReveal}
-            />
-          )}
-          {editing && (
-            <EditExtras
-              worldSlug={worldSlug}
-              dungeon={dungeon}
-              floors={floors}
-              floor={floor}
-              roomCount={content.rooms.length}
-              generating={generating}
-              onGenerating={setGenerating}
-              onGenerated={afterGenerate}
-            />
-          )}
-        </aside>
+                  <RoomPinsView
+                    pins={content.pins.filter((pin) => pin.roomId === selected.id)}
+                    worldSlug={worldSlug}
+                    onEditPin={openPin}
+                    onAddUnplaced={() => openNewPin(selected.id, null, null)}
+                  />
+                </>
+              ) : (
+                <>
+                  {combat && (
+                    <RoomFight
+                      key={selected.id}
+                      worldSlug={worldSlug}
+                      roomId={selected.id}
+                      pins={content.pins.filter((pin) => pin.roomId === selected.id)}
+                      states={shownPlay.pins}
+                      canFight={play !== null}
+                    />
+                  )}
+                  <RoomSheetView
+                    room={selected}
+                    pins={content.pins.filter((pin) => pin.roomId === selected.id)}
+                    worldSlug={worldSlug}
+                  />
+                </>
+              ))}
+            {canDirect && (
+              <TapRevealView
+                active={direct.directTool === "reveal"}
+                onToggle={direct.toggleTapReveal}
+              />
+            )}
+            {editing && (
+              <EditExtras
+                worldSlug={worldSlug}
+                dungeon={dungeon}
+                floors={floors}
+                floor={floor}
+                roomCount={content.rooms.length}
+                generating={generating}
+                onGenerating={setGenerating}
+                onGenerated={afterGenerate}
+              />
+            )}
+          </aside>
+        )}
       </div>
+      <ModeCapsule editing={editing} directing={directing} onMode={switchMode} />
     </div>
   );
 }
