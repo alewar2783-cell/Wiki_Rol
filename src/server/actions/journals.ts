@@ -1,10 +1,13 @@
 "use server";
 
-import { generateKeyBetween } from "fractional-indexing";
+import { generateKeyBetween, generateNKeysBetween } from "fractional-indexing";
 import { refresh, revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { es } from "@/i18n/es";
+import { isDayTitle, planMove } from "@/lib/journal-days";
+import { getPageBlocks } from "@/server/queries/blocks";
+import { getNotebook } from "@/server/queries/journals";
 import { getWorldContext } from "@/server/queries/worlds";
 import { createSupabaseServerClient } from "@/server/supabase";
 import { pageHref } from "@/lib/page-path";
@@ -183,4 +186,135 @@ export async function trashJournalEntry(raw: z.input<typeof trashInput>): Promis
   if (error) return failure(journalError(error.code));
   revalidatePath(`/w/${parsed.data.worldSlug}`, "layout");
   redirect(pageHref(parsed.data.worldSlug, parsed.data.folderId));
+}
+
+// ---------------------------------------------------------------------------
+// Días y capítulos: un capítulo es una sección y un día, un desplegable de primer nivel
+// ---------------------------------------------------------------------------
+
+export type DayOutcome =
+  { ok: true; sectionId: string; dayKey: string } | { ok: false; error: string };
+
+const lastPosition = (blocks: { position: string }[]) => blocks.at(-1)?.position ?? null;
+
+const createDayInput = z.object({
+  worldSlug: z.string().min(1).max(100),
+  chapterId: z.uuid(),
+  title: z.string().trim().min(1).max(200),
+});
+
+/** Un día nuevo al final de un capítulo: un desplegable con un párrafo vacío dentro. */
+export async function createJournalDay(raw: z.input<typeof createDayInput>): Promise<DayOutcome> {
+  const parsed = createDayInput.safeParse(raw);
+  if (!parsed.success || !isDayTitle(parsed.data.title)) {
+    return { ok: false, error: es.journals.errors.dayTitle };
+  }
+  const { worldSlug, chapterId, title } = parsed.data;
+  const blocks = await getPageBlocks(chapterId);
+  const dayId = crypto.randomUUID();
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("apply_block_ops", {
+    p_page_id: chapterId,
+    p_ops: [
+      {
+        op: "insert",
+        id: dayId,
+        type: "toggle",
+        content: {
+          rich: {
+            type: "doc",
+            content: [{ type: "paragraph", content: [{ type: "text", text: title }] }],
+          },
+        },
+        position: generateKeyBetween(lastPosition(blocks), null),
+      },
+      {
+        op: "insert",
+        id: crypto.randomUUID(),
+        parent_id: dayId,
+        type: "paragraph",
+        content: {},
+        position: generateKeyBetween(null, null),
+      },
+    ],
+  });
+  // (la base rechaza a quien no es el autor de la sección)
+  if (error) return { ok: false, error: journalError(error.code) };
+  revalidatePath(`/w/${worldSlug}`, "layout");
+  return { ok: true, sectionId: chapterId, dayKey: dayId };
+}
+
+const moveDayInput = z.object({
+  worldSlug: z.string().min(1).max(100),
+  folderId: z.uuid(),
+  sourceId: z.uuid(),
+  dayKey: z.union([z.literal("section"), z.uuid()]),
+  /** null: sacarlo a una sección propia. */
+  targetId: z.uuid().nullable(),
+});
+
+/**
+ * Mueve un día a otro capítulo (o a una sección propia). Qué bloques son el día se calcula aquí,
+ * con lo que hay guardado; la base lo mueve todo junto y comprueba que sea del autor.
+ */
+export async function moveJournalDay(raw: z.input<typeof moveDayInput>): Promise<DayOutcome> {
+  const parsed = moveDayInput.safeParse(raw);
+  if (!parsed.success) return { ok: false, error: es.journals.errors.generic };
+  const { worldSlug, folderId, sourceId, dayKey, targetId } = parsed.data;
+  const [sections, source, target] = await Promise.all([
+    getNotebook(folderId),
+    getPageBlocks(sourceId),
+    targetId ? getPageBlocks(targetId) : Promise.resolve([]),
+  ]);
+  const section = sections.find((one) => one.id === sourceId);
+  const plan = section && planMove(section.title, source, dayKey);
+  if (!plan) return { ok: false, error: es.journals.errors.dayGone };
+
+  const last = lastPosition(target);
+  // Con envoltorio, el desplegable va al final del destino y los bloques dentro de él
+  const positions = generateNKeysBetween(plan.wrapTitle ? null : last, null, plan.blocks.length);
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("move_journal_day", {
+    p_source_page_id: sourceId,
+    p_block_ids: plan.blocks.map((block) => block.id),
+    p_positions: positions,
+    ...(targetId ? { p_target_page_id: targetId } : { p_new_title: plan.title.slice(0, 200) }),
+    ...(plan.wrapTitle
+      ? { p_wrap_title: plan.wrapTitle, p_wrap_position: generateKeyBetween(last, null) }
+      : {}),
+    p_trash_source: plan.wholeSection,
+  });
+  if (error) {
+    return {
+      ok: false,
+      error: error.code === "P0002" ? es.journals.errors.dayGone : journalError(error.code),
+    };
+  }
+  const result = data as { page_id: string; day_block_id: string };
+  revalidatePath(`/w/${worldSlug}`, "layout");
+  return {
+    ok: true,
+    sectionId: result.page_id,
+    // En una sección nueva, el día es la sección entera
+    dayKey: targetId ? result.day_block_id : "section",
+  };
+}
+
+const chapterInput = sectionInput.omit({ folderId: true });
+
+/** Un capítulo es una sección más; a diferencia de «Nueva sección», se queda donde estaba. */
+export async function createJournalChapter(
+  raw: z.input<typeof chapterInput>,
+): Promise<NoteOutcome> {
+  const parsed = chapterInput.safeParse(raw);
+  if (!parsed.success) return { ok: false, error: es.journals.errors.title };
+  const { worldSlug, participationId, title } = parsed.data;
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("create_journal_entry", {
+    p_participation_id: participationId,
+    p_title: title,
+  });
+  if (error || !data) return { ok: false, error: journalError(error?.code) };
+  revalidatePath(`/w/${worldSlug}`, "layout");
+  return { ok: true, sectionId: data };
 }

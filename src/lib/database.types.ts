@@ -3820,6 +3820,9 @@ isOneToOne: false
 "move_board_nodes":
 { Args: { "p_board_id": string,"p_nodes": Json }; Returns: number
                            },
+"move_journal_day":
+{ Args: { "p_block_ids": (string)[],"p_new_title"?: string,"p_positions": (string)[],"p_source_page_id": string,"p_target_page_id"?: string,"p_trash_source"?: boolean,"p_wrap_position"?: string,"p_wrap_title"?: string }; Returns: Json
+                           },
 "my_active_expansion_ids":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
                            },
