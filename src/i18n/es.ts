@@ -323,6 +323,7 @@ export const es = {
     newSubpage: "Añadir subpágina",
     titleLabel: "Título",
     titlePlaceholder: "Aldric III",
+    titleTaken: "Ya tienes una página con este título. Puedes crearla igual.",
     kindPage: "Página",
     kindFolder: "Carpeta",
     create: "Crear",

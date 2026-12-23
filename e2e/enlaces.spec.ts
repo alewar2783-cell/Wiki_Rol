@@ -63,3 +63,84 @@ test("Enlaces 1. una ficha por su dirección linda, por la vieja y al lado", asy
   }
   await ana.context().close();
 });
+
+test("Enlaces 2. una página por su dirección linda, por la vieja y al lado", async ({
+  browser,
+}) => {
+  const ana = await person(browser, "ana@wiki.local");
+  const title = (name: string) =>
+    ana.getByRole("heading", { name, level: 1 }).filter({ visible: true });
+
+  // La común a todo el mundo y la de una partida: por la linda y por la vieja, la barra queda en la linda
+  for (const [name, pretty, old] of [
+    ["Capitana Vesna", "/w/eldoria/p/capitana-vesna", "/w/eldoria/p/capitana-vesna-00000115"],
+    [
+      "Sesión 1: El camino al norte",
+      "/w/eldoria/p/los-lobos/sesion-1-el-camino-al-norte",
+      "/w/eldoria/p/e1d00000-0000-4000-8000-000000000121",
+    ],
+  ] as const) {
+    for (const address of [pretty, old]) {
+      await ana.goto(address);
+      await expect(title(name)).toBeVisible({ timeout: 15_000 });
+      await expect.poll(() => pathOf(ana)).toBe(pretty);
+    }
+  }
+
+  // Al lado de otra pantalla
+  await openBeside(ana, "/w/eldoria/p/capitana-vesna");
+  await ana.goto("/w/eldoria/misiones");
+  await expect(
+    ana.locator('[data-panel="1"]').getByRole("heading", { name: "Capitana Vesna", level: 1 }),
+  ).toBeVisible({ timeout: 15_000 });
+  expect(pathOf(ana)).toBe("/w/eldoria/misiones");
+
+  // Una página oculta y una inventada: la misma pantalla
+  await ana.evaluate(() => localStorage.clear());
+  for (const name of ["el-traidor-canario-b27d90e5-oculta", "nadie"]) {
+    await ana.goto(`/w/eldoria/p/${name}`);
+    await expect(ana.getByText(NOT_FOUND).filter({ visible: true }).first()).toBeVisible({
+      timeout: 15_000,
+    });
+  }
+  await ana.context().close();
+});
+
+test("Enlaces 3. al repetir un título avisa sin impedirlo, y la dirección deja elegir", async ({
+  browser,
+}) => {
+  const gm = await person(browser, "gm@wiki.local");
+  const stamp = Date.now();
+  const name = `Faro gemelo ${stamp}`;
+  const pretty = `/w/eldoria/p/faro-gemelo-${stamp}`;
+  const notice = gm.getByText("Ya tienes una página con este título").filter({ visible: true });
+
+  for (const repeated of [false, true]) {
+    await gm.goto("/w/eldoria/tableros");
+    await gm
+      .getByRole("toolbar", { name: "Crear", exact: true })
+      .getByRole("button", { name: "Tarjeta", exact: true })
+      .click();
+    const menu = gm.getByRole("dialog", { name: "Tarjeta", exact: true });
+    await menu.getByLabel("Buscar tipos").fill("faccion");
+    await menu.getByRole("button", { name: "Facción" }).click();
+    await menu.getByLabel("Título").fill(name);
+    if (repeated) await expect(notice).toBeVisible();
+    await menu.getByRole("button", { name: "Crear", exact: true }).click();
+    await gm.waitForURL(/\/p\//);
+    await expect(
+      gm.getByRole("heading", { level: 1, name }).filter({ visible: true }),
+    ).toBeVisible();
+    // Sola se queda con la linda; repetida, con el código
+    if (repeated) await expect(gm).toHaveURL(new RegExp(`${pretty}-[0-9a-f]{8}$`));
+    else await expect.poll(() => pathOf(gm)).toBe(pretty);
+  }
+
+  await gm.goto(pretty);
+  await expect(gm.getByRole("heading", { level: 1, name: "¿Cuál buscas?" })).toBeVisible();
+  const choices = gm.getByRole("main").getByRole("link", { name }).filter({ visible: true });
+  await expect(choices).toHaveCount(2);
+  await choices.first().click();
+  await expect(gm.getByRole("heading", { level: 1, name }).filter({ visible: true })).toBeVisible();
+  await gm.context().close();
+});

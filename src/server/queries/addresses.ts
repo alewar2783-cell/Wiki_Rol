@@ -41,3 +41,37 @@ export async function getSheetAddress(sheetId: string): Promise<string | null> {
     "getSheetAddress",
   ).catch(() => null);
 }
+
+/** Las páginas de `/p/<título>` (`scope` null) o `/p/<campaña o partida>/<título>` que ve quien pregunta. */
+export async function findPages(
+  worldSlug: string,
+  scope: string | null,
+  title: string,
+): Promise<AddressMatch[]> {
+  const [place, name] = [scope === null ? null : readSegment(scope), readSegment(title)];
+  if (!name || (scope !== null && !place)) return [];
+  const supabase = await createSupabaseServerClient();
+  const rows = await readOrThrow(
+    supabase.rpc("resolve_page_address", {
+      p_world_slug: worldSlug,
+      // La base acepta null (una página del mundo); el tipo generado no lo marca
+      p_scope: place as string,
+      p_title: name,
+    }),
+    "findPages",
+  );
+  return (rows ?? []).map((row) => ({
+    id: row.id,
+    name: row.title,
+    note: [row.scope_name, row.folder_title].filter(Boolean).join(" · "),
+  }));
+}
+
+/** La dirección linda de una página («la-cueva», «los-lobos/la-cueva»); null si le queda el código. */
+export async function getPageAddress(pageId: string): Promise<string | null> {
+  const supabase = await createSupabaseServerClient();
+  return readOrThrow(
+    supabase.rpc("get_page_address", { p_page_id: pageId }),
+    "getPageAddress",
+  ).catch(() => null);
+}

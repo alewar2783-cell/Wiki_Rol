@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { pageAddressHref, pageHref } from "@/lib/page-path";
 import { sheetImportPath, sheetPath } from "@/lib/sheet-path";
 import { parsePanelHref, samePanel } from "./routes";
 
 const ID = "d03cf18b-de26-46b7-8089-fbdaf5270756";
 const sheet = (href: string) => parsePanelHref("eldoria", href);
+const page = sheet;
 
 describe("parsePanelHref: fichas", () => {
   it("entiende el código, con su consulta y su ancla", () => {
@@ -38,5 +40,32 @@ describe("parsePanelHref: fichas", () => {
     expect(samePanel("eldoria", sheetPath("eldoria", ID), `${sheetPath("eldoria", ID)}?t=1`)).toBe(
       true,
     );
+  });
+});
+
+describe("parsePanelHref: páginas", () => {
+  it("primero el código, con o sin título", () => {
+    expect(page(pageHref("eldoria", ID, "La cueva"))).toMatchObject({
+      kind: "page",
+      key: "p/f5270756",
+      id: "la-cueva-f5270756",
+    });
+    expect(samePanel("eldoria", pageHref("eldoria", ID, "La cueva"), `/w/eldoria/p/${ID}`)).toBe(
+      true,
+    );
+  });
+
+  it("si no es un código, es un título: solo, o con su campaña o partida", () => {
+    expect(page(pageAddressHref("eldoria", "la-cueva"))).toMatchObject({
+      kind: "page",
+      id: null,
+      named: ["la-cueva"],
+    });
+    expect(page(pageAddressHref("eldoria", "los-lobos/la-cueva"))).toMatchObject({
+      kind: "page",
+      id: null,
+      named: ["los-lobos", "la-cueva"],
+    });
+    expect(page("/w/eldoria/p/los-lobos/la-cueva/otra")).toBeNull();
   });
 });

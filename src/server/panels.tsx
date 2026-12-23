@@ -23,6 +23,7 @@ import RoulettePage from "@/app/w/[worldSlug]/ruleta/page";
 import DungeonPage from "@/app/w/[worldSlug]/mazmorras/[dungeonId]/page";
 import DungeonsPage from "@/app/w/[worldSlug]/mazmorras/page";
 import QuestsPage from "@/app/w/[worldSlug]/misiones/page";
+import PageAddressPage from "@/app/w/[worldSlug]/p/[pageId]/[title]/page";
 import WikiPage from "@/app/w/[worldSlug]/p/[pageId]/page";
 import TrashPage from "@/app/w/[worldSlug]/papelera/page";
 import SessionPage from "@/app/w/[worldSlug]/sesiones/[sessionId]/page";
@@ -43,9 +44,13 @@ export function panelElement(worldSlug: string, route: PanelRoute): ReactNode {
     case "home":
       return null;
     case "page":
-      return <WikiPage {...withParams({ pageId: id })} />;
+      if (route.named?.length === 2) {
+        const [pageId, title] = route.named;
+        return <PageAddressPage {...withParams({ pageId, title })} />;
+      }
+      return <WikiPage {...withParams({ pageId: route.named?.[0] ?? id })} />;
     case "sheet":
-      if (route.named) {
+      if (route.named?.length === 2) {
         const [sheetId, characterName] = route.named;
         return <SheetAddressPage {...withParams({ sheetId, characterName })} />;
       }

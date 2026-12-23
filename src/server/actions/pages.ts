@@ -83,6 +83,16 @@ export async function createPage(_previous: FormState, formData: FormData): Prom
   redirect(pageHref(worldSlug, id));
 }
 
+/** ¿Ya hay una página con este título, entre las que ve quien pregunta? Solo para avisar: repetirlo se puede. */
+export async function isPageTitleTaken(worldId: string, title: string): Promise<boolean> {
+  if (!z.uuid().safeParse(worldId).success || !z.string().max(200).safeParse(title).success) {
+    return false;
+  }
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase.rpc("page_title_taken", { p_world_id: worldId, p_title: title });
+  return data ?? false;
+}
+
 /**
  * Ámbito de una página (HIER-10): "world" (común a todo), "campaign:<id>" (lore de una campaña)
  * o "playthrough:<id>" (de una partida). No cambia quién la ve, sino lo que sabe cada personaje.
