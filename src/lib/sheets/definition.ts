@@ -29,7 +29,7 @@ export const sheetModuleGroups = [
 ] as const;
 export type SheetModuleGroup = (typeof sheetModuleGroups)[number];
 
-export const resourceDisplays = ["bar", "pips", "counter"] as const;
+export const resourceDisplays = ["bar", "pips", "boxes", "counter"] as const;
 export type ResourceDisplay = (typeof resourceDisplays)[number];
 
 /** El módulo que toda ficha tiene y que no se puede apagar. */
@@ -108,7 +108,7 @@ const fieldSchema = z
       context.addIssue({
         code: "custom",
         path: ["config", "display"],
-        message: "Un recurso se muestra como barra, casillas o contador.",
+        message: "Un recurso se muestra como barra, puntitos, casillas o número.",
       });
     }
     if (field.config?.negative !== undefined && field.kind !== "resource") {

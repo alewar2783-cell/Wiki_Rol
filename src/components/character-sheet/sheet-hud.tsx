@@ -39,6 +39,7 @@ export function SheetHud({
   cover = null,
   imagePicker = null,
   modules,
+  allModules = modules,
   fieldsOf,
   equipped,
   context,
@@ -56,6 +57,8 @@ export function SheetHud({
   /** Elegir retrato y portada entre las imágenes de la ficha; nulo si quien mira no puede. */
   imagePicker?: SheetImagePickerData | null;
   modules: SheetModule[];
+  /** Todos, también los que el jugador sacó de su vista (para «Revelar»). */
+  allModules?: SheetModule[];
   fieldsOf: (moduleId: string) => SheetField[];
   equipped: SheetItem[];
   context: ModuleContext;
@@ -323,7 +326,7 @@ export function SheetHud({
                     className="wiki-float absolute top-full right-0 z-30 mt-1.5 flex w-64 flex-col gap-1 p-3"
                   >
                     <p className="text-wiki-muted mb-1 text-xs">{es.sheets.hero.revealHint}</p>
-                    {modules
+                    {allModules
                       .filter((module) => module.key !== "identidad")
                       .map((module) => (
                         <label

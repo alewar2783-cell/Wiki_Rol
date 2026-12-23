@@ -7,12 +7,20 @@ import { es } from "@/i18n/es";
 import { missingBars } from "@/lib/sheets/bar-catalog";
 import type { ResourceDisplay } from "@/lib/sheets/definition";
 import { type BarColor, barColorOf, barColorVar } from "@/lib/sheets/resource-colors";
+import { MAX_SLOT_LEVELS, slotBars } from "@/lib/sheets/slot-levels";
 import { uniqueKey } from "@/lib/sheet/sheet";
 import { parseAtLeast } from "@/lib/sheets/variables";
 import { ColorDots, DisplayPicker } from "./bar-settings";
 import { SheetDialog } from "./sheet-dialog";
 
-export type NewBar = { label: string; max: number; display: ResourceDisplay; color?: BarColor };
+export type NewBar = {
+  label: string;
+  max: number;
+  display: ResourceDisplay;
+  color?: BarColor;
+  /** El nivel de un «espacio por nivel»: se dibuja en una sola fila. */
+  level?: number;
+};
 
 const plain = (text: string) =>
   text
@@ -22,17 +30,23 @@ const plain = (text: string) =>
 const box =
   "border-wiki-glass-line bg-wiki-bg/45 focus:border-wiki-focus rounded-wiki h-9 w-full min-w-0 border px-2.5 text-sm pointer-coarse:h-11";
 
-/** «Agregar barra»: una de las del mundo, con un toque, o una nueva con su máximo, tipo y color. */
+/**
+ * «Agregar recurso»: primero la forma; después, una de las barras del mundo con un toque, una nueva con
+ * su máximo y color, o varios «espacios por nivel» de una vez.
+ */
 export function AddBar({
   catalog,
   present,
   onAdd,
+  onAddMany,
 }: {
   /** Las barras del mundo. */
   catalog: string[];
   /** Los nombres de las que la ficha ya tiene. */
   present: string[];
   onAdd: (bar: NewBar) => void;
+  /** Varias de una vez, en orden (los espacios por nivel). */
+  onAddMany: (bars: NewBar[]) => void;
 }) {
   const t = es.sheets.bar;
   const [open, setOpen] = useState(false);
@@ -51,6 +65,10 @@ export function AddBar({
               onAdd(bar);
               setOpen(false);
             }}
+            onAddMany={(bars) => {
+              onAddMany(bars);
+              setOpen(false);
+            }}
           />
         </SheetDialog>
       )}
@@ -62,10 +80,12 @@ function AddBarForm({
   catalog,
   present,
   onAdd,
+  onAddMany,
 }: {
   catalog: string[];
   present: string[];
   onAdd: (bar: NewBar) => void;
+  onAddMany: (bars: NewBar[]) => void;
 }) {
   const t = es.sheets.bar;
   const [query, setQuery] = useState("");
@@ -80,6 +100,7 @@ function AddBarForm({
   const valid = name.trim() !== "" && max.ok && max.value !== null;
   return (
     <>
+      <DisplayPicker value={display} onChange={setDisplay} />
       <input
         type="search"
         autoFocus
@@ -99,7 +120,7 @@ function AddBarForm({
                 type="button"
                 disabled={!missing.has(bar)}
                 aria-label={es.sheets.bars.addBar(bar)}
-                onClick={() => onAdd({ label: bar, max: 10, display: "bar" })}
+                onClick={() => onAdd({ label: bar, max: 10, display })}
                 className="hover:bg-wiki-hover rounded-wiki flex min-h-11 w-full items-center gap-3 px-2 text-left text-sm disabled:opacity-55"
               >
                 <span
@@ -167,7 +188,6 @@ function AddBarForm({
                 />
               </label>
             </div>
-            <DisplayPicker value={display} onChange={setDisplay} />
             <ColorDots value={color} onChange={setColor} />
             <button
               type="submit"
@@ -179,6 +199,99 @@ function AddBarForm({
           </form>
         )}
       </section>
+      <SlotLevels
+        display={display}
+        // En barra no se leen como espacios: al abrirlo pasa a puntitos, a la vista arriba
+        onOpen={() => display === "bar" && setDisplay("pips")}
+        onAdd={onAddMany}
+      />
     </>
+  );
+}
+
+function SlotLevels({
+  display,
+  onOpen,
+  onAdd,
+}: {
+  display: ResourceDisplay;
+  onOpen: () => void;
+  onAdd: (bars: NewBar[]) => void;
+}) {
+  const t = es.sheets.bar;
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [counts, setCounts] = useState(["4", "3", "2"]);
+  const bars = slotBars(name, counts, display, t.levelName);
+  return (
+    <section className="border-wiki-glass-line rounded-wiki border">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => {
+          if (!open) onOpen();
+          setOpen(!open);
+        }}
+        className="flex min-h-11 w-full items-center gap-2 px-3 text-left text-sm font-bold"
+      >
+        <PlusIcon size={15} aria-hidden /> {t.levels}
+        <CaretRightIcon
+          size={15}
+          aria-hidden
+          className={`text-wiki-muted ml-auto transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`}
+        />
+      </button>
+      {open && (
+        <form
+          className="flex flex-col gap-2 px-3 pb-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (bars) onAdd(bars);
+          }}
+        >
+          <label className="text-wiki-muted flex flex-col gap-1 text-xs">
+            {t.levelsName}
+            <input
+              value={name}
+              maxLength={100}
+              onChange={(event) => setName(event.target.value)}
+              className={`${box} text-wiki-text`}
+            />
+          </label>
+          {counts.map((count, index) => (
+            <label key={index} className="flex items-center justify-between gap-2 text-sm">
+              {t.level(index + 1)}
+              <input
+                inputMode="numeric"
+                value={count}
+                aria-label={t.levelCount(index + 1)}
+                onChange={(event) =>
+                  setCounts(counts.map((one, at) => (at === index ? event.target.value : one)))
+                }
+                className={`${box} w-20 text-right tabular-nums`}
+              />
+            </label>
+          ))}
+          <div className="flex flex-wrap gap-1.5">
+            {counts.length < MAX_SLOT_LEVELS && (
+              <button
+                type="button"
+                onClick={() => setCounts([...counts, "1"])}
+                className="btn btn-sm pointer-coarse:h-11"
+              >
+                {t.addLevel}
+              </button>
+            )}
+            <button
+              type="submit"
+              disabled={!bars}
+              className="btn btn-sm btn-primary pointer-coarse:h-11"
+            >
+              {t.addLevels}
+            </button>
+          </div>
+        </form>
+      )}
+    </section>
   );
 }

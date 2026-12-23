@@ -38,8 +38,14 @@ export function InfoTab({
   /** El nombre del personaje. */
   name: string;
 }) {
+  // Un módulo al que se le eligió otra forma («barras», «lista») se dibuja entero y aparte
+  const reshaped = (module: SheetModule) => {
+    const view = context.arrangement?.data.modules[module.id]?.view;
+    return view !== undefined && view !== "cards";
+  };
+  const usual = modules.filter((module) => !reshaped(module));
   // Los datos cortos, una tarjeta por módulo y un renglón por dato
-  const groups = modules.map((module) => {
+  const groups = usual.map((module) => {
     const fields = fieldsOf(module.id);
     const row = fieldRenderer(module, fields, context, sheetId);
     return {
@@ -50,7 +56,7 @@ export function InfoTab({
   const withRows = groups.filter((group) => group.rows.length > 0);
   // Sin ningún dato corto, quien edita igual ve dónde agregar el primero (altura, edad…)
   const facts = withRows.length > 0 || !context.canEdit ? withRows : groups.slice(0, 1);
-  const looksModule = modules.find((module) =>
+  const looksModule = usual.find((module) =>
     fieldsOf(module.id).some((field) => field.key === LOOKS_KEY && !isShortFact(field)),
   );
   const looks = looksModule
@@ -123,6 +129,18 @@ export function InfoTab({
         </FoldSection>
       )}
       {modules.map((module) => {
+        if (reshaped(module)) {
+          return (
+            <SheetModuleView
+              key={module.id}
+              module={module}
+              fields={fieldsOf(module.id)}
+              context={context}
+              foldIn={sheetId}
+              variant="cards"
+            />
+          );
+        }
         const long = fieldsOf(module.id).filter((field) => !isShortFact(field) && field !== looks);
         // «Agregar dato» va una sola vez por módulo: en su tarjeta de datos cortos, si la tiene
         const inFacts = facts.some((group) => group.module.id === module.id);

@@ -2649,14 +2649,14 @@ isOneToOne: false
                   ]
                 },"sheet_prefs": {
                   Row: {
-                    "reminders": NonNullable<Json>,"sheet_id": string,"tabs": NonNullable<Json>,"updated_at": string,"updated_by": string | null
+                    "layout": NonNullable<Json>,"reminders": NonNullable<Json>,"sheet_id": string,"tabs": NonNullable<Json>,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "reminders"?: NonNullable<Json>,"sheet_id": string,"tabs"?: NonNullable<Json>,"updated_at"?: string,"updated_by"?: string | null
+                    "layout"?: NonNullable<Json>,"reminders"?: NonNullable<Json>,"sheet_id": string,"tabs"?: NonNullable<Json>,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "reminders"?: NonNullable<Json>,"sheet_id"?: string,"tabs"?: NonNullable<Json>,"updated_at"?: string,"updated_by"?: string | null
+                    "layout"?: NonNullable<Json>,"reminders"?: NonNullable<Json>,"sheet_id"?: string,"tabs"?: NonNullable<Json>,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -3280,6 +3280,9 @@ isOneToOne: false
 "delete_sheet_ability":
 { Args: { "p_id": string }; Returns: undefined
                            },
+"convert_sheet_field":
+{ Args: { "p_field_id": string,"p_kind": Database["public"]["Enums"]["sheet_field_kind"] }; Returns: undefined
+                           },
 "delete_sheet_field":
 { Args: { "p_field_id": string }; Returns: undefined
                            },
@@ -3518,6 +3521,9 @@ isOneToOne: false
 { Args: { "p_as_participation"?: string,"p_sheet_id": string }; Returns: (string)[]
                            },
 "get_sheet_reminders":
+{ Args: { "p_sheet_id": string }; Returns: Json
+                           },
+"get_sheet_layout":
 { Args: { "p_sheet_id": string }; Returns: Json
                            },
 "get_sheet_tabs":
@@ -4223,6 +4229,9 @@ isOneToOne: false
                            },
 "set_sheet_reminders":
 { Args: { "p_reminders": Json,"p_sheet_id": string }; Returns: undefined
+                           },
+"set_sheet_layout":
+{ Args: { "p_layout": Json,"p_sheet_id": string }; Returns: undefined
                            },
 "set_sheet_tabs":
 { Args: { "p_sheet_id": string,"p_tabs": Json }; Returns: undefined
