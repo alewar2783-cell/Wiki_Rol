@@ -67,16 +67,16 @@ Las cuatro cosas las eligió el dueño: mazmorras seguras, entrada de jugadores,
 
 ### Después del 2027-01-01
 
-Lo primero es lo que moleste en la primera sesión real. Después, en este orden:
+Lo primero es lo que moleste en la primera sesión real. Las cuatro tareas que le quedan a Tamara tienen su plan escrito (2026-12-23) y van en este orden: **T8, T6, T9, T10**.
 
 | # | Qué | Quién |
 |---|---|---|
 | T5 | **Mazmorras, etapa 2:** descubrir pines por partida, turnos con luz y encuentros, trampas con tirada, y que cambiar el tamaño de un piso no borre la niebla. **Hecho** | Tamara |
-| T6 | **Escribir el diario sin internet**, como segunda parte de T4 | Tamara |
+| T6 | **Usar la app sin internet:** ficha, diario, dados y las secciones de la wiki que cada uno elija, en cuatro entregas. [Plan](PLAN-SIN-INTERNET-2.md). **Espera el OK de Alejo**, porque cambia A-18 | Tamara |
 | T7 | **Árbol completo:** sin el corte de 1 000 filas y con una sola lectura por página (ver Rendimiento). **Hecho** ([PR 163](https://github.com/alewar2783-cell/Wiki_Rol/pull/163)) | Tamara |
-| T8 | **Páginas largas más rápidas** en el celular (ver Rendimiento) | Tamara |
-| T9 | **Restaurar un mundo desde su ZIP** (F12a). Antes de sumar otros DM | Tamara |
-| T10 | **Conexión de la IA de cada jugador** (MCP, AI-01 a AI-06) y el resto de la F13 | Tamara |
+| T8 | **Páginas largas más rápidas** en el celular: texto en 2 s y todo en 4 s. [Plan](PLAN-RENDIMIENTO.md) | Tamara |
+| T9 | **Restaurar un mundo desde su ZIP** (F12a), siempre como mundo nuevo. Antes de sumar otros DM. [Plan](PLAN-RESTAURAR.md) | Tamara |
+| T10 | **Conectar la IA de cada uno** (MCP, AI-01 a AI-07), primero con Claude. [Plan](PLAN-IA.md). Quedan para después AI-08 y REQ-07 | Tamara |
 | T11 | **Enlaces lindos:** direcciones sin códigos para fichas y páginas, y un solo personaje con cada nombre por partida. [Plan aprobado](PLAN-ENLACES.md) el 2026-12-23. Migración `20261231150000`. Publicada el 2026-12-23 (PR 159 y 160) | Tamara |
 | A6 | **Reacomodar campos de la ficha:** mover uno propio entre módulos, cambiarle el tipo o pasarlo a Notas | Alejo |
 | A7 | **Accesibilidad:** revisión automática (axe), teclado y contraste en ficha, dados, diario y lectura | Alejo |

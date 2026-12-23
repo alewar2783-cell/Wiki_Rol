@@ -18,7 +18,14 @@ Actualizado el 2026-12-23 por Tamara. Para retomar en una sesión nueva, sin lee
 
 **Probar a mano:** la T4 en un celular real, sobre todo en iPhone, y con una página larga.
 
-**Después:** T6, T8, T9 y T10, en el orden del ROADMAP. La T6 (escribir sin internet) guarda textos del mundo en el celular: primero el diseño y el OK del dueño, como en la T4.
+**Después:** T8, T6, T9 y T10, en ese orden, decidido por Tamara el 2026-12-23. Cada una tiene su plan:
+
+| Tarea | Plan | Migración | Qué necesita de Alejo |
+| --- | --- | --- | --- |
+| T8, páginas largas más rápidas | [PLAN-RENDIMIENTO](PLAN-RENDIMIENTO.md) | No | Nada. Es la próxima |
+| T6, usar la app sin internet | [PLAN-SIN-INTERNET-2](PLAN-SIN-INTERNET-2.md) | Desde la segunda entrega | **Su OK a los cuatro puntos del plan.** Con los dos primeros se puede empezar |
+| T9, restaurar un mundo | [PLAN-RESTAURAR](PLAN-RESTAURAR.md) | Sí | Nada para empezar |
+| T10, conectar la IA | [PLAN-IA](PLAN-IA.md) | Sí | Revisar que la IA del GM lea siempre los secretos |
 
 ## En qué está cada parte
 
