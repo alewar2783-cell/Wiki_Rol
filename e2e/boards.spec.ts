@@ -10,6 +10,7 @@ const NAME = `Intriga CANARIO-tablero-${Date.now()}`;
 test("el GM crea un tablero y su nota queda guardada; un jugador no lo ve", async ({ browser }) => {
   const gm = await person(browser, GM);
   await gm.goto("/w/eldoria/tableros");
+  await gm.getByRole("button", { name: "Nuevo", exact: true }).click();
   await gm.getByLabel("Nombre", { exact: true }).fill(NAME);
   await gm.getByRole("button", { name: "Crear", exact: true }).click();
   await gm.waitForURL(/\/tableros\/[0-9a-f-]{36}$/);
@@ -37,7 +38,7 @@ test("el GM crea un tablero y su nota queda guardada; un jugador no lo ve", asyn
   const ana = await person(browser, ANA);
   const leaks = watchLeaks(ana, ["CANARIO-tablero", "CANARIO-nota"]);
   await ana.goto("/w/eldoria/tableros");
-  await expect(ana.getByRole("heading", { name: "Tableros" })).toBeVisible();
+  await expect(ana.getByRole("heading", { name: "Lienzos", exact: true })).toBeVisible();
   await expect(ana.getByText("CANARIO-tablero")).toHaveCount(0);
   const res = await ana.goto(boardUrl);
   // Con la barra nueva la página empieza a enviarse antes de saber si existe: el estado puede ser 200,

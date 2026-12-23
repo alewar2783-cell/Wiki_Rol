@@ -2,6 +2,7 @@
 
 import { generateKeyBetween } from "fractional-indexing";
 import type { z } from "zod";
+import { type Starter, STARTER_DEFINITIONS, STARTERS } from "@/lib/boards/starters";
 import {
   connectInput,
   createBoardInput,
@@ -72,6 +73,31 @@ export async function createBoard(
     .single();
   if (error) return fail(error.code);
   return done(data.id);
+}
+
+/**
+ * Un lienzo nuevo con las notas y conexiones de ejemplo de su punto de partida. Usa las mismas acciones que la pantalla:
+ * todo nace como el lienzo (solo el GM). Si un ejemplo falla, el lienzo queda igual y se abre con lo que haya.
+ */
+export async function createBoardFromStarter(
+  worldSlug: string,
+  input: { starter: Starter; name: string },
+): Promise<BoardsResult> {
+  if (!STARTERS.includes(input.starter)) return invalid();
+  const { kind, template, notes, edges } = STARTER_DEFINITIONS[input.starter];
+  const board = await createBoard(worldSlug, { kind, template, name: input.name });
+  if (!board.ok || !board.id) return board;
+  const boardId = board.id;
+  const nodeIds: (string | undefined)[] = [];
+  for (const { text, x, y } of notes) {
+    const node = await place(worldSlug, { type: "board", boardId, x, y }, { type: "note", text });
+    nodeIds.push(node.ok ? node.id : undefined);
+  }
+  for (const { from, to, ...edge } of edges) {
+    const [a, b] = [nodeIds[from], nodeIds[to]];
+    if (a && b) await connect(worldSlug, boardId, { ...edge, from: a, to: b });
+  }
+  return board;
 }
 
 /** Renombrar (o cambiar la plantilla de un árbol). */
