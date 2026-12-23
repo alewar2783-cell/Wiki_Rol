@@ -83,7 +83,7 @@ Lo primero es lo que moleste en la primera sesión real. Las cuatro tareas que l
 | T11 | **Enlaces lindos:** direcciones sin códigos para fichas y páginas, y un solo personaje con cada nombre por partida. [Plan aprobado](PLAN-ENLACES.md) el 2026-12-23. Migración `20261231150000`. Publicada el 2026-12-23 (PR 159 y 160) | Tamara |
 | A6 | **Reacomodar campos de la ficha:** mover uno propio entre módulos, cambiarle el tipo o pasarlo a Notas | Tamara |
 | A7 | **Accesibilidad:** revisión automática (axe), teclado y contraste en ficha, dados, diario y lectura | Tamara |
-| A8 | **DM invitados:** tope de mundos por DM, uso a la vista, y qué pasa con los archivos al borrar un mundo y con los mundos al borrar una cuenta | Tamara |
+| A8 | **DM invitados:** tope de mundos por DM, uso a la vista, y qué pasa con los archivos al borrar un mundo y con los mundos al borrar una cuenta. [Plan propuesto](PLAN-DM-INVITADOS.md), a confirmar | Tamara |
 | A9 | **Cerrar una lectura:** un jugador puede leer el id, sin nombre, de la plantilla habitual de una colección (`collections.default_template_id`). Migración chica | Tamara |
 
 **Sin dueño todavía, según lo que pida la mesa:**
