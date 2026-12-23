@@ -49,7 +49,7 @@ select ok(
    where setrole = 'authenticator'::regrole and setdatabase = 0),
   'PostgREST corre check_ai_request antes de cada pedido');
 select is(public.ai_allowed_functions(), array['ai_connection_status', 'ai_search', 'ai_list_pages', 'ai_read_page', 'ai_collections',
-  'ai_timelines', 'ai_quests', 'ai_rolls', 'ai_my_sheet', 'ai_my_journal', 'ai_propose_sheet', 'ai_propose_journal'],
+  'ai_timelines', 'ai_quests', 'ai_rolls', 'ai_my_sheet', 'ai_my_journal', 'ai_propose_sheet', 'ai_propose_journal', 'ai_propose_wiki'],
   'la lista permitida: agregar una función es darle acceso a todas las IA. Revisar que lea solo de ai_world_id() y cambiar este test');
 
 -- ── Conectar: solo la persona, en un mundo suyo, por 90 días como mucho ──

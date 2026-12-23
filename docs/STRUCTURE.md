@@ -199,18 +199,18 @@ Función pedida el 2026-11-18/19 (fuera del ROADMAP original; ver [guía](guias/
 | Servidor | `src/server/queries/roulette.ts` y `src/server/actions/roulette.ts` |
 | Base | `supabase/migrations/20261227120000_roulette.sql` (DATA_MODEL §3.9i, PERMISSIONS §3.16) |
 
-### 3.6 Conectar la IA (T10a, T10b y T10c): dónde está cada cosa
+### 3.6 Conectar la IA (T10): dónde está cada cosa
 
 | Qué | Dónde |
 |---|---|
 | Pantallas | `src/app/conectar-ia/page.tsx` (dirección, pasos y lista) y `src/app/oauth/consent/page.tsx` (el permiso; Supabase manda ahí a la persona) |
 | Lo que usa la IA | `src/app/api/mcp/route.ts` (servidor MCP) y `src/app/.well-known/oauth-protected-resource/` (dónde pedir permiso) |
 | Lógica sin React | `src/lib/agents/`: `mcp.ts` (qué se contesta), `tools.ts` (las herramientas y cómo se escribe cada respuesta) y `oauth.ts` (direcciones y versión mínima de Auth) |
-| Revisar propuestas | `src/app/w/[worldSlug]/propuestas/page.tsx` (la persona aprueba; el GM ve lo aprobado en las fichas). Funciona sin JavaScript. El cartel «Pendiente de revisión» es `src/components/agents/pending-proposals.tsx`; el antes y el después se arman en `src/lib/agents/proposals.ts` |
+| Revisar propuestas | `src/app/w/[worldSlug]/propuestas/page.tsx` (la persona aprueba; el GM, además, ve lo aprobado en las fichas). Funciona sin JavaScript. Los carteles «Pendiente de revisión» y «Escrito por la IA» están en `src/components/agents/pending-proposals.tsx`; el antes y el después se arman en `src/lib/agents/proposals.ts` |
 | Instrucciones para la IA | `public/instrucciones-ia.md`, genéricas y descargables desde «Conectar mi IA». Un test falla si no nombran una herramienta |
 | Servidor | `src/server/agent-authorization.ts` (leer y validar el pedido), `agents.ts` y `proposals.ts` en `src/server/queries/` y `src/server/actions/` |
 | Textos | `src/i18n/agents.ts`, `agents-menu.ts`, `agent-tools.ts` y `proposals.ts` |
-| Base | `supabase/migrations/20261231230000_agent_connections.sql`, `20261231231000_agent_reading.sql` (lo que se puede leer y los topes) y `20261231232000_agent_proposals.sql` (proponer y aprobar) (DATA_MODEL §3.12, PERMISSIONS §5.1) |
+| Base | `supabase/migrations/20261231230000_agent_connections.sql`, `20261231231000_agent_reading.sql` (lo que se puede leer y los topes), `20261231232000_agent_proposals.sql` (proponer y aprobar) y `20261231233000_agent_wiki_proposals.sql` (la IA del GM en la wiki) (DATA_MODEL §3.12, PERMISSIONS §5.1) |
 | Prueba de seguridad | `scripts/prueba-ia/probar.mjs` ([PRUEBA-IA](PRUEBA-IA.md)) |
 
 ---
@@ -345,7 +345,7 @@ El plan gratuito de Supabase tiene poco espacio de archivos (~1 GB) y un límite
 ### ADR-008 — Preparados para agentes de IA (decidido; en construcción, ver ADR-011)
 - **Decisión:** la lógica de lectura y escritura vive en `src/server/queries` y `src/server/actions`, que reciben el cliente Supabase **del usuario**. Un futuro servidor MCP y el exportador Markdown reutilizan esas funciones en vez de hablar directo con la base de datos.
 - **Consecuencia:** el agente hereda los permisos (RLS) de quien lo conecta. Prohibido conectar agentes con la `service_role` o con el MCP oficial de Supabase en producción (acceso directo sin las reglas de la app).
-- **Estado:** el servidor MCP existe desde la T10a y lee la wiki desde la T10b y propone en la ficha y el diario desde la T10c, con funciones propias (`ai_…`) que corren con la RLS de la persona. El convertidor `blocks → Markdown` está en `src/lib/export/markdown.ts` y lo usan la IA y la exportación del mundo.
+- **Estado:** el servidor MCP existe desde la T10a lee la wiki desde la T10b, propone en la ficha y el diario desde la T10c y en la wiki (la del GM) desde la T10d, con funciones propias (`ai_…`) que corren con la RLS de la persona. El convertidor `blocks → Markdown` está en `src/lib/export/markdown.ts` y lo usan la IA y la exportación del mundo.
 
 ### ADR-009 — Auditoría en la base de datos
 - **Decisión:** un trigger genérico registra toda escritura de contenido en `audit_log` con antes/después, agrupada en lotes (`change_batches`). Restaurar = aplicar las operaciones inversas de un lote o volver una fila a su `old_row`, como un lote nuevo (también deshacible).
@@ -361,8 +361,8 @@ El plan gratuito de Supabase tiene poco espacio de archivos (~1 GB) y un límite
 - **Qué no cubre:** los **archivos de Storage** no entran; se bajan con el ZIP del mundo (Ajustes → Respaldo). No hay respaldo al terminar cada sesión ni botón «Respaldar ahora» dentro de la web.
 - **Por qué no un respaldo por cada «Guardar»:** gasta minutos de Actions; el **historial** (ADR-009) ya guarda cada punto de guardado y es lo que sirve para deshacer. El respaldo completo es para catástrofes.
 
-### ADR-011 — IA por propuestas y MCP remoto (decidido; construidas la conexión, la lectura y las propuestas del jugador, T10a a T10c)
-- **Decisión:** un servidor MCP (transporte HTTP estándar, autorización por conexión) que reutiliza `src/server/queries` y `src/server/actions` con la identidad del usuario. Las herramientas de escritura solo crean propuestas o contenido oculto marcado «🤖 Pendiente de revisión».
+### ADR-011 — IA por propuestas y MCP remoto (decidido y construido, T10a a T10d)
+- **Decisión:** un servidor MCP (transporte HTTP estándar, autorización por conexión) que reutiliza `src/server/queries` y `src/server/actions` con la identidad del usuario. Las herramientas de escritura solo crean propuestas. Lo nuevo se crea oculto y marcado recién cuando la persona lo aprueba (T10d): es más estricto que el AI-03, y así la IA no escribe en ninguna página.
 - **Consecuencia:** cualquier cliente MCP sirve y ninguno puede hacer más que su usuario ni saltarse la revisión. Ojo: el permiso de Supabase para una IA aplica las reglas del usuario; para que «la IA solo propone» la base distingue esas conexiones y bloquea todo pedido directo (PERMISSIONS §5.1).
 - **Entrada:** la OAuth de Supabase Auth, desde la versión 2.200.0. Con versiones anteriores la llave de una IA podía cambiar la cuenta de la persona, y la app no conecta ([PRUEBA-IA](PRUEBA-IA.md)).
 - **Orden** (SPECS §7.2): primero un formato importable de fichas que llena cualquier IA, después este servidor.

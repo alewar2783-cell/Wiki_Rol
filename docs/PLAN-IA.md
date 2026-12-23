@@ -70,7 +70,7 @@ Si falla, la alternativa es no entregar nunca una llave de Supabase: la wiki da 
 | **T10a** | La prueba de arriba, `agent_connections`, conectar, ver y desconectar | Sí |
 | **T10b** | Herramientas de lectura e **instrucciones para la IA**: un archivo descargable con cómo usar la wiki, proponer en vez de cambiar, y no inventar historia como si fuera cierta | Sí, `20261231231000`: cada herramienta es una función propia, para que respete un solo mundo |
 | **T10c** | `proposals`, propuestas en ficha y diario, revisión, aviso al GM y deshacer | Sí, `20261231232000`: aprobar usa el mismo motor que «Importar desde mi IA» |
-| **T10d** | La IA del GM: propone páginas y cambios en la wiki. Lo nuevo nace oculto y marcado; los cambios esperan su OK | Sí |
+| **T10d** | La IA del GM: propone páginas y cambios en la wiki. Lo nuevo nace oculto y marcado; los cambios esperan su OK | Sí, `20261231233000`: también lo nuevo espera su OK, y recién ahí se crea |
 
 T10b ya es útil sola: una IA que contesta preguntas sobre la campaña.
 
@@ -92,5 +92,5 @@ T10b ya es útil sola: una IA que contesta preguntas sobre la campaña.
 
 ## Para Alejo
 
-- La IA del GM lee siempre los secretos: lo decidió Tamara, y es la opción menos cuidadosa. La recomendación era que viniera apagado y se activara al conectar. Revisarlo antes de la T10a.
+- La IA del GM lee siempre los secretos: lo decidió Tamara, y es la opción menos cuidadosa. La recomendación era que viniera apagado y se activara al conectar. Revisarlo antes de la T10a. **Sigue sin confirmar (2026-12-23), y es condición para unir la T10d.** Se apaga en un solo lugar: `ai_gm_reads_secrets()`.
 - Activar esta entrada en Supabase es un ajuste del proyecto real. Lo hace él.

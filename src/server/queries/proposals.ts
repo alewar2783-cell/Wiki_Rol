@@ -1,4 +1,5 @@
 import "server-only";
+import { z } from "zod";
 import { proposalsSchema, sheetChangesSchema } from "@/lib/agents/proposals";
 import { readOrThrow } from "@/server/read";
 import { createSupabaseServerClient } from "@/server/supabase";
@@ -33,4 +34,14 @@ export async function countPendingProposals(worldId: string, sheetId?: string): 
   });
   if (error) console.error("countPendingProposals", error.code);
   return data ?? 0;
+}
+
+const pageState = z.object({ pending: z.number(), unreviewed: z.boolean() });
+
+/** Una página de la wiki, para el GM: cuántas propuestas la esperan y si falta revisar algo de la IA. Si falla, no hay cartel. */
+export async function getAiPageState(pageId: string) {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("ai_page_state", { p_page_id: pageId });
+  if (error) console.error("getAiPageState", error.code);
+  return pageState.safeParse(data).data ?? { pending: 0, unreviewed: false };
 }

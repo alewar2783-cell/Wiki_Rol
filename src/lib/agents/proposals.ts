@@ -14,7 +14,7 @@ const object = z.record(z.string(), z.unknown());
 const base = z.object({
   id: z.string(),
   status: z.enum(["pending", "approved", "partially_approved", "rejected"]),
-  target: z.enum(["sheet", "journal"]),
+  target: z.enum(["sheet", "journal", "wiki"]),
   summary: z.string(),
   connection: z.string(),
   created_at: z.string(),
@@ -22,6 +22,11 @@ const base = z.object({
   sheet_id: z.string().nullable(),
   page_id: z.string().nullable(),
   title: z.string().nullable(),
+  /** Una página nueva de la wiki: dónde va, y si ya hay otra con ese nombre. */
+  folder: z.string().nullable(),
+  title_taken: z.boolean(),
+  /** La página que cambia la leen los jugadores. */
+  players_read: z.boolean(),
   verified: z.boolean(),
   undone: z.boolean(),
   undoable: z.boolean(),
@@ -39,7 +44,7 @@ const sheetOps = z.object({
     z.object({ cuerpo: z.string().nullish(), habilidades: z.array(z.string()).nullish() }),
   ),
 });
-const journalOps = z.object({
+const textOps = z.object({
   title: z.string().optional(),
   text: z.string().optional(),
   changes: z.array(z.object({ id: z.string(), text: z.string() })),
@@ -50,6 +55,10 @@ const paragraphs = z.record(
     text: z.string(),
     changed: z.boolean(),
     shared: z.boolean(),
+    hidden: z.boolean(),
+    nested: z.boolean(),
+    /** Páginas ocultas que el texto nuevo nombra a la vista de los jugadores. */
+    names: z.array(z.string()).nullable(),
     formatted: z.boolean().nullable(),
   }),
 );
@@ -66,6 +75,8 @@ export type ReviewLine = {
   notes: string[];
   /** Por qué no se puede aprobar, o null si se puede. */
   blocked: string | null;
+  /** Dejaría a la vista un nombre oculto: viene sin marcar. */
+  risky: boolean;
   /** Cuántas letras de las que hay hoy desaparecen. */
   lost: number;
 };
@@ -105,6 +116,7 @@ const line = (pick: string, name: string, rest: Partial<ReviewLine> = {}): Revie
   details: [],
   notes: [],
   blocked: null,
+  risky: false,
   lost: 0,
   ...rest,
 });
@@ -182,8 +194,10 @@ function sheetLines(proposal: Proposal): ReviewLine[] {
   ];
 }
 
-function journalLines(proposal: Proposal): ReviewLine[] {
-  const ops = journalOps.parse(proposal.ops);
+/** El diario y la wiki: párrafos que cambian y texto nuevo. */
+function textLines(proposal: Proposal): ReviewLine[] {
+  const wiki = proposal.target === "wiki";
+  const ops = textOps.parse(proposal.ops);
   const now = paragraphs.parse(proposal.paragraphs ?? {});
   return [
     ...ops.changes.map((change, index) => {
@@ -191,21 +205,47 @@ function journalLines(proposal: Proposal): ReviewLine[] {
       return line(`c:${change.id}`, t.paragraph(index + 1), {
         before: current?.text ?? null,
         after: change.text,
-        notes: [current?.shared && t.shared, current?.formatted && t.formatted].filter(
-          (note) => typeof note === "string",
-        ),
-        blocked: !current ? t.blocked.gone : current.changed ? t.blocked.changed : null,
+        notes: [
+          current?.shared && t.shared,
+          current?.hidden && t.hiddenParagraph,
+          current?.names?.length && t.namesHidden(current.names.join("», «")),
+          current?.formatted && t.formatted,
+        ].filter((note) => typeof note === "string"),
+        blocked: !current
+          ? t.blocked.gone
+          : current.changed
+            ? t.blocked.changed
+            : change.text === "" && current.nested
+              ? t.blocked.nested
+              : null,
+        risky: !!current?.names?.length,
         lost: lostText(current?.text ?? "", change.text),
       });
     }),
     ...(ops.text
-      ? [line("text", ops.title ? t.newChapter(ops.title) : t.append, { after: ops.text })]
+      ? [
+          line("text", newTextName(wiki, ops.title), {
+            after: ops.text,
+            notes: wiki
+              ? [
+                  proposal.folder && t.inside(proposal.folder),
+                  proposal.title_taken && t.titleTaken,
+                  t.bornHidden,
+                ].filter((note) => typeof note === "string")
+              : [],
+          }),
+        ]
       : []),
   ];
 }
 
+function newTextName(wiki: boolean, title: string | undefined) {
+  if (title) return wiki ? t.newPage(title) : t.newChapter(title);
+  return wiki ? t.appendPage : t.append;
+}
+
 export const reviewLines = (proposal: Proposal) =>
-  proposal.target === "sheet" ? sheetLines(proposal) : journalLines(proposal);
+  proposal.target === "sheet" ? sheetLines(proposal) : textLines(proposal);
 
 /** Los cambios de una IA en una ficha, ya aprobados, como los ve el GM. */
 export const sheetChangesSchema = z.array(

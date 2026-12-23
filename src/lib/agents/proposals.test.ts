@@ -13,6 +13,9 @@ const proposal = (rest: Partial<Proposal>): Proposal => ({
   sheet_id: "s",
   page_id: null,
   title: "Ficha",
+  folder: null,
+  title_taken: false,
+  players_read: false,
   verified: false,
   undone: false,
   undoable: false,
@@ -22,6 +25,15 @@ const proposal = (rest: Partial<Proposal>): Proposal => ({
   paragraphs: null,
   ...rest,
 });
+
+const plain = {
+  changed: false,
+  shared: false,
+  hidden: false,
+  nested: false,
+  names: null,
+  formatted: null,
+};
 
 describe("reviewLines", () => {
   it("en la ficha muestra lo que hay hoy y lo que quedaría, sin recortar", () => {
@@ -97,7 +109,7 @@ describe("reviewLines", () => {
   });
 
   it("en el diario avisa lo que cambió después, lo compartido y lo que pierde formato", () => {
-    const now = { changed: false, shared: false, formatted: false };
+    const now = { ...plain, formatted: false };
     const lines = reviewLines(
       proposal({
         target: "journal",
@@ -121,6 +133,39 @@ describe("reviewLines", () => {
     ]);
     expect(lines[0]!.notes).toEqual([t.shared, t.formatted]);
   });
+
+  it("en la wiki dice qué está oculto, adónde va lo nuevo y qué no se puede borrar", () => {
+    const [hidden, nested] = reviewLines(
+      proposal({
+        target: "wiki",
+        page_id: "g",
+        ops: { changes: ["a", "b"].map((id) => ({ id, text: id === "a" ? "Nuevo" : "" })) },
+        paragraphs: {
+          a: { ...plain, text: "Uno", hidden: true },
+          b: { ...plain, text: "Dos", nested: true, names: ["El traidor"] },
+        },
+      }),
+    );
+    expect([hidden!.notes, hidden!.blocked]).toEqual([[t.hiddenParagraph], null]);
+    expect([nested!.risky, nested!.notes, nested!.blocked]).toEqual([
+      true,
+      [t.namesHidden("El traidor")],
+      t.blocked.nested,
+    ]);
+    const [page] = reviewLines(
+      proposal({
+        target: "wiki",
+        folder: "Lugares",
+        title_taken: true,
+        ops: { title: "La taberna", text: "Hola", changes: [] },
+      }),
+    );
+    expect([page!.name, page!.after, page!.notes]).toEqual([
+      t.newPage("La taberna"),
+      "Hola",
+      [t.inside("Lugares"), t.titleTaken, t.bornHidden],
+    ]);
+  });
 });
 
 it("advierte si borra mucho, aunque lo reemplace por otro texto", () => {
@@ -130,7 +175,7 @@ it("advierte si borra mucho, aunque lo reemplace por otro texto", () => {
       proposal({
         target: "journal",
         ops: { changes: [{ id: "a", text: after }] },
-        paragraphs: { a: { text: before, changed: false, shared: false, formatted: null } },
+        paragraphs: { a: { ...plain, text: before } },
       }),
     );
     return line!;

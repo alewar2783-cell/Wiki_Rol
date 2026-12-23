@@ -401,7 +401,7 @@ El simulador **no guarda nada**: corre en el navegador sobre copias de las ficha
 ### 5.1 Agentes de IA
 
 - Un agente actúa **con la identidad de quien lo conectó** y con los permisos (scopes) de su conexión, que solo pueden **reducir** lo que ese usuario puede hacer.
-- El agente **nunca** escribe directamente: crea `proposals` (T10c) o, más adelante, contenido nuevo oculto con `ai_pending_review = true` (T10d). Las RPC del MCP rechazan cambios de visibilidad, borrados definitivos y aprobaciones.
+- El agente **nunca** escribe directamente: crea `proposals`, también en la wiki. Nada existe ni cambia hasta que la persona lo aprueba. Las RPC del MCP rechazan cambios de visibilidad, borrados definitivos y aprobaciones.
 - Freno: máximo de operaciones por conversación; si una propuesta borra mucho (300 letras o 3 párrafos), la revisión lo advierte.
 - Llaves: las emite Supabase Auth y la app no las guarda. La conexión vence (30 días, 90 como máximo), es para un solo mundo y se corta desde «Conectar mi IA», al salir del mundo o al vencer. El corte vale desde el pedido siguiente.
 
@@ -449,6 +449,18 @@ El simulador **no guarda nada**: corre en el navegador sobre copias de las ficha
 | Qué ve el GM | Los cambios **ya aprobados** en una ficha. Una propuesta pendiente, rechazada o del diario no le llega |
 | Privacidad | Lo nuevo en el diario nace privado. Una propuesta ajena, de otro mundo o inexistente responde igual (`P0002`) |
 | Auditoría | `via = 'ai'` con el nombre de la conexión, que `get_audit_log` muestra al GM (`agent_name`) |
+
+**Qué propone la IA del GM (T10d).** `ai_propose_wiki`, con el permiso `propose_wiki` y solo si la persona dirige ese mundo:
+
+| Regla | Cómo |
+|---|---|
+| Solo lo que lee | Pasa por `ai_pages()` y `get_page_blocks()`. Con `ai_gm_reads_secrets()` en `false`, una página, una carpeta o un párrafo oculto responde igual que uno inexistente |
+| Quién lo ve | No se puede proponer ni aprobar: no hay ningún dato para eso. Lo nuevo nace oculto (`gm`) y un párrafo cambiado conserva quién lo ve. Mostrarlo es siempre cosa del GM, en la web |
+| Qué no se propone | El título o el lugar de una página que ya está, datos de la Infobox, fichas, diarios, borrar una página |
+| Aviso | «Esto lo van a leer los jugadores», si cambia algo que alguno ve |
+| Nombres ocultos | Un enlace a una página oculta se lee «???»; el mismo nombre como texto común, no. Si el cambio deja uno a la vista, la revisión lo nombra y viene **sin marcar** (`hidden_names`). Busca títulos y alias enteros: un apodo o una indirecta no los detecta |
+| Un jugador | No se entera: ni de la propuesta, ni de la marca, ni del aviso. Un GM tampoco ve las propuestas de otro GM |
+| Quién aprueba | El GM que conectó la IA, y solo si todavía dirige el mundo |
 
 ### 5.2 Auditoría
 
@@ -610,6 +622,6 @@ Para **cada** tabla ocultable, casos mínimos:
 12. **F11c (partidas):** el seed marca el inicio de «La guerra del norte» (día 432360), el «hoy» de «Los Lobos» y agrega tres eventos de partida (Los Lobos, Solo de Ana y **Arena**). Ana juega en las dos primeras y **no** en Arena, así que no puede recibir: el evento `CANARIO-7e5b1a94-arena` (visible para «todos» a propósito: lo esconde el alcance, no la visibilidad), el inicio de «El desierto» (día `440137`) ni el «hoy» de Arena (día `450211`), ni en la línea, ni en «En tu partida…» de «Puerto Niebla» (que el evento de Arena también enlaza). El GM sí los ve (control). `e2e/timeline-playthroughs.spec.ts` lo comprueba además con un evento creado en el momento y con Bruno (que no juega «Solo de Ana»).
 13. **F11d (misiones):** el seed agrega tres misiones en «La guerra del norte»: «Escoltar a la Capitana Vesna» (en curso en Los Lobos; su página oculta y sus fechas sugeridas `436611`/`436999` no pueden llegar), «Cartas para el norte» (disponible solo en «Solo de Ana»: Bruno, que juega Los Lobos, no la recibe) y **`CANARIO-9d4f2a6e-mision`**, oculta (sin fila de estado) con una página oculta (`CANARIO-3b8e6f10-pagina-oculta`, id `…71a2`) y fechas `437123`/`437456`. Ni Ana ni Bruno pueden recibir esos títulos, ids ni fechas, ni en «Misiones» ni en ninguna respuesta, y abrir las páginas ocultas por URL da 404. El GM sí los ve (control). `e2e/quests.spec.ts` lo comprueba además con una misión creada en el momento, revelada solo a «Solo de Ana», y con el pedido de información desde el «???».
 
-14. **IA conectada (T10b):** no va en Playwright, porque la base de pruebas no tiene encendida la entrada para una IA. Lo cubre `agent_reading.test.sql` con el mismo seed: la IA de Ana y la de Bruno piden **todas** las herramientas con **todos** los ids que existen, incluidos los de otro mundo de Ana, y nunca aparece `CANARIO-`; en la del GM sí (control), y con el interruptor apagado tampoco. **Las propuestas (T10c)** las cubre `agent_proposals.test.sql`: ni la propuesta, ni su error, ni el aviso nombran algo que esa persona no ve.
+14. **IA conectada (T10b):** no va en Playwright, porque la base de pruebas no tiene encendida la entrada para una IA. Lo cubre `agent_reading.test.sql` con el mismo seed: la IA de Ana y la de Bruno piden **todas** las herramientas con **todos** los ids que existen, incluidos los de otro mundo de Ana, y nunca aparece `CANARIO-`; en la del GM sí (control), y con el interruptor apagado tampoco. **Las propuestas (T10c)** las cubre `agent_proposals.test.sql`: ni la propuesta, ni su error, ni el aviso nombran algo que esa persona no ve. **Las del GM (T10d)**, `agent_wiki_proposals.test.sql`: Ana y Bruno no reciben nada de ellas, ni antes ni después de aprobarlas, y con los secretos apagados la IA del GM no distingue lo oculto de lo inexistente.
 
 Este test corre en CI en cada PR.

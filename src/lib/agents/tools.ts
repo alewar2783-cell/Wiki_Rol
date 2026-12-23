@@ -16,7 +16,7 @@ import { fieldDisplay, sheetVariables, type SheetField } from "@/lib/sheets/vari
 
 // Las herramientas que ve la IA conectada (T10b). Cada una llama a UNA función de la base (`ai_…`), que decide qué se puede leer,
 // y acá solo se escribe su respuesta en Markdown. Nada de lo que hay en este archivo da permisos.
-// Las dos de proponer (T10c) tampoco cambian nada: guardan una propuesta que la persona aprueba en la web.
+// Las de proponer (T10c y T10d) tampoco cambian nada: guardan una propuesta que la persona aprueba en la web.
 
 const t = esAgentTools;
 
@@ -93,7 +93,7 @@ function describeBlock(type: string, content: Item): { type: string; content: It
   return paragraph(text || (type === "panel" ? "" : `[${type}]`));
 }
 
-/** Un párrafo del diario propio lleva al final cómo nombrarlo para proponer un cambio. */
+/** Un párrafo que se puede cambiar lleva al final cómo nombrarlo para proponer un cambio. */
 function withRef(content: Item, ref: unknown): Item {
   if (typeof ref !== "string") return content;
   return {
@@ -333,17 +333,26 @@ const proposeSheet = z.strictObject({
     .optional()
     .describe(t.inputs.objects),
 });
+const changes = z
+  .array(z.strictObject({ parrafo: z.string().max(40), texto: z.string().max(20_000) }))
+  .max(50)
+  .optional()
+  .describe(t.inputs.changes);
 const proposeJournal = z.strictObject({
   resumen: summary,
   capitulo: z.guid().optional().describe(t.inputs.chapter),
   titulo: z.string().trim().min(1).max(200).optional().describe(t.inputs.title),
   texto: z.string().max(20_000).optional().describe(t.inputs.body),
-  cambios: z
-    .array(z.strictObject({ parrafo: z.string().max(40), texto: z.string().max(20_000) }))
-    .max(50)
-    .optional()
-    .describe(t.inputs.changes),
+  cambios: changes,
   diario: z.guid().optional().describe(t.inputs.journal),
+});
+const proposeWiki = z.strictObject({
+  resumen: summary,
+  pagina: z.guid().optional().describe(t.inputs.page),
+  titulo: z.string().trim().min(1).max(200).optional().describe(t.inputs.pageTitle),
+  adentro_de: z.guid().optional().describe(t.inputs.parent),
+  texto: z.string().max(20_000).optional().describe(t.inputs.pageBody),
+  cambios: changes,
 });
 
 type Tool = {
@@ -474,6 +483,24 @@ export const agentTools: Record<string, Tool> = {
         p_title: data.titulo ?? null,
         p_changes: data.cambios ?? [],
         p_journal_id: data.diario ?? null,
+      }),
+    },
+    render: proposalText,
+  },
+  proponer_en_la_wiki: {
+    rpc: "ai_propose_wiki",
+    ...t.tools.proposeWiki,
+    input: {},
+    args: () => ({}),
+    propose: {
+      schema: proposeWiki,
+      args: (data: z.infer<typeof proposeWiki>) => ({
+        p_summary: data.resumen,
+        p_text: data.texto ?? null,
+        p_page_id: data.pagina ?? null,
+        p_title: data.titulo ?? null,
+        p_changes: data.cambios ?? [],
+        p_parent_id: data.adentro_de ?? null,
       }),
     },
     render: proposalText,

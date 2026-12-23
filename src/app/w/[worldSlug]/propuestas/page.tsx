@@ -27,7 +27,7 @@ import { getWorldContext } from "@/server/queries/worlds";
 export const metadata: Metadata = { title: `${t.title} — ${es.app.name}` };
 
 // Lo que propuso la IA de cada uno, para aprobarlo entero, en parte o nada (T10c, AI-03 y AI-04). El GM ve acá los cambios de IA
-// que los jugadores aprobaron en sus fichas. Se dibuja en el servidor, con formularios comunes: no le suma JavaScript a la app.
+// que los jugadores aprobaron en sus fichas, después de lo que propuso la suya en la wiki (T10d). Se dibuja en el servidor, con formularios comunes: no le suma JavaScript a la app.
 export default function ProposalsPage(props: PageProps<"/w/[worldSlug]/propuestas">) {
   return (
     <Suspense fallback={<p className="text-wiki-muted">{t.loading}</p>}>
@@ -64,10 +64,8 @@ async function Content({
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-      <h1 className="font-display text-wiki-title text-3xl font-bold">
-        {isGm ? t.gm.title : t.title}
-      </h1>
-      <p className="text-wiki-muted text-sm">{isGm ? t.gm.intro : t.intro}</p>
+      <h1 className="font-display text-wiki-title text-3xl font-bold">{t.title}</h1>
+      <p className="text-wiki-muted text-sm">{isGm ? t.gm.pendingIntro : t.intro}</p>
       {result && (
         <p
           role={good.has(result) ? "status" : "alert"}
@@ -76,13 +74,21 @@ async function Content({
           {t.results[result]}
         </p>
       )}
-      {pending.length + changes.length === 0 && <p className="text-wiki-muted">{t.empty}</p>}
+      {pending.length === 0 && <p className="text-wiki-muted">{t.empty}</p>}
       {pending.map((one) => (
         <Pending key={one.id} slug={world.slug} proposal={one} />
       ))}
-      {changes.map((one) => (
-        <GmChange key={one.id} slug={world.slug} change={one} />
-      ))}
+      {changes.length > 0 && (
+        <section className="flex flex-col gap-4">
+          <div>
+            <h2 className="text-wiki-title text-lg font-bold">{t.gm.title}</h2>
+            <p className="text-wiki-muted text-sm">{t.gm.intro}</p>
+          </div>
+          {changes.map((one) => (
+            <GmChange key={one.id} slug={world.slug} change={one} />
+          ))}
+        </section>
+      )}
       {decided.length > 0 && (
         <section className="flex flex-col gap-2">
           <h2 className="text-wiki-title text-lg font-bold">{t.decided}</h2>
@@ -106,6 +112,10 @@ const Ids = ({ slug, id }: { slug: string; id: string }) => (
 
 function Target({ slug, proposal }: { slug: string; proposal: Proposal }) {
   const { sheet_id: sheet, page_id: page, title } = proposal;
+  // Una página nueva todavía no tiene adónde ir
+  if (proposal.target === "wiki" && !page) {
+    return <span className="font-bold break-words">{title ?? t.newPageTitle}</span>;
+  }
   const href = sheet ? sheetPath(slug, sheet) : page ? pageHref(slug, page) : `/w/${slug}/diario`;
   return (
     <Link href={href} className="text-wiki-link font-bold break-words hover:underline">
@@ -134,6 +144,11 @@ function Pending({ slug, proposal }: { slug: string; proposal: Proposal }) {
           {proposal.summary}
         </blockquote>
       </div>
+      {proposal.players_read && (
+        <p role="note" className="text-wiki-warning font-bold">
+          {t.playersRead}
+        </p>
+      )}
       {removesALot(lines) && (
         <p role="note" className="text-wiki-warning font-bold">
           {t.bigRemoval}

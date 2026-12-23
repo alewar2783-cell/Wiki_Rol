@@ -83,7 +83,7 @@ export async function answerMcp(input: unknown, ask: AskDatabase) {
         protocolVersion:
           typeof asked === "string" && VERSIONS.includes(asked) ? asked : VERSIONS[0],
         capabilities: { tools: {} },
-        serverInfo: { name: "wiki-rol", title: t.title, version: "1.2.0" },
+        serverInfo: { name: "wiki-rol", title: t.title, version: "1.3.0" },
         instructions: t.instructions,
       });
     }
