@@ -263,6 +263,15 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   await resources.getByRole("button", { name: "Sumar a Vida" }).click();
   await expect(life).toHaveValue("9");
   await expect(page.locator('[data-sheet-saving="no"]')).toBeAttached();
+  // A10: el historial se ve y las notas secretas del GM sobre Lyra no llegan: ni la sección, ni un aviso
+  await page.getByRole("button", { name: "Historial de vida y maná" }).click();
+  const history = page.getByRole("dialog", { name: "Historial de vida y maná" });
+  await expect(history.getByText("Lo ven el dueño de la ficha y el GM.")).toBeVisible();
+  await expect(history.getByRole("status")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await page.getByRole("tab", { name: "Notas", exact: true }).click();
+  await expect(page.getByRole("tabpanel", { name: "Notas" })).toBeVisible();
+  await expect(page.getByText("Notas secretas").filter({ visible: true })).toHaveCount(0);
   // F5.3: el botón de tirada del texto tira con sus variables (1d20 + Nivel 3 + Mod. 3) en el
   // servidor; en el registro, la tirada secreta del GM llega sin nada ("El GM tiró en secreto")
   await page
@@ -1166,6 +1175,11 @@ test("control: el GM sí recibe los CANARIO (el detector funciona)", async ({ pa
   await expect(
     page.getByLabel("Resistencia a la oscuridad", { exact: true }).filter({ visible: true }),
   ).toHaveValue("6");
+  // A10: y las notas secretas sobre Lyra (el título y el texto llevan CANARIO-8c3e5d17)
+  await page.getByRole("tab", { name: "Notas", exact: true }).click();
+  const secretNotes = page.getByRole("region", { name: "Notas secretas" });
+  await expect(secretNotes).toContainText("CANARIO-8c3e5d17-nota-titulo");
+  await expect(secretNotes).toContainText("CANARIO-8c3e5d17-nota-texto");
   // Mazmorras: el GM sí abre la mazmorra del canario (su nombre, sala, notas y pin llevan CANARIO-mazmorra)
   await page.goto(CANARY_DUNGEON);
   await expect(page.getByRole("heading", { name: "CANARIO-mazmorra", level: 1 })).toBeVisible();
@@ -1208,6 +1222,7 @@ test("Bruno ve lo de Tork en la página de NPC, pero no lo de Lyra ni lo oculto"
     "Lyra vio a Vesna hablar",
     "Estaba demasiado lejos",
     "CANARIO-mazmorra", // la mazmorra del canario (solo del GM)
+    "CANARIO-8c3e5d17", // A10: las notas secretas sobre Lyra (solo del GM)
     "CANARIO-conexion", // las conexiones manuales ocultas del grafo (solo del GM)
     "CANARIO-6b1d9f3a", // la luna secreta del calendario (solo del GM)
     "CANARIO-3d7a9c52", // el evento oculto de la línea de tiempo y su carril (solo del GM)

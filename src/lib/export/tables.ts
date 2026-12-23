@@ -49,6 +49,8 @@ export const EXPORT_TABLES: ExportTable[] = [
   pk("sheet_modules"),
   pk("sheet_fields"),
   pk("sheet_items"),
+  pk("sheet_todos"),
+  pk("sheet_gm_notes"),
   pk("world_items"),
   pk("sheet_temp_effects"),
   pk("effect_lines"),

@@ -4,8 +4,10 @@ import { Suspense } from "react";
 import { z } from "zod";
 import { PendingProposals } from "@/components/agents/pending-proposals";
 import { MiniHeader } from "@/components/character-sheet/minis/mini-header";
+import { GmNotes } from "@/components/character-sheet/gm-notes";
 import { SheetNotes } from "@/components/character-sheet/sheet-notes";
 import { SheetScreen } from "@/components/character-sheet/sheet-screen";
+import { SheetTodos } from "@/components/character-sheet/sheet-todos";
 import { es } from "@/i18n/es";
 import { sheetFileText } from "@/lib/sheets/import/build-file";
 import type { AbilitySummary, SheetAbility } from "@/lib/sheets/abilities";
@@ -43,6 +45,7 @@ import { getWorldCombatSettings } from "@/server/queries/combat";
 import { getPlaythroughName, getSheet, getSheetLockedVariables } from "@/server/queries/sheets";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
+import { getSheetGmNotes, getSheetTodos } from "@/server/queries/sheet-extras";
 import { getSheetTabs } from "@/server/queries/sheet-tabs";
 
 // El título de la pestaña: «Ficha» o, en una mini-ficha, su nombre
@@ -132,6 +135,8 @@ async function SheetContent({
     barCatalog,
     playthroughName,
     address,
+    todos,
+    gmNotes,
   ] = await Promise.all([
     showNotes ? getPageBlocks(sheet.pageId, viewAs?.id) : Promise.resolve([]),
     gmEditor ? getAudienceOptions(world.id) : Promise.resolve(null),
@@ -162,6 +167,11 @@ async function SheetContent({
     sheet.kind === "character" ? getPlaythroughName(sheet.playthroughId) : Promise.resolve(null),
     // Lo que muestra la barra: «los-lobos/lyra». Las mini-fichas y los modelos conservan el código
     sheet.kind === "character" ? getSheetAddress(sheet.id) : Promise.resolve(null),
+    showNotes && sheet.kind === "character"
+      ? getSheetTodos(sheet.id, viewAs?.id)
+      : Promise.resolve([]),
+    // Las notas secretas: a quien no es el GM (o mira con «Ver como…») no le llega ni la sección
+    gmEditor ? getSheetGmNotes(sheet.id) : Promise.resolve(null),
   ]);
   // Las pestañas propias y sus páginas: un compañero no recibe ni unas ni otras
   const custom = showNotes ? await getSheetTabs(sheet.id) : { tabs: [], pageIds: [] };
@@ -263,7 +273,7 @@ async function SheetContent({
       ? await getJournalFolderId(sheet.participationId)
       : null;
   const journalOwner = mine?.id ?? sheet.participationId;
-  const journal =
+  const notebook =
     journalFolder && journalOwner ? (
       <JournalNotebook
         worldId={world.id}
@@ -285,6 +295,12 @@ async function SheetContent({
     ) : readsJournal ? (
       <p className="text-wiki-muted">{es.journals.notOpened(sheet.character.name)}</p>
     ) : null;
+  const journal = notebook && (
+    <div className="flex flex-col gap-[22px]">
+      <SheetTodos worldSlug={world.slug} sheetId={sheet.id} todos={todos} canEdit={canEdit} />
+      {notebook}
+    </div>
+  );
   const miniInfo =
     sheet.kind === "mini" && sheet.mini
       ? await getMiniScreenInfo(sheet.playthroughId, sheet.mini.ownerParticipationId, gmEditor)
@@ -292,6 +308,8 @@ async function SheetContent({
   // Los [[enlaces]] de las descripciones llevan a las páginas que ve quien mira (el árbol ya viene filtrado)
   const linkedTexts = [
     ...[...abilityList, ...(inventory?.items ?? [])].map((row) => row.description),
+    ...todos.map((todo) => todo.text),
+    ...(gmNotes ?? []).map((note) => note.text),
     // Lo escrito en los bloques de texto y las tareas de las pestañas propias
     ...custom.tabs.flatMap((tab) =>
       tab.blocks.flatMap((block) =>
@@ -424,17 +442,20 @@ async function SheetContent({
         )}
         notes={
           showNotes ? (
-            <SheetNotes
-              worldId={world.id}
-              worldSlug={world.slug}
-              pageId={sheet.pageId}
-              blocks={blocks}
-              images={images}
-              variables={variables}
-              mode={mode}
-              audiences={audiences}
-              hasUnsaved={history.hasUnsaved}
-            />
+            <>
+              <SheetNotes
+                worldId={world.id}
+                worldSlug={world.slug}
+                pageId={sheet.pageId}
+                blocks={blocks}
+                images={images}
+                variables={variables}
+                mode={mode}
+                audiences={audiences}
+                hasUnsaved={history.hasUnsaved}
+              />
+              {gmNotes && <GmNotes worldSlug={world.slug} sheetId={sheet.id} notes={gmNotes} />}
+            </>
           ) : null
         }
       />

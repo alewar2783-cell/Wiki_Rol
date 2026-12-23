@@ -282,6 +282,15 @@ update public.sheet_fields f set label = 'Instinto CANARIO-9b2c4e71-campo', is_h
   from public.character_sheets s
   where s.kind = 'mini' and s.name = 'Lobo gris' and f.sheet_id = s.id and f.key = 'instinto';
 
+-- A10, todo inventado: un pendiente de Lyra (lo ven Ana y el GM) y una nota secreta del GM sobre su ficha. Ni el título ni el
+-- texto de la nota (CANARIO-…) pueden llegarles a Ana ni a Bruno.
+insert into public.sheet_todos (world_id, sheet_id, group_name, body)
+select s.world_id, s.id, 'Magia', 'Practicar la chispa sin quemar nada'
+from public.character_sheets s where s.participation_id = 'e1d00000-0000-4000-8000-0000000000f1';
+insert into public.sheet_gm_notes (world_id, sheet_id, title, body)
+select s.world_id, s.id, 'Origen CANARIO-8c3e5d17-nota-titulo', 'CANARIO-8c3e5d17-nota-texto: su linterna es la llave del faro.'
+from public.character_sheets s where s.participation_id = 'e1d00000-0000-4000-8000-0000000000f1';
+
 -- F6.1: el diario de Tork en Los Lobos (dentro de la carpeta "Diarios" del mundo), con una
 -- sección compartida con Lyra (FP.5) y una privada (solo Bruno y el GM: lleva CANARIO-…).
 -- La compartida tiene además un bloque privado (F6.2).
