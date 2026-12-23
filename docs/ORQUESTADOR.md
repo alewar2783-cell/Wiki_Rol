@@ -27,25 +27,9 @@ El usuario aprueba **diseños** (de lo riesgoso) y **migraciones a la nube**; to
 - Commits terminan con `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`; los PR, con `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
 - En `AGENTS.md`, no tocar el bloque entre las marcas `nextjs-agent-rules`: lo regenera `next dev`. Las reglas del proyecto van debajo.
 
-## Cola (aprobada por el usuario, 2026-12-19)
+## Cola
 
-**«En producción» = ítems 1 y 2 completos.** Pueden ir en paralelo si no tocan los mismos archivos. El resto, después.
-
-| # | Entrega | Tamaño |
-|---|---|---|
-| 1 | **Mudanza de fichas completa** (spec `ficha-con-tu-ia`): base de datos, pantalla con vista previa y deshacer, objetos y habilidades. Incluye la primera ficha real: ajustar el molde, que cada jugador se una primero y una sesión de prueba | Riesgoso |
-| 2 | **Rediseño completo** (spec `2026-12-19-rediseno-design.md`), un PR por punto y en orden: 1 base visual · 2 barra, paneles, lista y celular · 3 inicio y pestañas propias · 4 anclas, selector y vínculos · 5 superficie, lienzo y árbol · 6 tarjetas y lienzos de jugadores · 7 grafo, tiempo y anclas en salas y pines (los pines de mapas requieren permiso aparte) | Riesgoso |
-| 3 | **Información del jugador:** lo que no haya entrado con los puntos 4 y 6 del rediseño | Riesgoso |
-| 4 | **Leer sin internet y escribir solo el diario** | Riesgoso |
-| 5 | **DM invitados:** lista de habilitados, tope de mundos, uso visible y borrado de archivos huérfanos | Riesgoso |
-| 6 | **Árbol completo:** sin el corte de 1 000 filas, con error visible y una sola lectura por página (adelantarlo si el punto 2 del rediseño toca esa lectura) | Mediano |
-| 7 | **Restaurar un mundo desde su ZIP**, antes de sumar varios DM | Riesgoso |
-| 8 | **Accesibilidad** general de ficha, dados, diario y lectura en el celular (cada PR del rediseño ya cuida lo suyo) | Mediano |
-| 9 | **Error pendiente en mapas** al borrar una partida nombrada en una audiencia (requiere permiso, `maps` es intocable) | Riesgoso |
-| 10 | **Conexión MCP** de la IA de cada jugador y, después, F13 (resto de la IA) | Riesgoso |
-| — | Errores visibles (PR 88): queda el historial de más de una hora y ~80 lecturas sin cubrir | Chico |
-| — | Según lo que pida la mesa: plantillas, Obsidian, dados extra, audio para todos, simulador 2b/3/4 | — |
-| — | Más adelante: varios DM por mundo; DM desconocidos con su propia copia | Riesgoso |
+El orden y el reparto entre Tamara y Alejo están en [ROADMAP.md](ROADMAP.md#pendientes), en un solo lugar (decisión del dueño, 2026-12-22). La cola del 2026-12-19 quedó reemplazada por esa.
 
 ## Trampas vigentes
 
