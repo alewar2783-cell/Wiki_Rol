@@ -1,7 +1,8 @@
 import "server-only";
+import { cache } from "react";
 import type { Database } from "@/lib/database.types";
 import { parsePageSegment } from "@/lib/page-path";
-import { readOrThrow } from "@/server/read";
+import { readAllOrThrow, readOrThrow } from "@/server/read";
 import { createSupabaseServerClient } from "@/server/supabase";
 
 export type Visibility = Database["public"]["Enums"]["visibility_level"];
@@ -29,31 +30,46 @@ export type TreeNode = {
 
 /** El árbol de páginas que el usuario puede ver en un mundo, ya anidado. */
 /** `viewAs`: id de una participación para que el GM vea como ese personaje (ROLE-08). */
-export async function getWorldTree(worldId: string, viewAs?: string | null): Promise<TreeNode[]> {
+/** Una sola lectura por petición: el menú y la página piden el mismo árbol. No modificar lo que devuelve. */
+export const getWorldTree = cache(readWorldTree);
+
+/** Entre hermanos: la clave de orden, comparada letra por letra como en la base, y después el título. */
+const byPosition = (a: TreeNode, b: TreeNode) =>
+  a.position < b.position ? -1 : a.position > b.position ? 1 : a.title.localeCompare(b.title, "es");
+
+async function readWorldTree(worldId: string, viewAs?: string | null): Promise<TreeNode[]> {
   const supabase = await createSupabaseServerClient();
   const [data, sections] = await Promise.all([
-    readOrThrow(
-      supabase.rpc("get_world_tree", {
-        p_world_id: worldId,
-        ...(viewAs ? { p_as_participation: viewAs } : {}),
-      }),
+    // Por id, que no se repite: así ninguna fila se pierde entre una tanda y la otra. El orden se pone al final.
+    readAllOrThrow(
+      (from, to) =>
+        supabase
+          .rpc("get_world_tree", {
+            p_world_id: worldId,
+            ...(viewAs ? { p_as_participation: viewAs } : {}),
+          })
+          .order("id")
+          .range(from, to),
       "getWorldTree",
     ),
     // FP.5: las secciones de un diario se leen en su cuaderno, no llenan el árbol
-    readOrThrow(
-      supabase
-        .from("pages")
-        .select("id")
-        .eq("world_id", worldId)
-        .eq("kind", "page")
-        .not("journal_participation_id", "is", null),
+    readAllOrThrow(
+      (from, to) =>
+        supabase
+          .from("pages")
+          .select("id")
+          .eq("world_id", worldId)
+          .eq("kind", "page")
+          .not("journal_participation_id", "is", null)
+          .order("id")
+          .range(from, to),
       "getWorldTree.diarios",
     ),
   ]);
-  const hidden = new Set((sections ?? []).map((row) => row.id));
+  const hidden = new Set(sections.map((row) => row.id));
 
   const nodes = new Map<string, TreeNode>();
-  for (const row of data ?? []) {
+  for (const row of data) {
     if (hidden.has(row.id)) continue;
     nodes.set(row.id, {
       id: row.id,
@@ -70,7 +86,7 @@ export async function getWorldTree(worldId: string, viewAs?: string | null): Pro
     });
   }
   const roots: TreeNode[] = [];
-  for (const node of nodes.values()) {
+  for (const node of [...nodes.values()].sort(byPosition)) {
     const parent = node.parentId ? nodes.get(node.parentId) : undefined;
     if (parent) parent.children.push(node);
     else roots.push(node);
