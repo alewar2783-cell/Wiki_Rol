@@ -15,6 +15,9 @@ import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
 import { es } from "@/i18n/es";
 import type { EffectRecipe } from "@/lib/sheets/effects-recipe";
 import type { EffectOutcome } from "@/server/actions/effects";
+import type { ResourceDisplay } from "@/lib/sheets/definition";
+import { type FieldArrange, FieldArrangeTools } from "./arrange-tools";
+import { MAX_PIPS, ResourcePips } from "./resource-pips";
 import { type Breakdown, type EffectTarget, effectNumberText } from "@/lib/sheets/effects";
 import { atLeastZero } from "@/lib/sheets/inventory";
 import { parseShortcuts, shortcutText } from "@/lib/sheets/layout-prefs";
@@ -28,7 +31,7 @@ import type { EditableLine, EffectLineInput } from "./effects/effect-lines-model
 import { EffectMark } from "./effects/effect-mark";
 import { SheetStatusEffects, templateEffectsOf } from "./effects/status-effects";
 import { NegativeMark } from "./abilities/negative-mark";
-import { BarSettings, ColorDots } from "./bar-settings";
+import { BarSettings, ColorDots, DisplayPicker } from "./bar-settings";
 import { barColorOf, barColorVar } from "@/lib/sheets/resource-colors";
 import { DiamondFillIcon } from "@/components/icons/diamond-fill";
 import { FlameFillIcon } from "@/components/icons/flame-fill";
@@ -57,6 +60,8 @@ export type FieldActions = {
   onUpdate: (fieldId: string, label: string, formula: string | undefined) => void;
   /** Cambia el nombre y cómo se ve (color, barra o contador) de una barra o de una moneda. */
   onConfigure: (fieldId: string, label: string, config: SheetField["config"]) => void;
+  /** Cómo se ve un recurso para quien mira (barra, puntitos…); sin esto no se puede elegir. */
+  onLook?: (fieldId: string, display: ResourceDisplay) => void;
 };
 
 const numberText = (value: unknown) =>
@@ -245,8 +250,6 @@ function RollButton({ label, formula }: { label: string; formula: string }) {
     </button>
   );
 }
-
-const MAX_PIPS = 40;
 
 const RESOURCE_ICONS: readonly [RegExp, IconComponent][] = [
   [/^(vida|hp|pv|salud)/, HeartFillIcon],
@@ -465,6 +468,22 @@ function ResourceControl({
     setOpen(!open);
     setSettings(false);
   };
+  // Un espacio por nivel va en una sola fila: nombre, puestos y número
+  const inRow =
+    typeof field.config.level === "number" &&
+    (way === "pips" || way === "boxes") &&
+    limit <= MAX_PIPS;
+  const pips = (way === "pips" || way === "boxes") && (
+    <ResourcePips
+      label={field.label}
+      shape={way}
+      current={current}
+      limit={limit}
+      color={color}
+      disabled={!canEdit}
+      onChange={(value) => actions.onChange(field.id, { current: value })}
+    />
+  );
   const name = (
     <>
       <ResourceIcon fieldKey={field.key} color={color} />
@@ -473,7 +492,7 @@ function ResourceControl({
   );
   return (
     <div className="flex w-full flex-col gap-1.5">
-      <div className="flex items-center justify-between gap-2">
+      <div className={`flex items-center justify-between gap-2 ${inRow ? "flex-wrap" : ""}`}>
         {canEdit ? (
           <button
             type="button"
@@ -492,6 +511,7 @@ function ResourceControl({
         ) : (
           <span className="flex min-w-0 items-center gap-1.5 text-sm font-semibold">{name}</span>
         )}
+        {inRow && <div className="min-w-0 flex-1">{pips}</div>}
         {canEdit ? (
           <span className="flex items-baseline gap-0.5 tabular-nums">
             <NumberBox
@@ -557,29 +577,9 @@ function ResourceControl({
           )}
         </div>
       )}
-      {way === "pips" && limit > 0 && (
-        <div className="flex flex-wrap gap-1">
-          {Array.from({ length: Math.min(limit, MAX_PIPS) }, (_, index) => {
-            const on = index < (current ?? 0);
-            return (
-              <button
-                key={index}
-                type="button"
-                role="checkbox"
-                aria-checked={on}
-                aria-label={es.sheets.pip(field.label, index + 1)}
-                disabled={!canEdit}
-                onClick={() =>
-                  actions.onChange(field.id, {
-                    current: on && index + 1 === current ? index : index + 1,
-                  })
-                }
-                className="border-wiki-border bg-wiki-bg size-4 rounded-full border"
-                style={on ? { background: color } : undefined}
-              />
-            );
-          })}
-        </div>
+      {(way === "pips" || way === "boxes") && limit > 0 && !inRow && pips}
+      {canEdit && open && actions.onLook && (
+        <DisplayPicker value={way} onChange={(display) => actions.onLook?.(field.id, display)} />
       )}
       {canEdit && open && (
         <ResourceDelta
@@ -637,12 +637,15 @@ export function FieldTools({
   canManage,
   actions,
   statusEffects,
+  arrange = null,
 }: {
   field: SheetField;
   isGm: boolean;
   canManage: boolean;
   actions: FieldActions;
   statusEffects: StatusEffectsProps | null;
+  /** Al acomodar la ficha: subir, bajar, sacar de la vista, mover y cambiar el tipo. */
+  arrange?: FieldArrange | null;
 }) {
   const [label, setLabel] = useState(field.label);
   const [formula, setFormula] = useState(field.formula ?? "");
@@ -723,6 +726,7 @@ export function FieldTools({
             {field.isHidden ? es.sheets.show(field.label) : es.sheets.hide(field.label)}
           </button>
         )}
+        {arrange && <FieldArrangeTools field={field} arrange={arrange} />}
         {canManage && (
           <button
             type="button"
@@ -753,6 +757,7 @@ export function SheetFieldView({
   layoutId = null,
   stacked = false,
   showTools = true,
+  arrange = null,
 }: {
   field: SheetField;
   display: FieldDisplay;
@@ -777,6 +782,8 @@ export function SheetFieldView({
   stacked?: boolean | "below";
   /** Los ajustes del campo (nombre, fórmula, ocultar) al acomodar la ficha; los de un dato propio, siempre. */
   showTools?: boolean;
+  /** Los controles de acomodo (solo con «Editar»). */
+  arrange?: FieldArrange | null;
 }) {
   const invalid = () => actions.onError(field.id, es.sheets.errors.invalid);
   // El dueño cambia lo propio; lo del molde, solo el GM
@@ -784,13 +791,16 @@ export function SheetFieldView({
   // Los efectos de un estado también los suma el dueño, aunque el estado sea del molde
   const tools =
     canEdit &&
-    (showTools ? canManage || isGm || statusEffects : canManage && field.origin === "player") ? (
+    (showTools
+      ? canManage || isGm || statusEffects || arrange
+      : canManage && field.origin === "player") ? (
       <FieldTools
         field={field}
         isGm={isGm}
         canManage={canManage}
         actions={actions}
         statusEffects={statusEffects}
+        arrange={showTools ? arrange : null}
       />
     ) : null;
 
