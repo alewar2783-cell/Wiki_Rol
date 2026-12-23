@@ -4,7 +4,7 @@
 -- Nivel, Tipo, Hábitat, "Debilidad CANARIO" (columna oculta), Aparece en (relación) y Guarida
 -- (relación de una sola página). La celda Nivel del Dragón está oculta.
 begin;
-select plan(18);
+select plan(24);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('11111111-1111-1111-1111-111111111111', 'gm@test.local', '{"full_name": "GM"}'),
@@ -149,9 +149,23 @@ select lives_ok($$
   update public.collections set default_template_id = (select id from public.templates where name = 'Criatura')
   where id = 'c0000000-0000-0000-0000-000000000001'
 $$, 'El GM elige la plantilla por defecto de una colección');
+select is(public.get_default_template_id('c0000000-0000-0000-0000-000000000001'),
+  (select id from public.templates where name = 'Criatura'), 'y la lee');
 
 select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
 select is((select count(*)::int from public.templates), 0, 'Un jugador no ve las plantillas');
+select is((select count(*)::int from public.collections where id = 'c0000000-0000-0000-0000-000000000001'), 1,
+  'Un jugador ve la colección');
+select throws_ok($$ select default_template_id from public.collections $$, '42501', null,
+  'pero no puede leer cuál es su plantilla habitual');
+select throws_ok($$ select id from public.collections where default_template_id is not null $$, '42501', null,
+  'ni preguntar si tiene una');
+select is(public.get_default_template_id('c0000000-0000-0000-0000-000000000001'), null,
+  'La función le responde lo mismo que si no tuviera');
+update public.collections set default_template_id = null where id = 'c0000000-0000-0000-0000-000000000001';
+select pg_temp.act_as('11111111-1111-1111-1111-111111111111');
+select isnt(public.get_default_template_id('c0000000-0000-0000-0000-000000000001'), null, 'Tampoco puede cambiarla');
+select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
 select throws_ok($$ select public.save_page_as_template('b0000000-0000-0000-0000-000000000010', 'Mía') $$,
   '42501', null, 'Un jugador no guarda plantillas');
 select throws_ok($$

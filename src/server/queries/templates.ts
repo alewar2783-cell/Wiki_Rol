@@ -90,10 +90,9 @@ export async function getTemplateDraft(
 /** La plantilla por defecto de las entradas nuevas de una colección (TPL-04), si tiene. */
 export async function getDefaultTemplateId(collectionId: string): Promise<string | null> {
   const supabase = await createSupabaseServerClient();
-  const { data } = await supabase
-    .from("collections")
-    .select("default_template_id")
-    .eq("id", collectionId)
-    .maybeSingle();
-  return data?.default_template_id ?? null;
+  // Por una función de la base (solo GM): la columna no se lee desde afuera
+  const { data } = await supabase.rpc("get_default_template_id", {
+    p_collection_id: collectionId,
+  });
+  return data ?? null;
 }

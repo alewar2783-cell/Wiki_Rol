@@ -3569,6 +3569,9 @@ isOneToOne: false
 "get_collection_entries":
 { Args: { "p_as_participation"?: string,"p_collection_id": string }; Returns: Json
                            },
+"get_default_template_id":
+{ Args: { "p_collection_id": string }; Returns: string
+                           },
 "get_graph":
 { Args: { "p_as_participation"?: string,"p_center_page_id"?: string,"p_collection_ids"?: (string)[],"p_hops"?: number,"p_include_orphans"?: boolean,"p_world_id": string }; Returns: Json
                            },
