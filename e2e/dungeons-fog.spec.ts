@@ -220,6 +220,8 @@ test("Pincel: el GM muestra y tapa zonas (también sobre una sala revelada), des
   test.setTimeout(240_000);
   const name = `Pincel e2e ${Date.now().toString(36)}`;
   const gm = await person(browser, GM);
+  // Plano entero a la vista: en una pantalla baja la cápsula tapa las últimas filas hasta que se desplaza
+  await gm.setViewportSize({ width: 1280, height: 1000 });
   const settled = trackWrites(gm);
   // «Borrar pincel» pregunta con un diálogo del navegador: se contesta según `accept`
   const dialogs: string[] = [];

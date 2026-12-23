@@ -58,8 +58,12 @@ export async function openDice(page: Page) {
   const dock = page.getByRole("complementary", { name: "Dados", exact: true });
   const opener = page.getByRole("button", { name: "Dados", exact: true });
   await dock.or(opener).first().waitFor();
-  if (!(await dock.isVisible())) await opener.filter({ visible: true }).first().click();
-  await expect(dock).toBeVisible();
+  // Una tirada también los abre sola, y puede ganarle a este clic: se reintenta
+  await expect(async () => {
+    if (!(await dock.isVisible()))
+      await opener.filter({ visible: true }).first().click({ timeout: 2_000 });
+    await expect(dock).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
   return dock;
 }
 

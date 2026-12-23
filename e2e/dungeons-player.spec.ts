@@ -229,6 +229,8 @@ test("Vista de jugador: el GM revela una sala, pinta y mueve una ficha, y Ana lo
     },
   };
   const gm = await person(browser, GM);
+  // Plano entero a la vista: en una pantalla baja la cápsula tapa las últimas filas hasta que se desplaza
+  await gm.setViewportSize({ width: 1280, height: 1000 });
   const ana = await person(browser, "ana@wiki.local");
   const settled = trackWrites(gm);
   // Lo que Ana no recibe NUNCA (ni en la pantalla ni en una respuesta): descripciones y notas del GM de las dos salas

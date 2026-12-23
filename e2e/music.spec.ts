@@ -82,7 +82,7 @@ test("escenas, mezcla y biblioteca, y la música sigue al cambiar de pantalla", 
 
   // Cambiar de pantalla no la corta, y desde la barra se vuelve
   await page.evaluate(() => Object.assign(window, { sameDocument: true }));
-  await page.getByText("Inicio del mundo", { exact: true }).filter({ visible: true }).click();
+  await page.getByRole("button", { name: "Inicio del mundo", exact: true }).click();
   await expect(page).not.toHaveURL(/musica/);
   await expect(bar(page)).toContainText("Mercado inventado");
   await bar(page).getByRole("button", { name: "Pausar la música" }).click();
