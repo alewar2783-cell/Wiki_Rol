@@ -1,6 +1,6 @@
 # Enlaces lindos (T11): plan
 
-**Estado:** pedido por el dueño el 2026-12-23. Es una propuesta: no hay código escrito y falta decidir quién lo programa (seguramente Tamara).
+**Estado:** pedido y aprobado por el dueño el 2026-12-23, con las tres recomendaciones del final. No hay código escrito y falta acordar quién lo programa (seguramente Tamara).
 
 **Qué se logra:** que la dirección de una ficha o de una página se pueda leer, sin códigos largos, y que en una partida no haya dos personajes de jugador con el mismo nombre.
 
@@ -51,7 +51,7 @@ Primero se prueba si es el código y después si es un nombre. Un título hecho 
 
 **Terminado cuando** pgTAP muestra que un jugador recibe la misma respuesta por algo oculto y por algo que no existe, y que la regla del nombre no delata personajes ocultos; y un e2e abre una ficha y una página por su dirección linda, por la vieja, y en un panel al lado.
 
-## Qué tiene que decidir el dueño
+## Qué decidió el dueño (2026-12-23: las tres recomendaciones)
 
 | Nº | Decisión | Recomendación |
 |---|---|---|
