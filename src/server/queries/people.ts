@@ -11,6 +11,7 @@ import {
   type SheetEntry,
   sheetLife,
 } from "@/lib/people/people";
+import { sheetPath } from "@/lib/sheet-path";
 import { getImageUrls } from "@/server/queries/assets";
 import { getWorldTree, type TreeNode } from "@/server/queries/pages";
 import { getPlaythroughScope, scopeTree } from "@/server/queries/playthrough-scope";
@@ -59,7 +60,7 @@ export async function getPeople(
       person: {
         id: item.sheetId,
         name: sheet.character.name,
-        href: `/w/${world.slug}/fichas/${item.sheetId}`,
+        href: sheetPath(world.slug, item.sheetId),
         note: [player, sheetClass(sheet)].filter(Boolean).join(" · "),
         image: (portrait && portraits[portrait]?.thumbUrl) || null,
         // La barra de vida es de quien lo juega y del GM

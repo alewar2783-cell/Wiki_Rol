@@ -447,7 +447,7 @@ test("escritorio: el ratón muestra la vista previa, el clic abre la página y �
 
   // El clic abre la página
   await page.mouse.click(first.box.x + first.x, first.box.y + first.y);
-  await page.waitForURL(/\/p\/.*00000102$/);
+  await page.waitForURL(/\/p\/(puerto-niebla|.*00000102)$/);
   await expect(page.locator("h1").filter({ visible: true })).toHaveText("Puerto Niebla");
 
   // «Atrás»: el lienzo vuelve a estar listo y a responder (Next deja la pantalla oculta, no la recarga)
@@ -488,7 +488,7 @@ test("móvil: tocar un nodo abre la tarjeta con «Abrir página» y NO navega; e
   await expect(phone).toHaveURL(new RegExp(`/grafo\\?foco=${VESNA}$`)); // el toque no navegó
 
   await card.getByRole("link", { name: "Abrir página", exact: true }).tap();
-  await phone.waitForURL(/\/p\/.*00000102$/);
+  await phone.waitForURL(/\/p\/(puerto-niebla|.*00000102)$/);
   await expect(phone.locator("h1").filter({ visible: true })).toHaveText("Puerto Niebla");
 
   expect(await leaks()).toEqual([]);

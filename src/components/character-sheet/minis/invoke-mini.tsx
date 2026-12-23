@@ -4,6 +4,7 @@ import { useRouter } from "@/components/panels/panel-context";
 import { useState, useTransition } from "react";
 import { es } from "@/i18n/es";
 import type { WorldMini } from "@/lib/sheets/minis";
+import { sheetPath } from "@/lib/sheet-path";
 import { takeWorldMini } from "@/server/actions/minis";
 
 const button =
@@ -40,7 +41,7 @@ export function InvokeButton({
             modelId: model.id,
             ...(ownerParticipationId ? { ownerParticipationId } : {}),
           });
-          if (outcome.ok && outcome.id) router.push(`/w/${worldSlug}/fichas/${outcome.id}`);
+          if (outcome.ok && outcome.id) router.push(sheetPath(worldSlug, outcome.id));
           else if (!outcome.ok) onError(outcome.error);
         });
       }}

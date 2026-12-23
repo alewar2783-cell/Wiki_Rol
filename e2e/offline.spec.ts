@@ -166,6 +166,10 @@ test("Leer sin internet: guarda lo visitado, no lo oculto, y no deja nada al cer
 
   // Modo avión: la página pedida se abre directo, como texto, y desde la lista se abren las demás
   await ana.context().setOffline(true);
+  // Por la dirección linda, la que muestra la barra (T11), y por la que lleva el código
+  await ana.goto("/w/eldoria/p/capitana-vesna");
+  await expect(ana.getByRole("heading", { name: "Capitana Vesna", level: 1 })).toBeVisible();
+  await expect(ana).toHaveTitle("Capitana Vesna · Sin conexión");
   await ana.goto(`/w/eldoria/p/${lamp}`);
   await expect(ana.getByRole("heading", { name: LAMP, level: 1 })).toBeVisible();
   await expect(ana.getByText(`Luz verde ${HTML}`)).toBeVisible();

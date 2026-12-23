@@ -76,7 +76,7 @@ async function expectStillOpen(page: Page) {
     .getByRole("button", { name: "Conexiones" });
   await page.waitForLoadState("networkidle");
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
-  await expect(page).toHaveURL(/\/p\/aldric-iii-00000106$/);
+  await expect(page).toHaveURL(/\/p\/aldric-iii(-00000106)?$/);
 }
 
 /** Aldric III no tiene ninguna conexión que Lyra vea: el panel no se dibuja, igual que en una página que no tiene ninguna. */

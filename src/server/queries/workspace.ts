@@ -4,6 +4,7 @@ import { extractFolder, extractNodes } from "@/lib/panels/diaries";
 import { pageHref } from "@/lib/page-path";
 import type { Card, CardGroup, Section } from "@/lib/panels/cards";
 import { type PlaythroughScope, playthroughInScope } from "@/lib/scope/playthrough-scope";
+import { sheetPath } from "@/lib/sheet-path";
 import { listPlayerDungeons } from "@/server/queries/dungeon-player";
 import { listDungeons } from "@/server/queries/dungeons";
 import { getMapList } from "@/server/queries/maps";
@@ -152,7 +153,7 @@ export async function getWorkspaceCards({
       : allSheets
   ).filter((sheet) => !sheet.playthroughId || playthroughInScope(scope, sheet.playthroughId));
   const sheetCard = (sheet: SheetRow): Card => ({
-    href: `${root}/fichas/${sheet.id}`,
+    href: sheetPath(world.slug, sheet.id),
     title: sheet.character,
     kind: "sheet",
     note: sheet.playthrough,

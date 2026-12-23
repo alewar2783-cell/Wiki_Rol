@@ -182,6 +182,8 @@ export function WorkspaceProvider({
         const wanted = atHome || !canSitBeside(route) ? 0 : (at ?? before.active);
         const result = openPanel(before, current, route.href, wanted, same);
         go = result.go;
+        // Una dirección linda sigue enseguida en la del código: esa es la que se recuerda
+        if (route.named) return result.state;
         return addRecent(result.state, route.href, Date.now(), same);
       });
       if (go) router.push(go);
@@ -264,7 +266,7 @@ export function WorkspaceProvider({
   // Lo que se abre por un enlace cualquiera también cuenta como reciente; en el inicio no queda nada abierto al lado
   useEffect(() => {
     const route = parsePanelHref(worldSlug, main);
-    if (!route) return;
+    if (!route || route.named) return;
     update((before) => {
       if (route.kind === "home") {
         return before.side.length || before.active || before.currentTab

@@ -8,6 +8,7 @@ import CalendarPage from "@/app/w/[worldSlug]/calendario/page";
 import CatalogPage from "@/app/w/[worldSlug]/catalogo/page";
 import WikiHomePage from "@/app/w/[worldSlug]/wiki/page";
 import JournalPage from "@/app/w/[worldSlug]/diario/page";
+import SheetAddressPage from "@/app/w/[worldSlug]/fichas/[sheetId]/[characterName]/page";
 import SheetPage from "@/app/w/[worldSlug]/fichas/[sheetId]/page";
 import SheetsPage from "@/app/w/[worldSlug]/fichas/page";
 import GraphPage from "@/app/w/[worldSlug]/grafo/page";
@@ -22,6 +23,7 @@ import RoulettePage from "@/app/w/[worldSlug]/ruleta/page";
 import DungeonPage from "@/app/w/[worldSlug]/mazmorras/[dungeonId]/page";
 import DungeonsPage from "@/app/w/[worldSlug]/mazmorras/page";
 import QuestsPage from "@/app/w/[worldSlug]/misiones/page";
+import PageAddressPage from "@/app/w/[worldSlug]/p/[pageId]/[title]/page";
 import WikiPage from "@/app/w/[worldSlug]/p/[pageId]/page";
 import TrashPage from "@/app/w/[worldSlug]/papelera/page";
 import SessionPage from "@/app/w/[worldSlug]/sesiones/[sessionId]/page";
@@ -42,8 +44,16 @@ export function panelElement(worldSlug: string, route: PanelRoute): ReactNode {
     case "home":
       return null;
     case "page":
-      return <WikiPage {...withParams({ pageId: id })} />;
+      if (route.named?.length === 2) {
+        const [pageId, title] = route.named;
+        return <PageAddressPage {...withParams({ pageId, title })} />;
+      }
+      return <WikiPage {...withParams({ pageId: route.named?.[0] ?? id })} />;
     case "sheet":
+      if (route.named?.length === 2) {
+        const [sheetId, characterName] = route.named;
+        return <SheetAddressPage {...withParams({ sheetId, characterName })} />;
+      }
       return <SheetPage {...withParams({ sheetId: id })} />;
     case "sheets":
       return <SheetsPage {...world} />;
