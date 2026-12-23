@@ -2,12 +2,21 @@
 
 import { IdentificationCardIcon } from "@/components/icons/identification-card";
 import { ImagesIcon } from "@/components/icons/images";
+import { PlusIcon } from "@/components/icons/plus";
+import { useState } from "react";
 import { es } from "@/i18n/es";
+import { isBodyFact } from "@/lib/sheets/stat-groups";
 import type { SheetField, SheetModule } from "@/lib/sheets/variables";
 import { AddFieldForm } from "./add-field-form";
 import { sheetCard } from "./look";
 import { FoldSection } from "./fold-section";
-import { fieldRenderer, isShortFact, type ModuleContext, SheetModuleView } from "./sheet-module";
+import {
+  fieldRenderer,
+  isArranging,
+  isShortFact,
+  type ModuleContext,
+  SheetModuleView,
+} from "./sheet-module";
 
 // La pestaña Información, como en el diseño aprobado: los datos cortos en tarjetas, la galería
 // «Aspecto» (las imágenes de las notas) con la descripción al lado, y lo largo en secciones.
@@ -38,20 +47,29 @@ export function InfoTab({
   /** El nombre del personaje. */
   name: string;
 }) {
+  const t = es.sheets.info;
   // Un módulo al que se le eligió otra forma («barras», «lista») se dibuja entero y aparte
   const reshaped = (module: SheetModule) => {
     const view = context.arrangement?.data.modules[module.id]?.view;
     return view !== undefined && view !== "cards";
   };
   const usual = modules.filter((module) => !reshaped(module));
-  // Los datos cortos, una tarjeta por módulo y un renglón por dato
-  const groups = usual.map((module) => {
+  // Los datos cortos en tarjetas, un renglón por dato: «Cuerpo» y, por módulo, lo demás («Carácter»)
+  const groups = usual.flatMap((module) => {
     const fields = fieldsOf(module.id);
     const row = fieldRenderer(module, fields, context, sheetId);
-    return {
-      module,
-      rows: fields.filter(isShortFact).map((field) => ({ id: field.id, view: row(field) })),
-    };
+    const rowsOf = (list: SheetField[]) =>
+      list.map((field) => ({ id: field.id, view: row(field) }));
+    const short = fields.filter(isShortFact);
+    const body = short.filter(isBodyFact);
+    const rest = short.filter((field) => !isBodyFact(field));
+    const label = module.key === "trasfondo" ? t.character : module.label;
+    const parts = [
+      { key: `${module.id}:body`, module, label: t.body, rows: rowsOf(body) },
+      { key: module.id, module, label, rows: rowsOf(rest) },
+    ];
+    // Sin nada corto queda una sola, que es donde se agrega el primer dato
+    return short.length === 0 ? parts.slice(1) : parts.filter((part) => part.rows.length > 0);
   });
   const withRows = groups.filter((group) => group.rows.length > 0);
   // Sin ningún dato corto, quien edita igual ve dónde agregar el primero (altura, edad…)
@@ -59,10 +77,22 @@ export function InfoTab({
   const looksModule = usual.find((module) =>
     fieldsOf(module.id).some((field) => field.key === LOOKS_KEY && !isShortFact(field)),
   );
-  const looks = looksModule
+  const looksField = looksModule
     ? fieldsOf(looksModule.id).find((field) => field.key === LOOKS_KEY)
     : undefined;
   const [first, ...rest] = gallery;
+  // Lo que no se escribió no ocupa lugar: queda un botón al pie para quien lo puede completar
+  const [writing, setWriting] = useState<readonly string[]>([]);
+  const arranging = isArranging(context);
+  const isBlank = (field: SheetField) =>
+    !arranging &&
+    !writing.includes(field.id) &&
+    field.kind === "text" &&
+    !(typeof field.value.text === "string" && field.value.text.trim());
+  const blank = context.canEdit
+    ? usual.flatMap((module) => fieldsOf(module.id).filter(isBlank))
+    : [];
+  const looks = looksField && !isBlank(looksField) ? looksField : undefined;
   return (
     <div className="flex flex-col gap-[22px]">
       {facts.length > 0 && (
@@ -73,15 +103,16 @@ export function InfoTab({
           icon={<IdentificationCardIcon size={20} aria-hidden />}
         >
           <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-2.5">
-            {facts.map(({ module, rows }) => (
-              <div key={module.id} className={`${sheetCard} px-3 py-2`}>
-                <h3 className="t-label mb-1">{module.label}</h3>
+            {facts.map(({ key, module, label, rows }, index) => (
+              <div key={key} className={`${sheetCard} px-3 py-2`}>
+                <h3 className="t-label mb-1">{label}</h3>
                 <div className={factRows}>
                   {rows.map(({ id, view }) => (
                     <div key={id}>{view}</div>
                   ))}
                 </div>
-                {context.canEdit && (
+                {/* Una vez por módulo, en su última tarjeta */}
+                {context.canEdit && facts[index + 1]?.module !== module && (
                   <div className="mt-1.5">
                     <AddFieldForm
                       moduleLabel={module.label}
@@ -141,10 +172,12 @@ export function InfoTab({
             />
           );
         }
-        const long = fieldsOf(module.id).filter((field) => !isShortFact(field) && field !== looks);
+        const long = fieldsOf(module.id).filter(
+          (field) => !isShortFact(field) && field !== looks && !isBlank(field),
+        );
         // «Agregar dato» va una sola vez por módulo: en su tarjeta de datos cortos, si la tiene
         const inFacts = facts.some((group) => group.module.id === module.id);
-        if (long.length === 0 && (inFacts || !context.canEdit)) return null;
+        if (long.length === 0 && (inFacts || !arranging)) return null;
         return (
           <SheetModuleView
             key={module.id}
@@ -157,6 +190,23 @@ export function InfoTab({
           />
         );
       })}
+      {blank.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-wiki-muted text-[13.5px]">{t.missing}</span>
+          {blank.map((field) => (
+            <button
+              key={field.id}
+              type="button"
+              aria-label={t.write(field.label)}
+              onClick={() => setWriting([...writing, field.id])}
+              className="border-wiki-glass-line-strong text-wiki-muted hover:text-wiki-text hover:border-wiki-focus inline-flex h-7 items-center gap-1.5 rounded-full border border-dashed px-2.5 text-xs font-bold pointer-coarse:h-11 pointer-coarse:px-3.5"
+            >
+              <PlusIcon size={13} aria-hidden />
+              {field.label}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

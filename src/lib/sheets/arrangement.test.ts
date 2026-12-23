@@ -51,12 +51,14 @@ describe("readArrangement", () => {
         fields: { vida: { display: "pips", module: 3 }, mana: 7 },
         moduleOrder: ["b", 4],
         fieldOrder: {},
+        starredReminders: ["pagar la posada", 3],
       }),
     ).toEqual({
       modules: { b: { view: "list" } },
       fields: { vida: { display: "pips" } },
       moduleOrder: ["b"],
       fieldOrder: [],
+      starredReminders: ["pagar la posada"],
     });
   });
 });
@@ -70,8 +72,21 @@ describe("applyArrangement", () => {
     expect(view.hiddenFields).toEqual([]);
   });
 
+  it("una barra cargada en Información se ve con los recursos, si hay dónde", () => {
+    const info = box("info", { group: "trasfondo" });
+    const armor = field("armadura", "info", { kind: "resource" });
+    const life = field("vida", "a", { kind: "resource" });
+    const view = applyArrangement([box("a"), info], [life, armor], EMPTY_ARRANGEMENT);
+    expect(view.fieldsOf("a").map((one) => one.id)).toEqual(["vida", "armadura"]);
+    expect(view.fieldsOf("info")).toEqual([]);
+    // Un compañero que no ve los recursos la sigue viendo en su lugar
+    const alone = applyArrangement([info], [armor], EMPTY_ARRANGEMENT);
+    expect(alone.fieldsOf("info")).toEqual([armor]);
+  });
+
   it("cambia la forma, el nombre, el orden y saca de la vista", () => {
     const view = applyArrangement(modules, fields, {
+      ...EMPTY_ARRANGEMENT,
       modules: { a: { label: "Mis cosas" }, b: { hidden: true } },
       fields: { vida: { display: "pips" }, mana: { hidden: true } },
       moduleOrder: ["b", "a"],

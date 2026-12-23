@@ -13,6 +13,8 @@ describe("las pantallas de los apartados", () => {
   it("al entrar directo a algo, la barra marca su apartado", () => {
     expect(startSection("x", "/w/x/fichas/1")).toBe("people");
     expect(startSection("x", "/w/x/linea?vista=todas")).toBe("world");
+    expect(startSection("x", "/w/x/bestiario")).toBe("world");
+    expect(startSection("x", "/w/x/tableros/1")).toBe("world");
     expect(startSection("x", "/w/x/mazmorras/1")).toBe("dungeons");
     expect(startSection("x", "/w/x")).toBe("wiki");
     expect(startSection("x", "/panel")).toBe("wiki");

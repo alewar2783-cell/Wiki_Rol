@@ -398,10 +398,15 @@ export async function center(locator: Locator) {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
-/** En la ficha nueva los recursos, estados y atributos viven en «Ahora en juego»: lo abre si está cerrado. */
+/**
+ * Los recursos y estados viven en «Ahora en juego»: con lugar es una columna abierta; en una ficha angosta es un botón, y se
+ * abre si está cerrado.
+ */
 export async function openNow(page: Page) {
   const button = page.getByRole("button", { name: /^Ahora en juego/ }).filter({ visible: true });
-  await button.first().waitFor();
+  const column = page.getByRole("complementary", { name: "Ahora en juego", exact: true });
+  await button.or(column).filter({ visible: true }).first().waitFor();
+  if ((await button.count()) === 0) return;
   if ((await button.first().getAttribute("aria-expanded")) === "false")
     await button.first().click();
 }

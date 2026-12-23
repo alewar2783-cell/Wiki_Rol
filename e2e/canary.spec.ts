@@ -621,6 +621,8 @@ test("Ana usa su ficha y Bruno lo ve en directo; el GM crea la ficha de Tork", a
   const sheetPage = await sheetHref(ana, "Lyra");
 
   // Bruno mira la ficha de Lyra (sus "Recursos" son públicos), pero no puede tocarla
+  // (en una ventana angosta: ahí «Ahora en juego» es un botón con el resumen)
+  await bruno.setViewportSize({ width: 800, height: 800 });
   await bruno.goto(sheetPage);
   await openNow(bruno);
   // (el resumen de «Ahora en juego» muestra la vida aunque el panel se pliegue al refrescar en directo)

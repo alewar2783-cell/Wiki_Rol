@@ -48,7 +48,10 @@ export function SheetHud({
   arranging,
   onArrange,
   compactHead = false,
+  playthroughName = null,
 }: {
+  /** La partida del personaje, al lado del nombre. */
+  playthroughName?: string | null;
   worldSlug: string;
   sheet: SheetView;
   portrait: ImageInfo | null;
@@ -259,6 +262,14 @@ export function SheetHud({
               {sheet.kind === "character"
                 ? es.sheets.hero.player
                 : (sheet.mini?.templateName ?? es.sheets.hero.mini)}
+              {playthroughName && (
+                <span
+                  title={es.sheets.hero.playthrough}
+                  className="border-wiki-glass-line bg-wiki-control rounded-full border px-2 py-px text-xs font-semibold"
+                >
+                  {playthroughName}
+                </span>
+              )}
               {sheet.mini && (
                 <span
                   data-testid="mini-subtitle"
@@ -435,6 +446,16 @@ export function SheetHud({
                     worldSlug={worldSlug}
                     sheetId={sheet.id}
                     canEdit={context.canEdit}
+                    starred={context.arrangement?.data.starredReminders}
+                    onStarred={
+                      context.arrangement && context.canEdit
+                        ? (starredReminders) =>
+                            context.arrangement?.change((current) => ({
+                              ...current,
+                              starredReminders,
+                            }))
+                        : null
+                    }
                     {...fold("side:reminders")}
                   />
                 )}

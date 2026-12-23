@@ -34,6 +34,10 @@ const HOME_OF: Partial<Record<PanelKind, SectionId>> = {
   graph: "world",
   catalog: "world",
   simulator: "world",
+  combat: "world",
+  music: "world",
+  roulette: "world",
+  bestiary: "world",
   dungeon: "dungeons",
   request: "requests",
 };
@@ -41,8 +45,17 @@ const HOME_OF: Partial<Record<PanelKind, SectionId>> = {
 /** Con qué apartado se arranca al entrar directo a una dirección. */
 export function startSection(worldSlug: string, href: string): SectionId {
   const kind = parsePanelHref(worldSlug, href)?.kind;
+  if (!kind && isBoards(worldSlug, href)) return "world";
   return screenSection(worldSlug, href) ?? (kind && HOME_OF[kind]) ?? "wiki";
 }
+
+/** Los tableros no se abren en paneles (por eso no tienen `PanelKind`), pero son de «Mundo». */
+const isBoards = (worldSlug: string, href: string) =>
+  /^\/tableros(\/|\?|#|$)/.test(href.replace(`/w/${worldSlug}`, ""));
+
+/** ¿Es una ficha? Ahí la lista y los dados arrancan achicados. */
+export const isSheet = (worldSlug: string, href: string) =>
+  parsePanelHref(worldSlug, href)?.kind === "sheet";
 
 /**
  * ¿Se puede restaurar esta ventana al volver al apartado `id`? La pantalla de otro apartado no: pondría en la barra el

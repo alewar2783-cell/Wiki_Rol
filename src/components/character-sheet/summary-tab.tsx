@@ -5,7 +5,6 @@ import { BookOpenTextIcon } from "@/components/icons/book-open-text";
 import { ChartBarIcon } from "@/components/icons/chart-bar";
 import { IdentificationCardIcon } from "@/components/icons/identification-card";
 import { LightningIcon } from "@/components/icons/lightning";
-import { ListBulletsIcon } from "@/components/icons/list-bullets";
 import { NotePencilIcon } from "@/components/icons/note-pencil";
 import { SquaresFourIcon } from "@/components/icons/squares-four";
 import { SparkleIcon } from "@/components/icons/sparkle";
@@ -16,12 +15,12 @@ import { es } from "@/i18n/es";
 import type { IconComponent } from "@/components/icons/icon";
 import { equipmentRows, shortText } from "@/lib/sheets/equipment";
 import { openItemHref, type SheetItem } from "@/lib/sheets/inventory";
-import type { NoteAbility } from "@/lib/sheets/note-abilities";
-import type { SheetTabKey } from "@/lib/sheets/tabs";
+import { isCustomTab, type SheetTabKey } from "@/lib/sheets/tabs";
 import { FoldCard } from "./fold-card";
 import { sheetCard } from "./look";
 import { FoldSection, Segmented } from "./fold-section";
 import type { GalleryImage } from "./info-tab";
+import { QuickNotesCard, type QuickNote } from "./quick-notes";
 import type { ModuleContext } from "./sheet-module";
 import { showSheetTab } from "./sheet-tabs";
 import { useSheetLayout } from "./use-sheet-layout";
@@ -131,7 +130,7 @@ export function SheetSummary({
   equipped,
   context,
   slotLabels,
-  noteAbilities,
+  quick,
 }: {
   sheetId: string;
   sections: SummarySection[];
@@ -141,8 +140,8 @@ export function SheetSummary({
   context: ModuleContext;
   /** El nombre de cada espacio, por clave. */
   slotLabels: Record<string, string>;
-  /** Las habilidades que llegaron como notas: su primer renglón va en las notas rápidas. */
-  noteAbilities: NoteAbility[];
+  /** El primer renglón de cada habilidad. */
+  quick: QuickNote[];
 }) {
   const t = es.sheets.summary;
   const layout = useSheetLayout(sheetId);
@@ -152,7 +151,7 @@ export function SheetSummary({
   const cards: ReactNode[] = sections.map(({ tab, label, note }) => (
     <button key={tab} type="button" onClick={() => showSheetTab(sheetId, tab)} className={card}>
       <SectionCard
-        icon={SECTION_ICONS[tab] ?? NotePencilIcon}
+        icon={SECTION_ICONS[tab] ?? (isCustomTab(tab) ? SquaresFourIcon : NotePencilIcon)}
         label={label}
         note={note}
         tint={SECTION_TINT[tab] ?? "var(--wiki-link)"}
@@ -163,7 +162,6 @@ export function SheetSummary({
   ));
   const allRows = context.effects ? equipmentRows(equipped, context.liveLines) : [];
   const rows = allGear ? allRows : allRows.slice(0, QUICK_GEAR);
-  const quick = noteAbilities.filter((ability) => ability.lines.length > 0).slice(0, 12);
   return (
     <div className="flex flex-col gap-[22px]">
       <FoldSection
@@ -271,41 +269,21 @@ export function SheetSummary({
               )}
             </FoldCard>
           )}
-          {quick.length > 0 && (
-            <FoldCard
-              title={t.quickNotes}
-              icon={<ListBulletsIcon size={16} aria-hidden />}
-              count={quick.length}
-              folded={layout.folded("section:summary:notes")}
-              onToggle={() => layout.toggleFold("section:summary:notes")}
-              actions={
-                <button
-                  type="button"
-                  aria-label={t.openInAbilities}
-                  onClick={() => showSheetTab(sheetId, "habilidades")}
-                  className={cardLink}
-                >
-                  {es.sheets.tabs.names.habilidades}
-                </button>
-              }
-            >
-              <ul className="grid gap-x-5 gap-y-1 pane-md:grid-cols-2">
-                {quick.map((ability) => (
-                  <li key={ability.id} className="text-wiki-soft flex gap-2 text-[13.5px]">
-                    <SparkleIcon
-                      size={15}
-                      aria-hidden
-                      className="text-wiki-muted mt-0.5 shrink-0"
-                    />
-                    <span>
-                      <b className="text-wiki-text font-bold">{ability.name}:</b>{" "}
-                      {shortText(ability.lines[0] ?? "", 70).text}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </FoldCard>
-          )}
+          <QuickNotesCard
+            sheetId={sheetId}
+            foldKey="section:summary:notes"
+            notes={quick}
+            actions={
+              <button
+                type="button"
+                aria-label={t.openInAbilities}
+                onClick={() => showSheetTab(sheetId, "habilidades")}
+                className={cardLink}
+              >
+                {es.sheets.tabs.names.habilidades}
+              </button>
+            }
+          />
         </div>
       )}
     </div>

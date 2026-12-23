@@ -1,8 +1,9 @@
 import { withoutLinkMarks } from "@/lib/links/text-links";
 import type { EffectLine } from "./effects";
+import { itemZone, ZONES, zoneOf } from "./equipment-zones";
 import type { SheetItem } from "./inventory";
 
-// «Equipado y efectos»: cada objeto puesto con su descripción, que es lo que hace (en Notion el
+// «Para pelear rápido»: de la cabeza a los pies, cada objeto puesto con su descripción, que es lo que hace (en Notion el
 // efecto de un objeto es su descripción). Si además da bonos a la ficha, se marca.
 
 export type EquipmentRow = {
@@ -19,6 +20,12 @@ export function equipmentRows(
 ): EquipmentRow[] {
   return items
     .filter((item) => item.equipped)
+    .map((item) => ({
+      item,
+      zone: ZONES.indexOf(item.slotKey ? zoneOf(item.slotKey) : itemZone(item)),
+    }))
+    .sort((a, b) => a.zone - b.zone)
+    .map(({ item }) => item)
     .map((item) => ({
       itemId: item.id,
       name: item.name,

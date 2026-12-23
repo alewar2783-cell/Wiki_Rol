@@ -5,6 +5,7 @@ import { MinusIcon } from "@/components/icons/minus";
 import { PlusIcon } from "@/components/icons/plus";
 import { SparkleIcon } from "@/components/icons/sparkle";
 import { TrashIcon } from "@/components/icons/trash";
+import { XIcon } from "@/components/icons/x";
 import type { ReactNode } from "react";
 import { es } from "@/i18n/es";
 import type { TempEffect } from "@/lib/sheets/effects";
@@ -20,9 +21,53 @@ export type TempPatch = { roundsLeft?: number; isActive?: boolean };
 
 const iconButton =
   "text-wiki-muted hover:text-wiki-text hover:bg-wiki-hover rounded-wiki grid size-7 shrink-0 place-items-center disabled:opacity-40 pointer-coarse:size-11";
-const chip =
+export const effectChip =
   "inline-flex h-7 max-w-full items-center gap-1.5 rounded-full border px-2.5 text-xs font-bold pointer-coarse:h-11 pointer-coarse:px-3.5";
 const row = "flex flex-wrap items-center gap-1.5";
+
+/** Un efecto con nivel (Cansancio 2): el número se escribe en la pastilla y la X lo saca. */
+export function LevelChip({
+  label,
+  level,
+  onChange,
+  onInvalid,
+}: {
+  label: string;
+  level: number;
+  /** Nulo si quien mira no puede cambiarlo. */
+  onChange: ((level: number) => void) | null;
+  onInvalid: () => void;
+}) {
+  const pill = "bg-wiki-bg/45 text-wiki-soft shrink-0 rounded-full px-1.5 text-[11px] tabular-nums";
+  return (
+    <span className={`${effectChip} bg-wiki-accent-tint border-wiki-accent/40 text-wiki-text`}>
+      <span className="truncate">{label}</span>
+      {onChange ? (
+        <>
+          <NumberBox
+            label={label}
+            value={level}
+            disabled={false}
+            min={0}
+            onCommit={(value) => onChange(value ?? 0)}
+            onInvalid={onInvalid}
+            className={`${pill} min-w-[3ch] text-center [field-sizing:content]`}
+          />
+          <button
+            type="button"
+            aria-label={es.effects.active.remove(label)}
+            onClick={() => onChange(0)}
+            className="text-wiki-muted hover:text-wiki-text -mr-1 grid size-5 place-items-center pointer-coarse:size-11"
+          >
+            <XIcon size={12} aria-hidden />
+          </button>
+        </>
+      ) : (
+        <span className={pill}>{level}</span>
+      )}
+    </span>
+  );
+}
 
 export function ActiveEffects({
   title = es.effects.active.title,
@@ -139,7 +184,7 @@ export function ActiveEffects({
         </span>
       </>
     );
-    const look = `${chip} bg-wiki-accent-tint border-wiki-accent/40 text-wiki-text`;
+    const look = `${effectChip} bg-wiki-accent-tint border-wiki-accent/40 text-wiki-text`;
     return canEdit ? (
       <button
         key={temp.id}
@@ -179,7 +224,7 @@ export function ActiveEffects({
             type="button"
             aria-expanded={picking}
             onClick={() => onPick(!picking)}
-            className={`${chip} border-wiki-glass-line-strong text-wiki-muted hover:text-wiki-text hover:border-wiki-focus border-dashed`}
+            className={`${effectChip} border-wiki-glass-line-strong text-wiki-muted hover:text-wiki-text hover:border-wiki-focus border-dashed`}
           >
             <PlusIcon size={13} aria-hidden />
             {es.sheets.statuses.add}

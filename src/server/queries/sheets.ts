@@ -180,6 +180,18 @@ export async function getSheet(
   return (data as SheetView | null) ?? null;
 }
 
+/** El nombre de la partida de una ficha; nulo si quien mira no la ve (lo decide la base). */
+export async function getPlaythroughName(playthroughId: string | null): Promise<string | null> {
+  if (!playthroughId) return null;
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("playthroughs")
+    .select("name")
+    .eq("id", playthroughId)
+    .maybeSingle();
+  return data?.name ?? null;
+}
+
 /** Las variables que usan fórmulas visibles pero quien mira no puede ver (🔒). */
 export async function getSheetLockedVariables(
   sheetId: string,

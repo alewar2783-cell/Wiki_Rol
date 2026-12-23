@@ -9,11 +9,11 @@ import {
   removeTempEffect,
   updateTempEffect,
 } from "@/server/actions/effects";
-import type { SheetField, SheetModule } from "@/lib/sheets/variables";
+import { fieldDisplay, type SheetField, type SheetModule } from "@/lib/sheets/variables";
 import { AddFieldForm } from "../add-field-form";
 import { fieldRenderer, isArranging, type ModuleContext, PublicToggle } from "../sheet-module";
 import { useSheetLayout } from "../use-sheet-layout";
-import { ActiveEffects, type TempPatch } from "./active-effects";
+import { ActiveEffects, effectChip, LevelChip, type TempPatch } from "./active-effects";
 import { EffectLinesEditor } from "./effect-lines-editor";
 import { TempEffectForm } from "./temp-effect-form";
 
@@ -53,7 +53,21 @@ export function ActiveEffectsZone({
   const view = module ? fieldRenderer(module, fields, context, sheetId) : null;
   const show = (field: SheetField) => view?.(field);
   const statuses = fields.filter((field) => field.kind === "status");
-  const others = fields.filter((field) => field.kind !== "status");
+  // Un número (Cansancio) también es un efecto: en 0 no está puesto, y desde 1 es una pastilla con su nivel
+  const levels = arrange
+    ? []
+    : fields.filter(
+        (field) => field.kind === "number" && !field.formula && !context.breakdowns[field.key],
+      );
+  const levelOf = (field: SheetField) => {
+    const display = fieldDisplay(field, context.variables);
+    return display.kind === "value" ? (display.number ?? 0) : 0;
+  };
+  const levelsOn = levels.filter((field) => levelOf(field) !== 0);
+  const levelsOff = levels.filter((field) => levelOf(field) === 0);
+  const setLevel = (field: SheetField, number: number) =>
+    context.actions.onChange(field.id, { number });
+  const others = fields.filter((field) => field.kind !== "status" && !levels.includes(field));
   // Un texto vacío («Otros efectos») no ocupa lugar: se escribe desde «Agregar»
   const isEmpty = (field: SheetField) =>
     !arrange &&
@@ -82,9 +96,32 @@ export function ActiveEffectsZone({
       onToggle={() => layout.toggleFold(foldKey)}
       headerActions={module && <PublicToggle module={module} context={context} />}
       // Al acomodar la ficha se ven todos, porque cada uno tiene sus ajustes
-      statusesOn={statuses.filter((field) => arrange || field.value.on === true).map(show)}
-      statusesOff={statuses.filter((field) => !arrange && field.value.on !== true).map(show)}
-      onCount={statuses.filter((field) => field.value.on === true).length}
+      statusesOn={[
+        ...statuses.filter((field) => arrange || field.value.on === true).map(show),
+        ...levelsOn.map((field) => (
+          <LevelChip
+            key={field.id}
+            label={field.label}
+            level={levelOf(field)}
+            onChange={canEdit ? (level) => setLevel(field, level) : null}
+            onInvalid={() => context.actions.onError(field.id, es.sheets.errors.invalid)}
+          />
+        )),
+      ]}
+      statusesOff={[
+        ...statuses.filter((field) => !arrange && field.value.on !== true).map(show),
+        ...levelsOff.map((field) => (
+          <button
+            key={field.id}
+            type="button"
+            onClick={() => setLevel(field, 1)}
+            className={`${effectChip} border-wiki-glass-line bg-wiki-control text-wiki-muted hover:text-wiki-text`}
+          >
+            {field.label}
+          </button>
+        )),
+      ]}
+      onCount={statuses.filter((field) => field.value.on === true).length + levelsOn.length}
       notes={filled.length > 0 && <div className="flex flex-col gap-2">{filled.map(show)}</div>}
       moreNotes={empty.length > 0 && <div className="flex flex-col gap-2">{empty.map(show)}</div>}
       manage={

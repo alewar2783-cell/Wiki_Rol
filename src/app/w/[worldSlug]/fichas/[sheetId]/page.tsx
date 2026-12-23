@@ -36,7 +36,7 @@ import {
 import { getAudienceOptions, getWorldTree } from "@/server/queries/pages";
 import { getPageHistory } from "@/server/queries/save-points";
 import { getWorldCombatSettings } from "@/server/queries/combat";
-import { getSheet, getSheetLockedVariables } from "@/server/queries/sheets";
+import { getPlaythroughName, getSheet, getSheetLockedVariables } from "@/server/queries/sheets";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
 import { getSheetTabs } from "@/server/queries/sheet-tabs";
@@ -126,6 +126,7 @@ async function SheetContent({
     subpageImages,
     coverId,
     barCatalog,
+    playthroughName,
   ] = await Promise.all([
     showNotes ? getPageBlocks(sheet.pageId, viewAs?.id) : Promise.resolve([]),
     gmEditor ? getAudienceOptions(world.id) : Promise.resolve(null),
@@ -153,6 +154,7 @@ async function SheetContent({
       : Promise.resolve(null),
     // Las barras del mundo, para sumar una con un clic: solo a quien puede editar
     canEdit ? getBarCatalog(world.id) : Promise.resolve([]),
+    sheet.kind === "character" ? getPlaythroughName(sheet.playthroughId) : Promise.resolve(null),
   ]);
   // Las pestañas propias y sus páginas: un compañero no recibe ni unas ni otras
   const custom = showNotes ? await getSheetTabs(sheet.id) : { tabs: [], pageIds: [] };
@@ -315,6 +317,7 @@ async function SheetContent({
         journal={journal}
         gallery={gallery}
         sectionImages={sectionImages}
+        playthroughName={playthroughName}
         inventory={inventory}
         effects={effects}
         catalog={catalog}
