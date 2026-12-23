@@ -45,7 +45,7 @@ Las cuatro cosas las eligió el dueño: mazmorras seguras, entrada de jugadores,
 - Una plantilla de resumen por partida, que se usa sola al empezar una sesión. Sin plantilla elegida, todo sigue como hoy.
 - *Terminado cuando:* pgTAP prueba que un jugador no se entera de que existe, y un e2e empieza una sesión con y sin plantilla.
 
-**T4. Leer sin internet** (NFR-04c). **Primero el diseño, en una página, y el OK del dueño; recién después el código.** Hoy no se guarda nada del mundo en el celular, por decisión de privacidad.
+**T4. Leer sin internet** (NFR-04c). **Primero el diseño, en una página, y el OK del dueño; recién después el código.** Hoy no se guarda nada del mundo en el celular, por decisión de privacidad. *Diseño propuesto el 2026-12-23: [PLAN-SIN-INTERNET](PLAN-SIN-INTERNET.md); falta el OK del dueño.*
 - El diseño contesta: qué páginas se guardan y cuánto ocupan, qué pasa al cerrar sesión o si el celular es compartido, y qué pasa si el GM vuelve a ocultar algo ya guardado.
 - Primera versión: solo leer, en el celular de cada uno, lo que esa persona ya podía ver. Escribir el diario sin conexión va después.
 - *Terminado cuando:* en modo avión se abre una página ya visitada, y al cerrar sesión no queda nada guardado.
