@@ -136,7 +136,7 @@ async function revealAround(gm: Page, name: string, fx: number) {
 
 /** «Ver como jugador» del GM: la niebla opaca y sin los pines que caen bajo ella. */
 async function viewAsPlayer(gm: Page, on: boolean) {
-  const toggle = panelButton(gm, "Ver como jugador");
+  const toggle = gm.getByRole("button", { name: "Ver como jugador", exact: true });
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-pressed", String(on));
 }

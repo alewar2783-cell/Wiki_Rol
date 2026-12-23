@@ -62,9 +62,10 @@ async function MapContent({
     world.myRole === "gm" && !viewAs ? await loadTools(world, data) : undefined;
 
   return (
-    <div className="flex flex-col gap-3">
-      <header className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <h1 className="text-2xl font-bold">{data.name}</h1>
+    // El mapa ocupa todo el panel, sin su margen
+    <div className="absolute inset-0 flex flex-col overflow-hidden md:rounded-b-[var(--wiki-radius-panel)]">
+      <header className="flex shrink-0 flex-wrap items-baseline gap-x-4 gap-y-1 px-4 py-2">
+        <h1 className="text-lg font-bold break-words">{data.name}</h1>
         {data.page && (
           <Link
             href={pageHref(world.slug, data.page.id, data.page.title)}

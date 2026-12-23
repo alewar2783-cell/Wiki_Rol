@@ -14,7 +14,6 @@ const base: ComponentProps<typeof FogPanelView> = {
   brushSize: 40,
   bounds: { min: 10, max: 400, default: 40 },
   canUndo: true,
-  asPlayer: false,
   busy: false,
   error: null,
   onTool: noop,
@@ -24,7 +23,6 @@ const base: ComponentProps<typeof FogPanelView> = {
   onRevealAll: noop,
   onHideAll: noop,
   onUndo: noop,
-  onAsPlayer: noop,
 };
 
 const render = (props: Partial<ComponentProps<typeof FogPanelView>> = {}) =>
@@ -75,7 +73,6 @@ describe("FogPanelView", () => {
       t.revealAll,
       t.hideAll,
       t.undo,
-      t.asPlayer,
       t.disable,
     ]) {
       expect(html).toContain(label);
@@ -101,11 +98,6 @@ describe("FogPanelView", () => {
   it("«Deshacer» está deshabilitado sin historial y habilitado con él", () => {
     expect(buttonWith(render({ canUndo: false }), t.undo)).toContain('disabled=""');
     expect(buttonWith(render({ canUndo: true }), t.undo)).not.toContain('disabled=""');
-  });
-
-  it("«Ver como jugador» refleja su estado con aria-pressed", () => {
-    expect(buttonWith(render({ asPlayer: true }), t.asPlayer)).toContain('aria-pressed="true"');
-    expect(buttonWith(render({ asPlayer: false }), t.asPlayer)).toContain('aria-pressed="false"');
   });
 
   it("ocupado: las acciones que cambian la niebla se deshabilitan", () => {

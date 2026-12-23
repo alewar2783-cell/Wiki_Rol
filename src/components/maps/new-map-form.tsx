@@ -16,6 +16,37 @@ type Props = {
   bare?: boolean;
 };
 
+/** El botón «Nuevo mapa» de la lista: el formulario se abre al tocarlo. Sin mapas, el botón se destaca. */
+export function NewMapButton({
+  worldId,
+  worldSlug,
+  highlight,
+}: {
+  worldId: string;
+  worldSlug: string;
+  highlight: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        data-new-map=""
+        aria-expanded={open}
+        onClick={() => setOpen((current) => !current)}
+        className={`btn ${highlight ? "btn-primary" : ""}`}
+      >
+        <PlusIcon size={16} aria-hidden /> {es.maps.newMap}
+      </button>
+      {open && (
+        <div className="basis-full">
+          <NewMapForm worldId={worldId} worldSlug={worldSlug} />
+        </div>
+      )}
+    </>
+  );
+}
+
 // Alta de un mapa (solo el GM): nombre + imagen. La imagen se sube directo a Storage (con su miniatura) y después se
 // crea el mapa; nace oculto.
 export function NewMapForm({ worldId, worldSlug, bare = false }: Props) {
