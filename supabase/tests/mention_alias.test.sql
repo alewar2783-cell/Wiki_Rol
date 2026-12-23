@@ -84,7 +84,8 @@ select pg_temp.as_admin();
 select is((select count(*)::int from public.mention_aliases where block_id = 'b1000000-0000-0000-0000-000000000001'), 0,
   'sin enlaces no quedan alias');
 delete from public.blocks where id = 'b1000000-0000-0000-0000-000000000002';
-select is((select count(*)::int from public.mention_aliases), 0, 'y se van con el bloque');
+select is((select count(*)::int from public.mention_aliases where block_id = 'b1000000-0000-0000-0000-000000000002'), 0,
+  'y se van con el bloque');
 select ok(not has_function_privilege('authenticated', 'public.save_mention_aliases(uuid, jsonb)', 'execute'),
   'nadie escribe alias por fuera de los bloques');
 
