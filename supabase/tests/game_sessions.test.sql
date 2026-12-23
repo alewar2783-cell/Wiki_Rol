@@ -2,7 +2,7 @@
 --
 -- Campaña Norte → partida Los Lobos (Lyra de Ana, Tork de Bruno); partida Arena (Zara de Carla).
 begin;
-select plan(31);
+select plan(40);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('11111111-1111-1111-1111-111111111111', 'gm@test.local', '{"full_name": "GM"}'),
@@ -117,7 +117,7 @@ select is((select session_title from public.get_roll_log('a0000000-0000-0000-000
 -- ── Lo que ve cada uno ────────────────────────────────────────────────
 select is((select count(*)::int from public.game_sessions), 2,
   'Ana ve las sesiones de todas las partidas, también las de Arena (W-06)');
-select is((select count(*)::int from public.pages p join public.game_sessions gs on gs.summary_page_id = p.id), 0,
+select is((select count(*)::int from public.get_session_summaries('a0000000-0000-0000-0000-000000000000')), 0,
   'pero no sus páginas de resumen, que están ocultas');
 select is((select count(*)::int from public.pages
            where id = (select sessions_folder_id from public.playthroughs where id = 'd1000000-0000-0000-0000-000000000000')),
@@ -182,6 +182,27 @@ select pg_temp.as_admin();
 select is((select count(*)::int from public.pages where title = 'Sesiones · Los Lobos' and deleted_at is null
             and world_id = 'a0000000-0000-0000-0000-000000000000'), 1,
   'con la carpeta en la papelera, la Sesión 3 crea una carpeta nueva');
+
+-- ── Una jugadora no se entera de que hay un resumen oculto ────────────
+create temp table summary as select gs.summary_page_id as id from public.game_sessions gs where gs.id = (select id from s1);
+grant select on summary to authenticated;
+select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
+select throws_ok($$ select summary_page_id from public.game_sessions $$, '42501', null,
+  'Ana no puede leer cuál es el resumen de una sesión');
+select throws_ok($$ select id from public.game_sessions where summary_page_id is not null $$, '42501', null,
+  'ni preguntar qué sesiones tienen uno');
+select ok(not public.is_session_summary((select id from summary)), 'con el id de uno oculto, la respuesta es que no lo es');
+select pg_temp.act_as('11111111-1111-1111-1111-111111111111');
+select is((select count(*)::int from public.get_session_summaries('a0000000-0000-0000-0000-000000000000')), 4, 'el GM recibe los de todas las sesiones');
+select ok(public.is_session_summary((select id from summary)), 'y sabe que esa página es un resumen');
+update public.pages set visibility = 'all' where id = (select id from summary);
+select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
+select is((select array_agg(session_id) from public.get_session_summaries('a0000000-0000-0000-0000-000000000000')), array[(select id from s1)],
+  'revelado uno, a Ana le llega ese y ninguno más');
+select ok(public.is_session_summary((select id from summary)), 'y ya sabe que esa página es un resumen');
+select pg_temp.act_as('44444444-4444-4444-4444-444444444444');
+select is((select count(*)::int from public.get_session_summaries('a0000000-0000-0000-0000-000000000000')), 0, 'a alguien de fuera no le llega ninguno');
+select ok(not public.is_session_summary((select id from summary)), 'ni aunque pregunte por ese');
 
 select * from finish();
 rollback;

@@ -283,7 +283,7 @@ Unique `(world_id, campaign_id)`. El tema de una campaña guarda **solo lo que c
 | `character_sheets` | Una por participación (`participation_id` único): `page_id` (la página de sus Notas), `template_id`, `applied_version`. |
 | `sheet_modules` | Módulos de cada ficha: `key`, `group` (`hud` \| `trasfondo` \| `stats` \| `inventario`), `is_public`, archivado. El módulo `objetos` representa la tabla de objetos: no tiene campos, y su `is_public` decide si un compañero la ve. |
 | `sheet_fields` | Campos de cada módulo: `key`, `label`, `kind`, `value` (con la corrección manual dentro, `override`), `formula`, `origin` (molde o jugador), `is_hidden`, archivado. Las monedas son campos `number` con `config.coin_value`, y los espacios son `kind = slot` con `{capacity}`. |
-| `sheet_items` | Objetos de una ficha: `name`, `quantity`, `uses`, `types`, `rarity`, `equipped`, `slot_key`, `slot_cost`, `description`, `page_id` opcional, `pending_to_sheet_id` mientras se ofrece a otra ficha, y borrado suave. |
+| `sheet_items` | Objetos de una ficha: `name`, `quantity`, `uses`, `types`, `rarity`, `equipped`, `slot_key`, `slot_cost`, `description`, `page_id` opcional, `pending_to_sheet_id` mientras se ofrece a otra ficha, y borrado suave. `catalog_item_id` (de cuál del catálogo salió) no se lee por la API. |
 | `sheet_todos` | Pendientes de una ficha, arriba del Diario: `group_name` (puede ir vacío), `body`, `done`. Hasta 200 por ficha. Sin acceso directo: `get_sheet_todos`, `save_sheet_todo`, `set_sheet_todo_done` y `delete_sheet_todo`. |
 | `sheet_gm_notes` | Notas secretas del GM sobre una ficha: `title`, `body`. Hasta 100 por ficha. Sin acceso directo: `get_sheet_gm_notes`, `save_sheet_gm_note` y `delete_sheet_gm_note`. Escribirlas no manda `sheet_events` ni abre sesión de juego. |
 | `sheet_field_changes` | Campos movidos (`move`), convertidos (`convert`) o pasados a Notas (`note`), con el campo antes y después (`before`, `after`) y `undone_at`. Sirve para deshacer. Se va con el campo si se borra. Sin acceso directo: `get_sheet_field_changes` y `undo_sheet_field_change`. Un campo pasado a Notas queda en `sheet_fields` con `archived_at`. |
@@ -396,7 +396,7 @@ cambia el valor de un contador, barra o casillas.
 
 **`game_sessions`** (D-07)
 `id`, `world_id`, `playthrough_id`, `number int` (automático, único por partida), `title`, `started_at`, `ended_at` (null = en curso),
-`world_day bigint` (fecha del mundo en esa sesión, opcional), `summary_page_id → pages`.
+`world_day bigint` (fecha del mundo en esa sesión, opcional), `summary_page_id → pages` (no se lee por la API: `get_session_summaries` da los que quien mira puede abrir).
 `auto_created bool` (sesión automática, AUDIT-05: la abre `touch_game_session` al tirar dados o al mover un jugador su ficha sin sesión; se cierra sola tras 3 h sin actividad) y `last_activity_at`. El GM las ordena con `rename_game_session` y `merge_game_session`; el informe sale de `get_session_report` y el panel de auditoría de `get_audit_log` (los dos solo GM).
 Índice único parcial `(playthrough_id) where ended_at is null` → una sola sesión activa por partida. Lectura: todos los miembros del mundo (W-06);
 escritura: solo con las RPC del GM `start_game_session` (número automático, crea la página de resumen oculta dentro de la carpeta

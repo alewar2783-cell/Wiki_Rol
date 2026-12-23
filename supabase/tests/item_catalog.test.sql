@@ -2,7 +2,7 @@
 --
 -- Partida Los Lobos: Lyra (Ana) y Tork (Bruno). En el catálogo: una Poción pública y una Espada oculta.
 begin;
-select plan(27);
+select plan(30);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('11111111-1111-1111-1111-111111111111', 'gm@test.local', '{"full_name": "GM"}'),
@@ -146,6 +146,13 @@ select public.save_item_to_catalog((pg_temp.first_item(pg_temp.tork(), 'Espada s
 select is((select count(*) from public.world_items where name = 'Espada secreta' and is_public),
   0::bigint, 'lo guardado queda oculto');
 select is((select count(*) from public.world_items where name = 'Espada secreta'), 2::bigint, 'como otro objeto del catálogo');
+
+-- ── Quien recibió algo oculto del catálogo no se entera de dónde salió ──
+select pg_temp.as_bruno();
+select is((select count(*) from public.sheet_items where name = 'Espada secreta'), 1::bigint, 'Bruno lee el objeto de su ficha');
+select throws_ok($$ select catalog_item_id from public.sheet_items $$, '42501', null, 'pero no de cuál del catálogo salió');
+select throws_ok($$ select id from public.sheet_items where catalog_item_id is not null $$, '42501', null,
+  'ni cuáles salieron del catálogo');
 
 select * from finish();
 rollback;

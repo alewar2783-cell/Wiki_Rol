@@ -4058,6 +4058,11 @@ isOneToOne: false
 "get_session_report":
 { Args: { "p_session_id": string }; Returns: Json
                            },
+"get_session_summaries":
+{ Args: { "p_world_id": string }; Returns: {
+                             "page_id": string,"session_id": string
+                           }[]
+                           },
 "get_sheet":
 { Args: { "p_as_participation"?: string,"p_sheet_id": string }; Returns: Json
                            },
@@ -4200,6 +4205,9 @@ isOneToOne: false
 { Args: { "p_page_id": string }; Returns: boolean
                            },
 "is_my_sheet_tab_page":
+{ Args: { "p_page_id": string }; Returns: boolean
+                           },
+"is_session_summary":
 { Args: { "p_page_id": string }; Returns: boolean
                            },
 "is_uuid":
