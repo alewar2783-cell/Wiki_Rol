@@ -1910,7 +1910,6 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
     zoneTitle: (zone: string) => `Equipado en ${zone}`,
     zoneClose: "Cerrar",
     freeOne: (count: number) => `${count} + 1 libre`,
-    economy: "Economía",
     equipped: "Equipado",
     noSlot: "Sin espacio",
     limitOf: (label: string) => `Límite de ${label}`,
@@ -2377,6 +2376,8 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
   blocks: {
     placeholder: "Escribe algo…  (# título · - lista · [] tarea · > cita · @ enlace)",
     placeholderShort: "Escribe…",
+    /** Cómo nombra un lector de pantalla el lugar donde se escribe. */
+    textLabel: "Texto del bloque",
     saving: "Autoguardando…",
     pending: "Autoguardado pendiente",
     saved: "Autoguardado",
@@ -2841,6 +2842,7 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
       "¿Dejar de ser colección? Las entradas siguen siendo páginas, pero se borran las columnas y sus valores.",
   },
   infobox: {
+    imageTabs: "Imágenes",
     title: "Infobox",
     show: "Mostrar Infobox",
     empty: "Sin datos todavía.",
@@ -3561,6 +3563,7 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
     recentsEmpty: "Lo que abras va a aparecer acá.",
   },
   shell: {
+    skipToContent: "Saltar al contenido",
     searchPlaceholder: "Buscar en el mundo…",
     searchShortcut: "Ctrl K",
     sidebarTitle: "Mundo de ejemplo",

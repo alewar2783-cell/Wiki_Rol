@@ -217,7 +217,7 @@ export function TextBlock({
       immediatelyRender: hydrated,
       onUpdate: ({ editor }) => onChangeRef.current(editor.getJSON()),
       editorProps: {
-        attributes: { class: "outline-none min-h-[1.5em]" },
+        attributes: { class: "outline-none min-h-[1.5em]", "aria-label": es.blocks.textLabel },
         // En el móvil el teclado "compone" la palabra antes de entregarla: mientras tanto el
         // bloque parece vacío y el texto guía se dibujaría encima de lo que escribes
         handleDOMEvents: {

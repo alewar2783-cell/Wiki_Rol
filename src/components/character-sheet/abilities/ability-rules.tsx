@@ -12,7 +12,7 @@ import type { AbilityChange } from "./ability-panel";
 // Lo que cuesta usar una habilidad y cómo se recupera: costos, usos propios y a quién avisa.
 
 const select = "border-wiki-border bg-wiki-bg rounded-wiki min-w-0 border px-1.5 py-0.5 text-sm";
-const iconButton = "text-wiki-muted hover:text-wiki-text hover:bg-wiki-hover rounded-wiki p-0.5";
+const iconButton = "text-wiki-muted hover:text-wiki-text hover:bg-wiki-hover rounded-wiki p-[5px]";
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (

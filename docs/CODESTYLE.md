@@ -124,7 +124,7 @@ Estas ideas figuraban como reglas pero nadie las cumple ni el CI las vigila. Se 
 - **Reglas de capas en ESLint** (`boundaries` o `dependency-cruiser`). Hoy hay dos cruces: `src/lib/dungeons/player-view.ts` importa un componente y `src/lib/quests/proposal.ts`, un tipo del servidor.
 - **Husky y lint-staged** en pre-commit: no están; el control es `pnpm verificar` y el CI.
 - **Protección de `main`:** GitHub no la ofrece en repos privados gratuitos. Hoy es disciplina (regla 3 y 5).
-- **Accesibilidad estricta** (`jsx-a11y` completo, axe): solo rigen las reglas que trae `eslint-config-next`. Está en el ROADMAP.
+- **Accesibilidad estricta** en ESLint (`jsx-a11y` completo): solo rigen las reglas que trae `eslint-config-next`. La revisión con axe sí corre, en `e2e/accesibilidad.spec.ts` (A7).
 - **`error.tsx` y `global-error.tsx`:** no existen. Está en el ROADMAP («Errores visibles»).
 - **`exactOptionalPropertyTypes`** en TypeScript y **`Result` en todas las Server Actions:** hoy no se aplican en todo el código.
 - **Volcado del esquema** para leer cómo es hoy una función sin recorrer las 120 migraciones.

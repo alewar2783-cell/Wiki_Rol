@@ -38,7 +38,7 @@ Actualizado el 2026-12-23 por Tamara. Para retomar en una sesión nueva, sin lee
    - **Solo funciona con Supabase Auth 2.200.0 o posterior.** Con una versión anterior la IA podría cambiar la contraseña de la persona; la app lo comprueba y no deja conectar. Ver [PRUEBA-IA](PRUEBA-IA.md).
    - Alejo: aplicar la migración, encender la entrada OAuth y probar con un Claude real. Los pasos están en el PR.
    - Alejo confirma que la IA del GM lea los secretos (así lo decidió Tamara). Se apaga en un solo lugar, `ai_gm_reads_secrets()`: ver [PERMISSIONS §5.1](PERMISSIONS.md).
-6. **A6 a A9.**
+6. **A6 a A9.** La A7 (accesibilidad) está programada, en su PR, que va después del de la T6d: ver [DESIGN §8](DESIGN.md).
 
 La T8 y el error del panel lateral ya están (PR 170 y 171). **Una sola migración abierta a la vez:** `20261231180000` la toma la primera que llegue, y la siguiente sigue después.
 

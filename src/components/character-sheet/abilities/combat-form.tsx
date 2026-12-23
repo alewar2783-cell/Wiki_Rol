@@ -25,7 +25,7 @@ import {
 
 const control = "border-wiki-border bg-wiki-bg rounded-wiki min-w-0 border px-1.5 py-0.5 text-sm";
 const link = "text-wiki-link flex items-center gap-1 text-xs hover:underline";
-const iconButton = "text-wiki-muted hover:text-wiki-text hover:bg-wiki-hover rounded-wiki p-0.5";
+const iconButton = "text-wiki-muted hover:text-wiki-text hover:bg-wiki-hover rounded-wiki p-[5px]";
 
 const replace = <T,>(list: T[], index: number, item: T) =>
   list.map((other, at) => (at === index ? item : other));

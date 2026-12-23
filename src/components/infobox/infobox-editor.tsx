@@ -10,6 +10,7 @@ import { TrashIcon } from "@/components/icons/trash";
 import { useEffect, useRef, useState, useTransition } from "react";
 import type { Calendar } from "@/engines/calendar";
 import { es } from "@/i18n/es";
+import { onTabKeys } from "@/lib/tab-keys";
 import { propertyTypes, propertyValueSchemas } from "@/lib/infobox/schema";
 import { optionIds } from "@/lib/infobox/values";
 import type { AudienceGroups, VisibilityValue } from "@/lib/visibility";
@@ -187,30 +188,37 @@ function ImageTabsEditor({
 
   return (
     <div className="flex flex-col gap-2">
-      <div role="tablist" className="flex flex-wrap items-center gap-1">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            aria-selected={tab.id === current?.id}
-            onClick={() => setActiveId(tab.id)}
-            className={`rounded-wiki px-2 py-0.5 text-xs ${
-              tab.id === current?.id
-                ? "bg-wiki-accent text-wiki-bg font-bold"
-                : "bg-wiki-canvas text-wiki-muted hover:text-wiki-text"
-            }`}
-          >
-            <span className="flex items-center gap-1">
-              {tab.label}
-              <VisibilityBadge
-                value={visibilityOf(tab)}
-                groups={audiences}
-                inheritLabel={es.visibility.asPage}
-              />
-            </span>
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center gap-1">
+        <div
+          role="tablist"
+          aria-label={es.infobox.imageTabs}
+          onKeyDown={onTabKeys}
+          className="contents"
+        >
+          {tabs.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={tab.id === current?.id}
+              onClick={() => setActiveId(tab.id)}
+              className={`rounded-wiki px-2 py-0.5 text-xs ${
+                tab.id === current?.id
+                  ? "bg-wiki-accent text-wiki-bg font-bold"
+                  : "bg-wiki-canvas text-wiki-muted hover:text-wiki-text"
+              }`}
+            >
+              <span className="flex items-center gap-1">
+                {tab.label}
+                <VisibilityBadge
+                  value={visibilityOf(tab)}
+                  groups={audiences}
+                  inheritLabel={es.visibility.asPage}
+                />
+              </span>
+            </button>
+          ))}
+        </div>
         {adding ? (
           <form
             className="flex w-full gap-1"

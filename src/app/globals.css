@@ -469,8 +469,17 @@ body.wiki-dragging * {
   padding: 0 0.2em;
   background: color-mix(in srgb, var(--wiki-link) 12%, transparent);
 }
-a.mention:hover {
-  text-decoration: underline;
+/* Una raya fina: solo por el color no se nota que es un enlace (WCAG 1.4.1) */
+a.mention,
+.tiptap a.mention,
+.wiki-rich a.mention {
+  text-decoration: underline 1px color-mix(in srgb, var(--wiki-link) 55%, transparent);
+  text-underline-offset: 0.2em;
+}
+a.mention:hover,
+.tiptap a.mention:hover,
+.wiki-rich a.mention:hover {
+  text-decoration-color: currentColor;
 }
 /* El ícono de imagen de una página dentro de una mención (F7) */
 .mention .mention-icon {

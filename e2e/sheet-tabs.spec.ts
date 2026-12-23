@@ -111,7 +111,8 @@ test("una pestaña propia tiene una página con enlaces, que queda al recargar; 
   const ana = await person(browser, "ana@wiki.local");
   await ana.goto(lyra);
   await ready(ana);
-  await tabs(ana)
+  await ana
+    .locator("[data-sheet-tabs]")
     .getByRole("button", { name: /Pestaña/ })
     .click();
   await ana.getByLabel("Nombre de la pestaña").fill(target);
@@ -121,7 +122,8 @@ test("una pestaña propia tiene una página con enlaces, que queda al recargar; 
     timeout: 15_000,
   });
 
-  await tabs(ana)
+  await ana
+    .locator("[data-sheet-tabs]")
     .getByRole("button", { name: /Pestaña/ })
     .click();
   await ana.getByLabel("Nombre de la pestaña").fill(name);

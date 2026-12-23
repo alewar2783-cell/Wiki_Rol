@@ -381,7 +381,9 @@ export function Dock({
       )}
       <aside
         aria-label={es.dice.title}
-        className={`border-wiki-glass-line md:bg-wiki-glass bg-wiki-canvas min-h-0 flex-col md:relative md:z-10 md:w-74 md:shrink-0 md:rounded-[var(--wiki-radius-panel)] md:border ${shown} ${
+        data-mobile-sheet="dock"
+        tabIndex={-1}
+        className={`outline-none border-wiki-glass-line md:bg-wiki-glass bg-wiki-canvas min-h-0 flex-col md:relative md:z-10 md:w-74 md:shrink-0 md:rounded-[var(--wiki-radius-panel)] md:border ${shown} ${
           sheet === "dock"
             ? "max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-50 max-md:flex max-md:h-[80dvh] max-md:rounded-t-2xl"
             : "max-md:hidden"
@@ -480,6 +482,7 @@ export function Dock({
                     <MinusIcon size={13} />
                   </button>
                   <b
+                    aria-live="polite"
                     title={es.dice.modifierValue(modifier)}
                     className="min-w-[4.125rem] text-center text-sm font-bold tabular-nums"
                   >
@@ -621,9 +624,9 @@ export function Dock({
                 className="flex flex-col gap-1.5"
               >
                 <div className="flex min-h-6 items-center gap-2">
-                  <h3 className="t-label flex-1">{es.dice.log}</h3>
+                  <h2 className="t-label flex-1">{es.dice.log}</h2>
                   {live && (
-                    <span className="text-wiki-success rounded-full bg-[color-mix(in_srgb,var(--wiki-success)_15%,transparent)] px-2.5 py-0.5 text-[11.5px] font-bold">
+                    <span className="text-wiki-success rounded-full bg-[color-mix(in_srgb,var(--wiki-success)_8%,transparent)] px-2.5 py-0.5 text-[11.5px] font-bold">
                       {es.dice.live}
                     </span>
                   )}
@@ -671,12 +674,12 @@ export function Dock({
                         className="flex flex-col gap-0.5"
                       >
                         <div className="border-wiki-line flex min-h-7 flex-wrap items-center gap-x-2 border-b">
-                          <h4
+                          <h3
                             title={title}
                             className="text-wiki-muted min-w-0 flex-1 truncate text-[11.5px] font-semibold"
                           >
                             {title}
-                          </h4>
+                          </h3>
                           {manages && (
                             <ConfirmButton
                               label={es.sessions.clearGroup}

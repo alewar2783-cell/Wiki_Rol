@@ -81,7 +81,7 @@ export function InventoryTab({
         canEdit={context.canEdit}
       />
       {economy.length > 0 && (
-        <section aria-label={t.economy} className="flex flex-col gap-2.5">
+        <div className="flex flex-col gap-2.5">
           {economy.map((module, index) => (
             <SheetModuleView
               key={module.id}
@@ -115,7 +115,7 @@ export function InventoryTab({
               }
             />
           ))}
-        </section>
+        </div>
       )}
       <EquippedSlots
         sheetId={sheetId}

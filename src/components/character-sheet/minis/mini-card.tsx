@@ -107,7 +107,7 @@ export function MiniCardView({
           aria-pressed={card.starred}
           aria-label={card.starred ? es.minis.tab.unstar(card.name) : es.minis.tab.star(card.name)}
           onClick={() => onStar(!card.starred)}
-          className="text-wiki-muted hover:text-wiki-accent absolute top-2 right-2 rounded p-0.5"
+          className="text-wiki-muted hover:text-wiki-accent absolute top-1.5 right-1.5 rounded p-1"
         >
           {card.starred ? (
             <StarFillIcon size={16} aria-hidden />
