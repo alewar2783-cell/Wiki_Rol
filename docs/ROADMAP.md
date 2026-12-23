@@ -2,7 +2,7 @@
 
 > Pendientes primero. Lo hecho está resumido con su PR; el detalle de cada entrega está en su [guía](guias/) (histórica) y en los specs de `docs/superpowers/` (históricos).
 > Los IDs remiten a [SPECS.md](SPECS.md). El **orden** de la cola y quién hace cada cosa están acá; cómo se trabaja cada entrega, en [CODESTYLE.md §10](CODESTYLE.md#10-flujo-de-trabajo).
-> Al 2026-12-22 a la noche: `main` está al día y todas las migraciones, hasta `20261231120000`, están en la base real.
+> Al 2026-12-23: `main` está al día y todas las migraciones, hasta `20261231130000`, están en la base real.
 
 ---
 
@@ -16,7 +16,7 @@
 | **Alejo y su Claude** | Revisan cada PR, aplican las migraciones a la base real, mergean y comprueban la web. Cargan fichas y datos, y hacen arreglos chicos (A1 a A5) |
 
 - **Publica siempre Alejo.** Cada migración pide su OK, un respaldo del momento y `--dry-run`, y va antes del merge.
-- **Dos migraciones a la vez, nunca.** La última en `main` es `20261231120000`. Reservadas, en este orden: `20261231130000` (T2) y `20261231140000` (T3). Alejo no hace migraciones mientras Tamara tenga una abierta.
+- **Dos migraciones a la vez, nunca.** La última en `main` es `20261231130000`. Reservada: `20261231140000` (T3). Alejo no hace migraciones mientras Tamara tenga una abierta.
 - **Para no pisarse:** Tamara toca mazmorras, sesiones y la app instalable. Alejo, el importador de fichas y los documentos. `src/i18n/es.ts` y `e2e/helpers.ts` los tocan los dos: unir `main` antes de abrir cada PR.
 - Un PR por tarea, con `pnpm verificar` y los e2e de lo tocado antes de subir.
 
@@ -26,7 +26,7 @@ Las cuatro cosas las eligió el dueño: mazmorras seguras, entrada de jugadores,
 
 #### Tamara
 
-**T1. Mazmorras: dirigir sin accidentes.** Sin migración. Código en `src/components/dungeons/`. *Programada el 2026-12-22 en `claude/mazmorras-dirigir-seguro`; falta publicarla. Decisiones: Z-59 y Z-60 en [QUESTIONS](QUESTIONS.md).*
+**T1. Mazmorras: dirigir sin accidentes.** Sin migración. Código en `src/components/dungeons/`. *Publicada el 2026-12-23 (PR 151). Decisiones: Z-59 y Z-60 en [QUESTIONS](QUESTIONS.md).*
 - «Dirigir» empieza en una herramienta «Mirar», que solo abre la ficha de la sala. Hoy arranca en «Revelar salas» y un toque de más la muestra (`use-play-tools.ts`, `use-direct-mode.ts`).
 - Revelar es un botón de esa ficha. «Revelar piso» y «Ocultar piso» piden confirmación, y hay «Deshacer» de los últimos cambios.
 - Borrar una sala con nombre, textos o notas pide confirmación aunque no tenga pines (`room-has-content.ts` ya existe).
@@ -36,7 +36,7 @@ Las cuatro cosas las eligió el dueño: mazmorras seguras, entrada de jugadores,
 - Desde el celular, la ficha de la sala permite revelar, traer al grupo, abrir puertas y resolver pines. Dibujar y el pincel quedan para la computadora.
 - *Terminado cuando:* un e2e muestra que tocar una sala no revela nada, que «Deshacer» la vuelve a ocultar y que en 375 px se puede dirigir.
 
-**T2. Mazmorras: que el jugador no se entere de más.** Migración `20261231130000`, en un PR aparte de T1. *Programada el 2026-12-23 en `claude/mazmorras-avisos-discretos`; falta publicarla, después de T1. Decisión: Z-61 en [QUESTIONS](QUESTIONS.md).*
+**T2. Mazmorras: que el jugador no se entere de más.** Migración `20261231130000`, en un PR aparte de T1. *Publicada el 2026-12-23 (PR 153). Decisión: Z-61 en [QUESTIONS](QUESTIONS.md).*
 - La lectura del jugador no distingue las salas de jefe y de tesoro de una sala común. Se resuelve en la base: taparlo solo en la pantalla no alcanza. Cambia la decisión Z-49.
 - Los avisos en vivo salen solo si cambió algo que los jugadores ven, y solo para quien participa hoy de la partida.
 - *Terminado cuando:* pgTAP lo prueba como jugadora, como alguien que ya no juega y como GM.
@@ -45,7 +45,7 @@ Las cuatro cosas las eligió el dueño: mazmorras seguras, entrada de jugadores,
 - Una plantilla de resumen por partida, que se usa sola al empezar una sesión. Sin plantilla elegida, todo sigue como hoy.
 - *Terminado cuando:* pgTAP prueba que un jugador no se entera de que existe, y un e2e empieza una sesión con y sin plantilla.
 
-**T4. Leer sin internet** (NFR-04c). **Primero el diseño, en una página, y el OK del dueño; recién después el código.** Hoy no se guarda nada del mundo en el celular, por decisión de privacidad. *Diseño propuesto el 2026-12-23: [PLAN-SIN-INTERNET](PLAN-SIN-INTERNET.md); falta el OK del dueño.*
+**T4. Leer sin internet** (NFR-04c). **Primero el diseño, en una página, y el OK del dueño; recién después el código.** Hoy no se guarda nada del mundo en el celular, por decisión de privacidad. *Diseño aprobado por el dueño el 2026-12-23, con las cuatro recomendaciones: [PLAN-SIN-INTERNET](PLAN-SIN-INTERNET.md). Se programa en enero.*
 - El diseño contesta: qué páginas se guardan y cuánto ocupan, qué pasa al cerrar sesión o si el celular es compartido, y qué pasa si el GM vuelve a ocultar algo ya guardado.
 - Primera versión: solo leer, en el celular de cada uno, lo que esa persona ya podía ver. Escribir el diario sin conexión va después.
 - *Terminado cuando:* en modo avión se abre una página ya visitada, y al cerrar sesión no queda nada guardado.
@@ -76,6 +76,7 @@ Lo primero es lo que moleste en la primera sesión real. Después, en este orden
 | T8 | **Páginas largas más rápidas** en el celular (ver Rendimiento) | Tamara |
 | T9 | **Restaurar un mundo desde su ZIP** (F12a). Antes de sumar otros DM | Tamara |
 | T10 | **Conexión de la IA de cada jugador** (MCP, AI-01 a AI-06) y el resto de la F13 | Tamara |
+| T11 | **Enlaces lindos:** direcciones sin códigos para fichas y páginas, y un solo personaje con cada nombre por partida. [Plan](PLAN-ENLACES.md), con tres decisiones del dueño pendientes. Migración chica | A definir (seguramente Tamara) |
 | A6 | **Reacomodar campos de la ficha:** mover uno propio entre módulos, cambiarle el tipo o pasarlo a Notas | Alejo |
 | A7 | **Accesibilidad:** revisión automática (axe), teclado y contraste en ficha, dados, diario y lectura | Alejo |
 | A8 | **DM invitados:** tope de mundos por DM, uso a la vista, y qué pasa con los archivos al borrar un mundo y con los mundos al borrar una cuenta | Alejo |
@@ -151,6 +152,7 @@ Lo primero es lo que moleste en la primera sesión real. Después, en este orden
 | **De la mazmorra al combate** (pedido 2026-12-22): un pin de enemigo lleva su criatura del Bestiario, la sala arma la pelea o la simulación, y al terminar los vencidos quedan resueltos; migración `20261229120000` | [139](https://github.com/alewar2783-cell/Wiki_Rol/pull/139) | 2026-12-22 |
 | **Ficha:** los cambios hechos mientras se abre se ven sin recargar | 134 | 2026-12-22 |
 | **Plantillas** (pedido 2026-12-22): las de ficha con pantalla nueva, dónde aplicar los cambios, copiar módulos y archivos (143); las de página por tipo, con la habitual, borrador, y sumar los datos que faltan con vista previa y deshacer, migraciones `20261230120000` y `20261230130000` (144); «Empezar con la base», con 8 plantillas de fábrica, y archivos con páginas (147) | 143, 144, 147 | 2026-12-22 |
+| **Ficha a gusto del jugador** (pedido 2026-12-23): categorías de habilidades anidadas, pestañas propias con páginas, diario por capítulos y por día, recursos con puntitos o espacios por nivel; migraciones `20261231125500` a `20261231125700` | 152 | 2026-12-23 |
 | **Mapas:** borrar una partida o un mundo nombrado en una audiencia; migración `20261231120000` | 146 | 2026-12-22 |
 | **Crear mundos solo por invitación** del administrador; migración `20261229130000` ([guía](guias/crear-mundos.md)) | 141 | 2026-12-22 |
 | **Base de fábrica de plantillas de página** (TPL-05): 8 plantillas, una por tipo del menú «Tarjeta», con «Empezar con la base»; sin migración. Falta: que Alejo apruebe los [textos](plantillas-base-textos.md) | sin PR | 2026-12-22 |
