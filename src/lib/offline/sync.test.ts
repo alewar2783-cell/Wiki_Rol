@@ -1,7 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { MAX_AGE_MS } from "./policy";
-import type { CopyStore, SavedCopy } from "./store";
-import { claimDevice, saveVisit, setOffline, syncCopies } from "./sync";
+import {
+  emptyState,
+  MAX_AGE_MS,
+  MAX_BYTES,
+  MAX_IMAGE_BYTES,
+  type OfflineState,
+  readState,
+} from "./policy";
+import type { OfflineStore, SavedCopy, SavedImage, SavedOwn, Table } from "./store";
+import {
+  claimDevice,
+  OWN_EVERY_MS,
+  saveVisit,
+  sectionBytes,
+  setOwn,
+  setSection,
+  stopVisits,
+  syncOffline,
+  WIKI_EVERY_MS,
+} from "./sync";
 
 const NOW = 1_800_000_000_000;
 const ANA = "ana";
@@ -26,110 +43,127 @@ const saved = (id: string, over: object = {}): SavedCopy => ({
   ...over,
 });
 
-/** El mismo contrato que `deviceStore`, en memoria. */
-function memoryStore(account: string | null, copies: SavedCopy[] = []) {
-  const state = { account, copies: new Map(copies.map((copy) => [copy.id, copy])) };
-  const store: CopyStore = {
-    owner: async () => state.account,
-    start: async (next) => {
-      state.copies.clear();
-      state.account = next;
-    },
-    list: async () => [...state.copies.values()],
-    put: async (copy) => {
-      if (state.account !== copy.account) return false;
-      state.copies.set(copy.id, copy);
-      return true;
-    },
-    confirm: async (confirmed, checkedAt) => {
-      for (const { id, version } of confirmed) {
-        const copy = state.copies.get(id);
-        if (copy?.version === version) state.copies.set(id, { ...copy, checkedAt });
-      }
-    },
-    remove: async (ids) => ids.forEach((id) => state.copies.delete(id)),
-    clear: async (turnOff) => {
-      state.copies.clear();
-      if (turnOff) state.account = null;
-    },
+/** El mismo contrato que `deviceStore`, en memoria. `on`: qué tiene prendido (null = nada). */
+function memoryStore(
+  on: Partial<OfflineState> | null,
+  { copies = [], own = [], images = [] }: Partial<Rows> = {},
+) {
+  const data = {
+    state: on && { ...emptyState(ANA), ...on },
+    copies: new Map(copies.map((row) => [row.id, row])),
+    own: new Map(own.map((row) => [row.id, row])),
+    images: new Map(images.map((row) => [row.id, row])),
   };
-  return { store, state, ids: () => [...state.copies.keys()] };
+  const table = <T extends { id: string }>(rows: Map<string, T>): Table<T> => ({
+    all: async () => [...rows.values()],
+    get: async (id) => rows.get(id),
+    put: async (row) => rows.set(row.id, row),
+    delete: async (id) => rows.delete(id),
+    clear: async () => rows.clear(),
+  });
+  const store: OfflineStore = {
+    run: (_mode, work) =>
+      work({
+        state: async () => data.state,
+        setState: async (state) => {
+          data.state = state;
+        },
+        copies: table(data.copies),
+        own: table(data.own),
+        images: table(data.images),
+      }),
+  };
+  return { store, data, ids: () => [...data.copies.keys()] };
 }
+type Rows = { copies: SavedCopy[]; own: SavedOwn[]; images: SavedImage[] };
 
 /** Un servidor de mentira: qué responde cada dirección (un número = ese estado; "caída" = sin red). */
 function server(answers: Record<string, object | number | "caída">) {
   const asked: string[] = [];
-  const fetchFn = (async (url: string) => {
+  const sent: unknown[] = [];
+  const fetchFn = (async (url: string, init?: RequestInit) => {
     asked.push(url);
+    if (init?.body) sent.push(JSON.parse(String(init.body)));
     const answer = answers[url] ?? 404;
     if (answer === "caída") throw new TypeError("Failed to fetch");
     return typeof answer === "number"
       ? new Response(null, { status: answer })
       : Response.json(answer);
   }) as typeof fetch;
-  return { fetch: fetchFn, asked };
+  return { fetch: fetchFn, asked, sent };
 }
 
 const CHECK = "/sin-internet/comprobar";
 const copyUrl = (id: string) => `/w/eldoria/copia/${id}`;
 const visit = (id: string) => ({ id, worldSlug: "eldoria", path: `/w/eldoria/p/${id}` });
 const now = () => NOW;
+/** Las imágenes de mentira pesan lo que dice `imageSize`. */
+let imageSize = 100;
+const shrink = async () => ({ size: imageSize }) as Blob;
+const VISITS = { visits: true };
 
 describe("saveVisit", () => {
-  it("con la opción apagada ni siquiera pide la copia", async () => {
-    const { store, ids } = memoryStore(null);
-    const web = server({ [copyUrl("a")]: served("a") });
-    await saveVisit(visit("a"), { store, now, fetch: web.fetch });
-    expect(web.asked).toEqual([]);
-    expect(ids()).toEqual([]);
+  it("sin «Páginas visitadas» ni siquiera pide la copia", async () => {
+    for (const on of [null, { sheet: true }]) {
+      const { store, ids } = memoryStore(on);
+      const web = server({ [copyUrl("a")]: served("a") });
+      await saveVisit(visit("a"), { store, now, shrink, fetch: web.fetch });
+      expect(web.asked).toEqual([]);
+      expect(ids()).toEqual([]);
+    }
   });
 
   it("guarda la página con su dirección y su fecha", async () => {
-    const { store, state } = memoryStore(ANA);
-    await saveVisit(visit("a"), {
-      store,
-      now,
-      fetch: server({ [copyUrl("a")]: served("a") }).fetch,
-    });
-    expect(state.copies.get("a")).toMatchObject({
+    const { store, data } = memoryStore(VISITS);
+    const web = server({ [copyUrl("a")]: served("a") });
+    await saveVisit(visit("a"), { store, now, shrink, fetch: web.fetch });
+    expect(data.copies.get("a")).toMatchObject({
       path: "/w/eldoria/p/a",
       checkedAt: NOW,
       openedAt: NOW,
+      visited: true,
     });
-    expect(state.copies.get("a")!.bytes).toBeGreaterThan(50);
+    expect(data.copies.get("a")!.bytes).toBeGreaterThan(50);
   });
 
   it("si la respuesta es de otra cuenta borra lo de la anterior y no guarda nada", async () => {
-    const { store, state, ids } = memoryStore(ANA, [saved("a")]);
+    const { store, data, ids } = memoryStore(VISITS, { copies: [saved("a")] });
     const web = server({ [copyUrl("b")]: served("b", { account: BRUNO }) });
-    await saveVisit(visit("b"), { store, now, fetch: web.fetch });
+    await saveVisit(visit("b"), { store, now, shrink, fetch: web.fetch });
     expect(ids()).toEqual([]);
-    expect(state.account).toBeNull();
+    expect(data.state).toBeNull();
   });
 
   it("si se cierra la sesión mientras baja, no se guarda", async () => {
-    const { store, ids } = memoryStore(ANA);
+    const { store, data, ids } = memoryStore(VISITS);
     const slow = (async () => {
-      await store.clear(true);
+      data.state = null;
       return Response.json(served("a"));
     }) as typeof fetch;
-    await saveVisit(visit("a"), { store, now, fetch: slow });
+    await saveVisit(visit("a"), { store, now, shrink, fetch: slow });
     expect(ids()).toEqual([]);
   });
 
   it("404 borra la copia; sin red o con un 503 queda como estaba", async () => {
-    const { store, ids } = memoryStore(ANA, [saved("a"), saved("b"), saved("c")]);
+    const { store, ids } = memoryStore(VISITS, { copies: [saved("a"), saved("b"), saved("c")] });
     const web = server({ [copyUrl("a")]: 404, [copyUrl("b")]: "caída", [copyUrl("c")]: 503 });
     for (const id of ["a", "b", "c"]) {
-      await saveVisit(visit(id), { store, now, fetch: web.fetch });
+      await saveVisit(visit(id), { store, now, shrink, fetch: web.fetch });
     }
     expect(ids()).toEqual(["b", "c"]);
   });
 });
 
-describe("syncCopies", () => {
+describe("syncOffline: páginas visitadas (lo de la T4)", () => {
+  it("quien tenía la opción de la T4 la conserva", () => {
+    expect(readState({ account: ANA })).toMatchObject({ visits: true, sheet: false, sections: [] });
+    expect(readState(undefined)).toBeNull();
+  });
+
   it("renueva las que valen, vuelve a bajar las que cambiaron y borra las que ya no están", async () => {
-    const { store, state, ids } = memoryStore(ANA, [saved("a"), saved("b"), saved("c")]);
+    const { store, data, ids } = memoryStore(VISITS, {
+      copies: [saved("a"), saved("b"), saved("c")],
+    });
     const web = server({
       [CHECK]: {
         account: ANA,
@@ -139,75 +173,281 @@ describe("syncCopies", () => {
       },
       [copyUrl("b")]: served("b", { version: "v2" }),
     });
-    expect(await syncCopies({ store, now, fetch: web.fetch })).toBe(true);
+    expect(await syncOffline(false, { store, now, shrink, fetch: web.fetch })).toBe(true);
     expect(ids()).toEqual(["a", "b"]);
-    expect(state.copies.get("a")!.checkedAt).toBe(NOW);
+    expect(data.copies.get("a")!.checkedAt).toBe(NOW);
     // La que cambió conserva cuándo se abrió por última vez
-    expect(state.copies.get("b")).toMatchObject({ version: "v2", openedAt: NOW - 1000 });
+    expect(data.copies.get("b")).toMatchObject({ version: "v2", openedAt: NOW - 1000 });
+    expect(data.state!.wikiAt).toBe(NOW);
   });
 
   it("si una que cambió no se puede bajar, queda con su fecha vieja y pide reintentar", async () => {
-    const { store, state } = memoryStore(ANA, [saved("b")]);
+    const { store, data } = memoryStore(VISITS, { copies: [saved("b")] });
     const web = server({
-      [CHECK]: {
-        account: ANA,
-        valid: [],
-        changed: [{ id: "b", worldSlug: "eldoria" }],
-        gone: [],
-      },
+      [CHECK]: { account: ANA, valid: [], changed: [{ id: "b", worldSlug: "eldoria" }], gone: [] },
       [copyUrl("b")]: "caída",
     });
-    expect(await syncCopies({ store, now, fetch: web.fetch })).toBe(false);
-    expect(state.copies.get("b")!.checkedAt).toBe(NOW - 1000);
+    expect(await syncOffline(false, { store, now, shrink, fetch: web.fetch })).toBe(false);
+    expect(data.copies.get("b")!.checkedAt).toBe(NOW - 1000);
   });
 
   it("sin red, con un 5xx o con una respuesta rara no borra nada", async () => {
     for (const answer of ["caída", 500, 503, 404, { hola: 1 }] as const) {
-      const { store, ids } = memoryStore(ANA, [saved("a")]);
+      const { store, ids } = memoryStore(VISITS, { copies: [saved("a")] });
       const web = server({ [CHECK]: answer });
-      expect(await syncCopies({ store, now, fetch: web.fetch })).toBe(false);
+      expect(await syncOffline(false, { store, now, shrink, fetch: web.fetch })).toBe(false);
       expect(ids()).toEqual(["a"]);
     }
   });
 
-  it("borra las vencidas aunque no haya red, sin preguntar por ellas", async () => {
-    const { store, ids } = memoryStore(ANA, [
-      saved("vieja", { checkedAt: NOW - MAX_AGE_MS - 1 }),
-      saved("a"),
-    ]);
-    await syncCopies({ store, now, fetch: server({ [CHECK]: "caída" }).fetch });
+  it("borra lo vencido aunque no haya red", async () => {
+    const old = NOW - MAX_AGE_MS - 1;
+    const { store, data, ids } = memoryStore(
+      { ...VISITS, sheet: true, tags: { sheet: "s1" } },
+      {
+        copies: [saved("vieja", { checkedAt: old }), saved("a")],
+        own: [{ ...ownRow("sheet:s"), checkedAt: old }],
+        images: [{ id: "foto", blob: await shrink(), bytes: 1 }],
+      },
+    );
+    const web = server({ [CHECK]: "caída", "/sin-internet/ficha": "caída" });
+    await syncOffline(false, { store, now, shrink, fetch: web.fetch });
     expect(ids()).toEqual(["a"]);
+    expect(data.own.size).toBe(0);
+    expect(data.images.size).toBe(0);
+    // Y se pide entera la próxima vez: con la versión vieja, el servidor diría «sigue igual»
+    expect(web.asked).toContain("/sin-internet/ficha");
   });
 
-  it("sin sesión borra las copias; con otra cuenta, además apaga la opción", async () => {
-    const lost = memoryStore(ANA, [saved("a")]);
-    await syncCopies({ store: lost.store, now, fetch: server({ [CHECK]: 401 }).fetch });
+  it("sin sesión borra todo y recuerda lo elegido; con otra cuenta, además lo apaga", async () => {
+    const lost = memoryStore(VISITS, { copies: [saved("a")], own: [ownRow("sheet:s")] });
+    await syncOffline(false, { ...lost, now, shrink, fetch: server({ [CHECK]: 401 }).fetch });
     expect(lost.ids()).toEqual([]);
-    expect(lost.state.account).toBe(ANA);
+    expect(lost.data.own.size).toBe(0);
+    expect(lost.data.state?.visits).toBe(true);
 
-    const other = memoryStore(ANA, [saved("a")]);
+    const other = memoryStore(VISITS, { copies: [saved("a")] });
     const answer = { account: BRUNO, valid: ["a"], changed: [], gone: [] };
-    await syncCopies({ store: other.store, now, fetch: server({ [CHECK]: answer }).fetch });
+    await syncOffline(false, { ...other, now, shrink, fetch: server({ [CHECK]: answer }).fetch });
     expect(other.ids()).toEqual([]);
-    expect(other.state.account).toBeNull();
+    expect(other.data.state).toBeNull();
   });
 });
 
-describe("cambio de cuenta e interruptor", () => {
+const SECTION = { id: "sec", title: "Lugares", worldSlug: "eldoria", worldName: "Eldoria" };
+const SECTION_URL = "/w/eldoria/copia/seccion/sec";
+const listed = (id: string, version = "v1") => ({ id, version, bytes: 200 });
+const inSection = (id: string, over: object = {}) =>
+  saved(id, { section: "sec", visited: false, ...over });
+
+describe("secciones", () => {
+  it("al tildarla baja todas sus páginas, de a tandas, y cuenta el avance", async () => {
+    const { store, data, ids } = memoryStore(null);
+    const web = server({
+      [`${SECTION_URL}?copias=1`]: {
+        account: ANA,
+        pages: [listed("a")],
+        copies: [served("a", { path: "/w/eldoria/p/faro" })],
+        next: "a",
+      },
+      [`${SECTION_URL}?desde=a&copias=1`]: {
+        account: ANA,
+        pages: [listed("b")],
+        copies: [served("b")],
+        next: null,
+      },
+    });
+    const progress: number[] = [];
+    const deps = { store, now, shrink, fetch: web.fetch };
+    expect(await setSection(ANA, SECTION, true, (done) => progress.push(done), deps)).toBe("ok");
+    expect(ids()).toEqual(["a", "b"]);
+    expect(progress).toEqual([1, 2]);
+    expect(data.copies.get("a")).toMatchObject({ path: "/w/eldoria/p/faro", section: "sec" });
+    expect(data.state!.sections).toEqual([SECTION]);
+  });
+
+  it("lo que no entra por el tope no se guarda, y lo avisa sin borrar lo demás", async () => {
+    const { store, data, ids } = memoryStore(VISITS, {
+      copies: [saved("visitada", { bytes: MAX_BYTES - 10 })],
+    });
+    const web = server({
+      [`${SECTION_URL}?copias=1`]: {
+        account: ANA,
+        pages: [listed("a")],
+        copies: [served("a")],
+        next: null,
+      },
+    });
+    const deps = { store, now, shrink, fetch: web.fetch };
+    expect(await setSection(ANA, SECTION, true, undefined, deps)).toBe("partial");
+    expect(ids()).toEqual(["visitada"]);
+    expect(data.state!.partial).toBe(true);
+  });
+
+  it("al ponerla al día baja lo que cambió y borra lo que salió de la sección", async () => {
+    const { store, data, ids } = memoryStore(
+      { sections: [SECTION] },
+      { copies: [inSection("a"), inSection("b"), inSection("oculta")] },
+    );
+    const web = server({
+      [SECTION_URL + "?"]: {
+        account: ANA,
+        pages: [listed("a"), listed("b", "v2")],
+        next: null,
+      },
+      [copyUrl("b")]: served("b", { version: "v2" }),
+    });
+    expect(await syncOffline(false, { store, now, shrink, fetch: web.fetch })).toBe(true);
+    expect(ids()).toEqual(["a", "b"]);
+    expect(data.copies.get("a")!.checkedAt).toBe(NOW);
+    expect(data.copies.get("b")!.version).toBe("v2");
+  });
+
+  it("si la sección ya no está para esta persona, se destilda y se borra", async () => {
+    const { store, data, ids } = memoryStore({ sections: [SECTION] }, { copies: [inSection("a")] });
+    await syncOffline(false, { store, now, shrink, fetch: server({}).fetch });
+    expect(ids()).toEqual([]);
+    expect(data.state).toBeNull();
+  });
+
+  it("recién comprobada solo pregunta si perdió algo; si se usó sin conexión, comprueba todo", async () => {
+    const recent = { sections: [SECTION], wikiAt: NOW - WIKI_EVERY_MS + 1 };
+    const cheap = memoryStore(recent, { copies: [inSection("a"), inSection("b")] });
+    const lost = server({ [CHECK]: { account: ANA, gone: ["b"] } });
+    expect(await syncOffline(false, { ...cheap, now, shrink, fetch: lost.fetch })).toBe(true);
+    expect(lost.asked).toEqual([CHECK]);
+    expect(lost.sent).toEqual([{ pages: ["a", "b"] }]);
+    expect(cheap.ids()).toEqual(["a"]);
+
+    const used = memoryStore({ ...recent, used: true }, { copies: [inSection("a")] });
+    const full = server({
+      [SECTION_URL + "?"]: { account: ANA, pages: [listed("a")], next: null },
+    });
+    expect(await syncOffline(false, { ...used, now, shrink, fetch: full.fetch })).toBe(true);
+    expect(full.asked).toEqual([SECTION_URL + "?"]);
+    expect(used.data.state!.used).toBe(false);
+  });
+
+  it("destildarla borra lo suyo, salvo lo que además se visitó con la opción de la T4", async () => {
+    const { store, data, ids } = memoryStore(
+      { ...VISITS, sections: [SECTION] },
+      { copies: [inSection("a"), inSection("b", { visited: true }), saved("c")] },
+    );
+    const deps = { store, now, shrink, fetch: server({}).fetch };
+    expect(await setSection(ANA, SECTION, false, undefined, deps)).toBe("ok");
+    expect(ids()).toEqual(["b", "c"]);
+    expect(data.copies.get("b")).not.toHaveProperty("section");
+    expect(data.state!.sections).toEqual([]);
+  });
+
+  it("calcula cuánto ocupa sin guardar nada", async () => {
+    const { store, data, ids } = memoryStore(null);
+    const web = server({
+      [SECTION_URL]: { account: ANA, pages: [listed("a")], next: "a" },
+      [`${SECTION_URL}?desde=a`]: { account: ANA, pages: [listed("b")], next: null },
+    });
+    expect(await sectionBytes(ANA, SECTION, { store, now, shrink, fetch: web.fetch })).toBe(400);
+    expect(ids()).toEqual([]);
+    expect(data.state).toBeNull();
+  });
+});
+
+const SHEET_URL = "/sin-internet/ficha";
+const PHOTO_URL = "/w/eldoria/imagen/foto";
+const sheetCopy = (id: string) => ({
+  id,
+  worldSlug: "eldoria",
+  name: `Ficha ${id}`,
+  portrait: "foto",
+  notes: [],
+  tabs: [],
+  items: [],
+  abilities: [],
+});
+function ownRow(id: string): SavedOwn {
+  const row = {
+    id,
+    kind: "sheet",
+    account: ANA,
+    format: 1,
+    bytes: 10,
+    checkedAt: NOW - 1000,
+    copy: sheetCopy("s"),
+    images: ["foto"],
+  };
+  return row as unknown as SavedOwn;
+}
+const sheets = (version: string, ...ids: string[]) => ({
+  account: ANA,
+  format: 1,
+  version,
+  copies: ids.map(sheetCopy),
+});
+
+describe("mi ficha", () => {
+  it("al prenderla se guarda con sus imágenes; al apagarla no queda nada", async () => {
+    const { store, data } = memoryStore(null);
+    const web = server({ [SHEET_URL]: sheets("s1", "s"), [PHOTO_URL]: {} });
+    const deps = { store, now, shrink, fetch: web.fetch };
+    expect(await setOwn(ANA, "sheet", true, deps)).toBe("ok");
+    expect([...data.own.keys()]).toEqual(["sheet:s"]);
+    expect([...data.images.keys()]).toEqual(["foto"]);
+    expect(data.state).toMatchObject({ sheet: true, journal: false, tags: { sheet: "s1" } });
+
+    expect(await setOwn(ANA, "sheet", false, deps)).toBe("ok");
+    expect([data.own.size, data.images.size, data.state]).toEqual([0, 0, null]);
+  });
+
+  it("una imagen que pasa el tope no se guarda", async () => {
+    const { store, data } = memoryStore(null);
+    const web = server({ [SHEET_URL]: sheets("s1", "s"), [PHOTO_URL]: {} });
+    imageSize = MAX_IMAGE_BYTES + 1;
+    try {
+      await setOwn(ANA, "sheet", true, { store, now, shrink, fetch: web.fetch });
+    } finally {
+      imageSize = 100;
+    }
+    expect(data.own.size).toBe(1);
+    expect(data.images.size).toBe(0);
+  });
+
+  it("si sigue igual solo renueva la fecha; si ya no la tiene, se borra", async () => {
+    const on = { sheet: true, tags: { sheet: "s1" }, ownAt: NOW - OWN_EVERY_MS - 1 };
+    const same = memoryStore(on, { own: [ownRow("sheet:s")] });
+    const equal = server({});
+    equal.fetch = (async (url: string) => {
+      equal.asked.push(url);
+      return new Response(null, { status: url.startsWith(SHEET_URL) ? 304 : 404 });
+    }) as typeof fetch;
+    expect(await syncOffline(false, { ...same, now, shrink, fetch: equal.fetch })).toBe(true);
+    expect(equal.asked[0]).toBe(`${SHEET_URL}?version=s1`);
+    expect(same.data.own.get("sheet:s")!.checkedAt).toBe(NOW);
+
+    const lost = memoryStore(on, { own: [ownRow("sheet:s")] });
+    const none = server({ [`${SHEET_URL}?version=s1`]: sheets("s2") });
+    expect(await syncOffline(false, { ...lost, now, shrink, fetch: none.fetch })).toBe(true);
+    expect(lost.data.own.size).toBe(0);
+  });
+});
+
+describe("cambio de cuenta e interruptores", () => {
   it("si entra otra persona se borra lo de la anterior; si es la misma, no", async () => {
-    const { store, state, ids } = memoryStore(ANA, [saved("a")]);
-    const deps = { store, now, fetch };
+    const { store, data, ids } = memoryStore(VISITS, { copies: [saved("a")] });
+    const deps = { store, now, shrink, fetch };
     await claimDevice(ANA, deps);
     expect(ids()).toEqual(["a"]);
     await claimDevice(BRUNO, deps);
     expect(ids()).toEqual([]);
-    expect(state.account).toBeNull();
+    expect(data.state).toBeNull();
   });
 
-  it("apagarlo borra lo guardado", async () => {
-    const { store, state, ids } = memoryStore(ANA, [saved("a")]);
-    await setOffline(ANA, false, { store, now, fetch });
-    expect(ids()).toEqual([]);
-    expect(state.account).toBeNull();
+  it("apagar «Páginas visitadas» borra las visitadas y deja las de una sección tildada", async () => {
+    const { store, data, ids } = memoryStore(
+      { ...VISITS, sections: [SECTION] },
+      { copies: [saved("a"), inSection("b", { visited: true })] },
+    );
+    await stopVisits(ANA, { store, now, shrink, fetch });
+    expect(ids()).toEqual(["b"]);
+    expect(data.state!.visits).toBe(false);
   });
 });

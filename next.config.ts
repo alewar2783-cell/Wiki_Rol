@@ -26,10 +26,17 @@ const nextConfig: NextConfig = {
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
       {
-        // El navegador siempre revisa si hay un service worker nuevo
-        source: "/sw.js",
+        // El navegador siempre revisa si hay un service worker nuevo, o una app sin conexión nueva
+        source: "/:file(sw.js|sin-conexion/version.js)",
         headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }],
       },
+    ];
+  },
+  async redirects() {
+    return [
+      // La pantalla «Sin conexión» de antes de la T6a pregunta por esta dirección para saber si volvió la red. Se puede sacar
+      // en marzo de 2027, cuando ya no quede ningún celular con esa versión
+      { source: "/sin-conexion.html", destination: "/manifest.webmanifest", permanent: false },
     ];
   },
   turbopack: {

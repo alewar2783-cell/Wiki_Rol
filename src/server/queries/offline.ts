@@ -4,11 +4,17 @@ import { chunks } from "@/lib/chunks";
 import { buildCopyContent, type ReadingCopy, usesFormulas } from "@/lib/offline/reading-copy";
 import { getLockedVariables, getPageBlocks } from "@/server/queries/blocks";
 import { getPageInfobox } from "@/server/queries/infobox";
-import { getPageView, type PageView } from "@/server/queries/pages";
+import { SECTION_BATCH, sizeOf } from "@/lib/offline/policy";
+import { pageAddressHref, pageHref } from "@/lib/page-path";
+import { pageCount, wikiSections } from "@/lib/wiki/sections";
+import { getPageAddress } from "@/server/queries/addresses";
+import { getPageView, getWorldTree, type PageView, type TreeNode } from "@/server/queries/pages";
+import { splitDiaries } from "@/server/queries/workspace";
 import { readOrThrow } from "@/server/read";
 import { createSupabaseServerClient } from "@/server/supabase";
 
-// Leer sin internet (T4, NFR-04c): la copia de lectura de una página y si las copias guardadas siguen valiendo.
+// La wiki sin internet (T4 y T6a, NFR-04c): la copia de lectura de una página, las secciones que se pueden guardar y si lo
+// guardado sigue valiendo. La ficha y el diario propios están en offline-own.ts.
 // Todo se lee con la sesión de quien pregunta. Lo que no se puede copiar (oculta, borrada, inexistente, de otro mundo, de un
 // mundo donde es GM, o una ficha, un diario o una carpeta) sale igual: simplemente no está (PERMISSIONS F-20 y F-38).
 
@@ -37,10 +43,10 @@ export async function getOfflineAccount(): Promise<string | null> {
   return null;
 }
 
-type World = { id: string; name: string; slug: string };
+export type World = { id: string; name: string; slug: string };
 
 /** Los mundos donde esta persona es jugadora. Donde es GM no se copia nada, tampoco con «Ver como…». */
-async function playerWorlds(account: string): Promise<Map<string, World>> {
+export async function playerWorlds(account: string): Promise<Map<string, World>> {
   const supabase = await createSupabaseServerClient();
   const rows = await readOrThrow(
     supabase
@@ -111,7 +117,10 @@ async function sheetPages(ids: string[]): Promise<Set<string>> {
   return new Set(found.flat().filter((id): id is string => id !== null));
 }
 
-async function mapLimited<T, R>(items: readonly T[], run: (item: T) => Promise<R>): Promise<R[]> {
+export async function mapLimited<T, R>(
+  items: readonly T[],
+  run: (item: T) => Promise<R>,
+): Promise<R[]> {
   const results: R[] = [];
   for (const part of chunks(items, AT_ONCE)) results.push(...(await Promise.all(part.map(run))));
   return results;
@@ -165,13 +174,97 @@ async function buildCopies(
   });
 }
 
+/** Una copia con la dirección de su página (la linda, si tiene), para reconocerla sin internet. */
+export type PlacedCopy = ReadingCopy & { path: string };
+
+async function placed(copy: ReadingCopy): Promise<PlacedCopy> {
+  const address = await getPageAddress(copy.id);
+  const path = address
+    ? pageAddressHref(copy.worldSlug, address)
+    : pageHref(copy.worldSlug, copy.id, copy.title);
+  return { ...copy, path };
+}
+
 /** La copia de lectura de una página, o null si no hay nada que copiar para esta persona. */
 export async function getReadingCopy(
   account: string,
   worldSlug: string,
   pageId: string,
-): Promise<ReadingCopy | null> {
-  return (await buildCopies(account, [pageId], worldSlug))[0] ?? null;
+): Promise<PlacedCopy | null> {
+  const [copy] = await buildCopies(account, [pageId], worldSlug);
+  return copy ? placed(copy) : null;
+}
+
+/** Las secciones de la Wiki de un mundo que ve quien pregunta: las mismas que muestra su portada. */
+async function visibleSections(worldId: string): Promise<TreeNode[]> {
+  const { tree } = await splitDiaries(worldId, await getWorldTree(worldId));
+  return wikiSections(tree).sections;
+}
+
+export type WorldSections = World & { sections: { id: string; title: string; pages: number }[] };
+
+/** Qué se puede guardar de cada mundo donde esta persona juega. Vacío para quien solo es GM. */
+export async function getOfflineSections(account: string): Promise<WorldSections[]> {
+  const worlds = [...(await playerWorlds(account)).values()];
+  return Promise.all(
+    worlds.map(async (world) => ({
+      ...world,
+      sections: (await visibleSections(world.id))
+        .map((one) => ({ id: one.id, title: one.title, pages: pageCount(one.children) }))
+        .filter((one) => one.pages > 0),
+    })),
+  );
+}
+
+const pageIdsIn = (nodes: readonly TreeNode[]): string[] =>
+  nodes.flatMap((node) => [
+    ...(node.kind === "page" ? [node.id] : []),
+    ...pageIdsIn(node.children),
+  ]);
+
+export type SectionPart = {
+  account: string;
+  /** Cuánto ocupa cada una y su versión; con `withCopies`, también las copias. */
+  pages: { id: string; version: string; bytes: number }[];
+  copies?: PlacedCopy[];
+  /** Desde dónde seguir (el último id mirado); null si no hay más. */
+  next: string | null;
+};
+
+/**
+ * Una tanda de las páginas de una sección, en orden de id. Todo sale de las copias ya filtradas: lo que esta persona no ve ni
+ * se cuenta ni suma en el tamaño. Null si la sección no está para ella, sin decir por qué.
+ */
+export async function getSectionPart(
+  account: string,
+  worldSlug: string,
+  sectionId: string,
+  after: string | null,
+  withCopies: boolean,
+): Promise<SectionPart | null> {
+  const world = [...(await playerWorlds(account)).values()].find((one) => one.slug === worldSlug);
+  if (!world) return null;
+  const section = (await visibleSections(world.id)).find((one) => one.id === sectionId);
+  if (!section) return null;
+  const rest = pageIdsIn(section.children)
+    .sort()
+    .filter((id) => after === null || id > after);
+  const ids = rest.slice(0, SECTION_BATCH);
+  const copies = await buildCopies(account, ids, worldSlug);
+  return {
+    account,
+    pages: copies.map((copy) => ({ id: copy.id, version: copy.version, bytes: sizeOf(copy) })),
+    ...(withCopies ? { copies: await mapLimited(copies, placed) } : {}),
+    next: rest.length > ids.length ? (ids.at(-1) ?? null) : null,
+  };
+}
+
+/** De esas páginas, las que esta persona ya no ve. Es barato (un árbol por mundo): se pregunta cada vez que se abre la app. */
+export async function lostPages(account: string, ids: string[]): Promise<string[]> {
+  const worlds = [...(await playerWorlds(account)).values()];
+  const trees = await Promise.all(worlds.map((world) => getWorldTree(world.id)));
+  const seen = new Set(trees.flatMap(pageIdsIn));
+  return ids.filter((id) => !seen.has(id));
 }
 
 export type CopyCheck = {

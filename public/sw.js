@@ -8,16 +8,17 @@
    La miniatura de un mapa (?t=thumb) se guarda aparte de la imagen completa (otra clave de caché).
    El nombre de la caché también está en src/lib/audio/clear-audio-data.ts (al cerrar sesión se vacía). */
 
-importScripts("/audio-sw-range.js", "/sw-routes.js", "/sw-offline.js");
+// version.js dice cuál es la app sin conexión de esta publicación: al cambiar, el navegador instala este worker de nuevo.
+importScripts("/audio-sw-range.js", "/sw-routes.js", "/sw-offline.js", "/sin-conexion/version.js");
 
 var CACHE = "wiki-audio-v1";
 var MAX_ENTRIES = 50;
 
 self.addEventListener("install", function (event) {
   self.skipWaiting();
-  // F12d: la pantalla de «sin conexión» y su script (public/sw-offline.js). Lo único que se guarda acá además del audio y
-  // los mapas: las páginas para leer sin internet (T4) no pasan por el service worker.
-  event.waitUntil(precacheOffline(caches));
+  // F12d: la app sin conexión (public/sw-offline.js). Lo único que se guarda acá además del audio y los mapas: lo que cada
+  // persona eligió leer sin internet no pasa por el service worker.
+  event.waitUntil(precacheOffline(caches, self.OFFLINE_APP));
 });
 
 self.addEventListener("activate", function (event) {
@@ -30,7 +31,7 @@ self.addEventListener("activate", function (event) {
             .filter(function (name) {
               return (
                 (name.indexOf("wiki-audio-") === 0 && name !== CACHE) ||
-                staleShellCaches([name]).length > 0
+                staleShellCaches([name], self.OFFLINE_APP).length > 0
               );
             })
             .map(function (name) {
@@ -53,12 +54,9 @@ self.addEventListener("fetch", function (event) {
     event.respondWith(serve(event, request, cacheKey(url.origin, url.pathname, url.search)));
     return;
   }
-  if (url.pathname === OFFLINE_SCRIPT) {
-    event.respondWith(fetchWithOfflineFallback(request, fetch, caches, OFFLINE_SCRIPT));
-    return;
-  }
-  // Abrir una página sin internet: la pantalla de «sin conexión». Con red, todo pasa tal cual (F12d).
-  if (isNavigation(request)) event.respondWith(fetchWithOfflineFallback(request, fetch, caches));
+  // Abrir una página sin internet: la app sin conexión. Con red, todo pasa tal cual (F12d).
+  if (isNavigation(request))
+    event.respondWith(fetchWithOfflineFallback(request, fetch, caches, self.OFFLINE_APP));
 });
 
 async function serve(event, request, key) {

@@ -1,0 +1,56 @@
+// Textos de la app que se abre sin internet (src/sin-conexion, T6a). Van aparte: esa app se guarda entera en el celular y no
+// puede cargar es.ts.
+
+export const offlineAppText = {
+  title: "Sin conexión",
+  app: "Wiki Rol",
+  explain:
+    "No hay internet o la señal está muy floja. Lo tuyo sigue a salvo; prueba de nuevo en un momento.",
+  retry: "Reintentar",
+  notSaved: "Esta página no está guardada en este dispositivo.",
+  nothing:
+    "Con internet, en el menú de tu cuenta, puedes elegir qué guardar para leerlo sin conexión.",
+  sections: "Lo guardado",
+  sheet: "Ficha",
+  journal: "Diario",
+  wiki: "Wiki",
+  copyOf: (date: string) => `Copia del ${date}`,
+  readOnly: "Solo para leer: los cambios se hacen con internet.",
+  unknown: "¡El personaje no sabe esto!",
+  brokenCopy: "No se pudo abrir esta copia. Se arregla sola al volver la conexión.",
+  imageOnline: "solo con internet",
+  image: "Imagen",
+  back: { sheet: "Tus fichas", journal: "Capítulos", wiki: "Páginas guardadas" },
+  wikiList: {
+    search: "Buscar por título",
+    visited: "Páginas visitadas",
+    empty: "Ninguna página guardada se llama así.",
+  },
+  journalView: {
+    shared: "Compartido",
+    session: (title: string) => `Sesión: ${title}`,
+    empty: "Este capítulo está vacío.",
+  },
+  todo: { done: "Hecho: ", pending: "Pendiente: " },
+  sheetView: {
+    parts: "Partes de la ficha",
+    summary: "Resumen",
+    abilities: "Habilidades",
+    items: "Inventario",
+    notes: "Notas",
+    empty: "No hay nada acá.",
+    noValue: "—",
+    yes: "sí",
+    no: "no",
+    locked: "oculto",
+    effects: "Efectos activos",
+    equipped: "Equipado",
+    active: "Activa",
+    level: (level: number) => `Nivel ${level}`,
+    uses: (current: number, max: number) => `Usos: ${current}/${max}`,
+    usesLeft: (uses: number) => `Usos: ${uses}`,
+    range: (range: string) => `Alcance: ${range}`,
+    costs: (costs: string) => `Costo: ${costs}`,
+    noCategory: "Sin categoría",
+  },
+};

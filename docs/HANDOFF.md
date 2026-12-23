@@ -16,7 +16,9 @@ Actualizado el 2026-12-23 por Tamara. Para retomar en una sesión nueva, sin lee
 - **Las páginas `/p/…` se abren para leer.** Para escribir hay que tocar «Editar»; en los e2e, `editPage` de `e2e/helpers.ts`. Lo recién creado, lo vacío, los borradores de plantilla y los resúmenes de sesión se abren en edición.
 - **En una ficha, la lista y los dados arrancan achicados**, y lo que se elija ahí no cambia el resto de las pantallas.
 
-**Probar a mano:** la T4 en un celular real, sobre todo en iPhone, y con una página larga.
+**T6a, programada, en su PR:** elegir qué guardar (mi ficha, mi diario, la wiki por secciones) y leerlo sin internet. Sin migración. Dónde está cada cosa: [STRUCTURE §3.6](STRUCTURE.md). Sigue la T6b.
+
+**Probar a mano:** la T4 y la T6a en un Android real, con una página larga y una ficha cargada ([guía](guias/F12d-pwa.md)).
 
 **Reparto (Alejo, 2026-12-23):** Tamara toma todo lo pesado. Alejo carga datos en la base real, aplica migraciones y publica. Para Tamara, en este orden:
 
@@ -82,7 +84,8 @@ Lo hizo Alejo, con las migraciones `20261231125500`, `20261231125600` y `2026123
 ## Para tener en cuenta
 
 - **Paneles laterales en la app compilada:** una pantalla no abría al lado de otra de otro tipo. Next dibuja lo que devuelve una acción solo con los componentes de la ruta que la recibe, así que `src/proxy.ts` pasa el pedido del panel a la dirección del panel (`src/lib/panels/request.ts`). No agrega JavaScript a ninguna pantalla. En `pnpm dev` el error no se ve: lo cubre `e2e/paneles.spec.ts` contra la app compilada.
-- **T4, volver atrás:** revertir el merge no borra las copias ya guardadas en los celulares.
+- **T4 y T6a, volver atrás:** revertir el merge no borra las copias ya guardadas en los celulares, y el código de la T4 no puede abrir la base de la T6a (versión 2): dejaría de guardar y de borrar. Conviene arreglar hacia adelante.
+- **La app sin conexión se compila:** `pnpm dev` y `pnpm build` la arman antes que la web (`scripts/sin-conexion/compilar.mjs`). Si se cambia la forma de la copia de la ficha o del diario, sube `OWN_FORMAT` en `src/lib/offline/policy.ts`.
 
 - **Aplicar una plantilla a fichas que ya existen no se puede deshacer.** No pisa valores, pero sí nombre, configuración y fórmula de los campos. En páginas sí hay «Deshacer», y lo agregado nace oculto.
 - **Sin probar:** las plantillas en un tema claro, las pantallas del PR 147 a ojo y en celular, y las migraciones sobre una copia de la base real.

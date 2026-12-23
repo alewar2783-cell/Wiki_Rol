@@ -15,14 +15,14 @@ sin la barra del navegador. Pensado para Chrome en Android (tus jugadores). Rend
 
 ## Qué se guarda en el celular
 
-**La pantalla de «Sin conexión»** (`public/sin-conexion.html` y su script), que es igual para todos y no tiene ningún dato.
-Las páginas del mundo **no** se guardan, salvo que un jugador active «Guardar páginas para leer sin internet» en el menú de su
-cuenta (T4, [PLAN-SIN-INTERNET](../PLAN-SIN-INTERNET.md)). Esas copias se borran al cerrar sesión.
+**La app sin conexión**, que es igual para todos y no tiene ningún dato. Lo del mundo **no** se guarda, salvo lo que cada
+jugador elija en el menú de su cuenta → **«Guardar para usar sin internet»**: su ficha, su diario y secciones de la wiki.
+Viene todo apagado, el GM no guarda nada, y se borra al apagarlo o al cerrar sesión.
 (El audio y los mapas siguen con su caché de siempre, que sí pregunta permiso al servidor y se vacía al cerrar sesión.)
 
 ## Qué no hace
 
-- Sin internet no se puede editar, buscar ni ver mapas o imágenes. Solo leer las páginas guardadas, si se activó la opción.
+- Sin internet no se puede editar ni ver mapas. Solo leer lo que se eligió guardar; las páginas de la wiki van sin imágenes.
 - No hay soporte de iPhone (Safari no es objetivo, NFR-08).
 - No hay un botón propio de «Instalar» dentro de la wiki: lo ofrece Chrome.
 
@@ -37,19 +37,27 @@ Es lo único que no se puede automatizar, así que falta hacerlo una vez a mano:
 4. Activá el **modo avión**, cerrá la app y abrila de nuevo: tiene que salir «Sin conexión» con el botón **Reintentar**.
 5. Desactivá el modo avión y tocá **Reintentar**: vuelve la wiki.
 
+**Lo guardado (T6a), con una cuenta de jugador:**
+
+1. Menú de la cuenta → **«Guardar para usar sin internet»**. Prendé **Mi ficha**, **Mi diario** y una sección. Esperá a que
+   terminen y mirá el espacio usado.
+2. Modo avión, cerrá la app y abrila desde el ícono: tienen que estar **Ficha**, **Diario** y **Wiki**. Abrí la ficha (con su
+   retrato y los mismos números que con internet), un capítulo y una página de la sección. Otra sección no tiene que aparecer.
+3. Volvé a tener internet y apagá **Mi ficha**. En modo avión ya no tiene que estar.
+4. Cerrá sesión y repetí el modo avión: no tiene que quedar nada.
+
 ## Cambiar el ícono o los colores
 
 - Ícono: editá `src/lib/pwa/icon.tsx` (se dibuja con código; no hay imágenes que reemplazar).
 - Nombre, colores y pantalla de inicio: `src/app/manifest.ts`. El color oscuro es el fondo del tema por defecto.
-- Texto de la pantalla offline: `public/sin-conexion.html` (es un archivo suelto, con sus estilos adentro, a propósito: sin
-  internet no se podrían bajar archivos de estilos aparte).
+- Textos de la app sin conexión: `src/i18n/sin-conexion.ts`; sus estilos, `src/sin-conexion/styles.css`.
 
 Después de cambiar algo, el celular puede tardar en tomar el ícono nuevo; reinstalar la app lo fuerza.
 
 ## Para quien toque el código
 
-- El service worker es `public/sw.js`; la lógica de la pantalla offline está en `public/sw-offline.js` (con tests en
-  `src/lib/pwa/sw-offline.test.ts`). **Regla:** lo único que se guarda ahí es `/sin-conexion.html` y `/sin-conexion.js`; si
-  cambia alguno, hay que subir la versión de `SHELL_CACHE`. Las páginas guardadas (T4) van por `src/lib/offline`
-  (PERMISSIONS F-38).
+- El service worker es `public/sw.js`; lo de la app sin conexión está en `public/sw-offline.js`. **Regla:** lo único que
+  guarda ahí es esa app, un solo HTML con todo adentro que compila `scripts/sin-conexion/compilar.mjs`. No hay versión que
+  subir a mano: la dirección lleva la huella del contenido (`e2e/offline-version.spec.ts`). Lo que cada uno guarda va por
+  `src/lib/offline` (PERMISSIONS F-38).
 - El service worker se registra en todas las pantallas desde `src/components/pwa/service-worker-register.tsx`.

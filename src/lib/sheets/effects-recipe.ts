@@ -1,32 +1,19 @@
 import { z } from "zod";
 import { evaluate } from "@/engines/formula/evaluate";
-import { parseFormula, variablesOf } from "@/engines/formula/parse";
+import { parseFormula } from "@/engines/formula/parse";
+import {
+  effectJoins,
+  type EffectStep,
+  MAX_EFFECT_STEPS,
+  MAX_STEP_FORMULA,
+  stepFormulaProblem,
+} from "./effect-steps";
 
 // La receta de efectos (FM parte 3): una lista ordenada de pasos. Cada paso junta los renglones de
 // su tipo en un solo número (@x) y dice cómo cambia el valor (@v). La base comprueba la forma
 // (effect_recipe_is_valid); la fórmula se lee aquí, porque el motor es de TypeScript.
 
-export const effectJoins = ["sum", "product", "max", "min"] as const;
-export type EffectJoin = (typeof effectJoins)[number];
-
-export type EffectStep = { key: string; label: string; join: EffectJoin; formula: string };
-export type EffectRecipe = { steps: EffectStep[] };
-
-export const MAX_EFFECT_STEPS = 12;
-export const MAX_STEP_FORMULA = 200;
-/** Lo único que una fórmula de paso puede usar. */
-const STEP_VARIABLES = ["v", "base", "x"];
-
-/** Qué está mal en la fórmula de un paso, o null si se puede usar. */
-export function stepFormulaProblem(formula: string): string | null {
-  if (formula.length > MAX_STEP_FORMULA) {
-    return `La fórmula es demasiado larga (máximo ${MAX_STEP_FORMULA} letras).`;
-  }
-  const parsed = parseFormula(formula);
-  if (!parsed.ok) return parsed.error.message;
-  const other = variablesOf(parsed.value).find((name) => !STEP_VARIABLES.includes(name));
-  return other ? `Un paso solo puede usar @v, @base y @x (usa @${other}).` : null;
-}
+export * from "./effect-steps";
 
 const stepSchema = z
   .strictObject({
@@ -55,19 +42,6 @@ export const effectRecipeSchema = z
       seen.add(step.key);
     });
   });
-
-/** La receta de fábrica. En la base la define default_effect_recipe(): tienen que ser iguales. */
-export function defaultEffectRecipe(): EffectRecipe {
-  return {
-    steps: [
-      { key: "fijar", label: "Fijar", join: "max", formula: "@x" },
-      { key: "multiplicar", label: "Multiplicar", join: "product", formula: "@v * @x" },
-      { key: "sumar", label: "Sumar", join: "sum", formula: "@v + @x" },
-      { key: "piso", label: "Piso", join: "max", formula: "max(@v, @x)" },
-      { key: "techo", label: "Techo", join: "min", formula: "min(@v, @x)" },
-    ],
-  };
-}
 
 /** Prueba un paso con valores de ejemplo (el probador del editor y el cálculo usan lo mismo). */
 export function probeStep(

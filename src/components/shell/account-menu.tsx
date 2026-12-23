@@ -1,12 +1,13 @@
 "use client";
 
 import { useSignOut } from "@/components/auth/use-sign-out";
+import { DownloadSimpleIcon } from "@/components/icons/download-simple";
 import { SignOutIcon } from "@/components/icons/sign-out";
-import { OfflineToggle } from "@/components/offline/offline-toggle";
 import { AppearanceControls } from "@/components/profile/appearance";
 import { AvatarUploader } from "@/components/profile/avatar-uploader";
 import { ThemePrefs } from "@/components/profile/theme-prefs";
 import { es } from "@/i18n/es";
+import { OFFLINE_MENU } from "@/i18n/offline-menu";
 import { Avatar } from "./avatar";
 import { Menu, MenuLabel, MenuOption, MenuSeparator } from "./ui";
 
@@ -15,7 +16,7 @@ export function AccountMenu({
   profile,
   offline,
 }: {
-  /** Juega en algún mundo: puede guardar páginas para leer sin internet (T4). Al GM no se le ofrece. */
+  /** Juega en algún mundo: puede guardar lo suyo para usarlo sin internet (T6a). Al GM no se le ofrece. */
   offline: boolean;
   profile: {
     id: string;
@@ -50,7 +51,11 @@ export function AccountMenu({
       <MenuLabel>{es.profile.preferences}</MenuLabel>
       <ThemePrefs useWorldThemes={profile.useWorldThemes} personalTheme={profile.personalTheme} />
       <AppearanceControls />
-      {offline && <OfflineToggle account={profile.id} />}
+      {offline && (
+        <MenuOption icon={DownloadSimpleIcon} href="/sin-internet">
+          {OFFLINE_MENU}
+        </MenuOption>
+      )}
       <MenuSeparator />
       <MenuOption icon={SignOutIcon} onClick={run} disabled={pending}>
         {es.auth.signOut}

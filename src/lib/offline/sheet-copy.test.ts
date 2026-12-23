@@ -1,0 +1,154 @@
+import { describe, expect, it } from "vitest";
+import type { SheetAbility } from "@/lib/sheets/abilities";
+import { defaultEffectRecipe } from "@/lib/sheets/effect-steps";
+import { type EffectLine, resolveSheetEffects, type SheetEffects } from "@/lib/sheets/effects";
+import type { SheetItem } from "@/lib/sheets/inventory";
+import { fieldDisplay, type SheetField, type SheetView } from "@/lib/sheets/variables";
+import { sheetNumbers } from "@/sin-conexion/sheet-numbers";
+import { buildSheetCopy } from "./sheet-copy";
+
+const field = (key: string, over: Partial<SheetField> = {}): SheetField => ({
+  id: `campo-${key}`,
+  moduleId: "m1",
+  key,
+  label: key,
+  kind: "number",
+  config: {},
+  value: {},
+  formula: null,
+  origin: "template",
+  isHidden: false,
+  position: "a0",
+  ...over,
+});
+const line = (over: Partial<EffectLine>): EffectLine => ({
+  id: "linea",
+  sourceKind: "status",
+  sourceId: "origen",
+  sourceName: "Bendición",
+  target: "fuerza",
+  step: defaultEffectRecipe().steps[0]!.key,
+  value: 2,
+  hidden: false,
+  active: true,
+  ...over,
+});
+const FIELDS = [
+  field("fuerza", { value: { v: 10 } }),
+  field("golpe", { formula: "@fuerza * 2" }),
+  field("suerte_total", { formula: "@suerte + 1" }),
+  field("nota_gm", { isHidden: true, label: "SECRETO-campo", value: { v: 99 } }),
+];
+const sheet: SheetView = {
+  id: "ficha",
+  worldId: "mundo",
+  kind: "character",
+  participationId: "p",
+  mini: null,
+  playthroughId: "partida",
+  pageId: "pagina",
+  templateId: null,
+  appliedVersion: 1,
+  viewer: "owner",
+  character: { name: "Lyra", playerName: "Ana", portraitAssetId: null },
+  modules: [
+    {
+      id: "m1",
+      key: "m1",
+      label: "Atributos",
+      group: "combat" as SheetView["modules"][number]["group"],
+      hud: false,
+      isPublic: false,
+      position: "a0",
+    },
+  ],
+  fields: FIELDS,
+};
+const effects: SheetEffects = {
+  recipe: defaultEffectRecipe(),
+  ownRecipe: false,
+  lines: [
+    line({}),
+    line({ id: null, sourceKind: null, sourceId: null, sourceName: null, hidden: true, value: 3 }),
+    line({ target: "SECRETO-destino" }),
+    line({ sourceName: "SECRETO-apagado", active: false }),
+  ],
+  temps: [],
+};
+const item = {
+  id: "SECRETO-id-objeto",
+  sheetId: "ficha",
+  name: "Espada",
+  equipped: true,
+  quantity: 1,
+  uses: null,
+  types: [],
+  rarity: null,
+  grade: null,
+  slotKey: null,
+  slotCost: 1,
+  description: "Filo mellado",
+  pageId: null,
+  position: "a0",
+} satisfies SheetItem;
+const ability = {
+  name: "SECRETO-habilidad",
+  isHidden: true,
+  category: null,
+  costs: [],
+  passiveLines: [],
+  useLines: [],
+} as unknown as SheetAbility;
+
+const copy = buildSheetCopy({
+  worldName: "Eldoria",
+  worldSlug: "eldoria",
+  playthrough: "Los Lobos",
+  path: "/w/eldoria/fichas/lyra",
+  sheet,
+  locked: ["suerte"],
+  effects,
+  inventory: {
+    items: [item],
+    deleted: [{ ...item, name: "SECRETO-papelera" }],
+    incoming: [],
+    outgoing: [{ id: "x", name: "SECRETO-envio", quantity: 1, toCharacter: "Tork" }],
+    options: { types: [], rarities: [] },
+    mates: [{ sheetId: "x", characterName: "SECRETO-companero" }],
+  },
+  abilities: {
+    abilities: [ability],
+    deleted: [],
+    categories: [],
+    extraCategories: [],
+    policy: "warn",
+    lastUse: null,
+  },
+  tabs: [],
+  pages: new Map(),
+  portrait: null,
+});
+
+describe("buildSheetCopy", () => {
+  it("no viaja nada oculto, ni la papelera, ni de dónde viene un efecto", () => {
+    const text = JSON.stringify(copy);
+    expect(text).not.toContain("SECRETO");
+    expect(text).not.toMatch(/hidden|Bendición|origen/);
+    expect(copy.items.map((one) => one.name)).toEqual(["Espada"]);
+    // Los dos que actúan, indistinguibles: el que ve y el anónimo
+    expect(copy.effects.lines.map((one) => Object.keys(one))).toEqual([
+      ["target", "step", "value"],
+      ["target", "step", "value"],
+    ]);
+  });
+
+  it("el dispositivo calcula los mismos números que la web", () => {
+    const show = sheetNumbers(copy);
+    const shown = Object.fromEntries(copy.modules[0]!.fields.map((one) => [one.key, show(one)]));
+    const { variables } = resolveSheetEffects(FIELDS.slice(0, 3), ["suerte"], effects, [item], []);
+    const web = fieldDisplay(FIELDS[1]!, variables);
+    expect(web.kind === "value" && web.text).toBe(shown.golpe);
+    expect(shown.golpe).not.toBe("20"); // los efectos cuentan
+    expect(shown.suerte_total).toBe("oculto");
+  });
+});

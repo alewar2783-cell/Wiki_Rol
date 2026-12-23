@@ -67,7 +67,7 @@ describe("public/sw.js", () => {
 
   it("carga las rutas compartidas y usa la sonda de permiso sin seguir redirecciones", () => {
     expect(source).toContain(
-      'importScripts("/audio-sw-range.js", "/sw-routes.js", "/sw-offline.js")',
+      'importScripts("/audio-sw-range.js", "/sw-routes.js", "/sw-offline.js"',
     );
     expect(source).toContain("CACHED_PATH.test(url.pathname)");
     expect(source).toContain("cacheKey(url.origin, url.pathname, url.search)");

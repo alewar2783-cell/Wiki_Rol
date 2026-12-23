@@ -15,7 +15,7 @@ export function useSignOut() {
   const run = () =>
     startTransition(async () => {
       await clearAudioData(); // los audios guardados en este dispositivo no son de quien venga después
-      await clearOfflineCopies(); // ni las páginas guardadas para leer sin internet
+      await clearOfflineCopies(); // ni lo guardado para usar sin internet
       clearSavedFights(); // y las peleas que guardó el GM tampoco
       clearBestiaryDrafts(); // ni lo que dejó a medio armar en el bestiario
       await signOut();
