@@ -117,7 +117,7 @@ const spark = {
   pageId: null,
 } as unknown as SheetAbility;
 
-const copy = buildSheetCopy({
+const source: Parameters<typeof buildSheetCopy>[0] = {
   worldName: "Eldoria",
   worldSlug: "eldoria",
   playthrough: "Los Lobos",
@@ -145,7 +145,8 @@ const copy = buildSheetCopy({
   tabs: [],
   pages: new Map(),
   portrait: null,
-});
+};
+const copy = buildSheetCopy(source);
 
 describe("buildSheetCopy", () => {
   it("no viaja nada oculto, ni la papelera, ni de dónde viene un efecto", () => {
@@ -162,6 +163,48 @@ describe("buildSheetCopy", () => {
     expect(copy.effects.lines.map((one) => Object.keys(one))).toEqual([
       ["target", "step", "value"],
       ["target", "step", "value"],
+    ]);
+  });
+
+  it("lleva las etapas de una invocación, y sin marcar ninguna la actual es la primera", () => {
+    const stage = { form: "", price: "", stats: [], abilities: [] };
+    const block = {
+      id: "b1",
+      type: "stages" as const,
+      title: "Lobo",
+      text: "Gris",
+      current: null,
+      stages: [
+        {
+          ...stage,
+          id: "e1",
+          name: "Cría",
+          stats: [{ id: "d1", label: "Vida", value: "12" }],
+          abilities: [{ id: "h1", name: "Morder", text: "1d6", passive: false }],
+        },
+        { ...stage, id: "e2", name: "Adulto" },
+      ],
+    };
+    const withStages = buildSheetCopy({
+      ...source,
+      tabs: [{ id: "t1", name: "Lobo", blocks: [block] }],
+    });
+    expect(withStages.tabs[0]!.blocks).toEqual([
+      {
+        kind: "stages",
+        title: "Lobo",
+        text: "Gris",
+        stages: [
+          {
+            ...stage,
+            name: "Cría",
+            current: true,
+            stats: [{ label: "Vida", value: "12" }],
+            abilities: [{ name: "Morder", text: "1d6", passive: false }],
+          },
+          { ...stage, name: "Adulto", current: false },
+        ],
+      },
     ]);
   });
 

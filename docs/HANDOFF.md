@@ -6,9 +6,9 @@ Actualizado el 2026-12-23 por Tamara. Para retomar en una sesión nueva, sin lee
 
 **Cambio de plan (Tamara, 2026-12-23):** lo que estaba para enero se adelanta. T3, T4 y T11 se programan ahora, cada una en su PR. **Cuándo se publica lo sigue decidiendo Alejo:** desde el 30 de diciembre, solo arreglos.
 
-**No queda nada por publicar.** T3, T4, T5, T7 y T11 están en `main`, con sus migraciones aplicadas y respaldo previo. Las decisiones de la T5 (fila Z-71 de [QUESTIONS.md](QUESTIONS.md)) las mira Alejo al probarla.
+**Todo lo que falta publicar está en dos PR**, uno encima del otro: el [183](https://github.com/alewar2783-cell/Wiki_Rol/pull/183) (T6a a T6c, T9 y T10a a T10c) y el de la rama `claude/publicar-resto`, que ya incluye el 183 y suma la T6d, la T10d, la A6, la A7, la A9, la A10 y las columnas ocultas (PR 184, 186, 187, 188, 189, 191, 192 y 193). Los pasos para Alejo están más abajo.
 
-**Próxima migración:** cualquiera nueva va después de `20261231170000`. Una sola abierta a la vez. La de la ficha (A10) toma `20261231180000`; todavía no está empezada. La T9 usa `20261231190000`; de `20261231200000` en adelante, la T6.
+**Próxima migración:** va después de `20261231237000`. `20261231180000` quedó sin usar y no se usa: un número menor que lo aplicado obliga a `--include-all`.
 
 **Cambió la pantalla (A10, 2026-12-23), para tener en cuenta al programar:**
 
@@ -16,39 +16,26 @@ Actualizado el 2026-12-23 por Tamara. Para retomar en una sesión nueva, sin lee
 - **Las páginas `/p/…` se abren para leer.** Para escribir hay que tocar «Editar»; en los e2e, `editPage` de `e2e/helpers.ts`. Lo recién creado, lo vacío, los borradores de plantilla y los resúmenes de sesión se abren en edición.
 - **En una ficha, la lista y los dados arrancan achicados**, y lo que se elija ahí no cambia el resto de las pantallas.
 
-**T6a, programada, en su PR:** elegir qué guardar (mi ficha, mi diario, la wiki por secciones) y leerlo sin internet. Sin migración. Dónde está cada cosa: [STRUCTURE §3.6](STRUCTURE.md). 
-
-**T6b, programada, en su PR, que va después del de la T6a:** escribir el diario sin internet. Lleva la migración `20261231200000`, que aplica Alejo antes de publicar.
-
-**T6c, primera parte, en su PR, que va después del de la T6b:** cambiar los valores y los objetos de la ficha sin internet, y confirmar la lista al volver. Lleva la migración `20261231210000`, que ya sirve para la segunda parte. 
-
-**T6c, segunda parte, en otro PR, que va después:** usar, agregar, editar y borrar habilidades sin internet. Sin migración.
-
-**T6d, programada, en su PR, que va después del PR 183** (el que une T6a a T6c, T9 y T10a a T10c)**:** tirar los dados sin internet. Lleva la migración `20261231232500`, que aplica Alejo antes de publicar. **Alejo tiene que confirmar el punto 4 de [«Qué cambia de lo decidido antes»](PLAN-SIN-INTERNET-2.md):** hay tiradas que no hizo el servidor, siempre marcadas «Sin conexión». Con esto termina la T6.
-
 **Probar a mano:** la T4 y la T6a a T6d en un Android real, con una página larga, una ficha cargada y un capítulo compartido ([guía](guias/F12d-pwa.md)).
 
 **Reparto (Alejo, 2026-12-23):** Tamara toma todo lo pesado. Alejo carga datos en la base real, aplica migraciones y publica. Para Tamara, en este orden:
 
-1. **T6, usar la app sin internet:** [plan](PLAN-SIN-INTERNET-2.md). Lleva migración desde la segunda entrega. Antes de publicar cada una, Alejo confirma los puntos del final del plan.
-2. **T9, restaurar un mundo:** programada, en dos PR (T9a, la base; T9b, la pantalla). Falta aplicar la migración y probarla con el ZIP real: [guía F12c](guias/F12c-restaurar.md).
-3. **A10:** Pendientes en el Diario, historial de vida y maná, y notas secretas del GM ya están programados, con la migración `20261231234000`; falta que Alejo la aplique (respaldo y `--dry-run`) y mire la fila Z-73 de [QUESTIONS.md](QUESTIONS.md). En el PR siguiente, sin migración: el bloque «Etapas», «Ancladas acá» y «Acomodar imágenes» (fila Z-74). Con eso la A10 queda completa.
-4. **A4:** la suite e2e completa, el 29 o el 30, con todo unido. Desde el 30, solo arreglos: lo que no llegue pasa a enero.
-5. **T10, conectar la IA:** [plan](PLAN-IA.md). Cuatro PR, en este orden: la **T10a** (conectar, ver y desconectar; migración `20261231230000`), la **T10b** (leer la wiki e instrucciones para la IA; migración `20261231231000`), la **T10c** (la IA propone en la ficha y el diario, y la persona aprueba; migración `20261231232000`) y la **T10d** (la IA del GM propone en la wiki; migración `20261231233000`). La T10d espera que Alejo confirme que la IA del GM lea los secretos.
-   - **Solo funciona con Supabase Auth 2.200.0 o posterior.** Con una versión anterior la IA podría cambiar la contraseña de la persona; la app lo comprueba y no deja conectar. Ver [PRUEBA-IA](PRUEBA-IA.md).
-   - Alejo: aplicar la migración, encender la entrada OAuth y probar con un Claude real. Los pasos están en el PR.
-   - Alejo confirma que la IA del GM lea los secretos (así lo decidió Tamara). Se apaga en un solo lugar, `ai_gm_reads_secrets()`: ver [PERMISSIONS §5.1](PERMISSIONS.md).
-6. **A6 a A9.** La A7 (accesibilidad) está programada, en su PR, que va después del de la T6d: ver [DESIGN §8](DESIGN.md).
-
-La T8 y el error del panel lateral ya están (PR 170 y 171). **Una sola migración abierta a la vez:** `20261231180000` la toma la primera que llegue, y la siguiente sigue después.
+1. **T6, T9, T10, A6, A7, A9 y A10:** programadas, sin publicar. De la A8 hay solo un plan, en el [PR 185](https://github.com/alewar2783-cell/Wiki_Rol/pull/185).
+2. **A4:** la suite e2e completa, el 29 o el 30, con todo unido. Desde el 30, solo arreglos: lo que no llegue pasa a enero.
+3. **Para cuando esté publicado:** `pages.parent_id` deja saber que una página visible está dentro de una carpeta oculta. Lo usan varias consultas del servidor y la IA; lleva migración.
 
 ## Para retomar del lado de Alejo
 
-Al 2026-12-23 a la tarde: publicados la T8, el arreglo de los paneles y los planes. En este orden:
+Al 2026-12-23 a la noche. En este orden:
 
-1. **Alejo prueba lo publicado** y anota qué molesta. En el celular, la T5: el ojo de un pin, una trampa y pasar un turno (Mazmorras, «Dirigir», tocar una sala). Y si le cierran las decisiones de la fila Z-71 de [QUESTIONS.md](QUESTIONS.md).
-2. **A2 y A3:** cargar las fichas que falten y qué saben los jugadores al empezar. Los textos van a la base, nunca al repo.
-3. **Publicar** lo que Tamara deje en verde. Cada migración pide el OK de Alejo, un respaldo y `--dry-run`.
+1. **Antes de publicar, decidir:**
+   - Si la IA del GM puede leer los secretos (Tamara dijo que sí). Se apaga en un solo lugar, `ai_gm_reads_secrets()`: ver [PERMISSIONS §5.1](PERMISSIONS.md).
+   - Los puntos 3 y 4 de [«Qué cambia de lo decidido antes»](PLAN-SIN-INTERNET-2.md): lo escrito y no enviado queda en el celular sin cifrar, y hay tiradas que no hizo el servidor, siempre marcadas «Sin conexión».
+2. **Publicar todo junto:** respaldo, `--dry-run` y las trece migraciones, de `20261231190000` a `20261231237000`, y enseguida mergear el PR de `claude/publicar-resto`. Entre una cosa y la otra fallan algunas pantallas de la web vieja. El 183 queda incluido.
+3. **Encender la IA (T10):** solo con Supabase Auth 2.200.0 o posterior; con una anterior la IA podría cambiar la contraseña, y la app no deja conectar. Después, encender la entrada OAuth y probar con un Claude real ([PRUEBA-IA](PRUEBA-IA.md)).
+4. **Probar a mano:** restaurar una vez el ZIP real ([guía F12c](guias/F12c-restaurar.md)), y la app sin internet en un Android ([guía F12d](guias/F12d-pwa.md)).
+5. **Mirar las decisiones** Z-71, Z-73, Z-74 y Z-75 de [QUESTIONS.md](QUESTIONS.md).
+6. **A2 y A3:** cargar las fichas que falten y qué saben los jugadores al empezar. Los textos van a la base, nunca al repo.
 
 **Detalles vistos, sin arreglar:**
 
@@ -68,8 +55,7 @@ Al 2026-12-23 a la tarde: publicados la T8, el arreglo de los paneles y los plan
 | T11, enlaces lindos | En `main`, [PR 159](https://github.com/alewar2783-cell/Wiki_Rol/pull/159) y [PR 160](https://github.com/alewar2783-cell/Wiki_Rol/pull/160). Migración `20261231150000` aplicada con respaldo |
 | T5, mazmorras etapa 2 | En `main`, unida a la pantalla nueva. Migración `20261231170000` aplicada con respaldo. Falta probarla a mano en un celular: el ojo de cada pin, una trampa y los turnos |
 | T7, árbol completo | En `main`, [PR 163](https://github.com/alewar2783-cell/Wiki_Rol/pull/163). Sin migración |
-| T9a, restaurar un mundo: la base | En su PR, sin pantalla. Migración `20261231190000`, sin aplicar. Antes de aplicarla, los pasos del PR |
-| T9b, restaurar un mundo: la pantalla | En su PR, que sale del de la T9a. Sin migración propia. No publicarla sin la migración de la T9a: exportar también la usa |
+| T6, T9 y T10; A6, A7, A9 y A10 | Programadas, sin publicar: PR 183 y el de `claude/publicar-resto`. Trece migraciones sin aplicar |
 | Plantillas y mapas (PR 143 a 148) | En la web, con sus migraciones |
 | Ofrecer un paquete de plantillas al crear un mundo | Afuera: obliga a tocar el formulario del PR 141. Mientras tanto, «Traer de otro mundo mío» |
 

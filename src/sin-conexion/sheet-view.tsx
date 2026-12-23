@@ -340,6 +340,38 @@ function TabBlock({
         return block.items.map((item, index) => (
           <p key={index}>{`${item.label}: ${item.value.toLocaleString("es")}`}</p>
         ));
+      case "stages":
+        return (
+          <>
+            {block.text && (
+              <p>
+                <RollText text={block.text} />
+              </p>
+            )}
+            {block.stages.map((stage, index) => (
+              <Fold
+                key={index}
+                title={t.stage(index, stage.name)}
+                detail={joined([stage.current && t.currentStage, stage.form, stage.price])}
+              >
+                {stage.stats.length > 0 && (
+                  <p>{stage.stats.map((stat) => `${stat.label}: ${stat.value}`).join(" · ")}</p>
+                )}
+                {stage.abilities.map((ability, at) => (
+                  <p key={at}>
+                    <b>{ability.passive ? `${ability.name} (${t.passive})` : ability.name}</b>
+                    {ability.text && (
+                      <>
+                        {": "}
+                        <RollText text={ability.text} />
+                      </>
+                    )}
+                  </p>
+                ))}
+              </Fold>
+            ))}
+          </>
+        );
     }
   };
   return (

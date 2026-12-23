@@ -81,7 +81,18 @@ export type SheetCopyTabBlock =
   | { kind: "module"; title: string; moduleId: string }
   | { kind: "text"; title: string; text: string }
   | { kind: "checklist"; title: string; items: { text: string; done: boolean }[] }
-  | { kind: "counters"; title: string; items: { label: string; value: number }[] };
+  | { kind: "counters"; title: string; items: { label: string; value: number }[] }
+  | { kind: "stages"; title: string; text: string; stages: SheetCopyStage[] };
+
+/** Una etapa de una invocación (A10), con lo suyo; lo que conserva de las anteriores se lee en ellas. */
+export type SheetCopyStage = {
+  name: string;
+  current: boolean;
+  form: string;
+  price: string;
+  stats: { label: string; value: string }[];
+  abilities: { name: string; text: string; passive: boolean }[];
+};
 
 export type SheetCopy = OwnBase & {
   /** Con qué personaje se tiran los dados (T6d). */

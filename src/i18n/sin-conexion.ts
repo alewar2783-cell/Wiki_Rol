@@ -192,5 +192,8 @@ export const offlineAppText = {
     range: (range: string) => `Alcance: ${range}`,
     costs: (costs: string) => `Costo: ${costs}`,
     noCategory: "Sin categoría",
+    stage: (index: number, name: string) => `${index + 1}. ${name || "Sin nombre"}`,
+    currentStage: "actual",
+    passive: "Pasiva",
   },
 };

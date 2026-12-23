@@ -1,6 +1,6 @@
 import { withoutLinkMarks } from "@/lib/links/text-links";
 import { costText, type SheetAbilities, type SheetAbility } from "@/lib/sheets/abilities";
-import type { CustomTab } from "@/lib/sheets/custom-tabs";
+import { type CustomTab, currentStageIndex } from "@/lib/sheets/custom-tabs";
 import {
   effectTargets,
   liveEffectLines,
@@ -114,6 +114,28 @@ export function buildSheetCopy(input: {
             items: block.items.map(({ label, value }) => ({ label, value })),
           },
         ];
+      case "stages": {
+        const current = currentStageIndex(block);
+        return [
+          {
+            kind: "stages",
+            title,
+            text: withoutLinkMarks(block.text),
+            stages: block.stages.map(({ name, form, price, stats, abilities }, index) => ({
+              name,
+              current: index === current,
+              form,
+              price,
+              stats: stats.map(({ label, value }) => ({ label, value })),
+              abilities: abilities.map((ability) => ({
+                name: ability.name,
+                text: withoutLinkMarks(ability.text),
+                passive: ability.passive,
+              })),
+            })),
+          },
+        ];
+      }
     }
   };
 
