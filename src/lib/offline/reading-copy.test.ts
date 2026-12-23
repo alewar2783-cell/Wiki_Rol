@@ -1,0 +1,134 @@
+import { describe, expect, it } from "vitest";
+import {
+  buildCopyContent,
+  type CopySourceBlock,
+  type CopySourceProperty,
+  usesFormulas,
+} from "./reading-copy";
+
+const block = (
+  type: string,
+  content: Record<string, unknown> = {},
+  over: Partial<CopySourceBlock> = {},
+): CopySourceBlock => ({
+  id: `id-${type}`,
+  type,
+  content,
+  knownByActive: true,
+  children: [],
+  ...over,
+});
+const rich = (...content: object[]) => ({
+  rich: { type: "doc", content: [{ type: "paragraph", content }] },
+});
+const text = (value: string) => ({ type: "text", text: value });
+const property = (over: Partial<CopySourceProperty>): CopySourceProperty => ({
+  key: "k",
+  label: "Rango",
+  type: "text",
+  options: [],
+  calendar: null,
+  section: null,
+  value: null,
+  knownByActive: true,
+  ...over,
+});
+const build = (blocks: CopySourceBlock[], properties: CopySourceProperty[] = [], locked = [""]) =>
+  buildCopyContent({
+    worldName: "Eldoria",
+    worldSlug: "eldoria",
+    title: "La cueva",
+    knownByActive: true,
+    blocks,
+    properties,
+    locked: locked.filter(Boolean),
+  });
+
+describe("buildCopyContent", () => {
+  it("pasa el texto como datos: marcas, saltos de línea, menciones y HTML escrito a mano", () => {
+    const { blocks } = build([
+      block("heading_1", rich(text("Título"))),
+      block(
+        "paragraph",
+        rich(
+          text("Con "),
+          { type: "mention", attrs: { page_id: "secreto-id", title: "Aldric" } },
+          { type: "hardBreak" },
+          { type: "mention", attrs: { hidden: true, ref: "firma" } },
+          text(" <img src=x onerror=alert(1)>"),
+        ),
+      ),
+      block("numbered_item", rich(text("uno"))),
+      block("numbered_item", rich(text("dos"))),
+      block("paragraph"),
+    ]);
+    expect(blocks).toEqual([
+      { kind: "h1", text: "Título" },
+      { kind: "text", text: "Con Aldric\n??? <img src=x onerror=alert(1)>" },
+      { kind: "number", text: "uno", n: 1 },
+      { kind: "number", text: "dos", n: 2 },
+    ]);
+  });
+
+  it("no lleva ids de archivos, mapas, mazmorras ni páginas, ni la firma de un «???»", () => {
+    const copy = JSON.stringify(
+      build(
+        [
+          block("image", { asset_id: "XX-archivo", caption: "El puerto" }),
+          block("audio", { asset_id: "XX-audio" }),
+          block("map_embed", { map_id: "XX-mapa" }),
+          block("dungeon_embed", { dungeon_id: "XX-mazmorra" }),
+          block("collection_view", { collection_id: "XX-coleccion" }),
+          block("paragraph", rich({ type: "mention", attrs: { hidden: true, ref: "XX-firma" } })),
+          block("tipo_nuevo", { dato: "XX-desconocido" }),
+        ],
+        [
+          property({ type: "image", value: { asset_id: "XX-retrato" } }),
+          property({
+            type: "relation",
+            label: "Aliados",
+            value: { pages: [{ id: "XX-pagina", title: "Aldric" }, { hidden: true }] },
+          }),
+        ],
+      ),
+    );
+    expect(copy).not.toContain("XX-");
+    expect(copy).toContain("Imagen: El puerto");
+    expect(copy).toContain("Aldric, ???");
+  });
+
+  it("un valor vacío y uno oculto (los dos llegan sin valor) no se distinguen: no aparecen", () => {
+    expect(build([], [property({ value: null })]).facts).toEqual([]);
+    expect(build([], [property({ value: { text: "Capitana" }, section: "Datos" })]).facts).toEqual([
+      { section: "Datos", label: "Rango", value: "Capitana" },
+    ]);
+  });
+
+  it("calcula las fórmulas con lo que se ve y no revela las que usan algo oculto", () => {
+    const blocks = [
+      block("counter", { key: "fuerza", label: "Fuerza", value: 3 }),
+      block("formula", { label: "Ataque", expression: "@fuerza + 1" }),
+      block("formula", { label: "Magia", expression: "@corrupcion + 1" }),
+    ];
+    expect(usesFormulas(blocks)).toBe(true);
+    expect(build(blocks, [], ["corrupcion"]).blocks.map((one) => one.text)).toEqual([
+      "Fuerza: 3",
+      "Ataque: 4",
+      "Magia: oculto",
+    ]);
+  });
+
+  it("conserva lo de adentro de paneles, columnas y desplegables, y marca lo que el personaje no sabe", () => {
+    const inside = block("paragraph", rich(text("adentro")), { knownByActive: false });
+    const { blocks } = build([
+      block("columns", {}, { children: [block("column", {}, { children: [inside] })] }),
+      block("toggle", rich(text("Abrir")), { children: [inside] }),
+      block("panel", {}),
+    ]);
+    const drawn = { kind: "text", text: "adentro", unknown: true };
+    expect(blocks).toEqual([
+      { kind: "group", children: [{ kind: "group", children: [drawn] }] },
+      { kind: "toggle", text: "Abrir", children: [drawn] },
+    ]);
+  });
+});

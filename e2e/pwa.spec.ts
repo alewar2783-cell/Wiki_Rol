@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
 
 // F12d: la app instalable (PWA), sin iniciar sesión: el manifest y los íconos que pide Chrome para ofrecer «Instalar»,
-// y la pantalla de «sin conexión» que guarda el service worker (nunca datos del mundo).
+// y la pantalla de «sin conexión» que guarda el service worker (sin datos; las páginas guardadas las prueba
+// offline.spec.ts).
 
 test.describe("App instalable (PWA)", () => {
   test("el manifest tiene lo mínimo para instalar y sus íconos existen", async ({ request }) => {

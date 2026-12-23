@@ -77,7 +77,13 @@ async function apply(
         await store.clear(true);
         return false;
       }
-      await store.put({ ...result.copy, ...keep, bytes: sizeOf(result.copy), checkedAt });
+      await store.put({
+        ...result.copy,
+        path: keep.path,
+        openedAt: keep.openedAt,
+        bytes: sizeOf(result.copy),
+        checkedAt,
+      });
       return true;
   }
 }
