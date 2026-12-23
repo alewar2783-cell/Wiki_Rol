@@ -104,7 +104,7 @@ test("Ana tira desde su ficha", async ({ page }) => {
   await page.getByRole("button", { name: "Tirar STR" }).first().click();
   await openDice(page);
   const log = page
-    .getByRole("complementary", { name: "Dados" })
+    .getByRole("complementary", { name: "Dados", exact: true })
     .getByRole("region", { name: "Registro de la partida" });
   await expect(log.getByText("Tirar STR").first()).toBeVisible();
   await expect(log.getByText("1d20 + 3").first()).toBeVisible();
@@ -560,7 +560,7 @@ test("DoD Base: del unirse a la partida al molde aplicado", async ({ browser }) 
   await player.getByRole("button", { name: "Tirar STR" }).first().click();
   await openDice(player);
   const log = player
-    .getByRole("complementary", { name: "Dados" })
+    .getByRole("complementary", { name: "Dados", exact: true })
     .getByRole("region", { name: "Registro de la partida" });
   await expect(log.getByText("Tirar STR").first()).toBeVisible();
   await expect(log.getByText("1d20 + 2").first()).toBeVisible();

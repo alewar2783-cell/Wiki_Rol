@@ -55,7 +55,7 @@ export async function closeContext(page: Page) {
  * Devuelve el panel.
  */
 export async function openDice(page: Page) {
-  const dock = page.getByRole("complementary", { name: "Dados" });
+  const dock = page.getByRole("complementary", { name: "Dados", exact: true });
   const opener = page.getByRole("button", { name: "Dados", exact: true });
   await dock.or(opener).first().waitFor();
   if (!(await dock.isVisible())) await opener.filter({ visible: true }).first().click();
