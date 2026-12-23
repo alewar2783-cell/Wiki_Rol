@@ -370,7 +370,7 @@ Los jugadores piden acceso a información que su personaje debería conocer (vie
 |---|---|---|
 | SES-01 | El GM **inicia** y **termina** una sesión de juego (número automático, título, fecha real, fecha del mundo opcional). Las sesiones pertenecen a una **partida**; solo puede haber una sesión activa por partida. | P1 |
 | SES-02 | Mientras hay una sesión activa, cada tirada y cada entrada de diario nueva queda asociada a ella. | P1 |
-| SES-03 | Cada sesión tiene una **página de resumen** (página normal de la wiki, nace oculta) con la lista de sesiones en orden. | P1 |
+| SES-03 | Cada sesión tiene una **página de resumen** (página normal de la wiki, nace oculta) con la lista de sesiones en orden. El GM puede elegir por partida con qué plantilla nace. | P1 |
 | SES-04 | Vista de sesión: resumen + tiradas de esa sesión + entradas de diario públicas de esa sesión. | P2 |
 
 ---

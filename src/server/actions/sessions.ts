@@ -4,6 +4,7 @@ import { generateKeyBetween } from "fractional-indexing";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { es } from "@/i18n/es";
+import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
 import { createSupabaseServerClient } from "@/server/supabase";
 
@@ -85,6 +86,39 @@ export async function endSession(raw: z.input<typeof sessionInput>): Promise<Ses
   });
   if (error) return failure(sessionError(error.code, error.message));
   revalidatePath(`/w/${parsed.data.worldSlug}`, "layout");
+  return { ok: true };
+}
+
+const summaryTemplateInput = z.object({
+  worldSlug: z.string().min(1).max(100),
+  playthroughId: z.uuid(),
+  /** null = sin plantilla: el resumen nace en blanco. */
+  templateId: z.uuid().nullable(),
+});
+
+/** El GM elige con qué plantilla nace el resumen de las sesiones de una partida. */
+export async function setSummaryTemplate(
+  raw: z.input<typeof summaryTemplateInput>,
+): Promise<SessionOutcome> {
+  const parsed = summaryTemplateInput.safeParse(raw);
+  if (!parsed.success) return failure(es.sessions.errors.generic);
+  const { worldSlug, playthroughId, templateId } = parsed.data;
+  const world = await getWorldContext(worldSlug);
+  if (!world || world.myRole !== "gm" || (await getViewAs(world))) {
+    return failure(es.sessions.errors.onlyGm);
+  }
+  const supabase = await createSupabaseServerClient();
+  const { error } = templateId
+    ? await supabase
+        .from("playthrough_session_templates")
+        .upsert({ world_id: world.id, playthrough_id: playthroughId, template_id: templateId })
+    : await supabase
+        .from("playthrough_session_templates")
+        .delete()
+        .eq("world_id", world.id)
+        .eq("playthrough_id", playthroughId);
+  if (error) return failure(sessionError(error.code, error.message));
+  revalidatePath(`/w/${worldSlug}/ajustes`);
   return { ok: true };
 }
 

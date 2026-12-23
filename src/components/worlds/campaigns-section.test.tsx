@@ -11,7 +11,11 @@ vi.mock("@/server/actions/gm-characters", () => ({
   createCharacterInvite: vi.fn(),
   createUnassignedCharacter: vi.fn(),
 }));
-vi.mock("@/server/actions/sessions", () => ({ startSession: vi.fn(), endSession: vi.fn() }));
+vi.mock("@/server/actions/sessions", () => ({
+  startSession: vi.fn(),
+  endSession: vi.fn(),
+  setSummaryTemplate: vi.fn(),
+}));
 vi.mock("@/server/actions/settings", () => ({
   setCampaignStatus: vi.fn(),
   setPlaythroughStatus: vi.fn(),
@@ -72,6 +76,8 @@ function render(one: PlaythroughDetail, sessions: GameSession[] = []) {
       world={world}
       sessions={new Map([["p1", sessions]])}
       sheetTemplates={[{ id: "t", name: "Base" }]}
+      sessionTemplates={[{ id: "s", name: "Acta" }]}
+      summaryTemplates={new Map([["p1", "s"]])}
       currentPlaythroughId="p1"
     />,
   );
@@ -108,6 +114,7 @@ describe("Campaigns", () => {
       "Generar otro enlace",
       "Los Cuervos: estado",
       "Mandar a la papelera: Los Cuervos",
+      "Plantilla del resumen de Los Cuervos",
       "Mandar a la papelera: El norte",
       "Nueva partida",
       "Nueva campaña",
