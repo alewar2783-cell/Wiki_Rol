@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { es } from "@/i18n/es";
-import { confirmGenerate, roomHasContent } from "./room-has-content";
+import { confirmGenerate, roomHasAnything, roomHasContent } from "./room-has-content";
 
 describe("roomHasContent", () => {
   const empty = {
@@ -49,5 +49,23 @@ describe("confirmGenerate", () => {
     const ask = vi.fn<(text: string) => boolean>(() => false);
     expect(confirmGenerate(false, ask)).toBe(true);
     expect(ask).not.toHaveBeenCalled();
+  });
+});
+
+describe("roomHasAnything", () => {
+  const empty = {
+    name: "",
+    gmNotes: "",
+    lengthText: "",
+    widthText: "",
+    heightText: "",
+    readAloud: "",
+    description: "",
+  };
+
+  it("es false con la sala vacía y true con solo nombre o solo gmNotes", () => {
+    expect(roomHasAnything(empty, 0)).toBe(false);
+    expect(roomHasAnything({ ...empty, name: "Cripta" }, 0)).toBe(true);
+    expect(roomHasAnything({ ...empty, gmNotes: "Hay trampa" }, 0)).toBe(true);
   });
 });

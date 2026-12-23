@@ -32,6 +32,30 @@ export function applyRead(prev: LiveState, read: PlayerRead<PlayerDungeon> | "er
 }
 
 /**
+ * En qué piso está el grupo según una vista: solo se sabe si su sala se ve en ella (`null` = no se ve ahí). Nunca nombra
+ * un piso que los jugadores no puedan ver.
+ */
+export const partyFloorOf = (data: PlayerDungeon): string | null =>
+  data.partyRoomId === null ? null : data.floorId;
+
+/** Lo que devuelve una lectura que sigue al grupo: además, en qué piso está (`null` = no se lo ve en ninguno). */
+export type FollowRead =
+  | { status: "ok"; data: PlayerDungeon; partyFloorId: string | null }
+  | Exclude<PlayerRead<PlayerDungeon>, { status: "ok" }>;
+
+/**
+ * El piso a mostrar: el del grupo solo si CAMBIÓ de piso desde la última lectura; si no, el que se estaba mirando (que la
+ * persona pudo elegir a mano). `lastParty` sin definir = todavía no se sabía dónde estaba: no se salta.
+ */
+export function floorToShow(
+  wanted: string | null,
+  party: string | null,
+  lastParty: string | null | undefined,
+): string | null {
+  return party !== null && lastParty !== undefined && party !== lastParty ? party : wanted;
+}
+
+/**
  * El piso que se pide al volver a leer: el que la persona eligió, y si no, el que se está mostrando. Tras cada
  * respuesta buena se sigue el `floorId` que devolvió el servidor (puede haber cambiado de piso si el pedido ya no
  * tenía nada visible).

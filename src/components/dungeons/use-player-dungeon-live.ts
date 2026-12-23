@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { acceptResponse } from "@/components/maps/fog-state";
+import { coalesce } from "@/lib/dungeons/coalesce";
 import {
   applyRead,
   floorToRequest,
@@ -15,12 +16,17 @@ import { fetchPlayerDungeon } from "@/server/actions/dungeon-player";
 
 // La vista de jugadores en tiempo real (mazmorras, etapa 3). El aviso (`dungeon_events`, un INSERT por cada cambio del
 // GM) no trae datos: ante cada uno se vuelve a pedir la vista al servidor, que da solo lo que la partida puede ver.
+// Los avisos seguidos se juntan en una sola lectura («Revelar piso» manda uno por sala). Si el grupo cambia de piso, la
+// pantalla lo sigue; el piso que alguien eligió a mano se queda hasta el próximo cambio del grupo.
 // También se vuelve a pedir al recuperar el foco y al reconectar. Si la lectura falla se CONSERVA lo que se veía y
 // `stale` pasa a `true` (la pantalla avisa «Sin conexión, mostrando lo último»). Mismo patrón que `useFogLive`.
 
 // Cada suscripción lleva su propio nombre de canal (ver `use-fog-live.ts`): `supabase.channel(nombre)` devuelve el
 // canal que ya existe con ese nombre, y dos montajes seguidos compartirían objeto y se pisarían.
 let channelSeq = 0;
+
+/** Cuánto se espera a que lleguen los avisos de un mismo cambio antes de leer. */
+const GATHER_MS = 200;
 
 type Args = {
   worldSlug: string;
@@ -29,6 +35,8 @@ type Args = {
   playthroughId: string;
   /** Lo que dibujó el servidor; cuando llega uno nuevo (otra navegación) reemplaza lo que se ve. */
   initial: PlayerDungeon;
+  /** En qué piso está el grupo según el servidor (`null` = no se lo ve; `undefined` = no se sabe). */
+  initialPartyFloorId?: string | null | undefined;
   enabled?: boolean;
 };
 
@@ -47,6 +55,7 @@ export function usePlayerDungeonLive({
   dungeonId,
   playthroughId,
   initial,
+  initialPartyFloorId,
   enabled = true,
 }: Args): PlayerDungeonLive {
   const [state, setState] = useState<LiveState>(() => liveStart(initial));
@@ -63,6 +72,7 @@ export function usePlayerDungeonLive({
   }, [state.data]);
   const chosenFloor = useRef<string | null>(null);
   const latestRequest = useRef(0);
+  const partyFloor = useRef(initialPartyFloorId);
 
   const read = useCallback(
     async (floorId: string | null) => {
@@ -70,15 +80,23 @@ export function usePlayerDungeonLive({
       const request = latestRequest.current;
       let outcome: Awaited<ReturnType<typeof fetchPlayerDungeon>> | "error";
       try {
-        outcome = await fetchPlayerDungeon({ worldSlug, dungeonId, floorId });
+        outcome = await fetchPlayerDungeon({
+          worldSlug,
+          dungeonId,
+          floorId,
+          lastPartyFloorId: partyFloor.current,
+        });
       } catch {
         outcome = "error";
       }
       // Fuera de orden: ya se pidió otra después, que es la que vale
       if (!acceptResponse(latestRequest.current, request)) return;
       // El servidor puede haber cambiado de piso (el pedido ya no tenía nada visible): se sigue el suyo
-      if (outcome !== "error" && outcome.status === "ok")
+      if (outcome !== "error" && outcome.status === "ok") {
         chosenFloor.current = outcome.data.floorId;
+        // Si el grupo deja de verse se recuerda dónde estaba: que reaparezca en el mismo piso no es un cambio
+        partyFloor.current = outcome.partyFloorId ?? partyFloor.current ?? null;
+      }
       setState((current) => applyRead(current, outcome));
     },
     [worldSlug, dungeonId],
@@ -101,7 +119,8 @@ export function usePlayerDungeonLive({
   useEffect(() => {
     latestRequest.current += 1;
     chosenFloor.current = null;
-  }, [initial]);
+    partyFloor.current = initialPartyFloorId;
+  }, [initial, initialPartyFloorId]);
 
   // Para refrescar cuando el canal vuelve tras una caída, y no en la primera conexión (que ya viene con el estado
   // del servidor)
@@ -111,13 +130,14 @@ export function usePlayerDungeonLive({
     if (!enabled) return;
     let stop = false;
     let unsubscribe = () => {};
+    const gathered = coalesce(reload, GATHER_MS);
 
     // Lo que se perdió mientras la pestaña estaba escondida, sin foco o sin red
     const onVisible = () => {
-      if (document.visibilityState === "visible") void reload();
+      if (document.visibilityState === "visible") gathered.ask();
     };
-    const onFocus = () => void reload();
-    const onOnline = () => void reload();
+    const onFocus = () => gathered.ask();
+    const onOnline = () => gathered.ask();
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("focus", onFocus);
     window.addEventListener("online", onOnline);
@@ -139,14 +159,14 @@ export function usePlayerDungeonLive({
             if (
               shouldReload((payload.new as { dungeon_id?: unknown } | null)?.dungeon_id, dungeonId)
             ) {
-              void reload();
+              gathered.ask();
             }
           },
         )
         .subscribe((status) => {
           if (status !== "SUBSCRIBED") return;
           // Reconexión (o pantalla que vuelve a verse): pudo perderse algún aviso mientras tanto
-          if (everSubscribed.current) void reload();
+          if (everSubscribed.current) gathered.ask();
           everSubscribed.current = true;
         });
       unsubscribe = () => void supabase.removeChannel(channel);
@@ -154,6 +174,7 @@ export function usePlayerDungeonLive({
 
     return () => {
       stop = true;
+      gathered.stop();
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("focus", onFocus);
       window.removeEventListener("online", onOnline);

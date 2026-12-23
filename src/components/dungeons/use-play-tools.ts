@@ -11,6 +11,7 @@ import type { PlayTool } from "./play-toolbar";
 type Options = {
   /** Con `false` no se puede arrastrar nada. */
   active: boolean;
+  floorId: string;
   cell: number;
   /** Las salas del piso tal como se ven ahora. */
   rooms: (Rect & { id: string })[];
@@ -18,8 +19,16 @@ type Options = {
   onDrop: (roomId: string) => void;
 };
 
-export function usePlayTools({ active, cell, rooms, onDrop }: Options) {
-  const [tool, setTool] = useState<PlayTool>("reveal");
+export function usePlayTools({ active, floorId, cell, rooms, onDrop }: Options) {
+  // «Dirigir» arranca siempre en «Mirar» (y al salir vuelve ahí): un toque de más no cambia nada
+  const [tool, setTool] = useState<PlayTool>("look");
+  const [shownFloorId, setShownFloorId] = useState(floorId);
+  if (!active && tool !== "look") setTool("look");
+  if (shownFloorId !== floorId) {
+    setShownFloorId(floorId);
+    // «Revelar tocando» se activó mirando otro piso: en este hay que volver a pedirlo
+    if (tool === "reveal") setTool("look");
+  }
   // Dónde está la ficha mientras se arrastra (píxeles del plano); `null` = quieta en su sala
   const [partyAt, setPartyAt] = useState<{ x: number; y: number } | null>(null);
   const stop = useRef<(() => void) | null>(null);

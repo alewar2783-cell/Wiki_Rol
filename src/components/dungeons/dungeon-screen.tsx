@@ -5,7 +5,8 @@ import { es } from "@/i18n/es";
 import { canPlace, type Tool } from "@/lib/dungeons/editor";
 import type { PinFields } from "@/lib/dungeons/pin-draft";
 import type { PlayInfo } from "@/lib/dungeons/play-types";
-import { partyPlace, playCounts } from "@/lib/dungeons/play-view";
+import { partyPlace, playCounts, roomDoors } from "@/lib/dungeons/play-view";
+import { roomHasAnything } from "@/lib/dungeons/room-has-content";
 import type { DoorKind, Floor, FloorContent, Rect, RoomType } from "@/lib/dungeons/types";
 import {
   createRoom,
@@ -27,13 +28,17 @@ import { PinEditorPanel, type PinEditor } from "./pin-editor-panel";
 import { PlayPanelView } from "./play-panel";
 import { RoomFight } from "./room-fight";
 import { RoomForm } from "./room-form";
+import { RoomPlayView } from "./room-play";
 import { RoomPinsView, RoomSheetView } from "./room-sheet";
+import { TapRevealView } from "./tap-reveal";
 import { ToolBar } from "./tool-bar";
 import { TokenPanelView } from "./token-panel";
+import { UnsavedRoomsView } from "./unsaved-rooms";
 import { useDoorPinTools } from "./use-door-pin-tools";
 import { useDirectMode } from "./use-direct-mode";
 import { useDungeonRun } from "./use-dungeon-run";
 import { useRoomDrag } from "./use-room-drag";
+import { useRoomDrafts } from "./use-room-drafts";
 import { DEFAULT_CELL, MAX_CELL, MIN_CELL, ZoomBar } from "./zoom-bar";
 
 type Props = {
@@ -60,7 +65,8 @@ const sameRect = (a: Rect, b: Rect) => a.x === b.x && a.y === b.y && a.w === b.w
 
 // La pantalla de un piso: el plano con zoom y, al lado (abajo en pantallas chicas), la ficha de la sala elegida.
 // En modo edición (solo desde `md`) suma la barra de herramientas, los gestos sobre el plano y los ajustes.
-// En modo Dirigir dibuja encima el estado de la partida en curso y, desde `md`, deja cambiarlo.
+// En modo Dirigir dibuja encima el estado de la partida en curso y deja cambiarlo: desde la ficha de la sala en cualquier
+// pantalla y, desde `md`, también con herramientas sobre el plano.
 export function DungeonScreen({
   dungeon,
   floors,
@@ -81,12 +87,14 @@ export function DungeonScreen({
   const [pinEditor, setPinEditor] = useState<PinEditor | null>(null);
   const [generating, setGenerating] = useState(false);
   const asideRef = useRef<HTMLElement>(null);
+  const roomPlayRef = useRef<HTMLDivElement>(null);
+  const drafts = useRoomDrafts(worldSlug, content.rooms);
   const currentFloorId = useRef(floor.id);
   const { run, error, setError, pending } = useDungeonRun();
   const desktop = useMediaQuery("(min-width: 768px)");
   const editing = mode === "edit" && desktop;
   const directing = mode === "direct";
-  // Cambiar el estado de la partida pide pantalla grande (como editar) y una partida en curso
+  // Las herramientas sobre el plano piden pantalla grande (como editar) y una partida en curso
   const canDirect = directing && desktop && play !== null;
 
   // Cambiar de piso suelta la selección y lo que estaba a medias (el modo edición se queda)
@@ -176,21 +184,24 @@ export function DungeonScreen({
     const room = content.rooms.find((one) => one.id === roomId);
     if (!room) return;
     const pins = content.pins.filter((pin) => pin.roomId === roomId).length;
-    // Sin diálogo propio en el repo (los mapas también usan `confirm`): una sala con pines pide confirmación
+    // Sin diálogo propio en el repo (los mapas también usan `confirm`): una sala con algo escrito o puesto pide
+    // confirmación
     if (
-      pins > 0 &&
+      roomHasAnything(room, pins) &&
       !window.confirm(es.dungeons.confirmDeleteRoom(room.name || es.dungeons.defaultRoomName, pins))
     ) {
       return;
     }
     const result = await run(() => deleteRoom({ worldSlug, roomId }));
-    if (result.ok && selectedRoomId === roomId) setSelectedRoomId(null);
+    if (!result.ok) return;
+    drafts.forget(roomId);
+    if (selectedRoomId === roomId) setSelectedRoomId(null);
   };
 
   // Rellena la sala con contenido generado (la ficha ya pidió confirmación); los errores salen en el aviso de la barra
   const generateRoom = async (roomId: string) => {
     const result = await run(() => generateRoomContent({ worldSlug, roomId }));
-    return result.ok;
+    if (result.ok) drafts.generated(roomId);
   };
 
   // Puertas: poner una en un borde (o cambiarle el tipo si ya hay una: el servidor la reemplaza) y quitarla
@@ -240,6 +251,7 @@ export function DungeonScreen({
   const afterGenerate = (generatedFloorId: string) => {
     // Una respuesta tardía de otro piso no toca la selección del piso que se está mirando
     if (generatedFloorId !== currentFloorId.current) return;
+    for (const room of content.rooms) drafts.forget(room.id);
     setSelectedRoomId(null);
     setOptimistic(null);
     setCreating(null);
@@ -292,6 +304,12 @@ export function DungeonScreen({
     if (panelKey !== "|") asideRef.current?.scrollIntoView({ block: "nearest" });
   }, [panelKey]);
 
+  // En el celular la ficha queda debajo del plano: al tocar una sala se traen a la vista sus botones
+  const phoneRoomId = directing && play && !desktop ? selectedRoomId : null;
+  useEffect(() => {
+    if (phoneRoomId) roomPlayRef.current?.scrollIntoView({ block: "nearest" });
+  }, [phoneRoomId]);
+
   // El mismo gesto de teclado que el toque: con Borrar quita el pin o la puerta, si no lo abre
   const activatePin = (pinId: string) =>
     tool === "erase" ? void removePin(pinId) : openPin(pinId);
@@ -320,11 +338,11 @@ export function DungeonScreen({
         editing={editing}
         tool={tool}
         error={error}
-        pending={pending || playRun.anyPending || fogPaint.saving}
+        pending={pending || drafts.saving || playRun.anyPending || fogPaint.saving}
         onToggleEdit={() => switchMode(mode === "edit" ? "view" : "edit")}
         directing={directing}
         onToggleDirect={() => switchMode(mode === "direct" ? "view" : "direct")}
-        directTools={canDirect ? <DirectToolsView direct={direct} /> : null}
+        directTools={play ? <DirectToolsView direct={direct} tools={canDirect} /> : null}
         onTool={(next) => {
           setTool(next);
           setSelectedDoorId(null);
@@ -397,6 +415,24 @@ export function DungeonScreen({
           ref={asideRef}
           className="border-wiki-border bg-wiki-panel rounded-wiki flex w-full flex-col gap-6 border p-4 pane-lg:w-80 pane-lg:shrink-0"
         >
+          <UnsavedRoomsView rooms={drafts.failed} saving={drafts.saving} onRetry={drafts.retry} />
+          {directing && play && selected && (
+            <div ref={roomPlayRef}>
+              <RoomPlayView
+                room={selected}
+                doors={roomDoors(selected, rooms, content.doors)}
+                pins={content.pins.filter((pin) => pin.roomId === selected.id)}
+                state={shownPlay}
+                revealOnEnter={playRun.revealOnEnter}
+                busy={direct.floorBusy}
+                onToggleRoom={() => void playRun.toggleRoom(selected.id)}
+                onBringParty={() => void playRun.moveParty(selected.id)}
+                onRevealOnEnter={playRun.setRevealOnEnter}
+                onDoor={direct.doorClick}
+                onPin={(pinId) => void playRun.togglePin(pinId)}
+              />
+            </div>
+          )}
           {directing && (
             <PlayPanelView
               playthroughName={play?.playthroughName ?? null}
@@ -410,7 +446,7 @@ export function DungeonScreen({
               partyBusy={playRun.pending.party > 0}
               readFailed={playRun.readFailed}
               onRevealOnEnter={playRun.setRevealOnEnter}
-              onRevealFloor={() => void playRun.setFloor("all")}
+              onRevealFloor={direct.revealFloor}
               onHideFloor={() => void direct.hideFloor()}
               onRemoveParty={() => void playRun.moveParty(null)}
             />
@@ -447,10 +483,12 @@ export function DungeonScreen({
                 <RoomForm
                   key={selected.id}
                   room={selected}
-                  worldSlug={worldSlug}
+                  values={drafts.valuesOf(selected)}
                   pinCount={content.pins.filter((pin) => pin.roomId === selected.id).length}
                   pending={pending}
-                  onGenerate={() => generateRoom(selected.id)}
+                  onEdit={(field, value) => drafts.edit(selected, field, value)}
+                  onSave={(field, value) => void drafts.save(selected, { [field]: value })}
+                  onGenerate={() => void generateRoom(selected.id)}
                 />
                 <RoomPinsView
                   pins={content.pins.filter((pin) => pin.roomId === selected.id)}
@@ -480,6 +518,12 @@ export function DungeonScreen({
             )
           ) : (
             <p className="text-wiki-muted text-sm">{es.dungeons.sheet.none}</p>
+          )}
+          {canDirect && (
+            <TapRevealView
+              active={direct.directTool === "reveal"}
+              onToggle={direct.toggleTapReveal}
+            />
           )}
           {editing && (
             <EditExtras

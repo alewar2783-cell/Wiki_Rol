@@ -275,9 +275,10 @@ test("Pincel: el GM muestra y tapa zonas (también sobre una sala revelada), des
   await expect.poll(() => visibleCells(gm)).toBe(4);
   await idle(gm, settled);
 
-  // Revelar la sala A (con su herramienta) suma sus 16 casillas a las 4 pintadas
-  await pickDirectTool(gm, "reveal");
+  // Revelar la sala A (desde su ficha) suma sus 16 casillas a las 4 pintadas
+  await pickDirectTool(gm, "look");
   await roomById(gm, roomA).click({ position: { x: 4, y: 4 } });
+  await gm.locator("[data-room-play-reveal]").click();
   await expect(roomById(gm, roomA)).toHaveAttribute("data-room-revealed", "true");
   await expect.poll(() => visibleCells(gm)).toBe(20);
   await idle(gm, settled);
@@ -322,7 +323,7 @@ test("Pincel: el GM muestra y tapa zonas (también sobre una sala revelada), des
   await expect(brush(gm)).toHaveCount(0);
   await expect.poll(() => visibleCells(gm)).toBe(16);
 
-  // «Ocultar piso» oculta las salas Y borra lo pintado (y no se puede deshacer)
+  // «Ocultar piso» oculta las salas Y borra lo pintado; «Deshacer» devuelve las dos cosas
   await pickDirectTool(gm, "paint");
   await gm.locator('[data-paint-mode="show"]').click();
   await tapPlan(gm, 12, 9);
@@ -334,6 +335,13 @@ test("Pincel: el GM muestra y tapa zonas (también sobre una sala revelada), des
   await expect(brush(gm)).toHaveCount(0);
   await expect.poll(() => visibleCells(gm)).toBe(0);
   await expect(gm.locator("[data-paint-undo]")).toBeDisabled();
+  await idle(gm, settled);
+  await gm.locator("[data-direct-undo]").click();
+  await expect(counts(gm)).toContainText("Reveladas 1/2");
+  await expect.poll(() => visibleCells(gm)).toBe(16 + 1);
+  await idle(gm, settled);
+  await gm.locator("[data-direct-hide-floor]").click();
+  await expect.poll(() => visibleCells(gm)).toBe(0);
   await idle(gm, settled);
   await gm.reload();
   await startDirecting(gm);

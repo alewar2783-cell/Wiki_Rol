@@ -1,8 +1,8 @@
 import { cellFromPoint } from "./editor";
-import { roomAt } from "./geometry";
+import { doorCells, roomAt } from "./geometry";
 import type { DoorStateInput, FloorRevealMode } from "./play-schema";
 import type { DoorState, Party, PlayState, RoomState } from "./play-types";
-import type { DoorKind, FloorContent, Rect, Room } from "./types";
+import type { Door, DoorKind, FloorContent, Rect, Room } from "./types";
 
 // Cuentas puras de la pantalla «Dirigir»: cómo se ve una puerta según su estado, a qué estado pasa al
 // tocarla, los contadores del piso y dónde está el grupo. Sin React: se prueban solas.
@@ -30,6 +30,25 @@ export function nextDoorState(kind: DoorKind, state: DoorState | undefined): Doo
     return state === "revealed" ? "open" : "hidden";
   }
   return state === "open" ? "hidden" : "open";
+}
+
+export type RoomDoor = { door: Door; to: "n" | "s" | "e" | "w"; room: Room | null };
+
+/** Las puertas que tocan una sala: hacia qué lado dan y a qué sala llevan. */
+export function roomDoors(room: Room, rooms: readonly Room[], doors: readonly Door[]): RoomDoor[] {
+  const all = [...rooms];
+  return doors.flatMap((door): RoomDoor[] => {
+    const [before, after] = doorCells(door);
+    const one = all[roomAt(all, before.x, before.y)] ?? null;
+    const other = all[roomAt(all, after.x, after.y)] ?? null;
+    if (one?.id === room.id) {
+      return [{ door, to: door.side === "n" ? "s" : "e", room: other }];
+    }
+    if (other?.id === room.id) {
+      return [{ door, to: door.side === "n" ? "n" : "w", room: one }];
+    }
+    return [];
+  });
 }
 
 export type PlayCounts = { rooms: number; revealed: number; pins: number; resolved: number };

@@ -8,6 +8,7 @@ import { FloorTabs } from "@/components/dungeons/floor-tabs";
 import { PlayerDungeonView } from "@/components/dungeons/player-dungeon-view";
 import { es } from "@/i18n/es";
 import type { PlayInfo } from "@/lib/dungeons/play-types";
+import { partyFloorOf } from "@/lib/dungeons/player-live";
 import { pageHref } from "@/lib/page-path";
 import { getWorldCombatSettings } from "@/server/queries/combat";
 import { getPlaythroughRoster, getPlayContext, getPlayState } from "@/server/queries/dungeon-play";
@@ -64,7 +65,12 @@ async function DungeonContent({
       : [null, null];
   const play: PlayInfo =
     playContext.reason === null && state && roster
-      ? { playthroughName: playContext.playthroughName, state, roster }
+      ? {
+          playthroughId: playContext.playthroughId,
+          playthroughName: playContext.playthroughName,
+          state,
+          roster,
+        }
       : null;
 
   return (
@@ -137,6 +143,8 @@ async function PlayerDungeonContent({
   return (
     <PlayerDungeonView
       initial={result.data}
+      // Sin piso pedido la base elige el del grupo: si no vino en ese, es que no se lo ve
+      initialPartyFloorId={partyFloorOf(result.data) ?? (floorId ? undefined : null)}
       worldSlug={world.slug}
       playthroughId={result.data.playthroughId}
     />

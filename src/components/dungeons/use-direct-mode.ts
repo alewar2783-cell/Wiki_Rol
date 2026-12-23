@@ -1,5 +1,6 @@
 "use client";
 
+import { es } from "@/i18n/es";
 import { EMPTY_PLAY_STATE } from "@/lib/dungeons/play-view";
 import type { PlayInfo } from "@/lib/dungeons/play-types";
 import { playerRows, stackOffsets, tokensOnFloor } from "@/lib/dungeons/token-view";
@@ -15,6 +16,8 @@ import { useTokenRun } from "./use-token-run";
 // Todo lo de «Dirigir» que la pantalla necesita junta: el estado de la partida con sus acciones, las
 // herramientas (y el arrastre de la ficha del grupo), el pincel de niebla, las fichas de jugadores y lo que hace
 // un toque sobre una sala o una puerta según la herramienta. La pantalla solo reparte el resultado.
+
+const t = es.dungeons.play;
 
 type Options = {
   worldSlug: string;
@@ -51,6 +54,7 @@ export function useDirectMode({
   const playRun = usePlayRun({
     worldSlug,
     dungeonId,
+    playthroughId: play?.playthroughId ?? null,
     floorId: floor.id,
     rooms,
     doors,
@@ -59,6 +63,7 @@ export function useDirectMode({
   });
   const playTools = usePlayTools({
     active: canDirect,
+    floorId: floor.id,
     cell,
     rooms,
     // Soltar la ficha donde ya estaba no hace nada (para revelar de nuevo está tocar la sala)
@@ -98,6 +103,7 @@ export function useDirectMode({
     revealOnEnter: playRun.revealOnEnter,
     perform: playRun.perform,
     roomChange: playRun.roomChange,
+    roomsNow: playRun.roomsNow,
     setError,
   });
   const tokenDrag = useTokenDrag({
@@ -135,8 +141,8 @@ export function useDirectMode({
       }
     : null;
 
-  // Según la herramienta, un toque sobre una sala la revela o lleva al grupo; sobre una puerta o un pin cambia
-  // su estado. Con el pincel las salas no responden al toque: el gesto es pintar.
+  // Con «Mirar», un toque sobre una sala solo abre su ficha. Según la herramienta, la revela o lleva al grupo; sobre
+  // una puerta o un pin cambia su estado. Con el pincel las salas no responden al toque: el gesto es pintar.
   const roomClick = (roomId: string) => {
     onSelectRoom(roomId);
     if (!canDirect) return;
@@ -148,9 +154,27 @@ export function useDirectMode({
     if (door) void playRun.cycleDoor(door);
   };
 
+  const revealFloor = () => {
+    if (window.confirm(t.revealFloorConfirm)) void playRun.setFloor("all");
+  };
   // «Ocultar piso» también borra lo pintado con el pincel, pero solo si las salas se ocultaron bien
   const hideFloor = async () => {
-    if (await playRun.setFloor("none")) fogPaint.wipe();
+    if (!window.confirm(t.hideFloorConfirm)) return;
+    const paint = fogPaint.canClear ? { floorId: floor.id, cells: fogPaint.cells } : undefined;
+    if (await playRun.setFloor("none", paint)) fogPaint.wipe();
+  };
+
+  // «Revelar tocando salas»: el atajo de un toque por sala, que hay que pedir a propósito
+  const toggleTapReveal = () => {
+    if (directTool === "reveal") playTools.setTool("look");
+    else if (window.confirm(t.tapReveal.confirm)) playTools.setTool("reveal");
+  };
+
+  const undo = async () => {
+    const step = await playRun.undo();
+    if (!step?.paint) return;
+    const { floorId, cells } = step.paint;
+    fogPaint.restore(floorId, cells, playRun.shown?.fog[floorId]?.cells ?? null);
   };
 
   const busy = playRun.pending;
@@ -162,7 +186,10 @@ export function useDirectMode({
     paintActive,
     roomClick,
     doorClick,
+    revealFloor,
     hideFloor,
+    toggleTapReveal,
+    undo,
     shownPlay,
     tokenLayer,
     tokenPanel,

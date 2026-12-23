@@ -18,6 +18,16 @@ export function roomHasContent(
   return pinCount > 0 || texts.some((text) => text.trim() !== "");
 }
 
+/** ¿Se pierde algo escrito o colocado al borrar la sala? Además de lo anterior mira el nombre y las notas del GM. */
+export function roomHasAnything(
+  room: Parameters<typeof roomHasContent>[0] & Pick<Room, "name" | "gmNotes">,
+  pinCount: number,
+): boolean {
+  return (
+    roomHasContent(room, pinCount) || [room.name, room.gmNotes].some((text) => text.trim() !== "")
+  );
+}
+
 /**
  * ¿Se puede generar el contenido de la sala? Una sala con algo pregunta antes (`ask` recibe el texto del aviso,
  * que también cuenta lo que se pierde del estado por partida); una vacía se genera sin preguntar.

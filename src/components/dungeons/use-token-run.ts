@@ -42,6 +42,8 @@ type Options = {
   revealOnEnter: boolean;
   perform: (job: Job) => Promise<boolean>;
   roomChange: (roomId: string, value: RoomState) => Job["changes"][number];
+  /** Cómo se ven ahora estas salas (para que «Deshacer» vuelva a ocultar la que reveló una ficha). */
+  roomsNow: (ids: readonly string[]) => Record<string, RoomState>;
   setError: (error: string | null) => void;
 };
 
@@ -57,6 +59,7 @@ export function useTokenRun({
   revealOnEnter,
   perform,
   roomChange,
+  roomsNow,
   setError,
 }: Options) {
   const allTokens = (): Token[] => Object.values(shown?.tokens ?? {});
@@ -113,6 +116,11 @@ export function useTokenRun({
       ],
       call: () => moveToken({ worldSlug, tokenId, floorId, col, row, revealOnEnter: reveal }),
       resyncOnError: true,
+      step: {
+        label: es.dungeons.play.undo.token(current.label),
+        token: { tokenId, floorId: current.floorId, col: current.col, row: current.row },
+        ...(revealRoomId ? { rooms: roomsNow([revealRoomId]) } : {}),
+      },
     });
   };
 

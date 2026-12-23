@@ -3571,7 +3571,7 @@ QUÉ NO HACER
       directDone: "Listo",
       toolsLabel: "Herramientas de Dirigir",
       tools: {
-        reveal: "Revelar salas",
+        look: "Mirar",
         paint: "Pincel",
         door: "Puertas",
         pin: "Pines",
@@ -3579,7 +3579,9 @@ QUÉ NO HACER
         party: "Grupo",
       },
       toolHints: {
-        reveal: "Tocá una sala para revelarla u ocultarla.",
+        look: "Tocá una sala para abrir su ficha: desde ahí se muestra a los jugadores, se trae al grupo y se abren sus puertas. Tocarla no cambia nada.",
+        reveal:
+          "Cuidado: cada sala que toques se muestra u oculta a los jugadores al instante. Para salir, elegí otra herramienta.",
         paint:
           "Arrastrá sobre el plano: «Mostrar» deja ver esa zona a los jugadores y «Tapar» se la esconde, aunque la sala esté revelada.",
         door: "Tocá una puerta para cambiarla: las secretas pasan de oculta a revelada y a abierta; las demás, de cerrada a abierta.",
@@ -3588,7 +3590,56 @@ QUÉ NO HACER
           "Elegí un jugador de la lista y tocá una casilla del plano para ponerlo o moverlo; también podés arrastrar su ficha a otra casilla.",
         party: "Arrastrá la ficha del grupo a una sala, o tocá una sala para llevarlo ahí.",
       },
-      desktopOnly: "Para cambiar el estado usá una pantalla más grande; acá solo se ve.",
+      desktopOnly:
+        "Tocá una sala del plano para mostrarla, traer al grupo o abrir sus puertas. El pincel, las fichas de jugadores y los botones del piso piden una pantalla más grande.",
+      /** Lo que se dirige desde la ficha de una sala */
+      room: {
+        label: (name: string) => `Dirigir «${name}»`,
+        nowRevealed: "Los jugadores la ven",
+        nowHidden: "Oculta para los jugadores",
+        reveal: "Mostrar a los jugadores",
+        hide: "Ocultar a los jugadores",
+        bring: "Traer al grupo",
+        partyHere: "El grupo está acá",
+        revealOnBring: "Al traer al grupo, mostrar la sala",
+        doors: "Puertas",
+        doorTo: { n: "de arriba", s: "de abajo", w: "de la izquierda", e: "de la derecha" },
+        doorName: (place: string, room: string | null) =>
+          room ? `la puerta ${place}, a «${room}»` : `la puerta ${place}`,
+        /** Qué hace el botón según cómo está la puerta; «conceal» es una secreta abierta */
+        doorActions: {
+          hidden: "Mostrar",
+          revealed: "Abrir",
+          closed: "Abrir",
+          open: "Cerrar",
+          conceal: "Volver a esconder",
+        },
+        pins: "Marcar como resuelto",
+      },
+      undo: {
+        button: (what: string | null) => (what ? `Deshacer: ${what}` : "Deshacer"),
+        reveal: (room: string) => `mostrar «${room}»`,
+        hide: (room: string) => `ocultar «${room}»`,
+        door: "cambiar una puerta",
+        pin: "cambiar un pin",
+        party: (room: string) => `llevar al grupo a «${room}»`,
+        partyRemove: "quitar al grupo",
+        token: (name: string) => `mover a ${name}`,
+        revealFloor: "revelar piso",
+        hideFloor: "ocultar piso",
+      },
+      tapReveal: {
+        title: "Más opciones",
+        help: "Para mostrar varias salas seguidas, con un solo toque en cada una.",
+        start: "Revelar tocando salas",
+        stop: "Dejar de revelar tocando",
+        confirm:
+          "Mientras esté activo, cada sala que toques en el plano se muestra u oculta a los jugadores al instante, sin preguntar. ¿Activarlo?",
+      },
+      revealFloorConfirm:
+        "¿Mostrar a los jugadores todas las salas de este piso? Se puede deshacer, pero no lo que alcancen a ver.",
+      hideFloorConfirm:
+        "¿Ocultar todas las salas de este piso? También se borra lo pintado con el pincel y las puertas vuelven a su estado de fábrica. Se puede deshacer hasta que recargues la página.",
       noPlaythrough: "Elegí una partida en curso para dirigir",
       noPlaythroughHelp:
         "La partida en curso se elige en la barra de arriba. Mientras no haya una, acá no se guarda nada.",
@@ -3682,7 +3733,9 @@ QUÉ NO HACER
       soon: "Todavía no disponible",
     },
     confirmDeleteRoom: (name: string, pins: number) =>
-      `«${name}» tiene ${pins === 1 ? "1 pin" : `${pins} pines`}. ¿Borrar la sala con todo lo que tiene? No se puede deshacer.`,
+      pins === 0
+        ? `¿Borrar «${name}» con sus textos y notas? No se puede deshacer.`
+        : `¿Borrar «${name}» con sus textos, sus notas y ${pins === 1 ? "su pin" : `sus ${pins} pines`}? No se puede deshacer.`,
     roomForm: {
       title: "Editar sala",
       name: "Nombre",
@@ -3694,6 +3747,9 @@ QUÉ NO HACER
       width: "Ancho",
       height: "Alto",
       measureHint: "Texto libre, por ejemplo «9 m».",
+      unsaved: (names: string) => `Sin guardar: ${names}`,
+      unsavedHelp: "Lo que escribiste sigue en la ficha.",
+      retry: "Reintentar",
       generate: "Generar contenido",
       generating: "Generando…",
       generateConfirm:
@@ -3774,6 +3830,8 @@ QUÉ NO HACER
       moveDown: "Bajar piso",
       delete: "Borrar piso",
       onlyFloor: "Es el único piso: para sacarlo, agregá otro o borrá la mazmorra.",
+      resizeConfirm:
+        "Cambiar el tamaño borra lo pintado con el pincel en este piso, en todas las partidas, y quita las fichas que queden afuera. No se puede deshacer. ¿Seguir?",
       deleteConfirm: (name: string, rooms: number) =>
         `¿Borrar el piso «${name}» con ${rooms === 1 ? "su sala" : `sus ${rooms} salas`}, puertas y pines? No se puede deshacer.`,
       add: "Agregar piso",
