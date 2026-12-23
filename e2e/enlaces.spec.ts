@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { person } from "./helpers";
+import { person, showMinisTab } from "./helpers";
 
 // Enlaces lindos (T11): una ficha y una página se abren por su dirección linda, por la vieja (con código) y en un panel al
 // lado; lo oculto responde igual que lo que no existe. Datos de supabase/seed.sql.
@@ -44,14 +44,21 @@ test("Enlaces 1. una ficha por su dirección linda, por la vieja y al lado", asy
   await expect(sheet).toBeVisible({ timeout: 15_000 });
   await expect.poll(() => pathOf(ana)).toBe(pretty);
 
-  // Al lado de otra pantalla: abre ahí mismo, sin tocar la barra
+  // Al lado de otra ficha (la de una mini, que conserva el código): abre ahí mismo, sin tocar la barra
+  await showMinisTab(ana);
+  const wolf = await ana
+    .getByTestId("mini-card")
+    .filter({ hasText: "Lobo gris", visible: true })
+    .locator('a[href*="/fichas/"]')
+    .first()
+    .getAttribute("href");
   await openBeside(ana, pretty);
-  await ana.goto("/w/eldoria/misiones");
+  await ana.goto(wolf!);
   const side = ana.locator('[data-panel="1"]');
   await expect(side.getByRole("heading", { name: "Lyra", level: 1 })).toBeVisible({
     timeout: 15_000,
   });
-  expect(pathOf(ana)).toBe("/w/eldoria/misiones");
+  expect(pathOf(ana)).toBe(wolf);
 
   // Un personaje oculto del GM y uno inventado: la misma pantalla
   await ana.evaluate(() => localStorage.clear());
