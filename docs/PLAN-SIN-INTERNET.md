@@ -1,6 +1,6 @@
 # Leer sin internet (T4, NFR-04c): diseño
 
-**Estado:** propuesta del 2026-12-23. Falta el OK del dueño. No hay código escrito.
+**Estado:** aprobado por el dueño el 2026-12-23, con las cuatro recomendaciones del final. No hay código escrito.
 
 **Qué se logra:** un jugador abre en modo avión una página de la wiki que ya visitó y la lee. No puede editar, buscar ni ver mapas. Escribir el diario sin conexión es la T6.
 
