@@ -70,6 +70,7 @@ export const EXPORT_TABLES: ExportTable[] = [
   pk("dungeon_door_states", "playthrough_id", "door_id"),
   pk("dungeon_pin_states", "playthrough_id", "pin_id"),
   pk("dungeon_parties", "playthrough_id", "dungeon_id"),
+  pk("dungeon_clocks", "playthrough_id", "dungeon_id"),
   pk("dungeon_fog", "playthrough_id", "floor_id"),
   pk("dungeon_tokens"),
   // Sin clave primaria: la unicidad es (world_id, campaign_id, page_id).

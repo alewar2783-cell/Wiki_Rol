@@ -12,6 +12,7 @@ import {
   MAX_ROOM_TEXT,
   MAX_SIDE,
 } from "./limits";
+import { MAX_TRAP_DICE, MAX_TRAP_TARGET, validTrapDice } from "./trap";
 import { DANGERS, DOOR_KINDS, DOOR_SIDES, LIGHTS, PIN_KINDS, ROOM_TYPES } from "./types";
 
 // Lo que el GM manda al crear o cambiar una mazmorra, un piso, una sala, una puerta o un pin
@@ -70,6 +71,8 @@ export type DoorInput = z.infer<typeof doorInput>;
 
 const offset = z.number().int().min(0).nullable();
 
+const trapDice = z.string().trim().max(MAX_TRAP_DICE).refine(validTrapDice);
+
 export const pinInput = z
   .object({
     // Posición relativa a la sala: los dos o ninguno.
@@ -85,6 +88,10 @@ export const pinInput = z
     player_visible: z.boolean().optional(),
     /** La criatura de un enemigo. Ausente: no se toca al editar y queda sin criatura al crear. */
     beast: recipeSchema.nullable().optional(),
+    /** La tirada de una trampa. Ausente: no se toca al editar y queda sin tirada al crear. */
+    check_target: z.number().int().min(1).max(MAX_TRAP_TARGET).nullable().optional(),
+    check_dice: trapDice.optional(),
+    damage_dice: trapDice.optional(),
   })
   .refine((pin) => (pin.dx === null) === (pin.dy === null), {
     message: "dx y dy van los dos o ninguno",
@@ -97,7 +104,11 @@ export const pinInput = z
   .refine((pin) => !pin.beast || pin.kind === "enemy", {
     message: "Solo un enemigo puede ser una criatura del bestiario",
     path: ["beast"],
-  });
+  })
+  .refine(
+    (pin) => pin.kind === "trap" || (!pin.check_target && !pin.check_dice && !pin.damage_dice),
+    { message: "Solo una trampa lleva tirada", path: ["check_target"] },
+  );
 export type PinInput = z.infer<typeof pinInput>;
 
 const seed = z.number().int().min(0).max(2147483647);

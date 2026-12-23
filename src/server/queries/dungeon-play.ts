@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { type DungeonClock, NEW_CLOCK } from "@/lib/dungeons/clock";
 import { isValidFog } from "@/lib/dungeons/fog";
 import type {
   DoorState,
@@ -72,7 +73,7 @@ export async function getPlayState(
     supabase
       .from("dungeon_pin_states")
       .select(
-        "pin_id, resolved, dungeon_pins!inner(dungeon_rooms!inner(dungeon_floors!inner(dungeon_id)))",
+        "pin_id, resolved, revealed, dungeon_pins!inner(dungeon_rooms!inner(dungeon_floors!inner(dungeon_id)))",
       )
       .eq("playthrough_id", playthroughId)
       .eq("world_id", worldId)
@@ -111,7 +112,12 @@ export async function getPlayState(
     if (row.state === "revealed" || row.state === "open") doorStates[row.door_id] = row.state;
   }
   const pinStates: Record<string, PinState> = {};
-  for (const row of pins.data ?? []) pinStates[row.pin_id] = { resolved: row.resolved };
+  for (const row of pins.data ?? []) {
+    pinStates[row.pin_id] = {
+      resolved: row.resolved,
+      ...(row.revealed !== null && { revealed: row.revealed }),
+    };
+  }
   const fog: Record<string, FogState> = {};
   for (const row of fogRows.data ?? []) {
     // la base ya lo garantiza (check y disparador); un texto que no cuadra se ignora en vez de romper la pantalla
@@ -138,6 +144,35 @@ export async function getPlayState(
     party: party.data ? { roomId: party.data.room_id } : null,
     fog,
     tokens,
+  };
+}
+
+/** Turnos, luz y encuentros de la mazmorra en la partida (solo el GM los lee); `null` si falló la lectura. */
+export async function getDungeonClock(
+  worldId: string,
+  dungeonId: string,
+  playthroughId: string,
+): Promise<DungeonClock | null> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("dungeon_clocks")
+    .select(
+      "turn, light_left, encounter_every, encounter_die, encounters, last_roll, last_encounter",
+    )
+    .eq("playthrough_id", playthroughId)
+    .eq("dungeon_id", dungeonId)
+    .eq("world_id", worldId)
+    .maybeSingle();
+  if (error) return null;
+  if (!data) return NEW_CLOCK;
+  return {
+    turn: data.turn,
+    lightLeft: data.light_left,
+    encounterEvery: data.encounter_every,
+    encounterDie: data.encounter_die,
+    encounters: data.encounters,
+    lastRoll: data.last_roll,
+    lastEncounter: data.last_encounter,
   };
 }
 

@@ -13,6 +13,7 @@ const pin: Pin = {
   notes: "",
   playerVisible: false,
   beast: null,
+  trap: { target: null, checkDice: "", damageDice: "" },
   target: { kind: "floor", floorId: "f2", floorName: "Sótano" },
 };
 
@@ -23,6 +24,9 @@ describe("pin-draft", () => {
 
   it("el borrador de un pin trae sus valores y su destino", () => {
     expect(draftOfPin(pin)).toEqual({
+      checkTarget: "",
+      checkDice: "",
+      damageDice: "",
       kind: "stairs",
       label: "Bajada",
       quantity: "1",
@@ -69,6 +73,9 @@ describe("pin-draft", () => {
       targetPageTitle: "Clan",
     };
     expect(draftToFields(draft, { dx: 2, dy: 1 })).toEqual({
+      check_target: null,
+      check_dice: "",
+      damage_dice: "",
       beast: null,
       dx: 2,
       dy: 1,

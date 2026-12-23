@@ -29,6 +29,8 @@ import { PlayPanelView } from "./play-panel";
 import { RoomFight } from "./room-fight";
 import { RoomForm } from "./room-form";
 import { RoomPlayView } from "./room-play";
+import { DungeonClockPanel } from "./dungeon-clock";
+import { TrapRolls } from "./trap-rolls";
 import { RoomPinsView, RoomSheetView } from "./room-sheet";
 import { TapRevealView } from "./tap-reveal";
 import { ToolBar } from "./tool-bar";
@@ -417,7 +419,7 @@ export function DungeonScreen({
         >
           <UnsavedRoomsView rooms={drafts.failed} saving={drafts.saving} onRetry={drafts.retry} />
           {directing && play && selected && (
-            <div ref={roomPlayRef}>
+            <div ref={roomPlayRef} className="flex flex-col gap-6">
               <RoomPlayView
                 room={selected}
                 doors={roomDoors(selected, rooms, content.doors)}
@@ -430,6 +432,11 @@ export function DungeonScreen({
                 onRevealOnEnter={playRun.setRevealOnEnter}
                 onDoor={direct.doorClick}
                 onPin={(pinId) => void playRun.togglePin(pinId)}
+                onRevealPin={(pinId, revealed) => void playRun.revealPin(pinId, revealed)}
+              />
+              <TrapRolls
+                worldSlug={worldSlug}
+                pins={content.pins.filter((pin) => pin.roomId === selected.id)}
               />
             </div>
           )}
@@ -450,6 +457,9 @@ export function DungeonScreen({
               onHideFloor={() => void direct.hideFloor()}
               onRemoveParty={() => void playRun.moveParty(null)}
             />
+          )}
+          {directing && play && (
+            <DungeonClockPanel worldSlug={worldSlug} dungeonId={dungeon.id} clock={play.clock} />
           )}
           {direct.tokenPanel && <TokenPanelView {...direct.tokenPanel} />}
           {editing && selectedDoor && (

@@ -39,6 +39,7 @@ const pin: Pin = {
   notes: "",
   playerVisible: false,
   beast: null,
+  trap: { target: null, checkDice: "", damageDice: "" },
   target: { kind: "none" },
 };
 
@@ -61,6 +62,7 @@ const renderRoom = (extra: Partial<Parameters<typeof RoomPlayView>[0]> = {}) =>
       onRevealOnEnter={noop}
       onDoor={noop}
       onPin={noop}
+      onRevealPin={noop}
       {...extra}
     />,
   );

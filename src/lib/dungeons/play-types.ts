@@ -3,6 +3,7 @@
 // piso y las fichas de jugadores. Todo va indexado por
 // id para que la pantalla lo consulte sin recorrer listas; lo que no tiene fila es «sin estado».
 
+import type { DungeonClock } from "./clock";
 import type { Token } from "./tokens";
 
 /** Niebla pintada de un piso: `cells` tiene `cols * rows` símbolos «0»/«1»/«2» (ver `fog.ts`). */
@@ -14,8 +15,11 @@ export type RoomState = { revealed: boolean; visited: boolean };
 /** Estado guardado de una puerta. Sin fila = oculta si es secreta, visible (cerrada) si no. */
 export type DoorState = "revealed" | "open";
 
-/** Estado de un pin en la partida. Sin fila = sin resolver. */
-export type PinState = { resolved: boolean };
+/**
+ * Estado de un pin en la partida. Sin fila = sin resolver. `revealed` = si los jugadores de esta partida lo ven;
+ * ausente = lo que diga el propio pin («Visible para jugadores»).
+ */
+export type PinState = { resolved: boolean; revealed?: boolean };
 
 /** Dónde está el grupo en la mazmorra: `roomId` nulo = en la mazmorra pero sin sala marcada. */
 export type Party = { roomId: string | null };
@@ -63,4 +67,6 @@ export type PlayInfo = {
   playthroughName: string;
   state: PlayState;
   roster: Roster;
+  /** Turnos, luz y encuentros; `null` = no se pudo leer. */
+  clock: DungeonClock | null;
 } | null;

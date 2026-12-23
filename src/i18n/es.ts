@@ -2472,6 +2472,7 @@ QUÉ NO HACER
       boards: "lienzo",
       campaign_expansions: "expansión de una campaña",
       collection_views: "vista de una colección",
+      dungeon_clocks: "turnos de una mazmorra",
       dungeon_door_states: "estado de una puerta",
       dungeon_doors: "puerta de una mazmorra",
       dungeon_floors: "piso de una mazmorra",
@@ -3636,6 +3637,10 @@ QUÉ NO HACER
       noPins: "Esta sala no tiene nada colocado.",
       unplaced: "sin posición",
       total: (n: number) => `Total: ${n}`,
+      trap: (target: number | null, damage: string) =>
+        [target === null ? "" : `Dificultad ${target}`, damage && `Daño ${damage}`]
+          .filter(Boolean)
+          .join(" · "),
     },
     roomTypes: {
       entrance: "Entrada",
@@ -3728,6 +3733,51 @@ QUÉ NO HACER
           conceal: "Volver a esconder",
         },
         pins: "Marcar como resuelto",
+        pinShown: "lo ven",
+        pinHidden: "oculto",
+        revealPin: (name: string) => `Mostrar «${name}» a los jugadores`,
+        hidePin: (name: string) => `Ocultar «${name}» a los jugadores`,
+        pinsHint:
+          "El ojo vale solo para esta partida. Un pin se ve cuando también se ve su casilla.",
+      },
+      trap: {
+        title: "Trampas",
+        secret: "Estas tiradas son secretas: quedan en tu registro y los jugadores no las ven.",
+        bonus: "Bono",
+        badBonus: "El bono tiene que ser un número entero.",
+        check: (dice: string, target: number) => `Tirar ${dice} contra ${target}`,
+        checkLabel: (name: string) => `Trampa: ${name}`,
+        passed: (total: number, target: number) => `Sacó ${total}: supera la dificultad ${target}.`,
+        failed: (total: number, target: number) =>
+          `Sacó ${total}: no llega a la dificultad ${target}.`,
+        damage: (dice: string) => `Tirar daño ${dice}`,
+        damageLabel: (name: string) => `Daño de ${name}`,
+        damaged: (total: number) => `Daño: ${total}.`,
+      },
+      clock: {
+        title: "Turnos",
+        turn: (turn: number) => `Turno ${turn}`,
+        light: (left: number) =>
+          left === 0
+            ? "Sin luz"
+            : left === 1
+              ? "queda 1 turno de luz"
+              : `quedan ${left} turnos de luz`,
+        encounter: (what: string | null) => (what ? `Encuentro: ${what}` : "¡Hay un encuentro!"),
+        noEncounter: (roll: number, die: number) => `Sin encuentro (salió ${roll} en 1d${die}).`,
+        advance: "Pasar un turno",
+        settings: "Ajustar turnos, luz y encuentros",
+        turnField: "Turno actual",
+        lightField: "Turnos de luz que quedan",
+        everyField: "Buscar encuentro cada",
+        dieField: "Dado del encuentro",
+        settingsHint:
+          "Sin luz escrita, no se cuenta. «Cada» 0 no busca encuentros; hay uno cuando el dado saca 1. Los jugadores no ven nada de esto.",
+        encountersField: "Encuentros posibles, uno por renglón",
+        encountersPlaceholder: "Tres ratas gigantes",
+        save: "Guardar",
+        invalid: "Revisá los números: tienen que ser enteros, sin signo, y no tan grandes.",
+        readFailed: "No se pudieron leer los turnos de esta partida.",
       },
       undo: {
         button: (what: string | null) => (what ? `Deshacer: ${what}` : "Deshacer"),
@@ -3905,6 +3955,12 @@ QUÉ NO HACER
       playerVisible: "Visible para jugadores",
       playerVisibleHint:
         "Los jugadores verán este pin (su tipo, etiqueta y cantidad; nunca las notas) cuando su casilla esté revelada.",
+      trapTarget: "Dificultad",
+      trapDice: "Tirada",
+      trapDamage: "Daño",
+      trapHint: "Se tiran al dirigir, desde la sala. Los jugadores no ven estos números.",
+      invalidTrap:
+        "Revisá la trampa: la dificultad va de 1 a 999 y los dados se escriben como 2d6 + 1.",
       invalidQuantity: "La cantidad tiene que ser un número entero de 1 a 999.",
       notes: "Notas",
       targetPage: (title: string) => `Página: ${title}`,
@@ -3944,7 +4000,7 @@ QUÉ NO HACER
       delete: "Borrar piso",
       onlyFloor: "Es el único piso: para sacarlo, agregá otro o borrá la mazmorra.",
       resizeConfirm:
-        "Cambiar el tamaño borra lo pintado con el pincel en este piso, en todas las partidas, y quita las fichas que queden afuera. No se puede deshacer. ¿Seguir?",
+        "Al achicar el piso se pierde, en todas las partidas, lo pintado con el pincel en la parte que se saca, y se quitan las fichas que queden afuera. No se puede deshacer. ¿Seguir?",
       deleteConfirm: (name: string, rooms: number) =>
         `¿Borrar el piso «${name}» con ${rooms === 1 ? "su sala" : `sus ${rooms} salas`}, puertas y pines? No se puede deshacer.`,
       add: "Agregar piso",

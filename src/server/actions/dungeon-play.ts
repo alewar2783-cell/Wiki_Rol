@@ -6,6 +6,7 @@ import {
   floorRevealInput,
   partyInput,
   pinResolvedInput,
+  pinRevealedInput,
   restorePlayInput,
   roomStateInput,
   type RestorePlayInput,
@@ -133,6 +134,29 @@ export async function setPinResolved(input: {
         .from("dungeon_pin_states")
         .upsert(
           { playthrough_id: playthroughId, pin_id: pinId, world_id: worldId, resolved },
+          { onConflict: "playthrough_id,pin_id" },
+        )
+        .select("pin_id"),
+    ),
+  );
+}
+
+/** Muestra u oculta un pin en la partida en curso. No toca si está resuelto. */
+export async function setPinRevealed(input: {
+  worldSlug: string;
+  pinId: string;
+  revealed: boolean;
+}): Promise<PlayOutcome> {
+  const ids = pinResolvedAction.safeParse(input);
+  const fields = pinRevealedInput.safeParse(input);
+  if (!ids.success || !fields.success) return invalid();
+  const { pinId, revealed } = fields.data;
+  return run(ids.data.worldSlug, async (supabase, { worldId, playthroughId }) =>
+    settle(
+      await supabase
+        .from("dungeon_pin_states")
+        .upsert(
+          { playthrough_id: playthroughId, pin_id: pinId, world_id: worldId, revealed },
           { onConflict: "playthrough_id,pin_id" },
         )
         .select("pin_id"),
@@ -350,7 +374,12 @@ export async function restorePlay(
 
     const pinRows = pins
       .filter((pin) => pinIds.has(pin.pinId))
-      .map(({ pinId, resolved }) => ({ ...row, pin_id: pinId, resolved }));
+      .map(({ pinId, resolved, revealed }) => ({
+        ...row,
+        pin_id: pinId,
+        resolved,
+        revealed: revealed ?? null,
+      }));
     if (pinRows.length > 0) {
       const { data, error } = await supabase
         .from("dungeon_pin_states")

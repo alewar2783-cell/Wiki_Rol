@@ -1,6 +1,6 @@
 import type { DoorStateInput } from "./play-schema";
 import type { PinState, PlayState, RoomState } from "./play-types";
-import { NO_ROOM_STATE } from "./play-view";
+import { NO_PIN_STATE, NO_ROOM_STATE } from "./play-view";
 import type { Token } from "./tokens";
 
 // Lo que la pantalla «Dirigir» ya muestra mientras la acción responde. Cada id lleva su propio cambio (no hay
@@ -122,7 +122,7 @@ export function applyOverrides(state: PlayState, overrides: PlayOverrides): Play
   const pins = { ...state.pins };
   for (const id of pinIds) {
     const change = overrides.pins[id] as Override<PinState>;
-    if (!same(state.pins[id] ?? { resolved: false }, change.base)) continue;
+    if (!same(state.pins[id] ?? NO_PIN_STATE, change.base)) continue;
     pins[id] = change.value;
     next = { ...next, pins };
   }
