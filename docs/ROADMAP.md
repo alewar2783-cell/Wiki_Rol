@@ -2,7 +2,7 @@
 
 > Pendientes primero. Lo hecho está resumido con su PR; el detalle de cada entrega está en su [guía](guias/) (histórica) y en los specs de `docs/superpowers/` (históricos).
 > Los IDs remiten a [SPECS.md](SPECS.md). El **orden** de la cola y quién hace cada cosa están acá; cómo se trabaja cada entrega, en [CODESTYLE.md §10](CODESTYLE.md#10-flujo-de-trabajo).
-> Al 2026-12-23: `main` está al día y todas las migraciones, hasta `20261231150000`, están en la base real.
+> Al 2026-12-23: `main` está al día y todas las migraciones, hasta `20261231170000`, están en la base real.
 
 ---
 
@@ -73,7 +73,7 @@ Lo primero es lo que moleste en la primera sesión real. Después, en este orden
 |---|---|---|
 | T5 | **Mazmorras, etapa 2:** descubrir pines por partida, turnos con luz y encuentros, trampas con tirada, y que cambiar el tamaño de un piso no borre la niebla. **Hecho** | Tamara |
 | T6 | **Escribir el diario sin internet**, como segunda parte de T4 | Tamara |
-| T7 | **Árbol completo:** sin el corte de 1 000 filas y con una sola lectura por página (ver Rendimiento). **Hecho** ([PR 163](https://github.com/alewar2783-cell/Wiki_Rol/pull/163)) | Tamara |
+| T7 | **Árbol completo:** sin el corte de 1 000 filas y con una sola lectura por página. **Hecho** ([PR 163](https://github.com/alewar2783-cell/Wiki_Rol/pull/163)) | Tamara |
 | T8 | **Páginas largas más rápidas** en el celular (ver Rendimiento) | Tamara |
 | T9 | **Restaurar un mundo desde su ZIP** (F12a). Antes de sumar otros DM | Tamara |
 | T10 | **Conexión de la IA de cada jugador** (MCP, AI-01 a AI-06) y el resto de la F13 | Tamara |
@@ -94,7 +94,6 @@ Lo primero es lo que moleste en la primera sesión real. Después, en este orden
 
 ### Rendimiento y deuda técnica
 
-- **El árbol se corta en 1 000 filas sin aviso** (`max_rows = 1000` en `supabase/config.toml`): con más de mil páginas visibles faltan ramas. **`getWorldTree`** se lee **dos veces por página** (`w/[worldSlug]/layout.tsx` y `p/[pageId]/page.tsx`). Hay que devolver el árbol como un solo JSON o por partes, y compartir la lectura con `cache()`.
 - **Una página de 200 bloques tarda ~6,5 s en 4G simulada** (meta NFR-02: 2 s). El cuello pasó al navegador: hidratar los bloques. Medición en la [guía F12e](guias/F12e-rendimiento.md).
 - **`inventory.spec.ts:193` tuvo un primer fallo sin causa probada** (Ana no ve en 20 s el límite que sube el GM; no se reproduce en local). Su reintento ya no arrastra escudos del primer intento.
 - Búsqueda abierta de ~405 ms a menos de 300 ms (opcional; la base responde en ~65 ms).

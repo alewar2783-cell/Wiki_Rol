@@ -20,6 +20,24 @@ Actualizado el 2026-12-23 por Tamara. Para retomar en una sesión nueva, sin lee
 
 **Después:** T6, T8, T9 y T10, en el orden del ROADMAP. La T6 (escribir sin internet) guarda textos del mundo en el celular: primero el diseño y el OK del dueño, como en la T4.
 
+## Para retomar del lado de Alejo
+
+Al 2026-12-23 a la mañana: todo publicado, sin PR abiertos y sin nada nuevo de Tamara después de la T5 y la T7. En este orden:
+
+1. **Alejo prueba lo publicado** y anota qué molesta. En el celular, la T5: el ojo de un pin, una trampa y pasar un turno (Mazmorras, «Dirigir», tocar una sala). Y si le cierran las decisiones de la fila Z-71 de [QUESTIONS.md](QUESTIONS.md).
+2. **A10 con migración, sin empezar:** Pendientes en el Diario, historial de vida y maná, y notas secretas del GM. Migración `20261231180000`. Aplicarla a la base real pide el OK de Alejo, un respaldo y `--dry-run`.
+3. **A10 sin migración:** el bloque «Etapas» de las invocaciones, las notas ancladas y «Acomodar imágenes».
+4. **El error del panel lateral** (está en «Para tener en cuenta»).
+5. **A2 y A3:** las fichas que falten y qué saben los jugadores al empezar.
+6. **A4:** la suite e2e completa, el 29 o el 30. Desde el 30, solo arreglos.
+
+**Detalles vistos, sin arreglar:**
+
+- En una pantalla baja, la cápsula del GM tapa las últimas filas del plano hasta que se desplaza.
+- Recargar justo después de pasar una página a una partida puede dar «no encontrada», si la barra todavía tenía la dirección vieja.
+- Las páginas del GM mandan la lectura y el editor a la vez, y «Para atender» consulta el inventario ficha por ficha.
+- «Para atender» y las plantillas de lienzos no tienen e2e propios.
+
 ## En qué está cada parte
 
 | Parte | Estado |
@@ -61,7 +79,7 @@ Lo hizo Alejo, con las migraciones `20261231125500`, `20261231125600` y `2026123
 - **T4, volver atrás:** revertir el merge no borra las copias ya guardadas en los celulares.
 
 - **Aplicar una plantilla a fichas que ya existen no se puede deshacer.** No pisa valores, pero sí nombre, configuración y fórmula de los campos. En páginas sí hay «Deshacer», y lo agregado nace oculto.
-- **Sin probar:** la suite completa de e2e, las plantillas en un tema claro, las pantallas del PR 147 a ojo y en celular, y las migraciones sobre una copia de la base real.
+- **Sin probar:** las plantillas en un tema claro, las pantallas del PR 147 a ojo y en celular, y las migraciones sobre una copia de la base real.
 - **Pendiente aparte:** un jugador todavía puede leer por la API el id, sin nombre, de la plantilla habitual de una colección (`collections.default_template_id`).
 - **Pruebas:** solo lo indispensable. Un control por PR y los e2e de lo tocado. La suite completa la corre Alejo una vez, el 29 o el 30.
 - **Entorno de pruebas:** es uno solo por PC. Si `pnpm verificar` avisa que otra corrida lo está usando, esperar. Con la PC cargada, algunos tests de combate se pasan de tiempo; solos pasan.
