@@ -1528,9 +1528,6 @@ QUÉ NO HACER
       removeConfirm: (name: string) =>
         `¿Borrar «${name}» para siempre? Se va con sus notas, sus objetos y sus habilidades.`,
     },
-    // «Terminó: Lobo gris.», en el aviso de «Pasó una ronda» o «Descansé»
-    ended: (names: string[]) =>
-      names.length === 1 ? `Terminó: ${names[0]}.` : `Terminaron: ${names.join(", ")}.`,
     // La pestaña «Mini-fichas» de un personaje y la barra de fijadas
     tab: {
       empty: "Todavía no hay mini-fichas.",
@@ -1819,9 +1816,14 @@ QUÉ NO HACER
       view: "Cómo se ven las habilidades",
       cards: "Tarjetas",
       list: "Lista",
-      collapseAll: "Contraer todas",
-      expandAll: "Abrir todas",
+      collapseAll: "Contraer todo",
+      expandAll: "Expandir todo",
       fromNotes: "De mis notas",
+      toLearn: "Por aprender",
+      collapse: (name: string) => `Comprimir ${name}`,
+      expand: (name: string) => `Expandir ${name}`,
+      seeMore: "Ver más",
+      seeLess: "Ver menos",
     },
     compactRows: "Filas compactas",
     comfortableRows: "Filas amplias",
@@ -2032,6 +2034,11 @@ QUÉ NO HACER
       noCategory: "Sin categoría",
       newCategory: "Nueva categoría",
       addCategory: "Agregar categoría",
+      parentCategory: "Dentro de…",
+      noParent: "Ninguna (categoría principal)",
+      categoryTooLong: (length: number) =>
+        `El camino completo no puede pasar de ${length} letras. Acortá el nombre.`,
+      categoryTooDeep: (depth: number) => `Solo se puede llegar hasta ${depth} niveles.`,
       level: "Nivel",
       range: "Alcance, duración o tiempo",
       description: "Descripción",
@@ -2118,8 +2125,6 @@ QUÉ NO HACER
       more: (name: string) => `Una ronda más de ${name}`,
       done: "Listo",
       add: "Nuevo efecto temporal",
-      advance: "Pasó una ronda",
-      rest: "Descansé",
       untilRest: "Hasta descansar",
       rounds: (count: number) => (count === 1 ? "1 ronda" : `${count} rondas`),
       roundsOf: (name: string) => `Rondas de ${name}`,
@@ -2140,12 +2145,6 @@ QUÉ NO HACER
         "Invisible",
         "Cansancio",
       ],
-      ended: (names: string[]) =>
-        names.length === 1 ? `Terminó: ${names[0]}.` : `Terminaron: ${names.join(", ")}.`,
-      restEnded: (count: number) =>
-        count === 1 ? "Se apagó 1 efecto." : `Se apagaron ${count} efectos.`,
-      recovered: (count: number) =>
-        count === 1 ? "Se recuperó 1 uso." : `Se recuperaron ${count} usos.`,
       form: {
         name: "Nombre del efecto",
         duration: "Duración",

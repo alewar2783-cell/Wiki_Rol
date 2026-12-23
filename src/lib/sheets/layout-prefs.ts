@@ -23,10 +23,22 @@ export const DEFAULT_LAYOUT: SheetLayoutPrefs = {
 export const DEFAULT_SHORTCUTS: readonly number[] = [-50, -10, 10, 50];
 const MAX_SHORTCUTS = 8;
 
+/** Con cientos de habilidades comprimidas sigue entrando; son unos 100 KB como mucho. */
+export const MAX_FOLDED = 2000;
+const MAX_COMPACT = 50;
+
+// Se recorta en vez de rechazar: pasarse del tope o una clave rota no puede borrar todo lo demás
+const keyList = (max: number) =>
+  z
+    .array(z.unknown())
+    .transform((list) =>
+      list.filter((key): key is string => typeof key === "string" && key.length <= 80).slice(-max),
+    );
+
 const stored = z.object({
-  folded: z.array(z.string().max(80)).max(200),
+  folded: keyList(MAX_FOLDED),
   sideCollapsed: z.boolean(),
-  compact: z.array(z.string().max(80)).max(50).default([]),
+  compact: keyList(MAX_COMPACT).default([]),
   shortcuts: z
     .record(
       z.string().max(80),
@@ -57,7 +69,7 @@ export const FOLDED_BY_DEFAULT: readonly string[] = [
   "section:summary:equipment",
   "section:summary:notes",
 ];
-export const COMPACT_BY_DEFAULT: readonly string[] = ["abilities", "items"];
+export const COMPACT_BY_DEFAULT: readonly string[] = ["items"];
 
 export function isFolded(prefs: SheetLayoutPrefs, key: string): boolean {
   return prefs.folded.includes(key) !== FOLDED_BY_DEFAULT.includes(key);
@@ -67,8 +79,18 @@ export function isFolded(prefs: SheetLayoutPrefs, key: string): boolean {
 export function toggleFold(prefs: SheetLayoutPrefs, key: string): SheetLayoutPrefs {
   const folded = prefs.folded.includes(key)
     ? prefs.folded.filter((one) => one !== key)
-    : [...prefs.folded, key];
+    : [...prefs.folded, key].slice(-MAX_FOLDED);
   return { ...prefs, folded };
+}
+
+/** Pone (o saca) varias claves de la lista guardada de una vez. */
+export function setFolds(
+  prefs: SheetLayoutPrefs,
+  keys: readonly string[],
+  listed: boolean,
+): SheetLayoutPrefs {
+  const rest = prefs.folded.filter((key) => !keys.includes(key));
+  return { ...prefs, folded: listed ? [...rest, ...keys].slice(-MAX_FOLDED) : rest };
 }
 
 export function toggleSide(prefs: SheetLayoutPrefs): SheetLayoutPrefs {
