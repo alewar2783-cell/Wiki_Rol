@@ -376,6 +376,10 @@ cambia el valor de un contador, barra o casillas.
 escritura: solo con las RPC del GM `start_game_session` (número automático, crea la página de resumen oculta dentro de la carpeta
 `playthroughs.sessions_folder_id`, que se crea la primera vez) y `end_game_session`.
 
+**`playthrough_session_templates`**: `world_id`, `playthrough_id`, `template_id → templates`; clave `(world_id, playthrough_id)`. Con qué plantilla
+crea `start_game_session` la página de resumen. Sin fila, o si la plantilla es de una expansión que esa partida no tiene activa, nace en
+blanco. Se borra con la partida o con la plantilla. Solo GM.
+
 **`roll_log`**
 
 | Columna | Notas |
