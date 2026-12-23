@@ -7,10 +7,12 @@ import {
   editChanges,
   pendingChanges,
   recordChange,
+  recordUse,
   recordWish,
   removeChange,
   type SheetChange,
-  slotLabels,
+  type SheetChangeKind,
+  sheetNames,
   type Wish,
   withChanges,
 } from "@/lib/offline/sheet-changes";
@@ -72,8 +74,14 @@ export type SheetEditing = {
   rows: SheetChange[];
   /** Null: no se sabe de quién es el dispositivo, así que solo se lee. */
   wish: ((...wishes: Wish[]) => void) | null;
-  add: (name: string, patch: Record<string, unknown>) => void;
-  remove: (item: { id: string; name: string }) => void;
+  add: (kind: "add-item" | "add-ability", name: string, patch: Record<string, unknown>) => void;
+  remove: (kind: "delete-item" | "delete-ability", one: { id: string; name: string }) => void;
+  /** Usa una habilidad. `confirm`: aceptó que algo quede bajo 0. */
+  spend: (
+    ability: { id: string; name: string },
+    maxes: Record<string, number>,
+    confirm: boolean,
+  ) => void;
 };
 
 /** Una ficha guardada, con lo que se le puede cambiar. */
@@ -83,7 +91,7 @@ export function useSheetEditing(saved: SheetCopy): SheetEditing {
     const { id: sheet, name, worldName, path } = saved;
     const mine = pendingChanges(rows).filter((row) => row.sheet === sheet);
     const base: ChangeBase = { account: account ?? "", sheet, name, worldName, path };
-    const whole = (kind: "add-item" | "delete-item", target: string, label: string) => ({
+    const whole = (kind: SheetChangeKind, target: string, label: string) => ({
       ...base,
       at: Date.now(),
       do: kind,
@@ -105,15 +113,21 @@ export function useSheetEditing(saved: SheetCopy): SheetEditing {
               ),
             )
         : null,
-      add: (label, patch) => {
+      add: (kind, label, patch) => {
         const id = crypto.randomUUID();
-        edit((before) => recordChange(before, { ...whole("add-item", id, label), id, patch }));
+        edit((before) => recordChange(before, { ...whole(kind, id, label), id, patch }));
       },
-      remove: (item) =>
+      remove: (kind, one) =>
         edit((before) =>
-          recordChange(before, {
-            ...whole("delete-item", item.id, item.name),
+          recordChange(before, { ...whole(kind, one.id, one.name), id: crypto.randomUUID() }),
+        ),
+      spend: (ability, maxes, confirm) =>
+        edit((before) =>
+          recordUse(before, saved, {
+            ...whole("use", ability.id, ability.name),
             id: crypto.randomUUID(),
+            maxes,
+            ...(confirm ? { confirm } : {}),
           }),
         ),
     };
@@ -122,22 +136,23 @@ export function useSheetEditing(saved: SheetCopy): SheetEditing {
 
 function ChangeLines({
   rows,
-  slots,
+  names,
 }: {
   rows: SheetChange[];
-  slots?: ReadonlyMap<string, string>;
+  names?: ReadonlyMap<string, string>;
 }) {
   const { edit } = useDesk();
   return (
     <ul className="cambios">
       {rows.map((row) => {
-        const text = changeText(row, slots);
+        const text = changeText(row, names);
         return (
           <li key={row.id}>
             <span>
               {text}
               {row.state === "sending" && <span className="nota"> · {t.sending}</span>}
               {row.state === "failed" && <span className="nota"> · {t.failed}</span>}
+              {row.state === "confirm" && <span className="nota"> · {t.toConfirm}</span>}
             </span>
             {row.state !== "sending" && (
               <button
@@ -162,7 +177,7 @@ function ChangeLines({
 /** Lo que se le cambió a esta ficha y falta enviar, para mirarlo o sacar algo. */
 export function SheetChanges({ copy, rows }: { copy: SheetCopy; rows: SheetChange[] }) {
   const { broken } = useDesk();
-  const slots = useMemo(() => slotLabels(copy), [copy]);
+  const names = useMemo(() => sheetNames(copy), [copy]);
   const statuses = useMemo(
     () =>
       new Set(
@@ -172,7 +187,13 @@ export function SheetChanges({ copy, rows }: { copy: SheetCopy; rows: SheetChang
       ),
     [copy],
   );
-  const effects = rows.some((row) => row.part === "equipped" || statuses.has(row.target));
+  const effects = rows.some(
+    (row) =>
+      row.do === "use" ||
+      row.part === "equipped" ||
+      row.part === "isActive" ||
+      statuses.has(row.target),
+  );
   return (
     <>
       {broken && <p role="alert">{t.notKept}</p>}
@@ -180,7 +201,7 @@ export function SheetChanges({ copy, rows }: { copy: SheetCopy; rows: SheetChang
         <details className="pendiente">
           <summary>{t.list(rows.length)}</summary>
           <p className="nota">{t.listHint}</p>
-          <ChangeLines rows={rows} slots={slots} />
+          <ChangeLines rows={rows} names={names} />
         </details>
       )}
       {effects && <p className="nota">{t.effects}</p>}

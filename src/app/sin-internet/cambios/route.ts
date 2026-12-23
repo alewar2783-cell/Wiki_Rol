@@ -5,7 +5,7 @@ import { getOfflineAccount } from "@/server/queries/offline";
 import { receiveSheetChanges } from "@/server/queries/offline-send";
 
 // Recibe los cambios de UNA ficha hechos sin conexión, ya confirmados por el jugador (T6c, NFR-04c), y responde por cada uno:
-// `applied`, `changed` (en la web dice otra cosa) o `failed`, sin decir nunca por qué. 401 = sin sesión. 503 = no se pudo
+// `applied`, `changed` (en la web dice otra cosa), `confirm` (usarla deja algo bajo 0) o `failed`, sin decir nunca por qué. 401 = sin sesión. 503 = no se pudo
 // averiguar: se repite más tarde, y lo que ya se aplicó no se aplica de nuevo.
 
 const headers = { "cache-control": "private, no-store", "x-content-type-options": "nosniff" };
@@ -18,7 +18,16 @@ const body = z.object({
     .array(
       z.object({
         id: z.uuid(),
-        do: z.enum(["field", "item", "add-item", "delete-item"]),
+        do: z.enum([
+          "field",
+          "item",
+          "add-item",
+          "delete-item",
+          "ability",
+          "add-ability",
+          "delete-ability",
+          "use",
+        ]),
         target: z.uuid().optional(),
         part: z.string().min(1).max(40).optional(),
         name: z.string().max(200).optional(),
@@ -26,6 +35,8 @@ const body = z.object({
         delta: z.number().optional(),
         value: z.json().optional(),
         seen: z.json().optional(),
+        maxes: z.record(z.string(), z.number()).optional(),
+        confirm: z.boolean().optional(),
       }),
     )
     .min(1)

@@ -1,10 +1,5 @@
 import { withoutLinkMarks } from "@/lib/links/text-links";
-import {
-  type SheetAbilities,
-  type SheetAbility,
-  costSummary,
-  costText,
-} from "@/lib/sheets/abilities";
+import { costText, type SheetAbilities, type SheetAbility } from "@/lib/sheets/abilities";
 import type { CustomTab } from "@/lib/sheets/custom-tabs";
 import {
   effectTargets,
@@ -191,24 +186,37 @@ export function buildSheetCopy(input: {
         ...(input.abilities?.extraCategories ?? []),
       ]),
     ],
-    abilities: abilities.map((ability) => ({
-      name: ability.name,
-      category: ability.category,
-      level: ability.level,
-      range: ability.rangeText,
-      uses:
-        ability.usesMax === null
-          ? null
-          : { current: ability.usesCurrent ?? ability.usesMax, max: ability.usesMax },
-      active: ability.isActive,
-      // Un costo que apunta a algo que no ve no dice a qué: se omite
-      costs: costSummary(
-        ability.costs.filter((cost) => !costText(cost, { fields, items }).broken),
-        { fields, items },
-      ),
-      description: withoutLinkMarks(ability.description),
-      notes: page(ability.pageId),
-    })),
+    abilityPolicy: input.abilities?.policy ?? "warn",
+    abilities: abilities.map((ability) => {
+      const description = withoutLinkMarks(ability.description);
+      // Un costo que apunta a algo que no ve (oculto o borrado) no viaja: solo que eso se cambia con internet
+      const costs = ability.costs.filter((cost) => !costText(cost, { fields, items }).broken);
+      const fixed = [
+        ...(description !== ability.description ? (["description"] as const) : []),
+        ...(costs.length !== ability.costs.length ? (["costs"] as const) : []),
+      ];
+      return {
+        id: ability.id,
+        name: ability.name,
+        category: ability.category,
+        level: ability.level,
+        rangeText: ability.rangeText,
+        usesMax: ability.usesMax,
+        usesCurrent: ability.usesMax === null ? null : (ability.usesCurrent ?? ability.usesMax),
+        recovery: ability.recovery,
+        isActive: ability.isActive,
+        // (siempre en el mismo orden: se comparan como texto)
+        costs: costs.map((cost) =>
+          cost.kind === "item"
+            ? { kind: cost.kind, itemId: cost.itemId, amount: cost.amount }
+            : { kind: cost.kind, key: cost.key, amount: cost.amount },
+        ),
+        ...(ability.useKind !== null ? { leaves: true as const } : {}),
+        description,
+        ...(fixed.length > 0 ? { fixed } : {}),
+        notes: page(ability.pageId),
+      };
+    }),
     tabs: input.tabs.map((tab) => ({ name: tab.name, blocks: tab.blocks.flatMap(tabBlock) })),
     notes: page(sheet.pageId),
   };

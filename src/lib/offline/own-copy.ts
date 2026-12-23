@@ -1,4 +1,5 @@
 import type { SheetFieldKind, SheetModuleGroup } from "@/lib/sheets/definition";
+import type { AbilityCost, AbilityRecovery } from "@/lib/sheets/abilities";
 import type { EffectStep } from "@/lib/sheets/effect-steps";
 import type { CopyBlock } from "./reading-copy-shape";
 
@@ -53,15 +54,24 @@ export type SheetCopyItem = {
   fixed?: ("description" | "slot_key")[];
   notes: CopyBlock[];
 };
+/** Con los nombres que usa la base (update_sheet_ability): lo que se cambia sin conexión viaja igual. */
 export type SheetCopyAbility = {
+  id: string;
   name: string;
   category: string | null;
   level: number | null;
-  range: string | null;
-  uses: { current: number; max: number } | null;
-  active: boolean;
-  costs: string;
+  rangeText: string | null;
+  usesMax: number | null;
+  usesCurrent: number | null;
+  recovery: AbilityRecovery;
+  isActive: boolean;
+  /** Solo los que apuntan a algo que ve en su ficha. */
+  costs: AbilityCost[];
+  /** Al usarla deja un efecto temporal: se puede usar aunque no cueste nada. */
+  leaves?: true;
   description: string;
+  /** Lo que se cambia con internet: una descripción con enlaces, o un costo que ya no está en su ficha. */
+  fixed?: ("description" | "costs")[];
   notes: CopyBlock[];
 };
 export type SheetCopyTabBlock =
@@ -88,6 +98,8 @@ export type SheetCopy = OwnBase & {
   /** Las listas del molde para elegir. */
   itemOptions: { types: string[]; rarities: string[]; graded: string[] };
   categories: string[];
+  /** Si una barra puede quedar bajo 0 al usar una habilidad: avisar, o no dejar. */
+  abilityPolicy: "warn" | "block";
   abilities: SheetCopyAbility[];
   tabs: { name: string; blocks: SheetCopyTabBlock[] }[];
   notes: CopyBlock[];

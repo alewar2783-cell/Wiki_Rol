@@ -7,8 +7,9 @@ import type {
   SheetCopyModule,
   SheetCopyTabBlock,
 } from "@/lib/offline/own-copy";
-import { slotLabels } from "@/lib/offline/sheet-changes";
+import { sheetNames, valueText } from "@/lib/offline/sheet-changes";
 import { typeLabels } from "@/lib/sheets/item-labels";
+import { AbilityActions, AddAbility } from "./ability-editor";
 import { Blocks, SavedPicture } from "./blocks";
 import { type SheetEditing, SheetChanges, useSheetEditing } from "./changing";
 import { canChange, FieldEditor } from "./field-editor";
@@ -17,7 +18,8 @@ import { sheetNumbers } from "./sheet-numbers";
 
 const t = offlineAppText.sheetView;
 const { change } = offlineAppText;
-const EditingContext = createContext<SheetEditing | null>(null);
+type Desk = SheetEditing & { maxes: Record<string, number>; names: ReadonlyMap<string, string> };
+const EditingContext = createContext<Desk | null>(null);
 const useEditing = () => use(EditingContext)!;
 
 type Part = { name: string; body: ReactNode };
@@ -26,7 +28,9 @@ type Part = { name: string; body: ReactNode };
 export function SheetReader({ copy: saved }: { copy: SheetCopy }) {
   const editing = useSheetEditing(saved);
   const { copy } = editing;
-  const show = useMemo(() => sheetNumbers(copy), [copy]);
+  const { show, maxes } = useMemo(() => sheetNumbers(copy), [copy]);
+  const names = useMemo(() => sheetNames(copy), [copy]);
+  const desk = useMemo(() => ({ ...editing, maxes, names }), [editing, maxes, names]);
   const [open, setOpen] = useState(0);
   const drawModule = (one: SheetCopyModule) => <Module key={one.id} module={one} show={show} />;
   const parts: Part[] = [
@@ -45,8 +49,18 @@ export function SheetReader({ copy: saved }: { copy: SheetCopy }) {
         </>
       ),
     },
-    ...(copy.abilities.length > 0
-      ? [{ name: t.abilities, body: <Abilities all={copy.abilities} order={copy.categories} /> }]
+    ...(copy.abilities.length > 0 || editing.wish
+      ? [
+          {
+            name: t.abilities,
+            body: (
+              <>
+                <AddAbility editing={editing} />
+                <Abilities all={copy.abilities} order={copy.categories} />
+              </>
+            ),
+          },
+        ]
       : []),
     ...(copy.items.length > 0 || editing.wish
       ? [
@@ -71,7 +85,7 @@ export function SheetReader({ copy: saved }: { copy: SheetCopy }) {
   ];
   const shown = parts[open] ?? parts[0]!;
   return (
-    <EditingContext value={editing}>
+    <EditingContext value={desk}>
       <SheetChanges copy={copy} rows={editing.rows} />
       <nav className="partes" aria-label={t.parts}>
         {parts.map((part, index) => (
@@ -157,20 +171,25 @@ const Fold = ({
 const joined = (parts: (string | null | false)[]) => parts.filter(Boolean).join(" · ");
 
 function Ability({ ability }: { ability: SheetCopyAbility }) {
-  const { uses } = ability;
+  const editing = useEditing();
+  const { usesMax } = ability;
   return (
     <Fold
       title={ability.name}
       detail={joined([
-        ability.active && t.active,
+        ability.isActive && t.active,
         ability.level !== null && t.level(ability.level),
-        uses && t.uses(uses.current, uses.max),
+        usesMax !== null && t.uses(ability.usesCurrent ?? usesMax, usesMax),
+        editing.rows.some((row) => row.target === ability.id) && change.unsent,
       ])}
     >
-      {ability.costs && <p>{t.costs(ability.costs)}</p>}
-      {ability.range && <p>{t.range(ability.range)}</p>}
+      {ability.costs.length > 0 && (
+        <p>{t.costs(valueText("costs", ability.costs, editing.names))}</p>
+      )}
+      {ability.rangeText && <p>{t.range(ability.rangeText)}</p>}
       {ability.description && <p>{ability.description}</p>}
       <Blocks blocks={ability.notes} />
+      <AbilityActions ability={ability} editing={editing} maxes={editing.maxes} />
     </Fold>
   );
 }
@@ -185,8 +204,8 @@ function Abilities({ all, order }: { all: SheetCopyAbility[]; order: string[] })
     return (
       <section key={category ?? ""}>
         <h2>{category ?? t.noCategory}</h2>
-        {own.map((ability, index) => (
-          <Ability key={index} ability={ability} />
+        {own.map((ability) => (
+          <Ability key={ability.id} ability={ability} />
         ))}
       </section>
     );
@@ -195,8 +214,7 @@ function Abilities({ all, order }: { all: SheetCopyAbility[]; order: string[] })
 
 function Items({ items }: { items: SheetCopyItem[] }) {
   const editing = useEditing();
-  const { copy, rows } = editing;
-  const slots = useMemo(() => slotLabels(copy), [copy]);
+  const { copy, rows, names } = editing;
   // Lo que lleva puesto, primero; el resto, en su orden
   return [...items]
     .sort((a, b) => Number(b.equipped) - Number(a.equipped))
@@ -205,7 +223,7 @@ function Items({ items }: { items: SheetCopyItem[] }) {
         key={item.id}
         title={item.quantity === 1 ? item.name : `${item.name} × ${item.quantity}`}
         detail={joined([
-          item.equipped && (item.slot ? `${t.equipped}: ${slots.get(item.slot)}` : t.equipped),
+          item.equipped && (item.slot ? `${t.equipped}: ${names.get(item.slot)}` : t.equipped),
           ...typeLabels(item, copy.itemOptions.graded),
           item.rarity,
           item.uses !== null && t.usesLeft(item.uses),
@@ -241,7 +259,7 @@ function TabBlock({
             one.category === category ||
             one.category?.startsWith(`${category} / `),
         );
-        return own.map((ability, index) => <Ability key={index} ability={ability} />);
+        return own.map((ability) => <Ability key={ability.id} ability={ability} />);
       }
       case "objects": {
         const { itemType } = block;

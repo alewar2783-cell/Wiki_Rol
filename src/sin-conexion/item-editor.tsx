@@ -1,11 +1,9 @@
-import { type FormEvent, useEffect, useState } from "react";
+import { useState } from "react";
 import { offlineAppText } from "@/i18n/sin-conexion";
 import type { SheetCopy, SheetCopyItem } from "@/lib/offline/own-copy";
 import { isGrade, takesGrade } from "@/lib/sheets/item-labels";
-import { parseAtLeast } from "@/lib/sheets/variables";
 import type { SheetEditing } from "./changing";
-import { NumberInput, numberText, useStay } from "./inputs";
-import { BACK_EVENT } from "./reconnect";
+import { EditForm, NumberInput, numberText, readForm } from "./inputs";
 
 // Agregar, editar, equipar, gastar y borrar objetos sin conexión (T6c). El catálogo del mundo y enviar un objeto a un
 // compañero piden internet.
@@ -70,7 +68,7 @@ export function ItemActions({ item, editing }: { item: SheetCopyItem; editing: S
         <button
           type="button"
           className="suave"
-          onClick={() => window.confirm(t.confirmDelete(item.name)) && remove(item)}
+          onClick={() => window.confirm(t.confirmDelete(item.name)) && remove("delete-item", item)}
         >
           {t.deleteItem}
         </button>
@@ -123,36 +121,19 @@ function ItemForm({
   const [types, setTypes] = useState<string[]>(start.types);
   const [slot, setSlot] = useState(start.slot);
   const [problem, setProblem] = useState<string | null>(null);
-  const [back, setBack] = useState(false);
-  useStay(true);
-  useEffect(() => {
-    const onBack = () => setBack(true);
-    window.addEventListener(BACK_EVENT, onBack);
-    return () => window.removeEventListener(BACK_EVENT, onBack);
-  }, []);
   const slots = slotFields(copy);
   const graded = takesGrade({ types, grade: start.grade }, itemOptions.graded);
   // Un tipo que el GM ya sacó de la lista sigue siendo de este objeto
   const allTypes = [...new Set([...itemOptions.types, ...start.types])];
   const rarities = [...new Set([...itemOptions.rarities, ...(start.rarity ? [start.rarity] : [])])];
 
-  const save = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const text = (name: string) => String(form.get(name) ?? "");
-    /** `undefined`: no es un número que valga. */
-    const number = (name: string, min: number, max = 1_000_000) => {
-      const parsed = parseAtLeast(text(name), min);
-      if (!parsed.ok || (parsed.value !== null && parsed.value > max)) return undefined;
-      return parsed.value;
-    };
-    const whole = (value: number | null | undefined) =>
-      value === undefined || (value !== null && !Number.isInteger(value)) ? undefined : value;
+  const save = (form: FormData) => {
+    const { text, number } = readForm(form);
     const name = text("name").trim();
-    const quantity = item ? item.quantity : whole(number("quantity", 0));
-    const uses = whole(number("uses", 0));
-    const grade = graded ? number("grade", 1, 10) : start.grade;
-    const cost = slot ? whole(number("slotCost", 1, 99)) : start.slotCost;
+    const quantity = item ? item.quantity : number("quantity", 0);
+    const uses = number("uses", 0);
+    const grade = graded ? number("grade", 1, 10, false) : start.grade;
+    const cost = slot ? number("slotCost", 1, 99) : start.slotCost;
     if (
       quantity === undefined ||
       uses === undefined ||
@@ -171,7 +152,7 @@ function ItemForm({
       slot_cost: cost ?? 1,
       ...(form.has("description") ? { description: text("description") } : {}),
     };
-    if (!item) add(name, next);
+    if (!item) add("add-item", name, next);
     else {
       const after = { ...item, slot, slotCost: cost ?? 1 };
       if (item.equipped && slot !== null && !fits(copy, after)) return setProblem(t.slotFull);
@@ -194,7 +175,7 @@ function ItemForm({
   };
 
   return (
-    <form className="editar" onSubmit={save}>
+    <EditForm problem={problem} onSave={save} onClose={onClose}>
       <label>
         {t.name}
         <input name="name" required maxLength={120} pattern=".*\S.*" defaultValue={start.name} />
@@ -273,14 +254,6 @@ function ItemForm({
           <textarea name="description" rows={3} maxLength={2000} defaultValue={start.description} />
         </label>
       )}
-      {problem && <p role="alert">{problem}</p>}
-      {back && <p role="status">{t.back}</p>}
-      <div className="acciones">
-        <button type="submit">{t.done}</button>
-        <button type="button" className="suave" onClick={onClose}>
-          {t.cancel}
-        </button>
-      </div>
-    </form>
+    </EditForm>
   );
 }

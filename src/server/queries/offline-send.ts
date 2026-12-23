@@ -56,7 +56,7 @@ export async function receiveJournalSend(send: JournalSend): Promise<boolean> {
   throw new Error("offline.enviar", { cause: error });
 }
 
-export type ChangeResult = { id: string; result: "applied" | "changed" | "failed" };
+export type ChangeResult = { id: string; result: "applied" | "changed" | "confirm" | "failed" };
 
 /**
  * Aplica los cambios de una ficha hechos sin conexión (T6c), en orden y en una sola transacción: la base usa las mismas funciones

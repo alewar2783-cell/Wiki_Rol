@@ -331,6 +331,12 @@ hr {
   width: 1.25rem;
   height: 1.25rem;
 }
+.costo {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr auto;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
 .cambios li {
   display: flex;
   align-items: center;

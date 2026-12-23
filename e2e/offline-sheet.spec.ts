@@ -34,6 +34,19 @@ async function openSaved(page: Page) {
   await expect(page.getByRole("heading", { name: "Lyra", level: 1 })).toBeVisible();
 }
 
+/** Entra con Ana, prende «Mi ficha» y espera a que esté guardada. */
+async function saveSheet(page: Page) {
+  await signIn(page, "ana@wiki.local");
+  await page.goto("/sin-internet");
+  const toggle = page.getByRole("switch", { name: "Mi ficha" });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-checked", "true");
+  await expect(toggle).toBeEnabled({ timeout: 60_000 });
+  await expect
+    .poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null))
+    .toBe(true);
+}
+
 test("La ficha se cambia en modo avión y llega una sola vez, al confirmar", async ({}, testInfo) => {
   test.setTimeout(240_000);
   const { baseURL } = testInfo.project.use;
@@ -63,15 +76,7 @@ test("La ficha se cambia en modo avión y llega una sola vez, al confirmar", asy
 
   let context = await launch();
   let page = context.pages()[0] ?? (await context.newPage());
-  await signIn(page, "ana@wiki.local");
-  await page.goto("/sin-internet");
-  const toggle = page.getByRole("switch", { name: "Mi ficha" });
-  await toggle.click();
-  await expect(toggle).toHaveAttribute("aria-checked", "true");
-  await expect(toggle).toBeEnabled({ timeout: 60_000 });
-  await expect
-    .poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null))
-    .toBe(true);
+  await saveSheet(page);
 
   // Modo avión: pierde 5 de vida, gasta maná, cambia un texto y agrega un objeto que se equipa
   await context.setOffline(true);
@@ -173,4 +178,78 @@ test("La ficha se cambia en modo avión y llega una sola vez, al confirmar", asy
       if (one.name === ROPE) await call(ana, "delete_sheet_item", { p_item_id: one.id });
   }
   await context.close();
+});
+
+test("Usar una habilidad sin internet gasta una sola vez, sobre lo que el GM cambió", async ({
+  browser,
+}, testInfo) => {
+  test.setTimeout(180_000);
+  const [gm, ana] = [await clientOf("gm@wiki.local"), await clientOf("ana@wiki.local")];
+  const found = await ana
+    .from("character_sheets")
+    .select("id")
+    .eq("participation_id", LYRA)
+    .single();
+  const of = { p_sheet_id: found.data!.id as string };
+  const mana = async () =>
+    ((await call(gm, "get_sheet", of)) as Sheet).fields.find((one) => one.key === "mana")!;
+  const abilities = async () =>
+    (
+      (await call(ana, "get_sheet_abilities", of)) as {
+        abilities: { id: string; name: string; costs: unknown[] }[];
+      }
+    ).abilities;
+  const before = await mana();
+  const setMana = (current: number) =>
+    call(gm, "change_sheet_field", { p_field_id: before.id, p_value: { current } });
+  await setMana(5);
+
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  const bolt = `Rayo ${run}`;
+  try {
+    await saveSheet(page);
+    await context.setOffline(true);
+    await page.goto("/panel");
+    await openSaved(page);
+    await page.getByRole("button", { name: "Habilidades", exact: true }).click();
+    await page.locator("summary", { hasText: "Chispa" }).click();
+    await page.getByRole("button", { name: "Usar Chispa" }).click();
+    await page.getByRole("button", { name: "Agregar habilidad" }).click();
+    await page.getByRole("textbox", { name: "Nombre" }).fill(bolt);
+    await page.getByRole("button", { name: "Agregar costo" }).click();
+    await page.getByRole("combobox", { name: "Qué se gasta" }).selectOption({ label: "Maná" });
+    await page.getByRole("textbox", { name: "Cuánto se gasta" }).fill("3");
+    await page.getByRole("button", { name: "Listo" }).click();
+    await page.locator("summary", { hasText: bolt }).click();
+    await page.getByRole("button", { name: `Usar ${bolt}` }).click();
+    await page.getByText("Cambios sin enviar (3)").click();
+    for (const line of ["Usaste Chispa", `Agregaste ${bolt}`, `Usaste ${bolt}`])
+      await expect(page.getByText(line, { exact: true })).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath("habilidades.png"), fullPage: true });
+
+    // El GM le deja 3: alcanza para Chispa, y la otra quedaría en −1
+    await setMana(3);
+    await context.setOffline(false);
+    await expect(page.locator("[data-programa]")).toHaveCount(0);
+    await page.goto("/sin-internet");
+    const list = page.getByRole("region", { name: "Cambios de tu ficha" });
+    await list.getByRole("button", { name: "Aplicar 3 cambios" }).click();
+    const accept = list.getByRole("checkbox", { name: /Dejaría algo por debajo de 0/ });
+    await expect(accept).toBeVisible();
+    expect((await mana()).value.current).toBe(2);
+    await page.screenshot({ path: testInfo.outputPath("bajo-cero.png"), fullPage: true });
+    await accept.check();
+    await list.getByRole("button", { name: "Aplicar el cambio" }).click();
+    await expect(page.getByText("Listo, tu ficha está al día.")).toBeVisible();
+    expect((await mana()).value.current).toBe(-1);
+    expect((await abilities()).filter((one) => one.name === bolt)).toMatchObject([
+      { costs: [{ kind: "resource", key: "mana", amount: 3 }] },
+    ]);
+  } finally {
+    await call(gm, "change_sheet_field", { p_field_id: before.id, p_value: before.value });
+    for (const one of await abilities())
+      if (one.name === bolt) await call(ana, "delete_sheet_ability", { p_id: one.id });
+    await context.close();
+  }
 });

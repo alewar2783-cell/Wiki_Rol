@@ -8,7 +8,7 @@ export const offlineText = {
     "Elige qué guardar en este dispositivo para leerlo sin conexión. Solo se guarda lo que tú ves. Actívalo si no lo compartes.",
   sheet: "Mi ficha",
   sheetHint:
-    "Tus personajes, con su inventario, sus habilidades y sus notas. Sin conexión puedes cambiar los valores y los objetos.",
+    "Tus personajes, con su inventario, sus habilidades y sus notas. Sin conexión puedes cambiar los valores, los objetos y las habilidades.",
   journal: "Mi diario",
   journalHint: "Todos los capítulos de tus diarios. Sin conexión puedes leerlos y escribir.",
   wiki: "Wiki",
@@ -74,7 +74,8 @@ export const offlineText = {
     clash: "También cambió en la web. ¿Con cuál te quedas?",
     mine: (value: string) => `Lo tuyo: ${value}`,
     web: (value: string) => `Lo de la web: ${value}`,
-    links: "Ahora tiene enlaces: para cambiarla, ábrela en tu ficha.",
+    links: "Para cambiarlo, abre tu ficha.",
+    below: "Dejaría algo por debajo de 0. Usarla igual.",
     apply: (count: number) =>
       count === 0 ? "Listo" : count === 1 ? "Aplicar el cambio" : `Aplicar ${count} cambios`,
     applying: "Aplicando…",

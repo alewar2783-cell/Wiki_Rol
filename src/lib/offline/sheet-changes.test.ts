@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
-import type { SheetCopy, SheetCopyField, SheetCopyItem } from "./own-copy";
+import type { SheetCopy, SheetCopyAbility, SheetCopyField, SheetCopyItem } from "./own-copy";
 import {
   changeText,
+  checkUse,
   clashes,
   editChanges,
   recordChange,
+  recordUse,
   recordWish,
   removeChange,
   type SheetChange,
@@ -36,6 +38,23 @@ const cuerda: SheetCopyItem = {
   description: "",
   notes: [],
 };
+const chispa: SheetCopyAbility = {
+  id: "chispa",
+  name: "Chispa",
+  category: null,
+  level: 1,
+  rangeText: null,
+  usesMax: 3,
+  usesCurrent: 2,
+  recovery: "rest",
+  isActive: false,
+  costs: [
+    { kind: "resource", key: "Maná", amount: 4 },
+    { kind: "item", itemId: "cuerda", amount: 1 },
+  ],
+  description: "",
+  notes: [],
+};
 const copy = {
   id: "ficha",
   modules: [
@@ -52,6 +71,8 @@ const copy = {
     },
   ],
   items: [cuerda],
+  abilities: [chispa],
+  abilityPolicy: "warn",
 } as unknown as SheetCopy;
 const base = { account: "ana", sheet: "ficha", name: "Lyra", worldName: "Eldoria", path: "/f" };
 
@@ -59,7 +80,7 @@ let made = 0;
 const wish = (
   rows: SheetChange[],
   what: Omit<Wish, "label" | "do"> & ({ add: number } | { set: unknown }),
-  kind: "field" | "item" = "field",
+  kind: Wish["do"] = "field",
 ) => {
   made += 1;
   const full = { ...what, do: kind, label: what.target } as Wish;
@@ -136,6 +157,72 @@ describe("los cambios de la ficha sin conexión", () => {
     const rows = wish(sending, { ...life, add: -1 });
     expect(rows.map((row) => row.delta)).toEqual([-1, -1]);
     expect(withChanges(copy, rows).modules[0]!.fields[0]!.value.current).toBe(1);
+  });
+
+  const use = (rows: SheetChange[], over: Partial<SheetChange> = {}) => {
+    made += 1;
+    const row = { ...base, id: `c${made}`, at: made, target: "chispa", part: "", label: "Chispa" };
+    return recordUse(rows, copy, { ...row, do: "use", ...over });
+  };
+  const after = (rows: SheetChange[]) => {
+    const { modules, items, abilities } = withChanges(copy, rows);
+    return [
+      modules[0]!.fields[1]!.value.current,
+      items[0]!.quantity,
+      abilities.find((one) => one.name === "Chispa")?.usesCurrent,
+    ];
+  };
+
+  it("usar una habilidad gasta lo que cuesta, y no se usa si no alcanza o nadie aceptó quedar bajo 0", () => {
+    const once = use([]);
+    expect(once.map((row) => changeText(row))).toEqual(["Usaste Chispa"]);
+    expect(after(once)).toEqual([1, 1, 1]);
+    expect(checkUse(withChanges(copy, once), "chispa", {})).toEqual({
+      ok: true,
+      warn: "Maná quedaría en −3/10.",
+    });
+    expect(use(once)).toEqual(once);
+    const twice = use(once, { confirm: true });
+    expect(after(twice)).toEqual([-3, 0, 0]);
+    expect(checkUse(withChanges(copy, twice), "chispa", {})).toEqual({
+      ok: false,
+      problem: "No quedan usos.",
+    });
+    const strict = { ...withChanges(copy, once), abilityPolicy: "block" as const };
+    expect(checkUse(strict, "chispa", {})).toEqual({ ok: false, problem: "Falta 3 de Maná." });
+    // El máximo que cuenta es el calculado, con fórmulas y efectos
+    expect(checkUse(withChanges(copy, once), "chispa", { Maná: 3 }).ok).toBe(false);
+  });
+
+  it("lo que se cambia después de usarla no se junta con lo de antes", () => {
+    const mana = { target: "Maná", part: "current" };
+    const rows = wish(use(wish([], { ...mana, add: -1 })), { ...mana, set: 10 });
+    expect(rows.map((row) => changeText(row))).toEqual(["Maná: −1", "Usaste Chispa", "Maná: +10"]);
+    expect(after(rows)[0]).toBe(10);
+  });
+
+  it("borrarla después de usarla no devuelve lo gastado", () => {
+    const gone = { ...added("x"), do: "delete-ability" as const, target: "chispa" };
+    expect(after(recordChange(use([]), gone))).toEqual([1, 1, undefined]);
+  });
+
+  it("los usos: hasta el máximo, y sin máximo no hay nada que contar", () => {
+    const uses = { target: "chispa", part: "usesCurrent" };
+    const rows = wish([], { ...uses, add: 9 }, "ability");
+    expect(rows.map((row) => changeText(row))).toEqual(["chispa (usos): +1"]);
+    const none = wish(rows, { target: "chispa", part: "usesMax", set: null }, "ability");
+    expect(none).toMatchObject([{ part: "usesMax", value: null, seen: 3 }]);
+    expect(after(none)[2]).toBeNull();
+  });
+
+  it("una habilidad nueva: lo que se le edita va con ella, hasta que se usa", () => {
+    const make = { ...added("bola", { usesMax: 3 }), do: "add-ability" as const, label: "Bola" };
+    const uses = { target: "bola", part: "usesCurrent", add: -1 };
+    const edited = wish([make], uses, "ability");
+    expect(edited).toMatchObject([{ patch: { usesMax: 3, usesCurrent: 2 } }]);
+    const rows = wish(use(edited, { target: "bola", label: "Bola" }), uses, "ability");
+    expect(rows.map((row) => row.do)).toEqual(["add-ability", "use", "ability"]);
+    expect(withChanges(copy, rows).abilities.at(-1)?.usesCurrent).toBe(0);
   });
 
   it("cada cuenta ve y cambia solo lo suyo", async () => {

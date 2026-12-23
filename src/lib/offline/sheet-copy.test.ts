@@ -100,6 +100,23 @@ const ability = {
   useLines: [],
 } as unknown as SheetAbility;
 
+const spark = {
+  ...ability,
+  id: "chispa",
+  name: "Chispa",
+  isHidden: false,
+  costs: [
+    { kind: "resource", key: "SECRETO-costo", amount: 2 },
+    { kind: "resource", key: "fuerza", amount: 1 },
+  ],
+  usesMax: null,
+  usesCurrent: null,
+  recovery: "manual",
+  useKind: null,
+  description: "",
+  pageId: null,
+} as unknown as SheetAbility;
+
 const copy = buildSheetCopy({
   worldName: "Eldoria",
   worldSlug: "eldoria",
@@ -117,7 +134,7 @@ const copy = buildSheetCopy({
     mates: [{ sheetId: "x", characterName: "SECRETO-companero" }],
   },
   abilities: {
-    abilities: [ability],
+    abilities: [ability, spark],
     deleted: [],
     categories: [],
     extraCategories: [],
@@ -136,6 +153,10 @@ describe("buildSheetCopy", () => {
     expect(text).not.toMatch(/hidden|Bendición|origen/);
     // Un espacio que no ve en su ficha se cambia con internet, sin decir cuál es
     expect(copy.items).toMatchObject([{ name: "Espada", slot: null, fixed: ["slot_key"] }]);
+    // Ni a qué apunta un costo que no ve
+    expect(copy.abilities).toMatchObject([
+      { name: "Chispa", costs: [{ kind: "resource", key: "fuerza", amount: 1 }], fixed: ["costs"] },
+    ]);
     // Los dos que actúan, indistinguibles: el que ve y el anónimo
     expect(copy.effects.lines.map((one) => Object.keys(one))).toEqual([
       ["target", "step", "value"],
@@ -144,7 +165,7 @@ describe("buildSheetCopy", () => {
   });
 
   it("el dispositivo calcula los mismos números que la web", () => {
-    const show = sheetNumbers(copy);
+    const { show } = sheetNumbers(copy);
     const shown = Object.fromEntries(copy.modules[0]!.fields.map((one) => [one.key, show(one)]));
     const { variables } = resolveSheetEffects(FIELDS.slice(0, 3), ["suerte"], effects, [item], []);
     const web = fieldDisplay(FIELDS[1]!, variables);

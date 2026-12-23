@@ -69,6 +69,8 @@ Es lo único que no se puede automatizar, así que falta hacerlo una vez a mano:
 4. Sacá el modo avión: **no se aplica nada solo**. Aparece un aviso con «Revisar». En la lista, el texto muestra los dos valores
    para elegir. Al confirmar, la vida queda con los 5 menos y los 2 más, el objeto está una sola vez, y el campo oculto dice «No se
    pudo aplicar», sin explicar por qué.
+5. En modo avión, en **Habilidades**, usá una que gaste maná y agregá otra nueva con su costo. Al confirmar, el maná baja una sola
+   vez. Si el GM te dejó con menos y quedaría bajo 0, la lista lo dice y hay que tildar «Usarla igual».
 
 ## Cambiar el ícono o los colores
 

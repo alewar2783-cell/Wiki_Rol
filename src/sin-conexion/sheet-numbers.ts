@@ -1,4 +1,5 @@
 import type { SheetCopy, SheetCopyField } from "@/lib/offline/own-copy";
+import { resourceMaxes } from "@/lib/sheets/ability-use";
 import { resolveSheetEffects } from "@/lib/sheets/effects";
 import { fieldDisplay, sheetDiceNotations, type SheetField } from "@/lib/sheets/variables";
 import { offlineAppText } from "@/i18n/sin-conexion";
@@ -6,7 +7,11 @@ import { offlineAppText } from "@/i18n/sin-conexion";
 const t = offlineAppText.sheetView;
 
 /** Los números de una ficha guardada, calculados en el dispositivo con el mismo motor que la web (src/engines). */
-export function sheetNumbers(copy: SheetCopy): (field: SheetCopyField) => string {
+export function sheetNumbers(copy: SheetCopy): {
+  show: (field: SheetCopyField) => string;
+  /** El máximo de cada barra, con fórmulas y efectos: al usar una habilidad dice hasta dónde puede bajar. */
+  maxes: Record<string, number>;
+} {
   const asField = (field: SheetCopyField, moduleId: string): SheetField => ({
     id: `${moduleId}:${field.key}`,
     moduleId,
@@ -43,7 +48,7 @@ export function sheetNumbers(copy: SheetCopy): (field: SheetCopyField) => string
     [],
   );
   const dice = sheetDiceNotations(fields, diceBonus);
-  return (field) => {
+  const show = (field: SheetCopyField) => {
     if (field.kind === "dice") return dice[field.key] ?? t.noValue;
     const shown = fieldDisplay(asField(field, ""), variables);
     if (shown.kind === "locked") return t.locked;
@@ -51,4 +56,5 @@ export function sheetNumbers(copy: SheetCopy): (field: SheetCopyField) => string
     if (shown.kind === "error") return t.noValue;
     return shown.text || t.noValue;
   };
+  return { show, maxes: resourceMaxes(fields, variables) };
 }

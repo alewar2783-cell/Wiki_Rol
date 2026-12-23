@@ -20,7 +20,9 @@ Actualizado el 2026-12-23 por Tamara. Para retomar en una sesión nueva, sin lee
 
 **T6b, programada, en su PR, que va después del de la T6a:** escribir el diario sin internet. Lleva la migración `20261231200000`, que aplica Alejo antes de publicar.
 
-**T6c, primera parte, en su PR, que va después del de la T6b:** cambiar los valores y los objetos de la ficha sin internet, y confirmar la lista al volver. Lleva la migración `20261231210000`, que ya sirve para la segunda parte. Sigue la segunda, las habilidades, sin otra migración.
+**T6c, primera parte, en su PR, que va después del de la T6b:** cambiar los valores y los objetos de la ficha sin internet, y confirmar la lista al volver. Lleva la migración `20261231210000`, que ya sirve para la segunda parte. 
+
+**T6c, segunda parte, en otro PR, que va después:** usar, agregar, editar y borrar habilidades sin internet. Sin migración. Sigue la T6d (dados).
 
 **Probar a mano:** la T4, la T6a, la T6b y la T6c en un Android real, con una página larga, una ficha cargada y un capítulo compartido ([guía](guias/F12d-pwa.md)).
 

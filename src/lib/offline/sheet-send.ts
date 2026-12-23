@@ -8,7 +8,9 @@ import { editChanges, listChanges, type SheetChange, withChangesLock } from "./s
 
 const answerSchema = z.object({
   account: z.string(),
-  results: z.array(z.object({ id: z.string(), result: z.enum(["applied", "changed", "failed"]) })),
+  results: z.array(
+    z.object({ id: z.string(), result: z.enum(["applied", "changed", "confirm", "failed"]) }),
+  ),
 });
 
 /** Cuántos van por pedido: el servidor acepta 500 cambios y 1 MB. */
@@ -18,7 +20,10 @@ const BATCH_BYTES = 400_000;
 const bodyOf = (row: SheetChange) => ({
   id: row.id,
   do: row.do,
-  ...(row.do === "add-item" ? { name: row.label, patch: row.patch ?? {} } : { target: row.target }),
+  ...(row.do === "add-item" || row.do === "add-ability"
+    ? { name: row.label, patch: row.patch ?? {} }
+    : { target: row.target }),
+  ...(row.do === "use" ? { maxes: row.maxes ?? {}, confirm: row.confirm ?? false } : {}),
   ...(row.part ? { part: row.part } : {}),
   ...(row.delta === undefined
     ? row.part

@@ -1,7 +1,14 @@
-import { type ChangeEvent, type KeyboardEvent, useEffect, useRef, useState } from "react";
+import {
+  type ChangeEvent,
+  type KeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { offlineAppText } from "@/i18n/sin-conexion";
 import { parseAtLeast } from "@/lib/sheets/variables";
-import { beginWriting, endWriting } from "./reconnect";
+import { BACK_EVENT, beginWriting, endWriting } from "./reconnect";
 
 // Los campos para escribir en la ficha sin conexión (T6c). Lo escrito se anota al salir del campo, y también si se cierra o se
 // esconde la app.
@@ -150,5 +157,59 @@ export function TextInput({
     <textarea aria-label={label} rows={3} maxLength={maxLength} {...input} />
   ) : (
     <input aria-label={label} maxLength={maxLength} onKeyDown={onEnter} {...input} />
+  );
+}
+
+/** Lo que dice un formulario. Un número que no vale es `undefined`; uno vacío, null. */
+export function readForm(form: FormData) {
+  const text = (name: string) => String(form.get(name) ?? "");
+  const number = (name: string, min: number, max = 1_000_000, whole = true) => {
+    const parsed = parseAtLeast(text(name), min);
+    if (!parsed.ok) return undefined;
+    const { value } = parsed;
+    return value !== null && (value > max || (whole && !Number.isInteger(value)))
+      ? undefined
+      : value;
+  };
+  return { text, number };
+}
+
+/** El formulario de un objeto o una habilidad. Mientras está abierto, la página no se cambia sola aunque vuelva internet. */
+export function EditForm({
+  problem,
+  onSave,
+  onClose,
+  children,
+}: {
+  problem: string | null;
+  onSave: (form: FormData) => void;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const [back, setBack] = useState(false);
+  useStay(true);
+  useEffect(() => {
+    const onBack = () => setBack(true);
+    window.addEventListener(BACK_EVENT, onBack);
+    return () => window.removeEventListener(BACK_EVENT, onBack);
+  }, []);
+  return (
+    <form
+      className="editar"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSave(new FormData(event.currentTarget));
+      }}
+    >
+      {children}
+      {problem && <p role="alert">{problem}</p>}
+      {back && <p role="status">{t.back}</p>}
+      <div className="acciones">
+        <button type="submit">{t.done}</button>
+        <button type="button" className="suave" onClick={onClose}>
+          {t.cancel}
+        </button>
+      </div>
+    </form>
   );
 }

@@ -15,7 +15,7 @@ import {
   pendingChanges,
   removeChange,
   type SheetChange,
-  slotLabels,
+  sheetNames,
   valueText,
 } from "@/lib/offline/sheet-changes";
 import { applyChanges, freshSheets } from "@/lib/offline/sync";
@@ -87,7 +87,11 @@ export function SheetChanges({ account }: { account: string }) {
     const sheet = sheetOf(row);
     return isWaiting(row) && sheet !== undefined && clashes(sheet, row);
   });
-  const ready = rows.filter((row) => isWaiting(row) && choices[row.id] !== "web");
+  const ready = rows.filter((row) =>
+    row.state === "confirm"
+      ? choices[row.id] === "mine"
+      : isWaiting(row) && choices[row.id] !== "web",
+  );
   const undecided = clashing.some((row) => !choices[row.id]);
   const groups = [...new Set(rows.map((row) => row.sheet))].map((sheet) =>
     rows.filter((row) => row.sheet === sheet),
@@ -98,6 +102,8 @@ export function SheetChanges({ account }: { account: string }) {
     const clash = new Set(clashing.map((row) => row.id));
     await editChanges(account, (all) =>
       all.flatMap((row) => {
+        if (row.state === "confirm" && choices[row.id] === "mine")
+          return [{ ...row, confirm: true as const }];
         if (!clash.has(row.id)) return [row];
         if (choices[row.id] === "web") return [];
         // Lo tuyo, ahora sabiendo qué decía la web
@@ -125,7 +131,7 @@ export function SheetChanges({ account }: { account: string }) {
       <p className="text-wiki-muted text-sm">{t.intro}</p>
       {groups.map((group) => {
         const sheet = sheetOf(group[0]!);
-        const slots = sheet && slotLabels(sheet);
+        const names = sheet && sheetNames(sheet);
         return (
           <div key={group[0]!.sheet} className="wiki-glass px-4 py-2">
             <h3 className="pt-1 font-bold">
@@ -133,7 +139,7 @@ export function SheetChanges({ account }: { account: string }) {
             </h3>
             <ul className="divide-wiki-line divide-y">
               {group.map((row) => {
-                const text = changeText(row, slots);
+                const text = changeText(row, names);
                 return (
                   <li key={row.id} className="flex items-center gap-3 py-2.5">
                     <div className="min-w-0 flex-1">
@@ -146,6 +152,22 @@ export function SheetChanges({ account }: { account: string }) {
                         />
                       ) : (
                         <p className="wrap-anywhere">{text}</p>
+                      )}
+                      {row.state === "confirm" && (
+                        <label className="text-wiki-warning flex min-h-11 items-center gap-2 text-sm">
+                          <input
+                            type="checkbox"
+                            checked={choices[row.id] === "mine"}
+                            disabled={busy}
+                            onChange={(event) =>
+                              setChoices((all) => ({
+                                ...all,
+                                [row.id]: event.target.checked ? "mine" : "web",
+                              }))
+                            }
+                          />
+                          {t.below}
+                        </label>
                       )}
                       {row.state === "failed" && (
                         <p className="text-wiki-warning text-sm">{t.failed}</p>
@@ -225,9 +247,9 @@ function Clash({
   choice: Choice | undefined;
   onChoose: (choice: Choice) => void;
 }) {
-  const slots = row.part === "slot_key" ? slotLabels(sheet) : undefined;
-  const item = sheet.items.find((one) => one.id === row.target);
-  const fixed = item?.fixed?.some((part) => part === row.part) ?? false;
+  const names = sheetNames(sheet);
+  const source = [...sheet.items, ...sheet.abilities].find((one) => one.id === row.target);
+  const fixed = source?.fixed?.some((part) => part === row.part) ?? false;
   const option = (value: Choice, text: string, disabled = false) => (
     <label className="flex min-h-11 items-center gap-2">
       <input
@@ -244,8 +266,8 @@ function Clash({
     <fieldset>
       <legend className="font-semibold">{changeName(row)}</legend>
       <p className="text-wiki-warning text-sm">{t.clash}</p>
-      {option("mine", t.mine(valueText(row.value, slots)), fixed)}
-      {option("web", t.web(valueText(currentValue(sheet, row), slots)))}
+      {option("mine", t.mine(valueText(row.part, row.value, names)), fixed)}
+      {option("web", t.web(valueText(row.part, currentValue(sheet, row), names)))}
       {fixed && <p className="text-wiki-muted text-sm">{t.links}</p>}
     </fieldset>
   );
