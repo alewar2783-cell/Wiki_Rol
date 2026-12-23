@@ -59,7 +59,7 @@ test("el GM marca un tipo con categoría y Ana le pone 3,5 a su reliquia", async
   const link = (page: Page) =>
     tab(page).getByRole("table").getByRole("link", { name, exact: true });
   await link(ana).click();
-  const panel = ana.getByRole("complementary", { name, exact: true });
+  const panel = ana.getByRole("article", { name, exact: true });
   await editData(panel);
 
   // El campo aparece recién con el tipo que la lleva

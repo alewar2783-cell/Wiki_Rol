@@ -205,20 +205,20 @@ test("Ana escribe una nota y el GM la lee", async ({ browser }) => {
     .click();
   const notes = ana.getByRole("tabpanel", { name: "Notas" });
   await notes.locator("[contenteditable=true]").last().click();
-  await ana.keyboard.press("Control+End");
   // (el editor se entera un instante después de que el cursor se movió: un Enter pegado partiría la
   // nota donde cayó el clic. Una persona no llega a apretar tan rápido; el test, sí)
   await expect
-    .poll(() =>
-      ana.locator("[contenteditable=true]:focus").evaluate((element) => {
+    .poll(async () => {
+      await ana.keyboard.press("Control+End");
+      return ana.locator("[contenteditable=true]:focus").evaluate((element) => {
         const { state } = (
           element as unknown as {
             editor: { state: { selection: { to: number }; doc: { content: { size: number } } } };
           }
         ).editor;
         return state.doc.content.size - 1 - state.selection.to;
-      }),
-    )
+      });
+    })
     .toBe(0);
   await ana.keyboard.press("Enter");
   await expect(ana.locator("[contenteditable=true]:focus")).toHaveText("");
@@ -371,8 +371,8 @@ test("agregar un recurso propio", async ({ page }) => {
   const resources = page.getByRole("region", { name: "Recursos" });
   await resources.getByRole("button", { name: "Agregar dato a Recursos" }).click();
   await resources.getByPlaceholder("Nombre").fill("Poder Demoníaco");
-  await resources.getByLabel("Tipo").selectOption("resource");
-  await resources.getByLabel("Cómo se muestra").selectOption("pips");
+  await resources.getByLabel("Tipo", { exact: true }).selectOption("resource");
+  await resources.getByLabel("Cómo se ve").selectOption("pips");
   await resources.getByRole("button", { name: "Agregar", exact: true }).click();
   await setNumber(page, "Máximo de Poder Demoníaco", "5");
   await setNumber(page, "Poder Demoníaco", "5");

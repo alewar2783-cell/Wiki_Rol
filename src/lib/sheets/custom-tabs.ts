@@ -14,13 +14,39 @@ const row = z.object({ id, text: z.string().max(300), done: z.boolean().default(
 const counter = z.object({ id, label: z.string().max(80), value: z.number().min(-1e9).max(1e9) });
 
 export const customBlockSchema = z.discriminatedUnion("type", [
+  // Una página de verdad de la wiki; nula mientras no se creó
+  z.object({ id, type: z.literal("page"), title, pageId: z.uuid().nullable().default(null) }),
+  // Las habilidades de una categoría de la ficha; nula = todas
+  z.object({
+    id,
+    type: z.literal("abilities"),
+    title,
+    category: z.string().max(200).nullable().default(null),
+  }),
+  // Los objetos de un tipo; nulo = todos
+  z.object({
+    id,
+    type: z.literal("objects"),
+    title,
+    itemType: z.string().max(80).nullable().default(null),
+  }),
+  // Un módulo de la ficha (Recursos, Atributos…); nulo mientras no se eligió
+  z.object({ id, type: z.literal("module"), title, moduleId: z.uuid().nullable().default(null) }),
   z.object({ id, type: z.literal("text"), title, text: z.string().max(5000) }),
   z.object({ id, type: z.literal("checklist"), title, items: z.array(row).max(MAX_ROWS) }),
   z.object({ id, type: z.literal("counters"), title, items: z.array(counter).max(MAX_ROWS) }),
 ]);
 export type CustomBlock = z.infer<typeof customBlockSchema>;
 export type CustomBlockType = CustomBlock["type"];
-export const customBlockTypes = ["text", "checklist", "counters"] as const;
+export const customBlockTypes = [
+  "page",
+  "abilities",
+  "objects",
+  "module",
+  "text",
+  "checklist",
+  "counters",
+] as const;
 
 export const customTabSchema = z.object({
   id: z.uuid(),
@@ -31,26 +57,49 @@ export type CustomTab = z.infer<typeof customTabSchema>;
 
 export const customTabsSchema = z.array(customTabSchema).max(MAX_TABS);
 
-/** Lo que vino de la base: lo que no cumple la forma se descarta, no rompe la ficha. */
+const looseTabSchema = customTabSchema.extend({ blocks: z.array(z.unknown()) });
+
+/**
+ * Lo que vino de la base: lo que no cumple la forma se descarta, no rompe la ficha. Un bloque que
+ * no se entiende (de una versión más nueva) se saltea solo él, no toda su pestaña.
+ */
 export function readCustomTabs(raw: unknown): CustomTab[] {
-  const parsed = customTabsSchema.safeParse(raw);
-  if (parsed.success) return parsed.data;
   if (!Array.isArray(raw)) return [];
-  return raw.flatMap((one) => {
-    const tab = customTabSchema.safeParse(one);
-    return tab.success ? [tab.data] : [];
+  return raw.slice(0, MAX_TABS).flatMap((one) => {
+    const tab = looseTabSchema.safeParse(one);
+    if (!tab.success) return [];
+    const blocks = tab.data.blocks.flatMap((block) => {
+      const parsed = customBlockSchema.safeParse(block);
+      return parsed.success ? [parsed.data] : [];
+    });
+    return [{ ...tab.data, blocks: blocks.slice(0, MAX_BLOCKS) }];
   });
 }
 
 export function emptyBlock(type: CustomBlockType, blockId: string): CustomBlock {
+  if (type === "page") return { id: blockId, type, title: "", pageId: null };
+  if (type === "abilities") return { id: blockId, type, title: "", category: null };
+  if (type === "objects") return { id: blockId, type, title: "", itemType: null };
+  if (type === "module") return { id: blockId, type, title: "", moduleId: null };
   if (type === "text") return { id: blockId, type, title: "", text: "" };
   return { id: blockId, type, title: "", items: [] };
 }
 
-export function addTab(tabs: CustomTab[], tabId: string, name: string): CustomTab[] {
+/** Una pestaña nueva arranca con una página, lista para escribir. */
+export function addTab(
+  tabs: CustomTab[],
+  tabId: string,
+  name: string,
+  pageBlockId: string,
+): CustomTab[] {
   const clean = name.trim().slice(0, 40);
   if (!clean || tabs.length >= MAX_TABS) return tabs;
-  return [...tabs, { id: tabId, name: clean, blocks: [] }];
+  return [...tabs, { id: tabId, name: clean, blocks: [emptyBlock("page", pageBlockId)] }];
+}
+
+/** Las páginas que usa una pestaña (o un solo bloque de ella). */
+export function pageIdsOf(blocks: readonly CustomBlock[]): string[] {
+  return blocks.flatMap((block) => (block.type === "page" && block.pageId ? [block.pageId] : []));
 }
 
 export function renameTab(tabs: CustomTab[], tabId: string, name: string): CustomTab[] {

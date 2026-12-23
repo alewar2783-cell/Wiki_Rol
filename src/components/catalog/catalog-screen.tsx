@@ -137,7 +137,8 @@ export function CatalogScreen({
           {error}
         </p>
       )}
-      {tab === "objetos" && (
+      {/* Con un objeto abierto, la lista queda escondida: al volver conserva lo buscado */}
+      <div hidden={tab !== "objetos" || Boolean(open)} className="flex flex-col gap-4">
         <CatalogList
           items={shown}
           options={options}
@@ -169,12 +170,13 @@ export function CatalogScreen({
               : null
           }
         />
-      )}
+      </div>
       {tab === "objetos" && open && (
         <ItemPanel
           key={open.id}
           title={open.name}
           closeHref={closeHref}
+          closable
           data={
             <>
               <ItemForm

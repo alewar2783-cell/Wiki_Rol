@@ -4,6 +4,8 @@ import {
   isCompact,
   isFolded,
   layoutStorageKey,
+  MAX_FOLDED,
+  setFolds,
   parseShortcuts,
   readLayout,
   setShortcuts,
@@ -29,6 +31,29 @@ describe("readLayout", () => {
       shortcuts: { vida: [-5, 5] },
     };
     expect(readLayout(JSON.stringify(saved))).toEqual(saved);
+  });
+});
+
+describe("el tope de lo guardado", () => {
+  it("se recorta en vez de borrar todo", () => {
+    const folded = Array.from({ length: MAX_FOLDED + 5 }, (_, index) => `k${index}`);
+    const prefs = readLayout(
+      JSON.stringify({ folded: [...folded, 3, "x".repeat(90)], sideCollapsed: true }),
+    );
+    expect(prefs.sideCollapsed).toBe(true);
+    expect(prefs.folded).toHaveLength(MAX_FOLDED);
+    expect(prefs.folded.at(-1)).toBe(`k${MAX_FOLDED + 4}`);
+    expect(toggleFold(prefs, "nueva").folded).toHaveLength(MAX_FOLDED);
+  });
+
+  it("pone y saca varias claves de una vez", () => {
+    const on = setFolds({ ...DEFAULT_LAYOUT, folded: ["a", "z"] }, ["a", "b"], true);
+    expect(on.folded).toEqual(["z", "a", "b"]);
+    expect(setFolds(on, ["a", "b"], false).folded).toEqual(["z"]);
+  });
+
+  it("las habilidades arrancan como tarjetas", () => {
+    expect(isCompact(DEFAULT_LAYOUT, "abilities-list")).toBe(false);
   });
 });
 

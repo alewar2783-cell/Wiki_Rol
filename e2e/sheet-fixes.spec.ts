@@ -56,8 +56,8 @@ test("una barra nueva se edita sin entrar a «Editar», y al recargar sigue con 
   const ana = await person(browser, "ana@wiki.local");
   await openLive(ana, lyra);
   await openNow(ana);
-  await ana.getByRole("button", { name: "Agregar barra", exact: true }).click();
-  const dialog = ana.getByRole("dialog", { name: "Agregar barra" });
+  await ana.getByRole("button", { name: "Agregar recurso", exact: true }).click();
+  const dialog = ana.getByRole("dialog", { name: "Agregar recurso" });
   await dialog.getByRole("button", { name: "Crear nueva", exact: true }).click();
   await dialog.getByLabel("Nombre", { exact: true }).fill(before);
   await dialog.getByLabel("Máximo", { exact: true }).fill("8");
@@ -107,7 +107,7 @@ test("una habilidad muestra su costo y la tirada de su descripción se tira con 
   await tab.getByRole("button", { name: "Nueva habilidad", exact: true }).click();
   await tab.getByLabel("Nombre de la habilidad").fill(name);
   await tab.getByRole("button", { name: "Crear", exact: true }).click();
-  const panel = ana.getByRole("complementary", { name, exact: true });
+  const panel = ana.getByRole("article", { name, exact: true });
   await openPart(panel, "Costo, usos y avisos");
   await panel.getByRole("button", { name: "Agregar costo", exact: true }).click();
   await panel.getByLabel("Qué se gasta", { exact: true }).selectOption({ label: "Maná" });

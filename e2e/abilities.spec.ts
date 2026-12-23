@@ -91,7 +91,7 @@ function abilityCard(page: Page, name: string) {
 }
 
 async function panelOf(page: Page, name: string) {
-  const panel = page.getByRole("complementary", { name, exact: true });
+  const panel = page.getByRole("article", { name, exact: true });
   await expect(panel).toBeVisible({ timeout: 15_000 });
   return panel;
 }
@@ -102,8 +102,8 @@ async function openAbility(page: Page, name: string) {
 }
 
 async function closePanel(page: Page, name: string) {
-  const panel = page.getByRole("complementary", { name, exact: true });
-  await panel.getByRole("link", { name: "Cerrar", exact: true }).click();
+  const panel = page.getByRole("article", { name, exact: true });
+  await page.getByRole("link", { name: `Cerrar ${name}`, exact: true }).click();
   await expect(panel).toHaveCount(0);
 }
 
@@ -370,8 +370,13 @@ test("Habilidades 4. «Escudo mágico» crea un efecto temporal y se comporta se
     await showTab(ana, "Estadísticas");
     await expect(temps()).toContainText("3 t");
     await expect(attributes(ana).getByText("→ 17")).toBeVisible();
-    await active(ana).getByRole("button", { name: "Pasó una ronda" }).click();
+    await temps().click();
+    await active(ana)
+      .getByRole("button", { name: `Una ronda menos de ${effect}` })
+      .click();
     await expect(temps()).toContainText("2 t");
+    // (se cierra: al quitarlo después, tocarlo lo vuelve a abrir)
+    await temps().click();
     await showTab(ana, "Habilidades");
     await tapUse().click();
     await showTab(ana, "Estadísticas");
@@ -406,7 +411,7 @@ test("Habilidades 4. «Escudo mágico» crea un efecto temporal y se comporta se
   await ana.context().close();
 });
 
-test("Habilidades 5. una favorita se usa desde la barra de la ficha, y «Descansé» le devuelve los usos", async ({
+test("Habilidades 5. una favorita se usa desde la barra de la ficha, y a mano se le devuelven los usos", async ({
   browser,
 }) => {
   const name = `Golpe certero ${run}`;
@@ -433,10 +438,13 @@ test("Habilidades 5. una favorita se usa desde la barra de la ficha, y «Descans
   await showTab(ana, "Habilidades");
   await expect(abilityCard(ana, name)).toContainText("0/2");
 
-  // Descansar devuelve los usos
-  await showTab(ana, "Estadísticas");
-  await active(ana).getByRole("button", { name: "Descansé" }).click();
-  await showTab(ana, "Habilidades");
+  // Los usos se devuelven a mano, desde el panel
+  const again = await openAbility(ana, name);
+  await openPart(again, "Costo, usos y avisos");
+  await again.getByRole("button", { name: "Un uso más" }).click();
+  await again.getByRole("button", { name: "Un uso más" }).click();
+  await saved(ana);
+  await closePanel(ana, name);
   await expect(abilityCard(ana, name)).toContainText("2/2");
 
   await deleteAbility(ana, name);
@@ -456,7 +464,7 @@ test("Habilidades 6. el GM publica una habilidad en el catálogo y Ana la toma c
   await gm.getByLabel("Nombre de la habilidad").fill(name);
   await gm.getByRole("button", { name: "Crear", exact: true }).click();
   await panelOf(gm, name);
-  await gm.getByRole("link", { name: "Cerrar", exact: true }).click();
+  await gm.getByRole("link", { name: `Cerrar ${name}`, exact: true }).click();
 
   // Sin publicar, Ana no la ve; publicada, sí
   await openSheet(ana, lyra, "Habilidades");

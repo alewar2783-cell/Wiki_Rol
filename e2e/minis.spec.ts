@@ -82,7 +82,6 @@ async function saved(page: Page) {
 
 const minisTab = (page: Page) => page.getByRole("tabpanel", { name: "Mini-fichas" });
 const abilitiesTab = (page: Page) => page.getByRole("tabpanel", { name: "Habilidades" });
-const active = (page: Page) => page.getByRole("region", { name: "Efectos de estado" });
 const life = (page: Page) =>
   page
     .getByRole("region", { name: "Recursos" })
@@ -111,7 +110,7 @@ async function openLog(page: Page) {
 }
 
 async function panelOf(page: Page, name: string) {
-  const panel = page.getByRole("complementary", { name, exact: true });
+  const panel = page.getByRole("article", { name, exact: true });
   await expect(panel).toBeVisible({ timeout: 15_000 });
   return panel;
 }
@@ -148,7 +147,7 @@ test.beforeAll(async ({ browser }) => {
   chispa = `Chispa ${run}`;
 });
 
-test("Mini-fichas 1. Ana crea una Invocación, le pone 2 rondas y se despide sola; la trae de vuelta desde «Despedidas»", async ({
+test("Mini-fichas 1. Ana crea una Invocación, le pone 2 rondas y la despide; la trae de vuelta desde «Despedidas»", async ({
   browser,
 }) => {
   const ana = await person(browser, "ana@wiki.local");
@@ -173,17 +172,14 @@ test("Mini-fichas 1. Ana crea una Invocación, le pone 2 rondas y se despide sol
   await ana.waitForLoadState("networkidle");
   await expect(rounds).toHaveValue("2");
 
-  // En la ficha de Lyra pasan dos rondas: la segunda la despide con su aviso
+  // Se despide a mano y vuelve a la ficha de Lyra
+  await ana.getByRole("button", { name: "Despedir", exact: true }).click();
+  await expect(ana.getByRole("button", { name: "Traer de vuelta" })).toBeVisible();
   await ana.getByRole("link", { name: "Volver a la ficha de Lyra" }).click();
   // (con la ficha de Lyra ya puesta: antes de eso las pestañas a la vista son las de la mini-ficha, y la pantalla
   // anterior queda oculta en el HTML)
   await expect(ana.getByRole("heading", { name: "Lyra", level: 1 })).toBeVisible();
   await expect(ana.locator("[data-live-sheet=on]").last()).toBeAttached({ timeout: 15_000 });
-  await showTab(ana, "Estadísticas");
-  await active(ana).getByRole("button", { name: "Pasó una ronda" }).click();
-  await expect(ana.getByText(`Terminó: ${chispa}.`)).toHaveCount(0);
-  await active(ana).getByRole("button", { name: "Pasó una ronda" }).click();
-  await expect(ana.getByText(`Terminó: ${chispa}.`)).toBeVisible({ timeout: 15_000 });
 
   // Despedida: sale de las vivas, y desde «Despedidas» vuelve
   await showTab(ana, "Mini-fichas");
@@ -226,7 +222,7 @@ test("Mini-fichas 3. una habilidad de la mini-ficha cobra de su propia vida: Usa
   const panel = await createAbility(ana, name);
   await addCost(panel, "Vida", "2");
   await saved(ana);
-  await panel.getByRole("link", { name: "Cerrar", exact: true }).click();
+  await ana.getByRole("link", { name: `Cerrar ${name}`, exact: true }).click();
   await expect(panel).toHaveCount(0);
 
   await showTab(ana, "Estadísticas");

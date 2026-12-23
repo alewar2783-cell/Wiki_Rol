@@ -18,6 +18,7 @@ export function FoldSection({
   children,
   className = "",
   small = false,
+  sub = false,
 }: {
   sheetId: string;
   /** Con qué nombre se recuerda si está plegada. */
@@ -30,6 +31,8 @@ export function FoldSection({
   className?: string;
   /** Un grupo dentro de una lista (Principales, Hechizos…): título chico, sin línea. */
   small?: boolean;
+  /** Un grupo dentro de otro grupo: título todavía más chico. */
+  sub?: boolean;
 }) {
   const layout = useSheetLayout(sheetId);
   const key = `section:${foldKey}`;
@@ -41,6 +44,7 @@ export function FoldSection({
         count={count}
         className={folded ? "" : small ? "mb-1.5" : "mb-3"}
         small={small}
+        sub={sub}
         actions={
           <>
             {actions}
@@ -75,6 +79,7 @@ export function SectionHeading({
   count,
   actions,
   small = false,
+  sub = false,
   className = "",
 }: {
   children: ReactNode;
@@ -83,6 +88,7 @@ export function SectionHeading({
   actions?: ReactNode;
   /** Un grupo dentro de una lista: más chico, con la letra del cuerpo y sin línea. */
   small?: boolean;
+  sub?: boolean;
   className?: string;
 }) {
   return (
@@ -91,7 +97,13 @@ export function SectionHeading({
     >
       {icon && <span className="text-wiki-muted flex shrink-0">{icon}</span>}
       <h2
-        className={`min-w-0 leading-tight font-bold ${small ? "text-wiki-text text-[17px]" : "font-display text-wiki-title text-[21px]"}`}
+        className={`min-w-0 leading-tight font-bold ${
+          sub
+            ? "text-wiki-soft text-sm"
+            : small
+              ? "text-wiki-text text-[17px]"
+              : "font-display text-wiki-title text-[21px]"
+        }`}
       >
         {children}
       </h2>

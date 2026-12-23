@@ -77,14 +77,14 @@ async function setQuantity(page: Page, name: string, value: string) {
 
 async function openPanel(page: Page, name: string) {
   await itemLink(page, name).click();
-  const panel = page.getByRole("complementary", { name, exact: true });
+  const panel = page.getByRole("article", { name, exact: true });
   await expect(panel).toBeVisible({ timeout: 15_000 });
   return panel;
 }
 
 async function closePanel(page: Page, name: string) {
-  const panel = page.getByRole("complementary", { name, exact: true });
-  await panel.getByRole("link", { name: "Cerrar", exact: true }).click();
+  const panel = page.getByRole("article", { name, exact: true });
+  await page.getByRole("link", { name: `Cerrar ${name}`, exact: true }).click();
   await expect(panel).toHaveCount(0);
 }
 
@@ -368,7 +368,7 @@ test("6. el panel escribe en la página del objeto, que no sale en el árbol ni 
   expect(pageId).toBeTruthy();
 
   await page.reload();
-  await expect(page.getByRole("complementary", { name, exact: true }).getByText(text)).toBeVisible({
+  await expect(page.getByRole("article", { name, exact: true }).getByText(text)).toBeVisible({
     timeout: 15_000,
   });
 
@@ -433,14 +433,15 @@ test("7. el GM crea uno oculto y uno visible: el jugador toma el visible, y su c
 
   // Cambiar y borrar lo del catálogo no toca las copias
   await gm.getByRole("link", { name: visible, exact: true }).click();
-  const panel = gm.getByRole("complementary", { name: visible, exact: true });
+  const panel = gm.getByRole("article", { name: visible, exact: true });
   const renamed = `Elixir ${run}`;
   await panel.getByLabel("Nombre", { exact: true }).fill(renamed);
   await panel.getByLabel("Nombre", { exact: true }).blur();
-  await expect(gm.getByRole("link", { name: renamed, exact: true })).toBeVisible();
+  // (abierto ocupa el lugar de la lista: el nombre nuevo se ve en su título)
+  await expect(gm.getByRole("article", { name: renamed, exact: true })).toBeVisible();
   gm.once("dialog", (confirm) => confirm.accept());
   await gm
-    .getByRole("complementary", { name: renamed, exact: true })
+    .getByRole("article", { name: renamed, exact: true })
     .getByRole("button", { name: "Borrar", exact: true })
     .click();
   await expect(gm.getByRole("link", { name: renamed, exact: true })).toHaveCount(0);
@@ -639,7 +640,7 @@ test("escribir en la cantidad no se pisa con un aviso en tiempo real del GM", as
   await ana.context().close();
 });
 
-test("en móvil: panel a pantalla completa, y sumar cantidad en la fila", async ({ page }) => {
+test("en móvil: el objeto se abre en su pestaña, y sumar cantidad en la fila", async ({ page }) => {
   const name = `Vendas ${run}`;
   await signIn(page, "ana@wiki.local");
   await openInventory(page, lyra);
@@ -653,15 +654,15 @@ test("en móvil: panel a pantalla completa, y sumar cantidad en la fila", async 
   await expect(quantity(page, name)).toHaveValue("3");
 
   await row.getByRole("link", { name, exact: true }).click();
-  const panel = page.getByRole("complementary", { name, exact: true });
+  const panel = page.getByRole("article", { name, exact: true });
   await expect(panel).toBeVisible({ timeout: 15_000 });
-  // (entra deslizándose: se mide cuando se detiene)
-  await expect
-    .poll(async () => {
-      const box = await panel.boundingBox();
-      return box && [box.x, box.y, box.width, box.height].map(Math.round);
-    })
-    .toEqual([0, 0, 375, 812]);
+  // Ocupa el ancho de la pestaña, sin salirse de la pantalla
+  await expect(page.getByRole("tab", { name, exact: true })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  const box = await panel.boundingBox();
+  expect(box && box.width).toBeGreaterThan(300);
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
   );

@@ -23,6 +23,16 @@ import {
   type sheetVariables,
 } from "@/lib/sheets/variables";
 import { AddBar, type NewBar } from "./add-bar";
+import { type FieldArrange, ModuleTools } from "./arrange-tools";
+import {
+  areaModules,
+  type Arrangement,
+  canArrange,
+  canMoveField,
+  conversionsFor,
+  type ConvertibleKind,
+  variantFor,
+} from "@/lib/sheets/arrangement";
 import { AddFieldForm } from "./add-field-form";
 import { coinColors } from "@/lib/sheets/resource-colors";
 import { FoldCard } from "./fold-card";
@@ -67,6 +77,17 @@ export type ModuleContext = {
   ) => void;
   /** Suma una barra con su máximo, su tipo y su color. */
   onAddBar: (moduleId: string, bar: NewBar) => void;
+  /** Suma varios recursos de una vez, en orden. */
+  onAddBars?: (moduleId: string, bars: NewBar[]) => void;
+  /** El acomodo de la ficha; sin él (o sin haberlo leído) no se puede acomodar. */
+  arrangement?: {
+    data: Arrangement;
+    /** Los módulos que se ven, en orden. */
+    modules: SheetModule[];
+    fieldsOf: (moduleId: string) => SheetField[];
+    change: (edit: (current: Arrangement) => Arrangement) => void;
+    onConvert: (fieldId: string, kind: ConvertibleKind) => void;
+  };
   /** Las barras del mundo (Vida, Maná…) que se suman con un clic a un módulo con barras. */
   barCatalog?: string[];
   /**
@@ -162,9 +183,34 @@ export function fieldRenderer(
   foldIn: string | null,
 ) {
   const { variables, canEdit, isGm, errors, actions } = context;
-  return function renderField(field: SheetField, stacked: boolean | "below" = false) {
+  const arrangement = isArranging(context) && canArrange(module) ? context.arrangement : null;
+  return function renderField(
+    field: SheetField,
+    stacked: boolean | "below" = false,
+    /** Entre cuáles se sube y se baja; por defecto, los del módulo del mismo tipo (estado o no). */
+    among?: readonly SheetField[],
+  ) {
+    const home = arrangement?.modules.find((one) => one.id === module.id);
+    const arrange: FieldArrange | null =
+      arrangement && home
+        ? {
+            siblings: (
+              among ??
+              arrangement
+                .fieldsOf(module.id)
+                .filter((other) => (other.kind === "status") === (field.kind === "status"))
+            ).map((other) => other.id),
+            targets: arrangement.modules
+              .filter((other) => other.id !== module.id && canMoveField(field, home, other))
+              .map((other) => ({ id: other.id, label: other.label })),
+            kinds: conversionsFor(field),
+            change: arrangement.change,
+            onConvert: (kind) => arrangement.onConvert(field.id, kind),
+          }
+        : null;
     return (
       <SheetFieldView
+        arrange={arrange}
         stacked={stacked}
         key={field.id}
         field={field}
@@ -202,7 +248,7 @@ export function SheetModuleView({
   context,
   allowAdd = true,
   foldIn,
-  variant = "rows",
+  variant: fallback = "rows",
   basics = [],
   footer = null,
   headerActions = null,
@@ -231,6 +277,11 @@ export function SheetModuleView({
   const layout = useSheetLayout(foldIn ?? "");
   const { onAdd } = context;
   const arrange = isArranging(context);
+  // La forma que eligió el jugador para este módulo, si eligió otra
+  const chosen = canArrange(module)
+    ? context.arrangement?.data.modules[module.id]?.view
+    : undefined;
+  const variant = variantFor(fallback, chosen);
   // Sumar un dato está siempre a la vista; en un módulo de barras ya está «Agregar barra»
   const canAdd =
     context.canEdit && allowAdd && (arrange || !fields.some((field) => field.kind === "resource"));
@@ -248,6 +299,41 @@ export function SheetModuleView({
   const coins = coinColors(fields);
   const row = fieldRenderer(module, fields, context, foldIn ?? null);
   const publicToggle = <PublicToggle module={module} context={context} />;
+  const moduleTools =
+    arrange && canArrange(module) && context.arrangement ? (
+      <ModuleTools
+        module={module}
+        arrangement={context.arrangement.data}
+        siblings={areaModules(
+          context.arrangement.modules,
+          module.group,
+          context.arrangement.data.moduleOrder,
+        )
+          .filter(canArrange)
+          .map((one) => one.id)}
+        variant={fallback}
+        change={context.arrangement.change}
+      />
+    ) : null;
+  const headerTools = (
+    <>
+      {publicToggle}
+      {moduleTools}
+    </>
+  );
+  // «Agregar recurso» está donde ya hay recursos, o en un módulo de la cabecera que quedó vacío
+  const addResource =
+    context.canEdit &&
+    allowAdd &&
+    (others.some((field) => field.kind === "resource") ||
+      (module.group === "hud" && fields.length === 0)) ? (
+      <AddBar
+        catalog={context.barCatalog ?? []}
+        present={fields.map((field) => field.label)}
+        onAdd={(bar) => context.onAddBar(module.id, bar)}
+        onAddMany={(bars) => context.onAddBars?.(module.id, bars)}
+      />
+    ) : null;
   if (variant === "cards") {
     // Lo largo (un texto de varias líneas) ocupa toda la fila; lo demás, una tarjeta
     const wide = (field: SheetField) =>
@@ -258,7 +344,7 @@ export function SheetModuleView({
         foldKey={`module:${module.id}`}
         title={module.label}
         icon={moduleIcon(module, fields)}
-        actions={publicToggle}
+        actions={headerTools}
       >
         <div className="flex flex-col gap-2.5">
           {statuses.length > 0 && (
@@ -276,13 +362,15 @@ export function SheetModuleView({
                 className={
                   wide(field)
                     ? `${sheetCard} col-span-full px-3.5 py-2.5`
-                    : `${sheetTile} px-3 py-2`
+                    : // Un recurso trae barra o puestos: necesita todo el ancho
+                      `${sheetTile} px-3 py-2 ${field.kind === "resource" ? "col-span-full" : ""}`
                 }
               >
                 {wide(field) ? row(field) : row(field, true)}
               </div>
             ))}
           </div>
+          {addResource}
           {canAdd && (
             <AddFieldForm
               moduleLabel={module.label}
@@ -366,7 +454,7 @@ export function SheetModuleView({
                     : `${sheetTile} flex flex-[1_1_104px] flex-col justify-center px-2.5 py-2`
                 }
               >
-                {row(field, !compact)}
+                {row(field, !compact, group.fields)}
               </div>
             ))}
           </div>
@@ -381,18 +469,21 @@ export function SheetModuleView({
         icon={moduleIcon(module, fields)}
         actions={
           <>
-            {publicToggle}
-            <Segmented
-              label={es.sheets.statsView.view}
-              value={compact ? "compact" : "cards"}
-              options={[
-                { value: "cards", label: es.sheets.statsView.cards },
-                { value: "compact", label: es.sheets.statsView.compact },
-              ]}
-              onChange={(value) => {
-                if ((value === "compact") !== compact) layout.toggleCompact("stats");
-              }}
-            />
+            {headerTools}
+            {/* Al acomodar manda «Ver como»: dos controles de tarjetas juntos confunden */}
+            {!moduleTools && (
+              <Segmented
+                label={es.sheets.statsView.view}
+                value={compact ? "compact" : "cards"}
+                options={[
+                  { value: "cards", label: es.sheets.statsView.cards },
+                  { value: "compact", label: es.sheets.statsView.compact },
+                ]}
+                onChange={(value) => {
+                  if ((value === "compact") !== compact) layout.toggleCompact("stats");
+                }}
+              />
+            )}
           </>
         }
       >
@@ -435,7 +526,7 @@ export function SheetModuleView({
         foldKey={`module:${module.id}`}
         title={module.label}
         icon={moduleIcon(module, fields)}
-        actions={publicToggle}
+        actions={headerTools}
       >
         <div className={`${sheetCard} grid gap-x-6 gap-y-2 px-3.5 py-3 pane-md:grid-cols-2`}>
           {fields.map((field) => {
@@ -455,6 +546,7 @@ export function SheetModuleView({
             );
           })}
         </div>
+        {addResource && <div className="mt-2.5">{addResource}</div>}
         {canAdd && (
           <div className="mt-2.5">
             <AddFieldForm
@@ -490,6 +582,7 @@ export function SheetModuleView({
   }
   const content = (
     <>
+      {foldIn && moduleTools}
       {statuses.length > 0 && (
         <StatusChips
           statuses={statuses}
@@ -549,14 +642,8 @@ export function SheetModuleView({
           </div>
         )
       )}
-      {/* Sumar una barra es de jugar: no pide «Editar» */}
-      {context.canEdit && allowAdd && others.some((field) => field.kind === "resource") && (
-        <AddBar
-          catalog={context.barCatalog ?? []}
-          present={fields.map((field) => field.label)}
-          onAdd={(bar) => context.onAddBar(module.id, bar)}
-        />
-      )}
+      {/* Sumar un recurso es de jugar: no pide «Editar» */}
+      {addResource}
       {canAdd && (
         <AddFieldForm
           moduleLabel={module.label}
@@ -590,6 +677,7 @@ export function SheetModuleView({
   return (
     <section aria-label={module.label} className="flex flex-col gap-1">
       <ModuleHeader module={module} context={context} />
+      {moduleTools}
       {content}
     </section>
   );

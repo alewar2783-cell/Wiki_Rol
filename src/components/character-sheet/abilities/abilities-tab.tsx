@@ -8,18 +8,17 @@ import { PlusIcon } from "@/components/icons/plus";
 import { RowsIcon } from "@/components/icons/rows";
 import { SparkleIcon } from "@/components/icons/sparkle";
 import { SquaresFourIcon } from "@/components/icons/squares-four";
-import Link from "next/link";
 import { useRouter } from "@/components/panels/panel-context";
 import { useState, useTransition } from "react";
 import { es } from "@/i18n/es";
-import { withoutLinkMarks } from "@/lib/links/text-links";
 import {
   abilityCategories,
+  abilityFoldKey,
+  type AbilityNode,
+  abilityTree,
   type AbilitySummary,
   type CatalogAbility,
   type CostContext,
-  costSummary,
-  groupAbilities,
   type SheetAbilities,
   type SheetAbility,
 } from "@/lib/sheets/abilities";
@@ -33,9 +32,8 @@ import { NatureTag } from "../panel-parts";
 import { type AbilityNature, guessNature, natureOf } from "@/lib/sheets/ability-nature";
 import { useSheetLayout } from "../use-sheet-layout";
 import { DeletedAbilities } from "./deleted-abilities";
-import { StarToggle } from "./favorite-abilities";
+import { AbilityGroups } from "./ability-groups";
 import type { AbilityUse } from "./use-ability";
-import { UseButton } from "./use-button";
 
 // La pestaña Habilidades: tarjetas (o lista) agrupadas por categoría, con búsqueda. Tocar una abre su
 // panel (?habilidad=<id>). Las que llegaron como notas «Habilidad: X» también se ven como tarjetas.
@@ -185,100 +183,11 @@ function CatalogPicker({
   );
 }
 
-const tag =
-  "bg-wiki-control border-wiki-glass-line text-wiki-soft inline-flex items-center gap-1 rounded-full border px-2 py-px text-[11.5px] font-bold whitespace-nowrap";
-
-function AbilityCard({
-  ability,
-  href,
-  costContext,
-  use,
-  onStar,
-  list,
-  image = null,
-}: {
-  list: boolean;
-  ability: AbilitySummary | SheetAbility;
-  /** Su imagen, si tiene (la que estaba bajo su título en lo importado). */
-  image?: ImageInfo | null;
-  href: string;
-  costContext: CostContext;
-  /** Quien puede usar; nulo si no (un compañero, o «Ver como…»). */
-  use: AbilityUse | null;
-  /** Marca o quita de las favoritas; nulo si quien mira no puede. */
-  onStar: ((id: string, starred: boolean) => void) | null;
-}) {
-  const full = isFull(ability) ? ability : null;
-  const costs = full ? costSummary(full.costs, costContext) : "";
-  const nature = natureOf(full ?? ability);
-  const summary = firstLine(ability.description);
-  const tags =
-    nature || ability.level !== null || costs || (full && full.usesMax !== null) ? (
-      <span className={`flex gap-1 ${list ? "shrink-0" : "flex-wrap"}`}>
-        {nature && <NatureTag nature={nature} />}
-        {ability.level !== null && <span className={tag}>{es.abilities.level(ability.level)}</span>}
-        {costs && <span className={tag}>{costs}</span>}
-        {full && full.usesMax !== null && full.usesCurrent !== null && (
-          <span className={`${tag} tabular-nums`}>
-            {es.abilities.uses(full.usesCurrent, full.usesMax)}
-          </span>
-        )}
-      </span>
-    ) : null;
-  return (
-    <li className={list ? listItem : cardItem}>
-      <div className="flex items-center gap-2.5">
-        {image ? (
-          // URL firmada que caduca en 1 h: next/image no la puede optimizar ni guardar en caché
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={image.thumbUrl}
-            alt=""
-            className={`shrink-0 object-cover ${list ? "size-6 rounded-md" : "size-12 rounded-lg"}`}
-          />
-        ) : (
-          <span className={icoBox(list)}>
-            <SparkleIcon size={list ? 13 : 16} aria-hidden />
-          </span>
-        )}
-        <Link
-          href={href}
-          scroll={false}
-          className={`truncate text-[13.5px] font-bold hover:underline ${list && summary ? "max-w-[55%] shrink-0" : "min-w-0 flex-1"}`}
-        >
-          {ability.name}
-        </Link>
-        {list && summary && (
-          <span className="text-wiki-muted min-w-0 flex-1 truncate text-xs">{summary}</span>
-        )}
-        {list && tags}
-        {full && onStar && (
-          <StarToggle
-            name={full.name}
-            starred={full.starred}
-            disabled={false}
-            onToggle={() => onStar(full.id, !full.starred)}
-          />
-        )}
-        {full && use && (
-          <UseButton ability={full} pending={use.busy} onUse={() => use.use(full.id)} />
-        )}
-      </div>
-      {!list && summary && <p className="text-wiki-muted truncate text-[13px]">{summary}</p>}
-      {!list && tags}
-    </li>
-  );
-}
-
-/** La primera línea con texto de una descripción. */
-function firstLine(text: string): string {
-  return (
-    withoutLinkMarks(text)
-      .split("\n")
-      .map((line) => line.trim())
-      .find(Boolean) ?? ""
-  );
-}
+const matchingIds = <T extends AbilitySummary>(nodes: AbilityNode<T>[]): string[] =>
+  nodes.flatMap((node) => [
+    ...node.abilities.map((ability) => ability.id),
+    ...matchingIds(node.children),
+  ]);
 
 type KindFilter = "all" | "active" | "passive" | "cost";
 
@@ -288,7 +197,7 @@ function passesKind(filter: KindFilter, nature: AbilityNature | null, hasCost: b
   return nature === filter;
 }
 
-const cardItem = `${sheetTile} flex flex-col gap-2 px-3 py-2.5`;
+const cardItem = `${sheetTile} flex flex-col gap-2 px-3.5 py-3`;
 const listItem =
   "border-wiki-line hover:bg-wiki-hover flex min-h-[38px] flex-col justify-center gap-1.5 border-b px-1.5 py-1 last:border-b-0 pointer-coarse:min-h-12";
 const icoBox = (list: boolean) =>
@@ -392,20 +301,19 @@ export function AbilitiesTab({
   const [query, setQuery] = useState(initialQuery);
   const [kind, setKind] = useState<KindFilter>("all");
   const layout = useSheetLayout(sheetId);
-  const compact = layout.compact("abilities");
-  const groups = groupAbilities(
-    abilities.filter((ability) =>
-      passesKind(
-        kind,
-        natureOf(ability),
-        isFull(ability) && (ability.costs.length > 0 || ability.usesMax !== null),
-      ),
+  // La clave es otra que la vieja («abilities»): el defecto pasó de lista a tarjetas
+  const list = layout.compact("abilities-list");
+  const ofKind = abilities.filter((ability) =>
+    passesKind(
+      kind,
+      natureOf(ability),
+      isFull(ability) && (ability.costs.length > 0 || ability.usesMax !== null),
     ),
-    abilityCategories(data.categories, data.extraCategories),
-    query,
   );
+  const categories = abilityCategories(data.categories, data.extraCategories);
+  const groups = abilityTree(ofKind, categories, query);
+  const shownIds = matchingIds(groups);
   const t = es.abilities.look;
-  const list = compact;
   const notes = noteAbilities.filter(
     (ability) =>
       matchesNoteAbility(ability, query) &&
@@ -413,13 +321,14 @@ export function AbilitiesTab({
   );
   // En lista arrancan cerradas y en tarjetas abiertas; lo guardado marca las que el jugador cambió
   const shut = (id: string) => layout.folded(`note-ability:${id}`) !== list;
-  const anyOpen = notes.some((ability) => !shut(ability.id));
-  const toggleAll = () => {
-    for (const ability of notes) {
-      if (shut(ability.id) !== anyOpen) layout.toggleFold(`note-ability:${ability.id}`);
-    }
-  };
-  const grid = list ? "flex flex-col" : "grid items-start gap-2 pane-md:grid-cols-2";
+  const keys = [
+    ...shownIds.map((id) => abilityFoldKey(id, list)),
+    ...notes.map((ability) => `note-ability:${ability.id}`),
+  ];
+  // Guardada quiere decir lo contrario del defecto: comprimida en tarjetas, abierta en lista
+  const anyOpen = keys.some((key) => layout.folded(key) === list);
+  const toggleAll = () => layout.setFolds(keys, anyOpen !== list);
+  const grid = list ? "flex flex-col" : "grid items-start gap-3 pane-lg:grid-cols-2";
   return (
     <section aria-label={es.abilities.title} className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -449,7 +358,7 @@ export function AbilitiesTab({
         </span>
       </div>
       <div className="-mt-2 flex flex-wrap items-center gap-1.5">
-        {notes.length > 0 && (
+        {keys.length > 0 && (
           <button type="button" onClick={toggleAll} className="btn btn-sm">
             {anyOpen ? t.collapseAll : t.expandAll}
           </button>
@@ -480,7 +389,7 @@ export function AbilitiesTab({
               { value: "list", label: t.list, icon: <RowsIcon size={16} aria-hidden /> },
             ]}
             onChange={(value) => {
-              if ((value === "list") !== list) layout.toggleCompact("abilities");
+              if ((value === "list") !== list) layout.toggleCompact("abilities-list");
             }}
           />
         </div>
@@ -492,32 +401,18 @@ export function AbilitiesTab({
             : es.abilities.noResults}
         </p>
       )}
-      {groups.map((group) => (
-        <FoldSection
-          small
-          key={group.category ?? "-"}
-          sheetId={sheetId}
-          foldKey={`abilities:${group.category ?? "-"}`}
-          title={group.category ?? es.abilities.noCategory}
-          icon={<SparkleIcon size={20} aria-hidden />}
-          count={group.abilities.length}
-        >
-          <ul className={grid}>
-            {group.abilities.map((ability) => (
-              <AbilityCard
-                key={ability.id}
-                ability={ability}
-                href={`${sheetHref}?habilidad=${ability.id}`}
-                costContext={costContext}
-                use={use}
-                onStar={onStar}
-                list={list}
-                image={images[ability.id] ?? null}
-              />
-            ))}
-          </ul>
-        </FoldSection>
-      ))}
+      <AbilityGroups
+        sheetId={sheetId}
+        sheetHref={sheetHref}
+        abilities={ofKind}
+        categories={categories}
+        query={query}
+        list={list}
+        costContext={costContext}
+        use={use}
+        onStar={onStar}
+        images={images}
+      />
       {notes.length > 0 && (
         <FoldSection
           small

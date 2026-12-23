@@ -81,14 +81,14 @@ function equip(page: Page, name: string) {
 
 async function openPanel(page: Page, name: string) {
   await itemLink(page, name).click();
-  const panel = page.getByRole("complementary", { name, exact: true });
+  const panel = page.getByRole("article", { name, exact: true });
   await expect(panel).toBeVisible({ timeout: 15_000 });
   return panel;
 }
 
 async function closePanel(page: Page, name: string) {
-  const panel = page.getByRole("complementary", { name, exact: true });
-  await panel.getByRole("link", { name: "Cerrar", exact: true }).click();
+  const panel = page.getByRole("article", { name, exact: true });
+  await page.getByRole("link", { name: `Cerrar ${name}`, exact: true }).click();
   await expect(panel).toHaveCount(0);
 }
 
@@ -189,7 +189,7 @@ test("Efectos 1. Ana crea un anillo con «FUE sumar 2», lo equipa y sube la FUE
   await ana.context().close();
 });
 
-test("Efectos 2. un temporal de 2 rondas se apaga con dos toques de «Pasó una ronda»", async ({
+test("Efectos 2. un temporal de 2 rondas se apaga con dos toques de «Una ronda menos»", async ({
   browser,
 }) => {
   const name = `Bendición ${run}`;
@@ -207,12 +207,13 @@ test("Efectos 2. un temporal de 2 rondas se apaga con dos toques de «Pasó una 
   await expect(tempChip(ana, name)).toContainText("2 t");
   await expect(attributes(ana).getByText("→ 19")).toBeVisible();
 
-  await active(ana).getByRole("button", { name: "Pasó una ronda" }).click();
+  await tempChip(ana, name).click();
+  const less = active(ana).getByRole("button", { name: `Una ronda menos de ${name}` });
+  await less.click();
   await expect(tempChip(ana, name)).toContainText("1 t");
   await expect(attributes(ana).getByText("→ 19")).toBeVisible();
 
-  await active(ana).getByRole("button", { name: "Pasó una ronda" }).click();
-  await expect(active(ana).getByRole("status")).toHaveText(`Terminó: ${name}.`);
+  await less.click();
   await expect(attributes(ana).getByText("→ 19")).toHaveCount(0);
   await expect(attributes(ana).getByLabel("Mod. STR", { exact: true })).toHaveValue("3");
   await active(ana).getByText("Terminados").click();

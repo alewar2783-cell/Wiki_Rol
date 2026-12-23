@@ -9,7 +9,7 @@ import { TrashIcon } from "@/components/icons/trash";
 import { XIcon } from "@/components/icons/x";
 import Link from "next/link";
 import { useRouter } from "@/components/panels/panel-context";
-import { type ReactNode, useEffect, useState, useTransition } from "react";
+import { type ReactNode, useEffect, useRef, useState, useTransition } from "react";
 import { es } from "@/i18n/es";
 import type { EffectLine, EffectTarget } from "@/lib/sheets/effects";
 import type { EffectRecipe } from "@/lib/sheets/effects-recipe";
@@ -28,13 +28,13 @@ import type { ItemChange } from "./item-changes";
 import { ItemForm } from "./item-form";
 import { ItemPage } from "./item-page";
 
-// El panel de un objeto, sin salir de la ficha: la dirección suma ?objeto=<id>, para poder recargar
-// o compartir el enlace. En PC ocupa un costado; en el celular, toda la pantalla.
+// Un objeto abierto, sin salir de la ficha: la dirección suma ?objeto=<id>, para poder recargar o
+// compartir el enlace. En la ficha es una pestaña más; en el catálogo ocupa el lugar de la lista.
 
 const stepButton =
   "text-wiki-muted hover:text-wiki-text hover:bg-wiki-hover rounded-wiki grid size-7 place-items-center disabled:opacity-40 pointer-coarse:size-11";
 
-/** El armazón; también lo usa el catálogo. */
+/** El armazón; también lo usan las habilidades y el catálogo. */
 export function ItemPanel({
   title,
   closeHref,
@@ -43,10 +43,13 @@ export function ItemPanel({
   actions,
   icon,
   tags,
+  closable = false,
 }: {
   title: string;
   closeHref: string;
-  /** El panel de una ficha es angosto y lleva ícono y datos cortos bajo el nombre. */
+  /** Fuera de la ficha no hay pestaña con su X: la lleva acá. */
+  closable?: boolean;
+  /** El ícono y los datos cortos bajo el nombre. */
   icon?: ReactNode;
   tags?: ReactNode;
   data: ReactNode;
@@ -54,9 +57,12 @@ export function ItemPanel({
   actions: ReactNode;
 }) {
   const router = useRouter();
+  const box = useRef<HTMLElement>(null);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
+      // Si está detrás de otra pestaña, Escape no es para esto
+      if (box.current?.closest("[hidden]")) return;
       // Dentro de un campo, Escape es deshacer lo que se está escribiendo
       if (
         event.target instanceof Element &&
@@ -71,14 +77,7 @@ export function ItemPanel({
   }, [closeHref, router]);
 
   return (
-    <aside
-      aria-label={title}
-      className={`border-wiki-border bg-wiki-canvas fixed inset-0 z-50 flex flex-col gap-3 overflow-y-auto p-3 shadow-2xl md:top-14 md:left-auto md:z-40 md:w-full md:border-l ${
-        icon
-          ? "transition-[translate,opacity] duration-200 motion-reduce:transition-none md:max-w-[400px] md:p-4 starting:translate-x-6 starting:opacity-0"
-          : "md:max-w-xl"
-      }`}
-    >
+    <article ref={box} aria-label={title} className="mx-auto flex w-full max-w-3xl flex-col gap-4">
       <header className="flex items-start gap-3">
         {icon && (
           <span
@@ -89,19 +88,21 @@ export function ItemPanel({
           </span>
         )}
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <h2 className="font-display text-wiki-title text-xl leading-tight font-bold break-words">
+          <h2 className="font-display text-wiki-title text-2xl leading-tight font-bold break-words">
             {title}
           </h2>
           {tags && <div className="flex flex-wrap gap-1 empty:hidden">{tags}</div>}
         </div>
-        <Link
-          href={closeHref}
-          scroll={false}
-          aria-label={es.inventory.form.close}
-          className="text-wiki-muted hover:text-wiki-text hover:bg-wiki-hover rounded-wiki grid size-8 shrink-0 place-items-center pointer-coarse:size-11"
-        >
-          <XIcon size={18} aria-hidden />
-        </Link>
+        {closable && (
+          <Link
+            href={closeHref}
+            scroll={false}
+            aria-label={es.sheets.tabs.closeNamed(title)}
+            className="text-wiki-muted hover:text-wiki-text hover:bg-wiki-hover rounded-wiki grid size-8 shrink-0 place-items-center pointer-coarse:size-11"
+          >
+            <XIcon size={18} aria-hidden />
+          </Link>
+        )}
       </header>
       {data}
       {page}
@@ -110,7 +111,7 @@ export function ItemPanel({
           {actions}
         </div>
       )}
-    </aside>
+    </article>
   );
 }
 
@@ -341,7 +342,7 @@ export function SheetItemPanel({
             )}
           </div>
           {!editing && item.description && (
-            <p className="text-sm leading-relaxed break-words whitespace-pre-wrap">
+            <p className="text-[15px] leading-relaxed break-words whitespace-pre-wrap">
               <LinkedText text={item.description} rolls={canEdit} />
             </p>
           )}

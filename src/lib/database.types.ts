@@ -2649,14 +2649,14 @@ isOneToOne: false
                   ]
                 },"sheet_prefs": {
                   Row: {
-                    "reminders": NonNullable<Json>,"sheet_id": string,"tabs": NonNullable<Json>,"updated_at": string,"updated_by": string | null
+                    "layout": NonNullable<Json>,"reminders": NonNullable<Json>,"sheet_id": string,"tabs": NonNullable<Json>,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "reminders"?: NonNullable<Json>,"sheet_id": string,"tabs"?: NonNullable<Json>,"updated_at"?: string,"updated_by"?: string | null
+                    "layout"?: NonNullable<Json>,"reminders"?: NonNullable<Json>,"sheet_id": string,"tabs"?: NonNullable<Json>,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "reminders"?: NonNullable<Json>,"sheet_id"?: string,"tabs"?: NonNullable<Json>,"updated_at"?: string,"updated_by"?: string | null
+                    "layout"?: NonNullable<Json>,"reminders"?: NonNullable<Json>,"sheet_id"?: string,"tabs"?: NonNullable<Json>,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -2670,6 +2670,32 @@ isOneToOne: true
       columns: ["updated_by"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"sheet_tab_pages": {
+                  Row: {
+                    "created_at": string,"page_id": string,"sheet_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"page_id": string,"sheet_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"page_id"?: string,"sheet_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sheet_tab_pages_page_id_fkey"
+      columns: ["page_id"]
+isOneToOne: true
+      referencedRelation: "pages"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sheet_tab_pages_sheet_id_fkey"
+      columns: ["sheet_id"]
+isOneToOne: false
+      referencedRelation: "character_sheets"
       referencedColumns: ["id"]
     }
                   ]
@@ -3239,6 +3265,9 @@ isOneToOne: false
 "create_save_point":
 { Args: { "p_kind"?: string,"p_label"?: string,"p_page_id": string }; Returns: string
                            },
+"create_sheet_tab_page":
+{ Args: { "p_sheet_id": string,"p_title": string }; Returns: string
+                           },
 "create_sheet_ability":
 { Args: { "p_name": string,"p_sheet_id": string }; Returns: string
                            },
@@ -3279,6 +3308,9 @@ isOneToOne: false
                            },
 "delete_sheet_ability":
 { Args: { "p_id": string }; Returns: undefined
+                           },
+"convert_sheet_field":
+{ Args: { "p_field_id": string,"p_kind": Database["public"]["Enums"]["sheet_field_kind"] }; Returns: undefined
                            },
 "delete_sheet_field":
 { Args: { "p_field_id": string }; Returns: undefined
@@ -3520,6 +3552,12 @@ isOneToOne: false
 "get_sheet_reminders":
 { Args: { "p_sheet_id": string }; Returns: Json
                            },
+"get_sheet_tab_page_ids":
+{ Args: { "p_sheet_id": string }; Returns: (string)[]
+                           },
+"get_sheet_layout":
+{ Args: { "p_sheet_id": string }; Returns: Json
+                           },
 "get_sheet_tabs":
 { Args: { "p_sheet_id": string }; Returns: Json
                            },
@@ -3612,6 +3650,9 @@ isOneToOne: false
                            },
 "is_my_portrait_path":
 { Args: { "p_name": string }; Returns: boolean
+                           },
+"is_my_sheet_tab_page":
+{ Args: { "p_page_id": string }; Returns: boolean
                            },
 "is_my_sheet_page":
 { Args: { "p_page_id": string }; Returns: boolean
@@ -3819,6 +3860,9 @@ isOneToOne: false
       } },
 "move_board_nodes":
 { Args: { "p_board_id": string,"p_nodes": Json }; Returns: number
+                           },
+"move_journal_day":
+{ Args: { "p_block_ids": (string)[],"p_new_title"?: string,"p_positions": (string)[],"p_source_page_id": string,"p_target_page_id"?: string,"p_trash_source"?: boolean,"p_wrap_position"?: string,"p_wrap_title"?: string }; Returns: Json
                            },
 "my_active_expansion_ids":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
@@ -4224,6 +4268,9 @@ isOneToOne: false
 "set_sheet_reminders":
 { Args: { "p_reminders": Json,"p_sheet_id": string }; Returns: undefined
                            },
+"set_sheet_layout":
+{ Args: { "p_layout": Json,"p_sheet_id": string }; Returns: undefined
+                           },
 "set_sheet_tabs":
 { Args: { "p_sheet_id": string,"p_tabs": Json }; Returns: undefined
                            },
@@ -4611,6 +4658,9 @@ isOneToOne: false
 { Args: { "p_campaign_id": string }; Returns: undefined
                            },
 "trash_journal_entry":
+{ Args: { "p_page_id": string }; Returns: undefined
+                           },
+"trash_sheet_tab_page":
 { Args: { "p_page_id": string }; Returns: undefined
                            },
 "trash_page":
