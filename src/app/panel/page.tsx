@@ -3,6 +3,7 @@ import { ArrowCounterClockwiseIcon } from "@/components/icons/arrow-counter-cloc
 import { TrashIcon } from "@/components/icons/trash";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { OfflineAccount } from "@/components/offline/offline-account";
 import { ConfirmButton } from "@/components/pages/confirm-button";
 import { AppearanceApplier } from "@/components/profile/appearance";
 import { AccountMenu } from "@/components/shell/account-menu";
@@ -51,6 +52,7 @@ async function Hub() {
   return (
     <>
       <AppearanceApplier />
+      <OfflineAccount account={profile.id} />
       {personal && (
         <style dangerouslySetInnerHTML={{ __html: buildThemeCss(presetToTheme(personal), "") }} />
       )}
@@ -60,7 +62,9 @@ async function Hub() {
         joinForm={<JoinByLink />}
         account={
           <AccountMenu
+            offline={worlds.some((world) => world.myRole === "player")}
             profile={{
+              id: profile.id,
               name: profile.displayName,
               avatarUrl: profile.avatarUrl,
               email: profile.email ?? null,
