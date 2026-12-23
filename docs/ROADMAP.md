@@ -57,7 +57,7 @@ Las cuatro cosas las eligió el dueño: mazmorras seguras, entrada de jugadores,
 - **A3. Qué saben los jugadores al empezar:** el dueño lo define y su Claude lo carga con la visibilidad que corresponde.
 - **A4. Suite e2e completa** una vez, el 29 o el 30, con todo unido.
 - **A5. Arreglos chicos** que aparezcan al probar.
-- **A10. Las pantallas como el mockup aprobado** (decidido por el dueño el 2026-12-23). Sin migración: la ficha con más lugar, las páginas de la wiki en modo lectura, los botones flotantes del GM en mapas y mazmorras, «Para atender» en el inicio y plantillas de lienzos. Con la migración `20261231160000`: Pendientes en el Diario, historial de vida y maná, y notas secretas del GM.
+- **A10. Las pantallas como el mockup aprobado** (decidido por el dueño el 2026-12-23). *Hecho sin migración el 2026-12-23:* la ficha con más lugar, las páginas de la wiki en modo lectura, los botones flotantes del GM en fichas, mapas y mazmorras, «Para atender» en el inicio y plantillas de lienzos. *Falta:* el bloque «Etapas» para invocaciones, notas ancladas y «Acomodar imágenes»; y con la migración `20261231160000`: Pendientes en el Diario, historial de vida y maná, y notas secretas del GM.
 
 #### Solo el dueño puede hacerlo, antes del 2027-01-01
 

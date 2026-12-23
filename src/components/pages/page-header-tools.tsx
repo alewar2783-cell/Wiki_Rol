@@ -129,10 +129,12 @@ export function PageCapsule(props: Props) {
         title={es.pages.visibilityTitle}
         trigger={
           <>
-            <Eye size={15} aria-hidden /> {badgeText[page.visibility]}
+            <Eye size={15} aria-hidden />
+            {/* En el celular va solo el ícono: con el texto la cápsula tapaba el dado */}
+            <span className="hidden pane-sm:inline">{badgeText[page.visibility]}</span>
           </>
         }
-        triggerClass={`flex min-h-8 items-center gap-1.5 rounded-full border px-2 text-xs md:mr-1 md:px-3 font-semibold whitespace-nowrap [@media(pointer:coarse)]:min-h-11 ${badge.className}`}
+        triggerClass={`flex min-h-8 items-center justify-center gap-1.5 pointer-coarse:min-w-11 rounded-full border px-2 text-xs md:mr-1 md:px-3 font-semibold whitespace-nowrap [@media(pointer:coarse)]:min-h-11 ${badge.className}`}
       >
         {visibilityEditor(true)}
       </HeaderPopover>

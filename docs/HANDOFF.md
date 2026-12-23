@@ -10,7 +10,11 @@ Actualizado el 2026-12-23 por Tamara. Para retomar en una sesión nueva, sin lee
 
 **Próximas migraciones, reservadas:** `20261231160000` para la ficha (A10, Alejo) y `20261231170000` para la T5 (Tamara). Quien abra la suya primero avisa; la otra espera.
 
-**Alejo está cambiando ahora** (sin migración): la ficha (`src/components/character-sheet/`), los botones flotantes del GM en mapas y mazmorras, la página de la wiki en modo lectura, y el inicio, los lienzos y el simulador. Si la T5 toca `dungeon-screen.tsx` o sus barras, conviene partir de `main` cuando eso esté unido.
+**Cambió la pantalla (A10, 2026-12-23), para tener en cuenta al programar:**
+
+- **Mazmorras y mapas** ocupan todo el panel. Ver, Editar y Dirigir están en una cápsula flotante (`dungeons/mode-capsule.tsx`, sobre `shell/gm-capsule.tsx`) y ya no en `tool-bar.tsx`. **La T5 conviene empezarla desde este `main`.**
+- **Las páginas `/p/…` se abren para leer.** Para escribir hay que tocar «Editar»; en los e2e, `editPage` de `e2e/helpers.ts`. Lo recién creado, lo vacío, los borradores de plantilla y los resúmenes de sesión se abren en edición.
+- **En una ficha, la lista y los dados arrancan achicados**, y lo que se elija ahí no cambia el resto de las pantallas.
 
 **Probar a mano:** la T4 en un celular real, sobre todo en iPhone, y con una página larga.
 
