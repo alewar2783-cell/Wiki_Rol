@@ -36,6 +36,7 @@ import {
   TrashPageButton,
 } from "@/components/pages/lazy-tools";
 import { BlockView } from "@/components/editor/block-view";
+import { PendingProposals } from "@/components/agents/pending-proposals";
 import { JournalNotebook } from "@/components/journals/journal-notebook";
 import { LiveSheet } from "@/components/sheet/live-sheet";
 import { RequestInfo } from "@/components/requests/request-info";
@@ -490,6 +491,8 @@ async function PageContent({
           )}
         />
       )}
+      {/* T10c: lo que propuso la IA de cada uno para su diario */}
+      {myJournal && <PendingProposals worldId={world.id} worldSlug={world.slug} />}
       {/* Una sección ajena (compartida conmigo, o el GM): volver a su cuaderno */}
       {journal?.kind === "page" && !writingEntry && (
         <Link

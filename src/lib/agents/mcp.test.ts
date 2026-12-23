@@ -9,6 +9,7 @@ const status = {
   connection: "Claude de Ana",
   world: "Mundo inventado",
   can_propose: false,
+  proposes: [],
   expires_at: "2027-01-22T10:00:00+00:00",
 };
 const rich = (...content: object[]) => ({
@@ -39,13 +40,17 @@ describe("answerMcp", () => {
       result: { protocolVersion: "2025-11-25" },
     });
   });
-  it("todas las herramientas son de solo lectura", async () => {
+  it("solo las que proponen no son de lectura, y ninguna borra", async () => {
     const answer = (await ask("tools/list")) as {
       result: { tools: { name: string; annotations: object }[] };
     };
-    expect(answer.result.tools).toHaveLength(10);
+    expect(answer.result.tools).toHaveLength(12);
     for (const tool of answer.result.tools) {
-      expect(tool.annotations, tool.name).toMatchObject({ readOnlyHint: true });
+      expect(tool.annotations, tool.name).toMatchObject(
+        tool.name.startsWith("proponer_")
+          ? { readOnlyHint: false, destructiveHint: false }
+          : { readOnlyHint: true },
+      );
     }
   });
   it("no contesta los avisos y rechaza lo desconocido", async () => {
@@ -229,12 +234,85 @@ describe("herramientas", () => {
           field("raro", "Raro", { formula: "@maldicion + 1" }),
         ],
         next: null,
-        items: [{ kind: "item", title: "Cuerda", quantity: 2, equipped: false, text: "De seda." }],
+        items: [
+          {
+            kind: "item",
+            title: "Cuerda",
+            quantity: 2,
+            equipped: false,
+            text: "De seda.",
+            ref: "soga",
+          },
+        ],
       },
     );
-    expect(sheet).toContain("- Fuerza: 4\n- Doble: 8");
-    expect(sheet).toContain("- **Cuerda** · ×2 · De seda.");
+    // La clave, solo en lo que se puede proponer: lo calculado no se escribe
+    expect(sheet).toContain("- Fuerza: 4 {clave fuerza · number}\n- Doble: 8\n");
+    expect(sheet).toContain("- **Cuerda** · ×2 · De seda. · {ref soga}");
     expect(sheet).not.toMatch(/maldicion|Raro|@/);
+  });
+});
+
+describe("proponer", () => {
+  it("manda a la base lo que pidió, y avisa que todavía no cambió nada", async () => {
+    const sheet = await call(
+      "proponer_en_mi_ficha",
+      { resumen: "Sube", valores: { fuerza: { number: 12 } } },
+      { id: ID, pending: 2 },
+    );
+    expect(sheet.db.mock.calls).toEqual([
+      [
+        "ai_propose_sheet",
+        {
+          p_summary: "Sube",
+          p_data: { valores: { fuerza: { number: 12 } } },
+          p_sheet_id: null,
+        },
+      ],
+    ]);
+    expect(sheet).toMatchObject({ text: t.proposed(2), isError: undefined });
+    const journal = await call(
+      "proponer_en_mi_diario",
+      { resumen: "Corrijo", capitulo: ID, cambios: [{ parrafo: "a1", texto: "" }] },
+      { id: ID, pending: 1 },
+    );
+    expect(journal.db.mock.calls[0]![1]).toMatchObject({
+      p_page_id: ID,
+      p_changes: [{ parrafo: "a1", texto: "" }],
+    });
+  });
+  it("si la base no la guardó, le dice qué corregir", async () => {
+    const answer = await call(
+      "proponer_en_mi_ficha",
+      { resumen: "x" },
+      { error: "lines", lines: [{ name: "iniciativa", reason: "calculado" }] },
+    );
+    expect(answer.isError).toBe(true);
+    expect(answer.text).toBe(`${t.proposalErrors.lines}\n- iniciativa: ${t.lineReasons.calculado}`);
+  });
+  it("rechaza lo que no se puede proponer y dice dónde está", async () => {
+    const answer = await ask("tools/call", {
+      name: "proponer_en_mi_ficha",
+      arguments: { resumen: "x", objetos: [{ ref: "a", nombre: "A", dueño: "otro" }] },
+    });
+    expect(answer).toMatchObject({
+      error: { code: -32602, message: "Invalid arguments: objetos.0" },
+    });
+  });
+  it("un párrafo del diario propio dice cómo nombrarlo", async () => {
+    const { text: page } = await call(
+      "leer_pagina",
+      { id: ID },
+      {
+        id: ID,
+        title: "Día 1",
+        next: null,
+        items: [
+          { kind: "block", type: "paragraph", depth: 0, content: rich(text("Hola")), ref: "a1" },
+        ],
+      },
+    );
+    expect(page).toContain("Hola {párrafo a1}");
   });
 });
 

@@ -100,6 +100,8 @@ export const EXCLUDED_TABLES: string[] = [
   "change_batches",
   // Qué IA conectó cada uno (T10a): es un permiso de la persona, no contenido. Restaurar un mundo no conecta nada
   "agent_connections",
+  // Lo que propuso una IA (T10c): lo pendiente es un borrador atado a esa conexión, y lo aprobado ya está en la ficha o el diario
+  "proposals",
   "playthrough_invites",
   "notifications",
   "map_fog_events",

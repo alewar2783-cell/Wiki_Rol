@@ -4,7 +4,7 @@ export const esAgents = {
   back: "Volver a mis mundos",
   loading: "Cargando…",
   intro: "Conectá tu Claude a un mundo. Usa tu propia cuenta de Claude, también la gratis.",
-  soon: "Lee lo mismo que vos en un mundo: la wiki, tu ficha y tu diario. Que proponga cambios llega en una próxima entrega.",
+  soon: "Lee lo mismo que vos en un mundo: la wiki, tu ficha y tu diario. También puede proponer cambios en tu ficha y tu diario: nada cambia hasta que los aprobás. Proponer en el resto de la wiki llega en una próxima entrega.",
   unavailable: "Conectar una IA todavía no está disponible.",
   address: "Dirección para Claude",
   copy: "Copiar",
@@ -54,7 +54,8 @@ export const esAgents = {
     permission: "¿Qué puede hacer?",
     read: "Solo leer",
     propose: "Leer y proponer cambios",
-    proposeHint: "Nada cambia hasta que lo aprobás vos.",
+    proposeHint:
+      "En tu ficha y tu diario. Nada cambia hasta que lo aprobás vos. En un mundo donde sos GM, por ahora solo lee.",
     days: "¿Por cuánto tiempo?",
     dayOption: (days: number) => `${days} días`,
     name: "Nombre de la conexión",

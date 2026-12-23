@@ -137,7 +137,8 @@ create or replace function public.ai_gm_reads_secrets() returns boolean language
 select is(
   (select array_agg(p.proname::text order by p.proname) from pg_proc p
    where p.pronamespace = 'public'::regnamespace and p.proname = any (public.ai_allowed_functions()) and p.prosecdef),
-  array['ai_connection_status'], 'toda herramienta que lee corre con la RLS de la persona (security invoker)');
+  array['ai_connection_status', 'ai_propose_journal', 'ai_propose_sheet'],
+  'toda herramienta que lee corre con la RLS de la persona (security invoker); las que proponen guardan en una tabla cerrada');
 select is(
   (select array_agg(p.proname::text) from pg_proc p
    where p.pronamespace = 'public'::regnamespace and p.proname = any (public.ai_allowed_functions()) and p.provolatile <> 'v'),

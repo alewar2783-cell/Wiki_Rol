@@ -12,7 +12,14 @@ export type RequestStatus = "pending" | "approved" | "partially_approved" | "rej
 
 export type Notification = {
   id: string;
-  kind: "knowledge_request" | "request_resolved" | "revealed" | "note_shared";
+  kind:
+    | "knowledge_request"
+    | "request_resolved"
+    | "revealed"
+    | "note_shared"
+    | "ai_proposal"
+    | "ai_sheet_change"
+    | "ai_change_undone";
   createdAt: string;
   read: boolean;
   requestId: string | null;

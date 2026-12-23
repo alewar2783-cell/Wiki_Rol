@@ -199,7 +199,8 @@ async function AuditContent({
                     </Link>
                   )}
                   <span className="text-wiki-muted ml-auto text-xs">
-                    {es.audit.vias[entry.via] ?? entry.via} · {when.format(new Date(entry.at))}
+                    {es.audit.vias[entry.via] ?? entry.via}
+                    {entry.agent && ` (${entry.agent})`} · {when.format(new Date(entry.at))}
                   </span>
                 </p>
                 {entry.op === "update" && changes.length > 0 && (

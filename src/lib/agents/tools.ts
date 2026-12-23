@@ -5,10 +5,18 @@ import { esAgentTools } from "@/i18n/agent-tools";
 import { parseCalendars } from "@/lib/calendar/parse";
 import { toRollEntry } from "@/lib/dice/log";
 import { blocksToMarkdown, type ExportBlock } from "@/lib/export/markdown";
+import { importableFields } from "@/lib/sheets/import/build-file";
+import {
+  IMPORT_LIMITS,
+  newFieldSchema,
+  noteSchema,
+  objectSchema,
+} from "@/lib/sheets/import/format";
 import { fieldDisplay, sheetVariables, type SheetField } from "@/lib/sheets/variables";
 
 // Las herramientas que ve la IA conectada (T10b). Cada una llama a UNA función de la base (`ai_…`), que decide qué se puede leer,
 // y acá solo se escribe su respuesta en Markdown. Nada de lo que hay en este archivo da permisos.
+// Las dos de proponer (T10c) tampoco cambian nada: guardan una propuesta que la persona aprueba en la web.
 
 const t = esAgentTools;
 
@@ -85,6 +93,15 @@ function describeBlock(type: string, content: Item): { type: string; content: It
   return paragraph(text || (type === "panel" ? "" : `[${type}]`));
 }
 
+/** Un párrafo del diario propio lleva al final cómo nombrarlo para proponer un cambio. */
+function withRef(content: Item, ref: unknown): Item {
+  if (typeof ref !== "string") return content;
+  return {
+    ...content,
+    rich: { content: [content.rich, { type: "text", text: ` ${t.paragraphRef(ref)}` }] },
+  };
+}
+
 function blocksText(items: Item[]): string {
   const blocks: ExportBlock[] = [];
   const parents: (string | null)[] = []; // el último bloque de cada nivel
@@ -105,7 +122,7 @@ function blocksText(items: Item[]): string {
     const type = str(item.type);
     parents[depth] = LAYOUT.has(type)
       ? parent
-      : add(parent, describeBlock(type, (item.content ?? {}) as Item));
+      : add(parent, describeBlock(type, withRef((item.content ?? {}) as Item, item.ref)));
   }
   return blocksToMarkdown(blocks).replace(/\n{3,}/g, "\n\n");
 }
@@ -227,13 +244,16 @@ function sheetText(data: unknown): string {
   const { items, next } = slice.parse(data);
   const fields = (Array.isArray(sheet.fields) ? sheet.fields : []) as SheetField[];
   const variables = sheetVariables(fields, (sheet.locked as string[] | undefined) ?? []);
+  const writable = new Set(importableFields(fields).map((field) => field.id));
   const modules = list(sheet.modules).map((module) => {
     const lines = fields
       .filter((field) => field.moduleId === module.id)
       .flatMap((field) => {
         const shown = fieldDisplay(field, variables);
         // Nunca la fórmula: puede nombrar un campo que la persona no ve
-        return shown.kind === "value" && shown.text ? [`- ${field.label}: ${shown.text}`] : [];
+        const text = shown.kind === "value" ? shown.text : "";
+        if (!writable.has(field.id)) return text ? [`- ${field.label}: ${text}`] : [];
+        return [`- ${field.label}: ${text || t.blank} ${t.fieldRef(field.key, field.kind)}`];
       });
     return lines.length > 0 && `## ${str(module.label)}\n${lines.join("\n")}`;
   });
@@ -249,6 +269,7 @@ function sheetText(data: unknown): string {
             str(one.category),
             str(one.rarity),
             str(one.text),
+            str(one.ref) && t.itemRef(str(one.ref)),
           ],
           " · ",
         ),
@@ -271,6 +292,60 @@ function sheetText(data: unknown): string {
   );
 }
 
+/** Lo que contestó la base a una propuesta: guardada, o por qué no (para que la IA lo corrija). */
+function proposalText(data: unknown): string | { error: string } {
+  const answer = data as Item;
+  if (typeof answer.id === "string") return t.proposed(Number(answer.pending));
+  const reason = str(answer.error);
+  const lines = list(answer.lines).map(
+    (one) => `- ${str(one.name)}: ${t.lineReasons[str(one.reason)] ?? t.lineReasons.formato}`,
+  );
+  const options = list(answer.options).map((one) =>
+    join([`- ${str(one.title)}`, str(one.playthrough), `(id ${one.id})`], " "),
+  );
+  return {
+    error: join([
+      t.proposalErrors[reason] ?? t.proposalErrors.invalid,
+      str(answer.detail),
+      ...lines,
+      ...options,
+    ]),
+  };
+}
+
+const summary = z.string().trim().min(1).max(500).describe(t.inputs.summary);
+const proposeSheet = z.strictObject({
+  resumen: summary,
+  ficha: z.guid().optional().describe(t.inputs.sheet),
+  valores: z
+    .record(z.string(), z.record(z.string(), z.unknown()))
+    .optional()
+    .describe(t.inputs.values),
+  nuevos: z
+    .array(newFieldSchema)
+    .max(IMPORT_LIMITS.newFields)
+    .optional()
+    .describe(t.inputs.newFields),
+  notas: z.array(noteSchema).max(IMPORT_LIMITS.batchNotes).optional().describe(t.inputs.notes),
+  objetos: z
+    .array(objectSchema)
+    .max(IMPORT_LIMITS.batchObjects)
+    .optional()
+    .describe(t.inputs.objects),
+});
+const proposeJournal = z.strictObject({
+  resumen: summary,
+  capitulo: z.guid().optional().describe(t.inputs.chapter),
+  titulo: z.string().trim().min(1).max(200).optional().describe(t.inputs.title),
+  texto: z.string().max(20_000).optional().describe(t.inputs.body),
+  cambios: z
+    .array(z.strictObject({ parrafo: z.string().max(40), texto: z.string().max(20_000) }))
+    .max(50)
+    .optional()
+    .describe(t.inputs.changes),
+  diario: z.guid().optional().describe(t.inputs.journal),
+});
+
 type Tool = {
   /** La función de la base. Tiene que estar en `ai_allowed_functions()`. */
   rpc: string;
@@ -279,7 +354,10 @@ type Tool = {
   /** Qué acepta: `id`, `text` y `from` con los nombres que usa la IA. */
   input: { id?: "optional" | "required"; text?: true; from?: true };
   args: (input: { id?: string; text?: string; from?: number }) => Record<string, unknown>;
-  render: (data: unknown) => string;
+  /** Las que proponen: su propio esquema, y cómo se manda a la base. */
+  propose?: { schema: z.ZodType; args: (input: never) => Record<string, unknown> };
+  /** El texto para la IA, o qué tiene que corregir. */
+  render: (data: unknown) => string | { error: string };
 };
 
 export const agentTools: Record<string, Tool> = {
@@ -290,9 +368,9 @@ export const agentTools: Record<string, Tool> = {
     args: () => ({}),
     render: (data) => {
       const status = z
-        .object({ world: z.string(), can_propose: z.boolean(), expires_at: z.string() })
+        .object({ world: z.string(), proposes: z.array(z.string()), expires_at: z.string() })
         .parse(data);
-      return t.status(status.world, status.can_propose, status.expires_at.slice(0, 10));
+      return t.status(status.world, status.proposes, status.expires_at.slice(0, 10));
     },
   },
   buscar: {
@@ -367,10 +445,44 @@ export const agentTools: Record<string, Tool> = {
     render: (data) =>
       render(data, (one) => `- ${str(one.at).slice(0, 10)} ${str(one.title)} (id ${one.id})`),
   },
+  proponer_en_mi_ficha: {
+    rpc: "ai_propose_sheet",
+    ...t.tools.proposeSheet,
+    input: {},
+    args: () => ({}),
+    propose: {
+      schema: proposeSheet,
+      args: ({ resumen, ficha, ...data }: z.infer<typeof proposeSheet>) => ({
+        p_summary: resumen,
+        p_data: data,
+        p_sheet_id: ficha ?? null,
+      }),
+    },
+    render: proposalText,
+  },
+  proponer_en_mi_diario: {
+    rpc: "ai_propose_journal",
+    ...t.tools.proposeJournal,
+    input: {},
+    args: () => ({}),
+    propose: {
+      schema: proposeJournal,
+      args: (data: z.infer<typeof proposeJournal>) => ({
+        p_summary: data.resumen,
+        p_text: data.texto ?? null,
+        p_page_id: data.capitulo ?? null,
+        p_title: data.titulo ?? null,
+        p_changes: data.cambios ?? [],
+        p_journal_id: data.diario ?? null,
+      }),
+    },
+    render: proposalText,
+  },
 };
 
 /** El esquema de lo que acepta, como lo pide MCP. */
-export function inputSchema({ input }: Tool) {
+export function inputSchema({ input, propose }: Tool) {
+  if (propose) return z.toJSONSchema(propose.schema, { io: "input" });
   const properties = {
     ...(input.id && { id: { type: "string", description: t.inputs.id } }),
     ...(input.text && { texto: { type: "string", maxLength: 200, description: t.inputs.text } }),
@@ -387,7 +499,14 @@ export function inputSchema({ input }: Tool) {
 
 /** Lo que mandó la IA, revisado. `missing`: un id que no puede existir, que se contesta igual que uno que no existe. */
 export function readInput(tool: Tool, raw: unknown) {
-  const { input } = tool;
+  const { input, propose } = tool;
+  if (propose) {
+    const proposal = propose.schema.safeParse(raw ?? {});
+    // Dónde está el error (los nombres los eligió la IA), para que lo corrija
+    return proposal.success
+      ? { kind: "ok" as const, args: propose.args(proposal.data as never) }
+      : { kind: "invalid" as const, at: proposal.error.issues.map((one) => one.path.join(".")) };
+  }
   const parsed = z
     .strictObject({
       ...(input.id && { id: input.id === "required" ? z.string() : z.string().nullish() }),

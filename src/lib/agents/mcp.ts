@@ -52,7 +52,9 @@ export async function answerMcp(input: unknown, ask: AskDatabase) {
     const request = tool && readInput(tool, params?.arguments);
     if (!tool || request?.kind === "invalid") {
       await check();
-      return failure(id, -32602, tool ? "Invalid arguments" : "Unknown tool");
+      const at = request?.kind === "invalid" && request.at?.filter(Boolean).slice(0, 5).join(", ");
+      const invalid = `Invalid arguments${at ? `: ${at.slice(0, 300)}` : ""}`;
+      return failure(id, -32602, tool ? invalid : "Unknown tool");
     }
     const answer = (text: string, isError = false) =>
       result({ content: [{ type: "text", text }], ...(isError && { isError }) });
@@ -62,7 +64,8 @@ export async function answerMcp(input: unknown, ask: AskDatabase) {
         return answer(t.notFound);
       }
       const data = await ask(tool.rpc, request.args);
-      return answer(data === null ? t.notFound : tool.render(data));
+      const text = data === null ? t.notFound : tool.render(data);
+      return typeof text === "string" ? answer(text) : answer(text.error, true);
     } catch (error) {
       if (error instanceof AgentRefusal && error.reason === "denied") throw error;
       const reason = error instanceof AgentRefusal ? error.reason : "failed";
@@ -80,7 +83,7 @@ export async function answerMcp(input: unknown, ask: AskDatabase) {
         protocolVersion:
           typeof asked === "string" && VERSIONS.includes(asked) ? asked : VERSIONS[0],
         capabilities: { tools: {} },
-        serverInfo: { name: "wiki-rol", title: t.title, version: "1.1.0" },
+        serverInfo: { name: "wiki-rol", title: t.title, version: "1.2.0" },
         instructions: t.instructions,
       });
     }
@@ -93,7 +96,15 @@ export async function answerMcp(input: unknown, ask: AskDatabase) {
           title: tool.title,
           description: tool.description,
           inputSchema: inputSchema(tool),
-          annotations: { readOnlyHint: true, openWorldHint: false },
+          // Proponer guarda algo, pero no cambia ni borra nada de la wiki
+          annotations: tool.propose
+            ? {
+                readOnlyHint: false,
+                destructiveHint: false,
+                idempotentHint: true,
+                openWorldHint: false,
+              }
+            : { readOnlyHint: true, openWorldHint: false },
         })),
       });
     default:
