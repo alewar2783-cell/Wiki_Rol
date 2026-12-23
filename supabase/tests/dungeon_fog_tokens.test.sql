@@ -132,8 +132,8 @@ select is((select count(*)::int from pg_publication_tables
   '(1) ni la niebla ni las fichas viajan por el tiempo real (solo los avisos)');
 select is((select count(*)::int from pg_trigger
            where tgrelid in ('public.dungeon_fog'::regclass, 'public.dungeon_tokens'::regclass)
-             and tgname in ('dungeon_fog_notify_changes', 'dungeon_tokens_notify_changes') and not tgisinternal), 2,
-  '(1) las dos tablas avisan con el mismo disparador que las tablas de estado');
+             and tgfoid = 'public.dungeon_state_notify()'::regprocedure), 6,
+  '(1) las dos tablas avisan con la misma función que las tablas de estado (alta, cambio y baja)');
 
 -- ── (2) El GM escribe y lee ──────────────────────────────────────────────
 select pg_temp.as_gm();
@@ -329,7 +329,7 @@ select pg_temp.as_admin();
 select is((select count(*)::int from public.dungeon_events
            where playthrough_id in (pg_temp.tid(1), pg_temp.tid(2)) and dungeon_id is null), 0,
   '(5) los avisos de esos borrados traen la mazmorra (salen de la propia fila)');
-select ok(pg_temp.n_events_d(pg_temp.tid(2), pg_temp.did(1)) >= 5, '(5) y Los Cuervos recibieron avisos de la niebla y las fichas');
+select is(pg_temp.n_events_d(pg_temp.tid(2), pg_temp.did(1)), 1, '(5) y Los Cuervos siguen con uno solo, el de la casilla que vieron en la sección 2: lo demás no se veía');
 select pg_temp.as_gm();
 select throws_ok($$
   insert into public.dungeon_tokens (world_id, playthrough_id, dungeon_id, floor_id, label, col, "row")
@@ -436,36 +436,35 @@ select throws_ok($$ update public.dungeon_tokens set participation_id = pg_temp.
   '23514', null, '(6) ni se le pone participación a una ficha que no tenía (se borra y se crea otra)');
 
 -- ── (7) Avisos del tiempo real ───────────────────────────────────────────
--- Arena (sin participantes) ya tiene los 2 avisos de la sección 4 (alta y baja de una niebla). Se mide lo que suma cada
--- cambio a partir de ahí: un aviso por alta, cambio y baja, con la mazmorra de la fila.
+-- Arena no ve nada todavía. Avisa solo lo que cambia algo que se ve, con la mazmorra de la fila.
 select pg_temp.as_admin();
 create temp table pg_temp_base as
   select pg_temp.n_events(pg_temp.tid(3)) as total, pg_temp.n_events_d(pg_temp.tid(3), pg_temp.did(1)) as d1,
          pg_temp.n_events_d(pg_temp.tid(3), pg_temp.did(2)) as d2;
-select is((select total from pg_temp_base), 2, '(7) Arena arranca con los 2 avisos de la sección 4 (y ninguno de la mazmorra 2)');
+select is((select total from pg_temp_base), 0, '(7) Arena arranca sin avisos: la niebla de la sección 4 no mostraba nada');
 select pg_temp.as_gm();
 insert into public.dungeon_fog (playthrough_id, floor_id, world_id, dungeon_id, cols, rows, cells)
   values (pg_temp.tid(3), pg_temp.fid(1), 'a0000000-0000-0000-0000-000000000000', pg_temp.did(1), 10, 8, pg_temp.cells(''));
 select pg_temp.as_admin();
-select is(pg_temp.n_events_d(pg_temp.tid(3), pg_temp.did(1)) - (select d1 from pg_temp_base), 1, '(7) pintar por primera vez avisa con la mazmorra del piso');
+select is(pg_temp.n_events_d(pg_temp.tid(3), pg_temp.did(1)) - (select d1 from pg_temp_base), 0, '(7) una niebla que no muestra nada no avisa');
 select pg_temp.as_gm();
 update public.dungeon_fog set cells = pg_temp.cells('12') where playthrough_id = pg_temp.tid(3);
 select pg_temp.as_admin();
-select is(pg_temp.n_events_d(pg_temp.tid(3), pg_temp.did(1)) - (select d1 from pg_temp_base), 2, '(7) cada cambio de la niebla avisa');
+select is(pg_temp.n_events_d(pg_temp.tid(3), pg_temp.did(1)) - (select d1 from pg_temp_base), 1, '(7) mostrar una casilla avisa con la mazmorra del piso');
 select pg_temp.as_gm();
 insert into public.dungeon_tokens (id, world_id, playthrough_id, dungeon_id, floor_id, label, col, "row")
   values (pg_temp.kid(71), 'a0000000-0000-0000-0000-000000000000', pg_temp.tid(3), pg_temp.did(2), pg_temp.fid(9), 'Aviso', 1, 1);
 select pg_temp.as_admin();
-select is(pg_temp.n_events_d(pg_temp.tid(3), pg_temp.did(2)), 1, '(7) poner una ficha avisa con la mazmorra de su piso');
+select is(pg_temp.n_events_d(pg_temp.tid(3), pg_temp.did(2)), 0, '(7) poner una ficha donde nadie ve no avisa');
 select pg_temp.as_gm();
 update public.dungeon_tokens set col = 2 where id = pg_temp.kid(71);
 select pg_temp.as_admin();
-select is(pg_temp.n_events_d(pg_temp.tid(3), pg_temp.did(2)), 2, '(7) mover una ficha avisa');
+select is(pg_temp.n_events_d(pg_temp.tid(3), pg_temp.did(2)), 0, '(7) ni moverla');
 select pg_temp.as_gm();
 delete from public.dungeon_tokens where id = pg_temp.kid(71);
 delete from public.dungeon_fog where playthrough_id = pg_temp.tid(3);
 select pg_temp.as_admin();
-select is(pg_temp.n_events(pg_temp.tid(3)) - (select total from pg_temp_base), 6, '(7) quitar la ficha y borrar la niebla también avisan (total 6)');
+select is(pg_temp.n_events(pg_temp.tid(3)) - (select total from pg_temp_base), 2, '(7) quitar esa ficha tampoco; borrar la niebla que mostraba algo sí (total 2)');
 select is((select array_agg(column_name::text order by column_name)
            from information_schema.columns where table_schema = 'public' and table_name = 'dungeon_events'),
   array['created_at', 'dungeon_id', 'id', 'playthrough_id', 'world_id'],
@@ -612,8 +611,8 @@ create temp table pg_temp_ev as select coalesce(max(id), 0) as m from public.dun
 delete from public.dungeon_floors where id = pg_temp.fid(2);
 select is(pg_temp.n_fog_floor(pg_temp.fid(2)) || '/' || pg_temp.n_tokens_floor(pg_temp.fid(2)), '0/0',
   '(10) borrar un piso borra su niebla y sus fichas');
-select ok((select count(*) from public.dungeon_events where id > (select m from pg_temp_ev) and dungeon_id = pg_temp.did(1)) >= 3,
-  '(10) las bajas por cascada avisan igual (sin romper aunque el piso ya no exista)');
+select ok((select count(*) from public.dungeon_events where id > (select m from pg_temp_ev) and playthrough_id = pg_temp.tid(2) and dungeon_id = pg_temp.did(1)) = 1,
+  '(10) borrar un piso que se veía avisa una vez (sin romper aunque el piso ya no exista)');
 
 -- partida: se va todo lo suyo
 select is((select count(*)::int from public.dungeon_fog where playthrough_id = pg_temp.tid(2))

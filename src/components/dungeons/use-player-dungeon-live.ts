@@ -14,9 +14,9 @@ import type { PlayerDungeon } from "@/lib/dungeons/player-types";
 import { getRealtimeClient } from "@/lib/supabase-browser";
 import { fetchPlayerDungeon } from "@/server/actions/dungeon-player";
 
-// La vista de jugadores en tiempo real (mazmorras, etapa 3). El aviso (`dungeon_events`, un INSERT por cada cambio del
-// GM) no trae datos: ante cada uno se vuelve a pedir la vista al servidor, que da solo lo que la partida puede ver.
-// Los avisos seguidos se juntan en una sola lectura («Revelar piso» manda uno por sala). Si el grupo cambia de piso, la
+// La vista de jugadores en tiempo real (mazmorras, etapa 3). El aviso (`dungeon_events`, un INSERT cuando
+// cambia algo que los jugadores ven) no trae datos: ante cada uno se vuelve a pedir la vista al servidor, que da solo lo
+// que la partida puede ver. Los avisos seguidos se juntan en una sola lectura. Si el grupo cambia de piso, la
 // pantalla lo sigue; el piso que alguien eligió a mano se queda hasta el próximo cambio del grupo.
 // También se vuelve a pedir al recuperar el foco y al reconectar. Si la lectura falla se CONSERVA lo que se veía y
 // `stale` pasa a `true` (la pantalla avisa «Sin conexión, mostrando lo último»). Mismo patrón que `useFogLive`.

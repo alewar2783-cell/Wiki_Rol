@@ -330,10 +330,10 @@ select throws_ok($$
 $$, '23514', null, '(4) ni el mundo cambia');
 
 -- ── (5) Avisos del tiempo real ───────────────────────────────────────────
--- Los Lobos: hasta aquí hubo 4 altas, 4 cambios, 1 alta de sala (visitada) y 2 altas de grupo/mazmorra... se mira lo
--- que importa: cada aviso trae la mazmorra correcta y la partida.
+-- Solo avisa lo que cambia algo que los jugadores ven (se prueba a fondo en dungeon_quiet_events). Aquí se mira que cada
+-- aviso traiga la mazmorra correcta y la partida.
 select pg_temp.as_admin();
-select ok(pg_temp.n_events(pg_temp.tid(1)) >= 9, '(5) cada alta y cada cambio de estado creó un aviso en Los Lobos');
+select ok(pg_temp.n_events(pg_temp.tid(1)) >= 2, '(5) los cambios que se ven crearon avisos en Los Lobos');
 select is(pg_temp.n_events_d(pg_temp.tid(1), pg_temp.did(1)) + pg_temp.n_events_d(pg_temp.tid(1), pg_temp.did(2)),
   pg_temp.n_events(pg_temp.tid(1)),
   '(5) todos los avisos de Los Lobos traen la mazmorra (de sala, puerta, pin y grupo), derivada del estado');
@@ -345,7 +345,7 @@ select is((select count(*)::int from information_schema.table_constraints
            where table_schema = 'public' and table_name = 'dungeon_events' and constraint_type = 'FOREIGN KEY'), 0,
   '(5) dungeon_events no tiene claves foráneas (la cascada no puede fallar por un aviso)');
 
--- un aviso por cambio, con la mazmorra que corresponde (partida Arena, sin avisos previos)
+-- un aviso por cambio visible, con la mazmorra que corresponde (partida Arena, sin avisos previos)
 select is(pg_temp.n_events(pg_temp.tid(3)), 0, '(5) Arena arranca sin avisos');
 select pg_temp.as_gm();
 insert into public.dungeon_room_states (playthrough_id, room_id, world_id, revealed)
@@ -356,21 +356,21 @@ select pg_temp.as_gm();
 insert into public.dungeon_door_states (playthrough_id, door_id, world_id, state)
   values (pg_temp.tid(3), pg_temp.oid(1), 'a0000000-0000-0000-0000-000000000000', 'open');
 select pg_temp.as_admin();
-select is(pg_temp.n_events_d(pg_temp.tid(3), pg_temp.did(1)), 1, '(5) una puerta avisa con la mazmorra de su piso');
+select is(pg_temp.n_events_d(pg_temp.tid(3), pg_temp.did(1)), 0, '(5) una puerta de una mazmorra oculta no avisa');
 select pg_temp.as_gm();
 insert into public.dungeon_pin_states (playthrough_id, pin_id, world_id, resolved)
   values (pg_temp.tid(3), pg_temp.pid(2), 'a0000000-0000-0000-0000-000000000000', true);
 select pg_temp.as_admin();
-select is(pg_temp.n_events_d(pg_temp.tid(3), pg_temp.did(1)), 2, '(5) un pin avisa con la mazmorra de su sala y su piso');
+select is(pg_temp.n_events_d(pg_temp.tid(3), pg_temp.did(1)), 0, '(5) ni un pin');
 select pg_temp.as_gm();
 insert into public.dungeon_parties (playthrough_id, dungeon_id, world_id)
   values (pg_temp.tid(3), pg_temp.did(2), 'a0000000-0000-0000-0000-000000000000');
 select pg_temp.as_admin();
-select is(pg_temp.n_events_d(pg_temp.tid(3), pg_temp.did(2)), 2, '(5) el grupo avisa con su propia mazmorra');
+select is(pg_temp.n_events_d(pg_temp.tid(3), pg_temp.did(2)), 1, '(5) ni el grupo mientras no está en una sala');
 select pg_temp.as_gm();
 delete from public.dungeon_door_states where playthrough_id = pg_temp.tid(3);
 select pg_temp.as_admin();
-select is(pg_temp.n_events(pg_temp.tid(3)), 5, '(5) borrar un estado también avisa (total: 4 altas y 1 baja)');
+select is(pg_temp.n_events(pg_temp.tid(3)), 1, '(5) ni borrar un estado que no se veía (total: 1)');
 
 -- quién lee los avisos: Ana los de Los Lobos; Bruno no; el GM todos
 select pg_temp.as_ana();
@@ -387,7 +387,7 @@ select throws_ok($$
 $$, '42501', null, '(5) nadie escribe un aviso directamente');
 select throws_ok($$delete from public.dungeon_events$$, '42501', null, '(5) ni los borra');
 select pg_temp.as_gm();
-select ok(pg_temp.n_events(pg_temp.tid(1)) > 0 and pg_temp.n_events(pg_temp.tid(3)) = 5, '(5) el GM lee los avisos de todas las partidas');
+select ok(pg_temp.n_events(pg_temp.tid(1)) > 0 and pg_temp.n_events(pg_temp.tid(3)) = 1, '(5) el GM lee los avisos de todas las partidas');
 select pg_temp.as_carla();
 select is((select count(*)::int from public.dungeon_events where world_id = 'a0000000-0000-0000-0000-000000000000'), 0,
   '(5) el GM de otro mundo no lee los avisos de Eldoria');
@@ -403,12 +403,13 @@ select is((select count(*)::int from pg_publication_tables
                                'dungeon_pins', 'dungeon_rooms')), 0,
   '(5) y ninguna tabla de estado ni de mazmorra lo está');
 
--- los avisos de más de una hora se borran en el siguiente cambio
+-- los avisos de más de una hora se borran en el siguiente cambio que avisa
 update public.dungeon_events set created_at = now() - interval '2 hours' where playthrough_id = pg_temp.tid(3);
 select pg_temp.as_gm();
-update public.dungeon_pin_states set resolved = false where playthrough_id = pg_temp.tid(3);
+update public.dungeon_room_states set revealed = false where playthrough_id = pg_temp.tid(3);
 select pg_temp.as_admin();
-select is(pg_temp.n_events(pg_temp.tid(3)), 1, '(5) los avisos de más de una hora se barrieron; queda el del cambio nuevo');
+select is((select array_agg(created_at > now() - interval '1 hour') from public.dungeon_events where playthrough_id = pg_temp.tid(3)),
+  array[true], '(5) los avisos de más de una hora se barrieron; queda el del cambio nuevo');
 
 -- ── (6) Cascadas ─────────────────────────────────────────────────────────
 -- fixtures: sala 4 (6,0) con puerta 2 hacia la sala 2, pines 3 (en la sala 2) y 4 (en la sala 4); estado de Los Cuervos
@@ -445,8 +446,8 @@ select is((select count(*)::int from public.dungeon_parties where playthrough_id
   '(6) pero el grupo que estaba en la sala sigue en la mazmorra...');
 select is((select room_id from public.dungeon_parties where playthrough_id = pg_temp.tid(2)), null,
   '(6) ...sin sala marcada (on delete set null)');
-select ok((select count(*) from public.dungeon_events where id > (select m from pg_temp_ev) and playthrough_id = pg_temp.tid(2)) >= 2,
-  '(6) las bajas por cascada avisan igual (sin romper aunque la sala ya no exista)');
+select ok((select count(*) from public.dungeon_events where id > (select m from pg_temp_ev) and playthrough_id = pg_temp.tid(2) and dungeon_id = pg_temp.did(1)) = 1,
+  '(6) borrar una sala que se veía avisa una vez, con su mazmorra (aunque la sala ya no exista)');
 
 delete from public.playthroughs where id = pg_temp.tid(3);
 select is((select count(*)::int from public.dungeon_room_states where playthrough_id = pg_temp.tid(3))

@@ -92,6 +92,7 @@ describe("tablas de exportación", () => {
         "notifications",
         "map_fog_events",
         "dungeon_events",
+        "dungeon_player_marks",
         "roll_events",
         "live_combat_views",
         "live_combat_inputs",
