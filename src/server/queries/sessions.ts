@@ -198,6 +198,8 @@ export type AuditEntry = {
   at: string;
   actor: string | null;
   via: string;
+  /** Hecho por una IA: el nombre de la conexión (T10c). */
+  agent: string | null;
   table: string;
   op: string;
   pageId: string | null;
@@ -232,6 +234,7 @@ export async function getAuditLog(
       at: row.at,
       actor: row.actor_name,
       via: row.via,
+      agent: row.agent_name,
       table: row.table_name,
       op: row.op,
       pageId: row.page_id,

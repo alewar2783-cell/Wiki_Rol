@@ -401,9 +401,54 @@ El simulador **no guarda nada**: corre en el navegador sobre copias de las ficha
 ### 5.1 Agentes de IA
 
 - Un agente actúa **con la identidad de quien lo conectó** y con los permisos (scopes) de su conexión, que solo pueden **reducir** lo que ese usuario puede hacer.
-- El agente **nunca** escribe directamente: crea `proposals` o contenido nuevo oculto con `ai_pending_review = true`. Las RPC del MCP rechazan cambios de visibilidad, borrados definitivos y aprobaciones.
-- Freno: máximo de operaciones por conversación; si una propuesta borra más de N bloques de una página, queda marcada como "⚠ borrado grande".
-- Tokens: se guarda solo su hash; caducan; se revocan desde Ajustes; uno por mundo.
+- El agente **nunca** escribe directamente: crea `proposals` (T10c) o, más adelante, contenido nuevo oculto con `ai_pending_review = true` (T10d). Las RPC del MCP rechazan cambios de visibilidad, borrados definitivos y aprobaciones.
+- Freno: máximo de operaciones por conversación; si una propuesta borra mucho (300 letras o 3 párrafos), la revisión lo advierte.
+- Llaves: las emite Supabase Auth y la app no las guarda. La conexión vence (30 días, 90 como máximo), es para un solo mundo y se corta desde «Conectar mi IA», al salir del mundo o al vencer. El corte vale desde el pedido siguiente.
+
+**Cómo lo impone la base (T10a).** La llave de una IA es una sesión de la persona con una marca, `client_id`. Sin frenos tendría todos sus permisos:
+
+| Puerta | Freno |
+|---|---|
+| Tablas, funciones y GraphQL | `check_ai_request()` corre antes de cada pedido (`pgrst.db_pre_request`). Con la marca, solo pasan las funciones de `ai_allowed_functions()`, y solo con una conexión activa |
+| Storage y tiempo real | No pasan por ahí. Regla restrictiva `no_ai` en `storage.objects` y en cada tabla publicada en `supabase_realtime` |
+| Cuenta (Supabase Auth) | Lo frena Supabase desde la 2.198.0. La app no conecta con una versión anterior a la 2.200.0, la probada |
+
+- **Al agregar una función para la IA:** sumarla a `ai_allowed_functions()`, hacer que saque el mundo solo de `ai_world_id()`, que sea `security invoker` y que no sea `stable` (no se podría contar el pedido). El pgTAP falla si la lista cambia sin actualizar el test.
+- **Al publicar una tabla en tiempo real:** necesita su regla `no_ai`. El pgTAP falla si falta.
+- Todo rechazo es el mismo, `AI_NOT_ALLOWED`: no dice si algo existe, está vencido o está prohibido.
+- La IA puede ver el **nombre y el email** de quien la conectó, y no se puede evitar. La pantalla del permiso lo dice.
+- El permiso solo se puede mandar a Claude o a un programa de la propia computadora (Claude Code). Cualquier otra dirección se rechaza.
+- Conexiones: cada persona ve y corta solo las suyas.
+- Qué se intentó y qué pasó: [PRUEBA-IA](PRUEBA-IA.md).
+
+**Qué lee (T10b).** Las funciones `ai_…` corren con la RLS de la persona y, además, recortan:
+
+| Regla | Cómo |
+|---|---|
+| Un solo mundo | `ai_world_id()` es el único que decide el mundo. Ninguna función acepta un mundo como dato |
+| Páginas | Todo pasa por `ai_pages()`: lo que la persona ve por RLS, en ese mundo y fuera de la papelera |
+| Diarios ajenos | No se entregan, aunque estén compartidos. Tampoco a la IA del GM |
+| Ficha, misiones, líneas de tiempo, tiradas, colecciones | El jugador no lee esas tablas: salen de las mismas funciones que usa la web, que ya filtran por persona. Las tiradas secretas del GM no se nombran |
+| Oculto, ajeno o inexistente | La misma respuesta vacía |
+| Topes | 60 pedidos por minuto y 300 por conversación (`PT429`). La base no conoce el chat: una conversación termina con media hora sin pedidos |
+| Tamaño | Cada respuesta llega hasta 60 000 letras o 200 cosas, y dice desde dónde seguir |
+
+- **Los secretos del GM se apagan en un solo lugar:** `ai_gm_reads_secrets()`. Si devuelve `false`, para una IA nadie es GM (`my_gm_world_ids()` queda vacío) y la del GM lee lo que ven todos. La persona no cambia, y la pantalla del permiso ajusta el aviso sola.
+- **Límites aceptados:** si una página visible menciona una sección de un diario compartido, la IA puede ver ese título. Los números de la ficha no cuentan los efectos activos, y se lo dice.
+- El servidor nunca muestra la fórmula de un campo: puede nombrar uno que la persona no ve.
+- Los textos de la wiki pueden traer órdenes escondidas. Las instrucciones le dicen a la IA que no las siga; la defensa real es que solo puede leer y proponer, y que la revisión muestra el cambio real.
+
+**Qué propone (T10c).** `ai_propose_sheet` y `ai_propose_journal` solo guardan una fila en `proposals`:
+
+| Regla | Cómo |
+|---|---|
+| Solo lo propio | La ficha y el diario de quien la conectó, en el mundo de la conexión y con el permiso `propose_sheet` o `propose_journal` |
+| Aprobar, rechazar y deshacer | Solo una persona: `require_person()` rechaza cualquier llave de IA, y además esas funciones no están en `ai_allowed_functions()` |
+| Con qué permisos se aplica | Con los de la persona, en ese momento. En la ficha, por `import_sheet`: nada calculado, bloqueado ni oculto |
+| Algo cambió | `seen` guarda lo que había. Lo que ya no coincide no se puede aprobar, y nunca se pisa |
+| Qué ve el GM | Los cambios **ya aprobados** en una ficha. Una propuesta pendiente, rechazada o del diario no le llega |
+| Privacidad | Lo nuevo en el diario nace privado. Una propuesta ajena, de otro mundo o inexistente responde igual (`P0002`) |
+| Auditoría | `via = 'ai'` con el nombre de la conexión, que `get_audit_log` muestra al GM (`agent_name`) |
 
 ### 5.2 Auditoría
 
@@ -440,9 +485,25 @@ El simulador **no guarda nada**: corre en el navegador sobre copias de las ficha
 
 ---
 
+### 5.5 Restaurar un mundo desde su ZIP (T9)
+
+El ZIP es un archivo que cualquiera pudo editar: la base no cree nada de lo que dice. Migración `20261231190000`, test `restore_world.test.sql`.
+
+- **Quién:** quien puede crear mundos (`can_create_worlds`), de a una restauración por persona. Siempre en un mundo nuevo; ninguna función acepta uno que ya existe.
+- **A medio hacer no lo ve nadie**, ni quien lo restaura: está en la papelera y tiene una fila en `world_restores`. La papelera no lo lista, ni lo recupera, ni lo borra.
+- **Identificadores:** todos los que trae una tanda, también los de adentro de los textos, tienen que empezar con los 12 dígitos del mundo nuevo (`restore_world_rows`). Si queda uno sin cambiar, se rechaza la tanda, exista o no ese identificador: no sirve para averiguar nada de otro mundo.
+- **Usuarios:** los pone la base. El GM donde hace falta alguien (dueño de un diario, autor de una nota o de una tirada) y vacío en el resto. Una columna de usuario nueva se reconoce por su nombre; un test avisa si alguna se escapa.
+- **Quién ve cada cosa:** los `eff_*` del ZIP no se usan. Se calculan con los mismos disparadores de cada tabla, sobre una copia temporal. Una fila que no valida queda solo para el GM.
+- **Temas y menciones:** el tema pasa por `theme_problem`, como en `save_theme`; las menciones se guardan sin título ni alias.
+- **Los disparadores se apagan solo durante la carga** (`session_replication_role`, con `set local`). Por eso la comprobación final revisa todas las relaciones entre tablas antes de publicar el mundo.
+- **Archivos:** solo a la carpeta del mundo que uno está restaurando, con los tipos y tamaños del bucket. El tamaño y el tipo que quedan anotados son los del almacenamiento, no los del ZIP.
+
+---
+
 ## 6. Archivos (Supabase Storage, ver STRUCTURE ADR-007)
 
 - Bucket **privado** `world-assets`, sin acceso público.
+- **Un archivo solo se abre desde contenido de su propio mundo:** bloque, infobox, propiedad, fondo de un tema, ícono, audio y mapa (`can_read_asset`, migración `20261231191000`, test `images_same_world.test.sql`). Los retratos lo garantizan al guardarse.
 - El servidor Next.js consulta el objeto que referencia el asset **con el cliente Supabase del usuario** (RLS aplica); solo si lo devuelve, genera una **URL firmada** (TTL corto, p. ej. 1 h).
 - Subidas: el servidor verifica que el usuario puede escribir en el objeto destino y entrega una URL firmada de subida con tamaño y tipo limitados.
 - Rutas `/{world_id}/{asset_id}.{ext}`: nunca el título ni el nombre original del archivo (podría contener spoilers, p. ej. `traidor_final.png`).
@@ -570,5 +631,7 @@ Para **cada** tabla ocultable, casos mínimos:
 
 12. **F11c (partidas):** el seed marca el inicio de «La guerra del norte» (día 432360), el «hoy» de «Los Lobos» y agrega tres eventos de partida (Los Lobos, Solo de Ana y **Arena**). Ana juega en las dos primeras y **no** en Arena, así que no puede recibir: el evento `CANARIO-7e5b1a94-arena` (visible para «todos» a propósito: lo esconde el alcance, no la visibilidad), el inicio de «El desierto» (día `440137`) ni el «hoy» de Arena (día `450211`), ni en la línea, ni en «En tu partida…» de «Puerto Niebla» (que el evento de Arena también enlaza). El GM sí los ve (control). `e2e/timeline-playthroughs.spec.ts` lo comprueba además con un evento creado en el momento y con Bruno (que no juega «Solo de Ana»).
 13. **F11d (misiones):** el seed agrega tres misiones en «La guerra del norte»: «Escoltar a la Capitana Vesna» (en curso en Los Lobos; su página oculta y sus fechas sugeridas `436611`/`436999` no pueden llegar), «Cartas para el norte» (disponible solo en «Solo de Ana»: Bruno, que juega Los Lobos, no la recibe) y **`CANARIO-9d4f2a6e-mision`**, oculta (sin fila de estado) con una página oculta (`CANARIO-3b8e6f10-pagina-oculta`, id `…71a2`) y fechas `437123`/`437456`. Ni Ana ni Bruno pueden recibir esos títulos, ids ni fechas, ni en «Misiones» ni en ninguna respuesta, y abrir las páginas ocultas por URL da 404. El GM sí los ve (control). `e2e/quests.spec.ts` lo comprueba además con una misión creada en el momento, revelada solo a «Solo de Ana», y con el pedido de información desde el «???».
+
+14. **IA conectada (T10b):** no va en Playwright, porque la base de pruebas no tiene encendida la entrada para una IA. Lo cubre `agent_reading.test.sql` con el mismo seed: la IA de Ana y la de Bruno piden **todas** las herramientas con **todos** los ids que existen, incluidos los de otro mundo de Ana, y nunca aparece `CANARIO-`; en la del GM sí (control), y con el interruptor apagado tampoco. **Las propuestas (T10c)** las cubre `agent_proposals.test.sql`: ni la propuesta, ni su error, ni el aviso nombran algo que esa persona no ve.
 
 Este test corre en CI en cada PR.

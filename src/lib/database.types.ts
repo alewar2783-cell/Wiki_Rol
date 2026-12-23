@@ -23,7 +23,27 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "anchors": {
+            "agent_connections": {
+                  Row: {
+                    "client_id": string,"conversation_requests": number,"created_at": string,"expires_at": string,"id": string,"last_used_at": string | null,"minute_requests": number,"minute_started_at": string | null,"name": string,"revoked_at": string | null,"scopes": (string)[],"user_id": string,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "client_id": string,"conversation_requests"?: number,"created_at"?: string,"expires_at": string,"id"?: string,"last_used_at"?: string | null,"minute_requests"?: number,"minute_started_at"?: string | null,"name": string,"revoked_at"?: string | null,"scopes": (string)[],"user_id": string,"world_id": string
+                  }
+                  Update: {
+                    "client_id"?: string,"conversation_requests"?: number,"created_at"?: string,"expires_at"?: string,"id"?: string,"last_used_at"?: string | null,"minute_requests"?: number,"minute_started_at"?: string | null,"name"?: string,"revoked_at"?: string | null,"scopes"?: (string)[],"user_id"?: string,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "agent_connections_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"anchors": {
                   Row: {
                     "container_page_id": string,"created_at": string,"created_by": string | null,"eff_owner_user_id": string | null,"eff_visibility": Database["public"]['Enums']["visibility_level"],"eff_visible_to": (string)[],"id": string,"position": string,"target_board_id": string | null,"target_dungeon_id": string | null,"target_map_id": string | null,"target_page_id": string | null,"visibility": Database["public"]['Enums']["visibility_level"] | null,"visible_to": (string)[],"world_id": string
                   }
@@ -1739,14 +1759,14 @@ isOneToOne: false
                   ]
                 },"notifications": {
                   Row: {
-                    "created_at": string,"id": string,"kind": string,"note_id": string | null,"page_id": string | null,"read_at": string | null,"request_id": string | null,"user_id": string,"world_id": string
+                    "created_at": string,"id": string,"kind": string,"note_id": string | null,"page_id": string | null,"proposal_id": string | null,"read_at": string | null,"request_id": string | null,"user_id": string,"world_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"kind": string,"note_id"?: string | null,"page_id"?: string | null,"read_at"?: string | null,"request_id"?: string | null,"user_id": string,"world_id": string
+                    "created_at"?: string,"id"?: string,"kind": string,"note_id"?: string | null,"page_id"?: string | null,"proposal_id"?: string | null,"read_at"?: string | null,"request_id"?: string | null,"user_id": string,"world_id": string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"kind"?: string,"note_id"?: string | null,"page_id"?: string | null,"read_at"?: string | null,"request_id"?: string | null,"user_id"?: string,"world_id"?: string
+                    "created_at"?: string,"id"?: string,"kind"?: string,"note_id"?: string | null,"page_id"?: string | null,"proposal_id"?: string | null,"read_at"?: string | null,"request_id"?: string | null,"user_id"?: string,"world_id"?: string
                   }
                   Relationships: [
                     {
@@ -1760,6 +1780,12 @@ isOneToOne: false
       columns: ["page_id"]
 isOneToOne: false
       referencedRelation: "pages"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notifications_proposal_id_fkey"
+      columns: ["proposal_id"]
+isOneToOne: false
+      referencedRelation: "proposals"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "notifications_request_id_fkey"
@@ -2289,6 +2315,68 @@ isOneToOne: false
       referencedColumns: ["id","world_id"]
     },{
       foreignKeyName: "property_definitions_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"proposals": {
+                  Row: {
+                    "agent_connection_id": string | null,"applied_batch_id": string | null,"author_user_id": string,"connection_name": string,"created_at": string,"gm_verified_at": string | null,"gm_verified_by": string | null,"id": string,"ops": NonNullable<Json>,"page_id": string | null,"participation_id": string | null,"reviewed_at": string | null,"seen": NonNullable<Json>,"sheet_id": string | null,"status": Database["public"]['Enums']["request_status"],"summary": string,"target": string,"world_id": string,"proposal_reachable": boolean | null
+                  }
+                  ComputedFields: "proposal_reachable"
+                  Insert: {
+                    "agent_connection_id"?: string | null,"applied_batch_id"?: string | null,"author_user_id": string,"connection_name": string,"created_at"?: string,"gm_verified_at"?: string | null,"gm_verified_by"?: string | null,"id"?: string,"ops": NonNullable<Json>,"page_id"?: string | null,"participation_id"?: string | null,"reviewed_at"?: string | null,"seen"?: NonNullable<Json>,"sheet_id"?: string | null,"status"?: Database["public"]['Enums']["request_status"],"summary": string,"target": string,"world_id": string
+                  }
+                  Update: {
+                    "agent_connection_id"?: string | null,"applied_batch_id"?: string | null,"author_user_id"?: string,"connection_name"?: string,"created_at"?: string,"gm_verified_at"?: string | null,"gm_verified_by"?: string | null,"id"?: string,"ops"?: NonNullable<Json>,"page_id"?: string | null,"participation_id"?: string | null,"reviewed_at"?: string | null,"seen"?: NonNullable<Json>,"sheet_id"?: string | null,"status"?: Database["public"]['Enums']["request_status"],"summary"?: string,"target"?: string,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "proposals_agent_connection_id_fkey"
+      columns: ["agent_connection_id"]
+isOneToOne: false
+      referencedRelation: "agent_connections"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "proposals_applied_batch_id_fkey"
+      columns: ["applied_batch_id"]
+isOneToOne: false
+      referencedRelation: "change_batches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "proposals_author_user_id_fkey"
+      columns: ["author_user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "proposals_gm_verified_by_fkey"
+      columns: ["gm_verified_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "proposals_page_id_fkey"
+      columns: ["page_id"]
+isOneToOne: false
+      referencedRelation: "pages"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "proposals_participation_id_fkey"
+      columns: ["participation_id"]
+isOneToOne: false
+      referencedRelation: "participations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "proposals_sheet_id_fkey"
+      columns: ["sheet_id"]
+isOneToOne: false
+      referencedRelation: "character_sheets"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "proposals_world_id_fkey"
       columns: ["world_id"]
 isOneToOne: false
       referencedRelation: "worlds"
@@ -3192,6 +3280,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"world_restores": {
+                  Row: {
+                    "created_at": string,"expected": NonNullable<Json>,"loaded": NonNullable<Json>,"report": NonNullable<Json>,"source": string,"step": number,"updated_at": string,"user_id": string,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"expected": NonNullable<Json>,"loaded"?: NonNullable<Json>,"report"?: NonNullable<Json>,"source": string,"step"?: number,"updated_at"?: string,"user_id": string,"world_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"expected"?: NonNullable<Json>,"loaded"?: NonNullable<Json>,"report"?: NonNullable<Json>,"source"?: string,"step"?: number,"updated_at"?: string,"user_id"?: string,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "world_restores_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "world_restores_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: true
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"worlds": {
                   Row: {
                     "ability_use_policy": string,"combat_stat_map": NonNullable<Json>,"combat_system": string,"created_at": string,"default_sheet_template_id": string | null,"deleted_at": string | null,"description": string | null,"effect_recipe": NonNullable<Json>,"id": string,"journals_folder_id": string | null,"mini_models_folder_id": string | null,"name": string,"notify_reveals": boolean,"owner_id": string,"settings": NonNullable<Json>,"slug": string,"updated_at": string
@@ -3266,6 +3380,105 @@ isOneToOne: false
 "advance_sheet_round":
 { Args: { "p_sheet_id": string }; Returns: Json
                            },
+"advance_world_restore":
+{ Args: { "p_world_id": string }; Returns: Json
+                           },
+"ai_allowed_functions":
+{ Args: Record<PropertyKey, never>; Returns: (string)[]
+                           },
+"ai_collections":
+{ Args: { "p_collection_id"?: string,"p_from"?: number }; Returns: Json
+                           },
+"ai_connection":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "client_id": string,
+"conversation_requests": number,
+"created_at": string,
+"expires_at": string,
+"id": string,
+"last_used_at": string | null,
+"minute_requests": number,
+"minute_started_at": string | null,
+"name": string,
+"revoked_at": string | null,
+"scopes": (string)[],
+"user_id": string,
+"world_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "agent_connections"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"ai_connection_status":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"ai_gm_reads_secrets":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"ai_list_pages":
+{ Args: { "p_folder_id"?: string,"p_from"?: number }; Returns: Json
+                           },
+"ai_my_journal":
+{ Args: { "p_from"?: number }; Returns: Json
+                           },
+"ai_my_sheet":
+{ Args: { "p_from"?: number,"p_sheet_id"?: string }; Returns: Json
+                           },
+"ai_page_ref":
+{ Args: { "p_page": Json,"p_titles": Json }; Returns: Json
+                           },
+"ai_page_titles":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"ai_pages":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "collection_id": string,"created_at": string,"id": string,"journal_participation_id": string,"kind": Database["public"]['Enums']["page_kind"],"page_position": string,"parent_id": string,"title": string
+            }[]
+                           },
+"ai_paragraph_ref":
+{ Args: { "p_block_id": string,"p_type": string }; Returns: string
+                           },
+"ai_property_value":
+{ Args: { "p_config": Json,"p_type": string,"p_value": Json }; Returns: Json
+                           },
+"ai_propose_journal":
+{ Args: { "p_changes"?: Json,"p_journal_id"?: string,"p_page_id"?: string,"p_summary": string,"p_text"?: string,"p_title"?: string }; Returns: Json
+                           },
+"ai_propose_sheet":
+{ Args: { "p_data": Json,"p_sheet_id"?: string,"p_summary": string }; Returns: Json
+                           },
+"ai_quests":
+{ Args: { "p_from"?: number }; Returns: Json
+                           },
+"ai_read_page":
+{ Args: { "p_from"?: number,"p_page_id": string }; Returns: Json
+                           },
+"ai_rolls":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"ai_save_proposal":
+{ Args: { "p_conn": Omit<Database["public"]['Tables']["agent_connections"]['Row'], Database["public"]['Tables']["agent_connections"]['ComputedFields']>,"p_notice_page_id": string,"p_ops": Json,"p_page_id": string,"p_participation_id": string,"p_seen": Json,"p_sheet_id": string,"p_summary": string,"p_target": string }; Returns: Json
+                           },
+"ai_search":
+{ Args: { "p_query": string }; Returns: Json
+                           },
+"ai_sheet_changes":
+{ Args: { "p_world_id": string }; Returns: Json
+                           },
+"ai_slice":
+{ Args: { "p_from": number,"p_items": Json }; Returns: Json
+                           },
+"ai_timelines":
+{ Args: { "p_from"?: number,"p_timeline_id"?: string }; Returns: Json
+                           },
+"ai_world_id":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"app_schema_version":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
 "apply_block_ops":
 { Args: { "p_ops": Json,"p_page_id": string }; Returns: undefined
                            },
@@ -3277,6 +3490,9 @@ isOneToOne: false
                            },
 "apply_view_as":
 { Args: { "p_participation_id": string,"p_world_id": string }; Returns: undefined
+                           },
+"approve_proposal":
+{ Args: { "p_id": string,"p_picks": (string)[] }; Returns: Database["public"]['Enums']["request_status"]
                            },
 "assert_page_gm":
 { Args: { "p_page_id": string }; Returns: string
@@ -3355,6 +3571,9 @@ isOneToOne: false
 "character_has_player":
 { Args: { "p_character_id": string }; Returns: boolean
                            },
+"check_ai_request":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "clear_roll_log":
 { Args: { "p_all"?: boolean,"p_playthrough_id": string,"p_session_id"?: string,"p_world_id": string }; Returns: number
                            },
@@ -3366,6 +3585,9 @@ isOneToOne: false
                            },
 "combine_visibility":
 { Args: { "p_child_to": (string)[],"p_child_visibility": Database["public"]['Enums']["visibility_level"],"p_parent_owner": string,"p_parent_to": (string)[],"p_parent_visibility": Database["public"]['Enums']["visibility_level"] }; Returns: Record<string, unknown>
+                           },
+"connect_agent":
+{ Args: { "p_client_id": string,"p_days"?: number,"p_name": string,"p_propose"?: boolean,"p_world_id": string }; Returns: string
                            },
 "convert_sheet_currency":
 { Args: { "p_amount": number,"p_from": string,"p_sheet_id": string,"p_to": string }; Returns: Json
@@ -3485,6 +3707,12 @@ isOneToOne: false
 "discard_template_draft":
 { Args: { "p_page_id": string }; Returns: undefined
                            },
+"discard_world_restore":
+{ Args: { "p_world_id": string }; Returns: undefined
+                           },
+"disconnect_agent":
+{ Args: { "p_id": string }; Returns: string
+                           },
 "dismiss_mini_sheet":
 { Args: { "p_sheet_id": string }; Returns: undefined
                            },
@@ -3572,11 +3800,17 @@ isOneToOne: false
 "export_world_count":
 { Args: { "p_table": string,"p_world_id": string }; Returns: number
                            },
+"export_world_from":
+{ Args: { "p_table": string }; Returns: string
+                           },
 "export_world_rows":
 { Args: { "p_limit": number,"p_offset": number,"p_order": (string)[],"p_table": string,"p_world_id": string }; Returns: Json
                            },
 "export_world_table_ok":
 { Args: { "p_table": string }; Returns: boolean
+                           },
+"export_world_via":
+{ Args: { "p_table": string }; Returns: Record<string, unknown>
                            },
 "f_unaccent":
 { Args: { "p_text": string }; Returns: string
@@ -3602,7 +3836,7 @@ isOneToOne: false
                            },
 "get_audit_log":
 { Args: { "p_actor"?: string,"p_before"?: number,"p_limit"?: number,"p_op"?: string,"p_page_id"?: string,"p_playthrough_id"?: string,"p_session_id"?: string,"p_via"?: string,"p_world_id": string }; Returns: {
-              "actor_name": string,"at": string,"id": number,"new_row": Json,"old_row": Json,"op": string,"page_id": string,"page_title": string,"row_id": string,"table_name": string,"via": string
+              "actor_name": string,"agent_name": string,"at": string,"id": number,"new_row": Json,"old_row": Json,"op": string,"page_id": string,"page_title": string,"row_id": string,"table_name": string,"via": string
             }[]
                            },
 "get_board":
@@ -3798,6 +4032,9 @@ isOneToOne: false
 "instantiate_template":
 { Args: { "p_collection_id"?: string,"p_parent_id"?: string,"p_position"?: string,"p_template_id": string,"p_title": string }; Returns: string
                            },
+"is_ai_request":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "is_app_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
@@ -3817,6 +4054,9 @@ isOneToOne: false
 { Args: { "p_name": string }; Returns: boolean
                            },
 "is_my_portrait_path":
+{ Args: { "p_name": string }; Returns: boolean
+                           },
+"is_my_restore_folder":
 { Args: { "p_name": string }; Returns: boolean
                            },
 "is_my_sheet_page":
@@ -4044,6 +4284,11 @@ isOneToOne: false
 "my_active_playthrough_ids":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
                            },
+"my_agent_connections":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "can_propose": boolean,"client_id": string,"created_at": string,"expired": boolean,"expires_at": string,"id": string,"is_gm": boolean,"last_used_at": string,"name": string,"world_name": string
+            }[]
+                           },
 "my_gm_world_ids":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
                            },
@@ -4060,14 +4305,23 @@ isOneToOne: false
 "my_participation_ids":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
                            },
+"my_pending_proposals":
+{ Args: { "p_sheet_id"?: string,"p_world_id": string }; Returns: number
+                           },
 "my_playthrough_ids":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
+                           },
+"my_proposals":
+{ Args: { "p_world_id": string }; Returns: Json
                            },
 "my_unread_notifications":
 { Args: { "p_world_id": string }; Returns: number
                            },
 "my_world_ids":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
+                           },
+"my_world_restore":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "name_key":
 { Args: { "p_text": string }; Returns: string
@@ -4188,6 +4442,9 @@ isOneToOne: false
 "property_value_text":
 { Args: { "p_config": Json,"p_type": Database["public"]['Enums']["property_type"],"p_value": Json }; Returns: string
                            },
+"proposal_reachable":
+{ Args: { "p": Omit<Database["public"]['Tables']["proposals"]['Row'], Database["public"]['Tables']["proposals"]['ComputedFields']> }; Returns: boolean
+                           },
 "pull_roulette":
 { Args: { "p_choice"?: number,"p_participation_id": string }; Returns: undefined
                            },
@@ -4224,6 +4481,9 @@ isOneToOne: false
 "refresh_expansion":
 { Args: { "p_expansion_id": string }; Returns: undefined
                            },
+"reject_proposal":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
 "reject_sheet_item":
 { Args: { "p_item_id": string }; Returns: undefined
                            },
@@ -4253,6 +4513,9 @@ isOneToOne: false
                            },
 "request_from_quest":
 { Args: { "p_evidence_page_ids"?: (string)[],"p_message": string,"p_playthrough_id": string,"p_quest_id": string }; Returns: string
+                           },
+"require_person":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "require_world_gm":
 { Args: { "p_world_id": string }; Returns: undefined
@@ -4312,8 +4575,34 @@ isOneToOne: false
 "restore_sheet_item":
 { Args: { "p_item_id": string }; Returns: undefined
                            },
+"restore_space_used":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "restore_world":
 { Args: { "p_world_id": string }; Returns: undefined
+                           },
+"restore_world_columns":
+{ Args: { "p_table": string }; Returns: {
+              "handling": string,"name": string,"required": boolean
+            }[]
+                           },
+"restore_world_prune":
+{ Args: { "p_world_id": string }; Returns: Json
+                           },
+"restore_world_rows":
+{ Args: { "p_offset": number,"p_rows": Json,"p_table": string,"p_world_id": string }; Returns: number
+                           },
+"restore_world_schema":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"restore_world_tables":
+{ Args: Record<PropertyKey, never>; Returns: string[]
+                           },
+"restore_world_tidy":
+{ Args: { "p_world_id": string }; Returns: number
+                           },
+"restore_world_visibility":
+{ Args: { "p_table": string,"p_world_id": string }; Returns: number
                            },
 "return_sheet_item":
 { Args: { "p_item": Omit<Database["public"]['Tables']["sheet_items"]['Row'], Database["public"]['Tables']["sheet_items"]['ComputedFields']> }; Returns: undefined
@@ -4644,6 +4933,9 @@ isOneToOne: false
 "sheet_import_state":
 { Args: { "p_default": Json,"p_new": Json,"p_old": Json }; Returns: string
                            },
+"sheet_import_undo":
+{ Args: { "p_import_id": string,"p_sheet": Omit<Database["public"]['Tables']["character_sheets"]['Row'], Database["public"]['Tables']["character_sheets"]['ComputedFields']> }; Returns: Json
+                           },
 "sheet_insert_field":
 { Args: { "p_config": Json,"p_key": string,"p_kind": Database["public"]['Enums']["sheet_field_kind"],"p_label": string,"p_module": Omit<Database["public"]['Tables']["sheet_modules"]['Row'], Database["public"]['Tables']["sheet_modules"]['ComputedFields']> }; Returns: string
                            },
@@ -4810,6 +5102,9 @@ isOneToOne: false
 "start_live_combat":
 { Args: { "p_playthrough_id": string,"p_state": Json,"p_views": Json }; Returns: string
                            },
+"start_world_restore":
+{ Args: { "p_expected": Json,"p_name": string,"p_slug": string,"p_source": string }; Returns: Json
+                           },
 "status_config_for_viewer":
 { Args: { "p_config": Json,"p_sheet_id": string,"p_viewer": string }; Returns: Json
                            },
@@ -4819,6 +5114,33 @@ isOneToOne: false
 "take_catalog_item":
 { Args: { "p_item_id": string,"p_quantity": number,"p_sheet_id": string }; Returns: string
                            },
+"take_proposal":
+{ Args: { "p_id": string }; Returns: {
+              "agent_connection_id": string | null,
+"applied_batch_id": string | null,
+"author_user_id": string,
+"connection_name": string,
+"created_at": string,
+"gm_verified_at": string | null,
+"gm_verified_by": string | null,
+"id": string,
+"ops": NonNullable<Json>,
+"page_id": string | null,
+"participation_id": string | null,
+"reviewed_at": string | null,
+"seen": NonNullable<Json>,
+"sheet_id": string | null,
+"status": Database["public"]['Enums']["request_status"],
+"summary": string,
+"target": string,
+"world_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "proposals"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "take_world_ability":
 { Args: { "p_ability_id": string,"p_sheet_id": string }; Returns: string
                            },
@@ -4880,6 +5202,9 @@ isOneToOne: false
 "trash_world":
 { Args: { "p_world_id": string }; Returns: undefined
                            },
+"undo_ai_change":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
 "undo_notion_import":
 { Args: { "p_import_id": string }; Returns: Json
                            },
@@ -4924,6 +5249,9 @@ isOneToOne: false
                            },
 "use_sheet_block":
 { Args: { "p_block_id": string,"p_change": Json }; Returns: Json
+                           },
+"verify_ai_change":
+{ Args: { "p_id": string }; Returns: undefined
                            },
 "view_as_participation":
 { Args: { "p_world_id": string }; Returns: string

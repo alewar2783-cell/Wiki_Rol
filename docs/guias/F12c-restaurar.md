@@ -106,6 +106,20 @@ La prueba usó una llave de prueba. Falta confirmar que **tu llave privada de ve
 
 Si la llave no abre el archivo, cambiá el secreto `AGE_RECIPIENT` por una llave nueva **ya**, antes de necesitarla.
 
-## Qué sigue abierto
+## Restaurar un solo mundo desde su ZIP (T9)
 
-- **Restaurar un mundo suelto desde el ZIP de F12a** (no desde el respaldo completo). Todavía no existe.
+Es otra cosa que el respaldo completo de arriba: sirve si se arruinó o se borró un mundo y tenés el ZIP de «Ajustes → Respaldo». No hace falta la terminal.
+
+1. En el panel, tocá **«Restaurar desde un respaldo»** (lo ve solo quien puede crear mundos) y elegí el ZIP.
+2. Mirá el resumen: fecha, qué trae, qué falta y cuánto lugar libre queda. Todavía no se creó nada.
+3. Tocá **«Restaurar»** y dejá la pestaña abierta. Al terminar dice qué no se pudo traer y qué personajes esperan jugador.
+4. Abrí el mundo nuevo, «… (restaurado)», y comparalo a ojo con el viejo. El viejo no se toca: borralo cuando estés seguro.
+5. Invitá a los jugadores y asignale a cada uno su personaje.
+
+Si se corta o lo cancelás, en el panel queda **«Restauración sin terminar»**: se sigue con **el mismo ZIP** o se descarta. Hasta que termina no lo ve nadie.
+
+**Qué no vuelve:** la papelera, el historial de cambios, las invitaciones, los avisos y quién era cada jugador. Las notas de los jugadores en las páginas y las tiradas quedan a nombre del GM, aun después de asignar el personaje.
+
+**Un ZIP viejo sirve**, aunque no traiga tres cosas que se exportan recién desde la T9: los alias de las menciones, las preferencias de cada ficha y las páginas que se muestran en una pestaña de la ficha. Conviene bajar uno nuevo.
+
+Qué protege de un ZIP alterado: [PERMISSIONS §5.5](../PERMISSIONS.md). Cómo está hecho: [STRUCTURE §3.7](../STRUCTURE.md).

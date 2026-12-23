@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
+import { PendingProposals } from "@/components/agents/pending-proposals";
 import { MiniHeader } from "@/components/character-sheet/minis/mini-header";
 import { SheetNotes } from "@/components/character-sheet/sheet-notes";
 import { SheetScreen } from "@/components/character-sheet/sheet-screen";
@@ -309,6 +310,10 @@ async function SheetContent({
   return (
     <TextLinksProvider worldSlug={world.slug} links={textLinks}>
       {address && <CanonicalPagePath href={sheetPath(world.slug, address)} />}
+      {/* T10c: lo que propuso la IA de cada uno para su ficha */}
+      {!viewAs && sheet.viewer === "owner" && sheet.kind === "character" && (
+        <PendingProposals worldId={world.id} worldSlug={world.slug} sheetId={sheet.id} />
+      )}
       <SheetScreen
         key={sheet.id}
         worldSlug={world.slug}

@@ -1,11 +1,13 @@
 "use client";
 
 import { useSignOut } from "@/components/auth/use-sign-out";
+import { BrainIcon } from "@/components/icons/brain";
 import { DownloadSimpleIcon } from "@/components/icons/download-simple";
 import { SignOutIcon } from "@/components/icons/sign-out";
 import { AppearanceControls } from "@/components/profile/appearance";
 import { AvatarUploader } from "@/components/profile/avatar-uploader";
 import { ThemePrefs } from "@/components/profile/theme-prefs";
+import { AGENTS_MENU } from "@/i18n/agents-menu";
 import { es } from "@/i18n/es";
 import { OFFLINE_MENU } from "@/i18n/offline-menu";
 import { Avatar } from "./avatar";
@@ -56,6 +58,9 @@ export function AccountMenu({
           {OFFLINE_MENU}
         </MenuOption>
       )}
+      <MenuOption icon={BrainIcon} href="/conectar-ia">
+        {AGENTS_MENU}
+      </MenuOption>
       <MenuSeparator />
       <MenuOption icon={SignOutIcon} onClick={run} disabled={pending}>
         {es.auth.signOut}

@@ -703,14 +703,28 @@ Lo escribe un trigger genérico `audit_row()` en **todas** las tablas de conteni
 
 **`backup_runs`** — `id`, `trigger` (`daily` | `session_end` | `manual`), `started_at`, `finished_at`, `status` (`ok` | `failed`), `size_bytes`, `location`, `error`. Lo escribe el robot de respaldo (BAK-04).
 
+**`world_restores`** (T9a) — un mundo a medio restaurar: `world_id` (PK), `user_id` (único: una a la vez por persona), `source` (huella del ZIP), `expected` y `loaded` (`{tabla: filas}`), `step` (0 = recibiendo filas; 1 a 4 = pasos de la comprobación ya hechos), `report`. Sin políticas ni permisos: solo la tocan sus funciones. Mientras existe la fila, el mundo tiene `deleted_at`. Al terminar se borra.
+
 ### 3.12 Agentes de IA y propuestas
 
 **`agent_connections`**
-`id`, `world_id`, `user_id`, `name` ("Claude de Ana"), `client` (claude | chatgpt | codex | antigravity | otro), `scopes text[]` (`read`, `propose_sheet`, `propose_journal`, `propose_wiki`, `draft_requests`), `token_hash` (nunca el token en claro), `expires_at`, `revoked_at`, `last_used_at`, `created_at`.
+`id`, `world_id`, `user_id`, `client_id` (el programa registrado en Supabase Auth; es la marca que trae su llave), `name` ("Claude de Ana"), `scopes text[]` (`read` siempre; `propose_sheet`, `propose_journal`, `propose_wiki`), `created_at`, `expires_at` (hasta 90 días), `last_used_at`, `revoked_at`, y la cuenta de pedidos: `minute_started_at`, `minute_requests` y `conversation_requests` (T10b).
+- **No guarda la llave ni su hash:** la emite y la guarda Supabase Auth. Sin una fila activa acá, la llave no sirve para nada.
+- Una sola conexión activa por persona y programa: conectar de nuevo corta la anterior. Hasta 10 activas por persona. Salir del mundo la corta, y volver a entrar no la revive.
+- Nadie lee ni escribe la tabla directo. Funciones: `connect_agent`, `my_agent_connections`, `disconnect_agent` (la persona) y las de la IA: `ai_connection_status`, `ai_search`, `ai_list_pages`, `ai_read_page`, `ai_collections`, `ai_timelines`, `ai_quests`, `ai_rolls`, `ai_my_sheet` y `ai_my_journal`.
+- No se exporta ni se restaura: es un permiso, no contenido.
+- Migraciones `20261231230000_agent_connections.sql` y `20261231231000_agent_reading.sql`; pruebas `agent_connections.test.sql` y `agent_reading.test.sql`. Reglas en [PERMISSIONS §5.1](PERMISSIONS.md).
 
-**`proposals`** — cambios propuestos por una IA que esperan revisión (AI-03)
-`id`, `world_id`, `author_user_id`, `agent_connection_id`, `target_page_id`, `summary`, `ops jsonb` (mismas operaciones que `applyBlockOps`, sin aplicar), `status` (`pending` | `approved` | `partially_approved` | `rejected`), `reviewed_by`, `reviewed_at`, `applied_batch_id → change_batches`, `gm_verified_by`, `gm_verified_at` (verificación del GM tras la aprobación del jugador, P-01), `created_at`.
-El contenido **nuevo** creado por IA también existe como filas normales con `visibility = 'gm'`/`private` y la marca `ai_pending_review = true` (columna en `pages` y `blocks`).
+**`proposals`** — cambios que propuso una IA y esperan revisión (AI-03, T10c)
+`id`, `world_id`, `author_user_id` (de quién es la IA: la única persona que la ve y la decide), `agent_connection_id`, `connection_name`, `target` (`sheet` | `journal`), `sheet_id`, `participation_id`, `page_id` (el capítulo del diario; vacío = uno nuevo), `summary` (lo escribió la IA), `ops jsonb` (los cambios), `seen jsonb` (lo que había al proponerlos), `status` (`pending` | `approved` | `partially_approved` | `rejected`), `created_at`, `reviewed_at`, `applied_batch_id → change_batches`, `gm_verified_by`, `gm_verified_at` (P-01).
+- **Una propuesta no cambia nada.** `approve_proposal` aplica lo elegido con los permisos de la persona. En la ficha usa el mismo motor de «Importar desde mi IA» (`import_sheet`), con sus mismas reglas.
+- Si algo cambió desde que se propuso, esa parte no se puede aprobar. Si cambia mientras se aprueba, no se aplica nada.
+- Al decidirla se vacían `ops` y `seen`: no quedan copias de más.
+- Hasta 20 pendientes por persona. Las de una ficha o un capítulo borrados no cuentan ni se muestran.
+- Nadie lee ni escribe la tabla directo. La IA: `ai_propose_sheet` y `ai_propose_journal`. La persona: `my_proposals`, `my_pending_proposals`, `approve_proposal`, `reject_proposal` y `undo_ai_change`. El GM: `ai_sheet_changes`, `verify_ai_change` y `undo_ai_change`.
+- No se exporta ni se restaura: es un pedido de paso. Lo aprobado ya está en la ficha o el diario.
+- Migración `20261231232000_agent_proposals.sql`; prueba `agent_proposals.test.sql`.
+- Falta (T10d): el contenido nuevo en la wiki, oculto y con la marca `ai_pending_review`.
 
 ### 3.13 Solicitudes de conocimiento (REQ)
 
@@ -719,7 +733,7 @@ El contenido **nuevo** creado por IA también existe como filas normales con `vi
 
 ### 3.14 Notificaciones
 
-**`notifications`** — `id`, `world_id`, `user_id` (destinatario), `kind` (F6.6: `knowledge_request` | `request_resolved` | `revealed`; más adelante `ai_sheet_change`, `self_undo`, `backup_failed`, `proposal_pending`), `request_id`, `page_id` (solo ids: el texto se arma al leer con lo que el destinatario ve, NOTIF-04), `read_at`, `created_at`. Sin acceso directo: `my_notifications`, `my_unread_notifications`, `mark_notifications_read`. `worlds.notify_reveals` apaga los avisos de revelación (S-04).
+**`notifications`** — `id`, `world_id`, `user_id` (destinatario), `kind` (F6.6: `knowledge_request` | `request_resolved` | `revealed`; T10c: `ai_proposal`, `ai_sheet_change`, `ai_change_undone`; más adelante `self_undo`, `backup_failed`), `request_id`, `proposal_id`, `page_id` (solo ids: el texto se arma al leer con lo que el destinatario ve, NOTIF-04), `read_at`, `created_at`. Sin acceso directo: `my_notifications`, `my_unread_notifications`, `mark_notifications_read`. `worlds.notify_reveals` apaga los avisos de revelación (S-04).
 
 ---
 

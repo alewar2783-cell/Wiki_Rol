@@ -21,6 +21,11 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        // El permiso para una IA no se puede mostrar dentro de otra web: evita que hagan tocar «Permitir» sin querer
+        source: "/oauth/consent",
+        headers: [{ key: "Content-Security-Policy", value: "frame-ancestors 'none'" }],
+      },
+      {
         // Los íconos de página: la dirección lleva la huella del contenido (?v=), así que se guardan para siempre
         source: "/iconos-pagina.svg",
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
