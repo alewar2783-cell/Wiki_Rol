@@ -21,7 +21,7 @@ Actualizado el 2026-12-23 por Tamara. Para retomar en una sesión nueva, sin lee
 **Reparto (Alejo, 2026-12-23):** Tamara toma todo lo pesado. Alejo carga datos en la base real, aplica migraciones y publica. Para Tamara, en este orden:
 
 1. **T6, usar la app sin internet:** [plan](PLAN-SIN-INTERNET-2.md). Lleva migración desde la segunda entrega. Antes de publicar cada una, Alejo confirma los puntos del final del plan.
-2. **T9, restaurar un mundo:** [plan](PLAN-RESTAURAR.md). Lleva migración.
+2. **T9, restaurar un mundo:** programada, en dos PR (T9a, la base; T9b, la pantalla). Falta aplicar la migración y probarla con el ZIP real: [guía F12c](guias/F12c-restaurar.md).
 3. **A10:** Pendientes en el Diario, historial de vida y maná, y notas secretas del GM (con migración, en un PR propio; probar con pgTAP que un jugador no se entera de que las notas existen). Después, sin migración: el bloque «Etapas» de las invocaciones, las notas ancladas y «Acomodar imágenes».
 4. **A4:** la suite e2e completa, el 29 o el 30, con todo unido. Desde el 30, solo arreglos: lo que no llegue pasa a enero.
 5. **T10, conectar la IA:** [plan](PLAN-IA.md). Antes de empezar, Alejo decide si la IA del GM lee siempre los secretos.
@@ -55,7 +55,8 @@ Al 2026-12-23 a la tarde: publicados la T8, el arreglo de los paneles y los plan
 | T11, enlaces lindos | En `main`, [PR 159](https://github.com/alewar2783-cell/Wiki_Rol/pull/159) y [PR 160](https://github.com/alewar2783-cell/Wiki_Rol/pull/160). Migración `20261231150000` aplicada con respaldo |
 | T5, mazmorras etapa 2 | En `main`, unida a la pantalla nueva. Migración `20261231170000` aplicada con respaldo. Falta probarla a mano en un celular: el ojo de cada pin, una trampa y los turnos |
 | T7, árbol completo | En `main`, [PR 163](https://github.com/alewar2783-cell/Wiki_Rol/pull/163). Sin migración |
-| T9a, restaurar un mundo: la base | En su PR, sin pantalla. Migración `20261231190000`, sin aplicar. Antes de aplicarla, los pasos del PR. Sigue la T9b |
+| T9a, restaurar un mundo: la base | En su PR, sin pantalla. Migración `20261231190000`, sin aplicar. Antes de aplicarla, los pasos del PR |
+| T9b, restaurar un mundo: la pantalla | En su PR, que sale del de la T9a. Sin migración propia. No publicarla sin la migración de la T9a: exportar también la usa |
 | Plantillas y mapas (PR 143 a 148) | En la web, con sus migraciones |
 | Ofrecer un paquete de plantillas al crear un mundo | Afuera: obliga a tocar el formulario del PR 141. Mientras tanto, «Traer de otro mundo mío» |
 

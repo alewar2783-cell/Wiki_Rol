@@ -57,7 +57,7 @@ compartas con ellos ni lo subas a un lugar público.
 
 ## Qué queda fuera (por ahora)
 
-- **Restaurar** un mundo desde el ZIP.
+- **Restaurar** un mundo desde el ZIP: hecho en la T9 ([guía F12c](F12c-restaurar.md)).
 - **Exportar a CSV** (DB-12).
 - **La guía del respaldo automático de la base (BAK-03).**
 

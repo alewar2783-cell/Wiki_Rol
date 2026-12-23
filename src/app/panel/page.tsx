@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ArrowCounterClockwiseIcon } from "@/components/icons/arrow-counter-clockwise";
 import { TrashIcon } from "@/components/icons/trash";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { OfflineAccount } from "@/components/offline/offline-account";
@@ -11,10 +12,12 @@ import { HubView } from "@/components/worlds/hub-view";
 import { JoinByLink } from "@/components/worlds/join-by-link";
 import { WorldCreators } from "@/components/worlds/world-creators";
 import { es } from "@/i18n/es";
+import { esRestore } from "@/i18n/restore";
 import { purgeWorld, restoreWorld } from "@/server/actions/trash";
 import { getCurrentProfile } from "@/server/queries/profile";
 import { getTrashedWorlds } from "@/server/queries/trash";
 import { listHubWorlds } from "@/server/queries/hub";
+import { getPendingRestore } from "@/server/queries/restore";
 import { getThemePrefs } from "@/server/queries/theme";
 import { canCreateWorlds, listWorldCreators } from "@/server/queries/world-creators";
 import { buildThemeCss } from "@/lib/theme/css";
@@ -74,6 +77,7 @@ async function Hub() {
         }
         footer={
           <>
+            {canCreate && <UnfinishedRestore />}
             {creators && <WorldCreators creators={creators} />}
             <TrashedWorlds />
           </>
@@ -84,6 +88,25 @@ async function Hub() {
 }
 
 const dateFormat = new Intl.DateTimeFormat("es", { dateStyle: "long" });
+
+// T9: una restauración que se cortó. Solo la ve quien la empezó
+async function UnfinishedRestore() {
+  const pending = await getPendingRestore();
+  if (!pending) return null;
+  return (
+    <section className="wiki-glass mt-6 flex w-full flex-wrap items-center gap-3 p-3">
+      <div className="min-w-0 flex-1">
+        <h2 className="font-bold">{esRestore.pending.title}</h2>
+        <p className="text-wiki-muted text-xs">
+          {esRestore.pending.line(pending.name, dateFormat.format(new Date(pending.createdAt)))}
+        </p>
+      </div>
+      <Link href="/mundos/restaurar" className="btn btn-sm">
+        {esRestore.pending.goOn}
+      </Link>
+    </section>
+  );
+}
 
 // FP.3: mis mundos en la papelera (solo sale si hay alguno)
 async function TrashedWorlds() {

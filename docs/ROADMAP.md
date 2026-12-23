@@ -78,7 +78,7 @@ Lo primero es lo que moleste en la primera sesión real. Las cuatro tareas que l
 | T6 | **Usar la app sin internet:** ficha, diario, dados y las secciones de la wiki que cada uno elija, en cuatro entregas. [Plan](PLAN-SIN-INTERNET-2.md). Con el OK de Tamara (2026-12-23); reemplaza a A-18 | Tamara |
 | T7 | **Árbol completo:** sin el corte de 1 000 filas y con una sola lectura por página (ver Rendimiento). **Hecho** ([PR 163](https://github.com/alewar2783-cell/Wiki_Rol/pull/163)) | Tamara |
 | T8 | **Páginas largas más rápidas** en el celular: texto en 2 s y todo en 4 s. **Hecho** (PR 170; quedó en 2,5 s y 5,1 s). [Plan](PLAN-RENDIMIENTO.md) | Tamara |
-| T9 | **Restaurar un mundo desde su ZIP** (F12a), siempre como mundo nuevo. Antes de sumar otros DM. [Plan](PLAN-RESTAURAR.md). T9a (la base, migración `20261231190000`) hecha y sin publicar; sigue T9b (pantalla) | Tamara |
+| T9 | **Restaurar un mundo desde su ZIP** (F12a), siempre como mundo nuevo. Antes de sumar otros DM. [Plan](PLAN-RESTAURAR.md). T9a (la base, migración `20261231190000`) y T9b (la pantalla) hechas y sin publicar. Falta que Alejo restaure una vez el ZIP real | Tamara |
 | T10 | **Conectar la IA de cada uno** (MCP, AI-01 a AI-07), primero con Claude. [Plan](PLAN-IA.md). Quedan para después AI-08 y REQ-07 | Tamara |
 | T11 | **Enlaces lindos:** direcciones sin códigos para fichas y páginas, y un solo personaje con cada nombre por partida. [Plan aprobado](PLAN-ENLACES.md) el 2026-12-23. Migración `20261231150000`. Publicada el 2026-12-23 (PR 159 y 160) | Tamara |
 | A6 | **Reacomodar campos de la ficha:** mover uno propio entre módulos, cambiarle el tipo o pasarlo a Notas | Tamara |
