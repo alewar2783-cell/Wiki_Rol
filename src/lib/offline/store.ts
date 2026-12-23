@@ -1,3 +1,4 @@
+import { done, finished, table, type Table } from "./idb";
 import type { JournalCopy, SheetCopy } from "./own-copy";
 import {
   COPIES,
@@ -41,14 +42,6 @@ export type SavedOwn = OwnRow &
 
 export type SavedImage = { id: string; blob: Blob; bytes: number };
 
-export type Table<T> = {
-  all(): Promise<T[]>;
-  get(id: string): Promise<T | undefined>;
-  put(row: T): Promise<unknown>;
-  delete(id: string): Promise<unknown>;
-  clear(): Promise<unknown>;
-};
-
 export type Tx = {
   state(): Promise<OfflineState | null>;
   setState(state: OfflineState | null): Promise<unknown>;
@@ -61,12 +54,6 @@ export type Tx = {
 export type OfflineStore = {
   run<T>(mode: "readonly" | "readwrite", work: (tx: Tx) => Promise<T>): Promise<T>;
 };
-
-const done = <T>(request: IDBRequest<T>) =>
-  new Promise<T>((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
 
 function open(): Promise<IDBDatabase> {
   const request = indexedDB.open(DB_NAME, DB_VERSION);
@@ -81,26 +68,14 @@ function open(): Promise<IDBDatabase> {
   return done(request);
 }
 
-const table = <T>(store: IDBObjectStore): Table<T> => ({
-  all: () => done(store.getAll() as IDBRequest<T[]>),
-  get: (id) => done(store.get(id) as IDBRequest<T | undefined>),
-  put: (row) => done(store.put(row)),
-  delete: (id) => done(store.delete(id)),
-  clear: () => done(store.clear()),
-});
-
 export const deviceStore: OfflineStore = {
   async run(mode, work) {
     const db = await open();
     try {
       const tx = db.transaction([COPIES, META, OWN, IMAGES], mode);
-      const finished = new Promise<void>((resolve, reject) => {
-        tx.oncomplete = () => resolve();
-        tx.onabort = () => reject(tx.error);
-        tx.onerror = () => reject(tx.error);
-      });
+      const written = finished(tx);
       const meta = tx.objectStore(META);
-      // Si `work` falla, `finished` también: se espera a los dos para no dejar un rechazo suelto
+      // Si `work` falla, `written` también: se espera a los dos para no dejar un rechazo suelto
       const [result] = await Promise.all([
         work({
           state: async () => readState(await done(meta.get(META_KEY))),
@@ -110,7 +85,7 @@ export const deviceStore: OfflineStore = {
           own: table(tx.objectStore(OWN)),
           images: table(tx.objectStore(IMAGES)),
         }),
-        finished,
+        written,
       ]);
       return result;
     } finally {

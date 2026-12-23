@@ -1,4 +1,6 @@
+import { done } from "@/lib/offline/idb";
 import type { SavedCopy, SavedImage, SavedOwn } from "@/lib/offline/store";
+import { listUnsent, type Unsent } from "@/lib/offline/unsent";
 import {
   COPIES,
   DB_NAME,
@@ -22,12 +24,6 @@ export type Saved = {
   state: OfflineState | null;
 };
 export const nothing: Saved = { sheets: [], journals: [], pages: [], state: null };
-
-const done = <T>(request: IDBRequest<T>) =>
-  new Promise<T>((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
 
 /** Sin crearla: si la base no existe es que nunca se guardó nada. */
 async function withDb<T>(work: (db: IDBDatabase) => Promise<T>): Promise<T> {
@@ -60,7 +56,7 @@ export function readable(
   };
 }
 
-export const load = () =>
+const loadCopies = () =>
   withDb(async (db) => {
     const stores = [COPIES, META, OWN].filter((name) => db.objectStoreNames.contains(name));
     const tx = db.transaction(stores, "readwrite");
@@ -78,6 +74,20 @@ export const load = () =>
     if (raw) await done(meta.put({ ...raw, used: true }, META_KEY));
     return readable(readState(raw), pages, own, Date.now());
   });
+
+/**
+ * Las copias, y lo que esta cuenta escribió y falta enviar, que no vence (T6b). Si se perdió la sesión no se muestra hasta que
+ * vuelva a entrar; y sin saber de quién es el dispositivo, tampoco.
+ */
+export async function load(): Promise<{
+  saved: Saved;
+  account: string | null;
+  unsent: Unsent[];
+}> {
+  const saved = await loadCopies();
+  const account = saved.state?.closed ? null : (saved.state?.account ?? null);
+  return { saved, account, unsent: account ? await listUnsent(account).catch(() => []) : [] };
+}
 
 /** Abrir una página cuenta como uso: al llegar al tope se borran las que hace más que no se abren. */
 export const markOpened = (id: string) =>

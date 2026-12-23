@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { type Answer, ask, type Deps, device, type Outcome, post } from "./ask";
 import type { JournalCopy, SheetCopy } from "./own-copy";
 import {
   anythingOn,
@@ -14,9 +15,8 @@ import {
   toEvict,
 } from "./policy";
 import { copyImages, type ReadingCopy } from "./reading-copy-shape";
-import { shrinkImage } from "./shrink-image";
+import { sendUnsent } from "./send";
 import {
-  deviceStore,
   type OfflineStore,
   type OwnKind,
   type SavedCopy,
@@ -29,25 +29,9 @@ import {
 // - perder el acceso a algo, la sesión o la cuenta BORRA;
 // - no poder averiguarlo (sin red, un 5xx, una respuesta que no se entiende) no borra nada: para eso está el vencimiento.
 
-type Deps = {
-  store: OfflineStore;
-  fetch: typeof fetch;
-  now: () => number;
-  shrink: (blob: Blob) => Promise<Blob | null>;
-};
-const device: Deps = {
-  store: deviceStore,
-  fetch: (...args) => globalThis.fetch(...args),
-  now: () => Date.now(),
-  shrink: shrinkImage,
-};
-
 /** Cada cuánto se vuelve a comprobar toda la wiki guardada, y la ficha y el diario, si no se usó sin conexión. */
 export const WIKI_EVERY_MS = 60 * 60 * 1000;
 export const OWN_EVERY_MS = 5 * 60 * 1000;
-
-/** Cómo terminó: `failed` = no se pudo averiguar (conviene reintentar); `stop` = se perdió la sesión o es otra cuenta. */
-type Outcome = "ok" | "gone" | "failed" | "stop";
 
 // Lo mínimo para confiar en la respuesta; el resto lo arma el servidor y la app sin conexión lo dibuja como texto
 const copySchema = z.looseObject({
@@ -82,51 +66,6 @@ const ownSchema = z.object({
 });
 
 type Served = ReadingCopy & { path?: string };
-type Answer<T> = { kind: "ok"; data: T } | { kind: "same" } | { kind: Exclude<Outcome, "ok"> };
-
-/** Pregunta algo al servidor. Una sesión perdida o la respuesta de otra cuenta borran lo guardado acá mismo. */
-async function ask<T extends { account: string }>(
-  url: string,
-  schema: z.ZodType<T>,
-  account: string,
-  { store, fetch }: Deps,
-  init: RequestInit = {},
-): Promise<Answer<T>> {
-  let data: T;
-  try {
-    const response = await fetch(url, { cache: "no-store", credentials: "same-origin", ...init });
-    if (response.status === 401) {
-      await forget(store);
-      return { kind: "stop" };
-    }
-    if (response.status === 304) return { kind: "same" };
-    if (response.status === 404) return { kind: "gone" };
-    if (!response.ok) return { kind: "failed" };
-    data = schema.parse(await response.json());
-  } catch {
-    return { kind: "failed" };
-  }
-  if (data.account !== account) {
-    await wipe(store);
-    return { kind: "stop" };
-  }
-  return { kind: "ok", data };
-}
-
-const post = (body: object): RequestInit => ({
-  method: "POST",
-  headers: { "content-type": "application/json" },
-  body: JSON.stringify(body),
-});
-
-/** Se cerró la sesión: no queda nada guardado, pero se recuerda qué había elegido por si vuelve a entrar. */
-const forget = (store: OfflineStore) =>
-  store.run("readwrite", async (tx) => {
-    const state = await tx.state();
-    if (state) await tx.setState({ ...state, wikiAt: 0, ownAt: 0, tags: {}, partial: false });
-    await Promise.all([tx.copies.clear(), tx.own.clear(), tx.images.clear()]);
-  });
-
 const readDevice = (store: OfflineStore) => store.run("readonly", (tx) => tx.state());
 
 /** Cambia lo elegido, solo si sigue siendo de esta cuenta. Sin nada prendido no queda ni el registro. */
@@ -545,18 +484,26 @@ async function syncAll(force: boolean, deps: Deps): Promise<boolean> {
   const now = deps.now();
   const { account } = state;
   await evict(deps, now);
-  const all = force || state.used;
-  let complete = true;
+  // Primero se envía lo escrito y recién después se baja lo nuevo, que ya lo trae (T6b)
+  const send = await sendUnsent(account, deps);
+  if (send.outcome === "stop") return true;
+  const all = force || state.used || send.sent > 0;
+  let complete = send.outcome === "ok";
 
   if (state.sheet || state.journal) {
     if (all || Math.abs(now - state.ownAt) > OWN_EVERY_MS) {
-      const kinds = (["sheet", "journal"] as const).filter((kind) => state[kind]);
+      let pulled = true;
+      // Si lo escrito no se pudo enviar, el diario espera: ya podría traerlo, y se vería dos veces
+      const kinds = (["sheet", "journal"] as const).filter(
+        (kind) => state[kind] && (kind === "sheet" || send.outcome === "ok"),
+      );
+      if (send.outcome !== "ok") pulled = false;
       for (const kind of kinds) {
         const { outcome } = await pullOwn(account, kind, now, deps);
         if (outcome === "stop") return true;
-        if (outcome === "failed") complete = false;
+        if (outcome === "failed") complete = pulled = false;
       }
-      if (complete) await change(account, deps.store, (one) => ({ ...one, ownAt: now }));
+      if (pulled) await change(account, deps.store, (one) => ({ ...one, ownAt: now }));
       await pullImages(account, deps);
     }
   }
@@ -720,4 +667,12 @@ export const readOffline = (
 export async function claimDevice(account: string, { store }: Deps = device): Promise<void> {
   const state = await readDevice(store);
   if (state && state.account !== account) await wipe(store);
+  else if (state?.closed) await change(account, store, (one) => ({ ...one, closed: false }));
+}
+
+/** Entró esta cuenta: se envía lo que escribió sin conexión, aunque ya no guarde nada acá, y se pone al día lo demás. */
+export async function arrive(account: string, deps: Deps = device): Promise<void> {
+  await claimDevice(account, deps);
+  const { outcome, sent } = await sendUnsent(account, deps);
+  if (outcome !== "stop") await syncOffline(sent > 0, deps);
 }

@@ -74,7 +74,8 @@ button {
 }
 button:focus-visible,
 summary:focus-visible,
-input:focus-visible {
+input:focus-visible,
+textarea:focus-visible {
   outline: 3px solid #ebe8df;
   outline-offset: 2px;
 }
@@ -84,10 +85,57 @@ input:focus-visible {
   justify-content: space-between;
   gap: 0.75rem;
 }
+.barra button {
+  flex: none;
+  padding-inline: 0.875rem;
+}
+.barra .nota {
+  text-align: center;
+}
 .barra button,
 .partes button {
   background: #1c2636;
   color: #ebe8df;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+button.suave {
+  border: 1px solid #2b3547;
+  background: #1c2636;
+  color: #ebe8df;
+}
+.faltan {
+  font-weight: 700;
+}
+.pendiente,
+.escribir {
+  margin: 0.75rem 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 4px solid #e2a44f;
+  background: #121a28;
+}
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+}
+.cambiar {
+  margin-bottom: 0.75rem;
+}
+textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #2b3547;
+  border-radius: 0.5rem;
+  background: #090f1a;
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+  field-sizing: content;
 }
 .partes {
   display: flex;

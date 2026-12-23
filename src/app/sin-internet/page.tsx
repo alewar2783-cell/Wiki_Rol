@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { OfflineAccount } from "@/components/offline/offline-account";
 import { OfflineScreen } from "@/components/offline/offline-screen";
+import { UnsentList } from "@/components/offline/unsent-list";
 import { AppearanceApplier } from "@/components/profile/appearance";
 import { AppShell } from "@/components/shell/app-shell";
 import { es } from "@/i18n/es";
@@ -13,7 +14,7 @@ import { getOfflineAccount, getOfflineSections } from "@/server/queries/offline"
 export const metadata: Metadata = { title: `${offlineText.title} — ${es.app.name}` };
 
 // Qué guardar en este dispositivo para usarlo sin internet (T6a). Es de la cuenta, no de un mundo: muestra los mundos donde la
-// persona juega. Quien solo es GM no guarda nada: para esa cuenta la pantalla no existe.
+// persona juega. Quien solo es GM no guarda nada: esa cuenta ve la pantalla vacía.
 export default function OfflinePage() {
   return (
     <AppShell>
@@ -34,11 +35,20 @@ async function Options() {
   const account = await getOfflineAccount();
   if (!account) redirect("/");
   const worlds = await getOfflineSections(account);
-  if (worlds.length === 0) notFound();
+  if (worlds.length === 0)
+    // Ya no juega en ningún mundo: lo que haya escrito y no se envió sigue siendo suyo (T6b)
+    return (
+      <>
+        <AppearanceApplier />
+        <OfflineAccount account={account} notice={false} />
+        <UnsentList account={account} empty={offlineText.unsent.none} />
+      </>
+    );
   return (
     <>
       <AppearanceApplier />
-      <OfflineAccount account={account} />
+      <OfflineAccount account={account} notice={false} />
+      <UnsentList account={account} />
       <OfflineScreen
         account={account}
         worlds={worlds.map(({ id, name, slug, sections }) => ({ id, name, slug, sections }))}

@@ -9,7 +9,7 @@ export const offlineText = {
   sheet: "Mi ficha",
   sheetHint: "Tus personajes, con su inventario, sus habilidades y sus notas.",
   journal: "Mi diario",
-  journalHint: "Todos los capítulos de tus diarios.",
+  journalHint: "Todos los capítulos de tus diarios. Sin conexión puedes leerlos y escribir.",
   wiki: "Wiki",
   wikiHint: "Elige qué secciones guardar. Van sin imágenes.",
   noSections: "Todavía no hay secciones para guardar.",
@@ -33,7 +33,39 @@ export const offlineText = {
   usageText: (used: string, max: string) => `Texto: ${used} de ${max}`,
   usageImages: (used: string, max: string) => `Imágenes: ${used} de ${max}`,
   expires:
-    "Las copias se actualizan solas cuando usas la app con internet. Después de 7 días sin conexión dejan de mostrarse. Se borran al cerrar sesión.",
+    "Las copias se actualizan solas cuando usas la app con internet. Después de 7 días sin conexión dejan de mostrarse. Se borran al cerrar sesión. Lo que escribas y no se haya enviado no vence ni se borra solo.",
+  /** La marca de un texto que también cambió en la web. */
+  writtenOffline: (stamp: string) => `Escrito sin conexión, ${stamp}`,
+  unsent: {
+    title: "Sin enviar",
+    waiting: "Lo escribiste sin conexión. Se envía solo en cuanto se pueda.",
+    refused:
+      "No se pudo guardar en tu diario. Cópialo para no perderlo. Se vuelve a intentar cada tanto.",
+    where: (name: string, world: string) => `${name} · ${world}`,
+    copy: "Copiar",
+    copied: "Copiado",
+    remove: "Borrar",
+    confirmRemove: "¿Borrar este texto? No se puede recuperar.",
+    notice: (count: number) =>
+      count === 1
+        ? "Un texto que escribiste sin conexión no se pudo guardar en tu diario."
+        : `${count} textos que escribiste sin conexión no se pudieron guardar en tu diario.`,
+    see: "Verlos",
+    dismiss: "Cerrar",
+    none: "En esta cuenta no hay nada para guardar sin internet.",
+  },
+  signOut: {
+    title: "Falta enviar algo",
+    left: (count: number) =>
+      count === 1
+        ? "Queda 1 cosa sin enviar guardada en este celular."
+        : `Quedan ${count} cosas sin enviar guardadas en este celular.`,
+    explain:
+      "Si cierras sesión, se quedan acá y se envían cuando vuelvas a entrar con esta cuenta. No están cifradas: si el celular no es tuyo, bórralas.",
+    keep: "Cerrar sesión y dejarlas",
+    remove: "Borrarlas y cerrar sesión",
+    stay: "No cerrar sesión",
+  },
   copy: {
     onlyOnline: "solo con internet",
     image: "Imagen",

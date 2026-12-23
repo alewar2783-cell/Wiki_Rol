@@ -6,8 +6,10 @@ import { Blocks, Facts } from "./blocks";
 import { markOpened, type Saved } from "./data";
 import { type View, viewFor, wantsSomething } from "./paths";
 import { SheetReader } from "./sheet-view";
+import { ChapterText, JournalNotes, LostTexts, useUnsentCount } from "./writing";
 
-// La app sin conexión (T6a): Ficha, Diario y Wiki, con lo que esta persona eligió guardar. Solo se lee.
+// La app sin conexión: Ficha, Diario y Wiki, con lo que esta persona eligió guardar (T6a). En el diario también se escribe
+// (T6b, writing.tsx); lo demás solo se lee.
 
 const dates = new Intl.DateTimeFormat("es", { dateStyle: "long", timeStyle: "short" });
 const days = new Intl.DateTimeFormat("es", { dateStyle: "long" });
@@ -21,7 +23,9 @@ const viewNow = (saved: Saved): View =>
 
 export function App({ saved }: { saved: Saved }) {
   const [view, setView] = useState(() => viewNow(saved));
-  const [asked, setAsked] = useState(() => wantsSomething(window.location.pathname));
+  const [asked, setAsked] = useState(
+    () => view.tab === "home" && wantsSomething(window.location.pathname),
+  );
 
   useEffect(() => {
     const back = () => setView(viewNow(saved));
@@ -73,11 +77,7 @@ export function App({ saved }: { saved: Saved }) {
         title={chapter.title}
         under={`${chapterDetail(chapter)} · ${copyDate(journal.checkedAt)}`}
       >
-        {chapter.blocks.length > 0 ? (
-          <Blocks blocks={chapter.blocks} />
-        ) : (
-          <p className="nota">{t.journalView.empty}</p>
-        )}
+        <ChapterText key={chapter.id} journal={journal.copy} chapter={chapter} />
       </Reading>
     );
   if (page)
@@ -106,6 +106,14 @@ const chapterDetail = (chapter: JournalChapterCopy) =>
     .filter(Boolean)
     .join(" · ");
 
+/** «Sin conexión» y cuántas cosas faltan enviar. */
+const Status = () => {
+  const count = useUnsentCount();
+  return (
+    <span className="nota">{count > 0 ? `${t.title} · ${t.write.count(count)}` : t.title}</span>
+  );
+};
+
 const Retry = () => (
   <button type="button" onClick={() => window.location.reload()}>
     {t.retry}
@@ -133,7 +141,7 @@ function Reading({
         <button type="button" onClick={onBack}>
           {back}
         </button>
-        <span className="nota">{t.title}</span>
+        <Status />
         <Retry />
       </header>
       <article>
@@ -174,6 +182,7 @@ function Home({
     ...(saved.pages.length > 0 ? (["wiki"] as const) : []),
   ];
   const tab = tabs.find((one) => one === view.tab) ?? tabs[0];
+  const count = useUnsentCount();
   const open = (next: (typeof tabs)[number]) =>
     go(next === "journal" ? { tab: next, id: null, chapter: null } : { tab: next, id: null });
   return (
@@ -181,10 +190,12 @@ function Home({
       <div className="aviso">
         <h1>{t.title}</h1>
         <p>{t.explain}</p>
+        {count > 0 && <p className="faltan">{t.write.pending(count)}</p>}
         {notSaved && <p>{t.notSaved}</p>}
         {!tab && <p>{t.nothing}</p>}
         <Retry />
       </div>
+      <LostTexts journals={saved.journals.map((row) => row.copy)} />
       {tab && (
         <>
           <nav className="partes" aria-label={t.sections}>
@@ -245,6 +256,7 @@ const ChapterList = ({ saved, go }: { saved: Saved; go: Go }) =>
     <section key={copy.id} aria-label={copy.name}>
       <h2>{`${copy.name} · ${copy.playthrough}`}</h2>
       <p className="nota">{copyDate(checkedAt)}</p>
+      <JournalNotes journal={copy} />
       <ul>
         {/* El último capítulo, primero: es el que más se busca */}
         {[...copy.chapters].reverse().map((chapter) => (

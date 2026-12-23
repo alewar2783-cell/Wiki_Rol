@@ -29,7 +29,12 @@ export function ownBlocks(
   {
     locked = [],
     variables,
-  }: { locked?: string[]; variables?: Record<string, VariableResult> } = {},
+    editable = false,
+  }: {
+    locked?: string[];
+    variables?: Record<string, VariableResult>;
+    editable?: boolean;
+  } = {},
 ): CopyBlock[] {
   return buildCopyContent({
     worldName: "",
@@ -41,6 +46,7 @@ export function ownBlocks(
     locked,
     ...(variables ? { variables } : {}),
     withImages: true,
+    editable,
   }).blocks;
 }
 

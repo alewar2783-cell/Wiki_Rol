@@ -13,6 +13,12 @@ export const OWN = "propio";
 /** Las imágenes de la ficha y el diario, achicadas (T6a). */
 export const IMAGES = "imagenes";
 
+/** Lo escrito sin conexión y sin enviar (T6b), en otra base: ver unsent.ts. */
+export const UNSENT_DB = "wiki-sin-enviar";
+/** Se avisa en la ventana cuando se envió algo, o el servidor no lo aceptó (`detail`: cuántas de cada una). */
+export const UNSENT_EVENT = "wiki:sin-enviar";
+export type UnsentDetail = { sent: number; refused: number };
+
 export const MAX_COPIES = 1000;
 export const MAX_BYTES = 20 * 1024 * 1024;
 export const MAX_IMAGE_BYTES = 30 * 1024 * 1024;
@@ -26,7 +32,7 @@ export const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 /** Una fecha más adelantada que esto es un reloj cambiado: la copia no vale. */
 const CLOCK_SLACK_MS = 24 * 60 * 60 * 1000;
 /** La forma de la copia de la ficha y del diario. Sube al cambiarla: la app sin conexión solo abre las de su forma. */
-export const OWN_FORMAT = 1;
+export const OWN_FORMAT = 2;
 
 export type SavedSection = { id: string; title: string; worldSlug: string; worldName: string };
 
@@ -47,6 +53,8 @@ export type OfflineState = {
   tags: { sheet?: string; journal?: string };
   /** Se abrió sin conexión después de la última comprobación: al volver se comprueba todo ya. */
   used: boolean;
+  /** Se perdió la sesión sin cerrarla acá: hasta que esta cuenta vuelva a entrar, lo que no envió no se muestra (T6b). */
+  closed?: boolean;
 };
 
 export const emptyState = (account: string): OfflineState => ({

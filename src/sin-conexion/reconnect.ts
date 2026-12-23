@@ -3,6 +3,24 @@
 // persona quedaría leyendo, con internet, una copia de algo que quizá ya no puede ver.
 const RETRIES_MS = [3_000, 20_000, 60_000]; // el último se repite
 
+/** Volvió internet mientras se escribía: se espera a que termine. */
+export const BACK_EVENT = "sin-conexion:volvio";
+let writers = 0;
+let waiting = false;
+/** Mientras alguien escribe no se cambia de página. Se llama a `endWriting` con el texto ya guardado. */
+export const beginWriting = () => {
+  writers += 1;
+};
+export const endWriting = () => {
+  writers -= 1;
+  if (writers === 0 && waiting) window.location.reload();
+};
+const leave = () => {
+  if (writers === 0) return window.location.reload();
+  waiting = true;
+  window.dispatchEvent(new Event(BACK_EVENT));
+};
+
 export function watchConnection() {
   let timer: number | undefined;
   const later = (attempt: number) => {
@@ -16,7 +34,7 @@ export function watchConnection() {
     const back = await fetch("/sin-conexion/version.js", { method: "HEAD", cache: "no-store" })
       .then((response) => response.ok)
       .catch(() => false);
-    if (back) window.location.reload();
+    if (back) leave();
     else later(attempt);
   };
   window.addEventListener("online", () => void attemptNow(0));

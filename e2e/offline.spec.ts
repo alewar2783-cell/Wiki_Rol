@@ -228,7 +228,7 @@ test("Wiki por secciones: guarda lo tildado, no lo oculto, y no deja nada al cer
     expect(await response.json()).toMatchObject({ copies: [] });
   }
   await gm.goto("/sin-internet");
-  await expect(gm.getByRole("heading", { name: "Usar sin internet" })).toHaveCount(0);
+  await expect(gm.getByText("En esta cuenta no hay nada para guardar sin internet.")).toBeVisible();
   await expect(gm.getByRole("switch")).toHaveCount(0);
 
   // Cambiar algo oculto no mueve la versión, y «oculta» y «no existe» se comprueban igual

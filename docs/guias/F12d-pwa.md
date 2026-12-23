@@ -18,11 +18,14 @@ sin la barra del navegador. Pensado para Chrome en Android (tus jugadores). Rend
 **La app sin conexión**, que es igual para todos y no tiene ningún dato. Lo del mundo **no** se guarda, salvo lo que cada
 jugador elija en el menú de su cuenta → **«Guardar para usar sin internet»**: su ficha, su diario y secciones de la wiki.
 Viene todo apagado, el GM no guarda nada, y se borra al apagarlo o al cerrar sesión.
+También queda **lo que se escriba en el diario sin internet** hasta que se envíe. Eso no vence: al cerrar sesión se avisa y se
+puede borrar.
 (El audio y los mapas siguen con su caché de siempre, que sí pregunta permiso al servidor y se vacía al cerrar sesión.)
 
 ## Qué no hace
 
-- Sin internet no se puede editar ni ver mapas. Solo leer lo que se eligió guardar; las páginas de la wiki van sin imágenes.
+- Sin internet no se ven mapas ni se cambia la ficha. Se lee lo que se eligió guardar y se escribe en el diario (texto, títulos
+  y listas). Las páginas de la wiki van sin imágenes.
 - No hay soporte de iPhone (Safari no es objetivo, NFR-08).
 - No hay un botón propio de «Instalar» dentro de la wiki: lo ofrece Chrome.
 
@@ -45,6 +48,17 @@ Es lo único que no se puede automatizar, así que falta hacerlo una vez a mano:
    retrato y los mismos números que con internet), un capítulo y una página de la sección. Otra sección no tiene que aparecer.
 3. Volvé a tener internet y apagá **Mi ficha**. En modo avión ya no tiene que estar.
 4. Cerrá sesión y repetí el modo avión: no tiene que quedar nada.
+
+**Escribir el diario (T6b), con un capítulo compartido con otro jugador:**
+
+1. Con **Mi diario** prendido, modo avión. En **Diario**, «Escribir una nota». Después abrí el capítulo compartido, tocá
+   «Cambiar lo escrito» y cambiá un párrafo, y con «Seguir escribiendo» agregá algo. Arriba dice cuántas cosas faltan enviar.
+2. Cerrá la app del todo y volvé a abrirla en modo avión: tiene que estar lo mismo.
+3. Desde otra computadora, con la misma cuenta, cambiá ese mismo párrafo.
+4. Sacá el modo avión: se envía solo. En el diario, cada cosa está **una sola vez**, y del párrafo quedan los dos textos: el de
+   la web y, debajo, el del celular con «Escrito sin conexión». El otro jugador no ve la nota ni lo agregado.
+5. En modo avión escribí otra nota. Sin sacar el modo avión no se puede cerrar sesión; con la señal muy floja, al cerrarla tiene
+   que avisar que queda algo sin enviar.
 
 ## Cambiar el ícono o los colores
 

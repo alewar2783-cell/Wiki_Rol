@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useState } from "react";
+import { createContext, type ReactNode, use, useEffect, useState } from "react";
 import { offlineAppText as t } from "@/i18n/sin-conexion";
 import type { CopyBlock, CopyFact } from "@/lib/offline/reading-copy-shape";
 import { readImage } from "./data";
@@ -66,7 +66,20 @@ const Unknown = ({ children }: { children: ReactNode }) => (
   </div>
 );
 
+/** Cómo se dibuja un párrafo que se puede cambiar (writing.tsx). `draw` lo dibuja con otro texto. */
+export type EditableBlock = CopyBlock & { edit: NonNullable<CopyBlock["edit"]> };
+export const EditContext = createContext<
+  ((block: EditableBlock, draw: (text: string) => ReactNode) => ReactNode) | null
+>(null);
+
 function Block({ block }: { block: CopyBlock }) {
+  const change = use(EditContext);
+  if (!change || !block.edit) return <Drawn block={block} />;
+  // (`as`: TypeScript no afina el objeto entero al mirar una de sus partes)
+  return change(block as EditableBlock, (text) => <Drawn block={{ ...block, text }} />);
+}
+
+function Drawn({ block }: { block: CopyBlock }) {
   const inner = block.children ? <Blocks blocks={block.children} /> : null;
   switch (block.kind) {
     case "h1":

@@ -107,7 +107,11 @@ export function OfflineScreen({ account, worlds }: { account: string; worlds: Wo
               label={kind === "sheet" ? t.sheet : t.journal}
               on={state[kind]}
               disabled={locked}
-              onToggle={() => act(kind, () => setOwn(account, kind, !state[kind]))}
+              onToggle={() => {
+                // Que el navegador no borre lo guardado cuando le falte lugar; si no quiere, funciona igual
+                if (!state[kind]) void navigator.storage?.persist?.().catch(() => false);
+                void act(kind, () => setOwn(account, kind, !state[kind]));
+              }}
             />
           </Row>
         ))}

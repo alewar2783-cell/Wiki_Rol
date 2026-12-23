@@ -131,6 +131,7 @@ async function journalCopy(folderId: string, mine: Mine): Promise<JournalCopy> {
     worldSlug: slug,
     name: mine.name,
     playthrough: mine.playthrough,
+    participation: mine.participationId,
     path: address ? pageAddressHref(slug, address) : pageHref(slug, folderId),
     chapters: await mapLimited(sections, async (section) => {
       const blocks = await getPageBlocks(section.id);
@@ -142,6 +143,7 @@ async function journalCopy(folderId: string, mine: Mine): Promise<JournalCopy> {
         shared: (section.sharedWith ?? []).length > 0,
         blocks: ownBlocks(blocks, {
           locked: usesFormulas(blocks) ? await getLockedVariables(section.id) : [],
+          editable: true,
         }),
       };
     }),

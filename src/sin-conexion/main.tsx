@@ -2,6 +2,7 @@ import { createRoot } from "react-dom/client";
 import { App } from "./app";
 import { load, nothing } from "./data";
 import { watchConnection } from "./reconnect";
+import { Writing } from "./writing";
 
 // La app sin conexión (T6a). La compila scripts/sin-conexion/compilar.mjs en un solo archivo HTML, que guarda el service
 // worker (public/sw-offline.js) y aparece cuando se abre cualquier página sin internet. No puede pedir nada a la red.
@@ -10,5 +11,11 @@ import { watchConnection } from "./reconnect";
 watchConnection();
 // Si nunca se guardó nada, o el navegador no deja leerlo, es la pantalla «Sin conexión» de siempre
 void load()
-  .catch(() => nothing)
-  .then((saved) => createRoot(document.getElementById("app")!).render(<App saved={saved} />));
+  .catch(() => ({ saved: nothing, account: null, unsent: [] }))
+  .then((device) =>
+    createRoot(document.getElementById("app")!).render(
+      <Writing account={device.account} initial={device.unsent}>
+        <App saved={device.saved} />
+      </Writing>,
+    ),
+  );

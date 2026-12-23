@@ -27,7 +27,7 @@ export function AccountMenu({
     personalTheme: string | null;
   };
 }) {
-  const { pending, run } = useSignOut();
+  const { pending, run } = useSignOut(profile.id);
   return (
     <Menu
       label={es.shell.account}

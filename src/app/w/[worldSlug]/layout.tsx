@@ -132,6 +132,7 @@ async function WorldFrame({
           ) : null,
           viewAsActive: !!viewAs,
           profile: {
+            id: world.myUserId,
             name: profile?.displayName ?? "",
             avatarUrl: profile?.avatarUrl ?? null,
             email: profile?.email ?? null,

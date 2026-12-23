@@ -117,6 +117,8 @@ export const EXCLUDED_TABLES: string[] = [
   // Registro técnico de la mudanza desde Notion (para deshacer): las páginas y bloques sí se exportan
   "notion_moves",
   "notion_imports",
+  // Qué se recibió de lo escrito sin internet, para no guardarlo dos veces: el texto está en el diario, que sí se exporta
+  "journal_sends",
 ];
 
 export function exportFilterColumn(t: ExportTable): "world_id" | "id" {

@@ -91,7 +91,8 @@ export type JournalChapterCopy = {
   shared: boolean;
   blocks: CopyBlock[];
 };
-export type JournalCopy = OwnBase & { chapters: JournalChapterCopy[] };
+/** `participation`: con qué personaje se escribe (T6b). */
+export type JournalCopy = OwnBase & { participation: string; chapters: JournalChapterCopy[] };
 
 /** Lo que responden /sin-internet/ficha y /sin-internet/diario. */
 export type OwnAnswer<T> = { account: string; format: number; version: string; copies: T[] };

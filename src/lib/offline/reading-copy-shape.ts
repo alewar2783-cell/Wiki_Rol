@@ -31,6 +31,8 @@ export type CopyBlock = {
   /** R-02: lo ve la persona, pero no su personaje activo. */
   unknown?: true;
   children?: CopyBlock[];
+  /** Solo en mi diario: se puede cambiar sin conexión (T6b). `seen` es la versión que se vio; `closed`, que es privado. */
+  edit?: { id: string; seen: string; closed?: true };
 };
 
 export type CopyFact = { section: string | null; label: string; value: string; unknown?: true };

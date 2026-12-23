@@ -55,6 +55,7 @@ export type WorldBarProps = {
   viewAs: ReactNode;
   viewAsActive: boolean;
   profile: {
+    id: string;
     name: string;
     avatarUrl: string | null;
     email: string | null;
@@ -283,7 +284,7 @@ export function ProfileOptions({
   worlds: WorldBarProps["worlds"];
   profile: WorldBarProps["profile"];
 }) {
-  const { pending, run } = useSignOut();
+  const { pending, run } = useSignOut(profile.id);
   const { sections, isGm, open } = useWorkspace();
   const characters = isGm
     ? []

@@ -93,6 +93,8 @@ diario no abre una sesión automática.
   hacerlo solo en **sus** entradas vivas y sin cambiar la visibilidad.
 - Las páginas del diario se crean y cambian con `open_journal`, `create_journal_entry`, `rename_journal_entry`,
   `share_journal_entry`, `add_journal_note` y `trash_journal_entry` (FP.5).
+- Lo escrito sin internet entra por `receive_journal_send` (T6b), que no usa esa regla pero comprueba lo mismo: solo secciones
+  vivas del diario propio.
 - `journal_page_info` le dice a la pantalla si una página es un cuaderno o una sección, y si es tuya.
 
 **Qué puedes probar:**
