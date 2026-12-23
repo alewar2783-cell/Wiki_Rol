@@ -6,11 +6,11 @@ Actualizado el 2026-12-23 por Tamara. Para retomar en una sesión nueva, sin lee
 
 **Cambio de plan (Tamara, 2026-12-23):** lo que estaba para enero se adelanta. T3, T4 y T11 se programan ahora, cada una en su PR. **Cuándo se publica lo sigue decidiendo Alejo:** desde el 30 de diciembre, solo arreglos.
 
-**Falta publicar, en este orden:**
+**No queda nada por publicar.** T3, T4 y T11 están en `main` desde el 2026-12-23, con sus migraciones aplicadas y respaldo previo. Los PR 159 y 160 entraron juntos, desde la rama `claude/publicar-t11`, porque GitHub marcaba un conflicto que Git no tenía.
 
-1. **T4, leer sin internet:** [PR 158](https://github.com/alewar2783-cell/Wiki_Rol/pull/158). Sin migración.
-2. **T11, enlaces lindos, fichas:** [PR 159](https://github.com/alewar2783-cell/Wiki_Rol/pull/159). Respaldo, `--dry-run`, migración `20261231150000`, y después el merge. Comprobar antes que la `20261231140000` (T3) esté aplicada.
-3. **T11, enlaces lindos, páginas:** [PR 160](https://github.com/alewar2783-cell/Wiki_Rol/pull/160). Sale de la rama del 159 y ya trae unida la T4. Se mergea al final, cambiando antes su base a `main`.
+**Próximas migraciones, reservadas:** `20261231160000` para la ficha (A10, Alejo) y `20261231170000` para la T5 (Tamara). Quien abra la suya primero avisa; la otra espera.
+
+**Alejo está cambiando ahora** (sin migración): la ficha (`src/components/character-sheet/`), los botones flotantes del GM en mapas y mazmorras, la página de la wiki en modo lectura, y el inicio, los lienzos y el simulador. Si la T5 toca `dungeon-screen.tsx` o sus barras, conviene partir de `main` cuando eso esté unido.
 
 **Probar a mano:** la T4 en un celular real, sobre todo en iPhone, y con una página larga.
 
@@ -22,9 +22,9 @@ Actualizado el 2026-12-23 por Tamara. Para retomar en una sesión nueva, sin lee
 | --- | --- |
 | T1, dirigir mazmorras sin accidentes | En la web, [PR 151](https://github.com/alewar2783-cell/Wiki_Rol/pull/151) |
 | T2, que el jugador no se entere de más | En la web, [PR 153](https://github.com/alewar2783-cell/Wiki_Rol/pull/153). Migración `20261231130000` aplicada con respaldo |
-| T3, plantilla de resumen de sesión | En `main`, [PR 157](https://github.com/alewar2783-cell/Wiki_Rol/pull/157). Migración `20261231140000`: confirmar que esté aplicada; sin ella, «Ajustes» del mundo da error |
-| T4, leer sin internet | Lista para publicar, [PR 158](https://github.com/alewar2783-cell/Wiki_Rol/pull/158) |
-| T11, enlaces lindos | Lista para publicar, [PR 159](https://github.com/alewar2783-cell/Wiki_Rol/pull/159) y [PR 160](https://github.com/alewar2783-cell/Wiki_Rol/pull/160) |
+| T3, plantilla de resumen de sesión | En la web, [PR 157](https://github.com/alewar2783-cell/Wiki_Rol/pull/157). Migración `20261231140000` aplicada con respaldo |
+| T4, leer sin internet | En `main`, [PR 158](https://github.com/alewar2783-cell/Wiki_Rol/pull/158). Sin migración |
+| T11, enlaces lindos | En `main`, [PR 159](https://github.com/alewar2783-cell/Wiki_Rol/pull/159) y [PR 160](https://github.com/alewar2783-cell/Wiki_Rol/pull/160). Migración `20261231150000` aplicada con respaldo |
 | Plantillas y mapas (PR 143 a 148) | En la web, con sus migraciones |
 | Ofrecer un paquete de plantillas al crear un mundo | Afuera: obliga a tocar el formulario del PR 141. Mientras tanto, «Traer de otro mundo mío» |
 
