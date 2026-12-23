@@ -33,6 +33,8 @@ import {
   type ConvertibleKind,
   variantFor,
 } from "@/lib/sheets/arrangement";
+import { canGoToNotes, isOwnField, moveTargets } from "@/lib/sheets/field-changes";
+import { fieldChangesText } from "@/i18n/field-changes";
 import { AddFieldForm } from "./add-field-form";
 import { coinColors } from "@/lib/sheets/resource-colors";
 import { FoldCard } from "./fold-card";
@@ -91,7 +93,11 @@ export type ModuleContext = {
     modules: SheetModule[];
     fieldsOf: (moduleId: string) => SheetField[];
     change: (edit: (current: Arrangement) => Arrangement) => void;
-    onConvert: (fieldId: string, kind: ConvertibleKind) => void;
+    /** Mandar un campo propio a otro módulo, en la ficha misma (lo del molde se mueve solo en la vista). */
+    onMove: (field: SheetField, target: { id: string; label: string }) => void;
+    onConvert: (field: SheetField, kind: ConvertibleKind) => void;
+    /** Pasar un campo propio a Notas; nulo si la ficha no tiene. */
+    onNotes: ((field: SheetField) => void) | null;
   };
   /** Las barras del mundo (Vida, Maná…) que se suman con un clic a un módulo con barras. */
   barCatalog?: string[];
@@ -205,12 +211,26 @@ export function fieldRenderer(
                 .fieldsOf(module.id)
                 .filter((other) => (other.kind === "status") === (field.kind === "status"))
             ).map((other) => other.id),
-            targets: arrangement.modules
-              .filter((other) => other.id !== module.id && canMoveField(field, home, other))
-              .map((other) => ({ id: other.id, label: other.label })),
+            targets: isOwnField(field)
+              ? moveTargets(field, module.id, arrangement.modules).map((other) => ({
+                  id: other.id,
+                  // Un campo oculto no lo ven los compañeros ni en un módulo público
+                  label:
+                    other.isPublic && !module.isPublic && !field.isHidden
+                      ? fieldChangesText.toPublic(other.label)
+                      : other.label,
+                }))
+              : arrangement.modules
+                  .filter((other) => other.id !== module.id && canMoveField(field, home, other))
+                  .map((other) => ({ id: other.id, label: other.label })),
             kinds: conversionsFor(field),
             change: arrangement.change,
-            onConvert: (kind) => arrangement.onConvert(field.id, kind),
+            onMove: (target) => arrangement.onMove(field, target),
+            onConvert: (kind) => arrangement.onConvert(field, kind),
+            onNotes:
+              arrangement.onNotes && canGoToNotes(field)
+                ? () => arrangement.onNotes?.(field)
+                : null,
           }
         : null;
     return (

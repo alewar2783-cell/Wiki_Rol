@@ -2595,11 +2595,49 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"sheet_fields": {
+                },"sheet_field_changes": {
                   Row: {
-                    "archived_at": string | null,"config": NonNullable<Json>,"created_at": string,"formula": string | null,"id": string,"is_hidden": boolean,"key": string,"kind": Database["public"]['Enums']["sheet_field_kind"],"label": string,"module_id": string,"origin": Database["public"]['Enums']["sheet_field_origin"],"page_id": string | null,"position": string,"sheet_id": string,"updated_at": string,"updated_by": string | null,"value": NonNullable<Json>,"world_id": string
+                    "action": string,"after": NonNullable<Json>,"before": NonNullable<Json>,"created_at": string,"created_by": string | null,"field_id": string,"id": string,"sheet_id": string,"undone_at": string | null,"world_id": string
                   }
                   ComputedFields: never
+                  Insert: {
+                    "action": string,"after": NonNullable<Json>,"before": NonNullable<Json>,"created_at"?: string,"created_by"?: string | null,"field_id": string,"id"?: string,"sheet_id": string,"undone_at"?: string | null,"world_id": string
+                  }
+                  Update: {
+                    "action"?: string,"after"?: NonNullable<Json>,"before"?: NonNullable<Json>,"created_at"?: string,"created_by"?: string | null,"field_id"?: string,"id"?: string,"sheet_id"?: string,"undone_at"?: string | null,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sheet_field_changes_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sheet_field_changes_field_id_world_id_fkey"
+      columns: ["field_id","world_id"]
+isOneToOne: false
+      referencedRelation: "sheet_fields"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "sheet_field_changes_sheet_id_world_id_fkey"
+      columns: ["sheet_id","world_id"]
+isOneToOne: false
+      referencedRelation: "character_sheets"
+      referencedColumns: ["id","world_id"]
+    },{
+      foreignKeyName: "sheet_field_changes_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"sheet_fields": {
+                  Row: {
+                    "archived_at": string | null,"config": NonNullable<Json>,"created_at": string,"formula": string | null,"id": string,"is_hidden": boolean,"key": string,"kind": Database["public"]['Enums']["sheet_field_kind"],"label": string,"module_id": string,"origin": Database["public"]['Enums']["sheet_field_origin"],"page_id": string | null,"position": string,"sheet_id": string,"updated_at": string,"updated_by": string | null,"value": NonNullable<Json>,"world_id": string,"sheet_field_snapshot": Json | null
+                  }
+                  ComputedFields: "sheet_field_snapshot"
                   Insert: {
                     "archived_at"?: string | null,"config"?: NonNullable<Json>,"created_at"?: string,"formula"?: string | null,"id"?: string,"is_hidden"?: boolean,"key": string,"kind": Database["public"]['Enums']["sheet_field_kind"],"label": string,"module_id": string,"origin"?: Database["public"]['Enums']["sheet_field_origin"],"page_id"?: string | null,"position"?: string,"sheet_id": string,"updated_at"?: string,"updated_by"?: string | null,"value"?: NonNullable<Json>,"world_id": string
                   }
@@ -3378,7 +3416,7 @@ isOneToOne: false
 { Args: { "p_amount": number,"p_from": string,"p_sheet_id": string,"p_to": string }; Returns: Json
                            },
 "convert_sheet_field":
-{ Args: { "p_field_id": string,"p_kind": Database["public"]['Enums']["sheet_field_kind"] }; Returns: undefined
+{ Args: { "p_field_id": string,"p_force"?: boolean,"p_kind": Database["public"]['Enums']["sheet_field_kind"] }; Returns: string
                            },
 "copied_audiences":
 { Args: { "p_from_participation": string,"p_to_participation": string,"p_visible_to": (string)[] }; Returns: (string)[]
@@ -3724,6 +3762,9 @@ isOneToOne: false
 "get_sheet_effects":
 { Args: { "p_as_participation"?: string,"p_sheet_id": string }; Returns: Json
                            },
+"get_sheet_field_changes":
+{ Args: { "p_sheet_id": string }; Returns: Json
+                           },
 "get_sheet_gm_notes":
 { Args: { "p_sheet_id": string }; Returns: Json
                            },
@@ -4053,6 +4094,9 @@ isOneToOne: false
                            },
 "move_journal_day":
 { Args: { "p_block_ids": (string)[],"p_new_title"?: string,"p_positions": (string)[],"p_source_page_id": string,"p_target_page_id"?: string,"p_trash_source"?: boolean,"p_wrap_position"?: string,"p_wrap_title"?: string }; Returns: Json
+                           },
+"move_sheet_field":
+{ Args: { "p_field_id": string,"p_module_id": string }; Returns: string
                            },
 "my_active_expansion_ids":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
@@ -4608,6 +4652,48 @@ isOneToOne: false
 "sheet_definition_is_valid":
 { Args: { "p_definition": Json }; Returns: boolean
                            },
+"sheet_field_in_use":
+{ Args: { "p_field": Omit<Database["public"]['Tables']["sheet_fields"]['Row'], Database["public"]['Tables']["sheet_fields"]['ComputedFields']>,"p_gm": boolean }; Returns: boolean
+                           },
+"sheet_field_log":
+{ Args: { "p_action": string,"p_extra"?: Json,"p_old": Omit<Database["public"]['Tables']["sheet_fields"]['Row'], Database["public"]['Tables']["sheet_fields"]['ComputedFields']> }; Returns: string
+                           },
+"sheet_field_snapshot":
+{ Args: { "p_field": Omit<Database["public"]['Tables']["sheet_fields"]['Row'], Database["public"]['Tables']["sheet_fields"]['ComputedFields']> }; Returns: Json
+                           },
+"sheet_field_text":
+{ Args: { "p_kind": Database["public"]['Enums']["sheet_field_kind"],"p_value": Json }; Returns: string
+                           },
+"sheet_field_to_change":
+{ Args: { "p_field_id": string }; Returns: {
+              "archived_at": string | null,
+"config": NonNullable<Json>,
+"created_at": string,
+"formula": string | null,
+"id": string,
+"is_hidden": boolean,
+"key": string,
+"kind": Database["public"]['Enums']["sheet_field_kind"],
+"label": string,
+"module_id": string,
+"origin": Database["public"]['Enums']["sheet_field_origin"],
+"page_id": string | null,
+"position": string,
+"sheet_id": string,
+"updated_at": string,
+"updated_by": string | null,
+"value": NonNullable<Json>,
+"world_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "sheet_fields"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"sheet_field_to_notes":
+{ Args: { "p_field_id": string }; Returns: string
+                           },
 "sheet_has_public_module":
 { Args: { "p_sheet_id": string }; Returns: boolean
                            },
@@ -4904,6 +4990,9 @@ isOneToOne: false
                            },
 "undo_sheet_ability_use":
 { Args: { "p_sheet_id": string }; Returns: Json
+                           },
+"undo_sheet_field_change":
+{ Args: { "p_change_id": string,"p_confirm"?: boolean }; Returns: string
                            },
 "undo_sheet_import":
 { Args: { "p_import_id": string,"p_sheet_id": string }; Returns: Json

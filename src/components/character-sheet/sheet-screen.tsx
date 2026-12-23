@@ -2,7 +2,15 @@
 
 import Link from "next/link";
 import { useRouter } from "@/components/panels/panel-context";
-import { type ReactNode, useCallback, useMemo, useRef, useState, useTransition } from "react";
+import {
+  Fragment,
+  type ReactNode,
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { useSheetEvents } from "@/components/sheet/live-sheet";
 import { es } from "@/i18n/es";
 import type { PlayerFieldKind, ResourceDisplay } from "@/lib/sheets/definition";
@@ -45,7 +53,6 @@ import { restoreMini, updateMini } from "@/server/actions/minis";
 import {
   addSheetField,
   changeSheetField,
-  convertSheetField,
   deleteSheetField,
   setSheetFieldHidden,
   setSheetModulePublic,
@@ -78,6 +85,8 @@ import { useCustomTabs } from "./custom-tabs/use-custom-tabs";
 import { useSheetLayout } from "./use-sheet-layout";
 import { useSheetArrangement } from "./use-sheet-arrangement";
 import { HiddenList } from "./arrange-tools";
+import { FieldChangesButton, useFieldChanges } from "./field-changes";
+import { isOwnField } from "@/lib/sheets/field-changes";
 import { applyArrangement, areaModules, chooseField } from "@/lib/sheets/arrangement";
 import { type SheetDetail, SheetTabs, showSheetTab, useSummaryShown } from "./sheet-tabs";
 import type { SheetTabKey } from "@/lib/sheets/tabs";
@@ -235,8 +244,18 @@ export function SheetScreen({
   // Ya guardados, pero sin la ficha nueva todavía: otro − ahora contaría desde el valor viejo
   const [settled, setSettled] = useState<string[]>([]);
   const [seenFields, setSeenFields] = useState(sheet.fields);
+  // El editor de Notas lee sus bloques una sola vez: si un campo pasó a Notas (o volvió), se arma de nuevo con lo que
+  // trae la ficha siguiente
+  const [notesMoved, setNotesMoved] = useState(false);
+  const [notesVersion, setNotesVersion] = useState(0);
+  const onNotesMoved = useCallback(() => setNotesMoved(true), []);
+  const fieldChanges = useFieldChanges({ worldSlug, onNotes: onNotesMoved });
   if (seenFields !== sheet.fields) {
     setSeenFields(sheet.fields);
+    if (notesMoved) {
+      setNotesMoved(false);
+      setNotesVersion((version) => version + 1);
+    }
     if (settled.length > 0) {
       setSettled([]);
       setPending((all) =>
@@ -408,8 +427,27 @@ export function SheetScreen({
           modules: view.modules,
           fieldsOf,
           change: rearrange,
-          onConvert: (fieldId, kind) =>
-            run(() => convertSheetField({ worldSlug, fieldId, kind }), fieldId),
+          onMove: (field, target) => {
+            if (!isOwnField(field)) {
+              rearrange((current) => chooseField(current, field.id, { module: target.id }));
+              return;
+            }
+            // Lo propio se mueve en la ficha misma, y un lugar elegido antes en la vista ya no vale
+            if (arrangement.data.fields[field.id]?.module) {
+              rearrange((current) => chooseField(current, field.id, { module: undefined }));
+            }
+            if (field.moduleId !== target.id) {
+              fieldChanges.move(field, {
+                id: target.id,
+                label: view.modules.find((one) => one.id === target.id)?.label ?? target.label,
+              });
+            }
+          },
+          onConvert: (field, kind) => {
+            const shown = fieldDisplay(field, variables);
+            fieldChanges.convert(field, kind, shown.kind === "value" ? shown.text : "");
+          },
+          onNotes: notes ? fieldChanges.toNotes : null,
         }
       : undefined,
     onPublic: (moduleId, isPublic) =>
@@ -838,7 +876,7 @@ export function SheetScreen({
                   change={ownsArrangement ? arrangement.change : undefined}
                 />
               )}
-              {notes}
+              <Fragment key={notesVersion}>{notes}</Fragment>
             </div>
           ),
         }
@@ -858,7 +896,8 @@ export function SheetScreen({
           itemChanges.saving ||
           abilityChanges.saving ||
           miniChanges.saving ||
-          arrangement.saving
+          arrangement.saving ||
+          fieldChanges.busy
             ? "yes"
             : "no"
         }
@@ -911,6 +950,8 @@ export function SheetScreen({
           {arrangement.error}
         </p>
       )}
+      {canEdit && fieldChanges.element}
+      {arranging && canEdit && <FieldChangesButton sheetId={sheet.id} onUndo={fieldChanges.undo} />}
       {arranging && canEdit && (
         <HiddenList
           modules={view.hiddenModules}

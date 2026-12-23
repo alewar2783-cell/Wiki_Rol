@@ -51,6 +51,7 @@ export const EXPORT_TABLES: ExportTable[] = [
   pk("sheet_items"),
   pk("sheet_todos"),
   pk("sheet_gm_notes"),
+  pk("sheet_field_changes"),
   pk("world_items"),
   pk("sheet_temp_effects"),
   pk("effect_lines"),

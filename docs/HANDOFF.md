@@ -25,7 +25,8 @@ Actualizado el 2026-12-23 por Tamara. Para retomar en una sesión nueva, sin lee
 3. **A10:** Pendientes en el Diario, historial de vida y maná, y notas secretas del GM ya están programados, con la migración `20261231234000`; falta que Alejo la aplique (respaldo y `--dry-run`) y mire la fila Z-73 de [QUESTIONS.md](QUESTIONS.md). En el PR siguiente, sin migración: el bloque «Etapas», «Ancladas acá» y «Acomodar imágenes» (fila Z-74). Con eso la A10 queda completa.
 4. **A4:** la suite e2e completa, el 29 o el 30, con todo unido. Desde el 30, solo arreglos: lo que no llegue pasa a enero.
 5. **T10, conectar la IA:** [plan](PLAN-IA.md). Antes de empezar, Alejo decide si la IA del GM lee siempre los secretos.
-6. **A6 a A9.**
+6. **A6, reacomodar campos:** programada, con la migración `20261231236000`. Falta que Alejo la aplique, después de `20261231234000` (respaldo y `--dry-run`), y mire la fila Z-75 de [QUESTIONS.md](QUESTIONS.md).
+7. **A7 a A9.**
 
 La T8 y el error del panel lateral ya están (PR 170 y 171). **Una sola migración abierta a la vez:** `20261231180000` la toma la primera que llegue, y la siguiente sigue después.
 
