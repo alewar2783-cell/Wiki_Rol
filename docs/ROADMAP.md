@@ -76,7 +76,7 @@ Lo primero es lo que moleste en la primera sesión real. Después, en este orden
 | T8 | **Páginas largas más rápidas** en el celular (ver Rendimiento) | Tamara |
 | T9 | **Restaurar un mundo desde su ZIP** (F12a). Antes de sumar otros DM | Tamara |
 | T10 | **Conexión de la IA de cada jugador** (MCP, AI-01 a AI-06) y el resto de la F13 | Tamara |
-| T11 | **Enlaces lindos:** direcciones sin códigos para fichas y páginas, y un solo personaje con cada nombre por partida. [Plan](PLAN-ENLACES.md), con tres decisiones del dueño pendientes. Migración chica | A definir (seguramente Tamara) |
+| T11 | **Enlaces lindos:** direcciones sin códigos para fichas y páginas, y un solo personaje con cada nombre por partida. [Plan aprobado](PLAN-ENLACES.md) el 2026-12-23. Migración chica | A definir (seguramente Tamara) |
 | A6 | **Reacomodar campos de la ficha:** mover uno propio entre módulos, cambiarle el tipo o pasarlo a Notas | Alejo |
 | A7 | **Accesibilidad:** revisión automática (axe), teclado y contraste en ficha, dados, diario y lectura | Alejo |
 | A8 | **DM invitados:** tope de mundos por DM, uso a la vista, y qué pasa con los archivos al borrar un mundo y con los mundos al borrar una cuenta | Alejo |
