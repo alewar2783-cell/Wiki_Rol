@@ -8,3 +8,6 @@ docs
 
 # Datos generados por scripts/musica/generar.mjs
 public/musica/
+
+# La app sin conexión compilada
+public/sin-conexion/

@@ -131,4 +131,39 @@ describe("buildCopyContent", () => {
       { kind: "toggle", text: "Abrir", children: [drawn] },
     ]);
   });
+
+  it("solo mi diario lleva el id y la versión de lo que se puede cambiar sin conexión", () => {
+    const own = { updatedAt: "2026-12-23T21:40:00.123456+00:00", visibility: "private" };
+    const blocks = [
+      block("paragraph", rich(text("Texto")), own),
+      block("paragraph", rich({ type: "mention", attrs: { hidden: true } }), own),
+      block("callout", rich(text("Aviso")), own),
+      block("divider", {}, own),
+    ];
+    expect(JSON.stringify(build(blocks))).not.toMatch(/id-|2026-12-23/);
+    const editable = buildCopyContent({
+      worldName: "",
+      worldSlug: "",
+      title: "",
+      knownByActive: true,
+      blocks,
+      properties: [],
+      locked: [],
+      editable: true,
+    });
+    expect(editable.blocks.map((one) => one.edit)).toEqual([
+      { id: "id-paragraph", seen: own.updatedAt, closed: true },
+      undefined,
+      undefined,
+      undefined,
+    ]);
+  });
+
+  it("una nota rápida, con un párrafo por línea, conserva sus líneas", () => {
+    const line = (value: string) => ({ type: "paragraph", content: [text(value)] });
+    const { blocks } = build([
+      block("paragraph", { rich: { type: "doc", content: [line("Uno"), line("Dos")] } }),
+    ]);
+    expect(blocks[0]?.text).toBe("Uno\nDos");
+  });
 });

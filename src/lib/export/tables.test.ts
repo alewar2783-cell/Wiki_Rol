@@ -103,6 +103,8 @@ describe("tablas de exportación", () => {
         "sheet_import_refs",
         "notion_moves",
         "notion_imports",
+        "journal_sends",
+        "sheet_sends",
       ].sort(),
     );
   });

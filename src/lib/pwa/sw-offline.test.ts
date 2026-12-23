@@ -1,46 +1,38 @@
-import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
-// public/sw-offline.js lo usa el service worker (importScripts) y lo prueba este archivo (CommonJS).
-const {
-  OFFLINE_URL,
-  OFFLINE_SCRIPT,
-  SHELL_CACHE,
-  isNavigation,
-  precacheOffline,
-  fetchWithOfflineFallback,
-  staleShellCaches,
-} = createRequire(import.meta.url)("../../../public/sw-offline.js") as {
-  OFFLINE_URL: string;
-  OFFLINE_SCRIPT: string;
-  SHELL_CACHE: string;
-  isNavigation: (request: { mode: string; method: string }) => boolean;
-  precacheOffline: (cachesApi: CacheStorage) => Promise<void>;
-  fetchWithOfflineFallback: (
-    request: Request,
-    fetchFn: typeof fetch,
-    cachesApi: CacheStorage,
-    saved?: string,
-  ) => Promise<Response>;
-  staleShellCaches: (names: string[]) => string[];
-};
+// public/sw-offline.js lo usa el service worker (importScripts) y lo prueba este archivo (CommonJS). Que una versión nueva se
+// guarde entera o no se guarde lo prueba un navegador de verdad: e2e/offline-version.spec.ts.
+const { shellCache, isNavigation, precacheOffline, fetchWithOfflineFallback, staleShellCaches } =
+  createRequire(import.meta.url)("../../../public/sw-offline.js") as {
+    shellCache: (appUrl: string) => string;
+    isNavigation: (request: { mode: string; method: string }) => boolean;
+    precacheOffline: (cachesApi: CacheStorage, appUrl: string) => Promise<void>;
+    fetchWithOfflineFallback: (
+      request: Request,
+      fetchFn: typeof fetch,
+      cachesApi: CacheStorage,
+      appUrl: string,
+    ) => Promise<Response>;
+    staleShellCaches: (names: string[], appUrl: string) => string[];
+  };
+
+const APP = "/sin-conexion/abc123.html";
 
 /** Un CacheStorage mínimo en memoria que registra qué se abrió y qué se pidió guardar. */
-function fakeCaches(options: { stored?: Response; script?: Response; addFails?: boolean } = {}) {
+function fakeCaches(options: { stored?: Response; addFails?: boolean } = {}) {
   const opened: string[] = [];
   const added: string[] = [];
   const cachesApi = {
     async open(name: string) {
       opened.push(name);
       return {
-        async addAll(urls: string[]) {
+        async add(url: string) {
           if (options.addFails) throw new TypeError("sin red");
-          added.push(...urls);
+          added.push(url);
         },
         async match(url: string) {
-          if (url === OFFLINE_SCRIPT) return options.script;
-          return url === OFFLINE_URL ? options.stored : undefined;
+          return url === APP ? options.stored : undefined;
         },
       };
     },
@@ -49,14 +41,9 @@ function fakeCaches(options: { stored?: Response; script?: Response; addFails?: 
 }
 
 const request = new Request("https://wiki.test/panel");
-
-describe("constantes", () => {
-  it("lo único guardado es la pantalla de sin conexión y su script, en la caché del shell", () => {
-    expect(OFFLINE_URL).toBe("/sin-conexion.html");
-    expect(OFFLINE_SCRIPT).toBe("/sin-conexion.js");
-    expect(SHELL_CACHE).toBe("wiki-shell-v2");
-  });
-});
+const offline = async () => {
+  throw new TypeError("Failed to fetch");
+};
 
 describe("isNavigation", () => {
   it("solo es navegación el GET con mode navigate", () => {
@@ -68,99 +55,71 @@ describe("isNavigation", () => {
 });
 
 describe("precacheOffline", () => {
-  it("guarda solo la pantalla y su script, y solo en la caché del shell", async () => {
+  it("guarda un solo archivo, en una caché con el nombre de su versión", async () => {
     const { cachesApi, opened, added } = fakeCaches();
-    await precacheOffline(cachesApi);
-    expect(opened).toEqual(["wiki-shell-v2"]);
-    expect(added).toEqual(["/sin-conexion.html", "/sin-conexion.js"]);
+    await precacheOffline(cachesApi, APP);
+    expect(shellCache(APP)).toBe("wiki-shell-abc123");
+    expect(opened).toEqual(["wiki-shell-abc123"]);
+    expect(added).toEqual([APP]);
   });
 
-  it("si no se puede guardar, no lanza (la instalación del worker no depende de esto)", async () => {
+  it("si no se puede guardar, lanza: el worker nuevo no se instala y sigue el anterior", async () => {
     const { cachesApi } = fakeCaches({ addFails: true });
-    await expect(precacheOffline(cachesApi)).resolves.toBeUndefined();
+    await expect(precacheOffline(cachesApi, APP)).rejects.toThrow("sin red");
   });
 });
 
 describe("fetchWithOfflineFallback", () => {
-  it("con red devuelve la respuesta del servidor", async () => {
-    const { cachesApi, opened } = fakeCaches();
-    const ok = new Response("ok", { status: 200 });
-    const result = await fetchWithOfflineFallback(request, async () => ok, cachesApi);
-    expect(result).toBe(ok);
-    expect(opened).toEqual([]);
-  });
-
-  it("una respuesta HTTP (404, 500, redirección) pasa tal cual, sin tocar la caché", async () => {
+  it("una respuesta del servidor (200, 404, 500, redirección) pasa tal cual, sin tocar la caché", async () => {
     for (const response of [
+      new Response("ok", { status: 200 }),
       new Response("no", { status: 404 }),
       new Response("mal", { status: 500 }),
       Response.redirect("https://wiki.test/panel", 302),
     ]) {
       const { cachesApi, opened } = fakeCaches({ stored: new Response("offline") });
-      const result = await fetchWithOfflineFallback(request, async () => response, cachesApi);
+      const result = await fetchWithOfflineFallback(request, async () => response, cachesApi, APP);
       expect(result).toBe(response);
       expect(opened).toEqual([]);
     }
   });
 
-  it("sin red devuelve la pantalla guardada", async () => {
+  it("sin red devuelve la app guardada; si no hay, un error de red", async () => {
     const stored = new Response("offline");
     const { cachesApi } = fakeCaches({ stored });
-    const result = await fetchWithOfflineFallback(
-      request,
-      async () => {
-        throw new TypeError("Failed to fetch");
-      },
-      cachesApi,
-    );
-    expect(result).toBe(stored);
-  });
-
-  it("sin red, el script de la pantalla sale de lo guardado", async () => {
-    const script = new Response("lector");
-    const { cachesApi } = fakeCaches({ stored: new Response("offline"), script });
-    const offline = async () => {
-      throw new TypeError("Failed to fetch");
-    };
-    expect(await fetchWithOfflineFallback(request, offline, cachesApi, OFFLINE_SCRIPT)).toBe(
-      script,
-    );
-  });
-
-  it("sin red y sin nada guardado devuelve un error de red", async () => {
-    const { cachesApi } = fakeCaches();
-    const result = await fetchWithOfflineFallback(
-      request,
-      async () => {
-        throw new TypeError("Failed to fetch");
-      },
-      cachesApi,
-    );
-    expect(result.type).toBe("error");
+    expect(await fetchWithOfflineFallback(request, offline, cachesApi, APP)).toBe(stored);
+    const empty = fakeCaches().cachesApi;
+    expect((await fetchWithOfflineFallback(request, offline, empty, APP)).type).toBe("error");
   });
 });
 
 describe("staleShellCaches", () => {
   it("devuelve las cachés del shell viejas y nunca las de audio", () => {
-    expect(staleShellCaches(["wiki-shell-v1", "wiki-shell-v2", "wiki-audio-v1", "otra"])).toEqual([
-      "wiki-shell-v1",
-    ]);
+    const names = ["wiki-shell-v2", "wiki-shell-abc123", "wiki-audio-v1", "otra"];
+    expect(staleShellCaches(names, APP)).toEqual(["wiki-shell-v2"]);
   });
 });
 
-describe("public/sin-conexion.html", () => {
-  const html = readFileSync("public/sin-conexion.html", "utf8");
+describe("la app compilada", () => {
+  let compiled: { html: string; version: string; modules: string[] };
+  beforeAll(async () => {
+    const { compilar } = await import("../../../scripts/sin-conexion/compilar.mjs");
+    compiled = await compilar();
+  }, 60_000);
 
-  it("avisa y deja reintentar", () => {
-    expect(html).toContain("<style");
-    expect(html).toContain("Sin conexión");
-    expect(html).toContain("Reintentar");
+  it("avisa y deja reintentar aunque su programa no llegue a correr", () => {
+    const fixed = compiled.html.split("<script")[0];
+    expect(fixed).toContain("Sin conexión");
+    expect(fixed).toContain("Reintentar");
   });
 
-  it("es autosuficiente: de afuera solo pide su script, que también se guarda", () => {
-    expect([...html.matchAll(/<script[^>]*>/gi)].map(([tag]) => tag)).toEqual([
-      `<script src="${OFFLINE_SCRIPT}">`,
-    ]);
-    expect(html).not.toMatch(/<link\b|https?:\/\/|\/_next\//i);
+  it("es autosuficiente: no pide nada de afuera", () => {
+    expect(compiled.html).not.toMatch(/<script[^>]*\ssrc=/i);
+    expect(compiled.html).not.toMatch(/<link\b|\/_next\//i);
+  });
+
+  it("no arrastra lo pesado de la web (los textos generales, zod)", () => {
+    const heavy = compiled.modules.filter((id) => /[\\/]i18n[\\/]es\.ts|[\\/]zod[\\/]/.test(id));
+    expect(heavy).toEqual([]);
   });
 });

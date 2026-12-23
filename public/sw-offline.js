@@ -1,63 +1,53 @@
-// La pantalla de «sin conexión» (F12d, NFR-04b). Lo usa public/sw.js con importScripts y lo prueba
-// src/lib/pwa/sw-offline.test.ts. REGLA: el service worker solo guarda /sin-conexion.html y su script, idénticos para todos
-// y sin datos. Las páginas del mundo NO pasan por acá: quien prende «Guardar páginas para leer sin internet» (T4, apagado
-// por defecto) tiene copias de lectura en IndexedDB, que maneja src/lib/offline y se borran al cerrar sesión.
-// Al cambiar cualquiera de los dos archivos hay que subir la versión de SHELL_CACHE.
+// La app sin conexión (F12d, T4 y T6a). Lo usa public/sw.js con importScripts y lo prueba src/lib/pwa/sw-offline.test.ts.
+// Es UN archivo HTML con todo adentro (scripts/sin-conexion/compilar.mjs), idéntico para todos y sin datos: por eso no puede
+// quedar guardado por mitades. Su dirección lleva la huella del contenido y la caché se llama igual: una versión nueva se
+// guarda entera ANTES de que el service worker nuevo tome el lugar del viejo; si no se puede, sigue el viejo con lo suyo.
+// REGLA: lo del mundo NO pasa por acá. Lo que cada persona eligió guardar está en IndexedDB (src/lib/offline).
 (function (root) {
-  var OFFLINE_URL = "/sin-conexion.html";
-  var OFFLINE_SCRIPT = "/sin-conexion.js";
-  var SHELL_CACHE = "wiki-shell-v2";
+  var PREFIX = "wiki-shell-";
 
-  // Abrir una página (no un <audio>, no un fetch de datos): solo ahí tiene sentido mostrar la pantalla de sin conexión.
+  // «/sin-conexion/<huella>.html» → «wiki-shell-<huella>»
+  function shellCache(appUrl) {
+    return PREFIX + appUrl.replace(/^.*\/|\.html$/g, "");
+  }
+
+  // Abrir una página (no un <audio>, no un fetch de datos): solo ahí tiene sentido mostrar la app sin conexión.
   function isNavigation(request) {
     return request.mode === "navigate" && request.method === "GET";
   }
 
-  // Al instalarse el worker. Si no se puede guardar, no pasa nada: el audio y los mapas no dependen de esto.
-  async function precacheOffline(cachesApi) {
-    try {
-      var cache = await cachesApi.open(SHELL_CACHE);
-      await cache.addAll([OFFLINE_URL, OFFLINE_SCRIPT]); // los dos o ninguno
-    } catch {
-      // sin red al instalar: se reintenta en la próxima versión del worker
-    }
+  // Al instalarse el worker. Si falla, LANZA: el navegador descarta el worker nuevo, sigue el anterior con su versión
+  // guardada, y se reintenta en la próxima visita.
+  async function precacheOffline(cachesApi, appUrl) {
+    var cache = await cachesApi.open(shellCache(appUrl));
+    await cache.add(appUrl);
   }
 
   // Con red, la respuesta del servidor tal cual (aunque sea 404, 500 o una redirección). Solo si el fetch LANZA
-  // (no hay internet) se devuelve la pantalla guardada, o su script si es lo que se pidió.
-  async function fetchWithOfflineFallback(request, fetchFn, cachesApi, saved) {
+  // (no hay internet) se devuelve la app guardada.
+  async function fetchWithOfflineFallback(request, fetchFn, cachesApi, appUrl) {
     try {
       return await fetchFn(request);
     } catch {
-      var cache = await cachesApi.open(SHELL_CACHE);
-      return (await cache.match(saved || OFFLINE_URL)) || Response.error();
+      var cache = await cachesApi.open(shellCache(appUrl));
+      return (await cache.match(appUrl)) || Response.error();
     }
   }
 
-  // Cachés del shell de versiones anteriores (se borran al activarse). Las de audio no se tocan acá.
-  function staleShellCaches(names) {
+  // Las de versiones anteriores (se borran al activarse la nueva, que ya guardó la suya). Las de audio no se tocan acá.
+  function staleShellCaches(names, appUrl) {
     return names.filter(function (name) {
-      return name.indexOf("wiki-shell-") === 0 && name !== SHELL_CACHE;
+      return name.indexOf(PREFIX) === 0 && name !== shellCache(appUrl);
     });
   }
 
   var exported = {
-    OFFLINE_URL: OFFLINE_URL,
-    OFFLINE_SCRIPT: OFFLINE_SCRIPT,
-    SHELL_CACHE: SHELL_CACHE,
+    shellCache: shellCache,
     isNavigation: isNavigation,
     precacheOffline: precacheOffline,
     fetchWithOfflineFallback: fetchWithOfflineFallback,
     staleShellCaches: staleShellCaches,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = exported;
-  else {
-    root.OFFLINE_URL = OFFLINE_URL;
-    root.OFFLINE_SCRIPT = OFFLINE_SCRIPT;
-    root.SHELL_CACHE = SHELL_CACHE;
-    root.isNavigation = isNavigation;
-    root.precacheOffline = precacheOffline;
-    root.fetchWithOfflineFallback = fetchWithOfflineFallback;
-    root.staleShellCaches = staleShellCaches;
-  }
+  else for (var name in exported) root[name] = exported[name];
 })(typeof self !== "undefined" ? self : this);

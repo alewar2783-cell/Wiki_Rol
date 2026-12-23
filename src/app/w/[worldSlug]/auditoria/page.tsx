@@ -14,7 +14,7 @@ import { getWorldBySlug, getWorldContext } from "@/server/queries/worlds";
 export const metadata: Metadata = { title: `${es.audit.title} — ${es.app.name}` };
 
 const when = new Intl.DateTimeFormat("es", { dateStyle: "medium", timeStyle: "short" });
-const VIAS = ["web", "ai", "system", "restore"] as const;
+const VIAS = ["web", "ai", "system", "restore", "offline"] as const;
 const OPS = ["insert", "update", "delete"] as const;
 
 // Panel de auditoría (AUDIT-03): todo lo que se ha creado, cambiado o borrado en el mundo, con

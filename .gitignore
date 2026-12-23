@@ -6,6 +6,9 @@ node_modules/
 out/
 build/
 
+# La app sin conexión compilada (scripts/sin-conexion/compilar.mjs)
+public/sin-conexion/
+
 # Variables de entorno: contienen claves secretas, NUNCA se suben
 .env
 .env.*

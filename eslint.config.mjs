@@ -31,6 +31,8 @@ const eslintConfig = defineConfig([
     // El informe de cobertura: los tests lo borran y lo vuelven a crear mientras corre el lint
     "coverage/",
     "next-env.d.ts",
+    // La app sin conexión compilada (scripts/sin-conexion/compilar.mjs)
+    "public/sin-conexion/**",
     // Ejercicios de práctica y base de datos: fuera del lint de la app
     "practica/**",
     "supabase/**",

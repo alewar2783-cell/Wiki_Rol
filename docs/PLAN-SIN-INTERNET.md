@@ -52,8 +52,8 @@ Se guarda una copia de lectura y no la pantalla entera porque la pantalla depend
 | Comprobación | `POST /sin-internet/comprobar` |
 | Permisos de las dos | `src/server/queries/offline.ts` |
 | Topes, vencimiento, guardado y borrado | `src/lib/offline/policy.ts`, `store.ts` y `sync.ts` |
-| Interruptor | `src/components/offline/offline-toggle.tsx` |
-| Lector | `public/sin-conexion.html` y `public/sin-conexion.js` |
+| Interruptores | La T6a los pasó a su pantalla, `/sin-internet` ([STRUCTURE §3.6](STRUCTURE.md)) |
+| Lector | Desde la T6a, `src/sin-conexion/` |
 
 **Detalles que se definieron al programar:** las carpetas y las colecciones no se guardan (sí sus páginas); las notas, las capas y «En tu partida…» tampoco; una imagen, un mapa o una tabla de colección se reemplaza por un aviso; y si alguien es GM en un mundo y jugador en otro, solo guarda las páginas del segundo.
 

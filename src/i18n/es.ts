@@ -1,6 +1,8 @@
 // Textos de la interfaz en español, centralizados (CODESTYLE §1).
 // Si algún día hace falta otro idioma, solo se traduce este archivo.
 
+import { LOCKED_SHORT } from "./locked";
+
 export const es = {
   app: {
     name: "Wiki Rol",
@@ -80,22 +82,6 @@ export const es = {
       notSignedIn: "Tu sesión caducó. Vuelve a entrar.",
       uploadFailed: "No se pudo guardar la foto. Prueba otra vez.",
       unreadable: "No se pudo leer esa imagen. Prueba con otra (JPG, PNG o WebP).",
-    },
-  },
-  // Leer sin internet (T4). Los textos de la pantalla «Sin conexión» están en public/sin-conexion.html y .js: sin red no
-  // se puede cargar este archivo
-  offline: {
-    toggle: "Guardar páginas para leer sin internet",
-    hintOff: "Solo en este dispositivo. Actívalo si no lo compartes.",
-    hintOn:
-      "Se guardan las páginas de la wiki que visites. Se borran al apagarlo o al cerrar sesión.",
-    failed: "Este navegador no deja guardar páginas.",
-    copy: {
-      onlyOnline: "solo con internet",
-      image: "Imagen",
-      audio: "Audio",
-      embed: "Esta parte solo se ve con internet.",
-      noResult: "sin resultado",
     },
   },
   worlds: {
@@ -2068,10 +2054,13 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
     empty: "No hay cambios con esos filtros.",
     more: "Ver más antiguos",
     system: "Sistema",
-    vias: { web: "Web", ai: "IA", system: "Sistema", restore: "Restauración" } as Record<
-      string,
-      string
-    >,
+    vias: {
+      web: "Web",
+      ai: "IA",
+      system: "Sistema",
+      restore: "Restauración",
+      offline: "Sin conexión",
+    } as Record<string, string>,
     ops: { insert: "Creó", update: "Cambió", delete: "Borró" } as Record<string, string>,
     tables: {
       pages: "página",
@@ -2375,7 +2364,7 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
     removeItem: (label: string) => `Quitar ${label}`,
     newItem: "Nueva casilla",
     lockedHint: "Depende de algo que no puedes ver",
-    lockedShort: "oculto",
+    lockedShort: LOCKED_SHORT,
     setValue: (label: string) => `Cambiar ${label}`,
     untitled: "Sin nombre",
   },

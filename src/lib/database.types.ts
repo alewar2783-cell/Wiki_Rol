@@ -1295,6 +1295,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"journal_sends": {
+                  Row: {
+                    "asked_page_id": string | null,"clash": boolean,"id": string,"page_id": string | null,"received_at": string,"user_id": string,"world_id": string
+
+                  }
+                  Insert: {
+                    "asked_page_id"?: string | null,"clash"?: boolean,"id": string,"page_id"?: string | null,"received_at"?: string,"user_id": string,"world_id": string
+                  }
+                  Update: {
+                    "asked_page_id"?: string | null,"clash"?: boolean,"id"?: string,"page_id"?: string | null,"received_at"?: string,"user_id"?: string,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "journal_sends_user_id_fkey"
+      columns: ["user_id"]
+      isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "journal_sends_world_id_fkey"
+      columns: ["world_id"]
+      isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"knowledge_requests": {
                   Row: {
                     "created_at": string,"evidence_page_ids": (string)[],"gm_message": string | null,"id": string,"message": string,"page_id": string,"participation_id": string,"requester_user_id": string,"resolved_at": string | null,"resolved_by": string | null,"revealed": Json | null,"source_block_id": string | null,"source_event_id": string | null,"source_quest_id": string | null,"status": Database["public"]['Enums']["request_status"],"target_block_id": string | null,"world_id": string
@@ -2769,6 +2795,31 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"sheet_sends": {
+                  Row: {
+                    "id": string,"made_id": string | null,"received_at": string,"user_id": string,"world_id": string
+                  }
+                  Insert: {
+                    "id": string,"made_id"?: string | null,"received_at"?: string,"user_id": string,"world_id": string
+                  }
+                  Update: {
+                    "id"?: string,"made_id"?: string | null,"received_at"?: string,"user_id"?: string,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sheet_sends_user_id_fkey"
+      columns: ["user_id"]
+      isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sheet_sends_world_id_fkey"
+      columns: ["world_id"]
+      isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"sheet_tab_pages": {
                   Row: {
                     "created_at": string,"page_id": string,"sheet_id": string
@@ -4157,6 +4208,12 @@ isOneToOne: false
                            },
 "recover_ability_uses":
 { Args: { "p_recoveries": (string)[],"p_sheet_id": string,"p_viewer": string }; Returns: number
+                           },
+"receive_journal_send":
+{ Args: { "p_block_id"?: string,"p_blocks": Json,"p_id": string,"p_mark": string,"p_page_id"?: string,"p_participation_id": string,"p_seen"?: string,"p_title": string,"p_written_at": string }; Returns: Json
+                           },
+"receive_sheet_sends":
+{ Args: { "p_changes": Json,"p_sheet_id": string }; Returns: Json
                            },
 "refresh_expansion":
 { Args: { "p_expansion_id": string }; Returns: undefined

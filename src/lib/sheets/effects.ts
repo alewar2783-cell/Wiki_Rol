@@ -12,7 +12,7 @@ import {
   type EffectJoin,
   type EffectRecipe,
   stepFormulaProblem,
-} from "./effects-recipe";
+} from "./effect-steps";
 import type { SheetField } from "./variables";
 
 // Los efectos (FM parte 3): renglones «FUE, sumar, 2» que cambian los números de la ficha según la

@@ -1,0 +1,167 @@
+import { createContext, type ReactNode, use, useEffect, useState } from "react";
+import { offlineAppText as t } from "@/i18n/sin-conexion";
+import type { CopyBlock, CopyFact } from "@/lib/offline/reading-copy-shape";
+import { readImage } from "./data";
+
+// Los bloques de una copia. Todo entra como texto de React, nunca como HTML: nada de lo guardado puede ejecutarse.
+
+function useImage(id: string | null): string | null | undefined {
+  const [url, setUrl] = useState<string | null>();
+  useEffect(() => {
+    let current: string | null = null;
+    let gone = false;
+    const show = (blob: Blob | null) => {
+      if (gone) return;
+      current = blob && URL.createObjectURL(blob);
+      setUrl(current);
+    };
+    if (id) readImage(id).then(show, () => show(null));
+    return () => {
+      gone = true;
+      if (current) URL.revokeObjectURL(current);
+    };
+  }, [id]);
+  return url;
+}
+
+/** Una imagen guardada; si no entró en el dispositivo, el aviso de siempre. */
+export function SavedPicture({
+  id,
+  caption,
+  portrait = false,
+}: {
+  id: string;
+  caption: string;
+  portrait?: boolean;
+}) {
+  const url = useImage(id);
+  if (url === undefined) return null;
+  if (url === null)
+    return portrait ? null : <p className="nota">{`${t.image}: ${caption || t.imageOnline}`}</p>;
+  return (
+    <figure className={portrait ? "retrato" : undefined}>
+      <img src={url} alt={caption} />
+      {caption && !portrait && <figcaption className="nota">{caption}</figcaption>}
+    </figure>
+  );
+}
+
+export function Blocks({ blocks }: { blocks: readonly CopyBlock[] }) {
+  // (una copia no cambia mientras se lee: su lugar en la lista alcanza como clave)
+  return blocks.map((block, index) =>
+    block.unknown ? (
+      <Unknown key={index}>
+        <Block block={block} />
+      </Unknown>
+    ) : (
+      <Block key={index} block={block} />
+    ),
+  );
+}
+
+const Unknown = ({ children }: { children: ReactNode }) => (
+  <div className="no-sabe">
+    <p className="nota">{t.unknown}</p>
+    {children}
+  </div>
+);
+
+/** Cómo se dibuja un párrafo que se puede cambiar (writing.tsx). `draw` lo dibuja con otro texto. */
+export type EditableBlock = CopyBlock & { edit: NonNullable<CopyBlock["edit"]> };
+export const EditContext = createContext<
+  ((block: EditableBlock, draw: (text: string) => ReactNode) => ReactNode) | null
+>(null);
+
+function Block({ block }: { block: CopyBlock }) {
+  const change = use(EditContext);
+  if (!change || !block.edit) return <Drawn block={block} />;
+  // (`as`: TypeScript no afina el objeto entero al mirar una de sus partes)
+  return change(block as EditableBlock, (text) => <Drawn block={{ ...block, text }} />);
+}
+
+function Drawn({ block }: { block: CopyBlock }) {
+  const inner = block.children ? <Blocks blocks={block.children} /> : null;
+  switch (block.kind) {
+    case "h1":
+      return <h2>{block.text}</h2>;
+    case "h2":
+      return <h3>{block.text}</h3>;
+    case "h3":
+      return <h4>{block.text}</h4>;
+    case "quote":
+      return <blockquote>{block.text}</blockquote>;
+    case "code":
+      return <pre>{block.text}</pre>;
+    case "divider":
+      return <hr />;
+    case "table":
+      return <Table rows={block.rows ?? []} header={block.header ?? false} />;
+    case "toggle":
+      return (
+        <details>
+          <summary>{block.text || "…"}</summary>
+          {inner}
+        </details>
+      );
+    case "panel":
+      return (
+        <section className="panel">
+          {block.text && <p>{block.text}</p>}
+          {inner}
+        </section>
+      );
+    case "group":
+      return <div>{inner}</div>;
+    case "bullet":
+      return <p className="item">{`• ${block.text}`}</p>;
+    case "number":
+      return <p className="item">{`${block.n}. ${block.text}`}</p>;
+    case "todo":
+      return (
+        <p className="item">
+          {(block.checked ? t.todo.done : t.todo.pending) + (block.text ?? "")}
+        </p>
+      );
+    case "note":
+      return <p className="nota">{block.text}</p>;
+    case "image":
+      return block.asset ? <SavedPicture id={block.asset} caption={block.text ?? ""} /> : null;
+    default:
+      return <p>{block.text}</p>;
+  }
+}
+
+function Table({ rows, header }: { rows: string[][]; header: boolean }) {
+  return (
+    <div className="tabla">
+      <table>
+        <tbody>
+          {rows.map((cells, index) => (
+            <tr key={index}>
+              {cells.map((cell, column) =>
+                header && index === 0 ? <th key={column}>{cell}</th> : <td key={column}>{cell}</td>,
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export function Facts({ facts }: { facts: readonly CopyFact[] }) {
+  if (facts.length === 0) return null;
+  return (
+    <dl className="panel">
+      {facts.map((fact, index) => (
+        <div key={index}>
+          {fact.section && fact.section !== facts[index - 1]?.section && (
+            <p className="apartado">{fact.section}</p>
+          )}
+          <dt>{fact.label + (fact.unknown ? ` (${t.unknown})` : "")}</dt>
+          <dd>{fact.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}

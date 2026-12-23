@@ -70,8 +70,9 @@ wiki-rol/
 ├── .github/workflows/     # ci.yml (CI) y respaldo.yml (respaldo diario + anti-pausa)
 ├── docs/                  # Esta documentación
 ├── e2e/                   # Playwright: *.spec.ts, canary.spec.ts y helpers.ts
-├── public/                # Service worker (sw*.js) y pantalla «Sin conexión»
+├── public/                # Service worker (sw*.js); `sin-conexion/` se genera al compilar
 ├── scripts/
+│   ├── sin-conexion/      # Compila la app sin conexión en un solo HTML (antes de `dev` y `build`)
 │   ├── verificar/         # `pnpm verificar`: todas las pruebas locales
 │   └── rendimiento/       # Supabase aparte y mediciones de rendimiento
 ├── supabase/
@@ -89,13 +90,14 @@ wiki-rol/
     │   ├── queries/       # Lecturas tipadas por dominio
     │   ├── actions/       # Server Actions (escrituras) con Zod
     │   └── storage/       # Único módulo que habla con Storage (URLs firmadas)
+    ├── sin-conexion/      # La app que se abre sin internet: aparte de Next, comparte `engines` y `lib`
     ├── stores/            # Zustand globales (audio, UI)
     ├── i18n/              # Textos de interfaz: `es.ts` y, aparte, los de pantallas grandes (`dungeons.ts`, `combat.ts`…)
     ├── styles/            # Tokens del tema
     └── proxy.ts           # Antes `middleware` (Next 16): refresca la sesión
 ```
 
-**Rutas de un mundo** (`src/app/w/[worldSlug]/`, en español): `p/[pageId]` (página), `menu` (el árbol, que se pide después de la página), `fichas`, `diario`, `sesiones`, `mapas`, `mapa`, `imagen`, `audio`, `grafo`, `calendario`, `linea`, `misiones`, `mazmorras`, `simulador`, `combate`, `bestiario`, `catalogo`, `solicitudes`, `auditoria`, `papelera` y `ajustes`. Otras rutas raíz: `mundos`, `panel`, `unirse/[code]`, `auth` y `demo`.
+**Rutas de un mundo** (`src/app/w/[worldSlug]/`, en español): `p/[pageId]` (página), `menu` (el árbol, que se pide después de la página), `fichas`, `diario`, `sesiones`, `mapas`, `mapa`, `imagen`, `audio`, `grafo`, `calendario`, `linea`, `misiones`, `mazmorras`, `simulador`, `combate`, `bestiario`, `catalogo`, `solicitudes`, `auditoria`, `papelera` y `ajustes`. Otras rutas raíz: `mundos`, `panel`, `unirse/[code]`, `sin-internet`, `auth` y `demo`.
 
 **Capas** (convención, hoy sin vigilancia automática; ver «Pendiente» de [CODESTYLE.md](CODESTYLE.md)): `app` → `components` → `lib`/`engines`/`stores`; `components` y `app` llaman al servidor solo mediante `server/queries` y `server/actions`; `engines` no importa nada del proyecto. Hay dos cruces conocidos que la rompen.
 
@@ -197,6 +199,21 @@ Función pedida el 2026-11-18/19 (fuera del ROADMAP original; ver [guía](guias/
 | Componentes | `src/components/roulette/`: `gm-screen`, `catalog-tab`, `player-screen`, `forge-sheet`, `odds-sheet`; `modes/` (ruleta, orbe, cartas, rodillos, plinko) y `roulette.css` |
 | Servidor | `src/server/queries/roulette.ts` y `src/server/actions/roulette.ts` |
 | Base | `supabase/migrations/20261227120000_roulette.sql` (DATA_MODEL §3.9i, PERMISSIONS §3.16) |
+
+### 3.6 Usar sin internet (T4, T6a, T6b y T6c): dónde está cada cosa
+
+| Qué | Dónde |
+|---|---|
+| La app sin conexión | `src/sin-conexion/`: `main.tsx` (arranque), `data.ts` (lee lo guardado), `paths.ts` (qué abre cada dirección), `app.tsx`, `sheet-view.tsx`, `sheet-numbers.ts` (los números, con el mismo motor que la web), `blocks.tsx`, `writing.tsx` (escribir el diario), `changing.tsx`, `field-editor.tsx`, `item-editor.tsx`, `ability-editor.tsx` e `inputs.tsx` (cambiar la ficha), `reconnect.ts` (al volver internet abre la página de verdad, y espera si se está escribiendo). No puede importar `es.ts` ni zod: pesaría de más |
+| Cómo llega al celular | `scripts/sin-conexion/compilar.mjs` la deja en `public/sin-conexion/<huella>.html` (generado, no se sube al repo) y `public/sw-offline.js` la guarda entera antes de reemplazar la anterior |
+| Qué se guarda, topes y vencimiento | `src/lib/offline/`: `policy.ts` (reglas), `store.ts` (IndexedDB), `sync.ts` (bajar, comprobar y borrar), `load.ts` (lo trae solo si hay algo guardado), `shrink-image.ts` |
+| Lo escrito y sin enviar | `src/lib/offline/`: `unsent.ts` (la lista, en una base aparte que ningún borrado de copias toca), `send.ts` (la envía, antes de bajar nada), `journal-text.ts` (de texto a bloques y al revés). Entra por `POST /sin-internet/enviar` → `src/server/queries/offline-send.ts` → `receive_journal_send` ([DATA_MODEL](DATA_MODEL.md)). El aviso al cerrar sesión, `src/components/offline/unsent-sign-out.tsx` |
+| Los cambios de la ficha | `src/lib/offline/`: `sheet-changes.ts` (la lista, en su propia base: anota, junta, muestra la ficha con los cambios puestos y los cuenta), `sheet-send.ts` (los envía cuando el jugador confirma). Entra por `POST /sin-internet/cambios` → `src/server/queries/offline-send.ts` → `receive_sheet_sends` ([DATA_MODEL](DATA_MODEL.md)). La lista para confirmar, `src/components/offline/sheet-changes.tsx` |
+| Qué viaja | `src/lib/offline/reading-copy.ts` (páginas), `sheet-copy.ts` (ficha) y `own-copy.ts` (formas) |
+| Servidor | `src/server/queries/offline.ts` y `offline-own.ts`; rutas `/w/<slug>/copia/<id>`, `/w/<slug>/copia/seccion/<id>`, `/sin-internet/ficha`, `/sin-internet/diario` y `/sin-internet/comprobar` |
+| Pantalla para elegir | `src/app/sin-internet/page.tsx` y `src/components/offline/` |
+| Pruebas | Vitest junto al código; e2e `e2e/offline.spec.ts`, `e2e/offline-journal.spec.ts`, `e2e/offline-sheet.spec.ts` y `e2e/offline-version.spec.ts`; pgTAP `journal_sends.test.sql` y `sheet_sends.test.sql` |
+| Textos | `src/i18n/offline.ts`, `offline-menu.ts`, `sheet-changes.ts` y `sin-conexion.ts` |
 
 ---
 
