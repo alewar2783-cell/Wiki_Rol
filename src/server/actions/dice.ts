@@ -6,13 +6,8 @@ import { parseFormula, variablesOf } from "@/engines/formula/parse";
 import { es } from "@/i18n/es";
 import type { Json } from "@/lib/database.types";
 import { type RollEntry, type RollRow, type SessionRef, toRollEntry } from "@/lib/dice/log";
-import {
-  applyModifiers,
-  defaultVisibility,
-  modifierSchema,
-  resolveVariables,
-  rollVisibilities,
-} from "@/lib/dice/roll-input";
+import { modifierSchema } from "@/lib/dice/modifier-schema";
+import { defaultVisibility, rollExpression, rollVisibilities } from "@/lib/dice/roll-input";
 import { pageVariables } from "@/lib/sheet/sheet";
 import { resolveSheetEffects } from "@/lib/sheets/effects";
 import { miniRollLabel } from "@/lib/sheets/minis";
@@ -29,7 +24,8 @@ import { createSupabaseServerClient } from "@/server/supabase";
 
 // Tiradas de dados (F5.3, DICE-03..06). Aquí se prepara la fórmula (variables de la ficha y
 // modificadores); los dados los tira la base de datos con azar seguro (roll_dice, DICE-05), así
-// que nadie puede falsificar un resultado desde su navegador.
+// que nadie puede falsificar un resultado desde su navegador. Las hechas sin internet entran por otro lado, siempre marcadas
+// (queries/offline-send.ts).
 
 const rollInput = z.object({
   worldSlug: z.string().min(1).max(100),
@@ -74,7 +70,7 @@ export async function rollDice(raw: RollInput): Promise<RollOutcome> {
 
   // Los valores de @fuerza: los de la ficha y la página del botón, tal como los ve quien tira
   // (🔒 incluido)
-  let expression = formula;
+  let values: Parameters<typeof rollExpression>[1] = { variables: {}, dice: {} };
   if (variablesOf(read.value).length > 0) {
     if (!pageId) return failure(es.dice.errors.noSheet);
     const [blocks, infobox, locked, sheetLocked, effects] = await Promise.all([
@@ -94,26 +90,21 @@ export async function rollDice(raw: RollInput): Promise<RollOutcome> {
       ),
       ...(withEffects?.variables ?? {}),
     };
-    const resolved = resolveVariables(
-      formula,
+    values = {
       variables,
-      sheet ? sheetDiceNotations(sheet.fields, withEffects?.diceBonus) : {},
-    );
-    if (!resolved.ok) return failure(resolved.error.message);
-    expression = resolved.value;
+      dice: sheet ? sheetDiceNotations(sheet.fields, withEffects?.diceBonus) : {},
+    };
   }
 
-  const modified = applyModifiers(expression, modifiers);
-  if (!modified.ok) return failure(modified.error.message);
-  const check = parseFormula(modified.value, { dice: true });
-  if (!check.ok) return failure(check.error.message);
+  const expression = rollExpression(formula, values, modifiers);
+  if (!expression.ok) return failure(expression.error.message);
 
   const supabase = await createSupabaseServerClient();
   const rolls: RolledResult[] = [];
   for (let time = 0; time < repeat; time += 1) {
     const { data, error } = await supabase.rpc("roll_dice", {
       p_world_id: world.id,
-      p_expression: modified.value,
+      p_expression: expression.value,
       p_original_formula: formula,
       // Desde una mini-ficha, la tirada dice cuál es y de quién
       p_source_label: sheet?.mini

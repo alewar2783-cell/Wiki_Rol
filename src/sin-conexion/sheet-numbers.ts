@@ -1,4 +1,5 @@
 import type { SheetCopy, SheetCopyField } from "@/lib/offline/own-copy";
+import type { RollValues } from "@/lib/offline/rolls";
 import { resourceMaxes } from "@/lib/sheets/ability-use";
 import { resolveSheetEffects } from "@/lib/sheets/effects";
 import { fieldDisplay, sheetDiceNotations, type SheetField } from "@/lib/sheets/variables";
@@ -11,6 +12,8 @@ export function sheetNumbers(copy: SheetCopy): {
   show: (field: SheetCopyField) => string;
   /** El máximo de cada barra, con fórmulas y efectos: al usar una habilidad dice hasta dónde puede bajar. */
   maxes: Record<string, number>;
+  /** Con qué se tira (T6d): @fuerza y los dados de la ficha. */
+  values: RollValues;
 } {
   const asField = (field: SheetCopyField, moduleId: string): SheetField => ({
     id: `${moduleId}:${field.key}`,
@@ -56,5 +59,5 @@ export function sheetNumbers(copy: SheetCopy): {
     if (shown.kind === "error") return t.noValue;
     return shown.text || t.noValue;
   };
-  return { show, maxes: resourceMaxes(fields, variables) };
+  return { show, maxes: resourceMaxes(fields, variables), values: { variables, dice } };
 }

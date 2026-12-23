@@ -519,6 +519,7 @@ export const es = {
     secretRoll: "El GM tiró en secreto",
     privateBadge: "Privada",
     secretBadge: "Secreta",
+    offlineBadge: "Sin conexión",
     invalidRoll: "Esta tirada no cuadra con sus dados.",
     hintButtons:
       "En el texto: [Ataque: 1d20 + @fuerza] crea un botón. Clic = tirar; clic derecho o mantener pulsado = modificadores.",

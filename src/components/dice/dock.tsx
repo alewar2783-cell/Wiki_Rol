@@ -31,6 +31,7 @@ import {
   quickDice,
   type RollVisibility,
 } from "@/lib/dice/roll-input";
+import { ROLLS_EVENT } from "@/lib/offline/policy";
 import { getRealtimeClient } from "@/lib/supabase-browser";
 import { ConfirmButton, SessionControls } from "@/components/sessions/session-controls";
 import { fetchRollLog, type RolledResult, rollDice } from "@/server/actions/dice";
@@ -223,7 +224,12 @@ export function Dock({
     openRef.current = open;
     if (!open) return;
     const timer = window.setTimeout(() => void reload(), 0);
-    return () => window.clearTimeout(timer);
+    // Llegaron las que tiró sin conexión: por una privada no hay aviso en tiempo real (T6d)
+    window.addEventListener(ROLLS_EVENT, reload);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener(ROLLS_EVENT, reload);
+    };
   }, [open, reload]);
   useEffect(() => {
     if (!playthroughId) return;

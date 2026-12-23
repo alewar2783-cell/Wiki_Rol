@@ -10,6 +10,7 @@ import {
 import type { Table } from "./idb";
 import type { OfflineStore, SavedCopy, SavedImage, SavedOwn } from "./store";
 import type { SheetChange } from "./sheet-changes";
+import type { OfflineRoll } from "./rolls";
 import { memoryRows, memoryUnsent } from "./unsent.fixture";
 import {
   applyChanges,
@@ -107,6 +108,7 @@ const shrink = async () => ({ size: imageSize }) as Blob;
 /** Nada escrito sin conexión (eso es send.test.ts). */
 const unsent = memoryUnsent().store;
 const changes = memoryRows<SheetChange>().store;
+const rolls = memoryRows<OfflineRoll>().store;
 const VISITS = { visits: true };
 
 describe("saveVisit", () => {
@@ -114,7 +116,7 @@ describe("saveVisit", () => {
     for (const on of [null, { sheet: true }]) {
       const { store, ids } = memoryStore(on);
       const web = server({ [copyUrl("a")]: served("a") });
-      await saveVisit(visit("a"), { store, now, unsent, changes, shrink, fetch: web.fetch });
+      await saveVisit(visit("a"), { store, now, unsent, changes, rolls, shrink, fetch: web.fetch });
       expect(web.asked).toEqual([]);
       expect(ids()).toEqual([]);
     }
@@ -123,7 +125,7 @@ describe("saveVisit", () => {
   it("guarda la página con su dirección y su fecha", async () => {
     const { store, data } = memoryStore(VISITS);
     const web = server({ [copyUrl("a")]: served("a") });
-    await saveVisit(visit("a"), { store, now, unsent, changes, shrink, fetch: web.fetch });
+    await saveVisit(visit("a"), { store, now, unsent, changes, rolls, shrink, fetch: web.fetch });
     expect(data.copies.get("a")).toMatchObject({
       path: "/w/eldoria/p/a",
       checkedAt: NOW,
@@ -136,7 +138,7 @@ describe("saveVisit", () => {
   it("si la respuesta es de otra cuenta borra lo de la anterior y no guarda nada", async () => {
     const { store, data, ids } = memoryStore(VISITS, { copies: [saved("a")] });
     const web = server({ [copyUrl("b")]: served("b", { account: BRUNO }) });
-    await saveVisit(visit("b"), { store, now, unsent, changes, shrink, fetch: web.fetch });
+    await saveVisit(visit("b"), { store, now, unsent, changes, rolls, shrink, fetch: web.fetch });
     expect(ids()).toEqual([]);
     expect(data.state).toBeNull();
   });
@@ -147,7 +149,7 @@ describe("saveVisit", () => {
       data.state = null;
       return Response.json(served("a"));
     }) as typeof fetch;
-    await saveVisit(visit("a"), { store, now, unsent, changes, shrink, fetch: slow });
+    await saveVisit(visit("a"), { store, now, unsent, changes, rolls, shrink, fetch: slow });
     expect(ids()).toEqual([]);
   });
 
@@ -155,7 +157,7 @@ describe("saveVisit", () => {
     const { store, ids } = memoryStore(VISITS, { copies: [saved("a"), saved("b"), saved("c")] });
     const web = server({ [copyUrl("a")]: 404, [copyUrl("b")]: "caída", [copyUrl("c")]: 503 });
     for (const id of ["a", "b", "c"]) {
-      await saveVisit(visit(id), { store, now, unsent, changes, shrink, fetch: web.fetch });
+      await saveVisit(visit(id), { store, now, unsent, changes, rolls, shrink, fetch: web.fetch });
     }
     expect(ids()).toEqual(["b", "c"]);
   });
@@ -181,7 +183,7 @@ describe("syncOffline: páginas visitadas (lo de la T4)", () => {
       [copyUrl("b")]: served("b", { version: "v2" }),
     });
     expect(
-      await syncOffline(false, { store, now, unsent, changes, shrink, fetch: web.fetch }),
+      await syncOffline(false, { store, now, unsent, changes, rolls, shrink, fetch: web.fetch }),
     ).toBe(true);
     expect(ids()).toEqual(["a", "b"]);
     expect(data.copies.get("a")!.checkedAt).toBe(NOW);
@@ -197,7 +199,7 @@ describe("syncOffline: páginas visitadas (lo de la T4)", () => {
       [copyUrl("b")]: "caída",
     });
     expect(
-      await syncOffline(false, { store, now, unsent, changes, shrink, fetch: web.fetch }),
+      await syncOffline(false, { store, now, unsent, changes, rolls, shrink, fetch: web.fetch }),
     ).toBe(false);
     expect(data.copies.get("b")!.checkedAt).toBe(NOW - 1000);
   });
@@ -207,7 +209,7 @@ describe("syncOffline: páginas visitadas (lo de la T4)", () => {
       const { store, ids } = memoryStore(VISITS, { copies: [saved("a")] });
       const web = server({ [CHECK]: answer });
       expect(
-        await syncOffline(false, { store, now, unsent, changes, shrink, fetch: web.fetch }),
+        await syncOffline(false, { store, now, unsent, changes, rolls, shrink, fetch: web.fetch }),
       ).toBe(false);
       expect(ids()).toEqual(["a"]);
     }
@@ -224,7 +226,7 @@ describe("syncOffline: páginas visitadas (lo de la T4)", () => {
       },
     );
     const web = server({ [CHECK]: "caída", "/sin-internet/ficha": "caída" });
-    await syncOffline(false, { store, now, unsent, changes, shrink, fetch: web.fetch });
+    await syncOffline(false, { store, now, unsent, changes, rolls, shrink, fetch: web.fetch });
     expect(ids()).toEqual(["a"]);
     expect(data.own.size).toBe(0);
     expect(data.images.size).toBe(0);
@@ -239,6 +241,7 @@ describe("syncOffline: páginas visitadas (lo de la T4)", () => {
       now,
       unsent,
       changes,
+      rolls,
       shrink,
       fetch: server({ [CHECK]: 401 }).fetch,
     });
@@ -253,6 +256,7 @@ describe("syncOffline: páginas visitadas (lo de la T4)", () => {
       now,
       unsent,
       changes,
+      rolls,
       shrink,
       fetch: server({ [CHECK]: answer }).fetch,
     });
@@ -285,7 +289,7 @@ describe("secciones", () => {
       },
     });
     const progress: number[] = [];
-    const deps = { store, now, unsent, changes, shrink, fetch: web.fetch };
+    const deps = { store, now, unsent, changes, rolls, shrink, fetch: web.fetch };
     expect(await setSection(ANA, SECTION, true, (done) => progress.push(done), deps)).toBe("ok");
     expect(ids()).toEqual(["a", "b"]);
     expect(progress).toEqual([1, 2]);
@@ -305,7 +309,7 @@ describe("secciones", () => {
         next: null,
       },
     });
-    const deps = { store, now, unsent, changes, shrink, fetch: web.fetch };
+    const deps = { store, now, unsent, changes, rolls, shrink, fetch: web.fetch };
     expect(await setSection(ANA, SECTION, true, undefined, deps)).toBe("partial");
     expect(ids()).toEqual(["visitada"]);
     expect(data.state!.partial).toBe(true);
@@ -325,7 +329,7 @@ describe("secciones", () => {
       [copyUrl("b")]: served("b", { version: "v2" }),
     });
     expect(
-      await syncOffline(false, { store, now, unsent, changes, shrink, fetch: web.fetch }),
+      await syncOffline(false, { store, now, unsent, changes, rolls, shrink, fetch: web.fetch }),
     ).toBe(true);
     expect(ids()).toEqual(["a", "b"]);
     expect(data.copies.get("a")!.checkedAt).toBe(NOW);
@@ -334,7 +338,15 @@ describe("secciones", () => {
 
   it("si la sección ya no está para esta persona, se destilda y se borra", async () => {
     const { store, data, ids } = memoryStore({ sections: [SECTION] }, { copies: [inSection("a")] });
-    await syncOffline(false, { store, now, unsent, changes, shrink, fetch: server({}).fetch });
+    await syncOffline(false, {
+      store,
+      now,
+      unsent,
+      changes,
+      rolls,
+      shrink,
+      fetch: server({}).fetch,
+    });
     expect(ids()).toEqual([]);
     expect(data.state).toBeNull();
   });
@@ -344,7 +356,15 @@ describe("secciones", () => {
     const cheap = memoryStore(recent, { copies: [inSection("a"), inSection("b")] });
     const lost = server({ [CHECK]: { account: ANA, gone: ["b"] } });
     expect(
-      await syncOffline(false, { ...cheap, now, unsent, changes, shrink, fetch: lost.fetch }),
+      await syncOffline(false, {
+        ...cheap,
+        now,
+        unsent,
+        changes,
+        rolls,
+        shrink,
+        fetch: lost.fetch,
+      }),
     ).toBe(true);
     expect(lost.asked).toEqual([CHECK]);
     expect(lost.sent).toEqual([{ pages: ["a", "b"] }]);
@@ -355,7 +375,7 @@ describe("secciones", () => {
       [SECTION_URL + "?"]: { account: ANA, pages: [listed("a")], next: null },
     });
     expect(
-      await syncOffline(false, { ...used, now, unsent, changes, shrink, fetch: full.fetch }),
+      await syncOffline(false, { ...used, now, unsent, changes, rolls, shrink, fetch: full.fetch }),
     ).toBe(true);
     expect(full.asked).toEqual([SECTION_URL + "?"]);
     expect(used.data.state!.used).toBe(false);
@@ -366,7 +386,7 @@ describe("secciones", () => {
       { ...VISITS, sections: [SECTION] },
       { copies: [inSection("a"), inSection("b", { visited: true }), saved("c")] },
     );
-    const deps = { store, now, unsent, changes, shrink, fetch: server({}).fetch };
+    const deps = { store, now, unsent, changes, rolls, shrink, fetch: server({}).fetch };
     expect(await setSection(ANA, SECTION, false, undefined, deps)).toBe("ok");
     expect(ids()).toEqual(["b", "c"]);
     expect(data.copies.get("b")).not.toHaveProperty("section");
@@ -380,7 +400,15 @@ describe("secciones", () => {
       [`${SECTION_URL}?desde=a`]: { account: ANA, pages: [listed("b")], next: null },
     });
     expect(
-      await sectionBytes(ANA, SECTION, { store, now, unsent, changes, shrink, fetch: web.fetch }),
+      await sectionBytes(ANA, SECTION, {
+        store,
+        now,
+        unsent,
+        changes,
+        rolls,
+        shrink,
+        fetch: web.fetch,
+      }),
     ).toBe(400);
     expect(ids()).toEqual([]);
     expect(data.state).toBeNull();
@@ -423,7 +451,7 @@ describe("mi ficha", () => {
   it("al prenderla se guarda con sus imágenes; al apagarla no queda nada", async () => {
     const { store, data } = memoryStore(null);
     const web = server({ [SHEET_URL]: sheets("s1", "s"), [PHOTO_URL]: {} });
-    const deps = { store, now, unsent, changes, shrink, fetch: web.fetch };
+    const deps = { store, now, unsent, changes, rolls, shrink, fetch: web.fetch };
     expect(await setOwn(ANA, "sheet", true, deps)).toBe("ok");
     expect([...data.own.keys()]).toEqual(["sheet:s"]);
     expect([...data.images.keys()]).toEqual(["foto"]);
@@ -438,7 +466,15 @@ describe("mi ficha", () => {
     const web = server({ [SHEET_URL]: sheets("s1", "s"), [PHOTO_URL]: {} });
     imageSize = MAX_IMAGE_BYTES + 1;
     try {
-      await setOwn(ANA, "sheet", true, { store, now, unsent, changes, shrink, fetch: web.fetch });
+      await setOwn(ANA, "sheet", true, {
+        store,
+        now,
+        unsent,
+        changes,
+        rolls,
+        shrink,
+        fetch: web.fetch,
+      });
     } finally {
       imageSize = 100;
     }
@@ -455,7 +491,15 @@ describe("mi ficha", () => {
       return new Response(null, { status: url.startsWith(SHEET_URL) ? 304 : 404 });
     }) as typeof fetch;
     expect(
-      await syncOffline(false, { ...same, now, unsent, changes, shrink, fetch: equal.fetch }),
+      await syncOffline(false, {
+        ...same,
+        now,
+        unsent,
+        changes,
+        rolls,
+        shrink,
+        fetch: equal.fetch,
+      }),
     ).toBe(true);
     expect(equal.asked[0]).toBe(`${SHEET_URL}?version=s1`);
     expect(same.data.own.get("sheet:s")!.checkedAt).toBe(NOW);
@@ -463,7 +507,7 @@ describe("mi ficha", () => {
     const lost = memoryStore(on, { own: [ownRow("sheet:s")] });
     const none = server({ [`${SHEET_URL}?version=s1`]: sheets("s2") });
     expect(
-      await syncOffline(false, { ...lost, now, unsent, changes, shrink, fetch: none.fetch }),
+      await syncOffline(false, { ...lost, now, unsent, changes, rolls, shrink, fetch: none.fetch }),
     ).toBe(true);
     expect(lost.data.own.size).toBe(0);
   });
@@ -491,7 +535,7 @@ describe("los cambios de la ficha sin conexión", () => {
     const { store, data } = memoryStore(on, { own: [ownRow("sheet:s")] });
     const list = memoryRows(rows);
     const web = server(answers);
-    const deps = { store, now, unsent, changes: list.store, shrink, fetch: web.fetch };
+    const deps = { store, now, unsent, changes: list.store, rolls, shrink, fetch: web.fetch };
     return { deps, web, data, list };
   };
 
@@ -544,7 +588,7 @@ describe("los cambios de la ficha sin conexión", () => {
 describe("cambio de cuenta e interruptores", () => {
   it("si entra otra persona se borra lo de la anterior; si es la misma, no", async () => {
     const { store, data, ids } = memoryStore(VISITS, { copies: [saved("a")] });
-    const deps = { store, now, unsent, changes, shrink, fetch };
+    const deps = { store, now, unsent, changes, rolls, shrink, fetch };
     await claimDevice(ANA, deps);
     expect(ids()).toEqual(["a"]);
     await claimDevice(BRUNO, deps);
@@ -557,7 +601,7 @@ describe("cambio de cuenta e interruptores", () => {
       { ...VISITS, sections: [SECTION] },
       { copies: [saved("a"), inSection("b", { visited: true })] },
     );
-    await stopVisits(ANA, { store, now, unsent, changes, shrink, fetch });
+    await stopVisits(ANA, { store, now, unsent, changes, rolls, shrink, fetch });
     expect(ids()).toEqual(["b"]);
     expect(data.state!.visits).toBe(false);
   });

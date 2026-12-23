@@ -72,6 +72,13 @@ Es lo único que no se puede automatizar, así que falta hacerlo una vez a mano:
 5. En modo avión, en **Habilidades**, usá una que gaste maná y agregá otra nueva con su costo. Al confirmar, el maná baja una sola
    vez. Si el GM te dejó con menos y quedaría bajo 0, la lista lo dice y hay que tildar «Usarla igual».
 
+**Tirar los dados (T6d), con «Mi ficha» prendida:**
+
+1. En modo avión, abrí la ficha y tocá **Tirar** en un atributo: abajo sale el resultado. Volvé y entrá en **Dados**: elegí unos
+   dados, en «Quién la ve» poné «Solo tú y el GM» y tirá. Las dos quedan en «Tiradas sin enviar», y no se pueden borrar.
+2. Sacá el modo avión: se envían solas. En el registro de la partida está cada una **una sola vez**, con «Sin conexión», el día y
+   la hora en que se tiró. Otro jugador ve la primera, con esa marca; la segunda, no.
+
 ## Cambiar el ícono o los colores
 
 - Ícono: editá `src/lib/pwa/icon.tsx` (se dibuja con código; no hay imágenes que reemplazar).

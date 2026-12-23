@@ -6,6 +6,7 @@ import type { OfflineStore } from "./store";
 import { arrive } from "./sync";
 import type { SheetChange } from "./sheet-changes";
 import { keepUnsent, listUnsent, type Unsent } from "./unsent";
+import type { OfflineRoll } from "./rolls";
 import { memoryRows, memoryUnsent } from "./unsent.fixture";
 
 const NOW = 1_800_000_000_000;
@@ -56,6 +57,7 @@ function device(
     store,
     unsent,
     changes: memoryRows<SheetChange>().store,
+    rolls: memoryRows<OfflineRoll>().store,
     now: () => NOW,
     shrink: async () => null,
     fetch: (async (_url: string, init: RequestInit) => {

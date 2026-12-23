@@ -7,15 +7,17 @@ const t = offlineText.unsent;
 
 /**
  * Lo hecho sin conexión que espera a la persona: un texto que no se pudo guardar (T6b), para copiarlo, y los cambios de la
- * ficha (T6c), para confirmarlos.
+ * ficha (T6c), para confirmarlos. Las tiradas (T6d) se envían solas: acá solo están las que no se aceptaron.
  */
 export default function UnsentNotice({
   refused,
   changes,
+  rolls,
   onClose,
 }: {
   refused: number;
   changes: number;
+  rolls: number;
   onClose: () => void;
 }) {
   return (
@@ -26,6 +28,7 @@ export default function UnsentNotice({
       <div className="min-w-0 flex-1 basis-48">
         {changes > 0 && <p>{offlineText.changes.notice(changes)}</p>}
         {refused > 0 && <p>{t.notice(refused)}</p>}
+        {rolls > 0 && <p>{offlineText.rolls.notice(rolls)}</p>}
       </div>
       <Link href="/sin-internet" className="btn btn-sm btn-primary" onClick={onClose}>
         {changes > 0 ? offlineText.changes.see : t.see}

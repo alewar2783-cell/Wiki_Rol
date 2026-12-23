@@ -1,11 +1,13 @@
 import { createRoot } from "react-dom/client";
 import { SheetDialog } from "@/components/character-sheet/sheet-dialog";
 import { offlineText } from "@/i18n/offline";
+import { sendRolls } from "@/lib/offline/roll-send";
+import { dropRolls, listRolls } from "@/lib/offline/rolls";
 import { sendUnsent } from "@/lib/offline/send";
 import { editChanges, listChanges, pendingChanges } from "@/lib/offline/sheet-changes";
 import { dropUnsent, listUnsent } from "@/lib/offline/unsent";
 
-// Al cerrar sesión con algo del diario o de la ficha sin enviar (T6b y T6c): se avisa que queda en este dispositivo, sin
+// Al cerrar sesión con algo del diario, de la ficha o tiradas sin enviar (T6b, T6c y T6d): se avisa que queda en este dispositivo, sin
 // cifrar, y se puede borrar. Se carga solo si alguna vez se escribió sin conexión, por eso se dibuja aparte y no en el menú de la cuenta.
 
 const t = offlineText.signOut;
@@ -42,17 +44,22 @@ const ask = (count: number) =>
 
 /** ¿Se puede cerrar la sesión? False si prefirió quedarse. Solo cuenta lo de esta cuenta: de lo de otra no dice nada. */
 export async function confirmSignOut(account: string): Promise<boolean> {
-  if ((await listUnsent(account)).length > 0)
+  if ((await listUnsent(account)).length + (await listRolls(account)).length > 0)
     await Promise.race([
-      sendUnsent(account).catch(() => {}),
+      sendUnsent(account)
+        .then(() => sendRolls(account))
+        .catch(() => {}),
       new Promise((resolve) => setTimeout(resolve, LAST_TRY_MS)),
     ]);
   const left = await listUnsent(account);
+  const rolls = await listRolls(account);
   const changes = pendingChanges(await listChanges(account));
-  if (left.length + changes.length === 0) return true;
-  const choice = await ask(left.length + changes.length);
+  const count = left.length + rolls.length + changes.length;
+  if (count === 0) return true;
+  const choice = await ask(count);
   if (choice === "remove") {
     await dropUnsent(left.map((row) => row.id));
+    await dropRolls(rolls.map((row) => row.id));
     await editChanges(account, () => []);
   }
   return choice !== "stay";

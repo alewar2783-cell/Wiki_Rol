@@ -3,6 +3,7 @@ import { App } from "./app";
 import { Changing } from "./changing";
 import { load, nothing } from "./data";
 import { watchConnection } from "./reconnect";
+import { Rolling } from "./rolling";
 import { Writing } from "./writing";
 
 // La app sin conexión (T6a). La compila scripts/sin-conexion/compilar.mjs en un solo archivo HTML, que guarda el service
@@ -12,12 +13,14 @@ import { Writing } from "./writing";
 watchConnection();
 // Si nunca se guardó nada, o el navegador no deja leerlo, es la pantalla «Sin conexión» de siempre
 void load()
-  .catch(() => ({ saved: nothing, account: null, unsent: [], changes: [] }))
+  .catch(() => ({ saved: nothing, account: null, unsent: [], changes: [], rolls: [] }))
   .then((device) =>
     createRoot(document.getElementById("app")!).render(
       <Writing account={device.account} initial={device.unsent}>
         <Changing account={device.account} initial={device.changes}>
-          <App saved={device.saved} />
+          <Rolling account={device.account} initial={device.rolls}>
+            <App saved={device.saved} />
+          </Rolling>
         </Changing>
       </Writing>,
     ),

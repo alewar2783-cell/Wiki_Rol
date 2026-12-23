@@ -200,19 +200,20 @@ Función pedida el 2026-11-18/19 (fuera del ROADMAP original; ver [guía](guias/
 | Servidor | `src/server/queries/roulette.ts` y `src/server/actions/roulette.ts` |
 | Base | `supabase/migrations/20261227120000_roulette.sql` (DATA_MODEL §3.9i, PERMISSIONS §3.16) |
 
-### 3.6 Usar sin internet (T4, T6a, T6b y T6c): dónde está cada cosa
+### 3.6 Usar sin internet (T4 y T6a a T6d): dónde está cada cosa
 
 | Qué | Dónde |
 |---|---|
-| La app sin conexión | `src/sin-conexion/`: `main.tsx` (arranque), `data.ts` (lee lo guardado), `paths.ts` (qué abre cada dirección), `app.tsx`, `sheet-view.tsx`, `sheet-numbers.ts` (los números, con el mismo motor que la web), `blocks.tsx`, `writing.tsx` (escribir el diario), `changing.tsx`, `field-editor.tsx`, `item-editor.tsx`, `ability-editor.tsx` e `inputs.tsx` (cambiar la ficha), `reconnect.ts` (al volver internet abre la página de verdad, y espera si se está escribiendo). No puede importar `es.ts` ni zod: pesaría de más |
+| La app sin conexión | `src/sin-conexion/`: `main.tsx` (arranque), `data.ts` (lee lo guardado), `paths.ts` (qué abre cada dirección), `app.tsx`, `sheet-view.tsx`, `sheet-numbers.ts` (los números, con el mismo motor que la web), `blocks.tsx`, `writing.tsx` (escribir el diario), `changing.tsx`, `field-editor.tsx`, `item-editor.tsx`, `ability-editor.tsx` e `inputs.tsx` (cambiar la ficha), `rolling.tsx` y `dice-tray.tsx` (tirar los dados), `reconnect.ts` (al volver internet abre la página de verdad, y espera si se está escribiendo). No puede importar `es.ts` ni zod: pesaría de más |
 | Cómo llega al celular | `scripts/sin-conexion/compilar.mjs` la deja en `public/sin-conexion/<huella>.html` (generado, no se sube al repo) y `public/sw-offline.js` la guarda entera antes de reemplazar la anterior |
 | Qué se guarda, topes y vencimiento | `src/lib/offline/`: `policy.ts` (reglas), `store.ts` (IndexedDB), `sync.ts` (bajar, comprobar y borrar), `load.ts` (lo trae solo si hay algo guardado), `shrink-image.ts` |
 | Lo escrito y sin enviar | `src/lib/offline/`: `unsent.ts` (la lista, en una base aparte que ningún borrado de copias toca), `send.ts` (la envía, antes de bajar nada), `journal-text.ts` (de texto a bloques y al revés). Entra por `POST /sin-internet/enviar` → `src/server/queries/offline-send.ts` → `receive_journal_send` ([DATA_MODEL](DATA_MODEL.md)). El aviso al cerrar sesión, `src/components/offline/unsent-sign-out.tsx` |
 | Los cambios de la ficha | `src/lib/offline/`: `sheet-changes.ts` (la lista, en su propia base: anota, junta, muestra la ficha con los cambios puestos y los cuenta), `sheet-send.ts` (los envía cuando el jugador confirma). Entra por `POST /sin-internet/cambios` → `src/server/queries/offline-send.ts` → `receive_sheet_sends` ([DATA_MODEL](DATA_MODEL.md)). La lista para confirmar, `src/components/offline/sheet-changes.tsx` |
+| Las tiradas | `src/lib/offline/`: `rolls.ts` (tira con el motor de siempre y las guarda, en su propia base), `roll-send.ts` (las envía solas). Entra por `POST /sin-internet/tiradas` → `src/server/queries/offline-send.ts` → `receive_offline_roll` ([DATA_MODEL](DATA_MODEL.md)). Las que no se aceptan, `src/components/offline/refused-rolls.tsx` |
 | Qué viaja | `src/lib/offline/reading-copy.ts` (páginas), `sheet-copy.ts` (ficha) y `own-copy.ts` (formas) |
 | Servidor | `src/server/queries/offline.ts` y `offline-own.ts`; rutas `/w/<slug>/copia/<id>`, `/w/<slug>/copia/seccion/<id>`, `/sin-internet/ficha`, `/sin-internet/diario` y `/sin-internet/comprobar` |
 | Pantalla para elegir | `src/app/sin-internet/page.tsx` y `src/components/offline/` |
-| Pruebas | Vitest junto al código; e2e `e2e/offline.spec.ts`, `e2e/offline-journal.spec.ts`, `e2e/offline-sheet.spec.ts` y `e2e/offline-version.spec.ts`; pgTAP `journal_sends.test.sql` y `sheet_sends.test.sql` |
+| Pruebas | Vitest junto al código; e2e `e2e/offline.spec.ts`, `e2e/offline-journal.spec.ts`, `e2e/offline-sheet.spec.ts`, `e2e/offline-dice.spec.ts` y `e2e/offline-version.spec.ts`; pgTAP `journal_sends.test.sql`, `sheet_sends.test.sql` y `offline_rolls.test.sql` |
 | Textos | `src/i18n/offline.ts`, `offline-menu.ts`, `sheet-changes.ts` y `sin-conexion.ts` |
 
 ---
@@ -333,8 +334,10 @@ El plan gratuito de Supabase tiene poco espacio de archivos (~1 GB) y un límite
 - **Decisión:** la Server Action `rollDice()` resuelve las variables (`@fuerza` → 3) con la sesión del usuario (solo lo que él ve; 🔒 impide tirar),
   aplica los modificadores y valida la fórmula con `engines/dice`. Los **dados los tira PostgreSQL**: la RPC `roll_dice` (security definer) saca cada
   dado con `gen_random_bytes` (CSPRNG, sin sesgo) y guarda la tirada en `roll_log`. Los usuarios **no** tienen `INSERT` ni `SELECT` en `roll_log`
-  (se lee con `get_roll_log`), así que no pueden inventar tiradas. El total y el desglose se calculan al leer, reproduciendo los dados guardados
+  (se lee con `get_roll_log`), así que no pueden inventar tiradas **con internet**. El total y el desglose se calculan al leer, reproduciendo los dados guardados
   con el mismo motor TS.
+- **Las hechas sin internet (T6d)** las tira el celular: es lo único que no hace el servidor. Entran por `receive_offline_roll`, que comprueba la
+  fórmula, los dados y la fecha, y les pone una marca que ven todos. Lo que no puede comprobar es que el resultado no sea inventado.
 - **Por qué no una clave de servidor:** así no hay ninguna que guardar en local, en CI ni en Vercel.
 - **Consecuencia:** un único parser TS; la base solo lee los términos `NdX` (`dice_terms`) para saber cuántos dados tirar.
 

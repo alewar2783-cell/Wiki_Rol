@@ -121,6 +121,7 @@ const copy = buildSheetCopy({
   worldName: "Eldoria",
   worldSlug: "eldoria",
   playthrough: "Los Lobos",
+  participation: "participacion",
   path: "/w/eldoria/fichas/lyra",
   sheet,
   locked: ["suerte"],

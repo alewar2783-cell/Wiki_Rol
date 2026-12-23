@@ -1,5 +1,6 @@
 import { type RolledTerm, rollFormula } from "@/engines/dice/roll";
-import { describeModifier, type Modifier, modifierSchema, type RollVisibility } from "./roll-input";
+import { modifierSchema } from "./modifier-schema";
+import { describeModifier, type RollVisibility } from "./roll-input";
 
 // Una fila del registro de tiradas (get_roll_log), lista para mostrar. El total y el desglose se
 // calculan aquí con el motor de dados, reproduciendo los dados que tiró la base de datos.
@@ -25,6 +26,8 @@ export type RollRow = {
   kind?: "roll" | "use";
   message?: string | null;
   undone_at?: string | null;
+  /** Se tiró sin conexión (T6d): lo dice la base, no quien tiró. */
+  offline?: boolean;
 };
 
 /** Una sesión de juego (F5.4): "Sesión 3: La cripta". */
@@ -52,6 +55,8 @@ export type RollEntry = {
   message: string | null;
   /** Cuándo se deshizo el uso, si se deshizo: se muestra tachado. */
   undoneAt: string | null;
+  /** No la tiró el servidor: se tiró en un celular sin conexión. Se avisa siempre y a todos. */
+  offline: boolean;
 };
 
 const isDice = (value: unknown): value is number[][] =>
@@ -62,7 +67,7 @@ export function toRollEntry(row: RollRow): RollEntry {
   const modifiers = Array.isArray(row.modifiers)
     ? row.modifiers.flatMap((item) => {
         const parsed = modifierSchema.safeParse(item);
-        return parsed.success ? [describeModifier(parsed.data as Modifier)] : [];
+        return parsed.success ? [describeModifier(parsed.data)] : [];
       })
     : [];
   const rolled =
@@ -88,6 +93,7 @@ export function toRollEntry(row: RollRow): RollEntry {
     kind: row.kind ?? "roll",
     message: row.message ?? null,
     undoneAt: row.undone_at ?? null,
+    offline: row.offline ?? false,
   };
 }
 

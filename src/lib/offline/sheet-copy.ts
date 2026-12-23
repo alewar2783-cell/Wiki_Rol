@@ -49,6 +49,7 @@ export function buildSheetCopy(input: {
   worldName: string;
   worldSlug: string;
   playthrough: string;
+  participation: string;
   path: string;
   sheet: SheetView;
   locked: readonly string[];
@@ -122,6 +123,7 @@ export function buildSheetCopy(input: {
     worldSlug: input.worldSlug,
     name: sheet.character.name,
     playthrough: input.playthrough,
+    participation: input.participation,
     path: input.path,
     portrait: input.portrait,
     modules: sheet.modules.map((module) => ({

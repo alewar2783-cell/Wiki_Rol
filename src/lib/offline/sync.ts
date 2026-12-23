@@ -15,6 +15,7 @@ import {
   toEvict,
 } from "./policy";
 import { copyImages, type ReadingCopy } from "./reading-copy-shape";
+import { sendRolls } from "./roll-send";
 import { sendUnsent } from "./send";
 import { editChanges, listChanges, pendingChanges, withChangesLock } from "./sheet-changes";
 import { sendChanges } from "./sheet-send";
@@ -699,14 +700,19 @@ export async function claimDevice(account: string, { store }: Deps = device): Pr
  */
 export async function arrive(
   account: string,
-  onChanges: (count: number) => void = () => {},
+  onWaiting: (waiting: { changes: number; rolls: number }) => void = () => {},
   deps: Deps = device,
 ): Promise<void> {
   await claimDevice(account, deps);
   const { outcome, sent } = await sendUnsent(account, deps);
   if (outcome === "stop") return;
+  const rolls = await sendRolls(account, deps);
+  if (rolls.outcome === "stop") return;
   if ((await sendChanges(account, undefined, deps)) === "stop") return;
-  onChanges(pendingChanges(await listChanges(account, deps.changes)).length);
+  onWaiting({
+    changes: pendingChanges(await listChanges(account, deps.changes)).length,
+    rolls: rolls.refused,
+  });
   await syncOffline(sent > 0, deps);
   if (!(await readDevice(deps.store))?.sheet) await dropDone(account, deps);
 }

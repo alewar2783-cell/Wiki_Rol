@@ -61,7 +61,7 @@ Cada una es un PR y se publica sola, en este orden.
 
 - **Los números se envían como diferencia, no como resultado.** Si el jugador perdió 5 de vida sin conexión y el GM le curó 3 en la web, queda −2, no lo último que se escribió. Los topes de la ficha se aplican al llegar.
 - Los textos y las opciones comparan con lo que se vio. Si cambiaron en la web, la lista muestra los dos y el jugador elige.
-- **Entra:** vida, maná, monedas, estados, entrenamientos, campos propios, agregar, editar, equipar, gastar y borrar objetos; usar habilidades, editarlas, agregarlas y borrarlas; y descansar, si ya se podía hacer a mano.
+- **Entra:** vida, maná, monedas, estados, entrenamientos, campos propios, agregar, editar, equipar, gastar y borrar objetos; usar habilidades, editarlas, agregarlas y borrarlas. **Descansar quedó afuera:** el plan lo pedía «si ya se podía hacer a mano», y en la web ese botón solo lo tiene el GM, en el combate en vivo.
 - **Pide conexión:** enviar objetos a otro jugador, el catálogo del mundo, las mini-fichas, cambiar qué ven los demás y el combate en vivo. Dependen de otras personas o de cosas que el celular no conoce.
 - Si algo ya no se puede aplicar porque el GM lo ocultó, lo archivó o lo borró, el mensaje es siempre el mismo: «No se pudo aplicar». No dice por qué.
 - **Migración:** una función que recibe la lista y aplica cada cambio con las mismas reglas de las acciones de hoy, sin una segunda versión de esas reglas. En la auditoría queda «sin conexión».
@@ -75,6 +75,7 @@ Cada una es un PR y se publica sola, en este orden.
 - La etiqueta «Sin conexión» la pone la base, no el celular.
 - **Lo que no se puede prometer:** alguien con conocimientos puede inventar un resultado. Por eso la etiqueta es obligatoria y la ven todos.
 - **Migración:** la marca en `roll_log` y su función. Corrige DICE-05, que pedía que todas las tiradas salieran del servidor.
+- **Cómo quedó:** se tira desde la parte «Dados» y desde la ficha (atributos, dados y las tiradas escritas en sus textos). No desde la wiki ni el diario: sus valores dependen de la página. Una tirada no se puede sacar de la lista antes de enviarla, para que nadie elija cuál contar. Se perdonan 5 minutos de reloj adelantado. Entra en la sesión de juego que había a esa hora, y no abre ninguna.
 
 *Terminado cuando:* una tirada hecha en modo avión aparece una vez, con etiqueta y hora, y una con un resultado imposible se rechaza.
 
@@ -94,7 +95,7 @@ Cada una es un PR y se publica sola, en este orden.
 | 3 | Lo no enviado queda en el celular después de cerrar sesión, sin cifrar | Sí, con el aviso al salir |
 | 4 | Hay tiradas que no hizo el servidor, marcadas | Sí, con la etiqueta siempre visible |
 
-La T6a usa los puntos 1 y 2; el 3 entra con la T6b y el 4, con la T6d.
+La T6a usa los puntos 1 y 2; el 3 entra con la T6b y el 4, con la T6d. **Alejo tiene que confirmar el punto 4** antes de publicar la T6d: es la primera vez que entran al registro tiradas que no hizo el servidor.
 
 ## Riesgos
 

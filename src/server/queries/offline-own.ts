@@ -103,6 +103,7 @@ async function sheetCopy(sheetId: string, mine: Mine): Promise<SheetCopy | null>
     worldName: mine.world.name,
     worldSlug: mine.world.slug,
     playthrough: mine.playthrough,
+    participation: mine.participationId,
     path: sheetPath(mine.world.slug, address ?? sheetId),
     locked: locked ?? [],
     effects: effects as unknown as SheetEffects | null,

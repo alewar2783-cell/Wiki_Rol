@@ -1,6 +1,7 @@
 import "server-only";
 import { offlineText } from "@/i18n/offline";
 import type { Json } from "@/lib/database.types";
+import type { Modifier } from "@/lib/dice/roll-input";
 import { docOf } from "@/lib/blocks/plain-text";
 import { docOfText, isPlainDoc, journalLines, withText } from "@/lib/offline/journal-text";
 import { createSupabaseServerClient } from "@/server/supabase";
@@ -74,4 +75,33 @@ export async function receiveSheetChanges(
   if (!error) return data as unknown as ChangeResult[];
   if (REFUSED.test(error.code)) return changes.map(({ id }) => ({ id, result: "failed" }));
   throw new Error("offline.cambios", { cause: error });
+}
+
+/** Guarda una tirada hecha sin conexión (T6d). Devuelve si está en el registro. Lanza si no se pudo averiguar. */
+export async function receiveOfflineRoll(roll: {
+  id: string;
+  participation: string;
+  at: string;
+  label: string;
+  formula: string;
+  expression: string;
+  modifiers: Modifier[];
+  dice: number[][];
+  visibility: "all" | "private";
+}): Promise<boolean> {
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("receive_offline_roll", {
+    p_id: roll.id,
+    p_participation_id: roll.participation,
+    p_rolled_at: roll.at,
+    p_expression: roll.expression,
+    p_dice: roll.dice,
+    p_original_formula: roll.formula,
+    p_source_label: roll.label,
+    p_modifiers: roll.modifiers as unknown as Json,
+    p_visibility: roll.visibility,
+  });
+  if (!error) return true;
+  if (REFUSED.test(error.code)) return false;
+  throw new Error("offline.tiradas", { cause: error });
 }

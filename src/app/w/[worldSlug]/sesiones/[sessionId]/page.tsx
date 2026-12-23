@@ -37,9 +37,10 @@ function rollLine(entry: RollEntry): ReportLine {
       : entry.who.player;
   const what = entry.label ? `${entry.label} · ${entry.expression}` : entry.expression;
   const secret = entry.visibility === "gm" ? ` (${es.dice.secretBadge})` : "";
+  const offline = entry.offline ? ` (${es.dice.offlineBadge})` : "";
   return {
     time: time(entry.createdAt),
-    text: `${who} · ${what}: ${entry.result?.total ?? "—"}${secret}`,
+    text: `${who} · ${what}: ${entry.result?.total ?? "—"}${secret}${offline}`,
   };
 }
 

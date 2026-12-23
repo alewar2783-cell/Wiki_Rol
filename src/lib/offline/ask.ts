@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import { shrinkImage } from "./shrink-image";
 import { type ChangesStore, deviceChanges } from "./sheet-changes";
+import { deviceRolls, type RollsStore } from "./rolls";
 import { deviceStore, type OfflineStore, wipe } from "./store";
 import { deviceUnsent, type UnsentStore } from "./unsent";
 
@@ -15,6 +16,8 @@ export type Deps = {
   unsent: UnsentStore;
   /** Los cambios de la ficha hechos sin conexión (T6c): tampoco. */
   changes: ChangesStore;
+  /** Las tiradas hechas sin conexión (T6d): tampoco. */
+  rolls: RollsStore;
 };
 export const device: Deps = {
   store: deviceStore,
@@ -23,6 +26,7 @@ export const device: Deps = {
   shrink: shrinkImage,
   unsent: deviceUnsent,
   changes: deviceChanges,
+  rolls: deviceRolls,
 };
 
 /** Cómo terminó: `failed` = no se pudo averiguar (conviene reintentar); `stop` = se perdió la sesión o es otra cuenta. */

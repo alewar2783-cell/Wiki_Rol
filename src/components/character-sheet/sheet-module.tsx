@@ -34,6 +34,7 @@ import {
   variantFor,
 } from "@/lib/sheets/arrangement";
 import { AddFieldForm } from "./add-field-form";
+import { attributeRoll } from "@/lib/sheets/attribute-roll";
 import { coinColors } from "@/lib/sheets/resource-colors";
 import { FoldCard } from "./fold-card";
 import { sheetCard, sheetTile } from "./look";
@@ -138,12 +139,6 @@ function moduleIcon(module: SheetModule, fields: readonly SheetField[]) {
   return undefined;
 }
 
-/** Un atributo se tira con su modificador, si la ficha lo tiene (STR 16 → 1d20 + 3). */
-function rollFormula(field: SheetField, fields: SheetField[]) {
-  const modifier = `mod_${field.key}`;
-  return `1d20 + @${fields.some((other) => other.key === modifier) ? modifier : field.key}`;
-}
-
 /** Un dato corto («Edad: 20», un número): va en una línea y en una tarjeta; lo largo y lo vacío, en un cuadro de texto. */
 export function isShortFact(field: SheetField): boolean {
   if (field.kind === "number") return true;
@@ -222,7 +217,7 @@ export function fieldRenderer(
         display={fieldDisplay(field, variables)}
         canEdit={canEdit}
         isGm={isGm}
-        rollFormula={module.group === "stats" ? rollFormula(field, fields) : null}
+        rollFormula={module.group === "stats" ? attributeRoll(field.key, fields) : null}
         multiline={module.group === "trasfondo" && !isShortFact(field)}
         error={errors[field.id]}
         actions={actions}

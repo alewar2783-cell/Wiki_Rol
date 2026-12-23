@@ -7,7 +7,8 @@ export type View =
   | { tab: "home" }
   | { tab: "sheet"; id: string | null }
   | { tab: "journal"; id: string | null; chapter: string | null }
-  | { tab: "wiki"; id: string | null };
+  | { tab: "wiki"; id: string | null }
+  | { tab: "dice"; id: null };
 
 const decode = (value: string) => {
   try {

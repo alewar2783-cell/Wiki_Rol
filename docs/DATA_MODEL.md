@@ -417,8 +417,13 @@ blanco. Se borra con la partida o con la plantilla. Solo GM.
 | `modifiers jsonb` | `[{ "op": "+", "value": 3, "label": "ventaja táctica" }, { "op": "*", "value": 2, "label": "crítico" }]` |
 | `dice jsonb` | los dados que salieron, por término y en orden: `[[17, 4, 9], [3]]` (el total y el desglose se calculan al leer, ADR-006) |
 | `visibility` | `all` (la partida) \| `gm` (oculta) \| `private` (autor + GM) |
+| `offline_id` | null, o el id que le puso el celular si se tiró sin internet (T6d). Único por persona y mundo: repetir el envío no crea otra. No sale por la API: `get_roll_log` y `get_session_report` devuelven solo `offline` |
 
 Sin `INSERT` ni `SELECT` para `authenticated`: se escribe con la RPC `roll_dice` (que tira los dados) y se lee con `get_roll_log` (ADR-006).
+Las hechas sin internet entran con `receive_offline_roll` (T6d), de a una y solo para el personaje propio: comprueba con `is_valid_roll` que
+la fórmula se lea y que los dados sean los que pide (mismas reglas que `engines/formula`), que la fecha no sea futura (perdona 5 minutos)
+ni de hace más de 30 días, y la guarda con su hora real en la sesión que había entonces, sin abrir ninguna. Una privada no deja aviso en
+`roll_events`.
 `roll_dice` apunta la tirada en la sesión en curso de la partida (`session_id`). `get_roll_log` devuelve el número y el título de la
 sesión de cada tirada y se pide por páginas (`p_before`). El GM borra tiradas con `clear_roll_log` (todo, una sesión o las de fuera
 de sesión; LOG-05).

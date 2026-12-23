@@ -1,6 +1,7 @@
 import { done } from "@/lib/offline/idb";
 import type { SavedCopy, SavedImage, SavedOwn } from "@/lib/offline/store";
 import { listChanges, type SheetChange } from "@/lib/offline/sheet-changes";
+import { listRolls, type OfflineRoll } from "@/lib/offline/rolls";
 import { listUnsent, type Unsent } from "@/lib/offline/unsent";
 import {
   COPIES,
@@ -77,7 +78,7 @@ const loadCopies = () =>
   });
 
 /**
- * Las copias, y lo que esta cuenta escribió o cambió y falta enviar, que no vence (T6b y T6c). Si se perdió la sesión no se muestra hasta que
+ * Las copias, y lo que esta cuenta escribió, cambió o tiró y falta enviar, que no vence (T6b a T6d). Si se perdió la sesión no se muestra hasta que
  * vuelva a entrar; y sin saber de quién es el dispositivo, tampoco.
  */
 export async function load(): Promise<{
@@ -85,15 +86,17 @@ export async function load(): Promise<{
   account: string | null;
   unsent: Unsent[];
   changes: SheetChange[];
+  rolls: OfflineRoll[];
 }> {
   const saved = await loadCopies();
   const account = saved.state?.closed ? null : (saved.state?.account ?? null);
-  if (!account) return { saved, account, unsent: [], changes: [] };
-  const [unsent, changes] = await Promise.all([
+  if (!account) return { saved, account, unsent: [], changes: [], rolls: [] };
+  const [unsent, changes, rolls] = await Promise.all([
     listUnsent(account).catch(() => []),
     listChanges(account).catch(() => []),
+    listRolls(account).catch(() => []),
   ]);
-  return { saved, account, unsent, changes };
+  return { saved, account, unsent, changes, rolls };
 }
 
 /** Abrir una página cuenta como uso: al llegar al tope se borran las que hace más que no se abren. */

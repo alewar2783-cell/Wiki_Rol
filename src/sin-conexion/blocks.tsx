@@ -1,5 +1,6 @@
 import { createContext, type ReactNode, use, useEffect, useState } from "react";
 import { offlineAppText as t } from "@/i18n/sin-conexion";
+import { textRolls } from "@/lib/dice/text-rolls";
 import type { CopyBlock, CopyFact } from "@/lib/offline/reading-copy-shape";
 import { readImage } from "./data";
 
@@ -79,17 +80,42 @@ function Block({ block }: { block: CopyBlock }) {
   return change(block as EditableBlock, (text) => <Drawn block={{ ...block, text }} />);
 }
 
+/** Cómo se tira lo escrito como «[Ataque: 1d20 + @fuerza]» (rolling.tsx). Solo en la ficha: sus valores son los de ella. */
+export const RollContext = createContext<((label: string, formula: string) => void) | null>(null);
+
+/** Un texto, con sus tiradas como botones donde se puede tirar. */
+export function RollText({ text }: { text: string | undefined }) {
+  const roll = use(RollContext);
+  if (!roll || !text) return text;
+  return textRolls(text).map((piece, index) =>
+    "text" in piece ? (
+      piece.text
+    ) : (
+      <button
+        key={index}
+        type="button"
+        className="suave tirar"
+        aria-label={t.dice.rollThis(`${piece.label}: ${piece.formula}`)}
+        onClick={() => roll(piece.label, piece.formula)}
+      >
+        {piece.label}
+      </button>
+    ),
+  );
+}
+
 function Drawn({ block }: { block: CopyBlock }) {
+  const text = <RollText text={block.text} />;
   const inner = block.children ? <Blocks blocks={block.children} /> : null;
   switch (block.kind) {
     case "h1":
-      return <h2>{block.text}</h2>;
+      return <h2>{text}</h2>;
     case "h2":
-      return <h3>{block.text}</h3>;
+      return <h3>{text}</h3>;
     case "h3":
-      return <h4>{block.text}</h4>;
+      return <h4>{text}</h4>;
     case "quote":
-      return <blockquote>{block.text}</blockquote>;
+      return <blockquote>{text}</blockquote>;
     case "code":
       return <pre>{block.text}</pre>;
     case "divider":
@@ -106,20 +132,31 @@ function Drawn({ block }: { block: CopyBlock }) {
     case "panel":
       return (
         <section className="panel">
-          {block.text && <p>{block.text}</p>}
+          {block.text && <p>{text}</p>}
           {inner}
         </section>
       );
     case "group":
       return <div>{inner}</div>;
     case "bullet":
-      return <p className="item">{`• ${block.text}`}</p>;
+      return (
+        <p className="item">
+          {"• "}
+          {text}
+        </p>
+      );
     case "number":
-      return <p className="item">{`${block.n}. ${block.text}`}</p>;
+      return (
+        <p className="item">
+          {`${block.n}. `}
+          {text}
+        </p>
+      );
     case "todo":
       return (
         <p className="item">
-          {(block.checked ? t.todo.done : t.todo.pending) + (block.text ?? "")}
+          {block.checked ? t.todo.done : t.todo.pending}
+          {text}
         </p>
       );
     case "note":
@@ -127,7 +164,7 @@ function Drawn({ block }: { block: CopyBlock }) {
     case "image":
       return block.asset ? <SavedPicture id={block.asset} caption={block.text ?? ""} /> : null;
     default:
-      return <p>{block.text}</p>;
+      return <p>{text}</p>;
   }
 }
 
@@ -139,7 +176,13 @@ function Table({ rows, header }: { rows: string[][]; header: boolean }) {
           {rows.map((cells, index) => (
             <tr key={index}>
               {cells.map((cell, column) =>
-                header && index === 0 ? <th key={column}>{cell}</th> : <td key={column}>{cell}</td>,
+                header && index === 0 ? (
+                  <th key={column}>{cell}</th>
+                ) : (
+                  <td key={column}>
+                    <RollText text={cell} />
+                  </td>
+                ),
               )}
             </tr>
           ))}

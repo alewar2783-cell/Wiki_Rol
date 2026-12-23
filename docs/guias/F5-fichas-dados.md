@@ -29,7 +29,8 @@ me digas.
 - **Los dados los tira la base de datos** (F5.3, DICE-05): `roll_dice` saca cada dado con el azar seguro de PostgreSQL
   (`gen_random_bytes`) y lo guarda; nadie puede escribir en el registro directamente. La app manda la fórmula ya resuelta
   y, al leer, el motor reproduce esos dados para calcular el total y el desglose. Así nadie puede inventarse un
-  resultado y no hace falta guardar ninguna clave secreta de servidor (ADR-006).
+  resultado y no hace falta guardar ninguna clave secreta de servidor (ADR-006). La excepción son las tiradas hechas sin
+  internet (T6d): las tira el celular y llevan siempre la marca «Sin conexión».
 - **Un solo lenguaje para fórmulas y dados.** Las dos cosas comparten números, `+ − × ÷ ^`, paréntesis, variables `@fuerza`
   y funciones; los dados solo añaden `NdX`. Así una fórmula de ficha y una tirada se escriben igual.
 - **Errores como valores:** una fórmula mal escrita no rompe la página; devuelve un error con un mensaje claro en español

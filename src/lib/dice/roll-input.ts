@@ -1,28 +1,15 @@
-import { z } from "zod";
 import { LOCKED } from "@/engines/formula/evaluate";
-import { fail, ok, type Result, variableKey } from "@/engines/formula/parse";
+import { fail, ok, parseFormula, type Result, variableKey } from "@/engines/formula/parse";
 import type { VariableResult } from "@/engines/formula/variables";
 
 // Preparar una tirada antes de mandarla a tirar (F5.3): poner los valores de la ficha en lugar
 // de @fuerza (SHEET-09) y aplicar los modificadores del micro-panel (DICE-04) sin tocar la
-// fórmula original.
+// fórmula original. Lo usa también la app sin conexión (T6d), que no carga zod: por eso no hay ninguno acá.
 
-/** Un modificador al vuelo: +N, ×N (con etiqueta opcional), ventaja o desventaja (dados extra). */
-export const modifierSchema = z.discriminatedUnion("op", [
-  z.object({
-    op: z.literal("+"),
-    value: z.number().int().min(-1000).max(1000),
-    label: z.string().trim().max(60).optional(),
-  }),
-  z.object({
-    op: z.literal("*"),
-    value: z.number().int().min(2).max(10),
-    label: z.string().trim().max(60).optional(),
-  }),
-  z.object({ op: z.literal("adv"), value: z.number().int().min(1).max(10) }),
-  z.object({ op: z.literal("dis"), value: z.number().int().min(1).max(10) }),
-]);
-export type Modifier = z.infer<typeof modifierSchema>;
+/** Un modificador al vuelo: +N, ×N (con etiqueta opcional), ventaja o desventaja (dados extra). Sus topes: modifier-schema.ts. */
+export type Modifier =
+  | { op: "+" | "*"; value: number; label?: string | undefined }
+  | { op: "adv" | "dis"; value: number };
 
 /** Quién ve una tirada: toda la partida, el que tira y el GM, o solo el GM (secreta). */
 export const rollVisibilities = ["all", "private", "gm"] as const;
@@ -94,6 +81,20 @@ export function applyModifiers(expression: string, modifiers: readonly Modifier[
     }
   }
   return ok(text);
+}
+
+/** De la fórmula escrita a la que se tira: con los valores puestos, los modificadores aplicados y comprobada. */
+export function rollExpression(
+  formula: string,
+  values: { variables: Record<string, VariableResult>; dice: Record<string, string> },
+  modifiers: readonly Modifier[],
+): Result<string> {
+  const resolved = resolveVariables(formula, values.variables, values.dice);
+  if (!resolved.ok) return resolved;
+  const modified = applyModifiers(resolved.value, modifiers);
+  if (!modified.ok) return modified;
+  const read = parseFormula(modified.value, { dice: true });
+  return read.ok ? modified : read;
 }
 
 /** Un modificador en palabras, para el registro: "+3 ventaja táctica", "×2 crítico", "Ventaja (+1 dado)". */

@@ -8,7 +8,7 @@ export const offlineText = {
     "Elige qué guardar en este dispositivo para leerlo sin conexión. Solo se guarda lo que tú ves. Actívalo si no lo compartes.",
   sheet: "Mi ficha",
   sheetHint:
-    "Tus personajes, con su inventario, sus habilidades y sus notas. Sin conexión puedes cambiar los valores, los objetos y las habilidades.",
+    "Tus personajes, con su inventario, sus habilidades y sus notas. Sin conexión puedes cambiar los valores, los objetos y las habilidades, y tirar los dados.",
   journal: "Mi diario",
   journalHint: "Todos los capítulos de tus diarios. Sin conexión puedes leerlos y escribir.",
   wiki: "Wiki",
@@ -82,6 +82,18 @@ export const offlineText = {
     choose: "Elige con cuál te quedas para poder aplicar.",
     applied: "Listo, tu ficha está al día.",
     open: (name: string) => `Abrir la ficha de ${name}`,
+  },
+  rolls: {
+    title: "Tiradas sin enviar",
+    refused:
+      "Estas tiradas no se pudieron pasar al registro de la partida. Se vuelve a intentar cada tanto.",
+    notice: (count: number) =>
+      count === 1
+        ? "Una tirada que hiciste sin conexión no se pudo pasar al registro."
+        : `${count} tiradas que hiciste sin conexión no se pudieron pasar al registro.`,
+    remove: "Borrar",
+    removeThis: (label: string) => `Borrar: ${label}`,
+    confirmRemove: "¿Borrar esta tirada? No se puede recuperar.",
   },
   signOut: {
     title: "Falta enviar algo",

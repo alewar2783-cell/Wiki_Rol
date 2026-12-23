@@ -3,17 +3,20 @@ import { offlineAppText } from "@/i18n/sin-conexion";
 import type {
   SheetCopy,
   SheetCopyAbility,
+  SheetCopyField,
   SheetCopyItem,
   SheetCopyModule,
   SheetCopyTabBlock,
 } from "@/lib/offline/own-copy";
 import { sheetNames, valueText } from "@/lib/offline/sheet-changes";
+import { attributeRoll } from "@/lib/sheets/attribute-roll";
 import { typeLabels } from "@/lib/sheets/item-labels";
 import { AbilityActions, AddAbility } from "./ability-editor";
-import { Blocks, SavedPicture } from "./blocks";
+import { Blocks, RollContext, RollText, SavedPicture } from "./blocks";
 import { type SheetEditing, SheetChanges, useSheetEditing } from "./changing";
 import { canChange, FieldEditor } from "./field-editor";
 import { AddItem, ItemActions } from "./item-editor";
+import { useRolling } from "./rolling";
 import { sheetNumbers } from "./sheet-numbers";
 
 const t = offlineAppText.sheetView;
@@ -28,9 +31,21 @@ type Part = { name: string; body: ReactNode };
 export function SheetReader({ copy: saved }: { copy: SheetCopy }) {
   const editing = useSheetEditing(saved);
   const { copy } = editing;
-  const { show, maxes } = useMemo(() => sheetNumbers(copy), [copy]);
+  const { show, maxes, values } = useMemo(() => sheetNumbers(copy), [copy]);
   const names = useMemo(() => sheetNames(copy), [copy]);
   const desk = useMemo(() => ({ ...editing, maxes, names }), [editing, maxes, names]);
+  const { roll } = useRolling();
+  const rollHere = useMemo(
+    () =>
+      roll &&
+      ((label: string, formula: string) =>
+        roll(
+          { participation: saved.participation, name: saved.name, worldName: saved.worldName },
+          values,
+          { label, formula },
+        )),
+    [roll, saved, values],
+  );
   const [open, setOpen] = useState(0);
   const drawModule = (one: SheetCopyModule) => <Module key={one.id} module={one} show={show} />;
   const parts: Part[] = [
@@ -86,23 +101,31 @@ export function SheetReader({ copy: saved }: { copy: SheetCopy }) {
   const shown = parts[open] ?? parts[0]!;
   return (
     <EditingContext value={desk}>
-      <SheetChanges copy={copy} rows={editing.rows} />
-      <nav className="partes" aria-label={t.parts}>
-        {parts.map((part, index) => (
-          <button
-            key={index}
-            type="button"
-            aria-current={part === shown || undefined}
-            onClick={() => setOpen(index)}
-          >
-            {part.name}
-          </button>
-        ))}
-      </nav>
-      <section aria-label={shown.name}>{shown.body}</section>
+      <RollContext value={rollHere}>
+        <SheetChanges copy={copy} rows={editing.rows} />
+        <nav className="partes" aria-label={t.parts}>
+          {parts.map((part, index) => (
+            <button
+              key={index}
+              type="button"
+              aria-current={part === shown || undefined}
+              onClick={() => setOpen(index)}
+            >
+              {part.name}
+            </button>
+          ))}
+        </nav>
+        <section aria-label={shown.name}>{shown.body}</section>
+      </RollContext>
     </EditingContext>
   );
 }
+
+/** Lo mismo que en la web: los atributos y los dados. Sin un valor que se vea, no hay con qué tirar. */
+const canRoll = (module: SheetCopyModule, { kind, unit }: SheetCopyField, shown: string) =>
+  shown !== t.noValue &&
+  shown !== t.locked &&
+  (kind === "dice" || (kind === "number" && module.group === "stats" && !unit));
 
 function Module({
   module,
@@ -111,7 +134,8 @@ function Module({
   module: SheetCopyModule;
   show: (field: SheetCopyModule["fields"][number]) => string;
 }) {
-  const { wish, rows } = useEditing();
+  const { wish, rows, copy } = useEditing();
+  const roll = use(RollContext);
   const [changing, setChanging] = useState(false);
   const canEdit = wish !== null && module.fields.some(canChange);
   return (
@@ -141,7 +165,29 @@ function Module({
               {changing && wish && canChange(field) ? (
                 <FieldEditor field={field} wish={wish} />
               ) : (
-                show(field)
+                <>
+                  {show(field)}
+                  {roll && canRoll(module, field, show(field)) && (
+                    <button
+                      type="button"
+                      className="suave tirar"
+                      aria-label={offlineAppText.dice.rollThis(field.label)}
+                      onClick={() =>
+                        roll(
+                          offlineAppText.dice.rollThis(field.label),
+                          field.kind === "dice"
+                            ? `@${field.key}`
+                            : attributeRoll(
+                                field.key,
+                                copy.modules.flatMap((one) => one.fields),
+                              ),
+                        )
+                      }
+                    >
+                      {offlineAppText.dice.roll}
+                    </button>
+                  )}
+                </>
               )}
             </dd>
           </div>
@@ -187,7 +233,11 @@ function Ability({ ability }: { ability: SheetCopyAbility }) {
         <p>{t.costs(valueText("costs", ability.costs, editing.names))}</p>
       )}
       {ability.rangeText && <p>{t.range(ability.rangeText)}</p>}
-      {ability.description && <p>{ability.description}</p>}
+      {ability.description && (
+        <p>
+          <RollText text={ability.description} />
+        </p>
+      )}
       <Blocks blocks={ability.notes} />
       <AbilityActions ability={ability} editing={editing} maxes={editing.maxes} />
     </Fold>
@@ -230,7 +280,11 @@ function Items({ items }: { items: SheetCopyItem[] }) {
           rows.some((row) => row.target === item.id) && change.unsent,
         ])}
       >
-        {item.description && <p>{item.description}</p>}
+        {item.description && (
+          <p>
+            <RollText text={item.description} />
+          </p>
+        )}
         <Blocks blocks={item.notes} />
         <ItemActions item={item} editing={editing} />
       </Fold>
@@ -271,7 +325,11 @@ function TabBlock({
         return found ? drawModule(found) : null;
       }
       case "text":
-        return <p>{block.text}</p>;
+        return (
+          <p>
+            <RollText text={block.text} />
+          </p>
+        );
       case "checklist":
         return block.items.map((item, index) => (
           <p key={index} className="item">

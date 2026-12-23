@@ -5,12 +5,14 @@ import type { SavedCopy } from "@/lib/offline/store";
 import { Blocks, Facts } from "./blocks";
 import { LostChanges, useChangeCount } from "./changing";
 import { markOpened, type Saved } from "./data";
+import { DiceTab, rollersOf } from "./dice-tray";
 import { type View, viewFor, wantsSomething } from "./paths";
+import { useRollCount, useRolling } from "./rolling";
 import { SheetReader } from "./sheet-view";
 import { ChapterText, JournalNotes, LostTexts, useUnsentCount } from "./writing";
 
-// La app sin conexión: Ficha, Diario y Wiki, con lo que esta persona eligió guardar (T6a). En el diario también se escribe
-// (T6b, writing.tsx) y la ficha se cambia (T6c, changing.tsx); la wiki solo se lee.
+// La app sin conexión: Ficha, Diario, Wiki y Dados, con lo que esta persona eligió guardar (T6a). En el diario también se escribe
+// (T6b, writing.tsx), la ficha se cambia (T6c, changing.tsx) y se tiran los dados (T6d, rolling.tsx); la wiki solo se lee.
 
 const dates = new Intl.DateTimeFormat("es", { dateStyle: "long", timeStyle: "short" });
 const days = new Intl.DateTimeFormat("es", { dateStyle: "long" });
@@ -109,7 +111,7 @@ const chapterDetail = (chapter: JournalChapterCopy) =>
 
 /** «Sin conexión» y cuántas cosas faltan enviar. */
 const Status = () => {
-  const count = useUnsentCount() + useChangeCount();
+  const count = useUnsentCount() + useRollCount() + useChangeCount();
   return (
     <span className="nota">{count > 0 ? `${t.title} · ${t.write.count(count)}` : t.title}</span>
   );
@@ -177,13 +179,16 @@ function Home({
   notSaved: boolean;
   go: Go;
 }) {
+  const { roll } = useRolling();
+  const rolls = useRollCount();
   const tabs = [
     ...(saved.sheets.length > 0 ? (["sheet"] as const) : []),
     ...(saved.journals.length > 0 ? (["journal"] as const) : []),
     ...(saved.pages.length > 0 ? (["wiki"] as const) : []),
+    ...(rolls > 0 || (roll && rollersOf(saved).length > 0) ? (["dice"] as const) : []),
   ];
   const tab = tabs.find((one) => one === view.tab) ?? tabs[0];
-  const count = useUnsentCount();
+  const count = useUnsentCount() + rolls;
   const changes = useChangeCount();
   const open = (next: (typeof tabs)[number]) =>
     go(next === "journal" ? { tab: next, id: null, chapter: null } : { tab: next, id: null });
@@ -210,13 +215,14 @@ function Home({
                 aria-current={one === tab || undefined}
                 onClick={() => open(one)}
               >
-                {t[one]}
+                {one === "dice" ? t.diceTab : t[one]}
               </button>
             ))}
           </nav>
           {tab === "sheet" && <SheetList saved={saved} go={go} />}
           {tab === "journal" && <ChapterList saved={saved} go={go} />}
           {tab === "wiki" && <PageList saved={saved} go={go} />}
+          {tab === "dice" && <DiceTab saved={saved} />}
         </>
       )}
     </main>
