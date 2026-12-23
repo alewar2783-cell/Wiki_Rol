@@ -1,89 +1,42 @@
 "use client";
 
-import { useRef, useState } from "react";
 import { es } from "@/i18n/es";
 import { MAX_ROOM_DIM_TEXT, MAX_ROOM_NAME, MAX_ROOM_TEXT } from "@/lib/dungeons/limits";
+import type { RoomField, RoomValues } from "@/lib/dungeons/room-draft";
 import { confirmGenerate, roomHasContent } from "@/lib/dungeons/room-has-content";
 import { DANGERS, LIGHTS, ROOM_TYPES, type Room } from "@/lib/dungeons/types";
-import { updateRoom } from "@/server/actions/dungeons";
-import { ErrorLine } from "../maps/editor-parts";
 import { RoomGenerateButtonView } from "./room-generate-button";
-import { useDungeonRun } from "./use-dungeon-run";
 
 const t = es.dungeons.roomForm;
-
-type RoomFields = Parameters<typeof updateRoom>[0];
-type FieldName = Exclude<keyof RoomFields, "worldSlug" | "roomId">;
-
-/** Los campos fijos de una sala tal como los espera `updateRoom`. */
-function fieldsOf(room: Room): Omit<RoomFields, "worldSlug" | "roomId"> {
-  return {
-    name: room.name,
-    room_type: room.roomType,
-    danger: room.danger,
-    light: room.light,
-    length_text: room.lengthText,
-    width_text: room.widthText,
-    height_text: room.heightText,
-    read_aloud: room.readAloud,
-    description: room.description,
-    gm_notes: room.gmNotes,
-  };
-}
 
 const control = "border-wiki-border bg-wiki-bg rounded-wiki border px-2 py-1 text-sm";
 const label = "text-wiki-muted text-xs tracking-wide uppercase";
 
 type Props = {
   room: Room;
-  worldSlug: string;
+  /** Lo que muestra cada campo: lo guardado con lo escrito encima (ver `use-room-drafts.ts`). */
+  values: RoomValues;
   /** Cuántos pines tiene la sala (si tiene, generar pide confirmación). */
   pinCount: number;
   /** Hay una acción del plano en curso: «Generar contenido» queda desactivado. */
   pending: boolean;
-  /** Genera el contenido de la sala; dice si salió bien (los errores los muestra el aviso de la pantalla). */
-  onGenerate: () => Promise<boolean>;
+  onEdit: (field: RoomField, value: string) => void;
+  /** Se dejó un campo: se guarda si cambió. */
+  onSave: (field: RoomField, value: string) => void;
+  onGenerate: () => void;
 };
 
 // La ficha fija de la sala elegida, editable. Cada campo se guarda al salir de él (los textos al perder el foco,
-// las listas al cambiar) y solo si cambió. Si el servidor lo rechaza, el campo vuelve a lo guardado.
-export function RoomForm({ room, worldSlug, pinCount, pending, onGenerate }: Props) {
-  const { run, error } = useDungeonRun();
-  // Sube al fallar un guardado: cambia la `key` de los campos y vuelven al valor guardado
-  const [resets, setResets] = useState(0);
-  const saved = fieldsOf(room);
-  // Lo ya pedido que todavía no volvió en los datos: dos campos guardados seguidos no se pisan entre sí
-  const requested = useRef<Partial<typeof saved>>({});
-
-  const save = async (field: FieldName, value: string) => {
-    const effective = { ...saved, ...requested.current };
-    if (value === effective[field]) return;
-    requested.current = { ...requested.current, [field]: value };
-    const result = await run(() =>
-      updateRoom({ worldSlug, roomId: room.id, ...effective, [field]: value }),
-    );
-    if (!result.ok) {
-      const rest = { ...requested.current };
-      delete rest[field];
-      requested.current = rest;
-      setResets((count) => count + 1);
-    }
-  };
-
+// las listas al cambiar) y solo si cambió. Si el guardado falla, lo escrito queda en el campo.
+export function RoomForm({ room, values, pinCount, pending, onEdit, onSave, onGenerate }: Props) {
   // Generar reemplaza textos, medidas, peligro, luz y pines: avisa antes si la sala ya tenía algo
-  const generate = async () => {
-    if (!confirmGenerate(roomHasContent(room, pinCount), (text) => window.confirm(text))) return;
-    if (await onGenerate()) {
-      // Lo guardado cambió por fuera de los campos: se sueltan los pedidos viejos y se rearman los campos
-      requested.current = {};
-      setResets((count) => count + 1);
-    }
+  const generate = () => {
+    if (confirmGenerate(roomHasContent(room, pinCount), (text) => window.confirm(text)))
+      onGenerate();
   };
-
-  const fieldKey = (field: FieldName) => `${room.id}:${field}:${saved[field]}:${resets}`;
 
   const text = (
-    field: FieldName,
+    field: RoomField,
     title: string,
     maxLength: number,
     extra?: { placeholder?: string },
@@ -91,12 +44,12 @@ export function RoomForm({ room, worldSlug, pinCount, pending, onGenerate }: Pro
     <label className="flex flex-col gap-1">
       <span className={label}>{title}</span>
       <input
-        key={fieldKey(field)}
         data-room-field={field}
-        defaultValue={saved[field]}
+        value={values[field]}
         maxLength={maxLength}
         placeholder={extra?.placeholder}
-        onBlur={(event) => void save(field, event.target.value.trim())}
+        onChange={(event) => onEdit(field, event.target.value)}
+        onBlur={(event) => onSave(field, event.target.value.trim())}
         onKeyDown={(event) => {
           if (event.key === "Enter") event.currentTarget.blur();
         }}
@@ -105,23 +58,23 @@ export function RoomForm({ room, worldSlug, pinCount, pending, onGenerate }: Pro
     </label>
   );
 
-  const area = (field: FieldName, title: string) => (
+  const area = (field: RoomField, title: string) => (
     <label className="flex flex-col gap-1">
       <span className={label}>{title}</span>
       <textarea
-        key={fieldKey(field)}
         data-room-field={field}
-        defaultValue={saved[field]}
+        value={values[field]}
         maxLength={MAX_ROOM_TEXT}
         rows={3}
-        onBlur={(event) => void save(field, event.target.value)}
+        onChange={(event) => onEdit(field, event.target.value)}
+        onBlur={(event) => onSave(field, event.target.value)}
         className={control}
       />
     </label>
   );
 
   const select = (
-    field: FieldName,
+    field: RoomField,
     title: string,
     options: readonly string[],
     names: Record<string, string>,
@@ -129,10 +82,9 @@ export function RoomForm({ room, worldSlug, pinCount, pending, onGenerate }: Pro
     <label className="flex flex-col gap-1">
       <span className={label}>{title}</span>
       <select
-        key={fieldKey(field)}
         data-room-field={field}
-        defaultValue={saved[field]}
-        onChange={(event) => void save(field, event.target.value)}
+        value={values[field]}
+        onChange={(event) => onSave(field, event.target.value)}
         className={control}
       >
         {options.map((option) => (
@@ -151,7 +103,7 @@ export function RoomForm({ room, worldSlug, pinCount, pending, onGenerate }: Pro
       className="flex flex-col gap-3"
     >
       <h2 className="text-lg font-bold">{t.title}</h2>
-      <RoomGenerateButtonView pending={pending} onClick={() => void generate()} />
+      <RoomGenerateButtonView pending={pending} onClick={generate} />
       {text("name", t.name, MAX_ROOM_NAME, { placeholder: t.namePlaceholder })}
       {select("room_type", t.type, ROOM_TYPES, es.dungeons.roomTypes)}
       {select("danger", t.danger, DANGERS, es.dungeons.dangers)}
@@ -165,7 +117,6 @@ export function RoomForm({ room, worldSlug, pinCount, pending, onGenerate }: Pro
       {area("read_aloud", t.readAloud)}
       {area("description", t.description)}
       {area("gm_notes", t.gmNotes)}
-      <ErrorLine message={error} />
     </form>
   );
 }

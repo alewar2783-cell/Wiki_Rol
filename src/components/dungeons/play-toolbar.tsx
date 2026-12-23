@@ -1,6 +1,6 @@
 import type { IconComponent } from "@/components/icons/icon";
+import { CursorIcon } from "@/components/icons/cursor";
 import { DoorOpenIcon } from "@/components/icons/door-open";
-import { EyeIcon } from "@/components/icons/eye";
 import { MapPinIcon } from "@/components/icons/map-pin";
 import { PaintBrushBroadIcon } from "@/components/icons/paint-brush-broad";
 import { UserIcon } from "@/components/icons/user";
@@ -12,10 +12,11 @@ import { es } from "@/i18n/es";
 
 const t = es.dungeons.play;
 
-export type PlayTool = "reveal" | "paint" | "door" | "pin" | "players" | "party";
+/** «look» solo mira. «reveal» no está en la barra: se activa desde el final del panel (`tap-reveal.tsx`). */
+export type PlayTool = "look" | "reveal" | "paint" | "door" | "pin" | "players" | "party";
 
-const TOOLS: { tool: PlayTool; Icon: IconComponent }[] = [
-  { tool: "reveal", Icon: EyeIcon },
+const TOOLS: { tool: Exclude<PlayTool, "reveal">; Icon: IconComponent }[] = [
+  { tool: "look", Icon: CursorIcon },
   { tool: "paint", Icon: PaintBrushBroadIcon },
   { tool: "door", Icon: DoorOpenIcon },
   { tool: "pin", Icon: MapPinIcon },

@@ -11,13 +11,14 @@ import {
   partyPlace,
   planPoint,
   playCounts,
+  roomDoors,
   roomIdAtPoint,
   roomKey,
   tokenKey,
   tokenMoveKeys,
 } from "./play-view";
 import type { PlayState } from "./play-types";
-import type { FloorContent, Pin, Room } from "./types";
+import type { Door, FloorContent, Pin, Room } from "./types";
 
 const room = (id: string): Room => ({
   id,
@@ -233,5 +234,24 @@ describe("EMPTY_PLAY_STATE (niebla y fichas)", () => {
     const { EMPTY_PLAY_STATE } = await import("./play-view");
     expect(EMPTY_PLAY_STATE.fog).toEqual({});
     expect(EMPTY_PLAY_STATE.tokens).toEqual({});
+  });
+});
+
+describe("roomDoors", () => {
+  it("da el lado (n/s/e/w) y la sala vecina para puertas side n y w", () => {
+    const top = { ...room("arriba"), x: 0, y: 0, w: 2, h: 2 };
+    const bottom = { ...room("abajo"), x: 0, y: 2, w: 2, h: 2 };
+    const right = { ...room("derecha"), x: 2, y: 0, w: 2, h: 2 };
+    const rooms = [top, bottom, right];
+    const dn: Door = { id: "dn", x: 0, y: 2, side: "n", kind: "normal" };
+    const dw: Door = { id: "dw", x: 2, y: 0, side: "w", kind: "normal" };
+    const doors = [dn, dw];
+
+    expect(roomDoors(top, rooms, doors)).toEqual([
+      { door: dn, to: "s", room: bottom },
+      { door: dw, to: "e", room: right },
+    ]);
+    expect(roomDoors(bottom, rooms, doors)).toEqual([{ door: dn, to: "n", room: top }]);
+    expect(roomDoors(right, rooms, doors)).toEqual([{ door: dw, to: "w", room: top }]);
   });
 });

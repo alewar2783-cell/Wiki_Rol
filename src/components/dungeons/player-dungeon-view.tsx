@@ -12,10 +12,13 @@ import { usePlayerDungeonLive } from "./use-player-dungeon-live";
 // Solo junta el tiempo real (`usePlayerDungeonLive`), la pantalla completa y el zoom «ajustar» con la vista pura.
 export function PlayerDungeonView({
   initial,
+  initialPartyFloorId,
   worldSlug,
   playthroughId,
 }: {
   initial: PlayerDungeon;
+  /** En qué piso está el grupo (`undefined` = no se sabe, porque se pidió otro piso). */
+  initialPartyFloorId: string | null | undefined;
   worldSlug: string;
   playthroughId: string;
 }) {
@@ -24,6 +27,7 @@ export function PlayerDungeonView({
     dungeonId: initial.dungeon.id,
     playthroughId,
     initial,
+    initialPartyFloorId,
   });
   const containerRef = useRef<HTMLDivElement>(null);
   const planRef = useRef<HTMLDivElement>(null);

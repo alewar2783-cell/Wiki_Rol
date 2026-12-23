@@ -887,6 +887,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"dungeon_player_marks": {
+                  Row: {
+                    "digest": string | null,"dungeon_id": string,"playthrough_id": string,"world_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "digest"?: string | null,"dungeon_id": string,"playthrough_id": string,"world_id": string
+                  }
+                  Update: {
+                    "digest"?: string | null,"dungeon_id"?: string,"playthrough_id"?: string,"world_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "dungeon_player_marks_dungeon_id_fkey"
+      columns: ["dungeon_id"]
+isOneToOne: false
+      referencedRelation: "dungeons"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "dungeon_player_marks_playthrough_id_fkey"
+      columns: ["playthrough_id"]
+isOneToOne: false
+      referencedRelation: "playthroughs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "dungeon_player_marks_world_id_fkey"
+      columns: ["world_id"]
+isOneToOne: false
+      referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"dungeon_room_states": {
                   Row: {
                     "created_at": string,"playthrough_id": string,"revealed": boolean,"room_id": string,"updated_at": string,"visited": boolean,"world_id": string
@@ -3341,6 +3373,9 @@ isOneToOne: false
 "dungeon_door_is_valid":
 { Args: { "p_floor_id": string,"p_side": string,"p_x": number,"p_y": number }; Returns: boolean
                            },
+"dungeon_floor_player_view":
+{ Args: { "p_floor_id": string,"p_playthrough_id": string }; Returns: Json
+                           },
 "dungeon_floor_visible":
 { Args: { "p_floor_id": string,"p_playthrough_id": string }; Returns: string
                            },
@@ -3350,8 +3385,14 @@ isOneToOne: false
 "dungeon_move_token":
 { Args: { "p_col": number,"p_floor_id": string,"p_reveal": boolean,"p_row": number,"p_token_id": string }; Returns: undefined
                            },
+"dungeon_notify_if_seen":
+{ Args: { "p_dungeon_id": string,"p_playthrough_id": string }; Returns: undefined
+                           },
 "dungeon_player_access":
 { Args: { "p_playthrough_id": string }; Returns: string
+                           },
+"dungeon_player_digest":
+{ Args: { "p_dungeon_id": string,"p_playthrough_id": string }; Returns: string
                            },
 "duplicate_page_template":
 { Args: { "p_template_id": string }; Returns: string
@@ -3869,6 +3910,9 @@ isOneToOne: false
                            },
 "my_active_participation":
 { Args: { "p_world_id": string }; Returns: string
+                           },
+"my_active_playthrough_ids":
+{ Args: Record<PropertyKey, never>; Returns: (string)[]
                            },
 "my_gm_world_ids":
 { Args: Record<PropertyKey, never>; Returns: (string)[]

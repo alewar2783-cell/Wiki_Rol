@@ -1,5 +1,12 @@
 import { describe, expect, test } from "vitest";
-import { applyRead, floorToRequest, liveStart, shouldReload } from "./player-live";
+import {
+  applyRead,
+  floorToRequest,
+  floorToShow,
+  liveStart,
+  partyFloorOf,
+  shouldReload,
+} from "./player-live";
 import type { PlayerDungeon } from "./player-types";
 
 const dungeon = (floorId: string, visible = "1"): PlayerDungeon => ({
@@ -75,5 +82,25 @@ describe("shouldReload", () => {
   });
   test.each([null, undefined, "", 5])("relee si el aviso no dice la mazmorra (%j)", (value) => {
     expect(shouldReload(value, "d1")).toBe(true);
+  });
+});
+
+describe("partyFloorOf", () => {
+  test("devuelve el piso si el grupo se ve en la vista, y null si no", () => {
+    expect(partyFloorOf(dungeon("f1"))).toBeNull();
+    expect(partyFloorOf({ ...dungeon("f2"), partyRoomId: "r1" })).toBe("f2");
+  });
+});
+
+describe("floorToShow", () => {
+  test("salta al piso del grupo solo si cambió de piso", () => {
+    expect(floorToShow("f1", "f2", "f1")).toBe("f2");
+    expect(floorToShow("f1", "f2", null)).toBe("f2");
+    expect(floorToShow("f1", "f2", "f2")).toBe("f1");
+  });
+
+  test("no salta con lastParty undefined ni si party es null", () => {
+    expect(floorToShow("f1", "f2", undefined)).toBe("f1");
+    expect(floorToShow("f1", null, "f2")).toBe("f1");
   });
 });

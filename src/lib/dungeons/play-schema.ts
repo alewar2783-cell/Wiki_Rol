@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MAX_SIDE, MAX_TOKEN_LABEL } from "./limits";
+import { MAX_DOORS, MAX_ROOMS, MAX_SIDE, MAX_TOKEN_LABEL } from "./limits";
 
 // Lo que el GM manda al dirigir una mazmorra (etapa 2): cambiar el estado de salas, puertas y pines de la
 // partida en curso, mover al grupo y revelar u ocultar un piso entero. La partida NUNCA viaja en la entrada:
@@ -44,6 +44,16 @@ export type PartyInput = z.infer<typeof partyInput>;
 export const FLOOR_REVEAL_MODES = ["all", "none"] as const;
 export const floorRevealInput = z.object({ floorId: id, mode: z.enum(FLOOR_REVEAL_MODES) });
 export type FloorRevealMode = (typeof FLOOR_REVEAL_MODES)[number];
+
+/** «Deshacer»: cómo dejar lo que tocó un cambio. Solo se escribe lo que se manda. */
+export const restorePlayInput = z.object({
+  dungeonId: id,
+  rooms: z.array(z.object({ roomId: id, ...ROOM_STATE })).max(MAX_ROOMS),
+  doors: z.array(doorStateInput).max(MAX_DOORS),
+  pins: z.array(pinResolvedInput).max(1),
+  party: z.object({ roomId: id.nullable() }).nullable(),
+});
+export type RestorePlayInput = z.infer<typeof restorePlayInput>;
 
 // Niebla pintada y fichas de jugadores (etapa 2b). El servidor vuelve a comprobar el largo del texto contra el
 // tamaño real del piso; acá solo se valida la forma.

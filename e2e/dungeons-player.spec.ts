@@ -140,6 +140,12 @@ async function dragToken(page: Page, selector: string, to: [number, number]) {
   await page.mouse.up();
 }
 
+/** Muestra u oculta una sala desde su ficha (tocarla con «Mirar» solo la elige). */
+async function toggleRoom(gm: Page, id: string) {
+  await roomById(gm, id).click({ position: { x: 4, y: 4 } });
+  await gm.locator(`[data-room-play="${id}"] [data-room-play-reveal]`).click();
+}
+
 /** Borra la mazmorra que tiene abierta (Ajustes → escribir su nombre) y vuelve a la lista. */
 async function removeDungeon(gm: Page, name: string) {
   if ((await gm.locator("[data-mode]").getAttribute("data-mode")) === "direct")
@@ -269,8 +275,7 @@ test("Vista de jugador: el GM revela una sala, pinta y mueve una ficha, y Ana lo
     await expect(ana.getByText("Página no encontrada")).toBeVisible();
 
     // El GM revela la sala A: ya hay algo que ver
-    await pickDirectTool(gm, "reveal");
-    await roomById(gm, roomA).click({ position: { x: 4, y: 4 } });
+    await toggleRoom(gm, roomA);
     await expect(roomById(gm, roomA)).toHaveAttribute("data-room-revealed", "true");
     await idle(gm, settled);
 
@@ -293,7 +298,7 @@ test("Vista de jugador: el GM revela una sala, pinta y mueve una ficha, y Ana lo
     expect(await hiddenB()).toEqual([]);
 
     // El GM revela la sala B: aparece en la pantalla de Ana sin recargar
-    await roomById(gm, roomB).click({ position: { x: 4, y: 4 } });
+    await toggleRoom(gm, roomB);
     await expect(roomById(gm, roomB)).toHaveAttribute("data-room-revealed", "true");
     await expect(roomById(ana, roomB)).toHaveCount(1);
     await expect(panelRoom(ana, roomB)).toContainText(text.b.name);
@@ -301,7 +306,7 @@ test("Vista de jugador: el GM revela una sala, pinta y mueve una ficha, y Ana lo
     await idle(gm, settled);
 
     // …y si la vuelve a ocultar, desaparece (con su nombre y su texto)
-    await roomById(gm, roomB).click({ position: { x: 4, y: 4 } });
+    await toggleRoom(gm, roomB);
     await expect(roomById(gm, roomB)).toHaveAttribute("data-room-revealed", "false");
     await expect(roomById(ana, roomB)).toHaveCount(0);
     await expect(ana.getByText(text.b.name)).toHaveCount(0);
@@ -347,6 +352,39 @@ test("Vista de jugador: el GM revela una sala, pinta y mueve una ficha, y Ana lo
       .poll(() => tokenCell(ana, anaToken, "svg[aria-label^='Plano de']"))
       .toEqual({ col: 13, row: 9 });
     await idle(gm, settled);
+
+    // El grupo baja a un piso nuevo: la pantalla de Ana lo sigue sola
+    await pickDirectTool(gm, "look");
+    await roomById(gm, roomA).click({ position: { x: 4, y: 4 } });
+    await gm.locator("[data-room-play-party]").click();
+    await expect(gm.locator("[data-room-play-party]")).toHaveText("El grupo está acá");
+    await idle(gm, settled);
+    await directToggle(gm).click();
+    await startEditing(gm);
+    await gm.locator('[data-floor-action="add"]').click();
+    await gm.waitForURL(/[?&]piso=/);
+    await expect(rooms(gm)).toHaveCount(0);
+    await pickTool(gm, "room");
+    await drawRoom(gm, [2, 2], [5, 5]);
+    await idle(gm, settled);
+    await stopEditing(gm);
+    await startDirecting(gm);
+    await expect(playerPlan(ana)).toHaveAttribute("aria-label", /Piso 1$/);
+    const cellar = (await rooms(gm).first().getAttribute("data-room-id"))!;
+    await roomById(gm, cellar).click({ position: { x: 4, y: 4 } });
+    await gm.locator("[data-room-play-party]").click();
+    await expect(playerPlan(ana)).toHaveAttribute("aria-label", /Piso 2$/);
+    await expect(roomById(ana, cellar)).toHaveCount(1);
+    await idle(gm, settled);
+    // …pero si Ana elige otro piso, los cambios del GM que no mueven al grupo no la sacan de ahí
+    await ana.getByRole("button", { name: "Piso 1", exact: true }).click();
+    await expect(playerPlan(ana)).toHaveAttribute("aria-label", /Piso 1$/);
+    const reread = ana.waitForResponse((response) => response.request().method() === "POST");
+    await pickDirectTool(gm, "paint");
+    await dragOnPlan(gm, [12, 9], [15, 9]);
+    await idle(gm, settled);
+    await reread;
+    await expect(playerPlan(ana)).toHaveAttribute("aria-label", /Piso 1$/);
 
     // Todo esto pasó sin recargar la página de Ana
     expect(

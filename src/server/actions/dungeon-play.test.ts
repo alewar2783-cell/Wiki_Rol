@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { es } from "@/i18n/es";
 import {
+  restorePlay,
   setDoorState,
   setFloorReveal,
   setParty,
@@ -586,5 +587,77 @@ describe("setFloorReveal", () => {
       error: errors.failed,
     });
     expect(writes()).toEqual([]);
+  });
+});
+
+describe("restorePlay", () => {
+  test("escribe solo salas existentes, borra puertas hidden y mueve sin revelar", async () => {
+    expect(
+      await restorePlay({
+        worldSlug,
+        dungeonId,
+        rooms: [
+          { roomId: ID(10), revealed: true, visited: false },
+          { roomId: ID(99), revealed: true, visited: true },
+        ],
+        doors: [
+          { doorId: ID(20), state: "open" },
+          { doorId: ID(21), state: "hidden" },
+        ],
+        pins: [],
+        party: { roomId: ID(10) },
+      }),
+    ).toEqual({ ok: true });
+
+    const [roomWrite, doorUpsert, doorDelete] = writes();
+    expect(roomWrite).toMatchObject({
+      table: "dungeon_room_states",
+      op: "upsert",
+      payload: [
+        {
+          playthrough_id: PLAYTHROUGH,
+          world_id: WORLD,
+          room_id: ID(10),
+          revealed: true,
+          visited: false,
+        },
+      ],
+    });
+    expect(doorUpsert).toMatchObject({
+      table: "dungeon_door_states",
+      op: "upsert",
+      payload: [{ playthrough_id: PLAYTHROUGH, world_id: WORLD, door_id: ID(20), state: "open" }],
+    });
+    expect(doorDelete).toMatchObject({
+      table: "dungeon_door_states",
+      op: "delete",
+      filters: [
+        ["playthrough_id", PLAYTHROUGH],
+        ["world_id", WORLD],
+        ["door_id", ID(21)],
+      ],
+    });
+    expect(mocks.rpc).toHaveBeenCalledWith("dungeon_move_party", {
+      p_playthrough_id: PLAYTHROUGH,
+      p_dungeon_id: dungeonId,
+      p_room_id: ID(10),
+      p_reveal: false,
+    });
+  });
+
+  test("no toca la base si el usuario no es GM", async () => {
+    mocks.getWorldContext.mockResolvedValue({ ...gmWorld, myRole: "player" });
+    expect(
+      await restorePlay({
+        worldSlug,
+        dungeonId,
+        rooms: [],
+        doors: [],
+        pins: [],
+        party: null,
+      }),
+    ).toEqual({ ok: false, error: errors.onlyGm });
+    expect(mocks.calls).toEqual([]);
+    expect(mocks.rpc).not.toHaveBeenCalled();
   });
 });

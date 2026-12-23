@@ -102,6 +102,21 @@ export function wipePaint(edit: FogEdit): FogEdit {
   return { ...clearPaint(edit), history: emptyFogHistory() };
 }
 
+/**
+ * «Deshacer» de «Ocultar piso»: vuelve lo pintado de antes (`cells`), sin pisar lo que se haya pintado después.
+ * Si el piso cambió de tamaño en el medio, lo de antes ya no encaja y no se toca nada.
+ */
+export function restorePaint(edit: FogEdit, cells: string): FogEdit {
+  if (cells.length !== edit.shown.length) return edit;
+  const shown = Array.from(edit.shown, (now, at) => (now === "0" ? cells[at] : now)).join("");
+  return requestSave({ ...edit, shown });
+}
+
+/** Una edición que parte de un texto ya conocido (la de un piso que no es el que se está mirando). */
+export function fogEditFrom(cells: string): FogEdit {
+  return { ...newFogEdit(null, 1, 1), shown: cells, confirmed: cells };
+}
+
 /** El guardado que viajaba salió bien: pasa a ser lo confirmado y, si algo esperaba, arranca ese. */
 export function saveSucceeded(edit: FogEdit): FogEdit {
   const confirmed = edit.sending ?? edit.confirmed;

@@ -8,9 +8,11 @@ import {
   canUndoPaint,
   clearPaint,
   commitStroke,
+  fogEditFrom,
   hasPaint,
   newFogEdit,
   reconcileEdits,
+  restorePaint,
   saveFailed,
   saveSucceeded,
   undoPaint,
@@ -190,12 +192,22 @@ export function useFogPaint({
   };
 
   /**
-   * «Ocultar piso» ya salió bien: borra también la niebla pintada del piso (sin deshacer). Va por la misma cola que
+   * «Ocultar piso» ya salió bien: borra también la niebla pintada del piso (la repone `restore`). Va por la misma cola que
    * los trazos (un guardado con todo «0» borra la fila), así no se cruza con uno en vuelo. Hay que llamarla desde
    * la misma pasada de dibujo donde se tocó el botón: la función guarda el piso de ese momento, aunque después se
    * cambie de piso mientras la acción responde.
    */
   const wipe = () => setEdit(floorId, wipePaint);
+
+  /**
+   * «Deshacer» de «Ocultar piso»: repone lo pintado en ESE piso, que puede no ser el que se mira. `now` es lo que hay
+   * pintado ahí según el servidor.
+   */
+  const restore = (id: string, cells: string, now: string | null) =>
+    setEdits((current) => ({
+      ...current,
+      [id]: restorePaint(current[id] ?? fogEditFrom(now ?? "0".repeat(cells.length)), cells),
+    }));
 
   return {
     mode,
@@ -222,5 +234,6 @@ export function useFogPaint({
     undo,
     clear,
     wipe,
+    restore,
   };
 }

@@ -26,7 +26,7 @@ Las cuatro cosas las eligió el dueño: mazmorras seguras, entrada de jugadores,
 
 #### Tamara
 
-**T1. Mazmorras: dirigir sin accidentes.** Sin migración. Código en `src/components/dungeons/`.
+**T1. Mazmorras: dirigir sin accidentes.** Sin migración. Código en `src/components/dungeons/`. *Programada el 2026-12-22 en `claude/mazmorras-dirigir-seguro`; falta publicarla. Decisiones: Z-59 y Z-60 en [QUESTIONS](QUESTIONS.md).*
 - «Dirigir» empieza en una herramienta «Mirar», que solo abre la ficha de la sala. Hoy arranca en «Revelar salas» y un toque de más la muestra (`use-play-tools.ts`, `use-direct-mode.ts`).
 - Revelar es un botón de esa ficha. «Revelar piso» y «Ocultar piso» piden confirmación, y hay «Deshacer» de los últimos cambios.
 - Borrar una sala con nombre, textos o notas pide confirmación aunque no tenga pines (`room-has-content.ts` ya existe).
@@ -36,7 +36,7 @@ Las cuatro cosas las eligió el dueño: mazmorras seguras, entrada de jugadores,
 - Desde el celular, la ficha de la sala permite revelar, traer al grupo, abrir puertas y resolver pines. Dibujar y el pincel quedan para la computadora.
 - *Terminado cuando:* un e2e muestra que tocar una sala no revela nada, que «Deshacer» la vuelve a ocultar y que en 375 px se puede dirigir.
 
-**T2. Mazmorras: que el jugador no se entere de más.** Migración `20261231130000`, en un PR aparte de T1.
+**T2. Mazmorras: que el jugador no se entere de más.** Migración `20261231130000`, en un PR aparte de T1. *Programada el 2026-12-23 en `claude/mazmorras-avisos-discretos`; falta publicarla, después de T1. Decisión: Z-61 en [QUESTIONS](QUESTIONS.md).*
 - La lectura del jugador no distingue las salas de jefe y de tesoro de una sala común. Se resuelve en la base: taparlo solo en la pantalla no alcanza. Cambia la decisión Z-49.
 - Los avisos en vivo salen solo si cambió algo que los jugadores ven, y solo para quien participa hoy de la partida.
 - *Terminado cuando:* pgTAP lo prueba como jugadora, como alguien que ya no juega y como GM.

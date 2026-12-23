@@ -58,4 +58,9 @@ export type Roster = { entries: RosterEntry[]; failed: boolean };
  * Lo que la pantalla del GM recibe para dirigir: la partida en curso con el estado de esta mazmorra y sus
  * jugadores, o `null` si no hay partida en curso (entonces «Dirigir» solo avisa).
  */
-export type PlayInfo = { playthroughName: string; state: PlayState; roster: Roster } | null;
+export type PlayInfo = {
+  playthroughId: string;
+  playthroughName: string;
+  state: PlayState;
+  roster: Roster;
+} | null;

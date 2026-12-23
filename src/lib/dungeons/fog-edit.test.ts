@@ -9,6 +9,7 @@ import {
   isFogIdle,
   newFogEdit,
   reconcileEdits,
+  restorePaint,
   saveFailed,
   saveSucceeded,
   undoPaint,
@@ -280,5 +281,26 @@ describe("epoch y commitStroke (un trazo no resucita un guardado que falló)", (
     const epochAtStart = edit.epoch;
     const adopted = adoptServerFog(edit, B, 2, 2);
     expect(commitStroke(adopted, C, epochAtStart)).toBe(adopted);
+  });
+});
+
+describe("restorePaint", () => {
+  it("repone lo borrado por wipePaint y arranca su guardado", () => {
+    const before = saveSucceeded(commitPaint(newFogEdit(null, 2, 2), B));
+    const wiped = saveSucceeded(wipePaint(before));
+    const restored = restorePaint(wiped, B);
+    expect(restored.shown).toBe(B);
+    expect(started(wiped, restored)).toBe(true);
+  });
+
+  it("no pisa lo pintado después", () => {
+    const after = saveSucceeded(commitPaint(newFogEdit(null, 2, 2), "0020"));
+    const restored = restorePaint(after, "1010");
+    expect(restored.shown).toBe("1020");
+  });
+
+  it("con otro largo no cambia nada", () => {
+    const edit = newFogEdit(null, 2, 2);
+    expect(restorePaint(edit, "111111")).toBe(edit);
   });
 });

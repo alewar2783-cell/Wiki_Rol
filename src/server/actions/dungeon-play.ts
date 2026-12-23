@@ -6,7 +6,9 @@ import {
   floorRevealInput,
   partyInput,
   pinResolvedInput,
+  restorePlayInput,
   roomStateInput,
+  type RestorePlayInput,
 } from "@/lib/dungeons/play-schema";
 import {
   base,
@@ -18,6 +20,7 @@ import {
   run,
   settle,
   type PlayOutcome,
+  type Supabase,
 } from "./dungeon-play-core";
 
 // Dirigir una mazmorra (mazmorras, etapa 2): cambiar el estado de salas, puertas y pines de LA PARTIDA EN
@@ -249,6 +252,122 @@ export async function setFloorReveal(input: {
         .eq("world_id", worldId)
         .in("door_id", part)
         .select("door_id");
+      if (error) return fail(error);
+    }
+    return done();
+  });
+}
+
+// --- Deshacer ------------------------------------------------------------------------------------------
+
+/** De estos ids, los que todavía existen en el mundo; `null` si no se pudo leer. */
+async function existing(
+  supabase: Supabase,
+  table: "dungeon_rooms" | "dungeon_doors" | "dungeon_pins",
+  worldId: string,
+  ids: string[],
+): Promise<Set<string> | null> {
+  const found = new Set<string>();
+  for (const part of chunks(ids)) {
+    const { data, error } = await supabase
+      .from(table)
+      .select("id")
+      .eq("world_id", worldId)
+      .in("id", part);
+    if (error) return null;
+    for (const row of data ?? []) found.add(row.id);
+  }
+  return found;
+}
+
+/**
+ * «Deshacer» de Dirigir: deja salas, puertas, pines y grupo como estaban. Lo que se haya borrado del plano desde
+ * entonces se saltea (si no, ese paso fallaría siempre y taparía a los anteriores). Son consultas sueltas, como en
+ * «Ocultar piso»: si una falla, la pantalla vuelve a leer lo que quedó.
+ */
+export async function restorePlay(
+  input: { worldSlug: string } & RestorePlayInput,
+): Promise<PlayOutcome> {
+  const slug = base.safeParse(input);
+  const fields = restorePlayInput.safeParse(input);
+  if (!slug.success || !fields.success) return invalid();
+  const { dungeonId, rooms, doors, pins, party } = fields.data;
+  return run(slug.data.worldSlug, async (supabase, { worldId, playthroughId }) => {
+    const partyRoom = party?.roomId ? [party.roomId] : [];
+    const [roomIds, doorIds, pinIds] = await Promise.all([
+      existing(supabase, "dungeon_rooms", worldId, [...rooms.map((r) => r.roomId), ...partyRoom]),
+      existing(
+        supabase,
+        "dungeon_doors",
+        worldId,
+        doors.map((door) => door.doorId),
+      ),
+      existing(
+        supabase,
+        "dungeon_pins",
+        worldId,
+        pins.map((pin) => pin.pinId),
+      ),
+    ]);
+    if (!roomIds || !doorIds || !pinIds) return failure(errors.failed);
+    const row = { playthrough_id: playthroughId, world_id: worldId };
+
+    const roomRows = rooms
+      .filter((room) => roomIds.has(room.roomId))
+      .map(({ roomId, revealed, visited }) => ({ ...row, room_id: roomId, revealed, visited }));
+    if (roomRows.length > 0) {
+      const { data, error } = await supabase
+        .from("dungeon_room_states")
+        .upsert(roomRows, { onConflict: "playthrough_id,room_id" })
+        .select("room_id");
+      if (error) return fail(error);
+      if (!data?.length) return failure(errors.failed);
+    }
+
+    const doorRows = doors
+      .filter((door) => doorIds.has(door.doorId))
+      .flatMap(({ doorId, state }) =>
+        state === "hidden" ? [] : [{ ...row, door_id: doorId, state }],
+      );
+    if (doorRows.length > 0) {
+      const { data, error } = await supabase
+        .from("dungeon_door_states")
+        .upsert(doorRows, { onConflict: "playthrough_id,door_id" })
+        .select("door_id");
+      if (error) return fail(error);
+      if (!data?.length) return failure(errors.failed);
+    }
+    const hidden = doors.filter((door) => door.state === "hidden").map((door) => door.doorId);
+    for (const part of chunks(hidden)) {
+      const { error } = await supabase
+        .from("dungeon_door_states")
+        .delete()
+        .eq("playthrough_id", playthroughId)
+        .eq("world_id", worldId)
+        .in("door_id", part);
+      if (error) return fail(error);
+    }
+
+    const pinRows = pins
+      .filter((pin) => pinIds.has(pin.pinId))
+      .map(({ pinId, resolved }) => ({ ...row, pin_id: pinId, resolved }));
+    if (pinRows.length > 0) {
+      const { data, error } = await supabase
+        .from("dungeon_pin_states")
+        .upsert(pinRows, { onConflict: "playthrough_id,pin_id" })
+        .select("pin_id");
+      if (error) return fail(error);
+      if (!data?.length) return failure(errors.failed);
+    }
+
+    if (party) {
+      const roomId = party.roomId && roomIds.has(party.roomId) ? party.roomId : null;
+      const { error } = await supabase.rpc("dungeon_move_party", {
+        p_playthrough_id: playthroughId,
+        p_dungeon_id: dungeonId,
+        p_room_id: roomId as string,
+        p_reveal: false,
+      });
       if (error) return fail(error);
     }
     return done();

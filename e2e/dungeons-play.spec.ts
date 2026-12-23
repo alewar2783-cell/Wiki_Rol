@@ -88,6 +88,10 @@ async function planPoint(page: Page, col: number, row: number, fx = 0.5, fy = 0.
   return { x: box.x + (col + fx) * cell, y: box.y + (row + fy) * cell };
 }
 
+/** El botón de la ficha que muestra u oculta la sala elegida. */
+const revealButton = (page: Page) => page.locator("[data-room-play-reveal]");
+const undoButton = (page: Page) => page.locator("[data-direct-undo]");
+
 /** Un arrastre del puntero de una casilla a otra (el plano escucha pointerdown/move/up, no «drag»). */
 async function dragOnPlan(page: Page, from: [number, number], to: [number, number]) {
   const a = await planPoint(page, ...from);
@@ -177,6 +181,13 @@ test("Dirigir: el GM revela salas, abre una puerta, resuelve un pin y mueve al g
   const name = `Dirigir e2e ${Date.now().toString(36)}`;
   const gm = await person(browser, GM);
   const settled = trackWrites(gm);
+  // Los botones del piso y «Revelar tocando salas» preguntan antes: se contesta según `accept`
+  const dialogs: string[] = [];
+  let accept = true;
+  gm.on("dialog", (dialog) => {
+    dialogs.push(dialog.message());
+    void (accept ? dialog.accept() : dialog.dismiss());
+  });
   await dungeonToDirect(gm, name);
   const [roomA, roomB] = await rooms(gm).evaluateAll((nodes) =>
     nodes.map((node) => node.getAttribute("data-room-id") ?? ""),
@@ -191,6 +202,21 @@ test("Dirigir: el GM revela salas, abre una puerta, resuelve un pin y mueve al g
   await expect(room(roomB)).toHaveAttribute("data-room-revealed", "false");
   await expect(gm.locator("[data-party-token]")).toHaveCount(0);
   await expect(partyPlace(gm)).toHaveText("El grupo todavía no está en el plano.");
+
+  // «Dirigir» arranca en «Mirar»: tocar una sala abre su ficha y no la revela. Revelar es un botón, y se deshace
+  await expect(gm.locator('[data-direct-tool="look"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(undoButton(gm)).toBeDisabled();
+  await room(roomA).click({ position: { x: 4, y: 4 } });
+  await expect(gm.locator(`[data-room-play="${roomA}"]`)).toBeVisible();
+  await expect(room(roomA)).toHaveAttribute("data-room-revealed", "false");
+  await expect(undoButton(gm)).toBeDisabled(); // (no hubo ningún cambio)
+  await revealButton(gm).click();
+  await expect(room(roomA)).toHaveAttribute("data-room-revealed", "true");
+  await settled();
+  await undoButton(gm).click();
+  await expect(room(roomA)).toHaveAttribute("data-room-revealed", "false");
+  await expect(undoButton(gm)).toBeDisabled();
+  await settled();
 
   // Grupo sin «Revelar al entrar»: llega a la sala A y esta sigue oculta
   await pickDirectTool(gm, "party");
@@ -218,9 +244,16 @@ test("Dirigir: el GM revela salas, abre una puerta, resuelve un pin y mueve al g
   await expect(room(roomA)).toHaveAttribute("data-room-revealed", "false");
   await expect(counts(gm)).toHaveText("Reveladas 1/2 · Pines resueltos 0/1");
 
-  // La herramienta Revelar: tocar la sala A la revela, y tocarla otra vez la oculta
+  // «Revelar tocando salas» está plegado al final y pregunta al activarlo; con él, tocar la sala la revela u oculta
   await settled();
+  await gm.locator("[data-tap-reveal] summary").click();
+  accept = false;
   await pickDirectTool(gm, "reveal");
+  await expect.poll(() => dialogs.length).toBe(1);
+  await expect(gm.locator('[data-direct-tool="reveal"]')).toHaveAttribute("aria-pressed", "false");
+  accept = true;
+  await pickDirectTool(gm, "reveal");
+  await expect(gm.locator('[data-direct-tool="reveal"]')).toHaveAttribute("aria-pressed", "true");
   await room(roomA).click({ position: { x: 4, y: 4 } });
   await expect(room(roomA)).toHaveAttribute("data-room-revealed", "true");
   await expect(counts(gm)).toHaveText("Reveladas 2/2 · Pines resueltos 0/1");
@@ -229,7 +262,13 @@ test("Dirigir: el GM revela salas, abre una puerta, resuelve un pin y mueve al g
   await expect(room(roomA)).toHaveAttribute("data-room-revealed", "false");
   await expect(counts(gm)).toHaveText("Reveladas 1/2 · Pines resueltos 0/1");
 
-  // «Ocultar piso» y «Revelar piso»
+  // «Revelar piso» pregunta: si se cancela no cambia nada
+  await settled();
+  accept = false;
+  await gm.locator("[data-direct-reveal-floor]").click();
+  await expect.poll(() => dialogs.at(-1)).toContain("todas las salas de este piso");
+  await expect(counts(gm)).toHaveText("Reveladas 1/2 · Pines resueltos 0/1");
+  accept = true;
   await gm.locator("[data-direct-reveal-floor]").click();
   await expect(counts(gm)).toHaveText("Reveladas 2/2 · Pines resueltos 0/1");
   await settled();
@@ -291,11 +330,65 @@ test("Dirigir: el GM revela salas, abre una puerta, resuelve un pin y mueve al g
   await expect(counts(gm)).toHaveText("Reveladas 0/2 · Pines resueltos 1/1");
   await expect(gm.locator("[data-door]")).toHaveAttribute("data-door-state", "closed");
 
+  // En un celular se dirige desde la ficha de la sala: mostrarla, traer al grupo, su puerta y su pin
+  const screen = gm.viewportSize()!;
+  await gm.setViewportSize({ width: 375, height: 812 });
+  await expect(gm.locator('[data-direct-tool="look"]')).toHaveCount(0);
+  await room(roomA).click({ position: { x: 4, y: 4 } });
+  await expect(revealButton(gm)).toBeInViewport();
+  await expect(room(roomA)).toHaveAttribute("data-room-revealed", "false");
+  await revealButton(gm).click();
+  await expect(room(roomA)).toHaveAttribute("data-room-revealed", "true");
+  await settled();
+  await gm.locator("[data-room-play-party]").click();
+  await expect(gm.locator("[data-room-play-party]")).toHaveText("El grupo está acá");
+  await settled();
+  await gm.locator("[data-room-play-door]").click();
+  await expect(gm.locator("[data-door]")).toHaveAttribute("data-door-state", "open");
+  await settled();
+  await gm.locator("[data-room-play-pin]").click();
+  await expect(gm.locator("[data-pin-id]")).toHaveAttribute("data-pin-resolved", "false");
+  await settled();
+  await undoButton(gm).click();
+  await expect(gm.locator("[data-pin-id]")).toHaveAttribute("data-pin-resolved", "true");
+  await settled();
+  await undoButton(gm).click();
+  await expect(gm.locator("[data-door]")).toHaveAttribute("data-door-state", "closed");
+  await settled();
+  const wide = await gm.evaluate(() => document.documentElement.scrollWidth);
+  expect(wide).toBeLessThanOrEqual(375);
+  await gm.setViewportSize(screen);
+
   // Quitar al grupo: la ficha desaparece del plano
   await gm.locator("[data-direct-remove-party]").click();
   await expect(gm.locator("[data-party-token]")).toHaveCount(0);
   await expect(partyPlace(gm)).toHaveText("El grupo todavía no está en el plano.");
   await expect(error).toHaveCount(0);
+  await settled();
+
+  // Si se corta la red al guardar una sala, lo escrito no se pierde (ni al mirar otra sala) y se puede reintentar
+  await directToggle(gm).click();
+  await startEditing(gm);
+  await pickTool(gm, "select");
+  await room(roomA).click({ position: { x: 4, y: 4 } });
+  const description = gm.locator('[data-room-field="description"]');
+  const unsaved = gm.locator("[data-unsaved-rooms]");
+  await gm.context().setOffline(true);
+  await description.fill("Media página de descripción");
+  await description.blur();
+  await expect(unsaved).toBeVisible();
+  await expect(description).toHaveValue("Media página de descripción");
+  await room(roomB).click({ position: { x: 4, y: 4 } });
+  await expect(description).toHaveValue("");
+  await expect(unsaved).toBeVisible();
+  await gm.context().setOffline(false);
+  await gm.locator("[data-unsaved-retry]").click();
+  await expect(unsaved).toHaveCount(0);
+  await settled();
+  await gm.reload();
+  await startEditing(gm);
+  await room(roomA).click({ position: { x: 4, y: 4 } });
+  await expect(description).toHaveValue("Media página de descripción");
 
   await removeDungeon(gm, name);
 });

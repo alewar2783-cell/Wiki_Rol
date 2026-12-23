@@ -100,6 +100,7 @@ export const EXCLUDED_TABLES: string[] = [
   "notifications",
   "map_fog_events",
   "dungeon_events",
+  "dungeon_player_marks",
   "roll_events",
   // Combate en vivo: copias recortadas para cada jugador, mensajes de paso y «Deshacer» (la pelea sí sale)
   "live_combat_views",

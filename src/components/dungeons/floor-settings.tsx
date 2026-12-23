@@ -45,6 +45,14 @@ export function FloorSettings({ worldSlug, dungeonId, floors, floor, roomCount }
 
   const save = async (next: { name: string; cols: number; rows: number }) => {
     if (next.name === floor.name && next.cols === floor.cols && next.rows === floor.rows) return;
+    // Cambiar el tamaño borra la niebla pintada del piso en todas las partidas (Z-43): se avisa antes
+    const sides = [next.cols, next.rows];
+    const resized = next.cols !== floor.cols || next.rows !== floor.rows;
+    const valid = sides.every((side) => side >= 1 && side <= MAX_SIDE);
+    if (resized && valid && !window.confirm(t.resizeConfirm)) {
+      setResets((count) => count + 1);
+      return;
+    }
     const result = await run(() => updateFloor({ worldSlug, floorId: floor.id, ...next }));
     // Un valor rechazado (nombre vacío, grilla que dejaría una sala afuera…) vuelve a lo guardado
     if (!result.ok) setResets((count) => count + 1);

@@ -13,7 +13,8 @@ import {
   type OverrideGroup,
   type PlayOverrides,
 } from "@/lib/dungeons/play-optimistic";
-import type { FloorRevealMode } from "@/lib/dungeons/play-schema";
+import { dropStep, pushStep, type PlayStep } from "@/lib/dungeons/play-history";
+import type { DoorStateInput, FloorRevealMode } from "@/lib/dungeons/play-schema";
 import type { PlayState, RoomState } from "@/lib/dungeons/play-types";
 import {
   doorKey,
@@ -22,9 +23,11 @@ import {
   NO_ROOM_STATE,
   partyKeys,
   roomKey,
+  tokenKey,
 } from "@/lib/dungeons/play-view";
 import type { Door, Room } from "@/lib/dungeons/types";
 import {
+  restorePlay,
   setDoorState,
   setFloorReveal,
   setParty,
@@ -32,6 +35,7 @@ import {
   setRoomState,
   type PlayOutcome,
 } from "@/server/actions/dungeon-play";
+import { moveToken } from "@/server/actions/dungeon-tokens";
 
 // Las acciones de «Dirigir» con estado optimista y vuelta atrás. Cada cambio se muestra ya mientras la acción
 // responde (por id, así varias salas, puertas o pines pueden estar en vuelo a la vez); si el servidor lo
@@ -40,11 +44,14 @@ import {
 // de controles para deshabilitar los botones que corresponden.
 
 type Pending = Record<"rooms" | "doors" | "pins" | "party" | "floor" | "tokens", number>;
+const undoText = es.dungeons.play.undo;
 const NO_PENDING: Pending = { rooms: 0, doors: 0, pins: 0, party: 0, floor: 0, tokens: 0 };
 
 type Options = {
   worldSlug: string;
   dungeonId: string;
+  /** La partida en curso (`null` = ninguna): lo que se puede deshacer es solo de ella. */
+  playthroughId: string | null;
   floorId: string;
   /** Las salas del piso tal como se ven (para «Revelar piso»). */
   rooms: readonly Room[];
@@ -69,11 +76,14 @@ export type Job = {
   call: () => Promise<PlayOutcome>;
   /** Si falla, vuelve a pedir los datos al servidor (cambios que pueden haber quedado a medias). */
   resyncOnError?: boolean;
+  /** Cómo estaba lo que toca, para «Deshacer» (se anota solo si sale bien). */
+  step?: PlayStep;
 };
 
 export function usePlayRun({
   worldSlug,
   dungeonId,
+  playthroughId,
   floorId,
   rooms,
   doors,
@@ -85,6 +95,13 @@ export function usePlayRun({
   const [overrides, setOverrides] = useState<PlayOverrides>(EMPTY_OVERRIDES);
   const [pending, setPending] = useState<Pending>(NO_PENDING);
   const inFlight = useRef(new Set<string>());
+  const [history, setHistory] = useState<PlayStep[]>([]);
+  const [historyOf, setHistoryOf] = useState(playthroughId);
+  if (historyOf !== playthroughId) {
+    // Otra partida: deshacer lo de la anterior escribiría en esta
+    setHistoryOf(playthroughId);
+    setHistory([]);
+  }
 
   // El estado del servidor que se muestra: el último que se leyó bien (una lectura fallida no borra lo que había)
   const [server, setServer] = useState<PlayState | null>(state);
@@ -130,6 +147,8 @@ export function usePlayRun({
         current,
       ),
     );
+    const { step } = job;
+    if (result.ok && step) setHistory((current) => pushStep(current, step));
     if (!result.ok) {
       setError(result.error);
       if (job.resyncOnError) router.refresh();
@@ -146,6 +165,38 @@ export function usePlayRun({
     apply: (o: PlayOverrides) => putOverride(o, "rooms", roomId, { base: baseRoom(roomId), value }),
   });
 
+  const doorChange = (doorId: string, value: DoorStateInput) => ({
+    group: "doors" as const,
+    ids: [doorId],
+    apply: (o: PlayOverrides) =>
+      putOverride(o, "doors", doorId, { base: server?.doors[doorId] ?? "hidden", value }),
+  });
+
+  const pinChange = (pinId: string, resolved: boolean) => ({
+    group: "pins" as const,
+    ids: [pinId],
+    apply: (o: PlayOverrides) =>
+      putOverride(o, "pins", pinId, {
+        base: server?.pins[pinId] ?? { resolved: false },
+        value: { resolved },
+      }),
+  });
+
+  const partyChange = (roomId: string | null) => ({
+    group: "party" as const,
+    ids: ["party"],
+    apply: (o: PlayOverrides) =>
+      putOverride(o, "party", "party", { base: server?.party?.roomId ?? null, value: roomId }),
+  });
+
+  /** Cómo se ven ahora estas salas o puertas: es lo que «Deshacer» va a devolver. */
+  const roomsNow = (ids: readonly string[]) =>
+    Object.fromEntries(ids.map((id) => [id, shown?.rooms[id] ?? NO_ROOM_STATE]));
+  const doorsNow = (ids: readonly string[]) =>
+    Object.fromEntries(ids.map((id) => [id, shown?.doors[id] ?? ("hidden" as const)]));
+  const roomName = (roomId: string) =>
+    rooms.find((room) => room.id === roomId)?.name || es.dungeons.defaultRoomName;
+
   const toggleRoom = (roomId: string) => {
     if (!shown) return;
     const current = shown.rooms[roomId] ?? NO_ROOM_STATE;
@@ -155,6 +206,10 @@ export function usePlayRun({
       keys: [roomKey(roomId)],
       changes: [roomChange(roomId, { ...current, revealed })],
       call: () => setRoomState({ worldSlug, roomId, revealed }),
+      step: {
+        label: revealed ? undoText.reveal(roomName(roomId)) : undoText.hide(roomName(roomId)),
+        rooms: roomsNow([roomId]),
+      },
     });
   };
 
@@ -164,18 +219,9 @@ export function usePlayRun({
     return perform({
       group: "doors",
       keys: [doorKey(door.id)],
-      changes: [
-        {
-          group: "doors",
-          ids: [door.id],
-          apply: (o) =>
-            putOverride(o, "doors", door.id, {
-              base: server?.doors[door.id] ?? "hidden",
-              value: next,
-            }),
-        },
-      ],
+      changes: [doorChange(door.id, next)],
       call: () => setDoorState({ worldSlug, doorId: door.id, state: next }),
+      step: { label: undoText.door, doors: doorsNow([door.id]) },
     });
   };
 
@@ -185,18 +231,9 @@ export function usePlayRun({
     return perform({
       group: "pins",
       keys: [`pin:${pinId}`],
-      changes: [
-        {
-          group: "pins",
-          ids: [pinId],
-          apply: (o) =>
-            putOverride(o, "pins", pinId, {
-              base: server?.pins[pinId] ?? { resolved: false },
-              value: { resolved },
-            }),
-        },
-      ],
+      changes: [pinChange(pinId, resolved)],
       call: () => setPinResolved({ worldSlug, pinId, resolved }),
+      step: { label: undoText.pin, pins: { [pinId]: { resolved: !resolved } } },
     });
   };
 
@@ -204,28 +241,26 @@ export function usePlayRun({
   const moveParty = (roomId: string | null) => {
     if (!shown) return;
     const reveal = revealOnEnter && roomId !== null;
-    const changes: Job["changes"] = [
-      {
-        group: "party",
-        ids: ["party"],
-        apply: (o) =>
-          putOverride(o, "party", "party", { base: server?.party?.roomId ?? null, value: roomId }),
-      },
-    ];
+    const changes: Job["changes"] = [partyChange(roomId)];
     if (reveal && roomId) changes.push(roomChange(roomId, { revealed: true, visited: true }));
     return perform({
       group: "party",
       keys: partyKeys(roomId, reveal),
       changes,
       call: () => setParty({ worldSlug, dungeonId, roomId, revealOnEnter }),
+      step: {
+        label: roomId ? undoText.party(roomName(roomId)) : undoText.partyRemove,
+        party: { roomId: shown.party?.roomId ?? null },
+        ...(reveal && roomId ? { rooms: roomsNow([roomId]) } : {}),
+      },
     });
   };
 
   /**
    * Revela u oculta TODAS las salas del piso. Revelar no toca las puertas; ocultar sí borra el estado de las
-   * puertas del piso (así lo hace la acción), y se muestra igual.
+   * puertas del piso (así lo hace la acción), y se muestra igual. `paint` es lo pintado que se va a borrar.
    */
-  const setFloor = (mode: FloorRevealMode) => {
+  const setFloor = (mode: FloorRevealMode, paint?: PlayStep["paint"]) => {
     if (!shown) return;
     const revealed = mode === "all";
     const ids = rooms.map((room) => room.id);
@@ -234,41 +269,82 @@ export function usePlayRun({
       group: "floor",
       keys: floorRevealKeys(mode, ids, doorIds),
       changes: [
-        {
-          group: "rooms",
-          ids,
-          apply: (o) =>
-            ids.reduce(
-              (next, id) =>
-                putOverride(next, "rooms", id, {
-                  base: baseRoom(id),
-                  value: { ...(shown.rooms[id] ?? NO_ROOM_STATE), revealed },
-                }),
-              o,
-            ),
-        },
-        ...(revealed
-          ? []
-          : [
-              {
-                group: "doors" as const,
-                ids: doorIds,
-                apply: (o: PlayOverrides) =>
-                  doorIds.reduce(
-                    (next, id) =>
-                      putOverride(next, "doors", id, {
-                        base: server?.doors[id] ?? "hidden",
-                        value: "hidden",
-                      }),
-                    o,
-                  ),
-              },
-            ]),
+        ...ids.map((id) => roomChange(id, { ...(shown.rooms[id] ?? NO_ROOM_STATE), revealed })),
+        ...(revealed ? [] : doorIds.map((id) => doorChange(id, "hidden"))),
       ],
       call: () => setFloorReveal({ worldSlug, floorId, mode }),
       // no es atómica: si falla a mitad, parte de las salas pudo cambiar; se vuelve a leer lo que quedó
       resyncOnError: true,
+      step: {
+        label: revealed ? undoText.revealFloor : undoText.hideFloor,
+        rooms: roomsNow(ids),
+        ...(revealed ? {} : { doors: doorsNow(doorIds) }),
+        ...(paint ? { paint } : {}),
+      },
     });
+  };
+
+  /**
+   * Deshace el último cambio: escribe de nuevo cómo estaba lo que tocó. Si sale bien devuelve ese cambio (quien
+   * llama repone lo pintado, que se guarda aparte); si falla queda para volver a intentarlo.
+   */
+  const undo = async (): Promise<PlayStep | null> => {
+    const step = history.at(-1);
+    if (!step || !shown) return null;
+    const stepRooms = Object.entries(step.rooms ?? {});
+    const stepDoors = Object.entries(step.doors ?? {});
+    const stepPins = Object.entries(step.pins ?? {});
+    // Una ficha que ya se quitó no se puede devolver a su lugar: se deshace el resto
+    const tokenBase = step.token ? server?.tokens[step.token.tokenId] : undefined;
+    const token = tokenBase ? step.token : undefined;
+    const ok = await perform({
+      group: "floor",
+      keys: [
+        ...stepRooms.map(([id]) => roomKey(id)),
+        ...stepDoors.map(([id]) => doorKey(id)),
+        ...stepPins.map(([id]) => `pin:${id}`),
+        ...(step.party ? partyKeys(null, false) : []),
+        ...(token ? [tokenKey(token.tokenId)] : []),
+      ],
+      changes: [
+        ...stepRooms.map(([id, value]) => roomChange(id, value)),
+        ...stepDoors.map(([id, value]) => doorChange(id, value)),
+        ...stepPins.map(([id, value]) => pinChange(id, value.resolved)),
+        ...(step.party ? [partyChange(step.party.roomId)] : []),
+        ...(token && tokenBase
+          ? [
+              {
+                group: "tokens" as const,
+                ids: [token.tokenId],
+                apply: (o: PlayOverrides) =>
+                  putOverride(o, "tokens", token.tokenId, {
+                    base: tokenBase,
+                    value: { ...tokenBase, floorId: token.floorId, col: token.col, row: token.row },
+                  }),
+              },
+            ]
+          : []),
+      ],
+      call: async () => {
+        if (token) {
+          const moved = await moveToken({ worldSlug, ...token, revealOnEnter: false });
+          if (!moved.ok) return moved;
+        }
+        return restorePlay({
+          worldSlug,
+          dungeonId,
+          rooms: stepRooms.map(([roomId, value]) => ({ roomId, ...value })),
+          doors: stepDoors.map(([doorId, value]) => ({ doorId, state: value })),
+          pins: stepPins.map(([pinId, value]) => ({ pinId, resolved: value.resolved })),
+          party: step.party ?? null,
+        });
+      },
+      // Son varias escrituras: si falla a mitad se vuelve a leer lo que quedó
+      resyncOnError: true,
+    });
+    if (!ok) return null;
+    setHistory((current) => dropStep(current, step));
+    return step;
   };
 
   return {
@@ -288,5 +364,9 @@ export function usePlayRun({
     togglePin,
     moveParty,
     setFloor,
+    undo,
+    /** Qué desharía «Deshacer» ahora; `null` = nada. */
+    undoLabel: history.at(-1)?.label ?? null,
+    roomsNow,
   };
 }
