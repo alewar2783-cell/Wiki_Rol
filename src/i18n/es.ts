@@ -3408,6 +3408,7 @@ QUÉ NO HACER
   maps: {
     title: "Mapas",
     newMap: "Nuevo mapa",
+    capsule: "Herramientas del mapa",
     empty: "Todavía no hay mapas.",
     hiddenPin: "???",
     unavailable: "Mapa no disponible",
@@ -3627,6 +3628,8 @@ QUÉ NO HACER
     floorTabs: "Pisos de la mazmorra",
     noFloors: "Esta mazmorra todavía no tiene pisos.",
     noRooms: "Este piso todavía no tiene salas.",
+    capsule: "Herramientas de la mazmorra",
+    viewMode: "Ver",
     gridLabel: (floor: string) => `Plano del piso ${floor}`,
     zoomIn: "Acercar",
     zoomOut: "Alejar",

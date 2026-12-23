@@ -354,6 +354,7 @@ export const stopEditing = (page: Page) =>
 /** El GM crea un mapa con una imagen (nace oculto) y se queda en su pantalla. Devuelve su id. */
 export async function createMap(gm: Page, name: string): Promise<string> {
   await gm.goto("/w/eldoria/mapas");
+  await gm.locator("[data-new-map]").filter({ visible: true }).click();
   const form = gm.getByRole("form", { name: "Nuevo mapa" });
   await form.getByLabel("Nombre del mapa").fill(name);
   await form.getByLabel("Imagen del mapa").setInputFiles(mapFile());

@@ -1,9 +1,11 @@
 "use client";
 
 import { CloudFogIcon } from "@/components/icons/cloud-fog";
+import { EyeIcon } from "@/components/icons/eye";
 import { PencilSimpleIcon } from "@/components/icons/pencil-simple";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
+import { capsuleButton, GmCapsule } from "@/components/shell/gm-capsule";
 import { es } from "@/i18n/es";
 import { newPinInput, pinLimitReached, sanitizePoint } from "@/lib/maps/editor";
 import { MAX_PINS } from "@/lib/maps/limits";
@@ -16,7 +18,7 @@ import { useFogEditor } from "./use-fog-editor";
 import { useMediaQuery } from "./use-media-query";
 import { useFogLive, useFogRender } from "./use-fog-live";
 import { type EditorTab, MapEditorPanel, type MapGmTools } from "./map-editor-panel";
-import { DEFAULT_MAP_HEIGHT, type MapEditorHandlers, MapViewer } from "./map-viewer";
+import { type MapEditorHandlers, MapViewer } from "./map-viewer";
 
 type Props = {
   data: MapData;
@@ -160,63 +162,66 @@ export function MapScreen({ data, worldSlug, backTo, tools, initialFog }: Props)
     setError(null);
   };
 
+  const hint = editing ? es.maps.editor.hint : fogPainting ? es.maps.fog.hint : null;
+
   return (
-    <div className="flex flex-col gap-2">
-      {tools && (
-        <div className="hidden min-h-8 items-center gap-3 md:flex">
-          <button
-            type="button"
-            aria-pressed={editing}
-            onClick={() => {
-              setEditing((current) => !current);
-              setFogMode(false);
-              setAsPlayer(false);
-              setError(null);
-            }}
-            className={`rounded-wiki inline-flex items-center gap-1 border px-3 py-1 text-sm ${
-              editing
-                ? "bg-wiki-accent text-wiki-bg border-wiki-accent font-bold"
-                : "border-wiki-border bg-wiki-panel hover:bg-wiki-canvas"
-            }`}
-          >
-            <PencilSimpleIcon size={14} aria-hidden /> {editing ? es.maps.done : es.maps.edit}
-          </button>
-          {fogAvailable && (
-            <button
-              type="button"
-              aria-pressed={fogActive}
-              onClick={toggleFog}
-              className={`rounded-wiki inline-flex items-center gap-1 border px-3 py-1 text-sm ${
-                fogActive
-                  ? "bg-wiki-accent text-wiki-bg border-wiki-accent font-bold"
-                  : "border-wiki-border bg-wiki-panel hover:bg-wiki-canvas"
-              }`}
-            >
-              <CloudFogIcon size={14} aria-hidden />{" "}
-              {fogActive ? es.maps.fog.buttonDone : es.maps.fog.button}
-            </button>
+    <div className="flex min-h-0 flex-1 flex-col">
+      {tools && hint && <p className="text-wiki-muted hidden px-4 pb-1 text-xs md:block">{hint}</p>}
+      <div className="flex min-h-0 flex-1">
+        <div className="relative min-w-0 flex-1">
+          <MapViewer
+            data={data}
+            worldSlug={worldSlug}
+            backTo={backTo}
+            height="100%"
+            frameless
+            editor={editor}
+            fog={fog}
+            paint={fogPainting ? fogEditor.paint : undefined}
+          />
+          {/* Editar y la niebla son solo de escritorio: en el celular no hay cápsula */}
+          {tools && (
+            <GmCapsule label={es.maps.capsule} placement="overlay" className="max-md:hidden">
+              <button
+                type="button"
+                aria-pressed={editing}
+                onClick={() => {
+                  setEditing((current) => !current);
+                  setFogMode(false);
+                  setAsPlayer(false);
+                  setError(null);
+                }}
+                className={capsuleButton}
+              >
+                <PencilSimpleIcon size={16} aria-hidden /> {editing ? es.maps.done : es.maps.edit}
+              </button>
+              {fogAvailable && (
+                <button
+                  type="button"
+                  aria-pressed={fogActive}
+                  onClick={toggleFog}
+                  className={capsuleButton}
+                >
+                  <CloudFogIcon size={16} aria-hidden />{" "}
+                  {fogActive ? es.maps.fog.buttonDone : es.maps.fog.button}
+                </button>
+              )}
+              {fogPainting && (
+                <button
+                  type="button"
+                  aria-pressed={asPlayer}
+                  title={es.maps.fog.asPlayerHint}
+                  onClick={() => setAsPlayer((current) => !current)}
+                  className={capsuleButton}
+                >
+                  <EyeIcon size={16} aria-hidden /> {es.maps.fog.asPlayer}
+                </button>
+              )}
+            </GmCapsule>
           )}
-          {editing && <p className="text-wiki-muted text-xs">{es.maps.editor.hint}</p>}
-          {fogPainting && <p className="text-wiki-muted text-xs">{es.maps.fog.hint}</p>}
         </div>
-      )}
-      <div
-        className={
-          (editing || fogActive) && tools
-            ? "md:grid md:grid-cols-[minmax(0,1fr)_22rem] md:gap-3"
-            : ""
-        }
-      >
-        <MapViewer
-          data={data}
-          worldSlug={worldSlug}
-          backTo={backTo}
-          editor={editor}
-          fog={fog}
-          paint={fogPainting ? fogEditor.paint : undefined}
-        />
         {fogActive && tools && (
-          <div className="hidden md:block" style={{ height: DEFAULT_MAP_HEIGHT }}>
+          <div className="hidden min-h-0 w-[22rem] shrink-0 md:block">
             <FogPanel
               state={fogPanelState}
               playthroughName={fogView.editable?.playthroughName ?? null}
@@ -224,7 +229,6 @@ export function MapScreen({ data, worldSlug, backTo, tools, initialFog }: Props)
               brushSize={fogEditor.brushSize}
               bounds={fogEditor.bounds}
               canUndo={fogEditor.canUndo}
-              asPlayer={asPlayer}
               busy={fogEditor.busy}
               error={fogEditor.error}
               onTool={fogEditor.setTool}
@@ -234,12 +238,11 @@ export function MapScreen({ data, worldSlug, backTo, tools, initialFog }: Props)
               onRevealAll={() => void fogEditor.revealAll()}
               onHideAll={() => void fogEditor.hideAll()}
               onUndo={() => void fogEditor.undo()}
-              onAsPlayer={setAsPlayer}
             />
           </div>
         )}
         {editing && tools && (
-          <div className="hidden md:block" style={{ height: DEFAULT_MAP_HEIGHT }}>
+          <div className="hidden min-h-0 w-[22rem] shrink-0 md:block">
             <MapEditorPanel
               data={data}
               worldSlug={worldSlug}
