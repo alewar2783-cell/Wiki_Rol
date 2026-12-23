@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { CrownSimpleIcon } from "@/components/icons/crown-simple";
 import { EyeIcon } from "@/components/icons/eye";
 import { EyeSlashIcon } from "@/components/icons/eye-slash";
 import { ImageIcon } from "@/components/icons/image";
 import { ShareNetworkIcon } from "@/components/icons/share-network";
 import { SlidersHorizontalIcon } from "@/components/icons/sliders-horizontal";
+import { GmCapsule } from "@/components/shell/gm-capsule";
 import { menuIconTrigger } from "@/components/shell/ui";
 import { es } from "@/i18n/es";
 import { type AudienceGroups, describeVisibility } from "@/lib/visibility";
@@ -120,12 +120,7 @@ export function PageCapsule(props: Props) {
   );
 
   return (
-    <div
-      role="group"
-      aria-label={t.tools}
-      className="wiki-float bg-wiki-bg! border-wiki-gm-line sticky bottom-2 z-20 mt-auto flex items-center self-center rounded-[14px] p-1.5 max-md:-ml-2 max-md:self-start max-md:p-1 md:gap-0.5"
-    >
-      <CrownSimpleIcon size={18} aria-hidden className="text-wiki-gm mx-1.5 hidden pane-sm:block" />
+    <GmCapsule label={t.tools}>
       <HeaderPopover
         label={t.visibilityButton(who)}
         title={es.pages.visibilityTitle}
@@ -185,6 +180,6 @@ export function PageCapsule(props: Props) {
       >
         <div>{children}</div>
       </HeaderPopover>
-    </div>
+    </GmCapsule>
   );
 }
