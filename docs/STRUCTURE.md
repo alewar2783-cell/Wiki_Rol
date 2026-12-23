@@ -215,6 +215,20 @@ Función pedida el 2026-11-18/19 (fuera del ROADMAP original; ver [guía](guias/
 | Pruebas | Vitest junto al código; e2e `e2e/offline.spec.ts`, `e2e/offline-journal.spec.ts`, `e2e/offline-sheet.spec.ts` y `e2e/offline-version.spec.ts`; pgTAP `journal_sends.test.sql` y `sheet_sends.test.sql` |
 | Textos | `src/i18n/offline.ts`, `offline-menu.ts`, `sheet-changes.ts` y `sin-conexion.ts` |
 
+### 3.7 Exportar y restaurar un mundo: dónde está cada cosa
+
+El GM baja el ZIP en «Ajustes → Respaldo» (F12a) y lo restaura desde el panel (T9), siempre como un mundo nuevo. Los dos corren en el navegador; la base decide qué sale y qué entra ([PERMISSIONS §5.5](PERMISSIONS.md)).
+
+| Qué | Dónde |
+|---|---|
+| Exportar | `src/lib/export/` (`tables.ts`: qué tablas salen; `build-zip.ts`, `markdown.ts`), `src/server/actions/export-world.ts` y `src/components/settings/export-world-section.tsx` |
+| Pantalla de restaurar | `src/app/mundos/restaurar/page.tsx`, `src/components/restore/` (`restore-world.tsx`, con la lógica, y `restore-view.tsx`, solo vista) y el aviso «Restauración sin terminar» en `src/app/panel/page.tsx`. Textos en `src/i18n/restore.ts` |
+| Lógica pura de restaurar | `src/lib/restore/`: `read-backup.ts` (abre y revisa el ZIP), `ids.ts` (identificadores nuevos), `clean.ts` (bloques y enlaces), `run-restore.ts` (tandas, archivos y pasos finales; sirve también para seguir una cortada) y `limits.ts`, con su `*.test.ts` |
+| Servidor | `src/server/actions/restore-world.ts` y `src/server/queries/restore.ts` |
+| Base | `supabase/migrations/20261231190000_restore_world.sql`; test `restore_world.test.sql` |
+
+**Al agregar una tabla:** `tables.test.ts` obliga a decidir si se exporta y si se restaura (`restore_world_tables`, en la base).
+
 ---
 
 ## 4. Editor de bloques

@@ -15,7 +15,7 @@ const pk = (name: string, ...order: string[]): ExportTable => ({
   order: order.length > 0 ? order : ["id"],
 });
 
-/** La fila del mundo en sí: se filtra por `id` y no por `world_id`. */
+/** La fila del mundo en sí: la base la filtra por `id` y no por `world_id`. */
 export const WORLD_ROW: ExportTable = pk("worlds");
 
 export const EXPORT_TABLES: ExportTable[] = [
@@ -92,6 +92,10 @@ export const EXPORT_TABLES: ExportTable[] = [
   pk("live_combats"),
   pk("roulette_skills"),
   pk("roulette_states", "playthrough_id"),
+  // Sin `world_id`: la base sabe de qué tabla cuelgan (`export_world_via`)
+  pk("mention_aliases", "block_id", "target", "occurrence"),
+  pk("sheet_prefs", "sheet_id"),
+  pk("sheet_tab_pages", "page_id"),
 ];
 
 /** Tablas con `world_id` que NO salen: registros internos, avisos, invitaciones. */
@@ -121,8 +125,6 @@ export const EXCLUDED_TABLES: string[] = [
   "journal_sends",
   // Lo mismo con los cambios de la ficha hechos sin internet: el resultado está en la ficha
   "sheet_sends",
+  // La restauración sin terminar de cada usuario: se borra sola al terminarla
+  "world_restores",
 ];
-
-export function exportFilterColumn(t: ExportTable): "world_id" | "id" {
-  return t === WORLD_ROW ? "id" : "world_id";
-}

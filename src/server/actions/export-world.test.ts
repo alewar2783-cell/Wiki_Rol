@@ -29,7 +29,8 @@ function builder(table: string) {
 vi.mock("@/server/supabase", () => ({
   createSupabaseServerClient: async () => ({
     from: (table: string) => builder(table),
-    rpc: async (fn: string, args: Record<string, unknown>) => {
+    rpc: async (fn: string, args: Record<string, unknown> = {}) => {
+      if (fn === "app_schema_version") return { data: "20270101000000", error: null };
       const table = String(args.p_table);
       mocks.calls.push({ table, op: fn, args: [args] });
       if (fn === "export_world_count") {

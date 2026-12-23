@@ -19,6 +19,7 @@ function fakeActions(data: {
       tables: Object.entries(tables).map(([name, rows]) => ({ name, count: rows.length })),
       files: data.files ?? [],
       totalFileBytes: 0,
+      schemaVersion: "20270101000000",
     }),
     chunk: async (_slug, table, offset) => {
       const rows = tables[table] ?? [];
@@ -54,6 +55,7 @@ describe("buildWorldZip", () => {
     expect(fileName).toMatch(/^mundo-mi-mundo-\d{4}-\d{2}-\d{2}\.zip$/);
     const m = json(z, "manifest.json");
     expect(m.formatVersion).toBe(1);
+    expect(m.schemaVersion).toBe("20270101000000");
     expect(m.world).toEqual({ id: "w1", slug: "mi-mundo" });
     expect(m.files).toEqual({ count: 0, missing: [] });
     const readme = text(z, "LEEME.txt");

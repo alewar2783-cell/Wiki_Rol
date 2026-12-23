@@ -12,6 +12,8 @@ export type ExportPlan = {
   tables: { name: string; count: number }[];
   files: { id: string; path: string; mime: string; size: number }[];
   totalFileBytes: number;
+  /** La última migración de la base: al restaurar dice si el ZIP es más nuevo que la app. */
+  schemaVersion: string;
 };
 
 export type ExportActions = {
@@ -48,7 +50,7 @@ const LEEME = `Exportación de un mundo de Wiki_Rol
 
 Qué hay en este ZIP
 -------------------
-- manifest.json: resumen de la exportación (fecha, mundo, cantidad de filas por tabla y archivos que no se pudieron bajar).
+- manifest.json: resumen de la exportación (fecha, mundo, versión de la base, cantidad de filas por tabla y archivos que no se pudieron bajar).
 - datos/: una tabla por archivo JSON, con todas las filas del mundo tal como están en la base.
 - archivos/: los archivos originales (imágenes, audios, etc.), con el nombre <id del archivo>.<extensión>.
 - paginas/: las páginas en Markdown, en carpetas según su árbol. Los vínculos a archivos son relativos a cada .md.
@@ -293,6 +295,7 @@ export async function buildWorldZip(opts: BuildWorldZipOptions): Promise<{
   const now = new Date();
   const manifest = {
     formatVersion: 1,
+    schemaVersion: plan.schemaVersion,
     exportedAt: now.toISOString(),
     world: { id: plan.worldId, slug: worldSlug },
     tables: counts,
