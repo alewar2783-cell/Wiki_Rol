@@ -84,7 +84,7 @@ Lo primero es lo que moleste en la primera sesión real. Las cuatro tareas que l
 | A6 | **Reacomodar campos de la ficha:** mover uno propio entre módulos, cambiarle el tipo o pasarlo a Notas | Tamara |
 | A7 | **Accesibilidad:** revisión automática (axe), teclado y contraste en ficha, dados, diario y lectura. **Programada**, sin migración, en su PR (va después del de la T6d); la cuida `e2e/accesibilidad.spec.ts` | Tamara |
 | A8 | **DM invitados:** tope de mundos por DM, uso a la vista, y qué pasa con los archivos al borrar un mundo y con los mundos al borrar una cuenta | Tamara |
-| A9 | **Cerrar una lectura:** un jugador puede leer el id, sin nombre, de la plantilla habitual de una colección (`collections.default_template_id`). Migración chica | Tamara |
+| A9 | **Cerrar una lectura:** la plantilla habitual de una colección (`collections.default_template_id`) la lee solo el GM. **Hecho:** migración `20261231235000`, sin aplicar | Tamara |
 
 **Sin dueño todavía, según lo que pida la mesa:**
 - **Mazmorras, etapa 3:** botín a la ficha, llaves, relojes de peligro, música por sala y notas de la partida.

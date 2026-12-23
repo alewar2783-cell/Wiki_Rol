@@ -189,7 +189,7 @@ Las páginas **no heredan** visibilidad de su padre (S-01). Para jugadores, el �
 ### 3.4 Propiedades, Infobox y colecciones
 
 **`collections`**
-`id`, `world_id`, `name`, `icon`, `root_page_id → pages` (carpeta donde viven las entradas), `default_template_id`.
+`id`, `world_id`, `name`, `icon`, `root_page_id → pages` (carpeta donde viven las entradas), `default_template_id` (no se lee por la API: el GM la pide con `get_default_template_id`).
 
 **`property_definitions`** — definición de una propiedad/columna
 
