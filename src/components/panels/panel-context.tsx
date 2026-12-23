@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname as useNextPathname, useRouter as useNextRouter } from "next/navigation";
-import { createContext, useContext, useMemo } from "react";
+import { createContext, useCallback, useContext, useMemo } from "react";
 
 // Una pantalla puede estar en el panel principal (la maneja el router de Next) o en uno lateral (su dirección no es la de la
 // barra del navegador). Los componentes de las pantallas usan estos ganchos en vez de los de next/navigation y andan igual
@@ -25,6 +25,15 @@ export function usePathname(): string {
   const pathname = useNextPathname();
   const panel = useContext(SidePanelContext);
   return panel ? (panel.href.split(/[?#]/)[0] ?? "") : pathname;
+}
+
+/** Para leer lo que sigue a la ruta en la dirección de este panel: su consulta y su ancla («?objeto=…#b-1»). */
+export function useAddressTail(): () => string {
+  const panel = useContext(SidePanelContext);
+  return useCallback(
+    () => /[?#].*$/.exec(panel ? panel.href : window.location.href)?.[0] ?? "",
+    [panel],
+  );
 }
 
 /** Como `useRouter` de Next: en un panel lateral, navegar cambia ese panel. `refresh` renueva todo. */

@@ -15,14 +15,14 @@ sin la barra del navegador. Pensado para Chrome en Android (tus jugadores). Rend
 
 ## Qué se guarda en el celular
 
-**Solo la pantalla de «Sin conexión»** (`public/sin-conexion.html`), que es igual para todos y no tiene ningún dato. No se
-guarda **ninguna página del mundo**, ni secretos, ni nada de nadie. Por eso cerrar sesión no necesita borrar nada de esto.
+**La pantalla de «Sin conexión»** (`public/sin-conexion.html` y su script), que es igual para todos y no tiene ningún dato.
+Las páginas del mundo **no** se guardan, salvo que un jugador active «Guardar páginas para leer sin internet» en el menú de su
+cuenta (T4, [PLAN-SIN-INTERNET](../PLAN-SIN-INTERNET.md)). Esas copias se borran al cerrar sesión.
 (El audio y los mapas siguen con su caché de siempre, que sí pregunta permiso al servidor y se vacía al cerrar sesión.)
 
 ## Qué no hace
 
-- **No** se pueden leer las páginas sin internet. Es una entrega aparte y más grande, porque obligaría a guardar contenido en
-  el celular y a cuidar que no se filtre nada oculto.
+- Sin internet no se puede editar, buscar ni ver mapas o imágenes. Solo leer las páginas guardadas, si se activó la opción.
 - No hay soporte de iPhone (Safari no es objetivo, NFR-08).
 - No hay un botón propio de «Instalar» dentro de la wiki: lo ofrece Chrome.
 
@@ -49,6 +49,7 @@ Después de cambiar algo, el celular puede tardar en tomar el ícono nuevo; rein
 ## Para quien toque el código
 
 - El service worker es `public/sw.js`; la lógica de la pantalla offline está en `public/sw-offline.js` (con tests en
-  `src/lib/pwa/sw-offline.test.ts`). **Regla:** lo único que se guarda ahí es `/sin-conexion.html`. Si algún día se agregan
-  «datos sin conexión», esa entrega tiene que pasar por la lista de secretos (PERMISSIONS §9) antes de guardar algo.
+  `src/lib/pwa/sw-offline.test.ts`). **Regla:** lo único que se guarda ahí es `/sin-conexion.html` y `/sin-conexion.js`; si
+  cambia alguno, hay que subir la versión de `SHELL_CACHE`. Las páginas guardadas (T4) van por `src/lib/offline`
+  (PERMISSIONS F-38).
 - El service worker se registra en todas las pantallas desde `src/components/pwa/service-worker-register.tsx`.

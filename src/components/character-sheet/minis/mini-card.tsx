@@ -3,6 +3,7 @@ import { StarFillIcon } from "@/components/icons/star-fill";
 import Link from "next/link";
 import { es } from "@/i18n/es";
 import { durationText, type MiniCard } from "@/lib/sheets/minis";
+import { sheetPath } from "@/lib/sheet-path";
 import type { ImageInfo } from "@/server/queries/assets";
 
 // Una tarjeta resume una mini-ficha: retrato, nombre, molde, la barra de su primer recurso, estados prendidos y duración.
@@ -64,7 +65,7 @@ export function MiniCardView({
       }`}
     >
       <Link
-        href={`/w/${worldSlug}/fichas/${card.id}`}
+        href={sheetPath(worldSlug, card.id)}
         className="flex min-w-0 flex-col gap-2 pr-6 hover:underline"
       >
         <span className="flex items-center gap-2">

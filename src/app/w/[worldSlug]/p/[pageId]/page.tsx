@@ -80,11 +80,15 @@ import { getExpansions, getPageBadges } from "@/server/queries/expansions";
 import { createSupabaseServerClient } from "@/server/supabase";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldBySlug, getWorldContext } from "@/server/queries/worlds";
-import { pageHref } from "@/lib/page-path";
+import { pageAddressHref, pageHref } from "@/lib/page-path";
 import { pageCount } from "@/lib/wiki/sections";
 import { getPageDates, getPageImages } from "@/server/queries/wiki-sections";
 import { hasPageIcon } from "@/lib/theme/page-icon";
+import { sheetPath } from "@/lib/sheet-path";
+import { OfflineVisit } from "@/components/offline/offline-visit";
 import { CanonicalPagePath } from "@/components/pages/canonical-page-path";
+import { PageAddress } from "@/components/addresses/page-address";
+import { getPageAddress } from "@/server/queries/addresses";
 
 const emptyAudiences = { campaigns: [], playthroughs: [], characters: [], participations: [] };
 const noHistory = { hasUnsaved: false, points: [] };
@@ -161,7 +165,8 @@ async function PageContent({
   const [{ worldSlug, pageId: segment }, query] = await Promise.all([params, searchParams]);
   // La dirección trae el título legible y el id corto (o el id completo, en enlaces viejos)
   const pageId = await resolvePageSegment(worldSlug, segment);
-  if (!pageId) notFound();
+  // No es el código de una página que se vea: puede ser un título (/p/la-cueva)
+  if (!pageId) return <PageAddress worldSlug={worldSlug} scope={null} title={segment} />;
   const [world, ownPage] = await Promise.all([getWorldContext(worldSlug), getPageView(pageId)]);
   // No existe, no es de este mundo o no se puede ver: misma respuesta (F-20).
   // La página de un objeto solo se abre desde el objeto.
@@ -204,6 +209,7 @@ async function PageContent({
     journalEntries,
     sectionSharing,
     playthroughEvents,
+    address,
   ] = await Promise.all([
     getWorldTree(world.id, viewAs?.id),
     editing ? getAudienceOptions(world.id) : Promise.resolve(null),
@@ -226,6 +232,8 @@ async function PageContent({
     !journal && page.kind === "page"
       ? getPageTimelineEvents(page.id, viewAs?.id)
       : Promise.resolve(null),
+    // Lo que muestra la barra: «la-cueva» o «los-lobos/la-cueva»
+    getPageAddress(page.id),
   ]);
   const hasPlaythroughEvents = (playthroughEvents?.length ?? 0) > 0;
   // Capas del NPC (campaña / partida) y notas de jugadores: solo en una página normal
@@ -366,6 +374,11 @@ async function PageContent({
   // Tras restaurar una versión, el editor empieza de cero con lo que trae el servidor
   const lastRestore = history.points.find((point) => point.kind === "restore")?.id ?? "";
 
+  // La que muestra la barra: la linda, o la de código si no tiene. La copia sin internet se busca por esta misma.
+  const href = address
+    ? pageAddressHref(world.slug, address)
+    : pageHref(world.slug, page.id, page.title);
+
   return (
     <article
       data-page-id={page.id}
@@ -375,7 +388,11 @@ async function PageContent({
           : "max-w-[var(--canvas-max-width)]"
       }`}
     >
-      <CanonicalPagePath href={pageHref(world.slug, page.id, page.title)} />
+      <CanonicalPagePath href={href} />
+      {/* T4: solo páginas de la wiki y nunca al GM ni con «Ver como…»; el servidor vuelve a comprobarlo */}
+      {!isGm && page.kind === "page" && !journal && !sheetId && (
+        <OfflineVisit id={page.id} worldSlug={world.slug} path={href} />
+      )}
       {draft && (
         <DraftBar
           worldSlug={world.slug}
@@ -586,7 +603,7 @@ async function PageContent({
                 {/* Los valores de la ficha llegan al instante (SHEET-08) */}
                 {sheetId && (
                   <Link
-                    href={`/w/${world.slug}/fichas/${sheetId}`}
+                    href={sheetPath(world.slug, sheetId)}
                     className="text-wiki-link flex items-center gap-1 text-sm hover:underline"
                   >
                     <IdentificationCardIcon size={14} aria-hidden /> {es.sheets.open}
@@ -711,7 +728,7 @@ async function PageContent({
           currentPlaythrough={world.currentPlaythrough}
           imageTabs={isPage ? infobox.images : null}
           images={images}
-          sheetHref={sheetId ? `/w/${world.slug}/fichas/${sheetId}` : null}
+          sheetHref={sheetId ? sheetPath(world.slug, sheetId) : null}
         >
           <DrawerRow icon={PencilSimpleIcon} title={es.pages.rename} value={page.title}>
             <RenamePageForm key={page.title} pageId={page.id} title={page.title} />

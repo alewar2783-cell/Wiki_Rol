@@ -1,6 +1,7 @@
 import "server-only";
 import { type RollEntry, type RollRow, toRollEntry } from "@/lib/dice/log";
 import { sessionEnd } from "@/lib/sessions/report";
+import { readOrThrow } from "@/server/read";
 import { createSupabaseServerClient } from "@/server/supabase";
 
 // Sesiones de juego (F5.4). No son secretas (W-06): cualquier miembro ve las de cualquier
@@ -65,6 +66,19 @@ export async function listWorldSessions(worldId: string): Promise<Map<string, Ga
     byPlaythrough.set(row.playthrough_id, list);
   }
   return byPlaythrough;
+}
+
+/** Con qué plantilla nace el resumen de cada partida (solo el GM: a los demás la base no les devuelve filas). */
+export async function getSummaryTemplates(worldId: string): Promise<Map<string, string>> {
+  const supabase = await createSupabaseServerClient();
+  const data = await readOrThrow(
+    supabase
+      .from("playthrough_session_templates")
+      .select("playthrough_id, template_id")
+      .eq("world_id", worldId),
+    "getSummaryTemplates",
+  );
+  return new Map((data ?? []).map((row) => [row.playthrough_id, row.template_id]));
 }
 
 /** La sesión en curso de una partida (o null). */

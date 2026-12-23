@@ -90,6 +90,7 @@ export async function updateCharacter(
     .from("characters")
     .update({ name, status: pick(CHARACTER_STATUSES, text(formData, "status"), "active") })
     .eq("id", text(formData, "characterId"));
+  if (error?.code === "23505") return { error: es.worlds.errors.characterNameTaken };
   if (error) return { error: settingsError(error.code) };
   refresh();
   return { error: null };

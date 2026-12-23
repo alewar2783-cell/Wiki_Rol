@@ -81,6 +81,7 @@ import { HiddenList } from "./arrange-tools";
 import { applyArrangement, areaModules, chooseField } from "@/lib/sheets/arrangement";
 import { type SheetDetail, SheetTabs, showSheetTab, useSummaryShown } from "./sheet-tabs";
 import type { SheetTabKey } from "@/lib/sheets/tabs";
+import { sheetImportPath, sheetPath } from "@/lib/sheet-path";
 import { type GalleryImage, InfoTab } from "./info-tab";
 import { quickNotes } from "./quick-notes";
 import { SheetSummary, type SummarySection } from "./summary-tab";
@@ -486,7 +487,7 @@ export function SheetScreen({
       />
     ) : null;
   const inventoryModules = sheet.modules.filter((module) => module.group === "inventario");
-  const sheetHref = `/w/${worldSlug}/fichas/${sheet.id}`;
+  const sheetHref = sheetPath(worldSlug, sheet.id);
   const openItem =
     panel.kind === "open"
       ? (itemChanges.items.find((item) => item.id === panel.item.id) ?? panel.item)
@@ -956,9 +957,7 @@ export function SheetScreen({
           />
         }
       />
-      {aiFile && (
-        <AiPanel file={aiFile} importHref={`/w/${worldSlug}/fichas/${sheet.id}/importar`} />
-      )}
+      {aiFile && <AiPanel file={aiFile} importHref={sheetImportPath(worldSlug, sheet.id)} />}
       {canEdit && arranging && effects && (
         <SheetRecipe
           worldSlug={worldSlug}

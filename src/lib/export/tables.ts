@@ -39,6 +39,7 @@ export const EXPORT_TABLES: ExportTable[] = [
   pk("expansions"),
   pk("campaign_expansions", "campaign_id", "expansion_id"),
   pk("playthrough_expansions", "playthrough_id", "expansion_id"),
+  pk("playthrough_session_templates", "playthrough_id"),
   pk("roll_log"),
   pk("game_sessions"),
   pk("sheet_events"),

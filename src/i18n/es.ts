@@ -82,6 +82,22 @@ export const es = {
       unreadable: "No se pudo leer esa imagen. Prueba con otra (JPG, PNG o WebP).",
     },
   },
+  // Leer sin internet (T4). Los textos de la pantalla «Sin conexión» están en public/sin-conexion.html y .js: sin red no
+  // se puede cargar este archivo
+  offline: {
+    toggle: "Guardar páginas para leer sin internet",
+    hintOff: "Solo en este dispositivo. Actívalo si no lo compartes.",
+    hintOn:
+      "Se guardan las páginas de la wiki que visites. Se borran al apagarlo o al cerrar sesión.",
+    failed: "Este navegador no deja guardar páginas.",
+    copy: {
+      onlyOnline: "solo con internet",
+      image: "Imagen",
+      audio: "Audio",
+      embed: "Esta parte solo se ve con internet.",
+      noResult: "sin resultado",
+    },
+  },
   worlds: {
     create: "Crear mundo",
     createTitle: "Nuevo mundo",
@@ -124,6 +140,8 @@ export const es = {
     errors: {
       missingName: "Escribe un nombre.",
       invalidName: "El nombre debe tener entre 1 y 120 caracteres.",
+      characterNameTaken:
+        "En esa partida ya hay un personaje con ese nombre. Cámbiale el nombre a uno de los dos.",
       invalidSlug: "La dirección necesita al menos una letra o número.",
       notAllowed:
         "Tu cuenta no está habilitada para crear mundos. Pídeselo a quien administra la wiki.",
@@ -178,6 +196,7 @@ export const es = {
       badName: "El nombre del personaje debe tener entre 1 y 120 caracteres.",
       notGm: "Solo el GM puede crear personajes.",
       generic: "No se pudo crear el personaje. Inténtalo de nuevo.",
+      notAssigned: "No se pudo asignar el personaje. Inténtalo de nuevo.",
     },
   },
   invites: {
@@ -218,6 +237,8 @@ export const es = {
     errors: {
       missingCharacterName: "Escribe el nombre de tu personaje.",
       badCharacterName: "El nombre del personaje debe tener entre 1 y 120 caracteres.",
+      nameTaken:
+        "En esta partida ya hay un personaje con ese nombre. Elige otro, o habla con tu GM si no puedes cambiarlo.",
       invalid: "Esta invitación ya no es válida.",
       youAreGm: "Eres el GM de este mundo: no necesitas invitación.",
     },
@@ -300,6 +321,11 @@ export const es = {
       collection: "Es una colección: se borra desde su página.",
     },
   },
+  // Una dirección linda que coincide con varias cosas que esa persona ve
+  addresses: {
+    title: "¿Cuál buscas?",
+    hint: "Hay más de una con este nombre.",
+  },
   pages: {
     moreOptions: (title: string) => `Más opciones de ${title}`,
     open: "Abrir",
@@ -313,6 +339,7 @@ export const es = {
     newSubpage: "Añadir subpágina",
     titleLabel: "Título",
     titlePlaceholder: "Aldric III",
+    titleTaken: "Ya tienes una página con este título. Puedes crearla igual.",
     kindPage: "Página",
     kindFolder: "Carpeta",
     create: "Crear",
@@ -538,6 +565,11 @@ export const es = {
     titlePlaceholder: "Ej.: La cripta",
     titleHint: "El título lo ven todos; el resumen nace oculto.",
     summary: "Resumen",
+    summaryTemplate: "Plantilla del resumen",
+    summaryTemplateHint:
+      "Con ella nace la página de resumen al iniciar cada sesión. Los jugadores no se enteran.",
+    summaryTemplateIn: (name: string) => `Plantilla del resumen de ${name}`,
+    summaryTemplateNone: "Ninguna (en blanco)",
     outside: "Fuera de sesión",
     dates: (start: string, end: string | null) => (end ? `${start} – ${end}` : start),
     loadMore: "Ver tiradas anteriores",
@@ -2476,6 +2508,7 @@ QUÉ NO HACER
       playthrough_expansions: "expansión de una partida",
       playthrough_invites: "enlace de invitación",
       playthrough_quests: "misión de una partida",
+      playthrough_session_templates: "plantilla del resumen de una partida",
       profiles: "perfil",
       quest_links: "vínculo de una misión",
       quests: "misión",

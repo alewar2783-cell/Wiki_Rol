@@ -15,7 +15,8 @@ var MAX_ENTRIES = 50;
 
 self.addEventListener("install", function (event) {
   self.skipWaiting();
-  // F12d: la pantalla de «sin conexión» (public/sw-offline.js). Lo único que se guarda además del audio y los mapas.
+  // F12d: la pantalla de «sin conexión» y su script (public/sw-offline.js). Lo único que se guarda acá además del audio y
+  // los mapas: las páginas para leer sin internet (T4) no pasan por el service worker.
   event.waitUntil(precacheOffline(caches));
 });
 
@@ -50,6 +51,10 @@ self.addEventListener("fetch", function (event) {
   if (url.origin !== self.location.origin) return;
   if (CACHED_PATH.test(url.pathname)) {
     event.respondWith(serve(event, request, cacheKey(url.origin, url.pathname, url.search)));
+    return;
+  }
+  if (url.pathname === OFFLINE_SCRIPT) {
+    event.respondWith(fetchWithOfflineFallback(request, fetch, caches, OFFLINE_SCRIPT));
     return;
   }
   // Abrir una página sin internet: la pantalla de «sin conexión». Con red, todo pasa tal cual (F12d).

@@ -21,6 +21,7 @@ import { buildNotionSheetPlan } from "@/lib/notion-import/sheet";
 import { readFolder, readZip } from "@/lib/notion-import/read";
 import { buildObsidianPlan, noticeContent } from "@/lib/obsidian-import/vault";
 import { pageHref } from "@/lib/page-path";
+import { sheetImportPath } from "@/lib/sheet-path";
 import {
   addAbilityCategory,
   createAbility,
@@ -144,7 +145,7 @@ export function NotionImport({
           sheetId,
           attachments,
           only,
-          imagesHref: `/w/${worldSlug}/fichas/${sheetId}/importar?imagenes=1`,
+          imagesHref: sheetImportPath(worldSlug, sheetId, true),
         })
       : buildNotionSheetPlan(buildPlan(entries), sheetId);
   }, [entries, obsidian, sheetId, attachments, only, worldSlug]);
@@ -375,10 +376,7 @@ export function NotionImport({
                   op: "update",
                   id: found.notice.blockId,
                   type: "paragraph",
-                  content: noticeContent(
-                    left,
-                    `/w/${worldSlug}/fichas/${sheetId}/importar?imagenes=1`,
-                  ),
+                  content: noticeContent(left, sheetImportPath(worldSlug, sheetId, true)),
                 },
               ],
         );

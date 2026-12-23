@@ -2,10 +2,10 @@
 
 import { XIcon } from "@/components/icons/x";
 import { PlusIcon } from "@/components/icons/plus";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { es } from "@/i18n/es";
 import { iconPrefix } from "@/lib/theme/page-icon";
-import { createPage } from "@/server/actions/pages";
+import { createPage, isPageTitleTaken } from "@/server/actions/pages";
 import type { FormState } from "@/server/actions/worlds";
 
 type Props = {
@@ -25,6 +25,26 @@ type Props = {
 
 const initialState: FormState = { error: null };
 
+/** ¿El título escrito ya lo tiene otra página? Pregunta al dejar de escribir. */
+function useTitleTaken(worldId: string, title: string): boolean {
+  const [taken, setTaken] = useState("");
+  useEffect(() => {
+    if (!title) return;
+    let stale = false;
+    const timer = window.setTimeout(() => {
+      isPageTitleTaken(worldId, title).then(
+        (yes) => !stale && setTaken(yes ? title : ""),
+        () => {}, // sin conexión no hay aviso, y crear dirá lo que pasa
+      );
+    }, 400);
+    return () => {
+      stale = true;
+      window.clearTimeout(timer);
+    };
+  }, [worldId, title]);
+  return taken !== "" && taken === title;
+}
+
 // Formulario plegable para que el GM cree una página o carpeta (nace oculta), en blanco o
 // desde una plantilla.
 export function CreatePageForm({
@@ -39,6 +59,8 @@ export function CreatePageForm({
 }: Props) {
   const [open, setOpen] = useState(startAs !== undefined);
   const [templateId, setTemplateId] = useState(initialTemplateId);
+  const [title, setTitle] = useState("");
+  const titleTaken = useTitleTaken(worldId, title);
   const [state, formAction, pending] = useActionState(createPage, initialState);
 
   if (!open) {
@@ -63,10 +85,14 @@ export function CreatePageForm({
         required
         autoFocus
         maxLength={200}
+        onChange={(event) => setTitle(event.target.value.trim())}
         aria-label={es.pages.titleLabel}
         placeholder={es.pages.titlePlaceholder}
         className="border-wiki-border bg-wiki-bg rounded-wiki placeholder:text-wiki-muted border px-2 py-1"
       />
+      <p role="status" className="text-wiki-muted text-xs empty:hidden">
+        {titleTaken && es.pages.titleTaken}
+      </p>
       {templates.length > 0 && (
         <label className="flex flex-col gap-1 text-xs">
           <span className="text-wiki-muted">{es.templates.fromTemplate}</span>
@@ -111,6 +137,7 @@ export function CreatePageForm({
           type="button"
           onClick={() => {
             setOpen(false);
+            setTitle("");
             onClose?.();
           }}
           aria-label={es.savePoints.cancel}

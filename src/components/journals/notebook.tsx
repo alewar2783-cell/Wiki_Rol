@@ -232,7 +232,12 @@ export function Notebook({
                     <NotePencilIcon size={12} aria-hidden /> {es.journals.writingHere}
                   </span>
                 ) : (
-                  <Link href={`?s=${entry.id}#s-${entry.id}`} scroll={false} className={writeClass}>
+                  <Link
+                    // Con la ruta del router: la barra puede mostrar la dirección linda
+                    href={`${pathname}?s=${entry.id}#s-${entry.id}`}
+                    scroll={false}
+                    className={writeClass}
+                  >
                     <NotePencilIcon size={12} aria-hidden /> {es.journals.writeHere}
                   </Link>
                 ))}

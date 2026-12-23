@@ -1,9 +1,12 @@
 // La pantalla de «sin conexión» (F12d, NFR-04b). Lo usa public/sw.js con importScripts y lo prueba
-// src/lib/pwa/sw-offline.test.ts. REGLA: lo único que se guarda en el dispositivo es /sin-conexion.html, una página
-// idéntica para todos y sin datos. Nada del mundo, nada de nadie: por eso no hay nada que borrar al cerrar sesión.
+// src/lib/pwa/sw-offline.test.ts. REGLA: el service worker solo guarda /sin-conexion.html y su script, idénticos para todos
+// y sin datos. Las páginas del mundo NO pasan por acá: quien prende «Guardar páginas para leer sin internet» (T4, apagado
+// por defecto) tiene copias de lectura en IndexedDB, que maneja src/lib/offline y se borran al cerrar sesión.
+// Al cambiar cualquiera de los dos archivos hay que subir la versión de SHELL_CACHE.
 (function (root) {
   var OFFLINE_URL = "/sin-conexion.html";
-  var SHELL_CACHE = "wiki-shell-v1";
+  var OFFLINE_SCRIPT = "/sin-conexion.js";
+  var SHELL_CACHE = "wiki-shell-v2";
 
   // Abrir una página (no un <audio>, no un fetch de datos): solo ahí tiene sentido mostrar la pantalla de sin conexión.
   function isNavigation(request) {
@@ -14,21 +17,20 @@
   async function precacheOffline(cachesApi) {
     try {
       var cache = await cachesApi.open(SHELL_CACHE);
-      await cache.add(OFFLINE_URL);
+      await cache.addAll([OFFLINE_URL, OFFLINE_SCRIPT]); // los dos o ninguno
     } catch {
       // sin red al instalar: se reintenta en la próxima versión del worker
     }
   }
 
   // Con red, la respuesta del servidor tal cual (aunque sea 404, 500 o una redirección). Solo si el fetch LANZA
-  // (no hay internet) se devuelve la pantalla guardada.
-  async function fetchWithOfflineFallback(request, fetchFn, cachesApi) {
+  // (no hay internet) se devuelve la pantalla guardada, o su script si es lo que se pidió.
+  async function fetchWithOfflineFallback(request, fetchFn, cachesApi, saved) {
     try {
       return await fetchFn(request);
     } catch {
       var cache = await cachesApi.open(SHELL_CACHE);
-      var saved = await cache.match(OFFLINE_URL);
-      return saved || Response.error();
+      return (await cache.match(saved || OFFLINE_URL)) || Response.error();
     }
   }
 
@@ -41,6 +43,7 @@
 
   var exported = {
     OFFLINE_URL: OFFLINE_URL,
+    OFFLINE_SCRIPT: OFFLINE_SCRIPT,
     SHELL_CACHE: SHELL_CACHE,
     isNavigation: isNavigation,
     precacheOffline: precacheOffline,
@@ -50,6 +53,7 @@
   if (typeof module !== "undefined" && module.exports) module.exports = exported;
   else {
     root.OFFLINE_URL = OFFLINE_URL;
+    root.OFFLINE_SCRIPT = OFFLINE_SCRIPT;
     root.SHELL_CACHE = SHELL_CACHE;
     root.isNavigation = isNavigation;
     root.precacheOffline = precacheOffline;

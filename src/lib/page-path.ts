@@ -1,8 +1,11 @@
+import { readSegment } from "./address";
 import { slugify } from "./slug";
 
-// Direcciones de las páginas: /w/eldoria/p/la-cueva-de-lyra-f5270756
+// Direcciones de las páginas. Los enlaces de la app y «Copiar enlace» llevan el código, que no se rompe nunca:
+// /w/eldoria/p/la-cueva-de-lyra-f5270756
 // El título es solo para leer (puede cambiar); lo que manda son los 8 últimos caracteres del id
 // (la parte más al azar). Las direcciones viejas con el id completo siguen funcionando.
+// La linda (/w/eldoria/p/la-cueva-de-lyra, o /p/los-lobos/la-cueva) la calcula la base y solo la muestra la barra.
 
 const SHORT_ID = /^[0-9a-f]{8}$/;
 const FULL_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -19,9 +22,15 @@ export function pageHref(worldSlug: string, id: string, title?: string | null): 
   return `/w/${worldSlug}/p/${pageSegment(id, title)}`;
 }
 
-/** Qué página pide una dirección: el id completo, o sus 8 últimos caracteres. */
+/** La dirección linda, con lo que devuelve get_page_address («la-cueva», «los-lobos/la-cueva»). */
+export function pageAddressHref(worldSlug: string, address: string): string {
+  return `/w/${worldSlug}/p/${address}`;
+}
+
+/** Qué página pide una dirección: el id completo, o sus 8 últimos caracteres. Null: no es un código (puede ser un título). */
 export function parsePageSegment(segment: string): { fullId: string } | { shortId: string } | null {
-  const value = decodeURIComponent(segment).toLowerCase();
+  const value = readSegment(segment)?.toLowerCase();
+  if (!value || value.includes("/")) return null;
   if (FULL_ID.test(value)) return { fullId: value };
   const short = value.slice(-8);
   if (SHORT_ID.test(short) && (value.length === 8 || value.at(-9) === "-")) {

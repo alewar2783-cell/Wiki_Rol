@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { es } from "@/i18n/es";
+import { sheetPath } from "@/lib/sheet-path";
 import type { WorldSheets } from "@/server/queries/sheets";
 
 /** Las fichas del mundo, por partida: lo que el GM quiere ver de un vistazo. */
@@ -51,7 +52,7 @@ export function SheetsTable({
                   <tr key={row.sheetId} className="border-wiki-border hover:bg-wiki-hover border-b">
                     <td className="py-1 pr-3">
                       <Link
-                        href={`/w/${worldSlug}/fichas/${row.sheetId}`}
+                        href={sheetPath(worldSlug, row.sheetId)}
                         className="text-wiki-link font-semibold hover:underline"
                       >
                         {row.characterName}

@@ -2,6 +2,7 @@
 
 import { useSignOut } from "@/components/auth/use-sign-out";
 import { SignOutIcon } from "@/components/icons/sign-out";
+import { OfflineToggle } from "@/components/offline/offline-toggle";
 import { AppearanceControls } from "@/components/profile/appearance";
 import { AvatarUploader } from "@/components/profile/avatar-uploader";
 import { ThemePrefs } from "@/components/profile/theme-prefs";
@@ -12,8 +13,12 @@ import { Menu, MenuLabel, MenuOption, MenuSeparator } from "./ui";
 /** «Cuenta» fuera de un mundo (el hub): quién sos, cómo ves la app y salir. Adentro va ProfileOptions, que suma tus mundos. */
 export function AccountMenu({
   profile,
+  offline,
 }: {
+  /** Juega en algún mundo: puede guardar páginas para leer sin internet (T4). Al GM no se le ofrece. */
+  offline: boolean;
   profile: {
+    id: string;
     name: string;
     avatarUrl: string | null;
     email: string | null;
@@ -45,6 +50,7 @@ export function AccountMenu({
       <MenuLabel>{es.profile.preferences}</MenuLabel>
       <ThemePrefs useWorldThemes={profile.useWorldThemes} personalTheme={profile.personalTheme} />
       <AppearanceControls />
+      {offline && <OfflineToggle account={profile.id} />}
       <MenuSeparator />
       <MenuOption icon={SignOutIcon} onClick={run} disabled={pending}>
         {es.auth.signOut}

@@ -5,6 +5,7 @@ import { FlagIcon } from "@/components/icons/flag";
 import { ScrollIcon } from "@/components/icons/scroll";
 import { SwordIcon } from "@/components/icons/sword";
 import { SessionControls } from "@/components/sessions/session-controls";
+import { SummaryTemplateSelect } from "@/components/sessions/summary-template-select";
 import { OpenRow } from "@/components/settings/fold";
 import { InviteRow } from "@/components/settings/invite-row";
 import {
@@ -24,6 +25,7 @@ import { QuickSession } from "@/components/worlds/quick-session";
 import { es } from "@/i18n/es";
 import { sessionName } from "@/lib/dice/log";
 import { pageHref } from "@/lib/page-path";
+import { sheetPath } from "@/lib/sheet-path";
 import { setCampaignStatus, setPlaythroughStatus } from "@/server/actions/settings";
 import { trashCampaign, trashPlaythrough } from "@/server/actions/trash";
 import type { GameSession } from "@/server/queries/sessions";
@@ -48,12 +50,18 @@ export function Campaigns({
   world,
   sessions,
   sheetTemplates,
+  sessionTemplates,
+  summaryTemplates,
   currentPlaythroughId,
 }: {
   world: WorldDetail;
   sessions: Map<string, GameSession[]>;
   /** Plantillas de ficha del mundo, para crear fichas. */
   sheetTemplates: { id: string; name: string }[];
+  /** Plantillas de página de tipo «Sesión». */
+  sessionTemplates: { id: string; name: string }[];
+  /** La plantilla del resumen de cada partida que tiene una. */
+  summaryTemplates: Map<string, string>;
   /** La partida en curso del GM. */
   currentPlaythroughId: string | null;
 }) {
@@ -120,6 +128,8 @@ export function Campaigns({
                 sessions={sessions.get(playthrough.id) ?? []}
                 current={playthrough.id === currentPlaythroughId}
                 sheetTemplates={sheetTemplates}
+                sessionTemplates={sessionTemplates}
+                summaryTemplateId={summaryTemplates.get(playthrough.id) ?? null}
                 sheetsByCharacter={sheetsByCharacter}
                 players={players}
               />
@@ -158,6 +168,8 @@ function PlaythroughCard({
   sessions,
   current,
   sheetTemplates,
+  sessionTemplates,
+  summaryTemplateId,
   sheetsByCharacter,
   players,
 }: {
@@ -167,6 +179,8 @@ function PlaythroughCard({
   sessions: GameSession[];
   current: boolean;
   sheetTemplates: { id: string; name: string }[];
+  sessionTemplates: { id: string; name: string }[];
+  summaryTemplateId: string | null;
   sheetsByCharacter: Map<string, SheetCopy[]>;
   players: { userId: string; displayName: string }[];
 }) {
@@ -255,6 +269,18 @@ function PlaythroughCard({
       />
       <SubSection title={es.worlds.settingsOf}>
         <InviteRow worldId={worldId} playthrough={playthrough} title={es.invites.inviteTitle} />
+        <Row
+          icon={ScrollIcon}
+          title={es.sessions.summaryTemplate}
+          hint={es.sessions.summaryTemplateHint}
+        >
+          <SummaryTemplateSelect
+            worldSlug={worldSlug}
+            playthrough={{ id: playthrough.id, name: playthrough.name }}
+            value={summaryTemplateId}
+            templates={sessionTemplates}
+          />
+        </Row>
         <Row icon={FlagIcon} title={es.worlds.statusTitle} hint={es.settings.statusHint}>
           <StatusSelect
             action={setPlaythroughStatus}
@@ -314,7 +340,7 @@ function CharacterRow({
         // El enlace solo sale si quien mira puede ver la ficha (F5.5)
         participant.sheetId && (
           <Link
-            href={`/w/${worldSlug}/fichas/${participant.sheetId}`}
+            href={sheetPath(worldSlug, participant.sheetId)}
             className="btn btn-sm max-md:min-h-11"
           >
             {es.playerSheets.sheet}

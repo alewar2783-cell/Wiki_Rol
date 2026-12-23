@@ -5,6 +5,7 @@ import { useRouter } from "@/components/panels/panel-context";
 import { type FormEvent, useState, useTransition } from "react";
 import { es } from "@/i18n/es";
 import { durationText, MINI_NAME_MAX, type MiniCard } from "@/lib/sheets/minis";
+import { sheetPath } from "@/lib/sheet-path";
 import { assignMini, createMini } from "@/server/actions/minis";
 
 // «Mini-fichas de la partida», debajo de cada partida en Fichas (solo el GM): las asignadas y las sueltas, crear una
@@ -207,7 +208,7 @@ export function PlaythroughMinis({
                 className="border-wiki-border flex flex-wrap items-center gap-x-3 gap-y-1 border-b pb-2 text-sm"
               >
                 <Link
-                  href={`/w/${worldSlug}/fichas/${card.id}`}
+                  href={sheetPath(worldSlug, card.id)}
                   className="text-wiki-link font-semibold hover:underline"
                 >
                   {card.name}
