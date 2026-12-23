@@ -38,6 +38,7 @@ const stairs: Pin = {
   notes: "",
   playerVisible: false,
   beast: null,
+  trap: { target: null, checkDice: "", damageDice: "" },
   target: { kind: "floor", floorId: "f2", floorName: "Sótano" },
 };
 const content: FloorContent = { rooms: [room], doors: [], pins: [stairs] };

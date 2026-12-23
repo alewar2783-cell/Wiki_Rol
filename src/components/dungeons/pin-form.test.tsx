@@ -43,6 +43,7 @@ const existing: Pin = {
   notes: "Duerme hasta el segundo turno.",
   playerVisible: true,
   beast: null,
+  trap: { target: null, checkDice: "", damageDice: "" },
   target: { kind: "page", pageId: "pg1", title: "Clan del Colmillo", icon: null },
 };
 

@@ -594,3 +594,82 @@ test("Dirigir: Ana (que juega la misma partida) ve solo lo revelado de la Cripta
   expect(await ana.content()).not.toContain("CANARIO-mazmorra");
   expect(await leaked()).toEqual([]);
 });
+
+test("Etapa 2: un pin se muestra solo en esta partida, la trampa se tira y pasan los turnos", async ({
+  browser,
+}) => {
+  test.setTimeout(240_000);
+  const name = `Turnos e2e ${Date.now().toString(36)}`;
+  const gm = await person(browser, GM);
+  const settled = trackWrites(gm);
+  gm.on("dialog", (dialog) => void dialog.accept());
+  const url = await dungeonToDirect(gm, name);
+
+  // El pin pasa a ser una trampa con una dificultad que nadie alcanza
+  await startEditing(gm);
+  await rooms(gm)
+    .first()
+    .click({ position: { x: 4, y: 4 } });
+  await gm.locator("[data-pin-edit]").click();
+  const form = gm.locator("[data-pin-form]");
+  await form.locator("[data-pin-kind]").selectOption("trap");
+  await form.locator('[data-pin-trap-field="checkTarget"]').fill("999");
+  await form.locator('[data-pin-trap-field="damageDice"]').fill("hola");
+  await form.locator("[data-pin-save]").click();
+  await expect(form.getByRole("alert")).toContainText("Revisá la trampa");
+  await form.locator('[data-pin-trap-field="damageDice"]').fill("1d2 + 40");
+  await form.locator("[data-pin-save]").click();
+  await expect(form).toHaveCount(0);
+  await stopEditing(gm);
+
+  await startDirecting(gm);
+  await revealButton(gm).click();
+  await settled();
+  const trap = gm.locator("[data-trap]");
+  await trap.locator("[data-trap-check]").click();
+  await expect(trap.locator("[data-trap-result]")).toContainText("no llega a la dificultad 999");
+  await trap.locator("[data-trap-damage]").click();
+  await expect(trap.locator("[data-trap-result]")).toHaveText(/^Daño: 4[12]\.$/);
+
+  // La sala se ve, el pin no; al mostrarlo aparece, sin la dificultad ni los turnos del GM
+  const ana = await person(browser, "ana@wiki.local");
+  const leaked = watchLeaks(ana, ["CANARIO-", "Tres ratas e2e", "1d2 + 40"]);
+  await ana.goto("/w/eldoria");
+  await playAsLyra(ana);
+  await ana.goto(url);
+  await expect(ana.locator("[data-room-id]")).toHaveCount(1);
+  await expect(ana.locator("[data-pin-id]")).toHaveCount(0);
+  const eye = gm.locator("[data-room-play-pin-reveal]");
+  await eye.click();
+  await expect(eye).toHaveAttribute("aria-label", /^Ocultar/);
+  await settled();
+  await ana.reload();
+  await expect(ana.locator("[data-pin-id]")).toHaveCount(1);
+
+  // Turnos: con el dado en 1 hay encuentro seguro
+  const clock = gm.locator("[data-dungeon-clock]");
+  await clock.locator("[data-clock-settings]").click();
+  await clock.getByLabel("Turnos de luz que quedan").fill("1");
+  await clock.getByLabel("Buscar encuentro cada").fill("1");
+  await clock.getByLabel("Dado del encuentro").fill("1");
+  await clock.getByLabel("Encuentros posibles, uno por renglón").fill("Tres ratas e2e");
+  await clock.locator("[data-clock-save]").click();
+  await expect(clock.locator("[data-clock-turn]")).toContainText("queda 1 turno de luz");
+  await clock.locator("[data-clock-advance]").click();
+  await expect(clock.locator("[data-clock-turn]")).toHaveText("Turno 1 · Sin luz");
+  await expect(clock.locator("[data-clock-roll]")).toHaveText("Encuentro: Tres ratas e2e");
+  await settled();
+
+  // Deshacer devuelve el pin a como estaba, y todo sigue después de recargar
+  await undoButton(gm).click();
+  await expect(eye).toHaveAttribute("aria-label", /^Mostrar/);
+  await settled();
+  await gm.reload();
+  await startDirecting(gm);
+  await expect(clock.locator("[data-clock-turn]")).toHaveText("Turno 1 · Sin luz");
+  await ana.reload();
+  await expect(ana.locator("[data-room-id]")).toHaveCount(1);
+  await expect(ana.locator("[data-pin-id]")).toHaveCount(0);
+  expect(await leaked()).toEqual([]);
+  await removeDungeon(gm, name);
+});

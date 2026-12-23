@@ -4,7 +4,14 @@ import { TrashIcon } from "@/components/icons/trash";
 import { useState } from "react";
 import { es } from "@/i18n/es";
 import { MAX_PIN_LABEL, MAX_PIN_NOTES, MAX_PIN_QUANTITY } from "@/lib/dungeons/limits";
-import { draftToFields, patchDraft, type PinDraft, type PinFields } from "@/lib/dungeons/pin-draft";
+import {
+  draftToFields,
+  patchDraft,
+  type PinDraft,
+  type PinFields,
+  validTrapDraft,
+} from "@/lib/dungeons/pin-draft";
+import { DEFAULT_CHECK_DICE, MAX_TRAP_DICE } from "@/lib/dungeons/trap";
 import { PIN_KINDS } from "@/lib/dungeons/types";
 import { BeastPicker } from "./beast-picker";
 import { PageSearch, type PickedPage } from "../maps/page-search";
@@ -114,6 +121,31 @@ export function PinFormView({
           className={control}
         />
       </label>
+
+      {pin.kind === "trap" && (
+        <fieldset data-pin-trap="" className="grid grid-cols-3 gap-2">
+          {(
+            [
+              ["checkTarget", t.trapTarget, "14", 3],
+              ["checkDice", t.trapDice, DEFAULT_CHECK_DICE, MAX_TRAP_DICE],
+              ["damageDice", t.trapDamage, "2d6", MAX_TRAP_DICE],
+            ] as const
+          ).map(([field, text, placeholder, max]) => (
+            <label key={field} className="flex min-w-0 flex-col justify-end gap-1">
+              <span className={label}>{text}</span>
+              <input
+                data-pin-trap-field={field}
+                value={pin[field]}
+                maxLength={max}
+                placeholder={placeholder}
+                onChange={(event) => onChange({ [field]: event.target.value })}
+                className={`${control} w-full`}
+              />
+            </label>
+          ))}
+          <p className="text-wiki-muted col-span-3 text-xs">{t.trapHint}</p>
+        </fieldset>
+      )}
 
       <label className="flex flex-col gap-1">
         <span className={label}>{t.notes}</span>
@@ -263,6 +295,10 @@ export function PinForm({
     const fields = draftToFields(draft, place);
     if (!fields) {
       setError(t.invalidQuantity);
+      return;
+    }
+    if (!validTrapDraft(draft)) {
+      setError(t.invalidTrap);
       return;
     }
     setError(null);

@@ -6,7 +6,7 @@ import { EyeSlashIcon } from "@/components/icons/eye-slash";
 import { UsersThreeIcon } from "@/components/icons/users-three";
 import { es } from "@/i18n/es";
 import type { PlayState } from "@/lib/dungeons/play-types";
-import { doorLook, type RoomDoor } from "@/lib/dungeons/play-view";
+import { doorLook, pinShown, type RoomDoor } from "@/lib/dungeons/play-view";
 import type { Pin, Room } from "@/lib/dungeons/types";
 
 // Dirigir desde la ficha de una sala, sin estado (se prueba con renderToStaticMarkup): mostrarla u ocultarla, traer al
@@ -31,6 +31,7 @@ type Props = {
   onRevealOnEnter: (value: boolean) => void;
   onDoor: (doorId: string) => void;
   onPin: (pinId: string) => void;
+  onRevealPin: (pinId: string, revealed: boolean) => void;
 };
 
 export function RoomPlayView({
@@ -45,6 +46,7 @@ export function RoomPlayView({
   onRevealOnEnter,
   onDoor,
   onPin,
+  onRevealPin,
 }: Props) {
   const revealed = state.rooms[room.id]?.revealed === true;
   const partyHere = state.party?.roomId === room.id;
@@ -119,27 +121,50 @@ export function RoomPlayView({
         <Group title={t.room.pins}>
           {pins.map((pin) => {
             const resolved = state.pins[pin.id]?.resolved === true;
+            const shown = pinShown(pin, state.pins[pin.id]);
+            const pinName = pin.label || pin.beast?.name || es.dungeons.pinKinds[pin.kind];
+            const revealLabel = shown ? t.room.hidePin(pinName) : t.room.revealPin(pinName);
             return (
-              <button
-                key={pin.id}
-                type="button"
-                data-room-play-pin={pin.id}
-                aria-pressed={resolved}
-                onClick={() => onPin(pin.id)}
-                className={button}
-              >
-                <CheckIcon
-                  size={16}
-                  aria-hidden
-                  className={`shrink-0 ${resolved ? "" : "opacity-20"}`}
-                />
-                <span className="min-w-0 break-words">
-                  {pin.label || pin.beast?.name || es.dungeons.pinKinds[pin.kind]}
-                  {resolved && <span className="text-wiki-muted"> · {t.resolved}</span>}
-                </span>
-              </button>
+              <div key={pin.id} className="flex gap-2">
+                <button
+                  type="button"
+                  data-room-play-pin={pin.id}
+                  aria-pressed={resolved}
+                  onClick={() => onPin(pin.id)}
+                  className={`${button} min-w-0 flex-1`}
+                >
+                  <CheckIcon
+                    size={16}
+                    aria-hidden
+                    className={`shrink-0 ${resolved ? "" : "opacity-20"}`}
+                  />
+                  <span className="min-w-0 break-words">
+                    {pinName}
+                    {resolved && <span className="text-wiki-muted"> · {t.resolved}</span>}
+                    <span className="text-wiki-muted">
+                      {" "}
+                      · {shown ? t.room.pinShown : t.room.pinHidden}
+                    </span>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  data-room-play-pin-reveal={pin.id}
+                  aria-label={revealLabel}
+                  title={revealLabel}
+                  onClick={() => onRevealPin(pin.id, !shown)}
+                  className={`${button} min-w-11 shrink-0 justify-center`}
+                >
+                  {shown ? (
+                    <EyeSlashIcon size={16} aria-hidden />
+                  ) : (
+                    <EyeIcon size={16} aria-hidden />
+                  )}
+                </button>
+              </div>
             );
           })}
+          <p className="text-wiki-muted text-xs">{t.room.pinsHint}</p>
         </Group>
       )}
     </section>
