@@ -1,5 +1,5 @@
 import { DiceFiveIcon } from "@/components/icons/dice-five";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import type { Floor } from "@/lib/dungeons/types";
 import { DungeonSettings, type DungeonInfo } from "./dungeon-settings";
 import { FloorSettings } from "./floor-settings";
@@ -46,11 +46,11 @@ export function EditExtras({
           onClick={() => onGenerating(true)}
           className="border-wiki-border bg-wiki-bg hover:bg-wiki-canvas rounded-wiki inline-flex items-center gap-1 self-start border px-2 py-1 text-sm"
         >
-          <DiceFiveIcon size={14} aria-hidden /> {es.dungeons.generate.open}
+          <DiceFiveIcon size={14} aria-hidden /> {esDungeons.generate.open}
         </button>
       )}
       <details open className="flex flex-col gap-3">
-        <summary className="cursor-pointer font-bold">{es.dungeons.floorSettings.title}</summary>
+        <summary className="cursor-pointer font-bold">{esDungeons.floorSettings.title}</summary>
         <FloorSettings
           worldSlug={worldSlug}
           dungeonId={dungeon.id}
@@ -60,7 +60,7 @@ export function EditExtras({
         />
       </details>
       <details className="flex flex-col gap-3">
-        <summary className="cursor-pointer font-bold">{es.dungeons.dungeonSettings.title}</summary>
+        <summary className="cursor-pointer font-bold">{esDungeons.dungeonSettings.title}</summary>
         <DungeonSettings worldSlug={worldSlug} dungeon={dungeon} />
       </details>
     </>

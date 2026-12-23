@@ -5,7 +5,7 @@ import { XIcon } from "@/components/icons/x";
 import { useEffect, useState } from "react";
 import type { CombatAbility } from "@/engines/combat/ability";
 import type { BasicAttackKind, Combatant, StatKey } from "@/engines/combat/types";
-import { es } from "@/i18n/es";
+import { esCombat } from "@/i18n/combat";
 import {
   addAbility,
   ATTACK_KINDS,
@@ -81,8 +81,8 @@ export function CombatantEditor({
   catalog?: CombatAbility[];
 }) {
   const [picked, setPicked] = useState("");
-  const t = es.combat.editor;
-  const labels = es.combat.log.statLabel;
+  const t = esCombat.editor;
+  const labels = esCombat.log.statLabel;
   const patch = (changes: Partial<Combatant>) => onChange({ ...combatant, ...changes });
   const setStat = (key: StatKey, text: string) =>
     onChange(pruneAttacks({ ...combatant, stats: { ...combatant.stats, [key]: text } }));
@@ -185,7 +185,7 @@ export function CombatantEditor({
                 </label>
                 {empty && (
                   <p className="text-wiki-muted text-xs">
-                    {es.combat.setup.noValueFor(labels[key])}
+                    {esCombat.setup.noValueFor(labels[key])}
                   </p>
                 )}
                 {error && (

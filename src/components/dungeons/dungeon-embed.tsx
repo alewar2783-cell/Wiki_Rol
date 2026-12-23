@@ -5,6 +5,7 @@ import { DoorIcon } from "@/components/icons/door";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import type { Floor, FloorContent } from "@/lib/dungeons/types";
 import { loadDungeonEmbed } from "@/server/actions/dungeons";
 import { DungeonGridView } from "./dungeon-grid";
@@ -35,7 +36,7 @@ export function DungeonEmbedView({
   if (state.status === "unavailable") {
     return (
       <p className="border-wiki-border text-wiki-muted rounded-wiki flex items-center gap-2 border border-dashed p-3 text-sm">
-        <DoorIcon size={14} aria-hidden="true" /> {es.dungeons.unavailable}
+        <DoorIcon size={14} aria-hidden="true" /> {esDungeons.unavailable}
       </p>
     );
   }
@@ -60,7 +61,7 @@ export function DungeonEmbedView({
         href={`/w/${worldSlug}/mazmorras/${dungeonId}`}
         className="border-wiki-border bg-wiki-panel text-wiki-link rounded-wiki flex items-center gap-1 self-start border px-2 py-1 text-sm hover:underline"
       >
-        <ArrowSquareOutIcon size={14} aria-hidden="true" /> {es.dungeons.openDungeon}
+        <ArrowSquareOutIcon size={14} aria-hidden="true" /> {esDungeons.openDungeon}
       </Link>
     </div>
   );

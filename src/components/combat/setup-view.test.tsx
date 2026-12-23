@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { validateFight } from "@/engines/combat/rolleandou/fight";
 import { EXAMPLE_ABILITIES } from "@/lib/combat/examples";
-import { es } from "@/i18n/es";
+import { esCombat } from "@/i18n/combat";
 import {
   addCombatants,
   type CombatantTemplate,
@@ -67,8 +67,8 @@ describe("SetupView", () => {
     const message = validateFight(flattenSetup(state));
     expect(message).not.toBeNull();
     expect(html).toContain(message);
-    expect(buttonOf(html, es.combat.setup.runSingle)).toContain(" disabled=");
-    expect(buttonOf(html, es.combat.setup.runStep)).toContain(" disabled=");
+    expect(buttonOf(html, esCombat.setup.runSingle)).toContain(" disabled=");
+    expect(buttonOf(html, esCombat.setup.runStep)).toContain(" disabled=");
   });
 
   it("con dos bandos con gente, los botones de correr están habilitados", () => {
@@ -76,7 +76,7 @@ describe("SetupView", () => {
     let state = addCombatants(base, base.sides[0]?.id ?? "", ogre, 1, newId);
     state = addCombatants(state, state.sides[1]?.id ?? "", ogre, 1, newId);
     const html = render(state);
-    expect(buttonOf(html, es.combat.setup.runSingle)).not.toContain(" disabled=");
+    expect(buttonOf(html, esCombat.setup.runSingle)).not.toContain(" disabled=");
   });
 
   it("muestra el contador, el selector agrupado y marca la stat sin valor", () => {
@@ -85,7 +85,7 @@ describe("SetupView", () => {
     expect(html).toContain("3 / 24");
     expect(html).toContain('<optgroup label="Modelos"');
     expect(html).toContain('<optgroup label="Partida 1"');
-    expect(html).toContain(es.combat.setup.noValueFor(es.combat.log.statLabel.precision));
+    expect(html).toContain(esCombat.setup.noValueFor(esCombat.log.statLabel.precision));
   });
 });
 
@@ -98,8 +98,8 @@ describe("SetupView avisos", () => {
     const blank = { ...state.sides[1]!.combatants[0]!, name: " " };
     state = { sides: [state.sides[0]!, { ...state.sides[1]!, combatants: [blank] }] };
     const html = render(state);
-    expect(html).toContain(es.combat.setup.blankName);
-    expect(buttonOf(html, es.combat.setup.runSingle)).toContain(" disabled=");
+    expect(html).toContain(esCombat.setup.blankName);
+    expect(buttonOf(html, esCombat.setup.runSingle)).toContain(" disabled=");
   });
 
   it("un combatiente con HP 0 muestra el aviso pero no bloquea", () => {
@@ -107,8 +107,8 @@ describe("SetupView avisos", () => {
     let state = addCombatants(base, base.sides[0]?.id ?? "", { ...ogre, hp: 0 }, 1, newId);
     state = addCombatants(state, state.sides[1]?.id ?? "", ogre, 1, newId);
     const html = render(state);
-    expect(html).toContain(es.combat.setup.startsDown);
-    expect(buttonOf(html, es.combat.setup.runSingle)).not.toContain(" disabled=");
+    expect(html).toContain(esCombat.setup.startsDown);
+    expect(buttonOf(html, esCombat.setup.runSingle)).not.toContain(" disabled=");
   });
 });
 
@@ -151,6 +151,6 @@ describe("SetupView: avisos y habilidades", () => {
       1,
       newId,
     );
-    expect(render(state)).toContain(es.combat.setup.abilitiesCount(1));
+    expect(render(state)).toContain(esCombat.setup.abilitiesCount(1));
   });
 });

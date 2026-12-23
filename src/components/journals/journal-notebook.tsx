@@ -1,18 +1,19 @@
 import { ArrowSquareOutIcon } from "@/components/icons/arrow-square-out";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { BlockEditor } from "@/components/editor/block-editor";
+import { BlockEditor } from "@/components/pages/lazy-tools";
 import { BlockView } from "@/components/editor/block-view";
 import { SectionDayFold } from "@/components/journals/day-fold";
 import { NewChapterForm } from "@/components/journals/day-tools";
 import {
   NewSectionForm,
+  Notebook,
   QuickNote,
   ShareSection,
   SharingBadge,
-  type CompanionOption,
-} from "@/components/journals/journal-forms";
-import { Notebook, type NotebookEntry } from "@/components/journals/notebook";
+} from "@/components/pages/lazy-blocks";
+import type { CompanionOption } from "@/components/journals/journal-forms";
+import type { NotebookEntry } from "@/components/journals/notebook";
 import type { NotebookWriter } from "@/components/journals/notebook-context";
 import { es } from "@/i18n/es";
 import { analyzeSection, nextChapterNumber, nextDayNumber } from "@/lib/journal-days";

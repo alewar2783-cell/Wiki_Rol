@@ -7,6 +7,7 @@ import { DungeonScreen } from "@/components/dungeons/dungeon-screen";
 import { FloorTabs } from "@/components/dungeons/floor-tabs";
 import { PlayerDungeonView } from "@/components/dungeons/player-dungeon-view";
 import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import type { PlayInfo } from "@/lib/dungeons/play-types";
 import { partyFloorOf } from "@/lib/dungeons/player-live";
 import { pageHref } from "@/lib/page-path";
@@ -22,7 +23,7 @@ import { getDungeon, getFloorContent } from "@/server/queries/dungeons";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext, type WorldContext } from "@/server/queries/worlds";
 
-export const metadata: Metadata = { title: `${es.dungeons.title} — ${es.app.name}` };
+export const metadata: Metadata = { title: `${esDungeons.title} — ${es.app.name}` };
 
 // Una mazmorra del mundo. El GM ve el editor; un jugador (o el GM en «Ver como…») ve la vista de jugador, que solo
 // muestra lo que el GM reveló a su partida (si no hay nada visible, o no existe, es una página que no existe).
@@ -107,7 +108,7 @@ async function DungeonContent({
             data-mention-id={dungeon.page.id}
             className="text-wiki-link text-sm hover:underline"
           >
-            {es.dungeons.pageLink(dungeon.page.title)}
+            {esDungeons.pageLink(dungeon.page.title)}
           </Link>
         )}
         {full && <FloorTabs floors={dungeon.floors} currentId={floor.id} />}

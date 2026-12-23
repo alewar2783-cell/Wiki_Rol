@@ -3,11 +3,11 @@
 import { useMemo, useRef, useState } from "react";
 import { TrashIcon } from "@/components/icons/trash";
 import { UploadSimpleIcon } from "@/components/icons/upload-simple";
-import { es } from "@/i18n/es";
+import { esRoulette } from "@/i18n/roulette";
 import { type GameSkill, RANKS, type RouletteState } from "@/lib/roulette";
 import { SkillRow } from "./skill-row";
 
-const t = es.roulette;
+const t = esRoulette;
 const LIMIT = 120; // filas a la vez: con cientos, el celular se arrastra
 
 const field =

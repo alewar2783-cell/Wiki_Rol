@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { es } from "@/i18n/es";
+import { esLiveCombat } from "@/i18n/live-combat";
 import type { PlayerInput } from "@/lib/live-combat/inputs";
 import { getRealtimeClient } from "@/lib/supabase-browser";
 import { fetchPlayerCombat, sendCombatInput } from "@/server/actions/live-combat";
@@ -44,7 +44,7 @@ export function usePlayerCombat({
       const sent = await sendCombatInput({ worldSlug, input }).catch(() => null);
       setSending(false);
       if (!sent?.ok) {
-        setError(sent?.error ?? es.liveCombat.errors.send);
+        setError(sent?.error ?? esLiveCombat.errors.send);
         return false;
       }
       await reload();

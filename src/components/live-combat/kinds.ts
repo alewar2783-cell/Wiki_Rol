@@ -8,7 +8,7 @@ import { SwordIcon } from "@/components/icons/sword";
 import { ArrowsLeftRightIcon } from "@/components/icons/arrows-left-right";
 import { WindIcon } from "@/components/icons/wind";
 import { ATTACK_STATS, type BasicAttackKind, type Defense } from "@/engines/combat/types";
-import { es } from "@/i18n/es";
+import { esLiveCombat } from "@/i18n/live-combat";
 
 export const ATTACK_ICONS: Record<BasicAttackKind, IconComponent> = {
   melee: SwordIcon,
@@ -23,4 +23,4 @@ export const DEFENSE_ICONS: Record<Defense, IconComponent> = {
   counter: ShieldChevronIcon,
 };
 export const speedLabel = (kind: BasicAttackKind) =>
-  ATTACK_STATS[kind].speed === "precision" ? es.liveCombat.precision : es.liveCombat.speed;
+  ATTACK_STATS[kind].speed === "precision" ? esLiveCombat.precision : esLiveCombat.speed;

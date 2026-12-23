@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import type { PlayerDungeon, PlayerRoom } from "@/lib/dungeons/player-types";
 import { PlayerPanelView } from "./player-panel";
 
@@ -43,7 +43,7 @@ describe("PlayerPanelView", () => {
     expect(html.indexOf("Sala a")).toBeGreaterThan(-1);
     expect(html.indexOf("Sala a")).toBeLessThan(html.indexOf("Sala b"));
     expect(html.indexOf("Sala b")).toBeLessThan(html.indexOf("Sala c"));
-    expect(html).toContain(es.dungeons.player.panelTitle);
+    expect(html).toContain(esDungeons.player.panelTitle);
   });
 
   it("la sala del grupo va primero y marcada", () => {
@@ -51,14 +51,14 @@ describe("PlayerPanelView", () => {
     expect(html.indexOf("Sala b")).toBeLessThan(html.indexOf("Sala a"));
     expect(html).toContain('data-panel-party="b"');
     expect(html).not.toContain('data-panel-party="a"');
-    expect(html).toContain(es.dungeons.player.partyHere);
+    expect(html).toContain(esDungeons.player.partyHere);
   });
 
   it("el texto para leer en voz alta va como texto (escapado) y respeta los saltos de línea", () => {
     const html = render(
       base({ rooms: [room("a", 0, 0, { readAloud: 'Una <b>voz</b>\nresuena & "algo"' })] }),
     );
-    expect(html).toContain(es.dungeons.player.readAloud);
+    expect(html).toContain(esDungeons.player.readAloud);
     expect(html).toContain("whitespace-pre-wrap");
     expect(html).not.toContain("<b>");
     expect(html).toContain("&lt;b&gt;voz&lt;/b&gt;");
@@ -66,22 +66,22 @@ describe("PlayerPanelView", () => {
   });
 
   it("una sala sin texto lo dice, sin inventar nada", () => {
-    expect(render(base())).toContain(es.dungeons.player.noReadAloud);
+    expect(render(base())).toContain(esDungeons.player.noReadAloud);
   });
 
   it("un nombre de sala vacío usa el nombre por defecto y los nombres se escapan", () => {
     const html = render(
       base({ rooms: [room("a", 0, 0, { name: "" }), room("b", 3, 0, { name: "<i>x</i>" })] }),
     );
-    expect(html).toContain(es.dungeons.defaultRoomName);
+    expect(html).toContain(esDungeons.defaultRoomName);
     expect(html).not.toContain("<i>");
     expect(html).toContain("&lt;i&gt;");
   });
 
   it("muestra el tipo y la luz de la sala", () => {
     const html = render(base({ rooms: [room("a", 0, 0, { roomType: "boss", light: "dim" })] }));
-    expect(html).toContain(es.dungeons.roomTypes.boss);
-    expect(html).toContain(es.dungeons.lights.dim);
+    expect(html).toContain(esDungeons.roomTypes.boss);
+    expect(html).toContain(esDungeons.lights.dim);
   });
 
   it("los pines visibles de cada sala; los resueltos, tachados", () => {
@@ -94,10 +94,10 @@ describe("PlayerPanelView", () => {
       }),
     );
     expect(html).toContain("Cofre");
-    expect(html).toContain(es.dungeons.player.quantity(3));
-    expect(html).toContain(es.dungeons.pinKinds.enemy);
+    expect(html).toContain(esDungeons.player.quantity(3));
+    expect(html).toContain(esDungeons.pinKinds.enemy);
     expect(html).toContain("line-through");
-    expect(html).toContain(es.dungeons.player.resolved);
+    expect(html).toContain(esDungeons.player.resolved);
     expect(html.match(/line-through/g)).toHaveLength(1);
   });
 
@@ -137,14 +137,14 @@ describe("PlayerPanelView", () => {
         ],
       }),
     );
-    expect(html).toContain(es.dungeons.player.loosePins);
+    expect(html).toContain(esDungeons.player.loosePins);
     expect(html).toContain("Suelto");
-    expect(render(base())).not.toContain(es.dungeons.player.loosePins);
+    expect(render(base())).not.toContain(esDungeons.player.loosePins);
   });
 
   it("sin salas reveladas dice que todavía no se reveló nada", () => {
     const html = render(base({ rooms: [], visible: "0".repeat(24) }));
-    expect(html).toContain(es.dungeons.player.nothingYet);
+    expect(html).toContain(esDungeons.player.nothingYet);
   });
 
   it("una sala sin casillas visibles no se lista (ni su texto)", () => {

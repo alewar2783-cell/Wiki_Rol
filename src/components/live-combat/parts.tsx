@@ -15,7 +15,8 @@ import { MinusIcon } from "@/components/icons/minus";
 import { PlusIcon } from "@/components/icons/plus";
 import type { IconComponent } from "@/components/icons/icon";
 import { IconButton } from "@/components/shell/ui";
-import { es } from "@/i18n/es";
+import { esBestiary } from "@/i18n/bestiary";
+import { esLiveCombat } from "@/i18n/live-combat";
 
 // Las piezas chicas del combate en vivo. En celular todo lo que se toca mide 44 px.
 
@@ -120,7 +121,7 @@ export function Count({
   onStep: (step: 1 | -1) => void;
   max?: number;
 }) {
-  const t = es.bestiary.result;
+  const t = esBestiary.result;
   return (
     <div
       role="group"
@@ -196,7 +197,7 @@ export function DiceBox({
       <span className="text-wiki-soft mb-1 flex justify-between gap-1 text-xs font-semibold">
         {label}
         <small className="text-wiki-muted truncate font-normal">
-          {notation || es.liveCombat.noDice}
+          {notation || esLiveCombat.noDice}
         </small>
       </span>
       {children ??

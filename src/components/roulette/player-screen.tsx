@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState } from "react";
-import { es } from "@/i18n/es";
+import { esRoulette } from "@/i18n/roulette";
 import {
   maskedOutcome,
   openOutcome,
@@ -17,7 +17,7 @@ import { SkillCard } from "./skill-card";
 import { SkillRow } from "./skill-row";
 import { useLiveRow } from "./use-live-row";
 
-const t = es.roulette;
+const t = esRoulette;
 
 type Result = Extract<PlayerView, { state: "result" }>;
 

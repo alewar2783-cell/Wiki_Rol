@@ -8,7 +8,7 @@ import {
   type StatKey,
 } from "@/engines/combat/types";
 import { parseFormula } from "@/engines/formula/parse";
-import { es } from "@/i18n/es";
+import { esCombat } from "@/i18n/combat";
 
 // El armado de la pelea: los bandos y quién va en cada uno. Todo son funciones puras sobre el estado.
 
@@ -208,7 +208,7 @@ export function startsDown(c: Combatant): boolean {
 /** Un combatiente con el nombre vacío o en blanco no deja correr la pelea; null si todos tienen nombre. */
 export function blankNameProblem(state: SetupState): string | null {
   const blank = state.sides.some((side) => side.combatants.some((c) => c.name.trim() === ""));
-  return blank ? es.combat.setup.blankName : null;
+  return blank ? esCombat.setup.blankName : null;
 }
 
 /** Prende o apaga una habilidad del combatiente (solo la copia del armado). */

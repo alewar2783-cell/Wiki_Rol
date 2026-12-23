@@ -6,7 +6,8 @@ import { EditorContent, useEditor } from "@tiptap/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { es } from "@/i18n/es";
-import { docOf, richTextExtensions } from "@/lib/blocks/rich-text";
+import { docOf } from "@/lib/blocks/plain-text";
+import { richTextExtensions } from "@/lib/blocks/rich-text";
 import {
   mentionAlias,
   mentionItems,

@@ -3,14 +3,14 @@ import { EyeIcon } from "@/components/icons/eye";
 import { EyeSlashIcon } from "@/components/icons/eye-slash";
 import { TrashIcon } from "@/components/icons/trash";
 import type { ReactNode } from "react";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import type { PaintInput } from "@/lib/dungeons/fog";
 
 // La fila del pincel de niebla (herramienta «Pincel» de «Dirigir»), sin estado (se prueba con
 // renderToStaticMarkup): Mostrar/Tapar, tamaño 1·2·3, Pincel/Rectángulo, Deshacer y Borrar pincel, y una
 // leyenda de una línea de lo que se ve en el plano. Quien la usa decide qué hace cada botón.
 
-const t = es.dungeons.play.paint;
+const t = esDungeons.play.paint;
 
 export type PaintMode = PaintInput["mode"];
 export type PaintShape = PaintInput["shape"];

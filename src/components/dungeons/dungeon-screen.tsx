@@ -1,7 +1,7 @@
 "use client";
 
 import { type PointerEvent, useEffect, useRef, useState } from "react";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import { canPlace, type Tool } from "@/lib/dungeons/editor";
 import type { PinFields } from "@/lib/dungeons/pin-draft";
 import type { PlayInfo } from "@/lib/dungeons/play-types";
@@ -133,7 +133,7 @@ export function DungeonScreen({
     onCreate: (rect, roomType) => void create(rect, roomType),
     onChangeRect: (roomId, rect) => void changeRect(roomId, rect),
     onErase: (roomId) => void erase(roomId),
-    onReject: () => setError(es.dungeons.errors.overlap),
+    onReject: () => setError(esDungeons.errors.overlap),
   });
 
   const direct = useDirectMode({
@@ -192,7 +192,7 @@ export function DungeonScreen({
     // confirmación
     if (
       roomHasAnything(room, pins) &&
-      !window.confirm(es.dungeons.confirmDeleteRoom(room.name || es.dungeons.defaultRoomName, pins))
+      !window.confirm(esDungeons.confirmDeleteRoom(room.name || esDungeons.defaultRoomName, pins))
     ) {
       return;
     }
@@ -350,7 +350,7 @@ export function DungeonScreen({
         lead={
           <>
             <ZoomBar cell={cell} onZoom={zoom} />
-            {!withAside && <p className="text-wiki-muted text-xs">{es.dungeons.sheet.none}</p>}
+            {!withAside && <p className="text-wiki-muted text-xs">{esDungeons.sheet.none}</p>}
           </>
         }
         directTools={
@@ -426,7 +426,7 @@ export function DungeonScreen({
               />
             </div>
             {content.rooms.length === 0 && (
-              <p className="text-wiki-muted mt-2 text-center text-sm">{es.dungeons.noRooms}</p>
+              <p className="text-wiki-muted mt-2 text-center text-sm">{esDungeons.noRooms}</p>
             )}
           </div>
         </div>

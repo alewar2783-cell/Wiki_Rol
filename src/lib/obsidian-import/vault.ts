@@ -1,5 +1,5 @@
 import { generateKeyBetween } from "fractional-indexing";
-import { es } from "@/i18n/es";
+import { esNotionImport } from "@/i18n/notion-import";
 import { type AbilityDraft, abilitiesFromMarkdown } from "@/lib/import-tree/abilities";
 import { flattenFolders } from "@/lib/import-tree/flatten";
 import { normalizePath } from "@/lib/notion-import/names";
@@ -541,7 +541,7 @@ function missingNoticeBlock(count: number, href: string): BlockDraft {
 
 /** El contenido del aviso (un párrafo con el enlace «Traerlas»); también lo usa la pantalla al actualizarlo. */
 export function noticeContent(count: number, href: string): Record<string, unknown> {
-  const t = es.notionImport.obsidian;
+  const t = esNotionImport.obsidian;
   return {
     rich: {
       type: "doc",

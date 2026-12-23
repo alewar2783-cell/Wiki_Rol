@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import type { VariableResult } from "@/engines/formula/variables";
 import type { SheetField, SheetView } from "@/lib/sheets/variables";
-import { es } from "@/i18n/es";
+import { esCombat } from "@/i18n/combat";
 import { combatAbilities, combatantFromSheet } from "./from-sheet";
 import { ROLLEANDOU_DEFAULT_MAP } from "./stat-map";
 
@@ -207,13 +207,13 @@ describe("combatAbilities", () => {
       "mana",
     );
     expect(abilities[0]?.manaCost).toBe(3);
-    expect(warnings).toEqual([es.combat.warnings.otherCosts("Batido")]);
+    expect(warnings).toEqual([esCombat.warnings.otherCosts("Batido")]);
   });
 
   test("un combat inválido se ignora con un aviso", () => {
     const { abilities, warnings } = combatAbilities([entry({ combat: { type: "magia" } })], "mana");
     expect(abilities).toEqual([]);
-    expect(warnings).toEqual([es.combat.warnings.invalidCombat("Batido")]);
+    expect(warnings).toEqual([esCombat.warnings.invalidCombat("Batido")]);
   });
 
   test("sin combat (null o ausente) no es una habilidad de combate y no avisa", () => {

@@ -17,7 +17,7 @@ import { SquareIcon } from "@/components/icons/square";
 import { TrashIcon } from "@/components/icons/trash";
 import { XIcon } from "@/components/icons/x";
 import { MenuSeparator } from "@/components/shell/ui";
-import { es } from "@/i18n/es";
+import { esLiveCombat } from "@/i18n/live-combat";
 import { coverWith, evaluate } from "@/lib/live-combat/attack";
 import {
   activeEffects,
@@ -41,7 +41,7 @@ import type { Fight, Fighter } from "@/lib/live-combat/types";
 import { Count, digits, list, MenuRow, whole } from "./parts";
 import type { Commit } from "./use-live-combat";
 
-const { menu: t, did, count, states } = es.liveCombat;
+const { menu: t, did, count, states } = esLiveCombat;
 
 type Props = { fight: Fight; commit: Commit; onClose: () => void };
 
@@ -331,7 +331,7 @@ export function EffectMenu({
   return (
     <>
       <p className="px-2.5 pt-1.5 pb-1">
-        <b>{es.liveCombat.desk.effectOf(effect.name, nameOf(fight, c))}</b>
+        <b>{esLiveCombat.desk.effectOf(effect.name, nameOf(fight, c))}</b>
         {causes.length > 0 && (
           <span className="text-wiki-muted block text-sm">
             {t.caused(list(causes.map((one) => one.name)))}
@@ -374,7 +374,7 @@ export function CoverMenu({ fight, commit, onClose }: Props) {
   return (
     <>
       <p className="text-wiki-muted px-2.5 pt-1.5 pb-1 text-sm">
-        {es.liveCombat.desk.coverHint(a.speed)}
+        {esLiveCombat.desk.coverHint(a.speed)}
       </p>
       {coverers(fight).map((c) => (
         <MenuRow

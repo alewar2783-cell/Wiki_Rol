@@ -3,7 +3,7 @@
 import { DiceFiveIcon } from "@/components/icons/dice-five";
 import { XIcon } from "@/components/icons/x";
 import { useState } from "react";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import {
   MAX_GENERATE_ROOMS,
   MAX_GENERATE_SEED,
@@ -12,7 +12,7 @@ import {
 } from "@/lib/dungeons/generate-input";
 import { generateFloorContent } from "@/server/actions/dungeons";
 
-const t = es.dungeons.generate;
+const t = esDungeons.generate;
 
 const DEFAULT_ROOMS = 8;
 const SEED_ID = "generate-seed";
@@ -189,7 +189,7 @@ export function GenerateDialog({ worldSlug, floorId, floorIsEmpty, onClose, onGe
     const parsed = parseGenerateInput(roomCount, seed);
     if (!parsed.ok) {
       setResult(null);
-      setError(es.dungeons.errors.invalid);
+      setError(esDungeons.errors.invalid);
       return;
     }
     const { roomCount: requested, seed: usedSeed } = parsed;
@@ -211,7 +211,7 @@ export function GenerateDialog({ worldSlug, floorId, floorIsEmpty, onClose, onGe
       }
     } catch {
       setResult(null);
-      setError(es.dungeons.errors.failed);
+      setError(esDungeons.errors.failed);
     } finally {
       setPending(false);
     }

@@ -1,10 +1,10 @@
 import { EyeIcon } from "@/components/icons/eye";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 
 // «Revelar tocando salas»: el atajo de un toque por sala. Va plegado al final del panel y pide confirmación al
 // activarlo, porque con él un toque de más muestra una sala a los jugadores.
 
-const t = es.dungeons.play.tapReveal;
+const t = esDungeons.play.tapReveal;
 
 export function TapRevealView({ active, onToggle }: { active: boolean; onToggle: () => void }) {
   return (

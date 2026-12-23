@@ -5,9 +5,14 @@ import type { ReactNode } from "react";
 import { AudioBlockPlayer } from "@/components/audio/audio-block-player";
 import { CodeView } from "@/components/editor/code-block";
 import { TableView } from "@/components/editor/table-view";
-import { CollectionEmbed } from "@/components/collections/collection-embed";
-import { DungeonEmbed } from "@/components/dungeons/dungeon-embed";
-import { MapEmbed } from "@/components/maps/map-embed";
+import {
+  CollectionEmbed,
+  DungeonEmbed,
+  MapEmbed,
+  UsableCounter,
+  UsableProgress,
+  UsableStatusList,
+} from "@/components/pages/lazy-blocks";
 import { AskAboutButton } from "@/components/requests/ask-about-button";
 import {
   CounterBlock,
@@ -15,14 +20,10 @@ import {
   ProgressBlock,
   StatusListBlock,
 } from "@/components/sheet/sheet-blocks";
-import {
-  UsableCounter,
-  UsableProgress,
-  UsableStatusList,
-} from "@/components/sheet/usable-sheet-blocks";
 import type { VariableResult } from "@/engines/formula/variables";
 import { es } from "@/i18n/es";
-import { docOf, plainText, richTextExtensions } from "@/lib/blocks/rich-text";
+import { docOf, plainText } from "@/lib/blocks/plain-text";
+import { richTextExtensions } from "@/lib/blocks/rich-text";
 import { tableOf } from "@/lib/blocks/table";
 import {
   blockRowSpacing,

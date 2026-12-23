@@ -5,7 +5,7 @@ import { useState, useSyncExternalStore } from "react";
 import { CaretRightIcon } from "@/components/icons/caret-right";
 import { ChatTeardropTextIcon } from "@/components/icons/chat-teardrop-text";
 import { FilePlusIcon } from "@/components/icons/file-plus";
-import { CreatePageForm } from "@/components/pages/create-page-form";
+import { CreatePageForm } from "@/components/pages/lazy-tools";
 import { HandIcon } from "@/components/icons/hand";
 import { es } from "@/i18n/es";
 import type { AttentionItem } from "@/lib/panels/attention";

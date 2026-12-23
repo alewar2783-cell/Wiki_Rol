@@ -4,7 +4,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { ArrowUUpLeftIcon } from "@/components/icons/arrow-u-up-left";
 import { FlameIcon } from "@/components/icons/flame";
 import { PercentIcon } from "@/components/icons/percent";
-import { es } from "@/i18n/es";
+import { esRoulette } from "@/i18n/roulette";
 import {
   DEFAULT_ODDS,
   type DeskAction,
@@ -36,7 +36,7 @@ import { SkillRow } from "./skill-row";
 import { PityMeter, PoolSummary } from "./status-panels";
 import { useLiveRow } from "./use-live-row";
 
-const t = es.roulette;
+const t = esRoulette;
 const TABS = ["draw", "given", "catalog"] as const;
 const heading = "text-sm font-bold";
 const segment =

@@ -2,9 +2,9 @@ import { EyeIcon } from "@/components/icons/eye";
 import { FilmSlateIcon } from "@/components/icons/film-slate";
 import { PencilSimpleIcon } from "@/components/icons/pencil-simple";
 import { capsuleButton, GmCapsule } from "@/components/shell/gm-capsule";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 
-const t = es.dungeons;
+const t = esDungeons;
 
 /** La cápsula de la mazmorra: mirar, editar el plano o dirigir la partida. Editar y Dirigir son excluyentes. */
 export function ModeCapsule({

@@ -7,6 +7,7 @@ import { EraserIcon } from "@/components/icons/eraser";
 import { PlusIcon } from "@/components/icons/plus";
 import { PuzzlePieceIcon } from "@/components/icons/puzzle-piece";
 import { es } from "@/i18n/es";
+import { esBestiary } from "@/i18n/bestiary";
 import { byId, gearChanges, gearName } from "@/lib/bestiary/calc";
 import { hasGear, isTouched, toggleAbility, toggleGear, toggleMod } from "@/lib/bestiary/recipe";
 import type { Change, Library, Piece } from "@/lib/bestiary/types";
@@ -17,7 +18,7 @@ import { SearchBox } from "./search-box";
 import { useBestiary } from "./store";
 import { Chip, PlusChip, quietChipClass } from "./ui";
 
-const t = es.bestiary;
+const t = esBestiary;
 const MANY_MODS = 8;
 const MANY_ABILITIES = 6;
 

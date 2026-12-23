@@ -97,7 +97,7 @@ Lo primero es lo que moleste en la primera sesión real. Después, en este orden
 
 ### Rendimiento y deuda técnica
 
-- **Una página de 200 bloques tarda ~6,5 s en 4G simulada** (meta NFR-02: 2 s). El cuello pasó al navegador: hidratar los bloques. Medición en la [guía F12e](guias/F12e-rendimiento.md).
+- **Una página de 200 bloques, en un mundo de 10 000, muestra el texto en 2,5 s y termina en unos 5 s con la red frenada** (metas de la T8: 2 y 4; antes de la T8, 15 y 27). Qué queda por hacer, en la [guía F12e](guias/F12e-rendimiento.md).
 - **`inventory.spec.ts:193` tuvo un primer fallo sin causa probada** (Ana no ve en 20 s el límite que sube el GM; no se reproduce en local). Su reintento ya no arrastra escudos del primer intento.
 - Búsqueda abierta de ~405 ms a menos de 300 ms (opcional; la base responde en ~65 ms).
 - Unas **80** lecturas de `src/server` con la forma `const { data } = await …` siguen sin mirar el error (87 en la auditoría; con el mismo criterio de conteo, 133 → 126 líneas). Ya pasan por `readOrThrow` (`src/server/read.ts`: registra código, ruta y causa y lanza un error con código para `error.tsx`) las de mundo, árbol, página con bloques, ficha y diario; el resto se pasa de a poco con esa misma función. Falta además guardar el registro más de una hora (Vercel gratis lo borra): ver las opciones en el informe del PR de errores.

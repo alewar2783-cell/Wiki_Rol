@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import type { PlayerDungeon, PlayerRoom } from "@/lib/dungeons/player-types";
 import { PlayerGridView } from "./player-grid";
 
@@ -79,7 +79,7 @@ describe("PlayerGridView: qué se dibuja", () => {
 
   it("un nombre vacío usa el nombre por defecto", () => {
     expect(render(base({ rooms: [room("r1", 0, 0, 3, 2, { name: "" })] }))).toContain(
-      `>${es.dungeons.defaultRoomName}<`,
+      `>${esDungeons.defaultRoomName}<`,
     );
   });
 
@@ -302,6 +302,6 @@ describe("PlayerGridView: pines y puertas", () => {
 
 describe("PlayerGridView: accesibilidad", () => {
   it("el plano lleva una etiqueta con el nombre de la mazmorra y del piso", () => {
-    expect(render(base())).toContain(es.dungeons.player.planLabel("Cripta", "Piso 1"));
+    expect(render(base())).toContain(esDungeons.player.planLabel("Cripta", "Piso 1"));
   });
 });

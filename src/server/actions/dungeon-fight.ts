@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import { toCombatant } from "@/lib/bestiary/combatant";
 import { toLibrary } from "@/lib/bestiary/schema";
 import type { Library, Saved } from "@/lib/bestiary/types";
@@ -14,7 +14,7 @@ import { getWorldContext, type WorldContext } from "@/server/queries/worlds";
 // De la mazmorra al Bestiario y al Simulador. Solo el GM, y nunca en «Ver como…».
 
 type Failure = { ok: false; error: string };
-const errors = es.dungeons.errors;
+const errors = esDungeons.errors;
 const failure = (error: string): Failure => ({ ok: false, error });
 const slug = z.string().min(1).max(100);
 

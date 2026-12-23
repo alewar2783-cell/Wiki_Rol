@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MAX_COMBATANTS, MAX_SIDES } from "@/engines/combat/rolleandou/fight";
-import { es } from "@/i18n/es";
+import { esCombat } from "@/i18n/combat";
 import {
   addAbility,
   addCombatants,
@@ -182,7 +182,7 @@ describe("avisos del armado", () => {
       const first = ok.sides[0]?.combatants[0];
       if (!first) throw new Error("falta el combatiente");
       expect(blankNameProblem(updateCombatant(ok, { ...first, name }))).toBe(
-        es.combat.setup.blankName,
+        esCombat.setup.blankName,
       );
     }
   });

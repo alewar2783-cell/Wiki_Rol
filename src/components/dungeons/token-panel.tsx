@@ -1,7 +1,7 @@
 import { UserMinusIcon } from "@/components/icons/user-minus";
 import { UserPlusIcon } from "@/components/icons/user-plus";
 import { UsersThreeIcon } from "@/components/icons/users-three";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import { isNewTokenId } from "@/lib/dungeons/play-view";
 import type { PlayerRow } from "@/lib/dungeons/token-view";
 
@@ -9,7 +9,7 @@ import type { PlayerRow } from "@/lib/dungeons/token-view";
 // partida con el color de su ficha, dónde está («en el plano», «en el piso X» o «sin ficha») y sus botones
 // Poner / Quitar, más «Poner a todos» y el interruptor «Revelar al entrar». El nombre es siempre texto.
 
-const t = es.dungeons.play.players;
+const t = esDungeons.play.players;
 
 const button =
   "border-wiki-border bg-wiki-bg hover:bg-wiki-canvas rounded-wiki inline-flex items-center gap-1 border px-2 py-1 text-sm disabled:opacity-40";
@@ -183,7 +183,7 @@ export function TokenPanelView({
             checked={revealOnEnter}
             onChange={(event) => onRevealOnEnter(event.target.checked)}
           />
-          {es.dungeons.play.revealOnEnter}
+          {esDungeons.play.revealOnEnter}
         </span>
         <span className="text-wiki-muted text-xs">{t.revealHint}</span>
       </label>

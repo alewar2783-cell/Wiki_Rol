@@ -19,12 +19,12 @@ import {
   type RankTable,
   type TableId,
 } from "@/lib/roulette";
-import { es } from "@/i18n/es";
+import { esRoulette } from "@/i18n/roulette";
 import { RankBadge } from "./rank-badge";
 import { Sheet } from "./sheet";
 import { SMALL_BUTTON } from "./skill-row";
 
-const words = es.roulette;
+const words = esRoulette;
 
 type Props = {
   odds: OddsConfig;

@@ -14,7 +14,7 @@ import {
   type Defense,
   type StatKey,
 } from "@/engines/combat/types";
-import { es } from "@/i18n/es";
+import { esLiveCombat } from "@/i18n/live-combat";
 import {
   activeEffects,
   alreadyPaid,
@@ -37,7 +37,7 @@ import type { Attack, Fight, Fighter, FollowUp, Proposal, TieChoice } from "./ty
 // El ataque guiado: tiradas, defensa y cuenta. Las reglas son las del Simulador (engines/combat/rolleandou/defenses).
 // Nada cambia la vida de nadie hasta `applyAttack`, que es el «Aplicar» del GM.
 
-const t = es.liveCombat;
+const t = esLiveCombat;
 const n = (value: number) => String(Math.round(value * 100) / 100).replace(".", ",");
 
 export const reactionOf = (c: Fighter) => 2 * maxOf(c, "v");

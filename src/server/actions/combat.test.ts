@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { es } from "@/i18n/es";
+import { esCombat } from "@/i18n/combat";
 import { defaultEffectRecipe } from "@/lib/sheets/effects-recipe";
 import { ROLLEANDOU_DEFAULT_MAP } from "@/lib/combat/stat-map";
 import { EXAMPLE_ABILITIES } from "@/lib/combat/examples";
@@ -136,7 +137,7 @@ describe("loadCombatant", () => {
   test("un jugador recibe un error y no se lee ninguna ficha", async () => {
     mocks.getWorldContext.mockResolvedValue({ id: "w1", myRole: "player" });
     const result = await loadCombatant({ worldSlug, sheetId });
-    expect(result).toEqual({ ok: false, error: es.combat.errors.onlyGm });
+    expect(result).toEqual({ ok: false, error: esCombat.errors.onlyGm });
     expect(mocks.getSheet).not.toHaveBeenCalled();
   });
 
@@ -146,20 +147,20 @@ describe("loadCombatant", () => {
       statMap: ROLLEANDOU_DEFAULT_MAP,
     });
     const result = await loadCombatant({ worldSlug, sheetId });
-    expect(result).toEqual({ ok: false, error: es.combat.errors.notEnabled });
+    expect(result).toEqual({ ok: false, error: esCombat.errors.notEnabled });
     expect(mocks.getSheet).not.toHaveBeenCalled();
   });
 
   test("una ficha de otro mundo es un error", async () => {
     mocks.getSheet.mockResolvedValue(sheet("otro-mundo"));
     const result = await loadCombatant({ worldSlug, sheetId });
-    expect(result).toEqual({ ok: false, error: es.combat.errors.noSheet });
+    expect(result).toEqual({ ok: false, error: esCombat.errors.noSheet });
   });
 
   test("una ficha que no existe es un error", async () => {
     mocks.getSheet.mockResolvedValue(null);
     const result = await loadCombatant({ worldSlug, sheetId });
-    expect(result).toEqual({ ok: false, error: es.combat.errors.noSheet });
+    expect(result).toEqual({ ok: false, error: esCombat.errors.noSheet });
   });
 
   test("un id que no es uuid se rechaza", async () => {
@@ -265,8 +266,8 @@ describe("loadCombatant: habilidades", () => {
       { id: "a1", name: "Batido", manaCost: 15, usesLeft: 2, enabled: true, combat: buff },
     ]);
     expect(result.warnings).toEqual([
-      es.combat.warnings.otherCosts("Batido"),
-      es.combat.warnings.invalidCombat("Rota"),
+      esCombat.warnings.otherCosts("Batido"),
+      esCombat.warnings.invalidCombat("Rota"),
     ]);
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
@@ -402,7 +403,7 @@ describe("addExampleAbilities", () => {
     mocks.getWorldContext.mockResolvedValue({ id: "w1", myRole: "player" });
     expect(await addExampleAbilities({ worldSlug })).toEqual({
       ok: false,
-      error: es.combat.errors.onlyGm,
+      error: esCombat.errors.onlyGm,
     });
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
@@ -423,7 +424,7 @@ describe("addExampleAbilities", () => {
     });
     expect(await addExampleAbilities({ worldSlug })).toEqual({
       ok: false,
-      error: es.combat.errors.notEnabled,
+      error: esCombat.errors.notEnabled,
     });
     expect(mocks.rpc).not.toHaveBeenCalled();
   });

@@ -5,7 +5,7 @@ import { PlusIcon } from "@/components/icons/plus";
 import { StarIcon } from "@/components/icons/star";
 import { StarFillIcon } from "@/components/icons/star-fill";
 import { XIcon } from "@/components/icons/x";
-import { es } from "@/i18n/es";
+import { esBestiary } from "@/i18n/bestiary";
 import { byId } from "@/lib/bestiary/calc";
 import { type Difficulty, DIFFICULTIES } from "@/lib/bestiary/difficulty";
 import {
@@ -24,7 +24,7 @@ import { SearchBox } from "./search-box";
 import { useBestiary } from "./store";
 import { Chip, DifficultyTag } from "./ui";
 
-const t = es.bestiary;
+const t = esBestiary;
 
 export const cardClass =
   "border-wiki-glass-line bg-wiki-control focus-within:border-(--wiki-focus) hover:border-(--wiki-focus) relative flex min-w-0 flex-col rounded-wiki-panel border";

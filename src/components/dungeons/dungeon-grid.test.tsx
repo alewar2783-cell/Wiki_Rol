@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import type { Door, Floor, FloorContent, Pin, Room } from "@/lib/dungeons/types";
 import { DungeonGridView, groupPinsByRoom } from "./dungeon-grid";
 
@@ -95,7 +95,7 @@ describe("DungeonGridView", () => {
   });
 
   it("un nombre vacío usa el nombre por defecto", () => {
-    expect(render({ rooms: [room({ name: "" })] })).toContain(es.dungeons.defaultRoomName);
+    expect(render({ rooms: [room({ name: "" })] })).toContain(esDungeons.defaultRoomName);
   });
 
   it("una puerta secreta lleva stroke-dasharray; una normal no", () => {

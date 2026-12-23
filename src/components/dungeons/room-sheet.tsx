@@ -2,7 +2,7 @@ import { PencilSimpleIcon } from "@/components/icons/pencil-simple";
 import { PlusIcon } from "@/components/icons/plus";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import { summarizePins } from "@/lib/dungeons/geometry";
 import { canRollTrap } from "@/lib/dungeons/trap";
 import { PIN_KINDS, type Pin, type PinKind, type Room } from "@/lib/dungeons/types";
@@ -12,7 +12,7 @@ import { PIN_KIND_ICONS } from "./pin-icons";
 // La ficha de una sala (solo lectura): campos fijos, texto para leer en voz alta, descripción, notas del GM y
 // los pines por tipo. Todo el texto del GM sale como texto de React (nunca como HTML).
 
-const t = es.dungeons;
+const t = esDungeons;
 
 type Props = { room: Room; pins: Pin[]; worldSlug: string };
 

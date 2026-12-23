@@ -35,6 +35,7 @@ import { TemplatesScreen } from "@/components/sheet-templates/templates-screen";
 import { Campaigns } from "@/components/worlds/campaigns-section";
 import { type SettingsGroup, SettingsPopup } from "@/components/panels/settings-popup";
 import { es } from "@/i18n/es";
+import { esCombat } from "@/i18n/combat";
 import { sheetPath } from "@/lib/sheet-path";
 import { getWorldEffectRecipe } from "@/server/queries/effects";
 import {
@@ -310,7 +311,7 @@ async function SettingsContent({
             />
           ) : (
             <p role="alert" className="text-wiki-danger text-sm">
-              {es.combat.settings.loadError}
+              {esCombat.settings.loadError}
             </p>
           )}
           <EditRow

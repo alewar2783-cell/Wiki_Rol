@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Combatant } from "@/engines/combat/types";
-import { es } from "@/i18n/es";
+import { esCombat } from "@/i18n/combat";
 import { RUN_OPTIONS, runComparison, type Tally } from "@/lib/combat/compare";
 import type { SavedFight } from "@/lib/combat/saved-fights";
 import { CompareResults } from "./compare-results";
@@ -32,7 +32,7 @@ export function parseSeed(text: string): number | null {
 
 /** Correr muchas veces dos variantes, A y B, y comparar. No toca la base. */
 export function CompareView({ saved, current, fromSaved }: CompareViewProps) {
-  const t = es.combat.compare;
+  const t = esCombat.compare;
   const [variants, setVariants] = useState<[Variant | null, Variant | null]>([null, null]);
   const [runs, setRuns] = useState<number>(RUN_OPTIONS[0]);
   // La semilla se elige al primer «Comparar» (al renderizar tiene que dar igual en servidor y navegador)

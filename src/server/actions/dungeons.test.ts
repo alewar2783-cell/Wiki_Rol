@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import { generateFloor } from "@/lib/dungeons/generator";
 import type { RoomType } from "@/lib/dungeons/types";
 import {
@@ -193,7 +194,7 @@ const writes = () => mocks.calls.filter((c) => c.op !== "select") as [Call, Call
 describe("permisos (comunes a todas las acciones)", () => {
   test.each(actions)("%s: un jugador recibe onlyGm sin tocar la base", async (_n, run) => {
     mocks.getWorldContext.mockResolvedValue({ id: WORLD, myRole: "player" });
-    expect(await run()).toEqual({ ok: false, error: es.dungeons.errors.onlyGm });
+    expect(await run()).toEqual({ ok: false, error: esDungeons.errors.onlyGm });
     expect(mocks.calls).toEqual([]);
     expect(mocks.rpc).not.toHaveBeenCalled();
     expect(mocks.refresh).not.toHaveBeenCalled();
@@ -201,7 +202,7 @@ describe("permisos (comunes a todas las acciones)", () => {
 
   test.each(actions)("%s: sin mundo recibe onlyGm", async (_n, run) => {
     mocks.getWorldContext.mockResolvedValue(null);
-    expect(await run()).toEqual({ ok: false, error: es.dungeons.errors.onlyGm });
+    expect(await run()).toEqual({ ok: false, error: esDungeons.errors.onlyGm });
     expect(mocks.calls).toEqual([]);
   });
 
@@ -278,7 +279,7 @@ describe("entradas inválidas", () => {
       () => generateRoomContent({ worldSlug, roomId, seed: 1.5 }),
     ],
   ])("%s no llama a la base", async (_n, run) => {
-    expect(await run()).toEqual({ ok: false, error: es.dungeons.errors.invalid });
+    expect(await run()).toEqual({ ok: false, error: esDungeons.errors.invalid });
     expect(mocks.calls).toEqual([]);
     expect(mocks.rpc).not.toHaveBeenCalled();
     expect(mocks.refresh).not.toHaveBeenCalled();
@@ -290,7 +291,7 @@ describe("errores de la base", () => {
     mocks.errors["dungeon_rooms.insert"] = { code: "23P01" };
     expect(await createRoom({ worldSlug, floorId, x: 0, y: 0, w: 3, h: 3 })).toEqual({
       ok: false,
-      error: es.dungeons.errors.overlap,
+      error: esDungeons.errors.overlap,
     });
     expect(mocks.refresh).not.toHaveBeenCalled();
   });
@@ -299,7 +300,7 @@ describe("errores de la base", () => {
     mocks.errors["dungeon_rooms.update"] = { code: "23P01" };
     expect(await updateRoomRect({ worldSlug, roomId, x: 0, y: 0, w: 3, h: 3 })).toEqual({
       ok: false,
-      error: es.dungeons.errors.overlap,
+      error: esDungeons.errors.overlap,
     });
   });
 
@@ -307,7 +308,7 @@ describe("errores de la base", () => {
     mocks.errors["dungeon_rooms.insert"] = { code: "23514" };
     expect(await createRoom({ worldSlug, floorId, x: 0, y: 0, w: 3, h: 3 })).toEqual({
       ok: false,
-      error: es.dungeons.errors.invalid,
+      error: esDungeons.errors.invalid,
     });
   });
 
@@ -315,12 +316,12 @@ describe("errores de la base", () => {
     mocks.errors["dungeon_rooms.insert"] = { code: "42501" };
     expect(await createRoom({ worldSlug, floorId, x: 0, y: 0, w: 3, h: 3 })).toEqual({
       ok: false,
-      error: es.dungeons.errors.failed,
+      error: esDungeons.errors.failed,
     });
     mocks.errors["dungeon_rooms.insert"] = { code: "XX000" };
     expect(await createRoom({ worldSlug, floorId, x: 0, y: 0, w: 3, h: 3 })).toEqual({
       ok: false,
-      error: es.dungeons.errors.failed,
+      error: esDungeons.errors.failed,
     });
   });
 
@@ -336,7 +337,7 @@ describe("errores de la base", () => {
     ["savePin (editar)", () => savePin({ worldSlug, roomId, pinId, ...pinFields })],
   ])("%s: 0 filas es un fallo y no refresca", async (_n, run) => {
     mocks.written = [];
-    expect(await run()).toEqual({ ok: false, error: es.dungeons.errors.failed });
+    expect(await run()).toEqual({ ok: false, error: esDungeons.errors.failed });
     expect(mocks.refresh).not.toHaveBeenCalled();
   });
 });
@@ -354,7 +355,7 @@ describe("mazmorras", () => {
     expect(floor).toMatchObject({
       table: "dungeon_floors",
       op: "insert",
-      payload: { world_id: WORLD, name: es.dungeons.firstFloorName, cols: 20, rows: 15 },
+      payload: { world_id: WORLD, name: esDungeons.firstFloorName, cols: 20, rows: 15 },
     });
     const id = (dungeon.payload as { id: string }).id;
     expect((result as { id: string }).id).toBe(id);
@@ -370,7 +371,7 @@ describe("mazmorras", () => {
     mocks.errors["dungeon_floors.insert"] = { code: "23514" };
     expect(await createDungeon({ worldSlug, name: "Cripta" })).toEqual({
       ok: false,
-      error: es.dungeons.errors.invalid,
+      error: esDungeons.errors.invalid,
     });
     const ops = writes().map((c) => `${c.table}.${c.op}`);
     expect(ops).toEqual(["dungeons.insert", "dungeon_floors.insert", "dungeons.delete"]);
@@ -397,7 +398,7 @@ describe("mazmorras", () => {
   test("deleteDungeon exige que confirmName coincida con el nombre", async () => {
     expect(await deleteDungeon({ worldSlug, dungeonId, confirmName: "otra" })).toEqual({
       ok: false,
-      error: es.dungeons.errors.nameMismatch,
+      error: esDungeons.errors.nameMismatch,
     });
     expect(writes()).toEqual([]);
     expect(await deleteDungeon({ worldSlug, dungeonId, confirmName: " Cripta " })).toEqual({
@@ -411,7 +412,7 @@ describe("mazmorras", () => {
     mocks.rows.dungeons = [];
     expect(await deleteDungeon({ worldSlug, dungeonId, confirmName: "Cripta" })).toEqual({
       ok: false,
-      error: es.dungeons.errors.failed,
+      error: esDungeons.errors.failed,
     });
     expect(writes()).toEqual([]);
   });
@@ -458,7 +459,7 @@ describe("pisos", () => {
       mocks.seq.dungeon_floors = [[{ dungeon_id: dungeonId }], [{ id: floorId }]];
       expect(await deleteFloor({ worldSlug, floorId })).toEqual({
         ok: false,
-        error: es.dungeons.errors.lastFloor,
+        error: esDungeons.errors.lastFloor,
       });
       expect(writes()).toEqual([]);
       expect(mocks.refresh).not.toHaveBeenCalled();
@@ -604,7 +605,7 @@ describe("puertas", () => {
     mocks.errors["dungeon_doors.upsert"] = { code: "23514" };
     expect(await setDoor({ worldSlug, floorId, x: 3, y: 4, side: "w", kind: "normal" })).toEqual({
       ok: false,
-      error: es.dungeons.errors.invalid,
+      error: esDungeons.errors.invalid,
     });
   });
 
@@ -660,7 +661,7 @@ describe("pines", () => {
       await savePin({ worldSlug, roomId, ...pinFields, player_visible: "si" as never }),
     ).toEqual({
       ok: false,
-      error: es.dungeons.errors.invalid,
+      error: esDungeons.errors.invalid,
     });
     expect(mocks.calls).toEqual([]);
   });
@@ -760,7 +761,7 @@ describe("generateFloorContent", () => {
     mocks.rows.dungeon_floors = [];
     expect(await generateFloorContent({ worldSlug, floorId, roomCount: 5, seed: 7 })).toEqual({
       ok: false,
-      error: es.dungeons.errors.failed,
+      error: esDungeons.errors.failed,
     });
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
@@ -769,7 +770,7 @@ describe("generateFloorContent", () => {
     mocks.rpc.mockResolvedValue({ data: null, error: { code: "23P01" } });
     expect(await generateFloorContent({ worldSlug, floorId, roomCount: 5, seed: 7 })).toEqual({
       ok: false,
-      error: es.dungeons.errors.overlap,
+      error: esDungeons.errors.overlap,
     });
     expect(mocks.refresh).not.toHaveBeenCalled();
   });
@@ -830,7 +831,7 @@ describe("generateRoomContent", () => {
     mocks.rows.dungeon_rooms = [];
     expect(await generateRoomContent({ worldSlug, roomId, seed: 7 })).toEqual({
       ok: false,
-      error: es.dungeons.errors.failed,
+      error: esDungeons.errors.failed,
     });
     expect(mocks.rpc).not.toHaveBeenCalled();
     expect(mocks.refresh).not.toHaveBeenCalled();
@@ -840,7 +841,7 @@ describe("generateRoomContent", () => {
     mocks.rows.dungeon_rooms = [{ room_type: "zzz", w: 2, h: 2 }];
     expect(await generateRoomContent({ worldSlug, roomId, seed: 7 })).toEqual({
       ok: false,
-      error: es.dungeons.errors.failed,
+      error: esDungeons.errors.failed,
     });
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
@@ -849,12 +850,12 @@ describe("generateRoomContent", () => {
     mocks.rpc.mockResolvedValue({ data: null, error: { code: "23514" } });
     expect(await generateRoomContent({ worldSlug, roomId, seed: 7 })).toEqual({
       ok: false,
-      error: es.dungeons.errors.invalid,
+      error: esDungeons.errors.invalid,
     });
     mocks.rpc.mockResolvedValue({ data: null, error: { code: "42501" } });
     expect(await generateRoomContent({ worldSlug, roomId, seed: 7 })).toEqual({
       ok: false,
-      error: es.dungeons.errors.failed,
+      error: esDungeons.errors.failed,
     });
     expect(mocks.refresh).not.toHaveBeenCalled();
   });

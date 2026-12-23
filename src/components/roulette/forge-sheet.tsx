@@ -11,12 +11,12 @@ import {
   type OddsConfig,
   type SessionState,
 } from "@/lib/roulette";
-import { es } from "@/i18n/es";
+import { esRoulette } from "@/i18n/roulette";
 import { RankBadge } from "./rank-badge";
 import { Sheet } from "./sheet";
 import { SkillRow } from "./skill-row";
 
-const words = es.roulette;
+const words = esRoulette;
 
 type Props = {
   /** De quién son las habilidades; null, de nadie. */

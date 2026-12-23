@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Fragment } from "react";
-import { LocalGraphPanel } from "@/components/graph/local-graph-panel";
+import { LocalGraphPanel } from "@/components/pages/lazy-blocks";
 import { es } from "@/i18n/es";
 import { relatedPages } from "@/lib/graph/related";
 import { pageHref } from "@/lib/page-path";
@@ -28,14 +28,13 @@ export async function PageRelated({
   /** Solo el GM editando. */
   audiences: AudienceGroups | null;
   /** Las que ya salen en «Páginas que mencionan esto». */
-  mentionedBy: string[];
+  mentionedBy: Promise<string[]>;
 }) {
-  const graph = await getGraph(
-    worldId,
-    { collectionIds: [], focus: pageId, hops: 1, orphans: false },
-    viewAs,
-  );
-  const related = relatedPages(graph, pageId, new Set(mentionedBy));
+  const [graph, mentioned] = await Promise.all([
+    getGraph(worldId, { collectionIds: [], focus: pageId, hops: 1, orphans: false }, viewAs),
+    mentionedBy,
+  ]);
+  const related = relatedPages(graph, pageId, new Set(mentioned));
   // Si el grafo no se pudo leer, el panel queda: al abrirlo se vuelve a pedir y avisa
   const showGraph = audiences !== null || graph === null || graph.edges.length > 0;
   return (

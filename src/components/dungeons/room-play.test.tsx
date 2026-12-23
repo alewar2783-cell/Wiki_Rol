@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import type { PlayState } from "@/lib/dungeons/play-types";
 import { EMPTY_PLAY_STATE } from "@/lib/dungeons/play-view";
 import type { Door, Pin, Room } from "@/lib/dungeons/types";
@@ -74,14 +74,14 @@ describe("RoomPlayView", () => {
   it("el botón de mostrar u ocultar cambia según el estado de la sala", () => {
     const revealButton = (html: string) =>
       /<button[^>]*data-room-play-reveal[^>]*>[\s\S]*?<\/button>/.exec(html)?.[0] ?? "";
-    expect(revealButton(renderRoom())).toContain(es.dungeons.play.room.reveal);
-    expect(revealButton(renderRoom())).not.toContain(es.dungeons.play.room.hide);
+    expect(revealButton(renderRoom())).toContain(esDungeons.play.room.reveal);
+    expect(revealButton(renderRoom())).not.toContain(esDungeons.play.room.hide);
 
     const revealed = renderRoom({
       state: stateWith({ rooms: { r1: { revealed: true, visited: false } } }),
     });
-    expect(revealButton(revealed)).toContain(es.dungeons.play.room.hide);
-    expect(revealButton(revealed)).not.toContain(es.dungeons.play.room.reveal);
+    expect(revealButton(revealed)).toContain(esDungeons.play.room.hide);
+    expect(revealButton(revealed)).not.toContain(esDungeons.play.room.reveal);
   });
 
   it("el botón del grupo está deshabilitado si el grupo ya está en la sala", () => {

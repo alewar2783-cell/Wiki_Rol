@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { plainText } from "@/lib/blocks/rich-text";
+import { plainText } from "@/lib/blocks/plain-text";
 import {
   crumbsLabel,
   mentionAlias,

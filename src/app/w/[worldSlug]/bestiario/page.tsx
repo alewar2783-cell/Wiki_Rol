@@ -3,12 +3,13 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Bestiary } from "@/components/bestiary/bestiary";
 import { es } from "@/i18n/es";
+import { esBestiary } from "@/i18n/bestiary";
 import { getBestiary } from "@/server/queries/bestiary";
 import { getSimulatorUserId, getWorldCombatSettings } from "@/server/queries/combat";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
 
-export const metadata: Metadata = { title: `${es.bestiary.title} — ${es.app.name}` };
+export const metadata: Metadata = { title: `${esBestiary.title} — ${es.app.name}` };
 
 // El bestiario por piezas. Solo el GM lo ve (y no en «Ver como…»): para cualquier otra persona es una página que no
 // existe, igual que una dirección mal escrita.

@@ -1,5 +1,5 @@
 import type { KeyboardEvent, PointerEvent } from "react";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import { summarizePins, wallSegments } from "@/lib/dungeons/geometry";
 import type { Edge } from "@/lib/dungeons/editor";
 import { visibleGrid } from "@/lib/dungeons/fog";
@@ -97,11 +97,11 @@ export function groupPinsByRoom(pins: readonly Pin[]): Map<string, Pin[]> {
 
 /** El nombre de la sala y, con el estado de la partida, si está revelada u oculta. */
 function roomLabel(room: Room, play: PlayState | undefined): string {
-  const name = room.name || es.dungeons.defaultRoomName;
+  const name = room.name || esDungeons.defaultRoomName;
   if (!play) return name;
   const state = play.rooms[room.id]?.revealed
-    ? es.dungeons.play.roomRevealed
-    : es.dungeons.play.roomHidden;
+    ? esDungeons.play.roomRevealed
+    : esDungeons.play.roomHidden;
   return `${name}, ${state}`;
 }
 
@@ -157,7 +157,7 @@ export function DungeonGridView({
       height={height}
       viewBox={`0 0 ${width} ${height}`}
       role="group"
-      aria-label={es.dungeons.gridLabel(floor.name ?? "")}
+      aria-label={esDungeons.gridLabel(floor.name ?? "")}
       style={{ color: "var(--wiki-text)", display: "block" }}
     >
       <defs>
@@ -344,7 +344,7 @@ function RoomLabel({
           fontWeight={700}
           fill="currentColor"
         >
-          {room.name || es.dungeons.defaultRoomName}
+          {room.name || esDungeons.defaultRoomName}
         </text>
       )}
       {summary.map((item, index) => {

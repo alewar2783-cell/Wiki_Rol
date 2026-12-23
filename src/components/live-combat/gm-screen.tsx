@@ -14,7 +14,7 @@ import { InfoIcon } from "@/components/icons/info";
 import { UserPlusIcon } from "@/components/icons/user-plus";
 import { XIcon } from "@/components/icons/x";
 import { IconButton } from "@/components/shell/ui";
-import { es } from "@/i18n/es";
+import { esLiveCombat } from "@/i18n/live-combat";
 import { newAttack } from "@/lib/live-combat/attack";
 import {
   bestAttack,
@@ -39,7 +39,7 @@ import { Setup } from "./setup";
 import { dropAttack, TurnPanel } from "./turn-panel";
 import { type LiveCombat, useLiveCombat } from "./use-live-combat";
 
-const { desk: t, did, sync } = es.liveCombat;
+const { desk: t, did, sync } = esLiveCombat;
 
 /** Combate en vivo, la pantalla del GM: armar, pelear y terminar. */
 export function LiveCombatDesk({ worldSlug, desk }: { worldSlug: string; desk: CombatDesk }) {
@@ -77,7 +77,7 @@ export function LiveCombatDesk({ worldSlug, desk }: { worldSlug: string; desk: C
       )}
       {room && fight && fight.origin?.roomId !== room.origin.roomId && (
         <Note icon={InfoIcon}>
-          <span className="min-w-0 flex-1">{es.liveCombat.room.busy(room.origin.room)}</span>
+          <span className="min-w-0 flex-1">{esLiveCombat.room.busy(room.origin.room)}</span>
         </Note>
       )}
       {!combat || !fight ? (
@@ -115,14 +115,14 @@ function Header({ live, playthrough }: { live: LiveCombat; playthrough: string }
   const last = combat?.undos.at(-1);
   return (
     <header className="flex min-h-11 flex-wrap items-center gap-x-2.5 gap-y-1.5">
-      <h1 className="text-2xl font-bold">{es.liveCombat.title}</h1>
+      <h1 className="text-2xl font-bold">{esLiveCombat.title}</h1>
       {fighting ? (
         <span className="border-wiki-glass-line-strong bg-wiki-control inline-flex h-7 shrink-0 items-center rounded-full border px-3 text-sm font-bold">
           {t.round(combat.fight.round)}
         </span>
       ) : (
         <span
-          title={es.liveCombat.gmOnlyHint}
+          title={esLiveCombat.gmOnlyHint}
           className="border-wiki-gm-line bg-wiki-gm-tint text-wiki-gm inline-flex h-6 shrink-0 items-center gap-1 rounded-full border border-dashed px-2 text-xs font-bold"
         >
           <EyeSlashIcon size={14} />
@@ -406,7 +406,7 @@ function FightDesk({
         <Popover
           key={menu.kind + ("id" in menu ? menu.id : "")}
           anchor={menu.anchor}
-          label={menu.kind === "state" ? t.state : es.liveCombat.title}
+          label={menu.kind === "state" ? t.state : esLiveCombat.title}
           onClose={closeMenu}
         >
           {menu.kind === "fighter" && (
@@ -474,7 +474,7 @@ function Reinforce({
 
   const add = (incoming: Incoming[]) => {
     const total = incoming.reduce((sum, one) => sum + one.count, 0);
-    if (fight.people.length + total > MAX_FIGHTERS) return setEntered(es.liveCombat.setup.tooMany);
+    if (fight.people.length + total > MAX_FIGHTERS) return setEntered(esLiveCombat.setup.tooMany);
     const who = list(incoming.map((one) => one.fighter.name));
     let round = 0;
     live.commit(did.arrived(who), (f) => {
@@ -482,13 +482,13 @@ function Reinforce({
         for (let i = 0; i < count; i += 1)
           round = reinforce(f, makeFighter({ ...fighter, side: "enemy", hidden }));
     });
-    setEntered(es.liveCombat.reinforce.entered(who, round));
+    setEntered(esLiveCombat.reinforce.entered(who, round));
   };
 
   return createPortal(
     <dialog
       ref={dialog}
-      aria-label={es.liveCombat.reinforce.title}
+      aria-label={esLiveCombat.reinforce.title}
       onCancel={(event) => {
         event.preventDefault();
         onClose();
@@ -500,7 +500,7 @@ function Reinforce({
     >
       <div className="flex h-full flex-col">
         <div className="border-wiki-line flex shrink-0 items-center gap-3 border-b py-1.5 pr-1.5 pl-4">
-          <h2 className="min-w-0 flex-1 text-lg font-bold">{es.liveCombat.reinforce.title}</h2>
+          <h2 className="min-w-0 flex-1 text-lg font-bold">{esLiveCombat.reinforce.title}</h2>
           <label className="flex min-h-11 items-center gap-2 text-sm">
             <input
               type="checkbox"
@@ -508,7 +508,7 @@ function Reinforce({
               onChange={(event) => setHidden(event.target.checked)}
               className="accent-wiki-accent size-4.5"
             />
-            {es.liveCombat.reinforce.hidden}
+            {esLiveCombat.reinforce.hidden}
           </label>
           <IconButton icon={XIcon} label={t.close} onClick={onClose} />
         </div>

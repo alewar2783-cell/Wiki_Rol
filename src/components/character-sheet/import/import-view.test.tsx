@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { es } from "@/i18n/es";
+import { esSheetImport } from "@/i18n/sheet-import";
 import { planSchema } from "@/lib/sheets/import/plan";
 import { ImportView, type ImportViewProps } from "./import-view";
 
@@ -75,10 +75,10 @@ const plan = planSchema.parse({
 describe("ImportView", () => {
   it("al principio pide pegar o subir, y no muestra ninguna vista previa", () => {
     const html = renderToStaticMarkup(<ImportView {...base} />);
-    expect(html).toContain(es.sheetImport.pasteLabel);
-    expect(html).toContain(es.sheetImport.upload);
-    expect(html).toContain(es.sheetImport.historyEmpty);
-    expect(html).not.toContain(es.sheetImport.groups.enters);
+    expect(html).toContain(esSheetImport.pasteLabel);
+    expect(html).toContain(esSheetImport.upload);
+    expect(html).toContain(esSheetImport.historyEmpty);
+    expect(html).not.toContain(esSheetImport.groups.enters);
   });
 
   it("muestra campo por campo lo de ahora y lo que quedaría", () => {
@@ -94,10 +94,10 @@ describe("ImportView", () => {
     expect(html).toContain("16");
     expect(html).toContain("18");
     expect(html).toContain("5 / 9");
-    expect(html).toContain(es.sheetImport.groups.replaces);
-    expect(html).toContain(es.sheetImport.repeatedName);
-    expect(html).toContain(es.sheetImport.batchOf(1, 2));
-    expect(html).toContain(es.sheetImport.apply(3));
+    expect(html).toContain(esSheetImport.groups.replaces);
+    expect(html).toContain(esSheetImport.repeatedName);
+    expect(html).toContain(esSheetImport.batchOf(1, 2));
+    expect(html).toContain(esSheetImport.apply(3));
     // Lo que se pisa viene sin tildar
     expect(html).toMatch(/aria-label="Fuerza"(?![^>]*checked)/);
   });
@@ -108,11 +108,11 @@ describe("ImportView", () => {
         {...base}
         plan={plan}
         batch={{ at: 0, total: 1, name: null }}
-        review={[{ id: "cv:0", name: "poder", reason: es.sheetImport.reasons.invalido, raw: {} }]}
+        review={[{ id: "cv:0", name: "poder", reason: esSheetImport.reasons.invalido, raw: {} }]}
       />,
     );
-    expect(html).toContain(es.sheetImport.groups.review);
-    expect(html).toContain(es.sheetImport.reasons.invalido);
+    expect(html).toContain(esSheetImport.groups.review);
+    expect(html).toContain(esSheetImport.reasons.invalido);
   });
 
   it("una lista larga muestra de a poco", () => {
@@ -132,7 +132,7 @@ describe("ImportView", () => {
     );
     expect(html).toContain("Campo 29");
     expect(html).not.toContain("Campo 30<");
-    expect(html).toContain(es.sheetImport.showMore(30));
+    expect(html).toContain(esSheetImport.showMore(30));
   });
 
   it("después de importar ofrece seguir con la tanda siguiente, y las importaciones se deshacen de a una", () => {
@@ -166,10 +166,10 @@ describe("ImportView", () => {
         ]}
       />,
     );
-    expect(html).toContain(es.sheetImport.done(2, 1, 3));
-    expect(html).toContain(es.sheetImport.next(2, 3));
-    expect(html).toContain(es.sheetImport.historyWait);
-    expect(html.match(new RegExp(`>${es.sheetImport.undo}<`, "g"))).toHaveLength(1);
+    expect(html).toContain(esSheetImport.done(2, 1, 3));
+    expect(html).toContain(esSheetImport.next(2, 3));
+    expect(html).toContain(esSheetImport.historyWait);
+    expect(html.match(new RegExp(`>${esSheetImport.undo}<`, "g"))).toHaveLength(1);
   });
 
   it("un texto raro de la IA se muestra como texto, no como HTML", () => {
@@ -225,13 +225,13 @@ describe("ImportView", () => {
         batch={{ at: 0, total: 1, name: null }}
       />,
     );
-    expect(html).toContain(es.sheetImport.groups.objects);
-    expect(html).toContain(es.sheetImport.groups.objectsUpdated);
+    expect(html).toContain(esSheetImport.groups.objects);
+    expect(html).toContain(esSheetImport.groups.objectsUpdated);
     expect(html).toContain("Daga de ejemplo");
     expect(html).toContain("2 unidades · Poli, Arma · Raro · equipado · 5 usos");
     expect(html).toContain("Cantidad: 1 → 4");
-    expect(html).toContain(es.sheetImport.objectNotices.espacio_lleno);
-    expect(html).toContain(es.sheetImport.apply(1));
+    expect(html).toContain(esSheetImport.objectNotices.espacio_lleno);
+    expect(html).toContain(esSheetImport.apply(1));
     expect(html).not.toMatch(/\bref\b|JSON/);
   });
 });

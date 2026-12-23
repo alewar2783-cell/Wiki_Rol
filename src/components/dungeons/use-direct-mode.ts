@@ -1,6 +1,6 @@
 "use client";
 
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import { EMPTY_PLAY_STATE } from "@/lib/dungeons/play-view";
 import type { PlayInfo } from "@/lib/dungeons/play-types";
 import { playerRows, stackOffsets, tokensOnFloor } from "@/lib/dungeons/token-view";
@@ -17,7 +17,7 @@ import { useTokenRun } from "./use-token-run";
 // herramientas (y el arrastre de la ficha del grupo), el pincel de niebla, las fichas de jugadores y lo que hace
 // un toque sobre una sala o una puerta según la herramienta. La pantalla solo reparte el resultado.
 
-const t = es.dungeons.play;
+const t = esDungeons.play;
 
 type Options = {
   worldSlug: string;

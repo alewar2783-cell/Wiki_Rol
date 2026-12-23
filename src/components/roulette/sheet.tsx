@@ -3,7 +3,7 @@
 import { type ReactNode, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { XIcon } from "@/components/icons/x";
-import { es } from "@/i18n/es";
+import { esRoulette } from "@/i18n/roulette";
 
 type Props = {
   title: string;
@@ -52,7 +52,7 @@ export function Sheet({ title, onClose, children, footer, variant = "sheet" }: P
             <button
               type="button"
               onClick={onClose}
-              aria-label={es.roulette.close}
+              aria-label={esRoulette.close}
               className="rounded-wiki text-wiki-muted hover:bg-wiki-hover hover:text-wiki-text grid size-11 place-items-center"
             >
               <XIcon size={20} />

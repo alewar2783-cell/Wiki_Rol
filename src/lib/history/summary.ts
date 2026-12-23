@@ -1,6 +1,6 @@
 import type { Calendar } from "@/engines/calendar";
 import { es } from "@/i18n/es";
-import { docOf, plainText } from "@/lib/blocks/rich-text";
+import { docOf, plainText } from "@/lib/blocks/plain-text";
 import { valueText as formatValue } from "@/lib/infobox/values";
 
 // Convierte los cambios de un punto de guardado (filas "antes/después" de audit_log) en

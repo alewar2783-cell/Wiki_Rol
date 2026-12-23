@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import type { Pin, Room } from "@/lib/dungeons/types";
 import { RoomPinsView, RoomSheetView } from "./room-sheet";
 
@@ -44,18 +44,18 @@ const render = (pins: Pin[] = []) =>
 describe("RoomSheetView", () => {
   it("muestra los campos fijos con sus etiquetas", () => {
     const html = render();
-    expect(html).toContain(es.dungeons.sheet.type);
-    expect(html).toContain(es.dungeons.roomTypes.boss);
-    expect(html).toContain(es.dungeons.dangers.deadly);
-    expect(html).toContain(es.dungeons.lights.dim);
+    expect(html).toContain(esDungeons.sheet.type);
+    expect(html).toContain(esDungeons.roomTypes.boss);
+    expect(html).toContain(esDungeons.dangers.deadly);
+    expect(html).toContain(esDungeons.lights.dim);
     expect(html).toContain("12 m");
     // medidas sin completar: un guion
-    expect(html).toContain(es.dungeons.sheet.noValue);
+    expect(html).toContain(esDungeons.sheet.noValue);
   });
 
   it("muestra el texto para leer en voz alta, la descripción y las notas", () => {
     const html = render();
-    expect(html).toContain(es.dungeons.sheet.readAloud);
+    expect(html).toContain(esDungeons.sheet.readAloud);
     expect(html).toContain("Un frío te recorre la espalda.");
     expect(html).toContain("Sala de piedra.");
     expect(html).toContain("El sarcófago es una trampa.");
@@ -67,14 +67,14 @@ describe("RoomSheetView", () => {
       pin({ id: "p2", label: "Arquero", quantity: 2 }),
       pin({ id: "p3", kind: "loot", label: "Cofre", quantity: 1 }),
     ]);
-    expect(html).toContain(es.dungeons.pinKinds.enemy);
-    expect(html).toContain(es.dungeons.sheet.total(6));
-    expect(html).toContain(es.dungeons.pinKinds.loot);
+    expect(html).toContain(esDungeons.pinKinds.enemy);
+    expect(html).toContain(esDungeons.sheet.total(6));
+    expect(html).toContain(esDungeons.pinKinds.loot);
     expect(html).toContain("Esqueleto");
     expect(html).toContain("Arquero");
     // el orden es el de PIN_KINDS: enemigos antes que loot
-    expect(html.indexOf(es.dungeons.pinKinds.enemy)).toBeLessThan(
-      html.indexOf(es.dungeons.pinKinds.loot),
+    expect(html.indexOf(esDungeons.pinKinds.enemy)).toBeLessThan(
+      html.indexOf(esDungeons.pinKinds.loot),
     );
   });
 
@@ -137,14 +137,14 @@ describe("RoomPinsView (modo edición)", () => {
     expect(html).toContain('data-pin-edit="p1"');
     expect(html).toContain('data-pin-edit="p2"');
     expect(html).toContain("data-pin-add-unplaced");
-    expect(html).toContain(es.dungeons.pinsEdit.add);
+    expect(html).toContain(esDungeons.pinsEdit.add);
     // los totales siguen saliendo
-    expect(html).toContain(es.dungeons.sheet.total(4));
+    expect(html).toContain(esDungeons.sheet.total(4));
   });
 
   it("sin pines igual se puede agregar uno", () => {
     const html = view({ pins: [], onEditPin: noop, onAddUnplaced: noop });
-    expect(html).toContain(es.dungeons.sheet.noPins);
+    expect(html).toContain(esDungeons.sheet.noPins);
     expect(html).toContain("data-pin-add-unplaced");
   });
   it("en edición los pines con destino no son enlaces (no navegan ni sacan de la pantalla)", () => {

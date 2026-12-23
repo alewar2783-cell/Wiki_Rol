@@ -1,10 +1,10 @@
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import type { Room } from "@/lib/dungeons/types";
 
 // El aviso de las salas cuyo texto no se pudo guardar. Se ve en cualquier modo y sala: lo escrito sigue en la pantalla
 // hasta que se reintente.
 
-const t = es.dungeons.roomForm;
+const t = esDungeons.roomForm;
 
 export function UnsavedRoomsView({
   rooms,
@@ -17,7 +17,7 @@ export function UnsavedRoomsView({
 }) {
   const first = rooms[0];
   if (!first) return null;
-  const names = rooms.map(({ room }) => `«${room.name || es.dungeons.defaultRoomName}»`).join(", ");
+  const names = rooms.map(({ room }) => `«${room.name || esDungeons.defaultRoomName}»`).join(", ");
   return (
     <div
       role="alert"

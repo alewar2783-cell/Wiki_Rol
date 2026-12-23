@@ -5,12 +5,12 @@ import { MapPinIcon } from "@/components/icons/map-pin";
 import { PaintBrushBroadIcon } from "@/components/icons/paint-brush-broad";
 import { UserIcon } from "@/components/icons/user";
 import { UsersThreeIcon } from "@/components/icons/users-three";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 
 // Las herramientas del modo «Dirigir», sin estado (se prueba con renderToStaticMarkup): seis botones y la
 // ayuda de la elegida. La herramienta decide qué hace un toque sobre el plano.
 
-const t = es.dungeons.play;
+const t = esDungeons.play;
 
 /** «look» solo mira. «reveal» no está en la barra: se activa desde el final del panel (`tap-reveal.tsx`). */
 export type PlayTool = "look" | "reveal" | "paint" | "door" | "pin" | "players" | "party";

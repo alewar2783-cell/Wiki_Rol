@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Simulator } from "@/components/combat/simulator";
 import { es } from "@/i18n/es";
+import { esCombat } from "@/i18n/combat";
 import {
   getCatalogCombatAbilities,
   getCombatRoster,
@@ -12,7 +13,7 @@ import {
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
 
-export const metadata: Metadata = { title: `${es.combat.setup.title} — ${es.app.name}` };
+export const metadata: Metadata = { title: `${esCombat.setup.title} — ${es.app.name}` };
 
 // El simulador de combate. Solo el GM lo ve (y no en «Ver como…»), y solo si el mundo tiene el sistema Rolleandou:
 // para cualquier otra persona es una página que no existe.
@@ -39,9 +40,9 @@ async function SimulatorContent({ params }: { params: Promise<{ worldSlug: strin
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">{es.combat.setup.title}</h1>
+      <h1 className="text-2xl font-bold">{esCombat.setup.title}</h1>
       <p className="text-wiki-muted text-sm">
-        {es.combat.setup.system(es.combat.settings.rolleandou)} · {es.combat.setup.intro}
+        {esCombat.setup.system(esCombat.settings.rolleandou)} · {esCombat.setup.intro}
       </p>
       <Simulator
         worldSlug={world.slug}

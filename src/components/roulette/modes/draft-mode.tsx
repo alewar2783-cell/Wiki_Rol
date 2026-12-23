@@ -2,12 +2,12 @@ import { MinusIcon } from "@/components/icons/minus";
 import { PlusIcon } from "@/components/icons/plus";
 import { useEffect, useRef, useState } from "react";
 import { DRAFT_MAX, DRAFT_MIN, type Outcome } from "@/lib/roulette";
-import { es } from "@/i18n/es";
+import { esRoulette } from "@/i18n/roulette";
 import { Sheet } from "../sheet";
 import { SkillCard } from "../skill-card";
 import { motionFactor, type ModeProps } from "./types";
 
-const words = es.roulette;
+const words = esRoulette;
 
 const FLIP_MS = 700;
 const SHOW_MS = 1100; // en la carta única: tiempo ya volteada antes de abrir la tarjeta completa

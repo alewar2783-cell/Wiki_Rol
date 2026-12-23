@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { es } from "@/i18n/es";
+import { esSheetImport } from "@/i18n/sheet-import";
 import { describeObject, describeValue, diffObject } from "@/lib/sheets/import/describe";
 import {
   type Picks,
@@ -17,7 +17,7 @@ import type { ImportHistoryItem } from "@/server/actions/sheet-import";
 // La pantalla de importación, sin estado propio: recibe todo y avisa con funciones. Así se prueba con
 // `renderToStaticMarkup` (el proyecto no usa Testing Library).
 
-const t = es.sheetImport;
+const t = esSheetImport;
 const texts = { yes: t.yes, no: t.no, empty: t.empty };
 const button =
   "border-wiki-border rounded-wiki hover:bg-wiki-hover flex min-h-11 items-center justify-center gap-2 border px-3 text-sm disabled:opacity-50";
@@ -400,7 +400,7 @@ export function ImportView(props: ImportViewProps) {
                 key={line.indice}
                 checked={picks.has(pickNote(line.indice))}
                 onToggle={() => props.onTogglePick(pickNote(line.indice))}
-                name={line.titulo || es.sheetImport.groups.notes}
+                name={line.titulo || esSheetImport.groups.notes}
               />
             ))}
           </Group>

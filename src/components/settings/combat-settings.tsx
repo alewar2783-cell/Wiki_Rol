@@ -3,7 +3,7 @@
 import { useRouter } from "@/components/panels/panel-context";
 import { useState, useTransition } from "react";
 import { SwordIcon } from "@/components/icons/sword";
-import { es } from "@/i18n/es";
+import { esCombat } from "@/i18n/combat";
 import {
   type CombatStatKey,
   type CombatStatMap,
@@ -25,7 +25,7 @@ export function CombatSettings({
   statMap: CombatStatMap;
 }) {
   const router = useRouter();
-  const t = es.combat.settings;
+  const t = esCombat.settings;
   const [draftSystem, setDraftSystem] = useState(system);
   const [draftMap, setDraftMap] = useState<CombatStatMap>(statMap);
   const [error, setError] = useState<string | null>(null);

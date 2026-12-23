@@ -1,6 +1,7 @@
 import { es } from "@/i18n/es";
 import type { Calendar } from "@/engines/calendar";
-import { docOf, HIDDEN_LABEL, type MentionAttrs, plainText } from "@/lib/blocks/rich-text";
+import { docOf, type MentionAttrs, plainText } from "@/lib/blocks/plain-text";
+import { HIDDEN_LABEL } from "@/lib/hidden-label";
 import { tableOf } from "@/lib/blocks/table";
 import { isTextBlock, listNumbers } from "@/lib/blocks/text-blocks";
 import type { PropertyType, SelectOption } from "@/lib/infobox/schema";

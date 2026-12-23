@@ -6,6 +6,7 @@ import { DownloadSimpleIcon } from "@/components/icons/download-simple";
 import Link from "next/link";
 import { useState } from "react";
 import { es } from "@/i18n/es";
+import { esSheetImport } from "@/i18n/sheet-import";
 
 // «Trabajar con mi IA»: baja o copia el archivo de la ficha (ya armado en el servidor, solo para el
 // dueño). Botones grandes: se usa mucho desde el celular.
@@ -61,7 +62,7 @@ export function AiPanel({ file, importHref }: { file: string; importHref: string
           {state === "copied" ? es.sheetAi.copied : es.sheetAi.copy}
         </button>
         <Link href={importHref} className={button}>
-          {es.sheetImport.link}
+          {esSheetImport.link}
         </Link>
       </div>
       <p role="status" className="text-wiki-danger text-sm empty:hidden">

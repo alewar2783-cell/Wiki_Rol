@@ -1,13 +1,13 @@
 "use client";
 
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import { MAX_ROOM_DIM_TEXT, MAX_ROOM_NAME, MAX_ROOM_TEXT } from "@/lib/dungeons/limits";
 import type { RoomField, RoomValues } from "@/lib/dungeons/room-draft";
 import { confirmGenerate, roomHasContent } from "@/lib/dungeons/room-has-content";
 import { DANGERS, LIGHTS, ROOM_TYPES, type Room } from "@/lib/dungeons/types";
 import { RoomGenerateButtonView } from "./room-generate-button";
 
-const t = es.dungeons.roomForm;
+const t = esDungeons.roomForm;
 
 const control = "border-wiki-border bg-wiki-bg rounded-wiki border px-2 py-1 text-sm";
 const label = "text-wiki-muted text-xs tracking-wide uppercase";
@@ -105,9 +105,9 @@ export function RoomForm({ room, values, pinCount, pending, onEdit, onSave, onGe
       <h2 className="text-lg font-bold">{t.title}</h2>
       <RoomGenerateButtonView pending={pending} onClick={generate} />
       {text("name", t.name, MAX_ROOM_NAME, { placeholder: t.namePlaceholder })}
-      {select("room_type", t.type, ROOM_TYPES, es.dungeons.roomTypes)}
-      {select("danger", t.danger, DANGERS, es.dungeons.dangers)}
-      {select("light", t.light, LIGHTS, es.dungeons.lights)}
+      {select("room_type", t.type, ROOM_TYPES, esDungeons.roomTypes)}
+      {select("danger", t.danger, DANGERS, esDungeons.dangers)}
+      {select("light", t.light, LIGHTS, esDungeons.lights)}
       <div className="grid grid-cols-3 gap-2">
         {text("length_text", t.length, MAX_ROOM_DIM_TEXT)}
         {text("width_text", t.width, MAX_ROOM_DIM_TEXT)}

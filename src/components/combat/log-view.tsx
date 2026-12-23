@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { es } from "@/i18n/es";
+import { esCombat } from "@/i18n/combat";
 import type { LogLine } from "@/lib/combat/log-text";
 
 export type LogFilter = { round: number | "all"; actor: string };
@@ -18,14 +18,14 @@ export function filterLines(lines: LogLine[], filter: LogFilter): LogLine[] {
 
 /** La línea «Ronda N» que emite el registro (el h3 del grupo ya la muestra). */
 export const isRoundMarker = (l: LogLine): boolean =>
-  l.actors.length === 0 && l.depth === 0 && l.text === es.combat.log.round(l.round);
+  l.actors.length === 0 && l.depth === 0 && l.text === esCombat.log.round(l.round);
 
 const selectClass = "border-wiki-border bg-wiki-bg rounded-wiki border px-2 py-1 text-sm";
 const indent = ["", "ml-6", "ml-12"] as const;
 
 /** El registro de la pelea: líneas agrupadas por ronda, sangradas por profundidad, con filtros. El texto se puede seleccionar. */
 export function LogView({ lines, names }: { lines: LogLine[]; names: Record<string, string> }) {
-  const t = es.combat.logView;
+  const t = esCombat.logView;
   const [filter, setFilter] = useState<LogFilter>({ round: "all", actor: "all" });
   const rounds = useMemo(() => [...new Set(lines.map((l) => l.round))], [lines]);
   const visible = useMemo(() => filterLines(lines, filter), [lines, filter]);

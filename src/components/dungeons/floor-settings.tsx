@@ -6,14 +6,14 @@ import { PlusIcon } from "@/components/icons/plus";
 import { TrashIcon } from "@/components/icons/trash";
 import { usePathname, useRouter } from "@/components/panels/panel-context";
 import { useState } from "react";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import { MAX_FLOOR_NAME, MAX_SIDE } from "@/lib/dungeons/limits";
 import type { Floor } from "@/lib/dungeons/types";
 import { createFloor, deleteFloor, moveFloor, updateFloor } from "@/server/actions/dungeons";
 import { ErrorLine } from "../maps/editor-parts";
 import { useDungeonRun } from "./use-dungeon-run";
 
-const t = es.dungeons.floorSettings;
+const t = esDungeons.floorSettings;
 
 type Props = {
   worldSlug: string;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import type { DungeonOutcome } from "@/server/actions/dungeons";
 
 /**
@@ -20,8 +20,8 @@ export function useDungeonRun() {
       if (!result.ok) setError(result.error);
       return result;
     } catch {
-      setError(es.dungeons.errors.failed);
-      return { ok: false, error: es.dungeons.errors.failed };
+      setError(esDungeons.errors.failed);
+      return { ok: false, error: esDungeons.errors.failed };
     } finally {
       setPending(false);
     }

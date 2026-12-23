@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import { DiceFiveIcon } from "@/components/icons/dice-five";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import { canRollTrap, DEFAULT_CHECK_DICE } from "@/lib/dungeons/trap";
 import type { Pin } from "@/lib/dungeons/types";
 import { rollDice } from "@/server/actions/dice";
 
-const t = es.dungeons.play.trap;
+const t = esDungeons.play.trap;
 
 /** Las trampas de la sala que tienen algo para tirar. Las tiradas son secretas: las ve solo el GM. */
 export function TrapRolls({ worldSlug, pins }: { worldSlug: string; pins: readonly Pin[] }) {
@@ -27,7 +27,7 @@ export function TrapRolls({ worldSlug, pins }: { worldSlug: string; pins: readon
 function TrapRoll({ worldSlug, pin }: { worldSlug: string; pin: Pin }) {
   const { target, damageDice } = pin.trap;
   const checkDice = pin.trap.checkDice || DEFAULT_CHECK_DICE;
-  const name = pin.label || es.dungeons.pinKinds.trap;
+  const name = pin.label || esDungeons.pinKinds.trap;
   const [bonus, setBonus] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<string | null>(null);
@@ -51,7 +51,7 @@ function TrapRoll({ worldSlug, pin }: { worldSlug: string; pin: Pin }) {
     setBusy(false);
     const total = read?.ok ? read.rolls[0]?.total : undefined;
     if (total === undefined) {
-      setError(read && !read.ok ? read.error : es.dungeons.errors.failed);
+      setError(read && !read.ok ? read.error : esDungeons.errors.failed);
       return;
     }
     setResult(say(total));

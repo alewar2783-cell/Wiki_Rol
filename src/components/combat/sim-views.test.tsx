@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { es } from "@/i18n/es";
+import { esCombat } from "@/i18n/combat";
 import { emptyTally } from "@/lib/combat/compare";
 import type { SavedFight } from "@/lib/combat/saved-fights";
 import { CompareResults } from "./compare-results";
@@ -26,8 +26,8 @@ describe("Simulator", () => {
     const html = renderToStaticMarkup(
       <Simulator worldSlug="w" worldId="m" userId="u" roster={[]} />,
     );
-    for (const label of Object.values(es.combat.tabs).slice(1, 5)) expect(html).toContain(label);
-    expect(html).toContain(es.combat.tabs.noFight);
+    for (const label of Object.values(esCombat.tabs).slice(1, 5)) expect(html).toContain(label);
+    expect(html).toContain(esCombat.tabs.noFight);
   });
 
   it("marca la pestaña elegida", () => {
@@ -41,7 +41,7 @@ describe("Comparar", () => {
     const html = renderToStaticMarkup(
       <CompareView saved={[]} current={() => "no"} fromSaved={() => "no"} />,
     );
-    const end = html.indexOf(`${es.combat.compare.run}</button>`);
+    const end = html.indexOf(`${esCombat.compare.run}</button>`);
     expect(html.slice(html.lastIndexOf("<button", end), end)).toContain(" disabled=");
   });
 
@@ -57,7 +57,7 @@ describe("Comparar", () => {
         seed={5}
       />,
     );
-    expect(html).toContain(es.combat.compare.wins("Norte"));
+    expect(html).toContain(esCombat.compare.wins("Norte"));
     expect(html).toContain("75 %");
     expect(html).toContain("25 %");
     expect(html).toContain("2,5");
@@ -75,16 +75,16 @@ describe("Guardadas", () => {
 
   it("dice que se guardan solo en este navegador", () => {
     const html = render([]);
-    expect(html).toContain(es.combat.saved.local);
-    expect(html).toContain(es.combat.saved.empty);
+    expect(html).toContain(esCombat.saved.local);
+    expect(html).toContain(esCombat.saved.empty);
   });
 
   it("cada pelea se abre, se repite (si tiene semilla) o se borra", () => {
     const html = render([fight]);
     expect(html).toContain(fight.result);
-    expect(html).toContain(es.combat.saved.replayLabel(fight.name));
+    expect(html).toContain(esCombat.saved.replayLabel(fight.name));
     expect(render([{ ...fight, seed: null }])).not.toContain(
-      es.combat.saved.replayLabel(fight.name),
+      esCombat.saved.replayLabel(fight.name),
     );
   });
 });

@@ -24,7 +24,13 @@ export type Card = {
 };
 
 /** `folder`: se dibuja como carpeta que se abre y se cierra (cerrada al principio). */
-export type CardGroup = { title: string; cards: Card[]; folder?: boolean };
+export type CardGroup = {
+  title: string;
+  cards: Card[];
+  folder?: boolean;
+  /** Se completa con el menú, que llega aparte. */
+  fill?: "diaries";
+};
 
 export type SectionId = "wiki" | "people" | "world" | "dungeons" | "requests";
 

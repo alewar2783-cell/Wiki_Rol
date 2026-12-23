@@ -3,7 +3,7 @@
 // sección entera que se titula así. Nada se guarda aparte: sale de lo que el jugador escribió, así
 // los diarios que ya existen funcionan sin tocarlos.
 
-import { docOf, plainText } from "@/lib/blocks/rich-text";
+import { docOf, plainText } from "@/lib/blocks/plain-text";
 
 export type DayBlock = {
   id: string;

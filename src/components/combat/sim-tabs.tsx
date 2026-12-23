@@ -2,7 +2,7 @@ import { BookBookmarkIcon } from "@/components/icons/book-bookmark";
 import { ChartBarHorizontalIcon } from "@/components/icons/chart-bar-horizontal";
 import { SwordIcon } from "@/components/icons/sword";
 import { UsersThreeIcon } from "@/components/icons/users-three";
-import { es } from "@/i18n/es";
+import { esCombat } from "@/i18n/combat";
 
 export type SimTab = "setup" | "fight" | "compare" | "saved";
 
@@ -14,7 +14,7 @@ const TABS = [
 ] as const;
 
 export function SimTabs({ tab, onSelect }: { tab: SimTab; onSelect: (tab: SimTab) => void }) {
-  const t = es.combat.tabs;
+  const t = esCombat.tabs;
   return (
     <div role="group" aria-label={t.label} className="flex flex-wrap gap-1">
       {TABS.map(([key, Icon]) => (

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { es } from "@/i18n/es";
+import { esSheetImport } from "@/i18n/sheet-import";
 import { sheetPath } from "@/lib/sheet-path";
 import type { Json } from "@/lib/database.types";
 import { type Plan, planSchema } from "@/lib/sheets/import/plan";
@@ -58,7 +58,7 @@ export type ImportOutcome =
 export type UndoOutcome = { ok: true; history: ImportHistoryItem[] } | { ok: false; error: string };
 
 const failure = (error: string) => ({ ok: false as const, error });
-const texts = es.sheetImport.errors;
+const texts = esSheetImport.errors;
 
 type RpcError = { code?: string; message?: string };
 function explain(error: RpcError) {

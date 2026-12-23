@@ -1,6 +1,6 @@
 import { type Calendar, formatDate } from "@/engines/calendar";
 import { es } from "@/i18n/es";
-import { HIDDEN_LABEL } from "@/lib/blocks/rich-text";
+import { HIDDEN_LABEL } from "@/lib/hidden-label";
 import type { PropertyType, SelectOption } from "./schema";
 
 // Leer el valor de una propiedad o de una celda tal como llega de la base (ya filtrado).

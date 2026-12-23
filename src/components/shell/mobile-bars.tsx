@@ -8,7 +8,6 @@ import { DiceFiveIcon } from "@/components/icons/dice-five";
 import type { IconComponent } from "@/components/icons/icon";
 import { SquaresFourIcon } from "@/components/icons/squares-four";
 import { useRouter } from "next/navigation";
-import { showSheetTab } from "@/components/character-sheet/sheet-tabs";
 import type { SheetTabKey } from "@/lib/sheets/tabs";
 import { MagnifyingGlassIcon } from "@/components/icons/magnifying-glass";
 import { XIcon } from "@/components/icons/x";
@@ -188,7 +187,10 @@ function SheetMobileNav({ sheetId, onDice }: { sheetId: string; onDice: () => vo
       key={key}
       type="button"
       onClick={() => {
-        showSheetTab(sheetId, key);
+        // Las pestañas de la ficha se bajan con la ficha, no con cada página (T8)
+        void import("@/components/character-sheet/sheet-tabs").then((tabs) =>
+          tabs.showSheetTab(sheetId, key),
+        );
         document
           .querySelector("[data-sheet-tabs]")
           ?.scrollIntoView({ block: "start", behavior: "smooth" });

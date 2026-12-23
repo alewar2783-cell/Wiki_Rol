@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { CombatAbility } from "@/engines/combat/ability";
 import type { Combatant } from "@/engines/combat/types";
-import { es } from "@/i18n/es";
+import { esCombat } from "@/i18n/combat";
 import { EXAMPLE_ABILITIES } from "@/lib/combat/examples";
 import { CombatantEditor } from "./combatant-editor";
 
@@ -23,7 +23,7 @@ const hero: Combatant = {
   canSurrender: true,
 };
 
-const t = es.combat.editor;
+const t = esCombat.editor;
 const noop = () => undefined;
 const render = (patch: Partial<Combatant> = {}) =>
   renderToStaticMarkup(
@@ -51,7 +51,7 @@ describe("CombatantEditor", () => {
   it("sin DMG.D, «A distancia» está deshabilitado y dice por qué", () => {
     const html = render();
     expect(labelOf(html, t.attackLabel.ranged)).toContain(" disabled=");
-    expect(html).toContain(t.attackMissing(es.combat.log.statLabel.dmgD));
+    expect(html).toContain(t.attackMissing(esCombat.log.statLabel.dmgD));
   });
 
   it("con sus dados, «Cuerpo a cuerpo» se puede marcar", () => {
@@ -78,7 +78,7 @@ describe("CombatantEditor", () => {
   });
 
   it("una stat vacía se marca «sin valor»", () => {
-    expect(render()).toContain(es.combat.setup.noValueFor(es.combat.log.statLabel.dmgM));
+    expect(render()).toContain(esCombat.setup.noValueFor(esCombat.log.statLabel.dmgM));
   });
 });
 

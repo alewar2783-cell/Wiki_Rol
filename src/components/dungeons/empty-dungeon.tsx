@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "@/components/panels/panel-context";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import { DungeonSettings, type DungeonInfo } from "./dungeon-settings";
 import { NewFloorForm } from "./floor-settings";
 
@@ -12,11 +12,11 @@ export function EmptyDungeon({ worldSlug, dungeon }: { worldSlug: string; dungeo
   const pathname = usePathname();
   return (
     <div className="flex max-w-md flex-col gap-6">
-      <p className="text-wiki-muted">{es.dungeons.noFloors}</p>
+      <p className="text-wiki-muted">{esDungeons.noFloors}</p>
       <NewFloorForm
         worldSlug={worldSlug}
         dungeonId={dungeon.id}
-        defaultName={es.dungeons.floorSettings.defaultName(1)}
+        defaultName={esDungeons.floorSettings.defaultName(1)}
         cols={20}
         rows={15}
         onCreated={(floorId) => router.push(floorId ? `${pathname}?piso=${floorId}` : pathname)}

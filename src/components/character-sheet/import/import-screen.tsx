@@ -11,6 +11,8 @@ import type { Entry } from "@/lib/notion-import/types";
 import { listNotionImports, type NotionImportItem } from "@/server/actions/notion-import";
 import { NotionImport } from "./notion-import";
 import { es } from "@/i18n/es";
+import { esNotionImport } from "@/i18n/notion-import";
+import { esSheetImport } from "@/i18n/sheet-import";
 import { reviewNote } from "@/lib/sheets/import/describe";
 import { IMPORT_LIMITS } from "@/lib/sheets/import/format";
 import { importErrorMessage } from "@/lib/sheets/import/messages";
@@ -41,7 +43,7 @@ import { ImportView, type ReviewItem } from "./import-view";
 // «Importar desde mi IA»: pega o sube lo que devolvió la IA, mira qué cambia, importa por tandas y
 // deshace. La validación del navegador es para avisar mejor; la que manda es la de la base.
 
-const t = es.sheetImport;
+const t = esSheetImport;
 
 type Loaded = {
   parsed: ParsedImport;
@@ -265,13 +267,13 @@ export function ImportScreen({
       if (isNotionExport(entries)) setMoveSource("notion");
       else if (isObsidianVault(entries)) setMoveSource("obsidian");
       else {
-        setError(es.notionImport.notNotion);
+        setError(esNotionImport.notNotion);
         return;
       }
       setNotionEntries(entries);
     } catch (cause) {
       setError(
-        cause instanceof ExportTooBigError ? es.notionImport.tooBig : es.notionImport.readFailed,
+        cause instanceof ExportTooBigError ? esNotionImport.tooBig : esNotionImport.readFailed,
       );
     }
   }
@@ -309,7 +311,7 @@ export function ImportScreen({
       const content = await file.text();
       // Un archivo comprimido o con bytes raros nunca se pega como texto
       if (looksBinary(content)) {
-        setError(es.notionImport.readFailed);
+        setError(esNotionImport.readFailed);
         return;
       }
       if (!looksLikeSheetFile(content) && /\.(txt|md|markdown)$/i.test(file.name)) {
@@ -411,7 +413,7 @@ export function ImportScreen({
     return (
       <div className="flex flex-col gap-4">
         <h2 className="font-display text-lg">
-          {moveSource === "obsidian" ? es.notionImport.obsidian.title : es.notionImport.title}
+          {moveSource === "obsidian" ? esNotionImport.obsidian.title : esNotionImport.title}
         </h2>
         <NotionImport
           key={notionKey}
@@ -467,7 +469,7 @@ export function ImportScreen({
       <DocAbilities state={docAbilities} disabled={busy !== null} />
       <div>
         <label className="text-wiki-link cursor-pointer text-sm hover:underline">
-          {es.notionImport.folderLink}
+          {esNotionImport.folderLink}
           <input
             type="file"
             className="sr-only"

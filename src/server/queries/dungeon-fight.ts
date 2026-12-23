@@ -1,6 +1,6 @@
 import "server-only";
 import { z } from "zod";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import { recipeSchema } from "@/lib/bestiary/schema";
 import type { Library } from "@/lib/bestiary/types";
 import { type RoomEnemy, roomEnemies } from "@/lib/dungeons/room-fight";
@@ -73,14 +73,14 @@ export async function getRoomEnemies(
         playerVisible: stateOf.get(pin.id)?.revealed ?? pin.player_visible,
         beast: recipeSchema.nullable().catch(null).parse(pin.beast),
       })),
-    es.dungeons.pinKinds.enemy,
+    esDungeons.pinKinds.enemy,
   );
   return {
     origin: {
       dungeonId: room.dungeon_floors.dungeon_id,
       floorId: room.floor_id,
       roomId: room.id,
-      room: room.name || es.dungeons.defaultRoomName,
+      room: room.name || esDungeons.defaultRoomName,
       pins: Object.fromEntries(enemies.map((one) => [one.pinId, one.count])),
     },
     enemies,

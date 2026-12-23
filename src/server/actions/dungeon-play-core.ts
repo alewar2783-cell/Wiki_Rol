@@ -2,6 +2,7 @@ import "server-only";
 import { refresh, revalidatePath } from "next/cache";
 import { z } from "zod";
 import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import { getPlayContext } from "@/server/queries/dungeon-play";
 import { getWorldContext } from "@/server/queries/worlds";
 import { createSupabaseServerClient } from "@/server/supabase";
@@ -18,7 +19,7 @@ export type DbError = { code?: string; message?: string };
 type Written = { error: DbError | null; data: unknown[] | null };
 type Target = { worldId: string; playthroughId: string };
 
-export const errors = es.dungeons.errors;
+export const errors = esDungeons.errors;
 export const failure = (error: string) => ({ ok: false as const, error });
 export const invalid = () => failure(errors.invalid);
 
@@ -56,7 +57,7 @@ export async function run(
   if (!world || world.myRole !== "gm") return failure(errors.onlyGm);
   const context = await getPlayContext(world);
   if (context.reason === "view-as") return failure(es.dice.errors.viewAs);
-  if (context.reason !== null) return failure(es.dungeons.play.errors.noPlaythrough);
+  if (context.reason !== null) return failure(esDungeons.play.errors.noPlaythrough);
   return write(await createSupabaseServerClient(), {
     worldId: world.id,
     playthroughId: context.playthroughId,

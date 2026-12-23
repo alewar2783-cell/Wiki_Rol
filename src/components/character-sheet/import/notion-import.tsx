@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { generateKeyBetween } from "fractional-indexing";
 import { useMemo, useRef, useState } from "react";
-import { es } from "@/i18n/es";
+import { esNotionImport } from "@/i18n/notion-import";
 import { guessNature } from "@/lib/sheets/ability-nature";
 import { compressImage } from "@/lib/images/compress-to-webp";
 import { prepareMove, type PreparedMove } from "@/lib/notion-import/batches";
@@ -51,7 +51,7 @@ import {
 // «Traer mis páginas de Notion»: ver qué va a pasar, subir las fotos, traer las páginas por partes y
 // deshacer. Es la misma pantalla de importar la ficha: aquí solo cambia lo que se hace con el archivo.
 
-const notionT = es.notionImport;
+const notionT = esNotionImport;
 const button =
   "border-wiki-border rounded-wiki hover:bg-wiki-hover flex min-h-11 items-center justify-center gap-2 border px-3 text-sm disabled:opacity-50";
 const primary = `${button} bg-wiki-accent border-wiki-accent text-white`;

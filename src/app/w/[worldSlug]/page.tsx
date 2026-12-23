@@ -13,7 +13,8 @@ import { viewToSurface } from "@/lib/boards/surface";
 import { getAttention } from "@/server/queries/attention";
 import { getBoard, listBoards } from "@/server/queries/boards";
 import { getGraph } from "@/server/queries/graph";
-import { getWorldTree, type TreeNode } from "@/server/queries/pages";
+import { treeIds } from "@/lib/panels/menu";
+import { getWorldTree } from "@/server/queries/pages";
 import { filterGraphByScope } from "@/lib/graph/scope";
 import type { PlaythroughScope } from "@/lib/scope/playthrough-scope";
 import { getPageScopes, getPlaythroughScope, scopeTree } from "@/server/queries/playthrough-scope";
@@ -150,18 +151,6 @@ async function PendingThings({
   scope: PlaythroughScope | null;
 }) {
   return <Attention items={await getAttention(world, viewAs, scope)} />;
-}
-
-/** Las páginas que se ven en el árbol (en "Ver como…", las que ve ese personaje). */
-function treeIds(tree: TreeNode[]): Set<string> {
-  const seen = new Set<string>();
-  const walk = (nodes: TreeNode[]) =>
-    nodes.forEach((node) => {
-      seen.add(node.id);
-      walk(node.children);
-    });
-  walk(tree);
-  return seen;
 }
 
 function hideUnseenSummaries(

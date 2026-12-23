@@ -1,7 +1,7 @@
 import { createRef } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import type { PlayerDungeon } from "@/lib/dungeons/player-types";
 import { PlayerLayoutView } from "./player-layout";
 
@@ -60,8 +60,8 @@ describe("PlayerLayoutView", () => {
     expect(html).toContain("Cripta");
     expect(html).toContain("data-visible-run");
     expect(html).toContain("Un eco lejano");
-    expect(html).toContain(es.dungeons.floorTabs);
-    expect(html).toContain(es.dungeons.player.fullscreen);
+    expect(html).toContain(esDungeons.floorTabs);
+    expect(html).toContain(esDungeons.player.fullscreen);
   });
 
   it("el plano usa el tamaño de casilla que se le da", () => {
@@ -71,23 +71,23 @@ describe("PlayerLayoutView", () => {
 
   it("sin conexión avisa y sigue mostrando lo último", () => {
     const html = render({ stale: true });
-    expect(html).toContain(es.dungeons.player.offline);
+    expect(html).toContain(esDungeons.player.offline);
     expect(html).toContain("Sala uno");
-    expect(render({ stale: false })).not.toContain(es.dungeons.player.offline);
+    expect(render({ stale: false })).not.toContain(esDungeons.player.offline);
   });
 
   it("sin nada revelado (data nula, o sin casillas visibles) lo dice y no dibuja contenido", () => {
     const none = render({ data: null });
-    expect(none).toContain(es.dungeons.player.nothingYet);
+    expect(none).toContain(esDungeons.player.nothingYet);
     expect(none).not.toContain("data-visible-run");
     const dark = render({ data: data({ visible: "0".repeat(8), rooms: [] }) });
-    expect(dark).toContain(es.dungeons.player.nothingYet);
+    expect(dark).toContain(esDungeons.player.nothingYet);
     expect(dark).not.toContain("data-room-id");
   });
 
   it("en pantalla completa: botón para salir, contenedor a pantalla entera y panel compacto", () => {
     const html = render({ fullscreen: { supported: true, active: true, onToggle: () => {} } });
-    expect(html).toContain(es.dungeons.player.exitFullscreen);
+    expect(html).toContain(esDungeons.player.exitFullscreen);
     expect(html).toContain('data-fullscreen="true"');
     expect(html).toContain("h-screen");
     expect(html).toContain('data-compact="true"');
@@ -102,11 +102,11 @@ describe("PlayerLayoutView", () => {
 
   it("sin soporte de pantalla completa no hay botón", () => {
     const html = render({ fullscreen: { supported: false, active: false, onToggle: () => {} } });
-    expect(html).not.toContain(es.dungeons.player.fullscreen);
+    expect(html).not.toContain(esDungeons.player.fullscreen);
   });
 
   it("mientras llega otro piso lo indica", () => {
-    expect(render({ pendingFloor: true })).toContain(es.dungeons.player.loadingFloor);
-    expect(render()).not.toContain(es.dungeons.player.loadingFloor);
+    expect(render({ pendingFloor: true })).toContain(esDungeons.player.loadingFloor);
+    expect(render()).not.toContain(esDungeons.player.loadingFloor);
   });
 });

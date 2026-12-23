@@ -1,7 +1,7 @@
 "use client";
 
 import type { FormEvent } from "react";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import {
   clockInput,
   type DungeonClock,
@@ -11,7 +11,7 @@ import {
 import { advanceTurn, saveClock } from "@/server/actions/dungeon-clock";
 import { useDungeonRun } from "./use-dungeon-run";
 
-const t = es.dungeons.play.clock;
+const t = esDungeons.play.clock;
 const control = "border-wiki-border bg-wiki-bg rounded-wiki min-h-11 w-full border px-2";
 
 /** Los turnos de la mazmorra en esta partida: cuántos pasaron, la luz que queda y si apareció algo. Solo del GM. */

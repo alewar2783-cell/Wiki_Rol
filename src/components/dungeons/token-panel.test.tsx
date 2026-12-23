@@ -1,10 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import type { PlayerRow } from "@/lib/dungeons/token-view";
 import { TokenPanelView } from "./token-panel";
 
-const t = es.dungeons.play.players;
+const t = esDungeons.play.players;
 const noop = () => {};
 
 const token = (id: string, participationId: string) => ({
@@ -167,7 +167,7 @@ describe("TokenPanelView", () => {
     expect(
       tag(render({ revealOnEnter: false }), "input", "data-tokens-reveal-on-enter"),
     ).not.toContain("checked");
-    expect(render()).toContain(es.dungeons.play.revealOnEnter);
+    expect(render()).toContain(esDungeons.play.revealOnEnter);
   });
 
   it("si no se pudo leer la lista avisa, en vez de decir que no hay jugadores", () => {

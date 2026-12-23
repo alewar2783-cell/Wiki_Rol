@@ -11,7 +11,7 @@
 | Qué | Idioma |
 |---|---|
 | Identificadores (variables, funciones, tablas, columnas, archivos de código) | **Inglés** |
-| Textos de interfaz | **Español**, centralizados en `src/i18n/es.ts` |
+| Textos de interfaz | **Español**, centralizados en `src/i18n/`: `es.ts` viaja con todas las pantallas; una sección grande de una sola pantalla va en su propio archivo |
 | Comentarios y documentación | **Español** |
 | Rutas de la app | Español (`/w/<mundo>/mazmorras`) |
 | Commits y títulos de PR | Conventional Commits (`feat(editor): …`); el idioma de la descripción es libre |

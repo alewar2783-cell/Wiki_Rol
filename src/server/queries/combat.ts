@@ -1,5 +1,5 @@
 import type { CombatAbility } from "@/engines/combat/ability";
-import { es } from "@/i18n/es";
+import { esCombat } from "@/i18n/combat";
 import { combatAbilities } from "@/lib/combat/from-sheet";
 import {
   effectiveStatMap,
@@ -74,7 +74,7 @@ export async function getCombatRoster(worldId: string): Promise<RosterEntry[]> {
       sheetId: model.id,
       name: model.name,
       kind: "model",
-      group: es.combat.roster.models,
+      group: esCombat.roster.models,
     });
   }
   return entries;

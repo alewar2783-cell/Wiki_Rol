@@ -1,4 +1,4 @@
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import type { Room } from "./types";
 
 // Lo usa la ficha de la sala (en el navegador): va aparte de room-content.ts para no cargar las tablas de frases.
@@ -33,5 +33,5 @@ export function roomHasAnything(
  * que también cuenta lo que se pierde del estado por partida); una vacía se genera sin preguntar.
  */
 export function confirmGenerate(hasContent: boolean, ask: (text: string) => boolean): boolean {
-  return !hasContent || ask(es.dungeons.roomForm.generateConfirm);
+  return !hasContent || ask(esDungeons.roomForm.generateConfirm);
 }

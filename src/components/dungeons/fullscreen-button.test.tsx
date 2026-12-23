@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import { FullscreenButtonView } from "./fullscreen-button";
 
 const render = (supported: boolean, active: boolean) =>
@@ -15,10 +15,10 @@ describe("FullscreenButtonView", () => {
 
   it("ofrece «Pantalla completa» y, ya en ella, «Salir de pantalla completa»", () => {
     const enter = render(true, false);
-    expect(enter).toContain(es.dungeons.player.fullscreen);
+    expect(enter).toContain(esDungeons.player.fullscreen);
     expect(enter).toContain('aria-pressed="false"');
     const exit = render(true, true);
-    expect(exit).toContain(es.dungeons.player.exitFullscreen);
+    expect(exit).toContain(esDungeons.player.exitFullscreen);
     expect(exit).toContain('aria-pressed="true"');
   });
 

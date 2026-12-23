@@ -6,6 +6,7 @@ import { CompassIcon } from "@/components/icons/compass";
 import { type WorldLink, WorldLinks } from "@/components/world-home/world-links";
 import { type WorldMap, WorldMaps } from "@/components/world-home/world-maps";
 import { es } from "@/i18n/es";
+import { esCombat } from "@/i18n/combat";
 import { parseGraphParams } from "@/lib/graph/params";
 import { filterGraphByScope } from "@/lib/graph/scope";
 import { isGlobalLine } from "@/lib/timeline/overview";
@@ -131,7 +132,7 @@ async function Links({ world, viewAs }: { world: WorldContext; viewAs: ViewAs })
         id: "simulator",
         href: `${root}/simulador`,
         title: es.nav.simulator,
-        note: es.combat.settings.rolleandou,
+        note: esCombat.settings.rolleandou,
       },
     editing && {
       id: "music",

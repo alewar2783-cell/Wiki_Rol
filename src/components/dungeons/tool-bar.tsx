@@ -7,14 +7,14 @@ import { RectangleIcon } from "@/components/icons/rectangle";
 import { SquareIcon } from "@/components/icons/square";
 import { XIcon } from "@/components/icons/x";
 import type { ReactNode } from "react";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import type { Tool } from "@/lib/dungeons/editor";
 
 // La barra de arriba del plano, sin estado (se prueba con renderToStaticMarkup): lo que va siempre (`lead`, el zoom), las
 // seis herramientas de Editar, las de Dirigir (llegan como `directTools`) y el aviso de error de la última acción. Los
 // botones para cambiar de modo están en la cápsula (`ModeCapsule`).
 
-const t = es.dungeons;
+const t = esDungeons;
 
 const TOOLS: { tool: Tool; Icon: IconComponent }[] = [
   { tool: "select", Icon: CursorIcon },

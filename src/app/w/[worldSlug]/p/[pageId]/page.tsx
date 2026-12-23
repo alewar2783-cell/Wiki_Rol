@@ -15,11 +15,27 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { CollectionView } from "@/components/collections/collection-view";
-import { CollectionToggle } from "@/components/collections/collection-toggle";
-import { BlockEditor } from "@/components/editor/block-editor";
+import {
+  AddToTimeline,
+  AliasesForm,
+  BlockEditor,
+  CollectionToggle,
+  CollectionView,
+  CreatePageForm,
+  DefaultTemplateSelect,
+  DraftBar,
+  ExpansionSelect,
+  InfoboxEditor,
+  MovePageForm,
+  PageCapsule,
+  PageIconButton,
+  RenamePageForm,
+  SaveAsTemplate,
+  ScopeSelect,
+  SectionControls,
+  TrashPageButton,
+} from "@/components/pages/lazy-tools";
 import { BlockView } from "@/components/editor/block-view";
-import { SectionControls } from "@/components/journals/journal-forms";
 import { JournalNotebook } from "@/components/journals/journal-notebook";
 import { LiveSheet } from "@/components/sheet/live-sheet";
 import { RequestInfo } from "@/components/requests/request-info";
@@ -30,31 +46,16 @@ import {
   getSectionSharedWith,
 } from "@/server/queries/journals";
 import { PageHistoryPanel } from "@/components/history/page-history";
-import { InfoboxEditor } from "@/components/infobox/infobox-editor";
-import { Backlinks } from "@/components/links/backlinks";
-import { PageLayers, type LayerScope } from "@/components/layers/page-layers";
-import { getPageLayers, getPageNotes } from "@/server/queries/layers";
 import { InfoboxView } from "@/components/infobox/infobox-view";
-import { AliasesForm } from "@/components/pages/aliases-form";
-import { CreatePageForm } from "@/components/pages/create-page-form";
-import { FolderContents } from "@/components/pages/folder-contents";
+import { Subpages } from "@/components/pages/subpages";
 import { DrawerMore, DrawerRow } from "@/components/pages/gm-tools";
-import { MovePageForm } from "@/components/pages/move-page-form";
 import { PageRelated } from "@/components/pages/page-related";
-import { RenamePageForm } from "@/components/pages/rename-page-form";
-import { TrashPageButton } from "@/components/pages/trash-page-button";
 import { setPageKind } from "@/server/actions/pages";
-import { PageCapsule, PageIconButton } from "@/components/pages/page-header-tools";
 import { PageIconView } from "@/components/pages/page-icon-view";
+import { findNode } from "@/lib/panels/menu";
 import { moveTargets } from "@/lib/tree-move";
-import { AddToTimeline } from "@/components/timeline/add-from-page";
-import { PagePlaythroughEvents } from "@/components/timeline/page-playthrough-events";
-import { getPageTimelineEvents } from "@/server/queries/timelines";
-import { ExpansionBadge, ExpansionSelect } from "@/components/expansions/expansion-select";
-import { ScopeSelect } from "@/components/pages/scope-select";
-import { DefaultTemplateSelect } from "@/components/templates/default-template-select";
-import { DraftBar } from "@/components/templates/draft-bar";
-import { SaveAsTemplate } from "@/components/templates/save-as-template";
+import { BacklinksSection, EventsSection, LayersSection } from "@/components/pages/page-sections";
+import { ExpansionBadge } from "@/components/expansions/expansion-select";
 import { es } from "@/i18n/es";
 import {
   getAudienceOptions,
@@ -80,13 +81,13 @@ import { getDefaultTemplateId, getTemplateDraft, getTemplates } from "@/server/q
 import { getExpansions, getPageBadges } from "@/server/queries/expansions";
 import { createSupabaseServerClient } from "@/server/supabase";
 import { getViewAs } from "@/server/queries/view-as";
-import { getWorldBySlug, getWorldContext } from "@/server/queries/worlds";
+import { getWorldContext } from "@/server/queries/worlds";
 import { pageAddressHref, pageHref } from "@/lib/page-path";
-import { pageCount } from "@/lib/wiki/sections";
-import { getPageDates, getPageImages } from "@/server/queries/wiki-sections";
+import { getPageDates } from "@/server/queries/wiki-sections";
 import { hasPageIcon } from "@/lib/theme/page-icon";
 import { sheetPath } from "@/lib/sheet-path";
 import { OfflineVisit } from "@/components/offline/offline-visit";
+import { KnownCard } from "@/components/panels/known-card";
 import { CanonicalPagePath } from "@/components/pages/canonical-page-path";
 import { PageAddress } from "@/components/addresses/page-address";
 import { getPageAddress } from "@/server/queries/addresses";
@@ -124,15 +125,6 @@ export default function WikiPage(props: PageProps<"/w/[worldSlug]/p/[pageId]">) 
   );
 }
 
-function findNode(nodes: TreeNode[], id: string): TreeNode | undefined {
-  for (const node of nodes) {
-    if (node.id === id) return node;
-    const found = findNode(node.children, id);
-    if (found) return found;
-  }
-  return undefined;
-}
-
 /** De qué expansión es cada columna de una colección (solo lo pide el GM). */
 async function getColumnExpansions(collectionId: string): Promise<Record<string, string>> {
   const supabase = await createSupabaseServerClient();
@@ -157,15 +149,6 @@ function param(value: string | string[] | undefined): string | null {
   return typeof value === "string" ? value : null;
 }
 
-const mateOption = (p: {
-  participationId: string;
-  characterName: string;
-  playerName: string | null;
-}) => ({
-  participationId: p.participationId,
-  label: p.playerName ? `${p.characterName} (${p.playerName})` : p.characterName,
-});
-
 async function PageContent({
   params,
   searchParams,
@@ -178,7 +161,11 @@ async function PageContent({
   const pageId = await resolvePageSegment(worldSlug, segment);
   // No es el código de una página que se vea: puede ser un título (/p/la-cueva)
   if (!pageId) return <PageAddress worldSlug={worldSlug} scope={null} title={segment} />;
-  const [world, ownPage] = await Promise.all([getWorldContext(worldSlug), getPageView(pageId)]);
+  const [world, ownPage, ownJournal] = await Promise.all([
+    getWorldContext(worldSlug),
+    getPageView(pageId),
+    getJournalPageInfo(pageId),
+  ]);
   // No existe, no es de este mundo o no se puede ver: misma respuesta (F-20).
   // La página de un objeto solo se abre desde el objeto.
   if (!world || !ownPage || ownPage.worldId !== world.id || ownPage.kind === "ability") notFound();
@@ -201,7 +188,7 @@ async function PageContent({
 
   const isPage = page.kind === "page" || !!draft;
   // F6.1/FP.5: un cuaderno o una de sus secciones. Si es MÍO (un jugador), escribo en él
-  const journal = await getJournalPageInfo(page.id);
+  const journal = ownJournal;
   const myJournal = journal?.mine && !isGm && !viewAs ? journal : null;
   const writingEntry = myJournal?.kind === "page";
   // F6.3: un jugador (con personaje activo) pide información sobre una página que ve. No en
@@ -209,6 +196,11 @@ async function PageContent({
   const canRequest = !isGm && !viewAs && !journal && !!world.activeParticipationId;
   // F6.5: desde un "???" se puede pedir también en su propio diario
   const canAskUnknown = !isGm && !viewAs && !!world.activeParticipationId;
+  // El árbol entero tarda en un mundo grande. Para leer una página solo hace falta por sus subpáginas, que llegan después
+  // (T8); una carpeta puede ser una colección, y editar pide los destinos de «Mover a…»
+  const treeLater = !editing && page.kind === "page";
+  const wholeTree = getWorldTree(world.id, viewAs?.id);
+  wholeTree.catch(() => {}); // si falla, lo informa quien lo espera
   const [
     tree,
     audienceOptions,
@@ -216,19 +208,18 @@ async function PageContent({
     infobox,
     history,
     aliases,
-    backlinks,
     journalEntries,
     sectionSharing,
-    playthroughEvents,
     address,
+    badges,
+    sheetId,
   ] = await Promise.all([
-    getWorldTree(world.id, viewAs?.id),
+    treeLater ? Promise.resolve([]) : wholeTree,
     editing ? getAudienceOptions(world.id) : Promise.resolve(null),
     isPage ? getPageBlocks(page.id, viewAs?.id) : Promise.resolve([]),
     isPage ? getPageInfobox(page.id, viewAs?.id) : Promise.resolve({ images: [], properties: [] }),
     editing && isPage ? getPageHistory(page.id) : Promise.resolve(noHistory),
     editing ? getPageAliases(page.id) : Promise.resolve([]),
-    getPageBacklinks(page.id, viewAs?.id),
     canAskUnknown && world.activeParticipationId
       ? getJournalEntries(world.activeParticipationId)
       : Promise.resolve([]),
@@ -239,58 +230,14 @@ async function PageContent({
           getJournalCompanions(myJournal.participationId),
         ])
       : Promise.resolve(null),
-    // F11c: «En tu partida…», solo en una página normal (no en un diario), en paralelo con lo demás
-    !journal && page.kind === "page"
-      ? getPageTimelineEvents(page.id, viewAs?.id)
-      : Promise.resolve(null),
     // Lo que muestra la barra: «la-cueva» o «los-lobos/la-cueva»
     getPageAddress(page.id),
+    getPageBadges(page.id, viewAs?.id),
+    getSheetIdOfPage(page.id),
   ]);
-  const hasPlaythroughEvents = (playthroughEvents?.length ?? 0) > 0;
-  // Capas del NPC (campaña / partida) y notas de jugadores: solo en una página normal
-  const showLayers = !journal && page.kind === "page";
-  const [pageLayers, pageNotes] = showLayers
-    ? await Promise.all([
-        getPageLayers(world.id, page.id, viewAs?.id),
-        getPageNotes(world.id, page.id, viewAs?.id),
-      ])
-    : [null, null];
-  const needsRoster =
-    showLayers && (editing || (!isGm && !viewAs && !!world.activeParticipationId));
-  const roster = needsRoster ? await getWorldBySlug(world.slug) : null;
-  const layerScopes: LayerScope[] | null =
-    editing && roster
-      ? roster.campaigns.flatMap((campaign) => [
-          {
-            scope: "campaign" as const,
-            id: campaign.id,
-            name: campaign.name,
-            participants: campaign.playthroughs.flatMap((pt) => pt.participants).map(mateOption),
-          },
-          ...campaign.playthroughs.map((pt) => ({
-            scope: "playthrough" as const,
-            id: pt.id,
-            name: pt.name,
-            participants: pt.participants.map(mateOption),
-          })),
-        ])
-      : null;
-  const myPlaythrough =
-    !isGm && !viewAs && world.activeParticipationId && roster
-      ? roster.campaigns
-          .flatMap((campaign) => campaign.playthroughs)
-          .find((pt) =>
-            pt.participants.some((p) => p.participationId === world.activeParticipationId),
-          )
-      : undefined;
-  const noteTable = myPlaythrough
-    ? {
-        playthroughId: myPlaythrough.id,
-        mates: myPlaythrough.participants
-          .filter((p) => p.participationId !== world.activeParticipationId)
-          .map(mateOption),
-      }
-    : null;
+  // Quién menciona esta página: llega después del texto (lo usan dos secciones)
+  const backlinks = getPageBacklinks(page.id, viewAs?.id);
+  backlinks.catch(() => {}); // si falla, lo informa quien lo espera
   // La partida que se juega ahora (la en curso del GM o la del personaje activo): sus capas y notas van desplegadas
   const currentPlaythroughId = isGm
     ? world.currentPlaythrough?.id
@@ -318,7 +265,6 @@ async function PageContent({
     // F9a: cuáles de las imágenes del bloque salieron del editor (solo el GM que edita; para «Volver a la original»)
     editing ? getEditedSources(imageAssetIds(blocks)) : Promise.resolve({}),
   ]);
-  const sheetId = await getSheetIdOfPage(page.id);
   const node = findNode(tree, page.id);
   // Una carpeta que es colección muestra su tabla; sus entradas no se listan como subpáginas
   const collectionId = node?.ownCollectionId ?? null;
@@ -327,18 +273,15 @@ async function PageContent({
     collectionImages,
     templates,
     defaultTemplateId,
-    badges,
     expansions,
     columnExpansions,
     mapOptions,
     dungeonOptions,
     calendars,
-    eventCalendars,
   ] = await Promise.all([
     collection ? getImageUrls(collectionAssetIds(collection)) : Promise.resolve({}),
     editing ? getTemplates(world.id) : Promise.resolve([]),
     editing && collectionId ? getDefaultTemplateId(collectionId) : Promise.resolve(null),
-    getPageBadges(page.id, viewAs?.id),
     editing ? getExpansions(world.id) : Promise.resolve([]),
     editing && collectionId ? getColumnExpansions(collectionId) : Promise.resolve({}),
     // Solo el GM que edita recibe la lista de mapas (para el bloque «Mapa»): un jugador no la pide
@@ -347,8 +290,6 @@ async function PageContent({
     editing && isPage ? listDungeons(world.id) : Promise.resolve([]),
     // Para las propiedades y columnas «Fecha» (comparte la lectura con la Infobox)
     editing && (isPage || collection) ? getCalendars(world.id, undefined) : Promise.resolve([]),
-    // Para formatear las fechas de «En tu partida…» con el calendario de cada línea
-    hasPlaythroughEvents ? getCalendars(world.id, viewAs?.id) : Promise.resolve([]),
   ]);
   const expansion = badges.expansion;
   const children = (node?.children ?? []).filter(
@@ -365,10 +306,7 @@ async function PageContent({
   ) : (
     <FileTextIcon size={28} className="text-wiki-muted shrink-0" />
   );
-  const childIds = journal ? [] : children.map((child) => child.id);
-  const [childImages, childDates, ownDates, sessionSummary, cookieStore] = await Promise.all([
-    getPageImages(childIds, viewAs?.id),
-    editing ? getPageDates(childIds) : Promise.resolve<Record<string, string>>({}),
+  const [ownDates, sessionSummary, cookieStore] = await Promise.all([
     editing ? getPageDates([page.id]) : Promise.resolve<Record<string, string>>({}),
     editing && isPage ? isSessionSummary(page.id) : Promise.resolve(false),
     cookies(),
@@ -448,6 +386,7 @@ async function PageContent({
       }`}
     >
       <CanonicalPagePath href={href} />
+      <KnownCard href={pageHref(world.slug, page.id, page.title)} title={page.title} id={page.id} />
       {/* T4: solo páginas de la wiki y nunca al GM ni con «Ver como…»; el servidor vuelve a comprobarlo */}
       {!isGm && page.kind === "page" && !journal && !sheetId && (
         <OfflineVisit id={page.id} worldSlug={world.slug} path={href} />
@@ -677,73 +616,68 @@ async function PageContent({
         />
       )}
 
-      {!journal && (children.length > 0 || (page.kind === "folder" && !collection)) && (
-        <FolderContents
-          worldSlug={world.slug}
-          title={page.kind === "folder" ? es.pages.childrenTitle : es.pages.subpagesTitle}
-          asGm={editing}
-          items={children.map((child) => ({
-            id: child.id,
-            title: child.title,
-            href: pageHref(world.slug, child.id, child.title),
-            kind: child.ownCollectionId
-              ? "collection"
-              : child.kind === "folder"
-                ? "folder"
-                : "page",
-            icon: child.icon,
-            image: childImages[child.id] ?? null,
-            inside: pageCount(child.children),
-            visibility: editing ? child.visibility : null,
-            updatedAt: childDates[child.id] ?? null,
-            unknown: !child.knownByActive,
-          }))}
-          action={
-            editing && (
-              <CreatePageForm
-                worldId={world.id}
-                worldSlug={world.slug}
-                parentId={page.id}
-                templates={templates}
-                label={es.folderContents.newHere}
-              />
-            )
-          }
-        />
+      {!journal && (
+        <Suspense fallback={null}>
+          <Subpages
+            tree={wholeTree}
+            pageId={page.id}
+            worldSlug={world.slug}
+            viewAs={viewAs?.id ?? null}
+            asGm={editing}
+            title={page.kind === "folder" ? es.pages.childrenTitle : es.pages.subpagesTitle}
+            showEmpty={page.kind === "folder" && !collection}
+            action={
+              editing && (
+                <CreatePageForm
+                  worldId={world.id}
+                  worldSlug={world.slug}
+                  parentId={page.id}
+                  templates={templates}
+                  label={es.folderContents.newHere}
+                />
+              )
+            }
+          />
+        </Suspense>
       )}
 
-      {/* F11c: los eventos de tu partida que enlazan esta página (no dibuja nada si no hay) */}
-      {playthroughEvents && (
-        <PagePlaythroughEvents
-          worldSlug={world.slug}
-          events={playthroughEvents}
-          calendars={eventCalendars ?? []}
-          asGm={editing}
-        />
-      )}
-
-      {pageLayers && pageNotes && (
-        <PageLayers
-          worldSlug={world.slug}
-          pageId={page.id}
-          layers={pageLayers}
-          notes={pageNotes}
-          scopes={layerScopes}
-          isGm={isGm && !viewAs}
-          table={noteTable}
-          current={
-            currentPlaythrough
-              ? {
-                  campaignId: currentPlaythrough.campaignId,
-                  playthroughId: currentPlaythrough.id,
-                }
-              : null
-          }
-        />
+      {/* Todo lo que sigue llega después del texto, cada cosa cuando está lista (T8) */}
+      {/* F11c: los eventos de tu partida que enlazan esta página, y las capas y notas: solo en una página normal */}
+      {!journal && page.kind === "page" && (
+        <>
+          <Suspense fallback={null}>
+            <EventsSection
+              world={world}
+              pageId={page.id}
+              viewAs={viewAs?.id ?? null}
+              asGm={editing}
+            />
+          </Suspense>
+          <Suspense fallback={null}>
+            <LayersSection
+              world={world}
+              pageId={page.id}
+              viewAs={viewAs?.id ?? null}
+              asGm={editing}
+              current={
+                currentPlaythrough
+                  ? {
+                      campaignId: currentPlaythrough.campaignId,
+                      playthroughId: currentPlaythrough.id,
+                    }
+                  : null
+              }
+            />
+          </Suspense>
+        </>
       )}
 
       {/* PG-06: quién menciona esta página (solo lo que quien lee puede ver) */}
-      {!draft && <Backlinks groups={backlinks} worldSlug={world.slug} />}
+      {!draft && (
+        <Suspense fallback={null}>
+          <BacklinksSection groups={backlinks} worldSlug={world.slug} />
+        </Suspense>
+      )}
 
       {/* F10a: lo relacionado y el grafo local (las del diario no son parte del grafo). Llega después, sin demorar el
           texto; Cytoscape se carga recién al desplegar el panel */}
@@ -756,7 +690,7 @@ async function PageContent({
             pageTitle={page.title}
             viewAs={viewAs?.id ?? null}
             audiences={editing ? audienceOptions : null}
-            mentionedBy={backlinks.map((group) => group.pageId)}
+            mentionedBy={backlinks.then((groups) => groups.map((group) => group.pageId))}
           />
         </Suspense>
       )}

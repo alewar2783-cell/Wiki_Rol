@@ -2,7 +2,7 @@
 
 import { TrashIcon } from "@/components/icons/trash";
 import { useState } from "react";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import { MAX_PIN_LABEL, MAX_PIN_NOTES, MAX_PIN_QUANTITY } from "@/lib/dungeons/limits";
 import {
   draftToFields,
@@ -16,7 +16,7 @@ import { PIN_KINDS } from "@/lib/dungeons/types";
 import { BeastPicker } from "./beast-picker";
 import { PageSearch, type PickedPage } from "../maps/page-search";
 
-const t = es.dungeons.pinForm;
+const t = esDungeons.pinForm;
 
 const control = "border-wiki-border bg-wiki-bg rounded-wiki border px-2 py-1 text-sm";
 const label = "text-wiki-muted text-xs tracking-wide uppercase";
@@ -80,7 +80,7 @@ export function PinFormView({
         >
           {PIN_KINDS.map((kind) => (
             <option key={kind} value={kind}>
-              {es.dungeons.pinKinds[kind]}
+              {esDungeons.pinKinds[kind]}
             </option>
           ))}
         </select>

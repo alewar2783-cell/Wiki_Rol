@@ -3,14 +3,14 @@
 import { TrashIcon } from "@/components/icons/trash";
 import { useRouter } from "@/components/panels/panel-context";
 import { useState } from "react";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import { MAX_DUNGEON_DESCRIPTION, MAX_DUNGEON_NAME } from "@/lib/dungeons/limits";
 import { deleteDungeon, updateDungeon } from "@/server/actions/dungeons";
 import { ErrorLine } from "../maps/editor-parts";
 import { PageSearch } from "../maps/page-search";
 import { useDungeonRun } from "./use-dungeon-run";
 
-const t = es.dungeons.dungeonSettings;
+const t = esDungeons.dungeonSettings;
 
 export type DungeonInfo = {
   id: string;
@@ -94,7 +94,7 @@ export function DungeonSettings({
       <div className="flex flex-col gap-1">
         <p className={label}>{t.page}</p>
         <p className="text-xs" aria-live="polite">
-          {dungeon.page ? es.dungeons.pageLink(dungeon.page.title) : t.noPage}
+          {dungeon.page ? esDungeons.pageLink(dungeon.page.title) : t.noPage}
         </p>
         <PageSearch
           worldSlug={worldSlug}

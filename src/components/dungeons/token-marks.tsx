@@ -1,5 +1,5 @@
 import type { PointerEvent } from "react";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import { tokenInitials } from "@/lib/dungeons/token-view";
 import type { Token } from "@/lib/dungeons/tokens";
 
@@ -42,7 +42,7 @@ export function TokenMarks({ layer, cell }: { layer: TokenLayer; cell: number })
           (token.participationId && layer.colors[token.participationId]) || FALLBACK_COLOR;
         const picked =
           token.participationId !== null && token.participationId === layer.selectedParticipationId;
-        const name = es.dungeons.play.players.tokenName(token.label);
+        const name = esDungeons.play.players.tokenName(token.label);
         return (
           <g
             key={token.id}

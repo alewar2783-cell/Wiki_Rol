@@ -1,12 +1,12 @@
 import { diceMax, rollStat } from "@/engines/combat/dice";
 import { ATTACK_STATS, type BasicAttackKind, type StatKey } from "@/engines/combat/types";
-import { es } from "@/i18n/es";
+import { esLiveCombat } from "@/i18n/live-combat";
 import type { Fight, Fighter, LiveEffect, Notice, NoticeTopic, Shown } from "./types";
 
 // La pelea: orden, turnos, vida y efectos. No toca la pantalla ni la base. Las funciones CAMBIAN la pelea que reciben:
 // quien las llama trabaja sobre una copia. Lo que ve un jugador se arma aparte, en player-view.ts.
 
-const t = es.liveCombat;
+const t = esLiveCombat;
 
 export const lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 export const maxOf = (c: Fighter, stat: StatKey) => diceMax(c.stats[stat], {});

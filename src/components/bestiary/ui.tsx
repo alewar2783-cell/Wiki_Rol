@@ -6,13 +6,13 @@ import { MinusIcon } from "@/components/icons/minus";
 import { PlusIcon } from "@/components/icons/plus";
 import { XIcon } from "@/components/icons/x";
 import { IconButton } from "@/components/shell/ui";
-import { es } from "@/i18n/es";
+import { esBestiary } from "@/i18n/bestiary";
 import type { Difficulty } from "@/lib/bestiary/difficulty";
 import { MAX_COUNT } from "@/lib/bestiary/types";
 
 // Las piezas chicas del bestiario. En celular todo lo que se toca mide 44 px.
 
-const t = es.bestiary;
+const t = esBestiary;
 
 export const inputClass =
   "border-wiki-glass-line-strong text-wiki-text placeholder:text-wiki-muted rounded-wiki h-11 w-full min-w-0 border bg-[color-mix(in_srgb,var(--wiki-bg)_45%,transparent)] px-3 text-base md:h-9 md:text-[15px]";

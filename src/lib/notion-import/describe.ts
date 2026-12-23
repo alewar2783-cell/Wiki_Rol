@@ -1,4 +1,4 @@
-import { es } from "@/i18n/es";
+import { esNotionImport } from "@/i18n/notion-import";
 import type { ReviewItem } from "./types";
 
 // «Para revisar» en palabras comunes: una línea por motivo, con cuántas veces y de qué.
@@ -13,7 +13,7 @@ export function describeReview(
   for (const item of items) groups.set(item.kind, [...(groups.get(item.kind) ?? []), item]);
   const lines: ReviewLine[] = [];
   for (const [kind, list] of groups) {
-    const say = overrides[kind] ?? es.notionImport.review[kind];
+    const say = overrides[kind] ?? esNotionImport.review[kind];
     if (!say) continue;
     lines.push({
       kind,

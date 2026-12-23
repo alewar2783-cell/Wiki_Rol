@@ -1,14 +1,14 @@
 import { EyeIcon } from "@/components/icons/eye";
 import { EyeSlashIcon } from "@/components/icons/eye-slash";
 import { UserMinusIcon } from "@/components/icons/user-minus";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import { type PartyPlace, type PlayCounts } from "@/lib/dungeons/play-view";
 
 // El panel lateral del modo «Dirigir», sin estado (se prueba con renderToStaticMarkup): la partida, los
 // contadores del piso, dónde está el grupo y, si se puede cambiar, el interruptor «Revelar al entrar» y los
 // botones del piso. Los textos del GM (nombre de la sala) salen siempre como texto.
 
-const t = es.dungeons.play;
+const t = esDungeons.play;
 
 const button =
   "border-wiki-border bg-wiki-bg hover:bg-wiki-canvas rounded-wiki inline-flex items-center gap-1 border px-2 py-1 text-sm disabled:opacity-40";
@@ -66,7 +66,7 @@ export function PlayPanelView({
   }
   const partyText =
     place.kind === "here"
-      ? t.partyIn(place.room.name || es.dungeons.defaultRoomName)
+      ? t.partyIn(place.room.name || esDungeons.defaultRoomName)
       : place.kind === "elsewhere"
         ? t.partyElsewhere
         : t.partyNowhere;

@@ -4,11 +4,11 @@ import { FlameIcon } from "@/components/icons/flame";
 import { SparkleIcon } from "@/components/icons/sparkle";
 import { useState } from "react";
 import { RANK_INFO, type DrawKind, type Rank, type Skill } from "@/lib/roulette";
-import { es } from "@/i18n/es";
+import { esRoulette } from "@/i18n/roulette";
 import { kindLabel } from "@/lib/roulette/text";
 import { RankBadge } from "./rank-badge";
 
-const words = es.roulette;
+const words = esRoulette;
 
 type Props = {
   skill: Skill;

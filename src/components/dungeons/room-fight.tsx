@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { SwordIcon } from "@/components/icons/sword";
 import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
+import { esBestiary } from "@/i18n/bestiary";
 import { sendHandoff } from "@/lib/combat/handoff";
 import type { PlayState } from "@/lib/dungeons/play-types";
 import type { Pin } from "@/lib/dungeons/types";
 import { loadRoomForSimulator } from "@/server/actions/dungeon-fight";
 
-const t = es.dungeons.fight;
+const t = esDungeons.fight;
 
 /** Pelear con los enemigos de la sala que siguen en pie: de verdad, o una prueba en el Simulador. */
 export function RoomFight({
@@ -43,12 +45,12 @@ export function RoomFight({
     setError(null);
     const read = await loadRoomForSimulator({ worldSlug, roomId }).catch(() => null);
     setBusy(false);
-    if (!read?.ok) return setError(read?.error ?? es.dungeons.errors.failed);
+    if (!read?.ok) return setError(read?.error ?? esDungeons.errors.failed);
     if (read.entries.length === 0) return setError(t.noBeasts);
     const { worldId, entries } = read;
-    const sideName = es.bestiary.simulate.sideName;
+    const sideName = esBestiary.simulate.sideName;
     if (!sendHandoff(worldId, { replace: false, sideName, entries })) {
-      return setError(es.bestiary.simulate.failed);
+      return setError(esBestiary.simulate.failed);
     }
     router.push(`/w/${worldSlug}/simulador`);
   };

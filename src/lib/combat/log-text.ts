@@ -5,12 +5,12 @@ import type { StatRoll } from "@/engines/combat/dice";
 import type { ActiveEffect } from "@/engines/combat/rolleandou/effects";
 import { roundHalfUp } from "@/engines/combat/rng";
 import type { TurnAction } from "@/engines/combat/rolleandou/ai";
-import { es } from "@/i18n/es";
+import { esCombat } from "@/i18n/combat";
 import { effectNumberText } from "@/lib/sheets/effects";
 
 // El registro de una pelea en texto: una línea por cosa que pasó, con el desglose de las tiradas.
 
-const t = es.combat.log;
+const t = esCombat.log;
 
 // Tipado contra DamageCause: si el motor suma una causa y falta su texto, no compila
 const damageCause: Record<DamageCause, string> = t.damageCause;

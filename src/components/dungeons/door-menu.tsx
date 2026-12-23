@@ -1,12 +1,12 @@
 import { TrashIcon } from "@/components/icons/trash";
 import { XIcon } from "@/components/icons/x";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import { DOOR_KINDS, type DoorKind } from "@/lib/dungeons/types";
 
 // El menú de una puerta elegida con la herramienta Puerta, sin estado (se prueba con renderToStaticMarkup):
 // cambiar su tipo o borrarla. Vive en el panel de al lado, así se llega con el teclado.
 
-const t = es.dungeons.doorMenu;
+const t = esDungeons.doorMenu;
 
 type Props = {
   kind: DoorKind;
@@ -44,7 +44,7 @@ export function DoorMenu({ kind, pending, onKind, onDelete, onClose }: Props) {
                 : "border-wiki-border bg-wiki-panel hover:bg-wiki-canvas"
             }`}
           >
-            {es.dungeons.doorKinds[one]}
+            {esDungeons.doorKinds[one]}
           </button>
         ))}
       </div>

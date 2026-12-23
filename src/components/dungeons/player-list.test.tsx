@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import { PlayerList } from "./player-list";
 
 const render = (dungeons: { id: string; name: string }[]) =>
@@ -26,7 +26,7 @@ describe("PlayerList", () => {
 
   it("sin mazmorras muestra un estado vacío amistoso y ningún enlace", () => {
     const html = render([]);
-    expect(html).toContain(es.dungeons.player.listEmpty);
+    expect(html).toContain(esDungeons.player.listEmpty);
     expect(html).not.toContain("<a ");
   });
 });

@@ -4,7 +4,7 @@ import { DoorOpenIcon } from "@/components/icons/door-open";
 import { EyeIcon } from "@/components/icons/eye";
 import { EyeSlashIcon } from "@/components/icons/eye-slash";
 import { UsersThreeIcon } from "@/components/icons/users-three";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import type { PlayState } from "@/lib/dungeons/play-types";
 import { doorLook, pinShown, type RoomDoor } from "@/lib/dungeons/play-view";
 import type { Pin, Room } from "@/lib/dungeons/types";
@@ -13,7 +13,7 @@ import type { Pin, Room } from "@/lib/dungeons/types";
 // grupo, sus puertas y sus pines. Son botones y no toques sobre el plano: es lo que se usa desde el celular, y por eso
 // miden 44 px de alto.
 
-const t = es.dungeons.play;
+const t = esDungeons.play;
 
 const button =
   "border-wiki-border bg-wiki-bg hover:bg-wiki-canvas rounded-wiki inline-flex min-h-11 items-center gap-2 border px-3 py-1 text-left text-sm disabled:opacity-40";
@@ -50,7 +50,7 @@ export function RoomPlayView({
 }: Props) {
   const revealed = state.rooms[room.id]?.revealed === true;
   const partyHere = state.party?.roomId === room.id;
-  const name = room.name || es.dungeons.defaultRoomName;
+  const name = room.name || esDungeons.defaultRoomName;
   return (
     <section
       data-room-play={room.id}
@@ -109,7 +109,7 @@ export function RoomPlayView({
                 <DoorOpenIcon size={16} aria-hidden className="shrink-0" />
                 <span className="min-w-0 break-words">
                   {t.room.doorActions[door.kind === "secret" && look === "open" ? "conceal" : look]}{" "}
-                  {t.room.doorName(place, next ? next.name || es.dungeons.defaultRoomName : null)}
+                  {t.room.doorName(place, next ? next.name || esDungeons.defaultRoomName : null)}
                   <span className="text-wiki-muted"> · {t.doorLooks[look]}</span>
                 </span>
               </button>
@@ -122,7 +122,7 @@ export function RoomPlayView({
           {pins.map((pin) => {
             const resolved = state.pins[pin.id]?.resolved === true;
             const shown = pinShown(pin, state.pins[pin.id]);
-            const pinName = pin.label || pin.beast?.name || es.dungeons.pinKinds[pin.kind];
+            const pinName = pin.label || pin.beast?.name || esDungeons.pinKinds[pin.kind];
             const revealLabel = shown ? t.room.hidePin(pinName) : t.room.revealPin(pinName);
             return (
               <div key={pin.id} className="flex gap-2">

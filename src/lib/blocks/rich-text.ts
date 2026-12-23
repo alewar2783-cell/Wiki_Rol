@@ -1,9 +1,10 @@
-import { InputRule, type JSONContent, Node } from "@tiptap/core";
+import { InputRule, Node } from "@tiptap/core";
 import Document from "@tiptap/extension-document";
 import StarterKit from "@tiptap/starter-kit";
 import type { DOMOutputSpec } from "@tiptap/pm/model";
 import { HIDDEN_LABEL } from "@/lib/hidden-label";
 import { formatExtensions } from "./format-marks";
+import type { DiceButtonAttrs, MentionAttrs } from "./plain-text";
 import { pageHref } from "@/lib/page-path";
 import { galleryIconHref, parsePageIcon } from "@/lib/theme/page-icon";
 
@@ -13,31 +14,6 @@ import { galleryIconHref, parsePageIcon } from "@/lib/theme/page-icon";
 // La misma configuración se usa en el editor del GM y en la vista estática del jugador.
 
 const SingleParagraphDocument = Document.extend({ content: "paragraph" });
-
-/** Lo que ve quien no puede ver la página mencionada (S-02). Vive en su propio archivo (lo usan los mapas). */
-export { HIDDEN_LABEL };
-
-/** Datos de una mención tal como llegan del servidor (get_page_blocks, F3.1). */
-export type MentionAttrs = {
-  page_id: string | null;
-  /** Título e ícono actuales: los pone el servidor al leer; nunca se guardan. */
-  title: string | null;
-  icon: string | null;
-  /** Quien lee no ve la página: llega sin id ni título y se muestra "???" (NAV-08). */
-  hidden: boolean | null;
-  /**
-   * Con "???": una firma opaca que solo el servidor sabe traducir a su página (F6.2). Así el
-   * "???" sigue ahí al guardar el bloque, sin que el navegador sepa nunca qué página es.
-   */
-  ref: string | null;
-  /** Solo el GM: la página está en la papelera. */
-  trashed: boolean | null;
-  /** Si apunta a un bloque concreto (NAV-09): su id y su texto actual ("Trasfondo"). */
-  block_id: string | null;
-  block_label: string | null;
-  /** El texto con que se lee el enlace en vez del título: [[Mímicos|Mímico]]. */
-  alias: string | null;
-};
 
 /** El alias si tiene; si no, "Aldric" o "Aldric › Trasfondo". */
 const mentionLabel = (attrs: MentionAttrs) => {
@@ -173,9 +149,6 @@ export const Mention = Node.create<{ worldSlug: string }>({
   },
 });
 
-/** Datos de un botón de tirada (DICE-03). */
-export type DiceButtonAttrs = { label: string; formula: string };
-
 /** "[Ataque con espada: 1d20 + @fuerza]" escrito en el texto → botón de tirada. */
 export const DICE_BUTTON_RULE = /\[([^[\]:]{1,60}):\s*([^[\]]{1,200})\]$/;
 
@@ -269,27 +242,3 @@ export const richTextExtensions = (worldSlug: string) => [
     link: { openOnClick: false, autolink: true, protocols: ["http", "https"] },
   }),
 ];
-
-export const emptyDoc: JSONContent = { type: "doc", content: [{ type: "paragraph" }] };
-
-/** El documento de un bloque de texto, o uno vacío si no tiene (o no es válido). */
-export function docOf(content: Record<string, unknown>): JSONContent {
-  const rich = content.rich as JSONContent | undefined;
-  return rich?.type === "doc" ? rich : emptyDoc;
-}
-
-/** Texto plano de un documento (para saber si un bloque está vacío). Una mención cuenta como texto. */
-export function plainText(doc: JSONContent): string {
-  if (typeof doc.text === "string") return doc.text;
-  if (doc.type === "dice_button") {
-    const attrs = (doc.attrs ?? {}) as Partial<DiceButtonAttrs>;
-    return `[${attrs.label ?? ""}: ${attrs.formula ?? ""}]`;
-  }
-  if (doc.type === "mention") {
-    const attrs = (doc.attrs ?? {}) as Partial<MentionAttrs>;
-    if (attrs.hidden) return HIDDEN_LABEL;
-    if (attrs.alias) return attrs.alias;
-    return `@${attrs.title ?? "…"}${attrs.block_label ? ` › ${attrs.block_label}` : ""}`;
-  }
-  return (doc.content ?? []).map(plainText).join("");
-}

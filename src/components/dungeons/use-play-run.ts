@@ -2,7 +2,7 @@
 
 import { useRouter } from "@/components/panels/panel-context";
 import { useRef, useState } from "react";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import {
   applyOverrides,
   dropOverrides,
@@ -46,7 +46,7 @@ import { moveToken } from "@/server/actions/dungeon-tokens";
 // de controles para deshabilitar los botones que corresponden.
 
 type Pending = Record<"rooms" | "doors" | "pins" | "party" | "floor" | "tokens", number>;
-const undoText = es.dungeons.play.undo;
+const undoText = esDungeons.play.undo;
 const NO_PENDING: Pending = { rooms: 0, doors: 0, pins: 0, party: 0, floor: 0, tokens: 0 };
 
 type Options = {
@@ -138,7 +138,7 @@ export function usePlayRun({
       result = await job.call();
     } catch {
       // Una excepción (respuesta perdida) se trata como un fallo: más abajo vuelve a leer si el job lo pide
-      result = { ok: false, error: es.dungeons.errors.failed };
+      result = { ok: false, error: esDungeons.errors.failed };
     }
     setOverrides((current) =>
       job.changes.reduce(
@@ -197,7 +197,7 @@ export function usePlayRun({
   const doorsNow = (ids: readonly string[]) =>
     Object.fromEntries(ids.map((id) => [id, shown?.doors[id] ?? ("hidden" as const)]));
   const roomName = (roomId: string) =>
-    rooms.find((room) => room.id === roomId)?.name || es.dungeons.defaultRoomName;
+    rooms.find((room) => room.id === roomId)?.name || esDungeons.defaultRoomName;
 
   const toggleRoom = (roomId: string) => {
     if (!shown) return;

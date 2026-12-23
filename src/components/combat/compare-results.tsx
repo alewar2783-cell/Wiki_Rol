@@ -1,4 +1,4 @@
-import { es } from "@/i18n/es";
+import { esCombat } from "@/i18n/combat";
 import { averages, type Tally } from "@/lib/combat/compare";
 import { effectNumberText } from "@/lib/sheets/effects";
 import { panelClass } from "./sim-ui";
@@ -18,7 +18,7 @@ export function CompareResults({
   sideNames: [string[], string[]];
   seed: number;
 }) {
-  const t = es.combat.compare;
+  const t = esCombat.compare;
   const [a, b] = [averages(tallies[0]), averages(tallies[1])];
   const sides = Array.from({ length: Math.max(sideNames[0].length, sideNames[1].length) }, (_, i) =>
     t.sides(sideNames[0][i] ?? sideNames[1][i] ?? "", sideNames[1][i] ?? sideNames[0][i] ?? ""),

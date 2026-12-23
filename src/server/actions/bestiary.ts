@@ -3,7 +3,7 @@
 import { generateKeyBetween } from "fractional-indexing";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { es } from "@/i18n/es";
+import { esBestiary } from "@/i18n/bestiary";
 import { factoryRows, type LivePiece } from "@/lib/bestiary/factory";
 import {
   pieceDataSchemas,
@@ -36,7 +36,7 @@ type Data = NonNullable<Json>;
 type Failure = { ok: false; error: string };
 type Result<T> = ({ ok: true } & T) | Failure;
 
-const errors = es.bestiary.errors;
+const errors = esBestiary.errors;
 const failure = (error: string): Failure => ({ ok: false, error });
 
 function fail(code: string | undefined): Failure {

@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { es } from "@/i18n/es";
+import { esDungeons } from "@/i18n/dungeons";
 import { DoorMenu } from "./door-menu";
 
 const noop = () => {};
@@ -15,10 +15,10 @@ describe("DoorMenu", () => {
     expect(html).toContain("data-door-menu");
     for (const kind of ["normal", "locked", "secret"] as const) {
       expect(html).toContain(`data-door-kind="${kind}"`);
-      expect(html).toContain(es.dungeons.doorKinds[kind]);
+      expect(html).toContain(esDungeons.doorKinds[kind]);
     }
     expect(html).toContain("data-door-delete");
-    expect(html).toContain(es.dungeons.doorMenu.delete);
+    expect(html).toContain(esDungeons.doorMenu.delete);
   });
 
   it("marca el tipo actual de la puerta", () => {
